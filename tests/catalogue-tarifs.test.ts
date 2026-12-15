@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { DEFAULT_PRICES, DEFAULT_ROUTES, priceValid, PROVIDER_IDS } from "@/lib/ai/config";
-import { geminiFlashPrice, isPriceKey, PRICE_CATALOG_DATE, PRICE_SOURCES, priceLabel, SEARCH_TOOLS, USD_TO_EUR_REFERENCE, videoCostUsd } from "@/lib/ai/price-catalogue";
+import { imageCostUsd, geminiFlashPrice, isPriceKey, PRICE_CATALOG_DATE, PRICE_SOURCES, priceLabel, SEARCH_TOOLS, USD_TO_EUR_REFERENCE, videoCostUsd } from "@/lib/ai/price-catalogue";
 import { MEDIA_MODELS } from "@/lib/ai/media-models";
 import { TEXT_MODELS } from "@/lib/ai/text-models";
 import { byteplusRead } from "@/lib/ai/video-direct";
@@ -37,6 +37,17 @@ describe("Catalogue des coûts des fournisseurs", () => {
   it("applique le barème de Gemini hors promotion dès janvier", () => {
     expect(geminiFlashPrice(Date.UTC(2026, 11, 31, 23, 59, 59))).toMatchObject({ inputPerM: 0.75, outputPerM: 3.75 });
     expect(geminiFlashPrice(Date.UTC(2027, 0, 1))).toMatchObject({ inputPerM: 1.5, outputPerM: 7.5 });
+  });
+  it("calcule Qwen selon la surface et les images jointes, et FLUX selon les mégapixels", () => {
+    const p = DEFAULT_PRICES["alibaba:qwen-image-3.0-pro"];
+    if (p.unit !== "image") throw Error("unité incorrecte");
+    expect(imageCostUsd(p, { pixels: 2_250_000 })).toBe(0.04);
+    expect(imageCostUsd(p, { pixels: 1328 * 1328, references: 1 })).toBeCloseTo(0.043, 6);
+    expect(imageCostUsd(p, { pixels: 3072 * 768, references: 2 })).toBeCloseTo(0.081, 6);
+    expect(imageCostUsd({ unit: "image", perImage: 0.1 }, { references: 2, pixels: 3_000_000 })).toBe(0.1);
+    const flux = DEFAULT_PRICES["bfl:flux-2-pro"];
+    if (flux.unit !== "image") throw Error("unité incorrecte");
+    expect(imageCostUsd(flux, { referenceMP: 3 })).toBeCloseTo(0.075, 6);
   });
   it("utilise les jetons effectivement produits par Seedance, sinon une estimation distinguant le brouillon", () => {
     const p = DEFAULT_PRICES["byteplus:dreamina-seedance-2-5-260628"];

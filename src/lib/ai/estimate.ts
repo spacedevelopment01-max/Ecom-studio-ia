@@ -9,6 +9,7 @@ import {UserFacingError} from "../jobs";
  */
 import { balance, EUR } from "../billing";
 import { getJsonSetting } from "../settings";
+import { imageCostUsd } from "./price-catalogue";
 import { priceFor, routeFor, usdToEur, type TaskId } from "./config";
 import { IMAGE_REVIEW_MODEL, IMAGE_REVIEW_UNITS } from "../orchestrator/policy";
 import { mediaRouteFor } from "./media-providers";
@@ -52,7 +53,11 @@ function usd(task: TaskId, units: { input?: number; output?: number; images?: nu
     if (units.images) return units.images * ((400 * p.inputPerM + (usage==="social_image"||usage==="text_layout"?3000:1500) * (p.imageInputPerM ?? p.inputPerM) + 6300 * (p.imageOutputPerM ?? p.outputPerM)) / 1e6);
     return ((units.input ?? 0) * p.inputPerM + (units.output ?? 0) * p.outputPerM) / 1e6;
   }
-  if (p.unit === "image") return (units.images ?? 0) * p.perImage;
+  if (p.unit === "image") {
+    // Devis sans format précisé, une photo produit par image. La réservation utilise la demande réelle.
+    const n = units.images ?? 0;
+    return imageCostUsd(p, { images: n, references: n, referenceMP: n });
+  }
   if (p.unit === "call") return 0;
   return (units.seconds ?? 0) * p.perSecond;
 }

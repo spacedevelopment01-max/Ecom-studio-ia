@@ -233,7 +233,7 @@ export function priceValid(p: Price): boolean {
   const optional = (n: unknown) => n === undefined || pos(n);
   if (!p || typeof p !== "object") return false;
   if (p.unit === "tokens") return pos(p.inputPerM) && pos(p.outputPerM) && optional(p.imageInputPerM) && optional(p.imageOutputPerM) && optional(p.cachedInputPerM);
-  if (p.unit === "image") return pos(p.perImage) && optional(p.perReferenceMP) && optional(p.inputPerM) && optional(p.imageInputPerM) && optional(p.outputPerM);
+  if (p.unit === "image") return pos(p.perImage) && optional(p.perImage2K) && optional(p.perInputImage) && optional(p.perReferenceMP) && optional(p.inputPerM) && optional(p.imageInputPerM) && optional(p.outputPerM);
   if (p.unit === "video_second") return pos(p.perSecond) && optional(p.outputPerM) && optional(p.draftPerSecond);
   if (p.unit === "call") return pos(p.perCall);
   return false;

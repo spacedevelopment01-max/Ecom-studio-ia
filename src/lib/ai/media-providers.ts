@@ -1,4 +1,4 @@
-import { videoCostUsd } from "./price-catalogue";
+import { imageCostUsd, videoCostUsd } from "./price-catalogue";
 import { bflSize } from "./bfl";
 import { publicDownload } from "../public-download";
 import { assertStrategyInputsCurrent } from "../strategy-consumption";
@@ -350,7 +350,7 @@ function mediaAllowed() {
   return currentUserHasAiCredits() && (!u || !!userPlan(u));
 }
 
-export function cost(provider: string, model: string, units: { input?: number; output?: number; imageIn?: number; imageOut?: number; images?: number; seconds?: number; draft?: boolean; videoTokens?: number; referenceMP?: number }) {
+export function cost(provider: string, model: string, units: { input?: number; output?: number; imageIn?: number; imageOut?: number; images?: number; seconds?: number; draft?: boolean; videoTokens?: number; referenceMP?: number; pixels?: number; references?: number }) {
   // Sans tarif connu, la génération est refusée (sinon elle serait comptée 0 € hors enveloppe).
   const p = requirePrice(provider, model);
   let usd = 0;
@@ -360,7 +360,7 @@ export function cost(provider: string, model: string, units: { input?: number; o
   const auJeton = p.unit === "image" && p.outputPerM != null && (units.imageOut ?? 0) > 0;
   if (p.unit === "image") usd = auJeton
     ? ((units.input ?? 0) * (p.inputPerM ?? 0) + (units.imageIn ?? 0) * (p.imageInputPerM ?? p.inputPerM ?? 0) + (units.imageOut ?? 0) * p.outputPerM!) / 1e6
-    : (units.images ?? 1) * p.perImage + (units.referenceMP ?? 0) * (p.perReferenceMP ?? 0) + ((units.input ?? 0) * (p.inputPerM ?? 0)) / 1e6;
+    : imageCostUsd(p, units);
   if (p.unit === "video_second") {
     const bill = videoCostUsd(provider, p, units);
     return { micro: Math.round(bill.usd * usdToEur() * EUR), estimated: bill.estimated };
@@ -1729,7 +1729,8 @@ async function alibabaImage(ctx: Ctx, model: string, prompt: string, refs: Buffe
   if (mediaModel("alibaba", model)?.needsReference && !refs.length) throw new PermanentError(L(`${model} exige une image de référence.`, `${model} requires a reference image.`));
   const p = requirePrice("alibaba", model);
   if (p.unit !== "image") throw new PermanentError(L(`Tarif « par image » attendu pour alibaba:${model} : coût maximal non borné, génération bloquée.`, `A per-image price is expected for alibaba:${model}: maximum cost not bounded, generation blocked.`));
-  const max = cost("alibaba", model, { images: 1 }).micro;
+  const [width, height] = qwenSize(aspect).split("*").map(Number);
+  const max = cost("alibaba", model, { images: 1, pixels: width * height, references: refs.length }).micro;
   gate(ctx, max, "image", "alibaba", model);
   const { base } = alibabaBase();
   const body = qwenImageBody({ model, prompt, aspect, references: refs.map(referenceDataUri), people, noText, extraNegative });

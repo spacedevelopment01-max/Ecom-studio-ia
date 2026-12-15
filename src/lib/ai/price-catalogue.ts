@@ -33,7 +33,7 @@ export type Price =
    * jetons (OpenAI), le coût compté est celui des jetons réels : texte `inputPerM`, image jointe `imageInputPerM`, sortie
    * `outputPerM` (22 novembre 2026 : 0,12 $ comptés par image quand la facture en dit environ deux fois moins).
    */
-  | { unit: "image"; perImage: number; perReferenceMP?: number; inputPerM?: number; imageInputPerM?: number; outputPerM?: number }
+  | { unit: "image"; perImage: number; perImage2K?: number; perInputImage?: number; perReferenceMP?: number; inputPerM?: number; imageInputPerM?: number; outputPerM?: number }
   | { unit: "video_second"; perSecond: number; outputPerM?: number; draftPerSecond?: number }
   /** Outil facturé à l'appel (ex. recherche web OpenAI : `openai:web_search`). */
   | { unit: "call"; perCall: number };
@@ -49,6 +49,14 @@ const seedance = (outputPerM: number, draft = false): Price => ({
   perSecond: Math.ceil(21600 * outputPerM) / 1e6,
   ...(draft ? { draftPerSecond: Math.ceil(854 * 480 * 24 / 1024 * outputPerM) / 1e6 } : {}),
 });
+/** Alibaba fixe le seuil 1K à 2 250 000 pixels. Les tarifs personnalisés au forfait gardent leur sens. */
+export function imageCostUsd(rate: Extract<Price, { unit: "image" }>,
+  units: { images?: number; pixels?: number; references?: number; referenceMP?: number; input?: number }) {
+  const output = (units.pixels ?? 0) > 2_250_000 ? rate.perImage2K ?? rate.perImage : rate.perImage;
+  return (units.images ?? 1) * output + (units.references ?? 0) * (rate.perInputImage ?? 0)
+    + (units.referenceMP ?? 0) * (rate.perReferenceMP ?? 0) + (units.input ?? 0) * (rate.inputPerM ?? 0) / 1e6;
+}
+
 export function videoCostUsd(provider: string, rate: Extract<Price, { unit: "video_second" }>,
   units: { seconds?: number; draft?: boolean; videoTokens?: number }) {
   const tokens = units.videoTokens;
@@ -128,9 +136,9 @@ export const DEFAULT_PRICES: Record<string, Price> = {
   "runware:google:veo@3.1-lite": video(0.03),
   "runware:klingai:6@1": video(0.07),
   "runware:bytedance:seedance@2.0-mini": video(0.0817),
-  // Alibaba, région internationale. Qwen 3.0 réserve la sortie 2K et deux références.
-  "alibaba:qwen-image-3.0-pro": image(0.081),
-  "alibaba:qwen-image-3.0": image(0.036),
+  // Alibaba international. Le prix d'entrée s'ajoute pour chaque référence effectivement envoyée.
+  "alibaba:qwen-image-3.0-pro": { unit: "image", perImage: 0.04, perImage2K: 0.075, perInputImage: 0.003 },
+  "alibaba:qwen-image-3.0": { unit: "image", perImage: 0.03, perInputImage: 0.003 },
   "alibaba:qwen-image-2.1-turbo": image(0.016),
   "alibaba:qwen-image-2.1-pro": image(0.04),
   "alibaba:qwen-image-2.0": image(0.035),
@@ -159,6 +167,8 @@ export function priceLabel(p: Price, lang: string) {
     if (p.outputPerM) parts.push(usd(p.outputPerM) + " " + perM);
   } else {
     if (p.unit === "image" && !p.outputPerM) parts.push(usd(p.perImage) + " / image");
+    if (p.unit === "image" && p.perImage2K) parts.push(usd(p.perImage2K) + " / image 2K");
+    if (p.unit === "image" && p.perInputImage) parts.push(usd(p.perInputImage) + (fr ? " / référence" : " / reference"));
     if (p.unit === "image" && p.perReferenceMP) parts.push(usd(p.perReferenceMP) + (fr ? " / MP en entrée" : " / input MP"));
     if (p.inputPerM) parts.push((fr ? "entrée " : "input ") + usd(p.inputPerM));
     if (p.imageInputPerM) parts.push((fr ? "image jointe " : "input image ") + usd(p.imageInputPerM));
