@@ -74,7 +74,13 @@ def temps_des_mots(A, B, Bn):
             while g[-1] + 1 < len(A) and ancre[g[-1] + 1] == ancre[k]: g.append(g[-1] + 1)
             J = a_lui[ancre[k]]
         s, e = B[min(J)]['s'], B[max(J)]['e']
-        if k and s < tps[k - 1][1]: s = min(tps[k - 1][1], e)
+        if k and s < tps[k - 1][1]:
+            # 3.29 : jamais un mot qui commence avant la fin du précédent. Quand la transcription entend des mots dans un autre
+            # ordre, ce passage pouvait finir avant le mot d'avant : son début reculait alors jusque-là (jusqu'à 0,37 s plus tôt
+            # dans les essais : un sous-titre qui saute un instant). Il part maintenant de la fin du mot d'avant ; entendu tout
+            # entier avant elle, il reçoit un temps très court à sa place, comme un mot jamais entendu.
+            s = tps[k - 1][1]
+            if e < s: e = round(s + 0.05 * len(g), 3)
         L = sum(len(A[i]) for i in g) or 1; c = s
         for i in g:
             du = (e - s) * len(A[i]) / L; tps[i] = (round(c, 3), round(c + du, 3)); c += du

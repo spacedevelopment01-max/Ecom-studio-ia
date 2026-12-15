@@ -219,6 +219,8 @@ def verifier_rythme(V, style, cfg, pauses, P):
     if not trous and moy > 2.5:
         P.append({'gravite': 'a_regarder', 'quoi': f'image peu rythmée : un changement toutes les {mmss(moy)} en moyenne (visé : 1,5 à 2 s)'})
 
+AUCUNE_IMAGE = 'la vidéo ne contient aucune image lisible'
+
 def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=(), premiere_sombre=False):
     """sombre : un fond noir voulu (style illusion) ; une image n'est alors « vide » que si rien ne s'y voit.
     premiere_sombre (3.21, audit point 8 : « un premier écran volontairement sombre est examiné selon le format ») : une vidéo
@@ -226,7 +228,7 @@ def verifier_image(V, P, sombre=False, figee=FIGEE_MAX, pauses=(), premiere_somb
     W, H, R = 36, 64, 4
     brut = systeme.images_grises(['-i', V], W, H, R)
     F = np.frombuffer(brut, dtype=np.uint8).reshape(-1, H, W).astype(np.float32)
-    if not len(F): P.append({'gravite': 'bloquant', 'quoi': 'la vidéo ne contient aucune image lisible'}); return
+    if not len(F): P.append({'gravite': 'bloquant', 'quoi': AUCUNE_IMAGE}); return
     if (F[0].std() < 4 if (sombre or premiere_sombre) else F[0].mean() < 12 or F[0].std() < 4): P.append({'gravite': 'bloquant', 'quoi': 'la première image est noire ou vide : il faut accrocher dès la première seconde', 'moment': '0 s'})
     noir = F.reshape(len(F), -1).mean(axis=1) < 8
     if sombre: noir &= F.reshape(len(F), -1).std(axis=1) < 4
@@ -387,10 +389,23 @@ def verifier_textes(v, P, duree_video=None):
     finally:
         for p in P[n:]: p['textes'] = True
 
-def _verifier_textes(v, P, duree_video=None):
+def textes_de(v):
+    """les textes de publication de la vidéo, toujours un objet. 3.29 : « publication » rangé comme une phrase ou une liste arrêtait
+    le contrôle des textes sur une erreur (« contrôle impossible »), sans la marque « textes » : la correction refaisait le rendu
+    alors que seuls les textes étaient à réécrire. Ce qui n'est pas un objet vaut des textes absents."""
     pub = v.get('publication')
+    return pub if isinstance(pub, dict) else {}
+
+def _verifier_textes(v, P, duree_video=None):
+    pub = textes_de(v)
     # 3.29 : une vidéo sans textes de publication passait le contrôle, puis restait « validée » sans aucun bouton pour la publier
-    if not pub: P.append({'gravite': 'a_corriger', 'quoi': 'les textes de publication manquent (le titre, la description, le texte TikTok, le commentaire épinglé) : écris-les dans « publication », sans toucher à la vidéo'}); return
+    if not pub:
+        # 3.29 : ce manque n'est « à corriger » qu'une fois la vidéo montée (« video » écrit dans l'état : c'est là que passe le
+        # contrôleur). Celui qui fabrique la vidéo lance ce contrôle AVANT d'écrire « video », puis écrit les textes : il lisait
+        # « Problèmes trouvés » à chaque nouvelle vidéo, et refaisait un contrôle pour rien. Avant « video », c'est un rappel.
+        if v.get('video'): P.append({'gravite': 'a_corriger', 'quoi': 'les textes de publication manquent (le titre, la description, le texte TikTok, le commentaire épinglé) : écris-les dans « publication », sans toucher à la vidéo'})
+        else: P.append({'gravite': 'a_regarder', 'quoi': 'les textes de publication ne sont pas encore écrits (le titre, la description, le texte TikTok, le commentaire épinglé) : écris-les dans « publication » juste après « video » ; une vidéo montée ne passe pas le contrôle sans eux'})
+        return
     tout = ' '.join(str(pub.get(k, '')) for k in ('titre', 'description', 'tiktok', 'commentaire'))
     if re.search(r'(?i)\b(todo|lorem|à compléter|a completer|xxx)\b|\[\s*à', tout): P.append({'gravite': 'bloquant', 'quoi': 'un texte de publication contient un passage à compléter'})
     if len(str(pub.get('titre', ''))) > 100: P.append({'gravite': 'a_corriger', 'quoi': f"le titre fait {len(pub['titre'])} caractères (100 au plus sur YouTube)"})
@@ -566,8 +581,8 @@ def verifier_serie(v, d, P):
     cs = cfg.get('serie') or {}
     if (cs.get('partie'), cs.get('total')) != (k, n):
         P.append({'gravite': 'a_corriger', 'quoi': f'« PARTIE {k}/{n} » n’est pas à l’écran : mets "serie": {{"partie": {k}, "total": {n}}} dans config.json, puis refais le rendu'})
-    titre = str((v.get('publication') or {}).get('titre', ''))
-    if v.get('publication') and not re.search(rf'(?i)\b{k}\s*/\s*{n}\b|partie\s+{k}\b', titre):
+    titre = str(textes_de(v).get('titre', ''))
+    if textes_de(v) and not re.search(rf'(?i)\b{k}\s*/\s*{n}\b|partie\s+{k}\b', titre):
         P.append({'gravite': 'a_corriger', 'quoi': f'le titre de publication ne dit pas « partie {k}/{n} »'})
     fin = comptes.lire_texte(d / 'texte.txt')[-260:] if (d / 'texte.txt').exists() else ''
     if k < n and not re.search(r'(?i)abonn', fin):
@@ -878,7 +893,7 @@ def verifier_style(c, v, d, style, P):
     # la course : le vainqueur ne se dit pas avant la fin (titre, texte TikTok, couverture)
     if style == 'course':
         ph = lire_json(d / 'physique.json', {}) or {}; gagnant = str(ph.get('vainqueur') or '')
-        pub = v.get('publication') or {}
+        pub = textes_de(v)
         if gagnant and any(re.search(rf'(?i)\b{re.escape(gagnant)}\b', str(pub.get(k, ''))) for k in ('titre', 'tiktok')):
             P.append({'gravite': 'a_corriger', 'quoi': f'le vainqueur (« {gagnant} ») est écrit dans le titre ou le texte TikTok : ça gâche le suspense'})
         if ph.get('fin') and float(cfg.get('couverture', 0)) >= float(ph['fin']):
@@ -886,14 +901,14 @@ def verifier_style(c, v, d, style, P):
     # la découpe : le nombre final de cubes ne se dit pas avant la fin (titre, texte TikTok), sinon plus rien à deviner
     if style == 'decoupe':
         ph = lire_json(d / 'physique.json', {}) or {}; n = ph.get('cubes')
-        pub = v.get('publication') or {}
+        pub = textes_de(v)
         if n and any(re.search(rf'\b{n}\b|\b{n // 1000}[  .]{n % 1000:03d}\b', str(pub.get(k, ''))) for k in ('titre', 'tiktok')):
             P.append({'gravite': 'a_corriger', 'quoi': f'le nombre final de cubes ({n}) est écrit dans le titre ou le texte TikTok : il n’y a plus rien à deviner'})
     # devine l'image en pixels : la réponse ne se dit pas avant la fin (titre, texte TikTok), et la couverture est prise avant elle
     if style == 'pixels':
         ph = lire_json(d / 'physique.json', {}) or {}
         mots = [m for m in re.findall(r"[\wÀ-ÿ'’-]{4,}", f"{ph.get('reponse') or ''} {ph.get('chute') or ''}") if m.lower() not in ('voici', 'cest', 'c’est')]
-        pub = v.get('publication') or {}
+        pub = textes_de(v)
         if any(re.search(rf'(?i)\b{re.escape(m)}', str(pub.get(k, ''))) for m in mots for k in ('titre', 'tiktok')):
             P.append({'gravite': 'a_corriger', 'quoi': f"la réponse (« {ph.get('chute') or ph.get('reponse')} ») est écrite dans le titre ou le texte TikTok : il n’y a plus rien à deviner"})
         if ph.get('revele') and float(cfg.get('couverture', 0)) >= float(ph['revele']) - 1.5:
@@ -1041,8 +1056,17 @@ def main():
         for f in (d / 'controle').glob('planche-*.jpg'):   # jamais les planches d'un ancien montage à la place de celles-ci
             try: f.unlink()
             except OSError: pass
-        P.append({'gravite': 'a_corriger', 'quoi': f"planches : les images de contrôle n’ont pas pu être préparées ({raison(x) if not isinstance(x, RuntimeError) else str(x).strip()[:200]}) : "
-                  "la vidéo elle-même n’est pas en cause, ne refais pas le rendu pour ça ; relance outils/verifier.py, et si ça recommence, outils/moteur.py --reparer"})
+        detail = raison(x) if not isinstance(x, RuntimeError) else str(x).strip()[:200]
+        if duree <= 0 and any(p.get('quoi') == AUCUNE_IMAGE for p in P):
+            # 3.29 : ici c'est la vidéo qui est abîmée, pas un outil : ni sa durée ni une seule de ses images ne se lisent (deux
+            # outils différents le disent). Avant, la phrase d'en dessous disait « la vidéo n'est pas en cause, ne refais pas le
+            # rendu » ; le serveur la prend pour une panne d'outil (il réessaie, répare le moteur, puis abandonne) alors qu'il
+            # suffit de refaire le rendu. Cette phrase-ci ne commence donc PAS comme elle : elle part en correction normale.
+            P.append({'gravite': 'a_corriger', 'quoi': f"la vidéo ne se lit pas : son fichier ({V.name}) est abîmé ou incomplet ({detail}), aucune image de contrôle n’a pu être préparée. "
+                      "Refais le rendu final (outils/rendu.py), puis relance outils/verifier.py"})
+        else:
+            P.append({'gravite': 'a_corriger', 'quoi': f"planches : les images de contrôle n’ont pas pu être préparées ({detail}) : "
+                      "la vidéo elle-même n’est pas en cause, ne refais pas le rendu pour ça ; relance outils/verifier.py, et si ça recommence, outils/moteur.py --reparer"})
     ecrire_resultat(d, V, duree, P, pl)
 
 if __name__ == '__main__':

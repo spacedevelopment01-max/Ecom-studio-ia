@@ -290,11 +290,11 @@ describe("Clap 3.29, écran, points 3, 11, 12 et 14 : la salle d'une vidéo en t
     expect(t).not.toContain("Tu n’as rien à faire");
     expect(bouton(h, "reprendre")).not.toBe("");
   });
-  it("un travail qui attend le moteur vidéo peut s'annuler depuis la salle, avec « rien n'est payé »", async () => {
+  it("un travail qui attend le moteur vidéo peut s'annuler depuis la salle, avec « rien de plus n'est payé » (la voix payante est déjà faite : troisième relecture)", async () => {
     const o = await ouvrir(avec([ecrite("v", { prix_voix: 0.3, voix: { fichier: "videos/v/voix.mp3" } })], [{ type: "monter", video: "v", statut: "attente_moteur", reponse: "Je prépare d’abord le moteur vidéo." }],
       (e) => { e.moteur = { ok: false, travail: "verifier", depuis: iso(-6e4), prevu_s: 300 }; }));
     const h = salle(o, "v");
-    expect(propre(h)).toContain("Tu peux aussi annuler ce travail : rien n’est payé.");
+    expect(propre(h)).toContain("Tu peux aussi annuler ce travail : rien de plus n’est payé.");
     expect(bouton(h, "annuler")).toContain('data-id="d0"');
   });
 });

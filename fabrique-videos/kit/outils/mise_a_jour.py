@@ -47,7 +47,15 @@ ANCIENS = ('app', 'outils', 'moteur', 'donnees', 'recettes', 'modules', 'exemple
 # ce qui appartient à l'utilisateur ou à l'installation : en cas de doublon pendant le rangement, c'est l'ancien qui gagne
 A_LUI = ('systeme', 'moteur/node_modules', 'moteur/public/courante', 'moteur/src/courante/style', 'moteur/public/sons', 'moteur/public/musiques')
 
-def garde(r): return any(r == g.rstrip('/') or r.startswith(g) for g in GARDER)
+def garde(r):
+    """Ce chemin appartient à l'utilisateur ou à l'installation : la mise à jour n'y touche jamais.
+    (3.29, troisième relecture) le chemin est d'abord remis au propre : avant, une ligne abîmée de la liste des anciens fichiers
+    (« .\\donnees\\etat.json », « Donnees/etat.json » sur un disque qui ne distingue pas les majuscules, « ../autre ») ne
+    ressemblait à aucun dossier gardé, et le fichier pouvait être retiré. Tout ce qui sortirait du dossier de Clap est gardé."""
+    r = '/'.join(x for x in str(r).replace('\\', '/').split('/') if x not in ('', '.'))
+    if not r or '..' in r.split('/') or ':' in r.split('/')[0]: return True
+    r = r.lower()
+    return any(r == g.rstrip('/') or r.startswith(g) for g in GARDER)
 
 # 3.29 : le paquet fait près de 190 Mo, et une seule coupure faisait échouer toute la mise à jour (un seul essai, et rien du
 # tout après lui pour une adresse sans chiffrement, celle de tous les paquets). Plusieurs essais, chacun reprend là où le
@@ -107,7 +115,7 @@ def telecharger(url, z, reprendre=True):
     erreurs, ctx, k = [], None, 0
     while k < ESSAIS:
         try: return par_urllib(ctx)
-        except _Local as e: raise e.args[0]
+        except _Local: raise   # 3.29 : telle quelle, avec son enveloppe : main() sait ainsi que c'est le disque, pas la connexion (voir _deplier)
         except Exception as e:
             erreurs.append(e)
             if isinstance(e, urllib.error.HTTPError):
@@ -141,13 +149,25 @@ def telecharger(url, z, reprendre=True):
         except OSError: pass
     raise erreurs[-1]
 
-def raison_echec(e):
+def _deplier(e):
+    """3.29 : (l'erreur à dire, vrai si le paquet n'a pas pu s'écrire sur le disque). Avant, l'enveloppe _Local était retirée
+    dans telecharger : main() ne reconnaissait donc jamais une erreur d'écriture, gardait le paquet à moitié écrit et pouvait
+    dire « connexion coupée » pour un fichier tenu par l'antivirus."""
+    if isinstance(e, _Local): return (e.args[0] if e.args and isinstance(e.args[0], BaseException) else e), True
+    return e, False
+
+def raison_echec(e, local=False):
     """3.29 : pourquoi le paquet ne s'est pas téléchargé, dit au client. Avant, tout échec donnait « vérifie ta connexion », même
-    quand c'était le serveur de Clap (404, 502), le disque ou un certificat refusé."""
+    quand c'était le serveur de Clap (404, 502), le disque ou un certificat refusé. « local » : le paquet n'a pas pu s'écrire
+    sur le disque (voir _deplier)."""
     import ssl
+    if isinstance(e, _Local): e, local = _deplier(e)
     r = getattr(e, 'reason', None)
     if 28 in (getattr(e, 'errno', None), getattr(r, 'errno', None)):
         return 'Ton disque est plein : la nouvelle version ne peut pas se télécharger. Fais un peu de place, puis réessaie.'
+    if local:
+        return ('Un autre programme tient le fichier de la mise à jour (souvent l’antivirus) : rien n’a été changé. '
+                'Attends une minute, puis réessaie.')
     if isinstance(e, urllib.error.HTTPError):
         return (f'Le serveur de Clap ne donne pas la nouvelle version pour l’instant (réponse {e.code}) : ce n’est pas ta connexion, '
                 'et rien n’a été changé. Réessaie dans une heure.')
@@ -402,6 +422,11 @@ def _remettre():
     if not j.exists(): return 0, 0
     try: J = json.loads(j.read_text(encoding='utf-8'))
     except (OSError, ValueError): J = {}
+    # 3.29 : un journal abîmé qui n'est pas un objet (« [] », un nombre) arrêtait tout le retour sur une erreur, et rien n'était
+    # remis. Il vaut un journal vide : tout ce qui a été sauvé est remis quand même (voir plus bas).
+    if not isinstance(J, dict): J = {}
+    for cle in ('ajoutes', 'remplaces'):
+        J[cle] = [x for x in J[cle] if isinstance(x, str) and x] if isinstance(J.get(cle), list) else []
     n = rates = 0
     for rel in J.get('ajoutes', []):
         try: (RACINE / rel).unlink(); n += 1
@@ -450,24 +475,47 @@ def _vivant(pid):
     except PermissionError: return True
     except OSError: return False
 
+def _naissance(pid):
+    """3.29 : le moment où ce programme a démarré (outils/systeme.py), ou None si on ne peut pas le savoir. Jamais une erreur :
+    pendant un retour en arrière, systeme.py peut être celui d'une autre version (copie coupée entre les deux fichiers), qui ne
+    connaît pas cette mesure ; on s'en tient alors au numéro du programme, comme avant."""
+    try:
+        ici = str(pathlib.Path(__file__).resolve().parent)
+        if ici not in sys.path: sys.path.insert(0, ici)
+        import systeme
+        n = systeme._naissance(pid)
+        return str(n) if n else None
+    except Exception: return None
+
 def _copie_en_cours():
     """3.29 : la copie d'une mise à jour tourne-t-elle encore ? Elle écrit son journal avant chaque fichier : un journal écrit
     il y a moins de 30 secondes, ou dont le programme (pid) vit encore et qui a moins de 10 minutes. Remettre l'ancienne
-    version pendant qu'un autre programme copie la nouvelle mélangerait les deux."""
+    version pendant qu'un autre programme copie la nouvelle mélangerait les deux.
+    Le journal porte aussi le moment de démarrage du programme qui copie (« ne ») : après une coupure de courant, l'ordinateur
+    redonne son numéro à un autre logiciel, et Clap attendait jusqu'à 10 minutes une copie qui ne tournait plus. Un journal
+    sans « ne » (écrit par une version d'avant) : seul le numéro compte, comme avant."""
     j = SECOURS / 'journal.json'
     try: age = time.time() - j.stat().st_mtime
     except OSError: return False
     if (SECOURS / 'fini').exists(): return False
     if 0 <= age < 30: return True
-    try: pid = json.loads(j.read_text(encoding='utf-8')).get('pid')
-    except (OSError, ValueError, AttributeError): pid = None
-    return bool(pid) and pid != os.getpid() and 0 <= age < 600 and _vivant(pid)
+    try: J = json.loads(j.read_text(encoding='utf-8')); pid, ne = J.get('pid'), J.get('ne')
+    except (OSError, ValueError, AttributeError): pid = ne = None
+    if not (bool(pid) and pid != os.getpid() and 0 <= age < 600 and _vivant(pid)): return False
+    if ne:
+        n = _naissance(pid)
+        if n is not None and n != str(ne): return False   # ce numéro est aujourd'hui celui d'un autre logiciel : la copie ne tourne plus
+    return True
 
 def _attendre_copie(maxi=600):
-    """attend qu'une copie en cours ait fini ou se soit arrêtée ; faux si elle tourne toujours au bout de « maxi » secondes"""
-    fin = time.time() + maxi
+    """attend qu'une copie en cours ait fini ou se soit arrêtée ; faux si elle tourne toujours au bout de « maxi » secondes.
+    3.29 : l'attente se dit (une ligne tout de suite, puis toutes les 30 secondes) : avant, elle durait jusqu'à 10 minutes
+    sans un mot."""
+    fin = time.time() + maxi; dit = 0
     while _copie_en_cours():
         if time.time() > fin: return False
+        if time.time() - dit >= 30:
+            dit = time.time(); print('Une mise à jour se termine, j’attends qu’elle ait fini…', flush=True)
         time.sleep(2)
     return True
 
@@ -517,6 +565,14 @@ def secours(forcer=False):
                 return 0
             if not age >= DELAI_ESSAI: return 0
     n, rates = _remettre()
+    if not n:
+        # 3.29 : rien n'a été remis (copie de secours vide, ou tous ses fichiers tenus par un autre programme) : Clap n'est PAS
+        # revenu à sa version d'avant. Avant, il l'annonçait quand même (« 0 fichiers remis », code 10, mot sur la page).
+        _au_journal(f'mise à jour : retour à la version d’avant demandé ({raison}), mais rien n’a été remis'
+                    + (f' : {rates} fichiers tenus par un autre programme' if rates else ' : la copie de secours était vide'))
+        print((f'Clap n’a pas pu revenir à sa version d’avant pour l’instant ({rates} fichiers tenus par un autre programme) : il réessaiera à sa prochaine ouverture.'
+               if rates else 'Rien à remettre : la copie de secours était vide.'), flush=True)
+        return 0
     _dire_retour(n, rates, raison)
     print(f'Clap est revenu à sa version d’avant ({n} fichiers remis).', flush=True)
     return 10
@@ -533,7 +589,9 @@ def suite_secours(suite=False):
         if not _attendre_copie(): return   # la copie tourne encore : on n'y touche pas
     if (SECOURS / 'journal.json').exists() and not (SECOURS / 'fini').exists():
         n, rates = _remettre()
-        _dire_retour(n, rates, 'copie coupée en route')
+        # 3.29 : la page ne dit « je suis revenu à la version d'avant » (maj-retour.json) que si quelque chose a vraiment été remis
+        if n: _dire_retour(n, rates, 'copie coupée en route')
+        else: _au_journal('mise à jour : copie coupée en route, rien à remettre' + (f' pour l’instant ({rates} fichiers tenus par un autre programme)' if rates else ''))
         print(f'Mise à jour inachevée : {n} fichiers remis à la version d’avant.', flush=True)
         # le Clap qui vient de démarrer a lu des fichiers à moitié copiés : il est relancé sur la version remise
         if n:
@@ -551,16 +609,31 @@ def _noter(J):
     try: os.replace(t, SECOURS / 'journal.json')
     except PermissionError: (SECOURS / 'journal.json').write_text(json.dumps(J), encoding='utf-8')   # antivirus : écrit directement
 
-def remplacer(S, anciens):
+ATTEND_DEMARRAGE = ('Une mise à jour vient d’être installée et Clap n’a pas encore redémarré dessus : quitte Clap, rouvre-le, puis '
+                    'recommence si une mise à jour est encore proposée. Rien n’a été changé.')
+
+def _secours_en_attente():
+    """3.29 : une copie de secours complète (« fini ») que le démarrage de la nouvelle version n'a pas encore confirmée (c'est lui
+    qui l'efface, voir suite_secours). C'est le seul moyen de revenir à la dernière version qui a vraiment tourné : une
+    deuxième mise à jour lancée avant ce démarrage l'effaçait, et un retour en arrière ne remettait alors plus rien."""
+    return (SECOURS / 'journal.json').exists() and (SECOURS / 'fini').exists() and not (SECOURS / 'demarree').exists()
+
+def _plein(e):
+    """cette erreur dit-elle que le disque est plein ? (28 ; Python y range aussi les deux codes de Windows)"""
+    return getattr(e, 'errno', None) == 28
+
+def remplacer(S, anciens, travail=None):
     """copie la nouvelle version (S) sur RACINE en gardant une copie de secours de chaque fichier remplacé ou retiré : si
-    quoi que ce soit échoue en route, tout revient à l'ancienne version"""
+    quoi que ce soit échoue en route, tout revient à l'ancienne version. « travail » : le dossier de travail de la mise à jour
+    (le paquet et la nouvelle version dépliée), vidé avant un retour en arrière pour lui faire de la place."""
+    if _secours_en_attente(): raise SystemExit(ATTEND_DEMARRAGE)
     shutil.rmtree(SECOURS, ignore_errors=True)
     if SECOURS.exists(): time.sleep(1); shutil.rmtree(SECOURS, ignore_errors=True)
     # 3.29 : un reste de l'ancienne copie de secours (fichier tenu par un autre programme) serait pris pour celle de cette mise
     # à jour, et de très vieux fichiers reviendraient à la place des bons : on ne commence pas
     if SECOURS.exists(): raise SystemExit('Clap n’arrive pas à préparer la mise à jour (un autre programme tient ses fichiers) : rien n’a été changé. Ferme les autres programmes, puis réessaie dans un moment.')
     (SECOURS / 'fichiers').mkdir(parents=True)
-    J = {'remplaces': [], 'ajoutes': [], 'pid': os.getpid()}; _noter(J)
+    J = {'remplaces': [], 'ajoutes': [], 'pid': os.getpid(), 'ne': _naissance(os.getpid())}; _noter(J)   # « ne » : voir _copie_en_cours
     def sauver(rel):
         d, b = RACINE / rel, SECOURS / 'fichiers' / rel
         if d.is_file():
@@ -593,11 +666,40 @@ def remplacer(S, anciens):
     except BaseException as e:
         try: _noter(J)
         except OSError: pass   # disque plein : le retour en arrière se fait quand même (tout ce qui a été sauvé est remis)
+        # 3.29 : le dossier de travail (le paquet et la nouvelle version dépliée, plus de 400 Mo) est vidé AVANT le retour en
+        # arrière. Sur un disque plein, le retour échouait lui aussi faute de place, et Clap restait mélangé jusqu'à sa prochaine
+        # ouverture ; la copie est arrêtée, ce dossier ne sert plus à rien (il était vidé juste après, de toute façon).
+        if travail is not None: shutil.rmtree(travail, ignore_errors=True)
         rates = _remettre()[1]
         print('détail :', (str(e) or type(e).__name__)[:300], file=sys.stderr, flush=True)   # pour le journal ; le client lit la phrase ci-dessous
+        if _plein(e):
+            # 3.29 : un disque plein se dit (avant : « un autre programme les tient », ce qui était faux)
+            if rates: raise SystemExit(f'Ton disque est plein : la mise à jour s’est arrêtée en route, et {rates} fichiers n’ont pas pu revenir tout de suite. Fais un peu de place, puis quitte Clap et rouvre-le : il finira de revenir à sa version d’avant.')
+            raise SystemExit('Ton disque est plein : la mise à jour s’est arrêtée en route. Clap est revenu à sa version d’avant, rien n’est perdu. Fais un peu de place, puis réessaie.')
         if rates: raise SystemExit(f'La mise à jour s’est arrêtée en route, et {rates} fichiers n’ont pas pu revenir tout de suite (un autre programme les tient) : quitte Clap puis rouvre-le, il finira de revenir à sa version d’avant.')
         raise SystemExit('La mise à jour s’est arrêtée en route : Clap est revenu à sa version d’avant, rien n’est perdu. Ferme les autres programmes, puis réessaie dans un moment.')
     return nouveaux
+
+LIMITE_SUITE = 3600   # secondes laissées à npm, puis à la fin de la mise à jour (large : un ordinateur lent n'est pas une panne)
+
+def lancer_borne(cmd, limite=None, check=False, **k):
+    """3.29 : comme subprocess.run (rend le code de sortie), mais jamais sans fin. Avant, si npm ou la fin de la mise à jour ne
+    rendait jamais la main, « Mise à jour… » restait affiché pour toujours. Au bout de « limite » secondes, le programme est
+    arrêté (sous Windows, avec ceux qu'il a lancés) et la fonction rend None : la mise à jour se termine quand même."""
+    p = subprocess.Popen(cmd, **k)
+    try: code = p.wait(timeout=LIMITE_SUITE if limite is None else limite)
+    except subprocess.TimeoutExpired:
+        if WIN:
+            try: subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30, creationflags=0x08000000)
+            except (OSError, subprocess.SubprocessError): pass
+        try: p.kill()
+        except OSError: pass
+        try: p.wait(timeout=30)
+        except subprocess.TimeoutExpired: pass
+        print('Une étape de la mise à jour ne répondait plus : je l’ai arrêtée, elle se refera au prochain démarrage de Clap.', flush=True)
+        return None
+    if check and code: raise subprocess.CalledProcessError(code, cmd)
+    return code
 
 def main():
     if '--completer' in sys.argv:
@@ -619,6 +721,9 @@ def main():
     module = sys.argv[sys.argv.index('--module') + 1] if '--module' in sys.argv else None
     if not re.fullmatch(r'[0-9a-f]{64}', attendu): sys.exit('Cette mise à jour est mal décrite (empreinte illisible) : rien n’a été changé.')
     T = RACINE / 'donnees' / 'maj'
+    # 3.29 : jamais une deuxième mise à jour par-dessus une première que Clap n'a pas encore démarrée (voir _secours_en_attente) ;
+    # dit avant de télécharger 190 Mo pour rien. Une nouveauté (--module) ne touche pas à la copie de secours : elle passe.
+    if not module and _secours_en_attente(): sys.exit(ATTEND_DEMARRAGE)
     # 3.29 : le paquet porte le début de son empreinte dans son nom. Un téléchargement coupé reste là et se continue à
     # l'essai suivant (190 Mo à ne pas reprendre de zéro), sans jamais être pris pour le paquet d'une autre version.
     z = T / f'paquet-{attendu[:16]}.zip'
@@ -638,17 +743,19 @@ def main():
     deja_la = z.is_file() and empreinte_fichier(z) == attendu   # déjà entier sur le disque (arrêté juste après la fin) : rien à reprendre
     try: telecharger(url, z) if not deja_la else None
     except Exception as e:
+        e, local = _deplier(e)   # 3.29 : une erreur d'écriture sur le disque est reconnue (le paquet à moitié écrit ne se garde pas)
         print('détail :', (str(e) or type(e).__name__)[:300], file=sys.stderr, flush=True)   # pour le journal ; le client lit la phrase
         plein = getattr(e, 'errno', None) == 28
-        abandon(raison_echec(e), garder_paquet=not plein and not isinstance(e, _Local))
+        abandon(raison_echec(e, local), garder_paquet=not plein and not local)
     h = empreinte_fichier(z)   # lue par morceaux : 190 Mo ne passent plus d'un coup en mémoire
     if h != attendu and REPRISES:
         # un paquet continué après une coupure et qui n'est pas le bon : on le reprend une fois de zéro avant de le dire abîmé
         print('Téléchargement à reprendre du début (le paquet reçu n’est pas complet)…', flush=True)
         try: telecharger(url, z, reprendre=False)
         except Exception as e:
+            e, local = _deplier(e)
             print('détail :', (str(e) or type(e).__name__)[:300], file=sys.stderr, flush=True)
-            abandon(raison_echec(e))
+            abandon(raison_echec(e, local))
         h = empreinte_fichier(z)
     if h != attendu: abandon('Le paquet téléchargé est abîmé ou n’est pas le bon (empreinte différente) : rien n’a été changé. Réessaie dans un moment.')
     N, k = T / 'nouveau', 0
@@ -689,7 +796,7 @@ def main():
     ancien_pkg = lire_pkg()
     anciens = set((RACINE / '.fichiers').read_text(encoding='utf-8').split('\n')) if (RACINE / '.fichiers').exists() else set()
     print('Installation de la nouvelle version…', flush=True)
-    try: remplacer(S, anciens)   # le modèle d'un nouveau compte (donnees/etat-depart.json) suit la version : il y passe aussi
+    try: remplacer(S, anciens, travail=T)   # le modèle d'un nouveau compte (donnees/etat-depart.json) suit la version : il y passe aussi
     except SystemExit:
         shutil.rmtree(T, ignore_errors=True); raise
     (SECOURS / 'fini').write_text('1', encoding='utf-8')   # la copie est complète : plus de retour en arrière pour une copie coupée
@@ -697,12 +804,13 @@ def main():
         print('Mise à jour des modules du moteur…', flush=True)
         # si ça échoue, rien n'est perdu : au démarrage, outils/moteur.py --reparer contrôle le moteur et le répare tout seul
         sys.path.insert(0, str(RACINE / 'outils')); import systeme   # npm lancé par node, jamais npm.cmd (voir systeme.npm)
-        r = subprocess.run([*systeme.npm(), 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if r.returncode: print('Les modules du moteur se finiront au prochain démarrage de Clap (réparation automatique).', flush=True)
+        code = lancer_borne([*systeme.npm(), 'install', '--no-audit', '--no-fund'], cwd=RACINE / 'moteur', check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if code != 0: print('Les modules du moteur se finiront au prochain démarrage de Clap (réparation automatique).', flush=True)
     shutil.rmtree(T, ignore_errors=True)
     synchroniser_racine()
     # la NOUVELLE version de ce fichier dit ce qu'il faut fabriquer ou installer en plus (sons d'ambiance, Pillow…)
-    subprocess.run([sys.executable, str(RACINE / 'outils' / 'mise_a_jour.py'), '--suite', '--completer'], check=False)
+    # 3.29 : jamais sans fin (voir lancer_borne) ; ce qui n'a pas pu se finir se refait au démarrage de Clap (--completer)
+    lancer_borne([sys.executable, str(RACINE / 'outils' / 'mise_a_jour.py'), '--suite', '--completer'], check=False)
     print('✅ Clap ' + (RACINE / 'VERSION').read_text().strip() + ' est installé.')
 
 if __name__ == '__main__': main()

@@ -428,21 +428,33 @@ def essai_3d(E, T, nav):
     un rendu logiciel qui ne démarre pas laisse parfois une image vide sans dire d'erreur."""
     t0 = time.time(); image = T / 'essai-3d.png'
     def rendu(ok, erreur=''): return {'ok': ok, 'duree_s': round(time.time() - t0, 1), **({} if ok else {'erreur': erreur[:600]})}
+    # 3.29 (relecture) : « non » seulement quand c'est la 3D qui ne marche pas (le rendu de l'image échoue, ou l'image est vide).
+    # Une panne sans rapport (les fichiers d'essai impossibles à écrire, le rendu impossible à lancer, la lecture de l'image
+    # qui échoue : Pillow absent ou abîmé) n'en dit rien : « on ne sait pas » (None), comme pour l'essai pas fini en 15 minutes.
+    # Avant, tout cela écrivait « styles_3d : false », et le serveur refusait ces trois styles sur un ordinateur qui les monte.
+    def inconnu(erreur):
+        noter('   essai 3D : pas de réponse (' + erreur[:300] + ')')
+        return {**rendu(False, erreur), 'ok': None}
     try:
         (E / 'index3d.tsx').write_text(ESSAI_3D_INDEX, encoding='utf-8'); (E / 'Essai3D.tsx').write_text(ESSAI_3D_FILM, encoding='utf-8')
+    except Exception as x: return inconnu(f'{type(x).__name__} : {x}')
+    try:
         code, sortie = executer([*remotion_cmd(), 'still', 'essai/index3d.tsx', 'Essai3D', image, '--scale=0.25', '--gl=swangle', *nav, '--log=error'],
                                 cwd=M, minutes=15, quoi='image d’essai en 3D')
-        # pas finie en 15 minutes : on ne sait pas (un ordinateur très lent n'est pas un ordinateur sans 3D) ; ni oui, ni non
-        if code != 0 and time.time() - t0 >= 15 * 60: return {**rendu(False, 'L’image d’essai en 3D n’était pas finie après 15 minutes.'), 'ok': None}
-        if code != 0 or not image.exists(): return rendu(False, dernieres(sortie, 500) or f'L’image d’essai en 3D ne s’est pas faite (code {code}).')
+    except Exception as x: return inconnu(f'{type(x).__name__} : {x}')
+    if code == -1 and not image.exists(): return inconnu('Le rendu de l’image d’essai en 3D n’a pas pu se lancer : ' + str(sortie)[:300])
+    # pas finie en 15 minutes : on ne sait pas (un ordinateur très lent n'est pas un ordinateur sans 3D) ; ni oui, ni non
+    if code != 0 and time.time() - t0 >= 15 * 60: return {**rendu(False, 'L’image d’essai en 3D n’était pas finie après 15 minutes.'), 'ok': None}
+    if code != 0 or not image.exists(): return rendu(False, dernieres(sortie, 500) or f'L’image d’essai en 3D ne s’est pas faite (code {code}).')
+    try:
         from PIL import Image
         with Image.open(image) as im:
             o = im.convert('RGB').tobytes(); n = len(o) // 3   # rouge, vert, bleu de chaque point
         orange = sum(1 for i in range(0, 3 * n, 3) if o[i] > 120 and o[i] > o[i + 2] + 50 and o[i] > o[i + 1] + 20)
-        noter(f'   essai 3D : {100 * orange / max(1, n):.1f} % de l’image est le cube')
-        if orange < n * 0.01: return rendu(False, 'La 3D a rendu une image vide : le rendu logiciel ne démarre pas sur cet ordinateur.')
-        return rendu(True)
-    except Exception as x: return rendu(False, f'{type(x).__name__} : {x}')
+    except Exception as x: return inconnu(f'L’image d’essai en 3D n’a pas pu être lue ({type(x).__name__} : {x}).')
+    noter(f'   essai 3D : {100 * orange / max(1, n):.1f} % de l’image est le cube')
+    if orange < n * 0.01: return rendu(False, 'La 3D a rendu une image vide : le rendu logiciel ne démarre pas sur cet ordinateur.')
+    return rendu(True)
 
 def voix_essai(f):
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -583,28 +595,40 @@ def reparer_modules(faites, essais):
 def reparer_ffmpeg(faites):
     """Les raccourcis ffmpeg / ffprobe de systeme/bin, comme les installeurs : ils pointent vers le FFmpeg du moteur vidéo."""
     if not SYS.is_dir(): return
-    b = SYS / 'bin'; b.mkdir(parents=True, exist_ok=True)
+    b = SYS / 'bin'
+    # 3.29 (relecture) : un raccourci tenu par un antivirus ou en lecture seule n'arrête plus toute la réparation (la
+    # transcription, les sons et les musiques n'étaient alors jamais réparés, et moteur.json restait « en cours »). Chaque
+    # écriture est essayée à part ; un échec se note « raccourcis FFmpeg : échec » et la suite continue.
+    rates = []
+    def rate(nom, x): rates.append(nom); noter(f'   raccourci {nom} impossible à écrire : {type(x).__name__} : {x}')
+    try: b.mkdir(parents=True, exist_ok=True)
+    except OSError as x: rate('bin', x); faites.append('raccourcis FFmpeg : échec'); return
     comps = [c for c in compositeurs() if (c / ('ffmpeg.exe' if WIN else 'ffmpeg')).exists()]
     if not comps: faites.append('FFmpeg : compositeur introuvable'); return
     comp = comps[0].name   # celui de cet ordinateur (nommé, jamais « compositor-* » : sous Linux il peut y en avoir deux)
     for n in ('ffmpeg', 'ffprobe'):
-        if WIN:
-            ancien = b / f'{n}.cmd'
-            # 3.29 : toujours, comme sur Mac. Avant, un « ffmpeg » déjà présent sur l'ordinateur (ancien, 32 bits, cassé, posé par un
-            # autre logiciel) était pris de confiance, et la réparation ne le remplaçait jamais : les montages échouaient sans fin.
-            ancien.write_text(f'@"%~dp0..\\..\\moteur\\node_modules\\@remotion\\{comp}\\{n}.exe" %*\r\n', encoding='ascii')
-            # 2.94 : le même raccourci pour le terminal de Claude (Git Bash), qui ne lance pas un .cmd tapé sans son extension
-            # (« ffmpeg: command not found », puis des commandes improvisées refusées chez un client)
-            (b / n).write_bytes(('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D/moteur/node_modules/@remotion/%s/%s.exe" "$@"\n' % (comp, n)).encode('utf-8'))
-        else:
-            f = b / n
-            # 3.29 : sur Mac, toujours (le FFmpeg de l'ordinateur n'est pas vu par l'icône de Clap ni par le démarrage avec
-            # l'ordinateur), et avec le dossier de ses bibliothèques, comme le moteur vidéo le fait lui-même quand il le lance
-            if sys.platform == 'darwin' or f.exists() or not shutil.which(n):
-                f.write_text('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nc="$D/moteur/node_modules/@remotion/%s"\n'
-                             'DYLD_LIBRARY_PATH="$c${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"; export DYLD_LIBRARY_PATH\nexec "$c/%s" "$@"\n' % (comp, n), encoding='utf-8')
-                f.chmod(0o755)
-    faites.append('raccourcis FFmpeg')
+        try:
+            if WIN:
+                ancien = b / f'{n}.cmd'
+                # 3.29 : toujours, comme sur Mac. Avant, un « ffmpeg » déjà présent sur l'ordinateur (ancien, 32 bits, cassé, posé par un
+                # autre logiciel) était pris de confiance, et la réparation ne le remplaçait jamais : les montages échouaient sans fin.
+                ancien.write_text(f'@"%~dp0..\\..\\moteur\\node_modules\\@remotion\\{comp}\\{n}.exe" %*\r\n', encoding='ascii')
+        except OSError as x: rate(f'{n}.cmd', x)
+        try:
+            if WIN:
+                # 2.94 : le même raccourci pour le terminal de Claude (Git Bash), qui ne lance pas un .cmd tapé sans son extension
+                # (« ffmpeg: command not found », puis des commandes improvisées refusées chez un client)
+                (b / n).write_bytes(('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nexec "$D/moteur/node_modules/@remotion/%s/%s.exe" "$@"\n' % (comp, n)).encode('utf-8'))
+            else:
+                f = b / n
+                # 3.29 : sur Mac, toujours (le FFmpeg de l'ordinateur n'est pas vu par l'icône de Clap ni par le démarrage avec
+                # l'ordinateur), et avec le dossier de ses bibliothèques, comme le moteur vidéo le fait lui-même quand il le lance
+                if sys.platform == 'darwin' or f.exists() or not shutil.which(n):
+                    f.write_text('#!/bin/sh\nD="$(cd "$(dirname "$0")/../.." && pwd)"\nc="$D/moteur/node_modules/@remotion/%s"\n'
+                                 'DYLD_LIBRARY_PATH="$c${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"; export DYLD_LIBRARY_PATH\nexec "$c/%s" "$@"\n' % (comp, n), encoding='utf-8')
+                    f.chmod(0o755)
+        except OSError as x: rate(n, x)
+    faites.append('raccourcis FFmpeg' + (' : échec' if rates else ''))
 
 def reparer_transcription(faites):
     uv = SYS / 'uv' / ('uv.exe' if WIN else 'uv')

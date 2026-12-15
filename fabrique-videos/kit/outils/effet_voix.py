@@ -39,7 +39,7 @@ def _biquad(kind, f0, q, gain_db, sr, w):
     return (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
 
 
-def _filtrer(x, sr, filtres):
+def _filtrer_bloc(x, sr, filtres):
     """applique une suite de filtres à deux pôles d'un coup, dans le domaine des fréquences (la même réponse que les filtres
     de FFmpeg, gain et phase compris), avec une marge de silence pour que leur traîne ne revienne pas au début"""
     n = len(x) + sr // 2; N = 1 << (n - 1).bit_length()
@@ -49,11 +49,36 @@ def _filtrer(x, sr, filtres):
     return np.fft.irfft(np.fft.rfft(x, N) * H, N)[:len(x)]
 
 
+# 3.29 : filtrée d'un seul bloc, une voix de 5 minutes demandait environ 1 Go de mémoire (un seul calcul sur 16 millions de
+# points) : sur un ordinateur de 4 Go, l'effet échouait et la vidéo sortait sans lui. La voix est donc filtrée par tranches.
+# Le son est le même : la traîne de ces filtres s'éteint en quelques centièmes de seconde (le plus lent, le coupe-bas à 70 Hz,
+# est à moins d'un milliardième au bout de 50 ms) ; chaque tranche est calculée avec la seconde de voix qui la précède, et
+# cette seconde d'élan est jetée. L'écart avec le calcul d'un seul bloc reste sous l'arrondi des nombres (essai : moins d'un
+# millionième, très loin sous le plus petit pas d'un son 16 bits).
+TRANCHE_S = 20   # secondes de voix par tranche
+ELAN_S = 1       # secondes de voix reprises avant chaque tranche
+
+
+def _filtrer(x, sr, filtres):
+    """la même chose que _filtrer_bloc, par tranches de TRANCHE_S secondes (la mémoire ne dépend plus de la longueur de la voix)"""
+    T, elan = int(TRANCHE_S * sr), int(ELAN_S * sr)
+    if T <= 0 or len(x) <= T + elan: return _filtrer_bloc(x, sr, filtres)
+    y = np.empty(len(x))
+    for a in range(0, len(x), T):
+        d = max(0, a - elan)
+        y[a:a + T] = _filtrer_bloc(x[d:a + T], sr, filtres)[a - d:]
+    return y
+
+
 def _compresser(x, sr, seuil=0.1, ratio=3.0, attaque=0.008, relache=0.09, gain=1.5):
     """compresseur sur la force moyenne (RMS), comme l'acompressor de FFmpeg, calculé par petits blocs de 32 échantillons"""
     B = 32; nb = math.ceil(len(x) / B)
-    p = np.pad(x, (0, nb * B - len(x))).reshape(nb, B)
-    puissance = (p * p).mean(1)
+    # 3.29 : les mêmes calculs, morceau par morceau (aucune copie entière de la voix en plus) ; les nombres ne changent pas
+    PAS = 1 << 15; puissance = np.empty(nb)
+    for i in range(0, nb, PAS):
+        p = x[i * B:(i + PAS) * B]
+        if len(p) % B: p = np.pad(p, (0, B - len(p) % B))
+        p = p.reshape(-1, B); puissance[i:i + PAS] = (p * p).mean(1)
     ka, kr = math.exp(-B / (attaque * sr)), math.exp(-B / (relache * sr))
     env = np.empty(nb); e = 0.0
     for i, v in enumerate(puissance.tolist()):
@@ -61,15 +86,20 @@ def _compresser(x, sr, seuil=0.1, ratio=3.0, attaque=0.008, relache=0.09, gain=1
         e = k * e + (1 - k) * v; env[i] = e
     rms = np.sqrt(np.maximum(env, 1e-12))
     red = np.where(rms > seuil, (seuil * (rms / seuil) ** (1 / ratio)) / rms, 1.0)
-    g = np.interp(np.arange(len(x)), np.arange(nb) * B + B / 2, red)
-    return x * g * gain
+    centres = np.arange(nb) * B + B / 2; y = np.empty(len(x)); PAS = 1 << 20
+    for a in range(0, len(x), PAS):
+        b = min(len(x), a + PAS)
+        y[a:b] = x[a:b] * np.interp(np.arange(a, b), centres, red) * gain
+    return y
 
 
-def _saturer(x, seuil=0.62):
-    """saturation douce sur les pointes seulement : rien ne change sous le seuil, au-dessus la pointe s'arrondit"""
-    a = np.abs(x); haut = a > seuil
-    y = x.copy()
-    y[haut] = np.sign(x[haut]) * (seuil + (1 - seuil) * np.tanh((a[haut] - seuil) / (1 - seuil)))
+def _saturer(x, seuil=0.62, sur_place=False):
+    """saturation douce sur les pointes seulement : rien ne change sous le seuil, au-dessus la pointe s'arrondit.
+    « sur_place » : x lui-même est changé (3.29 : pas de copie entière de la voix en plus), morceau par morceau."""
+    y = x if sur_place else x.copy(); PAS = 1 << 20
+    for i in range(0, len(y), PAS):
+        m = y[i:i + PAS]; a = np.abs(m); haut = a > seuil
+        m[haut] = np.sign(m[haut]) * (seuil + (1 - seuil) * np.tanh((a[haut] - seuil) / (1 - seuil)))
     return y
 
 
@@ -82,13 +112,23 @@ def appliquer(x, sr, niveau):
     if n:
         r = np.sqrt((x[:n * t].reshape(n, t) ** 2).mean(1)); parle = r[r > 10 ** (-45 / 20)]
         if len(parle): x = x * (10 ** (-20 / 20) / float(np.sqrt((parle ** 2).mean())))
-    direct = _compresser(_filtrer(x, sr, [('passe-haut', 70, 0.707, 0)]), sr)
+    # 3.29 : mêmes calculs qu'avant, sans garder en mémoire plusieurs copies entières de la voix (chaque étape rend la place
+    # de la précédente, le mélange et le réglage final se font morceau par morceau) : la mémoire d'une voix de 5 minutes est
+    # divisée par plus de deux
+    x = _filtrer(x, sr, [('passe-haut', 70, 0.707, 0)])
+    direct = _compresser(x, sr); del x
     radio = _filtrer(direct, sr, [('passe-haut', 210, 0.707, 0), ('passe-bas', 4600, 0.707, 0),
                                   ('cloche', 820, 1.7, 1.5), ('cloche', 1650, 1.1, 3.0)])
-    radio = _saturer(radio)
-    y = (1 - mouille) * direct + mouille * radio
-    pic = float(np.abs(y).max()) if len(y) else 0
-    return (y * (10 ** (-1 / 20) / pic) if pic > 0 else y).astype(np.float32)
+    y = _saturer(radio, sur_place=True); PAS = 1 << 20; pic = 0.0
+    for i in range(0, len(y), PAS):
+        y[i:i + PAS] = (1 - mouille) * direct[i:i + PAS] + mouille * y[i:i + PAS]
+        pic = max(pic, float(np.abs(y[i:i + PAS]).max()))
+    del direct
+    k = 10 ** (-1 / 20) / pic if pic > 0 else None
+    z = np.empty(len(y), dtype=np.float32)
+    for i in range(0, len(y), PAS):
+        z[i:i + PAS] = (y[i:i + PAS] * k if k is not None else y[i:i + PAS]).astype(np.float32)
+    return z
 
 
 def fichier(entree, sortie, niveau, ffmpeg='ffmpeg'):

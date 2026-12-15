@@ -132,7 +132,7 @@ describe("Clap 3.29 : une voix payante sans clé ElevenLabs est refusée avant d
 describe("Clap 3.29 : une vidéo validée sans textes de publication n'est plus une impasse", () => {
   it("le contrôle automatique relève les textes manquants, et marque tout problème de textes", () => {
     const r = dernier(py(`import verifier as V
-P = []; V.verifier_textes({'duree': 'courte'}, P)
+P = []; V.verifier_textes({'duree': 'courte', 'video': {'fichier': 'videos/a/video.mp4'}}, P)   # une vidéo montée (relecture 3 : avant « video », ce n'est qu'un rappel)
 Q = []; V.verifier_textes({'duree': 'courte', 'publication': {'titre': 'x' * 130, 'description': 'd'}}, Q)
 R = []; V.verifier_textes({'duree': 'courte', 'publication': {'titre': 'Un titre', 'description': 'd', 'tiktok': 't', 'commentaire': 'c'}}, R)
 print(json.dumps({'P': P, 'Q': Q, 'R': R}))`));
@@ -158,7 +158,9 @@ print(json.dumps({'P': P, 'Q': Q, 'R': R}))`));
     expect(S).toMatch(/const TEXTES_MANQUANTS = '[^']*Ne touche pas à la vidéo : pas de nouveau rendu, pas de nouvelle voix, rien à payer\.';/);
     const c = entre(S, "async 'POST /api/controle'(req, res) {", "async 'POST /api/programme/retirer'");
     expect(c).toContain("if (action === 'textes') {");
-    expect(c).toContain("delete v.controle.textes_demandes;");
+    // (troisième relecture) le clic crée lui-même la demande : rejoué dans tests/clap-329-passe3-serveur.test.ts
+    expect(c).toContain("e.demandes.push({type: 'corriger', video, message: TEXTES_MANQUANTS, source: 'controleur', textes: true,");
+    expect(c).not.toContain("delete v.controle.textes_demandes;");
   });
 });
 

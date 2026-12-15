@@ -111,7 +111,17 @@ def lire_etat():
     except Exception: return {}
 
 
+def _avec_naissance(k):
+    """3.29 : un numéro de programme (pid) ne s'écrit jamais sans le moment où ce programme a démarré (« ne »), et « ne » part
+    avec lui. Après une coupure de courant, l'ordinateur redonne ce numéro à un autre logiciel : avec le numéro seul, Clap
+    croyait que l'installation tournait encore, et la page restait sur « installation » sans avancer ni proposer de relancer.
+    Un état écrit par une version d'avant n'a pas « ne » : seul le numéro compte alors, comme avant (systeme._vivant)."""
+    if 'pid' in k and 'ne' not in k: k['ne'] = systeme._naissance(k['pid']) if k['pid'] else None
+    return k
+
+
 def ecrire_etat(**k):
+    k = _avec_naissance(k)
     e = lire_etat(); e.update(k); e['maj'] = time.strftime('%Y-%m-%dT%H:%M:%S')
     D.mkdir(exist_ok=True); systeme.ecrire_json(FICHIER, e)
     return e
@@ -128,7 +138,7 @@ def ancienne():
 
 
 def ecrire_secours(**k):
-    return ecrire_etat(secours={**(lire_etat().get('secours') or {}), **k})
+    return ecrire_etat(secours={**(lire_etat().get('secours') or {}), **_avec_naissance(k)})
 
 
 def secours_prete():
@@ -136,7 +146,7 @@ def secours_prete():
 
 
 def ecrire_cosy(**k):
-    return ecrire_etat(cosy={**(lire_etat().get('cosy') or {}), **k})
+    return ecrire_etat(cosy={**(lire_etat().get('cosy') or {}), **_avec_naissance(k)})
 
 
 def cosy_prete():
@@ -441,15 +451,37 @@ def _suivre_place(go, de, a):
     return arreter
 
 
+# 3.29 : l'installation des paquets n'avait aucune limite de temps : si l'installateur ne rendait jamais la main, la page restait
+# sur « J'installe… » pour toujours. La limite est très large (une petite connexion met des heures pour plusieurs gigaoctets, et
+# un réseau muet est déjà coupé au bout de 2 minutes par UV_HTTP_TIMEOUT) : elle n'arrête qu'un programme qui ne répond plus.
+PIP_MAX = 6 * 3600          # secondes pour une étape d'installation
+PIP_MAX_PAR_GO = 2 * 3600   # et en plus par gigaoctet, quand l'étape dit combien elle pèse
+
+
+def _installer_paquets(cmd, env=None, go=None, limite=None):
+    """lance l'installateur de paquets (comme subprocess.run, sortie gardée en texte), avec une limite de temps ; au-delà, il est
+    arrêté avec ce qu'il a lancé, et l'erreur dit « téléchargement interrompu » (le client lit de relancer : ce qui est déjà
+    téléchargé ne se retélécharge pas)"""
+    if limite is None: limite = PIP_MAX + (go or 0) * PIP_MAX_PAR_GO
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, start_new_session=not WIN)
+    try: sortie, erreurs = p.communicate(timeout=limite)
+    except subprocess.TimeoutExpired:
+        _couper(p)
+        raise RuntimeError('téléchargement interrompu : l’installation ne répondait plus après ' + (f'{limite / 3600:.0f} heures' if limite >= 3600 else f'{limite:.0f} secondes'))
+    except BaseException:
+        _couper(p); raise
+    return subprocess.CompletedProcess(cmd, p.returncode, sortie, erreurs)
+
+
 def _pip(args, etape, pourcent, go=None, jusqua=None):
     ecrire_etat(etat='installation', etape=etape, pourcent=pourcent)
     uv = RACINE / 'systeme' / 'uv' / ('uv.exe' if WIN else 'uv')
     base = [str(uv), 'pip', 'install', '--quiet', '--python', sys.executable] if uv.exists() else [sys.executable, '-m', 'pip', 'install', '--quiet']
     arreter = _suivre_place(go, pourcent, jusqua) if go and jusqua else None
     try:
-        r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv())
+        r = _installer_paquets(base + args, env=_env_uv(), go=go)
         if r.returncode and uv.exists() and ERREUR_CERTIFICAT.search((r.stderr or '') + (r.stdout or '')):
-            r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv(True))
+            r = _installer_paquets(base + args, env=_env_uv(True), go=go)
     finally:
         if arreter: arreter()
     if r.returncode: raise RuntimeError('installation des outils de la voix impossible : ' + (r.stderr or r.stdout)[-600:])
@@ -625,7 +657,10 @@ def installer():
         _pip(['--no-deps', 'qwen-tts==0.1.1'], 'J’installe la voix', 18)
         ecrire_etat(etape='Je télécharge la voix')
         _telecharger(M['modeles']['copie'], 20, 90)
-        ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai', essai_debut=time.time())
+        # 3.29 : l'essai attend son tour (un montage, une autre voix). Pendant ce temps la page comptait « dernier essai…
+        # depuis 12 min » alors qu'il n'avait pas commencé : l'attente se dit, et le début de l'essai n'est noté qu'une fois le
+        # tour pris (dans essai())
+        ecrire_etat(etape=ETAPE_ATTENTE_ESSAI, pourcent=92, etat='essai', essai_debut=None)
         try: v = essai()
         except Exception as x:
             # une carte qui passe le petit calcul mais pas la voix (mémoire de la carte pleine, calcul refusé, essai sans fin ou
@@ -637,7 +672,7 @@ def installer():
             if not MAC: _moteur_processeur(9)
             ecrire_etat(etat='installation', etape='Je télécharge la voix pour le processeur', essai_debut=None)
             _telecharger(M['modeles']['copie'], 20, 90)
-            ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai', essai_debut=time.time())
+            ecrire_etat(etape=ETAPE_ATTENTE_ESSAI, pourcent=92, etat='essai', essai_debut=None)
             v = essai()
         go = retirer_anciens()   # seulement après un essai réussi : la voix d'avant reste tant que Qwen n'a pas parlé
         ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, rendu_go=go, arrets=0, essai_debut=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
@@ -666,9 +701,9 @@ def installer_secours():
         base = [str(uv), 'pip', 'install', '--quiet', '--python', str(PY_SECOURS)] if uv.exists() else [str(PY_SECOURS), '-m', 'pip', 'install', '--quiet']
         def pip(args, etape, pc):
             ecrire_secours(etape=etape, pourcent=pc)
-            r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv())
+            r = _installer_paquets(base + args, env=_env_uv())
             if r.returncode and uv.exists() and ERREUR_CERTIFICAT.search((r.stderr or '') + (r.stdout or '')):
-                r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv(True))
+                r = _installer_paquets(base + args, env=_env_uv(True))
             if r.returncode: raise RuntimeError('installation impossible : ' + (r.stderr or r.stdout)[-600:])
         # 3.29 : ce moteur de calcul (CUDA 12.4) ne connaît pas les cartes de dernière génération : elles calculent sur le processeur
         index = [] if MAC else ['--index-url', PYTORCH_WHL + ('cu124' if M['appareil'] == 'carte' and index_carte(M['carte']) == 'cu126' else 'cpu')]
@@ -774,9 +809,9 @@ def installer_cosy():
         base = [str(uv), 'pip', 'install', '--quiet', '--python', str(PY_COSY)] if uv.exists() else [str(PY_COSY), '-m', 'pip', 'install', '--quiet']
         def pip(args, etape, pc):
             ecrire_cosy(etape=etape, pourcent=pc)
-            r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv())
+            r = _installer_paquets(base + args, env=_env_uv())
             if r.returncode and uv.exists() and ERREUR_CERTIFICAT.search((r.stderr or '') + (r.stdout or '')):
-                r = subprocess.run(base + args, capture_output=True, text=True, env=_env_uv(True))
+                r = _installer_paquets(base + args, env=_env_uv(True))
             if r.returncode: raise RuntimeError('installation impossible : ' + (r.stderr or r.stdout)[-600:])
         # toujours la version pour le processeur, celle qui a été essayée : celle pour carte graphique de ces versions demande un
         # pilote NVIDIA très récent (CUDA 13.2)
@@ -796,8 +831,8 @@ def installer_cosy():
         threading.Thread(target=suivre, daemon=True).start()
         try: chemin = _telecharger_cosy()
         finally: fini.set()
-        ecrire_cosy(chemin=chemin, etape='Je fais un essai et je mesure la vitesse', pourcent=93, essai_debut=time.time())
-        v = essai_cosy(chemin)
+        ecrire_cosy(chemin=chemin, etape=ETAPE_ATTENTE_ESSAI, pourcent=93, essai_debut=None)   # 3.29 : comme pour la voix gratuite
+        v = essai_cosy(chemin, installation=True)
         ecrire_cosy(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, fin=time.strftime('%Y-%m-%dT%H:%M:%S'), poids='rl')
         print(f'Voix qui joue le texte installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.')
     except CosyTropLente as x:   # jamais relancée toute seule (le serveur le voit à `trop_lente`) ; le bouton « Réessayer » reste
@@ -1140,11 +1175,13 @@ MSG_COSY_LENTE = ('La voix qui joue le texte est trop lente sur cet ordinateur :
                   'Ta voix gratuite continue comme avant, sans les tons. En reliant Modal (Coulisses › Tes vidéos › La voix), tes voix peuvent jouer le ton.')
 
 
-def essai_cosy(chemin):
+def essai_cosy(chemin, installation=False):
     """lit une phrase avec une voix prête de Clap (le conteur) et mesure le temps de calcul par seconde de voix (20 minutes au
-    plus, chargement compris)"""
+    plus, chargement compris). « installation » : c'est l'essai qui finit l'installation ; son début est noté dans l'état une
+    fois le tour pris (3.29 : avant, il était compté pendant l'attente du tour)."""
     E = D / 'voix-libre-essai'; E.mkdir(parents=True, exist_ok=True)
     systeme.tour('voix', 'essai de la voix qui joue le texte')   # jamais en même temps qu'une voix de vidéo : la mémoire ne suffirait pas
+    if installation: ecrire_cosy(etape=ETAPE_ESSAI, essai_debut=time.time())
     C = CATALOGUE / 'q-conteur'; ref = E / 'reference-cosy.flac'
     shutil.copyfile(C / 'reference.flac', ref)
     phrase = (C / 'reference.txt').read_text(encoding='utf-8').strip()
@@ -1163,6 +1200,10 @@ def essai_cosy(chemin):
 ESSAI_MAX = 30 * 60
 MSG_ESSAI_ARRETE = ('L’essai de la voix gratuite s’est arrêté d’un coup sur cet ordinateur. Le plus souvent, c’est la mémoire qui manque : ferme les autres '
                     'programmes ouverts (navigateur, jeux, montage…), puis relance l’installation. Si ça recommence, envoie le rapport au support (Coulisses › Aide).')
+
+
+ETAPE_ESSAI = 'Je fais un essai et je mesure la vitesse'
+ETAPE_ATTENTE_ESSAI = 'J’attends la fin d’un autre travail avant de faire l’essai'
 
 
 class EssaiTropLent(RuntimeError):
@@ -1199,6 +1240,7 @@ def essai():
     temps qu'un montage ou qu'une autre voix (la mémoire ne suffirait pas) : il attend son tour, comme l'essai de CosyVoice."""
     systeme.tour('voix', 'essai de la voix gratuite')
     ecrire_etat(essai_debut=time.time())
+    ecrire_etat(etape=ETAPE_ESSAI)   # 3.29 : le tour est pris, l'essai commence vraiment (avant : écrit pendant l'attente du tour)
     D.mkdir(exist_ok=True); j = D / 'voix-libre-essai.log'
     with open(j, 'w', encoding='utf-8', errors='replace') as journal:
         p = subprocess.Popen([sys.executable, str(pathlib.Path(__file__).resolve()), '--essai'], stdin=subprocess.DEVNULL, stdout=journal, stderr=journal,
@@ -2393,15 +2435,17 @@ def main():
     if a[0] == '--essai': essai_a_part(); return   # 3.29 : lancé par essai(), pendant l'installation
     if a[0] == '--etat':
         e = lire_etat(); M = materiel()
-        if e.get('etat') in ('installation', 'essai') and e.get('pid') and not systeme._vivant(e['pid']):
+        # 3.29 : « ne » = le moment de démarrage du programme d'installation (voir _avec_naissance) : un autre logiciel qui a
+        # hérité de son numéro ne fait plus croire qu'elle tourne encore
+        if e.get('etat') in ('installation', 'essai') and e.get('pid') and not systeme._vivant(e['pid'], e.get('ne')):
             # 3.29 : les arrêts de suite sont comptés ; au deuxième, le même conseil ne revient plus en boucle
             n = int(e.get('arrets') or 0) + 1
             e = ecrire_etat(etat='erreur', erreur=MSG_ARRETEE if n < 2 else MSG_ARRETEE_ENCORE, pid=None, arrets=n, essai_debut=None)
         s = e.get('secours') or {}
-        if s.get('etat') == 'installation' and s.get('pid') and not systeme._vivant(s['pid']):
+        if s.get('etat') == 'installation' and s.get('pid') and not systeme._vivant(s['pid'], s.get('ne')):
             e = ecrire_secours(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
         c = e.get('cosy') or {}
-        if c.get('etat') in ('installation',) and c.get('pid') and not systeme._vivant(c['pid']):
+        if c.get('etat') in ('installation',) and c.get('pid') and not systeme._vivant(c['pid'], c.get('ne')):
             e = ecrire_cosy(etat='erreur', erreur='L’installation s’est arrêtée avant la fin : relance-la, elle reprend où elle en était.', pid=None)
         x = {**{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'taille_go', 'estimation', 'impossible', 'modele', 'version', 'cosy_possible')}, **e}
         x['lecteur'] = lecteur_pour('fr')   # qui lit les vidéos en français (et dans les langues de COSY_LANGUES)

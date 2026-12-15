@@ -2160,6 +2160,11 @@ const routes = {
 		// 3.29 : un style en 3D sur un ordinateur où le moteur n'arrive pas à le monter : refusé avant d'écrire ou de payer
 		if (d.type === 'nouvelle_video' && d.style && style3dImpossible(d.style)) return envoyer(res, 400, JSON.stringify({erreur: STYLE_3D_NEUF}));
 		if ((d.type === 'payer_voix' || d.type === 'monter') && style3dImpossible(lire(c).videos?.[d.video]?.style)) return envoyer(res, 400, JSON.stringify({erreur: style3dVideo(c, d.video)}));
+		// (troisième relecture) pas de montage pour une vidéo à voix qui n'a pas encore sa voix (« Reprendre le tournage » le demandait
+		// après une écriture en erreur : le travail partait, ne pouvait pas aboutir, et l'écran revenait au même point). « Plutôt à
+		// lire » (sans_voix) et une vidéo déjà montée passent, comme avant.
+		if (d.type === 'monter' && d.sans_voix !== true) { const v0 = lire(c).videos?.[d.video];
+			if (v0 && !P.clapSansVoix(v0) && !v0.voix && !v0.video && !voixSurDisque(c, d.video)) return envoyer(res, 400, JSON.stringify({erreur: PAS_ENCORE_DE_VOIX})); }
 		// 3.29 : une voix payante sans clé ElevenLabs : refusée tout de suite, avec ce qu'il faut faire. Avant, la demande partait et
 		// l'échec n'arrivait qu'après (le prix qui compte est celui de la vidéo, pas celui que la page envoie)
 		if (d.type === 'payer_voix' && !fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) && !process.env.ELEVENLABS_API_KEY) {
@@ -2311,13 +2316,27 @@ const routes = {
 		const {compte, video, action} = await corpsJson(req); const c = compteDe(compte);
 		if (action === 'arreter') return envoyer(res, arreterControle(c, video) ? 200 : 400, '{}');
 		// 3.29 « Écrire les textes » : une vidéo validée dont les textes de publication manquent encore (le contrôleur les redemande)
-		if (action === 'textes') { const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v?.controle || v.publication) return false; delete v.controle.textes_demandes; return true; });
-			return envoyer(res, r ? 200 : 400, r ? '{}' : JSON.stringify({erreur: 'Cette vidéo a déjà ses textes de publication.'})); }
+		// (troisième relecture) le clic crée lui-même la demande. Avant, il effaçait seulement une marque pour que le contrôleur la
+		// recrée : pour une vidéo montée il y a plus de 30 jours, le contrôleur reposait la marque sans rien créer, et le bouton ne
+		// faisait rien, pour toujours, en répondant « réussi ».
+		if (action === 'textes') {
+			let erreur = 'Cette vidéo a déjà ses textes de publication.', deja = false;
+			const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v?.controle || v.publication) return false;
+				const D = (e.demandes ||= []).filter((d) => d.video === video && P.clapPendante(d));
+				if (D.some((d) => d.textes === true)) { deja = true; return true; }
+				if (D.length) { erreur = 'Clap travaille déjà sur cette vidéo : attends qu’il ait fini, puis redemande ses textes.'; return false; }
+				const s = signature(c, v); v.controle.textes_demandes = s?.video ?? v.controle.sig_video ?? true;
+				e.demandes.push({type: 'corriger', video, message: TEXTES_MANQUANTS, source: 'controleur', textes: true, id: nouvelId(), statut: 'en_attente', quand: new Date().toISOString(), compte: c});
+				return true; });
+			if (r && !deja) journal('textes de publication demandés par le client', c, video);
+			return envoyer(res, r ? 200 : 400, JSON.stringify(r ? {ok: true, deja} : {erreur})); }
+		// (troisième relecture) un refus dit pourquoi (avant : « Ça n'a pas marché. », sans rien d'autre)
+		let erreur = 'Je ne retrouve pas cette vidéo. Recharge la page.';
 		const r = modifier(c, (e) => { const v = e.videos?.[video]; if (!v) return false;
-			if (action === 'accepter') { const s = signature(c, v); if (!s) return false; v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
+			if (action === 'accepter') { const s = signature(c, v); if (!s) { erreur = FICHIER_VIDEO_PERDU; return false; } v.controle = {...(v.controle || {}), statut: 'acceptee', sig_video: s.video, sig_textes: s.textes, acceptee: new Date().toISOString()}; }
 			else v.controle = {statut: 'a_refaire', tours: 0, echecs: 0};
 			return true; });
-		envoyer(res, r ? 200 : 400, '{}');
+		envoyer(res, r ? 200 : 400, r ? '{}' : JSON.stringify({erreur}));
 	},
 	// ——— le programme à la main : retirer une publication, en ajouter une dans une case vide, en remplacer une ———
 	async 'POST /api/programme/retirer'(req, res) {
@@ -3054,9 +3073,17 @@ function reglerSon(c, id, musique, bruitages, tous, effet) {
 	};
 	r.stdout.on('data', (x) => s2.push(x)); r.stderr.on('data', (x) => s2.push(x));
 	r.on('error', () => fini('python introuvable'));
-	r.on('close', (k) => fini(k ? Buffer.concat(s2).toString('utf8').slice(-400) : null));
+	r.on('close', (k) => {
+		const s = Buffer.concat(s2).toString('utf8'); fini(k ? s.slice(-400) : null);
+		// 3.29 (troisième relecture) : la vidéo est remontée, mais l'effet choisi pour la voix n'a pas pu être posé (le plus souvent,
+		// la mémoire manque) : avant, le client entendait une voix sans son effet, et rien ne le lui disait
+		if (!k && s.includes('Effet sur la voix impossible')) { journal('son réglé : effet sur la voix impossible', c, id); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = EFFET_VOIX_IMPOSSIBLE; }); }
+	});
 	return {ok: true};
 }
+const FICHIER_VIDEO_PERDU = 'Je ne retrouve plus le fichier de cette vidéo : je ne peux pas la valider telle quelle. Je la remonte tout seul dans quelques minutes, sans rien repayer ; si elle ne revient pas, sa carte proposera « Reprendre le montage ».';
+const PAS_ENCORE_DE_VOIX = 'Cette vidéo n’a pas encore sa voix : le montage se lance tout seul dès qu’elle est faite.';
+const EFFET_VOIX_IMPOSSIBLE = 'La vidéo est remontée, mais l’effet sur la voix n’a pas pu être posé : la mémoire de ton ordinateur manque sans doute. Ferme les autres programmes, puis règle le son de nouveau.';
 /** 3.21 « Rejouer la première phrase » (audit, salle de montage) : la voix gratuite relit seulement la première phrase et la
  *  recolle dans le silence qui la suit, à la même force et à la même durée (outils/rejouer_phrase.py) ; la vidéo est remontée,
  *  sans Claude, gratuit. Jamais avec une voix ElevenLabs (ce serait payant). « Remettre la voix d'avant » la fait revenir. */

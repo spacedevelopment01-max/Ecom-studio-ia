@@ -242,7 +242,8 @@ shutil.rmtree(T)`).stdout.trim().split("\n");
   });
   it("coupée en route (disque plein), tout revient à la version d'avant", () => {
     const [etat, fichiers] = essai(true);
-    expect(etat).toMatch(/^arret: La mise à jour s’est arrêtée en route .* Clap est revenu à sa version d’avant/);
+    // 3.29 (relecture 3) : un disque plein se dit en toutes lettres (avant : la même phrase que pour un fichier tenu par un autre programme)
+    expect(etat).toMatch(/^arret: Ton disque est plein : la mise à jour s’est arrêtée en route\. Clap est revenu à sa version d’avant/);
     expect(fichiers).toBe("['app/a.js=ancien a', 'app/b.js=ancien b', 'vieux.txt=à retirer']");
   });
   it("coupée net (ordinateur éteint) : le démarrage suivant remet l'ancienne version", () => {

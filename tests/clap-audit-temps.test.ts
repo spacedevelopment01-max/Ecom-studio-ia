@@ -125,7 +125,9 @@ describe("Clap 3.21 : avant de vendre Pilote", () => {
     expect(lancees).toEqual(["a", "b"]);
     expect(P.clapEngage(e, depenses)).toBe(0.9);
     // et l'outil de la voix refait lui-même le compte, sous l'accord du mois, avant chaque voix payée par Pilote
-    expect(lire("outils/voix.py")).toMatch(/if '--pilote' in args: plafond\(dossier, prix\)[\s\S]*if '--pilote' in args: plafond\(dossier, prix\)/);
+    // (3.29 : pour un sketch et pour un long texte en morceaux, le compte porte sur ce qui reste à payer, les morceaux déjà reçus
+    // étant déjà dans les dépenses du mois ; pour un texte court, sur le prix entier)
+    expect(lire("outils/voix.py")).toMatch(/if '--pilote' in args and reste > 0: plafond\(dossier, reste\)[\s\S]*if '--pilote' in args: plafond\(dossier, prix\)[\s\S]*if '--pilote' in args and reste > 0: plafond\(dossier, reste\)/);
   });
   it("une vidéo envoyée à TikTok est déclarée faite avec l'IA", () => {
     expect(lire("app/auto.mjs")).toMatch(/const tiktok = \{[^}]*is_ai_generated: true/);

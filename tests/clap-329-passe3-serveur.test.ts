@@ -415,7 +415,7 @@ describe("Clap 3.29 (retours du correcteur de la page) : ce que la page attendai
     expect(PAGE).toContain("else if (libre && !enErreur && v.ecriture_a_finir) {");
     expect(PAGE).toContain('data-a="finirEcriture"');
     expect(PAGE).toMatch(/finirEcriture: async \(b\) => \{[^\n]*\n\t\tconst j = await demander\('message', \{video: v\.id, message: 'Cette vidéo n’a pas fini d’être écrite/);
-    expect(PAGE).toContain("if (libre && !enErreur && prixAttendu(v) && !v.ecriture_a_finir) P.push('Je calcule le prix de sa voix, le bouton arrive dans un instant.');");
+    expect(PAGE).toContain("if (libre && !enErreur && prixAttendu(v) && !v.ecriture_a_finir) {");
   });
 });
 
@@ -453,3 +453,94 @@ describe("Clap 3.29 (3e relecture) : le journal ne grossit pas sans fin", () => 
     expect(fs.readFileSync(JOURNAL, "utf8")).toBe(ligne(1));
   });
 });
+
+describe("Clap 3.29 (3e relecture de la page) : ce que le serveur répond aux boutons de la salle", () => {
+  /** la vraie route « POST /api/controle », avec un état fabriqué */
+  function route(etat: any, signature: (c: string, v: any) => any = () => ({ video: 1765000000000, textes: "t" })) {
+    const corps = entre(S, "async 'POST /api/controle'(req, res) {", "\t// ——— le programme à la main");
+    const f = new Function("corpsJson", "compteDe", "envoyer", "arreterControle", "modifier", "P", "signature", "TEXTES_MANQUANTS", "nouvelId", "journal", "FICHIER_VIDEO_PERDU",
+      `return ({ ${corps} });`);
+    const rep: { code: number; corps: any }[] = [], lignes: string[] = []; let n = 0;
+    const o = f(async (r: any) => r, (c: string) => c || "c", (_res: any, code: number, t: string) => { rep.push({ code, corps: JSON.parse(t) }); }, () => false,
+      (_c: string, g: any) => g(etat), P, signature, "TEXTES", () => "n" + (++n), (...a: any[]) => { lignes.push(a.join(" ")); },
+      S.match(/const FICHIER_VIDEO_PERDU = '([^']+)';/)![1]);
+    return { appeler: async (d: any) => { await o["POST /api/controle"]({ compte: "c", ...d }, {}); return rep.at(-1)!; }, lignes };
+  }
+  const validee = (plus: any = {}) => ({ id: "v", video: { fichier: "videos/v/video.mp4" }, controle: { statut: "ok", valide: true, sig_video: 1765000000000, textes_demandes: 1765000000000 }, ...plus });
+
+  it("« Écrire les textes » crée la demande lui-même, même pour une vidéo montée il y a plus de 30 jours (avant : le bouton ne faisait rien, pour toujours, en répondant « réussi »)", async () => {
+    const vieux = Date.now() - 90 * 24 * 3600e3;
+    const etat: any = { videos: { v: validee({ controle: { statut: "acceptee", sig_video: vieux, textes_demandes: vieux } }) }, demandes: [] };
+    const r = route(etat, () => ({ video: vieux, textes: "t" }));
+    expect(await r.appeler({ video: "v", action: "textes" })).toEqual({ code: 200, corps: { ok: true, deja: false } });
+    expect(etat.demandes).toHaveLength(1);
+    expect(etat.demandes[0]).toMatchObject({ type: "corriger", video: "v", textes: true, source: "controleur", message: "TEXTES", statut: "en_attente", compte: "c", id: "n1" });
+    expect(etat.videos.v.controle.textes_demandes).toBe(vieux);   // le contrôleur ne la redemande pas en double
+    expect(r.lignes.join("\n")).toContain("textes de publication demandés par le client");
+  });
+  it("un deuxième clic ne crée pas une deuxième demande : « déjà en route »", async () => {
+    const etat: any = { videos: { v: validee() }, demandes: [] };
+    const r = route(etat);
+    await r.appeler({ video: "v", action: "textes" });
+    expect(await r.appeler({ video: "v", action: "textes" })).toEqual({ code: 200, corps: { ok: true, deja: true } });
+    expect(etat.demandes).toHaveLength(1);
+  });
+  it("un autre travail en route sur la vidéo, ou des textes déjà là : un refus avec sa phrase, jamais « réussi »", async () => {
+    const occupee: any = { videos: { v: validee() }, demandes: [{ id: "d", type: "monter", video: "v", statut: "en_cours" }] };
+    expect(await route(occupee).appeler({ video: "v", action: "textes" })).toEqual({ code: 400, corps: { erreur: "Clap travaille déjà sur cette vidéo : attends qu’il ait fini, puis redemande ses textes." } });
+    expect(occupee.demandes).toHaveLength(1);
+    const prete: any = { videos: { v: validee({ publication: { titre: "t" } }) }, demandes: [] };
+    expect(await route(prete).appeler({ video: "v", action: "textes" })).toEqual({ code: 400, corps: { erreur: "Cette vidéo a déjà ses textes de publication." } });
+    expect(prete.demandes).toEqual([]);
+  });
+  it("une demande de textes finie (ou en erreur) n'empêche pas de les redemander", async () => {
+    const etat: any = { videos: { v: validee() }, demandes: [{ id: "d", type: "corriger", video: "v", textes: true, statut: "erreur" }] };
+    expect((await route(etat).appeler({ video: "v", action: "textes" })).corps).toEqual({ ok: true, deja: false });
+    expect(etat.demandes).toHaveLength(2);
+  });
+  it("« Elle me va comme ça » sur une vidéo dont le fichier manque : le refus dit pourquoi et ce que Clap fait (avant : « Ça n'a pas marché. »)", async () => {
+    const etat: any = { videos: { v: validee({ controle: undefined }) }, demandes: [] };
+    const r = await route(etat, () => null).appeler({ video: "v", action: "accepter" });
+    expect(r.code).toBe(400);
+    expect(r.corps.erreur).toBe("Je ne retrouve plus le fichier de cette vidéo : je ne peux pas la valider telle quelle. Je la remonte tout seul dans quelques minutes, sans rien repayer ; si elle ne revient pas, sa carte proposera « Reprendre le montage ».");
+    expect(etat.videos.v.controle).toBeUndefined();
+    expect((await route(etat).appeler({ video: "absente", action: "accepter" })).corps.erreur).toBe("Je ne retrouve pas cette vidéo. Recharge la page.");
+    // et quand le fichier est là, l'acceptation passe comme avant
+    expect(await route(etat).appeler({ video: "v", action: "accepter" })).toEqual({ code: 200, corps: {} });
+    expect(etat.videos.v.controle).toMatchObject({ statut: "acceptee", sig_video: 1765000000000, sig_textes: "t" });
+  });
+
+  /** le vrai garde-fou de « POST /api/demande » sur un montage demandé trop tôt */
+  function montage(v: any, d: any, surDisque = false) {
+    const garde = entre(S, "\t\tif (d.type === 'monter' && d.sans_voix !== true) {", "\t\t// 3.29 : une voix payante sans clé ElevenLabs");
+    const f = new Function("d", "lire", "c", "P", "voixSurDisque", "envoyer", "res", "PAS_ENCORE_DE_VOIX", garde + "\nreturn null;");
+    return f({ video: "v", ...d }, () => ({ videos: { v } }), "c", P, () => surDisque, (_r: any, code: number, t: string) => ({ code, ...JSON.parse(t) }), {}, S.match(/const PAS_ENCORE_DE_VOIX = '([^']+)';/)![1]);
+  }
+  it("un montage demandé pour une vidéo à voix qui n'a pas encore sa voix est refusé avec sa phrase (avant : le travail partait et revenait au même point)", () => {
+    const refus = { code: 400, erreur: "Cette vidéo n’a pas encore sa voix : le montage se lance tout seul dès qu’elle est faite." };
+    expect(montage({ id: "v", style: "dessin", texte: [1] }, { type: "monter" })).toEqual(refus);
+    expect(montage({ id: "v", style: "dessin", texte: [1], prix_voix: 0.3 }, { type: "monter" })).toEqual(refus);
+  });
+  it("« Plutôt à lire », une vidéo sans voix, une voix faite (dans l'état ou sur le disque), une vidéo déjà montée : le montage passe comme avant", () => {
+    expect(montage({ id: "v", style: "dessin", texte: [1] }, { type: "monter", sans_voix: true })).toBeNull();
+    expect(montage({ id: "v", style: "quiz", sans_voix: true, texte: [1] }, { type: "monter" })).toBeNull();
+    expect(montage({ id: "v", style: "pixels", texte: [1] }, { type: "monter" })).toBeNull();
+    expect(montage({ id: "v", style: "dessin", texte: [1], voix: { fichier: "videos/v/voix.mp3" } }, { type: "monter" })).toBeNull();
+    expect(montage({ id: "v", style: "dessin", texte: [1] }, { type: "monter" }, true)).toBeNull();
+    expect(montage({ id: "v", style: "dessin", texte: [1], video: { fichier: "videos/v/video.mp4" } }, { type: "monter" })).toBeNull();
+    expect(montage({ id: "v", style: "dessin", texte: [1] }, { type: "payer_voix" })).toBeNull();
+  });
+});
+
+describe("Clap 3.29 (retour du correcteur des outils) : « Le son » dit quand l'effet sur la voix n'a pas pu être posé", () => {
+  it("l'outil de montage finit par cette ligne, et le serveur l'écrit sur la vidéo au lieu de « c'est fait » tout court", () => {
+    const rendu = lire("outils/rendu.py");
+    expect(rendu).toContain("Effet sur la voix impossible");
+    expect(S).toContain("if (!k && s.includes('Effet sur la voix impossible')) { journal('son réglé : effet sur la voix impossible', c, id); modifier(c, (e) => { if (e.videos?.[id]) e.videos[id].musique_erreur = EFFET_VOIX_IMPOSSIBLE; }); }");
+    const phrase = S.match(/const EFFET_VOIX_IMPOSSIBLE = '([^']+)';/)![1];
+    expect(phrase).toBe("La vidéo est remontée, mais l’effet sur la voix n’a pas pu être posé : la mémoire de ton ordinateur manque sans doute. Ferme les autres programmes, puis règle le son de nouveau.");
+    // ce champ est celui que « Le son » montre déjà au client (comme pour un remontage raté)
+    expect(S).toContain("if (v.musique_erreur) x.erreur = v.musique_erreur;");
+  });
+});
+

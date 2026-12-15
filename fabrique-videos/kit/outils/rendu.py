@@ -134,6 +134,11 @@ def calcul_juste(D, cfg):
 def run(*a, **k): subprocess.run([str(x) for x in a], check=True, **k)
 duree = systeme.duree
 
+# 3.29 : ce qui doit encore se lire à la toute fin du montage, après la ligne « Vidéo : … » (c'est la fin de la sortie que lit
+# celui qui écrit le mot de fin pour le client). Avant, « Effet sur la voix impossible » passait au milieu du journal : le client
+# entendait une voix sans l'effet qu'il avait choisi, sans que personne le lui dise.
+A_REDIRE = []
+
 def voix_au_niveau(D, sortie):
     """la voix de la vidéo, toujours au même niveau (-26 LUFS) avant le mixage, quelle que soit la voix (gratuite ou
     ElevenLabs) : les bruitages et la musique sont réglés par rapport à ce niveau (moteur/src/Film.tsx). Un seul gain pour toute
@@ -145,7 +150,11 @@ def voix_au_niveau(D, sortie):
     if effet:
         copie = pathlib.Path(tempfile.mkdtemp()) / 'voix-effet.wav'
         try: effet_voix.fichier(src, copie, effet, ff); src = copie; print(f'Effet sur la voix : {effet_voix.NOMS[effet]}.')
-        except Exception as x: print(f'⚠️ Effet sur la voix impossible ({x}) : la voix reste sans effet.')
+        except Exception as x:
+            print(f'⚠️ Effet sur la voix impossible ({x}) : la voix reste sans effet.')
+            A_REDIRE.append(f'⚠️ Effet sur la voix impossible ({str(x).strip()[:200] or type(x).__name__}) : la voix de cette vidéo est restée sans l’effet '
+                            f'« {effet_voix.NOMS[effet]} » que l’utilisateur a choisi. Dis-le-lui dans le mot de fin (le plus souvent, la mémoire de l’ordinateur manque : '
+                            'fermer les autres programmes, puis remonter la vidéo).')
     r = subprocess.run([ff, '-hide_banner', '-i', str(src), '-af', 'loudnorm=I=-26:TP=-8:LRA=20:print_format=json', '-f', 'null', '-'], capture_output=True, text=True)
     try:
         m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
@@ -337,6 +346,12 @@ def main():
     except Exception: run(ffmpeg, '-v', 'error', '-y', '-ss', str(tc), '-i', V, '-frames:v', '1', '-q:v', '2', D / 'couverture.jpg')
     print(f'Vidéo : {V} ({d:.1f} s) — planche : {D / "controle.jpg"} — couverture : {D / "couverture.jpg"}')
 
+def main_et_rappels():
+    """le montage, puis ce qui doit se lire en dernier (A_REDIRE) ; rien de plus quand le montage échoue"""
+    r = main()
+    for mot in A_REDIRE: print(mot)
+    return r
+
 if __name__ == '__main__':
     import temps   # 3.21 : le temps de cette étape est noté (outils/temps.py)
-    temps.mesurer(lambda a: None if '--images' in a or '--sans-musique' in a else ('ouverture' if '--debut' in a else 'brouillon' if '--brouillon' in a else 'rendu'), main)
+    temps.mesurer(lambda a: None if '--images' in a or '--sans-musique' in a else ('ouverture' if '--debut' in a else 'brouillon' if '--brouillon' in a else 'rendu'), main_et_rappels)

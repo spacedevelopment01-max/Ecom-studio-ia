@@ -303,10 +303,13 @@ publiée** (la case « Contrôlée » du plateau). Tu n'as rien à lancer : le c
    `texte.txt`, silences des pauses, première image, écran noir, image figée (3 s), rythme de l'image (un changement toutes
    les 1,5 à 2 s ; plus de 3,5 s sans rien de nouveau est à corriger), son, textes de publication, ouverture des quiz.
    Il prépare aussi `controle/planche-<n>.jpg` : une image par seconde, avec le temps écrit dessus.
-   Depuis 3.29, des textes de publication absents sont un problème « à corriger » (une vidéo ne passe plus sans eux) ; et un
+   Depuis 3.29, des textes de publication absents sont un problème « à corriger » dès que `video` est écrit dans l'état (une
+   vidéo montée ne passe plus sans eux ; avant, quand tu lances `verifier.py` à l'étape 7 de « Fabriquer la vidéo », c'est
+   seulement un rappel « à regarder » : écris `publication` juste après `video`) ; et un
    problème qui commence par « contrôle impossible (la durée de la vidéo) » ou « planches : les images de contrôle n'ont pas pu »
    est une panne d'un outil de Clap, pas de la vidéo : le contrôleur réessaie tout seul et fait vérifier le moteur, sans
    relecture ni correction. Si tu le vois en lançant toi-même `verifier.py`, ne refais pas le rendu : `outils/moteur.py --reparer`.
+   À l'inverse, « la vidéo ne se lit pas » veut dire que le fichier de la vidéo est abîmé ou incomplet : refais le rendu final.
    Avant lui, depuis 3.27, le contrôleur fait juger le vrai début (`outils/juge_debut.py --si-besoin`) quand la vidéo montée
    n'a pas encore son jugement (après une correction, une autre musique, un début refait) : une vidéo ne s'arrête plus
    parce que son début n'a pas été rejugé, et ce juge-là ne remet jamais un ancien montage. Depuis 3.28, une vidéo arrêtée seulement parce

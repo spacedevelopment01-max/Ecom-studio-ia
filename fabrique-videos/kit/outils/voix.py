@@ -40,7 +40,7 @@ rendre une vidéo sur cet ordinateur (contrôle gratuit d'outils/moteur.py), ni 
 son dossier : une nouvelle voix accordée suppose d'avoir rangé l'ancienne dans ancien-<date>/). Les extraits de voix de la mise
 en route (donnees/comptes/<compte>/voix/<id>/) n'ont pas besoin du moteur.
 """
-import json, os, sys, time, urllib.request, urllib.error, pathlib, subprocess, shutil
+import json, os, sys, time, urllib.request, urllib.error, http.client, pathlib, subprocess, shutil
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
@@ -91,9 +91,14 @@ def paiement(compte=None):
 REFUS_NET = False   # 3.29 : vrai quand le dernier appel raté a été refusé par ElevenLabs lui-même (rien n'a été compté)
 def appel(chemin, corps=None):
     global REFUS_NET
+    # 3.29 : tant que l'appel n'est pas parti, rien n'a pu être compté. Une clé absente arrête l'outil ici (cle(), code 2) :
+    # REFUS_NET le dit, et la marque d'un appel payant ne reste pas. Avant, elle restait alors que rien n'était parti, et la
+    # suite disait à tort « un premier appel est resté sans réponse, peut-être déjà compté ».
+    REFUS_NET = True
+    c = cle()
     REFUS_NET = False
     req = urllib.request.Request(API + chemin, data=json.dumps(corps).encode() if corps is not None else None,
-                                 method='POST' if corps is not None else 'GET', headers={'xi-api-key': cle(), 'Content-Type': 'application/json'})
+                                 method='POST' if corps is not None else 'GET', headers={'xi-api-key': c, 'Content-Type': 'application/json'})
     try: return urllib.request.urlopen(req, timeout=300).read()
     except urllib.error.HTTPError as e:
         msg = e.read()[:400].decode(errors='ignore')
@@ -111,6 +116,13 @@ def appel(chemin, corps=None):
         print("ElevenLabs n'a pas répondu (connexion coupée ou trop lente)"
               + (" : la voix a peut-être déjà été comptée sur ton compte ElevenLabs." if corps is not None else '.'), str(e)[:200])
         print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
+    except http.client.HTTPException as e:
+        # 3.29 : la réponse coupée pendant sa lecture (IncompleteRead) finissait sur une trace d'erreur illisible. C'est une
+        # coupure comme une autre : une phrase, et REFUS_NET reste faux (pour un appel payant, la marque reste : ElevenLabs a pu
+        # compter la voix)
+        print("ElevenLabs n'a pas répondu jusqu'au bout (réponse coupée en route)"
+              + (" : la voix a peut-être déjà été comptée sur ton compte ElevenLabs." if corps is not None else '.'), (type(e).__name__ + ' ' + str(e))[:200])
+        print("Ne pas relancer tout seul : demander à l'utilisateur."); sys.exit(3)
 
 # 3.29 : un appel payant coupé en route (ordinateur éteint, disque plein, ElevenLabs qui ne répond pas à temps) ne laissait aucune
 # trace : la même demande, reprise toute seule, pouvait payer la voix une deuxième fois. Avant chaque appel payant d'une voix,
@@ -121,6 +133,15 @@ MARQUE_PAIEMENT = 'paiement_en_route.json'
 def appel_paye(dossier, chemin, corps, f):
     """l'appel payant d'une voix : rien n'est appelé si la marque ne peut pas s'écrire (disque plein, dossier protégé)"""
     global REFUS_NET
+    # 3.29 : l'adresse appelée se vérifie avant de poser la marque. Un identifiant de voix avec une espace, un accent ou un signe
+    # (une voix mal rangée dans les réglages) faisait refuser l'adresse par Python lui-même, sur une trace d'erreur, et la marque
+    # restait alors que rien n'était parti. Rien n'est appelé, rien n'est marqué. (Une clé absente : voir appel().)
+    import re
+    if not re.fullmatch(r'(/[A-Za-z0-9_-]+)+', str(chemin)):
+        print("L'identifiant de cette voix n'est pas celui d'une voix ElevenLabs (« " + str(chemin).rsplit('/', 1)[-1][:60] + " ») : je n'appelle pas "
+              "ElevenLabs. Rien n'a été dépensé. La voix est à choisir de nouveau dans Clap (Coulisses › Tes vidéos › La voix). "
+              "Ne pas relancer tout seul : demander à l'utilisateur.")
+        sys.exit(3)
     m = pathlib.Path(dossier) / MARQUE_PAIEMENT
     try: m.write_text(json.dumps({'demande': os.environ.get('CLAP_DEMANDE', ''), 'le': time.strftime('%Y-%m-%dT%H:%M:%S'), 'fichier': pathlib.Path(f).name}), encoding='utf-8')
     except OSError as x:
@@ -129,7 +150,7 @@ def appel_paye(dossier, chemin, corps, f):
         sys.exit(3)
     try: return appel(chemin, corps)
     except SystemExit:
-        if REFUS_NET: fin_paiement(dossier)   # refusé par ElevenLabs lui-même : rien n'a été compté
+        if REFUS_NET: fin_paiement(dossier)   # refusé par ElevenLabs lui-même, ou jamais parti (clé absente) : rien n'a été compté
         raise
 def fin_paiement(dossier):
     try: (pathlib.Path(dossier) / MARQUE_PAIEMENT).unlink(missing_ok=True)
@@ -180,6 +201,12 @@ def plafond(dossier, prix):
         print(f"Plafond du pilote atteint : {deja:.2f} € déjà dépensés ce mois-ci, plafond {float(p.get('plafond_mois', 0)):.2f} €. "
               "Rien n'a été dépensé : demander à l'utilisateur."); sys.exit(4)
     print(f"Dans le plafond du pilote : {deja:.2f} € + {prix:.2f} € sur {float(p.get('plafond_mois', 0)):.2f} € ce mois-ci.")
+
+def reste_a_payer(dossier, morceaux, tarif):
+    """3.29 : le prix de ce qui reste vraiment à payer d'une voix en morceaux. Un morceau déjà reçu (et déjà noté dans les
+    dépenses) ne se compte pas une deuxième fois : à la reprise d'une longue voix coupée en route, le plafond du pilote
+    ajoutait le prix entier aux morceaux déjà payés, et refusait à tort près du plafond. `morceaux` = [(fichier, caractères)]."""
+    return sum(n for f, n in morceaux if not (f.exists() and f.stat().st_size > 1000)) / 1000 * tarif
 
 def garde_fous(dossier, gratuite=False):
     """Avant de payer : rien n'est appelé si la vidéo ne pourra pas être montée, ou si sa voix est déjà payée."""
@@ -567,18 +594,21 @@ def main():
         print(f"Dialogue : {len(L)} répliques, {n} caractères, en {(len(L) + 6) // 7} morceaux. Prix estimé : environ {prix:.2f} €.")
         if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return
         garde_fous(dossier)
-        if '--pilote' in args: plafond(dossier, prix)
-        morceaux = []
+        # 2.94 : un morceau déjà reçu (et payé) lors d'un essai coupé n'est jamais repayé ; chaque morceau est noté dès qu'il arrive.
+        # Son nom porte l'empreinte de ce qui est demandé (répliques, voix, modèle) : un texte corrigé fait toujours un morceau neuf
+        import hashlib
+        morceaux = []; A = []   # A : (k, fichier, corps, caractères) de chaque morceau, dans l'ordre
         for k in range(0, len(L), 7):
             corps = {'inputs': [{'text': x['texte'], 'voice_id': x['voix']} for x in L[k:k + 7]], 'model_id': modele,
                      'language_code': r.get('langue', 'fr'), 'settings': {'stability': 0.0}}
-            # 2.94 : un morceau déjà reçu (et payé) lors d'un essai coupé n'est jamais repayé ; chaque morceau est noté dès qu'il arrive.
-            # Son nom porte l'empreinte de ce qui est demandé (répliques, voix, modèle) : un texte corrigé fait toujours un morceau neuf
-            import hashlib
             h = hashlib.sha256(json.dumps(corps, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:10]
             f = dossier / f'morceau_{k // 7}_{h}.mp3'; morceaux.append(f)
+            A.append((k, f, corps, sum(len(x['texte']) for x in L[k:k + 7])))
+        # 3.29 : le plafond du pilote ne compte que ce qui reste à payer (les morceaux déjà reçus sont déjà dans les dépenses)
+        reste = reste_a_payer(dossier, [(f, nk) for _, f, _, nk in A], tarif)
+        if '--pilote' in args and reste > 0: plafond(dossier, reste)
+        for k, f, corps, nk in A:
             if f.exists() and f.stat().st_size > 1000: print('Morceau', k // 7, 'déjà reçu'); continue
-            nk = sum(len(x['texte']) for x in L[k:k + 7])
             with paiement(compte_de(dossier)):
                 audio = appel_paye(dossier, '/text-to-dialogue', corps, f)
                 try: enregistrer(f, audio)
@@ -593,9 +623,9 @@ def main():
     print(f"Texte : {n} caractères. Prix estimé : environ {prix:.2f} €. Voix {voix}, modèle {modele}.")
     if '--oui' not in args: print("Rien n'a été dépensé. Relancer avec --oui après l'accord écrit de l'utilisateur."); return
     garde_fous(dossier)
-    if '--pilote' in args: plafond(dossier, prix)
     M = decouper(texte)
     if len(M) == 1:
+        if '--pilote' in args: plafond(dossier, prix)
         with paiement(compte_de(dossier)):
             audio = appel_paye(dossier, f'/text-to-speech/{voix}', {'text': texte, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
                                                         'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}}, dossier / 'voix.mp3')
@@ -606,12 +636,19 @@ def main():
     # 2.97 : un long texte (4 ou 5 minutes) part en morceaux ; comme pour les dialogues, un morceau déjà reçu (et payé) n'est jamais
     # repayé, et son nom porte l'empreinte de ce qui est demandé
     import hashlib
-    morceaux = []
+    A = []   # (fichier, corps, texte) de chaque morceau, dans l'ordre
     for k, m in enumerate(M):
         corps = {'text': m, 'model_id': modele, 'language_code': r.get('langue', 'fr'),
                  'voice_settings': {'stability': 0.0, 'similarity_boost': 0.8}}
         h = hashlib.sha256(json.dumps([voix, corps], sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:10]
-        f = dossier / f'morceau_{k}_{h}.mp3'; morceaux.append(f)
+        A.append((dossier / f'morceau_{k}_{h}.mp3', corps, m))
+    # 3.29 : à la reprise d'une longue voix coupée en route, le plafond du pilote ne compte que les morceaux qui restent à payer
+    # (ceux déjà reçus sont déjà dans les dépenses du mois : les recompter refusait à tort une reprise près du plafond)
+    reste = reste_a_payer(dossier, [(f, len(m)) for f, _, m in A], tarif)
+    if '--pilote' in args and reste > 0: plafond(dossier, reste)
+    morceaux = []
+    for k, (f, corps, m) in enumerate(A):
+        morceaux.append(f)
         if f.exists() and f.stat().st_size > 1000: print('Morceau', k + 1, 'sur', len(M), 'déjà reçu'); continue
         with paiement(compte_de(dossier)):
             audio = appel_paye(dossier, f'/text-to-speech/{voix}', corps, f)

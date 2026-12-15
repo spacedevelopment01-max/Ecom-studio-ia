@@ -241,7 +241,9 @@ describe("le temps restant de l'installation de la voix ne promet rien qu'on ne 
   });
   it("l'outil note le début du téléchargement et de l'essai, pour la voix et pour la voix des autres langues", () => {
     expect(V2).toContain("ecrire_etat(telechargement={'debut': time.time(), 'pc0':");
-    expect(V2).toContain("pourcent=92, etat='essai', essai_debut=time.time())");
+    // 3.29 (relecture 3) : le début de l'essai est noté une fois son tour pris (dans essai()), plus pendant l'attente du tour
+    expect(V2).toContain("ecrire_etat(etape=ETAPE_ATTENTE_ESSAI, pourcent=92, etat='essai', essai_debut=None)");
+    expect(V2).toMatch(/systeme\.tour\('voix', 'essai de la voix gratuite'\)\n\s+ecrire_etat\(essai_debut=time\.time\(\)\)/);
     expect(V2).toContain("ecrire_secours(telechargement={'debut': time.time(), 'pc0':");
     expect(V2).toContain("pourcent=93, essai_debut=time.time())");
   });
