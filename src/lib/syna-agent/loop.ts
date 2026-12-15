@@ -24,6 +24,7 @@ import { one, all, json, logError, run as sql, id as newId, tx } from "../db";
 import { erreurTechniqueDeLIA, pourLeClient } from "../ai/phrase-pour-le-client";
 import { budgetPctTu, coutProbableTu } from "../ai/budget-pct";
 import { balance } from "../billing";
+import { NoFreeSubscription, runForPendingSubscription } from "../project-billing";
 import { activityGaps, COMPANY_FIELDS } from "./activity";
 import { loadSiteCopy } from "./mockup-code/copy";
 import { loadMockupSet } from "./mockup-code/mockup-set";
@@ -45,7 +46,7 @@ import type { AgentTool, ToolContext, ToolResult } from "./types";
 import { planOfProject } from "../plan-gates";
 import { routeCountFor } from "./brand-routes";
 import { authorizedBudget, addMessage, createRun, debutDuFil, FIL_MAX, filDeConversation, messagesDepuis, messagesDuClientAvant, getRun, lastMessages, pendingOf, recordChanges, runByRequest, activeRun, updateRun, type PendingAction, type SynaRun, type SynaMessage } from "./store";
-import { budgetState, jobSpentMicro, replyAllowanceMicro, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
+import { budgetState, draftSubscriptionKey, jobSpentMicro, replyAllowanceMicro, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
 import { attachmentsOf, attachmentImages, describeAttachment, journeyImages } from "./attachments";
 import { inventoryModel, simpleInventory } from "./inventory-reply";
 import { noteImpact } from "./impact";
@@ -321,8 +322,23 @@ export async function runAgentJob(ctx: JobContext, deps: AgentDeps = {}) {
 }
 
 export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {}) {
-  let r = getRun(runId);
+  const r = getRun(runId);
   if (!r || ["done", "failed", "cancelled", "waiting_confirmation", "waiting_user"].includes(r.status) || (r.job_id && r.job_id !== jobId)) return { runId, skipped: true };
+  if (r.project_id) return executeAgent(r, jobId, deps);
+  const key = draftSubscriptionKey(r.user_id, r.conversation_id);
+  if (key) {
+    try { return runForPendingSubscription(r.user_id, key, () => executeAgent(r, jobId, deps)); }
+    catch (e) { if (!(e instanceof NoFreeSubscription)) throw e; }
+  }
+  const msg = L("L’abonnement du brouillon n’est plus disponible. Vérifie le projet dans Mon compte.", "The draft subscription is no longer available. Check the project under My account.");
+  addMessage(r.conversation_id, "event", { kind: "error", message: msg }, runId);
+  updateRun(runId, { status: "failed", error: msg });
+  return { runId, failed: msg };
+}
+
+async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
+  const runId = initial.id;
+  let r = initial;
   // Toute erreur, même avant la première étape (droits, forfait), clôt la demande et s'affiche dans le fil :
   // jamais une demande « en attente » pour toujours.
   let user: User, tctx: ReturnType<typeof toolContext>;
