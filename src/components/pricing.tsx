@@ -11,6 +11,7 @@ import { useLang, useT } from "./i18n";
 import { formatEur, Soon } from "./billing-client";
 import { themesOpenTo, undecidedPlans, type ThemeRights } from "@/lib/theme/theme-rights";
 import { monthlyEquivalent, PACKS_FOR_SALE, PACKS, PLAN_IDS, PLANS, type Billing, type PackId, type Plan, type PlanId } from "@/lib/plans";
+import { CielDeForfait } from "./studio/ciel/ciel-forfait";
 
 type Line = { text: ReactNode; soon?: boolean };
 type TFn = <T>(fr: T, en: T) => T;
@@ -70,13 +71,13 @@ function planLines(p: Plan, t: TFn, rights: ThemeRights | null): Line[] {
 }
 
 /** Prix affiché d'un forfait. */
-function PriceTag({ plan, billing, dark }: { plan: Plan; billing: Billing; dark?: boolean }) {
+function PriceTag({ plan, billing, dark, serif }: { plan: Plan; billing: Billing; dark?: boolean; serif?: boolean }) {
   const t = useT();
   const { lang } = useLang();
   const eur = (v: number) => formatEur(v, lang);
   return (
     <div>
-      <p className="font-display text-5xl font-semibold leading-none tracking-tight">
+      <p className={serif ? "text-[52px] font-normal leading-none" : "font-display text-5xl font-semibold leading-none tracking-tight"} style={serif ? { fontFamily: "var(--font-serif)" } : undefined}>
         {eur(plan.price[billing])}
         <span className={cx("ml-1.5 font-sans text-sm font-normal tracking-normal", dark ? "text-white/60" : "text-muted")}>{billing === "year" ? t("TTC / an", "incl. VAT / year") : t("TTC / mois", "incl. VAT / month")}</span>
       </p>
@@ -119,6 +120,11 @@ export type PricingProps = {
   newSubscription?: boolean;
   /** Page d'accueil : 4 cartes, avec DÉCOUVERTE (gratuit). */
   withDiscovery?: boolean;
+  /**
+   * Le style des forfaits de l'accueil avec la galaxie (15 décembre 2026, demande du propriétaire) : cartes de nuit, la
+   * petite constellation de chaque forfait dessinée par le moteur du ciel (petite, moyenne, grande). Le contenu ne change pas.
+   */
+  ciel?: boolean;
 };
 
 /** Carte DÉCOUVERTE (accueil) : studio de démonstration gratuit, sans carte bancaire, aucun projet réel. */
@@ -151,7 +157,7 @@ function DiscoveryCard({ loggedIn }: { loggedIn?: boolean }) {
 }
 
 /** Interrupteur + cartes des forfaits (3, ou 4 avec Découverte sur l'accueil). */
-export function PricingCards({ loggedIn, current: currentIn, initialBilling, selected, onChoose, busy, disabledReason, newSubscription, withDiscovery, themeRights }: PricingProps) {
+export function PricingCards({ loggedIn, current: currentIn, initialBilling, selected, onChoose, busy, disabledReason, newSubscription, withDiscovery, themeRights, ciel }: PricingProps) {
   const rights = useThemeRights(themeRights);
   const current = newSubscription ? undefined : currentIn;
   const t = useT();
@@ -172,7 +178,37 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
           const picked = selected === id && !mine;
           const href = loggedIn ? `/studio?nouveau=1&plan=${id}&billing=${billing}` : `/inscription?plan=${id}&billing=${billing}`;
           const label = same ? t("Votre forfait actuel", "Your current plan") : mine ? (billing === "year" ? t("Passer à l'annuel", "Switch to yearly") : t("Passer au mensuel", "Switch to monthly")) : current?.plan ? t(`Passer à ${p.name.fr}`, `Switch to ${p.name.en}`) : p.cta[lang];
-          const btnCls = cx("inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60", featured ? "btn-glow bg-signal text-signal-ink hover:-translate-y-0.5" : "border border-line bg-paper text-ink hover:border-ink");
+          const btnCls = ciel
+            ? cx("inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60", featured ? "bg-white text-[#04060F] hover:bg-[#EEF1FF]" : "border border-[rgba(157,180,255,.22)] bg-white/[.07] text-[#EEF1FF] hover:border-white/60")
+            : cx("inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60", featured ? "btn-glow bg-signal text-signal-ink hover:-translate-y-0.5" : "border border-line bg-paper text-ink hover:border-ink");
+          const bouton = onChoose ? (
+            <button type="button" disabled={same || !!disabledReason || !!busy} onClick={() => onChoose(id, billing)} className={btnCls} aria-busy={busy === `plan-${id}` || undefined}>
+              {busy === `plan-${id}` ? t("Ouverture du paiement…", "Opening checkout…") : label} {!same && <ArrowRight className="size-4" aria-hidden />}
+            </button>
+          ) : (
+            <Link href={href} className={btnCls}>{label} <ArrowRight className="size-4" aria-hidden /></Link>
+          );
+          if (ciel) return (
+            <article key={id} id={`forfait-${id}`} data-forfait-ciel={id} className={cx("relative flex min-w-0 scroll-mt-28 flex-col overflow-hidden rounded-[22px] border bg-[linear-gradient(180deg,#141d44,#080c1e)] text-[#EEF1FF]", featured ? "border-[rgba(157,180,255,.75)] shadow-[0_0_70px_-20px_rgba(47,91,234,.9)]" : "border-[rgba(157,180,255,.22)]", picked && "ring-2 ring-signal ring-offset-2 ring-offset-paper")}>
+              <CielDeForfait taille={(PLAN_IDS.indexOf(id) + 1) as 1 | 2 | 3} />
+              <div className="flex flex-1 flex-col gap-3.5 px-[22px] pb-6 pt-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-2xl font-semibold">{p.name[lang]}</h3>
+                  {featured && <span className="rounded-full bg-[#7C9CFF] px-2.5 py-1 text-xs font-semibold text-[#04060F]">{t("Notre recommandation", "Our recommendation")}</span>}
+                  {mine && <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok">{t("Votre forfait", "Your plan")}</span>}
+                </div>
+                <p className="text-[15px] leading-snug text-[#A3ADD6]">« {p.pitch[lang]} »</p>
+                <p className="inline-flex w-fit rounded-full border border-[rgba(157,180,255,.3)] px-3 py-1 text-xs font-semibold text-[#C9D3FF]">{t("1 projet inclus par abonnement", "1 project included per subscription")}</p>
+                <PriceTag plan={p} billing={billing} dark serif />
+                <ul className="grid gap-2 text-[15px] leading-snug text-[#A3ADD6]">
+                  {planLines(p, t, rights).map((l, i) => (
+                    <li key={i} className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-[#7C9CFF]" aria-hidden /><span className="min-w-0">{l.text}{l.soon && <> <Soon /></>}</span></li>
+                  ))}
+                </ul>
+                <div className="mt-auto pt-3">{bouton}</div>
+              </div>
+            </article>
+          );
           return (
             <article key={id} id={`forfait-${id}`} className={cx("relative flex scroll-mt-28 flex-col rounded-[1.75rem] border p-6 sm:p-7", featured ? "border-signal bg-card shadow-[0_30px_80px_-40px_var(--glow)]" : "border-line bg-card", picked && "ring-2 ring-signal ring-offset-2 ring-offset-paper")}>
               <div className="flex flex-wrap items-center gap-2">
@@ -193,15 +229,7 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
                   </li>
                 ))}
               </ul>
-              <div className="mt-auto pt-6">
-                {onChoose ? (
-                  <button type="button" disabled={same || !!disabledReason || !!busy} onClick={() => onChoose(id, billing)} className={btnCls} aria-busy={busy === `plan-${id}` || undefined}>
-                    {busy === `plan-${id}` ? t("Ouverture du paiement…", "Opening checkout…") : label} {!same && <ArrowRight className="size-4" aria-hidden />}
-                  </button>
-                ) : (
-                  <Link href={href} className={btnCls}>{label} <ArrowRight className="size-4" aria-hidden /></Link>
-                )}
-              </div>
+              <div className="mt-auto pt-6">{bouton}</div>
             </article>
           );
         })}

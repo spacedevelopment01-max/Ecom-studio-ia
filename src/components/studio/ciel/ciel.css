@@ -246,3 +246,7 @@
 /* Le nom d'une constellation se lit toujours : il est posé sur une zone sombre, sans trait par-dessus. */
 .ciel-astre > span { background: rgba(5, 8, 24, .62); border-radius: 12px; padding: 3px 10px 4px; }
 .ciel-astre[data-type="nom"] > span { background: rgba(5, 8, 24, .5); }
+
+/* ——— Le petit ciel d'un forfait (cartes des forfaits du Studio) ——— */
+.ciel.ciel-forfait { min-height: 0; height: auto; aspect-ratio: 16 / 9; width: 100%; }
+.ciel.ciel-forfait canvas { cursor: default; touch-action: pan-y; }

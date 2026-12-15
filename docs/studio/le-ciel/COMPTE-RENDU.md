@@ -126,6 +126,17 @@ avant était très bien avec les animations au Scroll ???????? »)
 - **Les ponts de lumière entre partenaires** : rien dans le Studio ne permet à deux clients de déclarer qu'ils
   travaillent ensemble ; rien n'est construit.
 
+## Les forfaits au style du ciel (15 décembre 2026)
+
+- Sur la page connectée où l'on choisit l'abonnement d'un nouveau projet, les trois cartes prennent le style des forfaits
+  de l'accueil avec la galaxie : cartes de nuit, et en haut de chacune une petite constellation dessinée par le moteur du
+  ciel, la même pour les trois, montrée petite (Créer), moyenne (Développer) et grande (Dominer). Les noms restent ; la
+  phrase « un abonnement = un projet » et l'encart du compte découverte restent ; l'accueil public garde ses cartes.
+- Le contenu des cartes ne change pas encore : il dit ce que le code applique aujourd'hui. Les chiffres validés (69, 99 et
+  169 €, et le reste) ne s'afficheront qu'une fois appliqués par le code ; la liste des écarts est donnée au chef
+  d'orchestre.
+- Captures : `forfaits-avant-1440`, `forfaits-avant-390`, `forfaits-apres-1440`, `forfaits-apres-390`.
+
 ## Éteint en attendant l'essai réel
 
 Le 14 décembre 2026, sur la règle du propriétaire (aucun appel payant sans essai ni accord), tout ce qui pouvait appeler
