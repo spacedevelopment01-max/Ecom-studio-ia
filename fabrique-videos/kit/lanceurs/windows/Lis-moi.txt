@@ -1,7 +1,7 @@
 ﻿CLAP · l'atelier de vidéos animées
 ==================================
 
-Installer (une seule fois, 5 à 15 minutes)
+Installer (une seule fois ; 10 à 30 minutes selon ta connexion à Internet)
   1. Double-clique sur « Installer Clap ».
   2. C'est tout : Clap installe ce qu'il lui faut, met son icône sur le Bureau et dans le menu Démarrer, puis s'ouvre.
 

@@ -11,7 +11,9 @@ if defined CLAP_ICI if exist "%CLAP_ICI%\.clap\lanceurs\lanceur.ps1" goto ailleu
 set "CLAP_ICI=%USERPROFILE%\Clap"
 if exist "%CLAP_ICI%\.clap\lanceurs\lanceur.ps1" goto ailleurs
 if exist "Installer Clap.bat" goto installer
-echo Clap n'est pas encore installé : double-clique d'abord sur « Installer Clap ».
+echo Clap n'est pas installé sur cet ordinateur, et « Installer Clap » n'est pas dans ce dossier.
+echo Télécharge Clap de nouveau avec le lien de ton e-mail de commande, puis double-clique sur « Installer Clap ».
+echo Une question ? Écris-nous à shortsclap@gmail.com
 pause
 exit /b 1
 :ici

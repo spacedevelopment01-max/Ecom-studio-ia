@@ -656,6 +656,23 @@ describe("ouvrir Clap (lanceur.sh) quand son Node ou son Claude Code manque (une
     expect(lu(path.join(m.d, "node.log"))).toBe("");
     expect(lu(path.join(m.d, "osascript.log"))).toBe("");
   }, DUREE);
+  it("3e relecture : après un retour à la version d'avant, l'ancien installeur (sans « --outils ») et l'ancien lanceur (sans « --completer ») ne sont jamais lancés", async () => {
+    const m = monde();
+    dejaInstalle(m, { port: await portLibre() });
+    ecrire(path.join(m.faux, "sleep"), '#!/bin/sh\necho "sleep $1" >> "$MONDE/sleep.log"\nexec /bin/sleep 0.05\n', true);
+    // l'installeur de la 3.28 : il ne connaît pas l'option, et faisait une installation complète
+    ecrire(path.join(m.clap, "installer.sh"), 'echo "installer $*" >> "$MONDE/installer.log"\n');
+    const r = lancer(m, ["--fond"]);
+    expect(r.code).toBe(0);
+    expect(lu(path.join(m.d, "installer.log"))).toBe("");
+    expect(lu(path.join(m.d, "sleep.log"))).toBe("");   // il renonce tout de suite, sans attendre dix minutes
+    const l = lire("lanceurs/lanceur.sh");
+    expect(l).toContain(`grep -q -- '--outils' "$CLAP/installer.sh" 2>/dev/null || return 1`);
+    expect(l).toContain(`if [ "$COMPLETER" = 1 ] && grep -q -- '--completer' "$ICI/lanceur.sh" 2>/dev/null; then`);
+    // le vrai installeur et le vrai lanceur portent bien ces deux mots : la garde ne bloque jamais la version courante
+    expect(lire("installer.sh")).toContain("--outils) OUTILS=1");
+    expect(l).toContain("--completer) SEULEMENT_COMPLETER=1");
+  }, DUREE);
   it("si le Node et le Claude Code de l'ordinateur répondent (Terminal, ou Clap relancé par une mise à jour) : Clap démarre tout de suite, comme avant, et ses outils s'installent en coulisses", async () => {
     const m = monde();
     dejaInstalle(m, { port: await portLibre() });

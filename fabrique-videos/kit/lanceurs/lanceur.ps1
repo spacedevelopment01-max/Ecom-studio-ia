@@ -294,7 +294,7 @@ if ($serveur -and (Test-Path -LiteralPath (Join-Path $secoursMaj "fini"))) {
   for ($i = 0; $i -lt 45; $i++) {
     if (ClapRepond) { break }
     if ($serveur.HasExited) {
-      if (-not (ClapRepond) -and (SecoursMaj "--revenir") -eq 10) { Start-Process -FilePath $node -ArgumentList $a -WorkingDirectory $CLAP -WindowStyle Hidden | Out-Null }
+      if (-not (ClapRepond) -and (SecoursMaj "--revenir") -eq 10) { $serveur = Start-Process -FilePath $node -ArgumentList $a -WorkingDirectory $CLAP -WindowStyle Hidden -PassThru }
       break
     }
     Start-Sleep -Seconds 1
@@ -305,12 +305,31 @@ if ($serveur -and (Test-Path -LiteralPath (Join-Path $secoursMaj "fini"))) {
 # Rien ici n'attend ni n'arrête Clap : si cela échoue, il marche comme avant, et l'essai suivant se fera un autre jour.
 try {
   $installeur = Join-Path $CLAP "installer.ps1"
-  if ((Test-Path -LiteralPath $installeur) -and (OutilsAFaire $S $OUTILS_VOULUS (Get-Date)) -and -not (InstallationEnCours)) {
+  # 3.29 : seulement si l'installeur du disque connaît « -Outils ». Après un retour à la version d'avant (une mise à jour qui
+  # ne démarre pas), c'est l'ancien installeur qui est là : il ignorait cette option et refaisait une installation complète,
+  # en fermant le Clap qui venait de se rouvrir.
+  $saitOutils = [bool](Select-String -LiteralPath $installeur -SimpleMatch '[switch]$Outils' -Quiet -ErrorAction SilentlyContinue)
+  if ($saitOutils -and (OutilsAFaire $S $OUTILS_VOULUS (Get-Date)) -and -not (InstallationEnCours)) {
     NoterJourOutils $S (Get-Date)
     $aOutils = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$installeur`"", "-Outils")
     if ($Fond) { Start-Process -FilePath $PS -ArgumentList $aOutils -WindowStyle Hidden | Out-Null }
     else { Start-Process -FilePath $PS -ArgumentList $aOutils | Out-Null }
   }
 } catch {}
-if (-not $Cache -and -not $Fond) { Write-Host "Clap s'ouvre dans sa fenêtre. Tu peux fermer celle-ci."; Start-Sleep -Seconds 3 }
+# 3.29 : par « Lancer Clap », la fenêtre écrivait « Clap s'ouvre » même quand il n'avait pas démarré. On attend sa réponse ;
+# s'il s'est arrêté sans répondre, ou s'il ne répond toujours pas au bout d'une minute et demie, on le dit.
+if (-not $Cache -and -not $Fond) {
+  Write-Host "Clap démarre…"
+  $demarre = $false
+  for ($i = 0; $i -lt 90; $i++) {
+    if (ClapRepond) { $demarre = $true; break }
+    if ($serveur -and $serveur.HasExited) { $demarre = (ClapRepond); break }
+    Start-Sleep -Seconds 1
+  }
+  if (-not $demarre) {
+    Write-Host "Clap n'a pas réussi à démarrer. Redémarre ton ordinateur, puis rouvre Clap. Si ça recommence, écris-nous à shortsclap@gmail.com en joignant le fichier $CLAP\donnees\chef.log" -ForegroundColor Red
+    Fin 1
+  }
+  Write-Host "Clap s'ouvre dans sa fenêtre. Tu peux fermer celle-ci."; Start-Sleep -Seconds 3
+}
 exit 0

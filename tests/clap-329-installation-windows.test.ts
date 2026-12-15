@@ -639,9 +639,14 @@ describe("un Clap mis à jour depuis Clap (de 3.28 à 3.29) reçoit ses outils �
     // une installation déjà en cours, ou le mode restreint : elle sort sans rien demander
     expect(ps).toMatch(/if \(-not \$seule\) \{\s*\n\s*if \(\$Outils\) \{ exit 4 \}/);
     // ce qu'elle dit au client : jamais « Installer Clap », jamais un mot sur Claude en dehors de son compte
-    const entete = ps.slice(ps.indexOf('Write-Host "  CLAP · mise à niveau (une seule fois)"'), ps.indexOf('Write-Host "  CLAP · installation"'));
+    const entete = ps.slice(ps.indexOf('Write-Host "  CLAP · mise à niveau" -ForegroundColor Yellow'), ps.indexOf('Write-Host "  CLAP · installation"'));
     expect(entete).toContain("Tu peux te servir de Clap pendant ce temps : cette fenêtre se ferme toute seule.");
     expect(entete).not.toMatch(/Installer Clap|Claude/);
+    // 3e relecture : « une seule fois » était faux (elle revient tant qu'un outil manque) ; et elle attend Internet dix minutes
+    // au plus avant de renoncer (au démarrage de l'ordinateur, le Wi-Fi n'est pas encore là : le seul essai du jour était perdu)
+    expect(ps).not.toContain("mise à niveau (une seule fois)");
+    expect(entete).toMatch(/\$internet = InternetRepond\s+for \(\$i = 0; -not \$internet -and \$i -lt 5; \$i\+\+\) \{[\s\S]+?Start-Sleep -Seconds 100; \$internet = InternetRepond\s+\}\s+if \(-not \$internet\) \{ \$script:conseil = "internet"; throw /);
+    avant(entete, "if (-not $internet)", "CompterEssaiOutils");
   });
   it("les deux copies de RetirerInacheves sont la même fonction, et elle ne connaît que « git » et « claude »", () => {
     const a = fonction(ps, "RetirerInacheves"), b = fonction(lanceur, "RetirerInacheves");
@@ -1049,6 +1054,43 @@ exit $rates`);
     expect(r.code).toBe(0);
   });
 
+  it("3e relecture : la phrase de relance, un fichier « en cours d'utilisation », la trace d'une mise à niveau coupée", () => {
+    const r = lancer(String.raw`
+foreach ($n in "GenreEchec", "RetirerInacheves", "NoterInacheves") { Invoke-Expression $fonctions[$n] }
+function InternetRepond { return $true }
+Verif "un fichier en cours d'utilisation est un blocage" ((GenreEchec "" "Le fichier est en cours d'utilisation par un autre processus." 9GB) -eq "bloque")
+Verif "une panne inconnue reste « autre »" ((GenreEchec "" "quelque chose d'inattendu" 9GB) -eq "autre")
+# —— « Installer Clap » n'est cité que s'il est encore là (une réparation lancée par l'icône de Clap ne l'a plus)
+$blocRelance = Entre $texte '$relance = "rouvre Clap' '} } catch {}'
+$PAQUET = $null; Invoke-Expression $blocRelance
+Verif "réparation : $relance" ($relance -eq "rouvre Clap (ou double-clique sur « Lancer Clap », dans le dossier de Clap)" -and $relanceMaj -ceq "Rouvre Clap (ou double-clique sur « Lancer Clap », dans le dossier de Clap)")
+$PAQUET = Dossier (Join-Path $T "paquet"); Invoke-Expression $blocRelance
+Verif "dossier téléchargé sans « Installer Clap » : $relance" ($relance -notmatch "Installer Clap")
+Set-Content -LiteralPath (Join-Path $PAQUET "Installer Clap.bat") -Value "x"; Invoke-Expression $blocRelance
+Verif "première installation : $relance" ($relance -eq "double-clique de nouveau sur « Installer Clap »" -and $relanceMaj -ceq "Double-clique de nouveau sur « Installer Clap »")
+# —— une mise à niveau des outils coupée en route, puis une installation complète, puis l'ouverture de Clap
+$SYS = Dossier (Join-Path $T "systeme"); $git = Join-Path $SYS "git"; $claude = Join-Path $SYS "claude"; $trace = Join-Path $SYS "outils-en-cours.txt"
+[void](Dossier $git); [void](Dossier $claude); NoterInacheves $SYS @("git", "claude")
+Verif "la trace est là" (Test-Path -LiteralPath $trace)
+$Outils = $false
+$debut = 'if (-not $Outils) { try { RetirerInacheves $SYS } catch {} }'; $finEtape = 'if (-not $Outils) { Remove-Item -LiteralPath (Join-Path $SYS "outils-en-cours.txt") -Force -ErrorAction SilentlyContinue }'
+Verif "les deux lignes sont dans l'installeur" ($texte.Contains($debut) -and $texte.Contains($finEtape))
+Invoke-Expression $debut
+Verif "l'installation complète retire d'abord ce qui était à moitié posé, et la trace" (-not (Test-Path -LiteralPath $git) -and -not (Test-Path -LiteralPath $claude) -and -not (Test-Path -LiteralPath $trace))
+# elle pose Git et l'outil de liaison ; une trace restée (dossier qui n'avait pas pu être retiré) est effacée à la fin de l'étape
+[void](Dossier $git); [void](Dossier $claude); Set-Content -LiteralPath $trace -Value @("git", "claude")
+Invoke-Expression $finEtape
+Verif "plus de trace après l'étape 5" (-not (Test-Path -LiteralPath $trace))
+Invoke-Expression $fonctionsL["RetirerInacheves"]; RetirerInacheves $SYS
+Verif "à l'ouverture de Clap, Git et l'outil de liaison tout neufs restent là" ((Test-Path -LiteralPath $git) -and (Test-Path -LiteralPath $claude))
+# pendant la mise à niveau elle-même, ces deux lignes ne font rien
+$Outils = $true; Set-Content -LiteralPath $trace -Value @("git"); Invoke-Expression $debut; Invoke-Expression $finEtape
+Verif "la mise à niveau garde sa trace" ((Test-Path -LiteralPath $trace) -and (Test-Path -LiteralPath $git))
+exit $rates`);
+    expect(r.sortie).toBe("");
+    expect(r.code).toBe(0);
+  });
+
   it("« Lancer Clap » : quand tenter la mise à niveau, comment il la lance, le programme qui tient le port, le temps limite du secours", () => {
     const r = lancer(String.raw`
 foreach ($n in "EssaiOutils", "OutilsAFaire", "NoterJourOutils", "QuiTientLePort") { Invoke-Expression $fonctionsL[$n] }
@@ -1097,7 +1139,7 @@ $installeur = Join-Path $CLAP "installer.ps1"
 [void](Cas $ancien $null)
 Invoke-Expression $bloc
 Verif "sans installer.ps1 : rien" ($script:sp.Count -eq 0)
-Set-Content -LiteralPath $installeur -Value "x"
+Set-Content -LiteralPath $installeur -Value 'param([switch]$SansLancer, [switch]$Outils)'
 Invoke-Expression $bloc
 Verif "une installation est en cours : rien, et le jour n'est pas noté" ($script:sp.Count -eq 0 -and -not (Test-Path -LiteralPath $essai))
 $h.fin = $true; [void]$fil.EndInvoke($suivi); $fil.Dispose()
@@ -1107,6 +1149,12 @@ $auj = (Get-Date).ToString("yyyy-MM-dd", [Globalization.CultureInfo]::InvariantC
 Verif "le jour est noté avant de lancer" ("$(Get-Content -LiteralPath $essai -Raw)".Trim() -eq ($auj + $TAB + "0"))
 Invoke-Expression $bloc
 Verif "pas une deuxième fois le même jour" ($script:sp.Count -eq 1)
+# 3e relecture : après un retour à la version d'avant, l'installeur du disque est l'ancien, qui ne connaît pas « -Outils » (il
+# l'ignorait et refaisait une installation complète) : il n'est jamais lancé
+[void](Cas $ancien $null); Set-Content -LiteralPath $installeur -Value 'param([switch]$SansLancer)'
+Invoke-Expression $bloc
+Verif "l'installeur d'avant (sans -Outils) n'est jamais lancé, et le jour n'est pas noté" ($script:sp.Count -eq 1 -and -not (Test-Path -LiteralPath $essai))
+Set-Content -LiteralPath $installeur -Value 'param([switch]$SansLancer, [switch]$Outils)'
 [void](Cas $ancien ("2026-01-01" + $TAB + "1")); $Fond = $true
 Invoke-Expression $bloc
 Verif "au démarrage de l'ordinateur : cachée" ($script:sp.Count -eq 2 -and $script:sp[1].w -eq "Hidden")
@@ -1282,8 +1330,53 @@ describe("lanceur.ps1 : une mise à jour coupée ou qui ne démarre pas ne laiss
   });
   it("le retour immédiat ne se fait que si la nouvelle version s'est arrêtée sans répondre, une seule fois, jamais sur une lenteur", () => {
     const bloc = L.slice(L.indexOf('if ($serveur -and (Test-Path -LiteralPath (Join-Path $secoursMaj "fini")))'), L.lastIndexOf("exit 0"));
-    expect(bloc).toMatch(/if \(ClapRepond\) \{ break \}\s+if \(\$serveur\.HasExited\) \{\s+if \(-not \(ClapRepond\) -and \(SecoursMaj "--revenir"\) -eq 10\) \{ Start-Process[^\n]+\}\s+break/);
+    expect(bloc).toMatch(/if \(ClapRepond\) \{ break \}\s+if \(\$serveur\.HasExited\) \{\s+if \(-not \(ClapRepond\) -and \(SecoursMaj "--revenir"\) -eq 10\) \{ \$serveur = Start-Process[^\n]+-PassThru \}\s+break/);
     expect(bloc.split("--revenir").length).toBe(2);
     expect(bloc).not.toMatch(/Stop-Process|taskkill/);
+  });
+});
+
+const sansHashLocal = (t: string) => t.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+describe("troisième relecture de l'installation sur Windows", () => {
+  it("une réparation lancée par l'icône de Clap ne dit plus de double-cliquer sur « Installer Clap », que le client n'a plus", () => {
+    // le bloc d'échec ne cite plus « Installer Clap » en dur pour la relance : il passe par $relance (voir l'essai PowerShell)
+    expect(echec).not.toMatch(/de nouveau sur « Installer Clap »/);
+    expect(echec.split("$relance").length).toBeGreaterThanOrEqual(6);
+    expect(echec).toContain('$encore = "$relanceMaj : je reprends où je me suis arrêté."');
+    avant(ps, '$relance = "rouvre Clap (ou double-clique sur « Lancer Clap », dans le dossier de Clap)"', "function LacherVerrou");
+    expect(ps).toContain('if ($PAQUET -and (Test-Path -LiteralPath (Join-Path $PAQUET "Installer Clap.bat"))) { $relance = "double-clique de nouveau sur « Installer Clap »"');
+    // « Lancer Clap » est bien copié dans le dossier de Clap : la phrase dit vrai
+    expect(ps).toContain('foreach ($n in "Lancer Clap.bat", "Lis-moi.txt")');
+  });
+  it("après un retour à la version d'avant, l'ancien installeur n'est jamais lancé avec « -Outils »", () => {
+    const fin = lanceur.slice(lanceur.indexOf("$serveur = Start-Process -FilePath $node"));
+    expect(fin).toContain("$saitOutils = [bool](Select-String -LiteralPath $installeur -SimpleMatch '[switch]$Outils' -Quiet -ErrorAction SilentlyContinue)");
+    expect(fin).toContain("if ($saitOutils -and (OutilsAFaire $S $OUTILS_VOULUS (Get-Date)) -and -not (InstallationEnCours)) {");
+    // l'installeur courant porte bien ce mot : la garde ne bloque jamais la version courante
+    expect(ps).toMatch(/^param\(\[switch\]\$SansLancer, \[switch\]\$Outils\)$/m);
+  });
+  it("une installation complète efface la trace d'une mise à niveau coupée, avant de poser Git et l'outil de liaison, puis après", () => {
+    const e5 = ps.slice(ps.indexOf("# la mise à niveau des outils note ce qui n'était pas là avant elle"), ps.indexOf("# ——— 6/6"));
+    avant(e5, "if (-not $Outils) { try { RetirerInacheves $SYS } catch {} }", "$git = GitDeClap");
+    avant(e5, "$cl = ClaudeDeClap", 'if (-not $Outils) { Remove-Item -LiteralPath (Join-Path $SYS "outils-en-cours.txt") -Force -ErrorAction SilentlyContinue }');
+  });
+  it("« Lancer Clap » ne dit plus « Clap s'ouvre » sans que Clap ait répondu", () => {
+    const fin = lanceur.slice(lanceur.lastIndexOf("if (-not $Cache -and -not $Fond) {"));
+    avant(fin, "if (ClapRepond) { $demarre = $true; break }", "Write-Host \"Clap s'ouvre dans sa fenêtre. Tu peux fermer celle-ci.\"");
+    expect(fin).toContain("if ($serveur -and $serveur.HasExited) { $demarre = (ClapRepond); break }");
+    expect(fin).toMatch(/if \(-not \$demarre\) \{\s+Write-Host "Clap n'a pas réussi à démarrer\. Redémarre ton ordinateur, puis rouvre Clap\. Si ça recommence, écris-nous à shortsclap@gmail\.com[^\n]+\n\s+Fin 1\s+\}/);
+    expect(fin.trimEnd().endsWith("exit 0")).toBe(true);
+    expect(sansHashLocal(lanceur)).not.toMatch(/Installer Clap/);
+  });
+  it("le fichier « Lancer Clap.bat » ne renvoie plus vers un fichier absent, et la notice annonce la même durée que la fenêtre", () => {
+    const b = fs.readFileSync(path.join(KIT, "lanceurs", "windows", "Lancer Clap.bat")).toString("utf8");
+    expect(b).not.toContain("double-clique d'abord sur « Installer Clap »");
+    avant(b, 'if exist "Installer Clap.bat" goto installer', "echo Clap n'est pas installé sur cet ordinateur, et « Installer Clap » n'est pas dans ce dossier.");
+    expect(b).toContain("echo Télécharge Clap de nouveau avec le lien de ton e-mail de commande, puis double-clique sur « Installer Clap ».");
+    expect(b).toContain("shortsclap@gmail.com");
+    expect(b.replace(/\r\n/g, "")).not.toContain("\n");   // toujours aux fins de ligne de Windows
+    const n = fs.readFileSync(path.join(KIT, "lanceurs", "windows", "Lis-moi.txt")).toString("utf8");
+    expect(n).toContain("Installer (une seule fois ; 10 à 30 minutes selon ta connexion à Internet)");
+    expect(ps).toContain("10 à 30 minutes la première fois, selon ta connexion");
   });
 });

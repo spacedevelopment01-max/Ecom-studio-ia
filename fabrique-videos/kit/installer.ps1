@@ -45,6 +45,10 @@ if ((Split-Path -Leaf $PSScriptRoot) -ne ".clap" -and (Test-Path (Join-Path $PSS
 $PAQUET = $null
 if ($env:CLAP_PAQUET) { try { $PAQUET = Split-Path -Parent ([IO.Path]::GetFullPath($env:CLAP_PAQUET)) } catch {} }
 Remove-Item Env:CLAP_PAQUET, Env:CLAP_TEMP -ErrorAction SilentlyContinue   # Clap, lancé à la fin, n'en hérite pas
+# 3.29 : quand c'est l'icône de Clap (ou « Lancer Clap ») qui répare une installation, il n'y a plus d'« Installer Clap » : le
+# client l'a mis à la corbeille avec le dossier téléchargé. On ne le cite donc que s'il est là.
+$relance = "rouvre Clap (ou double-clique sur « Lancer Clap », dans le dossier de Clap)"; $relanceMaj = "Rouvre Clap (ou double-clique sur « Lancer Clap », dans le dossier de Clap)"
+try { if ($PAQUET -and (Test-Path -LiteralPath (Join-Path $PAQUET "Installer Clap.bat"))) { $relance = "double-clique de nouveau sur « Installer Clap »"; $relanceMaj = "Double-clique de nouveau sur « Installer Clap »" } } catch {}
 $ProgressPreference = "SilentlyContinue"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13 } catch { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $Host.UI.RawUI.WindowTitle = $(if ($Outils) { "Clap : mise à niveau" } else { "Installation de Clap" }) } catch {}
@@ -136,7 +140,7 @@ function GenreEchec([string]$conseil, [string]$msg, $libre) {
     try { if (InternetRepond) { return "filtre" } } catch {}
     return "internet"
   }
-  if ($msg -match "accès|access|denied|refusé|utilisé par un autre|being used") { return "bloque" }
+  if ($msg -match "accès|access|denied|refusé|utilisé par un autre|en cours d'utilisation|being used") { return "bloque" }
   return "autre"
 }
 # 3.29 : Windows sur processeur ARM (ordinateurs « Snapdragon ») : le moteur vidéo et la transcription n'existent qu'en
@@ -355,11 +359,18 @@ function EchecOutils([string]$genre, [string]$msg, [string]$sys) {
 try {
 Write-Host ""
 if ($Outils) {
-  Write-Host "  CLAP · mise à niveau (une seule fois)" -ForegroundColor Yellow
+  Write-Host "  CLAP · mise à niveau" -ForegroundColor Yellow
   Write-Host "  Clap a maintenant ses outils à lui, pour ne plus dépendre de ceux de ton ordinateur : je les installe."
   Write-Host "  Quelques minutes, selon ta connexion. Tu peux te servir de Clap pendant ce temps : cette fenêtre se ferme toute seule."
   $script:etape = "la mise à niveau des outils"
-  if (-not (InternetRepond)) { $script:conseil = "internet"; throw "Internet ne répond pas pour l'instant" }
+  # 3.29 : au démarrage de l'ordinateur, le Wi-Fi n'est souvent pas encore là, et le seul essai du jour était perdu : on attend
+  # Internet (dix minutes au plus, comme sur Mac) avant de renoncer. Rien n'attend cette fenêtre : Clap est déjà ouvert.
+  $internet = InternetRepond
+  for ($i = 0; -not $internet -and $i -lt 5; $i++) {
+    if ($i -eq 0) { Write-Host "  Internet ne répond pas encore : j'attends un peu (dix minutes au plus)." }
+    Start-Sleep -Seconds 100; $internet = InternetRepond
+  }
+  if (-not $internet) { $script:conseil = "internet"; throw "Internet ne répond pas pour l'instant" }
   CompterEssaiOutils (Join-Path $SRC "systeme")   # l'essai commence vraiment : il compte
 } else {
   Write-Host "  CLAP · installation" -ForegroundColor Yellow
@@ -894,6 +905,9 @@ function PoserGit {
   if ($p.ExitCode) { throw "Git ne se décompresse pas (code $($p.ExitCode))" }
 }
 # la mise à niveau des outils note ce qui n'était pas là avant elle (voir RetirerInacheves)
+# 3.29 : l'installation complète, elle, efface d'abord la trace d'une mise à niveau coupée en route (et ce qu'elle avait posé à
+# moitié). Sinon la trace restait : à l'ouverture suivante, « Lancer Clap » retirait Git et l'outil de liaison tout neufs.
+if (-not $Outils) { try { RetirerInacheves $SYS } catch {} }
 $inacheves = @()
 $git = GitDeClap
 # Git : absent, ou là mais cassé (il va être refait) ; Claude Code : seulement s'il n'y a pas encore de dossier
@@ -960,6 +974,8 @@ for ($essai = 1; $essai -le 2 -and $cl -ne 0 -and $cl -ne -2 -and -not $claudeOc
   if ($codeNpm) { $cl = -1 } else { $cl = ClaudeDeClap }
 }
 if ($Outils -and ($cl -eq 0 -or $cl -eq -2)) { $inacheves = @($inacheves | Where-Object { $_ -ne "claude" }); NoterInacheves $SYS $inacheves }
+# 3.29 : après une installation complète, plus aucune trace : Git et l'outil de liaison viennent d'être posés et vérifiés ici
+if (-not $Outils) { Remove-Item -LiteralPath (Join-Path $SYS "outils-en-cours.txt") -Force -ErrorAction SilentlyContinue }
 if ($cl -eq 0 -and $Outils) { Ok "L'outil qui relie Clap à ton compte Claude" }
 elseif ($cl -eq 0) { Ok "Claude Code (la connexion à ton compte Claude se fera dans la page de Clap)" }
 elseif ($cl -eq -2) { Info "L'outil qui relie Clap à ton compte Claude est là (il met du temps à répondre : sans doute l'antivirus qui le regarde). La connexion à ton compte se fera dans la page de Clap." }
@@ -1055,7 +1071,7 @@ exit 0
     New-Item -ItemType Directory -Force -Path $dE | Out-Null
     [IO.File]::WriteAllText($fE, "$cle`t$fois", (New-Object Text.UTF8Encoding $false))
   } catch {}
-  $encore = "Double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté."
+  $encore = "$relanceMaj : je reprends où je me suis arrêté."
   Write-Host ""
   Write-Host "  Ça n'a pas marché à l'étape $script:etape." -ForegroundColor Red
   if ($genre -eq "decompresser") { Write-Host "  Décompresse d'abord le fichier téléchargé : clic droit sur le fichier .zip › « Extraire tout… », puis ouvre le dossier Clap et double-clique sur « Installer Clap »." }
@@ -1063,15 +1079,15 @@ exit 0
     if ($script:conseil -eq "disque" -and $script:placeDite) { Write-Host "  Ton disque est presque plein : $($script:placeDite) pour installer Clap." }
     elseif ($null -ne $libreFin) { Write-Host "  Ton disque est plein : il reste $(EnGo $libreFin) Go libres, et l'installation n'a pas pu continuer." }
     else { Write-Host "  Ton disque est plein : l'installation n'a pas pu continuer." }
-    Write-Host "  Fais de la place (vide la corbeille, supprime ou déplace de gros fichiers dont tu n'as plus besoin), puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté."
+    Write-Host "  Fais de la place (vide la corbeille, supprime ou déplace de gros fichiers dont tu n'as plus besoin), puis $relance : je reprends où je me suis arrêté."
   }
-  elseif ($genre -eq "arm10") { Write-Host "  Ton ordinateur a un processeur ARM et Windows 10 : Clap a besoin de Windows 11 sur ce type d'ordinateur. Mets Windows à jour (Paramètres › Windows Update), puis double-clique de nouveau sur « Installer Clap »." }
+  elseif ($genre -eq "arm10") { Write-Host "  Ton ordinateur a un processeur ARM et Windows 10 : Clap a besoin de Windows 11 sur ce type d'ordinateur. Mets Windows à jour (Paramètres › Windows Update), puis $relance." }
   elseif ($genre -eq "runtime") {
     Write-Host "  Il manque à ton Windows un composant de Microsoft dont la transcription a besoin, et je n'ai pas pu le poser moi-même."
-    Write-Host "  Installe-le : ouvre cette adresse dans ton navigateur, lance le fichier téléchargé, puis double-clique de nouveau sur « Installer Clap »."
+    Write-Host "  Installe-le : ouvre cette adresse dans ton navigateur, lance le fichier téléchargé, puis $relance."
     Write-Host "      https://aka.ms/vs/17/release/vc_redist.x64.exe"
   }
-  elseif ($genre -eq "internet") { Write-Host "  Vérifie ta connexion à Internet, puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
+  elseif ($genre -eq "internet") { Write-Host "  Vérifie ta connexion à Internet, puis $relance : je reprends où je me suis arrêté." }
   elseif ($fois -ge 2) {
     Write-Host "  C'est la $($fois)e fois que l'installation s'arrête ici : recommencer ne suffira pas."
     if ($genre -eq "filtre") { Write-Host "  Ta connexion à Internet marche : c'est sans doute ton antivirus, ou le réseau où tu es (entreprise, école, hôtel), qui bloque un téléchargement." }
@@ -1082,7 +1098,7 @@ exit 0
     Write-Host "  Ta connexion à Internet marche, mais un téléchargement n'est pas passé : le site ne répondait pas, ou ton antivirus l'a bloqué."
     Write-Host "  $encore"
   }
-  elseif ($genre -eq "bloque") { Write-Host "  Un fichier est bloqué (souvent par l'antivirus, ou par OneDrive). Attends une minute, puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté." }
+  elseif ($genre -eq "bloque") { Write-Host "  Un fichier est bloqué (souvent par l'antivirus, ou par OneDrive). Attends une minute, puis $relance : je reprends où je me suis arrêté." }
   else { Write-Host "  $encore" }
   if (-not ($fois -ge 2 -and ($genre -eq "filtre" -or $genre -eq "bloque" -or $genre -eq "autre"))) {
     Write-Host "  Si ça recommence, écris-nous à shortsclap@gmail.com avec une capture de cette fenêtre et le fichier $JOURNAL" -ForegroundColor Gray

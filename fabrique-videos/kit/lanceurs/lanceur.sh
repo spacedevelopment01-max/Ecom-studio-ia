@@ -101,6 +101,9 @@ completer() {
   local attente
   for attente in 0 20 40 60 120 300; do
     [ "$attente" = 0 ] || sleep "$attente"
+    # 3.29 : seulement si l'installeur du disque connaît « --outils » (après un retour à la version d'avant, l'ancien
+    # l'ignorait et refaisait une installation complète)
+    grep -q -- '--outils' "$CLAP/installer.sh" 2>/dev/null || return 1
     bash "$CLAP/installer.sh" --outils >/dev/null 2>&1 < /dev/null
     if ! manque_outils && ! mauvais_processeur; then return 0; fi
   done
@@ -213,7 +216,9 @@ demarrer_serveur() {
   disown 2>/dev/null || true
 }
 demarrer_serveur
-if [ "$COMPLETER" = 1 ]; then
+# (seulement si le lanceur du disque connaît « --completer » : après un retour à la version d'avant, l'ancien lanceur l'ignorait
+# et ouvrait Clap une seconde fois)
+if [ "$COMPLETER" = 1 ] && grep -q -- '--completer' "$ICI/lanceur.sh" 2>/dev/null; then
   # 3.29 : dans une session à lui, comme le serveur : fermer la fenêtre du Terminal ne l'arrête plus, et ne pose plus de question
   nohup python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' bash "$ICI/lanceur.sh" --completer >/dev/null 2>&1 < /dev/null &
   disown 2>/dev/null || true
