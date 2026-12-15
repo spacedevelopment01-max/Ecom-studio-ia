@@ -10,9 +10,9 @@ const CH = new Function(lire("app/choix.js") + "\nreturn {CLAP_SUJETS, clapFamil
 
 describe("B. Les repères mondiaux, thématique par thématique", () => {
   const R = lire("recettes/reperes-thematiques.md");
-  it("chacune des 51 thématiques a sa ligne, et la recherche de la mise en route commence par là", () => {
+  it("chacune des 52 thématiques a sa ligne, et la recherche de la mise en route commence par là", () => {
     const ids: string[] = CH.CLAP_SUJETS.map((s: string[]) => s[0]);
-    expect(ids.length).toBe(51);
+    expect(ids.length).toBe(52);
     for (const id of ids) expect(R, id).toContain("| `" + id + "` |");
     expect(lire("recettes/demande.md")).toContain("**Lis d'abord `recettes/reperes-thematiques.md`**");
   });

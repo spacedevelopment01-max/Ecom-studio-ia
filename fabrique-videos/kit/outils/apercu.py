@@ -50,7 +50,9 @@ try:
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     fmt = sys.argv[sys.argv.index('--format') + 1] if '--format' in sys.argv else ''
     comp = {'profil': 'Profil', 'banniere': 'Banniere'}.get(fmt, 'Apercu')
-    subprocess.run([*systeme.remotion(), 'still', 'src/index.ts', comp, str(out), *nav, '--log=error'], cwd=M, check=True)
+    # 3.29 : une image en 3D (le style « Le décryptage » a des décors en 3D) : rendu logiciel, comme au montage
+    gl = ['--gl=swangle'] if any(x in src.read_text(encoding='utf-8') for x in ("formats/decryptage'", "modules/3d'")) else []
+    subprocess.run([*systeme.remotion(), 'still', 'src/index.ts', comp, str(out), *nav, *gl, '--log=error'], cwd=M, check=True)
     print('Aperçu :', out)
 finally:
     if (P / 'medias').exists(): shutil.rmtree(P / 'medias', ignore_errors=True)

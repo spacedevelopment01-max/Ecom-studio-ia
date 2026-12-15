@@ -1935,7 +1935,7 @@ function lignePris() {
 /** les familles (celles qui répondent à la recherche, s'il y en a une) */
 function listeSujets(ctx) {
 	const q = String(val('cherche_' + ctx, '')).trim(), trouves = q ? new Set(clapChercherSujets(q)) : null, choisis = new Set(sujetsChoisis()), petit = etroit() || ctx === 'coulisses';   // Coulisses : un panneau étroit, familles repliables
-	if (trouves && !trouves.size) return `<p class="note trouves" role="status">Aucun des 51 sujets ne répond à « ${h(q)} ». Essaie un autre mot, ou écris ton sujet juste en dessous.</p>` + blocLibre(ctx, q);
+	if (trouves && !trouves.size) return `<p class="note trouves" role="status">Aucun des 52 sujets ne répond à « ${h(q)} ». Essaie un autre mot, ou écris ton sujet juste en dessous.</p>` + blocLibre(ctx, q);
 	const ouvertes = G['familles_' + ctx] || new Set(famillesOuvertesParDefaut());
 	return (trouves ? `<p class="note trouves" role="status">${trouves.size} sujet${trouves.size > 1 ? 's' : ''} pour « ${h(q)} »</p>` : '') + FAMILLES.map(([f, e, nom]) => {
 		const ids = CATEGORIES.filter((c) => c[3] === f && (!trouves || trouves.has(c[0]))).map((c) => c[0]);

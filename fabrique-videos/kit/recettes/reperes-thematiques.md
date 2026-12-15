@@ -61,6 +61,7 @@ raconter), et jamais le titre, le texte ou les images d'une de ces vidéos recop
 |---|---|---|---|
 | `pays` | JackSucksAtGeography (1,78 M d'abonnés, vidéos courtes de 10 à 55 s) ; les duels entre deux pays (« Does the Philippines Grow MORE Corn Than Italy? », Ranked Earth) ([vidIQ](https://vidiq.com/youtube-stats/channel/@jacksucksatgeography/videos/)) | un pays et une surprise ; un duel entre deux pays, la question dans le titre | moyenne à forte |
 | `lois` | une loi bizarre par État américain : l'épisode sur l'Ohio a dépassé 1,2 M de vues ([Fox News](https://www.foxnews.com/lifestyle/viral-video-ohio-parading-ducks-illegal)) ; beaucoup de ces lois sont fausses | la série par lieu | moyenne (vérification stricte) |
+| `politique` | les explications courtes d'une règle, d'un vote ou d'un mot du débat (le 49.3, le référendum, la dissolution) ; aucun chiffre relevé ici, la grande recherche de la mise en route les trouve et les prouve | une règle et la fois où elle a servi, en dossier | forte quand l'actualité en parle, à revérifier |
 | `langues` | Adam Aleksic, plus de 3 M d'abonnés tous réseaux ([Wikipédia](https://en.wikipedia.org/wiki/Adam_Aleksic)) | un mot et son origine | de niche, fidèle |
 | `villes` | pas de source | — | — |
 | `lieux` | pas de source | — | — |

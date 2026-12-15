@@ -56,6 +56,7 @@ PROFILS = {
     'dossier': P('Une pièce vérifiée qui pose une question', 'Séparer ce qu’on a vu, ce qu’on suppose et ce qu’on ignore', 'suivre', 'histoire'),
     'decoupe': P('Le contact imminent, la matière déjà visible', 'Un geste continu, un son qui tombe pile', 'voir', 'animation', False, 0.5),
     'lepourquoi': P('Le phénomène réel en gros plan, la question écrite en haut', 'Sa cause, puis le retour au détail du départ', 'comprendre', 'explication'),
+    'decryptage': P('La pièce du dossier déjà là (le lieu vu du ciel, le grand numéro, le texte officiel) et l’enjeu écrit en grand', 'La pièce qui prouve que c’est vrai : le texte exact, la date, le chiffre', 'comprendre', 'explication'),
     'motion': P('Les mots-clés et la forme du sujet déjà à l’écran, en mouvement', 'Le chiffre ou l’étape qui change le regard, montré par une image', 'comprendre', 'explication'),
     'pixels': P('Une silhouette déjà interprétable', 'Les détails révélés peu à peu, le temps de comparer', 'resoudre', 'animation', False, 1.0),
     # les nouveautés achetées à part

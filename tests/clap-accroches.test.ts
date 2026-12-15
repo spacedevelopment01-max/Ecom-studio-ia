@@ -123,7 +123,7 @@ describe("la recette, les consignes, les jeux et la page", () => {
     expect(styles.length).toBeGreaterThan(30);
     for (const s of [...new Set(styles)]) expect(r, s).toContain("(`" + s + "`");
     const sujets = [...lire("recettes/categories.md").matchAll(/^\| `([a-z]+)` \| /gm)].map((m) => m[1]);
-    expect(sujets.length).toBe(51);
+    expect(sujets.length).toBe(52);
     for (const s of sujets) expect(r, s).toContain("- `" + s + "` :");
     expect(r).toContain("## 9. Le juge : le sentiment, puis ses 10 critères");
     expect(r).toContain("**Une accroche qui n'a pas 1 aux critères 1 (claire) et 7 (vraie) a 0**");

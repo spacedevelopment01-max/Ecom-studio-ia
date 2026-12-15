@@ -21,17 +21,17 @@ const CH = new Function(fs.readFileSync(path.join(KIT, "app/choix.js"), "utf8") 
 // depuis 2.35 : 50 sujets en 7 familles, 51 depuis 2.98 (Affaires criminelles) (les 13 d'avant gardent leur identifiant ; détail : clap-sujets-50.test.ts)
 const SUJETS = ["histoire", "mysteres", "peur", "nostalgie", "vies", "antiquite", "moyenage", "batailles", "crimes",
   "science", "espace", "animaux", "corps", "volcans", "oceans", "dinos", "plantes",
-  "pays", "lois", "langues", "villes", "lieux", "metiers",
+  "pays", "lois", "politique", "langues", "villes", "lieux", "metiers",
   "pourquoi", "astuces", "cuisine", "argent", "psycho", "couple", "fabrique", "compagnie",
   "cinema", "musique", "jeuxvideo", "sport", "mode", "art", "livres", "mythes", "contes",
   "techno", "marques", "internet", "voitures", "aviation",
   "humour", "sketchs", "savais", "records", "etsi", "explique"];
 
 describe("les thématiques (sujets) et les styles (formes)", () => {
-  it("51 sujets, sans les quatre anciennes formes, et 35 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08, la découpe en 3.11, le pourquoi du quotidien et les pixels en 3.18, le graphique animé en 3.26)", () => {
+  it("52 sujets (Politique et institutions en 3.29), sans les quatre anciennes formes, et 36 styles avec chacun une vraie image (le présentateur depuis 2.52, quatre de plus en 3.00, trois cartes en 3.08, la découpe en 3.11, le pourquoi du quotidien et les pixels en 3.18, le graphique animé en 3.26, le décryptage en 3.29)", () => {
     expect(CH.CLAP_SUJETS.map((x) => x[0])).toEqual(SUJETS);
     for (const vieux of ["hypnotique", "jeux", "duels", "competitions"]) expect(SUJETS).not.toContain(vieux);
-    expect(CH.CLAP_STYLES).toHaveLength(35);
+    expect(CH.CLAP_STYLES).toHaveLength(36);
     const vues = new Set<string>();
     for (const [id] of CH.CLAP_STYLES) {
       const f = path.join(KIT, "app/images/styles", `${id}.jpg`);
@@ -54,7 +54,7 @@ describe("les thématiques (sujets) et les styles (formes)", () => {
     expect(table).toEqual(CH.CLAP_COMPAT);
     expect(Object.keys(table).sort()).toEqual(CH.CLAP_STYLES.map((x) => x[0]).sort());
     for (const L of Object.values(table)) for (const s of L) expect(SUJETS).toContain(s);
-    // les recettes des catégories listent les 51 sujets, dans le même ordre
+    // les recettes des catégories listent les 52 sujets, dans le même ordre
     const cat = fs.readFileSync(path.join(KIT, "recettes/categories.md"), "utf8");
     const ids = [...cat.matchAll(/^\| `([a-z]+)` \|/gm)].map((m) => m[1]);
     expect(ids).toEqual(SUJETS);

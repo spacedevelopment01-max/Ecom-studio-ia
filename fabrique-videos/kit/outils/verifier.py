@@ -624,12 +624,24 @@ def verifier_style(c, v, d, style, P):
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} : "sousTitresTaille": "petit" conseillé dans config.json (le centre de l’écran est déjà occupé)'})
     attendu = {'bonhommes': 'PlanBh', 'astuce': 'PlanAstuce', 'etsi': 'PlanEtsi', 'peur': 'PlanPeur', 'emojis': 'Devinette',
                'preferes': 'Dilemme', 'duel': 'Duel', 'echappe': 'Echappe', 'course': 'Course', 'decoupe': 'Decoupe', 'pixels': 'Pixels', 'presentateur': 'PlanPresentateur',
-               'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv', 'miniserie': 'Generique', 'lepourquoi': 'PlanQuotidien', 'motion': 'PlanMotion'}.get(style)
+               'intrus': '(?:GrilleIntrus|Differences)', 'objets': 'PlanObjet', 'dessinvie': 'PageDv', 'miniserie': 'Generique', 'lepourquoi': 'PlanQuotidien', 'motion': 'PlanMotion', 'decryptage': 'PlanDecryptage'}.get(style)
     # le présentateur ne sert qu'à son style
     if style != 'presentateur' and plans and re.search(r'<(PlanPresentateur|Personnage)\b|personnage/dessin', plans):
         P.append({'gravite': 'bloquant', 'quoi': f'le présentateur est dans une vidéo du style « {style} » : il ne sert qu’au style « Le présentateur » ; retire-le (la mascotte de la chaîne reste possible)'})
     if attendu and plans and not re.search(rf'<{attendu}\b', plans):
         P.append({'gravite': 'a_regarder', 'quoi': f'style {style} sans <{attendu.replace("(?:", "").replace(")", "").replace("|", "> ni <")}> dans plans.tsx : la vidéo n’a pas le format de ce style'})
+    # le décryptage (3.29) : un vrai visage seulement en photo sous licence libre (outils/medias.py --commons), auteur et licence
+    # recopiés dans la source écrite en bas de l'image (le `credit` du plan)
+    if style == 'decryptage' and plans:
+        meta = lire_json(d / 'medias.json', []) or []
+        if isinstance(meta, dict): meta = meta.get('medias') or []
+        for m in re.finditer(r'<FichePersonne\b[^>]*?\bphoto="([^"]+)"', plans):
+            f = m.group(1) if m.group(1).startswith('medias/') else 'medias/' + m.group(1)
+            e = next((x for x in meta if isinstance(x, dict) and x.get('fichier') == f), None)
+            if not e or not e.get('licence') or not e.get('auteur'):
+                P.append({'gravite': 'bloquant', 'quoi': f'{f} : un vrai visage seulement en photo sous licence libre prise avec outils/medias.py --commons (auteur et licence dans medias.json) ; prends-en une, ou retire la fiche'})
+            elif e['licence'] not in plans or e['auteur'] not in plans:
+                P.append({'gravite': 'a_corriger', 'quoi': f'{f} : la source en bas de l’image doit dire l’auteur et la licence de la photo (« Photo : {e["auteur"]}, {e["licence"]}, Wikimedia Commons »)'})
     # les styles cartes (3.08) : chaque logo, monument ou animal est un autocollant détouré (outils/autocollant.py), jamais
     # une photo carrée posée telle quelle
     if style in ('chaquepays', 'cheztoi', 'dossier') and (d / 'medias' / 'logos').is_dir():

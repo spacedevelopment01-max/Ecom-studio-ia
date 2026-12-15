@@ -582,6 +582,26 @@
    "styles": [
     "motion"
    ]
+  },
+  {
+   "sujet": "Le 49.3 : une loi adoptée sans vote",
+   "ou": "exemple de Clap",
+   "mots": [
+    [
+     "49 3"
+    ],
+    [
+     "49",
+     "alinea 3"
+    ],
+    [
+     "loi",
+     "sans vote"
+    ]
+   ],
+   "styles": [
+    "decryptage"
+   ]
   }
  ]
 }

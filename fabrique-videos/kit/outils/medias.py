@@ -162,9 +162,30 @@ def vraie_extension(f):
     if ext == f.suffix: return f
     g = f.with_suffix(ext); f.replace(g); return g
 
+def sans_accents(t):
+    import unicodedata
+    return ''.join(c for c in unicodedata.normalize('NFKD', t) if not unicodedata.combining(c))
+
+def recherches_commons(q):
+    """3.29 (essai « le 49.3 » : « Michel Rocard Premier ministre » ne trouvait rien) : la recherche telle quelle, puis sans
+    accents, puis avec de moins en moins de mots (jamais moins de deux), pour qu'un nom propre suivi de sa fonction trouve sa photo"""
+    res = []
+    for x in (q, sans_accents(q)):
+        mots = x.split()
+        for n in range(len(mots), 1, -1):
+            r = ' '.join(mots[:n])
+            if r not in res: res.append(r)
+        if len(mots) == 1 and x not in res: res.append(x)
+    return res
+
 def commons(d, q, nombre, prefixe, liste, deja):
-    try: hits = chercher_commons(q, nombre)
-    except Exception as e: print(f'Wikimédia Commons ne répond pas ({e}) : réessaie plus tard ou prends une autre source.'); return
+    hits = []
+    for r in recherches_commons(q):
+        try: hits = chercher_commons(r, nombre)
+        except Exception as e: print(f'Wikimédia Commons ne répond pas ({e}) : réessaie plus tard ou prends une autre source.'); return
+        if hits:
+            if r != q: print(f'Rien pour « {q} » : j’ai trouvé avec « {r} ».')
+            break
     if not hits: print(f'Rien de libre trouvé sur Wikimédia Commons pour « {q} » : essaie d’autres mots (anglais, ou la langue du sujet).'); return
     for i, h in enumerate(hits, 1):
         if h['page'] in deja:
@@ -187,7 +208,8 @@ def main():
     if len(a) < 2: print(__doc__); sys.exit(1)
     d = pathlib.Path(a[0]); q = a[1]
     nombre = int(a[a.index('--nombre') + 1]) if '--nombre' in a else 3
-    prefixe = a[a.index('--nom') + 1] if '--nom' in a else ''.join(ch for ch in q.lower().replace(' ', '-') if ch.isalnum() or ch == '-')[:24]
+    # 3.29 : un nom de fichier sans accent (« elisabeth-borne-c1.jpg »), lu pareil sur tous les ordinateurs
+    prefixe = a[a.index('--nom') + 1] if '--nom' in a else ''.join(ch for ch in sans_accents(q).lower().replace(' ', '-') if (ch.isascii() and ch.isalnum()) or ch == '-')[:24]
     (d / 'medias').mkdir(parents=True, exist_ok=True)
     liste = json.loads((d / 'medias.json').read_text(encoding='utf-8')) if (d / 'medias.json').exists() else []
     # 3.17 (essai « col-dyatlov » : 4 copies de 50 Mo du même film) : la liste oublie les fichiers effacés, et un film ou une

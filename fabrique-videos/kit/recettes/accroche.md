@@ -469,6 +469,13 @@ peau, là, elle est partie il y a huit minutes »). Verrou : le chiffre qui déf
 Leviers : vertige, curiosité, idée reçue, toi. Piège : un titre de cours (« La vitesse de la lumière ») ou une animation qui
 s'installe avant de dire quelque chose.
 
+**🗃️ Le décryptage (`decryptage`).** Image 0 : la pièce du dossier **déjà là** (le lieu vu du ciel avec son contour doré,
+le grand numéro, le texte officiel), le cadre noir et or et le sujet écrit en haut. Écran : l'enjeu en 3 à 6 mots, entre
+deux filets dorés (« UNE LOI ADOPTÉE SANS VOTE »). Phrase : le paradoxe, dit comme un pote (« En France, une loi peut passer
+sans que les députés votent »). Verrou : la pièce qui prouve que c'est vrai (le texte exact, le numéro, la date). Leviers :
+curiosité, idée reçue, injustice, toi. Piège : ouvrir sur un cours (« L'article 49 alinéa 3 de la Constitution dispose… »)
+ou sur un mot d'initié jamais expliqué.
+
 **🧩 Devine l'image en pixels (`pixels`).** Image 0 : le bloc d'une seule couleur, la lame déjà au-dessus. Écran : le défi
 (« Devine l'animal »), jamais la réponse. Verrou : les premiers carrés qui montrent deux couleurs, et le compteur de pixels
 qui monte. Leviers : défi, camp, satisfaction. Piège : une photo qui se reconnaît dès les premiers carrés. Version décalée
@@ -530,6 +537,8 @@ la voix le dit.
 **🌎 Le monde**
 - `pays` : la coutume qui choque chez nous et qui est normale là-bas. Renversement, toi.
 - `lois` : la loi vraie la plus absurde, et la raison encore plus absurde. Rire, curiosité.
+- `politique` : le paradoxe d'une règle que tout le monde a entendue sans savoir comment elle marche (« une loi adoptée
+  sans vote »), sans jamais prendre parti. Curiosité, idée reçue, toi.
 - `langues` : le mot de tous les jours et son origine inattendue. Toi, renversement.
 - `villes` : le bâtiment ou la ville qui défie la logique, avec un chiffre. Impossible, vertige.
 - `lieux` : l'endroit qui ne devrait pas exister. Impossible, frisson.

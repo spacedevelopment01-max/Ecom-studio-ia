@@ -65,13 +65,13 @@ describe("le style « Le graphique animé »", () => {
   });
   it("le contrôleur, le relecteur, l'épreuve de clarté, le profil du début et les consignes le connaissent", () => {
     expect(lire("outils/verifier.py")).toContain("'motion': 'PlanMotion'");
-    expect(lire("outils/ecriture.py")).toMatch(/RACONTES = \(.*'motion'\)/);
-    expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'motion'\)/);
-    expect(lire("outils/juge_clarte.py")).toMatch(/EXPLIQUES = \(.*'motion'\)/);
+    expect(lire("outils/ecriture.py")).toMatch(/RACONTES = \(.*'motion'[,)]/);
+    expect(lire("outils/juge_clarte.py")).toMatch(/RACONTES = \(.*'motion'[,)]/);
+    expect(lire("outils/juge_clarte.py")).toMatch(/EXPLIQUES = \(.*'motion'[,)]/);
     expect(lire("outils/profils_debut.py")).toContain("'motion': P(");
     expect(lire("app/serveur.mjs")).toContain("if (style === 'motion') return `Pour ");
     const c = lire("CLAUDE.md");
-    expect(c).toMatch(/decoupe, lepourquoi, pixels, motion\)/);
+    expect(c).toMatch(/decoupe, lepourquoi, pixels, motion[,)]/);
     expect(c).toContain("**Le graphique animé** (`motion`, depuis 3.26)");
   });
   it("la note pour le client (la version elle-même est contrôlée par le test de la 3.27)", () => {

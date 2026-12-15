@@ -271,7 +271,7 @@ describe("4. le sujet « Affaires criminelles »", () => {
     expect(cat).toMatch(/jamais le nom\s+d'une victime d'une affaire de moins de 50 ans/);
     expect(cat).toMatch(/Un sujet libre qui parle de crimes, de tueurs en\s+série, d'enquêtes ou de procès .* n'est pas interdit\*\*/s);
     expect(cat).toMatch(/sauf\s+« Affaires criminelles » \(`crimes`\), qui a ses règles à elle/);
-    expect(C).toMatch(/Il y en a \*\*51, en 7 familles\*\*/);
+    expect(C).toMatch(/Il y en a \*\*52, en 7 familles\*\*/);   // 52 depuis 3.29 (politique)
     expect(C).toMatch(/\*\*« Affaires criminelles »\*\* \(`crimes`, depuis 2\.98/);
     expect(lire("recettes/styles.md")).toMatch(/et 51 depuis 2\.98 \(`crimes`/);
   });
