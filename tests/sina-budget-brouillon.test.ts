@@ -17,11 +17,15 @@ describe("Le forfait de la conversation avant le premier projet", () => {
     const key = createSubscription(u.id, { plan: "dominer", source: "admin", status: "manual" });
     const v = openThread(u, null, key);
     const cid = v.conversationId;
+    expect(v.journey.steps.map((s) => s.fr)).toEqual(["Faire connaissance", "La marque", "Les angles", "L'activité", "Le site"]);
+    const started = () => one<{ started: number | null }>("SELECT json_extract(state_json,'$.parcours.siteFirst') started FROM agent_conversations WHERE id=?", cid)!.started;
+    expect(started()).toBeNull();
     expect(v.budget).toMatchObject({ repliesPct: 0, creationsPct: 0, spentPct: 0, authorizedPct: 10 });
     expect(v.budget.authorizedMicro).toBe(Math.round(aiPctBaseMicro(key) / 10));
     expect(draftSubscriptionKey(u.id, cid)).toBe(key);
     expect(openThread(u, null).budget.authorizedPct).toBe(10);
     const task = submitMessage(u, cid, { requestId: id(), text: "Bonjour, je réfléchis à une boutique de poterie.", discussion: true });
+    expect(started()).toBe(1);
     expect(() => openThread(u, null, other)).toThrow();
     const seen: string[] = [];
     await runForUser(u.id, () => runAgent(task.id, task.job_id!, { reason: async () => {

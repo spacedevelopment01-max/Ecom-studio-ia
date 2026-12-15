@@ -17,7 +17,8 @@ export function activeSiteScope(projectId?: string | null, jobId?: string | null
   if (!projectId && !jobId) return;
   return one<SiteScope>(`SELECT c.id cid, c.project_id pid FROM agent_conversations c
     WHERE (c.project_id=? OR c.id IN (SELECT conversation_id FROM syna_jobs WHERE job_id=?))
-    AND json_extract(c.state_json,'$.parcours.siteFirst')=1
+    AND (json_extract(c.state_json,'$.parcours.siteFirst')=1 OR
+      (c.project_id IS NULL AND json_extract(c.state_json,'$.siteFirstDraft')=1))
     AND (json_extract(c.state_json,'$.parcours.delivery') IS NULL OR EXISTS (
       SELECT 1 FROM syna_jobs j WHERE j.conversation_id=c.id AND j.job_id=?
         AND j.run_id=json_extract(c.state_json,'$.parcours.delivery.runId')))

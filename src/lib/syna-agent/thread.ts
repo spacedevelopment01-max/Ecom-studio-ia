@@ -5,7 +5,6 @@ import { requirePlan } from "../plan-gates";
 import { pendingSubscriptions } from "../project-billing";
 import { L } from "../i18n-server";
 import { readIdea } from "./idee";
-import { emptyJourney } from "./journey";
 import { threadView } from "./loop";
 import { activeRun, authorizedBudget } from "./store";
 import { authorizeBudgetPct, budgetState, conversationSpentMicro, DEFAULT_BUDGET_PCT } from "./budget";
@@ -59,16 +58,20 @@ export function threadFor(user: User, projectId: string | null, subscriptionKey?
 
 export function openThread(user: User, projectId: string | null, subscriptionKey?: string) {
   const cid = threadFor(user, projectId, subscriptionKey);
-  // Seule l'ouverture dans le Studio inscrit le fil dans ce parcours. Les usages internes de
-  // threadFor (relecture de l'historique, migrations) conservent les conditions de leur devis.
+  // Ouvrir un fil vide ne démarre pas le chantier. Son premier message engage le parcours
+  // dans la même transaction que la mise en file, avant tout appel au fournisseur.
+  run(`UPDATE agent_conversations SET state_json=json_set(state_json, '$.siteFirstDraft', json('true'))
+    WHERE id=? AND user_id=? AND project_id IS NULL AND json_extract(state_json,'$.parcours') IS NULL
+    AND json_extract(state_json,'$.siteFirstDraft') IS NULL
+    AND COALESCE(json_extract(state_json,'$.horsParcours'),0)=0`, cid, user.id);
   // Reprendre un ancien brouillon ou une création encore en cours, sans rouvrir un site livré.
-  run(`UPDATE agent_conversations SET state_json=json_set(state_json, '$.parcours', json_set(COALESCE(json_extract(state_json,'$.parcours'), ?), '$.siteFirst', json('true')))
-    WHERE id=? AND user_id=? AND json_extract(state_json,'$.parcours.siteFirst') IS NULL
+  run(`UPDATE agent_conversations SET state_json=json_set(state_json, '$.parcours.siteFirst', json('true'))
+    WHERE id=? AND user_id=? AND json_extract(state_json,'$.parcours.version')=1
+    AND json_extract(state_json,'$.parcours.siteFirst') IS NULL
     AND COALESCE(json_extract(state_json,'$.horsParcours'),0)=0
     AND COALESCE(json_extract(state_json,'$.parcours.outside'),0)=0
-    AND (project_id IS NULL OR (json_extract(state_json,'$.parcours.version')=1
-      AND json_extract(state_json,'$.parcours.customChosenAt') IS NULL
-      AND COALESCE(json_extract(state_json,'$.parcours.steps."6".status'),'todo') IN ('todo','doing','review')))`, JSON.stringify(emptyJourney()), cid, user.id);
+    AND (project_id IS NULL OR (json_extract(state_json,'$.parcours.customChosenAt') IS NULL
+      AND COALESCE(json_extract(state_json,'$.parcours.steps."6".status'),'todo') IN ('todo','doing','review')))`, cid, user.id);
   // Le projet s'ouvre : s'il a des planches incomplètes, SINA prend les devants (message écrit par le code, aucun appel à
   // l'IA ; posé une fois pour un même état des planches, jamais pendant une reprise). Une panne ici n'empêche jamais
   // d'ouvrir le fil.

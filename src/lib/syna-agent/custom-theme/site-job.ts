@@ -121,11 +121,19 @@ export function siteSizeGuess(o: { business: "products" | "services"; products: 
 /** Le plafond d'une création de site : le prix probable multiplié par ce nombre (le prix probable et sa moitié). */
 export const MARGE_PLAFOND_SITE = 1.5;
 /** Devis de la création du site entier, en une fois. */
-export function siteQuote(o: { business: "products" | "services"; products: number }, reprises = 0): CostEstimate & { sections: number; photos: number } {
+export function siteQuote(o: { business: "products" | "services"; products: number; clientImages?: number }, reprises = 0): CostEstimate & { sections: number; photos: number } {
   const g = siteSizeGuess(o);
   // Refaire le site : les photos déjà faites qui se reprennent ne se paient pas. Le devis compte qu'une sur deux trouve
   // sa place (le plafond, lui, garde toutes les photos : rien n'oblige le rédacteur à reprendre).
-  return siteQuoteFor({ ...g, photosUsual: Math.max(0, g.photosUsual - Math.round(Math.min(reprises, g.photosUsual * 2) * PART_REPRISE)) });
+  const planned = Math.max(0, g.photosUsual - Math.round(Math.min(reprises, g.photosUsual * 2) * PART_REPRISE));
+  const full = siteQuoteFor({ ...g, photosUsual: planned });
+  // Le montage place en priorité les photos utilisables du client, une seule fois chacune.
+  // Avant conception, les emplacements exacts sont inconnus. Seul le coût probable change,
+  // jamais les pages, les contrôles ni la marge prévue pour les éventuelles photos manquantes.
+  const source = Math.max(0, Math.min(planned, Math.floor(o.clientImages ?? 0)));
+  if (!source) return full;
+  const mixed = siteQuoteFor({ ...g, photosUsual: planned - source });
+  return { ...full, probableMicro: mixed.probableMicro };
 }
 /** Part des photos déjà faites que le devis compte comme reprises (mesurée au premier essai, à corriger ensuite). */
 export const PART_REPRISE = 0.5;
@@ -158,13 +166,22 @@ export function siteQuoteFor(g: ReturnType<typeof siteSizeGuess>): CostEstimate 
   // Le plafond annoncé : le prix probable et sa moitié, jamais le pire cas de tout à la fois (décision du propriétaire du
   // 18 novembre 2026 : « l'écart de prix annoncé par SINA est beaucoup trop large et fait même peur le plus haut » ; mesuré
   // sur les trois premiers sites : 5,30 €, 7,25 € et 11,98 €, pour des plafonds annoncés jusqu'à 34 €). La création tient
-  // ce plafond : elle économise sur la fin du travail (les relectures, puis les photos des pages secondaires).
+  // ce plafond. Pour les créations guidées, une vérification manquante maintient le site en brouillon.
   const plafond = Math.min(max, Math.round(usual * MARGE_PLAFOND_SITE));
   return { maxMicro: Math.max(plafond, Math.min(usual, max)), probableMicro: Math.min(usual, max), sections: g.sections, photos: g.photos,
     label: L("ton site entier, créé pour ta marque : sa conception, toutes ses pages, tous ses textes relus, ses photos créées et relues, puis mon regard sur le résultat", "your whole site, designed and built for your brand") };
 }
 
-const kindOf = (ctx: ToolContext) => { const k = siteKind(ctx); return { business: k.business, products: k.products ?? 1 }; };
+const kindOf = (ctx: ToolContext) => {
+  const k = siteKind(ctx);
+  return { business: k.business, products: k.products ?? 1, clientImages: k.clientImages ?? 0 };
+};
+
+/** Estimation avant le choix de la marque, sans génération ni modification du projet. */
+export function expectedSiteCost(ctx: ToolContext): number {
+  const q = siteQuote(kindOf(ctx), reprisesPossibles(ctx, false));
+  return q.probableMicro ?? q.maxMicro;
+}
 
 /**
  * GARDE-FOU SANS IA (deuxième essai réel, 17 novembre 2026 : à « refais tout le site », SINA a lancé la création sans

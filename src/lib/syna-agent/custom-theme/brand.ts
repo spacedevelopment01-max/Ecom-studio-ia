@@ -931,8 +931,15 @@ export function familleArtDirection(p: Project, famille: string | null | undefin
 export function clientImages(projectId: string): { id: string; name: string }[] {
   const productIds = productImageIds(projectId);
   return all<{ id: string; name: string; meta: string | null }>(
-    "SELECT id, name, meta FROM assets WHERE project_id=? AND deleted_at IS NULL AND kind='image' AND origin='upload' AND COALESCE(role,'') NOT LIKE 'logo%' AND (width IS NULL OR width>=500) AND (height IS NULL OR height>=500) ORDER BY created_at",
-    projectId,
+    // Un logo joint avant la création a un original et une copie de rôle logo. Les deux
+    // sont exclus des ambiances, comme les fichiers refusés par le client.
+    `SELECT id, name, meta FROM assets WHERE project_id=? AND deleted_at IS NULL AND kind='image'
+      AND origin='upload' AND status!='rejected' AND COALESCE(role,'') NOT LIKE 'logo%'
+      AND (width IS NULL OR width>=500) AND (height IS NULL OR height>=500)
+      AND id NOT IN (SELECT a.asset_id FROM syna_attachments a JOIN agent_conversations c ON a.conversation_id=c.id
+        WHERE c.project_id=? AND a.asset_id IS NOT NULL AND a.id=json_extract(c.state_json,'$.parcours.logoAttachmentId'))
+      ORDER BY created_at`,
+    projectId, projectId,
   ).filter((a) => { try { return !JSON.parse(a.meta ?? "{}").inspiration; } catch { return true; } })
     // Photos de ses fiches produits : elles vont aux emplacements produit et servent de modèle aux scènes, jamais en ambiance.
     .filter((a) => !productIds.has(a.id)).map(({ id, name }) => ({ id, name }));

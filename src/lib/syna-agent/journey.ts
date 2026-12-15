@@ -275,7 +275,8 @@ export function journeyOf(cid: string): Journey {
     return { ...j, outside: true };
   }
   const j = st.parcours as Journey | undefined;
-  if (!j || j.version !== 1) return emptyJourney();
+  if (!j || j.version !== 1) return st.siteFirstDraft && row.project_created == null
+    ? { ...emptyJourney(), siteFirst: true } : emptyJourney();
   return { ...emptyJourney(), ...j, steps: { ...emptyJourney().steps, ...j.steps } };
 }
 
@@ -313,7 +314,12 @@ export function currentStep(j: Journey): number {
   return JOURNEY_STEPS.find((s) => !["done", "skipped"].includes(j.steps[s.n]?.status ?? "todo"))?.n ?? 13;
 }
 
-/** Statut d'une des neuf étapes du client, d'après ses repères internes. */
+/** La création guidée s'arrête au site. Les anciens parcours gardent leurs propres étapes. */
+export function visiblePhases(j: Journey): readonly Phase[] {
+  return j.siteFirst && !j.outside && (j.delivery || currentStep(j) <= 6) ? PHASES.slice(0, 5) : PHASES;
+}
+
+/** Statut d'une étape du client, d'après ses repères internes. */
 export function phaseStatus(j: Journey, p: Phase): StepStatus {
   const st = (p.steps as readonly number[]).map((n) => j.steps[n]?.status ?? "todo");
   if (st.every((x) => x === "skipped")) return "skipped";
@@ -417,9 +423,9 @@ function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes
     ...(o.fiche ? [o.fiche] : []),
   ];
   if (j.outside) return ["Projet existant (créé avant ce fil) : il n'y a PAS de parcours de création. Ne pose pas les questions de départ et ne lance aucune étape du parcours : aide le client sur ce qu'il demande, avec les outils du catalogue.", ...(o.fiche ? [o.fiche] : [])];
-  const phase = phaseOf(cur);
+  const phase = phaseOf(cur), phases = visiblePhases(j);
   const lines = [
-    `Parcours du client, en 9 étapes : ${PHASES.map((p) => `${p.n}. ${p.fr} = ${phaseStatus(j, p)}`).join(" ; ")}. Il en est à l'étape ${phase.n} (« ${phase.fr} »). Si tu lui parles du parcours, utilise ces neuf noms. Il peut aussi discuter librement et revenir à son travail quand il veut.`,
+    `Parcours du client, en ${phases.length} étapes : ${phases.map((p) => `${p.n}. ${p.fr} = ${phaseStatus(j, p)}`).join(" ; ")}. Il en est à l'étape ${phase.n} (« ${phase.fr} »). Si tu lui parles du parcours, utilise ${phases.length === 5 ? "ces cinq" : "ces neuf"} noms. Il peut aussi discuter librement et revenir à son travail quand il veut.`,
     `Repères internes du Studio (jamais dits au client ; les consignes ci-dessous les appellent « étape 0 » à « étape 13 ») : ${steps}. Repère en cours : ${cur}.`,
   ];
   if (j.siteFirst) lines.push("La création initiale s’arrête au site privé validé et au rangement. Les visuels sociaux, vidéos, publicités et articles sont facultatifs, à la demande après livraison. Aucune publication ne fait partie de la marque livrée.");
