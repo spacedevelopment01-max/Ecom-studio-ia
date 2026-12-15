@@ -5,6 +5,7 @@ import { MusicLibraryAdmin } from "./admin-music";
 import { PACKS, PACKS_FOR_SALE, PLAN_IDS, PLANS } from "@/lib/plans";
 import { useId, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Activity, ArrowLeft, CheckCircle2, Copy, KeyRound, Link2, Mail, RefreshCw, XCircle } from "lucide-react";
 import { api, Badge, Button, Card, cx, formatDate, Input, Logo, Modal, Select, ThemeToggle, useApi, useToast } from "./ui";
 import { formatEur } from "./billing-client";
@@ -84,7 +85,16 @@ export function AdminConsole() {
   const t = useT();
   const toast = useToast();
   const { data, reload } = useApi<Overview>("/api/admin/overview");
-  const [tab, setTab] = useState<(typeof SECTIONS)[number][0]>("bord");
+  const requested = useSearchParams()?.get("onglet");
+  const tab = SECTIONS.find(([id]) => id === requested)?.[0] ?? "bord";
+  // Un lien direct ou un rechargement retrouve le même écran, sans relancer la page à chaque clic.
+  function setTab(id: (typeof SECTIONS)[number][0]) {
+    if (tab === id) return;
+    const url = new URL(window.location.href);
+    if (id === "bord") url.searchParams.delete("onglet");
+    else url.searchParams.set("onglet", id);
+    window.history.replaceState(null, "", url);
+  }
   const { data: dash, reload: reloadDash } = useApi<Dashboard>("/api/admin/dashboard");
   const set = async (pairs: { key: string; value: string | null }[], msg = t("Enregistré.", "Saved.")) => {
     try {
@@ -121,7 +131,10 @@ export function AdminConsole() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/studio" className="inline-flex items-center gap-2 text-sm"><ArrowLeft className="size-4" /> <Logo compact /> <span className="font-medium">{t("Administration", "Admin")}</span></Link>
+          <Link href="/studio" aria-label={t("Retour au Studio", "Back to Studio")} className="inline-flex items-center gap-2 text-sm">
+            <ArrowLeft className="size-4" /> <Logo compact />
+            <span className="hidden font-medium sm:inline">{t("Administration", "Admin")}</span>
+          </Link>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="ghost" icon={<RefreshCw className="size-4" />} onClick={() => { reload(); reloadDash(); }} aria-label={t("Actualiser", "Refresh")}><span className="hidden sm:inline">{t("Actualiser", "Refresh")}</span></Button>
             <LangSwitch />
@@ -130,10 +143,30 @@ export function AdminConsole() {
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <nav className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
-          {SECTIONS.map(([k, l, lEn]) => (
-            <button key={k} onClick={() => setTab(k)} className={cx("shrink-0 rounded-full border px-4 py-2 text-sm", tab === k ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{t(l, lEn)}</button>
-          ))}
+        <nav aria-label={t("Administration", "Admin")} className="pb-5">
+          <label className="grid gap-1.5 md:hidden">
+            <span className="text-sm font-medium">{t("Menu d’administration", "Admin menu")}</span>
+            <Select className="cursor-pointer text-base" value={tab} onChange={(e) => {
+              const section = SECTIONS.find(([id]) => id === e.currentTarget.value);
+              if (section) setTab(section[0]);
+            }}>
+              {SECTIONS.map(([id, fr, en]) => <option key={id} value={id}>{t(fr, en)}</option>)}
+            </Select>
+          </label>
+          <div className="hidden flex-wrap gap-x-1.5 gap-y-2 md:flex">
+            {SECTIONS.map(([id, fr, en]) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => setTab(id)}
+                className={cx("min-h-10 rounded-full border px-2.5 py-2 text-sm transition-colors",
+                  tab === id ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}
+              >
+                {t(fr, en)}
+              </button>
+            ))}
+          </div>
         </nav>
         {!data ? <div className="skeleton h-72 rounded-3xl" /> : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
