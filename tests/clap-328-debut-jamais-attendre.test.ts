@@ -23,7 +23,9 @@ const controleur = () => {
 };
 
 describe("Clap 3.28 : le début pas jugé ne fait jamais attendre le client", () => {
-  it("un juge qui ne répond jamais : jamais « erreur » ni « À revoir », un nouvel essai de plus en plus espacé, sans user les passages", async () => {
+  // 3.29 : l'attente n'est plus sans fin (elle laissait des cartes sur « En attente du contrôleur » pour toujours) : deux nouveaux
+  // essais, puis la vidéo est contrôlée quand même (tests/clap-329-controleur-jamais-muet.test.ts)
+  it("un juge qui ne répond pas : jamais « erreur » ni « À revoir », deux nouveaux essais espacés, sans user les passages", async () => {
     const etat: any = { videos: { v1: { id: "v1" } }, demandes: [] };
     const f = controleur()(
       (_c: string, fn: any) => fn(etat), () => {},
@@ -31,7 +33,7 @@ describe("Clap 3.28 : le début pas jugé ne fait jamais attendre le client", ()
       (p: string) => (p.endsWith("verification.json") ? { problemes: [{ gravite: "a_corriger", quoi: PAS_JUGE, moment: "0 s" }], planches: [] } : null),
       { join: (...a: string[]) => a.join("/") }, { unlinkSync: () => {}, existsSync: () => false }, "/r", async () => ({}), () => "", () => {}, { postes: new Map() }, () => {}, "python", () => "id", () => "/d", 2, 5);
     const attentes: number[] = [];
-    for (let n = 0; n < 12; n++) {
+    for (let n = 0; n < 2; n++) {
       const avant = Date.now();
       await f({ c: "c", v: { ...etat.videos.v1, controle: etat.videos.v1.controle && { ...etat.videos.v1.controle } }, s: { video: "1", textes: "t" }, partiel: false }, {});
       const k = etat.videos.v1.controle;
@@ -40,8 +42,7 @@ describe("Clap 3.28 : le début pas jugé ne fait jamais attendre le client", ()
       expect(k.passages).toBe(0);                          // ces essais ne comptent pas dans les 5 passages
       attentes.push(Math.round((Date.parse(k.reessai) - avant) / 60e3));
     }
-    expect(attentes.slice(0, 5)).toEqual([5, 10, 20, 40, 60]);
-    expect(Math.max(...attentes)).toBe(60);                // jamais plus d'une heure entre deux essais
+    expect(attentes).toEqual([5, 10]);
     expect(etat.demandes).toHaveLength(0);
   });
   it("le contrôleur attend l'heure du nouvel essai, mais repart tout de suite si la vidéo a changé", () => {

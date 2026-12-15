@@ -460,14 +460,21 @@ const ACTIONS = [[/juge_accroches\.py/, 'fait juger les accroches'], [/noms\.py/
 // 3.29 : « You're out of usage credits. Run /usage-credits to keep using … or /model to switch models » (chez un client, le
 // 15 décembre 2026) n'était pas reconnu : la demande finissait en « Clap n’a pas pu finir cette demande ». C'est une limite du
 // forfait comme les autres : la demande attend, et la page dit pourquoi.
-const LIMITE_CLAUDE = /usage limit|limit reached|hit your limit|rate.?limit|limite d.utilisation|out of (?:usage )?credits|usage.credits|credit balance is too low/i;
-const CREDITS_EPUISES = /out of (?:usage )?credits|usage.credits|credit balance is too low/i;
+// Les messages d'aujourd'hui (lus dans le programme de Claude, 15 décembre 2026) : « You've hit your session limit · resets
+// 3:45pm », « You've hit your weekly limit · resets Mon 12:00am », « You've hit your Opus limit », « You've hit your monthly
+// spend limit », « You're out of extra usage » : aucun n'était reconnu par « hit your limit » (un mot s'est glissé au milieu).
+const LIMITE_CLAUDE = /usage limit|limit reached|hit your (?:[\w'’-]+ ){0,3}limit|rate.?limit|limite d.utilisation|out of (?:usage )?credits|out of extra usage|usage.credits|credit balance is too low|spend limit/i;
+const CREDITS_EPUISES = /out of (?:usage )?credits|out of extra usage|usage.credits|credit balance is too low|spend limit/i;
 /** la limite du forfait Claude est atteinte : l'heure où il repart (lue dans le message de Claude, sinon dans une heure) */
 function repriseLimite(t) {
 	const e = String(t).match(/\|(\d{10})\b/); if (e) return new Date(Number(e[1]) * 1000);
-	const h = String(t).match(/resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
-	if (h) { let H = Number(h[1]) % 12; if (/pm/i.test(h[3] || '')) H += 12; else if (!h[3]) H = Number(h[1]);
-		const d = new Date(); d.setHours(H, Number(h[2] || 0), 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d; }
+	// « resets 3:45pm », « resets at 5pm », « resets Mon 12:00am » (la limite de la semaine : le jour est écrit)
+	const h = String(t).match(/resets?\s+(?:at\s+)?(?:(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+	if (h) { let H = Number(h[2]) % 12; if (/pm/i.test(h[4] || '')) H += 12; else if (!h[4]) H = Number(h[2]);
+		const d = new Date(); d.setHours(H, Number(h[3] || 0), 0, 0);
+		if (h[1]) { const j = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(h[1].toLowerCase()); let n = (j - d.getDay() + 7) % 7; if (n === 0 && d.getTime() <= Date.now()) n = 7; d.setDate(d.getDate() + n); }
+		else if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+		return d; }
 	return new Date(Date.now() + 60 * 60000);
 }
 /** ce que chaque demande a demandé au forfait Claude (les 300 dernières) : pour voir où il part, et vérifier les économies */
@@ -579,6 +586,13 @@ function dossierAveugle(x) {
 	try { const r = fs.realpathSync(String(x)), t = fs.realpathSync(os.tmpdir());
 		return path.dirname(r) === t && path.basename(r).startsWith('clap-aveugle-') && fs.statSync(r).isDirectory() ? r : null; } catch { return null; }
 }
+// 3.29 (deux clients le 15 décembre 2026 : « You're out of usage credits. Run /usage-credits to keep using Fable 5 or /model to
+// switch models ») : Clap lance Claude sans lui dire quel modèle prendre ; il prend celui que le client a choisi dans son compte.
+// Quand ce modèle-là se paie en crédits d'utilisation et qu'il n'y en a plus, Claude refuse tout, alors que le forfait du client
+// marche encore avec le modèle normal du forfait. La demande repart donc tout de suite avec lui (une seule fois), et les suivantes
+// le prennent directement jusqu'à la fermeture de Clap : rien n'attend, rien ne se paie.
+const MODELE_FORFAIT = 'opus';
+const modeleClaude = () => (chef.modele ? ['--model', chef.modele] : []);
 function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 	return new Promise((ok) => {
 		const ctx = {id, poste};
@@ -591,8 +605,8 @@ function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 		const neuf = type === 'clarte' || type === 'debut';
 		// 3.21 : le juge aveugle (cwd = un dossier vide hors de Clap) n'a ni l'outil des recettes ni d'autre outil que lire son image et écrire son rapport
 		const p = cwd
-			? lancer('claude', ['-p', '--permission-mode', 'acceptEdits', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', '--disallowedTools', 'WebSearch,WebFetch,Bash'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id)}, cwd)
-			: lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', ...(neuf ? ['--disallowedTools', 'WebSearch,WebFetch'] : [])],{...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
+			? lancer('claude', ['-p', '--permission-mode', 'acceptEdits', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', ...modeleClaude(), '--disallowedTools', 'WebSearch,WebFetch,Bash'], {...ENV_CLAUDE, CLAP_DEMANDE: String(id)}, cwd)
+			: lancer('claude', ['-p', '--settings', '.claude/settings.json', '--permission-mode', 'acceptEdits', '--mcp-config', 'app/mcp.json', '--strict-mcp-config', '--output-format', 'stream-json', '--verbose', ...modeleClaude(), ...(neuf ? ['--disallowedTools', 'WebSearch,WebFetch'] : [])],{...ENV_CLAUDE, CLAP_DEMANDE: String(id), ...(poste?.avVoix ? {CLAP_AVANCEMENT_VOIX: poste.avVoix} : {})});
 		if (poste) poste.processus = p;
 		// 4 h de travail : une voix gratuite sur le processeur peut prendre plus d'une heure. 3.04 : le temps passé à attendre son tour
 		// (un seul gros travail à la fois) ne compte pas ; une vraie limite reste (24 h en tout), pour ne jamais tourner sans fin
@@ -611,6 +625,11 @@ function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 			if (fini) return; fini = true; clearInterval(limite); if (poste && poste.processus === p) poste.processus = null;
 			ctx.deconnecte = (ctx.erreur && /log ?in|auth|credential|oauth/i.test(ctx.resultat || '')) || ctx.introuvable;
 			if (ctx.deconnecte) chef.connecte = false;
+			if (ctx.credits && !chef.modele && !poste?.arrete && !chef.arret && !chef.coupe) {
+				chef.modele = MODELE_FORFAIT;
+				journal('crédits d’utilisation épuisés pour le modèle choisi dans le compte Claude : la demande repart avec le modèle du forfait', id);
+				return ok(claudeTache(consigne, id, poste, type, cwd));
+			}
 			ok(ctx);
 		};
 		p.on('error', (e) => { journal('claude introuvable :', String(e)); ctx.introuvable = true; fin(); });
@@ -1198,6 +1217,9 @@ export const bloqueeSurDebut = (k) => {
 	return k.statut === 'erreur' && /faire juger le début/.test(String(k.resume || ''));   // l'arrêt de la 3.27 quand le juge ne répondait pas
 };
 async function controler({c, v, s, partiel}, poste) {
+	const ESSAIS_DEBUT_MAX = 3;
+	// Claude ne peut pas travailler maintenant : limite du forfait (ou plus de crédit) jusqu'à une heure dite, ou compte déconnecté
+	const claudeIndisponible = () => chef.connecte === false || !!(chef.pauseJusqua && new Date(chef.pauseJusqua).getTime() > Date.now());
 	const dv = path.join(dossier(c), 'videos', v.id), tours = v.controle?.tours || 0, echecs = v.controle?.echecs || 0;
 	// « Arrêter le contrôle » (poste.arrete) : plus rien n'est écrit, la décision du client reste
 	const maj = (o) => { if (poste.arrete) return; modifier(c, (x) => { const vv = x.videos?.[v.id]; if (vv) vv.controle = {...(vv.controle || {}), ...o}; }); };
@@ -1221,6 +1243,12 @@ async function controler({c, v, s, partiel}, poste) {
 		if (poste.arrete) return;
 		if (chef.arret || chef.coupe) return maj({statut: 'a_refaire', passages: passages - 1});
 		if (jd.code !== 0) journal('contrôle : juge du début', c, v.id, String(jd.err || '').trim().split('\n').pop()?.slice(0, 300) || 'sans message');
+		// 3.29 (« le contrôleur n'intervient plus du tout », chez un client) : Claude n'est pas disponible (limite du forfait, plus de
+		// crédit, compte déconnecté) : ni le juge ni le relecteur ne peuvent passer. On n'insiste pas : avant, le contrôle automatique
+		// tournait quand même (jusqu'à 75 minutes sur un ordinateur lent) pour rien, puis recommençait toutes les 5 à 60 minutes, et
+		// la carte restait sur « En attente du contrôleur » sans dire pourquoi. Le chef d'orchestre attend lui-même le retour de
+		// Claude, et la carte dit ce qu'elle attend.
+		if (jd.code !== 0 && claudeIndisponible()) { journal('contrôle : Claude n’est pas disponible, le contrôle attend son retour', c, v.id); return maj({statut: 'a_refaire', passages: passages - 1, reessai: null, resume: ''}); }
 		try { const s2 = signature(c, lire(c).videos?.[v.id] || v); if (s2 && (s2.video !== s.video || s2.textes !== s.textes)) { s = s2; maj({sig_video: s.video, sig_textes: s.textes}); } }
 		catch (e) { journal('contrôle : signature après le juge du début', c, v.id, String(e).slice(0, 200)); }
 		poste.derniere = 'contrôle la vidéo';
@@ -1233,11 +1261,22 @@ async function controler({c, v, s, partiel}, poste) {
 		// 3.28 (« ça doit tout le temps passer, un client ne doit jamais attendre sa vidéo ») : plus jamais « Clique Recontrôler »
 		// pour ça. Clap réessaie tout seul, de plus en plus espacé (5, 10, 20, 40 puis 60 minutes au plus), sans compter d'échec
 		// ni de passage, jusqu'à ce que le juge réponde ; les autres vidéos se contrôlent pendant ce temps.
+		// 3.29 : jamais sans fin. Ce n'est plus Claude qui manque (ce cas-là attend plus haut) : c'est le juge lui-même qui est en
+		// panne sur cet ordinateur. Trois essais (5 puis 10 minutes d'écart) ; au troisième échec, la vidéo est contrôlée quand même :
+		// le relecteur regarde lui aussi les 3 premières secondes, et la remarque « début pas jugé » devient un simple conseil.
+		// Avant, la vidéo attendait pour toujours derrière un juge qui ne répondrait jamais.
+		let debutNonJuge = false;
 		if (ver && jd.code !== 0 && (ver.problemes || []).some(sansJugementDebut)) {
-			const essais = (v.controle?.essais_debut || 0) + 1, minutes = Math.min(60, 5 * 2 ** (essais - 1));
-			journal('contrôle : début pas jugé, contrôle à refaire', c, v.id, `essai ${essais}, dans ${minutes} min`);
-			return maj({statut: 'a_refaire', passages: passages - 1, essais_debut: essais, reessai: new Date(Date.now() + minutes * 60e3).toISOString(),
-				resume: 'Je fais juger le début de la vidéo : Claude n’a pas répondu, je réessaie tout seul dans quelques minutes.'});
+			const essais = (v.controle?.essais_debut || 0) + 1;
+			if (essais < ESSAIS_DEBUT_MAX) {
+				const minutes = Math.min(60, 5 * 2 ** (essais - 1));
+				journal('contrôle : début pas jugé, contrôle à refaire', c, v.id, `essai ${essais} sur ${ESSAIS_DEBUT_MAX}, dans ${minutes} min`);
+				return maj({statut: 'a_refaire', passages: passages - 1, essais_debut: essais, reessai: new Date(Date.now() + minutes * 60e3).toISOString(),
+					resume: 'Je fais juger le début de la vidéo : le juge n’a pas répondu, je réessaie tout seul dans quelques minutes.'});
+			}
+			journal('contrôle : le juge du début ne répond pas sur cet ordinateur, la vidéo est contrôlée sans lui', c, v.id, `${essais} essais`);
+			debutNonJuge = true;
+			ver.problemes = ver.problemes.map((p) => (sansJugementDebut(p) ? {...p, gravite: 'a_regarder'} : p));
 		}
 		if (!ver) {
 			// la dernière ligne d'une erreur Python dit ce qui s'est passé : elle passe en premier (le rapport d'aide coupe à 160 signes)
@@ -1268,7 +1307,7 @@ async function controler({c, v, s, partiel}, poste) {
 		const gratuite = voixGratuiteFaite(dv);
 		const aVoix = graves.filter(demandeVoix), sansVoix = graves.filter((p) => !demandeVoix(p));
 		const aCorriger = gratuite ? graves : sansVoix;
-		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0, essais_debut: 0, reessai: null,
+		const base = {problemes: P, resume: String(rel.resume || ''), planches: ver.planches || [], date: new Date().toISOString(), echecs: 0, essais_debut: 0, reessai: null, debut_non_juge: debutNonJuge,
 			...(rel.decroche && typeof rel.decroche === 'object' ? {decroche: {seconde: Number.isFinite(+rel.decroche.seconde) && rel.decroche.seconde !== null ? +rel.decroche.seconde : null, pourquoi: String(rel.decroche.pourquoi || ''), ce_qui_retiendrait: String(rel.decroche.ce_qui_retiendrait || '')}} : {})};
 		journal('contrôle', c, v.id, graves.length ? graves.length + ' problème(s)' : 'ok'); noterDuree('controle', (Date.now() - debut) / 1000);
 		if (!graves.length) return maj({...base, statut: 'ok', passages: 0});
@@ -1377,6 +1416,9 @@ async function boucleChef() {
 				await pause(400); continue;
 			}
 			// le contrôleur fait des images : il attend un moteur prêt, et ne relit jamais une vidéo sur laquelle on travaille
+			// 3.29 : si le moteur n'est pas prêt et que personne ne le prépare (un contrôle raté au démarrage, par exemple), des vidéos
+			// montées attendaient le contrôleur pour toujours : il le fait repartir lui-même (au plus toutes les 30 minutes après un échec)
+			if (!moteurPret() && !moteur.travail && Date.now() - (chef.moteurVu || 0) > 60000) { chef.moteurVu = Date.now(); try { if (aControler()) lancerReparation(); } catch (e) { journal('contrôle, moteur :', String(e).slice(0, 200)); } }
 			const k = moteurPret() ? aControler() : null;
 			const cleK = k ? `${k.c}/video/${k.v.id}` : null;
 			if (k && !chef.postes.has(cleK) && ![...chef.postes.values()].some((x) => x.travail?.compte === k.c && x.chaine)) {
@@ -3128,7 +3170,7 @@ Object.assign(routes, {
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'juge-' + v, null, 'juge');
 		noterConso('juge', ctx, debut);
-		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits;
+		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits; }
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
 	},
 	/** 3.17 « Clair d'abord » (outils/juge_clarte.py) : un autre Claude lit le texte comme un spectateur qui ne connaît pas
@@ -3141,7 +3183,7 @@ Object.assign(routes, {
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'clarte-' + v, null, 'clarte');
 		noterConso('juge', ctx, debut);
-		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits;
+		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits; }
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
 	},
 	/** 3.20 « Le vrai début » (outils/juge_debut.py) : un autre Claude, spectateur pressé qui ne sait rien de la vidéo, regarde les
@@ -3157,7 +3199,7 @@ Object.assign(routes, {
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'debut-' + v, null, 'debut', ici);
 		noterConso('juge', ctx, debut);
-		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits;
+		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits; }
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
 	},
 });
