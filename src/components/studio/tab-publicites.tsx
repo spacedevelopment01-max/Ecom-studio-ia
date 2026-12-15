@@ -90,7 +90,7 @@ export default function TabPublicites() {
         </Card>
       </aside>
       <div className="grid min-w-0 grid-cols-1 content-start gap-5">
-        {!creationAllowed&&<Card className="p-4 text-sm" data-ad-plan-lock>{t('La création de publicités et l’aide aux campagnes nécessitent Dominer. Vos créations déjà acquises restent consultables.','Creating ads and campaign assistance require Dominate. Existing creations remain readable.')} <a href="/studio/compte" className="underline">{t('Voir mon forfait','View my plan')}</a></Card>}
+        {!creationAllowed&&<Card className="p-4 text-sm" data-ad-plan-lock>{t('La création de publicités et l’aide aux campagnes nécessitent Développer ou Dominer. Vos créations déjà acquises restent consultables.','Creating ads and campaign assistance require Grow or Dominate. Existing creations remain readable.')} <a href="/studio/compte" className="underline">{t('Voir mon forfait','View my plan')}</a></Card>}
         {section === "vue" && <AdsOverview counts={counts} onGo={go} />}
         {section === "strategie" && <AdsStrategy campaigns={camps?.campaigns ?? null} onGo={go} />}
         {section === "image" && (

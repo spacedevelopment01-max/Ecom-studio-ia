@@ -16,6 +16,6 @@ import type { Project } from "../projects";
 export function devisVideoGuidee(p: Project, r: ThreeScenesRequest) {
   const q = sceneChainQuote(p, r);
   if (r.as === "ad" && !planAllowsAds(projectPlan(p.id)))
-    return { ...q, allowed: false, reason: L("La vidéo publicitaire demande le forfait Dominer. Tes vidéos déjà faites restent là.", "Advertising video requires the Dominate plan. Your existing videos stay."), estimateMicro: 0, capMicro: 0, pct: 0 };
+    return { ...q, allowed: false, reason: L("La vidéo publicitaire demande le forfait Développer ou Dominer. Tes vidéos déjà faites restent là.", "Advertising video requires the Grow or Dominate plan. Your existing videos stay."), estimateMicro: 0, capMicro: 0, pct: 0 };
   return { ...q, pct: budgetPctOf(p.userId, q.estimateMicro, p.id) };
 }

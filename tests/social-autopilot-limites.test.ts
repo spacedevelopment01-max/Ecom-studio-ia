@@ -63,13 +63,13 @@ describe("Autopilot V2 — structure éditoriale et limites", async () => {
     expect(rolesFor(1, 3, "community", 0).some((r) => r.kind === "convert")).toBe(false);
   });
 
-  it("calendrier hebdomadaire : 3 par jour × 7 jours (cosmétique) puis 5 par jour × 7 jours (plâtrier) — rôles du jour, rien d'inventé", async () => {
+  it("calendrier hebdomadaire : 2 par jour × 7 jours (cosmétique, Développer) puis 3 par jour × 7 jours (plâtrier, Dominer) — rôles du jour, rien d'inventé", async () => {
     const a = await project("vendre", "cosmetic");
-    const ra = fr(() => createPlanV2(a, { startDate: start(), days: 7, perDay: 3, timezone: "Europe/Paris", platforms: [{ platform: "instagram" }], structure: "weekly" }));
-    expect(ra.created).toBe(21);
+    const ra = fr(() => createPlanV2(a, { startDate: start(), days: 7, perDay: 2, timezone: "Europe/Paris", platforms: [{ platform: "instagram" }], structure: "weekly" }));
+    expect(ra.created).toBe(14);
     const b = await project("dominer", "artisan");
-    const rb = fr(() => createPlanV2(b, { startDate: start(), days: 7, perDay: 5, timezone: "Europe/Paris", platforms: [{ platform: "facebook" }], structure: "weekly" }));
-    expect(rb.created).toBe(35);
+    const rb = fr(() => createPlanV2(b, { startDate: start(), days: 7, perDay: 3, timezone: "Europe/Paris", platforms: [{ platform: "facebook" }], structure: "weekly" }));
+    expect(rb.created).toBe(21);
     for (const planId of [ra.planId, rb.planId]) {
       const rows = all<{ caption: string; brief: string; scheduled_at: number }>("SELECT caption, brief, scheduled_at FROM posts WHERE plan_id = ?", planId);
       const byDay = new Map<string, Set<string>>();
@@ -81,7 +81,8 @@ describe("Autopilot V2 — structure éditoriale et limites", async () => {
         // Ni équipe, ni avis, ni promotion, ni urgence inventés.
         expect(r.caption).not.toMatch(/notre équipe de \d|\d+ ?% de réduction|derniers jours|stock limité|avis client|★/i);
       }
-      for (const set of byDay.values()) expect(set.size).toBeGreaterThanOrEqual(3);
+      const parJour = planId === ra.planId ? 2 : 3;
+      for (const set of byDay.values()) expect(set.size).toBeGreaterThanOrEqual(parJour);
       const hooks = rows.map((r) => r.caption.split("\n")[0]);
       expect(new Set(hooks).size).toBe(hooks.length);
     }
@@ -115,7 +116,8 @@ describe("Autopilot V2 — structure éditoriale et limites", async () => {
     const busy = post(p.id, day(3), "scheduled");
     const moved = post(p.id, day(4), "approved");
     expect(() => editPostV2(p, moved, { scheduledAt: now() - 86_400_000 })).toThrow(/passée/);
-    expect(() => editPostV2(p, moved, { scheduledAt: day(20) })).toThrow(/7 jours/);
+    // Le calendrier va jusqu'à 90 jours pour tous (15 décembre 2026).
+    expect(() => editPostV2(p, moved, { scheduledAt: day(95) })).toThrow(/90 jours/);
     expect(() => editPostV2(p, moved, { scheduledAt: day(3, 15) })).toThrow(/1 publication/);
     expect(one<{ scheduled_at: number }>("SELECT scheduled_at FROM posts WHERE id = ?", moved)!.scheduled_at).toBe(day(4));
     // Un brouillon peut se poser un jour déjà occupé (il sera contrôlé à la programmation) ; un jour libre est accepté.

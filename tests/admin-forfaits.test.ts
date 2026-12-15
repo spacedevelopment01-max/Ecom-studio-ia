@@ -26,14 +26,14 @@ describe("administration des abonnements par projet", () => {
     createSubscription(u.id, { plan: "dominer", status: "active", source: "stripe", projectId: c, stripeSubscriptionId: `sub_${uniq()}` });
     const acc = billingOverview().accounts.find((x) => x.id === u.id)!;
     expect(acc.projects.map((p) => p.project).sort()).toEqual(["Boutique de cosmétiques", "Boutique de vêtements", "Site de services"]);
-    // Exemple du cahier des charges : 49 + 89 + 129 = 267 € TTC par mois.
-    expect(acc.monthlyEur).toBe(267);
+    // Forfaits validés : 69 + 99 + 169 = 337 € TTC par mois.
+    expect(acc.monthlyEur).toBe(337);
     const budgets = acc.projects.map((p) => p.ai?.allowanceEur ?? 0);
     expect(new Set(budgets).size).toBe(3);
     // Un forfait offert par l'équipe n'est pas compté comme revenu.
     const d = mk("Offert");
     grantProjectPlan(d, "dominer");
-    expect(billingOverview().accounts.find((x) => x.id === u.id)!.monthlyEur).toBe(267);
+    expect(billingOverview().accounts.find((x) => x.id === u.id)!.monthlyEur).toBe(337);
   });
 
   it("routes d'administration des abonnements et des rendez-vous : refusées sans compte administrateur", async () => {

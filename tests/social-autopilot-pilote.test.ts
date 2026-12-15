@@ -63,7 +63,8 @@ describe("Autopilot V2 — pilote", async () => {
     const p = await project("creer");
     expect(() => ap.saveSettings(p, { perDay: 3 })).toThrow(/au plus 1/);
     const s = ap.saveSettings(p, { active: true, perDay: 1, horizonDays: 60, platforms: ["instagram"] });
-    expect(s.config.horizonDays).toBe(7);
+    // Le calendrier va jusqu'à 90 jours pour tous les forfaits (lot des forfaits, 15 décembre 2026).
+    expect(s.config.horizonDays).toBe(60);
     expect(s.autopilot).toBe(false);
     const { deps } = mockSocialDeps();
     await fr(() => ap.runAutopilot(p, deps));
@@ -75,7 +76,7 @@ describe("Autopilot V2 — pilote", async () => {
   });
 
   it("validation manuelle (par défaut) : calendrier préparé, visuels GRATUITS des 3 prochains jours seulement, rien d'approuvé ni d'envoyé", async () => {
-    const p = await project("vendre");
+    const p = await project("dominer");
     connect(p.userId, "instagram");
     connect(p.userId, "facebook");
     ap.saveSettings(p, { active: true, perDay: 3, horizonDays: 14, platforms: ["instagram", "facebook"] });
@@ -99,7 +100,7 @@ describe("Autopilot V2 — pilote", async () => {
   });
 
   it("pilote automatique : consentement exact et tracé ; approuve et programme seulement le sans-défaut ; désactivation immédiate", async () => {
-    const p = await project("vendre");
+    const p = await project("dominer");
     connect(p.userId, "instagram");
     ap.saveSettings(p, { active: true, perDay: 3, horizonDays: 7, platforms: ["instagram"] });
     // Un enregistrement ne suffit jamais à activer le pilote.

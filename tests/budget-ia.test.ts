@@ -90,7 +90,7 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
     syncAllowance(u.id);
     return u;
   }
-  const wallet = (uid: string) => one<{ monthly_allowance: number; monthly_used: number; topup_balance: number; reserved: number }>("SELECT * FROM wallets WHERE user_id = ?", uid)!;
+  const wallet = (uid: string) => one<{ monthly_allowance: number; monthly_used: number; topup_balance: number; reserved: number; period_start: number }>("SELECT * FROM wallets WHERE user_id = ?", uid)!;
   const reservations = (uid: string) => all<{ id: string; amount: number; status: string; actual: number | null }>("SELECT * FROM ai_reservations WHERE user_id = ? ORDER BY created_at", uid);
   const text = (uid: string, usageKey?: string) => runForUser(uid, () => llmText({ task: "copywriting", userId: uid, system: "Rédige.", prompt: "Une phrase sur le produit.", usageKey }));
   /** Disponible fixé à `micro` (budget mensuel seul). */
@@ -120,9 +120,9 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
     expect(fs.readFileSync("src/lib/ai/llm.ts", "utf8")).toContain("jobId: call.jobId, studio: reprisDuStudio });");
   });
 
-  it("budget mensuel = 40 % du prix HT ; annuel = 40 % de l'équivalent mensuel HT ; ≤ 40 % pour toutes les formules", () => {
+  it("budget mensuel = 40 % du prix HT après le premier mois ; à l'année, le même budget par mois qu'au mois (15 décembre 2026)", () => {
     const cases = [
-      ["creer", "month", 49], ["creer", "year", 490 / 12], ["vendre", "month", 89], ["vendre", "year", 890 / 12], ["dominer", "month", 129], ["dominer", "year", 1290 / 12],
+      ["creer", "month", 69], ["creer", "year", 69], ["vendre", "month", 99], ["vendre", "year", 99], ["dominer", "month", 169], ["dominer", "year", 169],
     ] as const;
     for (const [plan, b, ttc] of cases) {
       const m = monthlyAllowanceMicro({ status: "active", plan, billing: b });
@@ -135,7 +135,8 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
 
   it("première création : aucune enveloppe en plus du budget mensuel ; découverte : 0 €", async () => {
     const u = await client("vendre");
-    expect(balance(u.id).available).toBe(Math.floor(0.4 * (89 / 1.2) * EUR));
+    // Le premier mois de l'abonnement : 50 % du HT (15 décembre 2026), sans enveloppe en plus.
+    expect(balance(u.id).available).toBe(Math.floor(0.5 * (99 / 1.2) * EUR));
     expect(one("SELECT 1 FROM ledger WHERE user_id = ? AND type IN ('creation','discovery')", u.id)).toBeFalsy();
     const free = await client(null);
     expect(balance(free.id).available).toBe(0);
@@ -143,12 +144,10 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
     expect(llm.calls).toBe(0);
   });
 
-  it("abonnement annuel : budget mensuel plus bas (équivalent mensuel remisé)", async () => {
+  it("abonnement annuel : chaque mois le même budget que la formule au mois du même forfait (15 décembre 2026)", async () => {
     const m = await client("vendre", "month");
     const y = await client("vendre", "year");
-    expect(wallet(y.id).monthly_allowance).toBeLessThan(wallet(m.id).monthly_allowance);
-    expect(wallet(y.id).monthly_allowance).toBeLessThanOrEqual(Math.floor(0.4 * (890 / 12 / 1.2) * EUR));
-    expect(wallet(y.id).monthly_allowance).toBeGreaterThan(Math.floor(0.4 * (890 / 12 / 1.2) * EUR) - EUR / 100);
+    expect(wallet(y.id).monthly_allowance).toBe(wallet(m.id).monthly_allowance);
   });
 
   it("appel réussi : coût maximal réservé avant l'envoi, puis réglé au coût réel ; réservation rendue", async () => {
@@ -339,7 +338,8 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
     run("UPDATE wallets SET period_start = ?, period_end = ? WHERE user_id = ?", Date.now() - span / 2, Date.now() + span / 2, u.id);
     run("UPDATE subscriptions SET plan = 'dominer' WHERE user_id = ?", u.id);
     syncAllowance(u.id);
-    const target = monthlyAllowanceMicro({ status: "active", plan: "dominer", billing: "month" });
+    // La cible est celle de la période en cours (le premier mois de l'abonnement : 50 %).
+    const target = monthlyAllowanceMicro(billing.getSubscription(u.id), wallet(u.id).period_start);
     const got = wallet(u.id).monthly_allowance;
     expect(got).toBeGreaterThan(w.monthly_allowance);
     expect(got).toBeLessThan(target);
@@ -368,11 +368,13 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
 
   it("anciens portefeuilles : budget ramené à 40 % du HT et enveloppe de création retirée (relevé conservé)", async () => {
     const u = await client("vendre");
+    // Un ancien abonnement : son premier mois est passé depuis longtemps.
+    run("UPDATE subscriptions SET created_at = ? WHERE user_id = ?", Date.now() - 120 * 86_400_000, u.id);
     run("UPDATE wallets SET monthly_allowance = ?, topup_balance = ?, rule_version = 0 WHERE user_id = ?", 34 * EUR, 12 * EUR, u.id);
     const b = balance(u.id);
-    expect(wallet(u.id).monthly_allowance).toBe(Math.floor(0.4 * (89 / 1.2) * EUR));
+    expect(wallet(u.id).monthly_allowance).toBe(Math.floor(0.4 * (99 / 1.2) * EUR));
     expect(wallet(u.id).topup_balance).toBe(0);
-    expect(b.available).toBeLessThanOrEqual(0.4 * (89 / 1.2) * EUR);
+    expect(b.available).toBeLessThanOrEqual(0.4 * (99 / 1.2) * EUR);
     expect(all("SELECT 1 FROM ledger WHERE user_id = ? AND type = 'adjustment'", u.id).length).toBe(2);
   });
 

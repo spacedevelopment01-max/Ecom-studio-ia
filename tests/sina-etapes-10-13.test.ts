@@ -30,7 +30,7 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
   afterEach(() => setSetting("sina.etapes_ouvertes", null));
 
   /** Projet réel du Studio, parcours validé jusqu'à l'étape « upTo », angle choisi. */
-  async function ready(upTo: number, plan: "dominer" | "vendre" = "dominer") {
+  async function ready(upTo: number, plan: "dominer" | "vendre" | "creer" = "dominer") {
     const u = await createUser(`sina-etapes-${Date.now()}-${Math.random()}@test.fr`, "motdepasse-test", "SINA");
     const p = loadProject(seedImageFixture(u.id, "cosmetic"));
     grantProjectPlan(p.id, plan);
@@ -72,10 +72,11 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
 
   it("étape 10 : devis de la campagne, forfait sans publicité dit simplement, étape passée sans rien créer, validation seulement avec une publicité contrôlée", async () => {
     setJsonSetting("sina.etapes_ouvertes", [9, 10, 11, 12, 13]);
-    const low = await ready(9, "vendre");
+    // La publicité ouvre dès Développer (15 décembre 2026) : c'est Créer qui ne l'a pas.
+    const low = await ready(9, "creer");
     const refused = await low.call("ads.create", { platforms: ["meta_feed"] });
     expect(refused.ok).toBe(false);
-    expect(refused.summary).toMatch(/forfait Dominer/);
+    expect(refused.summary).toMatch(/forfaits Développer \(99 € par mois\) et Dominer/);
     expect(refused.hint).toMatch(/sans insister[\s\S]*skip: true/);
     expect(await low.call("ads.validate", { skip: true })).toMatchObject({ ok: true, summary: expect.stringMatching(/Étape des publicités passée : rien n'a été créé/) });
     expect(J.journeyOf(low.cid).steps[10]?.status).toBe("skipped");

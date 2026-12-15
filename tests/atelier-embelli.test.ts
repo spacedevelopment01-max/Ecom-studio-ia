@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 /** Un projet abonné, et l'état de son atelier tel que l'écran le reçoit. */
-async function projet(plan: "vendre" | "dominer" = "dominer") {
+async function projet(plan: "creer" | "vendre" | "dominer" = "dominer") {
   const u = await createUser(`atelier-embelli-${crypto.randomUUID()}@example.invalid`, "synthetic-test-only", "Test");
   state.user = { ...u, role: "client" };
   const pid = seedImageFixture(u.id, "cosmetic");
@@ -112,7 +112,8 @@ describe("l'atelier embelli : seule la présentation change", () => {
   });
 
   it("une carte réservée à un autre forfait reste visible, avec son cadenas et sa phrase", async () => {
-    const { etat } = await projet("vendre");
+    // Depuis le 15 décembre 2026, la publicité ouvre dès Développer : c'est Créer qui garde des cartes fermées.
+    const { etat } = await projet("creer");
     const e = await etat();
     const fermees = e.modelesVideos.filter((m) => m.raison);
     expect(fermees.length).toBeGreaterThan(0);
@@ -144,12 +145,13 @@ describe("l'atelier embelli : seule la présentation change", () => {
     expect(texte(rendu(h(ModeleDialog, { etat: e, modele: tourne, onClose: () => {}, projectId: pid, onAvantApres: () => {} })))).toContain("un demi-tour seulement");
     expect(texte(rendu(h(ModeleDialog, { etat: e, modele: deballage, onClose: () => {}, projectId: pid, onAvantApres: () => {} })))).toContain("Sans mains");
     expect(texte(rendu(h(ModeleDialog, { etat: e, modele: cadeau, onClose: () => {}, projectId: pid, onAvantApres: () => {} })))).toContain("posé par le Studio");
-    // Le modèle réservé au forfait Dominer garde sa phrase et n'ouvre aucune vidéo.
-    const v = await projet("vendre");
+    // Le modèle publicitaire, fermé à Créer (la publicité ouvre dès Développer, 15 décembre 2026), garde sa phrase et
+    // n'ouvre aucune vidéo.
+    const v = await projet("creer");
     const ev = await v.etat();
     const pub = ev.modelesVideos.find((m) => m.id === "pub-15")!;
     const hp = rendu(h(ModeleDialog, { etat: ev, modele: pub, onClose: () => {}, projectId: v.pid, onAvantApres: () => {} }));
-    expect(texte(hp)).toContain("Dominer");
+    expect(texte(hp)).toContain("Développer");
     expect(hp).not.toContain("data-atelier-video-go");
   });
 
@@ -164,7 +166,7 @@ describe("l'atelier embelli : seule la présentation change", () => {
       if (m.gratuit || !m.prix) continue;
       expect(m.prixCourt, m.id).toBe(formatPctShort(pctOfBudget(m.estimateMicro, base), "fr"));
       expect(m.prix).toContain(m.prixCourt!.replace(/^≈\s*/, "").replace(/^<\s*/, ""));
-      expect(videos).toContain(`data-atelier-video-prix="${m.id}" title="${m.prix}">${m.prixCourt}<`);
+      expect(videos).toContain(`data-atelier-video-prix="${m.id}" title="${m.prix.replace(/</g, "&lt;")}">${m.prixCourt!.replace(/</g, "&lt;")}<`);
       vus++;
     }
     expect(vus).toBeGreaterThan(0);
@@ -172,7 +174,7 @@ describe("l'atelier embelli : seule la présentation change", () => {
     for (const [tuile, geste] of [["fond", "fond"], ["scene", "scene"], ["retirer", "retirer"], ["agrandir", "story"]] as const) {
       const o = e.gestes.find((g) => g.id === geste)!.outils.find((x) => x.conseille)!;
       expect(o.prixCourt).toBe(prixCourt(o.prixMicro!, base, "fr"));
-      expect(retouches).toContain(`data-atelier-geste-prix="${tuile}">${o.prixCourt}<`);
+      expect(retouches).toContain(`data-atelier-geste-prix="${tuile}">${o.prixCourt!.replace(/</g, "&lt;")}<`);
     }
     expect(texte(retouches)).toContain("Gratuit");
     // Jamais d'euros à l'écran.

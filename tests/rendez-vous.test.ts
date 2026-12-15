@@ -1,4 +1,8 @@
 /**
+ * 15 décembre 2026 : l'appel de départ est retiré des forfaits validés ; aucune nouvelle réservation. Les rendez-vous
+ * déjà réservés (ci-dessous posés tels que la réservation les enregistrait) restent honorés : paiement par le webhook,
+ * annulation, report, remboursement, heure offerte rendue.
+ *
  * Forfaits V2 — accompagnement téléphonique (cahier des charges §12, §21) : prix 60 € / 30 € / heure offerte DOMINER
  * une seule fois par compte (jamais renouvelée, même avec un second DOMINER), un créneau = un rendez-vous (même en
  * concurrence), confirmation d'un rendez-vous payant uniquement par le webhook, annulation / report jusqu'à 24 h avant.
@@ -51,21 +55,29 @@ const slot = (inDays = 3) => {
   return sid;
 };
 
+/** Un rendez-vous déjà réservé, enregistré comme le faisait la réservation avant le retrait de l'appel de départ. */
+const existante = (u: { id: string }, pid: string, slotId: string, o: { plan?: string; cents?: number; free?: boolean; status?: string } = {}) => {
+  const bid = id();
+  run("INSERT INTO call_bookings (id, slot_id, user_id, project_id, plan, price_cents, free, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)", bid, slotId, u.id, pid, o.plan ?? "creer", o.cents ?? 6000, o.free ? 1 : 0, o.status ?? (o.free ? "confirmed" : "pending_payment"), now(), now());
+  return one<calls.CallBooking>("SELECT * FROM call_bookings WHERE id = ?", bid)!;
+};
+
 describe("rendez-vous téléphoniques", () => {
-  it("prix selon le forfait du projet : CRÉER 60 €, DÉVELOPPER 30 €, DOMINER première heure offerte", async () => {
+  it("l'appel de départ n'est plus proposé (15 décembre 2026) : aucun forfait n'ouvre une nouvelle réservation", async () => {
     const c = await project("creer");
     const v = await project("vendre");
     const d = await project("dominer");
-    expect(calls.quoteCall(c.u.id, c.pid)).toMatchObject({ plan: "creer", free: false, priceCents: 6000 });
-    expect(calls.quoteCall(v.u.id, v.pid)).toMatchObject({ plan: "vendre", free: false, priceCents: 3000 });
-    expect(calls.quoteCall(d.u.id, d.pid)).toMatchObject({ plan: "dominer", free: true, priceCents: 0 });
+    for (const x of [c, v, d]) {
+      expect(calls.quoteCall(x.u.id, x.pid)).toMatchObject({ free: false, priceCents: null, state: "used" });
+      expect(() => calls.bookSlot(x.u.id, x.pid, slot())).toThrow(/n'est plus proposé/);
+    }
     // Projet d'un autre compte, ou sans abonnement : refusé.
     expect(() => calls.quoteCall(c.u.id, v.pid)).toThrow();
   });
 
   it("l'heure offerte DOMINER ne sert qu'une fois par compte, même avec un second abonnement DOMINER", async () => {
     const d = await project("dominer");
-    const b = calls.bookSlot(d.u.id, d.pid, slot());
+    const b = existante(d.u, d.pid, slot(), { plan: "dominer", cents: 0, free: true });
     expect(b).toMatchObject({ free: 1, status: "confirmed", price_cents: 0 });
     const second = await project("dominer", d.u);
     const q = calls.quoteCall(d.u.id, second.pid);
@@ -85,7 +97,7 @@ describe("rendez-vous téléphoniques", () => {
     const a = await project("creer");
     const b = await project("vendre");
     const s = slot();
-    const results = await Promise.allSettled([Promise.resolve().then(() => calls.bookSlot(a.u.id, a.pid, s)), Promise.resolve().then(() => calls.bookSlot(b.u.id, b.pid, s))]);
+    const results = await Promise.allSettled([Promise.resolve().then(() => existante(a.u, a.pid, s)), Promise.resolve().then(() => existante(b.u, b.pid, s, { plan: "vendre", cents: 3000 }))]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM call_bookings WHERE slot_id = ? AND status != 'canceled'", s)!.n).toBe(1);
     // Le créneau n'est plus proposé.
@@ -95,7 +107,7 @@ describe("rendez-vous téléphoniques", () => {
   it("rendez-vous payant : en attente jusqu'au webhook signé ; session expirée = créneau libéré", async () => {
     const c = await project("creer");
     const s = slot();
-    const b = calls.bookSlot(c.u.id, c.pid, s);
+    const b = existante(c.u, c.pid, s);
     expect(b.status).toBe("pending_payment");
     const r = await callCheckout(c.u, b.id);
     const sent = posts.find((p) => p.path === "checkout/sessions")!.params;
@@ -110,17 +122,17 @@ describe("rendez-vous téléphoniques", () => {
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM payments WHERE user_id = ? AND kind = 'call'", c.u.id)!.n).toBe(1);
 
     const otherClient=await project("creer");
-    const other = calls.bookSlot(otherClient.u.id, otherClient.pid, slot());
+    const other = existante(otherClient.u, otherClient.pid, slot());
     await handleStripeEvent({ id: `evt_${uniq()}`, type: "checkout.session.expired", created: 2, data: { object: { id: "cs_x", metadata: { kind: "call_v2", booking_id: other.id } } } });
     expect(one<{ status: string }>("SELECT status FROM call_bookings WHERE id = ?", other.id)!.status).toBe("canceled");
   });
 
   it("annulation ou report jusqu'à 24 h avant seulement ; un rendez-vous payé annulé est remboursable", async () => {
     const c = await project("vendre");
-    const soon = calls.bookSlot(c.u.id, c.pid, slot(0.9)); // dans moins de 24 h
+    const soon = existante(c.u, c.pid, slot(0.9), { plan: "vendre", cents: 3000 }); // dans moins de 24 h
     expect(() => calls.cancelBooking(c.u.id, soon.id)).toThrow(/24 h/);
     const separate = await project("vendre");
-    const b = calls.bookSlot(separate.u.id, separate.pid, slot(5));
+    const b = existante(separate.u, separate.pid, slot(5), { plan: "vendre", cents: 3000 });
     run("UPDATE call_bookings SET status = 'confirmed', payment_intent = 'pi_test' WHERE id = ?", b.id);
     const moved = calls.rescheduleBooking(separate.u.id, b.id, slot(6));
     expect(moved.slot_id).not.toBe(b.slot_id);

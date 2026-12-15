@@ -35,14 +35,14 @@ afterEach(() => {
 });
 
 describe("grille tarifaire et textes commerciaux", () => {
-  it("4 cartes : Découverte + 3 forfaits, accroches et boutons officiels, 1 projet inclus par abonnement", () => {
+  it("4 cartes : Découverte + 3 forfaits, accroches et boutons officiels ; la puce « 1 projet inclus » quitte les cartes (contenu validé, 15 décembre 2026)", () => {
     const pricing = read("src/components/pricing.tsx");
     const page = read("src/app/page.tsx");
     expect(page).toContain("<PricingCards loggedIn={!!user} withDiscovery themeRights={themeRights} />");
     expect(pricing).toContain("Découvrez toute la puissance du studio, gratuitement.");
     expect(pricing).toContain("Découvrir gratuitement");
     expect(pricing).toContain("Sans carte bancaire");
-    expect(pricing).toContain("1 projet inclus par abonnement");
+    expect(pricing).not.toContain("1 projet inclus par abonnement");
     expect(pricing).toContain("Notre recommandation");
     expect(PLANS.creer.pitch.fr).toBe("Lancez votre e-commerce avec l'intelligence artificielle.");
     expect(PLANS.creer.cta.fr).toBe("Créer mon e-commerce");

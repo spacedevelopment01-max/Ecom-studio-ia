@@ -124,7 +124,9 @@ it.each(['creer', 'vendre'] as const)('%s : baisse après mise en file et public
     const claimed = claimNext()!;
     expect(claimed.id).toBe(job.id);
     await expect(fr(() => handlers[job.type](new JobContext(claimed)))).rejects.toThrow(/forfait/);
-    expect(() => assertJobEntitlements('image.v2', f.pid, { request: { kind: 'ad_image' } })).toThrow(/Dominer/);
+    // La publicité ouvre dès Développer (15 décembre 2026) : refusée à Créer seulement.
+    if (plan === 'creer') expect(() => assertJobEntitlements('image.v2', f.pid, { request: { kind: 'ad_image' } })).toThrow(/Développer/);
+    else expect(() => assertJobEntitlements('image.v2', f.pid, { request: { kind: 'ad_image' } })).not.toThrow();
     expect(all('SELECT id FROM ai_calls WHERE project_id=? AND id NOT GLOB \'fixture_research_*\'', f.pid)).toHaveLength(0);
     saveThemeRights({ plans: {} }, 'test');
 });

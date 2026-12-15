@@ -32,10 +32,10 @@ it.each(['creer','vendre','dominer'] as const)('%s : galerie du thème filtrée 
  const spec=currentTheme(d.pid)!.spec;const sid=spec.templates.index.order.find(x=>spec.templates.index.sections[x].type==='fg-hero')!;
  const edited=await fr(()=>ops(post({ops:[{op:'set_setting',template:'index',section:sid,key:'heading',value:'Texte conservé de mon projet'}]}),ctx(d.pid)));expect(edited.status).toBe(200);expect(currentTheme(d.pid)!.spec.templates.index.sections[sid].settings.heading).toBe('Texte conservé de mon projet');
 });
-it('devis publicitaire et appel disponibles : refus avant fournisseur et isolation des comptes',async()=>{
- user=await createUser(`api150-quote-${id()}@example.test`,'test-password-150','API isolée');const d=await fr(()=>demoProject(user.id,'orbe'));grantProjectPlan(d.pid,'vendre');
+it('devis publicitaire refusé à Créer, appel de départ retiré : refus avant fournisseur et isolation des comptes',async()=>{
+ user=await createUser(`api150-quote-${id()}@example.test`,'test-password-150','API isolée');const d=await fr(()=>demoProject(user.id,'orbe'));grantProjectPlan(d.pid,'creer');
  const response=await fr(()=>ads(post({action:'ai_quote'}),ctx(d.pid)));expect(response.status).toBe(402);expect((await response.json()).code).toBe('plan_upgrade');expect(one<{n:number}>('SELECT COUNT(*) n FROM ai_calls WHERE project_id=?',d.pid)?.n).toBe(0);
- const rdv=await fr(()=>calls());expect(rdv.status).toBe(200);const body=await rdv.json();expect(body.projects.find((p:any)=>p.id===d.pid)).toMatchObject({plan:'vendre',priceEur:30,state:'available'});expect(Array.isArray(body.slots)).toBe(true);expect(body.slots.every((s:any)=>s.startsAt>Date.now())).toBe(true);
+ const rdv=await fr(()=>calls());expect(rdv.status).toBe(200);const body=await rdv.json();expect(body.projects.find((p:any)=>p.id===d.pid)).toMatchObject({plan:'creer',priceEur:null,state:'used'});expect(Array.isArray(body.slots)).toBe(true);expect(body.slots.every((s:any)=>s.startsAt>Date.now())).toBe(true);
  user=await createUser(`api150-foreign-${id()}@example.test`,'test-password-150','Compte distinct');expect((await fr(()=>ads(post({action:'ai_quote'}),ctx(d.pid)))).status).toBe(404);const own=await(await fr(()=>calls())).json();expect(own.projects).toEqual([]);
 });
 it.each(['creer','vendre','dominer'] as const)('%s : niveaux IA et création de pages appliqués sans modèle IA réel',async plan=>{

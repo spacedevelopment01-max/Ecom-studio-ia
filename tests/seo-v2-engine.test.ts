@@ -207,7 +207,7 @@ describe("SEO V2 — moteur", async () => {
     expect(latestContent(pid, key)!.doc.blocks.find((b) => b.id === p.id)).toMatchObject({ text: "Sérum Éclat : un geste précis, 30 ml de soin." });
   });
 
-  it("Blog V2 : brouillon rangé dans le blog existant ; blog refusé hors forfait, sans rédaction ni brouillon ; quota décompté une fois", async () => {
+  it("Blog V2 : brouillon rangé dans le blog existant ; blog refusé hors forfait, sans rédaction ni brouillon ; plus aucun compte d'articles par mois (15 décembre 2026)", async () => {
     const pid = seed("cosmetic");
     const free = mockSeoDeps();
     await expect(fr(() => runContentEngineV2(null,pid,{type:"blog_article"},free.deps))).rejects.toThrow(/forfait/);
@@ -218,7 +218,7 @@ describe("SEO V2 — moteur", async () => {
     const r2 = await fr(() => runContentEngineV2(null, pid2, { type: "blog_article" }, paid.deps));
     expect(paid.log.kinds).toEqual(["write_article"]);
     expect(r2.by).toBe("ai");
-    expect(one<{ c: number }>("SELECT COUNT(*) c FROM quota_events WHERE ref LIKE ?", `blog-draft:%:${blogIdFor(r2.docKey!)}`)?.c).toBe(1);
+    expect(one<{ c: number }>("SELECT COUNT(*) c FROM quota_events WHERE ref LIKE ?", `blog-draft:%:${blogIdFor(r2.docKey!)}`)?.c).toBe(0);
     expect(one("SELECT 1 FROM blog_articles WHERE id = ?", blogIdFor(r2.docKey!))).toBeTruthy();
     expect(listContents(pid2, ["blog_article"])).toHaveLength(1);
   });

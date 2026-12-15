@@ -92,10 +92,11 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     expect(cal.entries.map((e) => e.time)).toEqual(["09:15", "19:00", "09:15", "19:00"]);
   });
 
-  it("forfait : durée et nombre de publications par jour limités, jamais dépassés", async () => {
+  it("forfait : nombre de publications par jour limité, jamais dépassé ; la durée n'est plus limitée par le forfait (15 décembre 2026)", async () => {
     const s = await setup(2);
     run("UPDATE subscriptions SET plan='creer' WHERE project_id=?", s.pid);
-    await expect(call("calendar.plan", s.ctx, { days: 15, perDay: 1 })).rejects.toThrow("7 jours");
+    // Créer prépare aussi 15 jours : plus de calendrier de 7, 30 ou 90 jours selon le forfait.
+    expect((await call("calendar.plan", s.ctx, { days: 15, perDay: 1 })).ok).toBe(true);
     const r = await call("calendar.plan", s.ctx, { days: 7, perDay: 3 });
     expect(r.ok).toBe(true);
     const cal = C.readCalendar(s.pid)!;

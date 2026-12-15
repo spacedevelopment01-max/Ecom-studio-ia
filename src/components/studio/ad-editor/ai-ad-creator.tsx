@@ -131,7 +131,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
     }
   };
   const ads = data?.aiAds ?? [];
-  if(data?.access===false)return <Card className="mb-6 p-5" data-ad-plan-lock>{t("La publicité et l’aide aux campagnes sont incluses avec Dominer. Tes créations existantes restent gardées et accessibles.","Advertising and campaign assistance are included with Dominate. Existing creations remain kept and accessible.")}</Card>;
+  if(data?.access===false)return <Card className="mb-6 p-5" data-ad-plan-lock>{t("La publicité et l’aide aux campagnes sont incluses avec Développer et Dominer. Tes créations existantes restent gardées et accessibles.","Advertising and campaign assistance are included with Grow and Dominate. Existing creations remain kept and accessible.")}</Card>;
   return (
     <section className="mb-8" data-ai-ad-creator>
       <CommunicationAngleSelector value={angleId} onChange={setAngleId}/>

@@ -130,15 +130,15 @@ describe("un abonnement = un projet", async () => {
     const ka = pb.projectAccountKey(a);
     const kb = pb.projectAccountKey(b);
     expect(ka).not.toBe(kb);
-    // Budget de chaque projet : 40 % du HT de SON forfait.
-    expect(balance(u.id, a).available).toBe(Math.floor(0.4 * (49 / 1.2) * EUR));
-    expect(balance(u.id, b).available).toBe(Math.floor(0.4 * (89 / 1.2) * EUR));
+    // Budget de chaque projet : le premier mois, 50 % du HT de SON forfait (15 décembre 2026).
+    expect(balance(u.id, a).available).toBe(Math.floor(0.5 * (69 / 1.2) * EUR));
+    expect(balance(u.id, b).available).toBe(Math.floor(0.5 * (99 / 1.2) * EUR));
     // Le projet A engage son budget : B n'est pas touché, et une dépense de A n'est jamais prise sur B.
     reserve(u.id, balance(u.id, a).available, { task: "t", provider: "anthropic", model: "m", projectId: a });
     expect(aiActiveFor(u.id, a)).toBe(false);
     expect(aiActiveFor(u.id, b)).toBe(true);
     expect(() => reserve(u.id, 1 * EUR, { task: "t", provider: "anthropic", model: "m", projectId: a })).toThrow(/engagé.*génération en cours/);
-    expect(balance(u.id, b).available).toBe(Math.floor(0.4 * (89 / 1.2) * EUR));
+    expect(balance(u.id, b).available).toBe(Math.floor(0.5 * (99 / 1.2) * EUR));
     // Changement de forfait du projet B : A inchangé.
     grantProjectPlan(b, "dominer", "active");
     expect([pb.projectPlan(a), pb.projectPlan(b)]).toEqual(["creer", "dominer"]);
