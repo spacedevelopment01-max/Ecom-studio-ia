@@ -533,7 +533,10 @@ Chaque vidéo a son dossier `donnees/comptes/<compte>/videos/<id>/` (id court, s
 3. Écris `<dossier>/config.json` : {"duree": fin du dernier plan, "couverture": temps de l'image de couverture (l'image la plus forte), "musique": {"fichier": …, "volume": 0.12 à 0.18}
    ou null, "sons": [[temps, son, volume?, durée?], …]}.
    **`niveaux` ({musique, bruitages}) appartient au client** (« Le son sous la voix » en salle de montage, ou `niveaux` de
-   `reglages.json` du compte pour toutes ses vidéos) : ne l'écris jamais, ne le retire jamais, ne le change jamais.
+   `reglages.json` du compte pour toutes ses vidéos) : ne l'écris jamais, ne le retire jamais, ne le change jamais. De même
+   **`effet_voix`** (depuis 3.29, « Effet sur la voix » au même endroit : `aucun`, `leger`, `moyen` ou `marque`, la voix comme
+   sortie d'un petit haut-parleur de radio, posée au montage par `outils/rendu.py` sur une copie, `voix_finale.wav` ne change
+   pas) : c'est le client qui le choisit ; si un client demande cet effet par message, dis-lui où le régler.
    **Les bruitages : peu, logiques, et sous la voix.** Un bruitage répond **à quelque chose qu'on voit à l'écran et qui fait
    ce bruit-là dans la vraie vie** (une porte qui claque, un verre qui casse, des pièces qui tombent, le tonnerre, des pas)
    ou, dans un jeu (quiz, vrai ou faux, émojis, duel), au signal du jeu (bonne réponse, mauvaise réponse, compte à rebours).

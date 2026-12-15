@@ -1363,8 +1363,8 @@ const A = {
 	supprimerVoix: async (b) => { const id = b.dataset.id, nom = b.dataset.nom || 'cette voix', gratuite = b.dataset.gratuite === '1';
 		if (!(await confirmer({titre: gratuite ? `Supprimer « ${nom} » ?` : `Retirer « ${nom} » de mes propositions ?`, texte: gratuite ? 'Elle est effacée de ton ordinateur. Tu pourras toujours en créer d’autres, gratuitement.' : 'Elle reste dans ta bibliothèque ElevenLabs : je ne te la propose plus, c’est tout.', oui: gratuite ? 'Oui, supprime-la' : 'Oui, retire-la'}))) return;
 		const j = await poster('/api/supprimer-voix', {id}); if (!j.erreur) dire(j.message || 'C’est fait.'); },
-	reglerSon: async (b) => { const id = b.dataset.id, m = v_son(id, 'musique'), br = v_son(id, 'bruitages'), tous = !!val('son_tous_' + id, false);
-		const j = await poster('/api/regler-son', {video: id, musique: m, bruitages: br, tous}); if (!j.erreur) dire(j.message || 'Je remonte la vidéo avec ce son. Gratuit.'); },
+	reglerSon: async (b) => { const id = b.dataset.id, m = v_son(id, 'musique'), br = v_son(id, 'bruitages'), tous = !!val('son_tous_' + id, false), effet = v_effet(id);
+		const j = await poster('/api/regler-son', {video: id, musique: m, bruitages: br, tous, effet}); if (!j.erreur) dire(j.message || 'Je remonte la vidéo avec ce son. Gratuit.'); },
 	rejouerPhrase: async (b) => { const r = !!b.dataset.restaurer, j = await poster('/api/rejouer-phrase', {video: b.dataset.id, restaurer: r}); if (!j.erreur) dire(r ? 'Je remets la voix d’avant, puis je remonte la vidéo. Gratuit.' : 'Je relis la première phrase avec la même voix, puis je remonte la vidéo. Gratuit.'); },
 	restaurerDebut: async (b) => { const j = await poster('/api/restaurer-debut', {video: b.dataset.id, n: Number(b.dataset.n)}); if (!j.erreur) dire(j.message || 'Ce montage est revenu.'); },
 	refaireDebut: async (b) => { const j = await demander('refaire_debut', {video: b.dataset.id, mode: b.dataset.mode}); if (j && !j.erreur) dire(b.dataset.mode === 'comparer' ? 'Je fais un autre début et je compare les deux, sans toucher à la voix. Gratuit.' : 'Je refais l’image du début, sans toucher à la voix. Gratuit.'); },
@@ -2142,11 +2142,15 @@ function sallePublier(v, titre) {
 /** « Le son » : le client règle la musique et les bruitages de la vidéo (Clap la remonte, gratuit) */
 const NIVEAUX_SON = [[0, 'Coupée', 'Coupés'], [0.35, 'Très basse', 'Très bas'], [0.6, 'Basse', 'Bas'], [1, 'Normale', 'Normaux'], [1.4, 'Plus forte', 'Plus forts']];
 const v_son = (id, k) => Number(val('son_' + k + '_' + id, (videos().find((x) => x.id === id)?.musique_lecture?.niveaux || {})[k] ?? 1));
+/** 3.29 : l'effet sur la voix, comme sortie d'un petit haut-parleur de radio (outils/effet_voix.py) */
+const EFFETS_VOIX = [['aucun', 'Aucun'], ['leger', 'Radio, léger'], ['moyen', 'Radio, moyen'], ['marque', 'Radio, marqué']];
+const v_effet = (id) => String(val('son_effet_' + id, videos().find((x) => x.id === id)?.musique_lecture?.effet_voix || 'aucun'));
 function blocSon(v) {
 	const m = v.musique_lecture; if (!m?.son_possible || m.travail) return '';
 	const choix = (k, nom) => `<label class="ch" style="min-width:150px">${nom}<select class="champ" data-g="son_${k}_${h(v.id)}">${NIVEAUX_SON.map(([x, f, m]) => `<option value="${x}" ${v_son(v.id, k) === x ? 'selected' : ''}>${k === 'bruitages' ? m : f}</option>`).join('')}</select></label>`;
-	return `<h3 style="margin-top:14px">Le son sous la voix</h3><p class="note">La voix passe toujours devant. Règle la musique et les bruitages à ton oreille : je remonte la vidéo, gratuitement.</p>
-		<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px">${choix('musique', 'Musique')}${choix('bruitages', 'Bruitages')}
+	const effet = `<label class="ch" style="min-width:150px">Effet sur la voix<select class="champ" data-g="son_effet_${h(v.id)}">${EFFETS_VOIX.map(([x, nom]) => `<option value="${x}" ${v_effet(v.id) === x ? 'selected' : ''}>${nom}</option>`).join('')}</select></label>`;
+	return `<h3 style="margin-top:14px">Le son sous la voix</h3><p class="note">La voix passe toujours devant. Règle la musique et les bruitages à ton oreille, et, si tu veux, un effet radio sur la voix (comme sortie d'un petit haut-parleur, tout près de l'oreille ; sa voix et ses mots ne changent pas) : je remonte la vidéo, gratuitement.</p>
+		<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px">${choix('musique', 'Musique')}${choix('bruitages', 'Bruitages')}${effet}
 		<button type="button" class="btn btn-discret btn-petit" data-a="reglerSon" data-id="${h(v.id)}">Remonter avec ce son · gratuit</button></div>
 		<label class="rangee" style="font-size:13.5px;color:var(--doux);margin-top:6px"><input type="checkbox" data-g="son_tous_${h(v.id)}" ${val('son_tous_' + v.id, false) ? 'checked' : ''} style="accent-color:var(--craie)">Pour toutes mes prochaines vidéos aussi</label>`;
 }

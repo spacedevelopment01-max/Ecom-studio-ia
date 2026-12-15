@@ -139,6 +139,13 @@ def voix_au_niveau(D, sortie):
     ElevenLabs) : les bruitages et la musique sont réglés par rapport à ce niveau (moteur/src/Film.tsx). Un seul gain pour toute
     la voix (deux passes) : ses nuances restent. Le mixage est ensuite remonté d'un bloc à -14 LUFS (niveau_final)."""
     ff = systeme.ffmpeg(); src = D / 'voix_finale.wav'
+    # 3.29 : l'effet sur la voix choisi par le client (radio léger, moyen ou marqué : outils/effet_voix.py), sur une copie
+    import effet_voix
+    effet = effet_voix.niveau_de(D)
+    if effet:
+        copie = pathlib.Path(tempfile.mkdtemp()) / 'voix-effet.wav'
+        try: effet_voix.fichier(src, copie, effet, ff); src = copie; print(f'Effet sur la voix : {effet_voix.NOMS[effet]}.')
+        except Exception as x: print(f'⚠️ Effet sur la voix impossible ({x}) : la voix reste sans effet.')
     r = subprocess.run([ff, '-hide_banner', '-i', str(src), '-af', 'loudnorm=I=-26:TP=-8:LRA=20:print_format=json', '-f', 'null', '-'], capture_output=True, text=True)
     try:
         m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
@@ -147,6 +154,7 @@ def voix_au_niveau(D, sortie):
         subprocess.run([ff, '-v', 'error', '-y', '-i', str(src), '-af', f, '-ar', '44100', str(sortie)], check=True)
     except Exception:
         shutil.copy(src, sortie)
+    if src.name == 'voix-effet.wav': shutil.rmtree(src.parent, ignore_errors=True)
 
 
 def niveau_final(ffmpeg, entree, cible=-14.0):
