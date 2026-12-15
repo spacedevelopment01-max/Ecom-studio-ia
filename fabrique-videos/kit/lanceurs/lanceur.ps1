@@ -10,6 +10,29 @@
 param([switch]$Cache, [switch]$Fond, [switch]$SansFenetre, [switch]$PortPris)
 if ($SansFenetre) { $Cache = $true }
 $ErrorActionPreference = "Stop"
+# 3.29 : sur certains ordinateurs, Windows ne laisse tourner que les programmes signés (le « Contrôle intelligent des
+# applications » de Windows 11, ou une règle d'entreprise) : PowerShell passe alors en mode restreint, où presque tout ce
+# que fait ce fichier est refusé, et Clap ne s'ouvrait pas, sans un mot. On le dit tout de suite, avant la première ligne
+# que ce mode refuse (rien, au-dessus, n'appelle .NET). Lancé sans fenêtre : une fenêtre visible prend le relais pour le dire.
+$modeLangage = "$($ExecutionContext.SessionState.LanguageMode)"
+if ($modeLangage -and $modeLangage -ne "FullLanguage") {
+  if ($Fond) { exit 0 }
+  if ($Cache) { Start-Process -FilePath (Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe") -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"") | Out-Null; exit 0 }
+  Write-Host ""
+  Write-Host "  Windows bloque sur cet ordinateur les programmes qui n'ont pas de signature reconnue, et Clap en fait partie :" -ForegroundColor Yellow
+  Write-Host "  il ne peut pas s'ouvrir ici pour l'instant." -ForegroundColor Yellow
+  Write-Host "  C'est une protection de Windows 11 (le « Contrôle intelligent des applications »), ou une règle de ton entreprise ou de ton école."
+  Write-Host ""
+  Write-Host "  - Sur ton ordinateur personnel : ouvre « Sécurité Windows », puis « Contrôle des applications et du navigateur »,"
+  Write-Host "    puis les paramètres du « Contrôle intelligent des applications », et choisis « Désactivé ». Ensuite, rouvre Clap."
+  Write-Host "    À savoir avant de le faire : Windows ne permet pas toujours de le rallumer ensuite."
+  Write-Host "  - Sur un ordinateur d'entreprise ou d'école : seule la personne qui s'en occupe peut autoriser Clap."
+  Write-Host ""
+  Write-Host "  Une question ? Écris-nous à shortsclap@gmail.com avec une capture de cette fenêtre."
+  Write-Host ""
+  Read-Host "Appuie sur Entrée pour fermer" | Out-Null
+  exit 3
+}
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 $ICI = Split-Path -Parent $PSCommandPath
 $RAC = Split-Path -Parent $ICI
@@ -37,6 +60,77 @@ function ArreterClap {
     try { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*serveur.mjs*--chef*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } } catch {}
     for ($i = 0; $i -lt 20 -and (PortOccupe); $i++) { Start-Sleep -Milliseconds 500 }
   }
+}
+# 3.29 : le nom du programme qui écoute sur un port ("" si Windows ne le dit pas) : « un autre programme utilise le port »
+# ne disait pas lequel, et le client ne savait pas quoi fermer
+function QuiTientLePort([int]$port) {
+  try {
+    $c = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop) | Select-Object -First 1
+    if (-not $c -or [int]$c.OwningProcess -le 4) { return "" }   # 0 et 4 : Windows lui-même, rien que le client puisse fermer
+    return "$((Get-Process -Id $c.OwningProcess -ErrorAction Stop).ProcessName)".Trim()
+  } catch { return "" }
+}
+# 3.29 : la « génération » des outils de Clap (Node, Git, Claude Code, le composant de Microsoft, les raccourcis FFmpeg), que
+# l'installation note dans systeme\pret.json (« outils »). Un Clap mis à jour depuis Clap (de 3.28 à 3.29) n'a pas ce numéro :
+# il garderait pour toujours les outils de l'ordinateur (un Node 32 bits, un Claude Code cassé), puisque Clap ne demande
+# jamais de relancer « Installer Clap ». « Lancer Clap » les lui installe donc lui-même, une fois, après avoir démarré Clap
+# (installer.ps1 -Outils, dans sa propre fenêtre) : Clap s'ouvre exactement comme avant, que cela réussisse ou non.
+# Le même numéro que $GENERATION_OUTILS dans installer.ps1.
+$OUTILS_VOULUS = 1
+# le carnet des essais (systeme\outils-essai.txt) : le jour du dernier essai, puis le nombre d'essais déjà faits
+function EssaiOutils([string]$sys) {
+  $e = @{ jour = $null; nombre = 0 }
+  try {
+    $l = "$(Get-Content -LiteralPath (Join-Path $sys "outils-essai.txt") -Raw -ErrorAction Stop)".Trim() -split "`t"
+    $e.jour = [datetime]::ParseExact($l[0], "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
+    if ($l.Count -ge 2) { $e.nombre = [int]$l[1] }
+  } catch { $e.jour = $null }
+  return $e
+}
+# faut-il tenter la mise à niveau des outils maintenant ? Jamais deux fois le même jour ; après trois essais ratés, une fois
+# par semaine seulement (un ordinateur où elle ne peut pas réussir ne voit pas sa fenêtre revenir tous les jours).
+function OutilsAFaire([string]$sys, [int]$voulue, [datetime]$maintenant) {
+  $g = 0
+  try { $g = [int]((Get-Content -LiteralPath (Join-Path $sys "pret.json") -Raw -Encoding UTF8 | ConvertFrom-Json).outils) } catch { $g = 0 }
+  if ($g -ge $voulue) { return $false }
+  $e = EssaiOutils $sys
+  if ($null -eq $e.jour) { return $true }
+  $jours = ($maintenant.Date - $e.jour.Date).Days
+  if ($jours -lt 0) { return $true }   # l'horloge de l'ordinateur a reculé
+  $attente = 1; if ($e.nombre -ge 3) { $attente = 7 }
+  return ($jours -ge $attente)
+}
+# note le jour de l'essai avant de le lancer (le nombre d'essais, lui, est compté par installer.ps1 -Outils quand il commence
+# vraiment : un ordinateur sans Internet au démarrage ne brûle pas ses essais)
+function NoterJourOutils([string]$sys, [datetime]$maintenant) {
+  $e = EssaiOutils $sys
+  Set-Content -LiteralPath (Join-Path $sys "outils-essai.txt") -Value ($maintenant.ToString("yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture) + "`t" + $e.nombre) -Encoding ASCII
+}
+# une installation (ou une mise à niveau des outils) tourne-t-elle en ce moment ? Elle tient le verrou « ClapInstallation ».
+function InstallationEnCours {
+  try {
+    $m = New-Object System.Threading.Mutex($false, "Local\ClapInstallation")
+    $libre = $true
+    try { $libre = $m.WaitOne(0) } catch { $libre = $true }   # laissé par une fenêtre fermée en route : il est libre
+    if ($libre) { try { $m.ReleaseMutex() } catch {} }
+    $m.Dispose()
+    return (-not $libre)
+  } catch { return $false }
+}
+# la trace d'une mise à niveau des outils arrêtée en route (systeme\outils-en-cours.txt) : les dossiers « git » et « claude »
+# qu'elle posait et n'a pas vérifiés sont retirés, et Clap retrouve les outils de l'ordinateur, exactement comme avant.
+# Jamais un autre dossier que ces deux-là. (La même fonction est dans installer.ps1.)
+function RetirerInacheves([string]$sys) {
+  $f = Join-Path $sys "outils-en-cours.txt"
+  if (-not (Test-Path -LiteralPath $f)) { return }
+  $reste = $false
+  foreach ($l in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
+    $n = "$l".Trim()
+    if ($n -ne "git" -and $n -ne "claude") { continue }
+    $d = Join-Path $sys $n
+    if (Test-Path -LiteralPath $d) { try { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction Stop } catch {}; if (Test-Path -LiteralPath $d) { $reste = $true } }
+  }
+  if (-not $reste) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
 }
 
 # 1. ce dossier est la copie téléchargée, et Clap est installé ailleurs (dans le dossier de l'utilisateur) : on ouvre celui-là
@@ -112,12 +206,18 @@ if (PortOccupe) {
     ArreterClap
     if (PortOccupe) { Write-Host "Je n'ai pas pu fermer Clap. Redémarre l'ordinateur, puis rouvre Clap." -ForegroundColor Red; Fin 1 }
   } else {
-    Write-Host "Un autre programme utilise déjà le port $PORT : Clap ne peut pas démarrer. Redémarre l'ordinateur, puis rouvre Clap." -ForegroundColor Red
+    # 3.29 : le programme est nommé quand Windows le dit (avant : « redémarre l'ordinateur », sans dire lequel fermer)
+    $qui = QuiTientLePort $PORT
+    if ($qui) { Write-Host "Un autre programme utilise déjà le port $PORT dont Clap a besoin : « $qui ». Ferme-le (ou redémarre l'ordinateur), puis rouvre Clap." -ForegroundColor Red }
+    else { Write-Host "Un autre programme utilise déjà le port $PORT : Clap ne peut pas démarrer. Redémarre l'ordinateur, puis rouvre Clap." -ForegroundColor Red }
     Fin 1
   }
 }
 
 # 5. démarrer Clap en arrière-plan, sans fenêtre noire ; il ouvre lui-même sa fenêtre d'application
+# 3.29 : ce qu'une mise à niveau des outils arrêtée en route a laissé à moitié fait est retiré avant de démarrer (jamais
+# pendant qu'une installation tourne)
+try { if (-not (InstallationEnCours)) { RetirerInacheves $S } } catch {}
 $env:PATH = "$S\bin;$S\python\Scripts;$S\node;$S\claude;$env:PATH"
 $env:HF_HOME = "$S\modeles"; $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"; $env:HF_HUB_DISABLE_TELEMETRY = "1"; $env:UV_PYTHON_INSTALL_DIR = "$S\pythons"; $env:UV_CACHE_DIR = "$S\cache"; $env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"
 if (Test-Path "$S\git\bin\bash.exe") { $env:CLAUDE_CODE_GIT_BASH_PATH = "$S\git\bin\bash.exe" }
@@ -131,10 +231,16 @@ foreach ($v in "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BED
 # Un réglage NODE_EXTRA_CA_CERTS déjà fait sur l'ordinateur (par une entreprise) est respecté. (La même fonction est dans installer.ps1.)
 function ExporterRacines([string]$dest) {
   $vus = @{}; $sb = New-Object System.Text.StringBuilder; $n = 0; $maintenant = Get-Date
+  # 3.29 : un certificat que Windows a rangé parmi les « non autorisés » n'est jamais donné à Node, même s'il est aussi
+  # resté dans les certificats de confiance (Windows, lui, le refuse)
+  $interdits = @{}
+  foreach ($magasin in "Cert:\LocalMachine\Disallowed", "Cert:\CurrentUser\Disallowed") {
+    foreach ($c in @(Get-ChildItem -Path $magasin -ErrorAction SilentlyContinue)) { try { if ($c.Thumbprint) { $interdits[$c.Thumbprint] = $true } } catch {} }
+  }
   foreach ($magasin in "Cert:\LocalMachine\Root", "Cert:\CurrentUser\Root") {
     foreach ($c in @(Get-ChildItem -Path $magasin -ErrorAction SilentlyContinue)) {
       try {
-        if (-not $c.RawData -or $vus.ContainsKey($c.Thumbprint) -or $c.NotAfter -lt $maintenant -or $c.NotBefore -gt $maintenant) { continue }
+        if (-not $c.RawData -or $vus.ContainsKey($c.Thumbprint) -or $interdits.ContainsKey($c.Thumbprint) -or $c.NotAfter -lt $maintenant -or $c.NotBefore -gt $maintenant) { continue }
         $vus[$c.Thumbprint] = $true
         $b64 = ([Convert]::ToBase64String($c.RawData) -replace '(.{64})', "`$1`n").TrimEnd()
         [void]$sb.Append("-----BEGIN CERTIFICATE-----`n").Append($b64).Append("`n-----END CERTIFICATE-----`n"); $n++
@@ -166,11 +272,16 @@ $a = @("app\serveur.mjs", "--chef"); if ($Fond -or $SansFenetre) { $a += "--sans
 # 3.29 : une mise à jour coupée en route (ordinateur éteint pendant la copie), ou dont la nouvelle version ne démarre pas, ne
 # laisse plus Clap fermé pour toujours : avant de démarrer, la version d'avant est remise si besoin (quelques secondes ; rien
 # à faire quand aucune mise à jour n'est en suspens). Quoi qu'il réponde, Clap démarre ensuite.
-function SecoursMaj([string]$mode) {
+# 3.29 : avec un temps limite (2 minutes). Avant, si cet outil ne rendait jamais la main (un fichier tenu par l'antivirus),
+# Clap ne démarrait plus jamais. Passé ce délai, il est arrêté avec tout ce qu'il a lancé, et Clap démarre ; la remise en
+# place sera retentée à la prochaine ouverture (son journal est toujours là).
+function SecoursMaj([string]$mode, [int]$secondes = 120) {
   try {
     $pySecours = Join-Path $S "python\Scripts\python.exe"
     if (-not (Test-Path -LiteralPath $pySecours)) { return 0 }
-    $p = Start-Process -FilePath $pySecours -ArgumentList @("outils\mise_a_jour.py", $mode) -WorkingDirectory $CLAP -WindowStyle Hidden -PassThru -Wait
+    $p = Start-Process -FilePath $pySecours -ArgumentList @("outils\mise_a_jour.py", $mode) -WorkingDirectory $CLAP -WindowStyle Hidden -PassThru
+    $null = $p.Handle   # sans cela, Windows PowerShell oublie le code de sortie
+    if (-not $p.WaitForExit($secondes * 1000)) { try { & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null } catch {}; return 0 }
     return [int]$p.ExitCode
   } catch { return 0 }
 }
@@ -189,5 +300,17 @@ if ($serveur -and (Test-Path -LiteralPath (Join-Path $secoursMaj "fini"))) {
     Start-Sleep -Seconds 1
   }
 }
+# 3.29 : Clap est lancé ; s'il n'a pas encore tous ses outils à lui (voir $OUTILS_VOULUS), l'installation les pose
+# maintenant, dans sa propre fenêtre, qui dit ce qu'elle fait et se ferme toute seule (cachée au démarrage de l'ordinateur).
+# Rien ici n'attend ni n'arrête Clap : si cela échoue, il marche comme avant, et l'essai suivant se fera un autre jour.
+try {
+  $installeur = Join-Path $CLAP "installer.ps1"
+  if ((Test-Path -LiteralPath $installeur) -and (OutilsAFaire $S $OUTILS_VOULUS (Get-Date)) -and -not (InstallationEnCours)) {
+    NoterJourOutils $S (Get-Date)
+    $aOutils = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$installeur`"", "-Outils")
+    if ($Fond) { Start-Process -FilePath $PS -ArgumentList $aOutils -WindowStyle Hidden | Out-Null }
+    else { Start-Process -FilePath $PS -ArgumentList $aOutils | Out-Null }
+  }
+} catch {}
 if (-not $Cache -and -not $Fond) { Write-Host "Clap s'ouvre dans sa fenêtre. Tu peux fermer celle-ci."; Start-Sleep -Seconds 3 }
 exit 0

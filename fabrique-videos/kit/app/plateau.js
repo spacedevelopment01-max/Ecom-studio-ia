@@ -39,6 +39,8 @@ function clapAToi(e, v, valide) {
 	if (c === 1 && !clapSansVoix(v) && v.prix_voix_erreur) return 'prix';
 	if (c === 3 && v.controle && (v.controle.statut === 'bloquee' || v.controle.statut === 'erreur')) return 'revoir';
 	if (c === 4 && v.publication) return 'publier';
+	// 3.29 : validée, sans textes de publication, et Clap a déjà essayé de les écrire (ou la vidéo est ancienne) : « Écrire les textes » attend le client
+	if (c === 4 && !v.publication && !v.publiee && !v.diffusion && v.controle && v.controle.textes_demandes) return 'textes';
 	return null;
 }
 /** l'argent déjà engagé ce mois-ci sur ce compte : voix payées + voix accordées pas encore enregistrées */

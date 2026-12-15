@@ -383,6 +383,12 @@ export function installer(ctx) {
 					// jamais deux fois la même voix, et jamais une voix tant que le moteur vidéo ne sait pas rendre la vidéo :
 					// Pilote attend que le moteur soit réparé (il se répare tout seul), sans rien payer
 					if (voixPayee(cpt.id, v)) continue;
+					// 3.29 (troisième relecture) : un prix que Clap a calculé lui-même (l'écriture n'a pas dit « j'ai fini ») : Pilote ne
+					// paie pas cette voix tout seul, la carte attend le client
+					if (v.prix_secours) continue;
+					// une demande de Pilote finie sans voix (Clap a posé une question au lieu de la faire) était recréée 20 secondes plus
+					// tard, sans limite : deux fois au plus en 6 heures
+					if ((e.demandes || []).filter((d) => d.type === 'payer_voix' && d.video === id && d.source === 'pilote' && d.statut === 'faite' && Date.now() - new Date(d.quand).getTime() < 6 * 3600e3).length >= 2) continue;
 					if (ctx.style3dImpossible?.(v.style)) continue;   // 3.29 : un style en 3D que cet ordinateur ne sait pas monter : aucune voix
 					if (!moteurPret()) { lancerReparation(); continue; }
 					const dep = json(path.join(dossier(cpt.id), 'depenses.json'), []);

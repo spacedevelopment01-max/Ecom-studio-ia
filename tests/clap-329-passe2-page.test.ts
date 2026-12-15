@@ -26,14 +26,16 @@ describe("Clap 3.29 : une vidéo écrite sans prix n'attend plus pour toujours",
   /** le calcul du prix, avec un faux outils/voix.py : « sorties » dit ce qu'il répond à chaque lancement */
   function monter(etat: any, sorties: (string | Error)[]) {
     const lances: string[] = [], journal: string[] = [], attentes: ((x: any) => void)[] = [];
-    const f = new Function("lancerVoix", "journal", "modifier", "dossier", "path", "liste", "lire", "idSur", "P", "voixSurDisque",
+    const f = new Function("lancerVoix", "journal", "modifier", "dossier", "path", "liste", "lire", "idSur", "P", "voixSurDisque", "fs",
       entre(S, "const prixEnCours = new Map();", "// ——— la musique composée") + "\nreturn {prixVoixVideo, prixManquants, prixEnCours, PRIX_PAS_CALCULE};");
     const o = f(
       (a: string[], _p: any, limite: number) => { lances.push(path.basename(a[0]) + ":" + limite); const s = sorties.shift();
         if (s instanceof Error) throw s;
         return new Promise((ok) => { if (s === "ATTENDS") attentes.push(ok); else ok({ code: 0, out: s ?? "" }); }); },
       (...a: any[]) => journal.push(a.join(" ")), (_c: string, g: any) => g(etat), () => "/chaine", path, () => ({ comptes: [{ id: "c" }] }), () => etat,
-      (x: string) => /^[a-z0-9_-]+$/.test(String(x)), P, (_c: string, id: string) => (etat.videos[id]?.disque ? "voix.mp3" : null));
+      (x: string) => /^[a-z0-9_-]+$/.test(String(x)), P, (_c: string, id: string) => (etat.videos[id]?.disque ? "voix.mp3" : null),
+      // le texte à dire est sur le disque, sauf pour une vidéo marquée « pas_ecrite »
+      { existsSync: (f: string) => path.basename(f) === "texte_joue.txt" && !etat.videos[path.basename(path.dirname(f))]?.pas_ecrite });
     return { ...o, lances, journal, attentes };
   }
   const OK = "Texte : 612 caractères. Prix estimé : environ 0.18 €. Voix x, modèle y.";
@@ -86,7 +88,7 @@ describe("Clap 3.29 : une vidéo écrite sans prix n'attend plus pour toujours",
       disque: { id: "disque", texte: [1], disque: true },
       occupee: { id: "occupee", texte: [1] },
       arretee: { id: "arretee", texte: [1], arretee: true } },
-      demandes: [{ type: "nouvelle_video", video: "occupee", statut: "en_cours" }] };
+      demandes: [{ type: "corriger", video: "occupee", statut: "en_cours" }] };
     const m = monter(etat, [OK]);
     m.prixManquants();
     await new Promise((r) => setTimeout(r, 10));
@@ -111,7 +113,7 @@ describe("Clap 3.29 : une vidéo écrite sans prix n'attend plus pour toujours",
   it("« Recalculer le prix » a sa route, la page sait quand un calcul tourne, et une voix changée efface l'ancienne erreur", () => {
     const r = entre(S, "routes['POST /api/prix-voix'] = async (req, res) => {", "routes['POST /api/voix-video']");
     expect(r).toContain("delete x.prix_voix_erreur;");
-    expect(r).toContain("const ok = await prixVoixVideo(c, video);");
+    expect(r).toContain("const ok = await prixVoixVideo(c, video, true);");
     expect(r).toContain("if (v.voix || P.clapSansVoix(v) || !(v.texte || []).length) return envoyer(res, 400,");
     expect(S).toContain("if (prixEnCours.has(`${c}/${v.id}`)) v.prix_calcul = true;");
     expect(S.match(/delete v\.prix_voix_erreur/g)!.length).toBeGreaterThanOrEqual(3);
@@ -206,7 +208,7 @@ describe("Clap 3.29 : les styles en 3D sur un ordinateur qui ne sait pas les mon
   });
   it("ni écrits ni payés : la route et Pilote le regardent avant toute dépense, et la page le reçoit", () => {
     expect(route).toContain("if (d.type === 'nouvelle_video' && d.style && style3dImpossible(d.style)) return envoyer(res, 400, JSON.stringify({erreur: STYLE_3D_NEUF}));");
-    expect(route).toContain("if ((d.type === 'payer_voix' || d.type === 'monter') && style3dImpossible(lire(c).videos?.[d.video]?.style)) return envoyer(res, 400, JSON.stringify({erreur: STYLE_3D_VIDEO}));");
+    expect(route).toContain("if ((d.type === 'payer_voix' || d.type === 'monter') && style3dImpossible(lire(c).videos?.[d.video]?.style)) return envoyer(res, 400, JSON.stringify({erreur: style3dVideo(c, d.video)}));");
     expect(route.indexOf("style3dImpossible(")).toBeLessThan(route.indexOf("e.demandes.push("));
     const auto = lire("app/auto.mjs");
     expect(auto).toContain("if (ctx.style3dImpossible?.(v.style)) continue;");

@@ -263,7 +263,7 @@ describe("Clap 3.29 : la page dit la vraie raison, pour la licence et pour une m
 });
 
 /** le vrai chef d'orchestre, dans un faux atelier : le temps avance à chaque pause, les travaux occupent leur poste un temps donné */
-function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], postesMax = 1, sansFin = false, minutes = 180 }: any) {
+function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], postesMax = 1, sansFin = false, minutes = 180, compteRepond = () => false }: any) {
   let t = Date.parse("2026-12-15T08:00:00Z"); const fin = t + minutes * 60000;
   class Horloge extends Date { constructor(...a: any[]) { if (a.length) super(...(a as [any])); else super(t); } static now() { return t; } }
   const chef: any = { postes: new Map(), connecte: true, essaiSceau: 0, ...c0 };
@@ -278,13 +278,13 @@ function atelier({ chef: c0 = {}, file = [] as any[], montees = [] as string[], 
   const boucle = new Function(...noms, b + "\nreturn boucleChef;")(
     Horloge, chef, pause, () => ({ comptes: [] }), () => {}, () => {}, () => {}, async () => {}, () => {}, async () => {}, path, "/r", null, () => false, () => true, () => true,
     { sceauManquant: () => false, verifier: async () => {} }, { etat: () => "ouvertes" }, () => true, { travail: null, echecA: 0 },
-    () => { const id = montees.find((v) => !chef.postes.has(`c/video/${v}`)); return id ? { c: "c", v: { id } } : null; },
+    () => { const id = montees.find((v: string) => !chef.postes.has(`c/video/${v}`)); return id ? { c: "c", v: { id } } : null; },
     () => false, () => appels.push("reparation"), () => {}, postesMax,
     () => file.filter((d: any) => !d.lancee),
     (d: any) => d.type === "verifier_kit" || (d.type === "payer_voix" && d.prix === 0),
     () => true,
     (d: any) => { d.lancee = true; lances.push(`${d.type}:${d.id}`); occuper(`c/demande/${d.id}`, 15 * 60000); if (sansFin) file.push({ id: "n" + ++n, type: "nouvelle_video" }); },
-    async () => { appels.push("connecte"); return false; }, async () => false,
+    async () => { appels.push("connecte"); return !!compteRepond(); }, async () => false,
     (cle: string) => { const p = { cle, travail: {}, jusqua: Infinity, apres: () => {} }; chef.postes.set(cle, p); return p; },
     async (k: any, poste: any) => { lances.push(`controle:${k.v.id}`); poste.jusqua = t + 5 * 60000; poste.apres = () => { montees.splice(montees.indexOf(k.v.id), 1); }; },
     () => {}, 10 * 60000);
@@ -325,7 +325,23 @@ describe("Clap 3.29 : pendant une pause du forfait ou avec un compte à relier, 
     const { boucle, lances, appels } = atelier({ chef: { connecte: false, relier: true }, file: file(), postesMax: 2, minutes: 60 });
     await boucle();
     expect(lances).toEqual(["verifier_kit:b", "payer_voix:c"]);
-    expect(appels).not.toContain("connecte");
+    // (troisième relecture) plus jamais toutes les 20 secondes, mais plus jamais « jamais » non plus : après 15 minutes, puis 30 de plus
+    expect(appels.filter((x: string) => x === "connecte")).toHaveLength(2);
+  });
+  it("(troisième relecture) le compte à relier répond de nouveau tout seul (coupure passagère, la nuit) : les demandes repartent sans le client", async () => {
+    let appelsCompte = 0;
+    const { boucle, lances, chef, appels } = atelier({ chef: { connecte: false, relier: true }, file: [{ id: "a", type: "nouvelle_video" }], minutes: 40, compteRepond: () => ++appelsCompte >= 1 });
+    await boucle();
+    expect(lances).toEqual(["nouvelle_video:a"]);
+    expect(chef.relier).toBe(false);
+    expect(typeof chef.essaiRelier).toBe("number");   // un seul refus suffira pour attendre de nouveau (voir traiter)
+    expect(appels.filter((x: string) => x === "connecte")).toHaveLength(1);
+  });
+  it("(troisième relecture) l'essai refusé : la demande reste en attente, rien n'est mis en erreur, et Clap attend de nouveau", () => {
+    const t = entre(S, "async function traiter(", "\nfunction ");
+    expect(t).toContain("if (perdu && chef.essaiRelier && Date.now() - chef.essaiRelier < 30 * 60000) { chef.essaiRelier = false; chef.connecte = false; chef.relier = true; chef.relierA = Date.now(); y.statut = 'en_attente';");
+    expect(t.indexOf("if (perdu && chef.essaiRelier")).toBeLessThan(t.indexOf("if (perdu) y.deconnexions = "));
+    for (const x of ["chef.relier = true; chef.relierA = Date.now(); chef.aRelancer = true;", "if (refus && n >= 3) { chef.relier = true; chef.relierA = Date.now();", "if (n >= 3) { chef.connecte = false; chef.relier = true; chef.relierA = Date.now();"]) expect(S).toContain(x);
   });
   it("à la fin de la pause, tout repart", async () => {
     const { boucle, lances, chef } = atelier({ chef: { pauseJusqua: "2026-12-15T08:20:00Z" }, file: [{ id: "a", type: "nouvelle_video" }], minutes: 30 });
@@ -358,7 +374,7 @@ describe("Clap 3.29 : les derniers petits défauts de la deuxième relecture", (
     expect(claudePresent({ PATH: "" }, true, vide)).toBe(true);
   });
   it("le chef d'orchestre s'en sert quand le programme répond une erreur que Clap ne sait pas lire (allemand, espagnol…)", () => {
-    expect(entre(S, "function connecte() {", "const claudeManque")).toContain("chef.claudeAbsent = !r && (claudeManque(code, er) || (!!code && !claudePresent()));");
+    expect(entre(S, "function connecte() {", "const claudeManque")).toContain("let absent = !r && (claudeManque(code, er) || (!!code && !claudePresent()));");
     expect(entre(S, "function claudeTache(", "\nasync function traiter(")).toMatch(/not recognized\|command not found\/i\.test\(errClaude\) \|\| !claudePresent\(\)/);
   });
   it("une mise à jour qui ne donne plus signe de vie depuis une heure : rien n'est coupé, la page le dit et donne la sortie", () => {

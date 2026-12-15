@@ -7,8 +7,36 @@
 # propose de mettre le dossier téléchargé à la corbeille. Ce qu'il télécharge (Node, Python, Git, Claude Code, la transcription)
 # va dans .clap\systeme. 3.29 : Clap a toujours ses outils à lui (Node, Python, Git, Claude Code), en 64 bits ; ceux qui
 # traînent déjà sur l'ordinateur ne servent plus qu'en secours, quand celui de Clap ne peut pas être téléchargé (comme avant).
-param([switch]$SansLancer)
+#   -Outils : (3.29) lancé par « Lancer Clap » sur un Clap déjà installé qui n'a pas encore tous ses outils à lui (un Clap
+#             mis à jour depuis Clap, par exemple de 3.28 à 3.29) : pose seulement Node, Git, Claude Code, le composant de
+#             Microsoft et les raccourcis FFmpeg, pendant que Clap tourne. Ne touche ni au code de Clap ni aux données, ne
+#             ferme pas Clap, ne pose aucune question et ne laisse jamais une fenêtre en attente. Codes de sortie de ce
+#             fichier : 0 = fini ; 3 = arrêt déjà expliqué dans la fenêtre ; 4 = (-Outils) pas fini, à retenter un autre jour.
+param([switch]$SansLancer, [switch]$Outils)
 $ErrorActionPreference = "Stop"
+# 3.29 : sur certains ordinateurs, Windows ne laisse tourner que les programmes signés (le « Contrôle intelligent des
+# applications » de Windows 11, ou une règle d'entreprise) : PowerShell passe alors en mode restreint, où presque tout ce
+# que fait ce fichier est refusé. Avant, l'installation s'arrêtait sur un conseil sans rapport (« libère de la place »), sans
+# fin. On le dit donc tout de suite, avant la première ligne que ce mode refuse (rien, au-dessus, n'appelle .NET).
+$modeLangage = "$($ExecutionContext.SessionState.LanguageMode)"
+if ($modeLangage -and $modeLangage -ne "FullLanguage") {
+  if ($Outils) { exit 4 }
+  Write-Host ""
+  Write-Host "  Windows bloque sur cet ordinateur les programmes qui n'ont pas de signature reconnue, et Clap en fait partie :" -ForegroundColor Yellow
+  Write-Host "  il ne peut pas s'installer ici pour l'instant." -ForegroundColor Yellow
+  Write-Host "  C'est une protection de Windows 11 (le « Contrôle intelligent des applications »), ou une règle de ton entreprise ou de ton école."
+  Write-Host ""
+  Write-Host "  - Sur ton ordinateur personnel : ouvre « Sécurité Windows », puis « Contrôle des applications et du navigateur »,"
+  Write-Host "    puis les paramètres du « Contrôle intelligent des applications », et choisis « Désactivé ». Ensuite, double-clique"
+  Write-Host "    de nouveau sur « Installer Clap ». À savoir avant de le faire : Windows ne permet pas toujours de le rallumer ensuite."
+  Write-Host "  - Sur un ordinateur d'entreprise ou d'école : seule la personne qui s'en occupe peut autoriser Clap ;"
+  Write-Host "    sinon, installe Clap sur un ordinateur personnel."
+  Write-Host ""
+  Write-Host "  Une question ? Écris-nous à shortsclap@gmail.com avec une capture de cette fenêtre."
+  Write-Host ""
+  Read-Host "Appuie sur Entrée pour fermer" | Out-Null
+  exit 3
+}
 # une installation d'avant 2.32 (tout à la racine du dossier) : le lanceur la range d'abord dans « .clap », puis relance l'installation
 if ((Split-Path -Leaf $PSScriptRoot) -ne ".clap" -and (Test-Path (Join-Path $PSScriptRoot "app\serveur.mjs")) -and (Test-Path (Join-Path $PSScriptRoot "lanceurs\lanceur.ps1"))) {
   & (Join-Path $PSScriptRoot "lanceurs\lanceur.ps1"); exit $LASTEXITCODE
@@ -19,7 +47,7 @@ if ($env:CLAP_PAQUET) { try { $PAQUET = Split-Path -Parent ([IO.Path]::GetFullPa
 Remove-Item Env:CLAP_PAQUET, Env:CLAP_TEMP -ErrorAction SilentlyContinue   # Clap, lancé à la fin, n'en hérite pas
 $ProgressPreference = "SilentlyContinue"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13 } catch { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
-try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $Host.UI.RawUI.WindowTitle = "Installation de Clap" } catch {}
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $Host.UI.RawUI.WindowTitle = $(if ($Outils) { "Clap : mise à niveau" } else { "Installation de Clap" }) } catch {}
 # un clic dans la fenêtre noire la met en « Sélection » : Windows suspend alors l'installation sans rien dire, jusqu'à la
 # touche Échap. On coupe ce mode (« Modification rapide ») pour cette fenêtre : un clic n'arrête plus rien.
 try {
@@ -36,6 +64,7 @@ try {
   $seule = $true
   try { $seule = $script:verrou.WaitOne(0) } catch { $seule = $true }   # l'installation d'avant a été fermée en route : le verrou est à nous
   if (-not $seule) {
+    if ($Outils) { exit 4 }   # une installation est en cours : la mise à niveau attendra un autre jour, sans rien demander
     Write-Host ""
     Write-Host "  L'installation de Clap est déjà en cours dans une autre fenêtre : laisse-la finir." -ForegroundColor Yellow
     Write-Host "  (Si tu ne la vois pas, elle est dans la barre des tâches, en bas de l'écran.)"
@@ -50,15 +79,66 @@ try { Start-Transcript -Path $JOURNAL -Force | Out-Null } catch {}
 $SRC = $PSScriptRoot                       # le dossier « .clap » sorti d'« Installer Clap » (ou celui de Clap installé)
 $SRC_CLIENT = Split-Path -Parent $SRC      # son dossier parent (temporaire, ou le dossier Clap installé)
 $script:etape = "1/6 (la préparation)"; $script:conseil = ""
-function Etape($n, $titre, $duree) { Write-Host ""; Write-Host "$n/6  $titre" -ForegroundColor Yellow -NoNewline; if ($duree) { Write-Host "   ($duree)" -ForegroundColor DarkGray } else { Write-Host "" }; $script:etape = "$n/6 ($titre)"; $script:conseil = "" }
+function Etape($n, $titre, $duree) {
+  $script:etape = "$n/6 ($titre)"; $script:conseil = ""
+  if ($Outils) { return }   # la mise à niveau des outils n'affiche pas les six étapes de l'installation
+  Write-Host ""; Write-Host "$n/6  $titre" -ForegroundColor Yellow -NoNewline; if ($duree) { Write-Host "   ($duree)" -ForegroundColor DarkGray } else { Write-Host "" }
+}
 function Ok($t) { Write-Host "     [OK] $t" -ForegroundColor Green }
 function Info($t) { Write-Host "     $t" -ForegroundColor Gray }
 function Existe($c) { return [bool](Get-Command $c -ErrorAction SilentlyContinue) }
+# 3.29 : pendant un téléchargement, une ligne toutes les 30 secondes dit où il en est (voir Patience, plus bas) : Node, Git ou
+# le modèle de transcription arrivaient sans un mot, et la fenêtre semblait plantée sur une connexion lente.
 function Telecharger($url, $dest) {
-  for ($i = 1; $i -le 3; $i++) { try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest; return } catch { if ($i -eq 3) { $script:conseil = "internet"; throw } ; Start-Sleep -Seconds (3 * $i) } }
+  $suivi = Patience $dest
+  try {
+    for ($i = 1; $i -le 3; $i++) { try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest; return } catch { if ($i -eq 3) { $script:conseil = "internet"; throw } ; Start-Sleep -Seconds (3 * $i) } }
+  } finally { FinPatience $suivi }
 }
 function Somme($f) { return (Get-FileHash -Algorithm SHA256 $f).Hash.ToLower() }
 function Pareil($a, $b) { try { return ([IO.Path]::GetFullPath($a).TrimEnd('\') -ieq [IO.Path]::GetFullPath($b).TrimEnd('\')) } catch { return $false } }
+# « $chemin » est-il « $dossier » ou dedans ? Comparaison sur les chemins réels (« . », « .. », barres en double ou à l'envers)
+function Dedans($chemin, $dossier) {
+  try {
+    $s = [IO.Path]::DirectorySeparatorChar
+    $d = [IO.Path]::GetFullPath($dossier).TrimEnd($s) + $s
+    return (([IO.Path]::GetFullPath($chemin).TrimEnd($s) + $s).StartsWith($d, [StringComparison]::OrdinalIgnoreCase))
+  } catch { return $false }
+}
+# 3.29 : la place libre sur le disque d'un dossier, en octets ($null si on ne peut pas la lire). Mesurée avant de commencer,
+# puis de nouveau quand quelque chose échoue : un disque plein en route était annoncé comme un blocage de l'antivirus.
+function PlaceLibre([string]$chemin) {
+  try { return [long](Get-PSDrive -Name ([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($chemin)).Substring(0, 1)) -ErrorAction Stop).Free } catch { return $null }
+}
+# la place qu'il faut : 5 Go pour une première installation (tout Clap, ses outils, le modèle de transcription, le moteur
+# vidéo et de quoi travailler), 1,5 Go pour réparer ou compléter un Clap déjà installé. Une installation reprise après un
+# arrêt a déjà une partie de ces 5 Go sur le disque ($dejaLa) : elle n'est pas redemandée.
+function PlaceVoulue([bool]$dejaInstalle, [long]$dejaLa = 0) {
+  if ($dejaInstalle) { return [long]1.5GB }
+  return [long][math]::Max(1.5GB, 5GB - $dejaLa)
+}
+function TailleDossier([string]$d) {
+  $t = [long]0
+  try { Get-ChildItem -LiteralPath $d -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $t += $_.Length } } catch {}
+  return $t
+}
+function EnGo($octets) { return (("{0:0.0}" -f ($octets / 1GB)).Replace(".", ",") -replace ",0$", "") }
+# 3.29 : ce qui a vraiment arrêté l'installation, d'après le conseil noté par l'étape, le message et la place qui reste.
+# Le disque plein passe avant tout le reste : pendant un téléchargement, il ressemble à une panne d'Internet.
+#   "disque" "decompresser" "arm10" "runtime" : une cause sûre, avec sa solution
+#   "internet" : Internet ne répond pas ; "filtre" : Internet répond, mais un téléchargement n'est pas passé
+#   "bloque" : un fichier tenu par un autre programme ; "autre" : le reste
+function GenreEchec([string]$conseil, [string]$msg, $libre) {
+  if ($conseil -eq "decompresser" -or $conseil -eq "arm10") { return $conseil }
+  if ($conseil -eq "disque" -or ($null -ne $libre -and $libre -lt 500MB) -or $msg -match "ENOSPC|no space left|not enough space|disk full|disk is full|espace insuffisant|pas assez d'espace|disque (est )?plein") { return "disque" }
+  if ($conseil -eq "runtime") { return "runtime" }
+  if ($conseil -eq "internet" -or $msg -match "réseau|network|remote|distant|connect|résoudre|resolve|SSL|TLS|timed out|délai") {
+    try { if (InternetRepond) { return "filtre" } } catch {}
+    return "internet"
+  }
+  if ($msg -match "accès|access|denied|refusé|utilisé par un autre|being used") { return "bloque" }
+  return "autre"
+}
 # 3.29 : Windows sur processeur ARM (ordinateurs « Snapdragon ») : le moteur vidéo et la transcription n'existent qu'en
 # version Intel/AMD 64 bits, que Windows 11 sait faire tourner. Avant, Node et Python étaient pris en version ARM, et
 # l'installation s'arrêtait à l'étape 4 (« le compositeur du moteur vidéo manque »), sans fin. Tous les outils de Clap sont
@@ -91,26 +171,37 @@ function Essai([string]$exe, [string]$arguments, [int]$secondes) {
 # 3.29 : pendant une étape longue et muette (les pièces du moteur vidéo, le modèle de transcription…), une ligne toutes les
 # 30 secondes dit que l'installation avance encore : sur une connexion lente, on croyait la fenêtre plantée et on la fermait.
 # Un petit fil à part écrit ces lignes ; l'étape elle-même est lancée exactement comme avant. Avec un dossier, la ligne dit
-# aussi combien de Mo y sont arrivés. Si ce fil ne peut pas démarrer, rien ne change.
-function Patience([string]$dossier) {
+# aussi combien de Mo y sont arrivés (un dossier, ou le fichier qu'on télécharge). Si ce fil ne peut pas démarrer, rien ne change.
+function Patience([string]$dossier, [int]$pas = 30) {
   try {
-    $etat = [hashtable]::Synchronized(@{ fini = $false; dossier = $dossier })
+    $etat = [hashtable]::Synchronized(@{ fini = $false; dossier = $dossier; pas = $pas; debut = (Get-Date) })
     $fil = [powershell]::Create()
     [void]$fil.AddScript({
       param($etat)
-      function Taille($d) { $t = [long]0; try { foreach ($f in [IO.Directory]::GetFiles($d, "*", [IO.SearchOption]::AllDirectories)) { try { $t += (New-Object IO.FileInfo($f)).Length } catch {} } } catch {}; return $t }
+      # la taille d'un dossier (tout ce qu'il contient) ou d'un fichier en train d'arriver
+      function Taille($d) {
+        try { if ([IO.File]::Exists($d)) { return [long](New-Object IO.FileInfo($d)).Length } } catch {}
+        $t = [long]0; try { foreach ($f in [IO.Directory]::GetFiles($d, "*", [IO.SearchOption]::AllDirectories)) { try { $t += (New-Object IO.FileInfo($f)).Length } catch {} } } catch {}; return $t
+      }
+      # « 30 s », « 1 min », « 1 min 30 s » : le dernier palier franchi après $s secondes
+      function Depuis([double]$s, [int]$pas) {
+        $t = [int]([math]::Floor($s / $pas) * $pas); $min = [int][math]::Floor($t / 60); $reste = $t % 60; $m = ""
+        if ($min -gt 0) { $m = "$min min" }; if ($min -gt 0 -and $reste) { $m += " " }; if ($reste) { $m += "$reste s" }
+        return $m
+      }
       $depart = [long]0; if ($etat.dossier) { $depart = Taille $etat.dossier }
-      $debut = Get-Date; $prochain = 30
+      $prochain = $etat.pas; $lignes = 0
       while (-not $etat.fini) {
         Start-Sleep -Milliseconds 400
-        $s = ((Get-Date) - $debut).TotalSeconds
-        if ($s -gt 5400) { break }
+        $s = ((Get-Date) - $etat.debut).TotalSeconds
         if ($etat.fini -or $s -lt $prochain) { continue }
-        $min = [int][math]::Floor($prochain / 60); $reste = $prochain % 60
-        $ligne = "     … toujours en cours (depuis "; if ($min -gt 0) { $ligne += "$min min" }; if ($min -gt 0 -and $reste) { $ligne += " " }; if ($reste) { $ligne += "$reste s" }
-        $prochain += 30
+        $ligne = "     … toujours en cours (depuis " + (Depuis $s $etat.pas)
+        # 3.29 : le palier suivant part de l'heure qu'il est. Avant, il avançait de 30 secondes par ligne : après une mise en
+        # veille d'une heure, 120 lignes sortaient d'un coup, chacune avec une durée fausse, puis plus rien après 1 h 30.
+        $prochain = [math]::Floor($s / $etat.pas) * $etat.pas + $etat.pas
         if ($etat.dossier) { $mo = [int][math]::Floor(((Taille $etat.dossier) - $depart) / 1MB); if ($mo -gt 0) { $ligne += ", $mo Mo reçus" } }
-        if (-not $etat.fini) { [Console]::WriteLine($ligne + ") : laisse cette fenêtre ouverte.") }
+        if (-not $etat.fini) { [Console]::WriteLine($ligne + ") : laisse cette fenêtre ouverte."); $lignes++ }
+        if ($lignes -ge 720) { break }   # six heures de lignes : on se tait, l'étape continue
       }
     }).AddArgument($etat)
     $etat.fil = $fil; $etat.suivi = $fil.BeginInvoke()
@@ -128,10 +219,16 @@ function FinPatience($etat) {
 # connu de toutes les versions de Node) : rien n'est retiré, et sans ce fichier tout marche comme avant.
 function ExporterRacines([string]$dest) {
   $vus = @{}; $sb = New-Object System.Text.StringBuilder; $n = 0; $maintenant = Get-Date
+  # 3.29 : un certificat que Windows a rangé parmi les « non autorisés » n'est jamais donné à Node, même s'il est aussi
+  # resté dans les certificats de confiance (Windows, lui, le refuse)
+  $interdits = @{}
+  foreach ($magasin in "Cert:\LocalMachine\Disallowed", "Cert:\CurrentUser\Disallowed") {
+    foreach ($c in @(Get-ChildItem -Path $magasin -ErrorAction SilentlyContinue)) { try { if ($c.Thumbprint) { $interdits[$c.Thumbprint] = $true } } catch {} }
+  }
   foreach ($magasin in "Cert:\LocalMachine\Root", "Cert:\CurrentUser\Root") {
     foreach ($c in @(Get-ChildItem -Path $magasin -ErrorAction SilentlyContinue)) {
       try {
-        if (-not $c.RawData -or $vus.ContainsKey($c.Thumbprint) -or $c.NotAfter -lt $maintenant -or $c.NotBefore -gt $maintenant) { continue }
+        if (-not $c.RawData -or $vus.ContainsKey($c.Thumbprint) -or $interdits.ContainsKey($c.Thumbprint) -or $c.NotAfter -lt $maintenant -or $c.NotBefore -gt $maintenant) { continue }
         $vus[$c.Thumbprint] = $true
         $b64 = ([Convert]::ToBase64String($c.RawData) -replace '(.{64})', "`$1`n").TrimEnd()
         [void]$sb.Append("-----BEGIN CERTIFICATE-----`n").Append($b64).Append("`n-----END CERTIFICATE-----`n"); $n++
@@ -156,6 +253,9 @@ function ProposerSuppression {
   # ce que Clap y a mis (et le dossier « clap-… » qui l'entoure, si « Extraire tout » l'a créé et qu'il ne contient rien d'autre)
   if (-not $PAQUET -or -not (Test-Path -LiteralPath $PAQUET) -or (Pareil $PAQUET $DEST)) { return }
   $cible = [IO.Path]::GetFullPath($PAQUET).TrimEnd('\')
+  # 3.29 : « Installer Clap » lancé depuis l'aperçu du fichier .zip, sans l'extraire : Windows l'a sorti dans son dossier
+  # temporaire, qu'il vide lui-même. On ne propose pas de mettre ce dossier-là à la corbeille.
+  if ($env:TEMP -and (Dedans $cible $env:TEMP)) { return }
   $permis = "Installer Clap.bat", "Lancer Clap.bat", "Lis-moi.txt", "desktop.ini", "Thumbs.db"
   foreach ($e in @(Get-ChildItem -LiteralPath $cible -Force)) { if ($permis -notcontains $e.Name) { return } }
   $parent = Split-Path -Parent $cible
@@ -198,10 +298,73 @@ function ProposerSuppression {
   Ok "Le dossier téléchargé part à la corbeille dès que cette fenêtre se ferme"
 }
 
+# 3.29 : la « génération » des outils de Clap, notée dans systeme\pret.json (« outils ») quand Clap a bien tous ses outils à
+# lui : Node, Git, Claude Code, le composant de Microsoft et les raccourcis FFmpeg. « Lancer Clap » la compare à la sienne :
+# un Clap mis à jour depuis Clap (de 3.28 à 3.29) n'a pas ce numéro, et reçoit alors ses outils (installer.ps1 -Outils).
+# À augmenter, ici et dans lanceur.ps1, chaque fois qu'un outil s'ajoute à cette liste.
+$GENERATION_OUTILS = 1
+# la trace d'une mise à niveau en cours (systeme\outils-en-cours.txt) : les outils de Clap (« git », « claude ») qui n'étaient
+# pas là avant elle et qu'elle n'a pas encore vérifiés. Si elle s'arrête en route (fenêtre fermée, ordinateur éteint), ces
+# dossiers à moitié faits sont retirés : Clap retrouve les outils de l'ordinateur, exactement comme avant. Jamais un autre
+# dossier que ces deux-là. (La même fonction est dans lanceur.ps1.)
+function RetirerInacheves([string]$sys) {
+  $f = Join-Path $sys "outils-en-cours.txt"
+  if (-not (Test-Path -LiteralPath $f)) { return }
+  $reste = $false
+  foreach ($l in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
+    $n = "$l".Trim()
+    if ($n -ne "git" -and $n -ne "claude") { continue }
+    $d = Join-Path $sys $n
+    if (Test-Path -LiteralPath $d) { try { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction Stop } catch {}; if (Test-Path -LiteralPath $d) { $reste = $true } }
+  }
+  if (-not $reste) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+}
+function NoterInacheves([string]$sys, [string[]]$noms) {
+  $f = Join-Path $sys "outils-en-cours.txt"
+  try { if ($noms.Count -gt 0) { Set-Content -LiteralPath $f -Value $noms -Encoding ASCII } else { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } } catch {}
+}
+# le carnet des essais de la mise à niveau (systeme\outils-essai.txt : le jour du dernier essai, puis leur nombre), lu par
+# « Lancer Clap » : jamais deux essais le même jour, et une fois par semaine seulement après trois essais ratés
+function CompterEssaiOutils([string]$sys) {
+  $f = Join-Path $sys "outils-essai.txt"; $n = 0
+  try { $l = "$(Get-Content -LiteralPath $f -Raw -ErrorAction Stop)".Trim() -split "`t"; if ($l.Count -ge 2) { $n = [int]$l[1] } } catch { $n = 0 }
+  try { Set-Content -LiteralPath $f -Value ((Get-Date).ToString("yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture) + "`t" + ($n + 1)) -Encoding ASCII } catch {}
+}
+# écrit la génération des outils dans pret.json, sans changer la version ni la date de l'installation
+function NoterGeneration([string]$sys, [int]$generation) {
+  $f = Join-Path $sys "pret.json"; $v = ""; $d = ""
+  try { $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json; $v = "$($j.version)"; if ($j.date -is [datetime]) { $d = $j.date.ToString("s") } else { $d = "$($j.date)" } } catch {}
+  @{version = $v; date = $d; outils = $generation} | ConvertTo-Json | Set-Content -Encoding UTF8 -LiteralPath "$f.tmp"
+  Move-Item -Force -LiteralPath "$f.tmp" -Destination $f
+}
+# la mise à niveau des outils n'a pas pu finir : elle ne demande rien et ne laisse aucune fenêtre en attente. Clap marche
+# comme avant, et « Lancer Clap » réessaiera un autre jour. Ce qu'elle avait commencé à poser sans le finir est retiré.
+function EchecOutils([string]$genre, [string]$msg, [string]$sys) {
+  try { if ($sys) { RetirerInacheves $sys } } catch {}
+  $raisons = @{ disque = " : il reste trop peu de place sur ton disque"; internet = " : Internet ne répond pas"; filtre = " : un téléchargement n'est pas passé"; bloque = " : un fichier est tenu par un autre programme" }
+  $raison = ""; if ($raisons.ContainsKey($genre)) { $raison = $raisons[$genre] }
+  Write-Host ""
+  Write-Host "  Je n'ai pas pu finir cette fois$raison."
+  Write-Host "  Ce n'est pas grave : Clap marche comme avant, et je réessaierai un autre jour. Cette fenêtre se ferme toute seule."
+  Write-Host "  (Détail : $msg)" -ForegroundColor DarkGray
+  try { Stop-Transcript | Out-Null } catch {}
+  Start-Sleep -Seconds 8
+  exit 4
+}
+
 try {
 Write-Host ""
-Write-Host "  CLAP · installation" -ForegroundColor Yellow
-Write-Host "  5 à 15 minutes la première fois (environ 1 Go à télécharger). Laisse cette fenêtre ouverte : je m'occupe de tout."
+if ($Outils) {
+  Write-Host "  CLAP · mise à niveau (une seule fois)" -ForegroundColor Yellow
+  Write-Host "  Clap a maintenant ses outils à lui, pour ne plus dépendre de ceux de ton ordinateur : je les installe."
+  Write-Host "  Quelques minutes, selon ta connexion. Tu peux te servir de Clap pendant ce temps : cette fenêtre se ferme toute seule."
+  $script:etape = "la mise à niveau des outils"
+  if (-not (InternetRepond)) { $script:conseil = "internet"; throw "Internet ne répond pas pour l'instant" }
+  CompterEssaiOutils (Join-Path $SRC "systeme")   # l'essai commence vraiment : il compte
+} else {
+  Write-Host "  CLAP · installation" -ForegroundColor Yellow
+  Write-Host "  10 à 30 minutes la première fois, selon ta connexion (plus de 1 Go à télécharger). Laisse cette fenêtre ouverte : je m'occupe de tout."
+}
 
 # ——— 1/6 La préparation : Clap s'installe dans le dossier de l'utilisateur ———
 Etape 1 "Préparation" "quelques secondes"
@@ -250,7 +413,7 @@ try {
 # un Clap déjà ouvert (une version d'avant) : il est fermé avant d'être remplacé ; sinon il continuerait de tourner avec son
 # ancien code et servirait la nouvelle page (qui resterait bloquée sur « Clap s'ouvre… »). Sa demande en cours reprendra.
 function PortClap { try { $c = New-Object Net.Sockets.TcpClient; $ok = $c.ConnectAsync("127.0.0.1", 4317).Wait(500); $c.Close(); return $ok } catch { return $false } }
-if (PortClap) {
+if (-not $Outils -and (PortClap)) {
   Info "Je ferme le Clap ouvert le temps de l'installation…"
   try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Method Post -Uri "http://127.0.0.1:4317/api/quitter" | Out-Null } catch {}
   for ($i = 0; $i -lt 40 -and (PortClap); $i++) { Start-Sleep -Milliseconds 500 }
@@ -259,8 +422,15 @@ if (PortClap) {
     for ($i = 0; $i -lt 20 -and (PortClap); $i++) { Start-Sleep -Milliseconds 500 }
   }
 }
-try { $libre = (Get-PSDrive -Name ([IO.Path]::GetPathRoot($DEST).Substring(0, 1))).Free } catch { $libre = $null }
-if ($libre -and $libre -lt 2.5GB -and -not (Test-Path (Join-Path $CLAP "systeme\pret.json"))) { $script:conseil = "disque"; throw "il reste $([math]::Round($libre / 1GB, 1)) Go libres" }
+# 3.29 : la place sur le disque. Avant : 2,5 Go demandés, une seule fois, et rien du tout pour un Clap déjà installé (qui
+# télécharge pourtant, depuis 3.29, son Node, son Git et son Claude Code) : le disque se remplissait en route, et l'arrêt
+# était mis sur le compte de l'antivirus ou d'Internet. Voir PlaceVoulue ; la place est mesurée de nouveau à chaque arrêt.
+$dejaInstalle = Test-Path (Join-Path $CLAP "systeme\pret.json")
+$libre = PlaceLibre $DEST
+$dejaLa = [long]0
+if ($null -ne $libre -and -not $dejaInstalle -and $libre -lt 5GB -and (Test-Path (Join-Path $CLAP "systeme"))) { $dejaLa = TailleDossier $CLAP }   # une installation reprise
+$voulue = PlaceVoulue $dejaInstalle $dejaLa
+if ($null -ne $libre -and $libre -lt $voulue) { $script:conseil = "disque"; $script:placeDite = "il reste $(EnGo $libre) Go libres, et il en faut environ $(EnGo $voulue)"; throw $script:placeDite }
 if (-not (Pareil $DEST $SRC_CLIENT)) {
   Info "Je range Clap dans $DEST"
   New-Item -ItemType Directory -Force -Path $CLAP | Out-Null
@@ -270,8 +440,9 @@ if (-not (Pareil $DEST $SRC_CLIENT)) {
   # le code : remplacé ; tes données (si Clap était déjà là) : jamais écrasées. /IS /IT : TOUT fichier est recopié, même de
   # même taille et de même date que l'ancien (les paquets donnent la même date à tous leurs fichiers : sans eux, un fichier
   # modifié sans changer de taille, comme VERSION « 2.37 » → « 2.71 », n'était jamais remplacé ; vu le 3 décembre 2026)
-  & robocopy.exe "$SRC" "$CLAP" /E /IS /IT /XD "$SRC\donnees" "$SRC\systeme" /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
-  if ($LASTEXITCODE -ge 8) { throw "la copie de Clap n'a pas marché (code $LASTEXITCODE)" }
+  $pat = Patience ""
+  try { & robocopy.exe "$SRC" "$CLAP" /E /IS /IT /XD "$SRC\donnees" "$SRC\systeme" /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null; $codeCopie = $LASTEXITCODE } finally { FinPatience $pat }
+  if ($codeCopie -ge 8) { throw "la copie de Clap n'a pas marché (code $codeCopie)" }
   # la preuve que la nouvelle version a bien remplacé l'ancienne (3 décembre 2026 : après une installation « réussie », le disque
   # disait encore 2.37) : sinon tout le code est recopié une seconde fois, dossier par dossier, et l'installation s'arrête si
   # l'ancienne version reste en place, au lieu de dire que tout va bien
@@ -296,12 +467,16 @@ if (-not (Pareil $DEST $SRC_CLIENT)) {
       foreach ($l in $avant) {
         $r = "$l".Trim()
         if (-not $r -or $apres.ContainsKey($r) -or $r -match '(^|/)\.\.(/|$)' -or $r -match '[:\\]') { continue }
-        $protege = $false; foreach ($g in $garder) { if ($r -ieq $g.TrimEnd('/') -or $r.StartsWith($g, [StringComparison]::OrdinalIgnoreCase)) { $protege = $true } }
-        if ($protege) { continue }
         $w = $r -replace '/', '\'
         if (Test-Path -LiteralPath (Join-Path $SRC $w)) { continue }
         $ici = Join-Path $CLAP $w
         if (-not [IO.Path]::GetFullPath($ici).StartsWith($racine, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        # 3.29 : les dossiers jamais touchés se reconnaissent sur le chemin réel du fichier, pas sur la ligne telle qu'elle
+        # est écrite : « ./donnees/… », « /donnees/… » ou « donnees//… » passaient à côté de la protection
+        $reel = [IO.Path]::GetFullPath($ici).Substring($racine.Length) -replace '\\', '/'
+        if (-not $reel -or $apres.ContainsKey($reel)) { continue }
+        $protege = $false; foreach ($g in $garder) { if ($reel -ieq $g.TrimEnd('/') -or $reel.StartsWith($g, [StringComparison]::OrdinalIgnoreCase)) { $protege = $true } }
+        if ($protege) { continue }
         if (Test-Path -LiteralPath $ici -PathType Leaf) { Remove-Item -LiteralPath $ici -Force -ErrorAction SilentlyContinue }
       }
     }
@@ -326,7 +501,7 @@ function Debloquer([string]$d) {
   $tout | Where-Object { -not $_.PSIsContainer } | Unblock-File -ErrorAction SilentlyContinue
   foreach ($e in $tout) { if ($e.PSIsContainer -and $e.Name -ne "node_modules" -and $e.Name -ne "systeme" -and -not ($e.Attributes -band [IO.FileAttributes]::ReparsePoint)) { Debloquer $e.FullName } }
 }
-try { Debloquer $DEST } catch {}
+if (-not $Outils) { try { Debloquer $DEST } catch {} }   # la mise à niveau ne parcourt pas tes données
 & attrib.exe +h +s "$CLAP" | Out-Null
 Set-Location -LiteralPath $CLAP
 $SYS = Join-Path $CLAP "systeme"
@@ -358,7 +533,7 @@ try {
   if (-not $dejaRegle -and (Test-Path -LiteralPath "$SYS\racines.pem") -and (Get-Item -LiteralPath "$SYS\racines.pem").Length -gt 0) { $env:NODE_EXTRA_CA_CERTS = "$SYS\racines.pem" }
 } catch {}
 if (Test-Path -LiteralPath "$SYS\certificats-windows.txt") { $env:UV_SYSTEM_CERTS = "1" }
-Ok "Clap $((Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim()) est rangé dans $DEST"
+if (-not $Outils) { Ok "Clap $((Get-Content -LiteralPath (Join-Path $CLAP "VERSION") -Raw).Trim()) est rangé dans $DEST" }
 
 # ——— 2/6 Node et Python ———
 Etape 2 "Node et Python" "1 à 3 minutes"
@@ -378,7 +553,9 @@ function NodeOrdinateur {
 }
 # un antivirus qui inspecte un dossier tout juste décompressé le tient quelques secondes : on réessaie avant d'abandonner
 function Deplacer($de, $vers) { for ($i = 1; $i -le 5; $i++) { try { Move-Item -LiteralPath $de -Destination $vers -Force; return } catch { if ($i -eq 5) { throw }; Start-Sleep -Seconds 2 } } }
-if (-not (NodeDeClap)) {
+# la mise à niveau des outils ne remplace jamais un Node de Clap déjà là : Clap tourne avec lui en ce moment
+if ($Outils -and (Test-Path "$SYS\node\node.exe")) { }
+elseif (-not (NodeDeClap)) {
   Info "Node…"; $b = "https://nodejs.org/dist/latest-v22.x"
   if ((Test-Path "$SYS\node\node.exe") -and -not (Pour64 "$SYS\node\node.exe")) { $script:nodeChange = $true }   # un Node ARM d'avant 3.29 : remplacé
   try {
@@ -389,7 +566,8 @@ if (-not (NodeDeClap)) {
     Telecharger "$b/$nom" "$SYS\node.zip"
     if ((Somme "$SYS\node.zip") -ne $attendu) { throw "le fichier de Node est abîmé" }
     if (Test-Path "$SYS\node-tmp") { Remove-Item -Recurse -Force "$SYS\node-tmp" }   # le reste d'une installation fermée en route
-    Expand-Archive "$SYS\node.zip" "$SYS\node-tmp" -Force
+    $pat = Patience ""
+    try { Expand-Archive "$SYS\node.zip" "$SYS\node-tmp" -Force } finally { FinPatience $pat }
     if (Test-Path "$SYS\node") { Remove-Item -Recurse -Force "$SYS\node" }
     Deplacer (Get-ChildItem "$SYS\node-tmp" | Select-Object -First 1).FullName "$SYS\node"
     Remove-Item -Recurse -Force "$SYS\node-tmp", "$SYS\node.zip"
@@ -426,6 +604,28 @@ function Uv {
   }
   return $code
 }
+# 3.29 : uv est décompressé à côté, puis mis en place d'un coup (comme Node). Avant, il était décompressé sur place : une
+# décompression coupée en route laissait un dossier « uv » incomplet, que l'installation suivante prenait pour bon.
+function PoserUv {
+  $script:conseil = "internet"
+  $u = "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip"
+  Telecharger $u "$SYS\uv.zip"; Telecharger "$u.sha256" "$SYS\uv.sha"
+  if ((Somme "$SYS\uv.zip") -ne ((Get-Content "$SYS\uv.sha" -Raw) -split "\s+")[0].ToLower()) { throw "le fichier de Python est abîmé" }
+  if (Test-Path "$SYS\uv-tmp") { Remove-Item -Recurse -Force "$SYS\uv-tmp" }   # le reste d'une installation fermée en route
+  Expand-Archive "$SYS\uv.zip" "$SYS\uv-tmp" -Force
+  $sorti = "$SYS\uv-tmp"
+  if (-not (Test-Path "$sorti\uv.exe")) {
+    # rangé dans un sous-dossier de l'archive : c'est ce sous-dossier qui est mis en place
+    $sous = @(Get-ChildItem "$SYS\uv-tmp" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "uv.exe") }) | Select-Object -First 1
+    if (-not $sous) { throw "le fichier de Python est incomplet" }
+    $sorti = $sous.FullName
+  }
+  if (Test-Path "$SYS\uv") { Remove-Item -Recurse -Force "$SYS\uv" }
+  Deplacer $sorti "$SYS\uv"
+  Remove-Item -Recurse -Force "$SYS\uv-tmp", "$SYS\uv.zip", "$SYS\uv.sha" -ErrorAction SilentlyContinue
+  $script:conseil = ""
+}
+if (-not $Outils) {   # la mise à niveau des outils ne touche pas au Python de Clap (« Lancer Clap » a vérifié qu'il répond)
 $pyOk = $false
 if (Test-Path $py) { try { & $py -c "import sys"; $pyOk = ($LASTEXITCODE -eq 0) } catch { $pyOk = $false } }
 # 3.29 : un Python d'avant 3.29 qui n'est pas en 64 bits Intel/AMD (pris en version ARM, ou repris d'un Python 32 bits de
@@ -435,12 +635,7 @@ if ($pyOk) { $pf = PlateformePython; if ($pf -and $pf -ne "win-amd64") { $pyOk =
 if ((Test-Path $uv) -and -not (Pour64 $uv)) { try { Remove-Item -Recurse -Force "$SYS\uv" } catch {} }
 if (-not (Test-Path $uv)) {
   if (-not $pyOk) { Info "Python…" }
-  $script:conseil = "internet"
-  $u = "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip"
-  Telecharger $u "$SYS\uv.zip"; Telecharger "$u.sha256" "$SYS\uv.sha"
-  if ((Somme "$SYS\uv.zip") -ne ((Get-Content "$SYS\uv.sha" -Raw) -split "\s+")[0].ToLower()) { throw "le fichier de Python est abîmé" }
-  Expand-Archive "$SYS\uv.zip" "$SYS\uv" -Force; Remove-Item "$SYS\uv.zip", "$SYS\uv.sha"
-  $script:conseil = ""
+  PoserUv
 } elseif (-not $pyOk) { Info "Python…" }
 if (-not $pyOk) {
   if (Test-Path "$SYS\python") { Remove-Item -Recurse -Force "$SYS\python" }   # un Python déplacé ou abîmé : refait (rapide, rien n'est perdu)
@@ -449,7 +644,10 @@ if (-not $pyOk) {
   # 3.12 déjà installé sur l'ordinateur était repris : désinstallé ou mis à jour plus tard, Clap ne démarrait plus.
   $demande = "3.12"; if ($SUR_ARM) { $demande = "cpython-3.12-windows-x86_64-none" }
   $env:UV_PYTHON_PREFERENCE = "only-managed"
-  try { $code = Uv venv --quiet --python $demande "$SYS\python" } finally { Remove-Item Env:UV_PYTHON_PREFERENCE -ErrorAction SilentlyContinue }
+  $pat = Patience "$SYS\pythons"
+  try {
+    try { $code = Uv venv --quiet --python $demande "$SYS\python" } finally { Remove-Item Env:UV_PYTHON_PREFERENCE -ErrorAction SilentlyContinue }
+  } finally { FinPatience $pat }
   if ($code -and -not $SUR_ARM) {
     # en secours seulement, comme avant 3.29 : avec le Python 3.12 de l'ordinateur, s'il y en a un
     Info "Je n'ai pas pu télécharger le Python de Clap : j'essaie avec celui de ton ordinateur."
@@ -465,13 +663,18 @@ if (-not $pyOk) {
   }
 }
 Ok "Python"
+}
 
 # ——— 3/6 La transcription de la voix ———
 Etape 3 "La transcription de la voix" "2 à 5 minutes, environ 500 Mo la première fois"
+if (-not $Outils) {
 $script:conseil = "internet"
+# 3.29 : numpy reste sous la version 2.4 : à partir de celle-ci, il s'arrête net (« Illegal instruction ») sur les processeurs
+# anciens, et la transcription avec lui
 $pat = Patience "$SYS\cache"
-try { $code = Uv pip install --quiet --python $py faster-whisper numpy pillow truststore } finally { FinPatience $pat }
+try { $code = Uv pip install --quiet --python $py faster-whisper "numpy<2.4" pillow truststore } finally { FinPatience $pat }
 if ($code) { throw "les modules Python ne s'installent pas" }
+}
 # 3.29 (chez un client : « le modèle de transcription ne se télécharge pas », sans autre détail) : outils\transcription.py
 # essaie Hugging Face, puis la copie de secours de Clap, et dit en clair ce qui bloque ; en dernier recours, le
 # téléchargement de Windows lui-même (ses certificats et ses réglages), puis un nouvel essai
@@ -518,13 +721,16 @@ function PoserRuntime {
     if ($racinePy -and $racinePy.StartsWith("$SYS\", [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath (Join-Path $racinePy "python.exe"))) { $cibles += $racinePy }
     foreach ($c in "$SYS\python\Lib\site-packages\ctranslate2", "$SYS\python\Lib\site-packages\onnxruntime\capi") { if (Test-Path -LiteralPath $c) { $cibles += $c } }
     foreach ($c in $cibles) { foreach ($n in $noms) { $v = Join-Path $c $n; if (-not (Test-Path -LiteralPath $v)) { Copy-Item -LiteralPath "$d\$n" -Destination $v -Force; $poses += $v } } }
+    $script:runtimeOk = $true
   } catch { Info "Je n'ai pas pu poser les fichiers de Microsoft dont la transcription a besoin ($($_.Exception.Message))." }
   $script:conseil = $conseilAvant
   return , $poses
 }
 $dllWindows = Join-Path $env:SystemRoot "System32\msvcp140.dll"
 $runtimePose = $null
+$script:runtimeOk = (Test-Path -LiteralPath $dllWindows)   # Windows les a déjà, ou Clap a pu les poser (noté par PoserRuntime)
 if (-not (Test-Path -LiteralPath $dllWindows)) { $runtimePose = PoserRuntime }   # un Windows sans ces fichiers : posés avant le premier essai
+if (-not $Outils) {
 $codeTr = Transcription
 if ($codeTr -ne 0 -and $codeTr -ne 2 -and $null -eq $runtimePose) {
   # Windows a ces fichiers, mais la transcription ne se charge pas ou s'arrête net (des fichiers trop anciens le font) :
@@ -564,15 +770,18 @@ if ($codeTr) {
 }
 $script:conseil = ""
 Ok "Transcription"
+}
 
 # ——— 4/6 Le moteur vidéo ———
 Etape 4 "Le moteur vidéo" "2 à 5 minutes"
+if (-not $Outils) {
 Push-Location moteur
 # 3.29 : les pièces installées par un Node ARM d'avant 3.29 ne vont pas avec le Node 64 bits Intel/AMD : elles sont reprises
 if ($script:nodeChange -and (Test-Path node_modules)) { try { & $env:ComSpec /d /c "rmdir /s /q node_modules" | Out-Null } catch {} }
 $script:conseil = "internet"
+# 3.29 : sur une connexion lente ou qui coupe, npm réessaie 5 fois (au lieu de 2) et attend 10 minutes une réponse (au lieu de 5)
 $pat = Patience ""
-try { npm install --silent --no-fund --no-audit; $code = $LASTEXITCODE } finally { FinPatience $pat }
+try { npm install --silent --no-fund --no-audit --fetch-retries 5 --fetch-timeout 600000; $code = $LASTEXITCODE } finally { FinPatience $pat }
 if ($code) { throw "les pièces du moteur vidéo ne s'installent pas" }
 $script:conseil = ""
 Ok "Remotion"
@@ -580,29 +789,70 @@ $pat = Patience (Join-Path (Get-Location).Path "node_modules\.remotion")
 try { npx remotion browser ensure | Out-Null; $code = $LASTEXITCODE } finally { FinPatience $pat }
 if ($code) { Info "Le navigateur de rendu n'a pas pu se télécharger : Clap le refera tout seul." } else { Ok "Navigateur de rendu" }
 Pop-Location
-if (-not (Existe ffmpeg) -or (Test-Path "$SYS\bin\ffmpeg.cmd")) {
-  # le moteur vidéo fournit FFmpeg : un raccourci suffit
-  $comp = (Get-ChildItem "moteur\node_modules\@remotion" -Directory | Where-Object { $_.Name -like "compositor-*" } | Select-Object -First 1).Name
-  if (-not $comp) {
-    # un défaut connu de npm : la pièce propre à Windows (le compositeur, qui contient FFmpeg) n'est pas toujours installée
-    $v = (Get-Content "moteur\package-lock.json" -Raw | ConvertFrom-Json).packages."node_modules/@remotion/compositor-win32-x64-msvc".version
-    Push-Location moteur; npm install --no-save --silent --no-fund --no-audit "@remotion/compositor-win32-x64-msvc@$v"; Pop-Location
-    $comp = (Get-ChildItem "moteur\node_modules\@remotion" -Directory | Where-Object { $_.Name -like "compositor-*" } | Select-Object -First 1).Name
+}
+# 3.29 : Clap se sert toujours du FFmpeg de son moteur vidéo, par ses raccourcis à lui (systeme\bin\ffmpeg.cmd et ffprobe.cmd).
+# Avant, un FFmpeg déjà présent sur l'ordinateur était pris tel quel, sans même être lancé : une vieille version, une
+# version 32 bits ou cassée, et les montages échouaient sans que la réparation puisse le remplacer.
+# le dossier du moteur vidéo qui contient FFmpeg pour cet ordinateur ("" s'il n'y en a pas)
+function Compositeur([string]$moteur) {
+  $c = @(Get-ChildItem -LiteralPath (Join-Path $moteur "node_modules\@remotion") -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "compositor-*" -and (Test-Path -LiteralPath (Join-Path $_.FullName "ffmpeg.exe")) } |
+    Sort-Object { $_.Name -ne "compositor-win32-x64-msvc" }, Name) | Select-Object -First 1
+  if ($c) { return $c.Name }
+  return ""
+}
+# 3.29 : la version de cette pièce, lue dans package-lock.json sans le convertir en entier : ce fichier a une entrée au nom
+# vide, que la conversion refuse, et l'installation s'arrêtait là au lieu de remettre la pièce. À défaut, la version du
+# moteur de rendu déjà installé (elles vont toujours ensemble). "" si on ne trouve ni l'une ni l'autre.
+function VersionCompositeur([string]$moteur) {
+  $v = ""
+  try { if ((Get-Content -LiteralPath (Join-Path $moteur "package-lock.json") -Raw) -match '"node_modules/@remotion/compositor-win32-x64-msvc":\s*\{\s*"version":\s*"([^"]+)"') { $v = $Matches[1] } } catch {}
+  if (-not $v) {
+    try {
+      $paquet = Get-Content -LiteralPath (Join-Path $moteur "node_modules\@remotion\renderer\package.json") -Raw
+      try { $v = "$(($paquet | ConvertFrom-Json).version)" } catch { $v = "" }
+      if (-not $v -and $paquet -match '"name":\s*"@remotion/renderer",\s*"version":\s*"([^"]+)"') { $v = $Matches[1] }
+    } catch {}
   }
-  if (-not $comp) { throw "le compositeur du moteur vidéo manque" }
-  foreach ($n in "ffmpeg", "ffprobe") { "@`"%~dp0..\..\moteur\node_modules\@remotion\$comp\$n.exe`" %*" | Set-Content -Encoding ASCII "$SYS\bin\$n.cmd" }
+  if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+-]*$') { return "" }
+  return $v
+}
+function RaccourcisFfmpeg([string]$comp) {
+  # un raccourci déjà bon n'est pas réécrit (pendant la mise à niveau des outils, Clap peut être en train de s'en servir)
+  foreach ($n in "ffmpeg", "ffprobe") {
+    $ligne = "@`"%~dp0..\..\moteur\node_modules\@remotion\$comp\$n.exe`" %*"; $deja = ""
+    try { if (Test-Path -LiteralPath "$SYS\bin\$n.cmd") { $deja = "$(Get-Content -LiteralPath "$SYS\bin\$n.cmd" -Raw)".Trim() } } catch {}
+    if ($deja -ne $ligne) { $ligne | Set-Content -Encoding ASCII "$SYS\bin\$n.cmd" }
+  }
   # le même raccourci pour le terminal de Claude (Git Bash), qui ne lance pas un .cmd tapé sans son extension
   foreach ($n in "ffmpeg", "ffprobe") { $sh = '#!/bin/sh' + "`n" + 'D="$(cd "$(dirname "$0")/../.." && pwd)"' + "`n" + ('exec "$D/moteur/node_modules/@remotion/{0}/{1}.exe" "$@"' -f $comp, $n) + "`n"; [IO.File]::WriteAllText("$SYS\bin\$n", $sh, (New-Object Text.UTF8Encoding $false)) }
-  Ok "FFmpeg (fourni par le moteur vidéo)"
-} else { Ok "FFmpeg de ton ordinateur" }
+}
+$comp = Compositeur "moteur"
+if (-not $comp -and -not $Outils) {
+  # un défaut connu de npm : la pièce propre à Windows (le compositeur, qui contient FFmpeg) n'est pas toujours installée
+  $v = VersionCompositeur "moteur"
+  if ($v) {
+    Info "Il manque une pièce du moteur vidéo : je la remets…"
+    $script:conseil = "internet"; $codeComp = 1
+    Push-Location moteur
+    $pat = Patience ""
+    try { npm install --no-save --silent --no-fund --no-audit --fetch-retries 5 --fetch-timeout 600000 "@remotion/compositor-win32-x64-msvc@$v"; $codeComp = $LASTEXITCODE } finally { FinPatience $pat; Pop-Location }
+    $comp = Compositeur "moteur"
+    if ($comp -or -not $codeComp) { $script:conseil = "" }
+  }
+}
+if ($comp) { RaccourcisFfmpeg $comp; Ok "FFmpeg (fourni par le moteur vidéo)" }
+elseif (-not $Outils) { throw "le compositeur du moteur vidéo manque" }
+if (-not $Outils) {
 if (-not (Test-Path moteur/public/sons/pop.wav)) { Push-Location outils; & $py sons.py ../moteur/public/sons | Out-Null; & $py musique_marche.py ../moteur/public/sons/marche.wav 120 | Out-Null; Pop-Location }
 if (-not (Test-Path moteur/public/musiques/liste.json)) { & $py outils/musiques.py moteur/public/musiques 120 | Out-Null }
 if (-not ((Test-Path moteur/public/sons/vent.wav) -and (Test-Path moteur/public/sons/vagues.wav))) { & $py outils/ambiances.py moteur/public/sons | Out-Null }
 New-Item -ItemType Directory -Force -Path donnees/musiques | Out-Null
 Ok "Bruitages et 6 musiques"
+}
 
 # ——— 5/6 Claude Code (et Git, dont il a besoin sous Windows) ———
-Etape 5 "Claude Code" "1 à 2 minutes"
+Etape 5 "Claude Code" "2 à 15 minutes selon ta connexion, environ 230 Mo la première fois"
 # 3.29 : Clap a son Git à lui, même quand l'ordinateur en a un (celui de l'ordinateur n'a pas toujours le terminal dont
 # Claude Code a besoin, et peut être désinstallé plus tard). Sa version est fixée, avec son empreinte : avant, la liste des
 # versions était demandée à GitHub, qui la refuse aux adresses qui la demandent trop (réseau d'entreprise, d'école, box
@@ -628,25 +878,41 @@ function PoserGit {
       if (-not $a -and $i -lt 3) { Start-Sleep -Seconds (3 * $i) }
     }
     if (-not $a) { throw "Git ne se télécharge pas" }
+    # 3.29 : jamais un programme qu'on ne peut pas contrôler. Avant, sans l'empreinte que GitHub donne avec le fichier, il
+    # était téléchargé et lancé quand même. Sans elle, il n'est ni téléchargé ni lancé : l'installation réessaie la version
+    # fixée, puis se sert du Git de l'ordinateur s'il y en a un, ou s'arrête en le disant.
+    $attendue = ""; if ("$($a.digest)" -match '^sha256:([0-9a-fA-F]{64})$') { $attendue = $Matches[1].ToLower() }
+    if (-not $attendue) { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue; throw "Git ne se télécharge pas (la version prévue n'est pas passée, et je ne peux pas contrôler celle que GitHub propose à la place)" }
     Telecharger $a.browser_download_url $exe
-    if ("$($a.digest)" -match '^sha256:([0-9a-fA-F]{64})$' -and (Somme $exe) -ne $Matches[1].ToLower()) { throw "le fichier de Git est abîmé" }
+    if ((Somme $exe) -ne $attendue) { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue; throw "le fichier de Git est abîmé" }
   }
   $script:conseil = ""
   if (Test-Path "$SYS\git") { Remove-Item -Recurse -Force "$SYS\git" }   # le reste d'une décompression coupée
-  $p = Start-Process -Wait -PassThru -WindowStyle Hidden -FilePath $exe -ArgumentList "-o`"$SYS\git`"", "-y"
+  $pat = Patience ""
+  try { $p = Start-Process -Wait -PassThru -WindowStyle Hidden -FilePath $exe -ArgumentList "-o`"$SYS\git`"", "-y" } finally { FinPatience $pat }
   Remove-Item $exe
   if ($p.ExitCode) { throw "Git ne se décompresse pas (code $($p.ExitCode))" }
 }
+# la mise à niveau des outils note ce qui n'était pas là avant elle (voir RetirerInacheves)
+$inacheves = @()
 $git = GitDeClap
+# Git : absent, ou là mais cassé (il va être refait) ; Claude Code : seulement s'il n'y a pas encore de dossier
+if ($Outils) {
+  if ($git -ne 0 -and $git -ne -2) { $inacheves += "git" }
+  if (-not (Test-Path -LiteralPath "$SYS\claude")) { $inacheves += "claude" }
+  NoterInacheves $SYS $inacheves
+}
 if ($git -ne 0 -and $git -ne -2) {
   Info "Git…"
   for ($essai = 1; $essai -le 2 -and $git -ne 0 -and $git -ne -2; $essai++) {
+    if ($Outils -and $essai -gt 1) { break }   # la mise à niveau n'insiste pas : elle réessaiera un autre jour
     try { PoserGit; $git = GitDeClap; $erreurGit = $null } catch { $erreurGit = $_; $git = -1 }
   }
   if ($git -ne 0 -and $git -ne -2) {
     if (Existe git) {
       # comme avant 3.29 : le Git de l'ordinateur ; celui de Clap, incomplet, est retiré pour que rien ne s'en serve
-      try { if (Test-Path "$SYS\git") { Remove-Item -Recurse -Force "$SYS\git" } } catch {}
+      # (pendant la mise à niveau, seul un dossier qu'elle a créé est retiré : voir RetirerInacheves)
+      if (-not $Outils) { try { if (Test-Path "$SYS\git") { Remove-Item -Recurse -Force "$SYS\git" } } catch {} }
       Info "Je n'ai pas pu installer le Git de Clap : je me sers de celui de ton ordinateur."
     }
     elseif ($erreurGit) { throw $erreurGit }
@@ -655,6 +921,7 @@ if ($git -ne 0 -and $git -ne -2) {
 }
 $script:conseil = ""
 if (Test-Path "$SYS\git\bin\bash.exe") { $env:CLAUDE_CODE_GIT_BASH_PATH = "$SYS\git\bin\bash.exe" }
+if ($Outils -and ($git -eq 0 -or $git -eq -2)) { $inacheves = @($inacheves | Where-Object { $_ -ne "git" }); NoterInacheves $SYS $inacheves }
 if ($git -eq 0) { Ok "Git" } elseif ($git -eq -2) { Info "Git est là (il met du temps à répondre : sans doute l'antivirus qui le regarde)." }
 # 3.29 : Claude Code (l'outil qui relie Clap à ton compte Claude) est toujours celui de Clap, dans son dossier, et il est
 # vérifié : avant, celui de l'ordinateur était repris tel quel (trop ancien, ou cassé), et un outil mal installé était dit
@@ -670,31 +937,59 @@ function ClaudeOrdinateur {
   } catch { return $false }
 }
 $cl = ClaudeDeClap; $codeNpm = 0
-for ($essai = 1; $essai -le 2 -and $cl -ne 0 -and $cl -ne -2; $essai++) {
+# pendant la mise à niveau, Clap tourne : s'il est lui-même en train de remettre cet outil (un dossier tout récent, encore
+# sans son programme), on ne lance pas une seconde installation dans le même dossier ; on vérifiera un autre jour
+$claudeOccupe = $false
+if ($Outils -and $cl -ne 0 -and $cl -ne -2 -and (Test-Path -LiteralPath "$SYS\claude") -and -not (Test-Path -LiteralPath $claudeCmd)) {
+  try { $claudeOccupe = ((Get-Item -LiteralPath "$SYS\claude").LastWriteTime -gt (Get-Date).AddMinutes(-30)) } catch {}
+}
+for ($essai = 1; $essai -le 2 -and $cl -ne 0 -and $cl -ne -2 -and -not $claudeOccupe; $essai++) {
+  if ($Outils -and $essai -gt 1) { break }   # la mise à niveau n'insiste pas : elle réessaiera un autre jour
   $script:conseil = "internet"
-  $pat = Patience ""
+  # 3.29 : la ligne qui patiente dit combien de Mo sont arrivés dans le dossier de l'outil (environ 160 Mo à télécharger)
+  $pat = Patience "$SYS\claude"
   try {
-    if ($essai -eq 1) { npm install -g --silent --no-fund --no-audit --prefix "$SYS\claude" "@anthropic-ai/claude-code"; $codeNpm = $LASTEXITCODE }
+    if ($essai -eq 1) { npm install -g --silent --no-fund --no-audit --fetch-retries 5 --fetch-timeout 600000 --prefix "$SYS\claude" "@anthropic-ai/claude-code"; $codeNpm = $LASTEXITCODE }
     else {
       # deuxième essai : dossier repris de zéro, et le programme d'installation du paquet lancé même si un réglage de npm sur l'ordinateur l'interdit
       try { if (Test-Path "$SYS\claude") { Remove-Item -Recurse -Force "$SYS\claude" } } catch {}
-      npm install -g --silent --no-fund --no-audit --ignore-scripts=false --prefix "$SYS\claude" "@anthropic-ai/claude-code"; $codeNpm = $LASTEXITCODE
+      npm install -g --silent --no-fund --no-audit --fetch-retries 5 --fetch-timeout 600000 --ignore-scripts=false --prefix "$SYS\claude" "@anthropic-ai/claude-code"; $codeNpm = $LASTEXITCODE
     }
   } finally { FinPatience $pat }
   $script:conseil = ""
   if ($codeNpm) { $cl = -1 } else { $cl = ClaudeDeClap }
 }
-if ($cl -eq 0) { Ok "Claude Code (la connexion à ton compte Claude se fera dans la page de Clap)" }
+if ($Outils -and ($cl -eq 0 -or $cl -eq -2)) { $inacheves = @($inacheves | Where-Object { $_ -ne "claude" }); NoterInacheves $SYS $inacheves }
+if ($cl -eq 0 -and $Outils) { Ok "L'outil qui relie Clap à ton compte Claude" }
+elseif ($cl -eq 0) { Ok "Claude Code (la connexion à ton compte Claude se fera dans la page de Clap)" }
 elseif ($cl -eq -2) { Info "L'outil qui relie Clap à ton compte Claude est là (il met du temps à répondre : sans doute l'antivirus qui le regarde). La connexion à ton compte se fera dans la page de Clap." }
+elseif ($claudeOccupe) { Info "Clap est en train de remettre lui-même l'outil qui le relie à ton compte Claude : je vérifierai un autre jour." }
 elseif (ClaudeOrdinateur) {
   # comme avant 3.29 : celui de l'ordinateur ; celui de Clap, cassé, est retiré pour que Clap ne tombe pas dessus
-  try { if (Test-Path "$SYS\claude") { Remove-Item -Recurse -Force "$SYS\claude" } } catch {}
+  if (-not $Outils) { try { if (Test-Path "$SYS\claude") { Remove-Item -Recurse -Force "$SYS\claude" } } catch {} }
   Info "Je n'ai pas pu installer l'outil qui relie Clap à ton compte Claude : je me sers de celui de ton ordinateur."
 }
 elseif ($codeNpm) { $script:conseil = "internet"; throw "Claude Code ne s'installe pas" }
 else { Info "L'outil qui relie Clap à ton compte Claude est installé, mais il ne répond pas à ma vérification (code $cl). Si la connexion à ton compte Claude ne marche pas dans Clap, écris-nous à shortsclap@gmail.com." }
 
 # ——— 6/6 La vérification et les icônes ———
+# 3.29 : Clap a-t-il bien tous ses outils à lui ? (Node, Git, Claude Code, le composant de Microsoft, les raccourcis FFmpeg) :
+# c'est ce que dit le numéro « outils » de pret.json. Un outil repris de l'ordinateur en secours ne compte pas : « Lancer
+# Clap » réessaiera de poser celui de Clap, un autre jour.
+$outilsComplets = ((NodeDeClap) -and ($git -eq 0 -or $git -eq -2) -and (Test-Path "$SYS\git\bin\bash.exe") -and ($cl -eq 0 -or $cl -eq -2) -and (Test-Path $claudeCmd) -and [bool]$script:runtimeOk -and (Test-Path "$SYS\bin\ffmpeg.cmd"))
+if ($Outils) {
+  # la mise à niveau s'arrête ici : ni vérification du moteur, ni icônes, ni ouverture de Clap (il tourne déjà)
+  RetirerInacheves $SYS
+  if ($outilsComplets) { NoterGeneration $SYS $GENERATION_OUTILS; Remove-Item -LiteralPath (Join-Path $SYS "outils-essai.txt") -Force -ErrorAction SilentlyContinue }
+  Write-Host ""
+  if ($outilsComplets) { Write-Host "  C'est fait : Clap a maintenant tous ses outils à lui. Cette fenêtre se ferme toute seule." -ForegroundColor Green }
+  else { Write-Host "  Il manque encore un outil : Clap continue de marcher comme avant, et je réessaierai un autre jour. Cette fenêtre se ferme toute seule." }
+  try { Stop-Transcript | Out-Null } catch {}
+  LacherVerrou
+  Start-Sleep -Seconds 6
+  if ($outilsComplets) { exit 0 }
+  exit 4
+}
 Etape 6 "Vérification et icônes" "1 à 2 minutes"
 & $py outils/comptes.py preparer | Out-Null; Ok "Ton premier compte"
 Info "Vérification du moteur vidéo (une vraie vidéo d'essai d'une seconde)…"
@@ -716,7 +1011,9 @@ else { Info "Pas d'icône Clap cette fois : pour ouvrir Clap, double-clique sur 
 if (Test-Path (Join-Path $SYS "fenetre-clap\Clap.exe")) { Ok "La fenêtre de Clap (avec son icône dans la barre des tâches)" }
 & $py outils/mise_a_jour.py --racine | Out-Null
 & attrib.exe +h +s "$CLAP" | Out-Null
-@{version = (Get-Content VERSION -Raw).Trim(); date = (Get-Date).ToString("s")} | ConvertTo-Json | Set-Content -Encoding UTF8 "$SYS\pret.json"
+@{version = (Get-Content VERSION -Raw).Trim(); date = (Get-Date).ToString("s"); outils = $(if ($outilsComplets) { $GENERATION_OUTILS } else { 0 })} | ConvertTo-Json | Set-Content -Encoding UTF8 "$SYS\pret.json"
+# un outil manque encore (repris de l'ordinateur en secours) : « Lancer Clap » réessaiera, mais pas aujourd'hui
+if ($outilsComplets) { Remove-Item -LiteralPath "$SYS\outils-essai.txt" -Force -ErrorAction SilentlyContinue } else { CompterEssaiOutils $SYS }
 try { Stop-Transcript | Out-Null; Copy-Item $JOURNAL (Join-Path $CLAP "donnees\installation.log") -Force } catch {}
 
 Write-Host ""
@@ -744,13 +1041,12 @@ exit 0
   # même quand Internet marchait (un antivirus qui filtre, un site en panne), et le client recommençait sans fin. On regarde
   # donc si Internet répond ; et à partir du deuxième arrêt au même endroit pour la même raison, on ne dit plus de
   # recommencer : on dit de nous écrire.
-  $genre = "autre"
-  if ($script:conseil -eq "decompresser") { $genre = "decompresser" }
-  elseif ($script:conseil -eq "disque") { $genre = "disque" }
-  elseif ($script:conseil -eq "arm10") { $genre = "arm10" }
-  elseif ($script:conseil -eq "runtime") { $genre = "runtime" }
-  elseif ($script:conseil -eq "internet" -or $msg -match "réseau|network|remote|distant|connect|résoudre|resolve|SSL|TLS|timed out|délai") { $genre = "internet"; try { if (InternetRepond) { $genre = "filtre" } } catch {} }
-  elseif ($msg -match "accès|access|denied|refusé|utilisé par un autre|being used") { $genre = "bloque" }
+  # 3.29 : et la place qui reste est mesurée de nouveau, avant tout le reste : un disque plein en route (pendant un
+  # téléchargement) était annoncé comme un blocage de l'antivirus ou une panne d'Internet. Voir GenreEchec.
+  $libreFin = $null
+  try { $ou = $DEST; if (-not $ou) { $ou = $env:USERPROFILE }; $libreFin = PlaceLibre $ou } catch {}
+  $genre = GenreEchec $script:conseil $msg $libreFin
+  if ($Outils) { EchecOutils $genre $msg $SYS }   # ne demande rien, ne laisse aucune fenêtre en attente, et sort (code 4)
   # combien de fois de suite l'installation s'est arrêtée à cette étape, pour cette raison
   $fois = 1
   try {
@@ -763,7 +1059,12 @@ exit 0
   Write-Host ""
   Write-Host "  Ça n'a pas marché à l'étape $script:etape." -ForegroundColor Red
   if ($genre -eq "decompresser") { Write-Host "  Décompresse d'abord le fichier téléchargé : clic droit sur le fichier .zip › « Extraire tout… », puis ouvre le dossier Clap et double-clique sur « Installer Clap »." }
-  elseif ($genre -eq "disque") { Write-Host "  Il faut environ 2,5 Go libres sur ton disque ($msg). Fais de la place, puis double-clique de nouveau sur « Installer Clap »." }
+  elseif ($genre -eq "disque") {
+    if ($script:conseil -eq "disque" -and $script:placeDite) { Write-Host "  Ton disque est presque plein : $($script:placeDite) pour installer Clap." }
+    elseif ($null -ne $libreFin) { Write-Host "  Ton disque est plein : il reste $(EnGo $libreFin) Go libres, et l'installation n'a pas pu continuer." }
+    else { Write-Host "  Ton disque est plein : l'installation n'a pas pu continuer." }
+    Write-Host "  Fais de la place (vide la corbeille, supprime ou déplace de gros fichiers dont tu n'as plus besoin), puis double-clique de nouveau sur « Installer Clap » : je reprends où je me suis arrêté."
+  }
   elseif ($genre -eq "arm10") { Write-Host "  Ton ordinateur a un processeur ARM et Windows 10 : Clap a besoin de Windows 11 sur ce type d'ordinateur. Mets Windows à jour (Paramètres › Windows Update), puis double-clique de nouveau sur « Installer Clap »." }
   elseif ($genre -eq "runtime") {
     Write-Host "  Il manque à ton Windows un composant de Microsoft dont la transcription a besoin, et je n'ai pas pu le poser moi-même."
@@ -796,5 +1097,5 @@ exit 0
   try { Stop-Transcript | Out-Null } catch {}
   Write-Host ""
   Read-Host "Appuie sur Entrée pour fermer" | Out-Null
-  exit 1
+  exit 3   # 3.29 : « arrêt déjà expliqué dans cette fenêtre » (« Installer Clap » ne rajoute alors aucun message)
 }

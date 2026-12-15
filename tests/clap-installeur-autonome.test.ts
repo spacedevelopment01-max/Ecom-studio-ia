@@ -22,16 +22,20 @@ describe("l'installeur autonome de Windows (« Installer Clap.bat »)", () => {
     expect(texte.split("::CLAP-ARCHIVE::").length).toBe(2);
     // cmd.exe ne cherche jamais d'étiquette dans le fichier, et la ligne qui lance l'installation sort elle-même
     expect(lignes.some((l) => /^\s*goto/i.test(l))).toBe(false);
-    // 3.29 : la sortie de l'archive est seule sur sa ligne ; la ligne suivante lance l'installation si elle a réussi (code 0),
-    // puis sort ; celle d'après sort si PowerShell a dit lui-même ce qui n'allait pas (code 7). Avant, les deux tenaient sur
-    // une ligne (« && »), et la fenêtre se fermait sans un mot quand PowerShell ne pouvait pas se lancer.
+    // 3.29 : une seule commande PowerShell sort l'archive dans un dossier à elle, lance l'installation et rend son code ; cmd
+    // garde ce code, sort sans un mot pour 0 (fini), 3 et 7 (l'installation a déjà dit elle-même ce qui n'allait pas), et pour
+    // tout autre code affiche quoi faire et attend. Avant, la fenêtre se fermait sans un mot quand PowerShell était bloqué.
     const k = lignes.findIndex((l) => l.startsWith("powershell"));
     const commande = lignes[k].match(/-Command "([^"]*)"$/)![1];
     expect(commande).not.toMatch(/[%"]/);
-    expect(lignes[k + 1]).toMatch(/^if "%ERRORLEVEL%"=="0" powershell [^&]*-File "%CLAP_TEMP%\\\.clap\\installer\.ps1" & .*& exit \/b$/);
-    expect(lignes[k + 2]).toMatch(/^if "%ERRORLEVEL%"=="7" .*& exit \/b$/);
+    expect(lignes[k + 1]).toBe('set "CLAP_CODE=%ERRORLEVEL%"');
+    expect(lignes.slice(k + 2, k + 5)).toEqual(['if "%CLAP_CODE%"=="0" exit /b 0', 'if "%CLAP_CODE%"=="3" exit /b 3', 'if "%CLAP_CODE%"=="7" exit /b 7']);
     // tout autre chemin finit par le « exit /b » de la fin, sans autre commande que des messages
-    for (const l of lignes.slice(k + 3, -3)) expect(l, l).toMatch(/^(echo\b.*|echo\..*|set "[A-Z_]+=[^"]*"|rmdir \/s \/q "%CLAP_TEMP%" 2>nul|pause)$/);
+    const suite = lignes.slice(k + 5, lignes.findIndex((l, i) => i > k && l === "exit /b"));
+    expect(suite.length).toBeGreaterThan(3);
+    for (const l of suite) expect(l, l).toMatch(/^(echo\b.*|echo\..*|pause)$/);
+    expect(suite.join("\n")).toContain("shortsclap@gmail.com");
+    expect(suite[suite.length - 1]).toBe("pause");
   });
 
   it("PowerShell retrouve l'archive exacte derrière le repère, même si elle contient des fins de ligne", () => {
