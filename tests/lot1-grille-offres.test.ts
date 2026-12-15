@@ -67,7 +67,7 @@ describe("Lot 1 — grille commerciale appliquée par le code", () => {
     expect(planAllowsSection(null, "catalog.hero")).toBe(false);
   });
 
-  it("publications 1/2/3 par jour, identités 2/3/4, vidéos 0/3/6 et campagnes 0/1/2 par mois, publicité dès le 2e, sections IA au 3e ; plus de calendrier ni de blog comptés par forfait", () => {
+  it("publications 1/2/3 par jour, identités 2/3/4, vidéos 0/3/6 et campagnes 0/1/2 par mois, publicité dès le 2e, sections IA au 3e ; calendrier 7/30/90 jours, plus de blog compté par forfait", () => {
     for (const id of PLAN_IDS) {
       const g = GRID[id];
       expect(PLANS[id].postsPerDay).toBe(g.posts);
@@ -75,7 +75,7 @@ describe("Lot 1 — grille commerciale appliquée par le code", () => {
       expect(PLANS[id].videosParMois).toBe(g.videosParMois);
       expect(PLANS[id].campaigns).toBe(g.campaigns);
       expect(PLANS[id].blog).toBe(g.blog);
-      expect(PLANS[id]).not.toHaveProperty("calendarDays");
+      expect(PLANS[id].calendarDays).toBe({ creer: 7, vendre: 30, dominer: 90 }[id]);
       expect(PLANS[id].quotas).not.toHaveProperty("blog");
       expect(PLANS[id].videos !== "none").toBe(g.videos);
       expect(planAllowsAds(id)).toBe(g.ads);
