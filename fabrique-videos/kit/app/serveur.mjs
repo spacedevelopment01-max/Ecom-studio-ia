@@ -13,6 +13,7 @@ import net from 'node:net';
 import {execFileSync, spawn, spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {creerLicence, raisonEchec} from './licence.mjs';
+import {acheteurValide, pageFacture} from './facture.mjs';
 import {installer as installerAlertes} from './notifier.mjs';
 import {creerRecettes} from './coffre.mjs';
 import * as ACCES from './acces.mjs';
@@ -4077,6 +4078,25 @@ Object.assign(routes, {
 	},
 	async 'POST /api/conditions'(req, res) { const {accord} = await corpsJson(req); const r = LIC.accepterConditions(accord); if (r.ok) { await chargerAuto(); await chargerModules(); } envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 	async 'POST /api/licence/verifier'(req, res) { await apresVerification(true); envoyer(res, 200, JSON.stringify(LIC.etat())); },
+	// 3.29 : « Mes factures » (Coulisses › Aide) : une facture par commande payée, lue par le service des licences ; ce que le
+	// client écrit pour être facturé reste sur son ordinateur (donnees/facture-client.json)
+	async 'POST /api/factures'(req, res) {
+		const r = await LIC.factures(); if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
+		ecrireJson(path.join(D, 'factures.json'), {vendeur: r.vendeur, factures: r.factures, acheteur: r.acheteur, le: new Date().toISOString()});
+		envoyer(res, 200, JSON.stringify({factures: r.factures.map((f) => ({numero: f.numero, commande: f.commande, date: f.date, total_ttc: f.total_ttc, titre: (f.lignes || []).map((l) => l.titre).join(', ')})),
+			autres: r.autres, panne: r.panne, client: json(path.join(D, 'facture-client.json'), null), acheteur: r.acheteur}));
+	},
+	async 'POST /api/factures/client'(req, res) {
+		const x = acheteurValide(await corpsJson(req)); if (!x.ok) return envoyer(res, 400, JSON.stringify({erreur: x.erreur}));
+		ecrireJson(path.join(D, 'facture-client.json'), x.acheteur); envoyer(res, 200, JSON.stringify({client: x.acheteur}));
+	},
+	async 'GET /facture'(req, res, u) {
+		const F = json(path.join(D, 'factures.json'), null), n = String(u.searchParams.get('n') || '');
+		const f = (F?.factures || []).find((x) => x.numero === n);
+		if (!f) return envoyer(res, 404, 'Facture introuvable : rouvre « Mes factures » dans Clap (Coulisses › Aide).', 'text/plain; charset=utf-8');
+		const a = json(path.join(D, 'facture-client.json'), null) || {nom: F.acheteur?.nom || F.acheteur?.email || ''};
+		envoyer(res, 200, pageFacture(F.vendeur, f, a), TYPES['.html']);
+	},
 	async 'POST /api/licence/liberer'(req, res) { const r = await LIC.liberer(); await chargerAuto(); envoyer(res, r.ok ? 200 : 400, JSON.stringify(r)); },
 });
 

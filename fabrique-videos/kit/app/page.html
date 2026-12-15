@@ -224,6 +224,8 @@ main { padding-bottom: 72px; overflow-x: clip; min-height: 70vh }
 .puce.vert { color: var(--vert); background: color-mix(in srgb, var(--vert) 12%, var(--surface)) }
 .panneau { background: var(--surface); border: 1px solid var(--trait); border-radius: 16px; padding: 18px; min-width: 0 }
 .panneau h2 { font-size: 19px; font-weight: 700 }
+ul.factures { list-style: none; display: grid; gap: 8px; margin-top: 10px }
+ul.factures li { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 12px }
 .panneau h3 { font-size: 16px; font-weight: 700 }
 .panneau .sous, p.sous { color: var(--doux); font-size: 14px; margin-top: 4px }
 label.ch { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--doux) }
@@ -913,6 +915,23 @@ const nomStyle = (id) => (sty(id) ? sty(id)[2] : id ? String(id) : '');
 const cat = (id) => CATEGORIES.find((c) => c[0] === id) || (clapEstLibre(id) ? (() => { const l = (E?.sujets_libres || []).find((x) => 'libre:' + x.id === id); return l ? [id, l.texte, 'Mon sujet à moi', 'libre'] : undefined; })() : undefined);
 const symbole = (id) => SYMBOLE[id] || (clapEstLibre(id) ? '✍️' : '');
 const NOM_OFFRE = {createur: 'Clap Créateur', pilote: 'Clap Pilote'};
+/** 3.29 : « Mes factures » : une par achat (Clap, le passage à Pilote, chaque nouveauté), faite à partir de la commande */
+const RAISON_SANS_FACTURE = {ancienne: 'commande de plus de 60 jours : écris-nous à contact@clapshorts.fr, je t’envoie sa facture', remboursee: 'commande remboursée ou annulée : pas de facture', non_payee: 'commande pas encore payée'};
+function panneauFactures() {
+	const F = G.factures, C = F?.client;
+	let s = '<div class="panneau"><h2>Mes factures</h2>';
+	if (!F) return s + `<p class="sous">Une facture pour chacun de tes achats : Clap, le passage à Pilote, chaque nouveauté.</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="facturesVoir">Voir mes factures</button></div></div>`;
+	const champ = (k, label, place, def) => `<label class="ch">${label}<input class="champ" data-g="fc_${k}" value="${h(val('fc_' + k, def ?? C?.[k] ?? ''))}" placeholder="${h(place)}" autocomplete="off"></label>`;
+	s += `<p class="sous">${C ? `Facturé à : <b>${h(C.nom)}</b>${C.ville ? ' · ' + h(C.ville) : ''}. Tu peux changer ces informations ci-dessous.` : 'Écris d’abord à quel nom faire tes factures : ton nom, ou celui de ta société.'}</p>
+		<details${C ? '' : ' open'}><summary class="note">${C ? 'Changer le nom ou l’adresse' : 'À quel nom ?'}</summary><div style="display:grid;gap:8px;margin-top:8px">
+		${champ('nom', 'Ton nom ou ta société', 'Ex. Studio Martin SARL', C ? undefined : F.acheteur?.nom || '')}${champ('adresse', 'Adresse', 'Ex. 12 rue des Lilas')}${champ('ville', 'Code postal et ville', 'Ex. 69003 Lyon')}${champ('pays', 'Pays', 'France', C?.pays || 'France')}${champ('tva', 'N° de TVA (si ta société en a un)', 'Ex. FR12 345678901')}
+		<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="facturesClient">Enregistrer</button></div></div></details>`;
+	if (!F.factures.length) s += `<p class="note">${F.autres?.length ? 'Aucune facture à faire pour l’instant.' : 'Je ne trouve encore aucune commande payée pour ta licence.'}</p>`;
+	else s += `<ul class="factures">${F.factures.map((f) => `<li><span><b>${h(f.titre)}</b> · ${h(new Date(f.date).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}))} · ${h(euros(f.total_ttc))}</span>${C ? `<a class="btn btn-ligne btn-petit" href="/facture?n=${encodeURIComponent(f.numero)}" target="_blank" rel="noopener">Ouvrir la facture</a>` : '<span class="note">écris d’abord le nom, au-dessus</span>'}</li>`).join('')}</ul>`;
+	for (const a of F.autres || []) s += `<p class="note">${h(a.commande)} : ${h(RAISON_SANS_FACTURE[a.raison] || 'pas de facture')}</p>`;
+	if (F.panne) s += '<p class="note">La boutique n’a pas répondu pour une de tes commandes : clique « Voir mes factures » de nouveau dans un moment.</p>';
+	return s + `<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="facturesVoir">Actualiser</button></div></div>`;
+}
 /** la page est ouverte sur le téléphone (même Wi-Fi, avec le code secret) : les clés, la licence et les réglages de
  *  l'ordinateur y sont « à faire sur l'ordinateur », et les décisions qui dépensent ou publient demandent « Oui / Non » */
 const surTel = () => E?.ici === 'telephone';
@@ -1607,6 +1626,10 @@ const A = {
 		delete G.sup_nom; compteChoisi = j.actif; garder('clap_compte', j.actif); for (const k of Object.keys(G)) delete G[k]; await charger(); aller('plateau'); dire(j.message); },
 	reprendreChaine: async (b) => { const j = await poster('/api/chaine/reprendre', {id: b.dataset.id}); if (j.erreur) return;
 		compteChoisi = j.actif; garder('clap_compte', j.actif); for (const k of Object.keys(G)) delete G[k]; await charger(); aller('plateau'); dire(j.message); },
+	facturesVoir: async () => { const j = await poster('/api/factures', {}); if (j.erreur) return; G.factures = j; afficher(true); },
+	facturesClient: async () => { const v = (k) => String(val('fc_' + k, G.factures?.client?.[k] ?? '') || '');
+		const j = await poster('/api/factures/client', {nom: v('nom') || G.factures?.acheteur?.nom || '', adresse: v('adresse'), ville: v('ville'), pays: v('pays') || 'France', tva: v('tva')});
+		if (j.erreur) return; G.factures = {...(G.factures || {factures: [], autres: []}), client: j.client}; dire('C’est noté : tes factures sont à ce nom.'); afficher(true); },
 	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
 	acheter: (b) => acheter(b.dataset.v, b.dataset.id),
 	creerTroupe: async () => { const j = await demander('troupe_voix', {}); if (!j.erreur) dire('Je crée ta troupe de voix : 2 femmes et 2 hommes, une voix par type de vidéo.'); },
@@ -3602,6 +3625,7 @@ function coulAide() {
 		<div class="rangee">${Li.offre !== 'pilote' && Li.passage_possible ? '<button type="button" class="btn btn-craie btn-petit" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button>' : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="licenceVerifier">Vérifier mes achats</button><button type="button" class="btn btn-ligne btn-petit" data-a="licenceLiberer">Retirer Clap de cet ordinateur</button></div>
 		<details><summary class="note">Une nouveauté ou le passage à Pilote acheté avec une autre adresse e-mail ?</summary><div class="rangee" style="margin-top:8px"><input class="champ" id="aj_commande" data-g="aj_commande" value="${h(G.aj_commande || '')}" autocomplete="off" placeholder="Numéro de commande (ex. #1002)" style="flex:1;min-width:160px"><input class="champ" id="aj_email" data-g="aj_email" value="${h(G.aj_email || '')}" type="email" autocomplete="email" placeholder="L’adresse e-mail de cette commande" style="flex:2;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="ajouterCommande">Ajouter</button></div></details>
 		${messageLicence ? `<p class="message ${messageLicence === ATTENTE_LICENCE ? '' : 'err'}">${h(messageLicence)}</p>` : ''}<p class="note">Clap marche sur 2 ordinateurs. Pour changer d’ordinateur, retire-le d’abord de l’ancien ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.</p></div>`;
+	if (Li.requise && Li.etat === 'ok' && !surTel()) s += panneauFactures();
 	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
 		<p class="sous">Si rien ne bouge longtemps : ${surTel() ? 'sur l’ordinateur, « Quitter Clap » (Coulisses › Aide)' : '« Quitter Clap » ci-dessous'}, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>

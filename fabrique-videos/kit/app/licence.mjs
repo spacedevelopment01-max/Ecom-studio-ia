@@ -208,6 +208,16 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 		ecrireJson(F, L); journal('commande ajoutée', numero(commande)); return {ok: true};
 	}
 
+	/** 3.29 : les factures de ses achats (une par commande payée), lues par le service des licences */
+	async function factures() {
+		const L = lireL(); if (!CONFIG || !L?.licence) return {erreur: 'Active d’abord Clap.'};
+		let r, j;
+		try { ({r, j} = await service('factures', {licence: L.licence, ordinateur: idService(L)})); }
+		catch (e) { return {erreur: echecAppel('factures', e).erreur}; }
+		if (!r.ok || !j.ok) return {erreur: j.erreur || 'Le service de licence ne répond pas comme il faut : réessaie dans un moment.'};
+		return {ok: true, vendeur: j.vendeur || null, factures: Array.isArray(j.factures) ? j.factures : [], autres: Array.isArray(j.autres) ? j.autres : [], panne: !!j.panne,
+			acheteur: {nom: L.nom || null, email: L.email || null}};
+	}
 	async function liberer() {
 		const L = lireL(); if (!CONFIG || !L?.licence) return {ok: true};
 		try { const {r} = await service('liberer', {licence: L.licence, ordinateur: idService(L)}); if (!r.ok) return {erreur: `Le service de licence a répondu ${r.status} : réessaie dans un moment.`}; }
@@ -246,5 +256,5 @@ export function creerLicence({RACINE, D, json, ecrireJson, journal}) {
 
 	/** pour le lien fixe du téléphone (app/partout.mjs) : l'adresse du service, la licence et cet ordinateur ; null sans licence */
 	const identite = () => { const L = lireL(); return CONFIG && API && L?.licence && L.empreinte === empreinte() ? {api: API, licence: L.licence, ordinateur: idService(L)} : null; };
-	return {CONFIG, identite, etat, activer, accepterConditions, verifier, ajouterCommande, liberer, urlAchat, modulesActifs, etatModule, cleRecettes, cleModule, sceauManquant};
+	return {CONFIG, identite, etat, activer, accepterConditions, verifier, ajouterCommande, factures, liberer, urlAchat, modulesActifs, etatModule, cleRecettes, cleModule, sceauManquant};
 }

@@ -87,6 +87,68 @@ async function commandes(env, q) {
 }
 async function commande(env, c) { const n = numero(c); if (!n) return null; return (await commandes(env, `name:#${n}`)).find((o) => numero(o.nom) === n) || null; }
 
+// ——— les factures (3.29) : une par commande payée, faite à partir de la commande de la boutique ———
+/** la société qui vend Clap, telle qu'elle s'écrit sur chaque facture (le propriétaire, 15 décembre 2026) */
+export const VENDEUR = {nom: 'CLAP SARL', adresse: ['ZA la Gare', '71460 Cormatin'], siren: '993 471 564', tva: 'FR76 993471564', email: 'contact@clapshorts.fr',
+	mentions: 'CLAP, SARL au capital de 1 000 € · RCS Bourg-en-Bresse 993 471 564 · TVA FR76 993471564'};
+const TAUX_TVA = 20;   // les prix de la boutique sont toutes taxes comprises
+const REQUETE_FACTURE = `query($q: String!) { orders(first: 5, query: $q) { nodes { name email cancelledAt displayFinancialStatus processedAt createdAt
+	currencyCode taxesIncluded paymentGatewayNames totalPriceSet { shopMoney { amount } }
+	lineItems(first: 30) { nodes { title sku quantity discountedTotalSet { shopMoney { amount } } taxLines { ratePercentage priceSet { shopMoney { amount } } } } } } } }`;
+const centimes = (x) => Math.round(Number(x || 0) * 100) / 100;
+/** une ligne de facture : hors taxes, TVA et toutes taxes comprises. La TVA est celle que la boutique a comptée ; si elle n'en
+ *  a compté aucune, elle est tirée du prix toutes taxes comprises (le prix affiché), à 20 %. */
+export function ligneFacture({titre, quantite, montant, tva, comprise}) {
+	const m = centimes(montant), t = centimes(tva);
+	if (t > 0) return comprise ? {titre, quantite, ht: centimes(m - t), tva: t, ttc: m} : {titre, quantite, ht: m, tva: t, ttc: centimes(m + t)};
+	const ht = centimes(m / (1 + TAUX_TVA / 100));
+	return {titre, quantite, ht, tva: centimes(m - ht), ttc: m};
+}
+/** la facture d'une commande payée, ou null (commande annulée, remboursée, pas encore payée) */
+export function factureDe(o) {
+	if (!o || o.cancelledAt || o.displayFinancialStatus !== 'PAID') return null;
+	const comprise = o.taxesIncluded !== false;
+	const lignes = (o.lineItems?.nodes || []).filter((l) => Number(l.quantity) > 0).map((l) => ligneFacture({titre: String(l.title || l.sku || 'Clap').slice(0, 120),
+		quantite: Number(l.quantity) || 1, montant: l.discountedTotalSet?.shopMoney?.amount, comprise,
+		tva: (l.taxLines || []).reduce((s, t) => s + Number(t.priceSet?.shopMoney?.amount || 0), 0)}));
+	if (!lignes.length) return null;
+	// une remise sur toute la commande (ou des frais) : une ligne de plus, pour que le total soit celui qui a été payé
+	const paye = centimes(o.totalPriceSet?.shopMoney?.amount ?? lignes.reduce((s, l) => s + l.ttc, 0));
+	const ecart = centimes(paye - lignes.reduce((s, l) => s + l.ttc, 0));
+	if (Math.abs(ecart) >= 0.01) lignes.push(ligneFacture({titre: ecart < 0 ? 'Remise' : 'Frais', quantite: 1, montant: ecart, tva: 0, comprise: true}));
+	const somme = (k) => centimes(lignes.reduce((s, l) => s + l[k], 0));
+	const n = numero(o.name);
+	return {numero: 'CLAP-' + n, commande: o.name, date: o.processedAt || o.createdAt, devise: o.currencyCode || 'EUR', lignes,
+		total_ht: somme('ht'), total_tva: somme('tva'), total_ttc: somme('ttc'), paiement: (o.paymentGatewayNames || []).join(', ') || null, email: o.email || null};
+}
+async function detailCommande(env, nom) {
+	const n = numero(nom); if (!n) return null;
+	const r = await fetch(`https://${env.BOUTIQUE}/admin/api/${env.VERSION_SHOPIFY || VERSION_SHOPIFY}/graphql.json`, {method: 'POST',
+		headers: {'Content-Type': 'application/json', 'X-Shopify-Access-Token': await jetonShopify(env)}, body: JSON.stringify({query: REQUETE_FACTURE, variables: {q: `name:#${n}`}})});
+	const j = await r.json().catch(() => ({}));
+	if (!r.ok || j.errors) throw new Error('shopify ' + r.status);
+	return (j.data?.orders?.nodes || []).find((o) => numero(o.name) === n) || null;
+}
+/** les factures de cette licence : une par commande payée. Une facture faite est gardée (elle ne change plus), même quand la
+ *  boutique ne montre plus la commande (plus de 60 jours). */
+async function factures(env, {licence, ordinateur}) {
+	const L = await lireL(env, licence);
+	if (!L || !L.ordinateurs.some((x) => x.id === ordinateur)) return [404, {erreur: 'Active d’abord Clap sur cet ordinateur.'}];
+	L.factures ||= {};
+	const autres = []; let neuve = false, panne = false;
+	for (const nom of Object.keys(L.connues || {}).sort().slice(0, 40)) {
+		if (L.factures[nom]) continue;
+		let o = null;
+		try { o = await detailCommande(env, nom); } catch { panne = true; continue; }
+		const f = factureDe(o);
+		if (f) { L.factures[nom] = f; neuve = true; }
+		else autres.push({commande: nom, raison: !o ? 'ancienne' : o.cancelledAt || /REFUND|VOID/.test(String(o.displayFinancialStatus)) ? 'remboursee' : 'non_payee'});
+	}
+	if (neuve) await garderL(env, L);
+	const liste = Object.values(L.factures).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+	return [200, {ok: true, vendeur: VENDEUR, factures: liste, autres, panne}];
+}
+
 // ——— les licences (rangées dans LICENCES, sous « lic:<commande de base> ») ———
 /** les commandes de cette licence, relues dans la boutique ; une commande qu'on ne voit plus (Shopify ne montre que les
  *  60 derniers jours sans autorisation spéciale) garde son dernier état connu */
@@ -300,7 +362,7 @@ export default {
 			const t = u.pathname.match(/^\/tel\/([^/]+)\/?$/); if (req.method === 'GET' && t) return await ouvrirTel(env, u, t[1]);
 			if (req.method !== 'POST') return ok(405, {erreur: 'Méthode refusée.'});
 			const corps = await req.json().catch(() => ({}));
-			const f = {'/activer': activer, '/verifier': verifier, '/liberer': liberer, '/ajouter': ajouter, '/tel': inscrireTel}[u.pathname];
+			const f = {'/activer': activer, '/verifier': verifier, '/liberer': liberer, '/ajouter': ajouter, '/tel': inscrireTel, '/factures': factures}[u.pathname];
 			if (!f) return ok(404, {erreur: 'Inconnu.'});
 			const [code, j] = await f(env, corps);
 			return ok(code, j);

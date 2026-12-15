@@ -46,7 +46,7 @@ export function origineOk(req, hotePartout = null) {
 
 /** réservé à l'ordinateur : les clés, la licence, la connexion au compte Claude, quitter, la fenêtre, la mise à jour, les
  *  nouveautés (leur clé), le démarrage avec l'ordinateur, la porte du téléphone elle-même, et les recettes de Claude */
-export const ORDINATEUR_SEULEMENT = new Set(['POST /api/cle', 'POST /api/licence', 'POST /api/licence/verifier', 'POST /api/licence/liberer',
+export const ORDINATEUR_SEULEMENT = new Set(['POST /api/cle', 'POST /api/licence', 'POST /api/licence/verifier', 'POST /api/licence/liberer', 'POST /api/factures', 'POST /api/factures/client', 'GET /facture',
 	'POST /api/quitter', 'POST /api/fenetre', 'GET /api/maj', 'POST /api/maj', 'POST /api/nouveautes/installer',
 	'POST /api/claude/connexion', 'POST /api/claude/code', 'POST /api/demarrage', 'POST /api/telephone', 'GET /api/recette']);
 export const A_FAIRE_SUR_L_ORDINATEUR = 'À faire sur l’ordinateur.';
