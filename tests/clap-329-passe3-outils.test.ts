@@ -71,6 +71,25 @@ print(json.dumps([a, b]))`));
     }
   });
 
+  it("(4e relecture) une clé collée avec un caractère inattendu : refusée avant tout appel, sans marque ni trace d'erreur", () => {
+    const r = dernier(py(VOIX() + `
+urllib.request.urlopen = repond
+res = []
+for k in ['sk_abcé123', 'sk_abc\u00a0123', 'sk_\u201cabc\u201d', 'sk_abc 123']:
+    os.environ['ELEVENLABS_API_KEY'] = k; res.append(lancer(D, '--oui'))
+os.environ['ELEVENLABS_API_KEY'] = 'sk_bonne-cle_123'; res.append(lancer(D, '--oui'))
+print(json.dumps(res))`));
+    for (const x of r.slice(0, 4)) {
+      expect(x.code).toBe(2);
+      expect(x.marque).toBe(false);
+      expect(x.appels).toBe(0);
+      expect(x.sortie).toContain("Clé ElevenLabs illisible : elle contient un caractère inattendu. Recolle-la dans la page (Coulisses › Argent et clés). Rien n'est payé.");
+    }
+    // une clé normale passe, comme avant : l'appel part (la doublure répond)
+    expect(r[4].appels).toBeGreaterThan(0);
+    expect(r[4].sortie).not.toContain("Clé ElevenLabs illisible");
+  });
+
   it("M1 : la marque ne s'efface que si rien n'est parti : une clé présente et une coupure, elle reste", () => {
     const r = dernier(py(VOIX() + `
 os.environ['ELEVENLABS_API_KEY'] = 'fausse-cle-d-essai'

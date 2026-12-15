@@ -266,6 +266,17 @@ describe("Clap 3.29 (3e relecture de la page) : le prix qui se fait attendre", (
     await o.A.recalculerPrix({ dataset: { id: "v" } });
     expect(o.appels.at(-1)).toEqual(["/api/prix-voix", { compte: "c", video: "v" }]);
   });
+  it("(4e relecture) une écriture que seul Clap voit (une traduction venue d'une autre chaîne) : pas de bouton que Clap refuserait", async () => {
+    const o = await ouvrir(avec([ecrite("v")], [], (e) => { e.ecriture_en_route = true; }));
+    const h = salle(o, "v");
+    expect(tete(h)).toContain("Je calcule le prix de sa voix dès que j’ai fini d’écrire sur cette chaîne.");
+    expect(bouton(h, "recalculerPrix")).toBe("");
+    const erreur = await ouvrir(avec([ecrite("v")], [{ type: "monter", video: "v", statut: "erreur", reponse: "Raté." }], (e) => { e.ecriture_en_route = true; }));
+    const g = salle(erreur, "v");
+    expect(bouton(g, "recalculerPrix")).toBe("");
+    expect(bouton(g, "reprendre")).toBe("");
+    expect(propre(g)).toContain("Je calcule le prix de sa voix dès que j’ai fini d’écrire sur cette chaîne.");
+  });
   it("pendant un vrai calcul, pas de bouton", async () => {
     const o = await ouvrir(avec([ecrite("v", { prix_calcul: true })]));
     expect(bouton(o.html("montage/v"), "recalculerPrix")).toBe("");

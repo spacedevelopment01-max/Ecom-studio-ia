@@ -253,7 +253,8 @@ const DUREE = 120000;
 // les dossiers jetables de ces essais sont retirés à la fin
 const JETABLES: string[] = [];
 const jetable = (prefixe: string) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), prefixe)); JETABLES.push(d); return d; };
-afterAll(() => { pause(400); for (const d of JETABLES) fs.rmSync(d, { recursive: true, force: true }); });
+// le ménage des faux Mac (des copies entières de Clap) peut dépasser les 10 s par défaut sur une machine chargée : il ne vérifie rien
+afterAll(() => { pause(400); for (const d of JETABLES) fs.rmSync(d, { recursive: true, force: true }); }, 120000);
 
 describe("les scripts de Mac restent lisibles par le bash 3.2 des Mac", () => {
   const scripts = ["installer.sh", "lanceurs/lanceur.sh", "lanceurs/mac/Lancer Clap.command"];

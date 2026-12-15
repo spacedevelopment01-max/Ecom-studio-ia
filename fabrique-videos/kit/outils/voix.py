@@ -62,6 +62,11 @@ def cle():
         f = RACINE / 'donnees' / 'cle-elevenlabs.txt'
         c = f.read_text(encoding='utf-8').strip() if f.exists() else ''
     if not c: print("Clé ElevenLabs absente : l'utilisateur la colle dans la page (Coulisses › Argent et clés)."); sys.exit(2)
+    # (quatrième relecture) une clé collée avec un caractère inattendu (lettre accentuée, espace insécable, guillemet courbe)
+    # faisait planter l'envoi après la pose de la marque « paiement en route » : la voix suivante était bloquée pour rien.
+    # Refusée ici, avant tout appel et toute marque : rien n'est parti, rien n'est payé.
+    if not all(33 <= ord(x) < 127 for x in c):
+        print("Clé ElevenLabs illisible : elle contient un caractère inattendu. Recolle-la dans la page (Coulisses › Argent et clés). Rien n'est payé."); sys.exit(2)
     return c
 # 3.03 : « Arrêter » ne coupe jamais une voix payée en route. Pendant chaque appel payant (et l'écriture de ce qu'il rend),
 # donnees/paiements/<pid>.json dit au serveur quelle demande paie : il attend la fin avant d'arrêter le travail.

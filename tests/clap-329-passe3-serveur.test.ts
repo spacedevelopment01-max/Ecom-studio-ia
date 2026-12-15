@@ -551,3 +551,9 @@ describe("Clap 3.29 (retour du correcteur des outils) : « Le son » dit quand l
   });
 });
 
+describe("Clap 3.29 (4e relecture) : la page sait quand Clap écrit encore sur la chaîne", () => {
+  it("l'état envoyé à la page porte ecriture_en_route, calculé comme le refus de « Calculer le prix »", () => {
+    expect(S).toContain("e.ecriture_en_route = ecritureEnRoute(c);");
+    expect(S).toContain("if (ecritureEnRoute(c)) return envoyer(res, 400, JSON.stringify({erreur: ECRITURE_EN_COURS}));");
+  });
+});

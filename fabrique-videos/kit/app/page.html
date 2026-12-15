@@ -1032,6 +1032,9 @@ const piloteNePaiePas = (v) => !!v.prix_secours || style3dImpossible(v.style)
 /** (troisième relecture) « rien n'est payé » était faux pour une vidéo dont la voix payante est déjà faite */
 const voixDejaPayee = (v) => !!v && !!(v.voix?.fichier || v.voix_disque) && clapPrix(v) !== 0;
 const rienPaye = (v) => voixDejaPayee(v) ? 'rien de plus n’est payé' : 'rien n’est payé';
+/** Clap écrit encore sur cette chaîne (le prix d'une voix ne se calcule qu'après) : ce que dit le serveur, qui voit aussi les
+ *  traductions venues d'une autre chaîne, ou à défaut les demandes de la chaîne */
+const ecritureEnRoutePage = () => E.ecriture_en_route === true || (E.demandes || []).some((d) => ['nouvelle_video', 'traduire', 'message'].includes(d.type) && clapPendante(d) && (d.statut === 'en_cours' || d.lancements > 0));
 /** un extrait payant de cette voix est déjà demandé : le bouton ne se reclique pas */
 const extraitEnRoute = (id) => (E.demandes || []).some((d) => d.type === 'extrait_voix' && d.voix === id && clapPendante(d));
 /** la pastille d'une carte : « À toi », « Pilote » (il s'en occupe), « Plafond atteint » ou « À revoir » */
@@ -2639,14 +2642,15 @@ function salleTournage(v, titre) {
 			// (troisième relecture) une vidéo à voix sans voix ni prix ne se « reprend » pas par un montage : on finit son écriture, ou
 			// on calcule le prix de sa voix
 			: v.ecriture_a_finir ? `<button type="button" class="btn btn-discret" data-a="finirEcriture" data-id="${h(v.id)}">Finir l’écriture · gratuit</button>`
-			: prixAttendu(v) && !v.voix && !v.voix_disque ? `<button type="button" class="btn btn-discret" data-a="recalculerPrix" data-id="${h(v.id)}">Calculer le prix de la voix</button>`
+			: prixAttendu(v) && !v.voix && !v.voix_disque ? (ecritureEnRoutePage() ? '' : `<button type="button" class="btn btn-discret" data-a="recalculerPrix" data-id="${h(v.id)}">Calculer le prix de la voix</button>`)
 			// (quatrième relecture) une vidéo en 3D que cet ordinateur ne monte pas : pas de montage que Clap refuse, la raison à la place
 			: ((v.texte || []).length || v.voix) && style3dImpossible(v.style) ? ''
 			: (v.texte || []).length || v.voix ? `<button type="button" class="btn btn-discret" data-a="reprendre" data-id="${h(v.id)}">Reprendre le tournage</button>`
 			: p1 ? `<button type="button" class="btn btn-discret" data-a="ouvrir" data-id="${h(p1.id)}">Ouvrir la partie 1</button>`
 			: `<button type="button" class="btn btn-discret" data-a="reessayerEcriture" data-id="${h(v.id)}">Réessayer l’écriture</button>`;
 		aFaire = sansTextes(v) ? 'Il manque les textes de publication.' : 'Cette vidéo s’est arrêtée en route.';
-		corps += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(messageCarte(err.reponse))}</div>` + (bouton ? `<div class="rangee">${bouton}</div>` : mot3dVideo(v));
+		corps += `<div class="message err"><b>Ça n’a pas marché.</b> ${h(messageCarte(err.reponse))}</div>` + (bouton ? `<div class="rangee">${bouton}</div>`
+			: style3dImpossible(v.style) ? mot3dVideo(v) : '<p class="note">Je calcule le prix de sa voix dès que j’ai fini d’écrire sur cette chaîne.</p>');
 	}
 	else if (libre && c === 0 && p1) {
 		// une partie de série s'écrit avec la partie 1 : pendant qu'elle s'écrit, rien à faire ; sinon, c'est elle qu'il faut relancer
@@ -2683,7 +2687,7 @@ function salleTournage(v, titre) {
 	if (p1Occupee) P.push('Cette partie s’écrit avec la partie 1 de la série : je m’en occupe.');
 	// 3.29 : jamais « rien à faire » seul devant un prix qui manque. (troisième relecture) « dans un instant » pouvait durer des
 	// heures quand Clap écrit encore sur la chaîne (le prix ne se calcule qu'après) : on le dit, et sinon on offre de le calculer
-	const ecritEncore = (E.demandes || []).some((d) => ['nouvelle_video', 'traduire', 'message'].includes(d.type) && clapPendante(d) && (d.statut === 'en_cours' || d.lancements > 0));
+	const ecritEncore = ecritureEnRoutePage();
 	if (libre && !enErreur && prixAttendu(v) && !v.ecriture_a_finir) {
 		P.push(ecritEncore ? 'Je calcule le prix de sa voix dès que j’ai fini d’écrire sur cette chaîne.' : 'Je calcule le prix de sa voix, le bouton arrive dans un instant.');
 		if (!ecritEncore && !corps && v.prix_calcul !== true && G.prix_recalcul !== v.id) corps += `<div class="rangee"><button type="button" class="btn btn-discret" data-a="recalculerPrix" data-id="${h(v.id)}">Calculer le prix maintenant</button></div>`;

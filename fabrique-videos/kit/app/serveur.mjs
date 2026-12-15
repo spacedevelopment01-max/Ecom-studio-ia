@@ -2125,6 +2125,9 @@ const routes = {
 		e.moteur = etatMoteur();
 		e.recettes = RECETTES.etat(); e.connexion = etatConnexion(); e.demarrage = etatDemarrage(); e.pilote_pret = pilotePret(c, e); e.adresse = ADRESSE; e.systeme = WIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 		let ecrit = null;   // une écriture est-elle en route sur la chaîne ? (regardé une seule fois, et seulement si une vidéo le demande)
+		// (quatrième relecture) la page le sait aussi : une traduction venue d'une autre chaîne ne se voit pas dans ses demandes, et
+		// la page offrait « Calculer le prix » que Clap refusait
+		e.ecriture_en_route = ecritureEnRoute(c);
 		for (const v of Object.values(e.videos || {})) {
 			if (!v.voix?.fichier) { const vd = voixSurDisque(c, v.id); if (vd) v.voix_disque = vd; }
 			if (prixEnCours.has(`${c}/${v.id}`)) v.prix_calcul = true;   // 3.29 : « Je calcule son prix… » n'est écrit que pendant un vrai calcul
