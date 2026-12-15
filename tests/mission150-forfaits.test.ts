@@ -2,7 +2,7 @@ import { describe,it,expect } from 'vitest';
 import { createUser } from '@/lib/auth';
 import { id,now,one,run } from '@/lib/db';
 import { grantProjectPlan,createSubscription } from './communication-choice-fixture';
-import { CALENDRIER_JOURS, PLANS, type PlanId } from '@/lib/plans';
+import { PLANS, type PlanId } from '@/lib/plans';
 import { FAMILY_LIBRARY } from '@/lib/theme/section-families';
 import { planAllowsTheme,planAllowsSection } from '@/lib/plan-entitlements';
 import { themeAllowed } from '@/lib/theme/theme-access';
@@ -15,9 +15,9 @@ import { createProjectWithSubscription } from '@/lib/project-billing';
 const fixture=async(plan:PlanId)=>{const user=await createUser(`droits150-${id()}@example.test`,'test-password-150','Test forfait');const pid=id();run('INSERT INTO projects(id,user_id,name,created_at,updated_at) VALUES(?,?,?,?,?)',pid,user.id,'Projet de test isolé',now(),now());const sub=grantProjectPlan(pid,plan);return{user,pid,sub};};
 let slotSeq=0;
 const slot=()=>{const sid=id(),at=now()+4*86400000+(++slotSeq)*60000;run('INSERT INTO call_slots(id,starts_at,ends_at,status,created_at) VALUES(?,?,?,?,?)',sid,at,at+3600000,'open',now());return sid;};
-it('grille unique TTC validée : 69/99/169, publications 1/2/3, sans calendrier ni blog comptés par forfait',()=>{
- expect(Object.values(PLANS).map(p=>[p.price.month,p.price.year,p.librarySections,p.postsPerDay,p.identites,p.videosParMois,p.campaigns])).toEqual([[69,690,8,1,2,0,0],[99,990,12,2,3,3,1],[169,1690,20,3,4,6,2]]);
- expect(Object.values(PLANS).some(p=>'calendarDays' in p||'blog' in p.quotas)).toBe(false);
+it('grille unique TTC validée : 69/99/169, publications 1/2/3, calendrier 7/30/90, sans blog compté par forfait',()=>{
+ expect(Object.values(PLANS).map(p=>[p.price.month,p.price.year,p.librarySections,p.postsPerDay,p.identites,p.videosParMois,p.campaigns,p.calendarDays])).toEqual([[69,690,8,1,2,0,0,7],[99,990,12,2,3,3,1,30],[169,1690,20,3,4,6,2,90]]);
+ expect(Object.values(PLANS).some(p=>'blog' in p.quotas)).toBe(false);
  // Mission #190 : plus de quota « N thèmes par famille » ; les thèmes sont ouverts par thème et par forfait (theme-rights.ts).
  expect(Object.values(PLANS).some(p=>'themes' in p)).toBe(false);
  expect(Object.values(PLANS).map(p=>p.quotas.aiVideos)).toEqual([0,0,0]);
@@ -90,7 +90,7 @@ it.each(['creer','vendre','dominer'] as const)('%s : horizon et fréquence contr
  const req={startDate:new Date(now()+86400000).toISOString().slice(0,10),days:1,perDay:5,timezone:'Europe/Paris',platforms:[{platform:'facebook' as const}]};
  const r=createPlanV2(loadProject(pid),req);expect(r.created).toBe(PLANS[plan].postsPerDay);
  const before=all('SELECT id FROM posts WHERE project_id=?',pid).length;
- expect(()=>createPlanV2(loadProject(pid),{...req,startDate:new Date(now()+(CALENDRIER_JOURS+2)*86400000).toISOString().slice(0,10)})).toThrow(/jours/);
+ expect(()=>createPlanV2(loadProject(pid),{...req,startDate:new Date(now()+(PLANS[plan].calendarDays+2)*86400000).toISOString().slice(0,10)})).toThrow(/jours/);
  expect(all('SELECT id FROM posts WHERE project_id=?',pid)).toHaveLength(before);
 });
 it('quota quotidien : approbation seule ne réserve pas un envoi ; adaptations et tentatives incertaines sont comptées sans doublon',async()=>{

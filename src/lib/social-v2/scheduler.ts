@@ -20,7 +20,7 @@ import { enqueue, PermanentError } from "../jobs";
 import { loadProject, notify } from "../projects";
 import { brainIssues } from "./brain-check";
 import { dispatchedPostsOn, planOfProject, planOfUserId, scheduledPostsOn } from "../plan-gates";
-import { PLANS, CALENDRIER_JOURS } from "../plans";
+import { PLANS } from "../plans";
 import { L } from "../i18n-server";
 import { connectionFor, markConnection, type PostRow } from "../social/publish";
 import { approvalValid, type PostRowV2 } from "./approval";
@@ -278,14 +278,14 @@ export function schedulePosts(ids: string[], gate: (postId: string) => { blockin
       refuse(g.blocking.join(" ; "));
       continue;
     }
-    // Calendrier de 90 jours pour tous ; publications programmées par jour selon le forfait (1, 2 ou 3).
+    // Forfait du projet : calendrier de 7, 30 ou 90 jours et 1, 2 ou 3 publications programmées par jour.
     const plan = planOfUserId(r.user_id, r.project_id);
     if (!plan) {
       refuse("projet sans forfait actif");
       continue;
     }
-    if (r.scheduled_at > now() + CALENDRIER_JOURS * 86_400_000 + 3_600_000) {
-      refuse(`au-delà des ${CALENDRIER_JOURS} jours du calendrier`);
+    if (r.scheduled_at > now() + PLANS[plan].calendarDays * 86_400_000 + 3_600_000) {
+      refuse(`au-delà des ${PLANS[plan].calendarDays} jours de calendrier du forfait`);
       continue;
     }
     if (scheduledPostsOn(r.project_id, r.scheduled_at, pid) >= PLANS[plan].postsPerDay) {
@@ -314,7 +314,7 @@ export function moveRefusal(projectId: string, postId: string, at: number): stri
   if (at < now() - 60_000) return "date passée : choisissez une date à venir";
   const plan = planOfProject(projectId);
   if (!plan) return null; // Découverte : brouillons de démonstration, rien ne peut être programmé.
-  if (at > now() + CALENDRIER_JOURS * 86_400_000 + 3_600_000) return `au-delà des ${CALENDRIER_JOURS} jours du calendrier`;
+  if (at > now() + PLANS[plan].calendarDays * 86_400_000 + 3_600_000) return `au-delà des ${PLANS[plan].calendarDays} jours de calendrier du forfait`;
   const r = one<{ status: string }>("SELECT status FROM posts WHERE id = ?", postId);
   if (r && ["approved", "scheduled", "paused"].includes(r.status) && scheduledPostsOn(projectId, at, postId, null, { includeApproved: true }) >= PLANS[plan].postsPerDay) return `déjà ${PLANS[plan].postsPerDay} publication(s) prévue(s) ce jour-là (limite du forfait)`;
   return null;
@@ -343,8 +343,8 @@ export function resumePosts(rows: { id: string; project_id: string; scheduled_at
       ? "projet sans forfait actif"
       : r.scheduled_at <= now()
         ? "date passée pendant la pause : choisissez une nouvelle date"
-        : r.scheduled_at > now() + CALENDRIER_JOURS * 86_400_000 + 3_600_000
-          ? `au-delà des ${CALENDRIER_JOURS} jours du calendrier`
+        : r.scheduled_at > now() + PLANS[plan].calendarDays * 86_400_000 + 3_600_000
+          ? `au-delà des ${PLANS[plan].calendarDays} jours de calendrier du forfait`
           : scheduledPostsOn(r.project_id, r.scheduled_at, r.id) >= PLANS[plan].postsPerDay
             ? `déjà ${PLANS[plan].postsPerDay} publication(s) programmée(s) ce jour-là (limite du forfait)`
             : null;

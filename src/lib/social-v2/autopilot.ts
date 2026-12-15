@@ -20,7 +20,7 @@ import { HttpError } from "../auth";
 import { L } from "../i18n-server";
 import { loadProject, notify, type Project } from "../projects";
 import { assertAutopublish, planOfProject } from "../plan-gates";
-import { PLANS, CALENDRIER_JOURS } from "../plans";
+import { PLANS } from "../plans";
 import { enqueue } from "../jobs";
 import { formatInTimeZone } from "date-fns-tz";
 import { createPlanV2, type FormatKind } from "./planner";
@@ -98,7 +98,7 @@ export function defaultConfig(p: Project): AutopilotConfig {
     autoKinds: ALL_KINDS,
     exclude: [],
     suspended: [],
-    horizonDays: Math.min(14, plan ? CALENDRIER_JOURS : 7),
+    horizonDays: Math.min(14, plan ? PLANS[plan].calendarDays : 7),
     produceDays: 3,
     paidCapEurWeek: 0,
     visual: "free",
@@ -142,7 +142,7 @@ export function saveSettings(p: Project, patch: Partial<AutopilotConfig>) {
   const maxPerDay = plan ? PLANS[plan].postsPerDay : 1;
   if (next.perDay > maxPerDay) throw new HttpError(402, L(`Votre forfait prévoit au plus ${maxPerDay} publication(s) par jour.`, `Your plan allows at most ${maxPerDay} post(s) per day.`), "plan_upgrade");
   next.perDay = Math.max(1, Math.round(next.perDay));
-  next.horizonDays = Math.max(1, Math.min(Math.round(next.horizonDays), plan ? CALENDRIER_JOURS : 7));
+  next.horizonDays = Math.max(1, Math.min(Math.round(next.horizonDays), plan ? PLANS[plan].calendarDays : 7));
   next.produceDays = Math.max(1, Math.min(Math.round(next.produceDays), 7));
   next.platforms = next.platforms.filter((x) => (PLATFORMS as readonly string[]).includes(x));
   next.suspended = next.suspended.filter((x) => (PLATFORMS as readonly string[]).includes(x));
@@ -240,7 +240,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
   // 1. Remplissage glissant : les prochains jours, dans le calendrier du forfait, sans jamais recréer une case.
   const tomorrow = formatInTimeZone(at + 24 * HOUR, c.timezone, "yyyy-MM-dd");
   const perDay = Math.min(c.perDay, PLANS[plan].postsPerDay);
-  const days = Math.min(c.horizonDays, CALENDRIER_JOURS - 1);
+  const days = Math.min(c.horizonDays, PLANS[plan].calendarDays - 1);
   const accounts = all<{ id: string; provider: string }>("SELECT id, provider FROM connections WHERE user_id = ? AND status = 'active'", p.userId);
   if (days > 0) {
     const r = createPlanV2(

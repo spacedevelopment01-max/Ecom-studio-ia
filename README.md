@@ -77,13 +77,14 @@ La grille vient d'un seul fichier, `src/lib/plans.ts` (prix TTC ; le budget IA i
 | Projets par abonnement | 1 | 1 | 1 |
 | Identités de marque proposées | 2 | 3 | 4 |
 | Publications en images par jour | 1 | 2 | 3 |
+| Calendrier des publications | 7 jours | 30 jours | 90 jours |
 | Vidéos par mois (Atelier et SINA, un seul compteur) | 0 | 3 | 6 |
 | Campagnes de publicité préparées par mois | 0 | 1 | 2 |
 | Budget d'IA | 50 % du prix HT le premier mois, puis 40 % | idem | idem |
 
 Sans prix de création ni engagement. Retirés le 15 décembre 2026 : les articles de blog comptés par mois (le blog reste
-compris avec Développer et Dominer, le budget d'IA décide), le calendrier de 7, 30 ou 90 jours selon le forfait (90 jours
-pour tous). L'appel de départ reste : 1 h à 60 € (Créer), 30 € (Développer), offert (Dominer), une seule fois par compte.
+compris avec Développer et Dominer, le budget d'IA décide). Le calendrier reste de 7, 30 et 90 jours selon le forfait.
+L'appel de départ reste : 1 h à 60 € (Créer), 30 € (Développer), offert (Dominer), une seule fois par compte.
 
 Découverte n'est pas un forfait : un compte gratuit visite le studio de démonstration sans rien créer. Un accès à une
 fonction ne promet jamais de générations illimitées : chaque création reste soumise au budget IA du projet.

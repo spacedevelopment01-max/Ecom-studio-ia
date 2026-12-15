@@ -83,8 +83,10 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   (15 décembre 2026 : « la formule à l'année je veux ») : 690 €, 990 € et 1 690 €, deux mois offerts ; chaque mois, le même
   budget d'IA que la formule au mois du même forfait. Le lot des forfaits est fait le 15 décembre 2026 sur la branche
   `claude/le-ciel` : le code applique ces prix et ces droits, depuis une seule source (`src/lib/plans.ts`), avec un seul
-  compteur de vidéos par mois pour l'Atelier et SINA ; retirés : les articles de blog comptés par mois, le calendrier de
-  7, 30 ou 90 jours (90 jours pour tous). **L'appel de départ est gardé** (15 décembre 2026 : « L'appel de départ est
+  compteur de vidéos par mois pour l'Atelier et SINA ; retirés : les articles de blog comptés par mois. **Le calendrier
+  de 7, 30 et 90 jours est gardé** (son « oui » au retour, 15 décembre 2026) ; sur les cartes, « Calendrier 7 jours · 1
+  publication par jour », « Calendrier 30 jours · 2 publications par jour », « Calendrier 90 jours · 3 publications par
+  jour ». **L'appel de départ est gardé** (15 décembre 2026 : « L'appel de départ est
   retiré ca je veux le garder ») : 1 h à 60 € pour Créer, 30 € pour Développer, offert pour Dominer, une seule fois par
   compte. **Le blog est gardé** (« on grade les blog ») : compris avec Développer et Dominer, sans nombre fixe d'articles,
   le budget d'IA décide ; leurs cartes portent « Articles de blog écrits par SINA » (son « oui »).

@@ -1,7 +1,7 @@
 import {serviceStrategyProject} from '../marketing-strategy';
 import { recordedContentStrategy, strategyContent } from "../strategy-consumption";
 import { planOfProject } from "../plan-gates";
-import { PLANS, CALENDRIER_JOURS } from "../plans";
+import { PLANS } from "../plans";
 /**
  * Social Media & Automatisation Engine V2 (phase 9A) — façade.
  *
@@ -51,7 +51,7 @@ export function projectAccounts(p: Project): { id: string; provider: string; nam
 export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "fr" | "en"; platforms?: Platform[]; maxDays?: number; maxPerDay?: number; planId?: string } = {}) {
   const ask = parseSocialAsk(text);
   const active=planOfProject(p.id);
-  if(active)o={...o,maxDays:Math.min(o.maxDays??Infinity,CALENDRIER_JOURS),maxPerDay:Math.min(o.maxPerDay??Infinity,PLANS[active].postsPerDay)};
+  if(active)o={...o,maxDays:Math.min(o.maxDays??Infinity,PLANS[active].calendarDays),maxPerDay:Math.min(o.maxPerDay??Infinity,PLANS[active].postsPerDay)};
   // Nombre par jour limité par le forfait (annoncé, jamais caché).
   if (o.maxPerDay && ask.perDay > o.maxPerDay) {
     ask.notes.push(`${ask.perDay} publications par jour demandées : limité à ${o.maxPerDay} par votre forfait`);
@@ -80,11 +80,11 @@ export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "
   // rolling horizon, especially around midnight in the project's timezone. Prepare only complete
   // days inside that same limit and explain the reduction; the planner/worker guards stay unchanged.
   if(active){
-    const cutoff=now()+CALENDRIER_JOURS*86400000+3600000;
+    const cutoff=now()+PLANS[active].calendarDays*86400000+3600000;
     const times=DEFAULT_SLOTS.slice(0,req.perDay);
     const available=publishingDates(req).filter(day=>times.every(time=>atZoned(day,time,tz)<=cutoff)).length;
     if(!available)throw new Error("La date de début dépasse l’horizon de programmation de votre forfait. Choisissez une date plus proche.");
-    if(available<ask.days){ask.notes.push(`${ask.days} jours demandés depuis la date de début : ${available} jours complets préparés dans l’horizon de ${CALENDRIER_JOURS} jours à l’avance du calendrier`);ask.days=available;req.days=available;}
+    if(available<ask.days){ask.notes.push(`${ask.days} jours demandés depuis la date de début : ${available} jours complets préparés dans l’horizon de ${PLANS[active].calendarDays} jours à l’avance de votre forfait`);ask.days=available;req.days=available;}
   }
   const r = createPlanV2(p, req, { planId: o.planId });
   const notes = [...ask.notes];

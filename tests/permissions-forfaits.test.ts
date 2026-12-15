@@ -76,12 +76,11 @@ describe("droits des forfaits, vérifiés côté serveur", async () => {
     expect(gates.assertAiSections(dominer.pid)).toBe("dominer");
   });
 
-  it("calendrier de 90 jours pour tous (15 décembre 2026) et 1 / 2 / 3 publications programmées par jour", async () => {
-    expect(PLANS.creer).not.toHaveProperty("calendarDays");
+  it("calendrier 7 / 30 / 90 jours et 1 / 2 / 3 publications programmées par jour", async () => {
+    expect([PLANS.creer.calendarDays, PLANS.vendre.calendarDays, PLANS.dominer.calendarDays]).toEqual([7, 30, 90]);
     expect([PLANS.creer.postsPerDay, PLANS.vendre.postsPerDay, PLANS.dominer.postsPerDay]).toEqual([1, 2, 3]);
     const creer = await projectWith("creer");
-    expect(() => gates.assertCalendarDays(null, creer.pid, 90)).not.toThrow();
-    expect(() => gates.assertCalendarDays(null, creer.pid, 91)).toThrow(/90 jours/);
+    expect(() => gates.assertCalendarDays(null, creer.pid, 8)).toThrow(/7 jours/);
     const dominer = await projectWith("dominer");
     expect(() => gates.assertCalendarDays(null, dominer.pid, 90)).not.toThrow();
     const day = Date.UTC(2031, 0, 15, 10);

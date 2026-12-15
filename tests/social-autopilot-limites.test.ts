@@ -116,8 +116,7 @@ describe("Autopilot V2 — structure éditoriale et limites", async () => {
     const busy = post(p.id, day(3), "scheduled");
     const moved = post(p.id, day(4), "approved");
     expect(() => editPostV2(p, moved, { scheduledAt: now() - 86_400_000 })).toThrow(/passée/);
-    // Le calendrier va jusqu'à 90 jours pour tous (15 décembre 2026).
-    expect(() => editPostV2(p, moved, { scheduledAt: day(95) })).toThrow(/90 jours/);
+    expect(() => editPostV2(p, moved, { scheduledAt: day(20) })).toThrow(/7 jours/);
     expect(() => editPostV2(p, moved, { scheduledAt: day(3, 15) })).toThrow(/1 publication/);
     expect(one<{ scheduled_at: number }>("SELECT scheduled_at FROM posts WHERE id = ?", moved)!.scheduled_at).toBe(day(4));
     // Un brouillon peut se poser un jour déjà occupé (il sera contrôlé à la programmation) ; un jour libre est accepté.

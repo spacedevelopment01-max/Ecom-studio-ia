@@ -27,7 +27,7 @@ import { notify, type Project } from "../projects";
 import { mailConfigured, sendMail } from "../mail";
 import { assetUrl, getAsset } from "../library";
 import { planOfProject } from "../plan-gates";
-import { PLANS, CALENDRIER_JOURS } from "../plans";
+import { PLANS } from "../plans";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
 import { latestVideo } from "../video-v2/store";
 import { isAutoUsable } from "../quality/usable";
@@ -272,6 +272,7 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   if (!plan) throw new HttpError(402, L("Ce projet n'a pas de forfait actif.", "This project has no active plan."), "plan_required");
   const rights = PLANS[plan];
   if (!(CALENDAR_DAYS as readonly number[]).includes(req.days)) throw new HttpError(400, L("Durée possible : 7, 15 ou 30 jours.", "Possible length: 7, 15 or 30 days."));
+  if (req.days > rights.calendarDays) throw new HttpError(402, L(`Ton forfait permet un calendrier de ${rights.calendarDays} jours au plus.`, `Your plan allows a calendar of up to ${rights.calendarDays} days.`), "plan_calendar_days");
   const warnings: string[] = [];
   let perDay = Math.max(1, Math.min(5, Math.round(req.perDay)));
   if (perDay > rights.postsPerDay) {
@@ -283,7 +284,7 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   const startDate = req.startDate ?? ymdPlus(today, 1);
   if (!validYmd(startDate)) throw new HttpError(400, L("Date de début invalide (AAAA-MM-JJ).", "Invalid start date (YYYY-MM-DD)."));
   if (startDate < today) throw new HttpError(400, L("Cette date est passée : choisis une date à venir.", "This date is in the past: pick an upcoming date."));
-  if (ymdPlus(startDate, req.days - 1) > ymdPlus(today, CALENDRIER_JOURS)) throw new HttpError(400, L(`Le calendrier va jusqu'à ${CALENDRIER_JOURS} jours à l'avance : commence plus tôt ou raccourcis le calendrier.`, `The calendar goes up to ${CALENDRIER_JOURS} days ahead: start earlier or shorten the calendar.`), "plan_calendar_days");
+  if (ymdPlus(startDate, req.days - 1) > ymdPlus(today, rights.calendarDays)) throw new HttpError(402, L(`Ton forfait prévoit jusqu'à ${rights.calendarDays} jours à l'avance : commence plus tôt ou raccourcis le calendrier.`, `Your plan plans up to ${rights.calendarDays} days ahead: start earlier or shorten the calendar.`), "plan_calendar_days");
   const times = slotTimes(perDay, req.times);
   const sources = publicationSources(p);
   const known = [...new Set(sources.units.flatMap((u) => u.posts.map((x) => x.network as Platform)))];
@@ -468,7 +469,7 @@ export function moveEntry(p: Project, entryId: string, ymd: string, o: { time?: 
     const when = atZoned(ymd, time, tz);
     if (when <= at) throw new HttpError(400, L("Cette date est passée : choisis une date à venir.", "This date is in the past: pick an upcoming date."));
     const plan = planOfProject(p.id);
-    if (plan && ymd > ymdPlus(todayOf(tz, at), CALENDRIER_JOURS)) throw new HttpError(400, L(`Le calendrier va jusqu'à ${CALENDRIER_JOURS} jours à l'avance.`, `The calendar goes up to ${CALENDRIER_JOURS} days ahead.`), "plan_calendar_days");
+    if (plan && ymd > ymdPlus(todayOf(tz, at), PLANS[plan].calendarDays)) throw new HttpError(402, L(`Ton forfait prévoit jusqu'à ${PLANS[plan].calendarDays} jours à l'avance.`, `Your plan plans up to ${PLANS[plan].calendarDays} days ahead.`), "plan_calendar_days");
     const group = (o.wholeUnit ?? true) ? cal.entries.filter((x) => x.unit === e.unit && x.status === "a_publier") : [e];
     for (const g of group) {
       const clash = cal.entries.find((x) => x.unit !== g.unit && x.ymd === ymd && x.network === g.network);

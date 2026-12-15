@@ -11,9 +11,9 @@
  * FORFAITS VALIDÉS PAR LE PROPRIÉTAIRE (« Oui je valide comme ça », puis le 15 décembre 2026 « oui » au lot des forfaits et
  * « la formule à l'année je veux ») : 69 €, 99 € et 169 € TTC par mois, ou 690 €, 990 € et 1 690 € à l'année (2 mois
  * offerts), sans prix de création ni engagement ; 2, 3 et 4 identités proposées ; 1, 2 et 3 publications en images par
- * jour ; 0, 3 et 6 vidéos par mois (un seul compteur, Atelier et SINA) ; 0, 1 et 2 campagnes préparées par mois.
- * Retirés le 15 décembre 2026 : les articles de blog comptés par mois, le calendrier de 7, 30 ou 90 jours selon le
- * forfait, l'appel de départ (60 €, 30 € ou offert), les directions artistiques (1, 3, 5).
+ * jour, sur un calendrier de 7, 30 et 90 jours ; 0, 3 et 6 vidéos par mois (un seul compteur, Atelier et SINA) ; 0, 1 et 2
+ * campagnes préparées par mois ; l'appel de départ (60 €, 30 € ou offert) ; le blog avec Développer et Dominer, sans nombre
+ * fixe. Retirés le 15 décembre 2026 : les articles de blog comptés par mois, les directions artistiques (1, 3, 5).
  */
 
 export type PlanId = "creer" | "vendre" | "dominer";
@@ -60,6 +60,8 @@ export type Plan = {
   ads: "none" | "essential" | "advanced" | "full";
   seo: "essential" | "advanced" | "full";
   /** Publications en images programmées par jour (au plus). */
+  /** Jours de calendrier de publications (7, 30 ou 90 : gardé le 15 décembre 2026). */
+  calendarDays: number;
   postsPerDay: number;
   autopublish: boolean;
   /** Automatisations marketing : essentielles, intermédiaires, avancées. */
@@ -102,6 +104,7 @@ export const PLANS: Record<PlanId, Plan> = {
     pageModels: false,
     ads: "none",
     seo: "essential",
+    calendarDays: 7,
     postsPerDay: 1,
     autopublish: true,
     automation: "essential",
@@ -137,6 +140,7 @@ export const PLANS: Record<PlanId, Plan> = {
     pageModels: true,
     ads: "essential",
     seo: "advanced",
+    calendarDays: 30,
     postsPerDay: 2,
     autopublish: true,
     automation: "intermediate",
@@ -171,6 +175,7 @@ export const PLANS: Record<PlanId, Plan> = {
     pageModels: true,
     ads: "full",
     seo: "full",
+    calendarDays: 90,
     postsPerDay: 3,
     autopublish: true,
     automation: "advanced",
@@ -190,10 +195,6 @@ export const TOPUP_PRICE_EUR = 10;
 /** Un projet par abonnement, identique aux trois niveaux. Les anciens projets ne sont jamais supprimés. */
 export const PROJECTS_PER_SUBSCRIPTION = 1;
 export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
-
-/** Le calendrier des publications va jusqu'à 90 jours à l'avance, quel que soit le forfait (plus de calendrier de 7, 30
- * ou 90 jours selon le forfait depuis le 15 décembre 2026). */
-export const CALENDRIER_JOURS = 90;
 
 /** Thèmes entièrement sur mesure par compte et par mois, forfait Dominer (garde-fou : chaque thème mobilise beaucoup d'IA). */
 export const CUSTOM_THEMES_PER_MONTH = 2;

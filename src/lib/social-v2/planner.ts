@@ -24,7 +24,7 @@ import { BANKS, roleAsPillar, rolesFor, weekdayOf, weekIndex, type Goal, type Ro
 import { remember as rememberUse, usedHooks, usesOf } from "./memory";
 import { fold } from "../seo-v2/lang";
 import { planOfProject } from "../plan-gates";
-import { PLANS, CALENDRIER_JOURS } from "../plans";
+import { PLANS } from "../plans";
 import { commercialCta } from "./creative-contract";
 
 export type FormatKind = "image" | "carousel" | "video" | "text";
@@ -155,13 +155,13 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
   if (capped) req = { ...req, perDay: capped };
   if(forfait){
     const span=publishingDates(req).length;
-    if(span>CALENDRIER_JOURS)throw new Error(`Le calendrier va jusqu’à ${CALENDRIER_JOURS} jours de programmation IA. Réduisez la période.`);
+    if(span>PLANS[forfait].calendarDays)throw new Error(`Votre forfait permet ${PLANS[forfait].calendarDays} jours de programmation IA. Réduisez la période.`);
   }
   const facts = verifiedFacts(p);
   const days = publishingDates(req).length;
   const strategy = socialStrategy(p, { lang, platforms: req.platforms.map((x) => x.platform), startDate: req.startDate, days, perDay: req.perDay, facts });
   const { slots, warnings } = planSlots(req, strategy);
-  if(forfait&&slots.some(s=>s.at>now()+CALENDRIER_JOURS*86400000+3600000))throw new Error(`Le calendrier programme jusqu’à ${CALENDRIER_JOURS} jours à l’avance.`);
+  if(forfait&&slots.some(s=>s.at>now()+PLANS[forfait].calendarDays*86400000+3600000))throw new Error(`Votre forfait programme jusqu’à ${PLANS[forfait].calendarDays} jours à l’avance.`);
   if (capped) warnings.unshift(lang === "en" ? `limited to ${capped} post(s) per day by your plan` : `limité à ${capped} publication(s) par jour par votre forfait`);
   if (slots.length > 1000) throw new Error("plus de 1000 publications : raccourcissez la période");
   // Questions des clients (recherche SEO V2, hypothèses) : matière des piliers « questions » et « pédagogie ».

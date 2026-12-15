@@ -2,7 +2,7 @@ import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
 import { aiActiveFor } from "@/lib/ai/access";
 import { planOfProject, requirePlan } from "@/lib/plan-gates";
-import { PLANS, CALENDRIER_JOURS } from "@/lib/plans";
+import { PLANS } from "@/lib/plans";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { autopilotLog, CONSENT_TEXT, disableAutopilot, enableAutopilot, getSettings, pauseAll, runAutopilot, saveSettings, SUGGESTED_SLOTS } from "@/lib/social-v2/autopilot";
 import { networkStatuses } from "@/lib/social-v2/networks";
@@ -20,7 +20,7 @@ function view(p: Parameters<typeof getSettings>[0]) {
     week: weekPreview(s.config.perDay, s.config.goal, s.config.commercial, s.config.language),
     settings: s,
     networks: networkStatuses(p),
-    limits: plan ? { plan, perDay: PLANS[plan].postsPerDay, calendarDays: CALENDRIER_JOURS, autopublish: PLANS[plan].autopublish } : null,
+    limits: plan ? { plan, perDay: PLANS[plan].postsPerDay, calendarDays: PLANS[plan].calendarDays, autopublish: PLANS[plan].autopublish } : null,
     consentText: CONSENT_TEXT,
     suggestedSlots: SUGGESTED_SLOTS,
     memory: memorySummary(p.id),

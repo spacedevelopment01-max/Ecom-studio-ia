@@ -151,11 +151,14 @@ Accord écrit du propriétaire : « oui », puis « la formule à l'année je ve
 - **Identités** : 2, 3 et 4, déjà appliquées ; elles sont maintenant lues dans la même source. L'ancien champ
   « directions artistiques » (1, 3 et 5) ne servait plus : retiré.
 - **Retirés** : les articles de blog comptés par mois (le blog reste compris avec Développer et Dominer, le budget d'IA
-  décide), le calendrier de 7, 30 ou 90 jours selon le forfait (90 jours pour tous).
+  décide).
 - **Gardés après coup** (15 décembre 2026) : l'appel de départ (« L'appel de départ est retiré ca je veux le garder ») est
   remis exactement comme avant le lot (1 h à 60 €, 30 € ou offert, mêmes réservations, mêmes règles, même texte, sa ligne
   sur les cartes) ; le blog (« on grade les blog ») reste compris avec Développer et Dominer sans nombre fixe, et leurs
-  cartes portent « Articles de blog écrits par SINA » (son « oui »).
+  cartes portent « Articles de blog écrits par SINA » (son « oui ») ; le calendrier de 7, 30 et 90 jours selon le forfait
+  (j'avais mis 90 jours pour tous sans son accord ; son « oui » au retour), écrit sur les cartes « Calendrier 7 jours · 1
+  publication par jour », « Calendrier 30 jours · 2 publications par jour », « Calendrier 90 jours · 3 publications par
+  jour ».
 - **Les cartes** : le prix, « Sans engagement », « Sans prix de création », « Ton site sur mesure, et SINA chaque jour »,
   les identités, les publications, les vidéos et les campagnes, puis le blog (Développer et Dominer) et l'appel de départ ;
   une ligne à zéro n'est pas écrite, comme sur l'ébauche.

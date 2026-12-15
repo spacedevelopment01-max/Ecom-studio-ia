@@ -140,23 +140,21 @@ it.each([{ brand: 'Pli', name: 'Tablier Lin', summary: 'Un tablier en lin nature
     expect(result.settings.type_heading_font).toBe('cormorant_n5');
     expect(result.meta!.adaptation!.status).toBe('partial');
 });
-// Depuis le 15 décembre 2026, le calendrier va jusqu'à 90 jours pour tous les forfaits : une demande de 120 jours est
-// ramenée aux jours complets de l'horizon, quel que soit le fuseau.
-it.each([{ zone: 'Europe/Paris', days: 89 }, { zone: 'Pacific/Kiritimati', days: 90 }])('horizon réel en $zone : préparation utile, garde de $days jours inchangée', async ({ zone, days }) => {
+it.each([{ zone: 'Europe/Paris', days: 6 }, { zone: 'Pacific/Kiritimati', days: 7 }])('horizon réel en $zone : préparation utile, garde de $days jours inchangée', async ({ zone, days }) => {
     const f = await clientFixture({ incomplete: true, plan: 'creer' });
     const { saveSettings } = await import('@/lib/projects');
     saveSettings(f.pid, { ...loadProject(f.pid).settings, timezone: zone });
     const at = Date.parse('2026-10-20T23:30:00Z'), clock = vi.spyOn(Date, 'now').mockReturnValue(at);
     try {
         const { planFromAsk } = await import('@/lib/social-v2/engine');
-        const r = fr(() => planFromAsk(loadProject(f.pid), 'Prépare 120 jours avec une publication par jour'));
+        const r = fr(() => planFromAsk(loadProject(f.pid), 'Prépare 30 jours avec une publication par jour'));
         expect(r.request.days).toBe(days);
         const rows = all<{
             scheduled_at: number;
         }>('SELECT scheduled_at FROM posts WHERE project_id=?', f.pid);
         expect(rows.length).toBeGreaterThan(0);
-        expect(rows.every(x => x.scheduled_at <= at + 90 * 86400000 + 3600000)).toBe(true);
-        if (days < 90)
+        expect(rows.every(x => x.scheduled_at <= at + 7 * 86400000 + 3600000)).toBe(true);
+        if (days < 7)
             expect(r.notes.join(' ')).toContain('jours complets préparés');
     }
     finally {

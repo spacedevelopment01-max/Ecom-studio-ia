@@ -50,7 +50,8 @@ export function planLines(p: Plan, t: TFn, _rights?: ThemeRights | null): Line[]
     { text: t("Sans prix de création", "No set-up fee") },
     { text: t("Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day") },
     { text: <><b className="font-semibold">{t(n(p.identites, "identité", "identités"), n(p.identites, "identity", "identities"))}</b>{t(" de marque proposées", " proposed for your brand")}</> },
-    { text: <><b className="font-semibold">{t(n(p.postsPerDay, "publication", "publications"), n(p.postsPerDay, "post", "posts"))}</b>{t(" en image par jour", " with an image per day")}</> },
+    // L'écriture d'avant le lot, avec les nouveaux nombres (accord du propriétaire du 15 décembre 2026).
+    { text: t(`Calendrier ${p.calendarDays} jours · ${n(p.postsPerDay, "publication", "publications")} par jour`, `${p.calendarDays}-day calendar · ${n(p.postsPerDay, "post", "posts")} per day`) },
   ];
   if (p.videosParMois > 0) lines.push({ text: <><b className="font-semibold">{t(n(p.videosParMois, "vidéo", "vidéos"), n(p.videosParMois, "video", "videos"))}</b>{t(" par mois", " per month")}</> });
   if (p.campaigns > 0) lines.push({ text: <><b className="font-semibold">{t(n(p.campaigns, "campagne", "campagnes"), n(p.campaigns, "campaign", "campaigns"))}</b>{t(p.campaigns > 1 ? " de publicité préparées par mois" : " de publicité préparée par mois", " of ads prepared per month")}</> });

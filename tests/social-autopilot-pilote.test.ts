@@ -63,8 +63,7 @@ describe("Autopilot V2 — pilote", async () => {
     const p = await project("creer");
     expect(() => ap.saveSettings(p, { perDay: 3 })).toThrow(/au plus 1/);
     const s = ap.saveSettings(p, { active: true, perDay: 1, horizonDays: 60, platforms: ["instagram"] });
-    // Le calendrier va jusqu'à 90 jours pour tous les forfaits (lot des forfaits, 15 décembre 2026).
-    expect(s.config.horizonDays).toBe(60);
+    expect(s.config.horizonDays).toBe(7);
     expect(s.autopilot).toBe(false);
     const { deps } = mockSocialDeps();
     await fr(() => ap.runAutopilot(p, deps));
