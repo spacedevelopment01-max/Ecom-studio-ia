@@ -290,8 +290,9 @@ export async function webResearch(call: { userId: string; projectId: string | nu
     if (p.unit !== "tokens" || s.unit !== "call") throw new Error("tarifs incohérents");
     // Chaque part à son vrai prix : la lecture en mémoire (0,05 fois chez Sonnet et Opus 5.5), l'écriture (1,25 fois).
     const lu = r.usage.cached, ecrit = r.usage.written ?? 0, plein = Math.max(0, r.usage.input - lu - ecrit);
-    const entree = provider === "anthropic" ? plein + ecrit * CACHE_WRITE_RATIO + lu * cacheReadRatio(model) : r.usage.input;
-    costMicro = Math.round(((entree * p.inputPerM + r.usage.output * p.outputPerM) / 1e6 + r.searches * s.perCall) * usdToEur() * EUR);
+    const cache = provider === "anthropic" ? p.inputPerM * cacheReadRatio(model) : p.cachedInputPerM ?? p.inputPerM;
+    const entreeUSD = (plein + ecrit * CACHE_WRITE_RATIO) * p.inputPerM + lu * cache;
+    costMicro = Math.round(((entreeUSD + r.usage.output * p.outputPerM) / 1e6 + r.searches * s.perCall) * usdToEur() * EUR);
     const b = recordUsage({ userId: call.userId, projectId: call.projectId, jobId: call.jobId, task, provider, model, unit: "tokens", inputUnits: r.usage.input, outputUnits: r.usage.output, quantity: r.searches, costMicro, estimated: false, idempotencyKey: call.usageKey }, { reservationId: reservation });
     recordCall({ ...trace, servedModel: r.model, inputTokens: Math.max(0, r.usage.input - r.usage.cached), cacheReadTokens: r.usage.cached, cacheWriteTokens: r.usage.written ?? 0, outputTokens: r.usage.output, quantity: r.searches, latencyMs: Date.now() - started, httpAttempts: 1, stopReason: r.stop, costMicro, estimated: false, usageEventId: b.eventId, billingDedup: b.dedup, status: r.refused ? "refused" : "ok" });
   } catch (e) {

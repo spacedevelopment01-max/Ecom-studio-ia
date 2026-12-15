@@ -1,3 +1,5 @@
+import { MEDIA_MODELS } from "@/lib/ai/media-models";
+import { shutDown } from "@/lib/ai/media-routing";
 import { currentAstraSettings } from "@/lib/ai/astra";
 import { etatEffortParMessage } from "@/lib/ai/llm";
 import { all, one } from "@/lib/db";
@@ -21,6 +23,13 @@ import { sinaConversationStatus } from "@/lib/syna-agent/diagnostic";
 
 export const GET = handle(async () => {
   await requireAdmin();
+  const customPrices = currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {}));
+  const prices: Record<string, unknown> = { ...DEFAULT_PRICES, ...customPrices };
+  for (const m of MEDIA_MODELS) {
+    const key = `${m.provider}:${m.model}`;
+    if (shutDown(m)) delete prices[key];
+    else if (!prices[key]) prices[key] = null;
+  }
   const since = Date.now() - 30 * 86400_000;
   const users = all<any>("SELECT id, email, name, role, created_at FROM users ORDER BY created_at DESC LIMIT 200").map((u) => {
     const b = balance(u.id);
@@ -35,9 +44,10 @@ export const GET = handle(async () => {
     sinaConversation: sinaConversationStatus(),
     providers: (Object.keys(PROVIDERS) as ProviderId[]).map((p) => ({ id: p, ...PROVIDERS[p], keyMasked: isGatewayKey(providerKey(p)) ? L("fournie par l'hébergement", "provided by the hosting") : mask(providerKey(p)), configured: !!providerKey(p), disabled: getSetting(`provider.${p}.disabled`) === "1" })),
     tasks: (Object.keys(TASKS) as TaskId[]).map((t) => ({ id: t, ...TASKS[t], route: routeFor(t), defaultRoute: DEFAULT_ROUTES[t], price: priceFor(routeFor(t).provider, routeFor(t).model) })),
-    prices: { ...DEFAULT_PRICES, ...currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {})) },
+    prices,
     usdToEur: usdToEur(),
     pricing: {
+      custom: Object.keys(customPrices),
       checkedAt: pricesCheckedAt(),
       reviewDays: PRICE_REVIEW_DAYS,
       // Tâches dont le modèle n'a pas de tarif valide : leurs générations sont refusées.

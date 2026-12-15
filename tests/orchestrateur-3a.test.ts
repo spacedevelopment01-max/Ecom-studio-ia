@@ -175,7 +175,7 @@ describe("Phase 3A — intention, plan, routeur", async () => {
       classification: ["anthropic", "claude-haiku-5-5"], video_direction: ["anthropic", "claude-opus-5-5", "medium"], art_direction: ["anthropic", "claude-opus-5-5", "medium"],
       ad_creative: ["anthropic", "claude-opus-5-5", "medium"], blog_topics: ["anthropic", "claude-sonnet-5-5", "low"], blog_writing: ["anthropic", "claude-sonnet-5-5", "medium"],
       // Vidéo : Veo 3.1 Lite par Vertex depuis le 23 novembre 2026 (« le moins cher qui suffit par défaut »), plus Veo 3.0.
-      image_generation: ["openai", "gpt-image-1"], video_generation: ["vertex", "veo-3.1-lite-generate-001"],
+      image_generation: ["openai", "gpt-image-2.6-flare"], video_generation: ["vertex", "veo-3.1-lite-generate-001"],
     };
     for (const [t, [provider, model, effort]] of Object.entries(before)) {
       expect(DEFAULT_ROUTES[t as keyof typeof DEFAULT_ROUTES], t).toEqual({ provider, model, ...(effort ? { effort } : {}) });
@@ -201,7 +201,7 @@ describe("Phase 3A — intention, plan, routeur", async () => {
     await o.runPlan(p, async (_s, dd) => (seen.push(dd), results.shift()!), env);
     expect(seen[0]).toMatchObject({ provider: "openai", fallback: false });
     expect(seen[1]).toMatchObject({ provider: "google", fallback: true, qualityTarget: POLICIES.image_lifestyle.final });
-    expect(seen[1].reason).toMatch(/openai:gpt-image-1 failed/);
+    expect(seen[1].reason).toMatch(/openai:gpt-image-2.6-flare failed/);
     expect(step(p, "image_generate").status).toBe("rejected"); // le repli passe la même barrière : refusé, pas accepté
     // Deux pannes : l'étape échoue, rien n'est gardé.
     const q = plan(["GENERATE_IMAGE"]);

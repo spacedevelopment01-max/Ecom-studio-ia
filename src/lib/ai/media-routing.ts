@@ -236,10 +236,10 @@ export function mediaStatus(m: MediaModel, admin: Record<string, MediaAdmin> = m
   else if (!priceUnitFits(m, p.unit)) reasons.push(L(`unité de tarif incompatible (${p.unit})`, `incompatible price unit (${p.unit})`));
   // Vérifié par le fournisseur : confirmé d'office, SAUF un fournisseur payant ajouté récemment (Alibaba), qui attend
   // toujours l'accord explicite de l'administration.
-  const confirmed = (m.verified.id && m.verified.price && !m.adminConfirm) || !!a.confirmedAt;
+  const confirmed = !shutDown(m) && ((m.verified.id && m.verified.price && !m.adminConfirm) || !!a.confirmedAt);
   if (!confirmed) reasons.push(L("identifiant ou tarif à confirmer", "ID or price to confirm"));
-  const accordee = !videoNonAccordee(m);
-  if (!accordee) reasons.push(L("plus accordé : Veo seulement par Vertex", "no longer approved: Veo only through Vertex"));
+  const accordee = !videoNonAccordee(m) && !shutDown(m);
+  if (videoNonAccordee(m)) reasons.push(L("plus accordé : Veo seulement par Vertex", "no longer approved: Veo only through Vertex"));
   // Activés par défaut : seulement les modèles déjà en service (vérifiés) ; les nouveaux attendent l'administration.
   return { key, usable: reasons.length === 0, confirmed, enabled: accordee && (a.enabled ?? (m.verified.id && m.verified.price && !m.adminConfirm)), connected, reasons };
 }
@@ -409,5 +409,8 @@ export function modelForProvider(provider: string, kind: MediaKind, chosen?: { p
   const b = usage ? usageBackup(usage) : mediaBackup(kind);
   const bm = b ? mediaModel(b.provider, b.model) : null;
   if (b?.provider === provider && bm && mediaStatus(bm).usable) return b.model;
-  return MEDIA_MODELS.find((m) => m.kind === kind && m.provider === provider && m.legacyDefault)?.model ?? MEDIA_MODELS.find((m) => m.kind === kind && m.provider === provider)!.model;
+  const available = MEDIA_MODELS.filter((m) => m.kind === kind && m.provider === provider && !shutDown(m));
+  const result = available.find(m => m.legacyDefault) ?? available[0];
+  if (!result) throw new Error(L("Aucun modèle en service pour ce fournisseur.", "No current model for this provider."));
+  return result.model;
 }

@@ -1,3 +1,4 @@
+import { isPriceKey, SEARCH_TOOLS } from "@/lib/ai/price-catalogue";
 import { currentAstraSettings } from "@/lib/ai/astra";
 import { REQUIRED_LOGO_MODEL, REQUIRED_LOGO_PROVIDER } from "@/lib/ai/logo-policy";
 import { z } from "zod";
@@ -16,8 +17,8 @@ const pos = z.number().positive().finite();
 /** Un tarif incomplet serait compté 0 € : chaque champ de coût doit être un nombre positif. */
 const PriceSchema = z.discriminatedUnion("unit", [
   z.object({ unit: z.literal("tokens"), inputPerM: pos, outputPerM: pos, imageInputPerM: pos.optional(), imageOutputPerM: pos.optional(), cachedInputPerM: pos.optional() }),
-  z.object({ unit: z.literal("image"), perImage: pos, inputPerM: pos.optional(), imageInputPerM: pos.optional(), outputPerM: pos.optional() }),
-  z.object({ unit: z.literal("video_second"), perSecond: pos }),
+  z.object({ unit: z.literal("image"), perImage: pos, perReferenceMP: pos.optional(), inputPerM: pos.optional(), imageInputPerM: pos.optional(), outputPerM: pos.optional() }),
+  z.object({ unit: z.literal("video_second"), perSecond: pos, outputPerM: pos.optional(), draftPerSecond: pos.optional() }),
   z.object({ unit: z.literal("call"), perCall: pos }),
 ]);
 
@@ -58,7 +59,7 @@ export const POST = handle(async (req: Request) => {
         })
         .optional(),
       textModel: z.object({ key: z.string().regex(/^(anthropic|openai|google):[\w.-]+$/), enabled: z.boolean().optional(), confirm: z.boolean().optional() }).optional(),
-      price: z.object({ key: z.string().regex(/^(anthropic|openai|google|fal|alibaba):.+$/, { error: () => L("Clé attendue : fournisseur:modèle", "Expected key: provider:model") }), value: PriceSchema.nullable() }).optional(),
+      price: z.object({ key: z.string().refine(isPriceKey, { error: () => L("Clé attendue : fournisseur:modèle", "Expected key: provider:model") }), value: PriceSchema.nullable() }).optional(),
       pricesChecked: z.literal(true).optional(),
       usdToEur: z.number().min(0.3).max(3).optional(),
       // Coefficient au moins égal à 1 : l'enveloppe ne peut pas être débitée moins que le coût réel.
@@ -109,7 +110,8 @@ export const POST = handle(async (req: Request) => {
       const [prov, ...rest] = b.price.key.split(":");
       const mm = mediaModel(prov, rest.join(":"));
       if (mm && !priceUnitFits(mm, b.price.value.unit)) throw new HttpError(400, L(`Unité de tarif incompatible avec ${mm.label} : ${mm.kind === "video" ? "prix à la seconde attendu" : mm.provider === "openai" ? "prix aux jetons ou à l'image attendu" : "prix à l'image attendu"}.`, `Price unit incompatible with ${mm.label}: ${mm.kind === "video" ? "per-second price expected" : mm.provider === "openai" ? "token or per-image price expected" : "per-image price expected"}.`));
-      if (b.price.value.unit === "call" && !["openai:web_search", "anthropic:web_search"].includes(b.price.key)) throw new HttpError(400, L("Le tarif à l'appel est réservé à la recherche web (openai:web_search, anthropic:web_search).", "Per-call pricing is reserved for web search (openai:web_search, anthropic:web_search)."));
+      if (SEARCH_TOOLS.includes(b.price.key) && b.price.value.unit !== "call") throw new HttpError(400, L("La recherche web se paie par appel.", "Web search is priced per call."));
+      if (b.price.value.unit === "call" && !SEARCH_TOOLS.includes(b.price.key)) throw new HttpError(400, L("Le tarif à l'appel est réservé à la recherche web (openai:web_search, anthropic:web_search).", "Per-call pricing is reserved for web search (openai:web_search, anthropic:web_search)."));
       if (!mm && textModel(prov, rest.join(":")) && b.price.value.unit !== "tokens") throw new HttpError(400, L("Un modèle de texte se paie aux jetons.", "A text model is priced per token."));
     }
     const prices = currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {}));
@@ -146,6 +148,7 @@ export const POST = handle(async (req: Request) => {
   const mediaOf = (key: string, kind?: string) => {
     const [provider, ...rest] = key.split(":");
     const m = mediaModel(provider, rest.join(":"));
+    if (m?.shutdown && Date.parse(m.shutdown) <= Date.now()) throw new HttpError(400, L("Modèle arrêté par le fournisseur.", "Model retired by provider."));
     if (!m || (kind && m.kind !== kind)) throw new HttpError(400, L("Modèle image ou vidéo inconnu du catalogue.", "Image or video model not in the catalog."));
     return m;
   };

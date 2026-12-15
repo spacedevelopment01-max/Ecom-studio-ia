@@ -43,7 +43,7 @@ export type MediaRoutingData = { kind: "image" | "video"; mode: "manual" | "auto
 type Post = (b: Record<string, unknown>, msg?: string) => Promise<void>;
 
 const priceText = (p: MediaModelRow["price"]) =>
-  !p ? null : p.unit === "image" ? `${p.perImage} $ / image` : p.unit === "video_second" ? `${p.perSecond} $ / s` : `${p.inputPerM} / ${p.outputPerM} $ / M`;
+  !p ? null : p.unit === "image" && !p.outputPerM ? `${p.perImage} $ / image` : p.unit === "video_second" ? `${p.perSecond} $ / s` : `${p.inputPerM} / ${p.outputPerM} $ / M`;
 
 export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post: Post }) {
   const t = useT();

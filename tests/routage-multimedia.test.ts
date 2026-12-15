@@ -125,7 +125,7 @@ describe("routage multimédia V2", async () => {
       if (!(m.verified.id && m.verified.price)) expect(routing.mediaStatus(m).usable).toBe(false);
     }
     expect(mediaModel("google", "veo-3.1-generate-preview")?.durations).toEqual([4, 6, 8]);
-    expect(mediaModel("google", "veo-3.0-generate-001")?.replacement).toBe("google:veo-3.1-generate-preview");
+    expect(mediaModel("google", "veo-3.0-generate-001")?.replacement).toBe("vertex:veo-3.1-generate-001");
   });
 
   it("logo complet : modèle imposé et réservation réglée", async () => {
@@ -156,7 +156,7 @@ describe("routage multimédia V2", async () => {
     expect(reservations(c.userId)[0]).toMatchObject({ status: "settled", model: "gemini-3.1-flash-image" });
     // La retouche par masque (fidélité du vrai produit) reste chez OpenAI : seul modèle capable.
     await fr(() => mp.openaiScene(ctx(c), { composite: png, productMask: png, prompt: "scène", size: "1024x1024" }));
-    expect(oa.calls.at(-1)).toMatchObject({ kind: "edit", model: "gpt-image-1" });
+    expect(oa.calls.at(-1)).toMatchObject({ kind: "edit", model: "gpt-image-2.6-flare" });
   });
 
   it("création publicitaire (visuel sans référence) : un modèle fal « edit » qui exige une référence n'est jamais choisi", async () => {

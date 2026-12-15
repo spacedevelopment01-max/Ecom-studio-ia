@@ -1,4 +1,5 @@
 "use client";
+import { FX_SOURCE, PRICE_CATALOG_DATE, PRICE_SOURCES, priceLabel, type Price } from "@/lib/ai/price-catalogue";
 import type { ServiceStats } from "@/lib/syna-agent/performance";
 import { ThemeRightsAdmin } from "./admin-theme-rights";
 import { MusicLibraryAdmin } from "./admin-music";
@@ -32,9 +33,9 @@ type Overview = {
   appUrl: string;
   providers: { id: string; name: string; role: string; keyHelp: string; docs: string; keyMasked: string; configured: boolean; disabled: boolean }[];
   tasks: { id: string; label: string; kind: string; route: { provider: string; model: string; effort?: string }; defaultRoute: { provider: string; model: string }; price: unknown }[];
-  prices: Record<string, unknown>;
+  prices: Record<string, Price | null>;
   usdToEur: number;
-  pricing: { checkedAt: number | null; reviewDays: number; missing: { task: string; label: string; key: string }[] };
+  pricing: { custom?: string[]; checkedAt: number | null; reviewDays: number; missing: { task: string; label: string; key: string }[] };
   markup: number;
   textRouting: TextRoutingData;
   mediaRouting: MediaRoutingData;
@@ -426,6 +427,9 @@ function PricingAlert({ data, post, onOpen }: { data: Overview; post: (b: Record
 function Routes({ data, post }: { data: Overview; post: (b: Record<string, unknown>, msg?: string) => Promise<void> }) {
   const t = useT();
   const [edit, setEdit] = useState<Record<string, { provider: string; model: string; effort?: string }>>({});
+  const { lang } = useLang();
+  const [priceFilter, setPriceFilter] = useState("");
+  const priceRows = Object.entries(data.prices).filter(([key]) => key.toLowerCase().includes(priceFilter.trim().toLowerCase()));
   const [priceKey, setPriceKey] = useState("");
   const [priceJson, setPriceJson] = useState("");
   const [fx, setFx] = useState(String(data.usdToEur));
@@ -458,17 +462,41 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
       </Card>
       <Card id="tarifs-fournisseurs" className="grid scroll-mt-24 gap-4 p-5">
         <p className="font-display text-lg font-semibold">{t("Tarifs des fournisseurs (USD)", "Provider prices (USD)")}</p>
-        <p className="text-sm text-ink-2">{t("Coûts internes, jamais affichés aux clients. Les images et vidéos sont comptées à l'unité (image, seconde de vidéo) lorsque le fournisseur facture ainsi : aucun jeton n'est inventé. Vérifiez ces tarifs sur les pages officielles.", "Internal costs, never shown to customers. Images and videos are counted per unit (image, second of video) when the provider bills that way: no tokens are made up. Check these prices on the official pages.")}</p>
-        <div className="grid gap-1 font-mono text-xs">
-          {Object.entries(data.prices).map(([k, v]) => (
-            <button key={k} onClick={() => { setPriceKey(k); setPriceJson(JSON.stringify(v)); }} className="flex min-w-0 flex-wrap justify-between gap-x-3 rounded-lg px-2 py-1 text-left hover:bg-paper-2"><span className="break-all">{k}</span><span className="min-w-0 break-all text-muted">{JSON.stringify(v)}</span></button>
-          ))}
+        <div className="grid gap-1 text-sm text-ink-2">
+          <p>{t("Coûts internes en dollars, hors remises et contrats particuliers. Sélectionne une ligne pour modifier son tarif.", "Internal USD costs before discounts and custom agreements. Select a row to edit its price.")}</p>
+          <p>{t("Catalogue du ", "Catalogue dated ")}{new Date(PRICE_CATALOG_DATE).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { timeZone: "UTC" })} · 1 $ = {data.usdToEur.toLocaleString(lang, { maximumFractionDigits: 8 })} € · <a href={FX_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{t("Référence BCE", "ECB reference")}</a></p>
+          <p>{t("Seedance utilise les jetons de sortie quand ils sont disponibles. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifie le prix de l’unité dans ton forfait.", "Seedance uses output tokens when available. Per-second estimates reflect Studio settings. Check the unit price in your Kling plan.")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="search" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} placeholder={t("Chercher un fournisseur ou un modèle", "Search providers or models")} aria-label={t("Rechercher un tarif", "Search pricing")} className="min-w-0 flex-1" />
+          <span className="text-xs text-muted" role="status">{priceRows.length} / {Object.keys(data.prices).length}</span>
+        </div>
+        <div className="grid max-h-96 min-w-0 gap-1 overflow-y-auto text-xs">
+          {priceRows.map(([k, v]) => {
+            const provider = k.split(":")[0];
+            const url = Object.hasOwn(PRICE_SOURCES, provider) ? PRICE_SOURCES[provider as keyof typeof PRICE_SOURCES] : null;
+            return (
+              <div key={k} className={cx("flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 hover:bg-paper-2", priceKey === k && "bg-paper-2")}>
+                <button type="button" className="grid min-w-0 flex-1 gap-1 py-1 text-left" aria-pressed={priceKey === k} onClick={() => { setPriceKey(k); setPriceJson(v ? JSON.stringify(v) : ""); }}>
+                  <span className="break-all font-mono">{k}{data.pricing.custom?.includes(k) && t(" · personnalisé", " · custom")}</span>
+                  <span className="text-ink-2">{v ? priceLabel(v, lang) : t("Tarif à confirmer, modèle verrouillé", "Price unconfirmed, model locked")}</span>
+                </button>
+                {url && <a className="shrink-0 underline" href={url} target="_blank" rel="noopener noreferrer" aria-label={t("Tarifs de ", "Pricing for ") + provider}>Source ↗</a>}
+              </div>
+            );
+          })}
+          {!priceRows.length && <p className="py-2 text-muted">{t("Aucun tarif trouvé.", "No matching prices.")}</p>}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); try { post({ price: { key: priceKey, value: JSON.parse(priceJson) } }, t("Tarif enregistré.", "Price saved.")); } catch { alert(t("JSON invalide", "Invalid JSON")); } }} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
           <Input value={priceKey} onChange={(e) => setPriceKey(e.target.value)} placeholder={t("fournisseur:modèle", "provider:model")} aria-label={t("Clé du tarif", "Price key")} className="font-mono text-xs" />
           <Input value={priceJson} onChange={(e) => setPriceJson(e.target.value)} placeholder='{"unit":"tokens","inputPerM":3,"outputPerM":15}' aria-label={t("Tarif JSON", "Price JSON")} className="font-mono text-xs" />
           <Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button>
         </form>
+        {data.pricing.custom?.includes(priceKey) && <Button variant="ghost" size="sm" onClick={async () => {
+          if (!confirm(t("Supprimer le tarif personnalisé de ", "Remove custom price for ") + priceKey + " ?")) return;
+          await post({ price: { key: priceKey, value: null } }, t("Tarif personnalisé supprimé.", "Custom price removed."));
+          setPriceKey(""); setPriceJson("");
+        }}>{t("Rétablir le tarif du catalogue", "Restore catalogue price")}</Button>}
         <div className="grid gap-3 sm:grid-cols-2">
           <form onSubmit={(e) => { e.preventDefault(); post({ usdToEur: Number(fx) }, t("Taux enregistré.", "Rate saved.")); }} className="flex items-end gap-2">
             <label className="grid flex-1 gap-1 text-xs font-medium text-ink-2">{t("Taux USD → EUR", "USD → EUR rate")}<Input value={fx} onChange={(e) => setFx(e.target.value)} inputMode="decimal" /></label>

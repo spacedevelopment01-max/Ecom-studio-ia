@@ -3,7 +3,9 @@
  * Tout est modifiable dans l'administration ; ces valeurs sont des points de
  * départ. Les clients n'ont jamais besoin de clé : E-COM STUDIO IA fournit l'IA.
  */
-import { ASTRA_KEY, currentAstraRoute, currentAstraSettings } from "./astra";
+import { currentAstraRoute, currentAstraSettings } from "./astra";
+import { DEFAULT_PRICES, USD_TO_EUR_REFERENCE, type Price } from "./price-catalogue";
+export { DEFAULT_PRICES, PRIX_PAR_IMAGE_GPT_IMAGE_26, type Price } from "./price-catalogue";
 import { getJsonSetting, getSetting } from "../settings";
 import { UserFacingError } from "../jobs";
 import { L } from "../i18n-server";
@@ -150,81 +152,6 @@ export type Route = { provider: ProviderId; model: string; effort?: string };
  */
 export const DEFAULT_ROUTES: Record<TaskId, Route> = POLICY_ROUTES;
 
-/** Tarifs publics (USD) servant au calcul du coût. À vérifier et ajuster dans l'administration. */
-export type Price =
-  | { unit: "tokens"; inputPerM: number; outputPerM: number; imageInputPerM?: number; imageOutputPerM?: number; /** Entrée déjà lue (en cache), quand le fournisseur la facture moins cher. */ cachedInputPerM?: number }
-  /**
-   * Image au forfait. `perImage` est la borne de réservation (le plafond de la carte) ; quand le fournisseur rend ses
-   * jetons (OpenAI), le coût compté est celui des jetons réels : texte `inputPerM`, image jointe `imageInputPerM`, sortie
-   * `outputPerM` (22 novembre 2026 : 0,12 $ comptés par image quand la facture en dit environ deux fois moins).
-   */
-  | { unit: "image"; perImage: number; inputPerM?: number; imageInputPerM?: number; outputPerM?: number }
-  | { unit: "video_second"; perSecond: number }
-  /** Outil facturé à l'appel (ex. recherche web OpenAI : `openai:web_search`). */
-  | { unit: "call"; perCall: number };
-
-/** Le coût réel le plus haut d'une image GPT Image 2.6 demandée par le Studio : 1 024 × 1 024 en « high », 1 756 jetons à 30 $ le million. */
-export const PRIX_PAR_IMAGE_GPT_IMAGE_26 = 0.0527;
-
-export const DEFAULT_PRICES: Record<string, Price> = {
-  "anthropic:claude-fable-5-1": { unit: "tokens", inputPerM: 10, outputPerM: 50 },
-  "anthropic:claude-opus-5-5": { unit: "tokens", inputPerM: 4, outputPerM: 20 },
-  "anthropic:claude-sonnet-5-5": { unit: "tokens", inputPerM: 2, outputPerM: 10 },
-  "anthropic:claude-haiku-5-5": { unit: "tokens", inputPerM: 0.1, outputPerM: 0.5 },
-  "anthropic:claude-haiku-4-5": { unit: "tokens", inputPerM: 1, outputPerM: 5 },
-  // Méthode des graphistes : le rédacteur du texte de finalisation du logo. Page officielle d'OpenAI
-  // https://developers.openai.com/api/docs/models/gpt-6.3-astra, 14 décembre 2026, jusqu’à 272 000 jetons en entrée.
-  // 8 $ en entrée, 0,40 $ en entrée déjà lue (cache), 40 $ en sortie, par million de jetons.
-  [ASTRA_KEY]: { unit: "tokens", inputPerM: 8, cachedInputPerM: 0.4, outputPerM: 40 },
-  "openai:gpt-image-2.5-sunburst": { unit: "tokens", inputPerM: 5, outputPerM: 30, imageInputPerM: 8, imageOutputPerM: 30 },
-  // GPT Image 2.6 (docs/studio/couts/03-couts-des-images.md, page officielle des prix lue le 22 novembre 2026) : 30 $ le
-  // million en sortie image, 8 $ en entrée image, 5 $ en entrée texte, comptés aux jetons réels avec la formule officielle
-  // (jetonsDeSortieGptImage, media-providers.ts). `perImage` ne sert que là où un seul prix par image est lu (coût typique,
-  // réponse sans consommation) : le coût réel le plus haut parmi les tailles et qualités que le Studio demande, un carré
-  // 1024 × 1024 en « high » (1 756 jetons de sortie, soit 0,0527 $).
-  "openai:gpt-image-2.6-flare": { unit: "image", perImage: PRIX_PAR_IMAGE_GPT_IMAGE_26, inputPerM: 5, imageInputPerM: 8, outputPerM: 30 },
-  "openai:gpt-image-2.6-sunburst": { unit: "image", perImage: PRIX_PAR_IMAGE_GPT_IMAGE_26, inputPerM: 5, imageInputPerM: 8, outputPerM: 30 },
-  "openai:gpt-image-1": { unit: "tokens", inputPerM: 5, outputPerM: 40, imageInputPerM: 10, imageOutputPerM: 40 },
-  "google:gemini-2.5-flash-image": { unit: "image", perImage: 0.039, inputPerM: 0.3 },
-  "google:veo-3.0-generate-001": { unit: "video_second", perSecond: 0.4 },
-  "google:veo-3.0-fast-generate-001": { unit: "video_second", perSecond: 0.15 },
-  "fal:fal-ai/kling-video/v2.1/pro/image-to-video": { unit: "video_second", perSecond: 0.09 },
-  // Vidéo en direct (rapport 09, prix officiels lus le 22 novembre 2026, 720p sans son) : à confirmer dans l'administration.
-  "vertex:veo-3.1-fast-generate-001": { unit: "video_second", perSecond: 0.08 },
-  "vertex:veo-3.1-lite-generate-001": { unit: "video_second", perSecond: 0.03 },
-  "kling:kling-4.0": { unit: "video_second", perSecond: 0.157 },
-  "kling:kling-4.0-flash": { unit: "video_second", perSecond: 0.094 },
-  "byteplus:dreamina-seedance-2-0-mini-260615": { unit: "video_second", perSecond: 0.08 },
-  "byteplus:dreamina-seedance-2-0-fast-260128": { unit: "video_second", perSecond: 0.12 },
-  "byteplus:dreamina-seedance-2-5-260628": { unit: "video_second", perSecond: 0.231 },
-  // Black Forest Labs (Flux), prix officiels relevés par le rapport 10 du 22 novembre 2026 (https://bfl.ai/pricing),
-  // 1 mégapixel : à confirmer dans l'administration avant tout usage.
-  "bfl:flux-kontext-pro": { unit: "image", perImage: 0.04 },
-  "bfl:flux-2-pro": { unit: "image", perImage: 0.045 },
-  "bfl:flux-pro-1.0-expand": { unit: "image", perImage: 0.05 },
-  "bfl:flux-pro-1.0-fill": { unit: "image", perImage: 0.05 },
-  "runware:alibaba:wan@2.6-flash": { unit: "video_second", perSecond: 0.025 },
-  "runware:google:veo@3.1-lite": { unit: "video_second", perSecond: 0.03 },
-  "runware:klingai:6@1": { unit: "video_second", perSecond: 0.042 },
-  "runware:bytedance:seedance@2.0-mini": { unit: "video_second", perSecond: 0.081 },
-  // Alibaba Cloud Model Studio (région internationale) : tarifs lus dans l'API officielle des modèles le 15/10/2026.
-  // Qwen-Image 3.0 : facturé par image produite (1K / 2K) + 0,003 $ par image d'entrée. Borne retenue : sortie 2K
-  // + deux images d'entrée (le studio en envoie au plus deux) → jamais dépassée.
-  "alibaba:qwen-image-3.0-pro": { unit: "image", perImage: 0.081 },
-  "alibaba:qwen-image-3.0": { unit: "image", perImage: 0.036 },
-  "alibaba:qwen-image-2.1-turbo": { unit: "image", perImage: 0.016 },
-  "alibaba:qwen-image-2.1-pro": { unit: "image", perImage: 0.04 },
-  "alibaba:qwen-image-2.0": { unit: "image", perImage: 0.035 },
-  "alibaba:qwen-image-2.0-pro": { unit: "image", perImage: 0.075 },
-  "alibaba:wan2.2-i2v-flash": { unit: "video_second", perSecond: 0.036 },
-  // 1080P sans son (demandé ainsi par le studio) : tarif de l'API officielle « 1080P_no_audio », vérifié le 15/10/2026.
-  "alibaba:wan2.6-i2v-flash": { unit: "video_second", perSecond: 0.0375 },
-  "alibaba:wan2.7-i2v": { unit: "video_second", perSecond: 0.1 },
-  "alibaba:wan2.7-t2v": { unit: "video_second", perSecond: 0.1 },
-  "alibaba:wan3.0-video": { unit: "video_second", perSecond: 0.1 },
-  "alibaba:wan3.0-video-prime": { unit: "video_second", perSecond: 0.14 },
-};
-
 /**
  * Fournisseurs quittés par le propriétaire (22 novembre 2026 : Higgsfield, remplacé par Runware comme seul intermédiaire
  * de secours). Un réglage déjà enregistré en base qui en choisit un est ignoré : le Studio retombe sur le réglage par
@@ -290,6 +217,7 @@ export function assertPricesFresh() {
  * Modèle absent de cette table : refusé (limites inconnues = coût non borné).
  */
 export const TEXT_MODEL_LIMITS: Record<string, { context: number; maxOutput: number; flatPriceUpTo: number }> = {
+  "claude-fable-5-2": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-fable-5-1": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-opus-5-5": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-sonnet-5-5": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
@@ -302,15 +230,17 @@ export const FX_SAFETY = 1.05;
 
 export function priceValid(p: Price): boolean {
   const pos = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0;
-  if (p.unit === "tokens") return pos(p.inputPerM) && pos(p.outputPerM);
-  if (p.unit === "image") return pos(p.perImage);
-  if (p.unit === "video_second") return pos(p.perSecond);
+  const optional = (n: unknown) => n === undefined || pos(n);
+  if (!p || typeof p !== "object") return false;
+  if (p.unit === "tokens") return pos(p.inputPerM) && pos(p.outputPerM) && optional(p.imageInputPerM) && optional(p.imageOutputPerM) && optional(p.cachedInputPerM);
+  if (p.unit === "image") return pos(p.perImage) && optional(p.perReferenceMP) && optional(p.inputPerM) && optional(p.imageInputPerM) && optional(p.outputPerM);
+  if (p.unit === "video_second") return pos(p.perSecond) && optional(p.outputPerM) && optional(p.draftPerSecond);
   if (p.unit === "call") return pos(p.perCall);
   return false;
 }
 
 export function usdToEur(): number {
-  return getJsonSetting<number>("billing.usdToEur", 0.86);
+  return getJsonSetting<number>("billing.usdToEur", USD_TO_EUR_REFERENCE);
 }
 
 /**

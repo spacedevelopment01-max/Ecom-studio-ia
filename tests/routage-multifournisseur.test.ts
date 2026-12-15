@@ -35,7 +35,7 @@ describe("catalogue des modèles de texte et effort par fournisseur", async () =
       if (m.effort.default) expect(m.effort.values).toContain(m.effort.default);
       expect(m.limits.maxOutput).toBeGreaterThan(0);
     }
-    expect(effortValues("google", "gemini-3.8-flash")).toEqual(["minimal", "low", "medium", "high"]);
+    expect(effortValues("google", "gemini-3.8-flash")).toEqual(["low", "medium", "high"]);
     expect(effortValues("anthropic", "claude-haiku-4-5")).toEqual([]);
     // Modèle d'image ou de vidéo : aucun réglage d'effort.
     expect(effortValues("openai", "gpt-image-1")).toEqual([]);
@@ -52,8 +52,9 @@ describe("catalogue des modèles de texte et effort par fournisseur", async () =
     expect(validEffort("openai", "gpt-5.6-luna", "low")).toBe("low");
   });
 
-  it("OpenAI et Gemini sont verrouillés tant que leurs informations ne sont pas confirmées (sauf GPT-6.3 Astra, confirmé sur la page officielle)", () => {
-    for (const m of TEXT_MODELS.filter((x) => x.provider !== "anthropic" && x.model !== "gpt-6.3-astra")) expect(m.verified).toBe(false);
+  it("les modèles à confirmer restent identifiés dans le catalogue", () => {
+    for (const m of TEXT_MODELS.filter((x) => x.provider === "google" || x.model.startsWith("gpt-5.6-"))) expect(m.verified).toBe(false);
+    expect(textModel("openai", "gpt-6.2-sol")?.verified).toBe(true);
     expect(textModel("openai", "gpt-6.3-astra")?.verified).toBe(true);
     expect(textModel("anthropic", "claude-haiku-5-5")?.verified).toBe(true);
   });
@@ -289,7 +290,7 @@ describe("mêmes garde-fous budgétaires pour OpenAI et Gemini", async () => {
     setJsonSetting("ai.textModels", {});
     await expect(text(u.id)).rejects.toThrow(/non confirmé/);
     setJsonSetting("ai.textModels", { "openai:gpt-5.6-terra": { confirmedAt: Date.now() } });
-    setJsonSetting("ai.prices", {});
+    setJsonSetting("ai.prices", { "openai:gpt-5.6-terra": { unit: "tokens", inputPerM: 0, outputPerM: 0 } });
     await expect(text(u.id)).rejects.toThrow(/Tarif inconnu/);
     expect(calls.send).toBe(0);
     expect(reservations(u.id)).toHaveLength(0);

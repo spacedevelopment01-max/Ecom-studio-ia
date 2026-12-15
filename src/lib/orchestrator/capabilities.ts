@@ -39,10 +39,8 @@ export const MODELS: ModelCapability[] = [
   { provider: "anthropic", model: "claude-haiku-5-5", tier: "light", capabilities: ["text", "vision", "structured_output"], effort: true },
   { provider: "anthropic", model: "claude-sonnet-5-5", tier: "standard", capabilities: ["text", "vision", "structured_output", "long_context"], effort: true },
   { provider: "anthropic", model: "claude-opus-5-5", tier: "strong", capabilities: ["text", "vision", "structured_output", "long_context"], effort: true },
-  { provider: "openai", model: "gpt-image-1", tier: "strong", capabilities: ["image_generation", "image_edit"], effort: false },
+  { provider: "openai", model: "gpt-image-2.6-flare", tier: "strong", capabilities: ["image_generation", "image_edit"], effort: false },
   { provider: "google", model: "gemini-2.5-flash-image", tier: "standard", capabilities: ["image_generation"], effort: false },
-  { provider: "google", model: "veo-3.0-generate-001", tier: "strong", capabilities: ["video_generation"], effort: false },
-  { provider: "google", model: "veo-3.0-fast-generate-001", tier: "standard", capabilities: ["video_generation"], effort: false },
   { provider: "fal", model: "fal-ai/kling-video/v2.1/pro/image-to-video", tier: "standard", capabilities: ["video_generation"], effort: false },
   { provider: "pexels", model: "pexels-search", tier: "local", capabilities: ["stock_search"], effort: false },
   { provider: "pixabay", model: "pixabay-search", tier: "local", capabilities: ["stock_search"], effort: false },
@@ -53,7 +51,7 @@ export const MODELS: ModelCapability[] = [
 // qui attendent l'accord de l'administration, `adminConfirm`) ne passent que par le routage multimédia
 // (media-routing.ts), qui vérifie leur confirmation par l'administration.
 for (const m of MEDIA_MODELS) {
-  if (!m.adapter || !(m.verified.id && m.verified.price) || m.adminConfirm || MODELS.some((x) => x.provider === m.provider && x.model === m.model)) continue;
+  if ((m.shutdown && Date.parse(m.shutdown) <= Date.now()) || !m.adapter || !(m.verified.id && m.verified.price) || m.adminConfirm || MODELS.some((x) => x.provider === m.provider && x.model === m.model)) continue;
   const capabilities: Capability[] = m.kind === "video" ? ["video_generation"] : m.needsReference ? ["image_edit"] : m.caps.maskEdit ? ["image_generation", "image_edit"] : ["image_generation"];
   MODELS.push({ provider: m.provider, model: m.model, tier: m.quality === 3 ? "strong" : m.quality === 2 ? "standard" : "light", capabilities, effort: false });
 }

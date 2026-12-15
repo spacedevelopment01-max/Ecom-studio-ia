@@ -49,7 +49,7 @@ export type DirectClipInput = {
 export type DirectRequest = { url: string; method: "POST" | "GET"; headers: Record<string, string>; body?: unknown };
 export type DirectPoll =
   | { state: "running" }
-  | { state: "done"; videoUrl: string | null; videoBase64: string | null; costUsd: number | null; lastFrameUrl?: string | null }
+  | { state: "done"; videoUrl: string | null; videoBase64: string | null; costUsd: number | null; outputTokens?: number; lastFrameUrl?: string | null }
   | { state: "failed"; message: string }
   | { state: "unknown"; message: string };
 
@@ -176,7 +176,7 @@ export function byteplusRead(j: any): DirectPoll {
   if (!j || typeof j !== "object") return { state: "unknown", message: "réponse illisible" };
   if (j.status === "failed" || j.status === "cancelled" || j.status === "expired") return { state: "failed", message: String(j.error?.message ?? j.status) };
   if (j.status !== "succeeded") return j.status ? { state: "running" } : { state: "unknown", message: String(j.error?.message ?? "état absent") };
-  return j.content?.video_url ? { state: "done", videoUrl: j.content.video_url, videoBase64: null, costUsd: null, lastFrameUrl: j.content.last_frame_url ?? null } : { state: "failed", message: "tâche terminée sans vidéo" };
+  return j.content?.video_url ? { state: "done", videoUrl: j.content.video_url, videoBase64: null, costUsd: null, ...(Number.isSafeInteger(j.usage?.completion_tokens) && j.usage.completion_tokens > 0 ? { outputTokens: j.usage.completion_tokens } : {}), lastFrameUrl: j.content.last_frame_url ?? null } : { state: "failed", message: "tâche terminée sans vidéo" };
 }
 
 // --------------------------------------------------------------------------------------------- Runware (secours)
@@ -200,6 +200,7 @@ export function runwareStart(i: DirectClipInput, key: string, taskUUID: string):
         // Coût exact de chaque demande (compteur du budget) ; réponse à interroger, jamais un rappel.
         deliveryMethod: "async",
         includeCost: true,
+        ...(i.model === "alibaba:wan@2.6-flash" ? { width: i.aspect === "9:16" ? 720 : 1280, height: i.aspect === "9:16" ? 1280 : 720, providerSettings: { alibaba: { audio: false } } } : {}),
         ...(i.model.startsWith("google:") ? { providerSettings: { google: { generateAudio: false, personGeneration: i.people ? "allow_adult" : "disallow" } } } : {}),
       },
     ],
