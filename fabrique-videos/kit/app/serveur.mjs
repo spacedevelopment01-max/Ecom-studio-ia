@@ -36,6 +36,9 @@ const HOTES = new Set([`localhost:${PORT}`, `clap.localhost:${PORT}`, `127.0.0.1
 const JETON = crypto.randomBytes(24).toString('hex');
 const JOURNAL = path.join(RACINE, 'donnees', 'chef.log');
 const journal = (...m) => { try { fs.mkdirSync(path.dirname(JOURNAL), {recursive: true}); fs.appendFileSync(JOURNAL, `[${new Date().toISOString()}] ${m.join(' ')}\n`); } catch {} };
+// 3.29 : le journal ne grossit plus sans fin (le rapport pour le support le lit en entier) : au démarrage, au-delà de 4 Mo, Clap
+// n'en garde que la fin
+try { if (fs.statSync(JOURNAL).size > 4e6) { const b = fs.readFileSync(JOURNAL); const fin = b.subarray(b.length - 1e6); fs.writeFileSync(JOURNAL, fin.subarray(fin.indexOf(10) + 1)); } } catch {}
 // 2.94 : une erreur imprévue (fichier bloqué par un antivirus sous Windows, disque plein…) est notée au journal ; avant, elle
 // fermait Clap avec tous ses travaux en cours
 // Avant que Clap ait ouvert sa page (pret), une erreur l'arrête : un Clap à moitié démarré, sans page, resterait sinon en
@@ -122,6 +125,9 @@ const compteDe = (c) => { const l = liste(); return l.comptes.some((x) => x.id =
 // 2.94 : un etat.json illisible (abîmé, ou bloqué un instant par un antivirus sous Windows) ne devient plus jamais un état vide
 // réécrit sur le disque, ce qui effaçait toutes les vidéos de la chaîne : on relit, puis on prend la copie de secours
 // (etat.json.bak, refaite à chaque écriture) ; si rien ne se lit, modifier() n'écrit pas.
+// 3.29 : tant qu'un etat.json abîmé n'a pas été réécrit, chaque lecture reprenait la copie de secours ET écrivait une ligne au
+// journal, plusieurs fois par seconde : une ligne par chaîne toutes les dix minutes suffit
+const secoursDit = new Map();
 function lireEtat(c, strict = false) {
 	const f = path.join(dossier(c), 'etat.json');
 	if (!fs.existsSync(f)) return structuredClone(VIDE);
@@ -138,7 +144,7 @@ function lireEtat(c, strict = false) {
 		Atomics.wait(SOMMEIL, 0, 0, strict ? 80 : 40);
 	}
 	if (strict && bloque) throw new Error('L’état de la chaîne est tenu par un autre programme : rien n’est modifié.');
-	try { const e = JSON.parse(lireTexte(f + '.bak')); journal('etat.json illisible, copie de secours reprise :', c); return e; } catch {}
+	try { const e = JSON.parse(lireTexte(f + '.bak')); if (Date.now() - (secoursDit.get(c) || 0) > 600000) { secoursDit.set(c, Date.now()); journal('etat.json illisible, copie de secours reprise :', c); } return e; } catch {}
 	if (strict) throw new Error('L’état de la chaîne ne se lit pas : rien n’est modifié.');
 	return structuredClone(VIDE);
 }

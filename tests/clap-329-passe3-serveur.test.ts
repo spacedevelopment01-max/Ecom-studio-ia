@@ -418,3 +418,38 @@ describe("Clap 3.29 (retours du correcteur de la page) : ce que la page attendai
     expect(PAGE).toContain("if (libre && !enErreur && prixAttendu(v) && !v.ecriture_a_finir) P.push('Je calcule le prix de sa voix, le bouton arrive dans un instant.');");
   });
 });
+
+describe("Clap 3.29 (3e relecture) : le journal ne grossit pas sans fin", () => {
+  it("un etat.json abîmé n'écrit qu'une ligne au journal, pas une à chaque lecture", () => {
+    const racine = tmp(), lignes: string[] = [];
+    fs.mkdirSync(path.join(racine, "c1"), { recursive: true });
+    fs.writeFileSync(path.join(racine, "c1", "etat.json"), "{abîmé");
+    fs.writeFileSync(path.join(racine, "c1", "etat.json.bak"), JSON.stringify({ videos: [{ id: "v1" }] }));
+    const f = new Function("fs", "path", "dossier", "lireTexte", "journal", "VIDE", "SOMMEIL", "Atomics",
+      entre(S, "const secoursDit = new Map();", "const lire = (c) => lireEtat(c);") + "\nreturn lireEtat;");
+    const lireEtat = f(fs, path, (c: string) => path.join(racine, c), (p: string) => fs.readFileSync(p, "utf8"), (...m: string[]) => lignes.push(m.join(" ")),
+      { videos: [] }, null, { wait: () => {} });
+    for (let i = 0; i < 50; i++) expect(lireEtat("c1").videos[0].id).toBe("v1");
+    expect(lignes).toHaveLength(1);
+    expect(lignes[0]).toContain("copie de secours reprise");
+  });
+  it("au démarrage, un journal de plus de 4 Mo ne garde que sa fin, coupée sur une ligne entière", () => {
+    const m = S.match(/\ntry \{ if \(fs\.statSync\(JOURNAL\)\.size > 4e6\) \{[^\n]+\n/);
+    expect(m).not.toBeNull();
+    expect(S.indexOf(m![0])).toBeLessThan(S.indexOf("let pret = false;"));
+    const racine = tmp(), JOURNAL = path.join(racine, "chef.log");
+    const ligne = (i: number) => `[2026-12-15T10:00:00.000Z] ligne numéro ${i} avec des accents é à ç\n`;
+    let t = ""; for (let i = 0; t.length < 5e6; i++) t += ligne(i);
+    fs.writeFileSync(JOURNAL, t);
+    new Function("fs", "JOURNAL", m![0])(fs, JOURNAL);
+    const apres = fs.readFileSync(JOURNAL, "utf8");
+    expect(apres.length).toBeLessThan(1.1e6);
+    expect(apres.length).toBeGreaterThan(0.8e6);
+    expect(apres.startsWith("[2026-12-15T10:00:00.000Z] ligne numéro ")).toBe(true);
+    expect(t.endsWith(apres)).toBe(true);
+    // un petit journal n'est pas touché
+    fs.writeFileSync(JOURNAL, ligne(1));
+    new Function("fs", "JOURNAL", m![0])(fs, JOURNAL);
+    expect(fs.readFileSync(JOURNAL, "utf8")).toBe(ligne(1));
+  });
+});
