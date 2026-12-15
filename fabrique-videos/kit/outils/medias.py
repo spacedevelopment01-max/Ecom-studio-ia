@@ -196,7 +196,7 @@ def commons(d, q, nombre, prefixe, liste, deja):
         if not telecharger(h['src'], f, ENTETES_COMMONS): print(f'medias/{nom} : le téléchargement n’a pas abouti, je passe au suivant.'); continue
         f, nom = vraie_extension(f), vraie_extension(f).name   # 3.17 : une image PNG (transparente) rangée sous un nom en .jpg trompait le moteur
         x = {'fichier': 'medias/' + nom, 'recherche': q, 'page': h['page'], 'auteur': h['auteur'], 'licence': h['licence'],
-             'source': 'Wikimedia Commons', 'type': 'photo'}
+             'source': 'Wikimedia Commons', 'type': 'photo', 'titre': h['titre']}   # 3.29 : le titre du fichier, pour vérifier qui est sur la photo
         if h['credit']: x['credit'] = h['credit']
         liste.append(x); deja[h['page']] = x
         print(f'medias/{nom}  ({h["titre"]}) : {h["licence"]}' + (f' ; crédit à mettre dans la description : « {h["credit"]} »' if h['credit'] else ' ; aucun crédit obligatoire')

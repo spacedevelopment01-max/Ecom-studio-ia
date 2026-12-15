@@ -55,6 +55,7 @@ describe("le style « Le décryptage »", () => {
     expect(r).toContain("**Jamais une photo retouchée, inventée ou fabriquée, jamais un visage déformé, moqué");
     expect(r).toContain("toujours avec **sa source et sa\n  date**");
     expect(r).toContain("**Le texte officiel est recopié mot pour mot**");
+    expect(r).toContain("**Regarde chaque photo avant de la prendre**");
     expect(r).toContain("**La politique est un sujet à part**, que le client coche lui-même");
     expect(r).toContain('"sousTitres": "bas"');
     expect(lire("recettes/accroche.md")).toContain("**🗃️ Le décryptage (`decryptage`).**");
@@ -93,6 +94,13 @@ print(json.dumps(P, ensure_ascii=False))`;
     expect(essai(fiche, bon).filter((p) => /licence/.test(p.quoi))).toEqual([]);
     expect(essai(fiche, []).some((p) => p.gravite === "bloquant" && /licence libre/.test(p.quoi))).toBe(true);
     expect(essai(fiche.replace("European Parliament, CC BY 2.0, ", ""), bon).some((p) => p.gravite === "a_corriger" && /l’auteur et la licence/.test(p.quoi))).toBe(true);
+    // la photo d'une personne porte son nom dans le titre de son fichier (essai : une plaque de rue à la place de Michel Rocard)
+    const rocard = `<PlanDecryptage credit="Photo : Mu, CC BY-SA 3.0, Wikimedia Commons"><FichePersonne photo="rocard.jpg" nom="Michel Rocard" fonction="Y" /></PlanDecryptage>`;
+    const plaque = [{ fichier: "medias/rocard.jpg", auteur: "Mu", licence: "CC BY-SA 3.0", titre: "Plaque Jean Monnet, 94 boulevard Flandrin, Paris 16.jpg" }];
+    expect(essai(rocard, plaque).some((p) => p.gravite === "bloquant" && /ne nomme pas Michel Rocard/.test(p.quoi))).toBe(true);
+    const vraie = [{ ...plaque[0], titre: "Michel Rocard 1988.jpg" }];
+    expect(essai(rocard, vraie).filter((p) => /ne nomme pas/.test(p.quoi))).toEqual([]);
+    expect(essai(fiche.replace('nom="X"', 'nom="Élisabeth Borne"'), [{ ...bon[0], titre: "Elisabeth Borne 2022.jpg" }]).filter((p) => /ne nomme pas/.test(p.quoi))).toEqual([]);
     fs.rmSync(d, { recursive: true, force: true });
   });
   it("la recherche de photos libres réessaie sans accents et avec moins de mots, et nomme les fichiers sans accent", () => {

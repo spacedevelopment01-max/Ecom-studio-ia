@@ -635,13 +635,26 @@ def verifier_style(c, v, d, style, P):
     if style == 'decryptage' and plans:
         meta = lire_json(d / 'medias.json', []) or []
         if isinstance(meta, dict): meta = meta.get('medias') or []
-        for m in re.finditer(r'<FichePersonne\b[^>]*?\bphoto="([^"]+)"', plans):
-            f = m.group(1) if m.group(1).startswith('medias/') else 'medias/' + m.group(1)
+        def _sans(t):
+            import unicodedata
+            t = ''.join(c for c in unicodedata.normalize('NFKD', t or '') if not unicodedata.combining(c))
+            return ' ' + re.sub(r'[^a-z0-9]+', ' ', t.lower()).strip() + ' '
+        for m in re.finditer(r'<FichePersonne\b([^>]*)>', plans):
+            ph = re.search(r'\bphoto="([^"]+)"', m.group(1))
+            if not ph: continue
+            f = ph.group(1) if ph.group(1).startswith('medias/') else 'medias/' + ph.group(1)
             e = next((x for x in meta if isinstance(x, dict) and x.get('fichier') == f), None)
             if not e or not e.get('licence') or not e.get('auteur'):
                 P.append({'gravite': 'bloquant', 'quoi': f'{f} : un vrai visage seulement en photo sous licence libre prise avec outils/medias.py --commons (auteur et licence dans medias.json) ; prends-en une, ou retire la fiche'})
-            elif e['licence'] not in plans or e['auteur'] not in plans:
+                continue
+            if e['licence'] not in plans or e['auteur'] not in plans:
                 P.append({'gravite': 'a_corriger', 'quoi': f'{f} : la source en bas de l’image doit dire l’auteur et la licence de la photo (« Photo : {e["auteur"]}, {e["licence"]}, Wikimedia Commons »)'})
+            # 3.29 (essai : « Michel Rocard Premier ministre » a rendu la photo d'une plaque de rue) : la photo d'une personne
+            # porte son nom dans le titre de son fichier sur Commons, sinon ce n'est peut-être pas elle
+            nom = re.search(r'\bnom="([^"]+)"', m.group(1))
+            mots = [w for w in _sans(nom.group(1) if nom else '').split() if len(w) >= 3]
+            if e.get('titre') and mots and f' {mots[-1]} ' not in _sans(e['titre']):
+                P.append({'gravite': 'bloquant', 'quoi': f'{f} : le titre de cette photo sur Wikimédia (« {e["titre"]} ») ne nomme pas {nom.group(1)} : ce n’est peut-être pas cette personne ; cherche avec son seul nom et regarde la photo'})
     # les styles cartes (3.08) : chaque logo, monument ou animal est un autocollant détouré (outils/autocollant.py), jamais
     # une photo carrée posée telle quelle
     if style in ('chaquepays', 'cheztoi', 'dossier') and (d / 'medias' / 'logos').is_dir():

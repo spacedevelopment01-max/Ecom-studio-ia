@@ -28,8 +28,10 @@ Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/st
   « Source : Assemblée nationale, scrutin du 20 mars 2023 », « Image en 3D : Clap ».
 - **Les vrais visages : seulement des personnes publiques, dans leur rôle public** (une Première ministre, un président,
   un juge d'une cour suprême, un sportif dans sa compétition). Seulement de **vraies photos sous licence libre**, prises avec
-  `python3 outils/medias.py <dossier> --commons "<nom> <année>"` : l'auteur et la licence sont dans `medias.json`, recopiés
-  tels quels dans le `credit` du plan. **Jamais une photo retouchée, inventée ou fabriquée, jamais un visage déformé, moqué
+  `python3 outils/medias.py <dossier> --commons "<son nom seul>"` (« Élisabeth Borne », jamais suivi de sa fonction) :
+  l'auteur, la licence et le titre du fichier sont dans `medias.json`, l'auteur et la licence recopiés tels quels dans le
+  `credit` du plan. **Regarde chaque photo avant de la prendre** : c'est bien cette personne, et le titre du fichier la
+  nomme (le contrôleur refuse une photo dont le titre ne porte pas son nom de famille). **Jamais une photo retouchée, inventée ou fabriquée, jamais un visage déformé, moqué
   ou détourné**, jamais une photo de sa vie privée, jamais un proche ni un anonyme. Une personne d'une autre époque :
   `archive="ARCHIVE"` (la photo passe en noir et blanc, sans rien changer d'autre).
 - **Une citation de presse ou d'un discours** : les mots exacts, recopiés de la source, toujours avec **sa source et sa
