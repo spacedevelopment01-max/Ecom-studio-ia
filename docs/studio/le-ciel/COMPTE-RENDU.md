@@ -159,7 +159,8 @@ Accord écrit du propriétaire : « oui », puis « la formule à l'année je ve
   (j'avais mis 90 jours pour tous sans son accord ; son « oui » au retour), écrit sur les cartes « Calendrier 7 jours · 1
   publication par jour », « Calendrier 30 jours · 2 publications par jour », « Calendrier 90 jours · 3 publications par
   jour ».
-- **Les cartes** : le prix, « Sans engagement », « Sans prix de création », « Ton site sur mesure, et SINA chaque jour »,
+- **Les cartes** : le prix, « Sans engagement », « Sans prix de création », « Votre site sur mesure, et SINA chaque jour » (les cartes vouvoient, décision du 15 décembre 2026, avec la pastille
+  « 1 projet inclus par abonnement » remise sur chaque carte),
   les identités, les publications, les vidéos et les campagnes, puis le blog (Développer et Dominer) et l'appel de départ ;
   une ligne à zéro n'est pas écrite, comme sur l'ébauche.
   L'interrupteur « Annuel, 2 mois offerts », les noms, les accroches et « Notre recommandation » restent.

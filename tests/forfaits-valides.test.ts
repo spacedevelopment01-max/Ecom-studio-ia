@@ -135,13 +135,17 @@ describe("le lot des forfaits validés", () => {
     const React = await import("react");
     const t = <T,>(fr: T) => fr;
     const texte = (p: (typeof PLAN_IDS)[number]) => planLines(PLANS[p], t).map((l) => renderToStaticMarkup(React.createElement(React.Fragment, null, l.text)).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'"));
-    expect(texte("creer")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "2 identités de marque proposées", "Calendrier 7 jours · 1 publication par jour", "Un appel de départ de 1 h : 60 €"]);
-    expect(texte("vendre")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "3 identités de marque proposées", "Calendrier 30 jours · 2 publications par jour", "3 vidéos par mois", "1 campagne de publicité préparée par mois", "Articles de blog écrits par SINA", "Un appel de départ de 1 h : 30 €"]);
-    expect(texte("dominer")).toEqual(["Sans prix de création", "Ton site sur mesure, et SINA chaque jour", "4 identités de marque proposées", "Calendrier 90 jours · 3 publications par jour", "6 vidéos par mois", "2 campagnes de publicité préparées par mois", "Articles de blog écrits par SINA", "1 heure d'accompagnement offerte (une seule fois)"]);
+    expect(texte("creer")).toEqual(["Sans prix de création", "Votre site sur mesure, et SINA chaque jour", "2 identités de marque proposées", "Calendrier 7 jours · 1 publication par jour", "Un appel de départ de 1 h : 60 €"]);
+    expect(texte("vendre")).toEqual(["Sans prix de création", "Votre site sur mesure, et SINA chaque jour", "3 identités de marque proposées", "Calendrier 30 jours · 2 publications par jour", "3 vidéos par mois", "1 campagne de publicité préparée par mois", "Articles de blog écrits par SINA", "Un appel de départ de 1 h : 30 €"]);
+    expect(texte("dominer")).toEqual(["Sans prix de création", "Votre site sur mesure, et SINA chaque jour", "4 identités de marque proposées", "Calendrier 90 jours · 3 publications par jour", "6 vidéos par mois", "2 campagnes de publicité préparées par mois", "Articles de blog écrits par SINA", "1 heure d'accompagnement offerte (une seule fois)"]);
     const src = fs.readFileSync("src/components/pricing.tsx", "utf8");
     // L'interrupteur « Annuel, 2 mois offerts », « Sans engagement », les noms, les accroches et « Notre recommandation » restent.
     for (const garde of ['t("2 mois offerts", "2 months free")', 't("Sans engagement", "No commitment")', "{p.name[lang]}", "{p.pitch[lang]}", 't("Notre recommandation", "Our recommendation")']) expect(src).toContain(garde);
-    expect(src).not.toContain("1 projet inclus par abonnement");
+    // Décisions du propriétaire (15 décembre 2026) : les cartes vouvoient ; la pastille « 1 projet inclus par
+    // abonnement » revient sur chaque carte, aux deux styles, comme avant le lot.
+    expect(src.split('t("1 projet inclus par abonnement", "1 project included per subscription")').length - 1).toBe(2);
+    const cartes = src.slice(src.indexOf("export function planLines"), src.indexOf("/** Prix affiché d'un forfait. */")) + src.slice(src.indexOf("export function PricingCards"), src.indexOf("export function CompareTable"));
+    for (const fr of [...cartes.matchAll(/t\(\s*[`"]([^`"]*)[`"]/g)].map((m) => m[1])) expect(fr).not.toMatch(/\b(Ton|ton|Ta|ta|Tes|tes|tu|Tu|toi)\b/);
   });
 
   it("9. CLAUDE.md dit l'état réel et la formule à l'année validée", () => {

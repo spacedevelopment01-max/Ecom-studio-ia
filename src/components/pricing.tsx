@@ -48,7 +48,7 @@ function useThemeRights(initial?: ThemeRights | null): ThemeRights | null {
 export function planLines(p: Plan, t: TFn, _rights?: ThemeRights | null): Line[] {
   const lines: Line[] = [
     { text: t("Sans prix de création", "No set-up fee") },
-    { text: t("Ton site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day") },
+    { text: t("Votre site sur mesure, et SINA chaque jour", "Your made-to-measure site, and SINA every day") },
     { text: <><b className="font-semibold">{t(n(p.identites, "identité", "identités"), n(p.identites, "identity", "identities"))}</b>{t(" de marque proposées", " proposed for your brand")}</> },
     // L'écriture d'avant le lot, avec les nouveaux nombres (accord du propriétaire du 15 décembre 2026).
     { text: t(`Calendrier ${p.calendarDays} jours · ${n(p.postsPerDay, "publication", "publications")} par jour`, `${p.calendarDays}-day calendar · ${n(p.postsPerDay, "post", "posts")} per day`) },
@@ -190,6 +190,7 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
                   {mine && <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok">{t("Votre forfait", "Your plan")}</span>}
                 </div>
                 <p className="text-[15px] leading-snug text-[#A3ADD6]">« {p.pitch[lang]} »</p>
+                <p className="inline-flex w-fit rounded-full border border-[rgba(157,180,255,.3)] px-3 py-1 text-xs font-semibold text-[#C9D3FF]">{t("1 projet inclus par abonnement", "1 project included per subscription")}</p>
                 <PriceTag plan={p} billing={billing} dark serif />
                 <ul className="grid gap-2 text-[15px] leading-snug text-[#A3ADD6]">
                   {planLines(p, t, rights).map((l, i) => (
@@ -208,6 +209,7 @@ export function PricingCards({ loggedIn, current: currentIn, initialBilling, sel
                 {mine && <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok">{t("Votre forfait", "Your plan")}</span>}
               </div>
               <p className="mt-2 text-[15px] leading-snug text-ink-2">« {p.pitch[lang]} »</p>
+              <p className="mt-3 inline-flex w-fit rounded-full bg-signal-soft px-3 py-1 text-xs font-semibold text-signal">{t("1 projet inclus par abonnement", "1 project included per subscription")}</p>
               <div className="mt-5">
                 <PriceTag plan={p} billing={billing} />
               </div>
