@@ -89,7 +89,8 @@ describe("le passage de VoxCPM2 à Qwen, tout seul, à la mise à jour", () => {
   it("quand la mémoire manque, la phrase est claire", () => {
     const re = /not enough memory|DefaultCPUAllocator|out of memory|MemoryError|Unable to allocate|bad_alloc/i;
     expect(V).toContain("MANQUE_MEMOIRE = re.compile(r'" + re.source + "', re.I)");
-    expect(V).toContain("if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}'): print(MSG_MEMOIRE, flush=True); sys.exit(11)");
+    // 3.29 : sauf pendant l'installation sur une carte graphique (sa mémoire pleine fait passer la voix sur le processeur)
+    expect(V).toContain("if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}') and not (_INSTALLATION and dm != 'cpu'): print(MSG_MEMOIRE, flush=True); sys.exit(11)");
     expect(V).toMatch(/msg = \(MSG_MEMOIRE if MANQUE_MEMOIRE\.search\(d\)/);
     expect(S).toContain("(v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '')");
   });

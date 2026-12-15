@@ -457,6 +457,11 @@ function enAttente() {
 }
 const ACTIONS = [[/juge_accroches\.py/, 'fait juger les accroches'], [/noms\.py/, 'vérifie les noms'], [/voix_libre\.py.*--creer/, 'crée une voix'], [/voix_libre\.py/, 'choisit des voix'], [/voix\.py.*--extraits/, 'écoute les voix de ta bibliothèque'], [/voix\.py.*--voix-du-compte/, 'regarde les voix de ta bibliothèque'], [/voix\.py.*--oui/, 'enregistre la voix'], [/voix\.py/, 'calcule le prix de la voix'], [/ecriture\.py/, 'relit le texte'], [/medias\.py/, 'cherche des images'], [/verifier\.py/, 'vérifie la vidéo'], [/prepare\.py/, 'prépare la voix'], [/rendu\.py.*--brouillon/, 'fait un brouillon de la vidéo'],
 	[/rendu\.py/, 'monte la vidéo'], [/compilation\.py/, 'assemble la vidéo longue'], [/apercu\.py/, 'dessine'], [/etat\.py/, 'met la page à jour']];
+// 3.29 : « You're out of usage credits. Run /usage-credits to keep using … or /model to switch models » (chez un client, le
+// 15 décembre 2026) n'était pas reconnu : la demande finissait en « Clap n’a pas pu finir cette demande ». C'est une limite du
+// forfait comme les autres : la demande attend, et la page dit pourquoi.
+const LIMITE_CLAUDE = /usage limit|limit reached|hit your limit|rate.?limit|limite d.utilisation|out of (?:usage )?credits|usage.credits|credit balance is too low/i;
+const CREDITS_EPUISES = /out of (?:usage )?credits|usage.credits|credit balance is too low/i;
 /** la limite du forfait Claude est atteinte : l'heure où il repart (lue dans le message de Claude, sinon dans une heure) */
 function repriseLimite(t) {
 	const e = String(t).match(/\|(\d{10})\b/); if (e) return new Date(Number(e[1]) * 1000);
@@ -482,7 +487,7 @@ function suivre(m, ctx) {
 		ctx.resultat = String(m.result || ''); ctx.erreur = !!m.is_error; journal('fin de demande', ctx.id, m.is_error ? 'ERREUR' : 'ok', String(m.result || '').slice(0, 300));
 		const u = m.usage || {};
 		ctx.conso = {entree: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0), relu: u.cache_read_input_tokens || 0, sortie: u.output_tokens || 0, tours: m.num_turns || 0};
-		if (m.is_error && /usage limit|limit reached|hit your limit|rate.?limit|limite d.utilisation/i.test(ctx.resultat)) ctx.limite = repriseLimite(ctx.resultat);
+		if (m.is_error && LIMITE_CLAUDE.test(ctx.resultat)) { ctx.limite = repriseLimite(ctx.resultat); if (CREDITS_EPUISES.test(ctx.resultat)) ctx.credits = true; }
 		for (const r of m.permission_denials || []) journal('OUTIL REFUSÉ', ctx.id, r.tool_name, JSON.stringify(r.tool_input || {}).slice(0, 200));
 	}
 }
@@ -642,6 +647,7 @@ async function traiter(d, poste) {
 	modifier(d.compte, (e) => { const x = e.demandes.find((y) => y.id === d.id); if (x && (x.statut === 'en_attente' || x.statut === 'en_cours')) { x.statut = 'en_cours'; encore = true; } });
 	if (!encore) { journal('demande annulée avant le travail : rien de lancé', d.compte, d.id, d.type); fermer(); return; }
 	if (d.type === 'payer_voix' && Number(d.prix) === 0 && voixDirectePossible(d)) { await voixGratuiteDirecte(d, poste); fermer(); return; }
+	if (d.type === 'verifier_kit') { await verifierKitDirect(d, poste); fermer(); return; }
 	const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
 1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
 2. Fais le travail de la demande ci-dessous, dans le compte « ${d.compte} » : ajoute --compte ${d.compte} à chaque commande outils/etat.py. Utilise « ${PYN} » pour lancer les outils.
@@ -657,7 +663,7 @@ La demande : ${JSON.stringify(d)}`;
 	const ctx = await claudeTache(consigne, d.id, poste, d.type);
 	if (pourVideo) modifier(d.compte, (e) => { for (const x of [...(e.voix_proposees || []), ...(e.voix_dessinees || [])]) if (!avant.has(x.id) && !x.pour_video) x.pour_video = d.video; });
 	noterConso(d.type, ctx, debut);
-	if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); journal('limite du forfait Claude : pause jusqu’à', chef.pauseJusqua); }
+	if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits; journal('limite du forfait Claude : pause jusqu’à', chef.pauseJusqua); }
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
 	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
 	if (['troupe_voix', 'voix_gratuites', 'dessiner_voix', 'tourner_chaine'].includes(d.type)) { try { realignerVoix(d.compte); } catch {} }   // 3.04
@@ -1003,6 +1009,37 @@ async function voixGratuiteDirecte(d, poste) {
 		}
 	});
 }
+/** 3.29 « je ne peux pas non plus vérifier l'installation » (un client, 15 décembre 2026 : son forfait Claude était épuisé, et
+ *  « Vérifier mon installation » échouait sans rien dire d'utile) : ce contrôle n'a besoin d'aucune IA. Clap le fait lui-même,
+ *  gratuitement : contrôle complet du moteur avec un rendu d'essai et réparation de ce qui manque, puis ce que la page montre. */
+function kitDepuis(r, {pil = true, cle = false, voix = false} = {}) {
+	const m = new Set(r?.manque || []), lu = !!r;
+	return {node: lu ? !m.has('node') && !m.has('npx') : null, python: lu ? !!pil : null, ffmpeg: lu ? !m.has('ffmpeg') : null, moteur: !!r?.ok,
+		transcription: lu ? !m.has('transcription') : null, cle: !!cle, voix_gratuite: !!voix};
+}
+function motKit(k, r) {
+	const noms = {node: 'Node', python: 'Python', ffmpeg: 'FFmpeg', moteur: 'le moteur vidéo', transcription: 'la transcription'};
+	const manque = Object.keys(noms).filter((x) => k[x] === false).map((x) => noms[x]);
+	const repare = (r?.reparation?.faite || []).length ? ' J’ai réparé ce qui manquait.' : '';
+	const voix = k.cle || k.voix_gratuite ? '' : ' Il te faut encore une voix : installe la voix gratuite (Coulisses › La voix) ou colle ta clé ElevenLabs (Coulisses › Argent et clés).';
+	if (!r) return 'Je n’ai pas pu contrôler le moteur vidéo. Réessaie dans un moment ; si ça recommence, envoie le rapport au support (Coulisses › Aide).';
+	if (!manque.length) return 'Ton installation est complète : tout marche, rendu d’essai compris.' + repare + voix;
+	return `Il manque encore : ${manque.join(', ')}.${repare} ${(r.messages || []).slice(0, 2).join(' ')} Réessaie « Vérifier mon installation » ; si ça recommence, envoie le rapport au support (Coulisses › Aide).`.replace(/\s+/g, ' ').trim() + voix;
+}
+async function verifierKitDirect(d, poste) {
+	poste.derniere = 'vérifie et répare le moteur vidéo'; poste.direct = true;
+	const debut = Date.now();
+	const r = await lancerReparation({force: true, essai: true});
+	poste.derniere = 'vérifie la voix';
+	const pil = await new Promise((ok) => { const p = spawn(PY, ['-c', 'import PIL, numpy'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE});
+		p.on('error', () => ok(false)); p.on('close', (c) => ok(c === 0)); });
+	const k = kitDepuis(r, {pil, cle: !!process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')), voix: !!etatVoixLibre().prete});
+	noterDuree('verifier_kit', (Date.now() - debut) / 1000);
+	journal('installation vérifiée par Clap', JSON.stringify(k));
+	modifier(d.compte, (e) => { e.kit = k; const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
+		if (chef.arret || chef.coupe) { y.statut = 'en_attente'; return; }
+		y.statut = r ? 'faite' : 'erreur'; y.reponse = motKit(k, r); });
+}
 /** 2.94 : surveille une voix gratuite en train de se fabriquer. Si aucun morceau ne se termine pendant bien plus longtemps que
  * d'habitude sur cet ordinateur, elle est bloquée (mémoire pleine, processus figé) : on l'arrête et on le dit, au lieu de laisser
  * la carte tourner sans fin. Délai : 45 min pour le premier morceau (le modèle se charge), puis 6 fois la durée moyenne d'un
@@ -1215,7 +1252,7 @@ async function controler({c, v, s, partiel}, poste) {
 		noterConso('controle', ctx, debut);
 		if (poste.arrete) return;
 		if (chef.arret || chef.coupe) return maj({statut: 'a_refaire', passages: passages - 1});   // Clap quitté pendant la relecture : on la refera, sans compter d'échec
-		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); return maj({statut: 'a_refaire'}); }
+		if (ctx.limite) { chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits; return maj({statut: 'a_refaire'}); }
 		const rel = json(path.join(dv, 'relecture.json'), null);
 		if (!rel || !Array.isArray(rel.problemes)) {
 			if (ctx.deconnecte) return maj({statut: 'a_refaire'});
@@ -1663,7 +1700,7 @@ const routes = {
 		const postes = [...chef.postes.values()].map((x) => ({travail: x.travail, depuis: x.depuis, avancement: avancementPoste(x),
 			derniere: attendDans(fileLourd, x) ? 'attend son tour : un autre gros travail est en cours (une voix ou un montage), un à la fois pour ne pas ralentir ton ordinateur'
 				: attendDans(file, x) ? 'attend son tour pour le montage (une autre vidéo se monte)' : attendDans(fileVoix, x) ? 'attend son tour pour la voix gratuite (une autre voix se fabrique)' : x.derniere}));
-		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
+		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, credits_epuises: !!(chef.pauseJusqua && chef.pauseCredits), postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
 		for (const [id, v] of Object.entries(e.videos || {})) if (v && typeof v === 'object') { try { const r = regardees(c, id, v); if (r) v.regardees = r; } catch { /* rien à montrer */ } }
@@ -3091,7 +3128,7 @@ Object.assign(routes, {
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'juge-' + v, null, 'juge');
 		noterConso('juge', ctx, debut);
-		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
+		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits;
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
 	},
 	/** 3.17 « Clair d'abord » (outils/juge_clarte.py) : un autre Claude lit le texte comme un spectateur qui ne connaît pas
@@ -3104,7 +3141,7 @@ Object.assign(routes, {
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'clarte-' + v, null, 'clarte');
 		noterConso('juge', ctx, debut);
-		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
+		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits;
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
 	},
 	/** 3.20 « Le vrai début » (outils/juge_debut.py) : un autre Claude, spectateur pressé qui ne sait rien de la vidéo, regarde les
@@ -3120,7 +3157,7 @@ Object.assign(routes, {
 		const debut = Date.now();
 		const ctx = await claudeTache(consigne, 'debut-' + v, null, 'debut', ici);
 		noterConso('juge', ctx, debut);
-		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString();
+		if (ctx.limite) chef.pauseJusqua = ctx.limite.toISOString(); chef.pauseCredits = !!ctx.credits;
 		envoyer(res, 200, JSON.stringify({fini: true, erreur: ctx.introuvable ? 'Claude introuvable' : ctx.deconnecte ? 'Claude n’est plus connecté' : ctx.limite ? 'limite du forfait Claude atteinte' : undefined}));
 	},
 });
@@ -3553,7 +3590,7 @@ function rapportSupport() {
 	const lignes = [
 		`Clap ${versionClap()} (${L.etat === 'ok' ? 'Clap ' + (L.offre === 'pilote' ? 'Pilote' : 'Créateur') : 'licence : ' + (L.etat || 'aucune')}) · ${WIN ? 'Windows' : process.platform === 'darwin' ? 'Mac' : 'Linux'} ${os.release()} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
 		`Moteur vidéo : ${m.ok ? 'prêt' : 'pas prêt' + (m.manque?.length ? ' (' + m.manque.join(', ') + ')' : '')} · Abonnement d'IA relié : ${chef.connecte === true ? 'oui' : chef.actif ? 'non' : 'Clap ouvert sans son icône'}`,
-		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.modal?.reliee ? ', Modal relié' : v.modal?.etat === 'erreur' ? ', Modal en erreur' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
+		`Clé ElevenLabs : ${process.env.ELEVENLABS_API_KEY || fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) ? 'oui' : 'non'} · Voix gratuite : ${(() => { const v = etatVoixLibre(); const det = json(FICHIER_VOIX_LIBRE, {}).detail; return v.etat + (v.modele ? ', ' + String(v.modele).split('/').pop() : '') + (v.appareil ? ', ' + v.appareil : '') + (v.carte?.nom ? ', ' + v.carte.nom + (v.carte.calcul ? ' (génération ' + v.carte.calcul + ')' : '') : '') + (v.ram_go ? ', ' + v.ram_go + ' Go de mémoire' : '') + (v.vitesse ? ', ' + v.vitesse + ' s/s' : '') + (v.modal?.reliee ? ', Modal relié' : v.modal?.etat === 'erreur' ? ', Modal en erreur' : '') + (v.etat === 'erreur' && det ? ' (' + anonyme(det).slice(-300) + ')' : ''); })()} · Chaînes : ${l.comptes.length}${pp ? ' · Pilote prêt : ' + (pp.pret ? 'oui' : 'non (' + pp.manque.join(' ; ') + ')') : ''}`,
 		erreurs.length ? 'Dernières erreurs :' : 'Aucune erreur récente.',
 		...erreurs.slice(0, 4).map((d) => `- ${String(d.quand || '').slice(0, 16).replace('T', ' ')} ${d.type} : ${String(d.reponse || '').slice(0, 220)}`),
 		'Journal (dernières lignes) :', ...queue(JOURNAL, 10), ...queue(path.join(D, 'fenetre.log'), 3),

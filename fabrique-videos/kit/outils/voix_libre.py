@@ -166,18 +166,74 @@ def memoire_vive_go():
 
 
 def carte_nvidia():
-    """la carte NVIDIA la plus forte : {nom, memoire_go}, ou None"""
+    """la carte NVIDIA la plus forte : {nom, memoire_go, calcul (sa génération : 8.6, 12.0…, ou None)}, ou None"""
     exe = shutil.which('nvidia-smi')
     if not exe and WIN:
         for p in (r'C:\Windows\System32\nvidia-smi.exe', r'C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe'):
             if os.path.exists(p): exe = p; break
     if not exe: return None
-    try:
-        o = subprocess.run([exe, '--query-gpu=name,memory.total', '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=15).stdout
-        L = [(x.split(',')[0].strip(), float(x.split(',')[1])) for x in o.strip().splitlines() if ',' in x]
-        if not L: return None
-        n, m = max(L, key=lambda y: y[1]); return {'nom': n, 'memoire_go': round(m / 1024, 1)}
-    except Exception: return None
+    # 3.29 : la génération de la carte (« compute_cap ») choisit le moteur de calcul qui la connaît ; un ancien pilote ne sait pas
+    # la donner : on redemande sans elle
+    for champs in ('name,memory.total,compute_cap', 'name,memory.total'):
+        try:
+            o = subprocess.run([exe, '--query-gpu=' + champs, '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=15).stdout
+            L = []
+            for x in o.strip().splitlines():
+                v = [y.strip() for y in x.split(',')]
+                if len(v) < 2: continue
+                try: L.append((v[0], float(v[1]), float(v[2]) if len(v) > 2 else None))
+                except ValueError: continue
+            if not L: continue
+            n, m, k = max(L, key=lambda y: y[1]); return {'nom': n, 'memoire_go': round(m / 1024, 1), 'calcul': k}
+        except Exception: continue
+    return None
+
+
+# 3.29 « ça bloque à 92 % » (un client, 15 décembre 2026, Windows, carte NVIDIA récente : « CUDA error: no kernel image is
+# available for execution on the device ») : le moteur de calcul pour carte graphique (CUDA 12.6) ne connaît pas les cartes
+# de dernière génération (RTX 50, génération 12) ; il leur faut celui fait avec CUDA 12.8. Et une carte que même celui-là ne sait
+# pas faire calculer (trop ancienne, pilote trop vieux) ne bloque plus rien : la voix passe sur le processeur.
+TORCH_CU128 = ['torch==2.11.0', 'torchaudio==2.11.0']   # la dernière version faite avec CUDA 12.8 (pilote NVIDIA 570 ou plus récent)
+PYTORCH_WHL = 'https://download.pytorch.org/whl/'
+ERREUR_CARTE = re.compile(r'CUDA|cuDNN|CUBLAS|no kernel image|NVIDIA|nvrtc|device-side|out of memory', re.I)
+
+
+def index_carte(c):
+    """le moteur de calcul qui connaît cette carte : CUDA 12.8 pour les cartes de génération 10 ou plus (RTX 50…), 12.6 sinon"""
+    return 'cu128' if c and (c.get('calcul') or 0) >= 10 else 'cu126'
+
+
+def tester_carte():
+    """un vrai calcul sur la carte graphique, dans un Python neuf (le moteur de calcul vient d'être installé), dans la précision
+    que la voix y prendra : None si elle marche, sinon l'erreur"""
+    code = ('import torch\n'
+            'assert torch.cuda.is_available(), "CUDA indisponible"\n'
+            't = torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16\n'
+            'x = torch.ones(64, 64, device="cuda", dtype=t)\n'
+            'assert float((x @ x).float().sum().item()) == 64.0 ** 3\n'
+            'print("CARTE OK", torch.version.cuda)')
+    try: r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=600)
+    except Exception as x: return f'la carte graphique ne répond pas ({x})'
+    if r.returncode == 0 and 'CARTE OK' in r.stdout: return None
+    return ((r.stderr or r.stdout or '').strip().splitlines() or ['la carte graphique ne répond pas'])[-1][-400:]
+
+
+def carte_refusee(c=None):
+    """la carte de cet ordinateur a été essayée et ne calcule pas la voix : elle ne sera plus proposée (même carte seulement)"""
+    r = lire_etat().get('carte_refusee')
+    c = c if c is not None else carte_nvidia()
+    return bool(r and c and r.get('nom') == c.get('nom'))
+
+
+def passer_au_processeur(raison):
+    """la carte graphique ne calcule pas : noté pour toujours, et la voix gratuite se fait sur le processeur (petite version)"""
+    c = carte_nvidia()
+    ecrire_etat(carte_refusee={'nom': (c or {}).get('nom'), 'calcul': (c or {}).get('calcul'), 'raison': str(raison)[-400:], 'le': time.strftime('%Y-%m-%dT%H:%M:%S')})
+    _charges.clear()
+    M = materiel()
+    ecrire_etat(**{k: M[k] for k in ('appareil', 'carte', 'modeles', 'version', 'modele', 'taille_go', 'estimation')})
+    print('Ta carte graphique ne sait pas calculer la voix gratuite : je la fais sur le processeur.', flush=True)
+    return M
 
 
 def mac_recent():
@@ -191,14 +247,16 @@ def mac_recent():
 def materiel():
     """le choix pour cet ordinateur : la carte si elle est assez forte (grande version), sinon le processeur (petite version)"""
     c, ram, coeurs = carte_nvidia(), memoire_vive_go(), os.cpu_count() or 2
-    sur_carte = bool(c and c['memoire_go'] >= CARTE_MIN_GO)
+    refusee = carte_refusee(c)
+    sur_carte = bool(c and c['memoire_go'] >= CARTE_MIN_GO) and not refusee
     grand = sur_carte
     if os.environ.get('CLAP_VOIX_VERSION') in ('grande', 'petite'): grand = os.environ['CLAP_VOIX_VERSION'] == 'grande'   # pour les essais
     copie = 'copie_grand' if grand else 'copie_petit'
     taille = round(TAILLES_GO[copie] + (2.5 if sur_carte else 0.8), 1)
     if sur_carte: estimation = 'Avec ta carte graphique : quelques secondes à une minute par vidéo.'
     else:
-        estimation = ('Sur le processeur (ta carte graphique est trop petite pour aller plus vite) : ' if c else 'Sur le processeur : ') + \
+        estimation = ('Sur le processeur (ta carte graphique ne sait pas calculer la voix) : ' if refusee else
+                      'Sur le processeur (ta carte graphique est trop petite pour aller plus vite) : ' if c else 'Sur le processeur : ') + \
                      'quelques minutes pour une vidéo de 40 secondes, selon l’ordinateur. Je le mesure à la fin de l’installation.'
     pb = None
     if ram is not None and ram < 5.5:
@@ -276,16 +334,36 @@ def installer():
     ecrire_etat(etat='installation', moteur=MOTEUR, pid=os.getpid(), erreur=None, etape='Je prépare', pourcent=1, debut=time.strftime('%Y-%m-%dT%H:%M:%S'),
                 remplace=bool(ancienne()), vitesse=None, vitesse_lecture=None, vitesses_lecture=None, rendu_go=None, telechargement=None, essai_debut=None,
                 **{k: M[k] for k in ('appareil', 'carte', 'ram_go', 'coeurs', 'modeles', 'version', 'modele', 'taille_go', 'estimation')})
+    global _INSTALLATION
+    _INSTALLATION = True
     try:
-        index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/' + ('cu126' if M['appareil'] == 'carte' else 'cpu')]
-        _pip(['torch', 'torchaudio'] + index, 'J’installe le moteur de calcul', 3)
+        if MAC: _pip(['torch', 'torchaudio'], 'J’installe le moteur de calcul', 3)
+        elif M['appareil'] != 'carte': _pip(['torch', 'torchaudio', '--index-url', PYTORCH_WHL + 'cpu'], 'J’installe le moteur de calcul', 3)
+        else:
+            # 3.29 : le moteur de calcul qui connaît cette carte, puis un vrai calcul sur elle AVANT de télécharger la voix ; si elle
+            # ne calcule pas, l'autre moteur pour carte ; sinon le processeur (rien ne bloque plus à 92 %)
+            ix = index_carte(M['carte'])
+            _pip((TORCH_CU128 if ix == 'cu128' else ['torch', 'torchaudio']) + ['--index-url', PYTORCH_WHL + ix], 'J’installe le moteur de calcul', 3)
+            err = tester_carte()
+            if err and ix != 'cu128':
+                _pip(TORCH_CU128 + ['--index-url', PYTORCH_WHL + 'cu128'], 'J’installe le moteur de calcul de ta carte graphique', 6)
+                err = tester_carte()
+            if err: M = passer_au_processeur(err)
         _pip(['transformers==4.57.3', 'accelerate==1.12.0', 'librosa', 'soundfile', 'sox', 'onnxruntime', 'einops', 'huggingface_hub'],
              'J’installe les outils de la voix', 12)
         _pip(['--no-deps', 'qwen-tts==0.1.1'], 'J’installe la voix', 18)
         ecrire_etat(etape='Je télécharge la voix')
         _telecharger(M['modeles']['copie'], 20, 90)
         ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai', essai_debut=time.time())
-        v = essai()
+        try: v = essai()
+        except Exception as x:
+            # une carte qui passe le petit calcul mais pas la voix (mémoire de la carte pleine, calcul refusé) : le processeur
+            if M['appareil'] != 'carte' or not ERREUR_CARTE.search(f'{type(x).__name__} {x}'): raise
+            M = passer_au_processeur(f'{type(x).__name__}: {x}')
+            ecrire_etat(etat='installation', etape='Je télécharge la voix pour le processeur', essai_debut=None)
+            _telecharger(M['modeles']['copie'], 20, 90)
+            ecrire_etat(etape='Je fais un essai et je mesure la vitesse', pourcent=92, etat='essai', essai_debut=time.time())
+            v = essai()
         go = retirer_anciens()   # seulement après un essai réussi : la voix d'avant reste tant que Qwen n'a pas parlé
         ecrire_etat(etat='prete', etape='Prête', pourcent=100, vitesse=v, pid=None, rendu_go=go, fin=time.strftime('%Y-%m-%dT%H:%M:%S'))
         print(f'Voix gratuite installée. Vitesse mesurée : {v} secondes de calcul par seconde de voix.' + (f' Ancienne voix retirée : {go} Go rendus.' if go else ''))
@@ -315,7 +393,8 @@ def installer_secours():
             ecrire_secours(etape=etape, pourcent=pc)
             r = subprocess.run(base + args, capture_output=True, text=True)
             if r.returncode: raise RuntimeError('installation impossible : ' + (r.stderr or r.stdout)[-600:])
-        index = [] if MAC else ['--index-url', 'https://download.pytorch.org/whl/' + ('cu124' if M['appareil'] == 'carte' else 'cpu')]
+        # 3.29 : ce moteur de calcul (CUDA 12.4) ne connaît pas les cartes de dernière génération : elles calculent sur le processeur
+        index = [] if MAC else ['--index-url', PYTORCH_WHL + ('cu124' if M['appareil'] == 'carte' and index_carte(M['carte']) == 'cu126' else 'cpu')]
         pip(['torch==2.6.0', 'torchaudio==2.6.0'] + index, 'J’installe le moteur de calcul', 5)
         pip(['numpy<2', 'librosa==0.11.0', 's3tokenizer', 'transformers==5.2.0', 'diffusers==0.29.0', 'resemble-perth', 'conformer==0.3.2',
              'safetensors==0.5.3', 'pyloudnorm', 'omegaconf', 'huggingface_hub', 'soundfile'], 'J’installe les outils de la voix', 20)
@@ -803,6 +882,7 @@ def essai():
 
 # ——— les modèles ———
 _charges = {}
+_INSTALLATION = False   # 3.29 : vrai pendant installer() (une erreur de la carte y fait passer au processeur)
 MANQUE_MEMOIRE = re.compile(r'not enough memory|DefaultCPUAllocator|out of memory|MemoryError|Unable to allocate|bad_alloc', re.I)
 MSG_MEMOIRE = ('Ton ordinateur n’a plus assez de mémoire libre pour la voix gratuite. Ferme les autres programmes ouverts '
                '(navigateur, jeux, montage…), puis réessaie.')
@@ -851,7 +931,8 @@ def charger(quoi):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             m = Qwen3TTSModel.from_pretrained(chemin, device_map=dm, dtype=dt)
     except Exception as e:
-        if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}'): print(MSG_MEMOIRE, flush=True); sys.exit(11)
+        # pendant l'installation, la mémoire de la carte graphique pleine fait passer la voix sur le processeur (installer())
+        if MANQUE_MEMOIRE.search(f'{type(e).__name__} {e}') and not (_INSTALLATION and dm != 'cpu'): print(MSG_MEMOIRE, flush=True); sys.exit(11)
         raise
     _charges[quoi] = m
     return m

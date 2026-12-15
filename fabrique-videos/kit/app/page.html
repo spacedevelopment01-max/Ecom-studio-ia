@@ -1666,7 +1666,7 @@ function bibliothequePleine(err) {
 	return `<div style="display:grid;gap:6px"><p class="note">Tes voix ElevenLabs : retire celle dont tu ne te sers plus, ${apresRetrait}. Celles qui servent à tes chaînes ne se retirent pas ici.</p>${L.map((x) => `<div class="cle"><span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.description ? `<br><small class="note">${h(x.description)}</small>` : ''}</span>${x.chaines.length ? `<span class="puce">sert à ${h(x.chaines.join(', '))}</span>` : `<button type="button" class="btn btn-discret btn-petit" data-a="retirerVoixEleven" data-id="${h(x.id)}" data-nomv="${h(x.nom)}" ${g}>La retirer</button>`}</div>`).join('')}</div>`;
 }
 function rienNeBouge() {
-	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return `Ton forfait Claude a atteint sa limite : je reprends tout seul à ${heureReprise()}.`;
+	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) return E.chef.credits_epuises ? `Ton compte Claude n’a plus de crédit d’utilisation : je réessaie tout seul à ${heureReprise()}.` : `Ton forfait Claude a atteint sa limite : je reprends tout seul à ${heureReprise()}.`;
 	if (!E.chef?.actif) return 'Rien ne bouge ? Dans le terminal, écris /suite.';
 	if (postesPleins()) return 'Je finis d’abord d’autres demandes : la tienne suit.';
 	return 'Rien ne bouge ? « Quitter Clap » (Coulisses › Aide), puis rouvre-le avec son icône : ta demande n’est pas perdue.';
@@ -1711,7 +1711,9 @@ function bandeauPilote() {
 const heureReprise = () => { const d = new Date(E.chef?.pause_jusqua); return (d.toDateString() === new Date().toDateString() ? '' : 'demain ') + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
 function bandeaux() {
 	let s = '';
-	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += `<div class="message craie"><b>Ton forfait Claude a atteint sa limite pour l’instant.</b> Je reprends tout seul à ${heureReprise()} : tes demandes attendent, rien n’est perdu ni payé en plus.</div>`;
+	if (E.chef?.pause_jusqua && new Date(E.chef.pause_jusqua).getTime() > Date.now()) s += E.chef.credits_epuises
+		? `<div class="message craie"><b>Ton compte Claude n’a plus de crédit d’utilisation pour l’instant.</b> Tes demandes attendent, rien n’est perdu ni payé en plus : je réessaie tout seul à ${heureReprise()}. Pour reprendre plus tôt, regarde ton forfait sur claude.ai (sa limite se renouvelle d’elle-même). La vérification de ton installation et l’installation de la voix gratuite, elles, marchent sans lui.</div>`
+		: `<div class="message craie"><b>Ton forfait Claude a atteint sa limite pour l’instant.</b> Je reprends tout seul à ${heureReprise()} : tes demandes attendent, rien n’est perdu ni payé en plus.</div>`;
 	if (E.lancee && !E.chaine?.existe && !Object.values(E.reseaux_crees || {}).some(Boolean)) s += `<div class="message">Ta chaîne n’existe pas encore sur les réseaux ? Je t’ai tout préparé : le nom, le pseudo, la présentation, et je dessine ta photo de profil et ta bannière. <a href="#coulisses/diffusion">Créer mes réseaux</a>.</div>`;
 	if (!E.cle?.enregistree && !E.voix_libre?.prete && !E.voix_gratuite) s += `<div class="message craie"><b>Il manque une voix à ta chaîne.</b> Installe la voix gratuite (un clic, rien à payer) dans <a href="#coulisses/videos">Coulisses › Tes vidéos › La voix</a>, ou colle ta clé ElevenLabs dans <a href="#coulisses/argent">Coulisses › Argent et clés</a>.</div>`;
 	if (E.maj?.disponible && !E.maj.travail) s += `<div class="message craie"><b>${E.maj.passage_pilote ? 'Clap Pilote est prêt à être installé.' : 'Une nouvelle version de Clap est prête (' + h(E.maj.derniere) + ').'}</b> <a href="#coulisses/aide">La voir</a></div>`;

@@ -49,7 +49,9 @@ print(json.dumps(v.materiel()))`));
     expect(r.estimation.length).toBeGreaterThan(20);
     const s = lire("outils/voix_libre.py");
     expect(s).toMatch(/CARTE_MIN_GO = 6/);
-    expect(s).toMatch(/'cu126' if M\['appareil'\] == 'carte' else 'cpu'/);
+    // 3.29 : le moteur de calcul qui connaît la carte (CUDA 12.8 pour la dernière génération, 12.6 sinon), le processeur sans carte
+    expect(s).toContain("_pip(['torch', 'torchaudio', '--index-url', PYTORCH_WHL + 'cpu']");
+    expect(s).toContain("return 'cu128' if c and (c.get('calcul') or 0) >= 10 else 'cu126'");
     expect(s).toMatch(/def bon_morceau\(fabriquer, texte, code_langue, essais=3, seuil=0\.88, genre=None, profil=None\)/);
     expect(s).toMatch(/systeme\.tour\('voix'/);
   });
