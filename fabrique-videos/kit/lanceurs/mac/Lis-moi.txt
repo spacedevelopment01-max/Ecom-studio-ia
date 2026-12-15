@@ -3,7 +3,7 @@ CLAP · l'atelier de vidéos animées
 
 Il te faut un Mac sous macOS 13 (Ventura) ou plus récent.
 
-Installer (une seule fois, 5 à 15 minutes)
+Installer (une seule fois ; 5 à 15 minutes avec une bonne connexion à Internet, une heure ou plus si elle est lente)
   1. Double-clique sur « Installer Clap ».
   2. C'est tout : Clap installe ce qu'il lui faut, se range dans ton dossier personnel (Clap), crée l'application Clap
      (dans Applications, et sur le Bureau), puis s'ouvre.
@@ -11,6 +11,11 @@ Installer (une seule fois, 5 à 15 minutes)
 Si ton Mac refuse d'ouvrir « Installer Clap » : ouvre Réglages Système › Confidentialité et sécurité, descends, et clique
 « Ouvrir quand même » (sur un Mac plus ancien : clic droit sur « Installer Clap » › Ouvrir).
 Si ton Mac demande si Terminal peut accéder à un dossier : clique « Autoriser ».
+Si ton Mac dit que tu n'as pas les autorisations pour ouvrir « Installer Clap » (ou si le double-clic ne fait rien) : le
+logiciel qui a ouvert le fichier téléchargé a retiré à « Installer Clap » le droit de se lancer. Mets ce dossier à la
+corbeille, puis ouvre de nouveau le fichier téléchargé (celui qui finit par « .zip ») par un double-clic dans le Finder,
+sans autre logiciel. Si ça ne suffit pas : ouvre l'application Terminal, tape « bash » suivi d'une espace, fais glisser
+« Installer Clap » dans la fenêtre du Terminal, puis appuie sur Entrée.
 
 Ensuite
   - Pour ouvrir Clap : l'application Clap (Bureau, Launchpad, ou dossier Applications de ton dossier personnel).
