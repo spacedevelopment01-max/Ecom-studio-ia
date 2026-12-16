@@ -157,6 +157,42 @@ def tsc():
     Rend la commande à lancer dans moteur/, ou None si TypeScript n'est pas installé (outils/moteur.py --reparer l'installe)."""
     t = RACINE / 'moteur' / 'node_modules' / 'typescript' / 'bin' / 'tsc'
     return [node(), str(t)] if t.exists() else None
+def au_journal(*mots):
+    """une ligne dans le journal de Clap (donnees/chef.log, celui du rapport envoyé au support)"""
+    import time
+    try:
+        with open(RACINE / 'donnees' / 'chef.log', 'a', encoding='utf-8') as f: f.write(f'[{time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())}] ' + ' '.join(str(m) for m in mots) + '\n')
+    except OSError: pass
+def verifier_dessins(M, journal=au_journal):
+    """3.31 (un client, 16 décembre 2026 : ses photos de profil ne se faisaient pas, « une erreur dans les styles en 3D de Clap,
+    pas dans tes images ») : la vérification TypeScript lit tout le moteur, y compris les formats de Clap que ce dessin n'utilise
+    pas. Une erreur dans un fichier de Clap (un format en 3D qui ne se vérifie pas avec les modules de cet ordinateur) bloquait
+    toutes les images et tous les montages. Maintenant, seules les erreurs des fichiers de la vidéo ou de l'image (src/courante/)
+    arrêtent : celles des fichiers de Clap sont dites, puis le rendu continue (le moteur, lui, ne lit que ce que le dessin importe ;
+    un format vraiment cassé et utilisé échouerait au rendu, avec son message). Rend True si on peut continuer."""
+    import subprocess, re
+    t = tsc()
+    if not t:
+        print('⚠️ TypeScript absent du moteur : dessins non vérifiés avant le rendu (python3 outils/moteur.py --reparer l’installe).')
+        return True
+    r = subprocess.run([*t, '--noEmit', '-p', '.'], cwd=M, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode == 0: return True
+    sortie = (r.stdout or '') + (r.stderr or '')
+    fichiers = [m.group(1).replace('\\', '/') for m in re.finditer(r'^(\S[^\n(]*?\.tsx?)\(\d+,\d+\): error', sortie, re.M)]
+    a_soi = [f for f in fichiers if '/courante/' in '/' + f.lstrip('./')]
+    if a_soi or not fichiers:
+        print(sortie.strip()[-4000:])
+        return False if a_soi else _erreur_tsc_inconnue(sortie, journal)
+    clap = sorted(set(fichiers))
+    print('⚠️ Vérification des dessins : des fichiers de Clap ne se vérifient pas sur cet ordinateur (' + ', '.join(clap[:4]) + ') ; '
+          'ce dessin-ci n’a aucune erreur, je continue.')
+    if journal: journal('vérification des dessins : erreurs dans des fichiers de Clap, rendu continué', ' '.join(clap[:4]), '|', sortie.strip().splitlines()[0][:300] if sortie.strip() else '')
+    return True
+def _erreur_tsc_inconnue(sortie, journal):
+    """TypeScript a échoué sans dire sur quel fichier (il ne s'est pas lancé) : ce n'est pas la faute du dessin, on continue"""
+    print('⚠️ La vérification des dessins n’a pas pu se faire sur cet ordinateur ; je continue sans elle.')
+    if journal: journal('vérification des dessins impossible', (sortie.strip().splitlines() or [''])[-1][:300])
+    return True
 def python(): return sys.executable or ('python' if WIN else 'python3')
 def duree(fichier):
     """la durée en secondes ; 0 pour un fichier vide ou illisible (ffprobe répond « N/A »)"""

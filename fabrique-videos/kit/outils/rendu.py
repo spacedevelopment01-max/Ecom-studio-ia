@@ -279,9 +279,8 @@ def main():
         autre = pathlib.Path(sys.argv[sys.argv.index('--plans') + 1]).resolve()
         if D not in autre.parents or autre.suffix != '.tsx' or not autre.exists(): sys.exit(f'Plans refusés : {autre} (ils doivent être dans le dossier de la vidéo).')
         shutil.copy(autre, M / 'src' / 'courante' / 'plans.tsx')
-    tsc = systeme.tsc()
-    if tsc: run(*tsc, '--noEmit', '-p', '.', cwd=M)
-    else: print('⚠️ TypeScript absent du moteur : dessins non vérifiés avant le rendu (python3 outils/moteur.py --reparer l’installe).')
+    # 3.31 : seules les erreurs des dessins de la vidéo arrêtent le rendu (voir systeme.verifier_dessins)
+    if not systeme.verifier_dessins(M): sys.exit('Les dessins de la vidéo (src/courante/) ont des erreurs : corrige-les (voir ci-dessus), puis relance le rendu.')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     # une vidéo en 3D (nouveauté « 3d », ou les styles « La découpe satisfaisante », « Devine l'image en pixels » et
     # « Le décryptage ») : rendu logiciel, qui marche sur tous les ordinateurs, même sans carte graphique

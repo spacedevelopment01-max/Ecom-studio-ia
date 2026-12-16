@@ -45,8 +45,8 @@ import identite   # 3.17 : l'aperçu prend l'identité visuelle de la chaîne (r
 identite.vers_moteur(pathlib.Path(sys.argv[sys.argv.index('--compte') + 1]).resolve() if '--compte' in sys.argv else None, M / 'src')
 shutil.copy(src, C / 'apercu.tsx')
 try:
-    tsc = systeme.tsc()
-    if tsc: subprocess.run([*tsc, '--noEmit', '-p', '.'], cwd=M, check=True)
+    # 3.31 : seules les erreurs de ce dessin arrêtent l'image (voir systeme.verifier_dessins)
+    if not systeme.verifier_dessins(M): sys.exit('Ce dessin a des erreurs (voir ci-dessus) : corrige-le, puis refais l’image.')
     nav = [f'--browser-executable={os.environ["NAVIGATEUR"]}'] if os.environ.get('NAVIGATEUR') else []
     fmt = sys.argv[sys.argv.index('--format') + 1] if '--format' in sys.argv else ''
     comp = {'profil': 'Profil', 'banniere': 'Banniere'}.get(fmt, 'Apercu')
