@@ -952,9 +952,18 @@ function horsLigne(oui) {
 	if (b) return;
 	b = document.createElement('div'); b.id = 'hors_ligne'; b.setAttribute('role', 'alert');
 	b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;padding:10px 16px;background:#b3261e;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-align:center';
+	// 3.32 : dans la fenêtre de Clap (sur l'ordinateur), Clap se relance tout seul s'il ne répond toujours pas au bout de 40 secondes
+	// (10 minutes pendant une mise à jour, qui le redémarre elle-même) : la fenêtre sait le redémarrer (« Rouvrir Clap »). Avant,
+	// il fallait que le client retrouve l'icône.
+	const fenetre = E?.ici !== 'telephone' && window.chrome?.webview;
 	b.textContent = E?.ici === 'telephone' ? 'Clap ne répond plus : vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi. Cette page reprend toute seule.'
+		: fenetre ? 'Clap ne répond plus : je le relance tout seul dans un instant. Tes demandes ne sont pas perdues.'
 		: 'Clap ne répond plus : rouvre-le avec son icône (Bureau, menu Démarrer ou Applications). Tes demandes ne sont pas perdues, et cette page reprend toute seule.';
 	document.body.appendChild(b);
+	if (fenetre) {
+		const attente = E?.maj?.travail?.statut === 'en_cours' ? 600000 : 40000;
+		setTimeout(() => { if (document.getElementById('hors_ligne') === b) { try { window.chrome.webview.postMessage('reessayer'); } catch {} } }, attente);
+	}
 }
 /** 3.29 : un champ rangé au mauvais format (un texte à la place d'une liste) faisait tomber toute la page sur « Clap n'arrive pas à
  *  afficher cette page ». Il est remis en forme ici, une fois, pour toutes les vues. */

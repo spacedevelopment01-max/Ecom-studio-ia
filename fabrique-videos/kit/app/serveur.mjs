@@ -45,6 +45,21 @@ try { if (fs.statSync(JOURNAL).size > 4e6) { const b = fs.readFileSync(JOURNAL);
 // Avant que Clap ait ouvert sa page (pret), une erreur l'arrête : un Clap à moitié démarré, sans page, resterait sinon en
 // mémoire et le lanceur ne pourrait pas le relancer
 let pret = false;
+// 3.32 (une cliente, 18 décembre 2026 : « Clap ne répond plus », sans rien dans son rapport) : Clap note qu'il tourne
+// (donnees/en-marche.json) et l'efface quand il se ferme normalement. Si la marque est encore là au démarrage, le Clap d'avant
+// s'est arrêté sans prévenir (ordinateur éteint, programme arrêté, mémoire épuisée) : le journal le dit, avec ses dernières
+// lignes d'avant, pour que le rapport au support montre ce qui se passait.
+const EN_MARCHE = path.join(RACINE, 'donnees', 'en-marche.json');
+function arretImprevu() {
+	try {
+		const a = JSON.parse(fs.readFileSync(EN_MARCHE, 'utf8'));
+		if (!a?.pid || a.pid === process.pid) return null;
+		let avant = ''; try { avant = fs.readFileSync(JOURNAL, 'utf8').trim().split('\n').slice(-3).map((l) => l.slice(0, 200)).join(' | '); } catch {}
+		journal('Clap s’était arrêté sans prévenir (ordinateur éteint, ou arrêt imprévu) ; il tournait depuis', String(a.depuis || '?'), '| juste avant :', avant);
+		return a;
+	} catch { return null; }
+}
+process.on('exit', () => { try { if (JSON.parse(fs.readFileSync(EN_MARCHE, 'utf8')).pid === process.pid) fs.unlinkSync(EN_MARCHE); } catch {} });
 // la mise à jour en cours (déclarée ici : la page et le téléphone peuvent la lire dès les premières secondes)
 const maj = {liste: null, lue: 0, travail: null};
 process.on('uncaughtException', (e) => { journal('ERREUR imprévue :', String(e?.stack || e).slice(0, 800)); if (!pret || (['EADDRINUSE', 'EACCES'].includes(e?.code) && e?.syscall === 'listen')) process.exit(1); });
@@ -4156,6 +4171,8 @@ const serveur = http.createServer(async (req, res) => {
 	else { console.log('Clap ne peut pas démarrer : ' + e.message); journal('Clap ne peut pas démarrer :', String(e)); setTimeout(() => process.exit(1), 500); }
 }).listen(PORT, '127.0.0.1', () => {
 	pret = true;
+	arretImprevu();
+	try { fs.writeFileSync(EN_MARCHE, JSON.stringify({pid: process.pid, depuis: new Date().toISOString(), version: versionClap()})); } catch {}
 	nettoyerTours();
 	voixClapAJourPartout();
 	// ce qu'une nouvelle version fabrique ou installe en plus de l'installation d'origine (sons d'ambiance, Pillow), en arrière-plan ;
