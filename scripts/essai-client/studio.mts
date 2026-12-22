@@ -129,7 +129,8 @@ if (process.env.ESSAI_SEULEMENT) { void all; process.exit(0); }
 
 const commun = { ...process.env, APP_URL: `http://localhost:${port}`, NEXT_TELEMETRY_DISABLED: "1" } as Record<string, string>;
 const web = spawn(process.execPath, [path.join(REPO, "node_modules/next/dist/bin/next"), process.env.ESSAI_NEXT ?? "dev", "-p", String(port), "-H", process.env.SITES_DOMAIN ? "localhost" : "127.0.0.1"], { cwd: REPO, env: { ...commun, NODE_OPTIONS: "--max-old-space-size=4096" }, stdio: "inherit" });
-const worker = process.env.ESSAI_WORKER ? spawn(path.join(REPO, "node_modules/.bin/tsx"), ["worker/index.ts"], { cwd: REPO, env: { ...commun, WORKER_CONCURRENCY: "2" }, stdio: "inherit" }) : null;
+// Le travailleur de l'essai n'a aucune sortie vers Internet : aucune tâche ne peut coûter un centime.
+const worker = process.env.ESSAI_WORKER ? spawn(path.join(REPO, "node_modules/.bin/tsx"), ["worker/index.ts"], { cwd: REPO, env: { ...commun, WORKER_CONCURRENCY: "2", HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9", https_proxy: "http://127.0.0.1:9", http_proxy: "http://127.0.0.1:9" }, stdio: "inherit" }) : null;
 console.log(`http://localhost:${port} : aucune clé, aucun réseau, aucune dépense.`);
 const arreter = () => { web.kill(); worker?.kill(); };
 process.on("SIGTERM", arreter); process.on("SIGINT", arreter);

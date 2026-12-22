@@ -322,7 +322,11 @@ body[data-conversion="souple"] .es-product--thumbs-left .es-product__thumb img{w
 body[data-conversion="souple"] .es-product__zoom{background:var(--sp-ivory);color:var(--sp-ink);border:0;box-shadow:0 1px 6px rgba(53,4,27,.12)}
 body[data-conversion="souple"] .es-product__info{padding-top:4px}
 body[data-conversion="souple"] .es-product__title{font-size:clamp(2.1rem,3.2vw,3.1rem);margin:0 0 6px}
-body[data-conversion="souple"] .es-product__price{display:flex;align-items:baseline;gap:14px;flex-direction:row-reverse;justify-content:flex-end;margin:0 0 14px}
+body[data-conversion="souple"] .es-product__price{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:0 0 14px}
+/* Le prix d'abord, sa mention à droite, les taxes sur leur propre ligne : le prix ne se coupe jamais en deux. */
+body[data-conversion="souple"] .es-product__price>.es-product__price-label{order:1}
+body[data-conversion="souple"] .es-product__price>.es-small{order:2;flex:1 0 100%;margin:0}
+body[data-conversion="souple"] .es-product__price .es-price{white-space:nowrap}
 body[data-conversion="souple"] .es-product__price .es-price{font:400 clamp(1.5rem,2vw,1.9rem)/1 var(--sp-serif)}
 body[data-conversion="souple"] .es-product__price-label{margin:0}
 body[data-conversion="souple"] .es-product__text{max-width:46ch;margin-bottom:18px}

@@ -129,7 +129,7 @@ export function ThemeGallery({ open, onClose, projectId, directions, current, ca
         setBusy(d.id);
         try {
           await api(`/api/projects/${projectId}/theme/build`, { body: { direction: d.id } });
-          toast("ok", t(`Thème ${d.name} choisi : la boutique se compose avec votre marque, vos textes et vos images. L'éditeur s'ouvre ; l'ancienne version reste restaurable.`, `${d.name} theme chosen: the store is being composed with your brand, copy and images. The editor opens; the previous version can still be restored.`));
+          toast("ok", t(`Thème ${d.name} choisi. Votre site se met en place avec votre marque, vos textes et vos images ; votre version d'avant reste restaurable.`, `${d.name} theme chosen. Your site is being set up with your brand, copy and images; your previous version can still be restored.`));
           setViewing(null);
           onApplied?.(d.id);
           onClose();

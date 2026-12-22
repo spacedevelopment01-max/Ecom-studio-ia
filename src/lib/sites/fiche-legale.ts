@@ -6,6 +6,7 @@ import { listProducts } from "../products/catalog";
 import { companyOf } from "../syna-agent/activity";
 import type { ThemeSpec } from "../theme/spec";
 import { resiliationUrl, vendUnAbonnement } from "./resiliation";
+import { avecPagesLegales } from "./pages-legales";
 import { avecCoordonnees } from "./coordonnees-du-theme";
 import { avecTextesLegaux, phraseDuFormulaire, type ContexteLegal } from "./textes-legaux";
 import { retractationUrl } from "./retractation";
@@ -22,7 +23,7 @@ const vendDeLAlcool = (projectId: string) => { try { return listProducts(project
 export function avecTextesDuProjet(projectId: string, spec: ThemeSpec): ThemeSpec {
   try {
     const c = ficheLegale(projectId), sv = loadProject(projectId).services;
-    const out = avecTextesLegaux(avecCoordonnees(spec, { phone: c.phone, email: c.email, address: c.address, hours: sv?.hours, area: sv?.area, addressDiscreet: companyOf(projectId).addressDiscreet === true }), c), sina = Object.values(spec.customSections ?? {}).some((x) => x.liquid.includes("data-tn-retractation"));
+    const out = avecPagesLegales(avecTextesLegaux(avecCoordonnees(spec, { phone: c.phone, email: c.email, address: c.address, hours: sv?.hours, area: sv?.area, addressDiscreet: companyOf(projectId).addressDiscreet === true }), c), c), sina = Object.values(spec.customSections ?? {}).some((x) => x.liquid.includes("data-tn-retractation"));
     // Un site monté par SINA porte déjà ces liens et ces phrases dans ses propres sections.
     if (sina || Object.values(spec.customSections ?? {}).some((x) => x.liquid.includes('class="tn '))) return out;
     return { ...out, settings: { ...out.settings, ...(c.services ? {} : { withdrawal_url: retractationUrl(projectId), ...(vendDeLAlcool(projectId) ? { alcohol_notice: spec.language === "en" ? "The sale of alcohol to minors under 18 is prohibited. Alcohol abuse is dangerous for your health; drink in moderation." : "La vente d'alcool aux mineurs de moins de 18 ans est interdite. L'abus d'alcool est dangereux pour la santé, à consommer avec modération." } : {}), ...(vendUnAbonnement(projectId) ? { cancel_url: resiliationUrl(projectId) } : {}) }), ...(c.email?.trim() && spec.language !== "en" ? { form_notice: phraseDuFormulaire(c, spec.store?.shopName).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">") } : {}) } };
