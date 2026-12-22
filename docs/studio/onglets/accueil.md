@@ -99,4 +99,12 @@ de réception d'une résiliation doit être envoyé à la main.
 
 ## Vérifications
 
-Voir la dernière partie, complétée après la série entière des essais automatiques.
+- Série entière des essais automatiques, en deux moitiés : 7 197 réussis, 140 laissés de côté par la série elle-même, 1 échec.
+  L'échec venait d'une phrase de l'Atelier passée au vouvoiement ; l'essai a été aligné et relancé seul, il passe. La série
+  entière n'a pas été relancée après cette ligne.
+- Contrôle du code : aucune erreur. Construction du Studio : réussie ; seul le dernier réglage du titre, quand SINA est
+  ouverte, a été vérifié sur la page sans reconstruire.
+- À l'écran, 1440 et 390 : nouveau client jusqu'à son premier message, visiteur, projet en construction, projet vivant,
+  plusieurs projets, administration. Aucune page qui déborde, aucune erreur relevée.
+- Pas vérifié : tout ce qui demande la vraie IA, un vrai paiement (l'arrêt d'un abonnement est essayé en simulation), un
+  vrai envoi d'e-mail, donc la création de compte jusqu'au bout, et un vrai téléphone.
