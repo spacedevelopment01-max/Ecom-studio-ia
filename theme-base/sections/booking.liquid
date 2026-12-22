@@ -101,7 +101,8 @@
             <label>{{ 'contact.message' | t }}<textarea name="contact[body]" rows="4" class="es-textarea">{{ form.body }}</textarea></label>
             <button type="submit" class="es-button es-button--full">{{ section.settings.button_label }}</button>
             {%- if section.settings.form_note != blank -%}<p class="es-small es-muted es-booking__note">{{ section.settings.form_note }}</p>{%- endif -%}
-          {%- endform -%}
+          {%- render 'mention-formulaire' -%}
+{%- endform -%}
       {%- endcase -%}
     </div>
   </div>

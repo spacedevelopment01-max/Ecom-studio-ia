@@ -40,7 +40,8 @@
           <button type="submit" class="on-button on-button--lime on-form__submit">{{ s.submit_label | escape }}{% render 'icon', name: 'arrow' %}</button>
           <p class="on-form__status" data-contact-status aria-live="polite"></p>
           {%- if s.form_note != blank -%}<p class="on-form__note">{{ s.form_note | escape }}</p>{%- endif -%}
-        {%- endform -%}
+        {%- render 'mention-formulaire' -%}
+{%- endform -%}
         {%- if items.size > 0 -%}
           <div class="on-help__aside">
             {%- if s.aside_title != blank -%}<h2 class="on-help__aside-title">{{ s.aside_title | escape }}</h2>{%- endif -%}

@@ -148,8 +148,12 @@ export type ThemeSpec = {
      * l'export ou de la démonstration (src/lib/biens.ts, withBiens) ; jamais enregistrés dans une version du thème.
      */
     biens?: StoreBien[];
+    /** Articles prêts du blog, injectés pour l'aperçu et le site hébergé (contenus/articles.ts) ; jamais enregistrés ni exportés. */
+    articles?: StoreArticle[];
   };
 };
+
+export type StoreArticle = { id: string; title: string; handle: string; excerpt: string; content: string; tags: string[]; image: string | null; publishedAt: number; seo: { title: string; description: string } };
 
 /** Un bien prêt pour le thème (métaobjet « bien » dans Shopify, page /pages/bien/<adresse>). */
 export type StoreBien = {

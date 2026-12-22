@@ -19,6 +19,7 @@
  */
 import { descriptionAvecMentions, ligneHonoraires } from "../../biens-mentions";
 import { avecPrixProuve, preuvesDesPrix } from "../prix-anterieur";
+import { avecPhraseDesFormulaires, avecTextesLegauxCt, type ContexteLegal } from "../../sites/textes-legaux";
 import { withStructuredInfos } from "./theme";
 import { coupe, markMissing, repere, type TenuePrestation, type TenueProduct } from "./tenue";
 import { assetUrl } from "../../library";
@@ -42,7 +43,7 @@ export type TenueFamily = { name: string; to: string; image: string | null; prod
 export type TenueArticle = { title: string; excerpt: string; tag: string | null; image: string | null; bodyHtml: string };
 /** Ce que le Studio sait du client, pour toutes les sections à tenue d'un site. */
 export type TenueSite = {
-  phone?: string | null; address?: string | null; hours?: string | null; area?: string | null;
+  phone?: string | null; /** Adresse e-mail pour ses clients. */ email?: string | null; address?: string | null; hours?: string | null; area?: string | null;
   /** Adresse discrète (fiche de l'entreprise) : elle ne s'écrit que dans les informations légales ; ici, ni adresse, ni carte, ni itinéraire. */
   addressDiscreet?: boolean;
   shipping?: string | null; returns?: string | null;
@@ -59,6 +60,8 @@ export type TenueSite = {
   live?: boolean;
   /** Vente directe (module « vente ») : genre et prix de comparaison des produits, offre réelle, avis d'une vraie source, macaron. */
   vitrine?: TenueVitrine;
+  /** Fiche légale de l'entreprise : mentions, conditions, retours, phrase des formulaires (sites/textes-legaux.ts). */
+  legal?: ContexteLegal | null; nom?: string | null;
 };
 
 // ---------------------------------------------------------------- coordonnées, horaires, zone, plan
@@ -105,12 +108,16 @@ export function withoutAddress(html: string, area: string | null): string {
  * la vraie carte à l'adresse du client, ou « [À compléter : adresse] ».
  */
 export function withTenueContact(html: string, d: TenueSite): string {
-  if (!/\sdata-tn-(?:tel|adresse|horaires|zone|itineraire)\b|photos\/(?:carte|map|plan)-/.test(html)) return html;
+  if (!/\sdata-tn-(?:tel|adresse|horaires|zone|itineraire)\b|photos\/(?:carte|map|plan)-|E-mail : [^<]{0,3}(?:<[^>]+>)?\[?À compléter : e-mail|<br>Horaires : /.test(html)) return html;
   const discreet = d.addressDiscreet === true;
   const phone = clean(d.phone, 40), address = discreet ? null : clean(d.address), hours = clean(d.hours, 400), area = clean(d.area, 400);
   const inner = (attr: string, fill: (tag: string) => string | null) => (h: string) => h.replace(new RegExp(`<([a-z]+)\\b([^>]*\\s${attr}(?=[\\s>])[^>]*)>[\\s\\S]*?<\\/\\1>`, "g"), (m, tag: string, attrs: string) => { const v = fill(tag); return v == null ? m : `<${tag}${attrs}>${v}</${tag}>`; });
   let out = discreet ? withoutAddress(html, area) : html;
   if (phone) out = out.replace(/<a\b([^>]*\sdata-tn-tel\b[^>]*)>[\s\S]*?<\/a>/g, (_m, attrs: string) => `<a${attrs.replace(/\sonclick="return false"/, "").replace(/href="#"/, `href="tel:${esc(phone.replace(/[^\d+]/g, ""))}"`)}>${esc(phone)}</a>`);
+  // Bloc « Nous joindre » de la page Contact : son e-mail et ses horaires viennent de sa fiche ; sans horaires, pas de ligne.
+  const email = clean(d.email, 120);
+  if (email) out = out.replace(/(E-mail : )(?:<(\w+)\b[^>]*>)?\[?À compléter : e-mail\]?(?:<\/\2>)?/g, (_m, a: string) => `${a}<a href="mailto:${esc(email)}">${esc(email)}</a>`);
+  out = out.replace(/<br>Horaires : (?:<(\w+)\b[^>]*>)?\[?À compléter\]?(?:<\/\1>)?/g, () => (hours ? `<br>Horaires : ${esc(hoursLine(hours))}` : ""));
   if (address) out = inner("data-tn-adresse", () => esc(address))(out);
   if (hours) {
     out = inner('data-tn-horaires="ligne"', () => esc(hoursLine(hours)))(out);
@@ -326,14 +333,16 @@ export function withTenueDirect(html: string, d: TenueSite): string {
 
 // ---------------------------------------------------------------- journal
 
+const corpsDeLArticle = (x: TenueArticle): string => `${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<h1>${esc(x.title)}</h1>${x.excerpt ? `<p class="tn-chapo">${esc(x.excerpt)}</p>` : ""}${x.image ? `<div class="tn-ph tn-cadre"${pic(x.image)}></div>` : ""}<div class="tn-corps">${x.bodyHtml}</div>`;
+/** Aperçu seulement : chaque article attend, sans s'afficher ; la carte du journal ouvre le sien (render.ts, `GESTES_JS`). */
+export const articlesEnAttente = (articles: TenueArticle[]): string => (articles.length > 1 ? articles.slice(0, 12).map((x, i) => `<template data-tb-art="${i}">${corpsDeLArticle(x)}</template>`).join("") : "");
 /** Les articles écrits dans le Studio : la liste du journal, puis la page de l'article (le premier). */
 export function withTenueArticles(html: string, articles: TenueArticle[]): string {
   if (!articles.length) return html;
   let out = html;
   if (/\sdata-tn-articles\b/.test(out)) out = out.replace(/(<div class="tn-articles" data-tn-articles>)[\s\S]*<\/div>(?=<\/section>)/, (_m, a: string) => `${a}${articles.slice(0, 12).map((x) => `<a class="tn-art" href="#" onclick="return false" data-go="article"><div class="tn-ph tn-cadre"${pic(x.image)}></div>${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<b>${esc(x.title)}</b><span>${esc(x.excerpt)}</span></a>`).join("")}</div>`);
   if (/\sdata-tn-article\b/.test(out)) {
-    const x = articles[0];
-    out = out.replace(/(<a class="tn-retour"[^>]*>[\s\S]*?<\/a>)[\s\S]*(?=<\/section>)/, (_m, back: string) => `${back}${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<h1>${esc(x.title)}</h1>${x.excerpt ? `<p class="tn-chapo">${esc(x.excerpt)}</p>` : ""}${x.image ? `<div class="tn-ph tn-cadre"${pic(x.image)}></div>` : ""}<div class="tn-corps">${x.bodyHtml}</div>`);
+    out = out.replace(/(<a class="tn-retour"[^>]*>[\s\S]*?<\/a>)[\s\S]*(?=<\/section>)/, (_m, back: string) => `${back}${corpsDeLArticle(articles[0])}`);
   }
   return out;
 }
@@ -735,7 +744,7 @@ export function offreActive(o: TenueVitrine["offre"], now = Date.now()): o is No
 const avisReels = (d: TenueSite): TenueAvisVente[] => (d.vitrine?.avis?.liste ?? []).filter((a) => a.text?.trim() && a.name?.trim());
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("fr-FR") === b.trim().toLocaleLowerCase("fr-FR");
 const signature = (a: TenueAvisVente, avecNote = true) => [a.date ? esc(dateFr(a.date)) : "", avecNote && valid(a.rating) ? `Note donnée : ${note(a.rating)}/5` : ""].filter(Boolean).join(" · ");
-const sourceLine = (d: TenueSite) => { const s = clean(d.vitrine?.avis?.source, 80); return s ? `Avis recueillis par ${esc(s)}${d.vitrine?.avis?.verifies ? ", qui vérifie les achats" : ""}. Ils sont repris tels qu'ils ont été écrits.` : null; };
+const sourceLine = (d: TenueSite, ordre: string) => { const s = clean(d.vitrine?.avis?.source, 80); return s ? `Avis recueillis par ${esc(s)}${d.vitrine?.avis?.verifies ? ", qui vérifie les achats" : ""}. ${d.vitrine?.avis?.verifies ? "Ils sont repris tels qu'ils ont été écrits." : "Ces avis ne sont pas contrôlés."} ${ordre} Aucun avantage n'est donné en échange.` : null; };
 
 /**
  * Bandeau à plusieurs messages : la livraison et les retours du client, son offre réelle (si sa date de fin n'est pas
@@ -857,7 +866,7 @@ export function withVenteTemoignages(html: string, d: TenueSite): string {
     const top = reels.filter((a) => a !== reserve).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 3);
     out = out.replace(/(<ul class="tn-v-avis-l">)[\s\S]*?(<\/ul>)/, `$1${top.map(line).join("")}$2`)
       .replace(/<div class="tn-v-nuance">(<b>[\s\S]*?<\/b>)[\s\S]*?<\/div>/, (_m, title: string) => (reserve ? `<div class="tn-v-nuance">${title}<blockquote>${esc(reserve.text.trim())}</blockquote><span>${[esc(reserve.name.trim()), signature(reserve)].filter(Boolean).join(" · ")}</span></div>` : ""));
-    const src = sourceLine(d);
+    const src = sourceLine(d, "Les mieux notés d'abord.");
     if (src) out = out.replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, `$1${src}$2`);
   } else {
     out = out.replace(/(<ul class="tn-v-avis-l">)([\s\S]*?)(<\/ul>)/, (_m, a: string, lines: string, b: string) => `${a}${(lines.match(/<li>[\s\S]*?<\/li>/g) ?? []).filter((li) => !manque(/<blockquote>([\s\S]*?)<\/blockquote>/.exec(li)?.[1] ?? "[À compléter")).map((li) => li.replace(/<(b|span)>(?:(?!<\/\1>)[\s\S])*?(?:\[À compléter|<mark class="tn-manque">)[\s\S]*?<\/\1>/g, "")).join("")}${b}`)
@@ -890,7 +899,7 @@ export function withVenteAvisPage(html: string, d: TenueSite): string {
   };
   return html.replace(/<div class="tn-v-resume">[\s\S]*?<\/ul><\/div>/, resume)
     .replace(/(<ul class="tn-v-avis-l" data-tn-avis-liste>)[\s\S]*?(<\/ul>)/, `$1${reels.map(line).join("")}$2`)
-    .replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, (_m, a: string, b: string) => `${a}${sourceLine(d) ?? "[À compléter : d'où viennent ces avis]"}${b}`);
+    .replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, (_m, a: string, b: string) => `${a}${sourceLine(d, "Du plus récent au plus ancien.") ?? "[À compléter : d'où viennent ces avis]"}${b}`);
 }
 
 /**
@@ -1010,6 +1019,7 @@ export function withTenueSite(html: string, d: TenueSite, built?: string | null)
   out = withTenueRdvSteps(out, d.prestations ?? [], d.equipe ?? []);
   out = withTenueCart(out, d);
   out = withTenue404(out, d, built);
+  if (d.legal) out = markMissing(avecPhraseDesFormulaires(avecTextesLegauxCt(out, d.legal), d.legal, d.nom));
   out = withTenueLegal(out, built);
   out = withTenueSearch(out, d);
   out = withTenueResultats(out, d);

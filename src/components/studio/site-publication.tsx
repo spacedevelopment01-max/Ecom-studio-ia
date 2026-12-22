@@ -184,7 +184,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       {!data ? loading : (
         <div className="grid max-h-[72dvh] gap-6 overflow-y-auto pr-1" data-site-publication>
           <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn" data-prototype-notice>
-            {t("Prototype : publication sur une adresse de test. L'hébergement public (domaine du studio, HTTPS) n'est pas encore activé.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
+            {t("Votre site se publie pour l'instant sur une adresse d'essai. L'adresse publique définitive n'est pas encore ouverte.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
           </p>
           {!data.configured && <p className="text-sm text-warn">{t("L'hébergement des sites n'est pas configuré sur ce studio.", "Site hosting isn't configured on this studio.")}</p>}
 
@@ -306,14 +306,14 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
 
           {data.assistante && (
             <section className="grid gap-2" data-assistante-studio>
-              <h3 className="font-semibold">{t("L'assistante IA de ton site", "Your site's AI assistant")}</h3>
-              <p className="text-xs text-muted">{t(`Sur ton site en ligne, une bulle « Assistante IA » répond aux visiteurs. Elle dit dès son premier message qu'elle est une IA, ne répond qu'avec ce que tu as donné (tes produits, leurs prix, tes réponses) et te transmet le reste par le formulaire. ${data.assistante.plafond} réponses par jour au plus, puis le formulaire.`, `On your live site, an “AI assistant” bubble answers visitors. It says from its first message that it is an AI, only answers with what you gave (your products, their prices, your answers) and passes the rest on to you through the form. ${data.assistante.plafond} replies a day at most, then the form.`)}</p>
+              <h3 className="font-semibold">{t("L'assistante IA de votre site", "Your site's AI assistant")}</h3>
+              <p className="text-xs text-muted">{t(`Sur votre site en ligne, une bulle « Assistante IA » répond aux visiteurs. Elle dit dès son premier message qu'elle est une IA, ne répond qu'avec ce que vous avez donné (vos produits, leurs prix, vos réponses) et vous transmet le reste par le formulaire. ${data.assistante.plafond} réponses par jour au plus, puis le formulaire.`, `On your live site, an “AI assistant” bubble answers visitors. It says from its first message that it is an AI, only answers with what you gave (your products, their prices, your answers) and passes the rest on to you through the form. ${data.assistante.plafond} replies a day at most, then the form.`)}</p>
               {!data.assistante.aujourdhui.length ? <p className="text-sm text-muted">{t("Aucune question aujourd'hui.", "No question today.")}</p> : (
                 <ul className="grid gap-2" data-assistante-echanges>
                   {data.assistante.aujourdhui.map((e, i) => (
                     <li key={i} className="rounded-xl border border-line p-3 text-sm">
                       <p><span className="text-muted">{t("Visiteur", "Visitor")} :</span> {e.question}</p>
-                      <p><span className="text-muted">{t("Assistante", "Assistant")} :</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("Transmise à toi", "Passed on to you")}</Badge> : null}</p>
+                      <p><span className="text-muted">{t("Assistante", "Assistant")} :</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("À vous de répondre", "Passed on to you")}</Badge> : null}</p>
                     </li>
                   ))}
                 </ul>

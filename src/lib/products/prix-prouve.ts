@@ -28,7 +28,8 @@ export function avecPrixProuve<P extends Pick<StudioProduct, "id" | "data" | "va
   const cmp = comparaison(p);
   if (cmp == null) return p;
   const pr = preuves[p.id];
-  const barre = pr && pr.compareAt === cmp ? pr.plusBas : null;
+  // Déjà passé par ici (le prix barré est le prix prouvé) : il le reste.
+  const barre = pr && (pr.compareAt === cmp || pr.plusBas === cmp) ? pr.plusBas : null;
   // Une version au même prix, ou plus chère, que le prix barré n'est pas en promotion : rien n'est barré pour elle.
   const utile = (prix: number | null) => (barre != null && prix != null && barre <= prix ? null : barre);
   return { ...p, data: { ...p.data, compareAt: p.data.compareAt == null ? null : utile(p.data.price) }, variants: p.variants.map((v) => ({ ...v, compareAt: v.compareAt == null ? null : utile(v.price ?? p.data.price) })) };

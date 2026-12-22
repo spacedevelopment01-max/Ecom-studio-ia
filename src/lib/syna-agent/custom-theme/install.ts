@@ -1,3 +1,4 @@
+import { estAlcoolise } from "../../products/alcool";
 import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 /**
  * Mise en boutique du thème sur mesure (étape 7 de SINA) : le thème devient une version de thème du Studio, prête à
@@ -9,6 +10,8 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
  */
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
 import { avecRendezVous, lienRdv } from "../../agenda";
+import { avecResiliation } from "../../sites/resiliation";
+import { ficheLegale } from "../../sites/fiche-legale";
 import { prixBarresSansPreuve } from "../prix-anterieur";
 import { loadShopOffers, type ShopOffers } from "../product-features";
 import { companyOf } from "../activity";
@@ -22,7 +25,7 @@ import { storeProducts } from "../../theme/store-products";
 import type { ThemeSpec } from "../../theme/spec";
 import { validateCustomSection, validateSpec } from "../../theme/ops";
 import { linkMap, priceNotes, tenuePrestations, titleWeight } from "./render";
-import { loadCustomTheme } from "./theme";
+import { allSections, loadCustomTheme } from "./theme";
 import { tenueMetiers, tenueVitrine } from "./tenue-data";
 import { indicateurRemises, offreDepuisOffres, type OffreBoutique, type PreuveRemises } from "./remises";
 import { customThemeSpec, type ExportProblem, type ShopifyExport } from "./to-shopify";
@@ -73,7 +76,7 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   if (!t) throw new Error("Aucun thème sur mesure à mettre en boutique.");
   const business = p.business === "services" ? "services" as const : "products" as const;
   const products = business === "services" ? [] : (() => { try { return listProducts(projectId).filter((x) => x.status === "active"); } catch { return []; } })();
-  const company = (() => { try { return companyOf(projectId) as { shipping?: string; returns?: string; phone?: string; address?: string; addressDiscreet?: boolean }; } catch { return {}; } })();
+  const company = (() => { try { return companyOf(projectId) as { shipping?: string; returns?: string; email?: string; phone?: string; address?: string; addressDiscreet?: boolean }; } catch { return {}; } })();
   // Remises : l'indicateur vient de la preuve lue dans la boutique quand elle existe, sinon de la déclaration du client.
   const base = currentTheme(projectId)?.spec ?? null;
   const saisies = (() => { try { return loadShopOffers(projectId); } catch { return null; } })();
@@ -83,9 +86,9 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
     products: products.map((x) => ({ handle: x.handle, title: x.data.title, categories: x.data.categories, options: x.data.options })),
     prestations: tenuePrestations(projectId), company: { shipping: company.shipping?.trim() || null, returns: company.returns?.trim() || null },
     priceNotes: priceNotes(projectId), titleWeight: titleWeight(p.brand?.fonts?.heading, t.tenue?.titres),
-    site: { phone: p.services?.phone || company.phone || null, address: company.addressDiscreet === true ? null : p.services?.address || company.address || null, addressDiscreet: company.addressDiscreet === true, hours: p.services?.hours || null, area: p.services?.area || null,
+    site: { phone: p.services?.phone || company.phone || null, email: company.email || null, address: company.addressDiscreet === true ? null : p.services?.address || company.address || null, addressDiscreet: company.addressDiscreet === true, hours: p.services?.hours || null, area: p.services?.area || null,
       // Métiers : les vrais biens publiés et la vraie carte du client partent avec le site (jamais une ligne d'exemple).
-      ...tenueMetiers(projectId),
+      ...tenueMetiers(projectId), legal: ficheLegale(projectId), nom: p.brand?.name || p.name,
       // Vente directe : ce que le catalogue sait de plus (genre, prix de comparaison, « dès », versions).
       vitrine: tenueVitrine(projectId) },
     assetExt: (id) => { const a = getAsset(id); return a && a.project_id === projectId ? EXT[a.mime] ?? null : null; },
@@ -98,11 +101,14 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   // attendre ses photos et n'invente jamais le produit ; le site n'est « prêt à partir » qu'une fois ses photos importées).
   const sansPhoto = products.filter((x) => !x.data.images.some((i) => !!i.assetId)).map((x) => x.data.title);
   if (sansPhoto.length) problems.push({ level: "bloquant", text: `${lignePhotosAImporter(sansPhoto)} (dans le fil avec le trombone, ou dans l'onglet Produits ; elles prennent leur place toutes seules)` });
+  // Vente d'alcool : l'âge demandé à l'entrée et le message sanitaire, obligatoires (22 décembre 2026, règle 27).
+  const alcool = products.filter((x) => estAlcoolise(x.data));
+  if (alcool.length && !allSections(t).some((x) => x.s.id === "tn-age")) problems.push({ level: "bloquant", text: `tu vends de l'alcool (${alcool.slice(0, 3).map((x) => `« ${x.data.title} »`).join(", ")}) : ajoute la pièce « Demande d'âge et message sanitaire » à tout le site` });
   // La boutique a été interrogée et ne tient pas les remises : c'est dit, même si le client les avait déclarées.
   if (remises?.source === "preuve" && !remises.ok) problems.push({ level: "à savoir", text: `Remises : ${remises.pourquoi} Aucun prix de lot ni de pack ne part tant que la boutique ne les tient pas.` });
   // « Renoncer au contrat ici » dans chaque pied de page de la boutique (directive 2023/2673) : la page et l'accusé daté
   // sont portés par le Studio, la boutique seule ne peut pas les envoyer.
-  if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecRetractation(s.liquid, retractationUrl(projectId));
+  if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecResiliation(avecRetractation(s.liquid, retractationUrl(projectId)), projectId);
   // « Prendre rendez-vous » dans le pied de page, quand l'agenda du Studio est ouvert.
   else { const rdv = lienRdv(projectId); if (rdv) for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecRendezVous(s.liquid, rdv); }
   for (const s of Object.values(out.spec.customSections)) { const why = validateCustomSection(s.liquid); if (why) problems.push({ level: "bloquant", text: `section « ${s.name} » refusée par le contrôle du Studio : ${why}` }); }

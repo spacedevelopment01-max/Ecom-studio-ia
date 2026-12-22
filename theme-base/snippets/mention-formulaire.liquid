@@ -1,0 +1,2 @@
+{%- comment -%} Sous chaque formulaire de demande : à quoi servent les informations, combien de temps elles sont gardées, comment les effacer. {%- endcomment -%}
+{%- if settings.form_notice != blank -%}<p class="es-mention-formulaire" style="grid-column:1/-1;flex-basis:100%;margin:8px 0 0;font-size:13px;line-height:1.5;opacity:.8">{{ settings.form_notice | escape }}</p>{%- endif -%}
