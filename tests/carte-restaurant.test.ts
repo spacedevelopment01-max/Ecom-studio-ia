@@ -25,7 +25,8 @@ import { studioAddress } from "@/lib/sites/store";
 import * as route from "@/app/api/projects/[id]/carte/route";
 import { seedHoldout } from "./lot1-holdout-fixtures";
 import { serviceSpec } from "./fixtures";
-import { completeSite, payingUser } from "./sites-fixtures";
+import { avecTextesDuProjet } from "@/lib/sites/fiche-legale";
+import { completeSite, fictiveContact, payingUser } from "./sites-fixtures";
 import type { ThemeSpec } from "@/lib/theme/spec";
 
 const fr = <T>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, fn);
@@ -48,10 +49,10 @@ const carteHtml = async (spec: ThemeSpec) => {
 };
 
 describe("Carte : une saisie, la page du thème", () => {
-  it("sans carte : le thème n'est pas touché (même objet, rendu identique)", async () => {
+  it("sans carte : le thème n'est pas touché (seuls les textes obligatoires de la fiche s'ajoutent)", async () => {
     const r = await restaurant("vide");
     const spec = currentTheme(r.pid)!.spec as ThemeSpec;
-    expect(withContenus(spec, r.pid)).toBe(spec);
+    expect(withContenus(spec, r.pid)).toEqual(avecTextesDuProjet(r.pid, spec));
   });
 
   it("catégories et plats publiés dans « La carte » et la sélection du moment ; brouillon, indisponible, archivé absents", async () => {
@@ -96,6 +97,7 @@ describe("Carte : une saisie, la page du thème", () => {
 describe("Site hébergé et droits", () => {
   it("V1 → plat modifié (site inchangé, « non publié ») → V2 → restauration V1", async () => {
     const r = await restaurant("heberge");
+    fictiveContact(r.pid);
     fr(() => setRdvLive(r.pid, true));
     const c = addCategory(r.pid, "Plats");
     const plat = createItem(r.pid, { categoryId: c.id, name: "Risotto aux cèpes", price: 19 });
