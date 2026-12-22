@@ -6,7 +6,7 @@
  */
 import { all, id, now, run } from "./db";
 
-export type SorteDeFait = "prix-variante" | "prix-prestation" | "nom-produit" | "nom-prestation" | "marque" | "email" | "telephone" | "adresse" | "horaires";
+export type SorteDeFait = "prix-variante" | "prix-prestation" | "nom-produit" | "nom-prestation" | "marque" | "email" | "telephone" | "adresse" | "horaires" | "phrase" | "zone";
 export type FaitChange = { id: string; quoi: SorteDeFait | "prix-produit"; sujet: string; ancien: string; nouveau: string; changed_at: number };
 
 /** Les montants d'un prix écrit librement (« 45 € », « dès 90 € », « 45 à 60 € »), en unités. */
@@ -19,6 +19,9 @@ export function noterUnFait(projectId: string, quoi: SorteDeFait, sujet: string,
   if (a.length < 2 || !n || a === n) return;
   run("INSERT INTO faits_changes(id,project_id,quoi,sujet,ancien,nouveau,changed_at) VALUES(?,?,?,?,?,?,?)", id(), projectId, quoi, sujet.slice(0, 100), a.slice(0, 400), n.slice(0, 400), now());
 }
+
+/** La phrase d'une marque, la zone d'une entreprise : suivies seulement si elles font une vraie suite de mots (« Lyon » se lit partout, exprès). */
+export const seSuitALaLettre = (t: string | null | undefined): boolean => (t ?? "").trim().split(/\s+/).length >= 3 && (t ?? "").trim().length >= 14;
 
 /** Quatre mois : au-delà, un texte qui dit encore l'ancienne valeur ne se rattache plus à ce changement. */
 const MEMOIRE_MS = 120 * 86_400_000;

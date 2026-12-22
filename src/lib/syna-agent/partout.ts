@@ -466,6 +466,8 @@ function faitActuel(p: Project, produits: StudioProduct[], c: FaitChange): Fait 
     case "telephone": return texte(company.phone);
     case "adresse": return texte(company.address);
     case "horaires": return texte(p.services.hours);
+    case "phrase": return texte(p.brand?.tagline);
+    case "zone": return texte(p.services.area);
   }
 }
 /** Tout ce qui a changé ces derniers mois et se lit encore à l'ancienne façon quelque part, le plus récent d'abord. */

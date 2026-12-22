@@ -8,7 +8,7 @@
  * Ce fichier ne doit pas être importé par un composant navigateur.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { CONTENT_LANG_HEADER, LANG_COOKIE, isLang, langFromAcceptLanguage, langFromCookieHeader, type Lang } from "./i18n";
+import { CONTENT_LANG_HEADER, LANG_COOKIE, isLang, langFromAcceptLanguage, langFromCookieHeader, pick, type Lang } from "./i18n";
 import { getSetting, setSetting } from "./settings";
 
 type Store = { ui: Lang; content: Lang; contentForced: boolean };
@@ -26,9 +26,9 @@ export const contentLangForced = () => !!als.getStore()?.contentForced;
 export const hasLangContext = () => !!als.getStore();
 
 /** Texte dans la langue de l'interface. */
-export const L = <T,>(fr: T, en: T): T => (uiLang() === "en" ? en : fr);
+export const L = <T,>(fr: T, en: T): T => pick(uiLang(), fr, en);
 /** Texte dans la langue des contenus créés. */
-export const C = <T,>(fr: T, en: T): T => (contentLang() === "en" ? en : fr);
+export const C = <T,>(fr: T, en: T): T => pick(contentLang(), fr, en);
 
 /**
  * Texte dans les deux langues de l'interface : `fn` (qui utilise `L`) est évalué en français puis en anglais.

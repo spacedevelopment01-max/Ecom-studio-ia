@@ -9,7 +9,7 @@
 import { coordonneesDansLeTheme } from "../sites/coordonnees-du-theme";
 import { json, run } from "../db";
 import { L } from "../i18n-server";
-import { loadProject } from "../projects";
+import { loadProject, saveServices } from "../projects";
 import { listProducts } from "../products/catalog";
 import { stateOf } from "../preparation/store";
 import type { Journey } from "./journey";
@@ -69,6 +69,11 @@ export function saveCompany(projectId: string, fields: Company): Company {
     try { coordonneesDansLeTheme(projectId, changed); } catch { /* pas de thème du Studio */ }
   }
   // Ailleurs (publications, publicités, articles, un texte du site écrit autrement), la correction se propose : voir partout.ts.
+  // Une entreprise de services les redit dans ses informations (son site, ses rendez-vous) : elles suivent, sauf une adresse discrète.
+  if (p.business === "services") {
+    const s = p.services, suit = Object.fromEntries((["phone", "email", "address"] as const).filter((k) => company[k] && company[k] !== s[k] && (!s[k]?.trim() || s[k] === before[k]) && !(k === "address" && company.addressDiscreet)).map((k) => [k, company[k]!]));
+    if (Object.keys(suit).length) try { saveServices(projectId, { ...s, ...suit }); } catch { /* fiche modifiée ailleurs au même instant : la bande « l'ancien se lit encore » le proposera */ }
+  }
   noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
   return company;
 }

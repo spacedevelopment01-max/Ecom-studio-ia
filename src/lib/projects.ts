@@ -12,7 +12,7 @@ import { L, uiLang } from "./i18n-server";
 import { storedText } from "./step-notes";
 import { normalizeMemory, oppositeKey } from "./brain/memory-norm";
 import { applyWordingDeep, loadWordingRules } from "./client-wording";
-import { montantsDe, noterUnFait } from "./faits-changes";
+import { montantsDe, noterUnFait, seSuitALaLettre } from "./faits-changes";
 
 export type Project = {
   row: ProjectRow;
@@ -91,6 +91,17 @@ function enregistrerServices(projectId: string, services: ServiceProfile, expect
     const result=run("UPDATE projects SET business_json=?,business_version=business_version+1,updated_at=? WHERE id=? AND business_version=?",JSON.stringify(services),now(),projectId,version);
     if(result.changes!==1)throw new HttpError(409,'Le profil a changé. Rechargez avant de modifier.','services_conflict');
     noterUnFait(projectId,"horaires","horaires",current.services.hours,services.hours);
+    if(seSuitALaLettre(current.services.area))noterUnFait(projectId,"zone","zone",current.services.area,services.area);
+    // Son téléphone, son courriel et son adresse vivent aussi dans la fiche de l'entreprise (mentions légales, factures) : une
+    // seule valeur. Une fiche qui en dit volontairement une autre (un siège ailleurs) n'est pas touchée.
+    const reglages=current.settings as ProjectSettings&{company?:Record<string,unknown>},company:Record<string,unknown>={...reglages.company};
+    let suit=false;
+    for(const [k,quoi] of [["phone","telephone"],["email","email"],["address","adresse"]] as const){
+      const a=(current.services[k]??"").trim(),n=(services[k]??"").trim(),c=String(company[k]??"").trim();
+      if(!n||a===n||(c&&c!==a))continue;
+      company[k]=n;suit=true;noterUnFait(projectId,quoi,quoi,a,n);
+    }
+    if(suit)run("UPDATE projects SET settings_json=? WHERE id=?",JSON.stringify({...json<Record<string,unknown>>(current.row.settings_json,{}),company}),projectId);
     for(const s of services.services){
       const old=previous.find(x=>x.key===s.key);
       if(!old||!s.key)continue;
@@ -111,8 +122,9 @@ export function saveBrand(projectId: string, brand: Brand) {
   const prev = one<{ brand_json: string | null }>("SELECT brand_json FROM projects WHERE id = ?", projectId);
   recordBrandVersion(projectId, prev?.brand_json ? (JSON.parse(prev.brand_json) as Brand) : null, brand);
   run("UPDATE projects SET brand_json = ?, name = CASE WHEN ? != '' THEN ? ELSE name END, updated_at = ? WHERE id = ?", JSON.stringify(brand), brand.name, brand.name, now(), projectId);
-  const avant = prev?.brand_json ? (JSON.parse(prev.brand_json) as Brand).name : "";
-  if (avant && brand.name) noterUnFait(projectId, "marque", "nom", avant, brand.name);
+  const avant = prev?.brand_json ? (JSON.parse(prev.brand_json) as Brand) : null;
+  if (avant?.name && brand.name) noterUnFait(projectId, "marque", "nom", avant.name, brand.name);
+  if (seSuitALaLettre(avant?.tagline)) noterUnFait(projectId, "phrase", "phrase", avant!.tagline, brand.tagline);
 }
 export function saveStrategy(projectId: string, s: Strategy) {
   run("UPDATE projects SET strategy_json = ?, updated_at = ? WHERE id = ?", JSON.stringify(s), now(), projectId);

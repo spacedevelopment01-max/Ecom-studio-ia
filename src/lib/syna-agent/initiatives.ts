@@ -3,7 +3,7 @@ import { json, one, readSnapshot } from "../db";
 import { L } from "../i18n-server";
 import { aCorriger, resumeDesEndroits, type Fait } from "./partout";
 import { hiddenValues, measurements } from "./company-memory";
-import { calendarGapMessage, readCalendar } from "./calendar";
+import { calendarGapMessage, networkLabel, readCalendar } from "./calendar";
 import { checks } from "./impact";
 import { hash } from "./studio/core";
 import { refusVerrou } from "./verrous";
@@ -61,22 +61,22 @@ function pick(pid: string, cid: string): Suggestion | undefined {
           kind: "calendar",
           key: hash([pid, cid, stamp, cal.updatedAt, due.map((x) => x.id), cal.missing]),
           title: due.length
-            ? L("Des créneaux sont passés", "Past time slots")
+            ? L(due.length > 1 ? `${due.length} publications attendent que tu les postes` : "Une publication attend que tu la postes", due.length > 1 ? `${due.length} posts are waiting for you to publish them` : "A post is waiting for you to publish it")
             : L("Ton calendrier a des places libres", "Your calendar has gaps"),
           detail: due.length
             ? L(
-                `${due.length} créneau(x) passé(s) sans confirmation de publication. Vérifie les envois avant de les déplacer.`,
-                `${due.length} past slots without publication confirmation. Check them before rescheduling.`,
+                `${due.length > 1 ? "Leur jour est passé" : "Son jour est passé"}. Si c'est déjà fait, dis-le-moi et je le note ; sinon, je te propose une nouvelle date.`,
+                `${due.length > 1 ? "Their day has passed" : "Its day has passed"}. If it's already done, tell me and I'll note it; otherwise I'll suggest a new date.`,
               )
             : calendarGapMessage(cal),
           prompt: due.length
             ? L(
-                "Relis mon calendrier et propose de nouvelles dates pour les créneaux passés. Attends ma confirmation.",
-                "Review overdue items and suggest new dates. Wait for confirmation.",
+                "Je n'ai pas encore posté les publications dont le jour est passé : propose-moi de nouvelles dates.",
+                "I haven't published the posts whose day has passed yet: suggest new dates.",
               )
             : L(
-                "Repère les réseaux et créneaux à compléter. Propose les adaptations manquantes et des idées pour les créneaux vides, sans publier.",
-                "Check for missing networks and empty slots. Suggest adaptations and topics without publishing.",
+                "Regarde les jours vides de mon calendrier et propose-moi des idées pour les remplir.",
+                "Look at the empty days in my calendar and suggest ideas to fill them.",
               ),
         },
       };
@@ -90,13 +90,13 @@ function pick(pid: string, cid: string): Suggestion | undefined {
         key: hash([pid, cid, stamp, check.reviewId]),
         title: L(check.fr + " à vérifier", "Review " + check.en),
         detail: L(
-          "Le projet a évolué. Ce contenu pourrait encore reprendre une ancienne information.",
-          "The project changed. This content might still use older information.",
+          "Ton projet a changé depuis. Il se peut qu'une ancienne information y soit encore écrite.",
+          "Your project has changed since. It may still contain an old detail.",
         ),
         prompt: L(
-          "Vérifie la cohérence de la rubrique « " +
+          "Regarde si « " +
             check.fr +
-            " » avec les derniers changements. Signale les écarts précis sans rien modifier.",
+            " » dit encore quelque chose d'ancien, et montre-moi ce qu'il faudrait corriger.",
           "Check " + check.en + " for discrepancies with recent changes, without editing anything.",
         ),
       },
@@ -125,7 +125,7 @@ function pick(pid: string, cid: string): Suggestion | undefined {
       card: {
         kind: "performance",
         key: hash([pid, cid, stamp, top.id, other.id, top.metric, top.value, other.value]),
-        title: L("Une idée à tester sur " + top.network, "An idea to test on " + top.network),
+        title: L("Une idée à essayer sur " + networkLabel(top.network), "An idea to try on " + networkLabel(top.network)),
         detail: L(
           "« " +
             top.title +
@@ -137,7 +137,7 @@ function pick(pid: string, cid: string): Suggestion | undefined {
             other.value +
             " pour « " +
             other.title +
-            " ». Ce sont des volumes bruts.",
+            " ». C'est peut-être un hasard : un petit essai le dira.",
           "“" +
             top.title +
             "” recorded " +
@@ -148,10 +148,10 @@ function pick(pid: string, cid: string): Suggestion | undefined {
             other.value +
             " for “" +
             other.title +
-            "”. These are raw counts.",
+            "”. It may be chance: a small test will tell.",
         ),
         prompt: L(
-          "Compare les publications à l’origine de cette suggestion, indique ce qui reste incertain et propose un test éditorial sans publier.",
+          "Compare ces deux publications : pourquoi l'une a mieux marché, et que me conseilles-tu d'essayer la prochaine fois ?",
           "Compare these posts and suggest an editorial experiment without publishing.",
         ),
       },
