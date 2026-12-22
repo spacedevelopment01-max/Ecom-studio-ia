@@ -44,7 +44,7 @@ export const POST = handle(async (req: Request, ctx: ImgCtx) => {
     return ok({ assetId: copy.id, url: `/api/files/${copy.id}` });
   }
   // Ancien accord numérique : aucun devis signé ne fige encore source, demande et reprises.
-  const reason=L("Refaire l’image entière n’est pas encore possible ici. L’aperçu gratuit reste disponible ; pour une nouvelle image, demandez-la à SINA.","Redoing the whole image isn’t possible here yet. The free preview is still available; for a new image, ask SINA.");
+  const reason=L("Refaire l’image entière n’est pas encore possible ici : son devis n’est pas prêt. L’aperçu gratuit reste disponible ; pour une nouvelle image, demandez-la à SINA.","Redoing the whole image isn’t possible here yet. The free preview is still available; for a new image, ask SINA.");
   if(['quote'].includes(b.action))return ok({ai:false,estimateMicro:0,pct:0,reason,consentBlocked:true});
   if(['redo'].includes(b.action))throw new HttpError(409,reason,'image_edit_complex_consent_unavailable');
   // Devis au coût probable (un essai), dit en % du budget IA ; le plafond de la tâche permet les reprises.
