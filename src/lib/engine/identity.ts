@@ -361,7 +361,7 @@ export async function applyLogo(ctx: JobContext | null, projectId: string, pr: L
   const p = loadProject(projectId);
   const brand = p.brand!;
   const { color, accent } = pr.colors ?? logoColors(p);
-  ctx?.progress(0.75, L("Déclinaisons du logo", "Logo variations"));
+  ctx?.progress(0.75, L("Les versions du logo", "The logo's versions"));
   // Logo V2 : aucun texte en plus du nom exact (pas de signature ajoutée d'office).
   const spec: LogoSpec = { ...pr.spec, name: brand.name, ...((pr.spec.layout === "badge" || pr.spec.layout === "vertical") && !opts.noTagline ? { tagline: brand.tagline } : {}), color, accent };
   const set = await logoSet(spec, "#FFFFFF");

@@ -30,18 +30,18 @@ export function CopyCorrection({projectId,jobId,quote,onResumed}:{projectId:stri
     try {
       await api(`/api/projects/${projectId}/images/copy-review`,{body:{jobId,version:data.review.version,correctionVersion:data.review.correctionVersion,action,edits,approvedEstimateMicro:action==="resume"?quote:undefined}});
       if(action==="resume")onResumed();else{await reload();setSaved(true);}
-      toast("ok",action==="save"?t("Correction enregistrée gratuitement. Aucune génération lancée.","Correction saved for free. No generation started."):t("Reprise demandée : la rédaction acquise sera réutilisée.","Resume requested: acquired copy will be reused."));
+      toast("ok",action==="save"?t("Correction enregistrée gratuitement. Aucune génération lancée.","Correction saved for free. No generation started."):t("L'image est relancée avec votre texte, sans le réécrire.","The image is restarted with your text, without rewriting it."));
     }catch(e){toast("bad",(e as Error).message);}finally{sending.current=false;setBusy(false);}
   };
   if(!data?.available||!data.review||!edits)return null;
   const review=data.review;
   return <div className="mt-3 grid min-w-0 gap-3 rounded-xl border border-line bg-card p-4" data-copy-correction>
-    <p className="font-medium">{t("Corriger le texte acquis","Correct acquired copy")}</p>
+    <p className="font-medium">{t("Corriger le texte","Correct the text")}</p>
     <p className="text-sm">{t("La rédaction est conservée. Les champs facultatifs sans fait confirmé peuvent être retirés. La proposition ci-dessous attend votre validation ; le concept et la scène restent conservés.","Copy is kept. Optional fields without confirmed facts can be removed. The proposal below awaits your approval; the concept and scene are kept.")}</p>
     {review.issues.map((issue,i)=><div key={i} className="min-w-0 text-sm" data-copy-issue><p className="font-medium">{labels[issue.field]} — {reasons[issue.code]}</p><blockquote className="break-words border-l-2 border-warn pl-3">{review.original[issue.field]}</blockquote><code className="text-xs">{issue.code}</code></div>)}
     {(["headline","subline","cta"] as const).map(field=><label key={field} className="grid gap-1 text-sm">{labels[field]}<Input value={edits[field]} maxLength={field==="headline"?120:field==="subline"?200:40} data-copy-field={field} onChange={e=>{setEdits({...edits,[field]:e.target.value});setSaved(false);}}/></label>)}
     {saved&&<p role="status" data-copy-saved>{t("Correction enregistrée, sans appel IA.","Correction saved, without an AI call.")}</p>}
     <div className="flex flex-wrap gap-2"><Button size="sm" className="h-auto min-h-9 min-w-0 max-w-full py-2" variant="secondary" loading={busy} disabled={busy} onClick={()=>act("save")} data-copy-save><span className="min-w-0 whitespace-normal">{t("Enregistrer gratuitement","Save for free")}</span></Button><Button size="sm" className="h-auto min-h-9 min-w-0 max-w-full py-2" disabled={busy||quote==null} onClick={()=>act("resume")} data-copy-resume><span className="min-w-0 whitespace-normal">{t("Valider et reprendre l’image","Approve and resume image")}{quote!=null?` · ${budget.label(quote)}`:""}</span></Button></div>
-    <p className="text-xs text-muted">{t("Reprendre peut consommer le budget pour l’image et ses contrôles. Le plafond initial est conservé. Aucun texte n’est réécrit par un nouvel appel payant.","Resuming can use budget for the image and its checks. The original cap is kept. No text is rewritten by a new paid call.")}</p>
+    <p className="text-xs text-muted">{t("Reprendre l'image et la vérifier utilise votre budget IA, sans dépasser le coût déjà annoncé. Le texte n'est pas réécrit.","Resuming and checking the image uses your AI budget, without exceeding the cost already shown. The text isn't rewritten.")}</p>
   </div>;
 }

@@ -109,8 +109,8 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (b.mode === "single" && p.business !== "services" && (kind === "social" || kind === "ad")) throw new HttpError(410, L("Les visuels avec texte se créent dans Publicités ou Publications (créés par l'IA).", "Visuals with text are created in Ads or Posts (created by AI)."));
   // Aucun écran natif ne crée encore via cet ancien POST. Les moteurs de Préparation restent inchangés.
   if (["set", "single"].includes(b.mode)) throw new HttpError(409, L(
-    "Ancien parcours : utilisez Images V2 ou Préparation, avec devis exact et confirmation avant toute création.",
-    "Legacy workflow: use Images V2 or Preparation, with an exact quote and confirmation before creating."
+    "Ces images se créent maintenant depuis l'onglet Images, avec leur coût montré avant.",
+    "These images are now created from the Images tab, with their cost shown first."
   ), "image_consent_required");
   if (b.mode === "set") {
     const job = enqueue({ userId: user.id, projectId: p.id, idempotencyKey: dedup, type: "images.generate", label: L("Jeu d'images complet (IA)", "Full image set (AI)"), payload: { projectId: p.id } });

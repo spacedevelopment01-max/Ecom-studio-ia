@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import {documentsMatch} from "../preparation/documents";
 import {createHash} from 'node:crypto';
 import {one,json,now} from '../db';
@@ -47,7 +48,7 @@ export function marketingResearch(p:Project,acquired?:{brief:Brief;research:Rese
  try{
   assertSourcedResearch(r);validateResearch(r);
   const call=r.execution&&one<{provider:string;model:string;created_at:number}>("SELECT provider,COALESCE(served_model,requested_model) model,created_at FROM ai_calls WHERE project_id=? AND usage_key=? AND status='ok' ORDER BY rowid DESC LIMIT 1",p.id,r.execution.usageKey);
-  if(!call||call.provider!==r.execution!.provider||call.model!==r.execution!.model)throw new Error('Analyse IA sans reçu serveur correspondant : aucun nouvel angle disponible.');
+  if(!call||call.provider!==r.execution!.provider||call.model!==r.execution!.model)throw new Error(L("L'étude de l'IA n'est pas complète : aucun nouvel angle n'est proposé.", "The AI study isn't complete: no new angle is proposed."));
   const simulation=r.sources.some(s=>s.provenance==='simulation')||b.data.provenance==='simulation'||call.provider==='simulated';
   return {...result('research_ready','Recherche acquise et analysée : les propositions peuvent être reprises sans nouvel appel.',sourceCoverage(r).accepted.length,simulation),data:r,digest:researchDigest(r)};
  }catch(error){return result('partial',error instanceof Error?error.message:'Recherche insuffisante : aucun nouvel angle.',n);}

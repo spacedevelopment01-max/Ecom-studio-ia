@@ -46,8 +46,8 @@ function stateOf(file: string): { state?: string } {
   } catch {}
   throw new UserFacingError(
     L(
-      "Reçu vidéo illisible ou en cours d’enregistrement : fichier conservé, aucun nouvel envoi. Vérifiez le stockage et rapprochez le résultat avant une reprise.",
-      "Video receipt unreadable or being saved: file kept, no new dispatch. Check storage and reconcile the result before resuming.",
+      "La vidéo reçue est illisible, ou elle est encore en train d'être enregistrée. Rien n'est relancé : vérifiez avant de reprendre.",
+      "The video received can't be read, or is still being saved. Nothing is restarted: check before resuming.",
     ),
     "VIDEO_RECEIPT_UNREADABLE",
   );
@@ -114,8 +114,8 @@ export async function videoReceipt(
       fs.unlinkSync(p.json);
       throw new UserFacingError(
         L(
-          "Le reçu vidéo n’a pas pu être enregistré : aucun plan envoyé ni payé. Vérifiez l’espace de stockage avant de reprendre ; les autres résultats restent conservés.",
-          "The video receipt could not be saved: no shot sent or paid for. Check storage space before resuming; other results are kept.",
+          "Le Studio n'a pas pu enregistrer la demande : aucun plan n'a été lancé ni payé. Réessayez plus tard ; le reste est gardé.",
+          "The Studio couldn't save the request: no shot was started or paid for. Try again later; the rest is kept.",
         ),
         "VIDEO_RECEIPT_STORE_FAILED",
       );

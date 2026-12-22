@@ -42,14 +42,14 @@ export const POST = handle(async (req: Request) => {
   }
   const fingerprint = token && browserFingerprint(origin, token);
   if (!fingerprint || !browserApproved(origin, fingerprint)) {
-    return fail(403, L("Ce navigateur doit être autorisé. Recharge la page.", "Authorize this browser first. Reload the page."));
+    return fail(403, L("Ce navigateur doit être autorisé. Rechargez la page.", "Authorize this browser first. Reload the page."));
   }
   if (!validSetupPasswords(input.clientPassword, input.adminPassword)) {
-    return fail(400, L("Choisis deux mots de passe différents, de 12 caractères minimum et 72 octets maximum chacun.",
-      "Choose two different passwords, each at least 12 characters and at most 72 bytes."));
+    return fail(400, L("Choisissez deux mots de passe différents, de 12 à 72 caractères chacun.",
+      "Choose two different passwords, 12 to 72 characters each."));
   }
   const uid = await initializeStudio(input.clientPassword, input.adminPassword, { via: "browser", origin, fingerprint });
-  if (!uid) return fail(409, L("L’accès a changé. Recharge la page.", "Access has changed. Reload the page."));
+  if (!uid) return fail(409, L("L'accès a changé. Rechargez la page.", "Access has changed. Reload the page."));
   jar.set(cookieName, "", { path: "/", httpOnly: true, secure: true, sameSite: "strict", maxAge: 0 });
   setUserLang(uid, uiLang());
   saveIdea(uid, input.projectIdea);

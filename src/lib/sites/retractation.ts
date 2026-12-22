@@ -31,8 +31,8 @@ export function avecRetractation(html: string, url: string, lang: "fr" | "en" = 
 
 export type Declaration = { nom: string; commande: string; email: string };
 export function declarationValide(d: Partial<Declaration>): string | null {
-  if (!d.nom?.trim() || d.nom.length > 200) return L("Ton nom est demandé.", "Your name is required.");
-  if (!d.commande?.trim() || d.commande.length > 200) return L("Le numéro de commande (ou ce qui identifie ton achat) est demandé.", "The order number is required.");
+  if (!d.nom?.trim() || d.nom.length > 200) return L("Votre nom est demandé.", "Your name is required.");
+  if (!d.commande?.trim() || d.commande.length > 200) return L("Le numéro de commande (ou ce qui identifie votre achat) est demandé.", "The order number is required.");
   if (!d.email?.trim() || !EMAIL.test(d.email.trim()) || d.email.length > 200) return L("Une adresse e-mail valide est demandée, pour recevoir l'accusé de réception.", "A valid email is required.");
   return null;
 }
@@ -69,7 +69,7 @@ export async function confirmerRetractation(projectId: string, d: Declaration): 
     catch (e) { run("UPDATE retractations SET accuse_erreur=? WHERE id=?", String((e as Error)?.message ?? e).slice(0, 300), rid); }
   } else run("UPDATE retractations SET accuse_erreur=? WHERE id=?", "envoi des e-mails non configuré", rid);
   notify(p.user_id, projectId, L("Une rétractation vient d'arriver", "A withdrawal just arrived"),
-    L(`${decl.nom} renonce à la commande ${decl.commande} (${decl.email}), le ${dateHeure(at)}. ${accuse ? "L'accusé de réception daté lui a été envoyé." : "ATTENTION : l'accusé de réception n'a pas pu partir ; envoie-le toi-même aujourd'hui, avec ces informations."} Rembourse sous 14 jours.`, `${decl.nom} withdraws from order ${decl.commande}.`),
+    L(`${decl.nom} renonce à la commande ${decl.commande} (${decl.email}), le ${dateHeure(at)}. ${accuse ? "L'accusé de réception daté lui a été envoyé." : "ATTENTION : l'accusé de réception n'a pas pu partir ; envoyez-le vous-même aujourd'hui, avec ces informations."} Remboursez sous 14 jours.`, `${decl.nom} withdraws from order ${decl.commande}.`),
     accuse ? "info" : "warn");
   return { ok: true, at, accuse };
 }

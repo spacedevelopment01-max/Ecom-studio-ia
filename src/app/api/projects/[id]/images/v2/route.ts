@@ -77,9 +77,9 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     // l'écran de l'atelier et SINA dans sa conversation (`lib/atelier/coeur.ts`).
     const demande = { assetId: b.assetId ?? "", instruction: b.instruction, geste: b.geste, outil: b.outil, mode: b.mode };
     requeteRetouche(p.id, demande);
-    if(!b.operationId)throw new HttpError(409,'Vérifiez et confirmez le devis exact avant retouche.','image_consent_required');
+    if(!b.operationId)throw new HttpError(409,L("Regardez le coût de cette retouche et confirmez-le avant de la lancer.", "Look at the cost of this edit and confirm it before starting."),'image_consent_required');
     if(b.action==='quote_edit')return ok(await devisRetouche(user,p.id,b.operationId,demande));
-    if(b.confirmation!==true)throw new HttpError(409,'Confirmez le devis exact avant retouche.','image_consent_required');
+    if(b.confirmation!==true)throw new HttpError(409,L("Regardez le coût de cette retouche et confirmez-le avant de la lancer.", "Look at the cost of this edit and confirm it before starting."),'image_consent_required');
     return ok(await lancerRetouche(user,p.id,b.operationId,demande,b.approvalToken));
   }
   const raw = b.request ?? {},r=requeteScene(raw);
@@ -89,7 +89,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     return ok(await devisScene(user,p.id,b.operationId,r));
   }
   if(r.allowGenerate!==false){
-    if(!b.operationId||b.confirmation!==true)throw new HttpError(409,'Vérifiez et confirmez le devis exact avant génération.','image_consent_required');
+    if(!b.operationId||b.confirmation!==true)throw new HttpError(409,L("Regardez le coût de cette image et confirmez-le avant de la lancer.", "Look at the cost of this image and confirm it before starting."),'image_consent_required');
     const lance=await lancerScene(user,p.id,b.operationId,r,b.approvalToken);
     return ok({jobId:lance.jobId,...view(p.id)});
   }

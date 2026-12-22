@@ -107,7 +107,7 @@ export async function runVideoEngineV2(ctx: JobContext | null, projectId: string
 
 async function runVideoEngineV2InScope(ctx: JobContext | null, projectId: string, req: VideoRequestV2, injected?: VideoV2Deps): Promise<VideoRunResult> {
   assertJobEntitlements("video.v2",projectId,{request:req});
-  if(req.ask.generation&&!req.planOnly&&(!req.approval||!req.approveGeneration))throw new Error("Accord explicite sur le scénario et les clips IA requis ; aucun montage simplifié substitué.");
+  if(req.ask.generation&&!req.planOnly&&(!req.approval||!req.approveGeneration))throw new Error(L("Validez d'abord le scénario et le coût des plans filmés par l'IA. Rien d'autre n'est mis à la place.", "First approve the script and the cost of the AI-filmed shots. Nothing else is put in their place."));
   const p = loadProject(projectId);
   const jobId = ctx?.job.id ?? null;
   const selected = resolveSubject(p, req.ask.subject ?? null);
@@ -169,7 +169,7 @@ async function engine(ctx: JobContext | null, p: Project, req: VideoRequestV2, d
   const sbIssues = storyboardIssues(storyboard, strategy.durationS);
   if (sbIssues.length) notes.push(...sbIssues.map((x) => `storyboard : ${x}`));
   const canGenerate = req.ask.allowGeneration !== false && deps.generationAllowed && deps.canReview;
-  if(intent.generation&&!canGenerate)throw new Error("Les clips IA demandés ne sont pas disponibles ou contrôlables ; aucun stock ni montage local substitué.");
+  if(intent.generation&&!canGenerate)throw new Error(L("Les plans filmés par l'IA ne sont pas disponibles, ou ne peuvent pas être vérifiés. Rien d'autre n'est mis à la place.", "AI-filmed shots aren't available, or can't be checked. Nothing else is put in their place."));
   if (req.ask.allowGeneration !== false && !deps.canReview && deps.generationAllowed) notes.push("contrôle de vision indisponible : aucun plan généré (il ne pourrait pas être validé)");
   const planning = planShots(storyboard, {
     intent,
@@ -514,7 +514,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
       startAsset = img.assetId;
     }
   }
-  if (!start && o.intent.generation!=="direct") throw new Error(`Scène ${s.id} : référence nécessaire pour un vrai clip, aucun substitut local.`);
+  if (!start && o.intent.generation!=="direct") throw new Error(L(`Scène ${s.id} : il faut une photo de départ pour la filmer.`, `Scene ${s.id}: a starting photo is needed to film it.`));
 
   const productRef = s.showsProduct && o.inv.cutout ? deps.data(o.inv.cutout.id) : null;
   const key = shotKey({ marketingStrategy: strategyReuseKey(p.id), v: 1, p: p.id, provider, model, subject: s.subject, action: s.action, camera: s.camera, framing: s.framing, d: s.durationS, start: startAsset, persona: o.persona?.id ?? null, fb: o.feedback ?? null });
@@ -585,7 +585,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
     const safe = safeReplacement(s, o.inv);
     return { media: safe.media, outcome: { ...base, method: safe.method, verdict: "FINAL", assetId: safe.media.assetId, attempts: maxAttempts, costMicro: 0, reason: "plan sûr à la place du plan animé refusé (aucun coût pour le client)", codes: [] }, replaced: safe.method };
   }
-  throw new Error(`Scène ${s.id} non obtenue ou refusée : ${last.reason || last.codes.join(", ")}. Versions conservées, aucun plan simplifié substitué.`);
+  throw new Error(L(`Scène ${s.id} non obtenue ou refusée : ${last.reason || last.codes.join(", ")}. Les essais sont gardés ; rien d'autre n'est mis à la place.`, `Scene ${s.id} not obtained or refused: ${last.reason || last.codes.join(", ")}. Attempts are kept; nothing else is put in its place.`));
 }
 
 /** Le plan, devenu plan sûr (procédé et source locale, aucun coût). */

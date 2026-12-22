@@ -156,7 +156,7 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
                         {(!(m.verified.id && m.verified.price) || m.adminConfirm) && (m.confirmed ? (
                           <Button size="sm" variant="ghost" onClick={() => post({ mediaModel: { key: m.key, confirm: false } }, t("Confirmation retirée.", "Confirmation removed."))}>{t("Retirer la confirmation", "Remove confirmation")}</Button>
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => confirm(t(`Confirmez-vous avoir vérifié l'identifiant et le tarif de ${m.label} sur la page officielle du fournisseur ?`, `Do you confirm you've checked ${m.label}'s ID and price on the provider's official page?`)) && post({ mediaModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
+                          <Button size="sm" variant="ghost" onClick={() => confirm(t(`Avez-vous vérifié le nom exact et le tarif de ${m.label} sur la page officielle ?`, `Have you checked the exact name and price of ${m.label} on the official page?`)) && post({ mediaModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
                         ))}
                         <Button size="sm" variant="ghost" onClick={() => post({ mediaModel: { key: m.key, enabled: !m.enabled } }, m.enabled ? t("Modèle désactivé.", "Model disabled.") : t("Modèle activé.", "Model enabled."))}>{m.enabled ? t("Désactiver", "Disable") : t("Activer", "Enable")}</Button>
                       </div>

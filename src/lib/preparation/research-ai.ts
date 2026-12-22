@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import {sourceCoverage} from "./research-evidence";
 import {validateResearch} from "./research-validation";
 export {validateResearch,isLegacyResearch} from "./research-validation";
@@ -171,13 +172,13 @@ export async function analyzeResearch(
   for (const a of out.angles) {
     a.arguments = a.arguments.filter(x => !lintClaims(x, p).length);
     a.objections = a.objections.filter(o => !lintClaims(o.answer, p).length);
-    if (!a.arguments.length || !a.objections.length) throw new Error("Proposition refusée : arguments ou réponses d’un angle reposent sur des allégations non confirmées.");
+    if (!a.arguments.length || !a.objections.length) throw new Error(L("Un angle proposé s'appuie sur des choses que vous n'avez pas confirmées : il est refusé.", "A proposed angle relies on things you haven't confirmed: it is refused."));
   }
   // Seuls les textes de vente sont des allégations ; les questions au client, objections posées, raisons et cibles n'en sont pas.
   const claims = lintClaims(out.angles.map(a => ({ title: a.title, positioning: a.positioning, message: a.message, arguments: a.arguments, communicationChange: a.communicationChange, visualDirection: a.visualDirection, answers: a.objections.map(o => o.answer) })), p);
   if (claims.length)
     throw new Error(
-      `Proposition refusée : allégation non confirmée dans les angles marketing (${claims.slice(0, 4).map(c => `« ${c.term} » : ${c.label}`).join(" ; ")}).`,
+      L(`Un angle proposé affirme des choses que vous n'avez pas confirmées : il est refusé (${claims.slice(0, 4).map(c => `« ${c.term} » : ${c.label}`).join(" ; ")}).`, `A proposed angle states things you haven't confirmed: it is refused (${claims.slice(0, 4).map(c => `"${c.term}": ${c.label}`).join("; ")}).`),
     );
   return out;
 }

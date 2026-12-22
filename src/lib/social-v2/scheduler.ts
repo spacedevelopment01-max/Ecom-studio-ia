@@ -74,7 +74,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
   // Project Brain : produit retiré ou prix modifié depuis l'approbation — jamais envoyée, remise en relecture.
   const brain = pre.status === "scheduled" ? brainIssues(loadProject(owner.project_id), (pre as Full & { brief?: string }).brief) : { removed: [], priceChanged: [] };
   if (brain.removed.length || brain.priceChanged.length) {
-    const msg = brain.removed.length ? L(`Produit retiré du catalogue (${brain.removed.join(", ")}) : publication non envoyée, à revoir.`, `Product removed from the catalog (${brain.removed.join(", ")}): post not sent, to review.`) : L(`Prix modifié (${brain.priceChanged.join(", ")}) : publication non envoyée, relis-la puis valide-la.`, `Price changed (${brain.priceChanged.join(", ")}): post not sent, review and approve it again.`);
+    const msg = brain.removed.length ? L(`Produit retiré du catalogue (${brain.removed.join(", ")}) : publication non envoyée, à revoir.`, `Product removed from the catalog (${brain.removed.join(", ")}): post not sent, to review.`) : L(`Prix modifié (${brain.priceChanged.join(", ")}) : publication non envoyée, relisez-la puis validez-la.`, `Price changed (${brain.priceChanged.join(", ")}): post not sent, review and approve it again.`);
     const moved = run("UPDATE posts SET status = 'review', approved_hash = NULL, error = ?, updated_at = ? WHERE id = ? AND status = 'scheduled'", msg, now(), postId);
     if (moved.changes) notify(owner.user_id, owner.project_id, L("Une publication a été retenue", "A post was held back"), msg, "warning");
     return { outcome: "skipped", detail: "catalogue modifié" };

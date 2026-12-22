@@ -776,7 +776,7 @@ export type UsageInput = {
 export function recordUsage(u: UsageInput, o: { reservationId?: string | null; capAtReservation?: boolean } = {}): { eventId: string | null; dedup: boolean } {
   return tx(() => {
     u = { ...u, projectId: operationProject(u.projectId), jobId: u.jobId ?? currentTrace().jobId };
-    if (!Number.isFinite(u.costMicro) || u.costMicro < 0) throw new UserFacingError(L("Coût du résultat inconnu : rapprochement nécessaire, aucune relance automatique.", "Result cost unknown: reconciliation required, no automatic retry."));
+    if (!Number.isFinite(u.costMicro) || u.costMicro < 0) throw new UserFacingError(L("Le coût de ce travail n'est pas connu : il faut le vérifier. Rien ne se relance tout seul.", "The cost of this work isn't known: it must be checked. Nothing restarts on its own."));
     if (o.reservationId) {
       const r = one<{ user_id: string; project_id: string | null; task: string; status: string }>("SELECT user_id,project_id,task,status FROM ai_reservations WHERE id=?", o.reservationId);
       if (!r || r.user_id !== accountKeyFor(u.userId, u.projectId) || r.project_id !== (u.projectId ?? null) || r.task !== u.task || r.status === "released") throw new UserFacingError(L("Le règlement ne correspond pas à cette action. Aucun autre projet n'a été débité.", "This settlement does not match the action. No other project was charged."));

@@ -967,7 +967,7 @@ export async function generateServiceImageSet(ctx: JobContext, projectId: string
     const todo = open.filter((x) => !filled.has(x.slot));
     for (const [i, { slot, aspect }] of todo.entries()) {
       const ids = await ctx.step(`svc:v2:${slot}`, async () => {
-        ctx.progress(0.2 + (i / Math.max(1, todo.length)) * 0.3, L("Images de l'activité (moteur d'images)", "Business images (image engine)"));
+        ctx.progress(0.2 + (i / Math.max(1, todo.length)) * 0.3, L("Images de votre activité", "Images of your business"));
         const want = slotSubject(project, slot);
         const svc = want.service ? serviceItems(project).find((x) => x.name === want.service) : undefined;
         // Règle « Pixabay obligatoire » : à la création, photo trouvée sur Pixabay seulement, jamais générée.

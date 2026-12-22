@@ -230,7 +230,7 @@ function StrategyPanel({ data }: { data: Data }) {
 
       {lt && (
         <Card className="p-5 sm:p-7" data-strategy-roadmap>
-          <H n="1" title={t("Feuille de route", "Roadmap")} sub={t("Quatre étapes de trois mois : chacune prépare la suivante.", "Four three-month stages: each prepares the next.")} />
+          <H n="1" title={t("Le plan", "The plan")} sub={t("Quatre étapes de trois mois : chacune prépare la suivante.", "Four three-month stages: each prepares the next.")} />
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {lt.roadmap.map((q, i) => (
               <div key={q.id} className="flex flex-col rounded-2xl border border-line p-4">
@@ -281,7 +281,7 @@ function StrategyPanel({ data }: { data: Data }) {
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><p className="text-sm font-semibold">{t("Positionnement", "Positioning")}</p><p className="mt-1 text-sm">{s.positioning}</p><p className="mt-2 text-sm font-semibold">{t("Ton", "Tone")}</p><p className="mt-1 text-sm">{s.tone.join(" · ") || t("[À compléter : ton de la marque]", "[To complete: brand tone]")}</p></div>
+          <div><p className="text-sm font-semibold">{t("Positionnement", "Positioning")}</p><p className="mt-1 text-sm">{s.positioning}</p><p className="mt-2 text-sm font-semibold">{t("Le ton", "Tone")}</p><p className="mt-1 text-sm">{s.tone.join(" · ") || t("[À compléter : ton de la marque]", "[To complete: brand tone]")}</p></div>
           <div><p className="text-sm font-semibold">{t("Messages à répéter (faits vérifiés)", "Messages to repeat (verified facts)")}</p>{s.messages.length ? <ul className="mt-1 list-disc pl-5 text-sm">{s.messages.slice(0, 6).map((m) => <li key={m}>{m}</li>)}</ul> : <p className="mt-1 text-sm text-warn">{t("[À compléter : vos points forts confirmés]", "[To complete: your confirmed strengths]")}</p>}</div>
         </div>
       </Card>
@@ -305,7 +305,7 @@ function StrategyPanel({ data }: { data: Data }) {
           <H n="5" title={t("Temps forts de l'année", "Key dates of the year")} sub={t("Dates réelles des 12 prochains mois, et périodes propices à votre activité.", "Real dates for the next 12 months, and good periods for your business.")} />
           {lt.moments.length ? (
             <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{lt.moments.map((m) => <li key={m.date + m.label} className="rounded-2xl bg-paper-2 p-3 text-sm"><p className="text-xs text-muted">{m.month}</p><p className="font-medium">{m.label} · {m.date}</p><p className="text-xs text-muted">{m.prepare}</p></li>)}</ol>
-          ) : <p className="text-sm text-muted">{t("Aucune fête commerciale ne concerne directement votre activité : la feuille de route suit vos saisons.", "No retail holiday directly concerns your business: the roadmap follows your seasons.")}</p>}
+          ) : <p className="text-sm text-muted">{t("Aucune fête commerciale ne concerne directement votre activité : le plan suit vos saisons.", "No commercial holiday directly concerns your business: the plan follows your seasons.")}</p>}
           {lt.seasons.length > 0 && <div className="grid gap-2 sm:grid-cols-3">{lt.seasons.map((x) => <div key={x.period} className="rounded-2xl border border-line p-3 text-sm"><p className="font-medium">{x.period}</p><p className="text-xs text-muted">{x.idea}</p></div>)}</div>}
         </Card>
       )}

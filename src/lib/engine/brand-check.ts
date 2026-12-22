@@ -206,6 +206,6 @@ export function finalizeBrand(brand: Brand, strategy: Strategy | null, p: Projec
     strat = { ...strat, platform: { ...pf, persona: clean.persona, problem: clean.problem, difference: clean.difference, objections: pf.objections.map((o, i) => ({ ...o, answer: clean.answers[i] ?? o.answer })) } };
   }
   const left = brandIssues(out, p, strat).filter((i) => i.code !== "claim");
-  out.checks = [...new Set([...texts.removed.map((r) => L(`Allégation non confirmée retirée (${r.path}) : « ${r.term} ». Ajoutez la preuve dans la fiche produit pour la réutiliser.`, `Unconfirmed claim removed (${r.path}): "${r.term}". Add the proof to the product sheet to use it.`)), ...left.map((i) => i.message)])];
+  out.checks = [...new Set([...texts.removed.map((r) => L(`Affirmation non confirmée retirée (${r.path}) : « ${r.term} ». Ajoutez la preuve dans la fiche produit pour la réutiliser.`, `Unconfirmed claim removed (${r.path}): "${r.term}". Add the proof to the product sheet to use it.`)), ...left.map((i) => i.message)])];
   return { brand: out, strategy: strat };
 }

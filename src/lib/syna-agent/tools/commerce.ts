@@ -136,11 +136,11 @@ const postCreate: AgentTool<z.infer<typeof draftArgs>> = {
       const anchor = cal?.entries.find((e) => e.kind === "publication" && e.ref === sourcePostId);
       const unit = source && (source.group_id || json<{ unit?: string }>(source.brief, {}).unit || sourcePostId);
       if (!source || !anchor || unit !== anchor.unit || source.network !== anchor.network || !strategyContentVisible(p.id, "post", sourcePostId))
-        return { ok: false, summary: L("Relis le calendrier pour retrouver la déclinaison à préparer.", "Check the calendar for the missing version.") };
+        return { ok: false, summary: L("Relis le calendrier pour retrouver la version à préparer.", "Read the calendar again to find the version to prepare.") };
       const existing = one(`SELECT 1 FROM posts WHERE project_id=? AND engine='v2' AND network=? AND status!='cancelled'
         AND COALESCE(NULLIF(group_id,''), CASE WHEN json_valid(brief) THEN json_extract(brief,'$.unit') END, id)=?`,
         p.id, a.network, unit);
-      if (existing) return { ok: false, summary: L("Cette déclinaison existe déjà. Vérifie le brouillon avant de refaire le calendrier.", "This version already exists. Review the draft before replanning.") };
+      if (existing) return { ok: false, summary: L("Cette version existe déjà. Vérifie le brouillon avant de refaire le calendrier.", "This version already exists. Check the draft before redoing the calendar.") };
       if (!a.media.length || a.media.some((id) => {
         const file = getAsset(id);
         return !file || file.project_id !== p.id || file.user_id !== ctx.user.id || file.status === "review" || !isAutoUsable(file);

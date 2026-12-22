@@ -359,7 +359,7 @@ export async function applyBrandUpdate(projectId: string, keys: string[], o: { i
     const { realSocialDeps } = await import("../social-v2/deps");
     run(`UPDATE posts SET media = '[]', updated_at = ? WHERE id IN (${postIds.map(() => "?").join(",")})`, now(), ...postIds);
     const r = await produceBatch(loadProject(p.id), postIds, realSocialDeps(null, loadProject(p.id), false), { allowPaid: false, maxCostEur: 0, batchSize: 500 });
-    for (const pid of postIds) res.updated.push({ key: `post:${pid}`, kind: "post", detail: L("visuel refait localement, à réapprouver", "visual remade locally, to approve again") });
+    for (const pid of postIds) res.updated.push({ key: `post:${pid}`, kind: "post", detail: L("image refaite par le Studio, à valider de nouveau", "image redone by the Studio, to approve again") });
     if (r.failed) res.skipped.push({ key: "posts", reason: `${r.failed} ${L("visuel(s) non refait(s)", "visual(s) not remade")}` });
   }
   if (exports.length) {

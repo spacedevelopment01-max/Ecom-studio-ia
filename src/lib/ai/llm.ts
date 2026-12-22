@@ -535,7 +535,7 @@ function account(call: LlmCall, model: string, usage: Anthropic.Beta.BetaUsage |
   const counts=[usage?.input_tokens,usage?.output_tokens,...[usage?.cache_creation_input_tokens,usage?.cache_read_input_tokens].filter(n=>n!=null)];
   if(counts.some(n=>!Number.isSafeInteger(n)||n!<0))throw new PermanentError(L("Le service d'IA n'a pas indiqué ce qu'il a compté : par prudence, le coût maximal est retenu. Vérifiez avant de recommencer.","The AI service didn't say what it counted: to be safe, the maximum cost is kept. Check before trying again."));
   const p = requirePrice("anthropic", model), requested = requirePrice("anthropic", requestedModel);
-  if (p.unit !== "tokens" || requested.unit !== "tokens") throw new PermanentError(L("Tarif du modèle servi incompatible : rapprochement nécessaire.", "The served model's price is incompatible: reconciliation required."));
+  if (p.unit !== "tokens" || requested.unit !== "tokens") throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas du bon type : à vérifier dans l'administration.", "The price of the model that answered is of the wrong type: check it in the administration."));
   // Écritures d'une heure : 2 fois le prix d'entrée ; celles de 5 minutes : 1,25 (détail rendu par le fournisseur).
   const h1 = Math.min(usage.cache_creation_input_tokens ?? 0, Number((usage as { cache_creation?: { ephemeral_1h_input_tokens?: number } }).cache_creation?.ephemeral_1h_input_tokens ?? 0) || 0);
   const input = (usage.input_tokens ?? 0) + ((usage.cache_creation_input_tokens ?? 0) - h1) * CACHE_WRITE_RATIO + h1 * CACHE_WRITE_1H_RATIO + (usage.cache_read_input_tokens ?? 0) * cacheReadRatio(model, requestedModel);
@@ -934,7 +934,7 @@ async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[
   let billed: ReturnType<typeof account>;
   try {
     // Un identifiant servi inconnu n'est jamais supposé gratuit ni au tarif du modèle demandé.
-    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Tarif du modèle servi inconnu : coût maximal retenu, rapprochement nécessaire avant toute relance.", "The served model's price is unknown: maximum cost kept; reconciliation is required before retrying."));
+    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas connu : le coût maximal est retenu. À vérifier avant de recommencer.", "The price of the model that answered isn't known: the maximum cost is kept. Check before trying again."));
     billed = account(call, served, msg.usage, suffix, reservation, route.model, servedDeferred ? DEFERRED_DISCOUNT : 1);
   } catch (e) {
     // Réponse reçue (donc facturée) mais comptabilisation impossible : coût maximal retenu.
@@ -1118,7 +1118,7 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
   let billed: { costMicro: number; estimated: boolean; eventId: string | null; dedup: boolean };
   try {
     const requested = requirePrice(provider, model), served = res!.model ? requirePrice(provider, res!.model) : requested;
-    if (requested.unit !== "tokens" || served.unit !== "tokens") throw new PermanentError(L("Tarif du modèle servi incompatible : rapprochement nécessaire.", "The served model's price is incompatible: reconciliation required."));
+    if (requested.unit !== "tokens" || served.unit !== "tokens") throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas du bon type : à vérifier dans l'administration.", "The price of the model that answered is of the wrong type: check it in the administration."));
     const p = { ...requested, inputPerM: Math.max(requested.inputPerM, served.inputPerM), outputPerM: Math.max(requested.outputPerM, served.outputPerM) };
     // Entrée déjà lue (cache) : à son tarif officiel quand il est connu pour les deux modèles, sinon au tarif plein (jamais
     // sous le coût réel).
@@ -1653,7 +1653,7 @@ export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
   }
   let billed: ReturnType<typeof account>;
   try {
-    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Tarif du modèle servi inconnu : coût maximal retenu, rapprochement nécessaire avant toute relance.", "The served model's price is unknown: maximum cost kept; reconciliation is required before retrying."));
+    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas connu : le coût maximal est retenu. À vérifier avant de recommencer.", "The price of the model that answered isn't known: the maximum cost is kept. Check before trying again."));
     billed = account(call, msg.model || a.model, msg.usage, "", reservation, a.model);
   } catch (e) {
     settleUncertain(reservation, `comptabilisation impossible : ${String((e as Error)?.message ?? e).slice(0, 120)}`);

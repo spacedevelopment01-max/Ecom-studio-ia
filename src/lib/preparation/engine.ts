@@ -397,7 +397,7 @@ export function approve(
         "logo",
       );
       const selection = directionOf(projectId, asset.id);
-      if (!s.simulation && asset.origin !== "upload" && (!selection || selection.series.status !== "complete" || loadProject(projectId).brand?.logo.proposalId !== asset.id)) throw new HttpError(409, "Choisissez une direction complète et attendez ses déclinaisons avant de valider.");
+      if (!s.simulation && asset.origin !== "upload" && (!selection || selection.series.status !== "complete" || loadProject(projectId).brand?.logo.proposalId !== asset.id)) throw new HttpError(409, L("Choisissez une direction et attendez que ses images soient prêtes avant de valider.", "Choose a direction and wait for its images to be ready before approving."));
       const logoMeta = json<any>(asset.meta, {});
       if (
         !selection && logoMeta.preparation?.identityHash &&
@@ -424,7 +424,7 @@ export function approve(
       const c = stageOf(s, "content").data;
       const p = loadProject(projectId);
       if (c.pending) throw new HttpError(409, c.pending);
-      if (!s.simulation && copyContract(c).readiness.status !== "mapped") throw new HttpError(409, "Copie de liaison encore provisoire : aucune livraison finale avant correction.");
+      if (!s.simulation && copyContract(c).readiness.status !== "mapped") throw new HttpError(409, L("Certains petits textes du site sont encore provisoires : ils sont à corriger avant la livraison.", "Some small texts on the site are still temporary: they must be corrected before delivery."));
       if (c.provenance !== "simulation" && (c.provenance !== "provider" || !c.execution || !c.editorial?.length || !activeRecommendationReady(projectId, s, c.recommendation))) throw new HttpError(409, L("Il manque des textes, le plan des pages ou le type de site. Aucun site n'est encore construit.", "Some text, the page plan or the type of site is missing. No site is built yet."));
       for (const page of c.pages) if (!c.documents.some(d => d.doc.page.key === page.key)) throw new HttpError(409, `Document absent : ${page.title}.`);
       for (const item of c.documents) {

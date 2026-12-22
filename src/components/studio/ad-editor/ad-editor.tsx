@@ -537,7 +537,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
       <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportAs("png")} data-testid="export-png">PNG</Button>
       <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportAs("jpeg")} data-testid="export-jpeg">JPEG</Button>
       <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportAs("json")}>{t("Fichier de travail", "Working file")}</Button>
-      <p className="text-xs text-muted">{t("L'export est rendu par le même moteur que l'aperçu : il correspond exactement à ce que vous voyez (version enregistrée).", "The export is rendered by the same engine as the preview: it matches what you see exactly (saved version).")}</p>
+      <p className="text-xs text-muted">{t("L'image exportée est exactement celle que vous voyez ici (la dernière version enregistrée).", "The exported image is exactly the one you see here (the last saved version).")}</p>
     </div>
   );
   const problemsList = (

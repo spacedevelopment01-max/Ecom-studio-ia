@@ -75,7 +75,7 @@ export function sceneTiming(scenes = SCENES, totalS = DEFAULT_TOTAL_S, endCardS 
 
 /** Un couple durée/scènes impossible ne doit jamais devenir une vidéo raccourcie silencieusement. */
 export function sceneTimingIssue(scenes = SCENES, totalS = DEFAULT_TOTAL_S): string | null {
-  if(!Number.isInteger(scenes)||scenes<1||scenes>6||!Number.isFinite(totalS)||totalS<6||totalS>60)return L('Choisis de 1 à 6 scènes et une durée de 6 à 60 secondes.','Choose 1 to 6 shots and a length of 6 to 60 seconds.');
+  if(!Number.isInteger(scenes)||scenes<1||scenes>6||!Number.isFinite(totalS)||totalS<6||totalS>60)return L("Choisissez de 1 à 6 scènes et une durée de 6 à 60 secondes.",'Choose 1 to 6 shots and a length of 6 to 60 seconds.');
   const t = sceneTiming(scenes, totalS);
   return t.endS > 0
     ? L("Cette durée demande plus de scènes (15 secondes au plus par plan). Ajoutez des scènes ou raccourcissez la vidéo.", "This length requires more scenes (at most 15 seconds per shot). Add scenes or shorten the video.")
@@ -158,7 +158,7 @@ export function approvedScenePlan(p:Project,req:ThreeScenesRequest,raw:unknown):
  const fields:Record<string,string|undefined>={line:plan.line,cta:plan.cta,voiceEnd:plan.voiceEnd};
  plan.scenes.forEach((s,k)=>Object.assign(fields,{[`title-${k}`]:s.title,[`voice-${k}`]:s.voice}));
  if(brandIssuesInTexts(fields,allowedBrands(p)).length)throw new UserFacingError(L('Le scénario cite une marque tierce : corrigez-le avant validation. Aucun texte retiré ni média lancé.','The scenario mentions a third-party brand: correct it before approval. No text removed or media launched.'));
- if(Object.values(fields).some(t=>!!t&&!usable(t)))throw new UserFacingError(L('Le scénario contient un texte à compléter ou impossible à montrer. Corrige-le avant de valider ; rien n’est supprimé.','The scenario contains incomplete or unrepresentable text. Correct it before approval; nothing is removed.'));
+ if(Object.values(fields).some(t=>!!t&&!usable(t)))throw new UserFacingError(L("Le scénario contient un texte à compléter ou impossible à montrer. Corrigez-le avant de valider ; rien n'est supprimé.",'The scenario contains incomplete or unrepresentable text. Correct it before approval; nothing is removed.'));
  if(!isDeepStrictEqual(applyWordingDeep(plan,loadWordingRules(p.id)),plan))throw new UserFacingError(L('Le scénario contredit le vocabulaire enregistré : relisez la correction avant validation, aucun remplacement implicite.','The scenario conflicts with saved wording: review the correction before approval; no implicit replacement.'));
  if(req.purpose==='site'&&Object.values(fields).some(t=>!!t?.trim()))throw new UserFacingError(L("Ce scénario d'ambiance contient du texte ou une voix qui seraient retirés. Validez un scénario sans texte, ou choisissez une vidéo de communication.",'This ambience scenario contains text or voice that the engine would remove. Approve a scenario without text, or choose a communication video.'));
  return structuredClone(plan);
@@ -232,7 +232,7 @@ export function localScenePlan(p: Project, s: SubjectOption | null, req: ThreeSc
     const e = req.editorial;
     const blocks = e.blocks.length ? e.blocks.map(b=>b.text) : [e.caption];
     const n = req.scenes ?? SCENES;
-    if (blocks.length > n) throw new UserFacingError("Il y a plus de blocs que de scènes. Change le découpage ; aucun bloc n’est supprimé.");
+    if (blocks.length > n) throw new UserFacingError(L("Il y a plus de blocs que de scènes. Changez le découpage ; aucun bloc n'est supprimé.", "There are more blocks than scenes. Change the split; no block is removed."));
     const base = localScenePlan(p,s,{...req,editorial:undefined},board);
     return {...base,cta:organicVideo(e)?"":base.cta,line:"",voiceEnd:"",scenes:base.scenes.map((scene,k)=>({...scene,title:k===0?e.title:"",voice:blocks[k]??"",still:`${scene.still}\nContenu éditorial : ${blocks[k]??e.title}`}))};
   }
@@ -445,7 +445,7 @@ async function calmZone(file: string, atS: number): Promise<{ place: "top" | "lo
 }
 
 async function sceneClipDuration(data:Buffer){
- const dir=tmpDir("scene-duration");try{const file=path.join(dir,"clip.mp4");fs.writeFileSync(file,data);const {execTool}=await import("../exec-tool");const r=await execTool("ffprobe",["-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",file]);const duration=Number(r.stdout.trim());if(!Number.isFinite(duration)||duration<=0)throw new UserFacingError("Clip reçu illisible ; fichier conservé.");return duration;}finally{fs.rmSync(dir,{recursive:true,force:true});}
+ const dir=tmpDir("scene-duration");try{const file=path.join(dir,"clip.mp4");fs.writeFileSync(file,data);const {execTool}=await import("../exec-tool");const r=await execTool("ffprobe",["-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",file]);const duration=Number(r.stdout.trim());if(!Number.isFinite(duration)||duration<=0)throw new UserFacingError(L("Le plan reçu est illisible ; son fichier est gardé.", "The shot received can't be read; its file is kept."));return duration;}finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 
 /** Primitive commune aux scènes et aux reprises : même reçu durable, contrôle obligatoire, aucun secours. */
@@ -494,7 +494,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   }
   const aspect = req.aspect ?? "9:16";
   const mode = sceneMode(p0, s, req);
-  if(req.generation&&mode==="ai"&&!req.approval)throw new UserFacingError("Valide le scénario et son prix avant que les plans soient filmés.");
+  if(req.generation&&mode==="ai"&&!req.approval)throw new UserFacingError(L("Validez le scénario et son prix avant que les plans soient filmés.", "Approve the script and its price before the shots are filmed."));
   let timing = sceneTiming(req.scenes ?? SCENES, req.totalS ?? DEFAULT_TOTAL_S);
   const timingIssue = sceneTimingIssue(req.scenes, req.totalS);
   if (timingIssue) throw new UserFacingError(timingIssue);
@@ -774,7 +774,7 @@ export async function addVoice(projectId: string, userId: string, doc: VideoDocu
       const acquired=synth===synthLine&&isOpenAIVoice(options.voice)?await acquiredVoice({projectId,userId},l.text,options):null;
       if(acquired)fs.writeFileSync(wav,assetData(acquired));
       const durationS=acquired?Number((await execTool("ffprobe",["-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",wav])).stdout.trim()):await synth(l.text,wav,options);
-      if(!Number.isFinite(durationS)||durationS<=0||durationS>l.clip.durationS-.3) throw new UserFacingError(`Voix de la scène ${k+1} : phrase entière de ${durationS.toFixed(2)} s pour un plan de ${l.clip.durationS} s. Raccourcis le texte ou allonge le plan ; aucune phrase n’est supprimée.`);
+      if(!Number.isFinite(durationS)||durationS<=0||durationS>l.clip.durationS-.3) throw new UserFacingError(L(`Voix de la scène ${k+1} : phrase entière de ${durationS.toFixed(2)} s pour un plan de ${l.clip.durationS} s. Raccourcissez le texte ou allongez le plan ; aucune phrase n'est supprimée.`, `Voice of scene ${k+1}: a full sentence of ${durationS.toFixed(2)} s for a ${l.clip.durationS} s shot. Shorten the text or lengthen the shot; no sentence is removed.`));
       const a=acquired??await saveAsset({projectId,userId,data:fs.readFileSync(wav),name:`voix-${k+1}.wav`,mime:"audio/wav",role:"voice",folderKey:doc.meta.intent==="video_ad"?"videos.ads":"videos.social",origin:"generated",status:"ready",meta:{voice:{engine:"kokoro",id:brief.voice.kokoroVoice,consent:"synthetic",key,text:l.text,speed:brief.voice.speed,lang,measuredDurationS:durationS,alignment:"measured_phrase_proportional_chunks"}}});
       pending.push({id:`voice-${l.clip.id}`,clipId:l.clip.id,assetId:a.id,text:l.text,offsetS:.2,durationS,gainDb:0});
       cues.push(...measuredCues(l.clip.id,l.text,durationS,doc.subtitles.style.maxChars,.2,await voicePauses(wav)));

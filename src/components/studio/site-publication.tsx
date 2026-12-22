@@ -327,7 +327,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
 
           <section className="grid gap-2">
             <h3 className="font-semibold">{t("Votre propre nom de domaine", "Your own domain name")}</h3>
-            <p className="text-xs text-muted">{data.customDomainsServed ? t("Reliez un domaine que vous possédez déjà.", "Connect a domain you already own.") : t("Préparation possible ; les domaines personnalisés ne sont pas encore servis par ce studio (HTTPS à activer).", "You can prepare it; custom domains aren't served by this studio yet (HTTPS to be enabled).")}</p>
+            <p className="text-xs text-muted">{data.customDomainsServed ? t("Reliez un domaine que vous possédez déjà.", "Connect a domain you already own.") : t("Vous pouvez le préparer ; le Studio ne met pas encore en ligne les sites sous leur propre nom de domaine.", "You can prepare it; the Studio doesn't put sites online under their own domain name yet.")}</p>
             <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (domain.trim()) act("domain-add", { hostname: domain }, t("Domaine ajouté : suivez les instructions DNS.", "Domain added: follow the DNS instructions.")).then((x) => x && setDomain("")); }}>
               <input className="h-9 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-sm" placeholder="www.mon-entreprise.fr" value={domain} onChange={(e) => setDomain(e.target.value)} aria-label={t("Nom de domaine", "Domain name")} />
               <Button size="sm" variant="secondary" type="submit" disabled={!!busy || !domain.trim() || !data.configured}>{t("Ajouter", "Add")}</Button>
@@ -339,7 +339,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
                 pending_dns: t("Étape 1 : preuve de propriété à ajouter", "Step 1: proof of ownership to add"),
                 pointing: t("Propriété prouvée · étape 2 : pointage à faire", "Ownership proven · step 2: pointing to do"),
                 active: t("Actif", "Active"),
-                not_served: t("Prêt · pas encore servi par ce studio (HTTPS à activer)", "Ready · not served by this studio yet (HTTPS to enable)"),
+                not_served: t("Prêt · le Studio ne met pas encore en ligne ce nom de domaine", "Ready · the Studio doesn't put this domain name online yet"),
                 disabled: t("Désactivé", "Disabled"),
                 reverify: t("À revérifier (le site a changé de propriétaire)", "To verify again (the site changed owner)"),
                 lost: t("Perdu : preuve DNS disparue", "Lost: DNS proof gone"),
@@ -349,9 +349,9 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
                 <div key={d.hostname} className="grid gap-2 rounded-xl border border-line p-3 text-sm" data-custom-domain={d.hostname} data-domain-state={d.state}>
                   <p className="font-medium">{d.hostname} <Badge tone={tone as "ok" | "bad" | "warn" | "neutral"}>{label}</Badge></p>
                   <ol className="grid gap-1.5 text-xs">
-                    <li className="flex gap-2"><Badge tone={proofOk ? "ok" : "warn"}>1</Badge><span>{t("Preuve de propriété — chez votre fournisseur de domaine, ajoutez un enregistrement", "Proof of ownership — at your domain provider, add a record")} <code className="break-all">TXT {d.dns.txt.name} = {d.dns.txt.value}</code>. {t("Laissez-le en place : il est revérifié chaque jour.", "Leave it in place: it's checked again every day.")}</span></li>
+                    <li className="flex gap-2"><Badge tone={proofOk ? "ok" : "warn"}>1</Badge><span>{t("Montrez que ce nom est à vous : là où vous l'avez acheté, ajoutez cette ligne", "Show that this name is yours: where you bought it, add this line")} <code className="break-all">TXT {d.dns.txt.name} = {d.dns.txt.value}</code>. {t("Laissez-le en place : il est revérifié chaque jour.", "Leave it in place: it's checked again every day.")}</span></li>
                     <li className="flex gap-2"><Badge tone={pointOk ? "ok" : "warn"}>2</Badge><span>{t("Pointage —", "Pointing —")} {d.dns.pointing.values.length ? <code className="break-all">{d.dns.pointing.type === "CNAME" ? `CNAME ${d.dns.pointing.name} → ${d.dns.pointing.values[0]}` : `A/AAAA ${d.dns.pointing.name} → ${d.dns.pointing.values.join(", ")}`}</code> : null} {d.dns.pointing.note}{d.dns.apex && <> {t("Conseil : reliez aussi « www ».", "Tip: also connect “www”.")}</>}</span></li>
-                    <li className="flex gap-2"><Badge tone={d.state === "active" ? "ok" : "neutral"}>3</Badge><span>{d.state === "active" ? t("HTTPS : certificat émis automatiquement à la première visite.", "HTTPS: certificate issued automatically on the first visit.") : t("HTTPS : automatique une fois les étapes 1 et 2 validées et l'hébergement des domaines activé sur le serveur.", "HTTPS: automatic once steps 1 and 2 pass and domain hosting is enabled on the server.")}</span></li>
+                    <li className="flex gap-2"><Badge tone={d.state === "active" ? "ok" : "neutral"}>3</Badge><span>{d.state === "active" ? t("La connexion protégée (https) se met en place toute seule à la première visite.", "The secure connection (https) sets itself up on the first visit.") : t("La connexion protégée (https) se met en place toute seule, une fois les étapes 1 et 2 faites et les noms de domaine ouverts par le Studio.", "The secure connection (https) sets itself up, once steps 1 and 2 are done and domain names are opened by the Studio.")}</span></li>
                   </ol>
                   {d.checkError && <p className="text-xs text-warn" data-domain-error>{d.checkError}</p>}
                   {d.checkedAt && <p className="text-xs text-muted">{t("Dernière vérification :", "Last check:")} {formatDate(d.checkedAt)}</p>}

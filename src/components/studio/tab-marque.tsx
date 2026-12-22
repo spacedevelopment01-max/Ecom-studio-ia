@@ -40,14 +40,14 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
   const css = faces.map((f) => `@font-face{font-family:"SINA ${f.famille}";src:url(${f.url}) format("truetype");font-display:swap}`).join("");
   return <section className="space-y-6" data-brand-envrai>
     <style>{css}</style>
-    <SectionTitle title={t("Ta planche de marque, en vrai", "Your brand board, full resolution")} action={<div className="flex flex-wrap gap-2"><a href={v.zip} className="inline-flex h-auto min-h-9 items-center gap-1.5 whitespace-normal rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper" data-brand-zip><Download className="size-4" />{t("Tout télécharger", "Download everything")}</a>{charte && <a href={charte.book} target="_blank" rel="noreferrer" className="inline-flex h-auto min-h-9 items-center gap-1.5 whitespace-normal rounded-full border border-line px-4 py-2 text-sm font-medium" data-brand-book><Download className="size-4" />{t(`Ta charte (PDF, ${charte.pages} pages)`, `Your guidelines (PDF, ${charte.pages} pages)`)}</a>}</div>} />
+    <SectionTitle title={t("Votre planche de marque, en vrai", "Your brand board, full resolution")} action={<div className="flex flex-wrap gap-2"><a href={v.zip} className="inline-flex h-auto min-h-9 items-center gap-1.5 whitespace-normal rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper" data-brand-zip><Download className="size-4" />{t("Tout télécharger", "Download everything")}</a>{charte && <a href={charte.book} target="_blank" rel="noreferrer" className="inline-flex h-auto min-h-9 items-center gap-1.5 whitespace-normal rounded-full border border-line px-4 py-2 text-sm font-medium" data-brand-book><Download className="size-4" />{t(`Votre charte (PDF, ${charte.pages} pages)`, `Your guidelines (PDF, ${charte.pages} pages)`)}</a>}</div>} />
     {v.planche && <figure className="overflow-hidden rounded-2xl border border-line bg-card" data-brand-envrai-planche>
-      <a href={v.planche.url} target="_blank" rel="noreferrer" className="block cursor-zoom-in"><img src={v.planche.url} width={v.planche.w} height={v.planche.h} alt={t("Ta planche de marque en vrai", "Your full-resolution brand board")} className="block h-auto w-full" loading="lazy" /></a>
+      <a href={v.planche.url} target="_blank" rel="noreferrer" className="block cursor-zoom-in"><img src={v.planche.url} width={v.planche.w} height={v.planche.h} alt={t("Votre planche de marque en vrai", "Your full-resolution brand board")} className="block h-auto w-full" loading="lazy" /></a>
       <figcaption className="flex flex-wrap gap-3 border-t border-line px-3 py-2 text-xs"><a href={v.planche.url} target="_blank" rel="noreferrer" className="underline">{t("Ouvrir en grand", "Open full size")}</a><a href={v.planche.download} className="inline-flex items-center gap-1 underline"><Download className="size-3.5" />{t("Télécharger", "Download")}</a></figcaption>
     </figure>}
-    {!!v.sansFichier.length && <p className="text-xs text-muted">{t("Sans fichier en haute définition pour l'instant (l'aperçu de ta planche choisie garde leur case) :", "No high-definition file yet (the preview keeps their slot):")} {v.sansFichier.join(", ")}.</p>}
+    {!!v.sansFichier.length && <p className="text-xs text-muted">{t("Sans fichier en haute définition pour l'instant (l'aperçu de votre planche choisie garde leur case) :", "No high-definition file yet (the preview keeps their slot):")} {v.sansFichier.join(", ")}.</p>}
     <div>
-      <SectionTitle title={t("Tes logos", "Your logos")}>{t("En PNG haute définition, sur fond transparent.", "High-definition PNG, transparent background.")}</SectionTitle>
+      <SectionTitle title={t("Vos logos", "Your logos")}>{t("En PNG haute définition, sur fond transparent.", "High-definition PNG, transparent background.")}</SectionTitle>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-brand-envrai-logos>
         {v.logos.map((l) => <figure key={l.version} className="overflow-hidden rounded-2xl border border-line">
           <div className="flex h-28 items-center justify-center bg-[repeating-conic-gradient(#f1f1f1_0%_25%,#ffffff_0%_50%)] bg-[length:16px_16px] p-3"><img src={l.url} alt={l.label} className="max-h-full max-w-full object-contain" loading="lazy" /></div>
@@ -56,7 +56,7 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
       </div>
     </div>
     {!!v.couleurs.length && <div>
-      <SectionTitle title={t("Tes couleurs", "Your colours")}>{t("Mesurées sur ta planche choisie : copie chaque code tel quel.", "Measured on your chosen board: copy each code as is.")}</SectionTitle>
+      <SectionTitle title={t("Vos couleurs", "Your colours")}>{t("Mesurées sur votre planche choisie : copiez chaque code tel quel.", "Measured on your chosen board: copy each code as is.")}</SectionTitle>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-brand-envrai-couleurs>
         {v.couleurs.map((c) => <div key={c.hex} className="overflow-hidden rounded-2xl border border-line">
           <div className="h-20" style={{ background: c.hex }} />
@@ -65,10 +65,10 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
       </div>
     </div>}
     {!!v.polices.length && <div>
-      <SectionTitle title={t("Tes polices", "Your fonts")} />
+      <SectionTitle title={t("Vos polices", "Your fonts")} />
       <div className="grid gap-3 sm:grid-cols-2" data-brand-envrai-polices>
         {v.polices.map((f) => <Card key={f.role} className="space-y-2 p-5">
-          <p className="text-xs text-muted">{f.role === "titres" ? t("Pour tes titres", "For your headings") : t("Pour tes textes", "For your texts")}</p>
+          <p className="text-xs text-muted">{f.role === "titres" ? t("Pour vos titres", "For your headings") : t("Pour vos textes", "For your texts")}</p>
           <p className="text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: `"SINA ${f.famille}"` }}>{f.famille}</p>
           {f.remplacee && f.lue && <p className="text-xs text-muted">{t(`La plus proche de « ${f.lue} », qui n'est pas dans le catalogue du Studio.`, `The closest to “${f.lue}”, which is not in the Studio catalogue.`)}</p>}
           <div className="flex flex-wrap items-center gap-3"><BoutonCopier texte={f.famille} /><a href={f.url} download={f.fichier} className="inline-flex items-center gap-1 text-xs underline"><Download className="size-3.5" />{t("Le fichier de la police", "The font file")}</a></div>
@@ -76,7 +76,7 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
       </div>
     </div>}
     {!!v.images.length && <div>
-      <SectionTitle title={t("Tes images en haute définition", "Your high-definition images")} />
+      <SectionTitle title={t("Vos images en haute définition", "Your high-definition images")} />
       {/* Chaque vignette montre l'image entière, à sa vraie proportion (sa hauteur suit sa largeur) : rien n'est rogné, aucun
           cadre vide autour (26 novembre 2026, onglet Marque d'Écume). Les images se rangent en colonnes. */}
       <div className="columns-2 gap-3 md:columns-3 lg:columns-4" data-brand-envrai-images>
@@ -127,11 +127,11 @@ export default function TabMarque() {
       openSina(true); window.dispatchEvent(new CustomEvent("syna:refresh")); setSent(text);
     } catch (e) { setError((e as Error).message); } finally { setSending(false); }
   }
-  const esquisses = s.esquisses ? <Card className="p-4" data-brand-esquisses><SectionTitle title={t("Les pistes de ton logo", "Your logo directions")} /><EsquissesCards esquisses={s.esquisses} busy={sending} onChoose={choisir} />{sent && <p className="mt-2 text-xs text-muted">{t("Envoyé à SINA :", "Sent to SINA:")} {sent}</p>}{error && <p className="mt-2 text-xs text-red-700">{error}</p>}</Card> : null;
+  const esquisses = s.esquisses ? <Card className="p-4" data-brand-esquisses><SectionTitle title={t("Les pistes de votre logo", "Your logo directions")} /><EsquissesCards esquisses={s.esquisses} busy={sending} onChoose={choisir} />{sent && <p className="mt-2 text-xs text-muted">{t("Envoyé à SINA :", "Sent to SINA:")} {sent}</p>}{error && <p className="mt-2 text-xs text-red-700">{error}</p>}</Card> : null;
   if (esquisses && (s.stage === "none" || s.stage === "proposed")) return <div className="space-y-6">{esquisses}</div>;
   // Les planches de marque (nouveaux projets) : chacune seule, en entier, sans rien posé dessus ; la case du domaine dessous.
   const planches = s.planches?.length ? <section data-brand-planches>
-    <SectionTitle title={s.stage === "proposed" ? t("Tes planches de marque", "Your brand boards") : t("Ta planche de marque", "Your brand board")}>{t("Chaque planche est une présentation de ton identité : ta marque finie et ton site garderont tes vraies informations.", "Each board is a presentation of your identity: your finished brand and your site will keep your real information.")}</SectionTitle>
+    <SectionTitle title={s.stage === "proposed" ? t("Vos planches de marque", "Your brand boards") : t("Votre planche de marque", "Your brand board")}>{t("Chaque planche est une présentation de votre identité : votre marque finie et votre site garderont vos vraies informations.", "Each board is a presentation of your identity: your finished brand and your site will keep your real information.")}</SectionTitle>
     <div className="grid gap-4 md:grid-cols-2">
       {s.planches.map((x) => <figure key={x.key} className="overflow-hidden rounded-2xl border border-line bg-card" data-brand-planche={x.key}>
         <a href={x.url} target="_blank" rel="noreferrer" className="block cursor-zoom-in" aria-label={t(`Agrandir la planche ${x.name}`, `Enlarge the ${x.name} board`)}><img src={x.url} width={x.w} height={x.h} alt={t(`Planche de marque ${x.name}`, `${x.name} brand board`)} className="block h-auto w-full" loading="lazy" /></a>
@@ -146,8 +146,8 @@ export default function TabMarque() {
   </section> : null;
   if (planches && s.stage === "proposed") return <div className="space-y-6">{planches}</div>;
 
-  if (s.stage === "none") return <Empty title={t("Ta marque se crée avec SINA", "Your brand is created with SINA")} action={talk}>{t("Elle étudie ton marché, cherche l'idée et le nom, puis te montre tes identités en planches de marque. Tu choisis, elle finit ta marque : ton logo, tes couleurs, tes polices, ta charte.", "She studies your market, looks for the idea and the name, then shows you your identities as brand boards. You choose, she finishes your brand: logo, colours, fonts, guidelines.")}</Empty>;
-  if (s.stage === "proposed") return <Empty title={t("Tes identités t'attendent", "Your identities are waiting")} action={talk}>{t("SINA t'a montré tes identités en planches de marque. Choisis celle que tu préfères dans la conversation : elle finit ta marque juste après.", "SINA showed you your identities as brand boards. Choose your favourite in the conversation: she finishes your brand right after.")}</Empty>;
+  if (s.stage === "none") return <Empty title={t("Votre marque se crée avec SINA", "Your brand is created with SINA")} action={talk}>{t("Elle étudie votre marché, cherche l'idée et le nom, puis vous montre vos identités en planches de marque. Vous choisissez, elle finit votre marque : votre logo, vos couleurs, vos polices, votre charte.", "She studies your market, looks for the idea and the name, then shows you your identities as brand boards. You choose, she finishes your brand: logo, colours, fonts, guidelines.")}</Empty>;
+  if (s.stage === "proposed") return <Empty title={t("Vos identités vous attendent", "Your identities are waiting")} action={talk}>{t("SINA vous a montré vos identités en planches de marque. Choisissez celle que vous préférez dans la conversation : elle finit votre marque juste après.", "SINA showed you your identities as brand boards. Choose your favourite in the conversation: she finishes your brand right after.")}</Empty>;
 
   const light = s.colors.find((c) => c.role === "light")?.hex ?? "#FFFFFF", dark = s.colors.find((c) => c.role === "dark")?.hex ?? "#141414";
   const faces = [s.fonts.heading, s.fonts.body].filter((f): f is NonNullable<typeof f> => !!f && /^[\w .-]+$/.test(f.family) && /^[\w.-]+$/.test(f.file));
@@ -163,17 +163,17 @@ export default function TabMarque() {
         <div className="grid items-stretch gap-0 md:grid-cols-2">
           <div className="flex flex-col justify-center gap-3 p-6 sm:p-10">
             {s.logo
-              ? <span className="inline-flex w-fit max-w-full rounded-2xl bg-white p-4"><img src={s.logo} alt={s.name ?? t("Ton logo", "Your logo")} className="max-h-36 w-auto max-w-full object-contain" data-brand-logo /></span>
+              ? <span className="inline-flex w-fit max-w-full rounded-2xl bg-white p-4"><img src={s.logo} alt={s.name ?? t("Votre logo", "Your logo")} className="max-h-36 w-auto max-w-full object-contain" data-brand-logo /></span>
               : <p className="text-5xl leading-none [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }}>{s.name}</p>}
             {s.logo && s.name && <p className="text-2xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }}>{s.name}</p>}
             {s.descriptor && <p className="text-xs uppercase tracking-[.14em] opacity-70">{s.descriptor}</p>}
             {s.slogan && <p className="text-xl leading-snug" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }} data-brand-slogan>{s.slogan}</p>}
             {s.promise && <p className="max-w-prose text-sm leading-relaxed opacity-85" style={{ fontFamily: body }}>{s.promise}</p>}
             {s.stage === "validated" ? <p className="text-xs font-semibold">✓ {t("Marque validée", "Brand validated")}</p>
-              : s.stage === "chosen" ? <p className="text-xs opacity-75">{t("SINA finit ta marque : ton logo, l'objet qui le porte, tes signes, tes premières publications et ta charte arrivent ici.", "SINA is finishing your brand: your logo, the object carrying it, your signs, your first posts and your guidelines will appear here.")}</p>
-                : <p className="text-xs opacity-75">{t("Ta marque est prête : regarde-la, puis valide-la avec SINA.", "Your brand is ready: have a look, then validate it with SINA.")}</p>}
+              : s.stage === "chosen" ? <p className="text-xs opacity-75">{t("SINA finit votre marque : votre logo, l'objet qui le porte, vos signes, vos premières publications et votre charte arrivent ici.", "SINA is finishing your brand: your logo, the object carrying it, your signs, your first posts and your guidelines will appear here.")}</p>
+                : <p className="text-xs opacity-75">{t("Votre marque est prête : regardez-la, puis validez-la avec SINA.", "Your brand is ready: have a look, then validate it with SINA.")}</p>}
           </div>
-          {s.images.hero && <div className="min-h-56 md:min-h-0"><img src={s.images.hero.url} alt={t("La scène de ta marque", "Your brand's scene")} className="h-full w-full object-cover" data-brand-hero /></div>}
+          {s.images.hero && <div className="min-h-56 md:min-h-0"><img src={s.images.hero.url} alt={t("La scène de votre marque", "Your brand's scene")} className="h-full w-full object-cover" data-brand-hero /></div>}
         </div>
       </section>
 
@@ -185,7 +185,7 @@ export default function TabMarque() {
       {!!s.issues.length && <Card className="border-amber-400 p-4 text-sm" data-brand-issues><p className="font-semibold">{t("Ce que SINA n'a pas pu réussir", "What SINA could not get right")}</p><ul className="mt-1 list-disc pl-5">{s.issues.map((l, i) => <li key={i}>{l}</li>)}</ul></Card>}
 
       {!s.enVrai && !!s.colors.length && <section>
-        <SectionTitle title={t("Tes couleurs", "Your colours")} />
+        <SectionTitle title={t("Vos couleurs", "Your colours")} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-brand-colors>
           {s.colors.map((c) => <div key={c.role} className="overflow-hidden rounded-2xl border border-line">
             <div className="flex h-24 items-end p-3 text-sm font-semibold" style={{ background: c.hex, color: inkOn(c.hex) }}>{t(ROLE[c.role].fr, ROLE[c.role].en)}</div>
@@ -195,15 +195,15 @@ export default function TabMarque() {
       </section>}
 
       {!s.enVrai && (s.fonts.heading || s.fonts.body) && <section>
-        <SectionTitle title={t("Tes polices", "Your fonts")} />
+        <SectionTitle title={t("Vos polices", "Your fonts")} />
         <div className="grid gap-3 sm:grid-cols-2" data-brand-fonts>
-          {s.fonts.heading && <Card className="p-5"><p className="text-xs text-muted">{t("Pour tes titres", "For your headings")} · {s.fonts.heading.family}</p><p className="mt-2 text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading.weight }}>{s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.heading} /></Card>}
-          {s.fonts.body && <Card className="p-5"><p className="text-xs text-muted">{t("Pour tes textes", "For your texts")} · {s.fonts.body.family}</p><p className="mt-2 text-base leading-relaxed" style={{ fontFamily: body }}>{s.promise ?? s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.body} /></Card>}
+          {s.fonts.heading && <Card className="p-5"><p className="text-xs text-muted">{t("Pour vos titres", "For your headings")} · {s.fonts.heading.family}</p><p className="mt-2 text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading.weight }}>{s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.heading} /></Card>}
+          {s.fonts.body && <Card className="p-5"><p className="text-xs text-muted">{t("Pour vos textes", "For your texts")} · {s.fonts.body.family}</p><p className="mt-2 text-base leading-relaxed" style={{ fontFamily: body }}>{s.promise ?? s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.body} /></Card>}
         </div>
       </section>}
 
       {(!!s.tone.length || !!s.lines.length) && <section>
-        <SectionTitle title={t("Ta voix", "Your voice")} />
+        <SectionTitle title={t("Votre voix", "Your voice")} />
         <Card className="space-y-3 p-5 text-sm" data-brand-voice>
           {!!s.tone.length && <p><b>{t("Son ton", "Its tone")} :</b> {s.tone.join(", ")}.</p>}
           {!!s.houseWords.length && <p><b>{t("Ses mots", "Its words")} :</b> {s.houseWords.join(", ")}.</p>}
@@ -213,14 +213,14 @@ export default function TabMarque() {
       </section>}
 
       {!!shots.length && <section>
-        <SectionTitle title={t("Ta marque en situation", "Your brand in real life")} />
+        <SectionTitle title={t("Votre marque en situation", "Your brand in real life")} />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3" data-brand-shots>
           {shots.map((x, i) => <a key={i} href={x.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl border border-line"><img src={x.url} alt="" className="h-full w-full object-cover" loading="lazy" /></a>)}
         </div>
       </section>}
 
       {!s.enVrai && s.kit && <section>
-        <SectionTitle title={t("Ta charte et tes fichiers", "Your guidelines and files")} action={s.kit.book ? <a href={s.kit.book} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-paper" data-brand-book><Download className="size-4" />{t(`Ta charte (PDF, ${s.kit.pages} pages)`, `Your guidelines (PDF, ${s.kit.pages} pages)`)}</a> : undefined} />
+        <SectionTitle title={t("Votre charte et vos fichiers", "Your guidelines and files")} action={s.kit.book ? <a href={s.kit.book} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-paper" data-brand-book><Download className="size-4" />{t(`Votre charte (PDF, ${s.kit.pages} pages)`, `Your guidelines (PDF, ${s.kit.pages} pages)`)}</a> : undefined} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-brand-kit>
           {s.kit.items.map((x) => <figure key={x.key} className="overflow-hidden rounded-2xl border border-line">
             <div className="flex h-28 items-center justify-center p-3" style={{ background: x.dark ? dark : "#FFFFFF" }}>{x.downloadHref && x.key !== "svg" && !/\.(png|jpe?g|webp|svg)/i.test(x.href) ? <Download className="size-6 opacity-50" /> : <img src={x.href} alt={x.label} className="max-h-full max-w-full object-contain" loading="lazy" />}</div>
@@ -230,12 +230,12 @@ export default function TabMarque() {
       </section>}
 
       {!!s.toProve.length && <section>
-        <SectionTitle title={t("Ce qui reste à prouver", "What is still to prove")}>{t("SINA ne l'écrira jamais comme acquis sans ton accord.", "SINA will never write it as a fact without your agreement.")}</SectionTitle>
+        <SectionTitle title={t("Ce qui reste à prouver", "What is still to prove")}>{t("SINA ne l'écrira jamais comme un fait sans votre accord.", "SINA will never write it as a fact without your agreement.")}</SectionTitle>
         <Card className="p-5 text-sm"><ul className="list-disc space-y-1 pl-5">{s.toProve.map((l, i) => <li key={i}>{l}</li>)}</ul></Card>
       </section>}
 
       <section>
-        <SectionTitle title={t("Tu veux changer quelque chose ?", "Want to change something?")}>{t("Dis-le à SINA avec tes mots. Si c'est payant, elle t'annonce le prix avant.", "Tell SINA in your own words. If it costs something, she tells you the price first.")}</SectionTitle>
+        <SectionTitle title={t("Vous voulez changer quelque chose ?", "Want to change something?")}>{t("Dites-le à SINA avec vos mots. Si c'est payant, elle vous annonce le prix avant.", "Tell SINA in your own words. If it costs something, she tells you the price first.")}</SectionTitle>
         {!(s as { enConstruction?: boolean }).enConstruction && <NomEtPhrase nom={s.name ?? ""} phrase={s.slogan ?? ""} apres={reload} demanderLogo={(x) => setAsk(x)} />}
         <Card className="space-y-3 p-5" data-brand-ask>
           <div className="flex flex-wrap gap-2">{[
@@ -248,7 +248,7 @@ export default function TabMarque() {
           <Textarea id="marque-demande" rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple », « Refais la troisième publication avec plus de couleur »…", "For example: \"I'd like a simpler logo\", \"Redo the third post with more colour\"…")} />
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={send} loading={sending} disabled={!ask.trim()} icon={<MessageCircle className="size-4" />}>{t("Demander à SINA", "Ask SINA")}</Button>
-            {sent && <p className="text-xs text-muted">{t("Envoyé à SINA : elle te répond dans la conversation.", "Sent to SINA: she answers in the conversation.")}</p>}
+            {sent && <p className="text-xs text-muted">{t("Envoyé à SINA : elle vous répond dans la conversation.", "Sent to SINA: she answers in the conversation.")}</p>}
             {error && <p className="text-xs text-red-600">{error}</p>}
           </div>
         </Card>
@@ -283,10 +283,10 @@ function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase
   return (
     <Card className="mb-3 grid gap-3 p-5" data-brand-nom>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("Le nom de ta marque", "Your brand's name")}><Input value={n} maxLength={80} onChange={(e) => setN(e.target.value)} /></Field>
-        <Field label={t("Ta phrase", "Your line")}><Input value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
+        <Field label={t("Le nom de votre marque", "Your brand's name")}><Input value={n} maxLength={80} onChange={(e) => setN(e.target.value)} /></Field>
+        <Field label={t("Votre phrase", "Your line")}><Input value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
       </div>
-      {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Ton logo et ta planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifie aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}
+      {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Votre logo et votre planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifiez aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}
       <div className="flex flex-wrap items-center gap-3"><Button loading={busy} disabled={!change} onClick={save}>{t("Enregistrer", "Save")}</Button>
         {ancien && <button type="button" className="text-sm underline underline-offset-4" onClick={() => { demanderLogo(t(`Ma marque s'appelle maintenant « ${nom} ». Refais mon logo avec ce nom, en gardant la même idée. Dis-moi d'abord ce que ça coûte.`, `My brand is now called “${nom}”. Redo my logo with this name, keeping the same idea. Tell me the cost first.`)); document.getElementById("marque-demande")?.focus(); }}>{t("Préparer la demande du nouveau logo", "Prepare the new logo request")}</button>}</div>
     </Card>

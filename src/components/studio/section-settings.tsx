@@ -84,7 +84,7 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
     catch (e) { toast("bad", (e as Error).message); }
     finally { setBusy(false); }
   }, [projectId, load, onChanged, toast]);
-  if (error) return <div className="grid justify-items-start gap-3 p-4 text-sm text-bad" role="alert">{error}<span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => void load()}>{t("Réessayer", "Retry")}</Button><Button size="sm" variant="ghost" onClick={onClose}>{t("← Structure", "← Structure")}</Button></span></div>;
+  if (error) return <div className="grid justify-items-start gap-3 p-4 text-sm text-bad" role="alert">{error}<span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => void load()}>{t("Réessayer", "Retry")}</Button><Button size="sm" variant="ghost" onClick={onClose}>{t("← Parties de la page", "← Parts of the page")}</Button></span></div>;
   if (!data) return <div className="grid h-40 place-items-center text-sm text-muted"><Loader2 className="size-4 animate-spin" /></div>;
   const base = { template: data.template, section: data.id };
   const label = (s: Setting) => s.label ?? s.id ?? "";
@@ -102,7 +102,7 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {!data.structural && <button type="button" onClick={() => apply([{ op: "toggle_section", ...base, disabled: !data.disabled }], data.disabled ? t(`${data.name} affichée`, `${data.name} shown`) : t(`${data.name} masquée`, `${data.name} hidden`))} className="grid size-8 place-items-center rounded-full hover:bg-paper-2" aria-label={data.disabled ? t("Afficher la section", "Show the section") : t("Masquer la section", "Hide the section")} title={data.disabled ? t("Afficher", "Show") : t("Masquer", "Hide")}>{data.disabled ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>}
-          <button type="button" onClick={onClose} className="inline-flex h-8 items-center gap-1 rounded-full border border-line px-3 text-xs hover:border-ink">{t("← Structure", "← Structure")}</button>
+          <button type="button" onClick={onClose} className="inline-flex h-8 items-center gap-1 rounded-full border border-line px-3 text-xs hover:border-ink">{t("← Parties de la page", "← Parts of the page")}</button>
         </div>
       </div>
       {data.locked && <p className="mb-3 flex items-center gap-2 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn"><Lock className="size-3.5" /> {t("Section validée (verrouillée) : déverrouillez-la dans le menu « … » pour la modifier.", "Approved (locked) section: unlock it from the “…” menu to edit it.")}</p>}

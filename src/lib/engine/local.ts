@@ -1157,7 +1157,7 @@ function productPageCommand(spec: ThemeSpec, message: string, m: string): { ops:
   if (/\blots?\b|packs?\b|compose ton panier|quantités? dégressi|\bbundles?\b|multi-?buy|quantity (break|discount)s?|volume discounts?/.test(m)) {
     return add(
       "bundles",
-      { layout: /ligne|\brows?\b/.test(m) ? "rows" : "cards", heading: C("Compose ton panier", "Build your bundle"), qty1: 1, label1: C("1 article", "1 item"), qty2: 2, label2: C("2 articles", "2 items"), qty3: 3, label3: C("3 articles", "3 items"), default_tier: "1" },
+      { layout: /ligne|\brows?\b/.test(m) ? "rows" : "cards", heading: C("Composez votre panier", "Build your bundle"), qty1: 1, label1: C("1 article", "1 item"), qty2: 2, label2: C("2 articles", "2 items"), qty3: 3, label3: C("3 articles", "3 items"), default_tier: "1" },
       after("price"),
       L(
         "Lots ajoutés (1, 2 et 3 articles, sans remise). Indiquez vos remises dans l'éditeur Shopify et créez-les aussi dans Shopify › Réductions pour qu'elles s'appliquent au paiement.",

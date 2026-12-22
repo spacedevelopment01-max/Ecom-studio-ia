@@ -148,7 +148,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
             <p className="font-medium">{t("La publicité n’a pas été livrée.","The ad was not delivered.")}</p>
             {Number.isFinite(tracked.progress) && tracked.progress>=0 && tracked.progress<1 && <p>{t(`Arrêt à ${Math.round(tracked.progress*100)} % de progression enregistrée.`,`Stopped at ${Math.round(tracked.progress*100)}% recorded progress.`)}</p>}
             <p>{tracked.error || tracked.message || t("La création a été interrompue.","Creation was interrupted.")}</p>
-            <p>{t("Les étapes acquises sont conservées. Aucun nouvel essai payant n’est lancé automatiquement.","Acquired steps are kept. No new paid attempt is started automatically.")}</p>
+            <p>{t("Ce qui est fait est gardé. Rien ne se relance tout seul.","What's done is kept. Nothing restarts on its own.")}</p>
             {tracked.status==="failed"&&<CopyCorrection key={tracked.id} projectId={id} jobId={tracked.id} quote={quote} onResumed={()=>{setSubmittedJob(tracked.id);finished.current=null;void reload();}}/>}
           </div>
         )}
@@ -156,7 +156,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
           <p role="status" className="text-sm" data-ai-ad-result>
             {(tracked.result?.assetIds ?? [tracked.result?.assetId]).filter(Boolean).some((assetId:string)=>data?.aiAds.some(a=>a.id===assetId))
               ? tracked.result?.delivery?.message || t("Publicité enregistrée dans la galerie ci-dessous.","Ad saved in the gallery below.")
-              : t("La tâche est terminée, mais son image n’est pas disponible dans cette galerie. Regarde la bibliothèque avant de lancer un nouvel essai.","The task ended, but its image is unavailable in this gallery. Check the library before starting another attempt.")}
+              : t("La création est terminée, mais son image n'apparaît pas ici. Regardez dans vos fichiers avant de relancer.","The creation is finished, but its image doesn't show here. Look in your files before starting again.")}
           </p>
         )}
         {data && !data.ai ? (

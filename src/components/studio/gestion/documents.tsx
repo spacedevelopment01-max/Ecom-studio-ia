@@ -245,14 +245,14 @@ export default function Documents(
                     `Payment register: ${g.registre.nombre} entries, each linked to the previous one. None has been altered.`,
                   )
                 : t(
-                    "Le registre des encaissements ne correspond plus à ses empreintes : une écriture a été changée ou retirée. Contactez le Studio.",
-                    "The payment register no longer matches its fingerprints: an entry was altered or removed. Contact the Studio.",
+                    "Le registre des encaissements ne correspond plus à ce qui a été enregistré : une écriture a été changée ou retirée. Contactez le Studio.",
+                    "The payments register no longer matches what was recorded: an entry was changed or removed. Contact the Studio.",
                   )}
               {g.archives[0] && (
                 <>
                   <br />
                   {t("Dernière archive, ", "Last archive, ")}
-                  {g.archives[0].annee} · {t("empreinte ", "fingerprint ")}
+                  {g.archives[0].annee} · {t("numéro de contrôle ", "control number ")}
                   {g.archives[0].empreinte.slice(0, 16)}…
                 </>
               )}

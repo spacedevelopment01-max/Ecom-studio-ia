@@ -231,7 +231,7 @@ function PreviewPane({ item, projectId, versionId, template, onAdd, adding, disa
         {item.addable === false ? (
           <div className="flex flex-col items-end gap-1">
             <Button size="sm" variant="secondary" icon={<Settings2 className="size-4" />} disabled={disabled} onClick={() => onAdd()}>{t("Déjà présente · ouvrir ses réglages", "Already present · open its settings")}</Button>
-            <p className="text-[11px] text-muted">{t("Composant structurel : unique, ni ajouté ni dupliqué.", "Structural component: unique, never added or duplicated.")}</p>
+            <p className="text-[11px] text-muted">{t("Cette partie est unique : elle ne s'ajoute pas et ne se copie pas.", "This part is unique: it can't be added or copied.")}</p>
           </div>
         ) : (
           <Button size="sm" icon={<Plus className="size-4" />} loading={adding} disabled={disabled} onClick={() => onAdd(disp)}>{t("Ajouter cette section", "Add this section")}</Button>

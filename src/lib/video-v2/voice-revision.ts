@@ -49,12 +49,12 @@ export function quoteVoiceRevision(pid:string,docKey:string,doc:VideoDocument,in
   if(before?.text===x.text&&pin)return{...x,state:'keep' as const,pin,capMicro:0,estimateMicro:0};
   const clip=clips.get(x.clipId)!;if(countWords(x.text)>Math.floor((clip.durationS-.3)*2.4))throw new HttpError(409,L('La phrase entière dépasse la place du plan. Adaptez le texte ou la durée ; rien n’est tronqué.','The whole phrase exceeds the shot space. Adjust its text or duration; nothing is truncated.'));
   if(isOpenAIVoice(profile.id)){
-   const acquired=voiceAcquisitionInfo({userId:p.userId,projectId:pid},x.text,{voice:profile.id,speed:profile.speed,lang:profile.lang});if(acquired.state==='blocked')throw new HttpError(409,L('Une phrase déjà envoyée reste incertaine, absente ou illisible. Faites vérifier son reçu ; aucune nouvelle synthèse.','A previously sent phrase remains uncertain, missing or unreadable. Have its receipt checked; no new synthesis.'));
+   const acquired=voiceAcquisitionInfo({userId:p.userId,projectId:pid},x.text,{voice:profile.id,speed:profile.speed,lang:profile.lang});if(acquired.state==='blocked')throw new HttpError(409,L("Une phrase de la voix est incertaine, absente ou illisible. Il faut la vérifier ; rien n'est refait tout seul.","A voice sentence is uncertain, missing or can't be read. It must be checked; nothing is redone on its own."));
    if(acquired.state!=='new')return{...x,state:'acquired' as const,acquired,capMicro:0,estimateMicro:0};
    assertSelected();if(!voiceAvailable(profile.id))throw new HttpError(409,L("La voix choisie n'est pas disponible ; votre choix et ce qui est fait sont gardés.","The chosen voice isn't available; your choice and what's done are kept."));
    const q=voiceQuote(x.text);capMicro+=q.capMicro;estimateMicro+=q.estimateMicro;maximumCalls++;return{...x,state:'new' as const,fingerprint:acquired.fingerprint,capMicro:q.capMicro,estimateMicro:q.estimateMicro};
   }
-  assertSelected();if(!voiceAvailable(profile.id))throw new HttpError(409,L('La voix locale choisie est indisponible. Aucun autre timbre substitué.','The selected local voice is unavailable. No other voice substituted.'));
+  assertSelected();if(!voiceAvailable(profile.id))throw new HttpError(409,L("La voix choisie n'est pas disponible. Aucune autre ne la remplace.","The chosen voice isn't available. No other replaces it."));
   return{...x,state:'local' as const,capMicro:0,estimateMicro:0};
  });
  const value={schema:1 as const,documentHash:imageBindingHash(doc),profile,changes:change,lines,capMicro,estimateMicro,maximumCalls,clipsPurchased:0 as const};return{...value,fingerprint:imageBindingHash(value)};
