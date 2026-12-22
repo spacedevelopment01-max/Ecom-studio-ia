@@ -53,6 +53,8 @@ Les gestes nouveaux : [écrire](communication/ecrire.jpg), [publier et corriger 
   prix ou changer le produit.
 - Un fichier qui sert encore (publication, site) prévient avant d'être supprimé, et dit où.
 - Une photo ouverte dans Fichiers devient une publication d'un geste.
+- « Dans une publication », depuis Images, Vidéos ou Fichiers, ouvre « Écrire ma publication » avec la photo posée ; le lien
+  `?post=` ouvre la publication ; un fichier importé se range tout seul (vérifié après la réunion des six parties).
 - Règles françaises contrôlées avant de publier : « soldes » seulement pendant les soldes ; 34 % au plus pour les aliments
   jusqu'au 15 avril 2028 ; mention quand une personne est créée ; jamais une image créée montrée comme une preuve.
 
@@ -76,7 +78,8 @@ Vu, pas touché :
 - **Une entreprise de services sans angle ne peut pas planifier ni créer avec l'IA**, alors que le client a le droit de ne pas en
   vouloir. Le refus vient de `communicationStrategy` (`src/lib/marketing-strategy/index.ts`) et un essai l'impose
   (`mission160-service-scopes`). C'est une décision de fond. En attendant, elle peut écrire ses publications elle-même.
-- Le bandeau « … élément(s) conservé(s) à contrôler », en haut de tous les onglets (`strategy-status.tsx`), ne se comprend pas.
+- La suggestion « 3 créneau(x) passé(s) sans confirmation de publication. Vérifie les envois avant de les déplacer », dans le
+  panneau de SINA, ne se comprend pas. Plutôt : « 3 publications attendent que tu les publies. »
 - `product-features.ts` accepte des offres jusqu'à 80 %, même pour des aliments.
 - `post-editor.tsx` et `/api/posts/[pid]` semblent faire double emploi avec la nouvelle fenêtre.
 - `social-create.tsx` tutoie parce qu'un essai l'impose, alors que le reste de l'écran vouvoie.
