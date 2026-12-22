@@ -10,6 +10,7 @@ import { DELIVERY_SUPPORT, deliveryLabel, deliveryMode, type DeliveryPlatform } 
 // connexion Shopify ACTIVE seulement.
 const picker = fs.readFileSync("src/components/studio/platform-picker.tsx", "utf8");
 const boutique = fs.readFileSync("src/components/studio/tab-boutique.tsx", "utf8");
+const exporter = fs.readFileSync("src/components/studio/export-modal.tsx", "utf8");
 const PLATFORM_IDS = (picker.match(/PLATFORM_IDS = \[([^\]]+)\]/)![1].match(/"(\w+)"/g) ?? []).map((s) => s.replace(/"/g, "")) as DeliveryPlatform[];
 const platformInfo = (id: DeliveryPlatform, _b: string, _t: unknown, connected = false) => ({ delivery: deliveryMode(id, connected) });
 
@@ -67,7 +68,7 @@ describe("plateformes : mode de livraison honnête", () => {
 
   it("interface : mode calculé par deliveryMode, Shopify « Connecté » seulement avec une connexion active", () => {
     expect(picker).toMatch(/delivery: deliveryMode\(id, connected\)/);
-    expect(boutique).toMatch(/c\.provider === "shopify" && c\.status === "active"/);
-    expect(boutique).toMatch(/platformInfo\(platform, business, t, platform === "shopify" && !!shop\)/);
+    expect(exporter).toMatch(/c\.provider === "shopify" && c\.status === "active"/);
+    expect(exporter).toMatch(/platformInfo\(platform, business, t, platform === "shopify" && !!shop\)/);
   });
 });
