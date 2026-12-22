@@ -61,6 +61,12 @@ lancement. Le Studio sait les faire gratuitement (`retouche-gratuite.ts`, `monta
 `library.ts`, `shell.tsx`, `studio-nav.ts`, `social-studio.tsx`, `strategy-status.tsx` (deux phrases), `plan-gates.ts` (une
 phrase), `syna-agent/partout.ts`, `syna-agent/studio/partout.ts` et `syna-agent/studio/actions.ts` (annonces des campagnes).
 
+## Contrôles
+
+Sur la version réunie avec les cinq autres parties (`cf9b72b`) : types sans défaut, épreuves toutes vertes (69 réussies), essais
+de la création verts. La série complète compte encore des échecs venus d'autres parties, surtout la publication des sites,
+refusée quand le nom de l'entreprise manque dans la fiche.
+
 ## Pas vérifié
 
 - Toute création payante (images, vidéos, voix, atelier) : aucun appel n'a été fait.
