@@ -154,6 +154,12 @@ function regleTexte(ancien: string, nouveau: string): Regle {
   };
 }
 
+/** « Tapis de yoga rose poudré » se dit « le tapis » dans une publication : le mot qui le désigne, s'il ne désigne que lui. */
+const MOTS_VIDES = new Set(["offre", "offres", "prix", "tarif", "tarifs", "produit", "produits", "service", "services", "notre", "votre", "avec", "pour", "sans", "dans", "tout", "toute", "tous", "nouveau", "nouvelle", "petit", "petite", "grand", "grande", "the", "with", "our", "your"]);
+const enTete = (titre: string) => titre.match(/\p{L}{4,}/gu)?.find((x) => !MOTS_VIDES.has(x.toLowerCase())) ?? "";
+const motNu = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[sx]$/, "");
+const designe = (x: string) => new RegExp(`(?<![\\p{L}\\p{N}])${echappe(x.replace(/[sx]$/i, ""))}(?:s|x|es)?(?![\\p{L}\\p{N}])`, "iu");
+
 function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quoi: "prix" }>): Regle & { nom: string; handle?: string } {
   const produit = produits.find((x) => x.id === f.produit), prestation = p.services.services.find((s) => s.key === f.prestation);
   const devise = produit?.data.currency ?? "EUR", avant = Math.round(f.ancien * 100), apres = Math.round(f.nouveau * 100);
@@ -163,6 +169,13 @@ function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quo
   const autresPrestations = p.services.services.filter((s) => s.key !== prestation?.key && pricePattern(avant, devise).test(s.price ?? "")).map((s) => s.name).filter((t) => t.trim().length >= 3);
   const freres = [...(produit || !prestation ? autres : []), ...(prestation ? autresPrestations : [])];
   const seul = !freres.length;
+  const titres = [...produits.filter((x) => x.id !== produit?.id && x.status !== "archived").map((x) => x.data.title), ...p.services.services.filter((s) => s.key !== prestation?.key).map((s) => s.name)];
+  const tete = enTete(nom), sien = tete && !titres.some((t) => (t.match(/\p{L}{4,}/gu) ?? []).some((x) => motNu(x) === motNu(tete))) ? designe(tete) : null, voisins = titres.map(enTete).filter(Boolean).map(designe);
+  /** Dans la phrase même du montant, son mot à lui et celui d'aucun autre ; un montant de livraison n'est pas son prix. */
+  const parSonMot = (t: string) => {
+    const phrases = sien ? t.split(/(?<=[.!?…])\s+|\n+/).filter((x) => motif.test(x)) : [];
+    return phrases.length > 0 && phrases.every((x) => sien!.test(x) && !voisins.some((v) => v.test(x)) && !/livraison|frais de port|port offert|shipping|delivery/i.test(x));
+  };
   return {
     nom, handle: produit?.handle,
     appliquer: parMotif(motif, (lu) => ecrirePrix(lu, apres), EXPRES),
@@ -172,7 +185,7 @@ function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quo
       if (PROMOTION.test(t)) return L("une promotion : ce prix est peut-être voulu", "a promotion: this price may be intended");
       const frere = freres.find((x) => mot(x).test(t));
       if (frere) return L(`« ${frere} » est au même prix dans ce texte`, `“${frere}” has the same price in this text`);
-      if ((handle && handle === produit?.handle) || (nom.trim().length >= 3 && mot(nom).test(t))) return null;
+      if ((handle && handle === produit?.handle) || (nom.trim().length >= 3 && mot(nom).test(t)) || parSonMot(t)) return null;
       return seul && produits.filter((x) => x.status !== "archived").length + p.services.services.length <= 1 ? null
         : L(`le montant est le même, mais « ${nom || "ce tarif"} » n'est pas nommé`, `same amount, but “${nom || "this price"}” is not named`);
     },
@@ -436,13 +449,13 @@ function devisOuverts(pid: string, r: Regle & { nom?: string }): number {
  * Les corrections des endroits choisis (par défaut, tous ceux qui sont sûrs). Le site se corrige en une seule version, quel
  * que soit le nombre de sections touchées. Rend aussi ceux qui n'existent plus : la proposition a vieilli.
  */
-export function editsPartout(pid: string, fait: Fait, endroits?: string[]): { edits: Edit[]; choisis: Endroit[]; perdus: string[] } {
+export function editsPartout(pid: string, fait: Fait, endroits?: string[]): { edits: Edit[]; choisis: Endroit[]; perdus: string[]; /** Trouvés, pas corrigés : quelqu'un doit d'abord les lire. */ aRegarder: Endroit[] } {
   const trouve = chercherPartout(pid, fait).endroits;
   const choisis = endroits?.length ? trouve.filter((e) => endroits.includes(e.cle)) : trouve.filter((e) => e.sur);
   const perdus = (endroits ?? []).filter((c) => !trouve.some((e) => e.cle === c));
   const site = choisis.flatMap((e) => (e.edit.kind === "texte_site" ? e.edit.uids : [])), theme = choisis.flatMap((e) => (e.edit.kind === "texte_theme" ? e.edit.ou : []));
   return {
-    choisis, perdus,
+    choisis, perdus, aRegarder: endroits?.length ? [] : trouve.filter((e) => !e.sur),
     edits: [
       ...(site.length ? [{ kind: "texte_site" as const, uids: site, fait }] : []), ...(theme.length ? [{ kind: "texte_theme" as const, ou: theme, fait }] : []),
       ...choisis.map((e) => e.edit).filter((e) => e.kind !== "texte_site" && e.kind !== "texte_theme"),

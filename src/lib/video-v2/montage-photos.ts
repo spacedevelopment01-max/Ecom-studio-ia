@@ -11,10 +11,11 @@ import { deCote } from "../atelier/verification-photos";
 import { HttpError } from "../auth";
 import { json } from "../db";
 import { brandTypo, palette } from "../engine/images";
-import { C, L } from "../i18n-server";
+import { C, L, uiLang } from "../i18n-server";
 import type { JobContext } from "../jobs";
 import { getAsset, type Asset } from "../library";
 import type { SongStyle } from "../media/song-styles";
+import { nomMontre } from "../nom-de-fichier";
 import { loadProject, type Project } from "../projects";
 import { packshotDoc, rectLayer } from "./doc";
 import { avecMentionObligatoire } from "./ops";
@@ -31,7 +32,9 @@ export function imagesDuMontage(projectId: string, ids: string[]): Asset[] {
   return ids.map((id) => {
     const a = getAsset(id);
     if (!a || a.project_id !== projectId || a.deleted_at || a.kind !== "image") throw new HttpError(404, L("Une des images choisies n'est plus là : choisissez-la à nouveau.", "One of the chosen images is gone: pick it again."));
-    if (a.status === "rejected" || deCote(json<Record<string, unknown>>(a.meta, {}))) throw new HttpError(409, L(`« ${a.name} » est écartée : remettez-la d'abord, ou choisissez-en une autre.`, `“${a.name}” is set aside: put it back first, or pick another one.`));
+    const nom = nomMontre(a, uiLang());
+    if (a.status === "rejected") throw new HttpError(409, L(`« ${nom} » a été écartée : il faut la remettre d'abord, ou en choisir une autre.`, `“${nom}” was rejected: put it back first, or pick another one.`));
+    if (deCote(json<Record<string, unknown>>(a.meta, {}))) throw new HttpError(409, L(`« ${nom} » n'est pas encore vérifiée : elle ne peut pas servir pour l'instant.`, `“${nom}” hasn't been checked yet: it can't be used for now.`));
     return a;
   });
 }

@@ -46,6 +46,8 @@ export type StudioReviewItem = {
   detail: string;
   swatches?: [string[], string[]];
   logos?: [(string | null), (string | null)];
+  /** Une ligne pour lui dire ce que la carte ne change pas ; jamais comptée comme un changement. */
+  note?: boolean;
 };
 export type ToolContext = {
   /** Empreinte de la carte acceptée, transmise par la boucle seule. */

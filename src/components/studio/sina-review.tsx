@@ -12,7 +12,7 @@ export function StudioReview({ items, undo }: { items: StudioReviewItem[]; undo:
           : t("Appliquer ensemble ces changements ?", "Apply these changes together?")}
       </h4>
       <ol className="my-3 space-y-2" role="list">
-        {items.map((item, i) => (
+        {items.filter((item) => !item.note).map((item, i) => (
           <li key={i} className="min-w-0 rounded-lg border border-line bg-card px-3 py-2.5 [overflow-wrap:anywhere]">
             <div className="flex items-start gap-2">
               <span className="inline-flex min-w-5 shrink-0 justify-center rounded-full bg-signal-soft px-1 text-xs font-medium leading-5 text-ink">
@@ -69,6 +69,11 @@ export function StudioReview({ items, undo }: { items: StudioReviewItem[]; undo:
           </li>
         ))}
       </ol>
+      {items.filter((item) => item.note).map((item, i) => (
+        <p key={i} className="mb-3 rounded-lg bg-paper-2 px-3 py-2 leading-relaxed [overflow-wrap:anywhere]" data-sina-review-reste>
+          {item.detail}
+        </p>
+      ))}
       <p className="text-xs leading-relaxed text-muted">
         {t(
           "Aucune publication ni dépense. Les images et les vidéos se créent ensuite, à part. Si une modification échoue, l’ensemble est annulé.",

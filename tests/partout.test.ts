@@ -123,7 +123,9 @@ describe("Tout est relié", async () => {
     expect(vu.aSavoir.join(" ")).toContain("1 publication déjà partie");
 
     const { carte, r } = await s.accepter("studio.apply", { edits: [{ kind: "price", productId: bougie.id, price: 29 }, { kind: "partout", fait }] });
-    expect(carte.items).toHaveLength(5);
+    expect(carte.items.filter((i) => !i.note)).toHaveLength(5);
+    // Ce que la carte ne change pas se dit sur la carte, sans compter comme un changement.
+    expect(carte.items.find((i) => i.note)?.detail).toMatch(/^Pas encore changé, à regarder ensemble : /);
     expect(carte.preview).toContain("Coulée à la main, 24 €. → ");
     expect(r.ok, r.summary).toBe(true);
     expect(r.summary).toContain("1 visuel refait");
@@ -161,6 +163,25 @@ describe("Tout est relié", async () => {
     await s.accepter("studio.apply", { edits: [{ kind: "partout", fait, endroits: [`publication:${post}`] }] });
     expect(s.lue(post).caption).toBe("Bougie Figue, 27 €");
     await expect(s.accepter("studio.apply", { edits: [{ kind: "partout", fait }] })).rejects.toThrow(/n'est plus écrite nulle part/);
+  });
+
+  it("« le tapis » suffit à le reconnaître ; ce qui demande un coup d'œil ne bloque jamais le prix, et SINA sait quoi lire", async () => {
+    const s = await setup(), x = createProduct(s.pid, { title: "Tapis de yoga rose poudré", price: 6900, status: "active" });
+    createProduct(s.pid, { title: "Brique de yoga en liège", price: 2400, status: "active" });
+    const dit = s.publication({ texte: "Le matin est à toi. Le tapis est à 69 €, et la journée attend." });
+    const vague = s.publication({ texte: "Pour 69 €, offre-toi une pause." }), livraison = s.publication({ texte: "Tapis roulé, livraison offerte dès 69 €." });
+    const fait = { quoi: "prix", produit: x.id, ancien: 69, nouveau: 75 } as const, vus = P.chercherPartout(s.pid, fait).endroits;
+    expect(vus.filter((e) => e.sur).map((e) => e.cle)).toEqual([`publication:${dit}`]);
+    const { r } = await s.accepter("studio.apply", { edits: [{ kind: "price", productId: x.id, price: 75 }, { kind: "partout", fait }] });
+    expect(getProduct(s.pid, x.id)!.data.price).toBe(7500);
+    expect(s.lue(dit).caption).toContain("Le tapis est à 75 €");
+    expect(s.lue(vague).caption).toContain("69 €");
+    expect(((r.data as { aRegarder: { cle: string }[] }).aRegarder).map((e) => e.cle).sort()).toEqual([`publication:${vague}`, `publication:${livraison}`].sort());
+    expect(r.hint).toContain("endroits");
+    // Seul, sans rien de sûr : il dit quoi lire, jamais « rien à corriger ».
+    await expect(s.accepter("studio.apply", { edits: [{ kind: "partout", fait }] })).rejects.toThrow(/Rien de sûr à corriger tout seul.*publication:/);
+    await s.accepter("studio.apply", { edits: [{ kind: "partout", fait, endroits: [`publication:${vague}`] }] });
+    expect(s.lue(vague).caption).toBe("Pour 75 €, offre-toi une pause.");
   });
 
   it("changé par le client dans un onglet : le Studio s'en souvient, SINA le sait, et « laisser comme ça » se respecte", async () => {

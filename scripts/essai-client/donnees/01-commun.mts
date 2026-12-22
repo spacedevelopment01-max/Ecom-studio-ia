@@ -37,6 +37,8 @@ export async function remplir(c: Contexte): Promise<void> {
   const { createProduct, listProducts } = await import(`${c.repo}/src/lib/products/catalog`) as typeof import("../../../src/lib/products/catalog");
   const { saveCompany } = await import(`${c.repo}/src/lib/syna-agent/activity`) as typeof import("../../../src/lib/syna-agent/activity");
   await c.fr(() => {
+    // Sans clé de fournisseur, la vérification gratuite des photos ne peut pas se faire ici : celles des clients inventés le sont d'avance.
+    c.db.run("UPDATE assets SET meta=json_set(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,'$.verification',json('{\"etat\":\"verifiee\",\"at\":1}')) WHERE origin IN ('upload','site','link') AND json_extract(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,'$.verification.etat') IS NOT 'verifiee'");
     for (const x of Object.values(c.clients)) {
       const e = ENTREPRISES[x.cle];
       if (e) try { saveCompany(x.pid, e as never); } catch (err) { console.log(`Coordonnées de ${x.nom} : ${(err as Error).message}`); }

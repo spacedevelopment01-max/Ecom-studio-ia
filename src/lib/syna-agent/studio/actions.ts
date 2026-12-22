@@ -22,7 +22,7 @@ import { creativeEdits, creativeTarget } from "./creative";
 import { campaignEdit, campaignTarget } from "./campaign";
 import { contenuEdit, contenuTarget } from "./contenu";
 import { partoutTarget, refaireLesRendus } from "./partout";
-import { editsDePartout, editsPartout, faitSchema, type Fait } from "../partout";
+import { editsDePartout, editsPartout, faitSchema, type Endroit, type Fait } from "../partout";
 import { getProduct } from "../../products/catalog";
 import { enqueue } from "../../jobs";
 
@@ -113,24 +113,33 @@ function memePrix(p: Project, fait: Fait, edits: Proposal["edits"]) {
   );
 }
 /** Une ligne « partout » devient toutes ses corrections précises, relues à l'instant. */
-function deplier(p: Project, edits: Proposal["edits"]): Item[] {
-  return edits.flatMap((e): Item[] => {
+function deplier(p: Project, edits: Proposal["edits"]): { items: Item[]; aRegarder: Endroit[] } {
+  const aRegarder: Endroit[] = [];
+  const items = edits.flatMap((e): Item[] => {
     if (e.kind !== "partout") return [{ edit: e }];
     memePrix(p, e.fait, edits);
     const r = editsPartout(p.id, e.fait, e.endroits);
-    requireThat(
-      !r.perdus.length && r.edits.length,
-      r.perdus.length
-        ? L("Un endroit a changé depuis : cherche de nouveau avec partout.chercher.", "Something changed: search again.")
-        : L("L'ancienne valeur n'est plus écrite nulle part : rien à corriger.", "The old value is no longer written anywhere."),
-    );
+    requireThat(!r.perdus.length, L("Un endroit a changé depuis : cherche de nouveau avec partout.chercher.", "Something changed: search again."));
+    aRegarder.push(...r.aRegarder);
     return r.edits.map((x) => ({ edit: edit.parse(x), partout: true }));
   });
+  // Ce qui demande un coup d'œil ne bloque jamais le reste : le prix de la fiche change quand même.
+  requireThat(
+    items.length,
+    aRegarder.length
+      ? L(
+          `Rien de sûr à corriger tout seul. À lire d'abord, puis à redonner dans « endroits » si c'est bien de cela qu'il s'agit : ${enClair(aRegarder)}.`,
+          `Nothing safe to fix on its own. Read these first, then pass them in "endroits": ${enClair(aRegarder)}.`,
+        )
+      : L("L'ancienne valeur n'est plus écrite nulle part : rien à corriger.", "The old value is no longer written anywhere."),
+  );
+  return { items, aRegarder };
 }
+const enClair = (l: Endroit[]) => l.slice(0, 12).map((e) => `${e.cle} (${e.nom} : « ${e.extraits[0]?.avant ?? ""} », ${e.doute ?? ""})`).join(" ; ");
 function prepare(ctx: ToolContext, request: Request) {
   const p = scoped(ctx),
     undo = "revisionIds" in request;
-  const items: Item[] = undo ? request.revisionIds.map((id) => recover(ctx, id)) : deplier(p, request.edits);
+  const { items, aRegarder }: { items: Item[]; aRegarder: Endroit[] } = undo ? { items: request.revisionIds.map((id) => recover(ctx, id)), aRegarder: [] } : deplier(p, request.edits);
   const keys = new Set<string>();
   const plans = items.map(({ edit, restore, partout }) => {
     const target = resolve(ctx, p, edit, restore);
@@ -152,19 +161,18 @@ function prepare(ctx: ToolContext, request: Request) {
     return { edit, restore, partout, target, state };
   });
   const render = plans.some(({ edit: e }) => e.kind === "video" || e.kind === "visual");
-  const itemsForReview = plans.map(({ target: { label, detail, module, swatches, logos } }) => ({
-    label,
-    detail,
-    module,
-    swatches,
-    logos,
-  }));
+  const reste = aRegarder.length ? L(`Pas encore changé, à regarder ensemble : ${[...new Set(aRegarder.map((e) => e.nom))].slice(0, 8).join(", ")}.`, `Not changed yet, to look at together: ${[...new Set(aRegarder.map((e) => e.nom))].slice(0, 8).join(", ")}.`) : "";
+  const itemsForReview = [
+    ...plans.map(({ target: { label, detail, module, swatches, logos } }) => ({ label, detail, module, swatches, logos })),
+    ...(reste ? [{ label: "", detail: reste, module: "", swatches: undefined, logos: undefined, note: true }] : []),
+  ];
   const lines = plans.map(({ target: t }, i) => i + 1 + ". " + t.module + " · " + t.label + "\n" + t.detail);
   const preview = [
     undo
       ? L("Restaurer uniquement cette sélection ?", "Restore only this selection?")
       : L("Appliquer ensemble ces changements dans le Studio ?", "Apply these changes together in the Studio?"),
     ...lines,
+    reste,
     render
       ? L(
           "Les montages restent modifiables. Leurs fichiers se créent ensuite.",
@@ -191,7 +199,7 @@ function prepare(ctx: ToolContext, request: Request) {
     itemsForReview,
     plans.map(({ target: t, state }) => [t.key, t.source, state, t.dependencies, t.after, t.detail, t.label]),
   ]);
-  return { plans, undo, signature, preview, render, itemsForReview };
+  return { plans, undo, signature, preview, render, itemsForReview, aRegarder };
 }
 function review(ctx: ToolContext, request: Request) {
   return readSnapshot(() => {
@@ -201,7 +209,7 @@ function review(ctx: ToolContext, request: Request) {
 }
 function execute(ctx: ToolContext, request: Request): ToolResult {
   return tx(() => {
-    const { plans, signature, undo, render } = prepare(ctx, request);
+    const { plans, signature, undo, render, aRegarder } = prepare(ctx, request);
     checkSignature(ctx, signature);
     // Seules des opérations SQLite synchrones participent à cette transaction. Tous les contrôles finaux ont lieu
     // APRÈS la dernière écriture pour détecter aussi les modifications collatérales.
@@ -262,8 +270,9 @@ function execute(ctx: ToolContext, request: Request): ToolResult {
         ". " +
         L("Aucune diffusion.", "Nothing published.") +
         (render ? L(" Leurs fichiers se créent à part.", " Their files are created separately.") : ""),
-      data: { sources, revisions, pendingRenders },
+      data: { sources, revisions, pendingRenders, ...(aRegarder.length ? { aRegarder: aRegarder.slice(0, 20).map((e) => ({ cle: e.cle, ou: `${e.module} · ${e.nom}`, extrait: e.extraits[0]?.avant, pourquoi: e.doute })) } : {}) },
       changes,
+      ...(aRegarder.length ? { hint: "aRegarder : ces endroits portent encore l'ancienne valeur et n'ont pas changé. Lis chaque extrait : si c'est bien de cela qu'il parle, propose-les tout de suite avec une ligne {kind:\"partout\", fait, endroits:[leurs clés]} ; sinon laisse-les, et dis-lui en une phrase ce que tu as laissé et pourquoi." } : {}),
     };
   });
 }
