@@ -8,6 +8,8 @@
  *  - un fil déjà envoyé ne change plus : le nouveau envoi le prolonge, ou c'est un autre fil.
  * Aucun appel réel, aucune dépense.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { expect } from "vitest";
 import type { AppelNatif, ReponseNative } from "@/lib/ai/llm";
 
@@ -83,6 +85,8 @@ export function fournisseur(script: Script) {
     if (avant && !prolonge(avant, a)) expect(sansMemoire(a.messages[0]) === sansMemoire(avant.messages[0]) && sansMemoire([avant.system, avant.tools]) === sansMemoire([a.system, a.tools]), "un fil déjà envoyé a été réécrit").toBe(false);
     const { enDirect, ...envoye } = a;
     appels.push(structuredClone(envoye) as AppelNatif);
+    // Pour faire relire ces demandes par le vrai service, gratuitement (il compte les mots d'une demande sans y répondre) : un fichier par demande.
+    if (process.env.DEMANDES_DE_SINA) fs.writeFileSync(path.join(process.env.DEMANDES_DE_SINA, `${String(Date.now()).padStart(14, "0")}-${appels.length}.json`), JSON.stringify(envoye));
     const x = script[appels.length - 1];
     if (x === undefined) throw new Error(`appel ${appels.length} imprévu ; dernier tour : ${JSON.stringify(a.messages.at(-1)).slice(0, 700)}`);
     const r = typeof x === "function" ? x(a, appels.length) : x;

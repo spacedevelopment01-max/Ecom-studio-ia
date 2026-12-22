@@ -80,7 +80,7 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
     expect(refused.ok).toBe(false);
     expect(refused.summary).toMatch(/forfaits Développer \(99 € par mois\) et Dominer/);
     expect(refused.hint).toMatch(/sans insister[\s\S]*skip: true/);
-    expect(await low.call("ads.validate", { skip: true })).toMatchObject({ ok: true, summary: expect.stringMatching(/Étape des publicités passée : rien n'a été créé/) });
+    expect(await low.call("ads.validate", { skip: true })).toMatchObject({ ok: true, summary: expect.stringMatching(/Pas de publicité pour l'instant : rien n'a été créé/) });
     expect(J.journeyOf(low.cid).steps[10]?.status).toBe("skipped");
     expect(J.currentStep(J.journeyOf(low.cid))).toBe(11);
 
@@ -120,7 +120,7 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
     run("UPDATE jobs SET status='done',result=? WHERE id=?",JSON.stringify({partial:true,delivery}),job.id);
     expect(await call("ads.validate")).toMatchObject({ok:false});
     run("UPDATE jobs SET result=? WHERE id=?",JSON.stringify({delivery}),job.id);
-    expect(await call("ads.validate")).toMatchObject({ ok: true, summary: expect.stringMatching(/Publicités validées \(1\)/) });
+    expect(await call("ads.validate")).toMatchObject({ ok: true, summary: expect.stringMatching(/1 publicité validée/) });
     expect(J.journeyOf(cid).steps[10]?.status).toBe("done");
   });
 
