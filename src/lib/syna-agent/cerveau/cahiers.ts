@@ -220,8 +220,8 @@ Ses horaires et ses congés : bookings.configure, puis ce que ça touche (son si
 const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
-  outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "google.avis", "droit.informer", "partout.chercher", "studio.apply", "calendar.read"],
-  aussi: ["gestion.preparer", "gestion.noter", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read"],
+  aussi: ["gestion.preparer", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.

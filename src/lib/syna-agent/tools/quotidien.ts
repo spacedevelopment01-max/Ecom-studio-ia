@@ -35,7 +35,7 @@ const champs = (genre: (typeof GENRES)[number]): string => {
 };
 const contenusArgs = z.object({ genre: z.enum(GENRES).optional(), id: cle.optional(), archives: z.boolean().optional() }).strict();
 const contenusLire: AgentTool<z.infer<typeof contenusArgs>> = {
-  name: "contenus.lire", module: "contenus", kind: "read", needsProject: true,
+  name: "contenus.lire", module: "contenus", kind: "read", needsProject: true, natif: true,
   description: "Sa carte (plats), ses biens ou ses réalisations : états, ce qui manque pour publier, champs possibles. Sans genre : ce qui existe. Avec id : tout l'élément.",
   args: contenusArgs,
   run: (ctx, a) => {
@@ -78,7 +78,7 @@ export const prixArgs = z.object({
   charges: euros.optional(), objectif: euros.optional(), ventes: z.number().int().min(1).max(1_000_000).optional(),
 }).strict();
 const prixCalculer: AgentTool<DonneesDePrix> = {
-  name: "prix.calculer", module: "gestion", kind: "read", needsProject: true,
+  name: "prix.calculer", module: "gestion", kind: "read", needsProject: true, natif: true,
   description: "Ce qui lui reste vraiment à chaque vente, le prix plancher, celui qui le fait vivre, la remise et la publicité qu'il peut se permettre. Montants en euros, taux en pour cent.",
   args: prixArgs,
   run: (ctx, a) => {
@@ -95,7 +95,7 @@ const prixCalculer: AgentTool<DonneesDePrix> = {
 // ------------------------------------------------------------------------------------------------ les demandes reçues
 const demandesArgs = z.object({ quoi: z.enum(["a_traiter", "toutes"]).optional(), id: cle.optional() }).strict();
 const demandesLire: AgentTool<z.infer<typeof demandesArgs>> = {
-  name: "demandes.lire", module: "demandes", kind: "read", needsProject: true,
+  name: "demandes.lire", module: "demandes", kind: "read", needsProject: true, natif: true,
   description: "Les messages reçus par le formulaire de son site, triés (urgence, devis, rendez-vous, question), avec les réponses déjà préparées ou envoyées.",
   args: demandesArgs,
   run: (ctx, a) => {
@@ -129,7 +129,7 @@ const messageArgs = z.object({
   objet: z.string().trim().min(2).max(160), texte: z.string().trim().min(10).max(4000),
 }).strict();
 const messagePreparer: AgentTool<z.infer<typeof messageArgs>> = {
-  name: "message.preparer", module: "messages", kind: "write", needsProject: true,
+  name: "message.preparer", module: "messages", kind: "write", needsProject: true, natif: true,
   description: "Affiche un message prêt à envoyer (réponse à une demande, relance, mot à un client, demande d'avis), qu'il relit et envoie lui-même d'un geste. Rien ne part tout seul.",
   args: messageArgs,
   run: (ctx, a) => {
