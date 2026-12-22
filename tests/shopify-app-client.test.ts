@@ -49,7 +49,7 @@ describe("Shopify par l'application du client", async () => {
     expect(A.droitsManquants(["write_locations", ...A.DROITS_SHOPIFY.filter((d) => d.droit !== "read_locations").map((d) => d.droit)])).toEqual([]);
     await expect(A.relierAppShopify(u.id, pid, { shop: "pas une boutique", clientId: "a", clientSecret: "b" })).rejects.toThrow(/myshopify\.com/);
     faux({ refuse: "shop_not_permitted" });
-    await expect(A.relierAppShopify(u.id, pid, { shop: "autre.myshopify.com", clientId: "a", clientSecret: "b" })).rejects.toThrow(/créée dans ta propre boutique/);
+    await expect(A.relierAppShopify(u.id, pid, { shop: "autre.myshopify.com", clientId: "a", clientSecret: "b" })).rejects.toThrow(/créée dans votre propre boutique/);
   });
 
   it("un jeton frais avant chaque envoi ; version 2026-10 ; une autre version servie est notée pour l'administration", async () => {
@@ -83,7 +83,7 @@ describe("Shopify par l'application du client", async () => {
     expect(await S.pushMenus(c, spec)).toEqual(["main-menu"]);
     expect(await S.pushPolicies(c, spec)).toEqual({ faites: ["Remboursement"], aCompleter: ["Mentions légales"] });
     expect(log.find((x) => /shopPolicyUpdate/.test(x.body.query))!.body.variables.shopPolicy).toEqual({ type: "REFUND_POLICY", body: "<p>14 jours.</p>" });
-    expect(A.forfaitRefuse({ displayName: "Starter" })).toMatch(/passe au forfait Basic au moins/);
+    expect(A.forfaitRefuse({ displayName: "Starter" })).toMatch(/passez au forfait Basic au moins/);
     expect(A.forfaitRefuse({ displayName: "Basic" })).toBeNull();
   });
 });

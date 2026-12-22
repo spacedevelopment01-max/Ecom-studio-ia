@@ -58,7 +58,7 @@ describe("rubrique Rendez-vous (mission #190)", () => {
     expect(v.rules.staff.map((s) => s.id)).toEqual(AN_STAFF.map((s) => s.id));
     expect(v.bookings).toEqual([]);
     setSetting("app.url", "http://localhost:3000");
-    expect(() => setRdvLive(pid, true)).toThrow(/adresse publique HTTPS/);
+    expect(() => setRdvLive(pid, true)).toThrow(/pas encore d'adresse publique/);
   });
 
   it("activation : les boutons du site appellent le service du studio (adresse écrite dans la section du thème)", () => {

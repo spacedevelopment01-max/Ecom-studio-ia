@@ -83,7 +83,7 @@ describe("Préparation : raccordements aux moteurs existants (fournisseurs simul
     });
     await expect(
       realDependencies.image(f.p, f.ctx, slot, [], 2000000),
-    ).rejects.toThrow(/Aucun visuel final/);
+    ).rejects.toThrow(/Aucune image n'a passé la vérification/);
   });
   it("adaptateur logos : seuls les candidats finaux et consignes intégrales, aucune propagation automatique", async () => {
     const f = await prepared();

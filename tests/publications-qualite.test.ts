@@ -335,7 +335,7 @@ describe("Campagnes — preuves de contrat simulées, pas de qualité fournisseu
     ).rejects.toThrow("Résolution");
     await expect(
       publicationRendition(await png(1024, 1024), "4:1"),
-    ).rejects.toThrow("recomposition");
+    ).rejects.toThrow("elle est à refaire");
   });
   it("sujet secondaire : prix/catégorie sélectionnés, aucune variante ou description du produit principal", async () => {
     const { p } = await setup();

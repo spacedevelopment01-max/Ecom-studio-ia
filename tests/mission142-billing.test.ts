@@ -34,7 +34,7 @@ const wallet = (uid: string) => one<{ monthly_used: number; topup_period_used: n
 describe("Mission 142 : frontières de comptabilisation", () => {
   it("récupération : aucun nouvel engagement, même si une sous-étape tente de désactiver la protection",async()=>{
     const uid=await client(),before=balance(uid);
-    await withTrace({recoveryOnly:true},()=>withTrace({recoveryOnly:false},async()=>{expect(()=>reserve(uid,100_000,meta)).toThrow(/nécessite son devis/);}));
+    await withTrace({recoveryOnly:true},()=>withTrace({recoveryOnly:false},async()=>{expect(()=>reserve(uid,100_000,meta)).toThrow(/demande votre accord sur son coût/);}));
     expect(balance(uid)).toEqual(before);expect(all("SELECT id FROM ai_reservations WHERE user_id=?",uid)).toHaveLength(0);
   });
   it("incident d'écriture du débit : l'événement et le règlement sont atomiques, puis la reprise facture une seule fois", async () => {
@@ -148,7 +148,7 @@ describe("Mission 142 : frontières de comptabilisation", () => {
     const before=balance(uid), view=aiUsage(uid)!;
     expect(view.paused).toBe(true);expect(view.plan.used).toBeLessThan(100);expect(view.credits).toBeNull();
     expect(aiLeftPct(view)).toBeGreaterThan(0);
-    expect(()=>assertAiAllowed(uid)).toThrow(/restant|remaining/);
+    expect(()=>assertAiAllowed(uid)).toThrow(/plus assez de budget IA|enough AI budget/);
     try{assertAiAllowed(uid);}catch(e){expect((e as Error).message).not.toMatch(/100\s*%/);}
     expect(balance(uid)).toEqual(before);
   });
@@ -157,7 +157,7 @@ describe("Mission 142 : frontières de comptabilisation", () => {
     run("UPDATE wallets SET monthly_used=monthly_allowance-700000,topup_balance=0 WHERE user_id=?",uid);
     const before=balance(uid);
     for(const operation of [()=>assertCanSpend(uid,800_000),()=>reserve(uid,800_000,meta)]){
-      expect(operation).toThrow(/insuffisant|insufficient/);
+      expect(operation).toThrow(/plus assez de budget IA|enough AI budget/);
       try{operation();}catch(e){expect((e as Error).message).not.toMatch(/100\s*%/);}
     }
     expect(balance(uid)).toEqual(before);expect(all("SELECT id FROM ai_reservations WHERE user_id=?",uid)).toHaveLength(0);

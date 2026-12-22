@@ -116,7 +116,7 @@ describe("Alibaba Cloud — Qwen-Image et Wan", async () => {
     setSetting("provider.alibaba.region", "us");
     expect(ali.alibabaBase().base).toBe("https://dashscope-us.aliyuncs.com/api/v1");
     setSetting("provider.alibaba.endpoint", "https://evil.example.com/api/v1");
-    expect(ali.alibabaBase()).toMatchObject({ base: "https://dashscope-us.aliyuncs.com/api/v1", problem: expect.stringMatching(/invalide/) });
+    expect(ali.alibabaBase()).toMatchObject({ base: "https://dashscope-us.aliyuncs.com/api/v1", problem: expect.stringMatching(/n'est pas acceptée/) });
     setSetting("provider.alibaba.endpoint", "https://ws-1.ap-southeast-1.maas.aliyuncs.com");
     expect(ali.alibabaBase()).toEqual({ base: "https://ws-1.ap-southeast-1.maas.aliyuncs.com/api/v1", problem: null });
     expect(ali.ALIBABA_ENDPOINT_RE.test("http://dashscope.aliyuncs.com")).toBe(false);
@@ -176,7 +176,7 @@ describe("Alibaba Cloud — Qwen-Image et Wan", async () => {
       // Définitive : la file de tâches ne relance pas (l'appel a pu être facturé), raison claire pour le client.
       expect(err).toBeInstanceOf(PermanentError);
       expect(err.permanent).toBe(true);
-      expect(err.message).toMatch(/Résultat incertain.*aucune relance automatique/);
+      expect(err.message).toMatch(/Résultat incertain.*rien n'est relancé tout seul/);
       // Un seul envoi, aucun secours appelé, coût maximal gardé (pas rendu).
       expect(net.calls.filter((x) => x.url.includes("multimodal-generation")).length).toBe(1);
       expect(net.calls.some((x) => x.url.includes("generativelanguage"))).toBe(false);
@@ -301,7 +301,7 @@ describe("Alibaba Cloud — Qwen-Image et Wan", async () => {
     confirmModel("alibaba:qwen-image-2.1-turbo", { unit: "image", perImage: 0.016 });
     r = fr(() => alibabaReadiness());
     expect(r.ready).toBe(true);
-    expect(r.status).toBe("Fournisseur prêt");
+    expect(r.status).toBe("Service d'IA prêt");
     setSetting("provider.alibaba.apiKey", null);
     expect(fr(() => alibabaReadiness())).toMatchObject({ ready: false, status: "Clé absente" });
   });

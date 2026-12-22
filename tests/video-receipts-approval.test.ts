@@ -40,7 +40,7 @@ describe("Reçus et accords vidéo, aucun fournisseur réel",()=>{
   const project=`fixture-${crypto.randomUUID()}`;let finish!:(b:Buffer)=>void;
   const pending=videoReceipt(project,"exclusive",()=>new Promise(resolve=>{finish=resolve;}));
   const second=vi.fn(async()=>Buffer.from("second"));
-  await expect(videoReceipt(project,"exclusive",second)).rejects.toThrow(/concurrent/);
+  await expect(videoReceipt(project,"exclusive",second)).rejects.toThrow(/encore en cours/);
   finish(Buffer.from("premier"));await pending;expect(second).not.toHaveBeenCalled();
  });
  it("un accord couvre la demande et la voix exactes du projet",async()=>{
@@ -48,10 +48,10 @@ describe("Reçus et accords vidéo, aucun fournisseur réel",()=>{
   const p=loadProject(seedImageFixture(u.id,"hightech")),request=sceneApprovalRequest({as:"ad",scenes:4,totalS:20});
   const signed=approveVideoScenario(p,request,{scenes:["Scénario exact"]},100);
   expect(readVideoApproval(p,request,signed.token).scenario).toEqual({scenes:["Scénario exact"]});
-  expect(()=>readVideoApproval(p,{...request,totalS:30},signed.token)).toThrow(/Scénario/);
-  expect(()=>readVideoApproval(p,request,signed.token.slice(0,-1)+"x")).toThrow(/Scénario/);
+  expect(()=>readVideoApproval(p,{...request,totalS:30},signed.token)).toThrow(/scénario ou ses réglages ont changé/);
+  expect(()=>readVideoApproval(p,request,signed.token.slice(0,-1)+"x")).toThrow(/scénario ou ses réglages ont changé/);
   rememberPreference(p.id,"voice","on");
-  expect(()=>readVideoApproval(p,request,signed.token)).toThrow(/Scénario/);
+  expect(()=>readVideoApproval(p,request,signed.token)).toThrow(/scénario ou ses réglages ont changé/);
  });
  it("l'accord du projet reste valable quand le moteur cible une autre prestation",async()=>{
   const u=await createUser(`scope-subject-${crypto.randomUUID()}@test.invalid`,"motdepasse-test","Fixture"),p=loadProject(seedImageFixture(u.id,"restaurant"));
@@ -65,7 +65,7 @@ describe("Reçus et accords vidéo, aucun fournisseur réel",()=>{
   const p=loadProject(seedImageFixture(u.id,"restaurant")),request=sceneApprovalRequest({as:"post"});
   const signed=approveVideoScenario(p,request,{},0);
   run("UPDATE projects SET brand_json=json_set(brand_json,'$.name','Marque corrigée') WHERE id=?",p.id);
-  expect(()=>readVideoApproval(loadProject(p.id),request,signed.token)).toThrow(/Scénario/);
+  expect(()=>readVideoApproval(loadProject(p.id),request,signed.token)).toThrow(/scénario ou ses réglages ont changé/);
  });
 });
 
@@ -73,7 +73,7 @@ it("stockage plein avant tout envoi : seul le reçu créé par ce processus est 
  const fs=await import("node:fs"),{DATA_DIR}=await import("@/lib/db"),path=await import("node:path"),crypto=await import("node:crypto");
  const project=`fixture-${crypto.randomUUID()}`,key="disk-before-send",provider=vi.fn(async()=>Buffer.from("simulation reçue"));
  const writing=vi.spyOn(fs.default,"writeFileSync").mockImplementationOnce((...args:any[])=>{expect(typeof args[0]).toBe("number");throw Object.assign(new Error("isolated ENOSPC"),{code:"ENOSPC"});});
- try {await expect(videoReceipt(project,key,provider)).rejects.toThrow(/aucun plan envoyé/);}finally{writing.mockRestore();}
+ try {await expect(videoReceipt(project,key,provider)).rejects.toThrow(/aucun plan n'a été lancé ni payé/);}finally{writing.mockRestore();}
  expect(provider).not.toHaveBeenCalled();
  const dir=path.join(DATA_DIR,"video-receipts",crypto.createHash("sha256").update(project).digest("hex"));expect(fs.readdirSync(dir)).toEqual([]);
  expect((await videoReceipt(project,key,provider)).toString()).toBe("simulation reçue");expect(provider).toHaveBeenCalledTimes(1);
@@ -82,5 +82,5 @@ it("un ancien reçu tronqué n’est ni supprimé ni rejoué comme s’il n’av
  const fs=await import("node:fs"),path=await import("node:path"),crypto=await import("node:crypto"),{DATA_DIR}=await import("@/lib/db");
  const project=`fixture-${crypto.randomUUID()}`,key="truncated-receipt",hash=crypto.createHash("sha256").update(`${project}:${key}`).digest("hex"),dir=path.join(DATA_DIR,"video-receipts",crypto.createHash("sha256").update(project).digest("hex"));
  fs.mkdirSync(dir,{recursive:true});const file=path.join(dir,`${hash}.json`);fs.writeFileSync(file,'{"state":');const provider=vi.fn(async()=>Buffer.from("must not send"));
- await expect(videoReceipt(project,key,provider)).rejects.toThrow(/Reçu vidéo illisible/);expect(provider).not.toHaveBeenCalled();expect(fs.readFileSync(file,"utf8")).toBe('{"state":');
+ await expect(videoReceipt(project,key,provider)).rejects.toThrow(/vidéo reçue est illisible/);expect(provider).not.toHaveBeenCalled();expect(fs.readFileSync(file,"utf8")).toBe('{"state":');
 });

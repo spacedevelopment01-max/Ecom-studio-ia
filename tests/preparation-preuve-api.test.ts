@@ -15,5 +15,5 @@ it("le reçu trace le modèle réellement servi par la dernière correction JSON
 });
 it("aucun reçu final fabriqué à partir d'une erreur ou d'une autre clé", async () => {
   const f = await fixture();
-  expect(() => apiEvidence(f.pid,"absent")).toThrow(/sans trace/);
+  expect(() => apiEvidence(f.pid,"absent")).toThrow(/n'est pas arrivée correctement/);
 });

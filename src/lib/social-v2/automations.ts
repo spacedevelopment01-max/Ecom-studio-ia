@@ -53,7 +53,7 @@ export async function runAutomation(a: Automation, at = now()): Promise<string> 
       const base = json<PlanRequest>(last.params, null as never);
       const startDate = nextMonday(at);
       const r = createPlanV2(p, { ...base, startDate, endDate: null, days: 7, perDay: Math.min(PLANS[forfait].postsPerDay, Number(cfg.perDay) || base.perDay || 1) }, { planId: `auto-${a.id}-${startDate}` });
-      if (r.created) notify(p.userId, p.id, L("Semaine suivante préparée", "Next week prepared"), L(`${r.created} brouillons à relire et à approuver (rien n'est publié sans votre accord).`, `${r.created} drafts to review and approve (nothing is posted without your approval).`));
+      if (r.created) notify(p.userId, p.id, L("Semaine suivante préparée", "Next week prepared"), L(`${r.created} brouillons à relire et à approuver (rien n'est publié sans validation).`, `${r.created} drafts to review and approve (nothing is posted without your approval).`));
       return `${r.created} brouillon(s) créés (${r.existing} déjà présents)`;
     }
     case "schedule_approved": {

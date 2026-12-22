@@ -83,7 +83,7 @@ describe("SINA — ce qui part chez le fournisseur, et ce que ça coûte", async
     expect(all<any>("SELECT cost FROM ai_calls WHERE usage_key=? AND cost>0", a.usageKey)).toHaveLength(0);
     const b = await demande();
     faux.erreurs.push({ status: 400, message: "max_tokens: must be at most 128000" });
-    await expect(fr(() => appelNatif(b))).rejects.toThrow(/Requête refusée par le fournisseur/);
+    await expect(fr(() => appelNatif(b))).rejects.toThrow(/service d'IA a refusé la demande/);
   });
 
   it("une fonction encore en essai chez le fournisseur est refusée : l'appel repart sans elle, une seule fois payé", async () => {

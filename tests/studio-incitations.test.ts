@@ -20,8 +20,8 @@ describe("incitations et aperçu plein écran", () => {
 
   it("bandeau Découverte : rendu basique annoncé, lien vers les forfaits ; message technique seulement avec un forfait", () => {
     const src = read("src/components/studio/common.tsx");
-    expect(src).toContain("le rendu final reste très basique");
-    expect(src).toContain("the final result stays very basic");
+    expect(src).toContain("le résultat reste très simple");
+    expect(src).toContain("the result stays very simple");
     expect(src).toMatch(/href="\/studio\/compte#forfaits" className="plan-sparkle/);
     // Message technique seulement avec un forfait — celui du PROJET (un abonnement = un projet).
     expect(src).toContain('const plan = "plan" in data ? data.plan : billing?.plan;');

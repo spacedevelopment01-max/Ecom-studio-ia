@@ -37,7 +37,7 @@ it('échec au second élément : ancien ensemble actif, premier acquis réutilis
  expect(activeStrategy(f.pid)?.id).toBe(a.id);expect(strategyBundle(f.pid,b.id).items[0].state).toBe('prepared');
  retryStrategyBundle(f.pid,b.id,true);const retried=claimNext(['strategy.prepare'])!;const result=await runStrategyBundle(new JobContext(retried),execute);completeJob(retried.id,result);
  expect(calls.filter(x=>x===f.old[0].id)).toHaveLength(1);expect(calls.filter(x=>x===f.old[1].id)).toHaveLength(2);expect(result.bundle.capMicro).toBe(q.capMicro);
- run("UPDATE jobs SET status='failed' WHERE id=?",retried.id);expect(()=>retryStrategyBundle(f.pid,b.id,true)).toThrow('épuisée');
+ run("UPDATE jobs SET status='failed' WHERE id=?",retried.id);expect(()=>retryStrategyBundle(f.pid,b.id,true)).toThrow('déjà été utilisée');
 });
 it('plafond global atteint : aucun exécuteur appelé, aucune bascule ni contournement du budget',async()=>{
  const f=await fixture();const q=quoteStrategyBundle(f.pid,f.prep.id,f.old.map(x=>({module:'asset',contentId:x.id})));const b=confirmStrategyBundle(f.pid,q.id,true);const job=claimNext(['strategy.prepare'])!;

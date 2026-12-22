@@ -33,7 +33,7 @@ export function correctionRevision(projectId:string,key:string):string|null {
 export function jobCopyReview(job:Job,p?:Project):CopyReview|null {
   if(job.type!=="image.ai_post"||job.status!=="failed")return null;
   const r=json<Record<string,any>>(job.checkpoint,{} )["ai-post"]?.copyReview;
-  if(!r && p && /Rédaction IA non conforme aux faits confirmés/i.test(job.error??"")) {
+  if(!r && p && /Rédaction IA non conforme aux faits confirmés|Le texte dit des choses que vous n'avez pas confirmées|The text says things you haven't confirmed/i.test(job.error??"")) {
     // Older failures: reuse the exact, project/job-scoped text receipt; no error text or provider needed.
     const calls=one<{usage_key:string}>("SELECT usage_key FROM ai_calls WHERE project_id=? AND job_id=? AND user_id=? AND status='ok' AND usage_key LIKE ? ORDER BY created_at DESC,rowid DESC LIMIT 1",p.id,job.id,job.user_id,`ai-post:${p.id}:%:copy`);
     if(!calls)return null;

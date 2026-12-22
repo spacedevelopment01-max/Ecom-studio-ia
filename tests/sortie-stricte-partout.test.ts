@@ -87,7 +87,7 @@ describe("sortie stricte par défaut", () => {
   it("demandé strict par l'appelant : pas de secours, le refus remonte", async () => {
     const { call } = await appel();
     state.replies = [{ status: 400, message: "output_config.format.schema: Schema is too complex for compilation" }];
-    await expect(llmJson(call, Verdict, { strict: true })).rejects.toThrow(/refusée par le fournisseur/);
+    await expect(llmJson(call, Verdict, { strict: true })).rejects.toThrow(/service d'IA a refusé la demande/);
     expect(state.requests).toHaveLength(1);
   });
 

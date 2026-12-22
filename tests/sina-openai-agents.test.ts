@@ -181,7 +181,7 @@ describe("SINA avec OpenAI Agents", () => {
   });
   it("n'invente aucun décompte si le fournisseur ne le fournit jamais", async () => {
     const api = simulate({ missing: 20 });
-    await expect(openaiAgentSend(req, "fictif", { limitCents: 25, receipt: vi.fn(), pause: async () => {} })).rejects.toThrow(/Consommation/);
+    await expect(openaiAgentSend(req, "fictif", { limitCents: 25, receipt: vi.fn(), pause: async () => {} })).rejects.toThrow(/Impossible de lire ce que/);
     expect(api.bodies).toHaveLength(1);
     expect(api.deletes()).toBe(1);
   });

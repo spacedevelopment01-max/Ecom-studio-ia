@@ -50,7 +50,7 @@ it('une catégorie ambiguë reste bloquée puis se résout localement sans réé
   const f = await readyInitial(), c = await providerContent(f.pid);
   expect(c.recommendation?.status).toBe('clarification_required');
   const texts = all('SELECT id,doc_json FROM content_documents WHERE project_id=?', f.pid);
-  expect(() => approve(f.pid, stateOf(f.pid)!.revision, 'content')).toThrow(/catégorie/);
+  expect(() => approve(f.pid, stateOf(f.pid)!.revision, 'content')).toThrow(/le type de site/);
   category(f.pid, 'ecommerce');
   commitState(f.pid, stateOf(f.pid)!.revision, s => { s.stages.content!.data.recommendation = rebindRecommendationCategory(loadProject(f.pid), s.stages.content!.data.recommendation); });
   expect(() => approve(f.pid, stateOf(f.pid)!.revision, 'content')).not.toThrow();
@@ -64,7 +64,7 @@ it('une ancienne éligibilité stockée ne permet pas une référence appartenan
   // ORBE ; HEUREN et ALCÔVE, issue #155) : un choix à faire, aucune imposée.
   expect(c.recommendation?.alternativesReferenceIds).toEqual(['onde', 'orbe', 'heuren', 'alcove', 'souple']);
   category(f.pid, 'specialized');
-  expect(() => approve(f.pid, stateOf(f.pid)!.revision, 'content')).toThrow(/catégorie/);
+  expect(() => approve(f.pid, stateOf(f.pid)!.revision, 'content')).toThrow(/le type de site/);
   expect(stateOf(f.pid)?.stages.content?.status).toBe('draft');
 });
 it('un ancien thème conservé, même marqué disponible dans le document historique, ne redevient pas sélectionnable', async () => {
@@ -84,7 +84,7 @@ it('un ancien thème conservé, même marqué disponible dans le document histor
 it('un identifiant de référence ne peut pas se déclarer identifiant installable dans un document', async () => {
   const f = await readyInitial(); category(f.pid, 'ecommerce'); await providerContent(f.pid);
   commitState(f.pid, stateOf(f.pid)!.revision, s => { s.stages.content!.data.recommendation!.engineThemeId = 'orbe'; });
-  expect(() => approve(f.pid, stateOf(f.pid)!.revision, 'content')).toThrow(/catégorie/);
+  expect(() => approve(f.pid, stateOf(f.pid)!.revision, 'content')).toThrow(/le type de site/);
 });
 it('les blocages finaux distinguent données de référence prêtes et ancienne recommandation retirée', async () => {
   const f = await readyInitial(); category(f.pid, 'ecommerce'); await providerContent(f.pid);

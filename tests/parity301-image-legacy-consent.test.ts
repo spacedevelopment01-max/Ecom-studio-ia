@@ -10,7 +10,7 @@ it.each(['packshot','scene','social','ad','banner','service','tips','quote','inf
  const f=await fixture(),r=await f.post({mode:'single',kind,visual:'ai_post',headline:'Titre fictif'});expect(r.status).toBe(409);expect(await r.json()).toMatchObject({code:'image_consent_required'});expect(all('SELECT id FROM jobs WHERE project_id=?',f.pid)).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
 });
 it('jeu complet et alias imageV2 ne contournent pas le devis par l’ancienne route',async()=>{
- const f=await fixture();for(const body of [{mode:'set'},{mode:'single',kind:'scene',visual:'ai_image'},{mode:'single',kind:'ambiance',confirmation:true,approvedEstimateMicro:Number.MAX_SAFE_INTEGER}]){const r=await f.post(body);expect(r.status).toBe(409);expect((await r.json()).error).toMatch(/V2|Préparation/);}
+ const f=await fixture();for(const body of [{mode:'set'},{mode:'single',kind:'scene',visual:'ai_image'},{mode:'single',kind:'ambiance',confirmation:true,approvedEstimateMicro:Number.MAX_SAFE_INTEGER}]){const r=await f.post(body);expect(r.status).toBe(409);expect((await r.json()).error).toMatch(/onglet Images/);}
  expect(all('SELECT id FROM jobs WHERE project_id=?',f.pid)).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
 });
 it('un vrai jeton de génération V2 ne peut être relayé vers cette ancienne route',async()=>{
