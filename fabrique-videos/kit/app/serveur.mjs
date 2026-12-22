@@ -16,6 +16,7 @@ import {creerLicence, raisonEchec} from './licence.mjs';
 import {acheteurValide, pageFacture} from './facture.mjs';
 import {installer as installerAlertes} from './notifier.mjs';
 import {creerRecettes} from './coffre.mjs';
+import {contexte, AVEC_PIXABAY} from './contexte.mjs';
 import * as ACCES from './acces.mjs';
 import {creerPartout, identiteProprio, lienSuite, suiteSure} from './partout.mjs';
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -183,6 +184,12 @@ function sousVerrou(f, fn) {
 }
 const modifier = (c, f) => sousVerrou(path.join(dossier(c), 'etat.json'), () => { const e = lireEtat(c, true); const r = f(e); ecrire(c, e); return r; });
 const gouts = (p) => { try { return lireTexte(p).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)); } catch { return []; } };
+/** 3.33 : ses goûts, déjà lus, sont dans la consigne de chaque travail (avant : deux fichiers à ouvrir à chaque demande, souvent absents) */
+function texteGouts(c) {
+	const lu = (p) => { try { return lireTexte(p).replace(/^#.*$/gm, '').trim().slice(0, 12000); } catch { return ''; } };
+	const tous = lu(path.join(D, 'gouts.md')), ici = lu(path.join(dossier(c), 'gouts.md'));
+	return tous || ici ? [tous && `Pour toutes ses chaînes :\n${tous}`, ici && `Pour cette chaîne :\n${ici}`].filter(Boolean).join('\n') : 'Il n’a encore rien précisé.';
+}
 const nomDe = (c, e) => { const ch = e.chaine || {}; return ch.nom || ch.noms?.[ch.nom_choisi]?.nom || c.nom; };
 const nouvelId = () => 'd' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex');
 const corps = (req, max = 1e6) => req.corpsLu ? Promise.resolve(req.corpsLu) : new Promise((ok, ko) => { const b = []; let n = 0; req.on('data', (x) => { n += x.length; if (n > max) { ko(new Error('trop gros')); req.destroy(); } else b.push(x); }); req.on('end', () => ok(Buffer.concat(b))); });
@@ -450,7 +457,7 @@ const lancerCourt = (args, ms = 30000) => new Promise((ok) => { let fini = false
 // 10 minutes ; sans ces réglages, Claude la coupait au bout de 2 à 10 minutes et la laissait tourner « en arrière-plan », puis
 // finissait sans avoir écrit l'état : la carte disait « La voix n'a pas pu se faire » (propriétaire, 6 décembre 2026, après 2.86)
 const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT),
-	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', BASH_MAX_OUTPUT_LENGTH: '60000', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
 // 3.03 : sur Mac et Linux aussi, tout ce qu'il a lancé (le montage, la voix gratuite, le navigateur du rendu) : « Arrêter »
 // arrête vraiment le travail, au lieu de laisser une voix ou un montage tourner seuls après Claude
@@ -862,19 +869,22 @@ async function traiter(d, poste) {
 		if (refus3d) { modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (y) { y.statut = 'erreur'; y.reponse = refus3d; } }); journal('style en 3D impossible sur cet ordinateur : demande refusée avant le travail', d.compte, d.id, d.type); fermer(); return; } }
 	if (d.type === 'payer_voix' && Number(d.prix) === 0 && voixDirectePossible(d)) { await voixGratuiteDirecte(d, poste); fermer(); return; }
 	if (d.type === 'verifier_kit') { await verifierKitDirect(d, poste); fermer(); return; }
+	const styleD = styleDemande(d);   // 3.33 : les consignes et la fiche de ce style-là
 	const consigne = `Tu travailles en coulisses pour Clap : l'utilisateur ne voit pas ce que tu écris ici, il ne voit que la page. Traite UNE seule demande, exactement comme le dit CLAUDE.md, puis arrête-toi (pas de boucle avec attendre.py).
-1. Relis donnees/gouts.md et donnees/comptes/${d.compte}/gouts.md (s'ils existent) : ils passent avant tout.
+1. Les goûts de l'utilisateur passent avant tout. Les voici, déjà relus pour toi (n'ouvre pas les fichiers gouts.md) :
+${texteGouts(d.compte)}
 2. Fais le travail de la demande ci-dessous, dans le compte « ${d.compte} » : ajoute --compte ${d.compte} à chaque commande outils/etat.py. Utilise « ${PYN} » pour lancer les outils.
 3. Termine par : ${PYN} outils/etat.py --compte ${d.compte} faite ${d.id} "un mot court et clair pour l'utilisateur" — ou, si ça n'a pas marché : ${PYN} outils/etat.py --compte ${d.compte} erreur ${d.id} "explication simple et ce qu'il peut faire".
 Si tu as besoin de son avis ou d'un accord qu'il n'a pas déjà donné (une dépense en plus), ne dépense rien : pose ta question en une phrase dans le mot de fin ; il te répondra par la page.
-${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE + '\n' : ''}La demande : ${JSON.stringify(d)}`;
+
+${contexteDemande(d, styleD)}${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE + '\n' : ''}La demande : ${JSON.stringify(d)}`;
 	const debut = Date.now();
 	// 2.99 : une voix créée pendant ce travail (troupe, voix demandées) dit son étape à la barre, comme dans l'atelier
 	if (d.type === 'troupe_voix' || d.type === 'voix_gratuites') { poste.avVoix = avCreation(d.compte); try { fs.unlinkSync(poste.avVoix); } catch {} }
 	// 3.05 : une voix décrite pour une seule vidéo (gratuite ou ElevenLabs) : les voix créées pendant ce travail sont marquées pour elle
 	const pourVideo = d.video && (d.type === 'voix_gratuites' || d.type === 'dessiner_voix'), avant = new Set();
 	if (pourVideo) { const e0 = lire(d.compte); for (const x of [...(e0.voix_proposees || []), ...(e0.voix_dessinees || [])]) avant.add(x.id); }
-	poste.style = styleDemande(d);   // 3.33 : les consignes de ce style-là
+	poste.style = styleD;
 	const ctx = await claudeTache(consigne, d.id, poste, d.type);
 	// le compte Claude a travaillé : il est bien relié (ce qui s'était arrêté sur « compte à relier » repart une fois, tout seul)
 	if ((ctx.conso?.tours || 0) > 0 && !ctx.deconnecte && !ctx.introuvable) { chef.essaiRelier = false; chef.relierPas = 0; if (chef.aRelancer) { try { relancerApresCompte(); } catch (e) { journal('relance après le compte relié :', String(e)); } } }
@@ -1467,21 +1477,25 @@ function consigneStyle(style, dv) {
 function consigneRelecture(c, v, partiel, avant = []) {
 	const dv = `donnees/comptes/${c}/videos/${v.id}`;
 	const fiche = {id: v.id, titre: v.titre, style: v.style, categorie: v.categorie, duree: v.duree, publication: v.publication || null, faits: v.faits || null};
-	const libreV = CH.clapEstLibre(v.categorie) ? nomSujet(v.categorie, sujetsLibresValides(lire(c).sujets_libres)) : null;
+	const eC = lire(c), libresC = sujetsLibresValides(eC.sujets_libres), libreV = CH.clapEstLibre(v.categorie) ? nomSujet(v.categorie, libresC) : null;
+	// 3.33 : les petits fichiers de la vidéo sont donnés déjà lus : il ne lui reste que les images et le montage à ouvrir
+	const donne = (f) => { try { const t = lireTexte(path.join(dossier(c), 'videos', v.id, f)).trim(); return t && t.length <= 12000 ? `<fichier nom="${f}">\n${t}\n</fichier>\n` : ''; } catch { return ''; } };
 	const regle = libreV ? `Sujet libre écrit par l'utilisateur (« ${libreV} ») : les mêmes règles de sécurité que pour les 52 sujets (droits, santé, argent, faits divers récents, rien de sexuel ni d'humiliant ; recettes/categories.md). Ce qui les enfreint est bloquant.\n` : v.categorie && CH.CLAP_REGLES_SUJET[v.categorie] ? `Règle propre à son sujet (« ${CATEGORIES[v.categorie]?.[0] || v.categorie} », recettes/categories.md) : ${CH.CLAP_REGLES_SUJET[v.categorie]} Ce qui l'enfreint est bloquant.\n` : '';
 	return `Tu es le CONTRÔLEUR de Clap. Tu n'as pas fabriqué cette vidéo : un autre l'a faite, et elle peut partir seule sur les réseaux. Ton rôle : trouver toute erreur avant qu'un spectateur la voie. Tu ne corriges rien toi-même et tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
 La vidéo : ${dv}/ (compte « ${c} »). Sa fiche : ${JSON.stringify(fiche)}
-${consigneStyle(v.style, dv)}${regle}${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ${dv}/texte.txt.` : `À lire :
-- ${dv}/verification.json : le contrôle automatique déjà fait (durée, voix complète, pauses, écran noir, son). Ses problèmes sont déjà comptés : ne les répète pas.
+${consigneStyle(v.style, dv)}${regle}${partiel ? `La vidéo elle-même a déjà été contrôlée et validée ; seuls les textes de publication ont changé. Contrôle uniquement la publication (point 6 ci-dessous), en t'aidant de ce que dit la voix :\n${donne('texte.txt')}` : `À regarder et à lire :
 - ${dv}/controle/planche-*.jpg : une image par seconde de la vidéo, le temps écrit en jaune en haut à gauche. Regarde-les TOUTES, une par une.
-- ${dv}/texte.txt (ce que dit la voix), ${dv}/phrases.txt (le moment de chaque phrase), ${dv}/plans.tsx, ${dv}/config.json, ${dv}/pauses.json s'il existe.
-- donnees/gouts.md et donnees/comptes/${c}/gouts.md s'ils existent : les goûts de l'utilisateur sont des règles. Et dans donnees/comptes/${c}/etat.json : categories et ton_chaine.
+- ${dv}/plans.tsx (le montage), si tu as un doute sur une image.
+Déjà lus pour toi, juste en dessous (n'ouvre pas ces fichiers) : verification.json (le contrôle automatique déjà fait : durée, voix complète, pauses, écran noir, son ; ses problèmes sont déjà comptés, ne les répète pas), texte.txt (ce que dit la voix), phrases.txt (le moment de chaque phrase), config.json et, s'il y en a un, pauses.json.
+${['verification.json', 'texte.txt', 'phrases.txt', 'config.json', 'pauses.json'].map(donne).join('')}Les sujets de la chaîne : ${(eC.categories || []).map((x) => nomSujet(x, libresC)).join(', ') || 'aucun'}. Son ton : ${({tout_public: 'tout public (aucun gros mot)', piquant: 'piquant', decale: 'très décalé (gros mots et humour gênant permis, jamais rien de sexuellement explicite)'})[eC.ton_chaine] || 'tout public (aucun gros mot)'}.
+Les goûts de l'utilisateur sont des règles. Les voici, déjà relus pour toi (n'ouvre pas les fichiers gouts.md) :
+${texteGouts(c)}
 Cherche :
 1. Les faits : chaque chiffre, date, nom ou affirmation du texte et des images, vérifié par une recherche sur le web (deux sources sérieuses). Un fait faux, ou douteux présenté comme certain = bloquant.
 2. L'image : texte coupé ou qui sort de l'écran, texte qui en cache un autre (un titre posé sur une étiquette ou une enseigne), sous-titres qui cachent l'essentiel (une étiquette dans le bas de l'écran), titre et sous-titre qui disent les mêmes mots, dernière image qui ne reste pas 1,5 s après le dernier mot, faute d'orthographe dans un texte affiché, écran vide, image qui ne va pas avec ce que dit la voix à ce moment-là (compare le temps des planches avec phrases.txt), personnage ou objet coupé bizarrement, visage d'une personne réelle reconnaissable.
 3. Quiz et vrai ou faux : l'ouverture « Tu fais N/N ? » est là, et N est le vrai nombre de questions ; la bonne réponse n'est ni dite ni montrée avant la fin du compte à rebours ; chaque réponse donnée comme juste est juste ; chaque question (ou affirmation) se comprend seule, à la première lecture, par quelqu'un qui ne connaît pas le sujet : elle dit en clair de quoi elle parle et ce qu'elle demande. Une question qu'on ne comprend pas = bloquant (même si la corriger demande de changer les mots dits). Pareil pour l'explication donnée après chaque réponse : une vraie phrase, comprise seule par quelqu'un qui n'y connaît rien, sans mot de métier inexpliqué ni bout de phrase ; sinon = bloquant.
 4. Le texte. D'ABORD, avant toute recherche (« Clair d'abord », règle du propriétaire) : à partir de la vidéo seule (voix et planches), raconte-toi l'histoire en 3 phrases comme quelqu'un qui ne l'a jamais entendue : qui, ce qui s'est passé, où et quand, pourquoi c'était un problème ou un mystère, comment ça se dénoue, la fin. Un de ces points que la vidéo ne dit pas clairement, une étape sautée, un « il » ou « son » dont on ne sait pas de qui il parle, un mot qu'un inconnu ne comprend pas : bloquant (comme une question de quiz qu'on ne comprend pas, même si la corriger demande de changer les mots dits), avec la phrase à changer (même si tu connais l'histoire par ailleurs : seul compte ce que la vidéo dit). Puis : faute, phrase qu'on ne comprend pas, histoire qui sonne comme une dictée au lieu d'une vraie personne qui raconte à un ami (« a_regarder »), ton contraire aux goûts, aux catégories ou au ton de la chaîne, contenu interdit par CLAUDE.md (partie « Écrire »).
-5. Les 3 premières secondes (règles : recettes/accroche.md, la partie la plus importante de la vidéo ; planches des temps 0, 1 et 2 s). BLOQUANT, car le montage se corrige sans repayer la voix : à 0 s l'image ne montre pas déjà le sujet dont parle la première phrase (fond vide, logo, titre de chaîne, décor qui attend, élément encore en train d'apparaître depuis rien) ; aucun texte d'enjeu lisible à l'écran à 0 ou 1 s alors que le style en demande un (tous sauf sms, miniserie, objets, presentateur, dessinvie, où l'image parle seule) ; ce texte coupé, caché par les sous-titres, ou qui contredit la voix ; pour un jeu (quiz, vrai ou faux, émojis, intrus), la première question pas encore à l'écran à 3 s. CONSEIL (« a_regarder »), car l'accroche dite ne se change plus sans nouvelle voix : une accroche faible, vague ou sans élément concret, un verrou (2 à 5 s) qui ne relance pas. Puis la rétention, toujours un conseil : quelque chose de nouveau à l'écran toutes les 2 à 4 s ; le mot fort de chaque phrase se voit quand il est dit ; la logique d'écriture du style est suivie.`}
+5. Les 3 premières secondes (règles : recettes/accroche.md, la partie la plus importante de la vidéo ; planches des temps 0, 1 et 2 s). BLOQUANT, car le montage se corrige sans repayer la voix : à 0 s l'image ne montre pas déjà le sujet dont parle la première phrase (fond vide, logo, titre de chaîne, décor qui attend, élément encore en train d'apparaître depuis rien) ; aucun texte d'enjeu lisible à l'écran à 0 ou 1 s alors que le style en demande un (tous sauf sms, miniserie, objets, presentateur, dessinvie, où l'image parle seule) ; ce texte coupé, caché par les sous-titres, ou qui contredit la voix ; pour un jeu (quiz, vrai ou faux, émojis, intrus), la première question pas encore à l'écran à 3 s. CONSEIL (« a_regarder »), car l'accroche dite ne se change plus sans nouvelle voix : une accroche faible, vague ou sans élément concret, un verrou (2 à 5 s) qui ne relance pas. Puis la rétention, toujours un conseil : quelque chose de nouveau à l'écran toutes les 1,5 à 2 s ; le mot fort de chaque phrase se voit quand il est dit ; la logique d'écriture du style est suivie.`}
 6. La publication (si elle existe dans la fiche) : faute, titre qui promet autre chose que la vidéo, titre de plus de 100 caractères, plus de 5 hashtags, hashtags hors sujet.
 7. Les relances (règle du propriétaire, recettes/ecriture.md « Les relances ») : regarde la vidéo comme un spectateur qui fait défiler son fil. À quel moment aurais-tu décroché, et qu'est-ce qui t'aurait retenu ? Un passage de plus de 12 s (15 s pour une vidéo de plus de 90 s) où rien de neuf n'arrive (ni nouvelle question, ni « sauf que… », ni chiffre choc, ni retournement, ni l'élément suivant d'une liste ou d'un jeu), ou une relance qui redit ce qu'on savait déjà = bloquant, avec dans « correction » ce qui t'aurait retenu. Écris aussi dans le rapport « decroche » = {"seconde": la seconde où tu aurais décroché, ou null si tu serais resté jusqu'au bout, "pourquoi": "…", "ce_qui_retiendrait": "…"}.
 ${avant.length ? `C'EST UN CONTRÔLE APRÈS CORRECTION. Au contrôle précédent, ces problèmes ont été signalés :\n${avant.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}`).join('\n')}\nVérifie d'abord que chacun est corrigé (un problème pas corrigé reste « bloquant »). N'ajoute un problème nouveau que s'il est « bloquant » ; ne cherche pas de nouveaux détails.\n` : ''}SOIS INDULGENT : seules les vraies fautes sont « bloquant », c'est-à-dire ce qui ne doit pas être vu par un spectateur : un fait faux ou douteux présenté comme certain, un texte coupé, qui sort de l'écran ou en cache un autre, une faute d'orthographe dans un texte affiché ou dans la publication, un titre qui promet autre chose que la vidéo, un écran vide, une image qui contredit ce que dit la voix, une question ou une explication qu'on ne comprend pas, une réponse fausse, un contenu interdit, le visage reconnaissable d'une personne réelle (seule exception, dans une affaire criminelle : le vrai visage d'une personne condamnée définitivement pour les faits racontés, avec une image libre dont les crédits sont dans la description ; jamais une victime, un proche, un témoin, un mineur, une personne pas jugée ou acquittée, ni une image de télévision, de presse ou d'agence). Les fautes « BLOQUANT » du point 5 (les 3 premières secondes à l'image) le sont aussi. Tout le reste (rythme, goût, une image qu'on aurait pu choisir mieux, une accroche dite qu'on aurait pu rendre plus forte) est un conseil : « a_regarder ». Dans le doute, c'est un conseil.
@@ -3356,6 +3370,15 @@ function etatVoixLibre() {
 }
 const voixLibrePrete = () => { const f = json(FICHIER_VOIX_LIBRE, {}); return f.etat === 'prete' && f.moteur === MOTEUR_VOIX_LIBRE; };
 const reglagesDe = (c) => json(path.join(dossier(c), 'reglages.json'), json(path.join(D, 'reglages.json'), {}));
+/** 3.33 : la fiche de la chaîne et les recettes d'une demande, déjà lues (app/contexte.mjs) ; en panne, Claude les cherche lui-même */
+function contexteDemande(d, style) {
+	try {
+		const e = lire(d.compte), cle = (v, f) => !!process.env[v] || fs.existsSync(path.join(D, f)), pixabay = cle('PIXABAY_API_KEY', 'cle-pixabay.txt');
+		return contexte(d, e, {style, lire: (n) => RECETTES.texte(n), nom: nomDe({nom: null}, e), reglages: reglagesDe(d.compte), identite: json(path.join(dossier(d.compte), 'identite.json'), null),
+			outils: {cle_pixabay: pixabay, cle_elevenlabs: cle('ELEVENLABS_API_KEY', 'cle-elevenlabs.txt'), voix_gratuite: voixLibrePrete() ? 'prête' : 'pas installée'},
+			compat: {vaAvec: CH.clapVaAvec, sansSujet: CH.CLAP_SANS_SUJET, impossibles: [...(pixabay ? [] : AVEC_PIXABAY), ...[...STYLES_3D].filter(style3dImpossible)]}});
+	} catch (e) { journal('contexte de la demande :', String(e?.stack || e).slice(0, 400)); return ''; }
+}
 /** la voix de la chaîne est une voix gratuite (rien à payer) */
 const voixGratuite = (c) => reglagesDe(c).voix?.moteur === 'qwen';
 /** 3.10 « la mise à jour ne peut pas se faire car il installe le logiciel voix » (le propriétaire, chez une cliente, 9 décembre

@@ -53,7 +53,7 @@ export function desceller1(s, empreinte) { try { return ouvrirBloc(cleOrdi(empre
 /** 3.33 : « recettes/categories/<sujet>.md », la fiche d'UN sujet, tirée de recettes/categories.md : sa ligne, où chercher sa
  *  pépite, sa règle et les règles de tous les sujets. Écrire une vidéo ne demande plus de relire les 52. « libre » : les sujets
  *  que le client a écrits lui-même. Rend null pour un sujet inconnu. */
-export function ficheSujet(categories, id) {
+export function ficheSujet(categories, id, reperes = '') {
 	const parties = String(categories || '').split(/^(?=## )/m), partie = (titre) => (parties.find((p) => p.startsWith('## ' + titre)) || '');
 	const corps = (p) => p.split('\n').slice(1).join('\n').trim();
 	const communes = '## Les règles pour tous les sujets\n\n' + corps(partie('Les règles pour tous les sujets'));
@@ -68,9 +68,12 @@ export function ficheSujet(categories, id) {
 		let j = i + 1; while (j < L.length && /^ {2}\S/.test(L[j])) j++;
 		return [L[i].replace(/^- .*? : /, ''), ...L.slice(i + 1, j).map((x) => x.slice(2))].join('\n');
 	};
+	// ce qui a déjà cartonné sur ce sujet (recettes/reperes-thematiques.md) : la recherche de la carte de la demande part de là
+	const R = String(reperes || '').split('\n').find((l) => l.startsWith(`| \`${id}\` |`))?.split(' | ').map((x) => x.replace(/^\||\|$/g, '').trim());
+	const deja = R ? `## Ce qui a déjà cartonné (un point de départ pour la carte de la demande, jamais une preuve ni un chiffre à citer)\n\n${R[1]}. La forme qui marche : ${R[2]}. Demande : ${R[3]}.\n\n` : '';
 	const maj = (t) => t.replace(/^(\**)(\p{L})/u, (_, g, l) => g + l.toUpperCase()), pepite = entree(partie('Où chercher la pépite')), regle = entree(partie('Les règles, sujet par sujet'));
 	return `# ${nom} (\`${id}\`)\n\n${maj(quoi)}. Formes qui marchent : ${formes}. Musique composée : ${musique}.\n\n## Où chercher la pépite\n\n${maj(pepite)}\n\n`
-		+ `## La règle de ce sujet\n\n${regle ? maj(regle) : 'Aucune règle à lui : celles de tous les sujets, ci-dessous.'}\n\n${communes}\n`;
+		+ `## La règle de ce sujet\n\n${regle ? maj(regle) : 'Aucune règle à lui : celles de tous les sujets, ci-dessous.'}\n\n${deja}${communes}\n`;
 }
 
 /** Les recettes que Claude lit : en clair sur le disque (copie du vendeur), sinon dans recettes.clap (paquets vendus).
@@ -122,7 +125,7 @@ export function creerRecettes({RACINE, cle, modules, cleModule}) {
 		for (const n of normaliser(nom)) {
 			if (/(^|\/)\.\.(\/|$)/.test(n)) return null;
 			const sujet = n.match(/^recettes\/categories\/([a-z]+)(?::[^/]*)?\.md$/);   // « libre:peche » : un sujet écrit par le client
-			if (sujet) { const f = ficheSujet(texte('recettes/categories.md'), sujet[1]); if (f) return f; continue; }
+			if (sujet) { const f = ficheSujet(texte('recettes/categories.md'), sujet[1], texte('recettes/reperes-thematiques.md')); if (f) return f; continue; }
 			const m = n.match(/^modules\/([a-z0-9-]{2,40})\/consignes\.md$/);
 			if (m) { if (!modules().includes(m[1])) return null; const t = consignesModule(m[1]); if (t !== null) return t; continue; }
 			if (enClair()) { const t = lireClair(n); if (t !== null) return t; continue; }

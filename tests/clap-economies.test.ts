@@ -65,7 +65,7 @@ describe("les consignes à la carte", () => {
   });
   it("le serveur s'en sert pour chaque demande et pour la relecture", () => {
     expect(s).toContain("const C = neuf || type === 'juge' ? null : consignesPour(RECETTES.consignesClaude(), type, poste?.style || null);");
-    expect(s).toContain("poste.style = styleDemande(d);");
+    expect(s).toContain("const styleD = styleDemande(d);"); expect(s).toContain("poste.style = styleD;");
     expect(s).toMatch(/claudeTache\(consigne, d\.id, poste, d\.type\)/);
     expect(s).toMatch(/'controle-' \+ v\.id, poste, 'controle'\)/);
   });

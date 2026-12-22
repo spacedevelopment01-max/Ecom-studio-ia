@@ -39,12 +39,12 @@ print(json.dumps([c['sujets'][0]['sujet'], c['sujets'][0].get('thematique'), 'au
   });
   it("la recette dit ce qu'est une recherche, où lire les vues, et le nombre réaliste de sujets", () => {
     const R = lire("recettes/demande.md");
-    expect(R).toContain("Une recherche = une recherche sur le web\n   **ou** une page ouverte pour lire des vues");
+    expect(R).toContain("Une recherche = une recherche sur le web **ou** une page ouverte pour lire des vues");
     expect(R).toContain("`https://www.youtube.com/results?search_query=<les mots>`");
-    expect(R).toContain("Un nombre arrondi par la plateforme (« 1,4 million de vues ») est un\n   nombre lu");
+    expect(R).toContain("Un nombre arrondi par la plateforme (« 1,4 million de vues ») est un nombre lu");
     expect(R).toContain("(souvent 4 à 10 par thématique, 15 au plus)");
     expect(R).not.toContain("8 à 15 sujets par thématique");
-    expect(R).toContain("--fichier <ce\n   fichier>");
+    expect(R).toContain("--fichier <ce fichier>");
   });
 });
 
@@ -129,7 +129,7 @@ describe("Ce que le relecteur indépendant des 3 chaînes a trouvé", () => {
   it("la carte commence par les grands classiques et cherche au croisement des thématiques", () => {
     const R = lire("recettes/demande.md");
     expect(R).toContain("**Les grands classiques du genre d'abord**");
-    expect(R).toContain("**Une chaîne qui marie plusieurs thématiques cherche à\n   leur croisement**");
+    expect(R).toContain("**Une chaîne qui marie plusieurs thématiques cherche à leur croisement**");
   });
   it("un nom de chaîne se comprend seul et n'a pas de double sens", () => {
     expect(lire("CLAUDE.md")).toContain("un inconnu comprend de quoi parle la chaîne rien qu'en lisant le nom, sans explication, et aucun nom n'a de double sens");

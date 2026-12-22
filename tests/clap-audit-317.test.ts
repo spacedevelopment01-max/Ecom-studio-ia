@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
+const { ficheSujet } = await import(/* @vite-ignore */ path.resolve(import.meta.dirname, "../fabrique-videos/kit/app/coffre.mjs")) as { ficheSujet: (c: string, id: string, r?: string) => string | null };
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 const CH = new Function(lire("app/choix.js") + "\nreturn {CLAP_SUJETS, clapFamille};")();
@@ -13,8 +14,13 @@ describe("B. Les repères mondiaux, thématique par thématique", () => {
   it("chacune des 52 thématiques a sa ligne, et la recherche de la mise en route commence par là", () => {
     const ids: string[] = CH.CLAP_SUJETS.map((s: string[]) => s[0]);
     expect(ids.length).toBe(52);
-    for (const id of ids) expect(R, id).toContain("| `" + id + "` |");
-    expect(lire("recettes/demande.md")).toContain("**Lis d'abord `recettes/reperes-thematiques.md`**");
+    // 3.33 : la ligne de chaque sujet est dans sa fiche, donnée par l'outil « recette » (sans relire les 52)
+    for (const id of ids) {
+      const ligne = R.split("\n").find((l) => l.startsWith("| `" + id + "` |")); expect(ligne, id).toBeTruthy();
+      const fiche = ficheSujet(lire("recettes/categories.md"), id, R)!, [, quoi, forme, demande] = ligne!.slice(2, -2).split(" | ");
+      expect(fiche, id).toContain("## Ce qui a déjà cartonné"); for (const x of [quoi, forme, demande]) expect(fiche, id).toContain(x.trim());
+    }
+    expect(lire("recettes/demande.md")).toContain("**Lis d'abord la fiche de chaque thématique de la chaîne**");
   });
   it("aucun chiffre sans source : chaque ligne qui cite un chiffre a un lien, ou dit qu'il n'y en a pas", () => {
     for (const l of R.split("\n").filter((x) => /^\| `/.test(x))) {
@@ -90,7 +96,7 @@ describe("D et H. La fin nette, les hashtags YouTube, les séries reliées, les 
   });
   it("les 3 hashtags les plus précis en tête de la description, et les parties d'une série se renvoient l'une à l'autre", () => {
     expect(lire("CLAUDE.md")).toContain("dans `description`, les 3 hashtags les plus précis d'abord : YouTube les montre au-dessus du titre");
-    expect(lire("recettes/series.md")).toContain("**Relier les parties** (depuis 3.17)");
+    expect(lire("recettes/series.md")).toContain("**Relier les parties** : le `commentaire` de la partie k");
   });
   it("un texte trop long pour X, Threads ou Bluesky se coupe à la fin d'un mot", () => {
     const A = lire("app/auto.mjs");

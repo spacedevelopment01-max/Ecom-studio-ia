@@ -1,32 +1,17 @@
 # Ce qui cartonne dans le monde, thématique par thématique
 
-Relevé du 10 décembre 2026 (une trentaine de recherches sur le web : presse, Guinness, Wikipédia, pages de statistiques de
-chaînes). **Ce sont des points de départ pour la carte de la demande** (`recettes/demande.md`), jamais une preuve à elle
-seule : chaque idée garde sa propre `preuve`, trouvée par `outils/demande.py` et la recherche de la mise en route. Ni YouTube
-ni TikTok ne publient de classement par thème ; un chiffre ci-dessous vient de la source citée, rien de plus. « Pas de
-source » veut dire qu'aucun exemple chiffré n'a été trouvé : la carte de la demande cherche alors elle-même, et ne propose
-rien sans preuve. **Jamais un de ces chiffres dans une vidéo ni dans un texte pour le client** (ils servent à choisir, pas à
-raconter), et jamais le titre, le texte ou les images d'une de ces vidéos recopiés.
+Relevé du 10 décembre 2026 (une trentaine de recherches : presse, Guinness, Wikipédia, statistiques de chaînes). **Des points de départ pour la carte de la demande** (`recettes/demande.md`), jamais une preuve : chaque idée garde sa propre `preuve`. « Pas de source » veut dire qu'aucun exemple chiffré n'a été trouvé, pas que personne n'en veut. **Jamais un de ces chiffres dans une vidéo ni dans un texte pour le client**, et jamais le titre, le texte ou les images d'une de ces vidéos recopiés.
+
+La ligne d'un sujet est aussi dans sa fiche (`recettes/categories/<sujet>.md`, « Ce qui a déjà cartonné ») : c'est là qu'on la lit.
 
 ## Ce qui vaut pour toutes les thématiques
 
-- **Le modèle des vidéos courtes qui font le plus de vues sans visage : une question dès la première seconde, la réponse,
-  et la vidéo s'arrête dès qu'elle y a répondu.** Zack D. Films (environ 30 millions d'abonnés, uniquement des vidéos de 23
-  à 54 s, durée médiane 35 s) : « How Stitches Work », 253 millions de vues en 31 s
-  ([analyse](https://danielrusnok.substack.com/p/how-a-faceless-channel-engineered),
-  [statistiques](https://vidiq.com/youtube-stats/channel/@zackdfilms/videos/)). C'est la forme de base des styles
-  `dessin`, `reel`, `explique`, `pourquoi` et `savais` : jamais d'introduction, jamais de remplissage après la réponse.
-- **Les grandes chaînes de quiz, de peur, d'affaires criminelles et de comparaisons de tailles vivent surtout de vidéos
-  longues.** En vidéo courte, ce qui marche est plus serré : une seule scène, une seule affaire, un seul duel.
-- **Les sujets que le monde entier cherche le plus** (pages Wikipédia les plus lues depuis 2008, Fondation Wikimédia) : la
-  Seconde Guerre mondiale (196 M), la Première (156 M), Élisabeth II (253 M), Cristiano Ronaldo (209 M), Elon Musk
-  (197 M), Michael Jackson (168 M), Game of Thrones (166 M), Freddie Mercury (134 M)
-  ([Popular Science](https://www.popsci.com/technology/most-popular-wikipedia-entries/)).
-- **Le Short le plus vu au monde est un exploit sportif** : « BEST Duo Trick Shots » (@ColinAmazing), 3,68 milliards de vues
-  selon Guinness en septembre 2025 ([Guinness](https://www.guinnessworldrecords.com/world-records/771115-most-viewed-youtube-shorts-video)).
-- **Les faux faits font des vues et tuent les chaînes** : astuces, lois bizarres, « faits de psychologie », faits divers
-  inventés par IA sont dénoncés par la presse (AFP, RTBF). Chez Clap, chaque fait a ses deux sources : c'est ce qui permet
-  de reprendre ces sujets qui marchent sans tromper personne.
+- **Le modèle des vidéos courtes les plus vues sans visage : une question dès la première seconde, la réponse, et la vidéo s'arrête dès qu'elle y a répondu.** Zack D. Films (environ 30 millions d'abonnés, uniquement des vidéos de 23 à 54 s, durée médiane 35 s) : « How Stitches Work », 253 millions de vues en 31 s ([analyse](https://danielrusnok.substack.com/p/how-a-faceless-channel-engineered), [statistiques](https://vidiq.com/youtube-stats/channel/@zackdfilms/videos/)).
+- **Les grandes chaînes de quiz, de peur, d'affaires criminelles et de comparaisons de tailles vivent surtout de vidéos longues.** En vidéo courte, ce qui marche est plus serré : une seule scène, une seule affaire, un seul duel.
+- **Les sujets que le monde entier cherche le plus** (pages Wikipédia les plus lues depuis 2008) : la Seconde Guerre mondiale (196 M), la Première (156 M), Élisabeth II (253 M), Cristiano Ronaldo (209 M), Elon Musk (197 M), Michael Jackson (168 M), Game of Thrones (166 M), Freddie Mercury (134 M) ([Popular Science](https://www.popsci.com/technology/most-popular-wikipedia-entries/)).
+- **Le Short le plus vu au monde est un exploit sportif** : « BEST Duo Trick Shots » (@ColinAmazing), 3,68 milliards de vues selon Guinness en septembre 2025 ([Guinness](https://www.guinnessworldrecords.com/world-records/771115-most-viewed-youtube-shorts-video)).
+- **Les faux faits font des vues et tuent les chaînes** : astuces, lois bizarres, « faits de psychologie », faits divers inventés sont dénoncés par la presse (AFP, RTBF). Nos deux sources par fait permettent de reprendre ces sujets sans tromper personne.
+- **Une thématique de demande « de niche » ou « supposée »** ne passe jamais en tête du programme d'une chaîne neuve tant qu'une thématique « forte » de la même chaîne a encore des sujets prouvés.
 
 ## Histoire et passé
 
@@ -114,12 +99,3 @@ raconter), et jamais le titre, le texte ou les images d'une de ces vidéos recop
 | `records` | Guinness sur TikTok depuis 2019 ; la vidéo TikTok la plus vue (Zach King, 2,2 milliards) est un tour d'illusion | le record vu au moment où il tombe | forte |
 | `etsi` | « Et si la Terre s'arrêtait de tourner ? » est repris partout (Space.com, LiveScience) ; pas de chiffres vidéo | la conséquence vue de près, seconde par seconde | moyenne à forte (supposée) |
 | `explique` | le modèle reste Zack D. Films | question, réponse, fin | forte |
-
-## Comment s'en servir
-
-1. **À la mise en route**, pour chaque thématique de la chaîne, lis sa ligne avant la grande recherche : elle dit où chercher
-   d'abord (les sujets, la forme). Une ligne « pas de source » ne veut pas dire « pas de demande » : cherche, et ne garde que
-   ce que tu prouves.
-2. **La forme qui marche** guide l'angle et le style, jamais le sujet à elle seule (le sujet vient toujours de la carte).
-3. Une thématique de demande « de niche » ou « supposée » ne passe jamais en tête du programme d'une chaîne neuve tant qu'une
-   thématique « forte » de la même chaîne a encore des sujets prouvés.

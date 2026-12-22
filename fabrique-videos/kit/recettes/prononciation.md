@@ -1,12 +1,7 @@
 # Prononciation
 
-- Écrire les nombres en lettres dans `texte_joue.txt` (« dix-sept cent soixante et onze ») ; si `texte.txt` les a en chiffres,
-  les sous-titres les montrent tels quels ; `remplacements.json` ne sert que si `texte.txt` les a en lettres (ses mots de
-  gauche sont ceux de `texte.txt`, ponctuation comprise).
-- Certaines voix avalent la fin d'une année longue (« mille neuf cent soixante-huit » dit « mille neuf cent soixante ») :
-  `outils/verifier.py` signale tout nombre qui n'est pas entendu tel quel. Réécoute le passage ; s'il est faux, écris ce nombre
-  en chiffres (« 1968 ») dans `texte_joue.txt` avant de refaire la voix (qui se paie : demande l'accord, sauf en pilote).
-- Un mot mal prononcé s'écrit comme il se dit, dans `texte_joue.txt` seulement : « pet » → « pé », etc.
-- Les MAJUSCULES appuient un mot, mais font parfois écorcher les mots longs : seulement sur des mots courts.
-- Après chaque voix, lire `controle.txt` (transcription comparée au texte). Un mot manquant ou répété se signale ; on ne
-  refait qu'avec l'accord de l'utilisateur.
+- **Un mot mal prononcé s'écrit comme il se dit**, dans `texte_joue.txt` seulement (« pet » → « pé »). `texte.txt` garde la bonne orthographe : les sous-titres en viennent.
+- Les nombres : en lettres dans `texte_joue.txt` (« dix-sept cent soixante et onze »). Certaines voix avalent la fin d'une longue année ; `outils/verifier.py` signale tout nombre qui n'est pas entendu tel quel : réécoute le passage et, s'il est faux, écris ce nombre en chiffres (« 1968 ») avant de refaire la voix.
+- Les MAJUSCULES appuient un mot, mais font écorcher les mots longs : seulement sur des mots courts.
+- Après chaque voix, lis `controle.txt` (ce qu'on entend, comparé au texte). Un mot manquant ou répété : une voix gratuite se refait **une** fois ; une voix payée ne se refait qu'avec l'accord du client, dis-le-lui.
+- `remplacements.json` change un mot des sous-titres (à gauche, les mots de `texte.txt`, ponctuation comprise). Pour les nombres, il ne sert que si `texte.txt` les a en lettres : écrits en chiffres, les sous-titres les montrent tels quels.

@@ -1,14 +1,17 @@
-# Les formats qui marchent
+# Les formes d'écriture (le champ `format` d'une idée)
 
-1. **Histoire vraie et absurde** (le meilleur : une personne célèbre ridiculisée, souvent par des animaux ; les morts ridicules
-   de personnages célèbres ; « le pire / le plus dangereux »). 30 à 75 s. Faits vérifiés, chute vraie.
-2. **« Et si… »** : un vrai phénomène physique poussé à l'extrême (et si la gravité disparaissait 5 secondes ?). Compte à
-   rebours seconde par seconde ; chaque conséquence vraie ; humour sur les réactions. Éviter les scénarios déjà vus partout. En schémas animés : style `etsi` (`recettes/styles/etsi.md`).
-3. **Délire + vrai fait** (le style « Si un gorille prend un laxatif… ») : début complètement délirant à l'échelle de la planète,
-   puis « Mais alors, réellement ? » et un vrai fait encore plus fou que le délire. Ne jamais finir sur « il ne se passe rien ».
-4. **« Pourquoi… » gênant** : une question du corps que tout le monde se pose sans oser (pourquoi tu te réveilles avec la barre,
-   pourquoi elles sont dehors…). Réponse scientifique vérifiée, image qui suggère sans montrer, tutoiement.
-5. **Sketch au téléphone** : un seul personnage visible, l'autre entendu au téléphone (filtre téléphone), deux voix, on arrive
-   au milieu de la conversation. Dialogue ElevenLabs par morceaux de 7 répliques au plus.
+Le `format` dit en 2 à 4 mots **comment c'est raconté** ; le `style` dit à quoi ça ressemble. Une chaîne alterne les deux.
 
-Ce qui marche moins : l'histoire racontée comme un cours, les tops sans surprise, les sujets politiques.
+| format | ce que c'est | va bien avec les styles |
+|---|---|---|
+| Histoire vraie | un moment vrai qui bascule : une personne célèbre ridiculisée, un objet né d'une erreur, une affaire, un exploit. La chute est vraie. | `dessin`, `reel`, `histoire_ecran`, `dessinvie`, `presentateur`, `objets`, `dossier`, `decryptage`, `peur` |
+| Et si… | un vrai phénomène poussé à l'extrême, conséquence après conséquence, chacune vraie ; jamais le scénario déjà vu partout, jamais « il ne se passerait rien » | `etsi`, `cheztoi`, `chiffres` |
+| Délire et vrai fait | un début délirant qui se voit comme tel, puis un vrai fait encore plus fou que le délire | `bonhommes`, `dessin` |
+| Pourquoi… | une question que tout le monde se pose, même gênante, et sa réponse vérifiée ; l'image suggère sans montrer | `lepourquoi`, `motion`, `dessin`, `bonhommes` |
+| Jeu | le spectateur joue avant d'avoir la réponse | `quiz`, `vraifaux`, `emojis`, `intrus`, `pixels`, `preferes`, `illusion` |
+| Classement, face-à-face | on attend le numéro 1 ou le vainqueur | `top`, `duel`, `chiffres`, `course` |
+| Tour du monde | un pays, un lieu après l'autre | `chaquepays`, `carte` |
+| Sketch | une scène de tous les jours qui dérape | `sms`, `miniserie`, `expression`, `pov` |
+| Astuce | un geste utile, montré | `astuce`, `avantapres` |
+
+Marche mal partout : l'histoire racontée comme un cours, le classement sans surprise.
