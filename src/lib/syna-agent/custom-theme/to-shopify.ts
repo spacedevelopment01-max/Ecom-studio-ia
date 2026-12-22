@@ -51,6 +51,8 @@ export type ExportInput = {
   site?: Pick<TenueSite, "phone" | "address" | "hours" | "area"> & Partial<Pick<TenueSite, "addressDiscreet" | "email">> & Partial<Pick<TenueSite, "biens" | "carte" | "vitrine" | "legal" | "nom">>;
   /** Extension du fichier d'un média de la bibliothèque (« jpg », « png »), ou null s'il n'existe plus. */
   assetExt: (assetId: string) => string | null;
+  /** Taille d'une image de la bibliothèque : sa place est gardée avant qu'elle n'arrive. */
+  assetSize?: (assetId: string) => { width: number; height: number } | null;
   /** Texte de bouton ou de lien → clé de page (les liens écrits pour la marque, comme dans l'aperçu). */
   linkMap: Record<string, string>;
   /** Logo de la marque (média de la bibliothèque), s'il existe. */
@@ -325,6 +327,16 @@ const CARD = (limit: string, source: string) => `<div class="tn-cartes">{%- for 
 /** La marque vouvoie-t-elle ? (les quelques phrases que la boutique ajoute suivent la voix de la section) */
 const vous = (html: string) => /\b(?:votre|vos|vous)\b/i.test(strip(html)) && !/\b(?:ton|ta|tes|toi)\b/i.test(strip(html));
 
+/** Son nom ou son logo en tête du site : un clic ramène à l'accueil, et la place du logo est gardée avant qu'il n'arrive. */
+function nomEnTete(html: string, c: Ctx): string {
+  const id = c.input.logoAssetId, ext = id ? c.input.assetExt(id) : null, f = `tn-logo.${ext}`, t = id && ext ? c.input.assetSize?.(id) : null;
+  if (id && ext) c.files[f] = id;
+  return html.replace(/(<span class="tn-nom lg">)([\s\S]*?)(<\/span>)/, (_m, ouvre: string, dedans: string, ferme: string, ou: number) => {
+    const nom = ext ? `<img src="{{ '${f}' | asset_url }}" alt="${attr(c.input.name)}"${t ? ` width="${t.width}" height="${t.height}"` : ""} loading="eager">` : dedans;
+    return `${ouvre}${/<a\b(?:(?!<\/a>)[\s\S])*$/.test(html.slice(0, ou)) ? nom : `<a class="tn-accueil" href="{{ routes.root_url }}">${nom}</a>`}${ferme}`;
+  });
+}
+
 /** Sections qui montrent des données de la boutique : l'exemple laisse la place aux vraies données, lues en direct. */
 function live(c: Ctx, html: string, root: string | null): string {
   let out = html;
@@ -439,7 +451,8 @@ function live(c: Ctx, html: string, root: string | null): string {
   // précision, le tiroir perdait ici ses produits à ajouter avant d'être converti.)
   if (/\sdata-tn-panier(?![\w-])/.test(out)) {
     const button = strip(/<a class="tn-bt"[^>]*>([\s\S]*?)<\/a>/.exec(out)?.[1] ?? "Passer commande"), total = strip(/<div class="tn-total"><span>([\s\S]*?)<\/span>/.exec(out)?.[1] ?? "Total");
-    out = out.replace(/<div class="tn-lignes" data-tn-lignes>[\s\S]*?<a class="tn-bt"[^>]*>[\s\S]*?<\/a>/, `{%- if cart.item_count == 0 -%}<div class="tn-recap"><p class="tn-vide">${v ? "Votre" : "Ton"} panier est vide.</p><a class="tn-bt" href="{{ routes.all_products_collection_url }}">Voir la boutique</a>{%- else -%}${lignes}<div class="tn-recap">${seuil}<form class="tn-enveloppe" action="{{ routes.cart_url }}" method="post"><div class="tn-total"><span>${total}</span><span class="tn-prix-t">{{ cart.total_price | money }}</span></div><button class="tn-bt" type="submit" name="checkout">${button}</button>{%- if additional_checkout_buttons -%}<div class="tn-rapide">{{ content_for_additional_checkout_buttons }}</div>{%- endif -%}</form>{%- endif -%}`);
+    // Le récapitulatif se ferme dans chacun des deux cas : la vérification officielle de Shopify refuse une balise ouverte ici et fermée ailleurs.
+    out = out.replace(/<div class="tn-lignes" data-tn-lignes>[\s\S]*?<a class="tn-bt"[^>]*>[\s\S]*?<\/a>((?:(?!<\/?(?:div|section)\b)[\s\S])*)(<\/div>)?/, (_m, reste: string, fin = "") => `{%- if cart.item_count == 0 -%}<div class="tn-recap"><p class="tn-vide">${v ? "Votre" : "Ton"} panier est vide.</p><a class="tn-bt" href="{{ routes.all_products_collection_url }}">Voir la boutique</a>${fin ? reste + fin : ""}{%- else -%}${lignes}<div class="tn-recap">${seuil}<form class="tn-enveloppe" action="{{ routes.cart_url }}" method="post"><div class="tn-total"><span>${total}</span><span class="tn-prix-t">{{ cart.total_price | money }}</span></div><button class="tn-bt" type="submit" name="checkout">${button}</button>{%- if additional_checkout_buttons -%}<div class="tn-rapide">{{ content_for_additional_checkout_buttons }}</div>{%- endif -%}</form>${fin ? reste + fin : ""}{%- endif -%}${fin ? "" : reste}`);
   }
   // Tiroir de panier : il s'ouvre par un lien vers lui (« #tn-panier-cote », posé sur le panier de l'en-tête) et se ferme par
   // un lien ; les produits à ajouter sont ceux du catalogue qui ne sont pas déjà dans le panier.
@@ -471,10 +484,10 @@ function live(c: Ctx, html: string, root: string | null): string {
     // La loupe mène à la vraie recherche de la boutique.
     out = out.replace(/<button type="button" class="tn-e-ic"([^>]*)>([\s\S]*?)<\/button>/, `<a class="tn-e-ic" href="{{ routes.search_url }}"$1>$2</a>`);
     out = out.replace(/<button type="button" class="tn-pan"([^>]*)>([\s\S]*?)<span>0<\/span>([\s\S]*?)<\/button>/, `<a class="tn-pan" href="{{ routes.cart_url }}"$1>$2<span>{{ cart.item_count }}</span>$3</a>`);
-    if (c.input.logoAssetId) { const ext = c.input.assetExt(c.input.logoAssetId); if (ext) { const f = `tn-logo.${ext}`; c.files[f] = c.input.logoAssetId; out = out.replace(/(<span class="tn-nom lg">)[\s\S]*?(<\/span>)/, `$1<img src="{{ '${f}' | asset_url }}" alt="${attr(c.input.name)}" loading="eager">$2`); } }
+    out = nomEnTete(out, c);
   }
   // En-tête d'une page d'arrivée (coque propre à la page) : le logo s'il existe, comme l'en-tête du site.
-  if (root === "tn-entete-arrivee" && c.input.logoAssetId) { const ext = c.input.assetExt(c.input.logoAssetId); if (ext) { const f = `tn-logo.${ext}`; c.files[f] = c.input.logoAssetId; out = out.replace(/(<span class="tn-nom lg">)[\s\S]*?(<\/span>)/, `$1<img src="{{ '${f}' | asset_url }}" alt="${attr(c.input.name)}" loading="eager">$2`); } }
+  if (root === "tn-entete-arrivee") out = nomEnTete(out, c);
   // Recherche de la page introuvable : un vrai champ.
   out = out.replace(/<div class="tn-champ"><span>([^<]*)<\/span>(<svg[\s\S]*?<\/svg>)<\/div>/, (_m, label: string, svg: string) => `<form class="tn-champ" action="{{ routes.search_url }}" method="get" role="search"><input type="search" name="q" placeholder="${attr(label)}" aria-label="${attr(label)}"><button type="submit" aria-label="Chercher">${svg}</button></form>`);
   return out;
@@ -483,6 +496,8 @@ function live(c: Ctx, html: string, root: string | null): string {
 /** Règles ajoutées pour la boutique : vrais champs et vrais boutons, à l'image de ceux de l'aperçu. */
 const SHOP_CSS = `.ctw .tn form.tn-enveloppe{display:contents}
 .ctw .tn button.tn-bt{appearance:none;-webkit-appearance:none;font-family:var(--f-ui)}
+.ctw .tn .tn-nom img{height:auto}
+.ctw .tn-entete .tn-nom a{pointer-events:auto;display:inline-block}
 .ctw .tn-achat button.tn-bt,.ctw .tn-panier button.tn-bt{display:block;width:100%}
 .ctw .tn button.tn-bt[disabled]{opacity:.45;cursor:default}
 .ctw .tn .tn-choix{display:block;width:100%;margin-top:16px;padding:13px 14px;background:none;border:1.5px solid var(--tn-encre);border-radius:var(--tn-arrondi,0);font:inherit;color:inherit}

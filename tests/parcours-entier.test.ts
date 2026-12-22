@@ -294,6 +294,25 @@ describe("le parcours entier d'un client", async () => {
     await tousSesOnglets("son site validé");
   }, 300_000);
 
+  it("son site part où il veut : un fichier complet pour Shopify, WooCommerce et PrestaShop, avec ses vraies pages et ses vrais prix", async () => {
+    const { GET } = await import("@/app/api/projects/[id]/theme/export/route"), { strFromU8, unzipSync } = await import("fflate"), pid = projetDuFil(cid)!;
+    const version = j().delivery!.versionId;
+    jeton.token = ouvrirSaSession(user.id);
+    try {
+      for (const [platform, attendu] of [["shopify", /(^|\/)layout\/theme\.liquid$/], ["woocommerce", /(^|\/)style\.css$/], ["prestashop", /(^|\/)config\/theme\.yml$/]] as const) {
+        const r = await fr(() => GET(new Request(`https://studio.test/api/projects/${pid}/theme/export?version=${version}&platform=${platform}`), { params: Promise.resolve({ id: pid }) } as never));
+        expect(r.status, `${platform} : ${r.status >= 400 ? (await r.clone().text()).slice(0, 700) : ""}`).toBe(200);
+        const files = unzipSync(new Uint8Array(await r.arrayBuffer())), noms = Object.keys(files);
+        expect(noms.some((n) => attendu.test(n)), `${platform} : ${noms.slice(0, 20).join(", ")}`).toBe(true);
+        const textes = noms.filter((n) => /\.(liquid|json|php|html|tpl|css|csv|xml|yml)$/.test(n)).map((n) => strFromU8(files[n])).join("\n");
+        expect(textes, platform).toContain("Alcôve");
+        expect(textes, `${platform} : son prix, celui de son catalogue`).toMatch(/\b690(?:[.,]00)?\b|\b69000\b/);
+        // Le contrôle du Studio (dont la vérification officielle de Shopify) n'a plus rien à y reprendre ; seule une vraie boutique dira le reste.
+        expect(r.headers.get("X-ES-Verdict"), `${platform} : ${one<{ f: string }>("SELECT feedback f FROM quality_checks WHERE project_id=? AND deliverable='cms_export_v2' ORDER BY rowid DESC LIMIT 1", pid)?.f.split(" ; ").filter((x) => !/réglage modifiable|non mesuré/.test(x)).join(" ; ")}`).toBe("PROVISIONAL");
+      }
+    } finally { jeton.token = ""; }
+  }, 300_000);
+
   it("ses publications : le plan, les images sur une carte, puis le calendrier", async () => {
     const plan = await fauxPlanDePublications("Alcôve terracotta", "690 €"), pid = projetDuFil(cid)!;
     try {

@@ -101,7 +101,7 @@ describe("le site : les textes écrits page par page", () => {
     const fs = await import("node:fs");
     const src = fs.readFileSync("src/lib/syna-agent/custom-theme/brand.ts", "utf8");
     expect(src).toMatch(/appelDesTextesDUnePage = [^\n]*promptKey: "syna-custom-page-1"/);
-    expect(src).toMatch(/llmJson\(appelDesTextesDUnePage\([^\n]*PageWriteSchema, \{ strict: true \}\)/);
+    expect(src).toMatch(/demander\(appelDesTextesDUnePage\([^\n]*PageWriteSchema, \{ strict: true \}\)/);
   });
 });
 

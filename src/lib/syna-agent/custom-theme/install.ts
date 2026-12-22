@@ -101,6 +101,7 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
       // Vente directe : ce que le catalogue sait de plus (genre, prix de comparaison, « dès », versions).
       vitrine: tenueVitrine(projectId) },
     assetExt: (id) => { const a = getAsset(id); return a && a.project_id === projectId ? EXT[a.mime] ?? null : null; },
+    assetSize: (id) => { const a = getAsset(id); return a && a.project_id === projectId && a.width && a.height ? { width: a.width, height: a.height } : null; },
     linkMap: linkMap(t), logoAssetId: p.brand?.logo?.assetId ?? null, dropMissing: o.dropMissing, manquesRetires: manquesRetires(projectId), base,
     offres: saisies && remises ? { ...saisies, remisesConfirmees: remises.ok } : saisies,
   });

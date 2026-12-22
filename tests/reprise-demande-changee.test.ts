@@ -27,9 +27,9 @@ describe("reprise d'une tâche : une étape changée devient une nouvelle action
     expect(llm).toContain("operation.usageKey = `${operation.usageKey}~${String(operation.requestHash).slice(0, 12)}`;");
     for (const f of ["src/lib/syna-agent/custom-theme/tools.ts", "src/lib/syna-agent/custom-theme/brand.ts"]) {
       const src = fs.readFileSync(f, "utf8");
-      const appels = (src.match(/llmJson\(\{ /g) ?? []).length;
+      const appels = (src.match(/(?:llmJson|demander)\(\{ (?!\.\.\.call)/g) ?? []).length;
       expect(appels, f).toBeGreaterThan(0);
-      expect((src.match(/llmJson\(\{ nouvelleSiChangee: true, /g) ?? []).length, f).toBe(appels);
+      expect((src.match(/(?:llmJson|demander)\(\{ nouvelleSiChangee: true, /g) ?? []).length, f).toBe(appels);
     }
   });
 

@@ -334,7 +334,7 @@ describe("SINA — les faits du client dans son site", async () => {
     const snap = await fr(() => projectSnapshot(c.ctx));
     expect(snap).toMatch(/Site : créé par toi, version \d+, 4 pages \(Accueil, Prestations, Réserver, Informations légales\), pas encore validé\./);
     expect(snap).not.toMatch(/Parcours Pilote|Changements déjà faits|custom_theme_brouillon/);
-    expect(snap).toContain("choix_simple = photos du client d'abord");
+    expect(snap).toContain("choix simple = photos du client d'abord");
   });
 
   it("budget atteint juste après une création payée : SINA dit sans IA ce qui est fait, puis la carte du budget s'affiche", async () => {
