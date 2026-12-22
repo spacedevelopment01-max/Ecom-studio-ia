@@ -17,7 +17,7 @@ export function remaining(elapsedMs: number, progress: number, estimate: Estimat
   let rem: number | null = null;
   if (est != null) {
     const base = est - elapsedMs;
-    if (base <= 0 && (byRate == null || byRate <= 0)) return elapsedMs > est * 1.5 ? { kind: "longer" } : { kind: "almost" };
+    if (base <= 0 && (byRate == null || byRate <= 0)) return elapsedMs > est * 1.5 || p < 0.5 ? { kind: "longer" } : { kind: "almost" };
     rem = byRate != null ? (Math.max(base, 0) + byRate) / 2 : Math.max(base, 0);
   } else if (byRate != null) rem = byRate;
   if (rem == null) return { kind: "unknown" };

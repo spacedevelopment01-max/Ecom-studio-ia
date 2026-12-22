@@ -50,7 +50,7 @@ type BlogData = {
   trashCount: number;
   access: { allowed: boolean; admin: boolean; plan: PlanId | null; reason: string | null };
   shopify: boolean;
-  site: { apercu: boolean; heberge: boolean; enLigne: boolean };
+  site: { apercu: boolean; existe: boolean; heberge: boolean; enLigne: boolean };
   ai: boolean;
   links: { title: string; url: string; kind: string }[];
 };
@@ -450,7 +450,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
     }
   };
 
-  const visible = a.status === "published" || (!!data.site.heberge && a.status === "ready");
+  const visible = a.status === "published" || a.status === "ready";
   /** Site hébergé par le Studio : l'article y paraît, ou s'en retire, et le site public est remis à jour aussitôt. */
   const surMonSite = async (montrer: boolean, avecLesAutres = false) => {
     if (publishing) return;
@@ -460,7 +460,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
       if (dirty && !(await save())) return;
       const r = await api<{ article: Article; enLigne: boolean; url?: string | null }>(`/api/projects/${id}/blog/${a.id}/site`, { body: { visible: montrer, avecLesAutres } });
       setA(r.article); await onChanged();
-      toast("ok", !montrer ? t("L'article n'est plus sur votre site.", "The post is no longer on your site.") : r.enLigne ? t("L'article est en ligne sur votre site.", "The post is live on your site.") : t("L'article est prêt : il paraîtra dès que votre site sera en ligne.", "The post is ready: it will appear as soon as your site is live."));
+      toast("ok", !montrer ? t("L'article n'est plus sur votre site.", "The post is no longer on your site.") : !data.site.heberge ? t("L'article est visible sur l'aperçu de votre site.", "The post now shows on your site preview.") : r.enLigne ? t("L'article est en ligne sur votre site.", "The post is live on your site.") : t("L'article est prêt : il paraîtra dès que votre site sera en ligne.", "The post is ready: it will appear as soon as your site is live."));
     } catch (e) {
       const x = e as Error & { code?: string };
       if (x.code === "autres_changements" && window.confirm(`${x.message} ${t("Tout mettre en ligne maintenant ?", "Put everything live now?")}`)) { setPublishing(null); return void surMonSite(montrer, true); }
@@ -634,7 +634,11 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
                 )}
               </>
             ) : (
-              <p className="text-xs text-muted">{t("Connectez votre boutique Shopify dans l'onglet Connexions pour publier en un clic, ou exportez l'article ci-dessous.", "Connect your Shopify store in the Connections tab to publish in one click, or export the post below.")}</p>
+              <>
+                {data.site.existe && <Button variant="signal" icon={<Eye className="size-4" />} loading={publishing === "live"} disabled={!!publishing || visible} onClick={() => void surMonSite(true)} data-blog-montrer>{visible ? t("Visible sur l'aperçu de votre site", "Shown on your site preview") : t("Montrer sur l'aperçu de mon site", "Show on my site preview")}</Button>}
+                {visible && !online && <Button variant="ghost" size="sm" loading={publishing === "draft"} disabled={!!publishing} onClick={() => void surMonSite(false)} data-blog-retirer>{t("Retirer de l'aperçu", "Remove from preview")}</Button>}
+                <p className="text-xs text-muted">{t("Pour vos visiteurs, l'article part avec Shopify (à brancher dans Connexions) ou avec un des fichiers ci-dessous.", "For your visitors, the post goes out through Shopify (connect it in Connections) or one of the files below.")}</p>
+              </>
             )}
           </div>
 

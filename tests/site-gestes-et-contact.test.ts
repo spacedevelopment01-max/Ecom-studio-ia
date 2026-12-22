@@ -32,3 +32,18 @@ describe("page Contact et journal du site de SINA", () => {
     expect(src).toMatch(/const large = zoneL >= 960/);
   });
 });
+
+describe("Dispositions d'une section", () => {
+  it("portent un nom court, sans doublon ni capitales de consigne", async () => {
+    const { dispositionsNommees } = await import("@/lib/syna-agent/custom-theme/edition"), { TENUE_SECTIONS } = await import("@/lib/syna-agent/custom-theme/tenue");
+    for (const s of TENUE_SECTIONS) {
+      const noms = dispositionsNommees(s.constructions).map((c) => c.titre);
+      expect(new Set(noms).size, s.id).toBe(noms.length);
+      for (const n of noms) { expect(n.length, n).toBeLessThan(110); expect(n).not.toMatch(/\p{Lu}{3,}/u); }
+    }
+  });
+  it("cliquer sur une section entière propose aussi ses photos", async () => {
+    const src = (await import("node:fs")).readFileSync("src/components/studio/site-edition-panneaux.tsx", "utf8");
+    expect(src).toContain("{!d.path && section && <PhotosDeSection");
+  });
+});
