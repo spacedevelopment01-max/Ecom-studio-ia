@@ -807,7 +807,7 @@ export function routeFor(spec: ThemeSpec, pathname: string, search: URLSearchPar
     return { template: t, status: 200, handle: page.handle };
   }
   m = p.match(/^\/policies\/([^/]+)$/);
-  if (m) return { template: "page", status: 200, handle: `policy:${m[1]}` };
+  if (m) return !spec.templates["404"] || (spec.store.policies ?? []).some((p) => p.handle === m![1]) ? { template: "page", status: 200, handle: `policy:${m[1]}` } : { template: "404", status: 404 };
   // Les vrais articles du client (contenus/articles.ts) : une adresse inconnue n'affiche jamais une page vide.
   m = p.match(/^\/blogs\/[^/]+\/([^/]+)$/);
   if (m && spec.store.articles) return spec.store.articles.some((a) => a.handle === m![1]) ? { template: "article", status: 200, handle: m[1] } : { template: "404", status: 404 };

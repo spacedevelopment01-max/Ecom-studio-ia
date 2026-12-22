@@ -13,6 +13,8 @@ describe("temps restant", () => {
     expect(remaining(40_000, 0.5, est)).toEqual({ kind: "remaining", ms: 30_000 });
     expect(remaining(59_000, 0.99, est).kind).toBe("almost");
     expect(remaining(120_000, 1, est).kind).toBe("longer");
+    // Rien n'a avancé : jamais « presque terminé ».
+    expect(remaining(67_000, 0, est).kind).toBe("longer");
     // Sans repère : d'après le rythme, sinon inconnu (jamais de chiffre inventé).
     expect(remaining(20_000, 0.25, null)).toEqual({ kind: "remaining", ms: 60_000 });
     expect(remaining(2_000, 0, null).kind).toBe("unknown");
