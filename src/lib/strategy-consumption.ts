@@ -4,7 +4,7 @@ import { one } from './db';
 import { HttpError } from "./auth";
 /** Strategy provenance for one execution. A concurrent activation never relabels acquired content. */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { activeStrategy, defaultStrategy, serviceAvecAngleDeSina, serviceStrategyProject, communicationStrategy, recordStrategyContent, strategyContext, strategyContextFor, strategyInputsCurrent, assertStrategyPreparationCurrent } from './marketing-strategy';
+import { activeStrategy, defaultStrategy, serviceAvecAngleDeSina, serviceStrategyProject, communicationStrategy, strategieDeCommunication, recordStrategyContent, strategyContext, strategyContextFor, strategyInputsCurrent, assertStrategyPreparationCurrent } from './marketing-strategy';
 
 type Selection = NonNullable<ReturnType<typeof activeStrategy>>;
 export type StrategyStamp = Pick<Selection, 'id' | 'version' | 'angleId' | 'inputDigest'>;
@@ -81,7 +81,7 @@ export function serviceSiteScope(projectId:string){const s=scope.getStore();retu
 export function withCommunicationStrategy<T>(projectId:string,fn:()=>T,options:{angleId?:string;strategyId?:string}={}):T {
  if(!serviceStrategyProject(projectId)){if(options.angleId&&strategySelection(projectId)?.angleId!==options.angleId)throw new HttpError(409,"Cet angle diffère de la stratégie du produit. Préparez sa transition avant génération.","strategy_changed");return withStrategyScope(projectId,fn);}
  const inherited=scope.getStore();
- const selected=options.angleId||options.strategyId?communicationStrategy(projectId,options):inherited?.projectId===projectId&&inherited.selection?inherited.selection:communicationStrategy(projectId);
+ const selected=options.angleId||options.strategyId?communicationStrategy(projectId,options):inherited?.projectId===projectId&&inherited.selection?inherited.selection:strategieDeCommunication(projectId);
  return withStrategyScope(projectId,fn,selected);
 }
 export function contentStrategy(projectId:string,module:string,contentId:string){
@@ -108,7 +108,7 @@ export function jobStrategy(projectId:string,type:string,payload:any,executing=f
  const requested=payload?.angleId??payload?.request?.angleId;
  const inherited=strategySelection(projectId);
  if(!requested&&!executing&&inherited)return inherited;
- return communicationStrategy(projectId,{...(executing&&payload?.strategyVersion?{strategyId:payload.strategyVersion}:requested?{angleId:requested}:{})});
+ return strategieDeCommunication(projectId,{...(executing&&payload?.strategyVersion?{strategyId:payload.strategyVersion}:requested?{angleId:requested}:{})});
 }
 
 /** Preserve provenance across manual editing without requiring new spending rights or current facts. */

@@ -95,6 +95,24 @@ export function communicationStrategy(projectId:string,options:{angleId?:string;
  if(!sameStrategyInputs(s.inputDigest,loadProject(projectId)))throw new HttpError(409,'Les informations ont changé. Réconciliez cet angle avant de créer une nouvelle communication ; les versions acquises sont conservées.','strategy_inputs_stale');
  return s;
 }
+/**
+ * Une entreprise de services qui a choisi de se passer d'angle : sa communication se fait sur sa marque et sa fiche, comme son
+ * site. Avant, le Studio lui laissait ce choix puis refusait de préparer la moindre publication (22 décembre 2026).
+ */
+export const communicationSansAngle = (projectId: string): boolean => serviceStrategyProject(projectId) && !activeStrategy(projectId) && sansAngleChoisi(projectId);
+/** La stratégie d'une communication ; `null` quand le client a dit s'en passer. Tant qu'il n'a rien choisi, le choix lui est demandé. */
+export function strategieDeCommunication(projectId: string, options: { angleId?: string; strategyId?: string } = {}): ActiveStrategy | null {
+  return !options.angleId && !options.strategyId && communicationSansAngle(projectId) ? null : communicationStrategy(projectId, options);
+}
+/** Il ne veut plus d'angle : celui du moment n'est plus suivi. Ses versions et l'historique restent, et ce qui est déjà créé garde le sien. */
+export function retirerLAngle(projectId: string): void {
+  schema();
+  tx(() => {
+    if (one("SELECT id FROM posts WHERE project_id=? AND status='publishing' LIMIT 1", projectId))
+      throw new HttpError(409, "Une publication est en cours d’envoi. Attendez son résultat avant de changer d’angle.", "strategy_publication_in_flight");
+    run("DELETE FROM marketing_strategy_active WHERE project_id=?", projectId);
+  });
+}
 export const currentStrategyInputDigest = (projectId: string): string =>
   inputDigest(loadProject(projectId));
 /** Empreinte enregistrée encore valable (règle v2 : seuls les changements de l'offre périment un angle, pas les faits). */
@@ -449,6 +467,7 @@ export function getStrategyState(projectId: string): StrategyState {
     angles,
     active,
     usedAngleIds,
+    sansAngle: !active && sansAngleChoisi(projectId),
     missingQuestions: a.missingQuestions,
     recommendation: angles.length&&!a.missingQuestions.length?stored.recommendation??null:null,
     legacyAngles: ready?[]:json<MarketingAngle[]>(set?.angles_json,[]),
@@ -1063,6 +1082,8 @@ function angleDeReference(projectId:string,module:string,contentId:string,publis
     // The native scheduler still verifies the real content hash, rights, claims and media before sending.
     if(legacy?.approved_at&&(legacy.engine!=='v2'||legacy.approved_hash&&legacy.approved_hash===legacy.content_hash)&&(!first||legacy.created_at<first))return 'libre';
    }
+   // Créée sans angle, à sa demande : elle n'en dépend pas, tant qu'il n'en choisit pas un.
+   if(row&&!row.strategy_id&&communicationSansAngle(projectId))return 'libre';
    if(!row?.strategy_id)throw new HttpError(409,'Cette communication doit être relue et rattachée explicitement à un angle autorisé avant production ou envoi.','strategy_content_unaligned');
    return communicationStrategy(projectId,{strategyId:row.strategy_id});
   }
@@ -1121,8 +1142,8 @@ export function publicationsHorsAngle(projectId: string, seule?: string): Map<st
 export function confirmerPublication(projectId: string, postId: string): void {
   schema();
   if (!contentExists(projectId, "post", postId)) throw new HttpError(404, "Contenu introuvable.");
-  const s = serviceStrategyProject(projectId) ? communicationStrategy(projectId) : activeStrategy(projectId);
-  if (!s) return;
+  const s = serviceStrategyProject(projectId) ? strategieDeCommunication(projectId) : activeStrategy(projectId);
+  if (!s) { if (serviceStrategyProject(projectId)) recordStrategyContent(projectId, "post", postId, { strategy: null, protected: true }); return; }
   if (serviceStrategyProject(projectId)) recordStrategyContent(projectId, "post", postId, { strategy: s, protected: true });
   run("INSERT OR REPLACE INTO marketing_strategy_reviews VALUES(?,?,?,?,?,?)", projectId, "post", postId, s.id, serviceStrategyProject(projectId) ? s.inputDigest : currentStrategyInputDigest(projectId), contentFingerprint(projectId, "post", postId));
 }
@@ -1144,7 +1165,8 @@ export function reviewServiceCommunication(projectId:string,module:string,conten
   return;
  }
  schema();const row=one<{strategy_id:string|null}>('SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module=? AND content_id=?',projectId,module,contentId);
- const s=communicationStrategy(projectId,row?.strategy_id?{strategyId:row.strategy_id}:{angleId});
+ const s=strategieDeCommunication(projectId,row?.strategy_id?{strategyId:row.strategy_id}:{angleId});
+ if(!s){if(!contentExists(projectId,module,contentId))throw new HttpError(404,'Contenu introuvable.');recordStrategyContent(projectId,module,contentId,{strategy:null,protected:true});return;}
  if(module==='post'){
   const media=one<{media:string}>('SELECT media FROM posts WHERE project_id=? AND id=?',projectId,contentId);
   for(const aid of json<string[]>(media?.media??'[]',[])){const asset=one<{angle_id:string|null;input_digest:string}>("SELECT angle_id,input_digest FROM marketing_strategy_contents WHERE project_id=? AND module='asset' AND content_id=?",projectId,aid);if(asset?.angle_id&&(asset.angle_id!==s.angleId||asset.input_digest!==s.inputDigest))throw new HttpError(409,'Un média dépend d’un autre angle ou d’anciennes informations. Reprenez le média de cet angle avant d’approuver.','strategy_media_unaligned');}

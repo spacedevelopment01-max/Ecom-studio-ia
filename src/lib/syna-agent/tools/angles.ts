@@ -20,6 +20,8 @@ import { ficheDesAngles } from "../angles-v2/consignes";
 import { explicationDesAngles } from "../angles-v2/explication";
 import { coutProbableTu } from "../../ai/budget-pct";
 import { loadProject } from "../../projects";
+import { retirerLAngle } from "../../marketing-strategy";
+import { rouvrir } from "../verrous";
 
 /** Sa marque est prête : validée avec SINA, ou déjà là dans un projet qui existait avant elle. */
 const marquePrete = (projectId: string | null, j: ReturnType<typeof journeyOf>): boolean => j.steps[3]?.status === "done" || (acquis(j, 3) && !!projectId && !!loadProject(projectId).brand?.name);
@@ -106,15 +108,25 @@ const explainTool: AgentTool<Record<string, never>> = {
 
 const skipTool: AgentTool<{ mots: string }> = {
   name: "angles.passer", module: "stratégie", kind: "write", needsProject: true,
-  description: "Angles (gratuit) : il ne veut pas d'angle. Enregistre son choix (mots = ses mots exacts) ; tu continues avec sa marque seule ; il pourra les demander plus tard. Jamais à sa place.",
+  description: "Angles (gratuit) : il ne veut pas d'angle, ou plus de celui choisi. Enregistre son choix (mots = ses mots exacts) ; tu continues avec sa marque seule ; il pourra les demander plus tard. Jamais à sa place.",
   args: z.object({ mots: z.string().min(2).max(500) }).strict(),
   run: (ctx, a) => {
     if (!anglesV2Allume()) return { ok: false, summary: L("Cette façon de passer les angles n'est pas encore ouverte.", "Not available yet."), internal: true };
-    project(ctx);
-    const j = journeyOf(ctx.conversationId);
+    const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!marquePrete(ctx.projectId, j)) return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
-    if (j.angleChoice) return { ok: false, summary: L("Un angle est déjà choisi : il reste celui de ton projet.", "An angle is already chosen."), hint: "Pour ne plus en avoir, le client doit le demander ; ne passe pas l'étape d'office." };
-    updateJourney(ctx.conversationId, (x) => { x.sansAngle = { at: Date.now(), mots: a.mots.trim() }; setStep(x, 4, "skipped"); if (x.steps[5]?.status !== "done") setStep(x, 5, "todo"); });
+    // Il en avait choisi un et n'en veut plus : ses mots, tels quels, rouvrent l'étape ; l'angle n'est plus suivi nulle part.
+    const avant = j.angleChoice ? j.angles?.list.find((x) => x.id === j.angleChoice!.id)?.title ?? j.angleChoice.id : null;
+    if (avant) {
+      const r = rouvrir(ctx.conversationId, "angle", a.mots);
+      if (!r.ok) return { ok: false, internal: true, summary: r.raison };
+      retirerLAngle(p.id);
+    }
+    updateJourney(ctx.conversationId, (x) => { x.sansAngle = { at: Date.now(), mots: a.mots.trim() }; x.angleChoice = undefined; setStep(x, 4, "skipped"); if (x.steps[5]?.status !== "done") setStep(x, 5, "todo"); });
+    if (avant) return {
+      ok: true, summary: L(`C'est noté : plus d'angle marketing. « ${avant} » n'est plus suivi ; je continue avec ta marque seule.`, "Noted: no marketing angle any more."),
+      hint: "Ce qui est déjà fait (son site, ses publications) garde les mots écrits pour cette clientèle : dis-le-lui en une phrase et propose de relire ce qui s'adressait à elle. Ses stratégies restent gardées : il peut en reprendre une quand il veut.",
+      changes: [{ module: "stratégie", object: L("angle marketing", "marketing angle"), summary: L(`« ${avant} » retiré, à la demande du client`, "removed, at the client's request"), before: avant, after: { sansAngle: true }, verified: !journeyOf(ctx.conversationId).angleChoice }],
+    };
     return {
       ok: true, summary: L("C'est noté : pas d'angle marketing pour l'instant. Je continue avec ta marque seule, et tu pourras me demander tes angles quand tu veux.", "Noted: no marketing angle for now."),
       changes: [{ module: "stratégie", object: L("angles marketing", "marketing angles"), summary: L("pas d'angle, à la demande du client", "no angle, at the client's request"), after: { sansAngle: true }, verified: journeyOf(ctx.conversationId).steps[4]?.status === "skipped" }],

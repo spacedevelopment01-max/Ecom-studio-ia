@@ -125,6 +125,8 @@ export type StrategyState = {
   authorizedAngles?: MarketingAngle[];
   research?: { status: "understanding_required" | "research_required" | "research_ready" | "ready" | "partial" | "stale"; message: string; sourceCount: number; simulation: boolean; job?: {id:string;status:string;progress:number;message:string} | null };
   usedAngleIds: AngleId[];
+  /** Il a choisi, avec SINA, de se passer d'angle. */
+  sansAngle?: boolean;
   active: ActiveStrategy | null;
   missingQuestions: { key: string; question: string }[];
   recommendation: { angleId: AngleId; reason: string } | null;
