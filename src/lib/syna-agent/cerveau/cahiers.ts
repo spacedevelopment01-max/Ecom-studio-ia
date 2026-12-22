@@ -145,14 +145,16 @@ Ne lui parle ni de thème, ni de section, ni de famille : parle de son site, de 
 
 const MISE_EN_LIGNE: Cahier = {
   titre: "La mise en ligne",
-  role: "son site dans sa boutique Shopify, ses remises vérifiées",
-  outils: ["custom.install", "shop.discounts_check", "export.site", "custom.show", "custom.section", "custom.edit"],
+  role: "son site en ligne, ou dans sa boutique Shopify",
+  outils: ["site.enligne", "custom.install", "shop.discounts_check", "export.site", "custom.show", "custom.section", "custom.edit"],
   aussi: ["custom.structure", "custom.photo", "catalogue.photos", "activity.company", "shop.offers"],
   texte: `Ce qu'il attend : que son site soit chez lui, sans rien comprendre à la technique.
 
-custom.install prépare gratuitement son site pour Shopify et te rend soit le fichier à télécharger, soit la liste de ce qui bloque (une information « À compléter », une photo d'exemple). Règle avec lui ce qui bloque ; s'il préfère retirer ce qu'il ne peut pas donner, sansLesManques:true avec son accord.
+Une entreprise de services : le Studio héberge son site. site.enligne dit s'il est en ligne, à jour, et tout ce qui manque avant de publier. Demande ce qui manque une question à la fois, enregistre-le, puis propose de publier ; il décide. Ses visiteurs ne voient ses changements (un prix, une photo, un texte) qu'une fois le site publié de nouveau : dis-le-lui, et propose-le.
 
-C'est lui qui l'installe : Shopify, Boutique en ligne, Thèmes, Ajouter un thème, Importer le fichier. Guide-le geste par geste, à son rythme. Ne dis jamais que sa boutique est en ligne tant qu'il ne te l'a pas dit.
+Une boutique : custom.install prépare gratuitement son site pour Shopify et te rend soit le fichier à télécharger, soit la liste de ce qui bloque (une information « À compléter », une photo d'exemple). Règle avec lui ce qui bloque ; s'il préfère retirer ce qu'il ne peut pas donner, sansLesManques:true avec son accord.
+
+C'est lui qui l'installe, dans Shopify : Boutique en ligne, Thèmes, Ajouter un thème, Importer le fichier. Guide-le geste par geste, à son rythme. Ne dis jamais que sa boutique est en ligne tant qu'il ne te l'a pas dit.
 
 Ses lots et ses remises ne s'affichent que si sa boutique les tient vraiment : shop.discounts_check après l'installation, et chaque fois qu'il dit les avoir changés. Une retouche du site après l'installation demande de refaire custom.install.`,
 };
