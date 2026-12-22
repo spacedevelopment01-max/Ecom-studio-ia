@@ -8,8 +8,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { dit, fournisseur, geste, type Script } from "./sina-cerveau-fournisseur";
 import { fausseIA, fauxPlanDePublications, fauxSite, fr, projetDuFil, travailler } from "./parcours-client";
 import { campaignCopy, campaignVerdict } from "./publication-fixtures";
+import { ongletsEnPanne, ouvrirSaSession } from "./onglets-repondent";
 
 process.env.STUDIO_SYNA_AGENT = "1";
+/** Son navigateur : sa session ouverte, pour que chaque onglet se lise comme chez lui. */
+const jeton = vi.hoisted(() => ({ token: "" }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "ecs_session" && jeton.token ? { value: jeton.token } : undefined), set: () => undefined, delete: () => undefined }), headers: async () => new Headers({ host: "studio.test" }) }));
 /** Le rédacteur de ses articles, joué (`fauxBlog`) ; tout autre appel suit son chemin ordinaire. */
 const redacteur = vi.hoisted(() => ({ json: null as null | ((c: { task: string; prompt?: string }) => Promise<unknown>) }));
 vi.mock("@/lib/ai/llm", async (vrai) => { const m = await vrai<{ llmConfigured: () => boolean; llmJson: (...a: unknown[]) => Promise<unknown> }>(); return { ...m, llmConfigured: () => !!redacteur.json || m.llmConfigured(), llmJson: async (c: { task: string; prompt?: string }, ...reste: unknown[]) => (await redacteur.json?.(c)) ?? m.llmJson(c, ...reste) }; });
@@ -68,6 +72,8 @@ describe("le parcours entier d'un client", async () => {
     return { f, r: fin, faites, carte: p };
   }
 
+  /** Il ouvre tous ses onglets, l'un après l'autre : chacun répond, à cette étape de sa création. */
+  const tousSesOnglets = async (quand: string) => { jeton.token ||= ouvrirSaSession(user.id); try { expect(await fr(() => ongletsEnPanne(projetDuFil(cid)!, "products")), quand).toEqual([]); } finally { jeton.token = ""; } };
   beforeAll(async () => { ia = await fausseIA("Alcôve"); user = await account(true); cid = ((await fr(() => openThread(user, null))) as any).conversationId; });
   afterAll(() => ia.remettre());
 
@@ -88,7 +94,8 @@ describe("le parcours entier d'un client", async () => {
     const v = await vue();
     expect(v.run.status).toBe("waiting_confirmation");
     expect(all("SELECT id FROM jobs WHERE project_id=? AND type<>'syna.agent'", projetDuFil(cid)!)).toHaveLength(0);
-  }, 120_000);
+    await tousSesOnglets("à peine arrivée");
+  }, 300_000);
 
   it("ses noms, ses esquisses, ses logos finis, puis ses planches : chacun arrive tout seul, SINA reprend à chaque fois", async () => {
     // Un seul accord pour toute l'étape : les noms d'abord.
@@ -114,7 +121,8 @@ describe("le parcours entier d'un client", async () => {
     expect(j().identities!.list.map((x) => [x.key, x.name, !!x.board!.planche?.image])).toEqual([["A", "Alcôve", true], ["B", "Alcôve", true]]);
     // Son nom, partagé par toutes ses planches, n'est ni « en double » ni remis en cause : rien à reprendre, rien à repayer.
     expect(j().identities!.issues).toEqual([]);
-  }, 180_000);
+    await tousSesOnglets("devant ses planches");
+  }, 300_000);
 
   it("devant ses planches, il change d'avis : rien ne se perd, rien ne repart de zéro, et chaque prix est dit avant", async () => {
     const [a0, b0] = j().identities!.list;
@@ -165,7 +173,8 @@ describe("le parcours entier d'un client", async () => {
     expect((await vue()).journey.brandKit).toBeTruthy();
     await dire("Je valide ma marque", [[geste("brand_kit_validate")], [dit("Ta marque est validée. Avant ton site, on peut chercher à qui parler en premier.")]]);
     expect(j().steps[3]).toMatchObject({ status: "done" });
-  }, 240_000);
+    await tousSesOnglets("sa marque validée");
+  }, 300_000);
 
   it("ses trois angles : expliqués avant tout prix, faits sur une carte, et celui qu'il prend devient le fil conducteur", async () => {
     const explique = await dire("Oui, dis-moi à qui parler", [
@@ -182,7 +191,8 @@ describe("le parcours entier d'un client", async () => {
     await dire("Je choisis le refuge", [[geste("angles_choose", { angleId: "strategie-1" })], [dit("C'est noté : un coin à soi. On prépare maintenant ton activité.")]]);
     expect(j().steps[4]).toMatchObject({ status: "done" });
     expect(JSON.stringify(activeStrategy(projetDuFil(cid)!))).toMatch(/refuge/);
-  }, 120_000);
+    await tousSesOnglets("son angle choisi");
+  }, 300_000);
 
   it("son activité : ses mots remplissent tout, ses photos vont sur son produit, il valide", async () => {
     await dire("D'accord, on fait mon activité", [
@@ -204,7 +214,8 @@ describe("le parcours entier d'un client", async () => {
     expect(v.journey.activity.gaps).toEqual([]);
     await dire("Je valide mon activité", [[geste("activity_validate")], [dit("C'est validé. Pour ton site : qu'est-ce qu'on doit ressentir en arrivant ? Et as-tu des avis, des preuves à montrer ?")]]);
     expect(j().steps[5]).toMatchObject({ status: "done" });
-  }, 120_000);
+    await tousSesOnglets("son activité remplie");
+  }, 300_000);
 
   it("son site : conçu, monté, regardé et comparé en une fois, sur une seule carte", async () => {
     const site = await fauxSite("Alcôve terracotta");
@@ -218,7 +229,8 @@ describe("le parcours entier d'un client", async () => {
       expect(c.faites.filter((x) => x.erreur)).toEqual([]);
       expect(j().steps[6]).toMatchObject({ status: "review" });
     } finally { site.remettre(); }
-  }, 240_000);
+    await tousSesOnglets("son site devant elle");
+  }, 300_000);
 
   it("trois versions du même site : il en garde une en le disant, change d'avis, et ses textes restent", async () => {
     const S = await import("@/lib/syna-agent/custom-theme/theme"), pid = projetDuFil(cid)!;
@@ -279,7 +291,8 @@ describe("le parcours entier d'un client", async () => {
     const v = await vue();
     expect(v.parcours.delivery).toMatchObject({ versionId: expect.any(String) });
     expect(Object.entries(j().steps).filter(([, x]) => !["done", "skipped"].includes((x as any).status))).toEqual([]);
-  }, 120_000);
+    await tousSesOnglets("son site validé");
+  }, 300_000);
 
   it("ses publications : le plan, les images sur une carte, puis le calendrier", async () => {
     const plan = await fauxPlanDePublications("Alcôve terracotta", "690 €"), pid = projetDuFil(cid)!;
@@ -303,7 +316,8 @@ describe("le parcours entier d'un client", async () => {
     expect(all<any>("SELECT status FROM posts WHERE project_id=?", pid).filter((x) => x.status !== "approved")).toEqual([]);
     const { readCalendar } = await import("@/lib/syna-agent/calendar"), cases = readCalendar(pid)!.entries;
     expect(cases.filter((x) => x.kind === "publication").length).toBeGreaterThanOrEqual(3);
-  }, 240_000);
+    await tousSesOnglets("ses publications programmées");
+  }, 300_000);
 
   it("ses publicités : une par type de client, sur une carte ; il les valide", async () => {
     const pid = projetDuFil(cid)!;
@@ -333,7 +347,8 @@ describe("le parcours entier d'un client", async () => {
     expect(resultats(v.f)).toMatch(/Le dossier Instagram et Facebook/);
     expect(j().steps[10]).toMatchObject({ status: "done" });
     expect(one<{ status: string }>("SELECT status FROM campaigns WHERE id=?", campagne.id)!.status).toBe("ready");
-  }, 240_000);
+    await tousSesOnglets("ses publicités prêtes");
+  }, 300_000);
 
   it("un article : elle propose des sujets, il en choisit un, elle l'écrit et le montre sur son site quand il le dit", async () => {
     const pid = projetDuFil(cid)!, { fauxBlog } = await import("./parcours-client"), b = fauxBlog("Alcôve", "690 €");
@@ -354,7 +369,8 @@ describe("le parcours entier d'un client", async () => {
       const d = await confirmer([[dit("Il est prêt : tu le vois sur l'aperçu de ton site.")]]);
       if (process.env.PARCOURS) console.log(resultats(d.f, true).slice(0, 3000), art().status, art().verdict);
     } finally { redacteur.json = null; }
-  }, 240_000);
+    await tousSesOnglets("son article publié");
+  }, 300_000);
 
   it("son prix change : sa fiche, son site et ses publications suivent, sur une seule carte", async () => {
     const pid = projetDuFil(cid)!, [produit] = listProducts(pid);
@@ -411,6 +427,7 @@ describe("le parcours entier d'un client", async () => {
     expect(post().status).toBe("approved");
     const { readCalendar } = await import("@/lib/syna-agent/calendar");
     expect(readCalendar(pid)!.entries.find((x) => x.ref === post().id)!.assetIds).toEqual([neuve]);
-  }, 120_000);
+    await tousSesOnglets("son prix changé");
+  }, 300_000);
   void one;
 });

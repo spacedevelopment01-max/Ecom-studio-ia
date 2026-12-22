@@ -23,6 +23,7 @@ import { useT } from "../../i18n";
 import { useProject } from "../project-context";
 import { JobProgress, SectionTitle, useActive } from "../common";
 import { useBudgetPct } from "../../billing-client";
+import { CommunicationAngleSelector, useCommunicationAngle } from "../communication-angle";
 import { AnimatePost } from "../animate-post";
 import { StyleGallery } from "../style-gallery";
 import dynamic from "next/dynamic";
@@ -110,6 +111,7 @@ export function AdCreatives() {
     offer: string;
     audience: string;
   } | null>(null);
+  const [angleId, setAngleId] = useCommunicationAngle();
   const [derive, setDerive] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<{
@@ -122,7 +124,7 @@ export function AdCreatives() {
   const operation = useRef<string | null>(null);
   useEffect(() => {
     operation.current = null;
-  }, [form?.count, form?.aspect, form?.offer, form?.audience]);
+  }, [form?.count, form?.aspect, form?.offer, form?.audience, angleId]);
   useEffect(() => {
     if (!form) {
       setQuote(null);
@@ -169,6 +171,7 @@ export function AdCreatives() {
         {
           body: {
             action: "generate",
+            angleId,
             operationId:
               operation.current ?? (operation.current = crypto.randomUUID()),
             approvedEstimateMicro: quote.estimateMicro,
@@ -497,6 +500,7 @@ export function AdCreatives() {
       >
         {form && (
           <div className="grid gap-4">
+            <CommunicationAngleSelector value={angleId} onChange={setAngleId} />
             <Field
               label={t(
                 "Nombre d'images différentes",

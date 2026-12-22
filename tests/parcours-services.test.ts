@@ -7,8 +7,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { dit, fournisseur, geste, type Script } from "./sina-cerveau-fournisseur";
 import { fausseIA, fauxSiteServices, fr, projetDuFil, travailler } from "./parcours-client";
+import { ongletsEnPanne, ouvrirSaSession } from "./onglets-repondent";
 
 process.env.STUDIO_SYNA_AGENT = "1";
+/** Son navigateur : sa session ouverte, pour que chaque onglet se lise comme chez lui. */
+const jeton = vi.hoisted(() => ({ token: "" }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "ecs_session" && jeton.token ? { value: jeton.token } : undefined), set: () => undefined, delete: () => undefined }), headers: async () => new Headers({ host: "studio.test" }) }));
 
 describe("le parcours entier d'une entreprise de services", async () => {
   const { all, one } = await import("@/lib/db");
@@ -35,6 +39,8 @@ describe("le parcours entier d'une entreprise de services", async () => {
   const dire = async (texte: string, script: Script) => { const f = fournisseur(script), r = await fr(() => submitMessage(user, cid, { requestId: `services-${++n}`, text: texte })); return suite(f, r.id, script, texte); };
   const confirmer = async (script: Script) => { const p = await laCarte(), v = await vue(); expect(p, "une carte attend").toBeTruthy(); const f = fournisseur(script); await fr(() => decidePending(user, cid, { pendingId: p.id, approve: true })); return { ...(await suite(f, v.run.id, script, `Confirmer « ${p.tool} »`)), carte: p }; };
 
+  /** Il ouvre tous ses onglets, l'un après l'autre : chacun répond, à cette étape de sa création. */
+  const tousSesOnglets = async (quand: string) => { jeton.token ||= ouvrirSaSession(user.id); try { expect(await fr(() => ongletsEnPanne(pid(), "services")), quand).toEqual([]); } finally { jeton.token = ""; } };
   beforeAll(async () => { vi.stubEnv("SITES_DOMAIN", "sites.test"); vi.stubEnv("APP_URL", "https://studio.test"); ia = await fausseIA("Alcôve", { phrase: "un plombier qui répare les fuites et refait les salles de bain à domicile", court: "la plomberie", produits: ["Réparation de fuites", "rénovation de salles de bain"], appel: "devis", images: ["robinet en laiton", "carrelage clair", "caisse à outils ouverte", "tuyau de cuivre", "serviette pliée", "lumière du matin"] }); user = await account(true); cid = ((await fr(() => openThread(user, null))) as any).conversationId; });
   afterAll(() => { ia.remettre(); vi.unstubAllEnvs(); });
 
@@ -57,7 +63,8 @@ describe("le parcours entier d'une entreprise de services", async () => {
     await dire("Je valide ma marque", [[geste("brand_kit_validate")], [dit("Validée. Je t'explique à quoi sert un angle ?")]]);
     await dire("Non, pas d'angle marketing", [[geste("angles_passer", { mots: "Non, pas d'angle marketing" })], [dit("Entendu : ta marque et tes prestations suffisent.")]]);
     expect(j().steps[4]).toMatchObject({ status: "skipped" });
-  }, 240_000);
+    await tousSesOnglets("sa marque choisie");
+  }, 300_000);
 
   it("ses prestations et ses coordonnées, dites en une phrase, remplissent son activité", async () => {
     await dire("On fait mon activité. Recherche et réparation de fuite, 90 €, une heure. Rénovation de salle de bain, sur devis. Marc Delaunay, 14 rue des Tanneurs, 69007 Lyon, 04 65 71 00 12, bonjour@alcove.example, du lundi au vendredi de 8 h à 18 h. Médiateur : Médiation Conso, 10 rue des Essais, 75000 Paris, mediation.example.", [
@@ -72,7 +79,8 @@ describe("le parcours entier d'une entreprise de services", async () => {
     expect((await vue()).journey.activity.gaps).toEqual([]);
     await dire("Oui, valide", [[geste("activity_validate")], [dit("C'est validé. Pour ton site : qu'est-ce qu'on doit ressentir en arrivant ? As-tu des avis, des photos de chantiers, une assurance décennale ?")]]);
     expect(j().steps[5]).toMatchObject({ status: "done" });
-  }, 120_000);
+    await tousSesOnglets("son activité remplie");
+  }, 300_000);
 
   it("son site : créé, une version gardée, ses informations légales données, et validé", async () => {
     const site = await fauxSiteServices("Une fuite, une salle de bain");
@@ -101,7 +109,8 @@ describe("le parcours entier d'une entreprise de services", async () => {
     expect(I.resteMaintenant(pid())).toEqual([]);
     const { checks } = await import("@/lib/syna-agent/impact");
     expect(checks(pid()).map((x) => x.zone)).not.toContain("site");
-  }, 240_000);
+    await tousSesOnglets("son site validé");
+  }, 300_000);
   const page = async (chemin = "/") => { const { studioAddress } = await import("@/lib/sites/store"), { serveSite } = await import("@/lib/sites/serve"), host = studioAddress(pid())!.hostname; return withAccessScope({ kind: "http" }, async () => (await serveSite(new Request(`https://${host}${chemin}`, { headers: { host } }), host, chemin)).text()); };
 
   it("en ligne : ce que seul le Studio peut donner est dit comme tel ; une fois là, tout le monde voit son site", async () => {
@@ -125,7 +134,8 @@ describe("le parcours entier d'une entreprise de services", async () => {
     const formulaire = /<form[\s\S]*?<\/form>/.exec(await page(lien("Demander un devis")!))![0];
     for (const c of ["prestation", "ville", "name", "phone"]) expect(formulaire, c).toContain(`name="contact[${c}]"`);
     expect(formulaire).not.toMatch(/type="email"/);
-  }, 240_000);
+    await tousSesOnglets("son site en ligne");
+  }, 300_000);
 
   it("sa première demande arrive : SINA la lit, prépare la réponse et le devis ; il envoie lui-même", async () => {
     const { studioAddress } = await import("@/lib/sites/store"), { serveSite } = await import("@/lib/sites/serve"), { siteRequests } = await import("@/lib/sites/requests"), host = studioAddress(pid())!.hostname;
@@ -160,7 +170,8 @@ describe("le parcours entier d'une entreprise de services", async () => {
     const { suivi } = await import("@/lib/gestion/modele");
     expect(suivi(devis().valeur, devis().valeur.date).total).toBe(9000);
     expect(devis().valeur.lignes.every((l) => l.tva === 0)).toBe(true);
-  }, 240_000);
+    await tousSesOnglets("sa première demande");
+  }, 300_000);
 
   it("son prix change : sa prestation, son site et tout ce qui le cite ; ses visiteurs le voient dès qu'il republie", async () => {
     const services = loadProject(pid()).services.services as any[], fuite = services.find((x) => /fuite/.test(x.name));
@@ -187,7 +198,8 @@ describe("le parcours entier d'une entreprise de services", async () => {
     const lu = await fr(() => ({ ...Object.fromEntries((["blog", "social", "advertising", "seo", "video"] as const).map((x) => [x, brainContext(loadProject(pid()), x)])), fiche: clientFacts(journeyOf(cid)) }) as Record<string, string>);
     if (process.env.PARCOURS) for (const [k, v] of Object.entries(lu)) console.log(`CE QUE LIT ${k}\n${v}`);
     for (const [k, v] of Object.entries(lu)) { expect(v, k).not.toMatch(/90 €|syna\.|"base":/); if (k !== "fiche") expect(v, k).toContain("110 €"); }
-  }, 240_000);
+    await tousSesOnglets("son prix changé");
+  }, 300_000);
 
   it("« que dois-je faire aujourd'hui ? » : elle part de ce qui est vrai", async () => {
     const r = await dire("Que dois-je faire aujourd'hui ?", [[geste("demandes_lire"), geste("gestion_lire")], [dit("Réponds à Camille, puis émets son devis.")]]);
