@@ -16,7 +16,8 @@ import { withIllustrations } from "./illustrations";
  */
 export function managedSections(spec: ThemeSpec, projectId: string): Map<string, "carte" | "realisations"> {
   const out = new Map<string, "carte" | "realisations">();
-  const rendered = withContenus(spec, projectId);
+  // Seulement ce que le client tient dans ses onglets : une coordonnée ou une mention posée au rendu ne réserve pas la section.
+  const rendered = withRealisations(withCarte(withBiens(spec, projectId, { preview: null }), projectId, { preview: null }), projectId, { preview: null });
   if (rendered === spec) return out;
   for (const [key, tpl] of Object.entries(spec.templates)) for (const [sid, sec] of Object.entries(tpl.sections)) {
     const after = rendered.templates[key]?.sections[sid];
