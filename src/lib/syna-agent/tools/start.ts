@@ -27,6 +27,7 @@ import { DOMAINS } from "../memory-domains";
 import { getRun, pendingOf } from "../store";
 import { GENRES, PORTEES, addNotes, ficheOf, notesDuProjet, type NoteInput } from "../fiche";
 import { entendu, estDit } from "../cerveau/paroles";
+import { relierLActivite } from "../relier-activite";
 import {
   CHOIX_DES_FAITS, DIT_NE_MONTRE_PAS, DIT_NE_SAIT_PAS, ETATS_DU_FAIT, SUJET_MAX, enregistrerLesFaits, faitsAAborder, faitsDuFil, libelleDuSujet, lignesDesFaits,
   nomsDonnes, plat, sujetsDuParcours, type EtatDuFait, type FaitAMontrer,
@@ -158,7 +159,7 @@ const answerTool: AgentTool<any> = {
     const next = missingFields(j);
     const created = !ctx.projectId ? await ensureProject(ctx, j) : null;
     // Répondu après la validation de sa fiche : reporté tout de suite dans le projet.
-    if (ctx.projectId && j.steps[0]?.status === "done") reporterDansLeProjet(ctx.projectId, j, a.answers.map((x) => x.field));
+    if (ctx.projectId && j.steps[0]?.status === "done") reporterDansLeProjet(ctx.projectId, ctx.conversationId, j, a.answers.map((x) => x.field));
     return {
       ok: true,
       summary: L(`${a.answers.map((x) => FIELD_LABEL[x.field].fr).join(", ")} : c'est noté.${created ? " Ton projet est créé." : ""}${next.length ? "" : " Tout est renseigné."}`, "Saved."),
@@ -421,7 +422,7 @@ function applySetup(pid: string, business: string, setup: string) {
  * reconnues, plateforme de vente et langue du site. Reporté à la validation de sa fiche, puis à chaque réponse donnée plus
  * tard (`champs`) : une réponse qui arrive après la marque compte autant que les premières.
  */
-function reporterDansLeProjet(pid: string, j: Journey, champs?: readonly StartField[]): void {
+function reporterDansLeProjet(pid: string, cid: string, j: Journey, champs?: readonly StartField[]): void {
   const v = (f: StartField) => ((!champs || champs.includes(f)) && j.start[f]?.status === "answered" ? j.start[f]!.value : ""), p = loadProject(pid), business = j.start.business?.status === "answered" ? j.start.business.value : p.business;
   if (v("setup")) applySetup(pid, business, v("setup"));
   if (!champs || champs.includes("contact")) {
@@ -433,6 +434,7 @@ function reporterDansLeProjet(pid: string, j: Journey, champs?: readonly StartFi
   const lang = v("language");
   if (/anglais|english/i.test(lang) && !/fran[çc]ais|french/i.test(lang)) setProjectLanguage(pid, "en");
   if (/anglais|english/i.test(lang) && /fran[çc]ais|french/i.test(lang)) remember(pid, { kind: "decision", key: "syna.langues", value: "Site voulu en français ET en anglais (étape 0).", source: "user" } as any);
+  if (!champs || champs.some((f) => f === "offer" || f === "difference")) relierLActivite(pid, cid);
 }
 
 const confirmTool: AgentTool<{}> = {
@@ -486,7 +488,7 @@ const confirmTool: AgentTool<{}> = {
         services: old.services ?? p.services,
       });
     }
-    reporterDansLeProjet(pid, j0);
+    reporterDansLeProjet(pid, ctx.conversationId, j0);
     // Nom gardé : le projet prend le vrai nom de la marque (au lieu du nom provisoire) ; slogan gardé mot pour mot.
     const keptName = j0.keep.includes("nom") ? (j0.keptValues?.name || j0.imported[0]?.name) : undefined;
     if (keptName) run("UPDATE projects SET name=? WHERE id=?", keptName, pid);

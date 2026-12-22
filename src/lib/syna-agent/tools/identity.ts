@@ -34,6 +34,7 @@ import { jobSpentMicro } from "../budget";
 import type { CostEstimate, ToolResult } from "../types";
 import { project } from "./common";
 import { dansLOrdre } from "../brand-routes";
+import { relierLActivite } from "../relier-activite";
 
 const KEYS = ROUTE_KEYS;
 type Key = (typeof KEYS)[number];
@@ -522,6 +523,8 @@ const chooseTool: AgentTool<{ key: Key; mix?: Partial<Record<Part, Key>>; name?:
       setStep(x, 2, logoKept ? "skipped" : "todo", logoKept ? "logo gardé par le client" : undefined);
       setStep(x, 3, "todo");
     });
+    // Le métier, dit en clair par la marque choisie, remplit aussi son onglet « Activité » s'il est encore vide.
+    if (verified) relierLActivite(p.id, ctx.conversationId);
     if (verified && changed && !logoKept) {
       const b2 = loadProject(p.id).brand;
       if (b2) saveBrand(p.id, { ...b2, validated: (b2.validated ?? []).filter((v) => v !== "logo") });

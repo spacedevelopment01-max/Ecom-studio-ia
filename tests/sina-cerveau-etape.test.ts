@@ -9,6 +9,7 @@ describe("SINA — où en est son projet, en faits", async () => {
   const { ouEnEtesVous } = await import("@/lib/syna-agent/cerveau/etape");
   const { emptyJourney, setStep } = await import("@/lib/syna-agent/journey");
   const { enNatif } = await import("@/lib/syna-agent/cerveau/outils");
+  const { setSetting } = await import("@/lib/settings");
   type J = ReturnType<typeof emptyJourney>;
   const a = (value: string) => ({ value, status: "answered" as const, source: "client" as const, at: Date.now() });
   const a_l_etape = (n: number, change: Partial<J> = {}): J => { const j = { ...emptyJourney(), ...change }; for (let i = 0; i < n; i++) setStep(j, i, "done"); setStep(j, n, "doing"); return j; };
@@ -125,7 +126,11 @@ describe("SINA — où en est son projet, en faits", async () => {
     expect(ouEnEtesVous(relu)).toContain("La communication : en cours");
     const uneSeule = a_l_etape(5, { posts: { groups: [{ title: "a" }, { title: "b" }, { title: "c" }], round: 1, created: { postIds: ["p"], jobId: "j", networks: ["instagram"], at: 1, groupes: [2] } } as never });
     expect(sansOrdre(ouEnEtesVous(uneSeule))).toContain("Image demandée pour la publication 2, sur instagram ; il ne les a pas encore validées. Reste à créer : 1, 3.");
-    expect(sansOrdre(ouEnEtesVous(a_l_etape(9)))).toContain("n'est pas encore ouverte dans le Studio");
+    // Ouvertes au départ ; le propriétaire peut encore en fermer une (Administration › Fonctions), et SINA le sait alors.
+    expect(sansOrdre(ouEnEtesVous(a_l_etape(9)))).not.toContain("n'est pas encore ouverte dans le Studio");
+    setSetting("sina.etapes_ouvertes", "[]");
+    try { expect(sansOrdre(ouEnEtesVous(a_l_etape(9)))).toContain("n'est pas encore ouverte dans le Studio"); }
+    finally { setSetting("sina.etapes_ouvertes", null); }
   });
 
   it("les outils cités portent le nom qu'elle connaît", () => {

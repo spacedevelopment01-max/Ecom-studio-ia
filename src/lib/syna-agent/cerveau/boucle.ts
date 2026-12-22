@@ -24,6 +24,7 @@ import { attachmentImages } from "../attachments";
 import { currentStep, journeyOf } from "../journey";
 import { annonceDuDevis, argumentsInvalides, askBudget, askConfirmation, borneDeLaReponse, budgetInsuffisant, conversationOf, execute, schedule, stopEssai, suspend } from "../loop";
 import { visibleHistory } from "../recalled-messages";
+import { rattraperLActivite } from "../relier-activite";
 import { getTool, isSensitive, toolVisible } from "../registry";
 import { addMessage, filDeConversation, getRun, lastMessages, updateRun, type SynaMessage, type SynaRun } from "../store";
 import { prixJuste } from "../travaux";
@@ -222,6 +223,7 @@ export async function bouclerNatif(o: { user: User; run: SynaRun; jobId: string;
   if (enAttente.length && !enAttente.some(estLongue)) return suspend(r, enAttente);
   if (enAttente.length) pendantLAttente(r, enAttente);
   // Au début d'une demande ou au retour d'une création : ce qui a changé, ce qu'il joint, ce qui vient d'arriver.
+  if (r.step === 0) rattraperLActivite(r.project_id, r.conversation_id);
   if (r.step === 0 || o.retour) { await leFil(moment()); await lesNouvelles(moment()); }
   for (;;) {
     r = getRun(runId)!;

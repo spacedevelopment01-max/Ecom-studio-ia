@@ -26,6 +26,7 @@ import type { SinaAngles } from "./angles";
 import { anglesV2Allume } from "./angles-v2/reglage";
 import { ANGLE_ROLE_LABEL, roleOf, shownAngles } from "./angle-roles";
 import type { ActivityPlan } from "./activity";
+import type { ActivitePosee } from "./relier-activite";
 import type { SinaThemes } from "./themes";
 
 /**
@@ -236,6 +237,8 @@ export type Journey = {
   anglesExpliques?: { at: number };
   /** Étape 5 : le plan de l'activité tel qu'affiché au client (coordonnées, stratégie, offre, produits). */
   activity?: ActivityPlan;
+  /** Ce que SINA a posé dans l'onglet « Activité » d'après ses réponses : elle ne corrige que cela (relier-activite.ts). */
+  activite?: ActivitePosee;
   /** Étape 6 : thèmes montrés au client (site composé dans chacun) et thème qu'il a choisi. */
   themes?: SinaThemes;
   /** Étape 6 : familles de sections montrées en image (Classique, Moderne) et celle que le client a choisie. */
