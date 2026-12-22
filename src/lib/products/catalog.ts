@@ -425,7 +425,9 @@ export function withStudioProducts(spec: ThemeSpec, projectId: string, previewDr
     const index=products.findIndex(p=>p.handle===draft.product.handle);if(index<0)products.push(draft.product);else products[index]=draft.product;list.push(previewDraft);}
   const handles = new Set(products.map((p) => p.handle));
   // Collections du thème gardées (produits disparus retirés) ; une catégorie sans collection en devient une.
-  const collections: StoreCollection[] = (spec.store.collections ?? []).map((c) => ({ ...c, products: c.products.filter((h) => handles.has(h)) }));
+  const collections: StoreCollection[] = (spec.store.collections ?? []).map((c) => ({ ...c, products: c.products.filter((h) => handles.has(h)) }))
+    // « Toute la boutique » montre toujours tout le catalogue.
+    .map((c) => (c.handle === "all" ? { ...c, products: products.map((p) => p.handle) } : c));
   for (const p of list) for (const cat of p.data.categories) {
     let c = collections.find((x) => x.title.toLowerCase() === cat.toLowerCase());
     if (!c) collections.push((c = { handle: slugify(cat) || `categorie-${collections.length + 1}`, title: cat, description: "", products: [] }));

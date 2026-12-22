@@ -32,6 +32,8 @@ const TROU = /\[(?:À|A) (?:compléter|renseigner|préciser|confirmer)\s*:\s*([^
 const VIDE = String.raw`\[(?:(?:À|A) (?:renseigner|compléter|préciser|confirmer)|To complete)\]`;
 const DEVANT = new RegExp(String.raw`(^|[\s>(])(Adresse|Téléphone|Tél\.|E-?mail|Horaires|Address|Phone|Opening hours)(\s*:\s*(?:<[^>]+>\s*)?)${VIDE}`, "gi");
 const JOINDRE = new RegExp(String.raw`(contactez-nous |écrivez-nous )(à )${VIDE}`, "gi");
+/** Écrit sans crochets par certains thèmes : « Téléphone à renseigner », « E-mail : à renseigner ». */
+const NU = /(^|[>\n])(\s*)(Téléphone|E-?mail|Adresse|Coordonnées|Horaires|Zone d'intervention)(\s*:)?\s+à (?:renseigner|préciser|compléter|confirmer)(?=\s*(?:$|[<\n.]))/gi;
 /** « [Adresse à renseigner] », et la ligne « [Ville] » qui la suit : l'adresse de la fiche dit déjà la ville. */
 const DEDANS = /\[Adresse à renseigner\](?:\s*<br\s*\/?>\s*\[Ville\])?|\[Address to complete\](?:\s*<br\s*\/?>\s*\[City\])?/gi;
 /** Sections qui affichent « [À renseigner] » quand leur champ est vide : un champ vide y est toujours un trou. */
@@ -75,7 +77,11 @@ export function avecCoordonnees(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
     .replace(DEDANS, (m) => { const v = dit("adresse"); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; });
   // « contactez-nous à [À renseigner] » attend l'adresse e-mail, sinon le téléphone.
   const joindre = (s: string) => s.replace(JOINDRE, (m, avant: string, a: string) => (c.email ? `${avant}${a}${c.email}` : c.phone ? `${avant}au ${c.phone}` : m));
-  return champsVides(dansLesTextes(spec, (s) => (s.includes("[") ? joindre(devant(s)).replace(TROU, (m, fr?: string, en?: string) => { const v = dit((fr ?? en ?? "").trim()); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; }) : s)), c);
+  const nu = (s: string) => s.replace(NU, (m, a: string, b: string, quoi: string, deux?: string) => {
+    const v = /^coord/i.test(quoi) ? [c.phone, c.email].filter(Boolean).join(" · ") : dit(/^zone/i.test(quoi) ? "zone" : quoi);
+    return v?.trim() ? `${a}${b}${deux ? `${quoi}${deux} ` : ""}${/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()}` : m;
+  });
+  return champsVides(dansLesTextes(spec, (brut) => { const s = / à (?:renseigner|préciser|compléter|confirmer)/i.test(brut) ? nu(brut) : brut; return s.includes("[") ? joindre(devant(s)).replace(TROU, (m, fr?: string, en?: string) => { const v = dit((fr ?? en ?? "").trim()); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; }) : s; }), c);
 }
 
 const chiffres = (s: string) => s.replace(/\D/g, "").replace(/^33(?=\d{9}$)/, "0");

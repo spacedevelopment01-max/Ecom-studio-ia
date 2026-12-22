@@ -34,6 +34,11 @@ it("un siège ailleurs et une adresse discrète restent comme il les a voulus", 
   expect(s().address).not.toBe("12 rue du Siège, 75001 Paris");
   saveServices(pid, { ...s(), address: "3 rue de l'Atelier, 69002 Lyon" });
   expect(companyOf(pid).address).toBe("12 rue du Siège, 75001 Paris");
+  // Ce que ses clients lisent change : l'ancienne adresse de l'atelier se suit partout, sans toucher à celle du siège.
+  run("DELETE FROM faits_changes WHERE project_id=?", pid);
+  saveServices(pid, { ...s(), address: "8 quai du Port, 69002 Lyon" });
+  expect(companyOf(pid).address).toBe("12 rue du Siège, 75001 Paris");
+  expect(all<{ quoi: string; sujet: string; nouveau: string }>("SELECT quoi,sujet,nouveau FROM faits_changes WHERE project_id=?", pid)).toEqual([{ quoi: "adresse", sujet: "activite", nouveau: "8 quai du Port, 69002 Lyon" }]);
 });
 
 it("la phrase de sa marque et sa zone changent : l'ancienne se retrouve dans ce qui l'écrit encore ; un seul mot ne se poursuit pas", async () => {

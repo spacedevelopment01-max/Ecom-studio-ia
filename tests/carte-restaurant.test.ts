@@ -99,6 +99,7 @@ describe("Carte : une saisie, la page du thème", () => {
 describe("Site hébergé et droits", () => {
   it("V1 → plat modifié (site inchangé, « non publié ») → V2 → restauration V1", async () => {
     const r = await restaurant("heberge");
+    fictiveContact(r.pid);
     fr(() => setRdvLive(r.pid, true));
     const c = addCategory(r.pid, "Plats");
     const plat = createItem(r.pid, { categoryId: c.id, name: "Risotto aux cèpes", price: 19, allergens: "lait" });

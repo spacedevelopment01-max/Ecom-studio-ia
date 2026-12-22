@@ -173,6 +173,8 @@ describe("Site hébergé et droits", () => {
   it("V1 → réalisation modifiée (site inchangé, « non publié ») → V2 → restauration V1 ; fiches publiées", async () => {
     const a = await artisan("heberge", "aplat");
     const r = await trois(a);
+    // Une mention légale manquante bloque la mise en ligne : la fiche de l'entreprise est remplie.
+    saveCompany(a.pid, { legalName: "Artisan d'essai", forme: "SARL", capital: "1 000 €", siret: "12345678900012", registre: "RCS Nantes", directeur: "Camille Essai", email: "a@exemple.test", phone: "06 12 34 56 78", address: "3 rue du Port, 44000 Nantes", mediateur: "Médiateur d'essai, Paris, mediateur.test", hebergeur: "Hébergeur d'essai, Paris, 01 00 00 00 00" });
     const v1 = await fr(() => publishSite(a.pid, a.uid));
     const host = studioAddress(a.pid)!.hostname;
     const get = async (path: string) => { const res = await scoped(() => serveSite(new Request(`https://${host}${path}`, { headers: { host } }), host, path)); return { status: res.status, text: await res.text() }; };

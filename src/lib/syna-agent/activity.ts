@@ -72,7 +72,7 @@ export function saveCompany(projectId: string, fields: Company): Company {
   // Une entreprise de services les redit dans ses informations (son site, ses rendez-vous) : elles suivent, sauf une adresse discrète.
   if (p.business === "services") {
     const s = p.services, suit = Object.fromEntries((["phone", "email", "address"] as const).filter((k) => company[k] && company[k] !== s[k] && (!s[k]?.trim() || s[k] === before[k]) && !(k === "address" && company.addressDiscreet)).map((k) => [k, company[k]!]));
-    if (Object.keys(suit).length) try { saveServices(projectId, { ...s, ...suit }); } catch { /* fiche modifiée ailleurs au même instant : la bande « l'ancien se lit encore » le proposera */ }
+    if (Object.keys(suit).length) try { saveServices(projectId, { ...s, ...suit }, undefined, { coordonneesDejaNotees: true }); } catch { /* fiche modifiée ailleurs au même instant : la bande « l'ancien se lit encore » le proposera */ }
   }
   noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
   return company;

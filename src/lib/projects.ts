@@ -78,15 +78,16 @@ export function loadProject(projectId: string): Project {
 }
 
 /** Offre de services (entreprises de services). */
-export function saveServices(projectId: string, services: ServiceProfile, expectedVersion?:number) {
+/** `coordonneesDejaNotees` : le changement vient de la fiche de l'entreprise (saveCompany), qui l'a déjà noté. */
+export function saveServices(projectId: string, services: ServiceProfile, expectedVersion?:number, o: { coordonneesDejaNotees?: boolean } = {}) {
   const avant=(()=>{try{return loadProject(projectId).services;}catch{return null;}})();
-  const version=enregistrerServices(projectId,services,expectedVersion);
+  const version=enregistrerServices(projectId,services,expectedVersion,o.coordonneesDejaNotees===true);
   // Téléphone, e-mail, adresse, horaires ou zone changés : le site déjà composé les dit aussi, tout de suite.
   const paires=(["phone","email","address","hours","area"] as const).filter(k=>avant?.[k]?.trim()&&services[k]?.trim()&&avant[k]!.trim()!==services[k]!.trim()).map(k=>(k==="hours"||k==="area"?[avant![k]!,services[k]!,"entier"]:[avant![k]!,services[k]!]) as Paire);
   if(avant)try{coordonneesDansLeTheme(projectId,paires,{avant:avant.services,apres:loadProject(projectId).services.services});}catch{/* aucun thème du Studio */}
   return version;
 }
-function enregistrerServices(projectId: string, services: ServiceProfile, expectedVersion?:number) {
+function enregistrerServices(projectId: string, services: ServiceProfile, expectedVersion: number|undefined, dejaNote: boolean) {
   return tx(()=>{
     const current=loadProject(projectId),version=current.servicesVersion;
     if(expectedVersion!=null&&expectedVersion!==version)throw new HttpError(409,L("Le profil d’activité a changé. Votre brouillon est conservé ; rechargez avant de modifier.","The business profile changed. Your draft is kept; reload before editing."),"services_conflict");
@@ -106,7 +107,7 @@ function enregistrerServices(projectId: string, services: ServiceProfile, expect
     let suit=false;
     for(const [k,quoi] of [["phone","telephone"],["email","email"],["address","adresse"]] as const){
       const a=(current.services[k]??"").trim(),n=(services[k]??"").trim(),c=String(company[k]??"").trim();
-      if(a===n)continue;
+      if(a===n||(dejaNote&&c===n))continue;
       if(!n||(c&&c!==a)){noterUnFait(projectId,quoi,"activite",a,n);continue;}
       company[k]=n;suit=true;noterUnFait(projectId,quoi,quoi,a,n);
     }

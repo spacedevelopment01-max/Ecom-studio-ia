@@ -40,6 +40,9 @@ const PLACEHOLDER = /\[(?:À|A) (?:compléter|définir|préciser|renseigner|conf
 /** Valeur laissée vide affichée seule par certains thèmes (mentions légales, coordonnées) : « À renseigner ». */
 const BARE = /(?:^|\n|:)[ \t]*(?:À|A) renseigner[ \t]*:?[ \t]*(?=\n|$)/;
 
+/** Phrase provisoire d'un thème, écrite sans crochets : elle ne doit jamais se lire sur un site public. */
+const NU = /(?:^|\n)[ \t]*(?:(?:Téléphone|E-?mail|Adresse|Coordonnées|Horaires|Zone d(?:'|&#39;|’)intervention)[ \t]*:?[ \t]*à (?:renseigner|préciser|compléter)|(?:Contenu|Structure)[^\n]{0,40} à compléter[^\n]{0,40}|[^\n]{0,80}à préciser (?:par|selon)[^\n]{0,60})(?=[ \t.]*(?:\n|$))/i;
+
 /** Champ piège ajouté aux formulaires de contact publiés : rempli = robot, la demande est ignorée. */
 export const HONEYPOT = "contact[site_web]";
 const HONEYPOT_HTML = `<div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label>Ne pas remplir<input type="text" name="${HONEYPOT}" tabindex="-1" autocomplete="off" value=""></label></div>`;
@@ -179,7 +182,8 @@ export function publishBlockers(r: Pick<Rendered, "pages"> & { missing?: string[
     if (skip.has(p)) continue;
     // Texte visible seulement (sans scripts, styles ni attributs : une aide de saisie « À renseigner » n'est pas une lacune).
     const text = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "\n");
-    const m = text.match(PLACEHOLDER) ?? text.match(BARE);
+    const m = text.match(PLACEHOLDER) ?? text.match(BARE), nu = m ? null : text.match(NU);
+    if (nu) reasons.push(L(`« ${nomDe(p, html)} » (${p}) : un texte provisoire est encore affiché, « ${nu[0].trim().slice(0, 80)} ».`, `“${nomDe(p, html)}” (${p}): placeholder text still shows (“${nu[0].trim().slice(0, 80)}”).`));
     if (m) reasons.push(L(`« ${nomDe(p, html)} » (${p}) est à compléter : ${m[0].replace(/^\s*:?\s*\[?(?:À|A|To)\s+[^\s:\]]+\s*:?\s*/i, "").replace(/\]$/, "").trim().slice(0, 80) || "un texte"}.`, `“${nomDe(p, html)}” (${p}): missing text (${m[0].trim().slice(0, 80)}).`));
   }
   if (!r.pages.has("/")) reasons.push(L("La page d'accueil n'a pas pu être rendue.", "The home page couldn't be rendered."));
