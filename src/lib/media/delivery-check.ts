@@ -37,7 +37,7 @@ export async function imageDelivery(projectId: string, references: (string | nul
 
 /** Un fichier vidéo est attendu, pas seulement un scénario ou un document de montage. Aucun appel réseau. */
 export async function videoDelivery(projectId:string,assetId:string|null|undefined) {
-  function refuse():never {throw new UserFacingError(L("La vidéo attendue n’est pas livrable : référence, fichier ou contrôle manquant. Les médias et versions acquis sont conservés ; aucun nouvel essai payant automatique.","The expected video cannot be delivered: a reference, file or check is missing. Acquired media and versions are kept; no automatic paid retry."));}
+  function refuse():never {throw new UserFacingError(L("La vidéo ne peut pas être livrée : il manque sa photo de départ, son fichier ou sa vérification. Ce qui est fait est gardé ; rien ne se relance tout seul.","The video can't be delivered: its starting photo, its file or its check is missing. What's done is kept; nothing restarts on its own."));}
   const a=assetId?getAsset(assetId):null;
   if(!a||a.project_id!==projectId||a.deleted_at||a.kind!=="video"||!/^video\//.test(a.mime))refuse();
   const meta=json<any>(a.meta,{});

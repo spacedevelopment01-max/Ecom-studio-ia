@@ -15,7 +15,7 @@ export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ pid: s
     else run("DELETE FROM prompt_favorites WHERE user_id = ? AND prompt_id = ?", user.id, decodeURIComponent(pid));
   }
   if (b.title || b.body) {
-    if (!one("SELECT 1 FROM user_prompts WHERE id = ? AND user_id = ?", raw(pid), user.id)) throw new HttpError(404, L("Seuls vos prompts personnels sont modifiables (enregistrez une copie).", "Only your personal prompts can be edited (save a copy)."));
+    if (!one("SELECT 1 FROM user_prompts WHERE id = ? AND user_id = ?", raw(pid), user.id)) throw new HttpError(404, L("Seules vos propres demandes se modifient (enregistrez une copie de celle-ci).", "Only your own requests can be edited (save a copy of this one)."));
     run("UPDATE user_prompts SET title = COALESCE(?, title), body = COALESCE(?, body), updated_at = ? WHERE id = ? AND user_id = ?", b.title ?? null, b.body ?? null, now(), raw(pid), user.id);
   }
   return ok();

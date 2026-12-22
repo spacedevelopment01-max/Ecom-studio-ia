@@ -32,11 +32,11 @@ export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: str
     const clientPassword = String(data.get("clientPassword"));
     const adminPassword = String(data.get("adminPassword"));
     if (clientPassword !== data.get("clientConfirm") || adminPassword !== data.get("adminConfirm")) {
-      setError(t("Vérifie les deux confirmations de mot de passe.", "Check both password confirmations."));
+      setError(t("Vérifiez les deux confirmations de mot de passe.", "Check both password confirmations."));
       return;
     }
     if (clientPassword === adminPassword) {
-      setError(t("Choisis un mot de passe différent pour chaque compte.", "Choose a different password for each account."));
+      setError(t("Choisissez un mot de passe différent pour chaque compte.", "Choose a different password for each account."));
       return;
     }
     setBusy(true);
@@ -59,7 +59,7 @@ export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: str
         <p className="text-sm text-ink-2">{t("La création des comptes est réservée au propriétaire. Si un autre navigateur est déjà autorisé, termine la création dans celui-ci.", "Only the owner can set up accounts. If another browser is already approved, finish setup there.")}</p>
         <details className="min-w-0 rounded-2xl border border-line p-4 text-sm">
           <summary className="cursor-pointer font-medium">{t("Autoriser ce navigateur", "Authorize this browser")}</summary>
-          <p className="mt-3">{t("Dans le terminal de ton Codespace privé, exécute la commande ci-dessous pour ce navigateur uniquement. Vérifie que le port 3000 est privé.", "Run the command below in your private Codespace terminal for this browser only. Check that port 3000 is private.")}</p>
+          <p className="mt-3">{t("Dans le terminal de votre espace de travail privé, lancez la commande ci-dessous pour ce navigateur uniquement. Vérifiez que l'accès 3000 est privé.", "In your private workspace's terminal, run the command below for this browser only. Check that port 3000 is private.")}</p>
           <code className="mt-3 block select-all break-all rounded-lg bg-paper-2 p-3 text-xs">npm run acces -- navigateur {access.fingerprint}</code>
           <p className="mt-3">{t("L’autorisation remplace la précédente et dure une heure.", "Approval replaces the previous one and lasts an hour.")}</p>
         </details>
@@ -77,8 +77,8 @@ export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: str
   return (
     <form method="post" onSubmit={submit} className="grid gap-5">
       <div>
-        <h1 className="font-display text-4xl font-semibold">{t("Crée tes accès", "Set up your accounts")}</h1>
-        <p className="mt-2 text-sm text-ink-2">{t("Choisis deux mots de passe différents, de 12 caractères minimum chacun. Tu entreras directement dans ton espace client.", "Choose two different passwords, at least 12 characters each. You’ll go straight to your client area.")}</p>
+        <h1 className="font-display text-4xl font-semibold">{t("Créez vos accès", "Set up your accounts")}</h1>
+        <p className="mt-2 text-sm text-ink-2">{t("Choisissez deux mots de passe différents, de 12 caractères au moins chacun. Vous entrerez directement dans votre espace client.", "Choose two different passwords, at least 12 characters each. You’ll go straight to your client area.")}</p>
       </div>
       {(["client", "admin"] as const).map(role => {
         const client = role === "client";
@@ -91,13 +91,13 @@ export function PrivateAccess({ idea, next, proof }: { proof: string; idea?: str
             <Field label={client ? t("Mot de passe client", "Client password") : t("Mot de passe administrateur", "Admin password")} htmlFor={role + "Password"}>
               <Input type="password" id={role + "Password"} name={role + "Password"} autoComplete={`section-${role} new-password`} required minLength={12} maxLength={72} />
             </Field>
-            <Field label={client ? t("Confirme le mot de passe client", "Confirm client password") : t("Confirme le mot de passe administrateur", "Confirm admin password")} htmlFor={role + "Confirm"}>
+            <Field label={client ? t("Confirmez le mot de passe client", "Confirm client password") : t("Confirmez le mot de passe administrateur", "Confirm admin password")} htmlFor={role + "Confirm"}>
               <Input type="password" id={role + "Confirm"} name={role + "Confirm"} autoComplete={`section-${role} new-password`} required minLength={12} maxLength={72} />
             </Field>
           </fieldset>
         );
       })}
-      <p className="text-xs text-muted">{t("Un projet Dominer est inclus pour cet essai, sans paiement. Les appels aux API peuvent être facturés séparément.", "One Dominer project is included in this trial without payment. API calls may be billed separately.")}</p>
+      <p className="text-xs text-muted">{t("Un projet Dominer est compris pour cet essai, sans paiement. Les services d'IA peuvent vous facturer à part.", "A Dominer project is included for this trial, without payment. AI services may bill you separately.")}</p>
       {alert}
       <Button type="submit" size="lg" loading={busy} disabled={busy}>{t("Créer mes accès et entrer", "Create accounts and enter")}</Button>
     </form>

@@ -9,6 +9,7 @@
  *     personnage), si la demande n'est pas « simple », si le client l'autorise et si le budget le permet ;
  *  6. image de l'Image Engine V2 (recherche ou génération) pour un plan sans aucun visuel.
  */
+import { L } from "@/lib/i18n-server";
 import type { CreativeStrategy, ShotPlan, Shot, VideoIntent } from "./types";
 import type { Inventory } from "./storyboard";
 import { chooseProvider, type ProviderChoice, type ShotNeed } from "./providers";
@@ -57,9 +58,9 @@ export function planShots(storyboard: Shot[], ctx: PlanContext): ShotPlanning {
     if(ctx.intent.generation&&ctx.allowGeneration){
       const need:ShotNeed={imageToVideo:ctx.intent.generation==="reference",people:false,nativeAudio:false,aspect:ctx.intent.aspect,durationS:s.durationS};
       const choice=ctx.provider(need);
-      if(!choice)throw new Error("Aucune route compatible pour de vrais clips IA : aucune composition locale ou vidéo stock substituée.");
-      if(estimate+choice.estimateMicro>ctx.budgetMicro)throw new Error("Budget insuffisant pour le scénario complet ; aucun substitut local.");
-      if(need.imageToVideo&&!s.reference.assetId)throw new Error("Photo de référence requise par la route choisie : ajoutez-la ou choisissez le texte-vers-vidéo.");
+      if(!choice)throw new Error(L("Aucun service de vidéo ne convient à cette demande. Aucune autre image n'est mise à la place.", "No video service fits this request. No other footage is put in its place."));
+      if(estimate+choice.estimateMicro>ctx.budgetMicro)throw new Error(L("Il ne reste plus assez de budget IA pour tout le scénario. Rien n'est lancé.", "There isn't enough AI budget left for the whole script. Nothing is started."));
+      if(need.imageToVideo&&!s.reference.assetId)throw new Error(L("Ce modèle a besoin d'une photo de départ : ajoutez-la, ou choisissez de filmer sans photo.", "This model needs a starting photo: add one, or choose to film without a photo."));
       estimate+=choice.estimateMicro;
       return {...s,character:false,method:"ai_video",source:{kind:"generate",assetId:need.imageToVideo?s.reference.assetId:null,provider:choice.provider,model:choice.model,estimateMicro:choice.estimateMicro},why:"Clip IA distinct ; logo et texte au montage, sans image intermédiaire générée."};
     }

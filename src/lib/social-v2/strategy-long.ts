@@ -149,7 +149,7 @@ export function longTermStrategy(p: Project, s: SocialStrategy, o: { lang?: "fr"
     rituals: [
       { when: t("Chaque semaine (15 min)", "Every week (15 min)"), what: t("relire et valider les publications de la semaine suivante", "review and approve next week's posts") },
       { when: t("Chaque mois (30 min)", "Every month (30 min)"), what: t("regarder les 3 meilleures et les 3 moins bonnes publications, ajuster les piliers", "look at the 3 best and 3 weakest posts, adjust the pillars") },
-      { when: t("Chaque trimestre (1 h)", "Every quarter (1 h)"), what: t("passer à l'étape suivante de la feuille de route et fixer les objectifs chiffrés", "move to the next roadmap step and set numeric targets") },
+      { when: t("Chaque trimestre (1 h)", "Every quarter (1 h)"), what: t("passer à l'étape suivante du plan et fixer des objectifs en chiffres", "move to the next step of the plan and set goals in numbers") },
     ],
     kpis: [
       { name: t("Régularité", "Consistency"), why: t("la base de tout : publier ce qui était prévu", "the foundation: publish what was planned"), target: t("100 % des publications prévues", "100% of planned posts") },

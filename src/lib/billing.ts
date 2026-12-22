@@ -371,7 +371,7 @@ export class UnsentBudgetError extends UserFacingError {
 function budgetError(userId: string) {
   const w = one<Wallet>("SELECT * FROM wallets WHERE user_id = ?", userId);
   if (w && w.reserved + w.reserved_topup > 0) return new UnsentBudgetError(L("Le budget disponible est engagé dans une génération en cours. Attendez son résultat ; les étapes déjà terminées sont conservées.", "The available budget is committed to a generation in progress. Wait for its result; completed steps are kept."));
-  if (w && freeMonthly(w)+freeTopup(w)>0) return new UnsentBudgetError(L("Le budget disponible est insuffisant pour réserver le coût maximal de cet appel. Le budget restant et les étapes acquises sont conservés ; aucun nouvel appel n’a été envoyé. Réduisez la demande, attendez le renouvellement ou consultez les recharges dans Mon compte.", "The available budget is insufficient to reserve this call's maximum cost. Remaining budget and acquired steps are kept; no new call was sent. Reduce the request, wait for renewal or view top-ups in My account."));
+  if (w && freeMonthly(w)+freeTopup(w)>0) return new UnsentBudgetError(L("Il ne reste plus assez de budget IA pour lancer cette étape. Rien n'a été lancé, et tout ce qui est fait est gardé. Réduisez la demande, attendez le renouvellement, ou regardez les recharges dans Mon compte.", "There isn't enough AI budget left to start this step. Nothing was started, and everything done is kept. Reduce the request, wait for the renewal, or see top-ups in My account."));
   const end = new Date(w?.period_end ?? now()).toLocaleDateString(L("fr-FR", "en-GB"), { day: "numeric", month: "long" });
   return new UnsentBudgetError(L(`L'IA de votre forfait est utilisée à 100 % pour ce mois-ci. Elle reprend le ${end}, ou tout de suite avec une recharge de l'IA du projet (Mon compte).`, `Your plan's AI is 100% used for this month. It resumes on ${end}, or right away with a project AI top-up (My account).`));
 }
@@ -486,7 +486,7 @@ export function finishOperationRecovery(reservationId: string) {
  * le même reste.
  */
 export function reserve(user: string, maxMicro: number, meta: ReservationMeta): string {
-  if (currentTrace().recoveryOnly) throw new UserFacingError(L("Les résultats acquis sont conservés. Cette récupération ne lance pas de nouvelle génération payante ; un nouvel essai nécessite son devis.", "Acquired results are kept. This recovery does not start a new paid generation; a new attempt requires its quote."));
+  if (currentTrace().recoveryOnly) throw new UserFacingError(L("Tout ce qui est fait est gardé. Cette récupération ne dépense rien ; refaire un essai demande votre accord sur son coût.", "Everything done is kept. This recovery costs nothing; trying again needs your agreement on its cost."));
   meta = { ...meta, projectId: operationProject(meta.projectId), jobId: meta.jobId ?? currentTrace().jobId };
   // Budget de l'abonnement qui finance le projet de l'appel (jamais celui d'un autre projet du compte).
   const userId = accountKeyFor(user, meta.projectId);
@@ -776,7 +776,7 @@ export type UsageInput = {
 export function recordUsage(u: UsageInput, o: { reservationId?: string | null; capAtReservation?: boolean } = {}): { eventId: string | null; dedup: boolean } {
   return tx(() => {
     u = { ...u, projectId: operationProject(u.projectId), jobId: u.jobId ?? currentTrace().jobId };
-    if (!Number.isFinite(u.costMicro) || u.costMicro < 0) throw new UserFacingError(L("Coût du résultat inconnu : rapprochement nécessaire, aucune relance automatique.", "Result cost unknown: reconciliation required, no automatic retry."));
+    if (!Number.isFinite(u.costMicro) || u.costMicro < 0) throw new UserFacingError(L("Le coût de ce travail n'est pas connu : il faut le vérifier. Rien ne se relance tout seul.", "The cost of this work isn't known: it must be checked. Nothing restarts on its own."));
     if (o.reservationId) {
       const r = one<{ user_id: string; project_id: string | null; task: string; status: string }>("SELECT user_id,project_id,task,status FROM ai_reservations WHERE id=?", o.reservationId);
       if (!r || r.user_id !== accountKeyFor(u.userId, u.projectId) || r.project_id !== (u.projectId ?? null) || r.task !== u.task || r.status === "released") throw new UserFacingError(L("Le règlement ne correspond pas à cette action. Aucun autre projet n'a été débité.", "This settlement does not match the action. No other project was charged."));

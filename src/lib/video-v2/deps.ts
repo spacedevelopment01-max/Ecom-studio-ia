@@ -141,14 +141,14 @@ export function realVideoDeps(ctx: JobContext | null, p: Project, aiActive: bool
       // Barrières existantes : forfait, budget IA, plafond de la tâche, tarif connu — vérifiées AVANT l'envoi.
       const usage = { ...base, usageKey: key };
       // Modèle choisi par le moteur (catalogue) ; relais vers le secours compatible si le principal échoue sans coût.
-      if(!req.image){if(req.provider!=="alibaba"||req.people)throw new Error("Adaptateur direct sans personne indisponible pour cette route.");return wanTextClip(usage,{prompt:req.prompt,aspect:req.aspect,seconds:req.seconds,model:req.model,usage:"text_video"});}
+      if(!req.image){if(req.provider!=="alibaba"||req.people)throw new Error(L("Ce modèle ne sait pas filmer sans personne. Rien n'est lancé.", "This model can't film without a person. Nothing is started."));return wanTextClip(usage,{prompt:req.prompt,aspect:req.aspect,seconds:req.seconds,model:req.model,usage:"text_video"});}
       if (["google", "fal", "alibaba", "vertex", "kling", "byteplus", "runware"].includes(req.provider)) return aiClip(req.provider, usage, { image: req.image, prompt: req.prompt, aspect: req.aspect, seconds: req.seconds, people: req.people, model: req.model, usage: req.people ? "ugc_video" : "product_video" }, (m) => ctx?.progress(ctx.job.progress ?? 0.5, m));
-      throw new Error(`fournisseur vidéo non pris en charge : ${req.provider}`);
+      throw new Error(L(`Le Studio ne sait pas utiliser ce service de vidéo : ${req.provider}`, `The Studio can't use this video service: ${req.provider}`));
     },
     // Choix explicite uniquement : nouveaux timbres OpenAI ou synthèse locale historique.
     voiceId: chosenVoice ? isOpenAIVoice(chosenVoice) ? chosenVoice : `kokoro:${chosenVoice}` : null,
     voice: chosenVoice ? async(text,_id,key)=>{
-      if(!voiceAvailable(chosenVoice)) throw new Error("Voix du projet indisponible ; aucun rendu sans la voix demandée.");
+      if(!voiceAvailable(chosenVoice)) throw new Error(L("La voix du projet n'est pas disponible : la vidéo n'est pas faite sans elle.", "The project's voice isn't available: the video isn't made without it."));
       if(isOpenAIVoice(chosenVoice)){const asset=await acquiredVoice(base,text,{voice:chosenVoice,lang:p.settings?.language==="en"?"en":"fr",speed:1});return {data:assetData(asset),mime:"audio/wav",assetId:asset.id};}
       const voice=chosenVoice;
       const dir=tmpDir("voice-v2");

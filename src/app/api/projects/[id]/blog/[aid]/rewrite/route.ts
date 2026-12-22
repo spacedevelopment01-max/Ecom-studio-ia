@@ -21,7 +21,7 @@ export const POST = handle(async (req: Request, ctx: Ctx<{ id: string; aid: stri
   // le client n'est jamais écrasé). Ancien article : plus de réécriture par l'ancien moteur (modification à la main,
   // ou nouvel article avec le moteur V2) — jamais deux versions concurrentes du même article.
   const doc = listContents(p.id, ["blog_article"]).map((v) => latestContent(p.id, v.docKey)).find((d) => d && blogIdFor(d.version.docKey) === a.id);
-  if (!doc) throw new HttpError(410, L("Cet article vient de l'ancien moteur : modifiez-le directement, ou écrivez un nouvel article (nouveau moteur de rédaction).", "This post comes from the previous engine: edit it directly, or write a new post (new writing engine)."));
+  if (!doc) throw new HttpError(410, L("Cet article est ancien : modifiez-le à la main, ou écrivez-en un nouveau.", "This article is old: edit it by hand, or write a new one."));
   const request = { type: "blog_article" as const, pageKey: doc.doc.page.key, target:{page:doc.doc.page}, lang: doc.doc.lang, request: b.instruction || null, force: true };
   return tx(()=>{
     if(!b.operationId)throw new HttpError(409,"Vérifiez puis confirmez l’autorisation de cet article.","blog_consent_required");

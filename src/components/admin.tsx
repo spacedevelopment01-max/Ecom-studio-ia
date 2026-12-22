@@ -237,11 +237,11 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
   const [changing, setChanging] = useState(false);
   const providerName = s.agents ? "OpenAI" : "Anthropic";
   const issues: string[] = [];
-  if (!s.enabled) issues.push(t("SINA est désactivée sur cette instance.", "SINA is disabled on this instance."));
+  if (!s.enabled) issues.push(t("SINA est éteinte sur ce Studio.", "SINA is off on this Studio."));
   if (s.access === "missing") issues.push(t(`Configure l’accès à ${providerName}.`, `${providerName} access has not been configured.`));
   if (s.access === "disabled") issues.push(t(`${providerName} est désactivé.`, `${providerName} is disabled.`));
-  if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Vérifie que le modèle de conversation est pris en charge et activé.", "Check whether the conversation model is supported and enabled."));
-  if (!s.validPrice) issues.push(t("Le tarif par jeton de ce modèle manque ou est invalide.", "This model’s token price is missing or invalid."));
+  if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Vérifiez que le modèle de conversation est pris en charge et activé.", "Check whether the conversation model is supported and enabled."));
+  if (!s.validPrice) issues.push(t("Le tarif de ce modèle manque ou n'est pas correct.", "This model's price is missing or isn't correct."));
   if (!s.pricesFresh) issues.push(t("Les tarifs doivent être vérifiés.", "Pricing must be verified."));
   if (!data.worker?.alive) issues.push(t("Aucun signe d’activité du service de traitement depuis une minute.", "No worker heartbeat in the last minute."));
   if (dashboard && !issues.length) return null;
@@ -249,12 +249,12 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
     <section data-sina-diagnostic className="min-w-0 rounded-2xl border border-line bg-paper p-4 text-sm">
       <h2 className="font-semibold">{t("Conversation SINA", "SINA conversation")} · <span className="break-all font-mono text-xs">{s.provider} / {s.model}</span></h2>
       {!dashboard && budget && <div className="my-3 space-y-2 rounded-xl border border-line p-3" data-site-budget>
-        <h3 className="font-medium">{t("Essais du brief au thème privé", "Tests from brief to private theme")}</h3>
+        <h3 className="font-medium">{t("Essais : de la fiche au site privé", "Trials: from the details to the private site")}</h3>
         <p>{t(`Plafond fournisseur par projet de ${money(budget.cap)}, réservations comprises. Alerte dès ${money(budget.target)}.`,
           `Provider cap per project of ${money(budget.cap)}, including reservations. Warning at ${money(budget.target)}.`)}</p>
         <p className="text-xs text-ink-2">{t("Les dix dernières créations en cours. Les publications, les vidéos et le blog se demandent séparément.", "Ten most recent works in progress. Posts, videos and blog articles are separate requests.")}</p>
         {budget.projects.map((p) => <div key={p.id} className="flex flex-wrap justify-between gap-2">
-          <span className="break-all">{p.name || t("Brief en cours", "Initial brief")}</span>
+          <span className="break-all">{p.name || t("Fiche en cours", "Details in progress")}</span>
           <strong className={p.spent >= budget.target ? "text-warn" : ""}>{money(p.spent)} / {money(budget.cap)}
             {p.spent >= budget.target && t(" · Vérifier avant une reprise", " · Check before retrying")}</strong>
         </div>)}
@@ -266,8 +266,8 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
         })}
       </div>}
       {!dashboard && <div className="my-3 space-y-2">
-        <p>{s.agents ? t("OpenAI Agents pilote la conversation. Le Studio vérifie et exécute les actions.", "OpenAI Agents manages the conversation. The Studio verifies and runs actions.") : s.cerveau === "natif" ? t("Conversation libre : SINA a de vrais outils et garde sa réflexion d'un message à l'autre. Anthropic conserve les échanges de ce modèle 30 jours.", "Free conversation: SINA has real tools and keeps her reasoning from one message to the next. Anthropic keeps this model's exchanges for 30 days.") : t("Le Studio pilote la conversation avec Claude.", "The Studio manages the conversation with Claude.")}</p>
-        <p className="text-xs text-ink-2">{t("OpenAI Agents traite le contexte et les images aux États-Unis. Après chaque décision, le Studio demande la suppression de la session et conserve la mémoire du projet. Les appels sont facturés selon l’utilisation. Droits requis pour la clé OpenAI", "OpenAI Agents processes context and images in the US. After each decision, the Studio requests session deletion and keeps project memory. Calls are billed by usage. Required OpenAI key permissions")} · api.agents.read, api.agents.write, api.responses.write.</p>
+        <p>{s.agents ? t("OpenAI mène la conversation. Le Studio vérifie et fait les actions.", "OpenAI runs the conversation. The Studio checks and performs the actions.") : s.cerveau === "natif" ? t("Conversation libre : SINA a de vrais outils et garde sa réflexion d'un message à l'autre. Anthropic conserve les échanges de ce modèle 30 jours.", "Free conversation: SINA has real tools and keeps her reasoning from one message to the next. Anthropic keeps this model's exchanges for 30 days.") : t("Le Studio pilote la conversation avec Claude.", "The Studio manages the conversation with Claude.")}</p>
+        <p className="text-xs text-ink-2">{t("OpenAI traite la conversation et les images aux États-Unis. Après chaque décision, le Studio demande qu'elles soient effacées, et garde lui-même la mémoire du projet. Vous payez selon l'utilisation. Droits à donner à la clé OpenAI", "OpenAI processes the conversation and images in the United States. After each decision, the Studio asks for them to be deleted, and keeps the project's memory itself. You pay by use. Permissions to give the OpenAI key")} · api.agents.read, api.agents.write, api.responses.write.</p>
         <Button size="sm" variant="secondary" disabled={changing} onClick={async () => {
           setChanging(true);
           try { await onSwitch(!s.agents); } finally { setChanging(false); }
@@ -339,7 +339,7 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
             {batch ? t("Vérification en cours", "Checking keys") : t("Vérifier toutes les clés", "Check all keys")}
           </Button>
           <span aria-live="polite" className="text-xs text-ink-2">{unsaved
-            ? t("Enregistre ou efface la saisie en cours avant de tester.", "Save or clear unsaved input before testing.")
+            ? t("Enregistrez ou effacez la saisie en cours avant de tester.", "Save or clear unsaved input before testing.")
             : t(`Clés actives · ${active.length} sur ${data.providers.length} fournisseurs`, `${active.length} active keys across ${data.providers.length} providers`)}
             {checked.length > 0 && t(` · Accès confirmés · ${accepted} · À vérifier · ${checked.length - accepted}`, ` · ${accepted} confirmed · ${checked.length - accepted} to review`)}
           </span>
@@ -388,8 +388,8 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
                   {data.vertexProject && <Button size="sm" variant="ghost" disabled={busy} onClick={() => saveSettings(p.id, [{ key: "provider.vertex.project", value: null }])}>{t("Revenir au mode Express", "Switch to Express mode")}</Button>}
                 </>
               )}
-              {p.id === "kling" && !verdict && <p className="text-xs text-muted">{t("Utilise une clé API Kling 4.0. Le test consulte le compte sans créer de vidéo.", "Use a Kling 4.0 API key. The check reads account access without creating a video.")}</p>}
-              {p.id === "byteplus" && !verdict && <p className="text-xs text-muted">{t("Enregistre la clé, puis vérifie la connexion. Le test ne crée aucune vidéo.", "Save the key, then check access. The test does not create a video.")}</p>}
+              {p.id === "kling" && !verdict && <p className="text-xs text-muted">{t("Il faut une clé Kling 4.0. Le test regarde le compte sans créer de vidéo.", "A Kling 4.0 key is needed. The test looks at the account without creating a video.")}</p>}
+              {p.id === "byteplus" && !verdict && <p className="text-xs text-muted">{t("Enregistrez la clé, puis vérifiez la connexion. Le test ne crée aucune vidéo.", "Save the key, then check access. The test does not create a video.")}</p>}
               {p.configured && !p.disabled && verdict && (
                 <p role="status" className={cx("flex gap-2 rounded-xl p-2.5 text-xs", verdict.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
                   {verdict.ok ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />} {verdict.message}
@@ -438,7 +438,7 @@ function PricingAlert({ data, post, onOpen }: { data: Overview; post: (b: Record
       {stale && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/30 bg-warn-soft p-4 text-sm text-warn">
           <p>
-            <span className="font-semibold">{age === null ? t("Tarifs des fournisseurs jamais confirmés.", "Provider prices have never been confirmed.") : t(`Tarifs vérifiés il y a ${age} jours.`, `Prices checked ${age} days ago.`)}</span>{" "}
+            <span className="font-semibold">{age === null ? t("Les tarifs des services d'IA n'ont jamais été confirmés.", "The prices of the AI services were never confirmed.") : t(`Tarifs vérifiés il y a ${age} jours.`, `Prices checked ${age} days ago.`)}</span>{" "}
             {t(`Les générations payantes sont suspendues tant que les tarifs ne sont pas confirmés : un tarif périmé sous-estimerait la dépense réelle. Comparez avec les pages officielles (OpenAI, Google, Anthropic, fal.ai) et le taux USD → EUR, tous les ${reviewDays} jours.`, `Paid generations are paused until prices are confirmed: an outdated price would underestimate the actual spend. Compare with the official pricing pages (OpenAI, Google, Anthropic, fal.ai) and the USD → EUR rate every ${reviewDays} days.`)}
           </p>
           <div className="flex gap-2">
@@ -466,8 +466,8 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
     <>
       <TextRoutingPanel data={data.textRouting} post={post} />
       <Card className="overflow-x-auto p-5">
-        <p className="font-display text-lg font-semibold">{t("Routage des tâches", "Task routing")}</p>
-        <p className="mb-4 text-sm text-ink-2">{t("Chaque tâche utilise le fournisseur et le modèle indiqués. Les identifiants de modèles doivent correspondre exactement à ceux du fournisseur.", "Each task uses the provider and model shown. Model IDs must match the provider's exactly.")}</p>
+        <p className="font-display text-lg font-semibold">{t("Quel modèle pour quelle tâche", "Which model for which task")}</p>
+        <p className="mb-4 text-sm text-ink-2">{t("Chaque tâche utilise le service et le modèle indiqués. Le nom du modèle doit être écrit exactement comme chez le service.", "Each task uses the service and model shown. The model name must be written exactly as the service writes it.")}</p>
         <table className="w-full min-w-[720px] text-sm">
           <thead className="text-left text-xs text-muted"><tr><th className="py-2">{t("Tâche", "Task")}</th><th>{t("Fournisseur", "Provider")}</th><th>{t("Modèle", "Model")}</th><th>{t("Effort", "Effort")}</th><th>{t("Tarif", "Price")}</th><th /></tr></thead>
           <tbody className="divide-y divide-line">
@@ -480,7 +480,7 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
                   <td className="pr-2"><Input value={r.model} onChange={(e) => setEdit({ ...edit, [k.id]: { ...r, model: e.target.value } })} aria-label={t("Modèle", "Model")} className="font-mono text-xs" /></td>
                   <td className="pr-2">{k.kind === "llm" && effortsOf(r.provider, r.model).length ? <Select value={effortsOf(r.provider, r.model).includes(r.effort ?? "") ? r.effort : ""} onChange={(e) => setEdit({ ...edit, [k.id]: { ...r, effort: e.target.value || undefined } })} aria-label={t("Effort", "Effort")}><option value="">{t("défaut", "default")}</option>{effortsOf(r.provider, r.model).map((x) => <option key={x}>{x}</option>)}</Select> : <span className="text-muted">—</span>}</td>
                   <td className="pr-2 text-xs">{k.price ? <Badge tone="ok">{t("défini", "set")}</Badge> : <Badge tone="warn">{t("manquant", "missing")}</Badge>}</td>
-                  <td>{edit[k.id] && <Button size="sm" onClick={async () => { await post({ route: { task: k.id, ...edit[k.id] } }, t("Routage enregistré.", "Routing saved.")); const n = { ...edit }; delete n[k.id]; setEdit(n); }}>OK</Button>}</td>
+                  <td>{edit[k.id] && <Button size="sm" onClick={async () => { await post({ route: { task: k.id, ...edit[k.id] } }, t("Choix enregistré.", "Choice saved.")); const n = { ...edit }; delete n[k.id]; setEdit(n); }}>OK</Button>}</td>
                 </tr>
               );
             })}
@@ -490,9 +490,9 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
       <Card id="tarifs-fournisseurs" className="grid scroll-mt-24 gap-4 p-5">
         <p className="font-display text-lg font-semibold">{t("Tarifs des fournisseurs (USD)", "Provider prices (USD)")}</p>
         <div className="grid gap-1 text-sm text-ink-2">
-          <p>{t("Coûts internes en dollars, hors remises et contrats particuliers. Sélectionne une ligne pour modifier son tarif.", "Internal USD costs before discounts and custom agreements. Select a row to edit its price.")}</p>
+          <p>{t("Coûts internes en dollars, hors remises et contrats particuliers. Sélectionnez une ligne pour modifier son tarif.", "Internal USD costs before discounts and custom agreements. Select a row to edit its price.")}</p>
           <p>{t("Catalogue du ", "Catalogue dated ")}{new Date(PRICE_CATALOG_DATE).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { timeZone: "UTC" })} · 1 $ = {data.usdToEur.toLocaleString(lang, { maximumFractionDigits: 8 })} € · <a href={FX_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{t("Référence BCE", "ECB reference")}</a></p>
-          <p>{t("Seedance utilise les jetons de sortie quand ils sont disponibles. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifiez le prix de l’unité dans votre forfait.", "Seedance uses output tokens when available. Per-second estimates reflect Studio settings. Check the unit price in your Kling plan.")}</p>
+          <p>{t("Seedance se compte à la longueur de la vidéo reçue. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifiez le prix de l'unité dans votre forfait.", "Seedance is counted by the length of the video received. Per-second prices are estimates for the Studio's settings. For Kling, check the unit price in your plan.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input type="search" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} placeholder={t("Chercher un fournisseur ou un modèle", "Search providers or models")} aria-label={t("Rechercher un tarif", "Search pricing")} className="min-w-0 flex-1" />
@@ -514,8 +514,8 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
           })}
           {!priceRows.length && <p className="py-2 text-muted">{t("Aucun tarif trouvé.", "No matching prices.")}</p>}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); try { post({ price: { key: priceKey, value: JSON.parse(priceJson) } }, t("Tarif enregistré.", "Price saved.")); } catch { alert(t("JSON invalide", "Invalid JSON")); } }} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
-          <Input value={priceKey} onChange={(e) => setPriceKey(e.target.value)} placeholder={t("fournisseur:modèle", "provider:model")} aria-label={t("Clé du tarif", "Price key")} className="font-mono text-xs" />
+        <form onSubmit={(e) => { e.preventDefault(); try { post({ price: { key: priceKey, value: JSON.parse(priceJson) } }, t("Tarif enregistré.", "Price saved.")); } catch { alert(t("Ce texte n'est pas bien écrit (format JSON)", "This text isn't written correctly (JSON format)")); } }} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
+          <Input value={priceKey} onChange={(e) => setPriceKey(e.target.value)} placeholder={t("service:modèle", "service:model")} aria-label={t("Clé du tarif", "Price key")} className="font-mono text-xs" />
           <Input value={priceJson} onChange={(e) => setPriceJson(e.target.value)} placeholder='{"unit":"tokens","inputPerM":3,"outputPerM":15}' aria-label={t("Tarif JSON", "Price JSON")} className="font-mono text-xs" />
           <Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button>
         </form>
@@ -1040,7 +1040,7 @@ function Health({ data, reload }: { data: Overview; reload: () => void }) {
     <>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
         <Card className="min-w-0 p-5">
-          <p className="text-xs text-muted">{t("Moteur des tâches", "Task engine")}</p>
+          <p className="text-xs text-muted">{t("Service qui fait les créations", "Service that makes the creations")}</p>
           {data.worker ? (
             <p className="mt-1 flex items-center gap-2 font-medium">{data.worker.alive ? <Badge tone="ok" dot>{t("En marche", "Running")}</Badge> : <Badge tone="bad" dot>{t("Arrêté", "Stopped")}</Badge>} {t("dernier signal", "last heartbeat")} {formatDate(data.worker.lastBeat, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
           ) : <p className="mt-1"><Badge tone="bad" dot>{t("Jamais démarré", "Never started")}</Badge> <span className="text-sm">{t("sans lui, aucune création n'avance : il se lance avec « npm run worker »", "without it no creation moves forward: start it with \u201cnpm run worker\u201d")}</span></p>}

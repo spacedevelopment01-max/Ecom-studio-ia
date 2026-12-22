@@ -220,7 +220,7 @@ async function publicationBoutique(c: Connection): Promise<string | null> {
 export async function publierSurLaBoutique(c: Connection, ids: string[]): Promise<{ publies: number; erreurs: string[] }> {
   if (!ids.length) return { publies: 0, erreurs: [] };
   const pub = await publicationBoutique(c);
-  if (!pub) return { publies: 0, erreurs: [L("la boutique en ligne n'a pas été trouvée dans tes canaux de vente : tes produits sont créés mais pas encore visibles", "online store channel not found")] };
+  if (!pub) return { publies: 0, erreurs: [L("la boutique en ligne n'a pas été trouvée dans vos canaux de vente : vos produits sont créés mais pas encore visibles", "online store channel not found")] };
   let publies = 0; const erreurs: string[] = [];
   for (const rid of ids) {
     const d = await gql(c, `mutation($id: ID!, $input: [PublicationInput!]!){ publishablePublish(id: $id, input: $input){ userErrors{ field message } } }`, { id: rid, input: [{ publicationId: pub }] });
@@ -294,7 +294,7 @@ export async function pushPages(c: Connection, spec: ThemeSpec) {
  * à importer manuellement (Boutique en ligne › Thèmes › Ajouter un thème).
  */
 export async function pushTheme(c: Connection, projectId: string, versionId: string, name: string) {
-  if (!isPublicAppUrl()) throw new UserFacingError(L("Shopify doit télécharger le thème depuis une adresse publique HTTPS. Définissez l'adresse publique du studio dans l'administration, ou importez le ZIP manuellement.", "Shopify needs to download the theme from a public HTTPS address. Set the studio's public address in the admin area, or import the ZIP manually."));
+  if (!isPublicAppUrl()) throw new UserFacingError(L("Shopify vient chercher le thème à une adresse publique, et le Studio n'en a pas encore. Importez le fichier ZIP dans Shopify, ou réglez l'adresse du Studio dans l'administration.", "Shopify fetches the theme from a public address, and the Studio doesn't have one yet. Import the ZIP file into Shopify, or set the Studio's address in the administration."));
   const src = `${appUrl()}/api/public/theme/${signMedia("theme", `${projectId}:${versionId}`, 3600)}/theme.zip`;
   const d = await gql(c, `mutation($source: URL!, $name: String){ themeCreate(source: $source, name: $name, role: UNPUBLISHED){ theme{ id name processing } userErrors{ field message } } }`, { source: src, name: name.slice(0, 50) });
   userErrors(d, "themeCreate");

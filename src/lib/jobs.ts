@@ -196,7 +196,7 @@ export function claimNext(types?: string[]): (Job & { recovered?: boolean }) | n
       if (deps.length) {
         const states = all<{ status: string; user_id: string; project_id: string | null }>(`SELECT status, user_id, project_id FROM jobs WHERE id IN (${deps.map(() => "?").join(",")})`, ...deps);
         if (states.length !== new Set(deps).size || states.some((s) => s.user_id !== j.user_id || s.project_id !== j.project_id)) {
-          run("UPDATE jobs SET status='blocked', message=?, updated_at=? WHERE id=?", pick(userLang(j.user_id), "Une étape préalable est indisponible. Les résultats déjà acquis sont conservés.", "A required step is unavailable. Completed results are kept."), t, j.id);
+          run("UPDATE jobs SET status='blocked', message=?, updated_at=? WHERE id=?", pick(userLang(j.user_id), "L'étape d'avant n'a pas abouti. Tout ce qui est fait est gardé.", "The step before didn't succeed. Everything done is kept."), t, j.id);
           continue;
         }
         // Prérequis en échec, annulé ou lui-même bloqué : la tâche est bloquée (visible), jamais en attente sans fin.
@@ -428,7 +428,7 @@ export function mettreEnAttenteDAccord(jid: string, a: { depenseMicro: number; a
   const job = getJob(jid);
   if (!job) return;
   const payload = { ...json<Record<string, unknown>>(job.payload, {}), attenteAccord: { depenseMicro: Math.max(0, Math.round(a.depenseMicro)), annonceMicro: Math.round(a.annonceMicro), at: now(), ...(a.cause ? { cause: a.cause } : {}) } };
-  run("UPDATE jobs SET status='paused', payload=?, message=?, attempts=MAX(0, attempts-1), locked_by=NULL, locked_until=NULL, updated_at=? WHERE id=? AND status IN ('running','queued','paused')", JSON.stringify(payload), phrase ?? L("En attente de ton accord pour continuer", "Waiting for your approval to continue"), now(), jid);
+  run("UPDATE jobs SET status='paused', payload=?, message=?, attempts=MAX(0, attempts-1), locked_by=NULL, locked_until=NULL, updated_at=? WHERE id=? AND status IN ('running','queued','paused')", JSON.stringify(payload), phrase ?? L("En attente de votre accord pour continuer", "Waiting for your approval to continue"), now(), jid);
 }
 
 /**

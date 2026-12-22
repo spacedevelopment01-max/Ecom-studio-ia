@@ -455,7 +455,7 @@ export async function writeBlogArticle(ctx: JobContext, projectId: string, req: 
   const gate = decide("blog_article", !reviewed ? { checker: "none", score: null } : { checker: "ai", score: best!.passed ? Math.max(best!.mean, 8) : Math.min(best!.mean, 7.9), codes: [...(best!.blocking.length ? ["claim"] : []), ...(scrub.removed.length ? ["claim"] : [])], issues: remaining });
   const notes = [
     ...remaining,
-    ...scrub.removed.map((r) => L(`Allégation retirée : « ${r.term} » (${r.label})`, `Claim removed: "${r.term}" (${r.label})`)),
+    ...scrub.removed.map((r) => L(`Affirmation retirée : « ${r.term} » (${r.label})`, `Claim removed: "${r.term}" (${r.label})`)),
     ...lintHollow({ title: a.title, excerpt: a.excerpt, body: a.bodyHtml }).map((h) => L(`Formule creuse à revoir : « ${h.term} »`, `Empty phrase to rework: "${h.term}"`)),
     ...placeholders(`${a.title} ${a.excerpt} ${a.bodyHtml}`).map((x) => L(`À compléter avant de publier : ${x}`, `To complete before publishing: ${x}`)),
     ...(gate.verdict === "FINAL" ? [] : [L(`Non validé par le contrôle de qualité : ${gate.reason}. À relire avant toute publication.`, `Not validated by the quality check: ${gate.reason}. Review before publishing.`)]),

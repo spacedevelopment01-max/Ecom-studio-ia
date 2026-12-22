@@ -181,8 +181,8 @@ export function AiImageActions({
       <p className="text-[11px] text-muted">
         {quote && !quote.ai
           ? t(
-              "La recomposition IA est indisponible pour ce projet : seul un aperçu provisoire avec marges peut être créé.",
-              "AI recomposition is unavailable for this project: only a provisional letterboxed preview is possible.",
+              "L'IA ne peut pas refaire cette image pour ce projet : seul un aperçu provisoire, avec des bords ajoutés, peut être créé.",
+              "AI can't redo this image for this project: only a temporary preview, with added borders, can be created.",
             )
           : t(
               "Aperçu gratuit avec fond flou : il ne constitue pas une campagne recomposée ou validée. Nouvelle version : même produit ou service, coût probable indiqué sur le bouton (une reprise éventuelle est annoncée), l'originale est gardée.",

@@ -232,7 +232,7 @@ export function EngineNotice({ what }: { what: string }) {
   return (
     <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-info/30 bg-info-soft px-4 py-3.5 text-sm text-info sm:flex-row sm:items-center" data-engine-notice>
       <p className="min-w-0 flex-1">
-        <strong>{t("Version de base, sans IA : le rendu final reste très basique.", "Basic version, without AI: the final result stays very basic.")}</strong>{" "}
+        <strong>{t("Version de base, sans IA : le résultat reste très simple.", "Basic version, without AI: the result stays very simple.")}</strong>{" "}
         {t(
           <>Pour {what}, le studio utilise son moteur simple : textes génériques, peu de personnalisation, aucune photo ni vidéo générée par l'IA. Avec un forfait, l'IA analyse vraiment votre activité, rédige des textes sur mesure, crée de nouveaux visuels et des vidéos, et vous pouvez publier votre boutique.</>,
           <>For {what}, the studio uses its simple engine: generic copy, little personalisation, no AI-generated photos or videos. With a plan, AI truly analyses your business, writes tailored copy, creates new visuals and videos, and you can publish your store.</>,

@@ -1,4 +1,5 @@
 /** Premier accès à une copie d'essai vide. Aucun droit n'est accordé par la simple visite du site. */
+import { L } from "@/lib/i18n-server";
 import { timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -51,7 +52,7 @@ function hasApprovalTable() {
 
 // Seul le terminal du propriétaire écrit cette autorisation. Aucune migration sur les installations ordinaires.
 export function approveBrowser(origin: string, fingerprint: string) {
-  if (!/^[a-f0-9]{24}$/.test(fingerprint)) throw new Error("Empreinte de navigateur invalide.");
+  if (!/^[a-f0-9]{24}$/.test(fingerprint)) throw new Error(L("Ce navigateur n'est pas reconnu.", "This browser isn't recognized."));
   tx(() => {
     if (!localStudioDatabase() || !emptyStudio()) throw new Error("Cette installation ne peut plus être initialisée.");
     run("CREATE TABLE IF NOT EXISTS codespace_first_access (slot INTEGER PRIMARY KEY CHECK(slot=1), origin TEXT NOT NULL, fingerprint TEXT NOT NULL, expires_at INTEGER NOT NULL)");

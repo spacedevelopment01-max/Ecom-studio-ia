@@ -335,7 +335,7 @@ export function phrasePlancheGardee(x: { key: string; name: string }, manque: re
     const kept = /je n'ai pas gardé (.+?) \((.+)\) ;/.exec(t) ?? /I did not keep (.+?) \((.+)\);/.exec(t);
     if (kept) return `${kept[1]} : ${kept[2].replace(/\.+$/, "")}`;
     const made = /je n'ai pas pu créer (.+?) ;/.exec(t) ?? /I could not create (.+?);/.exec(t);
-    if (made) return L(`${made[1]} : la création a échoué chez le fournisseur`, `${made[1]}: the provider failed`);
+    if (made) return L(`${made[1]} : la création n'a pas abouti`, `${made[1]}: the creation didn't succeed`);
     return /relire|plafond|review|cap/i.test(t) ? t.replace(/[.\s]+$/, "") : "";
   };
   const why = [...new Set(raisons.map(simple).filter(Boolean))].slice(0, 3).join(" ; ");

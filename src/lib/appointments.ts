@@ -223,7 +223,7 @@ export function bookingsOf(userId: string): BookingView[] {
 export function openSlots(input: { from: string; to: string; weekdays: number[]; hours: string[] }): number {
   const start = new Date(`${input.from}T00:00:00Z`);
   const end = new Date(`${input.to}T00:00:00Z`);
-  if (!(start <= end) || end.getTime() - start.getTime() > 180 * 86400_000) throw new HttpError(400, L("Période invalide (180 jours au plus).", "Invalid period (180 days at most)."));
+  if (!(start <= end) || end.getTime() - start.getTime() > 180 * 86400_000) throw new HttpError(400, L("Ces dates ne sont pas possibles : 180 jours au plus.", "These dates aren't possible: 180 days at most."));
   let n = 0;
   for (let d = new Date(start); d <= end; d = new Date(d.getTime() + 86400_000)) {
     if (!input.weekdays.includes(d.getUTCDay())) continue;

@@ -57,14 +57,14 @@ export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: 
             <p className="font-display text-lg font-semibold">{t("Choix des modèles de texte", "Text model selection")}</p>
             <p className="text-sm text-ink-2">
               {t(
-                "Manuel : chaque tâche utilise le modèle fixé ci-dessous (routage actuel). Automatique : le studio choisit, pour chaque tâche, le modèle le moins cher du niveau de qualité requis parmi les modèles confirmés et activés, en tenant compte de l'historique, de la latence et du budget restant du client. Jamais un niveau inférieur à celui de la tâche.",
-                "Manual: each task uses the model set below (current routing). Automatic: for each task, the studio picks the cheapest model of the required quality tier among confirmed and enabled models, taking history, latency and the customer's remaining budget into account. Never a tier below the task's.",
+                "Manuel : chaque tâche utilise le modèle choisi ci-dessous. Automatique : le Studio prend, pour chaque tâche, le modèle le moins cher du niveau de qualité demandé, parmi ceux qui sont confirmés et activés, en regardant les résultats passés, la rapidité et le budget qui reste au client. Jamais un niveau inférieur à celui de la tâche.",
+                "Manual: each task uses the model chosen below. Automatic: for each task, the Studio takes the cheapest model at the required quality level, among those confirmed and enabled, looking at past results, speed and the client's remaining budget. Never a level below the task's.",
               )}
             </p>
           </div>
-          <div className="flex gap-1.5" role="radiogroup" aria-label={t("Mode de routage", "Routing mode")}>
+          <div className="flex gap-1.5" role="radiogroup" aria-label={t("Choix des modèles", "Choice of models")}>
             {(["manual", "auto"] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={data.mode === m} onClick={() => data.mode !== m && post({ routingMode: m }, m === "auto" ? t("Routage automatique activé.", "Automatic routing enabled.") : t("Routage manuel rétabli.", "Manual routing restored."))} className={cx("min-h-11 rounded-full border px-4 text-sm", data.mode === m ? "border-ink bg-ink text-paper" : "border-line bg-card")}>
+              <button key={m} role="radio" aria-checked={data.mode === m} onClick={() => data.mode !== m && post({ routingMode: m }, m === "auto" ? t("Le Studio choisit maintenant les modèles.", "The Studio now chooses the models.") : t("Vous choisissez de nouveau les modèles.", "You choose the models again."))} className={cx("min-h-11 rounded-full border px-4 text-sm", data.mode === m ? "border-ink bg-ink text-paper" : "border-line bg-card")}>
                 {m === "manual" ? t("Manuel", "Manual") : t("Automatique", "Automatic")}
               </button>
             ))}
@@ -83,8 +83,8 @@ export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: 
         <p className="font-display text-lg font-semibold">{t("Modèles de texte compatibles", "Compatible text models")}</p>
         <p className="mb-4 text-sm text-ink-2">
           {t(
-            "Chaque modèle nécessite une clé active et un tarif valide. Pour les modèles à confirmer, vérifiez l’identifiant, le prix et les limites dans la documentation du fournisseur. L’activation du routage automatique reste un choix séparé.",
-            "Each model needs an active key and valid pricing. For unconfirmed models, check the ID, price and limits in the provider documentation. Automatic routing is a separate choice.",
+            "Chaque modèle a besoin d'une clé active et d'un tarif correct. Pour ceux à confirmer, vérifiez leur nom exact, leur prix et leurs limites sur le site du service. Laisser le Studio choisir reste un réglage à part.",
+            "Each model needs an active key and a correct price. For those to confirm, check their exact name, price and limits on the service's site. Letting the Studio choose remains a separate setting.",
           )}
         </p>
         <table className="w-full min-w-[860px] text-sm">
@@ -121,9 +121,9 @@ export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: 
                     {!m.verified && (m.confirmed ? (
                       <Button size="sm" variant="ghost" onClick={() => post({ textModel: { key: m.key, confirm: false } }, t("Confirmation retirée.", "Confirmation removed."))}>{t("Retirer la confirmation", "Remove confirmation")}</Button>
                     ) : (
-                      <Button size="sm" variant="secondary" onClick={() => confirm(t(`Confirmez-vous avoir vérifié l'identifiant, le tarif et les limites de ${m.label} sur la page officielle du fournisseur ?`, `Do you confirm you've checked ${m.label}'s ID, price and limits on the provider's official page?`)) && post({ textModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
+                      <Button size="sm" variant="secondary" onClick={() => confirm(t(`Avez-vous vérifié le nom exact, le tarif et les limites de ${m.label} sur la page officielle ?`, `Have you checked the exact name, price and limits of ${m.label} on the official page?`)) && post({ textModel: { key: m.key, confirm: true } }, t("Modèle confirmé.", "Model confirmed."))}>{t("Confirmer", "Confirm")}</Button>
                     ))}
-                    <Button size="sm" variant="ghost" onClick={() => post({ textModel: { key: m.key, enabled: !m.enabled } }, m.enabled ? t("Modèle retiré du routage automatique.", "Model removed from automatic routing.") : t("Modèle activé pour le routage automatique.", "Model enabled for automatic routing."))}>{m.enabled ? t("Désactiver", "Disable") : t("Activer", "Enable")}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => post({ textModel: { key: m.key, enabled: !m.enabled } }, m.enabled ? t("Le Studio ne choisira plus ce modèle.", "The Studio will no longer choose this model.") : t("Le Studio peut choisir ce modèle.", "The Studio can choose this model."))}>{m.enabled ? t("Désactiver", "Disable") : t("Activer", "Enable")}</Button>
                   </div>
                 </td>
               </tr>
@@ -136,8 +136,8 @@ export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: 
         <p className="font-display text-lg font-semibold">{t("Modèle par tâche", "Model per task")}</p>
         <p className="mb-4 text-sm text-ink-2">
           {t(
-            "Coût théorique d'un appel typique (estimation, coefficient non compris). Le secours n'apparaît que si son tarif est connu : la réservation avant l'appel couvre alors son coût. Une tâche « maintenue en manuel » garde sa route fixée même en mode automatique.",
-            "Theoretical cost of a typical call (estimate, multiplier excluded). The backup only shows if its price is known: the pre-call reservation then covers its cost. A task \"kept manual\" keeps its fixed route even in automatic mode.",
+            "Coût estimé d'une demande ordinaire. Le modèle de secours n'apparaît que si son tarif est connu. Une tâche réglée à la main garde son modèle, même quand le Studio choisit les autres.",
+            "Estimated cost of an ordinary request. The backup model only shows if its price is known. A task set by hand keeps its model, even when the Studio chooses the others.",
           )}
         </p>
         <table className="w-full min-w-[860px] text-sm">

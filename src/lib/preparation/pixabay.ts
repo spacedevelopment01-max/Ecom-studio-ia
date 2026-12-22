@@ -1,4 +1,5 @@
 /** Collecte dédiée à la mission : réutilise les connecteurs existants, Pixabay exclusivement. */
+import { L } from "@/lib/i18n-server";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { all, json, run } from "../db";
@@ -14,7 +15,7 @@ import type { Contents, VisualSlot } from "./types";
 const LICENSE = { name: "Pixabay Content License", url: "https://pixabay.com/service/license-summary/", checkedAt: "2026-10-18", usage: "Illustration intégrée aux pages du projet ; ni vente ni redistribution autonome comme banque de médias ; vérifier droits des marques, biens et personnes identifiables.", standaloneRedistribution: false };
 export function assertPixabayFileUrl(raw: string) {
   const u = new URL(raw);
-  if (u.protocol !== "https:" || u.username || u.password || !(u.hostname === "pixabay.com" || u.hostname.endsWith(".pixabay.com"))) throw new Error("URL de téléchargement hors domaines Pixabay autorisés.");
+  if (u.protocol !== "https:" || u.username || u.password || !(u.hostname === "pixabay.com" || u.hostname.endsWith(".pixabay.com"))) throw new Error(L("Cette image ne vient pas de Pixabay : elle est refusée.", "This image doesn't come from Pixabay: it is refused."));
 }
 export async function collectPixabaySlot(p: Project, ctx: JobContext, c: Contents, slot: VisualSlot) {
   if (!activeProviderKey("pixabay")) throw new Error("Accès Pixabay absent ou désactivé : collecte en attente, médias et affectations conservés.");
@@ -24,7 +25,7 @@ export async function collectPixabaySlot(p: Project, ctx: JobContext, c: Content
   const hashes = rows.map(r => json<any>(r.meta, {}).preparation?.contentHash).filter(Boolean);
   const visualHashes = rows.map(r => json<any>(r.meta, {}).preparation?.visualHash).filter(Boolean);
   const queries = (slot.queries ?? []).filter(Boolean).slice(0, 3);
-  if (!queries.length) throw new Error("Requêtes liées au storyboard absentes : complétez le plan éditorial.");
+  if (!queries.length) throw new Error(L("Il manque les sujets des photos à chercher : complétez le plan des pages.", "The photo subjects to search for are missing: complete the page plan."));
   const kind = slot.kind ?? "image";
   const candidates = kind === "video"
     ? await searchStockVideos(queries, "landscape", "fr", taken, 8, emptyVideoReport(), { sourceOnly: "pixabay" })
@@ -40,7 +41,7 @@ export async function collectPixabaySlot(p: Project, ctx: JobContext, c: Content
     const downloaded = await ctx.step(`pixabay:download:${slot.key}:${item.id}`, async () => {
       const r = await safeFetch(item.url, { maxBytes: kind === "video" ? 80_000_000 : 25_000_000, accept: kind === "video" ? "video/mp4" : "image/*" });
       assertPixabayFileUrl(r.url);
-      if (r.status !== 200 || !(kind === "video" ? /^video\// : /^image\//).test(r.type)) throw new Error("Téléchargement Pixabay invalide ou inaccessible.");
+      if (r.status !== 200 || !(kind === "video" ? /^video\// : /^image\//).test(r.type)) throw new Error(L("Cette photo de Pixabay n'a pas pu être téléchargée.", "This Pixabay photo couldn't be downloaded."));
       return r.body.toString("base64");
     });
     const original = Buffer.from(downloaded, "base64"), contentHash = createHash("sha256").update(original).digest("hex");
@@ -61,5 +62,5 @@ export async function collectPixabaySlot(p: Project, ctx: JobContext, c: Content
     if (reviewed.alignment?.status === "accepted") return reviewed;
     // Une autre candidate est un essai de pertinence annoncé et borné, jamais une relance d'erreur API incertaine.
   }
-  throw new Error(`Collecte partielle : aucun média Pixabay suffisamment pertinent pour ${slot.key} après ${Math.min(tried, 3)} candidats. Aucun remplissage hors sujet.`);
+  throw new Error(L(`Aucune photo de Pixabay ne convient pour ${slot.key}, après ${Math.min(tried, 3)} essais. L'emplacement reste vide plutôt que hors sujet.`, `No Pixabay photo fits ${slot.key}, after ${Math.min(tried, 3)} tries. The spot stays empty rather than off topic.`));
 }

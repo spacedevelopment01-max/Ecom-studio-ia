@@ -36,13 +36,13 @@ export function assertLibrarySelection(projectId:string,type:string,existingType
 export function assertThemeOperations(projectId:string,spec:ThemeSpec,ops:ThemeOp[],conversation=false) {
  const plan=requirePlan(null,projectId);
  for(const op of ops){
-  if(conversation&&PLANS[plan].themeEditing==='basic'&&!['set_setting','set_global','set_scheme_color','section_colors','element_style','use_media','lock'].includes(op.op))throw new HttpError(402,L('La personnalisation IA basique modifie les textes, images et couleurs. Les changements de structure par conversation nécessitent Développer ou Dominer.','Basic AI editing changes text, images and colours. Structural changes through conversation require Grow or Dominate.'),'plan_upgrade');
+  if(conversation&&PLANS[plan].themeEditing==='basic'&&!['set_setting','set_global','set_scheme_color','section_colors','element_style','use_media','lock'].includes(op.op))throw new HttpError(402,L("Avec votre forfait, l'IA change les textes, les images et les couleurs. Pour changer la mise en page en la demandant, il faut Développer ou Dominer.","With your plan, AI changes text, images and colors. To change the layout by asking for it, you need Développer or Dominer."),'plan_upgrade');
   if(conversation&&PLANS[plan].themeEditing==='basic'&&(op.op==='set_setting'||op.op==='set_global')){
     const section=op.op==='set_setting'?containerOf(spec,op.template)?.sections[op.section]:null;
     const schema=section?sectionSchema(spec,section.type):null;
     const definitions=op.op==='set_global'?settingsSchema(spec).flatMap(x=>x.settings??[]):op.op==='set_setting'&&op.block?schema?.blocks.find(x=>x.type===section?.blocks?.[op.block!]?.type)?.settings??[]:schema?.settings??[];
     const type=definitions.find(x=>x.id===op.key)?.type;
-    if(!type||!['text','textarea','richtext','inline_richtext','image_picker','color','color_scheme','url','html'].includes(type))throw new HttpError(402,L('Ce réglage dépasse les textes, images et couleurs du mode IA basique. Développer ouvre la personnalisation avancée.','This setting goes beyond basic AI text, image and colour edits. Grow unlocks advanced editing.'),'plan_upgrade');
+    if(!type||!['text','textarea','richtext','inline_richtext','image_picker','color','color_scheme','url','html'].includes(type))throw new HttpError(402,L("Ce réglage va plus loin que les textes, les images et les couleurs compris dans votre forfait. Il s'ouvre avec Développer.","This setting goes beyond the text, images and colors in your plan. It opens with Développer."),'plan_upgrade');
   }
   if(op.op==='custom_section')assertAiSections(projectId);
   if(!spec.imported&&(op.op==='add_section'||op.op==='replace_section'))assertLibrarySelection(projectId,op.type,op.op==='replace_section'?containerOf(spec,op.template)?.sections[op.section]?.type:undefined);

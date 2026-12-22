@@ -17,7 +17,7 @@ async function callback(req: Request, ctx: { params: Promise<{ provider: string 
   const st = u.get("state") ? consumeState(u.get("state")!, provider as ProviderKey) : null;
   // Retour toujours sur le studio (jamais vers une autre origine, même avec un état forgé).
   const back = (path: string, params: Record<string, string>) => NextResponse.redirect(internalUrl(appUrl(), path, params));
-  if (!st || !(provider in PROVIDER_INFO)) return back("/studio", { connexion: "erreur", message: L("Lien d'autorisation expiré ou invalide. Recommencez la connexion.", "Authorization link expired or invalid. Please start the connection again.") });
+  if (!st || !(provider in PROVIDER_INFO)) return back("/studio", { connexion: "erreur", message: L("Cette page de connexion a expiré. Recommencez la connexion.", "This connection page has expired. Start the connection again.") });
   // L'autorisation n'est rattachée qu'au compte qui l'a demandée ET qui est connecté dans ce navigateur : un lien
   // d'autorisation transmis par un tiers ne peut pas lui faire récupérer les comptes de quelqu'un d'autre.
   const me = await currentUser().catch(() => null);
@@ -26,7 +26,7 @@ async function callback(req: Request, ctx: { params: Promise<{ provider: string 
     return back("/studio", { connexion: "erreur", message: L("Cette autorisation a été demandée depuis un autre compte ou une autre session. Connectez-vous puis recommencez la connexion depuis le studio.", "This authorization was requested from another account or session. Sign in, then start the connection again from the studio.") });
   }
   if (u.get("error")) return back(st.redirect, { connexion: "refusee", message: u.get("error_description") ?? L("Autorisation refusée.", "Authorization denied.") });
-  if (provider === "shopify" && !verifyShopifyHmac(u)) return back(st.redirect, { connexion: "erreur", message: L("Signature Shopify invalide.", "Invalid Shopify signature.") });
+  if (provider === "shopify" && !verifyShopifyHmac(u)) return back(st.redirect, { connexion: "erreur", message: L("La réponse ne vient pas de Shopify, ou elle a été modifiée : la connexion est refusée. Recommencez.", "The response doesn't come from Shopify, or it was altered: the connection is refused. Try again.") });
   try {
     const ids = await completeOAuth(provider as ProviderKey, u.get("code") ?? "", st);
     return back(st.redirect, { connexion: "ok", comptes: String(ids.length) });

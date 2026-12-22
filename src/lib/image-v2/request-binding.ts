@@ -40,7 +40,7 @@ function pinOwnedImage(userId:string,projectId:string,assetId:string,version:num
 }
 /** L'acquis annoncé au devis reste LE fichier réutilisé ; une autre version ne le remplace pas. */
 export function boundReusableImage(p:Project,briefHash:string,pin:z.infer<typeof ImageAssetPinSchema>){
- if(imageBindingHash(pinImageAsset(p.userId,p.id,pin.assetId,pin.version))!==imageBindingHash(pin))throw new HttpError(409,L('L’image acquise a changé. Aucun nouvel appel autorisé.','Acquired image changed. No new request authorized.'));
+ if(imageBindingHash(pinImageAsset(p.userId,p.id,pin.assetId,pin.version))!==imageBindingHash(pin))throw new HttpError(409,L("Cette image a changé entre-temps. Rien n'a été lancé : rechargez la page.","This image changed in the meantime. Nothing was started: reload the page."));
  const a=getAsset(pin.assetId)!,meta=JSON.parse(a.meta||'{}');
  if(!isAutoUsable(a)||meta.gate?.verdict!=='FINAL'||meta.imageV2?.briefHash!==briefHash||a.origin!=='generated')throw new HttpError(409,L('Cette version ne peut plus être réutilisée automatiquement. Aucun nouvel appel.','This version can no longer be reused automatically. No new request.'));
  return a;
@@ -80,7 +80,7 @@ function resolveBinding(p:Project,input:ImageBinding,preserveExistingPixels:bool
   const allowed=variant?.image?[variant.image]:product.data.images.map(a=>a.assetId);
   if(!(directWithoutReference&&binding.references.length===0)&&(binding.references.length!==1||!allowed.includes(binding.references[0].assetId)))throw new HttpError(409,L('Désignez une photo appartenant à cette fiche ou à cette variante. Aucune photo d’un autre produit ne la remplace.','Select a photo belonging to this listing or variant. No other product photo substitutes for it.'));
   if(binding.edit){const source=getAsset(binding.edit.source.assetId)!,meta=JSON.parse(source.meta||'{}'),provenance=meta.imageV2?.binding?.product;
-   if(!allowed.includes(source.id)&&(!provenance||provenance.productId!==t.productId||(provenance.variant?.variantId??null)!==(t.variant?.variantId??null)))throw new HttpError(409,L('La source à retoucher n’appartient pas à cette fiche ou variante. Désignez la bonne source ; aucun produit n’est substitué.','The edit source does not belong to this listing or variant. Select the correct source; no product is substituted.'));
+   if(!allowed.includes(source.id)&&(!provenance||provenance.productId!==t.productId||(provenance.variant?.variantId??null)!==(t.variant?.variantId??null)))throw new HttpError(409,L("Cette image ne montre pas ce produit. Choisissez la bonne : rien n'est mis à sa place.","This image doesn't show this product. Choose the right one: nothing is put in its place."));
   }
   project={...p,catalog:[],product:{...emptyProduct(),name:product.data.title,nameStatus:'provided',category:product.data.productType,summary:stripTags(product.data.description_html),summaryStatus:'provided',variants:product.data.options,
    ...(variant?{facts:variant.options.map((value,i)=>({key:`catalogue.option.${i}`,label:product.data.options[i]?.name??`Option ${i+1}`,value,status:'confirmed' as const,source:'user' as const}))}:{}),

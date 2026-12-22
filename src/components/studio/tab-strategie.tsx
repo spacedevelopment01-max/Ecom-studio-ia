@@ -26,17 +26,17 @@ export default function StrategyTab() {
   if (!data) return lecture ? <Rate message={lecture} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
   const demander = async (texte: string) => { await dire(texte); setEnvoye(texte); };
   const suite = <>
-    {envoye && !error && <p className="text-sm text-muted" role="status">{t("Demandé à SINA : elle te répond dans la conversation.", "Sent to SINA: she answers in the conversation.")}</p>}
+    {envoye && !error && <p className="text-sm text-muted" role="status">{t("Demandé à SINA : elle vous répond dans la conversation.", "Sent to SINA: she answers in the conversation.")}</p>}
     {!!error && <p className="text-sm text-bad" role="alert">{error}</p>}
   </>;
   if (!data.angles) return (
     <Card className="mx-auto grid max-w-3xl gap-5 p-6 sm:p-9" data-angles-vide={data.enCours ? "cours" : data.sansAngle ? "sans" : "a-faire"}>
-      <h2 className="font-display text-2xl font-semibold leading-tight">{data.enCours ? t("SINA cherche tes trois angles", "SINA is working on your three angles") : data.sansAngle ? t("Tu avances sans angle", "You're going without an angle") : t("Un angle : à qui parler, et comment lui donner envie", "An angle: who to talk to, and how to make them want it")}</h2>
+      <h2 className="font-display text-2xl font-semibold leading-tight">{data.enCours ? t("SINA cherche vos trois angles", "SINA is working on your three angles") : data.sansAngle ? t("Vous avancez sans angle", "You're going without an angle") : t("Un angle : à qui parler, et comment lui donner envie", "An angle: who to talk to, and how to make them want it")}</h2>
       <div className="grid gap-3 text-[15px] leading-relaxed text-ink/80">
-        {data.enCours ? <p>{t("Elle étudie ta clientèle, vérifie ce qu'elle trouve, puis imagine trois façons de vendre ta marque. Les cartes s'afficheront ici.", "She studies your customers, checks what she finds, then imagines three ways to sell your brand. The cards will appear here.")}</p> : <>
-          <p>{t("Avec un angle, ton site, tes publications et tes publicités parlent tous à la même clientèle : ses envies, ses besoins, ce qui la décide à acheter.", "With an angle, your site, posts and ads all speak to the same customers: what they want, what they need, what makes them buy.")}</p>
-          <p>{data.sansAngle ? t("Pour l'instant, SINA s'appuie sur ta marque seule. Tu peux lui demander tes angles quand tu veux.", "For now SINA relies on your brand alone. You can ask for your angles whenever you like.") : t("SINA t'en propose trois, pour trois clientèles différentes, avec la même marque et la même offre. Tu en choisis un, ou aucun : elle continue alors avec ta marque seule.", "SINA offers three, for three different kinds of customers, with the same brand and offer. You pick one, or none: she then continues with your brand alone.")}</p>
-          {!data.marquePrete && <p className="rounded-xl bg-paper-2 px-4 py-3">{t("D'abord ta marque : les angles viennent quand tu l'as validée.", "Your brand comes first: angles follow once you've approved it.")}</p>}
+        {data.enCours ? <p>{t("Elle étudie votre clientèle, vérifie ce qu'elle trouve, puis imagine trois façons de vendre votre marque. Les cartes s'afficheront ici.", "She studies your customers, checks what she finds, then imagines three ways to sell your brand. The cards will appear here.")}</p> : <>
+          <p>{t("Avec un angle, votre site, vos publications et vos publicités parlent tous à la même clientèle : ses envies, ses besoins, ce qui la décide à acheter.", "With an angle, your site, posts and ads all speak to the same customers: what they want, what they need, what makes them buy.")}</p>
+          <p>{data.sansAngle ? t("Pour l'instant, SINA s'appuie sur votre marque seule. Vous pouvez lui demander vos angles quand vous voulez.", "For now SINA relies on your brand alone. You can ask for your angles whenever you like.") : t("SINA vous en propose trois, pour trois clientèles différentes, avec la même marque et la même offre. Vous en choisissez un, ou aucun : elle continue alors avec votre marque seule.", "SINA offers three, for three different kinds of customers, with the same brand and offer. You pick one, or none: she then continues with your brand alone.")}</p>
+          {!data.marquePrete && <p className="rounded-xl bg-paper-2 px-4 py-3">{t("D'abord votre marque : les angles viennent quand vous l'avez validée.", "Your brand comes first: angles follow once you've approved it.")}</p>}
         </>}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -56,7 +56,7 @@ export default function StrategyTab() {
         <Button size="sm" variant="ghost" loading={busy} onClick={() => demander(t("Je ne veux plus d'angle marketing, continue avec ma marque seule.", "I no longer want a marketing angle, continue with my brand alone."))}>{t("Continuer sans angle", "Continue without an angle")}</Button>
       </div>
       {autre && <Modal open onClose={() => setAutre(null)} title={t(`Suivre « ${autre} » ?`, `Follow “${autre}”?`)}>
-        <p className="text-sm leading-relaxed">{t("Tout ce que SINA fera à partir de maintenant parlera à cette clientèle. Ce qui existe déjà ne change pas tout seul : tu verras ce qui suit encore l'ancien angle, et tu décideras.", "Everything SINA does from now on will speak to these customers. What already exists doesn't change by itself: you'll see what still follows the old angle, and decide.")}</p>
+        <p className="text-sm leading-relaxed">{t("Tout ce que SINA fera à partir de maintenant parlera à cette clientèle. Ce qui existe déjà ne change pas tout seul : vous verrez ce qui suit encore l'ancien angle, et vous déciderez.", "Everything SINA does from now on will speak to these customers. What already exists doesn't change by itself: you'll see what still follows the old angle, and decide.")}</p>
         <div className="mt-5 flex flex-wrap justify-end gap-2"><Button variant="ghost" onClick={() => setAutre(null)}>{t("Garder le mien", "Keep mine")}</Button><Button loading={busy} onClick={async () => { const x = autre; setAutre(null); await demander(t(`Je change d'angle : je choisis maintenant « ${x} ».`, `I'm changing angle: I now choose "${x}".`)); }}>{t("Suivre cet angle", "Follow this angle")}</Button></div>
       </Modal>}
     </div>

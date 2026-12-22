@@ -292,7 +292,7 @@ export async function composeShop(projectId: string, directionOpt?: DirectionId,
     Object.assign(files, catalog.files);
   }
   const direction = directionOpt ?? brand.direction;
-  ctx?.progress(0.2, L(`Composition de la boutique (direction ${directionById(direction).name})`, `Composing the store (${directionById(direction).name} direction)`));
+  ctx?.progress(0.2, L(`Mise en page de la boutique (style ${directionById(direction).name})`, `Laying out the shop (${directionById(direction).name} style)`));
   // Sections de la bibliothèque des thèmes du catalogue : remplies avec les textes et les photos du projet.
   const fill = libraryFiller(files, contentContext(p, { language: contentLang(), store: { shopName: brand.name, product: main, collections: catalog?.collections ?? [], products: catalog?.products } } as unknown as ThemeSpec, false), p.settings.socialLinks);
   const spec = buildSpec({
@@ -342,7 +342,7 @@ async function buildShopInScope(ctx:JobContext|null,projectId:string,opts:Parame
   if((await import("../preparation/store")).stateOf(projectId)){
     const target=opts.direction??currentTheme(projectId)?.spec.direction;
     const selected=REFERENCE_DIRECTIONS.find(d=>d.id===target);
-    if(!selected||opts.engine==="v2")throw new UserFacingError(L("Choisissez un thème disponible dans la galerie avant de composer ce projet. Aucun gabarit générique n’est substitué.","Choose an available gallery theme before building this project. No generic template is substituted."));
+    if(!selected||opts.engine==="v2")throw new UserFacingError(L("Choisissez d'abord un thème dans la galerie. Le Studio n'en choisit pas un à votre place.","Choose a theme in the gallery first. The Studio doesn't pick one for you."));
     opts={...opts,direction:selected.id,engine:"v1"};
   }
 
@@ -474,12 +474,12 @@ async function buildShopInScope(ctx:JobContext|null,projectId:string,opts:Parame
   if(spec.meta?.adaptation)await (await import("../theme/client-adaptation")).verifyAdaptationFiles(spec,p);
   ctx?.progress(.82, L("Vérification des pages, des médias et de la sauvegarde", "Checking pages, media and persistence"));
   const problems = validateSpec(spec);
-  if (problems.length) throw new Error(L(`Thème invalide : ${problems.join(" ; ")}`, `Invalid theme: ${problems.join("; ")}`));
+  if (problems.length) throw new Error(L(`Ce thème ne peut pas être enregistré : ${problems.join(" ; ")}`, `This theme can't be saved: ${problems.join("; ")}`));
   // Niveau de qualité dit honnêtement (Phase 1 : comportement technique inchangé). 8/10 et plus : FINAL ; de 5 à
   // moins de 8 : PROVISOIRE, à améliorer (utilisable, jamais présenté comme un résultat final) ; sous 5 : refusé
   // (la composition de l'IA est alors écartée, celle de la direction gardée, non relue). Sans relecture : non contrôlé.
   const checked = decide("theme_home", reviewed && reviewedKept ? { checker: "ai", score: reviewed.score } : { checker: "none", score: null });
-  const quality = checked.verdict === "RETRY" && checked.action === "recheck" ? { ...checked, verdict: "PROVISIONAL" as const, action: "none" as const, reason: L("Structure vérifiée ; rendu visuel non vérifié, à relire.", "Structure checked; visual result unchecked, review required."), provisional: { use: "manual" as const, label: "needs_improvement" as const } } : checked;
+  const quality = checked.verdict === "RETRY" && checked.action === "recheck" ? { ...checked, verdict: "PROVISIONAL" as const, action: "none" as const, reason: L("La boutique est bien construite. Son apparence n'a pas été vérifiée : regardez-la avant de publier.", "The shop is built correctly. Its look hasn't been checked: look at it before publishing."), provisional: { use: "manual" as const, label: "needs_improvement" as const } } : checked;
   const acquired=currentTheme(projectId);
   if(spec.meta?.adaptation&&acquired?.spec.direction===spec.direction&&acquired.spec.meta?.adaptation?.inputHash===spec.meta.adaptation.inputHash){
     return{versionId:acquired.version.id,number:acquired.version.number,delivery:{state:acquired.spec.meta.adaptation.status==="partial"?"partial":"to_verify",active:true,message:L("Version existante réutilisée, sans nouvelle génération ni double version.","Existing version reused, without new generation or duplicate version."),reasons:acquired.spec.meta.adaptation.issues.map(i=>i.code)}};
@@ -487,7 +487,7 @@ async function buildShopInScope(ctx:JobContext|null,projectId:string,opts:Parame
   if(opts.prepareOnly && spec.meta?.adaptation){
     const comparable=(s:ThemeSpec)=>canonicalJSON({direction:s.direction,settings:s.settings,groups:s.groups,templates:s.templates,store:s.store,files:s.files,customSections:s.customSections,locks:s.locks,language:s.language});
     const compatible=listThemeVersions(projectId).filter(v=>v.author!=="user").map(v=>themeVersion(projectId,v.id)).find(v=>v && v.spec.meta?.adaptation?.inputHash===spec.meta?.adaptation?.inputHash && comparable(v.spec)===comparable(spec));
-    if(compatible)return{versionId:compatible.version.id,number:compatible.version.number,delivery:{state:"to_verify",active:false,message:L("Version compatible déjà acquise réutilisée pour la bascule, sans génération ni nouvelle version.","An acquired compatible version is reused for the switch, without generation or a new version."),reasons:[]}};
+    if(compatible)return{versionId:compatible.version.id,number:compatible.version.number,delivery:{state:"to_verify",active:false,message:L("Une version déjà prête convient : elle est reprise, sans nouvelle création.","A version that's already ready fits: it's reused, with no new creation."),reasons:[]}};
   }
   const qcId = saveCheck(quality, { userId: p.userId, projectId, jobId: ctx?.job.id ?? null, candidateId: `theme:${projectId}:${direction}` });
   if (reviewed && !reviewedKept) saveCheck(decide("theme_home", { checker: "ai", score: reviewed.score }), { userId: p.userId, projectId, jobId: ctx?.job.id ?? null, candidateId: `theme-ai-layout:${projectId}:${direction}` });

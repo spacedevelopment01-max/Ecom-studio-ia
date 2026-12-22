@@ -330,7 +330,7 @@ export async function applyBrandUpdate(projectId: string, keys: string[], o: { i
       if (!cur) continue;
       const v = saveVideoVersion(p.id, docKey, { ...rebrandVideoDoc(cur.doc, oldS, newS, p.brand?.logo?.assetId ?? null), meta: { ...cur.doc.meta, source: "engine" } }, { note: L("identité de marque mise à jour", "brand identity updated") });
       enqueue({ userId: o.userId ?? p.userId, projectId: p.id, type: "video.v2.render", label: L("Vidéo : nouvelle identité", "Video: new identity"), payload: { projectId: p.id, docKey } });
-      res.updated.push({ key, kind: "video", detail: L(`v${v.version}, rendu en cours`, `v${v.version}, rendering`) });
+      res.updated.push({ key, kind: "video", detail: L(`version ${v.version}, en cours de création`, `version ${v.version}, being created`) });
     } else if (it.kind === "ai_image") {
       if (!paidOk) {
         res.skipped.push({ key, reason: L("nouvelle version payante : prix à accepter", "paid new version: price to accept") });
@@ -359,7 +359,7 @@ export async function applyBrandUpdate(projectId: string, keys: string[], o: { i
     const { realSocialDeps } = await import("../social-v2/deps");
     run(`UPDATE posts SET media = '[]', updated_at = ? WHERE id IN (${postIds.map(() => "?").join(",")})`, now(), ...postIds);
     const r = await produceBatch(loadProject(p.id), postIds, realSocialDeps(null, loadProject(p.id), false), { allowPaid: false, maxCostEur: 0, batchSize: 500 });
-    for (const pid of postIds) res.updated.push({ key: `post:${pid}`, kind: "post", detail: L("visuel refait localement, à réapprouver", "visual remade locally, to approve again") });
+    for (const pid of postIds) res.updated.push({ key: `post:${pid}`, kind: "post", detail: L("image refaite par le Studio, à valider de nouveau", "image redone by the Studio, to approve again") });
     if (r.failed) res.skipped.push({ key: "posts", reason: `${r.failed} ${L("visuel(s) non refait(s)", "visual(s) not remade")}` });
   }
   if (exports.length) {

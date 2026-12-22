@@ -22,7 +22,7 @@ export type BankAspect = "9:16" | "16:9";
  */
 export function noClipMessage(d: StockClipDiag, topic: string, broad: boolean, silhouettes = false): string {
   const r = d.report;
-  if (r.noKey) return L("Recherche impossible : aucune clé Pixabay active (Administration › Fournisseurs IA, clé gratuite). Importez vos vidéos en attendant.", "Search unavailable: no active Pixabay key (Administration › AI providers, free key). Upload your videos meanwhile.");
+  if (r.noKey) return L("La recherche de vidéos gratuites n'est pas encore réglée (Administration › Fournisseurs IA, clé Pixabay). Importez vos vidéos en attendant.", "Free video search isn't set up yet (Administration › AI providers, Pixabay key). Import your videos in the meantime.");
   if (!r.raw && r.errors.length) return L(`Pixabay ne répond pas pour le moment (${r.errors[0]}). Réessayez dans quelques minutes.`, `Pixabay isn't responding right now (${r.errors[0]}). Try again in a few minutes.`);
   if (!r.raw) return L(`Pixabay n'a aucune vidéo pour « ${topic} ». Essayez d'autres mots (en anglais, c'est souvent plus riche : ex. « escape room », « old key »).`, `Pixabay has no video for "${topic}". Try other words (e.g. "escape room", "old key").`);
   const why: string[] = [];

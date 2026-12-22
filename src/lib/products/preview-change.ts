@@ -22,7 +22,7 @@ export function previewProductMutation(projectId:string,input:ProductInput,targe
   const originalSpec=theme?withStudioProducts(theme.spec,projectId):null;
   seedFromTheme(projectId,theme?.spec);
   const importedSpec=theme?withStudioProducts(theme.spec,projectId):null;
-  if(originalSpec&&importedSpec&&JSON.stringify(commercialState(originalSpec))!==JSON.stringify(commercialState(importedSpec)))throw new HttpError(409,L('La reprise native modifierait des données commerciales existantes (variantes, références, disponibilité, prix ou médias). SINA refuse cette reprise non fidèle. La boutique et ses données sont intactes.','Native import would alter existing commercial data (variants, references, availability, prices or media). SINA refuses this unfaithful import. The store and its data remain intact.'),'catalogue_import_not_faithful');
+  if(originalSpec&&importedSpec&&JSON.stringify(commercialState(originalSpec))!==JSON.stringify(commercialState(importedSpec)))throw new HttpError(409,L("Reprendre cette version changerait vos variantes, vos références, vos stocks, vos prix ou vos photos. SINA ne le fait pas. Votre boutique n'a pas bougé.","Restoring this version would change your variants, references, stock, prices or photos. SINA won't do it. Your shop hasn't changed."),'catalogue_import_not_faithful');
   const before=target?getProduct(projectId,target.productId):null;
   const beforeSpec=theme?withStudioProducts(theme.spec,projectId,before?.status==='draft'?before:undefined):null;
   const after=target?updateProduct(projectId,target.productId,{...input,version:target.version}):createProduct(projectId,{...input,status:'draft'});

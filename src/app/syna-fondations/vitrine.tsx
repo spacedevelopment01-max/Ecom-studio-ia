@@ -231,7 +231,7 @@ export function SynaVitrine({ initial }: { initial: SynaVitrineState }) {
               ]}
               alternatives={[
                 { title: L("Réemployer", "Reuse"), detail: L("2 images de la bibliothèque conviennent", "2 library images fit"), costPct: 0, onChoose: () => undefined },
-                { title: L("1 seule image", "Just 1 image"), detail: L("pour tester le rendu", "to test the look"), costPct: 2, onChoose: () => undefined },
+                { title: L("1 seule image", "Just 1 image"), detail: L("pour tester l'affichage", "to test the display"), costPct: 2, onChoose: () => undefined },
               ]}
               footnote={L("Exemple · forfait Développer", "Example · Grow plan")}
               actions={<><SynaButton variant="ghost">{L("Annuler", "Cancel")}</SynaButton><SynaButton variant="primary">{L("Créer · ≈ 6 %", "Create · ≈ 6%")}</SynaButton></>}

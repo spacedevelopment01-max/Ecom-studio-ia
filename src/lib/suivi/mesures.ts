@@ -74,7 +74,7 @@ export async function mesuresDuProjet(p: { id: string; userId: string }, du: str
       out.push({ cle: "montant", libelle: libCA, valeur: null, raison: nd(L("ta boutique WooCommerce n'a pas répondu", "your WooCommerce store didn't answer")) });
     }
   } else {
-    const r = conn ? L("le droit « read_orders » manque dans l'application de ta boutique", "the read_orders permission is missing") : L("aucune boutique reliée", "no store linked");
+    const r = conn ? L("le droit de lire les commandes (« read_orders ») manque dans l'application de ta boutique", "the read_orders permission is missing") : L("aucune boutique reliée", "no store linked");
     out.push({ cle: "commandes", libelle: libVentes, valeur: null, raison: nd(r) });
     out.push({ cle: "montant", libelle: libCA, valeur: null, raison: nd(r) });
   }

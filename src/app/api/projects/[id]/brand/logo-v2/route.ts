@@ -126,7 +126,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     const selection = b.assetId && directionOf(p.id, b.assetId) ? assertSelectedDirection(p.id, b.assetId) : null;
     const row = b.assetId ? one<{ role: string; meta: string }>("SELECT role, meta FROM assets WHERE id = ? AND project_id = ? AND role IN ('logo-v2','logo-v2-studio','logo-v2-trial') AND deleted_at IS NULL", b.assetId, p.id) : null;
     if (!row || (row.role === "logo-v2-trial" && !artworkChoosable(json<any>(row.meta, {})))) throw new HttpError(404, L("Proposition introuvable.", "Proposal not found."));
-    const job = enqueue({ userId: user.id, projectId: p.id, type: "brand.logo.v2.choose", idempotencyKey: selection ? `direction-validation:${p.id}:${selection.logoId}:${selection.selectedAt}:${selection.brandHash}` : undefined, label: L("Logo choisi : déclinaisons et charte", "Chosen logo: variations and guidelines"), payload: { projectId: p.id, assetId: b.assetId, ...(selection ? { selectionBrandHash: selection.brandHash } : {}) } });
+    const job = enqueue({ userId: user.id, projectId: p.id, type: "brand.logo.v2.choose", idempotencyKey: selection ? `direction-validation:${p.id}:${selection.logoId}:${selection.selectedAt}:${selection.brandHash}` : undefined, label: L("Logo choisi : ses versions et votre charte", "Chosen logo: its versions and your brand guide"), payload: { projectId: p.id, assetId: b.assetId, ...(selection ? { selectionBrandHash: selection.brandHash } : {}) } });
     return ok({ jobId: job.id, ...view(p.id) });
   }
   throw new HttpError(400,'Action logo inconnue.');

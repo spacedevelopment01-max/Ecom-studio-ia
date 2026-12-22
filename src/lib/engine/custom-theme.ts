@@ -241,27 +241,27 @@ export async function checkCustomSection(p: Project, base: ThemeSpec, item: Plan
   const invalid = validateCustomSection(liquid);
   if (invalid) return [invalid];
   const schema = parseSchemaBlock(liquid)!;
-  if (!schema.presets?.length) issues.push(L("le schéma doit contenir « presets » (préréglage) pour que la section soit ajoutable dans l'éditeur Shopify", "the schema must contain “presets” so the section can be added in the Shopify editor"));
+  if (!schema.presets?.length) issues.push(L("il manque un réglage de départ (« presets ») pour que la section puisse être ajoutée dans l'éditeur Shopify", "a starting setting (\"presets\") is missing for the section to be added in the Shopify editor"));
   for (const pr of (schema.presets ?? []) as { name?: string }[]) if (!pr.name || pr.name.length > 25) issues.push(L("chaque préréglage doit avoir un nom de 25 caractères au plus", "each preset needs a name of 25 characters or fewer"));
   for (const bl of schema.blocks) if (!bl.name || bl.name.length > 25) issues.push(L(`le bloc « ${bl.type} » doit avoir un nom de 25 caractères au plus`, `block “${bl.type}” needs a name of 25 characters or fewer`));
   const ids = schema.settings.filter((s) => s.id).map((s) => s.id!);
   const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
-  if (dup.length) issues.push(L(`identifiants de réglages en double : ${[...new Set(dup)].join(", ")}`, `duplicate setting ids: ${[...new Set(dup)].join(", ")}`));
+  if (dup.length) issues.push(L(`deux réglages portent le même nom : ${[...new Set(dup)].join(", ")}`, `two settings share the same name: ${[...new Set(dup)].join(", ")}`));
   if (/\{%-?\s*include\s/.test(liquid)) issues.push(L("« include » est obsolète : utiliser « render »", "“include” is deprecated: use “render”"));
   if (/<link[^>]+href\s*=\s*["']?(https?:)?\/\//i.test(liquid) || /@import\s+url\(\s*["']?(https?:)?\/\//i.test(liquid) || /url\(\s*["']?(https?:)?\/\//i.test(liquid)) issues.push(L("aucune ressource externe (feuille de style, police, image d'un autre site) : utiliser le thème et les fichiers fournis", "no external resources (stylesheet, font, image from another site): use the theme and the provided files"));
   if (/\|\s*t\b/.test(liquid.replace(/\{%-?\s*schema[\s\S]*$/, ""))) issues.push(L("pas de filtre de traduction « t » (clés absentes des traductions du thème) : écrire les textes dans les réglages", "no “t” translation filter (keys missing from the theme locales): put the texts in the settings"));
   // Instance : seulement des réglages et blocs déclarés dans le schéma.
   const unknown = Object.keys(out.settings ?? {}).filter((k) => !ids.includes(k));
-  if (unknown.length) issues.push(L(`réglages de l'instance absents du schéma : ${unknown.join(", ")}`, `instance settings missing from the schema: ${unknown.join(", ")}`));
+  if (unknown.length) issues.push(L(`réglages inconnus de cette section : ${unknown.join(", ")}`, `settings unknown to this section: ${unknown.join(", ")}`));
   for (const bl of out.blocks ?? []) {
     const def = schema.blocks.find((x) => x.type === bl.type);
-    if (!def) issues.push(L(`bloc « ${bl.type} » absent du schéma`, `block “${bl.type}” missing from the schema`));
+    if (!def) issues.push(L(`bloc « ${bl.type} » inconnu de cette section`, `block "${bl.type}" unknown to this section`));
     else {
       const bad = Object.keys(bl.settings ?? {}).filter((k) => !(def.settings ?? []).some((s) => s.id === k));
-      if (bad.length) issues.push(L(`réglages du bloc « ${bl.type} » absents du schéma : ${bad.join(", ")}`, `settings of block “${bl.type}” missing from the schema: ${bad.join(", ")}`));
+      if (bad.length) issues.push(L(`réglages inconnus du bloc « ${bl.type} » : ${bad.join(", ")}`, `settings unknown to the "${bl.type}" block: ${bad.join(", ")}`));
     }
   }
-  if (schema.max_blocks && (out.blocks?.length ?? 0) > schema.max_blocks) issues.push(L(`plus de blocs que « max_blocks » (${schema.max_blocks})`, `more blocks than “max_blocks” (${schema.max_blocks})`));
+  if (schema.max_blocks && (out.blocks?.length ?? 0) > schema.max_blocks) issues.push(L(`trop de blocs : ${schema.max_blocks} au plus`, `too many blocks: ${schema.max_blocks} at most`));
   // Véracité : aucune allégation absente des faits confirmés (avis, labels, promotions, garanties…).
   const { text, defaults } = visibleTexts(liquid);
   for (const c of lintClaims({ text, defaults, settings: out.settings ?? {}, blocks: out.blocks ?? [] }, p).slice(0, 4)) issues.push(L(`allégation non confirmée « ${c.term} » (${c.label}) : la retirer ou écrire « ${placeholder(contentLang())} »`, `unconfirmed claim “${c.term}” (${c.label}): remove it or write “${placeholder(contentLang())}”`));
@@ -290,7 +290,7 @@ export async function checkCustomSection(p: Project, base: ThemeSpec, item: Plan
     const inner = page.html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, "").trim();
     if (!page.html.includes(`data-es-type="${item.type}"`) || inner.length < 2) issues.push(L("la section ne produit aucun contenu visible", "the section renders no visible content"));
   } catch (e) {
-    issues.push(L(`erreur au rendu Liquid : ${(e as Error).message.split("\n")[0].slice(0, 300)}`, `Liquid rendering error: ${(e as Error).message.split("\n")[0].slice(0, 300)}`));
+    issues.push(L(`la section ne s'affiche pas : ${(e as Error).message.split("\n")[0].slice(0, 300)}`, `the section doesn't display: ${(e as Error).message.split("\n")[0].slice(0, 300)}`));
   }
   return issues;
 }
@@ -403,15 +403,15 @@ export type CustomThemeResult = { versionId: string; number: number; written: nu
 export async function buildCustomTheme(ctx: JobContext, projectId: string, opts: { review?: boolean } = {}): Promise<CustomThemeResult> {
   const p = loadProject(projectId);
   const start = currentTheme(projectId);
-  if (!start) throw new UserFacingError(L("Crée d'abord la boutique : le thème sur mesure part de ta marque et de tes textes.", "Build the store first: the custom theme starts from your brand and copy."));
+  if (!start) throw new UserFacingError(L("Créez d'abord la boutique : le thème sur mesure part de votre marque et de vos textes.", "Build the store first: the custom theme starts from your brand and copy."));
   // Thème de départ figé au lancement (une reprise repart du même).
   const baseId = await ctx.step("base", async () => start.version.id);
   const base = themeVersion(projectId, baseId)?.spec ?? start.spec;
-  if (base.imported) throw new UserFacingError(L("Ton thème importé reste tel quel : le thème entièrement sur mesure se crée à partir d'un thème du Studio. Choisis d'abord un thème dans « Thèmes ».", "Your imported theme is kept as is: the fully custom theme is built from a studio theme. Pick a theme in “Themes” first."));
-  if (!llmConfigured()) throw new UserFacingError(L("Le thème entièrement sur mesure est écrit par l'IA, indisponible pour le moment. Réessaie un peu plus tard ; ton thème actuel n'a pas changé.", "The fully custom theme is written by AI, which is unavailable right now. Try again a little later; your current theme hasn't changed."));
+  if (base.imported) throw new UserFacingError(L("Votre thème importé reste tel quel : le thème entièrement sur mesure se crée à partir d'un thème du Studio. Choisissez d'abord un thème dans « Thèmes ».", "Your imported theme is kept as is: the fully custom theme is built from a studio theme. Pick a theme in “Themes” first."));
+  if (!llmConfigured()) throw new UserFacingError(L("Le thème entièrement sur mesure est écrit par l'IA, indisponible pour le moment. Réessayez un peu plus tard ; votre thème actuel n'a pas changé.", "The fully custom theme is written by AI, which is unavailable right now. Try again a little later; your current theme hasn't changed."));
   const key = (suffix: string): Base => ({ userId: p.userId, projectId, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${suffix}` });
 
-  ctx.progress(0.03, L("Conception du plan de la page pour ta marque", "Designing the page plan for your brand"));
+  ctx.progress(0.03, L("Préparation du plan de la page pour votre marque", "Preparing the page plan for your brand"));
   const rawPlan = await ctx.step("plan", () => aiCustomThemePlan(key("plan"), p, base));
   const plan = normalizePlan(rawPlan, base);
 
@@ -426,7 +426,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
     console.warn("[custom-theme] aucune section écrite :", failures.map((o) => `${o.type}: ${o.reason}`).join(" | ").slice(0, 2000));
     const userMessage = failures.find((o) => o.userMessage)?.userMessage;
     const why = userMessage ?? L("l'IA n'a pas produit de section qui passe tous les contrôles (Shopify, véracité)", "the AI didn't produce a section that passes every check (Shopify, accuracy)");
-    throw new UserFacingError(L(`Aucune section n'a pu être écrite : ${why}. Ton thème actuel n'a pas changé ; réessaie plus tard.`, `No section could be written: ${why}. Your current theme hasn't changed; try again later.`));
+    throw new UserFacingError(L(`Aucune partie de la page n'a pu être écrite : ${why}. Votre thème actuel n'a pas changé ; réessayez plus tard.`, `No part of the page could be written: ${why}. Your current theme hasn't changed; try again later.`));
   }
 
   // Theme Check sur le thème complet : une correction ciblée par section en défaut, sinon la bibliothèque à cet endroit.
@@ -491,13 +491,13 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
   // Relecture sévère (note sous 5 : défauts visibles) : le thème n'est pas présenté comme prêt ; le thème actuel reste en place.
   if (score !== null && score < MIN_REVIEW_SCORE) {
     throw new UserFacingError(L(
-      `Le thème sur mesure n'a pas atteint le niveau attendu à la relecture visuelle (${score}/10) : il n'a pas été appliqué et ton thème actuel n'a pas changé. Relance la création pour obtenir une autre proposition.`,
+      `Le thème sur mesure n'a pas atteint le niveau attendu à la relecture (${score}/10) : il n'a pas été appliqué et votre thème actuel n'a pas changé. Relancez la création pour obtenir une autre proposition.`,
       `The custom theme didn't reach the expected standard in the visual review (${score}/10): it wasn't applied and your current theme hasn't changed. Run the creation again to get another proposal.`,
     ));
   }
   spec = tidyComposition(spec);
   const problems = validateSpec(spec);
-  if (problems.length) throw new PermanentError(L(`Thème invalide : ${problems.join(" ; ")}`, `Invalid theme: ${problems.join("; ")}`));
+  if (problems.length) throw new PermanentError(L(`Ce thème ne peut pas être enregistré : ${problems.join(" ; ")}`, `This theme can't be saved: ${problems.join("; ")}`));
   ctx.progress(0.96, L("Enregistrement de la nouvelle version", "Saving the new version"));
   const total = plan.length;
   const written = built.written.length;
@@ -513,7 +513,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
   });
   // Compte rendu honnête dans la discussion de la boutique.
   const note = [
-    L(`Ton thème entièrement sur mesure est prêt (version ${v.number}). ${written} section${written > 1 ? "s ont été écrites" : " a été écrite"} pour ta marque : ${built.written.join(", ")}.`, `Your fully custom theme is ready (version ${v.number}). ${written} section${written > 1 ? "s were" : " was"} written for your brand: ${built.written.join(", ")}.`),
+    L(`Votre thème entièrement sur mesure est prêt (version ${v.number}). ${written} section${written > 1 ? "s ont été écrites" : " a été écrite"} pour votre marque : ${built.written.join(", ")}.`, `Your fully custom theme is ready (version ${v.number}). ${written} section${written > 1 ? "s were" : " was"} written for your brand: ${built.written.join(", ")}.`),
     quality.verdict === "PROVISIONAL" ? L(` Niveau provisoire, à améliorer : relecture visuelle à ${score}/10 (le niveau final attendu est 8/10).`, ` Provisional level, needs improvement: visual review at ${score}/10 (the expected final level is 8/10).`) : quality.verdict === "FINAL" ? "" : L(" Niveau non contrôlé (relecture visuelle indisponible).", " Level not checked (visual review unavailable)."),
     rawPlan.reasoning ? `\n\n${rawPlan.reasoning.slice(0, 600)}` : "",
     built.fallbacks.length
@@ -522,10 +522,10 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
           `\n\nPlease note: ${built.fallbacks.map((f) => (f.replacement ? `“${f.name}” didn't pass the checks despite the automatic fixes, so the library section “${f.replacement}” is kept in its place` : `“${f.name}” didn't pass the checks and was left out`)).join("; ")}.`,
         )
       : "",
-    L(`\n\nLa page d'achat (formulaire d'ajout au panier) reste celle du thème, éprouvée. Ton thème précédent est gardé dans les versions.`, `\n\nThe buy form on the product page stays the theme's proven one. Your previous theme is kept in the versions.`),
+    L(`\n\nLe formulaire d'achat (ajouter au panier) reste celui du thème, qui a fait ses preuves. Votre thème précédent est gardé dans les versions.`, `\n\nThe buy form on the product page stays the theme's proven one. Your previous theme is kept in the versions.`),
   ].join("");
   run("INSERT INTO chat_messages (id, project_id, thread, role, content, theme_version_id, job_id, created_at) VALUES (?,?,?,?,?,?,?,?)", newId(), projectId, "shop", "assistant", note, v.id, ctx.job.id, now());
-  notify(p.userId, projectId, L("Ton thème sur mesure est prêt", "Your custom theme is ready"), summary.slice(0, 200), "success");
+  notify(p.userId, projectId, L("Votre thème sur mesure est prêt", "Your custom theme is ready"), summary.slice(0, 200), "success");
   ctx.progress(0.99, L("Thème sur mesure enregistré", "Custom theme saved"));
   return { versionId: v.id, number: v.number, written, total, fallbacks: built.fallbacks, themeCheck: tc.available ? "ok" : "unavailable", reasoning: rawPlan.reasoning.slice(0, 600) };
 }

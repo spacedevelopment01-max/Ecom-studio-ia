@@ -101,7 +101,7 @@ const adsEdit: AgentTool<{ docKey: string; ops: z.infer<typeof DocOpSchema>[]; n
     const read = latestDoc(p.id, a.docKey)!;
     const layer = (doc: any, lid: string) => doc.layers.find((x: any) => x.id === lid);
     const changes: Change[] = a.ops.map((o) => ({ module: "publicités", object: `${a.docKey} › ${o.id}`, summary: `${short(layer(cur.doc, o.id)?.text ?? layer(cur.doc, o.id)?.color ?? o.op, 60)} → ${short(layer(read.doc, o.id)?.text ?? layer(read.doc, o.id)?.color ?? o.op, 60)}`, before: layer(cur.doc, o.id), after: layer(read.doc, o.id), verified: read.version.version === v.version }));
-    return { ok: read.version.version === v.version, summary: L(`Visuel re-rendu (version ${v.version}).`, `Ad re-rendered (v${v.version}).`), data: { renderedAssetId: read.version.renderedAssetId }, changes };
+    return { ok: read.version.version === v.version, summary: L(`Image refaite (version ${v.version}).`, `Image redone (version ${v.version}).`), data: { renderedAssetId: read.version.renderedAssetId }, changes };
   },
 };
 
@@ -136,11 +136,11 @@ const postCreate: AgentTool<z.infer<typeof draftArgs>> = {
       const anchor = cal?.entries.find((e) => e.kind === "publication" && e.ref === sourcePostId);
       const unit = source && (source.group_id || json<{ unit?: string }>(source.brief, {}).unit || sourcePostId);
       if (!source || !anchor || unit !== anchor.unit || source.network !== anchor.network || !strategyContentVisible(p.id, "post", sourcePostId))
-        return { ok: false, summary: L("Relis le calendrier pour retrouver la déclinaison à préparer.", "Check the calendar for the missing version.") };
+        return { ok: false, summary: L("Relis le calendrier pour retrouver la version à préparer.", "Read the calendar again to find the version to prepare.") };
       const existing = one(`SELECT 1 FROM posts WHERE project_id=? AND engine='v2' AND network=? AND status!='cancelled'
         AND COALESCE(NULLIF(group_id,''), CASE WHEN json_valid(brief) THEN json_extract(brief,'$.unit') END, id)=?`,
         p.id, a.network, unit);
-      if (existing) return { ok: false, summary: L("Cette déclinaison existe déjà. Vérifie le brouillon avant de refaire le calendrier.", "This version already exists. Review the draft before replanning.") };
+      if (existing) return { ok: false, summary: L("Cette version existe déjà. Vérifie le brouillon avant de refaire le calendrier.", "This version already exists. Check the draft before redoing the calendar.") };
       if (!a.media.length || a.media.some((id) => {
         const file = getAsset(id);
         return !file || file.project_id !== p.id || file.user_id !== ctx.user.id || file.status === "review" || !isAutoUsable(file);

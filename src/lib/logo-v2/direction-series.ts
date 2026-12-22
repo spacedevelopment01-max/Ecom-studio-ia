@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { FONT_HANDLES } from "../theme/render";
 /** Séries de trois identités : droits projet atomiques, indépendants du budget IA. */
 import { z } from "zod";
@@ -89,13 +90,13 @@ export function reserveDirectionSeries(pid: string, requestKey: string, opts: { 
     requirePlan(null, pid);
     const rights = seriesRights(pid), series = directionSeries(pid), existing = series.find(s => s.requestKeys.includes(requestKey));
     if (existing) return existing;
-    if ("expectedId" in opts && opts.expectedId !== (series.at(-1)?.id ?? null)) throw new HttpError(409, "La série a changé depuis la demande : rechargez, aucun nouveau droit consommé.");
+    if ("expectedId" in opts && opts.expectedId !== (series.at(-1)?.id ?? null)) throw new HttpError(409, L("Ces logos ont changé depuis votre demande : rechargez la page. Rien n'a été utilisé sur votre forfait.", "These logos changed since your request: reload the page. Nothing was used on your plan."));
     const p = loadProject(pid), naming = directionNamingBrand(pid), name = naming?.name;
     if (!name || !["validated", "provided"].includes(naming!.nameStatus)) throw new HttpError(409, "Validez un seul nom avant les trois directions.");
     const inputHash = stableHash("brand-series", { name, strategy: p.strategy, offer: p.product, services: p.services });
     const last = series.at(-1);
     if (last?.status === "partial" && !opts.renew) {
-      if (last.inputHash !== inputHash) throw new HttpError(409, "Le brief a changé : demandez explicitement une nouvelle série. Les anciennes propositions restent conservées.");
+      if (last.inputHash !== inputHash) throw new HttpError(409, L("Votre description a changé : demandez de nouveaux logos. Les anciennes propositions restent là.", "Your description changed: ask for new logos. The earlier proposals stay."));
       if (last.attempts >= 2) throw new HttpError(409, "Limite de reprise de cette série atteinte : aucun appel supplémentaire automatique.");
       if (!opts.correction?.trim() || opts.correction.trim().length < 8) throw new HttpError(409, "Décrivez le problème avant de reprendre les seules directions manquantes.");
       const next = { ...last, attempts: last.attempts + 1, requestKeys: [...last.requestKeys, requestKey] }; writeSeries(next); return next;

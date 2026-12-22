@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import {videoIntent} from './video-v2/intent';
 import {loadProject} from './projects';
 import { one } from './db';
@@ -46,7 +47,7 @@ function assertSelectionCurrent(projectId: string, selected: Selection, prepared
   const active = activeStrategy(projectId);
   if(serviceStrategyProject(projectId)&&!selected.id.startsWith("draft-"))communicationStrategy(projectId,{strategyId:selected.id});
   if (!strategyInputsCurrent(projectId, selected.inputDigest) || (!serviceStrategyProject(projectId) && !prepared && !selected.id.startsWith('draft-') && active?.angleId !== selected.angleId)) {
-    throw new HttpError(409, "Les informations du projet ou son angle ont changé. Préparez à nouveau cet angle pour réconcilier les faits et l’identité avant toute nouvelle création. Vos contenus acquis et vos choix sont conservés.", "strategy_inputs_stale");
+    throw new HttpError(409, L("Vos informations ou votre angle ont changé. Revoyez l'angle dans l'onglet Angles avant toute nouvelle création. Vos contenus et vos choix sont gardés.", "Your information or your angle changed. Review the angle in the Angles tab before any new creation. Your content and choices are kept."), "strategy_inputs_stale");
   }
 }
 export function assertStrategyInputsCurrent(projectId: string) {

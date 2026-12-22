@@ -19,7 +19,7 @@ export class HttpError extends Error {
 
 export async function createUser(email: string, password: string, name: string): Promise<User> {
   email = email.trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, L("Adresse e-mail invalide.", "Invalid email address."));
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, L("Cette adresse e-mail n'est pas correcte.", "This e-mail address isn't correct."));
   if (password.length < 8) throw new HttpError(400, L("Le mot de passe doit contenir au moins 8 caractères.", "Password must be at least 8 characters long."));
   if (one("SELECT 1 FROM users WHERE email = ?", email)) throw new HttpError(409, L("Un compte existe déjà avec cette adresse.", "An account already exists with this email address."));
   const hasAdmin = one("SELECT 1 FROM users WHERE role = 'admin'");

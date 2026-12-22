@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { analysisAttempts, attemptProblem } from "./analysis-attempts";
 import { webSearchQuoteMicro } from "../ai/web-search";
 import { assertAnalysisRoute } from "./evidence";
@@ -82,7 +83,7 @@ export function createQuote(
   if (["analyze", "generate"].includes(action) && !paid)
     throw new HttpError(
       409,
-      "Fournisseur texte/vision indisponible. Étape en attente ; le brouillon et les choix restent conservés. Aucun résultat local ne remplace la livraison API.",
+      L("L'écriture par l'IA n'est pas disponible. L'étape attend ; votre brouillon et vos choix sont gardés.", "AI writing isn't available. The step is waiting; your draft and choices are kept."),
     );
   if (action === "analyze" && paid) assertAnalysisRoute(!!s.stages.brief?.data.input.photoIds.length);
   const hash = requestHash(s, step, action, slot);
@@ -98,7 +99,7 @@ export function createQuote(
     if ((action === "image" || action === "logo") && !aiAvailability().image)
       throw new HttpError(
         409,
-        "Fournisseur d’images indisponible. Votre projet et ses versions restent enregistrés ; aucun appel n’a été lancé.",
+        L("La création d'images n'est pas disponible. Votre projet est gardé ; rien n'a été lancé.", "Image creation isn't available. Your project is kept; nothing was started."),
       );
     assertAiAllowed(p.userId, p.id);
     // Compréhension (#204) : plafond = pire cas réel de la demande (route, entrée, limites de sortie, reprises de
@@ -190,7 +191,7 @@ export function quoteOf(projectId: string, quoteId: string, correction?: string)
   if (q.action === "analyze") {
     const plan = analysisCostPlan(loadProject(projectId), s.stages.brief!.data, q.correction);
     if (!q.analysisFingerprint || !plan || q.analysisFingerprint !== plan.fingerprint || q.capMicro !== plan.maxMicro)
-      throw new HttpError(409, "La demande, les tarifs ou la route ont changé : actualisez le devis.");
+      throw new HttpError(409, L("La demande ou son coût ont changé : demandez une nouvelle estimation.", "The request or its cost changed: ask for a new estimate."));
   }
   return q;
 }

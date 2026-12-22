@@ -224,13 +224,13 @@ export const renderTool: AgentTool<z.infer<typeof renderArgs>> = {
           userId: p.userId,
           projectId: p.id,
           type: "video.v2.render",
-          label: L("Rendu vidéo SINA", "SINA video render"),
+          label: L("Vidéo créée par SINA", "Video created by SINA"),
           payload: { projectId: p.id, docKey, expectedVersionId: cur.version.id, costCapMicro: 0 },
           maxAttempts: 1,
         });
         return {
           ok: true,
-          summary: L("Rendu MP4 lancé. Attends la fin du travail.", "MP4 rendering started. Wait for completion."),
+          summary: L("La création du fichier vidéo est lancée. Attends la fin du travail.", "Creating the video file has started. Wait for the work to finish."),
           jobs: [job.id],
           data: { docKey, version },
         };
@@ -250,9 +250,9 @@ export const renderTool: AgentTool<z.infer<typeof renderArgs>> = {
     const result = media(p, out.renderedAssetId, "image");
     return {
       ok: true,
-      summary: L("Visuel rendu et retrouvé dans les fichiers.", "Image rendered and found in files."),
+      summary: L("L'image est faite et rangée dans tes fichiers.", "The image is done and stored in your files."),
       data: { docKey, version: out.version, assetId: result.id },
-      changes: [{ module: "fichiers", object: result.name, summary: L("Visuel rendu", "Rendered image"), verified: true }],
+      changes: [{ module: "fichiers", object: result.name, summary: L("Image créée", "Image created"), verified: true }],
     };
   },
 };

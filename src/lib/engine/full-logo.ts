@@ -120,7 +120,7 @@ export async function generateFullLogos(ctx: JobContext | null, projectId: strin
   const ictx = { userId: p.userId, projectId, jobId: ctx?.job.id ?? null };
   const scope = ctx?.job.id ?? stableKey(projectId, crypto.randomUUID());
   const step = <T,>(key: string, fn: () => Promise<T>) => (ctx ? ctx.step(key, fn) : fn());
-  ctx?.progress(0.1, L("Brief du logo complet (directeur artistique)", "Full logo brief (art director)"));
+  ctx?.progress(0.1, L("Préparation du logo complet", "Preparing the full logo"));
   const list = await step("full-logo:briefs", () => briefs(ictx, p, stableKey(scope, "full-logo", "briefs")));
   const out: Asset[] = [];
   const offered: { a: Asset; d: GateDecision }[] = [];
@@ -139,7 +139,7 @@ export async function generateFullLogos(ctx: JobContext | null, projectId: strin
           withCandidate(candidate, attempt, async () => {
             const img = await fullLogoImage({ ...ictx, usageKey: key }, { brief: feedback ? `${b.brief} Corrige ces défauts de l'essai précédent : ${feedback}.` : b.brief, name, descriptor, tagline, colors });
             const png = await clean(img);
-            const a = await saveAsset({ projectId, userId: p.userId, data: png, name: C(`logo-complet-ia-${i + 1}.png`, `ai-full-logo-${i + 1}.png`), mime: "image/png", role: "logo-ai-full", folderKey: "brand.logos", origin: "generated", meta: { concept: b.concept, brief: b.brief, aiGenerated: true, attempt, recipe: L("Logo complet dessiné par l'IA d'images d'après le brief du directeur artistique", "Full logo drawn by the image AI from the art director's brief"), qcWarning: L("contrôle en attente", "check pending") }, status: "review" });
+            const a = await saveAsset({ projectId, userId: p.userId, data: png, name: C(`logo-complet-ia-${i + 1}.png`, `ai-full-logo-${i + 1}.png`), mime: "image/png", role: "logo-ai-full", folderKey: "brand.logos", origin: "generated", meta: { concept: b.concept, brief: b.brief, aiGenerated: true, attempt, recipe: L("Logo complet dessiné par l'IA", "Full logo drawn by AI"), qcWarning: L("contrôle en attente", "check pending") }, status: "review" });
             fresh = { asset: a, png };
             return a.id;
           }),

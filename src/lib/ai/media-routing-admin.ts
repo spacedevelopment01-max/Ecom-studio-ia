@@ -25,7 +25,7 @@ function capsOf(m: MediaModel): string[] {
     c.textInImage && L("texte dans l'image", "text in image"),
     c.imageToVideo && L("image vers vidéo", "image to video"),
     c.textToVideo && L("texte vers vidéo", "text to video"),
-    c.audio && L("son natif", "native audio"),
+    c.audio && L("son compris", "sound included"),
     c.people && L("personnes", "people"),
   ].filter(Boolean) as string[];
 }
@@ -145,8 +145,8 @@ export function alibabaReadiness() {
   const usedBy = MEDIA_USAGES.filter((u) => usagePrimary(u).provider === "alibaba" || usageBackup(u)?.provider === "alibaba").map((u) => L(USAGE_INFO[u].label.fr, USAGE_INFO[u].label.en));
   const checks: { id: string; ok: boolean; label: string; fail: string }[] = [
     { id: "key", ok: !!providerKey("alibaba"), label: L("Clé présente (chiffrée)", "Key present (encrypted)"), fail: L("Clé absente", "Key missing") },
-    { id: "enabled", ok: providerEnabled("alibaba"), label: L("Fournisseur activé", "Provider enabled"), fail: L("Fournisseur désactivé", "Provider disabled") },
-    { id: "endpoint", ok: !problem, label: L("Adresse d'API valide", "Valid API address"), fail: problem ?? L("Adresse d'API invalide", "Invalid API address") },
+    { id: "enabled", ok: providerEnabled("alibaba"), label: L("Service d'IA activé", "AI service enabled"), fail: L("Service d'IA désactivé", "AI service disabled") },
+    { id: "endpoint", ok: !problem, label: L("Adresse correcte", "Correct address"), fail: problem ?? L("Adresse incorrecte", "Incorrect address") },
     { id: "tested", ok: !!last?.ok, label: L("Connexion testée", "Connection tested"), fail: last ? last.message : L("Connexion jamais testée : cliquez sur « Tester réellement »", "Connection never tested: click \"Run a live test\"") },
     { id: "models", ok: models.length > 0, label: L("Modèles image et vidéo disponibles dans le studio", "Image and video models available in the studio"), fail: L("Aucun modèle", "No model") },
     { id: "confirmed", ok: models.some((m) => m.confirmed), label: L("Au moins un modèle autorisé (confirmé)", "At least one model allowed (confirmed)"), fail: L("Aucun modèle confirmé : confirmez-les dans « Modèles Images & Vidéos » après vérification sur la console Alibaba", "No model confirmed: confirm them in \"Image & video models\" after checking the Alibaba console") },
@@ -162,7 +162,7 @@ export function alibabaReadiness() {
     workspace: getSetting("provider.alibaba.workspace") ?? "",
     lastTest: last,
     checks,
-    status: firstFail ? firstFail.fail : L("Fournisseur prêt", "Provider ready"),
+    status: firstFail ? firstFail.fail : L("Service d'IA prêt", "AI service ready"),
     ready: !firstFail,
     models,
     usedBy,

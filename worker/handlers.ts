@@ -145,7 +145,7 @@ export const handlers: Record<string, Handler> = {
   "ads.v2": async (ctx) => {
     const { runAdEngineV2 } = await import("../src/lib/ads-v2/engine");
     const r = await runAdEngineV2(ctx, ctx.payload.projectId, ctx.payload.request ?? {});
-    if(!ctx.payload.request?.copyOnly && !r.outcomes.some(o=>o.assetId))throw new UserFacingError(L("Aucune publicité n’a passé le contrôle : ","No ad passed the check: ")+r.outcomes.map(o=>o.reason).filter(Boolean).join(" ; ")+L(" Les essais et coûts restent conservés, aucun gabarit de secours."," Attempts and costs are preserved, without a template fallback."));
+    if(!ctx.payload.request?.copyOnly && !r.outcomes.some(o=>o.assetId))throw new UserFacingError(L("Aucune publicité n’a passé le contrôle : ","No ad passed the check: ")+r.outcomes.map(o=>o.reason).filter(Boolean).join(" ; ")+L(" Les essais et leur coût sont gardés, et aucune autre image n'est mise à la place."," Attempts and their cost are kept, and no other image is put in their place."));
     const delivery=ctx.payload.request?.copyOnly?undefined:await imageDelivery(ctx.payload.projectId,r.outcomes.map(o=>o.assetId),{expected:r.outcomes.length,reasons:r.outcomes.map(o=>o.reason)});
     return { costMicro:r.costMicro, partial:r.outcomes.some(o=>!o.assetId), concepts: r.concepts.length, outcomes: r.outcomes.map((o) => ({ verdict: o.verdict, assetId: o.assetId, platform: o.platform, aspect: o.aspect, reason:o.reason })), stoppedByCostCap: r.stoppedByCostCap, stats: r.stats,delivery };
   },
@@ -200,8 +200,8 @@ export const handlers: Record<string, Handler> = {
     let delivery;
     if(ctx.payload.request?.render===false){
       const {latestVideo}=await import("../src/lib/video-v2/store");
-      if(!r.docKey||!latestVideo(ctx.payload.projectId,r.docKey))throw new UserFacingError(L("Aucun document vidéo enregistré. Les étapes acquises sont conservées.","No saved video document. Acquired steps are kept."));
-      delivery={state:"document",message:L("Document vidéo enregistré ; aucun rendu vidéo n’a été demandé.","Video document saved; no rendered video was requested.")};
+      if(!r.docKey||!latestVideo(ctx.payload.projectId,r.docKey))throw new UserFacingError(L("Aucune vidéo n'a été enregistrée. Ce qui est fait est gardé.","No video was saved. What's done is kept."));
+      delivery={state:"document",message:L("La vidéo est enregistrée ; son fichier n'a pas été demandé.","The video is saved; its file wasn't requested.")};
     }else delivery=await videoDelivery(ctx.payload.projectId,r.videoAssetId);
     return { docKey: r.docKey, videoAssetId: r.videoAssetId, verdict: r.verdict, codes: r.codes, estimateMicro: r.estimateMicro, stoppedByCostCap: r.stoppedByCostCap, stats: r.stats, notes: r.notes.slice(0, 20),delivery };
   },
@@ -342,7 +342,7 @@ export const handlers: Record<string, Handler> = {
     // Le moteur local d'abord : une retouche simple qu'il sait faire à coup sûr ne consomme aucun crédit IA.
     const quick = llmConfigured() ? localFirst(cur.spec, message, selection, atts.map((a) => ({ assetId: a.id, name: a.name, kind: a.kind })), p.business, mediaFileOf, projectKind(p)) : null;
     if (quick) {
-      reply = `${quick.reply}\n\n${L("⚡ Fait par le moteur du studio, sans IA : aucun crédit utilisé.", "⚡ Done by the studio engine, without AI: no credits used.")}`;
+      reply = `${quick.reply}\n\n${L("⚡ Fait par le Studio, sans IA : rien n'a été dépensé.", "⚡ Done by the Studio, without AI: nothing was spent.")}`;
       ops = quick.ops;
       revert = quick.revert;
       switchTo = quick.direction;
@@ -436,7 +436,7 @@ export const handlers: Record<string, Handler> = {
       }
       rejected = refused.map((x) => ({ reason: x.reason }));
       const problems = validateSpec(next);
-      if (problems.length) throw new PermanentError(L(`La modification rendrait le thème invalide : ${problems.join(" ; ")}`, `This change would make the theme invalid: ${problems.join("; ")}`));
+      if (problems.length) throw new PermanentError(L(`Cette modification casserait le thème, elle n'est donc pas appliquée : ${problems.join(" ; ")}`, `This change would break the theme, so it isn't applied: ${problems.join("; ")}`));
       if (applied.length) {
         versionId = saveThemeVersion(projectId, next, `${message.slice(0, 120)}`, mode === "ai" ? "ai" : "user", { applied, rejected: refused.map((x) => x.reason) }).id;
         for (const op of ops) if (op.op === "use_media") addUsage(op.assetId, "theme_section", `${op.template}:${op.section}`, L("Section de boutique", "Store section"));
@@ -469,12 +469,12 @@ export const handlers: Record<string, Handler> = {
       // Images finales 100 % IA : le nouveau visuel est créé par l'IA (direction artistique du client, vrai produit en
       // référence, textes contrôlés). Sans IA active : refus expliqué, jamais une mise en page du studio à la place.
       const { aiActiveFor } = await import("../src/lib/ai/access");
-      if (!aiActiveFor(p.userId, p.id)) throw new UserFacingError(L("Le visuel est créé par l'IA : l'IA n'est pas active pour ce projet (forfait, budget ou fournisseur). Aucun gabarit n'est créé à la place.", "The visual is created by AI: AI isn't active for this project (plan, budget or provider). No template is made instead."));
+      if (!aiActiveFor(p.userId, p.id)) throw new UserFacingError(L("Cette image se crée avec l'IA, et l'IA n'est pas active pour ce projet (forfait, budget ou service d'IA). Rien n'est mis à la place.", "This image is created with AI, and AI isn't active for this project (plan, budget or AI service). Nothing is put in its place."));
       const { realSocialDeps, aiPostEstimate } = await import("../src/lib/social-v2/deps");
       const visual = json<any>(post.brief, {});
       const brief = { id: post.id, network: post.network, format: post.format ?? "feed", title: post.title ?? "", caption: post.caption ?? "", pillar: visual.pillar ?? null, objective: visual.objective ?? null, headline: quotedHeadline(instruction) || visual.headline || post.title || p.product.name, scheduled_at: post.scheduled_at ?? null, subject: visual.subject ?? null, request: instruction || undefined };
       const r = await realSocialDeps(ctx, p, true).aiPost!(p, brief as never, { allowPaid: true, maxCostEur: aiPostEstimate() / 1e6 } as never);
-      if (!r.assetId) throw new UserFacingError(r.note ?? L("Visuel IA non validé par le contrôle : rien n'est remplacé (aucun gabarit à la place).", "AI visual not validated by the check: nothing is replaced (no template instead)."));
+      if (!r.assetId) throw new UserFacingError(r.note ?? L("L'image n'a pas passé la vérification : rien n'est remplacé.", "The image didn't pass the check: nothing is replaced."));
       run("UPDATE posts SET media = ?, status = CASE WHEN status = 'scheduled' THEN 'review' ELSE status END, updated_at = ? WHERE id = ?", JSON.stringify([r.assetId]), now(), postId);
       addUsage(r.assetId, "post", postId, L("Publication", "Post"));
     }
@@ -494,7 +494,7 @@ export const handlers: Record<string, Handler> = {
     const deps = realSocialDeps(ctx, p, aiActiveFor(p.userId, p.id));
     const result=await ctx.step("produce", () => produceBatch(p, ctx.payload.ids ?? [], deps, { expectedInputs:ctx.payload.expectedInputs,allowPaid: !!ctx.payload.allowPaid, maxCostEur: Number(ctx.payload.maxCostEur ?? 0), approvedEstimateMicro: ctx.payload.approvedEstimateMicro ?? null, distinctImages: ctx.payload.distinctImages ?? null, aiImages: ctx.payload.aiImages ?? null, aiBackground: !!ctx.payload.aiBackground, replace: !!ctx.payload.replace, replaceFrom: ctx.payload.replaceFrom ?? null, batchSize: ctx.payload.batchSize ?? undefined, progress: (done, total) => ctx.progress(total ? Math.min(.95,.95*done/total) : 0, L(`Visuel ${Math.min(done + 1, total)} sur ${total}`, `Visual ${Math.min(done + 1, total)} of ${total}`)) }));
     if(!result.produced&&!result.failed&&!ctx.payload.replace){const{preservedApprovedDelivery}=await import('../src/lib/social-v2/preserved-delivery');const preserved=await preservedApprovedDelivery(p,ctx.payload.ids??[]);if(preserved)return{...result,alreadySatisfied:preserved.length,preserved,unchanged:true,partial:false,notice:L('Publications déjà approuvées : versions conservées sans nouvelle production.','Already approved posts: versions kept without new production.')};}
-    if(!result.produced)throw new UserFacingError(L("Aucune publication complète produite : ","No complete post produced: ")+(result.notes.join(" ; ")||L("aucun brouillon en attente n’est disponible ; les acquis restent conservés.","no waiting draft is available; acquired work is kept.")));
+    if(!result.produced)throw new UserFacingError(L("Aucune publication complète produite : ","No complete post produced: ")+(result.notes.join(" ; ")||L("aucun brouillon n'attend ; ce qui est fait est gardé.","no draft is waiting; what's done is kept.")));
     return {...result,partial:!!(result.failed||result.skipped)};
   }),
   "post.publish": async (ctx) => {
@@ -591,7 +591,7 @@ for (const action of Object.keys(handlers)) {
     if (action === "syna.agent") return execute(ctx);
     const selected = pid ? jobStrategy(pid, action, ctx.payload, true) : null;
     if (pid && Object.hasOwn(ctx.payload, "strategyVersion") && ctx.payload.strategyVersion !== (selected?.id ?? null) && !ctx.payload.strategyAwaitingChoice) {
-      throw new HttpError(409, "L’angle actif a changé. Vérifiez et confirmez cette tâche avant une nouvelle exécution.", "strategy_changed");
+      throw new HttpError(409, L("Votre angle a changé. Relisez cette tâche et confirmez-la avant de la relancer.", "Your angle changed. Review this task and confirm it before running it again."), "strategy_changed");
     }
     return pid ? withStrategyScope(pid, () => execute(ctx), selected) : execute(ctx);
   });

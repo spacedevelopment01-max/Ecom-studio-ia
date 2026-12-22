@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import {documentsMatch} from "./documents";
 import {analyzed} from "./evidence";
 import { redact } from "../redact";
@@ -73,7 +74,7 @@ export type Dependencies = {
 export const realDependencies: Dependencies = {
   inspect: inspectBrief,
   async research(p, b, ctx, paid) {
-    if(!paid||!analyzed(b)||b.missing.length||!documentsMatch(p.id,b.documentStamp))throw new Error("Compréhension IA validée et fournisseur autorisé nécessaires avant toute recherche ; aucun angle local de remplacement.");
+    if(!paid||!analyzed(b)||b.missing.length||!documentsMatch(p.id,b.documentStamp))throw new Error(L("La recherche attend que votre activité soit bien comprise et que l'IA soit disponible.", "The research is waiting for your business to be understood and for AI to be available."));
     // Recherche web OpenAI quand elle est configurée (clé, modèle confirmé, tarif de l'outil), sinon lecture directe.
     const web = webSearchRoute() ? async (query: string) => (await webResearch({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:research-web` }, query)).findings : null;
     const r = await ctx.step("research-pages-v4",()=>researchProject(p, b, undefined, undefined, web));
@@ -90,7 +91,7 @@ export const realDependencies: Dependencies = {
       assertAiAllowed(p.userId, p.id);
       if (!llmConfigured())
         throw new Error(
-          "Fournisseur de textes indisponible. Aucun résultat IA remplacé silencieusement.",
+          L("L'écriture par l'IA n'est pas disponible pour l'instant. Rien n'est écrit à sa place.", "AI writing isn't available right now. Nothing is written in its place."),
         );
       const r = await ctx.step("identity-ai", () =>
         aiBrandChecked(
@@ -148,7 +149,7 @@ export const realDependencies: Dependencies = {
         if (memo && stableHash("content-doc", current.doc) !== memo.docHash) notes.push(`Texte modifié conservé : ${page.title}. Contrôle éditorial à reprendre dans son éditeur.`);
       }
     }
-    if (paid) { assertAiAllowed(p.userId, p.id); if (!llmConfigured()) throw new Error("Fournisseur de textes indisponible, documents conservés."); }
+    if (paid) { assertAiAllowed(p.userId, p.id); if (!llmConfigured()) throw new Error(L("L'écriture par l'IA n'est pas disponible pour l'instant. Vos documents sont gardés.", "AI writing isn't available right now. Your documents are kept.")); }
     for (const page of plan.pages) {
       const old = cached.get(page.key);
       const targeted = options?.pageKey === page.key;
@@ -258,7 +259,7 @@ export const realDependencies: Dependencies = {
     const a = out?.assetId ? getAsset(out.assetId) : null;
     if (!a || !isAutoUsable(a) || r.stoppedByCostCap)
       throw new Error(
-        "Aucun visuel final contrôlé disponible. Les essais restent conservés ; vérifiez le fournisseur, le budget et le résultat avant une reprise.",
+        L("Aucune image n'a passé la vérification. Les essais sont gardés ; vérifiez votre budget IA avant de recommencer.", "No image passed the check. The attempts are kept; check your AI budget before trying again."),
       );
     const reviewed = await reviewPlacement(p, ctx, { ...content, slots: stateOf(p.id)!.stages.media?.data.slots ?? content.slots }, slot, a);
     saveReceipt(reviewed);

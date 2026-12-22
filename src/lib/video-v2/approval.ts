@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import {sceneSubjectContext} from "./subject-binding";
 import {OPENAI_VOICE_MODEL} from "./openai-voice";
 import {siteVideoRequest,serviceSiteScope,strategySelection} from '../strategy-consumption';
@@ -46,7 +47,7 @@ export function readVideoApproval<T>(p:Project,request:unknown,token:string|unde
   const a=JSON.parse(Buffer.from(payload,"base64url").toString()) as VideoApproval<T>;
   if(a.projectId!==p.id || a.expires<Date.now() || a.scope!==videoScope(p,request)) throw Error();
   return a;
- } catch {throw new UserFacingError("Scénario à vérifier : demande, contexte, références, voix ou routes modifiés, ou accord expiré. Préparez le scénario avant de lancer.");}
+ } catch {throw new UserFacingError(L("Le scénario ou ses réglages ont changé, ou votre accord a expiré. Relisez le scénario avant de lancer.", "The script or its settings changed, or your approval expired. Review the script before starting."));}
 }
 
 export function sceneApprovalRequest(req:import("./three-scenes").ThreeScenesRequest) {

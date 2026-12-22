@@ -328,7 +328,7 @@ export async function produceVideo(ctx: JobContext, projectId: string, req: Vide
   const issues = checkVideoSpec(plan);
 
   // 3. Rendu.
-  ctx.progress(0.4, L("Rendu du motion design", "Rendering the motion design"));
+  ctx.progress(0.4, L("Création de l'animation", "Creating the animation"));
   const product = cutouts[0] ? await loadImage(assetData(cutouts[0])) : null;
   // Photos du client : orientation EXIF appliquée et taille raisonnable avant le rendu image par image.
   const images = await Promise.all(imgs.map(async (a) => loadImage(services ? await sharp(assetData(a)).rotate().resize(2200, 2200, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer() : assetData(a))));
@@ -340,7 +340,7 @@ export async function produceVideo(ctx: JobContext, projectId: string, req: Vide
   tmpDirs.push(dir);
   try {
     const out = path.join(dir, "video.mp4");
-    const result = await renderVideo(plan, { product, images, clips: clipDirs, logo, palette: palette(project), typo: brandTypo(project), brand: brand.name }, out, (p) => ctx.progress(0.4 + p * 0.5, L(`Rendu vidéo ${Math.round(p * 100)} %`, `Rendering video ${Math.round(p * 100)}%`)));
+    const result = await renderVideo(plan, { product, images, clips: clipDirs, logo, palette: palette(project), typo: brandTypo(project), brand: brand.name }, out, (p) => ctx.progress(0.4 + p * 0.5, L(`Création de la vidéo ${Math.round(p * 100)} %`, `Creating the video ${Math.round(p * 100)}%`)));
 
     // 4. Contrôles techniques sur le fichier livré.
     const { stdout } = await exec("ffprobe", ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", out]);

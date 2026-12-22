@@ -117,7 +117,7 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
     }
     case "render": {
       if (busy()) throw new HttpError(409, L("Une vidéo est déjà en préparation.", "A video is already being prepared."));
-      const job = enqueue({ userId: user.id, projectId: p.id, type: "video.v2.render", label: L("Vidéo : rendu", "Video: rendering"), payload: { projectId: p.id, docKey } });
+      const job = enqueue({ userId: user.id, projectId: p.id, type: "video.v2.render", label: L("Vidéo : création du fichier", "Video: creating the file"), payload: { projectId: p.id, docKey } });
       return ok({ jobId: job.id });
     }
     case "clip": {

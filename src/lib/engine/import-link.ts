@@ -101,10 +101,10 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
   try {
     u = new URL(raw);
   } catch {
-    throw new Error(L("Lien invalide.", "Invalid link."));
+    throw new Error(L("Ce lien n'est pas correct. Vérifiez-le, puis recommencez.", "This link isn't correct. Check it, then try again."));
   }
-  if (!/^https?:$/.test(u.protocol)) throw new Error(L("Seuls les liens http et https sont acceptés.", "Only http and https links are accepted."));
-  if (u.username || u.password) throw new Error(L("Les liens contenant des identifiants sont refusés.", "Links containing credentials are not allowed."));
+  if (!/^https?:$/.test(u.protocol)) throw new Error(L("Le lien doit commencer par http:// ou https://.", "The link must start with http:// or https://."));
+  if (u.username || u.password) throw new Error(L("Ce lien contient un nom d'utilisateur ou un mot de passe : retirez-les, puis recommencez.", "This link contains a user name or password: remove them, then try again."));
   const host = u.hostname.replace(/^\[|\]$/g, "");
   // Sites de démonstration locaux (tests/fixtures/sites, servis par scripts/serve-site-fixtures.ts) :
   // une adresse locale n'est acceptée QUE si le drapeau explicite est posé ET hors production.

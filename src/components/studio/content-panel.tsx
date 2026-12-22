@@ -313,7 +313,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
     else {
       const url = window.prompt(t("Adresse de la page (ex. /products/mon-produit) :", "Page address (e.g. /products/my-product):"));
       if (!url) return;
-      if (!/^\/(?!\/)\S*$|^https:\/\/\S+$/.test(url)) return toast("bad", t("Adresse refusée : une page du site (« /… ») ou une adresse https.", "Address refused: a site page (“/…”) or an https address."));
+      if (!/^\/(?!\/)\S*$|^https:\/\/\S+$/.test(url)) return toast("bad", t("Cette adresse n'est pas possible : une page du site (« /… ») ou une adresse qui commence par https://.", "This address isn't possible: a page of the site (\"/…\") or an address starting with https://."));
       out = `[${sel}](${url})`;
     }
     setBlock(id, { text: b.text.slice(0, s) + out + b.text.slice(e) });
@@ -398,7 +398,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
         <p className="font-medium">{t("Consignes et contrôles", "Instructions and checks")}</p>
         {doc.meta2.contract.request && <p className="mt-1 whitespace-pre-wrap">{doc.meta2.contract.request}</p>}
         <p className="mt-1 text-xs text-muted">{doc.meta2.contract.target} · {t("Contexte", "Context")} {doc.meta2.contract.contextHash.slice(0, 12)}</p>
-        {!!doc.meta2.contract.checks.checked.length && <p className="mt-2">{t("Contrôles exécutés : ", "Checks performed: ")}{doc.meta2.contract.checks.checked.join(" ; ")}</p>}
+        {!!doc.meta2.contract.checks.checked.length && <p className="mt-2">{t("Vérifié : ", "Checked: ")}{doc.meta2.contract.checks.checked.join(" ; ")}</p>}
         {[...doc.meta2.contract.checks.issues, ...doc.meta2.contract.checks.unchecked].map((text, i) => <p key={i} className="mt-1 text-muted">{text}</p>)}
       </div>}
 
@@ -472,7 +472,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
         <div className="rounded-2xl bg-paper-2 p-4 text-sm" data-seo-indicators>
           <p className="font-semibold">{t("Indicateurs SEO (contrôles locaux)", "SEO indicators (local checks)")}</p>
           <p className="mt-1 text-muted">{t(`${ind.measures.words ?? 0} mots · ${ind.measures.h1 ?? 0} H1 · ${ind.measures.placeholders ?? 0} à compléter`, `${ind.measures.words ?? 0} words · ${ind.measures.h1 ?? 0} H1 · ${ind.measures.placeholders ?? 0} to complete`)}</p>
-          {ind.issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{ind.issues.slice(0, 10).map((x) => <li key={x}>{x}</li>)}</ul> : <p className="mt-2 text-ok">{t("Aucun défaut détecté localement.", "No defect detected locally.")}</p>}
+          {ind.issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{ind.issues.slice(0, 10).map((x) => <li key={x}>{x}</li>)}</ul> : <p className="mt-2 text-ok">{t("Aucun défaut trouvé.", "No problem found.")}</p>}
           {ind.links.length > 0 && (
             <>
               <p className="mt-3 font-semibold">{t("Liens internes suggérés", "Suggested internal links")}</p>

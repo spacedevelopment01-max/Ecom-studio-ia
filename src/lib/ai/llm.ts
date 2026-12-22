@@ -243,7 +243,7 @@ const countingFetch: typeof fetch = (input, init) => {
 let cached: { key: string; client: Anthropic } | null = null;
 function client(): Anthropic {
   const key = activeProviderKey("anthropic");
-  if (!key) throw new UserFacingError(L("Aucun fournisseur d'IA de langage n'est configuré. L'administration doit renseigner la clé Anthropic.", "No language AI provider is configured. An administrator needs to add the Anthropic key."), "AI_ACCESS_MISSING");
+  if (!key) throw new UserFacingError(L("Aucun service d'IA n'est réglé pour écrire les textes. Il faut enregistrer la clé Anthropic dans l'administration.", "No AI service is set up to write text. The Anthropic key must be saved in the administration."), "AI_ACCESS_MISSING");
   if (cached?.key !== key) cached = { key, client: new Anthropic({ apiKey: key, maxRetries: 0, timeout: 10 * 60_000, fetch: countingFetch }) };
   return cached.client;
 }
@@ -437,15 +437,15 @@ export type DetailDuCoutMax = {
 
 export async function maxCostDetail(model: string, params: { system?: { type: "text"; text: string }[]; messages: Anthropic.Beta.BetaMessageParam[]; max_tokens: number }, format?: unknown, count: (p: { model: string; system?: unknown; messages: unknown }) => Promise<number> = countInputTokens, o: { borne?: boolean } = {}): Promise<DetailDuCoutMax> {
   const p = requirePrice("anthropic", model);
-  if (p.unit !== "tokens") throw new UserFacingError(L(`Tarif « jetons » attendu pour anthropic:${model} : corrigez-le dans l'administration.`, `A per-token price is expected for anthropic:${model}. Fix it in the admin settings.`), "AI_PRICE_MISSING");
+  if (p.unit !== "tokens") throw new UserFacingError(L(`Le tarif enregistré pour ${model} n'est pas du bon type : il se compte à la longueur des textes. À corriger dans l'administration.`, `The price saved for ${model} is of the wrong type: it is counted by text length. To be corrected in the administration.`), "AI_PRICE_MISSING");
   const limits = TEXT_MODEL_LIMITS[model];
   if (!limits) throw new PermanentError(L(`Limites du modèle ${model} inconnues : coût maximal non garanti, appel bloqué. Choisissez un modèle pris en charge dans l'administration.`, `Limits of model ${model} are unknown: maximum cost can't be guaranteed, call blocked. Pick a supported model in the admin settings.`));
-  if (!(params.max_tokens > 0) || params.max_tokens > limits.maxOutput) throw new PermanentError(L(`Limite de sortie invalide pour ${model}.`, `Invalid output limit for ${model}.`));
+  if (!(params.max_tokens > 0) || params.max_tokens > limits.maxOutput) throw new PermanentError(L(`La longueur de réponse permise pour ${model} est mal réglée. À corriger dans l'administration.`, `The allowed answer length for ${model} is set incorrectly. To be corrected in the administration.`));
   const counted = await count({ model, system: params.system, messages: params.messages });
-  if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Comptage des jetons impossible : appel bloqué par sécurité.", "Token count unavailable: call blocked for safety."));
+  if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Impossible de mesurer cette demande avant de l'envoyer : par sécurité, rien n'a été lancé. Réessayez dans quelques minutes.", "This request couldn't be measured before sending: for safety, nothing was started. Try again in a few minutes."));
   const formatTokens = format ? Buffer.byteLength(JSON.stringify(format), "utf8") : 0;
   const inTok = Math.ceil((counted + formatTokens) * INPUT_MARGIN.ratio) + INPUT_MARGIN.tokens;
-  if (!o.borne && (inTok + params.max_tokens > limits.context || inTok > limits.flatPriceUpTo)) throw new UserFacingError(L(`Demande trop longue (${counted} jetons) : au-delà de ${limits.flatPriceUpTo} jetons, le tarif du fournisseur n'est pas garanti. Raccourcissez-la.`, `Request too long (${counted} tokens): above ${limits.flatPriceUpTo} tokens the provider's price isn't guaranteed. Shorten it.`));
+  if (!o.borne && (inTok + params.max_tokens > limits.context || inTok > limits.flatPriceUpTo)) throw new UserFacingError(L(`Votre demande est trop longue : au-delà de cette taille, son tarif n'est plus garanti. Raccourcissez-la, puis recommencez.`, `Your request is too long: beyond this size its price is no longer guaranteed. Shorten it, then try again.`));
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
   // Toute l'entrée peut être écrite en mémoire : 2 fois son prix pour une mémoire d'une heure, 1,25 sinon.
   const ecriture = ecritureEnMemoire([params.system, params.messages]);
@@ -490,7 +490,7 @@ function sousLePlafond(call: Pick<LlmCall, "task" | "promptKey">, d: DetailDuCou
 /** Comptage refusé : appel bloqué, avec la réponse du fournisseur (sans secret) pour savoir quoi corriger. */
 function countFailed(status: number | null, message?: string) {
   const why = `${status ? `HTTP ${status} — ` : ""}${redact(String(message ?? "")).slice(0, 200)}`.trim();
-  return L(`Comptage des jetons impossible : appel bloqué par sécurité${why ? ` (${why})` : ""}.`, `Token count unavailable: call blocked for safety${why ? ` (${why})` : ""}.`);
+  return L(`Impossible de mesurer cette demande avant de l'envoyer : par sécurité, rien n'a été lancé${why ? ` (${why})` : ""}. Réessayez dans quelques minutes.`, `This request couldn't be measured before sending: for safety, nothing was started${why ? ` (${why})` : ""}. Try again in a few minutes.`);
 }
 
 /** Nombre exact de jetons d'entrée pour ce modèle (endpoint gratuit du fournisseur). Échec : appel bloqué. */
@@ -533,9 +533,9 @@ export function cacheReadRatio(model: string, requested = model): number {
 function account(call: LlmCall, model: string, usage: Anthropic.Beta.BetaUsage | Anthropic.Usage, suffix = "", reservationId: string | null = null, requestedModel = model, discount = 1): { costMicro: number; estimated: boolean; eventId: string | null; dedup: boolean } {
   // Une réponse reçue sans usage exploitable n'est pas supposée gratuite : rawCall conserve sa réserve.
   const counts=[usage?.input_tokens,usage?.output_tokens,...[usage?.cache_creation_input_tokens,usage?.cache_read_input_tokens].filter(n=>n!=null)];
-  if(counts.some(n=>!Number.isSafeInteger(n)||n!<0))throw new PermanentError(L("Usage fournisseur incomplet ou invalide : coût maximal retenu, rapprochement nécessaire avant toute relance.","Provider usage is missing or invalid: maximum cost retained; reconciliation required before retrying."));
+  if(counts.some(n=>!Number.isSafeInteger(n)||n!<0))throw new PermanentError(L("Le service d'IA n'a pas indiqué ce qu'il a compté : par prudence, le coût maximal est retenu. Vérifiez avant de recommencer.","The AI service didn't say what it counted: to be safe, the maximum cost is kept. Check before trying again."));
   const p = requirePrice("anthropic", model), requested = requirePrice("anthropic", requestedModel);
-  if (p.unit !== "tokens" || requested.unit !== "tokens") throw new PermanentError(L("Tarif du modèle servi incompatible : rapprochement nécessaire.", "The served model's price is incompatible: reconciliation required."));
+  if (p.unit !== "tokens" || requested.unit !== "tokens") throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas du bon type : à vérifier dans l'administration.", "The price of the model that answered is of the wrong type: check it in the administration."));
   // Écritures d'une heure : 2 fois le prix d'entrée ; celles de 5 minutes : 1,25 (détail rendu par le fournisseur).
   const h1 = Math.min(usage.cache_creation_input_tokens ?? 0, Number((usage as { cache_creation?: { ephemeral_1h_input_tokens?: number } }).cache_creation?.ephemeral_1h_input_tokens ?? 0) || 0);
   const input = (usage.input_tokens ?? 0) + ((usage.cache_creation_input_tokens ?? 0) - h1) * CACHE_WRITE_RATIO + h1 * CACHE_WRITE_1H_RATIO + (usage.cache_read_input_tokens ?? 0) * cacheReadRatio(model, requestedModel);
@@ -799,15 +799,15 @@ async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[
   // Rejouer une tâche sans rien payer (diagnostic sur une copie, 18 novembre 2026) : seules les réponses déjà payées
   // sont rendues ; tout appel nouveau est refusé avant l'envoi.
   if (process.env.STUDIO_RECUS_SEULEMENT === "1" && !call.acquiredOnly) console.error(`[reçus seulement] appel non acquis : ${call.promptKey ?? "?"} · ${operation.usageKey ?? "sans clé"}`);
-  if (call.acquiredOnly || process.env.STUDIO_RECUS_SEULEMENT === "1") throw new UserFacingError(L("Le reçu acquis n’est pas disponible. Aucun nouvel appel envoyé.", "The acquired receipt is unavailable. No new request sent."));
+  if (call.acquiredOnly || process.env.STUDIO_RECUS_SEULEMENT === "1") throw new UserFacingError(L("La réponse déjà reçue est introuvable pour l'instant. Rien de nouveau n'a été lancé.", "The answer already received can't be found right now. Nothing new was started."));
   if (call.projectId && !reasoningOnly(call)) assertStrategyInputsCurrent(call.projectId);
   const decision = routeLlm(call);
   if (call.expectedRoute && (decision.provider !== call.expectedRoute.provider || decision.model !== call.expectedRoute.model || (decision.effort ?? '') !== (call.expectedRoute.effort ?? '')))
-    throw new UserFacingError(L("La route IA a changé : demandez un nouveau devis. Aucun appel envoyé.", "The AI route changed: request a new quote. No request sent."));
+    throw new UserFacingError(L("Les réglages de l'IA ont changé depuis l'estimation du coût : demandez une nouvelle estimation. Rien n'a été lancé.", "The AI settings changed since the cost estimate: ask for a new estimate. Nothing was started."));
   const route = { provider: decision.provider, model: decision.model, effort: decision.effort };
   // OpenAI et Gemini : même autorisation, même réservation, même trace, même facturation (aucun contournement).
   if (hasTextAdapter(route.provider)) return otherCall(call, decision, messages, format, suffix, callTry, operation);
-  if (route.provider !== "anthropic") throw new PermanentError(L(`La tâche ${call.task} est routée vers ${route.provider}, qui n'est pas un modèle de langage pris en charge.`, `Task ${call.task} is routed to ${route.provider}, which is not a supported language model.`));
+  if (route.provider !== "anthropic") throw new PermanentError(L(`Le travail « ${call.task} » est confié à ${route.provider}, qui ne sait pas écrire de textes. À corriger dans l'administration.`, `The "${call.task}" work is assigned to ${route.provider}, which can't write text. To be corrected in the administration.`));
   // Droits du compte vérifiés à chaque appel (forfait, budget), dans une tâche de fond ou non. Une réponse redemandée
   // (callTry > 0) ou une reprise du Studio ne dépend pas du budget du mois du client.
   const reprisDuStudio = callTry > 0 || chargeDuStudio();
@@ -919,13 +919,13 @@ async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[
     if (uncertain) finishOperationRecovery(reservation);
     recordCall({ ...trace, ...(sortie ? { details: sortie } : {}), latencyMs: Date.now() - started, httpAttempts: counter.n || null, status: /timeout|timed out/i.test(String((e as Error)?.message)) ? "timeout" : "error", errorKind: `${(e as Error)?.name ?? "Error"}: ${redact(String((e as Error)?.message ?? e)).slice(0, 200)}` });
     if (e instanceof Anthropic.AuthenticationError) throw new PermanentError(L("La clé Anthropic configurée est refusée. Vérifiez-la dans l'administration.", "The configured Anthropic key was rejected. Check it in the admin settings."));
-    if (e instanceof Anthropic.BadRequestError) throw new (format && REFUS_DE_SCHEMA.test(e.message) ? SchemaRefuse : PermanentError)(L(`Requête refusée par le fournisseur : ${e.message}`, `Request rejected by the provider: ${e.message}`));
-    if (e instanceof Anthropic.NotFoundError) throw new PermanentError(L(`Modèle introuvable (${route.model}). Corrigez le routage dans l'administration.`, `Model not found (${route.model}). Fix the routing in the admin settings.`));
+    if (e instanceof Anthropic.BadRequestError) throw new (format && REFUS_DE_SCHEMA.test(e.message) ? SchemaRefuse : PermanentError)(L(`Le service d'IA a refusé la demande : ${e.message}`, `The AI service refused the request: ${e.message}`));
+    if (e instanceof Anthropic.NotFoundError) throw new PermanentError(L(`Le modèle d'IA ${route.model} est introuvable. Choisissez-en un autre dans l'administration.`, `The AI model ${route.model} can't be found. Choose another one in the administration.`));
     // Coupure réseau, délai dépassé, flux interrompu : le coût maximal vient d'être retenu ; une relance par la file
     // de tâches repaierait (nouvelle réservation, nouvel appel). Arrêt net, comme pour les autres fournisseurs.
     if (uncertain) {
       const why = redact(String((e as Error)?.message ?? e)).slice(0, 200);
-      throw uncertainProviderFailure(L(`Résultat incertain chez Anthropic (${why}) : coût maximal retenu par prudence, aucune relance automatique. Vérifiez la consommation chez le fournisseur avant de recommencer.`, `Uncertain result at Anthropic (${why}): maximum cost kept as a precaution, no automatic retry. Check the provider's usage before trying again.`));
+      throw uncertainProviderFailure(L(`Résultat incertain : impossible de savoir si Anthropic a terminé ce travail (${why}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez Anthropic avant de recommencer.`, `Uncertain result: we can't tell whether Anthropic finished this work (${why}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with Anthropic before trying again.`));
     }
     throw e; // 429 (saturation, réservation rendue) : la file de tâches réessaie plus tard.
   }
@@ -934,7 +934,7 @@ async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[
   let billed: ReturnType<typeof account>;
   try {
     // Un identifiant servi inconnu n'est jamais supposé gratuit ni au tarif du modèle demandé.
-    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Tarif du modèle servi inconnu : coût maximal retenu, rapprochement nécessaire avant toute relance.", "The served model's price is unknown: maximum cost kept; reconciliation is required before retrying."));
+    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas connu : le coût maximal est retenu. À vérifier avant de recommencer.", "The price of the model that answered isn't known: the maximum cost is kept. Check before trying again."));
     billed = account(call, served, msg.usage, suffix, reservation, route.model, servedDeferred ? DEFERRED_DISCOUNT : 1);
   } catch (e) {
     // Réponse reçue (donc facturée) mais comptabilisation impossible : coût maximal retenu.
@@ -998,10 +998,10 @@ export async function otherMaxCostDetail(provider: string, req: TextRequest, cou
   const m = textModel(provider, req.model);
   if (!m) throw new PermanentError(L(`Modèle ${provider}:${req.model} absent du catalogue : coût maximal non garanti, appel bloqué.`, `Model ${provider}:${req.model} isn't in the catalog: maximum cost can't be guaranteed, call blocked.`));
   const st = modelStatus(m);
-  if (!st.confirmed) throw new PermanentError(L(`Modèle ${m.label} non confirmé dans l'administration (identifiant, tarif, limites) : appel bloqué.`, `Model ${m.label} isn't confirmed in the admin settings (ID, price, limits): call blocked.`));
+  if (!st.confirmed) throw new PermanentError(L(`Le modèle ${m.label} n'est pas confirmé dans l'administration (nom exact, tarif, limites) : rien n'a été lancé.`, `The ${m.label} model isn't confirmed in the administration (exact name, price, limits): nothing was started.`));
   const p = requirePrice(provider, req.model);
-  if (p.unit !== "tokens") throw new UserFacingError(L(`Tarif « jetons » attendu pour ${provider}:${req.model}.`, `A per-token price is expected for ${provider}:${req.model}.`));
-  if (!(req.maxOutput > 0) || req.maxOutput > m.limits.maxOutput) throw new PermanentError(L(`Limite de sortie invalide pour ${req.model}.`, `Invalid output limit for ${req.model}.`));
+  if (p.unit !== "tokens") throw new UserFacingError(L(`Le tarif enregistré pour ${provider}:${req.model} n'est pas du bon type : il se compte à la longueur des textes. À corriger dans l'administration.`, `The price saved for ${provider}:${req.model} is of the wrong type: it is counted by text length. To be corrected in the administration.`));
+  if (!(req.maxOutput > 0) || req.maxOutput > m.limits.maxOutput) throw new PermanentError(L(`La longueur de réponse permise pour ${req.model} est mal réglée. À corriger dans l'administration.`, `The allowed answer length for ${req.model} is set incorrectly. To be corrected in the administration.`));
   let counted: number;
   try {
     counted = await count(req);
@@ -1010,10 +1010,10 @@ export async function otherMaxCostDetail(provider: string, req: TextRequest, cou
     if (e instanceof UserFacingError) throw e;
     throw new PermanentError(countFailed(e instanceof ProviderHttpError ? e.status : null, (e as Error)?.message));
   }
-  if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Comptage des jetons impossible : appel bloqué par sécurité.", "Token count unavailable: call blocked for safety."));
+  if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Impossible de mesurer cette demande avant de l'envoyer : par sécurité, rien n'a été lancé. Réessayez dans quelques minutes.", "This request couldn't be measured before sending: for safety, nothing was started. Try again in a few minutes."));
   const formatTokens = req.jsonSchema ? Buffer.byteLength(JSON.stringify(req.jsonSchema), "utf8") : 0;
   const inTok = Math.ceil((counted + formatTokens) * INPUT_MARGIN.ratio) + INPUT_MARGIN.tokens;
-  if (!o.borne && (inTok + req.maxOutput > m.limits.context || inTok > m.limits.flatPriceUpTo)) throw new UserFacingError(L(`Demande trop longue (${counted} jetons) pour ${m.label} : raccourcissez-la.`, `Request too long (${counted} tokens) for ${m.label}: shorten it.`));
+  if (!o.borne && (inTok + req.maxOutput > m.limits.context || inTok > m.limits.flatPriceUpTo)) throw new UserFacingError(L(`Votre demande est trop longue pour ${m.label} : raccourcissez-la, puis recommencez.`, `Your request is too long for ${m.label}: shorten it, then try again.`));
   const reflexion = thinkingOutsideMaxOutput(provider) && req.effort ? m.limits.maxOutput : 0;
   const outTok = req.maxOutput + reflexion;
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
@@ -1032,7 +1032,7 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
   const provider = decision.provider as "openai" | "google";
   const model = decision.model;
   const m = textModel(provider, model);
-  if (!m) throw new PermanentError(L(`Modèle ${provider}:${model} absent du catalogue des modèles de texte.`, `Model ${provider}:${model} isn't in the text model catalog.`));
+  if (!m) throw new PermanentError(L(`Le Studio ne connaît pas le modèle de texte ${provider}:${model}. Choisissez-en un autre dans l'administration.`, `The Studio doesn't know the text model ${provider}:${model}. Choose another one in the administration.`));
   const key = activeProviderKey(provider);
   if (!key) throw new UserFacingError(L(`La clé ${provider} est absente ou désactivée dans l'administration.`, `The ${provider} key is missing or disabled in the admin settings.`));
   const reprisDuStudio = callTry > 0 || chargeDuStudio();
@@ -1107,18 +1107,18 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
     if (call.sinaAgent && e instanceof ProviderHttpError && [401, 403, 404].includes(e.status))
       throw new UserFacingError(L("Accès à OpenAI Agents ou à Astra refusé. Vérifiez les droits de la clé.", "Check key permissions for OpenAI Agents and Astra."), "AI_ACCESS_MISSING");
     if (e instanceof ProviderHttpError && (e.status === 401 || e.status === 403)) throw new PermanentError(L(`La clé ${provider} configurée est refusée. Vérifiez-la dans l'administration.`, `The configured ${provider} key was rejected. Check it in the admin settings.`));
-    if (e instanceof ProviderHttpError && e.status === 404) throw new PermanentError(L(`Modèle introuvable (${model}). Corrigez le routage dans l'administration.`, `Model not found (${model}). Fix the routing in the admin settings.`));
-    if (e instanceof ProviderHttpError && e.status >= 400 && e.status < 500 && e.status !== 429 && e.status !== 408) throw new (req.jsonSchema && e.status === 400 && REFUS_DE_SCHEMA.test(e.message) ? SchemaRefuse : PermanentError)(L(`Requête refusée par le fournisseur : ${e.message}`, `Request rejected by the provider: ${e.message}`));
+    if (e instanceof ProviderHttpError && e.status === 404) throw new PermanentError(L(`Le modèle d'IA ${model} est introuvable. Choisissez-en un autre dans l'administration.`, `The AI model ${model} can't be found. Choose another one in the administration.`));
+    if (e instanceof ProviderHttpError && e.status >= 400 && e.status < 500 && e.status !== 429 && e.status !== 408) throw new (req.jsonSchema && e.status === 400 && REFUS_DE_SCHEMA.test(e.message) ? SchemaRefuse : PermanentError)(L(`Le service d'IA a refusé la demande : ${e.message}`, `The AI service refused the request: ${e.message}`));
     if (uncertain) {
       const why = redact(`${e instanceof ProviderHttpError ? `HTTP ${e.status} — ` : ""}${String((e as Error)?.message ?? e)}`).slice(0, 200);
-      throw uncertainProviderFailure(L(`Résultat incertain chez ${provider} (${why}) : coût maximal retenu par prudence, aucune relance automatique. Vérifiez la consommation chez le fournisseur avant de recommencer.`, `Uncertain result at ${provider} (${why}): maximum cost kept as a precaution, no automatic retry. Check the provider's usage before trying again.`));
+      throw uncertainProviderFailure(L(`Résultat incertain : impossible de savoir si ${provider} a terminé ce travail (${why}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez ${provider} avant de recommencer.`, `Uncertain result: we can't tell whether ${provider} finished this work (${why}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with ${provider} before trying again.`));
     }
     throw e;
   }
   let billed: { costMicro: number; estimated: boolean; eventId: string | null; dedup: boolean };
   try {
     const requested = requirePrice(provider, model), served = res!.model ? requirePrice(provider, res!.model) : requested;
-    if (requested.unit !== "tokens" || served.unit !== "tokens") throw new PermanentError(L("Tarif du modèle servi incompatible : rapprochement nécessaire.", "The served model's price is incompatible: reconciliation required."));
+    if (requested.unit !== "tokens" || served.unit !== "tokens") throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas du bon type : à vérifier dans l'administration.", "The price of the model that answered is of the wrong type: check it in the administration."));
     const p = { ...requested, inputPerM: Math.max(requested.inputPerM, served.inputPerM), outputPerM: Math.max(requested.outputPerM, served.outputPerM) };
     // Entrée déjà lue (cache) : à son tarif officiel quand il est connu pour les deux modèles, sinon au tarif plein (jamais
     // sous le coût réel).
@@ -1148,7 +1148,7 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
     ...(sortie ? { details: sortie } : {}),
     status: res!.stop === "refusal" ? "refused" : call.sinaAgent && res!.stop !== "end_turn" ? "error" : "ok",
   });
-  if (call.sinaAgent && res!.stop !== "end_turn") throw new UserFacingError(L("La réponse de SINA est incomplète. Aucune action de cette étape n’a été exécutée.", "SINA's reply is incomplete. No actions from this step ran."));
+  if (call.sinaAgent && res!.stop !== "end_turn") throw new UserFacingError(L("La réponse de SINA est arrivée incomplète. Rien de ce qu'elle préparait n'a été fait.", "SINA's answer arrived incomplete. Nothing she was preparing was done."));
   if (res!.stop === "refusal") throw new UserFacingError(L("Le modèle a décliné cette demande. Reformulez-la ou retirez l'élément en cause.", "The model declined this request. Rephrase it or remove the element at issue."));
   const result = { text: res!.text, stop: res!.stop, model: res!.model };
   saveOperationResult(reservation, result);
@@ -1166,7 +1166,7 @@ export class ReponseInexploitable extends PermanentError {
 }
 /** La réponse est-elle coupée ou illisible (et non une panne du fournisseur, un refus ou le plafond) ? */
 export const reponseInexploitable = (e: unknown): boolean => e instanceof ReponseInexploitable || e instanceof SyntaxError;
-const REPONSE_ILLISIBLE = () => L("L'IA a renvoyé une réponse illisible (JSON mal fermé).", "The AI returned an unreadable response (malformed JSON).");
+const REPONSE_ILLISIBLE = () => L("La réponse de l'IA est arrivée incomplète et ne peut pas être lue.", "The AI's answer arrived incomplete and can't be read.");
 
 /** Message d'une réponse coupée qui n'est pas redemandée (sansRelanceCoupee). */
 const REPONSE_COUPEE = () => L("La réponse de l'IA a été coupée faute de place : elle n'est pas redemandée d'office (rien de plus n'est payé). La suite se décide avec le client.", "The AI response was cut for lack of room: it is not requested again automatically (nothing more is paid).");
@@ -1279,7 +1279,7 @@ export function withSelectedStrategy(call: LlmCall): LlmCall {
   const selected = selectedStrategyContext(call.projectId);
   if (!selected || call.context?.includes(selected)) return call;
   if (/<strategie_marketing_active\b/.test(call.context ?? "")) {
-    throw new UserFacingError("Le contexte de cette rédaction appartient à une ancienne stratégie. Préparez de nouveau la demande avant toute dépense ; les contenus acquis sont conservés.");
+    throw new UserFacingError(L("Votre angle marketing a changé depuis la préparation de ce texte. Relancez la demande : rien n'a été dépensé, et vos contenus sont gardés.", "Your marketing angle changed since this text was prepared. Send the request again: nothing was spent, and your content is kept."));
   }
   return { ...call, context: [call.context, selected].filter(Boolean).join("\n\n") };
 }
@@ -1342,7 +1342,7 @@ export async function plafondDuPremierAppel<S extends z.ZodType>(call: LlmCall, 
   const decision = routeLlm(premier);
   if (hasTextAdapter(decision.provider)) {
     const provider = decision.provider as "openai" | "google", m = textModel(provider, decision.model);
-    if (!m) throw new PermanentError(L(`Modèle ${provider}:${decision.model} absent du catalogue des modèles de texte.`, `Model ${provider}:${decision.model} isn't in the text model catalog.`));
+    if (!m) throw new PermanentError(L(`Le Studio ne connaît pas le modèle de texte ${provider}:${decision.model}. Choisissez-en un autre dans l'administration.`, `The Studio doesn't know the text model ${provider}:${decision.model}. Choose another one in the administration.`));
     const req = requeteAutre(premier, provider, m, mapEffort(provider, decision.model, decision.effort ?? null), messages, f ? (f.schema as Record<string, unknown>) : null);
     return otherMaxCostDetail(provider, req, async (r) => compter(r), { borne: true });
   }
@@ -1604,7 +1604,7 @@ export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
     if (previous.result) return JSON.parse(previous.result) as ReponseNative;
     operationPending();
   }
-  if (process.env.STUDIO_RECUS_SEULEMENT === "1") throw new UserFacingError(L("Le reçu acquis n’est pas disponible. Aucun nouvel appel envoyé.", "The acquired receipt is unavailable. No new request sent."));
+  if (process.env.STUDIO_RECUS_SEULEMENT === "1") throw new UserFacingError(L("La réponse déjà reçue est introuvable pour l'instant. Rien de nouveau n'a été lancé.", "The answer already received can't be found right now. Nothing new was started."));
   const studio = chargeDuStudio();
   assertAiAllowed(a.userId, a.projectId, studio);
   const effort = mapEffort("anthropic", a.model, a.effort) ?? "medium";
@@ -1646,14 +1646,14 @@ export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
     recordCall({ ...trace, latencyMs: Date.now() - started, httpAttempts: counter.n || null, status: /timeout|timed out/i.test(message) ? "timeout" : "error", errorKind: `${(e as Error)?.name ?? "Error"}: ${message.slice(0, 200)}` });
     if (e instanceof Anthropic.AuthenticationError) throw new PermanentError(L("La clé Anthropic configurée est refusée. Vérifiez-la dans l'administration.", "The configured Anthropic key was rejected. Check it in the admin settings."));
     if (status === 400 && REFUS_DU_FIL.test(message)) throw new FilRefuse(message);
-    if (e instanceof Anthropic.BadRequestError) throw new PermanentError(L(`Requête refusée par le fournisseur : ${message}`, `Request rejected by the provider: ${message}`));
-    if (e instanceof Anthropic.NotFoundError) throw new PermanentError(L(`Modèle introuvable (${a.model}). Corrigez le routage dans l'administration.`, `Model not found (${a.model}). Fix the routing in the admin settings.`));
-    if (uncertain) throw uncertainProviderFailure(L(`Résultat incertain chez Anthropic (${message.slice(0, 200)}) : coût maximal retenu par prudence, aucune relance automatique. Vérifiez la consommation chez le fournisseur avant de recommencer.`, `Uncertain result at Anthropic (${message.slice(0, 200)}): maximum cost kept as a precaution, no automatic retry. Check the provider's usage before trying again.`));
+    if (e instanceof Anthropic.BadRequestError) throw new PermanentError(L(`Le service d'IA a refusé la demande : ${message}`, `The AI service refused the request: ${message}`));
+    if (e instanceof Anthropic.NotFoundError) throw new PermanentError(L(`Le modèle d'IA ${a.model} est introuvable. Choisissez-en un autre dans l'administration.`, `The AI model ${a.model} can't be found. Choose another one in the administration.`));
+    if (uncertain) throw uncertainProviderFailure(L(`Résultat incertain : impossible de savoir si Anthropic a terminé ce travail (${message.slice(0, 200)}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez Anthropic avant de recommencer.`, `Uncertain result: we can't tell whether Anthropic finished this work (${message.slice(0, 200)}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with Anthropic before trying again.`));
     throw e;
   }
   let billed: ReturnType<typeof account>;
   try {
-    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Tarif du modèle servi inconnu : coût maximal retenu, rapprochement nécessaire avant toute relance.", "The served model's price is unknown: maximum cost kept; reconciliation is required before retrying."));
+    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Le tarif du modèle qui a répondu n'est pas connu : le coût maximal est retenu. À vérifier avant de recommencer.", "The price of the model that answered isn't known: the maximum cost is kept. Check before trying again."));
     billed = account(call, msg.model || a.model, msg.usage, "", reservation, a.model);
   } catch (e) {
     settleUncertain(reservation, `comptabilisation impossible : ${String((e as Error)?.message ?? e).slice(0, 120)}`);

@@ -374,7 +374,7 @@ function CreatePage({ model, data, busy, onClose, onCreate }: { model: Model; da
             </Select>
           </Field>
         )}
-        {SERVICE_MODELS.has(model.id) && !data.booking && <p className="rounded-xl bg-warn-soft p-2.5 text-xs text-warn">{t("Aucun calendrier configuré : le bouton « Prendre rendez-vous » mènera à votre page de contact jusqu'à ce que vous configuriez votre calendrier (lien https ou page « Rendez-vous — Réserver »).", "No calendar set up: the \"Book\" button will lead to your contact page until you set up your calendar (https link or an \"Appointment — Book\" page).")}</p>}
+        {SERVICE_MODELS.has(model.id) && !data.booking && <p className="rounded-xl bg-warn-soft p-2.5 text-xs text-warn">{t("Vous n'avez pas encore indiqué de calendrier : le bouton « Prendre rendez-vous » mène à votre page de contact en attendant (un lien https, ou la page « Rendez-vous, réserver »).", "You haven't given a calendar yet: the \"Book\" button leads to your contact page in the meantime (an https link, or the \"Appointments, book\" page).")}</p>}
         <Toggle checked={inNav} onChange={setInNav} label={t("Afficher dans le menu", "Show in the menu")} />
         <Toggle checked={draft} onChange={setDraft} label={t("Créer en brouillon", "Create as a draft")} />
         <div className="flex justify-end gap-2">
@@ -393,7 +393,7 @@ function ProductLayouts({ data, busy, locked, lockNote, onPreview, onAssign, onC
   if (!data.products.length) return <p className="text-sm text-muted">{t("Aucun produit dans ce site.", "No products on this site.")}</p>;
   return (
     <div className="grid gap-3">
-      <p className="text-sm text-ink-2">{t("Par défaut, tous les produits partagent la même fiche. Donnez à un produit sa propre mise en page : la modifier ne change pas celle des autres. Prix, déclinaisons et stock restent ceux du catalogue.", "By default, all products share the same page. Give a product its own layout: editing it doesn't change the others. Price, variants and stock stay those of the catalog.")}</p>
+      <p className="text-sm text-ink-2">{t("Au départ, tous les produits partagent la même page. Donnez à un produit la sienne : la modifier ne change pas celle des autres. Prix, variantes et stock restent ceux du catalogue.", "At first, all products share the same page. Give a product its own: editing it doesn't change the others'. Prices, variants and stock stay those of the catalog.")}</p>
       <ul className="divide-y divide-line rounded-2xl border border-line">
         {data.products.map((p) => {
           const m = choice[p.handle] ?? productModels[0]?.id;

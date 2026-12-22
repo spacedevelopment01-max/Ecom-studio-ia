@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { strategyContent } from "../strategy-consumption";
 /**
  * Blog V2 : sujets → intention → mot-clé → plan → rédaction → relecture → vérification des faits → contrôle SEO →
@@ -50,7 +51,7 @@ export const blogAiAllowed = (userId: string, projectId?: string | null) => blog
 /** Range (ou met à jour) le brouillon dans le blog existant ; un article publié reste publié (statut « prêt »). */
 export function saveBlogDraftV2(p: Project, docKey: string, doc: ContentDoc, o: { notes: string[]; ai: boolean; jobKey: string; quotaReserved?:boolean; preserveSlug?:boolean; expectedEditFingerprint?:string }) {
   const articleId = blogIdFor(docKey);
-  if(o.expectedEditFingerprint!==undefined&&blogEditFingerprint(p.id,docKey)!==o.expectedEditFingerprint)throw new HttpError(409,'L’article a changé pendant la retouche. Votre version native est conservée.');
+  if(o.expectedEditFingerprint!==undefined&&blogEditFingerprint(p.id,docKey)!==o.expectedEditFingerprint)throw new HttpError(409,L("L'article a changé pendant la retouche. Votre version est gardée.", "The article changed during the edit. Your version is kept."));
   const prev = one<{ slug: string; status: string; cover_asset_id: string | null; title: string; body_html: string; v2_hash: string | null }>("SELECT slug, status, cover_asset_id, title, body_html, v2_hash FROM blog_articles WHERE id = ?", articleId);
   // Article modifié par le client dans l'onglet Blog depuis le dernier rangement : jamais écrasé (le document V2 garde
   // la nouvelle version ; l'article du client reste tel qu'il l'a écrit).

@@ -82,7 +82,7 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
   const mutates=["save","restore","restyle","duplicate","reflow","edit"].includes(b.action);
   if(mutates){if(b.expectedVersion==null)throw new HttpError(428,"La version enregistrée est requise avant toute modification.","ad_doc_version_required");assertDocVersion(p.id,docKey,b.expectedVersion);}
   const writeGuard=()=>({expectedVersion:b.expectedVersion!});
-  const forkKey=()=>{if(!b.operationId)throw new HttpError(428,"Identifiant de tentative nécessaire pour créer cette copie.","ad_doc_operation_required");return guardedForkKey(p.id,user.id,docKey,b.expectedVersion!,b.operationId,b.action,{platform:b.platform??null,aspect:b.aspect??null});};
+  const forkKey=()=>{if(!b.operationId)throw new HttpError(428,L("La copie n'a pas pu être créée. Rechargez la page, puis recommencez.", "The copy couldn't be created. Reload the page, then try again."),"ad_doc_operation_required");return guardedForkKey(p.id,user.id,docKey,b.expectedVersion!,b.operationId,b.action,{platform:b.platform??null,aspect:b.aspect??null});};
   const forkGuard=()=>({expectedVersion:0,source:{docKey,expectedVersion:b.expectedVersion!}});
   if (b.action === "save") {
     if (!b.doc) throw new HttpError(400, L("Document manquant.", "Missing document."));
@@ -136,7 +136,7 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
     assertAiAllowed(user.id, p.id);
     // Le pourcentage accepté dans le navigateur ne constitue pas un devis serveur lié au document et à la demande.
     // Préserver les éditions locales ; aucun appel payant tant que ce parcours ne dispose pas de ce contrat.
-    throw new HttpError(409, L("Retouche IA indisponible : un devis lié à cette création et votre confirmation sont nécessaires. Vos calques sont conservés ; les modifications locales et manuelles restent gratuites.", "AI editing unavailable: a quote bound to this creative and your confirmation are required. Your layers are preserved; local and manual edits remain free."), "ad_doc_consent_unavailable");
+    throw new HttpError(409, L("Regardez le coût de cette retouche et confirmez-le avant de la lancer. Votre création est gardée ; la modifier vous-même reste gratuit.", "Look at the cost of this edit and confirm it before starting. Your creation is kept; editing it yourself stays free."), "ad_doc_consent_unavailable");
   }
   if (b.action === "reflow" || b.action === "preview_reflow") {
     // Autre format : nouvelle création (lignée dupliquée) ; textes, couleurs, images et calques ajoutés conservés.

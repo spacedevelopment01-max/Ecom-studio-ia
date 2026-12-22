@@ -85,10 +85,10 @@ export function WaitlistAdmin() {
       </Card>
 
       <Card className="grid gap-4 p-5">
-        <h3 className="font-display text-lg font-semibold">{t("Notification et raccordement", "Notification and connection")}</h3>
+        <h3 className="font-display text-lg font-semibold">{t("Alertes et liaison avec le site", "Alerts and link with the site")}</h3>
         <div className="flex flex-wrap gap-2">
           {s.smtpConfigured ? <Badge tone="ok" dot>{t("Envoi des e-mails configuré", "Studio SMTP configured")}</Badge> : <Badge tone="warn" dot>{t("Envoi à configurer (onglet E-mails)", "SMTP to configure (Emails tab)")}</Badge>}
-          {s.secretConfigured ? <Badge tone="ok" dot>{t("Secret de raccordement enregistré", "Connection secret saved")}</Badge> : <Badge tone="warn" dot>{t("Secret de raccordement à créer", "Connection secret to create")}</Badge>}
+          {s.secretConfigured ? <Badge tone="ok" dot>{t("Clé de liaison enregistrée", "Link key saved")}</Badge> : <Badge tone="warn" dot>{t("Clé de liaison à créer", "Link key to create")}</Badge>}
         </div>
         <Field label={t("Adresse interne prévenue à chaque inscription", "Internal address notified for each signup")} htmlFor="wl-to">
           <div className="flex flex-wrap gap-2">
@@ -111,13 +111,13 @@ export function WaitlistAdmin() {
               <Button size="sm" loading={busy === "secret"} onClick={() => void post("secret", { action: "rotate-secret" }).then((r) => { if (r?.newSecret) setSecret(r.newSecret); setConfirmRotate(false); })}>{t("Oui", "Yes")}</Button>
               <Button size="sm" variant="ghost" onClick={() => setConfirmRotate(false)}>{t("Annuler", "Cancel")}</Button>
             </div>
-          ) : <div><Button size="sm" variant="secondary" onClick={() => setConfirmRotate(true)}>{s.secretConfigured ? t("Remplacer le secret", "Replace the secret") : t("Créer le secret de raccordement", "Create the connection secret")}</Button></div>}
+          ) : <div><Button size="sm" variant="secondary" onClick={() => setConfirmRotate(true)}>{s.secretConfigured ? t("Remplacer le secret", "Replace the secret") : t("Créer la clé de liaison", "Create the link key")}</Button></div>}
         </div>
       </Card>
 
       <Card className="grid gap-3 p-5">
         <h3 className="font-display text-lg font-semibold">{t("Importer les inscriptions déjà reçues", "Import signups already received")}</h3>
-        <p className="text-sm text-ink-2">{t("Collez l'export de la base du site (CSV ou JSON). Les inscriptions importées ne déclenchent aucun e-mail ; une adresse déjà présente est ignorée. Sans information de consentement, la ligne est marquée « Consentement non enregistré ».", "Paste the site database export (CSV or JSON). Imported signups never trigger an email; an address already present is skipped. Without consent information, the row is marked “Consent not recorded”.")}</p>
+        <p className="text-sm text-ink-2">{t("Collez la liste venue du site (CSV ou JSON). Les inscriptions importées n'envoient aucun e-mail ; une adresse déjà présente est laissée de côté. Sans trace de l'accord, la ligne porte « Consentement non enregistré ».", "Paste the list from the site (CSV or JSON). Imported sign-ups send no e-mail; an address already present is skipped. Without a record of consent, the line is marked \"Consent not recorded\".")}</p>
         <div className="flex gap-2" role="group" aria-label={t("Format", "Format")}>
           {(["csv", "json"] as const).map((f) => <button key={f} type="button" aria-pressed={importFormat === f} onClick={() => setImportFormat(f)} className={importFormat === f ? "h-9 rounded-full bg-ink px-4 text-sm text-paper" : "h-9 rounded-full border border-line px-4 text-sm"}>{f.toUpperCase()}</button>)}
         </div>

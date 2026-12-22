@@ -107,14 +107,14 @@ export async function runVideoEngineV2(ctx: JobContext | null, projectId: string
 
 async function runVideoEngineV2InScope(ctx: JobContext | null, projectId: string, req: VideoRequestV2, injected?: VideoV2Deps): Promise<VideoRunResult> {
   assertJobEntitlements("video.v2",projectId,{request:req});
-  if(req.ask.generation&&!req.planOnly&&(!req.approval||!req.approveGeneration))throw new Error("Accord explicite sur le scénario et les clips IA requis ; aucun montage simplifié substitué.");
+  if(req.ask.generation&&!req.planOnly&&(!req.approval||!req.approveGeneration))throw new Error(L("Validez d'abord le scénario et le coût des plans filmés par l'IA. Rien d'autre n'est mis à la place.", "First approve the script and the cost of the AI-filmed shots. Nothing else is put in their place."));
   const p = loadProject(projectId);
   const jobId = ctx?.job.id ?? null;
   const selected = resolveSubject(p, req.ask.subject ?? null);
   const focused = projectForSubject(p, selected);
   const prefs=loadCreativeMemory(p.id,p).preferences,voice=projectVoice(prefs);
   if(!injected&&!req.planOnly&&prefs.voice==="on"){
-    if(!voice||!voiceAvailable(voice))throw new Error("Voix demandée indisponible : aucun média payant lancé, choix et acquis conservés.");
+    if(!voice||!voiceAvailable(voice))throw new Error(L("La voix choisie n'est pas disponible : rien n'a été lancé, vos choix et ce qui est fait sont gardés.", "The chosen voice isn't available: nothing was started, your choices and what's done are kept."));
     if(isOpenAIVoice(voice)){requireCreationPlan(null,p.id,"videos");if(!req.approval)throw new Error("Voix payante : scénario et devis à valider avant lancement.");}
   }
   const deps = injected ?? realVideoDeps(ctx, p, aiActiveFor(p.userId, p.id));
@@ -169,7 +169,7 @@ async function engine(ctx: JobContext | null, p: Project, req: VideoRequestV2, d
   const sbIssues = storyboardIssues(storyboard, strategy.durationS);
   if (sbIssues.length) notes.push(...sbIssues.map((x) => `storyboard : ${x}`));
   const canGenerate = req.ask.allowGeneration !== false && deps.generationAllowed && deps.canReview;
-  if(intent.generation&&!canGenerate)throw new Error("Les clips IA demandés ne sont pas disponibles ou contrôlables ; aucun stock ni montage local substitué.");
+  if(intent.generation&&!canGenerate)throw new Error(L("Les plans filmés par l'IA ne sont pas disponibles, ou ne peuvent pas être vérifiés. Rien d'autre n'est mis à la place.", "AI-filmed shots aren't available, or can't be checked. Nothing else is put in their place."));
   if (req.ask.allowGeneration !== false && !deps.canReview && deps.generationAllowed) notes.push("contrôle de vision indisponible : aucun plan généré (il ne pourrait pas être validé)");
   const planning = planShots(storyboard, {
     intent,
@@ -299,7 +299,7 @@ async function engine(ctx: JobContext | null, p: Project, req: VideoRequestV2, d
           const conflictKey=`${docKey}:conflict:${crypto.randomUUID().slice(0,8)}`;
           const preserved=await saveRendered(p.id,p.userId,conflictKey,doc,ex,{editConflict:true,gate:{verdict:"PROVISIONAL",checked:false,fatal:false,provisional:{use:"manual",label:"needs_improvement"}}});
           saveVideoVersion(p.id,conflictKey,doc,{note:"Rendu isolé après modification concurrente",renderedAssetId:preserved.videoId});
-          throw new Error("Modification pendant le rendu : version client conservée et rendu isolé.");
+          throw new Error(L("Vous avez modifié la vidéo pendant sa création : votre version est gardée, et l'autre est rangée à part.", "You edited the video while it was being created: your version is kept, and the other is stored separately."));
         }
         if(req.approval) doc.meta.retakeBudgetMicro=Math.max(0,req.approval.capMicro-(jobId?all<{c:number}>("SELECT COALESCE(SUM(cost),0) c FROM ai_calls WHERE job_id=?",jobId)[0]?.c??0:budget.spentMicro));
         const saved = await saveRendered(p.id, p.userId, docKey, doc, ex, { ...g.meta, videoV2Run: { runId, version: VIDEO_V2_VERSION, attempt, verdict: decision.verdict, codes: [...decision.fatalCodes, ...decision.blockingCodes] } });
@@ -493,7 +493,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
       return { media: { kind: "video", assetId: clip.assetId, durationS: clip.durationS }, outcome: { ...base, method: "existing_video", assetId: clip.assetId, reason: "plan vidéo libre de droits (Pixabay ou Pexels) choisi pour ce moment" } };
     }
   }
-  if(p.business === "services" && !o.intent.generation && s.method !== "existing_video") throw new Error(`Scène ${s.id} : aucun plan pertinent trouvé pour cette prestation. Vidéo incomplète ; acquis conservés.`);
+  if(p.business === "services" && !o.intent.generation && s.method !== "existing_video") throw new Error(L(`Scène ${s.id} : aucune image ne montre bien cette prestation. La vidéo est incomplète ; ce qui est fait est gardé.`, `Scene ${s.id}: no footage shows this service well. The video is incomplete; what's done is kept.`));
   if (s.source.kind !== "generate") {
     stats.localShots++;
     const m = localMedia(s);
@@ -514,7 +514,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
       startAsset = img.assetId;
     }
   }
-  if (!start && o.intent.generation!=="direct") throw new Error(`Scène ${s.id} : référence nécessaire pour un vrai clip, aucun substitut local.`);
+  if (!start && o.intent.generation!=="direct") throw new Error(L(`Scène ${s.id} : il faut une photo de départ pour la filmer.`, `Scene ${s.id}: a starting photo is needed to film it.`));
 
   const productRef = s.showsProduct && o.inv.cutout ? deps.data(o.inv.cutout.id) : null;
   const key = shotKey({ marketingStrategy: strategyReuseKey(p.id), v: 1, p: p.id, provider, model, subject: s.subject, action: s.action, camera: s.camera, framing: s.framing, d: s.durationS, start: startAsset, persona: o.persona?.id ?? null, fb: o.feedback ?? null });
@@ -585,7 +585,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
     const safe = safeReplacement(s, o.inv);
     return { media: safe.media, outcome: { ...base, method: safe.method, verdict: "FINAL", assetId: safe.media.assetId, attempts: maxAttempts, costMicro: 0, reason: "plan sûr à la place du plan animé refusé (aucun coût pour le client)", codes: [] }, replaced: safe.method };
   }
-  throw new Error(`Scène ${s.id} non obtenue ou refusée : ${last.reason || last.codes.join(", ")}. Versions conservées, aucun plan simplifié substitué.`);
+  throw new Error(L(`Scène ${s.id} non obtenue ou refusée : ${last.reason || last.codes.join(", ")}. Les essais sont gardés ; rien d'autre n'est mis à la place.`, `Scene ${s.id} not obtained or refused: ${last.reason || last.codes.join(", ")}. Attempts are kept; nothing else is put in its place.`));
 }
 
 /** Le plan, devenu plan sûr (procédé et source locale, aucun coût). */
@@ -899,7 +899,7 @@ export async function regenerateClip(ctx: JobContext | null, projectId: string, 
   const choice = (p.business!=="services" || intent.kind==="ugc") && o.approve && deps.generationAllowed && deps.canReview ? chooseProvider({ imageToVideo: true, people: shot.character, nativeAudio: false, aspect: cur.doc.aspect, durationS: clip.durationS }, { available: deps.available, preferred: deps.preferredFor ? deps.preferredFor(!!shot.character) : deps.preferred, estimate: deps.estimate ?? estimateMicro }) : null;
   if (choice) shot.source = { kind: "generate", assetId: shot.reference.assetId, provider: choice.provider, model: choice.model, estimateMicro: choice.estimateMicro };
   else {
-    if(o.approve && p.business!=="services") throw new Error("Aucun fournisseur compatible : ancien clip conservé, aucun remplacement local.");
+    if(o.approve && p.business!=="services") throw new Error(L("Aucun service de vidéo ne convient : l'ancien plan est gardé.", "No video service fits: the old shot is kept."));
     notes.push(o.approve ? "aucun fournisseur vidéo compatible et disponible : plan local" : "génération non approuvée : plan local");
     shot.method = shot.reference.assetId ? "animated_image" : "kinetic_type";
     shot.source = shot.reference.assetId ? { kind: "asset", assetId: shot.reference.assetId } : { kind: "compose" };
@@ -940,10 +940,10 @@ function scenesMetaOf(projectId: string, docKey: string, createdFrom: string | n
       // Reprise locale des médias acquis : ne pas résoudre une autre offre depuis le projet actuel.
       const bound=ImageBindingSchema.safeParse(e.nativeBinding);
       const frozen=e.identity as {product?:{name?:unknown}}|undefined;
-      if(!bound.success||bound.data.edit||(!bound.data.product&&!bound.data.service))throw new Error(L("Référence native du document invalide : document et médias conservés.","Native document reference is invalid; document and media kept."));
+      if(!bound.success||bound.data.edit||(!bound.data.product&&!bound.data.service))throw new Error(L("Le produit de cette vidéo n'est plus reconnu. La vidéo et ses fichiers sont gardés.","This video's product is no longer recognized. The video and its files are kept."));
       const kind=bound.data.product?"product":"service",key=bound.data.product?.productId??bound.data.service!.key;
       const name=raw?.kind===kind&&raw.key===key&&typeof raw.name==="string"?raw.name:frozen?.product?.name;
-      if(typeof name!=="string"||!name.trim())throw new Error(L("Nom de l’offre acquise absent du document : aucun autre produit substitué.","Acquired offer name is missing from the document; no other product substituted."));
+      if(typeof name!=="string"||!name.trim())throw new Error(L("Le nom du produit manque dans cette vidéo. Aucun autre n'est mis à sa place.","The product name is missing from this video. No other is put in its place."));
       subject={kind,key,name};
     }else subject=resolveSubject(loadProject(projectId),selected);
     return {key:docKey,mode:doc.clips.some(c=>c.generated)?"ai":"stock",as:e.purpose==="ad"?"ad":"post",subject:subject?{kind:subject.kind,key:subject.key,name:subject.name}:null,request:typeof e.request==="string"?e.request:null,music:!!doc.audio.music};
@@ -970,7 +970,7 @@ export async function renderLatest(ctx: JobContext | null, projectId: string, do
     const targetKey=changed?`${docKey}:conflict:${crypto.randomUUID().slice(0,8)}`:docKey;
     const saved = await saveRendered(projectId, p.userId, targetKey, cur.doc, ex, { ...g.meta, videoV2Render: { version: cur.version.version }, ...(scenes ? { scenes: { ...scenes, music: !!cur.doc.audio.music } } : {}) });
     saveVideoVersion(projectId, targetKey, cur.doc, { note: `rendu de la version ${cur.version.version}`, renderedAssetId: saved.videoId });
-    if(changed) throw new Error("Modification pendant l’encodage : version client conservée et rendu isolé dans la bibliothèque.");
+    if(changed) throw new Error(L("Vous avez modifié la vidéo pendant sa création : votre version est gardée, et l'autre est rangée dans vos fichiers.", "You edited the video while it was being created: your version is kept, and the other is stored in your files."));
     return { videoAssetId: saved.videoId, verdict: d.verdict, issues: local.issues };
   } finally {
     fs.rmSync(ex.dir, { recursive: true, force: true });

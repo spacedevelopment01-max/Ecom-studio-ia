@@ -151,12 +151,12 @@ export function validateCustomSection(liquid: string): string | null {
     try {
       return parseSchemaBlock(liquid);
     } catch (e) {
-      return L(`schéma JSON invalide : ${(e as Error).message}`, `invalid JSON schema: ${(e as Error).message}`);
+      return L(`les réglages de la section sont mal écrits : ${(e as Error).message}`, `the section's settings are badly written: ${(e as Error).message}`);
     }
   })();
-  if (!schema) return L("la section doit contenir un bloc {% schema %}", "the section must contain a {% schema %} block");
+  if (!schema) return L("il manque les réglages de la section", "the section's settings are missing");
   if (typeof schema === "string") return schema;
-  if (!schema.name || schema.name.length > 25) return L("le nom du schéma doit faire 25 caractères au plus", "the schema name must be 25 characters or fewer");
+  if (!schema.name || schema.name.length > 25) return L("le nom de la section doit faire 25 caractères au plus", "the section's name must be 25 characters at most");
   if (hasExternalScript(liquid)) return L("les scripts externes ne sont pas autorisés dans les sections générées", "external scripts aren't allowed in generated sections");
   const active=unsafeContentReason(liquid,true);
   if(active)return active;
@@ -180,7 +180,7 @@ export function validateCustomSection(liquid: string): string | null {
       .replace(/\{%-?\s*render\s+block\s*-?%\}/g, "");
     liquidCheck.parse(stripped);
   } catch (e) {
-    return L(`Liquid invalide : ${(e as Error).message.split("\n")[0]}`, `invalid Liquid: ${(e as Error).message.split("\n")[0]}`);
+    return L(`le code de la section contient une erreur : ${(e as Error).message.split("\n")[0]}`, `the section's code contains an error: ${(e as Error).message.split("\n")[0]}`);
   }
   return null;
 }
@@ -232,7 +232,7 @@ export function applyOps(input: ThemeSpec, ops: ThemeOp[], ctx: ApplyContext = {
           }
           const schemes = (spec.settings.color_schemes ?? {}) as Record<string, { settings: Record<string, string> }>;
           if (!schemes[op.scheme]) {
-            reject(L(`schéma ${op.scheme} absent`, `scheme ${op.scheme} is missing`));
+            reject(L(`le jeu de couleurs « ${op.scheme} » n'existe pas`, `the color set "${op.scheme}" doesn't exist`));
             break;
           }
           // Nos thèmes : clés connues. Thème importé : seulement les couleurs que ses schémas définissent déjà.
@@ -256,7 +256,7 @@ export function applyOps(input: ThemeSpec, ops: ThemeOp[], ctx: ApplyContext = {
             break;
           }
           if (!ELEMENT_PATH.test(op.path)) {
-            reject(L("élément désigné introuvable (chemin invalide)", "selected element not found (invalid path)"));
+            reject(L("l'élément désigné est introuvable sur la page", "the selected element can't be found on the page"));
             break;
           }
           const hex = (v?: string) => (v && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : undefined);
@@ -289,12 +289,12 @@ export function applyOps(input: ThemeSpec, ops: ThemeOp[], ctx: ApplyContext = {
           const schemes = (spec.settings.color_schemes ?? {}) as Record<string, { settings: Record<string, string> }>;
           const current = typeof s.settings.color_scheme === "string" && schemes[s.settings.color_scheme] ? s.settings.color_scheme : schemes["scheme-1"] ? "scheme-1" : Object.keys(schemes)[0];
           if (!current) {
-            reject(L("ce thème n'a pas de schéma de couleurs", "this theme has no color scheme"));
+            reject(L("ce thème n'a pas de jeux de couleurs", "this theme has no color sets"));
             break;
           }
           const bad = Object.entries(op.colors).find(([k, v]) => !/^#[0-9a-fA-F]{6}$/.test(v) || (spec.imported ? typeof schemes[current].settings[k] !== "string" : !SCHEME_KEYS.includes(k)));
           if (bad || !Object.keys(op.colors).length) {
-            reject(L(`couleur invalide pour la section (${bad?.[0] ?? "aucune"})`, `invalid color for the section (${bad?.[0] ?? "none"})`));
+            reject(L(`cette couleur n'est pas correcte pour la section (${bad?.[0] ?? "aucune"})`, `this color isn't correct for the section (${bad?.[0] ?? "none"})`));
             break;
           }
           const own = `es-${op.section}`.replace(/[^\w-]/g, "-").slice(0, 40);
@@ -369,7 +369,7 @@ export function applyOps(input: ThemeSpec, ops: ThemeOp[], ctx: ApplyContext = {
         case "add_section": {
           const c = containerOf(spec, op.template);
           if (!c) {
-            reject(L(`gabarit ${op.template} inconnu`, `unknown template ${op.template}`));
+            reject(L(`la page « ${op.template} » n'existe pas`, `the "${op.template}" page doesn't exist`));
             break;
           }
           const schema = sectionSchema(spec, op.type);
@@ -634,7 +634,7 @@ export function validateSpec(spec: ThemeSpec): string[] {
   const problems: string[] = [];
   // Thème importé : ses pages peuvent être des gabarits Liquid (conservés tels quels), seuls les JSON sont dans le spec.
   for (const key of spec.imported ? [] : ["index", "product", "collection", "cart", "search", "404", "page", "list-collections"]) {
-    if (!spec.templates[key]) problems.push(L(`gabarit obligatoire manquant : ${key}`, `required template missing: ${key}`));
+    if (!spec.templates[key]) problems.push(L(`il manque une page indispensable : ${key}`, `an essential page is missing: ${key}`));
   }
   for (const [where, c] of [...Object.entries(spec.templates), ...Object.entries(spec.groups).map(([g, j]) => [`group:${g}`, j] as const)]) {
     for (const id of c.order) {

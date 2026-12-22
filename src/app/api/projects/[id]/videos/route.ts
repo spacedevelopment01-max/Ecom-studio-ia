@@ -11,5 +11,5 @@ import { L } from "@/lib/i18n-server";
 export const POST = handle(async (_req: Request, ctx: Ctx) => {
   const { user, project } = await projectFromCtx(ctx);
   requirePlan(user, project.id);
-  throw new HttpError(410, L("Les nouvelles vidéos se créent avec le moteur vidéo de l'onglet Vidéos (documents modifiables).", "New videos are created with the video engine in the Videos tab (editable documents)."));
+  throw new HttpError(410, L("Les nouvelles vidéos se créent dans l'onglet Vidéos.", "New videos are created in the Videos tab."));
 });

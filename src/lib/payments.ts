@@ -28,7 +28,7 @@ export async function stripe(path: string, params: Record<string, string>, idemp
   try { r = await fetch(`https://api.stripe.com/v1/${path}`, { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: new URLSearchParams(params), signal:AbortSignal.timeout(20_000) }); }
   catch { throw new HttpError(503,L('La réponse du service de paiement n’est pas disponible. Ne créez pas un autre achat : vérifiez votre paiement ou reprenez la même demande.','The payment service response is unavailable. Do not start another purchase: check the payment or resume the same request.'),'payment_uncertain'); }
   const j: any = await r.json();
-  if (!r.ok) throw new HttpError(r.status===402?402:502,r.status===402?L('Le paiement demande une authentification ou a été refusé. Vos nouveaux droits ne sont pas activés ; vérifiez le paiement avec l’assistance.','The payment needs authentication or was declined. New access has not been enabled; check the payment with support.'):L('Le service de paiement n’a pas confirmé cette action. Vérifiez son état avant de recommencer.','The payment service did not confirm this action. Check its status before trying again.'),r.status===402?'payment_not_completed':'payment_unavailable');
+  if (!r.ok) throw new HttpError(r.status===402?402:502,r.status===402?L("Le paiement a été refusé, ou votre banque attend votre confirmation. Votre nouveau forfait n'est pas encore actif : vérifiez le paiement avec l'assistance.","The payment was declined, or your bank is waiting for your confirmation. Your new plan isn't active yet: check the payment with support."):L('Le service de paiement n’a pas confirmé cette action. Vérifiez son état avant de recommencer.','The payment service did not confirm this action. Check its status before trying again.'),r.status===402?'payment_not_completed':'payment_unavailable');
   return j;
 }
 
@@ -156,7 +156,7 @@ export async function planCheckout(user: { id: string; email: string }, planId: 
 
 /** Achat d'un pack (paiement unique), remise du forfait comprise. Réservé aux abonnés. */
 export async function packCheckout(user: { id: string; email: string }, packId: PackId) {
-  if(!PACKS_FOR_SALE.includes(packId))throw new HttpError(410,L('Ces anciens packs ne sont plus en vente. Vos achats déjà acquis sont conservés.','These older packs are no longer sold. Existing purchases are preserved.'),'pack_retired');
+  if(!PACKS_FOR_SALE.includes(packId))throw new HttpError(410,L("Ces anciennes recharges ne sont plus en vente. Celles que vous avez achetées restent à vous.","These old top-ups are no longer sold. The ones you bought remain yours."),'pack_retired');
   const plan = userPlan(user.id);
   if (!plan) throw new HttpError(402, L("Les packs s'ajoutent à un forfait : choisissez d'abord un forfait.", "Packs are added to a plan: choose a plan first."));
   if (PACKS[packId].once && launchPackBought(user.id)) throw new HttpError(409, L("Le pack Lancement ne s'achète qu'une fois.", "The Launch pack can only be bought once."));

@@ -19,14 +19,14 @@ import {loadWordingRules} from '../client-wording';
 export type ImageCreationInput={binding:ImageBinding;kind:ImageRequestV2['kind'];aspect:'1:1'|'4:5'|'9:16'|'16:9';instruction:string;frames:NonNullable<ImageRequestV2['shot']>[]};
 export function imageCreationQuote(p:Project,input:ImageCreationInput){
  const resolved=resolveImageBinding(p,input.binding),project=resolved.project;
- const edit=!!resolved.nativeEdit;if(edit&&(input.kind!=='retouch'||input.frames.length!==1))throw new HttpError(409,L('Une retouche native porte sur une seule source et une seule passe.','A native edit applies to one source in one pass.'));
+ const edit=!!resolved.nativeEdit;if(edit&&(input.kind!=='retouch'||input.frames.length!==1))throw new HttpError(409,L("Une retouche porte sur une seule image à la fois.","An edit works on one image at a time."));
  const fidelity=(!!input.binding.product||PRODUCT_KINDS.includes(input.kind))&&p.business==='products';
  const requests:ImageRequestV2[]=input.frames.map((shot,index)=>({kind:input.kind,aspect:input.aspect,support:'site',instructions:input.instruction,shot,variant:index,count:1,binding:input.binding,bindingDigest:resolved.digest,productFidelity:fidelity,references:resolved.references,...(resolved.service?{service:resolved.service}:{}),...(resolved.nativeEdit?{nativeEdit:resolved.nativeEdit}:{}),peopleAllowed:false,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true}));
  return boundedImageRequestsQuote(p,requests,input);
 }
 /** Même calcul pour les requêtes natives : leurs formats, références et compositions ne sont pas remodelés. */
 export function boundedImageRequestsQuote(p:Project,requests:ImageRequestV2[],input:unknown,native=false,ignoreReuse=false){
- let capMicro=0,estimateMicro=0,maximumCalls=0,reused=0,routeReason=L('Acquis natifs réutilisés sans appel fournisseur.','Native acquired files reused without a provider request.');const briefHashes:string[]=[];
+ let capMicro=0,estimateMicro=0,maximumCalls=0,reused=0,routeReason=L("Ces images sont déjà faites : elles sont reprises sans rien dépenser.","These images are already done: they're reused at no cost.");const briefHashes:string[]=[];
  for(const request of requests){
   // Le moteur natif non édité transmet seulement la première référence à la génération/au contrôle ; toutes restent dans le brief et le devis signé.
   const resolved=request.binding?resolveImageBinding(p,request.binding):{project:p,references:(request.references??[]).slice(0,1),referenceRoles:(request.references??[]).slice(0,1).map(()=>PRODUCT_KINDS.includes(request.kind)?'product' as const:'style' as const),nativeEdit:undefined};
@@ -40,7 +40,7 @@ export function boundedImageRequestsQuote(p:Project,requests:ImageRequestV2[],in
   const path=fidelity&&!edit?productImagePath(native?nativeUsage==='ad_visual'?'ad_visual':'product_image':'product_image'):null,usage=edit?'product_edit':path?.usage??(native?nativeUsage:'scene');
   if(fidelity&&!edit&&!path)throw new HttpError(409,L('Aucun parcours fidèle disponible pour cette photo.','No faithful workflow available for this photo.'));
   const imageRoute=mediaRouteFor(usage,{references:resolved.references.length});
-  if(!imageRoute)throw new HttpError(409,L('Fournisseur image indisponible. Aucun substitut local.','Image provider unavailable. No local substitute.'));
+  if(!imageRoute)throw new HttpError(409,L("La création d'images n'est pas disponible pour l'instant. Rien n'a été lancé.","Image creation isn't available right now. Nothing was started."));
   routeReason=imageRoute.reason;
   const textZone=brief.format.textZone&&brief.format.textZone!=='none'?`${{left:'à gauche',right:'à droite',top:'en haut',bottom:'en bas',center:'au centre'}[brief.format.textZone]} du cadre`:null;
   const actualPrompt=imageReferencePrompt(edit?prompt:fidelity?productScenePrompt({prompt,aspect,textZone}):ambiancePrompt({prompt,aspect,reference:resolved.references.length>0}),resolved.referenceRoles);

@@ -248,7 +248,7 @@ export function realSocialDeps(ctx: JobContext | null, p: Project, aiActive: boo
     aiActive,
     async image(pp, post, o) {
       // Images finales 100 % IA : la publication entière est créée par l'IA (plus d'affiche du studio sur une photo).
-      if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("visuel non créé : les images finales sont créées par l'IA et la dépense n'est pas acceptée (aucun gabarit à la place)", "visual not created: final images are created by AI and the spend isn't approved (no template instead)") };
+      if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("image non créée : elle demande l'IA, et vous n'avez pas accepté cette dépense", "image not created: it needs AI, and you haven't accepted this cost") };
       return this.aiPost!(pp, post, o);
     },
     async video(pp, post, o) {
@@ -257,14 +257,14 @@ export function realSocialDeps(ctx: JobContext | null, p: Project, aiActive: boo
       return { assetId: r.videoAssetId, costMicro: r.costMicro, by: "video_v2", note: r.videoAssetId ? undefined : r.reason };
     },
     async ad(pp, post, o) {
-      if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("visuel non créé : les images finales sont créées par l'IA et la dépense n'est pas acceptée (aucun gabarit à la place)", "visual not created: final images are created by AI and the spend isn't approved (no template instead)") };
+      if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("image non créée : elle demande l'IA, et vous n'avez pas accepté cette dépense", "image not created: it needs AI, and you haven't accepted this cost") };
       const { runAdEngineV2 } = await import("../ads-v2/engine");
       const r = await runAdEngineV2(ctx, pp.id, { count: 1, platforms: [PLATFORM_AD[post.network] ?? "meta_feed"], objective: post.objective, maxCostEur: o.maxCostEur });
       const out = r.outcomes.find((x) => x.assetId);
       return { assetId: out?.assetId ?? null, costMicro: r.costMicro, by: "ads_v2" };
     },
     async aiPost(pp, post, o) {
-      if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("visuel non créé : les images finales sont créées par l'IA et la dépense n'est pas acceptée (aucun gabarit à la place)", "visual not created: final images are created by AI and the spend isn't approved (no template instead)") };
+      if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("image non créée : elle demande l'IA, et vous n'avez pas accepté cette dépense", "image not created: it needs AI, and you haven't accepted this cost") };
       const { designPostWithAi, realAiPostDeps } = await import("./ai-post");
       const { resolveSubject } = await import("../creative-subject");
       const a = postVisualAspect(post);

@@ -54,8 +54,8 @@ export async function checkBytePlusAccess(): Promise<Access> {
   return {
     ok: true,
     message: L(
-      "BytePlus accepte la clé pour la lecture des tâches vidéo. Aucune vidéo créée. Vérifie le modèle Seedance dans « Images & Vidéos » avant de générer.",
-      "BytePlus accepted the key for reading video tasks. No video was created. Check your Seedance model under Images & videos before generating.",
+      "BytePlus accepte la clé pour lire les vidéos en cours. Aucune vidéo n'a été créée. Vérifiez le modèle Seedance dans « Images & Vidéos » avant d'en lancer une.",
+      "BytePlus accepts the key for reading videos in progress. No video was created. Check the Seedance model in \"Images & Videos\" before starting one.",
     ),
   };
 }

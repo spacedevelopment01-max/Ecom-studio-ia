@@ -495,7 +495,7 @@ export async function adaptClientReference(spec: ThemeSpec, p: Project, copy: Sh
     if (plan.issues.length)
         plan.status = 'partial';
     spec.meta = { ...spec.meta, adaptation: plan };
-    ctx?.progress(.67, t('Rédaction affectée et composition assemblée ; vérification du contenu', 'Copy mapped and composition assembled; checking content'));
+    ctx?.progress(.67, t("Textes en place et page assemblée ; vérification du contenu", "Text in place and page assembled; checking the content"));
     return plan;
 }
 /** Reconciliation after carry-over: an old/manual reference cannot turn a missing/corrupt file into a delivered image. */

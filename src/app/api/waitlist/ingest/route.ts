@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { z } from "zod";
 import { boundedBody, handle, ok } from "@/lib/http";
 import { HttpError } from "@/lib/auth";
@@ -21,11 +22,11 @@ const Body = z.discriminatedUnion("kind", [
 export const POST = handle(async (req: Request) => {
   const ip = clientIp(req);
   if (ip && !rateTake([{ key: `waitlist-ingest:${ip}`, max: 120, windowMs: 60_000 }])) throw new HttpError(429, "Trop de demandes.");
-  if (!ingestSecret()) throw new HttpError(503, "Raccordement de la liste d'attente non configuré.", "waitlist_not_configured");
+  if (!ingestSecret()) throw new HttpError(503, L("La liste d'attente n'est pas encore reliée au Studio.", "The waiting list isn't connected to the Studio yet."), "waitlist_not_configured");
   const raw = Buffer.from(await boundedBody(req, 4 * 1048576)).toString("utf8");
-  if (!verifySignature(raw, req.headers.get("x-waitlist-signature"))) throw new HttpError(401, "Signature invalide.", "waitlist_signature");
+  if (!verifySignature(raw, req.headers.get("x-waitlist-signature"))) throw new HttpError(401, L("La demande n'est pas signée correctement : elle est refusée.", "The request isn't signed correctly: it is refused."), "waitlist_signature");
   let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch { throw new HttpError(400, "Corps JSON invalide."); }
+  try { parsed = JSON.parse(raw); } catch { throw new HttpError(400, L("La demande est illisible.", "The request can't be read.")); }
   const b = Body.parse(parsed);
   if (b.kind === "import") return ok({ ok: true, ...importSignups(b.signups) });
   let input;

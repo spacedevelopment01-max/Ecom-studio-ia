@@ -298,11 +298,11 @@ export function modelStatus(m: TextModel, admin: Record<string, ModelAdmin> = mo
   const key = `${m.provider}:${m.model}`;
   const a = admin[key] ?? {};
   const reasons: string[] = [];
-  if (!activeProviderKey(m.provider)) reasons.push(L("clé du fournisseur absente ou désactivée", "provider key missing or disabled"));
+  if (!activeProviderKey(m.provider)) reasons.push(L("clé absente ou service désactivé", "key missing or service disabled"));
   const p = priceFor(m.provider, m.model);
   if (!p || !priceValid(p) || p.unit !== "tokens") reasons.push(L("tarif non renseigné", "price not set"));
   const confirmed = m.verified || !!a.confirmedAt;
-  if (!confirmed) reasons.push(L("identifiant, tarif et limites à confirmer", "ID, price and limits to confirm"));
+  if (!confirmed) reasons.push(L("nom exact, tarif et limites à confirmer", "exact name, price and limits to confirm"));
   const usable = reasons.length === 0;
   // Le défaut ne s'applique que si rien n'est enregistré pour ce modèle dans l'administration.
   const enabled = a.enabled ?? (m.enabledByDefault ?? (m.provider === "anthropic"));

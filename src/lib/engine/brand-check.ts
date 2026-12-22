@@ -89,7 +89,7 @@ export function brandIssues(brand: Pick<Brand, "name" | "nameStatus" | "tagline"
   const name = brand.name?.trim() ?? "";
   if (brand.nameStatus !== "provided" && brand.nameStatus !== "validated") {
     const copied = copiesSource(name, sourceWords(p));
-    if (copied) out.push({ code: "name_copied", field: "name", blocking: true, message: L(`Le nom « ${name} » reprend « ${copied} », vu sur les photos ou la page du fournisseur : la marque doit être entièrement inventée.`, `The name "${name}" reuses "${copied}", seen on the supplier's photos or page: the brand must be entirely invented.`) });
+    if (copied) out.push({ code: "name_copied", field: "name", blocking: true, message: L(`Le nom « ${name} » reprend « ${copied} », vu sur les photos ou la page de votre fournisseur : la marque doit être entièrement inventée.`, `The name "${name}" reuses "${copied}", seen on the supplier's photos or page: the brand must be entirely invented.`) });
     const clash = famousBrandClash(name);
     if (clash) out.push({ code: "name_taken", field: "name", blocking: true, message: L(`Le nom « ${name} » est déjà celui d'une marque connue (${clash}) : risque juridique et confusion.`, `The name "${name}" is already used by a well-known brand (${clash}): legal risk and confusion.`) });
     const generic = [p.product?.name, p.product?.category].filter(Boolean).map((x) => norm(String(x)));
@@ -206,6 +206,6 @@ export function finalizeBrand(brand: Brand, strategy: Strategy | null, p: Projec
     strat = { ...strat, platform: { ...pf, persona: clean.persona, problem: clean.problem, difference: clean.difference, objections: pf.objections.map((o, i) => ({ ...o, answer: clean.answers[i] ?? o.answer })) } };
   }
   const left = brandIssues(out, p, strat).filter((i) => i.code !== "claim");
-  out.checks = [...new Set([...texts.removed.map((r) => L(`Allégation non confirmée retirée (${r.path}) : « ${r.term} ». Ajoutez la preuve dans la fiche produit pour la réutiliser.`, `Unconfirmed claim removed (${r.path}): "${r.term}". Add the proof to the product sheet to use it.`)), ...left.map((i) => i.message)])];
+  out.checks = [...new Set([...texts.removed.map((r) => L(`Affirmation non confirmée retirée (${r.path}) : « ${r.term} ». Ajoutez la preuve dans la fiche produit pour la réutiliser.`, `Unconfirmed claim removed (${r.path}): "${r.term}". Add the proof to the product sheet to use it.`)), ...left.map((i) => i.message)])];
   return { brand: out, strategy: strat };
 }

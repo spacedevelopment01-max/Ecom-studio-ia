@@ -54,7 +54,7 @@ export function markConnection(c: Connection, status: "active" | "expired" | "re
 /** Rafraîchit un jeton expiré (TikTok, YouTube, Pinterest, Canva). */
 export async function freshToken(c: Connection): Promise<string> {
   const access = decrypt(c.access_token);
-  if (!access) throw new PermanentError(L("Jeton absent : reconnectez le compte.", "Missing token: reconnect the account."));
+  if (!access) throw new PermanentError(L("Ce compte n'est plus connecté : reconnectez-le.", "This account is no longer connected: reconnect it."));
   if (!c.expires_at || c.expires_at > now() + 120_000) return access;
   const refresh = decrypt(c.refresh_token);
   if (!refresh) {
@@ -122,7 +122,7 @@ async function graph(path: string, params: Record<string, string>, method: "GET"
 }
 
 function requirePublicMedia() {
-  if (!isPublicAppUrl()) throw new UserFacingError(L("Meta télécharge les médias depuis une adresse publique HTTPS. Définissez l'adresse publique du studio (APP_URL) dans l'administration, ou utilisez l'export manuel.", "Meta downloads media from a public HTTPS address. Set the studio's public address (APP_URL) in the admin area, or use the manual export."));
+  if (!isPublicAppUrl()) throw new UserFacingError(L("Facebook et Instagram viennent chercher l'image à une adresse publique, et le Studio n'en a pas encore. Publiez vous-même avec le fichier prêt à télécharger, ou réglez l'adresse du Studio dans l'administration.", "Facebook and Instagram fetch the image from a public address, and the Studio doesn't have one yet. Publish it yourself with the ready-to-download file, or set the Studio's address in the administration."));
 }
 
 const ext = (a: Asset) => (a.mime === "video/mp4" ? "mp4" : a.mime === "image/png" ? "png" : "jpg");

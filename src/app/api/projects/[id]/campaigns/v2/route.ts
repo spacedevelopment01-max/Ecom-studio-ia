@@ -107,7 +107,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     const readiness=await publicationReadiness(p);
     if (!readiness.ready) throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!);
     // Publicité entièrement conçue par l'IA d'images (Qwen) : jamais sans IA active ni prix accepté.
-    if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("L'IA n'est pas active pour ce projet (forfait Découverte, budget IA épuisé ou fournisseur désactivé).", "AI isn't active for this project (Discovery plan, AI budget used up or provider disabled)."));
+    if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("L'IA n'est pas active pour ce projet : pas de forfait, budget IA épuisé ou service d'IA arrêté.", "AI isn't active for this project: no plan, AI budget used up or AI service off."));
     const quote = aiPostProbableMicro();
     if (b.approvedEstimateMicro == null || b.approvedEstimateMicro < quote) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));
     const subject = b.subject ? resolveSubject(p, b.subject) : null;
@@ -117,10 +117,10 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     return ok({ jobId: job.id, estimateMicro: quote });
   }
   const campaignPrice=campaignEstimate(p,b);
-  if(!aiActiveFor(p.userId,p.id))throw new HttpError(402,L("L’IA n’est pas active : aucune campagne créée par un gabarit.","AI is inactive: no template campaign created instead."));
+  if(!aiActiveFor(p.userId,p.id))throw new HttpError(402,L("L'IA n'est pas active : aucune campagne n'a été créée.","AI isn't active: no campaign was created."));
   const readiness=await publicationReadiness(p);
   if(!readiness.ready)throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!);
-  if(b.approvedEstimateMicro==null || b.approvedEstimateMicro<campaignPrice.estimateMicro)throw new HttpError(409,L("Vérifiez et acceptez le devis de cette campagne avant de lancer.","Review and accept this campaign quote before starting."));
+  if(b.approvedEstimateMicro==null || b.approvedEstimateMicro<campaignPrice.estimateMicro)throw new HttpError(409,L("Regardez le coût de cette campagne et confirmez-le avant de la lancer.","Look at the cost of this campaign and confirm it before starting."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'ads.v2' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Des publicités sont déjà en préparation.", "Ads are already being prepared."));
   // Le coût probable montré est la dépense annoncée : la tâche s'arrête et le demande avant d'en dépasser le double.
   const job = avecLaDepenseAnnoncee(campaignPrice.estimateMicro, () => enqueue({ userId: user.id, projectId: p.id, type: "ads.v2", idempotencyKey:b.operationId?`campaign-create:${p.id}:${b.operationId}:${stableHash("campaign-intent",{count:b.count,platforms:b.platforms,aspects:b.aspects,offer:b.offer,audience:b.audience,objective:b.objective})}`:undefined, label: L("Publicités : angles, textes et créations", "Ads: angles, copy and creatives"), payload: { projectId: p.id, costCapMicro:campaignPrice.capMicro, request: { count: b.count, platforms: b.platforms, objective: b.objective, audience: b.audience, offer: b.offer, aspects: b.aspects } } }));

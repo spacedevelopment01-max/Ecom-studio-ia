@@ -86,7 +86,7 @@ async function applyArtwork(ctx: JobContext | null, projectId: string, assetId: 
   const t: Territory = { ...meta.territory, style: meta.territory.style ?? defaultStyle(meta.territory) };
   const spec: LogoSpec = meta.spec;
   const png = opts.png ?? assetData(getAsset(assetId)!);
-  ctx?.progress(0.3, L("Déclinaisons fidèles du logo", "Faithful logo variations"));
+  ctx?.progress(0.3, L("Les versions du logo, fidèles à l'original", "The logo's versions, true to the original"));
   const cur = brand();
   const handle = shopifyHandle(spec.family, spec.weight);
   if (handle && !(cur.validated ?? []).includes("fonts")) storeBrand({ ...cur, fonts: { ...cur.fonts, heading: handle } });

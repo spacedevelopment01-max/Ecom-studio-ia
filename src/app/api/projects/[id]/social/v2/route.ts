@@ -244,7 +244,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       // Plafond de la tâche (reprises comprises) : seul le coût réel est débité.
       const capOne = quoteOne(b.kind, b.mode, b.platforms.length, deps.estimate,pages);
       if (b.mode !== "free") {
-        if (!ai) throw new HttpError(402, L("L'IA n'est pas active pour ce projet (forfait Découverte, budget IA épuisé ou fournisseur désactivé) : choisissez la version gratuite.", "AI isn't active for this project (Discovery plan, AI budget used up or provider disabled): choose the free version."));
+        if (!ai) throw new HttpError(402, L("L'IA n'est pas active pour ce projet : pas de forfait, budget IA épuisé ou service d'IA arrêté. Choisissez la version gratuite.", "AI isn't active for this project: no plan, AI budget used up or AI service off. Choose the free version."));
         if (b.approvedEstimateMicro == null || b.approvedEstimateMicro < quote) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));
       }
       // Sujet vérifié contre le projet (jamais un produit ou service d'un autre projet).

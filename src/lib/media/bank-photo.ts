@@ -13,7 +13,7 @@ export const emptyBankPhotoDiag = (): BankPhotoDiag => ({ noKey: false, found: 0
 
 /** Pourquoi aucune photo n'a été retenue, dit simplement (jamais un échec muet). Modèle : noClipMessage (vidéos). */
 export function noPhotoMessage(d: BankPhotoDiag, topic: string, broad: boolean, silhouettes = false): string {
-  if (d.noKey) return L("Recherche impossible : aucune clé Pixabay active (Administration › Fournisseurs IA, clé gratuite). Importez vos photos en attendant.", "Search unavailable: no active Pixabay key (Administration › AI providers, free key). Upload your photos meanwhile.");
+  if (d.noKey) return L("La recherche de photos gratuites n'est pas encore réglée (Administration › Fournisseurs IA, clé Pixabay). Importez vos photos en attendant.", "Free photo search isn't set up yet (Administration › AI providers, Pixabay key). Import your photos in the meantime.");
   if (!d.found && d.errors.length) return L(`Pixabay ne répond pas pour le moment (${d.errors[0]}). Réessayez dans quelques minutes.`, `Pixabay isn't responding right now (${d.errors[0]}). Try again in a few minutes.`);
   if (!d.found) return L(`Pixabay n'a aucune photo pour « ${topic} ». Essayez d'autres mots (en anglais, c'est souvent plus riche : ex. « escape room », « old key »).`, `Pixabay has no photo for "${topic}". Try other words (e.g. "escape room", "old key").`);
   const why: string[] = [];

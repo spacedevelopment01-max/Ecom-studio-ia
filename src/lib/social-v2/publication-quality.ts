@@ -1,4 +1,5 @@
 /** Shared acceptance policy. A high mean never cancels a factual, identity or legibility defect. */
+import { L } from "@/lib/i18n-server";
 import { z } from "zod";
 import sharp from "sharp";
 import { FORMATS } from "../image-v2/formats";
@@ -54,13 +55,13 @@ export async function publicationRendition(native: Buffer, aspect: AspectId) {
   const kept = Math.min(target / source, source / target);
   if (kept < 0.6)
     throw new Error(
-      "Le modèle n'a pas fourni un cadre compatible : recomposition nécessaire, pas de recadrage aveugle.",
+      L("L'image ne rentre pas dans ce format sans couper quelque chose : elle est à refaire.", "The image doesn't fit this format without cutting something: it needs redoing."),
     );
   const cw = Math.floor(Math.min(w, h * target)),
     ch = Math.floor(Math.min(h, w / target));
   if (Math.max(f.width / cw, f.height / ch) > 1.34)
     throw new Error(
-      "Définition native insuffisante pour ce format : aucune netteté artificiellement certifiée.",
+      L("L'image est trop petite pour ce format : elle serait floue.", "The image is too small for this format: it would be blurry."),
     );
   const crop = {
     left: Math.floor((w - cw) / 2),

@@ -66,7 +66,7 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ pid: st
   if (b.action === "duplicate") return ok({ id: duplicatePostV2(loadProject(post.project_id), post.id) });
   refuseV2(post);
   // Ancienne publication : plus de régénération par l'ancien moteur ; la copie (V2) se retouche dans le calendrier.
-  if (b.action === "regenerate") throw new HttpError(410, L("Dupliquez cette publication : la copie se retouche dans le calendrier (nouveau moteur).", "Duplicate this post: the copy is edited in the calendar (new engine)."));
+  if (b.action === "regenerate") throw new HttpError(410, L("Cette publication est ancienne : dupliquez-la, et retouchez la copie dans le calendrier.", "This post is old: duplicate it, and edit the copy in the calendar."));
   switch (b.action) {
     case "approve":
     case "schedule": {

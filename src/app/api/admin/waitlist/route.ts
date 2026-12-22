@@ -34,7 +34,7 @@ export const POST = handle(async (req: Request) => {
     return ok(adminWaitlist());
   }
   if (b.action === "notify-to") {
-    if (b.email && !EMAIL.test(b.email)) throw new HttpError(400, L("Adresse de notification invalide.", "Invalid notification address."));
+    if (b.email && !EMAIL.test(b.email)) throw new HttpError(400, L("L'adresse e-mail pour les alertes n'est pas correcte.", "The e-mail address for alerts isn't correct."));
     setSetting(NOTIFY_KEY, b.email || null);
     return ok(adminWaitlist());
   }

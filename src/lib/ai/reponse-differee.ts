@@ -78,12 +78,12 @@ export function reponseGardee(j: any): ReponseGardee {
 /** Coût réel d'une réponse (µ€, coefficient compris) : jetons au tarif du modèle, recherches au tarif de l'outil. */
 export function coutDeLaReponse(model: string, r: Pick<ReponseGardee, "usage" | "recherches">): number {
   const p = requirePrice("openai", model);
-  if (p.unit !== "tokens") throw new PermanentError(L("Tarif « jetons » attendu pour ce modèle.", "A per-token price is expected for this model."));
+  if (p.unit !== "tokens") throw new PermanentError(L("Le tarif enregistré pour ce modèle n'est pas du bon type : il se compte à la longueur des textes.", "The price saved for this model is of the wrong type: it is counted by text length."));
   const lu = Math.min(r.usage.cachedInput, r.usage.input), tarifLu = p.cachedInputPerM ?? p.inputPerM;
   let usd = ((r.usage.input - lu) * p.inputPerM + lu * tarifLu + r.usage.output * p.outputPerM) / 1e6;
   if (r.recherches.length) {
     const s = requirePrice("openai", "web_search");
-    if (s.unit !== "call") throw new PermanentError(L("Tarif de la recherche web incohérent.", "Inconsistent web search price."));
+    if (s.unit !== "call") throw new PermanentError(L("Le tarif enregistré pour la recherche sur Internet n'est pas correct.", "The price saved for web search isn't correct."));
     usd += r.recherches.length * s.perCall;
   }
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
@@ -96,15 +96,15 @@ export function coutDeLaReponse(model: string, r: Pick<ReponseGardee, "usage" | 
  */
 export function borneDeLaDemande(model: string, o: { entree: number; sortieMax: number; appelsMax?: number }): number {
   const m = textModel("openai", model);
-  if (!m || !modelStatus(m).confirmed) throw new UserFacingError(L(`Modèle ${model} non confirmé dans l'administration (identifiant, tarif, limites) : rien n'est lancé.`, `Model ${model} isn't confirmed in the admin settings: nothing is started.`));
+  if (!m || !modelStatus(m).confirmed) throw new UserFacingError(L(`Le modèle ${model} n'est pas confirmé dans l'administration (nom exact, tarif, limites) : rien n'est lancé.`, `The ${model} model isn't confirmed in the administration (exact name, price, limits): nothing was started.`));
   const p = requirePrice("openai", model);
-  if (p.unit !== "tokens") throw new PermanentError(L("Tarif « jetons » attendu pour ce modèle.", "A per-token price is expected for this model."));
-  if (o.sortieMax > m.limits.maxOutput) throw new PermanentError(L(`Limite de sortie invalide pour ${model}.`, `Invalid output limit for ${model}.`));
+  if (p.unit !== "tokens") throw new PermanentError(L("Le tarif enregistré pour ce modèle n'est pas du bon type : il se compte à la longueur des textes.", "The price saved for this model is of the wrong type: it is counted by text length."));
+  if (o.sortieMax > m.limits.maxOutput) throw new PermanentError(L(`La longueur de réponse permise pour ${model} est mal réglée.`, `The allowed answer length for ${model} is set incorrectly.`));
   if (o.entree > m.limits.flatPriceUpTo) throw new UserFacingError(L("Demande trop longue pour ce modèle : rien n'est lancé.", "Request too long for this model: nothing is started."));
   let usd = (o.entree * p.inputPerM + o.sortieMax * p.outputPerM) / 1e6;
   if (o.appelsMax) {
     const s = requirePrice("openai", "web_search");
-    if (s.unit !== "call") throw new PermanentError(L("Tarif de la recherche web incohérent.", "Inconsistent web search price."));
+    if (s.unit !== "call") throw new PermanentError(L("Le tarif enregistré pour la recherche sur Internet n'est pas correct.", "The price saved for web search isn't correct."));
     usd += o.appelsMax * s.perCall;
   }
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
@@ -123,7 +123,7 @@ export type DemandeDeposee = {
 /** La tâche s'arrête en gardant l'identifiant de la réponse : une reprise la RELIT, rien n'est renvoyé. */
 export class ReponseEncoreEnCours extends PermanentError {
   constructor(readonly reponseId: string, why: string) {
-    super(L(`Ma recherche est toujours en cours chez le fournisseur (${why}). Je ne la relance pas : je relis la même réponse quand tu me dis de reprendre, sans rien compter deux fois.`, `My research is still running at the provider (${why}). I won't restart it: I'll read the same answer when you tell me to resume, without counting anything twice.`));
+    super(L(`Ma recherche est toujours en cours (${why}). Je ne la relance pas : je relis la même réponse quand tu me dis de reprendre, sans rien compter deux fois.`, `My research is still running at the provider (${why}). I won't restart it: I'll read the same answer when you tell me to resume, without counting anything twice.`));
     this.name = "ReponseEncoreEnCours";
   }
 }
@@ -208,7 +208,7 @@ export async function demandeDeposee(d: DemandeDeposee): Promise<ReponseGardee> 
       const why = redact(`${code != null ? `HTTP ${code} — ` : ""}${String((e as Error)?.message ?? e)}`).slice(0, 200);
       if (refuse) release(reservation, `refus du fournisseur (${code})`); else settleUncertain(reservation, why.slice(0, 160));
       recordCall({ ...trace, latencyMs: Date.now() - started, httpAttempts: 1, status: "error", errorKind: why });
-      if (refuse) throw new PermanentError(L(`Demande refusée par le fournisseur : ${why}`, `Request rejected by the provider: ${why}`));
+      if (refuse) throw new PermanentError(L(`Le service d'IA a refusé la demande : ${why}`, `The AI service refused the request: ${why}`));
       throw Object.assign(new PermanentError(L(`Résultat incertain du dépôt (${why}) : coût maximal retenu par prudence, aucune relance automatique.`, `Uncertain result of the deposit (${why}): maximum cost kept, no automatic retry.`)), { uncertain: true as const, nature: "texte" as const });
     }
     // L'identifiant gardé dès le dépôt : après une coupure, la réponse est relue au lieu d'être redemandée.
@@ -225,7 +225,7 @@ export async function demandeDeposee(d: DemandeDeposee): Promise<ReponseGardee> 
     if (r.usage.input || r.usage.output) { try { const c = coutDeLaReponse(d.corps.model, r); recordUsage({ userId: d.userId, projectId: d.projectId, jobId: d.jobId, task: d.task, provider: "openai", model: d.corps.model, unit: "tokens", inputUnits: r.usage.input, outputUnits: r.usage.output, quantity: r.recherches.length, costMicro: c, estimated: false, idempotencyKey: d.usageKey }, { reservationId: reservation }); } catch { settleUncertain(reservation, `réponse ${r.status}`); } }
     else settleUncertain(reservation, `réponse ${r.status} sans usage`);
     recordCall({ ...trace, servedModel: r.model, latencyMs: Date.now() - started, httpAttempts: 1, status: "error", errorKind: `réponse ${r.status} : ${redact(String(j?.error?.message ?? "sans détail")).slice(0, 160)}` });
-    throw Object.assign(new PermanentError(L(`La réponse du fournisseur est en échec (${r.status}) : je ne la relance pas d'office.`, `The provider's response failed (${r.status}): I won't restart it on my own.`)), { uncertain: true as const, nature: "texte" as const });
+    throw Object.assign(new PermanentError(L(`Ma recherche n'a pas abouti (${r.status}) : je ne la relance pas d'office.`, `My search didn't succeed (${r.status}): I won't restart it on my own.`)), { uncertain: true as const, nature: "texte" as const });
   }
   let costMicro: number;
   try {

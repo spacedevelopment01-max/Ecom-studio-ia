@@ -281,7 +281,7 @@ async function drawClip(ctx: Ctx, doc: VideoDocument, c: Clip, local: number, sr
       ctx.drawImage(scratch.canvas, (cw - cw * z) / 2, (ch - ch * z) / 2, cw * z, ch * z);
       ctx.restore();
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    } else throw new Error(L("Plan vidéo illisible ou absent : aucun plan noir substitué. Document et médias conservés.","Video shot unreadable or missing: no black substitute. Document and media preserved."));
+    } else throw new Error(L("Un plan de la vidéo est introuvable ou illisible. La vidéo et ses fichiers sont gardés.","A shot of the video can't be found or read. The video and its files are kept."));
   } else if (s.camera && s.camera !== "static") {
     // Plan sûr : la caméra bouge sur la composition entière (le produit reste aux pixels d'origine).
     const m = motionTransform(s.camera, p, W, H);

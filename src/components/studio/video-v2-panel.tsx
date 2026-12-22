@@ -66,7 +66,7 @@ export function VideoV2Panel({ scope }: { scope?: "ad" | "organic" } = {}) {
     try {
       // Accord explicite : les plans payants ne sont produits qu'après avoir vu l'estimation (sinon montage local).
       await api(`/api/projects/${id}/videos/v2`, { body: { approvalToken:plan?.approvalToken, action: "generate", ask: ask(), approveGeneration: !!plan && plan.estimateMicro > 0 && form.allowGeneration && aiVideo, rightsConfirmed: rights } });
-      toast("ok", t("Vidéo en préparation : elle apparaît ci-dessous à la fin du rendu.", "Video in progress: it appears below once rendered."));
+      toast("ok", t("Vidéo en préparation : elle apparaît ci-dessous dès qu'elle est prête.", "Video in preparation: it appears below as soon as it's ready."));
       setPlan(null);
       reload();
     } catch (e) {
@@ -152,7 +152,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
     setBusy(key);
     try {
       const r = await api<{ edit?: { local: boolean; reason?: string; summary?: string } }>(base, { body });
-      if (r?.edit && !r.edit.local) toast("info", r.edit.reason ?? t("Cette retouche demande une nouvelle production.", "This change needs a new production."));
+      if (r?.edit && !r.edit.local) toast("info", r.edit.reason ?? t("Cette retouche demande de refaire la vidéo.", "This edit requires making the video again."));
       else toast("ok", ok);
       reload();
     } catch (e) {
@@ -178,7 +178,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
               onChange={(on) => {
                 if (on === !!data.doc.audio?.music) return;
                 // Musique composée par le studio (droits inclus) ou aucune ; nouvelle version, puis rendu.
-                void post({ action: "ops", ops: [{ op: "music", music: on ? { source: "synth", mood: "warm", gainDb: -14 } : null }], note: on ? "musique ajoutée" : "musique retirée" }, on ? t("Musique ajoutée : relancez le rendu.", "Music added: render again.") : t("Musique retirée : relancez le rendu.", "Music removed: render again."), "music");
+                void post({ action: "ops", ops: [{ op: "music", music: on ? { source: "synth", mood: "warm", gainDb: -14 } : null }], note: on ? "musique ajoutée" : "musique retirée" }, on ? t("Musique ajoutée : recréez la vidéo pour l'entendre.", "Music added: create the video again to hear it.") : t("Musique retirée : recréez la vidéo.", "Music removed: create the video again."), "music");
               }}
             />
           </div>
@@ -186,8 +186,8 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
             <Input id="v2edit" value={instruction} maxLength={400} onChange={(e) => setInstruction(e.target.value)} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" icon={<Wand2 className="size-4" />} disabled={!instruction.trim()} loading={busy === "edit"} onClick={() => post({ action: "edit", instruction }, t("Retouche appliquée (nouvelle version) : relancez le rendu.", "Change applied (new version): render again."), "edit")}>{t("Appliquer", "Apply")}</Button>
-            <Button size="sm" variant="secondary" icon={<Play className="size-4" />} loading={busy === "render"} onClick={() => post({ action: "render" }, t("Rendu lancé.", "Rendering started."), "render")}>{t("Rendre la vidéo", "Render the video")}</Button>
+            <Button size="sm" icon={<Wand2 className="size-4" />} disabled={!instruction.trim()} loading={busy === "edit"} onClick={() => post({ action: "edit", instruction }, t("Retouche faite (nouvelle version) : recréez la vidéo pour la voir.", "Edit done (new version): create the video again to see it."), "edit")}>{t("Appliquer", "Apply")}</Button>
+            <Button size="sm" variant="secondary" icon={<Play className="size-4" />} loading={busy === "render"} onClick={() => post({ action: "render" }, t("La vidéo est en cours de création.", "The video is being created."), "render")}>{t("Rendre la vidéo", "Render the video")}</Button>
             <Button size="sm" variant="ghost" loading={busy === "dup"} onClick={() => post({ action: "duplicate" }, t("Copie créée.", "Copy created."), "dup")}>{t("Dupliquer", "Duplicate")}</Button>
           </div>
           <div className="flex flex-wrap items-center gap-2" data-video-reformat>

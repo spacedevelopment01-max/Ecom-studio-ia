@@ -13,7 +13,7 @@ export const POST = handle(async (req: Request) => {
   return ok({
     connectionId: r.connectionId, manque: r.manque,
     message: r.manque.length
-      ? L(`Ta boutique est reliée, mais il manque ${r.manque.length > 1 ? "des droits" : "un droit"} : ${r.manque.map((m) => `« ${m.droit} » (pour ${m.pourquoi})`).join(", ")}. Coche-${r.manque.length > 1 ? "les" : "le"} dans Access, puis Release, et relie de nouveau.`, "Store linked, but some permissions are missing.")
-      : L("Ta boutique est reliée : je peux installer ton thème, tes produits, tes pages et tes menus.", "Your store is linked."),
+      ? L(`Votre boutique est reliée, mais il manque ${r.manque.length > 1 ? "des droits" : "un droit"} : ${r.manque.map((m) => `« ${m.droit} » (pour ${m.pourquoi})`).join(", ")}. Cochez-${r.manque.length > 1 ? "les" : "le"} dans Access, puis Release, et reliez de nouveau.`, "Store linked, but some permissions are missing.")
+      : L("Votre boutique est reliée : le Studio peut y installer votre thème, vos produits, vos pages et vos menus.", "Your store is linked."),
   });
 });
