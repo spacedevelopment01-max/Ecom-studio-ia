@@ -1,6 +1,6 @@
 "use client";
 /**
- * « Ma communication automatique » (Autopilot V2) et « Vue d'ensemble » du studio social. Réglages en 5 étapes
+ * « Ma communication automatique » (Autopilot V2). Réglages en 5 étapes
  * (objectif, réseaux, fréquence, préférences, validation), état RÉEL de chaque réseau, semaine éditoriale, accord
  * explicite pour le pilote, pause, historique. Aucun chiffre inventé : sans données réelles, « Données
  * indisponibles ».
@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { Bot, CalendarDays, Check, History, Pause, Play, Power, Save, ShieldCheck, Sparkles } from "lucide-react";
 import { api, Badge, Button, Card, cx, Input, Select, Spinner, useApi, useToast } from "../ui";
-import { useT } from "../i18n";
+import { useLang, useT } from "../i18n";
 import { useBudgetPct } from "../billing-client";
 import { useProject } from "./project-context";
 import { VisualChoice } from "./visual-choice";
@@ -45,11 +45,10 @@ const GOALS: [Goal, string, string, string, string][] = [
 const NETS: Net[] = ["instagram", "facebook", "tiktok", "youtube", "pinterest", "linkedin"];
 const DAYS: [number, string, string][] = [[1, "Lun", "Mon"], [2, "Mar", "Tue"], [3, "Mer", "Wed"], [4, "Jeu", "Thu"], [5, "Ven", "Fri"], [6, "Sam", "Sat"], [0, "Dim", "Sun"]];
 const KINDS: [Kind, string, string][] = [["main", "Publication principale", "Main post"], ["info", "Conseil / information", "Tip / information"], ["demo", "Démonstration", "Demonstration"], ["more", "Autre produit ou service", "Other product or service"], ["engage", "Échange avec la communauté", "Community engagement"], ["convert", "Vente / devis", "Sale / quote"]];
-const STATE_TONE: Record<string, "ok" | "info" | "warn" | "bad" | "neutral" | "signal"> = { auto_available: "ok", connected: "signal", to_connect: "info", expired: "bad", needs_permission: "warn", unavailable: "neutral" };
 const ACTIONS: Record<string, [string, string]> = {
-  settings: ["Réglages enregistrés", "Settings saved"], consent: ["Pilote automatique activé (accord donné)", "Autopilot enabled (consent given)"], autopilot_off: ["Pilote automatique désactivé", "Autopilot disabled"],
+  settings: ["Réglages enregistrés", "Settings saved"], consent: ["Validation automatique allumée (accord donné)", "Autopilot enabled (consent given)"], autopilot_off: ["Validation automatique éteinte", "Autopilot disabled"],
   pause_all: ["Tout mis en pause", "Everything paused"], resume_all: ["Reprise", "Resumed"], produce: ["Visuels préparés (gratuits)", "Visuals prepared (free)"], paid_job: ["Visuels par l'IA lancés (dans le plafond)", "AI visuals started (within the cap)"],
-  budget_low: ["Budget IA du mois utilisé : images en attente", "Monthly AI budget used up: images waiting"], to_review: ["Publications à valider signalées", "Posts to approve flagged"], auto_approve: ["Approbation par le pilote", "Autopilot approval"], run: ["Passage du pilote", "Autopilot run"],
+  budget_low: ["Budget IA du mois utilisé : images en attente", "Monthly AI budget used up: images waiting"], to_review: ["Publications à valider signalées", "Posts to approve flagged"], auto_approve: ["Approbation par le pilote", "Autopilot approval"], run: ["Publications préparées", "Posts prepared"],
 };
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
@@ -64,6 +63,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
   const { id } = useProject();
   const t = useT();
+  const { lang } = useLang();
   const budget = useBudgetPct();
   const toast = useToast();
   const { data, reload } = useApi<View>(`/api/projects/${id}/social/v2/autopilot`);
@@ -80,6 +80,8 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setCfg({ ...cfg, [k]: v });
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
   const lim = data.limits;
+  // Sans compte relié, rien ne part tout seul : le Studio prépare, le client publie. Rien d'autre ne se promet ici.
+  const relie = data.networks.some((n) => ["connected", "auto_available"].includes(n.state));
   const call = async (name: string, body: unknown, ok: string) => {
     setBusy(name);
     try {
@@ -98,7 +100,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
   const { approval: _approval, ...savable } = cfg;
   const save = (active?: boolean) => call("save", { action: "save", config: { ...savable, ...(active !== undefined ? { active } : {}) } }, t("Réglages enregistrés.", "Settings saved."));
   const s = data.settings;
-  const statusLine = s.paused ? t("Tout est en pause : rien ne part, rien n'est préparé.", "Everything is paused: nothing is posted or prepared.") : !cfg.active ? t("Non activée.", "Not enabled.") : s.autopilot ? t("Active — pilote automatique (avec votre accord).", "Active — autopilot (with your consent).") : t("Active — vous validez chaque publication.", "Active — you approve each post.");
+  const statusLine = s.paused ? t("En pause : rien n'est préparé.", "Paused: nothing is prepared.") : !cfg.active ? t("Éteinte. Allumez-la pour recevoir des publications prêtes à relire.", "Off. Turn it on to receive posts ready to review.") : s.autopilot ? t("Active. Le Studio valide pour vous, avec votre accord.", "On. The Studio approves for you, with your consent.") : t("Active. Le Studio prépare, vous relisez et vous publiez.", "On. The Studio prepares, you review and post.");
 
   return (
     <div className="grid min-w-0 gap-4" data-autopilot>
@@ -106,7 +108,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-display text-lg font-semibold"><Bot className="size-5" aria-hidden />{t("Ma communication automatique", "My automatic communication")}</p>
           <p className="text-sm text-muted" data-autopilot-status>{statusLine}</p>
-          {s.lastRunAt && <p className="text-xs text-muted">{t("Dernier passage", "Last run")} : {new Date(s.lastRunAt).toLocaleString()} — {s.lastResult}</p>}
+          {s.lastRunAt && <p className="text-xs text-muted">{t("Dernier passage", "Last run")} : {new Date(s.lastRunAt).toLocaleString(lang === "en" ? "en-GB" : "fr-FR", { dateStyle: "long", timeStyle: "short" })}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {s.paused
@@ -114,10 +116,10 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
             : <Button size="sm" variant="secondary" icon={<Pause className="size-4" />} loading={busy === "pause"} onClick={() => call("pause", { action: "pause_all" }, t("Tout est en pause.", "Everything is paused."))} data-pause-all>{t("Tout mettre en pause", "Pause everything")}</Button>}
           {cfg.active && <Button size="sm" variant="secondary" icon={<Sparkles className="size-4" />} loading={busy === "run"} onClick={() => call("run", { action: "run_now" }, t("Passage terminé.", "Run finished."))} data-run-now>{t("Préparer maintenant (gratuit)", "Prepare now (free)")}</Button>}
         </div>
-        {last && <p className="basis-full rounded-xl bg-paper-2 p-3 text-sm" data-run-result>{last.skipped ?? t(`${last.created} publication(s) préparée(s), ${last.produced} visuel(s) gratuit(s), ${last.approved} approuvée(s) par le pilote, ${last.scheduled} programmée(s), ${last.waiting} en attente de votre validation.`, `${last.created} post(s) prepared, ${last.produced} free visual(s), ${last.approved} approved by the autopilot, ${last.scheduled} scheduled, ${last.waiting} awaiting your approval.`)}</p>}
+        {last && <p className="basis-full rounded-xl bg-paper-2 p-3 text-sm" data-run-result>{last.skipped ?? [t(`${last.created} préparée${last.created > 1 ? "s" : ""}`, `${last.created} prepared`), t(`${last.waiting} à relire`, `${last.waiting} to review`), ...(last.approved ? [t(`${last.approved} validée${last.approved > 1 ? "s" : ""}`, `${last.approved} approved`)] : []), ...(relie && last.scheduled ? [t(`${last.scheduled} programmée${last.scheduled > 1 ? "s" : ""}`, `${last.scheduled} scheduled`)] : [])].join(", ") + "."}</p>}
       </Card>
 
-      {!lim && <Card className="p-4 text-sm" data-autopilot-demo>{t("Forfait Découverte : démonstration seulement. Les réglages se consultent, la préparation automatique et la publication demandent un forfait.", "Discovery plan: demo only. Settings can be viewed; automatic preparation and publishing need a plan.")}</Card>}
+      {!lim && <Card className="p-4 text-sm" data-autopilot-demo>{t("Vous pouvez regarder ces réglages. Pour que le Studio prépare vos publications, il faut un abonnement.", "You can look at these settings. For the Studio to prepare your posts, a subscription is needed.")}</Card>}
 
       <Step n={1} title={t("Votre objectif", "Your goal")}>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup">
@@ -133,45 +135,35 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
       <Step n={2} title={t("Vos réseaux", "Your networks")}>
         <div className="grid gap-2" data-networks>
           {data.networks.map((n) => {
-            const usable = n.state !== "unavailable";
+            const oui = cfg.platforms.includes(n.platform), arret = cfg.suspended.includes(n.platform);
             return (
-              <div key={n.platform} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line p-3" data-network={n.platform} data-state={n.state}>
-                <label className="flex min-w-40 items-center gap-2 font-medium"><input type="checkbox" disabled={!usable} checked={cfg.platforms.includes(n.platform)} onChange={() => set("platforms", toggle(cfg.platforms, n.platform))} />{n.label}</label>
-                <Badge tone={STATE_TONE[n.state] ?? "neutral"}>{t(n.text.fr, n.text.en)}</Badge>
-                {n.account && <span className="text-xs text-muted">{n.account}</span>}
-                {n.missing.length > 0 && <span className="text-xs text-warn">{t("Manque", "Missing")} : {n.missing.join(", ")}</span>}
-                {n.note && <span className="basis-full text-xs text-muted">{t(n.note.fr, n.note.en)}</span>}
-                {usable && cfg.platforms.includes(n.platform) && (
-                  <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={cfg.suspended.includes(n.platform)} onChange={() => set("suspended", toggle(cfg.suspended, n.platform))} />{t("Suspendre ce réseau", "Suspend this network")}</label>
-                )}
+              <div key={n.platform} className={cx("flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border px-4 py-2", oui ? "border-ink" : "border-line")} data-network={n.platform} data-state={n.state}>
+                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 font-medium"><input type="checkbox" className="size-5 accent-[var(--signal)]" checked={oui} onChange={() => set("platforms", toggle(cfg.platforms, n.platform))} />{n.label}{n.account && <span className="truncate text-sm font-normal text-muted">{n.account}</span>}</label>
+                {oui && (relie || arret) && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-[var(--signal)]" checked={arret} onChange={() => set("suspended", toggle(cfg.suspended, n.platform))} />{t("En pause", "Paused")}</label>}
               </div>
             );
           })}
         </div>
-        <p className="text-xs text-muted">{t("Un même contenu est adapté à chaque réseau choisi (variantes) : il compte pour une seule publication dans votre forfait.", "One piece of content is adapted to each chosen network (variants): it counts as a single post in your plan.")}</p>
+        <p className="text-xs text-muted">{t("La même publication est adaptée à chaque réseau : elle compte pour une seule dans votre forfait.", "The same post is adapted to each network: it counts as one in your plan.")}</p>
       </Step>
 
       <Step n={3} title={t("Fréquence", "Frequency")}>
         <div className="flex flex-wrap gap-2" data-perday>
-          {[1, 3, 5].map((n) => {
+          {[1, 2, 3].map((n) => {
             const over = !!lim && n > lim.perDay;
             return <button key={n} type="button" disabled={over || !lim} onClick={() => set("perDay", n)} className={cx("h-10 rounded-xl px-4 text-sm", cfg.perDay === n ? "bg-ink text-paper" : "border border-line", (over || !lim) && "cursor-not-allowed opacity-40")} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined}>{n} {t("par jour", "per day")}</button>;
           })}
         </div>
-        {lim && <p className="text-xs text-muted">{t(`Votre forfait : jusqu'à ${lim.perDay} publication(s) par jour, ${lim.calendarDays} jours à l'avance.`, `Your plan: up to ${lim.perDay} post(s) per day, ${lim.calendarDays} days ahead.`)}</p>}
+        {lim && <p className="text-xs text-muted">{t(`Votre forfait : jusqu'à ${lim.perDay} publication${lim.perDay > 1 ? "s" : ""} par jour, ${lim.calendarDays} jours à l'avance.`, `Your plan: up to ${lim.perDay} post${lim.perDay > 1 ? "s" : ""} per day, ${lim.calendarDays} days ahead.`)}</p>}
         <div className="flex flex-wrap gap-1.5" data-weekdays>
           {DAYS.map(([d, fr, en]) => <button key={d} type="button" aria-pressed={cfg.weekdays.includes(d)} onClick={() => set("weekdays", toggle(cfg.weekdays, d))} className={cx("h-9 min-w-12 rounded-xl px-2 text-sm", cfg.weekdays.includes(d) ? "bg-ink text-paper" : "border border-line")}>{t(fr, en)}</button>)}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="grid gap-1 text-sm">{t("Heures", "Times")}
-            <Input value={cfg.slots.join(", ")} onChange={(e) => set("slots", e.target.value.split(/[,\s]+/).filter(Boolean))} placeholder="09:00, 12:30, 18:00" />
-            <span className="text-xs text-muted">{t("Heures courantes proposées — sans vos statistiques, impossible de dire lesquelles sont les meilleures.", "Common suggested times — without your statistics, we can't say which are best.")}</span>
-          </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid content-start gap-1 text-sm"><span>{cfg.perDay > 1 ? t("Heures", "Times") : t("Heure", "Time")}</span>
+            <div className="flex flex-wrap gap-2" data-heures>{Array.from({ length: cfg.perDay }, (_, i) => <Input key={i} type="time" className="w-32" aria-label={t(`Heure ${i + 1}`, `Time ${i + 1}`)} value={cfg.slots[i] ?? data.suggestedSlots[i] ?? "18:00"} onChange={(e) => { const h = Array.from({ length: cfg.perDay }, (_, k) => cfg.slots[k] ?? data.suggestedSlots[k] ?? "18:00"); h[i] = e.target.value || h[i]; set("slots", h); }} />)}</div>
+          </div>
           <label className="grid gap-1 text-sm">{t("Jours préparés à l'avance", "Days prepared ahead")}
             <Input type="number" min={1} max={lim?.calendarDays ?? 7} value={cfg.horizonDays} onChange={(e) => set("horizonDays", Number(e.target.value))} />
-          </label>
-          <label className="grid gap-1 text-sm">{t("Fuseau horaire", "Time zone")}
-            <Input value={cfg.timezone} onChange={(e) => set("timezone", e.target.value)} />
           </label>
         </div>
       </Step>
@@ -207,11 +199,11 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
             const on = (cfg.formats[f] ?? 0) > 0;
             return <button key={f} type="button" aria-pressed={on} onClick={() => set("formats", { ...cfg.formats, [f]: on ? 0 : 25 })} className={cx("h-9 rounded-xl px-3 text-sm", on ? "bg-ink text-paper" : "border border-line")}>{t({ image: "Image", carousel: "Carrousel", video: "Vidéo", text: "Texte" }[f], { image: "Image", carousel: "Carousel", video: "Video", text: "Text" }[f])}</button>;
           })}
-          <span className="self-center text-xs text-muted">{t("Aucun choisi : le studio équilibre selon les réseaux. Vidéo : seulement si une vraie vidéo existe.", "None chosen: the studio balances by network. Video: only when a real video exists.")}</span>
+          <span className="self-center text-xs text-muted">{t("Aucun choisi : le Studio alterne. Une vidéo n'est proposée que si vous en avez une.", "None chosen: the Studio alternates. A video is only offered if you have one.")}</span>
         </div>
       </Step>
 
-      <Step n={5} title={t("Validation", "Approval")}>
+      {(relie || s.autopilot) && <Step n={5} title={t("Validation", "Approval")}>
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
           <button type="button" role="radio" aria-checked={!s.autopilot} data-approval="manual" onClick={() => s.autopilot && call("disable", { action: "disable" }, t("Pilote désactivé : ses approbations reviennent « à valider ».", "Autopilot off: its approvals go back to review."))} className={cx("grid gap-1 rounded-2xl border p-3 text-left", !s.autopilot ? "border-ink bg-paper-2" : "border-line")}>
             <span className="flex items-center gap-1.5 font-medium"><Check className="size-4" />{t("Je valide chaque publication", "I approve each post")}</span>
@@ -242,11 +234,11 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
             <Input value={cfg.exclude.join(", ")} onChange={(e) => set("exclude", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} placeholder={t("ex. promotion, prix", "e.g. promotion, price")} />
           </label>
         </div>
-      </Step>
+      </Step>}
 
       <div className="flex flex-wrap gap-2">
-        <Button icon={<Save className="size-4" />} loading={busy === "save"} disabled={!lim} onClick={() => save(true)} data-save-activate>{cfg.active ? t("Enregistrer", "Save") : t("Enregistrer et activer", "Save and enable")}</Button>
-        {cfg.active && <Button variant="secondary" loading={busy === "off"} onClick={() => call("off", { action: "save", config: { ...savable, active: false } }, t("Communication automatique arrêtée (rien n'est supprimé).", "Automatic communication stopped (nothing deleted)."))}>{t("Arrêter la préparation automatique", "Stop automatic preparation")}</Button>}
+        <Button icon={<Save className="size-4" />} loading={busy === "save"} disabled={!lim} onClick={() => save(true)} data-save-activate>{cfg.active ? t("Enregistrer", "Save") : t("Enregistrer et allumer", "Save and turn on")}</Button>
+        {cfg.active && <Button variant="secondary" loading={busy === "off"} onClick={() => call("off", { action: "save", config: { ...savable, active: false } }, t("Communication automatique arrêtée (rien n'est supprimé).", "Automatic communication stopped (nothing deleted)."))}>{t("Éteindre", "Turn off")}</Button>}
       </div>
 
       <Card className="grid gap-3 p-4 sm:p-5" data-week>
@@ -260,47 +252,16 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted">{t("Rien d'inventé : sans information vérifiée (équipe, avis, promotion, chantier…), la publication indique « [À compléter] » au lieu de l'inventer.", "Nothing invented: without verified information (team, reviews, promotion, job site…), the post says \"[To complete]\" instead of making it up.")}</p>
+        <p className="text-xs text-muted">{t("Rien d'inventé : quand une information manque, la publication le dit au lieu de l'inventer.", "Nothing invented: when information is missing, the post says so instead of making it up.")}</p>
       </Card>
 
       <Card className="grid gap-2 p-4 sm:p-5" data-history>
         <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><History className="size-5" aria-hidden />{t("Historique", "History")}</h3>
         {data.log.length === 0 ? <p className="text-sm text-muted">{t("Aucune action pour l'instant.", "No action yet.")}</p> : (
           <ul className="grid gap-1 text-sm">
-            {data.log.slice(0, 15).map((l, i) => <li key={i} className="flex flex-wrap gap-2"><span className="tabular-nums text-muted">{new Date(l.at).toLocaleString()}</span><span>{t(ACTIONS[l.action]?.[0] ?? l.action, ACTIONS[l.action]?.[1] ?? l.action)}</span>{l.action === "run" && <span className="text-muted">— {l.detail}</span>}</li>)}
+            {data.log.slice(0, 15).map((l, i) => <li key={i} className="flex flex-wrap gap-2"><span className="tabular-nums text-muted">{new Date(l.at).toLocaleString(lang === "en" ? "en-GB" : "fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span><span>{t(ACTIONS[l.action]?.[0] ?? l.action, ACTIONS[l.action]?.[1] ?? l.action)}</span></li>)}
           </ul>
         )}
-      </Card>
-    </div>
-  );
-}
-
-const STATUS_FR: [string, string, string][] = [["planned", "Idées", "Ideas"], ["review", "En attente de validation", "Awaiting approval"], ["approved", "Approuvées", "Approved"], ["scheduled", "Programmées", "Scheduled"], ["published", "Publiées", "Published"], ["failed", "Échecs", "Failed"], ["uncertain", "À vérifier", "To verify"]];
-
-/** Vue d'ensemble : uniquement des chiffres réels du studio ; statistiques des réseaux seulement si elles existent. */
-export function SocialOverview({ counts, posts, hasMetrics, statsNote, onGo }: { counts: Record<string, number>; posts: { status: string; scheduledAt: number | null; network: string; blocking: string[] }[]; hasMetrics: boolean; statsNote: string; onGo: (s: string) => void }) {
-  const t = useT();
-  const week = posts.filter((p) => p.scheduledAt && p.scheduledAt > Date.now() && p.scheduledAt < Date.now() + 7 * 86_400_000 && p.status !== "cancelled");
-  const incomplete = posts.filter((p) => ["planned", "draft", "review"].includes(p.status) && p.blocking.some((b) => /compléter|to complete/i.test(b))).length;
-  return (
-    <div className="grid min-w-0 gap-4" data-overview>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {STATUS_FR.map(([k, fr, en]) => (
-          <Card key={k} className="p-3"><p className="text-xs text-muted">{t(fr, en)}</p><p className="font-display text-2xl font-semibold tabular-nums" data-count={k}>{counts[k] ?? 0}</p></Card>
-        ))}
-        <Card className="p-3"><p className="text-xs text-muted">{t("À compléter", "To complete")}</p><p className="font-display text-2xl font-semibold tabular-nums" data-count="incomplete">{incomplete}</p></Card>
-      </div>
-      <Card className="grid gap-2 p-4 sm:p-5">
-        <p className="font-medium">{t("Les 7 prochains jours", "Next 7 days")} : {week.length} {t("publication(s) prévue(s)", "post(s) planned")}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => onGo("calendrier")}>{t("Ouvrir le calendrier", "Open the calendar")}</Button>
-          <Button size="sm" variant="secondary" onClick={() => onGo("pilote")}>{t("Ma communication automatique", "My automatic communication")}</Button>
-          <Button size="sm" variant="secondary" onClick={() => onGo("creer")}>{t("Générer mon calendrier", "Generate my calendar")}</Button>
-        </div>
-      </Card>
-      <Card className="p-4 sm:p-5" data-overview-stats>
-        <p className="font-medium">{t("Statistiques des réseaux", "Network statistics")}</p>
-        <p className="text-sm text-muted">{hasMetrics ? statsNote : t("Données indisponibles : aucune statistique n'a encore été reçue des réseaux. Rien n'est estimé ni inventé.", "Data unavailable: no statistics have been received from the networks yet. Nothing is estimated or invented.")}</p>
       </Card>
     </div>
   );

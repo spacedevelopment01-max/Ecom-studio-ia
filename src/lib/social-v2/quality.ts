@@ -18,6 +18,9 @@ import { fold } from "../seo-v2/lang";
 import { platformSpec } from "./platforms";
 import { hookSimilarity } from "./memory";
 import { brainIssues } from "./brain-check";
+import { reglesFrancaises } from "./regles-francaises";
+import { mentionsDe } from "../atelier/mentions";
+import { resolveProductCategory } from "../image-v2/categories";
 import { creativeContract, type Editorial } from "./creative-contract";
 import {ImageBindingSchema,resolveContentSubjectBinding}from '../image-v2/request-binding';
 import {acquiredPublicationCopyReview}from './publication-copy-policy';
@@ -84,6 +87,10 @@ export function checkPost(p: Project, postId: string): PostCheck {
       if (stock && !stock.license) add("rights_unknown", `média ${i + 1} : licence inconnue`, true);
     }
   }
+  // Les règles françaises : le mot « soldes », les aliments, une image créée qui se dit preuve, la personne créée.
+  const aliments = resolveProductCategory({ category: p.product.category, name: p.product.name, summary: p.product.summary, sector: p.product.sector }).id === "food";
+  for (const m of reglesFrancaises({ texte: text, at: r.scheduled_at, tz: p.settings.timezone, aliments, imageCreee: assets.some((a) => a?.origin === "generated") })) add(m.code, m.texte, true);
+  if (assets.some((a) => a && mentionsDe(json(a.meta, {})).includes("images_virtuelles")) && !/images? virtuelles?|personne (?:créée|générée) par|AI-generated person/i.test(r.caption)) add("mention_personne", "une personne créée par l'IA apparaît sur l'image : le texte doit le dire", true);
   if (spec.needsMedia && !media.length) add("media_required", `${spec.label} exige un média`, true);
   const videoFormat = ["video", "reel", "short"].includes(r.format) || (r.format === "pin" && assets[0]?.kind === "video");
   if (["video", "reel", "short"].includes(r.format) && assets.length && assets[0]?.kind !== "video") add("wrong_media", `${spec.label} : ce format attend une vidéo`, true);
