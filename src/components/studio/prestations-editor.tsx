@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { api, Badge, Button, Input, Select, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
+import { HorairesSemaine, ListeCreneaux, ListeFermetures } from "./horaires-editeur";
 
 type Service = { id?: string; name: string; category?: string; short: string; duration: number | null; price: number | null; priceFrom: boolean; modes?: string; upcoming?: number };
 type Staff = { id?: string; name: string; title: string; skills: string[]; days: number[] };
@@ -104,19 +105,15 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
       {f.kind !== "restaurant" ? (
         <section className="grid gap-2">
           <h3 className="font-semibold">{t("Horaires d'ouverture", "Opening hours")}</h3>
-          <p className="text-xs text-muted">{t("Format : 09:00-12:00, 14:00-18:00. Vide = fermé ce jour-là.", "Format: 09:00-12:00, 14:00-18:00. Empty = closed that day.")}</p>
-          {!!f.hours.mon?.trim() && <button type="button" className="justify-self-start text-xs underline" onClick={() => setF({ ...f, hours: { ...f.hours, tue: f.hours.mon, wed: f.hours.mon, thu: f.hours.mon, fri: f.hours.mon } })}>{t("Les mêmes horaires du lundi au vendredi", "Same hours Monday to Friday")}</button>}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {DAYS.map(([k, , fr, en]) => <label key={k} className="grid grid-cols-[6rem_1fr] items-center gap-2 text-sm">{t(fr, en)}<Input aria-label={t(`Horaires ${fr}`, `Hours ${en}`)} placeholder={t("fermé", "closed")} value={f.hours[k] ?? ""} onChange={(e) => setF({ ...f, hours: { ...f.hours, [k]: e.target.value } })} /></label>)}
-          </div>
+          <HorairesSemaine jours={DAYS} valeur={f.hours} onChange={(hours) => setF({ ...f, hours })} />
         </section>
       ) : (
         <section className="grid gap-2" data-restaurant-slots>
           <h3 className="font-semibold">{t("Services et capacité", "Services and capacity")}</h3>
           {f.restaurant!.defaults && <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn" data-defaults>{t("Ces créneaux et cette capacité sont des valeurs proposées par le studio : vérifiez-les avant d'ouvrir les réservations.", "These slots and capacity are values suggested by the studio: check them before opening bookings.")}</p>}
           <div className="flex flex-wrap gap-3 text-sm">{DAYS.map(([k, n, fr, en]) => <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={f.restaurant!.openDays.includes(n)} onChange={(e) => setF({ ...f, restaurant: { ...f.restaurant!, openDays: e.target.checked ? [...f.restaurant!.openDays, n] : f.restaurant!.openDays.filter((d) => d !== n) } })} />{t(fr, en)}</label>)}</div>
-          <label className="grid gap-1 text-sm">{t("Créneaux du déjeuner", "Lunch slots")}<Input value={f.restaurant!.lunchSlots} onChange={(e) => setF({ ...f, restaurant: { ...f.restaurant!, lunchSlots: e.target.value } })} placeholder="12:00, 12:30, 13:00" /></label>
-          <label className="grid gap-1 text-sm">{t("Créneaux du dîner", "Dinner slots")}<Input value={f.restaurant!.dinnerSlots} onChange={(e) => setF({ ...f, restaurant: { ...f.restaurant!, dinnerSlots: e.target.value } })} placeholder="19:00, 19:30, 20:00" /></label>
+          <ListeCreneaux nom={t("Les heures du déjeuner", "Lunch times")} depart={["12:00", "13:30"]} valeur={f.restaurant!.lunchSlots} onChange={(lunchSlots) => setF({ ...f, restaurant: { ...f.restaurant!, lunchSlots } })} />
+          <ListeCreneaux nom={t("Les heures du dîner", "Dinner times")} depart={["19:00", "21:00"]} valeur={f.restaurant!.dinnerSlots} onChange={(dinnerSlots) => setF({ ...f, restaurant: { ...f.restaurant!, dinnerSlots } })} />
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="grid gap-1 text-sm">{t("Couverts par créneau", "Covers per slot")}<Input inputMode="numeric" value={f.restaurant!.capacity} onChange={(e) => setF({ ...f, restaurant: { ...f.restaurant!, capacity: Number(e.target.value) } })} /></label>
             <label className="grid gap-1 text-sm">{t("Table : minimum", "Party: minimum")}<Input inputMode="numeric" value={f.restaurant!.minParty} onChange={(e) => setF({ ...f, restaurant: { ...f.restaurant!, minParty: Number(e.target.value) } })} /></label>
@@ -133,7 +130,8 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
 
       <section className="grid gap-1">
         <h3 className="font-semibold">{t("Fermetures exceptionnelles", "Exceptional closures")}</h3>
-        <Input aria-label={t("Fermetures", "Closures")} placeholder="2026-12-24..2026-12-26, 2027-01-01" value={f.closures} onChange={(e) => setF({ ...f, closures: e.target.value })} />
+        <p className="text-xs text-muted">{t("Un jour férié, vos vacances : personne ne peut réserver ces jours-là.", "A bank holiday, your time off: nobody can book on those days.")}</p>
+        <ListeFermetures valeur={f.closures} onChange={(closures) => setF({ ...f, closures })} />
       </section>
 
       <div className="flex justify-end"><Button loading={busy} onClick={save} data-prestations-save>{t("Enregistrer", "Save")}</Button></div>

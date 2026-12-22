@@ -632,7 +632,7 @@ ${gestes(clean(withBrandName(templates, name)))}
 <script${n} src="/sections/library.js"></script>
 ${tenueFiles("js").map((f) => `<script${n} src="/sections/${f}"></script>`).join("\n")}
 ${o.nonce ? gestes(articlesEnAttente(site.articles ?? [])) : ""}<script${n}>${GESTES_JS}</script><script${n}>${NAV_JS}</script><script${n}>${CART_JS}</script><script${n}>${SETTINGS_JS}</script>
-${o.embed ? `<style>.tb-bar{display:none}.tb-wrap .zm18,.bh,.mz1,.mz2{top:0!important}.ctw-note{top:10px;bottom:auto;left:auto;right:10px;max-width:300px;font-size:11px}</style>` : ""}
+${o.embed ? `<style>.tb-bar,[data-tn-cookies]{display:none!important}.tb-wrap .zm18,.bh,.mz1,.mz2{top:0!important}.ctw-note{top:10px;bottom:auto;left:auto;right:10px;max-width:300px;font-size:11px}</style>` : ""}
 ${o.studio ? `${sampleTexts ? `<div class="ctw-note" aria-hidden="true">Textes et photos d'exemple encore présents</div>` : ""}<script${n}>${PICK_JS}</script>` : ""}
 </body></html>`);
 }

@@ -209,7 +209,7 @@ describe("SINA agent — un fil, des outils natifs, des changements vérifiés",
       ? { actions: [{ tool: "video.montage", args: { purpose: "ad", aspect: "1:1", scenes: images.map((assetId) => ({ assetId })), line: "", cta: "", music: "pulse", rhythmFromAttachmentId: at.id } }], message: "", done: false }
       : { message: "Montage au rythme de la référence.", actions: [], done: true }, [at.id]);
     const toolMsg = all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND role='tool'", s.cid).map((m) => JSON.parse(m.content_json));
-    expect(toolMsg.find((m) => m.tool === "video.montage")?.summary).toMatch(/rythme de la référence/);
+    expect(toolMsg.find((m) => m.tool === "video.montage")?.summary).toMatch(/au rythme de ta vidéo de référence/);
     const change = one<{ after_json: string }>("SELECT after_json FROM syna_changes WHERE conversation_id=? AND module='vidéos'", s.cid)!;
     const { docKey, durations } = JSON.parse(change.after_json);
     expect(durations.map((x: number) => Math.round(x * 2) / 2)).toEqual([1, 2, 1.5]);

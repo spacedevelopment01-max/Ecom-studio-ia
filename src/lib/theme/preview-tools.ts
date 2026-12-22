@@ -18,11 +18,14 @@ export const previewTools = (lang: Lang, business: "products" | "services" = "pr
   .es-pv-picked{outline:3px solid #2F5BEA!important;outline-offset:-3px!important}
   .es-pv-focus{outline:3px solid #2F5BEA!important;outline-offset:-3px!important;transition:outline-color .6s}
   .es-pv-focus-out{outline-color:transparent!important}
+  /* Dans la fenêtre du Studio, le bandeau des cookies cacherait le bas du site à chaque visite ; ouvert en grand ou en ligne, il s'affiche. */
+  .es-pv-studio [role][class$="-cookies"]{display:none!important}
   .es-pv-label{position:fixed;z-index:2147483001;background:#2F5BEA;color:#fff;font:600 11px system-ui,sans-serif;padding:3px 8px;border-radius:6px;pointer-events:none}
 </style>
 <div class="es-pv-bar" aria-hidden="true">${business === "services" ? contactTest ? t("Aperçu · demandes de test enregistrées, aucun e-mail envoyé", "Preview · test requests recorded, no email sent") : t("Aperçu du site · formulaires et réservations désactivés", "Website preview · forms and booking disabled") : t("Aperçu · données de démonstration de la boutique · paiement désactivé", "Preview · store demo data · checkout disabled")}</div>
 <script>
 (function(){
+  try{ if(window.top!==window.self) document.documentElement.classList.add('es-pv-studio'); }catch(e){ document.documentElement.classList.add('es-pv-studio'); }
   var picking=false, hovered=null, label=null;
   var SEL='img,video,.es-placeholder,a,button,h1,h2,h3,h4,h5,p,li,summary,label,[data-es-block],[data-es-section]';
   function kind(tag){ return /^(a|button|summary)$/.test(tag)?'${t("Bouton", "Button")}':/^h[1-5]$/.test(tag)?'${t("Titre", "Heading")}':/^(img|video)$/.test(tag)?'Image':/^(p|li|label)$/.test(tag)?'${t("Texte", "Text")}':'${t("Bloc", "Block")}'; }

@@ -12,6 +12,7 @@ import { useProject } from "./project-context";
 import { useLang, useT } from "../i18n";
 import { SectionSettingsPanel } from "./section-settings";
 import { PrestationsEditor } from "./prestations-editor";
+import { fermetureDite, fermetures, heureDite } from "@/lib/contenus/horaires-dits";
 import { nouveauClient } from "@/lib/gestion/modele";
 import { useConfirmation } from "./gestion/champs";
 
@@ -25,7 +26,6 @@ const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", 
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const jourLong = (d: string, lang: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 export default function TabRendezVous() {
   const { id, data: projet } = useProject();
@@ -135,17 +135,17 @@ export default function TabRendezVous() {
           <div>
             <p className="font-medium">{data.kind === "restaurant" ? t("Services", "Services") : t("Prestations et durées", "Services and durations")}</p>
             <ul className="mt-1 grid gap-1 text-ink-2">
-              {r.services.map((s) => <li key={s.id}>{s.name}{s.duration ? ` · ${s.duration} min` : ""}{s.price != null ? ` · ${(s.price).toLocaleString(lang === "en" ? "en-GB" : "fr-FR", { style: "currency", currency: "EUR" })}` : ""}{s.slots?.length ? ` · ${s.slots.join(", ")}` : ""}</li>)}
+              {r.services.map((s) => <li key={s.id}>{s.name}{s.duration ? ` · ${s.duration} min` : ""}{s.price != null ? ` · ${(s.price).toLocaleString(lang === "en" ? "en-GB" : "fr-FR", { style: "currency", currency: "EUR" })}` : ""}{s.slots?.length ? ` · ${s.slots.map((h) => heureDite(h, lang)).join(", ")}` : ""}</li>)}
               {!r.services.length && <li className="text-muted">{t("[À compléter : aucune prestation réglée]", "[To complete: no service set]")}</li>}
             </ul>
           </div>
           <div>
             <p className="font-medium">{t("Horaires", "Hours")}</p>
             <ul className="mt-1 grid gap-1 text-ink-2">
-              {Object.entries(r.hours).map(([d, ranges]) => <li key={d}>{days[Number(d)]} {ranges.length ? ranges.map(([a, b]) => `${hm(a)}–${hm(b)}`).join(", ") : data.kind === "restaurant" ? t("(ouvert)", "(open)") : t("fermé", "closed")}</li>)}
+              {Object.entries(r.hours).sort(([a], [b]) => ((Number(a) + 6) % 7) - ((Number(b) + 6) % 7)).map(([d, ranges]) => <li key={d}>{days[Number(d)]} <span className="text-muted">·</span> {ranges.length ? ranges.map(([a, b]) => t(`${heureDite(a)} à ${heureDite(b)}`, `${heureDite(a, "en")} to ${heureDite(b, "en")}`)).join(", ") : data.kind === "restaurant" ? t("ouvert", "open") : t("fermé", "closed")}</li>)}
             </ul>
             <p className="mt-2 font-medium">{t("Fermetures", "Closures")}</p>
-            <p className="text-ink-2">{r.closures.length ? r.closures.map((d) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" })).join(", ") : t("Aucune", "None")}</p>
+            <p className="text-ink-2">{r.closures.length ? fermetures(r.closures).map((x) => fermetureDite(x, lang)).join(", ") : t("Aucune", "None")}</p>
             {r.capacity != null && <p className="mt-2 text-ink-2">{t(`Capacité : ${r.capacity} couverts par horaire`, `Capacity: ${r.capacity} covers per time`)}</p>}
           </div>
           {r.staff.length > 0 && (
