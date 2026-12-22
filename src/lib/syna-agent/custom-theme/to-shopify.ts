@@ -27,7 +27,7 @@ import { avecSigne, placesDuSigne, reglagesAttrs, reglagesDePage, signeDe } from
 import { TENUE_FILES, TENUE_SECTIONS, coupe, isTenueSection, repere, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenuePrestations, type TenuePrestation } from "./tenue";
 import { isHeaderRoot, withMenu } from "./menu";
 import { venteBoutique, withAchatId, withAchatOptions, withTenueComparison, withTenueFamilies, withTenueSite, type TenueSite } from "./tenue-data";
-import { allSections, drawerOf, hasCoque, sectionHtml, type CtPage, type CtSection, type CustomTheme } from "./theme";
+import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme } from "./theme";
 import { freeShippingFrom, type ShopOffers } from "../product-features";
 
 export type ExportProblem = { level: "bloquant" | "à savoir"; text: string };
@@ -670,6 +670,7 @@ const BASE_TEMPLATES: Record<string, TemplateJson> = {
 
 /** Le thème sur mesure, prêt pour Shopify : une version de thème du Studio, et tout ce qui reste à régler. */
 export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExport {
+  t = sansLesCachees(t);
   const problems: ExportProblem[] = [], files: Record<string, string> = {};
   const customSections: ThemeSpec["customSections"] = {}, templates: Record<string, TemplateJson> = {}, pages: StorePage[] = [], productSuffixes: Record<string, string> = {};
   const add = (c: Ctx, s: CtSection, o: { header?: boolean; coque?: "header" | "footer"; signe?: boolean } = {}): string | null => { const liquid = sectionLiquid(c, s, o); if (!liquid) return null; const type = `es-custom-${s.uid}`; customSections[type] = { name: (libSection(s.id)?.title ?? s.id).slice(0, 25), liquid }; return type; };

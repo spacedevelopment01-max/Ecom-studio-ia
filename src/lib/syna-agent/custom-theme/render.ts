@@ -18,7 +18,7 @@ import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, type
 import { companyOf } from "../activity";
 import { buyBlockData, withRealBuyBlock, withTenueAchat } from "./buy-block";
 import { authenticSection, DEMO_BRANDS, LIBRARY_DIR, sectionLibrary, sectionTraits, withBrandName, withoutExamplePhotos, withoutMissingPhotos } from "./library";
-import { allSections, drawerOf, hasCoque, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
+import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
 import { TENUE_FILES, listedProducts, markMissing, withoutExampleProducts, withTextesLongs, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenueBuyBlock, withTenuePrestations, withTenueProducts, type TenueBuy, type TenuePrestation, type TenueProduct } from "./tenue";
 import { productPageKey, withMenu, type MenuProduct } from "./menu";
 import { tenueMetiers, tenueVitrine, withTenueSite, withVenteArrivee, type TenueSite } from "./tenue-data";
@@ -400,6 +400,8 @@ const PICK_JS = `(function(){
   /* Un mot isolé (titre découpé pour son animation, mot en couleur) désigne le titre, le texte ou le bouton entier. */
   function target(e){var tp=e.target.closest&&e.target.closest(".tn-ta-photo");if(tp&&tp.closest("[data-ct]"))return tp; /* « Ta photo ici » se désigne comme une photo */
     var t=e.target.closest&&e.target.closest(SEL);if(!t)return null;if(!t.closest("[data-ct]"))return null;
+    /* Un repère « À compléter » désigne le texte qui le porte : c'est lui qu'on remplit. */
+    if(t.classList.contains("tn-manque")&&t.parentElement&&!t.parentElement.hasAttribute("data-ct"))t=t.parentElement;
     if(/^(span|b|strong|em|small|i)$/i.test(t.tagName)){var up=t.parentElement&&t.parentElement.closest("h1,h2,h3,h4,h5,h6,p,a,button,li,blockquote,label,summary");if(up&&t.closest("[data-ct]").contains(up))t=up}
     return t}
   function clear(){if(hov){hov.classList.remove("ctw-hov");hov=null}if(lab){lab.remove();lab=null}}
@@ -409,7 +411,8 @@ const PICK_JS = `(function(){
     var sec=t.closest("[data-ct]"),pg=t.closest(".tb-pg"),whole=t===sec,tag=t.tagName.toLowerCase();
     var src=/^(img|video)$/.test(tag)?(t.getAttribute("src")||""):t.classList.contains("tn-ph")?bg(t).replace(location.origin,""):"";
     parent.postMessage({source:"ct-preview",type:"picked",uid:sec.getAttribute("data-ct"),role:sec.getAttribute("data-ct-role"),page:pg?pg.dataset.pg:null,kind:kind(t),tag:whole?null:tag,path:whole?null:pathOf(t,sec),text:whole?null:(t.textContent||t.alt||"").replace(/\\s+/g," ").trim().slice(0,300),src:src.slice(0,300)},"*")},true);
-  addEventListener("message",function(e){var d=e.data||{};if(d.source!=="ct-studio")return;if(d.type==="pick"){window.ctPicking=!!d.on;if(!d.on)clear()}if(d.type==="unpick")document.querySelectorAll(".ctw-picked").forEach(function(x){x.classList.remove("ctw-picked")});if(d.type==="go"&&window.ctGo)window.ctGo(d.page);if(d.type==="view"){var b=document.querySelector('[data-vw="'+d.view+'"]');if(b)b.click()}});
+  addEventListener("message",function(e){var d=e.data||{};if(d.source!=="ct-studio")return;if(d.type==="pick"){window.ctPicking=!!d.on;if(!d.on)clear()}if(d.type==="unpick")document.querySelectorAll(".ctw-picked").forEach(function(x){x.classList.remove("ctw-picked")});if(d.type==="go"&&window.ctGo)window.ctGo(d.page);if(d.type==="defile")setTimeout(function(){scrollTo(0,d.y||0)},90);if(d.type==="voir"){setTimeout(function(){var z=document.querySelector('[data-ct="'+String(d.uid).replace(/[^a-z0-9]/g,"")+'"]');if(!z)return;var y=z.getBoundingClientRect().top+scrollY-90;scrollTo({top:Math.max(0,y),behavior:"smooth"});document.querySelectorAll(".ctw-picked").forEach(function(x){x.classList.remove("ctw-picked")});z.classList.add("ctw-picked")},90)}if(d.type==="view"){var b=document.querySelector('[data-vw="'+d.view+'"]');if(b)b.click()}});
+  var dit=0;addEventListener("scroll",function(){if(dit)return;dit=setTimeout(function(){dit=0;try{parent.postMessage({source:"ct-preview",type:"defile",y:scrollY},"*")}catch(e){}},120)},{passive:true});
   try{parent.postMessage({source:"ct-preview",type:"ready"},"*")}catch(e){}
 })();`;
 
@@ -542,6 +545,7 @@ function projectAddress(projectId: string): string | null {
 export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { business?: Project["business"]; platform?: Project["platform"] }, t: CustomTheme, o: RenderOptions = {}): string {
   // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
   p = avecLesPolicesDeLaMarque(p);
+  t = sansLesCachees(t);
   const lib = sectionLibrary();
   templates ??= read("templates.html");
   const name = p.brand?.name || p.name || "";
@@ -612,6 +616,6 @@ ${clean(withBrandName(templates, name))}
 ${tenueFiles("js").map((f) => `<script${n} src="/sections/${f}"></script>`).join("\n")}
 <script${n}>${NAV_JS}</script><script${n}>${CART_JS}</script><script${n}>${SETTINGS_JS}</script>
 ${o.embed ? `<style>.tb-bar{display:none}.tb-wrap .zm18,.bh,.mz1,.mz2{top:0!important}.ctw-note{top:10px;bottom:auto;left:auto;right:10px;max-width:300px;font-size:11px}</style>` : ""}
-${o.studio ? `${sampleTexts ? `<div class="ctw-note" aria-hidden="true">Ton site · textes et photos d'exemple encore présents : SINA les remplace par les tiens</div>` : ""}<script${n}>${PICK_JS}</script>` : ""}
+${o.studio ? `${sampleTexts ? `<div class="ctw-note" aria-hidden="true">Textes et photos d'exemple encore présents</div>` : ""}<script${n}>${PICK_JS}</script>` : ""}
 </body></html>`);
 }
