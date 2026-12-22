@@ -10,11 +10,14 @@ import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea,
 import { useProject } from "./project-context";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { AssetThumb, MediaPicker, type AssetView } from "./common";
-import { NETWORKS } from "./post-editor";
+import { NET } from "./publications-commun";
 import { useLang, useT } from "../i18n";
 import { ContentLangPicker } from "./content-lang";
 import { pick, type Lang } from "@/lib/i18n";
 import { planAllowsAds } from "@/lib/plan-entitlements";
+
+/** Les réseaux où une campagne se prépare (LinkedIn n'a pas de mode d'emploi de publicité dans le Studio). */
+const NETWORKS = Object.fromEntries(Object.entries(NET).filter(([n]) => n !== "linkedin"));
 
 type Ad = { angle: string; primary: string; headline: string; cta: string; hook?: string; description?: string; visual?: string; lever?: string; media: AssetView[] };
 /** Plan de test proposé avec les annonces (src/lib/engine/ads.ts) : rédigé pour le marchand, aucun résultat promis. */
