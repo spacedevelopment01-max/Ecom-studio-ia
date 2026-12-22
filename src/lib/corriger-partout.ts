@@ -41,7 +41,10 @@ const extraitDe = (r: Remplacer, s: string) => {
   r.motif.lastIndex = 0;
   const m = r.motif.exec(s);
   if (!m) return "";
-  const a = Math.max(0, m.index - 45), b = Math.min(s.length, m.index + m[0].length + 35);
+  let a = Math.max(0, m.index - 45), b = Math.min(s.length, m.index + m[0].length + 35);
+  // Jamais un mot coupé en deux aux bords de l'extrait.
+  if (a) { const e = s.slice(a, m.index).search(/\s/); if (e >= 0) a += e; }
+  if (b < s.length) { const e = s.slice(m.index + m[0].length, b).search(/\s\S*$/); if (e >= 0) b = m.index + m[0].length + e; }
   return `${a ? "…" : ""}${s.slice(a, b).replace(/\s+/g, " ").trim()}${b < s.length ? "…" : ""}`;
 };
 

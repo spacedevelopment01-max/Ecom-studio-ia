@@ -237,9 +237,11 @@ export default function TabMarque() {
 
       <section>
         <SectionTitle title={t("Tu veux changer quelque chose ?", "Want to change something?")}>{t("Dis-le à SINA avec tes mots. Si c'est payant, elle t'annonce le prix avant.", "Tell SINA in your own words. If it costs something, she tells you the price first.")}</SectionTitle>
-        <NomEtPhrase nom={s.name ?? ""} phrase={s.slogan ?? ""} apres={reload} demanderLogo={(x) => setAsk(x)} />
+        {!(s as { enConstruction?: boolean }).enConstruction && <NomEtPhrase nom={s.name ?? ""} phrase={s.slogan ?? ""} apres={reload} demanderLogo={(x) => setAsk(x)} />}
         <Card className="space-y-3 p-5" data-brand-ask>
           <div className="flex flex-wrap gap-2">{[
+            // Pendant la construction, le nom et la phrase se changent aussi avec SINA : elle tient les images à jour en même temps.
+            ...((s as { enConstruction?: boolean }).enConstruction ? [[t("Changer le nom ou la phrase", "Change the name or tagline"), t("Je voudrais changer le nom ou la phrase de ma marque : ", "I'd like to change my brand's name or tagline: ")]] : []),
             [t("Changer une couleur", "Change a colour"), t("Je voudrais changer une couleur de ma marque : ", "I'd like to change one of my brand's colours: ")],
             [t("Changer le logo", "Change the logo"), t("Je voudrais un autre logo : ", "I'd like another logo: ")],
             [t("Changer la police", "Change the font"), t("Je voudrais une autre police pour mes titres : ", "I'd like another font for my headings: ")],

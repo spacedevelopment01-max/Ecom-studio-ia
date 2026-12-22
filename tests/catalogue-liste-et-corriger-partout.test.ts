@@ -19,6 +19,14 @@ describe("catalogue : liste, prix groupés, corriger partout", async () => {
   const sac = (pid: string) => createProduct(pid, { title: "Sac Nord", price: 4900, description_html: "<p>Toile épaisse; doublée</p>", options: [{ name: "Couleur", values: ["Sable", "Nuit"] }], variants: [{ options: ["Sable"], stock: 4, sku: "SN-1" }, { options: ["Nuit"], stock: 2, sku: "SN-2", price: 5200 }] });
   const patch = async (pid: string, b: object) => { const r = await route.PATCH(new Request("http://x/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), { params: Promise.resolve({ id: pid }) } as never); return { status: r.status, d: await r.json() }; };
 
+  it("changer le prix d'un produit : la taille au même prix suit, celle qui a son propre prix ne bouge pas", async () => {
+    const pid = await depart(), a = sac(pid);
+    changerLesPrix(pid, [{ id: a.id, version: a.version, prix: 4900, variantes: [{ id: a.variants[0].id, prix: 4900 }] }]);
+    expect(getProduct(pid, a.id).variants.map((v) => v.price)).toEqual([4900, 5200]);
+    changerLesPrix(pid, [{ id: a.id, version: getProduct(pid, a.id).version, prix: 5900 }]);
+    expect(getProduct(pid, a.id).variants.map((v) => v.price ?? 5900)).toEqual([5900, 5200]);
+  });
+
   it("sortie puis rentrée telle quelle, la liste ne change rien", async () => {
     const pid = await depart(), a = sac(pid);
     createProduct(pid, { title: "=Somme", price: 900 });

@@ -43,9 +43,9 @@ export function useCorrigerPartout(apres?: () => void): { proposer: (c: (Changem
   };
   const reste = etat?.endroits.flat().filter((e) => !e.possible) ?? [];
   const fenetre = etat ? (
-    <Modal open onClose={() => setEtat(null)} title={t("L'ancien est encore écrit ailleurs", "The old one is still written elsewhere")} wide>
+    <Modal open onClose={() => setEtat(null)} title={t("À corriger aussi ailleurs", "To correct elsewhere too")} wide>
       <div className="grid gap-5" data-corriger-partout>
-        <p className="text-sm text-muted">{t("Voici où. Seul ce qui est coché change.", "Here is where. Only ticked items change.")}</p>
+        <p className="text-sm text-muted">{t("L'ancienne information est encore écrite ici. Seul ce qui est coché change.", "The old information is still written here. Only ticked items change.")}</p>
         {etat.changements.map((c, i) => etat.endroits[i].length > 0 && (
           <section key={i} className="grid gap-2">
             <p className="font-medium">{c.mots}</p>

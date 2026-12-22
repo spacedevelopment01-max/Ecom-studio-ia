@@ -211,7 +211,7 @@ function PlusieursPrix({ produits, onClose, onSaved }: { produits: Product[]; on
       <div className="grid gap-4" data-plusieurs-prix>
         <p className="text-sm text-muted">{t("Écrivez les nouveaux prix, ou appliquez une hausse ou une baisse aux produits cochés. Rien ne change avant « Enregistrer ».", "Type the new prices, or apply an increase or decrease to ticked products. Nothing changes until you save.")}</p>
         <div className="flex flex-wrap items-end gap-2 rounded-2xl bg-paper-2 p-3">
-          <label className="grid gap-1 text-sm">{t("Pourcentage", "Percentage")}<Input className="w-24" inputMode="decimal" placeholder="5" value={pct} onChange={(e) => setPct(e.target.value)} /></label>
+          <label className="grid w-24 gap-1 text-sm">{t("Pourcentage", "Percentage")}<Input inputMode="decimal" placeholder="5" value={pct} onChange={(e) => setPct(e.target.value)} /></label>
           <label className="grid gap-1 text-sm">{t("Arrondi", "Rounding")}<Select value={arrondi} onChange={(e) => setArrondi(e.target.value as typeof arrondi)}><option value="non">{t("Au centime", "To the cent")}</option><option value="90">{t("Finir par ,90", "End in .90")}</option><option value="00">{t("Prix rond", "Round price")}</option></Select></label>
           <Button size="sm" variant="secondary" className="h-11" onClick={() => appliquer(1)}>{t("Augmenter", "Increase")}</Button>
           <Button size="sm" variant="secondary" className="h-11" onClick={() => appliquer(-1)}>{t("Baisser", "Decrease")}</Button>
@@ -221,7 +221,7 @@ function PlusieursPrix({ produits, onClose, onSaved }: { produits: Product[]; on
             <li key={l.cle} className="flex items-center gap-3 border-t border-line py-2 text-sm first:border-t-0">
               <input type="checkbox" aria-label={t(`Choisir ${nom}`, `Select ${nom}`)} checked={coches.has(l.cle)} onChange={() => setCoches((s) => { const x = new Set(s); if (x.has(l.cle)) x.delete(l.cle); else x.add(l.cle); return x; })} />
               <span className={cx("min-w-0 flex-1 [overflow-wrap:anywhere]", l.v && "text-muted")}>{nom}{n != null && n !== l.avant && l.avant != null && <span className="block text-xs text-muted">{t(`avant : ${euros(l.avant)} €`, `was €${euros(l.avant)}`)}</span>}</span>
-              <Input className={cx("w-28 shrink-0 text-right", n === undefined && "border-bad")} inputMode="decimal" aria-label={t(`Prix de ${nom}`, `Price of ${nom}`)} value={valeur(l)} onChange={(e) => setEcrits((x) => ({ ...x, [l.cle]: e.target.value }))} /><span aria-hidden>€</span>
+              <div className="w-28 shrink-0"><Input className={cx("text-right", n === undefined && "border-bad")} inputMode="decimal" aria-label={t(`Prix de ${nom}`, `Price of ${nom}`)} value={valeur(l)} onChange={(e) => setEcrits((x) => ({ ...x, [l.cle]: e.target.value }))} /></div><span aria-hidden>€</span>
             </li>); })}
         </ul>
         {error && <p role="alert" className="text-sm text-bad">{error}</p>}
@@ -336,7 +336,7 @@ function ProductEditor({ product, autres, templates, onClose, onSaved }: { produ
   const { id } = useProject();
   const t = useT();
   const [d, setD] = useState<Data>({ ...VIDE, ...product?.data });
-  const [variants, setVariants] = useState<Variant[]>(product?.variants ?? []);
+  const [variants, setVariants] = useState<Variant[]>(() => (product?.variants ?? []).map((v) => v.price === product!.data.price ? { ...v, price: null } : v));
   const [status, setStatus] = useState(product?.status === "draft" ? "draft" : "active");
   const [description, setDescription] = useState(() => enTexte(product?.data.description_html ?? ""));
   // Les nombres s'écrivent librement ; ils sont relus au moment d'enregistrer, et une faute est dite.
@@ -419,7 +419,7 @@ function ProductEditor({ product, autres, templates, onClose, onSaved }: { produ
         </div>
         <Field label={t("Description", "Description")}><Textarea autoGrow rows={4} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         <div className={bloc}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid items-start gap-3 sm:grid-cols-2">
             <Field label={t(`Prix de vente (${currencyLabel(d.currency)})`, `Price (${currencyLabel(d.currency)})`)}>{champ("prix", { placeholder: "24,90" })}</Field>
             <Field label={t(`Prix barré (${currencyLabel(d.currency)})`, `Crossed-out price (${currencyLabel(d.currency)})`)} hint={t("Vide s'il n'y a pas de promotion.", "Leave empty if there is no promotion.")}>{champ("barre")}</Field>
           </div>
