@@ -49,6 +49,9 @@ export const navCtx = (d: { business?: "products" | "services"; theme?: { direct
 /** Libellé d'un onglet dans la langue de l'interface ; pour un site de services, « Produit » devient « Activité » et « Boutique » « Site ». */
 export const tabLabel = (t: (typeof TABS)[number], lang: "fr" | "en", business?: "products" | "services") =>
   t.id === "produit" && business === "services" ? (lang === "en" ? "Business" : "Activité") : t.id === "boutique" && business === "services" ? (lang === "en" ? "Website" : "Site") : lang === "en" ? t.labelEn : t.label;
+/** Le même, en un mot, pour le titre et la barre du téléphone : un nom coupé ne se lit pas. */
+export const tabCourt = (t: (typeof TABS)[number], lang: "fr" | "en", business?: "products" | "services") =>
+  t.id === "pilote" ? (lang === "en" ? "Project" : "Projet") : t.id === "prompts" ? (lang === "en" ? "Requests" : "Demandes") : tabLabel(t, lang, business);
 /** Icône d'un onglet (l'onglet Activité d'un projet de services a la sienne). */
 export const tabIcon = (t: (typeof TABS)[number], business?: "products" | "services") => (t.id === "produit" && business === "services" ? Briefcase : t.icon);
 

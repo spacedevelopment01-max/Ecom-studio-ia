@@ -14,10 +14,13 @@ function Lien({ href, children }: { href: string; children: ReactNode }) {
   return <a href={href} className="underline decoration-line underline-offset-2 transition hover:decoration-current [overflow-wrap:anywhere]" {...(dehors ? { target: "_blank", rel: "noreferrer nofollow" } : {})}>{children}</a>;
 }
 
+/** La ponctuation française reste collée à son mot : jamais un « ; » ou un « ? » seul au début d'une ligne. */
+export const insecables = (texte: string) => texte.replace(/ (?=[;:!?»%€])/g, "\u00a0").replace(/« /g, "«\u00a0");
+
 /** Une ligne : gras, italique, liens. Un code entre accents graves se lit comme un mot : le client n'a pas à voir de code. */
 export function enLigne(texte: string, cle: string): ReactNode[] {
-  return texte.split(MORCEAUX).filter((x) => x !== undefined && x !== "").map((m, i) => {
-    const k = `${cle}-${i}`, lien = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(m);
+  return texte.split(MORCEAUX).filter((x) => x !== undefined && x !== "").map((brut, i) => {
+    const m = /https?:\/\//.test(brut) ? brut : insecables(brut), k = `${cle}-${i}`, lien = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(m);
     if (/^\*\*[^*]+\*\*$/.test(m)) return <strong key={k} className="font-semibold">{m.slice(2, -2)}</strong>;
     if (lien) return LIEN_SUR.test(lien[2]) ? <Lien key={k} href={lien[2]}>{lien[1]}</Lien> : <Fragment key={k}>{lien[1]}</Fragment>;
     if (/^https?:\/\//.test(m)) { const net = m.replace(/[.,;:!?]+$/, ""); return <Fragment key={k}><Lien href={net}>{net.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</Lien>{m.slice(net.length)}</Fragment>; }

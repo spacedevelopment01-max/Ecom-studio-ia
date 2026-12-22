@@ -3,6 +3,7 @@ import type { MissionView } from "@/lib/syna-agent/mission";
 import type { Initiative } from "@/lib/syna-agent/initiatives";
 import { useT } from "../i18n";
 import { Button, cx } from "../ui";
+import { insecables } from "./sina-texte";
 
 export function MissionCard({ mission: m }: { mission: MissionView }) {
   const t = useT(),
@@ -133,7 +134,7 @@ export function InitiativeCard({
   return (
     <aside data-sina-initiative className="rounded-2xl border border-line bg-card p-3 text-sm [overflow-wrap:anywhere]">
       <h3 className="font-semibold">{card.title}</h3>
-      <p className="mt-1 text-muted">{card.detail}</p>
+      <p className="mt-1 text-muted">{insecables(card.detail)}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button
           size="sm"

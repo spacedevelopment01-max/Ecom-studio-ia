@@ -41,7 +41,7 @@ import { CorrigerPartout } from "./corriger-partout";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { returnToSky } from "./constellation-navigation";
 import { SuiviTaches } from "./suivi-taches";
-import { ActiveJobs, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
+import { ActiveJobs, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabCourt, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
 import { advancedOpen, navSpace, space, spacePurpose, SPACE_GROUPS } from "@/lib/studio-nav";
 import { SynaScope, SynaTrigger } from "@/components/syna";
 import { resolveSynaPrefs, SYNA_CONVO_WIDTH, type ResolvedSynaPrefs } from "@/lib/syna-ui/preferences";
@@ -194,7 +194,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const business = data?.business;
   const ctx = navCtx(data);
   const current = TABS.find((x) => x.id === tab);
-  const currentLabel = current ? tabLabel(current, lang, business) : "";
+  const currentLabel = current ? tabLabel(current, lang, business) : "", court = current ? tabCourt(current, lang, business) : "";
   const group = SPACE_GROUPS.find((g) => g.id === space(navSpace(tab))?.group);
   const badge = (x: TabId) => spaceBadge(data, x);
   const active = data?.active ?? [];
@@ -465,7 +465,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
                 {group && <span className="ss-crumb-g">{t(...group.label)}</span>}
               </p>
               <div className="ss-title-row">
-                <h1 className="ss-h1">{tab === "pilote" ? <><span className="sm:hidden">{t("Projet", "Project")}</span><span className="hidden sm:inline">{currentLabel}</span></> : currentLabel}</h1>
+                <h1 className="ss-h1">{court !== currentLabel ? <><span className="sm:hidden">{court}</span><span className="hidden sm:inline">{currentLabel}</span></> : currentLabel}</h1>
                 {building ? null : status ? <span className="ss-title-status hidden sm:inline-flex"><Badge tone={status.tone} dot>{lang === "en" ? status.labelEn : status.label}</Badge></span> : <span className="skeleton hidden h-6 w-24 rounded-full sm:inline-flex" aria-hidden />}
                 {!focus && <span className="ss-title-mode hidden md:inline-flex"><ModeSwitch /></span>}
               </div>
@@ -567,7 +567,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
             )}
             <button type="button" className="ss-tab" aria-current={!open && !sheet ? "page" : undefined} onClick={() => { setSheet(null); setOpen(false); }}>
               {current ? (() => { const Icon = tabIcon(current, business); return <Icon className="size-5" aria-hidden />; })() : <LayoutGrid className="size-5" aria-hidden />}
-              <span className="ss-tab-l">{tab === "pilote" ? t("Projet", "Project") : currentLabel || t("Aperçu", "Preview")}</span>
+              <span className="ss-tab-l">{court || t("Aperçu", "Preview")}</span>
             </button>
             <button type="button" className="ss-tab" aria-expanded={sheet === "spaces"} aria-haspopup="dialog" aria-controls="ss-spaces" onClick={() => { setOpen(false); setSheet(sheet === "spaces" ? null : "spaces"); }}>
               <LayoutGrid className="size-5" aria-hidden />

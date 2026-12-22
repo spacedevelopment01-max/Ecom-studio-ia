@@ -99,11 +99,17 @@ describe("SINA — l'écran de la conversation", async () => {
     expect(apres.ligne).toBe(threadView(user, cid).ligne);
   });
 
+  it("la ponctuation française ne se retrouve jamais seule au début d'une ligne ; une adresse web n'est pas touchée", async () => {
+    const { insecables } = await import("@/components/studio/sina-texte");
+    expect(insecables("Ton prix : 24 € ; on garde « Léon » ?")).toBe("Ton prix\u00a0: 24\u00a0€\u00a0; on garde «\u00a0Léon\u00a0»\u00a0?");
+    expect(html("Voir https://exemple.fr/a?b=1 ; merci")).toContain('href="https://exemple.fr/a?b=1"');
+  });
+
   it("ses textes : listes à puces et numérotées, sous-points, titres, tableaux, gras et liens", () => {
     const b = blocsDuTexte("## Cette semaine\nDeux choses :\n1. **Ton prix** : 24 €\n   - sur le site\n   - dans la publicité\n2. Ta photo\n\n| Produit | Prix |\n|---|---|\n| Coffret | 24 € |\n\nVoir [ton onglet](/studio/abc/catalogue).");
     expect(b.map((x) => x.t)).toEqual(["titre", "p", "liste", "table", "p"]);
     const x = html("1. **Ton prix** : 24 €\n   - sur le site\n2. Ta photo\n\n| Produit | Prix |\n|---|---|\n| Coffret | 24 € |\n\nVoir [ton onglet](/studio/abc/catalogue) ou https://www.service-public.fr/pro.");
-    expect(x).toMatch(/<ol[^>]*><li[^>]*><strong[^>]*>Ton prix<\/strong> : 24 €<ul/);
+    expect(x).toMatch(/<ol[^>]*><li[^>]*><strong[^>]*>Ton prix<\/strong>\s:\s24\s€<ul/);
     expect(x).toContain("<th");
     expect(x).toContain('href="/studio/abc/catalogue"');
     expect(x).toMatch(/href="https:\/\/www\.service-public\.fr\/pro"[^>]*rel="noreferrer nofollow"/);
