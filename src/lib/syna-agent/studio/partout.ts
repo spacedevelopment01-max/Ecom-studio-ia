@@ -15,6 +15,7 @@ import { allSections, loadCustomTheme, sectionHtml } from "../custom-theme/theme
 import { saved } from "../custom-theme/tools";
 import { textesDeCampagne, appliquerHtml, ecrireReglage, reglageDuTheme, reglagesDuTheme, regleDuFait, type EditDePartout, type Extrait } from "../partout";
 import type { ToolContext } from "../types";
+import { networkLabel } from "../calendar";
 import { change, hash, requireThat, type Restore, type Target } from "./core";
 
 type Post = PostRowV2 & { lock_token: string | null; remote_id: string | null; publish_job_id: string | null; updated_at: number };
@@ -42,7 +43,7 @@ export function partoutTarget(ctx: ToolContext, p: Project, e: EditDePartout, re
       const r = lire(), read = () => { const x = lire(); return { value: { title: x.title, caption: x.caption, hashtags: x.hashtags }, guard: x }; };
       const quand = r.scheduled_at ? L(` · prévue le ${new Date(r.scheduled_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`, ` · planned for ${new Date(r.scheduled_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`) : "";
       return change({
-        key: `post:${r.id}`, source: "posts.edit", module: "publications", label: `${r.title || r.network}${quand}`, before: read().value, restore, read,
+        key: `post:${r.id}`, source: "posts.edit", module: "publications", label: `${r.title || networkLabel(r.network)}${quand}`, before: read().value, restore, read,
         next: () => ({ title: e.title ?? r.title, caption: e.caption ?? r.caption, hashtags: e.hashtags ?? r.hashtags }),
         describe: differences,
         write(v) {
@@ -76,7 +77,7 @@ export function partoutTarget(ctx: ToolContext, p: Project, e: EditDePartout, re
       };
       const c = lire(), read = () => { const x = lire(); return { value: textesDeCampagne(x.plan), guard: [x.status, x.updated_at] }; };
       return change<Record<string, string>>({
-        key: `campagne:${e.campagneId}`, source: "campaign.edit", module: "publicites", label: c.name, before: read().value, restore, read,
+        key: `campagne:${e.campagneId}`, source: "campaign.edit", module: "publicités", label: c.name, before: read().value, restore, read,
         next: () => ({ ...textesDeCampagne(c.plan), ...e.textes }),
         describe: differences,
         write(v) {

@@ -159,7 +159,7 @@ describe("La vie de tous les jours", async () => {
     expect(m).toMatchObject({ nom: "Mina Leroy", email: "mina@exemple.fr", telephone: "06 11 22 33 44", texte, envoyeLe: null });
     // Dans le fil : la carte dit toujours l'état du moment.
     addMessage(s.cid, "tool", { tool: "message.preparer", key: "k", ok: true, summary: pret.summary, data: pret.data }, s.ctx.runId);
-    expect((await fr(() => threadView(s.user, s.cid))).prets).toMatchObject({ messages: { [m.id]: { texte, envoyeLe: null } }, envoiGeste: false });
+    expect((await fr(() => threadView(s.user, s.cid))).prets).toMatchObject({ messages: { [m.id]: { texte, envoyeLe: null } }, envoiGeste: true });
     expect(siteRequests(s.pid)[0].handled_at).toBeNull();
     // « Oui, c'est envoyé », avec sa retouche à lui.
     jeton.token = "jeton-messages";

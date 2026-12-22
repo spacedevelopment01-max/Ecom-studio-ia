@@ -1,16 +1,18 @@
 import { z } from "zod";
 import { parseDocument } from "htmlparser2";
 import { now, one, run } from "../../db";
-import { L } from "../../i18n-server";
+import { L, uiLang } from "../../i18n-server";
+import { nomMontre } from "../../nom-de-fichier";
 import { changeFileMetadata, fileMetadataFingerprint } from "../../library-local-change";
 import type { Project } from "../../projects";
 import { strategyContentVisible } from "../../marketing-strategy/visibility";
 import { applyPost, draft, postFields, postVersion } from "../revisions";
-import { readCalendar, moveEntry } from "../calendar";
+import { readCalendar, moveEntry, networkLabel } from "../calendar";
 import { allSections, findSection, loadCustomTheme, sectionHtml } from "../custom-theme/theme";
 import { saved } from "../custom-theme/tools";
 import { fitLength, META_TITLE_MAX, META_DESCRIPTION_MAX, sanitizeBlogHtml } from "../../engine/blog";
 import type { ToolContext } from "../types";
+import { quandDit } from "./dire";
 import { change, key, media, usable, requireThat, rows, hash, type Restore, type Target } from "./core";
 const literal = z
   .string()
@@ -125,7 +127,7 @@ export function contentTarget(ctx: ToolContext, p: Project, e: z.infer<typeof co
         key: "site:" + e.uid,
         source: "custom.edit",
         module: "site",
-        label: [page?.label || place, s.id].join(" · "),
+        label: page?.label || place,
         before,
         restore,
         read,
@@ -156,12 +158,12 @@ export function contentTarget(ctx: ToolContext, p: Project, e: z.infer<typeof co
       const r = draft(p, postId),
         before = read().value;
       const ids = restore ? (restore.previous as typeof before).media : (fields.media ?? before.media);
-      const names = (list: string[]) => list.map((id) => media(p, id).name + " (" + id + ")").join(", ");
+      const names = (list: string[]) => list.map((id) => nomMontre(media(p, id), uiLang())).join(", ");
       return change({
         key: "post:" + postId,
         source: "posts.edit",
         module: "publications",
-        label: r.network + " · " + (r.title || postId),
+        label: [networkLabel(r.network), r.title || (r.caption ?? "").split("\n")[0].slice(0, 80)].filter(Boolean).join(" · "),
         before,
         restore,
         read,
@@ -239,13 +241,13 @@ export function contentTarget(ctx: ToolContext, p: Project, e: z.infer<typeof co
         key: "calendar:" + e.entryId,
         source: "calendar.move",
         module: "calendrier",
-        label: [item.network, item.format, item.id, calendar.settings.timezone].join(" · "),
+        label: [networkLabel(item.network), one<{ title: string }>("SELECT title FROM posts WHERE id=? AND project_id=?", item.ref, p.id)?.title].filter(Boolean).join(" · "),
         before: read().value,
         restore,
         read,
         dependencies: hash(calendar),
         next: () => ({ ymd: e.ymd, time: e.time }),
-        show: (x) => x.ymd + " " + x.time,
+        show: (x) => quandDit(x.ymd, x.time),
         write(v) {
           moveEntry(p, e.entryId, v.ymd, { time: v.time, wholeUnit: false });
         },

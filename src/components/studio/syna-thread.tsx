@@ -861,8 +861,8 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           if(!text.includes(prompt))setText([text,prompt].filter(Boolean).join("\n\n"));
           composer.current?.querySelector("textarea")?.focus();
         }} />}
-        {pending && <div className="rounded-xl border border-amber-400 bg-amber-50 px-3 py-2 text-ink dark:bg-amber-950/30" data-syna-confirmation>
-          <p className="font-medium">{pending.reason === "cost" ? t("Avant de lancer cette création", "Before starting this creation") : pending.reason === "budget" ? (v.natif ? t("On continue ?", "Shall we carry on?") : t("Budget des réponses de SINA atteint", "SINA's reply budget is used up")) : t("Action à confirmer", "Action to confirm")}</p>
+        {pending && <div className={v.natif ? "rounded-2xl border border-ink/20 bg-card px-4 py-4 text-ink shadow-[0_14px_34px_-22px_rgb(0_0_0/0.45)]" : "rounded-xl border border-amber-400 bg-amber-50 px-3 py-2 text-ink dark:bg-amber-950/30"} data-syna-confirmation>
+          <p className={v.natif ? "text-[13px] font-medium text-signal" : "font-medium"}>{pending.reason === "cost" ? t("Avant de lancer cette création", "Before starting this creation") : pending.reason === "budget" ? (v.natif ? t("On continue ?", "Shall we carry on?") : t("Budget des réponses de SINA atteint", "SINA's reply budget is used up")) : v.natif ? t("J'attends ton accord", "Waiting for your go-ahead") : t("Action à confirmer", "Action to confirm")}</p>
           {pending.items?.length ? <StudioReview items={pending.items} undo={pending.tool === "studio.undo"} /> :
             <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{pending.preview}</p>}
           {pending.reason === "cost" && <p className="mt-1 text-xs opacity-80">{t("Ça se prend sur ton budget d'IA du mois : tu ne paies rien de plus.", "It uses this month's AI budget: nothing more to pay.")}</p>}

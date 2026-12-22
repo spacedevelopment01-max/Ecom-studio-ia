@@ -3,6 +3,7 @@ import { getProduct, updateProduct, type StudioProduct } from "../../products/ca
 import { loadProject, saveBrand, saveServices, type Project } from "../../projects";
 import type { Brand, ServiceItem } from "../../project-types";
 import { L } from "../../i18n-server";
+import { sommeDite } from "./dire";
 import { change, key, requireThat, display, rows, media, usable, hash, type Restore, type Target } from "./core";
 import { fileMetadataFingerprint } from "../../library-local-change";
 import { run } from "../../db";
@@ -186,7 +187,7 @@ export function productTarget(p: Project, e: z.infer<typeof productEdit>, restor
     key: "product:" + r.id,
     source: "catalogue.update",
     module: "catalogue",
-    label: r.data.title + " · " + r.handle,
+    label: r.data.title,
     restore,
     before,
     read,
@@ -242,7 +243,7 @@ export function priceTarget(p: Project, e: z.infer<typeof priceEdit>, restore?: 
       guard: [cur.handle, cur.status, cur.data.currency, cur.data.compareAt, cur.variants.map((v) => v.compareAt)],
     };
   };
-  const money = (n: number | null) => (n == null ? "—" : (n / 100).toFixed(2).replace(".", ",") + " " + r.data.currency);
+  const money = (n: number | null) => (n == null ? L("aucun", "none") : sommeDite(n, r.data.currency));
   const before = prices(r);
   const adjust = (price: number | null, variant: boolean) => {
     if (e.price !== undefined) return variant && price == null ? null : Math.round(e.price * 100);
@@ -253,7 +254,7 @@ export function priceTarget(p: Project, e: z.infer<typeof priceEdit>, restore?: 
     key: "price:" + r.id,
     source: "catalogue.update",
     module: "catalogue",
-    label: L("Tarif", "Price") + " · " + r.data.title + " · " + r.handle,
+    label: L(`Prix de « ${r.data.title} »`, `Price of “${r.data.title}”`),
     restore,
     before,
     read,

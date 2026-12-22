@@ -3,16 +3,16 @@ import type { StudioReviewItem } from "@/lib/syna-agent/types";
 import { useT } from "../i18n";
 
 export function StudioReview({ items, undo }: { items: StudioReviewItem[]; undo: boolean }) {
-  const t = useT();
+  const t = useT(), changements = items.filter((item) => !item.note), n = changements.length;
   return (
     <section className="mt-2 min-w-0 text-sm" data-sina-studio-review>
       <h4 className="font-semibold">
         {undo
-          ? t("Restaurer uniquement cette sélection ?", "Restore only this selection?")
-          : t("Appliquer ensemble ces changements ?", "Apply these changes together?")}
+          ? t(n > 1 ? "Revenir en arrière sur ces changements ?" : "Revenir en arrière sur ce changement ?", n > 1 ? "Undo these changes?" : "Undo this change?")
+          : t(n > 1 ? `Appliquer ensemble ces ${n} changements ?` : "Appliquer ce changement ?", n > 1 ? `Apply these ${n} changes together?` : "Apply this change?")}
       </h4>
       <ol className="my-3 space-y-2" role="list">
-        {items.filter((item) => !item.note).map((item, i) => (
+        {changements.map((item, i) => (
           <li key={i} className="min-w-0 rounded-lg border border-line bg-card px-3 py-2.5 [overflow-wrap:anywhere]">
             <div className="flex items-start gap-2">
               <span className="inline-flex min-w-5 shrink-0 justify-center rounded-full bg-signal-soft px-1 text-xs font-medium leading-5 text-ink">
@@ -76,8 +76,8 @@ export function StudioReview({ items, undo }: { items: StudioReviewItem[]; undo:
       ))}
       <p className="text-xs leading-relaxed text-muted">
         {t(
-          "Aucune publication ni dépense. Les images et les vidéos se créent ensuite, à part. Si une modification échoue, l’ensemble est annulé.",
-          "No publishing or spending. Images and videos are rendered separately. If one change fails, all changes are rolled back.",
+          "Rien n'est publié ni dépensé. Si un changement échoue, tout reste comme avant.",
+          "Nothing is published or spent. If one change fails, everything stays as it was.",
         )}
       </p>
     </section>

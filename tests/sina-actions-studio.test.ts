@@ -110,13 +110,13 @@ describe("Étape 3 de SINA, actions entre les espaces du Studio", async () => {
     ];
     const simulation = await s.tool("studio.preview", { edits });
     expect(simulation.ok).toBe(true);
-    expect(JSON.stringify(simulation.data)).toContain("28,64 EUR");
+    expect(JSON.stringify(simulation.data)).toContain("28,64\u00a0€");
     const request = await s.send("Change logo et couleurs, monte les tarifs de 15 % et adapte ce brouillon", false, (n) =>
       n ? done : action("studio.apply", { edits }),
     );
     const card = pendingOf(request);
     expect(card, JSON.stringify(lastMessages(s.cid, 3))).toMatchObject({ tool: "studio.apply", reason: "sensitive" });
-    expect(card!.preview).toContain("20,00 EUR → 23,00 EUR");
+    expect(card!.preview).toContain("20\u00a0€ → 23\u00a0€");
     expect(card!.preview).toContain("nouveau.png");
     expect(card!.items).toHaveLength(6);
     expect(card!.items![0].logos).toEqual([old.id, next.id]);
