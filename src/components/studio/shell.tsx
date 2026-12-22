@@ -12,6 +12,7 @@ import { TutorialButton, TutorialsMenuLink } from "./tutorial";
 import { AiUsageBar, PlanLink, QuotaBanner, useBilling } from "../billing-client";
 import type { BillingView } from "@/lib/plans";
 import { DeleteProjectButton } from "./delete-project";
+import type { ContenusDuMetier } from "@/lib/metier-contenus";
 import { advancedOpen, navSpace, space, spacePurpose, spaceVisible, SPACE_GROUPS, type SpaceGroup, type SpaceId } from "@/lib/studio-nav";
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 import { SuiviTaches } from "./suivi-taches";
@@ -41,10 +42,10 @@ export const TABS = [
 ] as const satisfies readonly { id: SpaceId; label: string; labelEn: string; icon: unknown }[];
 export type TabId = (typeof TABS)[number]["id"];
 /** Espaces d'un groupe du plan du studio, selon le métier du projet (voir `spaceVisible`). */
-export type NavCtx = { business?: "products" | "services"; direction?: string | null; contactModes?: readonly string[] };
+export type NavCtx = { business?: "products" | "services"; direction?: string | null; contactModes?: readonly string[]; contenus?: ContenusDuMetier | null };
 export const tabsOf = (g: SpaceGroup, ctx: NavCtx) => TABS.filter((x) => space(x.id)?.group === g && !space(x.id)?.within && spaceVisible(x.id, ctx));
-export const navCtx = (d: { business?: "products" | "services"; theme?: { direction?: string | null } | null; services?: { contactMode?: string; contactModes?: string[] } | null } | null | undefined): NavCtx =>
-  ({ business: d?.business, direction: d?.theme?.direction, contactModes: [d?.services?.contactMode ?? "", ...(d?.services?.contactModes ?? [])].filter(Boolean) });
+export const navCtx = (d: { business?: "products" | "services"; theme?: { direction?: string | null } | null; services?: { contactMode?: string; contactModes?: string[] } | null; contenus?: ContenusDuMetier | null } | null | undefined): NavCtx =>
+  ({ business: d?.business, direction: d?.theme?.direction, contactModes: [d?.services?.contactMode ?? "", ...(d?.services?.contactModes ?? [])].filter(Boolean), contenus: d?.contenus });
 /** Libellé d'un onglet dans la langue de l'interface ; pour un site de services, « Produit » devient « Activité » et « Boutique » « Site ». */
 export const tabLabel = (t: (typeof TABS)[number], lang: "fr" | "en", business?: "products" | "services") =>
   t.id === "produit" && business === "services" ? (lang === "en" ? "Business" : "Activité") : t.id === "boutique" && business === "services" ? (lang === "en" ? "Website" : "Site") : lang === "en" ? t.labelEn : t.label;

@@ -13,7 +13,7 @@ import { useLang, useT } from "../i18n";
 import type { Lang } from "@/lib/i18n";
 import { cutoutReasonText, PHOTO_KINDS, type PhotoKind } from "@/lib/cutout-reasons";
 
-const SOURCE: Record<string, { fr: string; en: string }> = { user: { fr: "vous", en: "you" }, photo: { fr: "photo", en: "photo" }, link: { fr: "lien", en: "link" }, ai: { fr: "analyse", en: "analysis" }, description: { fr: "description", en: "description" } };
+const SOURCE: Record<string, { fr: string; en: string }> = { user: { fr: "vous", en: "you" }, photo: { fr: "votre photo", en: "your photo" }, link: { fr: "votre site", en: "your site" }, ai: { fr: "la lecture de SINA", en: "SINA's reading" }, description: { fr: "votre description", en: "your description" } };
 
 /** Onglet « Produit » ; pour le site d'une entreprise de services, il devient « Activité ». */
 export default function TabProduitOuActivite() {
@@ -22,6 +22,7 @@ export default function TabProduitOuActivite() {
   return data.business === "services" ? <TabActivite /> : <TabProduit />;
 }
 
+type FicheCatalogue = { id: string; data: { title: string; price: number | null }; variants: unknown[]; images: { url: string }[] };
 function TabProduit() {
   const { id, data, reload } = useProject();
   const toast = useToast();
@@ -31,6 +32,8 @@ function TabProduit() {
   const [price, setPrice] = useState("");
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Une seule saisie : dès que le produit a sa fiche au catalogue, nom, prix et versions s'y changent, et seulement là.
+  const { data: catalogue } = useApi<{ products: FicheCatalogue[] }>(`/api/projects/${id}/products`);
   useEffect(() => {
     if (!data || dirty) return;
     setFacts(data.product.facts);
@@ -39,6 +42,8 @@ function TabProduit() {
   }, [data, dirty]);
   if (!data) return null;
   const p = data.product;
+  const fiches = catalogue?.products ?? [];
+  const fiche = fiches.find((x) => x.data.title.trim().toLowerCase() === p.name.trim().toLowerCase()) ?? fiches[0];
   const edit = (i: number, patch: Partial<Fact>) => {
     setFacts(facts.map((f, k) => (k === i ? { ...f, ...patch, source: "user" } : f)));
     setDirty(true);
@@ -48,8 +53,8 @@ function TabProduit() {
     try {
       const amount = price.trim() ? Math.round(Number(price.replace(/\s|€/g, "").replace(",", ".")) * 100) : null;
       if (price.trim() && !Number.isFinite(amount)) throw new Error(t("Prix illisible.", "Unreadable price."));
-      await api(`/api/projects/${id}/product`, { method: "PATCH", body: { name, price: amount, facts: facts.filter((f) => f.label.trim()) } });
-      toast("ok", t("Fiche produit enregistrée : elle sera utilisée par toutes les prochaines créations.", "Product sheet saved: it will be used for everything created from now on."));
+      await api(`/api/projects/${id}/product`, { method: "PATCH", body: { ...(fiche ? {} : { name, price: amount }), facts: facts.filter((f) => f.label.trim()) } });
+      toast("ok", t("Enregistré. SINA s'en sert pour tout ce qu'elle crée.", "Saved. SINA uses it for everything she creates."));
       setDirty(false);
       reload();
     } catch (e) {
@@ -59,23 +64,31 @@ function TabProduit() {
     }
   }
   return (
-    <div className="mx-auto grid max-w-6xl gap-6">
+    <div className="@container mx-auto grid max-w-6xl gap-6" data-tab-produit>
       <EngineNotice what={t("l'analyse produit et l'extraction des faits", "the product analysis and fact extraction")} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="min-w-0 p-5 sm:p-7">
-          <SectionTitle title={t("Fiche produit", "Product sheet")} action={<div className="flex flex-wrap items-center gap-2"><FromSiteBadge site={data?.settings.existingSite} /><Badge tone={p.analyzedBy === "ai" ? "info" : "neutral"}>{p.analyzedBy === "ai" ? t("Analyse IA", "AI analysis") : t("Version simplifiée", "Simplified version")}</Badge></div>}>
-            {t("Les faits « confirmés » sont utilisés tels quels ; les observations visuelles sont formulées avec prudence ; les inconnues restent « à compléter ».", "“Confirmed” facts are used as is; visual observations are worded cautiously; unknowns stay marked “to complete”.")}
+          <SectionTitle title={t("Ce que SINA sait de votre produit", "What SINA knows about your product")} action={<FromSiteBadge site={data?.settings.existingSite} />}>
+            {t("Elle s'en sert pour vos textes, vos images et vos publicités. Corrigez ce qui est faux, complétez ce qui manque : elle n'invente rien.", "She uses it for your copy, images and ads. Fix what's wrong, fill in what's missing: she makes nothing up.")}
           </SectionTitle>
+          {fiche ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 p-3" data-produit-au-catalogue>
+              {fiche.images[0] && <img src={fiche.images[0].url} alt="" className="size-14 rounded-xl object-cover" />}
+              <div className="min-w-0 flex-1 basis-40 text-sm"><p className="font-medium [overflow-wrap:anywhere]">{fiche.data.title}</p><p className="text-muted">{[fiche.data.price == null ? t("prix à indiquer", "price needed") : `${(fiche.data.price / 100).toFixed(2).replace(".", ",")} €`, fiche.variants.length > 1 ? t(`${fiche.variants.length} versions`, `${fiche.variants.length} versions`) : ""].filter(Boolean).join(" · ")}</p></div>
+              <a className="text-sm font-medium underline underline-offset-4" href={`/studio/${id}/catalogue?produit=${fiche.id}`}>{t("Changer le nom, le prix ou le stock", "Change name, price or stock")}</a>
+            </div>
+          ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("Nom du produit", "Product name")} htmlFor="pname"><Input id="pname" value={name} onChange={(e) => (setName(e.target.value), setDirty(true))} /></Field>
-            <Field label={t("Prix TTC (€)", "Price incl. tax (€)")} htmlFor="pprice" hint={p.price.status === "unknown" ? t("Inconnu : nécessaire pour vendre.", "Unknown: required to sell.") : undefined}><Input id="pprice" value={price} onChange={(e) => (setPrice(e.target.value), setDirty(true))} placeholder={t("À renseigner", "To be filled in")} inputMode="decimal" /></Field>
+            <Field label={t("Prix TTC (€)", "Price incl. tax (€)")} htmlFor="pprice" hint={p.price.status === "unknown" ? t("Il faut un prix pour vendre.", "A price is needed to sell.") : undefined}><Input id="pprice" value={price} onChange={(e) => (setPrice(e.target.value), setDirty(true))} placeholder="24,90" inputMode="decimal" /></Field>
           </div>
+          )}
           {p.summary && <p className="mt-5 rounded-2xl bg-paper-2 p-4 text-sm leading-relaxed text-ink-2">{p.summary}</p>}
           <div className="mt-6">
             <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_132px_36px] gap-2 pb-2 text-left text-xs font-medium text-muted sm:grid">
               <span>{t("Information", "Information")}</span>
               <span>{t("Valeur", "Value")}</span>
-              <span>{t("Statut", "Status")}</span>
+              <span>{t("Fiabilité", "Reliability")}</span>
             </div>
             <ul className="grid">
               {facts.map((f, i) => (
@@ -83,13 +96,13 @@ function TabProduit() {
                   <Input value={f.label} onChange={(e) => edit(i, { label: e.target.value })} className="h-9 text-sm font-medium" aria-label={t("Information", "Information")} placeholder={t("Information", "Information")} />
                   <button onClick={() => (setFacts(facts.filter((_, k) => k !== i)), setDirty(true))} className="grid size-9 place-items-center rounded-full hover:bg-paper-2 sm:order-last" aria-label={t("Supprimer", "Delete")}><Trash2 className="size-4 text-muted" /></button>
                   <div className="col-span-2 min-w-0 sm:col-span-1">
-                    <Input value={f.value} onChange={(e) => edit(i, { value: e.target.value, status: e.target.value ? "confirmed" : "unknown" })} placeholder={t("Inconnu", "Unknown")} className="h-9 text-sm" aria-label={t("Valeur", "Value")} />
-                    <span className="mt-1 block text-[11px] text-muted">{t("source :", "source:")} {SOURCE[f.source] ? t(SOURCE[f.source].fr, SOURCE[f.source].en) : f.source}</span>
+                    <Input value={f.value} onChange={(e) => edit(i, { value: e.target.value, status: e.target.value ? "confirmed" : "unknown" })} placeholder={t("À compléter", "To complete")} className="h-9 text-sm" aria-label={t("Valeur", "Value")} />
+                    <span className="mt-1 block text-[11px] text-muted">{t("vient de :", "from:")} {SOURCE[f.source] ? t(SOURCE[f.source].fr, SOURCE[f.source].en) : f.source}</span>
                   </div>
                   <Select value={f.status} onChange={(e) => edit(i, { status: e.target.value as Fact["status"] })} className="col-span-2 h-9 text-sm sm:col-span-1" aria-label={t("Statut", "Status")}>
-                    <option value="confirmed">{t("Confirmé", "Confirmed")}</option>
-                    <option value="inferred">{t("Observé", "Observed")}</option>
-                    <option value="unknown">{t("Inconnu", "Unknown")}</option>
+                    <option value="confirmed">{t("C'est sûr", "Certain")}</option>
+                    <option value="inferred">{t("À vérifier", "To check")}</option>
+                    <option value="unknown">{t("À compléter", "To complete")}</option>
                   </Select>
                 </li>
               ))}
@@ -119,17 +132,17 @@ function TabProduit() {
             )}
             {p.claimsToAvoid.length > 0 && (
               <div className="mt-4 rounded-xl bg-warn-soft p-3 text-xs text-warn">
-                <p className="font-semibold">{t("Allégations à éviter", "Claims to avoid")}</p>
+                <p className="font-semibold">{t("À ne pas écrire sans preuve", "Not to be written without proof")}</p>
                 <ul className="mt-1 list-disc pl-4">{p.claimsToAvoid.map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
             )}
           </Card>
           <ProductPhotosCard />
           <LifestyleCard />
-          <VariantsCard />
+          {!fiche && <VariantsCard />}
         </div>
       </div>
-      <CatalogPanel />
+      <CatalogPanel auCatalogue={!!fiche} />
       <ContentPanel types={["product_page", "category_page", "home_page", "brand_page", "faq", "metadata"]} />
     </div>
   );
@@ -142,7 +155,7 @@ function cutoutStatus(c: AssetView, lang: Lang): { tone: "ok" | "bad" | "neutral
   if (q?.verdict === "user" || (c.status === "rejected" && q?.verdict === "ok")) return { tone: "neutral", label: lang === "en" ? "Not used (your choice)" : "Non utilisé (votre choix)" };
   if (c.status === "rejected") return { tone: "bad", label: lang === "en" ? "Rejected" : "Refusé", detail: [reasons.join(", "), q?.note].filter(Boolean).join(" — ") };
   if (!q) return { tone: "neutral", label: lang === "en" ? "Not checked yet" : "Pas encore contrôlé" };
-  return { tone: "ok", label: lang === "en" ? "Approved" : "Validé", detail: q.by === "ai" ? (lang === "en" ? "rules + visual check" : "règles + contrôle visuel") : lang === "en" ? "local rules only" : "règles locales seules" };
+  return { tone: "ok", label: lang === "en" ? "Approved" : "Validé", detail: q.by === "ai" ? (lang === "en" ? "checked" : "relu") : lang === "en" ? "" : "" };
 }
 
 /**
@@ -204,7 +217,7 @@ function ProductPhotosCard() {
           }}
         />
       </div>
-      <p className="mt-1 text-xs text-muted">{t("Seules les photos du produit seul sur fond uni sont détourées ; chaque détourage est contrôlé et un détourage refusé n'est jamais utilisé.", "Only photos of the product alone on a plain background are cut out; each cutout is checked and a rejected cutout is never used.")}</p>
+      <p className="mt-1 text-xs text-muted">{t("Une photo du produit seul, sur fond uni, est détourée toute seule. Un détourage raté n'est jamais utilisé.", "A photo of the product alone on a plain background is cut out automatically. A failed cutout is never used.")}</p>
       {runningJobs.map((j) => <JobProgress key={j.id} job={j} className="mt-3" />)}
       <ul className="mt-3 grid gap-3">
         {photos.map((o) => {
@@ -226,7 +239,7 @@ function ProductPhotosCard() {
                   </figure>
                 ) : (
                   <div className="grid aspect-square place-items-center rounded-lg bg-paper-2 p-2 text-center text-[11px] text-muted">
-                    {err ? t("Détourage impossible sur cette machine (fond non uni)", "Cutout not possible on this machine (background not plain)") : kind && kind !== "packshot" ? t("Non détourée", "Not cut out") : t("En attente", "Pending")}
+                    {err ? t("Pas de détourage : le fond n'est pas uni", "No cutout: the background is not plain") : kind && kind !== "packshot" ? t("Non détourée", "Not cut out") : t("En attente", "Pending")}
                   </div>
                 )}
               </div>
@@ -283,7 +296,7 @@ function VariantsCard() {
     setBusy(true);
     try {
       await api(`/api/projects/${id}/product`, { method: "PATCH", body: { variants: cleanVariants(rows.map((r) => ({ name: r.name, values: r.values.split(",") }))) } });
-      toast("ok", t("Variantes enregistrées. Reconstruisez la boutique pour les voir dans l'aperçu.", "Variants saved. Rebuild the store to see them in the preview."));
+      toast("ok", t("Enregistré.", "Saved."));
       setDirty(false);
       reload();
     } catch (e) {
@@ -294,7 +307,7 @@ function VariantsCard() {
   }
   return (
     <Card className="p-5">
-      <h3 className="font-display text-lg font-semibold">{t("Variantes", "Variants")}</h3>
+      <h3 className="font-display text-lg font-semibold">{t("Tailles, couleurs, parfums", "Sizes, colours, flavours")}</h3>
       <p className="mt-1 text-xs text-muted">{t("Ex. « Coloris » : Bleu, Vert ; « Taille » : 40 mm, 42 mm (3 variantes au plus). Ajoutez la photo de chaque valeur : elle s'affiche quand l'acheteur la choisit.", "E.g. “Color”: Blue, Green; “Size”: 40 mm, 42 mm (3 variants at most). Add a photo for each value: it shows when the shopper selects it.")}</p>
       <ul className="mt-3 grid gap-3">
         {rows.map((r, i) => (
@@ -365,10 +378,10 @@ function LifestyleCard() {
   return (
     <Card className="p-5">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-display text-lg font-semibold">{t("Photos en situation", "Lifestyle photos")}</h3>
+        <h3 className="font-display text-lg font-semibold">{t("Photos en situation", "Photos in use")}</h3>
         <Button size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} onClick={() => input.current?.click()}>{t("Ajouter", "Add")}</Button>
       </div>
-      <p className="mt-1 text-xs text-muted">{t("Le produit utilisé dans la vie de tous les jours. La première ouvre la boutique (héros) dans tous les thèmes ; les autres rejoignent la galerie.", "The product in everyday use. The first one opens the store (hero) in every theme; the others join the gallery.")}</p>
+      <p className="mt-1 text-xs text-muted">{t("Votre produit dans la vraie vie. SINA peut s'en servir pour l'ouverture de votre site et vos publications.", "Your product in real life. SINA can use them at the top of your site and in posts.")}</p>
       <input
         ref={input}
         type="file"
@@ -382,7 +395,7 @@ function LifestyleCard() {
           fd.append("role", "lifestyle");
           try {
             await api(`/api/projects/${id}/files`, { form: fd });
-            toast("ok", t("Photos ajoutées : reconstruisez la boutique pour les voir en ouverture.", "Photos added: rebuild the store to see them at the top."));
+            toast("ok", t("Photos ajoutées. SINA peut s'en servir.", "Photos added. SINA can use them."));
             reload();
           } catch (err) {
             toast("bad", (err as Error).message);
@@ -394,7 +407,7 @@ function LifestyleCard() {
           {data!.assets.map((a, i) => (
             <figure key={a.id} className="overflow-hidden rounded-xl border border-line">
               <AssetThumb a={a} className="aspect-square w-full" />
-              <figcaption className="truncate px-1.5 py-1 text-[10px] text-muted">{i === 0 ? t("Héros", "Hero") : t("Galerie", "Gallery")}</figcaption>
+              <figcaption className="truncate px-1.5 py-1 text-[10px] text-muted">{i === 0 ? t("En ouverture", "At the top") : t("Galerie", "Gallery")}</figcaption>
             </figure>
           ))}
         </div>

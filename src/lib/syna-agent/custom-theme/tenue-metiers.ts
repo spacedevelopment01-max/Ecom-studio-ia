@@ -125,7 +125,7 @@ export const METIERS_SECTIONS: TenueSection[] = [
   // ---------------------------------------------------------------- restaurant
   sec({
     id: "tn-carte", title: "La carte du restaurant", kind: "Carte · accueil et page carte", role: "restaurant", pour: "services", only: "restaurants, traiteurs, salons de thé",
-    does: "La carte, rubrique par rubrique : pour chaque plat, son nom, sa description, son prix et ses allergènes, tels que le restaurateur les a saisis dans sa rubrique Carte. Un plat indisponible ou en brouillon n'apparaît pas. Un prix absent reste « [À compléter] » ; les allergènes ne sont jamais déduits ni complétés par le Studio : la ligne ne s'affiche que s'il les a donnés. Trois écritures de carte selon la maison : à colonnes, à l'ancienne avec points de conduite, en cartes. Exemple : un restaurant.",
+    does: "La carte, rubrique par rubrique : pour chaque plat, son nom, sa description, son prix et ses allergènes, tels que le restaurateur les a saisis dans sa rubrique Carte. Un plat indisponible ou en brouillon n'apparaît pas. Un prix absent reste « [À compléter] » ; les allergènes ne sont jamais déduits par le Studio : ceux qu'il a cochés, sinon « demandez-nous avant de commander ». Trois écritures de carte selon la maison : à colonnes, à l'ancienne avec points de conduite, en cartes. Exemple : un restaurant.",
     data: "les rubriques et les plats publiés de la rubrique Carte (nom, description, prix, allergènes, végétarien)",
     constructions: [
       { key: "colonnes", label: "les rubriques en colonnes, le nom de chaque rubrique en grand, le prix à droite de chaque plat" },

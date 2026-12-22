@@ -1,8 +1,8 @@
 "use client";
 /** Éléments partagés entre les espaces du studio. */
-import { useState } from "react";
-import { Check, Search, Film, FileText, Sparkles } from "lucide-react";
-import { Badge, Button, cx, formatBytes, Input, Modal, Progress, Spinner, useApi } from "../ui";
+import { useRef, useState } from "react";
+import { Check, Search, Film, FileText, Sparkles, Upload } from "lucide-react";
+import { api, Badge, Button, cx, formatBytes, Input, Modal, Progress, Spinner, useApi } from "../ui";
 import { useProject, type JobView } from "./project-context";
 import { currentLang, useLang, useT } from "../i18n";
 import { useBilling } from "../billing-client";
@@ -117,15 +117,37 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
   const { id } = useProject();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<AssetView[]>([]);
-  const { data, loading } = useApi<{ assets: AssetView[] }>(open ? `/api/projects/${id}/files?q=${encodeURIComponent(q)}` : null);
+  // Ajouter ses photos depuis cette fenêtre : sans quitter la fiche en cours ni passer par l'onglet Fichiers.
+  const input = useRef<HTMLInputElement>(null);
+  const [sending, setSending] = useState(false), [error, setError] = useState("");
+  const accept = kinds && !kinds.includes("video") ? "image/*" : kinds && !kinds.includes("image") && !kinds.includes("logo") ? "video/*" : "image/*,video/*";
+  const { data, loading, reload } = useApi<{ assets: AssetView[] }>(open ? `/api/projects/${id}/files?q=${encodeURIComponent(q)}` : null);
   const list = (data?.assets ?? []).filter((a) => !kinds || kinds.includes(a.kind as any)).filter((a) => a.status !== "rejected");
   const toggle = (a: AssetView) => (multiple ? setSel((s) => (s.some((x) => x.id === a.id) ? s.filter((x) => x.id !== a.id) : [...s, a])) : setSel([a]));
+  const add = async (files: FileList | null) => {
+    if (!files?.length || sending) return;
+    setSending(true); setError("");
+    try {
+      const fd = new FormData();
+      Array.from(files).slice(0, multiple ? 30 : 1).forEach((f) => fd.append("files", f));
+      const r = await api<{ assets: AssetView[] }>(`/api/projects/${id}/files`, { form: fd });
+      setQ("");
+      const ok = r.assets.filter((a) => !kinds || kinds.includes(a.kind as any));
+      setSel((s) => (multiple ? [...s, ...ok] : ok.slice(0, 1)));
+      await reload();
+    } catch (e) { setError((e as Error).message); } finally { setSending(false); }
+  };
   return (
     <Modal open={open} onClose={onClose} title={title ?? t("Choisir dans la bibliothèque", "Choose from the library")} wide>
-      <div className="relative mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <Button variant="secondary" loading={sending} icon={<Upload className="size-4" />} onClick={() => input.current?.click()} data-media-ajouter>{multiple ? t("Ajouter depuis mon appareil", "Add from my device") : t("Prendre sur mon appareil", "Take from my device")}</Button>
+      <input ref={input} type="file" className="hidden" accept={accept} multiple={multiple} aria-label={t("Fichiers à ajouter", "Files to add")} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
+      <div className="relative min-w-52 flex-1">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Rechercher (nom, type, recette…)", "Search (name, type, recipe…)")} className="pl-10" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Rechercher par nom", "Search by name")} aria-label={t("Rechercher par nom", "Search by name")} className="pl-10" />
       </div>
+      </div>
+      {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
       {loading && !data ? (
         <div className="grid place-items-center py-16"><Spinner /></div>
       ) : (
@@ -140,12 +162,12 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
               </button>
             );
           })}
-          {!list.length && <p className="col-span-full py-10 text-center text-sm text-muted">{t("Aucun média correspondant.", "No matching media.")}</p>}
+          {!list.length && <p className="col-span-full py-10 text-center text-sm text-muted">{q ? t("Aucun fichier à ce nom.", "No file with this name.") : t("Rien ici pour l'instant : ajoutez vos photos depuis votre appareil.", "Nothing here yet: add your photos from your device.")}</p>}
         </div>
       )}
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>{t("Annuler", "Cancel")}</Button>
-        <Button disabled={!sel.length} onClick={() => (onPick(sel), setSel([]), onClose())}>{sel.length > 1 ? t(`Utiliser ${sel.length} médias`, `Use ${sel.length} media`) : t("Utiliser ce média", "Use this media")}</Button>
+        <Button disabled={!sel.length} onClick={() => (onPick(sel), setSel([]), onClose())}>{sel.length > 1 ? t(`Utiliser les ${sel.length} fichiers`, `Use the ${sel.length} files`) : t("Utiliser ce fichier", "Use this file")}</Button>
       </div>
     </Modal>
   );

@@ -3,6 +3,8 @@
  * chacun avec UNE phrase qui dit à quoi il sert, et les outils avancés (prompts, fichiers, connexions) rangés à part,
  * repliés tant qu'on ne s'en sert pas. Toutes les fonctions restent accessibles : rien n'est supprimé, seulement rangé.
  */
+import { contenusDuMetier, type ContenusDuMetier } from "./metier-contenus";
+
 export type SpaceId = "pilote" | "gestion" | "produit" | "marque" | "strategie" | "boutique" | "catalogue" | "biens" | "carte" | "realisations" | "rendez-vous" | "atelier" | "images" | "videos" | "publications" | "calendrier" | "publicites" | "blog" | "prompts" | "fichiers" | "connexions";
 export type SpaceGroup = "projet" | "creer" | "diffuser" | "avance";
 type Business = "products" | "services" | undefined;
@@ -48,14 +50,17 @@ export const navSpace = (id: string): string => space(id)?.within ?? id;
 const BOOKING_DIRECTIONS = ["atelier-nuance", "parenthese", "table-saison"];
 /**
  * L'espace apparaît-il dans le menu de ce projet (#239) ? Chaque métier retrouve ses contenus et ne voit pas ceux des
- * autres : « Biens » (agence immobilière), « Carte » (restaurant), « Réalisations » (artisans), « Rendez-vous » quand le
- * site réserve ou que l'entreprise reçoit sur rendez-vous (jamais pour une boutique, qui n'en a pas l'usage) ; « Catalogue » (produits) n'est pas proposé à un site de services. Un espace masqué reste accessible
+ * autres : « Biens » (agence immobilière), « Carte » (restaurant), « Réalisations » (artisans), selon ce que FAIT le client
+ * et ce qu'il a déjà saisi (`contenus`, voir metier-contenus), plus selon le thème de son site ; « Rendez-vous » quand le
+ * site réserve ou que l'entreprise reçoit sur rendez-vous (jamais pour une boutique, qui n'en a pas l'usage) ; « Catalogue »
+ * (produits) n'est pas proposé à un site de services. Un espace masqué reste accessible
  * par son adresse : rien n'est supprimé.
  */
-export function spaceVisible(id: string, p: { business?: Business; direction?: string | null; contactModes?: readonly string[] }): boolean {
-  if (id === "biens") return p.direction === "maison-horizon";
-  if (id === "carte") return p.direction === "table-saison";
-  if (id === "realisations") return p.direction === "rive" || p.direction === "aplat" || p.direction === "phase";
+export function spaceVisible(id: string, p: { business?: Business; direction?: string | null; contactModes?: readonly string[]; contenus?: ContenusDuMetier | null }): boolean {
+  const c = p.contenus ?? contenusDuMetier({ business: p.business, texte: "", direction: p.direction });
+  if (id === "biens") return c.biens;
+  if (id === "carte") return c.carte;
+  if (id === "realisations") return c.realisations;
   if (id === "catalogue") return p.business !== "services";
   if (id === "rendez-vous") return BOOKING_DIRECTIONS.includes(p.direction ?? "") || (p.business === "services" && !!p.contactModes?.includes("booking"));
   return true;

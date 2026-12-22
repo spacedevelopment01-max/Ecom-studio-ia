@@ -33,7 +33,8 @@ const CHAMPS: Record<string, [string, string]> = {
   name: ["Nom", "Name"], title: ["Titre", "Title"], description: ["Description", "Description"], price: ["Prix", "Price"], priceText: ["Mention de prix", "Price note"], rent: ["Loyer", "Rent"],
   allergens: ["Allergènes", "Allergens"], vegetarian: ["Végétarien", "Vegetarian"], available: ["Disponible", "Available"], featured: ["Mis en avant", "Featured"], photo: ["Photo", "Photo"], photos: ["Photos", "Photos"],
   city: ["Ville", "City"], surface: ["Surface", "Area"], rooms: ["Pièces", "Rooms"], bedrooms: ["Chambres", "Bedrooms"], dpe: ["Énergie", "Energy class"], ges: ["Climat", "Climate class"], summary: ["Résumé", "Summary"],
-  need: ["Demande du client", "Client need"], work: ["Travail fait", "Work done"], category: ["Catégorie", "Category"], location: ["Lieu", "Location"], period: ["Période", "Period"], before: ["Photo d'avant", "Before photo"], etat: ["État", "Status"], rubrique: ["Rubrique", "Section"],
+  need: ["Demande du client", "Client need"], work: ["Travail fait", "Work done"], category: ["Catégorie", "Category"], location: ["Lieu", "Location"], period: ["Période", "Period"], before: ["Photo d'avant", "Before photo"], "mentions.honoraires.charge": ["Honoraires payés par", "Fees paid by"], "mentions.honoraires.prixHors": ["Prix hors honoraires", "Price without fees"], "mentions.energie.min": ["Dépenses d'énergie, au moins", "Energy costs, from"], "mentions.energie.max": ["Dépenses d'énergie, au plus", "Energy costs, to"], "mentions.energie.annee": ["Année des prix de l'énergie", "Energy price year"], "mentions.energie.nonSoumis": ["Dispensé de diagnostic d'énergie", "Exempt from energy rating"],
+  "mentions.copropriete.concerne": ["En copropriété", "Shared ownership"], "mentions.copropriete.lots": ["Nombre de lots", "Units"], "mentions.copropriete.charges": ["Charges annuelles", "Yearly charges"], "mentions.copropriete.procedure": ["Procédure en cours", "Ongoing procedure"], "mentions.copropriete.detail": ["Détail de la procédure", "Procedure details"], "neighborhood.text": ["Le quartier", "Neighbourhood"], fees: ["Honoraires", "Fees"], etat: ["État", "Status"], rubrique: ["Rubrique", "Section"],
 };
 const ETATS: Record<string, [string, string]> = { draft: ["brouillon", "draft"], published: ["en ligne", "online"], withdrawn: ["retiré", "withdrawn"], archived: ["archivé", "archived"], sold: ["vendu", "sold"], rented: ["loué", "let"] };
 export const etatEnClair = (s: string | null | undefined) => (s && ETATS[s] ? L(...ETATS[s]) : (s ?? "—"));
@@ -58,6 +59,10 @@ const rubrique = (p: Project, titre: string | undefined) => (titre ? (listCarte(
 const rubriqueConnue = (p: Project, titre: string) => listCarte(p.id).categories.find((c) => plat(c.title) === plat(titre))?.title ?? titre;
 const dire = (k: string, v: unknown): string => (k === "etat" ? etatEnClair(v as string) : typeof v === "boolean" ? (v ? L("oui", "yes") : L("non", "no")) : (k === "price" || k === "rent") && typeof v === "number" ? `${String(v).replace(".", ",")} €` : Array.isArray(v) ? L(`${v.length} élément${v.length > 1 ? "s" : ""}`, `${v.length} item(s)`) : v && typeof v === "object" ? L("choisie", "set") : display(v));
 
+const objet = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+/** Une mention donnée (« honoraires à la charge du vendeur ») complète les autres, elle ne les efface pas. */
+const compose = (a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([k, v]) => [k, objet(v) && objet(a[k]) ? compose(a[k] as Record<string, unknown>, v) : v])) });
+
 /** Sans espace perdu autour des mots : ce qui est relu est exactement ce qui a été demandé. */
 const net = (d: Record<string, unknown> | undefined) => Object.fromEntries(Object.entries(d ?? {}).map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
 
@@ -78,7 +83,9 @@ export function contenuTarget(p: Project, e: Edit, restore?: Restore) {
   requireThat(nom, L("Il faut au moins un nom ou un titre.", "At least a name or title is needed."));
   const describe = (x: Vue, y: Vue) => {
     if (y === null) return L("Retiré du Studio (l'historique le garde).", "Removed from the Studio (kept in history).");
-    const aPlat = (v: Vue): Record<string, unknown> => (v ? { ...v.donnees, ...(v.rubrique !== undefined ? { rubrique: v.rubrique } : {}), etat: v.etat } : {});
+    // Les mentions d'une annonce se lisent une par une sur la carte, jamais « choisies » en bloc.
+    const feuilles = (d: Record<string, unknown>, avant = ""): [string, unknown][] => Object.entries(d).flatMap(([k, v]): [string, unknown][] => (objet(v) && ["mentions", "neighborhood"].includes((avant || k).split(".")[0]) ? feuilles(v, `${avant}${k}.`) : [[avant + k, v]]));
+    const aPlat = (v: Vue): Record<string, unknown> => (v ? { ...Object.fromEntries(feuilles(v.donnees)), ...(v.rubrique !== undefined ? { rubrique: v.rubrique } : {}), etat: v.etat } : {});
     const u = aPlat(x), w = aPlat(y), vide = (v: unknown) => v === "" || v == null || v === false || (Array.isArray(v) && !v.length);
     return Object.keys(w).filter((k) => hash(u[k] ?? null) !== hash(w[k] ?? null) && !(x === null && vide(w[k])))
       .map((k) => `${CHAMPS[k] ? L(...CHAMPS[k]) : k} · ${x === null ? "" : `${dire(k, u[k])} → `}${dire(k, w[k])}`).join("\n");
@@ -92,7 +99,7 @@ export function contenuTarget(p: Project, e: Edit, restore?: Restore) {
     restore,
     read,
     describe,
-    next: () => (creation ? neuf : { donnees: { ...before!.donnees, ...donnees }, etat: e.etat ?? before!.etat, ...(e.genre === "plats" ? { rubrique: e.rubrique ? rubriqueConnue(p, e.rubrique) : before!.rubrique } : {}) }),
+    next: () => (creation ? neuf : { donnees: compose(before!.donnees, donnees), etat: e.etat ?? before!.etat, ...(e.genre === "plats" ? { rubrique: e.rubrique ? rubriqueConnue(p, e.rubrique) : before!.rubrique } : {}) }),
     write(v) {
       if (v === null) {
         a.status!(p.id, e.id!, "archived");

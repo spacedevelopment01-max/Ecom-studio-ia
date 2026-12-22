@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 export const GET = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
   const archived = new URL(req.url).searchParams.get("archives") === "1";
-  return ok({ biens: listBiens(p.id, { archived }).map((b) => ({ ...b, missing: missingForPublication(b.transaction, b.data) })) });
+  return ok({ biens: listBiens(p.id, { archived }).map((b) => ({ ...b, missing: missingForPublication(b.transaction, b.data, b.status) })) });
 });
 
 /** Nouveau bien, toujours en brouillon (référence libre attribuée si aucune n'est donnée). */

@@ -10,7 +10,7 @@ import { BIEN_STATUSES, BIEN_TRANSACTIONS, getBien, missingForPublication, setBi
 export const runtime = "nodejs";
 
 type BCtx = Ctx<{ id: string; bid: string }>;
-const view = (b: ReturnType<typeof getBien>) => ({ ...b, missing: missingForPublication(b.transaction, b.data) });
+const view = (b: ReturnType<typeof getBien>) => ({ ...b, missing: missingForPublication(b.transaction, b.data, b.status) });
 
 export const GET = handle(async (_req: Request, ctx: BCtx) => {
   const { project: p } = await projectFromCtx(ctx);

@@ -10,7 +10,8 @@ import { avecPrixProuve } from "../prix-anterieur";
 import { listProducts, type StudioProduct } from "../../products/catalog";
 import { assetUrl } from "../../library";
 import { companyOf } from "../activity";
-import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, type BuyFeatures } from "../product-features";
+import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, promoProuvee, type BuyFeatures } from "../product-features";
+import { avecBlocObligatoire, blocObligatoire, estAlimentaire } from "../../products/infos-obligatoires";
 import { galleryAssets } from "../../products/gallery-store";
 import { repere } from "./tenue";
 import { avisAchat, tenueVitrine, withAchatId, withAchatOptions, withTenueColoris, withTenueLooks, withTenueLots, withTenueSizes, withTenueAchatVrai, withTenueVersions, type TenueCadeau, type TenueColoris, type TenueLots, type TenueOption, type TenueAchatVrai } from "./tenue-data";
@@ -72,7 +73,7 @@ export function buyBlockData(projectId: string, productTitle?: string): BuyData 
   const cfg: Record<string, unknown> = {};
   let base = price;
   let promo: BuyData["promo"] = null;
-  if (f.promo?.kind === "limited") { promo = { pct: f.promo.pct, limited: true }; cfg.promoPct = f.promo.pct; cfg.promoEnd = f.promo.endsAt; }
+  if (f.promo?.kind === "limited") { promo = { pct: f.promo.pct, limited: true }; cfg.promoPct = f.promo.pct; if (f.promo.reference) { base = euros(f.promo.reference) ?? price; cfg.promoPct = (1 - (price * (1 - (offers.promo?.pct ?? 0) / 100)) / base) * 100; } cfg.promoEnd = f.promo.endsAt; }
   if (f.promo?.kind === "compareAt") {
     const cmp = euros(p.data.compareAt ?? p.variants.find((v) => v.compareAt != null)?.compareAt ?? null);
     // Prix barré : le bloc part du prix d'avant et applique la remise exacte (le total affiché est le vrai prix).
@@ -160,7 +161,7 @@ export function withRealBuyBlock(html: string, d: BuyData | null): string {
  * Vraies données des pièces posées sous le bloc d'achat à tenue (thème unique, 16 novembre 2026) : les options du produit
  * de la page (couleurs, tailles, stock de chaque valeur) et l'offre par quantité du client. Sans produit : null.
  */
-export function achatFacts(projectId: string, handle?: string | null): { title: string; handle: string; options: TenueOption[]; lots: TenueLots | null; image: string | null; price: string | null; soldOut: boolean; /** Les couleurs du produit qui ont la photo de leur version. */ coloris: TenueColoris[] } | null {
+export function achatFacts(projectId: string, handle?: string | null): { /** Les lignes que la loi demande sur la fiche. */ obligatoire: string; title: string; handle: string; options: TenueOption[]; lots: TenueLots | null; image: string | null; price: string | null; soldOut: boolean; /** Les couleurs du produit qui ont la photo de leur version. */ coloris: TenueColoris[] } | null {
   const products = listProducts(projectId);
   if (!products.length) return null;
   const p = (handle && products.find((x) => x.handle === handle)) || products[0];
@@ -188,7 +189,7 @@ export function achatFacts(projectId: string, handle?: string | null): { title: 
     const image = p.variants.find((v) => (v.options[ci] ?? "").trim().toLowerCase() === nom.trim().toLowerCase() && v.image)?.image;
     return image ? [{ nom, teinte: hexOf(nom), image: assetUrl({ id: image }) }] : [];
   });
-  return { title: p.data.title, handle: p.handle, options, lots, image: imageOf(p), price, soldOut: p.variants.length > 0 && p.variants.every(out), coloris };
+  return { obligatoire: blocObligatoire(p.data, cents), title: p.data.title, handle: p.handle, options, lots, image: imageOf(p), price, soldOut: p.variants.length > 0 && p.variants.every(out), coloris };
 }
 
 /**
@@ -211,6 +212,8 @@ export function withTenueAchat(html: string, projectId: string, handle?: string 
   if (v) out = withTenueAchatVrai(out, v);
   // Sans les faits de vente (catalogue illisible) : ni offre datée ni fenêtre d'offre, elles ne montreraient que leur exemple.
   else if (/\sdata-tn-(?:offre-moment|fenetre-offre)\b/.test(out)) return "";
+  // Ce que la loi demande d'écrire sur la fiche (prix au kilo ou au litre, fabricant et sécurité), quand le client l'a donné.
+  if (/<section\b[^>]*\sdata-tn-achat\b/.test(out)) out = avecBlocObligatoire(out, f.obligatoire);
   // Rappel vers l'achat : le vrai nom, le vrai prix (un prix inconnu ne s'écrit pas) ; avec des packs, le bouton le dit.
   if (/\sdata-tn-rappel-achat\b/.test(out)) {
     out = out.replace(/(<b class="tn-ra-nom">)[\s\S]*?(<\/b>)/, `$1${escText(f.title)}$2`).replace(/<span class="tn-ra-prix">[\s\S]*?<\/span>/, f.price ? `<span class="tn-ra-prix">${f.price}</span>` : "");
@@ -263,12 +266,12 @@ export function venteFacts(projectId: string, handle?: string | null, now = Date
     const g = h ? products.find((x) => x.handle === h || x.data.title.trim().toLowerCase() === h.trim().toLowerCase()) : null;
     return g && g.variants[0] ? { id: g.variants[0].id, titre: g.data.title, image: imageOf(g) } : null;
   };
-  const prix = (versions.find((x) => x.disponible) ?? versions[0]).prix;
+  const prix = (versions.find((x) => x.disponible) ?? versions[0]).prix, remise = promoProuvee(o.promo, { id: p.id, prix, alimentaire: estAlimentaire(p.data) });
   return {
     titre: p.data.title, noms: p.data.options.map((x) => x.name), versions,
     packs: o.packs.map((k) => ({ quantite: k.quantite, nom: k.nom, prix: k.prixCentimes ?? Math.round(prix * k.quantite * (1 - (k.remisePct ?? 0) / 100)), populaire: !!k.populaire, cadeau: cadeau(k.cadeauHandle) })),
     seuilStock: o.seuilStock, stockDepart: o.stockDepart, delai: o.delaiLivraison,
-    promo: o.promo && o.promo.endsAt > now ? { nom: o.promo.nom ?? null, pct: o.promo.pct, fin: o.promo.endsAt, cadeau: cadeau(o.promo.cadeauHandle) } : null,
+    promo: o.promo && o.promo.endsAt > now && remise ? { nom: o.promo.nom ?? null, pct: remise.pct, fin: o.promo.endsAt, cadeau: cadeau(o.promo.cadeauHandle) } : null,
     // Moyens de paiement : le Studio n'a aucune source remplie par le client (ni fiche de l'entreprise, ni réglage) : vide, jamais un logo présumé.
     fenetre: o.fenetreOffre, paiements: [], livraison: co.shipping?.trim() || null, retours: co.returns?.trim() || null,
     // Avis : lus là où le module « vente » les range (TenueVitrine.avis) ; tant qu'il n'y a pas de source, rien.

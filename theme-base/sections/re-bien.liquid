@@ -147,10 +147,12 @@
             <p class="re-caption">Plan illustratif non contractuel</p>
           </details>
           {%- endif -%}
+          {%- unless b.sans_diagnostic.value == true -%}
           <details class="re-acc re-bien__block re-energy-box" open data-re-acc>
             <summary class="re-bien__h2">{% if b.dpe.value == blank and b.ges.value == blank %}DPE / GES à renseigner{% else %}DPE / GES{% endif %}</summary>
             {% render 're-energy', bien: b, layout: 'text' %}
           </details>
+          {%- endunless -%}
         </div>
         {%- endif -%}
 
