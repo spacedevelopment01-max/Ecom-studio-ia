@@ -12,6 +12,13 @@ export const ANGLE_IDS = [
  */
 export const SINA_ANGLE_IDS = ["sur", "emotion", "audacieux", "strategie-1", "strategie-2", "strategie-3"] as const;
 export type AngleId = (typeof ANGLE_IDS)[number] | (typeof SINA_ANGLE_IDS)[number];
+/**
+ * Un angle choisi avec SINA dit à qui l'on parle et ce que l'offre leur fait ressentir. Il se choisit AVANT que le client complète son
+ * activité : le nom définitif de son produit, ses prestations, une consigne donnée ensuite ne le périment pas (22 décembre 2026, parcours
+ * entier d'une cliente : l'étape d'après arrêtait toutes ses images, son site et ses publications). S'il change vraiment d'offre, SINA le
+ * voit et lui propose d'autres angles. Les angles de l'ancienne préparation, faits d'une recherche sur l'offre, gardent leur empreinte.
+ */
+export const angleDeSina = (angleId: string | null | undefined): boolean => (SINA_ANGLE_IDS as readonly string[]).includes(angleId ?? "");
 export type StrategySource = {
   kind: "client" | "confirmed_fact" | "dated_source" | "creative_hypothesis";
   label: string;

@@ -46,7 +46,7 @@ function assertSelectionCurrent(projectId: string, selected: Selection, prepared
   if(selected.id.startsWith("draft-"))assertStrategyPreparationCurrent(projectId,selected.id.slice(6));
   const active = activeStrategy(projectId);
   if(serviceStrategyProject(projectId)&&!selected.id.startsWith("draft-"))communicationStrategy(projectId,{strategyId:selected.id});
-  if (!strategyInputsCurrent(projectId, selected.inputDigest) || (!serviceStrategyProject(projectId) && !prepared && !selected.id.startsWith('draft-') && active?.angleId !== selected.angleId)) {
+  if (!strategyInputsCurrent(projectId, selected.inputDigest, selected.angleId) || (!serviceStrategyProject(projectId) && !prepared && !selected.id.startsWith('draft-') && active?.angleId !== selected.angleId)) {
     throw new HttpError(409, L("Vos informations ou votre angle ont changé. Revoyez l'angle dans l'onglet Angles avant toute nouvelle création. Vos contenus et vos choix sont gardés.", "Your information or your angle changed. Review the angle in the Angles tab before any new creation. Your content and choices are kept."), "strategy_inputs_stale");
   }
 }

@@ -20,6 +20,7 @@ import {
 import {
   ANGLE_IDS,
   SINA_ANGLE_IDS,
+  angleDeSina,
   type AngleId,
   type ActiveStrategy,
   type MarketingAngle,
@@ -93,7 +94,7 @@ export function communicationStrategy(projectId:string,options:{angleId?:string;
  schema();const s=options.strategyId?version(one('SELECT * FROM marketing_strategy_versions WHERE project_id=? AND id=?',projectId,options.strategyId)):options.angleId?version(one('SELECT * FROM marketing_strategy_versions WHERE project_id=? AND angle_id=? ORDER BY version DESC LIMIT 1',projectId,canonicalAngle(options.angleId))):activeStrategy(projectId);
  if(!s||!one('SELECT 1 FROM marketing_strategy_used WHERE project_id=? AND angle_id=?',projectId,s.angleId))throw new HttpError(409,'Choisissez explicitement un angle autorisé dans Stratégie avant de créer cette communication.','strategy_communication_choice_required');
  quota(projectId,s.angleId);
- if(!sameStrategyInputs(s.inputDigest,loadProject(projectId)))throw new HttpError(409,L("Vos informations ont changé depuis le choix de cet angle. Revoyez l'angle dans l'onglet Angles, puis recommencez. Rien n'est perdu.", "Your information changed since you chose this angle. Review the angle in the Angles tab, then try again. Nothing is lost."),'strategy_inputs_stale');
+ if(!angleDeSina(s.angleId)&&!sameStrategyInputs(s.inputDigest,loadProject(projectId)))throw new HttpError(409,L("Vos informations ont changé depuis le choix de cet angle. Revoyez l'angle dans l'onglet Angles, puis recommencez. Rien n'est perdu.", "Your information changed since you chose this angle. Review the angle in the Angles tab, then try again. Nothing is lost."),'strategy_inputs_stale');
  return s;
 }
 /**
@@ -117,8 +118,8 @@ export function retirerLAngle(projectId: string): void {
 export const currentStrategyInputDigest = (projectId: string): string =>
   inputDigest(loadProject(projectId));
 /** Empreinte enregistrée encore valable (règle v2 : seuls les changements de l'offre périment un angle, pas les faits). */
-export const strategyInputsCurrent = (projectId: string, stored: string | null | undefined): boolean =>
-  sameStrategyInputs(stored, loadProject(projectId));
+export const strategyInputsCurrent = (projectId: string, stored: string | null | undefined, angleId?: string | null): boolean =>
+  angleDeSina(angleId) || sameStrategyInputs(stored, loadProject(projectId));
 export function strategyContext(projectId: string): string {
   return strategyContextFor(activeStrategy(projectId));
 }
@@ -360,7 +361,7 @@ function inventory(
   target: ActiveStrategy | null = activeStrategy(projectId),
 ): StrategyContent[] {
   schema();
-  const digest = inputDigest(loadProject(projectId));
+  const digest = inputDigest(loadProject(projectId)), tient = angleDeSina(target?.angleId);
   const stamped = producedRows(projectId);
   const natives = nativeInventory(projectId);
   const nativeKeys = new Set(natives.map((c) => `${c.module}:${c.contentId}`));
@@ -402,22 +403,24 @@ function inventory(
     const review =
       target &&
       one(
-        "SELECT 1 FROM marketing_strategy_reviews r LEFT JOIN marketing_strategy_versions v ON v.id=r.strategy_id WHERE r.project_id=? AND r.module=? AND r.content_id=? AND r.input_digest=? AND r.content_fingerprint=? AND (r.strategy_id=? OR (v.angle_id=? AND v.input_digest=?))",
+        "SELECT 1 FROM marketing_strategy_reviews r LEFT JOIN marketing_strategy_versions v ON v.id=r.strategy_id WHERE r.project_id=? AND r.module=? AND r.content_id=? AND (r.input_digest=? OR ?) AND r.content_fingerprint=? AND (r.strategy_id=? OR (v.angle_id=? AND (v.input_digest=? OR ?)))",
         projectId,
         c.module,
         c.contentId,
         digest,
+        +tient,
         fingerprint,
         target.id,
         target.angleId,
         digest,
+        +tient,
       );
     const unreviewed = "unreviewed" in c && !!c.unreviewed;
     const protectedUnreviewed=c.protected||!!r?.protected||contentChanged;
     const aligned =
       !unreviewed &&
       !!target &&
-      ((!protectedUnreviewed && !!r && r.angle_id === target.angleId && r.input_digest === digest) ||
+      ((!protectedUnreviewed && !!r && r.angle_id === target.angleId && (tient || r.input_digest === digest)) ||
         !!review);
     return {
       ...c,
@@ -1170,7 +1173,7 @@ export function reviewServiceCommunication(projectId:string,module:string,conten
  if(!s){if(!contentExists(projectId,module,contentId))throw new HttpError(404,'Contenu introuvable.');recordStrategyContent(projectId,module,contentId,{strategy:null,protected:true});return;}
  if(module==='post'){
   const media=one<{media:string}>('SELECT media FROM posts WHERE project_id=? AND id=?',projectId,contentId);
-  for(const aid of json<string[]>(media?.media??'[]',[])){const asset=one<{angle_id:string|null;input_digest:string}>("SELECT angle_id,input_digest FROM marketing_strategy_contents WHERE project_id=? AND module='asset' AND content_id=?",projectId,aid);if(asset?.angle_id&&(asset.angle_id!==s.angleId||asset.input_digest!==s.inputDigest))throw new HttpError(409,'Un média dépend d’un autre angle ou d’anciennes informations. Reprenez le média de cet angle avant d’approuver.','strategy_media_unaligned');}
+  for(const aid of json<string[]>(media?.media??'[]',[])){const asset=one<{angle_id:string|null;input_digest:string}>("SELECT angle_id,input_digest FROM marketing_strategy_contents WHERE project_id=? AND module='asset' AND content_id=?",projectId,aid);if(asset?.angle_id&&(asset.angle_id!==s.angleId||!angleDeSina(s.angleId)&&asset.input_digest!==s.inputDigest))throw new HttpError(409,'Un média dépend d’un autre angle ou d’anciennes informations. Reprenez le média de cet angle avant d’approuver.','strategy_media_unaligned');}
  }
 
  if(!contentExists(projectId,module,contentId))throw new HttpError(404,'Contenu introuvable.');
@@ -1182,8 +1185,8 @@ export function reviewServiceCommunication(projectId:string,module:string,conten
 export function strategySourceCompatible(projectId:string,module:string,contentId:string,target:ActiveStrategy):boolean {
  schema();const c=one<any>('SELECT * FROM marketing_strategy_contents WHERE project_id=? AND module=? AND content_id=?',projectId,module,contentId);
  const fingerprint=contentFingerprint(projectId,module,contentId);
- if(c&&!c.protected&&c.content_fingerprint===fingerprint&&c.angle_id===target.angleId&&c.input_digest===target.inputDigest)return true;
- if(one('SELECT 1 FROM marketing_strategy_reviews r LEFT JOIN marketing_strategy_versions v ON v.id=r.strategy_id WHERE r.project_id=? AND r.module=? AND r.content_id=? AND r.input_digest=? AND r.content_fingerprint=? AND (r.strategy_id=? OR (v.angle_id=? AND v.input_digest=?))',projectId,module,contentId,target.inputDigest,fingerprint,target.id,target.angleId,target.inputDigest))return true;
+ if(c&&!c.protected&&c.content_fingerprint===fingerprint&&c.angle_id===target.angleId&&(angleDeSina(target.angleId)||c.input_digest===target.inputDigest))return true;
+ if(one('SELECT 1 FROM marketing_strategy_reviews r LEFT JOIN marketing_strategy_versions v ON v.id=r.strategy_id WHERE r.project_id=? AND r.module=? AND r.content_id=? AND (r.input_digest=? OR ?) AND r.content_fingerprint=? AND (r.strategy_id=? OR (v.angle_id=? AND (v.input_digest=? OR ?)))',projectId,module,contentId,target.inputDigest,+angleDeSina(target.angleId),fingerprint,target.id,target.angleId,target.inputDigest,+angleDeSina(target.angleId)))return true;
  if(target.id.startsWith('draft-')){
   const prep=assertStrategyPreparationCurrent(projectId,target.id.slice(6));
   const before=prep.contents.find(c=>c.module===module&&c.contentId===contentId);

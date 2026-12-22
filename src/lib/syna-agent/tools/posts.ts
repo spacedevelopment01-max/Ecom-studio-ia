@@ -20,7 +20,7 @@ import { realSocialDeps } from "../../social-v2/deps";
 import { getProduct } from "../../products/catalog";
 import { getAsset } from "../../library";
 import { pinImageAsset, type ImageBinding } from "../../image-v2/request-binding";
-import type { AngleId } from "../../marketing-strategy";
+import { reviewServiceCommunication, type AngleId } from "../../marketing-strategy";
 import type { AgentTool } from "../types";
 import { acquis, journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
 import { RefusInterne } from "../custom-theme/site-job";
@@ -206,6 +206,9 @@ const createTool: AgentTool<CreateArgs> = {
       if (planConcept) run("UPDATE posts SET brief=json_set(COALESCE(brief,'{}'),'$.planConcept',json(?)) WHERE plan_id=?", JSON.stringify(planConcept), one.planId);
       // Son produit désigné, sa vraie photo épinglée : la création de l'image la reçoit (moteur de publications).
       if (binding) run("UPDATE posts SET brief=json_set(COALESCE(brief,'{}'),'$.nativeBinding',json(?)) WHERE plan_id=?", JSON.stringify(binding), one.planId);
+      // Le client a accepté ce plan : ses publications, complétées ici, sont relues pour son angle. Sans cela, le Studio les croyait
+      // modifiées depuis leur création et refusait leur image (22 décembre 2026).
+      for (const postId of one.ids) reviewServiceCommunication(p.id, "post", postId, g.angleId === SANS_ANGLE_ID ? undefined : g.angleId);
       ids.push(...one.ids);
     }
     if (!ids.length) return { ok: false, summary: L("Aucune publication à créer.", "Nothing to create.") };

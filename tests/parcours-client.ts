@@ -220,3 +220,23 @@ export async function fauxSite(produit: string) {
   T.customPhotoDeps.unit = () => 150_000;
   return { appels, inconnues, remettre: () => { delete T.customDesignDeps.call; delete B.customBrandDeps.plan; delete B.customBrandDeps.write; delete B.customBrandDeps.photo; delete B.customBrandDeps.review; delete B.customBrandDeps.photoReview; delete B.customBrandDeps.look; delete S.shotDeps.shoot; delete G.galleryDeps.check; delete X.siteJobDeps.image; delete T.customPhotoDeps.unit; } };
 }
+
+// ------------------------------------------------------------------------------------------------ ses publications
+
+/** La stratège des contenus et son juge, joués : trois publications pour ce fauteuil. Le plan, ses contrôles et ses images passent par le vrai code. */
+export async function fauxPlanDePublications(produit: string, prix: string) {
+  const P = await import("@/lib/syna-agent/posts-plan"), demandes: string[] = [];
+  const concept = (idea: string) => ({ idea, composition: "Le fauteuil à droite, le mur calme à gauche pour le titre", framing: "Plan moyen, à hauteur d'assise", setting: "Un coin de salon, près d'une fenêtre", light: "Lumière dorée de fin d'après-midi", materials: "Tissu terracotta épais, bois clair, mur à la chaux", typography: "Les polices de la marque", effects: "aucun", rationale: "On voit l'usage tout de suite.", diversity: "Aucune image proche dans la série.", ctaStyle: "none" as const });
+  const visuel = "Photographie d'ambiance : le fauteuil en tissu terracotta posé près d'une fenêtre, un plaid clair sur l'accoudoir, un livre ouvert sur l'assise, le mur de gauche reste calme pour le titre.";
+  P.postsPlanDeps.plan = async (prompt) => {
+    demandes.push(prompt);
+    const angleId = /angleId[^«]*« ([\w-]+) »/.exec(prompt)?.[1] ?? "strategie-1", g = (x: object) => ({ angleId, hashtags: ["#fauteuil", "#coinlecture"], visual: visuel, look: "Plan moyen, tons chauds, photo d'ambiance.", product: produit, cta: "Et toi, où le poserais-tu ?", ...x });
+    return { groups: [
+      g({ subject: "produit", title: "Un fauteuil qui te garde au chaud", points: [`${produit}, ${prix}`, "Tissu terracotta épais", "Des bords qui remontent autour de toi"], caption: `Le soir, la maison se tait enfin. Tu t'assois, et les bords remontent autour de toi. ${produit}, un fauteuil en tissu terracotta, ${prix}, pour avoir un coin à soi même en appartement.`, concept: concept("Le fauteuil comme une niche où l'on se pose") }),
+      g({ subject: "conseil", title: "Un coin lecture dans un petit salon", points: ["Une fenêtre sur le côté", "Une lampe basse", "Un mur laissé vide"], caption: "Pas besoin d'une pièce en plus. Une fenêtre sur le côté, une lampe basse, un mur laissé vide : le coin est déjà là, il attend seulement qu'on s'y pose.", visual: visuel.replace("un livre ouvert", "une tasse"), look: "Plan large, lumière du matin.", cta: "Ton coin à toi, il est où ?", concept: concept("Le petit salon qui trouve sa place calme") }),
+      g({ subject: "coulisses", title: "Dans l'atelier, le tissu d'abord", points: ["Le tissu se choisit à la main", "La couture suit l'arrondi", "Les pieds se vissent en dernier"], caption: "Tout commence par le tissu : on le touche, on le plie, on regarde comment il prend la lumière. Ensuite seulement vient la forme, celle qui entoure.", visual: visuel.replace("un livre ouvert", "un carnet de croquis"), look: "Gros plan de matière, lumière de côté.", cta: "Quelle couleur ensuite, à ton avis ?", concept: concept("Le tissu avant la forme") }),
+    ] };
+  };
+  P.postsPlanDeps.judge = async () => ({ groups: [1, 2, 3].map((groupe) => ({ groupe, verdict: "garde", why: "Elle se comprend seule.", fixes: [] })), overall: "Trois publications nettes." });
+  return { demandes, remettre: () => { for (const k of ["plan", "judge", "fix"] as const) delete P.postsPlanDeps[k]; } };
+}

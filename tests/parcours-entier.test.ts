@@ -4,11 +4,22 @@
  * finie, ses angles, son activité, son site, puis vit avec le Studio. Tout passe par le vrai code et le vrai atelier de tâches ; seules
  * les réponses des intelligences artificielles sont jouées. Chaque passage d'une étape à l'autre est vérifié.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { dit, fournisseur, geste, type Script } from "./sina-cerveau-fournisseur";
-import { fausseIA, fauxSite, fr, projetDuFil, travailler } from "./parcours-client";
+import { fausseIA, fauxPlanDePublications, fauxSite, fr, projetDuFil, travailler } from "./parcours-client";
+import { campaignCopy, campaignVerdict } from "./publication-fixtures";
 
 process.env.STUDIO_SYNA_AGENT = "1";
+/** Les images de ses publications : le photographe et son relecteur, joués ; la conception, le montage et les contrôles sont le vrai code. */
+vi.mock("@/lib/social-v2/ai-post", async (vrai) => ({
+  ...(await vrai<object>()),
+  realAiPostDeps: () => ({
+    copy: (...a: unknown[]) => campaignCopy(a[0], a[1], a[2]),
+    generate: async () => { const sharp = (await import("sharp")).default, b = Buffer.alloc(270 * 338 * 3); for (let i = 0; i < b.length; i++) b[i] = (i * 37 + ((i * i) % 251)) % 255; return sharp(b, { raw: { width: 270, height: 338, channels: 3 } }).resize(1080, 1350).png().toBuffer(); },
+    review: async (_i: unknown, _r: unknown, texts: string[]) => ({ ...campaignVerdict(), person: false, anatomyOk: true, productFaithful: true, textsExact: true, legible: true, score: 9.2, transcribed: texts, issues: [], fix: "" }),
+    maxMicro: () => 100, reviewMaxMicro: () => 10, spentMicro: () => 0,
+  }),
+}));
 
 describe("le parcours entier d'un client", async () => {
   const { all, one } = await import("@/lib/db");
@@ -263,5 +274,24 @@ describe("le parcours entier d'un client", async () => {
     expect(v.parcours.delivery).toMatchObject({ versionId: expect.any(String) });
     expect(Object.entries(j().steps).filter(([, x]) => !["done", "skipped"].includes((x as any).status))).toEqual([]);
   }, 120_000);
+
+  it("ses publications : le plan, les images sur une carte, puis le calendrier", async () => {
+    const plan = await fauxPlanDePublications("Alcôve terracotta", "690 €"), pid = projetDuFil(cid)!;
+    try {
+      await dire("Prépare-moi mes publications pour Instagram. Je tutoie mes clients.", [
+        [geste("cahier_ouvrir", { etape: "communication" })],
+        [dit("Trois publications : ce que tu vends, un conseil, ton atelier."), geste("posts_plan")],
+      ]);
+      const p = await confirmer([[dit("Ton plan est là : trois publications. On fait les images ?")]]);
+      expect(p.faites.filter((x) => x.erreur)).toEqual([]);
+      expect(j().posts!.groups.map((g: any) => g.title)).toHaveLength(3);
+      await dire("Oui, fais les images", [[dit("Je les crée au format d'Instagram."), geste("posts_create", { networks: ["instagram"] })]]);
+      const c = await confirmer([[dit("Elles arrivent.")], [dit("Tes trois publications sont là.")]]);
+      expect(c.faites.filter((x) => x.erreur)).toEqual([]);
+      const posts = all<any>("SELECT id,title,caption,media,status FROM posts WHERE project_id=?", pid);
+      if (process.env.PARCOURS) console.log(JSON.stringify(posts, null, 1));
+      expect(posts).toHaveLength(3);
+    } finally { plan.remettre(); }
+  }, 240_000);
   void one;
 });

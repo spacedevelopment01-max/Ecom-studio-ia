@@ -1,4 +1,4 @@
-import type { StrategyState } from "./marketing-strategy/types";
+import { angleDeSina, type StrategyState } from "./marketing-strategy/types";
 
 /**
  * L'encadré des angles en haut d'un onglet : seulement quand il y a un vrai geste à faire, et là où il se fait. Des
@@ -12,6 +12,7 @@ export function avisAngle(s: Pick<StrategyState, "scope" | "active" | "alignment
   if (!s?.active || s.scope === "service_communication") return null;
   const nombre = s.alignment.filter((c) => c.module === "post" && c.scheduled && !c.published && !c.aligned).length;
   if (nombre && PUBLICATIONS.includes(onglet)) return { genre: "programmees", nombre };
-  if (CREATION.includes(onglet) && s.active.inputDigest !== (s.analysis.currentInputDigest ?? s.analysis.inputDigest)) return { genre: "informations" };
+  // Un angle choisi avec SINA tient quand il complète ou corrige sa fiche : rien à revoir.
+  if (CREATION.includes(onglet) && !angleDeSina(s.active.angleId) && s.active.inputDigest !== (s.analysis.currentInputDigest ?? s.analysis.inputDigest)) return { genre: "informations" };
   return null;
 }

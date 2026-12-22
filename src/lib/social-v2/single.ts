@@ -1,5 +1,5 @@
 import { withCommunicationStrategy, strategyContent, strategyStamp } from "../strategy-consumption";
-import { serviceStrategyProject, reviewServiceCommunication } from '../marketing-strategy';
+import { reviewServiceCommunication } from '../marketing-strategy';
 /**
  * Une publication à la fois (Publications › Créer une publication image / vidéo) : même moteur que le calendrier
  * (textes à partir des informations vérifiées, adaptation à chaque réseau, contrôles), pour un seul créneau.
@@ -88,9 +88,10 @@ function createOneInScope(p:Project,r:OneRequest):ReturnType<typeof createOnePos
   if (head || r.caption != null) for (const postId of ids) {
     // The explicit creation request attaches this exact client copy to its chosen communication angle.
     // Keep it protected without erasing its provenance. Publishing still requires native approval.
-    const services=serviceStrategyProject(p.id);
-    strategyContent(p.id, "post", postId, { stamp: services?strategyStamp(p.id):null, protected: true });
-    if(services)reviewServiceCommunication(p.id,'post',postId,r.angleId);
+    // Une boutique aussi : sans cela, une publication écrite par le client avec son angle du moment était refusée à la création de son
+    // image (« relève d'un ancien angle », 22 décembre 2026).
+    strategyContent(p.id, "post", postId, { stamp: strategyStamp(p.id), protected: true });
+    reviewServiceCommunication(p.id,'post',postId,r.angleId);
   }
   return { planId: res.planId, ids, warnings: res.warnings };
 }

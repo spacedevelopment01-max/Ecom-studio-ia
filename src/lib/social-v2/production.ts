@@ -5,6 +5,7 @@ import{matchesPostAspect,postVisualAspect}from './post-aspect';
 import {nativeSocialSubject}from './native-subject';
 import {loadProject}from '../projects';
 import { assertContentAlignment } from "../marketing-strategy";
+import { angleDeSina } from "../marketing-strategy/types";
 import { contentStrategy, withCommunicationStrategy, strategyContent } from "../strategy-consumption";
 /**
  * NIVEAU 2 — PRODUCTION (progressive, par lots) : médias des publications choisies.
@@ -272,5 +273,5 @@ export const nextPosts = (projectId: string, n: number) => all<{ id: string }>("
 
 function mediaAngleMatches(asset:Asset,projectId:string,selected:NonNullable<ReturnType<typeof contentStrategy>>){
  const row=all<{angle_id:string;input_digest:string}>("SELECT angle_id,input_digest FROM marketing_strategy_contents WHERE project_id=? AND module='asset' AND content_id=?",projectId,asset.id)[0];
- return row?.angle_id===selected.angleId&&row.input_digest===selected.inputDigest;
+ return row?.angle_id===selected.angleId&&(angleDeSina(selected.angleId)||row.input_digest===selected.inputDigest);
 }
