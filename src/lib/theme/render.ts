@@ -808,6 +808,9 @@ export function routeFor(spec: ThemeSpec, pathname: string, search: URLSearchPar
   }
   m = p.match(/^\/policies\/([^/]+)$/);
   if (m) return { template: "page", status: 200, handle: `policy:${m[1]}` };
+  // Les vrais articles du client (contenus/articles.ts) : une adresse inconnue n'affiche jamais une page vide.
+  m = p.match(/^\/blogs\/[^/]+\/([^/]+)$/);
+  if (m && spec.store.articles) return spec.store.articles.some((a) => a.handle === m![1]) ? { template: "article", status: 200, handle: m[1] } : { template: "404", status: 404 };
   if (p.startsWith("/blogs")) return { template: p.split("/").length > 3 ? "article" : "blog", status: 200 };
   if (p === "/password") return { template: "password", status: 200 };
   return { template: "404", status: 404 };
@@ -872,7 +875,19 @@ export async function renderPage(opts: PreviewOptions, pathname: string, search:
     // Description propre de la collection quand elle existe (sinon la description du produit principal, comme avant).
     seoDescription = String(store.collection.description ?? "").replace(/<[^>]+>/g, " ").trim() || null;
   }
-  else if (tplKey === "404") pageTitle = pick(lang, "Page introuvable", "Page not found");
+  const articles = (opts.spec.store.articles ?? []).map((a) => ({
+    id: a.id, title: a.title, handle: a.handle, url: `${opts.base}/blogs/journal/${a.handle}`, image: a.image ? `${opts.base}/assets/${a.image}` : null, published_at: new Date(a.publishedAt).toISOString(), created_at: new Date(a.publishedAt).toISOString(),
+    author: opts.spec.store.shopName, tags: a.tags, excerpt: a.excerpt, excerpt_or_content: a.excerpt || a.content, content: a.content, comments_enabled: false, comments: [], comments_count: 0,
+  }));
+  const blog = { id: 1, title: "Journal", handle: "journal", articles, articles_count: articles.length, all_tags: [...new Set(articles.flatMap((a) => a.tags))], url: `${opts.base}/blogs/journal` };
+  const article = tplKey === "article" ? articles.find((a) => a.handle === route.handle) ?? null : null;
+  if (tplKey === "blog" && articles.length) pageTitle = `${blog.title} | ${opts.spec.store.shopName}`;
+  if (article) {
+    const seo = opts.spec.store.articles!.find((a) => a.handle === route.handle)!.seo;
+    pageTitle = seo.title || article.title;
+    seoDescription = seo.description || article.excerpt || null;
+  }
+  if (tplKey === "404") pageTitle = pick(lang, "Page introuvable", "Page not found");
 
   const q = route.search ?? "";
   const results = q ? store.products.filter((p: any) => `${p.title} ${p.description}`.toLowerCase().includes(q.toLowerCase())).map((p: any) => ({ ...p, object_type: "product" })) : [];
@@ -892,10 +907,10 @@ export async function renderPage(opts: PreviewOptions, pathname: string, search:
     cart: store.cart,
     page,
     metaobject,
-    blog: { title: "Journal", articles: [], url: `${opts.base}/blogs/journal` },
+    blog,
     // Articles « Exemple » pour l'aperçu du studio uniquement (section featured-blog) ; jamais dans le thème exporté.
-    blogs: opts.publicOrigin ? {} : sampleBlogs(opts.spec, opts.base, lang),
-    article: null,
+    blogs: articles.length ? { news: blog, journal: blog } : opts.publicOrigin ? {} : sampleBlogs(opts.spec, opts.base, lang),
+    article,
     search: { performed: !!q, terms: q, results, results_count: results.length },
     recommendations: { performed: store.recommendations.length > 0, products: store.recommendations, products_count: store.recommendations.length },
     all_products: Object.fromEntries(store.products.map((p: any) => [p.handle, p])),

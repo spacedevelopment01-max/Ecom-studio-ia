@@ -15,7 +15,7 @@ import { loadProject, remember, saveBrand } from "../../projects";
 import { localBrand } from "../../engine/local";
 import type { Brand } from "../../project-types";
 import type { AgentTool, ToolContext } from "../types";
-import { journeyOf, planchesCachees, planchesIncompletes, setStep, updateJourney, type Journey } from "../journey";
+import { acquis, journeyOf, planchesCachees, planchesIncompletes, setStep, updateJourney, type Journey } from "../journey";
 import { fontFamily, type Identity } from "../identities";
 import { devisDeLaRecherche, devisDesFinalisations } from "../logo-graphistes";
 import { lancerLesPlanches, LOGO_GRAPHISTES_JOB } from "../logo-graphistes-tache";
@@ -353,7 +353,7 @@ const proposeTool: AgentTool<ProposeArgs> = {
     const commence = entiere(a) ? dejaCommence(j0) : null;
     if (commence) throw new RefusInterne(commence);
     // Vérifié avant la carte : un accord donné ne doit jamais être refusé après coup (22 décembre 2026).
-    if (j0.steps[0]?.status !== "done") throw new RefusInterne(ETAPE_0_OUVERTE);
+    if (!acquis(j0, 0)) throw new RefusInterne(ETAPE_0_OUVERTE);
     const w = chainWork(ctx, a);
     return { ...proposalQuote(w), label: a?.recommencer ? L(`tout reprendre à zéro : ${w.count} identités de marque, avec d'autres noms et d'autres logos`, "starting over with new names and logos") : w.routes === w.count ? `${w.count} identités de marque` : `${w.routes} identité${w.routes > 1 ? "s" : ""} de marque à refaire` };
   },
@@ -361,7 +361,7 @@ const proposeTool: AgentTool<ProposeArgs> = {
     project(ctx);
     if (a.relancer) return relanceMarque(ctx);
     const j = journeyOf(ctx.conversationId);
-    if (j.steps[0]?.status !== "done") return { ok: false, summary: L("L'étape 0 (questions de départ) n'est pas encore validée : termine-la d'abord.", "Step 0 is not validated yet.") };
+    if (!acquis(j, 0)) return { ok: false, summary: L("L'étape 0 (questions de départ) n'est pas encore validée : termine-la d'abord.", "Step 0 is not validated yet.") };
     const autres = autresNoms(j, a);
     if (autres) return chercherDAutresNoms(ctx, j, a, autres);
     const suite = entiere(a) ? suiteDeSesChoix(j) : null, commence = entiere(a) && !suite ? dejaCommence(j) : null;

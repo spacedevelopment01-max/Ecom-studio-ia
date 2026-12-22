@@ -115,7 +115,7 @@ export function assertCampaignSlot(_user: User | null, projectId: string) {
   assertAdvertising(projectId);
   const max = PLANS[plan].campaigns;
   const n = one<{ n: number }>("SELECT COUNT(*) n FROM campaigns WHERE project_id = ? AND created_at >= ?", projectId, debutDuMoisDuForfait(projectId))!.n;
-  if (n >= max) throw new HttpError(402, L(`Ton forfait ${name(plan)} comprend ${max} campagne${max > 1 ? "s" : ""} préparée${max > 1 ? "s" : ""} par mois : elles reviennent au début du mois prochain du forfait.`, `Your ${name(plan)} plan includes ${max} campaign${max > 1 ? "s" : ""} prepared per month: they come back at the start of the plan's next month.`), "plan_campaigns");
+  if (n >= max) throw new HttpError(402, L(`Le forfait ${name(plan)} comprend ${max} campagne${max > 1 ? "s" : ""} préparée${max > 1 ? "s" : ""} par mois : elles reviennent au début du mois prochain du forfait. D'ici là, ajoutez votre création à une campagne déjà ouverte : Publicités, Campagnes, puis « Ouvrir ».`, `Your ${name(plan)} plan includes ${max} campaign${max > 1 ? "s" : ""} prepared per month: they come back at the start of the plan's next month. Until then, add your creation to a campaign you already have: Ads, Campaigns, then “Open”.`), "plan_campaigns");
 }
 
 /**

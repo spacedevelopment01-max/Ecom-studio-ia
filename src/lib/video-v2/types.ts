@@ -181,8 +181,10 @@ export type Clip = {
   /** Calques posés par-dessus (titres, pastilles, logo) — calques de l'éditeur publicitaire, en pixels vidéo. */
   overlays: Layer[];
   transitionIn: { kind: Transition; durationS: number };
-  /** Plan généré par l'IA (vidéo, personnage) : la mention « générée par IA » reste au choix du client (jamais imposée). */
+  /** Plan généré par l'IA. Sans personne créée, la mention « générée par IA » reste au choix du client. */
   generated?: boolean;
+  /** Le plan montre une personne CRÉÉE par l'IA : la mention est alors obligatoire (loi, depuis le 2 août 2026). */
+  personneCreee?: boolean;
   /** Modifié par le client : jamais écrasé par une régénération. */
   userEdited?: boolean;
 };

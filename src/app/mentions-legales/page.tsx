@@ -19,7 +19,7 @@ export default async function Page() {
           <h2>Website publisher</h2>
           <p>The {COMPANY.brand} website and studio are published by <strong>{COMPANY.legalName}</strong>, {COMPANY.legalForm}, with its registered office at {COMPANY.address}.</p>
           <p>Registration: {COMPANY.registration}. VAT: {COMPANY.vat}.</p>
-          <p>Publication director: {COMPANY.director}. Contact: {COMPANY.email}.</p>
+          <p>Publication director: {COMPANY.director}. Contact: {COMPANY.email}, {COMPANY.phone}.</p>
         </section>
         <section>
           <h2>Hosting</h2>
@@ -43,7 +43,7 @@ export default async function Page() {
         <h2>Éditeur du site</h2>
         <p>Le site et le studio {COMPANY.brand} sont édités par <strong>{COMPANY.legalName}</strong>, {COMPANY.legalForm}, dont le siège est situé {COMPANY.address}.</p>
         <p>Immatriculation : {COMPANY.registration}. TVA : {COMPANY.vat}.</p>
-        <p>Directeur de la publication : {COMPANY.director}. Contact : {COMPANY.email}.</p>
+        <p>Directeur de la publication : {COMPANY.director}. Contact : {COMPANY.email}, {COMPANY.phone}.</p>
       </section>
       <section>
         <h2>Hébergement</h2>

@@ -24,7 +24,7 @@ export function BrandPropagationCard() {
   const budget = useBudgetPct();
   const items = data?.items ?? [];
   if (!items.length && !result) return null;
-  const CH: Record<string, Bi> = { identity: { fr: "direction complète", en: "complete direction" }, name: { fr: "nom", en: "name" }, palette: { fr: "couleurs", en: "colours" }, fonts: { fr: "typographies", en: "fonts" }, logo: { fr: "logo", en: "logo" } };
+  const CH: Record<string, Bi> = { identity: { fr: "tout le style", en: "complete direction" }, name: { fr: "nom", en: "name" }, palette: { fr: "couleurs", en: "colours" }, fonts: { fr: "polices", en: "fonts" }, logo: { fr: "logo", en: "logo" } };
   // Payant (visuel fait par l'IA) : jamais coché d'office, le client choisit en voyant le prix.
   const isOn = (it: Item) => picked[it.key] ?? (it.updatable && !it.userEdited && !it.paidMicro);
   const paidTotal = items.filter((it) => it.paidMicro && isOn(it)).reduce((n, it) => n + (it.paidMicro ?? 0), 0);
@@ -36,7 +36,7 @@ export function BrandPropagationCard() {
       const r = await api<{ updated: { key: string; detail: string }[]; skipped: { key: string; reason: string }[] }>(`/api/projects/${id}/brand/impact`, { body: { keys, includeEdited, approvedPaidMicro: paidTotal || null } });
       setResult(r);
       setPicked({});
-      toast("ok", t(`${r.updated.length} création(s) mise(s) à jour (nouvelle version, l'ancienne reste disponible).`, `${r.updated.length} creation(s) updated (new version, the previous one stays available).`));
+      toast("ok", t(`${r.updated.length > 1 ? `${r.updated.length} créations mises à jour` : r.updated.length ? "Une création mise à jour" : "Rien n'a changé"}. L'ancienne version reste disponible.`, `${r.updated.length} creation(s) updated (new version, the previous one stays available).`));
       reload();
       reloadProject();
     } catch (e) {
@@ -47,7 +47,7 @@ export function BrandPropagationCard() {
   }
   return (
     <Card className="p-5 sm:p-7" data-testid="brand-propagation">
-      <SectionTitle title={t("Votre identité a changé", "Your identity has changed")}>{t("Ces créations utilisent encore l'ancienne identité. Cochez celles à mettre à jour : une nouvelle version est créée et l'ancienne reste disponible. C'est gratuit, sauf pour les visuels faits par l'IA (prix affiché, jamais cochés d'office). Vos créations modifiées à la main ne sont pas touchées, sauf si vous le demandez.", "These creations still use the previous identity. Tick the ones to update: a new version is created and the previous one stays available. It's free, except for AI-made visuals (price shown, never ticked by default). Creations you edited by hand are left alone unless you ask.")}</SectionTitle>
+      <SectionTitle title={t("Ta marque a changé", "Your brand has changed")}>{t("Ces créations utilisent encore l'ancienne identité. Cochez celles à mettre à jour : une nouvelle version est créée et l'ancienne reste disponible. C'est gratuit, sauf pour les visuels faits par l'IA (prix affiché, jamais cochés d'office). Vos créations modifiées à la main ne sont pas touchées, sauf si vous le demandez.", "These creations still use the previous identity. Tick the ones to update: a new version is created and the previous one stays available. It's free, except for AI-made visuals (price shown, never ticked by default). Creations you edited by hand are left alone unless you ask.")}</SectionTitle>
       <ul className="grid gap-1.5">
         {items.map((it) => (
           <li key={it.key} className="flex items-start gap-3 rounded-xl border border-line px-3 py-2 text-sm">
@@ -56,9 +56,9 @@ export function BrandPropagationCard() {
               <span className="font-medium break-words">{it.label}</span>
               <span className="mt-0.5 block text-xs text-muted">
                 {t("Change :", "Changes:")} {it.changes.map((c) => t(CH[c]?.fr ?? c, CH[c]?.en ?? c)).join(", ")}
-                {it.userEdited && <> · {t("modifiée par vous", "edited by you")}</>}
+                {it.userEdited && <> · {t("modifiée par toi", "edited by you")}</>}
                 {it.reapproval && <> · {t("demandera une nouvelle approbation", "will need approving again")}</>}
-                {!it.updatable && <> · {t("à reprendre dans l'éditeur", "to redo in the editor")}</>}
+                {!it.updatable && <> · {t("à demander à SINA", "to ask SINA")}</>}
                 {it.paidMicro ? <> · {t(`payant : ${budget.label(it.paidMicro)}`, `paid: ${budget.label(it.paidMicro)}`)}</> : null}
               </span>
             </span>

@@ -25,6 +25,7 @@ import { schedulePosts, setPlanPaused, unschedule } from "@/lib/social-v2/schedu
 import { checkPost, varietyReport } from "@/lib/social-v2/quality";
 import { socialStats } from "@/lib/social-v2/analytics";
 import { AUTOMATION_KINDS, createAutomation, listAutomations, setAutomationStatus } from "@/lib/social-v2/automations";
+import { creerSoiMeme } from "@/lib/social-v2/soi-meme";
 import { postViewV2 } from "@/lib/social-v2/view";
 import { createOnePost, produceParams, quoteOne } from "@/lib/social-v2/single";
 import { getAsset } from "@/lib/library";
@@ -113,6 +114,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       z.object({ action: z.literal("resume"), planId: z.string().max(80) }),
       z.object({ action: z.literal("edit"), text: z.string().min(3).max(600), confirm: z.boolean().optional(), maxCostEur: z.number().min(0).max(20).optional(), maxCostPct: z.number().min(0).max(100).optional(), planId: z.string().max(80).optional(), /** Retouche IA : coût vu et accepté par le client, en % du budget IA du mois. */ approvedPct: z.number().min(0).max(1000).optional() }),
       z.object({ action: z.literal("automation"), kind: z.enum(AUTOMATION_KINDS), config: z.record(z.string(), z.unknown()).optional() }),
+      z.object({ action: z.literal("soi_meme"), cle: z.string().regex(/^[a-z0-9]{16,32}$/), networks: z.array(z.enum(PLATFORMS)).min(1).max(6), title: z.string().max(200).default(""), caption: z.string().max(12000).default(""), hashtags: z.string().max(500).default(""), link: z.string().max(500).nullable().default(null), media: z.array(z.string().max(64)).max(10).default([]), at: z.number().finite().nullable().default(null), brouillon: z.boolean().default(false) }),
       z.object({ action: z.literal("quote_one"), kind: z.enum(["image", "carousel", "video"]), mode: z.enum(["free", "ai_image", "ai_post", "ai_video"]), networks: z.number().int().min(1).max(6), pages:z.number().int().min(1).max(10).optional() }),
       z.object({
         action: z.literal("create_one"),
@@ -203,6 +205,10 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     case "automation":
       requirePlan(user, p.id);
       return ok({ id: createAutomation(p.id, b.kind, b.config ?? {}) });
+    case "soi_meme":
+      // Écrite par le client, avec ses photos : aucune IA, aucune dépense.
+      requirePlan(user, p.id);
+      return ok(creerSoiMeme(p, user.id, b));
     case "quote_one":
     {
       // Devis au coût probable (un essai), montré en % du budget IA du mois ; jamais en euros.

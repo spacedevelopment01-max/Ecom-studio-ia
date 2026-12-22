@@ -1,5 +1,5 @@
 /** Ce que ce projet permet à SINA, lu une seule fois pour tout le nouveau cerveau (22 décembre 2026). */
-import { journeyOf } from "../journey";
+import { horsDuChemin, journeyOf } from "../journey";
 import { loadMockupSet } from "../mockup-code/mockup-set";
 import type { ToolScope } from "../registry";
 
@@ -10,5 +10,5 @@ import type { ToolScope } from "../registry";
 export function porteeDuFil(cid: string, projectId: string | null, o: { discussion?: boolean } = {}): ToolScope {
   const j = journeyOf(cid);
   const legacyMockups = projectId ? (() => { try { return !!loadMockupSet(projectId); } catch { return false; } })() : false;
-  return { ...(o.discussion ? { discussion: true } : {}), inJourney: !j.outside && !j.delivery, legacyMockups, natif: true };
+  return { ...(o.discussion ? { discussion: true } : {}), inJourney: !horsDuChemin(j) && !j.delivery, legacyMockups, natif: true };
 }

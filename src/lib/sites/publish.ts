@@ -14,6 +14,7 @@ import { L } from "../i18n-server";
 import { currentTheme, loadProject } from "../projects";
 import { requirePlan } from "../plan-gates";
 import { withContenus } from "../contenus";
+import { CHEMIN_DU_JOURNAL, withArticles } from "../contenus/articles";
 import { carteChangedSince } from "../contenus/carte";
 import { realisationsChangedSince } from "../contenus/realisations";
 import { compileTheme, importedBinary, themeAssetBinary, themeFingerprint } from "../theme/compile";
@@ -30,7 +31,7 @@ export const LIMITS = { pages: 80, bytes: 250 * 1024 * 1024 };
 /** Fiches de contenus métier (biens…) : comptées à part, une agence pouvant avoir des centaines de biens (#239). */
 export const DETAIL_LIMIT = 600;
 /** Fiches (biens, réalisations) : comptées à part de la limite des pages du site. */
-const isDetail = (pathname: string) => /^\/pages\/(?:bien\/|realisation-)/.test(pathname);
+const isDetail = (pathname: string) => /^\/pages\/(?:bien\/|realisation-)|^\/blogs\/[^/]+\/./.test(pathname);
 /** Chemins jamais publiés comme pages : boutique, compte, recherche, envoi de formulaire. */
 const SKIPPED = /^\/(cart|account|checkout|search|password|contact$|collections\/all|products\/?)/;
 /** Textes laissés à compléter : un site public ne les montre jamais. */
@@ -77,7 +78,7 @@ export async function renderSite(spec: ThemeSpec, origin: string): Promise<Rende
   const files = compileTheme(spec);
   const opts = { spec, base: "", files, cart: [], publicOrigin: origin };
   const pages = new Map<string, string>();
-  const queue = ["/", ...spec.store.pages.map((p) => `/pages/${p.handle}`), ...spec.store.policies.map((p) => `/policies/${p.handle}`)];
+  const queue = ["/", ...spec.store.pages.map((p) => `/pages/${p.handle}`), ...spec.store.policies.map((p) => `/policies/${p.handle}`), ...(spec.store.articles?.length ? [CHEMIN_DU_JOURNAL, ...spec.store.articles.map((a) => `${CHEMIN_DU_JOURNAL}/${a.handle}`)] : [])];
   const seen = new Set<string>();
   while (queue.length) {
     const pathname = queue.shift()!;
@@ -136,13 +137,13 @@ export function contentBlockers(spec: ThemeSpec): string[] {
   const demo = biens.filter((b) => b.demo);
   // Classes DPE et GES obligatoires dans une annonce de vente ou de location (un terrain n'en a pas) : la fiche
   // afficherait « à renseigner » au public. Raison par bien (référence, titre), plus claire qu'un refus de page.
-  const energy = biens.filter((b) => b.type !== "terrain" && (!b.dpe || !b.ges)).map((b) => L(`Bien ${b.ref} « ${b.title} » : classes DPE et GES à renseigner dans l'onglet Biens (obligatoires dans une annonce de vente ou de location).`, `Property ${b.ref} “${b.title}”: enter the DPE and GES energy classes in the Properties tab (required in a sale or rental listing).`));
+  const energy = biens.filter((b) => b.type !== "terrain" && !b.sansDiagnostic && (!b.dpe || !b.ges)).map((b) => L(`Bien ${b.ref} « ${b.title} » : classes DPE et GES à renseigner dans l'onglet Biens (obligatoires dans une annonce de vente ou de location).`, `Property ${b.ref} “${b.title}”: enter the DPE and GES energy classes in the Properties tab (required in a sale or rental listing).`));
   return [...energy, ...(demo.length ? [L(`${demo.length} bien(s) de démonstration sont visibles (${demo.slice(0, 3).map((b) => b.ref).join(", ")}${demo.length > 3 ? "…" : ""}) : archivez-les ou remplacez-les par vos biens avant de publier.`, `${demo.length} demonstration propert(ies) are visible (${demo.slice(0, 3).map((b) => b.ref).join(", ")}${demo.length > 3 ? "…" : ""}): archive or replace them with your own before publishing.`)] : [])];
 }
 
 /** Fiches déjà expliquées par une raison « par bien » : pas de second refus, moins clair, pour la même page. */
 export function contentPagesWithReasons(spec: ThemeSpec): Set<string> {
-  return new Set((spec.store.biens ?? []).filter((b) => b.type !== "terrain" && (!b.dpe || !b.ges)).map((b) => `/pages/bien/${b.handle}`));
+  return new Set((spec.store.biens ?? []).filter((b) => b.type !== "terrain" && !b.sansDiagnostic && (!b.dpe || !b.ges)).map((b) => `/pages/bien/${b.handle}`));
 }
 
 /** Empreinte du contenu publié : même calcul à la publication et pour savoir si le site en ligne est à jour. */
@@ -238,7 +239,7 @@ export async function publishSite(projectId: string, userId: string): Promise<Pu
   if (!cur) throw new HttpError(409, L("Créez d'abord le site dans l'onglet Site.", "Create the site in the Site tab first."), "no_site");
   const address = defaultStudioAddress(projectId, p.brand?.name || p.name);
   const origin = `${process.env.SITES_SCHEME === "http" ? "http" : "https"}://${address.hostname}${process.env.SITES_PORT ? `:${process.env.SITES_PORT}` : ""}`;
-  const spec = withContenus(cur.spec as ThemeSpec, projectId);
+  const spec = withContenus(withArticles(cur.spec as ThemeSpec, projectId), projectId);
   const rendered = await renderSite(spec, origin);
   const reasons = [...bookingBlockers(projectId, spec), ...contentBlockers(spec), ...publishBlockers(rendered, contentPagesWithReasons(spec))];
   if (reasons.length) throw new PublishBlocked(reasons);
@@ -263,7 +264,7 @@ export function siteFreshness(projectId: string): { live: boolean; upToDate: boo
   const live = livePublication(projectId);
   const cur = currentTheme(projectId);
   if (!live || !cur) return { live: !!live, upToDate: true, themeChanged: false, changedBiens: 0, changedCarte: 0, changedRealisations: 0 };
-  const spec = withContenus(cur.spec as ThemeSpec, projectId);
+  const spec = withContenus(withArticles(cur.spec as ThemeSpec, projectId), projectId);
   const changedBiens = all<{ n: number }>("SELECT COUNT(*) n FROM biens WHERE project_id = ? AND updated_at > ?", projectId, live.created_at)[0]?.n ?? 0;
   return { live: true, upToDate: siteHash(spec) === live.spec_hash, themeChanged: cur.version.id !== live.theme_version_id, changedBiens, changedCarte: carteChangedSince(projectId, live.created_at), changedRealisations: realisationsChangedSince(projectId, live.created_at) };
 }

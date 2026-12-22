@@ -49,7 +49,7 @@ describe("poser une création là où le client la veut", () => {
     expect(post.status).toBe("review");
     expect(json(post.media, [])).toEqual([c.asset.id]);
     expect(post.caption).toBe("");
-    expect(j.lien).toBe(`/studio/${f.pid}/publications`);
+    expect(j.lien).toBe(`/studio/${f.pid}/publications?post=${j.postId}`);
     expect((await (await f.poser({ creationId: c.id, cible: "publication" })).json())).toMatchObject({ postId: j.postId, deja: true });
     expect(mesCreations(f.pid).find((x) => x.id === c.id)).toMatchObject({ servie: true, usages: ["post"] });
   });

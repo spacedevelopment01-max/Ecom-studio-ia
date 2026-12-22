@@ -198,6 +198,12 @@ async function loop() {
   } catch (e) {
     logError("worker:secrets", e);
   }
+  try {
+    const ranges = (await import("../src/lib/library")).rangerLesAnciensFichiers();
+    if (ranges) console.log(`[worker] ${ranges} fichier(s) rangé(s) dans leurs dossiers`);
+  } catch (e) {
+    logError("worker:fichiers", e);
+  }
   console.log(`[worker] démarré (${WORKER_ID}, ${CONCURRENCY} tâche(s) en parallèle)`);
   await tick();
   let lastTick = Date.now();

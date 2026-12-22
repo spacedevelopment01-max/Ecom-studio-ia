@@ -30,7 +30,8 @@ import { deliveryBlocker } from "../site-checks";
 import { SiteCapReached } from "../../ai/site-cap";
 import { CostCapReached } from "../../ai/trace";
 import { jobSpentMicro } from "../budget";
-import { etapeDesAnglesPassee, journeyOf, setStep, updateJourney } from "../journey";
+import { activityGaps, activityPlan } from "../activity";
+import { acquis, etapeDesAnglesPassee, horsDuChemin, journeyOf, setStep, updateJourney } from "../journey";
 import type { AgentTool, CostEstimate, ToolContext } from "../types";
 import { project } from "../tools/common";
 import { clientImages, photothequeDe, photothequeDeLaPlanche, sectionSkeleton, type PhotoReprise, productSlotSection, COPY_REVIEW_CAP_MICRO, MAX_COPY_FIXES, MAX_PHOTO_FIXES, PHOTO_REVIEW_CAP_MICRO, runCustomBrandJob, SECTION_TEXT_CAP_MICRO, SITE_PLAN_CAP_MICRO, type CustomBrandPayload } from "./brand";
@@ -307,7 +308,12 @@ export const siteCreateTool: AgentTool<CreateArgs> = {
     const j = journeyOf(ctx.conversationId);
     // L'angle choisi, ou le choix de ne pas en faire : le site se fait alors sur sa marque et sa fiche (méthode retenue).
     if (!etapeDesAnglesPassee(j)) return { ok: false, summary: L("L'angle doit être choisi avant le site (ou ton choix de ne pas en faire).", "Choose the angle first.") };
-    if (j.steps[5]?.status !== "done") return { ok: false, summary: L("L'activité (produits ou prestations, coordonnées) doit être validée avant le site.", "Validate the activity first."), hint: "Finis d'abord l'étape de l'activité avec le client." };
+    if (!acquis(j, 5)) return { ok: false, summary: L("L'activité (produits ou prestations, coordonnées) doit être validée avant le site.", "Validate the activity first."), hint: "Finis d'abord l'étape de l'activité avec le client." };
+    // Un projet qui existait avant elle n'a pas franchi ces étapes : ce dont le site a besoin se vérifie sur le projet lui-même.
+    if (horsDuChemin(j) && j.steps[5]?.status !== "done") {
+      const manque = [...(p.brand?.name ? [] : ["sa marque (nom, logo, couleurs) : identity.propose, ou brand.save s'il l'a déjà"]), ...activityGaps(activityPlan(p.id, j))];
+      if (manque.length) return { ok: false, internal: true, summary: `Avant de créer son site, il manque : ${manque.join(" ; ")}. Règle-le avec lui (activity.plan, activity.company, catalogue.create, services.profile), puis relance.` };
+    }
     if (pendingJob(p.id, SINA_SITE_JOB)) return { ok: false, summary: L("Ton site est déjà en cours de création : attends-le.", "Your site is already being created.") };
     const refus = refusPreuves(ctx) ?? refusPhotosProduits(ctx) ?? refusRefaire(ctx, a.refaire);
     if (refus) return { ok: false, internal: true, summary: refus };
@@ -577,7 +583,7 @@ export async function runSinaSiteJob(ctx: JobContext) {
     report.pret = false;
     report.aCompleter.unshift(blocker);
   }
-  try { updateJourney(a.conversationId, (x) => { if (strict) x.siteReviewPending = blocker ?? undefined; x.site = { report, at: Date.now(), comparaison: !x.outside && compatible(t), ...(a.reviewRev === t.rev && prior?.choix ? { choix: prior.choix } : {}), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
+  try { updateJourney(a.conversationId, (x) => { if (strict) x.siteReviewPending = blocker ?? undefined; x.site = { report, at: Date.now(), comparaison: !horsDuChemin(x) && compatible(t), ...(a.reviewRev === t.rev && prior?.choix ? { choix: prior.choix } : {}), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
   if (blocker) notify(p.userId, p.id, L("Site en brouillon", "Website draft"), blocker, "warning");
   else if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : SINA t'explique dans la conversation.", "It still looks too much like another Studio site: SINA explains."), "warning");
   else notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L("SINA te le montre dans la conversation.", "SINA shows it in the conversation."), "success");

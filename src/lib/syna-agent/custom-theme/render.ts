@@ -5,6 +5,8 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
  * vraies données de son produit. Dans le Studio, un outil permet au client de DÉSIGNER un élément (titre, texte, bouton,
  * image, section) : SINA reçoit sa désignation et ne modifie que lui. Gratuit, sans IA.
  */
+import { ficheLegale } from "../../sites/fiche-legale";
+import { avecResiliation } from "../../sites/resiliation";
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
 import { avecRendezVous, lienRdv } from "../../agenda";
 import fs from "node:fs";
@@ -19,10 +21,10 @@ import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, type
 import { companyOf } from "../activity";
 import { buyBlockData, withRealBuyBlock, withTenueAchat } from "./buy-block";
 import { authenticSection, DEMO_BRANDS, LIBRARY_DIR, sectionLibrary, sectionTraits, withBrandName, withoutExamplePhotos, withoutMissingPhotos } from "./library";
-import { allSections, drawerOf, hasCoque, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
+import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
 import { TENUE_FILES, listedProducts, markMissing, withoutExampleProducts, withTextesLongs, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenueBuyBlock, withTenuePrestations, withTenueProducts, type TenueBuy, type TenuePrestation, type TenueProduct } from "./tenue";
 import { productPageKey, withMenu, type MenuProduct } from "./menu";
-import { tenueMetiers, tenueVitrine, withTenueSite, withVenteArrivee, type TenueSite } from "./tenue-data";
+import { articlesEnAttente, tenueMetiers, tenueVitrine, withTenueSite, withVenteArrivee, type TenueSite } from "./tenue-data";
 import { factLine } from "../activity";
 import { reglagesAttrs, reglagesDePage, signeDe, signeSurPage } from "./signatures";
 
@@ -243,6 +245,18 @@ body{margin:0;background:#E7E3DC}
 .ctw-note{position:fixed;left:12px;bottom:12px;z-index:2147483000;max-width:min(560px,calc(100% - 24px));font:500 12px/1.35 system-ui,sans-serif;background:rgba(20,18,16,.88);color:#fff;padding:8px 12px;border-radius:12px;pointer-events:none}
 `;
 
+/**
+ * Les gestes du site d'exemple : un lien « # » ne remonte pas la page, un formulaire ne recharge pas l'aperçu, une carte du
+ * journal ouvre son article. Les attributs « onclick » de la bibliothèque sont retirés de la page servie, que le navigateur
+ * refuse d'ailleurs d'exécuter (règle de sécurité de l'aperçu).
+ */
+const GESTES_JS = `(function(){
+  addEventListener("click",function(e){var c=e.target.closest&&e.target.closest("[data-tn-articles] .tn-art");if(c&&!window.ctPicking){var n=[].indexOf.call(c.parentNode.children,c),t=document.querySelector('template[data-tb-art="'+n+'"]');if(t){var r=document.querySelector("[data-tn-article] .tn-retour");while(r&&r.nextSibling)r.nextSibling.remove();if(r)r.after(t.content.cloneNode(true))}}
+    var a=e.target.closest&&e.target.closest("[data-tb-rien]");if(a&&a.tagName!=="FORM")e.preventDefault()},true);
+  addEventListener("submit",function(e){if(e.target.closest("[data-tb-rien]"))e.preventDefault()},true);
+})();`;
+const sansGestesEcrits = (html: string) => html.replace(/\son(?:click|submit)="return false;?"/g, " data-tb-rien");
+
 /** Panier du site : chaque « Ajouter » d'une section met à jour le compteur de l'en-tête (aperçu). */
 const CART_JS = `(function(){
   // Panier du site : chaque « Ajouter » de n'importe quelle section met à jour le compteur de l'en-tête (démonstration)
@@ -401,6 +415,8 @@ const PICK_JS = `(function(){
   /* Un mot isolé (titre découpé pour son animation, mot en couleur) désigne le titre, le texte ou le bouton entier. */
   function target(e){var tp=e.target.closest&&e.target.closest(".tn-ta-photo");if(tp&&tp.closest("[data-ct]"))return tp; /* « Ta photo ici » se désigne comme une photo */
     var t=e.target.closest&&e.target.closest(SEL);if(!t)return null;if(!t.closest("[data-ct]"))return null;
+    /* Un repère « À compléter » désigne le texte qui le porte : c'est lui qu'on remplit. */
+    if(t.classList.contains("tn-manque")&&t.parentElement&&!t.parentElement.hasAttribute("data-ct"))t=t.parentElement;
     if(/^(span|b|strong|em|small|i)$/i.test(t.tagName)){var up=t.parentElement&&t.parentElement.closest("h1,h2,h3,h4,h5,h6,p,a,button,li,blockquote,label,summary");if(up&&t.closest("[data-ct]").contains(up))t=up}
     return t}
   function clear(){if(hov){hov.classList.remove("ctw-hov");hov=null}if(lab){lab.remove();lab=null}}
@@ -410,7 +426,8 @@ const PICK_JS = `(function(){
     var sec=t.closest("[data-ct]"),pg=t.closest(".tb-pg"),whole=t===sec,tag=t.tagName.toLowerCase();
     var src=/^(img|video)$/.test(tag)?(t.getAttribute("src")||""):t.classList.contains("tn-ph")?bg(t).replace(location.origin,""):"";
     parent.postMessage({source:"ct-preview",type:"picked",uid:sec.getAttribute("data-ct"),role:sec.getAttribute("data-ct-role"),page:pg?pg.dataset.pg:null,kind:kind(t),tag:whole?null:tag,path:whole?null:pathOf(t,sec),text:whole?null:(t.textContent||t.alt||"").replace(/\\s+/g," ").trim().slice(0,300),src:src.slice(0,300)},"*")},true);
-  addEventListener("message",function(e){var d=e.data||{};if(d.source!=="ct-studio")return;if(d.type==="pick"){window.ctPicking=!!d.on;if(!d.on)clear()}if(d.type==="unpick")document.querySelectorAll(".ctw-picked").forEach(function(x){x.classList.remove("ctw-picked")});if(d.type==="go"&&window.ctGo)window.ctGo(d.page);if(d.type==="view"){var b=document.querySelector('[data-vw="'+d.view+'"]');if(b)b.click()}});
+  addEventListener("message",function(e){var d=e.data||{};if(d.source!=="ct-studio")return;if(d.type==="pick"){window.ctPicking=!!d.on;if(!d.on)clear()}if(d.type==="unpick")document.querySelectorAll(".ctw-picked").forEach(function(x){x.classList.remove("ctw-picked")});if(d.type==="go"&&window.ctGo)window.ctGo(d.page);if(d.type==="defile")setTimeout(function(){scrollTo(0,d.y||0)},90);if(d.type==="voir"){setTimeout(function(){var z=document.querySelector('[data-ct="'+String(d.uid).replace(/[^a-z0-9]/g,"")+'"]');if(!z)return;var y=z.getBoundingClientRect().top+scrollY-90;scrollTo({top:Math.max(0,y),behavior:"smooth"});document.querySelectorAll(".ctw-picked").forEach(function(x){x.classList.remove("ctw-picked")});z.classList.add("ctw-picked")},90)}if(d.type==="view"){var b=document.querySelector('[data-vw="'+d.view+'"]');if(b)b.click()}});
+  var dit=0;addEventListener("scroll",function(){if(dit)return;dit=setTimeout(function(){dit=0;try{parent.postMessage({source:"ct-preview",type:"defile",y:scrollY},"*")}catch(e){}},120)},{passive:true});
   try{parent.postMessage({source:"ct-preview",type:"ready"},"*")}catch(e){}
 })();`;
 
@@ -481,14 +498,15 @@ export function fichePhotos(t: CustomTheme): Map<string, string> {
  * biens et carte des métiers, et ce que le catalogue sait de plus pour la vente directe (« vitrine »).
  */
 export function tenueSite(p: Pick<Project, "id"> & { services?: Project["services"] }, t: CustomTheme, products: TenueProduct[], prestations: TenuePrestation[]): TenueSite {
-  const co = (() => { try { return companyOf(p.id); } catch { return {}; } })() as { phone?: string; address?: string; shipping?: string; returns?: string; addressDiscreet?: boolean };
+  const co = (() => { try { return companyOf(p.id); } catch { return {}; } })() as { email?: string; phone?: string; address?: string; shipping?: string; returns?: string; addressDiscreet?: boolean };
   const sv = p.services ?? (() => { try { return loadProject(p.id).services; } catch { return null; } })();
   const shop = t.pages.find((x) => x.key === "shop")?.key ?? null;
   const names = [...new Set(products.flatMap((x) => x.families ?? []))];
   const families = shop ? names.map((name) => { const inside = products.filter((x) => (x.families ?? []).includes(name)); return { name, to: `${shop}:${name}`, image: inside.find((x) => x.image)?.image ?? null, products: inside.map((x) => x.title) }; }) : [];
   // Articles du journal : ceux qui sont prêts ou publiés (un brouillon n'est pas montré), nettoyés à la lecture.
   const articles = (() => { try { return all<{ title: string; excerpt: string; tags: string; cover_asset_id: string | null; body_html: string }>("SELECT title, excerpt, tags, cover_asset_id, body_html FROM blog_articles WHERE project_id = ? AND deleted_at IS NULL AND status != 'draft' ORDER BY updated_at DESC LIMIT 12", p.id).map((r) => ({ title: r.title, excerpt: r.excerpt, tag: ((() => { try { return (JSON.parse(r.tags || "[]") as string[])[0]; } catch { return null; } })()) ?? null, image: r.cover_asset_id ? assetUrl({ id: r.cover_asset_id }) : null, bodyHtml: sanitizeBlogHtml(r.body_html) })); } catch { return []; } })();
-  return { phone: sv?.phone || co.phone || null, address: co.addressDiscreet === true ? null : sv?.address || co.address || null, addressDiscreet: co.addressDiscreet === true, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
+  const legal = (() => { try { return ficheLegale(p.id); } catch { return null; } })(), nom = (() => { try { const q = loadProject(p.id); return q.brand?.name || q.name; } catch { return null; } })();
+  return { legal, nom, phone: sv?.phone || co.phone || null, email: co.email || null, address: co.addressDiscreet === true ? null : sv?.address || co.address || null, addressDiscreet: co.addressDiscreet === true, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
 }
 /** Le catalogue vu par le menu : repère, nom et familles de chaque produit. */
 export const menuProducts = (projectId: string): MenuProduct[] => { try { return listProducts(projectId).map((p) => ({ handle: p.handle, title: p.data.title, categories: p.data.categories })); } catch { return []; } };
@@ -543,6 +561,7 @@ function projectAddress(projectId: string): string | null {
 export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { business?: Project["business"]; platform?: Project["platform"] }, t: CustomTheme, o: RenderOptions = {}): string {
   // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
   p = avecLesPolicesDeLaMarque(p);
+  t = sansLesCachees(t);
   const lib = sectionLibrary();
   templates ??= read("templates.html");
   const name = p.brand?.name || p.name || "";
@@ -590,10 +609,11 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   const surPhoto = new Map(allSections(t).map((x) => [x.s.uid, textOnPhoto(x.s)] as const));
   // Et aucun produit d'exemple de la bibliothèque : une carte qui en montrerait un s'en va, une section vidée ne se rend pas.
   const sansVide = (html: string) => (mounted ? withoutMissingPhotos(withoutExampleProducts(html, tnProducts.map((x) => x.title)), p.brand?.palette, (uid) => surPhoto.get(uid) === true) : html);
+  const gestes = (html: string) => (o.nonce ? sansGestesEcrits(html) : html);
   const title = o.title ?? `${name} — thème sur mesure`;
   const n = o.nonce ? ` nonce="${esc(o.nonce)}"` : "";
   // « Renoncer au contrat ici » dans chaque pied de page d'une boutique (directive 2023/2673 ; page et accusé portés par le Studio).
-  const retractation = (html: string) => (p.business === "services" ? html : avecRetractation(html, retractationUrl(p.id)));
+  const retractation = (html: string) => (p.business === "services" ? html : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id));
   return retractation(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><base href="/sections/"><title>${esc(title)}</title>
 ${lib.fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`).join("")}
 <link rel="stylesheet" href="/sections/library.css">
@@ -605,14 +625,14 @@ ${tenueCss(p.brand?.palette, t.tenue, MONO_CSS(), titleWeight(p.brand?.fonts?.he
 ${own}</style></head><body>
 <script${n}>${pre}</script>
 <div class="tb-bar"><span>${esc(name)} ·</span>${bar}<span class="tb-vw">Voir en</span><button class="tb-vw" type="button" data-vw="desk" aria-pressed="true">Ordinateur</button><button class="tb-vw" type="button" data-vw="phone" aria-pressed="false">Téléphone</button></div>
-<div class="tb-wrap ctw ctw-${t.family} ctw-${t.style}"${t.pages[0] && hasCoque(t.pages[0]) ? " data-coque" : ""}${tenueAttrs(t.tenue, p.brand?.fonts?.heading, t.famille)}><div class="frame">${withTextesLongs(sansVide(`${extras("bandeau")}${shell(t.header, "en-tête")}${shell(t.search, "recherche")}
+<div class="tb-wrap ctw ctw-${t.family} ctw-${t.style}"${t.pages[0] && hasCoque(t.pages[0]) ? " data-coque" : ""}${tenueAttrs(t.tenue, p.brand?.fonts?.heading, t.famille)}><div class="frame">${gestes(withTextesLongs(sansVide(`${extras("bandeau")}${shell(t.header, "en-tête")}${shell(t.search, "recherche")}
 ${body}
-${avecRendezVous(shell(t.footer, "pied de page"), p.business === "services" ? lienRdv(p.id) : null)}${windows ? `<div class="tn-fixes">${windows}</div>` : ""}`))}</div></div>
-${clean(withBrandName(templates, name))}
+${avecRendezVous(shell(t.footer, "pied de page"), p.business === "services" ? lienRdv(p.id) : null)}${windows ? `<div class="tn-fixes">${windows}</div>` : ""}`)))}</div></div>
+${gestes(clean(withBrandName(templates, name)))}
 <script${n} src="/sections/library.js"></script>
 ${tenueFiles("js").map((f) => `<script${n} src="/sections/${f}"></script>`).join("\n")}
-<script${n}>${NAV_JS}</script><script${n}>${CART_JS}</script><script${n}>${SETTINGS_JS}</script>
+${o.nonce ? gestes(articlesEnAttente(site.articles ?? [])) : ""}<script${n}>${GESTES_JS}</script><script${n}>${NAV_JS}</script><script${n}>${CART_JS}</script><script${n}>${SETTINGS_JS}</script>
 ${o.embed ? `<style>.tb-bar{display:none}.tb-wrap .zm18,.bh,.mz1,.mz2{top:0!important}.ctw-note{top:10px;bottom:auto;left:auto;right:10px;max-width:300px;font-size:11px}</style>` : ""}
-${o.studio ? `${sampleTexts ? `<div class="ctw-note" aria-hidden="true">Ton site · textes et photos d'exemple encore présents : SINA les remplace par les tiens</div>` : ""}<script${n}>${PICK_JS}</script>` : ""}
+${o.studio ? `${sampleTexts ? `<div class="ctw-note" aria-hidden="true">Textes et photos d'exemple encore présents</div>` : ""}<script${n}>${PICK_JS}</script>` : ""}
 </body></html>`);
 }

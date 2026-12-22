@@ -26,6 +26,12 @@ export function postViewV2(p: Project, r: any, o: { gate?: boolean } = {}) {
     userEdited: !!r.user_edited,
     blocking: g?.blocking ?? [],
     issues: g?.issues ?? [],
+    /** Ce qui la retient, en codes : l'écran propose le geste qui convient (relire un prix, remplacer un produit…). */
+    codes: g?.codes ?? [],
+    /** Les produits dont elle parle, pour remplacer celui qui a été retiré. */
+    produits: json<{ items?: { key: string; name: string }[] }>(r.brief ?? "{}", {}).items?.map((x) => ({ key: x.key, name: x.name })) ?? [],
+    /** Publiée par le client lui-même : le geste se reprend. */
+    parLeClient: r.status === "published" && !r.remote_id,
     level: platformSpec(r.network).level,
   };
 }

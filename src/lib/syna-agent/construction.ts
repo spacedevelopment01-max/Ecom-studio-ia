@@ -9,7 +9,7 @@ import { HttpError } from "../auth";
 import { all, json } from "../db";
 import { L } from "../i18n-server";
 import { accessScope } from "../access-scope";
-import { currentStep, journeyOf, stepAvailable, type Journey } from "./journey";
+import { currentStep, horsDuChemin, journeyOf, stepAvailable, type Journey } from "./journey";
 
 /**
  * Requêtes toujours permises pendant le chantier : lecture, abonnement, mise en pause, suivi des tâches, et la case
@@ -30,7 +30,7 @@ export function journeyOfProject(projectId: string): Journey | null {
  */
 export function underConstruction(projectId: string): boolean {
   const j = journeyOfProject(projectId);
-  if (!j || j.outside) return false;
+  if (!j || horsDuChemin(j)) return false;
   const cur = currentStep(j);
   const last = j.steps[13]?.status;
   if (last === "done" || last === "skipped") return false;

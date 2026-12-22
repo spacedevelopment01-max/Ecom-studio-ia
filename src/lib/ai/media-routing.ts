@@ -85,7 +85,7 @@ export const USAGE_INFO: Record<MediaUsage, { kind: MediaKind; need: Omit<MediaN
     kind: "video",
     need: { imageToVideo: false },
     label: { fr: "Texte vers vidéo", en: "Text-to-video" },
-    detail: { fr: "Vidéo créée à partir d’une description seule. Le Studio peut utiliser un modèle Wan compatible si tu l’as activé.", en: "Video from a description alone. The Studio can use a compatible Wan model if you have enabled one." },
+    detail: { fr: "Vidéo créée à partir d’une description seule. Le Studio peut utiliser un modèle Wan compatible si vous l’avez activé.", en: "Video from a description alone. The Studio can use a compatible Wan model if you have enabled one." },
   },
   ugc_video: {
     kind: "video",

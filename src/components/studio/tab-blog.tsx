@@ -1,9 +1,9 @@
 "use client";
 /**
- * Onglet Blog : articles écrits par l'IA pour aider à vendre (forfaits Vendre et Dominer).
+ * Onglet Blog : articles écrits par l'IA pour aider à vendre (forfaits Développer et Dominer).
  * Compteur d'articles restants, « Écrire un article » (sujet proposé ou libre), liste, éditeur simple avec aperçu,
  * publication dans Shopify ou export (HTML à coller, fichier d'import WordPress).
- * Sans forfait ou avec Créer : présentation et « Inclus dans les forfaits Vendre et Dominer ».
+ * Sans forfait ou avec Créer : présentation et « Inclus dans les forfaits Développer et Dominer ».
  */
 import { AiWait } from "../wait-time";
 import {useSearchParams} from "next/navigation";
@@ -18,7 +18,7 @@ import { useProject } from "./project-context";
 import { JobProgress, MediaPicker, useActive } from "./common";
 import { useCostConfirm } from "./cost-confirm";
 import { ContentLangPicker, useContentLang } from "./content-lang";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { type PlanId } from "@/lib/plans";
 import { countWords, sanitizeBlogHtml } from "@/lib/blog-html";
 import { ContentPanel } from "./content-panel";
 import {startNativeBlog,type NativeBlogOperation} from "@/lib/native-blog-client";
@@ -50,6 +50,7 @@ type BlogData = {
   trashCount: number;
   access: { allowed: boolean; admin: boolean; plan: PlanId | null; reason: string | null };
   shopify: boolean;
+  site: { apercu: boolean; heberge: boolean; enLigne: boolean };
   ai: boolean;
   links: { title: string; url: string; kind: string }[];
 };
@@ -126,6 +127,15 @@ export default function TabBlog() {
     return () => poller.stop();
   }, [pending, reload, t, toast]);
 
+  // Écrire soi-même : gratuit, sans IA, toujours possible (même pendant que SINA écrit).
+  const [creation, setCreation] = useState(false);
+  const ecrire = async () => {
+    if (creation) return;
+    setCreation(true);
+    try { const r = await api<{ article: Article }>(`/api/projects/${id}/blog`, { method: "PUT" }); await reload(); setShowTrash(false); setOpenId(r.article.id); }
+    catch (e) { toast("bad", (e as Error).message); } finally { setCreation(false); }
+  };
+
   const startJob = useCallback((jobId: string) => setPending(jobId), []);
   const busy = !!pending || active.length > 0;
 
@@ -137,7 +147,7 @@ export default function TabBlog() {
   // Plus aucun compte d'articles par mois (15 décembre 2026) : le budget IA du projet décide, avec la carte de prix.
   const canWrite = data.ai && !busy;
   const why = !data.ai
-    ? t("L'IA n'est pas encore connectée sur cette installation : l'écriture d'articles sera disponible dès qu'elle le sera.", "AI isn't connected on this installation yet: writing posts will be available as soon as it is.")
+    ? t("SINA ne peut pas écrire d'article pour l'instant. Vous pouvez écrire le vôtre vous-même dès maintenant.", "SINA can't write a post right now. You can write your own at any time.")
     : busy
         ? t("Un article est en cours d'écriture.", "A post is being written.")
         : null;
@@ -154,11 +164,12 @@ export default function TabBlog() {
             <p className="font-display text-xl font-semibold" data-blog-counter>
               {t("Vos articles de blog", "Your blog posts")}
             </p>
-            <p className="mt-0.5 text-sm text-muted">{t("L'IA écrit des articles utiles pour vendre, à partir des faits de votre projet. Elle n'invente rien : ce qui manque est marqué « [À compléter] ».", "AI writes useful posts that help you sell, based on your project's facts. It invents nothing: anything missing is marked \"[To complete]\".")}</p>
+            <p className="mt-0.5 text-sm text-muted">{t("Écrivez-les vous-même, ou demandez-les à SINA. Elle part de ce que vous lui avez dit et n'invente rien : ce qui manque est marqué « [À compléter] ».", "Write them yourself, or ask SINA. She works from what you told her and makes nothing up: gaps are marked “[To complete]”.")}</p>
           </div>
         </div>
-        <div className="grid shrink-0 gap-1.5 sm:justify-items-end">
-          <Button variant="signal" icon={<Sparkles className="size-4" />} disabled={!canWrite} onClick={() => setWriteOpen(true)} title={why ?? undefined}>{t("Écrire un article", "Write a post")}</Button>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button icon={<Pencil className="size-4" />} loading={creation} onClick={() => void ecrire()} data-blog-ecrire>{t("Écrire moi-même", "Write it myself")}</Button>
+          <Button variant="signal" icon={<Sparkles className="size-4" />} disabled={!canWrite} onClick={() => setWriteOpen(true)} title={why ?? undefined} data-blog-sina>{t("Demander à SINA", "Ask SINA")}</Button>
         </div>
       </Card>
       {why && !busy && <p className="-mt-3 rounded-2xl border border-info/30 bg-info-soft px-4 py-3 text-sm text-info">{why}</p>}
@@ -174,7 +185,7 @@ export default function TabBlog() {
 
       {list.length === 0 ? (
         <Empty title={showTrash ? t("La corbeille est vide", "The trash is empty") : t("Aucun article pour l'instant", "No posts yet")} icon={<Newspaper className="size-5" />}>
-          {!showTrash && t("Cliquez sur « Écrire un article » : l'IA vous propose des sujets tirés de votre projet, ou écrit sur le sujet de votre choix.", "Click \"Write a post\": AI suggests topics from your project, or writes about the topic of your choice.")}
+          {!showTrash && t("Racontez un savoir-faire, répondez à une question que vos clients vous posent souvent : écrivez-le vous-même, ou demandez-le à SINA.", "Share your know-how, answer a question customers often ask: write it yourself, or ask SINA.")}
         </Empty>
       ) : (
         <div className="grid gap-3">
@@ -207,7 +218,7 @@ export default function TabBlog() {
 
       <WriteDialog open={writeOpen} onClose={() => setWriteOpen(false)} admin={access.admin} confirm={cost.confirm} onStarted={(j) => { setWriteOpen(false); startJob(j); }} />
       {current && <ArticleEditor key={current.id} article={current} data={data} busy={busy} confirm={cost.confirm} onClose={() => setOpenId(null)} onChanged={reload} onStarted={(j) => { setOpenId(null); startJob(j); }} />}
-      <ContentPanel types={["blog_article"]} title={t("Blog V2 : stratégie, sujets et brouillons éditables", "Blog V2: strategy, topics and editable drafts")} />
+      <ContentPanel types={["blog_article"]} title={t("Idées de sujets et brouillons", "Topic ideas and drafts")} />
       {cost.dialog}
     </div>
   );
@@ -217,17 +228,15 @@ export default function TabBlog() {
 function BlogPresentation({ reason }: { reason: string | null }) {
   const t = useT();
   const { lang } = useLang();
-  const v = PLANS.vendre;
-  const d = PLANS.dominer;
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
       <Card className="overflow-hidden">
         <div className="grid gap-5 p-6 sm:p-8">
           <span className="grid size-12 place-items-center rounded-2xl bg-signal-soft text-signal"><Newspaper className="size-6" aria-hidden /></span>
           <div>
-            <Badge tone="signal">{t("Inclus dans les forfaits Vendre et Dominer", "Included in the Sell and Dominate plans")}</Badge>
+            <Badge tone="signal">{t("Inclus dans les forfaits Développer et Dominer", "Included in the Grow and Dominate plans")}</Badge>
             <h2 className="mt-3 font-display text-3xl font-semibold">{t("Des articles de blog qui aident à vendre", "Blog posts that help you sell")}</h2>
-            <p className="mt-2 text-muted">{t("L'IA écrit pour votre boutique des articles complets et optimisés pour Google, à partir de ce qui est vrai sur vos produits ou vos services.", "AI writes complete, Google-ready posts for your store, based on what's true about your products or services.")}</p>
+            <p className="mt-2 text-muted">{t("SINA écrit pour votre site des articles complets et optimisés pour Google, à partir de ce qui est vrai sur vos produits ou vos services.", "AI writes complete, Google-ready posts for your store, based on what's true about your products or services.")}</p>
           </div>
           <ul className="grid gap-2.5 text-sm">
             {[
@@ -246,7 +255,7 @@ function BlogPresentation({ reason }: { reason: string | null }) {
           </div>
         </div>
       </Card>
-      <ContentPanel types={["blog_article"]} title={t("Brouillons d'articles sans IA (gratuit)", "Post drafts without AI (free)")} />
+      <ContentPanel types={["blog_article"]} title={t("Brouillons d'articles (gratuit)", "Post drafts without AI (free)")} />
     </div>
   );
 }
@@ -309,7 +318,7 @@ function WriteDialog({ open, onClose, onStarted, confirm }: { open: boolean; onC
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={t("Écrire un article", "Write a post")} wide>
+    <Modal open={open} onClose={onClose} title={t("Demander un article à SINA", "Ask SINA for a post")} wide>
       <div className="grid gap-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-medium">{t("Sujets proposés pour votre projet", "Topics suggested for your project")}</p>
@@ -336,14 +345,14 @@ function WriteDialog({ open, onClose, onStarted, confirm }: { open: boolean; onC
         <Field label={t("Ou votre propre sujet", "Or your own topic")} htmlFor="blog-free">
           <Input id="blog-free" value={free} onChange={(e) => setFree(e.target.value)} maxLength={200} placeholder={t("Ex. : Comment choisir la bonne taille ?", "E.g. How to choose the right size?")} />
         </Field>
-        <Field label={t("Précisions pour l'IA (facultatif)", "Notes for the AI (optional)")} htmlFor="blog-brief" hint={t("Ce que vous voulez mettre en avant, les questions de vos clients… L'IA n'utilise que des informations vraies.", "What you want to highlight, your customers' questions… AI only uses true information.")}>
+        <Field label={t("Précisions pour SINA (facultatif)", "Notes for SINA (optional)")} htmlFor="blog-brief" hint={t("Ce que vous voulez mettre en avant, les questions de vos clients… SINA n'utilise que des informations vraies.", "What you want to highlight, your customers' questions… AI only uses true information.")}>
           <Textarea id="blog-brief" rows={3} value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={1500} />
         </Field>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <ContentLangPicker {...cl} />
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>{t("Annuler", "Cancel")}</Button>
-            <Button variant="signal" icon={<Sparkles className="size-4" />} loading={sending} disabled={sending} onClick={go}>{topic ? t("Écrire l'article", "Write the post") : t("Laisser l'IA choisir", "Let AI choose")}</Button>
+            <Button variant="signal" icon={<Sparkles className="size-4" />} loading={sending} disabled={sending} onClick={go}>{topic ? t("Écrire l'article", "Write the post") : t("Laisser SINA choisir", "Let SINA choose")}</Button>
           </div>
         </div>
       </div>
@@ -439,6 +448,24 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
     } finally {
       setPublishing(null);
     }
+  };
+
+  const visible = a.status === "published" || (!!data.site.heberge && a.status === "ready");
+  /** Site hébergé par le Studio : l'article y paraît, ou s'en retire, et le site public est remis à jour aussitôt. */
+  const surMonSite = async (montrer: boolean, avecLesAutres = false) => {
+    if (publishing) return;
+    if (!montrer && !avecLesAutres && online && !window.confirm(t("Retirer cet article de votre site ? Il reste ici, en brouillon.", "Remove this post from your site? It stays here as a draft."))) return;
+    setPublishing(montrer ? "live" : "draft");
+    try {
+      if (dirty && !(await save())) return;
+      const r = await api<{ article: Article; enLigne: boolean; url?: string | null }>(`/api/projects/${id}/blog/${a.id}/site`, { body: { visible: montrer, avecLesAutres } });
+      setA(r.article); await onChanged();
+      toast("ok", !montrer ? t("L'article n'est plus sur votre site.", "The post is no longer on your site.") : r.enLigne ? t("L'article est en ligne sur votre site.", "The post is live on your site.") : t("L'article est prêt : il paraîtra dès que votre site sera en ligne.", "The post is ready: it will appear as soon as your site is live."));
+    } catch (e) {
+      const x = e as Error & { code?: string };
+      if (x.code === "autres_changements" && window.confirm(`${x.message} ${t("Tout mettre en ligne maintenant ?", "Put everything live now?")}`)) { setPublishing(null); return void surMonSite(montrer, true); }
+      if (x.code !== "autres_changements") toast("bad", x.message);
+    } finally { setPublishing(null); }
   };
 
   const copy = async () => {
@@ -588,9 +615,16 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
             </div>
           </div>
 
+          {data.site.apercu && <Button variant="secondary" icon={<ExternalLink className="size-4" />} disabled={saving} onClick={async () => { const vu = dirty ? await save() : a; if (vu) window.open(`/preview/${id}/v/current/blogs/journal/${vu.slug}?es_article=${encodeURIComponent(vu.slug)}`, "_blank", "noopener"); }} data-blog-apercu>{t("Voir sur mon site (vous seul)", "See it on my site (only you)")}</Button>}
           <div className="grid gap-2 rounded-2xl border border-line p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Publier", "Publish")}</p>
-            {data.shopify ? (
+            {data.site.heberge ? (
+              <>
+                <Button variant="signal" icon={<Send className="size-4" />} loading={publishing === "live"} disabled={!!publishing} onClick={() => void surMonSite(true)} data-blog-montrer>{online ? t("Mettre à jour sur mon site", "Update on my site") : data.site.enLigne ? t("Publier sur mon site", "Publish on my site") : t("Prêt pour mon site", "Ready for my site")}</Button>
+                {visible && <Button variant="ghost" size="sm" loading={publishing === "draft"} disabled={!!publishing} onClick={() => void surMonSite(false)} data-blog-retirer>{t("Retirer de mon site", "Remove from my site")}</Button>}
+                {!data.site.enLigne && <p className="text-xs text-muted">{t("Votre site n'est pas encore en ligne : l'article paraîtra avec lui.", "Your site isn't live yet: the post will appear with it.")}</p>}
+              </>
+            ) : data.shopify ? (
               <>
                 <Button variant="signal" icon={<Send className="size-4" />} loading={publishing === "live"} disabled={!!publishing} onClick={() => publish(true)}>{a.onShopify && online ? t("Mettre à jour sur Shopify", "Update on Shopify") : t("Publier sur Shopify", "Publish on Shopify")}</Button>
                 {online ? (
@@ -613,7 +647,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
           </div>
 
           <div className="grid gap-2 rounded-2xl border border-line p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Réécrire avec l'IA", "Rewrite with AI")}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Demander une réécriture à SINA", "Ask SINA to rewrite")}</p>
             <Input value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} placeholder={t("Ex. : plus court, ton plus chaleureux", "E.g. shorter, warmer tone")} aria-label={t("Consigne de réécriture", "Rewrite instruction")} />
             <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} disabled={busy || !data.ai} onClick={rewrite}>{t("Réécrire", "Rewrite")}</Button>
             <p className="text-[11px] text-muted">{t("Vos modifications à la main ne consomment rien.", "Your own edits don't use anything.")}</p>

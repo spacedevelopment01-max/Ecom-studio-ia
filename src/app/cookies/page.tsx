@@ -17,6 +17,8 @@ export default async function Page() {
             <li><strong>ecs_session</strong>: session cookie, only after signing in to the studio, to keep you signed in (30 days at most). Strictly necessary.</li>
             <li><strong>ecs-theme</strong>: light or dark display preference, saved in your browser. No data is transmitted.</li>
             <li><strong>ecs-lang</strong>: interface language preference (French or English). Strictly necessary for display; no data is shared with third parties.</li>
+            <li><strong>ecs-idee</strong>: the project idea you typed on the home page, kept for thirty minutes so you can find it again after signing up.</li>
+            <li><strong>Display choices</strong> (folded menu, hidden explanations, notices already seen): kept in your browser, never transmitted.</li>
           </ul>
         </section>
         <section>
@@ -33,6 +35,8 @@ export default async function Page() {
           <li><strong>ecs_session</strong> : cookie de session, uniquement après connexion au studio, pour vous garder connecté (30 jours au plus). Strictement nécessaire.</li>
           <li><strong>ecs-theme</strong> : préférence d'affichage clair ou sombre, enregistrée dans votre navigateur. Aucune donnée n'est transmise.</li>
           <li><strong>ecs-lang</strong> : langue de l'interface choisie (français ou anglais). Nécessaire à l'affichage ; aucune donnée n'est transmise à des tiers.</li>
+          <li><strong>ecs-idee</strong> : l'idée de projet écrite sur la page d'accueil, gardée trente minutes pour la retrouver après l'inscription.</li>
+          <li><strong>Choix d'affichage</strong> (menu replié, explications masquées, nouveautés déjà vues) : gardés dans votre navigateur, jamais transmis.</li>
         </ul>
       </section>
       <section>

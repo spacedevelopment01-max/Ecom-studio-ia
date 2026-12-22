@@ -126,7 +126,7 @@ describe("suivi : les outils de SINA (fiche Google, bras droit)", async () => {
     expect(relu).toMatchObject({ ok: false, internal: true });
     expect(relu.summary).toMatch(/phrase citée introuvable/);
     // Une page sans date : « non disponible », jamais une date inventée.
-    B.brasDroitDeps.fetch = (async () => new Response("<title>TVA</title><p>Le taux normal de la taxe sur la valeur ajoutée est fixé par la loi pour chaque opération.</p>", { status: 200 })) as any;
+    B.brasDroitDeps.fetch = (async () => new Response("<title>TVA</title><p>La franchise en base de TVA dispense de la déclaration et du paiement de la TVA sur les prestations et les ventes, dans la limite de seuils de chiffre d'affaires fixés par la loi.</p>", { status: 200 })) as any;
     const sansDate = await call("droit.informer", s.ctx, { question: "taux de la taxe sur la valeur ajoutée", pages: ["https://www.impots.gouv.fr/tva"] });
     expect(sansDate.data.pages[0].date).toBe("non disponible : la page n'affiche pas de date");
     setSetting("suivi.brasDroit", "0");

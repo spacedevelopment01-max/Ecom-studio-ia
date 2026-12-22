@@ -17,10 +17,13 @@ import { HttpError } from "../auth";
 import { all, id as newId, json, now, one, run, tx } from "../db";
 import { L } from "../i18n-server";
 import { slugify } from "../blog-html";
-import { currentTheme } from "../projects";
+import { currentTheme, loadProject, saveProduct } from "../projects";
 import { storeProducts, type StoreCollection, type StoreProduct, type ThemeSpec } from "../theme/spec";
 import { neutralProductTemplate } from "../theme/product-content";
 import { galleryAssets } from "./gallery-store";
+import { noterUnFait } from "../faits-changes";
+import { descriptionComplete, UNITES } from "./infos-obligatoires";
+import { avecPrixProuve } from "./prix-prouve";
 
 export const PRODUCT_STATUSES = ["active", "draft", "archived"] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
@@ -47,6 +50,12 @@ export const productDataSchema = z.object({
   templateSuffix: z.string().regex(/^[a-z0-9_-]{0,60}$/).default(""),
   weightGrams: z.number().int().min(0).max(1_000_000).nullable().default(null),
   barcode: short(40).default(""),
+  /** Se mange ou se boit : réponse du client (null : d'après les mots de sa fiche, `estAlimentaire`). */
+  alimentaire: z.boolean().nullable().default(null),
+  /** Ce que contient un article vendu au poids ou au volume : donne le prix au kilo ou au litre. */
+  contenance: z.object({ quantite: z.number().positive().max(1_000_000), unite: z.enum(UNITES) }).nullable().default(null),
+  /** Fabricant et sécurité (hors alimentaire) : affichés sur la fiche dès qu'ils sont donnés. */
+  securite: z.object({ fabricant: short(160).default(""), adresse: short(300).default(""), courriel: short(160).default(""), responsableUE: short(400).default(""), reference: short(80).default(""), avertissements: short(1200).default("") }).nullable().default(null),
   /** Repère du produit de la boutique d'origine (contenu par produit du thème : `contentTarget`). */
   contentTarget: z.string().max(120).optional(),
 });
@@ -66,6 +75,16 @@ export const variantSchema = z.object({
   weightGrams: z.number().int().min(0).max(1_000_000).nullable().default(null),
 });
 export type VariantData = z.infer<typeof variantSchema>;
+
+/**
+ * Une modification ne dit que ce qui change : un champ absent reste absent. (`partial()` seul garde les valeurs par défaut
+ * des champs absents : changer l'état d'un produit aurait vidé sa fiche.)
+ */
+function seulementCeQuiChange<S extends z.ZodRawShape>(s: z.ZodObject<S>): z.ZodObject<{ [K in keyof S]: z.ZodOptional<S[K] extends z.ZodDefault<infer I> ? I : S[K]> }> {
+  return z.object(Object.fromEntries(Object.entries(s.shape).map(([k, f]) => [k, ((f instanceof z.ZodDefault ? f.removeDefault() : f) as z.ZodType).optional()]))) as never;
+}
+export const productPatchSchema = seulementCeQuiChange(productDataSchema);
+export const variantPatchSchema = seulementCeQuiChange(variantSchema);
 
 export type StudioVariant = VariantData & { id: string; productId: string; position: number; version: number; updatedAt: number };
 export type StudioProduct = { id: string; projectId: string; handle: string; status: ProductStatus; position: number; version: number; data: ProductData; variants: StudioVariant[]; createdAt: number; updatedAt: number };
@@ -210,8 +229,29 @@ export function updateProduct(projectId: string, productId: string, input: Produ
       run("INSERT INTO syna_price_changes(project_id, product_id, version, previous, price, currency, changed_at) VALUES(?,?,?,?,?,?,?)",
         projectId, productId, cur.version + 1, cur.data.price, data.price, data.currency, now());
     }
-    return getProduct(projectId, productId);
+    const apres = getProduct(projectId, productId);
+    noterUnFait(projectId, "nom-produit", productId, cur.data.title, data.title);
+    // Le prix propre d'une variante (« Trio, 24,90 € ») s'écrit aussi ailleurs que sur sa fiche.
+    for (const v of cur.variants) {
+      const n = apres.variants.find((x) => x.options.join("|") === v.options.join("|"));
+      if (v.price != null && n?.price != null && n.price !== v.price && v.price !== cur.data.price) noterUnFait(projectId, "prix-variante", productId, String(v.price), String(n.price));
+    }
+    suivreProduitDuProjet(projectId, cur, apres);
+    return apres;
   });
+}
+
+/**
+ * Une seule saisie : le produit que SINA connaît depuis le départ (nom, prix, versions du projet) suit sa fiche du
+ * catalogue. Rien ne se passe pour les autres produits.
+ */
+function suivreProduitDuProjet(projectId: string, avant: StudioProduct, apres: StudioProduct) {
+  const p = loadProject(projectId).product, propre = (s: string) => s.trim().toLowerCase();
+  if (!p.name || propre(p.name) !== propre(avant.data.title)) return;
+  const versions = apres.data.options.map((o) => ({ name: o.name, values: o.values }));
+  const meme = p.name === apres.data.title && p.price.amount === (apres.data.price ?? null) && JSON.stringify(p.variants ?? []) === JSON.stringify(versions);
+  if (meme) return;
+  saveProduct(projectId, { ...p, name: apres.data.title, nameStatus: "provided", variants: versions, price: apres.data.price == null ? p.price : { ...p.price, amount: apres.data.price, status: "confirmed" } });
 }
 
 /** Stock d'une variante : la version de sa fiche doit aussi invalider les formulaires et repères anciens. */
@@ -227,11 +267,13 @@ export function setVariantStock(projectId: string, variantId: string, stock: num
 }
 
 export function moveProduct(projectId: string, productId: string, dir: "up" | "down") {
-  const list = listProducts(projectId, { includeArchived: true });
+  // Un cran = un cran visible : les produits archivés, que la liste ne montre pas, passent derrière.
+  const tous = listProducts(projectId, { includeArchived: true }), list = tous.filter((p) => p.status !== "archived");
   const i = list.findIndex((p) => p.id === productId);
   const j = dir === "up" ? i - 1 : i + 1;
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
+  list.push(...tous.filter((p) => p.status === "archived"));
   tx(() => list.forEach((p, k) => run("UPDATE studio_products SET position = ? WHERE id = ?", k, p.id)));
 }
 
@@ -285,7 +327,9 @@ const mimeOf = (assetId: string) => one<{ mime: string }>("SELECT mime FROM asse
 export const productFileName = (img: { assetId: string; file?: string }) => img.file || `es-prod-${img.assetId}.${ext(mimeOf(img.assetId))}`;
 
 /** Fiche du studio → produit de la boutique (forme lue par le thème et par tous les exports). */
-export function toStoreProduct(p: StudioProduct, base?: StoreProduct): { product: StoreProduct; files: Record<string, string> } {
+export function toStoreProduct(fiche: StudioProduct, base?: StoreProduct): { product: StoreProduct; files: Record<string, string> } {
+  // Un prix barré ne sort jamais sans la preuve du prix le plus bas des 30 jours.
+  const p = fiche.projectId ? avecPrixProuve(fiche.projectId, fiche) : fiche;
   const files: Record<string, string> = {};
   const d = p.data;
   const images = d.images.map((i) => { const f = productFileName(i); files[f] = i.assetId; return f; });
@@ -300,7 +344,7 @@ export function toStoreProduct(p: StudioProduct, base?: StoreProduct): { product
     product: {
       ...(base ?? {}),
       contentTarget: d.contentTarget ?? base?.contentTarget,
-      title: d.title, handle: p.handle, vendor: d.vendor, description_html: d.description_html,
+      title: d.title, handle: p.handle, vendor: d.vendor, description_html: descriptionComplete(d, d.price ?? variants[0].price),
       price: d.price ?? variants[0].price ?? null, compare_at_price: d.compareAt, currency: d.currency,
       options: d.options.map((o) => o.name),
       variants: variants.map((v) => ({

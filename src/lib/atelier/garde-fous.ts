@@ -137,14 +137,18 @@ export function controlePersonnes(texte: string, photoAvecAccord: boolean, lang:
 }
 
 /** Version du texte des conditions : une nouvelle version demande un nouvel accord. */
-export const CONDITIONS_VERSION = "2026-11-22";
+export const CONDITIONS_VERSION = "2026-12-22";
 
+/**
+ * Depuis le 22 décembre 2026, dit simplement et sans nom de société : ce que les fabricants des outils exigent de l'usager
+ * tient en une ligne (rien d'illégal, de trompeur ni de blessant ; ne pas cacher qu'une image est faite par l'IA).
+ */
 /** Les conditions de l'atelier, lues et acceptées une fois (obligations des fournisseurs accordés). */
 export const CONDITIONS: readonly (readonly [string, string])[] = [
   ["Tu ne déposes que des photos sur lesquelles tu as les droits.", "You only upload photos you have the rights to."],
   ["Aucune personne n'apparaît sans sa photo et son accord écrit ; jamais une personne inventée.", "No person appears without their photo and written consent; never an invented person."],
   ["Pas de marque, de logo ni de produit d'une autre entreprise dans tes créations.", "No other company's brand, logo or product in your creations."],
   ["Chaque demande et chaque photo sont vérifiées avant toute création ; une demande refusée n'est pas comptée.", "Every request and photo is checked before anything is made; a refused request is not charged."],
-  ["Tes créations t'appartiennent. Les images faites par l'IA portent la marque « faite par l'IA » de leur fabricant, et la mention que la loi demande quand il le faut.", "Your creations are yours. AI images carry their maker's \"made by AI\" marking, and the notice the law requires when needed."],
-  ["Les outils de Black Forest Labs, Google, Kling, BytePlus et Alibaba ont leurs propres règles : les respecter fait partie de ces conditions.", "The Black Forest Labs, Google, Kling, BytePlus and Alibaba tools have their own rules: following them is part of these terms."],
+  ["Tes créations t'appartiennent. Une image faite par l'IA garde sa marque « faite par l'IA », et la mention que la loi demande quand il le faut : tu ne les retires pas.", "Your creations are yours. An AI image keeps its \"made by AI\" marking, and the notice the law requires when needed: you don't remove them."],
+  ["Rien d'illégal, de trompeur ni de blessant, et jamais le sosie d'une personne connue : les outils de création l'interdisent, et leurs règles d'usage valent aussi ici.", "Nothing illegal, misleading or hurtful, and never a lookalike of a known person: the creation tools forbid it, and their terms of use apply here too."],
 ];

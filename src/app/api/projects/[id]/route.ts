@@ -4,6 +4,7 @@ import { setProjectCancellation } from "@/lib/payments-v2";
 import {SERVICE_CONTACT_LIMITS,checkedServiceContact} from '@/lib/service-contact-validation';
 import {stateOf} from '@/lib/preparation/store';
 import { syncBookingAddress } from "@/lib/contenus/prestations";
+import { contenusDuProjet } from "@/lib/metier-du-projet";
 import { z } from "zod";
 import { all, json, now, one, run,tx } from "@/lib/db";
 import { body, handle, ok } from "@/lib/http";
@@ -57,6 +58,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
     counts,
     posts,
     theme: theme ? { versionId: theme.version.id, number: theme.version.number, direction: theme.spec.direction, summary: theme.version.summary, updatedAt: theme.version.created_at } : null,
+    contenus: contenusDuProjet(p, theme?.spec.direction ?? null),
     logoUrl: logo ? `/api/files/${logo.id}` : null,
     coverUrl: cover ? `/api/files/${cover.id}?thumb=1` : null,
     cutoutUrl: cutout ? `/api/files/${cutout.id}?thumb=1` : null,

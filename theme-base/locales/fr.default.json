@@ -1,4 +1,5 @@
 {
+  "legal_links": {"label": "Liens obligatoires", "withdrawal": "Renoncer au contrat ici", "cancel": "Résilier votre contrat"},
   "general": {
     "search": "Rechercher",
     "close": "Fermer",

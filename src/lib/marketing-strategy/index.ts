@@ -1094,7 +1094,13 @@ export function assertStrategyPreparationCurrent(projectId:string,preparationId:
 }
 
 export function reviewServiceCommunication(projectId:string,module:string,contentId:string,angleId?:string){
- if(!serviceStrategyProject(projectId))return;
+ if(!serviceStrategyProject(projectId)){
+  // Boutique : valider une publication après l'avoir relue vaut pour l'angle du moment. Sans cette trace, une publication
+  // retenue parce qu'elle datait de l'ancien angle ne pouvait plus jamais partir, même revalidée (22 décembre 2026).
+  const s=module==='post'?activeStrategy(projectId):null;
+  if(s&&contentExists(projectId,module,contentId)){schema();run('INSERT OR REPLACE INTO marketing_strategy_reviews VALUES(?,?,?,?,?,?)',projectId,module,contentId,s.id,s.inputDigest,contentFingerprint(projectId,module,contentId));}
+  return;
+ }
  schema();const row=one<{strategy_id:string|null}>('SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module=? AND content_id=?',projectId,module,contentId);
  const s=communicationStrategy(projectId,row?.strategy_id?{strategyId:row.strategy_id}:{angleId});
  if(module==='post'){

@@ -9,7 +9,7 @@ import { z } from "zod";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
 import { companyOf } from "../activity";
-import { loadShopOffers, projectBuyFeatures, saveShopOffers, shopOffersSchema, type BuyFeatures, type ShopOffers } from "../product-features";
+import { loadShopOffers, offresRefusees, projectBuyFeatures, saveShopOffers, shopOffersSchema, type BuyFeatures, type ShopOffers } from "../product-features";
 import { project } from "./common";
 import { currentTheme } from "../../projects";
 import { listProducts } from "../../products/catalog";
@@ -50,11 +50,13 @@ const featuresTool: AgentTool<Record<string, never>> = {
 
 const offersTool: AgentTool<Partial<ShopOffers>> = {
   name: "shop.offers", module: "commerce", kind: "write", needsProject: true,
-  description: "Enregistre gratuitement les offres QUE LE CLIENT A DONNÉES, SEULEMENT ce qu'il donne. null retire. N'invente JAMAIS une offre, un pourcentage ou une date, demande-les. bundle utilise les titres exacts de Produits, gifts.at en euros, promo.endsAt réel en ms, cadeauHandle du catalogue. Packs directs avec remisePct ou prixCentimes et populaire choisi par lui. seuilStock exige le stock suivi, stockDepart sert à la jauge. delaiLivraison dans ses mots. fenetreOffre.code créé en boutique. remisesConfirmees (true seulement quand il confirme les remises automatiques existantes). delivery en jours ouvrés si délai encore inconnu, cutoffHour limite ou null. loyalty seulement pour un vrai programme de fidélité. range:false masque le choix. La livraison offerte déclarée s'ajoute d'elle-même aux paliers.",
+  description: "Enregistre gratuitement les offres QUE LE CLIENT A DONNÉES, SEULEMENT ce qu'il donne. null retire. N'invente JAMAIS une offre, un pourcentage ou une date, demande-les. bundle utilise les titres exacts de Produits, gifts.at en euros, promo.endsAt réel en ms ; AVANT toute promo demande le prix le plus bas de ses 30 derniers jours : prixStable30:true si c'est le prix du jour, sinon plusBas30 {id produit: centimes}, sans quoi rien ne s'affiche ; aliments : 34 % au plus, cadeauHandle du catalogue. Packs directs avec remisePct ou prixCentimes et populaire choisi par lui. seuilStock exige le stock suivi, stockDepart sert à la jauge. delaiLivraison dans ses mots. fenetreOffre.code créé en boutique. remisesConfirmees (true seulement quand il confirme les remises automatiques existantes). delivery en jours ouvrés si délai encore inconnu, cutoffHour limite ou null. loyalty seulement pour un vrai programme de fidélité. range:false masque le choix. La livraison offerte déclarée s'ajoute d'elle-même aux paliers.",
   args: shopOffersSchema.partial().strict(),
   preview: (ctx, a) => `Offres enregistrées : ${Object.keys(a).join(", ") || "aucune modification"}.`,
   run: (ctx, a) => {
     const p = project(ctx);
+    const refus = offresRefusees(a, (() => { try { return listProducts(p.id); } catch { return []; } })());
+    if (refus.length) return { ok: false, summary: L(`Sur un produit alimentaire, la loi limite toute promotion à 34 % du prix : ${refus.join(", ")} ${refus.length > 1 ? "dépassent" : "dépasse"} cette limite. Au plus, « deux achetés, un offert ».`, "Food promotions are limited to 34%.") };
     const before = loadShopOffers(p.id);
     const after = saveShopOffers(p.id, a);
     const verified = JSON.stringify(loadShopOffers(p.id)) === JSON.stringify(after);

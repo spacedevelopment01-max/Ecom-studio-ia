@@ -19,6 +19,7 @@
  * le bandeau de cookies est celui de Shopify ; la barre d'achat collée n'est pas envoyée ; le menu est posé tel qu'il a
  * été calculé (il ne suit pas encore les menus de la boutique) ; les avis demandent une application d'avis.
  */
+import { avecBlocObligatoire, BLOC_OBLIGATOIRE_SHOPIFY } from "../../products/infos-obligatoires";
 import fs from "node:fs";
 import path from "node:path";
 import type { ThemeSpec, StorePage, StoreCollection, TemplateJson } from "../../theme/spec";
@@ -27,7 +28,7 @@ import { avecSigne, placesDuSigne, reglagesAttrs, reglagesDePage, signeDe } from
 import { TENUE_FILES, TENUE_SECTIONS, coupe, isTenueSection, repere, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenuePrestations, type TenuePrestation } from "./tenue";
 import { isHeaderRoot, withMenu } from "./menu";
 import { venteBoutique, withAchatId, withAchatOptions, withTenueComparison, withTenueFamilies, withTenueSite, type TenueSite } from "./tenue-data";
-import { allSections, drawerOf, hasCoque, sectionHtml, type CtPage, type CtSection, type CustomTheme } from "./theme";
+import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme } from "./theme";
 import { freeShippingFrom, type ShopOffers } from "../product-features";
 
 export type ExportProblem = { level: "bloquant" | "à savoir"; text: string };
@@ -45,7 +46,7 @@ export type ExportInput = {
   /** Mentions vraies à dire près du prix (indice de réparabilité, paiement en plusieurs fois), confirmées par le client. */
   priceNotes?: string[];
   /** Coordonnées, horaires et zone du client : écrits tels quels dans les pages (téléphone, adresse, plan). */
-  site?: Pick<TenueSite, "phone" | "address" | "hours" | "area"> & Partial<Pick<TenueSite, "addressDiscreet">> & Partial<Pick<TenueSite, "biens" | "carte" | "vitrine">>;
+  site?: Pick<TenueSite, "phone" | "address" | "hours" | "area"> & Partial<Pick<TenueSite, "addressDiscreet" | "email">> & Partial<Pick<TenueSite, "biens" | "carte" | "vitrine" | "legal" | "nom">>;
   /** Extension du fichier d'un média de la bibliothèque (« jpg », « png »), ou null s'il n'existe plus. */
   assetExt: (assetId: string) => string | null;
   /** Texte de bouton ou de lien → clé de page (les liens écrits pour la marque, comme dans l'aperçu). */
@@ -232,7 +233,8 @@ function links(c: Ctx, html: string, where: string): string {
 function missing(c: Ctx, html: string, where: string): string {
   const found = [...html.matchAll(/\[À compléter(?:\s*:\s*([^\]<]{1,80}))?\]/g)].map((m) => (m[1] ?? "une information").trim());
   if (!found.length) return html;
-  if (!c.input.dropMissing) { c.problems.push({ level: "bloquant", text: `${where} : à compléter : ${[...new Set(found)].join(", ")}` }); return html; }
+  // Une mention légale ne se retire jamais faute d'information : elle attend le client (écart 4).
+  if (!c.input.dropMissing || /class="tn tn-legal/.test(html)) { c.problems.push({ level: "bloquant", text: `${where} : à compléter : ${[...new Set(found)].join(", ")}` }); return html; }
   c.problems.push({ level: "à savoir", text: `${where} : retiré faute d'information : ${[...new Set(found)].join(", ")}` });
   // D'abord la seule ligne qui porte l'information (entre deux retours à la ligne) : la phrase d'à côté reste.
   let out = html.replace(/<br\s*\/?>[^<]*\[À compléter[^\]]*\][^<]*/g, "").replace(/(>)[^<>]*\[À compléter[^\]]*\][^<]*<br\s*\/?>/g, "$1");
@@ -374,6 +376,7 @@ function live(c: Ctx, html: string, root: string | null): string {
     // Livraison et retours : ceux du client, tels qu'il les a donnés.
     const co = c.input.company ?? {};
     out = out.replace(/<ul class="tn-reperes">[\s\S]*?<\/ul>/, `<ul class="tn-reperes"><li>${literal(attr(repere("Livraison", co.shipping)))}</li><li>${literal(attr(repere("Retours", co.returns)))}</li></ul>`);
+    out = avecBlocObligatoire(out, BLOC_OBLIGATOIRE_SHOPIFY);
   }
   // Pastilles de version (pièce posée sous le bloc d'achat) : les vraies options du produit ; chaque pastille mène à la
   // version choisie, que le bloc d'achat reprend (prix, stock, choix du formulaire). Sans script.
@@ -564,6 +567,8 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
   if (root === "tn-offre-moment") {
     const p = o?.promo && o.promo.endsAt > Date.now() ? o.promo : null;
     if (!p) return note("section non envoyée (aucune promotion saisie avec sa date de fin, ou date passée)");
+    // Règle des 30 jours : la pièce parle pour toute la boutique, elle ne part que si le prix du jour est le plus bas des 30 derniers.
+    if (!p.prixStable30) return note("section non envoyée (promotion sans la réponse sur le prix le plus bas des 30 derniers jours)");
     const fin = new Date(p.endsAt), jour = `${fin.getFullYear()}-${String(fin.getMonth() + 1).padStart(2, "0")}-${String(fin.getDate()).padStart(2, "0")}`;
     // La date passée, la pièce se cache d'elle-même (la boutique, puis le script) ; le décompte vise cette seule date.
     out = out.replace(/(<section\b[^>]*\sdata-tn-offre-moment\b)/, `$1 data-tn-fin="${p.endsAt}"{% assign tn_now = 'now' | date: '%s' | plus: 0 %}{% if tn_now >= ${Math.floor(p.endsAt / 1000)} %} hidden{% endif %}`)
@@ -670,6 +675,7 @@ const BASE_TEMPLATES: Record<string, TemplateJson> = {
 
 /** Le thème sur mesure, prêt pour Shopify : une version de thème du Studio, et tout ce qui reste à régler. */
 export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExport {
+  t = sansLesCachees(t);
   const problems: ExportProblem[] = [], files: Record<string, string> = {};
   const customSections: ThemeSpec["customSections"] = {}, templates: Record<string, TemplateJson> = {}, pages: StorePage[] = [], productSuffixes: Record<string, string> = {};
   const add = (c: Ctx, s: CtSection, o: { header?: boolean; coque?: "header" | "footer"; signe?: boolean } = {}): string | null => { const liquid = sectionLiquid(c, s, o); if (!liquid) return null; const type = `es-custom-${s.uid}`; customSections[type] = { name: (libSection(s.id)?.title ?? s.id).slice(0, 25), liquid }; return type; };

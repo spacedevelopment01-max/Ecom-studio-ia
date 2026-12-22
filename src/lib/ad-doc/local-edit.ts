@@ -43,7 +43,7 @@ export function localAdEdit(doc: AdDocument, instruction: string): LocalEditResu
   if (/(arriere[- ]plan|fond|background|photo|image)\b.*(remplac|change|autre|nouvel|premium|ambiance)|(remplac|change).*(arriere[- ]plan|fond|background|photo|image)/.test(t) && !colorIn(t, doc))
     return { local: false, paid: { kind: "image", reason: "un nouvel arrière-plan demande une recherche ou une génération d'image (Image Engine V2)", imageRequest: { kind: "ambiance", topic: instruction.slice(0, 200) } }, reason: "génération d'image nécessaire" };
   if (/(plus elegant|plus premium|plus moderne|plus luxe|version|refai|more elegant|more premium|redesign)/.test(t))
-    return { local: false, paid: { kind: "creative", reason: "une nouvelle version de la création demande une direction artistique (IA)" }, reason: "IA nécessaire" };
+    return { local: false, paid: { kind: "creative", reason: "une nouvelle version de la création demande une direction artistique (IA)" }, reason: "Une nouvelle version demande l'IA : son prix vous est dit avant de commencer." };
 
   // Tailles et centrage : la demande est découpée en morceaux (« augmente la taille du texte et du titre et
   // centre-le avec le bouton ») ; un morceau sans verbe reprend le précédent, un morceau sans élément (« centre-le »)
@@ -87,7 +87,7 @@ export function localAdEdit(doc: AdDocument, instruction: string): LocalEditResu
       }
     }
   }
-  if (!ops.length) return { local: false, paid: null, reason: "demande non reconnue pour une retouche locale : précisez l'élément (titre, texte, bouton, logo) et le changement, ou demandez-la à l'IA" };
+  if (!ops.length) return { local: false, paid: null, reason: "Je n'ai pas compris ce changement. Dites l'élément (titre, texte, bouton, logo, photo) et ce qu'il devient, par exemple « Agrandis le titre »." };
   const next = applyOps(doc, ops);
   return { local: true, ops, doc: { ...next, meta: { ...next.meta, source: "ai_local" } }, summary: done.join(", ") };
 }

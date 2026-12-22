@@ -29,7 +29,8 @@
         <label class="sv-contact__consent"><input type="checkbox" name="contact[consent]" value="oui" required><span>{{ s.consent_label }}</span><em class="sv-field__err" hidden>{{ s.err_consent }}</em></label>
         <button type="submit" class="sv-btn sv-btn--copper sv-contact__send">{{ s.send_label }}{% render 'sv-icon', name: 'arrow-ne' %}</button>
         <p class="sv-contact__status" role="status" data-sv-contact-status hidden data-text="{{ s.simulated_text | escape }}"></p>
-      {%- endform -%}
+      {%- render 'mention-formulaire' -%}
+{%- endform -%}
       <nav class="sv-contact__card" aria-label="{{ s.card_title | escape }}">
         <p class="sv-mono sv-contact__card-title">{{ s.card_title }}</p>
         <ol role="list">

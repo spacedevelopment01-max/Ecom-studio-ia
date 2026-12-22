@@ -12,6 +12,7 @@ import { ALL_ENTRIES } from "../theme/section-families";
 import { isOwnSectionOf, ownDispositions } from "../theme/theme-own-sections";
 import { chromePresets } from "../theme/family-chrome";
 import type { StoreKind } from "../theme/store-kind";
+import { prixDuCatalogue } from "../products/prix-connus";
 import { skillReference, type SkillIntent } from "./skills";
 import { decide } from "../quality/gate";
 import { saveCheck } from "../quality/store";
@@ -340,6 +341,12 @@ export async function aiQcText(b: Base, p: Project, label: string, content: unkn
 }
 
 // Allégations à risque : interdites si elles ne figurent pas dans les faits confirmés (français et anglais).
+/**
+ * Mots verts trop larges : refusés même quand le client les a dits (22 décembre 2026, règle 18 ; code de la consommation,
+ * article L121-2, et code de l'environnement, article L541-9-1 pour « biodégradable » et « respectueux de l'environnement »).
+ */
+const VERT_VAGUE = /éco-?responsables?|écologiques?|respectueu(x|se)s? de (l['’]environnement|la planète|la nature)|bons? pour la planète|eco-?friendly|environmentally friendly|planet[- ]friendly|biodégradables?|biodegradable|neutres? en carbone|carbon[- ]neutral/i;
+
 type Risk = [RegExp, { fr: string; en: string }];
 const RISKY: Risk[] = [
   [/\b(bio|biologique)s?\b|\borganic\b/i, { fr: "mention biologique", en: "organic claim" }],
@@ -348,7 +355,8 @@ const RISKY: Risk[] = [
   [/\bvegan\b|\bvégan/i, { fr: "vegan", en: "vegan" }],
   [/cliniquement|dermatologiquement|testé sous contrôle|clinically|dermatologically|dermatologist[- ]tested/i, { fr: "test clinique", en: "clinical testing" }],
   [/hypoallerg/i, { fr: "hypoallergénique", en: "hypoallergenic" }],
-  [/\bgaranti(e|s)?\b|\bguarantee[sd]?\b|\bwarrant(y|ies)\b/i, { fr: "garantie", en: "guarantee" }],
+  // Écart 10 : les garanties que la loi donne (conformité, vices cachés) ne sont pas une promesse inventée.
+  [/\bgaranti(e|s)?\b(?!\s+(?:légales?|de conformité|des vices cachés|contre les vices cachés))|\bguarantee[sd]?\b|\bwarrant(y|ies)\b/i, { fr: "garantie", en: "guarantee" }],
   [/n°\s?1|numéro 1|leader|#\s?1\b|number one/i, { fr: "classement", en: "ranking" }],
   // « changer d'avis », « à mon avis », « ton avis » ne sont pas des avis de clients (essai réel du 17 novembre 2026 : « quatorze jours pour changer d'avis » signalé comme un avis inventé).
   [/(?<!\b(?:chang\p{L}* d['’]|mon |ton |votre |son |notre |leur |d['’]un |du même ))\bavis\b|★|étoiles?\b|clients? satisfaits?|\breviews?\b|\bstars?\b|satisfied customers?|happy customers?/iu, { fr: "avis ou notes", en: "reviews or ratings" }],
@@ -368,7 +376,8 @@ const RISKY: Risk[] = [
   [/(favorise|améliore|facilite|aide à|aide au|garantit|assure)s? (un |le |l'|son |leur |votre )?(meilleur )?(sommeil|endormissement|nuits?)|(apaise|calme|rassure|soulage)s? (votre |les |le |l'|son |leur |vos )?(enfants?|bébés?|tout-petits|angoisses?|peurs?|pleurs|coliques|stress|anxiété)|réduit (le stress|l'anxiété|les pleurs|les angoisses)|aide(nt)? (votre |vos |les |le |l'|son |leur )?(enfants? |bébés? |tout-petits? |petits? )?à (s'endormir|mieux dormir|dormir|se calmer|se rassurer|s'apaiser)|anti-?(stress|angoisse|anxiété|colique)|helps? (your )?(baby|child|kids?|toddler|little one)?\s?(to )?(sleep|fall asleep|calm down)|improves? sleep|better sleep|(soothes?|calms?) (your )?(baby|child|kids?|toddler|anxiety|fears?|crying)|reduces? (stress|anxiety|crying|colic)|anti-?anxiety/i, { fr: "allégation sommeil ou apaisement", en: "sleep or soothing claim" }],
   [/(favorise|stimule|développe|booste|améliore|accélère)s? (le |la |l'|son |sa |ses |leur )?(développement|éveil|motricité|apprentissage|langage|concentration|mémoire|intelligence|créativité|confiance)|(boosts?|supports?|enhances?|stimulates?|promotes?|improves?) (your (child|baby)'s |cognitive |early |brain |motor |language )?(development|learning|motor skills|language skills|brain|concentration|memory|intelligence)/i, { fr: "allégation de développement", en: "development claim" }],
   // Environnement, résistance, fabrication.
-  [/éco-?responsables?|écologiques?|respectueu(x|se)s? de (l'environnement|la planète)|eco-?friendly|environmentally friendly|planet[- ]friendly|\bsustainabl[ey]\b|biodégradables?|biodegradable|compostables?|recyclables?|zéro déchet|zero[- ]waste|neutre en carbone|carbon[- ]neutral/i, { fr: "allégation environnementale", en: "environmental claim" }],
+  [VERT_VAGUE, { fr: "promesse écologique vague, toujours refusée : écrire un fait précis, par exemple « 80 % de coton recyclé »", en: "vague green claim, always refused: write a precise fact, such as \"80% recycled cotton\"" }],
+  [/\bsustainabl[ey]\b|compostables?|recyclables?|zéro déchet|zero[- ]waste/i, { fr: "allégation environnementale", en: "environmental claim" }],
   [/étanches?|waterproof|water[- ]resistant|résistant à l'eau|incassables?|unbreakable|indestructibles?|résistant aux chocs|shock[- ]?proof|anti-?chocs?|anti-?chutes?|drop[- ]proof/i, { fr: "résistance ou étanchéité", en: "durability or waterproofing" }],
   [/fait(e|s|es)? (à la )?main|handmade|hand[- ]?crafted|hand[- ]made|artisanale?s?\b|artisanaux/i, { fr: "fabrication artisanale", en: "handmade claim" }],
   // Logistique et après-vente.
@@ -423,7 +432,7 @@ export function lintClaims(content: unknown, p: Project, extra: { facts?: (strin
       for (const [re, label] of p.business === "services" ? [...RISKY, ...RISKY_SERVICES] : RISKY) {
         const m = v.match(re);
         if (m && label.fr === "fabrication artisanale" && faitMain) continue;
-        if (m && !allowed.includes(m[0].toLowerCase().trim()) && !issues.some((x) => x.path === path && x.term.toLowerCase() === m[0].trim().toLowerCase())) issues.push({ path, term: m[0].trim(), label: L(label.fr, label.en) });
+        if (m && (re === VERT_VAGUE || !allowed.includes(m[0].toLowerCase().trim())) && !issues.some((x) => x.path === path && x.term.toLowerCase() === m[0].trim().toLowerCase())) issues.push({ path, term: m[0].trim(), label: L(label.fr, label.en) });
       }
       // Ce que le client ne veut pas montrer (27 novembre 2026) : jamais écrit, quels que soient les mots autour.
       for (const t of extra.interdits ?? []) {
@@ -452,6 +461,7 @@ function knownPrices(p: Project): number[] {
   const amount = p.product?.price?.amount;
   if (typeof amount === "number") out.push(amount, amount / 100);
   for (const c of (p as any).catalog ?? []) if (typeof c?.price === "number") out.push(c.price, c.price / 100);
+  out.push(...prixDuCatalogue(p.id));
   for (const f of p.product?.facts ?? []) if (f.status === "confirmed") for (const m of `${f.value}`.matchAll(PRICE_RE)) out.push(Number((m[1] ?? m[2]).replace(",", ".")));
   for (const q of p.product?.questions ?? []) if (q.answer) for (const m of q.answer.matchAll(/\d{1,5}(?:[.,]\d{1,2})?/g)) out.push(Number(m[0].replace(",", ".")));
   return out;

@@ -233,7 +233,7 @@ const FENETRES: TenueSection[] = [
     only: "vins, bières et spiritueux",
     does: "La fenêtre qui demande l'âge à l'entrée d'un site qui vend de l'alcool, et le message sanitaire toujours visible. Dessinée dans la page : le Studio l'affiche à l'entrée du site. Le texte est à faire valider par un juriste ; l'âge légal dépend du pays.",
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 520 },
-    html: `<section class="tn tn-age"><div class="tn-fenetre"><small>Avant d'entrer</small><h2>As-tu l'âge légal pour acheter de l'alcool&nbsp;?</h2><p>Ce site vend des boissons alcoolisées. L'âge légal dépend de ton pays : [À compléter : âge légal du pays].</p>${bouton("J'ai l'âge légal")}${lien("Non, pas encore")}</div><p class="tn-sante">L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p></section>`,
+    html: `<section class="tn tn-age"><div class="tn-fenetre"><small>Avant d'entrer</small><h2>As-tu l'âge légal pour acheter de l'alcool&nbsp;?</h2><p>Ce site vend des boissons alcoolisées. L'âge légal dépend de ton pays : [À compléter : âge légal du pays].</p>${bouton("J'ai l'âge légal")}${lien("Non, pas encore")}</div><p class="tn-sante">La vente d'alcool aux mineurs de moins de 18 ans est interdite. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p></section>`,
   }),
   sec({
     id: "tn-discussion", title: "Discuter avec la marque", kind: "Fenêtre · tout le site", role: "contact", group: "partout",

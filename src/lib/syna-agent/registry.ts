@@ -52,7 +52,8 @@ const LEGACY_MOCKUP = /^(mockup\.|site\.code_from_mockup$|site\.images$|site\.ph
 const DISCUSSION = new Set([
   "attachment.read", "start.state", "brand.read", "files.folders", "files.list", "catalogue.list", "posts.list", "ads.list", "videos.list",
   "calendar.read", "site.outline", "site.versions", "custom.section", "custom.sections",
-  "project.impact", "project.history", "studio.preview", "studio.inspect", "studio.performance", "memory.search", "memory.brief",
+  "project.impact", "partout.chercher", "project.history", "studio.preview", "studio.inspect", "studio.performance", "memory.search", "memory.brief",
+  "contenus.lire", "prix.calculer", "demandes.lire", "bookings.list", "bookings.services",
   // Les lectures du nouveau cerveau : ouvrir un cahier, trouver un outil, chercher et lire sur Internet, regarder, donner un prix.
   "cahier.ouvrir", "outils.chercher", "web.chercher", "web.lire", "images.regarder", "prix.demander",
 ]);

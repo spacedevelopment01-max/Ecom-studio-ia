@@ -1,3 +1,4 @@
+import { raisonPourLeClient } from "@/lib/ai/phrase-pour-le-client";
 import { EditorialSchema } from "@/lib/social-v2/creative-contract";
 import { TEXT_IMAGE_KINDS } from "@/lib/image-v2/ai-only";
 import crypto from "node:crypto";
@@ -47,14 +48,14 @@ const aiImageCapMicro = () => capMicro(estimateMicro("image"));
 
 /** Devis affiché avant toute création payante (« Faire un visuel ») et état de l'IA du projet. */
 export const GET = handle(async (_req: Request, ctx: Ctx) => {
-  const { project: p } = await projectFromCtx(ctx);
+  const { user, project: p } = await projectFromCtx(ctx);
   // IA d'images vraiment utilisable pour CE projet : forfait et budget, ET un modèle d'images utilisable (clé, tarif,
   // confirmation). Sinon la raison est dite au client : aucun bouton payant qui échouerait ensuite.
   const reason = aiActiveFor(p.userId, p.id) ? await runForUser(p.userId, async () => imageUnavailableReason("scene"), "normal", p.id) : null;
   const img = aiImageQuoteMicro();
   const post = aiPostProbableMicro();
   // `quote` (micro-euros / 1e6) sert au calcul ; le client ne voit que `pct` : part du budget IA du mois.
-  return ok({ ai: aiActiveFor(p.userId, p.id) && !reason, reason, quote: { ai_image: img / 1e6, ai_post: post / 1e6 }, pct: { ai_image: budgetPctOf(p.userId, img, p.id), ai_post: budgetPctOf(p.userId, post, p.id) } });
+  return ok({ ai: aiActiveFor(p.userId, p.id) && !reason, reason: raisonPourLeClient(reason, user), quote: { ai_image: img / 1e6, ai_post: post / 1e6 }, pct: { ai_image: budgetPctOf(p.userId, img, p.id), ai_post: budgetPctOf(p.userId, post, p.id) } });
 });
 
 /** Libellé lisible de la tâche (jamais la clé interne). */

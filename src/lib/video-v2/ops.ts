@@ -6,6 +6,7 @@
  */
 import { applyOp as applyDocOp, type DocOp } from "../ad-doc/ops";
 import type { AdDocument } from "../ad-doc/types";
+import { C, L } from "../i18n-server";
 import type { AudioTracks, Clip, ClipSource, SubtitleStyle, Transition, VideoDocument } from "./types";
 
 export const MIN_CLIP_S = 0.8;
@@ -171,8 +172,8 @@ export function applyVideoOp(input: VideoDocument, o: VideoOp): VideoDocument {
       if (o.track === "voice") doc.audio.voice = doc.audio.voice.map((v) => ({ ...v, gainDb: round(clamp(o.gainDb, -20, 12)) }));
       break;
     case "disclosure":
-      // Mention « générée par IA » : libre (ajoutée ou retirée par le client).
-      if (!o.text && needsDisclosure(doc)) throw new VideoOpError("mention obligatoire : la vidéo montre une personne générée par l'IA");
+      // Libre, sauf quand la vidéo montre une personne créée par l'IA.
+      if (!o.text?.trim() && needsDisclosure(doc)) throw new VideoOpError(L("Cette mention reste : la vidéo montre une personne créée par l'IA, et la loi demande de le dire.", "This label stays: the video shows an AI-generated person, and the law requires saying so."));
       doc.disclosure = o.text;
       break;
   }
@@ -182,10 +183,19 @@ export function applyVideoOp(input: VideoDocument, o: VideoOp): VideoDocument {
 
 export const applyVideoOps = (doc: VideoDocument, ops: VideoOp[]) => ops.reduce(applyVideoOp, doc);
 
-/** Un plan généré (vidéo IA, personnage) est-il présent ? */
-/** Mention « générée par IA » : jamais imposée ni ajoutée d'office, dans aucune vidéo (choix du propriétaire) ; le client peut en mettre une. */
-export const needsDisclosure = (_doc: Pick<VideoDocument, "meta">) => false;
+/**
+ * La vidéo montre-t-elle une personne CRÉÉE par l'IA ? La mention est alors obligatoire et ne se retire pas (règlement
+ * européen sur l'IA, article 50, depuis le 2 août 2026 ; elle remplace l'ancien choix « jamais imposée »). Une vidéo sans
+ * personne créée garde une mention libre. Le Studio n'imite aucune voix réelle : la voix de lecture ne déclenche rien.
+ */
+export const needsDisclosure = (doc: Pick<VideoDocument, "meta" | "clips">) => doc.clips.some((c) => c.personneCreee || (c.generated && doc.meta.intent === "ugc"));
 
+/** La même vidéo, avec sa mention quand elle est due (une mention déjà posée est gardée). */
+export function avecMentionObligatoire<T extends VideoDocument>(doc: T): T {
+  return needsDisclosure(doc) && !doc.disclosure?.trim() ? { ...doc, disclosure: C("Personne créée par IA", "AI-generated person") } : doc;
+}
+
+/** Un plan généré (vidéo IA, personnage) est-il présent ? */
 export function hasGenerated(doc: VideoDocument): boolean {
   return doc.clips.some((c) => c.generated);
 }

@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { legalComplet } from "./fiche-entreprise-essai";
 import { TENUE_SECTIONS, tenueSection, withTenueProducts, type TenueProduct } from "@/lib/syna-agent/custom-theme/tenue";
 import { PAGES_FACONS, PAGES_SECTIONS } from "@/lib/syna-agent/custom-theme/tenue-pages";
 import * as D from "@/lib/syna-agent/custom-theme/tenue-data";
@@ -208,7 +209,7 @@ describe("thème unique, pages : aucune page de commande dans le thème, et la m
   const products = [{ handle: "premier", title: "Premier produit", categories: ["La gamme"] }, { handle: "deuxieme", title: "Deuxième produit", categories: ["La gamme"] }, { handle: "troisieme", title: "Troisième produit", categories: ["Les accessoires"] }];
   const input = (over: Record<string, unknown> = {}) => ({
     name: "Essai", palette: { dark: "#1F2A24", primary: "#B4532A", secondary: "#E9D8B8", accent: "#B4532A", light: "#F6F1E7" }, fonts: { heading: "instrument_serif", body: "dm_sans" }, business: "products" as const,
-    products, company: { shipping: "Colissimo, offerte dès 60 € d'achat", returns: "14 jours" }, assetExt: () => "jpg", linkMap: {}, logoAssetId: null, dropMissing: true, base: null, ...over,
+    products, company: { shipping: "Colissimo, offerte dès 60 € d'achat", returns: "14 jours" }, site: { phone: null, address: null, hours: null, area: null, legal: legalComplet() } as any, assetExt: () => "jpg", linkMap: {}, logoAssetId: null, dropMissing: true, base: null, ...over,
   });
   const sec = (id: string, uid: string, construction?: string) => ({ uid, id, clientTexts: true, ...(construction ? { construction } : {}), html: tenueSection(id)!.html.replace(/photos\/[\w.-]+/g, "/api/files/a1") });
   const theme = (pages: { key: string; label: string; sections: ReturnType<typeof sec>[] }[], over: Record<string, unknown> = {}) => ({

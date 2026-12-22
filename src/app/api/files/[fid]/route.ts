@@ -6,6 +6,7 @@ import { all, json, now, one, run } from "@/lib/db";
 import { body, handle, ok, parseRange } from "@/lib/http";
 import { HttpError, ownedProject, requireUser } from "@/lib/auth";
 import { getAsset, publicAssetSummary, usagesOf, type Asset } from "@/lib/library";
+import { ouSertLeFichier } from "@/lib/fichiers-utilises";
 import { storagePath } from "@/lib/storage";
 import { L } from "@/lib/i18n-server";
 import { assertAssetScope } from "@/lib/project-security";
@@ -31,7 +32,7 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ fid: str
     const derived = all<Asset>("SELECT * FROM assets WHERE source_asset_id = ? AND project_id = ? AND user_id = ? AND deleted_at IS NULL", a.id, a.project_id, a.user_id);
     const candidate = a.source_asset_id ? getAsset(a.source_asset_id) : null;
     const source = candidate?.project_id === a.project_id && candidate?.user_id === a.user_id ? candidate : null;
-    return ok({ asset: publicAssetSummary(a), usages: usagesOf(a.id), versions: versions.map(publicAssetSummary), derived: derived.map(publicAssetSummary), source: source ? publicAssetSummary(source) : null });
+    return ok({ asset: publicAssetSummary(a), usages: usagesOf(a.id), sert: ouSertLeFichier({ id: a.project_id }, a.id), versions: versions.map(publicAssetSummary), derived: derived.map(publicAssetSummary), source: source ? publicAssetSummary(source) : null });
   }
   const key = u.get("thumb") === "1" && a.thumb_key ? a.thumb_key : a.storage_key;
   const file = storagePath(key);
@@ -69,13 +70,16 @@ export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ fid: s
   return ok({ asset: publicAssetSummary(getAsset(a.id)!) });
 });
 
-/** Mise à la corbeille (restaurable). Un média utilisé par une publication programmée ou publiée reste protégé. */
-export const DELETE = handle(async (_req: Request, ctx: { params: Promise<{ fid: string }> }) => {
+/**
+ * Mise à la corbeille (restaurable). Avec `?prevenir=1`, un fichier qui sert quelque part ne part pas : la réponse
+ * porte la liste, l'écran la montre, et la seconde demande va au bout. Le fichier reste lisible là où il est déjà posé, il quitte seulement la bibliothèque.
+ */
+export const DELETE = handle(async (req: Request, ctx: { params: Promise<{ fid: string }> }) => {
   const a = await assetOf(ctx);
-  const used = all<{ target_type: string; target_id: string }>("SELECT target_type, target_id FROM asset_usages WHERE asset_id = ?", a.id);
-  const blocking = used.filter((u) => u.target_type === "post" && one("SELECT 1 FROM posts WHERE id = ? AND status IN ('scheduled','publishing','published')", u.target_id));
-  if (blocking.length) throw new HttpError(409, L("Ce média est utilisé par une publication programmée ou publiée : retirez-le d'abord de la publication.", "This media is used by a scheduled or published post: remove it from the post first."));
   if (a.role === "original" && json<any>(a.meta, {}).protected) throw new HttpError(409, L("Original protégé.", "Protected original."));
+  if (one("SELECT 1 FROM asset_usages u JOIN posts p ON p.id=u.target_id WHERE u.asset_id=? AND u.target_type='post' AND p.status IN ('scheduled','publishing')", a.id)) throw new HttpError(409, L("Ce média part bientôt avec une publication programmée : retirez-le d'abord de la publication.", "This media is about to go out with a scheduled post: remove it from the post first."));
+  const sert = ouSertLeFichier({ id: a.project_id }, a.id);
+  if (sert.length && new URL(req.url).searchParams.get("prevenir") === "1") return ok({ aConfirmer: true, sert });
   run("UPDATE assets SET deleted_at = ? WHERE id = ?", now(), a.id);
-  return ok({ usages: used.length });
+  return ok({ sert, usages: sert.length });
 });
