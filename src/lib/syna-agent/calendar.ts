@@ -366,7 +366,7 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
       const t = times.find((x) => atZoned(ymd, x, tz) > at) ?? times[0];
       entries.push({ id: `ad:${a.unit}`, kind: "publicite", ref: a.unit, unit: `ad:${a.unit}`, ymd, time: t, at: atZoned(ymd, t, tz), network: a.network, format: a.formats.join(" · "), status: "a_publier", doneAt: null, mode: "manuel", docs: a.docs, assetIds: a.assets, ...(a.videoId?{videoId:a.videoId}:{}) });
     });
-    if (ads.length > days.length) warnings.push(L(`${ads.length - days.length} publicité(s) ne tiennent pas dans ce calendrier (une par jour au plus).`, `${ads.length - days.length} ad(s) do not fit in this calendar (one per day at most).`));
+    if (ads.length > days.length) warnings.push(L(`${ads.length - days.length} publicité(s) ne (tient|tiennent) pas dans ce calendrier (une par jour au plus).`, `${ads.length - days.length} ad(s) (does|do) not fit in this calendar (one per day at most).`));
   }
 
   const perNetwork: Partial<Record<Platform, number>> = {};
@@ -376,7 +376,7 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   const why = [...new Set(sources.skipped)];
   if (why.length) warnings.push(L(`Publications écartées : ${why.join(", ")}.`, `Posts left out: ${why.join(", ")}.`));
   if (!networks.length) warnings.push(L("Aucun réseau choisi ni aucune publication prête : rien à placer.", "No network chosen and no ready post: nothing to place."));
-  if (leftover) warnings.push(L(`${leftover} publication(s) prête(s) ne tiennent pas dans ce calendrier : elles sont gardées pour la suite.`, `${leftover} ready post(s) do not fit in this calendar: kept for later.`));
+  if (leftover) warnings.push(L(`${leftover} publication(s) prête(s) ne (tient|tiennent) pas dans ce calendrier : (elle est gardée|elles sont gardées) pour la suite.`, `${leftover} ready post(s) (does|do) not fit in this calendar: kept for later.`));
   entries.sort((a, b) => a.at - b.at || a.network.localeCompare(b.network));
   const t = now();
   return checkCoverage({ version: 1, settings, entries, warnings, expectedSlots: slots.length + anchoredUnits.size, missing: 0, leftover, reminded: previous?.reminded ?? [], createdAt: previous?.createdAt ?? t, updatedAt: t });

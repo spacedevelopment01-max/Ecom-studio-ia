@@ -1247,7 +1247,7 @@ const chooseTool: AgentTool<Record<string, never>> = {
       return {ok:false, summary:L("Choisis d’abord une des trois versions dans la conversation du projet.", "First pick one of the three versions in the project conversation."), hint:"Le choix appartient au client. Ne valide rien à sa place."};
     // Décision du propriétaire du 10 novembre 2026 : aucune image ne reste vide ni avec la photo de démonstration.
     const left = photoSlots(t, photoSite(ctx)).filter((x) => x.kind !== "produit");
-    if (left.length) return { ok: false, summary: L(`Thème pas encore prêt à être choisi : ${left.length} photo(s) d'exemple restent (${[...new Set(left.map((x) => x.place))].join(", ")}).`, "Sample photos remain."), hint: "Dis-le au client simplement et propose de les créer (custom.build, devis d'abord) ou de mettre ses images ; rien n'est validé tant qu'une photo d'exemple reste." };
+    if (left.length) return { ok: false, summary: L(`Thème pas encore prêt à être choisi : ${left.length} photo(s) d'exemple (reste|restent) (${[...new Set(left.map((x) => x.place))].join(", ")}).`, "Sample photos remain."), hint: "Dis-le au client simplement et propose de les créer (custom.build, devis d'abord) ou de mettre ses images ; rien n'est validé tant qu'une photo d'exemple reste." };
     if (journey.siteFirst && !journey.delivery) {
       if (journey.siteReviewPending || !journey.site || journey.steps[6]?.status !== "review") {
         return { ok: false, summary: journey.siteReviewPending || L("La vérification du site doit être terminée avant le choix.", "Finish reviewing this site before approval.") };

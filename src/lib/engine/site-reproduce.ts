@@ -665,7 +665,7 @@ export function reproductionNotes(site: SiteImport, input: Pick<ReproduceInput, 
   if (!input.logo) notes.push(C("Logo non récupéré : à ajouter.", "Logo not retrieved: to be added."));
   const missing = new Set<string>();
   for (const pg of site.pages) for (const b of pg.blocks) for (const src of blockImages(b)) if (!input.assets[src]) missing.add(src);
-  if (missing.size) notes.push(C(`${missing.size} image(s) du site n'ont pas pu être reprises.`, `${missing.size} site image(s) could not be reused.`));
+  if (missing.size) notes.push(C(`${missing.size} image(s) du site n'(a|ont) pas pu être reprise(s).`, `${missing.size} site image(s) could not be reused.`));
   notes.push(C("La mise en page suit les sections du studio : même ordre, mêmes textes et images, mais pas le code du thème d'origine.", "The layout uses the studio's sections: same order, texts and images, but not the original theme's code."));
   return notes;
 }

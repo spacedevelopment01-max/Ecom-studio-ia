@@ -472,5 +472,5 @@ function undoLastEdit(p: Project): EditOutcome {
   }
   run("DELETE FROM social_edit_undo WHERE project_id = ?", p.id);
   const keptNote = kept.length ? L(` ; ${kept.length} laissée(s) telle(s) quelle(s)`, `; ${kept.length} left as they are`) : "";
-  return { ids: rows.map((r) => r.id as string), costMicro: 0, applied: restored + removed > 0, by: "local", refused: kept.length ? kept : undefined, summary: L(`Dernière modification annulée (« ${u.summary} ») : ${restored} publication(s) remise(s) comme avant${removed ? `, ${removed} copie(s) retirée(s)` : ""}${keptNote}.`, `Last change undone ("${u.summary}"): ${restored} post(s) restored${removed ? `, ${removed} copy(ies) removed` : ""}${keptNote}.`) };
+  return { ids: rows.map((r) => r.id as string), costMicro: 0, applied: restored + removed > 0, by: "local", refused: kept.length ? kept : undefined, summary: L(`Dernière modification annulée (« ${u.summary} ») : ${restored} publication(s) remise(s) comme avant${removed ? `, ${removed} copie(s) retirée(s)` : ""}${keptNote}.`, `Last change undone ("${u.summary}"): ${restored} post(s) restored${removed ? `, ${removed} cop(y|ies) removed` : ""}${keptNote}.`) };
 }

@@ -364,7 +364,7 @@ export function planSocialEdit(text: string, projectId: string, at = Date.now(),
     const kept = all0.length - list.length;
     // « plus de vidéos » : une publication sur trois des autres formats change (aperçu montré avant).
     if (more && !fmtDest) list = list.filter((_, i) => i % 3 === 0);
-    if (!list.length && kept) return unclear([], L(`Les ${kept} publication(s) visées ont déjà un visuel : leur format ne change pas (un visuel n'est jamais retiré sans rien à la place). Ouvrez une publication pour refaire son visuel.`, `The ${kept} targeted post(s) already have a visual: their format doesn't change (a visual is never removed with nothing in its place). Open a post to remake its visual.`));
+    if (!list.length && kept) return unclear([], L(`${kept} publication(s) visée(s) (a|ont) déjà un visuel : le format ne change pas (un visuel n'est jamais retiré sans rien à la place). Ouvrez une publication pour refaire son visuel.`, `${kept} targeted post(s) already (has|have) a visual: the format doesn't change (a visual is never removed with nothing in its place). Open a post to remake its visual.`));
     const keptNote: [string, string] = kept ? [` ; ${kept} autre(s) gardent leur format (visuel déjà posé)`, `; ${kept} other(s) keep their format (visual already set)`] : ["", ""];
     return ask("format", list, [`passeront en ${FORMAT_LABEL[to][0]}, visuel à créer ensuite par l'IA (coût montré avant)${keptNote[0]}`, `will become ${FORMAT_LABEL[to][1]}, visual to create afterwards with AI (cost shown first)${keptNote[1]}`], { format: to });
   }

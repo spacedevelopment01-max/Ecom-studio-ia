@@ -176,7 +176,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
               </div>
             )}
             <NewSubscription paymentsOpen={!!billing?.paymentsLive} initialPlan={params.plan} />
-            {hidden.length > 0 && <p className="mt-6 text-center text-sm text-ink-2">{t(`Vos ${hidden.length} essai(s) gratuit(s) précédent(s) sont conservés : après votre premier abonnement, vous pourrez reprendre l'un d'eux comme projet.`, `Your ${hidden.length} previous free trial(s) are kept: after your first subscription, you can take one of them as your project.`)}</p>}
+            {hidden.length > 0 && <p className="mt-6 text-center text-sm text-ink-2">{t(`Vos ${hidden.length} essai(s) gratuit(s) d'avant (est gardé|sont gardés) : après votre premier abonnement, vous pourrez (le reprendre|en reprendre un) comme projet.`, `Your ${hidden.length} previous free trial(s) (is|are) kept: after your first subscription, you can take (it|one of them) as your project.`)}</p>}
           </div>
         ) : (
           <>

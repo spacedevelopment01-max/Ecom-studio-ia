@@ -97,7 +97,7 @@ describe("Agence : biens et site hébergé", () => {
   it("bien de démonstration visible : publication refusée avec la raison", async () => {
     const a = await agence("demo");
     await a.bien("vente", "Bien d'exemple", { price: 100000, demo: true });
-    await expect(fr(() => publishSite(a.pid, a.uid))).rejects.toMatchObject({ reasons: [expect.stringMatching(/bien\(s\) de démonstration/)] });
+    await expect(fr(() => publishSite(a.pid, a.uid))).rejects.toMatchObject({ reasons: [expect.stringMatching(/biens? de démonstration/)] });
   }, 120_000);
 
   it("une agence avec 90 biens publie toutes ses fiches (comptées à part des pages du site)", async () => {

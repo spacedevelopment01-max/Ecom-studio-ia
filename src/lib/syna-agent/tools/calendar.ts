@@ -44,7 +44,7 @@ const planTool: AgentTool<CalendarRequest> = {
   description: "Calendrier MANUEL gratuit des créations existantes, le client publie lui-même. D’abord les 3 publications de marque offertes (Instagram et Facebook). Dès demain sauf startDate, times HH:MM du client ou conseillées. emojis:false retire les émojis. includeAds seulement si le client le demande. Les cases déjà cochées « publié » sont gardées. Rien n'est inventé. Signale les créneaux vides et les adaptations manquantes par réseau. Aucune publication automatique.",
   args: PlanArgs,
   sensitive: (_a, ctx) => !!ctx.projectId && openEntries(readCalendar(ctx.projectId)) > 0,
-  preview: (ctx) => { const c = ctx.projectId ? readCalendar(ctx.projectId) : null; return L(`Refaire le calendrier : ${openEntries(c)} case(s) non publiée(s) seront replacées ; ${doneEntries(c)} case(s) déjà publiée(s) restent telles quelles.`, `Rebuild the calendar: ${openEntries(c)} unposted entr(ies) will be re-placed; ${doneEntries(c)} posted entr(ies) stay as they are.`); },
+  preview: (ctx) => { const c = ctx.projectId ? readCalendar(ctx.projectId) : null; return L(`Refaire le calendrier : ${openEntries(c)} case(s) non publiée(s) (sera replacée|seront replacées) ; ${doneEntries(c)} case(s) déjà publiée(s) (reste telle quelle|restent telles quelles).`, `Rebuild the calendar: ${openEntries(c)} unposted entr(y|ies) will be re-placed; ${doneEntries(c)} posted entr(y stays as it is|ies stay as they are).`); },
   run: (ctx, a) => {
     const p = project(ctx), before = readCalendar(p.id);
     // Les trois publications de sa marque finie ouvrent le calendrier, offertes (aucun appel payant) : sur ses réseaux.
@@ -115,7 +115,7 @@ const doneTool: AgentTool<{ entryIds: string[]; done: boolean }> = {
     const p = project(ctx), r = markDone(p, a.entryIds, a.done), read = readCalendar(p.id);
     const want = a.done ? "publie" : "a_publier";
     const changes: Change[] = r.changed.map((eid) => ({ module: "calendrier", object: eid, summary: a.done ? L("cochée « publié »", "ticked as posted") : L("décochée", "unticked"), after: want, verified: read?.entries.find((e) => e.id === eid)?.status === want }));
-    return { ok: !r.refused.length, summary: L(`${r.changed.length} case(s) mise(s) à jour${r.refused.length ? ` ; refusé : ${r.refused.map((x) => `${x.id} (${x.reason})`).join(", ")}` : ""}.`, `${r.changed.length} entr(ies) updated${r.refused.length ? `; refused: ${r.refused.map((x) => `${x.id} (${x.reason})`).join(", ")}` : ""}.`), data: { changed: r.changed, refused: r.refused }, changes };
+    return { ok: !r.refused.length, summary: L(`${r.changed.length} case(s) mise(s) à jour${r.refused.length ? ` ; refusé : ${r.refused.map((x) => `${x.id} (${x.reason})`).join(", ")}` : ""}.`, `${r.changed.length} entr(y|ies) updated${r.refused.length ? `; refused: ${r.refused.map((x) => `${x.id} (${x.reason})`).join(", ")}` : ""}.`), data: { changed: r.changed, refused: r.refused }, changes };
   },
 };
 
@@ -128,7 +128,7 @@ const moveTool: AgentTool<{ entryId: string; date: string; time?: string; wholeG
     const r = moveEntry(p, a.entryId, a.date, { time: a.time, wholeUnit: a.wholeGroup, allowSameDay: a.allowSameDay });
     const read = readCalendar(p.id);
     const changes: Change[] = r.moved.map((eid) => { const e = read?.entries.find((x) => x.id === eid); return { module: "calendrier", object: eid, summary: `${before?.ymd ?? "?"} ${before?.time ?? ""} → ${e?.ymd} ${e?.time}`, before: before ? { ymd: before.ymd, time: before.time } : null, after: e ? { ymd: e.ymd, time: e.time } : null, verified: e?.ymd === a.date }; });
-    return { ok: changes.every((c) => c.verified), summary: L(`Déplacé au ${a.date}${a.time ? ` à ${a.time}` : ""} (${r.moved.length} case(s)).`, `Moved to ${a.date}${a.time ? ` at ${a.time}` : ""} (${r.moved.length} entr(ies)).`), data: { moved: r.moved }, changes };
+    return { ok: changes.every((c) => c.verified), summary: L(`Déplacé au ${a.date}${a.time ? ` à ${a.time}` : ""} (${r.moved.length} case(s)).`, `Moved to ${a.date}${a.time ? ` at ${a.time}` : ""} (${r.moved.length} entr(y|ies)).`), data: { moved: r.moved }, changes };
   },
 };
 
