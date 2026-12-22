@@ -8,6 +8,7 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
  * La version créée n'est PAS activée : le thème sur mesure reste celui que le client voit dans l'onglet Boutique.
  */
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
+import { avecRendezVous, lienRdv } from "../../agenda";
 import { prixBarresSansPreuve } from "../prix-anterieur";
 import { loadShopOffers, type ShopOffers } from "../product-features";
 import { companyOf } from "../activity";
@@ -101,6 +102,8 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   // « Renoncer au contrat ici » dans chaque pied de page de la boutique (directive 2023/2673) : la page et l'accusé daté
   // sont portés par le Studio, la boutique seule ne peut pas les envoyer.
   if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecRetractation(s.liquid, retractationUrl(projectId));
+  // « Prendre rendez-vous » dans le pied de page, quand l'agenda du Studio est ouvert.
+  else { const rdv = lienRdv(projectId); if (rdv) for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecRendezVous(s.liquid, rdv); }
   for (const s of Object.values(out.spec.customSections)) { const why = validateCustomSection(s.liquid); if (why) problems.push({ level: "bloquant", text: `section « ${s.name} » refusée par le contrôle du Studio : ${why}` }); }
   for (const why of validateSpec(out.spec)) problems.push({ level: "bloquant", text: `thème : ${why}` });
   return { ...out, problems };

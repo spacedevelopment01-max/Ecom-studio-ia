@@ -17,7 +17,7 @@ export const SPACE_GROUPS: { id: SpaceGroup; label: T2; /** Groupe replié par d
 
 export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServices?: T2; /** Espace regroupé dans un autre (sous-menu de celui-ci) : pas d'entrée propre dans le menu. */ within?: SpaceId }[] = [
   { id: "pilote", group: "projet", purpose: ["Où en est votre projet avec SINA, étape par étape.", "Where your project stands with SINA, step by step."] },
-  { id: "gestion", group: "projet", purpose: ["Simulez vos marges et suivez vos clients, devis, factures et règlements.", "Simulate margins and track customers, quotes, invoices and payments."] },
+  { id: "gestion", group: "projet", purpose: ["Calculez vos marges, recevez les demandes, suivez vos clients, devis, factures et règlements.", "Work out margins, receive requests and track customers, quotes, invoices and payments."] },
   { id: "produit", group: "creer", purpose: ["Les informations de votre produit : tout le reste s'en sert.", "Your product details: everything else builds on them."], purposeServices: ["Vos prestations, votre zone, vos horaires et vos coordonnées.", "Your services, area, hours and contact details."] },
   { id: "strategie", group: "creer", purpose: ["Les angles de votre marque : à qui vous parlez, avec quelle émotion et quelle promesse.", "Your brand angles: who you speak to, with which emotion and which promise."] },
   { id: "marque", group: "creer", purpose: ["Nom, logo, couleurs et polices : l'identité de toute la marque.", "Name, logo, colours and fonts: the identity of the whole brand."] },
@@ -49,7 +49,7 @@ const BOOKING_DIRECTIONS = ["atelier-nuance", "parenthese", "table-saison"];
 /**
  * L'espace apparaît-il dans le menu de ce projet (#239) ? Chaque métier retrouve ses contenus et ne voit pas ceux des
  * autres : « Biens » (agence immobilière), « Carte » (restaurant), « Réalisations » (artisans), « Rendez-vous » quand le
- * site réserve ; « Catalogue » (produits) n'est pas proposé à un site de services. Un espace masqué reste accessible
+ * site réserve ou que l'entreprise reçoit sur rendez-vous (jamais pour une boutique, qui n'en a pas l'usage) ; « Catalogue » (produits) n'est pas proposé à un site de services. Un espace masqué reste accessible
  * par son adresse : rien n'est supprimé.
  */
 export function spaceVisible(id: string, p: { business?: Business; direction?: string | null; contactModes?: readonly string[] }): boolean {
@@ -57,7 +57,7 @@ export function spaceVisible(id: string, p: { business?: Business; direction?: s
   if (id === "carte") return p.direction === "table-saison";
   if (id === "realisations") return p.direction === "rive" || p.direction === "aplat" || p.direction === "phase";
   if (id === "catalogue") return p.business !== "services";
-  if (id === "rendez-vous") return p.business !== "services" || BOOKING_DIRECTIONS.includes(p.direction ?? "") || !!p.contactModes?.includes("booking");
+  if (id === "rendez-vous") return BOOKING_DIRECTIONS.includes(p.direction ?? "") || (p.business === "services" && !!p.contactModes?.includes("booking"));
   return true;
 }
 

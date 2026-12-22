@@ -6,6 +6,7 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
  * image, section) : SINA reçoit sa désignation et ne modifie que lui. Gratuit, sans IA.
  */
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
+import { avecRendezVous, lienRdv } from "../../agenda";
 import fs from "node:fs";
 import path from "node:path";
 import { loadProject, type Project } from "../../projects";
@@ -592,7 +593,7 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   const title = o.title ?? `${name} — thème sur mesure`;
   const n = o.nonce ? ` nonce="${esc(o.nonce)}"` : "";
   // « Renoncer au contrat ici » dans chaque pied de page d'une boutique (directive 2023/2673 ; page et accusé portés par le Studio).
-  const retractation = (html: string) => (p.business === "services" ? html : avecRetractation(html, retractationUrl(p.id)));
+  const retractation = (html: string) => (p.business === "services" ? avecRendezVous(html, lienRdv(p.id)) : avecRetractation(html, retractationUrl(p.id)));
   return retractation(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><base href="/sections/"><title>${esc(title)}</title>
 ${lib.fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`).join("")}
 <link rel="stylesheet" href="/sections/library.css">

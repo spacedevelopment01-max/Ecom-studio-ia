@@ -1,0 +1,101 @@
+/**
+ * L'agenda du Studio : la prise de rendez-vous de n'importe quelle entreprise de services, sans dépendre du thème.
+ *
+ * Trois thèmes portent leurs règles de réservation dans leur propre section (`an-salon`, `pa-cabinet`, `ts-restaurant`).
+ * Pour tous les autres sites, dont ceux que SINA monte, les règles vivent ici, dans la même forme que `an-salon` : le
+ * moteur du salon (créneaux, deux réservations au même moment, déplacement, annulation) sert tel quel, une seule façon
+ * de faire. Le visiteur réserve sur la page du Studio `/rdv/<projet>`. Si le site a sa section de réservation, c'est elle
+ * qui fait foi et l'agenda du Studio n'est pas lu.
+ */
+import { now, one, run, tx } from "./db";
+import { HttpError } from "./auth";
+import { L } from "./i18n-server";
+import { loadProject, saveServices } from "./projects";
+import { appUrl } from "./settings";
+import { contactModesOf } from "./project-types";
+import type { SectionInstance, ThemeSpec } from "./theme/spec";
+
+let pret = false;
+function table() {
+  if (pret) return;
+  run("CREATE TABLE IF NOT EXISTS agenda_studio (project_id TEXT PRIMARY KEY, section TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+  pret = true;
+}
+/** Un projet supprimé ne prend plus aucun rendez-vous. */
+export const actif = (pid: string) => !!one("SELECT 1 FROM projects WHERE id=? AND archived=0", pid);
+export type Agenda = { section: SectionInstance; version: number };
+export function agendaOf(pid: string): Agenda | null {
+  table();
+  const r = one<{ section: string; version: number }>("SELECT section, version FROM agenda_studio WHERE project_id=?", pid);
+  return r ? { section: JSON.parse(r.section), version: r.version } : null;
+}
+/** Les règles de l'agenda présentées comme un petit thème : la lecture et l'écriture des prestations restent les mêmes. */
+export const specAgenda = (a: Agenda) => ({ groups: { header: { sections: { agenda: a.section }, order: ["agenda"] } }, templates: {} }) as unknown as ThemeSpec;
+export const versionAgenda = (a: Agenda) => `agenda-${a.version}`;
+export function enregistrerAgenda(pid: string, section: SectionInstance, version: number): Agenda {
+  table();
+  const r = run("UPDATE agenda_studio SET section=?, version=version+1, updated_at=? WHERE project_id=? AND version=?", JSON.stringify(section), now(), pid, version);
+  if (r.changes !== 1) throw new HttpError(409, L("L'agenda a changé ailleurs. Rechargez avant d'enregistrer.", "The schedule changed elsewhere. Reload before saving."), "version_conflict");
+  return { section, version: version + 1 };
+}
+export const pageRdv = (pid: string) => `${appUrl().replace(/\/$/, "")}/rdv/${encodeURIComponent(pid)}`;
+
+/** « 1 h 30 », « 45 min », « 2h » : les minutes ; rien d'autre n'est deviné. */
+export function minutes(texte: string | undefined): number | null {
+  const s = (texte ?? "").toLowerCase().trim();
+  const h = /^(\d{1,2})\s*h(?:eures?)?\s*(\d{1,2})?\s*(?:min(?:utes?)?)?$/.exec(s), m = /^(\d{1,3})\s*min(?:utes?)?$/.exec(s);
+  const n = h ? Number(h[1]) * 60 + Number(h[2] ?? 0) : m ? Number(m[1]) : null;
+  return n && n >= 5 && n <= 600 ? n : null;
+}
+const prix = (texte: string | undefined) => {
+  const m = /^\s*(d[eè]s|à partir de)?\s*(\d[\d\s\u00a0\u202f]*)(?:[.,](\d{1,2}))?\s*€\s*(?:ttc)?\s*$/i.exec(texte ?? "");
+  return m ? { price: Number(`${m[2].replace(/\D/g, "")}.${m[3] ?? "0"}`), from: !!m[1] } : null;
+};
+/**
+ * Ouvre l'agenda à partir de ce que le client a déjà donné : ses prestations (durée et prix seulement s'ils sont écrits),
+ * son adresse, son e-mail. Les horaires ne sont pas inventés : ils restent à remplir, et rien ne s'ouvre au public avant.
+ */
+export function creerAgenda(pid: string): Agenda {
+  table();
+  return tx(() => {
+    const deja = agendaOf(pid);
+    if (deja) return deja;
+    const p = loadProject(pid);
+    if (p.business !== "services") throw new HttpError(409, L("La prise de rendez-vous sert aux entreprises de services.", "Bookings are for service businesses."));
+    const s = p.services, vus = new Set<string>();
+    const blocs = s.services.filter((x) => x.name.trim()).slice(0, 60).map((x, i) => {
+      let id = x.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || `prestation-${i + 1}`;
+      while (vus.has(id)) id += `-${i + 1}`;
+      vus.add(id);
+      const c = prix(x.price);
+      return [`service-${id}`, { type: "service", settings: { service_id: id, name: x.name.trim().slice(0, 80), category: "coupe", short: x.description.slice(0, 160), duration: minutes(x.duration) ?? "", price: c?.price ?? "", price_from: !!c?.from } }] as const;
+    });
+    const nom = (p.brand?.name || p.name || L("Mon entreprise", "My business")).slice(0, 60);
+    const membre = ["member-equipe", { type: "member", settings: { member_id: "equipe", name: nom, initial: nom.charAt(0).toUpperCase(), title: "", skills: "", days: "" } }] as const;
+    const tous = [...blocs, membre];
+    const section = {
+      type: "an-salon",
+      settings: { booking_mode: "demo", timezone: "Europe/Paris", address: s.address, notify_email: s.email, slot_step: 30, horizon_days: 90, lead_minutes: 120, cancel_hours: 24, closures: "" },
+      blocks: Object.fromEntries(tous), block_order: tous.map(([k]) => k),
+    } as unknown as SectionInstance;
+    run("INSERT INTO agenda_studio (project_id, section, version, updated_at) VALUES (?,?,1,?)", pid, JSON.stringify(section), now());
+    return { section, version: 1 };
+  });
+}
+/** À la mise en service, le lien de réservation devient celui de l'activité (jamais à la place d'un lien déjà donné). */
+export function relierAuProjet(pid: string, ouvert: boolean) {
+  const s = loadProject(pid).services, url = pageRdv(pid), modes = contactModesOf(s);
+  if (ouvert && (!s.bookingUrl || !modes.includes("booking")))
+    saveServices(pid, { ...s, bookingUrl: s.bookingUrl || url, contactModes: modes.includes("booking") ? modes : [...modes, "booking"] });
+  if (!ouvert && s.bookingUrl === url) saveServices(pid, { ...s, bookingUrl: "" });
+}
+
+/** Le lien « Prendre rendez-vous », posé dans le pied de chaque page du site quand l'agenda est ouvert. */
+export function lienRdv(pid: string): string | null {
+  try { return agendaOf(pid)?.section.settings?.booking_mode === "live" ? pageRdv(pid) : null; } catch { return null; }
+}
+export function avecRendezVous(html: string, url: string | null, lang: "fr" | "en" = "fr"): string {
+  if (!url || html.includes("data-tn-rdv-studio")) return html;
+  const a = `<p data-tn-rdv-studio style="text-align:center;margin:24px 16px"><a href="${url.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 26px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none">${lang === "en" ? "Book an appointment" : "Prendre rendez-vous"}</a></p>`;
+  return html.replace(/<\/footer>/g, `${a}</footer>`);
+}
