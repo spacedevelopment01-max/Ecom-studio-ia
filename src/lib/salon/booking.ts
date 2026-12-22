@@ -21,9 +21,9 @@ import { all, now, one, run, tx } from "../db";
 import { currentTheme } from "../projects";
 import type { SectionInstance, ThemeSpec } from "../theme/spec";
 import { mailConfigured, sendMail } from "../mail";
-import { agendaOf } from "../agenda";
+import { actif, agendaOf } from "../agenda";
 import { appUrl } from "../settings";
-import { loadProject, notify } from "../projects";
+import { loadProject } from "../projects";
 
 type Busy = Record<string, [number, number][]>;
 type Slot = { time: string; available: boolean; staff: string[]; reason: string | null };
@@ -148,7 +148,7 @@ export function salonOf(projectId: string): Salon {
   if (!theme || !sec) {
     // Aucun thème de réservation : les règles sont celles de l'agenda du Studio, et la page est la sienne.
     const a = agendaOf(projectId);
-    if (!a || (theme && autreReservation(theme.spec))) throw new BookingError("not_found", 404);
+    if (!a || !actif(projectId) || (theme && autreReservation(theme.spec))) throw new BookingError("not_found", 404);
     const s = a.section.settings ?? {}, p = loadProject(projectId), site = appUrl().replace(/\/$/, "");
     return {
       config: configFromSection(a.section), mode: s.booking_mode === "live" ? "live" : "demo", name: p.brand?.name || p.name || "", address: str(s.address),

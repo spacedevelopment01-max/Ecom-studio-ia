@@ -132,3 +132,23 @@ describe("l'onglet et la gestion", () => {
     expect(() => faire(true, "inconnue")).toThrow(/introuvable/);
   });
 });
+
+describe("chacun est prévenu", () => {
+  it("le client par e-mail quand le professionnel change le rendez-vous, le professionnel dans son Studio quand c'est le client", async () => {
+    const { prevenirLeClient, prevenirLeProfessionnel } = await import("@/lib/rdv-messages");
+    const { proCancel } = await import("@/lib/rendez-vous");
+    const pid = await ouvert(), a = createAppointment(pid, client()).appointment, textes: string[] = [];
+    const envoyer = (async (m: { to: string; text: string }) => { textes.push(`${m.to} ${m.text}`); }) as never;
+    prevenirLeProfessionnel(pid, a, "nouveau");
+    expect(one<{ title: string; body: string }>("SELECT title, body FROM notifications WHERE project_id=? ORDER BY created_at DESC", pid)).toMatchObject({ title: "Nouveau rendez-vous", body: expect.stringContaining("Client Fictif · Révision") });
+    expect(lecture(pid).clients.map((c) => c.valeur.nom)).toEqual(["Client Fictif"]);
+    proMove(pid, "salon", a.number, { date: mardi, time: "11:00" });
+    expect(await prevenirLeClient(pid, "salon", a.number, "deplace", envoyer, false)).toBe("non-regle");
+    expect(await prevenirLeClient(pid, "salon", a.number, "deplace", envoyer, true)).toBe("envoye");
+    proCancel(pid, "salon", a.number);
+    expect(await prevenirLeClient(pid, "salon", a.number, "annule", envoyer, true)).toBe("envoye");
+    expect(textes).toHaveLength(2);
+    expect(textes[0]).toMatch(/un@example\.invalid[\s\S]*11h00/);
+    expect(textes[1]).toContain("est annulé");
+  });
+});

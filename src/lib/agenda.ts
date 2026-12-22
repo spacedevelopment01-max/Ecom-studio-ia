@@ -21,6 +21,8 @@ function table() {
   run("CREATE TABLE IF NOT EXISTS agenda_studio (project_id TEXT PRIMARY KEY, section TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
   pret = true;
 }
+/** Un projet supprimé ne prend plus aucun rendez-vous. */
+export const actif = (pid: string) => !!one("SELECT 1 FROM projects WHERE id=? AND archived=0", pid);
 export type Agenda = { section: SectionInstance; version: number };
 export function agendaOf(pid: string): Agenda | null {
   table();

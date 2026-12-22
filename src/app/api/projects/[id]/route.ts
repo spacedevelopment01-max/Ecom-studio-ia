@@ -1,3 +1,6 @@
+import { subscriptionOfProject } from "@/lib/project-billing";
+import { notifyAdmins, stripeKeys } from "@/lib/payments";
+import { setProjectCancellation } from "@/lib/payments-v2";
 import {SERVICE_CONTACT_LIMITS,checkedServiceContact} from '@/lib/service-contact-validation';
 import {stateOf} from '@/lib/preparation/store';
 import { syncBookingAddress } from "@/lib/contenus/prestations";
@@ -161,6 +164,14 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
 /** Archivage (les fichiers restent conservés). */
 export const DELETE = handle(async (_req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
+  // L'abonnement du projet s'arrête avec lui : jamais facturé pour un projet disparu. Si l'arrêt n'est pas confirmé par
+  // le service de paiement, le projet n'est pas supprimé et l'erreur le dit.
+  const sub = subscriptionOfProject(p.id);
+  if (sub?.stripe_subscription_id && ["active", "past_due"].includes(sub.status) && !sub.cancel_at_period_end) {
+    if (stripeKeys().secret) await setProjectCancellation(p.id, true);
+    // Sans clé de paiement, le Studio ne peut pas joindre le service : l'équipe est prévenue pour arrêter l'abonnement.
+    else notifyAdmins(L("Abonnement à arrêter", "Subscription to stop"), L(`Le projet « ${p.name} » a été supprimé alors que le paiement n'est pas branché : arrêtez l'abonnement ${sub.stripe_subscription_id} à la main.`, `The project "${p.name}" was deleted while payment isn't connected: stop subscription ${sub.stripe_subscription_id} by hand.`));
+  }
   run("UPDATE projects SET archived = 1, updated_at = ? WHERE id = ?", now(), p.id);
   run("UPDATE posts SET status = 'cancelled' WHERE project_id = ? AND status IN ('scheduled','review','draft')", p.id);
   // Créations en cours ou en pause du projet : arrêtées (une tâche en cours s'arrête à son prochain point d'avancement).

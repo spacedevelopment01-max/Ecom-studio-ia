@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
 import { HttpError } from "@/lib/auth";
+import { prevenirLeClient } from "@/lib/rdv-messages";
 import { L } from "@/lib/i18n-server";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { ouvrirAgenda, proCancel, proCreate, proMove, rdvOverview, setRdvLive } from "@/lib/rendez-vous";
@@ -36,10 +37,11 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (b.action === "live") return ok(setRdvLive(p.id, b.live));
   const view = rdvOverview(p.id, day(null, -1), day(null, 1));
   if (!view.kind) throw new HttpError(404, L("Ce thème ne prend pas de rendez-vous.", "This theme doesn't take bookings."));
-  if (view.mode !== "live") throw new HttpError(409, L("Activez d'abord les réservations réelles.", "Enable real bookings first."), "not_live");
+  // Réservations fermées : un rendez-vous déjà pris peut toujours être annulé.
+  if (view.mode !== "live" && b.action !== "cancel") throw new HttpError(409, L("Activez d'abord les réservations réelles.", "Enable real bookings first."), "not_live");
   try {
-    if (b.action === "cancel") return ok({ booking: proCancel(p.id, view.kind, b.number) });
-    if (b.action === "move") return ok({ booking: proMove(p.id, view.kind, b.number, { date: b.date, time: b.time, staff: b.staff, party: b.party }) });
+    if (b.action === "cancel") { const booking = proCancel(p.id, view.kind, b.number); return ok({ booking, prevenu: await prevenirLeClient(p.id, view.kind, b.number, "annule") }); }
+    if (b.action === "move") { const booking = proMove(p.id, view.kind, b.number, { date: b.date, time: b.time, staff: b.staff, party: b.party }); return ok({ booking, prevenu: await prevenirLeClient(p.id, view.kind, b.number, "deplace") }); }
     return ok({ number: proCreate(p.id, view.kind, b) });
   } catch (e) {
     const code = (e as { code?: string }).code ?? "";

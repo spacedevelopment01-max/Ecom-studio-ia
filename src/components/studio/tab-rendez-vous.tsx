@@ -83,6 +83,8 @@ export default function TabRendezVous() {
       </Card>
     );
   const studio = data.origine === "studio";
+  /** Le client reçoit un e-mail quand on change son rendez-vous : seulement si l'envoi est réglé et s'il a donné son adresse. */
+  const previent = (b: Booking) => data.courriel && !!b.client.email;
   const parJour = [...new Set(list.map((b) => b.date))].map((d) => ({ d, liste: list.filter((b) => b.date === d) }));
   const days = lang === "en" ? DAYS_EN : DAYS_FR;
   const r = data.rules;
@@ -190,7 +192,7 @@ export default function TabRendezVous() {
                         {b.status === "confirmed" && <>
                           <Button size="sm" variant="ghost" icon={<MoveRight className="size-4" />} onClick={() => setMoving(b)}>{t("Déplacer", "Move")}</Button>
                           <Button size="sm" variant="ghost" icon={<XCircle className="size-4" />} loading={busy === `cancel-${b.number}`} onClick={async () => {
-                            const oui = await demander({ titre: t("Annuler ce rendez-vous ?", "Cancel this appointment?"), texte: t(`${b.client.name}, ${jourLong(b.date, lang)} à ${b.start}. Le moment redevient libre. Le client n'est pas prévenu par le Studio : appelez-le ou écrivez-lui.`, `${b.client.name}, ${jourLong(b.date, lang)} at ${b.start}. The time becomes free again. The Studio doesn't tell the customer: call or write to them.`), bouton: t("Annuler le rendez-vous", "Cancel the appointment"), danger: true });
+                            const oui = await demander({ titre: t("Annuler ce rendez-vous ?", "Cancel this appointment?"), texte: t(`${b.client.name}, ${jourLong(b.date, lang)} à ${b.start}. Le moment redevient libre. ${previent(b) ? "Un e-mail prévient votre client." : "Le Studio ne peut pas prévenir ce client : appelez-le ou écrivez-lui."}`, `${b.client.name}, ${jourLong(b.date, lang)} at ${b.start}. The time becomes free again. ${previent(b) ? "An email tells your customer." : "The Studio can't tell this customer: call or write to them."}`), bouton: t("Annuler le rendez-vous", "Cancel the appointment"), danger: true });
                             if (oui) void act(`cancel-${b.number}`, { action: "cancel", number: b.number }, t("Rendez-vous annulé : le moment est libre.", "Appointment canceled: the time is free."));
                           }}>{t("Annuler", "Cancel")}</Button>
                         </>}
@@ -217,7 +219,7 @@ export default function TabRendezVous() {
           {!studio && <button type="button" className="mt-4 text-xs underline" onClick={() => setAdvanced(!advanced)}>{advanced ? t("Revenir au formulaire", "Back to the form") : t("Réglages avancés (délais, adresse, textes)", "Advanced settings (delays, address, texts)")}</button>}
         </Modal>
       )}
-      {moving && <MoveModal kind={data.kind} booking={moving} staff={r.staff} busy={busy === "move"} onClose={() => setMoving(null)} onSave={async (c) => { if (await act("move", { action: "move", number: moving.number, ...c }, t(`Réservation ${moving.number} déplacée.`, `Booking ${moving.number} moved.`))) setMoving(null); }} />}
+      {moving && <MoveModal kind={data.kind} booking={moving} staff={r.staff} busy={busy === "move"} onClose={() => setMoving(null)} onSave={async (c) => { if (await act("move", { action: "move", number: moving.number, ...c }, previent(moving) ? t("Rendez-vous déplacé. Un e-mail prévient votre client.", "Appointment moved. An email tells your customer.") : t("Rendez-vous déplacé. Prévenez votre client : aucun e-mail ne lui est envoyé.", "Appointment moved. Tell your customer: no email is sent."))) setMoving(null); }} />}
       {adding && <AddModal kind={data.kind} rules={r} busy={busy === "add"} onClose={() => setAdding(false)} onSave={async (c) => { if (await act("add", { action: "create", ...c }, t("Réservation enregistrée.", "Booking saved."))) setAdding(false); }} />}
     </div>
   );
