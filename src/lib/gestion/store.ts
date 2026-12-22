@@ -223,6 +223,8 @@ function pieces(pid: string, key?: string) {
   }
   return records;
 }
+/** Les calculs de marge, ceux d'avant le temps de travail compris. */
+const simulations = (pid: string) => fiches<Hypothese>(pid, "marge").map((x) => ({ ...x, valeur: { ...x.valeur, minutes: x.valeur.minutes ?? 0, heure: x.valeur.heure ?? 0 } }));
 export function lecture(pid: string): Gestion {
   ensure();
   reprendreLesReglements(pid, () => pieces(pid));
@@ -256,7 +258,7 @@ export function lecture(pid: string): Gestion {
     produits,
     entreprise: societe(pid),
     clients: contacts(pid),
-    simulations: fiches<Hypothese>(pid, "marge"),
+    simulations: simulations(pid),
     documents,
     services: loadProject(pid).business === "services",
     dernierTravail: documents.find((x) => x.valeur.travail.metier !== "autre")?.valeur.travail ?? null,
@@ -279,7 +281,7 @@ function aJour(pid: string, liste: Fiche<DocumentCommercial>[]) {
 }
 export function chiffres(pid: string) {
   ensure();
-  return { simulations: fiches<Hypothese>(pid, "marge"), documents: pieces(pid) };
+  return { simulations: simulations(pid), documents: pieces(pid) };
 }
 export function obtenir(pid: string, key: string) {
   ensure();
@@ -349,6 +351,8 @@ export function modifier(pid: string, a: Action) {
         numero: "",
         date: auj,
         paiements: [],
+        // Corrigé autant de fois qu'on veut, il reste le devis de cette demande-là : elle n'en crée jamais deux.
+        ...(f?.valeur.demande ? { demande: f.valeur.demande } : {}),
       };
       return enregistrer(pid, "document", a.id, a.version, d);
     }
@@ -640,4 +644,10 @@ function depuisUneDemande(pid: string, demande: string, devis: boolean) {
     ],
   };
   return enregistrer(pid, "document", id(), 0, d);
+}
+/** « Pas encore envoyé » : la relance notée par erreur se retire du document (elle n'est écrite sur aucune facture). */
+export function retirerLaRelance(pid: string, key: string, at: number, moyen: "courriel" | "telephone") {
+  const f = pieces(pid, key)[0], le = jour(at), l = f?.valeur.relances ?? [], i = l.findLastIndex((r) => r.le === le && r.moyen === moyen);
+  if (!f || i < 0) return;
+  enregistrer(pid, "document", key, f.version, { ...f.valeur, relances: l.filter((_, k) => k !== i) });
 }

@@ -473,14 +473,18 @@ export function aCorriger(pid: string): ACorriger[] {
   const journal = faitsChanges(pid);
   if (!journal.length) return [];
   const p = loadProject(pid), produits = listProducts(pid), vus = new Map<string, ACorriger | null>();
+  let trouves = 0;
   for (const c of journal) {
     const f = faitActuel(p, produits, c);
     if (!f) continue;
     const k = JSON.stringify(f), deja = vus.get(k);
     if (deja) { deja.changements.push(c.id); continue; }
-    if (deja === null || vus.size >= 12) continue;
+    // Dix prix changés d'un coup, plusieurs fois : un changement déjà en ordre partout ne prend la place d'aucun autre.
+    if (deja === null || vus.size >= 120 || trouves >= 12) continue;
     const r = chercherPartout(pid, f);
-    vus.set(k, r.endroits.length || r.aRefaire.length ? { ...r, changements: [c.id], le: c.changed_at } : null);
+    const reste = r.endroits.length || r.aRefaire.length;
+    if (reste) trouves++;
+    vus.set(k, reste ? { ...r, changements: [c.id], le: c.changed_at } : null);
   }
   return [...vus.values()].filter((x): x is ACorriger => !!x);
 }

@@ -9,7 +9,7 @@
  * tactile dédiée — canevas plein écran, barre d'outils en bas, panneaux en tiroirs, poignées agrandies, double-tap
  * pour modifier un texte au clavier.
  */
-import { coutProbableTexte } from "@/lib/budget-pct";
+import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
 import { api, Button, cx, Modal, Spinner, useToast } from "../../ui";

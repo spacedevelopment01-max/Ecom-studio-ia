@@ -11,6 +11,8 @@ import { markRequestHandled, siteRequests } from "../sites/requests";
 import { carnet, demandeAvis, marquerAvisDemande, peutRecevoir } from "./carnet";
 import { OFFRE } from "./fiche-google";
 import { emailValide } from "./liens-envoi";
+import { action, jour } from "../gestion/modele";
+import { chiffres, modifier, retirerLaRelance } from "../gestion/store";
 
 export const CIBLES = ["demande", "client", "avis", "facture", "autre"] as const;
 export type Cible = (typeof CIBLES)[number];
@@ -44,6 +46,11 @@ export function messagePret(projectId: string, messageId: string): MessagePret |
 /** Un trou dans un texte prêt à partir : « [date] », « XXX », « À compléter ». Il ne se montre pas : il se remplit ou se demande. */
 export const TROU = /\[[^\]\n]{1,60}\]|\{\{?[^}\n]{1,60}\}?\}|\bX{2,}\b|_{3,}|à compléter|to be completed/i;
 
+/** Le devis ou la facture dont parle le message (son identifiant ou son numéro). */
+const leDocument = (projectId: string, x: string | null) => (x ? chiffres(projectId).documents.find((d) => d.id === x || d.valeur.numero === x) : undefined);
+/** Le geste, tel que Gestion le note : un message écrit, ou un téléphone. */
+const moyenDe = (canal: Canal | null): "courriel" | "telephone" => (canal === "sms" || canal === "whatsapp" ? "telephone" : "courriel");
+
 export type Destinataire = { nom: string; email: string | null; telephone: string | null };
 /** À qui l'on écrit, lu dans le Studio ; une adresse n'est jamais devinée. */
 export function destinataire(projectId: string, pour: Cible, cibleId: string | null, donne: Partial<Destinataire>): Destinataire {
@@ -55,6 +62,8 @@ export function destinataire(projectId: string, pour: Cible, cibleId: string | n
     const f = r.fields;
     return { nom: [f.prenom ?? f.first_name, f.nom ?? f.last_name ?? f.name].filter(Boolean).join(" ").trim(), email: r.email, telephone: propre(f.phone ?? f.telephone ?? f.tel ?? f.portable ?? f.mobile) };
   }
+  const doc = pour === "facture" ? leDocument(projectId, cibleId) : undefined;
+  if (doc) return { nom: doc.valeur.client.nom, email: propre(doc.valeur.client.email), telephone: propre(doc.valeur.client.telephone) };
   if (pour === "client" || pour === "avis" || (pour === "facture" && cibleId)) {
     const c = carnet(projectId).find((x) => x.id === cibleId);
     if (c) return { nom: c.nom, email: c.email, telephone: c.telephone };
@@ -97,6 +106,10 @@ export function messageEnvoye(projectId: string, messageId: string, o: { canal: 
   run("UPDATE messages_prets SET envoye_le=COALESCE(envoye_le,?), canal=?, texte=? WHERE project_id=? AND id=?", now(), o.canal, (o.texte?.trim() || m.texte).slice(0, 4000), projectId, messageId);
   if (m.pour === "demande" && m.cibleId) { try { markRequestHandled(projectId, m.cibleId, true); } catch { /* demande effacée depuis */ } }
   if (m.pour === "avis" && m.cibleId) marquerAvisDemande(m.cibleId);
+  // Une relance envoyée se lit sur la facture : la suivante saura qu'il y en a eu une.
+  const doc = m.pour === "facture" && !m.envoyeLe ? leDocument(projectId, m.cibleId) : undefined;
+  // Un document émis le jour même vient d'être envoyé, pas relancé.
+  if (doc?.valeur.numero && doc.valeur.date < jour()) { try { modifier(projectId, action.parse({ op: "relance", id: doc.id, version: doc.version, moyen: moyenDe(o.canal) })); } catch { /* réglée ou refusée depuis */ } }
   return messagePret(projectId, messageId)!;
 }
 /** « Pas encore envoyé » : un geste de trop se reprend (la demande redevient à traiter). */
@@ -105,6 +118,8 @@ export function messagePasEnvoye(projectId: string, messageId: string): MessageP
   if (!m) throw new HttpError(404, L("Ce message n'existe plus.", "This message no longer exists."));
   run("UPDATE messages_prets SET envoye_le=NULL, canal=NULL WHERE project_id=? AND id=?", projectId, messageId);
   if (m.envoyeLe && m.pour === "demande" && m.cibleId) { try { markRequestHandled(projectId, m.cibleId, false); } catch { /* demande effacée depuis */ } }
+  const doc = m.envoyeLe && m.pour === "facture" ? leDocument(projectId, m.cibleId) : undefined;
+  if (doc) retirerLaRelance(projectId, doc.id, m.envoyeLe!, moyenDe(m.canal));
   return messagePret(projectId, messageId)!;
 }
 

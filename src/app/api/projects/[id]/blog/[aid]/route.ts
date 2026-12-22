@@ -47,7 +47,10 @@ export const PATCH = handle(async (req: Request, ctx: ACtx) => {
   }
   const fields: [string, unknown][] = [];
   if (b.title !== undefined) fields.push(["title", b.title]);
-  if (b.slug !== undefined) fields.push(["slug", uniqueSlug(p.id, slugify(b.slug || b.title || a.title), a.id)]);
+  // Un article commencé vide prend son adresse de son vrai titre, tant que le client n'en a pas choisi une autre.
+  const provisoire = /^(nouvel-article|new-post)(-\d+)?$/.test(a.slug) && (b.slug === undefined || b.slug === a.slug);
+  if (provisoire && b.title) fields.push(["slug", uniqueSlug(p.id, slugify(b.title), a.id)]);
+  else if (b.slug !== undefined) fields.push(["slug", uniqueSlug(p.id, slugify(b.slug || b.title || a.title), a.id)]);
   if (b.metaTitle !== undefined) fields.push(["meta_title", fitLength(b.metaTitle, META_TITLE_MAX)]);
   if (b.metaDescription !== undefined) fields.push(["meta_description", fitLength(b.metaDescription, META_DESCRIPTION_MAX)]);
   if (b.excerpt !== undefined) fields.push(["excerpt", b.excerpt.trim()]);

@@ -67,12 +67,12 @@ export function OuCaParait({ genre, theme, apercu, demande }: { genre: Genre; /*
 export function LigneContenu({ image, children, gestes, ...rest }: { image?: ReactNode; children: ReactNode; gestes: ReactNode } & Record<`data-${string}`, string>) {
   return (
     <div className="@container" {...rest}>
-      <Card className="grid gap-3 p-3 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center @2xl:gap-5">
+      <Card className="grid gap-3 p-3 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-center @xl:gap-5">
         <div className="flex min-w-0 items-start gap-3">
           {image}
           <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{children}</div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 @2xl:max-w-80 @2xl:justify-end">{gestes}</div>
+        <div className="flex flex-wrap items-center gap-1.5 @xl:max-w-72 @xl:justify-end">{gestes}</div>
       </Card>
     </div>
   );

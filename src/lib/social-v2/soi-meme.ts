@@ -14,6 +14,7 @@ import { legendeAvecMentions, mentionsDe } from "../atelier/mentions";
 import { markDone, readCalendar } from "../syna-agent/calendar";
 import { approve, duplicatePostV2, editPostV2 } from "./engine";
 import { nativeFormatFor, platformSpec, type Platform, type PostFormat } from "./platforms";
+import { confirmerPublication, publicationsHorsAngle } from "../marketing-strategy";
 import { refreshHash } from "./approval";
 import { createManualPost } from "./manual";
 import { rememberRefused } from "./memory";
@@ -140,8 +141,34 @@ export function produitsCites(p: Pick<Project, "catalog" | "business">, texte: s
 /** « J'ai relu » après un changement de prix. */
 export function prixRelu(p: Project, postId: string): void {
   lire(p, postId);
+  const convenait = !publicationsHorsAngle(p.id, postId).size;
   const { reste } = suivreLesPrix(p, postId);
   if (reste.length) throw new HttpError(409, L(`L'ancien prix de « ${reste[0]} » est encore écrit dans le texte : corrigez-le d'abord.`, `The old price of "${reste[0]}" is still in the text: fix it first.`));
+  // Le prix suivi change sa fiche, pas ce que le client a relu : elle ne redevient pas « à confirmer » pour autant.
+  if (convenait) confirmerPublication(p.id, postId);
+}
+
+/**
+ * « Elle convient toujours », pour une publication ou pour toutes celles qu'il vient de voir : elles repartent avec l'angle et
+ * les informations d'aujourd'hui, à la même date. Celle que l'envoi avait retenue est validée de nouveau. Rien n'est envoyé.
+ */
+export function elleConvient(p: Project, ids: string[], userId: string): { confirmees: string[]; refusees: { id: string; raison: string }[] } {
+  return tx(() => {
+    const concernees = publicationsHorsAngle(p.id), confirmees: string[] = [], refusees: { id: string; raison: string }[] = [];
+    for (const postId of [...new Set(ids)]) {
+      const h = concernees.get(postId);
+      if (!h) continue; // déjà confirmée (double clic), ou plus concernée
+      if (h.angleARevoir) { refusees.push({ id: postId, raison: L("vos informations ont changé : revoyez d'abord votre angle.", "your information has changed: go over your angle first.") }); continue; }
+      confirmerPublication(p.id, postId);
+      if (lire(p, postId).status === "review") {
+        const non = approve(p, [postId], userId).refused[0];
+        if (non) { refusees.push({ id: postId, raison: non.reason }); continue; }
+        run("UPDATE posts SET error=NULL WHERE id=?", postId);
+      }
+      confirmees.push(postId);
+    }
+    return { confirmees, refusees };
+  });
 }
 
 /** Un produit retiré : le remplacer par un autre du catalogue (nom et prix dans le texte), ou ne plus en parler. */
