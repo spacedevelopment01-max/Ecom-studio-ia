@@ -64,14 +64,14 @@ export function lireModeration(j: any, lang: "fr" | "en"): Verdict {
     ok: false,
     familles,
     raison: lang === "fr"
-      ? `Je ne peux pas faire cette création : la vérification a trouvé ${mots.join(", ") || "un contenu refusé"}. Change ta demande ou ta photo, et je m'y remets.`
+      ? `Cette création n'est pas possible : la vérification a trouvé ${mots.join(", ") || "un contenu refusé"}. Avec une autre demande ou une autre photo, elle peut repartir.`
       : `I can't make this: the check found ${mots.join(", ") || "refused content"}. Change your request or your photo and I'll get back to it.`,
   };
 }
 
 /** Phrase dite quand la vérification est indisponible : rien n'est lancé. */
 export const MODERATION_INDISPONIBLE: readonly [string, string] = [
-  "La vérification de ta demande est indisponible pour l'instant : rien n'est lancé, rien n'est compté. Réessaie dans un moment.",
+  "La vérification de la demande est indisponible pour l'instant : rien n'est lancé, rien n'est compté. À refaire dans un moment.",
   "The check of your request is unavailable right now: nothing started, nothing charged. Try again in a moment.",
 ];
 
@@ -132,7 +132,7 @@ export const parleDUnePersonne = (texte: string) => { const t = sansLesExclusion
 export function controlePersonnes(texte: string, photoAvecAccord: boolean, lang: "fr" | "en"): string | null {
   if (!parleDUnePersonne(texte) || photoAvecAccord) return null;
   return lang === "fr"
-    ? "Je ne mets jamais de personne dans une image sans sa photo et son accord écrit. Ajoute sa photo avec son accord, ou je fais la scène sans personne."
+    ? "Jamais de personne dans une image sans sa photo et son accord écrit. Il faut sa photo avec son accord, ou une scène sans personne."
     : "I never put a person in an image without their photo and written consent. Add their photo with their consent, or I'll make the scene without anyone.";
 }
 
@@ -145,10 +145,10 @@ export const CONDITIONS_VERSION = "2026-12-22";
  */
 /** Les conditions de l'atelier, lues et acceptées une fois (obligations des fournisseurs accordés). */
 export const CONDITIONS: readonly (readonly [string, string])[] = [
-  ["Tu ne déposes que des photos sur lesquelles tu as les droits.", "You only upload photos you have the rights to."],
+  ["Vous ne déposez que des photos sur lesquelles vous avez les droits.", "You only upload photos you have the rights to."],
   ["Aucune personne n'apparaît sans sa photo et son accord écrit ; jamais une personne inventée.", "No person appears without their photo and written consent; never an invented person."],
-  ["Pas de marque, de logo ni de produit d'une autre entreprise dans tes créations.", "No other company's brand, logo or product in your creations."],
+  ["Pas de marque, de logo ni de produit d'une autre entreprise dans vos créations.", "No other company's brand, logo or product in your creations."],
   ["Chaque demande et chaque photo sont vérifiées avant toute création ; une demande refusée n'est pas comptée.", "Every request and photo is checked before anything is made; a refused request is not charged."],
-  ["Tes créations t'appartiennent. Une image faite par l'IA garde sa marque « faite par l'IA », et la mention que la loi demande quand il le faut : tu ne les retires pas.", "Your creations are yours. An AI image keeps its \"made by AI\" marking, and the notice the law requires when needed: you don't remove them."],
+  ["Vos créations vous appartiennent. Une image faite par l'IA garde sa marque « faite par l'IA », et la mention que la loi demande quand il le faut : vous ne les retirez pas.", "Your creations are yours. An AI image keeps its \"made by AI\" marking, and the notice the law requires when needed: you don't remove them."],
   ["Rien d'illégal, de trompeur ni de blessant, et jamais le sosie d'une personne connue : les outils de création l'interdisent, et leurs règles d'usage valent aussi ici.", "Nothing illegal, misleading or hurtful, and never a lookalike of a known person: the creation tools forbid it, and their terms of use apply here too."],
 ];

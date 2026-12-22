@@ -68,10 +68,10 @@ describe("toute photo déposée est vérifiée, même hors de l'atelier", () => 
     expect(a.deleted_at).toBeFalsy();
     expect(verificationDe(assetMeta(a))).toMatchObject({ etat: "a_verifier" });
     expect(j.avertissements).toEqual([PHRASE_A_VERIFIER[0]]);
-    expect(j.avertissements[0]).toMatch(/garde de côté/);
+    expect(j.avertissements[0]).toMatch(/gardée de côté/);
     // Un appel payant avec cette photo (même réduite) s'arrête avant de partir : rien n'est envoyé.
     const reduite = await sharp(data).resize(60).jpeg({ quality: 70 }).toBuffer();
-    await expect(editPhoto({ userId: f.u.id, projectId: f.pid, usageKey: `essai:${id()}` } as any, { image: reduite, instruction: "fond blanc", aspect: "1:1", usage: "product_edit", peoplePolicy: "none" } as any)).rejects.toThrow(/garde de côté/);
+    await expect(editPhoto({ userId: f.u.id, projectId: f.pid, usageKey: `essai:${id()}` } as any, { image: reduite, instruction: "fond blanc", aspect: "1:1", usage: "product_edit", peoplePolicy: "none" } as any)).rejects.toThrow(/gardée de côté/);
     await expect(assurerPhotoVerifiee(a.id)).rejects.toMatchObject({ status: 409, code: "photo_a_verifier" });
     // La lecture d'images par l'IA la retire de la demande, le reste part.
     const autre = await autrePhoto();

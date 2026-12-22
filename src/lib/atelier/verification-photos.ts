@@ -30,11 +30,11 @@ export const ORIGINES_CLIENT = new Set(["upload", "site", "link"]);
 
 /** Phrases dites au client (tutoiement, sans mot technique). */
 export const PHRASE_A_VERIFIER: readonly [string, string] = [
-  "Ta photo est bien enregistrée. Je n'ai pas pu la vérifier pour l'instant : je la garde de côté, elle ne servira à aucune création tant qu'elle n'est pas vérifiée. Je réessaie toute seule dès que tu t'en sers.",
+  "La photo est bien enregistrée. Elle n'a pas pu être vérifiée pour l'instant : elle est gardée de côté et ne servira à aucune création avant. La vérification se refait toute seule dès qu'elle doit servir.",
   "Your photo is saved. I couldn't check it yet: I'm keeping it aside, and it won't be used for any creation until it's checked. I'll try again by myself as soon as you use it.",
 ];
 export const phraseRefusee = (familles: string[] | undefined, lang: "fr" | "en") => lang === "fr"
-  ? `Ta photo est bien enregistrée, mais la vérification a trouvé ${familles?.length ? familles.join(", ") : "un contenu refusé"} : je la garde de côté, elle ne servira à aucune création. Envoie-moi une autre photo et je m'y remets.`
+  ? `La photo est bien enregistrée, mais la vérification a trouvé ${familles?.length ? familles.join(", ") : "un contenu refusé"} : elle est gardée de côté et ne servira à aucune création. Il faut une autre photo.`
   : `Your photo is saved, but the check found ${familles?.length ? familles.join(", ") : "refused content"}: I'm keeping it aside and it won't be used for any creation. Send me another photo and I'll get back to it.`;
 
 /** La phrase à dire au client pour une vérification (null : vérifiée, rien à dire). */

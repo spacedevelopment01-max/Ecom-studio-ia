@@ -54,7 +54,7 @@ export async function agrandirCadre(ctx: JobContext, projectId: string, assetId:
   if (!src || src.project_id !== projectId || src.deleted_at || !/^image\//.test(src.mime)) throw new UserFacingError(L("Photo introuvable dans ce projet.", "Photo not found in this project."));
   const cible = geste === "story" ? "9:16" : "1:1";
   const data = assetData(src);
-  ctx.progress(0.2, L("J'agrandis le cadre autour de ta photo…", "Extending the frame around your photo…"));
+  ctx.progress(0.2, L("Agrandissement du cadre autour de la photo…", "Extending the frame around your photo…"));
   const base = { userId: ctx.job.user_id, projectId, jobId: ctx.job.id, usageKey: `atelier-cadre:${ctx.job.id}` };
   const prompt = consigneGeste(geste, "");
   let out: Buffer;
@@ -81,7 +81,7 @@ export async function enregistrer(ctx: JobContext, projectId: string, src: NonNu
     meta: { aiGenerated: true, atelier: { geste: o.geste, outil: `${o.route.provider}:${o.route.model}`, produitModifie: modifie, ecarts: fidelite?.ecarts ?? [] } },
   });
   inscrireCreation({ projectId, userId: ctx.job.user_id, assetId: a.id, sourceAssetId: src.id, geste: o.geste, mode: o.mode ?? "moi", kind: "image", provider: o.route.provider, model: o.route.model, costMicro: coutDeLaTache(ctx.job.id), status: modifie ? "produit_modifie" : "ok" });
-  ctx.progress(1, modifie ? L("Image créée, mais ton produit a changé : je la garde à part, elle ne part pas vers ta boutique.", "Image created, but your product changed: I'm keeping it aside, it won't go to your shop.") : L("Image prête.", "Image ready."));
+  ctx.progress(1, modifie ? L("Image créée, mais le produit a changé : elle est gardée à part et ne part pas vers la boutique.", "Image created, but your product changed: I'm keeping it aside, it won't go to your shop.") : L("Image prête.", "Image ready."));
   return { assetId: a.id, sourceAssetId: src.id };
 }
 

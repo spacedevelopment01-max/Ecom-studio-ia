@@ -77,7 +77,7 @@ describe("SINA et l'atelier dans sa conversation", () => {
     expect(r.data.videos).toMatchObject({ inclus: 3, restantes: 3 });
     expect(r.data.creationsQuiDorment).toHaveLength(1);
     const fond = r.data.gestes.find((g: any) => g.geste === "fond");
-    expect(fond.prixParCreation).toMatch(/de ton budget du mois$/);
+    expect(fond.prixParCreation).toMatch(/du budget du mois$/);
     expect(JSON.stringify(r)).not.toMatch(/€/);
   });
 
@@ -138,7 +138,7 @@ describe("SINA et l'atelier dans sa conversation", () => {
     for (let k = 0; k < 3; k++) inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });
     const non = await t.run(f.ctx as any, { modele: "cadeau" });
     expect(non.ok).toBe(false);
-    expect(non.summary).toMatch(/tes 3 vidéos du mois/);
+    expect(non.summary).toMatch(/Les 3 vidéos du mois sont faites/);
     const c = await fixture("creer");
     expect((await t.run(c.ctx as any, { modele: "pub-15" })).summary).toMatch(/ne comprend pas de vidéo/);
   });

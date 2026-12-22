@@ -12,7 +12,7 @@ import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { JobProgress, SectionTitle, useActive,MediaPicker } from "./common";
 import { useBudgetPct } from "../billing-client";
-import { prixTexte as prixDeLAtelier } from "@/lib/atelier/prix";
+import { prixTexte } from "@/lib/atelier/prix";
 import { SubjectPicker, subjectChoice, type SubjectView } from "./subject-picker";
 import { MusicChoice } from "./music-choice";
 import type { ThreeScenesRequest } from "@/lib/video-v2/three-scenes";
@@ -27,8 +27,6 @@ const ASPECTS = [
   { v: "1:1", fr: "Carré 1:1", en: "Square 1:1" },
   { v: "16:9", fr: "Paysage 16:9 (YouTube, site)", en: "Landscape 16:9 (YouTube, website)" },
 ] as const;
-/** Le prix, dit au client comme le reste de l'écran (« votre budget »). */
-const prixTexte: typeof prixDeLAtelier = (...x) => prixDeLAtelier(...x).replace("ton budget", "votre budget");
 const DURATIONS = [10, 15, 20, 30, 45, 60];
 const majuscule = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;

@@ -9,7 +9,8 @@ import path from "node:path";
 import sharp from "sharp";
 import { OUTILS, OUTILS_ECARTES, OUTILS_MAX, OUTIL_DE_SINA, outilPermis, outilsPour } from "@/lib/atelier/outils";
 import { chaineGeste, plafondTexte, plafondVideos, prixBouton, prixTexte, RELECTURE_IMAGE_MICRO, SOUS_LE_PRIX, VIDEOS_ATELIER_PAR_MOIS } from "@/lib/atelier/prix";
-import { accordValide, CONDITIONS, controlePersonnes, demandeModeration, lireModeration, modererEntree, MODERATION_INDISPONIBLE, niveauModeration, PHRASE_ACCORD } from "@/lib/atelier/garde-fous";
+import { PHRASE_A_VERIFIER, phraseRefusee } from "@/lib/atelier/verification-photos";
+import { accordValide, CONDITIONS, CONDITIONS_VERSION, controlePersonnes, demandeModeration, lireModeration, modererEntree, MODERATION_INDISPONIBLE, niveauModeration, PHRASE_ACCORD } from "@/lib/atelier/garde-fous";
 import { BFL_BASE, BFL_SAFETY, bflExpandRequest, bflImageRequest, bflPoll, bflSize, bflSubmitted, margesPour } from "@/lib/ai/bfl";
 import { consigneGeste, demandeIncomplete, GESTES } from "@/lib/atelier/gestes";
 import { boiteProduit, JUGE_ETIQUETTE, REGLAGE_VRAIS_PIXELS, reposerVraisPixels, vraisPixelsActifs } from "@/lib/atelier/scene";
@@ -77,15 +78,15 @@ describe("le compteur de l'atelier (point 1)", () => {
     expect(chaineGeste({ kind: "image", unitMicro: 50_000, nombre: 12 }).creationMicro).toBe(600_000);
   });
 
-  it("le prix dit en pourcentage du budget du mois, en tutoyant, jamais en euros", () => {
+  it("le prix dit en pourcentage du budget du mois, jamais en euros", () => {
     // Forfait à 69 € : 23 € de budget le mois courant ; une vidéo de 8 s Veo 3.1 Lite (0,364 €) + relecture + reprise.
     const total = chaineGeste({ kind: "video", unitMicro: 364_000 }).totalMicro;
     const t = prixBouton("Vidéo de 8 secondes", total, 23_000_000, "fr");
-    expect(t).toMatch(/^Vidéo de 8 secondes : environ \d+(,\d)? % de ton budget du mois$/);
+    expect(t).toMatch(/^Vidéo de 8 secondes : environ \d+(,\d)? % du budget du mois$/);
     expect(t).not.toMatch(/€|eur|illimit/i);
-    expect(prixTexte(1_000, 23_000_000, "fr")).toBe("moins de 0,1 % de ton budget du mois");
+    expect(prixTexte(1_000, 23_000_000, "fr")).toBe("moins de 0,1 % du budget du mois");
     expect(prixTexte(1_000, 23_000_000, "en")).toBe("less than 0.1% of your monthly budget");
-    expect(prixTexte(1_000, null, "fr")).toBe("pris sur ton budget du mois");
+    expect(prixTexte(1_000, null, "fr")).toBe("pris sur le budget du mois");
     expect(SOUS_LE_PRIX[0]).toMatch(/jamais compté/);
   });
 
@@ -93,7 +94,7 @@ describe("le compteur de l'atelier (point 1)", () => {
     expect(VIDEOS_ATELIER_PAR_MOIS).toEqual({ creer: 0, vendre: 3, dominer: 6 });
     expect(plafondVideos("vendre", 1)).toEqual({ inclus: 3, faites: 1, restantes: 2 });
     expect(plafondTexte(plafondVideos("vendre", 1), "fr")).toBeNull();
-    expect(plafondTexte(plafondVideos("vendre", 3), "fr")).toMatch(/tes 3 vidéos du mois/);
+    expect(plafondTexte(plafondVideos("vendre", 3), "fr")).toMatch(/Les 3 vidéos du mois sont faites/);
     expect(plafondTexte(plafondVideos("creer", 0), "fr")).toMatch(/ne comprend pas de vidéo/);
     expect(plafondTexte(plafondVideos(null, 0), "en")).toMatch(/doesn't include videos/);
   });
@@ -110,7 +111,7 @@ describe("les garde-fous d'entrée (point 2)", () => {
     expect(lireModeration({ results: [{ flagged: false, categories: {} }] }, "fr")).toEqual({ ok: true });
     const v = lireModeration({ results: [{ flagged: true, categories: { violence: true, sexual: false } }] }, "fr");
     expect(v.ok).toBe(false);
-    if (!v.ok) { expect(v.raison).toMatch(/^Je ne peux pas faire cette création : la vérification a trouvé violence\./); expect(v.familles).toEqual(["violence"]); }
+    if (!v.ok) { expect(v.raison).toMatch(/^Cette création n'est pas possible : la vérification a trouvé violence\./); expect(v.familles).toEqual(["violence"]); }
     const sansCle = await modererEntree({ texte: "un décor" }, async () => null, "fr");
     expect(sansCle).toEqual({ ok: false, raison: MODERATION_INDISPONIBLE[0], familles: [] });
     const panne = await modererEntree({ texte: "un décor" }, async () => { throw new Error("réseau"); }, "en");
@@ -181,7 +182,7 @@ describe("les gestes simples (point 5)", () => {
     expect(consigneGeste("retirer", "le câble")).toMatch(/^Retirer seulement ceci de la photo : le câble\./);
     expect(consigneGeste("story", "")).toMatch(/La photo d'origine reste intacte au centre/);
     expect(consigneGeste("story", "")).toMatch(/aucune personne/);
-    expect(demandeIncomplete("fond", "", "fr")).toMatch(/^Dis-moi le nouveau fond/);
+    expect(demandeIncomplete("fond", "", "fr")).toMatch(/^Il manque le nouveau fond/);
     expect(demandeIncomplete("story", "", "fr")).toBeNull();
   });
 });
@@ -308,12 +309,12 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
   it("trois façons de faire ; le conseil d'outil en une phrase ; l'avertissement avant un risque sur l'étiquette", () => {
     expect(MODES.map((m) => m.id)).toEqual(["sina", "ensemble", "moi"]);
     const l = outilsPour("fond", tous);
-    expect(conseilOutil("fond", l, "fr")).toMatch(/^Je prends mon outil habituel pour « change le fond » : /);
+    expect(conseilOutil("fond", l, "fr")).toMatch(/^Outil conseillé pour « changer le fond » : mon outil habituel\. /);
     // Le client ne lit jamais le nom d'une société ni d'un modèle (22 décembre 2026) : noms des outils, règles de l'atelier.
     const lus = [...OUTILS.flatMap((o) => [...o.nom, ...o.mieux]), ...CONDITIONS.flat()].join("\n");
     expect(lus).not.toMatch(/OpenAI|GPT|Google|Veo|Flux|Black Forest|Kling|Seedance|BytePlus|Alibaba|Wan\b|Runware/i);
     const kontext = outilsPour("fond", tous).find((o) => o.provider === "bfl")!;
-    expect(avertissement({ outil: kontext, produitATexte: true, vraisPixels: false }, "fr")).toMatch(/ton étiquette risque de changer/);
+    expect(avertissement({ outil: kontext, produitATexte: true, vraisPixels: false }, "fr")).toMatch(/l'étiquette risque de changer/);
     expect(avertissement({ outil: kontext, produitATexte: false, vraisPixels: false }, "fr")).toBeNull();
     expect(avertissement({ outil: l[0], produitATexte: true, vraisPixels: false }, "fr")).toBeNull();
   });
@@ -326,9 +327,25 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
     expect(a.ajouts.join(" ")).toContain("#123456");
   });
 
+  it("les phrases que l'écran et SINA partagent ne tutoient ni ne vouvoient ; les règles, à l'écran seulement, vouvoient sans être redemandées", () => {
+    const partagees = [
+      ...Object.values(GESTES).flatMap((g) => [g.nom[0], g.aide[0], g.demande?.label[0] ?? ""]),
+      ...MODELES_VIDEOS.flatMap((m) => [m.nom[0], m.quoi[0], m.garde[0]]), ...modelesPour(new Date("2026-05-01"), { offreSaisie: true }).flatMap((m) => [m.nom[0], m.idee[0]]),
+      ...OUTILS.flatMap((o) => [o.nom[0], o.mieux[0]]), SOUS_LE_PRIX[0], MODERATION_INDISPONIBLE[0], PHRASE_A_VERIFIER[0], phraseRefusee(["violence"], "fr"),
+      prixTexte(500_000, 23_000_000, "fr"), prixTexte(1, null, "fr"), plafondTexte(plafondVideos("vendre", 3), "fr")!, plafondTexte(plafondVideos("creer", 0), "fr")!, phraseNonServies(1, "fr")!, phraseNonServies(3, "fr")!,
+      controlePersonnes("des mains qui ouvrent la boîte", false, "fr")!, demandeIncomplete("fond", "", "fr")!,
+    ].join("\n");
+    expect(partagees).not.toMatch(/(?<![\p{L}-])(tu|toi|ton|ta|tes|te|vous|votre|vos)(?![\p{L}-])/iu);
+    // Les erreurs dites en posant une création passent aussi par SINA.
+    const erreurs = ["placer.ts", "avant-apres.ts", "retouche.ts"].map((f) => fs.readFileSync(`src/lib/atelier/${f}`, "utf8")).join("\n");
+    expect([...erreurs.matchAll(/\bL\(\s*"((?:\\.|[^"\\])*)"/g)].map((m) => m[1]).join("\n")).not.toMatch(/(?<![\p{L}-])(tu|toi|ton|ta|tes|te|vous|votre|vos)(?![\p{L}-])/iu);
+    expect(CONDITIONS.map((c) => c[0]).join("\n")).toMatch(/Vous ne déposez que des photos/);
+    expect(CONDITIONS_VERSION).toBe("2026-12-22");
+  });
+
   it("la phrase sur ce qui dort", () => {
     expect(phraseNonServies(0, "fr")).toBeNull();
-    expect(phraseNonServies(3, "fr")).toBe("3 créations n'ont pas encore servi : je les mets dans ton calendrier ?");
+    expect(phraseNonServies(3, "fr")).toBe("3 créations n'ont pas encore servi : elles ont leur place dans le calendrier.");
     expect(phraseNonServies(1, "en")).toMatch(/^1 creation/);
   });
 

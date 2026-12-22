@@ -29,7 +29,7 @@ export function requeteRetouche(projectId: string, d: DemandeRetouche): RequeteR
   if (!a) throw new HttpError(404, L("Photo introuvable.", "Photo not found."));
   const instruction = (d.instruction ?? "").trim();
   // La version story ou carrée n'a pas besoin de mots ; les autres gestes oui.
-  if (!(d.geste === "story" || d.geste === "carre") && instruction.length < 3) throw new HttpError(400, d.geste ? L("Dis-moi ce que tu veux changer.", "Tell me what you want to change.") : L("Décrivez la modification souhaitée.", "Describe the change you want."));
+  if (!(d.geste === "story" || d.geste === "carre") && instruction.length < 3) throw new HttpError(400, d.geste ? L("Il manque ce qu'il faut changer sur la photo.", "Tell me what you want to change.") : L("Décrivez la modification souhaitée.", "Describe the change you want."));
   return { assetId: a.id, instruction, ...(d.geste ? { geste: d.geste, ...(d.outil ? { outil: d.outil } : {}), ...(d.mode ? { mode: d.mode } : {}) } : {}) };
 }
 

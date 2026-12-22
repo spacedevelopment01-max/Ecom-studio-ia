@@ -38,14 +38,14 @@ export function chaineGeste(o: { kind: "image" | "video"; unitMicro: number; nom
   return { creationMicro, relectureMicro, repriseMicro, totalMicro: creationMicro + relectureMicro + repriseMicro };
 }
 
-/** « environ 3 % de ton budget du mois » (fr, tutoiement) ; « about 3% of your monthly budget » (en). */
+/** « environ 3 % du budget du mois » (fr, tutoiement) ; « about 3% of your monthly budget » (en). */
 export function prixTexte(micro: number, baseMicro: number | null | undefined, lang: "fr" | "en"): string {
   const pct = pctOfBudget(micro, baseMicro);
-  if (pct == null) return lang === "fr" ? "pris sur ton budget du mois" : "taken from your monthly budget";
+  if (pct == null) return lang === "fr" ? "pris sur le budget du mois" : "taken from your monthly budget";
   const v = formatPct(pct, lang);
   const approx = v.startsWith("<") ? (lang === "fr" ? "moins de " : "less than ") : lang === "fr" ? "environ " : "about ";
   const bare = v.replace(/^<\s*/, "");
-  return lang === "fr" ? `${approx}${bare} de ton budget du mois` : `${approx}${bare} of your monthly budget`;
+  return lang === "fr" ? `${approx}${bare} du budget du mois` : `${approx}${bare} of your monthly budget`;
 }
 
 /**
@@ -56,17 +56,17 @@ export function auPlusTexte(micro: number, baseMicro: number | null | undefined,
   const pct = pctOfBudget(micro, baseMicro);
   if (pct == null) return null;
   const v = formatPct(pct, lang).replace(/^<\s*/, "");
-  return lang === "fr" ? `au plus ${v} de ton budget du mois` : `at most ${v} of your monthly budget`;
+  return lang === "fr" ? `au plus ${v} du budget du mois` : `at most ${v} of your monthly budget`;
 }
 
-/** La phrase du bouton : « Vidéo de 8 secondes : environ 3 % de ton budget du mois ». */
+/** La phrase du bouton : « Vidéo de 8 secondes : environ 3 % du budget du mois ». */
 export function prixBouton(label: string, micro: number, baseMicro: number | null | undefined, lang: "fr" | "en"): string {
   return `${label} : ${prixTexte(micro, baseMicro, lang)}`;
 }
 
 /** Ce qui est dit sous chaque prix (le Studio garde à sa charge l'essai raté par l'outil). */
 export const SOUS_LE_PRIX: readonly [string, string] = [
-  "Création, relecture et une reprise probable comptées. Un essai raté par l'outil ne t'est jamais compté.",
+  "Création, relecture et une reprise probable comptées. Un essai raté par l'outil n'est jamais compté.",
   "Creation, review and a likely retry included. A try the tool gets wrong is never charged to you.",
 ];
 
@@ -83,8 +83,8 @@ export function plafondVideos(plan: PlanId | null, faites: number): PlafondVideo
 /** La phrase claire quand le plafond est atteint (ou que le forfait n'a pas de vidéo). Null : une vidéo reste. */
 export function plafondTexte(p: PlafondVideos, lang: "fr" | "en"): string | null {
   if (p.restantes > 0) return null;
-  if (p.inclus === 0) return lang === "fr" ? "Ton forfait ne comprend pas de vidéo. Les images restent ouvertes." : "Your plan doesn't include videos. Images stay open.";
+  if (p.inclus === 0) return lang === "fr" ? "Le forfait ne comprend pas de vidéo. Les images restent ouvertes." : "Your plan doesn't include videos. Images stay open.";
   return lang === "fr"
-    ? `Tu as fait tes ${p.inclus} vidéos du mois. Elles reviennent au début du mois prochain.`
+    ? `Les ${p.inclus} vidéos du mois sont faites. Elles reviennent au début du mois prochain.`
     : `You've made your ${p.inclus} videos this month. They come back at the start of next month.`;
 }

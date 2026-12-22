@@ -75,10 +75,10 @@ export function sceneTiming(scenes = SCENES, totalS = DEFAULT_TOTAL_S, endCardS 
 
 /** Un couple durée/scènes impossible ne doit jamais devenir une vidéo raccourcie silencieusement. */
 export function sceneTimingIssue(scenes = SCENES, totalS = DEFAULT_TOTAL_S): string | null {
-  if(!Number.isInteger(scenes)||scenes<1||scenes>6||!Number.isFinite(totalS)||totalS<6||totalS>60)return L("Choisissez de 1 à 6 scènes et une durée de 6 à 60 secondes.",'Choose 1 to 6 shots and a length of 6 to 60 seconds.');
+  if(!Number.isInteger(scenes)||scenes<1||scenes>6||!Number.isFinite(totalS)||totalS<6||totalS>60)return L("Il faut de 1 à 6 scènes et une durée de 6 à 60 secondes.",'Choose 1 to 6 shots and a length of 6 to 60 seconds.');
   const t = sceneTiming(scenes, totalS);
   return t.endS > 0
-    ? L("Cette durée demande plus de scènes (15 secondes au plus par plan). Ajoutez des scènes ou raccourcissez la vidéo.", "This length requires more scenes (at most 15 seconds per shot). Add scenes or shorten the video.")
+    ? L("Cette durée demande plus de scènes (15 secondes au plus par plan). Il faut ajouter des scènes ou raccourcir la vidéo.", "This length requires more scenes (at most 15 seconds per shot). Add scenes or shorten the video.")
     : null;
 }
 /** Modèle des plans IA (choix du propriétaire : Wan 2.6, bien moins cher que 3.0). */
@@ -160,7 +160,7 @@ export function approvedScenePlan(p:Project,req:ThreeScenesRequest,raw:unknown):
  if(brandIssuesInTexts(fields,allowedBrands(p)).length)throw new UserFacingError(L('Le scénario cite une marque tierce : corrigez-le avant validation. Aucun texte retiré ni média lancé.','The scenario mentions a third-party brand: correct it before approval. No text removed or media launched.'));
  if(Object.values(fields).some(t=>!!t&&!usable(t)))throw new UserFacingError(L("Le scénario contient un texte à compléter ou impossible à montrer. Corrigez-le avant de valider ; rien n'est supprimé.",'The scenario contains incomplete or unrepresentable text. Correct it before approval; nothing is removed.'));
  if(!isDeepStrictEqual(applyWordingDeep(plan,loadWordingRules(p.id)),plan))throw new UserFacingError(L('Le scénario contredit le vocabulaire enregistré : relisez la correction avant validation, aucun remplacement implicite.','The scenario conflicts with saved wording: review the correction before approval; no implicit replacement.'));
- if(req.purpose==='site'&&Object.values(fields).some(t=>!!t?.trim()))throw new UserFacingError(L("Ce scénario d'ambiance contient du texte ou une voix qui seraient retirés. Validez un scénario sans texte, ou choisissez une vidéo de communication.",'This ambience scenario contains text or voice that the engine would remove. Approve a scenario without text, or choose a communication video.'));
+ if(req.purpose==='site'&&Object.values(fields).some(t=>!!t?.trim()))throw new UserFacingError(L('Ce scénario d’ambiance contient du texte ou une voix qui seraient retirés. Il faut un scénario sans texte, ou une vidéo de communication.','This ambience scenario contains text or voice that the engine would remove. Approve a scenario without text, or choose a communication video.'));
  return structuredClone(plan);
 }
 
@@ -195,7 +195,7 @@ export type ThreeScenesDeps = {
  * plan créé par l'IA, donc aucun plan animé compté dans le prix. Le client le sait par cette phrase.
  */
 export const planSurPhrase = () => L(
-  "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre la vraie photo de votre produit, détourée, sur les couleurs de votre marque, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
+  "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre la vraie photo du produit, détourée, sur les couleurs de la marque, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
   "For now, shots aren't animated by AI: each one shows the real photo of your product, cut out, on your brand colors, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
 );
 /** Ce que montre le plan sûr : le produit détouré (validé), sinon sa vraie photo ; null pour un service ou sans photo. */
@@ -494,7 +494,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   }
   const aspect = req.aspect ?? "9:16";
   const mode = sceneMode(p0, s, req);
-  if(req.generation&&mode==="ai"&&!req.approval)throw new UserFacingError(L("Validez le scénario et son prix avant que les plans soient filmés.", "Approve the script and its price before the shots are filmed."));
+  if(req.generation&&mode==="ai"&&!req.approval)throw new UserFacingError(L("Le scénario et son prix sont à valider avant que les plans soient filmés.", "Approve the script and its price before the shots are filmed."));
   let timing = sceneTiming(req.scenes ?? SCENES, req.totalS ?? DEFAULT_TOTAL_S);
   const timingIssue = sceneTimingIssue(req.scenes, req.totalS);
   if (timingIssue) throw new UserFacingError(timingIssue);
@@ -509,8 +509,8 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   const assetKey=(index:number,kind:"image"|"clip")=>req.repair?.index===index && (req.repair.kind==="image" || kind==="clip")?`${key}:retake:1:${index}`:key;
   const savedScene=(index:number,role:string)=>all<import("../library").Asset>("SELECT * FROM assets WHERE project_id=? AND role=? AND deleted_at IS NULL AND json_extract(meta,'$.scenes.key')=? AND json_extract(meta,'$.scenes.index')=? ORDER BY created_at DESC LIMIT 1",projectId,role,assetKey(index,role==="scene"?"image":"clip"),index)[0];
   const preserveClientVersion = () => {
-    if(req.approval && videoScope(loadProject(projectId),sceneApprovalRequest(req))!==req.approval.scope) throw new UserFacingError(L("Le scénario ou vos informations ont changé depuis votre accord. Ce qui est fait est gardé ; relisez le scénario pour continuer.", "The script or your information changed since you agreed. What's done is kept; review the script to continue."));
-    if (videoUserOwned(projectId, docKey)) throw new UserFacingError(L("Cette vidéo a été modifiée depuis son lancement. Version client conservée ; reprise automatique bloquée.", "This video was edited since it was started. Client version preserved; automatic resume blocked."));
+    if(req.approval && videoScope(loadProject(projectId),sceneApprovalRequest(req))!==req.approval.scope) throw new UserFacingError(L("Le scénario ou les informations du projet ont changé depuis l'accord. Ce qui est fait est gardé ; le scénario est à relire pour continuer.", "The script or your information changed since you agreed. What's done is kept; review the script to continue."));
+    if (videoUserOwned(projectId, docKey)) throw new UserFacingError(L("Cette vidéo a été modifiée depuis son lancement : la version modifiée est gardée, rien ne l'a remplacée.", "This video was edited since it was started: the edited version is kept, nothing replaced it."));
   };
   preserveClientVersion();
 
@@ -582,10 +582,10 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
     const mainProduct = !s || s.kind !== "service" && (!s.referenceAssetId || s.key === "main" || s.name === p0.product.name);
     const stable = !req.binding && mainProduct ? productReferences(projectId)[0] ?? null : null;
     const refId = stable?.assetId ?? s?.referenceAssetId ?? null;
-    if (stable?.reconstructed) notes.push(C("Produit reconstruit (la partie qui manque est complétée à partir de vos photos) : ce n'est pas une copie exacte, vérifiez-la dans l'aperçu.", "Product reconstructed (missing part completed from your photos): a plausible reconstruction, not an exactly recovered shape — check it in the preview."));
+    if (stable?.reconstructed) notes.push(C("Produit reconstruit (la partie qui manque est complétée à partir des photos) : ce n'est pas une copie exacte, à vérifier dans l'aperçu.", "Product reconstructed (missing part completed from your photos): a plausible reconstruction, not an exactly recovered shape — check it in the preview."));
     const ref = refId ? getAsset(refId) : null;
     const refBuf = ref && ref.project_id===projectId&&ref.kind==="image"&&!ref.deleted_at ? assetData(ref) : null;
-    if (!refBuf && (!req.generation || (req.generation==="reference"&&Array.from({length:n},(_,k)=>req.sceneImages?.[k]).some(photo=>!photo)))) throw new UserFacingError(L("Ajoutez d'abord une photo de ce produit : la vidéo part de votre vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
+    if (!refBuf && (!req.generation || (req.generation==="reference"&&Array.from({length:n},(_,k)=>req.sceneImages?.[k]).some(photo=>!photo)))) throw new UserFacingError(L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
     const direct=req.generation && req.generation!=="staged";
     if(direct){
       if(!deps.directClip)throw new UserFacingError(L("La création directe de vidéos n'est pas disponible. Rien d'autre n'est mis à la place.", "Direct video creation isn't available. Nothing else is put in its place."));
@@ -593,7 +593,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
         const selected=req.sceneImages?.[k],photo=selected?getAsset(selected.assetId):null;
         if(selected&&(!photo||photo.project_id!==projectId||photo.deleted_at||photo.kind!=="image"||assetMeta<any>(photo).gate?.fatal))throw new UserFacingError("Référence indisponible ou refusée.");
         const reference=req.generation==="reference"?(photo?assetData(photo):refBuf):null;
-        if(req.generation==="reference"&&!reference)throw new UserFacingError(L("Choisissez une de vos photos de ce produit ou de ce lieu, ou laissez l'IA filmer directement.", "Choose one of your photos of this product or place, or let AI film directly."));
+        if(req.generation==="reference"&&!reference)throw new UserFacingError(L("Il faut une vraie photo de ce produit ou de ce lieu, ou laisser l'IA filmer directement.", "Choose one of your photos of this product or place, or let AI film directly."));
         const clipId=await step(`${key}:direct-scene-${k}`,async()=>{
           return acquireDirectScene(p,{ctx,index:k,key:assetKey(k,"clip"),rootKey:key,as:req.as,aspect,generation:req.generation as "direct"|"reference",scene,reference,referenceAssetId:photo?.id??(reference?refId:null),clipS:timing.clipS,minimumDurationS:timing.showS,progress:.1+k*.65/n,request:req.request,folderKey,prior:savedScene(k,"clip")??null,beforeAcquire:preserveClientVersion},deps);
         });
@@ -602,7 +602,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
     }else if(req.generation==="staged"&&deps.animated&&!deps.animated(timing.clipS,aspect)){
       // Plan sûr à la place du plan animé (aucun modèle vidéo utilisable) : vrai produit, aucune IA d'image ni de vidéo.
       const source=safeShotSource(p0,s);
-      if(!source)throw new UserFacingError(L("Ajoutez d'abord une photo de ce produit : la vidéo part de votre vrai produit, l'IA ne l'invente pas.","Add a photo of this product first: the video starts from your real product, the AI never invents it."));
+      if(!source)throw new UserFacingError(L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.","Add a photo of this product first: the video starts from your real product, the AI never invents it."));
       const m=req.modele?modeleVideo(req.modele):null;
       const camera=safeCamera(m?gesteDuModele(m,{photoDuDos:false}).camera:"push_in");
       notes.push(planSurPhrase());
@@ -711,7 +711,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   // 5. Voice only after an explicitly saved synthetic choice. A failed/missing requested voice is not a completed result.
   const chosenVoice = wantsSpeech?projectVoice(memory.preferences):null;
   if(chosenVoice) {
-    if(!voiceAvailable(chosenVoice)) throw new UserFacingError(L("La voix choisie n'est pas disponible : vidéo pas terminée, ce qui est fait est gardé. Choisissez une autre voix, ou « Sans voix ».", "The chosen voice isn't available: video not finished, what's done is kept. Choose another voice, or \"No voice\"."));
+    if(!voiceAvailable(chosenVoice)) throw new UserFacingError(L("La voix choisie n'est pas disponible : vidéo pas terminée, ce qui est fait est gardé. Une autre voix peut être choisie, ou « Sans voix ».", "The chosen voice isn't available: video not finished, what's done is kept. Choose another voice, or \"No voice\"."));
     brief.voice.kokoroVoice=chosenVoice;
     if(req.quotedGeneration){
       const quoted=req.quotedGeneration.voice,lines=plan.scenes.map((s,k)=>[s.voice??'',k===doc.clips.length-1?plan.voiceEnd??'':''].filter(Boolean).join(' ').trim());
@@ -905,7 +905,7 @@ Reply { "scenes": [{ "still": "", "motion": "", "title": "" }, ...${req.scenes ?
           const conflictKey=`${docKey}:conflict:${crypto.randomUUID().slice(0,8)}`;
           const preserved=await saveRendered(p.id,p.userId,conflictKey,doc,ex,{...rest,editConflict:true,gate:{verdict:"PROVISIONAL",checked:false,fatal:false,provisional:{use:"manual",label:"needs_improvement"},reason:"Modification pendant le rendu"}});
           saveVideoVersion(p.id,conflictKey,doc,{note:"Rendu isolé : modification concurrente conservée",renderedAssetId:preserved.videoId});
-          throw new UserFacingError(L("Vous avez modifié la vidéo pendant sa création : votre version est gardée, et l'autre est rangée dans vos fichiers.", "You edited the video while it was being created: your version is kept, and the other is stored in your files."));
+          throw new UserFacingError(L("La vidéo a été modifiée pendant sa création : la version modifiée est gardée, l'autre est rangée dans les fichiers.", "You edited the video while it was being created: your version is kept, and the other is stored in your files."));
         }
         ctx?.progress(.96,"Enregistrement du rendu");
         const saved = await saveRendered(p.id, p.userId, docKey, doc, ex, { ...rest, finalCheck: check, gate:{verdict:"PROVISIONAL",fatal:false,checked:false,reason:"Montage rendu, validation créative requise",provisional:{use:"manual",label:"needs_improvement"}} });

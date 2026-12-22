@@ -201,7 +201,7 @@ describe("SINA — ses nouveaux gestes", async () => {
     const { ctx } = await avecEsquisses();
     remplacerModeration(async () => ({ results: [{ flagged: false, categories: {} }] }));
     const devis = (a: unknown) => fr(async () => getTool("images.demander")!.estimate!(ctx, getTool("images.demander")!.args.parse(a) as never));
-    await expect(devis({ demande: "Une femme souriante qui tient ma bougie" })).rejects.toThrow(/jamais de personne/);
+    await expect(devis({ demande: "Une femme souriante qui tient ma bougie" })).rejects.toThrow(/jamais de personne/i);
     await expect(devis({ images: ["logo 99"], demande: "Mets-le en bleu" })).rejects.toThrow(/n'existe pas encore/);
     await expect(devis({ images: ["site"], demande: "Change le haut" })).rejects.toThrow();
     expect((await devis({ demande: "Une bougie allumée sur une table en bois" })).maxMicro).toBeGreaterThan(0);
