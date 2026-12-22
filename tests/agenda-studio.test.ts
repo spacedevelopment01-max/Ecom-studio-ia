@@ -25,8 +25,8 @@ async function services() {
   ] });
   return pid;
 }
-async function ouvert() {
-  const pid = await services();
+async function ouvert(pid?: string) {
+  pid ??= await services();
   ouvrirAgenda(pid);
   const p = readPrestations(pid)!;
   savePrestations(pid, { services: p.services.map((s) => ({ id: s.id, name: s.name, short: s.short, duration: s.duration ?? 30, price: s.price, priceFrom: s.priceFrom })), hours: { mon: "09:00-12:00", tue: "09:00-12:00", wed: "09:00-12:00", thu: "09:00-12:00", fri: "09:00-12:00" } });
@@ -170,5 +170,29 @@ describe("le catalogue et les documents", () => {
     expect(JSON.stringify(lecture(pid).documents.find((d) => d.id === f)!.valeur)).toBe(avant);
     expect(JSON.parse(avant).lignes[0].prixHT).toBe(4500);
     expect(() => faire({ op: "brouillon", id: f, version: 2, valeur: { ...JSON.parse(avant), clientId } as never })).toThrow();
+  });
+});
+
+describe("le site monté par SINA", () => {
+  it("porte « Prendre rendez-vous » dans son pied de page quand l'agenda est ouvert, et seulement là", async () => {
+    process.env.STUDIO_SYNA_AGENT = "1";
+    const S = await import("@/lib/syna-agent/custom-theme/theme");
+    const { renderCustomTheme } = await import("@/lib/syna-agent/custom-theme/render");
+    const pid = await services();
+    const vide = { version: 1, family: "classique", style: "classique", header: null, footer: null, search: null, pages: [], rev: 0, at: Date.now() };
+    const t = S.applyStructure(vide as never, [
+      { op: "page", key: "accueil", label: "Accueil" },
+      { op: "add", page: "accueil", section: "tn-ouverture" },
+      { op: "shell", slot: "header", section: "tn-entete" },
+      { op: "shell", slot: "footer", section: "tn-pied" },
+    ] as never);
+    const rendu = () => renderCustomTheme(loadProject(pid), t, { embed: true });
+    const lien = `/rdv/${pid}`;
+    expect(rendu()).not.toContain(lien);
+    await ouvert(pid);
+    const html = rendu();
+    expect(html.split(lien).length - 1).toBe(1);
+    expect(html.indexOf(lien)).toBeLessThan(html.lastIndexOf("</footer>"));
+    expect(html.indexOf(lien)).toBeGreaterThan(html.lastIndexOf("<footer"));
   });
 });
