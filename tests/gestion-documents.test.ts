@@ -240,6 +240,7 @@ describe("Gestion privée du projet", () => {
     const { pid, appliquer, brouillon, emettre } = await projet();
     const d = emettre(brouillon());
     const lien = { op: "lien" as const, id: d, version: 2 };
+    setSetting("suivi.devis", "0");
     expect(() => appliquer(lien)).toThrow();
     setSetting("suivi.devis", "1");
     try {

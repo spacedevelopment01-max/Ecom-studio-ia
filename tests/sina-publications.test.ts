@@ -1,7 +1,7 @@
 /**
  * SINA — étape 9, publications (carte des spécialistes, lot 5) : la stratège des contenus écrit le plan des 3 groupes,
  * le Studio le contrôle sans IA, un juge séparé le juge, une reprise au plus ; les images passent ensuite par le moteur
- * de publications du Studio. L'étape est FERMÉE par défaut (réglage « sina.etapes_ouvertes »). Aucun appel d'IA.
+ * de publications du Studio. L'étape se ferme et s'ouvre par un réglage (« sina.etapes_ouvertes »). Aucun appel d'IA.
  */
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -54,8 +54,9 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     return { p, cid, ctx, job, user };
   }
 
-  it("l'étape 9 est fermée par défaut : ni annoncée prête, ni outil proposé ; le propriétaire l'ouvre par un réglage", () => {
-    expect(J.stepReady(8)).toBe(true);
+  it("fermée par le propriétaire, l'étape 9 n'est ni annoncée prête, ni proposée ; il l'ouvre par un réglage (ouverte au départ depuis le 22 décembre 2026)", () => {
+    expect([J.stepReady(8), J.stepReady(9)]).toEqual([true, true]);
+    setJsonSetting("sina.etapes_ouvertes", []);
     expect(J.stepReady(9)).toBe(false);
     for (const name of ["posts.plan", "posts.create", "posts.validate"]) expect(toolVisible(name, scope)).toBe(false);
     expect(toolCatalog(true, scope)).not.toMatch(/### posts\.plan/);
@@ -216,6 +217,7 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
   it("outils : refusés tant que l'étape est fermée ; ouverte, posts.create pose les publications dans le moteur du Studio et lance SA production", async () => {
     const { p, cid, ctx } = await ready();
     const plan = getTool("posts.plan")!, create = getTool("posts.create")!, validate = getTool("posts.validate")!;
+    setJsonSetting("sina.etapes_ouvertes", []);
     expect(await fr(() => plan.run(ctx, {}))).toMatchObject({ ok: false, summary: expect.stringMatching(/pas encore ouverte/) });
     expect(await fr(() => create.run(ctx, create.args.parse({ networks: ["instagram"] })))).toMatchObject({ ok: false });
     setJsonSetting("sina.etapes_ouvertes", [9]);

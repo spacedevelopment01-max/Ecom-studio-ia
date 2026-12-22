@@ -157,7 +157,7 @@ describe("Calendrier en une phrase — phrases variées", async () => {
     // Aperçu : rien ne bouge avant la confirmation.
     const ask = await fr(() => applySocialEdit(p, "décale tout d'un jour", deps));
     expect(ask).toMatchObject({ needsConfirm: true, confirmKind: "change", applied: false });
-    expect(ask.summary).toMatch(/^13 publication\(s\) du .* : décalées de 1 jour\(s\)\. Confirmer \?$/);
+    expect(ask.summary).toMatch(/^13 publications du .* : décalées de 1 jour\. Confirmer \?$/);
     expect(rows().map((r) => r.scheduled_at)).toEqual(before.map((r) => r.scheduled_at));
     const done = await fr(() => applySocialEdit(p, "décale tout d'un jour", deps, { confirm: true }));
     expect(done.applied).toBe(true);
@@ -204,7 +204,7 @@ describe("Calendrier en une phrase — phrases variées", async () => {
     run("UPDATE posts SET caption = 'modifiée à la main', updated_at = updated_at + 5 WHERE id = ?", touched.id);
     const back = await fr(() => applySocialEdit(p, "annule ma dernière modification", deps));
     expect(back.applied).toBe(true);
-    expect(back.summary).toMatch(/laissée\(s\) telle\(s\) quelle\(s\)/);
+    expect(back.summary).toMatch(/laissées? telles? quelles?/);
     expect(one<{ status: string }>("SELECT status FROM posts WHERE id = ?", touched.id)!.status).toBe("cancelled");
     expect(one<{ status: string }>("SELECT status FROM posts WHERE id = ?", sched.id)!.status).toBe("approved");
     expect(rows().length).toBe(before.length - 1);

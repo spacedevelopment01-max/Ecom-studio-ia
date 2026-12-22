@@ -319,7 +319,7 @@ describe("SINA — chaîne de création de la marque", async () => {
     expect(log.prompts["replace-1-C"]).toMatch(/^Nom : Nage Libre$/m);
     expect(log.prompts["replace-1-C"]).toMatch(/^Fond de page : blanc$/m); // la réserve garde le fond prévu pour la série
     expect(log.prompts["replace-1-C"]).toMatch(/A « Bain de Minuit »[\s\S]*police de titres déjà prise/);
-    expect(log.prompts["recheck-1"]).toMatch(/Nom « L'Eau Est Bonne » refusé : Il se lit « sans eau », le contraire de ce que la marque montre\. Nouvelle route avec le nom de réserve « Nage Libre »\./);
+    expect(log.prompts["recheck-1"]).toMatch(/Nom « L'Eau Est Bonne » refusé : Il se lit « sans eau », le contraire de ce que la marque montre\. Nouvelle piste avec le nom de réserve « Nage Libre »\./);
     const j = J.journeyOf(t.cid);
     expect(j.identities!.list.map((x) => `${x.key} ${x.name} ${x.ground}`)).toEqual(["A Bain de Minuit sombre", "B Lâche le Morceau degrade", "C Nage Libre blanc"]);
     expect(j.identities!.list[2].board!.nameCheck).toBe("rien_trouve"); // vérifié avec les autres noms

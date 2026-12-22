@@ -139,7 +139,6 @@ export async function devisDeLEssaiEnVrai(): Promise<DevisDeLEssaiEnVrai> {
   const { elementDeLaPlancheMaxMicro } = await import("../../src/lib/ai/media-providers");
   const { PERMISSION_DE_LA_PLANCHE_EN_VRAI } = await import("../../src/lib/ai/logo-policy");
   const { jsonCallMaxMicro } = await import("../../src/lib/ai/llm");
-  const { EUR } = await import("../../src/lib/billing");
   const d = T.devisDeLaPlancheEnVrai();
   // Le prix d'un appel de texte, tiré du devis du Studio lui-même : le premier passage du devis entier moins celui où cet appel
   // est déjà fait (sans les reprises, comptées à part, ligne par ligne).
@@ -152,7 +151,7 @@ export async function devisDeLEssaiEnVrai(): Promise<DevisDeLEssaiEnVrai> {
   const lignes: LigneDuDevisEnVrai[] = [{ quoi: "inventaire", categorie: null, appels: 1, modele: nomDe("inventaire"), quand: "toujours", charge: "client", probableMicro: inv.premierProbableMicro, maxMicro: inv.premierMaxMicro }];
   const retouches = (g: string) => P.NOMS_DES_ELEMENTS.filter((n) => P.ELEMENTS[n].groupe === g);
   const somme = (noms: NomElement[], f: (n: NomElement) => number) => noms.reduce((s, n) => s + f(n), 0);
-  const maxDe = (n: NomElement) => elementDeLaPlancheMaxMicro(P.ELEMENTS[n].taille, 3), probableDe = (n: NomElement) => Math.round(T.PRIX_MESURES[n] * EUR);
+  const maxDe = (n: NomElement) => elementDeLaPlancheMaxMicro(P.ELEMENTS[n].taille, 3), probableDe = (n: NomElement) => T.prixOrdinaire(n);
   for (const g of P.GROUPES) lignes.push({ quoi: "retouche", categorie: P.NOM_DU_GROUPE[g], appels: retouches(g).length, modele: image, quand: "toujours", charge: "client", probableMicro: somme(retouches(g), probableDe), maxMicro: somme(retouches(g), maxDe) });
   for (const g of P.GROUPES) lignes.push({ quoi: "relecture", categorie: P.NOM_DU_GROUPE[g], appels: 1, modele: nomDe("relecture"), quand: "toujours", charge: "client", probableMicro: rel.premierProbableMicro, maxMicro: rel.premierMaxMicro });
   for (const g of P.GROUPES) lignes.push({ quoi: "reprise d'une retouche", categorie: P.NOM_DU_GROUPE[g], appels: retouches(g).length, modele: image, quand: "si le relecteur refuse", charge: "client", probableMicro: somme(retouches(g), probableDe), maxMicro: somme(retouches(g), maxDe) });

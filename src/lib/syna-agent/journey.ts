@@ -14,7 +14,7 @@ import { QUESTION_DES_PHOTOS } from "./custom-theme/photos-produits";
 import { HttpError } from "../auth";
 import { json, now, one, run, tx } from "../db";
 import { L } from "../i18n-server";
-import { getJsonSetting } from "../settings";
+import { getJsonSetting, getSetting } from "../settings";
 import { domainLine } from "./brand-domains";
 import { sansIdentifiantsDeCase } from "./planche-en-vrai-libelles";
 import type { Board } from "./brand-board";
@@ -74,17 +74,22 @@ export type StepNumber = (typeof JOURNEY_STEPS)[number]["n"];
  */
 export const READY_STEPS: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 /**
- * Étapes construites et testées avec une IA simulée, mais pas encore validées par un essai réel du propriétaire (son
- * parcours : « chaque étape essayée en réel et validée avant la suivante ») : fermées par défaut. Il les ouvre une à
- * une avec le réglage « sina.etapes_ouvertes » (liste de numéros, ex. [9]).
+ * Les étapes d'après le site : les publications, les publicités, le calendrier, les articles, le rangement. Le propriétaire veut
+ * « chaque étape essayée en réel et validée avant la suivante » : elles se règlent une à une (« sina.etapes_ouvertes », liste de
+ * numéros, ex. [9] ; Administration › Fonctions). Sans réglage, elles sont ouvertes (22 décembre 2026, « je veux que chaque onglet
+ * dans le Studio doit fonctionner ») : cette version ne va en ligne qu'après son essai réel et son accord.
  */
 export const BUILT_STEPS: number[] = [9, 10, 11, 12, 13];
+/** Les étapes ouvertes. Un réglage illisible les ferme : jamais une étape ouverte par erreur. */
+export const etapesOuvertes = (): number[] => {
+  if (getSetting("sina.etapes_ouvertes") === null) return BUILT_STEPS;
+  const lu = getJsonSetting<unknown>("sina.etapes_ouvertes", []);
+  return Array.isArray(lu) ? lu.filter((x): x is number => typeof x === "number" && BUILT_STEPS.includes(x)) : [];
+};
 /** L'étape est-elle ouverte dans le parcours ? (Construite depuis longtemps, ou ouverte par le propriétaire.) */
 export function stepReady(n: number): boolean {
   if (READY_STEPS.includes(n)) return true;
-  if (!BUILT_STEPS.includes(n)) return false;
-  const open = getJsonSetting<unknown>("sina.etapes_ouvertes", []);
-  return Array.isArray(open) && open.includes(n);
+  return etapesOuvertes().includes(n);
 }
 /** Les neuf étapes que le client voit, et les repères internes que chacune couvre. */
 export const PHASES = [

@@ -62,7 +62,7 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     // 3 publications prêtes pour 7 créneaux : 6 cases (Instagram + Facebook), 4 créneaux vides annoncés.
     expect(cal.entries).toHaveLength(6);
     expect(cal.missing).toBe(4);
-    expect(cal.warnings.join(" ")).toContain("Il manque 4 publication(s)");
+    expect(cal.warnings.join(" ")).toContain("Il manque 4 publications");
     expect(cal.settings).toMatchObject({ startDate: plus(1), days: 7, perDay: 1, times: ["11:30"], networks: ["instagram", "facebook"], timezone: TZ });
     // Même publication = même jour, même heure, sur les deux réseaux ; jamais deux publications le même jour.
     const days = [...new Set(cal.entries.map((e) => e.ymd))];
@@ -100,7 +100,7 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     expect(r.ok).toBe(true);
     const cal = C.readCalendar(s.pid)!;
     expect(cal.settings.perDay).toBe(1);
-    expect(cal.warnings[0]).toContain("Limité à 1 publication(s) par jour");
+    expect(cal.warnings[0]).toContain("Limité à 1 publication par jour");
     expect(() => tool("calendar.plan").args.parse({ days: 10, perDay: 1 })).toThrow();
     await expect(call("calendar.plan", s.ctx, { days: 7, perDay: 1, startDate: plus(-1) })).rejects.toThrow("passée");
   });
@@ -302,7 +302,7 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     const data = r.data as any;
     expect(data.days).toHaveLength(1);
     expect(data.days[0].items.map((i: any) => i.network)).toEqual(["facebook", "instagram"]);
-    expect(r.summary).toBe("Aujourd'hui : 2 chose(s) à publier.");
+    expect(r.summary).toBe("Aujourd'hui : 2 choses à publier.");
     const count = () => one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE project_id=?", s.pid)!.n;
     const n0 = count();
     const { atZoned } = await import("@/lib/social-v2/planner");
@@ -318,7 +318,7 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
       // Aussi par e-mail (décision du propriétaire du 7 novembre), une seule fois dans la journée.
       const mine = mails.filter((m) => m.to === s.u.email);
       expect(mine).toHaveLength(1);
-      expect(mine[0].subject).toContain("Aujourd'hui : 1 publication(s) à faire (2 envois)");
+      expect(mine[0].subject).toContain("Aujourd'hui : 1 publication à faire (2 envois)");
       expect(mine[0].text).toContain("23:59 · ");
       await fr(() => C.remindDue(nine + 3_600_000));
       expect(count()).toBe(n0 + 1);
@@ -333,7 +333,7 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     expect((tool("calendar.plan").sensitive as any)({}, s.ctx)).toBe(false);
     await call("calendar.plan", s.ctx, { days: 7, perDay: 1 });
     expect((tool("calendar.plan").sensitive as any)({}, s.ctx)).toBe(true);
-    expect(await fr(() => tool("calendar.plan").preview!(s.ctx, { days: 7, perDay: 1 }))).toContain("6 case(s) non publiée(s)");
+    expect(await fr(() => tool("calendar.plan").preview!(s.ctx, { days: 7, perDay: 1 }))).toContain("6 cases non publiées");
     await call("calendar.plan", s.ctx, { days: 7, perDay: 1, networks: ["instagram"] });
     const fb = s.posts.flat().filter((pid) => one<any>("SELECT network FROM posts WHERE id=?", pid).network === "facebook");
     for (const pid of fb) expect(one<any>("SELECT scheduled_at, status FROM posts WHERE id=?", pid)).toMatchObject({ scheduled_at: null, status: "review" });
@@ -345,7 +345,7 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     const r = await call("calendar.plan", s.ctx, {});
     expect(r.ok).toBe(true);
     expect((r.data as any).settings).toMatchObject({ days: 7, perDay: 1 });
-    expect(r.summary).toContain("2 publication(s) à faire, soit 4 envois sur 2 réseau(x)");
+    expect(r.summary).toContain("2 publications à faire, soit 4 envois sur 2 réseaux");
     const { ALWAYS_ALLOWED } = await import("@/lib/syna-agent/construction");
     expect(ALWAYS_ALLOWED.test(`/api/projects/${s.pid}/calendrier`)).toBe(true);
     expect(ALWAYS_ALLOWED.test(`/api/projects/${s.pid}/brand`)).toBe(false);

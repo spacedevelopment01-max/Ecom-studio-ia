@@ -44,14 +44,14 @@ export type DevisDesEsquisses = {
  * remplacement (une planche par modèle à qui il manque des esquisses, et leur relecture, comptés au client depuis le 30 novembre 2026).
  */
 export async function devisDesEsquisses(): Promise<DevisDesEsquisses> {
-  const { devisDUnAppel, devisDeLaRecherche, PRIX_MESURES } = await import("../../src/lib/syna-agent/logo-graphistes");
+  const { devisDUnAppel, devisDeLaRecherche, microDe, PRIX_MESURES } = await import("../../src/lib/syna-agent/logo-graphistes");
   const { logoPlancheMaxMicro } = await import("../../src/lib/ai/media-providers");
   const { LOGO_MODELS } = await import("../../src/lib/ai/logo-policy");
   const { jsonCallMaxMicro } = await import("../../src/lib/ai/llm");
   const { REMPLACEMENTS_MAX } = await import("../../src/lib/syna-agent/esquisses");
   const m = devisDUnAppel("metier"), r = devisDUnAppel("esquisses");
   const nomDe = (a: typeof m) => `${a.modele.provider}:${a.modele.model}${a.modele.effort ? ` (effort ${a.modele.effort})` : ""}`;
-  const planches = (quand: string, charge: LigneDuDevisDesEsquisses["charge"], appel: string) => LOGO_MODELS.recherche.map((modele) => ({ appel, modele: `openai:${modele}`, quand, charge, probableMicro: Math.round((PRIX_MESURES.planche[modele] ?? 0.03) * 1_000_000), maxMicro: logoPlancheMaxMicro(modele) }));
+  const planches = (quand: string, charge: LigneDuDevisDesEsquisses["charge"], appel: string) => LOGO_MODELS.recherche.map((modele) => ({ appel, modele: `openai:${modele}`, quand, charge, probableMicro: microDe(PRIX_MESURES.planche[modele] ?? 0.03), maxMicro: logoPlancheMaxMicro(modele) }));
   const remplacements = Array.from({ length: REMPLACEMENTS_MAX }, (_v, i) => {
     const quand = i === 0 ? "si une esquisse est écartée" : `si une esquisse est encore écartée (tour ${i + 1})`;
     return [...planches(quand, "client", `remplacement ${i + 1} : nouvelle planche du même modèle`), { appel: `relecture du remplacement ${i + 1}`, modele: nomDe(r), quand, charge: "client" as const, probableMicro: r.probable, maxMicro: r.max }];

@@ -354,7 +354,7 @@ describe("SINA — ses nouveaux gestes", async () => {
     J.updateJourney(cid, (x) => { J.setStep(x, 3, "doing"); });
     expect((await faire("posts.plan", ctx, {}) as any)).toMatchObject({ ok: false, hint: expect.stringContaining("mène-le jusque-là") });
     // Fermée par le propriétaire, l'étape reste fermée : le cahier le lui dit.
-    setSetting("sina.etapes_ouvertes", null);
+    setJsonSetting("sina.etapes_ouvertes", []);
     expect(toolVisible("posts.plan", { ...natif })).toBe(false);
     expect(W.texteDuCahier("communication", cid, ctx.projectId)).toMatch(/Pas encore ouvert dans le Studio pour lui : .*posts_plan/);
   });

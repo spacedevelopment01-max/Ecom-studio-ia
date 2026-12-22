@@ -165,11 +165,10 @@ export type DevisDeLEssai = {
 
 /** Le devis de l'essai, appel par appel, calculé avec les fonctions du devis du Studio (aucun appel). */
 export async function devisDeLEssai(numeros: readonly number[]): Promise<DevisDeLEssai> {
-  const { devisDUnAppel, devisDesFinalisations, PRIX_MESURES } = await import("../../src/lib/syna-agent/logo-graphistes");
+  const { devisDUnAppel, devisDesFinalisations, microDe: micro, PRIX_MESURES } = await import("../../src/lib/syna-agent/logo-graphistes");
   const { logoFinalisationMaxMicro } = await import("../../src/lib/ai/media-providers");
   const { jsonCallMaxMicro } = await import("../../src/lib/ai/llm");
   const { LOGO_MODELS } = await import("../../src/lib/ai/logo-policy");
-  const micro = (eur: number) => Math.round(eur * 1_000_000);
   const r = devisDUnAppel("redaction"), v = devisDUnAppel("logo");
   const logoMax = logoFinalisationMaxMicro(), logoProbable = micro((PRIX_MESURES.logoFini.min + PRIX_MESURES.logoFini.max) / 2);
   const redactionProbable = micro(PRIX_MESURES.redaction);

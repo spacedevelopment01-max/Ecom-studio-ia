@@ -265,7 +265,7 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
   }
 
   it("un électricien : téléphone, horaires, zone et prestations du profil ; rien d'exemple ne reste ; le site part en boutique", async () => {
-    const m = await mount(ELECTRICIEN, SECTION_PHOTOS, (pid) => { saveServices(pid, { ...loadProject(pid).services, ...ELECTRICIEN_PROFIL } as any); saveCompany(pid, FICHE_COMPLETE as any); });
+    const m = await mount(ELECTRICIEN, SECTION_PHOTOS, (pid) => { saveServices(pid, { ...loadProject(pid).services, ...ELECTRICIEN_PROFIL } as any); saveCompany(pid, { ...FICHE_COMPLETE, phone: ELECTRICIEN_PROFIL.phone, address: ELECTRICIEN_PROFIL.address } as any); });
     // Les données du profil sont partout où le site les montre.
     expect(m.html).toContain('href="tel:0465710012" data-tn-tel>04 65 71 00 12</a>');
     expect((m.html.match(/04 65 71 00 12/g) ?? []).length).toBeGreaterThanOrEqual(3); // ouverture, zone, bandeau d'appel

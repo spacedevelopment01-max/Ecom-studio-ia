@@ -128,19 +128,41 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
     expect(HANDLER_TYPES).toContain("syna.point-du-mois");
   });
 
-  it("éteint par défaut en attendant l'essai réel : sans « 1 » dans suivi.pointDuMois, aucune tâche et une tâche déjà en file n'appelle rien ; sans suivi.journee, pas de journée", async () => {
+  it("sans réglage : le point du mois part, composé par le code seul, sans un appel ; il se dit une fois, avec ce qu'il y a de plus utile à faire ; une journée aussi", async () => {
     setSetting("suivi.pointDuMois", null); setSetting("suivi.journee", null);
-    const p = await projet();
+    const p = await projet(), { all } = await import("@/lib/db");
     publier(p.id, p.userId, Date.UTC(2026, 9, 1));
+    demande(p.id, Date.UTC(2026, 11, 28));
     const queued: any[] = [];
-    expect(R.planifierPointsDuMois(Date.UTC(2027, 0, 1, 9), { enqueue: (i: any) => queued.push(i), plan: () => "essentiel" })).toBe(0);
-    expect(queued).toHaveLength(0);
+    R.planifierPointsDuMois(Date.UTC(2027, 0, 1, 9), { enqueue: (i: any) => queued.push(i), plan: () => "essentiel" });
+    expect(queued.filter((q) => q.projectId === p.id)).toEqual([expect.objectContaining({ payload: { month: "2026-12" }, label: "Le point du mois (décembre 2026)" })]);
     let appels = 0;
     R.pointDuMoisDeps.ecrire = async () => { appels++; return { bilan: "b", mieux: "", actions: ["a", "b", "c"] }; };
-    expect(await fr(() => R.runPointDuMoisJob({ job: { id: "j", project_id: p.id }, payload: { month: "2026-12" } }))).toEqual({ month: "2026-12", appel: false });
+    const tache = () => fr(() => R.runPointDuMoisJob({ job: { id: "j", project_id: p.id }, payload: { month: "2026-12" } }));
+    expect(await tache()).toEqual({ month: "2026-12", appel: false });
     expect(appels).toBe(0);
-    expect(await fr(() => R.suiviDuProjet(p.id))).toBeNull();
-    setSetting("suivi.journee", "1");
-    expect((await fr(() => R.suiviDuProjet(p.id)))?.journee).toBeTruthy();
+    const pt = R.pointEnregistre(p.id, "2026-12")!;
+    expect(pt.ecrit).toBeNull();
+    expect(pt.lignes![0]).toBe("demandes reçues par ton site : 1 (formulaires de ton site)");
+    expect(pt.aFaire![0]).toMatchObject({ cle: "demandes", onglet: "boutique", demande: "Prépare-moi une réponse pour chaque demande reçue par mon site." });
+    // Dit une fois ; la tâche rejouée ne le redit pas, et le mois ne se replanifie pas.
+    await tache();
+    expect(all<{ title: string }>("SELECT title FROM notifications WHERE project_id=? AND title LIKE 'Ton point du mois%'", p.id).map((x) => x.title)).toEqual(["Ton point du mois est prêt : décembre 2026"]);
+    const encore: any[] = [];
+    R.planifierPointsDuMois(Date.UTC(2027, 0, 2, 9), { enqueue: (i: any) => encore.push(i), plan: () => "essentiel" });
+    expect(encore.filter((q) => q.projectId === p.id)).toEqual([]);
+    const vue = await fr(() => R.suiviDuProjet(p.id));
+    expect(vue?.journee?.aFaire.map((x) => x.cle)).toContain("demandes");
+    expect(vue?.point?.month).toBe("2026-12");
+    setSetting("suivi.journee", "0");
+    expect((await fr(() => R.suiviDuProjet(p.id)))?.journee).toBeNull();
+  });
+
+  it("un texte de SINA refusé laisse le point du code : le client n'est jamais sans son point", async () => {
+    const p = await projet();
+    M.mesuresDeps.shopify = () => undefined; M.mesuresDeps.woo = () => null;
+    R.pointDuMoisDeps.ecrire = async () => ({ bilan: "Tu as eu 37 demandes ce mois, un excellent début pour ton atelier.", mieux: "", actions: ["Action une précise", "Action deux précise", "Action trois précise"] });
+    await expect(fr(() => R.pointDuMois(p, "2026-08"))).rejects.toThrow(/nombres absents/);
+    expect(R.pointEnregistre(p.id, "2026-08")).toMatchObject({ month: "2026-08", ecrit: null, appel: false });
   });
 });

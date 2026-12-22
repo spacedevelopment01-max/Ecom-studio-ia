@@ -500,7 +500,7 @@ describe("thème sur mesure : outils de SINA", async () => {
     // Choix du client : refusé tant qu'une photo d'exemple reste (décision du 10 novembre 2026).
     const ch = await call("custom.choose", ctx, {});
     expect(ch.ok).toBe(false);
-    expect(ch.summary).toMatch(/photo\(s\) d'exemple restent/);
+    expect(ch.summary).toMatch(/\d+ photos d'exemple restent/);
     expect(loadCustomTheme(pid)!.chosen).toBeFalsy();
     // Toutes les photos remplacées (ici par une vraie image du projet) : le choix passe.
     const S = await import("@/lib/syna-agent/custom-theme/theme");

@@ -108,12 +108,16 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
       expect(D.liensEnvoi("x".repeat(D.LONGUEUR_MAX_REPONSE + 1), { appareil: "iphone" }).trop_long).toBe(true);
     });
   });
-  // Décision du 22 novembre 2026 (ce test vérifiait « tout éteint par défaut ») : cinq fonctions allumées par défaut,
-  // trois éteintes (liens SMS et WhatsApp, devis, carnet) ; chacune garde son réglage, que seule l'administration écrit.
-  it("chaque fonction du suivi a son réglage ; seules les demandes et le contrôle des photos (sans IA) allumés par défaut, tout le reste éteint en attendant l'essai réel", async () => {
-    const src = (await import("node:fs")).readFileSync("src/app/api/admin/settings/route.ts", "utf8");
-    const allumees = ["demandes", "studioPhoto"];
-    for (const k of ["assistante", "journee", "pointDuMois", "ficheGoogle", "brasDroit"] as const) expect(R.suiviAllume(k), k).toBe(false);
+  // 22 décembre 2026 : ce que le code fait seul et ce que SINA ne fait qu'à la demande du client est allumé ; ce qui appelle
+  // l'IA de soi-même (l'assistante du site, le mot de SINA dans le point du mois) attend l'essai réel et l'accord du propriétaire.
+  it("chaque fonction du suivi a son réglage ; rien de ce qui est allumé au départ n'appelle l'IA de soi-même", async () => {
+    const fs = await import("node:fs"), src = fs.readFileSync("src/app/api/admin/settings/route.ts", "utf8");
+    const allumees = ["demandes", "studioPhoto", "journee", "devis", "envoiGeste", "ficheGoogle", "brasDroit"], lire = (f: string) => fs.readFileSync(f, "utf8");
+    for (const k of ["assistante", "pointDuMois"] as const) expect(R.suiviAllume(k), k).toBe(false);
+    for (const f of ["src/lib/suivi/demandes.ts", "src/lib/suivi/studio-photo.ts", "src/lib/suivi/devis.ts", "src/lib/suivi/liens-envoi.ts", "src/lib/suivi/messages.ts", "src/lib/syna-agent/choses-a-faire.ts"]) expect(lire(f), f).not.toMatch(/ai\/llm|media-providers|llmJson/);
+    // La journée et le point du code n'appellent rien : le seul appel de ce fichier est derrière `ia`.
+    expect(lire("src/lib/syna-agent/rendez-vous.ts").match(/ai\/llm/g)).toHaveLength(1);
+    expect(lire("src/lib/syna-agent/rendez-vous.ts").indexOf("if (o.ia === false) return parLeCode;")).toBeLessThan(lire("src/lib/syna-agent/rendez-vous.ts").indexOf("ai/llm"));
     for (const k of Object.keys(R.FONCTIONS_DU_SUIVI) as (keyof typeof R.FONCTIONS_DU_SUIVI)[]) {
       expect(R.suiviAllume(k)).toBe(allumees.includes(k));
       expect(src).toContain(k);
@@ -123,9 +127,6 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
       setSetting(`suivi.${k}`, "true"); expect(R.suiviAllume(k)).toBe(true);
       setSetting(`suivi.${k}`, null);
     }
-    expect(R.suiviAllume("envoiGeste")).toBe(false);
-    expect(R.suiviAllume("devis")).toBe(false);
-    expect(R.suiviAllume("carnet")).toBe(false);
   });
 
   it("la boîte des demandes et le contrôle des photos, restés allumés, n'appellent jamais l'IA (aucune part payante)", async () => {

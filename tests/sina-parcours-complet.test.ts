@@ -45,6 +45,7 @@ async function fixture(n: number, business: "products" | "services" = "services"
 afterEach(() => setSetting("sina.etapes_ouvertes", null));
 describe("SINA, parcours de création privé", () => {
   it("permet de reporter la publication, la publicité et le blog, sans ouvrir de moteur ni lancer de tâche", async () => {
+    setJsonSetting("sina.etapes_ouvertes", []);
     const { user, pid, cid } = await fixture(7);
     const before = emptySpend();
     expect(threadView(user, cid).parcours?.defer).toBe(7);
@@ -78,6 +79,7 @@ describe("SINA, parcours de création privé", () => {
       perWeek: 2,
     };
     const args = { revision: 0, profiles: [ig] };
+    setJsonSetting("sina.etapes_ouvertes", []);
     expect(toolVisible("posts.profiles", scope)).toBe(false);
     expect((await call("posts.profiles", args)).ok).toBe(false);
     setJsonSetting("sina.etapes_ouvertes", [9]);

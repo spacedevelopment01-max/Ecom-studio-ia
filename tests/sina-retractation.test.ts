@@ -42,7 +42,7 @@ describe("la rétractation en ligne", async () => {
     expect(rows[0]).toMatchObject({ nom: "Léa Martin", commande: "#1001", email: "lea@exemple.fr", accuse_at: null, accuse_erreur: "envoi des e-mails non configuré" });
     const n = all<{ title: string; body: string; level: string }>("SELECT title, body, level FROM notifications WHERE project_id=? ORDER BY created_at DESC", pid)[0];
     expect(n.title).toBe("Une rétractation vient d'arriver");
-    expect(n.body).toMatch(/l'accusé de réception n'a pas pu partir ; envoie-le toi-même/);
+    expect(n.body).toMatch(/l'accusé de réception n'a pas pu partir ; envoyez-le vous-même/);
     // Le champ piège : rien n'est enregistré.
     const bot = new FormData(); bot.set("site_web", "spam"); bot.set("nom", "x"); bot.set("commande", "y"); bot.set("email", "z@z.fr");
     await POST(new Request(`http://x/api/renoncer/${pid}`, { method: "POST", body: bot }), { params: Promise.resolve({ pid }) });
@@ -51,7 +51,9 @@ describe("la rétractation en ligne", async () => {
 
   it("le site de SINA et la boutique Shopify portent le lien (boutiques seulement)", () => {
     const render = fs.readFileSync("src/lib/syna-agent/custom-theme/render.ts", "utf8");
-    expect(render).toContain('const retractation = (html: string) => (p.business === "services" ? avecRendezVous(html, lienRdv(p.id)) : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id));');
+    expect(render).toContain('const retractation = (html: string) => (p.business === "services" ? html : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id));');
+    // Une entreprise de services : son lien de réservation, dans le pied de page de chaque page.
+    expect(render).toContain('avecRendezVous(shell(t.footer, "pied de page"), p.business === "services" ? lienRdv(p.id) : null)');
     expect(render).toContain("return retractation(`<!doctype html>");
     expect(fs.readFileSync("src/lib/syna-agent/custom-theme/install.ts", "utf8")).toContain('if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecResiliation(avecRetractation(s.liquid, retractationUrl(projectId)), projectId);');
   });

@@ -43,11 +43,13 @@ describe("suivi : les outils de SINA (fiche Google, bras droit)", async () => {
   }
   const call = (name: string, ctx: any, a: unknown) => fr(async () => { const t = getTool(name)!; return (await t.run(ctx, t.args.parse(a))) as any; });
 
-  it("éteints par défaut en attendant l'essai réel : sans réglage, la fiche Google, la réponse aux avis et le bras droit ne font rien", async () => {
+  it("allumés au départ (22 décembre 2026) : SINA ne s'en sert que quand le client le lui demande ; l'administration peut les éteindre", async () => {
     setSetting("suivi.ficheGoogle", null); setSetting("suivi.brasDroit", null);
     const { suiviAllume } = await import("@/lib/suivi/reglages");
-    expect(suiviAllume("ficheGoogle")).toBe(false);
-    expect(suiviAllume("brasDroit")).toBe(false);
+    expect([suiviAllume("ficheGoogle"), suiviAllume("brasDroit")]).toEqual([true, true]);
+    setSetting("suivi.ficheGoogle", "0"); setSetting("suivi.brasDroit", "0");
+    expect([suiviAllume("ficheGoogle"), suiviAllume("brasDroit")]).toEqual([false, false]);
+    setSetting("suivi.ficheGoogle", null); setSetting("suivi.brasDroit", null);
   });
 
   it("les trois outils sont déclarés, avec une notice courte ; la réponse à un avis est payante (carte d'accord), le reste gratuit", () => {

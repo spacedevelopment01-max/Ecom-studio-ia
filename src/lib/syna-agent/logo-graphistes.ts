@@ -186,7 +186,7 @@ export function devisDUnAppel(a: keyof typeof APPELS): { max: number; probable: 
  */
 export const PRIX_MESURES = { planche: { "gpt-image-2.5-sunburst": 0.0098, "gpt-image-2.6-flare": 0.030 } as Record<string, number>, redaction: 0.015, logoFini: { min: 0.026, max: 0.061 } };
 /** Un prix mesuré, en µ€, au change en vigueur. */
-const microDe = (eur: number) => Math.round(auChangeEnVigueur(eur) * EUR);
+export const microDe = (eur: number) => Math.round(auChangeEnVigueur(eur) * EUR);
 
 /** `premierProbableMicro` : le probable du premier passage seul, sans aucune reprise (pour le détail des essais). */
 export type DevisDuLogo = { maxMicro: number; probableMicro: number; premierProbableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number };

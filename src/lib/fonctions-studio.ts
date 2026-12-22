@@ -5,7 +5,7 @@
  */
 import { getJsonSetting, getSetting, setJsonSetting, setSetting } from "./settings";
 import { ALLUMEES_PAR_DEFAUT, FONCTIONS_DU_SUIVI, suiviAllume, type FonctionDuSuivi } from "./suivi/reglages";
-import { BUILT_STEPS, stepReady } from "./syna-agent/journey";
+import { BUILT_STEPS, etapesOuvertes, stepReady } from "./syna-agent/journey";
 
 type Mots = [string, string];
 /** « libre » : aucun coût d'IA. « client » : compté sur le budget d'IA du client. */
@@ -51,15 +51,14 @@ export function fonctionAllumee(cle: string): boolean {
 /** Le carnet se tient tout seul dans Gestion : ce réglage n'est lu nulle part, son bouton ne changerait rien. */
 export const TOUJOURS_LA: ReadonlySet<string> = new Set(["suivi.carnet"]);
 
-export const fonctionsDuStudio = () => FONCTIONS.map((f) => ({ ...f, allumee: TOUJOURS_LA.has(f.cle) || fonctionAllumee(f.cle), fixe: TOUJOURS_LA.has(f.cle), depart: TOUJOURS_LA.has(f.cle) || (f.cle.startsWith("suivi.") && ALLUMEES_PAR_DEFAUT.has(f.cle.slice(6) as FonctionDuSuivi)), choisie: f.cle.startsWith("suivi.") ? getSetting(f.cle) != null : fonctionAllumee(f.cle) }));
+export const fonctionsDuStudio = () => FONCTIONS.map((f) => ({ ...f, allumee: TOUJOURS_LA.has(f.cle) || fonctionAllumee(f.cle), fixe: TOUJOURS_LA.has(f.cle), depart: TOUJOURS_LA.has(f.cle) || f.cle.startsWith("etape.") || (f.cle.startsWith("suivi.") && ALLUMEES_PAR_DEFAUT.has(f.cle.slice(6) as FonctionDuSuivi)), choisie: f.cle.startsWith("suivi.") ? getSetting(f.cle) != null : fonctionAllumee(f.cle) }));
 
 /** Allume ou éteint une fonction de la liste (false si elle n'y est pas ou ne se règle pas). */
 export function reglerFonction(cle: string, allumer: boolean): boolean {
   if (!FONCTIONS.some((f) => f.cle === cle) || TOUJOURS_LA.has(cle)) return false;
   if (cle.startsWith("suivi.")) setSetting(cle, allumer ? "1" : "0");
   else if (cle.startsWith("etape.")) {
-    const n = Number(cle.slice(6)), lu = getJsonSetting<unknown>("sina.etapes_ouvertes", []);
-    const ouvertes = new Set<number>(Array.isArray(lu) ? lu.filter((x): x is number => typeof x === "number") : []);
+    const n = Number(cle.slice(6)), ouvertes = new Set<number>(etapesOuvertes());
     if (allumer) ouvertes.add(n); else ouvertes.delete(n);
     setJsonSetting("sina.etapes_ouvertes", [...ouvertes].sort((a, b) => a - b));
   } else setJsonSetting(cle, allumer);

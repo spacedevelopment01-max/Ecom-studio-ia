@@ -83,10 +83,13 @@ describe("produits du Studio (mission #190)", () => {
     // Un prix barré repris sans la preuve des 30 jours ne s'affiche plus ; avec elle, l'aperçu est identique.
     const barre = seeded.find((p) => p.data.compareAt != null);
     if (barre) expect(storeProducts(withStudioProducts(spec, pid)).find((p) => p.handle === barre.handle)!.compare_at_price).toBeNull();
+    const sansPreuve = withStudioProducts(spec, pid);
+    expect(await fr(() => render(sansPreuve, "/"))).toBe(await fr(() => render(sansPrixBarre(spec), "/")));
+    expect(wooProductsCsv(sansPreuve)).toBe(wooProductsCsv(sansPrixBarre(spec)));
     prouver(pid);
     const injected = withStudioProducts(spec, pid);
-    for (const path of ["/", `/products/${spec.store.product.handle}`, "/collections/all"]) expect(await fr(() => render(injected, path)), path).toBe(await fr(() => render(sansPrixBarre(spec), path)));
-    expect(wooProductsCsv(injected)).toBe(wooProductsCsv(sansPrixBarre(spec)));
+    for (const path of ["/", `/products/${spec.store.product.handle}`, "/collections/all"]) expect(await fr(() => render(injected, path)), path).toBe(await fr(() => render(spec, path)));
+    expect(wooProductsCsv(injected)).toBe(wooProductsCsv(spec));
   });
 
   it("modification au Studio : nom, prix, variantes et stock visibles dans l'aperçu et l'export ; thème enregistré intact", async () => {
@@ -195,7 +198,7 @@ describe("produits du Studio (mission #190)", () => {
       seedFromTheme(p, spec);
       prouver(p);
       const injected = withStudioProducts(spec, p);
-      for (const path of ["/", `/products/${spec.store.product.handle}`]) expect(await fr(() => render(injected, path)), `${id} ${path}`).toBe(await fr(() => render(sansPrixBarre(spec), path)));
+      for (const path of ["/", `/products/${spec.store.product.handle}`]) expect(await fr(() => render(injected, path)), `${id} ${path}`).toBe(await fr(() => render(spec, path)));
     }
   }, 240_000);
 

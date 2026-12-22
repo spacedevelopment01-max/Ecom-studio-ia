@@ -48,7 +48,9 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
     return { p, cid, ctx, call, user };
   }
 
-  it("fermées par défaut, ouvertes une à une par le propriétaire ; leurs outils n'existent pour SINA que si l'étape est ouverte", async () => {
+  it("ouvertes au départ ; fermées, puis ouvertes une à une par le propriétaire : leurs outils n'existent pour SINA que si l'étape est ouverte", async () => {
+    for (const n of [9, 10, 11, 12, 13]) expect(J.stepReady(n), String(n)).toBe(true);
+    setJsonSetting("sina.etapes_ouvertes", []);
     for (const n of [10, 11, 12, 13]) { expect(J.stepReady(n)).toBe(false); for (const name of NAMES[n]) expect(toolVisible(name, scope), name).toBe(false); }
     // Les outils d'avant restent là (lecture des publicités, calendrier, fichiers).
     for (const name of ["ads.list", "calendar.plan", "files.list"]) expect(toolVisible(name, scope), name).toBe(true);
