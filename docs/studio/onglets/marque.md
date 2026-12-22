@@ -55,7 +55,7 @@
 
 Quand il change un prix, un nom, un téléphone, un courriel, une adresse ou des horaires, une bande apparaît en haut de l'onglet :
 « Vous avez changé… L'ancien se lit encore à trois endroits. » Il corrige tout d'un clic, regarde d'abord, ou laisse. C'est la même
-correction que celle de SINA, construite par le chef d'orchestre. J'avais commencé la mienne : je l'ai retirée, il n'y en a qu'une.
+correction que celle de SINA, et il n'y en a qu'une dans le Studio.
 
 - Changer dix prix d'un coup, rentrer une liste ou modifier une fiche déclenche la bande.
 - Une taille qui suit le prix de son produit ne compte pas comme un second changement.
