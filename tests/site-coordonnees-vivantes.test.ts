@@ -46,4 +46,18 @@ describe("les coordonnées du thème suivent la fiche", () => {
     const s = spec("Bonjour");
     expect(remplaceCoordonnees(s, [["ancien@exemple.test", "nouveau@exemple.test"]])).toBe(s);
   });
+  it("tous les thèmes : le mot devant le trou, le trou qui se nomme, et les champs restés vides", () => {
+    const c = { phone: "06 12 34 56 78", email: "a@exemple.test", address: "3 rue du Port, 44000 Nantes" };
+    const t = lu(avecCoordonnees(spec("<p>Adresse : [À renseigner]<br>Téléphone : [À renseigner]</p>"), c));
+    expect(t).toContain("Adresse : 3 rue du Port, 44000 Nantes<br>Téléphone : 06 12 34 56 78");
+    expect(lu(avecCoordonnees(spec("<p>[Adresse à renseigner]<br>[Ville]<br>Tél. : [À renseigner]</p>"), c))).toContain("<p>3 rue du Port, 44000 Nantes<br>Tél. : 06 12 34 56 78</p>");
+    expect(lu(avecCoordonnees(spec("contactez-nous à [À renseigner]."), c))).toContain("contactez-nous à a@exemple.test.");
+    expect(lu(avecCoordonnees(spec("Jours de fermeture : [À renseigner]"), c))).toContain("[À renseigner]");
+    const vide = { templates: { contact: { sections: { a: { type: "ts-contact", settings: { address: "", phone: "01 02 03 04 05", todo_label: "[À renseigner]" } }, b: { type: "practical-info", settings: { phone: "" } } }, order: ["a", "b"] } }, store: {} } as unknown as ThemeSpec;
+    const r = avecCoordonnees(vide, c).templates as unknown as { contact: { sections: Record<string, { settings: Record<string, string> }> } };
+    expect(r.contact.sections.a.settings).toMatchObject({ address: c.address, phone: "01 02 03 04 05", email: c.email });
+    expect(r.contact.sections.b.settings.phone).toBe("");
+    const discret = avecCoordonnees(vide, { ...c, area: "Nantes et alentours", addressDiscreet: true }).templates as unknown as typeof r;
+    expect(discret.contact.sections.a.settings.address).toBe("Nantes et alentours");
+  });
 });

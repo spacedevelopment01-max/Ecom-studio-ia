@@ -29,6 +29,34 @@ function dansLesTextes(spec: ThemeSpec, f: (s: string) => string): ThemeSpec {
 const echappe = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const TROU = /\[(?:À|A) (?:compléter|renseigner|préciser|confirmer)\s*:\s*([^\]]+)\]|\[To complete\s*:\s*([^\]]+)\]/gi;
 
+const VIDE = String.raw`\[(?:(?:À|A) (?:renseigner|compléter|préciser|confirmer)|To complete)\]`;
+const DEVANT = new RegExp(String.raw`(^|[\s>(])(Adresse|Téléphone|Tél\.|E-?mail|Horaires|Address|Phone|Opening hours)(\s*:\s*(?:<[^>]+>\s*)?)${VIDE}`, "gi");
+const JOINDRE = new RegExp(String.raw`(contactez-nous |écrivez-nous )(à )${VIDE}`, "gi");
+/** « [Adresse à renseigner] », et la ligne « [Ville] » qui la suit : l'adresse de la fiche dit déjà la ville. */
+const DEDANS = /\[Adresse à renseigner\](?:\s*<br\s*\/?>\s*\[Ville\])?|\[Address to complete\](?:\s*<br\s*\/?>\s*\[City\])?/gi;
+/** Sections qui affichent « [À renseigner] » quand leur champ est vide : un champ vide y est toujours un trou. */
+const CHAMPS: Record<string, (keyof Coordonnees)[]> = {
+  "ts-contact": ["address", "phone", "email", "hours"], "an-contact": ["address", "phone", "email", "hours"], "pa-contact": ["address", "phone", "hours"], "pa-footer": ["address", "email", "phone"],
+  "an-map": ["address"], "pa-place": ["address", "hours"], "an-salon": ["address"], "ts-restaurant": ["address"], "pa-cabinet": ["address"],
+};
+function champsVides(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
+  // Adresse gardée discrète : la zone d'activité la remplace.
+  const v: Coordonnees = { ...c, address: c.addressDiscreet ? c.area : c.address };
+  let change = false;
+  const va = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(va);
+    if (!x || typeof x !== "object") return x;
+    const o = Object.fromEntries(Object.entries(x).map(([k, y]) => [k, va(y)])) as { type?: unknown; settings?: Record<string, unknown> };
+    const ks = typeof o.type === "string" && o.settings ? (CHAMPS[o.type] ?? []).filter((k) => !String(o.settings![k] ?? "").trim() && String(v[k] ?? "").trim()) : [];
+    if (!ks.length) return o;
+    change = true;
+    return { ...o, settings: { ...o.settings, ...Object.fromEntries(ks.map((k) => [k, String(v[k]).trim()])) } };
+  };
+  const g = spec as ThemeSpec & { groups?: unknown };
+  const out = { ...spec, templates: va(spec.templates), ...(g.groups ? { groups: va(g.groups) } : {}) } as ThemeSpec;
+  return change ? out : spec;
+}
+
 /** Les trous qui attendent une coordonnée que la fiche connaît maintenant. */
 export function avecCoordonnees(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
   const dit = (quoi: string): string | null => {
@@ -41,7 +69,13 @@ export function avecCoordonnees(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
     if (/^horaires|^opening hours/.test(q)) return c.hours || null;
     return null;
   };
-  return dansLesTextes(spec, (s) => (s.includes("[") ? s.replace(TROU, (m, fr?: string, en?: string) => { const v = dit((fr ?? en ?? "").trim()); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; }) : s));
+  // Le mot est parfois devant le trou (« Téléphone : [À renseigner] »), parfois dedans (« [Adresse à renseigner] »).
+  const devant = (s: string) => s
+    .replace(DEVANT, (m, avant: string, quoi: string, lien: string) => { const v = dit(quoi === "Tél." || quoi === "tél." ? "téléphone" : quoi); return v?.trim() ? `${avant}${quoi}${lien}${/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()}` : m; })
+    .replace(DEDANS, (m) => { const v = dit("adresse"); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; });
+  // « contactez-nous à [À renseigner] » attend l'adresse e-mail, sinon le téléphone.
+  const joindre = (s: string) => s.replace(JOINDRE, (m, avant: string, a: string) => (c.email ? `${avant}${a}${c.email}` : c.phone ? `${avant}au ${c.phone}` : m));
+  return champsVides(dansLesTextes(spec, (s) => (s.includes("[") ? joindre(devant(s)).replace(TROU, (m, fr?: string, en?: string) => { const v = dit((fr ?? en ?? "").trim()); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; }) : s)), c);
 }
 
 const chiffres = (s: string) => s.replace(/\D/g, "").replace(/^33(?=\d{9}$)/, "0");

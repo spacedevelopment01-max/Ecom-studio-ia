@@ -72,7 +72,9 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
   );
 }
 
-export function SitePublication({ open, onClose, projectId, focusRequest, requestsOnly = false }: {
+export function SitePublication({ open, onClose, projectId, focusRequest, requestsOnly = false, onPage }: {
+  /** Ouvre dans l'aperçu la page où il manque un texte. */
+  onPage?: (path: string) => void;
   open: boolean; onClose: () => void; projectId: string; focusRequest?: string | null; requestsOnly?: boolean;
 }) {
   const t = useT();
@@ -214,7 +216,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
             {reasons && (reasons.length ? (
               <div className="rounded-xl border border-warn/40 p-3 text-sm" data-publish-reasons>
                 <p className="font-medium text-warn">{t("À corriger avant de publier :", "To fix before publishing:")}</p>
-                <ul className="mt-1 list-disc pl-5">{reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+                <ul className="mt-1 list-disc pl-5">{reasons.map((r, i) => { const chemin = /\((\/[^)\s]*)\)/.exec(r)?.[1]; return <li key={i}>{chemin ? r.replace(` (${chemin})`, "") : r}{chemin && onPage && <> <button type="button" className="font-medium underline" onClick={() => onPage(chemin)} data-publish-aller={chemin}>{t("Y aller", "Go there")}</button></>}</li>; })}</ul>
                 <p className="mt-2 text-xs text-muted">{t("Une coordonnée ou une mention légale se remplit dans la fiche de votre entreprise ; un autre texte, en cliquant dessus dans l'aperçu.", "A contact detail or legal notice is filled in your business details; any other text, by clicking it in the preview.")}</p>
                 <Button size="sm" variant="secondary" className="mt-2" onClick={() => window.dispatchEvent(new CustomEvent("studio:entreprise"))}>{t("Compléter votre fiche", "Complete your details")}</Button>
               </div>
