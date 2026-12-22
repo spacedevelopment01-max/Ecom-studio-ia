@@ -145,7 +145,7 @@ export default function TabRendezVous() {
               {Object.entries(r.hours).map(([d, ranges]) => <li key={d}>{days[Number(d)]} {ranges.length ? ranges.map(([a, b]) => `${hm(a)}–${hm(b)}`).join(", ") : data.kind === "restaurant" ? t("(ouvert)", "(open)") : t("fermé", "closed")}</li>)}
             </ul>
             <p className="mt-2 font-medium">{t("Fermetures", "Closures")}</p>
-            <p className="text-ink-2">{r.closures.length ? r.closures.join(", ") : t("Aucune", "None")}</p>
+            <p className="text-ink-2">{r.closures.length ? r.closures.map((d) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" })).join(", ") : t("Aucune", "None")}</p>
             {r.capacity != null && <p className="mt-2 text-ink-2">{t(`Capacité : ${r.capacity} couverts par horaire`, `Capacity: ${r.capacity} covers per time`)}</p>}
           </div>
           {r.staff.length > 0 && (

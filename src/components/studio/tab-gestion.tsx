@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Calculator, Inbox, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
 import { Button, Spinner, useApi, api, useToast, cx } from "../ui";
@@ -130,7 +131,17 @@ function GestionProjet({ id }: { id: string }) {
               {v === "marges" ? (
                 <Marges {...props} />
               ) : v === "demandes" ? (
-                <SitePublication open requestsOnly inline projectId={id} onClose={() => {}} geste={depuisDemande} occupe={busy} />
+                <>
+                  <SitePublication open requestsOnly inline projectId={id} onClose={() => {}} geste={depuisDemande} occupe={busy} />
+                  {services && (
+                    <p className="mt-4 text-sm text-ink-2">
+                      {t("Vous recevez ou vous vous déplacez sur rendez-vous ?", "Do you work by appointment?")}{" "}
+                      <Link href={`/studio/${id}/rendez-vous`} className="font-medium text-ink underline underline-offset-4">
+                        {t("Ouvrir mon agenda", "Open my schedule")}
+                      </Link>
+                    </p>
+                  )}
+                </>
               ) : v === "documents" ? (
                 <Documents
                   {...props}

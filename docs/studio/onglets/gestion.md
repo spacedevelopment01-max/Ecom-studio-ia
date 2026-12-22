@@ -24,11 +24,13 @@
 
 Totaux recalculés à la main sur la facture de l'électricien : 780,00 + (6 × 45,50 − 10 %) = 1 025,70 € à 10 %, et 1,5 × 55,00 = 82,50 € à 20 %. TVA 102,57 + 16,50. Total 1 227,27 €. Acompte de 30 % : 368,18 €. Reste : 859,09 €. Le PDF dit la même chose.
 
+Joué au clic, double clic compris : devis accepté, facture d'acompte F-000004 (368,18 €), facture finale F-000005 (859,09 €), paiement noté, avoir ouvert. Aucun doublon, aucun numéro sauté.
+
 ## Rendez-vous
 
 | Ce qu'on peut faire | État |
 |---|---|
-| L'onglet se montre à qui en a l'usage | **réparé** : il apparaissait pour toutes les boutiques |
+| L'onglet se montre à qui en a l'usage | **réparé** : il apparaissait pour toutes les boutiques ; un artisan sur devis l'ouvre depuis Gestion › Demandes |
 | Prendre des rendez-vous avec n'importe quel site de services | **ajouté** : un agenda tenu par le Studio et une page de réservation publique ; un bouton « Prendre rendez-vous » se pose dans le bas du site monté par SINA |
 | Prestations, durées, horaires, fermetures, personnes | marchait pour trois thèmes ; ouvert à tous, sans les rubriques propres à un salon |
 | Un visiteur réserve, déplace, annule, l'ajoute à son agenda | **ajouté** pour les autres sites ; à moins de 24 heures, la page dit d'appeler |
@@ -71,13 +73,17 @@ Elle répond déjà, sans frais, à « Quelle est ma marge ? » et « Combien me
 
 - Le fichier électronique respecte la structure officielle (cinq exemples contrôlés). Les règles de calcul officielles et la norme d'archivage du PDF n'ont **pas** été contrôlées par un outil indépendant : son lancement a été refusé dans cet environnement. Quelques codes propres à la France sont écrits de mémoire, à confirmer avec une plateforme.
 - Aucun vrai paiement ni vrai e-mail n'est parti. « Changer ma carte » demande que la page client soit activée chez Stripe.
-- Le bouton « Prendre rendez-vous » est vérifié sur un pied de page d'essai, pas sur un site publié.
+- Le bouton « Prendre rendez-vous » est vérifié sur le rendu du site monté par SINA, pas sur un site publié.
 - La page de réservation publique est en français seulement.
 - Dans les thèmes cabinet et restaurant, le professionnel n'a pas de notification dans son Studio quand le client change sa réservation.
 
 ## Fichiers partagés touchés
 
-`studio-nav.ts` (qui voit « Rendez-vous », phrase de la Gestion), `strategy-status.tsx` (bandeau retiré de Gestion et Rendez-vous), `mail.ts` (pièces jointes), `worker/index.ts` (rappel de la veille), `custom-theme/render.ts` et `install.ts` (lien de réservation). Essais mis à jour parce que la demande change la règle : `contenus-api`, `syna-lot1-shell`, `suivi-devis`.
+`studio-nav.ts` (qui voit « Rendez-vous », phrase de la Gestion), `strategy-status.tsx` (bandeau retiré de Gestion et Rendez-vous), `mail.ts` (pièces jointes), `worker/index.ts` (rappel de la veille), `custom-theme/render.ts` et `install.ts` (lien de réservation). Essais mis à jour parce que la demande change la règle ou l'écran : `contenus-api`, `syna-lot1-shell`, `suivi-devis`, `syna301-rendez-vous-mobile`.
+
+## Captures
+
+Dans `docs/studio/onglets/gestion/` : avant et après de la Gestion (1, 2) et des Rendez-vous (3), réservation d'un visiteur (4), demande reçue (5), facture réglée (6), marges (7), paiement refusé (8), suppression d'un projet (9), facture en PDF (10).
 
 ## À lui dire
 
