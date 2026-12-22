@@ -22,7 +22,8 @@
         <button type="submit" class="fg-btn fg-btn--red fg-contact__send">{{ s.send_label }}{% render 'fg-icon', name: 'arrow' %}</button>
         <p class="fg-contact__status" role="status" tabindex="-1" hidden data-fg-contact-status data-text="{{ s.demo_text | escape }}"></p>
         {%- if form.posted_successfully? -%}<p class="fg-contact__status" role="status">{{ s.done_text }}</p>{%- endif -%}
-      {%- endform -%}
+      {%- render 'mention-formulaire' -%}
+{%- endform -%}
     </div>
     {%- if s.cards_title != blank -%}<p class="fg-contact__cards-title">{{ s.cards_title }}</p>{%- endif -%}
     <ul class="fg-contact__cards" role="list">

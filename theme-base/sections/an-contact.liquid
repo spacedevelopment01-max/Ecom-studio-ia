@@ -55,7 +55,8 @@
           <button type="submit" class="an-btn an-btn--peach"><span>{{ s.submit_label }}</span>{% render 'an-icon', name: 'arrow' %}</button>
         </div>
         <p class="an-form__status" role="status" aria-live="polite" data-an-status>{%- if form.posted_successfully? -%}{{ s.success_text }}{%- endif -%}</p>
-      {%- endform -%}
+      {%- render 'mention-formulaire' -%}
+{%- endform -%}
     </div>
   </div>
 </section>

@@ -2,6 +2,7 @@
  * Aperçu de la boutique : exécute les fichiers du thème compilé (ceux du ZIP)
  * avec LiquidJS. Gère pages, médias, polices et panier de démonstration.
  */
+import { withArticles } from "@/lib/contenus/articles";
 import fs from "node:fs";
 import { recordPreviewContact } from "@/lib/theme/preview-contact";
 import { HttpError, currentUser, ownedProject } from "@/lib/auth";
@@ -75,7 +76,7 @@ async function load(req: Request, ctx: P):Promise<LoadedPreview> {
   }
   const v = vid === "current" ? currentTheme(id) : themeVersion(id, vid);
   if (!v) throw new HttpError(404, L("Version de boutique introuvable.", "Store version not found."));
-  return { id, vid, spec: withStudioProducts(withContenus(withAuthenticPlaceholders(v.spec as ThemeSpec), id, { bien: new URL(req.url).searchParams.get("es_bien"), plat: new URL(req.url).searchParams.get("es_plat"), realisation: new URL(req.url).searchParams.get("es_realisation") }), id), segs: path ?? [], base: `/preview/${id}/v/${seg}`, redirect };
+  return { id, vid, spec: withStudioProducts(withContenus(withAuthenticPlaceholders(withArticles(v.spec as ThemeSpec, id, { brouillon: new URL(req.url).searchParams.get("es_article") })), id, { bien: new URL(req.url).searchParams.get("es_bien"), plat: new URL(req.url).searchParams.get("es_plat"), realisation: new URL(req.url).searchParams.get("es_realisation") }), id), segs: path ?? [], base: `/preview/${id}/v/${seg}`, redirect };
 }
 
 /**

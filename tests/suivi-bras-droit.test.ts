@@ -36,6 +36,16 @@ describe("suivi : le bras droit qui informe sans consulter", async () => {
     expect(page).toMatchObject({ titre: "Devis : quelles mentions ?", verifieLe: "Vérifié le 9 septembre 2022" });
   });
 
+  it("la date la plus récente de la page est gardée ; une page qui ne rend rien n'est jamais citée", async () => {
+    expect(B.dateAffichee("Publié le 31/03/2016, modifié le 14/10/2026 - Partager")).toBe("modifié le 14/10/2026");
+    expect(B.dateAffichee("Mis à jour le 1er février 2026. Vérifié le 12 août 2025.")).toBe("Mis à jour le 1er février 2026");
+    expect(B.dateAffichee("Aucune date ici.")).toBeNull();
+    expect(B.sourceOfficielle("https://commission.europa.eu/law_fr")).toBe(true);
+    expect(B.sourceOfficielle("https://www.ecologie.gouv.fr/politiques")).toBe(true);
+    B.brasDroitDeps.fetch = (async () => new Response("<html><body>Veuillez patienter…</body></html>", { status: 200 })) as never;
+    await expect(fr(() => B.ouvrirPage("https://eur-lex.europa.eu/legal-content/FR/TXT"))).rejects.toThrow(/ne se laisse pas lire/);
+  });
+
   it("une citation absente de la page, ou une source non ouverte, est relevée ; une réponse juste passe", async () => {
     const pages = [{ url: "https://entreprendre.service-public.gouv.fr/vosdroits/F31144", titre: "t", texte: "Le devis doit comporter la date, le nom et l'adresse de l'entreprise.", verifieLe: null }];
     expect(B.verifierCitations("La page de l'État dit : « Le devis doit comporter la date, le nom et l'adresse de l'entreprise » (https://entreprendre.service-public.gouv.fr/vosdroits/F31144).", pages)).toEqual([]);

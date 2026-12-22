@@ -5,12 +5,12 @@ import { calendarGapMessage, readCalendar } from "./calendar";
 import { measurements } from "./company-memory";
 import { comparison } from "./custom-theme/pistes";
 import { checks, inventory } from "./impact";
-import { currentStep, missingFields, phaseOf, stepReady, type Journey } from "./journey";
+import { currentStep, horsDuChemin, missingFields, phaseOf, stepReady, type Journey } from "./journey";
 import { canDefer } from "./parcours-actions";
 import { looseFiles } from "./parcours-preuves";
 
 export function parcoursView(pid: string, j: Journey) {
-  if (j.outside) return null;
+  if (horsDuChemin(j)) return null;
   const n = currentStep(j),
     phase = phaseOf(n),
     count = inventory(pid),
@@ -91,7 +91,7 @@ export function parcoursView(pid: string, j: Journey) {
 export type ParcoursView = NonNullable<ReturnType<typeof parcoursView>>;
 
 export function nextContext(pid: string | null, j: Journey) {
-  if (!pid || j.outside || j.delivery) return "";
+  if (!pid || horsDuChemin(j) || j.delivery) return "";
   const n = currentStep(j);
   if (!stepReady(n)) return "";
   if (n === 6 && j.site?.comparaison)

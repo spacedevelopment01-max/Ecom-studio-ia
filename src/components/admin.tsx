@@ -4,6 +4,7 @@ import type { ServiceStats } from "@/lib/syna-agent/performance";
 import { ThemeRightsAdmin } from "./admin-theme-rights";
 import { MusicLibraryAdmin } from "./admin-music";
 import { PACKS, PACKS_FOR_SALE, PLAN_IDS, PLANS } from "@/lib/plans";
+import { etatDeTache } from "@/lib/suivi-taches";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -18,6 +19,8 @@ const SubscriptionsAdmin = dynamic(() => import("./admin-plans").then((m) => m.S
 const CallsAdmin = dynamic(() => import("./admin-plans").then((m) => m.CallsAdmin), { ssr: false });
 const AccountingView = dynamic(() => import("./admin-accounting").then((m) => m.AccountingView), { ssr: false });
 const JugesAdmin = dynamic(() => import("./admin-juges").then((m) => m.JugesAdmin), { ssr: false });
+const ContratsAdmin = dynamic(() => import("./admin-contrats").then((m) => m.ContratsAdmin), { ssr: false });
+const FonctionsAdmin = dynamic(() => import("./admin-fonctions").then((m) => m.FonctionsAdmin), { ssr: false });
 const WaitlistAdmin = dynamic(() => import("./admin-waitlist").then((m) => m.WaitlistAdmin), { ssr: false });
 import { TextRoutingPanel, type TextRoutingData } from "./admin-text-routing";
 import type { MediaRoutingData } from "./admin-media-routing";
@@ -55,7 +58,7 @@ type Overview = {
   services?: ServiceStats[];
   revenue: { kind: string; cents: number; n: number }[];
   errors: { id: string; scope: string; message: string; user_id: string | null; project_id: string | null; created_at: number }[];
-  failedJobs: { id: string; type: string; error: string; attempts: number; updated_at: number }[];
+  failedJobs: { id: string; type: string; label: string | null; error: string; attempts: number; updated_at: number }[];
   queue: { status: string; n: number }[];
   worker: { lastBeat: number; info: Record<string, unknown>; alive: boolean } | null;
 };
@@ -68,11 +71,12 @@ const SECTIONS = [
   ["themes", "Thèmes et forfaits", "Themes and plans"],
   ["rdv", "Rendez-vous", "Appointments"],
   ["compta", "Comptabilité", "Accounting"],
+  ["fonctions", "Fonctions", "Features"],
   ["ia", "Fournisseurs IA", "AI providers"],
   ["routes", "Modèles et tarifs", "Models and pricing"],
   ["medias", "Images & Vidéos", "Images & videos"],
   ["musiques", "Musiques", "Music"],
-  ["connexions", "Connexions OAuth", "OAuth connections"],
+  ["connexions", "Connexions", "Connections"],
   ["paiements", "Paiements", "Payments"],
   ["emails", "E-mails", "Emails"],
   ["conso", "Consommation", "Usage"],
@@ -188,8 +192,10 @@ export function AdminConsole() {
             {tab === "bord" && (dash ? <DashboardView d={dash} onClients={() => setTab("clients")} /> : <div className="skeleton h-72 rounded-3xl" />)}
             {tab === "clients" && (dash ? <Clients d={dash} reload={() => { reload(); reloadDash(); }} /> : <div className="skeleton h-72 rounded-3xl" />)}
             {tab === "attente" && <WaitlistAdmin />}
+            {tab === "fonctions" && <FonctionsAdmin />}
             {tab === "juges" && <JugesAdmin />}
             {tab === "compta" && <AccountingView />}
+            {tab === "abonnements" && <ContratsAdmin />}
             {tab === "abonnements" && <SubscriptionsAdmin />}
             {tab === "themes" && <ThemeRightsAdmin />}
             {tab === "rdv" && <CallsAdmin />}
@@ -309,7 +315,7 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
       setResult((x) => ({ ...x, [p]: r }));
       if (p === "alibaba") refreshOverview();
     } catch {
-      const message = t("Le Studio n’a pas pu terminer le test. Vérifie ta connexion et ta session.", "The check could not finish. Check your connection and session.");
+      const message = t("Le Studio n’a pas pu terminer le test. Vérifiez votre connexion et votre session.", "The check could not finish. Check your connection and session.");
       setResult(x => ({ ...x, [p]: { ok: false, message } }));
     } finally {
       setPending(x => ({ ...x, [p]: undefined }));
@@ -395,7 +401,7 @@ function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetF
       </div>
       <Card className="grid gap-3 p-5">
         <p className="font-display text-lg font-semibold">{t("Adresse publique du studio", "Studio public URL")}</p>
-        <p className="text-sm text-ink-2">{t("Utilisée pour les retours OAuth, les médias publiés (Instagram, TikTok, Pinterest récupèrent les fichiers par URL) et l'installation du thème Shopify. Doit être en HTTPS et accessible depuis Internet. Actuelle : ", "Used for OAuth callbacks, published media (Instagram, TikTok and Pinterest fetch files by URL) and Shopify theme installation. Must use HTTPS and be reachable from the internet. Current: ")}<span className="font-mono">{data.appUrl}</span></p>
+        <p className="text-sm text-ink-2">{t("Utilisée pour les retours de connexion, les médias publiés (Instagram, TikTok, Pinterest récupèrent les fichiers par URL) et l'installation du thème Shopify. Doit être en HTTPS et accessible depuis Internet. Actuelle : ", "Used for OAuth callbacks, published media (Instagram, TikTok and Pinterest fetch files by URL) and Shopify theme installation. Must use HTTPS and be reachable from the internet. Current: ")}<span className="font-mono">{data.appUrl}</span></p>
         <UrlRow initial={data.appUrl} onSave={(v) => set([{ key: "app.url", value: v }], t("Adresse enregistrée.", "URL saved."))} />
       </Card>
     </>
@@ -486,7 +492,7 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
         <div className="grid gap-1 text-sm text-ink-2">
           <p>{t("Coûts internes en dollars, hors remises et contrats particuliers. Sélectionne une ligne pour modifier son tarif.", "Internal USD costs before discounts and custom agreements. Select a row to edit its price.")}</p>
           <p>{t("Catalogue du ", "Catalogue dated ")}{new Date(PRICE_CATALOG_DATE).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { timeZone: "UTC" })} · 1 $ = {data.usdToEur.toLocaleString(lang, { maximumFractionDigits: 8 })} € · <a href={FX_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{t("Référence BCE", "ECB reference")}</a></p>
-          <p>{t("Seedance utilise les jetons de sortie quand ils sont disponibles. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifie le prix de l’unité dans ton forfait.", "Seedance uses output tokens when available. Per-second estimates reflect Studio settings. Check the unit price in your Kling plan.")}</p>
+          <p>{t("Seedance utilise les jetons de sortie quand ils sont disponibles. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifiez le prix de l’unité dans votre forfait.", "Seedance uses output tokens when available. Per-second estimates reflect Studio settings. Check the unit price in your Kling plan.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Input type="search" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} placeholder={t("Chercher un fournisseur ou un modèle", "Search providers or models")} aria-label={t("Rechercher un tarif", "Search pricing")} className="min-w-0 flex-1" />
@@ -554,9 +560,9 @@ function OAuthApps({ data, set }: { data: Overview; set: SetFn }) {
             {o.configured ? <Badge tone="ok" dot>{t("Configuré", "Configured")}</Badge> : <Badge tone="warn" dot>{t("À configurer", "To configure")}</Badge>}
           </div>
           <p className="text-xs text-muted">{o.needs}</p>
-          <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse de retour à déclarer chez le fournisseur", "Redirect URI to register with the provider")}</span><CopyLine value={o.redirectUri} /></div>
-          <SecretRow label="Client ID / App ID / Client key" masked={o.clientIdMasked} onSave={(v) => set([{ key: `oauth.${o.key}.clientId`, value: v }])} />
-          <SecretRow label="Client secret" masked={o.configured ? "••••" : ""} onSave={(v) => set([{ key: `oauth.${o.key}.clientSecret`, value: v }], t("Secret enregistré (chiffré).", "Secret saved (encrypted)."))} />
+          <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse de retour à coller chez la plateforme", "Redirect URI to register with the provider")}</span><CopyLine value={o.redirectUri} /></div>
+          <SecretRow label={t("Identifiant de l'application (Client ID, App ID ou Client key)", "Application ID (Client ID, App ID or Client key)")} masked={o.clientIdMasked} onSave={(v) => set([{ key: `oauth.${o.key}.clientId`, value: v }])} />
+          <SecretRow label={t("Code secret de l'application (Client secret)", "Application secret (Client secret)")} masked={o.configured ? "••••" : ""} onSave={(v) => set([{ key: `oauth.${o.key}.clientSecret`, value: v }], t("Secret enregistré (chiffré).", "Secret saved (encrypted)."))} />
           <a href={o.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation officielle", "Official documentation")}</a>
         </Card>
       ))}
@@ -575,11 +581,11 @@ function OfferSummary() {
         <strong className="text-ink">{t("Forfaits (TTC, une boutique ou un site par abonnement) : ", "Plans (incl. tax, one store or website per subscription): ")}</strong>
         {PLAN_IDS.map((id) => t(`${PLANS[id].name.fr} ${eur(PLANS[id].price.month)}/mois ou ${eur(PLANS[id].price.year)}/an`, `${PLANS[id].name.en} ${eur(PLANS[id].price.month)}/month or ${eur(PLANS[id].price.year)}/year`)).join(" · ")}
       </p>
-      <p>
+      {PACKS_FOR_SALE.length > 0 && <p>
         <strong className="text-ink">{t("Packs (TTC, achat ponctuel, n'expirent pas) : ", "Packs (incl. tax, one-off purchase, never expire): ")}</strong>
         {PACKS_FOR_SALE.map((id) => `${PACKS[id].name[lang]} ${eur(PACKS[id].price)}`).join(" · ")}
         {PLAN_IDS.some((id) => PLANS[id].packDiscount > 0) && <>{" — "}{PLAN_IDS.filter((id) => PLANS[id].packDiscount > 0).map((id) => t(`-${Math.round(PLANS[id].packDiscount * 100)} % avec ${PLANS[id].name.fr}`, `${Math.round(PLANS[id].packDiscount * 100)}% off with ${PLANS[id].name.en}`)).join(", ")}</>}
-      </p>
+      </p>}
     </div>
   );
 }
@@ -593,17 +599,17 @@ function Payments({ data, set }: { data: Overview; set: SetFn }) {
         <p className="font-display text-lg font-semibold">Stripe</p>
         {s.live ? <Badge tone="ok" dot>{t("Actif et vérifié", "Active and verified")}</Badge> : <Badge tone="warn" dot>{t("Non actif", "Inactive")}</Badge>}
       </div>
-      <p className="text-sm text-ink-2">{t(<>Les paiements ne sont annoncés comme actifs aux clients qu'une fois la clé secrète et le secret du webhook enregistrés <strong>et</strong> un premier événement signé reçu de Stripe (preuve que la chaîne fonctionne).</>, <>Payments are shown to customers as active only once the secret key and the webhook secret are saved <strong>and</strong> a first signed event has been received from Stripe (proof that the whole chain works).</>)}</p>
+      <p className="text-sm text-ink-2">{t(<>Les paiements ne sont annoncés comme actifs aux clients qu'une fois la clé secrète et le code de signature enregistrés <strong>et</strong> un premier message signé reçu de Stripe (preuve que la chaîne fonctionne).</>, <>Payments are shown to customers as active only once the secret key and the webhook secret are saved <strong>and</strong> a first signed event has been received from Stripe (proof that the whole chain works).</>)}</p>
       <OfferSummary />
-      <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse du webhook (événements : checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.paid)", "Webhook URL (events: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.paid)")}</span><CopyLine value={s.webhookUrl} /></div>
+      <div className="grid gap-1"><span className="text-xs font-medium text-ink-2">{t("Adresse à coller dans Stripe, rubrique « Webhooks » (événements : checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.paid)", "Webhook URL (events: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.paid)")}</span><CopyLine value={s.webhookUrl} /></div>
       <SecretRow label={t("Clé secrète (sk_live_… ou sk_test_…)", "Secret key (sk_live_… or sk_test_…)")} masked={s.secretMasked} onSave={(v) => set([{ key: "stripe.secretKey", value: v }], t("Clé Stripe enregistrée (chiffrée).", "Stripe key saved (encrypted)."))} />
-      <SecretRow label={t("Secret de signature du webhook (whsec_…)", "Webhook signing secret (whsec_…)")} masked={s.webhookConfigured ? "••••" : ""} onSave={(v) => set([{ key: "stripe.webhookSecret", value: v }], t("Secret enregistré.", "Secret saved."))} />
-      <p className="text-xs text-muted">{s.verifiedAt ? t(`Dernier événement signé vérifié : ${s.verifiedAt}`, `Last verified signed event: ${s.verifiedAt}`) : t("Aucun événement Stripe vérifié pour l'instant. Envoyez un événement de test depuis le tableau de bord Stripe.", "No Stripe event verified yet. Send a test event from the Stripe dashboard.")}</p>
+      <SecretRow label={t("Code de signature de Stripe (whsec_…)", "Webhook signing secret (whsec_…)")} masked={s.webhookConfigured ? "••••" : ""} onSave={(v) => set([{ key: "stripe.webhookSecret", value: v }], t("Secret enregistré.", "Secret saved."))} />
+      <p className="text-xs text-muted">{s.verifiedAt ? t(`Dernier message signé reçu de Stripe : ${s.verifiedAt}`, `Last verified signed event: ${s.verifiedAt}`) : t("Aucun message de Stripe vérifié pour l'instant. Envoyez-en un de test depuis le tableau de bord Stripe.", "No Stripe event verified yet. Send a test event from the Stripe dashboard.")}</p>
     </Card>
   );
 }
 
-/** Envoi d'e-mails (SMTP) : mot de passe oublié. Valeurs chiffrées, affichées masquées uniquement. */
+/** Envoi des e-mails : mot de passe oublié. Valeurs chiffrées, affichées masquées uniquement. */
 function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
   const t = useT();
   const toast = useToast();
@@ -626,17 +632,17 @@ function SmtpSettings({ data, set }: { data: Overview; set: SetFn }) {
         <p className="font-display text-lg font-semibold">{t("Envoi d'e-mails (SMTP)", "Sending emails (SMTP)")}</p>
         {m.configured ? <Badge tone="ok" dot>{t("Configuré", "Configured")}</Badge> : <Badge tone="warn" dot>{t("À configurer", "To configure")}</Badge>}
       </div>
-      <p className="text-sm text-ink-2">{t("Sert à envoyer les liens « Mot de passe oublié ». Tant que ce n'est pas configuré, la page « Mot de passe oublié » invite le client à écrire au support (page contact) ; vous pouvez alors lui générer un lien depuis l'onglet Clients. Utilisez les réglages SMTP de votre fournisseur d'e-mails (OVH, Brevo, Gmail avec mot de passe d'application…). Les valeurs sont chiffrées et ne sont jamais réaffichées en clair.", "Used to send “Forgot password” links. Until it's configured, the “Forgot password” page asks customers to write to support (contact page); you can then generate a link for them from the Customers tab. Use your email provider's SMTP settings (OVH, Brevo, Gmail with an app password…). Values are encrypted and never shown again in clear text.")}</p>
+      <p className="text-sm text-ink-2">{t("Sert à confirmer chaque inscription, à envoyer les liens « Mot de passe oublié », les demandes reçues par les sites et les avis de la liste d'attente. Tant que ce n'est pas configuré, personne ne peut créer de compte par e-mail, et la page « Mot de passe oublié » invite à vous écrire (page Contact) ; vous pouvez alors donner un lien depuis l'onglet Clients. Utilisez les réglages d'envoi (SMTP) de votre fournisseur d'e-mails (OVH, Brevo, Gmail avec mot de passe d'application…). Les valeurs sont chiffrées et ne sont jamais réaffichées en clair.", "Used to confirm each sign-up, to send “Forgot password” links, requests received by sites and waitlist notices. Until it's configured, nobody can create an account by email, and the “Forgot password” page asks people to write to you (Contact page); you can then give a link from the Customers tab. Use your email provider's SMTP settings (OVH, Brevo, Gmail with an app password…). Values are encrypted and never shown again in clear text.")}</p>
       <div className="grid gap-4 md:grid-cols-2">
-        <SecretRow type="text" label={t("Serveur SMTP (ex. smtp.exemple.fr)", "SMTP server (e.g. smtp.example.com)")} masked={m.hostMasked} onSave={save("smtp.host")} />
+        <SecretRow type="text" label={t("Serveur d'envoi (ex. smtp.exemple.fr)", "SMTP server (e.g. smtp.example.com)")} masked={m.hostMasked} onSave={save("smtp.host")} />
         <SecretRow type="text" label={t("Port (587 ou 465)", "Port (587 or 465)")} masked={m.port} onSave={save("smtp.port", t("Port enregistré.", "Port saved."))} placeholder="587" />
         <SecretRow type="text" label={t("Identifiant", "Username")} masked={m.userMasked} onSave={save("smtp.user")} />
-        <SecretRow label={t("Mot de passe SMTP", "SMTP password")} masked={m.passwordConfigured ? "••••" : ""} onSave={save("smtp.password")} />
+        <SecretRow label={t("Mot de passe d'envoi", "SMTP password")} masked={m.passwordConfigured ? "••••" : ""} onSave={save("smtp.password")} />
         <SecretRow type="text" label={t("Adresse d'expédition (ex. Studio <studio@exemple.fr>)", "Sender address (e.g. Studio <studio@example.com>)")} masked={m.fromMasked} onSave={save("smtp.from")} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" icon={<Mail className="size-4" />} disabled={!m.configured} loading={testing} onClick={test}>{t("Envoyer un e-mail de test (à votre adresse)", "Send a test email (to your address)")}</Button>
-        {m.configured && <Button size="sm" variant="ghost" onClick={() => confirm(t("Effacer tous les réglages SMTP ?", "Clear all SMTP settings?")) && set(["smtp.host", "smtp.port", "smtp.user", "smtp.password", "smtp.from"].map((key) => ({ key, value: null })), t("Réglages SMTP effacés.", "SMTP settings cleared."))}>{t("Tout effacer", "Clear all")}</Button>}
+        {m.configured && <Button size="sm" variant="ghost" onClick={() => confirm(t("Effacer tous les réglages d'envoi ?", "Clear all SMTP settings?")) && set(["smtp.host", "smtp.port", "smtp.user", "smtp.password", "smtp.from"].map((key) => ({ key, value: null })), t("Réglages d'envoi effacés.", "SMTP settings cleared."))}>{t("Tout effacer", "Clear all")}</Button>}
       </div>
       {result && (
         <p className={cx("flex gap-2 rounded-xl p-2.5 text-xs", result.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
@@ -1034,14 +1040,14 @@ function Health({ data, reload }: { data: Overview; reload: () => void }) {
     <>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
         <Card className="min-w-0 p-5">
-          <p className="text-xs text-muted">{t("Processus de tâches (worker)", "Task process (worker)")}</p>
+          <p className="text-xs text-muted">{t("Moteur des tâches", "Task engine")}</p>
           {data.worker ? (
             <p className="mt-1 flex items-center gap-2 font-medium">{data.worker.alive ? <Badge tone="ok" dot>{t("En marche", "Running")}</Badge> : <Badge tone="bad" dot>{t("Arrêté", "Stopped")}</Badge>} {t("dernier signal", "last heartbeat")} {formatDate(data.worker.lastBeat, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
-          ) : <p className="mt-1"><Badge tone="bad" dot>{t("Jamais démarré", "Never started")}</Badge> <span className="text-sm">{t("lancez « npm run worker »", "run \u201cnpm run worker\u201d")}</span></p>}
+          ) : <p className="mt-1"><Badge tone="bad" dot>{t("Jamais démarré", "Never started")}</Badge> <span className="text-sm">{t("sans lui, aucune création n'avance : il se lance avec « npm run worker »", "without it no creation moves forward: start it with \u201cnpm run worker\u201d")}</span></p>}
         </Card>
         <Card className="p-5">
           <p className="text-xs text-muted">{t("File de tâches", "Task queue")}</p>
-          <div className="mt-2 flex flex-wrap gap-2">{data.queue.map((q) => <Badge key={q.status} tone={q.status === "failed" ? "bad" : q.status === "running" ? "info" : "neutral"}>{q.status}{t(" : ", ": ")}{q.n}</Badge>)}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{data.queue.map((q) => <Badge key={q.status} tone={etatDeTache(q.status).ton}>{t(...etatDeTache(q.status).mots)}{t(" : ", ": ")}{q.n}</Badge>)}</div>
         </Card>
       </div>
       <Card className="p-5">
@@ -1050,7 +1056,7 @@ function Health({ data, reload }: { data: Overview; reload: () => void }) {
           {data.failedJobs.length === 0 && <li className="py-2 text-muted">{t("Aucune.", "None.")}</li>}
           {data.failedJobs.map((j) => (
             <li key={j.id} className="flex items-start justify-between gap-3 py-2">
-              <span className="min-w-0"><span className="font-mono text-xs">{j.type}</span> · {t(`${j.attempts} essai(s)`, `${j.attempts} attempt${j.attempts > 1 ? "s" : ""}`)}<span className="block break-words text-xs text-bad">{j.error}</span></span>
+              <span className="min-w-0"><span className="font-medium" title={j.type}>{j.label || j.type}</span> · {formatDate(j.updated_at)} · {t(`${j.attempts} essai${j.attempts > 1 ? "s" : ""}`, `${j.attempts} attempt${j.attempts > 1 ? "s" : ""}`)}<span className="block break-words text-xs text-bad">{j.error}</span></span>
               <Button size="sm" variant="ghost" onClick={async () => { try { await api(`/api/jobs/${j.id}`, { body: { action: "retry" } }); toast("ok", t("Relancée.", "Retried.")); reload(); } catch (e) { toast("bad", (e as Error).message); } }}>{t("Relancer", "Retry")}</Button>
             </li>
           ))}

@@ -16,7 +16,8 @@ import { HttpError } from "../auth";
 import { all } from "../db";
 import { L } from "../i18n-server";
 import { currentTheme, loadProject, previewThemeVersionSpec, saveServices, saveThemeVersion } from "../projects";
-import { rdvSection, type RdvKind } from "../rendez-vous";
+import { enregistrerAgenda, versionAgenda } from "../agenda";
+import { rdvSection, rdvSource, type RdvKind } from "../rendez-vous";
 import type { SectionInstance, ThemeSpec } from "../theme/spec";
 
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -91,8 +92,7 @@ const blocksOf = (s: SectionInstance) => (s.block_order ?? Object.keys(s.blocks 
 
 /** Lecture pour l'éditeur : ce que lit réellement le moteur de réservation. */
 export function readPrestations(projectId: string) {
-  const cur = currentTheme(projectId);
-  const sec = cur ? rdvSection(cur.spec as ThemeSpec) : null;
+  const sec = rdvSource(projectId);
   if (!sec) return null;
   const st = (sec.section.settings ?? {}) as Record<string, unknown>;
   const booked = futureBookings(projectId, sec.kind);
@@ -111,7 +111,7 @@ export function readPrestations(projectId: string) {
     // Valeurs proposées par le studio et jamais modifiées : le restaurateur doit les vérifier.
     defaults: String(st.lunch_slots ?? "") === "12:00, 12:30, 13:00" && String(st.dinner_slots ?? "").startsWith("19:00, 19:30, 20:00") && Number(st.capacity) === 24,
   } : null;
-  return { kind: sec.kind, live: st.booking_mode === "live", versionId: cur!.version.id, address: String(st.address ?? ""), services, staff, hours, closures: String(st.closures ?? ""), restaurant, open: sec.kind === "restaurant" ? !!restaurant!.openDays.length : Object.values(hours).some((h) => h.trim()) };
+  return { kind: sec.kind, live: st.booking_mode === "live", versionId: sec.versionId, origine: sec.origine, address: String(st.address ?? ""), services, staff, hours, closures: String(st.closures ?? ""), restaurant, open: sec.kind === "restaurant" ? !!restaurant!.openDays.length : Object.values(hours).some((h) => h.trim()) };
 }
 
 /** Prix et durée affichés sans script, au format de la composition (« 45 € », « À partir de 45 € », « 1 h 30 »). */
@@ -144,7 +144,8 @@ function syncShown(spec: ThemeSpec, kind: RdvKind, byId: Map<string, { name: str
  */
 function buildPrestations(projectId: string, raw: unknown) {
   const input = prestationsInput.parse(raw);
-  const cur = currentTheme(projectId);
+  const source = rdvSource(projectId);
+  const cur = source?.agenda ? { spec: source.spec, version: { id: source.versionId } } : currentTheme(projectId);
   if (!cur) throw new HttpError(409, L("Créez d'abord le site dans l'onglet Site.", "Create the site in the Site tab first."));
   const spec = structuredClone(cur.spec) as ThemeSpec;
   const sec = rdvSection(spec);
@@ -235,12 +236,17 @@ function buildPrestations(projectId: string, raw: unknown) {
 /** Aperçu de la source qui sera effectivement enregistrée, vocabulaire et sécurité inclus. */
 export function previewPrestations(projectId: string, raw: unknown) {
   const built = buildPrestations(projectId, raw);
-  return { ...built, spec: previewThemeVersionSpec(projectId, built.spec) };
+  return rdvSource(projectId)?.agenda ? built : { ...built, spec: previewThemeVersionSpec(projectId, built.spec) };
 }
 
 /** Même moteur que l’aperçu ; seuls l’enregistrement et la synchronisation du profil écrivent. */
 export function savePrestations(projectId: string, raw: unknown) {
   const { spec, warnings, address } = buildPrestations(projectId, raw);
+  const agenda = rdvSource(projectId)?.agenda;
+  if (agenda) {
+    const a = enregistrerAgenda(projectId, rdvSection(spec)!.section, agenda.version);
+    return { versionId: versionAgenda(a), number: a.version, warnings, prestations: readPrestations(projectId) };
+  }
   const v = saveThemeVersion(projectId, spec, L("Prestations et horaires", "Services and hours"), "user");
   // Adresse unique (#239, phase 4) : celle des réservations est aussi celle du profil d'activité.
   if (address !== undefined) {

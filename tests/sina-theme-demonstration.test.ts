@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { FICHE_COMPLETE } from "./fiche-entreprise-essai";
 
 process.env.STUDIO_SYNA_AGENT = "1";
 
@@ -202,6 +203,7 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
   const { tenueSection } = await import("@/lib/syna-agent/custom-theme/tenue");
   const { renderCustomTheme, linkMap, tenuePrestations, menuProducts } = await import("@/lib/syna-agent/custom-theme/render");
   const { customThemeSpec } = await import("@/lib/syna-agent/custom-theme/to-shopify");
+  const { saveCompany } = await import("@/lib/syna-agent/activity"), { ficheLegale } = await import("@/lib/sites/fiche-legale");
   const { validateCustomSection, validateSpec } = await import("@/lib/theme/ops");
   const out = process.env.DEMO_OUT;
   // Avec DEMO_KEEP=<dossier> : la base et les fichiers des deux sites sont gardés, pour les ouvrir dans le Studio privé
@@ -242,7 +244,7 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
     const sv = m.p.services;
     const x = customThemeSpec(m.t, {
       name: (site.brand as any).name, palette: (site.brand as any).palette, fonts: (site.brand as any).fonts, business: site.business, products: menuProducts(m.pid), prestations: tenuePrestations(m.pid),
-      company: { shipping: null, returns: null }, site: { phone: sv.phone, address: sv.address, hours: sv.hours, area: sv.area }, assetExt: () => "jpg", linkMap: linkMap(m.t), logoAssetId: null, dropMissing: false, base: null, ...over,
+      company: { shipping: null, returns: null }, site: { phone: sv.phone, address: sv.address, hours: sv.hours, area: sv.area, legal: ficheLegale(m.pid) }, assetExt: () => "jpg", linkMap: linkMap(m.t), logoAssetId: null, dropMissing: false, base: null, ...over,
     });
     for (const [type, c] of Object.entries(x.spec.customSections)) expect(validateCustomSection(c.liquid), `${type} : contrôle du Studio`).toBeNull();
     return x;
@@ -263,7 +265,7 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
   }
 
   it("un électricien : téléphone, horaires, zone et prestations du profil ; rien d'exemple ne reste ; le site part en boutique", async () => {
-    const m = await mount(ELECTRICIEN, SECTION_PHOTOS, (pid) => { saveServices(pid, { ...loadProject(pid).services, ...ELECTRICIEN_PROFIL } as any); });
+    const m = await mount(ELECTRICIEN, SECTION_PHOTOS, (pid) => { saveServices(pid, { ...loadProject(pid).services, ...ELECTRICIEN_PROFIL } as any); saveCompany(pid, FICHE_COMPLETE as any); });
     // Les données du profil sont partout où le site les montre.
     expect(m.html).toContain('href="tel:0465710012" data-tn-tel>04 65 71 00 12</a>');
     expect((m.html.match(/04 65 71 00 12/g) ?? []).length).toBeGreaterThanOrEqual(3); // ouverture, zone, bandeau d'appel
@@ -293,10 +295,9 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
 
   it("une boutique de yoga : quatre produits, deux familles, filtres, journal, panier ; rien d'exemple ne reste ; le site part en boutique", async () => {
     const { createProduct } = await import("@/lib/products/catalog");
-    const { saveCompany } = await import("@/lib/syna-agent/activity");
     const m = await mount(YOGA, SOUPLE_DIR, (pid, userId, assets) => {
       for (const x of YOGA_PRODUITS) createProduct(pid, { title: x.title, price: x.price, categories: [x.family], images: x.photos.map((k) => ({ assetId: assets[k] })) } as any);
-      saveCompany(pid, { shipping: "Offerte dès 60 € d'achat, sinon 4,90 €. Chez vous en 2 à 4 jours ouvrés.", returns: "30 jours pour changer d'avis, produit non utilisé." });
+      saveCompany(pid, { ...FICHE_COMPLETE, shipping: "Offerte dès 60 € d'achat, sinon 4,90 €. Chez vous en 2 à 4 jours ouvrés.", returns: "30 jours pour changer d'avis, produit non utilisé." });
       YOGA_ARTICLES.forEach((a, i) => run("INSERT INTO blog_articles (id, project_id, user_id, title, slug, excerpt, body_html, tags, cover_asset_id, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         `demo-${pid}-${i}`, pid, userId, a.title, `article-${i}`, a.excerpt, a.body, JSON.stringify([a.tag]), assets[a.cover], "ready", Date.now() - i * 1000, Date.now() - i * 1000));
     });

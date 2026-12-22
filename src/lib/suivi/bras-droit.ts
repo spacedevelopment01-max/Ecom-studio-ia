@@ -12,14 +12,14 @@
  *     page affiche ; une source non ouverte n'est jamais citée ; chaque phrase citée entre guillemets doit être sur la page ;
  *  3. quand il faut un professionnel (litige, contrat à signer, contrôle, déclaration, comptes), SINA dit lequel et prépare
  *     les questions à lui poser.
- * ALLUMÉ par défaut (décision du 22 novembre 2026 ; « 0 » dans le réglage `suivi.brasDroit` l'éteint), dans la
+ * ÉTEINT par défaut depuis le 14 décembre 2026 (réglage `suivi.brasDroit`, Administration › Fonctions), dans la
  * conversation de SINA : outil `droit.informer` (`syna-agent/tools/suivi.ts`), qui dit au client, mot pour mot : « Je
  * t'informe à partir des pages officielles (datées). Pour une décision qui t'engage, voici le professionnel à consulter
  * et les questions à lui poser. »
  */
 import { L } from "../i18n-server";
 
-export const SOURCES_OFFICIELLES = ["legifrance.gouv.fr", "service-public.gouv.fr", "entreprendre.service-public.gouv.fr", "impots.gouv.fr", "bofip.impots.gouv.fr", "urssaf.fr", "cnil.fr", "economie.gouv.fr", "eur-lex.europa.eu", "ec.europa.eu", "digital-strategy.ec.europa.eu"] as const;
+export const SOURCES_OFFICIELLES = ["legifrance.gouv.fr", "service-public.gouv.fr", "entreprendre.service-public.gouv.fr", "impots.gouv.fr", "bofip.impots.gouv.fr", "urssaf.fr", "cnil.fr", "economie.gouv.fr", "entreprises.gouv.fr", "ecologie.gouv.fr", "agriculture.gouv.fr", "sante.gouv.fr", "travail-emploi.gouv.fr", "francenum.gouv.fr", "georisques.gouv.fr", "eur-lex.europa.eu", "ec.europa.eu", "digital-strategy.ec.europa.eu", "commission.europa.eu", "europa.eu"] as const;
 
 export function sourceOfficielle(url: string): boolean {
   try {
@@ -59,11 +59,18 @@ export type PageOuverte = { url: string; titre: string; texte: string; verifieLe
 /** Remplaçable par les essais (aucun appel réel). */
 export const brasDroitDeps: { fetch?: typeof fetch } = {};
 
-/** La date que la page officielle affiche (« Vérifié le 9 septembre 2022 », « Mise à jour le … »), sinon rien. */
+const MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+const quand = (d: string): number => {
+  const c = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d), l = /^(\d{1,2})(?:er)?\s+(\S+)\s+(\d{4})$/.exec(norm(d));
+  return c ? Date.UTC(Number(c[3]), Number(c[2]) - 1, Number(c[1])) : l && MOIS.includes(l[2]) ? Date.UTC(Number(l[3]), MOIS.indexOf(l[2]), Number(l[1])) : 0;
+};
+/** La date que la page officielle affiche : la plus récente (« Publié le 31/03/2016, modifié le 14/10/2026 » dit 2026) ; sinon rien. */
 export function dateAffichee(texte: string): string | null {
-  const m = texte.match(/(V[ée]rifi[ée] le|Mise? à jour le|Modifi[ée] le|Publi[ée] le)\s+(\d{1,2}(?:er)?\s+[a-zéû]+\s+\d{4}|\d{2}\/\d{2}\/\d{4})/i);
-  return m ? `${m[1]} ${m[2]}` : null;
+  const vues = [...texte.matchAll(/(V[ée]rifi[ée]e? le|Mise? à jour(?: le)?|Modifi[ée]e? le|Publi[ée]e? le|Derni[èe]re (?:mise à jour|modification)(?: le| :)?)\s+(\d{1,2}(?:er)?\s+[a-zéèûô]+\s+\d{4}|\d{2}\/\d{2}\/\d{4})/giu)].map((m) => ({ dit: `${m[1]} ${m[2]}`, at: quand(m[2]) }));
+  return vues.sort((a, b) => b.at - a.at)[0]?.dit ?? null;
 }
+/** En dessous, la page n'a rien rendu (site qui refuse la lecture automatique) : elle ne se cite pas. */
+const PAGE_VIDE = 120;
 
 /** Ouvre une page officielle (lecture gratuite) ; une adresse hors de la liste est refusée sans être ouverte. */
 export async function ouvrirPage(url: string): Promise<PageOuverte> {
@@ -73,6 +80,7 @@ export async function ouvrirPage(url: string): Promise<PageOuverte> {
   const html = await r.text();
   const titre = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim();
   const texte = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&#8217;|&rsquo;/g, "’").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&laquo;/g, "«").replace(/&raquo;/g, "»").replace(/\s+/g, " ").trim();
+  if (texte.length < PAGE_VIDE) throw new Error(L("cette page officielle ne se laisse pas lire d'ici : elle ne sera pas citée.", "this official page can't be read from here: it won't be cited."));
   return { url, titre, texte, verifieLe: dateAffichee(texte) };
 }
 

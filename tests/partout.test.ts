@@ -228,6 +228,18 @@ describe("Tout est relié", async () => {
     expect(JSON.stringify(t.spec)).not.toContain("ancien@essai.fr");
     expect(JSON.stringify(t.spec)).toContain("neuf@essai.fr");
   });
+
+  it("des horaires qui changent : le site suit, ce qui est dit autrement se relit, et ce qui vit dehors se rappelle", async () => {
+    const s = await setup("services"), avant = loadProject(s.pid).services;
+    saveServices(s.pid, { ...avant, hours: "Du mardi au samedi, de 9 h à 19 h" });
+    s.site([["contact", "tn-ouverture", "<p>Du mardi au samedi, de 9 h à 19 h</p>"], ["acces", "tn-bande", "<p>Le salon vous accueille. Fermé le lundi, et le dimanche après 12 h.</p>"]]);
+    expect(P.aCorriger(s.pid)).toEqual([]);
+    saveServices(s.pid, { ...loadProject(s.pid).services, hours: "Du mercredi au samedi, de 10 h à 19 h" });
+    const [f] = await fr(() => P.aCorriger(s.pid));
+    expect(f.endroits.map((e) => [e.cle, e.sur, e.extraits[0].apres])).toEqual([["site:contact", true, "Du mercredi au samedi, de 10 h à 19 h"]]);
+    expect(f.aSavoir[0]).toContain("la fiche Google, les pages sur les réseaux, la messagerie vocale");
+    expect(f.aSavoir.join(" ")).toContain("Le site parle aussi d'horaires avec d'autres mots, à relire : « Fermé le lundi, et le dimanche après 12 h");
+  });
 });
 
 describe("Tout est relié, depuis un onglet", async () => {

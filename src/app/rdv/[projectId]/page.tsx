@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { one } from "@/lib/db";
+import { rdvSource } from "@/lib/rendez-vous";
+import { salonOf } from "@/lib/salon/booking";
+import { loadProject } from "@/lib/projects";
+import { Reserver } from "@/components/rdv/reserver";
+
+export const dynamic = "force-dynamic";
+type P = { params: Promise<{ projectId: string }> };
+/** L'agenda du Studio de ce projet, seulement s'il est ouvert au public et que le projet est toujours actif. */
+function lire(pid: string) {
+  if (!/^[\w-]{1,64}$/.test(pid) || !one("SELECT 1 FROM projects WHERE id=? AND archived=0", pid)) return null;
+  const s = rdvSource(pid);
+  if (s?.origine !== "studio" || s.section.settings?.booking_mode !== "live") return null;
+  return { salon: salonOf(pid), projet: loadProject(pid) };
+}
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const r = lire((await params).projectId);
+  return { title: r ? `Prendre rendez-vous, ${r.salon.name}` : "Rendez-vous", robots: { index: false } };
+}
+/** La page où le client de l'entreprise réserve, déplace ou annule son rendez-vous. Elle porte la marque de l'entreprise. */
+export default async function Page({ params }: P) {
+  const { projectId } = await params, r = lire(projectId);
+  if (!r) notFound();
+  const { config, name, address } = r.salon, s = r.projet.services;
+  return (
+    <Reserver
+      pid={projectId} nom={name} adresse={address} telephone={s?.phone ?? ""} delai={config.cancelHours} horizon={config.horizonDays} fuseau={config.timezone}
+      prestations={config.services.filter((x) => x.duration).map((x) => ({ id: x.id, nom: x.name, detail: x.short, duree: x.duration!, prix: x.price, des: x.priceFrom }))}
+      equipe={config.staff.map((x) => ({ id: x.id, nom: x.name, titre: x.title }))}
+    />
+  );
+}

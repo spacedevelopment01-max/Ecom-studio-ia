@@ -18,9 +18,9 @@ export type Case = "devis" | "rendez-vous" | "question" | "urgence" | "a-regarde
 export type Tri = { case: Case; raison: string };
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const URGENCE = /\b(urgent|urgence|fuite|inond|degat des eaux|plus d'eau|plus de courant|panne|bloque dehors|enferme|odeur de gaz|au plus vite|tout de suite|aujourd'hui meme|ce soir)\b/;
-const DEVIS = /\b(devis|estimation|chiffrage|chiffrer|combien (?:ca|cela) (?:couterait|coute)|tarif pour|prix pour)\b/;
-const RDV = /\b(rendez-vous|rdv|reserver|reservation|disponibilit|creneau|passer (?:vous )?voir|prendre (?:un )?rendez)\b/;
+const URGENCE = /\b(urgente?s?|urgences?|fuites?|inond\w*|degats? des eaux|plus d'eau|plus (?:de courant|d'electricite|de chauffage)|en panne|panne|bloquee?s? dehors|enfermee?s?|odeur de gaz|au plus vite|tout de suite|aujourd'hui meme|ce soir)\b/;
+const DEVIS = /\b(devis|estimations?|chiffrages?|chiffrer|combien (?:ca|cela) (?:couterait|coute)|tarifs? pour|prix pour)\b/;
+const RDV = /\b(rendez-vous|rdv|reserver|reservations?|disponibilites?|creneaux?|passer (?:vous )?voir|prendre (?:un )?rendez)\b/;
 const QUESTION = /\?|\b(est-ce que|pouvez-vous|savez-vous|avez-vous|quels? sont|quand|ou se trouve|comment)\b/;
 
 /** Le tri d'une demande, avec la raison (le mot trouvé) ; l'urgence passe avant tout. */

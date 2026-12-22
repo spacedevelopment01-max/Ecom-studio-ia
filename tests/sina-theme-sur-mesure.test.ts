@@ -236,7 +236,7 @@ describe("thème sur mesure : rendu", () => {
     const ownHtml = renderCustomTheme(proj, own, { nonce: "abc" });
     expect(ownHtml).toContain("Au Solstice d'été, la Rupture de stock guette.");
     expect(ownHtml).toMatch(new RegExp(`data-ct="${sec.uid}" data-ct-role="[a-z]+" data-ct-own`));
-    expect(studio).toContain("textes et photos d'exemple");
+    expect(studio).toContain("Textes et photos d'exemple encore présents");
     // Pages complètes et liens reliés (demande du propriétaire du 9 novembre 2026) ; compteur du panier commun.
     expect(t.pages.map((p) => p.key)).toEqual(expect.arrayContaining(["commande", "merci", "compte", "aide", "contact", "legal"]));
     const map = JSON.parse(/window\.TB_MAP=(\{[^<]*?\});/.exec(html)![1]);

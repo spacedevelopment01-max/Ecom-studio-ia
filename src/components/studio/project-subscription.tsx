@@ -7,7 +7,8 @@
 import { useState } from "react";
 import { api, Badge, Button, formatDate, Modal, Select, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
-import { formatEur, UsageMeter } from "../billing-client";
+import { formatEur, useBilling, UsageMeter } from "../billing-client";
+import { useConfirmation } from "./gestion/champs";
 import { PLAN_IDS, PLANS, TOPUP_PRICE_EUR, type Billing, type PlanId } from "@/lib/plans";
 
 export type ProjectSub = {
@@ -39,6 +40,9 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const toast = useToast();
   const { data, reload } = useApi<{ subscription: ProjectSub | null }>(open ? `/api/projects/${projectId}/subscription` : null);
   const s = data?.subscription ?? null;
+  const { demander, fenetre } = useConfirmation();
+  /** Sans service de paiement branché, chaque bouton qui paie est éteint et dit pourquoi. */
+  const ferme = useBilling().billing?.paymentMode === "unconfigured";
   const [busy, setBusy] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanId | null>(null);
   const [billing, setBilling] = useState<Billing | null>(null);
@@ -66,7 +70,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
   const date = (ms: number | null) => (ms ? formatDate(ms, { day: "numeric", month: "long", year: "numeric" }) : "—");
   const st = SUB_STATUS[s?.status ?? "none"] ?? SUB_STATUS.none;
   return (
-    <Modal open={open} onClose={onClose} title={t(`Abonnement de « ${name} »`, `Subscription for "${name}"`)} wide>
+    <>{fenetre}<Modal open={open} onClose={onClose} title={t(`Abonnement de « ${name} »`, `Subscription for "${name}"`)} wide>
       {!data ? (
         <div className="skeleton h-40 rounded-2xl" aria-busy="true" />
       ) : !s ? (
@@ -88,8 +92,17 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
                   : null}
           </p>
 
+          {s.status === "past_due" && (
+            <div className="grid gap-3 rounded-2xl bg-warn-soft p-4 text-sm" role="status" data-paiement-refuse>
+              <p><strong>{t("Votre dernier paiement n'est pas passé.", "Your last payment didn't go through.")}</strong> {t("Votre projet et vos données sont gardés, mais les créations sont arrêtées. Changez votre carte : le paiement est présenté à nouveau.", "Your project and data are kept, but creations are stopped. Change your card: the payment is attempted again.")}</p>
+              <Button size="sm" className="justify-self-start" disabled={ferme || !!busy} loading={busy === "carte"} onClick={() => run("carte", async () => { window.location.href = (await api<{ url: string }>("/api/billing/portail", { body: {} })).url; })}>{t("Changer ma carte", "Change my card")}</Button>
+            </div>
+          )}
+          {ferme && !s.managedByAdmin && <p className="rounded-2xl bg-paper-2 p-4 text-sm text-ink-2" data-paiement-ferme>{t("Le paiement en ligne n'est pas encore ouvert sur ce Studio : la recharge et le changement de forfait seront possibles dès son ouverture.", "Online payment isn't open on this Studio yet: top-ups and plan changes will be possible as soon as it opens.")}</p>}
+
           {s.ai && (
             <div className="grid gap-3 rounded-2xl border border-line p-4">
+              {s.ai.paused && !s.ai.pending && <p className="rounded-xl bg-warn-soft p-3 text-sm" role="status">{t(`Votre budget d'IA est épuisé. Il repart${s.aiRenewsAt ? ` le ${date(s.aiRenewsAt)}` : " à la prochaine période"}, ou tout de suite avec une recharge. Votre site, vos factures et vos rendez-vous continuent.`, `Your AI budget is used up. It restarts${s.aiRenewsAt ? ` on ${date(s.aiRenewsAt)}` : " next period"}, or right away with a top-up. Your site, invoices and appointments keep working.`)}</p>}
               {s.ai.pending && <p className="text-sm" role="status">{t("Une génération utilise temporairement le budget disponible. Attendez son résultat avant une nouvelle action ; les pourcentages montrent la consommation enregistrée.", "A generation is temporarily using the available budget. Wait for its result before a new action; percentages show recorded usage.")}</p>}
               <div>
                 <p className="flex justify-between text-sm"><span className="font-medium">{t("IA du forfait (ce projet)", "Plan AI (this project)")}</span><span className="tabular-nums">{t(`reste ${100 - s.ai.plan.used} %`, `${100 - s.ai.plan.used}% left`)}</span></p>
@@ -104,7 +117,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
               {paid && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                   <p className="text-xs text-muted">{t("La recharge s'ajoute au budget IA de ce projet seulement, et n'expire pas.", "The top-up is added to this project's AI budget only, and never expires.")}</p>
-                  <Button size="sm" variant="secondary" loading={busy === "topup"} disabled={!!busy} onClick={() => checkout({ kind: "topup", projectId }, "topup")}>{t(`Recharger l'IA · ${formatEur(TOPUP_PRICE_EUR, lang)}`, `Top up AI · ${formatEur(TOPUP_PRICE_EUR, lang)}`)}</Button>
+                  <Button size="sm" variant="secondary" loading={busy === "topup"} disabled={!!busy || ferme} onClick={() => checkout({ kind: "topup", projectId }, "topup")}>{t(`Recharger l'IA · ${formatEur(TOPUP_PRICE_EUR, lang)}`, `Top up AI · ${formatEur(TOPUP_PRICE_EUR, lang)}`)}</Button>
                 </div>
               )}
             </div>
@@ -114,7 +127,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
             <div className="grid gap-3 rounded-2xl border border-line p-4">
               <p className="font-medium">{t("Réabonner ce projet", "Resubscribe this project")}</p>
               <PlanChoice plan={wantPlan} billing={wantBilling} onPlan={setPlan} onBilling={setBilling} />
-              <Button variant="signal" loading={busy === "reactivate"} disabled={!!busy} onClick={() => checkout({ kind: "reactivate", projectId, plan: wantPlan, billing: wantBilling }, "reactivate")}>{t("Payer et réactiver ce projet", "Pay and reactivate this project")}</Button>
+              <Button variant="signal" loading={busy === "reactivate"} disabled={!!busy || ferme} onClick={() => checkout({ kind: "reactivate", projectId, plan: wantPlan, billing: wantBilling }, "reactivate")}>{t("Payer et réactiver ce projet", "Pay and reactivate this project")}</Button>
             </div>
           ) : s.managedByAdmin ? (
             <p className="rounded-2xl bg-paper-2 p-4 text-sm text-ink-2">{t("Cet abonnement est géré par l'équipe E-COM STUDIO IA : contactez-la pour le modifier.", "This subscription is managed by the E-COM STUDIO IA team: contact them to change it.")}</p>
@@ -124,12 +137,12 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
                 <p className="font-medium">{t("Changer le forfait de ce projet", "Change this project's plan")}</p>
                 <p className="text-xs text-muted">{t("Une hausse est facturée tout de suite au prorata ; une baisse s'ajuste au prorata sur les prochaines factures. Vos autres projets ne changent pas.", "An upgrade is charged right away, prorated; a downgrade is prorated on the next invoices. Your other projects don't change.")}</p>
                 <PlanChoice plan={wantPlan} billing={wantBilling} onPlan={setPlan} onBilling={setBilling} />
-                <Button variant="primary" loading={busy === "change"} disabled={!!busy || (wantPlan === s.plan && wantBilling === s.billing)} onClick={() => run("change", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "change", plan: wantPlan, billing: wantBilling } }), t("Forfait modifié pour ce projet.", "Plan changed for this project."))}>{t("Changer le forfait", "Change plan")}</Button>
+                <Button variant="primary" loading={busy === "change"} disabled={!!busy || ferme || (wantPlan === s.plan && wantBilling === s.billing)} onClick={() => run("change", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "change", plan: wantPlan, billing: wantBilling } }), t("Forfait modifié pour ce projet.", "Plan changed for this project."))}>{t("Changer le forfait", "Change plan")}</Button>
               </div>
               {s.cancelAtPeriodEnd ? (
                 <Button variant="secondary" loading={busy === "resume"} disabled={!!busy} onClick={() => run("resume", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "resume" } }), t("Résiliation annulée.", "Cancellation withdrawn."))}>{t("Annuler la résiliation", "Withdraw cancellation")}</Button>
               ) : (
-                <Button variant="ghost" loading={busy === "cancel"} disabled={!!busy} onClick={() => confirm(t("Résilier l'abonnement de ce projet à la fin de la période payée ? Vos autres projets ne sont pas concernés.", "Cancel this project's subscription at the end of the paid period? Your other projects are not affected.")) && run("cancel", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "cancel" } }), t("Résiliation programmée en fin de période.", "Cancellation scheduled for the end of the period."))}>{t("Résilier à la fin de la période", "Cancel at the end of the period")}</Button>
+                <Button variant="ghost" loading={busy === "cancel"} disabled={!!busy} onClick={() => void demander({ titre: t("Résilier cet abonnement ?", "Cancel this subscription?"), texte: t(`Il reste utilisable jusqu'au ${date(s.periodEnd)}, puis rien n'est plus facturé. Votre projet, votre site et vos factures sont gardés. Vos autres projets ne changent pas.`, `It stays usable until ${date(s.periodEnd)}, then nothing is charged. Your project, site and invoices are kept. Your other projects don't change.`), bouton: t("Résilier", "Cancel subscription"), danger: true }).then((oui) => void (oui && run("cancel", () => api(`/api/projects/${projectId}/subscription`, { body: { action: "cancel" } }), t("Résiliation programmée en fin de période.", "Cancellation scheduled for the end of the period."))))}>{t("Résilier à la fin de la période", "Cancel at the end of the period")}</Button>
               )}
             </>
           )}
@@ -146,7 +159,7 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
           )}
         </div>
       )}
-    </Modal>
+    </Modal></>
   );
 }
 

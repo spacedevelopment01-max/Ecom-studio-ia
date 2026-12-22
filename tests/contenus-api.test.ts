@@ -61,7 +61,8 @@ describe("Espaces du studio selon le métier", () => {
     expect(v("rendez-vous", { business: "services", direction: "atelier-nuance" })).toBe(true);
     expect(v("rendez-vous", { business: "services", direction: "aplat", contactModes: ["quote"] })).toBe(false);
     expect(v("rendez-vous", { business: "services", direction: "aplat", contactModes: ["quote", "booking"] })).toBe(true);
-    expect(v("rendez-vous", { business: "products", direction: "fraise" })).toBe(true);
+    // 22 décembre 2026 : une boutique n'a pas l'usage des rendez-vous, l'onglet ne s'y montre plus.
+    expect(v("rendez-vous", { business: "products", direction: "fraise" })).toBe(false);
     expect(v("images", { business: "services", direction: "aplat" })).toBe(true);
   });
 });

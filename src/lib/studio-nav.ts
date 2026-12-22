@@ -3,6 +3,8 @@
  * chacun avec UNE phrase qui dit à quoi il sert, et les outils avancés (prompts, fichiers, connexions) rangés à part,
  * repliés tant qu'on ne s'en sert pas. Toutes les fonctions restent accessibles : rien n'est supprimé, seulement rangé.
  */
+import { contenusDuMetier, type ContenusDuMetier } from "./metier-contenus";
+
 export type SpaceId = "pilote" | "gestion" | "produit" | "marque" | "strategie" | "boutique" | "catalogue" | "biens" | "carte" | "realisations" | "rendez-vous" | "atelier" | "images" | "videos" | "publications" | "calendrier" | "publicites" | "blog" | "prompts" | "fichiers" | "connexions";
 export type SpaceGroup = "projet" | "creer" | "diffuser" | "avance";
 type Business = "products" | "services" | undefined;
@@ -17,7 +19,7 @@ export const SPACE_GROUPS: { id: SpaceGroup; label: T2; /** Groupe replié par d
 
 export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServices?: T2; /** Espace regroupé dans un autre (sous-menu de celui-ci) : pas d'entrée propre dans le menu. */ within?: SpaceId }[] = [
   { id: "pilote", group: "projet", purpose: ["Où en est votre projet avec SINA, étape par étape.", "Where your project stands with SINA, step by step."] },
-  { id: "gestion", group: "projet", purpose: ["Simule tes marges et suis tes clients, devis, factures et règlements.", "Simulate margins and track customers, quotes, invoices and payments."] },
+  { id: "gestion", group: "projet", purpose: ["Calculez vos marges, recevez les demandes, suivez vos clients, devis, factures et règlements.", "Work out margins, receive requests and track customers, quotes, invoices and payments."] },
   { id: "produit", group: "creer", purpose: ["Les informations de votre produit : tout le reste s'en sert.", "Your product details: everything else builds on them."], purposeServices: ["Vos prestations, votre zone, vos horaires et vos coordonnées.", "Your services, area, hours and contact details."] },
   { id: "strategie", group: "creer", purpose: ["Les angles de votre marque : à qui vous parlez, avec quelle émotion et quelle promesse.", "Your brand angles: who you speak to, with which emotion and which promise."] },
   { id: "marque", group: "creer", purpose: ["Nom, logo, couleurs et polices : l'identité de toute la marque.", "Name, logo, colours and fonts: the identity of the whole brand."] },
@@ -27,16 +29,16 @@ export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServi
   { id: "carte", group: "creer", purpose: ["Votre carte : catégories et plats, prix, allergènes déclarés, disponibilité. Le site l'affiche tout seul.", "Your menu: categories and dishes, prices, declared allergens, availability. The website shows it by itself."] },
   { id: "realisations", group: "creer", purpose: ["Vos chantiers : photos, demande, travail réalisé, avant / après. L'accueil, la page Réalisations et la fiche de chaque projet les affichent toutes seules.", "Your jobs: photos, request, work done, before / after. The home page, the Projects page and each project page show them by themselves."] },
   { id: "rendez-vous", group: "creer", purpose: ["Vos prestations, horaires, intervenants et réservations : tout le planning du site au même endroit.", "Your services, hours, staff and bookings: the whole website schedule in one place."] },
-  { id: "atelier", group: "creer", purpose: ["L'atelier : ton vrai produit dans de belles images et des vidéos qui vendent, avec SINA, le prix sur chaque bouton.", "The workshop: your real product in beautiful images and videos that sell, with SINA, the price on every button."] },
+  { id: "atelier", group: "creer", purpose: ["L'atelier : votre vrai produit dans de belles images et des vidéos qui vendent, avec SINA, le prix sur chaque bouton.", "The workshop: your real product in beautiful images and videos that sell, with SINA, the price on every button."] },
   { id: "images", group: "creer", purpose: ["Votre banque d'images, sans texte : vos photos, photos libres et images créées.", "Your image bank, no text: your photos, royalty-free photos and created images."] },
   { id: "videos", group: "creer", purpose: ["Votre banque de vidéos, sans texte : vos plans, plans libres et plans créés.", "Your video bank, no text: your clips, royalty-free clips and created clips."] },
-  { id: "publications", group: "diffuser", purpose: ["Stratégie, création, calendrier et validation de vos publications : rien ne part sans votre accord.", "Strategy, creation, calendar and approval of your posts: nothing goes out without your approval."] },
-  { id: "calendrier", group: "diffuser", within: "publications", purpose: ["Quand chaque publication part, jour par jour.", "When each post goes out, day by day."] },
+  { id: "publications", group: "diffuser", purpose: ["Écrire, relire et publier d'un geste. Rien ne part sans vous.", "Write, review and post in one tap. Nothing goes out without you."] },
+  { id: "calendrier", group: "diffuser", within: "publications", purpose: ["Vos publications, jour par jour.", "Your posts, day by day."] },
   { id: "publicites", group: "diffuser", purpose: ["Vos publicités en images et en vidéo, et tout ce qu'il faut pour les lancer vous-même.", "Your image and video ads, and everything you need to launch them yourself."] },
   { id: "blog", group: "diffuser", purpose: ["Des articles pour être trouvé sur Google.", "Articles to be found on Google."] },
   { id: "prompts", group: "avance", purpose: ["Des demandes déjà écrites pour votre métier, à envoyer à SINA.", "Requests already written for your trade, to send to SINA."] },
   { id: "fichiers", group: "avance", purpose: ["Tous les fichiers du projet, rangés par dossier.", "All the project files, sorted into folders."] },
-  { id: "connexions", group: "avance", purpose: ["Relier vos comptes (Shopify, réseaux sociaux…).", "Link your accounts (Shopify, social networks…)."] },
+  { id: "connexions", group: "avance", purpose: ["Relier votre boutique Shopify, WooCommerce ou PrestaShop.", "Link your Shopify, WooCommerce or PrestaShop store."] },
 ];
 
 export const space = (id: string) => SPACES.find((s) => s.id === id);
@@ -48,16 +50,19 @@ export const navSpace = (id: string): string => space(id)?.within ?? id;
 const BOOKING_DIRECTIONS = ["atelier-nuance", "parenthese", "table-saison"];
 /**
  * L'espace apparaît-il dans le menu de ce projet (#239) ? Chaque métier retrouve ses contenus et ne voit pas ceux des
- * autres : « Biens » (agence immobilière), « Carte » (restaurant), « Réalisations » (artisans), « Rendez-vous » quand le
- * site réserve ; « Catalogue » (produits) n'est pas proposé à un site de services. Un espace masqué reste accessible
+ * autres : « Biens » (agence immobilière), « Carte » (restaurant), « Réalisations » (artisans), selon ce que FAIT le client
+ * et ce qu'il a déjà saisi (`contenus`, voir metier-contenus), plus selon le thème de son site ; « Rendez-vous » quand le
+ * site réserve ou que l'entreprise reçoit sur rendez-vous (jamais pour une boutique, qui n'en a pas l'usage) ; « Catalogue »
+ * (produits) n'est pas proposé à un site de services. Un espace masqué reste accessible
  * par son adresse : rien n'est supprimé.
  */
-export function spaceVisible(id: string, p: { business?: Business; direction?: string | null; contactModes?: readonly string[] }): boolean {
-  if (id === "biens") return p.direction === "maison-horizon";
-  if (id === "carte") return p.direction === "table-saison";
-  if (id === "realisations") return p.direction === "rive" || p.direction === "aplat" || p.direction === "phase";
+export function spaceVisible(id: string, p: { business?: Business; direction?: string | null; contactModes?: readonly string[]; contenus?: ContenusDuMetier | null }): boolean {
+  const c = p.contenus ?? contenusDuMetier({ business: p.business, texte: "", direction: p.direction });
+  if (id === "biens") return c.biens;
+  if (id === "carte") return c.carte;
+  if (id === "realisations") return c.realisations;
   if (id === "catalogue") return p.business !== "services";
-  if (id === "rendez-vous") return p.business !== "services" || BOOKING_DIRECTIONS.includes(p.direction ?? "") || !!p.contactModes?.includes("booking");
+  if (id === "rendez-vous") return BOOKING_DIRECTIONS.includes(p.direction ?? "") || (p.business === "services" && !!p.contactModes?.includes("booking"));
   return true;
 }
 

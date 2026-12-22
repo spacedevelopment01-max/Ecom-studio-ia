@@ -29,7 +29,7 @@ describe("suivi : le devis contrôlé", async () => {
     expect(D.mentionsManquantes(complet(lignes), "batiment")).toEqual([]);
     const sans = { ...complet(lignes), dechets: undefined, assurance: undefined, tauxHoraireTTC: null };
     const m = await fr(() => D.mentionsManquantes(sans, "batiment"));
-    expect(m).toEqual(expect.arrayContaining(["ton taux horaire toutes taxes comprises", "le point de collecte des déchets (nom, adresse, type d'installation)", "ton assurance professionnelle : assureur, coordonnées et zone couverte"]));
+    expect(m).toEqual(expect.arrayContaining(["votre taux horaire toutes taxes comprises", "le point de collecte des déchets (nom, adresse, type d'installation)", "votre assurance professionnelle : assureur, coordonnées et zone couverte"]));
     expect(await fr(() => D.mentionsManquantes(sans, "services-personne"))).toEqual([]);
     expect(await fr(() => D.mentionsManquantes({ ...sans, lignes: [] }, "autre"))).toEqual(["le détail des prestations, en quantité et en prix"]);
   });

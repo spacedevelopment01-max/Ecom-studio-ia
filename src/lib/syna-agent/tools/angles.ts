@@ -7,7 +7,7 @@ import { z } from "zod";
 import { enqueue, pendingJob } from "../../jobs";
 import { L } from "../../i18n-server";
 import type { AgentTool, ToolContext } from "../types";
-import { journeyOf, setStep, updateJourney } from "../journey";
+import { acquis, journeyOf, setStep, updateJourney } from "../journey";
 import { brandStudyOf, chooseAngle, type SinaAngles } from "../angles";
 import { ANGLE_ROLE_LABEL, roleOf, shownAngles } from "../angle-roles";
 import { MIN_QUOTES, SINA_ANGLES_JOB, anglesQuote } from "../angles-chain";
@@ -19,6 +19,10 @@ import { SINA_ANGLES_V2_JOB } from "../angles-v2/chaine";
 import { ficheDesAngles } from "../angles-v2/consignes";
 import { explicationDesAngles } from "../angles-v2/explication";
 import { coutProbableTu } from "../../ai/budget-pct";
+import { loadProject } from "../../projects";
+
+/** Sa marque est prête : validée avec SINA, ou déjà là dans un projet qui existait avant elle. */
+const marquePrete = (projectId: string | null, j: ReturnType<typeof journeyOf>): boolean => j.steps[3]?.status === "done" || (acquis(j, 3) && !!projectId && !!loadProject(projectId).brand?.name);
 
 /**
  * Ce que SINA dit de ses angles après leur relecture : un angle dont elle doute est montré avec son doute, à la
@@ -63,7 +67,7 @@ function estimateV2(ctx: ToolContext, a: ProposeArgs | undefined) {
 function runV2(ctx: ToolContext, a: ProposeArgs) {
   const p = project(ctx);
   const { j, create } = aCreerV2(ctx, a);
-  if (j.steps[3]?.status !== "done") return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
+  if (!marquePrete(ctx.projectId, j)) return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
   if (pendingJob(p.id, SINA_ANGLES_V2_JOB)) return { ok: false, summary: L("Tes angles sont déjà en cours de création : attends-les.", "Your angles are already being created.") };
   if (!create) return { ok: true, summary: L(`Tes trois stratégies sont prêtes : ${j.angles!.list.map((x) => `« ${x.title} »`).join(" ; ")}.`, "Your three strategies are ready."), hint: `Identifiants pour angles.choose : ${j.angles!.list.map((x) => `${x.id} = « ${x.title} »`).join(" ; ")}.` };
   // Avant toute dépense, le client sait ce qu'est un angle marketing (demande du propriétaire du 28 novembre 2026).
@@ -88,7 +92,7 @@ const explainTool: AgentTool<Record<string, never>> = {
   run: (ctx) => {
     if (!anglesV2Allume()) return { ok: false, summary: L("Cette façon de présenter les angles n'est pas encore ouverte.", "Not available yet."), internal: true };
     const p = project(ctx), j = journeyOf(ctx.conversationId);
-    if (j.steps[3]?.status !== "done") return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
+    if (!marquePrete(ctx.projectId, j)) return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
     const d = devisDesAnglesV2({ avecRecherche: !lireDossier(p.id).etude });
     const cout = d ? coutProbableTu(ctx.user.id, d.probableMicro, p.id) : L("une part de ton budget IA du mois", "a share of your monthly AI budget");
     const texte = explicationDesAngles(ficheDesAngles(j, p.id), cout);
@@ -108,7 +112,7 @@ const skipTool: AgentTool<{ mots: string }> = {
     if (!anglesV2Allume()) return { ok: false, summary: L("Cette façon de passer les angles n'est pas encore ouverte.", "Not available yet."), internal: true };
     project(ctx);
     const j = journeyOf(ctx.conversationId);
-    if (j.steps[3]?.status !== "done") return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
+    if (!marquePrete(ctx.projectId, j)) return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
     if (j.angleChoice) return { ok: false, summary: L("Un angle est déjà choisi : il reste celui de ton projet.", "An angle is already chosen."), hint: "Pour ne plus en avoir, le client doit le demander ; ne passe pas l'étape d'office." };
     updateJourney(ctx.conversationId, (x) => { x.sansAngle = { at: Date.now(), mots: a.mots.trim() }; setStep(x, 4, "skipped"); if (x.steps[5]?.status !== "done") setStep(x, 5, "todo"); });
     return {
@@ -137,7 +141,7 @@ const proposeTool: AgentTool<ProposeArgs> = {
     if (anglesV2Allume()) return runV2(ctx, a);
     const p = project(ctx);
     const { j, create } = toCreate(ctx, a);
-    if (j.steps[3]?.status !== "done") return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
+    if (!marquePrete(ctx.projectId, j)) return { ok: false, summary: L("La marque doit être validée avant les angles.", "Validate the brand first.") };
     if (pendingJob(p.id, SINA_ANGLES_JOB)) return { ok: false, summary: L("Tes angles sont déjà en cours de création : attends-les.", "Your angles are already being created.") };
     if (!create) return readyResult(j.angles!);
     if (j.steps[4]?.status === "done" && !a.redo) return { ok: false, summary: L("L'angle est déjà choisi.", "The angle is already chosen."), hint: "Pour en changer : angles.choose avec un autre des trois angles, ou une nouvelle proposition (angles.propose avec redo = les mots du client)." };

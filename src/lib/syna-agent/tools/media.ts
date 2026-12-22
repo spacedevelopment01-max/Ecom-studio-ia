@@ -13,7 +13,7 @@ import { assertAdvertising } from "../../job-entitlements";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
 import { project, short } from "./common";
-import { currentStep, journeyOf, setStep, stepReady, updateJourney } from "../journey";
+import { currentStep, horsDuChemin, journeyOf, setStep, stepReady, updateJourney } from "../journey";
 
 const filesTool: AgentTool<{ assetId?: string; kind?: "image" | "video" | "archive" | "document"; limit?: number }> = {
   name: "files.list", module: "fichiers", kind: "read", needsProject: true,
@@ -94,7 +94,7 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
     const step = a.purpose === "ad" ? 10 : 9;
     if (read && stepReady(step) && currentStep(journeyOf(ctx.conversationId)) === step) {
       updateJourney(ctx.conversationId, (j) => {
-        if (j.outside || currentStep(j) !== step) return;
+        if (horsDuChemin(j) || currentStep(j) !== step) return;
         const films = j.films ??= {};
         films[a.purpose] = [...(films[a.purpose] ?? []), job.id];
         setStep(j, step, "doing");
