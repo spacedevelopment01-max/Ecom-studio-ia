@@ -32,6 +32,7 @@ import { leMetier } from "../metiers";
 import { ouEnEtesVous } from "./etape";
 import { depuisQuand, leMoment, messageDAvant } from "./moment";
 import { enNatif } from "./outils";
+import { siteEnLigneAJour } from "../../sites/a-jour";
 
 /** Les rubriques, dans l'ordre où SINA les lit. */
 export const RUBRIQUES = ["jour", "client", "moment", "parcours", "fiche", "metier", "angle", "projet", "suivre", "publications", "pieces", "travaux", "budget"] as const;
@@ -100,6 +101,12 @@ function budget(b: ReturnType<typeof budgetState>): string {
   return reste > 0.1 ? "Il reste moins d'un tiers du budget prévu pour tes réponses : va à l'essentiel." : "Il ne reste presque rien du budget prévu pour tes réponses. Finis ce qui compte ; s'il s'épuise, le Studio lui proposera de le relever.";
 }
 
+/** Ce qui est en ligne est figé : un plat retiré, un horaire changé ne s'y voient qu'après une mise en ligne, avec son accord. */
+export function siteDepasse(pid: string): string {
+  const e = siteEnLigneAJour(pid);
+  return e.enLigne && !e.aJour ? `- Son site en ligne ne montre pas encore ses derniers changements${e.retouches ? " (dont des retouches du site lui-même)" : ""}. Propose de le mettre à jour (site_enligne, publier) quand c'est le bon moment.` : "";
+}
+
 export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; j: Journey }): Promise<Partial<Record<Rubrique, string>>> {
   const { user, run: r, ctx, j } = o, cid = r.conversation_id, pid = r.project_id;
   const p = pid ? loadProject(pid) : null;
@@ -116,8 +123,8 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
     fiche: ficheDuFil(cid, pid),
     // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».
     projet: pid ? enNatif(await projectSnapshot(ctx)).split("\n").filter((l) => l.trim() && !/^Tâches en cours : |^Offre : \? /.test(l)).join("\n").replace(/ — boutique \((?:mono|multi|niche)\)/, " — boutique") : "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche.",
-    // Une information changée et encore écrite à l'ancienne façon ; un logo dessiné avec l'ancien nom de sa marque.
-    suivre: pid ? (() => { try { const v = logoAuVieuxNom(pid, j, p?.brand); return [restesEnArriere(pid), v ? `- ${enNatif(DIRE_LE_VIEUX_LOGO(v))}` : ""].filter(Boolean).join("\n"); } catch { return ""; } })() : "",
+    // Une information changée et encore écrite à l'ancienne façon ; un logo dessiné avec l'ancien nom de sa marque ; un site en ligne dépassé.
+    suivre: pid ? (() => { try { const v = logoAuVieuxNom(pid, j, p?.brand); return [restesEnArriere(pid), v ? `- ${enNatif(DIRE_LE_VIEUX_LOGO(v))}` : "", siteDepasse(pid)].filter(Boolean).join("\n"); } catch { return ""; } })() : "",
     // Avant l'étape des angles, sa marque a ses propres cahiers : la vie du métier sert à partir du moment où l'on vend.
     metier: currentStep(j) >= 4 || j.outside || j.delivery ? (() => { try { return leMetier(p, j); } catch { return ""; } })() : "",
     angle: angle(j),

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
 import { MediaPicker } from "./common";
 import { LigneContenu, nb, OuCaParait, Rate, Vignette } from "./contenus-commun";
@@ -48,6 +49,7 @@ export default function TabRealisations() {
 
   return (
     <div className="mx-auto max-w-5xl" data-tab-realisations>
+      <SiteAJour suit={data} />
       <Card className="mb-5 grid gap-3 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 max-w-xl flex-1 basis-64">

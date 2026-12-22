@@ -11,7 +11,10 @@ import path from 'node:path';
 
 it('le message d’état de la barre Activité a une base minimale et passe à la ligne au lieu d’être écrasé',()=>{
  const src=fs.readFileSync(path.resolve(import.meta.dirname,'../src/components/studio/tab-activite.tsx'),'utf8');
- const bar=src.slice(src.indexOf('sticky bottom-3'),src.indexOf('</div>',src.indexOf('sticky bottom-3')));
+ // La barre se pose au-dessus du menu du téléphone (--ss-bas), à 12 px du bas ailleurs.
+ const debut=src.indexOf('sticky bottom-[var(--ss-bas,12px)]');
+ expect(debut).toBeGreaterThan(-1);
+ const bar=src.slice(debut,src.indexOf('</div>',debut));
  expect(bar).toContain('flex-wrap');
  const p=bar.match(/<p className="([^"]*)">/)?.[1]??'';
  expect(p.split(' ')).toEqual(expect.arrayContaining(['min-w-0','flex-1']));

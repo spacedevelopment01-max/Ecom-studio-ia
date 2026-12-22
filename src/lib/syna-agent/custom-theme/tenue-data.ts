@@ -21,7 +21,7 @@ import { descriptionAvecMentions, ligneHonoraires } from "../../biens-mentions";
 import { avecPrixProuve, preuvesDesPrix } from "../prix-anterieur";
 import { avecPhraseDesFormulaires, avecTextesLegauxCt, type ContexteLegal } from "../../sites/textes-legaux";
 import { withStructuredInfos } from "./theme";
-import { coupe, markMissing, repere, type TenuePrestation, type TenueProduct } from "./tenue";
+import { detailDePrestation, prixDePrestation, coupe, markMissing, repere, type TenuePrestation, type TenueProduct } from "./tenue";
 import { assetUrl } from "../../library";
 import { listBiens, VISIBLE_STATUSES } from "../../biens";
 import { allergenesRemplis, ligneAllergenes } from "../../allergenes";
@@ -692,7 +692,7 @@ export function withTenueRealisations(html: string, list: TenueRealisation[]): s
 }
 
 /**
- * Le rendez-vous en trois temps : les vraies prestations (nom, durée, prix) et, si le client a donné son équipe, les
+ * Le rendez-vous en trois temps : les vraies prestations (nom, durée ou ses mots, prix) et, si le client a donné son équipe, les
  * vraies personnes (« Sans préférence » d'abord). Sans équipe donnée, les lignes restent « [À compléter : prénom] ».
  */
 export function withTenueRdvSteps(html: string, prestations: TenuePrestation[], equipe: TenueMembre[]): string {
@@ -700,7 +700,7 @@ export function withTenueRdvSteps(html: string, prestations: TenuePrestation[], 
   const group = (attr: string, rows: string) => (h: string) => (rows ? h.replace(new RegExp(`(<div\\b[^>]*\\s${attr}(?=[\\s>])[^>]*>)[\\s\\S]*?(<\\/div>)`), (_m, a: string, b: string) => `${a}${rows}${b}`) : h);
   const choix = (name: string, value: string, on: boolean, inside: string) => `<label><input type="radio" name="${name}" value="${esc(value)}"${on ? " checked" : ""}><span>${inside}</span></label>`;
   const membres = equipe.filter((m) => m.name.trim());
-  let out = group("data-tn-prestations-options", prestations.slice(0, 20).map((p, i) => choix("prestation", p.name, i === 0, `<b>${esc(p.name)}</b><small>Durée : ${p.duration ? esc(p.duration) : "[À compléter]"}</small><em>${p.price ? esc(p.price) : "[À compléter : prix]"}</em>`)).join(""))(html);
+  let out = group("data-tn-prestations-options", prestations.slice(0, 20).map((p, i) => choix("prestation", p.name, i === 0, `<b>${esc(p.name)}</b>${detailDePrestation(p) ? `<small>${esc(detailDePrestation(p))}</small>` : ""}${prixDePrestation(p) ? `<em>${esc(prixDePrestation(p))}</em>` : ""}`)).join(""))(html);
   out = group("data-tn-equipe-options", membres.length ? [choix("avec", "Sans préférence", true, "<b>Sans préférence</b><small>La première personne disponible</small>"), ...membres.slice(0, 12).map((m) => choix("avec", m.name.trim(), false, `<b>${esc(m.name.trim())}</b>${m.role?.trim() ? `<small>${esc(m.role.trim())}</small>` : ""}`))].join("") : "")(out);
   return markMissing(out);
 }

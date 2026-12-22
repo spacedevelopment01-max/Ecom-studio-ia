@@ -10,6 +10,7 @@ import { Archive, ArrowDown, ArrowUp, Check, Pencil, Plus, Save, Send, Star } fr
 import { api, Badge, Button, Card, cx, Empty, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { ALLERGENES, allergenesRemplis, ecrireAllergenes, lireAllergenes, type Allergene } from "@/lib/allergenes";
 import { useProject } from "./project-context";
+import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
 import { MediaPicker } from "./common";
 import { LigneContenu, lireNombre, OuCaParait, Rate, Vignette } from "./contenus-commun";
@@ -53,6 +54,7 @@ export default function TabCarte() {
 
   return (
     <div className="mx-auto max-w-5xl" data-tab-carte>
+      <SiteAJour suit={data} />
       <Card className="mb-5 grid gap-3 p-5">
         <div>
           <p className="font-semibold">{t("Votre carte", "Your menu")}</p>

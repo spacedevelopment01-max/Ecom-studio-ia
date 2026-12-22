@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ImagePlus, Plus, Save, Store, Trash2 } from "lucide-react";
 import { api, Button, Card, Field, Input, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { SiteAJour } from "./site-a-jour";
 import { AssetThumb, EngineNotice, JobProgress, SectionTitle, useActive, type AssetView } from "./common";
 import { FromSiteBadge } from "./existing-site";
 import { BOOKING_HINT, cleanServices, ContactModePicker, missingActivity, ServicesEditor } from "./services-editor";
@@ -83,6 +84,7 @@ export default function TabActivite() {
   return (
     <div className="@container mx-auto grid max-w-6xl gap-6" data-tab-activite>
       <EngineNotice />
+      <SiteAJour suit={data?.project.updatedAt} />
       {jobs.map((j) => <JobProgress key={j.id} job={j} />)}
       <div className="grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 content-start gap-6">

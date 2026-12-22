@@ -1,56 +1,58 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { GraduationCap, PlayCircle, X } from "lucide-react";
+import { BookOpenText, GraduationCap, PlayCircle, X } from "lucide-react";
 import { cx, Modal } from "../ui";
 import { useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
-import { TUTORIALS, TUTORIAL_IDS, tutorialBusiness, tutorialFile, tutorialFor, type TutorialId, type TutorialTiming } from "@/lib/tutorials";
+import { guide, TUTORIAL_IDS, tutorialFile, tutorialFor, tutorialTab, type TutorialId, type TutorialTiming } from "@/lib/tutorials";
+import { spaceVisible } from "@/lib/studio-nav";
+import { useOptionalProject } from "./project-context";
+import { contactModesOf } from "@/lib/project-types";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const SEEN = (id: string) => `ecs-tuto-seen-${id}`;
+/** « Chaque écran a son guide » se dit une seule fois par appareil : une bulle à chaque nouvel onglet fatiguerait. */
+const VU = "ecs-guide-vu";
 
-/** Bouton « Tutoriel » de l'en-tête du studio, et conseil de première visite sous l'en-tête. */
+/** Le bouton « Guide » de l'en-tête, et sa bulle à la toute première visite. */
 export function TutorialButton({ tab, business }: { tab: string; business?: "products" | "services" }) {
   const t = useT();
-  // Le tableau de bord n'a pas de tutoriel : SINA y guide le client elle-même.
+  // Le tableau de bord n'a pas de guide : SINA y guide le client elle-même.
   const id = tutorialFor(tab, business);
   const [open, setOpen] = useState<TutorialId | null>(null);
   const [nudge, setNudge] = useState(false);
   useEffect(() => {
     if (!id) return;
-    try { setNudge(!localStorage.getItem(SEEN(id))); } catch { setNudge(false); }
+    try { setNudge(!localStorage.getItem(VU)); } catch { setNudge(false); }
   }, [id]);
-  if (!id || !TUTORIALS[id].steps.length) return null;
-  const seen = () => { try { localStorage.setItem(SEEN(id), "1"); } catch {} setNudge(false); };
+  if (!id) return null;
+  const seen = () => { try { localStorage.setItem(VU, "1"); } catch {} setNudge(false); };
   const show = () => { seen(); setOpen(id); };
+  const filme = !!guide(id).filme;
   return (
     <>
-      <button type="button" onClick={show} className="tuto-blink flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-sm font-medium transition hover:border-ink" title={t("Comment fonctionne cet onglet ? Vidéo de 1 à 2 minutes", "How does this tab work? 1–2 minute video")}>
-        <PlayCircle className="size-4 text-signal" aria-hidden />
-        <span className="hidden md:inline">{t("Tutoriel", "Tutorial")}</span>
-        <span className="sr-only md:hidden">{t("Tutoriel", "Tutorial")}</span>
+      {/* Le bouton bat une seule fois dans la vie du client (avec la bulle), puis reste calme. */}
+      <button type="button" onClick={show} className={cx("tuto-bouton flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-sm font-medium transition hover:border-ink", nudge && "tuto-blink")} title={t("Le guide de cet écran", "The guide to this screen")} data-guide={id}>
+        {filme ? <PlayCircle className="size-4 text-signal" aria-hidden /> : <BookOpenText className="size-4 text-signal" aria-hidden />}
+        <span className="hidden md:inline">{t("Guide", "Guide")}</span>
+        <span className="sr-only md:hidden">{t("Le guide de cet écran", "The guide to this screen")}</span>
       </button>
       {/* Portail : l'en-tête floute son fond (backdrop-filter), ce qui piégerait un élément « fixed » à l'intérieur. */}
       {/* Sur l'écran « Marque », SINA guide elle-même : pas de bulle posée sur la marque du client (le bouton reste). */}
-      {nudge && tab !== "marque" && createPortal(<TutorialNudge id={id} onWatch={show} onClose={seen} />, document.body)}
+      {nudge && tab !== "marque" && createPortal(<TutorialNudge onWatch={show} onClose={seen} />, document.body)}
       {open && createPortal(<TutorialPlayer id={open} business={business} onPick={setOpen} onClose={() => setOpen(null)} />, document.body)}
     </>
   );
 }
 
-/** Entrée « Tutoriels » du menu latéral : ouvre le tutoriel de l'onglet affiché (ou celui de la marque), avec la liste des autres. */
+/** Entrée « Guides » du menu : ouvre le guide de l'onglet affiché, avec la liste des autres. */
 export function TutorialsMenuLink({ tab, business, folded }: { tab: string; business?: "products" | "services"; folded?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState<TutorialId | null>(null);
-  const start = (): TutorialId => {
-    const id = tutorialFor(tab, business);
-    return id && TUTORIALS[id].steps.length ? id : "marque";
-  };
-  const label = t("Tutoriels vidéo", "Video tutorials");
+  const label = t("Guides du Studio", "Studio guides");
   return (
     <>
-      <button type="button" onClick={() => setOpen(start())} title={folded ? label : undefined} aria-label={folded ? label : undefined} className={cx("flex items-center gap-3 rounded-xl py-2 text-left text-sm text-ink-2 hover:bg-paper-2 short:py-1.5", folded ? "justify-center" : "px-3")}>
+      <button type="button" onClick={() => setOpen(tutorialFor(tab, business) ?? "marque")} title={folded ? label : undefined} aria-label={folded ? label : undefined} className={cx("flex items-center gap-3 rounded-xl py-2 text-left text-sm text-ink-2 hover:bg-paper-2 short:py-1.5", folded ? "justify-center" : "px-3")}>
         <GraduationCap className="size-4 shrink-0" />{!folded && ` ${label}`}
       </button>
       {open && createPortal(<TutorialPlayer id={open} business={business} onPick={setOpen} onClose={() => setOpen(null)} />, document.body)}
@@ -58,35 +60,35 @@ export function TutorialsMenuLink({ tab, business, folded }: { tab: string; busi
   );
 }
 
-function TutorialNudge({ id, onWatch, onClose }: { id: TutorialId; onWatch: () => void; onClose: () => void }) {
+function TutorialNudge({ onWatch, onClose }: { onWatch: () => void; onClose: () => void }) {
   const t = useT();
   const agentEnabled = useAgentUi();
   const { lang } = useLang();
   return (
     // Téléphone : carte compacte en haut de l'écran, pour ne jamais recouvrir la zone de saisie (en bas).
     <div data-tuto-nudge className={cx("fixed right-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-[60] flex w-[min(360px,calc(100vw-1.5rem))] items-center gap-3 rounded-2xl border border-line bg-card p-2.5 shadow-soft lg:right-5 lg:top-auto lg:w-[min(360px,calc(100vw-2.5rem))] lg:items-start lg:p-4", agentEnabled ? "lg:bottom-24" : "lg:bottom-5")}>
-      <span className="hidden size-9 shrink-0 place-items-center rounded-xl bg-signal-soft text-signal lg:grid"><GraduationCap className="size-5" aria-hidden /></span>
+      <span className="hidden size-9 shrink-0 place-items-center rounded-xl bg-signal-soft text-signal lg:grid"><BookOpenText className="size-5" aria-hidden /></span>
       <div className="flex min-w-0 flex-1 items-center gap-2 lg:block">
-        <p className="min-w-0 flex-1 text-sm font-semibold">{t("Première visite ?", "First time here?")}<span className="font-normal text-muted lg:hidden"> {TUTORIALS[id].aRefilmer ? t("Le guide de cet écran.", "The guide to this screen.") : t("Le tutoriel en vidéo.", "The video tutorial.")}</span></p>
-        <p className="mt-0.5 hidden text-sm text-muted lg:block">{TUTORIALS[id].aRefilmer ? t("L'essentiel de cet écran, en quelques lignes.", "The essentials of this screen, in a few lines.") : t(`Le tutoriel « ${TUTORIALS[id].title.fr} » montre l'essentiel en vidéo.`, `The "${TUTORIALS[id].title.en}" tutorial shows the essentials on video.`)}</p>
-        <button type="button" onClick={onWatch} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-signal px-4 text-sm font-semibold text-signal-ink lg:mt-2.5"><PlayCircle className="size-4" aria-hidden /> {TUTORIALS[id].aRefilmer ? t("Lire", "Read") : t("Regarder", "Watch")}</button>
+        <p className="min-w-0 flex-1 text-sm font-semibold">{t("Première visite ?", "First time here?")}<span className="font-normal text-muted lg:hidden"> {t("Chaque écran a son guide.", "Every screen has its guide.")}</span></p>
+        <p className="mt-0.5 hidden text-sm text-muted lg:block">{t("Chaque écran a son guide : l'essentiel en quelques lignes, toujours en haut de la page.", "Every screen has its guide: the essentials in a few lines, always at the top of the page.")}</p>
+        <button type="button" onClick={onWatch} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-signal px-4 text-sm font-semibold text-signal-ink lg:mt-2.5"><BookOpenText className="size-4" aria-hidden /> {t("Lire", "Read")}</button>
       </div>
       <button type="button" onClick={onClose} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Masquer", "Dismiss")} lang={lang}><X className="size-4" /></button>
     </div>
   );
 }
 
-/** Lecteur : vidéo, étapes cliquables (guide écrit), questions fréquentes et autres tutoriels. */
+/** Le guide d'un onglet : ses étapes (avec la vidéo quand elle est à jour), ce qui bloque, et les guides des autres onglets. */
 export function TutorialPlayer({ id, business, onPick, onClose }: { id: TutorialId; business?: "products" | "services"; onPick: (id: TutorialId) => void; onClose: () => void }) {
   const t = useT();
   const { lang } = useLang();
   const L = lang === "en" ? "en" : "fr";
-  const def = TUTORIALS[id];
+  const def = guide(id);
   const video = useRef<HTMLVideoElement>(null);
   const [timing, setTiming] = useState<TutorialTiming | null>(null);
   const [unplayable, setUnplayable] = useState(false);
   const [now, setNow] = useState(0);
-  const ecrit = !!def.aRefilmer;
+  const ecrit = !def.filme;
   useEffect(() => {
     setTiming(null); setUnplayable(false); setNow(0);
     if (ecrit) return;
@@ -124,10 +126,11 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
     v.currentTime = timing.steps[i];
     void v.play().catch(() => {});
   };
-  // Les autres tutoriels utiles à ce type de projet.
-  const others = TUTORIAL_IDS.filter((x) => x !== id && TUTORIALS[x].steps.length && (business === "services" ? x !== "produit" && x !== "boutique" : tutorialBusiness(x) === "products"));
+  // Les guides des onglets que ce projet a vraiment.
+  const projet = useOptionalProject()?.data, menu = { business, direction: projet?.theme?.direction, contactModes: contactModesOf(projet?.services), contenus: projet?.contenus };
+  const others = TUTORIAL_IDS.filter((x) => x !== id && (business === "services" ? x !== "produit" && x !== "boutique" : x !== "activite" && x !== "site") && spaceVisible(tutorialTab(x), menu));
   return (
-    <Modal open onClose={onClose} title={`${t("Tutoriel", "Tutorial")} · ${def.title[L]}`} xl>
+    <Modal open onClose={onClose} title={`${t("Guide", "Guide")} · ${def.title[L]}`} {...(ecrit ? { wide: true } : { xl: true })}>
       <p className="-mt-2 mb-4 text-sm text-muted">{def.summary[L]}</p>
       {/* Vidéo et étapes côte à côte, toujours visibles ensemble : la colonne des étapes a la hauteur de la vidéo et défile seule
           (elle suit l'étape en cours) ; sur téléphone, la vidéo reste en haut pendant qu'on fait défiler les étapes. */}
@@ -178,10 +181,10 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
       ) : null}
       {others.length > 0 && (
         <div className="mt-6 border-t border-line pt-5">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-muted">{t("Les autres tutoriels", "Other tutorials")}</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-muted">{t("Les autres guides", "Other guides")}</p>
           <div className="flex flex-wrap gap-2">
             {others.map((x) => (
-              <button key={x} type="button" onClick={() => onPick(x)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink"><PlayCircle className="size-3.5 text-signal" aria-hidden /> {TUTORIALS[x].title[L]}</button>
+              <button key={x} type="button" onClick={() => onPick(x)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink">{guide(x).title[L]}</button>
             ))}
           </div>
         </div>

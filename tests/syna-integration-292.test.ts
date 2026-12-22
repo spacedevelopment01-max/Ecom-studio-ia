@@ -51,6 +51,7 @@ describe("recette #301 : l'aperçu du site n'est jamais recréé quand SINA s'ou
     // Changer de format recharge volontairement la page à la bonne largeur (désignation initialisée pour ce format) :
     // sans cela, une page chargée en largeur téléphone puis agrandie ne répondait plus à « Désigner » (CI #299, B1).
     // `maj` : la fiche de l'entreprise ou une retouche enregistrée vient de changer, l'aperçu le montre tout de suite ; jamais l'ouverture de SINA.
-    expect(tab).toContain('key={`${versionId ?? ""}:${device}:${maj}`}');
+    expect(tab).toContain('const cleApercu = `${versionId ?? ""}:${device}:${maj}`');
+    expect(tab).toContain("<iframe ref={iframe} key={cleApercu}");
   });
 });

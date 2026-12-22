@@ -1,14 +1,14 @@
-/** Tutoriel vidéo d'un onglet du studio : textes affichés (sous-titres de la vidéo et guide écrit). */
+/** Le guide d'un onglet du Studio. Une vidéo peut l'accompagner (`filme`) ; elle ne se montre que si elle montre l'écran d'aujourd'hui. */
 export type Bi = { fr: string; en: string };
 export type TutorialDef = {
-  /** Titre court (« Onglet Boutique »). */
+  /** Le nom de l'onglet. */
   title: Bi;
   /** Une phrase : à quoi sert l'onglet. */
   summary: Bi;
-  /** Étapes dans l'ordre de la vidéo : chaque texte est le sous-titre affiché pendant l'étape (une ou deux phrases). */
+  /** Les étapes, dans l'ordre où on s'en sert (une ou deux phrases chacune ; ce sont aussi les sous-titres d'une vidéo). */
   steps: Bi[];
-  /** La vidéo ne montre plus l'écran d'aujourd'hui : seul le guide écrit est montré, en attendant de la refilmer. */
-  aRefilmer?: boolean;
-  /** En cas de blocage : questions fréquentes propres à l'onglet. */
+  /** Une vidéo à jour existe dans public/tutorials. Celles qui y sont encore montrent un ancien Studio : aucune n'est proposée. */
+  filme?: boolean;
+  /** Ce qui bloque le plus souvent. */
   faq?: { q: Bi; a: Bi }[];
 };

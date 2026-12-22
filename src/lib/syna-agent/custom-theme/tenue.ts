@@ -512,16 +512,23 @@ export function withoutExampleProducts(html: string, real: string[] = []): strin
   return out;
 }
 
-/** Une prestation du client (profil des services) : son nom, sa durée, son prix. */
-export type TenuePrestation = { name: string; duration: string | null; price: string | null };
+/** Une prestation du client (profil des services) : son nom, ses mots, sa durée, son prix. `surDevis` : il fait des devis. */
+export type TenuePrestation = { name: string; duration: string | null; price: string | null; description?: string | null; surDevis?: boolean };
+/**
+ * La durée et le prix sont facultatifs (22 décembre 2026) : l'onglet « Activité » dit qu'ils ne s'affichent que s'il les donne, et le
+ * site écrivait « Durée : À compléter », ce qui empêchait un plombier de le mettre en ligne. Sans durée, ses mots à lui prennent la
+ * place ; sans prix, « Sur devis » s'il fait des devis, sinon rien.
+ */
+export const detailDePrestation = (p: TenuePrestation): string => (p.duration ? `Durée : ${p.duration}` : p.description?.trim() || "");
+export const prixDePrestation = (p: TenuePrestation): string => p.price || (p.surDevis ? "Sur devis" : "");
 /**
  * Pose les vraies prestations du client dans une liste à tenue (« data-tn-prestations », lignes d'une liste
- * « tn-liste-p ») : le nom, la durée, le prix ; ce que le client n'a pas donné reste « [À compléter] ». Sans prestation
- * connue, la section garde ses lignes d'exemple, annoncées comme telles.
+ * « tn-liste-p ») : le nom, la durée ou ses mots, le prix. Sans prestation connue, la section garde ses lignes d'exemple,
+ * annoncées comme telles.
  */
 export function withTenuePrestations(html: string, list: TenuePrestation[]): string {
   if (!list.length || !/\sdata-tn-prestations\b/.test(html)) return html;
-  const row = (p: TenuePrestation) => `<li><b>${esc(p.name)}</b><span>Durée : ${p.duration ? esc(p.duration) : "[À compléter]"}</span><i>${p.price ? esc(p.price) : "[À compléter : prix]"}</i></li>`;
+  const row = (p: TenuePrestation) => { const d = detailDePrestation(p), prix = prixDePrestation(p); return `<li><b>${esc(p.name)}</b>${d ? `<span>${esc(d)}</span>` : ""}${prix ? `<i>${esc(prix)}</i>` : ""}</li>`; };
   // Une seule liste : toutes les prestations ; plusieurs listes (rubriques d'une carte) : la première les reçoit, les autres restent écrites.
   let done = false;
   return markMissing(html.replace(/(<ul class="tn-liste-p"[^>]*>)[\s\S]*?(<\/ul>)/g, (m, a: string, b: string) => { if (done) return m; done = true; return `${a}${list.slice(0, 40).map(row).join("")}${b}`; }));

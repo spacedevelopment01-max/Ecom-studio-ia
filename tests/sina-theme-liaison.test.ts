@@ -100,11 +100,13 @@ describe("thème sur mesure : une fiche par produit, les prestations, la rupture
     expect(() => S.applyStructure({ ...t, pages: [t.pages[0]] }, [{ op: "product_pages", products }])).toThrow(/aucune fiche produit/);
   });
 
-  it("les prestations du client remplacent les lignes d'exemple ; ce qu'il n'a pas donné reste à compléter", () => {
+  it("les prestations du client remplacent les lignes d'exemple ; la durée et le prix ne s'affichent que s'il les donne", () => {
     const html = '<section class="tn tn-prestations" data-tn-prestations><h2>Nos prestations</h2><ul class="tn-liste-p"><li><b>Exemple</b><span>Durée : [À compléter]</span><i>[À compléter : prix]</i></li></ul></section>';
-    const out = N.withTenuePrestations(html, [{ name: "Coupe & brushing", duration: "45 min", price: "38 €" }, { name: "Couleur", duration: null, price: null }]);
+    const out = N.withTenuePrestations(html, [{ name: "Coupe & brushing", duration: "45 min", price: "38 €" }, { name: "Couleur", duration: null, price: null }, { name: "Mariage", duration: null, price: null, description: "Chez vous, le matin même", surDevis: true }]);
     expect(out).toContain('<li><b>Coupe &amp; brushing</b><span>Durée : 45 min</span><i>38 €</i></li>');
-    expect(out).toContain('<li><b>Couleur</b><span>Durée : <mark class="tn-manque">À compléter</mark></span><i><mark class="tn-manque">À compléter : prix</mark></i></li>');
+    // Rien d'inventé, et rien « à compléter » : l'onglet Activité promet que la durée et le prix sont facultatifs.
+    expect(out).toContain("<li><b>Couleur</b></li>");
+    expect(out).toContain("<li><b>Mariage</b><span>Chez vous, le matin même</span><i>Sur devis</i></li>");
     expect(out).not.toContain("Exemple");
     expect(N.withTenuePrestations(html, [])).toBe(html); // sans prestation connue : l'exemple, annoncé comme tel
     expect(N.withTenuePrestations("<section class=\"tn tn-autre\"><ul class=\"tn-liste-p\"><li>x</li></ul></section>", [{ name: "A", duration: null, price: null }])).toContain("<li>x</li>");

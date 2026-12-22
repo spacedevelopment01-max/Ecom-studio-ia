@@ -10,10 +10,11 @@ import { L } from "../../i18n-server";
 import { withContenus } from "../../contenus";
 import { currentTheme, type Project } from "../../projects";
 import { sitesDomain } from "../../sites/host-match";
-import { bookingBlockers, contentBlockers, contentPagesWithReasons, publishBlockers, PublishBlocked, publishSite, renderSite, restorePublication, siteFreshness, unpublishSite } from "../../sites/publish";
+import { mettreLeSiteEnLigne, siteEnLigneAJour } from "../../sites/a-jour";
+import { bookingBlockers, contentBlockers, contentPagesWithReasons, publishBlockers, renderSite, restorePublication, unpublishSite } from "../../sites/publish";
 import { adressePubliqueDuSite, livePublication, publications } from "../../sites/store";
 import type { ThemeSpec } from "../../theme/spec";
-import { avantLaMiseEnLigne, etatDuSite, preparerLaMiseEnLigne } from "../custom-theme/edition";
+import { avantLaMiseEnLigne, versionPreparee } from "../custom-theme/edition";
 import { loadCustomTheme } from "../custom-theme/theme";
 import type { AgentTool, ToolContext, ToolResult } from "../types";
 import { project } from "./common";
@@ -28,7 +29,7 @@ async function manques(p: Project): Promise<string[]> {
   if (sien) {
     const m = avantLaMiseEnLigne(p.id).bloquants;
     // Retouché depuis la dernière préparation : la version publiée sera refaite à partir de lui, ses pages ne sont pas encore là.
-    if (m.length || !etatDuSite(p.id)?.prepare?.aJour) return m;
+    if (m.length || !versionPreparee(p.id)?.aJour) return m;
   }
   const cur = currentTheme(p.id);
   if (!cur) return [];
@@ -38,16 +39,16 @@ async function manques(p: Project): Promise<string[]> {
 const RESOUDRE = "Règle-les avec lui un par un, le plus simple d'abord : une information se demande en une question puis s'enregistre (activity.company pour l'entreprise, services.profile pour ses horaires et sa zone) et se pose partout ; un texte du site se corrige avec custom.edit ; une photo d'exemple se remplace par la sienne. N'invente jamais une information pour débloquer.";
 
 async function etat(p: Project): Promise<ToolResult> {
-  const ouvert = !!sitesDomain(), live = livePublication(p.id), f = siteFreshness(p.id), adresse = adressePubliqueDuSite(p.id), m = await manques(p);
+  const ouvert = !!sitesDomain(), live = livePublication(p.id), f = siteEnLigneAJour(p.id), adresse = adressePubliqueDuSite(p.id), m = await manques(p);
   const versions = publications(p.id).filter((x) => !(x as { purged_at?: number | null }).purged_at).slice(0, 6).map((x) => ({ version: x.number, le: new Date(x.created_at).toISOString().slice(0, 10), enLigne: x.id === live?.id }));
   return {
     ok: true,
     summary: live
-      ? f.upToDate ? L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, à jour.`, `Your site is online${adresse ? `: ${adresse}` : ""}, up to date.`) : L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, mais le public ne voit pas encore tes derniers changements.`, `Your site is online${adresse ? `: ${adresse}` : ""}, but the public doesn't see your latest changes yet.`)
+      ? f.aJour ? L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, à jour.`, `Your site is online${adresse ? `: ${adresse}` : ""}, up to date.`) : L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, mais le public ne voit pas encore tes derniers changements.`, `Your site is online${adresse ? `: ${adresse}` : ""}, but the public doesn't see your latest changes yet.`)
       : m.length ? L(`Ton site n'est pas encore en ligne : ${m.length} chose(s) (manque|manquent) avant.`, `Your site isn't online yet: ${m.length} thing(s) (is|are) missing first.`) : L("Ton site n'est pas encore en ligne, et rien ne manque.", "Your site isn't online yet, and nothing is missing."),
     data: { ...(ouvert ? {} : { adresseDesSites: "pas encore ouverte" }), ...(m.length ? { manque: m.slice(0, 40) } : {}), ...(versions.length ? { versions } : {}) },
     hint: [
-      m.length ? RESOUDRE : live && f.upToDate ? "" : ouvert ? "Propose-lui de le publier maintenant ; il décide (action:\"publier\", une carte lui demande son accord)." : "",
+      m.length ? RESOUDRE : live && f.aJour ? "" : ouvert ? "Propose-lui de le publier maintenant ; il décide (action:\"publier\", une carte lui demande son accord)." : "",
       ouvert ? "" : "L'adresse publique des sites n'est pas encore ouverte dans ce Studio : dis-le simplement, son site est gardé et partira dès qu'elle l'est.",
     ].filter(Boolean).join(" "),
   };
@@ -77,12 +78,9 @@ const miseEnLigneTool: AgentTool<Args> = {
       restorePublication(p.id, voulue.id, ctx.user.id);
       return { ok: true, summary: L(`La version ${voulue.number} de ton site est de nouveau en ligne.`, `Version ${voulue.number} of your site is online again.`), changes: [{ module: "site", object: L("site", "site"), summary: L(`version ${voulue.number} remise en ligne`, `version ${voulue.number} put back online`), verified: livePublication(p.id)?.id === voulue.id }] };
     }
-    // Un site monté par SINA : la version publiée est refaite à partir de ce qu'il voit aujourd'hui.
-    if (sien && !etatDuSite(p.id)?.prepare?.aJour) {
-      const r = preparerLaMiseEnLigne(p.id, sien.rev);
-      if (!r.ok) return bloque(r.bloquants);
-    }
-    try { await publishSite(p.id, ctx.user.id); } catch (e) { if (e instanceof PublishBlocked) return bloque(e.reasons); throw e; }
+    // La version publiée est refaite à partir de ce qu'il voit aujourd'hui : son site, et les informations de son projet.
+    const manque = await mettreLeSiteEnLigne(p.id, ctx.user.id);
+    if (manque.length) return bloque(manque);
     const adresse = adressePubliqueDuSite(p.id), live = livePublication(p.id);
     return {
       ok: true, summary: L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}.`, `Your site is online${adresse ? `: ${adresse}` : ""}.`), data: { adresse, version: live?.number },

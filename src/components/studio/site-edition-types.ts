@@ -5,7 +5,7 @@ export type LienMenu = { label: string; to: string; grand?: boolean; children?: 
 export type EtatDuSite = {
   rev: number; services: boolean; pages: { key: string; label: string; obligatoire: boolean; sections: SectionVue[] }[]; autour: SectionVue[]; menu: LienMenu[];
   destinations: { vers: string; label: string }[]; palette: string[]; versions: { rev: number; le: number; quoi: string | null }[]; annuler: boolean; retablir: boolean;
-  actuelle: { le: number; quoi: string | null }; prepare: { rev: number; versionId: string; numero: number; aJour: boolean } | null;
+  actuelle: { le: number; quoi: string | null }; prepare: { rev: number; versionId: string; numero: number; aJour: boolean; /** Le site a été retouché depuis ; sinon, c'est une information du projet qui a changé. */ retouche?: boolean } | null;
 };
 export type Element = { champs: { i: number; valeur: string }[]; lien: string | null; bouton: boolean; photo: string | null; couleur: string | null; fond: string | null } | { origine: "catalogue" | "coordonnees" | "site"; phrase: string };
 export type Agir = (action: string, extra?: Record<string, unknown>) => Promise<{ rev: number; dit: string; uid?: string; page?: string } | null>;

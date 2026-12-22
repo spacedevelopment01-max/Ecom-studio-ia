@@ -18,10 +18,10 @@ describe("incitations et aperçu plein écran", () => {
     expect(read("src/components/billing-client.tsx")).toContain('className="plan-sparkle ');
   });
 
-  it("bandeau Découverte : rendu basique annoncé, lien vers les forfaits ; message technique seulement avec un forfait", () => {
+  it("projet sans forfait : ses informations restent, ce qu'un forfait apporte, lien vers les forfaits ; « SINA n'est pas disponible » seulement avec un forfait", () => {
     const src = read("src/components/studio/common.tsx");
-    expect(src).toContain("le résultat reste très simple");
-    expect(src).toContain("the result stays very simple");
+    expect(src).toContain("Vos informations restent enregistrées. Avec un forfait, SINA crée votre marque");
+    expect(src).toContain("Your information stays saved. With a plan, SINA creates your brand");
     expect(src).toMatch(/href="\/studio\/compte#forfaits" className="plan-sparkle/);
     // Message technique seulement avec un forfait — celui du PROJET (un abonnement = un projet).
     expect(src).toContain('const plan = "plan" in data ? data.plan : billing?.plan;');

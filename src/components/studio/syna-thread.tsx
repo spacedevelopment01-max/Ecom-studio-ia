@@ -35,6 +35,7 @@ import { stepLabel } from "./journey-labels";
 import { PHRASE_PLANCHE_INCOMPLETE, plancheDuBouton } from "@/lib/syna-agent/choix-planche";
 import { pourSinaSeule } from "@/lib/syna-agent/phrase-d-outil";
 import { aLEcran } from "./a-l-ecran";
+import { ACompleter, choisirLePassage, crochetsDe } from "./a-completer";
 import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCarte } from "@/lib/syna-agent/choix-esquisses";
 
 type Msg = { id: string; seq: number; role: "user" | "assistant" | "tool" | "event"; runId: string | null; content: any; createdAt: number };
@@ -608,6 +609,8 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const fmt = (n: number | null | undefined) => n == null ? "—" : formatPct(n, lang);
   const [v, setV] = useState<View | null>(null);
   const [delegate, setDelegate] = useState(false);
+  /** Les endroits à remplir de la demande prête qu'il vient de choisir. */
+  const [trous, setTrous] = useState<string[]>([]);
   const [discussion, setDiscussion] = useState(false);
   const [text, setText] = useState(""), [files, setFiles] = useState<{ id: string; name: string; kind: string }[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [budgetEdit, setBudgetEdit] = useState<string | null>(null);
@@ -641,10 +644,14 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   }
   useEffect(() => {
     if (!proposed || !ready || text.trim() || files.length || busy) return;
+    const trous = crochetsDe(proposed.text);
     setText(proposed.text);
+    setTrous(trous);
     offer(null);
     const field = composer.current?.querySelector("textarea");
     if (field) field.focus();
+    // Une demande prête à compléter : le premier endroit est déjà sélectionné, il tape par-dessus.
+    if (trous[0]) requestAnimationFrame(() => choisirLePassage(composer.current?.querySelector("textarea"), trous[0]));
   }, [proposed, ready, text, files.length, busy, offer]);
 
   const load = useCallback(async () => {
@@ -918,6 +925,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           {affichage.undo && <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => { affichage.undo!(); setAffichage(null); }}>{t("Annuler", "Undo")}</button>}
           {affichage.options?.map((o) => <button key={o.command} type="button" className="rounded-full border border-line bg-card px-3 py-1 text-ink transition hover:border-ink" onClick={() => setAffichage(commande(o.command))}>{o.label}</button>)}
         </div>}
+        {!!trous.length && !!text.trim() && <ACompleter texte={text} attendus={trous} champ={() => composer.current?.querySelector("textarea")} />}
         {v.natif && !!projectId && !!items.length && !!onglet && onglet !== "pilote" && !working && !pending && !text.trim() && !files.length && !(derniere?.kind === "assistant" && derniere.m.content.question?.choices?.length) && <SinaIci idees={idees} disabled={busy} onSend={(m) => send(m)} />}
         {v.natif && <SinaSaisie value={text} onChange={setText} onSend={() => (v.mission?.resumable && text.trim() ? missionAction("resume") : send())} onStop={stop} onFiles={attach} onRemove={(id) => setFiles((x) => x.filter((y) => y.id !== id))} files={files} busy={busy} working={working} compact={compact} />}
         {!v.natif && <>

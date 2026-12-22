@@ -7,6 +7,7 @@
  * Même règle que pour SINA : rien d'autre que l'élément visé ne bouge, aucun code ne s'ajoute, et ce qui vient de ses
  * données (prix, nom d'un produit, téléphone) se change là où elles vivent, jamais dans une copie.
  */
+import { createHash } from "node:crypto";
 import { Parser } from "htmlparser2";
 import { z } from "zod";
 import { HttpError } from "../../auth";
@@ -377,10 +378,28 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
 
 // ---------------------------------------------------------------- l'atelier du client : ce que l'écran lit d'un coup
 
+/**
+ * Ce que le site contient aujourd'hui : ses sections ET ce qu'elles prennent dans le projet (téléphone, horaires, plats, prix, mentions
+ * légales, agenda ouvert…). La version préparée fige tout cela : un numéro changé dans « Activité » la rend dépassée, même quand le site
+ * lui-même n'a pas été retouché. Sans cette empreinte, la mise en ligne repartait avec l'ancienne information.
+ */
+export function empreinteDuSite(projectId: string): string {
+  const { spec: x } = customThemeExport(projectId);
+  return createHash("sha256").update(JSON.stringify([x.groups, x.templates, x.customSections, x.settings, x.store.pages, (x.store as { collections?: unknown }).collections ?? null])).digest("hex");
+}
+type Prepare = { rev: number; versionId: string; numero: number; empreinte?: string };
+/** La version préparée dit-elle encore vrai ? `retouche` : le site a été retouché depuis ; sinon, c'est une information du projet qui a changé. */
+export function versionPreparee(projectId: string): (Prepare & { aJour: boolean; retouche: boolean }) | null {
+  const t = loadCustomTheme(projectId), prepare = t && garde<Prepare>(projectId, PREPARE);
+  if (!t || !prepare) return null;
+  const retouche = prepare.rev !== t.rev;
+  return { ...prepare, retouche, aJour: !retouche && prepare.empreinte === empreinteDuSite(projectId) };
+}
+
 export function etatDuSite(projectId: string) {
   const t = loadCustomTheme(projectId);
   if (!t) return null;
-  const p = loadProject(projectId), prepare = garde<{ rev: number; versionId: string; numero: number }>(projectId, PREPARE), hist = customThemeHistory(projectId);
+  const p = loadProject(projectId), prepare = versionPreparee(projectId), hist = customThemeHistory(projectId);
   return {
     rev: t.rev, services: p.business === "services",
     pages: t.pages.map((pg) => ({ key: pg.key, label: pg.label, obligatoire: pageObligatoire(t, projectId, pg.key), sections: pg.sections.map((s) => sectionVue(t, s.uid)!) })),
@@ -388,7 +407,7 @@ export function etatDuSite(projectId: string) {
     menu: t.menu ?? [], destinations: destinations(t, projectId),
     palette: [...new Set(Object.values(p.brand?.palette ?? {}).filter((c): c is string => typeof c === "string" && COULEUR.test(c)))],
     versions: hist.map((v) => ({ rev: v.rev, le: v.at, quoi: v.motif ?? null })).reverse(), annuler: hist.length > 0, retablir: annulees(projectId, t.rev).length > 0,
-    actuelle: { le: t.at, quoi: t.motif ?? null }, prepare: prepare ? { ...prepare, aJour: prepare.rev === t.rev } : null,
+    actuelle: { le: t.at, quoi: t.motif ?? null }, prepare: prepare && { rev: prepare.rev, versionId: prepare.versionId, numero: prepare.numero, aJour: prepare.aJour, retouche: prepare.retouche },
   };
 }
 function destinations(t: CustomTheme, projectId: string): { vers: string; label: string }[] {
@@ -408,6 +427,7 @@ export function preparerLaMiseEnLigne(projectId: string, rev: number) {
   if (t.rev !== rev) throw new HttpError(409, L("Votre site vient de changer. Regardez l'aperçu, puis recommencez.", "Your site just changed. Check the preview, then try again."), "site_change");
   const r = installCustomTheme(projectId, { activate: true });
   if (!r.ok) return { ok: false as const, bloquants: [...new Set(r.blocking)] };
-  noter(projectId, PREPARE, { rev: t.rev, versionId: r.versionId, numero: r.number });
+  // Relue après l'installation : le site prêt sert alors de base, comme il servira de base à la prochaine lecture.
+  noter(projectId, PREPARE, { rev: t.rev, versionId: r.versionId, numero: r.number, empreinte: empreinteDuSite(projectId) } satisfies Prepare);
   return { ok: true as const, versionId: r.versionId, numero: r.number, aSavoir: r.notes };
 }

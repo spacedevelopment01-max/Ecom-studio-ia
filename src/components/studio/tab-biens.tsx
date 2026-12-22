@@ -11,6 +11,7 @@ import { cloneElement, useEffect, useId, useState, type ReactElement, type React
 import { Archive, ArrowDown, ArrowUp, Eye, ImagePlus, KeyRound, Map as MapIcon, Plus, Save, Send, Trash2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
+import { SiteAJour } from "./site-a-jour";
 import { useProject } from "./project-context";
 import { MediaPicker, type AssetView } from "./common";
 import { lignesMentions, ligneHonoraires, mentionsManquantes, type MentionsBien } from "@/lib/biens-mentions";
@@ -60,8 +61,6 @@ export default function TabBiens() {
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState(""), [vue, setVue] = useState("tous"), [limite, setLimite] = useState(PAR_PAGE), [busy, setBusy] = useState<string | null>(null);
   const biens = data?.biens ?? [];
-  // Site hébergé par le studio (#234) : ce qui change ici n'apparaît en ligne qu'après une nouvelle publication.
-  const { data: site, reload: reloadSite } = useApi<{ live: { number: number } | null; freshness: { upToDate: boolean; changedBiens: number } }>(`/api/projects/${id}/site-publication`);
   const versionId = project?.theme?.versionId ?? null;
   const preview = (b: Bien) => (versionId ? `/preview/${id}/v/${versionId}/pages/bien/${b.handle}${["published", "sold", "rented"].includes(b.status) ? "" : `?es_bien=${b.id}`}` : null);
 
@@ -69,12 +68,12 @@ export default function TabBiens() {
     const ids = biens.filter((x) => x.status !== "archived").map((x) => x.id); const i = ids.indexOf(b.id), j = i + dir;
     if (j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
-    try { await api(`/api/projects/${id}/biens/ordre`, { body: { ids } }); reload(); reloadSite(); } catch (e) { toast("bad", (e as Error).message); }
+    try { await api(`/api/projects/${id}/biens/ordre`, { body: { ids } }); reload(); } catch (e) { toast("bad", (e as Error).message); }
   };
   const setStatus = async (b: Bien, status: Status) => {
     if (busy) return;
     setBusy(b.id);
-    try { await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status } }); toast("ok", t(`« ${b.data.title || b.ref} » : ${STATUS[status].fr.toLowerCase()}.`, `“${b.data.title || b.ref}”: ${STATUS[status].en.toLowerCase()}.`)); reload(); reloadSite(); }
+    try { await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status } }); toast("ok", t(`« ${b.data.title || b.ref} » : ${STATUS[status].fr.toLowerCase()}.`, `“${b.data.title || b.ref}”: ${STATUS[status].en.toLowerCase()}.`)); reload(); }
     catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); }
   };
 
@@ -85,7 +84,7 @@ export default function TabBiens() {
     try {
       for (const b of l) await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status: "archived" } });
       toast("ok", l.length > 1 ? t(`${l.length} exemples archivés : il ne reste que vos biens.`, `${l.length} examples archived: only your own properties remain.`) : t("Exemple archivé : il ne reste que vos biens.", "Example archived: only your own properties remain."));
-    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); reload(); reloadSite(); }
+    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); reload(); }
   };
 
   if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
@@ -104,12 +103,7 @@ export default function TabBiens() {
 
   return (
     <div className="mx-auto max-w-6xl" data-tab-biens>
-      {site?.live && !site.freshness.upToDate && (
-        <p className="mb-4 rounded-xl bg-warn-soft p-3 text-sm" data-biens-pending>
-          {t("Votre site en ligne ne montre pas encore vos derniers changements : publiez-le à nouveau.", "Your live site doesn't show your latest changes yet: publish it again.")}
-          {" "}<a className="font-medium underline" href={`/studio/${id}/boutique`}>{t("Aller à mon site", "Go to my site")}</a>
-        </p>
-      )}
+      <SiteAJour suit={data} />
       <Card className="mb-5 grid gap-3 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 max-w-xl flex-1 basis-64">
@@ -173,7 +167,7 @@ export default function TabBiens() {
       </div>
 
       <AddBien open={adding} onClose={() => setAdding(false)} onCreated={(b) => { setAdding(false); reload(); setEditing(b); }} />
-      {editing && <EditBien key={editing.id} bien={editing} onClose={() => setEditing(null)} onSaved={(b) => { reload(); reloadSite(); setEditing(b); }} preview={preview(editing)} />}
+      {editing && <EditBien key={editing.id} bien={editing} onClose={() => setEditing(null)} onSaved={(b) => { reload(); setEditing(b); }} preview={preview(editing)} />}
     </div>
   );
 }

@@ -276,7 +276,7 @@ describe("thème unique, métiers : les vraies données du client d'essai", () =
     const out = sp(D.withTenueRdvSteps(html("tn-rdv-complet"), PRESTATIONS, EQUIPE));
     expect((/data-tn-prestations-options>([\s\S]*?)<\/div>/.exec(out)![1].match(/<label>/g) ?? []).length).toBe(4);
     expect(out).toContain('<label><input type="radio" name="prestation" value="Coupe et coiffage" checked><span><b>Coupe et coiffage</b><small>Durée : 45 min</small><em>38 €</em></span></label>');
-    expect(out).toContain('<label><input type="radio" name="prestation" value="Balayage"><span><b>Balayage</b><small>Durée : <mark class="tn-manque">À compléter</mark></small><em><mark class="tn-manque">À compléter : prix</mark></em></span></label>');
+    expect(out).toContain('<label><input type="radio" name="prestation" value="Balayage"><span><b>Balayage</b></span></label>'); // ni durée ni prix donnés : rien à leur place
     expect(out).toContain('data-tn-equipe-options><label><input type="radio" name="avec" value="Sans préférence" checked><span><b>Sans préférence</b><small>La première personne disponible</small></span></label><label><input type="radio" name="avec" value="Maëlle"><span><b>Maëlle</b><small>Coupe et couleur</small></span></label><label><input type="radio" name="avec" value="Théo">');
     // Sans équipe donnée : aucun prénom n'est inventé.
     const sans = D.withTenueRdvSteps(html("tn-rdv-complet"), PRESTATIONS, []);

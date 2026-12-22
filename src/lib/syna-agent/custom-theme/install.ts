@@ -25,6 +25,7 @@ import { storeProducts } from "../../theme/store-products";
 import type { ThemeSpec } from "../../theme/spec";
 import { validateCustomSection, validateSpec } from "../../theme/ops";
 import { linkMap, priceNotes, tenuePrestations, titleWeight } from "./render";
+import { prixDePrestation } from "./tenue";
 import { allSections, loadCustomTheme } from "./theme";
 import { tenueMetiers, tenueVitrine } from "./tenue-data";
 import { indicateurRemises, offreDepuisOffres, type OffreBoutique, type PreuveRemises } from "./remises";
@@ -101,6 +102,9 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   // attendre ses photos et n'invente jamais le produit ; le site n'est « prêt à partir » qu'une fois ses photos importées).
   const sansPhoto = products.filter((x) => !x.data.images.some((i) => !!i.assetId)).map((x) => x.data.title);
   if (sansPhoto.length) problems.push({ level: "bloquant", text: `${lignePhotosAImporter(sansPhoto)} (dans le fil avec le trombone, ou dans l'onglet Produits ; elles prennent leur place toutes seules)` });
+  // Un prix n'est jamais obligatoire ni inventé, mais c'est ce qu'un visiteur cherche d'abord : dit avant la mise en ligne.
+  const sansPrix = business === "services" ? tenuePrestations(projectId).filter((x) => !prixDePrestation(x)).map((x) => `« ${x.name} »`) : [];
+  if (sansPrix.length) problems.push({ level: "à savoir", text: `${sansPrix.length > 1 ? "Ces prestations n'ont" : "Cette prestation n'a"} pas de prix : ${sansPrix.slice(0, 5).join(", ")}${sansPrix.length > 5 ? ` et ${sansPrix.length - 5} de plus` : ""}. Un prix, même « à partir de », est ce que les visiteurs cherchent en premier ; il s'écrit dans l'onglet Activité.` });
   // Vente d'alcool : l'âge demandé à l'entrée et le message sanitaire, obligatoires (22 décembre 2026, règle 27).
   const alcool = products.filter((x) => estAlcoolise(x.data));
   if (alcool.length && !allSections(t).some((x) => x.s.id === "tn-age")) problems.push({ level: "bloquant", text: `tu vends de l'alcool (${alcool.slice(0, 3).map((x) => `« ${x.data.title} »`).join(", ")}) : ajoute la pièce « Demande d'âge et message sanitaire » à tout le site` });

@@ -9,7 +9,8 @@ import { HttpError } from "@/lib/auth";
 import { L } from "@/lib/i18n-server";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { customDomainsEnabled, sitesDomain } from "@/lib/sites/host-match";
-import { bookingBlockers, contentBlockers, contentPagesWithReasons, publishBlockers, publishSite, renderSite, restorePublication, siteFreshness, unpublishSite, PublishBlocked } from "@/lib/sites/publish";
+import { bookingBlockers, contentBlockers, contentPagesWithReasons, publishBlockers, renderSite, restorePublication, siteFreshness, unpublishSite, PublishBlocked } from "@/lib/sites/publish";
+import { mettreLeSiteEnLigne, siteEnLigneAJour } from "@/lib/sites/a-jour";
 import { sitePolicies, updatePolicy } from "@/lib/sites/policies";
 import { currentTheme } from "@/lib/projects";
 import { withContenus } from "@/lib/contenus";
@@ -31,8 +32,8 @@ function overview(projectId: string) {
     sitesDomain: sitesDomain(),
     customDomainsServed: customDomainsEnabled(),
     live: live ? { id: live.id, number: live.number, origin: live.origin, createdAt: live.created_at, pages: live.pages } : null,
-    // Le site en ligne n'affiche pas encore les derniers changements (thème ou contenus métier) : republier.
-    freshness: siteFreshness(projectId),
+    // Le site en ligne n'affiche pas encore les derniers changements (site, contenus métier, coordonnées, horaires) : republier.
+    freshness: { ...siteFreshness(projectId), upToDate: siteEnLigneAJour(projectId).aJour },
     publications: (ensureMaintenanceTables(), publications(projectId)).map((p) => ({ id: p.id, number: p.number, createdAt: p.created_at, pages: p.pages, bytes: p.bytes, themeVersionId: p.theme_version_id, live: p.id === live?.id, purged: !!p.purged_at })),
     storage: { used: storageUsed(projectId), limit: STORAGE_LIMIT_BYTES, keep: KEEP_PUBLICATIONS },
     history: history(projectId),
@@ -95,7 +96,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   }
   try {
     if (b.action === "policy") updatePolicy(p.id, b.handle, b.title, b.text);
-    if (b.action === "publish") await publishSite(p.id, user.id);
+    if (b.action === "publish") { const manque = await mettreLeSiteEnLigne(p.id, user.id); if (manque.length) throw new PublishBlocked(manque); }
     if (b.action === "restore") restorePublication(p.id, b.publicationId, user.id);
     if (b.action === "unpublish") unpublishSite(p.id, user.id);
     if (b.action === "address") setStudioAddress(p.id, b.slug.trim().toLowerCase());

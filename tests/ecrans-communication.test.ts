@@ -12,7 +12,7 @@ describe("Écrans de la communication", () => {
   it("les guides décrivent l'écran d'aujourd'hui, sans promesse d'envoi automatique", () => {
     for (const id of ["publications", "calendrier", "connexions", "fichiers"] as const) {
       const g = TUTORIALS[id], tout = JSON.stringify(g);
-      expect(g.aRefilmer).toBe(true); // la vidéo montre l'ancien écran : le guide écrit la remplace
+      expect("filme" in g).toBe(false); // la vidéo montre l'ancien écran : le guide écrit la remplace
       expect(tout).not.toMatch(/Non configuré|Reconnecter|Valider et programmer|partent à l'heure|Rechercher partout/);
     }
     expect(JSON.stringify(TUTORIALS.publications)).toContain("C'est publié");

@@ -109,7 +109,7 @@
   .syna-ui .ss-tool-nombre { display: inline; }
 }
 @container (max-width: 940px) {
-  .syna-ui .ss-tools .tuto-blink > span { display: none; }
+  .syna-ui .ss-tools .tuto-bouton > span { display: none; }
   .syna-ui .ss-modeswitch button[aria-pressed="true"] { display: none; }
   .syna-ui .ss-tools { gap: 6px; }
 }

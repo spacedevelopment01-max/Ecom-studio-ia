@@ -1,0 +1,29 @@
+/**
+ * LE SITE EN LIGNE DIT-IL ENCORE VRAI ? (22 décembre 2026). Ce qui est en ligne est figé : un plat marqué « plus disponible », un horaire
+ * changé, un bien vendu ne s'y voient qu'après une nouvelle mise en ligne. Un seul endroit le sait et le règle d'un geste, pour les
+ * onglets (Carte, Biens, Réalisations, Activité, Rendez-vous, Gestion) comme pour SINA. Aucune IA, aucune dépense.
+ */
+import { loadCustomTheme } from "../syna-agent/custom-theme/theme";
+import { preparerLaMiseEnLigne, versionPreparee } from "../syna-agent/custom-theme/edition";
+import { publishSite, PublishBlocked, siteFreshness } from "./publish";
+import { livePublication } from "./store";
+
+export type EtatEnLigne = { /** Des visiteurs peuvent le voir. */ enLigne: boolean; /** Ils voient tout ce qu'il a changé. */ aJour: boolean; /** Son site a aussi été retouché : ces retouches partiront avec. */ retouches: boolean };
+
+export function siteEnLigneAJour(projectId: string): EtatEnLigne {
+  if (!livePublication(projectId)) return { enLigne: false, aJour: true, retouches: false };
+  const f = siteFreshness(projectId), prep = versionPreparee(projectId), sien = !!loadCustomTheme(projectId);
+  // Un site monté par SINA n'est à jour que si la version préparée dit vrai ET si c'est elle qui est en ligne.
+  return { enLigne: true, aJour: f.upToDate && (!sien || !!prep?.aJour), retouches: f.themeChanged || !!prep?.retouche || (sien && !prep) };
+}
+
+/** Met en ligne son site tel qu'il est aujourd'hui. Rend ce qui l'empêche ; vide : c'est en ligne. */
+export async function mettreLeSiteEnLigne(projectId: string, userId: string): Promise<string[]> {
+  const sien = loadCustomTheme(projectId);
+  if (sien && !versionPreparee(projectId)?.aJour) {
+    const r = preparerLaMiseEnLigne(projectId, sien.rev);
+    if (!r.ok) return r.bloquants;
+  }
+  try { await publishSite(projectId, userId); } catch (e) { if (e instanceof PublishBlocked) return e.reasons; throw e; }
+  return [];
+}

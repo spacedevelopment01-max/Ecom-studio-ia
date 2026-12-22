@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Calculator, Inbox, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
 import { Button, Spinner, useApi, api, useToast, cx } from "../ui";
 import { useProject } from "./project-context";
+import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
 import type { Action, Brouillon, Fiche, Gestion } from "@/lib/gestion/modele";
 import Marges from "./gestion/marges";
@@ -158,7 +159,10 @@ function GestionProjet({ id }: { id: string }) {
                   modifier={modifier}
                 />
               ) : v === "entreprise" ? (
-                <FicheEntreprise {...props} />
+                <>
+                  <SiteAJour suit={g} />
+                  <FicheEntreprise {...props} />
+                </>
               ) : (
                 <Contacts
                   {...props}

@@ -1,250 +1,120 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Heart, Search, Sparkles, Save, Trash2, ArrowRight } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, Input, Select, Textarea, useApi, useToast } from "../ui";
+/**
+ * « Demandes prêtes » (réécrit le 22 décembre 2026) : ce qu'il peut demander à SINA, en vraies phrases, rangées par ce qu'il veut faire,
+ * déjà écrites avec le nom de sa marque et de son produit. Un appui l'écrit dans la conversation ; il complète, il envoie. Il peut en
+ * garder, en changer une à sa façon, et la retrouver dans « Mes demandes ». Aucune IA ici, rien ne part tout seul.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Copy, Heart, Pencil, Search } from "lucide-react";
+import { api, Button, Card, cx, Input, Select, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
-import { useT } from "../i18n";
-import { ContentLangPicker, useContentLang } from "./content-lang";
+import { useLang, useT } from "../i18n";
+import { TABS, tabLabel } from "./shell";
+import type { DemandeAffichee } from "@/lib/demandes-du-projet";
 
-type P = { id: string; sector: string; sectorLabel: string; category: string; categoryLabel: string; group: string; target: string; title: string; body: string; mine?: boolean; context?: string; objective?: string };
-type Data = { prompts: P[]; favorites: string[]; sectors: { id: string; label: string }[]; categories: { id: string; label: string; group: string }[] };
-
-/** L'onglet où le résultat d'une demande se retrouve. */
-const TARGET_TAB: Record<string, string> = { produit: "produit", marque: "marque", boutique: "boutique", images: "images", videos: "videos", social: "publications", publicites: "publicites", calendrier: "calendrier" };
-/** Variables du projet encore vides : où les compléter. */
-const MISSING_WHERE: Record<string, [string, string]> = {
-  cible: ["clients visés (onglet Marque)", "target customers (Brand tab)"],
-  ton: ["ton de la marque (onglet Marque)", "brand tone (Brand tab)"],
-  palette: ["palette (onglet Marque)", "palette (Brand tab)"],
-  faits: ["informations confirmées (onglet Produit ou Activité)", "confirmed information (Product or Business tab)"],
-  medias: ["photos (onglet Fichiers)", "photos (Files tab)"],
-  lien: ["adresse du site publié", "published site address"],
-  objectifs: ["objectifs (à écrire dans la demande)", "goals (write them in the request)"],
-};
-const TARGET_LABEL: Record<string, string> = { produit: "Produit", marque: "Marque", boutique: "Site", images: "Images", videos: "Vidéos", social: "Publications", publicites: "Publicités", calendrier: "Calendrier" };
-const TARGET_LABEL_EN: Record<string, string> = { produit: "Product", marque: "Brand", boutique: "Website", images: "Images", videos: "Videos", social: "Posts", publicites: "Ads", calendrier: "Calendar" };
+type Vue = { demandes: DemandeAffichee[]; groupes: { id: string; nom: string }[]; favorites: string[] };
+const plat = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 export default function TabPrompts() {
   const { id, data: project } = useProject();
-  const toast = useToast();
-  const t = useT();
-  const cl = useContentLang();
-  const targetLabel = (k: string) => t(TARGET_LABEL[k], TARGET_LABEL_EN[k]);
-  const { data, error: listError, reload } = useApi<Data>("/api/prompts");
-  const [q, setQ] = useState("");
-  const [sector, setSector] = useState(project?.product.sector ?? "");
-  // Le projet se charge parfois après l'onglet : le filtre prend alors son secteur (une seule fois, sans écraser un choix).
-  const sectorInit = useRef(!!project?.product.sector);
-  useEffect(() => {
-    if (sectorInit.current || !project?.product.sector) return;
-    sectorInit.current = true;
-    setSector(project.product.sector);
-  }, [project?.product.sector]);
-  const [cat, setCat] = useState("");
-  const [only, setOnly] = useState<"" | "fav" | "mine">("");
-  const [sel, setSel] = useState<P | null>(null);
-  const [text, setText] = useState("");
-  const [filled, setFilled] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [missing, setMissing] = useState<string[]>([]);
-  const [nom, setNom] = useState<string | null>(null);
-  const { offer } = useAgentPanel();
-  const sina = useAgentUi();
-  const fav = new Set(data?.favorites ?? []);
-  const results = useMemo(() => {
-    const words = q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/).filter(Boolean);
-    return (data?.prompts ?? []).filter((p) => {
-      if (sector && p.sector !== sector && !p.mine) return false;
-      if (cat && p.category !== cat) return false;
-      if (only === "fav" && !fav.has(p.id)) return false;
-      if (only === "mine" && !p.mine) return false;
-      if (!words.length) return true;
-      const hay = `${p.title} ${p.body} ${p.categoryLabel} ${p.sectorLabel}`.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-      return words.every((w) => hay.includes(w));
-    });
-  }, [data, q, sector, cat, only, fav]);
-  const open = (p: P) => {
-    setSel(p);
-    setText(p.body);
-    setFilled(false);
-    setMissing([]);
-    setNom(null);
-    // Le client lit tout de suite sa demande avec son projet, jamais un repère entre accolades (gratuit, sans IA).
-    const tour = ++ouverture.current;
-    api<{ body: string; missing: string[] }>(`/api/projects/${id}/prompt-fill`, { body: { body: p.body }, lang: cl.lang })
-      .then((r) => { if (tour !== ouverture.current) return; setText((x) => (x === p.body ? r.body : x)); setFilled(true); setMissing(r.missing ?? []); })
-      .catch(() => {});
-    // Sur un écran étroit, la demande ouverte est sous la liste : on y amène le client.
-    requestAnimationFrame(() => { const haut = fiche.current?.getBoundingClientRect().top ?? 0; if (haut < 0 || haut > window.innerHeight * 0.6) fiche.current?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  const t = useT(), { lang } = useLang(), toast = useToast();
+  const { data, error, reload } = useApi<Vue>(`/api/projects/${id}/demandes-pretes`);
+  const { offer } = useAgentPanel(), sina = useAgentUi();
+  const [q, setQ] = useState(""), [groupe, setGroupe] = useState(""), [ouverte, setOuverte] = useState<string | null>(null);
+  const aimees = useMemo(() => new Set(data?.favorites ?? []), [data?.favorites]);
+  const svc = project?.business === "services";
+  const nomOnglet = (o: string) => { const x = TABS.find((y) => y.id === o); return x ? tabLabel(x, lang, project?.business) : ""; };
+  const vues = useMemo(() => {
+    const mots = plat(q).split(/\s+/).filter(Boolean);
+    return (data?.demandes ?? []).filter((d) => (!groupe || (groupe === "aimees" ? aimees.has(d.id) : d.groupe === groupe)) && mots.every((m) => plat(`${d.titre} ${d.texte}`).includes(m)));
+  }, [data, q, groupe, aimees]);
+  // « Mes favorites » vidées : on revient à tout, jamais une page vide.
+  useEffect(() => { if (groupe === "aimees" && data && !aimees.size) setGroupe(""); }, [groupe, data, aimees]);
+
+  const copier = async (texte: string) => {
+    try { await navigator.clipboard.writeText(texte); toast("ok", t("Demande copiée.", "Request copied.")); }
+    catch { toast("bad", t("Copie impossible ici : sélectionnez le texte et copiez-le.", "Couldn't copy here: select the text and copy it.")); }
   };
-  const ouverture = useRef(0);
-  const fiche = useRef<HTMLDivElement>(null);
-  const fill = async () => {
-    if (!sel) return;
-    setBusy(true);
-    try {
-      const r = await api<{ body: string; missing: string[] }>(`/api/projects/${id}/prompt-fill`, { body: { body: text }, lang: cl.lang });
-      setText(r.body);
-      setFilled(true);
-      setMissing(r.missing ?? []);
-      toast("ok", t("Demande complétée avec votre projet.", "Request completed with your project."));
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  const ecrire = (texte: string) => {
+    if (!sina) return void copier(texte);
+    offer({ projectId: id, text: texte });
+    toast("ok", texte.includes("[") ? t("Votre demande est dans la conversation : complétez-la, puis envoyez-la.", "Your request is in the conversation: fill it in, then send it.") : t("Votre demande est dans la conversation : relisez-la, puis envoyez-la.", "Your request is in the conversation: read it over, then send it."));
   };
-  /** La demande, complétée avec le projet, est posée dans la conversation : le client la relit et l'envoie lui-même. */
-  const envoyer = async () => {
-    if (!sel) return;
-    setBusy(true);
-    try {
-      const body = filled && !text.includes("{{") ? text : (await api<{ body: string }>(`/api/projects/${id}/prompt-fill`, { body: { body: text }, lang: cl.lang })).body;
-      offer({ projectId: id, text: body });
-      toast("ok", t("Votre demande est écrite dans la conversation : relisez-la, puis envoyez-la.", "Your request is in the conversation: read it over, then send it."));
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  const aimer = async (d: DemandeAffichee) => {
+    try { await api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "PATCH", body: { favorite: !aimees.has(d.id) } }); reload(); }
+    catch (e) { toast("bad", (e as Error).message); }
   };
-  const favori = async () => {
-    if (!sel) return;
-    try {
-      await api(`/api/prompts/${encodeURIComponent(sel.id)}`, { method: "PATCH", body: { favorite: !fav.has(sel.id) } });
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
-  };
-  const copier = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("ok", t("Demande copiée.", "Request copied."));
-    } catch {
-      toast("bad", t("Copie impossible ici : sélectionnez le texte et copiez-le.", "Couldn't copy here: select the text and copy it."));
-    }
-  };
-  const enregistrer = async () => {
-    const title = nom?.trim();
-    if (!sel || !title || busy) return;
-    setBusy(true);
-    try {
-      if (sel.mine) await api(`/api/prompts/${encodeURIComponent(sel.id)}`, { method: "PATCH", body: { title, body: text } });
-      else await api("/api/prompts", { body: { title, sector: sel.sector, category: sel.category, target: sel.target, body: text, basedOn: sel.id } });
-      toast("ok", t("Enregistrée dans « Mes demandes ».", "Saved to “My requests”."));
-      setNom(null);
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const supprimer = async () => {
-    if (!sel || !window.confirm(t(`Supprimer « ${sel.title} » ?`, `Delete “${sel.title}”?`))) return;
-    try {
-      await api(`/api/prompts/${encodeURIComponent(sel.id)}`, { method: "DELETE" });
-      setSel(null);
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
-  };
+
+  const filtres = [{ id: "", nom: t("Tout", "All") }, ...(aimees.size ? [{ id: "aimees", nom: t("Mes favorites", "My favorites") }] : []), ...(data?.groupes ?? [])];
+  const groupesVus = (data?.groupes ?? []).map((g) => ({ ...g, demandes: vues.filter((d) => d.groupe === g.id) })).filter((g) => g.demandes.length);
   return (
-    <div className="@container mx-auto grid max-w-7xl gap-5" data-demandes>
-    <p className="max-w-3xl text-sm text-ink-2">{t("Pas sûr de ce que vous pouvez demander à SINA ? Prenez une demande déjà écrite pour votre métier : le Studio y met le nom de votre marque et de vos produits, vous la relisez, et SINA s'en occupe.", "Not sure what you can ask SINA? Pick a request already written for your trade: the Studio adds your brand and product names, you read it over, and SINA takes care of it.")}</p>
-    <div className="grid gap-6 @[56rem]:grid-cols-[1fr_1.1fr]">
-      <div>
-        <div className="grid gap-2 pb-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Rechercher une demande…", "Search requests…")} className="pl-10" aria-label={t("Rechercher", "Search")} />
-          </div>
-          <div className="grid gap-2 @[34rem]:grid-cols-3">
-            <Select value={sector} onChange={(e) => setSector(e.target.value)} aria-label={t("Secteur", "Sector")}>
-              <option value="">{t("Tous les secteurs", "All sectors")}</option>
-              {data?.sectors.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </Select>
-            <Select value={cat} onChange={(e) => setCat(e.target.value)} aria-label={t("Type de tâche", "Task type")}>
-              <option value="">{t("Toutes les tâches", "All tasks")}</option>
-              {data?.categories.map((c) => <option key={c.id} value={c.id}>{c.group} · {c.label}</option>)}
-            </Select>
-            <Select value={only} onChange={(e) => setOnly(e.target.value as any)} aria-label={t("Filtre", "Filter")}>
-              <option value="">{t("Toutes les demandes", "All requests")}</option>
-              <option value="fav">{t("Mes favorites", "My favorites")}</option>
-              <option value="mine">{t("Mes demandes", "My requests")}</option>
-            </Select>
-          </div>
-          <p className="text-xs text-muted">{data ? t(`${results.length} ${results.length > 1 ? "demandes" : "demande"}`, `${results.length} request${results.length === 1 ? "" : "s"}`) : listError ? t("Les demandes n'ont pas pu s'afficher. Rechargez la page.", "Requests couldn't be shown. Reload the page.") : t("Les demandes arrivent…", "Loading requests…")}</p>
+    <div className="@container mx-auto grid max-w-5xl gap-5" data-demandes>
+      <p className="max-w-3xl text-sm text-ink-2">{t("Vous ne savez pas quoi demander à SINA ? Choisissez une phrase : elle est déjà écrite pour vous. Vous complétez ce qui est entre crochets, vous l'envoyez, elle s'en occupe.", "Not sure what to ask SINA? Pick a sentence: it's already written for you. Fill in what's in brackets, send it, and she takes care of it.")}</p>
+      <div className="grid gap-3">
+        <div className="relative max-w-xl">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher : prix, photo, avis…", "Search: price, photo, review…")} className="pl-10" aria-label={t("Chercher une demande", "Search requests")} />
         </div>
-        <ul className="grid gap-2 @[56rem]:max-h-[70vh] @[56rem]:overflow-y-auto @[56rem]:pr-1">
-          {data && results.length === 0 && <li className="rounded-2xl border border-line p-5 text-sm">{only === "mine" ? t("Vous n'avez pas encore enregistré de demande. Ouvrez-en une, changez-la à votre goût, puis « Garder ma version ».", "You haven't saved any request yet. Open one, change it as you like, then “Keep my version”.") : t("Aucune demande ne correspond.", "No matching request.")} <button type="button" className="underline underline-offset-2" onClick={() => { setQ(""); setSector(""); setCat(""); setOnly(""); }}>{t("Tout afficher", "Show all")}</button></li>}
-          {results.slice(0, 80).map((p) => (
-            <li key={p.id}>
-              <button type="button" aria-pressed={sel?.id === p.id} onClick={() => open(p)} className={cx("w-full rounded-2xl border p-4 text-left transition", sel?.id === p.id ? "border-ink bg-card" : "border-line bg-card hover:border-ink")}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-medium">{p.title}</p>
-                  {fav.has(p.id) && <Heart className="size-4 shrink-0 fill-signal text-signal" />}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Badge>{targetLabel(p.target)}</Badge>
-                  <Badge tone="neutral">{p.sectorLabel}</Badge>
-                  {p.mine && <Badge tone="signal">{t("à vous", "yours")}</Badge>}
-                </div>
-              </button>
-            </li>
-          ))}
-          {results.length > 80 && <li className="py-3 text-center text-xs text-muted">{t(`Affinez la recherche pour voir les ${results.length - 80} autres.`, `Refine your search to see the other ${results.length - 80}.`)}</li>}
-        </ul>
+        <Select value={groupe} onChange={(e) => setGroupe(e.target.value)} aria-label={t("Ce que vous voulez faire", "What you want to do")} className="@[40rem]:hidden">
+          {filtres.map((g) => <option key={g.id} value={g.id}>{g.id ? g.nom : t("Tout ce que vous pouvez demander", "Everything you can ask")}</option>)}
+        </Select>
+        <div className="hidden flex-wrap gap-2 @[40rem]:flex" role="group" aria-label={t("Ce que vous voulez faire", "What you want to do")}>
+          {filtres.map((g) => <button key={g.id} type="button" aria-pressed={groupe === g.id} onClick={() => setGroupe(g.id)} className={cx("rounded-full border px-3.5 py-1.5 text-sm transition", groupe === g.id ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}>{g.nom}</button>)}
+        </div>
       </div>
-      <div ref={fiche} className="min-w-0 scroll-mt-32">
-        {sel ? (
-          <Card className="flex h-full flex-col p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-xl font-semibold">{sel.title}</h2>
-                <p className="mt-1 text-xs text-muted">{sel.sectorLabel} · {sel.categoryLabel}</p>
-                <p className="mt-2 text-sm text-ink-2">{t("Le résultat se retrouve dans", "The result lands in")} <a className="underline underline-offset-2" href={`/studio/${id}/${TARGET_TAB[sel.target] ?? "boutique"}`}>{targetLabel(sel.target)}</a>.</p>
-              </div>
-              <button
-                type="button"
-                onClick={favori}
-                className="grid size-10 shrink-0 place-items-center rounded-full border border-line"
-                aria-label={fav.has(sel.id) ? t("Retirer des favoris", "Remove from favorites") : t("Ajouter aux favoris", "Add to favorites")}
-                aria-pressed={fav.has(sel.id)}
-              >
-                <Heart className={cx("size-4", fav.has(sel.id) && "fill-signal text-signal")} />
-              </button>
-            </div>
-            <Textarea value={text} onChange={(e) => setText(e.target.value)} className="mt-4 min-h-[300px] flex-1 text-sm leading-relaxed" aria-label={t("Texte de la demande", "Request text")} />
-            {filled && !text.includes("{{") && <p className="mt-2 text-xs text-ok">{t("Complétée avec vos produits, votre marque et vos images.", "Completed with your products, brand and images.")}</p>}
-            {filled && missing.length > 0 && (
-              <p className="mt-1 text-xs text-warn">{t("Encore vide dans votre projet (laissé entre crochets) : ", "Still empty in your project (left in brackets): ")}{missing.map((k) => (MISSING_WHERE[k] ? t(MISSING_WHERE[k][0], MISSING_WHERE[k][1]) : k)).join(", ")}.</p>
-            )}
-            <ContentLangPicker {...cl} className="mt-3" />
-            <div className="mt-4 flex flex-wrap gap-2">
-              {sina && <Button variant="signal" icon={<ArrowRight className="size-4" />} onClick={envoyer} loading={busy} disabled={busy || !text.trim()} data-demande-sina>{t("Écrire à SINA", "Write to SINA")}</Button>}
-              <Button variant="secondary" icon={<Sparkles className="size-4" />} onClick={fill} disabled={busy || (filled && !text.includes("{{"))}>{t("Compléter avec mon projet", "Complete with my project")}</Button>
-              <Button variant="ghost" icon={<Copy className="size-4" />} onClick={copier}>{t("Copier", "Copy")}</Button>
-              <Button variant="ghost" icon={<Save className="size-4" />} onClick={() => setNom(sel.mine ? sel.title : `${sel.title} ${t("(ma version)", "(my version)")}`)}>{t("Garder ma version", "Keep my version")}</Button>
-              {sel.mine && <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={supprimer}>{t("Supprimer", "Delete")}</Button>}
-            </div>
-            {nom !== null && (
-              <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void enregistrer(); }}>
-                <Input autoFocus value={nom} maxLength={120} onChange={(e) => setNom(e.target.value)} aria-label={t("Nom de votre demande", "Name of your request")} className="min-w-0 flex-1" />
-                <Button type="submit" size="sm" disabled={busy || !nom.trim()}>{t("Enregistrer", "Save")}</Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setNom(null)}>{t("Annuler", "Cancel")}</Button>
-              </form>
-            )}
-            <p className="mt-3 text-xs text-muted">{t("Rien ne part tout seul : la demande s'écrit dans la conversation, vous l'envoyez. Si SINA doit créer quelque chose, elle annonce d'abord sa part de votre budget IA du mois.", "Nothing is sent by itself: the request is written in the conversation and you send it. If SINA needs to create something, she first tells you its share of your monthly AI budget.")}</p>
-          </Card>
-        ) : (
-          <Empty title={t("Choisissez une demande", "Choose a request")} icon={<Sparkles className="size-5" />}>{t("Elle s'ouvre ici : vous la relisez, vous la changez si vous voulez, puis vous l'écrivez à SINA.", "It opens here: read it, change it if you like, then write it to SINA.")}</Empty>
-        )}
-      </div>
-    </div>
+      {!data && !error && <div className="grid gap-2" aria-busy="true" aria-label={t("Les demandes arrivent…", "Loading requests…")}>{[0, 1, 2, 3].map((x) => <div key={x} className="h-20 animate-pulse rounded-3xl bg-panel" />)}</div>}
+      {error && !data && <p role="alert" className="text-sm text-bad">{t("Les demandes n'ont pas pu s'afficher. Rechargez la page.", "Requests couldn't be shown. Reload the page.")}</p>}
+      {data && !vues.length && <p className="rounded-2xl border border-line bg-card p-5 text-sm">{t("Aucune phrase toute prête pour ça. Demandez-le à SINA avec vos mots : elle comprend.", "No ready-made sentence for that. Ask SINA in your own words: she understands.")} {!!q.trim() && sina && <button type="button" className="underline underline-offset-2" onClick={() => ecrire(q.trim())}>{t("L'écrire à SINA", "Write it to SINA")}</button>}</p>}
+      {groupesVus.map((g) => (
+        <section key={g.id} className="grid gap-2" aria-labelledby={`demandes-${g.id}`} data-demandes-groupe={g.id}>
+          <h2 id={`demandes-${g.id}`} className="mt-2 font-display text-lg font-semibold">{g.nom}</h2>
+          <ul className="grid gap-2">
+            {g.demandes.map((d) => <li key={d.id}>
+              <Card className={cx("p-0", d.attend && "bg-transparent")}>
+                <div className="flex items-stretch">
+                  <button type="button" onClick={() => ecrire(d.texte)} className="group min-w-0 flex-1 rounded-l-[inherit] p-4 text-left" data-demande={d.id}>
+                    <span className="flex items-center gap-2 font-medium">{d.titre}<ArrowRight className="size-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden /></span>
+                    <span className="mt-1 line-clamp-4 block text-sm text-ink-2 [overflow-wrap:anywhere]">{d.texte}</span>
+                    {d.attend && <span className="mt-2 block text-xs text-muted">{d.attend === "marque" ? t("Dès que votre marque sera choisie.", "As soon as your brand is chosen.") : svc ? t("Dès que votre site sera créé.", "As soon as your website is created.") : t("Dès que votre boutique sera créée.", "As soon as your store is created.")}</span>}
+                    {!d.attend && !!nomOnglet(d.onglet) && d.onglet !== "pilote" && d.onglet !== "prompts" && <span className="mt-2 block text-xs text-muted">{t(`Le résultat arrive dans l'onglet ${nomOnglet(d.onglet)}.`, `The result lands in the ${nomOnglet(d.onglet)} tab.`)}</span>}
+                  </button>
+                  <div className="flex shrink-0 flex-col gap-1 p-2">
+                    <button type="button" onClick={() => aimer(d)} aria-pressed={aimees.has(d.id)} aria-label={aimees.has(d.id) ? t(`Retirer « ${d.titre} » des favorites`, `Remove “${d.titre}” from favorites`) : t(`Garder « ${d.titre} » dans les favorites`, `Keep “${d.titre}” in favorites`)} className="grid size-9 place-items-center rounded-full hover:bg-panel"><Heart className={cx("size-4", aimees.has(d.id) ? "fill-signal text-signal" : "text-muted")} /></button>
+                    <button type="button" onClick={() => setOuverte(ouverte === d.id ? null : d.id)} aria-expanded={ouverte === d.id} aria-label={t(`Écrire « ${d.titre} » à ma façon`, `Write “${d.titre}” my way`)} className="grid size-9 place-items-center rounded-full hover:bg-panel"><Pencil className="size-4 text-muted" /></button>
+                  </div>
+                </div>
+                {ouverte === d.id && <MaVersion d={d} onEcrire={ecrire} onCopier={copier} onFini={() => { setOuverte(null); reload(); }} />}
+              </Card>
+            </li>)}
+          </ul>
+        </section>
+      ))}
+      {data && <p className="text-xs text-muted">{t("Rien ne part tout seul : c'est vous qui envoyez. Si SINA doit créer quelque chose, elle annonce d'abord sa part de votre budget d'IA du mois.", "Nothing is sent by itself: you do the sending. If SINA needs to create something, she first tells you its share of your monthly AI budget.")}</p>}
     </div>
   );
+}
+
+/** Sa version à lui : il la change, l'envoie, la copie, ou la garde dans « Mes demandes ». */
+function MaVersion({ d, onEcrire, onCopier, onFini }: { d: DemandeAffichee; onEcrire: (texte: string) => void; onCopier: (texte: string) => void; onFini: () => void }) {
+  const t = useT(), toast = useToast();
+  const [titre, setTitre] = useState(d.titre), [texte, setTexte] = useState(d.texte), [busy, setBusy] = useState(false);
+  const agir = async (f: () => Promise<unknown>, dit: string) => {
+    setBusy(true);
+    try { await f(); toast("ok", dit); onFini(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+  };
+  const garder = () => agir(() => d.mienne
+    ? api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "PATCH", body: { title: titre.trim(), body: texte } })
+    : api("/api/prompts", { body: { title: titre.trim(), sector: "", category: d.groupe, target: d.onglet, body: texte, basedOn: d.id } }), t("Gardée dans « Mes demandes ».", "Kept in “My requests”."));
+  const supprimer = () => window.confirm(t(`Supprimer « ${d.titre} » ?`, `Delete “${d.titre}”?`)) && agir(() => api(`/api/prompts/${encodeURIComponent(d.id)}`, { method: "DELETE" }), t("Demande supprimée.", "Request deleted."));
+  return <form className="grid gap-3 border-t border-line p-4" onSubmit={(e) => { e.preventDefault(); void garder(); }} data-ma-version>
+    <label className="grid gap-1.5 text-sm font-medium">{t("Son nom", "Its name")}<Input value={titre} maxLength={120} onChange={(e) => setTitre(e.target.value)} /></label>
+    <label className="grid gap-1.5 text-sm font-medium">{t("Votre demande", "Your request")}<Textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={5} maxLength={8000} /></label>
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="signal" icon={<ArrowRight className="size-4" />} disabled={busy || !texte.trim()} onClick={() => onEcrire(texte)}>{t("Écrire à SINA", "Write to SINA")}</Button>
+      <Button type="submit" variant="secondary" disabled={busy || titre.trim().length < 2 || texte.trim().length < 10}>{t("Garder ma version", "Keep my version")}</Button>
+      <Button type="button" variant="ghost" icon={<Copy className="size-4" />} onClick={() => onCopier(texte)}>{t("Copier", "Copy")}</Button>
+      {d.mienne && <Button type="button" variant="danger" disabled={busy} onClick={supprimer}>{t("Supprimer", "Delete")}</Button>}
+    </div>
+  </form>;
 }

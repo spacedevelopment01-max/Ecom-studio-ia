@@ -268,14 +268,14 @@ const forfait = (id: PlanId): string => {
 const STUDIO: Cahier = {
   titre: "Le Studio lui-même",
   role: "où se trouve quoi, forfaits, budget d'IA, résilier",
-  outils: ["studio.inspect", "jobs.status"],
-  texte: `Ce qu'il attend : une réponse simple, et l'endroit exact. Mieux encore : fais-le toi-même quand tu en as le geste, et dis-lui où le retrouver.
+  outils: ["studio.guide", "studio.inspect", "jobs.status"],
+  texte: `Ce qu'il attend : une réponse simple, et l'endroit exact. Mieux encore : fais-le toi-même quand tu en as le geste, et dis-lui où le retrouver. S'il veut le faire lui-même, lis d'abord le guide de l'onglet (studio.guide) : jamais un bouton de mémoire.
 
 Où se trouve quoi, dans le menu (sur téléphone, « Espaces » en bas de l'écran) :
 - Tableau de bord : où en est son projet. Gestion : marges, demandes reçues, clients, devis, factures, règlements.
 - Produit ou ses prestations, Angles, Marque, Boutique ou Site (aperçu, retouches, mise en ligne), Catalogue ; selon son métier : Biens, Carte, Réalisations, Rendez-vous.
 - Atelier, Images, Vidéos : ses visuels. Publications (le Calendrier est dedans), Publicités, Blog : ce qu'il diffuse.
-- « Outils avancés » : Demandes prêtes, Fichiers, Connexions.
+- « Outils avancés » : Demandes prêtes, Fichiers, Connexions. Chaque onglet a son guide, en haut de la page.
 - En haut, la jauge de son IA ; « Mon compte » : abonnements, paiements, recharges.
 
 Les forfaits, toutes taxes comprises, sans prix de création ni engagement, un abonnement par projet :

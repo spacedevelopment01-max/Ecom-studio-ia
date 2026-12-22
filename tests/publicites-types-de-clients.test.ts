@@ -24,7 +24,7 @@ describe("Publicités : un type de client par publicité, budget conseillé, tit
   const { localAdStrategy } = await import("@/lib/engine/ads");
   const { clientTypesOf } = await import("@/lib/syna-agent/angles");
   const { adsCount } = await import("@/lib/syna-agent/tools/steps-late");
-  const tutorial = (await import("@/lib/tutorials/publicites")).default;
+  const tutorial = (await import("@/lib/tutorials")).TUTORIALS.publicites;
   const { IMAGE_FIXTURES, seedImageFixture } = await import("./image-v2-fixtures");
   const { mockAdDeps } = await import("./ads-v2-mock");
   const { grantProjectPlan } = await import("./communication-choice-fixture");
@@ -145,11 +145,12 @@ describe("Publicités : un type de client par publicité, budget conseillé, tit
     expect(s.audiences.map((a) => a.name)).toEqual(["Les parents pressés", "Les grands-parents", "Ciblage large"]);
   });
 
-  it("le tutoriel des publicités tutoie le client (plus aucun « vous »)", () => {
+  it("le guide des publicités vouvoie le client, comme tout le Studio (SINA seule tutoie), et ne promet rien", () => {
     const fr = [tutorial.summary.fr, ...tutorial.steps.map((x) => x.fr), ...(tutorial.faq ?? []).flatMap((x) => [x.q.fr, x.a.fr])].join(" ");
-    expect(fr).not.toMatch(/\b(vous|votre|vos)\b|\b(Donnez|Choisissez|Décrivez|Relisez|Importez|Remplacez|réglez|cochez|enregistrez)\b/);
-    expect(fr).toMatch(/\btes\b|\bta\b|\bton\b|\btoi\b/);
+    expect(fr).not.toMatch(/\btu\b|\bton\b|\btes\b|\btoi\b/i);
+    expect(fr).toMatch(/Le Studio ne dépense jamais rien à votre place/);
   });
+
 
   it("le marqueur : utm_source, utm_medium, utm_campaign et utm_content ajoutés par le code, sans rien écraser", () => {
     const l = lienAvecMarqueur("https://atelier-rive.example/produits/serum?couleur=rose", { reseau: "meta_feed", campagne: "Publicités 2026-11", contenu: "Les parents pressés" })!;

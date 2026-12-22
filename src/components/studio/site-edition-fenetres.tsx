@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Check, Eye, Pencil, Plus, RotateCcw, Trash2, Wand2 
 import { api, Badge, Button, cx, formatDate, Input, Modal, Select, Spinner, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
+import { vouvoyer } from "./vouvoyer";
 import { ExportModal } from "./export-modal";
 import { isPlatform } from "./platform-picker";
 import type { Agir, EtatDuSite, LienMenu } from "./site-edition-types";
@@ -122,7 +123,6 @@ function ApercuSection({ src, titre }: { src: string; titre: string }) {
 }
 
 /** Ces phrases sont celles de SINA, qui tutoie ; l'écran, lui, dit « vous ». */
-const vouvoyer = (x: string) => [[/\b(tes|vos)\b/g, "vos"], [/\b(ton|ta)\b/g, "votre"], [/\bTu vends\b/g, "Vous vendez"], [/\btu vends\b/g, "vous vendez"], [/\bDonne-moi\b/g, "Indiquez"], [/\bajoute\b/g, "ajoutez"], [/\bretire\b/g, "retirez"], [/\btoi\b/g, "vous"], [/ : à compléter : /g, " : il manque "], [/dans le fil avec le trombone, ou dans l'onglet Produits/g, "dans l'onglet Catalogue"]].reduce((s, [a, b]) => s.replace(a as RegExp, b as string), x).replace(/^./, (c) => c.toUpperCase());
 
 export function FenetreEnLigne({ open, onClose, projectId, etat, relire, aller }: { open: boolean; onClose: () => void; projectId: string; etat: EtatDuSite; relire: () => void; aller: (page: string) => void }) {
   const t = useT(), toast = useToast(), { data: projet } = useProject();
@@ -153,6 +153,7 @@ export function FenetreEnLigne({ open, onClose, projectId, etat, relire, aller }
         </> : <>
           <p className="flex items-start gap-2 rounded-xl bg-ok-soft p-3 text-sm text-ok"><Check className="mt-0.5 size-4 shrink-0" /> {t("Rien ne manque : chaque page a ses textes et ses photos.", "Nothing is missing: every page has its text and photos.")}</p>
           {data.aSavoir.length > 0 && <details className="rounded-xl border border-line p-3 text-sm"><summary className="cursor-pointer font-medium">{t(`Bon à savoir (${data.aSavoir.length})`, `Good to know (${data.aSavoir.length})`)}</summary><ul className="mt-2 grid list-disc gap-1.5 pl-5 text-muted">{data.aSavoir.map((x) => <li key={x}>{vouvoyer(x)}</li>)}</ul></details>}
+          {!pret && !!etat.prepare && !etat.prepare.retouche && <p className="text-sm" data-ct-info-changee>{t("Une information de votre projet a changé depuis la dernière préparation : un horaire, un prix, une adresse… Le site prêt la reprendra.", "Some of your project's information has changed since the last preparation: opening hours, a price, an address… The ready site will pick it up.")}</p>}
           {!pret ? <div className="grid gap-2"><Button className="justify-self-start" loading={occupe} onClick={() => void preparer()} data-ct-preparer>{t("Ce site me va : le préparer", "I'm happy with it: prepare it")}</Button><p className="text-sm text-muted">{t("Le Studio en garde une version prête. Rien n'est publié à cette étape.", "The Studio keeps a ready version. Nothing is published at this step.")}</p></div>
             : <div className="flex flex-wrap items-center gap-2"><Button onClick={() => setSuite(etat.services ? "publier" : "exporter")} data-ct-continuer>{etat.services ? t("Choisir l'adresse et publier", "Choose the address and publish") : t("Choisir comment l'installer", "Choose how to install it")}</Button>{etat.services && <Button variant="ghost" onClick={() => setSuite("exporter")}>{t("Le télécharger", "Download it")}</Button>}</div>}
         </>}

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Copy, ExternalLink, Link2, UserPlus, Plus, Settings2, XCircle, MoveRight } from "lucide-react";
 import { api, Badge, Button, Card, Field, Input, Select, useApi, useToast, Empty, Modal } from "../ui";
 import { useProject } from "./project-context";
+import { SiteAJour } from "./site-a-jour";
 import { useLang, useT } from "../i18n";
 import { SectionSettingsPanel } from "./section-settings";
 import { PrestationsEditor } from "./prestations-editor";
@@ -90,6 +91,7 @@ export default function TabRendezVous() {
   const r = data.rules;
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5" data-rdv={data.kind}>
+      <SiteAJour suit={data} />
       {fenetre}
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
