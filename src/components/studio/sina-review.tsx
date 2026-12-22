@@ -71,7 +71,7 @@ export function StudioReview({ items, undo }: { items: StudioReviewItem[]; undo:
       </ol>
       <p className="text-xs leading-relaxed text-muted">
         {t(
-          "Aucune publication ni dépense. Les rendus des visuels et vidéos se font séparément. Si une modification échoue, l’ensemble est annulé.",
+          "Aucune publication ni dépense. Les images et les vidéos se créent ensuite, à part. Si une modification échoue, l’ensemble est annulé.",
           "No publishing or spending. Images and videos are rendered separately. If one change fails, all changes are rolled back.",
         )}
       </p>
