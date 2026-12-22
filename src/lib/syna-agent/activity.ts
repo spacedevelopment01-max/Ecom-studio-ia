@@ -14,6 +14,7 @@ import { listProducts } from "../products/catalog";
 import { stateOf } from "../preparation/store";
 import type { Journey } from "./journey";
 import { noterUnFait } from "../faits-changes";
+import { hebergeurADemander, hebergeurDuSite } from "../sites/hebergeur";
 import { replaceInCustomTheme } from "./custom-theme/theme";
 
 /** Fiche de l'entreprise (coordonnées du site et de ses pages légales), avec les mots du client. */
@@ -137,11 +138,12 @@ export function factItems(line: string): string[] {
 /** Le plan de l'activité tel qu'il est aujourd'hui (lecture, gratuit). */
 export function activityPlan(projectId: string, j: Journey): ActivityPlan {
   const p = loadProject(projectId);
-  const company = companyOf(projectId);
+  // L'hébergeur se remplit seul quand c'est le Studio ou Shopify (hebergeur.ts) : le client n'en sait rien.
+  const dite = companyOf(projectId), heberge = hebergeurDuSite(projectId, dite.hebergeur)?.texte, company: Company = heberge ? { ...dite, hebergeur: heberge } : dite;
   const later = new Set<string>(((p.settings as any).companyLater ?? []) as string[]);
   const none = (((p.settings as any).companyNone ?? []) as CompanyField[]).filter((k) => !company[k]);
   const services = p.business === "services";
-  const missing = COMPANY_FIELDS.filter((f) => !f.avantLaMiseEnLigne && !company[f.key] && (f.required || !later.has(f.key)) && !none.includes(f.key) && !(services && NOT_FOR_SERVICES.includes(f.key))).map(({ key, question, required }) => ({ key, question, required }));
+  const missing = COMPANY_FIELDS.filter((f) => !f.avantLaMiseEnLigne && !company[f.key] && (f.required || !later.has(f.key)) && !none.includes(f.key) && !(services && NOT_FOR_SERVICES.includes(f.key)) && !(f.key === "hebergeur" && !hebergeurADemander(projectId))).map(({ key, question, required }) => ({ key, question, required }));
   const ids = j.angleChoice?.ids ?? (j.angleChoice ? [j.angleChoice.id] : []);
   const a = j.angles?.list.find((x) => x.id === ids[0]);
   // Messages clés et objections : ceux écrits pour CET angle (jamais réinventés) ; à défaut, ceux d'une recherche d'avant.

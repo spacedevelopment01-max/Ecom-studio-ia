@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
-import { company } from "@/lib/legal";
+import { company } from "@/lib/legal-studio";
 import { PLAN_IDS, PLANS, REFUND_DAYS, TOPUP_PRICE_EUR } from "@/lib/plans";
 import { intlLocale, pick } from "@/lib/i18n";
 import { serverLang } from "@/lib/i18n-server";

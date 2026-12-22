@@ -30,7 +30,7 @@ export function mentionsLegales(c: ContexteLegal): string[] {
     `Courriel : ${ou(c.email, "courriel de l'entreprise")}. Téléphone : ${ou(c.phone, "téléphone de l'entreprise")}.`,
     `Immatriculation : ${v(c.registre) ? `${esc(v(c.registre))}, ` : ""}SIREN ${siren || "[À compléter : numéro SIRET]"}.${v(c.tva) ? ` N° de TVA : ${esc(v(c.tva))}.` : ""}`,
     `Directeur de la publication : ${v(c.directeur) ? esc(v(c.directeur)) : ei ? ou(c.legalName, "nom et prénom") : "[À compléter : directeur de la publication]"}.`,
-    `Hébergeur : ${ou(c.hebergeur, "hébergeur du site, son adresse et son téléphone")}.`,
+    `Hébergeur : ${ou(c.hebergeur, c.services ? "hébergeur du site, le Studio s'en charge" : "hébergeur du site, son adresse et son téléphone")}.`,
     `Médiateur de la consommation : ${ou(c.mediateur, "médiateur de la consommation, son adresse et son site")}.`,
     ...(v(c.identifiantUnique) ? [`Identifiant unique : ${esc(v(c.identifiantUnique))}.`] : []),
   ];

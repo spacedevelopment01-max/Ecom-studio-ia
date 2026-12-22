@@ -83,7 +83,7 @@ describe("Restauration et intégrité", () => {
     const m = manifestOf(pid, v2.id)!;
     const rel = Object.keys(m.files).find((k) => /^assets\/rich-/.test(k))!;
     fs.appendFileSync(path.join(publicationDir(pid, v2.id), "files", rel), "x");
-    expect(() => fr(() => restorePublication(pid, v2.id, uid))).toThrow(/incomplets ou abîmés/);
+    expect(() => fr(() => restorePublication(pid, v2.id, uid))).toThrow(/certains sont abîmés/);
     // Version en ligne altérée : le diagnostic le dit.
     const rel1 = Object.keys(manifestOf(pid, pub.id)!.files).find((k) => /^assets\/rich-/.test(k))!;
     fs.rmSync(path.join(publicationDir(pid, pub.id), "files", rel1));

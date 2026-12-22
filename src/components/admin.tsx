@@ -1,6 +1,7 @@
 "use client";
 import { FX_SOURCE, PRICE_CATALOG_DATE, PRICE_SOURCES, priceLabel, type Price } from "@/lib/ai/price-catalogue";
 import type { ServiceStats } from "@/lib/syna-agent/performance";
+import { EntrepriseAdmin, EntrepriseRappel } from "./admin-entreprise";
 import { ThemeRightsAdmin } from "./admin-theme-rights";
 import { MusicLibraryAdmin } from "./admin-music";
 import { PACKS, PACKS_FOR_SALE, PLAN_IDS, PLANS } from "@/lib/plans";
@@ -72,6 +73,7 @@ const SECTIONS = [
   ["rdv", "Rendez-vous", "Appointments"],
   ["compta", "Comptabilité", "Accounting"],
   ["fonctions", "Fonctions", "Features"],
+  ["entreprise", "Votre entreprise", "Your business"],
   ["ia", "Fournisseurs IA", "AI providers"],
   ["routes", "Modèles et tarifs", "Models and pricing"],
   ["medias", "Images & Vidéos", "Images & videos"],
@@ -189,10 +191,12 @@ export function AdminConsole() {
             {tab === "connexions" && <OAuthApps data={data} set={set} />}
             {tab === "paiements" && <Payments data={data} set={set} />}
             {tab === "emails" && <SmtpSettings data={data} set={set} />}
+            {tab === "bord" && <EntrepriseRappel ouvrir={() => setTab("entreprise")} />}
             {tab === "bord" && (dash ? <DashboardView d={dash} onClients={() => setTab("clients")} /> : <div className="skeleton h-72 rounded-3xl" />)}
             {tab === "clients" && (dash ? <Clients d={dash} reload={() => { reload(); reloadDash(); }} /> : <div className="skeleton h-72 rounded-3xl" />)}
             {tab === "attente" && <WaitlistAdmin />}
             {tab === "fonctions" && <FonctionsAdmin />}
+            {tab === "entreprise" && <EntrepriseAdmin />}
             {tab === "juges" && <JugesAdmin />}
             {tab === "compta" && <AccountingView />}
             {tab === "abonnements" && <ContratsAdmin />}

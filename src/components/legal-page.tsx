@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { Logo } from "./ui";
 import { SiteFooter } from "./site-footer";
 import { LangSwitch } from "./i18n";
-import { company } from "@/lib/legal";
+import { company } from "@/lib/legal-studio";
 import { pick } from "@/lib/i18n";
 import { serverLang } from "@/lib/i18n-server";
 

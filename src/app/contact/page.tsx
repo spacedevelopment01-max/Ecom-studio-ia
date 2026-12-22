@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
-import { company } from "@/lib/legal";
+import { company } from "@/lib/legal-studio";
 import { serverLang } from "@/lib/i18n-server";
 
 export async function generateMetadata(): Promise<Metadata> {

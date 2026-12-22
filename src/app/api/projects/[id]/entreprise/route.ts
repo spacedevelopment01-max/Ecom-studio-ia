@@ -6,14 +6,15 @@ import { L } from "@/lib/i18n-server";
 import { loadProject, saveServices } from "@/lib/projects";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { ficheLegale } from "@/lib/sites/fiche-legale";
+import { hebergeurADemander, hebergeurDuSite } from "@/lib/sites/hebergeur";
 import { COMPANY_FIELDS, companyOf, corrigerCompany, NOT_FOR_SERVICES } from "@/lib/syna-agent/activity";
 
 export const runtime = "nodejs";
 const cles = COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]];
 
 function fiche(projectId: string) {
-  const c = ficheLegale(projectId) as Record<string, unknown>, champs = COMPANY_FIELDS.filter((f) => !(c.services && NOT_FOR_SERVICES.includes(f.key))).map((f) => f.key);
-  return { champs, valeurs: Object.fromEntries(champs.map((k) => [k, typeof c[k] === "string" ? c[k] : ""])), adresseDiscrete: companyOf(projectId).addressDiscreet === true, services: !!c.services };
+  const c = ficheLegale(projectId) as Record<string, unknown>, champs = COMPANY_FIELDS.filter((f) => !(c.services && NOT_FOR_SERVICES.includes(f.key)) && (f.key !== "hebergeur" || !!c.hebergeur || hebergeurADemander(projectId))).map((f) => f.key);
+  return { champs, hebergeurDe: hebergeurDuSite(projectId, companyOf(projectId).hebergeur)?.de ?? null, valeurs: Object.fromEntries(champs.map((k) => [k, typeof c[k] === "string" ? c[k] : ""])), adresseDiscrete: companyOf(projectId).addressDiscreet === true, services: !!c.services };
 }
 export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const user = await requireUser(), { id } = await ctx.params;

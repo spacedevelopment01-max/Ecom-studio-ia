@@ -5,6 +5,7 @@ import { loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
 import { companyOf } from "../syna-agent/activity";
 import type { ThemeSpec } from "../theme/spec";
+import { hebergeurDuSite } from "./hebergeur";
 import { resiliationUrl, vendUnAbonnement } from "./resiliation";
 import { avecPagesLegales } from "./pages-legales";
 import { avecCoordonnees } from "./coordonnees-du-theme";
@@ -16,7 +17,7 @@ export function ficheLegale(projectId: string): ContexteLegal {
   // Gestion garde la même entreprise pour ses factures : ce qui n'est écrit que là-bas sert ici aussi, jamais demandé deux fois.
   const g = (() => { try { return json<Record<string, string>>(all<{ valeur: string }>("SELECT valeur FROM gestion_fiches WHERE project_id=? AND groupe='entreprise' AND id=?", projectId, projectId)[0]?.valeur ?? "{}", {}); } catch { return {}; } })();
   const alcool = !services && vendDeLAlcool(projectId);
-  return { ...c, legalName: c.legalName || g.nom, address: c.address || g.adresse || (services ? p.services?.address : null), email: c.email || g.email || (services ? p.services?.email : null), phone: c.phone || g.telephone || p.services?.phone, siret: c.siret || g.siret, forme: c.forme || g.forme, tva: c.tva || g.tva, services, alcool, retractation: services ? null : retractationUrl(projectId) };
+  return { ...c, hebergeur: hebergeurDuSite(projectId, c.hebergeur)?.texte, legalName: c.legalName || g.nom, address: c.address || g.adresse || (services ? p.services?.address : null), email: c.email || g.email || (services ? p.services?.email : null), phone: c.phone || g.telephone || p.services?.phone, siret: c.siret || g.siret, forme: c.forme || g.forme, tva: c.tva || g.tva, services, alcool, retractation: services ? null : retractationUrl(projectId) };
 }
 const vendDeLAlcool = (projectId: string) => { try { return listProducts(projectId).some((p) => p.status === "active" && estAlcoolise(p.data)); } catch { return false; } };
 

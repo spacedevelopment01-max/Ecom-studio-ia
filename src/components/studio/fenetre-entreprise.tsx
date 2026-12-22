@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, Badge, Button, Field, Input, Modal, Spinner, Textarea, useToast } from "../ui";
 import { useT } from "../i18n";
 
-type Fiche = { champs: string[]; valeurs: Record<string, string>; adresseDiscrete: boolean; services: boolean };
+type Fiche = { champs: string[]; hebergeurDe?: "client" | "studio" | "shopify" | null; valeurs: Record<string, string>; adresseDiscrete: boolean; services: boolean };
 const LONGS = ["shipping", "returns", "mediateur", "hebergeur"];
 
 export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; onSaved?: () => void }) {
@@ -26,7 +26,7 @@ export function FenetreEntreprise({ projectId, onSaved }: { projectId: string; o
     shipping: { nom: t("Livraison", "Delivery"), aide: t("Transporteur, délai et prix.", "Carrier, time and price.") },
     returns: { nom: t("Retours", "Returns"), aide: t("La loi donne 14 jours au moins à vos clients. Dites le délai et qui paie le renvoi.", "The law gives your customers at least 14 days. Say how long and who pays the return.") },
     mediateur: { nom: t("Médiateur de la consommation", "Consumer mediator"), aide: t("Son nom, son adresse et son site. Obligatoire dès que vous vendez à des particuliers.", "Name, address and website. Required as soon as you sell to consumers.") },
-    hebergeur: { nom: t("Hébergeur du site", "Site host"), aide: t("Son nom, son adresse et son téléphone.", "Name, address and phone.") },
+    hebergeur: { nom: t("Hébergeur du site", "Site host"), aide: f?.hebergeurDe === "studio" ? t("Rempli pour vous : le Studio héberge votre site.", "Filled in for you: the Studio hosts your site.") : f?.hebergeurDe === "shopify" ? t("Rempli pour vous : Shopify héberge votre boutique.", "Filled in for you: Shopify hosts your store.") : t("Son nom, son adresse et son téléphone.", "Name, address and phone.") },
     identifiantUnique: { nom: t("Identifiant unique d'éco-organisme", "Eco-organisation ID"), aide: t("Si vous en avez un (emballages, textiles, meubles…).", "If you have one (packaging, textiles, furniture…)."), facultatif: true },
   };
   const groupes: [string, string[]][] = [[t("L'entreprise", "The business"), ["legalName", "forme", "capital", "siret", "registre", "tva", "directeur"]], [t("Pour vous joindre", "How to reach you"), ["email", "phone", "address"]], [t("Vos ventes", "Your sales"), ["shipping", "returns", "mediateur", "identifiantUnique"]], [t("Le site", "The site"), ["hebergeur"]]];

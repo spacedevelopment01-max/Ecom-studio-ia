@@ -1,7 +1,8 @@
 /** Pied de page du site vitrine et des pages légales. */
 import Link from "next/link";
 import { Logo } from "./ui";
-import { company, legalLinks } from "@/lib/legal";
+import { legalLinks } from "@/lib/legal";
+import { company } from "@/lib/legal-studio";
 import { pick } from "@/lib/i18n";
 import { serverLang } from "@/lib/i18n-server";
 import { currentUser } from "@/lib/auth";
