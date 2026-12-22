@@ -1,3 +1,4 @@
+import { ANGLE_IDS, SINA_ANGLE_IDS } from "@/lib/marketing-strategy/types";
 import { withCommunicationRequest } from "@/lib/marketing-strategy/communication-route";
 import { strategyVisibilitySql } from "@/lib/marketing-strategy/visibility";
 import { EditorialSchema, editorialPages, creativeContract, type Editorial } from "@/lib/social-v2/creative-contract";
@@ -71,7 +72,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
 
 const ids = z.array(z.string().max(40)).max(1000).optional();
 const Plan = z.object({
-  angleId:z.enum(["usage","reassurance","expression","discovery","generalist"]).optional(),
+  angleId:z.enum([...ANGLE_IDS, ...SINA_ANGLE_IDS]).optional(),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   days: z.number().int().min(1).max(366).optional(),
@@ -156,12 +157,12 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       assertPerDayRequest(p.id, b.request.perDay);
       if (!publishingDates(b.request).length) throw new HttpError(400, L("Aucun jour de publication dans cette période.", "No publishing day in this period."));
       for (const x of b.request.platforms) if (x.connectionId && !projectAccounts(p).some((a) => a.id === x.connectionId)) throw new HttpError(400, L("Compte inconnu.", "Unknown account."));
-      return ok(createPlanV2(p, { ...b.request, lang: p.settings.language === "en" ? "en" : "fr" }));
+      return ok(createPlanV2(p, { ...b.request, lang: p.settings.language === "en" ? "en" : "fr" }, { completer: true }));
     }
     case "ask": {
       // Demande écrite : mêmes limites que le formulaire (jours de calendrier et publications par jour du forfait).
       const plan = requirePlan(user, p.id);
-      const r = planFromAsk(p, b.text, { lang: p.settings.language === "en" ? "en" : "fr", maxDays: PLANS[plan].calendarDays, maxPerDay: PLANS[plan].postsPerDay });
+      const r = planFromAsk(p, b.text, { lang: p.settings.language === "en" ? "en" : "fr", maxDays: PLANS[plan].calendarDays, maxPerDay: PLANS[plan].postsPerDay, completer: true });
       return ok(r);
     }
     case "estimate": {

@@ -43,6 +43,15 @@ describe("Publier soi-même", async () => {
     const c = fr(() => s.copierPourReseau(p, x, "instagram"));
     expect(etat(c.id)).toMatchObject({ network: "instagram", caption: avant.caption }); expect(etat(x)).toEqual(avant);
   });
+  it("planifier deux fois les mêmes jours ne double rien, et ne dépasse jamais le forfait", async () => {
+    const { p } = await projet(), { createPlanV2 } = await import("@/lib/social-v2/planner"), { PLANS } = await import("@/lib/plans"), { planOfProject } = await import("@/lib/plan-gates");
+    const max = PLANS[planOfProject(p.id)!].postsPerDay, jour = new Date(now() + 2 * JOUR).toISOString().slice(0, 10);
+    const demande = (slots: string[]) => fr(() => createPlanV2(p, { startDate: jour, days: 3, perDay: slots.length, slots, timezone: "Europe/Paris", platforms: [{ platform: "instagram" }, { platform: "facebook" }] }, { completer: true }));
+    const heures = ["09:00", "12:00", "18:00"].slice(0, max), un = demande(heures), deux = demande(heures), trois = demande(["21:00"]);
+    expect(un.created).toBe(3 * max); expect(deux.created).toBe(0); expect(deux.warnings.join(" ")).toMatch(/rien n'a été ajouté/);
+    expect(trois.created).toBe(0); // autre heure, mais le jour a déjà son compte
+    expect(one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=? AND plan_id IS NOT NULL AND engine='v2' AND status='planned'", p.id)!.n).toBe(3 * max);
+  });
   it("supprimer, puis remettre : tout revient comme avant", async () => {
     const { u, p } = await projet(), { ids: [x] } = fr(() => s.creerSoiMeme(p, u.id, saisie(p, { at: now() + 3 * JOUR }))), avant = etat(x);
     fr(() => s.retirerPublication(p, x)); expect(etat(x).status).toBe("cancelled");

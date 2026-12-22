@@ -35,3 +35,12 @@ describe("Écrans de la communication", () => {
     expect(src("src/components/studio/social-autopilot.tsx")).toMatch(/\(cfg\.active \|\| relie\) && <Button/);
   });
 });
+
+describe("Client de services et angle marketing", () => {
+  it("les angles choisis avec SINA sont acceptés pour planifier, et l'absence d'angle se dit avant le clic", () => {
+    const route = src("src/app/api/projects/[id]/social/v2/route.ts");
+    expect(route).toContain("z.enum([...ANGLE_IDS, ...SINA_ANGLE_IDS])");
+    expect(src("src/components/studio/communication-angle.tsx")).toContain("data-angle-absent");
+    expect(src("src/components/studio/social-studio.tsx")).toMatch(/disabled=\{!days \|\| sansAngle\}/);
+  });
+});

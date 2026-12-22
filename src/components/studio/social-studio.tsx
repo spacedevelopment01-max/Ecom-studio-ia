@@ -1,5 +1,5 @@
 "use client";
-import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-angle";
+import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from "./communication-angle";
 import { CopyFailureHistory } from "./copy-correction";
 /**
  * Studio social V2 : Piloter (vue d'ensemble, communication automatique, stratégie) → Créer (image, vidéo, plusieurs) → Gérer (calendrier, validation, statistiques).
@@ -8,7 +8,7 @@ import { CopyFailureHistory } from "./copy-correction";
  */
 import { visualParams, type VisualMode } from "@/lib/social-v2/visual-mode";
 import type { LongTermStrategy } from "@/lib/social-v2/strategy-long";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
@@ -333,7 +333,7 @@ function StrategyPanel({ data }: { data: Data }) {
 
 function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () => void; onGo: (s: Section) => void; reload: () => void }) {
   const { id } = useProject();
-  const [angleId,setAngleId]=useCommunicationAngle();
+  const [angleId,setAngleId]=useCommunicationAngle(), sansAngle = useAngleAbsent();
   const t = useT();
   const toast = useToast();
   const tomorrow = format(addDays(new Date(), 1), "yyyy-MM-dd");
@@ -348,7 +348,11 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
   // Attente en cours (libellé et clé de mesure du temps) ; production payante : tâche de fond suivie ci-dessous.
   const [what, setWhat] = useState<{ key: string; label: string; ms: number } | null>(null);
   const jobs = useActive(["social.v2"]);
+  // Le verrou est posé tout de suite : un double clic ne lance pas deux fois.
+  const verrou = useRef(false);
   const run = async (fn: () => Promise<void>, w?: { key: string; label: string; ms: number }) => {
+    if (verrou.current) return;
+    verrou.current = true;
     setBusy(true);
     setWhat(w ?? null);
     try {
@@ -356,6 +360,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
+      verrou.current = false;
       setBusy(false);
       setWhat(null);
     }
@@ -365,13 +370,13 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
     if (!platforms.length) throw new Error(t("Choisissez au moins un réseau.", "Choose at least one network."));
     const r = await api<{ created: number; warnings: string[] }>(`/api/projects/${id}/social/v2`, { body: { action: "plan", angleId, request: { angleId, startDate: f.startDate, endDate: f.endDate, perDay: f.perDay, weekdays: f.weekdays, slots: f.slots.slice(0, f.perDay), timezone: f.timezone, platforms, distribution: f.distribution, priority: f.priority, formatMix: f.mix, structure: "weekly", exclude: f.exclude } } });
     setResult(r);
-    toast("ok", t(`${r.created} publications planifiées, à relire dans le calendrier.`, `${r.created} posts planned, to review in the calendar.`));
+    if (r.created) toast("ok", t(`${r.created} publication${r.created > 1 ? "s" : ""} au calendrier, à relire.`, `${r.created} post${r.created > 1 ? "s" : ""} in the calendar, to review.`));
     reload();
   }, { key: "social-plan", label: t("Préparation du calendrier de publications…", "Preparing the posting calendar…"), ms: 20000 });
   const fromAsk = () => run(async () => {
     const r = await api<{ created: number; warnings: string[]; notes: string[] }>(`/api/projects/${id}/social/v2`, { body: { action: "ask", angleId, text: ask } });
     setResult(r);
-    toast("ok", t(`${r.created} publications planifiées.`, `${r.created} posts planned.`));
+    if (r.created) toast("ok", t(`${r.created} publication${r.created > 1 ? "s" : ""} au calendrier, à relire.`, `${r.created} post${r.created > 1 ? "s" : ""} in the calendar, to review.`));
     reload();
   }, { key: "social-ask", label: t("Préparation de vos publications…", "Preparing your posts…"), ms: 25000 });
   const toggleDay = (d: number) => setF((x) => ({ ...x, weekdays: x.weekdays.includes(d) ? x.weekdays.filter((y) => y !== d) : [...x.weekdays, d].sort() }));
@@ -392,7 +397,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
       <Card className="grid gap-4 p-5 sm:p-7">
         <h3 className="font-display text-xl font-semibold">{t("Demander en une phrase", "Ask in one sentence")}</h3>
         <Textarea rows={2} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Ex. Prépare mes publications pour les 30 prochains jours, avec 3 publications par jour, des images, des vidéos et des textes.", "E.g. Prepare my posts for the next 30 days, 3 posts a day, with images, videos and text.")} />
-        <div><Button variant="secondary" icon={<Wand2 className="size-4" />} loading={busy} disabled={ask.trim().length < 5} onClick={fromAsk}>{t("Préparer (gratuit)", "Prepare (free)")}</Button></div>
+        <div><Button variant="secondary" icon={<Wand2 className="size-4" />} loading={busy} disabled={ask.trim().length < 5 || sansAngle} onClick={fromAsk}>{t("Préparer (gratuit)", "Prepare (free)")}</Button></div>
       </Card>
       <Card className="grid gap-4 p-5 sm:p-7">
         <h3 className="font-display text-xl font-semibold">{t("1. Planifier", "1. Plan")} <span className="text-sm font-normal text-muted">{t("— calendrier, thèmes, formats et textes proposés : gratuit", "— calendar, themes, formats and proposed copy: free")}</span></h3>
@@ -449,14 +454,14 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
           <div className="flex flex-wrap gap-1.5">{data.strategy.pillars.map((p) => <button key={p.id} type="button" onClick={() => setF({ ...f, priority: f.priority.includes(p.id) ? f.priority.filter((x) => x !== p.id) : [...f.priority, p.id] })} className={cx("rounded-full border px-3 py-1.5 text-sm", f.priority.includes(p.id) ? "border-signal bg-signal-soft text-signal" : "border-line")}>{p.title}</button>)}</div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="signal" icon={<CalendarDays className="size-4" />} loading={busy} disabled={!days} onClick={plan} data-action="plan">{!days ? t("Aucun jour choisi", "No day chosen") : t(`Planifier ${days * f.perDay} publication${days * f.perDay > 1 ? "s" : ""} (gratuit)`, `Plan ${days * f.perDay} post${days * f.perDay > 1 ? "s" : ""} (free)`)}</Button>
+          <Button variant="signal" icon={<CalendarDays className="size-4" />} loading={busy} disabled={!days || sansAngle} onClick={plan} data-action="plan">{sansAngle ? t("Choisissez d'abord votre angle", "Choose your angle first") : !days ? t("Aucun jour choisi", "No day chosen") : t(`Planifier ${days * f.perDay} publication${days * f.perDay > 1 ? "s" : ""} (gratuit)`, `Plan ${days * f.perDay} post${days * f.perDay > 1 ? "s" : ""} (free)`)}</Button>
         </div>
         {result && (
           <div className="rounded-2xl bg-paper-2 p-3 text-sm">
-            <p>{t(`${result.created} publications planifiées.`, `${result.created} posts planned.`)}</p>
-            {[...(result.warnings ?? []), ...(result.notes ?? [])].map((w) => <p key={w} className="text-warn">⚠ {w}</p>)}
+            {result.created > 0 && <p className="font-medium">{t(`${result.created} publication${result.created > 1 ? "s" : ""} au calendrier.`, `${result.created} post${result.created > 1 ? "s" : ""} in the calendar.`)}</p>}
+            {[...(result.warnings ?? []), ...(result.notes ?? [])].map((w) => <p key={w} className="text-ink-2">{w}</p>)}
             {/* Visuels (créés par l'IA, devis en % du budget IA puis accord) : étape 2, sans doublon de parcours. */}
-            <p className="mt-1" data-plan-visuals-next>{t("Visuels de ces publications, créés par l'IA (coût montré avant, en % de votre budget IA) :", "Visuals for these posts, created by AI (cost shown first, as a % of your AI budget):")} <button type="button" className="underline" onClick={() => onGo("image")}>{t("Publication image", "Image post")}</button> · <button type="button" className="underline" onClick={() => onGo("video")}>{t("Publication vidéo", "Video post")}</button></p>
+            <p className={cx("mt-1", !result.created && "hidden")} data-plan-visuals-next>{t("Visuels de ces publications, créés par l'IA (coût montré avant, en % de votre budget IA) :", "Visuals for these posts, created by AI (cost shown first, as a % of your AI budget):")} <button type="button" className="underline" onClick={() => onGo("image")}>{t("Publication image", "Image post")}</button> · <button type="button" className="underline" onClick={() => onGo("video")}>{t("Publication vidéo", "Video post")}</button></p>
             <button type="button" className="mt-1 underline" onClick={onDone}>{t("Voir le calendrier", "See the calendar")}</button>
           </div>
         )}
