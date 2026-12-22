@@ -92,4 +92,9 @@ export type AgentTool<A = any> = {
   /** Aperçu lisible d'une action à confirmer (ce qui va changer). */
   preview?: (ctx: ToolContext, args: A) => Promise<string> | string;
   run: (ctx: ToolContext, args: A) => Promise<ToolResult> | ToolResult;
+  /**
+   * Ce qui suit une écriture déjà enregistrée et prouvée (refaire un visuel, sur place et sans IA) : hors de la transaction,
+   * un échec ici ne l'annule jamais. Rend le résultat complété, ou null quand il n'y a rien à ajouter.
+   */
+  apres?: (ctx: ToolContext, args: A, res: ToolResult) => Promise<ToolResult | null>;
 };

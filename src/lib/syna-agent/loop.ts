@@ -847,7 +847,7 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
   else try {
     // La carte, les données, le journal et les rappels de la constellation forment un même engagement.
     // Les outils de cette carte sont locaux et synchrones. Aucun rendu ni appel réseau dans la transaction.
-    if (t.review) return tx(() => {
+    if (t.review) return await completer(t, args, ctx, key, r, tx(() => {
       const current = getRun(r.id);
       const card = current && pendingOf(current) as (PendingAction & {approved?:boolean}) | null;
       if (!current || current.status !== "running" || !card?.approved || card.tool !== t.name ||
@@ -865,8 +865,8 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
       const saved = hint ? {...result, hint} : result;
       addMessage(r.conversation_id, "tool", {key,tool:t.name,args,...saved,...(ctx.toolUseId?{toolUseId:ctx.toolUseId,...(ctx.carte?{carte:{accord:true,disait:ctx.carte.slice(0,600)}}:{})}:{})},r.id);
       updateRun(r.id,{pending_json:null});
-      return saved;
-    });
+      return saved as ToolResult;
+    }));
     // Pour ces écritures SQLite locales, un arrêt du worker ne doit jamais séparer l'effet de sa preuve.
     if(["posts.draft","files.folder","video.montage","calendar.plan"].includes(t.name)&&missionOf(r))return tx(()=>{
       const latest=getRun(r.id);
@@ -890,6 +890,17 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
     else res = { ok: false, summary: L(PREFIXE_ECHEC_FR, PREFIXE_ECHEC_EN) + clip(msg, 600) };
   }
   return recordResult(t,args,key,r,res,!!locked,ctx.toolUseId,ctx.carte);
+}
+/** Après une écriture groupée : ses visuels se refont (`apres`), et la preuve déjà au fil dit le résultat complet. */
+async function completer(t: AgentTool, args: unknown, ctx: ToolContext, key: string, r: SynaRun, saved: ToolResult): Promise<ToolResult> {
+  if (!t.apres || !saved.ok) return saved;
+  try {
+    const plus = await t.apres(ctx, args, saved);
+    if (!plus) return saved;
+    const m = one<{ id: string; content_json: string }>("SELECT id,content_json FROM syna_messages WHERE run_id=? AND role='tool' AND json_extract(content_json,'$.key')=? ORDER BY seq DESC LIMIT 1", r.id, key);
+    if (m) sql("UPDATE syna_messages SET content_json=? WHERE id=?", JSON.stringify({ ...json<object>(m.content_json, {}), summary: plus.summary, data: plus.data, ...(plus.jobs?.length ? { jobs: plus.jobs } : {}) }), m.id);
+    return plus;
+  } catch (e) { logError(`sina:apres:${t.name}`, e, { userId: r.user_id, projectId: r.project_id ?? undefined }); return saved; }
 }
 function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResult,locked:boolean,toolUseId?:string,carte?:string) {
   // Après une validation réussie et confirmée par le parcours relu, le Studio pose le verrou lui-même.

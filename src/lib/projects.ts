@@ -11,6 +11,7 @@ import { L, uiLang } from "./i18n-server";
 import { storedText } from "./step-notes";
 import { normalizeMemory, oppositeKey } from "./brain/memory-norm";
 import { applyWordingDeep, loadWordingRules } from "./client-wording";
+import { montantsDe, noterUnFait } from "./faits-changes";
 
 export type Project = {
   row: ProjectRow;
@@ -80,6 +81,12 @@ export function saveServices(projectId: string, services: ServiceProfile, expect
     })};
     const result=run("UPDATE projects SET business_json=?,business_version=business_version+1,updated_at=? WHERE id=? AND business_version=?",JSON.stringify(services),now(),projectId,version);
     if(result.changes!==1)throw new HttpError(409,'Le profil a changé. Rechargez avant de modifier.','services_conflict');
+    for(const s of services.services){
+      const old=previous.find(x=>x.key===s.key);
+      if(!old||!s.key)continue;
+      noterUnFait(projectId,"nom-prestation",s.key,old.name,s.name);
+      if((old.price??"").trim()!==(s.price??"").trim()&&montantsDe(old.price).length===1&&montantsDe(s.price).length===1)noterUnFait(projectId,"prix-prestation",s.key,old.price,s.price);
+    }
     return version+1;
   });
 }
@@ -94,6 +101,8 @@ export function saveBrand(projectId: string, brand: Brand) {
   const prev = one<{ brand_json: string | null }>("SELECT brand_json FROM projects WHERE id = ?", projectId);
   recordBrandVersion(projectId, prev?.brand_json ? (JSON.parse(prev.brand_json) as Brand) : null, brand);
   run("UPDATE projects SET brand_json = ?, name = CASE WHEN ? != '' THEN ? ELSE name END, updated_at = ? WHERE id = ?", JSON.stringify(brand), brand.name, brand.name, now(), projectId);
+  const avant = prev?.brand_json ? (JSON.parse(prev.brand_json) as Brand).name : "";
+  if (avant && brand.name) noterUnFait(projectId, "marque", "nom", avant, brand.name);
 }
 export function saveStrategy(projectId: string, s: Strategy) {
   run("UPDATE projects SET strategy_json = ?, updated_at = ? WHERE id = ?", JSON.stringify(s), now(), projectId);

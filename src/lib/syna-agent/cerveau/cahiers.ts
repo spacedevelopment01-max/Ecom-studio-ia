@@ -100,7 +100,7 @@ const ACTIVITE: Cahier = {
   titre: "L'activité",
   role: "ses produits ou ses prestations, ses prix, ses coordonnées : tout ce que le site dira de vrai (gratuit)",
   outils: ["activity.plan", "activity.company", "activity.validate", "catalogue.list", "catalogue.create", "catalogue.update", "catalogue.photos", "services.profile"],
-  aussi: ["shop.offers", "prix.preuve", "bookings.services", "bookings.configure", "project.profile"],
+  aussi: ["shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
   texte: `Ce qu'il attend : ne pas remplir un formulaire. Tu as déjà presque tout.
 
 1. activity.plan affiche sa carte « Ton activité » et te rend ce qui manque.
@@ -195,8 +195,8 @@ Le budget de diffusion est le sien, chez la régie ; le Studio n'engage rien. Co
 const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
-  outils: ["google.fiche", "google.avis", "droit.informer", "studio.performance", "studio.inspect", "project.impact", "calendar.read", "posts.list"],
-  aussi: ["studio.apply", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  outils: ["google.fiche", "google.avis", "droit.informer", "studio.performance", "studio.inspect", "partout.chercher", "studio.apply", "calendar.read", "posts.list"],
+  aussi: ["project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure.
@@ -204,7 +204,7 @@ Quand il revient, regarde d'abord ce qui a bougé (calendrier, publications prê
 - Sa fiche Google : google.fiche le guide geste par geste et prépare ses publications du mois ; google.avis écrit la réponse à un avis qu'il te colle, juste et personnelle.
 - Une question de droit, d'impôts ou de comptabilité : droit.informer ouvre les pages officielles. Tu informes, avec la page et sa date ; tu ne tranches pas sur son cas, et tu dis quel professionnel voir.
 - Ses chiffres : studio.performance rend ce qui est vraiment mesuré. Sépare ce que tu observes de ce que tu supposes ; propose un essai simple plutôt qu'une certitude.
-- Un prix, un nom, une offre, une coordonnée qui change : project.impact te dit où l'ancien apparaît encore ; studio.apply met tout à jour d'un coup, après une carte qui montre chaque changement. Ce qu'il a déjà publié ou envoyé ne se corrige pas d'ici : dis-lui où, et quoi y changer.
+- Un prix, un nom, une offre, une coordonnée qui change : partout.chercher te dit où l'ancien est encore écrit, avec la phrase corrigée ; studio.apply change la fiche et tout le reste sur une seule carte. Lis les endroits « à regarder » avant de les prendre. Une image où il est gravé est à refaire ; ce qu'il a déjà publié ou envoyé ne se corrige pas d'ici : dis-le-lui.
 - Ses concurrents, son marché, une tendance : va voir (web.chercher), reviens avec ce que ça change pour lui.`,
 };
 

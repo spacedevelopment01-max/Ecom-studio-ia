@@ -296,6 +296,19 @@ CREATE TABLE IF NOT EXISTS syna_price_changes (
   currency TEXT NOT NULL, changed_at INTEGER NOT NULL,
   PRIMARY KEY(project_id, product_id, version)
 );
+-- Les autres faits qui changent (nom, prestation, variante, coordonnée) : de quoi retrouver où l'ancienne valeur est encore
+-- écrite, et proposer de la corriger partout d'un coup (src/lib/faits-changes.ts, src/lib/syna-agent/partout.ts).
+CREATE TABLE IF NOT EXISTS faits_changes (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  quoi TEXT NOT NULL,
+  sujet TEXT NOT NULL,
+  ancien TEXT NOT NULL,
+  nouveau TEXT NOT NULL,
+  changed_at INTEGER NOT NULL,
+  ignore_le INTEGER
+);
+CREATE INDEX IF NOT EXISTS faits_changes_projet ON faits_changes(project_id, changed_at);
 CREATE TABLE IF NOT EXISTS syna_omitted_messages (
   message_id TEXT PRIMARY KEY REFERENCES syna_messages(id) ON DELETE CASCADE
 );
@@ -1447,6 +1460,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["syna_budgets", "choisi", "INTEGER NOT NULL DEFAULT 0"],
   ["syna_budgets", "plus_micro", "INTEGER NOT NULL DEFAULT 0"],
   ["syna_budgets", "plus_periode", "INTEGER"],
+  // « Laisser comme ça » : ce changement de prix n'est plus proposé à la correction partout.
+  ["syna_price_changes", "ignore_le", "INTEGER"],
 ];
 
 function migrate(db: Database.Database) {

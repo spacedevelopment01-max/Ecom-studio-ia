@@ -34,6 +34,8 @@ export async function api<T = any>(url: string, opts: { method?: string; body?: 
   if (!r.ok) throw new Error(data?.error ?? `${currentLang() === "en" ? "Error" : "Erreur"} ${r.status}`);
   // Une photo envoyée gardée de côté (pas encore vérifiée, ou refusée) : la phrase du Studio est montrée au client.
   if (Array.isArray(data?.avertissements) && typeof window !== "undefined") for (const t of data.avertissements) if (typeof t === "string" && t) window.dispatchEvent(new CustomEvent("studio:avertissement", { detail: t }));
+  // Un enregistrement réussi : ce qui en dépend ailleurs à l'écran peut se relire (corriger-partout.tsx).
+  if (typeof window !== "undefined" && (opts.method ?? (opts.body || opts.form ? "POST" : "GET")) !== "GET") window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: url }));
   return data as T;
 }
 
