@@ -29,6 +29,7 @@ export const ETATS = {
   visuel: E("visuel", "Visuel en préparation", "Visual being made", "info", "bg-info"),
   relire: E("relire", "À relire", "To review", "warn", "bg-warn"),
   corriger: E("corriger", "À corriger", "To fix", "bad", "bg-bad"),
+  confirmer: E("confirmer", "À confirmer", "To confirm", "warn", "bg-warn"),
   completer: E("completer", "À compléter", "To complete", "warn", "bg-warn"),
   prete: E("prete", "Prête", "Ready", "ok", "bg-ok"),
   publier: E("publier", "À publier", "To post", "signal", "bg-signal"),
@@ -45,13 +46,15 @@ export const ETATS = {
  * Le statut montré. Sans compte relié (`relie` faux), rien ne part tout seul : une publication validée est « prête », puis
  * « à publier » quand son heure est passée. Une publication retenue dit toujours pourquoi, jamais « prête ».
  */
-export function etatDe(p: Pick<PostV, "status" | "blocking" | "scheduledAt">, relie: boolean, maintenant = Date.now()): Etat {
+export function etatDe(p: Pick<PostV, "status" | "blocking" | "scheduledAt" | "horsAngle">, relie: boolean, maintenant = Date.now()): Etat {
   if (p.status === "published") return ETATS.publiee;
   if (p.status === "cancelled") return ETATS.annulee;
   if (p.status === "generating") return ETATS.visuel;
   if (p.status === "publishing") return ETATS.envoi;
   if (p.status === "uncertain") return ETATS.verifier;
   if (p.blocking.some((b) => /compl[ée]ter|to complete/i.test(b))) return ETATS.completer;
+  // Validée avant l'angle ou les informations d'aujourd'hui : jamais « prête » tant qu'il n'a pas dit qu'elle convient toujours.
+  if (p.horsAngle && !p.blocking.length) return ETATS.confirmer;
   if (["approved", "scheduled", "paused"].includes(p.status)) {
     if (p.blocking.length) return ETATS.corriger;
     if (relie && p.status === "scheduled") return ETATS.programmee;

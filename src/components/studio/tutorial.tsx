@@ -67,9 +67,9 @@ function TutorialNudge({ id, onWatch, onClose }: { id: TutorialId; onWatch: () =
     <div data-tuto-nudge className={cx("fixed right-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-[60] flex w-[min(360px,calc(100vw-1.5rem))] items-center gap-3 rounded-2xl border border-line bg-card p-2.5 shadow-soft lg:right-5 lg:top-auto lg:w-[min(360px,calc(100vw-2.5rem))] lg:items-start lg:p-4", agentEnabled ? "lg:bottom-24" : "lg:bottom-5")}>
       <span className="hidden size-9 shrink-0 place-items-center rounded-xl bg-signal-soft text-signal lg:grid"><GraduationCap className="size-5" aria-hidden /></span>
       <div className="flex min-w-0 flex-1 items-center gap-2 lg:block">
-        <p className="min-w-0 flex-1 text-sm font-semibold">{t("Première visite ?", "First time here?")}<span className="font-normal text-muted lg:hidden"> {t("Le tutoriel en vidéo.", "The video tutorial.")}</span></p>
-        <p className="mt-0.5 hidden text-sm text-muted lg:block">{t(`Le tutoriel « ${TUTORIALS[id].title.fr} » montre l'essentiel en vidéo.`, `The "${TUTORIALS[id].title.en}" tutorial shows the essentials on video.`)}</p>
-        <button type="button" onClick={onWatch} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-signal px-4 text-sm font-semibold text-signal-ink lg:mt-2.5"><PlayCircle className="size-4" aria-hidden /> {t("Regarder", "Watch")}</button>
+        <p className="min-w-0 flex-1 text-sm font-semibold">{t("Première visite ?", "First time here?")}<span className="font-normal text-muted lg:hidden"> {TUTORIALS[id].aRefilmer ? t("Le guide de cet écran.", "The guide to this screen.") : t("Le tutoriel en vidéo.", "The video tutorial.")}</span></p>
+        <p className="mt-0.5 hidden text-sm text-muted lg:block">{TUTORIALS[id].aRefilmer ? t("L'essentiel de cet écran, en quelques lignes.", "The essentials of this screen, in a few lines.") : t(`Le tutoriel « ${TUTORIALS[id].title.fr} » montre l'essentiel en vidéo.`, `The "${TUTORIALS[id].title.en}" tutorial shows the essentials on video.`)}</p>
+        <button type="button" onClick={onWatch} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-signal px-4 text-sm font-semibold text-signal-ink lg:mt-2.5"><PlayCircle className="size-4" aria-hidden /> {TUTORIALS[id].aRefilmer ? t("Lire", "Read") : t("Regarder", "Watch")}</button>
       </div>
       <button type="button" onClick={onClose} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Masquer", "Dismiss")} lang={lang}><X className="size-4" /></button>
     </div>
@@ -86,12 +86,14 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
   const [timing, setTiming] = useState<TutorialTiming | null>(null);
   const [unplayable, setUnplayable] = useState(false);
   const [now, setNow] = useState(0);
+  const ecrit = !!def.aRefilmer;
   useEffect(() => {
     setTiming(null); setUnplayable(false); setNow(0);
+    if (ecrit) return;
     let alive = true;
     fetch(tutorialFile(id, L, "json")).then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => alive && setTiming(j)).catch(() => {}); // sans minutage : la vidéo reste lisible, seules les étapes ne sont plus cliquables
     return () => { alive = false; };
-  }, [id, L]);
+  }, [id, L, ecrit]);
   const current = timing ? timing.steps.reduce((acc, s, i) => (now >= s ? i : acc), -1) : -1;
   // La liste des étapes suit la vidéo : l'étape en cours reste visible dans sa colonne (sans faire défiler la fenêtre).
   const list = useRef<HTMLDivElement>(null);
@@ -129,8 +131,8 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
       <p className="-mt-2 mb-4 text-sm text-muted">{def.summary[L]}</p>
       {/* Vidéo et étapes côte à côte, toujours visibles ensemble : la colonne des étapes a la hauteur de la vidéo et défile seule
           (elle suit l'étape en cours) ; sur téléphone, la vidéo reste en haut pendant qu'on fait défiler les étapes. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
-        <div data-tuto-video className="sticky -top-5 z-10 -mx-5 min-w-0 bg-card px-5 pb-2 sm:-top-7 sm:-mx-7 sm:px-7 lg:static lg:mx-0 lg:px-0 lg:pb-0">
+      <div className={cx("grid gap-4", !ecrit && "lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6")}>
+        {!ecrit && <div data-tuto-video className="sticky -top-5 z-10 -mx-5 min-w-0 bg-card px-5 pb-2 sm:-top-7 sm:-mx-7 sm:px-7 lg:static lg:mx-0 lg:px-0 lg:pb-0">
           {unplayable ? (
             <div className="grid aspect-[16/10] place-items-center rounded-2xl border border-dashed border-line bg-paper-2 p-6 text-center text-sm text-muted">
               <p>
@@ -143,9 +145,9 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
               {t("Votre navigateur ne lit pas cette vidéo.", "Your browser can't play this video.")}
             </video>
           )}
-        </div>
+        </div>}
         <div className="relative min-w-0">
-          <div ref={list} className="flex flex-col lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-1">
+          <div ref={list} className={cx("flex flex-col", !ecrit && "lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-1")} data-tuto-ecrit={ecrit || undefined}>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[.14em] text-muted">{t("Les étapes", "Steps")}</p>
           <ol className="grid gap-1.5 pb-1">
             {def.steps.map((s, i) => (

@@ -10,7 +10,7 @@ import { contentStrategy, withCommunicationStrategy, strategyContent, strategySe
  * (statut « planned » : aucun média encore), avec une clé stable (aucun doublon si la planification est relancée).
  */
 import crypto from "node:crypto";
-import { fromZonedTime } from "date-fns-tz";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { all, id, now, one, run, tx } from "../db";
 import type { Project } from "../projects";
 import { verifiedFacts } from "../seo-v2/facts";
@@ -140,13 +140,15 @@ export type PlanResult = { planId: string; created: number; existing: number; da
 /**
  * Crée (ou complète) un calendrier V2 : une ligne `posts` par publication, statut « planned », texte local proposé
  * (gratuit), aucun média. Relancer avec le même plan ne crée aucun doublon.
+ * `completer` (demandes du client) : on ne remplit que ce qui est libre. Un second clic, ou une seconde demande sur les mêmes
+ * jours, ne double rien et ne dépasse jamais le nombre de publications par jour du forfait (22 décembre 2026).
  */
-export function createPlanV2(p: Project, req: PlanRequest, o: { planId?: string; appendFuture?:boolean } = {}): PlanResult {
+export function createPlanV2(p: Project, req: PlanRequest, o: { planId?: string; appendFuture?:boolean; completer?:boolean } = {}): PlanResult {
   const original=p.business==='services'&&o.planId&&one('SELECT 1 FROM content_plans WHERE project_id=? AND id=?',p.id,o.planId)?contentStrategy(p.id,"calendar",o.planId):null;
   if(original&&req.angleId&&original.angleId!==req.angleId)throw new HttpError(409,"Préparez un nouveau calendrier pour cet autre angle ; les publications existantes gardent leur identité.","strategy_calendar_old_angle");
   return withCommunicationStrategy(p.id,()=>createPlanInScope(p,req,o),original?{strategyId:original.id}:{angleId:req.angleId});
 }
-function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFuture?:boolean}):PlanResult {
+function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFuture?:boolean;completer?:boolean}):PlanResult {
   const lang = req.lang ?? "fr";
   // Dernier rempart : quel que soit le chemin (route, demande écrite, automatisation), jamais plus de publications par
   // jour que le forfait du projet (Découverte : brouillons de démonstration, rien ne peut être programmé).
@@ -203,8 +205,22 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
   // Un même créneau publié sur plusieurs réseaux partage la matière (même idée), adaptée à chaque réseau.
   const groupDraft = new Map<string, ReturnType<typeof writeLocal>>();
   const aboutOf = new Map<string, { key: string; name: string; price: number | null }[]>();
+  const jourDe = (at: number) => formatInTimeZone(at, req.timezone, "yyyy-MM-dd");
+  const parJour = new Map<string, Set<number>>(), prises = new Set<string>();
+  if (o.completer && slots.length) {
+    const temps = slots.map((s) => s.at);
+    for (const x of all<{ network: string; scheduled_at: number }>("SELECT network, scheduled_at FROM posts WHERE project_id=? AND status!='cancelled' AND scheduled_at BETWEEN ? AND ?", p.id, Math.min(...temps) - 86_400_000, Math.max(...temps) + 86_400_000)) {
+      prises.add(`${x.scheduled_at}:${x.network}`);
+      parJour.set(jourDe(x.scheduled_at), (parJour.get(jourDe(x.scheduled_at)) ?? new Set()).add(x.scheduled_at));
+    }
+  }
   tx(() => {
     for (const [i, s] of slots.entries()) {
+      if (o.completer) {
+        const heures = parJour.get(s.ymd) ?? new Set<number>();
+        if (prises.has(`${s.at}:${s.platform}`) || (!heures.has(s.at) && heures.size >= (forfait ? PLANS[forfait].postsPerDay : req.perDay))) { existing++; continue; }
+        parJour.set(s.ymd, heures.add(s.at));
+      }
       const key = `v2:${planId}:${s.ymd}:${s.time}:${s.platform}`;
       if (one("SELECT 1 FROM posts WHERE publish_key = ?", key)) {
         existing++;
@@ -263,6 +279,9 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
       created++;
     }
   });
+  if (o.completer && existing) warnings.unshift(created
+    ? (lang === "en" ? "Days that already had their posts were left as they are." : "Les jours qui avaient déjà leurs publications sont restés comme ils étaient.")
+    : (lang === "en" ? "These days already have their posts: nothing was added. Choose other dates, or free up some room in the calendar." : "Ces jours ont déjà leurs publications : rien n'a été ajouté. Il faut d'autres dates, ou de la place dans le calendrier."));
   const unsupported = req.platforms.filter((x) => PLATFORM_SPECS[x.platform].level !== "ready_to_connect").map((x) => `${PLATFORM_SPECS[x.platform].label} : pas de publication directe depuis le studio (export à publier à la main)`);
   return { planId, created, existing, dates: days, warnings: [...warnings, ...unsupported], strategy };
 }

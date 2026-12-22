@@ -43,10 +43,42 @@ describe("Publier soi-même", async () => {
     const c = fr(() => s.copierPourReseau(p, x, "instagram"));
     expect(etat(c.id)).toMatchObject({ network: "instagram", caption: avant.caption }); expect(etat(x)).toEqual(avant);
   });
+  it("planifier deux fois les mêmes jours ne double rien, et ne dépasse jamais le forfait", async () => {
+    const { p } = await projet(), { createPlanV2 } = await import("@/lib/social-v2/planner"), { PLANS } = await import("@/lib/plans"), { planOfProject } = await import("@/lib/plan-gates");
+    const max = PLANS[planOfProject(p.id)!].postsPerDay, jour = new Date(now() + 2 * JOUR).toISOString().slice(0, 10);
+    const demande = (slots: string[]) => fr(() => createPlanV2(p, { startDate: jour, days: 3, perDay: slots.length, slots, timezone: "Europe/Paris", platforms: [{ platform: "instagram" }, { platform: "facebook" }] }, { completer: true }));
+    const heures = ["09:00", "12:00", "18:00"].slice(0, max), un = demande(heures), deux = demande(heures), trois = demande(["21:00"]);
+    expect(un.created).toBe(3 * max); expect(deux.created).toBe(0); expect(deux.warnings.join(" ")).toMatch(/rien n'a été ajouté/);
+    expect(trois.created).toBe(0); // autre heure, mais le jour a déjà son compte
+    expect(one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=? AND plan_id IS NOT NULL AND engine='v2' AND status='planned'", p.id)!.n).toBe(3 * max);
+  });
   it("supprimer, puis remettre : tout revient comme avant", async () => {
     const { u, p } = await projet(), { ids: [x] } = fr(() => s.creerSoiMeme(p, u.id, saisie(p, { at: now() + 3 * JOUR }))), avant = etat(x);
     fr(() => s.retirerPublication(p, x)); expect(etat(x).status).toBe("cancelled");
     fr(() => s.remettrePublication(p, x)); expect(etat(x)).toMatchObject({ status: avant.status, scheduled_at: avant.scheduled_at });
+  });
+  it("l'angle change : elle le dit, « Elle convient toujours » la remet d'aplomb, une par une ou toutes, sans rien envoyer", async () => {
+    const { chooseAngleForTest } = await import("./strategy-choice-fixture"), m = await import("@/lib/marketing-strategy");
+    const { u, p } = await projet(); chooseAngleForTest(p.id, "usage");
+    const textes = ["Le soir, la lumière baisse et la peau se repose.", "Au réveil, une noisette suffit pour toute la journée.", "Dans le sac de voyage, le flacon tient debout."];
+    const ids = textes.map((caption, j) => fr(() => s.creerSoiMeme(p, u.id, saisie(p, { title: caption.slice(0, 14), caption, at: now() + (j + 2) * JOUR }))).ids[0]);
+    expect(ids.map((x) => etat(x).status)).toEqual(["approved", "approved", "approved"]);
+    expect(m.publicationsHorsAngle(p.id).size).toBe(0);
+    chooseAngleForTest(p.id, "expression");
+    const avant = ids.map(etat), envoi = (x: string) => () => m.assertContentAlignment(p.id, "post", x, { operation: "publish" });
+    expect([...m.publicationsHorsAngle(p.id).keys()].sort()).toEqual([...ids].sort()); for (const x of ids) expect(envoi(x)).toThrow();
+    // Une seule : les autres attendent toujours ; un double clic ne fait rien de plus.
+    expect(fr(() => s.elleConvient(p, [ids[0]], u.id))).toEqual({ confirmees: [ids[0]], refusees: [] });
+    expect(fr(() => s.elleConvient(p, [ids[0]], u.id)).confirmees).toEqual([]);
+    expect(envoi(ids[0])).not.toThrow(); expect(envoi(ids[1])).toThrow();
+    // Celle que l'envoi avait déjà retenue est validée de nouveau ; toutes les autres d'un coup.
+    run("UPDATE posts SET status='review', approved_hash=NULL, error='ancien angle' WHERE id=?", ids[1]);
+    expect(fr(() => s.elleConvient(p, ids, u.id)).confirmees.sort()).toEqual([ids[1], ids[2]].sort());
+    expect(m.publicationsHorsAngle(p.id).size).toBe(0); for (const x of ids) expect(envoi(x)).not.toThrow();
+    expect(ids.map((x) => { const e = etat(x); return [e.status, e.caption, e.scheduled_at, e.error]; })).toEqual(avant.map((e) => ["approved", e.caption, e.scheduled_at, null]));
+    // L'angle de départ reste dans l'historique, avec la nouvelle relecture à côté.
+    const angles = all<{ a: string }>("SELECT v.angle_id a FROM marketing_strategy_reviews r JOIN marketing_strategy_versions v ON v.id=r.strategy_id WHERE r.content_id=?", ids[0]).map((x) => x.a);
+    expect(new Set(angles)).toEqual(new Set(["usage", "expression"]));
   });
   it("la publication d'un autre projet ne se touche pas", async () => {
     const a = await projet(), b = await projet(), { ids: [x] } = fr(() => s.creerSoiMeme(a.p, a.u.id, saisie(a.p)));

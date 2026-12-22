@@ -2,25 +2,22 @@ import type { TutorialDef } from "./types";
 
 const tutorial: TutorialDef = {
   title: { fr: "Publications", en: "Posts" },
-  summary: {
-    fr: "Relire, corriger et valider vos publications pour les réseaux sociaux avant qu'elles partent à l'heure prévue.",
-    en: "Review, correct and approve your social media posts before they go out at the planned time.",
-  },
+  // La vidéo montre l'ancien écran (22 décembre 2026) : le guide écrit seul, jusqu'à ce qu'elle soit refilmée.
+  aRefilmer: true,
+  summary: { fr: "Écrire, relire et publier vos publications, d'un geste.", en: "Write, review and publish your posts, in one tap." },
   steps: [
-    { fr: "Ici arrivent les publications préparées depuis le Calendrier. Les filtres du haut les trient par statut, avec leur nombre.", en: "Posts prepared from the Calendar arrive here. The filters at the top sort them by status, with their count." },
-    { fr: "Chaque ligne montre le réseau, le format, la date prévue, le début du texte et le statut.", en: "Each row shows the network, the format, the planned date, the start of the text and the status." },
-    { fr: "« compte à choisir » : aucun compte n'est encore associé. Il en faut un pour programmer la publication.", en: "\"account to choose\": no account is linked yet. One is needed to schedule the post." },
-    { fr: "Cliquez sur une publication pour l'ouvrir. En haut, choisissez le réseau, le format et le compte.", en: "Click a post to open it. At the top, choose the network, the format and the account." },
-    { fr: "Corrigez la légende et les hashtags. Le compteur indique le nombre de caractères permis par le réseau.", en: "Correct the caption and hashtags. The counter shows how many characters the network allows." },
-    { fr: "Plus bas : la date et l'heure, le lien, et « Régénérer avec l'IA » pour réécrire le texte ou changer le visuel.", en: "Further down: the date and time, the link, and \"Regenerate with AI\" to rewrite the text or change the visual." },
-    { fr: "À droite, l'aperçu de la publication et ses médias. Le bouton + permet d'en ajouter.", en: "On the right, a preview of the post and its media. The + button adds more." },
-    { fr: "En bas : « Enregistrer », « Valider et programmer » ou « Publier maintenant ». Rien ne part sans un compte choisi.", en: "At the bottom: \"Save\", \"Approve and schedule\" or \"Publish now\". Nothing goes out without a chosen account." },
-    { fr: "Cochez plusieurs publications pour les valider d'un coup avec « Valider la sélection ». « Nouvelle publication » en crée une vide.", en: "Tick several posts to approve them all at once with \"Approve selection\". \"New post\" creates an empty one." },
+    { fr: "« Vue d'ensemble » montre ce qu'il y a à faire : les publications à publier, puis celles à relire.", en: "\"Overview\" shows what there is to do: the posts to publish, then those to review." },
+    { fr: "« Écrire ma publication » : vos photos, vos mots, vos réseaux. C'est gratuit, sans IA.", en: "\"Write my post\": your photos, your words, your networks. It is free, without AI." },
+    { fr: "Choisissez « Tout de suite », ou un jour et une heure : la publication va au calendrier.", en: "Choose \"Right now\", or a day and a time: the post goes to the calendar." },
+    { fr: "Le moment venu, touchez « Publier » : enregistrez l'image, copiez le texte, ouvrez le réseau, collez.", en: "When the time comes, tap \"Publish\": save the image, copy the text, open the network, paste." },
+    { fr: "Revenez et touchez « C'est publié ». Un geste de trop ? « Annuler » la remet à publier.", en: "Come back and tap \"It's posted\". One tap too many? \"Undo\" puts it back to publish." },
+    { fr: "« À valider et suivre » range vos publications : à relire, à publier, prêtes, publiées. Cochez-en plusieurs pour les valider ensemble.", en: "\"Review and track\" sorts your posts: to review, to publish, ready, published. Tick several to approve them together." },
+    { fr: "Ouvrez une publication pour la corriger ou la copier pour un autre réseau.", en: "Open a post to correct it or copy it for another network." },
   ],
   faq: [
-    { q: { fr: "« Valider et programmer » affiche une erreur.", en: "\"Approve and schedule\" shows an error." }, a: { fr: "Il faut un compte choisi, une date à venir et, sauf sur Facebook, au moins un média. Connectez d'abord votre compte dans l'onglet Connexions, puis choisissez-le dans « Compte ».", en: "You need a chosen account, a future date and, except on Facebook, at least one media. First connect your account in the Connections tab, then choose it under \"Account\"." } },
-    { q: { fr: "Je ne vois aucune publication.", en: "I can't see any posts." }, a: { fr: "Le filtre « À valider » est sélectionné par défaut : cliquez sur « Toutes ». Si la liste reste vide, préparez des publications depuis l'onglet Calendrier.", en: "The \"To review\" filter is selected by default: click \"All\". If the list is still empty, prepare posts from the Calendar tab." } },
-    { q: { fr: "J'ai modifié une publication programmée.", en: "I edited a scheduled post." }, a: { fr: "Elle repasse « à valider » : validez-la de nouveau pour qu'elle parte à l'heure prévue.", en: "It goes back to \"to review\": approve it again so it goes out at the planned time." } },
+    { q: { fr: "Pourquoi une publication est-elle « À corriger » ?", en: "Why is a post \"To correct\"?" }, a: { fr: "Ouvrez-la : la raison est écrite en haut, par exemple un prix qui a changé, avec le bouton pour la corriger.", en: "Open it: the reason is written at the top, for example a price that changed, with the button to correct it." } },
+    { q: { fr: "J'ai supprimé une publication par erreur.", en: "I deleted a post by mistake." }, a: { fr: "Touchez « Annuler » dans la bande qui apparaît en bas de l'écran.", en: "Tap \"Undo\" in the bar that appears at the bottom of the screen." } },
+    { q: { fr: "Le Studio publie-t-il à ma place ?", en: "Does the Studio publish for me?" }, a: { fr: "Non : il prépare l'image et le texte, et vous publiez dans votre réseau.", en: "No: it prepares the image and the text, and you publish in your network." } },
   ],
 };
 export default tutorial;
