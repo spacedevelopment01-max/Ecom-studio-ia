@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { customAlphabet } from "nanoid";
 import { redact, redactDeep } from "./redact";
+import { nomMontre } from "./nom-de-fichier";
 import { sansAccents } from "./recherche";
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
@@ -1615,6 +1616,8 @@ function open(): Database.Database {
   db.pragma("synchronous = NORMAL");
   // La recherche comme on la tape, sans accents ni majuscules (recherche.ts).
   db.function("sans_accents", { deterministic: true }, (s: unknown) => sansAccents(String(s ?? "")));
+  // Un fichier se cherche par le nom que le client lit à l'écran (nom-de-fichier.ts).
+  db.function("nom_montre", { deterministic: true }, (name: unknown, role: unknown, origin: unknown, meta: unknown, lang: unknown) => nomMontre({ name: String(name ?? ""), role: role as string | null, origin: origin as string | null, meta }, lang === "en" ? "en" : "fr"));
   db.exec(SCHEMA);
   migrate(db);
   return db;

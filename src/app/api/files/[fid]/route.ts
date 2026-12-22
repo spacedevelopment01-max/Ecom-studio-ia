@@ -7,8 +7,9 @@ import { body, handle, ok, parseRange } from "@/lib/http";
 import { HttpError, ownedProject, requireUser } from "@/lib/auth";
 import { getAsset, publicAssetSummary, usagesOf, type Asset } from "@/lib/library";
 import { ouSertLeFichier } from "@/lib/fichiers-utilises";
+import { nomAuTelechargement } from "@/lib/nom-de-fichier";
 import { storagePath } from "@/lib/storage";
-import { L } from "@/lib/i18n-server";
+import { L, uiLang } from "@/lib/i18n-server";
 import { assertAssetScope } from "@/lib/project-security";
 
 export const runtime = "nodejs";
@@ -47,7 +48,7 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ fid: str
   if (mime === "image/svg+xml") headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
   // XML et autres documents actifs : aucun script exécuté (bac à sable).
   else if (/xml|html/.test(mime)) headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
-  if (u.get("download") === "1") headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(a.name)}`;
+  if (u.get("download") === "1") headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(nomAuTelechargement(a, uiLang(), a.storage_key))}`;
   const range = key === a.storage_key ? parseRange(req.headers.get("range"), stat.size) : null;
   if (range === "unsatisfiable") return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${stat.size}` } });
   if (range) {

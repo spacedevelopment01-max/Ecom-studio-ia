@@ -3,7 +3,8 @@ import { HttpError } from "../../auth";
 import { devisRetouche, lancerRetouche } from "../../atelier/coeur";
 import { gardeFousAtelier } from "../../atelier/service";
 import { id, now, one, run, tx } from "../../db";
-import { L } from "../../i18n-server";
+import { L, uiLang } from "../../i18n-server";
+import { nomMontre } from "../../nom-de-fichier";
 import { imageBindingHash } from "../../image-v2/request-binding";
 import { getAsset } from "../../library";
 import { fileMetadataFingerprint } from "../../library-local-change";
@@ -41,8 +42,8 @@ export const editImage: AgentTool<Args> = {
     return { maxMicro: q.maximumMicro, probableMicro: q.estimateMicro, label: L("retoucher une image", "edit an image") };
   },
   preview(ctx, a) {
-    const { file } = source(ctx, a);
-    return L(`Créer une copie de « ${file.name} » avec cette retouche ? « ${a.instruction} » L’original est conservé.`, `Create a copy of “${file.name}” with this edit? “${a.instruction}” The original is kept.`);
+    const { file } = source(ctx, a), nom = nomMontre(file, uiLang());
+    return L(`Créer une copie de « ${nom} » avec cette retouche ? « ${a.instruction} » L’original est conservé.`, `Create a copy of “${nom}” with this edit? “${a.instruction}” The original is kept.`);
   },
   async run(ctx, a) {
     const { p, file, request } = source(ctx, a);

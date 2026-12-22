@@ -35,7 +35,8 @@ import { withTrace, CostCapReached, SEUIL_DE_L_ANNONCE } from "../ai/trace";
 import { activeSiteScope, committedSiteMicro, SITE_CAP_MICRO, SiteCapReached } from "../ai/site-cap";
 import { PlafondDeLEssaiAtteint } from "../ai/plafond-essai";
 import { requirePlan } from "../plan-gates";
-import { L } from "../i18n-server";
+import { L, uiLang } from "../i18n-server";
+import { nomMontre } from "../nom-de-fichier";
 import { getJsonSetting } from "../settings";
 import { allTools, getTool, isSensitive, toolCatalog, toolEntry, toolVisible, type ToolScope } from "./registry";
 import { noterTravail, prixJuste } from "./travaux";
@@ -829,7 +830,7 @@ async function joindreLesImages(r: SynaRun, attendues: string[]): Promise<void> 
     const a = res?.assetId ? imageDuProjet(res.assetId, r.project_id) : null;
     if (!res || !a || typeof a === "string") continue;
     const demande = json<{ demande?: string }>(j!.payload ?? "{}", {}).demande ?? "", label = res.label ?? "L'image demandée";
-    if (sansFond) { const label = L(`« ${a.name} », sans fond`, `“${a.name}”, no background`); addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "images.retoucher", ok: true, summary: L("Ton image sans fond est prête.", "Your image without background is ready."), hint: "Regarde-la avant d'en parler : le contour est-il net, rien du produit n'a-t-il disparu ? L'original est gardé.", data: { assetId: a.id, images: [{ href: assetUrl({ id: a.id }), label }] }, images: [{ empreinte: await garderUneVue(r.conversation_id, assetData(a), 1568), label }] }, r.id); continue; }
+    if (sansFond) { const label = nomMontre(a, uiLang()); addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "images.retoucher", ok: true, summary: L("Ton image sans fond est prête.", "Your image without background is ready."), hint: "Regarde-la avant d'en parler : le contour est-il net, rien du produit n'a-t-il disparu ? L'original est gardé.", data: { assetId: a.id, images: [{ href: assetUrl({ id: a.id }), label }] }, images: [{ empreinte: await garderUneVue(r.conversation_id, assetData(a), 1568), label }] }, r.id); continue; }
     addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "images.demander", ok: true, summary: L("Ton image est prête.", "Your image is ready."), hint: `Regarde-la avant d'en parler, à côté de ce qu'il a demandé (« ${demande.slice(0, 300)} ») : est-ce bien ça, le nom et le produit sont-ils justes, rien de coupé ? Dis-lui franchement ce que tu vois, et ce que tu reprendrais.`, data: { assetId: a.id, images: [{ href: res.href ?? assetUrl({ id: a.id }), label }] }, images: [{ empreinte: await garderUneVue(r.conversation_id, assetData(a), 1568), label }] }, r.id);
   }
 }

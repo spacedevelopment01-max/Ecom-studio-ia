@@ -9,7 +9,8 @@ import path from "node:path";
 import sharp from "sharp";
 import { all, id, json, now, one, run, tx } from "./db";
 import { EXT_BY_MIME, kindFromMime, putFile, readFile, storagePath, tmpDir } from "./storage";
-import { L } from "./i18n-server";
+import { L, uiLang } from "./i18n-server";
+import { nomMontre } from "./nom-de-fichier";
 import { HttpError } from "./auth";
 import { execTool } from "./exec-tool";
 import { assertAssetScope, assetWithinScope, assertProjectOwner } from "./project-security";
@@ -387,7 +388,9 @@ export function publicAssetSummary(a: Asset) {
   const localRef = (ref: string | null) => ref && one("SELECT 1 FROM assets WHERE id=? AND user_id=? AND project_id=?", ref, a.user_id, a.project_id) ? ref : null;
   return {
     id: a.id,
-    name: a.name,
+    // Ce que le client lit (« Planche A, symbole ») ; le nom enregistré reste à part, pour ce qui s'y repère.
+    name: nomMontre(a, uiLang()),
+    fileName: a.name,
     kind: a.kind,
     role: a.role,
     mime: a.mime,

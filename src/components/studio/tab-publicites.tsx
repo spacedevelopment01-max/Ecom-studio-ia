@@ -55,7 +55,7 @@ export default function TabPublicites() {
   };
   const { data: files, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=ad,video`);
   const { data: camps,reload:reloadCampaigns } = useApi<{ campaigns: Campaign[] }>(`/api/projects/${id}/campaigns`);
-  const adVisuals = (files?.assets ?? []).filter((a) => isAdVisual(a) && !a.name.includes("refusee"));
+  const adVisuals = (files?.assets ?? []).filter((a) => isAdVisual(a) && !(a.fileName ?? a.name).includes("refusee"));
   const counts = { images: adVisuals.filter((a) => a.kind === "image").length, videos: adVisuals.filter((a) => a.kind === "video").length, campaigns: camps?.campaigns.length ?? 0 };
   return (
     <div className="@container mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-6" data-ads-studio>

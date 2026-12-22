@@ -12,6 +12,8 @@ export function changeFileMetadata(scope:{assetId:string;projectId:string;userId
   if(expectedFingerprint&&fileMetadataFingerprint(a)!==expectedFingerprint)throw new HttpError(409,'Le fichier a changé. Demandez une nouvelle proposition.','conversation_file_stale');
   if(change.name!==undefined&&(!change.name.trim()||change.name.length>200))throw new HttpError(400,L("Ce nom de fichier n'est pas possible.", "This file name isn't possible."));
   if(change.folderId&&!one('SELECT 1 FROM folders WHERE id=? AND project_id=?',change.folderId,scope.projectId))throw new HttpError(404,'Dossier introuvable.');
+  // Un nom choisi par le client s'affiche tel quel, même s'il ressemble à un nom de machine (nom-de-fichier.ts).
+  if(change.name!==undefined)run("UPDATE assets SET meta=json_set(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,'$.nomDuClient',json('true')) WHERE id=?",a.id);
   run('UPDATE assets SET name=?,folder_id=? WHERE id=? AND project_id=? AND user_id=?',change.name??a.name,change.folderId===undefined?a.folder_id:change.folderId,a.id,scope.projectId,scope.userId);
   const saved=one<Asset>('SELECT * FROM assets WHERE id=? AND project_id=? AND user_id=?',a.id,scope.projectId,scope.userId)!;
   if(saved.name!==(change.name??a.name)||saved.folder_id!==(change.folderId===undefined?a.folder_id:change.folderId))throw new HttpError(409,'Enregistrement du fichier non confirmé.');

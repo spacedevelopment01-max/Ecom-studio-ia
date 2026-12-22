@@ -6,7 +6,7 @@ import { HttpError } from "@/lib/auth";
 import { listFolders, publicAssetSummary, saveAsset, usagesOf, type Asset } from "@/lib/library";
 import { kindFromMime, mimeFromName } from "@/lib/storage";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
-import { L } from "@/lib/i18n-server";
+import { L, uiLang } from "@/lib/i18n-server";
 import { checkedUpload } from "@/lib/upload-security";
 import { rateTake } from "@/lib/rate-limit";
 import { motsCherches } from "@/lib/recherche";
@@ -31,8 +31,8 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   if (q) {
     // Comme on tape : sans accents ni majuscules, les mots dans n'importe quel ordre.
     for (const mot of motsCherches(q)) {
-      where.push("instr(sans_accents(name || ' ' || COALESCE(meta, '') || ' ' || COALESCE(role, '')), ?) > 0");
-      args.push(mot);
+      where.push("instr(sans_accents(name || ' ' || nom_montre(name, role, origin, meta, ?) || ' ' || COALESCE(meta, '') || ' ' || COALESCE(role, '')), ?) > 0");
+      args.push(uiLang(), mot);
     }
   }
   if (kind) {

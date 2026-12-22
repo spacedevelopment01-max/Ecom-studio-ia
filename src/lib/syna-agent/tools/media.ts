@@ -10,7 +10,8 @@ import { imageBindingHash } from "../../image-v2/request-binding";
 import { conversationMotionDocument } from "../../video-v2/conversation-motion";
 import { latestVideo, listVideoVersions, saveVideoVersion } from "../../video-v2/store";
 import { assertAdvertising } from "../../job-entitlements";
-import { L } from "../../i18n-server";
+import { L, uiLang } from "../../i18n-server";
+import { nomMontre } from "../../nom-de-fichier";
 import { ouSertLeFichier } from "../../fichiers-utilises";
 import { docMontage, imagesDuMontage } from "../../video-v2/montage-photos";
 import type { SongStyle } from "../../media/song-styles";
@@ -25,7 +26,7 @@ const filesTool: AgentTool<{ assetId?: string; kind?: "image" | "video" | "archi
   run: (ctx, a) => {
     const p = project(ctx);
     const rows = all<any>(`SELECT * FROM assets WHERE project_id=? AND deleted_at IS NULL ${a.assetId ? "AND id=?" : ""} ${a.kind ? "AND kind=?" : ""} ORDER BY created_at DESC LIMIT ?`, p.id, ...(a.assetId ? [a.assetId] : []), ...(a.kind ? [a.kind] : []), a.limit);
-    return { ok: true, summary: L(`${rows.length} média(s).`, `${rows.length} media.`), data: rows.map((r) => { const m = json<any>(r.meta, {}); return { assetId: r.id, version: fileMetadataFingerprint(r), name: r.name, kind: r.kind, role: r.role, origin: r.origin, folderId: r.folder_id, width: m.width, height: m.height, duration: m.duration, at: r.created_at, ...(a.assetId ? { sertA: ouSertLeFichier(p, r.id).map((x) => `${x.type} : ${x.label}`) } : {}) }; }) };
+    return { ok: true, summary: L(`${rows.length} média(s).`, `${rows.length} media.`), data: rows.map((r) => { const m = json<any>(r.meta, {}); return { assetId: r.id, version: fileMetadataFingerprint(r), name: nomMontre(r, uiLang()), kind: r.kind, role: r.role, origin: r.origin, folderId: r.folder_id, width: m.width, height: m.height, duration: m.duration, at: r.created_at, ...(a.assetId ? { sertA: ouSertLeFichier(p, r.id).map((x) => `${x.type} : ${x.label}`) } : {}) }; }) };
   },
 };
 

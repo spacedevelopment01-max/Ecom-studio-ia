@@ -11,7 +11,9 @@ import { pick, type Lang } from "@/lib/i18n";
 
 export type AssetView = {
   id: string;
+  /** Le nom à lire (nom-de-fichier.ts) ; `fileName` : celui sous lequel il est enregistré. */
   name: string;
+  fileName?: string;
   kind: string;
   role: string | null;
   mime: string;
@@ -105,7 +107,7 @@ export function AssetThumb({ a, className }: { a: AssetView; className?: string 
   return (
     <div className={cx("grid place-items-center bg-paper-2 text-muted", className)}>
       <FileText className="size-6" />
-      <span className="text-[10px] uppercase">{a.name.split(".").pop()}</span>
+      <span className="text-[10px] uppercase">{(a.fileName ?? a.name).split(".").pop()}</span>
     </div>
   );
 }

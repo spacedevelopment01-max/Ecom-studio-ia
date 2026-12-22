@@ -385,12 +385,14 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
   }
 
   // Les images dont le texte est gravé : le Studio sait ce qu'elles disent, il ne peut pas l'effacer.
-  for (const a of all<{ id: string; name: string; meta: string }>(`SELECT id,name,meta FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL AND status<>'rejected' AND json_extract(meta,'$.aiPost.texts') IS NOT NULL AND ${strategyVisibilitySql(pid, "asset", "assets.id")}`, pid)) {
+  for (const a of all<{ id: string; meta: string }>(`SELECT id,meta FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL AND status<>'rejected' AND json_extract(meta,'$.aiPost.texts') IS NOT NULL AND ${strategyVisibilitySql(pid, "asset", "assets.id")}`, pid)) {
     const lus = Object.values(json<{ aiPost?: { texts?: Record<string, unknown> } }>(a.meta, {}).aiPost?.texts ?? {}).filter((x): x is string => typeof x === "string").join("\n");
     if (!r.dans(lus)) continue;
     const post = posts.find((x) => json<string[]>(x.media, []).includes(a.id));
     if (post && !MODIFIABLES.includes(post.status)) continue;
-    aRefaire.push({ assetId: a.id, nom: a.name.slice(0, 90), ...(post ? { postId: post.id } : {}) });
+    // Il la reconnaît à ce qui est écrit dessus, pas à un nom de fichier.
+    const titre = lus.split("\n").find((x) => x.trim())!.trim().slice(0, 70);
+    aRefaire.push({ assetId: a.id, nom: L(`Image « ${titre} »`, `Image “${titre}”`), ...(post ? { postId: post.id } : {}) });
   }
 
   // Ce qui vit hors du Studio, et que lui seul peut changer : un horaire faux sur une fiche Google, c'est un client venu pour rien.

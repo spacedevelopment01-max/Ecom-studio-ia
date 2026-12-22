@@ -13,7 +13,8 @@ import { z } from "zod";
 import sharp from "sharp";
 import { HttpError } from "../../auth";
 import { all, one } from "../../db";
-import { L } from "../../i18n-server";
+import { L, uiLang } from "../../i18n-server";
+import { nomMontre } from "../../nom-de-fichier";
 import { enqueue } from "../../jobs";
 import { assetData, assetUrl, getAsset } from "../../library";
 import { campagneDuPack } from "../../campaigns/pack";
@@ -133,12 +134,12 @@ const imagesRetoucher: AgentTool<z.infer<typeof retoucherArgs>> = {
     const { info } = await sharp(assetData(src), { failOn: "none" }).rotate().toBuffer({ resolveWithObject: true });
     const cadre = a.cadre ?? (a.format ? cadreDeForme(info.width, info.height, FORMATS[a.format], a.centre) : null);
     if (!cadre) return { ok: false, internal: true, summary: "Il faut un format ou un cadre pour recadrer." };
-    const neuve = await recadrerImage(ctx.user, p.id, src.id, cadre), label = L(`« ${src.name} » recadrée`, `“${src.name}” cropped`);
+    const neuve = await recadrerImage(ctx.user, p.id, src.id, cadre), nom = nomMontre(src, uiLang()), label = L(`« ${nom} » recadrée`, `“${nom}” cropped`);
     return {
       ok: true, summary: L("Image recadrée ; l'original est gardé.", "Image cropped; the original is kept."),
       data: { assetId: neuve.id, images: [{ href: assetUrl({ id: neuve.id }), label }] },
       images: [{ empreinte: await garderUneVue(ctx.conversationId, assetData(neuve), 1568), label }],
-      changes: [{ module: "images", object: src.name, summary: L("recadrée", "cropped"), after: neuve.id, verified: true }],
+      changes: [{ module: "images", object: nom, summary: L("recadrée", "cropped"), after: neuve.id, verified: true }],
       hint: "Regarde-la : le produit est-il entier, rien d'important de coupé ? Sinon recommence avec un autre centre avant de lui en parler.",
     };
   },

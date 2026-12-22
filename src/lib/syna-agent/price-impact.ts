@@ -1,3 +1,5 @@
+import { uiLang } from "../i18n-server";
+import { nomMontre } from "../nom-de-fichier";
 import { all, json } from "../db";
 import { currentTheme } from "../projects";
 import { listProducts, type StudioProduct } from "../products/catalog";
@@ -120,12 +122,12 @@ function locations(pid: string): Location[] {
     const spec = currentTheme(pid)?.spec;
     if (spec) rows.push({ area: "site", id: "site", label: "Site", text: words(spec) });
   }
-  for (const f of all<{ id: string; name: string }>(
-    "SELECT id,name FROM assets WHERE project_id=? AND deleted_at IS NULL AND status!='rejected' AND COALESCE(role,'') != 'logo-recherche' AND name GLOB '*[0-9]*' AND " +
+  for (const f of all<{ id: string; name: string; role: string | null; origin: string; meta: string | null }>(
+    "SELECT id,name,role,origin,meta FROM assets WHERE project_id=? AND deleted_at IS NULL AND status!='rejected' AND COALESCE(role,'') != 'logo-recherche' AND name GLOB '*[0-9]*' AND " +
       strategyVisibilitySql(pid, "asset", "assets.id"),
     pid,
   ))
-    rows.push({ area: "fichiers", id: f.id, label: f.name.slice(0, 100), text: f.name });
+    rows.push({ area: "fichiers", id: f.id, label: nomMontre(f, uiLang()).slice(0, 100), text: f.name });
   return rows;
 }
 function hits(rows: Location[], product: StudioProduct, previous: number, current: number): PriceHit[] {
