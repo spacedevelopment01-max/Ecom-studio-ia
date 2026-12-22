@@ -14,12 +14,12 @@ ordinateur (1440) et sur téléphone (390).
 | Publicités | Enregistrer une version, reprendre l'ancienne, télécharger l'image | Joué sur ordinateur |
 | Publicités | Autres formats | Fenêtre ouverte ; la copie adaptée n'a pas été validée à l'écran |
 | Publicités | Remplacer l'image d'un calque | Présent, pas joué à l'écran |
-| Publicités | Éditeur sur téléphone | Ouverture vue ; les gestes n'ont pas été joués |
+| Publicités | Éditeur sur téléphone | Choisir un calque et écrire un texte : joué ; le reste des gestes, non |
 | Publicités | Pack de lancement par réseau : images, textes, tableau, mode d'emploi | Joué, fichier reçu |
 | Publicités | Campagne : fermer sans enregistrer prévient avant de perdre | Joué, ordinateur et téléphone |
 | Images | Voir en grand, télécharger, écarter, retrouver dans « Écartées » | Joué sur ordinateur |
 | Images | Recadrer, retirer le fond (gratuit) | Joué ; l'image de départ reste |
-| Images | Poser dans une publication (brouillon, avec le lien) | Joué |
+| Images | Poser dans une publication : l'écran d'écriture s'ouvre avec la photo | Joué après la réunion des six parties |
 | Images | Poser dans une publicité | Le droit du mois était épuisé à l'écran : refus vu, réussite prouvée par un essai automatique |
 | Images | Importer, poser sur le site, remettre une image écartée | Pas joué à l'écran |
 | Vidéos | Monter une vidéo gratuite : images, mots, musique, fin | Joué, vidéo produite et regardée |
@@ -49,7 +49,7 @@ ordinateur (1440) et sur téléphone (390).
 
 - Un prix, une offre ou un nom qui change est retrouvé et corrigé dans les publicités, les vidéos **et maintenant dans les
   annonces des campagnes** (elles étaient oubliées). Une campagne rangée ne bouge pas.
-- Une image posée ailleurs donne le lien direct vers la publication ou la publicité.
+- Une image part vers l'écran d'écriture d'une publication, ou donne le lien direct vers la publicité préparée.
 
 ## SINA : gestes qui lui manquent
 
