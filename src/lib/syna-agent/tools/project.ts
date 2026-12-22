@@ -2,7 +2,7 @@
 import { z } from "zod";
 import fs from "node:fs";
 import { HttpError } from "../../auth";
-import { all, id, now, one, run } from "../../db";
+import { all, id, json, now, one, run } from "../../db";
 import { saveProfilePoint } from "../revisions";
 import { DEFAULT_SETTINGS, loadProject, remember, saveProduct, saveServices } from "../../projects";
 import { createProjectWithSubscription, NoFreeSubscription, pendingSubscriptions } from "../../project-billing";
@@ -11,7 +11,7 @@ import { initialize, updateOfferFacts } from "../../preparation/engine";
 import { stateOf } from "../../preparation/store";
 import { emptyInput } from "../../preparation/empty-input";
 import { emptyServiceProfile, SECTOR_IDS, type ProductProfile } from "../../project-types";
-import { cancelJob, getJob, publicJob } from "../../jobs";
+import { attenteDAccordDe, cancelJob, getJob, pauseJob, publicJob, resumeJob, retryJob } from "../../jobs";
 
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
@@ -158,23 +158,34 @@ const jobTool: AgentTool<{ jobId?: string }> = {
 const ETAT_DE_TACHE: Record<string, string> = { queued: "en attente", running: "en cours", blocked: "en attente d'une autre", paused: "en pause, attend son accord", done: "finie", failed: "arrêtée en route", cancelled: "annulée" };
 
 /**
- * ARRÊTER UNE CRÉATION LANCÉE (22 décembre 2026, conversation jouée : une création partie de travers, et SINA « ne peut pas
- * l'arrêter en route »). Le client l'avait déjà dans son écran ; SINA le fait pour lui quand il le demande, ou quand elle
- * voit elle-même que ce qui tourne n'est pas ce qu'il voulait.
+ * TENIR UNE CRÉATION LANCÉE (22 décembre 2026, conversation jouée : une création partie de travers, et SINA « ne peut pas
+ * l'arrêter en route »). Le client a ces boutons dans son écran ; SINA le fait pour lui quand il le demande, ou quand elle voit
+ * que ce qui tourne n'est pas ce qu'il voulait. Une dépense de plus ne se décide jamais ici : une création qui attend son
+ * accord, ou une création payante à refaire, passe par sa carte.
  */
-const stopTool: AgentTool<{ jobId?: string }> = {
-  name: "jobs.stop", module: "tâches", kind: "write", needsProject: true, natif: true,
-  description: "Arrête une création en cours, à sa demande ou parce qu'elle ne fait pas ce qu'il voulait. Sans jobId : la seule en cours. Ce qui est déjà fait est gardé, ce qui est déjà dépensé l'est ; rien de plus ne part.",
-  args: z.object({ jobId: z.string().max(40).optional() }).strict(),
+const DISENT = { arreter: ["queued", "running", "blocked", "paused"], pause: ["queued", "running", "blocked"], reprendre: ["paused"], relancer: ["failed", "cancelled"] } as const;
+const gratuite = (j: { type: string; payload: string }) => json<{ costCapMicro?: number }>(j.payload, {}).costCapMicro === 0 || j.type === "files.classify";
+const gererTool: AgentTool<{ geste: keyof typeof DISENT; jobId?: string }> = {
+  name: "jobs.gerer", module: "tâches", kind: "write", needsProject: true, natif: true,
+  description: "Une création en arrière-plan : arreter (ce qui est fait est gardé, rien de plus ne part), pause, reprendre, relancer (une création gratuite qui a échoué ; une payante se relance avec son outil, sa carte dit le prix). Sans jobId : la seule concernée.",
+  args: z.object({ geste: z.enum(["arreter", "pause", "reprendre", "relancer"]), jobId: z.string().max(40).optional() }).strict(),
   run: (ctx, a) => {
-    const enCours = all<{ id: string; label: string | null; type: string }>("SELECT id,label,type FROM jobs WHERE project_id=? AND type<>'syna.agent' AND parent_id IS NULL AND status IN ('queued','running','blocked','paused') ORDER BY created_at DESC", ctx.projectId!);
-    const cible = a.jobId ? enCours.find((j) => j.id === a.jobId) : enCours.length === 1 ? enCours[0] : undefined;
-    if (!cible) return { ok: false, internal: true, summary: enCours.length ? `Plusieurs créations sont en cours, dis laquelle (jobId) : ${enCours.map((j) => `${j.id} = ${j.label || j.type}`).join(" ; ")}.` : "Aucune création en cours dans ce projet." };
-    cancelJob(cible.id);
-    const apres = getJob(cible.id)?.status;
-    return { ok: apres === "cancelled", summary: apres === "cancelled" ? L(`Arrêté : ${cible.label || "la création en cours"}. Ce qui était déjà fait est gardé.`, `Stopped: ${cible.label || "the running creation"}.`) : L("Elle vient de se terminer : rien à arrêter.", "It has just finished."), changes: apres === "cancelled" ? [{ module: "tâches", object: cible.label || cible.type, summary: L("arrêtée", "stopped"), verified: true }] : [] };
+    const etats = DISENT[a.geste], possibles = all<{ id: string; label: string | null; type: string; payload: string }>(`SELECT id,label,type,payload FROM jobs WHERE project_id=? AND type<>'syna.agent' AND parent_id IS NULL AND status IN (${etats.map(() => "?").join(",")}) ${a.geste === "relancer" ? "AND updated_at > ?" : ""} ORDER BY created_at DESC LIMIT 12`, ctx.projectId!, ...etats, ...(a.geste === "relancer" ? [Date.now() - 7 * 86_400_000] : []));
+    const cible = a.jobId ? possibles.find((j) => j.id === a.jobId) : possibles.length === 1 ? possibles[0] : undefined;
+    if (!cible) return { ok: false, internal: true, summary: possibles.length ? `Plusieurs créations sont concernées, dis laquelle (jobId) : ${possibles.map((j) => `${j.id} = ${j.label || j.type}`).join(" ; ")}.` : `Aucune création à ${{ arreter: "arrêter", pause: "mettre en pause", reprendre: "reprendre", relancer: "relancer" }[a.geste]} dans ce projet.` };
+    const nom = cible.label || L("la création", "the creation");
+    if (a.geste === "reprendre" && attenteDAccordDe(getJob(cible.id))) return { ok: false, summary: L(`${nom} attend l'accord de dépense que le Studio t'a demandé : c'est à toi d'y répondre.`, `${nom} is waiting for your spending approval.`), hint: "Explique-lui simplement ce qui est déjà fait et ce que la suite apporterait ; il répond lui-même." };
+    if (a.geste === "relancer" && !gratuite(cible)) return { ok: false, internal: true, summary: `« ${nom} » est une création payante : relance-la avec l'outil qui l'a lancée. Ce qui était fini est repris, et la carte dit le prix du reste.` };
+    ({ arreter: cancelJob, pause: pauseJob, reprendre: resumeJob, relancer: retryJob })[a.geste](cible.id);
+    const apres = getJob(cible.id)?.status, ok = a.geste === "arreter" ? apres === "cancelled" : a.geste === "pause" ? apres === "paused" : apres === "queued" || apres === "running";
+    const DIT = { arreter: L(`Arrêté : ${nom}. Ce qui était déjà fait est gardé.`, `Stopped: ${nom}.`), pause: L(`En pause : ${nom}.`, `Paused: ${nom}.`), reprendre: L(`Repris : ${nom}.`, `Resumed: ${nom}.`), relancer: L(`Relancé : ${nom}.`, `Restarted: ${nom}.`) }[a.geste];
+    return {
+      ok, summary: ok ? DIT : L("Elle vient de se terminer : il n'y a plus rien à changer.", "It has just finished."),
+      ...(ok && (a.geste === "reprendre" || a.geste === "relancer") ? { jobs: [cible.id] } : {}),
+      changes: ok ? [{ module: "tâches", object: cible.label || cible.type, summary: { arreter: L("arrêtée", "stopped"), pause: L("en pause", "paused"), reprendre: L("reprise", "resumed"), relancer: L("relancée", "restarted") }[a.geste], verified: true }] : [],
+    };
   },
 };
 
-export const projectTools: AgentTool[] = [createTool, profileTool, servicesTool, attachmentReadTool, jobTool, stopTool];
+export const projectTools: AgentTool[] = [createTool, profileTool, servicesTool, attachmentReadTool, jobTool, gererTool];
 export const _unused = { HttpError };

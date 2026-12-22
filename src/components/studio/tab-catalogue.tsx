@@ -232,11 +232,16 @@ function ListeProduits({ nombre, onClose, onDone }: { nombre: number; onClose: (
     if (!f) return;
     setBusy(true); setError(null); setEssai(null);
     try {
-      if (/\.(xlsx?|ods|numbers)$/i.test(f.name)) throw new Error(t("Ce fichier est un classeur. Dans votre tableur, choisissez « Enregistrer sous », puis le format CSV.", "This is a workbook. In your spreadsheet, choose “Save as”, then CSV."));
+      if (/\.(xls|ods|numbers)$/i.test(f.name)) throw new Error(t("Cet ancien format ne se lit pas ici. Dans votre tableur, choisissez « Enregistrer sous », puis Excel (.xlsx) ou CSV.", "This format can't be read here. In your spreadsheet, choose “Save as”, then Excel (.xlsx) or CSV."));
       if (f.size > 1_800_000) throw new Error(t("Ce fichier est trop lourd : coupez la liste en plusieurs.", "This file is too large: split the list."));
       const brut = await f.arrayBuffer();
       // Les tableurs plus anciens n'enregistrent pas les accents de la même façon.
       let lu = new TextDecoder("utf-8").decode(brut); if (lu.includes("\uFFFD")) lu = new TextDecoder("windows-1252").decode(brut);
+      if (/\.xlsx$/i.test(f.name)) {
+        const { lireXlsx } = await import("@/lib/tableur");
+        lu = (() => { try { return lireXlsx(new Uint8Array(brut))[0]?.csv ?? ""; } catch { return ""; } })();
+        if (!lu) throw new Error(t("Ce tableur est vide, ou protégé par un mot de passe.", "This spreadsheet is empty, or password-protected."));
+      }
       setTexte(lu);
       setEssai(await api<Essai>(`/api/projects/${id}/products/liste`, { body: { action: "essai", texte: lu } }));
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -254,9 +259,9 @@ function ListeProduits({ nombre, onClose, onDone }: { nombre: number; onClose: (
       <div className="grid gap-5" data-liste-produits>
         {!essai && <div className="grid items-start gap-3 sm:grid-cols-2">
           <div className="grid content-start gap-2 rounded-2xl border border-line p-4"><p className="font-medium">{t("Exporter", "Export")}</p><p className="text-sm text-muted">{nombre ? t("Un tableau avec tous vos produits, leurs prix et leur stock. Il s'ouvre dans votre tableur.", "A table with all your products, prices and stock. Opens in your spreadsheet.") : t("Un tableau vide avec les bonnes colonnes, à remplir.", "An empty table with the right columns to fill in.")}</p><a className="inline-flex min-h-10 items-center gap-2 text-sm font-medium underline underline-offset-4" href={`/api/projects/${id}/products/liste`} download><Download className="size-4" />{t("Télécharger la liste", "Download the list")}</a></div>
-          <div className="grid content-start gap-2 rounded-2xl border border-line p-4"><p className="font-medium">{t("Importer", "Import")}</p><p className="text-sm text-muted">{t("Votre liste corrigée, ou celle de votre boutique Shopify, au format CSV. Vous voyez les changements avant d'accepter.", "Your edited list, or the one from your Shopify store, as CSV. You see the changes before accepting.")}</p><div><Button size="sm" loading={busy} icon={<Upload className="size-4" />} onClick={() => input.current?.click()}>{t("Choisir mon fichier", "Choose my file")}</Button></div></div>
+          <div className="grid content-start gap-2 rounded-2xl border border-line p-4"><p className="font-medium">{t("Importer", "Import")}</p><p className="text-sm text-muted">{t("Votre liste corrigée, ou celle de votre boutique Shopify, en Excel (.xlsx) ou en CSV. Vous voyez les changements avant d'accepter.", "Your edited list, or the one from your Shopify store, as CSV. You see the changes before accepting.")}</p><div><Button size="sm" loading={busy} icon={<Upload className="size-4" />} onClick={() => input.current?.click()}>{t("Choisir mon fichier", "Choose my file")}</Button></div></div>
         </div>}
-        <input ref={input} type="file" accept=".csv,.tsv,.txt,text/csv" className="hidden" aria-label={t("Votre liste", "Your list")} onChange={(e) => { void lire(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={input} type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv" className="hidden" aria-label={t("Votre liste", "Your list")} onChange={(e) => { void lire(e.target.files?.[0]); e.target.value = ""; }} />
         {essai && <div className="grid gap-3" data-liste-essai>
           <p className="font-medium">{essai.changements.length ? t(`${nb(essai.changements.length, "produit va changer", "produits vont changer")}. Rien n'est encore enregistré.`, `${nb(essai.changements.length, "product", "products")} will change. Nothing is saved yet.`) : t("Rien à changer : la liste est identique à votre catalogue.", "Nothing to change: the list matches your catalogue.")}</p>
           <ul className="grid max-h-[40vh] gap-2 overflow-y-auto text-sm">{essai.changements.slice(0, 200).map((c, i) => <li key={i} className="rounded-xl border border-line p-3 [overflow-wrap:anywhere]"><span className="font-medium">{c.titre}</span> <Badge tone={c.genre === "nouveau" ? "ok" : "neutral"}>{c.genre === "nouveau" ? t("Nouveau", "New") : t("Modifié", "Updated")}</Badge><br /><span className="text-muted">{c.details.join(" · ")}</span></li>)}</ul>

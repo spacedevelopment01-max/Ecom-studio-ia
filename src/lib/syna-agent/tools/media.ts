@@ -11,6 +11,9 @@ import { conversationMotionDocument } from "../../video-v2/conversation-motion";
 import { latestVideo, listVideoVersions, saveVideoVersion } from "../../video-v2/store";
 import { assertAdvertising } from "../../job-entitlements";
 import { L } from "../../i18n-server";
+import { ouSertLeFichier } from "../../fichiers-utilises";
+import { docMontage, imagesDuMontage } from "../../video-v2/montage-photos";
+import type { SongStyle } from "../../media/song-styles";
 import type { AgentTool } from "../types";
 import { project, short } from "./common";
 import { currentStep, horsDuChemin, journeyOf, setStep, stepReady, updateJourney } from "../journey";
@@ -22,7 +25,7 @@ const filesTool: AgentTool<{ assetId?: string; kind?: "image" | "video" | "archi
   run: (ctx, a) => {
     const p = project(ctx);
     const rows = all<any>(`SELECT * FROM assets WHERE project_id=? AND deleted_at IS NULL ${a.assetId ? "AND id=?" : ""} ${a.kind ? "AND kind=?" : ""} ORDER BY created_at DESC LIMIT ?`, p.id, ...(a.assetId ? [a.assetId] : []), ...(a.kind ? [a.kind] : []), a.limit);
-    return { ok: true, summary: L(`${rows.length} média(s).`, `${rows.length} media.`), data: rows.map((r) => { const m = json<any>(r.meta, {}); return { assetId: r.id, version: fileMetadataFingerprint(r), name: r.name, kind: r.kind, role: r.role, origin: r.origin, folderId: r.folder_id, width: m.width, height: m.height, duration: m.duration, at: r.created_at }; }) };
+    return { ok: true, summary: L(`${rows.length} média(s).`, `${rows.length} media.`), data: rows.map((r) => { const m = json<any>(r.meta, {}); return { assetId: r.id, version: fileMetadataFingerprint(r), name: r.name, kind: r.kind, role: r.role, origin: r.origin, folderId: r.folder_id, width: m.width, height: m.height, duration: m.duration, at: r.created_at, ...(a.assetId ? { sertA: ouSertLeFichier(p, r.id).map((x) => `${x.type} : ${x.label}`) } : {}) }; }) };
   },
 };
 
@@ -68,6 +71,7 @@ const imagesTool: AgentTool<z.infer<typeof NativeImageRequestSchema>> = {
 
 const Scene = z.object({ assetId: z.string().max(40), durationS: z.number().min(0.8).max(60).default(3), camera: z.enum(["static", "push_in", "pull_out", "pan_left", "pan_right", "tilt_up"]).default("push_in"), title: z.string().max(40).default(""), titleColor: z.string().regex(/^#[a-fA-F0-9]{6}$/).default("#FFFFFF"), place: z.enum(["top", "lower"]).default("lower") }).strict();
 
+const MUSIQUES: Record<"none" | "calm" | "warm" | "pulse", SongStyle | null> = { none: null, calm: "calm", warm: "acoustic", pulse: "pop" };
 const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9" | "1:1" | "4:5"; scenes: z.infer<typeof Scene>[]; line: string; cta: string; music: "none" | "calm" | "warm" | "pulse"; rhythmFromAttachmentId?: string }> = {
   name: "video.montage", module: "vidéos", kind: "write", needsProject: true,
   description: "Montage LOCAL gratuit des images du projet, 1 à 6 scènes et musique synthétique. rhythmFromAttachmentId reprend les durées des plans dans l’ordre (0,8–60 s). MP4 en arrière-plan dans Vidéos, aucune prise filmée générée.",
@@ -86,7 +90,10 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
       scenes = scenes.map((s, i) => ({ ...s, durationS: rhythm![i] }));
     }
     const plan: any = { tool: "videos.motion", aspect: a.aspect, purpose: a.purpose, scenes: scenes.map((s) => ({ durationS: s.durationS, camera: s.camera, title: s.title, titleColor: s.titleColor, place: s.place })), line: a.line, cta: a.cta, music: a.music };
-    const doc = conversationMotionDocument(p, plan, scenes.map((s) => s.assetId));
+    // Sans vidéo de référence, le même montage que l'onglet Vidéos : le produit entier, des mots toujours lisibles, la marque à la fin.
+    const doc = ctx.natif && !rhythm
+      ? docMontage(p, { images: scenes.map((s) => ({ assetId: s.assetId, titre: s.title })), aspect: a.aspect, secondes: Math.min(30, Math.max(3 * scenes.length, Math.round(scenes.reduce((n, s) => n + s.durationS, 0)))), musique: MUSIQUES[a.music], fin: a.line, appel: a.cta, publicite: a.purpose === "ad" }, imagesDuMontage(p.id, scenes.map((s) => s.assetId)))
+      : conversationMotionDocument(p, plan, scenes.map((s) => s.assetId));
     const docKey = `vid:${newId()}`;
     const v = saveVideoVersion(p.id, docKey, doc, { note: rhythm ? `montage SINA au rythme de la vidéo de référence (${rhythm.join(" / ")} s)` : "montage SINA" } as any);
     const read = latestVideo(p.id, docKey);

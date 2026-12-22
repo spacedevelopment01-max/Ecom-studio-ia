@@ -13,6 +13,7 @@ import { HttpError, type User } from "../auth";
 import { DATA_DIR, all, id, json, now, one, run } from "../db";
 import { checkedUpload } from "../upload-security";
 import { saveAsset } from "../library";
+import { lireXlsx } from "../tableur";
 import { requirePlan } from "../plan-gates";
 import { L } from "../i18n-server";
 import type { LlmImage } from "../ai/llm";
@@ -33,8 +34,8 @@ export function attachmentsOf(cid: string): Attachment[] {
 function kindOf(mime: string, name: string): AttachmentKind {
   if (mime.startsWith("image/")) return "image";
   if (mime.startsWith("video/")) return "video";
-  if (mime === "application/pdf" || /^text\//.test(mime) || /\.(docx|md|txt|csv)$/i.test(name) || mime === "application/json") return "document";
-  throw new HttpError(415, L("Type de fichier non pris en charge : photo, vidéo (MP4, MOV, WebM), PDF, Word (.docx) ou texte.", "Unsupported file type: photo, video (MP4, MOV, WebM), PDF, Word (.docx) or text."));
+  if (mime === "application/pdf" || /^text\//.test(mime) || /\.(docx|xlsx|md|txt|csv)$/i.test(name) || mime === "application/json") return "document";
+  throw new HttpError(415, L("Type de fichier non pris en charge : photo, vidéo (MP4, MOV, WebM), PDF, Word (.docx), tableur (.xlsx, .csv) ou texte.", "Unsupported file type: photo, video (MP4, MOV, WebM), PDF, Word (.docx), spreadsheet (.xlsx, .csv) or text."));
 }
 
 export async function saveAttachment(user: User, cid: string, file: { name: string; type: string; data: Buffer }, discussion = false): Promise<Attachment> {
@@ -116,9 +117,9 @@ function keyTimes(duration: number, cuts: number[]): number[] {
   return picked.length ? picked : [Number((duration / 2).toFixed(2))];
 }
 
-/** Document : texte intégral (PDF via pdftotext, Word .docx via son XML, texte brut). */
+/** Document : texte intégral (PDF via pdftotext, Word .docx et tableur .xlsx via leur XML, texte brut). */
 export function analyzeDocument(file: string) {
-  let text = "";
+  let text = "", tableau: string | undefined;
   if (/\.pdf$/i.test(file)) {
     try { text = execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", file, "-"], { maxBuffer: 64 << 20 }).toString(); }
     catch { text = ""; }
@@ -127,9 +128,16 @@ export function analyzeDocument(file: string) {
     const files = unzipSync(fs.readFileSync(file));
     const xml = files["word/document.xml"] ? strFromU8(files["word/document.xml"]) : "";
     text = xml.replace(/<\/w:p>/g, "\n").replace(/<w:tab\/>/g, "\t").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+  } else if (/\.xlsx$/i.test(file)) {
+    let feuilles: ReturnType<typeof lireXlsx> = [];
+    try { feuilles = lireXlsx(fs.readFileSync(file)); } catch { /* fichier abîmé ou protégé : dit plus bas */ }
+    if (!feuilles.length) return { text: "", note: L("Tableur vide, protégé par un mot de passe ou illisible.", "Spreadsheet empty, password-protected or unreadable.") };
+    // La première feuille telle quelle : c'est elle que reprend une liste de produits (`catalogue.liste`).
+    tableau = feuilles[0].csv.slice(0, 200_000);
+    text = feuilles.length > 1 ? feuilles.map((f) => `Feuille « ${f.nom} »\n${f.csv}`).join("\n\n") : feuilles[0].csv;
   } else text = fs.readFileSync(file, "utf8");
   text = text.replace(/\u0000/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  return { text: text.slice(0, 200_000), characters: text.length, truncated: text.length > 200_000 };
+  return { text: text.slice(0, 200_000), characters: text.length, truncated: text.length > 200_000, ...(tableau ? { tableau } : {}) };
 }
 
 /** Images à montrer au modèle : photos et images clés des vidéos jointes au dernier message du client. */

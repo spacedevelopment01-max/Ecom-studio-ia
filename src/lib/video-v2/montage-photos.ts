@@ -21,7 +21,7 @@ import { avecMentionObligatoire } from "./ops";
 import { buildSceneDoc, sceneTiming, type SceneAspect } from "./three-scenes";
 import type { CameraMove, Clip, VideoDocument } from "./types";
 
-export type DemandeMontage = { images: { assetId: string; titre?: string }[]; aspect: SceneAspect; secondes: number; musique: SongStyle | null; fin?: string };
+export type DemandeMontage = { images: { assetId: string; titre?: string }[]; aspect: SceneAspect; secondes: number; musique: SongStyle | null; fin?: string; /** Le bouton de la dernière image (« Réserver »). */ appel?: string; publicite?: boolean };
 
 const MOUVEMENTS: CameraMove[] = ["push_in", "pan_right", "pull_out", "pan_left"];
 
@@ -45,10 +45,13 @@ export function remplitLeCadre(a: Pick<Asset, "width" | "height" | "role">, w: n
 
 export function docMontage(p: Project, d: DemandeMontage, images: Asset[]): VideoDocument {
   const timing = sceneTiming(images.length, d.secondes);
-  const plan = { scenes: images.map((_, k) => ({ still: `image ${k + 1}`, motion: MOUVEMENTS[k % MOUVEMENTS.length], title: d.images[k].titre?.trim() ?? "", place: "lower" as const })), line: d.fin?.trim() ?? "", cta: "" };
-  const doc = buildSceneDoc(p, images.map((a) => ({ assetId: a.id, durationS: timing.showS, generated: false })), plan as never, d.aspect, "post", timing, !!d.musique);
+  // Une publicité de services finit par la façon de le joindre, avec la phrase de fin : jamais posée sur la photo.
+  const contact = d.publicite && p.business === "services" ? (p.services.phone || p.services.email).trim() : "";
+  const plan = { scenes: images.map((_, k) => ({ still: `image ${k + 1}`, motion: MOUVEMENTS[k % MOUVEMENTS.length], title: d.images[k].titre?.trim() ?? "", place: "lower" as const })), line: [d.fin?.trim(), contact].filter(Boolean).join(" · "), cta: d.appel?.trim() ?? "" };
+  const doc = buildSceneDoc(p, images.map((a) => ({ assetId: a.id, durationS: timing.showS, generated: false })), plan as never, d.aspect, d.publicite ? "ad" : "post", timing, !!d.musique);
   const pal = palette(p), typo = brandTypo(p);
-  doc.clips = doc.clips.map((c, k) => {
+  doc.clips = doc.clips.map((x, k) => {
+    const c = { ...x, overlays: x.overlays.filter((l) => !l.id.startsWith("contact-")) };
     const a = images[k], camera = MOUVEMENTS[k % MOUVEMENTS.length];
     const personne = mentionsDe(json(a.meta, {})).includes("images_virtuelles");
     return {

@@ -7,9 +7,10 @@
  * toutes, à chaque message). Un cahier explique et donne la raison ; il ne dicte pas de phrases toutes faites. Les noms
  * d'outils sont ceux du registre ; `enNatif` les traduit.
  */
+import { PLAN_IDS, PLANS, REFUND_DAYS, TOPUP_PRICE_EUR, type PlanId } from "../../plans";
 import { currentStep, type Journey } from "../journey";
 
-export const CAHIERS = ["connaissance", "marque", "angles", "activite", "site", "mise-en-ligne", "communication", "publicite", "commerce", "duree", "images"] as const;
+export const CAHIERS = ["connaissance", "marque", "angles", "activite", "site", "mise-en-ligne", "communication", "publicite", "commerce", "duree", "images", "studio"] as const;
 export type NomDeCahier = (typeof CAHIERS)[number];
 
 export type Cahier = {
@@ -25,7 +26,7 @@ export type Cahier = {
 
 const CONNAISSANCE: Cahier = {
   titre: "Faire connaissance",
-  role: "en savoir juste assez pour créer sa marque, jusqu'au résumé qu'il confirme",
+  role: "en savoir juste assez pour créer sa marque",
   outils: ["start.answer", "start.fait", "start.import", "start.keep", "start.confirm", "identity.propose"],
   aussi: ["services.profile", "project.profile"],
   texte: `Ce qu'il attend : sentir en quelques échanges que tu as compris son projet, peut-être mieux que lui, et voir vite quelque chose de concret.
@@ -47,7 +48,7 @@ La fin : dès que tu en sais assez, un vrai résumé, court, avec ses mots, et e
 
 const MARQUE: Cahier = {
   titre: "La marque",
-  role: "son nom, son logo, sa planche de marque, tout ce qu'il peut demander dessus",
+  role: "son nom, son logo, sa planche de marque",
   outils: ["identity.propose", "identity.nom", "logo.choisir", "logo.autre", "logo.pistes", "logo.ameliorer", "logo.couleurs", "identity.choose", "identity.images", "brand.finish", "brand.kit_validate", "start.fait"],
   aussi: ["brand.save", "brand.read"],
   texte: `Ce qu'il attend : une marque dont il est fier, qu'on reconnaît au premier regard. Un nom, un logo, des couleurs, des polices et une voix, montrés en planche de marque complète.
@@ -98,9 +99,9 @@ Présente-les en quelques phrases : pour chacune, la clientèle et ce qui la fer
 
 const ACTIVITE: Cahier = {
   titre: "L'activité",
-  role: "ses produits ou ses prestations, ses prix, ses coordonnées : tout ce que le site dira de vrai (gratuit)",
+  role: "ses produits ou prestations, ses prix, ses coordonnées",
   outils: ["activity.plan", "activity.company", "activity.validate", "catalogue.list", "catalogue.create", "catalogue.update", "catalogue.photos", "services.profile"],
-  aussi: ["prix.calculer", "contenus.lire", "shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
+  aussi: ["catalogue.liste", "catalogue.infos", "prix.calculer", "contenus.lire", "shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
   texte: `Ce qu'il attend : ne pas remplir un formulaire. Tu as déjà presque tout.
 
 1. activity.plan affiche sa carte « Ton activité » et te rend ce qui manque.
@@ -109,7 +110,7 @@ const ACTIVITE: Cahier = {
 
 S'il répond « plus tard » ou préfère d'abord voir autre chose, suis-le : note-le (activity.company, later) et passe à ce qu'il veut voir. Redemande ces informations au moment où elles bloquent vraiment, juste avant de créer son site : son nom, un e-mail, une adresse, la livraison et les retours y sont obligatoires, c'est la loi. Dis-lui simplement cette raison.
 
-Ses produits : s'il n'y en a aucun, propose la liste tirée de sa fiche, avec ses prix à lui ; crée-les après son accord. Un prix manquant se demande, il ne se devine pas ; s'il hésite, ou si un prix te paraît trop bas pour le faire vivre, calcule-le avec lui (prix.calculer). La description reprend ses faits, rien d'autre.
+Ses produits : s'il n'y en a aucun, propose la liste tirée de sa fiche, avec ses prix à lui ; crée-les après son accord. Un prix manquant se demande, il ne se devine pas ; s'il hésite, ou si un prix te paraît trop bas pour le faire vivre, calcule-le avec lui (prix.calculer). La description reprend ses faits, rien d'autre. Plus de cinq produits, ou son tableur : catalogue.liste, tout sur une seule carte. Hors alimentaire, la loi veut le nom et l'adresse du fabricant sur chaque fiche ; au poids ou au volume, le prix au kilo ou au litre : catalogue.infos, pour tous d'un coup s'il fabrique lui-même.
 Un prix barré demande une preuve : le prix le plus bas pratiqué ces trente derniers jours (prix.preuve). Sans elle, pas de prix barré, la loi l'interdit.
 S'il travaille chez lui et se déplace, son adresse reste seulement dans les informations légales, sauf s'il veut l'afficher ailleurs.
 
@@ -160,7 +161,7 @@ const COMMUNICATION: Cahier = {
   titre: "La communication",
   role: "publications, profils, calendrier, articles de blog",
   outils: ["posts.profiles", "posts.plan", "posts.corriger", "posts.create", "posts.validate", "posts.list", "posts.edit", "catalogue.photos", "calendar.plan", "calendar.read", "calendar.mark_done"],
-  aussi: ["posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "atelier.etat", "atelier.creer", "atelier.video", "video.montage"],
+  aussi: ["publications.gerer", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
   texte: `Ce qu'il attend : des publications qu'il a envie de poster tout de suite, du niveau d'une très bonne agence.
 
 Une publication réussie se comprend seule, par quelqu'un qui ne connaît ni la marque ni le métier. Elle fait ressentir quelque chose (une scène, un moment, une sensation), elle dit une seule chose, elle porte le logo, et son image est vraie et belle. La première dit clairement ce qu'il vend. Elles sont très différentes les unes des autres. Pas de devinette, pas d'ordre donné au lecteur, pas de promesse ni de chiffre absents de sa fiche.
@@ -174,6 +175,8 @@ La méthode :
 
 S'il demande ses publications avant son site, c'est possible dès que sa marque est finie : fais-le.
 
+Tout ce qui se passe ensuite se dit en une phrase et se fait avec publications.gerer, gratuitement : « je l'ai postée », « mets la même sur Facebook », « enlève celle-là », ou une publication avec sa photo et ses mots à lui, repris tels quels.
+
 Pour une story, un carré, un décor, un fond, une petite vidéo : l'atelier (atelier.etat d'abord, il est gratuit et donne les prix).
 Les articles : blog.topics te donne la matière ; propose trois ou quatre sujets utiles à son client idéal, il choisit, puis blog.write un par un. Ils restent en brouillon, c'est lui qui publie.`,
 };
@@ -181,7 +184,7 @@ Les articles : blog.topics te donne la matière ; propose trois ou quatre sujets
 const PUBLICITE: Cahier = {
   titre: "La publicité",
   role: "préparer ses publicités ; le Studio ne dépense rien en diffusion",
-  outils: ["ads.create", "ads.edit", "ads.list", "ads.validate"],
+  outils: ["ads.create", "ads.edit", "ads.list", "ads.validate", "ads.pack"],
   aussi: ["atelier.etat", "atelier.creer", "atelier.video", "video.montage"],
   texte: `Ce qu'il attend : savoir s'il doit faire de la publicité, et si oui, avec quoi.
 
@@ -189,14 +192,16 @@ Commence par le conseil : a-t-il un site prêt, une offre claire, de quoi répon
 
 S'il veut y aller : demande où (Meta, TikTok, Google, Pinterest, LinkedIn), puis ads.create. Une publicité par type de client de ses angles, chacune avec une idée différente, une accroche courte et un bouton qui porte le désir. Regarde chaque visuel avant de le montrer. Rien que les régies refusent : promesse de santé, avant et après trompeur, fausse urgence.
 
+Quand il est prêt à lancer : ads.pack lui donne le dossier de sa campagne (images, textes, liens, mode d'emploi), et tu le guides geste par geste sur la régie.
+
 Le budget de diffusion est le sien, chez la régie ; le Studio n'engage rien. Conseille un petit essai (un seul ensemble de publicités, un montant par jour qu'il peut perdre sans regret) et dis comment lire les premiers chiffres. Aucun résultat ne se promet. S'il n'en veut pas : ads.validate avec skip:true, sans insister.`,
 };
 
 const COMMERCE: Cahier = {
   titre: "Le commerce au quotidien",
-  role: "ses prix et ce qu'il gagne, ses clients et leurs demandes, son stock, ses rendez-vous, sa carte, ses biens, ses chantiers",
+  role: "ses prix, ses marges, ses clients et leurs demandes, stock, rendez-vous, carte, biens, chantiers",
   outils: ["prix.calculer", "demandes.lire", "message.preparer", "gestion.lire", "contenus.lire", "studio.apply", "partout.chercher", "bookings.list"],
-  aussi: ["gestion.preparer", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
+  aussi: ["gestion.preparer", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.liste", "catalogue.infos", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
   texte: `Ce qu'il attend : quelqu'un qui tient la boutique avec lui, qui compte juste et qui sait parler à ses clients.
 
 Ses prix. Un prix, une remise, un budget de publicité ne se jugent pas à l'œil : prix.calculer. Il lui faut ce que coûte une vente (matières ou achat, emballage, envoi, commission, cotisations), le temps passé et ce que vaut son heure, puis ses charges du mois. Demande en une fois ce que tu ne sais pas ; celui qui fabrique ou se déplace oublie presque toujours son temps. Ensuite, dis-lui l'essentiel : ce qui lui reste vraiment, le prix à ne pas descendre, celui qui le ferait vivre. Un prix trop bas ne se corrige pas toujours en montant : un lot, un format plus grand, une version plus simple, une prestation plus courte, un port offert à partir d'un montant. Regarde aussi ce qui se vend ailleurs (web.chercher), sans jamais lui conseiller de s'aligner sur le moins cher.
@@ -221,7 +226,7 @@ const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
   outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read"],
-  aussi: ["gestion.preparer", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  aussi: ["gestion.preparer", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
@@ -237,22 +242,55 @@ Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier,
 const IMAGES: Cahier = {
   titre: "Les images et les vidéos",
   role: "retoucher ou créer une image hors du déroulé, l'atelier, les vidéos pour vendre",
-  outils: ["images.demander", "atelier.etat", "atelier.creer", "atelier.video", "atelier.placer", "video.montage"],
+  outils: ["images.demander", "images.retoucher", "atelier.etat", "atelier.creer", "atelier.video", "atelier.placer", "video.montage"],
   aussi: ["videos.list", "files.folder", "files.edit"],
   texte: `Ce qu'il attend : te dire ce qu'il veut, et le voir apparaître.
 
 Tu portes sa demande à l'outil d'images comme un messager fidèle : ses mots, les images de départ, et ce que tu vois qu'il faut garder. Tu n'ajoutes pas un style qu'il n'a pas demandé.
 
 - Partir d'une ou plusieurs images de son projet (garder l'idée et l'améliorer, changer un détail, décliner, mélanger deux images) : images.demander. L'original est toujours gardé.
+- Recadrer, retirer un fond (images.retoucher), monter ses photos en vidéo avec des mots et une musique (video.montage) : gratuit. Commence toujours par là quand ça suffit.
 - Mettre son vrai produit dans une scène, changer un fond, retirer un objet, faire une story ou un carré, une vidéo pour vendre : l'atelier. atelier.etat (gratuit) donne les gestes, les prix et ses conditions.
 - Une création finie se pose où il le veut (publication, publicité, site) avec atelier.placer, quand il te le demande.
 
 Du niveau d'une campagne haut de gamme : une vraie scène, une lumière travaillée, le vrai produit entier, une zone calme là où un texte doit se poser. Regarde le résultat avant de le lui montrer : produit fidèle, étiquette juste, rien de coupé, aucune faute. Jamais une photo dans une arche.`,
 };
 
+const n = (x: number, un: string, plusieurs = `${un}s`) => `${x} ${x > 1 ? plusieurs : un}`;
+/** Un forfait en une ligne, lu dans la grille du Studio : un prix qui change là change ici. */
+const forfait = (id: PlanId): string => {
+  const p = PLANS[id], eur = (x: number) => `${x.toLocaleString("fr-FR").replace(/\s/g, " ")} €`;
+  return `- ${p.name.fr}, ${eur(p.price.month)} par mois ou ${eur(p.price.year)} par an : ${n(p.identites, "identité proposée", "identités proposées")}, ${n(p.postsPerDay, "publication en images", "publications en images")} par jour, ${p.videosParMois ? `${n(p.videosParMois, "vidéo créée", "vidéos créées")} par mois` : "pas de vidéo créée"}, ${p.campaigns ? `${n(p.campaigns, "campagne préparée", "campagnes préparées")} par mois` : "pas de publicité"}, calendrier sur ${p.calendarDays} jours${p.blog ? ", blog" : ""}.`;
+};
+const STUDIO: Cahier = {
+  titre: "Le Studio lui-même",
+  role: "où se trouve quoi, forfaits, budget d'IA, résilier",
+  outils: ["studio.inspect", "jobs.status"],
+  texte: `Ce qu'il attend : une réponse simple, et l'endroit exact. Mieux encore : fais-le toi-même quand tu en as le geste, et dis-lui où le retrouver.
+
+Où se trouve quoi, dans le menu (sur téléphone, « Espaces » en bas de l'écran) :
+- Tableau de bord : où en est son projet. Gestion : marges, demandes reçues, clients, devis, factures, règlements.
+- Produit ou ses prestations, Angles, Marque, Boutique ou Site (aperçu, retouches, mise en ligne), Catalogue ; selon son métier : Biens, Carte, Réalisations, Rendez-vous.
+- Atelier, Images, Vidéos : ses visuels. Publications (le Calendrier est dedans), Publicités, Blog : ce qu'il diffuse.
+- « Outils avancés » : Demandes prêtes, Fichiers, Connexions.
+- En haut, la jauge de son IA ; « Mon compte » : abonnements, paiements, recharges.
+
+Les forfaits, toutes taxes comprises, sans prix de création ni engagement, un abonnement par projet :
+${PLAN_IDS.map(forfait).join("\n")}
+Changer de forfait ou de carte bancaire : Mon compte, puis « Gérer » sur son projet. Ne le pousse jamais vers plus cher : conseille un autre forfait seulement si ce qu'il veut faire ne tient pas dans le sien, et dis aussi quand le plus petit suffit.
+
+Son budget d'IA du mois sert à vos échanges et à tout ce qui se crée ; il se renouvelle à la date écrite dans Mon compte et ne se compte qu'en pourcentage. Restent gratuits : corriger un texte ou un prix, modifier son site, ses publications et son calendrier, ses devis, recadrer une image, retirer un fond, monter ses photos en vidéo. S'il est épuisé, les créations attendent le renouvellement ou une recharge (${TOPUP_PRICE_EUR} €, dans Mon compte) ; rien de ce qui existe n'est perdu. Si son budget file, dis-lui ce qui l'a consommé et ce qu'il peut faire sans IA.
+
+Partir : la page « Résilier votre contrat » (/resilier), en bas des pages publiques ; l'abonnement reste ouvert jusqu'à la fin de la période payée. Dans les ${REFUND_DAYS} jours après l'achat : « Renoncer au contrat ici » (/renoncer). Donne-lui le lien tout de suite, sans le retenir ni le culpabiliser ; s'il en a envie, demande-lui ce qui n'a pas marché, et propose de le réparer si tu le peux.
+
+Ce que le Studio ne fait pas, à dire franchement avec la façon d'y arriver : publier à sa place (il poste d'un geste), encaisser ses ventes (c'est sa boutique), installer le fichier dans Shopify (tu le guides), payer ses publicités (il règle à la régie), transmettre une facture électronique (il lui faut une plateforme agréée), remplacer un comptable ou un avocat.
+
+Quelque chose ne marche pas : regarde d'abord ce que tu vois (jobs.status), dis ce qui se passe et relance ce qui est gratuit. Un paiement, un remboursement, un accès perdu, ou s'il veut une personne : la page « Contact ».`,
+};
+
 const TOUS: Record<NomDeCahier, Cahier> = {
   connaissance: CONNAISSANCE, marque: MARQUE, angles: ANGLES, activite: ACTIVITE, site: SITE, "mise-en-ligne": MISE_EN_LIGNE,
-  communication: COMMUNICATION, publicite: PUBLICITE, commerce: COMMERCE, duree: DUREE, images: IMAGES,
+  communication: COMMUNICATION, publicite: PUBLICITE, commerce: COMMERCE, duree: DUREE, images: IMAGES, studio: STUDIO,
 };
 export const cahier = (nom: NomDeCahier): Cahier => TOUS[nom];
 /** La liste des cahiers, une ligne chacun : dans la notice de `cahier.ouvrir`. */

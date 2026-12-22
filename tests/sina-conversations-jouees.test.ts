@@ -213,10 +213,10 @@ describe("SINA — ce que les conversations jouées ont appris", async () => {
 
   it("une création partie de travers s'arrête ; sans numéro, elle retrouve celle qui tourne", async () => {
     const { user, pid, ctx } = await depart();
-    expect(await faire("jobs.stop", ctx, {})).toMatchObject({ ok: false, summary: "Aucune création en cours dans ce projet." });
+    expect(await faire("jobs.gerer", ctx, { geste: "arreter" })).toMatchObject({ ok: false, summary: "Aucune création à arrêter dans ce projet." });
     run("INSERT INTO jobs(id,user_id,project_id,type,status,label,payload,created_at,updated_at,run_at) VALUES('a-arreter',?,?,'syna.brand','queued','Les noms de ta marque (SINA)','{}',?,?,?)", user.id, pid, Date.now(), Date.now(), Date.now());
     expect(await faire("jobs.status", ctx, {})).toMatchObject({ ok: true, data: [{ creation: "Les noms de ta marque (SINA)" }] });
-    expect(await faire("jobs.stop", ctx, {})).toMatchObject({ ok: true, summary: expect.stringContaining("Arrêté : Les noms de ta marque") });
+    expect(await faire("jobs.gerer", ctx, { geste: "arreter" })).toMatchObject({ ok: true, summary: expect.stringContaining("Arrêté : Les noms de ta marque") });
     expect(taches(pid)[0].status).toBe("cancelled");
   });
 

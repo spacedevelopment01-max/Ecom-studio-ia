@@ -593,7 +593,7 @@ function JourneyBar({ journey, compact }: { journey: NonNullable<View["journey"]
     </div>
   );
 }
-const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.txt,.md,.csv";
+const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.xlsx,.txt,.md,.csv";
 
 export function SynaThread({ projectId, compact = false, subscriptionKey }: { projectId: string | null; compact?: boolean; subscriptionKey?: string }) {
   const t = useT(), router = useRouter(), project = useOptionalProject();
@@ -966,7 +966,14 @@ function groupThread(ms: Msg[]): Item[] {
       const suite = ms.slice(i + 1).find((x) => x.role === "assistant" && x.runId === m.runId && x.content?.message);
       if (suite) { const deja = prets.get(suite.id) ?? []; prets.set(suite.id, [...deja, m]); continue; }
     }
-    if (m.role === "tool") { const last = [...out].reverse().find((x) => x.kind === "assistant") as any; if (last) last.tools.push(m); continue; }
+    if (m.role === "tool") {
+      const last = [...out].reverse().find((x) => x.kind === "assistant") as Extract<Item, { kind: "assistant" }> | undefined;
+      // Un geste fait avant sa réponse se lit avec elle : jamais sous la réponse d'avant, au-dessus de ce qu'il vient de demander.
+      const suite = last?.m.runId === m.runId ? undefined : ms.slice(i + 1).find((x) => x.role === "assistant" && x.runId === m.runId && x.content?.message);
+      if (suite) { prets.set(suite.id, [...(prets.get(suite.id) ?? []), m]); continue; }
+      if (last) last.tools.push(m);
+      continue;
+    }
     if (m.role === "assistant") { out.push({ kind: "assistant", m, tools: [...(prets.get(m.id) ?? [])] }); continue; }
     if (m.role === "event" && !["error", "stopped", "waiting_jobs"].includes(m.content.kind)) continue;
     out.push({ kind: m.role === "user" ? "user" : "event", m });

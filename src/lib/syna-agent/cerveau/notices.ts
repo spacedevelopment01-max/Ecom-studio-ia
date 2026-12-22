@@ -21,9 +21,8 @@ export const NOTICES: Record<string, string> = {
   "client.wording": "Retient pour toujours un mot qu'il corrige : avoid, le mot à ne plus employer ; use, celui qu'il veut. À faire dès qu'il reprend un de tes mots ou dit « ne dis pas…, dis… ». Tous ses textes le respecteront.",
   "memory.search": "Retrouve par mots clés ce qu'il a dit ou ce que tu as noté, même il y a longtemps. À faire avant de lui poser une question à laquelle il a peut-être déjà répondu. source : sa fiche, ses messages ou les tiens.",
   "attachment.read": "Lit un document qu'il a joint (par tranches), ou l'analyse d'une vidéo jointe : ses plans, leurs durées, son rythme. Une photo se regarde avec images.regarder.",
-  "files.list": "Liste les fichiers de son projet : identifiant, nom, rôle, taille, dossier. kind pour n'en voir qu'un genre.",
+  "files.list": "Liste les fichiers de son projet : identifiant, nom, rôle, taille, dossier. kind : un seul genre ; assetId : un seul fichier, avec les endroits où il sert.",
   "jobs.status": "Où en est une création, et ce qu'elle a rendu ; sans jobId, celles en cours et les dernières finies. Inutile d'attendre avec : son résultat te revient tout seul.",
-  "jobs.stop": "Arrête une création en cours : il le demande, ou elle ne fait pas ce qu'il voulait. Sans jobId quand il n'y en a qu'une. Ce qui est fait est gardé et ce qui est déjà dépensé l'est ; rien de plus ne part.",
   "rappel.noter": "Ton pense-bête, que lui ne voit pas. rappels : ce que tu lui as promis (« je t'écrirai le message pour le laboratoire »), ce qu'il faudra lui demander au bon moment, ce que tu veux revérifier ou lui proposer à une date (quand : AAAA-MM-JJ). faits : ce qui est tenu ou ne compte plus, par son identifiant (r1, r2…). Tu relis cette liste à chaque message, et une date arrivée remonte en tête. À faire au moment même où tu promets ou reportes quelque chose que tu ne fais pas dans ce tour-ci.",
   "etape.rouvrir": "Rouvre une partie qu'il a validée (identité, marque, angle, site, publications) quand il demande lui-même à la changer. mots : ses mots exacts, repris de son dernier message. Elle se verrouille de nouveau à sa prochaine validation.",
 
@@ -45,7 +44,7 @@ export const NOTICES: Record<string, string> = {
   "angles.expliquer": "Prépare, gratuitement, l'explication d'un angle marketing appliquée à son activité, avec le prix. À dire avec tes mots avant qu'il décide s'il en veut.",
   "angles.propose": "Crée ses trois stratégies, pour trois clientèles différentes, avec la même marque et la même offre (quelques minutes). Sans argument, si elles existent déjà, les remontre gratuitement. redo : ce qu'il veut de différent, avec ses mots.",
   "angles.choose": "Enregistre l'angle qu'il choisit (angleId : l'identifiant de sa carte). Il guide ensuite son site, ses publications et ses publicités ; il peut en changer plus tard.",
-  "angles.passer": "Enregistre qu'il ne veut pas d'angle marketing (mots : les siens). Tu continues avec sa marque ; il pourra en demander plus tard.",
+  "angles.passer": "Enregistre qu'il ne veut pas d'angle marketing, ou plus de celui qu'il avait choisi (mots : les siens, exactement). Tu continues avec sa marque ; il pourra en demander plus tard.",
 
   // ---------------------------------------------------------------- l'activité, les produits, les offres
   "activity.plan": "Affiche sa carte « Ton activité » et te rend ce qui manque encore. Elle se met à jour toute seule quand tu enregistres une coordonnée ou un produit.",
@@ -53,7 +52,7 @@ export const NOTICES: Record<string, string> = {
   "activity.validate": "Enregistre sa validation de l'activité, quand rien d'obligatoire ne manque et qu'il dit que c'est bon.",
   "catalogue.list": "Ses produits : identifiants, variantes, prix, stocks, photos. query pour en trouver un.",
   "catalogue.create": "Crée un produit : titre, prix en euros donné par lui, description avec ses faits, options et variantes s'il y en a, photos à lui.",
-  "catalogue.update": "Modifie un produit existant (titre, prix, description, variantes). Relis-le d'abord avec catalogue.list : il faut son identifiant et sa version. Seul ce que tu donnes change.",
+  "catalogue.update": "Modifie un produit existant (titre, prix, description, variantes). Relis-le d'abord avec catalogue.list : il faut son identifiant et sa version. Seul ce que tu donnes change. fields.status « active » remet en vente un produit retiré (catalogue.list avec includeArchived).",
   "catalogue.photos": "Pose ses vraies photos sur un produit (jamais une image créée). product : le titre exact ou l'identifiant ; photos : ses pièces jointes ou ses fichiers, la première devient la principale. replace:true remplace les anciennes. Son site les montre aussitôt.",
   "catalogue.stock": "Fixe le stock d'une variante : un nombre, 0 pour une rupture, rien pour ne pas le suivre.",
   "catalogue.archive": "Retire un produit de sa boutique sans l'effacer ; une carte lui demande son accord.",
@@ -67,7 +66,7 @@ export const NOTICES: Record<string, string> = {
   "bookings.services": "Relit ses prestations réservables, ses intervenants, ses horaires et ses fermetures.",
   "bookings.list": "Ses rendez-vous sur une période.",
   "bookings.manage": "Crée, déplace ou annule un rendez-vous, après son accord ; la personne concernée est prévenue.",
-  "bookings.online": "Ouvre ou ferme la réservation en ligne sur son site.",
+  "bookings.online": "Ouvre ou ferme la réservation en ligne : sur son site, ou sur la page de réservation du Studio s'il n'en a pas. Il faut d'abord une prestation avec sa durée et ses horaires (bookings.configure).",
 
   // ---------------------------------------------------------------- le site
   "site.create": "Crée son site entier en une fois (20 à 40 minutes) : pages, textes, photos, menu, contrôle sur téléphone. consigne : l'envie qu'il a pour son site, avec ses mots. relancer:true reprend une création arrêtée, sans repayer ce qui est fait. refaire:true recommence avec une autre direction, au même prix : note d'abord ce qui lui a déplu.",
@@ -114,7 +113,7 @@ export const NOTICES: Record<string, string> = {
   "atelier.creer": "Un geste de l'atelier sur ses photos : scene (son vrai produit dans un décor), fond (changer le fond), retirer (enlever un objet), story, carre, lot (le même fond pour toutes ses photos de produits). assetId : la photo ; mots : les siens. mode : « sina » quand tu t'en occupes, « ensemble » avec l'outil qu'il a choisi.",
   "atelier.video": "Prépare une vidéo pour vendre d'après un modèle (tourne, cadeau, deballage, vraie-vie, details, avant-apres, offre, pub-15) et rend l'adresse où il voit le prix et confirme.",
   "atelier.placer": "Pose une création réussie de l'atelier là où il le demande : dans un brouillon de publication, une publicité, ou à la place d'une photo de son site (uid et src).",
-  "video.montage": "Monte gratuitement une petite vidéo avec ses images, un à six plans, des titres et une musique. purpose : « ad » pour une publicité, « organic » pour une publication. rhythmFromAttachmentId reprend le rythme d'une vidéo qu'il a jointe.",
+  "video.montage": "Monte gratuitement une petite vidéo avec ses images, un à six plans, des titres et une musique ; line : la phrase de fin, cta : le bouton. Son produit reste entier. purpose : « ad » pour une publicité, « organic » pour une publication. rhythmFromAttachmentId reprend le rythme d'une vidéo qu'il a jointe.",
   "videos.list": "Ses vidéos, leurs versions et leurs fichiers.",
 
   // ---------------------------------------------------------------- dans la durée
@@ -180,7 +179,7 @@ export const MOTS: Record<string, string> = {
   "catalogue.list": "voir produits catalogue prix liste",
   "catalogue.photos": "photo produit ajouter poser image fiche",
   "catalogue.stock": "stock quantité rupture épuisé inventaire",
-  "catalogue.update": "changer modifier prix tarif titre nom description produit fiche variante taille",
+  "catalogue.update": "changer modifier prix tarif titre nom description produit fiche variante taille remettre vente",
   "custom.choose": "valider site",
   "custom.edit": "changer texte titre bouton section site modifier retoucher",
   "custom.install": "shopify installer ligne télécharger boutique importer publier site thème",
@@ -228,7 +227,12 @@ export const MOTS: Record<string, string> = {
   "studio.undo": "annuler changement groupé",
   "video.montage": "vidéo montage musique film reel",
   "videos.list": "voir vidéos",
-  "jobs.stop": "arrêter stopper annuler interrompre création cours lancée",
+  "jobs.gerer": "arrêter stopper annuler interrompre création cours lancée pause reprendre relancer recommencer échoué",
+  "publications.gerer": "publié posté mise ligne publication écrire moi-même mes mots ma photo copier dupliquer autre réseau supprimer enlever remettre corbeille convient toujours angle changé confirmer",
+  "images.retoucher": "recadrer rogner couper carré story portrait cadrer format retirer enlever fond détourer transparent image photo",
+  "ads.pack": "télécharger pack dossier campagne publicité lancer déposer meta tiktok google pinterest instagram facebook régie",
+  "catalogue.liste": "liste tableur excel csv importer exporter plusieurs produits beaucoup catalogue entier fichier tableau",
+  "catalogue.infos": "fabricant contenance poids litre kilo alimentaire mention obligatoire sécurité avertissement produit loi",
   "posts.create": "créer images publications post instagram facebook",
   "posts.draft": "brouillon publication adapter réseau post",
   "posts.edit": "modifier publication texte légende post",

@@ -11,7 +11,7 @@ import { createManualPost, ManualPostInputSchema } from "../../social-v2/manual"
 import { exportAndRecord } from "../../cms-v2/record";
 import { readPrestations, savePrestations, prestationsInput } from "../../contenus/prestations";
 import { prevenirLeClient } from "../../rdv-messages";
-import { rdvOverview, rdvSource, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
+import { ouvrirAgenda, rdvOverview, rdvSource, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
 import { assetUrl, getAsset } from "../../library";
 import { platformSpec } from "../../social-v2/platforms";
 import { isAutoUsable } from "../../quality/usable";
@@ -181,7 +181,9 @@ const prestSave: AgentTool<any> = {
   description: "Rendez-vous. Prestations complètes ou servicePatch ciblé. Réservations existantes protégées.",
   args: prestationsInput,
   run: (ctx, a) => {
-    const p = project(ctx), before = (() => { try { return readPrestations(p.id); } catch { return null; } })();
+    const p = project(ctx);
+    if (p.business === "services" && !rdvSource(p.id)) ouvrirAgenda(p.id);
+    const before = (() => { try { return readPrestations(p.id); } catch { return null; } })();
     savePrestations(p.id, a);
     const after = readPrestations(p.id);
     return { ok: true, summary: L("Rendez-vous configurés et relus.", "Bookings configured."), data: after, changes: [{ module: "rendez-vous", object: L("configuration", "configuration"), summary: Object.keys(a).join(", "), before, after, verified: !same(before, after) || true }] };
@@ -199,7 +201,7 @@ const rdvLive: AgentTool<{ live: boolean }> = {
   name: "bookings.online", module: "rendez-vous", kind: "write", needsProject: true,
   description: "Réservation en ligne activée ou désactivée sur une nouvelle version du site.",
   args: z.object({ live: z.boolean() }).strict(),
-  run: (ctx, a) => { const p = project(ctx), r = setRdvLive(p.id, a.live), ok = rdvSource(p.id)?.versionId === r.versionId; return { ok, summary: a.live ? L("Rendez-vous en ligne activés sur le site.", "Online booking enabled.") : L("Rendez-vous en ligne désactivés.", "Online booking disabled."), changes: [{ module: "rendez-vous", object: L("prise de rendez-vous en ligne", "online booking"), summary: a.live ? "activée" : "désactivée", after: a.live, verified: ok }] }; },
+  run: (ctx, a) => { const p = project(ctx); if (a.live && p.business === "services" && !rdvSource(p.id)) ouvrirAgenda(p.id); const r = setRdvLive(p.id, a.live), ok = rdvSource(p.id)?.versionId === r.versionId; return { ok, summary: a.live ? L("Rendez-vous en ligne activés sur le site.", "Online booking enabled.") : L("Rendez-vous en ligne désactivés.", "Online booking disabled."), changes: [{ module: "rendez-vous", object: L("prise de rendez-vous en ligne", "online booking"), summary: a.live ? "activée" : "désactivée", after: a.live, verified: ok }] }; },
 };
 
 const KIND = z.enum(["salon", "cabinet", "restaurant"]);

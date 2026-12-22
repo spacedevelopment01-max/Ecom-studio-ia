@@ -15,7 +15,7 @@ import { ArrowUp, FileText, Film, Image as ImageIcon, Paperclip, Square, X } fro
 import { cx } from "../ui";
 import { useT } from "../i18n";
 
-const ACCEPTE = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.txt,.md,.csv";
+const ACCEPTE = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.xlsx,.txt,.md,.csv";
 export type FichierJoint = { id: string; name: string; kind: string };
 
 /** L'étoile de SINA, petite : elle dit que c'est elle qui parle, et elle bat quand elle réfléchit. */
