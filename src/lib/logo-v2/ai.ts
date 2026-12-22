@@ -128,7 +128,7 @@ Langue de « issues » et « fix.instruction » : ${"langue de l'interface"}.`;
 /** IA réelle (studio et benchmark). */
 export function realLogoV2Ai(ctx: JobContext | null, b: { userId: string; projectId: string;singleCall?:boolean;exactInstructions?:string;beforeArtworkRequest?:(input:{prompt:string;territoryId:string;relay:boolean})=>void;beforeRequest?:(call:LlmCall,schema:z.ZodType)=>void;expectedImageRoute?:{provider:string;model:string};expectedRoutes?:Partial<Record<'logo_symbol'|'quality_control',NonNullable<LlmCall['expectedRoute']>>> }): LogoV2Ai {
   const base = { userId: b.userId, projectId: b.projectId, jobId: ctx?.job.id ?? null };
-  const checkKnownResult=()=>{if(one("SELECT id FROM ai_reservations WHERE project_id=? AND status='uncertain' AND job_id IN (SELECT id FROM jobs WHERE project_id=? AND (type LIKE 'brand.%' OR (type='project.prepare' AND json_extract(payload,'$.action')='logo')))",b.projectId,b.projectId))throw new UserFacingError("Résultat fournisseur incertain : aucun appel logo supplémentaire avant rapprochement.");};
+  const checkKnownResult=()=>{if(one("SELECT id FROM ai_reservations WHERE project_id=? AND status='uncertain' AND job_id IN (SELECT id FROM jobs WHERE project_id=? AND (type LIKE 'brand.%' OR (type='project.prepare' AND json_extract(payload,'$.action')='logo')))",b.projectId,b.projectId))throw new UserFacingError(L("Impossible de savoir si le dernier logo a été créé (résultat incertain). Rien d'autre n'est lancé tant que ce n'est pas vérifié.", "We can't tell whether the last logo was created (uncertain result). Nothing else is started until it's checked."));};
   const key = (k: string) => (ctx ? `${ctx.job.id}:logo-v2:${k}` : undefined);
   return {
     async territories(brief,n,avoid){
@@ -192,7 +192,7 @@ export function realLogoV2Ai(ctx: JobContext | null, b: { userId: string; projec
       // Même palette et mêmes associations que la carte/planche. Relecture existante,
       // sans nouvel appel séparé et toujours sous les plafonds du contrôle qualité.
       const paletteBoard = t.identity ? await renderDirectionPreview(expected.name, { id: t.id, logoId: "", label: t.name, concept: t.concept, identity: t.identity, territory: t, version: 1 }, board) : null;
-      const images=[{data:board,label:L("planche de contrôle du logo complet","full logo review board")},...(paletteBoard?[{data:paletteBoard,label:L("palette complète et associations réelles : fond, titres, surfaces, texte, CTA","complete palette and actual uses: background, headings, surfaces, text, CTA")}]:[])];
+      const images=[{data:board,label:L("planche de contrôle du logo complet","full logo review board")},...(paletteBoard?[{data:paletteBoard,label:L("les couleurs au complet, avec leur usage : fond, titres, surfaces, texte, boutons","the full set of colors, with their use: background, headings, surfaces, text, buttons")}]:[])];
       if(b.singleCall)for(const image of images)image.data=await sharp(image.data).resize({width:1024,height:1568,fit:'inside',withoutEnlargement:true}).png().toBuffer();
       const call={...logoArtworkReviewRequest(brief,t,expected,{...base,usageKey:key(`art-review:${t.id}:${board.length}`)},images),...(b.expectedRoutes?.quality_control?{expectedRoute:b.expectedRoutes.quality_control}:{})},schema=b.singleCall?BoundedArtworkReviewSchema:ArtworkReviewSchema;
       b.beforeRequest?.(call,schema);return llmJson(call,schema,b.singleCall?{strict:true}:{})as Promise<ArtworkReview>;

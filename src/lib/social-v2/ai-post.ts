@@ -599,7 +599,7 @@ async function designSinglePostWithAi(
       if(issues.length){const labels={headline:L("titre","headline"),subline:L("sous-ligne","subline"),cta:L("appel à l’action","call to action")};const fields=[...new Set(issues.map(x=>labels[x.field]))].join(", ");return {...blocked(L(`Texte saisi à vérifier (${fields}) : confirmez les faits de l’offre dans le projet ou retirez cette assertion. Aucun appel de rédaction envoyé.`,`Review supplied text (${fields}): confirm the offer facts in the project or remove this assertion. No copywriting call sent.`)),code:"CLIENT_COPY_FACTS_REQUIRED"};}
       if(!preset&&!deps.copy)return {...blocked("Conception IA indisponible : génération suspendue, aucun secours silencieux."),code:"COPY_ENGINE_UNAVAILABLE"};
       const minimum=(preset?0:deps.conceptMaxMicro?.()??0)+max+(photoOnly?deps.layoutMaxMicro!()!:0)+(photoOnly?2:1)*qcMax;
-      if(!fits(minimum))return {...blocked(L("Budget insuffisant pour concevoir le visuel et son premier contrôle : étapes acquises conservées, aucun appel envoyé.","Insufficient budget for designing the visual and its first check: acquired steps kept, no call sent.")),code:"CREATIVE_CAP_BEFORE_COPY"};
+      if(!fits(minimum))return {...blocked(L("Il ne reste plus assez de budget IA pour créer cette image et la vérifier. Rien n'a été lancé ; ce qui est fait est gardé.","There isn't enough AI budget left to create and check this image. Nothing was started; what's done is kept.")),code:"CREATIVE_CAP_BEFORE_COPY"};
     }
     const recent = all<{ id: string; meta: string }>(
       "SELECT id,meta FROM assets WHERE project_id = ? AND deleted_at IS NULL AND status IN ('ready','approved') AND json_extract(meta,'$.finalImage') IS NOT NULL ORDER BY created_at DESC,rowid DESC LIMIT 8",
@@ -695,7 +695,7 @@ async function designSinglePostWithAi(
       deps.confirmedCommercialTexts,
     );
     const issues=publicationCopyIssues(p,written,post.request??"",authorized,deps.confirmedCommercialTexts);
-    if(issues.length)return {...blocked(L("Rédaction IA non conforme aux faits confirmés : vérifiez les passages indiqués et corrigez gratuitement le texte acquis avant de reprendre l'image.","AI copy inconsistent with confirmed facts: review the indicated passages and correct acquired copy for free before resuming the image.")),code:"COPY_FACTS_REJECTED",copyReview:makeCopyReview(copyKey,acquired,issues,p)};
+    if(issues.length)return {...blocked(L("Le texte dit des choses que vous n'avez pas confirmées. Corrigez les passages indiqués, c'est gratuit, puis reprenez l'image.","The text says things you haven't confirmed. Correct the passages shown, it's free, then resume the image.")),code:"COPY_FACTS_REJECTED",copyReview:makeCopyReview(copyKey,acquired,issues,p)};
     const t0 = cleanAiCopy(written, base, people, allowed);
     const t = {
       ...t0,

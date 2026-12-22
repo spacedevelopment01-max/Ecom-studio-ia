@@ -59,11 +59,11 @@ export async function runImageSetV2(ctx: JobContext, projectId: string, run: typ
     out.generated += r.ids.length;
     out.notes.push(...r.notes);
     if (r.stopped) {
-      out.notes.push(L("Budget de la tâche atteint : les images restantes ne sont pas créées (aucun gabarit à la place).", "Task budget reached: the remaining images are not created (no template instead)."));
+      out.notes.push(L("Le budget prévu pour cette demande est atteint : les images qui restent ne sont pas créées.", "The budget planned for this request is reached: the remaining images aren't created."));
       break;
     }
   }
   out.delivery=await imageDelivery(projectId,out.created,{expected:plan.length,reasons:out.notes});
-  if(out.delivery.state==="partial")throw new UserFacingError(L(`Jeu d’images incomplet : ${out.delivery.delivered}/${out.delivery.expected} images conservées dans la bibliothèque. Les étapes et coûts acquis sont gardés ; aucun nouvel essai payant automatique.`,`Incomplete image set: ${out.delivery.delivered}/${out.delivery.expected} images kept in the library. Acquired steps and costs are preserved; no automatic paid retry.`));
+  if(out.delivery.state==="partial")throw new UserFacingError(L(`Il manque des images : ${out.delivery.delivered} sur ${out.delivery.expected} sont prêtes, dans vos fichiers. Rien ne se relance tout seul.`,`Some images are missing: ${out.delivery.delivered} of ${out.delivery.expected} are ready, in your files. Nothing restarts on its own.`));
   return out;
 }

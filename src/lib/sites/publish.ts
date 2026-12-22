@@ -280,7 +280,7 @@ export function restorePublication(projectId: string, publicationId: string, use
   if (pub.purged_at) throw new HttpError(409, L("Les fichiers de cette ancienne publication ont été purgés (seules les plus récentes sont gardées) : elle ne peut plus être remise en ligne.", "This old publication's files were purged (only the most recent are kept): it can't be put back online."), "artifact_purged");
   // Chaque fichier est vérifié contre son empreinte avant la remise en ligne : jamais une version incomplète ou altérée.
   const check = verifyPublication(projectId, publicationId);
-  if (!check.ok) throw new HttpError(409, L(`Les fichiers de cette publication sont incomplets ou altérés (${check.manifest ? `${check.missing.length} manquant(s), ${check.corrupt.length} altéré(s)` : "manifeste introuvable"}) : elle ne peut pas être restaurée.`, `This publication's files are incomplete or altered (${check.manifest ? `${check.missing.length} missing, ${check.corrupt.length} altered` : "manifest not found"}): it can't be restored.`), "artifact_invalid");
+  if (!check.ok) throw new HttpError(409, L(`Il manque des fichiers à cette publication, ou certains sont abîmés (${check.manifest ? `${check.missing.length} manquant(s), ${check.corrupt.length} abîmé(s)` : "liste des fichiers introuvable"}) : elle ne peut pas être remise en ligne.`, `This publication has missing or damaged files (${check.manifest ? `${check.missing.length} missing, ${check.corrupt.length} damaged` : "file list not found"}): it can't be put back online.`), "artifact_invalid");
   setLive(projectId, publicationId, "restore", userId);
   return pub;
 }

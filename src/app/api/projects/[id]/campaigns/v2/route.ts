@@ -107,7 +107,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     const readiness=await publicationReadiness(p);
     if (!readiness.ready) throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!);
     // Publicité entièrement conçue par l'IA d'images (Qwen) : jamais sans IA active ni prix accepté.
-    if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("L'IA n'est pas active pour ce projet (forfait Découverte, budget IA épuisé ou fournisseur désactivé).", "AI isn't active for this project (Discovery plan, AI budget used up or provider disabled)."));
+    if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("L'IA n'est pas active pour ce projet : pas de forfait, budget IA épuisé ou service d'IA arrêté.", "AI isn't active for this project: no plan, AI budget used up or AI service off."));
     const quote = aiPostProbableMicro();
     if (b.approvedEstimateMicro == null || b.approvedEstimateMicro < quote) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));
     const subject = b.subject ? resolveSubject(p, b.subject) : null;
@@ -117,7 +117,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     return ok({ jobId: job.id, estimateMicro: quote });
   }
   const campaignPrice=campaignEstimate(p,b);
-  if(!aiActiveFor(p.userId,p.id))throw new HttpError(402,L("L’IA n’est pas active : aucune campagne créée par un gabarit.","AI is inactive: no template campaign created instead."));
+  if(!aiActiveFor(p.userId,p.id))throw new HttpError(402,L("L'IA n'est pas active : aucune campagne n'a été créée.","AI isn't active: no campaign was created."));
   const readiness=await publicationReadiness(p);
   if(!readiness.ready)throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!);
   if(b.approvedEstimateMicro==null || b.approvedEstimateMicro<campaignPrice.estimateMicro)throw new HttpError(409,L("Vérifiez et acceptez le devis de cette campagne avant de lancer.","Review and accept this campaign quote before starting."));

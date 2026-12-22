@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { canonicalJSON } from "../brain/hash";
 import { assertContentAlignment } from "../marketing-strategy";
 import { HttpError } from "../auth";
@@ -172,7 +173,7 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
   const existingPlan=one<{project_id:string;params:string}>("SELECT project_id,params FROM content_plans WHERE id=?",planId);
   if(existingPlan){
     if(existingPlan.project_id!==p.id)throw new HttpError(404,'Calendrier introuvable.');
-    if(!o.appendFuture&&canonicalJSON(JSON.parse(existingPlan.params))!==canonicalJSON(req))throw new HttpError(409,'Ce calendrier a été préparé avec d’autres paramètres. Préparez une nouvelle version sans écraser les publications existantes.','strategy_calendar_parameters_changed');
+    if(!o.appendFuture&&canonicalJSON(JSON.parse(existingPlan.params))!==canonicalJSON(req))throw new HttpError(409,L("Ce calendrier a été préparé avec d'autres réglages. Préparez-en un nouveau : vos publications restent là.", "This calendar was prepared with other settings. Prepare a new one: your posts stay."),'strategy_calendar_parameters_changed');
     const selection=strategySelection(p.id);const original=one<{angle_id:string;input_digest:string}>("SELECT angle_id,input_digest FROM marketing_strategy_contents WHERE project_id=? AND module='calendar' AND content_id=?",p.id,planId);
     if(selection&&(original?.angle_id!==selection.angleId||original.input_digest!==selection.inputDigest)){
       if(selection.id.startsWith('draft-'))throw new HttpError(409,'Ce calendrier dépend de l’ancien angle. Préparez sa nouvelle version avant la bascule.','strategy_calendar_old_angle');

@@ -1,4 +1,5 @@
 /** One consent and one capped persistent job for native module revisions; activation remains separate and atomic. */
+import { L } from "@/lib/i18n-server";
 import {createHash} from 'node:crypto';
 import {all,db,id,json,now,one,run,tx} from '../db';
 import {HttpError} from '../auth';
@@ -31,14 +32,14 @@ export function quoteStrategyBundle(projectId:string,preparationId:string,select
   let item:RevisionItem;
   if(content.module==='seo'){
    const row=one<{doc_json:string}>('SELECT doc_json FROM content_documents WHERE project_id=? AND id=?',projectId,content.contentId);if(!row)throw new HttpError(409,'Texte manquant.');
-   const d=json<ContentDoc>(row.doc_json,null as never);if(d.type==='blog_article')throw new HttpError(409,'Préparez le sujet du nouvel article avec le module Blog afin de préserver son quota et ses archives.','strategy_article_review');
+   const d=json<ContentDoc>(row.doc_json,null as never);if(d.type==='blog_article')throw new HttpError(409,L("Préparez le nouvel article depuis l'onglet Blog.", "Prepare the new article from the Blog tab."),'strategy_article_review');
    item={module:'seo',oldId:content.contentId,type:'content.v2',request:{type:d.type,pageKey:d.page.key,lang:d.lang,request:d.meta2.contract?.request??null},estimateMicro:estimateTaskMicro('copywriting',{input:16000,output:5000})+estimateTaskMicro('quality_control',{input:7000,output:900}),state:'quoted'};
   }else if(content.module==='asset'){
    const a=one<{role:string;kind:string;meta:string;width:number;height:number}>('SELECT role,kind,meta,width,height FROM assets WHERE project_id=? AND id=? AND deleted_at IS NULL',projectId,content.contentId);if(!a)throw new HttpError(409,'Image manquante.');
    const mediaMeta=json<any>(a.meta,{});
    if(mediaMeta.aiPost&&mediaMeta.finalImage){
     const original=one<{payload:string}>(`SELECT payload FROM jobs WHERE project_id=? AND type='image.ai_post' AND (json_extract(CASE WHEN json_valid(result) THEN result ELSE '{}' END,'$.assetId')=? OR EXISTS (SELECT 1 FROM json_each(json_extract(CASE WHEN json_valid(result) THEN result ELSE '{}' END,'$.assetIds')) ids WHERE ids.value=?)) ORDER BY created_at DESC LIMIT 1`,projectId,content.contentId,content.contentId);
-    if(!original)throw new HttpError(409,'Le brief et les textes exacts de cette création doivent être confirmés dans son éditeur avant la révision. Aucun gabarit ne sera substitué.','strategy_creative_brief_required');
+    if(!original)throw new HttpError(409,L("Confirmez d'abord le sujet et les textes de cette création dans son éditeur, puis recommencez.", "First confirm the subject and text of this creation in its editor, then try again."),'strategy_creative_brief_required');
     const oldRequest=json<{request?:Record<string,unknown>}>(original.payload,{}).request??{};
     const keys=['kind','format','headline','subline','cta','subject','request','caption','editorial','advertising','editorialData','series'];
     const request=Object.fromEntries(keys.filter(k=>oldRequest[k]!==undefined).map(k=>[k,oldRequest[k]]));
@@ -51,7 +52,7 @@ export function quoteStrategyBundle(projectId:string,preparationId:string,select
    item={module:'asset',oldId:content.contentId,type:'image.v2',request:{kind:imageV2Kind(p.business==='services',a.role??'lifestyle'),support:'site',aspect:a.width&&a.height?(a.width/a.height>2.5?'3:1':a.width/a.height>1.3?'16:9':a.width/a.height<.65?'9:16':a.width/a.height<.95?'4:5':'1:1'):'4:5',count:1,allowGenerate:true,noStock:true,peopleAllowed:false},estimateMicro:estimateMicro('image'),state:'quoted'};
    }
   }else if(content.module==='ad'){
-   throw new HttpError(409,'Ce document publicitaire ancien nécessite un brief de création IA confirmé dans son éditeur. Aucun modèle local simplifié ne sera généré en remplacement.','strategy_creative_brief_required');
+   throw new HttpError(409,L("Cette publicité est ancienne : confirmez d'abord ce qu'elle doit dire dans son éditeur, puis recommencez.", "This ad is old: first confirm what it should say in its editor, then try again."),'strategy_creative_brief_required');
   }else if(content.module==='video'){
    const row=one<{doc_json:string}>('SELECT doc_json FROM video_documents WHERE project_id=? AND id=?',projectId,content.contentId);if(!row)throw new HttpError(409,'Document vidéo manquant.');const d=json<VideoDocument>(row.doc_json,null as never);
    if(d.clips.some(c=>c.generated)||d.meta.editorial)throw new HttpError(409,'Cette vidéo nécessite la validation du scénario adapté et de son devis clips. Aucun montage simplifié ne sera substitué ; son original reste utilisable.','strategy_video_scenario_review');
@@ -95,16 +96,16 @@ async function executeNative(ctx:JobContext,item:RevisionItem){
  }
  if(item.type==='content.v2'){
   const {runContentEngineV2}=await import('../seo-v2/engine');const {latestContent}=await import('../seo-v2/store');const r=await runContentEngineV2(ctx,pid,request as never);const d=r.docKey?latestContent(pid,r.docKey):null;
-  if(!d||r.by!=='ai'||['REJECTED','RETRY'].includes(r.verdict)||r.stoppedByCostCap)throw new HttpError(409,'Le texte préparé nécessite une correction. Ses acquis sont conservés.','strategy_quality_blocked');
+  if(!d||r.by!=='ai'||['REJECTED','RETRY'].includes(r.verdict)||r.stoppedByCostCap)throw new HttpError(409,L("Le texte préparé est à corriger. Il est gardé : reprenez-le, puis recommencez.", "The prepared text needs a correction. It's kept: fix it, then try again."),'strategy_quality_blocked');
   return{outputIds:[d.version.id],links:[],note:`Texte ${r.verdict}, à relire avant activation.`,preview:d.doc.blocks.map((await import('../seo-v2/doc')).blockText)};
  }
  if(item.type==='image.v2'){
   const{runImageEngineV2}=await import('../image-v2/engine');const r=await runImageEngineV2(ctx,pid,request as never);const ids=r.outcomes.filter(o=>o.assetId&&!['REJECTED','RETRY'].includes(o.verdict)).map(o=>o.assetId!);
   if(ids.length!==1||r.stoppedByCostCap)throw new HttpError(409,'Image non livrable ; aucun remplacement de l’original.','strategy_quality_blocked');return{outputIds:ids,links:ids.map(id=>`/api/files/${id}`),note:'Image préparée, fidélité et texte à vérifier avant activation.'};
  }
- if(item.type==='ads.v2')throw new HttpError(409,'Actualisez ce devis ancien depuis la création publicitaire IA ; aucun gabarit ne sera substitué.','strategy_creative_brief_required');
+ if(item.type==='ads.v2')throw new HttpError(409,L("Cette estimation est trop ancienne : demandez-en une nouvelle depuis la création de publicités.", "This estimate is too old: ask for a new one from ad creation."),'strategy_creative_brief_required');
  const{runVideoEngineV2}=await import('../video-v2/engine');const{latestVideo}=await import('../video-v2/store');const r=await runVideoEngineV2(ctx,pid,request as never);const d=r.docKey?latestVideo(pid,r.docKey):null;
- if(!d||!r.videoAssetId||['REJECTED','RETRY'].includes(r.verdict)||r.stoppedByCostCap)throw new HttpError(409,'Vidéo non livrable ; original et étapes acquises conservés.','strategy_quality_blocked');return{outputIds:[d.version.id],links:[`/api/files/${r.videoAssetId}`],note:'Montage préparé, scénario, voix et image à vérifier avant activation.'};
+ if(!d||!r.videoAssetId||['REJECTED','RETRY'].includes(r.verdict)||r.stoppedByCostCap)throw new HttpError(409,L("La vidéo ne peut pas être livrée telle quelle. L'originale et ce qui est déjà fait sont gardés.", "The video can't be delivered as it is. The original and what's already done are kept."),'strategy_quality_blocked');return{outputIds:[d.version.id],links:[`/api/files/${r.videoAssetId}`],note:'Montage préparé, scénario, voix et image à vérifier avant activation.'};
 }
 export async function runStrategyBundle(ctx:JobContext,execute:RevisionExecutor=executeNative){
  const pid=ctx.job.project_id!;let b=strategyBundle(pid,ctx.payload.bundleId);assertStrategyPreparationCurrent(pid,b.preparationId);
@@ -130,5 +131,5 @@ export async function runStrategyBundle(ctx:JobContext,execute:RevisionExecutor=
 
 /** One explicitly confirmed retry, same persistent task/cap and acquired outputs. Never automatic. */
 export function retryStrategyBundle(projectId:string,bundleId:string,confirmed:true){
- if(confirmed!==true)throw new HttpError(400,'Confirmez la reprise du devis.');return tx(()=>{const b=strategyBundle(projectId,bundleId);assertStrategyPreparationCurrent(projectId,b.preparationId);if(!b.jobId||getJob(b.jobId)?.status!=='failed')throw new HttpError(409,'Aucune tâche échouée à reprendre.');if((b.retryCount??0)>=1)throw new HttpError(409,'La reprise prévue est épuisée. Les acquis sont conservés ; corrigez le défaut avant un nouveau devis.','strategy_retry_limit');retryJob(b.jobId);return save({...b,status:'queued',retryCount:(b.retryCount??0)+1});});
+ if(confirmed!==true)throw new HttpError(400,'Confirmez la reprise du devis.');return tx(()=>{const b=strategyBundle(projectId,bundleId);assertStrategyPreparationCurrent(projectId,b.preparationId);if(!b.jobId||getJob(b.jobId)?.status!=='failed')throw new HttpError(409,'Aucune tâche échouée à reprendre.');if((b.retryCount??0)>=1)throw new HttpError(409,L("La reprise prévue a déjà été utilisée. Ce qui est fait est gardé ; corrigez le point signalé avant de demander une nouvelle estimation.", "The planned retry was already used. What's done is kept; fix the point shown before asking for a new estimate."),'strategy_retry_limit');retryJob(b.jobId);return save({...b,status:'queued',retryCount:(b.retryCount??0)+1});});
 }

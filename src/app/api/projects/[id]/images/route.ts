@@ -101,7 +101,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const b = await body(req, Req);
   const kind = b.kind ?? "scene";
   if (b.visual === "free") throw new HttpError(410, L("Les images finales sont toutes créées par l'IA : la mise en page gratuite du studio n'existe plus.", "Final images are all created by AI: the free studio layout no longer exists."));
-  if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("Les images sont créées par l'IA et l'IA n'est pas active pour ce projet (forfait Découverte, budget IA épuisé ou fournisseur désactivé). Aucune image n'est créée à la place par un gabarit.", "Images are created by AI and AI isn't active for this project (Discovery plan, AI budget used up or provider disabled). No template image is made instead."));
+  if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("Les images sont créées par l'IA, et l'IA n'est pas active pour ce projet : pas de forfait, budget IA épuisé ou service d'IA arrêté.", "Images are created by AI, and AI isn't active for this project: no plan, AI budget used up or AI service off."));
   // Double clic (même demande dans les 4 secondes) : la même tâche est rendue. Une demande répétée ensuite donne
   // volontairement un NOUVEAU visuel.
   const dedup = `images:${p.id}:${crypto.createHash("sha256").update(JSON.stringify(b)).digest("hex").slice(0, 24)}:${Math.floor(Date.now() / 4_000)}`;

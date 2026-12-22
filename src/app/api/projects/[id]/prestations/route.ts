@@ -19,7 +19,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
 
 export const PUT = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
-  const raw = await req.json().catch(() => { throw new HttpError(400, L("Requête invalide.", "Invalid request.")); });
+  const raw = await req.json().catch(() => { throw new HttpError(400, L("Certaines informations ne sont pas correctes. Vérifiez-les, puis recommencez.", "Some information isn't correct. Check it, then try again.")); });
   try {
     return tx(() => {
       const version = readPrestations(p.id)?.versionId;

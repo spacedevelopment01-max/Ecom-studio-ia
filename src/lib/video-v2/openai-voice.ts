@@ -1,5 +1,6 @@
 /** Voix OpenAI opt-in. Tarif par caractère : maximum calculable avant l'envoi.
  * Aucun choix Kokoro migré. Aucun retry fournisseur. Voir LOT5_RACCORD_VOIX_ROUTAGE.md. */
+import { L } from "@/lib/i18n-server";
 import { activeProviderKey, isGatewayKey, usdToEur, assertPricesFresh } from "../ai/config";
 import { openaiClient } from "../ai/openai-images";
 import { mediaReservationMaxMicro } from "../ai/media-providers";
@@ -42,7 +43,7 @@ function voiceOperationMeta(ctx:Context,text:string,o:Options){
  * Un reçu incomplet ne devient jamais une permission de racheter sa phrase.
  */
 export function voiceAcquisitionInfo(ctx:Context,text:string,o:Options){
-  if(!isOpenAIVoice(o.voice)||!Number.isFinite(o.speed)||o.speed<.25||o.speed>4)throw new PermanentError("Voix non sélectionnée ou vitesse invalide ; aucun appel lancé.");
+  if(!isOpenAIVoice(o.voice)||!Number.isFinite(o.speed)||o.speed<.25||o.speed>4)throw new PermanentError(L("Choisissez une voix et une vitesse. Rien n'a été lancé.", "Choose a voice and a speed. Nothing was started."));
   const meta=voiceOperationMeta(ctx,text,o),fingerprint=meta.requestHash,old=existingOperation(ctx.userId,meta);
   if(!old)return{state:"new" as const,fingerprint};
   let saved:{file?:string;assetId?:string}|null=null;try{saved=old.result?JSON.parse(old.result):null;}catch{return{state:"blocked" as const,fingerprint,reason:"VOICE_RECEIPT_INVALID" as const};}
@@ -58,7 +59,7 @@ export function voiceAcquisitionInfo(ctx:Context,text:string,o:Options){
   return assetFile&&asset?{state:"asset" as const,fingerprint,assetId:asset.id,version:asset.version,sha256}:{state:"receipt-file" as const,fingerprint,sha256};
 }
 export async function acquiredVoice(ctx: Context, text: string, o: Options): Promise<Asset> {
-  if (!isOpenAIVoice(o.voice) || !Number.isFinite(o.speed) || o.speed < .25 || o.speed > 4) throw new PermanentError("Voix OpenAI non sélectionnée ou vitesse invalide ; choix historique conservé.");
+  if (!isOpenAIVoice(o.voice) || !Number.isFinite(o.speed) || o.speed < .25 || o.speed > 4) throw new PermanentError(L("Choisissez une voix et une vitesse. Votre choix précédent est gardé.", "Choose a voice and a speed. Your previous choice is kept."));
   const meta=voiceOperationMeta(ctx,text,o),fingerprint=meta.requestHash;
   const old = existingOperation(ctx.userId, meta);
   let file: string, reservation: string;
@@ -101,7 +102,7 @@ export async function acquiredVoice(ctx: Context, text: string, o: Options): Pro
     }
   }
   const data = readFile(file!);
-  if (data.length < 44 || data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WAVE") throw new PermanentError("Audio acquis illisible ; original conservé, aucune nouvelle synthèse automatique.");
+  if (data.length < 44 || data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WAVE") throw new PermanentError(L("La voix enregistrée est illisible. L'originale est gardée ; rien n'est refait tout seul.", "The recorded voice can't be read. The original is kept; nothing is redone on its own."));
   const asset = await saveAsset({ ...ctx, data, name: "voix-synthetique.wav", mime: "audio/wav", role: "voice", folderKey: "videos.ads", origin: "generated", meta: { voice: { engine: "openai", model: OPENAI_VOICE_MODEL, id: o.voice, consent: "synthetic", operation: fingerprint, speed:o.speed,lang:o.lang, alignment: "measured_phrase_proportional_chunks", estimated: true } } });
   saveOperationResult(reservation!, { file, assetId: asset.id });
   return asset;

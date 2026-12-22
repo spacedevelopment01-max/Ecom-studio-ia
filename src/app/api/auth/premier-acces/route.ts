@@ -24,12 +24,12 @@ export const POST = handle(async (req: Request) => {
   // handle() vérifie déjà Origin. Un relais peut transmettre l’origine interne au lieu du HTTPS public.
   const site = req.headers.get("sec-fetch-site");
   if ((site && site !== "same-origin") || !/^application\/json(?:;|$)/i.test(req.headers.get("content-type") ?? "")) {
-    return fail(403, L("Ouvre le formulaire directement dans ton Studio privé.", "Open the form directly in your private Studio."));
+    return fail(403, L("Ouvrez le formulaire directement dans votre Studio privé.", "Open the form directly in your private Studio."));
   }
-  if (!emptyStudio()) return fail(409, L("Accès déjà configurés. Recharge la page pour te connecter.", "Already set up. Reload to sign in."));
+  if (!emptyStudio()) return fail(409, L("Les accès sont déjà réglés. Rechargez la page pour vous connecter.", "Already set up. Reload to sign in."));
   const input = await body(req, request);
   if (!validSetupForm(origin, input.proof ?? "")) {
-    return fail(403, L("Formulaire invalide ou expiré. Recharge la page.", "Form invalid or expired. Reload the page."));
+    return fail(403, L("Cette page est restée ouverte trop longtemps. Rechargez-la, puis recommencez.", "This page stayed open too long. Reload it, then try again."));
   }
   const jar = await cookies();
   const existing = jar.get(cookieName)?.value;

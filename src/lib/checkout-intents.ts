@@ -17,7 +17,7 @@ function checkSavedPrice(input: Input, params: Record<string, string>, saved?: s
   const amount = "line_items[0][price_data][unit_amount]";
   if (!saved || JSON.parse(saved)[amount] !== params[amount]) {
     throw new HttpError(409, L(
-      "Une tentative de paiement au tarif précédent reste ouverte. Vérifie son état dans ton compte avant de recommencer.",
+      "Un paiement à l'ancien tarif est encore ouvert. Regardez où il en est dans votre compte avant de recommencer.",
       "A checkout at the previous price is still open. Check its status in your account before trying again."
     ));
   }

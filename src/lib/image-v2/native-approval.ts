@@ -1,4 +1,5 @@
 /** Accord natif Images V2 : devis existant borné, signature et même moteur ; aucun fournisseur appelé au devis. */
+import { L } from "@/lib/i18n-server";
 import crypto from 'node:crypto';
 import {z} from 'zod';
 import {HttpError,type User} from '../auth';
@@ -64,14 +65,14 @@ export async function quoteNativeImageGeneration(user:User,pid:string,operationI
  return{approvalToken:`${payload}.${signature(payload)}`,estimateMicro:cost.estimateMicro,maximumMicro:cost.capMicro,estimatePct,maximumPct,maximumCalls:cost.maximumCalls,reused:cost.reused,expiresAt:a.expiresAt,confirmationRequired:cost.capMicro>0};
 }
 export function signedNativeImageApproval(user:User,pid:string,operationId:string,request:NativeImageRequest,token:string|undefined):Approval{
- try{const[payload,sig,...extra]=token?.split('.')??[];if(!payload||!sig||extra.length)throw Error();const expected=Buffer.from(signature(payload)),given=Buffer.from(sig);if(expected.length!==given.length||!crypto.timingSafeEqual(expected,given))throw Error();const a=JSON.parse(Buffer.from(payload,'base64url').toString())as Approval;if(a.schema!==1||a.userId!==user.id||a.projectId!==pid||a.operationId!==operationId||a.requestHash!==imageBindingHash(request))throw Error();return a;}catch{throw new HttpError(409,'Devis de cette demande à vérifier et confirmer avant génération.','image_consent_required');}
+ try{const[payload,sig,...extra]=token?.split('.')??[];if(!payload||!sig||extra.length)throw Error();const expected=Buffer.from(signature(payload)),given=Buffer.from(sig);if(expected.length!==given.length||!crypto.timingSafeEqual(expected,given))throw Error();const a=JSON.parse(Buffer.from(payload,'base64url').toString())as Approval;if(a.schema!==1||a.userId!==user.id||a.projectId!==pid||a.operationId!==operationId||a.requestHash!==imageBindingHash(request))throw Error();return a;}catch{throw new HttpError(409,L("Regardez le coût de cette demande et confirmez-le avant de lancer.", "Look at the cost of this request and confirm it before starting."),'image_consent_required');}
 }
 function requestPricing(p:ReturnType<typeof loadProject>,request:ImageRequestV2){return boundedImageRequestsQuote(p,[{...request}],'native-image-pricing',true,true);}
 export async function checkedNativeImageApproval(user:User,pid:string,operationId:string,request:NativeImageRequest,token:string|undefined,reprice:boolean,recoverOnly=false){
  const a=signedNativeImageApproval(user,pid,operationId,request,token);requireCreationPlan(user,pid,'images');
  const{p,requests,scope}=await inputFor(user.id,pid,request);if(!recoverOnly&&a.expiresAt<now()||a.scope!==scope)throw new HttpError(409,'Le devis ou les références ont changé. Aucun appel lancé.','image_quote_stale');
- if(requests.some((r,i)=>briefHash(buildBrief(p,r,{rejectedDirections:rejectedDirections(brainSnapshot(p).memory),peopleAllowed:r.peopleAllowed}))!==a.cost.briefHashes[i]))throw new HttpError(409,'Le brief a changé. Vérifiez un nouveau devis.','image_quote_stale');
- if(reprice&&boundedImageRequestsQuote(p,requests,{request,scope},true).fingerprint!==a.cost.fingerprint)throw new HttpError(409,'Le tarif, la route ou les acquis ont changé. Vérifiez un nouveau devis.','image_quote_stale');
+ if(requests.some((r,i)=>briefHash(buildBrief(p,r,{rejectedDirections:rejectedDirections(brainSnapshot(p).memory),peopleAllowed:r.peopleAllowed}))!==a.cost.briefHashes[i]))throw new HttpError(409,L("La description a changé. Regardez le nouveau coût avant de lancer.", "The description changed. Look at the new cost before starting."),'image_quote_stale');
+ if(reprice&&boundedImageRequestsQuote(p,requests,{request,scope},true).fingerprint!==a.cost.fingerprint)throw new HttpError(409,L("Le coût a changé depuis l'estimation. Regardez le nouveau avant de lancer.", "The cost changed since the estimate. Look at the new one before starting."),'image_quote_stale');
  if(reprice&&a.cost.capMicro>0){assertAiAllowed(user.id,pid);assertCanSpend(user.id,a.cost.capMicro,pid);}return a;
 }
 export async function runNativeImageGeneration(ctx:JobContext,injected?:ImageV2Deps){
@@ -85,7 +86,7 @@ export async function runNativeImageGeneration(ctx:JobContext,injected?:ImageV2D
   const request=approval.cost.requests[i];
   const result=await ctx.step(`native-image-${i}`,async()=>{
    await checkedNativeImageApproval(user,ctx.job.project_id!,data.operationId,ctx.payload.request,data.token,false,request.reuseOnly===true);
-   if(!request.reuseOnly){const pricing=requestPricing(loadProject(ctx.job.project_id!),request);if(pricing.fingerprint!==approval.pricingStamps?.[i])throw new HttpError(409,'Route ou tarif modifié depuis votre accord. Aucun nouvel appel.','image_quote_stale');assertAiAllowed(user.id,ctx.job.project_id!);assertCanSpend(user.id,pricing.capMicro,ctx.job.project_id!);}
+   if(!request.reuseOnly){const pricing=requestPricing(loadProject(ctx.job.project_id!),request);if(pricing.fingerprint!==approval.pricingStamps?.[i])throw new HttpError(409,L("Le coût ou les réglages de l'IA ont changé depuis votre accord. Rien n'a été lancé : regardez la nouvelle estimation.", "The cost or the AI settings changed since you agreed. Nothing was started: look at the new estimate."),'image_quote_stale');assertAiAllowed(user.id,ctx.job.project_id!);assertCanSpend(user.id,pricing.capMicro,ctx.job.project_id!);}
    return runImageEngineV2(ctx,ctx.job.project_id!,{...request,maxCostEur:approval.cost.capMicro/1e6},injected);
   });results.push(result);if(result.stoppedByCostCap)break;
  }});

@@ -13,6 +13,7 @@
  * aucun cache sur disque, aucune variable d'environnement modifiée. Un document illisible arrête la vérification
  * (ShopifyDocsError) : il n'est jamais pris pour un outil absent.
  */
+import { L } from "@/lib/i18n-server";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -76,7 +77,7 @@ export function loadThemeCheck(): Promise<ThemeCheckNode> {
       };
       proto.loadSchema = async (uri: string) => {
         const text = active?.schemas.get(uri);
-        if (text === undefined) throw new ShopifyDocsError(`Schéma Shopify inconnu : ${uri}`);
+        if (text === undefined) throw new ShopifyDocsError(L(`Le Studio ne reconnaît pas ce modèle de fichier Shopify : ${uri}`, `The Studio doesn't recognize this Shopify file format: ${uri}`));
         return text;
       };
       proto.__esLocalDocs = true;

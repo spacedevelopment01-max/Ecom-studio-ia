@@ -94,7 +94,7 @@ export async function videoReceipt(
     }
     if (state.state !== "confirmed_failed")
       throw new UserFacingError(
-        "Résultat vidéo incertain ou traitement concurrent : reçu conservé. Aucune relance automatique ; rapprochez la tâche du fournisseur avant de reprendre.",
+        L("Impossible de savoir si la vidéo a été créée, ou si elle est encore en cours (résultat incertain). Rien ne se relance tout seul : vérifiez avant de reprendre.", "We can't tell whether the video was created, or whether it's still in progress (uncertain result). Nothing restarts on its own: check before resuming."),
       );
   }
   // Exclusive start also blocks concurrent execution of the same paid stage.
@@ -128,7 +128,7 @@ export async function videoReceipt(
       );
     // A confirmed, free refusal remains a manual decision, never a worker retry.
     throw new UserFacingError(
-      "Échec fournisseur confirmé : reçu conservé ; préparez une reprise ciblée explicite.",
+      L("La création de la vidéo a échoué. Relancez seulement les plans qui manquent.", "Creating the video failed. Restart only the missing shots."),
     );
   } finally {
     if (fd !== null) fs.closeSync(fd);

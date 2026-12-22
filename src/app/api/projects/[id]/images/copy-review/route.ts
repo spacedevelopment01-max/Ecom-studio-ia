@@ -34,7 +34,7 @@ export const POST=handle(async(req:Request,ctx:Ctx)=>{
   // Saving is free and remains available with exhausted AI budget. Resume requires the actual rights/quote.
   if(b.action==="resume") {
     requireCreationPlan(user,project.id,"images");
-    if(!aiActiveFor(project.userId,project.id))throw new HttpError(402,L("L’IA n’est pas active pour reprendre l’image. La correction gratuite et les étapes acquises sont conservées.","AI is inactive for resuming the image. Free correction and acquired steps are kept."),"AI_UNAVAILABLE");
+    if(!aiActiveFor(project.userId,project.id))throw new HttpError(402,L("L'IA n'est pas active pour reprendre l'image. Votre correction du texte et ce qui est déjà fait sont gardés.","AI isn't active to resume the image. Your text correction and what's already done are kept."),"AI_UNAVAILABLE");
     const readiness=await publicationReadiness(selected);
     if(!readiness.ready)throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!,"IMAGE_ENGINE_UNAVAILABLE");
     if(b.approvedEstimateMicro==null||b.approvedEstimateMicro<aiPostProbableMicro())throw new HttpError(409,L("Acceptez le devis actuel avant de reprendre l’image. Le plafond de la tâche reste inchangé.","Accept the current quote before resuming the image. The task cap stays unchanged."),"QUOTE_REQUIRED");

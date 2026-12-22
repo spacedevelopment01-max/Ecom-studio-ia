@@ -100,7 +100,7 @@ const MOODS: Record<BaseDirectionId, Mood> = {
     light: { source: t("soleil direct ou flash nu, ombre portée nette", "direct sun or bare flash, crisp cast shadow"), quality: "hard", from: "left", kelvin: 5500, time: t("milieu de journée", "midday") },
     materials: [t("papier de fond coloré mat", "matte coloured seamless paper"), t("plastique laqué", "glossy lacquered plastic"), t("mousse douce", "soft foam")],
     sets: [t("fond papier ton sur ton avec la couleur du produit", "tone-on-tone seamless paper matching the product colour"), t("blocs géométriques colorés", "colour-blocked geometric shapes")],
-    framing: { focal: "70mm", angle: t("de face, légèrement en plongée", "straight on, slightly from above"), dof: t("f/8 : net partout, rendu graphique", "f/8: sharp throughout, graphic look"), composition: t("produit centré, ombre portée qui dessine une forme", "product centered, its cast shadow drawing a shape") },
+    framing: { focal: "70mm", angle: t("de face, légèrement en plongée", "straight on, slightly from above"), dof: t("tout est net, aspect graphique", "everything in focus, graphic look"), composition: t("produit centré, ombre portée qui dessine une forme", "product centered, its cast shadow drawing a shape") },
     grade: { tone: "neutral", contrast: "high", grain: 0.02, words: t("aplats saturés, ombres nettes, rendu graphique", "saturated flat colours, crisp shadows, graphic finish") },
     scenes: ["color", "split", "window"],
     creative: "tonal",

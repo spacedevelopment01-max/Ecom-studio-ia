@@ -19,7 +19,7 @@ export type VoiceProfile=z.infer<typeof VoiceProfileSchema>;
 import {VoiceChangesSchema,type VoiceChanges}from './voice-revision-contract';
 export {VoiceChangesSchema}from './voice-revision-contract';
 export type {VoiceChanges}from './voice-revision-contract';
-function audioPin(user:string,pid:string,assetId:string){const a=getAsset(assetId);if(!a||a.user_id!==user||a.project_id!==pid||a.deleted_at||a.status==='rejected'||a.kind!=='audio'||a.role!=='voice')throw new HttpError(409,L('Un audio acquis manque ou a été refusé. Aucun rachat implicite.','An acquired audio is missing or rejected. No implicit repurchase.'));let b:Buffer;try{b=assetData(a);}catch{throw new HttpError(409,L('Le fichier vocal acquis manque ; aucun nouvel achat.','Acquired voice file is missing; no new purchase.'));}if(!b.length)throw new HttpError(409,L('Audio acquis vide.','Acquired audio is empty.'));return{assetId:a.id,version:a.version,sha256:createHash('sha256').update(b).digest('hex')};}
+function audioPin(user:string,pid:string,assetId:string){const a=getAsset(assetId);if(!a||a.user_id!==user||a.project_id!==pid||a.deleted_at||a.status==='rejected'||a.kind!=='audio'||a.role!=='voice')throw new HttpError(409,L("Un fichier de la voix manque ou a été refusé. Rien n'est racheté sans votre accord.","A voice file is missing or was refused. Nothing is bought again without your approval."));let b:Buffer;try{b=assetData(a);}catch{throw new HttpError(409,L("Le fichier de la voix est introuvable. Rien n'est racheté.","The voice file can't be found. Nothing is bought again."));}if(!b.length)throw new HttpError(409,L("Le fichier de la voix est vide.","The voice file is empty."));return{assetId:a.id,version:a.version,sha256:createHash('sha256').update(b).digest('hex')};}
 /** Les anciens documents ne doivent pas deviner leur vitesse à partir des réglages actuels. */
 export function documentVoiceProfile(pid:string,docKey:string,doc:VideoDocument):VoiceProfile|null{
  const p=loadProject(pid),voices=doc.audio.voice.filter(v=>v.assetId),declared=VoiceProfileSchema.safeParse(doc.meta.editorial?.voiceProfile);
@@ -51,7 +51,7 @@ export function quoteVoiceRevision(pid:string,docKey:string,doc:VideoDocument,in
   if(isOpenAIVoice(profile.id)){
    const acquired=voiceAcquisitionInfo({userId:p.userId,projectId:pid},x.text,{voice:profile.id,speed:profile.speed,lang:profile.lang});if(acquired.state==='blocked')throw new HttpError(409,L('Une phrase déjà envoyée reste incertaine, absente ou illisible. Faites vérifier son reçu ; aucune nouvelle synthèse.','A previously sent phrase remains uncertain, missing or unreadable. Have its receipt checked; no new synthesis.'));
    if(acquired.state!=='new')return{...x,state:'acquired' as const,acquired,capMicro:0,estimateMicro:0};
-   assertSelected();if(!voiceAvailable(profile.id))throw new HttpError(409,L('La voix choisie est indisponible ; choix et acquis conservés.','The selected voice is unavailable; choice and acquired work kept.'));
+   assertSelected();if(!voiceAvailable(profile.id))throw new HttpError(409,L("La voix choisie n'est pas disponible ; votre choix et ce qui est fait sont gardés.","The chosen voice isn't available; your choice and what's done are kept."));
    const q=voiceQuote(x.text);capMicro+=q.capMicro;estimateMicro+=q.estimateMicro;maximumCalls++;return{...x,state:'new' as const,fingerprint:acquired.fingerprint,capMicro:q.capMicro,estimateMicro:q.estimateMicro};
   }
   assertSelected();if(!voiceAvailable(profile.id))throw new HttpError(409,L('La voix locale choisie est indisponible. Aucun autre timbre substitué.','The selected local voice is unavailable. No other voice substituted.'));
@@ -66,11 +66,11 @@ export function assertVoiceRevisionQuote(pid:string,doc:VideoDocument,q:VoiceRev
  const{fingerprint,...value}=q;if(fingerprint!==imageBindingHash(value)||q.documentHash!==imageBindingHash(doc))throw new HttpError(409,L('Le document ou son devis vocal a changé. Aucun nouvel appel.','The document or voice quote changed. No new request.'));
  const p=loadProject(pid),preferences=loadCreativeMemory(pid,p).preferences;
  for(const line of q.lines){
-  if(line.state==='keep'){if(imageBindingHash(audioPin(p.userId,pid,line.pin.assetId))!==imageBindingHash(line.pin))throw new HttpError(409,L('Un audio acquis a changé.','An acquired audio changed.'));continue;}
+  if(line.state==='keep'){if(imageBindingHash(audioPin(p.userId,pid,line.pin.assetId))!==imageBindingHash(line.pin))throw new HttpError(409,L("Un fichier de la voix a changé.","A voice file changed."));continue;}
   if(!isOpenAIVoice(q.profile.id)){if(!voiceAvailable(q.profile.id)||preferences.voice!=='on'||preferences.voiceConsent!=='synthetic')throw new HttpError(409,L('La voix locale n’est plus disponible ou consentie.','The local voice is no longer available or consented.'));continue;}
   const fresh=voiceAcquisitionInfo({userId:p.userId,projectId:pid},line.text,{voice:q.profile.id,speed:q.profile.speed,lang:q.profile.lang});
-  if(fresh.state==='blocked'||line.state==='acquired'&&(fresh.state==='new'||fresh.sha256!==line.acquired.sha256))throw new HttpError(409,L('Le reçu vocal acquis ne permet pas cette reprise. Aucun rachat.','The acquired voice receipt does not allow this recovery. No repurchase.'));
-  if(line.state==='new'&&fresh.fingerprint!==line.fingerprint)throw new HttpError(409,L('La route vocale a changé. Actualisez le devis sans générer.','The voice route changed. Refresh the quote without generating.'));
+  if(fresh.state==='blocked'||line.state==='acquired'&&(fresh.state==='new'||fresh.sha256!==line.acquired.sha256))throw new HttpError(409,L("Cette voix ne peut pas être reprise telle quelle. Rien n'est racheté.","This voice can't be reused as it is. Nothing is bought again."));
+  if(line.state==='new'&&fresh.fingerprint!==line.fingerprint)throw new HttpError(409,L("Les réglages de la voix ont changé. Demandez une nouvelle estimation ; rien n'est lancé.","The voice settings changed. Ask for a new estimate; nothing is started."));
   if(fresh.state==='new'){
    if(!voiceAvailable(q.profile.id)||preferences.voice!=='on'||preferences.voiceConsent!=='synthetic'||voiceQuote(line.text).capMicro>line.capMicro)throw new HttpError(409,L('La voix, son accord ou son tarif a changé. Aucun nouvel appel.','The voice, its consent or price changed. No new request.'));
   }

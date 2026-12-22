@@ -21,8 +21,8 @@ export function stopInterruptedPaidJob(job: Job): boolean {
     job,
     new ErreurAuDetailDuStudio(
       L(
-        "Interrompue pendant un appel IA payant (le traitement s'est arrêté avant l'arrivée du résultat). Par prudence, le coût maximal a été compté ; il est rendu après réconciliation avec la facture du fournisseur. Les étapes terminées sont gardées : « Réessayer » reprend à partir de là.",
-        'Interrupted during a paid AI call (processing stopped before the result arrived). For safety the maximum cost was counted; it is refunded once reconciled with the provider\'s invoice. Completed steps are kept: "Retry" resumes from there.',
+        "Interrompue pendant un appel à l'IA, avant l'arrivée du résultat. Par prudence, son coût maximal est compté le temps de vérifier ; ce qui n'a pas servi vous est rendu. Ce qui est terminé est gardé : « Réessayer » reprend à partir de là.",
+        "Interrupted during an AI call, before the result arrived. To be safe, its maximum cost is counted while it's checked; what wasn't used is given back. Finished steps are kept: \"Try again\" picks up from there.",
       ),
       L(
         "Je me suis arrêtée avant la fin d'une étape. J'ai gardé tout ce qui est fait et je ne relance rien d'office. L'étape coupée reste comptée sur ton budget IA le temps de la vérifier ; ce qui n'a pas servi y revient. Dis-moi quand tu veux que je reprenne.",

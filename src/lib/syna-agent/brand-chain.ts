@@ -1343,7 +1343,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
   }
 
   // Premier jugement : les routes (une idée + un nom), composées seulement avec les noms permis.
-  ctx.progress(0.55, L("Je compose les routes de ta marque", "Composing your brand routes"));
+  ctx.progress(0.55, L("Je prépare les pistes de ta marque", "I'm preparing the directions for your brand"));
   const shortlistPromptFor = (pool: PoolName[]) => [
     brief, "", "# Étude", studyDigest(study), "", "# Idées de marque", ...ideas.map((i) => ideaBlock(i, strategy)), "",
     j.keep.includes("nom") ? "# Nom : le client garde son nom. Chaque route le reprend mot pour mot (name) ; compose des routes aux idées différentes." : `# Noms gardés par le juge des noms (${pool.length}) : les SEULS noms permis\n${pool.map((n) => `- ${n.name} | détail : ${n.detail} | deuxième lecture : ${n.second}${n.idea ? ` | idée ${n.idea}` : ""}`).join("\n")}`,
@@ -1366,7 +1366,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
     reserves.length = 0;
   }
   if (picks.length < todo.length) picks = [...picks, ...reserves.splice(0, todo.length - picks.length)];
-  if (picks.length < todo.length) throw new UserFacingError(L("Je n'ai pas trouvé assez de routes solides pour ta marque. Dis-moi ce que tu veux de différent et je recommence.", "Not enough solid routes were found."));
+  if (picks.length < todo.length) throw new UserFacingError(L("Je n'ai pas trouvé assez de pistes solides pour ta marque. Dis-moi ce que tu veux de différent et je recommence.", "I didn't find enough solid directions for your brand. Tell me what you want to be different and I'll start again."));
 
   // 5. Vérifier les noms : une marque du même secteur porte-t-elle déjà ce nom ? (web seulement, dit au client)
   ctx.progress(0.62, L("Je vérifie que les noms sont libres", "Checking the names are free"));
@@ -1488,7 +1488,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
       ctx.progress(0.87, L(`Je refais la planche ${x.key} avec un autre nom`, `Redoing board ${x.key} with another name`));
       const draft = await ctx.step(`brand:replace:${round}:${x.key}`, () => ai.ask(`replace-${round}-${x.key}`, { kind: "direction", system: P.directionSystem(kind, consigneDirection), schema: DraftSchema, prepare: prepareDraft, prompt: routePrompt(r, ideaOf(r), current().filter((o) => o.key !== x.key)) }));
       redone.push(finishRoute({ ...draft, name: r.name, ...(keptSlogan ? { slogan: keptSlogan } : {}) }, x.key, { support: support(ideaOf(r)), nameCheck }));
-      asked.set(x.key, [L(`Nom « ${x.name} » refusé : ${doubt}. Nouvelle route avec le nom de réserve « ${r.name} ».`, `Name "${x.name}" refused: ${doubt}. New route with the spare name "${r.name}".`)]);
+      asked.set(x.key, [L(`Nom « ${x.name} » refusé : ${doubt}. Nouvelle piste avec le nom de réserve « ${r.name} ».`, `Name "${x.name}" refused: ${doubt}. New direction with the backup name "${r.name}".`)]);
     }
 
     const toFix = drafted.filter((x) => !asked.has(x.key) && fixesOf(x).length);

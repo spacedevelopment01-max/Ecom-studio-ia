@@ -178,7 +178,7 @@ const createTool: AgentTool<CreateArgs> = {
     if (prior && !complet && (prior.networks.length !== q.networks.length || q.networks.some((net) => !prior.networks.includes(net))))
       return { ok: false, summary: L("Reprends les mêmes réseaux pour compléter le plan.", "Use the same networks to complete the plan.") };
     if (prior && complet) return { ok: false, summary: L("Les publications de ce plan ont déjà été créées : regarde le rapport de la tâche, ou demande un autre plan.", "Posts already created for this plan.") };
-    if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou fournisseur désactivé) : aucune image ne peut être créée.", "AI is not active for this project.") };
+    if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou service d'IA arrêté) : aucune image ne peut être créée.", "AI isn't active for this project (AI budget used up or AI service off): no image can be created.") };
     try { assertPerDayRequest(p.id, 1); } catch (e) { return { ok: false, summary: (e as Error).message }; }
     const lang = p.settings.language === "en" ? "en" as const : "fr" as const, timezone = p.settings.timezone || "Europe/Paris";
     const ids: string[] = [];

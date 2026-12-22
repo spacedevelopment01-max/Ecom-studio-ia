@@ -43,7 +43,7 @@ export function alibabaRegion(): AlibabaRegion {
 export function alibabaBase(): { base: string; problem: string | null } {
   const custom = getSetting("provider.alibaba.endpoint")?.trim();
   if (custom) {
-    if (!ALIBABA_ENDPOINT_RE.test(custom)) return { base: ALIBABA_REGIONS[alibabaRegion() === "eu" ? "intl" : alibabaRegion()].base, problem: L("Adresse d'API invalide : seule une adresse https://…aliyuncs.com est acceptée (adresse de la région utilisée à la place).", "Invalid API address: only an https://…aliyuncs.com address is accepted (the region's address is used instead).") };
+    if (!ALIBABA_ENDPOINT_RE.test(custom)) return { base: ALIBABA_REGIONS[alibabaRegion() === "eu" ? "intl" : alibabaRegion()].base, problem: L("Cette adresse n'est pas acceptée : elle doit être de la forme https://…aliyuncs.com. L'adresse de la région est utilisée à la place.", "This address isn't accepted: it must look like https://…aliyuncs.com. The region's address is used instead.") };
     const b = custom.replace(/\/+$/, "");
     return { base: /\/api\/v1$/.test(b) ? b : `${b}/api/v1`, problem: null };
   }

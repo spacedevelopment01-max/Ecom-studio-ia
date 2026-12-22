@@ -169,7 +169,7 @@ export function decomposeTheme(arc: ThemeArchive, fileName: string) {
   try {
     schemaGroups = parseThemeJson(text.get("config/settings_schema.json") ?? "[]");
   } catch {
-    warnings.push(L("config/settings_schema.json illisible : les réglages généraux ne pourront pas être modifiés dans le studio.", "config/settings_schema.json is unreadable: the theme settings can't be edited in the studio."));
+    warnings.push(L("Les réglages généraux de ce thème sont illisibles (config/settings_schema.json) : ils ne pourront pas être changés dans le Studio.", "This theme's general settings can't be read (config/settings_schema.json): they can't be changed in the Studio."));
   }
   const info = schemaGroups.find((g) => g.name === "theme_info") ?? {};
   let settings: Record<string, unknown> = {};
@@ -179,7 +179,7 @@ export function decomposeTheme(arc: ThemeArchive, fileName: string) {
     presets = data.presets ?? {};
     settings = typeof data.current === "string" ? ((presets as any)[data.current] ?? {}) : (data.current ?? {});
   } catch {
-    warnings.push(L("config/settings_data.json illisible : les réglages par défaut du thème sont utilisés.", "config/settings_data.json is unreadable: the theme's default settings are used."));
+    warnings.push(L("Les réglages enregistrés de ce thème sont illisibles (config/settings_data.json) : ses réglages de départ sont utilisés.", "This theme's saved settings can't be read (config/settings_data.json): its starting settings are used."));
   }
 
   // Sections disponibles.
@@ -188,7 +188,7 @@ export function decomposeTheme(arc: ThemeArchive, fileName: string) {
     const m = p.match(/^sections\/([^/]+)\.liquid$/);
     if (!m) continue;
     const schema = importedSectionSchema(src, tr);
-    if (!schema && /\{%-?\s*schema/.test(src)) warnings.push(L(`sections/${m[1]}.liquid : schéma JSON invalide, section non modifiable dans le studio.`, `sections/${m[1]}.liquid: invalid JSON schema, this section can't be edited in the studio.`));
+    if (!schema && /\{%-?\s*schema/.test(src)) warnings.push(L(`La section « ${m[1]} » est mal écrite dans ce thème : elle ne pourra pas être modifiée dans le Studio.`, `The "${m[1]}" section is badly written in this theme: it can't be edited in the Studio.`));
     sections.push({ type: m[1], name: schema?.name ?? m[1], settings: schema?.settings.filter((s) => s.id).length ?? 0, blocks: (schema?.blocks ?? []).map((b) => b.type), addable: !!schema?.presets?.length, groups: schema?.enabled_on?.groups ?? [] });
   }
   sections.sort((a, b) => a.name.localeCompare(b.name, L("fr", "en")));
@@ -204,13 +204,13 @@ export function decomposeTheme(arc: ThemeArchive, fileName: string) {
       if (!j || typeof j.sections !== "object") continue;
       templates[m[1]] = { sections: normalizeSections(j.sections), order: Array.isArray(j.order) ? j.order : Object.keys(j.sections), ...(j.layout !== undefined ? { layout: j.layout } : {}), ...(j.wrapper ? { wrapper: j.wrapper } : {}) };
     } catch {
-      warnings.push(L(`templates/${m[1]}.json illisible : page ignorée.`, `templates/${m[1]}.json is unreadable: page skipped.`));
+      warnings.push(L(`La page « ${m[1]} » est illisible dans ce thème : elle est laissée de côté.`, `The "${m[1]}" page can't be read in this theme: it is left out.`));
     }
   }
   const liquidTemplates = [...text.keys()].filter((p) => /^templates\/.+\.liquid$/.test(p));
-  if (!Object.keys(templates).length) warnings.push(L("Aucun gabarit JSON : thème d'ancienne génération (avant Online Store 2.0). Les pages ne se découpent pas en sections modifiables ; le studio peut le prévisualiser et l'exporter, mais pas le réorganiser.", "No JSON templates: this is an older-generation theme (pre-Online Store 2.0). Its pages aren't split into editable sections; the studio can preview and export it, but not rearrange it."));
-  else if (liquidTemplates.length) warnings.push(L(`${liquidTemplates.length} gabarit(s) Liquid (${liquidTemplates.map((p) => p.slice(10)).slice(0, 4).join(", ")}…) : conservés tels quels, non découpés en sections.`, `${liquidTemplates.length} Liquid template(s) (${liquidTemplates.map((p) => p.slice(10)).slice(0, 4).join(", ")}…): kept as is, not split into sections.`));
-  if (!templates.index) warnings.push(L("Pas de gabarit d'accueil JSON (templates/index.json).", "No JSON home page template (templates/index.json)."));
+  if (!Object.keys(templates).length) warnings.push(L("Ce thème est d'une ancienne génération : ses pages ne se découpent pas en sections. Le Studio peut le montrer et vous le rendre, mais pas changer l'ordre de ses parties.", "This theme is from an older generation: its pages aren't split into sections. The Studio can show it and give it back to you, but can't reorder its parts."));
+  else if (liquidTemplates.length) warnings.push(L(`${liquidTemplates.length} page(s) d'un ancien format (${liquidTemplates.map((p) => p.slice(10)).slice(0, 4).join(", ")}…) : gardées telles quelles, sans sections à modifier.`, `${liquidTemplates.length} page(s) in an old format (${liquidTemplates.map((p) => p.slice(10)).slice(0, 4).join(", ")}…): kept as they are, with no sections to edit.`));
+  if (!templates.index) warnings.push(L("Ce thème n'a pas de page d'accueil modifiable (templates/index.json).", "This theme has no editable home page (templates/index.json)."));
 
   // Groupes de sections : en-tête et pied de page.
   const groups: Partial<Record<"header" | "footer", GroupJson>> = {};
@@ -221,7 +221,7 @@ export function decomposeTheme(arc: ThemeArchive, fileName: string) {
       const j = parseThemeJson(raw);
       groups[g] = { type: g, name: String(tr(j.name) ?? g), sections: normalizeSections(j.sections), order: j.order ?? Object.keys(j.sections ?? {}) };
     } catch {
-      warnings.push(L(`sections/${g}-group.json illisible.`, `sections/${g}-group.json is unreadable.`));
+      warnings.push(L(`Le groupe de sections « ${g} » est illisible dans ce thème.`, `The "${g}" section group can't be read in this theme.`));
     }
   }
 

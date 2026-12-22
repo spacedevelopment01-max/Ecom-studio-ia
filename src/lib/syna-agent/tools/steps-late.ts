@@ -45,7 +45,7 @@ export function refusDesPublicites(ctx: ToolContext): ToolResult | null {
   if (!stepAvailable(j, 10)) return closed("des publicités");
   try { assertAdvertising(p.id); } catch (e) { return { ok: false, summary: (e as Error).message, hint: "Dis-le simplement au client, sans insister. S'il ne change pas de forfait, passe l'étape avec ads.validate (skip: true)." }; }
   if (!p.brand) return { ok: false, summary: L("La marque n'est pas encore créée.", "The brand is not created yet.") };
-  if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou fournisseur désactivé) : aucune publicité ne peut être créée.", "AI is not active for this project.") };
+  if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou service d'IA arrêté) : aucune publicité ne peut être créée.", "AI isn't active for this project (AI budget used up or AI service off): no ad can be created.") };
   return null;
 }
 
@@ -61,7 +61,7 @@ const adsCreateTool: AgentTool<AdsArgs> = {
     const p = project(ctx), j = journeyOf(ctx.conversationId), refus = refusDesPublicites(ctx);
     if (refus) return refus;
     const readiness = await publicationReadiness(p);
-    if (!readiness.ready) return { ok: false, summary: String(readiness.reason ?? L("Le moteur d'images n'est pas prêt.", "The image engine is not ready.")) };
+    if (!readiness.ready) return { ok: false, summary: String(readiness.reason ?? L("La création d'images n'est pas prête.", "Image creation isn't ready.")) };
     if (pendingJob(p.id, "ads.v2")) return { ok: true, summary: L("Des publicités sont déjà en préparation ; je reprends dès qu'elles sont prêtes.", "Ads are already being prepared.") };
     // Une publicité par type de client : celui de l'angle choisi, puis ceux des angles en réserve (jamais deux pour le même).
     const clientTypes = clientTypesOf(j);

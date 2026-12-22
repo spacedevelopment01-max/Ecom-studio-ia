@@ -46,7 +46,7 @@ export async function sendToCanva(userId: string, asset: Asset) {
   const job = await poll(
     () => call(token, `/asset-uploads/${up.job.id}`),
     (j) => j.job?.status === "success",
-    (j) => (j.job?.status === "failed" ? L(`Envoi refusé par Canva : ${j.job?.error?.message ?? ""}`, `Canva refused the upload: ${j.job?.error?.message ?? ""}`) : null),
+    (j) => (j.job?.status === "failed" ? L(`Canva a refusé le fichier : ${j.job?.error?.message ?? ""}`, `Canva refused the file: ${j.job?.error?.message ?? ""}`) : null),
   );
   const canvaAssetId = job.job.asset.id;
   const w = Math.max(40, Math.min(8000, asset.width ?? 1080));
@@ -69,7 +69,7 @@ export async function importFromCanva(userId: string, asset: Asset, format: "png
   const done = await poll(
     () => call(token, `/exports/${exp.job.id}`),
     (j) => j.job?.status === "success",
-    (j) => (j.job?.status === "failed" ? L(`Export Canva impossible : ${j.job?.error?.message ?? ""}`, `Canva export failed: ${j.job?.error?.message ?? ""}`) : null),
+    (j) => (j.job?.status === "failed" ? L(`Canva n'a pas pu rendre le fichier : ${j.job?.error?.message ?? ""}`, `Canva couldn't return the file: ${j.job?.error?.message ?? ""}`) : null),
     60,
   );
   const urls: string[] = done.job.urls ?? [];

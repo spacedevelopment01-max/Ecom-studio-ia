@@ -124,7 +124,7 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
     const sv = b.services;
     const email = checkedServiceContact('email',sv.email);
     const bookingUrl = sv.bookingUrl.trim();
-    if (bookingUrl && !/^https?:\/\/\S+$/i.test(bookingUrl)) throw new HttpError(400, L("Lien de prise de rendez-vous invalide (il doit commencer par https://).", "Invalid booking link (it must start with https://)."));
+    if (bookingUrl && !/^https?:\/\/\S+$/i.test(bookingUrl)) throw new HttpError(400, L("Le lien de prise de rendez-vous n'est pas correct (il doit commencer par https://).", "The booking link isn't correct (it must start with https://)."));
     saveServices(p.id, {
       services: sv.services.map((x) => ({ ...(x.key?{key:x.key}:{}),name: x.name.trim(), description: x.description.trim(), price: x.price?.trim() || undefined, duration: x.duration?.trim() || undefined })).filter((x) => x.name),
       area: checkedServiceContact('area',sv.area),

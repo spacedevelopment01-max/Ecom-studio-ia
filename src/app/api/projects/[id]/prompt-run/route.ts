@@ -31,15 +31,15 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const limit = promptRunLimit();
   const rateKey = `prompt-run:${user.id}`;
   if (rateCount(rateKey, limit.windowMs) >= limit.max) {
-    throw new HttpError(429, L(`Vous avez lancé ${limit.max} prompts avec l'IA dans l'heure : réessayez un peu plus tard.`, `You've run ${limit.max} prompts with AI in the past hour: please try again a bit later.`));
+    throw new HttpError(429, L(`Vous avez lancé ${limit.max} modèles de demande avec l'IA dans l'heure : réessayez un peu plus tard.`, `You've run ${limit.max} request templates with AI in the last hour: try again a little later.`));
   }
   const answer = await runForUser(user.id, async () => {
     if (!llmConfigured()) {
-      throw new HttpError(402, L("Lancer un prompt utilise l'IA : c'est inclus dans les forfaits. En découverte gratuite, copiez-le et utilisez-le dans votre propre assistant IA.", "Running a prompt uses AI, which comes with the plans. In the free discovery, copy it and use it in your own AI assistant."));
+      throw new HttpError(402, L("Lancer cette demande utilise l'IA : c'est compris dans les forfaits. En découverte gratuite, copiez-la dans votre propre assistant IA.", "Running this request uses AI: it's included in the plans. In the free discovery, copy it into your own AI assistant."));
     }
     assertAiAllowed(user.id, p.id);
     // Le clic natif ne fournit pas de devis serveur lié au prompt et au contexte, ni de reçu rejouable.
-    throw new HttpError(409, L("Exécution IA indisponible : un devis lié à ce prompt et votre confirmation sont nécessaires. Vous pouvez toujours compléter, copier et modifier vos prompts gratuitement.", "AI execution unavailable: a quote bound to this prompt and your confirmation are required. You can still complete, copy and edit your prompts for free."), "prompt_run_consent_unavailable");
+    throw new HttpError(409, L("Regardez le coût de cette demande et confirmez-le avant de la lancer. Compléter, copier et modifier vos demandes reste gratuit.", "Look at the cost of this request and confirm it before running it. Completing, copying and editing your requests stays free."), "prompt_run_consent_unavailable");
     rateHit(rateKey);
     return llmText({
       task: "copywriting",

@@ -167,8 +167,8 @@ function prepare(ctx: ToolContext, request: Request) {
     ...lines,
     render
       ? L(
-          "Les montages restent modifiables. Leur rendu se fait ensuite.",
-          "The designs stay editable. Rendering follows separately.",
+          "Les montages restent modifiables. Leurs fichiers se créent ensuite.",
+          "The edits stay editable. Their files are created afterwards.",
         )
       : "",
     L(
@@ -261,7 +261,7 @@ function execute(ctx: ToolContext, request: Request): ToolResult {
         plans.length +
         ". " +
         L("Aucune diffusion.", "Nothing published.") +
-        (render ? L(" Rendus à produire séparément.", " Render files separately.") : ""),
+        (render ? L(" Leurs fichiers se créent à part.", " Their files are created separately.") : ""),
       data: { sources, revisions, pendingRenders },
       changes,
     };
@@ -294,7 +294,7 @@ async function refaire(ctx: ToolContext, r: ToolResult): Promise<ToolResult | nu
   return {
     ...r,
     summary:
-      r.summary.replace(L(" Rendus à produire séparément.", " Render files separately."), "") +
+      r.summary.replace(L(" Leurs fichiers se créent à part.", " Their files are created separately."), "") +
       (faits ? L(` ${faits} visuel${faits > 1 ? "s refaits" : " refait"}.`, ` ${faits} image(s) redone.`) : "") +
       (rates ? L(` ${rates} visuel${rates > 1 ? "s" : ""} à refaire depuis son onglet.`, ` ${rates} image(s) to redo from their tab.`) : "") +
       (jobs.length ? L(" La vidéo se refait en arrière-plan.", " The video is re-rendering in the background.") : ""),

@@ -81,7 +81,7 @@ const chooseTool: AgentTool<{ id: string; retry?: boolean }> = {
       ?? enqueue({ userId: ctx.user.id, projectId: p.id, type: "shop.direction", idempotencyKey: `theme:${currentTheme(p.id)?.version.id ?? "initial"}:${strategyVersion}:${a.id}`, label: L(`Mise en place du thème ${name}`, `Setting up the ${name} theme`), payload: { projectId: p.id, direction: a.id, strategyVersion } });
     // Composition gratuite (sans IA) : relancée seulement si le client le demande (retry), jamais d'elle-même.
     if (["failed", "cancelled"].includes(job.status) && a.retry) retryJob(job.id);
-    else if (["failed", "cancelled"].includes(job.status)) return { ok: false, summary: L("La composition précédente dans ce thème a échoué : elle est gardée dans le suivi des tâches pour en voir la cause.", "The previous attempt failed."), hint: "Dis-le au client simplement et demande-lui s'il veut relancer la mise en place (gratuite) : s'il le veut, theme.choose avec le même id et retry:true." };
+    else if (["failed", "cancelled"].includes(job.status)) return { ok: false, summary: L("L'essai précédent avec ce thème n'a pas abouti : il est gardé dans le suivi des tâches pour en voir la cause.", "The previous attempt with this theme didn't succeed: it's kept in the task tracker so its cause can be seen."), hint: "Dis-le au client simplement et demande-lui s'il veut relancer la mise en place (gratuite) : s'il le veut, theme.choose avec le même id et retry:true." };
     updateJourney(ctx.conversationId, (x) => {
       x.siteMode = { mode: "theme", at: Date.now() };
       x.themeChoice = { id: a.id, jobId: job.id, at: Date.now() };

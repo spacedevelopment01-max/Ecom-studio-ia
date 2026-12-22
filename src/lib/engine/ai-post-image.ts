@@ -221,7 +221,7 @@ async function generateAiPostImageInScope(ctx:JobContext,projectId:string,req:Ai
   if (!r.assetId) {
     const spent = budgetPctText(p.userId, r.costMicro, p.id);
     throw new UserFacingError(
-      `${r.note ?? C("publication IA non produite", "AI post not produced")} — ${L(`${spent} utilisé ; les étapes déjà acquises sont conservées. Le blocage doit être résolu avant une nouvelle version.`, `${spent} used; acquired steps are kept. Resolve the block before requesting a new version.`)}`,
+      L(`${r.note ?? C("la publication n'a pas pu être créée", "the post couldn't be created")}. ${L(`${spent} utilisé ; ce qui est déjà fait est gardé. Corrigez ce point avant de demander une nouvelle version.`, `${spent} used; what's already done is kept. Fix this before asking for a new version.`)}`, `${r.note ?? C("la publication n'a pas pu être créée", "the post couldn't be created")}. ${L(`${spent} utilisé ; ce qui est déjà fait est gardé. Corrigez ce point avant de demander une nouvelle version.`, `${spent} used; what's already done is kept. Fix this before asking for a new version.`)}`),
     );
   }
   // Reprise payée : annoncée au client (message de la tâche), en % du budget IA.

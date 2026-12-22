@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { UserFacingError } from '../jobs';
 import type { Project } from '../projects';
 import type { ScenePlan } from './three-scenes';
@@ -13,7 +14,7 @@ export function refineScenePlan(p:Project,plan:ScenePlan,instruction:string):Sce
  if(candidates.length>1)throw new UserFacingError('Plusieurs prestations correspondent : précisez laquelle dans votre correction. Aucun appel lancé.');
  const service=candidates[0];
  if(service&&service.name.trim()){out.scenes.forEach((s,k)=>{s.intent=`${service.name} — ${s.role??`étape ${k+1}`} ; illustration imaginée, pas une réalisation du client.`;s.still=`Illustration de ${service.name}. ${s.intent}. ${service.description??''} Aucun résultat ou engagement non confirmé.`;s.title=k===0?service.name:'';s.voice=k===0?service.name:'';});changed=true;}
- if(!changed)throw new UserFacingError('Cette correction nécessite une nouvelle rédaction : modifiez votre demande puis acceptez son devis, ou corrigez les scènes ci-dessous. Aucun appel lancé.');
+ if(!changed)throw new UserFacingError(L("Cette correction demande de réécrire le scénario : changez votre demande et acceptez son coût, ou corrigez les scènes ci-dessous. Rien n'a été lancé.", "This correction requires rewriting the script: change your request and accept its cost, or correct the scenes below. Nothing was started."));
  out.scenes[0].still+=`\nConsigne exacte du client : ${instruction}`;
  return out;
 }

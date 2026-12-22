@@ -101,7 +101,7 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
       });
     }
     const total = scenes.reduce((n, s) => n + s.durationS, 0);
-    return { ok: !!read, summary: L(`Vidéo ${a.purpose === "ad" ? "publicitaire" : ""} enregistrée (${scenes.length} plans, ${total.toFixed(1)} s${rhythm ? ", rythme de la référence" : ""}) ; rendu MP4 lancé.`, `Video saved; render started.`), jobs: [job.id], data: { docKey, version: (v as any).version ?? (v as any).number, durations: scenes.map((s) => s.durationS) },
+    return { ok: !!read, summary: L(`Vidéo ${a.purpose === "ad" ? "publicitaire" : ""} enregistrée (${scenes.length} plans, ${total.toFixed(1)} s${rhythm ? ", rythme de la référence" : ""}) ; son fichier est en cours de création.`, `${a.purpose === "ad" ? "Ad video" : "Video"} saved (${scenes.length} shots, ${total.toFixed(1)} s${rhythm ? ", reference rhythm" : ""}); its file is being created.`), jobs: [job.id], data: { docKey, version: (v as any).version ?? (v as any).number, durations: scenes.map((s) => s.durationS) },
       changes: [{ module: "vidéos", object: docKey, summary: `${scenes.length} plans : ${scenes.map((s) => s.durationS).join(" / ")} s`, after: { docKey, durations: scenes.map((s) => s.durationS) }, verified: !!read }] };
   },
 };

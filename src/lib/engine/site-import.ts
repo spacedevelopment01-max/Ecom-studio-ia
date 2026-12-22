@@ -288,7 +288,7 @@ const SIGS: Sig[] = [
   { platform: "webflow", re: /website-files\.com|webflow\.js|assets\.website-files/i, label: () => L("fichiers servis par Webflow (website-files.com)", "assets served by Webflow (website-files.com)") },
   { platform: "jimdo", re: /jimdo|jimcdn\.com/i, label: () => L("fichiers servis par Jimdo", "assets served by Jimdo"), weight: 2 },
   { platform: "weebly", re: /editmysite\.com|weebly/i, label: () => L("fichiers servis par Weebly / Square Online (editmysite.com)", "assets served by Weebly / Square Online (editmysite.com)"), weight: 2 },
-  { platform: "magento", re: /data-mage-init|Magento_|mage\/cookies|\/static\/version\d+\/frontend\//i, label: () => L("modules Magento dans la page", "Magento modules in the page"), weight: 2 },
+  { platform: "magento", re: /data-mage-init|Magento_|mage\/cookies|\/static\/version\d+\/frontend\//i, label: () => L("traces de Magento dans la page", "traces of Magento in the page"), weight: 2 },
   { platform: "bigcommerce", re: /bigcommerce\.com|cdn11\.bigcommerce/i, label: () => L("fichiers servis par BigCommerce", "assets served by BigCommerce"), weight: 2 },
   { platform: "ecwid", re: /app\.ecwid\.com|ecwid/i, label: () => L("boutique Ecwid intégrée", "embedded Ecwid store") },
   { platform: "odoo", re: /\/web\/assets\/|odoo|o_main_navbar/i, label: () => L("fichiers et classes Odoo", "Odoo assets and classes") },
@@ -1358,7 +1358,7 @@ export async function importSite(url: string, opts: Opts = {}): Promise<SiteImpo
   const maxPages = Math.max(1, Math.min(40, opts.maxPages ?? 12));
   const progress = (p: number, msg: string) => opts.onProgress?.(Math.max(0, Math.min(1, p)), msg);
   const given = url.trim();
-  if (/^(file|ftp|data|javascript|about|blob|mailto|tel|gopher|ws|wss):/i.test(given)) throw new Error(L("Seuls les liens http et https sont acceptés.", "Only http and https links are accepted."));
+  if (/^(file|ftp|data|javascript|about|blob|mailto|tel|gopher|ws|wss):/i.test(given)) throw new Error(L("Le lien doit commencer par http:// ou https://.", "The link must start with http:// or https://."));
   const raw = /^https?:\/\//i.test(given) ? given : `https://${given}`;
 
   progress(0.02, L("Lecture de la page d'accueil", "Reading the home page"));
@@ -1486,7 +1486,7 @@ export async function importSite(url: string, opts: Opts = {}): Promise<SiteImpo
         if (got.length < 250) break;
       }
     } catch {
-      ctx.warnings.push(L("La liste publique des produits Shopify (/products.json) n'a pas pu être lue : produits repris depuis les pages.", "The public Shopify product list (/products.json) could not be read: products taken from the pages."));
+      ctx.warnings.push(L("La liste publique des produits Shopify n'a pas pu être lue : les produits sont repris depuis les pages.", "The public list of Shopify products couldn't be read: products are taken from the pages."));
     }
   } else if (platform === "woocommerce" || platform === "wordpress") {
     try {
@@ -1498,10 +1498,10 @@ export async function importSite(url: string, opts: Opts = {}): Promise<SiteImpo
         if (got.length < 100) break;
       }
     } catch {
-      if (platform === "woocommerce") ctx.warnings.push(L("L'API publique WooCommerce (Store API) n'a pas pu être lue : produits repris depuis les pages.", "The public WooCommerce Store API could not be read: products taken from the pages."));
+      if (platform === "woocommerce") ctx.warnings.push(L("La liste publique des produits WooCommerce n'a pas pu être lue : les produits sont repris depuis les pages.", "The public list of WooCommerce products couldn't be read: products are taken from the pages."));
     }
   }
-  progress(0.3, L(`${products.length} produit(s) trouvé(s) par l'API publique`, `${products.length} product(s) found through the public API`));
+  progress(0.3, L(`${products.length} produit(s) trouvé(s) dans la liste publique`, `${products.length} product(s) found in the public list`));
 
   // exploration des pages
   const pages: SitePage[] = [];

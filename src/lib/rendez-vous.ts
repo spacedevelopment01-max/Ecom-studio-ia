@@ -142,7 +142,7 @@ export function setRdvLive(projectId: string, live: boolean): { versionId: strin
   const sec = cur ? rdvSection(cur.spec) : null;
   if (!cur || !sec) throw new HttpError(404, L("Ce thème ne prend pas de rendez-vous.", "This theme doesn't take bookings."));
   const url = serviceUrlFor(projectId, sec.kind);
-  if (live && !url) throw new HttpError(409, L("Le studio n'a pas d'adresse publique HTTPS (APP_URL) : le site exporté ne pourrait pas joindre le service de réservation. Réglez-la dans l'administration.", "The studio has no public HTTPS address (APP_URL): the exported site couldn't reach the booking service. Set it in the admin area."), "no_public_url");
+  if (live && !url) throw new HttpError(409, L("Le Studio n'a pas encore d'adresse publique : votre site ne pourrait pas envoyer les réservations. Réglez-la dans l'administration.", "The Studio doesn't have a public address yet: your site couldn't send bookings. Set it in the administration."), "no_public_url");
   const ops: ThemeOp[] = [
     { op: "set_setting", template: sec.template, section: sec.id, key: "booking_mode", value: live ? "live" : "demo" },
     ...(live ? [{ op: "set_setting", template: sec.template, section: sec.id, key: "service_url", value: url } as ThemeOp] : []),

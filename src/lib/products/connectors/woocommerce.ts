@@ -18,7 +18,7 @@ export function wooConnector(c: WooCredentials, fetcher: typeof fetch = fetch): 
     const text = await r.text();
     let j: any = null;
     try { j = text ? JSON.parse(text) : null; } catch { /* réponse non JSON */ }
-    if (r.status === 401 || r.status === 403) throw new StoreApiError("woocommerce", r.status, L("WooCommerce refuse la clé d'API (droits lecture-écriture requis).", "WooCommerce rejected the API key (read/write access required)."));
+    if (r.status === 401 || r.status === 403) throw new StoreApiError("woocommerce", r.status, L("WooCommerce refuse la clé : donnez-lui le droit de lire et d'écrire, puis recommencez.", "WooCommerce refuses the key: give it read and write permission, then try again."));
     if (!r.ok) throw new StoreApiError("woocommerce", r.status, L(`WooCommerce : ${j?.message ?? text.slice(0, 200)}`, `WooCommerce: ${j?.message ?? text.slice(0, 200)}`));
     return j as T;
   }
@@ -65,7 +65,7 @@ export function wooConnector(c: WooCredentials, fetcher: typeof fetch = fetch): 
   async function body(p: PushProduct, warnings: string[]) {
     const simple = !p.options.length;
     const v0 = p.variants[0];
-    if (p.images && p.images.some((i) => !i.url)) warnings.push(L("Photos non envoyées à WooCommerce : le studio n'a pas d'adresse publique HTTPS d'où les télécharger.", "Photos not sent to WooCommerce: the studio has no public HTTPS address to download them from."));
+    if (p.images && p.images.some((i) => !i.url)) warnings.push(L("Les photos n'ont pas été envoyées à WooCommerce : le Studio n'a pas encore d'adresse publique où WooCommerce puisse les prendre.", "Photos weren't sent to WooCommerce: the Studio doesn't have a public address yet where WooCommerce can fetch them."));
     const images = p.images?.every((i) => i.url) ? p.images.map((i) => ({ src: i.url!, name: i.name, alt: i.alt })) : undefined;
     return {
       name: p.title, slug: p.handle, type: simple ? "simple" : "variable", status: p.status === "active" ? "publish" : "draft",

@@ -57,8 +57,8 @@ export async function echangerJeton(shop: string, clientId: string, clientSecret
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || !j?.access_token) {
     const why = String(j?.error ?? j?.errors ?? r.status);
-    if (/shop_not_permitted/.test(why)) throw new UserFacingError(L("Shopify refuse : l'application doit être créée dans ta propre boutique (Paramètres › Applications › Développer des applications), pas ailleurs.", "Shopify refused: the app must be created in your own store."));
-    throw new UserFacingError(L("Shopify refuse ces identifiants : recopie le Client ID et le Client secret de ton application, sans espace.", "Shopify refused these credentials."));
+    if (/shop_not_permitted/.test(why)) throw new UserFacingError(L("Shopify refuse : l'application doit être créée dans votre propre boutique (Paramètres › Applications › Développer des applications), pas ailleurs.", "Shopify refused: the app must be created in your own store."));
+    throw new UserFacingError(L("Shopify refuse ces identifiants : recopiez le Client ID et le Client secret de votre application, sans espace.", "Shopify refused these credentials."));
   }
   return { token: String(j.access_token), scopes: String(j.scope ?? "").split(",").map((x) => x.trim()).filter(Boolean), expiresAt: Date.now() + Math.max(60, Number(j.expires_in ?? 86_399)) * 1000 };
 }
@@ -68,7 +68,7 @@ export async function relierAppShopify(userId: string, projectId: string | null,
   const shop = input.shop.trim().toLowerCase();
   if (!boutiqueValide(shop)) throw new UserFacingError(L("L'adresse de la boutique ressemble à « ma-boutique.myshopify.com ».", "The store address looks like my-store.myshopify.com."));
   const clientId = input.clientId.trim(), secret = input.clientSecret.trim();
-  if (!clientId || !secret) throw new UserFacingError(L("Il faut le Client ID et le Client secret de ton application.", "Client ID and secret are required."));
+  if (!clientId || !secret) throw new UserFacingError(L("Il faut le Client ID et le Client secret de votre application.", "Client ID and secret are required."));
   const t = await echangerJeton(shop, clientId, secret);
   const meta = JSON.stringify({ mode: "client_credentials", clientId, secret: encrypt(secret) });
   const existing = one<{ id: string }>("SELECT id FROM connections WHERE user_id=? AND provider='shopify' AND external_id=?", userId, shop);
@@ -103,6 +103,6 @@ export function noterVersionServie(servie: string | null, demandee: string): str
  */
 export function forfaitRefuse(plan: { displayName?: string | null; partnerDevelopment?: boolean } | null): string | null {
   const nom = String(plan?.displayName ?? "");
-  if (/starter|retail/i.test(nom)) return L(`Ta boutique est au forfait ${nom} : Shopify n'y permet ni thème à toi, ni collections, ni nouvelles pages. Pour que je monte ton site, passe au forfait Basic au moins (Paramètres › Forfait).`, `Your store is on ${nom}: no custom theme possible.`);
+  if (/starter|retail/i.test(nom)) return L(`Votre boutique est au forfait ${nom} : Shopify n'y permet ni thème à vous, ni collections, ni nouvelles pages. Pour y monter votre site, passez au forfait Basic au moins (Paramètres › Forfait).`, `Your store is on ${nom}: no custom theme possible.`);
   return null;
 }

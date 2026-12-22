@@ -84,7 +84,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   }
   const raw = b.request ?? {},r=requeteScene(raw);
   if(b.action==='quote'){
-    if(!b.operationId)throw new HttpError(409,'Identifiant de demande nécessaire au devis.','image_consent_required');
+    if(!b.operationId)throw new HttpError(409,L("L'estimation du coût n'a pas pu être préparée. Rechargez la page, puis recommencez.", "The cost estimate couldn't be prepared. Reload the page, then try again."),'image_consent_required');
     // Atelier (rapport 10, point 2) : conditions, modération gratuite et contrôle des personnes avant le devis.
     return ok(await devisScene(user,p.id,b.operationId,r));
   }

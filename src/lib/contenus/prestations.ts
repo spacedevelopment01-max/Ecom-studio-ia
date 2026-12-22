@@ -190,7 +190,7 @@ function buildPrestations(projectId: string, raw: unknown) {
     const idKey = sec.kind === "salon" ? "service_id" : "seance_id";
     const rows = blocksOf(section).filter((b) => b.block.type === blockType && b.block.settings?.[idKey] === patch.id);
     const previous = before.services.filter((s) => s.id === patch.id);
-    if (sec.kind === "restaurant" || rows.length !== 1 || previous.length !== 1) throw new HttpError(409, "Prestation réservable native absente ou ambiguë. Rechargez sans substitution.");
+    if (sec.kind === "restaurant" || rows.length !== 1 || previous.length !== 1) throw new HttpError(409, L("Cette prestation n'est plus réservable, ou elle existe en double. Rechargez la page.", "This service can no longer be booked, or it exists twice. Reload the page."));
     const old = previous[0], settings = rows[0].block.settings!;
     if (patch.price !== undefined) settings.price = patch.price ?? "";
     if (patch.duration !== undefined) settings.duration = patch.duration;

@@ -228,16 +228,16 @@ export function mediaStatus(m: MediaModel, admin: Record<string, MediaAdmin> = m
   const a = admin[key] ?? {};
   const reasons: string[] = [];
   const connected = !!activeProviderKey(m.provider);
-  if (!m.adapter) reasons.push(L("aucun adaptateur dans le studio", "no adapter in the studio"));
+  if (!m.adapter) reasons.push(L("pas encore utilisable dans le Studio", "not usable in the Studio yet"));
   if (!connected) reasons.push(L("clé absente ou désactivée", "key missing or disabled"));
-  if (shutDown(m)) reasons.push(L(`arrêté par le fournisseur (${m.shutdown})`, `shut down by the provider (${m.shutdown})`));
+  if (shutDown(m)) reasons.push(L(`arrêté par son service d'IA (${m.shutdown})`, `discontinued by its AI service (${m.shutdown})`));
   const p = priceFor(m.provider, m.model);
   if (!p || !priceValid(p)) reasons.push(L("tarif non renseigné", "price not set"));
   else if (!priceUnitFits(m, p.unit)) reasons.push(L(`unité de tarif incompatible (${p.unit})`, `incompatible price unit (${p.unit})`));
   // Vérifié par le fournisseur : confirmé d'office, SAUF un fournisseur payant ajouté récemment (Alibaba), qui attend
   // toujours l'accord explicite de l'administration.
   const confirmed = !shutDown(m) && ((m.verified.id && m.verified.price && !m.adminConfirm) || !!a.confirmedAt);
-  if (!confirmed) reasons.push(L("identifiant ou tarif à confirmer", "ID or price to confirm"));
+  if (!confirmed) reasons.push(L("nom exact ou tarif à confirmer", "exact name or price to confirm"));
   const accordee = !videoNonAccordee(m) && !shutDown(m);
   if (videoNonAccordee(m)) reasons.push(L("plus accordé : Veo seulement par Vertex", "no longer approved: Veo only through Vertex"));
   // Activés par défaut : seulement les modèles déjà en service (vérifiés) ; les nouveaux attendent l'administration.
@@ -274,7 +274,7 @@ export function incompatibility(m: MediaModel, n: MediaNeed): string | null {
     if (fromImage && !c.imageToVideo) return L("pas d'image vers vidéo", "no image-to-video");
     if (!fromImage && !c.textToVideo) return L("pas de texte vers vidéo", "no text-to-video");
   }
-  if (n.audio && !c.audio) return L("pas de son natif", "no native audio");
+  if (n.audio && !c.audio) return L("sans son", "no sound");
   if (n.people && !c.people) return L("personnes non prises en charge", "people not supported");
   return null;
 }
@@ -416,6 +416,6 @@ export function modelForProvider(provider: string, kind: MediaKind, chosen?: { p
   if (b?.provider === provider && bm && mediaStatus(bm).usable) return b.model;
   const available = MEDIA_MODELS.filter((m) => m.kind === kind && m.provider === provider && !shutDown(m));
   const result = available.find(m => m.legacyDefault) ?? available[0];
-  if (!result) throw new Error(L("Aucun modèle en service pour ce fournisseur.", "No current model for this provider."));
+  if (!result) throw new Error(L("Aucun modèle utilisable pour ce service d'IA.", "No usable model for this AI service."));
   return result.model;
 }

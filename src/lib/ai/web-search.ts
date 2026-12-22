@@ -84,7 +84,7 @@ function routeWith(provider: string, model: string): { provider: WebProvider; mo
  */
 export function webSearchMaxMicro(provider: WebProvider, model: string, countedInput: number, searches = MAX_SEARCHES, o: { /** Sortie et reprises au plus de CETTE recherche, quand l'appelant les réduit (une question posée par SINA en conversation). */ sortie?: number; reprises?: number } = {}): number {
   const p = requirePrice(provider, model), s = requirePrice(provider, "web_search");
-  if (p.unit !== "tokens" || s.unit !== "call") throw new PermanentError(L("Tarifs de la recherche web incohérents : appel bloqué.", "Inconsistent web search prices: call blocked."));
+  if (p.unit !== "tokens" || s.unit !== "call") throw new PermanentError(L("Le tarif enregistré pour la recherche sur Internet n'est pas correct : rien n'a été lancé.", "The price saved for web search isn't correct: nothing was started."));
   const input = Math.ceil(countedInput * 1.02) + 512 + searches * contentTokensPerSearch();
   // Tout peut être écrit en mémoire (1,25 fois chez Anthropic) ; une recherche reprise après un arrêt en route (au plus
   // PAUSES_MAX fois) relit ce qui est déjà gardé.
@@ -221,7 +221,7 @@ export function lieuDeRecherche(pays?: string | null): { user_location?: { type:
 
 export async function webResearch(call: { userId: string; projectId: string | null; jobId?: string | null; usageKey: string; prefer?: WebSearchPrefer; /** Consigne propre à l'appelant (une seule famille), à la place de celle des angles. */ consigne?: string; /** Recherches au plus, au total (MAX_SEARCHES par défaut) : la borne du coût suit. */ maxSearches?: number; /** Pays du client (code à deux lettres, ex. « FR ») : l'outil cherche comme depuis ce pays. Sans lui, la demande ne change pas. */ pays?: string; /** Sortie et reprises au plus (une question courte posée en conversation) ; sans eux, la demande ne change pas. */ sortieMax?: number; reprisesMax?: number }, query: string): Promise<{ findings: WebFinding[]; searches: number; rejected: { url: string; reason: string }[] }> {
   const route = webSearchRoute(call.prefer);
-  if (!route) throw new UserFacingError(L("Recherche web indisponible (clé du fournisseur des textes, modèle ou tarif de l'outil « web_search » manquant dans l'administration).", "Web search unavailable (text provider key, model or web_search tool price missing in the admin settings)."));
+  if (!route) throw new UserFacingError(L("La recherche sur Internet n'est pas disponible : il manque une clé, un modèle ou un tarif dans l'administration.", "Web search isn't available: a key, a model or a price is missing in the administration."));
   assertAiAllowed(call.userId, call.projectId);
   const { provider, model, key } = route, effort = mapEffort(provider, model, "low");
   const searches = Math.max(1, Math.min(MAX_SEARCHES, Math.round(call.maxSearches ?? MAX_SEARCHES)));
@@ -253,9 +253,9 @@ export async function webResearch(call: { userId: string; projectId: string | nu
     if (provider === "openai") { const { model: m, instructions, input, tools, reasoning } = body as any; counted = await webSearchDeps.count({ model: m, instructions, input, tools, ...(reasoning ? { reasoning } : {}) }, key); }
     else { const { model: m, system, messages, tools } = body as any; counted = await webSearchDeps.anthropicCount({ model: m, system, messages, tools }, key); }
   } catch (e) {
-    throw new PermanentError(L(`Comptage des jetons impossible pour la recherche web (${redact(String((e as Error)?.message ?? e)).slice(0, 120)}) : appel bloqué.`, "Token count unavailable for web search: call blocked."));
+    throw new PermanentError(L(`Impossible de mesurer cette recherche avant de l'envoyer (${redact(String((e as Error)?.message ?? e)).slice(0, 120)}) : rien n'a été lancé.`, `This search couldn't be measured before sending (${redact(String((e as Error)?.message ?? e)).slice(0, 120)}): nothing was started.`));
   }
-  if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Comptage des jetons impossible : recherche web bloquée.", "Token count unavailable: web search blocked."));
+  if (!Number.isFinite(counted) || counted <= 0) throw new PermanentError(L("Impossible de mesurer cette recherche avant de l'envoyer : rien n'a été lancé.", "This search couldn't be measured before sending: nothing was started."));
   const maxMicro = webSearchMaxMicro(provider, model, counted, searches, { sortie, reprises });
   assertUnderCostCap(maxMicro, chargeDuStudio());
   const reservation = reserve(call.userId, maxMicro, { ...operation, provider, model, jobId: call.jobId });
@@ -286,14 +286,14 @@ export async function webResearch(call: { userId: string; projectId: string | nu
     if (refused) release(reservation, `refus du fournisseur (${code})`);
     else settleUncertain(reservation, why.slice(0, 160));
     recordCall({ ...trace, latencyMs: Date.now() - started, httpAttempts: 1, status: "error", errorKind: why });
-    if (refused) throw new PermanentError(L(`Recherche web refusée par le fournisseur : ${why}`, `Web search rejected by the provider: ${why}`));
+    if (refused) throw new PermanentError(L(`La recherche sur Internet a été refusée : ${why}`, `The web search was refused: ${why}`));
     throw Object.assign(new PermanentError(L(`Résultat incertain de la recherche web (${why}) : coût maximal retenu par prudence, aucune relance automatique.`, `Uncertain web search result (${why}): maximum cost kept, no automatic retry.`)), { uncertain: true as const, nature: "texte" as const });
   }
   // Facturation exacte : jetons (contenu de recherche compris dans l'entrée) + recherches.
   let costMicro: number;
   try {
     const p = requirePrice(provider, model), s = requirePrice(provider, "web_search");
-    if (p.unit !== "tokens" || s.unit !== "call") throw new Error("tarifs incohérents");
+    if (p.unit !== "tokens" || s.unit !== "call") throw new Error(L("tarif enregistrés incorrects", "incorrect saved prices"));
     // Chaque part à son vrai prix : la lecture en mémoire (0,05 fois chez Sonnet et Opus 5.5), l'écriture (1,25 fois).
     const lu = r.usage.cached, ecrit = r.usage.written ?? 0, plein = Math.max(0, r.usage.input - lu - ecrit);
     const cache = provider === "anthropic" ? p.inputPerM * cacheReadRatio(model) : p.cachedInputPerM ?? p.inputPerM;

@@ -251,7 +251,7 @@ export function varietyOrder<T extends { topic: string | null }>(list: T[]): T[]
 export function slotTimes(perDay: number, wanted?: string[]): string[] {
   const out: string[] = [];
   for (const t of wanted ?? []) {
-    if (!HHMM.test(t)) throw new HttpError(400, L(`Heure invalide « ${t} » : écris-la comme 11:30.`, `Invalid time "${t}": write it like 11:30.`));
+    if (!HHMM.test(t)) throw new HttpError(400, L(`L'heure « ${t} » n'est pas correcte : écris-la comme 11:30.`, `The time "${t}" isn't correct: write it like 11:30.`));
     if (!out.includes(t)) out.push(t);
   }
   for (const t of DEFAULT_SLOTS) if (out.length < perDay && !out.includes(t)) out.push(t);
@@ -282,7 +282,7 @@ export function buildCalendar(p: Project, req: CalendarRequest, previous: Calend
   const tz = tzOf(p);
   const today = todayOf(tz, at);
   const startDate = req.startDate ?? ymdPlus(today, 1);
-  if (!validYmd(startDate)) throw new HttpError(400, L("Date de début invalide (AAAA-MM-JJ).", "Invalid start date (YYYY-MM-DD)."));
+  if (!validYmd(startDate)) throw new HttpError(400, L("La date de début n'est pas correcte (exemple : 2027-01-15).", "The start date isn't correct (example: 2027-01-15)."));
   if (startDate < today) throw new HttpError(400, L("Cette date est passée : choisis une date à venir.", "This date is in the past: pick an upcoming date."));
   if (ymdPlus(startDate, req.days - 1) > ymdPlus(today, rights.calendarDays)) throw new HttpError(402, L(`Ton forfait prévoit jusqu'à ${rights.calendarDays} jours à l'avance : commence plus tôt ou raccourcis le calendrier.`, `Your plan plans up to ${rights.calendarDays} days ahead: start earlier or shorten the calendar.`), "plan_calendar_days");
   const times = slotTimes(perDay, req.times);
@@ -462,9 +462,9 @@ export function moveEntry(p: Project, entryId: string, ymd: string, o: { time?: 
     const e = cal.entries.find((x) => x.id === entryId);
     if (!e) throw new HttpError(404, L("Case introuvable dans le calendrier.", "Calendar entry not found."));
     if (e.status === "publie") throw new HttpError(409, L("Déjà publiée : elle ne se déplace plus.", "Already posted: it can no longer be moved."));
-    if (!validYmd(ymd)) throw new HttpError(400, L("Date invalide (AAAA-MM-JJ).", "Invalid date (YYYY-MM-DD)."));
+    if (!validYmd(ymd)) throw new HttpError(400, L("La date n'est pas correcte (exemple : 2027-01-15).", "The date isn't correct (example: 2027-01-15)."));
     const time = o.time ?? e.time;
-    if (!HHMM.test(time)) throw new HttpError(400, L("Heure invalide : écris-la comme 11:30.", "Invalid time: write it like 11:30."));
+    if (!HHMM.test(time)) throw new HttpError(400, L("L'heure n'est pas correcte : écris-la comme 11:30.", "The time isn't correct: write it like 11:30."));
     const tz = cal.settings.timezone;
     const when = atZoned(ymd, time, tz);
     if (when <= at) throw new HttpError(400, L("Cette date est passée : choisis une date à venir.", "This date is in the past: pick an upcoming date."));

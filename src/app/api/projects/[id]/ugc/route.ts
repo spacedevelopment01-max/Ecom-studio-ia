@@ -11,5 +11,5 @@ import { requirePlan } from "@/lib/plan-gates";
 export const POST = handle(async (_req: Request, ctx: Ctx) => {
   const { user, project } = await projectFromCtx(ctx);
   requirePlan(user, project.id);
-  throw new HttpError(410, L("Les vidéos UGC se créent avec le moteur vidéo de l'onglet Vidéos (type « UGC »).", "UGC videos are created with the video engine in the Videos tab (\"UGC\" type)."));
+  throw new HttpError(410, L("Les vidéos avec une personne se créent dans l'onglet Vidéos.", "Videos with a person are created in the Videos tab."));
 });

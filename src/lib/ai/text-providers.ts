@@ -6,6 +6,7 @@
  * tous les fournisseurs. Aucune relance automatique ici : une réponse d'erreur HTTP remonte avec son code, toute
  * autre erreur est un résultat incertain.
  */
+import { L } from "@/lib/i18n-server";
 import { bearer } from "./gateway";
 
 export type TextPart = { type: "text"; text: string } | { type: "image"; jpegBase64: string };
@@ -154,7 +155,7 @@ async function deposerPuisRelever(fetcher: Fetch, key: string, body: Record<stri
   const h = bearer(key);
   const depot = await postJson(fetcher, `${OPENAI}/responses`, h, { ...body, store: true, background: true });
   const id = String(depot?.id ?? "");
-  if (!id) throw new Error("Dépôt OpenAI sans identifiant (résultat incertain)");
+  if (!id) throw new Error(L("OpenAI n'a pas donné le numéro de suivi (résultat incertain).", "OpenAI didn't give a tracking number (uncertain result)."));
   let j: any = depot, ratees = 0;
   const debut = Date.now();
   while (!FINI.has(String(j?.status))) {
@@ -162,7 +163,7 @@ async function deposerPuisRelever(fetcher: Fetch, key: string, body: Record<stri
     await releve.attendre(releve.intervalleMs);
     try {
       const r = await fetcher(`${OPENAI}/responses/${encodeURIComponent(id)}`, { method: "GET", headers: h });
-      if (!r.ok) { if (r.status >= 500 || r.status === 429) { if (++ratees > releve.essaisReseau) throw new Error(`Relevé OpenAI ${id} impossible (HTTP ${r.status}, résultat incertain)`); continue; } throw new Error(`Relevé OpenAI ${id} refusé (HTTP ${r.status}, résultat incertain)`); }
+      if (!r.ok) { if (r.status >= 500 || r.status === 429) { if (++ratees > releve.essaisReseau) throw new Error(L(`La réponse ${id} d'OpenAI n'a pas pu être lue (réponse ${r.status}) (résultat incertain).`, `OpenAI's answer ${id} couldn't be read (response ${r.status}) (uncertain result).`)); continue; } throw new Error(L(`OpenAI a refusé de rendre la réponse ${id} (réponse ${r.status}) (résultat incertain).`, `OpenAI refused to return the answer ${id} (response ${r.status}) (uncertain result).`)); }
       j = await r.json();
       ratees = 0;
     } catch (e) {

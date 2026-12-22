@@ -124,7 +124,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       }
       case "assign_layout":
         next = assignProductLayout(spec, b.product, b.layout).spec;
-        summary = b.layout ? L("Mise en page affectée à un produit", "Layout assigned to a product") : L("Produit remis sur la fiche produit commune", "Product back on the shared product page");
+        summary = b.layout ? L("Page choisie pour un produit", "Page chosen for a product") : L("Produit remis sur la fiche produit commune", "Product back on the shared product page");
         break;
       case "duplicate_layout": {
         const r = duplicateProductLayout(spec, b.from, b.product);

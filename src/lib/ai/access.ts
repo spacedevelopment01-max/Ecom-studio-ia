@@ -123,14 +123,14 @@ export function assertAiAllowed(user: string | null | undefined, projectId?: str
     // Compte inexistant (ou supprimé) : refus net, sans appel.
     throw new UserFacingError(L("Appel à l'IA refusé : compte introuvable.", "AI call refused: account not found."));
   }
-  if (!planOf(sub)) throw new UserFacingError(L("L'IA n'est pas incluse dans la découverte gratuite : le moteur local du studio est utilisé.", "AI isn't included in the free discovery: the studio's local engine is used."));
+  if (!planOf(sub)) throw new UserFacingError(L("L'IA n'est pas comprise dans la découverte gratuite : le Studio fait cette étape sans elle.", "AI isn't part of the free discovery: the Studio does this step without it."));
   if (!studio && !hasAiCredits(userId)) {
     const b = balance(userId);
     if (b.reserved > 0 && b.available + b.reserved >= AI_MIN_AVAILABLE) throw new UnsentBudgetError(L("Une génération utilise temporairement le budget disponible. Attendez son résultat avant de lancer une autre action ; votre travail est conservé.", "A generation is temporarily using the available budget. Wait for its result before starting another action; your work is kept."));
     // Le budget du mois épuisé au milieu d'une tâche déjà commencée (30 novembre 2026) : elle s'arrête proprement et SINA
     // lui demande s'il veut continuer (`arreterFauteDeBudget`) ; sinon, l'erreur du budget comme avant.
     arreterFauteDeBudget(0);
-    if (b.available>0 || b.reserved>0) throw new UnsentBudgetError(L("Le budget restant est inférieur au minimum permettant une génération IA. Le reste non dépensé et les étapes acquises sont conservés ; aucun nouvel appel n’a été envoyé. L’IA reprend au renouvellement ou avec une recharge du projet (Mon compte).", "The remaining budget is below the minimum required for an AI generation. Unspent budget and acquired steps are kept; no new call was sent. AI resumes at renewal or with a project top-up (My account)."));
-    throw new UnsentBudgetError(L("L'IA de votre forfait est utilisée à 100 % : elle reprend au renouvellement du forfait, ou tout de suite avec une recharge de l'IA du projet (Mon compte). En attendant, le moteur local du studio prend le relais.", "Your plan's AI is 100% used: it resumes when your plan renews, or right away with a project AI top-up (My account). Meanwhile, the studio's local engine takes over."));
+    if (b.available>0 || b.reserved>0) throw new UnsentBudgetError(L("Il ne reste plus assez de budget IA pour cette création. Rien n'a été lancé, et tout ce qui est déjà fait est gardé. L'IA reprend au renouvellement de votre forfait, ou avec une recharge du projet (Mon compte).", "There isn't enough AI budget left for this creation. Nothing was started, and everything already done is kept. AI resumes when your plan renews, or with a project top-up (My account)."));
+    throw new UnsentBudgetError(L("L'IA de votre forfait est utilisée à 100 % : elle reprend au renouvellement du forfait, ou tout de suite avec une recharge de l'IA du projet (Mon compte). En attendant, le Studio continue sans elle ce qu'il sait faire seul.", "Your plan's AI is 100% used: it resumes when your plan renews, or right away with an AI top-up for the project (My account). Meanwhile, the Studio carries on with what it can do on its own."));
   }
 }

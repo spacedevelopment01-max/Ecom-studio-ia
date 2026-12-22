@@ -62,7 +62,7 @@ const sha = (b: Buffer | string) => crypto.createHash("sha256").update(b).digest
 const lireFixe = (f: { fichier: string; sha256: string }): Buffer => {
   const data = fs.readFileSync(path.join(process.cwd(), DOSSIER_DE_LA_PLANCHE, f.fichier));
   // Un fichier fixe changé n'est jamais envoyé : la planche serait autre que celle des preuves.
-  if (sha(data) !== f.sha256) throw new Error(`Fichier fixe de la planche changé : ${f.fichier} (empreinte attendue ${f.sha256.slice(0, 12)}…). Rien n'est envoyé.`);
+  if (sha(data) !== f.sha256) throw new Error(L(`Un fichier du Studio a changé : ${f.fichier}. Rien n'est envoyé.`, `A Studio file changed: ${f.fichier}. Nothing is sent.`));
   return data;
 };
 let texteEnMemoire: string | null = null;

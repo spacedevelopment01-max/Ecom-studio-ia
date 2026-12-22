@@ -1,4 +1,5 @@
 /** Polices embarquées (OFL) pour les compositions d'images, logos et vidéos. */
+import { L } from "@/lib/i18n-server";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -119,7 +120,7 @@ export function font(family: string, weight: number, sizePx: number, italic = fa
   // Graisse la plus proche parmi les fichiers réellement chargés.
   const weights = Object.keys(def.file).map(Number).filter((w) => available.has(`${name}@${w}`)).sort((a, b) => Math.abs(a - weight) - Math.abs(b - weight));
   // Aucune graisse chargée : jamais de police système en silence (un logo ou un visuel faux est pire qu'un échec).
-  if (!weights.length) throw new Error(`Police « ${name} » introuvable (dossier ${FONT_DIR}) : rendu impossible sans la bonne police.`);
+  if (!weights.length) throw new Error(L(`La police « ${name} » est introuvable dans le Studio : rien n'est créé avec une autre.`, `The "${name}" font can't be found in the Studio: nothing is created with another one.`));
   return `${sizePx}px "${name}@${weights[0]}"`;
 }
 

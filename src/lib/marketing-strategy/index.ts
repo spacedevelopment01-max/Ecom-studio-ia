@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import {stateOf} from "../preparation/store";
 import {marketingResearch,researchAngles} from "./research";
 import { strategyVisibilitySql, strategyContentVisible } from "./visibility";
@@ -92,7 +93,7 @@ export function communicationStrategy(projectId:string,options:{angleId?:string;
  schema();const s=options.strategyId?version(one('SELECT * FROM marketing_strategy_versions WHERE project_id=? AND id=?',projectId,options.strategyId)):options.angleId?version(one('SELECT * FROM marketing_strategy_versions WHERE project_id=? AND angle_id=? ORDER BY version DESC LIMIT 1',projectId,canonicalAngle(options.angleId))):activeStrategy(projectId);
  if(!s||!one('SELECT 1 FROM marketing_strategy_used WHERE project_id=? AND angle_id=?',projectId,s.angleId))throw new HttpError(409,'Choisissez explicitement un angle autorisé dans Stratégie avant de créer cette communication.','strategy_communication_choice_required');
  quota(projectId,s.angleId);
- if(!sameStrategyInputs(s.inputDigest,loadProject(projectId)))throw new HttpError(409,'Les informations ont changé. Réconciliez cet angle avant de créer une nouvelle communication ; les versions acquises sont conservées.','strategy_inputs_stale');
+ if(!sameStrategyInputs(s.inputDigest,loadProject(projectId)))throw new HttpError(409,L("Vos informations ont changé depuis le choix de cet angle. Revoyez l'angle dans l'onglet Angles, puis recommencez. Rien n'est perdu.", "Your information changed since you chose this angle. Review the angle in the Angles tab, then try again. Nothing is lost."),'strategy_inputs_stale');
  return s;
 }
 export const currentStrategyInputDigest = (projectId: string): string =>
@@ -654,7 +655,7 @@ export function stageStrategyModule(
   if (options.contentIds.some((cid) => !contentExists(projectId, module, cid)))
     throw new HttpError(
       404,
-      "Une version préparée n’appartient pas à ce projet ou module.",
+      L("Une des versions préparées n'appartient pas à ce projet.", "One of the prepared versions doesn't belong to this project."),
       "strategy_content_missing",
     );
   for(const cid of options.contentIds){const before=prep.contents.find(c=>c.module===module&&c.contentId===cid);if(before?.contentFingerprint&&before.contentFingerprint!==contentFingerprint(projectId,module,cid))throw new HttpError(409,'Le contenu a changé depuis l’inventaire. Relisez sa nouvelle version avant de confirmer sa compatibilité.','strategy_content_changed');}
@@ -901,7 +902,7 @@ export function activateStrategy(
     if (uncovered.length)
       throw new HttpError(
         409,
-        `Préparez ou conservez explicitement les contenus dépendants avant l’activation : ${[...new Set(uncovered.map((c) => c.module))].join(", ")}. La version précédente reste active.`,
+        L(`Avant de changer d'angle, dites ce que deviennent vos contenus : à refaire ou à garder (${[...new Set(uncovered.map((c) => c.module))].join(", ")}). L'angle actuel reste en place.`, `Before changing angle, say what happens to your content: redo or keep (${[...new Set(uncovered.map((c) => c.module))].join(", ")}). The current angle stays in place.`),
         "strategy_modules_unprepared",
       );
     const candidate = preparationStrategy(projectId, prep.id);

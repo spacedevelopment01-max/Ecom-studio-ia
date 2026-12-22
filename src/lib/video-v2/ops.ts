@@ -73,7 +73,7 @@ export function applyVideoOp(input: VideoDocument, o: VideoOp): VideoDocument {
     }
     case "source_doc": {
       const c = clipOf(doc, o.clipId);
-      if (c.source.kind !== "doc") throw new VideoOpError("ce plan n'est pas une composition");
+      if (c.source.kind !== "doc") throw new VideoOpError(L("ce plan n'a pas de texte ni de formes à modifier", "this shot has no text or shapes to edit"));
       c.source.doc = applyDocOp(c.source.doc, o.docOp);
       touch(c);
       break;

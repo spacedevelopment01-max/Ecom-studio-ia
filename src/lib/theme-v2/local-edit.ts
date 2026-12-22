@@ -72,7 +72,7 @@ export function v2ThemeCommand(spec: ThemeSpec, message: string, selection: Sel)
     if (hit) {
       const layouts = LAYOUTS[hit.s.type];
       const value = layouts[(layouts.indexOf(String(hit.s.settings.layout)) + 1) % layouts.length];
-      return { ops: [{ op: "set_setting", template: hit.template, section: hit.id, key: "layout", value }], reply: L("Composition du premier écran modifiée ; les textes et images sont conservés.", "Opening layout changed; copy and images are preserved.") };
+      return { ops: [{ op: "set_setting", template: hit.template, section: hit.id, key: "layout", value }], reply: L("La mise en page du haut de page a changé ; vos textes et vos images sont gardés.", "The layout at the top of the page changed; your text and images are kept.") };
     }
   }
   if (/(change|modifie|autre|switch|different)/.test(m) && /(en-tête|entête|header)/.test(m)) {
@@ -120,7 +120,7 @@ export function v2ThemeCommand(spec: ThemeSpec, message: string, selection: Sel)
       const cur = String(hit.s.settings.layout ?? opts[0]);
       const next = opts[(opts.indexOf(cur) + 1) % opts.length];
       ops.push({ op: "set_setting", template: hit.template, section: hit.id, key: "layout", value: next });
-      return { ops, reply: L(`Ouverture recomposée (${next}). Redemandez pour la composition suivante.`, `Hero recomposed (${next}). Ask again for the next composition.`) };
+      return { ops, reply: L(`Nouvelle mise en page du haut de page (${next}). Redemandez pour voir la suivante.`, `New layout at the top of the page (${next}). Ask again to see the next one.`) };
     }
     const list = LAYOUTS[hit.s.type];
     if (!list) return null;

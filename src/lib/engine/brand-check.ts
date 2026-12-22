@@ -89,7 +89,7 @@ export function brandIssues(brand: Pick<Brand, "name" | "nameStatus" | "tagline"
   const name = brand.name?.trim() ?? "";
   if (brand.nameStatus !== "provided" && brand.nameStatus !== "validated") {
     const copied = copiesSource(name, sourceWords(p));
-    if (copied) out.push({ code: "name_copied", field: "name", blocking: true, message: L(`Le nom « ${name} » reprend « ${copied} », vu sur les photos ou la page du fournisseur : la marque doit être entièrement inventée.`, `The name "${name}" reuses "${copied}", seen on the supplier's photos or page: the brand must be entirely invented.`) });
+    if (copied) out.push({ code: "name_copied", field: "name", blocking: true, message: L(`Le nom « ${name} » reprend « ${copied} », vu sur les photos ou la page de votre fournisseur : la marque doit être entièrement inventée.`, `The name "${name}" reuses "${copied}", seen on the supplier's photos or page: the brand must be entirely invented.`) });
     const clash = famousBrandClash(name);
     if (clash) out.push({ code: "name_taken", field: "name", blocking: true, message: L(`Le nom « ${name} » est déjà celui d'une marque connue (${clash}) : risque juridique et confusion.`, `The name "${name}" is already used by a well-known brand (${clash}): legal risk and confusion.`) });
     const generic = [p.product?.name, p.product?.category].filter(Boolean).map((x) => norm(String(x)));

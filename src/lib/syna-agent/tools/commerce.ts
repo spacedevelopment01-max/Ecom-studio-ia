@@ -101,7 +101,7 @@ const adsEdit: AgentTool<{ docKey: string; ops: z.infer<typeof DocOpSchema>[]; n
     const read = latestDoc(p.id, a.docKey)!;
     const layer = (doc: any, lid: string) => doc.layers.find((x: any) => x.id === lid);
     const changes: Change[] = a.ops.map((o) => ({ module: "publicités", object: `${a.docKey} › ${o.id}`, summary: `${short(layer(cur.doc, o.id)?.text ?? layer(cur.doc, o.id)?.color ?? o.op, 60)} → ${short(layer(read.doc, o.id)?.text ?? layer(read.doc, o.id)?.color ?? o.op, 60)}`, before: layer(cur.doc, o.id), after: layer(read.doc, o.id), verified: read.version.version === v.version }));
-    return { ok: read.version.version === v.version, summary: L(`Visuel re-rendu (version ${v.version}).`, `Ad re-rendered (v${v.version}).`), data: { renderedAssetId: read.version.renderedAssetId }, changes };
+    return { ok: read.version.version === v.version, summary: L(`Image refaite (version ${v.version}).`, `Image redone (version ${v.version}).`), data: { renderedAssetId: read.version.renderedAssetId }, changes };
   },
 };
 

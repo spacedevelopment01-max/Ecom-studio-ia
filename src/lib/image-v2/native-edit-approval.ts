@@ -1,4 +1,5 @@
 /** Accord borné pour la retouche photo native à UN appel ; aiPost n'est pas ce moteur. */
+import { L } from "@/lib/i18n-server";
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 import {HttpError,type User} from '../auth';
@@ -45,7 +46,7 @@ export function atelierRoute(r:Pick<Request,'geste'|'outil'|'mode'>):{provider:s
  const o=outilAtelier(id)!;return{provider:o.provider,model:o.model};
 }
 function pricing(request:ReturnType<typeof photoEditRequest>,r:Pick<Request,'geste'|'outil'|'mode'>={}){
- const route=atelierRoute(r)??mediaRouteFor('ad_visual',{references:1});if(!route)throw new HttpError(409,'Route de retouche indisponible. Aucun appel lancé.');
+ const route=atelierRoute(r)??mediaRouteFor('ad_visual',{references:1});if(!route)throw new HttpError(409,L("La retouche d'images n'est pas disponible pour l'instant. Rien n'a été lancé.", "Image editing isn't available right now. Nothing was started."));
  const quality=imageQuality('ad_visual',request.quality),prompt=imageReferencePrompt(request.text,['scene']);
  const capMicro=withQuotedImageRoute(route,()=>photoRequestMaxMicro(route,{prompt,references:estCadre(r.geste)&&route.provider==='openai'?2:1,aspect:request.aspect,quality}));
  if(!Number.isSafeInteger(capMicro)||capMicro<=0)throw new HttpError(409,'Tarif de retouche indisponible.');
@@ -63,7 +64,7 @@ export function signedNativePhotoEdit(user:User,pid:string,operationId:string,r:
 export async function checkedNativePhotoEdit(user:User,pid:string,operationId:string,r:Request,token:string|undefined,recoverOnly=false){
  const a=signedNativePhotoEdit(user,pid,operationId,r,token);requireCreationPlan(user,pid,'images');const input=await inputFor(user.id,pid,r);
  if(a.scope!==input.scope||!recoverOnly&&a.expiresAt<now())throw new HttpError(409,'La source ou le devis a changé. Aucun appel lancé.','image_quote_stale');
- if(!recoverOnly){const price=pricing(input.request,r);if(price.pricing!==a.pricing)throw new HttpError(409,'Route ou tarif modifié. Aucun appel lancé.','image_quote_stale');assertAiAllowed(user.id,pid);assertCanSpend(user.id,a.capMicro,pid);}return a;
+ if(!recoverOnly){const price=pricing(input.request,r);if(price.pricing!==a.pricing)throw new HttpError(409,L("Le coût ou les réglages de l'IA ont changé. Rien n'a été lancé : regardez la nouvelle estimation.", "The cost or the AI settings changed. Nothing was started: look at the new estimate."),'image_quote_stale');assertAiAllowed(user.id,pid);assertCanSpend(user.id,a.capMicro,pid);}return a;
 }
 export async function runNativePhotoEdit(ctx:JobContext){
  const data=ctx.payload.nativeEditQuote as{operationId:string;token:string}|undefined;

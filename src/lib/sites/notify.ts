@@ -80,7 +80,7 @@ export const verifiedRecipients = (projectId: string) => recipients(projectId).f
 export function addRecipient(projectId: string, rawEmail: string) {
   ensureNotifyTables();
   const email = rawEmail.trim().toLowerCase();
-  if (!EMAIL.test(email) || email.length > 200) throw new HttpError(400, L("Adresse e-mail invalide.", "Invalid email address."));
+  if (!EMAIL.test(email) || email.length > 200) throw new HttpError(400, L("Cette adresse e-mail n'est pas correcte.", "This e-mail address isn't correct."));
   const active = recipients(projectId);
   if (active.some((r) => r.email === email)) throw new HttpError(409, L("Cette adresse reçoit déjà les demandes, ou attend sa confirmation.", "This address already receives requests, or is awaiting confirmation."));
   if (active.length >= MAX_RECIPIENTS) throw new HttpError(409, L(`${MAX_RECIPIENTS} adresses au plus : retirez-en une d'abord.`, `${MAX_RECIPIENTS} addresses at most: remove one first.`));

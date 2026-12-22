@@ -253,7 +253,7 @@ export function localAdStrategy(p: Project, lang: Lang, opts: { count?: number; 
   const audiences: AdStrategy["audiences"] = [
     ...(types.length
       ? types.map((c, k) => ({ name: c.name, who: c.who, signals: t("Parle à ce type de client dans son annonce ; ciblage large, sans le découper", "Spoken to in its own ad; broad targeting, not split"), why: t(k === 0 ? "Le type de client de ton angle choisi." : "Un type de client de tes angles en réserve.", k === 0 ? "The customer type of your chosen angle." : "A customer type from your angles in reserve.") }))
-      : [{ name: t("Audience décrite", "Described audience"), who: declared || t("[À compléter : qui achète, âge, situation, centres d'intérêt]", "[To complete: who buys, age, situation, interests]"), signals: t("Centres d'intérêt et comportements correspondant à cette description", "Interests and behaviors matching this description"), why: t("Point de départ issu de ta plateforme de marque : à confirmer par tes chiffres.", "Starting point from your brand platform: to be confirmed by your numbers.") }]),
+      : [{ name: t("Audience décrite", "Described audience"), who: declared || t("[À compléter : qui achète, âge, situation, centres d'intérêt]", "[To complete: who buys, age, situation, interests]"), signals: t("Centres d'intérêt et comportements correspondant à cette description", "Interests and behaviors matching this description"), why: t("Point de départ tiré de votre marque : à confirmer avec vos propres chiffres.", "Starting point taken from your brand: to be confirmed with your own numbers.") }]),
     broad,
   ];
   const structure = [
@@ -261,7 +261,7 @@ export function localAdStrategy(p: Project, lang: Lang, opts: { count?: number; 
     t(`Un seul ensemble d'annonces en ciblage large, avec les ${n} annonces dedans${types.length ? " (une par type de client)" : ""} : la régie trouve elle-même qui répond à quelle annonce`, `A single broad ad set holding the ${n} ads${types.length ? " (one per customer type)" : ""}: the platform finds who responds to which ad`),
     t("Placements automatiques ; créations 9:16 pour Reels et Stories, 1:1 ou 4:5 pour le fil", "Automatic placements; 9:16 creatives for Reels and Stories, 1:1 or 4:5 for the feed"),
     tiktok ? t("TikTok : un groupe d'annonces en ciblage large, 3 vidéos 9:16 au ton natif (pas de visuel fixe)", "TikTok: one broad ad group, 3 native-style 9:16 videos (no static image)") : "",
-    t("Après 7 jours sans toucher : on garde l'annonce qui apporte des demandes ou des ventes, on coupe le reste ; bilan à 14 jours. Monter le budget reste ton choix", "After 7 untouched days: keep the ad bringing requests or sales, pause the rest; review at 14 days. Raising the budget stays your call"),
+    t("Après 7 jours sans toucher : on garde l'annonce qui apporte des demandes ou des ventes, on coupe le reste ; bilan à 14 jours. Monter le budget reste votre choix", "After 7 untouched days: keep the ad bringing requests or sales, pause the rest; review at 14 days. Raising the budget stays your call"),
   ].filter(Boolean);
   return {
     summary: t("Plan d'essai de départ préparé par le Studio : ce sont des conseils, à confirmer par tes propres chiffres ; aucun résultat n'est promis.", "Starter test plan prepared by the studio: advice to confirm with your own numbers; no result is promised."),

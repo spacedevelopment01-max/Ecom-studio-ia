@@ -39,7 +39,7 @@ export function shopifyConnector(c: ShopifyCredentials, fetcher: typeof fetch = 
   async function input(p: PushProduct, id?: string) {
     const warnings: string[] = [];
     const loc = p.variants.some((v) => typeof v.stock === "number") ? await locationId() : null;
-    if (p.images && p.images.some((i) => !i.url)) warnings.push(L("Photos non envoyées à Shopify : le studio n'a pas d'adresse publique HTTPS d'où les télécharger.", "Photos not sent to Shopify: the studio has no public HTTPS address to download them from."));
+    if (p.images && p.images.some((i) => !i.url)) warnings.push(L("Les photos n'ont pas été envoyées à Shopify : le Studio n'a pas encore d'adresse publique où Shopify puisse les prendre.", "Photos weren't sent to Shopify: the Studio doesn't have a public address yet where Shopify can fetch them."));
     const options = p.options.length ? p.options : [{ name: "Title", values: ["Default Title"] }];
     const body: Record<string, unknown> = {
       ...(id ? { id } : {}), title: p.title, handle: p.handle, descriptionHtml: p.description_html, vendor: p.vendor, productType: p.productType,

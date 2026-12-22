@@ -64,8 +64,8 @@ const allowLocal = () => process.env.STORE_CONNECT_ALLOW_LOCAL === "1" && proces
  */
 export async function assertStoreUrl(raw: string): Promise<URL> {
   let u: URL;
-  try { u = new URL(raw.trim()); } catch { throw new Error(L("Adresse de boutique invalide.", "Invalid store address.")); }
-  if (u.username || u.password) throw new Error(L("L'adresse ne doit pas contenir d'identifiants.", "The address must not contain credentials."));
+  try { u = new URL(raw.trim()); } catch { throw new Error(L("L'adresse de la boutique n'est pas correcte.", "The shop address isn't correct.")); }
+  if (u.username || u.password) throw new Error(L("L'adresse ne doit contenir ni nom d'utilisateur ni mot de passe.", "The address must not contain a user name or password."));
   if (allowLocal() && /^https?:$/.test(u.protocol)) return u;
   if (u.protocol !== "https:") throw new Error(L("L'adresse de la boutique doit commencer par https://.", "The store address must start with https://."));
   const host = u.hostname.replace(/^\[|\]$/g, "");

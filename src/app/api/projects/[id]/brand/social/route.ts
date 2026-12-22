@@ -47,8 +47,8 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   }), "normal", p.id);
   if (!r) throw new HttpError(409, L("Choisissez d'abord une piste de logo : le kit en reprend les couleurs et les typographies.", "Choose a logo route first: the kit uses its colors and typefaces."));
   return ok({ ...view(p.id), localOnly: true, providerCalls: 0, message: b.voice
-    ? L("Ligne éditoriale recréée localement, sans IA ni consommation de crédit. Le kit gratuit est enregistré.", "Editorial line recreated locally, without AI or credit use. The free kit is saved.")
+    ? L("Votre ligne éditoriale est refaite par le Studio, sans IA et sans rien dépenser. Le kit gratuit est enregistré.", "Your editorial line was redone by the Studio, without AI and at no cost. The free kit is saved.")
     : p.brand.social
-      ? L("Kit recréé gratuitement et enregistré, sans IA. Votre ligne éditoriale acquise est conservée.", "Free kit recreated and saved without AI. Your acquired editorial line is preserved.")
+      ? L("Le kit est refait et enregistré, sans IA et sans rien dépenser. Votre ligne éditoriale est gardée.", "The kit was redone and saved, without AI and at no cost. Your editorial line is kept.")
       : L("Kit créé gratuitement et enregistré, avec une ligne éditoriale locale et sans IA.", "Free kit created and saved with a local editorial line and without AI.") });
 });

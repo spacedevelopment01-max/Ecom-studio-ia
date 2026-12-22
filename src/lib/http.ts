@@ -41,7 +41,7 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       if (e instanceof UserFacingError) return fail(422, e.message, e.code);
       if (e instanceof ZodError) {
         const first = e.issues[0];
-        return fail(400, L(`Donnée invalide : ${first?.path.join(".") || "requête"} — ${first?.message}`, `Invalid data: ${first?.path.join(".") || "request"} — ${first?.message}`));
+        return fail(400, L(`Une information n'est pas correcte : ${first?.path.join(".") || "demande"} (${first?.message})`, `Some information isn't correct: ${first?.path.join(".") || "request"} (${first?.message})`));
       }
       logError("api", e);
       // Journal du serveur : jamais de clé d'API ni de jeton (message et pile passés au caviardage).
@@ -114,7 +114,7 @@ export async function body<T>(req: Request, schema: ZodType<T>): Promise<T> {
     raw = JSON.parse(Buffer.from(await boundedBody(req, 2 * 1048576)).toString("utf8"));
   } catch (e) {
     if (e instanceof HttpError) throw e;
-    throw new HttpError(400, L("Corps de requête JSON attendu.", "JSON request body expected."));
+    throw new HttpError(400, L("La demande est illisible. Rechargez la page, puis recommencez.", "The request can't be read. Reload the page, then try again."));
   }
   return schema.parse(raw);
 }

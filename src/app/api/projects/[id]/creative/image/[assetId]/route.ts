@@ -52,7 +52,7 @@ export const POST = handle(async (req: Request, ctx: ImgCtx) => {
   const readiness=await publicationReadiness(p,1);
   const ai = aiActiveFor(p.userId, p.id) && readiness.ready;
   if (b.action === "quote") return ok({ ai, ...readiness, reason: raisonPourLeClient(readiness.reason, user), estimateMicro, pct: budgetPctOf(p.userId, estimateMicro, p.id) });
-  if (!ai) throw new HttpError(402, L("L'IA n'est pas active pour ce projet (pas d'abonnement, budget IA épuisé ou fournisseur désactivé).", "AI isn't active for this project (no subscription, AI budget used up or provider disabled)."));
+  if (!ai) throw new HttpError(402, L("L'IA n'est pas active pour ce projet : pas de forfait, budget IA épuisé ou service d'IA arrêté.", "AI isn't active for this project: no plan, AI budget used up or AI service off."));
   if (b.approvedEstimateMicro == null || b.approvedEstimateMicro < estimateMicro) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'image.ai_post' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Un visuel IA est déjà en préparation.", "An AI visual is already being prepared."));
   const meta = assetMeta<Record<string, any>>(a);

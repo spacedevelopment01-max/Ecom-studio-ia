@@ -116,7 +116,7 @@ export async function developArtwork(ctx: JobContext, ai: LogoV2Ai, t: Territory
       if (e instanceof JobCancelled || e instanceof JobPaused || uncertain(e)) {
         // Le dessin est déjà acquis. L'arrêt conserve un diagnostic et son original sans le valider,
         // sans poursuivre la série et sans transformer un coût incertain en réponse connue.
-        const reason=L("Contrôle interrompu : image acquise conservée, non validée et non réutilisable. Aucun autre dessin automatique.","Review interrupted: acquired image kept, unvalidated and not reusable. No automatic further drawing.");
+        const reason=L("La vérification s'est arrêtée en route : l'image est gardée, mais elle n'est pas proposée. Rien d'autre n'est dessiné tout seul.","The check stopped partway: the image is kept but not offered. Nothing else is drawn on its own.");
         try {
           await ctx.step(`v2:${t.id}${tag}:interrupted-review:${c.attempt}`,async()=>{
             const decision=decide("logo_artwork",{checker:"ai",score:null,error:reason},{attempt:POLICIES.logo_artwork.maxRetries});
@@ -124,7 +124,7 @@ export async function developArtwork(ctx: JobContext, ai: LogoV2Ai, t: Territory
             return saveProposal(ctx,userId,brief.projectId,{territory:t,candidate:c,verdict:"REJECTED",score:null,reason,codes:[...decision.fatalCodes,...decision.blockingCodes,"review_interrupted"],attempts:c.attempt+1,checkId,artworkReview:null},{diagnosticOnly:true,unreviewed:true});
           });
         }catch(saveError){
-          throw new PermanentError(`${(e as Error).message||reason} ${L("Image présente dans le checkpoint mais sauvegarde en bibliothèque impossible :","Image present in checkpoint but library save failed:")} ${redact(String((saveError as Error)?.message??saveError)).slice(0,160)}`);
+          throw new PermanentError(L(`${(e as Error).message||reason} ${L("L'image est créée, mais elle n'a pas pu être rangée dans vos fichiers :","The image is created, but it couldn't be saved to your files:")} ${redact(String((saveError as Error)?.message??saveError)).slice(0,160)}`, `${(e as Error).message||reason} ${L("L'image est créée, mais elle n'a pas pu être rangée dans vos fichiers :","The image is created, but it couldn't be saved to your files:")} ${redact(String((saveError as Error)?.message??saveError)).slice(0,160)}`));
         }
         throw e;
       }
@@ -345,7 +345,7 @@ export async function runLogoEngineV2(ctx: JobContext, projectId: string, opts: 
   }
   const receipt = ctx.checkpoint["logo:uncertain"] as { reservationIds?: string[] } | undefined;
   const reconciled = !!receipt?.reservationIds?.length && receipt.reservationIds.every(rid => one<{ status: string }>("SELECT status FROM ai_reservations WHERE id=? AND project_id=?", rid, projectId)?.status === "reconciled");
-  if ((receipt && !reconciled) || one("SELECT id FROM ai_reservations WHERE project_id=? AND status='uncertain' AND job_id IN (SELECT id FROM jobs WHERE project_id=? AND (type LIKE 'brand.logo%' OR (type='project.prepare' AND json_extract(payload,'$.action')='logo'))) LIMIT 1", projectId, projectId)) throw new UserFacingError("Un résultat de logo reste incertain : vérifiez la consommation chez le fournisseur avant toute reprise. Aucun nouveau dessin ni relais lancé.");
+  if ((receipt && !reconciled) || one("SELECT id FROM ai_reservations WHERE project_id=? AND status='uncertain' AND job_id IN (SELECT id FROM jobs WHERE project_id=? AND (type LIKE 'brand.logo%' OR (type='project.prepare' AND json_extract(payload,'$.action')='logo'))) LIMIT 1", projectId, projectId)) throw new UserFacingError(L("Impossible de savoir si un logo a été créé (résultat incertain). Rien d'autre n'est lancé tant que ce n'est pas vérifié.", "We can't tell whether a logo was created (uncertain result). Nothing else is started until it's checked."));
   if (opts.ai === undefined && !mediaRouteFor("logo", { text: true })) throw new UserFacingError(imageUnavailableReason("logo") || "Dessin du logo en attente.");
   let quote: ReturnType<typeof logoSeriesQuote>;
   try {
@@ -359,7 +359,7 @@ export async function runLogoEngineV2(ctx: JobContext, projectId: string, opts: 
     const p = loadProject(projectId);
     assertAiAllowed(p.userId, projectId);
     assertCanSpend(p.userId, opts.capMicro ?? quote.maxMicro, projectId);
-    if (opts.ai === undefined && !llmConfigured()) throw new UserFacingError("Fournisseur de stratégie/vision indisponible : les droits de série sont conservés.");
+    if (opts.ai === undefined && !llmConfigured()) throw new UserFacingError(L("La création de logos n'est pas disponible pour l'instant. Rien n'a été utilisé sur votre forfait.", "Logo creation isn't available right now. Nothing was used on your plan."));
     if (opts.ai === undefined && quote.mode !== "artwork") throw new UserFacingError("Dessin du logo en attente : aucun logo local de remplacement.");
     reserveDirectionSeries(projectId, ctx.job.id, { renew: opts.renew ?? ctx.payload.renew, correction: opts.correction ?? ctx.payload.correction, ...("expectedSeriesId" in opts ? { expectedId: opts.expectedSeriesId } : "expectedSeriesId" in ctx.payload ? { expectedId: ctx.payload.expectedSeriesId } : {}) });
   }
@@ -597,7 +597,7 @@ export async function saveProposal(ctx: JobContext, userId: string, projectId: s
  * série (jamais remplacée ni supprimée). Rien n'est relancé automatiquement.
  */
 export async function redrawArtwork(ctx: JobContext, projectId: string, assetId: string, opts: { feedback?: string; ai?: LogoV2Ai | null; capMicro?: number } = {}): Promise<{ assetId: string | null; verdict: string | null; notes: string[] }> {
-  if(opts.ai===undefined)throw new UserFacingError("Nouvelle version sans autorisation économique : utilisez le devis natif. Aucun appel lancé.");
+  if(opts.ai===undefined)throw new UserFacingError(L("Regardez le coût d'une nouvelle version et confirmez-le avant de lancer. Rien n'a été lancé.", "Look at the cost of a new version and confirm it before starting. Nothing was started."));
   const p = loadProject(projectId);
   const { getAsset } = await import("../library");
   const { json } = await import("../db");
@@ -607,7 +607,7 @@ export async function redrawArtwork(ctx: JobContext, projectId: string, assetId:
   if (directionSeries(projectId).some(s => s.requestKeys.includes(meta.run))) throw new UserFacingError("Utilisez la reprise des seules directions manquantes ou le renouvellement de série. Un dessin isolé ne remplace pas une direction complète.");
   const ai = opts.ai !== undefined ? opts.ai : llmConfigured() ? realLogoV2Ai(ctx, { userId: p.userId, projectId }) : null;
   const route = ai?.artworkRoute?.();
-  if (!ai?.drawArtwork || !ai.reviewArtwork || !route || "unavailable" in route) throw new UserFacingError(L(`Nouvelle version impossible : ${route && "unavailable" in route ? route.unavailable : "IA d'images non disponible"}.`, `New version unavailable: ${route && "unavailable" in route ? route.unavailable : "image AI not available"}.`));
+  if (!ai?.drawArtwork || !ai.reviewArtwork || !route || "unavailable" in route) throw new UserFacingError(L(`Nouvelle version impossible : ${route && "unavailable" in route ? route.unavailable : "la création d'images n'est pas disponible"}.`, `New version not possible: ${route && "unavailable" in route ? route.unavailable : "image creation isn't available"}.`));
   const brief = brandDiscovery(p);
   const t: Territory = { ...meta.territory, style: meta.territory.style ?? defaultStyle(meta.territory), descriptor: meta.territory.descriptor ?? null };
   const notes: string[] = [];

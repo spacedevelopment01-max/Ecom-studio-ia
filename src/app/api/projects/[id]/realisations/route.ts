@@ -31,7 +31,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     if (b.action === "status") return ok({ realisation: setRealisationStatus(p.id, b.id, b.status), realisations: listRealisations(p.id) });
     if (b.action === "order") reorderRealisations(p.id, b.ids);
   } catch (e) {
-    if (e && typeof e === "object" && "issues" in e) throw new HttpError(400, (e as { issues: { message: string; path: (string | number)[] }[] }).issues.map((i) => `${i.path.join(".")} : ${i.message}`).join(" ; ") || L("Saisie invalide.", "Invalid input."));
+    if (e && typeof e === "object" && "issues" in e) throw new HttpError(400, (e as { issues: { message: string; path: (string | number)[] }[] }).issues.map((i) => `${i.path.join(".")} : ${i.message}`).join(" ; ") || L("Certaines informations ne sont pas correctes. Vérifiez-les, puis recommencez.", "Some information isn't correct. Check it, then try again."));
     throw e;
   }
   return ok({ realisations: listRealisations(p.id) });

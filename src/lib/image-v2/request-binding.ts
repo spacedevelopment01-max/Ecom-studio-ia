@@ -40,7 +40,7 @@ function pinOwnedImage(userId:string,projectId:string,assetId:string,version:num
 }
 /** L'acquis annoncé au devis reste LE fichier réutilisé ; une autre version ne le remplace pas. */
 export function boundReusableImage(p:Project,briefHash:string,pin:z.infer<typeof ImageAssetPinSchema>){
- if(imageBindingHash(pinImageAsset(p.userId,p.id,pin.assetId,pin.version))!==imageBindingHash(pin))throw new HttpError(409,L('L’image acquise a changé. Aucun nouvel appel autorisé.','Acquired image changed. No new request authorized.'));
+ if(imageBindingHash(pinImageAsset(p.userId,p.id,pin.assetId,pin.version))!==imageBindingHash(pin))throw new HttpError(409,L("Cette image a changé entre-temps. Rien n'a été lancé : rechargez la page.","This image changed in the meantime. Nothing was started: reload the page."));
  const a=getAsset(pin.assetId)!,meta=JSON.parse(a.meta||'{}');
  if(!isAutoUsable(a)||meta.gate?.verdict!=='FINAL'||meta.imageV2?.briefHash!==briefHash||a.origin!=='generated')throw new HttpError(409,L('Cette version ne peut plus être réutilisée automatiquement. Aucun nouvel appel.','This version can no longer be reused automatically. No new request.'));
  return a;

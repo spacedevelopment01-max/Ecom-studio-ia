@@ -330,7 +330,7 @@ export async function applyBrandUpdate(projectId: string, keys: string[], o: { i
       if (!cur) continue;
       const v = saveVideoVersion(p.id, docKey, { ...rebrandVideoDoc(cur.doc, oldS, newS, p.brand?.logo?.assetId ?? null), meta: { ...cur.doc.meta, source: "engine" } }, { note: L("identité de marque mise à jour", "brand identity updated") });
       enqueue({ userId: o.userId ?? p.userId, projectId: p.id, type: "video.v2.render", label: L("Vidéo : nouvelle identité", "Video: new identity"), payload: { projectId: p.id, docKey } });
-      res.updated.push({ key, kind: "video", detail: L(`v${v.version}, rendu en cours`, `v${v.version}, rendering`) });
+      res.updated.push({ key, kind: "video", detail: L(`version ${v.version}, en cours de création`, `version ${v.version}, being created`) });
     } else if (it.kind === "ai_image") {
       if (!paidOk) {
         res.skipped.push({ key, reason: L("nouvelle version payante : prix à accepter", "paid new version: price to accept") });

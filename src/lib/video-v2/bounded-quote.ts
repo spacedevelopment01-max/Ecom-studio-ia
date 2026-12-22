@@ -29,7 +29,7 @@ export function boundedSceneQuote(root:Project,req:ThreeScenesRequest,raw:SceneP
 }
 /** Même calcul exact pour une vidéo complète ou un seul plan remplacé, sans deviser les voix conservées. */
 export function boundedDirectShots(p:Project,o:{generation:"direct"|"reference";aspect:"9:16"|"16:9";seconds:number;bindingDigest:string;request?:string|null;reviewOnly?:boolean;scenes:{scene:Scene;reference:BoundedSceneQuote["scenes"][number]["reference"]}[]}):BoundedSceneQuote{
- if(!o.scenes.length||o.scenes.length>6||!Number.isFinite(o.seconds)||o.seconds<=0||o.seconds>15)throw new HttpError(409,L("Découpage natif du clip invalide.","Invalid native clip timing."));
+ if(!o.scenes.length||o.scenes.length>6||!Number.isFinite(o.seconds)||o.seconds<=0||o.seconds>15)throw new HttpError(409,L("Le découpage de cette vidéo n'est pas correct.","This video isn't split correctly."));
  if(!llmConfigured())throw new HttpError(409,L('Le contrôle vidéo obligatoire est indisponible.','Required video review is unavailable.'));
  const route=o.reviewOnly?null:sceneGenerationRoute(o.generation,o.seconds,o.aspect);if(route&&!route.allowed)throw new HttpError(409,route.reason);
  const clip=route?.allowed?{provider:route.provider,model:route.model,unitMicro:route.unitMicro,capMicro:mediaReservationMaxMicro(route.unitMicro)}:null;
@@ -39,7 +39,7 @@ export function boundedDirectShots(p:Project,o:{generation:"direct"|"reference";
   if(o.generation==='direct'&&reference)throw new HttpError(409,L('Une référence ne peut pas être ignorée en mode direct.','A reference cannot be ignored in direct mode.'));
   const prompt=directScenePrompt(p,scene,!!reference,o.request),maximumImages=3+(reference?1:0),images=Array.from({length:maximumImages},()=>({data:Buffer.alloc(1)}));
   const call=withSelectedStrategy(videoShotReviewRequest(p,{userId:p.userId,projectId:p.id,jobId:null,usageKey:'quote'},images,prompt)),review=routeLlm(call);
-  if(review.mode!=='llm'||!activeProviderKey(review.provider as Parameters<typeof activeProviderKey>[0]))throw new HttpError(409,L('La route de contrôle visuel est indisponible.','The visual review route is unavailable.'));
+  if(review.mode!=='llm'||!activeProviderKey(review.provider as Parameters<typeof activeProviderKey>[0]))throw new HttpError(409,L("La vérification des images n'est pas disponible pour l'instant.","The image check isn't available right now."));
   const tokens=strictTextQuoteInput({...call,images:undefined},BoundedShotReviewSchema),reviewMax=callCostBoundMicro(review.provider,review.model,tokens.maximumTokens+maximumImages*3400,call.maxTokens??1500,review.effort??null),reviewEstimate=estimateCallMicro(review.provider,review.model,tokens.typicalTokens+maximumImages*1600,VIDEO_REVIEW_UNITS.clip.output),clipMax=clip?.capMicro??0;
   if(!Number.isSafeInteger(clipMax)||(!o.reviewOnly&&clipMax<=0)||reviewMax==null||reviewMax<=0||reviewEstimate==null)throw new HttpError(409,L('Un tarif ou plafond vidéo manque. Aucun nouvel appel.','A video price or bound is missing. No new request.'));
   capMicro+=clipMax+reviewMax;estimateMicro+=(clip?.unitMicro??0)+reviewEstimate;
@@ -50,7 +50,7 @@ export function boundedDirectShots(p:Project,o:{generation:"direct"|"reference";
 }
 
 function boundedSceneQuoteInScope(root:Project,req:ThreeScenesRequest,raw:ScenePlan):BoundedSceneQuote{
- if(!req.binding||!['direct','reference'].includes(req.generation??'')||req.mode==='stock'||req.repair)throw new HttpError(409,L('Ce devis borné exige une offre native et le mode direct ou avec référence. Images intermédiaires et reprises doivent disposer de leur propre devis exact.','This bounded quote requires a native offer and direct or reference mode. Intermediate images and retakes need their own exact quote.'));
+ if(!req.binding||!['direct','reference'].includes(req.generation??'')||req.mode==='stock'||req.repair)throw new HttpError(409,L("Pour cette estimation, choisissez un produit ou une prestation, avec ou sans photo de départ. Les images de préparation et les reprises ont leur propre coût.","For this estimate, choose a product or service, with or without a starting photo. Preparation images and retries have their own cost."));
  const{project:p,subject,bindingDigest}=sceneSubjectContext(root,req),plan=approvedScenePlan(p,req,raw),aspect=req.aspect==='16:9'?'16:9':'9:16',timing=sceneTiming(plan.scenes.length,req.totalS??15);
  const q=quoteScenes(root,req,{imageMaxMicro:0,clipMaxMicro:()=>0,textMicro:0,videosRight:projectRights(root.id)?.videos??null,aiActive:aiActiveFor(root.userId,root.id)});
  if(!q.allowed)throw new HttpError(409,q.reason!);

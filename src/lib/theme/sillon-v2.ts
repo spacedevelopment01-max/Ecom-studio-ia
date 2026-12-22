@@ -161,7 +161,7 @@ export function finishSillon(spec: ThemeSpec, ctx: FinishCtx) {
   }
   if (spec.templates.cart) mark("cart", "legal");
   spec.templates["404"] = svTemplate([
-    ["sv-hero", { layout: "dark", eyebrow: "404", heading: t("Hors des\nsentiers.", "Off the\nbeaten path."), subtitle: t("Cette page n'existe pas\nou a changé de route.", "This page does not exist\nor has taken another road."), product_image_asset: "", show_route: true, height: 760, height_mobile: 560 }],
+    ["sv-hero", { layout: "dark", eyebrow: "404", heading: t("Hors des\nsentiers.", "Off the\nbeaten path."), subtitle: t("Cette page n'existe pas\nou a changé d'adresse.", "This page doesn't exist\nor has moved."), product_image_asset: "", show_route: true, height: 760, height_mobile: 560 }],
     ["sv-page", { footer: "light" }],
   ]);
 }

@@ -61,7 +61,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
   if (!owner) return { outcome: "skipped", detail: "publication supprimée" };
   // Publication réservée aux forfaits : revérifiée au moment de l'envoi (forfait résilié depuis la programmation).
   if (!planOfUserId(owner.user_id, owner.project_id)) {
-    const msg = L("Publication non envoyée : la publication sur les réseaux est réservée aux forfaits. Choisis un forfait dans « Mon compte », puis reprogramme-la.", "Post not sent: publishing to social networks is included in the plans. Choose a plan in \"My account\", then reschedule it.");
+    const msg = L("Publication non envoyée : la publication sur les réseaux est réservée aux forfaits. Choisissez un forfait dans « Mon compte », puis reprogrammez-la.", "Post not sent: publishing to social networks is included in the plans. Choose a plan in \"My account\", then reschedule it.");
     const moved = run("UPDATE posts SET status = 'review', error = ?, updated_at = ? WHERE id = ? AND status = 'scheduled'", msg, now(), postId);
     if (moved.changes) notify(owner.user_id, owner.project_id, L("Une publication n'a pas été envoyée", "A post was not sent"), msg, "error");
     return { outcome: "skipped", detail: "sans forfait" };
@@ -101,7 +101,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
     }
     const plan=planOfUserId(owner.user_id,owner.project_id);
     if(!plan||dispatchedPostsOn(owner.project_id,now(),postId,pre.timezone??'Europe/Paris')>=PLANS[plan].postsPerDay){
-      const msg=L('Limite quotidienne du forfait atteinte : publication gardée, choisis un autre jour.','Daily plan limit reached: post kept, choose another day.');
+      const msg=L("Vous avez atteint le nombre de publications par jour de votre forfait : elle est gardée, choisissez un autre jour.","You've reached your plan's daily number of posts: it's kept, choose another day.");
       run("UPDATE posts SET status='review',error=?,updated_at=? WHERE id=? AND status='scheduled'",msg,now(),postId);return {changes:0};
     }
     return run("UPDATE posts SET status = 'publishing', lock_token = ?, locked_at = ?, attempts = attempts + 1, updated_at = ? WHERE id = ? AND status = 'scheduled'",token,now(),now(),postId);
@@ -122,7 +122,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
     return { outcome: "failed", detail: msg };
   }
   if (platformSpec(post.network).level !== "ready_to_connect") {
-    const msg = L("Ce réseau n'a pas de publication directe depuis le Studio : publie-la toi-même, avec le fichier prêt à télécharger.", "This network has no direct publishing from the Studio: post it yourself, with the file ready to download.");
+    const msg = L("Le Studio ne peut pas publier directement sur ce réseau : publiez-la vous-même, avec le fichier prêt à télécharger.", "This network has no direct publishing from the Studio: post it yourself, with the file ready to download.");
     finish("approved", { error: msg });
     closeAttempt(aid, "skipped", msg);
     return { outcome: "skipped", detail: msg };
@@ -136,7 +136,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
       return { outcome: "published", detail: "déjà publiée", remoteId: existing, deduplicated: true };
     }
     const r = await withTimeout(publisher.publish(post, c), o.timeoutMs ?? PUBLISH_TIMEOUT_MS);
-    if (!r?.remoteId) throw new Error("réponse sans identifiant de publication");
+    if (!r?.remoteId) throw new Error(L("le réseau n'a pas confirmé la publication", "the network didn't confirm the post"));
     finish("published", { remote_id: r.remoteId, remote_url: r.url ?? null, published_at: now(), error: r.note ?? null });
     closeAttempt(aid, "published", r.note ?? "", r.remoteId);
     return { outcome: "published", detail: r.note ?? "", remoteId: r.remoteId };
@@ -203,7 +203,7 @@ export async function recoverStale(publisher: Publisher, staleMs = STALE_LOCK_MS
     const aid = open?.id ?? logAttempt(post.id, post.attempts, token, "sending", "reprise");
     const c = connectionFor(post.connection_id, post.user_id);
     if (!c) {
-      run("UPDATE posts SET status = 'uncertain', lock_token = NULL, locked_at = NULL, error = ?, updated_at = ? WHERE id = ?", L("L'envoi s'est arrêté et je ne retrouve plus le compte relié : regarde sur le réseau si la publication y est, puis dis-le-moi dans le Studio.", "Sending stopped and I can't find the linked account anymore: check on the network whether the post is there, then tell me in the Studio."), now(), post.id);
+      run("UPDATE posts SET status = 'uncertain', lock_token = NULL, locked_at = NULL, error = ?, updated_at = ? WHERE id = ?", L("L'envoi s'est arrêté et le compte connecté est introuvable : regardez sur le réseau si la publication y est, puis dites-le dans le Studio.", "Sending stopped and the connected account can't be found: check on the network whether the post is there, then say so in the Studio."), now(), post.id);
       closeAttempt(aid, "uncertain", "worker interrompu, compte introuvable");
       continue;
     }
@@ -217,7 +217,7 @@ export function confirmUncertain(postId: string, published: boolean, remoteUrl?:
   const r = one<{ status: string }>("SELECT status FROM posts WHERE id = ?", postId);
   if (r?.status !== "uncertain") throw new Error("publication non incertaine");
   if (published) run("UPDATE posts SET status = 'published', remote_url = COALESCE(?, remote_url), published_at = COALESCE(published_at, ?), error = NULL, updated_at = ? WHERE id = ?", remoteUrl ?? null, now(), now(), postId);
-  else run("UPDATE posts SET status = 'review', error = ?, updated_at = ? WHERE id = ?", L("Non publiée (tu l'as confirmé) : reprogramme-la si besoin.", "Not published (you confirmed it): reschedule it if needed."), now(), postId);
+  else run("UPDATE posts SET status = 'review', error = ?, updated_at = ? WHERE id = ?", L("Non publiée (vous l'avez confirmé) : reprogrammez-la si besoin.", "Not published (you confirmed it): reschedule it if needed."), now(), postId);
   logAttempt(postId, 0, "client", published ? "published" : "failed", published ? "confirmé publié par le client" : "confirmé non publié par le client");
 }
 

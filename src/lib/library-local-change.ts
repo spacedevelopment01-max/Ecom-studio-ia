@@ -1,4 +1,5 @@
 /** Métadonnées locales uniquement : même moteur pour l’écran Fichiers et SINA. Aucun octet ni version de contenu recréé. */
+import { L } from "@/lib/i18n-server";
 import {HttpError} from './auth';
 import {one,run,tx} from './db';
 import {stableHash} from './brain/hash';
@@ -9,7 +10,7 @@ export function changeFileMetadata(scope:{assetId:string;projectId:string;userId
   const a=one<Asset>('SELECT * FROM assets WHERE id=? AND project_id=? AND user_id=?',scope.assetId,scope.projectId,scope.userId);
   if(!a)throw new HttpError(404,'Fichier introuvable.');
   if(expectedFingerprint&&fileMetadataFingerprint(a)!==expectedFingerprint)throw new HttpError(409,'Le fichier a changé. Demandez une nouvelle proposition.','conversation_file_stale');
-  if(change.name!==undefined&&(!change.name.trim()||change.name.length>200))throw new HttpError(400,'Nom de fichier invalide.');
+  if(change.name!==undefined&&(!change.name.trim()||change.name.length>200))throw new HttpError(400,L("Ce nom de fichier n'est pas possible.", "This file name isn't possible."));
   if(change.folderId&&!one('SELECT 1 FROM folders WHERE id=? AND project_id=?',change.folderId,scope.projectId))throw new HttpError(404,'Dossier introuvable.');
   run('UPDATE assets SET name=?,folder_id=? WHERE id=? AND project_id=? AND user_id=?',change.name??a.name,change.folderId===undefined?a.folder_id:change.folderId,a.id,scope.projectId,scope.userId);
   const saved=one<Asset>('SELECT * FROM assets WHERE id=? AND project_id=? AND user_id=?',a.id,scope.projectId,scope.userId)!;
@@ -26,7 +27,7 @@ export function restoreFileMetadata(scope:{assetId:string;projectId:string;userI
   if(expectedFingerprint&&fileMetadataFingerprint(a)!==expectedFingerprint)throw new HttpError(409,'Le fichier a changé. Préparez un nouvel accord gratuit.');
   run('UPDATE assets SET deleted_at=NULL WHERE id=? AND project_id=? AND user_id=?',a.id,scope.projectId,scope.userId);
   const saved=one<Asset>('SELECT * FROM assets WHERE id=? AND project_id=? AND user_id=?',a.id,scope.projectId,scope.userId)!;
-  if(saved.deleted_at!==null)throw new HttpError(409,'Restauration native non confirmée.');
+  if(saved.deleted_at!==null)throw new HttpError(409,L("Le fichier n'a pas pu être remis à sa place. Recommencez.", "The file couldn't be restored. Try again."));
   return saved;
  });
 }

@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { z } from "zod";
 import { setTimeout as wait } from "node:timers/promises";
 import { bearer } from "./gateway";
@@ -53,7 +54,7 @@ function usageOf(raw: z.infer<typeof usageSchema> | null | undefined): TextUsage
 
 export function agentRequest(req: TextRequest, limitCents: number) {
   if (req.model !== ASTRA_MODEL || !req.jsonSchema || !Number.isSafeInteger(limitCents) || limitCents < 1)
-    throw new ProviderHttpError(400, "Configuration de la session SINA invalide.");
+    throw new ProviderHttpError(400, L("La conversation avec SINA est mal réglée.", "The conversation with SINA is set up incorrectly."));
   const input = req.turns.map(t => ({
     type: "message", role: t.role,
     content: t.parts.map(p => {
@@ -114,7 +115,7 @@ export async function openaiAgentSend(req: TextRequest, key: string, opts: Optio
       const usage = usageOf(turn.usage);
       // L'usage peut arriver après le dernier message. Seuls des relevés en lecture sont autorisés.
       if (!usage && ++completed < 8) continue;
-      if (!usage) throw new Error("Consommation OpenAI Agents indisponible.");
+      if (!usage) throw new Error(L("Impossible de lire ce que la conversation avec SINA a compté.", "What the conversation with SINA counted can't be read."));
       const result = { model: req.model, usage };
       if (turn.status !== "completed") return { ...result, text: "", stop: "other" };
       const items = z.object({ data: z.array(z.unknown()) }).parse(await read("/turns/" + turn.id + "/items?order=desc&limit=100"));

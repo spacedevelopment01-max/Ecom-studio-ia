@@ -8,7 +8,7 @@ import {L} from '../i18n-server';
 export class AgentBoundStop extends UserFacingError {
   readonly permanent=true;
   readonly definitelyUnsent=true;
-  constructor(readonly code:string){super(L('La limite de cette demande est atteinte. Vos résultats acquis sont conservés ; aucun nouvel appel envoyé.','This request has reached its limit. Acquired results are kept; no new request sent.'));}
+  constructor(readonly code:string){super(L("La limite de cette demande est atteinte. Vos résultats sont gardés ; rien de nouveau n'a été lancé.","The limit for this request has been reached. Your results are kept; nothing new was started."));}
 }
 export type AgentBound={id:string;conversation_id:string;user_id:string;request_key:string;cap_micro:number;max_calls:number;max_depth:number;max_retries:number;deadline_at:number|null;http_attempts:number;created_at:number};
 function bound(){const key=currentTrace().agentBoundId;if(!key)return null;const b=one<AgentBound>('SELECT * FROM agent_request_bounds WHERE id=?',key);if(!b)throw new AgentBoundStop('AGENT_REQUEST_MISSING');return b;}

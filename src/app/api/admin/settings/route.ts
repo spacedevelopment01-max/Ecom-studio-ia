@@ -59,7 +59,7 @@ export const POST = handle(async (req: Request) => {
         })
         .optional(),
       textModel: z.object({ key: z.string().regex(/^(anthropic|openai|google):[\w.-]+$/), enabled: z.boolean().optional(), confirm: z.boolean().optional() }).optional(),
-      price: z.object({ key: z.string().refine(isPriceKey, { error: () => L("Clé attendue : fournisseur:modèle", "Expected key: provider:model") }), value: PriceSchema.nullable() }).optional(),
+      price: z.object({ key: z.string().refine(isPriceKey, { error: () => L("Le modèle doit s'écrire « service:modèle ».", "The model must be written \"service:model\".") }), value: PriceSchema.nullable() }).optional(),
       pricesChecked: z.literal(true).optional(),
       usdToEur: z.number().min(0.3).max(3).optional(),
       // Coefficient au moins égal à 1 : l'enveloppe ne peut pas être débitée moins que le coût réel.
@@ -69,13 +69,13 @@ export const POST = handle(async (req: Request) => {
   for (const s of b.set ?? []) {
     const credential = PROVIDER_IDS.some(id => s.key === `provider.${id}.apiKey` || s.key === `provider.${id}.disabled`);
     if (!credential && !ALLOWED.test(s.key)) throw new HttpError(400, L(`Réglage non autorisé : ${s.key}`, `Setting not allowed: ${s.key}`));
-    if (s.key === "smtp.port" && s.value && !/^\d{2,5}$/.test(s.value.trim())) throw new HttpError(400, L("Port SMTP invalide (ex. 587 ou 465).", "Invalid SMTP port (e.g. 587 or 465)."));
-    if (s.key === "smtp.from" && s.value && !/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$|^[^<>]*<[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>$/.test(s.value.trim())) throw new HttpError(400, L("Adresse d'expédition invalide (ex. studio@exemple.fr ou Studio <studio@exemple.fr>).", "Invalid sender address (e.g. studio@example.com or Studio <studio@example.com>)."));
+    if (s.key === "smtp.port" && s.value && !/^\d{2,5}$/.test(s.value.trim())) throw new HttpError(400, L("Le numéro de port de l'envoi d'e-mails n'est pas correct (en général 587 ou 465).", "The e-mail sending port isn't correct (usually 587 or 465)."));
+    if (s.key === "smtp.from" && s.value && !/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$|^[^<>]*<[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>$/.test(s.value.trim())) throw new HttpError(400, L("L'adresse d'expédition n'est pas correcte (exemple : studio@exemple.fr ou Studio <studio@exemple.fr>).", "The sender address isn't correct (example: studio@example.com or Studio <studio@example.com>)."));
     if (s.key === "provider.alibaba.region" && s.value && !["intl", "us", "cn", "eu"].includes(s.value)) throw new HttpError(400, L("Région inconnue.", "Unknown region."));
     // Adresse personnalisée : HTTPS vers un domaine Alibaba Cloud seulement (jamais une autre destination).
-    if (s.key === "provider.alibaba.endpoint" && s.value && !ALIBABA_ENDPOINT_RE.test(s.value.trim())) throw new HttpError(400, L("Adresse d'API invalide : https://…aliyuncs.com attendu (ex. https://dashscope-intl.aliyuncs.com/api/v1).", "Invalid API address: https://…aliyuncs.com expected (e.g. https://dashscope-intl.aliyuncs.com/api/v1)."));
-    if (s.key === "provider.vertex.project" && s.value && !/^[a-z][a-z0-9-]{4,62}$/.test(s.value.trim())) throw new HttpError(400, L("Identifiant de projet Google Cloud invalide.", "Invalid Google Cloud project ID."));
-    if (s.key === "provider.alibaba.workspace" && s.value && !/^[\w-]{1,80}$/.test(s.value.trim())) throw new HttpError(400, L("Identifiant d'espace de travail invalide.", "Invalid workspace ID."));
+    if (s.key === "provider.alibaba.endpoint" && s.value && !ALIBABA_ENDPOINT_RE.test(s.value.trim())) throw new HttpError(400, L("L'adresse n'est pas correcte : elle doit être de la forme https://…aliyuncs.com (exemple : https://dashscope-intl.aliyuncs.com/api/v1).", "The address isn't correct: it must look like https://…aliyuncs.com (example: https://dashscope-intl.aliyuncs.com/api/v1)."));
+    if (s.key === "provider.vertex.project" && s.value && !/^[a-z][a-z0-9-]{4,62}$/.test(s.value.trim())) throw new HttpError(400, L("Le nom du projet Google Cloud n'est pas correct.", "The Google Cloud project name isn't correct."));
+    if (s.key === "provider.alibaba.workspace" && s.value && !/^[\w-]{1,80}$/.test(s.value.trim())) throw new HttpError(400, L("Le nom de l'espace de travail n'est pas correct.", "The workspace name isn't correct."));
     // Région ou adresse changée : la connexion doit être testée à nouveau.
     if (/^provider\.alibaba\.(region|endpoint|apiKey|workspace)$/.test(s.key)) setSetting("provider.alibaba.lastTest", null);
     setSetting(s.key, s.value?.trim() ?? null, SECRET_KEYS.test(s.key));
@@ -85,8 +85,8 @@ export const POST = handle(async (req: Request) => {
     // Tâche de texte : modèle du catalogue uniquement, effort parmi les valeurs acceptées par CE modèle.
     if (TASKS[b.route.task as TaskId].kind === "llm") {
       const m = textModel(b.route.provider, b.route.model);
-      if (!m) throw new HttpError(400, L(`Modèle de texte inconnu : ${b.route.provider}:${b.route.model}. Choisissez un modèle du catalogue.`, `Unknown text model: ${b.route.provider}:${b.route.model}. Pick a model from the catalog.`));
-      if (b.route.effort && !effortValues(m.provider, m.model).includes(b.route.effort)) throw new HttpError(400, L(`Effort « ${b.route.effort} » non accepté par ${m.label}.`, `Effort "${b.route.effort}" isn't accepted by ${m.label}.`));
+      if (!m) throw new HttpError(400, L(`Le Studio ne connaît pas ce modèle de texte : ${b.route.provider}:${b.route.model}. Choisissez-en un dans la liste.`, `The Studio doesn't know this text model: ${b.route.provider}:${b.route.model}. Choose one from the list.`));
+      if (b.route.effort && !effortValues(m.provider, m.model).includes(b.route.effort)) throw new HttpError(400, L(`${m.label} n'accepte pas le niveau de réflexion « ${b.route.effort} ».`, `${m.label} doesn't accept the "${b.route.effort}" thinking level.`));
       // Modèle non confirmé ou sans tarif : chaque appel échouerait — refusé ici plutôt qu'une tâche cassée.
       const st = modelStatus(m);
       if (!st.usable) throw new HttpError(400, L(`${m.label} n'est pas utilisable : ${st.reasons.join(", ")}.`, `${m.label} isn't usable: ${st.reasons.join(", ")}.`));
@@ -96,7 +96,7 @@ export const POST = handle(async (req: Request) => {
       // page « Images & Vidéos ») — jamais un nom libre qui contournerait le verrou.
       const mm = mediaModel(b.route.provider, b.route.model);
       const kind = b.route.task === "video_generation" ? "video" : "image";
-      if (!mm || mm.kind !== kind) throw new HttpError(400, L(`Modèle ${kind === "video" ? "vidéo" : "d'image"} inconnu du catalogue : ${b.route.provider}:${b.route.model}.`, `Unknown ${kind} model: ${b.route.provider}:${b.route.model}.`));
+      if (!mm || mm.kind !== kind) throw new HttpError(400, L(`Le Studio ne connaît pas ce modèle ${kind === "video" ? "vidéo" : "d'image"} : ${b.route.provider}:${b.route.model}.`, `The Studio doesn't know this ${kind === "video" ? "video" : "image"} model: ${b.route.provider}:${b.route.model}.`));
       const st = mediaStatus(mm);
       if (!st.usable) throw new HttpError(400, L(`${mm.label} n'est pas utilisable : ${st.reasons.join(", ")}.`, `${mm.label} isn't usable: ${st.reasons.join(", ")}.`));
     }
@@ -109,10 +109,10 @@ export const POST = handle(async (req: Request) => {
     if (b.price.value) {
       const [prov, ...rest] = b.price.key.split(":");
       const mm = mediaModel(prov, rest.join(":"));
-      if (mm && !priceUnitFits(mm, b.price.value.unit)) throw new HttpError(400, L(`Unité de tarif incompatible avec ${mm.label} : ${mm.kind === "video" ? "prix à la seconde attendu" : mm.provider === "openai" ? "prix aux jetons ou à l'image attendu" : "prix à l'image attendu"}.`, `Price unit incompatible with ${mm.label}: ${mm.kind === "video" ? "per-second price expected" : mm.provider === "openai" ? "token or per-image price expected" : "per-image price expected"}.`));
+      if (mm && !priceUnitFits(mm, b.price.value.unit)) throw new HttpError(400, L(`Ce tarif n'est pas du bon type pour ${mm.label} : ${mm.kind === "video" ? "il se compte à la seconde" : mm.provider === "openai" ? "il se compte à la longueur ou à l'image" : "il se compte à l'image"}.`, `This price isn't the right type for ${mm.label}: ${mm.kind === "video" ? "it is counted per second" : mm.provider === "openai" ? "it is counted by length or per image" : "it is counted per image"}.`));
       if (SEARCH_TOOLS.includes(b.price.key) && b.price.value.unit !== "call") throw new HttpError(400, L("La recherche web se paie par appel.", "Web search is priced per call."));
       if (b.price.value.unit === "call" && !SEARCH_TOOLS.includes(b.price.key)) throw new HttpError(400, L("Le tarif à l'appel est réservé à la recherche web (openai:web_search, anthropic:web_search).", "Per-call pricing is reserved for web search (openai:web_search, anthropic:web_search)."));
-      if (!mm && textModel(prov, rest.join(":")) && b.price.value.unit !== "tokens") throw new HttpError(400, L("Un modèle de texte se paie aux jetons.", "A text model is priced per token."));
+      if (!mm && textModel(prov, rest.join(":")) && b.price.value.unit !== "tokens") throw new HttpError(400, L("Un modèle de texte se paie à la longueur des textes.", "A text model is paid by text length."));
     }
     const prices = currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {}));
     if (b.price.value === null) delete prices[b.price.key];
@@ -139,7 +139,7 @@ export const POST = handle(async (req: Request) => {
     if (b.textModel.confirm === true) {
       // Confirmation possible seulement avec un tarif valide : sans tarif, le coût maximal ne serait pas borné.
       const p = priceFor(m.provider, m.model);
-      if (!p || !priceValid(p) || p.unit !== "tokens") throw new HttpError(400, L(`Renseignez d'abord le tarif officiel de ${m.label} (fournisseur:modèle, en jetons).`, `First enter the official price of ${m.label} (provider:model, per token).`));
+      if (!p || !priceValid(p) || p.unit !== "tokens") throw new HttpError(400, L(`Enregistrez d'abord le tarif officiel de ${m.label}.`, `First save the official price of ${m.label}.`));
       cur.confirmedAt = Date.now();
     } else if (b.textModel.confirm === false) delete cur.confirmedAt;
     all[b.textModel.key] = cur;
@@ -148,7 +148,7 @@ export const POST = handle(async (req: Request) => {
   const mediaOf = (key: string, kind?: string) => {
     const [provider, ...rest] = key.split(":");
     const m = mediaModel(provider, rest.join(":"));
-    if (m?.shutdown && Date.parse(m.shutdown) <= Date.now()) throw new HttpError(400, L("Modèle arrêté par le fournisseur.", "Model retired by provider."));
+    if (m?.shutdown && Date.parse(m.shutdown) <= Date.now()) throw new HttpError(400, L("Ce modèle n'existe plus chez son service d'IA.", "This model no longer exists at its AI service."));
     if (!m || (kind && m.kind !== kind)) throw new HttpError(400, L("Modèle image ou vidéo inconnu du catalogue.", "Image or video model not in the catalog."));
     return m;
   };
@@ -233,7 +233,7 @@ export const POST = handle(async (req: Request) => {
     if (b.mediaModel.enabled !== undefined) cur.enabled = b.mediaModel.enabled;
     if (b.mediaModel.confirm === true) {
       const p = priceFor(m.provider, m.model);
-      if (!p || !priceValid(p)) throw new HttpError(400, L(`Renseignez d'abord le tarif officiel de ${m.label} (« Tarifs des fournisseurs »).`, `First enter the official price of ${m.label} ("Provider prices").`));
+      if (!p || !priceValid(p)) throw new HttpError(400, L(`Enregistrez d'abord le tarif officiel de ${m.label} (« Tarifs des fournisseurs »).`, `First enter the official price of ${m.label} ("Provider prices").`));
       cur.confirmedAt = Date.now();
     } else if (b.mediaModel.confirm === false) delete cur.confirmedAt;
     all[b.mediaModel.key] = cur;

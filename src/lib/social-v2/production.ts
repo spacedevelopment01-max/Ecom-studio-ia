@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import{HttpError}from '../auth';
 import{imageBindingHash,pinImageAsset}from '../image-v2/request-binding';import{acquiredPublicationCopyReview}from './publication-copy-policy';
 import{matchesPostAspect,postVisualAspect}from './post-aspect';
@@ -81,9 +82,9 @@ function matchesNativeOffer(a:Asset,r:PostBrief,p:Project){if(!r.nativeBinding)r
 /** Acquis explicitement désigné : mêmes textes/offre/identité/ratio, sans chercher une autre image. */
 export function pinAcquiredSocialImage(p:Project,post:PostBrief,assetId:string,instruction=post.request??''){
  const a=getAsset(assetId),effective={...post,request:instruction};
- if(!a||a.project_id!==p.id||a.user_id!==p.userId||a.kind!=='image'||!['ready','approved'].includes(a.status)||!isAutoUsable(a)||!aiFinal(a)||!matchesEditorial(a,effective)||!matchesNativeOffer(a,effective,p))throw new HttpError(409,'Cet acquis ne correspond plus exactement à la publication actuelle. Aucun nouvel achat dans un réemploi.');
- const own=p.business==='services'?contentStrategy(p.id,'post',post.id):null;if(own&&!mediaAngleMatches(a,p.id,own))throw new HttpError(409,'L’angle de cet acquis doit être relu avant réemploi.');
- const target=nativeSocialSubject(p,effective,false),copy=acquiredPublicationCopyReview(target?.project??p,json(a.meta,{}));if(copy.status!=='supported')throw new HttpError(409,'Les textes de cet acquis doivent être relus pour cette offre. Aucun rachat.');
+ if(!a||a.project_id!==p.id||a.user_id!==p.userId||a.kind!=='image'||!['ready','approved'].includes(a.status)||!isAutoUsable(a)||!aiFinal(a)||!matchesEditorial(a,effective)||!matchesNativeOffer(a,effective,p))throw new HttpError(409,L("Cette image ne correspond plus à la publication. Rien n'est racheté : choisissez-en une autre ou refaites-la.", "This image no longer matches the post. Nothing is bought again: choose another or redo it."));
+ const own=p.business==='services'?contentStrategy(p.id,'post',post.id):null;if(own&&!mediaAngleMatches(a,p.id,own))throw new HttpError(409,L("Cette image a été faite pour un autre angle : relisez-la avant de la reprendre.", "This image was made for another angle: review it before reusing it."));
+ const target=nativeSocialSubject(p,effective,false),copy=acquiredPublicationCopyReview(target?.project??p,json(a.meta,{}));if(copy.status!=='supported')throw new HttpError(409,L("Les textes de cette image sont à relire pour cette offre. Rien n'est racheté.", "This image's text needs reviewing for this offer. Nothing is bought again."));
  return pinImageAsset(p.userId,p.id,a.id,a.version);
 }
 
@@ -189,7 +190,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
   let done = 0;
   for (const r of rows) {
     let native:ReturnType<typeof nativeSocialSubject>=null;let forGeneration=false;
-    const inputVersion=stableHash('social-production-input-1',r),assertCurrent=()=>{o.beforeDispatch?.();const current=selectRows(p.id,[r.id])[0];if(!current||stableHash('social-production-input-1',current)!==inputVersion)throw new Error('Ce brouillon a changé pendant la préparation. Les fichiers acquis sont conservés, aucun remplacement ni nouvel appel automatique.');if(o.expectedInputs&&productionInputToken(loadProject(p.id),current)!==o.expectedInputs[r.id])throw new Error('Le contexte confirmé a changé ; aucun nouvel appel ni attache à la nouvelle version.');if(native){const fresh=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);if(!fresh||fresh.digest!==native.digest)throw new Error('L’offre, l’identité ou sa référence ont changé. Acquis conservés, aucun nouvel appel ni remplacement.');}};
+    const inputVersion=stableHash('social-production-input-1',r),assertCurrent=()=>{o.beforeDispatch?.();const current=selectRows(p.id,[r.id])[0];if(!current||stableHash('social-production-input-1',current)!==inputVersion)throw new Error(L("Ce brouillon a changé pendant la préparation. Vos fichiers sont gardés ; rien n'est remplacé ni relancé.", "This draft changed during preparation. Your files are kept; nothing is replaced or restarted."));if(o.expectedInputs&&productionInputToken(loadProject(p.id),current)!==o.expectedInputs[r.id])throw new Error('Le contexte confirmé a changé ; aucun nouvel appel ni attache à la nouvelle version.');if(native){const fresh=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);if(!fresh||fresh.digest!==native.digest)throw new Error(L("Votre offre ou votre marque ont changé entre-temps. Ce qui est fait est gardé ; rien n'est remplacé ni relancé.", "Your offer or your brand changed in the meantime. What's done is kept; nothing is replaced or restarted."));}};
     o.progress?.(done++, rows.length);
     const own= p.business==='services'?contentStrategy(p.id,"post",r.id):null;
     const scopedPools=own?{image:pools.image.filter(a=>mediaAngleMatches(a,p.id,own)),video:pools.video.filter(a=>mediaAngleMatches(a,p.id,own))}:pools,ownPools={image:scopedPools.image.filter(a=>matchesNativeOffer(a,r,p)),video:scopedPools.video.filter(a=>matchesNativeOffer(a,r,p))};
@@ -198,7 +199,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
     try {
       assertCurrent();
       if(o.publicationQuote&&o.publicationQuote.postId!==r.id)throw new Error('Le devis ne désigne pas ce brouillon.');
-      if(r.nativeBinding){if(needsVideo(r)||r.format==='text')throw new Error('Cette production ciblée raccorde les images et carrousels seulement. Texte et vidéos restent conservés dans leurs outils natifs ; aucun appel image détourné.');forGeneration=m.method==='ai_post';native=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);}
+      if(r.nativeBinding){if(needsVideo(r)||r.format==='text')throw new Error(L("Ici, on prépare seulement les images et les carrousels. Les textes et les vidéos se font dans leur propre création.", "Only images and carousels are prepared here. Text and videos have their own creation."));forGeneration=m.method==='ai_post';native=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);}
       assertContentAlignment(p.id, "post", r.id);
       const cle = !exact && !o.publicationQuote && m.method === "ai_post" ? cleDePartage(r) : null, deja = cle ? partagees.get(cle) : undefined, dejaAsset = deja ? getAsset(deja) : null;
       if (dejaAsset && !dejaAsset.deleted_at && dejaAsset.status !== "rejected" && matchesPostAspect(dejaAsset, r)) {
@@ -207,7 +208,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
         out = { assetId: null, costMicro: 0, by: "local", note: r.editorialData?.initialCreative ? "Publication initiale : utilisez le suivi des vingt créations pour reprendre les seules créations manquantes, sans doublon." : `publication ${r.id.slice(0, 6)} : ${WAITING_AI}` };
       } else if (m.method === "library") {
         const pool = needsVideo(r) ? ownPools.video : ownPools.image.filter(a=>aiFinal(a)&&matchesEditorial(a,r));
-        let a:Asset|undefined;if(exact){const pin=pinAcquiredSocialImage(loadProject(p.id),r,exact.assetId,o.publicationQuote!.instruction);if(imageBindingHash(pin)!==imageBindingHash(exact))throw new Error('Le fichier acquis a changé. Aucun autre fichier substitué.');a=getAsset(pin.assetId);}else a=[...pool].sort((x, y) => (used.get(x.id) ?? 0) - (used.get(y.id) ?? 0))[0];
+        let a:Asset|undefined;if(exact){const pin=pinAcquiredSocialImage(loadProject(p.id),r,exact.assetId,o.publicationQuote!.instruction);if(imageBindingHash(pin)!==imageBindingHash(exact))throw new Error(L("Le fichier a changé entre-temps. Aucun autre n'est mis à sa place.", "The file changed in the meantime. No other is put in its place."));a=getAsset(pin.assetId);}else a=[...pool].sort((x, y) => (used.get(x.id) ?? 0) - (used.get(y.id) ?? 0))[0];
         out = a ? { assetId: a.id,assetIds:r.format==="carousel"?json<any>(a.meta,{}).carousel.assetIds:undefined, costMicro: 0, by: "library" } : null;
       } else {
         const kind = m.method === "video_v2" ? "video" : m.method === "ads_v2" ? "ad" : m.method === "ai_post" ? "ai_post" : "image";
@@ -250,7 +251,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
     try{tx(()=>{
       assertCurrent();
       const updated=run("UPDATE posts SET media = ?, production = ?, status = CASE WHEN status IN ('planned','draft','failed') THEN 'review' ELSE status END, updated_at = ? WHERE id = ? AND project_id=? AND (media = '[]' OR ?)", JSON.stringify(media), JSON.stringify({ by: out.by, costMicro: out.costMicro, at: now() }), now(), r.id,p.id, o.replace ? 1 : 0);
-      if(updated.changes!==1)throw new Error('La publication native n’a pas été mise à jour ; résultat acquis conservé, sans faux succès.');
+      if(updated.changes!==1)throw new Error(L("La publication n'a pas pu être mise à jour. L'image est gardée dans vos fichiers.", "The post couldn't be updated. The image is kept in your files."));
       for(const aid of media)addUsage(aid, "post", r.id, "Publication (Social V2)");
       afterEdit(r.id);
       run("UPDATE posts SET user_edited = ? WHERE id = ?", r.user_edited, r.id);

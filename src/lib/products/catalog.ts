@@ -400,7 +400,7 @@ export function produitsVivants(templates: ThemeSpec["templates"], handles: stri
  * Projet sans fiche produit : le thème est rendu tel quel. Site de services : aucun produit n'est joint.
  */
 export function withStudioProducts(spec: ThemeSpec, projectId: string, previewDraft?: StudioProduct): ThemeSpec {
-  if(previewDraft&&(previewDraft.projectId!==projectId||previewDraft.status!=='draft'))throw new HttpError(400,L('Aperçu de brouillon invalide.','Invalid draft preview.'));
+  if(previewDraft&&(previewDraft.projectId!==projectId||previewDraft.status!=='draft'))throw new HttpError(400,L("Cet aperçu n'est plus valable. Rechargez la page.","This preview is no longer valid. Reload the page."));
   if (spec.store.business === "services" || !previewDraft&&!hasStudioProducts(projectId)) return spec;
   const list = listProducts(projectId).filter((p) => p.status === "active");
   if (!list.length&&!previewDraft) return spec;

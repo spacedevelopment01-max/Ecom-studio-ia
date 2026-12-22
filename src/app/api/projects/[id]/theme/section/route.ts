@@ -25,13 +25,13 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   if (!c || !s) throw new HttpError(404, L("Section introuvable.", "Section not found."));
   const ui = uiLang();
   const schema = sectionSchema(cur.spec, s.type, ui);
-  if (!schema) throw new HttpError(404, L("Schéma de section introuvable.", "Section schema not found."));
+  if (!schema) throw new HttpError(404, L("Les réglages de cette section sont introuvables.", "This section's settings can't be found."));
   const entry = libraryEntry(s.type, ui);
   const blocks = (s.block_order ?? Object.keys(s.blocks ?? {})).filter((b) => s.blocks?.[b]).map((b) => ({ id: b, type: s.blocks![b].type, name: schema.blocks.find((x) => x.type === s.blocks![b].type)?.name ?? s.blocks![b].type, settings: s.blocks![b].settings ?? {} }));
   // Schémas de couleurs disponibles (réglages « color_scheme ») : identifiants du thème, libellés lisibles.
   const schemes = Object.keys((cur.spec.settings as Record<string, unknown>).color_schemes ?? {}).length
-    ? Object.keys((cur.spec.settings as { color_schemes: Record<string, unknown> }).color_schemes).map((k) => ({ id: k, label: /^scheme-(\d+)$/.test(k) ? L(`Schéma ${k.slice(7)}`, `Scheme ${k.slice(7)}`) : k }))
-    : ["scheme-1", "scheme-2", "scheme-3", "scheme-4", "scheme-5"].map((k, i) => ({ id: k, label: L(`Schéma ${i + 1}`, `Scheme ${i + 1}`) }));
+    ? Object.keys((cur.spec.settings as { color_schemes: Record<string, unknown> }).color_schemes).map((k) => ({ id: k, label: /^scheme-(\d+)$/.test(k) ? L(`Couleurs ${k.slice(7)}`, `Colors ${k.slice(7)}`) : k }))
+    : ["scheme-1", "scheme-2", "scheme-3", "scheme-4", "scheme-5"].map((k, i) => ({ id: k, label: L(`Couleurs ${i + 1}`, `Colors ${i + 1}`) }));
   // Fichiers image du thème (réglages « image_asset ») : noms de fichiers connus, pour un choix sans erreur de saisie.
   const files = Object.keys(cur.spec.files ?? {}).filter((f) => /\.(webp|jpe?g|png|avif|gif|svg)$/i.test(f)).sort();
   // Fichiers vidéo du thème (réglages « video_asset », « *_video_asset ») : même principe.

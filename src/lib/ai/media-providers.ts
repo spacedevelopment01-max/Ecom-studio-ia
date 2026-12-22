@@ -94,7 +94,7 @@ function traced<A extends [Ctx, ...any[]], R>(task: MediaTrace["task"], fn: (...
           const response = await publicDownload(receipt.downloadUrl);
           // Le client lit la phrase de SINA ; le détail (téléchargement refusé, reçu gardé) reste au journal du Studio.
           if (!response.ok) {
-            logError(`media:recuperation:${task}`, new Error(`Média acquis non récupéré (réponse ${response.status}) ; reçu gardé, aucune nouvelle création lancée.`), { userId: ctx.userId, projectId: ctx.projectId ?? undefined, details: { reservation: previous.id } });
+            logError(`media:recuperation:${task}`, new Error(L(`Votre création est faite, mais elle n'a pas pu être téléchargée (réponse ${response.status}). Rien n'est recréé : elle sera récupérée au prochain essai.`, `Your creation is done, but it couldn't be downloaded (response ${response.status}). Nothing is created again: it will be fetched on the next try.`)), { userId: ctx.userId, projectId: ctx.projectId ?? undefined, details: { reservation: previous.id } });
             throw new PermanentError(L("Ta création est bien faite, mais je n'ai pas pu la récupérer pour l'instant. Je ne la refais pas, pour ne rien compter deux fois sur ton budget IA : dis-moi quand tu veux que je réessaie de la récupérer.", "Your creation is done, but I couldn't retrieve it for now. I won't make it again, so nothing is counted twice on your AI budget: tell me whenever you want me to try fetching it again."));
           }
           const file = `ai-results/${previous.id}.bin`, data = Buffer.from(await response.arrayBuffer());
@@ -153,7 +153,7 @@ function traced<A extends [Ctx, ...any[]], R>(task: MediaTrace["task"], fn: (...
 export function uncertainMediaError(e: unknown, t: Pick<MediaTrace, "provider" | "model"> & Partial<Pick<MediaTrace, "task">>): PermanentError {
   const why = redact(String((e as Error)?.message ?? e)).slice(0, 200);
   const who = t.provider ? `${t.provider}${t.model ? `:${t.model}` : ""}` : "fournisseur";
-  const out = new PermanentError(L(`Résultat incertain chez ${who} (${why}) : coût maximal retenu par prudence, aucune relance automatique. Vérifiez la consommation chez le fournisseur avant de recommencer.`, `Uncertain result at ${who} (${why}): maximum cost kept as a precaution, no automatic retry. Check the provider's usage before trying again.`));
+  const out = new PermanentError(L(`Résultat incertain : impossible de savoir si ${who} a terminé ce travail (${why}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez ${who} avant de recommencer.`, `Uncertain result: we can't tell whether ${who} finished this work (${why}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with ${who} before trying again.`));
   const status = (e as { status?: unknown })?.status;
   // La nature de l'appel (image ou vidéo) : la phrase de SINA au client le dit, sans rien de technique.
   return Object.assign(out, { cause: e, uncertain: true, nature: t.task === "video_generation" ? "video" : "image", ...(typeof status === "number" ? { status } : {}) });
@@ -242,7 +242,7 @@ function budgetLeft(userId?: string): number | null {
 /** Modèle à appeler chez ce fournisseur pour la génération en cours (choix tracé, sinon modèle historique). */
 function pickModel(provider: string, kind: MediaKind): string {
   const t = mediaTrace.getStore();
-  if (kind === "image" && t?.usage === "logo") { if (provider !== REQUIRED_LOGO_PROVIDER) throw new PermanentError("Fournisseur interdit pour le dessin des logos."); return REQUIRED_LOGO_MODEL; }
+  if (kind === "image" && t?.usage === "logo") { if (provider !== REQUIRED_LOGO_PROVIDER) throw new PermanentError(L("Ce service d'IA n'a pas le droit de dessiner les logos.", "This AI service isn't allowed to draw logos.")); return REQUIRED_LOGO_MODEL; }
   return modelForProvider(provider, kind, t?.choice ?? null, t?.usage);
 }
 
@@ -268,7 +268,7 @@ function gate(ctx: Ctx, micro: number, media: "image" | "video", provider: strin
   }
   // Une ancienne tâche déjà facturée reste récupérable. Une nouvelle réservation doit utiliser un modèle en service.
   const mm = mediaModel(provider, model);
-  if (mm && shutDown(mm)) throw new PermanentError(L(`Modèle arrêté par le fournisseur : ${model}.`, `Model retired by the provider: ${model}.`));
+  if (mm && shutDown(mm)) throw new PermanentError(L(`Le modèle ${model} n'existe plus chez son service d'IA. Choisissez-en un autre dans l'administration.`, `The ${model} model no longer exists at its AI service. Choose another one in the administration.`));
   if (mm?.adapter === "direct_video" && mm.adminConfirm && !mediaStatus(mm).confirmed)
     throw new PermanentError(L(`Modèle vidéo à confirmer dans l’administration : ${model}.`, `Confirm the video model in administration: ${model}.`));
   assertStrategyInputsCurrent(ctx.projectId);
@@ -297,8 +297,8 @@ function sent() {
 const providerFetch: typeof fetch = (input, init) => {
   const url=new URL(typeof input==="string"?input:input instanceof URL?input.href:input.url);
   const headers=new Headers(init?.headers??(input instanceof Request?input.headers:undefined));
-  if(headers.has("x-goog-api-key")&&url.origin!=="https://generativelanguage.googleapis.com"&&!DIRECT_ORIGINS.vertex.test(url.origin))throw new PermanentError("Adresse fournisseur refusée / Provider address refused");
-  if(/^Key /i.test(headers.get("authorization")??"")&&url.origin!=="https://queue.fal.run")throw new PermanentError("Adresse fournisseur refusée / Provider address refused");
+  if(headers.has("x-goog-api-key")&&url.origin!=="https://generativelanguage.googleapis.com"&&!DIRECT_ORIGINS.vertex.test(url.origin))throw new PermanentError(L("L'adresse envoyée par le service d'IA n'est pas sûre : elle a été refusée.", "The address sent by the AI service isn't safe: it was refused."));
+  if(/^Key /i.test(headers.get("authorization")??"")&&url.origin!=="https://queue.fal.run")throw new PermanentError(L("L'adresse envoyée par le service d'IA n'est pas sûre : elle a été refusée.", "The address sent by the AI service isn't safe: it was refused."));
   sent();
   return fetch(input, {...init,redirect:"error"});
 };
@@ -430,7 +430,7 @@ export function openaiImageMax(model: string, o: { prompt: string; images: numbe
   // Au jeton : seulement pour le modèle dont la table officielle des jetons de sortie est connue.
   // gpt-image-1.5 : mêmes jetons de sortie par taille et qualité (page officielle du modèle : « medium » 1024² = 1 056 ;
   // mesuré en réel : « high » 1024×1536 ≈ 6 240 + aperçus).
-  if (model !== "gpt-image-1" && model !== "gpt-image-1.5") throw new PermanentError(L(`Jetons de sortie de ${model} inconnus : saisissez un tarif par image dans l'administration (coût maximal non borné, génération bloquée).`, `Output tokens of ${model} are unknown: enter a per-image price in the admin settings (maximum cost not bounded, generation blocked).`));
+  if (model !== "gpt-image-1" && model !== "gpt-image-1.5") throw new PermanentError(L(`Le tarif d'une image avec ${model} n'est pas connu : enregistrez un tarif par image dans l'administration. En attendant, rien n'est créé avec ce modèle.`, `The price of an image with ${model} isn't known: save a price per image in the administration. Until then, nothing is created with this model.`));
   const out = OPENAI_OUT_TOKENS[o.quality]?.[o.size];
   if (!out) throw new PermanentError(L(`Taille d'image ${o.size} sans borne de coût connue : génération bloquée.`, `Image size ${o.size} has no known cost bound: generation blocked.`));
   // Réponse en flux : chaque image partielle est facturée en plus (≈ 100 jetons de sortie).
@@ -1159,7 +1159,7 @@ export const imageRequestReceipt=(b:Buffer)=>imageReceipts.get(b);
 const referenceDataUri=(b:Buffer)=>`data:image/${b[0]===137?"png":"jpeg"};base64,${b.toString("base64")}`;
 
 function publicationPrompt(prompt: string) {
-  if (bytes(prompt) > PUBLICATION_PROMPT_MAX_BYTES-2048) throw new UserFacingError("Brief image trop long : aucune consigne tronquée. Réduisez le brief avant de lancer.");
+  if (bytes(prompt) > PUBLICATION_PROMPT_MAX_BYTES-2048) throw new UserFacingError(L("La description de l'image est trop longue. Raccourcissez-la avant de lancer : rien n'a été coupé ni envoyé.", "The image description is too long. Shorten it before starting: nothing was cut or sent."));
   return prompt;
 }
 
@@ -1350,7 +1350,7 @@ async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: Aspec
   const typed = input.references ?? [...(input.reference ? [{ role: "product" as const, data: input.reference, essential: true }] : []), ...(input.extraRefs ?? []).map(data => ({ role: "logo" as const, data, essential: true }))];
   // Every supplied reference is required. Routing may reject a model, never silently discard a client's logo.
   const provider = imageProviderAvailable({ ...(input.usage ? { usage: input.usage } : {}), ...input.need, references: typed.length });
-  if (!provider) throw new UserFacingError(L("Aucun fournisseur d'images configuré (Google Gemini, OpenAI ou fal.ai).", "No image provider configured (Google Gemini, OpenAI or fal.ai)."));
+  if (!provider) throw new UserFacingError(L("Aucun service d'IA n'est réglé pour créer les images (Google Gemini, OpenAI ou fal.ai).", "No AI service is set up to create images (Google Gemini, OpenAI or fal.ai)."));
   const text = imageReferencePrompt(input.text,typed.map(r=>r.role));
   const rm = input.refMax ?? 768;
   const refs = await Promise.all(typed.map(r => prepareImageReference(r.data,rm)));
@@ -1487,7 +1487,7 @@ async function veoClipImpl(ctx: Ctx, input: { image: Buffer; prompt: string; asp
 async function ugcFrameImpl(ctx: Ctx, input: { prompt: string; product: Buffer; persona?: Buffer; aspect: "9:16" | "16:9"; subject?: "product" | "service" }) {
   // Image de départ d'un plan UGC : usage « Images produit » (photo du produit réel en référence, une personne).
   const provider = imageProviderAvailable({ usage: "product_image", references: input.persona ? 2 : 1, people: true });
-  if (!provider) throw new UserFacingError(L("Aucun fournisseur d'images configuré (Google Gemini, OpenAI ou fal.ai) pour créer la personne de la vidéo UGC.", "No image provider configured (Google Gemini, OpenAI or fal.ai) to create the person in the UGC video."));
+  if (!provider) throw new UserFacingError(L("Aucun service d'IA n'est réglé pour créer la personne de la vidéo (Google Gemini, OpenAI ou fal.ai).", "No AI service is set up to create the person in the video (Google Gemini, OpenAI or fal.ai)."));
   const product = await sharp(input.product).flatten({ background: "#ffffff" }).resize(1024, 1024, { fit: "contain", background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
   const persona = input.persona ? await sharp(input.persona).resize(768, 768, { fit: "inside" }).jpeg({ quality: 85 }).toBuffer() : null;
   // Entreprise de services : la première image n'est qu'une référence d'ambiance (lieu, couleurs), pas un produit à tenir.
@@ -1606,7 +1606,7 @@ async function falDownload(out: any): Promise<Buffer> {
     if (!v.ok) throw new Error(`HTTP ${v.status}`);
     data = Buffer.from(await v.arrayBuffer());
   } catch (e) {
-    throw new PermanentError(L(`Plan vidéo terminé chez fal.ai mais impossible à télécharger (${new URL(url).host}) : vérifiez l'accès réseau à ce site. Une nouvelle tentative le récupérera sans le repayer.`, `Video shot finished at fal.ai but could not be downloaded (${new URL(url).host}): check network access to this host. A retry will fetch it without paying again.`) + ` ${redact(String((e as Error)?.message ?? e)).slice(0, 120)}`);
+    throw new PermanentError(L(`La vidéo est prête chez fal.ai, mais elle n'a pas pu être téléchargée (${new URL(url).host}). Réessayez : elle sera récupérée sans être payée une seconde fois.`, `The video is ready at fal.ai, but it couldn't be downloaded (${new URL(url).host}). Try again: it will be fetched without being paid twice.`) + ` ${redact(String((e as Error)?.message ?? e)).slice(0, 120)}`);
   }
   return data;
 }
@@ -1814,7 +1814,7 @@ async function wanClipImpl(ctx: Ctx, input: { image: Buffer | null; prompt: stri
       throw refused(start.status) ? refusal(err) : err;
     }
     taskId = wanTask(await start.json()).id;
-    if (!taskId) throw new Error(L("Alibaba Cloud n'a pas renvoyé d'identifiant de tâche (résultat incertain).", "Alibaba Cloud returned no task ID (uncertain result)."));
+    if (!taskId) throw new Error(L("Alibaba Cloud n'a pas donné le numéro de suivi de cette création (résultat incertain).", "Alibaba Cloud didn't give a tracking number for this creation (uncertain result)."));
     saveProviderReceipt(trace.reservation!, { taskId, model, seconds, at: Date.now() } satisfies Saved);
   }
   for (let i = 0; i < 150; i++) {
@@ -1872,7 +1872,7 @@ async function directClipImpl(ctx: Ctx, input: { provider: DirectVideoProvider; 
   // Une tâche déjà lancée reste récupérable. Une finale Seedance peut repartir du brouillon.
   const fromDraft = provider === "byteplus" && mm.draft && input.fromDraftTaskId?.trim();
   if (!trace.previous && (input.usage === "text_video" || (!input.image?.length && !fromDraft))) {
-    throw new PermanentError(L(`${mm.label} demande une photo de départ dans le Studio.`, `${mm.label} requires a starting image in the Studio.`));
+    throw new PermanentError(L(`${mm.label} a besoin d'une photo de départ.`, `${mm.label} needs a starting photo.`));
   }
   routeMedia("video_generation", undefined, { usage: input.usage ?? "product_video" });
   const seconds = directBilledSeconds(provider, input.model, input.seconds);
@@ -1908,7 +1908,7 @@ async function directClipImpl(ctx: Ctx, input: { provider: DirectVideoProvider; 
     let j: unknown = null;
     try { j = JSON.parse(text); } catch { /* lu plus bas : identifiant absent */ }
     taskId = directTask(provider, j, taskUUID);
-    if (!taskId) throw new Error(L(`${mm.label} n'a pas renvoyé d'identifiant de tâche (résultat incertain).`, `${mm.label} returned no task ID (uncertain result).`));
+    if (!taskId) throw new Error(L(`${mm.label} n'a pas donné le numéro de suivi de cette création (résultat incertain).`, `${mm.label} didn't give a tracking number for this creation (uncertain result).`));
     saveProviderReceipt(trace.reservation!, { taskId, model: input.model, seconds, at: Date.now() } satisfies Saved);
   }
   for (let i = 0; i < 150; i++) {
@@ -1973,7 +1973,7 @@ export async function pingProvider(p: "openai" | "google" | "fal" | "alibaba"): 
 
 /** Une clé fal.ai a la forme « identifiant:secret » : sans les deux-points, elle a été copiée en partie. */
 export function falKeyShapeProblem(key: string): string | null {
-  return /^[^:\s]+:[^:\s]+$/.test(key) ? null : L("Clé fal.ai incomplète : elle doit contenir deux parties séparées par « : » (identifiant:secret). Recopiez-la en entier depuis fal.ai › API Keys, ou créez-en une nouvelle.", "Incomplete fal.ai key: it must have two parts separated by \":\" (id:secret). Copy it in full from fal.ai › API Keys, or create a new one.");
+  return /^[^:\s]+:[^:\s]+$/.test(key) ? null : L("Clé fal.ai incomplète : elle contient deux parties séparées par « : ». Recopiez-la en entier depuis fal.ai (page des clés), ou créez-en une nouvelle.", "Incomplete fal.ai key: it has two parts separated by \":\". Copy it in full from fal.ai (keys page), or create a new one.");
 }
 
 /** Raison d'un refus de fal.ai, en clair : crédit épuisé (compte bloqué) ou clé invalide, avec le message de fal.ai. */

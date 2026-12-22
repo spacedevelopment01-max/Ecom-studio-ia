@@ -10,6 +10,7 @@
  *  - les anciennes inscriptions importées ne déclenchent aucun e-mail (aucun envoi rétroactif) ;
  *  - aucun e-mail n'est envoyé aux inscrits ; les coordonnées ne vont jamais dans les journaux.
  */
+import { L } from "@/lib/i18n-server";
 import crypto from "node:crypto";
 import { all, id, logError, now, one, run, tx } from "./db";
 import { getSetting, setSetting, appUrl } from "./settings";
@@ -118,7 +119,7 @@ export function readSignup(raw: unknown): SignupInput {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Inscription illisible.");
   const o = raw as Record<string, unknown>;
   const email = clean(pickField(o, ["email", "e-mail", "mail", "courriel", "adresse_email"]), 254);
-  if (!email || !EMAIL.test(email)) throw new Error("Adresse e-mail absente ou invalide.");
+  if (!email || !EMAIL.test(email)) throw new Error(L("L'adresse e-mail manque ou n'est pas correcte.", "The e-mail address is missing or isn't correct."));
   const c = parseConsent(o);
   return {
     externalId: clean(pickField(o, ["id", "external_id", "externalId", "rowid", "uuid"]), 120),

@@ -83,7 +83,7 @@ export function addCustomDomain(projectId: string, raw: string): SiteAddress {
   ensureDomainColumns();
   const hostname = normalizeHost(raw.replace(/^https?:\/\//i, "").split("/")[0]);
   const domain = sitesDomain();
-  if (!hostname || !hostname.includes(".")) throw new HttpError(400, L("Nom de domaine invalide (exemple : www.mon-entreprise.fr).", "Invalid domain name (example: www.my-business.com)."), "invalid_domain");
+  if (!hostname || !hostname.includes(".")) throw new HttpError(400, L("Ce nom de domaine n'est pas correct (exemple : www.mon-entreprise.fr).", "This domain name isn't correct (example: www.my-company.com)."), "invalid_domain");
   if (domain && (hostname === domain || hostname.endsWith(`.${domain}`))) throw new HttpError(400, L("Ce domaine appartient au studio : l'adresse de votre site s'y trouve déjà.", "This domain belongs to the studio: your site's address is already there."), "studio_domain");
   if (studioHosts().includes(hostname)) throw new HttpError(400, L("Ce domaine est celui du studio.", "This is the studio's domain."), "studio_domain");
   const existing = customOf(hostname) ?? addressOf(hostname);

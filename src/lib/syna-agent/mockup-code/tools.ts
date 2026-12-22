@@ -345,7 +345,7 @@ function codeEstimate(ctx: ToolContext, a: GenArgs) {
   const freeCount = photoLibrary(p.id).filter((x) => !usedHere.has(x.id)).length;
   const e0 = unit == null ? null : full.length ? codeBuildEstimate(ctx.user.id, full, freeCount, unit) : { maxMicro: 0, probableMicro: 0 };
   const e = e0 && extra ? { maxMicro: e0.maxMicro + extra.maxMicro, probableMicro: e0.probableMicro + extra.probableMicro } : null;
-  if (!e) throw new HttpError(409, L("Aucun modèle utilisable pour construire les maquettes (administration › Fournisseurs IA et Médias).", "No usable model."));
+  if (!e) throw new HttpError(409, L("Aucun modèle d'IA ne peut construire les pages pour l'instant (Administration › Fournisseurs IA et Médias).", "No AI model can build the pages right now (Administration › AI providers and Media)."));
   return { maxMicro: e.maxMicro, probableMicro: e.probableMicro, label: L(`maquette ${a.direction} en code : ${t.pages.map((k) => pageByKey(set.pages, k)?.fr ?? k).join(", ")}`, `code mockup ${a.direction}`) };
 }
 

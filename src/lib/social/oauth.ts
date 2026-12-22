@@ -185,7 +185,7 @@ async function postForm(url: string, body: Record<string, string>, headers: Reco
   } catch {
     j = { raw: text };
   }
-  if (!r.ok || j.error) throw new Error(L(`Échange du code refusé (${r.status}) : ${JSON.stringify(j.error ?? j).slice(0, 300)}`, `Code exchange refused (${r.status}): ${JSON.stringify(j.error ?? j).slice(0, 300)}`));
+  if (!r.ok || j.error) throw new Error(L(`Le réseau a refusé la connexion (${r.status}) : ${JSON.stringify(j.error ?? j).slice(0, 300)}`, `The network refused the connection (${r.status}): ${JSON.stringify(j.error ?? j).slice(0, 300)}`));
   return j;
 }
 
@@ -279,7 +279,7 @@ export async function completeOAuth(p: ProviderKey, code: string, st: NonNullabl
     const shop = st.extra!;
     const r = await fetch(`https://${shop}/admin/oauth/access_token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code }) });
     const t = await r.json();
-    if (!t.access_token) throw new Error(L("Shopify n'a pas délivré de jeton d'accès.", "Shopify did not issue an access token."));
+    if (!t.access_token) throw new Error(L("Shopify n'a pas donné l'accès à la boutique. Recommencez la connexion.", "Shopify didn't give access to the shop. Start the connection again."));
     saved.push(upsertConnection(st.user_id, { provider: "shopify", externalId: shop, name: shop, access: t.access_token, scopes: t.scope ?? "", meta: { shop } }, st.project_id));
     if (st.project_id) run("UPDATE projects SET store_url = ? WHERE id = ?", `https://${shop}`, st.project_id);
   }

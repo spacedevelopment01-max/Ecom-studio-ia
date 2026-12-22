@@ -161,7 +161,7 @@ export function assertFresh(projectId: string, s: State, step: Step) {
     )
       throw new HttpError(
         409,
-        "L’offre a changé hors du parcours. Revalidez votre brief avant de continuer.",
+        L("Votre offre a changé entre-temps. Relisez votre fiche avant de continuer.", "Your offer changed in the meantime. Review your details before continuing."),
       );
   }
   if (
@@ -208,8 +208,8 @@ export function blockers(projectId: string, s = stateOf(projectId)): string[] {
     out.push(job?.status === "queued" || job?.status === "running"
       ? L("Une préparation est encore en cours.", "Preparation is still in progress.")
       : job?.status === "paused"
-        ? L("La préparation est en pause ; les résultats acquis sont conservés.", "Preparation is paused; acquired results are kept.")
-        : L("La préparation s'est arrêtée et doit être reprise ; les résultats acquis sont conservés.", "Preparation stopped and needs to be resumed; acquired results are kept."));
+        ? L("La préparation est en pause ; tout ce qui est fait est gardé.", "Preparation is paused; everything done is kept.")
+        : L("La préparation s'est arrêtée et doit être reprise ; tout ce qui est fait est gardé.", "Preparation stopped and needs to be resumed; everything done is kept."));
   }
   if (out.length) return out;
   const p = loadProject(projectId);
@@ -366,7 +366,7 @@ export function approve(
           409,
           "Aucune source n’a pu être consultée. Ajoutez un lien public accessible.",
         );
-      if (!s.simulation && !r.execution) throw new HttpError(409, "Analyse stratégique API en attente : les hypothèses locales restent conservées.");
+      if (!s.simulation && !r.execution) throw new HttpError(409, L("L'étude de votre marché attend l'IA. Vos premières réponses sont gardées.", "Your market study is waiting for AI. Your first answers are kept."));
       validateResearch(r, true);
       if (!r.angles.some((a) => a.id === o.choiceId))
         throw new HttpError(400, "Choisissez une proposition disponible.");
@@ -425,10 +425,10 @@ export function approve(
       const p = loadProject(projectId);
       if (c.pending) throw new HttpError(409, c.pending);
       if (!s.simulation && copyContract(c).readiness.status !== "mapped") throw new HttpError(409, "Copie de liaison encore provisoire : aucune livraison finale avant correction.");
-      if (c.provenance !== "simulation" && (c.provenance !== "provider" || !c.execution || !c.editorial?.length || !activeRecommendationReady(projectId, s, c.recommendation))) throw new HttpError(409, "Rédaction API, plan éditorial complet et catégorie du site confirmée sont requis. Les références actives peuvent rester en attente de raccordement ; aucun thème n’est présenté comme construit.");
+      if (c.provenance !== "simulation" && (c.provenance !== "provider" || !c.execution || !c.editorial?.length || !activeRecommendationReady(projectId, s, c.recommendation))) throw new HttpError(409, L("Il manque des textes, le plan des pages ou le type de site. Aucun site n'est encore construit.", "Some text, the page plan or the type of site is missing. No site is built yet."));
       for (const page of c.pages) if (!c.documents.some(d => d.doc.page.key === page.key)) throw new HttpError(409, `Document absent : ${page.title}.`);
       for (const item of c.documents) {
-        if (c.provenance !== "simulation" && (item.doc.meta2.by !== "ai" || item.verdict !== "FINAL")) throw new HttpError(409, "Texte API final contrôlé requis pour chaque page.");
+        if (c.provenance !== "simulation" && (item.doc.meta2.by !== "ai" || item.verdict !== "FINAL")) throw new HttpError(409, L("Chaque page a besoin de son texte relu.", "Each page needs its reviewed text."));
         const current = latestContent(projectId, item.docKey);
         if (!current || stableHash(current.doc) !== stableHash(item.doc))
           throw new HttpError(
@@ -489,7 +489,7 @@ export function approve(
       if (!s.simulation) { const issues = finalMediaIssues(loadProject(projectId), m.slots, stageOf(s, "content").data); if (issues.length) throw new HttpError(409, issues.join(" ")); }
       for (const slot of m.slots) {
         if (slot.required && (!slot.reviewed || !slot.assetId))
-          throw new HttpError(409, `Vérifiez le visuel ${slot.key}.`);
+          throw new HttpError(409, L(`Vérifiez l'image « ${slot.key} ».`, `Check the "${slot.key}" image.`));
         if (slot.assetId) usableAsset(projectId, slot.assetId);
       }
     }
@@ -971,7 +971,7 @@ export async function runPreparation(
       requestHash(s, step, action, key) !== hash
     )
       throw new UserFacingError(
-        "Les données ont changé : aucun nouvel appel fournisseur n’a été lancé.",
+        L("Vos informations ont changé : rien n'a été lancé.", "Your information changed: nothing was started."),
       );
     // Reprise explicite du même travail : les checkpoints et le plafond initial restent attachés
     // au job. Une retouche ou une nouvelle demande invalide ce droit de reprise par sa révision.
@@ -1010,11 +1010,11 @@ export async function runPreparation(
           }
           if (action === "analyze") {
             if (paid && !deps.simulation && !ctx.payload.analysisFingerprint)
-              throw new UserFacingError("Cet ancien devis ne couvre pas la demande complète : actualisez-le avant une nouvelle analyse. Les résultats déjà acquis restent conservés.");
+              throw new UserFacingError(L("Cette ancienne estimation ne couvre pas toute la demande : demandez-en une nouvelle. Tout ce qui est fait est gardé.", "This old estimate doesn't cover the whole request: ask for a new one. Everything done is kept."));
             if (ctx.payload.analysisFingerprint) {
               const plan = analysisCostPlan(p, stageOf(s, "brief").data, ctx.payload.correction);
               if (!plan || plan.fingerprint !== ctx.payload.analysisFingerprint || plan.maxMicro > capMicro)
-                throw new UserFacingError("La demande, les tarifs ou la route ont changé : actualisez le devis. Aucun nouvel appel lancé.");
+                throw new UserFacingError(L("La demande ou son coût ont changé : demandez une nouvelle estimation. Rien n'a été lancé.", "The request or its cost changed: ask for a new estimate. Nothing was started."));
             }
             return deps.inspect(p, stageOf(s, "brief").data, ctx, paid, { correction: ctx.payload.correction });
           }
@@ -1091,7 +1091,7 @@ export async function runPreparation(
     }
     const next = commitState(projectId, expectedRevision, (n) => {
       if (deps.beforeRetain) {
-        ctx.progress(0.9, L("Proposition acquise, vérification avant enregistrement.", "Proposal acquired, checking before saving."));
+        ctx.progress(0.9, L("Proposition reçue, vérification avant de l'enregistrer.", "Proposal received, checking it before saving."));
         deps.beforeRetain();
       }
       if (action === "collect") { stageOf(n, "media").status = "draft"; }

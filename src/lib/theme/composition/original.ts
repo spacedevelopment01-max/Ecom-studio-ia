@@ -23,7 +23,7 @@ export function originalCompositionBase(projectId:string){
  assertStrategyChosen(projectId);
  const language:Lang=p.settings.language==='en'?'en':'fr',t=(fr:string,en:string)=>pick(language,fr,en),services=p.business==='services';
  const section=(type:string,values:Record<string,unknown>={},blocks:{type:string;settings:Record<string,unknown>}[]=[]):SectionInstance=>{
-  const schema=sectionSchema({customSections:{},language},type);if(!schema)throw new HttpError(409,L('Composant natif absent.','Native component missing.'));
+  const schema=sectionSchema({customSections:{},language},type);if(!schema)throw new HttpError(409,L("Une partie de cette page est introuvable.","Part of this page can't be found."));
   const settings=withDefaults(schema.settings,values);
   // Les valeurs commerciales par défaut ne sont pas les textes du client.
   for(const d of schema.settings)if(d.id&&!Object.hasOwn(values,d.id)&&['text','textarea','richtext','inline_richtext','url','image_picker','html','liquid','video'].includes(d.type))settings[d.id]=d.type==='image_picker'?null:'';

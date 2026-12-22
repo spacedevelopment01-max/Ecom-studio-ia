@@ -646,7 +646,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         if(!mission?.plan&&out.mission){
           const accepted=allowPlan(r,out,toolScope(r),backgroundCreation(r));
           if(!accepted){
-            if(!mission)return pauseMission(r,L("Je ne peux pas exécuter ce plan avec les droits et les étapes disponibles. Précise ce que tu souhaites préparer.","I cannot run this plan with the available actions. Clarify what to prepare."));
+            if(!mission)return pauseMission(r,L("Ton forfait ou l'étape où tu en es ne me permettent pas encore de le faire. Dis-moi ce que tu veux préparer.","Your plan or the step you're at doesn't let me do this yet. Tell me what you'd like to prepare."));
             retry(r,L("Ce plan ne respecte pas les outils ou les dépendances disponibles. Corrige-le.","Correct the tools and dependencies in this plan."));continue;
           }
           mission=missionOf(r);
@@ -880,7 +880,7 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
     if(["posts.draft","files.folder","video.montage","calendar.plan"].includes(t.name)&&missionOf(r))return tx(()=>{
       const latest=getRun(r.id);
       if(!latest||latest.status!=="running"||latest.job_id!==r.job_id)
-        throw new HttpError(409,L("Cette exécution s’est arrêtée.","Execution stopped."));
+        throw new HttpError(409,L("Je me suis arrêtée avant la fin.","I stopped before the end."));
       const previous=one<{content_json:string}>("SELECT content_json FROM syna_messages WHERE run_id=? AND role='tool' AND json_extract(content_json,'$.key')=? LIMIT 1",r.id,key);
       if(previous)return json<ToolResult>(previous.content_json,{ok:false,summary:""});
       const result=t.run(ctx,args);

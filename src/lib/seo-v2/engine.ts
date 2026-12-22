@@ -119,7 +119,7 @@ async function runContentEngineV2InScope(ctx: JobContext | null, projectId: stri
   // Articles écrits par l'IA : inclus selon le forfait (comme le blog existant) ; sinon brouillon local gratuit.
   const blogBlocked = req.type === "blog_article" && deps.canWrite && !blogAiAllowed(p.userId, p.id);
   if (blogBlocked) deps = localOnlyDeps();
-  if(req.requireAi&&!req.planOnly&&(!deps.canWrite||!deps.canReview))throw new UserFacingError(L("Rédaction et relecture IA indisponibles. Aucun texte local de remplacement ; vos acquis restent conservés.","AI writing and review are unavailable. No local replacement; acquired work is kept."),"CONTENT_AI_UNAVAILABLE");
+  if(req.requireAi&&!req.planOnly&&(!deps.canWrite||!deps.canReview))throw new UserFacingError(L("L'écriture par l'IA n'est pas disponible pour l'instant. Rien n'est écrit à sa place ; ce qui est fait est gardé.","AI writing isn't available right now. Nothing is written in its place; what's done is kept."),"CONTENT_AI_UNAVAILABLE");
   const capMicro = Math.round((req.maxCostEur ?? DEFAULT_SEO_CAP_EUR) * EUR);
   const cur = currentTrace();
   const flight = runKey({ marketingStrategy: strategyStamp(projectId), projectId, req, product: p.product, services: p.services, catalog: p.catalog, brand: p.brand, context: deps.context });
@@ -478,7 +478,7 @@ async function editContentV2InScope(ctx: JobContext | null, projectId: string, d
     `Réponds { "blocks": [{ "id": "…", "text": "…" }], "note": "…" } (items pour une liste, q et a pour une question).`,
   ].join("\n");
   const key = `${ctx?.job.id ?? "seo2"}:seo2:rewrite:${runKey({ docKey, v: cur.version.version, request: plan.instruction, ids: plan.blockIds })}`;
-  if(o.forceAi)ctx?.progress(0.15,L("Acquisition de la retouche ciblée","Acquiring the targeted rewrite"));
+  if(o.forceAi)ctx?.progress(0.15,L("Écriture de la retouche demandée","Writing the requested edit"));
   const r = await withTrace({ projectId, intent: "EDIT_CONTENT", costCapMicro: capMicro }, () => deps.rewrite(system, prompt, key));
   const map = new Map(r.value.blocks.map((b) => [b.id, b]));
   const next: ContentDoc = {
@@ -496,7 +496,7 @@ async function editContentV2InScope(ctx: JobContext | null, projectId: string, d
   if(o.forceAi){
    next.meta2.createdFrom=contentEditProvenance(cur.version.id,next);
    // A rejected/concurrent paid attempt is a separate native document, never the latest client document.
-   if(!ContentDocSchema.safeParse(next).success)throw new UserFacingError("Réponse de retouche hors du format natif. Texte client conservé ; résultat brut dans le reçu fournisseur, aucun nouvel appel.","CONTENT_EDIT_INVALID");
+   if(!ContentDocSchema.safeParse(next).success)throw new UserFacingError(L("La retouche est revenue dans une forme inutilisable. Votre texte est gardé, et rien n'est relancé.", "The edit came back in an unusable form. Your text is kept, and nothing is restarted."),"CONTENT_EDIT_INVALID");
    const candidateKey=`cnt:${runKey({editAttempt:next.meta2.runId,from:cur.version.id,docKey})}`,candidate={...next,meta2:{...next.meta2,source:"engine" as const}};
    const existing=latestContent(projectId,candidateKey),same=existing&&contentEditProvenance(cur.version.id,existing.doc)===contentEditProvenance(cur.version.id,candidate),v=same?existing.version:saveContentVersion(projectId,candidateKey,candidate,{verdict:"RETRY",note:"Tentative de retouche IA acquise ; pas appliquée au texte client",expectedVersion:existing?.version.version??0});
    deps.onRetained?.({docKey:candidateKey,version:v});

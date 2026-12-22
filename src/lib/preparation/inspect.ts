@@ -1,3 +1,4 @@
+import { L } from "@/lib/i18n-server";
 import { clientAnalysisContext, reconcileAnalysis, reviewGeneratedFact } from "./analysis-context";
 import { stableHash } from "../brain/hash";
 import {readClientDocuments,documentStamp} from "./documents";
@@ -75,7 +76,7 @@ export async function inspectBrief(
 ): Promise<Brief> {
   if (!paid)
     throw new Error(
-      "Analyse IA non autorisée : le brief local reste conservé.",
+      L("La lecture par l'IA n'est pas permise pour ce projet : ce que vous avez écrit est gardé.", "AI reading isn't allowed for this project: what you wrote is kept."),
     );
   assertAiAllowed(p.userId, p.id);
   const input = b.input;

@@ -137,10 +137,10 @@ export const LANGUAGE_LABEL_EN: Record<LanguageId, string> = { craft: "Precise w
  */
 export async function buildShopV2(ctx: JobContext | null, projectId: string, opts: { language?: LanguageId; summary?: Bi } = {}) {
   const parent = currentTheme(projectId)?.version.id ?? null;
-  ctx?.progress(0.2, L("Composition du site", "Composing the website"));
+  ctx?.progress(0.2, L("Mise en page du site", "Laying out the site"));
   const r = await composeThemeV2(projectId, { language: opts.language, ctx });
   const problems = validateSpec(r.spec);
-  if (problems.length) throw new Error(L(`Thème invalide : ${problems.join(" ; ")}`, `Invalid theme: ${problems.join("; ")}`));
+  if (problems.length) throw new Error(L(`Ce thème ne peut pas être enregistré : ${problems.join(" ; ")}`, `This theme can't be saved: ${problems.join("; ")}`));
   const q = checkThemeV2(r.spec, r.plan);
   const p = loadProject(projectId);
   const qcId = saveCheck(q.decision, { userId: p.userId, projectId, jobId: ctx?.job.id ?? null, candidateId: `theme-v2:${projectId}:${r.art.language}` });
@@ -154,7 +154,7 @@ export async function buildShopV2(ctx: JobContext | null, projectId: string, opt
   const rejected = q.decision.verdict === "REJECTED" || q.decision.verdict === "RETRY";
   const v = saveThemeVersion(projectId, r.spec, JSON.stringify(summary), "system", { checks: L(["structure", "sections remplies", "contrastes", "pages et données à compléter"], ["structure", "filled sections", "contrast", "pages and data to complete"]), problems, gate: gateMeta(q.decision, qcId) }, parent, { activate: !conflict && !rejected });
   const active = currentTheme(projectId)?.version.id === v.id;
-  const delivery = { state: active ? "to_verify" : conflict ? "partial" : "blocked", active, versionId: v.id, message: active ? L("Thème enregistré, à vérifier.", "Theme saved, review before use.") : L("Tentative conservée en brouillon ; la version utilisable est protégée.", "Attempt saved as a draft; the usable version is protected."), reasons: conflict ? [L("Le thème a changé pendant la composition : votre version est conservée, la tentative reste consultable.", "The theme changed during composition: your version is kept and this attempt remains available.")] : q.issues, verdict: q.decision.verdict };
+  const delivery = { state: active ? "to_verify" : conflict ? "partial" : "blocked", active, versionId: v.id, message: active ? L("Thème enregistré, à vérifier.", "Theme saved, review before use.") : L("Tentative conservée en brouillon ; la version utilisable est protégée.", "Attempt saved as a draft; the usable version is protected."), reasons: conflict ? [L("Le thème a changé pendant la création : votre version est gardée, et l'essai reste visible.", "The theme changed during creation: your version is kept, and the attempt can still be viewed.")] : q.issues, verdict: q.decision.verdict };
   if (!active && !currentTheme(projectId)) setStatus(projectId, "awaiting_validation");
   ctx?.progress(0.95, active ? L("Thème enregistré, à vérifier", "Theme saved, to review") : L("Tentative conservée, version courante protégée", "Attempt saved, current version protected"));
   return { versionId: v.id, number: v.number, language: r.art.language, quality: q, delivery };

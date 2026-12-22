@@ -722,7 +722,7 @@ export async function buildReproducedShop(ctx: JobContext, projectId: string, si
   ctx?.progress(0.4, L("Reproduction du site : pages, menu et sections", "Site reproduction: pages, menu and sections"));
   const spec = reproduceSpec(site, { projectId, language, assets, logo });
   const problems = validateSpec(spec);
-  if (problems.length) throw new Error(L(`Thème invalide : ${problems.join(" ; ")}`, `Invalid theme: ${problems.join("; ")}`));
+  if (problems.length) throw new Error(L(`Ce thème ne peut pas être enregistré : ${problems.join(" ; ")}`, `This theme can't be saved: ${problems.join("; ")}`));
   const from = platformName(site.platform);
   const to = reproductionTarget(site);
   const summary = L(`Reproduction de votre site (${from} → ${to})`, `Reproduction of your site (${from} → ${to})`);

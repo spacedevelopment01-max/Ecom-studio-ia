@@ -128,7 +128,7 @@ export async function runImageEngineV2(ctx: JobContext | null, projectId: string
   if(req.themePlacement)await (await import("../theme/placement-request")).checkedPlacementRequest(projectId,req.themePlacement);
   if(req.kind==="ad_image"||req.support==="ad")(await import("../job-entitlements")).assertAdvertising(projectId);
   req = imagePolicy(req);
-  if(req.nativeEdit&&!req.binding?.edit)throw new UserFacingError(L('La retouche exige une source native figée. Aucun appel lancé.','Editing requires a pinned native source. No request started.'),'image_edit_binding_missing');
+  if(req.nativeEdit&&!req.binding?.edit)throw new UserFacingError(L("Choisissez d'abord l'image à retoucher. Rien n'a été lancé.","First choose the image to edit. Nothing was started."),'image_edit_binding_missing');
   const loaded = loadProject(projectId);
   const resolved=req.binding?resolveImageBinding(loaded,req.binding):null;
   if(resolved)for(const reference of resolved.pins){try{await sharp(assetData(getAsset(reference.assetId)!),{failOn:'error'}).stats();}catch{throw new UserFacingError(L('La photo de référence est illisible. Aucun appel de génération lancé.','Reference photo is unreadable. No generation request started.'),'image_reference_unreadable');}}
@@ -164,7 +164,7 @@ async function engine(ctx: JobContext | null, p: Project, req: ImageRequestV2, d
 
   try {
     for (let i = 0;i < count;i++) {
-      if(req.binding&&resolveImageBinding(loadProject(p.id),req.binding).digest!==req.bindingDigest)throw new UserFacingError(L('Le contexte image a changé. Les acquis restent conservés ; aucun nouvel appel lancé.','Image context changed. Acquired work is kept; no new request started.'),'image_binding_changed');
+      if(req.binding&&resolveImageBinding(loadProject(p.id),req.binding).digest!==req.bindingDigest)throw new UserFacingError(L("Vos informations ont changé depuis cette demande. Vos images sont gardées ; relancez la demande quand vous voulez.","Your information changed since this request. Your images are kept; send the request again whenever you like."),'image_binding_changed');
       let brief = buildBrief(p, { ...req, references: refsUsed, variant: count > 1 ? i : (req.variant ?? null) }, { rejectedDirections: rejectedDirs, peopleAllowed: req.peopleAllowed });
       const out = await one(ctx, p, req, deps, brief, stages, seriesHashes, result);
       if (out.outcome.verdict === "REJECTED" && out.changeDirection && stages.includes("generate") && req.allowDirectionChange!==false) {
@@ -323,7 +323,7 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
   let correction: string | null = null;
   let last: ImageOutcome = none(lastReason);
   for (let attempt = 0;attempt < maxAttempts;attempt++) {
-    if(req.binding&&resolveImageBinding(loadProject(p.id),req.binding).digest!==req.bindingDigest)throw new UserFacingError(L('Le contexte image a changé. Les acquis restent conservés ; aucun nouvel appel lancé.','Image context changed. Acquired work is kept; no new request started.'),'image_binding_changed');
+    if(req.binding&&resolveImageBinding(loadProject(p.id),req.binding).digest!==req.bindingDigest)throw new UserFacingError(L("Vos informations ont changé depuis cette demande. Vos images sont gardées ; relancez la demande quand vous voulez.","Your information changed since this request. Your images are kept; send the request again whenever you like."),'image_binding_changed');
     // Vocabulaire du client (ex. ARVEN : « montre », jamais « chronographe ») : appliqué à chaque consigne.
     const prompt = generationRequestPrompt(brief,wording,correction);
     const ph = hash(prompt);
@@ -383,7 +383,7 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
     if (req.preserveOriginal) {
       const format = (await sharp(gen.img).metadata()).format;
       const ext = format === "jpeg" ? "jpg" : format;
-      if (!["png", "jpg", "webp"].includes(ext ?? "")) throw new Error("Format original fournisseur non reconnu : original non présenté comme PNG.");
+      if (!["png", "jpg", "webp"].includes(ext ?? "")) throw new Error(L("Le format de l'image reçue n'est pas reconnu : elle n'est pas proposée au téléchargement.", "The format of the image received isn't recognized: it isn't offered for download."));
       await saveAsset({ projectId: p.id, userId: p.userId, data: gen.img, name: `${req.slot?.replaceAll(":", "-") || "image"}-original.${ext}`, mime: format === "jpeg" ? "image/jpeg" : `image/${format}`, origin: "generated", role: "image-original", folderKey: "images.scenes", sourceAssetId: asset.id, status: "review", meta: { provider: gen.provider, model: gen.model, original: true, attempt } });
     }
     remember(p.id, `gen:${ph}`, bh, { verdict: d.verdict === "FINAL" ? "FINAL" : "REJECTED", score: d.score, codes: [...d.fatalCodes, ...d.blockingCodes], check_id: g.meta.gate.checkId, asset_id: asset.id, phash: local.hash });
