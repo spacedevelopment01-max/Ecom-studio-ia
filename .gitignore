@@ -40,3 +40,5 @@ clients/*/**/*.jpg
 clients/*/**/*.jpeg
 clients/*/**/*.png
 clients/*/**/*.webp
+
+__pycache__/
