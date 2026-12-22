@@ -950,37 +950,48 @@ export const annonceDuDevis = (est: { maxMicro: number; probableMicro?: number }
  * coulisses (chaque appel est réservé avant de partir), et la tâche s'arrête pour lui demander avant de dépasser le double
  * de ce qui est annoncé.
  */
-export async function confirmationText(t: AgentTool, args: unknown, ctx: ToolContext, userId: string, projectId: string | null, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean }): Promise<string> {
+export async function confirmationText(t: AgentTool, args: unknown, ctx: ToolContext, userId: string, projectId: string | null, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean; seReprend?: boolean }): Promise<string> {
   // Depuis le 30 novembre 2026, aucune carte n'annonce « À ma charge : 0 % » : toute reprise est comptée au client, dans son prix.
   const price = est && est.maxMicro > 0 ? L(`Coût probable : ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. Si ça devait coûter bien plus, je m'arrête avant et je te demande.`, `Likely cost: ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. If it were to cost much more, I stop first and ask you.`) : "";
   const what = t.preview ? await t.preview(ctx, args) : est?.label ? est.label.charAt(0).toUpperCase() + est.label.slice(1) + "." : t.description.split(/(?<=[.:])\s/)[0];
   let warning = "";
-  // Avant la marque ou les angles : ce qu'il restera pour son site, seulement si le mois risque de ne pas le couvrir.
-  if (projectId && est && est.maxMicro > 0 && (t.name === "identity.propose" || t.name?.startsWith("angles.")) && !journeyOf(ctx.conversationId).site) {
+  // Son site ira-t-il au bout ? Dit avant la marque et les angles (avec le coût probable du site à venir, sur son mois), et à chaque carte si
+  // un plafond fixe est posé dans l'Administration. Le budget du mois pour une étape seule est contrôlé avant sa carte (`budgetInsuffisant`).
+  if (projectId && est && est.maxMicro > 0) {
     try {
-      const scope = activeSiteScope(projectId), { expectedSiteCost } = await import("./custom-theme/site-job"), plafond = plafondDeCreation();
-      const reste = Math.min(balance(userId, projectId).available, plafond === null || !scope ? Infinity : plafond - committedSiteMicro(scope));
-      if (scope?.cid === ctx.conversationId && annonceDuDevis(est) + expectedSiteCost(ctx) > reste) warning = L(
-        "Après cette étape, ton budget d'IA du mois risque d'être juste pour créer aussi ton site. Tes propres photos le font baisser : envoie-les-moi quand tu veux.",
-        "After this step, your monthly AI budget may be tight for creating your website too. Your own photos bring the cost down: send them whenever you like.",
+      const scope = activeSiteScope(projectId), plafond = plafondDeCreation(), avant = (t.name === "identity.propose" || !!t.name?.startsWith("angles.")) && !journeyOf(ctx.conversationId).site;
+      if (scope?.cid === ctx.conversationId && (avant || plafond !== null)) {
+        const site = avant ? (await import("./custom-theme/site-job")).expectedSiteCost(ctx) : 0, reste = Math.min(avant ? balance(userId, projectId).available : Infinity, plafond === null ? Infinity : plafond - committedSiteMicro(scope));
+        if (annonceDuDevis(est) + site > reste) warning = L(
+          "Ton budget d'IA risque d'être juste pour aller jusqu'au bout de ton site ce mois-ci. Tes propres photos le font baisser : envoie-les-moi quand tu veux.",
+          "Your AI budget may be tight to finish your website this month. Your own photos bring the cost down: send them whenever you like.",
+        );
+      }
+      if (!warning && est.seReprend && budgetInsuffisant(userId, projectId, est.maxMicro, annonceDuDevis(est))) warning = L(
+        "Ton budget d'IA du mois couvre ton site, mais il en restera peu pour la suite du mois.",
+        "Your monthly AI budget covers your website, but little will be left for the rest of the month.",
       );
     } catch { /* Une estimation du futur site indisponible ne bloque pas la marque. */ }
   }
   return [what, price, warning].filter(Boolean).join("\n");
 }
 
+/** Les sites mesurés ont coûté entre 0,5 et 1,1 fois leur prix annoncé (5,30 à 11,98 €, docs/studio/LOT-4-LE-SITE.md). */
+const MARGE_D_UNE_CREATION_REPRISE = 1.15;
 /**
  * Le budget d'IA restant du client ne couvre pas le plafond d'un travail payant : la phrase que SINA lit (en pourcentages,
  * jamais en euros), ou null s'il le couvre. Sans IA. Le plafond reste en coulisses (26 novembre 2026) : la phrase ne dit
  * jamais ce que le travail « peut coûter jusqu'à » ; seulement ce qui reste, et le coût probable quand il dépasse ce reste.
  */
-export function budgetInsuffisant(userId: string, projectId: string | null, maxMicro: number, probableMicro?: number): string | null {
+export function budgetInsuffisant(userId: string, projectId: string | null, maxMicro: number, probableMicro?: number, seReprend = false): string | null {
   let b: ReturnType<typeof balance>;
   try { b = balance(userId, projectId); } catch { return null; }
   // Le plafond compte toutes les reprises depuis le 30 novembre 2026 ; une tâche ne va jamais au-delà du double de ce qui
   // est annoncé sans lui demander (`SEUIL_DE_L_ANNONCE`). Son budget doit couvrir ce double (le plafond, s'il est plus
   // bas) ; s'il s'épuise ensuite en route, la tâche s'arrête proprement et SINA lui demande (`depense-annoncee.ts`).
-  const besoin = probableMicro != null && probableMicro > 0 ? Math.min(maxMicro, Math.ceil(SEUIL_DE_L_ANNONCE * probableMicro)) : maxMicro;
+  // Le site entier est gardé pas à pas et se reprend sans rien repayer : son coût probable, avec une marge, suffit pour partir. Exiger le
+  // double le refusait à une boutique de quatre produits au forfait « Créer », qui en avait pourtant le budget (22 décembre 2026).
+  const besoin = probableMicro != null && probableMicro > 0 ? Math.min(maxMicro, Math.ceil((seReprend ? MARGE_D_UNE_CREATION_REPRISE : SEUIL_DE_L_ANNONCE) * probableMicro)) : maxMicro;
   if (b.available >= besoin) return null;
   const pct = (m: number) => budgetPctTu(userId, m, projectId);
   const fin = new Date(b.periodEnd).toLocaleDateString(L("fr-FR", "en-GB"), { day: "numeric", month: "long" });
@@ -989,7 +1000,7 @@ export function budgetInsuffisant(userId: string, projectId: string | null, maxM
     `Not started, nothing paid: only ${pct(b.available)} is left this month, not enough to see this work through${probable}. Tell the client, never giving a cap or worst case: they can top up the project's AI (My account), or wait until ${fin}.`);
 }
 
-export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, ctx: ToolContext, reason: "sensitive" | "cost", costMaxMicro?: number, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean }, o: { /** L'appel d'outil du modèle auquel sa réponse répondra (nouveau cerveau). */ toolUseId?: string } = {}) {
+export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, ctx: ToolContext, reason: "sensitive" | "cost", costMaxMicro?: number, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean; seReprend?: boolean }, o: { /** L'appel d'outil du modèle auquel sa réponse répondra (nouveau cerveau). */ toolUseId?: string } = {}) {
   const review = reason === "sensitive" ? t.review?.(ctx,args) : undefined;
   const stateHash = review?.stateHash ?? t.confirmationState?.(ctx,args);
   const preview = review?.preview ?? await confirmationText(t, args, ctx, r.user_id, r.project_id, est);

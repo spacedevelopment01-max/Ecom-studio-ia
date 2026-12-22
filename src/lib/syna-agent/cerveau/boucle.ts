@@ -374,7 +374,7 @@ async function faireLesGestes(o: { m: Moment; gestes: Geste[]; step: number; lig
       const avant = await avantLaCarte(c.t, c.args, ctx);
       if (avant.refus) { rendre(c.geste, i, { ...avant.refus, summary: `Pas proposé, rien n'est dépensé : ${avant.refus.summary}` }, c.args); continue; }
       if (avant.rienALancer) { await sansCarte(); continue; }
-      const manque = budgetInsuffisant(r.user_id, r.project_id, c.est.maxMicro, annonceDuDevis(c.est));
+      const manque = budgetInsuffisant(r.user_id, r.project_id, c.est.maxMicro, annonceDuDevis(c.est), !!c.est.seReprend);
       if (manque) { rendre(c.geste, i, { ok: false, summary: manque }, c.args); continue; }
     }
     affichee = c;

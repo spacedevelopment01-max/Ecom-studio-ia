@@ -69,7 +69,8 @@ export type ToolContext = {
 /** maxMicro : plafond (jamais dépassé) ; probableMicro : coût probable d'un essai, annoncé au client (règle du propriétaire). */
 /** studio : une reprise du travail de SINA (une planche gardée de côté à finir), à la charge du Studio, jamais comptée au client. */
 /** studioMaxMicro : borne des reprises à la charge du Studio (deux plafonds), pour l'administration ; jamais montrée au client. */
-export type CostEstimate = { maxMicro: number; label: string; probableMicro?: number; studio?: boolean; studioMaxMicro?: number; studioProbableMicro?: number };
+/** `seReprend` : une longue création gardée pas à pas ; elle se lance dès que son budget couvre son coût probable avec une marge, et reprend sans repayer si elle s'arrête. */
+export type CostEstimate = { maxMicro: number; label: string; probableMicro?: number; seReprend?: boolean; studio?: boolean; studioMaxMicro?: number; studioProbableMicro?: number };
 
 export type AgentTool<A = any> = {
   name: string;

@@ -29,6 +29,25 @@ describe("la carte de prix : le budget du mois doit couvrir le plafond", async (
     expect(msg).not.toMatch(/€/);
   });
 
+  it("le site entier se reprend sans rien repayer : son coût probable, avec une marge, suffit pour partir ; la carte dit qu'il en restera peu", async () => {
+    const { confirmationText } = await import("@/lib/syna-agent/loop");
+    const { siteQuoteFor, relanceQuote } = await import("@/lib/syna-agent/custom-theme/site-job");
+    const { customPhotoDeps } = await import("@/lib/syna-agent/custom-theme/tools");
+    customPhotoDeps.unit = () => 150_000;
+    try {
+      const q = siteQuoteFor({ sections: 104, sectionsUsual: 80, photos: 34, photosUsual: 26 } as never);
+      expect([q.seReprend, relanceQuote(q, 1_000_000).seReprend]).toEqual([true, true]);
+    } finally { delete customPhotoDeps.unit; }
+    // Une boutique de quatre produits au forfait « Créer », après sa marque : 17,23 € probables, 25,84 € au plus, 19,95 € devant elle.
+    const u = await account();
+    run("UPDATE wallets SET monthly_allowance = 28750000, monthly_used = 8800000, topup_balance = 0, reserved = 0, reserved_topup = 0 WHERE user_id = ?", u.id);
+    expect(await fr(() => budgetInsuffisant(u.id, null, 25_840_000, 17_230_000))).toMatch(/^Pas lancé/);
+    expect(await fr(() => budgetInsuffisant(u.id, null, 25_840_000, 17_230_000, true))).toBeNull();
+    expect(await fr(() => budgetInsuffisant(u.id, null, 25_840_000, 17_800_000, true))).toMatch(/^Pas lancé, rien n'est payé/);
+    const est = { label: "ton site entier", maxMicro: 25_840_000, probableMicro: 17_230_000, seReprend: true }, outil = { name: "site.create", description: "" } as never;
+    expect(await fr(() => confirmationText(outil, {}, { conversationId: "x" } as never, u.id, null, est))).not.toMatch(/il en restera peu/); // sans projet, rien à dire de plus
+  });
+
   it("la vérification passe avant la carte de prix, pour tout travail payant", () => {
     const src = fs.readFileSync("src/lib/syna-agent/loop.ts", "utf8");
     const i = src.indexOf("const manque = budgetInsuffisant(r.user_id, r.project_id, est.maxMicro, annonceDuDevis(est));"), j = src.indexOf('return askConfirmation(r, t, parsed.data, tctx, "cost", est.maxMicro, est);');

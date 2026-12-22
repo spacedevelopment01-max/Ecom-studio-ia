@@ -92,6 +92,7 @@ describe("SINA — le site créé en une fois (lot 4)", async () => {
     const { id, now, run } = await import("@/lib/db");
     const { clientImages } = await import("@/lib/syna-agent/custom-theme/brand");
     const { confirmationText } = await import("@/lib/syna-agent/loop");
+    const { setJsonSetting } = await import("@/lib/settings");
     const attachment = id(), original = id(), own = id();
     J.updateJourney(cid, (j) => { j.siteFirst = true; Object.assign(j, { logoAttachmentId: attachment }); });
     T.customPhotoDeps.unit = () => 150_000;
@@ -111,9 +112,12 @@ describe("SINA — le site créé en une fois (lot 4)", async () => {
       expect(after).toMatchObject({ maxMicro: before.maxMicro, sections: before.sections, photos: before.photos });
       expect(X.expectedSiteCost(ctx)).toBe(after.probableMicro);
       const card = (cost: number) => fr(() => confirmationText(getTool("site.create")!, {}, ctx, user.id, pid, { label: "site", maxMicro: 20_000_000, probableMicro: cost }));
-      expect(await card(1_000_000)).not.toContain("budget restant");
-      expect(await card(15_000_001)).toContain("budget restant");
-    } finally { delete T.customPhotoDeps.unit; }
+      // Sans plafond fixe, la limite est le budget du forfait : la carte n'inquiète pas pour rien.
+      expect(await card(15_000_001)).not.toMatch(/risque d'être juste/);
+      setJsonSetting("sina.creation.plafond", 15);
+      expect(await card(1_000_000)).not.toMatch(/risque d'être juste/);
+      expect(await card(15_000_001)).toContain("Ton budget d'IA risque d'être juste pour aller jusqu'au bout de ton site ce mois-ci.");
+    } finally { delete T.customPhotoDeps.unit; setJsonSetting("sina.creation.plafond", null); }
   });
 
   it("refusé avant l'activité validée ; lancé ensuite : une tâche, le plafond du devis, l'étape en cours", async () => {

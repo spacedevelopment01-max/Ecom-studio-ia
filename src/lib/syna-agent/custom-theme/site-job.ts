@@ -169,7 +169,7 @@ export function siteQuoteFor(g: ReturnType<typeof siteSizeGuess>): CostEstimate 
   // sur les trois premiers sites : 5,30 €, 7,25 € et 11,98 €, pour des plafonds annoncés jusqu'à 34 €). La création tient
   // ce plafond. Pour les créations guidées, une vérification manquante maintient le site en brouillon.
   const plafond = Math.min(max, Math.round(usual * MARGE_PLAFOND_SITE));
-  return { maxMicro: Math.max(plafond, Math.min(usual, max)), probableMicro: Math.min(usual, max), sections: g.sections, photos: g.photos,
+  return { maxMicro: Math.max(plafond, Math.min(usual, max)), probableMicro: Math.min(usual, max), seReprend: true, sections: g.sections, photos: g.photos,
     label: L("ton site entier, créé pour ta marque : sa conception, toutes ses pages, tous ses textes relus, ses photos créées et relues, puis mon regard sur le résultat", "your whole site, designed and built for your brand") };
 }
 
@@ -246,7 +246,7 @@ export function acquisMicro(jobId: string): number {
 export function relanceQuote(full: CostEstimate, acquis: number): CostEstimate {
   const probable = full.probableMicro ?? full.maxMicro;
   const reste = Math.max(Math.round(probable * 0.2), probable - acquis);
-  return { probableMicro: reste, maxMicro: Math.max(Math.round(reste * MARGE_PLAFOND_SITE), full.maxMicro - acquis), label: L("la suite de ton site, là où sa création s'était arrêtée : ce qui était déjà fait est repris sans être repayé", "the rest of your site, from where it stopped") };
+  return { probableMicro: reste, seReprend: true, maxMicro: Math.max(Math.round(reste * MARGE_PLAFOND_SITE), full.maxMicro - acquis), label: L("la suite de ton site, là où sa création s'était arrêtée : ce qui était déjà fait est repris sans être repayé", "the rest of your site, from where it stopped") };
 }
 
 /** Titre sous lequel SINA note ce que le client n'aimait pas dans son site, avant de le refaire. */
