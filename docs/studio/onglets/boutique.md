@@ -38,6 +38,7 @@ deux sites montés par SINA (`cafe`, `velo`) et six sites faits avec un thème d
 - **Prix barré** : montré seulement s'il est prouvé par un prix déjà pratiqué.
 - **Réalisations créées** : mention « Image d'illustration ». **Alcool** : âge demandé et message sanitaire.
 - **Le prix d'abord**, jamais coupé, les taxes sur leur ligne. `boutique/6-fiche-panier.jpg`.
+- **Un thème choisi se compose** en quelques secondes, sans IA. `boutique/9-theme-compose.jpg`.
 - **Blog** : `boutique/7-blog.jpg`, `boutique/8-blog-telephone.jpg`.
 
 ## Relié
@@ -73,3 +74,24 @@ Elle sait créer et modifier le site, ses pages, ses versions, l'exporter, écri
    les ventes de produits ; à trancher avec le juriste.
 5. **L'adresse publique des sites** n'est pas encore ouverte : la fenêtre de mise en ligne le dit.
 6. **Changement visible** : une mention légale manquante bloque maintenant la mise en ligne.
+
+## Pas encore vérifié, ou à reprendre
+
+- L'import d'un thème et le changement de langue n'ont pas été cliqués à l'écran, seulement contrôlés par les essais.
+- Changer une couleur, le menu, le logo et la carte d'une prestation : écrans ouverts et code essayé, pas suivis un par un à l'œil.
+- Aucun thème n'a été installé dans une vraie boutique Shopify, WooCommerce ou PrestaShop ; le contrôle officiel de Shopify est vert
+  (204 cas et le fichier remis au client).
+- La fenêtre « Choisir une photo » mêle photos, logos et planches de marque : les photos devraient venir en premier (fenêtre
+  partagée avec d'autres onglets, donc pas changée ici).
+- L'aperçu repropose les cookies à chaque page : il ne garde rien, par sécurité. Le choix devrait tenir sur le site publié ; ce
+  point n'a pas été suivi d'une page à l'autre.
+
+## Pour réunir les branches
+
+- Fichiers partagés retouchés : `ui.tsx` (une erreur porte son code), `wait-time.tsx` par `time-estimate.ts` (jamais « presque
+  terminé » quand rien n'avance), `scripts/essai-client/studio.mts` (adresse d'essai des sites, travailleur sans sortie Internet).
+- Aussi touchés par `claude/studio-marque` : `prix-prouve.ts`, `sync.ts`, `catalog.ts`, `install.ts`, `to-shopify.ts`,
+  `product-features.ts`, `spec.ts`, `publish.ts`, `tenue-data.ts`, `ai/tasks.ts`.
+- Essais plus anciens adaptés, et pourquoi : une mention légale manquante bloque la mise en ligne (la fiche d'essai est donc
+  remplie) ; un prix barré sans preuve n'est plus montré ; la phrase légale de l'alcool est admise ; la fenêtre d'export a changé
+  de fichier. Aucune épreuve scellée n'a été modifiée.
