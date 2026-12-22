@@ -97,12 +97,12 @@
   },
   {
    "etape": "site — le concepteur",
-   "coutMaxCalcule": 2.32141,
+   "coutMaxCalcule": 2.32061,
    "plafondDAppel": 6.84585,
    "plafondDeTache": 21.94312,
    "ancienPlafondDAppel": 6.84585,
-   "signes": 258365,
-   "jetons": 129206,
+   "signes": 258163,
+   "jetons": 129105,
    "prixDEntreeMultiplie": 2
   },
   {
