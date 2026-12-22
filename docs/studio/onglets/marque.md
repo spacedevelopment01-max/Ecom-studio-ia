@@ -37,6 +37,9 @@
 - **La même information se saisissait à deux endroits** (« Produit » et « Catalogue »). La fiche du catalogue fait foi, et ce que
   SINA sait du produit la suit.
 - **Une publication d'une boutique retenue après un changement d'angle ne pouvait plus partir**, même validée de nouveau.
+- **Un téléphone, un courriel ou une adresse changés dans « Activité » n'étaient suivis nulle part.** L'ancien numéro restait dans
+  les publications. La bande le propose maintenant, et la fiche de l'entreprise suit si elle portait le même numéro.
+- **La bande proposait parfois une correction impossible**, ou oubliait un prix quand on en changeait beaucoup d'un coup.
 - **Connexion coupée** : le Studio répondait en anglais. Il le dit en français.
 - **Cliquer sur le nom d'une case** ne menait pas à la case, dans tout le Studio.
 
@@ -81,6 +84,7 @@ l'ancien panneau de l'onglet « Produit ». La supprimer touche tous ces domaine
 
 ## Fichiers communs touchés, à relire en réunissant les branches
 
+`partout.ts` et `faits-changes.ts` (la bande « Vous avez changé »), `projects.ts` et la page d'enregistrement du projet (téléphone suivi),
 `ui.tsx` (nom relié à sa case, phrase de connexion coupée), `shell.tsx` et `studio-nav.ts` (onglets selon le métier), `common.tsx`
 (choix des photos), `content-panel.tsx` (titre), `ai/tasks.ts` (promesses écologiques), le moteur du site de
 SINA (`buy-block.ts`, `to-shopify.ts`, `install.ts`) et `theme-base/sections/re-bien.liquid`.
@@ -93,6 +97,18 @@ SINA (`buy-block.ts`, `to-shopify.ts`, `install.ts`) et `theme-base/sections/re-
   image créée ne peut pas être présentée comme un vrai chantier. C'est à lui de décider.
 - **« Écologique », « respectueux de l'environnement »** et les mots du même genre sont toujours refusés, même s'ils viennent du
   client : il faut un fait précis (« 80 % de coton recyclé »).
+
+## Les contrôles
+
+- Le Studio se construit. Le parcours de chaque onglet a été fait à la souris sur le Studio construit, sur ordinateur, avec une partie
+  refaite sur téléphone ; dernier passage avant la dernière réunion des branches.
+- Le thème : tout est valide (vérifié avant cette dernière réunion).
+- La série complète, après la dernière réunion : 7 348 contrôles réussis, 45 en échec. 43 échouent à l'identique sur la branche
+  du chef d'orchestre seule ; les 2 autres (dont une épreuve scellée) sont trop lents
+  quand tout tourne ensemble, et passent seuls. Avant la réunion des branches, ces contrôles passaient ici.
+- D'où viennent les échecs : surtout la mise en ligne, qui exige maintenant le nom de l'entreprise, alors que les clients d'essai de
+  ces contrôles n'en ont pas (sites hébergés, domaines, demandes reçues, carte). Restent aussi la
+  rétractation, la stratégie sur 12 mois et le catalogue des thèmes.
 
 ## Pas vérifié
 
