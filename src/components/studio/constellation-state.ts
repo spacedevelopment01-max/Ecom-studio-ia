@@ -142,7 +142,7 @@ export function branchLabel(branch: Branch, t: (fr: string, en: string) => strin
     if (!step.ready) return t("Indisponible", "Unavailable");
   }
   if (state === "review" && step.status === "review") return t("À valider", "Awaiting approval");
-  if (state === "active" && step.status !== "doing") return t("Contenu présent", "Content available");
+  if (state === "active" && step.status !== "doing") return t("Commencé", "Started");
   if (state === "conflict") return t("Ancien tarif repéré", "Previous price found");
   return t(signals[state][0], signals[state][1]);
 }

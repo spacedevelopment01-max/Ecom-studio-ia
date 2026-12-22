@@ -38,6 +38,7 @@ import { requirePlan } from "../plan-gates";
 import { L, uiLang } from "../i18n-server";
 import { direLEcran, type Ecran } from "./a-l-ecran";
 import { nomMontre } from "../nom-de-fichier";
+import { espacesSimples } from "../typographie";
 import { getJsonSetting } from "../settings";
 import { allTools, getTool, isSensitive, toolCatalog, toolEntry, toolVisible, type ToolScope } from "./registry";
 import { noterTravail, prixJuste } from "./travaux";
@@ -167,6 +168,7 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   if (c.project_id) requirePlan(user, c.project_id);
+  input = { ...input, text: espacesSimples(input.text) };
   // Ce qu'il a sous les yeux, relu dans son projet : « change celle-ci » sait de laquelle il parle.
   const ecran = direLEcran(c.project_id, input.ecran), vu = ecran ? { ecran } : {};
   // Vérification et création de la demande d'un seul tenant : deux onglets ne lancent jamais deux demandes à la fois.

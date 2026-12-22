@@ -44,7 +44,7 @@ const Body = z.discriminatedUnion("action", [
 /** Changement de forfait, résiliation en fin de période ou annulation de la résiliation — pour CE projet seulement. */
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { project } = await projectFromCtx(ctx);
-  if (!stripeKeys().secret) throw new HttpError(503, L("Le paiement en ligne n'est pas encore activé sur cette installation.", "Online payment is not enabled on this installation yet."));
+  if (!stripeKeys().secret) throw new HttpError(503, L("Le paiement en ligne n'est pas encore ouvert.", "Online payment isn't open yet."));
   const b = await body(req, Body);
   if (b.action === "change") await changeProjectPlan(project.id, b.plan, b.billing);
   else await setProjectCancellation(project.id, b.action === "cancel");

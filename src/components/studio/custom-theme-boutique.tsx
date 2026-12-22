@@ -8,6 +8,7 @@
  * s'annule ; seule une demande à SINA passe par la conversation.
  */
 import { useALEcran } from "./a-l-ecran";
+import { useApercu } from "./apercu-qui-arrive";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Building2, Crosshair, ExternalLink, FileText, Layers, Menu as MenuIcon, Monitor, Redo2, Rocket, Smartphone, Store, Tablet, Undo2, History, X } from "lucide-react";
 import { api, Badge, Button, cx, Select, useApi, useToast } from "../ui";
@@ -51,6 +52,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
   // Coordonnées corrigées dans « Votre entreprise » : l'aperçu se recharge tout de suite.
   const [maj, setMaj] = useState(0);
   useEffect(() => { const on = () => { setMaj((n) => n + 1); relireInfo(); relireEtat(); }; addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, [relireInfo, relireEtat]);
+  const cleApercu = `${info?.rev ?? ""}:${info?.photos ?? ""}:${maj}`, apercu = useApercu(cleApercu);
   const rev = info?.rev ?? null;
   useEffect(() => { if (rev !== null) relireEtat(); }, [rev, relireEtat]);
   useEffect(() => {
@@ -181,9 +183,10 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
       <div ref={zone} className={cx("gap-3", large ? "flex items-start" : "grid")}>
         {panneau && <div className={cx(large ? "order-2 max-h-[760px] w-[328px] shrink-0 overflow-y-auto" : "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[62dvh] max-sm:overflow-y-auto max-sm:rounded-t-2xl max-sm:shadow-2xl sm:max-h-[420px] sm:overflow-y-auto", "rounded-2xl border border-line bg-card")} data-ct-panneau>{panneau}</div>}
         <div ref={boite} className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper-2" style={{ height }}>
-          <div className="mx-auto h-full overflow-hidden" style={{ width: Math.min(L, boiteL || L) }}>
-            <iframe ref={cadre} key={`${info.rev}:${info.photos ?? ""}:${maj}`} title={t("Aperçu de votre site", "Preview of your site")} src={`/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${info.rev}${info.photos ? `&ph=${info.photos}` : ""}`}
-              className="block border-0 bg-white" style={{ width: L, height: height / scale, transform: scale === 1 ? undefined : `scale(${scale})`, transformOrigin: "0 0" }} />
+          <div className="relative mx-auto h-full overflow-hidden" style={{ width: Math.min(L, boiteL || L) }}>
+            {apercu.mot}
+            <iframe ref={cadre} key={cleApercu} onLoad={apercu.onLoad} title={t("Aperçu de votre site", "Preview of your site")} src={`/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${info.rev}${info.photos ? `&ph=${info.photos}` : ""}`}
+              className={cx("relative block border-0", apercu.fond)} style={{ width: L, height: height / scale, transform: scale === 1 ? undefined : `scale(${scale})`, transformOrigin: "0 0" }} />
           </div>
         </div>
       </div>

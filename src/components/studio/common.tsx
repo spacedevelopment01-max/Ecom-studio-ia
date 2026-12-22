@@ -226,36 +226,31 @@ export function SectionTitle({ title, children, action }: { title: string; child
 }
 
 /**
- * Bandeau d'information de l'espace : sans forfait (découverte gratuite), rappelle ce que les forfaits ajoutent ;
- * sans fournisseur d'IA sur l'installation, le signale. Jamais de crédits ni de « mode local ».
+ * Bandeau d'information de l'espace : projet sans forfait (ses informations restent, SINA n'y travaille plus), ou SINA momentanément absente.
+ * Jamais un mot de machine (« installation », « moteur ») : ce que le client peut faire, tout de suite.
  */
-export function EngineNotice({ what }: { what: string }) {
+export function EngineNotice() {
   const t = useT();
   const { data } = useProject();
   const { billing } = useBilling();
   if (!data) return null;
   // Forfait du PROJET (un abonnement = un projet) ; l'ancien abonnement du compte seulement s'il n'est pas connu.
   const plan = "plan" in data ? data.plan : billing?.plan;
-  // Forfait payant sur une installation sans IA : problème de configuration, pas une question de forfait.
   if (!data.ai.llm && plan)
     return (
-      <div className="mb-6 rounded-2xl border border-info/30 bg-info-soft px-4 py-3 text-sm text-info">
-        {t(<>L'IA n'est pas encore connectée sur cette installation : version simplifiée pour {what}.</>, <>AI isn't connected on this installation yet: simplified version for {what}.</>)}
+      <div className="mb-6 rounded-2xl border border-info/30 bg-info-soft px-4 py-3 text-sm text-info" data-engine-notice>
+        {t("SINA n'est pas disponible pour l'instant. Remplissez cette page vous-même : tout le Studio s'en sert déjà.", "SINA isn't available right now. Fill in this page yourself: the whole Studio already uses it.")}
       </div>
     );
   if ("plan" in data ? !!plan : !billing || billing.plan) return null;
-  // Sans forfait (ou sans IA) : on dit franchement que le rendu reste basique, et comment passer à la version complète.
   return (
     <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-info/30 bg-info-soft px-4 py-3.5 text-sm text-info sm:flex-row sm:items-center" data-engine-notice>
       <p className="min-w-0 flex-1">
-        <strong>{t("Version de base, sans IA : le résultat reste très simple.", "Basic version, without AI: the result stays very simple.")}</strong>{" "}
-        {t(
-          <>Pour {what}, le studio utilise son moteur simple : textes génériques, peu de personnalisation, aucune photo ni vidéo générée par l'IA. Avec un forfait, l'IA analyse vraiment votre activité, rédige des textes sur mesure, crée de nouveaux visuels et des vidéos, et vous pouvez publier votre boutique.</>,
-          <>For {what}, the studio uses its simple engine: generic copy, little personalisation, no AI-generated photos or videos. With a plan, AI truly analyses your business, writes tailored copy, creates new visuals and videos, and you can publish your store.</>,
-        )}
+        <strong>{t("Ce projet n'a pas de forfait.", "This project has no plan.")}</strong>{" "}
+        {t("Vos informations restent enregistrées. Avec un forfait, SINA crée votre marque, votre site, vos publications et vos publicités, puis s'en occupe avec vous.", "Your information stays saved. With a plan, SINA creates your brand, your website, your posts and your ads, then looks after them with you.")}
       </p>
       <a href="/studio/compte#forfaits" className="plan-sparkle inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full bg-signal px-4 text-sm font-semibold text-signal-ink sm:self-auto">
-        <Sparkles className="size-4" aria-hidden /> {t("Passer à la version complète", "Get the full version")}
+        <Sparkles className="size-4" aria-hidden /> {t("Voir les forfaits", "See the plans")}
       </a>
     </div>
   );

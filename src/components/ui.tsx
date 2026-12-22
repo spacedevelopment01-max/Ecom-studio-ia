@@ -6,6 +6,7 @@ import Link from "next/link";
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useT } from "./i18n";
+import { insecables } from "@/lib/typographie";
 import { CONTENT_LANG_HEADER, intlLocale, type Lang } from "@/lib/i18n";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -127,7 +128,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div key={t.id} className={cx("pointer-events-auto flex w-full max-w-lg items-start gap-2 break-words rounded-2xl px-4 py-3 text-sm shadow-soft", t.kind === "bad" ? "bg-bad text-white" : t.kind === "ok" ? "bg-ink text-paper" : "bg-card text-ink border border-line")}>
             {t.kind === "bad" ? <AlertTriangle className="mt-0.5 size-4 shrink-0" /> : t.kind === "ok" ? <Check className="mt-0.5 size-4 shrink-0" /> : <Info className="mt-0.5 size-4 shrink-0" />}
-            <span className="min-w-0 flex-1">{t.text}</span>
+            <span className="min-w-0 flex-1">{insecables(t.text)}</span>
             <button type="button" onClick={() => setItems((x) => x.filter((i) => i.id !== t.id))} className="-my-2 -mr-3 grid size-9 shrink-0 place-items-center rounded-full opacity-70 hover:opacity-100" aria-label={currentLang() === "en" ? "Close this message" : "Fermer ce message"}><X className="size-4" /></button>
           </div>
         ))}

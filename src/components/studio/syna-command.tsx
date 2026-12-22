@@ -77,7 +77,7 @@ export function SynaCommandBar({ projectId, agentUi, onOpenSyna, working, workin
     const fait = commande(text);
     if (fait) { setFeedback(fait); if (!fait.options) setValue(""); return; }
     if (!agentUi) {
-      setFeedback({ text: T("Ce n'est pas une commande d'affichage, et SINA n'est pas ouverte sur cette installation : rien n'a été envoyé.", "This is not a display command, and SINA is not enabled on this installation: nothing was sent.") });
+      setFeedback({ text: T("Ce n'est pas une commande d'affichage, et SINA n'est pas disponible ici : rien n'a été envoyé.", "This is not a display command, and SINA isn't available here: nothing was sent.") });
       return;
     }
     // Il l'a écrite et validée : elle part. La conversation s'ouvre et la montre.

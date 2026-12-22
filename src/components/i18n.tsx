@@ -9,12 +9,14 @@ import { studioFetch } from "@/lib/studio-fetch";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { LANGS, LANG_COOKIE, pick, type Lang } from "@/lib/i18n";
+import { insecables } from "@/lib/typographie";
 
 let current: Lang = "fr";
 /** Langue courante pour les fonctions hors composants (dates, nombres, messages d'erreur). */
 export const currentLang = () => current;
 
-const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "fr", setLang: () => {} });
+/** `soigne` : posé par l'application, la ponctuation française ne commence jamais une ligne. */
+const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; soigne?: boolean }>({ lang: "fr", setLang: () => {} });
 
 export function LangProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
   const [lang, setState] = useState<Lang>(initial);
@@ -38,14 +40,14 @@ export function LangProvider({ initial, children }: { initial: Lang; children: R
     },
     [router],
   );
-  return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ lang, setLang, soigne: true }}>{children}</Ctx.Provider>;
 }
 
 export const useLang = () => useContext(Ctx);
 
 export function useT() {
-  const { lang } = useContext(Ctx);
-  return useCallback(<T,>(fr: T, en: T): T => pick(lang, fr, en), [lang]);
+  const { lang, soigne } = useContext(Ctx);
+  return useCallback(<T,>(fr: T, en: T): T => { const x = pick(lang, fr, en); return soigne && lang === "fr" && typeof x === "string" ? (insecables(x) as T) : x; }, [lang, soigne]);
 }
 
 /** Sélecteur de langue de l'interface. */

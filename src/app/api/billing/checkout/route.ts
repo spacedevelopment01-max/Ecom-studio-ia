@@ -23,7 +23,7 @@ const Body = z.discriminatedUnion("kind", [
  */
 export const POST = handle(async (req: Request) => {
   const user = await requireUser();
-  if (!stripeKeys().secret) throw new HttpError(503, L("Le paiement en ligne n'est pas encore activé sur cette installation.", "Online payment is not enabled on this installation yet."));
+  if (!stripeKeys().secret) throw new HttpError(503, L("Le paiement en ligne n'est pas encore ouvert.", "Online payment isn't open yet."));
   const b = await body(req, Body);
   let r: { url: string };
   if (b.kind === "plan" || b.kind === "subscription") r = await subscriptionCheckout(user, b.plan, b.billing);

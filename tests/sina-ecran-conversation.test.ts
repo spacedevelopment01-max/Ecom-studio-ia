@@ -100,8 +100,9 @@ describe("SINA — l'écran de la conversation", async () => {
   });
 
   it("la ponctuation française ne se retrouve jamais seule au début d'une ligne ; une adresse web n'est pas touchée", async () => {
-    const { insecables } = await import("@/components/studio/sina-texte");
+    const { insecables, espacesSimples } = await import("@/lib/typographie");
     expect(insecables("Ton prix : 24 € ; on garde « Léon » ?")).toBe("Ton prix\u00a0: 24\u00a0€\u00a0; on garde «\u00a0Léon\u00a0»\u00a0?");
+    expect(espacesSimples(insecables("Ton prix : 24 € ; on garde « Léon » ?"))).toBe("Ton prix : 24 € ; on garde « Léon » ?");
     expect(html("Voir https://exemple.fr/a?b=1 ; merci")).toContain('href="https://exemple.fr/a?b=1"');
   });
 

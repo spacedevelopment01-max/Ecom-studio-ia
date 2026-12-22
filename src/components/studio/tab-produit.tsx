@@ -65,7 +65,7 @@ function TabProduit() {
   }
   return (
     <div className="@container mx-auto grid max-w-6xl gap-6" data-tab-produit>
-      <EngineNotice what={t("l'analyse produit et l'extraction des faits", "the product analysis and fact extraction")} />
+      <EngineNotice />
       <div className="grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="min-w-0 p-5 sm:p-7">
           <SectionTitle title={t("Ce que SINA sait de votre produit", "What SINA knows about your product")} action={<FromSiteBadge site={data?.settings.existingSite} />}>

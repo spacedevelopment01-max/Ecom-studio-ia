@@ -1,5 +1,6 @@
 "use client";
 import { useALEcran } from "./a-l-ecran";
+import { useApercu } from "./apercu-qui-arrive";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TimeInfo } from "../wait-time";
 import type { ThemeRecommendationContract } from "@/lib/theme/theme-recommendation";
@@ -263,6 +264,7 @@ function Boutique() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const versionId = viewVersion ?? theme?.current?.versionId ?? null;
+  const cleApercu = `${versionId ?? ""}:${device}:${maj}`, apercu = useApercu(cleApercu);
   const src = versionId ? `/preview/${id}/v/${versionId}${page === "/" ? "" : page}` : null;
 
   // Messages de l'aperçu (désignation, défilement, chargement).
@@ -797,9 +799,10 @@ function Boutique() {
             (ordinateur / tablette / téléphone) la recrée volontairement : la page est rechargée à la bonne largeur, avec ses
             outils (désignation) initialisés pour ce format. */}
         {src && (device !== "desktop" || boxW !== 0) && (
-          <div data-preview-frame className={desktopScale < 1 ? "mx-auto overflow-hidden rounded-none bg-white shadow-soft sm:rounded-2xl" : "contents"} style={desktopScale < 1 ? { width: DESKTOP_W * desktopScale, height: "100%" } : undefined}>
-            <iframe ref={iframe} key={`${versionId ?? ""}:${device}:${maj}`} src={src} sandbox={theme.sandbox ?? PREVIEW_SANDBOX} title={isServices ? t("Aperçu du site", "Website preview") : t("Aperçu de la boutique", "Store preview")}
-              className={desktopScale < 1 ? "block border-0 bg-white" : cx("mx-auto block h-full w-full rounded-none border-0 bg-white shadow-soft transition-[max-width] duration-500 sm:rounded-2xl", !agentUi && "min-h-[70dvh]")}
+          <div data-preview-frame className={desktopScale < 1 ? "relative mx-auto overflow-hidden rounded-none bg-paper shadow-soft sm:rounded-2xl" : "contents"} style={desktopScale < 1 ? { width: DESKTOP_W * desktopScale, height: "100%" } : undefined}>
+            {apercu.mot}
+            <iframe ref={iframe} key={cleApercu} src={src} onLoad={apercu.onLoad} sandbox={theme.sandbox ?? PREVIEW_SANDBOX} title={isServices ? t("Aperçu du site", "Website preview") : t("Aperçu de la boutique", "Store preview")}
+              className={desktopScale < 1 ? cx("relative block border-0", apercu.fond) : cx("relative mx-auto block h-full w-full rounded-none border-0 shadow-soft transition-[max-width] duration-500 sm:rounded-2xl", apercu.fond, !agentUi && "min-h-[70dvh]")}
               style={desktopScale < 1 ? { width: DESKTOP_W, height: `${100 / desktopScale}%`, transform: `scale(${desktopScale})`, transformOrigin: "0 0" } : { maxWidth: DEVICES[device].w }} />
           </div>
         )}

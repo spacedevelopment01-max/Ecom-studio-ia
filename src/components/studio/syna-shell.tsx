@@ -407,6 +407,8 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const sideW = compactNav ? 72 : 252;
   // Espace de travail jamais recouvert : place réservée pour la barre de commande (Plein cadre) et pour SINA ouverte à côté.
   const mainStyle: CSSProperties = {
+    // Où se pose une barre de boutons qui suit la page : au-dessus du menu du téléphone ou de la barre de commande, jamais dessous.
+    ["--ss-bas" as string]: plein ? `calc(${wide ? 100 : 84}px + env(safe-area-inset-bottom, 0px))` : wide ? "12px" : "calc(80px + env(safe-area-inset-bottom, 0px))",
     ...(plein ? { paddingBottom: `calc(${wide ? 112 : 96}px + env(safe-area-inset-bottom, 0px))` } : {}),
     ...(plein && synaColumnOpen ? { paddingRight: convoW + 40 } : {}),
   };

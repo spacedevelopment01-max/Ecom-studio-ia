@@ -3,7 +3,7 @@ import type { MissionView } from "@/lib/syna-agent/mission";
 import type { Initiative } from "@/lib/syna-agent/initiatives";
 import { useT } from "../i18n";
 import { Button, cx } from "../ui";
-import { insecables } from "./sina-texte";
+import { insecables } from "@/lib/typographie";
 
 export function MissionCard({ mission: m }: { mission: MissionView }) {
   const t = useT(),

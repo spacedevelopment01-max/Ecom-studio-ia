@@ -152,7 +152,7 @@ describe("vidéo gratuite avec ses images", () => {
     run("UPDATE assets SET status='rejected' WHERE id=?", b.id);
     const r = await f.envoyer(montage, demande);
     expect(r.status).toBe(409);
-    expect((await r.json()).error).toMatch(/remettez-la/);
+    expect((await r.json()).error).toMatch(/il faut la remettre d'abord/);
   });
 });
 

@@ -5,6 +5,7 @@
  * HTML du message n'est jamais interprété, et un lien ne mène qu'à une adresse web, un e-mail ou un numéro.
  */
 import { Fragment, type ReactNode } from "react";
+import { insecables } from "@/lib/typographie";
 
 const LIEN_SUR = /^(https?:\/\/[^\s"<>]+|mailto:[^\s"<>]+|tel:[+\d ().-]+|\/studio\/[\w/-]*)$/i;
 const MORCEAUX = /(\*\*[^*\n]+\*\*|\[[^\]\n]{1,200}\]\([^)\s]{1,600}\)|https?:\/\/[^\s<>"')\]]+|(?<![\w*])\*[^*\s][^*\n]*\*(?![\w*])|`[^`\n]+`)/g;
@@ -13,9 +14,6 @@ function Lien({ href, children }: { href: string; children: ReactNode }) {
   const dehors = !href.startsWith("/");
   return <a href={href} className="underline decoration-line underline-offset-2 transition hover:decoration-current [overflow-wrap:anywhere]" {...(dehors ? { target: "_blank", rel: "noreferrer nofollow" } : {})}>{children}</a>;
 }
-
-/** La ponctuation française reste collée à son mot : jamais un « ; » ou un « ? » seul au début d'une ligne. */
-export const insecables = (texte: string) => texte.replace(/ (?=[;:!?»%€])/g, "\u00a0").replace(/« /g, "«\u00a0");
 
 /** Une ligne : gras, italique, liens. Un code entre accents graves se lit comme un mot : le client n'a pas à voir de code. */
 export function enLigne(texte: string, cle: string): ReactNode[] {

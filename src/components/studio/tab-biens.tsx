@@ -78,6 +78,16 @@ export default function TabBiens() {
     catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); }
   };
 
+  /** Les biens d'exemple partent aux archives d'un geste ; rien n'est supprimé. */
+  const rangerLesExemples = async (l: Bien[]) => {
+    if (busy) return;
+    setBusy("exemples");
+    try {
+      for (const b of l) await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status: "archived" } });
+      toast("ok", l.length > 1 ? t(`${l.length} exemples archivés : il ne reste que vos biens.`, `${l.length} examples archived: only your own properties remain.`) : t("Exemple archivé : il ne reste que vos biens.", "Example archived: only your own properties remain."));
+    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); reload(); reloadSite(); }
+  };
+
   if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
   const vivants = biens.filter((b) => b.status !== "archived");
   const VUES: [string, string, (b: Bien) => boolean][] = [
@@ -89,7 +99,7 @@ export default function TabBiens() {
   ];
   const filtre = VUES.find((x) => x[0] === vue)?.[2] ?? VUES[0][2];
   const list = biens.filter((b) => filtre(b) && contient([b.ref, b.data.title, b.data.headline, b.data.city, b.data.sector], q));
-  const exemples = vivants.filter((b) => b.data.demo).length;
+  const lesExemples = vivants.filter((b) => b.data.demo), exemples = lesExemples.length;
   const publier = (b: Bien) => (b.missing.length ? setEditing(b) : void setStatus(b, "published"));
 
   return (
@@ -109,7 +119,10 @@ export default function TabBiens() {
           {!!vivants.length && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t("Ajouter un bien", "Add a property")}</Button>}
         </div>
         <OuCaParait genre="biens" theme={project?.theme?.direction === "maison-horizon"} apercu={versionId ? `/preview/${id}/v/${versionId}` : null} demande={t("Ajoute une page avec mes biens sur mon site.", "Add a page with my properties to my site.")} />
-        {exemples > 0 && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm" data-biens-exemples>{exemples > 1 ? t(`${exemples} biens sont des exemples pour vous montrer le résultat. Archivez-les avant de publier votre site.`, `${exemples} properties are examples to show you the result. Archive them before publishing your site.`) : t("Un bien est un exemple pour vous montrer le résultat. Archivez-le avant de publier votre site.", "One property is an example to show you the result. Archive it before publishing your site.")}</p>}
+        {exemples > 0 && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-warn-soft px-3 py-2 text-sm" data-biens-exemples>
+          <p className="min-w-0 flex-1 basis-64">{exemples > 1 ? t(`${exemples} biens sont des exemples, pour vous montrer le résultat. À retirer avant de mettre votre site en ligne.`, `${exemples} properties are examples, to show you the result. Remove them before your site goes live.`) : t("Un bien est un exemple, pour vous montrer le résultat. À retirer avant de mettre votre site en ligne.", "One property is an example, to show you the result. Remove it before your site goes live.")}</p>
+          <Button size="sm" variant="secondary" loading={busy === "exemples"} disabled={!!busy} onClick={() => void rangerLesExemples(lesExemples)}>{exemples > 1 ? t("Archiver les exemples", "Archive the examples") : t("Archiver l'exemple", "Archive the example")}</Button>
+        </div>}
       </Card>
 
       {!vivants.length && !archives ? (

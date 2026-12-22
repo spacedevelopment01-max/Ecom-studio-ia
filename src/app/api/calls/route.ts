@@ -32,7 +32,7 @@ export const POST = handle(async (req: Request) => {
   const b = await body(req, Body);
   const project = ownedProject(user, b.projectId);
   const quote = quoteCall(user.id, project.id);
-  if (!quote.free && !stripeKeys().secret) throw new HttpError(503, L("Le paiement en ligne n'est pas encore activé sur cette installation.", "Online payment is not enabled on this installation yet."));
+  if (!quote.free && !stripeKeys().secret) throw new HttpError(503, L("Le paiement en ligne n'est pas encore ouvert.", "Online payment isn't open yet."));
   const booking = bookSlot(user.id, project.id, b.slotId, { topic: b.topic, phone: b.phone });
   if (booking.free) return ok({ booking: booking.id, confirmed: true });
   try {
