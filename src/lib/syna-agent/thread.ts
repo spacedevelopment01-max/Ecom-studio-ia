@@ -9,6 +9,7 @@ import { threadView } from "./loop";
 import { activeRun, authorizedBudget } from "./store";
 import { authorizeBudgetPct, budgetState, conversationSpentMicro, DEFAULT_BUDGET_PCT } from "./budget";
 import { poserLaProposition } from "./devants";
+import { accueillirLeRetour } from "./cerveau/retour";
 
 export function threadFor(user: User, projectId: string | null, subscriptionKey?: string): string {
   if (projectId) {
@@ -76,6 +77,8 @@ export function openThread(user: User, projectId: string | null, subscriptionKey
   // l'IA ; posé une fois pour un même état des planches, jamais pendant une reprise). Une panne ici n'empêche jamais
   // d'ouvrir le fil.
   if (projectId) { try { poserLaProposition(cid, projectId); } catch { /* le fil s'ouvre quand même */ } }
+  // Il revient après quelques jours : SINA parle la première (éteint tant que le propriétaire n'a pas dit oui).
+  if (projectId) { try { accueillirLeRetour(user, cid, projectId); } catch { /* le fil s'ouvre quand même */ } }
   const view = threadView(user, cid);
   // On ne propose jamais une phrase de l’accueil dans un projet existant.
   const idea = !projectId && !view.projectId && !view.run && !view.messages.some((m) => m.role === "user")

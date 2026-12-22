@@ -59,10 +59,23 @@ export function feteDesMeres(an: number): { mois: number; jour: number } {
 /** La fête des pères en France : le troisième dimanche de juin. */
 export const feteDesPeres = (an: number) => ({ mois: 6, jour: nieme(an, 6, 0, 3) });
 
-/** Les soldes en France : d'hiver le deuxième mercredi de janvier, d'été le dernier mercredi de juin, quatre semaines ; le Black Friday jusqu'au lundi suivant. */
+/**
+ * Les soldes en France métropolitaine, quatre semaines (arrêté du 27 mai 2019) : l'hiver, le deuxième mercredi de janvier,
+ * avancé au premier quand il tombe après le 12 ; l'été, le dernier mercredi de juin, avancé d'une semaine quand il tombe
+ * après le 28. En 2027 : du 6 janvier au 2 février (date officielle lue sur economie.gouv.fr le 22 décembre 2026).
+ * Quelques départements et l'outre-mer ont leurs propres dates.
+ */
+export function soldes(an: number): { hiver: { mois: number; jour: number }; ete: { mois: number; jour: number } } {
+  const h = nieme(an, 1, 3, 2), e = nieme(an, 6, 3, -1);
+  return { hiver: { mois: 1, jour: h > 12 ? h - 7 : h }, ete: { mois: 6, jour: e > 28 ? e - 7 : e } };
+}
+/** Le vendredi noir : le lendemain du quatrième jeudi de novembre. */
+export const vendrediNoir = (an: number) => ({ mois: 11, jour: nieme(an, 11, 4, 4) + 1 });
+
+/** Les soldes d'hiver et d'été, et le vendredi noir jusqu'au lundi suivant. */
 function enSoldes(an: number, mois: number, jour: number): boolean {
-  const n = numero(an, mois, jour);
-  const hiver = numero(an, 1, nieme(an, 1, 3, 2)), ete = numero(an, 6, nieme(an, 6, 3, -1)), bf = numero(an, 11, nieme(an, 11, 4, 4)) + 1;
+  const n = numero(an, mois, jour), s = soldes(an), v = vendrediNoir(an);
+  const hiver = numero(an, s.hiver.mois, s.hiver.jour), ete = numero(an, s.ete.mois, s.ete.jour), bf = numero(an, v.mois, v.jour);
   return (n >= hiver && n < hiver + 28) || (n >= ete && n < ete + 28) || (n >= bf && n <= bf + 3);
 }
 

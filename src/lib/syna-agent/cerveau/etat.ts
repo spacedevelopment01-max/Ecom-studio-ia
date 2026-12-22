@@ -24,13 +24,14 @@ import { lastMessages, type SynaRun } from "../store";
 import type { ToolContext } from "../types";
 import { cahierDuMoment } from "./cahiers";
 import { ouEnEtesVous } from "./etape";
+import { depuisQuand, leMoment, messageDAvant } from "./moment";
 import { enNatif } from "./outils";
 
 /** Les rubriques, dans l'ordre où SINA les lit. */
-export const RUBRIQUES = ["jour", "client", "parcours", "fiche", "projet", "publications", "pieces", "travaux", "budget"] as const;
+export const RUBRIQUES = ["jour", "client", "moment", "parcours", "fiche", "projet", "publications", "pieces", "travaux", "budget"] as const;
 export type Rubrique = (typeof RUBRIQUES)[number];
 export const TITRES: Record<Rubrique, string> = {
-  jour: "# Aujourd'hui", client: "# Ton client", parcours: "# Où vous en êtes", fiche: "", projet: "# Le projet dans le Studio", publications: "# Le plan de ses publications, tel qu'il est écrit",
+  jour: "# Aujourd'hui", client: "# Ton client", moment: "# Ce qui bouge, ce qui arrive", parcours: "# Où vous en êtes", fiche: "", projet: "# Le projet dans le Studio", publications: "# Le plan de ses publications, tel qu'il est écrit",
   pieces: "# Ce qu'il a joint à la conversation", travaux: "# Travaux en cours (leur résultat te reviendra tout seul : rien à relancer, rien à présenter avant)", budget: "# Ton budget de réponses",
 };
 
@@ -65,11 +66,12 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
   const plan = pid ? (() => { try { return planOfProject(pid); } catch { return null; } })() : null;
   const prenom = prenomDuClient({ nomDuCompte: user.name, messagesDuClient: lastMessages(cid, 400).filter((m) => m.role === "user").map((m) => String(m.content?.text ?? "")), nomsDeLEntreprise: [p?.name, p?.brand?.name] })?.prenom;
   const faits = currentStep(j) === 0 && !j.outside && !j.delivery ? (() => { try { return lignesDesFaits(j, faitsDuFil(cid)); } catch { return undefined; } })() : undefined;
-  const pieces = attachmentsOf(cid);
+  const pieces = attachmentsOf(cid), avant = messageDAvant(cid, r.id);
   const travaux = pid ? all<{ label: string | null; type: string; status: string; id: string }>("SELECT id,label,type,status FROM jobs WHERE project_id=? AND status IN ('queued','running','blocked','paused') AND type<>'syna.agent' ORDER BY created_at DESC LIMIT 8", pid) : [];
   const out: Partial<Record<Rubrique, string>> = {
-    jour: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    jour: [new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), depuisQuand(avant)].filter(Boolean).join("\n"),
     client: [prenom ? `Son prénom : ${prenom}.` : "Son prénom n'est pas connu.", plan ? leForfait(plan) : ""].filter(Boolean).join(" "),
+    moment: enNatif(leMoment({ cid, pid, j, depuis: avant })),
     parcours: enNatif(ouEnEtesVous(j, { ...(plan ? { identites: routeCountFor(plan) } : {}), ...(faits ? { faits } : {}), notes: ficheOf(cid).notes, refusDeFinir: propositionOuverte(cid, pid)?.ouverte === false && !repriseEnCours(cid, pid) })),
     fiche: ficheDuFil(cid, pid),
     // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».

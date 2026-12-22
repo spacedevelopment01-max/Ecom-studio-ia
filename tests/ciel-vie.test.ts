@@ -49,8 +49,11 @@ describe("Ciel — les grands moments de l'année", () => {
     expect(momentsDuJour(paris("2027-08-12T23:00:00"))).toContain("perseides");
     expect(momentsDuJour(paris("2027-10-31T21:00:00"))).toContain("halloween");
     expect(momentsDuJour(paris("2027-04-10T12:00:00"))).toContain("printemps");
-    expect(momentsDuJour(paris("2027-01-13T12:00:00"))).toContain("soldes");
-    expect(momentsDuJour(paris("2027-01-12T12:00:00"))).not.toContain("soldes");
+    // Soldes d'hiver 2027 : du mercredi 6 janvier au mardi 2 février (economie.gouv.fr, page du 17 décembre 2026).
+    expect(momentsDuJour(paris("2027-01-06T12:00:00"))).toContain("soldes");
+    expect(momentsDuJour(paris("2027-01-05T12:00:00"))).not.toContain("soldes");
+    expect(momentsDuJour(paris("2027-02-02T12:00:00"))).toContain("soldes");
+    expect(momentsDuJour(paris("2027-02-03T12:00:00"))).not.toContain("soldes");
     expect(momentsDuJour(paris("2026-11-27T12:00:00"))).toContain("soldes");
     expect(momentsDuJour(paris("2027-09-15T12:00:00"))).toEqual([]);
   });
