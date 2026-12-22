@@ -67,6 +67,7 @@ import { execTool } from "../exec-tool";
 import { dressPromo } from "./promo";
 import { safeCamera } from "./melange";
 import { journalCreation, photoRightsAt } from "./journal";
+import { avecMentionObligatoire } from "./ops";
 import { artDirection } from "../art-direction";
 import { adArt } from "../ads-v2/art";
 import { songGrid, songStyleFor } from "../media/song";
@@ -95,7 +96,7 @@ export type VideoRequestV2 = {
   fps?: number;
 };
 
-type Media = { kind: "image" | "video" | "doc"; assetId: string | null; durationS?: number; generated?: boolean; doc?: Clip["source"] };
+type Media = { kind: "image" | "video" | "doc"; assetId: string | null; durationS?: number; generated?: boolean; /** Une personne créée par l'IA se voit sur ce plan. */ personne?: boolean; doc?: Clip["source"] };
 type Budget = { capMicro: number; spentMicro: number };
 
 const hash = (x: unknown) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 16);
@@ -520,7 +521,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
   const memo = shotMemo(p.id, key);
   if (memo?.verdict === "FINAL" && memo.assetId) {
     stats.reused++;
-    return { media: { kind: "video", assetId: memo.assetId, generated: true,durationS:Number(JSON.parse(getAsset(memo.assetId)?.meta??"{}").durationS)||undefined }, outcome: { ...base, verdict: "FINAL", assetId: memo.assetId, reused: true, reason: "plan déjà accepté : réutilisé (aucun coût)" }, characterRef: s.character && startAsset && start ? { assetId: startAsset, data: start } : null };
+    return { media: { kind: "video", assetId: memo.assetId, generated: true,durationS:Number(JSON.parse(getAsset(memo.assetId)?.meta??"{}").durationS)||undefined,personne:s.character||JSON.parse(getAsset(memo.assetId)?.meta??"{}").personneCreee===true }, outcome: { ...base, verdict: "FINAL", assetId: memo.assetId, reused: true, reason: "plan déjà accepté : réutilisé (aucun coût)" }, characterRef: s.character && startAsset && start ? { assetId: startAsset, data: start } : null };
   }
   const capability = VIDEO_CAPABILITIES.find((c) => c.provider === provider && c.model === model);
   const seconds = capability ? shootDuration(capability, s.durationS) : Math.ceil(s.durationS);
@@ -560,7 +561,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
     if(!inspected.durationS || inspected.durationS+.12<s.durationS)error="Plan reçu plus court que la scène demandée : aucun arrêt sur image ajouté.";
     const d = gateShot({ review, error, expectsProduct: s.showsProduct, expectsCharacter: s.character && !!o.characterRef, attempt, peopleAllowed: o.intent.people !== false });
     const g = gateSave({ userId: p.userId, projectId: p.id, jobId: o.ctx?.job.id ?? null, candidateId: `video2:${s.id}` }, d);
-    const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: buf, name: `plan-${s.id}-${s.part}${attempt ? `-essai-${attempt + 1}` : ""}.mp4`, mime: "video/mp4", role: "clip", folderKey: "videos.ads", origin: "generated", sourceAssetId: startAsset ?? null, status: d.verdict === "FINAL" ? "review" : "rejected", meta: {durationS:inspected.durationS, videoV2Shot: { key, shotId: s.id, provider, model, attempt, verdict: d.verdict }, ...g.meta } });
+    const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: buf, name: `plan-${s.id}-${s.part}${attempt ? `-essai-${attempt + 1}` : ""}.mp4`, mime: "video/mp4", role: "clip", folderKey: "videos.ads", origin: "generated", sourceAssetId: startAsset ?? null, status: d.verdict === "FINAL" ? "review" : "rejected", meta: {durationS:inspected.durationS, personneCreee: s.character || review?.personVisible === true, videoV2Shot: { key, shotId: s.id, provider, model, attempt, verdict: d.verdict }, ...g.meta } });
     journalCreation({ projectId: p.id, userId: p.userId, assetId: asset.id, sourceAssetId: startAsset ?? null, provider, model, prompt: shotPrompt(s, o.strategy, o.persona, feedback, o.intent.people !== false) });
     last = { verdict: d.verdict, codes: [...d.fatalCodes, ...d.blockingCodes], reason: [d.reason, d.feedback].filter(Boolean).join(" — "), assetId: asset.id };
     // Aucun essai raté facturé au client (rapport 09, point 10) : le plan refusé passe à la charge du Studio.
@@ -575,7 +576,7 @@ async function resolveShot(o: ResolveInput): Promise<{ media: Media; outcome: Sh
     feedback = d.feedback || review?.issues.join("; ");
   }
   rememberShot(p.id, key, { assetId: last.verdict === "FINAL" ? last.assetId : null, method: s.method, verdict: last.verdict, provider, model, costMicro: spent, attempts: maxAttempts, reason: last.reason });
-  if (last.verdict === "FINAL" && last.assetId) return { media: { kind: "video", assetId: last.assetId, generated: true,durationS:Number(JSON.parse(getAsset(last.assetId)?.meta??"{}").durationS)||undefined }, outcome: { ...base, verdict: "FINAL", assetId: last.assetId, attempts: maxAttempts, costMicro: spent, reason: "plan généré accepté au contrôle", codes: [] }, characterRef: s.character && startAsset && start ? { assetId: startAsset, data: start } : null };
+  if (last.verdict === "FINAL" && last.assetId) return { media: { kind: "video", assetId: last.assetId, generated: true,durationS:Number(JSON.parse(getAsset(last.assetId)?.meta??"{}").durationS)||undefined,personne:s.character||JSON.parse(getAsset(last.assetId)?.meta??"{}").personneCreee===true }, outcome: { ...base, verdict: "FINAL", assetId: last.assetId, attempts: maxAttempts, costMicro: spent, reason: "plan généré accepté au contrôle", codes: [] }, characterRef: s.character && startAsset && start ? { assetId: startAsset, data: start } : null };
   // Mélange (rapport 09, point 2) : le plan animé refusé n'est jamais montré ; le plan sûr (vrai produit en calque) prend
   // sa place. Le parcours où le client a demandé des clips IA pour chaque scène garde son refus clair (aucun substitut).
   if (!o.intent.generation && !s.character) {
@@ -635,7 +636,7 @@ export function clipFor(s0: ShotPlan, m: Media, a: Pick<AssembleInput, "pal" | "
   const base = { id: `c-${s.id}`, shotId: s.id, label, part: s.part, durationS: s.durationS, transitionIn, overlays: [] as Clip["overlays"] };
   if (m.kind === "video" && m.assetId) {
     const dur = m.durationS ?? s.durationS;
-    return { ...base, durationS: Math.min(s.durationS, Math.max(0.8, dur)), source: { kind: "video", assetId: m.assetId, inS: 0, outS: Math.min(dur, s.durationS), muted: !(s.character && !!s.voice) }, overlays: s.onScreen ? overlayText({ ...common, text: s.onScreen, place: s.part === "hook" ? "lower" : "lower" }) : [], generated: !!m.generated };
+    return { ...base, durationS: Math.min(s.durationS, Math.max(0.8, dur)), source: { kind: "video", assetId: m.assetId, inS: 0, outS: Math.min(dur, s.durationS), muted: !(s.character && !!s.voice) }, overlays: s.onScreen ? overlayText({ ...common, text: s.onScreen, place: s.part === "hook" ? "lower" : "lower" }) : [], generated: !!m.generated, ...(m.personne ? { personneCreee: true } : {}) };
   }
   if (m.kind === "image" && m.assetId) return { ...base, source: { kind: "image", assetId: m.assetId, motion: s.camera === "handheld" ? "push_in" : s.camera, crop: null }, overlays: s.onScreen ? overlayText({ ...common, text: s.onScreen, place: "lower" }) : [] };
   // Compositions (calques de l'éditeur publicitaire). Le sujet du plan est une consigne de recherche interne
@@ -793,7 +794,7 @@ function assemble(a: AssembleInput): VideoDocument {
     if (v) doc.audio.voice.push(v);
   }
   enlargeSmallTitles(doc);
-  return doc;
+  return avecMentionObligatoire(doc);
 }
 
 async function recordVoices(p: Project, deps: VideoV2Deps, doc: VideoDocument, jobId: string | null, notes: string[]) {
@@ -910,9 +911,10 @@ export async function regenerateClip(ctx: JobContext | null, projectId: string, 
   const out = await withTrace({ projectId, intent: "CREATE_VIDEO", costCapMicro: budget.capMicro }, () =>
     resolveShot({ p, ctx, deps, s: shot, inv, strategy, intent, budget, stats, persona: intent.kind === "ugc" ? personaSheet(p.id, insight) : null, characterRef: null, notes, pal, typo, size: { w: cur.doc.width, h: cur.doc.height }, safe: cur.doc.safe, insight }),
   );
-  const doc = structuredClone(cur.doc);
+  let doc = structuredClone(cur.doc);
   doc.clips[k] = { ...clipFor(out.replaced ? asSafe(shot, out.replaced, inv) : shot, out.media, { pal, typo, size: { w: doc.width, h: doc.height }, safe: doc.safe, insight, inv, strategy }, k), id: clip.id, overlays: clip.overlays, transitionIn: clip.transitionIn, durationS: clip.durationS };
   doc.meta = { ...doc.meta,retakeCount:(cur.doc.meta.retakeCount??0)+(o.approve?1:0), source: out.media.generated ? "ai" : "user" };
+  doc = avecMentionObligatoire(doc);
   saveVideoVersion(projectId, docKey, doc, { note: `plan ${clip.shotId} remplacé (${out.outcome.reason})` });
   return { doc, outcome: out.outcome, notes };
 }

@@ -124,6 +124,8 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
   const [range, setRange] = useState(() => ({ from: Date.now() - 40 * 86_400_000, to: Date.now() + 120 * 86_400_000 }));
   const { data, reload, error } = useApi<Data>(`/api/projects/${id}/social/v2?from=${range.from}&to=${range.to}`);
   const [open, setOpen] = useState<string | null>(null);
+  // Lien direct vers une publication (?post=…) : une image posée depuis Images ou l'Atelier s'ouvre aussitôt.
+  useEffect(() => { const voulue = new URLSearchParams(window.location.search).get("post"); if (voulue) setOpen(voulue); }, []);
   if (error && !data) return <Empty title={t("Réseaux sociaux indisponibles", "Social unavailable")}>{error}</Empty>;
   if (!data) return <div className="grid place-items-center py-24 text-muted"><Spinner className="size-6" /></div>;
   const c = data.stats.counts;
