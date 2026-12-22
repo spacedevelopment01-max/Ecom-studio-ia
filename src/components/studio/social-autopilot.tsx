@@ -113,7 +113,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
         <div className="flex flex-wrap gap-2">
           {s.paused
             ? <Button size="sm" variant="secondary" icon={<Play className="size-4" />} loading={busy === "resume"} onClick={() => call("resume", { action: "resume_all" }, t("Reprise : chaque publication a été revérifiée.", "Resumed: every post was checked again."))}>{t("Tout reprendre", "Resume all")}</Button>
-            : <Button size="sm" variant="secondary" icon={<Pause className="size-4" />} loading={busy === "pause"} onClick={() => call("pause", { action: "pause_all" }, t("Tout est en pause.", "Everything is paused."))} data-pause-all>{t("Tout mettre en pause", "Pause everything")}</Button>}
+            : (cfg.active || relie) && <Button size="sm" variant="secondary" icon={<Pause className="size-4" />} loading={busy === "pause"} onClick={() => call("pause", { action: "pause_all" }, t("Tout est en pause.", "Everything is paused."))} data-pause-all>{t("Tout mettre en pause", "Pause everything")}</Button>}
           {cfg.active && <Button size="sm" variant="secondary" icon={<Sparkles className="size-4" />} loading={busy === "run"} onClick={() => call("run", { action: "run_now" }, t("Passage terminé.", "Run finished."))} data-run-now>{t("Préparer maintenant (gratuit)", "Prepare now (free)")}</Button>}
         </div>
         {last && <p className="basis-full rounded-xl bg-paper-2 p-3 text-sm" data-run-result>{last.skipped ?? [t(`${last.created} préparée${last.created > 1 ? "s" : ""}`, `${last.created} prepared`), t(`${last.waiting} à relire`, `${last.waiting} to review`), ...(last.approved ? [t(`${last.approved} validée${last.approved > 1 ? "s" : ""}`, `${last.approved} approved`)] : []), ...(relie && last.scheduled ? [t(`${last.scheduled} programmée${last.scheduled > 1 ? "s" : ""}`, `${last.scheduled} scheduled`)] : [])].join(", ") + "."}</p>}
@@ -122,9 +122,9 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
       {!lim && <Card className="p-4 text-sm" data-autopilot-demo>{t("Vous pouvez regarder ces réglages. Pour que le Studio prépare vos publications, il faut un abonnement.", "You can look at these settings. For the Studio to prepare your posts, a subscription is needed.")}</Card>}
 
       <Step n={1} title={t("Votre objectif", "Your goal")}>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2" role="radiogroup">
           {GOALS.map(([g, fr, en, dfr, den]) => (
-            <button key={g} type="button" role="radio" aria-checked={cfg.goal === g} data-goal={g} onClick={() => set("goal", g)} className={cx("grid gap-1 rounded-2xl border p-3 text-left", cfg.goal === g ? "border-ink bg-paper-2" : "border-line hover:border-ink")}>
+            <button key={g} type="button" role="radio" aria-checked={cfg.goal === g} data-goal={g} onClick={() => set("goal", g)} className={cx("grid content-start gap-1 rounded-2xl border p-3 text-left", cfg.goal === g ? "border-ink bg-paper-2" : "border-line hover:border-ink")}>
               <span className="font-medium">{t(fr, en)}</span><span className="text-xs text-muted">{t(dfr, den)}</span>
             </button>
           ))}
@@ -188,7 +188,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
         </div>
         <VisualChoice value={cfg.visual} onChange={(v) => set("visual", v)} ai={data.ai} name="visual-mode-autopilot" />
         {cfg.visual !== "free" && (
-          <label className="grid max-w-sm gap-1 text-sm">{t("Plafond par semaine pour ces visuels (% de ton budget IA du mois)", "Weekly cap for these visuals (% of your monthly AI budget)")}
+          <label className="grid max-w-sm gap-1 text-sm">{t("Plafond par semaine pour ces visuels (% de ton budget IA du mois)", "Weekly cap for these visuals (% of your monthly AI budget)").replace("ton budget", "votre budget")}
             {/* Saisi en % du budget IA (jamais d'euros montrés) ; gardé en interne comme un montant. */}
             <Input type="number" min={0} max={100} step={1} value={budget.base ? Math.round((cfg.paidCapEurWeek * 1e6 * 100) / budget.base) : 0} disabled={!budget.base} onChange={(e) => set("paidCapEurWeek", budget.base ? Math.round(((Math.max(0, Number(e.target.value)) / 100) * budget.base) / 1e4) / 100 : 0)} data-paid-cap />
             <span className="text-xs text-muted">{cfg.paidCapEurWeek > 0 ? t("Le studio ne dépasse jamais ce plafond ; au-delà, les images attendent leur création par l'IA.", "The studio never goes over this cap; beyond it, images wait for their AI creation.") : t("À 0 %, aucune image n'est créée par l'IA : indiquez un pourcentage pour l'autoriser.", "At 0%, no image is created by AI: enter a percentage to allow it.")}</span>
@@ -243,7 +243,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
 
       <Card className="grid gap-3 p-4 sm:p-5" data-week>
         <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><CalendarDays className="size-5" aria-hidden />{t("Votre semaine type", "Your standard week")}</h3>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
           {(preview?.week ?? data.week).map((d) => (
             <div key={d.day} className={cx("grid gap-1 rounded-2xl border border-line p-3", !cfg.weekdays.includes(d.day) && "opacity-40")}>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t(["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"][d.day], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.day])}</p>

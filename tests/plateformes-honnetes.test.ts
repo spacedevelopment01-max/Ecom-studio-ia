@@ -67,7 +67,7 @@ describe("plateformes : mode de livraison honnête", () => {
 
   it("interface : mode calculé par deliveryMode, Shopify « Connecté » seulement avec une connexion active", () => {
     expect(picker).toMatch(/delivery: deliveryMode\(id, connected\)/);
-    expect(boutique).toMatch(/c\.provider === "shopify" && c\.status === "active"/);
-    expect(boutique).toMatch(/platformInfo\(platform, business, t, platform === "shopify" && !!shop\)/);
+    // Les branchements sont mis de côté : l'onglet ne parle plus de connexion, il ne peut donc plus écrire « Connecté ».
+    expect(boutique).not.toMatch(/deliveryMode\([^)]*true\)|deliveryLabel\("connected"|platformInfo\([^()]*, t, /);
   });
 });

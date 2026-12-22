@@ -13,6 +13,9 @@ import { useLang, useT } from "../i18n";
 import { PLANS, type PlanId } from "@/lib/plans";
 
 
+/** Ce que le client lit d'un thème : son style, jamais la façon dont le Studio l'a fabriqué. */
+export const sansCoulisses = (x: string) => x.replace(/,? d'après (?:les|nos|des) [^:,;.]*?(?:maquettes|planches)[^:,;.]*?(?=\s*(?:[:,;.]|$))/gi, "").replace(/,? (?:from|based on|after) (?:the|our) [^:,;.]*?(?:mockups?|boards?|sheets?)[^:,;.]*?(?=\s*(?:[:,;.]|$))/gi, "").replace(/ (?:de la famille E-commerce|of the E-commerce family)/gi, "").replace(/mono-produit/gi, "à un seul produit").trim();
+
 /**
  * Grille des thèmes de référence (catalogue actif depuis le 19 octobre) : aperçu réel, ambiance, combinaison
  * d'en-tête / pied de page, catégorie servie. Sans forfait payant, les thèmes sont verrouillés (le serveur refuse aussi
@@ -54,16 +57,15 @@ export function ThemeGrid({ directions, current, onPick, busy, projectId, sandbo
               <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5 [&>*]:whitespace-nowrap">
                 {on && <Badge tone="signal">{t("Thème actuel", "Current theme")}</Badge>}
                 {retired && <Badge tone="neutral">{t("Retiré du catalogue", "Withdrawn from catalogue")}</Badge>}
-                {reference && !on && <Badge tone="signal">{t("Thème de référence", "Reference theme")}</Badge>}
-                {recommended === d.id && !on && <Badge tone="signal">{t("Recommandé", "Recommended")}</Badge>}
-                {alternatives.has(d.id) && !on && <Badge tone="neutral">{t("Alternative", "Alternative")}</Badge>}
+                {recommended === d.id && !on && <Badge tone="signal">{t("Conseillé", "Recommended")}</Badge>}
+                {alternatives.has(d.id) && !on && <Badge tone="neutral">{t("Convient aussi", "Also a good fit")}</Badge>}
                 {d.plan && <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] backdrop-blur", locked ? "bg-black/70 text-white" : "bg-card/90 text-ink")}>{locked && <Lock className="size-3" aria-hidden />}{PLANS[d.plan].name[lang]}</span>}
                 {d.dark && <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white backdrop-blur"><Moon className="size-3" /> {t("Sombre", "Dark")}</span>}
               </div>
             </div>
             <div className="flex flex-1 flex-col p-4">
               <p className="font-display text-xl font-semibold">{d.name} <span className="serif-i text-base font-normal text-muted">· {d.tagline}</span></p>
-              <p className="mt-1.5 line-clamp-3 text-sm text-ink-2">{d.description}</p>
+              <p className="mt-1.5 line-clamp-3 text-sm text-ink-2">{sansCoulisses(d.description)}</p>
               <ul className="mt-3 flex flex-wrap gap-1.5">
                 {d.chrome.map((c) => <li key={c} className="rounded-full bg-paper-2 px-2.5 py-1 text-[11px] text-ink-2">{c}</li>)}
               </ul>
@@ -127,7 +129,7 @@ export function ThemeGallery({ open, onClose, projectId, directions, current, ca
         setBusy(d.id);
         try {
           await api(`/api/projects/${projectId}/theme/build`, { body: { direction: d.id } });
-          toast("ok", t(`Thème ${d.name} choisi : la boutique se compose avec votre marque, vos textes et vos images. L'éditeur s'ouvre ; l'ancienne version reste restaurable.`, `${d.name} theme chosen: the store is being composed with your brand, copy and images. The editor opens; the previous version can still be restored.`));
+          toast("ok", t(`Thème ${d.name} choisi. Votre site se met en place avec votre marque, vos textes et vos images ; votre version d'avant reste restaurable.`, `${d.name} theme chosen. Your site is being set up with your brand, copy and images; your previous version can still be restored.`));
           setViewing(null);
           onApplied?.(d.id);
           onClose();
@@ -148,41 +150,24 @@ export function ThemeGallery({ open, onClose, projectId, directions, current, ca
   };
   return (
     <Modal open={open} onClose={onClose} title={t("Thèmes", "Themes")} wide>
-      <p className="mb-5 text-sm text-muted">
-        {services
-          ? t(
-              "Les thèmes du catalogue, tous refaits d'après nos maquettes : chacun a sa composition, ses typographies, son en-tête, son pied de page et ses animations, et peut servir à tout type de projet (aucune famille). Ceux de votre forfait sont ouverts ; le studio signale celui qui correspond le mieux à votre activité. « Voir la démo complète » ouvre le site de démonstration entier du thème, avec nos contenus d'exemple ; votre site ne change qu'à « Choisir ce thème ».",
-              "The catalogue themes, all rebuilt from our mockups: each has its own layout, typography, header, footer and animations, and can serve any kind of project (no families). Those included in your plan are open; the studio points out the one that best matches your business. “View the full demo” opens the theme's whole demo website, with our sample content; your site only changes when you click “Choose this theme”.",
-            )
-          : t(
-              "Les thèmes du catalogue, tous refaits d'après nos maquettes : chacun a sa composition, ses typographies, son en-tête, son pied de page et ses animations, et peut servir à tout type de projet (aucune famille). Ceux de votre forfait sont ouverts ; le studio signale celui qui correspond le mieux à votre boutique. « Voir la démo complète » ouvre la boutique de démonstration entière du thème, avec nos produits d'exemple ; votre boutique ne change qu'à « Choisir ce thème ».",
-              "The catalogue themes, all rebuilt from our mockups: each has its own layout, typography, header, footer and animations, and can serve any kind of project (no families). Those included in your plan are open; the studio points out the one that best matches your store. “View the full demo” opens the theme's whole demo store, with our sample products; your store only changes when you click “Choose this theme”.",
-            )}
+      <p className="mb-5 max-w-3xl text-sm text-muted">
+        {t(`Parcourez chaque démonstration en entier, puis choisissez : le thème prend vos couleurs, votre logo et vos ${services ? "prestations" : "produits"}. Rien ne change avant « Choisir ce thème », et votre version d'avant reste restaurable.`, `Browse each full demo, then choose: the theme takes your colours, logo and ${services ? "services" : "products"}. Nothing changes until “Choose this theme”, and your previous version stays restorable.`)}
         {!canApply && t(" Les thèmes s'appliquent une fois la boutique créée (après l'analyse du produit).", " Themes can be applied once the store has been created (after the product analysis).")}
       </p>
       {category && (
         <div className="mb-5 rounded-2xl border border-line bg-paper-2 p-4 text-sm" data-store-kind={category.kind}>
-          <p className="font-semibold">
-            {t("Catégorie du projet : ", "Project category: ")}{storeKindLabel(category.kind, lang)}
-            <span className="ml-2 font-normal text-muted">{category.source === "client" ? t("(confirmée par vous)", "(confirmed by you)") : category.source === "preparation" ? t("(recommandée par la préparation du projet)", "(recommended by the project preparation)") : t("(déduite du projet)", "(inferred from the project)")}</span>
-          </p>
-          <p className="mt-1 text-ink-2">{category.reasons.map((r) => (lang === "en" ? r.en : r.fr)).join(" ")}</p>
+          <p className="font-semibold">{t("Votre projet : ", "Your project: ")}{storeKindLabel(category.kind, lang)}</p>
+          <p className="mt-0.5 text-muted">{t("Ce choix sert seulement à vous conseiller un thème.", "This choice only helps us recommend a theme.")}</p>
           {category.confidence === "ask" && category.question && <p className="mt-2 font-medium">{lang === "en" ? category.question.en : category.question.fr}</p>}
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("Changer la catégorie du projet", "Change the project category")}>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("Changer le type de projet", "Change the project category")}>
             {STORE_KINDS.map((k) => (
               <button key={k} type="button" disabled={kindBusy} aria-pressed={category.kind === k} onClick={() => setKind(k)} className={cx("rounded-full border px-3 py-1 text-sm transition", category.kind === k ? "border-signal bg-signal/10 text-ink" : "border-line bg-card text-ink-2 hover:border-ink/40")}>
                 {storeKindLabel(k, lang)}
               </button>
             ))}
-            {category.source === "client" && <button type="button" disabled={kindBusy} onClick={() => setKind(null)} className="rounded-full px-3 py-1 text-sm text-muted underline">{t("Laisser le studio déduire", "Let the studio infer")}</button>}
+            {category.source === "client" && <button type="button" disabled={kindBusy} onClick={() => setKind(null)} className="rounded-full px-3 py-1 text-sm text-muted underline">{t("Laisser le Studio choisir", "Let the studio infer")}</button>}
           </div>
-          {recommendation && (recommendation.reasons.length > 0 || recommendation.warnings.length > 0) && (
-            <p className="mt-3 text-ink-2">
-              {recommendation.recommended ? t(`Thème recommandé : ${directions.find((d) => d.id === recommendation.recommended)?.name ?? recommendation.recommended}. `, `Recommended theme: ${directions.find((d) => d.id === recommendation.recommended)?.name ?? recommendation.recommended}. `) : ""}
-              {recommendation.reasons.join(" ")} {recommendation.warnings.join(" ")}
-              {recommendation.source === "preparation" ? t(" Source : contrat du parcours amont.", " Source: preparation journey contract.") : recommendation.source === "local" ? t(" Source : règles du studio, sans contrat amont.", " Source: studio rules, without a preparation contract.") : ""}
-            </p>
-          )}
+          {recommendation?.recommended && <p className="mt-3 text-ink-2">{t(`Thème conseillé : ${directions.find((d) => d.id === recommendation.recommended)?.name ?? recommendation.recommended}. Le choix vous revient.`, `Recommended theme: ${directions.find((d) => d.id === recommendation.recommended)?.name ?? recommendation.recommended}. The choice is yours.`)}</p>}
         </div>
       )}
       <ThemeGrid

@@ -148,7 +148,7 @@ export default function TabFichiers() {
         </Card>
         <div className="grid min-w-0 content-start gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-0 flex-1 basis-56"><Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden /><Input type="search" value={q} onChange={(e) => (setQ(e.target.value), setTrash(false), setSel(new Set()))} placeholder={t("Chercher un fichier", "Search a file")} aria-label={t("Chercher un fichier", "Search a file")} className="pl-11" /></div>
+            <div className="relative min-w-0 flex-1 basis-56"><Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden /><Input type="search" value={q} onChange={(e) => (setQ(e.target.value), setTrash(false), setSel(new Set()))} placeholder={t("Chercher un fichier", "Search for a file")} aria-label={t("Chercher un fichier", "Search for a file")} className="pl-11" /></div>
             <Button icon={<Upload className="size-4" />} loading={!!envoi} onClick={() => input.current?.click()} data-importer>{t("Importer", "Upload")}</Button>
             <input ref={input} type="file" multiple className="hidden" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; void importer(l); }} />
           </div>

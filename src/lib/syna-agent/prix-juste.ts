@@ -35,38 +35,51 @@ export type PrixJuste = {
   manque: string[]; reperes: string[];
 };
 
-export function prixJuste(p: Project, d: DonneesDePrix): PrixJuste {
+/** Ce qu'on sait d'une vente, posé une fois : pour le calcul (`prixJuste`) et pour le garder dans Gestion (`prix.garder`). */
+function poser(p: Project, d: DonneesDePrix) {
   const produit = d.produit ? getProduct(p.id, d.produit) : null, prestation = d.prestation ? p.services.services.find((s) => s.key === d.prestation) : undefined;
-  const nom = d.nom?.trim() || produit?.data.title || prestation?.name || "Sa vente";
+  const nom = d.nom?.trim() || produit?.data.title || prestation?.name || "Sa vente", article = d.produit ?? (prestation?.key ? `service:${prestation.key}` : "");
   // Ce qu'il a déjà calculé dans Gestion sert de départ : on ne lui redemande pas ses coûts.
-  const garde = chiffres(p.id).simulations.find((s) => (d.produit && s.valeur.produit === d.produit) || plat(s.valeur.nom) === plat(nom))?.valeur;
-  const franchise = !!lecture(p.id).entreprise.valeur.exemption.trim();
-  const connu = <K extends keyof Hypothese>(k: K, donne: number | undefined, taux = false) => (donne !== undefined ? Math.round(donne * 100) : garde ? (garde[k] as number) : taux && k === "tva" && franchise ? 0 : undefined);
+  const fiche = chiffres(p.id).simulations.find((s) => (article && s.valeur.produit === article) || plat(s.valeur.nom) === plat(nom)), garde = fiche?.valeur;
+  const { factureTva, exemption } = lecture(p.id).entreprise.valeur, sansTva = factureTva === false || !!exemption.trim();
+  const connu = <K extends keyof Hypothese>(k: K, donne: number | undefined, taux = false) => (donne !== undefined ? Math.round(donne * 100) : garde ? (garde[k] as number) : taux && k === "tva" && sansTva ? 0 : undefined);
   const tarif = montantsDe(prestation?.price);
   const prix = d.prix !== undefined ? c(d.prix) : garde?.prix ?? produit?.data.price ?? (tarif.length === 1 ? c(tarif[0]) : undefined);
   const genre = d.prestation || (!d.produit && p.business === "services") ? ("prestation" as const) : ("produit" as const);
 
   const achat = connu("achat", d.achat), emballage = connu("emballage", d.emballage), port = connu("port", d.port), tva = connu("tva", d.tva, true), taxes = connu("taxes", d.cotisations);
-  const temps = d.minutes !== undefined && d.heure !== undefined ? Math.round((d.minutes / 60) * c(d.heure)) : undefined;
+  // Son temps est un coût à part : il se garde tel qu'il le dit, en minutes et en prix de l'heure.
+  const minutes = d.minutes !== undefined ? Math.round(d.minutes) : garde?.minutes || undefined, heure = d.heure !== undefined ? c(d.heure) : garde?.heure || undefined;
+  const temps = minutes !== undefined && heure !== undefined ? Math.round((minutes * heure) / 60) : undefined;
   const charges = connu("charges", d.charges), objectif = connu("objectif", d.objectif), ventes = d.ventes ?? garde?.ventes;
   const h: Hypothese = {
-    ...initial, nom, produit: d.produit ?? "", prix: Math.max(1, prix ?? 1), portFacture: connu("portFacture", d.portFacture) ?? 0, tva: tva ?? 0, remise: 0,
-    achat: achat ?? 0, port: port ?? 0, emballage: emballage ?? 0, autres: (connu("autres", d.autres) ?? 0) + (temps ?? 0), fraisFixes: connu("fraisFixes", d.fraisFixes) ?? 0,
+    ...initial, nom, produit: article, prix: Math.max(1, prix ?? 1), portFacture: connu("portFacture", d.portFacture) ?? 0, tva: tva ?? 0, remise: 0,
+    achat: achat ?? 0, port: port ?? 0, emballage: emballage ?? 0, autres: connu("autres", d.autres) ?? 0, minutes: temps === undefined ? 0 : minutes!, heure: temps === undefined ? 0 : heure!, fraisFixes: connu("fraisFixes", d.fraisFixes) ?? 0,
     commission: connu("commission", d.commission) ?? 0, taxes: taxes ?? 0, publicite: connu("publicite", d.publicite) ?? 0, charges: charges ?? 0, objectif: objectif ?? 0, ventes: Math.max(1, Math.round(ventes ?? 1)),
   };
+  return { nom, fiche, garde, prix, genre, achat, emballage, port, tva, taxes, minutes, heure, temps, charges, objectif, ventes, h };
+}
+/** Le calcul tel qu'il se garde dans Gestion : la fiche déjà gardée pour cet article, sinon une nouvelle. */
+export function hypotheseDe(p: Project, d: DonneesDePrix) {
+  const { h, fiche, prix } = poser(p, d);
+  return { valeur: h, fiche, prix };
+}
+
+export function prixJuste(p: Project, d: DonneesDePrix): PrixJuste {
+  const { nom, garde, prix, genre, achat, emballage, port, tva, taxes, minutes, heure, temps, charges, objectif, ventes, h } = poser(p, d);
   const r = rentabilite(h), remise = Math.round((d.remise ?? 0) * 100), avec = remise ? rentabilite({ ...h, remise }) : null;
 
   const manque: string[] = [];
   if (prix === undefined) manque.push("le prix qu'il en demande, ou celui qu'il imagine");
   if (genre === "produit") {
     if (achat === undefined) manque.push("ce que lui coûte une pièce : matières ou prix d'achat");
-    if (d.minutes === undefined && !garde?.autres) manque.push("s'il la fabrique : le temps passé sur une pièce, et ce que vaut son heure");
+    if (minutes === undefined && !garde?.autres) manque.push("s'il la fabrique : le temps passé sur une pièce, et ce que vaut son heure");
     if (emballage === undefined && port === undefined) manque.push("l'emballage et l'envoi : ce que ça lui coûte, et ce que le client paie pour le port");
   } else {
-    if (d.minutes === undefined && !garde?.autres) manque.push("le temps passé, préparation et trajet compris, et ce que vaut son heure");
+    if (minutes === undefined && !garde?.autres) manque.push("le temps passé, préparation et trajet compris, et ce que vaut son heure");
     if (achat === undefined) manque.push("les produits ou fournitures utilisés à chaque fois");
   }
-  if (d.minutes !== undefined && d.heure === undefined) manque.push("ce que vaut son heure de travail");
+  if (minutes !== undefined && heure === undefined) manque.push("ce que vaut son heure de travail");
   if (tva === undefined) manque.push("s'il facture la TVA, et à quel taux (compté ici : aucune)");
   if (taxes === undefined) manque.push(`ses cotisations (${COTISATIONS_MICRO})`);
   if (charges === undefined || ventes === undefined || objectif === undefined) manque.push("ses charges du mois (loyer, assurance, abonnements), ce qu'il veut se verser, et combien de ventes il fait ou espère par mois");
@@ -77,7 +90,7 @@ export function prixJuste(p: Project, d: DonneesDePrix): PrixJuste {
     nom, genre, partiel,
     parVente: prix === undefined ? null : {
       paieLeClient: e(r.ttc), dontTVA: e(r.tva),
-      couts: ([["achat ou matières", h.achat], ["son temps", temps ?? 0], ["emballage", h.emballage], ["envoi", h.port], ["autres", h.autres - (temps ?? 0)], ["frais fixes par vente", h.fraisFixes], ["commission", r.commission], ["cotisations", r.taxes], ["publicité", h.publicite]] as [string, number][]).filter(([, v]) => v > 0).map(([quoi, v]) => ({ quoi, montant: e(v) })),
+      couts: ([["achat ou matières", h.achat], ["son temps", temps ?? 0], ["emballage", h.emballage], ["envoi", h.port], ["autres", h.autres], ["frais fixes par vente", h.fraisFixes], ["commission", r.commission], ["cotisations", r.taxes], ["publicité", h.publicite]] as [string, number][]).filter(([, v]) => v > 0).map(([quoi, v]) => ({ quoi, montant: e(v) })),
       reste: e(r.marge), surCentEurosHorsTaxe: r.tauxMarge === null ? null : Math.round(r.tauxMarge * 1000) / 10,
       repris: garde ? "ses coûts viennent de Gestion, complétés par ce que tu donnes" : "ce que tu donnes, rien d'autre",
     },
@@ -89,7 +102,7 @@ export function prixJuste(p: Project, d: DonneesDePrix): PrixJuste {
     remise: !avec || prix === undefined ? null : { taux: remise / 100, resteSansRemise: e(r.marge), resteAvecRemise: e(avec.marge), ventesPourGagnerPareil: avec.marge > 0 && r.marge > 0 ? Math.ceil((h.ventes * r.marge) / avec.marge) : null },
     manque,
     reperes: [
-      ...(garde?.autres && temps ? [`Dans Gestion, « autres coûts » vaut déjà ${e(garde.autres)} € : si son temps y est compté, ne le compte pas deux fois.`] : []),
+      ...(garde?.autres && d.minutes !== undefined ? [`Dans Gestion, « autres coûts » vaut ${e(garde.autres)} € : si son temps y était déjà compté, ne le compte pas deux fois.`] : []),
       ...(prix !== undefined && r.marge <= 0 ? ["À ce prix il perd de l'argent à chaque vente : plus il vend, plus il perd."] : []),
       ...(avec && avec.marge <= 0 && r.marge > 0 ? ["Avec cette remise, chaque vente lui coûte de l'argent."] : []),
     ],

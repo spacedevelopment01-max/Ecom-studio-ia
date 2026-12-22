@@ -13,6 +13,7 @@ import { PLATFORMS, platformSpec } from "@/lib/social-v2/platforms";
 import { attemptsOf, confirmUncertain, schedulePosts, unschedule } from "@/lib/social-v2/scheduler";
 import { checkPost } from "@/lib/social-v2/quality";
 import { annulerPubliee, copierPourReseau, marquerPubliee, poserLaMention, prixRelu, remettrePublication, remplacerProduit, retirerPublication } from "@/lib/social-v2/soi-meme";
+import { publicationsHorsAngle } from "@/lib/marketing-strategy";
 import { postViewV2 } from "@/lib/social-v2/view";
 
 export const runtime = "nodejs";
@@ -25,7 +26,7 @@ function view(p: Project, postId: string) {
   const variants = r.group_id
     ? all<any>("SELECT id, network, format, status FROM posts WHERE project_id = ? AND group_id = ? AND id != ? ORDER BY network", p.id, r.group_id, postId).map((x) => ({ id: x.id, network: x.network, label: platformSpec(x.network).label, format: x.format, status: x.status, blocking: checkPost(p, x.id).blocking }))
     : [];
-  return { post: postViewV2(p, r, { gate: true }), attempts: attemptsOf(postId), platform: platformSpec(r.network), variants };
+  return { post: postViewV2(p, r, { gate: true, horsAngle: publicationsHorsAngle(p.id, postId) }), attempts: attemptsOf(postId), platform: platformSpec(r.network), variants };
 }
 
 export const GET = handle(async (_req: Request, ctx: PostCtx) => {

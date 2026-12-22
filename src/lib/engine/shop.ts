@@ -531,7 +531,7 @@ export async function switchDirection(ctx: JobContext | null, projectId: string,
   // Le choix de mise en page ne recolore pas une identité déjà approuvée dans le parcours amont.
   if(REFERENCE_DIRECTIONS.some(d=>d.id===direction)){const p=loadProject(projectId);if(p.brand)(await import("../projects")).saveBrand(projectId,{...p.brand,direction});}
   else if((await import("../preparation/store")).stateOf(projectId)?.stages.brand?.status!=="approved")await adoptDirection(projectId, direction);
-  return buildShop(ctx, projectId, { direction, useAi: false, summary: inBothLangs(() => L(`Direction ${directionById(direction).name} appliquée`, `${directionById(direction).name} direction applied`)) });
+  return buildShop(ctx, projectId, { direction, useAi: false, summary: inBothLangs(() => L(`Thème ${directionById(direction).name} appliqué`, `${directionById(direction).name} theme applied`)) });
 }
 
 export function hasTheme(projectId: string) {

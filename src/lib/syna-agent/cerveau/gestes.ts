@@ -43,6 +43,14 @@ const noterLesVenus = (cid: string, venus: readonly string[], change: { cahier?:
   if (e) noterLEtatDuFil(cid, { venus: [...new Set([...e.venus, ...venus])], ...(change.cahier ? { cahiers: [...new Set([...e.cahiers, change.cahier])] } : {}) });
 };
 
+/** Un geste qui en appelle d'autres (une demande de devis, le devis) : leurs notices arrivent avec son résultat, une seule fois par fil. */
+export function gestesQuiSuivent(ctx: { natif?: boolean; conversationId: string; projectId: string | null }, noms: readonly string[]): { venus?: string[] } {
+  if (!ctx.natif) return {};
+  const venus = venir(ctx.conversationId, ctx.projectId, noms);
+  noterLesVenus(ctx.conversationId, venus);
+  return venus.length ? { venus } : {};
+}
+
 /** Le texte d'un cahier, tel que SINA le lit, avec ce que le Studio n'ouvre pas encore pour ce client. */
 export function texteDuCahier(nom: NomDeCahier, cid: string, projectId: string | null): string {
   const c = cahier(nom), offerts = new Set(outilsOfferts(porteeDuFil(cid, projectId)).map((t) => t.name)), fermes = [...c.outils, ...(c.aussi ?? [])].filter((n) => !offerts.has(n));

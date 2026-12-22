@@ -15,7 +15,8 @@ const view = (projectId: string, s: ProjectSubscription | null) =>
   s
     ? {
         plan: s.plan ?? "creer",
-        billing: s.billing ?? "month",
+        // Une ancienne écriture (« monthly ») vaut le mois : la fenêtre ne doit jamais manquer de prix.
+        billing: (s.billing === "year" ? "year" : "month") as "month" | "year",
         priceCents: s.price_cents,
         status: s.status,
         periodEnd: s.current_period_end,

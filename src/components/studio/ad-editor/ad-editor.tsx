@@ -9,7 +9,7 @@
  * tactile dédiée — canevas plein écran, barre d'outils en bas, panneaux en tiroirs, poignées agrandies, double-tap
  * pour modifier un texte au clavier.
  */
-import { coutProbableTexte } from "@/lib/budget-pct";
+import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
 import { api, Button, cx, Modal, Spinner, useToast } from "../../ui";
@@ -389,7 +389,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         const result=await requestCreativeVersion(body=>api(`/api/projects/${projectId}/campaigns/v2`,{body}),quote=>{
           // Le coût probable seul (26 novembre 2026 : « Il faut arrêter de montrer des plafond aussi haut ça va faire peur aux
           // clients ») : la borne de la demande reste en coulisses, dans sa réservation.
-          return window.confirm(t(`Une nouvelle proposition s’ajoutera sans modifier cette création, avec ${quote.images} ${quote.images > 1 ? "images" : "image"}. Coût probable : ${coutProbableTexte(quote.estimatePct!, "fr").replace("ton budget", "votre budget")}. Continuer ?`,`A new proposal will be added without changing this creative, with ${quote.images} image${quote.images === 1 ? "" : "s"}. Likely cost: ${coutProbableTexte(quote.estimatePct!, "en")}. Continue?`));
+          return window.confirm(t(`Une nouvelle proposition s’ajoutera sans modifier cette création, avec ${quote.images} ${quote.images > 1 ? "images" : "image"}. Coût probable : ${coutProbableTexte(quote.estimatePct!, "fr")}. Continuer ?`,`A new proposal will be added without changing this creative, with ${quote.images} image${quote.images === 1 ? "" : "s"}. Likely cost: ${coutProbableTexte(quote.estimatePct!, "en")}. Continue?`));
         },creativeOperation);
         if(!result)return;
         toast("ok", t("Nouvelle proposition en préparation : elle apparaîtra dans vos créations.", "New proposal in progress: it will appear in your creatives."));

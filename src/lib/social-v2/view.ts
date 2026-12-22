@@ -1,3 +1,4 @@
+import type { HorsAngle } from "../marketing-strategy";
 import {recordedContentStrategy} from '../strategy-consumption';
 /**
  * Vue d'une publication pour l'interface (ancienne ou V2) : statut, réseau, format, médias, pilier, approbation de la
@@ -10,7 +11,7 @@ import { approvalValid } from "./approval";
 import { checkPost } from "./quality";
 import { platformSpec } from "./platforms";
 
-export function postViewV2(p: Project, r: any, o: { gate?: boolean } = {}) {
+export function postViewV2(p: Project, r: any, o: { gate?: boolean; horsAngle?: Map<string, HorsAngle> } = {}) {
   const base = postView(r);
   const g = o.gate ? checkPost(p, r.id) : null;
   return {
@@ -30,6 +31,8 @@ export function postViewV2(p: Project, r: any, o: { gate?: boolean } = {}) {
     codes: g?.codes ?? [],
     /** Les produits dont elle parle, pour remplacer celui qui a été retiré. */
     produits: json<{ items?: { key: string; name: string }[] }>(r.brief ?? "{}", {}).items?.map((x) => ({ key: x.key, name: x.name })) ?? [],
+    /** Validée avant l'angle ou les informations d'aujourd'hui : à confirmer (« Elle convient toujours »). */
+    horsAngle: o.horsAngle?.get(r.id) ?? null,
     /** Publiée par le client lui-même : le geste se reprend. */
     parLeClient: r.status === "published" && !r.remote_id,
     level: platformSpec(r.network).level,

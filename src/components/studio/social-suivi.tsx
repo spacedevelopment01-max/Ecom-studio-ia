@@ -13,7 +13,7 @@ import type { Data, PostV } from "./social-studio";
 
 const JOUR = 86_400_000;
 type Gestes = { onOpen: (id: string) => void; onPublier: (id: string) => void; onGo: (s: string) => void };
-const A_FAIRE = new Set<string>([ETATS.relire.cle, ETATS.corriger.cle, ETATS.completer.cle, ETATS.brouillon.cle, ETATS.idee.cle, ETATS.echec.cle, ETATS.verifier.cle, ETATS.visuel.cle]);
+const A_FAIRE = new Set<string>([ETATS.relire.cle, ETATS.corriger.cle, ETATS.confirmer.cle, ETATS.completer.cle, ETATS.brouillon.cle, ETATS.idee.cle, ETATS.echec.cle, ETATS.verifier.cle, ETATS.visuel.cle]);
 
 function Rangee({ p, e, tz, onOpen, onPublier, coche }: { p: PostV; e: Etat; tz: string; onOpen: (id: string) => void; onPublier: (id: string) => void; coche?: React.ReactNode }) {
   const t = useT(); const { lang } = useLang();

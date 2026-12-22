@@ -117,6 +117,16 @@ describe("vidéo gratuite avec ses images", () => {
     expect(l.w / l.h).toBeCloseTo(1600 / 900, 1);
     expect(l.x).toBeGreaterThanOrEqual(0);
     expect(l.x + l.w).toBeLessThanOrEqual(1080);
+    // Les mots se lisent : fond sombre sous une photo montrée entière, et jamais un mot posé sur elle ni hors de l'écran.
+    expect((doc.clips[1].source as any).doc.background).toMatch(/^#[0-9a-f]{6}$/i);
+    for (const aspect of ["9:16", "4:5", "1:1", "16:9"] as const) {
+      const v = docMontage(loadProject(f.pid), { ...d, aspect, images: d.images.map((x) => ({ ...x, titre: "Un matin calme" })) }, imagesDuMontage(f.pid, d.images.map((x) => x.assetId)));
+      for (const [k, c] of v.clips.entries()) {
+        if (c.source.kind !== "doc") continue;
+        const photo = (c.source as any).doc.layers.find((x: any) => x.assetId === d.images[k].assetId);
+        for (const m of c.overlays) { expect(m.y).toBeGreaterThanOrEqual(photo.y + photo.h); expect(m.y + m.h).toBeLessThanOrEqual(v.height - v.safe.bottom + 2); }
+      }
+    }
     expect(doc.audio.music).toMatchObject({ style: "calm" });
     expect(doc.disclosure).toBeNull();
   });

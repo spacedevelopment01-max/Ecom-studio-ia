@@ -1,3 +1,4 @@
+import { coordonneesDansLeTheme, type Paire } from "./sites/coordonnees-du-theme";
 import {HttpError} from "./auth";
 import {assertSafeThemeContent} from "./theme/content-security";
 import {assertProjectScope} from "./project-security";
@@ -71,6 +72,14 @@ export function loadProject(projectId: string): Project {
 
 /** Offre de services (entreprises de services). */
 export function saveServices(projectId: string, services: ServiceProfile, expectedVersion?:number) {
+  const avant=(()=>{try{return loadProject(projectId).services;}catch{return null;}})();
+  const version=enregistrerServices(projectId,services,expectedVersion);
+  // Téléphone, e-mail, adresse, horaires ou zone changés : le site déjà composé les dit aussi, tout de suite.
+  const paires=(["phone","email","address","hours","area"] as const).filter(k=>avant?.[k]?.trim()&&services[k]?.trim()&&avant[k]!.trim()!==services[k]!.trim()).map(k=>(k==="hours"||k==="area"?[avant![k]!,services[k]!,"entier"]:[avant![k]!,services[k]!]) as Paire);
+  if(avant)try{coordonneesDansLeTheme(projectId,paires,{avant:avant.services,apres:loadProject(projectId).services.services});}catch{/* aucun thème du Studio */}
+  return version;
+}
+function enregistrerServices(projectId: string, services: ServiceProfile, expectedVersion?:number) {
   return tx(()=>{
     const current=loadProject(projectId),version=current.servicesVersion;
     if(expectedVersion!=null&&expectedVersion!==version)throw new HttpError(409,L("Le profil d’activité a changé. Votre brouillon est conservé ; rechargez avant de modifier.","The business profile changed. Your draft is kept; reload before editing."),"services_conflict");

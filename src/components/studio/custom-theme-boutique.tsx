@@ -157,9 +157,9 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Select className="h-9 w-auto min-w-44 max-w-full py-0 text-sm" value={current} onChange={(e) => allerA(e.target.value)} aria-label={t("Page affichée", "Page shown")} data-ct-page>
+        <div className="w-48 max-w-full shrink-0"><Select className="h-9 py-0 text-sm" value={current} onChange={(e) => allerA(e.target.value)} aria-label={t("Page affichée", "Page shown")} data-ct-page>
           {info.pages.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-        </Select>
+        </Select></div>
         <Button size="sm" variant={volet === "sections" && !designe ? "primary" : "secondary"} icon={<Layers className="size-3.5" />} onClick={() => { setDesigne(null); setVolet(volet === "sections" && !designe ? null : "sections"); }} data-ct-sections>{t("Sections", "Sections")}</Button>
         <Button size="sm" variant="secondary" icon={<FileText className="size-3.5" />} onClick={() => setFenetre("pages")} disabled={!etat} data-ct-pages>{t("Pages", "Pages")}</Button>
         <Button size="sm" variant="secondary" icon={<MenuIcon className="size-3.5" />} onClick={() => setFenetre("menu")} disabled={!etat} data-ct-menu>{t("Menu", "Menu")}</Button>

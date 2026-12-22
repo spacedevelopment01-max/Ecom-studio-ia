@@ -24,12 +24,12 @@
         {%- endif -%}
       </div>
       <div class="an-map__access">
-        <h3 class="an-map__access-title">{{ s.access_heading }}</h3>
+        {% if s.hide_empty != true or s.transit != blank or s.car != blank or s.walk != blank or s.parking != blank %}<h3 class="an-map__access-title">{{ s.access_heading }}</h3>{% endif %}
         <ul role="list">
-          <li>{% render 'an-icon', name: 'train' %}<div><strong>{{ s.transit_label }}</strong><span>{{ s.transit | default: s.todo_label }}</span></div></li>
-          <li>{% render 'an-icon', name: 'car' %}<div><strong>{{ s.car_label }}</strong><span>{{ s.car | default: s.todo_label }}</span></div></li>
-          <li>{% render 'an-icon', name: 'walk' %}<div><strong>{{ s.walk_label }}</strong><span>{{ s.walk | default: s.todo_label }}</span></div></li>
-          <li>{% render 'an-icon', name: 'parking' %}<div><strong>{{ s.parking_label }}</strong><span>{{ s.parking | default: s.todo_label }}</span></div></li>
+          {% if s.transit != blank or s.hide_empty != true %}<li>{% render 'an-icon', name: 'train' %}<div><strong>{{ s.transit_label }}</strong><span>{{ s.transit | default: s.todo_label }}</span></div></li>{% endif %}
+          {% if s.car != blank or s.hide_empty != true %}<li>{% render 'an-icon', name: 'car' %}<div><strong>{{ s.car_label }}</strong><span>{{ s.car | default: s.todo_label }}</span></div></li>{% endif %}
+          {% if s.walk != blank or s.hide_empty != true %}<li>{% render 'an-icon', name: 'walk' %}<div><strong>{{ s.walk_label }}</strong><span>{{ s.walk | default: s.todo_label }}</span></div></li>{% endif %}
+          {% if s.parking != blank or s.hide_empty != true %}<li>{% render 'an-icon', name: 'parking' %}<div><strong>{{ s.parking_label }}</strong><span>{{ s.parking | default: s.todo_label }}</span></div></li>{% endif %}
         </ul>
       </div>
     </div>
@@ -49,6 +49,7 @@
     { "type": "text", "id": "load_label", "label": "Bouton d'affichage de la carte", "default": "Afficher la carte" },
     { "type": "text", "id": "illustrative_label", "label": "Mention du plan illustratif", "default": "Plan illustratif" },
     { "type": "text", "id": "access_heading", "label": "Titre des accès", "default": "Accès" },
+    { "type": "checkbox", "id": "hide_empty", "label": "Cacher les accès non renseignés", "default": false },
     { "type": "text", "id": "todo_label", "label": "Mention d'une information manquante", "default": "[À renseigner]" },
     { "type": "text", "id": "transit_label", "label": "Transport : libellé", "default": "En transport" },
     { "type": "text", "id": "transit", "label": "Transport : détail" },
