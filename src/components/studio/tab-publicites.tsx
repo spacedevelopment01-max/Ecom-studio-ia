@@ -166,7 +166,8 @@ function AdsLibrary({ assets, reload }: { assets: AssetView[] | null; reload: ()
   const t = useT();
   const [viewer, setViewer] = useState<AssetView | null>(null);
   const [kind, setKind] = useState<"" | "image" | "video">("");
-  const shown = (assets ?? []).filter((a) => !kind || a.kind === kind);
+  // Ce que le client a écarté reste là, mais après le reste.
+  const shown = (assets ?? []).filter((a) => !kind || a.kind === kind).sort((a, b) => Number(a.status === "rejected") - Number(b.status === "rejected"));
   return (
     <div className="grid gap-4" data-ads-library>
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -70,9 +70,15 @@ export default function TabPrompts() {
     setFilled(false);
     setMissing([]);
     setNom(null);
+    // Le client lit tout de suite sa demande avec son projet, jamais un repère entre accolades (gratuit, sans IA).
+    const tour = ++ouverture.current;
+    api<{ body: string; missing: string[] }>(`/api/projects/${id}/prompt-fill`, { body: { body: p.body }, lang: cl.lang })
+      .then((r) => { if (tour !== ouverture.current) return; setText((x) => (x === p.body ? r.body : x)); setFilled(true); setMissing(r.missing ?? []); })
+      .catch(() => {});
     // Sur un écran étroit, la demande ouverte est sous la liste : on y amène le client.
     requestAnimationFrame(() => { const haut = fiche.current?.getBoundingClientRect().top ?? 0; if (haut < 0 || haut > window.innerHeight * 0.6) fiche.current?.scrollIntoView({ behavior: "smooth", block: "start" }); });
   };
+  const ouverture = useRef(0);
   const fiche = useRef<HTMLDivElement>(null);
   const fill = async () => {
     if (!sel) return;
@@ -94,7 +100,7 @@ export default function TabPrompts() {
     if (!sel) return;
     setBusy(true);
     try {
-      const body = filled ? text : (await api<{ body: string }>(`/api/projects/${id}/prompt-fill`, { body: { body: text }, lang: cl.lang })).body;
+      const body = filled && !text.includes("{{") ? text : (await api<{ body: string }>(`/api/projects/${id}/prompt-fill`, { body: { body: text }, lang: cl.lang })).body;
       offer({ projectId: id, text: body });
       toast("ok", t("Votre demande est écrite dans la conversation : relisez-la, puis envoyez-la.", "Your request is in the conversation: read it over, then send it."));
     } catch (e) {
@@ -213,14 +219,14 @@ export default function TabPrompts() {
               </button>
             </div>
             <Textarea value={text} onChange={(e) => setText(e.target.value)} className="mt-4 min-h-[300px] flex-1 text-sm leading-relaxed" aria-label={t("Texte de la demande", "Request text")} />
-            {filled && <p className="mt-2 text-xs text-ok">{t("Complétée avec vos produits, votre marque et vos images.", "Completed with your products, brand and images.")}</p>}
+            {filled && !text.includes("{{") && <p className="mt-2 text-xs text-ok">{t("Complétée avec vos produits, votre marque et vos images.", "Completed with your products, brand and images.")}</p>}
             {filled && missing.length > 0 && (
               <p className="mt-1 text-xs text-warn">{t("Encore vide dans votre projet (laissé entre crochets) : ", "Still empty in your project (left in brackets): ")}{missing.map((k) => (MISSING_WHERE[k] ? t(MISSING_WHERE[k][0], MISSING_WHERE[k][1]) : k)).join(", ")}.</p>
             )}
             <ContentLangPicker {...cl} className="mt-3" />
             <div className="mt-4 flex flex-wrap gap-2">
               {sina && <Button variant="signal" icon={<ArrowRight className="size-4" />} onClick={envoyer} loading={busy} disabled={busy || !text.trim()} data-demande-sina>{t("Écrire à SINA", "Write to SINA")}</Button>}
-              <Button variant="secondary" icon={<Sparkles className="size-4" />} onClick={fill} disabled={busy || filled}>{t("Compléter avec mon projet", "Complete with my project")}</Button>
+              <Button variant="secondary" icon={<Sparkles className="size-4" />} onClick={fill} disabled={busy || (filled && !text.includes("{{"))}>{t("Compléter avec mon projet", "Complete with my project")}</Button>
               <Button variant="ghost" icon={<Copy className="size-4" />} onClick={copier}>{t("Copier", "Copy")}</Button>
               <Button variant="ghost" icon={<Save className="size-4" />} onClick={() => setNom(sel.mine ? sel.title : `${sel.title} ${t("(ma version)", "(my version)")}`)}>{t("Garder ma version", "Keep my version")}</Button>
               {sel.mine && <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={supprimer}>{t("Supprimer", "Delete")}</Button>}
