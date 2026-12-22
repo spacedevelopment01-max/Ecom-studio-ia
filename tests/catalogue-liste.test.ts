@@ -124,4 +124,13 @@ describe("catalogue : liste, prix groupés", async () => {
     // Rien n'est changé tant que le client n'a rien dit.
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=? AND caption LIKE '%49 €%'", pid)!.n).toBe(1);
   });
+
+  it("trente prix changés d'un coup : le seul encore écrit ailleurs est proposé, et la recherche reste rapide", async () => {
+    const pid = await depart(), l = Array.from({ length: 30 }, (_, i) => createProduct(pid, { title: `Objet ${String.fromCharCode(65 + (i % 26))}${i}`, price: 1000 + i * 100 }));
+    publication(pid, `${l[0].data.title} est à 10 €.`, "draft");
+    changerLesPrix(pid, l.map((p) => ({ id: p.id, version: p.version, prix: p.data.price! + 50 })));
+    const debut = Date.now(), vus = aCorriger(pid);
+    expect(vus.flatMap((x) => x.endroits.filter((e) => e.sur).map((e) => e.extraits[0].apres))).toEqual([`${l[0].data.title} est à 10,50 €.`]);
+    expect(Date.now() - debut).toBeLessThan(4000);
+  });
 });

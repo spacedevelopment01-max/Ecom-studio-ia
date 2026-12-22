@@ -25,8 +25,8 @@ const MEMOIRE_MS = 120 * 86_400_000;
 export function faitsChanges(projectId: string): FaitChange[] {
   const depuis = now() - MEMOIRE_MS;
   return [
-    ...all<FaitChange>("SELECT id,quoi,sujet,ancien,nouveau,changed_at FROM faits_changes WHERE project_id=? AND changed_at>=? AND ignore_le IS NULL ORDER BY changed_at DESC LIMIT 40", projectId, depuis),
-    ...all<FaitChange>("SELECT product_id||':'||version AS id,'prix-produit' AS quoi,product_id AS sujet,CAST(previous AS TEXT) AS ancien,CAST(price AS TEXT) AS nouveau,changed_at FROM syna_price_changes WHERE project_id=? AND changed_at>=? AND ignore_le IS NULL ORDER BY changed_at DESC, version DESC LIMIT 40", projectId, depuis),
+    ...all<FaitChange>("SELECT id,quoi,sujet,ancien,nouveau,changed_at FROM faits_changes WHERE project_id=? AND changed_at>=? AND ignore_le IS NULL ORDER BY changed_at DESC LIMIT 120", projectId, depuis),
+    ...all<FaitChange>("SELECT product_id||':'||version AS id,'prix-produit' AS quoi,product_id AS sujet,CAST(previous AS TEXT) AS ancien,CAST(price AS TEXT) AS nouveau,changed_at FROM syna_price_changes WHERE project_id=? AND changed_at>=? AND ignore_le IS NULL ORDER BY changed_at DESC, version DESC LIMIT 120", projectId, depuis),
   ].sort((a, b) => b.changed_at - a.changed_at);
 }
 

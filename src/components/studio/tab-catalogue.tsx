@@ -252,7 +252,7 @@ function ListeProduits({ nombre, onClose, onDone }: { nombre: number; onClose: (
   return (
     <Modal open onClose={onClose} title={t("Votre liste de produits", "Your product list")} wide>
       <div className="grid gap-5" data-liste-produits>
-        {!essai && <div className="grid gap-3 sm:grid-cols-2">
+        {!essai && <div className="grid items-start gap-3 sm:grid-cols-2">
           <div className="grid content-start gap-2 rounded-2xl border border-line p-4"><p className="font-medium">{t("Exporter", "Export")}</p><p className="text-sm text-muted">{nombre ? t("Un tableau avec tous vos produits, leurs prix et leur stock. Il s'ouvre dans votre tableur.", "A table with all your products, prices and stock. Opens in your spreadsheet.") : t("Un tableau vide avec les bonnes colonnes, à remplir.", "An empty table with the right columns to fill in.")}</p><a className="inline-flex min-h-10 items-center gap-2 text-sm font-medium underline underline-offset-4" href={`/api/projects/${id}/products/liste`} download><Download className="size-4" />{t("Télécharger la liste", "Download the list")}</a></div>
           <div className="grid content-start gap-2 rounded-2xl border border-line p-4"><p className="font-medium">{t("Importer", "Import")}</p><p className="text-sm text-muted">{t("Votre liste corrigée, ou celle de votre boutique Shopify, au format CSV. Vous voyez les changements avant d'accepter.", "Your edited list, or the one from your Shopify store, as CSV. You see the changes before accepting.")}</p><div><Button size="sm" loading={busy} icon={<Upload className="size-4" />} onClick={() => input.current?.click()}>{t("Choisir mon fichier", "Choose my file")}</Button></div></div>
         </div>}
@@ -441,11 +441,11 @@ function ProductEditor({ product, autres, templates, onClose, onSaved }: { produ
         <div className={bloc} data-infos-obligatoires>
           <div><p className="text-sm font-medium">{t("Ce que la fiche doit dire", "What the page must say")}</p><p className="text-sm text-muted">{t("La loi demande ces lignes. Le Studio les ajoute sous la description.", "The law requires these lines. The Studio adds them below the description.")}</p></div>
           <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t("Ce produit se mange ou se boit ?", "Is this food or drink?")}><span className="text-sm">{t("Se mange ou se boit ?", "Food or drink?")}</span>{([[true, t("Oui", "Yes")], [false, t("Non", "No")]] as const).map(([v, l]) => <button key={l} type="button" role="radio" aria-checked={aliment === v} onClick={() => set("alimentaire", v)} className={cx("min-h-9 rounded-full border px-4 text-sm", aliment === v ? "border-ink bg-ink text-paper" : "border-line hover:border-ink")}>{l}</button>)}</div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid items-start gap-3 sm:grid-cols-2">
             <Field label={t("Vendu au poids ou au volume : quantité", "Sold by weight or volume: quantity")} hint={(() => { const q = lireNombre(n.contenance ?? ""), p = centimes("prix"); return q && p ? t(`Le site écrira : ${lignePrixUnite(p, { quantite: q, unite }, d.currency)}`, `The site will write: ${lignePrixUnite(p, { quantite: q, unite }, d.currency)}`) : t("Vide sinon. Le prix au kilo ou au litre se calcule tout seul.", "Leave empty otherwise. The price per kilo or litre is worked out."); })()}><div className="flex gap-2">{champ("contenance", { placeholder: "250", "aria-label": t("Quantité vendue", "Quantity sold") })}<Select className="w-24" aria-label={t("Unité", "Unit")} value={unite} onChange={(e) => setUnite(e.target.value as typeof unite)}>{UNITES.map((u) => <option key={u} value={u}>{u === "l" ? "L" : u}</option>)}</Select></div></Field>
           </div>
           {!aliment && <>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid items-start gap-3 sm:grid-cols-2">
               <Field label={t("Fabricant", "Manufacturer")} hint={t("Vous, si vous le fabriquez.", "You, if you make it.")}><Input value={sec.fabricant} maxLength={160} onChange={(e) => setSec("fabricant", e.target.value)} /></Field>
               <Field label={t("Son courriel", "Its email")}><Input type="email" value={sec.courriel} maxLength={160} onChange={(e) => setSec("courriel", e.target.value)} /></Field>
               <Field label={t("Son adresse postale", "Its postal address")}><Input value={sec.adresse} maxLength={300} onChange={(e) => setSec("adresse", e.target.value)} /></Field>
