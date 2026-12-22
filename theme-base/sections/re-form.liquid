@@ -105,7 +105,8 @@
         {%- endif -%}
         <p class="re-form__status" role="status" aria-live="polite" data-re-status data-kind="{{ kind }}"{% if shop.es_demo %} data-demo{% endif %}>{%- if form.posted_successfully? -%}{{ s.success_message | default: "Merci : votre demande a bien été transmise à l'agence, qui vous recontacte." | escape }}{%- endif -%}</p>
         {%- if form.errors -%}<div class="re-form__error" role="alert">{{ form.errors | default_errors }}</div>{%- endif -%}
-      {%- endform -%}
+      {%- render 'mention-formulaire' -%}
+{%- endform -%}
     </div>
     {%- if s.aside_style == 'info' -%}
     <aside class="re-form-aside re-form-aside--info">

@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { all, json, run } from "../db";
 import { listProducts, type StudioProduct } from "../products/catalog";
+import { avecPrixProuve } from "../products/prix-prouve";
 
 /** Offres de la boutique, saisies par le client (jamais devinées). */
 export const shopOffersSchema = z.object({
@@ -186,7 +187,7 @@ export function buyBlockBrief(f: BuyFeatures): { lines: string[]; allowed: strin
 export function projectBuyFeatures(projectId: string, shipping?: string | null): { product: string; features: BuyFeatures }[] {
   const offers = loadShopOffers(projectId);
   let products: StudioProduct[] = [];
-  try { products = listProducts(projectId); } catch { return []; }
+  try { products = listProducts(projectId).map((x) => avecPrixProuve(projectId, x)); } catch { return []; }
   const catalog = products.map((x) => x.data.title);
   return products.map((x) => ({ product: x.data.title, features: decideBuyFeatures(x, offers, { catalog, freeShippingFrom: freeShippingFrom(shipping), shippingDelay: deliveryFrom(shipping) }) }));
 }

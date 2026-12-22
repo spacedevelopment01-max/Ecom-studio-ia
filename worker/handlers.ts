@@ -1,4 +1,5 @@
 import { jobStrategy, withStrategyScope, strategyStamp } from "../src/lib/strategy-consumption";
+import { avecTextesDuProjet } from "../src/lib/sites/fiche-legale";
 import { HttpError } from "../src/lib/auth";
 import { assertRepairableConversation } from "../src/lib/theme/plan-access";
 import { assertJobEntitlements } from "../src/lib/job-entitlements";
@@ -539,7 +540,7 @@ export const handlers: Record<string, Handler> = {
     // n'est jamais envoyé vers la boutique réelle.
     const checked = await ctx.step("cms-v2-check", async () => {
       const { exportAndRecord } = await import("../src/lib/cms-v2/record");
-      const r = await exportAndRecord({ id: projectId, userId: ctx.job.user_id }, { spec: withStudioProducts(cur.spec, projectId), number: cur.version.number, id: cur.version.id }, "shopify", contentLang() === "en" ? "en" : "fr", { jobId: ctx.job.id });
+      const r = await exportAndRecord({ id: projectId, userId: ctx.job.user_id }, { spec: withStudioProducts(avecTextesDuProjet(projectId, cur.spec), projectId), number: cur.version.number, id: cur.version.id }, "shopify", contentLang() === "en" ? "en" : "fr", { jobId: ctx.job.id });
       return { verdict: r.verdict, message: r.message, issues: r.issues };
     });
     if (checked.verdict === "REJECTED") throw new PermanentError(`${L("Envoi bloqué par le contrôle de l'export Shopify : ", "Sending blocked by the Shopify export check: ")}${checked.message}`);
@@ -558,7 +559,7 @@ export const handlers: Record<string, Handler> = {
     if (parts.includes("pages")) out.pages = await ctx.step("pages", async () => (ctx.progress(0.5, L("Création des pages", "Creating the pages")), pushPages(c, cur.spec)));
     // Les menus du site et les pages légales de Shopify (une page légale avec un trou attend, elle n'est jamais envoyée).
     if (parts.includes("pages")) out.menus = await ctx.step("menus", async () => pushMenus(c, cur.spec));
-    if (parts.includes("pages")) out.policies = await ctx.step("policies", async () => pushPolicies(c, cur.spec));
+    if (parts.includes("pages")) out.policies = await ctx.step("policies", async () => pushPolicies(c, avecTextesDuProjet(projectId, cur.spec)));
     if (parts.includes("theme")) out.theme = await ctx.step("theme", async () => (ctx.progress(0.8, L("Installation du thème (non publié)", "Installing the theme (unpublished)")), pushTheme(c, projectId, cur.version.id, cur.spec.name)));
     // SEO des fiches : envoyé / accepté / refusé / inconnu, jamais présenté comme vérifié.
     const seo = out.product ? seoSummary((out.product as { seo: Record<string, SeoPushResult> }).seo) : null;

@@ -45,7 +45,7 @@ export type ExportInput = {
   /** Mentions vraies à dire près du prix (indice de réparabilité, paiement en plusieurs fois), confirmées par le client. */
   priceNotes?: string[];
   /** Coordonnées, horaires et zone du client : écrits tels quels dans les pages (téléphone, adresse, plan). */
-  site?: Pick<TenueSite, "phone" | "address" | "hours" | "area"> & Partial<Pick<TenueSite, "addressDiscreet">> & Partial<Pick<TenueSite, "biens" | "carte" | "vitrine">>;
+  site?: Pick<TenueSite, "phone" | "address" | "hours" | "area"> & Partial<Pick<TenueSite, "addressDiscreet">> & Partial<Pick<TenueSite, "biens" | "carte" | "vitrine" | "legal" | "nom">>;
   /** Extension du fichier d'un média de la bibliothèque (« jpg », « png »), ou null s'il n'existe plus. */
   assetExt: (assetId: string) => string | null;
   /** Texte de bouton ou de lien → clé de page (les liens écrits pour la marque, comme dans l'aperçu). */
@@ -232,7 +232,8 @@ function links(c: Ctx, html: string, where: string): string {
 function missing(c: Ctx, html: string, where: string): string {
   const found = [...html.matchAll(/\[À compléter(?:\s*:\s*([^\]<]{1,80}))?\]/g)].map((m) => (m[1] ?? "une information").trim());
   if (!found.length) return html;
-  if (!c.input.dropMissing) { c.problems.push({ level: "bloquant", text: `${where} : à compléter : ${[...new Set(found)].join(", ")}` }); return html; }
+  // Une mention légale ne se retire jamais faute d'information : elle attend le client (écart 4).
+  if (!c.input.dropMissing || /class="tn tn-legal/.test(html)) { c.problems.push({ level: "bloquant", text: `${where} : à compléter : ${[...new Set(found)].join(", ")}` }); return html; }
   c.problems.push({ level: "à savoir", text: `${where} : retiré faute d'information : ${[...new Set(found)].join(", ")}` });
   // D'abord la seule ligne qui porte l'information (entre deux retours à la ligne) : la phrase d'à côté reste.
   let out = html.replace(/<br\s*\/?>[^<]*\[À compléter[^\]]*\][^<]*/g, "").replace(/(>)[^<>]*\[À compléter[^\]]*\][^<]*<br\s*\/?>/g, "$1");

@@ -3,6 +3,7 @@
  * l'aperçu, l'export et la publication du site hébergé ; le thème enregistré n'est jamais modifié, et un projet sans
  * contenu métier est rendu exactement comme avant.
  */
+import { avecTextesDuProjet } from "../sites/fiche-legale";
 import { withBiens } from "../biens";
 import type { ThemeSpec } from "../theme/spec";
 import { withCarte } from "./carte";
@@ -24,5 +25,6 @@ export function managedSections(spec: ThemeSpec, projectId: string): Map<string,
 }
 
 export function withContenus(spec: ThemeSpec, projectId: string, opts: { bien?: string | null; plat?: string | null; realisation?: string | null } = {}): ThemeSpec {
-  return withRealisations(withCarte(withBiens(spec, projectId, { preview: opts.bien ?? null }), projectId, { preview: opts.plat ?? null }), projectId, { preview: opts.realisation ?? null });
+  // Textes et liens obligatoires (sites/fiche-legale.ts) : la fiche de l'entreprise du moment, jamais une copie ancienne.
+  return avecTextesDuProjet(projectId, withRealisations(withCarte(withBiens(spec, projectId, { preview: opts.bien ?? null }), projectId, { preview: opts.plat ?? null }), projectId, { preview: opts.realisation ?? null }));
 }

@@ -8,6 +8,8 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
  * La version créée n'est PAS activée : le thème sur mesure reste celui que le client voit dans l'onglet Boutique.
  */
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
+import { avecResiliation } from "../../sites/resiliation";
+import { ficheLegale } from "../../sites/fiche-legale";
 import { prixBarresSansPreuve } from "../prix-anterieur";
 import { loadShopOffers, type ShopOffers } from "../product-features";
 import { companyOf } from "../activity";
@@ -83,7 +85,7 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
     priceNotes: priceNotes(projectId), titleWeight: titleWeight(p.brand?.fonts?.heading, t.tenue?.titres),
     site: { phone: p.services?.phone || company.phone || null, address: company.addressDiscreet === true ? null : p.services?.address || company.address || null, addressDiscreet: company.addressDiscreet === true, hours: p.services?.hours || null, area: p.services?.area || null,
       // Métiers : les vrais biens publiés et la vraie carte du client partent avec le site (jamais une ligne d'exemple).
-      ...tenueMetiers(projectId),
+      ...tenueMetiers(projectId), legal: ficheLegale(projectId), nom: p.brand?.name || p.name,
       // Vente directe : ce que le catalogue sait de plus (genre, prix de comparaison, « dès », versions).
       vitrine: tenueVitrine(projectId) },
     assetExt: (id) => { const a = getAsset(id); return a && a.project_id === projectId ? EXT[a.mime] ?? null : null; },
@@ -100,7 +102,7 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   if (remises?.source === "preuve" && !remises.ok) problems.push({ level: "à savoir", text: `Remises : ${remises.pourquoi} Aucun prix de lot ni de pack ne part tant que la boutique ne les tient pas.` });
   // « Renoncer au contrat ici » dans chaque pied de page de la boutique (directive 2023/2673) : la page et l'accusé daté
   // sont portés par le Studio, la boutique seule ne peut pas les envoyer.
-  if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecRetractation(s.liquid, retractationUrl(projectId));
+  if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecResiliation(avecRetractation(s.liquid, retractationUrl(projectId)), projectId);
   for (const s of Object.values(out.spec.customSections)) { const why = validateCustomSection(s.liquid); if (why) problems.push({ level: "bloquant", text: `section « ${s.name} » refusée par le contrôle du Studio : ${why}` }); }
   for (const why of validateSpec(out.spec)) problems.push({ level: "bloquant", text: `thème : ${why}` });
   return { ...out, problems };

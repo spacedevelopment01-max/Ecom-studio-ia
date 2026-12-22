@@ -18,6 +18,7 @@
  *    de ces deux rubriques (« tenueMetiers », en bas du fichier) touche à la base ; tout le reste est pur.
  */
 import { avecPrixProuve, preuvesDesPrix } from "../prix-anterieur";
+import { avecPhraseDesFormulaires, avecTextesLegauxCt, type ContexteLegal } from "../../sites/textes-legaux";
 import { withStructuredInfos } from "./theme";
 import { coupe, markMissing, repere, type TenuePrestation, type TenueProduct } from "./tenue";
 import { assetUrl } from "../../library";
@@ -54,6 +55,8 @@ export type TenueSite = {
   live?: boolean;
   /** Vente directe (module « vente ») : genre et prix de comparaison des produits, offre réelle, avis d'une vraie source, macaron. */
   vitrine?: TenueVitrine;
+  /** Fiche légale de l'entreprise : mentions, conditions, retours, phrase des formulaires (sites/textes-legaux.ts). */
+  legal?: ContexteLegal | null; nom?: string | null;
 };
 
 // ---------------------------------------------------------------- coordonnées, horaires, zone, plan
@@ -685,7 +688,7 @@ export function offreActive(o: TenueVitrine["offre"], now = Date.now()): o is No
 const avisReels = (d: TenueSite): TenueAvisVente[] => (d.vitrine?.avis?.liste ?? []).filter((a) => a.text?.trim() && a.name?.trim());
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("fr-FR") === b.trim().toLocaleLowerCase("fr-FR");
 const signature = (a: TenueAvisVente, avecNote = true) => [a.date ? esc(dateFr(a.date)) : "", avecNote && valid(a.rating) ? `Note donnée : ${note(a.rating)}/5` : ""].filter(Boolean).join(" · ");
-const sourceLine = (d: TenueSite) => { const s = clean(d.vitrine?.avis?.source, 80); return s ? `Avis recueillis par ${esc(s)}${d.vitrine?.avis?.verifies ? ", qui vérifie les achats" : ""}. Ils sont repris tels qu'ils ont été écrits.` : null; };
+const sourceLine = (d: TenueSite, ordre: string) => { const s = clean(d.vitrine?.avis?.source, 80); return s ? `Avis recueillis par ${esc(s)}${d.vitrine?.avis?.verifies ? ", qui vérifie les achats" : ""}. ${d.vitrine?.avis?.verifies ? "Ils sont repris tels qu'ils ont été écrits." : "Ces avis ne sont pas contrôlés."} ${ordre} Aucun avantage n'est donné en échange.` : null; };
 
 /**
  * Bandeau à plusieurs messages : la livraison et les retours du client, son offre réelle (si sa date de fin n'est pas
@@ -807,7 +810,7 @@ export function withVenteTemoignages(html: string, d: TenueSite): string {
     const top = reels.filter((a) => a !== reserve).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 3);
     out = out.replace(/(<ul class="tn-v-avis-l">)[\s\S]*?(<\/ul>)/, `$1${top.map(line).join("")}$2`)
       .replace(/<div class="tn-v-nuance">(<b>[\s\S]*?<\/b>)[\s\S]*?<\/div>/, (_m, title: string) => (reserve ? `<div class="tn-v-nuance">${title}<blockquote>${esc(reserve.text.trim())}</blockquote><span>${[esc(reserve.name.trim()), signature(reserve)].filter(Boolean).join(" · ")}</span></div>` : ""));
-    const src = sourceLine(d);
+    const src = sourceLine(d, "Les mieux notés d'abord.");
     if (src) out = out.replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, `$1${src}$2`);
   } else {
     out = out.replace(/(<ul class="tn-v-avis-l">)([\s\S]*?)(<\/ul>)/, (_m, a: string, lines: string, b: string) => `${a}${(lines.match(/<li>[\s\S]*?<\/li>/g) ?? []).filter((li) => !manque(/<blockquote>([\s\S]*?)<\/blockquote>/.exec(li)?.[1] ?? "[À compléter")).map((li) => li.replace(/<(b|span)>(?:(?!<\/\1>)[\s\S])*?(?:\[À compléter|<mark class="tn-manque">)[\s\S]*?<\/\1>/g, "")).join("")}${b}`)
@@ -840,7 +843,7 @@ export function withVenteAvisPage(html: string, d: TenueSite): string {
   };
   return html.replace(/<div class="tn-v-resume">[\s\S]*?<\/ul><\/div>/, resume)
     .replace(/(<ul class="tn-v-avis-l" data-tn-avis-liste>)[\s\S]*?(<\/ul>)/, `$1${reels.map(line).join("")}$2`)
-    .replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, (_m, a: string, b: string) => `${a}${sourceLine(d) ?? "[À compléter : d'où viennent ces avis]"}${b}`);
+    .replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, (_m, a: string, b: string) => `${a}${sourceLine(d, "Du plus récent au plus ancien.") ?? "[À compléter : d'où viennent ces avis]"}${b}`);
 }
 
 /**
@@ -958,6 +961,7 @@ export function withTenueSite(html: string, d: TenueSite, built?: string | null)
   out = withTenueRdvSteps(out, d.prestations ?? [], d.equipe ?? []);
   out = withTenueCart(out, d);
   out = withTenue404(out, d, built);
+  if (d.legal) out = markMissing(avecPhraseDesFormulaires(avecTextesLegauxCt(out, d.legal), d.legal, d.nom));
   out = withTenueLegal(out, built);
   out = withTenueSearch(out, d);
   out = withTenueResultats(out, d);

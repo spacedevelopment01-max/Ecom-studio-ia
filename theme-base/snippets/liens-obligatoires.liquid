@@ -1,0 +1,10 @@
+{%- comment -%}
+  Liens que la loi demande sur chaque page d'une boutique : « Renoncer au contrat ici » et, si elle vend un abonnement,
+  « Résilier votre contrat ». Les adresses sont posées par le Studio (réglages du thème › Liens obligatoires).
+{%- endcomment -%}
+{%- if settings.withdrawal_url != blank or settings.cancel_url != blank -%}
+  <nav class="es-lois" aria-label="{{ 'legal_links.label' | t }}" style="display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center;padding:14px 16px;font-size:14px;line-height:1.5;background:var(--c-bg);color:var(--c-text)">
+    {%- if settings.withdrawal_url != blank -%}<a href="{{ settings.withdrawal_url }}" rel="nofollow" style="color:inherit;text-decoration:underline;text-underline-offset:3px" data-tn-retractation>{{ 'legal_links.withdrawal' | t }}</a>{%- endif -%}
+    {%- if settings.cancel_url != blank -%}<a href="{{ settings.cancel_url }}" rel="nofollow" style="color:inherit;text-decoration:underline;text-underline-offset:3px">{{ 'legal_links.cancel' | t }}</a>{%- endif -%}
+  </nav>
+{%- endif -%}

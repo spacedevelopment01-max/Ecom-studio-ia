@@ -18,6 +18,7 @@ import { all, id as newId, json, now, one, run, tx } from "../db";
 import { L } from "../i18n-server";
 import { slugify } from "../blog-html";
 import { currentTheme } from "../projects";
+import { avecPrixProuve } from "./prix-prouve";
 import { storeProducts, type StoreCollection, type StoreProduct, type ThemeSpec } from "../theme/spec";
 import { neutralProductTemplate } from "../theme/product-content";
 import { galleryAssets } from "./gallery-store";
@@ -294,6 +295,8 @@ export function toStoreProduct(p: StudioProduct, base?: StoreProduct): { product
   const gallery = p.projectId ? galleryAssets(p.projectId, p.id) : null;
   if (gallery) for (const aid of gallery.assets) { const f = productFileName({ assetId: aid }); files[f] = aid; if (!images.includes(f)) images.push(f); }
   const fileOf = (aid: string | null) => { if (!aid) return undefined; const img = d.images.find((i) => i.assetId === aid); const f = img ? productFileName(img) : productFileName({ assetId: aid }); files[f] = aid; return f; };
+  // Aucun prix barré sans la preuve des 30 jours, même dans un fichier exporté (écart 11).
+  const barre = p.projectId ? avecPrixProuve(p.projectId, p).data.compareAt : d.compareAt;
   const variants = p.variants.length ? p.variants : [{ ...variantSchema.parse({}), id: "", productId: p.id, position: 0, version: 1, updatedAt: 0 }];
   return {
     files,
@@ -301,7 +304,7 @@ export function toStoreProduct(p: StudioProduct, base?: StoreProduct): { product
       ...(base ?? {}),
       contentTarget: d.contentTarget ?? base?.contentTarget,
       title: d.title, handle: p.handle, vendor: d.vendor, description_html: d.description_html,
-      price: d.price ?? variants[0].price ?? null, compare_at_price: d.compareAt, currency: d.currency,
+      price: d.price ?? variants[0].price ?? null, compare_at_price: barre, currency: d.currency,
       options: d.options.map((o) => o.name),
       variants: variants.map((v) => ({
         title: v.options.length ? v.options.join(" / ") : "Default Title", options: v.options, price: v.price ?? d.price,

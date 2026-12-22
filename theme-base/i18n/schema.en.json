@@ -6591,5 +6591,12 @@
   "Vérifiez les champs suivants :": "Check the following fields:",
   "[n] exemples affichés": "[n] examples shown",
   "À préciser selon le fonctionnement réel du site.": "To be specified according to how the site actually works.",
-  "À renseigner :": "To be completed:"
+  "À renseigner :": "To be completed:",
+  "Liens obligatoires": "Required links",
+  "Page pour renoncer à un achat": "Page to withdraw from a purchase",
+  "Posée par le Studio : le lien se montre en bas de chaque page.": "Set by the Studio: the link shows at the bottom of every page.",
+  "Page pour résilier un abonnement": "Page to cancel a subscription",
+  "Seulement si la boutique vend un abonnement.": "Only if the store sells a subscription.",
+  "Phrase sous les formulaires": "Sentence under forms",
+  "À quoi servent les informations données et comment les effacer.": "What the information is used for and how to erase it."
 }

@@ -26,6 +26,7 @@
  *    ne rejoue jamais le réassort ; le stock de la boutique est repris et le rapport demande de le vérifier.
  *  - Une boutique n'est enregistrée qu'après un essai réussi de ses accès (aucune erreur réseau ou 5xx absorbée).
  */
+import { avecPrixProuve } from "./prix-prouve";
 import { createHash } from "node:crypto";
 import { all, id as newId, json, now, one, run, tx } from "../db";
 import { decrypt, encrypt } from "../secrets";
@@ -199,7 +200,8 @@ export async function syncProducts(projectId: string, conn: StoreConnector, opts
 
 async function syncProductsNow(projectId: string, conn: StoreConnector, opts: { productIds?: string[]; imageUrl?: ImageUrl }, renew: () => void): Promise<SyncReport> {
   const imageUrl = opts.imageUrl ?? defaultImageUrl;
-  const products = listProducts(projectId).filter((p) => !opts.productIds || opts.productIds.includes(p.id));
+  // Un prix barré ne part vers la boutique qu'avec la preuve du prix le plus bas des 30 jours (écart 11).
+  const products = listProducts(projectId).filter((p) => !opts.productIds || opts.productIds.includes(p.id)).map((p) => avecPrixProuve(projectId, p));
   let remoteList: RemoteProduct[] | null = null;
   const remotes = async () => (remoteList ??= await conn.list());
   const lines: SyncLine[] = [];

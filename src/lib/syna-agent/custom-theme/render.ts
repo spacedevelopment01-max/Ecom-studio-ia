@@ -5,6 +5,8 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
  * vraies données de son produit. Dans le Studio, un outil permet au client de DÉSIGNER un élément (titre, texte, bouton,
  * image, section) : SINA reçoit sa désignation et ne modifie que lui. Gratuit, sans IA.
  */
+import { ficheLegale } from "../../sites/fiche-legale";
+import { avecResiliation } from "../../sites/resiliation";
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
 import fs from "node:fs";
 import path from "node:path";
@@ -490,7 +492,8 @@ export function tenueSite(p: Pick<Project, "id"> & { services?: Project["service
   const families = shop ? names.map((name) => { const inside = products.filter((x) => (x.families ?? []).includes(name)); return { name, to: `${shop}:${name}`, image: inside.find((x) => x.image)?.image ?? null, products: inside.map((x) => x.title) }; }) : [];
   // Articles du journal : ceux qui sont prêts ou publiés (un brouillon n'est pas montré), nettoyés à la lecture.
   const articles = (() => { try { return all<{ title: string; excerpt: string; tags: string; cover_asset_id: string | null; body_html: string }>("SELECT title, excerpt, tags, cover_asset_id, body_html FROM blog_articles WHERE project_id = ? AND deleted_at IS NULL AND status != 'draft' ORDER BY updated_at DESC LIMIT 12", p.id).map((r) => ({ title: r.title, excerpt: r.excerpt, tag: ((() => { try { return (JSON.parse(r.tags || "[]") as string[])[0]; } catch { return null; } })()) ?? null, image: r.cover_asset_id ? assetUrl({ id: r.cover_asset_id }) : null, bodyHtml: sanitizeBlogHtml(r.body_html) })); } catch { return []; } })();
-  return { phone: sv?.phone || co.phone || null, address: co.addressDiscreet === true ? null : sv?.address || co.address || null, addressDiscreet: co.addressDiscreet === true, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
+  const legal = (() => { try { return ficheLegale(p.id); } catch { return null; } })(), nom = (() => { try { const q = loadProject(p.id); return q.brand?.name || q.name; } catch { return null; } })();
+  return { legal, nom, phone: sv?.phone || co.phone || null, address: co.addressDiscreet === true ? null : sv?.address || co.address || null, addressDiscreet: co.addressDiscreet === true, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
 }
 /** Le catalogue vu par le menu : repère, nom et familles de chaque produit. */
 export const menuProducts = (projectId: string): MenuProduct[] => { try { return listProducts(projectId).map((p) => ({ handle: p.handle, title: p.data.title, categories: p.data.categories })); } catch { return []; } };
@@ -596,7 +599,7 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   const title = o.title ?? `${name} — thème sur mesure`;
   const n = o.nonce ? ` nonce="${esc(o.nonce)}"` : "";
   // « Renoncer au contrat ici » dans chaque pied de page d'une boutique (directive 2023/2673 ; page et accusé portés par le Studio).
-  const retractation = (html: string) => (p.business === "services" ? html : avecRetractation(html, retractationUrl(p.id)));
+  const retractation = (html: string) => (p.business === "services" ? html : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id));
   return retractation(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><base href="/sections/"><title>${esc(title)}</title>
 ${lib.fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`).join("")}
 <link rel="stylesheet" href="/sections/library.css">

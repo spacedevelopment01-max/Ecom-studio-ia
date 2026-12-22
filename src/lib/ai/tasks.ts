@@ -348,7 +348,8 @@ const RISKY: Risk[] = [
   [/\bvegan\b|\bvégan/i, { fr: "vegan", en: "vegan" }],
   [/cliniquement|dermatologiquement|testé sous contrôle|clinically|dermatologically|dermatologist[- ]tested/i, { fr: "test clinique", en: "clinical testing" }],
   [/hypoallerg/i, { fr: "hypoallergénique", en: "hypoallergenic" }],
-  [/\bgaranti(e|s)?\b|\bguarantee[sd]?\b|\bwarrant(y|ies)\b/i, { fr: "garantie", en: "guarantee" }],
+  // Écart 10 : les garanties que la loi donne (conformité, vices cachés) ne sont pas une promesse inventée.
+  [/\bgaranti(e|s)?\b(?!\s+(?:légales?|de conformité|des vices cachés|contre les vices cachés))|\bguarantee[sd]?\b|\bwarrant(y|ies)\b/i, { fr: "garantie", en: "guarantee" }],
   [/n°\s?1|numéro 1|leader|#\s?1\b|number one/i, { fr: "classement", en: "ranking" }],
   // « changer d'avis », « à mon avis », « ton avis » ne sont pas des avis de clients (essai réel du 17 novembre 2026 : « quatorze jours pour changer d'avis » signalé comme un avis inventé).
   [/(?<!\b(?:chang\p{L}* d['’]|mon |ton |votre |son |notre |leur |d['’]un |du même ))\bavis\b|★|étoiles?\b|clients? satisfaits?|\breviews?\b|\bstars?\b|satisfied customers?|happy customers?/iu, { fr: "avis ou notes", en: "reviews or ratings" }],
