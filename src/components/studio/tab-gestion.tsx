@@ -1,14 +1,18 @@
 "use client";
 import { useRef, useState } from "react";
-import { Calculator, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
+import { Calculator, Inbox, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
 import { Button, Spinner, useApi, api, useToast, cx } from "../ui";
 import { useProject } from "./project-context";
 import { useT } from "../i18n";
-import type { Action, Gestion } from "@/lib/gestion/modele";
+import type { Action, Brouillon, Fiche, Gestion } from "@/lib/gestion/modele";
 import Marges from "./gestion/marges";
 import Contacts from "./gestion/contacts";
 import Documents from "./gestion/documents";
+import { preparer } from "./gestion/edition";
+import FicheEntreprise from "./gestion/entreprise";
+import { SitePublication } from "./site-publication";
 
+const RUBRIQUES = ["marges", "demandes", "clients", "documents", "entreprise"];
 export default function TabGestion() {
   const { id } = useProject();
   return <GestionProjet key={id} id={id} />;
@@ -20,14 +24,25 @@ function GestionProjet({ id }: { id: string }) {
     { data: g, reload, error } = useApi<Gestion>(url);
   const [busy, setBusy] = useState(false),
     lock = useRef(false);
-  const [onglet, choisir] = useState("marges");
-  const [visites, ouvrir] = useState(["marges"]);
+  const { data: projet } = useProject();
+  // Une entreprise de services commence par ses devis, une boutique par ses marges ; un lien peut ouvrir une rubrique.
+  const [onglet, choisir] = useState(() => {
+    const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("vue");
+    return v && RUBRIQUES.includes(v) ? v : projet?.business === "services" ? "documents" : "marges";
+  });
+  const [visites, ouvrir] = useState([onglet]);
+  const [selection, selectionner] = useState("");
+  const [edition, modifier] = useState<Fiche<Brouillon> | null>(null);
   const [erreur, alerte] = useState("");
+  const marges = { id: "marges", nom: t("Marges", "Margins"), icone: Calculator };
+  const services = projet?.business === "services";
   const tabs = [
-    { id: "marges", nom: t("Marges", "Margins"), icone: Calculator },
+    ...(services ? [] : [marges]),
+    { id: "demandes", nom: t("Demandes", "Requests"), icone: Inbox },
     { id: "clients", nom: t("Clients", "Customers"), icone: UsersRound },
     { id: "documents", nom: t("Devis et factures", "Quotes & invoices"), icone: Files },
     { id: "entreprise", nom: t("Entreprise", "Business details"), icone: Building2 },
+    ...(services ? [marges] : []),
   ];
   async function enregistrer(a: Action) {
     if (lock.current) return null;
@@ -37,7 +52,7 @@ function GestionProjet({ id }: { id: string }) {
     try {
       const r = await api<{ id: string }>(url, { method: "POST", body: a });
       await reload();
-      toast("ok", t("Enregistré dans ton projet.", "Saved in your project."));
+      toast("ok", t("Enregistré.", "Saved."));
       return r.id;
     } catch (e) {
       const msg = (e as Error).message;
@@ -53,6 +68,13 @@ function GestionProjet({ id }: { id: string }) {
     alerte("");
     if (!visites.includes(x)) ouvrir([...visites, x]);
     choisir(x);
+  }
+  /** D'une demande reçue à une fiche client, et à un devis prêt à compléter, en un geste. */
+  async function depuisDemande(demande: string, devis: boolean) {
+    const cle = await enregistrer({ op: "demande", id: demande, version: 0, devis });
+    if (!cle) return;
+    if (devis) selectionner(cle);
+    voir(devis ? "documents" : "clients");
   }
   const props = g ? { g, enregistrer, busy } : null;
   return (
@@ -103,10 +125,28 @@ function GestionProjet({ id }: { id: string }) {
             >
               {v === "marges" ? (
                 <Marges {...props} />
+              ) : v === "demandes" ? (
+                <SitePublication open requestsOnly inline projectId={id} onClose={() => {}} geste={depuisDemande} occupe={busy} />
               ) : v === "documents" ? (
-                <Documents {...props} url={url} voir={voir} />
+                <Documents
+                  {...props}
+                  url={url}
+                  voir={voir}
+                  selection={selection}
+                  ouvrir={selectionner}
+                  edition={edition}
+                  modifier={modifier}
+                />
+              ) : v === "entreprise" ? (
+                <FicheEntreprise {...props} />
               ) : (
-                <Contacts {...props} entreprise={v === "entreprise"} />
+                <Contacts
+                  {...props}
+                  devisPour={(clientId) => {
+                    modifier(preparer(props.g, "devis", undefined, false, clientId));
+                    voir("documents");
+                  }}
+                />
               )}
             </div>
           ))}

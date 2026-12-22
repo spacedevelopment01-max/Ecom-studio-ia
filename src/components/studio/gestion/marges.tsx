@@ -4,20 +4,30 @@ import { Save, Plus, Trash2 } from "lucide-react";
 import { Button, Select } from "../../ui";
 import { useT } from "../../i18n";
 import { initial, rentabilite, type Hypothese } from "@/lib/gestion/marges";
-import { Texte, Nombre, Indicateur, LigneInfo, grille, classe, cadre, identite, useEuros, type Props } from "./champs";
+import { Avis, Texte, Nombre, Indicateur, useConfirmation, LigneInfo, grille, classe, cadre, identite, useEuros, type Props } from "./champs";
 
 export default function Marges({ g, enregistrer, busy }: Props) {
   const t = useT(),
     eur = useEuros();
+  const { demander, fenetre } = useConfirmation();
+  const franchise = g.entreprise.valeur.factureTva === false;
+  // On part du vrai : le premier article dont le prix est connu, et la situation de TVA de l'entreprise.
+  const premier = g.produits.find((x) => x.prix > 0);
+  const depart: Hypothese = {
+    ...initial,
+    tva: franchise ? 0 : initial.tva,
+    ventes: g.services ? 10 : initial.ventes,
+    ...(premier ? { produit: premier.id, nom: premier.nom, prix: premier.prix } : {}),
+  };
   const [f, charger] = useState(g.simulations[0]),
-    [p, changer] = useState(f?.valeur ?? initial);
+    [p, changer] = useState(f?.valeur ?? depart);
   const [nouvelle, creer] = useState(!f);
   const source = g.produits.find((x) => x.id === p.produit);
   function ouvrir(id: string) {
     const x = g.simulations.find((x) => x.id === id);
     if (x) charger(x);
     creer(!x);
-    changer(x?.valeur ?? initial);
+    changer(x?.valeur ?? depart);
   }
   const set = (val: Partial<Hypothese>) => changer({ ...p, ...val });
   const champ = (cle: Exclude<keyof Hypothese, "produit" | "nom">, nom: string, unite = "€") => (
@@ -46,13 +56,32 @@ export default function Marges({ g, enregistrer, busy }: Props) {
       changer(v);
     }
   }
+  const changes = g.simulations.filter((x) => {
+    const actuel = g.produits.find((y) => y.id === x.valeur.produit);
+    return !!actuel?.prix && actuel.prix !== x.valeur.prix;
+  });
+  const perdu = valide ? r.marge < 0 : false;
   return (
     <div className="grid min-w-0 gap-4">
+      {fenetre}
+      <p className="text-sm text-muted">
+        {t(
+          "Combien vous reste-t-il vraiment sur une vente, une fois tout payé ? Indiquez vos coûts, le calcul se fait tout seul.",
+          "How much do you really keep from a sale once everything is paid? Enter your costs and the maths is done for you.",
+        )}
+      </p>
+      {changes.length > 0 && (
+        <Avis ton="attention">
+          {t("Un prix a changé dans votre catalogue depuis ces calculs : ", "A catalogue price has changed since these calculations: ")}
+          {changes.map((x) => x.valeur.nom).join(", ")}.{" "}
+          {t("Ouvrez-les pour reprendre le prix actuel.", "Open them to use the current price.")}
+        </Avis>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <label className={classe + " min-w-0 flex-1 basis-52"}>
-          {t("Mes simulations", "My simulations")}
+          {t("Mes calculs", "My calculations")}
           <Select value={nouvelle ? "" : f.id} onChange={(e) => ouvrir(e.target.value)}>
-            <option value="">{t("Nouvelle simulation", "New simulation")}</option>
+            <option value="">{t("Nouveau calcul", "New calculation")}</option>
             {g.simulations.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.valeur.nom} · {eur(x.valeur.prix)}
@@ -61,16 +90,21 @@ export default function Marges({ g, enregistrer, busy }: Props) {
           </Select>
         </label>
         <Button variant="secondary" icon={<Plus size={16} />} onClick={() => ouvrir("")}>
-          {t("Nouvelle", "New")}
+          {t("Nouveau", "New")}
         </Button>
         {!nouvelle && (
           <Button
             variant="danger"
-            aria-label={t("Supprimer cette simulation", "Delete simulation")}
+            aria-label={t("Supprimer ce calcul", "Delete calculation")}
             disabled={busy}
             onClick={async () => {
               if (
-                confirm(t("Supprimer cette simulation ?", "Delete this simulation?")) &&
+                (await demander({
+                  titre: t("Supprimer ce calcul ?", "Delete this calculation?"),
+                  texte: t("Vos prix et votre catalogue ne changent pas.", "Your prices and catalogue stay unchanged."),
+                  bouton: t("Supprimer", "Delete"),
+                  danger: true,
+                })) &&
                 (await enregistrer({ op: "supprimer-marge", ...identite(f) }))
               )
                 ouvrir("");
@@ -91,24 +125,24 @@ export default function Marges({ g, enregistrer, busy }: Props) {
             <h2 className="text-xl font-semibold">{t("Une vente", "One sale")}</h2>
             {!!g.produits.length && (
               <label className={classe}>
-                {t("Tarif du catalogue en euros", "Euro catalogue price")}
+                {t("Votre article ou votre prestation", "Your item or service")}
                 <Select
                   value={p.produit}
                   onChange={(e) => {
                     const x = g.produits.find((x) => x.id === e.target.value);
-                    set(x ? { produit: x.id, nom: x.nom, prix: x.prix } : { produit: "" });
+                    set(x ? { produit: x.id, nom: x.nom, ...(x.prix ? { prix: x.prix } : {}) } : { produit: "" });
                   }}
                 >
                   <option value="">{t("Saisie libre", "Manual entry")}</option>
                   {g.produits.map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.nom} · {eur(x.prix)}
+                      {x.nom} · {x.prix ? eur(x.prix) : t("prix à saisir", "price to enter")}
                     </option>
                   ))}
                 </Select>
               </label>
             )}
-            {p.produit && source?.prix !== p.prix && (
+            {p.produit && source?.prix !== p.prix && source?.prix !== 0 && (
               <div className="text-sm text-muted">
                 {source ? (
                   <button className="underline" type="button" onClick={() => set({ prix: source.prix })}>
@@ -116,7 +150,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
                   </button>
                 ) : (
                   t(
-                    "Tarif indisponible. Le prix enregistré est conservé.",
+                    "Cet article n’est plus au catalogue. Le prix de votre calcul est gardé.",
                     "Unavailable in catalogue. Saved price retained.",
                   )
                 )}
@@ -124,16 +158,16 @@ export default function Marges({ g, enregistrer, busy }: Props) {
             )}
             <Texte
               requis
-              nom={t("Nom de la simulation", "Simulation name")}
+              nom={t("Nom de ce calcul", "Name of this calculation")}
               v={p.nom}
               set={(nom) => set({ nom })}
               exemple={t("Ex. Coffret · tarif de lancement", "e.g. Box · launch offer")}
             />
             <div className={grille}>
-              {champ("prix", t("Prix de vente TTC", "Price incl. VAT"))}
-              {champ("tva", t("TVA", "VAT"), "%")}
-              {champ("portFacture", t("Port facturé TTC", "Shipping charged incl. VAT"))}
-              {champ("remise", t("Remise hors port", "Discount excluding shipping"), "%")}
+              {champ("prix", franchise ? t("Prix de vente", "Selling price") : t("Prix de vente TTC", "Price incl. VAT"))}
+              {(!franchise || p.tva > 0) && champ("tva", t("TVA", "VAT"), "%")}
+              {champ("portFacture", g.services ? t("Déplacement facturé", "Travel charged") : t("Livraison payée par le client", "Shipping paid by the customer"))}
+              {champ("remise", t("Remise, hors livraison", "Discount, excluding shipping"), "%")}
             </div>
             <input
               aria-label={t("Simuler une remise", "Simulate discount")}
@@ -146,37 +180,79 @@ export default function Marges({ g, enregistrer, busy }: Props) {
               onChange={(e) => set({ remise: +e.target.value })}
             />
             <div aria-live="polite" className="flex flex-wrap justify-between gap-2 rounded-2xl bg-paper-2 p-3 text-sm">
-              <span>{t("Marge après pub", "After ads")}</span>
+              <span>{t("Il vous reste sur cette vente", "You keep from this sale")}</span>
               <strong className={r.marge < 0 ? "text-bad" : ""}>{valide ? eur(r.marge) : "—"}</strong>
             </div>
           </section>
           <section className={cadre}>
             <div>
-              <h2 className="text-xl font-semibold">{t("Coûts par commande", "Costs per order")}</h2>
+              <h2 className="text-xl font-semibold">{t("Ce que cette vente vous coûte", "What this sale costs you")}</h2>
               <p className="mt-1 text-xs text-muted">
-                {t(
-                  "Retire uniquement la TVA récupérable. Compte les retours moyens et la main-d’œuvre dans les autres coûts.",
-                  "Exclude recoverable VAT. Include average returns and labour in other costs.",
-                )}
+                {franchise
+                  ? t(
+                      "Vous ne récupérez pas la TVA : indiquez vos coûts TTC.",
+                      "You don’t reclaim VAT: enter costs including VAT.",
+                    )
+                  : t(
+                      "Vous récupérez la TVA de vos achats : indiquez vos coûts HT.",
+                      "You reclaim VAT on purchases: enter costs excluding VAT.",
+                    )}
               </p>
             </div>
             <div className={grille}>
-              {champ("achat", t("Achat ou production", "Purchase or production"))}
-              {champ("port", t("Livraison payée", "Shipping paid"))}
-              {champ("emballage", t("Emballage", "Packaging"))}
-              {champ("autres", t("Autres coûts", "Other costs"))}
-              {champ("fraisFixes", t("Frais fixes de paiement", "Fixed payment fee"))}
-              {champ("commission", t("Commission sur le TTC", "Fee on gross sales"), "%")}
-              {champ("taxes", t("Autres taxes sur le HT", "Other taxes on net sales"), "%")}
+              {champ("achat", g.services ? t("Matériel et fournitures", "Materials and supplies") : t("Achat ou fabrication", "Purchase or production"))}
+              {champ("port", g.services ? t("Votre déplacement", "Your travel") : t("Livraison que vous payez", "Shipping you pay"))}
+              {(!g.services || p.emballage > 0) && champ("emballage", t("Emballage", "Packaging"))}
+              {champ("autres", t("Autres coûts (retours, main-d’œuvre…)", "Other costs (returns, labour…)"))}
+              {champ("fraisFixes", t("Paiement par carte : frais fixes", "Card payment: fixed fee"))}
+              {champ("commission", t("Paiement par carte : commission", "Card payment: commission"), "%")}
+              {champ("taxes", t("Cotisations sur le chiffre d’affaires", "Contributions on turnover"), "%")}
               {champ("publicite", t("Publicité par vente", "Ad spend per sale"))}
+            </div>
+            <div className="grid gap-2 rounded-2xl bg-paper-2 p-3 text-xs leading-relaxed">
+              <p>
+                {t(
+                  "Vous êtes en micro-entreprise ? Choisissez votre activité pour compter vos cotisations :",
+                  "Running a French micro-business? Pick your activity to include contributions:",
+                )}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    [1230, t("Vente · 12,3 %", "Goods · 12.3%")],
+                    [2120, t("Artisan, service · 21,2 %", "Trade, services · 21.2%")],
+                    [2560, t("Libéral · 25,6 %", "Professional · 25.6%")],
+                    [0, t("Pas concerné", "Not applicable")],
+                  ] as const
+                ).map(([taxes, nom]) => (
+                  <button
+                    key={taxes}
+                    type="button"
+                    aria-pressed={p.taxes === taxes}
+                    onClick={() => set({ taxes })}
+                    className={
+                      "min-h-9 rounded-full border px-3 font-medium " +
+                      (p.taxes === taxes ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")
+                    }
+                  >
+                    {nom}
+                  </button>
+                ))}
+              </div>
+              <p className="text-muted">
+                {t(
+                  "Taux de base au 1er janvier 2026, d’après service-public. Le vôtre peut être différent (aide au démarrage, profession réglementée, impôt payé en même temps) : corrigez-le au-dessus si besoin.",
+                  "Base rates on 1 January 2026, from service-public. Yours may differ: adjust it above if needed.",
+                )}
+              </p>
             </div>
           </section>
           <section className={cadre}>
-            <h2 className="text-xl font-semibold">{t("Objectif mensuel", "Monthly target")}</h2>
+            <h2 className="text-xl font-semibold">{t("Votre mois", "Your month")}</h2>
             <div className={grille}>
-              {champ("charges", t("Charges fixes", "Fixed overhead"))}
-              {champ("ventes", t("Ventes prévues", "Expected sales"), "")}
-              {champ("objectif", t("Bénéfice visé", "Target profit"))}
+              {champ("charges", t("Charges fixes du mois (loyer, abonnements…)", "Monthly overhead (rent, subscriptions…)"))}
+              {champ("ventes", t("Ventes prévues dans le mois", "Expected sales in the month"), "")}
+              {champ("objectif", t("Ce que vous voulez gagner", "What you want to earn"))}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy || !valide || !p.nom.trim()} icon={<Save size={16} />}>
@@ -195,7 +271,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
             </div>
             <p className="text-xs text-muted">
               {t(
-                "Tes simulations sont privées. Le prix du catalogue reste inchangé.",
+                "Vos calculs sont privés. Le prix de votre catalogue ne change pas.",
                 "Your simulations are private. Catalogue prices remain unchanged.",
               )}
             </p>
@@ -203,65 +279,80 @@ export default function Marges({ g, enregistrer, busy }: Props) {
         </form>
         <div className="grid min-w-0 gap-4 xl:sticky xl:top-4">
           <div className="rounded-3xl bg-ink p-5 text-paper">
-            <p className="text-sm opacity-80">{t("Résultat mensuel estimé", "Estimated monthly result")}</p>
+            <p className="text-sm opacity-80">{t("Il vous resterait à la fin du mois", "You would keep at month end")}</p>
             <strong className="mt-2 block text-3xl tracking-tight tabular-nums">{valide ? eur(r.apresCharges) : "—"}</strong>
             <p className="mt-2 text-sm opacity-80">
               {!valide
-                ? t("Saisis un prix et un volume de ventes.", "Enter a price and a sales volume.")
+                ? t("Indiquez un prix et un nombre de ventes.", "Enter a price and a sales volume.")
                 : r.apresCharges >= p.objectif
-                  ? t("Objectif atteint dans cette simulation.", "This scenario meets your goal.")
-                  : eur(p.objectif - r.apresCharges) + t(" sous ton objectif.", " below your goal.")}
+                  ? t("Votre objectif est atteint.", "This scenario meets your goal.")
+                  : eur(p.objectif - r.apresCharges) + t(" de moins que votre objectif.", " below your goal.")}
             </p>
           </div>
+          {perdu && (
+            <Avis ton="attention">
+              {t("Vous perdez de l’argent sur chaque vente. ", "You lose money on every sale. ") +
+                (r.seuil !== null
+                  ? t("Il faudrait vendre au moins ", "You would need to charge at least ") + eur(r.seuil) + "."
+                  : t("Aucun prix ne suffit avec ces coûts.", "No price is enough with these costs."))}
+            </Avis>
+          )}
           {valide && (
             <>
               <div className="grid min-w-0 grid-cols-2 gap-2">
-                <Indicateur nom={t("Marge après pub", "After ads")} bad={r.marge < 0}>
+                <Indicateur nom={t("Il vous reste par vente", "You keep per sale")} bad={r.marge < 0}>
                   {eur(r.marge)}
                 </Indicateur>
-                <Indicateur nom={t("Coût de revient complet", "Full unit cost")}>{eur(r.revient)}</Indicateur>
-                <Indicateur nom={t("Pub max. avant charges fixes", "Max ads before overhead")} bad={r.cacMax < 0}>
+                <Indicateur nom={t("Une vente vous coûte, tout compris", "Full cost of one sale")}>{eur(r.revient)}</Indicateur>
+                <Indicateur nom={t("Publicité au plus, par vente, sans perdre", "Max ads per sale without a loss")} bad={r.cacMax < 0}>
                   {cac(r.cacMax)}
                 </Indicateur>
-                <Indicateur nom={t("Pub max. pour l’objectif", "Max ads for target")} bad={r.cacCible < 0}>
+                <Indicateur nom={t("Publicité au plus, pour votre objectif", "Max ads for your goal")} bad={r.cacCible < 0}>
                   {cac(r.cacCible)}
                 </Indicateur>
               </div>
               <section className={cadre}>
-                <h3 className="font-semibold">{t("Tes seuils", "Your thresholds")}</h3>
-                <LigneInfo nom={t("Prix TTC sans perte avant charges fixes", "Break-even price before overhead")}>
+                <h3 className="font-semibold">{t("Vos repères", "Your reference points")}</h3>
+                <LigneInfo nom={t("Prix en dessous duquel vous perdez", "Price below which you lose money")}>
                   {montant(r.seuil)}
                 </LigneInfo>
-                <LigneInfo nom={t("Prix TTC conseillé pour l’objectif", "Target price incl. VAT")} fort>
+                <LigneInfo nom={t("Prix qui atteint votre objectif", "Price that meets your goal")} fort>
                   {montant(r.conseille)}
                 </LigneInfo>
-                <LigneInfo nom={t("Remise max. pour l’objectif", "Max discount for your goal")}>
+                <LigneInfo nom={t("Remise la plus forte possible", "Largest possible discount")}>
                   {r.promotion === null ? t("Aucune", "None") : pct(r.promotion / 100)}
                 </LigneInfo>
-                <LigneInfo nom={t("Ventes pour couvrir les charges", "Sales to break even")}>{r.pointMort ?? "—"}</LigneInfo>
-                <LigneInfo nom={t("Ventes pour atteindre l’objectif", "Sales to reach target")}>
+                <LigneInfo nom={t("Ventes pour payer vos charges fixes", "Sales to cover overhead")}>{r.pointMort ?? "—"}</LigneInfo>
+                <LigneInfo nom={t("Ventes pour atteindre votre objectif", "Sales to reach your goal")}>
                   {r.ventesCible ?? "—"}
                 </LigneInfo>
                 <p className="text-xs leading-relaxed text-muted">
                   {t(
-                    "Prix après remise, hors port. La remise maximale part du prix initial. Les plafonds pub remplacent le coût publicitaire saisi. Un tiret indique un objectif hors plage ou inaccessible.",
+                    "Prix que paie le client, livraison en plus. Un tiret veut dire : impossible avec ces coûts.",
                     "Prices after discounts, excluding shipping. Maximum discount uses the original price. Ad limits replace the entered ad cost. A dash means out of range or unreachable.",
                   )}
                 </p>
               </section>
               <section className={cadre}>
                 <h3 className="font-semibold">{t("Détail d’une commande", "Order breakdown")}</h3>
-                <LigneInfo nom={t("Payé TTC, port compris", "Gross incl. shipping")}>{eur(r.ttc)}</LigneInfo>
-                <LigneInfo nom={t("TVA collectée", "VAT collected")}>{eur(r.tva)}</LigneInfo>
-                <LigneInfo nom={t("Chiffre d’affaires HT", "Net sales")}>{eur(r.ht)}</LigneInfo>
-                <LigneInfo nom={t("Coûts hors publicité", "Costs excluding ads")}>{eur(r.cout)}</LigneInfo>
-                <LigneInfo nom={t("Marge avant publicité", "Before ads")}>{eur(r.avantPub)}</LigneInfo>
-                <LigneInfo nom={t("Marge après publicité sur le HT", "After ads / net sales")}>
+                <LigneInfo nom={t("Payé par le client, livraison comprise", "Paid by the customer, shipping included")}>{eur(r.ttc)}</LigneInfo>
+                <LigneInfo nom={t("Dont TVA à reverser", "Of which VAT to pay over")}>{eur(r.tva)}</LigneInfo>
+                <LigneInfo nom={t("Votre chiffre d’affaires", "Your turnover")}>{eur(r.ht)}</LigneInfo>
+                {r.commission + p.fraisFixes > 0 && (
+                  <LigneInfo nom={t("Frais de paiement", "Payment fees")}>−{eur(r.commission + p.fraisFixes)}</LigneInfo>
+                )}
+                {r.taxes > 0 && <LigneInfo nom={t("Cotisations", "Contributions")}>−{eur(r.taxes)}</LigneInfo>}
+                <LigneInfo nom={t("Autres coûts de la vente", "Other costs of the sale")}>
+                  −{eur(r.cout - r.commission - p.fraisFixes - r.taxes)}
+                </LigneInfo>
+                {p.publicite > 0 && <LigneInfo nom={t("Publicité", "Ads")}>−{eur(p.publicite)}</LigneInfo>}
+                <LigneInfo nom={t("Il vous reste", "You keep")} fort>{eur(r.marge)}</LigneInfo>
+                <LigneInfo nom={t("Soit, sur votre chiffre d’affaires", "As a share of turnover")}>
                   {r.tauxMarge === null ? "—" : pct(Math.round(r.tauxMarge * 1000) / 10)}
                 </LigneInfo>
                 <p className="text-xs leading-relaxed text-muted">
                   {t(
-                    "Estimation avant impôt sur le bénéfice, selon tes coûts et un taux de TVA commun au produit et au port. Le coût complet inclut la publicité et la part des charges fixes.",
+                    "Estimation avant impôt sur le revenu, d’après les coûts que vous avez indiqués.",
                     "Estimate before profit tax, with one VAT rate for goods and shipping. Full cost includes ads and allocated overhead.",
                   )}
                 </p>
@@ -270,7 +361,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
           )}
           <p className="text-sm text-muted">
             {t(
-              "Demande à SINA « Quelle est ma marge ? » pour retrouver la dernière simulation enregistrée.",
+              "Demandez à SINA « Quelle est ma marge ? » : elle lit votre dernier calcul enregistré.",
               "Ask SINA “What is my margin?” for your last saved scenario.",
             )}
           </p>

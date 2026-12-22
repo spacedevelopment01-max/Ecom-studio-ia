@@ -7,6 +7,9 @@ import { creerLienSignature, preuve } from "../suivi/devis";
 import { suiviAllume } from "../suivi/reglages";
 import { companyOf } from "../syna-agent/activity";
 import { listProducts } from "../products/catalog";
+import { loadProject } from "../projects";
+import { markRequestRead, siteRequests } from "../sites/requests";
+import { resumerDemande } from "../suivi/demandes";
 import {
   aCrediter,
   aucuneOffre,
@@ -14,6 +17,7 @@ import {
   decalage,
   jour,
   lignesAcompte,
+  nouveauTravail,
   reglagesDocument,
   repartir,
   somme,
@@ -31,6 +35,7 @@ import { mentionsAnciennes } from "./mentions-anciennes";
 import { ajouterAuRegistre, archives, etatDuRegistre, reprendreLesReglements } from "./registre";
 import { mailConfigured } from "../mail";
 import type { Hypothese } from "./marges";
+import { PENALITES } from "./textes";
 
 type Groupe = "entreprise" | "client" | "document" | "marge";
 type Row = { id: string; version: number; valeur: string };
@@ -77,8 +82,6 @@ function retirer(pid: string, g: Groupe, key: string, v: number) {
     conflit();
   return key;
 }
-export const PENALITES =
-  "Pénalités de retard : taux de la Banque centrale européenne en vigueur au 1er janvier ou au 1er juillet, plus 10 points, dues sans rappel.";
 function societe(pid: string): Fiche<Entreprise> {
   const fiche = fiches<Partial<Entreprise>>(pid, "entreprise", pid)[0];
   const e = companyOf(pid);
@@ -238,6 +241,15 @@ export function lecture(pid: string): Gestion {
         });
     }
   }
+  // Les prestations décrites par le client : leur prix n'est repris que s'il est exact (« 45 € », jamais « dès 45 € »).
+  for (const [i, x] of (loadProject(pid).services?.services ?? []).entries()) {
+    if (!x.name?.trim()) continue;
+    const m = /^\s*(\d[\d\s\u00a0\u202f]*)(?:[.,](\d{1,2}))?\s*€\s*(?:TTC)?\s*$/i.exec(x.price ?? "");
+    const prix = m ? Number(m[1].replace(/\D/g, "")) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : 0;
+    if (prix <= 100_000_000)
+      produits.push({ id: "service:" + (x.key ?? i), nom: x.name.trim().slice(0, 240), prix, service: true });
+  }
+  const documents = aJour(pid, pieces(pid));
   return {
     jour: jour(),
     signature: suiviAllume("devis"),
@@ -245,7 +257,9 @@ export function lecture(pid: string): Gestion {
     entreprise: societe(pid),
     clients: contacts(pid),
     simulations: fiches<Hypothese>(pid, "marge"),
-    documents: aJour(pid, pieces(pid)),
+    documents,
+    services: loadProject(pid).business === "services",
+    dernierTravail: documents.find((x) => x.valeur.travail.metier !== "autre")?.valeur.travail ?? null,
     registre: etatDuRegistre(pid),
     archives: archives(pid),
     courriel: mailConfigured(),
@@ -313,6 +327,7 @@ export function modifier(pid: string, a: Action) {
       if (a.id !== pid || societe(pid).version !== a.version) conflit();
       return enregistrer(pid, "entreprise", pid, a.version, a.valeur);
     }
+    if (a.op === "demande") return depuisUneDemande(pid, a.id, a.devis);
     if (a.op === "supprimer-marge") return retirer(pid, "marge", a.id, a.version);
     if (a.op === "marge") {
       if ((fiches(pid, "marge", a.id)[0]?.version ?? 0) !== a.version) conflit();
@@ -565,4 +580,62 @@ export function modifier(pid: string, a: Action) {
 function entrepriseDuDevis(pid: string, d: DocumentCommercial): Entreprise {
   const e = societe(pid).valeur;
   return { ...e, ...d.entreprise, factureTva: d.entreprise.factureTva ?? e.factureTva };
+}
+/** La demande devient une fiche client et, d'un même geste, un devis à compléter. Relancée, elle rouvre le même devis. */
+function depuisUneDemande(pid: string, demande: string, devis: boolean) {
+  const r = siteRequests(pid).find((x) => x.id === demande);
+  if (!r) throw new HttpError(404, L("Demande introuvable.", "Request not found."));
+  const deja = pieces(pid).find((x) => x.valeur.demande === demande);
+  if (devis && deja) return deja.id;
+  const de = (re: RegExp) =>
+    Object.entries(r.fields)
+      .filter(([k, v]) => re.test(k) && v.trim())
+      .map(([, v]) => v.trim());
+  const email = r.email ?? de(/^email$/i)[0] ?? "",
+    telephone = de(/^(phone|telephone|tel|portable|mobile)$/i)[0] ?? "",
+    nom = de(/^(name|nom|prenom|first_?name|last_?name)$/i).join(" ") || email || telephone,
+    adresse = de(/^(adresse|address|ville|city|code_?postal|zip|lieu|commune)$/i).join(", ");
+  const client = noter(pid, { nom, email, telephone, origine: "demande", at: r.created_at });
+  const fiche = contacts(pid).find((c) => c.id === client.id)!;
+  if (adresse && !fiche.valeur.adresse) {
+    const { nom: _n, email: _e, telephone: _t, ...prive } = fiche.valeur;
+    enregistrer(pid, "client", client.id, fiche.version, { ...prive, adresse });
+    fiche.valeur.adresse = adresse;
+  }
+  markRequestRead(pid, demande);
+  if (!devis) return client.id;
+  const resume = resumerDemande(r.fields),
+    message = de(/^(body|message|demande|projet|details?|besoin)$/i).join(" "),
+    e = societe(pid).valeur;
+  const objet = (de(/^(prestation|service|sujet|subject|objet)$/i)[0] ?? message.split(/[.!?\n]/)[0]).trim().slice(0, 120);
+  const d: DocumentCommercial = {
+    ...reglagesDocument,
+    type: "devis",
+    demande,
+    clientId: client.id,
+    client: fiche.valeur,
+    entreprise: e,
+    objet: objet || L("Demande reçue du site", "Request from the website"),
+    operation: loadProject(pid).business === "services" ? "services" : "biens",
+    commande: "",
+    livraison: adresse,
+    execution: "",
+    echeance: decalage(jour(), 30),
+    date: jour(),
+    numero: "",
+    paiements: [],
+    notes: "",
+    travail: nouveauTravail,
+    lignes: [
+      {
+        libelle: (objet || resume.quoi).slice(0, 360),
+        unite: "forfait",
+        milli: 1000,
+        prixHT: 0,
+        tva: e.factureTva === false ? 0 : 2000,
+        remise: 0,
+      },
+    ],
+  };
+  return enregistrer(pid, "document", id(), 0, d);
 }

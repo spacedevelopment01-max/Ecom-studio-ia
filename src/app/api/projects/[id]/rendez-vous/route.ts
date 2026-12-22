@@ -8,7 +8,7 @@ import { body, handle, ok } from "@/lib/http";
 import { HttpError } from "@/lib/auth";
 import { L } from "@/lib/i18n-server";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
-import { proCancel, proCreate, proMove, rdvOverview, setRdvLive } from "@/lib/rendez-vous";
+import { ouvrirAgenda, proCancel, proCreate, proMove, rdvOverview, setRdvLive } from "@/lib/rendez-vous";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v: string | null, fallback: number) => (v && DATE.test(v) ? v : new Date(Date.now() + fallback * 86400000).toISOString().slice(0, 10));
@@ -23,14 +23,16 @@ const Time = z.string().regex(/^\d{2}:\d{2}$/);
 const Date_ = z.string().regex(DATE);
 const Schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("live"), live: z.boolean() }),
+  z.object({ action: z.literal("ouvrir") }),
   z.object({ action: z.literal("cancel"), number: z.string().max(40) }),
   z.object({ action: z.literal("move"), number: z.string().max(40), date: Date_, time: Time, staff: z.string().max(64).optional(), party: z.number().int().min(1).max(60).optional() }),
-  z.object({ action: z.literal("create"), service: z.string().max(64).optional(), staff: z.string().max(64).optional(), modality: z.string().max(20).optional(), date: Date_, time: Time, party: z.number().int().min(1).max(60).optional(), firstName: z.string().min(1).max(80), lastName: z.string().min(1).max(80), email: z.string().email().max(160), phone: z.string().max(40).optional(), note: z.string().max(600).optional() }),
+  z.object({ action: z.literal("create"), service: z.string().max(64).optional(), staff: z.string().max(64).optional(), modality: z.string().max(20).optional(), date: Date_, time: Time, party: z.number().int().min(1).max(60).optional(), firstName: z.string().min(1).max(80), lastName: z.string().max(80), email: z.union([z.literal(""), z.string().email().max(160)]), phone: z.string().max(40).optional(), note: z.string().max(600).optional() }),
 ]);
 
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
   const b = await body(req, Schema);
+  if (b.action === "ouvrir") return ok(ouvrirAgenda(p.id));
   if (b.action === "live") return ok(setRdvLive(p.id, b.live));
   const view = rdvOverview(p.id, day(null, -1), day(null, 1));
   if (!view.kind) throw new HttpError(404, L("Ce thème ne prend pas de rendez-vous.", "This theme doesn't take bookings."));

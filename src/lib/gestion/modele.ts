@@ -116,6 +116,8 @@ export const action = z.discriminatedUnion("op", [
   z.object({ op: z.literal("effacer-client"), ...identite }),
   z.object({ op: z.literal("brouillon"), ...identite, valeur: projetDocument }),
   z.object({ op: z.literal("supprimer"), ...identite }),
+  /** Une demande reçue du site devient une fiche client, et un devis à compléter si on le veut. */
+  z.object({ op: z.literal("demande"), ...identite, devis: z.boolean() }),
   z.object({ op: z.literal("emettre"), ...identite }),
   z.object({ op: z.literal("decision"), ...identite, accord: z.boolean() }),
   z.object({ op: z.literal("lien"), ...identite }),
@@ -197,13 +199,16 @@ export type DocumentCommercial = Omit<Brouillon, "type"> & {
   acomptes?: { numero: string; date: string; repartition: Repartition }[];
   /** Les avoirs émis sur cette facture. */
   avoirs?: { numero: string; date: string; repartition: Repartition }[];
+  /** La demande du site d'où vient ce devis : elle n'en crée jamais deux. */
+  demande?: string;
   relances?: { le: string; moyen: "courriel" | "telephone" | "courrier" }[];
   /** Accord donné chez le client : aucun règlement avant cette date. */
   paiementDes?: string;
   /** Le texte des mentions, figé à l'émission : une facture émise ne change plus jamais. */
   mentions?: Mentions;
 };
-export type Produit = { id: string; nom: string; prix: number };
+/** Un article ou une prestation qu'on peut reprendre d'un geste ; prix 0 : il n'est pas donné, on le saisit. */
+export type Produit = { id: string; nom: string; prix: number; service?: boolean };
 export type Gestion = {
   jour: string;
   signature: boolean;
@@ -216,6 +221,10 @@ export type Gestion = {
   registre: { nombre: number; empreinte: string; intact: boolean };
   archives: { annee: string; empreinte: string; le: number }[];
   courriel: boolean;
+  /** Une entreprise de services : les devis d'abord, « un service » par défaut. */
+  services: boolean;
+  /** Les réponses de métier du dernier document, pour ne pas les ressaisir. */
+  dernierTravail: Brouillon["travail"] | null;
 };
 export const nouveauClient: Client = {
   nom: "",
