@@ -13,7 +13,7 @@ import { approve, editPostV2 } from "../../social-v2/engine";
 import { strategyContentVisible } from "../../marketing-strategy/visibility";
 import { allSections, loadCustomTheme, sectionHtml } from "../custom-theme/theme";
 import { saved } from "../custom-theme/tools";
-import { appliquerHtml, ecrireReglage, reglageDuTheme, reglagesDuTheme, regleDuFait, type EditDePartout, type Extrait } from "../partout";
+import { textesDeCampagne, appliquerHtml, ecrireReglage, reglageDuTheme, reglagesDuTheme, regleDuFait, type EditDePartout, type Extrait } from "../partout";
 import type { ToolContext } from "../types";
 import { change, hash, requireThat, type Restore, type Target } from "./core";
 
@@ -66,6 +66,24 @@ export function partoutTarget(ctx: ToolContext, p: Project, e: EditDePartout, re
         next: () => ({ title: e.title ?? a.title, excerpt: e.excerpt ?? a.excerpt, body_html: e.bodyHtml === undefined ? a.body_html : sanitizeBlogHtml(e.bodyHtml), meta_title: e.metaTitle ?? a.meta_title, meta_description: e.metaDescription ?? a.meta_description }),
         describe: differences,
         write(v) { run("UPDATE blog_articles SET title=?,excerpt=?,body_html=?,meta_title=?,meta_description=?,updated_at=? WHERE project_id=? AND id=? AND deleted_at IS NULL", v.title, v.excerpt, v.body_html, v.meta_title, v.meta_description, now(), p.id, e.articleId); },
+      });
+    }
+    case "texte_campagne": {
+      const lire = () => {
+        const c = one<{ name: string; plan: string; status: string; updated_at: number }>("SELECT name,plan,status,updated_at FROM campaigns WHERE project_id=? AND id=?", p.id, e.campagneId);
+        requireThat(c && strategyContentVisible(p.id, "campaign", e.campagneId), L("Cette campagne n'est plus là.", "This campaign is no longer available."));
+        return c;
+      };
+      const c = lire(), read = () => { const x = lire(); return { value: textesDeCampagne(x.plan), guard: [x.status, x.updated_at] }; };
+      return change<Record<string, string>>({
+        key: `campagne:${e.campagneId}`, source: "campaign.edit", module: "publicites", label: c.name, before: read().value, restore, read,
+        next: () => ({ ...textesDeCampagne(c.plan), ...e.textes }),
+        describe: differences,
+        write(v) {
+          const plan = JSON.parse(lire().plan) as { ads?: Record<string, unknown>[] };
+          for (const [k, texte] of Object.entries(v)) { const [i, champ] = k.split("."); if (plan.ads?.[Number(i)]) plan.ads[Number(i)][champ] = texte; }
+          run("UPDATE campaigns SET plan=?,updated_at=? WHERE project_id=? AND id=?", JSON.stringify(plan), now(), p.id, e.campagneId);
+        },
       });
     }
     case "texte_site": {

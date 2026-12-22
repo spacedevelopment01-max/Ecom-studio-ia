@@ -39,6 +39,7 @@ export type Fait = z.infer<typeof faitSchema>;
 export const editsDePartout = [
   z.object({ kind: z.literal("texte_publication"), postId: cle, title: z.string().max(200).optional(), caption: z.string().max(12000).optional(), hashtags: z.string().max(500).optional() }).strict(),
   z.object({ kind: z.literal("texte_article"), articleId: cle, title: z.string().max(200).optional(), excerpt: z.string().max(4000).optional(), bodyHtml: z.string().max(400_000).optional(), metaTitle: z.string().max(400).optional(), metaDescription: z.string().max(800).optional() }).strict(),
+  z.object({ kind: z.literal("texte_campagne"), campagneId: cle, textes: z.record(z.string().regex(/^\d{1,2}\.(primary|headline|hook|description)$/), z.string().max(6000)) }).strict(),
   z.object({ kind: z.literal("texte_site"), uids: z.array(cle).min(1).max(200), fait: faitSchema }).strict(),
   z.object({ kind: z.literal("texte_theme"), ou: z.array(z.string().min(1).max(200)).min(1).max(300), fait: faitSchema }).strict(),
 ] as const;
@@ -274,6 +275,11 @@ function champs<T extends Record<string, string>>(lus: T, r: Regle): { neuf: Par
   }
   return { neuf, extraits, gardes };
 }
+/** Les textes de chaque annonce d'une campagne, rangés par « numéro.champ ». */
+export function textesDeCampagne(plan: string): Record<string, string> {
+  const ads = json<{ ads?: Record<string, unknown>[] }>(plan, {}).ads ?? [];
+  return Object.fromEntries(ads.flatMap((a, i) => (["primary", "headline", "hook", "description"] as const).filter((k) => typeof a[k] === "string" && a[k]).map((k) => [`${i}.${k}`, a[k] as string])));
+}
 const calques = (ls: Layer[], r: Regle) => ls.flatMap((l) => {
   if (l.kind !== "text" && l.kind !== "button") return [];
   const a = r.appliquer(l.text);
@@ -338,6 +344,14 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     if (!c.extraits.length) continue;
     ajoute({ cle: `article:${x.id}`, module: "blog", nom: x.title, etat: etatDe(x.status), lien: "blog", extraits: c.extraits, edit: { kind: "texte_article", articleId: x.id, ...c.neuf } }, `${x.title}\n${nu(x.body_html ?? "")}`);
     if (x.platform_ref) aSavoir.push(L(`« ${x.title} » est aussi sur ta boutique : renvoie-le depuis l'onglet Blog après la correction.`, `“${x.title}” is also on your shop: send it again from the Blog tab afterwards.`));
+  }
+
+  // Les annonces des campagnes : leurs textes partent dans le pack de lancement. Une campagne rangée ne part plus.
+  for (const x of all<{ id: string; name: string; plan: string }>(`SELECT id,name,plan FROM campaigns WHERE project_id=? AND status<>'archived' AND ${strategyVisibilitySql(pid, "campaign", "campaigns.id")}`, pid)) {
+    const lus = textesDeCampagne(x.plan), c = champs(lus, r);
+    gardes += c.gardes;
+    if (!c.extraits.length) continue;
+    ajoute({ cle: `campagne:${x.id}`, module: "publicités", nom: L(`Annonces de « ${x.name} »`, `Ads in “${x.name}”`), lien: `publicites?campaignId=${x.id}#campagnes`, extraits: c.extraits, edit: { kind: "texte_campagne", campagneId: x.id, textes: c.neuf as Record<string, string> } }, Object.values(lus).join("\n"));
   }
 
   // Les visuels et les vidéos en calques.
