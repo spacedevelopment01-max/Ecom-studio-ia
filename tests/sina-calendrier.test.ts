@@ -346,8 +346,7 @@ describe("SINA — étape 11 : calendrier de publication manuel", async () => {
     expect(r.ok).toBe(true);
     expect((r.data as any).settings).toMatchObject({ days: 7, perDay: 1 });
     expect(r.summary).toContain("2 publications à faire, soit 4 envois sur 2 réseaux");
-    const { ALWAYS_ALLOWED } = await import("@/lib/syna-agent/construction");
-    expect(ALWAYS_ALLOWED.test(`/api/projects/${s.pid}/calendrier`)).toBe(true);
-    expect(ALWAYS_ALLOWED.test(`/api/projects/${s.pid}/brand`)).toBe(false);
+    const { EN_TRAIN_DE_SE_FAIRE } = await import("@/lib/syna-agent/construction");
+    expect(EN_TRAIN_DE_SE_FAIRE.some((x) => x.chemin.test(`/api/projects/${s.pid}/calendrier`))).toBe(false);
   });
 });

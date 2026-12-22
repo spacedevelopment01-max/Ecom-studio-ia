@@ -32,7 +32,7 @@ import { attenteDAccordDe, avecLaDepenseAnnoncee, cancelJob, enqueue, getJob, le
 import { annonceLue, phraseDuDepassement, TRAVAIL_CONTINUER, previewDeLaSuite } from "./depense-annoncee";
 import { llmJson, type LlmCall, type LlmImage } from "../ai/llm";
 import { withTrace, CostCapReached, SEUIL_DE_L_ANNONCE } from "../ai/trace";
-import { activeSiteScope, committedSiteMicro, SITE_CAP_MICRO, SiteCapReached } from "../ai/site-cap";
+import { activeSiteScope, committedSiteMicro, plafondDeCreation, SiteCapReached } from "../ai/site-cap";
 import { PlafondDeLEssaiAtteint } from "../ai/plafond-essai";
 import { requirePlan } from "../plan-gates";
 import { L, uiLang } from "../i18n-server";
@@ -955,22 +955,16 @@ export async function confirmationText(t: AgentTool, args: unknown, ctx: ToolCon
   const price = est && est.maxMicro > 0 ? L(`Coût probable : ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. Si ça devait coûter bien plus, je m'arrête avant et je te demande.`, `Likely cost: ${coutProbableTu(userId, annonceDuDevis(est), projectId)}. If it were to cost much more, I stop first and ask you.`) : "";
   const what = t.preview ? await t.preview(ctx, args) : est?.label ? est.label.charAt(0).toUpperCase() + est.label.slice(1) + "." : t.description.split(/(?<=[.:])\s/)[0];
   let warning = "";
-  if (projectId && est && est.maxMicro > 0) {
-    const scope = activeSiteScope(projectId);
-    if (scope && scope.cid === ctx.conversationId) {
-      const remaining = SITE_CAP_MICRO - committedSiteMicro(scope);
-      let planned = annonceDuDevis(est);
-      if ((t.name === "identity.propose" || t.name?.startsWith("angles.")) && !journeyOf(scope.cid).site) {
-        try {
-          const { expectedSiteCost } = await import("./custom-theme/site-job");
-          planned += expectedSiteCost(ctx);
-        } catch { /* Une estimation du futur site indisponible ne bloque pas la marque. */ }
-      }
-      if (planned > remaining) warning = L(
-        "Le budget restant risque de ne pas suffire pour terminer le site. Tu peux reporter cette étape et joindre tes photos. Si le budget est atteint, le brouillon sera conservé.",
-        "The remaining budget may not cover the finished website. You can postpone this step and add your photos. If the budget is reached, your draft will be saved.",
+  // Avant la marque ou les angles : ce qu'il restera pour son site, seulement si le mois risque de ne pas le couvrir.
+  if (projectId && est && est.maxMicro > 0 && (t.name === "identity.propose" || t.name?.startsWith("angles.")) && !journeyOf(ctx.conversationId).site) {
+    try {
+      const scope = activeSiteScope(projectId), { expectedSiteCost } = await import("./custom-theme/site-job"), plafond = plafondDeCreation();
+      const reste = Math.min(balance(userId, projectId).available, plafond === null || !scope ? Infinity : plafond - committedSiteMicro(scope));
+      if (scope?.cid === ctx.conversationId && annonceDuDevis(est) + expectedSiteCost(ctx) > reste) warning = L(
+        "Après cette étape, ton budget d'IA du mois risque d'être juste pour créer aussi ton site. Tes propres photos le font baisser : envoie-les-moi quand tu veux.",
+        "After this step, your monthly AI budget may be tight for creating your website too. Your own photos bring the cost down: send them whenever you like.",
       );
-    }
+    } catch { /* Une estimation du futur site indisponible ne bloque pas la marque. */ }
   }
   return [what, price, warning].filter(Boolean).join("\n");
 }

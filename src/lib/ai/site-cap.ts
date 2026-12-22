@@ -1,10 +1,20 @@
 import { one } from "../db";
 import { L } from "../i18n-server";
+import { getJsonSetting } from "../settings";
 import { CostCapReached } from "./trace";
 
-/** Coût fournisseur d'une création guidée entière. Indépendant du portefeuille, des packs et du mois. */
-export const SITE_CAP_MICRO = 15_000_000;
-export const SITE_TARGET_MICRO = 12_000_000;
+/**
+ * LE PLAFOND FIXE D'UNE CRÉATION, de la fiche au site (euros), posé par le propriétaire dans Administration. Sans lui, la limite est le
+ * budget d'IA du forfait, qu'il a validé (la moitié du prix hors taxes le premier mois, justement pour la création). Du 15 au 22 décembre 2026,
+ * 15 € valaient pour tous : une marque, ses angles et un site en coûtent 13 à 23, et SINA s'arrêtait au milieu du site, sans issue.
+ */
+export const REGLAGE_PLAFOND_DE_CREATION = "sina.creation.plafond";
+export function plafondDeCreation(): number | null {
+  const v = getJsonSetting<unknown>(REGLAGE_PLAFOND_DE_CREATION, null);
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v * 1_000_000) : null;
+}
+/** À partir d'ici, l'Administration le signale. */
+export const ALERTE_DU_PLAFOND = 0.8;
 
 type SiteScope = { cid: string; pid: string | null };
 
@@ -43,21 +53,21 @@ export function committedSiteMicro({ cid, pid }: SiteScope): number {
 }
 
 export class SiteCapReached extends CostCapReached {
-  constructor(spent: number, maximum: number) {
-    super(spent, maximum, SITE_CAP_MICRO);
+  constructor(spent: number, maximum: number, cap: number) {
+    super(spent, maximum, cap);
     this.name = "SiteCapReached";
     this.message = L(
-      "La création est en pause. Le prochain appel dépasserait le budget prévu pour le site. Le travail réalisé est conservé. Aucune page ni vérification ne sera supprimée.",
-      "Creation is paused. The next request would exceed the website budget. Work already completed is saved. No pages or checks will be removed.",
+      "Je m'arrête ici : la suite dépasserait ce que le Studio a prévu pour ta création. Tout ce qui est fait est gardé, rien n'est perdu. L'équipe du Studio peut la rouvrir : écris-lui depuis Mon compte, « Assistance ».",
+      "I'm stopping here: the next step would go beyond what the Studio planned for your creation. Everything done is kept, nothing is lost. The Studio team can reopen it: write to them from My account, “Support”.",
     );
   }
 }
 
 /** Appel synchrone sous le verrou IMMEDIATE de reserve(), juste avant l'insertion. */
 export function assertSiteCap(amount: number, projectId?: string | null, jobId?: string | null) {
-  const scope = activeSiteScope(projectId, jobId);
-  if (!scope) return;
+  const cap = plafondDeCreation(), scope = cap === null ? undefined : activeSiteScope(projectId, jobId);
+  if (cap === null || !scope) return;
   const spent = committedSiteMicro(scope);
   if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(spent) || spent < 0 ||
-      amount > SITE_CAP_MICRO - spent) throw new SiteCapReached(spent, amount);
+      amount > cap - spent) throw new SiteCapReached(spent, amount, cap);
 }

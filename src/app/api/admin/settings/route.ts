@@ -12,6 +12,7 @@ import { mediaModel } from "@/lib/ai/media-models";
 import { incompatibility, MEDIA_USAGES, mediaPrimary, mediaStatus, priceUnitFits, USAGE_INFO, usageNeed, usagePrimary, usageSettings, type UsageSetting } from "@/lib/ai/media-routing";
 import { L } from "@/lib/i18n-server";
 import { ALIBABA_ENDPOINT_RE } from "@/lib/ai/alibaba";
+import { REGLAGE_PLAFOND_DE_CREATION } from "@/lib/ai/site-cap";
 
 const pos = z.number().positive().finite();
 /** Un tarif incomplet serait compté 0 € : chaque champ de coût doit être un nombre positif. */
@@ -39,6 +40,8 @@ export const POST = handle(async (req: Request) => {
       // Effort des moments forts de SINA par un message dans la conversation (fonction en essai d'Anthropic) : s'éteint ici.
       effortParMessage: z.boolean().optional(),
       sinaOpenAIAgents: z.boolean().optional(),
+      // Plafond fixe d'une création, en euros (null : la limite est le budget du forfait du client).
+      plafondDeCreation: z.number().min(1).max(500).nullable().optional(),
       pinTask: z.object({ task: z.string(), pinned: z.boolean() }).optional(),
       // Routage multimédia (images, vidéos) : mode, principal, secours, confirmation et activation des modèles.
       mediaMode: z.object({ kind: z.enum(["image", "video"]), mode: z.enum(["manual", "auto"]) }).optional(),
@@ -121,6 +124,7 @@ export const POST = handle(async (req: Request) => {
   }
   if (b.routingMode) setSetting("ai.routing.mode", b.routingMode);
   if (b.sinaOpenAIAgents !== undefined) setJsonSetting(SINA_AGENT_SETTING, b.sinaOpenAIAgents);
+  if (b.plafondDeCreation !== undefined) setJsonSetting(REGLAGE_PLAFOND_DE_CREATION, b.plafondDeCreation);
   if (b.effortParMessage !== undefined) setJsonSetting("sina.effortParMessage", b.effortParMessage);
   if (b.pinTask) {
     if (!(b.pinTask.task in DEFAULT_ROUTES)) throw new HttpError(400, L("Tâche inconnue.", "Unknown task."));

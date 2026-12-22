@@ -33,7 +33,7 @@ const MediaUsagesPanel = dynamic(() => import("./admin-media-usages").then((m) =
 type LigneMemoire = { travail: string; appels: number; entree: number; reprise: number; ecrite: number; partReprise: number | null; partEcrite: number | null; gagneMicro: number; differes: number; differesRates?: number; strictes?: number; reprisesForme?: number };
 type LigneTravail = { tool: string; travail: string; travaux: number; payeMicro: number; gardeMicro: number; jeteMicro: number; attenteMicro: number; capMicro: number; studioMicro?: number; borneStudioMicro?: number; alerte?: boolean };
 type Overview = {
-  siteBudget?: { cap: number; target: number; projects: { id: string; name: string | null; spent: number }[] };
+  siteBudget?: { cap: number | null; alerte: number; projects: { id: string; name: string | null; spent: number }[] };
   sinaConversation: ReturnType<typeof import("@/lib/syna-agent/diagnostic").sinaConversationStatus>;
   appUrl: string;
   providers: { id: string; name: string; role: string; keyHelp: string; docs: string; keyMasked: string; configured: boolean; disabled: boolean }[];
@@ -180,7 +180,7 @@ export function AdminConsole() {
         {!data ? <div className="skeleton h-72 rounded-3xl" /> : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {(tab === "bord" || tab === "ia") && data.sinaConversation && (
-              <SinaDiagnostic data={data} onSwitch={sinaOpenAIAgents => post({ sinaOpenAIAgents })} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
+              <SinaDiagnostic data={data} onSwitch={sinaOpenAIAgents => post({ sinaOpenAIAgents })} onPlafond={plafondDeCreation => post({ plafondDeCreation })} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
             )}
             <PricingAlert data={data} post={post} onOpen={openPrices} />
             {tab === "ia" && <AiProviders data={data} set={set} refreshOverview={reload} />}
@@ -229,7 +229,20 @@ function SecretRow({ label, masked, onSave, placeholder, type = "password", disa
   );
 }
 
-function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
+/** Le plafond fixe d'une création, en euros : vide, la limite est le budget du forfait. */
+function PlafondDeCreation({ actuel, enregistrer }: { actuel: number | null; enregistrer: (euros: number | null) => Promise<void> }) {
+  const t = useT(), [v, setV] = useState(actuel === null ? "" : String(actuel / 1e6)), [busy, setBusy] = useState(false);
+  const euros = Number(v.replace(",", ".")), juste = !!v.trim() && Number.isFinite(euros) && euros >= 1 && euros <= 500;
+  const envoyer = async (x: number | null) => { setBusy(true); try { await enregistrer(x); if (x === null) setV(""); } finally { setBusy(false); } };
+  return <div className="flex flex-wrap items-end gap-2">
+    <label className="grid gap-1 text-xs">{t("Plafond fixe, en euros (facultatif)", "Fixed cap, in euros (optional)")}<Input className="w-40" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder={t("aucun", "none")} /></label>
+    <Button size="sm" variant="secondary" loading={busy} disabled={!juste} onClick={() => void envoyer(euros)}>{t("Enregistrer", "Save")}</Button>
+    {actuel !== null && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void envoyer(null)}>{t("Retirer le plafond", "Remove the cap")}</Button>}
+  </div>;
+}
+
+function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch, onPlafond }: {
+  onPlafond: (euros: number | null) => Promise<void>;
   onSwitch: (agents: boolean) => Promise<void>;
   data: Overview; dashboard: boolean; onProviders: () => void; onPrices: () => void;
 }) {
@@ -253,15 +266,16 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
     <section data-sina-diagnostic className="min-w-0 rounded-2xl border border-line bg-paper p-4 text-sm">
       <h2 className="font-semibold">{t("Conversation SINA", "SINA conversation")} · <span className="break-all font-mono text-xs">{s.provider} / {s.model}</span></h2>
       {!dashboard && budget && <div className="my-3 space-y-2 rounded-xl border border-line p-3" data-site-budget>
-        <h3 className="font-medium">{t("Essais : de la fiche au site privé", "Trials: from the details to the private site")}</h3>
-        <p>{t(`Plafond fournisseur par projet de ${money(budget.cap)}, réservations comprises. Alerte dès ${money(budget.target)}.`,
-          `Provider cap per project of ${money(budget.cap)}, including reservations. Warning at ${money(budget.target)}.`)}</p>
+        <h3 className="font-medium">{t("Ce que coûte une création, de la fiche au site", "What a creation costs, from the details to the website")}</h3>
+        <p>{budget.cap === null
+          ? t("Chaque création est limitée par le budget d'IA du forfait du client. Vous pouvez poser en plus un plafond fixe : SINA s'arrêterait avant de le dépasser, même au milieu d'un site.", "Each creation is limited by the AI budget of the client's plan. You can add a fixed cap: SINA would stop before exceeding it, even in the middle of a website.")
+          : t(`Plafond fixe de ${money(budget.cap)} par création, réservations comprises. Au-delà, SINA s'arrête et le client doit écrire à l'assistance.`, `Fixed cap of ${money(budget.cap)} per creation, including reservations. Beyond it, SINA stops and the client has to contact support.`)}</p>
+        <PlafondDeCreation actuel={budget.cap} enregistrer={onPlafond} />
         <p className="text-xs text-ink-2">{t("Les dix dernières créations en cours. Les publications, les vidéos et le blog se demandent séparément.", "Ten most recent works in progress. Posts, videos and blog articles are separate requests.")}</p>
-        {budget.projects.map((p) => <div key={p.id} className="flex flex-wrap justify-between gap-2">
+        {budget.projects.map((p) => { const haut = budget.cap !== null && p.spent >= budget.cap * budget.alerte; return <div key={p.id} className="flex flex-wrap justify-between gap-2">
           <span className="break-all">{p.name || t("Fiche en cours", "Details in progress")}</span>
-          <strong className={p.spent >= budget.target ? "text-warn" : ""}>{money(p.spent)} / {money(budget.cap)}
-            {p.spent >= budget.target && t(" · Vérifier avant une reprise", " · Check before retrying")}</strong>
-        </div>)}
+          <strong className={haut ? "text-warn" : ""}>{money(p.spent)}{budget.cap !== null && ` / ${money(budget.cap)}`}{haut && t(" · Proche du plafond", " · Close to the cap")}</strong>
+        </div>; })}
         {["openai","anthropic","kling","byteplus"].map((id) => {
           const provider = data.providers.find((p) => p.id === id);
           if (!provider) return null;

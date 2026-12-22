@@ -1,21 +1,14 @@
 /**
- * Mode chantier (#492, décision du propriétaire du 6 novembre 2026) : pendant que SINA construit le projet (étapes 0 à
- * 13 du parcours), le client voit tout en direct (conversation, frise, marque, aperçu du site…) mais ne modifie rien
- * lui-même dans le Studio : il demande les changements à SINA, qui les fait au bon moment sans casser l'ordre du
- * parcours. Tout s'ouvre quand SINA arrive à une étape qu'elle ne sait pas encore mener, ou à la fin. Seuls les projets créés avec le parcours SINA sont concernés.
- * Les actions de SINA (tâches de fond) ne passent pas par ce verrou : il ne vise que les requêtes HTTP du client.
+ * PENDANT QUE SINA CRÉE LE PROJET (22 décembre 2026 : « je veux que chaque onglet dans le studio doit fonctionner »). Le Studio reste ouvert :
+ * le client peut déjà ajouter ses produits, ses photos, ses clients, écrire une publication. Avant (#492, 6 novembre 2026), tout était fermé
+ * jusqu'au bout du parcours, et chaque bouton répondait « demande à SINA ». Un seul cas attend encore : ce qu'elle est en train de
+ * fabriquer à l'instant (sa marque, son site), que deux mains changeraient en même temps. Elle relit le projet à chaque message.
  */
 import { HttpError } from "../auth";
-import { all, json } from "../db";
+import { all, json, one } from "../db";
 import { L } from "../i18n-server";
 import { accessScope } from "../access-scope";
 import { currentStep, horsDuChemin, journeyOf, stepAvailable, type Journey } from "./journey";
-
-/**
- * Requêtes toujours permises pendant le chantier : lecture, abonnement, mise en pause, suivi des tâches, et la case
- * « publié » du calendrier (le client dit ce qu'il a publié lui-même : ce n'est pas une modification du Studio).
- */
-export const ALWAYS_ALLOWED = /\/api\/projects\/[^/]+\/(subscription|pause|jobs|calendrier)(\/|$)/;
 
 export function journeyOfProject(projectId: string): Journey | null {
   const rows = all<{ id: string; state_json: string | null }>("SELECT id, state_json FROM agent_conversations WHERE project_id=?", projectId);
@@ -24,26 +17,29 @@ export function journeyOfProject(projectId: string): Journey | null {
 }
 
 /**
- * Le projet est-il en construction avec SINA ? Parcours commencé, et SINA sait mener l'étape en cours. Dès qu'elle
- * arrive à une étape pas encore disponible (ou à la fin), le Studio s'ouvre : il ne reste jamais verrouillé pour
- * toujours (audit du 10 novembre 2026). Un projet existant ouvert dans SINA n'est jamais verrouillé.
+ * SINA crée-t-elle encore ce projet, étape par étape, jusqu'à son site ? L'écran lui donne alors la grande place sur le tableau de bord.
+ * Après le site, le parcours continue au quotidien, à son rythme à lui : ce n'est plus un chantier. Un projet existant n'en est jamais un.
  */
 export function underConstruction(projectId: string): boolean {
   const j = journeyOfProject(projectId);
   if (!j || horsDuChemin(j)) return false;
   const cur = currentStep(j);
-  const last = j.steps[13]?.status;
-  if (last === "done" || last === "skipped") return false;
-  // Thème sur mesure choisi : le site est en place, le Studio s'ouvre. La mise en boutique (étape 7) se fait avec SINA
-  // quand le client le veut ; elle ne garde jamais le Studio fermé en l'attendant.
-  if (cur === 7 && j.customChosenAt) return false;
-  return stepAvailable(j, cur);
+  return cur <= DERNIERE_ETAPE_DE_CREATION && stepAvailable(j, cur);
 }
+/** Le site validé : la mise en ligne, les publications et le suivi viennent après, quand il veut. */
+const DERNIERE_ETAPE_DE_CREATION = 6;
 
-export function assertNotUnderConstruction(projectId: string) {
+/** Ce que SINA fabrique, et les pages du Studio qui le changeraient au même moment (les noms de ses tâches sont vérifiés par un essai). */
+export const EN_TRAIN_DE_SE_FAIRE: { chemin: RegExp; taches: readonly string[]; quoi: () => string }[] = [
+  { chemin: /^\/api\/projects\/[^/]+\/brand(\/|$)/, taches: ["syna.brand", "syna.logo.graphistes", "syna.custom.brand"], quoi: () => L("SINA travaille sur votre marque en ce moment", "SINA is working on your brand right now") },
+  { chemin: /^\/api\/projects\/[^/]+\/(custom-theme|theme)(\/|$)/, taches: ["syna.site", "syna.mockup.code"], quoi: () => L("SINA travaille sur votre site en ce moment", "SINA is working on your site right now") },
+];
+
+/** Deux mains ne changent jamais la même chose au même instant : la page attend la fin de la tâche en cours, et seulement celle-là. */
+export function laisserFinirSina(projectId: string) {
   const s = accessScope();
   if (s?.kind !== "http" || !s.method || ["GET", "HEAD", "OPTIONS"].includes(s.method.toUpperCase())) return;
-  if (s.path && ALWAYS_ALLOWED.test(s.path)) return;
-  if (!underConstruction(projectId)) return;
-  throw new HttpError(423, L("Ton projet est en construction avec SINA : tu peux tout suivre en direct, et pour changer quelque chose, demande-le-lui dans la conversation. Le Studio s'ouvre entièrement à la fin de la construction.", "Your project is being built with SINA: follow along live, and ask SINA in the conversation to change anything. The Studio fully opens when construction ends."), "under_construction");
+  const x = EN_TRAIN_DE_SE_FAIRE.find((y) => y.chemin.test(s.path ?? ""));
+  if (!x || !one(`SELECT 1 FROM jobs WHERE project_id=? AND type IN (${x.taches.map(() => "?").join(",")}) AND status IN ('queued','running') LIMIT 1`, projectId, ...x.taches)) return;
+  throw new HttpError(423, `${x.quoi()} : ${L("vous pourrez changer ceci dès qu'elle aura fini, ou le lui demander dans la conversation.", "you can change this as soon as she is done, or ask her in the conversation.")}`, "sina_travaille");
 }

@@ -1,16 +1,11 @@
 "use client";
-/** Mode chantier (#492) : bandeau affiché pendant que SINA construit le projet. */
+/** Pendant que SINA crée le projet : une ligne dans les espaces, pour dire que tout reste ouvert et que ce qu'on y met lui sert. */
 import { usePathname } from "next/navigation";
 import { useT } from "../i18n";
 
 export function ConstructionBanner() {
   const t = useT();
-  // Sur le tableau de bord, la page le dit déjà : le bandeau ne s'affiche que dans les espaces.
+  // Sur le tableau de bord, la page le dit déjà : la ligne ne s'affiche que dans les espaces.
   if ((usePathname().split("/")[3] ?? "pilote") === "pilote") return null;
-  return (
-    <div role="status" className="mb-4 rounded-2xl border border-signal bg-signal-soft px-4 py-3 text-sm" data-construction-banner>
-      <p className="font-semibold">{t("Votre projet est en construction avec SINA", "Your project is being built with SINA")}</p>
-      <p className="mt-0.5 text-muted">{t("Suivez tout en direct ici. Pour changer quelque chose, demandez-le à SINA dans la conversation : elle le fait au bon moment. Le Studio s'ouvre entièrement à la fin de la construction.", "Follow everything live here. To change something, ask SINA in the conversation. The Studio fully opens when construction ends.")}</p>
-    </div>
-  );
+  return <p role="status" className="mb-4 rounded-2xl bg-signal-soft px-4 py-2.5 text-sm" data-construction-banner><b className="font-semibold">{t("SINA crée votre projet avec vous.", "SINA is creating your project with you.")}</b> {t("Tout reste ouvert : ce que vous ajoutez ou corrigez ici, elle s'en sert.", "Everything stays open: she uses whatever you add or correct here.")}</p>;
 }

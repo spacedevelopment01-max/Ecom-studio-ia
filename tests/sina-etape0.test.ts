@@ -200,25 +200,36 @@ describe("SINA — étape 0 : questions de départ, existant, refonte", async ()
     expect(loadProject(pid).name).toBe("Brume d'Ambre Atelier");
   });
 
-  it("mode chantier : pendant la construction, le client suit sans modifier ; SINA et la lecture restent libres", async () => {
+  it("pendant la création, le Studio reste ouvert ; seul ce que SINA fabrique à l'instant attend qu'elle ait fini", async () => {
     const { withAccessScope } = await import("@/lib/access-scope");
-    const { assertNotUnderConstruction, underConstruction } = await import("@/lib/syna-agent/construction");
+    const { EN_TRAIN_DE_SE_FAIRE, laisserFinirSina, underConstruction } = await import("@/lib/syna-agent/construction");
+    const { enqueue } = await import("@/lib/jobs");
     const user = await account();
     const cid = threadFor(user, null), ctx = ctxOf(user, cid);
     await call("start.answer", ctx, { answers: [{ field: "business", value: "products" }, { field: "offer", value: "Un sac de voyage." }] });
     const pid = one<any>("SELECT project_id FROM agent_conversations WHERE id=?", cid).project_id as string;
     expect(underConstruction(pid)).toBe(true);
-    const http = (method: string, path = `/api/projects/${pid}/brand`) => () => withAccessScope({ kind: "http", method, path }, () => assertNotUnderConstruction(pid));
-    expect(http("PATCH")).toThrow(/en construction avec SINA/);
-    expect(http("POST", `/api/projects/${pid}/theme`)).toThrow(/en construction/);
+    const http = (method: string, path = `/api/projects/${pid}/brand`) => () => withAccessScope({ kind: "http", method, path }, () => laisserFinirSina(pid));
+    // Rien n'est en train de se faire : tous ses onglets répondent, dès le premier jour.
+    for (const x of ["brand", "theme", "catalog", "posts", "files", "gestion"]) expect(http("POST", `/api/projects/${pid}/${x}`), x).not.toThrow();
+    // Sa marque est en cours : elle seule attend, et le dit ; le reste continue.
+    const job = enqueue({ userId: user.id, projectId: pid, type: "syna.brand", label: "Marque", payload: { projectId: pid } });
+    expect(http("PATCH")).toThrow(/SINA travaille sur votre marque en ce moment : vous pourrez changer ceci dès qu'elle aura fini/);
     expect(http("GET")).not.toThrow();
-    expect(http("POST", `/api/projects/${pid}/subscription`)).not.toThrow();
-    // Les actions de SINA (tâches de fond) ne passent pas par ce verrou.
-    expect(() => withAccessScope({ kind: "worker" }, () => assertNotUnderConstruction(pid))).not.toThrow();
-    // Fin de l'étape 13 : tout le Studio s'ouvre.
-    J.updateJourney(cid, (j) => { for (let n = 0; n <= 13; n++) J.setStep(j, n, "done"); });
-    expect(underConstruction(pid)).toBe(false);
+    for (const x of ["theme", "catalog", "posts", "files", "gestion", "subscription"]) expect(http("POST", `/api/projects/${pid}/${x}`), x).not.toThrow();
+    // Les actions de SINA (tâches de fond) ne passent pas par là.
+    expect(() => withAccessScope({ kind: "worker" }, () => laisserFinirSina(pid))).not.toThrow();
+    run("UPDATE jobs SET status='done' WHERE id=?", job.id);
     expect(http("PATCH")).not.toThrow();
+    // Les noms des tâches sont ceux du Studio.
+    const { SINA_BRAND_JOB } = await import("@/lib/syna-agent/brand-chain"), { LOGO_GRAPHISTES_JOB } = await import("@/lib/syna-agent/logo-graphistes-tache"), { CUSTOM_BRAND_JOB } = await import("@/lib/syna-agent/custom-theme/brand"), { SINA_SITE_JOB } = await import("@/lib/syna-agent/custom-theme/site-job"), { MOCKUP_CODE_JOB } = await import("@/lib/syna-agent/mockup-code/job");
+    expect(EN_TRAIN_DE_SE_FAIRE.map((x) => x.taches)).toEqual([[SINA_BRAND_JOB, LOGO_GRAPHISTES_JOB, CUSTOM_BRAND_JOB], [SINA_SITE_JOB, MOCKUP_CODE_JOB]]);
+    // Son site validé, la vie de tous les jours commence : ce n'est plus un chantier, même si des étapes restent à faire avec elle.
+    J.updateJourney(cid, (j) => { for (let n = 0; n <= 5; n++) J.setStep(j, n, "done"); });
+    expect(underConstruction(pid)).toBe(true);
+    J.updateJourney(cid, (j) => { for (const n of [6, 7, 8]) J.setStep(j, n, "done"); });
+    expect(J.currentStep(J.journeyOf(cid))).toBe(9);
+    expect(underConstruction(pid)).toBe(false);
   });
 
   it("chaque réponse du client est lue par SINA elle-même, avec le modèle le plus fort : plus aucune réponse écrite sans IA", async () => {

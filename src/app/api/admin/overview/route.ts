@@ -1,4 +1,4 @@
-import { committedSiteMicro, SITE_CAP_MICRO, SITE_TARGET_MICRO } from "@/lib/ai/site-cap";
+import { ALERTE_DU_PLAFOND, committedSiteMicro, plafondDeCreation } from "@/lib/ai/site-cap";
 import { MEDIA_MODELS } from "@/lib/ai/media-models";
 import { shutDown } from "@/lib/ai/media-routing";
 import { currentAstraSettings } from "@/lib/ai/astra";
@@ -44,7 +44,7 @@ export const GET = handle(async () => {
     appUrl: appUrl(),
     sinaConversation: sinaConversationStatus(),
     siteBudget: {
-      cap: SITE_CAP_MICRO, target: SITE_TARGET_MICRO,
+      cap: plafondDeCreation(), alerte: ALERTE_DU_PLAFOND,
       projects: all<{ cid: string; pid: string | null; name: string | null }>(`SELECT c.id cid, c.project_id pid, p.name
         FROM agent_conversations c LEFT JOIN projects p ON p.id=c.project_id
         WHERE json_extract(c.state_json,'$.parcours.siteFirst')=1

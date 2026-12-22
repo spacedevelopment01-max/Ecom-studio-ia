@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { openThread } from "@/lib/syna-agent/thread";
 import { id, now, one, run } from "@/lib/db";
-import { activeSiteScope, assertSiteCap, committedSiteMicro, SITE_CAP_MICRO, SiteCapReached } from "@/lib/ai/site-cap";
+import { activeSiteScope, assertSiteCap, committedSiteMicro, plafondDeCreation, REGLAGE_PLAFOND_DE_CREATION, SiteCapReached } from "@/lib/ai/site-cap";
+import { setJsonSetting } from "@/lib/settings";
 import { reserve, release } from "@/lib/billing";
 import { folderByKey, folderForAsset, sortProjectFiles } from "@/lib/library";
 import { currentStep, emptyJourney, journeyOf, setStep, updateJourney, type Journey } from "@/lib/syna-agent/journey";
@@ -38,6 +39,9 @@ async function setup(draft = false) {
   return { uid: u.id, pid, cid, job, rid, receipt };
 }
 
+const PLAFOND = 15_000_000, poser = () => setJsonSetting(REGLAGE_PLAFOND_DE_CREATION, 15);
+afterEach(() => setJsonSetting(REGLAGE_PLAFOND_DE_CREATION, null));
+
 describe("Création privée du brief au thème", () => {
   it("n'annonce ni une mise en ligne ni des publications incluses dans le brief guidé", async () => {
     const { systemeDeSina } = await import("@/lib/syna-agent/prompt");
@@ -65,6 +69,7 @@ describe("Création privée du brief au thème", () => {
   });
 
   it("compte le brief, le coût des reprises, les engagements et un reçu une seule fois", async () => {
+    poser();
     const { uid, pid, cid, job, receipt } = await setup(true);
     receipt(1_000_000, 1_500_000, null, job);
     expect(committedSiteMicro(activeSiteScope(null, job)!)).toBe(1_000_000);
@@ -83,8 +88,9 @@ describe("Création privée du brief au thème", () => {
   });
 
   it("bloque une seconde réservation avant son envoi et rend le disponible après libération", async () => {
+    poser();
     const { uid, pid, receipt } = await setup();
-    receipt(SITE_CAP_MICRO - 100, 0, pid, null);
+    receipt(PLAFOND - 100, 0, pid, null);
     const meta = { projectId: pid, task: "image_generation", provider: "openai", model: "test" };
     const held = reserve(uid, 100, meta);
     expect(() => reserve(uid, 1, meta)).toThrow(SiteCapReached);
@@ -92,6 +98,21 @@ describe("Création privée du brief au thème", () => {
     release(held);
     const next = reserve(uid, 100, meta);
     release(next);
+  });
+
+  it("sans plafond fixe, la limite est le budget du forfait : une création entière ne s'arrête plus au milieu du site ; un plafond posé vaut aussitôt", async () => {
+    const { uid, pid, receipt } = await setup();
+    expect(plafondDeCreation()).toBeNull();
+    receipt(19_000_000, 0, pid, null);
+    const meta = { projectId: pid, task: "image_generation", provider: "openai", model: "test" };
+    release(reserve(uid, 1_000_000, meta));
+    // Le budget du forfait, lui, tient toujours : au-delà, rien n'est réservé.
+    expect(() => reserve(uid, 1_000_000_000, meta)).toThrow();
+    setJsonSetting(REGLAGE_PLAFOND_DE_CREATION, 25);
+    expect(plafondDeCreation()).toBe(25_000_000);
+    release(reserve(uid, 6_000_000, meta));
+    expect(() => reserve(uid, 6_000_001, meta)).toThrow(SiteCapReached);
+    expect(() => assertSiteCap(6_000_001, pid)).toThrow(/Je m'arrête ici : la suite dépasserait ce que le Studio a prévu pour ta création\. Tout ce qui est fait est gardé/);
   });
 
   it("refuse un choix prématuré, conserve les dossiers manuels et valide une seule fois", async () => {
