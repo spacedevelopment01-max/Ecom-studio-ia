@@ -3,7 +3,7 @@ import { studioFetch } from "@/lib/studio-fetch";
 /** Composants d'interface du studio (accessibles, clair/sombre). */
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useT } from "./i18n";
 import { CONTENT_LANG_HEADER, intlLocale, type Lang } from "@/lib/i18n";
@@ -23,6 +23,10 @@ export async function api<T = any>(url: string, opts: { method?: string; body?: 
     method: opts.method ?? (opts.body || opts.form ? "POST" : "GET"),
     headers,
     body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+  }).catch((e) => {
+    // Connexion coupée : le navigateur répond en anglais (« Failed to fetch »).
+    if (e instanceof TypeError) throw new Error(currentLang() === "en" ? "The connection dropped. Check your network, then try again." : "La connexion a coupé. Il faut réessayer dans un instant.");
+    throw e;
   });
   const text = await r.text();
   let data: any = null;
@@ -190,12 +194,16 @@ export function Badge({ tone = "neutral", children, className, dot }: { tone?: k
 }
 
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode; htmlFor?: string }) {
+  // Sans identifiant donné, le libellé se relie tout seul à sa case (clic sur le libellé, lecteurs d'écran).
+  const auto = useId();
+  const seul = !htmlFor && isValidElement<{ id?: string }>(children) && [Input, Textarea, Select].includes(children.type as never) ? children : null;
+  const cible = htmlFor ?? (seul ? seul.props.id ?? auto : undefined);
   return (
     <div className="grid min-w-0 gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+      <label htmlFor={cible} className="text-sm font-medium text-ink">
         {label}
       </label>
-      {children}
+      {seul ? cloneElement(seul, { id: cible }) : children}
       {hint && !error && <p className="text-xs text-muted">{hint}</p>}
       {error && <p className="text-xs text-bad">{error}</p>}
     </div>

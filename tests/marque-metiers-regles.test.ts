@@ -101,3 +101,24 @@ describe("la description en texte simple", () => {
     expect(enHtml("<script>x</script>")).toBe("<p>&lt;script&gt;x&lt;/script&gt;</p>");
   });
 });
+
+describe("offres et promesses", () => {
+  it("un aliment : 34 % de remise au plus, « 2 achetés, 1 offert » permis, « 1 acheté, 1 offert » refusé ; un objet n'est pas concerné", async () => {
+    const { offresRefusees } = await import("@/lib/syna-agent/product-features");
+    const the = [{ data: { title: "Thé vert en vrac" } }] as never, tasse = [{ data: { title: "Tasse à thé" } }] as never;
+    const bogo = (buy: number, free: number) => ({ quantity: { kind: "bogo", buy, free } }) as never;
+    expect(offresRefusees(bogo(2, 1), the)).toEqual([]);
+    expect(offresRefusees(bogo(1, 1), the)).toHaveLength(1);
+    expect(offresRefusees({ promo: { pct: 40 } } as never, the)).toHaveLength(1);
+    expect(offresRefusees({ promo: { pct: 40 } } as never, tasse)).toEqual([]);
+  });
+
+  it("« écologique » est refusé même si le client l'a écrit ; un fait précis passe", async () => {
+    const { lintClaims } = await import("@/lib/ai/tasks");
+    const { account, project } = await import("./conversation209-fixtures");
+    const { loadProject } = await import("@/lib/projects");
+    const p = loadProject(await project(await account()));
+    expect(lintClaims({ a: "Une toile écologique." }, p, { facts: ["toile écologique"] }).map((x) => x.term)).toContain("écologique");
+    expect(lintClaims({ a: "Une toile à 80 % de coton recyclé." }, p, { facts: ["80 % de coton recyclé"] })).toEqual([]);
+  });
+});

@@ -224,7 +224,11 @@ export function updateProduct(projectId: string, productId: string, input: Produ
     if (!data.title) throw new HttpError(400, L("Donnez un nom au produit.", "Give the product a name."));
     assertAssets(projectId, data.images.map((i) => i.assetId), new Set(cur.data.images.map((i) => i.assetId)));
     run("UPDATE studio_products SET handle = ?, status = ?, data_json = ?, version = version + 1, updated_at = ? WHERE id = ?", handle ? uniqueHandle(projectId, handle, productId) : cur.handle, status ?? cur.status, JSON.stringify(data), now(), productId);
-    syncVariantRows(projectId, productId, data, variants);
+    // Une version qui portait le même prix que son produit le suit : sinon la taille choisie se vendrait encore à l'ancien prix.
+    const change = cur.data.price != null && data.price != null && cur.data.price !== data.price;
+    const suivent = change ? cur.variants.filter((v) => v.price === cur.data.price && !variants?.some((x) => x.price !== undefined && optionKey(x.options) === optionKey(v.options))) : [];
+    const versions = [...(variants ?? []).map((x) => suivent.some((v) => optionKey(v.options) === optionKey(x.options)) ? { ...x, price: null } : x), ...suivent.filter((v) => !variants?.some((x) => optionKey(x.options) === optionKey(v.options))).map((v) => ({ options: v.options, price: null }))];
+    syncVariantRows(projectId, productId, data, versions);
     if (cur.data.price !== data.price && cur.data.price != null && data.price != null && cur.data.currency === data.currency) {
       run("INSERT INTO syna_price_changes(project_id, product_id, version, previous, price, currency, changed_at) VALUES(?,?,?,?,?,?,?)",
         projectId, productId, cur.version + 1, cur.data.price, data.price, data.currency, now());

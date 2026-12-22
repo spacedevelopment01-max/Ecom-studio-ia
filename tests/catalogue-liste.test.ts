@@ -17,6 +17,14 @@ describe("catalogue : liste, prix groupés", async () => {
   const sac = (pid: string) => createProduct(pid, { title: "Sac Nord", price: 4900, description_html: "<p>Toile épaisse; doublée</p>", options: [{ name: "Couleur", values: ["Sable", "Nuit"] }], variants: [{ options: ["Sable"], stock: 4, sku: "SN-1" }, { options: ["Nuit"], stock: 2, sku: "SN-2", price: 5200 }] });
   const patch = async (pid: string, b: object) => { const r = await route.PATCH(new Request("http://x/", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), { params: Promise.resolve({ id: pid }) } as never); return { status: r.status, d: await r.json() }; };
 
+  it("changer le prix d'un produit : la taille au même prix suit, celle qui a son propre prix ne bouge pas", async () => {
+    const pid = await depart(), a = sac(pid);
+    changerLesPrix(pid, [{ id: a.id, version: a.version, prix: 4900, variantes: [{ id: a.variants[0].id, prix: 4900 }] }]);
+    expect(getProduct(pid, a.id).variants.map((v) => v.price)).toEqual([4900, 5200]);
+    changerLesPrix(pid, [{ id: a.id, version: getProduct(pid, a.id).version, prix: 5900 }]);
+    expect(getProduct(pid, a.id).variants.map((v) => v.price ?? 5900)).toEqual([5900, 5200]);
+  });
+
   it("sortie puis rentrée telle quelle, la liste ne change rien", async () => {
     const pid = await depart(), a = sac(pid);
     createProduct(pid, { title: "=Somme", price: 900 });
@@ -95,6 +103,16 @@ describe("catalogue : liste, prix groupés", async () => {
     expect(vue(b.id).status).toBe("draft");
   });
 
+  it("une hausse groupée : l'ancien prix resté dans une publication est proposé une seule fois, même quand les tailles suivent", async () => {
+    const pid = await depart(), p = sac(pid), x = id();
+    changerLesPrix(pid, [{ id: p.id, version: p.version, prix: 4900, variantes: [{ id: p.variants[0].id, prix: 4900 }] }]);
+    run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image','draft','Le sac','Le Sac Nord est à 49 €.',?,?)", x, pid, now(), now());
+    changerLesPrix(pid, [{ id: p.id, version: getProduct(pid, p.id).version, prix: 5500 }]);
+    const reste = aCorriger(pid);
+    expect(reste).toHaveLength(1);
+    expect(reste[0].endroits.map((e) => [e.module, e.sur])).toEqual([["publications", true]]);
+  });
+
   const publication = (pid: string, caption: string, status: string) => { const x = id(); run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image',?,?,?,?,?)", x, pid, status, "Le sac", caption, now(), now()); return x; };
 
   it("plusieurs prix changés d'un coup : chaque ancien prix encore écrit ailleurs est proposé à la correction", async () => {
@@ -105,5 +123,14 @@ describe("catalogue : liste, prix groupés", async () => {
     expect(vus.flatMap((x) => x.endroits.map((e) => e.extraits[0].apres)).sort()).toEqual(["La Lampe Aube est à 86 €.", "Le Sac Nord est à 55 €."]);
     // Rien n'est changé tant que le client n'a rien dit.
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=? AND caption LIKE '%49 €%'", pid)!.n).toBe(1);
+  });
+
+  it("trente prix changés d'un coup : le seul encore écrit ailleurs est proposé, et la recherche reste rapide", async () => {
+    const pid = await depart(), l = Array.from({ length: 30 }, (_, i) => createProduct(pid, { title: `Objet ${String.fromCharCode(65 + (i % 26))}${i}`, price: 1000 + i * 100 }));
+    publication(pid, `${l[0].data.title} est à 10 €.`, "draft");
+    changerLesPrix(pid, l.map((p) => ({ id: p.id, version: p.version, prix: p.data.price! + 50 })));
+    const debut = Date.now(), vus = aCorriger(pid);
+    expect(vus.flatMap((x) => x.endroits.filter((e) => e.sur).map((e) => e.extraits[0].apres))).toEqual([`${l[0].data.title} est à 10,50 €.`]);
+    expect(Date.now() - debut).toBeLessThan(4000);
   });
 });

@@ -6,7 +6,7 @@ import { loadCustomTheme } from "./custom-theme/theme";
 import { readCalendar } from "./calendar";
 import { loadShopOffers } from "./product-features";
 
-export type Location = {
+type Location = {
   area: "site" | "blog" | "publications" | "publicites" | "videos" | "fichiers";
   id: string;
   label: string;
@@ -50,7 +50,7 @@ export function pricePattern(cents: number, currency: string) {
     "i",
   );
 }
-export function locations(pid: string): Location[] {
+function locations(pid: string): Location[] {
   const rows: Location[] = [];
   const schedule = readCalendar(pid)?.entries ?? [];
   const posts = all<{ id: string; title: string; caption: string; status: string; network: string; scheduled_at: number | null }>(
