@@ -184,6 +184,8 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false, n
     }
   }
   const done = nodes.filter((n) => n.step.status === "done").length;
+  // Un projet rempli sans SINA n'est jamais « 0 étape sur 9 » : on dit ce qu'il contient déjà.
+  const contenus = !data.started && !done ? nodes.filter((n) => n.size > 0).length : 0;
   const title = t("Constellation du projet", "Project constellation");
   const controls = (
     <>
@@ -308,10 +310,12 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false, n
               </button>
             ) : (
               <span>
-                {t(
-                  done + " étape" + (done > 1 ? "s" : "") + " validée" + (done > 1 ? "s" : "") + " sur " + nodes.length,
-                  done + " of " + nodes.length + " steps approved",
-                )}
+                {contenus
+                  ? t(contenus > 1 ? contenus + " parties déjà remplies" : "Une partie déjà remplie", contenus > 1 ? contenus + " parts already filled in" : "One part already filled in")
+                  : t(
+                      done + " étape" + (done > 1 ? "s" : "") + " validée" + (done > 1 ? "s" : "") + " sur " + nodes.length,
+                      done + " of " + nodes.length + " steps approved",
+                    )}
               </span>
             )}
             <button
