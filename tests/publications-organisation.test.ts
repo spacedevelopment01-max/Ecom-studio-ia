@@ -143,7 +143,9 @@ describe("Publications, banques et stratégie", async () => {
     expect(lt.personas[0].name).toMatch(/Lyon|déclaré/);
     // Aucun objectif chiffré inventé : à compléter après de vraies mesures (sauf la régularité, qui dépend du client).
     expect(lt.kpis.filter((k) => k.name !== "Régularité").every((k) => /\[À compléter/.test(k.target))).toBe(true);
-    expect(lt.nextActions[0]).toMatch(/Connexions/);
+    // Les branchements aux réseaux sont mis de côté : la première action est de publier soi-même, jamais de relier un compte.
+    expect(lt.nextActions[0]).toMatch(/Publier les publications prêtes/);
+    expect(lt.nextActions.join(" ")).not.toMatch(/Connexions|relier/i);
     for (const m of lt.moments) expect(m.date >= "2026-10-15" && m.date <= "2027-10-15").toBe(true);
     expect(lt.rituals).toHaveLength(3);
     const en = runWithLang({ ui: "en", content: "en" }, () => longTermStrategy(p, socialStrategy(p, { lang: "en" }), { lang: "en", start: new Date("2026-10-15T00:00:00Z") }));

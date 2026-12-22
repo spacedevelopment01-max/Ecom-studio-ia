@@ -95,7 +95,14 @@ Vu, pas touché :
 
 ## Vérifié, et pas vérifié
 
-@@ESSAIS@@
+- Vérification des types : sans erreur, après la dernière réunion.
+- Série complète (les deux moitiés, avant la dernière réunion) : 7 341 essais réussis, 20 échecs dans 14 fichiers.
+- Après avoir récupéré les derniers envois réunis, les fichiers en échec ont été rejoués, pas toute la série : 4 échecs restaient.
+  Un venait d'ici (la stratégie ne dit plus de relier ses comptes : l'essai suit la règle, il passe). Trois viennent des pages
+  légales et de la boutique, dans des fichiers que cette partie n'a pas touchés : `carte-restaurant` (deux essais) et `sina-retractation`.
+- Les épreuves scellées passent ; aucune n'a été modifiée.
+- Au clic, ordinateur et téléphone : publications, calendrier, fichiers, connexions, « Elle convient toujours ». Fait avant la
+  dernière réunion.
 
 Pas vérifié : un vrai téléphone (le doigt et l'enregistrement de l'image sont simulés), l'ouverture réelle des applications des
 réseaux, une vraie boutique Shopify, WooCommerce ou PrestaShop.
