@@ -11,7 +11,7 @@ describe("catalogue : liste, prix groupés", async () => {
   const { archiveProduct, createProduct, getProduct, listProducts, moveProduct } = await import("@/lib/products/catalog");
   const { changerLesPrix, essayerListe, exporterListe, lireTableau, rentrerListe } = await import("@/lib/products/liste");
   const { aCorriger } = await import("@/lib/syna-agent/partout");
-  const { loadProject, saveProduct } = await import("@/lib/projects");
+  const { loadProject, saveProduct, saveServices } = await import("@/lib/projects");
   const route = await import("@/app/api/projects/[id]/products/route");
   const depart = async (genre: "products" | "services" = "products") => { moi = await account(); return project(moi, genre) as string; };
   const sac = (pid: string) => createProduct(pid, { title: "Sac Nord", price: 4900, description_html: "<p>Toile épaisse; doublée</p>", options: [{ name: "Couleur", values: ["Sable", "Nuit"] }], variants: [{ options: ["Sable"], stock: 4, sku: "SN-1" }, { options: ["Nuit"], stock: 2, sku: "SN-2", price: 5200 }] });
@@ -106,14 +106,14 @@ describe("catalogue : liste, prix groupés", async () => {
   it("une hausse groupée : l'ancien prix resté dans une publication est proposé une seule fois, même quand les tailles suivent", async () => {
     const pid = await depart(), p = sac(pid), x = id();
     changerLesPrix(pid, [{ id: p.id, version: p.version, prix: 4900, variantes: [{ id: p.variants[0].id, prix: 4900 }] }]);
-    run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image','draft','Le sac','Le Sac Nord est à 49 €.',?,?)", x, pid, now(), now());
+    run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES('v2',?,?,'instagram','image','draft','Le sac','Le Sac Nord est à 49 €.',?,?)", x, pid, now(), now());
     changerLesPrix(pid, [{ id: p.id, version: getProduct(pid, p.id).version, prix: 5500 }]);
     const reste = aCorriger(pid);
     expect(reste).toHaveLength(1);
     expect(reste[0].endroits.map((e) => [e.module, e.sur])).toEqual([["publications", true]]);
   });
 
-  const publication = (pid: string, caption: string, status: string) => { const x = id(); run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image',?,?,?,?,?)", x, pid, status, "Le sac", caption, now(), now()); return x; };
+  const publication = (pid: string, caption: string, status: string) => { const x = id(); run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES('v2',?,?,'instagram','image',?,?,?,?,?)", x, pid, status, "Le sac", caption, now(), now()); return x; };
 
   it("plusieurs prix changés d'un coup : chaque ancien prix encore écrit ailleurs est proposé à la correction", async () => {
     const pid = await depart(), l = [["Sac Nord", 4900], ["Lampe Aube", 8000]].map(([title, price]) => createProduct(pid, { title: String(title), price: Number(price) }));
@@ -132,5 +132,16 @@ describe("catalogue : liste, prix groupés", async () => {
     const debut = Date.now(), vus = aCorriger(pid);
     expect(vus.flatMap((x) => x.endroits.filter((e) => e.sur).map((e) => e.extraits[0].apres))).toEqual([`${l[0].data.title} est à 10,50 €.`]);
     expect(Date.now() - debut).toBeLessThan(4000);
+  });
+
+  it("téléphone et courriel changés dans « Activité » : l'ancien numéro écrit dans une publication est proposé ; une publication d'ancien format, jamais", async () => {
+    const pid = await depart(), avant = loadProject(pid).services;
+    saveServices(pid, { ...avant, phone: "06 11 22 33 44", email: "ancien@exemple.fr" });
+    publication(pid, "Une panne ? Appelez le 06 11 22 33 44.", "draft");
+    run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES('v1',?,?,'instagram','image','draft','','Ancien format : 06 11 22 33 44',?,?)", id(), pid, now(), now());
+    expect(aCorriger(pid)).toEqual([]);
+    saveServices(pid, { ...loadProject(pid).services, phone: "06 55 66 77 88" });
+    const vus = aCorriger(pid);
+    expect(vus.flatMap((x) => x.endroits.flatMap((e) => e.extraits.map((y) => y.apres)))).toEqual(["Une panne ? Appelez le 06 55 66 77 88."]);
   });
 });

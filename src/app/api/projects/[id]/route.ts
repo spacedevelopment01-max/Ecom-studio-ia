@@ -9,6 +9,7 @@ import { z } from "zod";
 import { all, json, now, one, run,tx } from "@/lib/db";
 import { body, handle, ok } from "@/lib/http";
 import { cancelJob, publicJob, type Job } from "@/lib/jobs";
+import { companyOf, saveCompany } from "@/lib/syna-agent/activity";
 import { currentTheme, saveProduct, saveServices, saveSettings,loadProject } from "@/lib/projects";
 import { localizeQuestions } from "@/lib/engine/local";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
@@ -136,6 +137,10 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
       contactMode: sv.contactMode,
       contactModes: contactModesOf(sv),
     },b.servicesVersion);
+    // Le même numéro ou le même courriel dans la fiche de l'entreprise suit : jamais deux vérités.
+    const fiche = companyOf(p.id), avant = profile.services, apres = loadProject(p.id).services;
+    const suivis = { ...(avant.phone && apres.phone && fiche.phone === avant.phone ? { phone: apres.phone } : {}), ...(avant.email && apres.email && fiche.email === avant.email ? { email: apres.email } : {}) };
+    if (Object.values(suivis).some((x) => x !== avant.phone && x !== avant.email)) saveCompany(p.id, suivis);
     // Adresse unique : la réservation intégrée du site reprend l'adresse du profil (nouvelle version du site).
     if (sv.address.trim() !== profile.services.address.trim()) syncBookingAddress(p.id, sv.address);
   }

@@ -23,7 +23,7 @@ export async function remplir(c: Contexte): Promise<void> {
     // Une publication à venir qui cite un prix, une autre qui cite le téléphone : pour essayer « corriger partout ».
     for (const [cle, texte] of [["boutique", "Le tapis de yoga rose poudré est à 72,90 € chez SOUPLE."], ["electricien", "Une panne ? Appelez PHASE au 07 00 00 00 11."]]) {
       const x = c.clients[cle], pid = `essai-pub-${cle}`;
-      if (x && !c.db.all("SELECT 1 FROM posts WHERE id=?", pid).length) c.db.run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image','review','Publication d''essai',?,?,?)", pid, x.pid, texte, Date.now(), Date.now());
+      if (x && !c.db.all("SELECT 1 FROM posts WHERE id=?", pid).length) c.db.run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES('v2',?,?,'instagram','image','review','Publication d''essai',?,?,?)", pid, x.pid, texte, Date.now(), Date.now());
     }
     const a = c.clients.agence;
     if (a && !biens.listBiens(a.pid).length) {

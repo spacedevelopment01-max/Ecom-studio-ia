@@ -82,6 +82,10 @@ export function saveServices(projectId: string, services: ServiceProfile, expect
     const result=run("UPDATE projects SET business_json=?,business_version=business_version+1,updated_at=? WHERE id=? AND business_version=?",JSON.stringify(services),now(),projectId,version);
     if(result.changes!==1)throw new HttpError(409,'Le profil a changé. Rechargez avant de modifier.','services_conflict');
     noterUnFait(projectId,"horaires","horaires",current.services.hours,services.hours);
+    // Le numéro, le courriel et l'adresse que ses clients lisent : écrits dans « Activité », ils se suivent partout aussi.
+    noterUnFait(projectId,"telephone","activite",current.services.phone,services.phone);
+    noterUnFait(projectId,"email","activite",current.services.email,services.email);
+    noterUnFait(projectId,"adresse","activite",current.services.address,services.address);
     for(const s of services.services){
       const old=previous.find(x=>x.key===s.key);
       if(!old||!s.key)continue;
