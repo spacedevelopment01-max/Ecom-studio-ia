@@ -46,8 +46,8 @@ export const esquissesAChoisir = (plan: PlanId | null | undefined): number => (p
 // ---------------------------------------------------------------- l'état, dans le parcours du client
 
 /** `phrase` : la petite phrase sous le nom, relevée mot pour mot ; `ok` : proposable telle quelle (orthographe sûre). */
-export type EsquisseVue = { numero: number; assetId: string; modele: string; piste: string; tour: number; recherche: number; requestId: string | null; phrase?: PhraseDeLEsquisse };
-export type LogoFini = { numero: number; ok: boolean; assetId?: string; detoureAssetId?: string; texte?: string; ideeCentrale?: string; palette?: PaletteDuLogo; raison?: string; essais: number };
+export type EsquisseVue = { numero: number; assetId: string; modele: string; piste: string; tour: number; recherche: number; requestId: string | null; phrase?: PhraseDeLEsquisse; /** Le numéro du logo aimé dont elle est l'amélioration (`logo-ameliore.ts`). */ amelioreDe?: number };
+export type LogoFini = { numero: number; ok: boolean; assetId?: string; detoureAssetId?: string; texte?: string; ideeCentrale?: string; palette?: PaletteDuLogo; raison?: string; essais: number; /** Fini dès son amélioration, avec cette phrase sous le nom : le choisir ne se repaie pas (`logo-ameliore.ts`). */ ameliore?: boolean; phraseFaite?: string };
 export type PlancheGardee = { modele: string; recherche: number; tour: number; assetId?: string; texteEnvoye: string; requestId: string | null; coutMicro: number | null; refusee?: string; manquee?: string };
 export type EtatGraphistes = {
   nom: string; metier?: Metier; max: number;
@@ -226,6 +226,16 @@ export function devisDesFinalisations(n: number): DevisDuLogo {
   return { ...q, premierProbableMicro: premier.probableMicro, repriseMicro: Math.ceil(un * n), repriseProbableMicro: Math.ceil(unProbable * n), studioMaxMicro: borneDuStudio(premier.maxMicro, false, Math.ceil(un * n), 1) };
 }
 /**
+ * N améliorations d'un logo aimé (22 décembre 2026) : le logo refait et sa relecture, sans texte à écrire (ses mots partent
+ * tels quels), et la reprise de chaque logo refusé, à sa part au probable, entière au plafond.
+ */
+export function devisDesAmeliorations(n: number): DevisDuLogo {
+  const v = appel("logo"), un = { max: logoFinalisationMaxMicro() + v.max, probable: microDe((PRIX_MESURES.logoFini.min + PRIX_MESURES.logoFini.max) / 2) + v.probable };
+  const premier = { maxMicro: Math.ceil(un.max * n), probableMicro: Math.ceil(un.probable * n) };
+  const q = avecLesReprises(premier, { max: un.max * n, probable: un.probable * n }, { reprises: 1, taux: TAUX_DES_REPRISES.logoFini.taux });
+  return { ...q, premierProbableMicro: premier.probableMicro, repriseMicro: Math.ceil(un.max * n), repriseProbableMicro: Math.ceil(un.probable * n), studioMaxMicro: borneDuStudio(premier.maxMicro, false, Math.ceil(un.max * n), 1) };
+}
+/**
  * La part « logo » de l'accord unique de l'étape « La marque » : recherche, contrôle, N finalisations et leurs relectures
  * (les planches et la marque finie sont comptées par leur propre devis). Chaque morceau est réservé dans le parcours.
  */
@@ -330,13 +340,13 @@ export function phraseDuLogoNonConstruit(numero: number, autres: readonly number
 // ---------------------------------------------------------------- ce que voit le client
 
 /** `phrase` : la phrase sous le nom de l'esquisse, et si elle est proposée telle quelle (`ok`) ; `phrases` : ses choix. */
-export type VueDesEsquisses = { max: number; choix: number[]; list: { numero: number; href: string; piste: string; phrase?: { texte: string; ok: boolean; lignes?: string[] } }[]; logos: { numero: number; ok: boolean; href: string | null }[]; phrases?: Record<string, PhraseChoisie> };
+export type VueDesEsquisses = { max: number; choix: number[]; list: { numero: number; href: string; piste: string; amelioreDe?: number; phrase?: { texte: string; ok: boolean; lignes?: string[] } }[]; logos: { numero: number; ok: boolean; href: string | null }[]; phrases?: Record<string, PhraseChoisie> };
 /** La vue des esquisses (fil et onglet Marque) : seulement celles montrées, jamais une refusée ; null sans esquisses. */
 export function vueDesEsquisses(etat: EtatGraphistes | undefined, url: (assetId: string) => string): VueDesEsquisses | null {
   if (!etat?.esquisses.length) return null;
   return {
     max: etat.max, choix: etat.choix ?? [], ...(etat.phrases && Object.keys(etat.phrases).length ? { phrases: etat.phrases } : {}),
-    list: etat.esquisses.map((e) => ({ numero: e.numero, href: url(e.assetId), piste: e.piste, ...(e.phrase ? { phrase: { texte: e.phrase.texte, ok: e.phrase.ok, ...(e.phrase.lignes && e.phrase.lignes.length > 1 ? { lignes: e.phrase.lignes } : {}) } } : {}) })),
+    list: etat.esquisses.map((e) => ({ numero: e.numero, href: url(e.assetId), piste: e.piste, ...(e.amelioreDe ? { amelioreDe: e.amelioreDe } : {}), ...(e.phrase ? { phrase: { texte: e.phrase.texte, ok: e.phrase.ok, ...(e.phrase.lignes && e.phrase.lignes.length > 1 ? { lignes: e.phrase.lignes } : {}) } } : {}) })),
     logos: (etat.logos ?? []).map((l) => ({ numero: l.numero, ok: l.ok, href: l.ok && l.assetId ? url(l.assetId) : null })),
   };
 }

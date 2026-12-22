@@ -35,5 +35,6 @@ import { dessinTools } from "../dessin/tools";
 import { suiviTools } from "./suivi";
 import { atelierTools } from "./atelier";
 import { logoTools, nomTool } from "./logo";
+import { gestesDuCerveau } from "../cerveau/gestes";
 
-export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...atelierTools, rouvrirTool, preuvePrixTool];
+export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...atelierTools, rouvrirTool, preuvePrixTool, ...gestesDuCerveau];

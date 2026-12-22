@@ -82,7 +82,9 @@ export function geminiFlashPrice(at: number): Price {
 export const DEFAULT_PRICES: Record<string, Price> = {
   "anthropic:claude-fable-5-2": text(8, 0.2, 40),
   "anthropic:claude-fable-5-1": text(10, 0.25, 50),
+  "anthropic:claude-opus-5-6": text(4, 0.2, 20),
   "anthropic:claude-opus-5-5": text(4, 0.2, 20),
+  "anthropic:claude-sonnet-5-6": text(2, 0.1, 10),
   "anthropic:claude-sonnet-5-5": text(2, 0.1, 10),
   "anthropic:claude-haiku-5-5": text(0.1, 0.01, 0.5),
   "anthropic:claude-haiku-4-5": text(1, 0.1, 5),

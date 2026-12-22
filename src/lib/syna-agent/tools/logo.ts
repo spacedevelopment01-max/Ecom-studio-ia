@@ -27,10 +27,11 @@ import { journeyOf, planchesIncompletes, updateJourney, type Journey } from "../
 import { ROUTE_KEYS } from "../brand-routes";
 import { project } from "./common";
 import { lastMessages } from "../store";
-import type { PhraseChoisie } from "../phrase-sous-le-nom";
-import { controleDesPhrases, type PhraseDuClient, controleDuChoix, devisDeLaRecherche, devisDesFinalisations, devisDesPistes, devisDUneAutreEsquisse, esquissesAChoisir, messageDuChoix } from "../logo-graphistes";
+import { phraseVoulue, type PhraseChoisie } from "../phrase-sous-le-nom";
+import { controleDesPhrases, type PhraseDuClient, controleDuChoix, devisDeLaRecherche, devisDesFinalisations, devisDesPistes, devisDUneAutreEsquisse, devisDesAmeliorations, esquissesAChoisir, messageDuChoix } from "../logo-graphistes";
 import { planOfProject } from "../../plan-gates";
 import { LOGO_GRAPHISTES_JOB } from "../logo-graphistes-tache";
+import { dejaFini } from "../logo-ameliore";
 
 const etatDe = (ctx: ToolContext) => journeyOf(ctx.conversationId).graphistes;
 const PAS_D_ESQUISSES = { ok: false, summary: L("Il n'y a pas encore d'esquisses de logo à choisir.", "There are no logo sketches to choose yet.") };
@@ -119,6 +120,9 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
   description: "« Un autre logo » : finit une esquisse montrée. planche = celle qui le reçoit, planches faites. phrase : comme logo.choisir. Payant (carte), aussi si son logo manque.",
   args: z.object({ esquisse: z.number().int().min(1), planche: PLANCHE, phrase: PhraseCourte.optional() }).strict(),
   estimate: (ctx, a) => {
+    // Un logo amélioré à sa demande est déjà fini : le poser sur sa planche est gratuit (22 décembre 2026).
+    const g = etatDe(ctx);
+    if (a?.phrase == null && dejaFini(g?.logos?.find((l) => l.numero === a?.esquisse), phraseVoulue(g?.phrases?.[String(a?.esquisse)]))) return { maxMicro: 0, probableMicro: 0, label: L("poser ce logo, déjà fini", "use this finished logo") };
     const d = devisDUneAutreEsquisse(), aFinir = logoAFinir(journeyOf(ctx.conversationId), plancheVisee(journeyOf(ctx.conversationId), a?.planche));
     return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: aFinir ? L("finir ta planche : son logo, tiré de l'esquisse choisie", "finish your board: its logo") : L("un autre logo, tiré d'une esquisse déjà vue", "another logo from a sketch already seen") };
   },
@@ -195,7 +199,28 @@ const couleursTool: AgentTool<{ esquisse: number; demande: string }> = {
   },
 };
 
-export const logoTools: AgentTool[] = [choisirTool, autreTool, pistesTool, couleursTool];
+/**
+ * « J'aime le 3 et le 6, mais améliore-les » (22 décembre 2026) : l'idée gardée, ses mots envoyés tels quels, le résultat
+ * numéroté à la suite des esquisses et déjà fini. Un geste du nouveau cerveau (`natif`).
+ */
+const ameliorerTool: AgentTool<{ esquisses: number[]; demande: string; versions?: number }> = {
+  name: "logo.ameliorer", module: "marque", kind: "generate", needsProject: true, natif: true,
+  description: "Améliore un ou plusieurs logos qu'il aime en gardant leur idée (« j'aime le 3 et le 6, mais améliore-les », « le 4 en plus épais »). esquisses = leurs numéros, esquisse ou logo fini. demande = ce qu'il a dit, avec ses mots, sans rien y ajouter. versions = combien d'essais différents par logo : 1 d'ordinaire, jusqu'à 3 s'il veut comparer. Chaque résultat est relu puis devient une nouvelle esquisse numérotée, déjà finie ; celle de départ ne bouge pas.",
+  args: z.object({ esquisses: z.array(z.number().int().min(1)).min(1).max(4), demande: z.string().trim().min(3).max(600), versions: z.number().int().min(1).max(3).optional() }).strict(),
+  estimate: (_ctx, a) => { const n = new Set(a.esquisses).size * (a.versions ?? 1), d = devisDesAmeliorations(n); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: L(`améliorer ${new Set(a.esquisses).size > 1 ? "les logos" : "le logo"} ${[...new Set(a.esquisses)].join(", ")} en gardant ${new Set(a.esquisses).size > 1 ? "leurs idées" : "son idée"}`, "improve the logos you like, keeping their idea") }; },
+  run: (ctx, a) => {
+    const etat = etatDe(ctx), numeros = [...new Set(a.esquisses)].sort((x, y) => x - y), versions = a.versions ?? 1;
+    if (!etat?.esquisses.length || !etat.metier) return { ...PAS_D_ESQUISSES, hint: "Son logo n'est pas venu de cette recherche (il l'avait déjà, ou c'est un ancien projet) : images.demander garde l'image de départ et porte sa demande." };
+    const inconnus = numeros.filter((n) => !etat.esquisses.some((e) => e.numero === n));
+    if (inconnus.length) return { ok: false, summary: L(`Le numéro ${inconnus.join(", ")} n'a pas été montré.`, `Number ${inconnus.join(", ")} was not shown.`) };
+    const d = devisDesAmeliorations(numeros.length * versions);
+    const job = lancer(ctx, { phase: "amelioration", numeros, demande: a.demande, versions, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("Logos améliorés (SINA)", "Improved logos (SINA)"), `mieux:${numeros.join("-")}:${versions}:${a.demande.length}`);
+    if (!job) return DEJA;
+    return { ok: true, jobs: [job.id], summary: L(`J'améliore ${numeros.length > 1 ? `les logos ${numeros.join(", ")}` : `le logo ${numeros[0]}`} en gardant ${numeros.length > 1 ? "leurs idées" : "son idée"}, puis je relis avant de te montrer.`, "Improving the logos you like, keeping their idea.") };
+  },
+};
+
+export const logoTools: AgentTool[] = [choisirTool, autreTool, pistesTool, couleursTool, ameliorerTool];
 /** Tous les outils du logo et du nom, dans le registre commun. */
 export const outilsDuLogo = (): AgentTool[] => [nomTool, ...logoTools];
 

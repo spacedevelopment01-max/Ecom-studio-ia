@@ -34,6 +34,10 @@ export type ToolResult = {
   internal?: boolean;
   /** Ambiguïté : SINA doit demander au client (plusieurs produits correspondent…). */
   ambiguous?: { question: string; choices: string[] };
+  /** Images que SINA regarde elle-même (rangées par `garderUneVue`, cerveau/fil.ts) : jointes au résultat qu'elle lit. */
+  images?: { empreinte: string; label: string }[];
+  /** Outils que ce geste fait venir (noms du registre) : leurs notices complètes arrivent à SINA (cerveau/outils.ts). */
+  venus?: string[];
 };
 
 export type StudioReviewItem = {
@@ -46,6 +50,10 @@ export type StudioReviewItem = {
 export type ToolContext = {
   /** Empreinte de la carte acceptée, transmise par la boucle seule. */
   approvedState?: string;
+  /** Le nouveau cerveau conduit la conversation (22 décembre 2026) : l'ordre des étapes est conseillé, plus imposé. */
+  natif?: boolean;
+  /** Nouveau cerveau : l'appel d'outil du modèle auquel ce résultat répond. */
+  toolUseId?: string;
   user: User;
   projectId: string | null;
   conversationId: string;
@@ -69,6 +77,8 @@ export type AgentTool<A = any> = {
   sensitive?: boolean | ((args: A, ctx: ToolContext) => boolean);
   /** Projet requis (la plupart des outils). */
   needsProject?: boolean;
+  /** Geste du nouveau cerveau seulement (22 décembre 2026) : absent du catalogue de l'ancien (registry.ts, `toolVisible`). */
+  natif?: boolean;
   /** Coût maximal d'un outil payant, AVANT exécution (devis natif). */
   estimate?: (ctx: ToolContext, args: A) => Promise<CostEstimate> | CostEstimate;
   /** Carte composée et signée sur la même lecture cohérente du projet. */

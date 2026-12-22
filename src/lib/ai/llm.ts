@@ -305,7 +305,7 @@ export function promptHead(call: Pick<LlmCall, "task" | "context" | "reference" 
 /** Fonction en essai d'Anthropic : l'effort changé par un message dans la conversation, sans effacer la mémoire. */
 export const EFFORT_PAR_MESSAGE_BETA = "mid-conversation-output-config-2026-07-01";
 /** Modèles qui l'acceptent (documentation du fournisseur, 22 novembre 2026), réflexion allumée. */
-const EFFORT_PAR_MESSAGE_MODELES = /^claude-(opus-5-5|opus-5|sonnet-5-5|haiku-5-5|fable-5-[12]|mythos-5-[12])$/;
+const EFFORT_PAR_MESSAGE_MODELES = /^claude-(opus-5-[56]|opus-5|sonnet-5-[56]|haiku-5-5|fable-5-[12]|mythos-5-[12])$/;
 /** Refus récents du fournisseur, par modèle : la fonction est mise de côté une heure, puis réessayée. */
 const effortPannes = new Map<string, { at: number; why: string }>();
 export const EFFORT_PANNE_MS = 60 * 60_000;
@@ -520,13 +520,13 @@ export const CACHE_WRITE_RATIO = 1.25;
 /** Prix d'une écriture en mémoire d'une heure : 2 fois le prix d'entrée (grille publique). */
 export const CACHE_WRITE_1H_RATIO = 2;
 /**
- * Prix d'une lecture en mémoire chez Anthropic, en part du prix d'entrée (grille publique) : 0,05 pour Opus 5.5 (0,20 $
- * le million au lieu de 4 $) et Sonnet 5.5 (0,10 $ au lieu de 2 $), 0,025 pour Fable 5.1 et 5.2 ; 0,1 pour les autres.
+ * Prix d'une lecture en mémoire chez Anthropic, en part du prix d'entrée (grille publique) : 0,05 pour Opus 5.5 et 5.6 (0,20 $
+ * le million au lieu de 4 $) et Sonnet 5.5 et 5.6 (0,10 $ au lieu de 2 $), 0,025 pour Fable 5.1 et 5.2 ; 0,1 pour les autres.
  * Avant le 22 novembre 2026, le Studio comptait 0,1 partout : il débitait le double de ce qu'Anthropic facture pour la
  * partie reprise. Servi et demandé différents : le plus cher des deux.
  */
 export function cacheReadRatio(model: string, requested = model): number {
-  const r = (m: string) => /^claude-(opus|sonnet)-5-5/.test(m) ? 0.05 : /^claude-(fable|mythos)-5-[12]/.test(m) ? 0.025 : 0.1;
+  const r = (m: string) => /^claude-(opus|sonnet)-5-[56]/.test(m) ? 0.05 : /^claude-(fable|mythos)-5-[12]/.test(m) ? 0.025 : 0.1;
   return Math.max(r(model), r(requested));
 }
 
@@ -1545,6 +1545,130 @@ export function extractJson(text: string): unknown {
 
 /** Test de connexion depuis l'administration. */
 /** Vérification de clé depuis l'administration : comptage de jetons (gratuit), aucune génération facturée. */
+// ---------------------------------------------------------------- la conversation de SINA, native (22 décembre 2026)
+
+/**
+ * Une réflexion de SINA avec de vrais outils : la consigne, la liste des outils et le fil partent tels quels, la réponse
+ * revient en blocs (réflexion, texte, appels d'outils) et se garde telle quelle. Même argent que tout autre appel : droits,
+ * comptage exact des jetons, coût maximal réservé avant l'envoi, plafond de la demande, facturation constatée, journal.
+ */
+export type AppelNatif = {
+  userId: string; projectId?: string | null; jobId?: string | null;
+  model: string; effort: string;
+  system: string;
+  tools: Anthropic.Beta.BetaToolUnion[];
+  messages: Anthropic.Beta.BetaMessageParam[];
+  maxTokens: number;
+  usageKey: string; promptKey: string;
+  /** Le texte au fil de l'écriture, pour l'afficher en direct. Ne sert à rien d'autre. */
+  enDirect?: (texte: string) => void;
+};
+export type ReponseNative = { content: Anthropic.Beta.BetaContentBlock[]; stop: string | null; model: string };
+
+/**
+ * Le fournisseur refuse le fil tel qu'il est écrit (un début changé, un geste sans son résultat) : rien n'est produit ni
+ * facturé. SINA repart une fois sur un fil neuf (`cerveau/boucle.ts`).
+ */
+export class FilRefuse extends PermanentError {}
+const REFUS_DU_FIL = /thinking|signature|tool_use|tool_result|tool_reference|messages(\.|\[|:)|roles must alternate/i;
+
+/**
+ * Deux fonctions encore en essai chez Anthropic, jamais indispensables : lire ses notes de progression, et laisser tomber
+ * une réflexion devenue illisible au lieu de refuser la demande. Refusées une fois (400, rien n'est facturé), elles sont
+ * mises de côté une heure et l'appel repart sans elles.
+ */
+export const FONCTIONS_EN_ESSAI = ["thinking-display-updates-2026-08-18", "thinking-binding-controls-2026-08-01"] as const;
+const REFUS_DES_ESSAIS = /anthropic-beta|beta header|block_binding|prefix_mismatch|thinking\.adaptive|thinking.{0,40}display|display.{0,40}updates/i;
+let essaisEnPanneLe = 0;
+export const oublierLaPanneDesEssais = () => { essaisEnPanneLe = 0; };
+
+async function compterNatif(p: Record<string, unknown>): Promise<number> {
+  try { return (await client().beta.messages.countTokens(p as never)).input_tokens; }
+  catch (e) {
+    const status = (e as { status?: unknown })?.status, message = redact(String((e as Error)?.message ?? e)).slice(0, 300);
+    if (typeof status === "number" && (status === 429 || status >= 500)) throw e;
+    if (e instanceof UserFacingError) throw e;
+    if (status === 400 && REFUS_DU_FIL.test(message)) throw new FilRefuse(message);
+    throw new PermanentError(countFailed(typeof status === "number" ? status : null, (e as Error)?.message));
+  }
+}
+
+export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
+  const system = [{ type: "text" as const, text: systemText({ system: a.system }), cache_control: { type: "ephemeral" as const, ttl: "1h" as const } }];
+  const call = { task: "agent_conversation", userId: a.userId, projectId: a.projectId, jobId: a.jobId, usageKey: a.usageKey, promptKey: a.promptKey } as LlmCall;
+  const operation = { task: call.task, projectId: a.projectId, usageKey: a.usageKey, requestHash: requestHash({ system, tools: a.tools, messages: a.messages, maxTokens: a.maxTokens }) };
+  let previous = existingOperation(a.userId, operation);
+  const relance = cleDeRelance(previous, operation.usageKey);
+  if (relance) { operation.usageKey = relance; previous = existingOperation(a.userId, operation); }
+  if (previous) {
+    if (previous.result) return JSON.parse(previous.result) as ReponseNative;
+    operationPending();
+  }
+  if (process.env.STUDIO_RECUS_SEULEMENT === "1") throw new UserFacingError(L("Le reçu acquis n’est pas disponible. Aucun nouvel appel envoyé.", "The acquired receipt is unavailable. No new request sent."));
+  const studio = chargeDuStudio();
+  assertAiAllowed(a.userId, a.projectId, studio);
+  const effort = mapEffort("anthropic", a.model, a.effort) ?? "medium";
+  const demande = { model: a.model, max_tokens: a.maxTokens, system, messages: a.messages };
+  const compte = mesureDesAppels.compter ? async () => mesureDesAppels.compter!({ ...demande, tools: a.tools.filter((t) => !(t as { defer_loading?: boolean }).defer_loading) }) : () => compterNatif({ model: a.model, system, messages: a.messages, tools: a.tools });
+  const detail = await maxCostDetail(a.model, demande, undefined, compte);
+  sousLePlafond(call, detail, studio);
+  if (mesureDesAppels.repondre) return mesureDesAppels.repondre({ tache: call.task, promptKey: a.promptKey, detail, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: null }) as ReponseNative;
+  const reservation = reserve(a.userId, detail.totalMicro, { ...operation, provider: "anthropic", model: a.model, jobId: a.jobId, studio });
+  const counter = { n: 0 }, started = Date.now();
+  const trace = { userId: a.userId, projectId: a.projectId, jobId: a.jobId, task: call.task, provider: "anthropic", requestedModel: a.model, unit: "tokens" as const, effort, usageKey: a.usageKey, promptKey: a.promptKey, promptHash: shortHash(system[0].text), callTry: 0, routingReason: "SINA · conversation native", fallback: false, escalation: false };
+  let msg: Anthropic.Beta.BetaMessage;
+  try {
+    msg = await httpCounter.run(counter, async () => {
+      for (let attempt = 0; ; attempt++) {
+        const essais = Date.now() - essaisEnPanneLe > EFFORT_PANNE_MS;
+        try {
+          beforeAgentTextAttempt(a.userId, a.jobId, attempt);
+          const stream = client().beta.messages.stream({
+            ...demande, tools: a.tools, output_config: { effort },
+            thinking: essais ? { type: "adaptive", display: "updates", block_binding: { prefix_mismatch_behavior: "drop_block" } } : { type: "adaptive" },
+            ...(essais ? { betas: [...FONCTIONS_EN_ESSAI] } : {}),
+          } as never);
+          if (a.enDirect) stream.on("text", (_delta: string, tout: string) => { try { a.enDirect!(tout); } catch { /* l'affichage en direct ne coûte jamais une réponse */ } });
+          return (await stream.finalMessage()) as Anthropic.Beta.BetaMessage;
+        } catch (e) {
+          const status = (e as { status?: unknown })?.status, message = String((e as Error)?.message ?? e);
+          if (essais && status === 400 && REFUS_DES_ESSAIS.test(message)) { essaisEnPanneLe = Date.now(); console.warn(`[ia] SINA native : fonctions en essai refusées, mises de côté une heure : ${redact(message).slice(0, 200)}`); continue; }
+          if (typeof status !== "number" || !RETRYABLE(status) || attempt >= RETRY_DELAYS_MS.length) throw e;
+          await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+        }
+      }
+    });
+  } catch (e) {
+    const status = (e as { status?: unknown })?.status, message = redact(String((e as Error)?.message ?? e)).slice(0, 300);
+    const uncertain = !(e instanceof AgentBoundStop || typeof status === "number" && providerRefused(status));
+    if (!uncertain) release(reservation, `refus du fournisseur (${status})`);
+    else { settleUncertain(reservation, message.slice(0, 160), typeof status === "number" && status >= 500 ? Math.max(0, detail.totalMicro - sortieMaxMicro(a.model, a.maxTokens)) : undefined); finishOperationRecovery(reservation); }
+    recordCall({ ...trace, latencyMs: Date.now() - started, httpAttempts: counter.n || null, status: /timeout|timed out/i.test(message) ? "timeout" : "error", errorKind: `${(e as Error)?.name ?? "Error"}: ${message.slice(0, 200)}` });
+    if (e instanceof Anthropic.AuthenticationError) throw new PermanentError(L("La clé Anthropic configurée est refusée. Vérifiez-la dans l'administration.", "The configured Anthropic key was rejected. Check it in the admin settings."));
+    if (status === 400 && REFUS_DU_FIL.test(message)) throw new FilRefuse(message);
+    if (e instanceof Anthropic.BadRequestError) throw new PermanentError(L(`Requête refusée par le fournisseur : ${message}`, `Request rejected by the provider: ${message}`));
+    if (e instanceof Anthropic.NotFoundError) throw new PermanentError(L(`Modèle introuvable (${a.model}). Corrigez le routage dans l'administration.`, `Model not found (${a.model}). Fix the routing in the admin settings.`));
+    if (uncertain) throw uncertainProviderFailure(L(`Résultat incertain chez Anthropic (${message.slice(0, 200)}) : coût maximal retenu par prudence, aucune relance automatique. Vérifiez la consommation chez le fournisseur avant de recommencer.`, `Uncertain result at Anthropic (${message.slice(0, 200)}): maximum cost kept as a precaution, no automatic retry. Check the provider's usage before trying again.`));
+    throw e;
+  }
+  let billed: ReturnType<typeof account>;
+  try {
+    if (msg.model && !priceFor("anthropic", msg.model)) throw new PermanentError(L("Tarif du modèle servi inconnu : coût maximal retenu, rapprochement nécessaire avant toute relance.", "The served model's price is unknown: maximum cost kept; reconciliation is required before retrying."));
+    billed = account(call, msg.model || a.model, msg.usage, "", reservation, a.model);
+  } catch (e) {
+    settleUncertain(reservation, `comptabilisation impossible : ${String((e as Error)?.message ?? e).slice(0, 120)}`);
+    throw uncertainProviderFailure(redact(String((e as Error)?.message ?? e)));
+  }
+  recordCall({
+    ...trace, servedModel: msg.model ?? null, inputTokens: msg.usage?.input_tokens ?? 0, cacheReadTokens: msg.usage?.cache_read_input_tokens ?? 0, cacheWriteTokens: msg.usage?.cache_creation_input_tokens ?? 0, outputTokens: msg.usage?.output_tokens ?? 0,
+    details: { natif: true, gestes: msg.content.filter((b) => b.type === "tool_use").length, ecrit1h: Number((msg.usage as { cache_creation?: { ephemeral_1h_input_tokens?: number } } | undefined)?.cache_creation?.ephemeral_1h_input_tokens ?? 0) || 0, placeDemandee: a.maxTokens },
+    latencyMs: Date.now() - started, httpAttempts: counter.n || null, stopReason: msg.stop_reason ?? null, costMicro: billed.costMicro, estimated: billed.estimated, usageEventId: billed.eventId, billingDedup: billed.dedup, status: msg.stop_reason === "refusal" ? "refused" : "ok",
+  });
+  const result: ReponseNative = { content: msg.stop_reason === "refusal" ? [] : msg.content, stop: msg.stop_reason, model: msg.model };
+  saveOperationResult(reservation, result);
+  return result;
+}
+
 export async function pingAnthropic(model: string) {
   const r = await client().messages.countTokens({ model, messages: [{ role: "user", content: "OK" }] });
   return { model, ok: r.input_tokens > 0 };

@@ -610,7 +610,7 @@ export function imageReferencePrompt(text:string,roles:readonly string[]):string
  // « avoid » : une image montrée pour ne PAS la refaire (les logos déjà créés pour un client). Essai réel du 16 novembre
  // 2026 : jointe comme une référence ordinaire, elle était annoncée « à reproduire fidèlement », et chaque logo sortait
  // comme une copie du précédent.
- return text+(roles.length?'\nTRANSMITTED REFERENCES (ordered): '+roles.map((role,i)=>role==='avoid'?`image ${i+1}: logos already made, shown ONLY so that the new one is completely different (not a model: do not reproduce, retouch or imitate it)`:role==='examples'?`image ${i+1} : exemples de logos que j'aime, seulement comme exemples : n'en recopie aucun`:role==='suite'?`image ${i+1} : la partie de la même page DÉJÀ dessinée, jointe seulement pour garder la même allure (largeur, marges, polices, couleurs) : n'en redessine aucune section`:role==='allure'?`image ${i+1} : la même page sur ordinateur, jointe seulement pour les couleurs, les polices et l'allure des photos : n'en reprends jamais la mise en page ni les colonnes`:`image ${i+1}: ${role} (essential, reproduce faithfully)`).join('; '):'');
+ return text+(roles.length?'\nTRANSMITTED REFERENCES (ordered): '+roles.map((role,i)=>role==='avoid'?`image ${i+1}: logos already made, shown ONLY so that the new one is completely different (not a model: do not reproduce, retouch or imitate it)`:role==='examples'?`image ${i+1} : exemples de logos que j'aime, seulement comme exemples : n'en recopie aucun`:role==='suite'?`image ${i+1} : la partie de la même page DÉJÀ dessinée, jointe seulement pour garder la même allure (largeur, marges, polices, couleurs) : n'en redessine aucune section`:role.startsWith('depart:')?`image ${i+1} : ${role.slice(7)}, l'image de départ dont parle la demande`:role==='allure'?`image ${i+1} : la même page sur ordinateur, jointe seulement pour les couleurs, les polices et l'allure des photos : n'en reprends jamais la mise en page ni les colonnes`:`image ${i+1}: ${role} (essential, reproduce faithfully)`).join('; '):'');
 }
 
 /** Fournisseur du plan vidéo de cet usage (fabricants en direct compris : Vertex, le défaut du Studio), null si aucun. */
@@ -790,6 +790,15 @@ export async function aiSitePageMockup(ctx: Ctx, input: { prompt: string; refere
 export async function aiSitePhoto(ctx: Ctx, input: { prompt: string; references: { role: "product" | "style"; data: Buffer }[]; aspect: "1:1" | "2:3" | "3:2" }) {
   // Les images de SINA sont créées par OpenAI (règle du propriétaire) : l'appelant impose la route (withQuotedImageRoute).
   return generateImage(ctx, { text: input.prompt, aspect: input.aspect, reference: null, refMax: 1024, references: input.references.map((r) => ({ ...r, essential: true })), quality: "high", strictQuality: true, usage: "scene", need: { references: input.references.length } });
+}
+
+/**
+ * UNE DEMANDE D'IMAGE DU CLIENT, PORTÉE TELLE QUELLE (22 décembre 2026, d'après ses mots du 27 novembre : « si elle a l'API
+ * d'OpenAI, elle a juste à lui demander […] qu'il va le faire »). Ses mots partent sans rien d'ajouté, avec les images dont
+ * il parle, chacune annoncée par son nom. Route des images de SINA (OpenAI), imposée par l'appelant.
+ */
+export async function aiImageDemandee(ctx: Ctx, input: { demande: string; images: { nom: string; data: Buffer }[]; aspect: AspectId }) {
+  return generateImage(ctx, { text: input.demande, aspect: input.aspect, reference: null, refMax: 1536, references: input.images.map((im) => ({ role: `depart:${im.nom.replace(/[\r\n;]+/g, " ").slice(0, 80)}` as const, data: im.data, essential: true })), quality: "high", strictQuality: true, usage: "scene", need: { ...(input.images.length ? { references: input.images.length } : {}) } });
 }
 
 /**
@@ -1334,7 +1343,7 @@ export function imageQuality(usage: MediaUsage | undefined, asked: "medium" | "h
   return v === "medium" || v === "high" ? v : asked;
 }
 
-async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples" | "suite" | "allure"; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
+async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples" | "suite" | "allure" | `depart:${string}`; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
   const input = { ...input0, quality: input0.strictQuality ? input0.quality : imageQuality(input0.usage, input0.quality) };
   const typed = input.references ?? [...(input.reference ? [{ role: "product" as const, data: input.reference, essential: true }] : []), ...(input.extraRefs ?? []).map(data => ({ role: "logo" as const, data, essential: true }))];
   // Every supplied reference is required. Routing may reject a model, never silently discard a client's logo.

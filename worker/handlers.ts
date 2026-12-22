@@ -80,6 +80,8 @@ export const handlers: Record<string, Handler> = {
   "syna.brand": async (ctx) => (await import("../src/lib/syna-agent/brand-chain")).runSinaBrandJob(ctx),
   /** Le logo, méthode des graphistes (24 novembre 2026) : une recherche d'esquisses, ou les logos finis des esquisses choisies. */
   "syna.logo.graphistes": async (ctx) => (await import("../src/lib/syna-agent/logo-graphistes-tache")).runLogoGraphistesJob(ctx),
+  /** Une demande d'image du client, portée telle quelle à l'outil d'images avec les images dont il parle (22 décembre 2026). */
+  "syna.image": async (ctx) => (await import("../src/lib/syna-agent/cerveau/images-demandees")).runSinaImageJob(ctx),
   /** Les trois angles de SINA : trois stratèges séparées, un juge à part, un lecteur qui ne sait rien. */
   "syna.angles": async (ctx) => differe(async () => (await import("../src/lib/syna-agent/angles-chain")).runSinaAnglesJob(ctx)),
   /** Les angles, méthode retenue le 28 novembre 2026 (réglage sina.angles.v2) : recherche, vérification, création, vérification. */

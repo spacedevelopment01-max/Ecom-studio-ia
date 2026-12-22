@@ -161,7 +161,7 @@ export function describeAttachment(a: Attachment): string {
 type BoardShot = { id: string } | null | undefined;
 type BoardShots = { logo?: BoardShot; hero?: BoardShot; site?: BoardShot; object?: BoardShot; signs?: BoardShot; posts?: BoardShot[] };
 export async function journeyImages(j: { keep?: readonly string[]; steps: Record<number, { status: string } | undefined>; brandKit?: { boardId: string | null }; siteMode?: { mode: string }; customChosenAt?: number; site?: { at?: number };
-  identities?: { list: { key: string; name: string; board?: { images?: BoardShots; planche?: { image?: { id: string } } } }[]; incompletes?: { key: string }[] }; identityChoice?: unknown; brandFinish?: { at?: number; images?: BoardShots; manque?: string[] } }, projectId?: string | null): Promise<LlmImage[]> {
+  identities?: { list: { key: string; name: string; board?: { images?: BoardShots; planche?: { image?: { id: string } } } }[]; incompletes?: { key: string }[] }; identityChoice?: unknown; brandFinish?: { at?: number; images?: BoardShots; manque?: string[] } }, projectId?: string | null, o: { /** Sans les captures du site : elles changent à chaque retouche, et SINA les demande quand elle en a besoin (`cerveau/regards.ts`). */ sansCaptures?: boolean } = {}): Promise<LlmImage[]> {
   const { getAsset, assetData } = await import("../library");
   const sharp = (await import("sharp")).default;
   const excluded = new Set(projectId ? all<{asset_id:string}>("SELECT asset_id FROM syna_visual_choices WHERE project_id=? AND choice='exclude'",projectId).map((r) => r.asset_id) : []);
@@ -257,7 +257,7 @@ export async function journeyImages(j: { keep?: readonly string[]; steps: Record
       }
     }
     const { customThemeShots } = await import("./custom-theme/shots");
-    for (const shot of await customThemeShots(projectId).catch(() => [])) {
+    for (const shot of o.sansCaptures ? [] : await customThemeShots(projectId).catch(() => [])) {
       const meta = await sharp(shot.data).metadata().catch(() => null);
       if (!meta?.width || !meta.height) continue;
       const band = shot.view === "ordinateur" ? 1600 : 1200, parts = Math.ceil(meta.height / band);

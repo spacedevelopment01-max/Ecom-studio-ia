@@ -371,9 +371,9 @@ export async function finaliserUneEsquisse(deps: FinalisationDeps, o: { nom: str
  * la phrase et la note, comme pour tout logo fini.
  */
 export const texteDeRetouche = (demande: string) => `Garde ce logo exactement tel qu'il est (son dessin, ses lettres, ses proportions) et change seulement ses couleurs, comme le client le demande : « ${demande.trim().replace(/[«»]/g, "")} ». ${FIN_DU_TEXTE}`;
-export async function retoucherLesCouleurs(deps: FinalisationDeps, o: { nom: string; metier: string; logo: Buffer; demande: string; /** La phrase choisie par le client pour ce logo : la retouche la garde, la relecture la compare. */ phrase?: PhraseVoulue }): Promise<Finalisation> {
+export async function retoucherLesCouleurs(deps: FinalisationDeps, o: { nom: string; metier: string; logo: Buffer; demande: string; /** Le texte envoyé, quand la demande n'est pas une couleur (`logo-ameliore.ts`). */ texte?: string; /** La phrase choisie par le client pour ce logo : la retouche la garde, la relecture la compare. */ phrase?: PhraseVoulue }): Promise<Finalisation> {
   const notes: string[] = [], essais: EssaiDeFinalisation[] = [];
-  const texte = texteDeRetouche(o.demande);
+  const texte = o.texte ?? texteDeRetouche(o.demande);
   // La reprise part de la retouche refusée ; le relecteur compare toujours au logo d'origine, référence de l'idée.
   const essai = async (tour: number, t: string, jointe: Buffer): Promise<EssaiDeFinalisation> => {
     const png = await deps.finaliser(jointe, t, tour);

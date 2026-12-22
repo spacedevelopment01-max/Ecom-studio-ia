@@ -219,7 +219,9 @@ export function assertPricesFresh() {
 export const TEXT_MODEL_LIMITS: Record<string, { context: number; maxOutput: number; flatPriceUpTo: number }> = {
   "claude-fable-5-2": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-fable-5-1": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
+  "claude-opus-5-6": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-opus-5-5": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
+  "claude-sonnet-5-6": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-sonnet-5-5": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-haiku-5-5": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 100_000 },
   "claude-haiku-4-5": { context: 200_000, maxOutput: 64_000, flatPriceUpTo: 200_000 },

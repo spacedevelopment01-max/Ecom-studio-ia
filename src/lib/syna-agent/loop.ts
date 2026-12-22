@@ -81,8 +81,13 @@ import { candidate, initiativeFor } from "./initiatives";
 import { PlanSchema, missionOf, missionView, missionContext, allowPlan, checkTurn, interrupt, retry, blockedText, safeSummary } from "./mission";
 import { directReply } from "./direct-reply";
 import { referenceImages } from "./visual-memory";
-import { assetUrl } from "../library";
+import { assetData, assetUrl } from "../library";
 import { avecLesChoixDesFaits, defautDesFaitsRedemandes, faitsDuFil, faitsRedemandes, lignesDesFaits } from "./faits-a-montrer";
+import { bouclerNatif, type DepsNatives } from "./cerveau/boucle";
+import { cerveauNatif } from "./cerveau/reglage";
+import { SINA_IMAGE_JOB } from "./cerveau/images-demandees";
+import { garderUneVue } from "./cerveau/fil";
+import { imageDuProjet } from "./cerveau/regards";
 
 export const MAX_STEPS = 12;
 const MAX_ACTIONS = 8;
@@ -119,7 +124,7 @@ async function decide(call: LlmCall): Promise<StepOutput> {
 }
 
 /** Dépendances remplaçables par les tests (jamais par le client). */
-export type AgentDeps = { reason?: (call: LlmCall) => Promise<StepOutput>; /** La relectrice des réponses (essais sans IA : seulement si le test la fournit). */ review?: (call: LlmCall) => Promise<unknown> };
+export type AgentDeps = { reason?: (call: LlmCall) => Promise<StepOutput>; /** La relectrice des réponses (essais sans IA : seulement si le test la fournit). */ review?: (call: LlmCall) => Promise<unknown>; /** Le nouveau cerveau avec un faux fournisseur (essais sans IA). */ natif?: DepsNatives["penser"] };
 
 /** Nombre exact d'identités du client (son forfait), dit par SINA au lieu de « deux à quatre ». */
 function identityCountOf(pid: string | null): number | undefined {
@@ -127,7 +132,7 @@ function identityCountOf(pid: string | null): number | undefined {
   try { return routeCountFor(planOfProject(pid)); } catch { return undefined; }
 }
 const userOf = (uid: string) => one<User>("SELECT * FROM users WHERE id=?", uid)!;
-const conversationOf = (cid: string) => one<{ id: string; user_id: string; project_id: string | null }>("SELECT id,user_id,project_id FROM agent_conversations WHERE id=?", cid);
+export const conversationOf = (cid: string) => one<{ id: string; user_id: string; project_id: string | null }>("SELECT id,user_id,project_id FROM agent_conversations WHERE id=?", cid);
 
 
 /** Arguments refusés : le message lu par SINA. Un texte trop long (souvent les mots du client) n'est jamais raccourci en
@@ -174,7 +179,7 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
       WHERE id=? AND project_id IS NULL AND json_extract(state_json,'$.siteFirstDraft')=1
         AND json_extract(state_json,'$.parcours') IS NULL`, JSON.stringify(journeyOf(cid)), cid);
     const run = createRun({ conversationId: cid, userId: user.id, projectId: c.project_id, requestId: input.requestId });
-    addMessage(cid, "user", { text: input.text, attachments, ...(input.discussion ? { discussion: true } : {}), ...(input.mission?{mission:true}:{}) }, run.id);
+    addMessage(cid, "user", { text: input.text, attachments, ...(input.discussion ? { discussion: true } : {}), ...(input.mission ? (cerveauNatif() ? { confiee: true } : { mission: true }) : {}) }, run.id);
     if (!c.project_id && input.ideaId) clearIdea(user.id, input.ideaId);
     return { run, fresh: true };
   });
@@ -246,7 +251,7 @@ function pauseMission(r:SynaRun,note:string,question?:StepOutput["question"]){
  * Reprise de l'exécution. Les créations natives attendues ne sont PAS des dépendances bloquantes : une création en
  * échec doit aussi réveiller SINA pour qu'elle l'explique et propose la suite. La tâche de reprise relit leur état.
  */
-function schedule(r: SynaRun, waitFor: string[] = [], delayMs = 0) {
+export function schedule(r: SynaRun, waitFor: string[] = [], delayMs = 0) {
   if (getRun(r.id)?.status === "cancelled") return; // arrêtée par le client : rien ne la relance
   const job = enqueue({ userId: r.user_id, projectId: r.project_id, type: "syna.agent", label: L("SINA travaille", "SINA is working"), payload: { runId: r.id }, maxAttempts: 2, runAt: delayMs ? Date.now() + delayMs : undefined, idempotencyKey: `syna:${r.id}:${r.step}:${newId()}` });
   trackJob(r.conversation_id, r.id, job.id, "agent");
@@ -296,7 +301,7 @@ export function decidePending(user: User, cid: string, input: { pendingId: strin
   if (input.approve && !getTool(p.tool) && p.tool !== TRAVAIL_CONTINUER) throw new HttpError(409, L("Augmente le budget autorisé, puis demande à SINA de continuer.", "Raise the authorised budget, then ask SINA to continue."));
   addMessage(cid, "event", { kind: input.approve ? "approved" : "declined", pendingId: p.id, tool: p.tool }, r.id);
   if (!input.approve) {
-    addMessage(cid, "tool", { key: `pending:${p.id}`, tool: p.tool, ok: false, summary: L("Le client a refusé cette action. Rien n'a été modifié.", "The client declined this action. Nothing was changed.") }, r.id);
+    addMessage(cid, "tool", { key: `pending:${p.id}`, tool: p.tool, ok: false, summary: L("Le client a refusé cette action. Rien n'a été modifié.", "The client declined this action. Nothing was changed."), ...(p.toolUseId ? { toolUseId: p.toolUseId } : {}) }, r.id);
     updateRun(r.id, { pending_json: JSON.stringify({ ...p, declined: true }) });
     // Il refuse la carte d'une reprise qui finit ses planches : c'est un « non », la ligne prioritaire ne revient pas.
     const a = p.args as { keys?: string[]; images?: string[]; planche?: string } | null;
@@ -344,6 +349,9 @@ export async function runAgent(runId: string, jobId: string, deps: AgentDeps = {
 async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
   const runId = initial.id;
   let r = initial;
+  // Le nouveau cerveau (22 décembre 2026) : même demande, mêmes cartes, mêmes tâches ; seule la conversation change.
+  const natif = !!deps.natif || (!deps.reason && cerveauNatif());
+  let lancees: string[] = [];
   // Toute erreur, même avant la première étape (droits, forfait), clôt la demande et s'affiche dans le fil :
   // jamais une demande « en attente » pour toujours.
   let user: User, tctx: ReturnType<typeof toolContext>;
@@ -353,6 +361,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
     // Une demande qui attend une création reste « en attente » pendant qu'elle la surveille (le client peut parler).
     updateRun(r.id, { status: json<string[]>(r.waiting_jobs, []).length ? "waiting_jobs" : "running", error: null });
     tctx = toolContext(user, r);
+    if (natif) tctx.natif = true;
   } catch (e) {
     const msg = messageDeLArret(e, r);
     addMessage(r.conversation_id, "event", { kind: "error", message: clip(msg, 500) }, r.id);
@@ -418,6 +427,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
       // dessins affichés au client, leurs données, la consigne), comme si SINA l'avait demandé. Second essai réel de Havane
       // (29 novembre 2026) : un appel de la conversation ne servait qu'à appeler l'outil. Elle peut toujours le rappeler.
       await joindreLAccueilDessine(r, tctx, waited);
+      await joindreLesImages(r, waited);
     }
     // La réponse qui présente le résultat d'une tâche à la charge du Studio l'est aussi (essai réel de Nadia, 23 novembre
     // 2026). Depuis le 30 novembre 2026, aucune nouvelle tâche n'est à la charge du Studio : seules les anciennes, lancées
@@ -435,13 +445,14 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         try { current = pending.stateHash === t.confirmationState(tctx,pending.args); }
         catch { current = false; } // Cible supprimée, verrouillée ou sortie du périmètre depuis la carte.
       }
-      const approvedMission=missionOf(r);
+      const approvedMission=natif?null:missionOf(r);
+      const appel = pending.toolUseId ? { toolUseId: pending.toolUseId } : {};
       if(approvedMission&&(approvedMission.invalid||approvedMission.stale||!approvedMission.steps.some(s=>s.tool===pending.tool&&s.status==="ready")||!toolVisible(pending.tool,toolScope(r))))current=false;
-      if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again.")},r.id);
-      const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, { ...tctx, approvedState: pending.stateHash }, `pending:${pending.id}`, rApprouve));
+      if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again."),...appel},r.id);
+      const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, { ...tctx, approvedState: pending.stateHash, ...appel }, `pending:${pending.id}`, rApprouve));
       if (getRun(r.id)?.status === "cancelled") return {runId,cancelled:true};
       if (!t.review || !out?.ok) updateRun(r.id, { pending_json: null });
-      if (out?.jobs?.length) return suspend(r, out.jobs);
+      if (out?.jobs?.length) { if (!natif) return suspend(r, out.jobs); lancees = out.jobs; }
     } else if (pending?.declined) updateRun(r.id, { pending_json: null });
     if(initiativeKey(r)){
       const changed=one("SELECT 1 FROM syna_changes WHERE run_id=? AND conversation_id=? AND tool='studio.apply' AND verified=1",r.id,r.conversation_id);
@@ -454,6 +465,11 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
     // Le client a cliqué sur une partie de son site : le Studio lit lui-même la section (gratuit) avant la première
     // réflexion, comme si SINA l'avait demandée (audit de la conversation, 22 novembre 2026 : une réflexion de moins).
     const discussion = discussionSeule(r);
+    if (natif) {
+      if (!discussion && r.step === 0) await prelireLaSection(r, tctx);
+      const site = waited.some((jid) => { const j = getJob(jid); return j?.status === "done" && ["syna.site", "syna.custom.brand", SINA_DESSIN_JOB].includes(j.type); });
+      return await bouclerNatif({ user, run: getRun(runId)!, jobId, ctx: tctx, deps: { penser: deps.natif }, selonLePas, retour: waited.length > 0, site, lancees });
+    }
     if (!r.step && !pending && !waited.length && !backgroundCreation(r)) {
       const message = directReply(r, lastMessages(r.conversation_id, 1)[0]);
       if (message) {
@@ -744,7 +760,7 @@ function messageDeLArret(e: unknown, r: SynaRun): string {
   return pourLeClient(e);
 }
 
-function suspend(r: SynaRun, jobs: string[]) {
+export function suspend(r: SynaRun, jobs: string[]) {
   for (const j of jobs) trackJob(r.conversation_id, r.id, j, "native");
   addMessage(r.conversation_id, "event", { kind: "waiting_jobs", jobs }, r.id);
   schedule(r, jobs);
@@ -784,6 +800,17 @@ export async function joindreLAccueilDessine(r: SynaRun, ctx: ToolContext, atten
   }
 }
 
+/** Les images qu'il a demandées, finies : montrées sous la réponse, et jointes à SINA pour qu'elle les regarde d'abord. */
+async function joindreLesImages(r: SynaRun, attendues: string[]): Promise<void> {
+  for (const jid of attendues) {
+    const j = getJob(jid), res = j?.type === SINA_IMAGE_JOB && j.status === "done" && j.project_id === r.project_id ? json<{ assetId?: string; href?: string; label?: string } | null>(j.result ?? "null", null) : null;
+    const a = res?.assetId ? imageDuProjet(res.assetId, r.project_id) : null;
+    if (!res || !a || typeof a === "string") continue;
+    const demande = json<{ demande?: string }>(j!.payload ?? "{}", {}).demande ?? "", label = res.label ?? "L'image demandée";
+    addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "images.demander", ok: true, summary: L("Ton image est prête.", "Your image is ready."), hint: `Regarde-la avant d'en parler, à côté de ce qu'il a demandé (« ${demande.slice(0, 300)} ») : est-ce bien ça, le nom et le produit sont-ils justes, rien de coupé ? Dis-lui franchement ce que tu vois, et ce que tu reprendrais.`, data: { assetId: a.id, images: [{ href: res.href ?? assetUrl({ id: a.id }), label }] }, images: [{ empreinte: await garderUneVue(r.conversation_id, assetData(a), 1568), label }] }, r.id);
+  }
+}
+
 async function prelireLaSection(r: SynaRun, ctx: ToolContext): Promise<void> {
   if (!r.project_id) return;
   const dernier = lastMessages(r.conversation_id, 6).filter((m) => m.role === "user").at(-1);
@@ -793,7 +820,7 @@ async function prelireLaSection(r: SynaRun, ctx: ToolContext): Promise<void> {
   try { await execute(t, { uid }, ctx, `prelecture:${uid}`, r); } catch { /* SINA la lira elle-même */ }
 }
 
-async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: string, r: SynaRun): Promise<ToolResult> {
+export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: string, r: SynaRun): Promise<ToolResult> {
   const prior = all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='tool'", r.conversation_id, r.id)
     .map((m) => json<any>(m.content_json, {})).find((m) => m.key === key && m.tool === t.name);
   if (prior) return prior.result ?? { ok: prior.ok, summary: prior.summary, hint: prior.hint, data: prior.data, jobs: prior.jobs };
@@ -823,7 +850,7 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
       recordChanges(r.conversation_id, r.id, t.name, result.changes);
       const hint = noteImpact(current.project_id!, r.conversation_id, t.name, result);
       const saved = hint ? {...result, hint} : result;
-      addMessage(r.conversation_id, "tool", {key,tool:t.name,args,...saved},r.id);
+      addMessage(r.conversation_id, "tool", {key,tool:t.name,args,...saved,...(ctx.toolUseId?{toolUseId:ctx.toolUseId}:{})},r.id);
       updateRun(r.id,{pending_json:null});
       return saved;
     });
@@ -838,7 +865,7 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
       if(result instanceof Promise)throw new Error("Async tool in a local transaction");
       if(!result.ok||result.changes?.some(c=>!c.verified))
         throw new HttpError(409,result.summary||L("Résultat non vérifié.","Unverified result."));
-      const saved=recordResult(t,args,key,r,result,false);
+      const saved=recordResult(t,args,key,r,result,false,ctx.toolUseId);
       if(key.startsWith("pending:"))updateRun(r.id,{pending_json:null});
       return saved;
     });
@@ -849,9 +876,9 @@ async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key: strin
     if (erreurTechniqueDeLIA(e)) { logError(`sina:outil:${t.name}`, e, { userId: r.user_id, projectId: r.project_id ?? undefined }); res = { ok: false, summary: pourLeClient(e) }; }
     else res = { ok: false, summary: L(PREFIXE_ECHEC_FR, PREFIXE_ECHEC_EN) + clip(msg, 600) };
   }
-  return recordResult(t,args,key,r,res,!!locked);
+  return recordResult(t,args,key,r,res,!!locked,ctx.toolUseId);
 }
-function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResult,locked:boolean) {
+function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResult,locked:boolean,toolUseId?:string) {
   // Après une validation réussie et confirmée par le parcours relu, le Studio pose le verrou lui-même.
   if (!locked) { try { apresValidation(r.conversation_id, t.name, res); } catch { /* registre illisible : rien n'est verrouillé */ } }
   if (res.changes?.length) recordChanges(r.conversation_id, r.id, t.name, res.changes);
@@ -865,7 +892,7 @@ function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResu
   if (res.ok && r.project_id && ECRITURES_DE_L_ACTIVITE.has(t.name)) { try { const carte = carteActiviteAJour(r.project_id, r.conversation_id); if (carte) res = { ...res, hint: [res.hint, carte].filter(Boolean).join(" ") }; } catch { /* la carte se refait avec activity.plan */ } }
   // Un travail payant lancé : noté avec son plafond (prix probable mesuré, coût par travail accepté).
   if (t.estimate && res.ok && res.jobs?.length) { try { noterTravail(t.name, res.jobs, { userId: r.user_id, projectId: r.project_id, conversationId: r.conversation_id }); } catch { /* le carnet ne bloque jamais un travail */ } }
-  addMessage(r.conversation_id, "tool", { key, tool: t.name, args, ok: res.ok, summary: res.summary, ...(res.hint ? { hint: res.hint } : {}), ...(res.internal ? { internal: true } : {}), data: clip(res.data, t.name === "custom.section" || t.name === "tools.open" ? 32000 : 6000), changes: res.changes, jobs: res.jobs, ambiguous: res.ambiguous }, r.id);
+  addMessage(r.conversation_id, "tool", { key, tool: t.name, args, ok: res.ok, summary: res.summary, ...(res.hint ? { hint: res.hint } : {}), ...(res.internal ? { internal: true } : {}), data: clip(res.data, t.name === "custom.section" || t.name === "tools.open" ? 32000 : 6000), changes: res.changes, jobs: res.jobs, ambiguous: res.ambiguous, ...(res.images?.length ? { images: res.images } : {}), ...(res.venus?.length ? { venus: res.venus } : {}), ...(toolUseId ? { toolUseId } : {}) }, r.id);
   return res;
 }
 
@@ -928,11 +955,11 @@ export function budgetInsuffisant(userId: string, projectId: string | null, maxM
     `Not started, nothing paid: only ${pct(b.available)} is left this month, not enough to see this work through${probable}. Tell the client, never giving a cap or worst case: they can top up the project's AI (My account), or wait until ${fin}.`);
 }
 
-export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, ctx: ToolContext, reason: "sensitive" | "cost", costMaxMicro?: number, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean }) {
+export async function askConfirmation(r: SynaRun, t: AgentTool, args: unknown, ctx: ToolContext, reason: "sensitive" | "cost", costMaxMicro?: number, est?: { label: string; probableMicro?: number; maxMicro: number; studio?: boolean }, o: { /** L'appel d'outil du modèle auquel sa réponse répondra (nouveau cerveau). */ toolUseId?: string } = {}) {
   const review = reason === "sensitive" ? t.review?.(ctx,args) : undefined;
   const stateHash = review?.stateHash ?? t.confirmationState?.(ctx,args);
   const preview = review?.preview ?? await confirmationText(t, args, ctx, r.user_id, r.project_id, est);
-  const p: PendingAction = { id: newId(), tool: t.name, args, ...(stateHash && {stateHash}), ...(review && {items:review.items}), reason, preview, costMaxMicro, ...(reason === "cost" && est && !est.studio ? { costProbableMicro: annonceDuDevis(est) } : {}), createdAt: Date.now() };
+  const p: PendingAction = { id: newId(), tool: t.name, args, ...(stateHash && {stateHash}), ...(review && {items:review.items}), reason, preview, costMaxMicro, ...(reason === "cost" && est && !est.studio ? { costProbableMicro: annonceDuDevis(est) } : {}), ...(o.toolUseId ? { toolUseId: o.toolUseId } : {}), createdAt: Date.now() };
   return storeConfirmation(r,p);
 }
 function storeConfirmation(r:SynaRun,p:PendingAction){
@@ -985,13 +1012,13 @@ function reportWithoutAi(r: SynaRun) {
  * relancé, aucune carte de budget n'est proposée (ce n'est pas le budget du client).
  */
 export const MESSAGE_PLAFOND_ESSAI = () => L("Le plafond de dépense fixé pour cet essai est atteint : je m'arrête ici. L'appel suivant n'est pas parti, donc rien de plus n'a été dépensé, et je ne relance rien.", "The spending cap set for this trial is reached: I'm stopping here. The next call was not sent, so nothing more was spent, and nothing is retried.");
-function stopEssai(r: SynaRun) {
+export function stopEssai(r: SynaRun) {
   addMessage(r.conversation_id, "assistant", { message: MESSAGE_PLAFOND_ESSAI(), actions: [], done: true }, r.id);
   updateRun(r.id, { status: "done" });
   return { runId: r.id, stopped: "plafond_essai" as const };
 }
 
-function askBudget(r: SynaRun) {
+export function askBudget(r: SynaRun) {
   try { if(!missionOf(r))reportWithoutAi(r); } catch { /* le compte rendu sans IA ne bloque jamais la carte du budget */ }
   const p: PendingAction = { id: newId(), tool: "budget.raise", args: {}, reason: "budget", preview: L("Le budget autorisé pour SINA est atteint. Augmente-le pour qu'elle continue.", "SINA's authorised budget is used up. Raise it to continue."), createdAt: Date.now() };
   updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p), step: missionOf(r)?r.step:Math.max(0, r.step - 1) });
@@ -1169,7 +1196,7 @@ const sawImages = new Map<string, boolean>();
  * est comptée au client) ; jamais bloquée par le budget des réponses du client, mais toujours bornée.
  */
 export const BORNE_D_UNE_REPONSE_DU_STUDIO = 3 * EUR;
-const borneDeLaReponse = (cap: number) => (chargeDuStudio() ? { studioCapMicro: Math.max(borneDuStudio(cap), BORNE_D_UNE_REPONSE_DU_STUDIO) } : {});
+export const borneDeLaReponse = (cap: number) => (chargeDuStudio() ? { studioCapMicro: Math.max(borneDuStudio(cap), BORNE_D_UNE_REPONSE_DU_STUDIO) } : {});
 
 /** Un pas de raisonnement : fil complet + état du projet + pièces jointes (vision) → JSON d'actions. */
 async function reason(user: User, r: SynaRun, jobId: string, step: number, deps: AgentDeps, note = "", cle = note ? ":reprise" : ""): Promise<StepOutput> {
@@ -1442,6 +1469,19 @@ export function fixElision(s: string): string {
   return s.replace(/(?<![\p{L}'’-])([JjLlNn]e|[Qq]ue) ([aeiouyéèêàâîôûAEIOUYÉÈÊÀÂÎÔÛ])/gu, (_m, w: string, v: string) => `${w.slice(0, -1)}'${v}`);
 }
 
+/**
+ * Le fil tel que l'écran le reçoit : ce qui n'est écrit que pour SINA (l'état du projet, sa réflexion, les images qu'elle
+ * regarde, les consignes internes) ne quitte pas le Studio.
+ */
+const POUR_SINA_SEULE = new Set(["fil", "etat", "suite"]);
+function pourLEcran(ms: SynaMessage[]): SynaMessage[] {
+  return ms.filter((m) => !(m.role === "event" && POUR_SINA_SEULE.has(m.content?.kind))).map((m) => {
+    if (m.role !== "assistant" && m.role !== "tool") return m;
+    const { brut: _b, vuJusqua: _v, note: _n, images: _i, venus: _w, toolUseId: _t, ...content } = m.content ?? {};
+    return { ...m, content: Array.isArray(content.actions) ? { ...content, actions: content.actions.map(({ id: _id, ...a }: { id?: string }) => a) } : content };
+  });
+}
+
 export function threadView(user: User, cid: string) {
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
@@ -1457,7 +1497,7 @@ export function threadView(user: User, cid: string) {
   return {
     initiative,
     conversationId: cid, projectId: c.project_id,
-    messages: lastMessages(cid, 400),
+    messages: pourLEcran(lastMessages(cid, 400)),
     run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error } : null,
     background: !!waiting && !live,
     mission: r ? missionView(r) : null,

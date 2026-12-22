@@ -24,6 +24,7 @@ import { retoucherLesCouleurs } from "./logo-finalisation";
 import { couleursDuLogo } from "./couleurs-du-logo";
 import { aLaChargeDuStudio } from "../billing";
 import { phraseVoulue } from "./phrase-sous-le-nom";
+import { ameliorerLesLogos, dejaFini } from "./logo-ameliore";
 import { ESQUISSES_MONTREES, REMPLACEMENTS_MAX } from "./esquisses";
 import { ecrireLeMetier, esquissesAChoisir, graphistesDeps, phraseDuLogoNonConstruit, uneFinalisation, uneRecherche, vraisAppels, type EtatGraphistes, type GraphistesAi, type LogoFini } from "./logo-graphistes";
 
@@ -40,12 +41,14 @@ export const PROPOSITION_DES_PHRASES = () => L(
 
 const Payload = z.object({
   projectId: z.string(), conversationId: z.string(),
-  phase: z.enum(["recherche", "pistes", "finalisation", "couleurs"]),
+  phase: z.enum(["recherche", "pistes", "finalisation", "couleurs", "amelioration"]),
   /** La retouche des couleurs : le logo fini (son numéro d'esquisse) et la demande du client, ses mots. */
   numero: z.number().int().min(1).optional(), demande: z.string().min(1).max(600).optional(),
   /** Le nom choisi par le client (point 0) : seulement pour la première recherche. */
   nom: z.string().min(1).max(60).optional(),
   numeros: z.array(z.number().int().min(1)).max(4).optional(),
+  /** L'amélioration d'un logo aimé : le nombre d'essais différents par logo (`demande` : ses mots, `numeros` : lesquels). */
+  versions: z.number().int().min(1).max(3).optional(),
   capMicro: z.number().min(0), studioCapMicro: z.number().min(0).optional(),
   /** La part de l'accord de l'étape « La marque » réservée aux finalisations (posée par identity.nom, point 0). */
   finalisationsAccordees: z.number().min(0).optional(),
@@ -71,6 +74,7 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
   const j = journeyOf(a.conversationId);
   if (a.phase === "finalisation") return finaliserLesChoix(ai, who, a.conversationId, a.numeros ?? j.graphistes?.choix ?? [], a.planche ?? j.graphistes?.planche);
   if (a.phase === "couleurs") return retoucherUnLogo(ai, who, a.conversationId, a.numero ?? 0, a.demande ?? "");
+  if (a.phase === "amelioration") return ameliorerLesLogos(ai, who, a.conversationId, { numeros: a.numeros ?? [], demande: a.demande ?? "", versions: a.versions ?? 1 });
   const avant = j.graphistes;
   if (a.phase === "pistes" && !avant?.metier) throw new UserFacingError(L("Il n'y a pas encore d'esquisses : rien n'a été décompté.", "There are no sketches yet: nothing was charged."));
   const nom = avant?.nom ?? a.nom ?? p.brand?.name ?? "";
@@ -141,6 +145,8 @@ async function finaliserLesChoix(ai: GraphistesAi, who: { userId: string; projec
     if (!e || !data) { dits.push(L(`L'esquisse ${numero} n'est plus là.`, `Sketch ${numero} is gone.`)); continue; }
     // La phrase sous le nom choisie par le client pour ce logo (absente : la règle d'avant).
     const phrase = phraseVoulue(etat.phrases?.[String(numero)]);
+    // Un logo amélioré à sa demande est déjà fini et relu : le choisir ne le refait pas et ne se repaie pas.
+    if (dejaFini(logos.find((l) => l.numero === numero), phrase)) continue;
     const f = await uneFinalisation(ai, { nom: etat.nom, metier: etat.metier.metier, esquisse: data, numero, detourer: (png) => logoDetoure(png), ...(phrase ? { phrase } : {}) });
     const sans = logos.filter((l) => l.numero !== numero);
     if (!f.ok) {

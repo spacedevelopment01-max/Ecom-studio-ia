@@ -22,8 +22,9 @@ import { pinImageAsset, type ImageBinding } from "../../image-v2/request-binding
 import type { AngleId } from "../../marketing-strategy";
 import type { AgentTool } from "../types";
 import { journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
-import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, chosenAngles, SANS_ANGLE_ID, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
+import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, planIssues, chosenAngles, SANS_ANGLE_ID, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
 import { project } from "./common";
+import { peopleAllowed } from "../../people-policy";
 import { bornerMotsDiese, estUnOrdre } from "../../social-v2/fin-de-legende";
 
 const closed = () => ({ ok: false as const, summary: L("L'étape des publications n'est pas encore ouverte dans le parcours.", "The posts step is not open yet.") });
@@ -41,8 +42,15 @@ const planTool: AgentTool<{ redo?: string }> = {
   run: (ctx, a) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 9)) return closed();
-    if (j.steps[8]?.status !== "done" && j.steps[8]?.status !== "skipped" && j.steps[7]?.status !== "done") return { ok: false, summary: L("Le site doit être validé avant les publications.", "Validate the site first.") };
-    if (!chosenAngles(j).length) return { ok: false, summary: L("Aucun angle choisi : l'étape 4 doit être validée avant les publications.", "No chosen angle yet.") };
+    // Le nouveau cerveau suit le client qui veut ses publications avant son site (22 décembre 2026 : « Je voudrais d'abord voir
+    // mes publications pour les réseaux. ») : sa marque finie et son choix d'angle suffisent, ce sont elles qui les nourrissent.
+    if (ctx.natif) {
+      if (j.steps[3]?.status !== "done" && !j.outside) return { ok: false, summary: L("Ses publications portent sa marque : elle doit être finie et validée d'abord.", "The brand must be finished and approved first."), hint: "Dis-lui ce qu'il reste à faire sur sa marque et mène-le jusque-là ; tu enchaînes avec ses publications dès qu'elle est validée." };
+      if (!chosenAngles(j).length) return { ok: false, summary: L("Son choix d'angle n'est pas encore fait.", "No angle decision yet."), hint: "Il peut choisir un angle (angles.propose) ou s'en passer (angles.passer) : explique-lui en deux phrases ce que ça change pour ses publications, et dis ce que tu ferais." };
+    } else {
+      if (j.steps[8]?.status !== "done" && j.steps[8]?.status !== "skipped" && j.steps[7]?.status !== "done") return { ok: false, summary: L("Le site doit être validé avant les publications.", "Validate the site first.") };
+      if (!chosenAngles(j).length) return { ok: false, summary: L("Aucun angle choisi : l'étape 4 doit être validée avant les publications.", "No chosen angle yet.") };
+    }
     // Un plan montré « non relu » (29 novembre 2026) : il se relit, sans être réécrit, avant d'être présenté comme prêt.
     if (aRelire(j, a)) {
       if (pendingJob(p.id, POSTS_PLAN_JOB)) return { ok: true, summary: L("La relecture du plan est déjà en cours ; je reprends dès qu'elle est finie.", "The plan is being reviewed.") };
@@ -60,6 +68,49 @@ const planTool: AgentTool<{ redo?: string }> = {
 
 /** Un plan dont des groupes n'ont pas été relus se relit d'abord (sans redo : le client ne demande pas un autre plan). */
 const aRelire = (j: ReturnType<typeof journeyOf>, a: { redo?: string }) => !a.redo && !!j.posts?.nonRelu?.length && !j.posts.created;
+
+const texteCourt = (min: number, max: number) => z.string().trim().min(min).max(max);
+const Scene = z.object({ scene: texteCourt(60, LONGUEURS_DU_GROUPE.visual), idee: texteCourt(12, LONGUEURS_DU_GROUPE.concept.idea), composition: texteCourt(12, LONGUEURS_DU_GROUPE.concept.composition), decor: texteCourt(8, LONGUEURS_DU_GROUPE.concept.setting), lumiere: texteCourt(8, LONGUEURS_DU_GROUPE.concept.light), matieres: texteCourt(8, LONGUEURS_DU_GROUPE.concept.materials), produit: z.string().max(LONGUEURS_DU_GROUPE.product).nullable().optional() }).strict();
+type CorrigerArgs = { groupe: number; titre?: string; points?: string[]; appel?: string; texte?: string; motsDiese?: string[]; photo?: z.infer<typeof Scene>; garder?: true };
+/**
+ * CORRIGER UNE PUBLICATION AVANT DE LA MONTRER (22 décembre 2026). Essai réel de Havane : le plan arrivait avec les doutes du
+ * relecteur, SINA les rendait au client et proposait un nouveau plan payant pour une phrase. Elle réécrit maintenant la
+ * phrase elle-même, sans dépense : les mêmes contrôles que pour la stratège s'appliquent, et un texte qui ne les passe pas
+ * n'est jamais enregistré. `garder` : elle a lu la publication, la trouve bonne, et le doute tombe.
+ */
+const corrigerTool: AgentTool<CorrigerArgs> = {
+  name: "posts.corriger", module: "publications", kind: "write", needsProject: true, natif: true,
+  description: "Réécris toi-même une publication du plan, avant ses images : gratuit. groupe = son numéro (1 à 3). Donne seulement ce que tu changes : titre, points (trois au plus), appel (la pastille : une invitation ou une vraie question, jamais un ordre), texte (sous l'image), motsDiese (trois au plus), photo (la scène à créer, décrite en entier et sans texte dedans ; produit = le nom exact du produit montré, ou null). garder:true quand tu l'as lue et qu'elle est bonne telle quelle, ou une fois corrigée : le doute du relecteur tombe. Le Studio vérifie ses promesses, ses longueurs et ses répétitions, et te dit ce qui ne va pas.",
+  args: z.object({ groupe: z.number().int().min(1).max(3), titre: texteCourt(6, LONGUEURS_DU_GROUPE.title).optional(), points: z.array(texteCourt(3, LONGUEURS_DU_GROUPE.point)).max(3).optional(), appel: texteCourt(3, LONGUEURS_DU_GROUPE.cta).optional(), texte: texteCourt(60, LONGUEURS_DU_GROUPE.caption).optional(), motsDiese: z.array(texteCourt(2, LONGUEURS_DU_GROUPE.hashtag)).max(3).optional(), photo: Scene.optional(), garder: z.literal(true).optional() }).strict(),
+  run: (ctx, a) => {
+    const p = project(ctx), j = journeyOf(ctx.conversationId), i = a.groupe - 1, avant = j.posts?.groups[i];
+    if (!stepAvailable(j, 9)) return closed();
+    if (!j.posts || !avant) return { ok: false, summary: L("Il n'y a pas encore de plan de publications à corriger (posts.plan d'abord).", "No posts plan yet.") };
+    if (j.posts.created && !j.posts.created.waitingGroups?.includes(a.groupe)) return { ok: false, summary: L(`La publication ${a.groupe} a déjà son image : elle se retouche avec posts.edit.`, "This post already has its image: use posts.edit.") };
+    const { groupe: _g, garder, ...change } = a;
+    if (!garder && !Object.values(change).some((v) => v !== undefined)) return { ok: false, internal: true, summary: "Dis ce que tu changes (titre, points, appel, texte, motsDiese, photo), ou garder:true." };
+    const { doubt: _doute, ...nu } = avant;
+    const apres: PostGroup = {
+      ...nu, ...(a.titre ? { title: a.titre } : {}), ...(a.points ? { points: a.points } : {}), ...(a.appel ? { cta: a.appel } : {}), ...(a.texte ? { caption: a.texte } : {}), ...(a.motsDiese ? { hashtags: a.motsDiese } : {}),
+      ...(a.photo ? { visual: a.photo.scene, ...(a.photo.produit !== undefined ? { product: a.photo.produit } : {}), ...(nu.concept ? { concept: { ...nu.concept, idea: a.photo.idee, composition: a.photo.composition, setting: a.photo.decor, light: a.photo.lumiere, materials: a.photo.matieres } } : {}) } : {}),
+    };
+    const groupes = j.posts.groups.map((g, k) => { if (k === i) return apres; const { doubt: _d, ...x } = g; return x; });
+    const defauts = planIssues(p, groupes, { angleIds: chosenAngles(j).map((x) => x.id), products: produitsDuPlan(p.id, ctx.conversationId).map((x) => x.nom), people: peopleAllowed(p.id) }).filter((x) => x.index === i);
+    if (defauts.length) return { ok: false, internal: true, summary: `Rien n'est enregistré, la publication ${a.groupe} ne passe pas : ${defauts.map((x) => x.issue).join(" ; ")}.` };
+    // Sans « garder », une publication dont un doute reste ouvert le garde : une phrase changée ne répond pas à tout.
+    const doute = garder ? undefined : avant.doubt;
+    updateJourney(ctx.conversationId, (x) => {
+      if (!x.posts) return;
+      x.posts.groups = x.posts.groups.map((g, k) => (k === i ? { ...apres, ...(doute ? { doubt: doute } : {}) } : g));
+      if (garder) { const reste = (x.posts.nonRelu ?? []).filter((k) => k !== i); if (reste.length) x.posts.nonRelu = reste; else delete x.posts.nonRelu; }
+      x.posts.at = Date.now();
+      if (!x.posts.nonRelu?.length && x.steps[9]?.status !== "done") setStep(x, 9, "review", L("plan des publications prêt", "posts plan ready"));
+    });
+    const relu = journeyOf(ctx.conversationId).posts?.groups[i], fait = relu?.title === apres.title && relu?.caption === apres.caption && relu?.visual === apres.visual;
+    const quoi = Object.keys(change).length ? L(`Publication ${a.groupe} corrigée : ${Object.keys(change).join(", ")}.`, `Post ${a.groupe} corrected.`) : L(`Publication ${a.groupe} gardée telle quelle.`, `Post ${a.groupe} kept as is.`);
+    return { ok: true, summary: quoi, data: { groupe: a.groupe, titre: apres.title, points: apres.points, appel: apres.cta, texte: apres.caption, motsDiese: apres.hashtags, photo: apres.visual }, changes: [{ module: "publications", object: L(`publication ${a.groupe}`, `post ${a.groupe}`), summary: quoi, before: { titre: avant.title, texte: avant.caption }, after: { titre: relu?.title, texte: relu?.caption }, verified: fait }], ...(doute ? { hint: `Un doute du relecteur reste ouvert sur cette publication : « ${doute} ». Règle-le, ou garder:true si tu l'as relue et que ce n'est plus vrai.` } : {}) };
+  },
+};
 
 type CreateArgs = { networks: Platform[]; groups?: number[] };
 function groupsOf(j: ReturnType<typeof journeyOf>, a: CreateArgs) {
@@ -206,4 +257,4 @@ const validateTool: AgentTool<Record<string, never>> = {
   },
 };
 
-export const postsTools: AgentTool[] = [profilesTool, planTool, createTool, validateTool];
+export const postsTools: AgentTool[] = [profilesTool, planTool, corrigerTool, createTool, validateTool];
