@@ -12,7 +12,7 @@
  * remplacer par la transmission (« je pose la question à … »), et le visiteur reçoit le formulaire. Au-delà du plafond du
  * jour (dans le budget d'IA du client), le formulaire aussi : jamais un visiteur sans réponse.
  *
- * ALLUMÉE par défaut (décision du 22 novembre 2026) ; « 0 » dans le réglage `suivi.assistante` l'éteint : l'adresse
+ * ÉTEINTE par défaut depuis le 14 décembre 2026 (elle s'allume dans Administration › Fonctions) ; éteinte : l'adresse
  * publique répond alors 404 et aucun site ne reçoit la bulle. Coût estimé (non mesuré) : de l'ordre d'un centime par
  * réponse avec le modèle le plus fort à effort faible ; 40 réponses par jour et par site au plus.
  */

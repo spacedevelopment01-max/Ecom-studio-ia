@@ -10,7 +10,7 @@
  * Ce que la CNIL range à part de la prospection (enquêtes de satisfaction, gestion des avis) est notre lecture de son
  * référentiel, pas une position écrite d'elle : à confirmer par le propriétaire.
  * Le carnet se corrige et s'efface à la demande ; il s'efface seul trois ans après le dernier contact.
- * ÉTEINT tant que le propriétaire n'a pas dit oui (réglage `suivi.carnet`).
+ * Toujours là dans Gestion (le réglage `suivi.carnet` n'est lu nulle part).
  */
 import { all, id, now, one, run } from "../db";
 import { L } from "../i18n-server";

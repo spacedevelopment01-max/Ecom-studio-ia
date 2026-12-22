@@ -81,7 +81,7 @@ export const GET = handle(async () => {
     services: performanceByService(since),
     revenue,
     errors: all("SELECT id, scope, message, user_id, project_id, created_at FROM error_log ORDER BY created_at DESC LIMIT 60"),
-    failedJobs: all("SELECT id, type, error, attempts, user_id, project_id, updated_at FROM jobs WHERE status = 'failed' ORDER BY updated_at DESC LIMIT 30"),
+    failedJobs: all("SELECT id, type, label, error, attempts, user_id, project_id, updated_at FROM jobs WHERE status = 'failed' ORDER BY updated_at DESC LIMIT 30"),
     queue: all("SELECT status, COUNT(*) n FROM jobs GROUP BY status"),
     worker: hb ? { lastBeat: hb.beat_at, info: JSON.parse(hb.info || "{}"), alive: Date.now() - hb.beat_at < 60_000 } : null,
   });
