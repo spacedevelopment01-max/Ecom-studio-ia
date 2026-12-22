@@ -53,7 +53,7 @@ describe("Images finales 100 % IA", async () => {
     aiOn = false;
     const off = await post(pid, { mode: "single", kind: "scene" });
     expect(off.status).toBe(402);
-    expect((await off.json()).error).toMatch(/aucune image n'est créée à la place par un gabarit/i);
+    expect((await off.json()).error).toMatch(/Les images sont créées par l'IA/i);
   });
 
   it("ancienne API Images : chaque type exige le nouveau parcours devisé, sans tâche implicite", async () => {
@@ -96,7 +96,7 @@ describe("Images finales 100 % IA", async () => {
     for (const fn of [d.image, d.ad, d.aiPost!]) {
       const r = await fr(() => fn.call(d, p, brief, { allowPaid: false, maxCostEur: 0 }));
       expect(r.assetId).toBeNull();
-      expect(r.note).toMatch(/aucun gabarit/);
+      expect(r.note).toMatch(/elle demande l'IA, et vous n'avez pas accepté cette dépense/);
     }
   });
 

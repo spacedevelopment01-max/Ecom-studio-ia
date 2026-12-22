@@ -308,7 +308,7 @@ export async function runAutopilot(p: Project, deps: SocialDeps, at = now()): Pr
   if (!(s.autopilot && c.approval === "auto")) {
     out.waiting = ready.length;
     if (ready.length && !one("SELECT 1 FROM social_autopilot_log WHERE project_id = ? AND action = 'to_review' AND at > ?", p.id, at - 24 * HOUR)) {
-      notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${ready.length} publication(s) des 7 prochains jours sont prêtes : relisez-les et validez-les (rien ne part sans votre accord).`, `${ready.length} post(s) for the next 7 days are ready: review and approve them (nothing is posted without your approval).`));
+      notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${ready.length} publication(s) des 7 prochains jours sont prêtes : relisez-les et validez-les (rien ne part sans validation).`, `${ready.length} post(s) for the next 7 days are ready: review and approve them (nothing is posted without your approval).`));
       logAutopilot(p.id, "to_review", { posts: ready.length });
     }
   } else {

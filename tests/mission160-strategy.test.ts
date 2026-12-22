@@ -307,7 +307,7 @@ it("contenus protégés conservés et signalés non alignés, jamais faussement 
       idempotencyKey: id(),
       confirmed: true,
     }),
-  ).toThrow(/Préparez/);
+  ).toThrow(/dites ce que deviennent vos contenus/);
   activateStrategy(f.pid, {
     angleId: "expression",
     preparationId: prep.id,
@@ -334,7 +334,7 @@ it("contenu non protégé doit être préparé ; réutilisation vérifiée conse
       confirmed: true,
       retainUnaligned: true,
     }),
-  ).toThrow(/Préparez/);
+  ).toThrow(/dites ce que deviennent vos contenus/);
   stageStrategyModule(f.pid, prep.id, "custom", { contentIds: ["compatible"] });
   activateStrategy(f.pid, {
     angleId: "expression",
@@ -451,7 +451,7 @@ it("vérifier un contenu ne couvre pas les autres éléments du module ; remplac
       idempotencyKey: id(),
       confirmed: true,
     }),
-  ).toThrow(/Préparez/);
+  ).toThrow(/dites ce que deviennent vos contenus/);
   recordStrategyContent(f.pid, "custom", "two-new", {
     strategy: preparationStrategy(f.pid, prep.id),
   });

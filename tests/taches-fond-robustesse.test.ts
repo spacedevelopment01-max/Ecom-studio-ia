@@ -66,7 +66,7 @@ describe("Tâches de fond : robustesse", () => {
     expect(one<{ status: string }>("SELECT status FROM ai_reservations WHERE id = ?", rid)!.status).toBe("uncertain");
     const after = getJob(j.id)!;
     expect(after.status).toBe("failed");
-    expect(after.error).toMatch(/Interrompue pendant un appel IA payant/);
+    expect(after.error).toMatch(/Interrompue pendant un appel à l'IA/);
     // Le détail (coût maximal, facture du fournisseur) reste au Studio ; le client lit la phrase de SINA, tutoyée.
     expect(after.message).toMatch(/^Je me suis arrêtée avant la fin d'une étape/);
     expect(after.message).not.toMatch(/fournisseur|\b(vous|votre)\b|€/);

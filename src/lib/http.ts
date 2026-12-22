@@ -46,7 +46,7 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       logError("api", e);
       // Journal du serveur : jamais de clé d'API ni de jeton (message et pile passés au caviardage).
       console.error(redact(e instanceof Error ? (e.stack ?? e.message) : String(e)));
-      return fail(500, L("Quelque chose n'a pas marché de notre côté. C'est noté ; réessayez dans un instant.", "Something went wrong on our side. It's logged; please try again in a moment."));
+      return fail(500, L("Quelque chose n'a pas marché de notre côté. C'est noté ; réessayez un peu plus tard.", "Something went wrong on our side. It's logged; please try again a little later."));
     }
   }
 }

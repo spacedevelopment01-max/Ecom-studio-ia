@@ -49,7 +49,7 @@ describe("Vérification BytePlus ModelArk dans l'administration", () => {
     send.mockResolvedValueOnce(Response.json({ items: [], total: 0 }));
     const response = await request();
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ ok: true, message: expect.stringContaining("Aucune vidéo créée") });
+    expect(await response.json()).toMatchObject({ ok: true, message: expect.stringContaining("Aucune vidéo n'a été créée") });
     expect(send).toHaveBeenCalledTimes(1);
     const [url, options] = send.mock.calls[0];
     expect(url).toBe("https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks?page_size=1");

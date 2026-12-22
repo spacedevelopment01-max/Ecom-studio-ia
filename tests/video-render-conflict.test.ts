@@ -30,7 +30,7 @@ describe("Modification concurrente pendant l'encodage : fichier local réel, out
   const edited=structuredClone(doc);edited.meta.source="user";edited.clips[0].label="Modification client à conserver";
   const mock=vi.spyOn(store,"renderVideoFile").mockImplementation(async()=>{store.saveVideoVersion(p.id,key,edited);return {file,dir,durationS:1,width:160,height:284,audio:{lufs:null,truePeakDb:null,durationS:1,silent:true},srt:"",vtt:"WEBVTT\n\n"};});
   try {
-   await expect(realThreeScenesDeps(null,{userId:p.userId,projectId:p.id},{aiText:false}).render(p,key,doc,{})).rejects.toThrow(/modifiée pendant/);
+   await expect(realThreeScenesDeps(null,{userId:p.userId,projectId:p.id},{aiText:false}).render(p,key,doc,{})).rejects.toThrow(/modifié la vidéo pendant/);
    expect(store.latestVideo(p.id,key)!.doc).toEqual(edited);
    const retained=all<any>("SELECT * FROM assets WHERE project_id=? AND role='video' AND json_extract(meta,'$.editConflict')=1",p.id);
    expect(retained).toHaveLength(1);expect(JSON.parse(retained[0].meta).videoV2.docKey).not.toBe(key);

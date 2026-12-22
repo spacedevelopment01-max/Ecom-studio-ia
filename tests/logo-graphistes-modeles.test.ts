@@ -153,6 +153,6 @@ describe("celui qui écrit n'est jamais celui qui relit", async () => {
     const u = await account(), pid = project(u) as string;
     const ai = G.vraisAppels({ userId: u.id, projectId: pid, jobId: `job-${Date.now()}`, capMicro: 1_000_000, studioCapMicro: 1_000_000 });
     const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
-    await expect(ai.rediger("consigne", png, "e1-texte-1")).rejects.toThrow(/route IA a changé/);
+    await expect(ai.rediger("consigne", png, "e1-texte-1")).rejects.toThrow(/réglages de l'IA ont changé/);
   });
 });

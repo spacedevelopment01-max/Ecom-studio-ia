@@ -54,7 +54,7 @@ it("photo service : fichier réel, provenance/licence, miniature ; reprise sans 
   expect(asset.thumb_key).toBeTruthy(); expect((await sharp(assetData(asset)).metadata()).width).toBe(1600);
   expect(json<any>(asset.meta, {}).stock).toMatchObject({ source: "pixabay", id: "11", author: "Auteur synthétique", notClientWork: true, licenseDetails: { standaloneRedistribution: false } });
   expect(result.reviewed).toBe(false);
-  await expect(collectPixabaySlot(p, ctxFor(f), content, slot)).rejects.toThrow(/partielle/);
+  await expect(collectPixabaySlot(p, ctxFor(f), content, slot)).rejects.toThrow(/reste vide plutôt que hors sujet/);
   expect(control.downloads).toBe(1); expect(control.searches).toBe(1);
   expect(all("SELECT id FROM assets WHERE project_id=? AND role='scene'", f.pid)).toHaveLength(1);
   expect(all("SELECT id FROM ai_calls WHERE project_id=?", f.pid)).toEqual([]);
@@ -84,7 +84,7 @@ it("source absente ou résultats insuffisants : aucun fichier de remplissage ni 
   control.key = false;
   await expect(collectPixabaySlot(loadProject(f.pid), ctxFor(f), content, slot)).rejects.toThrow(/absent/);
   control.key = true; control.hits = [];
-  await expect(collectPixabaySlot(loadProject(f.pid), ctxFor(f), content, slot)).rejects.toThrow(/partielle/);
+  await expect(collectPixabaySlot(loadProject(f.pid), ctxFor(f), content, slot)).rejects.toThrow(/reste vide plutôt que hors sujet/);
   expect(control.downloads).toBe(0);
   expect(all("SELECT id FROM assets WHERE project_id=? AND role IN ('clip','scene')", f.pid)).toEqual([]);
 });

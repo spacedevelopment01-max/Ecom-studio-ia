@@ -153,7 +153,7 @@ function traced<A extends [Ctx, ...any[]], R>(task: MediaTrace["task"], fn: (...
 export function uncertainMediaError(e: unknown, t: Pick<MediaTrace, "provider" | "model"> & Partial<Pick<MediaTrace, "task">>): PermanentError {
   const why = redact(String((e as Error)?.message ?? e)).slice(0, 200);
   const who = t.provider ? `${t.provider}${t.model ? `:${t.model}` : ""}` : "fournisseur";
-  const out = new PermanentError(L(`Résultat incertain : impossible de savoir si ${who} a terminé ce travail (${why}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez ${who} avant de recommencer.`, `Uncertain result: we can't tell whether ${who} finished this work (${why}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with ${who} before trying again.`));
+  const out = new PermanentError(L(`Résultat incertain chez ${who} (${why}) : impossible de savoir si ce travail est terminé. Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez ${who} avant de recommencer.`, `Uncertain result at ${who} (${why}): we can't tell whether this work is finished. To be safe, the maximum cost is kept and nothing restarts on its own. Check with ${who} before trying again.`));
   const status = (e as { status?: unknown })?.status;
   // La nature de l'appel (image ou vidéo) : la phrase de SINA au client le dit, sans rien de technique.
   return Object.assign(out, { cause: e, uncertain: true, nature: t.task === "video_generation" ? "video" : "image", ...(typeof status === "number" ? { status } : {}) });

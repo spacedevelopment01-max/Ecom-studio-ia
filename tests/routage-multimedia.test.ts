@@ -205,7 +205,7 @@ describe("routage multimédia V2", async () => {
     const c = await client();
     keys.vertex = "vertex-test";
     const params = { image: png, prompt: "plan", aspect: "9:16" as const };
-    await expect(fr(() => mp.aiClip("google", ctx(c), { ...params, model: "veo-3.0-generate-001" }))).rejects.toThrow(/arrêté/);
+    await expect(fr(() => mp.aiClip("google", ctx(c), { ...params, model: "veo-3.0-generate-001" }))).rejects.toThrow(/n'existe plus/);
     await expect(fr(() => mp.aiClip("vertex", ctx(c), { ...params, model: vertex }))).rejects.toThrow(/confirmer/);
     expect(net.calls).toHaveLength(0);
     expect(reservations(c.userId)).toHaveLength(0);
@@ -227,7 +227,7 @@ describe("routage multimédia V2", async () => {
     setJsonSetting("ai.routes", { video_generation: { provider: "fal", model: "fal-ai/kling-video/v2.1/pro/image-to-video" } });
     const k = ctx(c, "reprise-fal-1");
     net.falFileDown = true;
-    await expect(fr(() => mp.aiClip("fal", k, { image: png, prompt: "rotation lente", aspect: "9:16", seconds: 5 }))).rejects.toThrow(/sans le repayer/);
+    await expect(fr(() => mp.aiClip("fal", k, { image: png, prompt: "rotation lente", aspect: "9:16", seconds: 5 }))).rejects.toThrow(/sans être payée une seconde fois/);
     expect(all("SELECT 1 FROM ai_calls WHERE user_id = ? AND task = 'video_generation' AND status = 'ok'", c.userId)).toHaveLength(1);
     net.falFileDown = false;
     net.calls = [];

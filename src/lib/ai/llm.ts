@@ -925,7 +925,7 @@ async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[
     // de tâches repaierait (nouvelle réservation, nouvel appel). Arrêt net, comme pour les autres fournisseurs.
     if (uncertain) {
       const why = redact(String((e as Error)?.message ?? e)).slice(0, 200);
-      throw uncertainProviderFailure(L(`Résultat incertain : impossible de savoir si Anthropic a terminé ce travail (${why}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez Anthropic avant de recommencer.`, `Uncertain result: we can't tell whether Anthropic finished this work (${why}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with Anthropic before trying again.`));
+      throw uncertainProviderFailure(L(`Résultat incertain chez Anthropic (${why}) : impossible de savoir si ce travail est terminé. Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez Anthropic avant de recommencer.`, `Uncertain result at Anthropic (${why}): we can't tell whether this work is finished. To be safe, the maximum cost is kept and nothing restarts on its own. Check with Anthropic before trying again.`));
     }
     throw e; // 429 (saturation, réservation rendue) : la file de tâches réessaie plus tard.
   }
@@ -1111,7 +1111,7 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
     if (e instanceof ProviderHttpError && e.status >= 400 && e.status < 500 && e.status !== 429 && e.status !== 408) throw new (req.jsonSchema && e.status === 400 && REFUS_DE_SCHEMA.test(e.message) ? SchemaRefuse : PermanentError)(L(`Le service d'IA a refusé la demande : ${e.message}`, `The AI service refused the request: ${e.message}`));
     if (uncertain) {
       const why = redact(`${e instanceof ProviderHttpError ? `HTTP ${e.status} — ` : ""}${String((e as Error)?.message ?? e)}`).slice(0, 200);
-      throw uncertainProviderFailure(L(`Résultat incertain : impossible de savoir si ${provider} a terminé ce travail (${why}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez ${provider} avant de recommencer.`, `Uncertain result: we can't tell whether ${provider} finished this work (${why}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with ${provider} before trying again.`));
+      throw uncertainProviderFailure(L(`Résultat incertain chez ${provider} (${why}) : impossible de savoir si ce travail est terminé. Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez ${provider} avant de recommencer.`, `Uncertain result at ${provider} (${why}): we can't tell whether this work is finished. To be safe, the maximum cost is kept and nothing restarts on its own. Check with ${provider} before trying again.`));
     }
     throw e;
   }
@@ -1648,7 +1648,7 @@ export async function appelNatif(a: AppelNatif): Promise<ReponseNative> {
     if (status === 400 && REFUS_DU_FIL.test(message)) throw new FilRefuse(message);
     if (e instanceof Anthropic.BadRequestError) throw new PermanentError(L(`Le service d'IA a refusé la demande : ${message}`, `The AI service refused the request: ${message}`));
     if (e instanceof Anthropic.NotFoundError) throw new PermanentError(L(`Le modèle d'IA ${a.model} est introuvable. Choisissez-en un autre dans l'administration.`, `The AI model ${a.model} can't be found. Choose another one in the administration.`));
-    if (uncertain) throw uncertainProviderFailure(L(`Résultat incertain : impossible de savoir si Anthropic a terminé ce travail (${message.slice(0, 200)}). Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez Anthropic avant de recommencer.`, `Uncertain result: we can't tell whether Anthropic finished this work (${message.slice(0, 200)}). To be safe, the maximum cost is kept and nothing restarts on its own. Check with Anthropic before trying again.`));
+    if (uncertain) throw uncertainProviderFailure(L(`Résultat incertain chez Anthropic (${message.slice(0, 200)}) : impossible de savoir si ce travail est terminé. Par prudence, le coût maximal est retenu et rien n'est relancé tout seul. À vérifier chez Anthropic avant de recommencer.`, `Uncertain result at Anthropic (${message.slice(0, 200)}): we can't tell whether this work is finished. To be safe, the maximum cost is kept and nothing restarts on its own. Check with Anthropic before trying again.`));
     throw e;
   }
   let billed: ReturnType<typeof account>;

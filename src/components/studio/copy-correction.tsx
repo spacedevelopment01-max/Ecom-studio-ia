@@ -11,7 +11,7 @@ export function CopyFailureHistory() {
   const {data,reload}=useApi<{jobs:JobView[]}>(`/api/projects/${id}/jobs?type=image.ai_post`,{poll:5000});
   const [estimate,setEstimate]=useState<number|null>(null);
   useEffect(()=>{let active=true;api<{estimateMicro:number}>(`/api/projects/${id}/campaigns/v2`,{body:{action:"ai_quote"}}).then(r=>{if(active)setEstimate(r.estimateMicro);}).catch(()=>{});return()=>{active=false;};},[id]);
-  const failures=(data?.jobs??[]).filter(j=>j.status==="failed"&&(j.failureCode==="COPY_FACTS_REJECTED"||/Rédaction IA non conforme aux faits confirmés|AI copy inconsistent with confirmed facts/i.test(j.error??""))).slice(0,3);
+  const failures=(data?.jobs??[]).filter(j=>j.status==="failed"&&(j.failureCode==="COPY_FACTS_REJECTED"||/Rédaction IA non conforme aux faits confirmés|Le texte dit des choses que vous n'avez pas confirmées|The text says things you haven't confirmed|AI copy inconsistent with confirmed facts/i.test(j.error??""))).slice(0,3);
   return <div data-copy-failure-history>{failures.map(j=><CopyCorrection key={j.id} projectId={id} jobId={j.id} quote={estimate} onResumed={()=>{void reload();void reloadProject();}}/>)}</div>;
 }
 

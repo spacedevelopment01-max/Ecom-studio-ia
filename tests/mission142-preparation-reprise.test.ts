@@ -28,7 +28,7 @@ it.each([false, true])("reprise explicite du même travail : résultat acquis ga
     expect(recoverablePreparation(f.pid)).toBeNull();
     expect(() => recoverPreparation(f.pid,stateOf(f.pid)!.revision)).toThrow(/changé/);
     retryJob(q.job!.id);
-    await expect(execute()).rejects.toThrow(/données ont changé/);
+    await expect(execute()).rejects.toThrow(/informations ont changé/);
     expect(stateOf(f.pid)!.stages.brief!.data.input.description).toMatch(/retouché par le client/);
   } else {
     expect(recoverablePreparation(f.pid)?.id).toBe(q.job!.id);
@@ -49,7 +49,7 @@ it("la récupération d'un acquis manquant bloque tout nouvel engagement et cons
   const deps={...simulatedDependencies,async inspect(){if(first){first=false;throw Error("Incident avant résultat");}reserve(f.uid,1,{task:"copywriting",provider:"synthetic",model:"test-rate",projectId:f.pid});providerCalls++;throw Error("Ne doit pas être atteint");}};
   const execute=async()=>{run("UPDATE jobs SET status='running',locked_by=?,locked_until=? WHERE id=?",WORKER_ID,Date.now()+90000,q.job!.id);const ctx=new JobContext(getJob(q.job!.id)!);try{return await runForUser(f.uid,()=>runPreparation(ctx,deps),"normal",f.pid);}catch(e){failJob(getJob(ctx.job.id)!,e,{permanent:true});throw e;}};
   await expect(execute()).rejects.toThrow(/Incident avant/);recoverPreparation(f.pid,stateOf(f.pid)!.revision);
-  await expect(execute()).rejects.toThrow(/nouvel essai nécessite son devis/);
+  await expect(execute()).rejects.toThrow(/demande votre accord sur son coût/);
   expect(providerCalls).toBe(0);expect(all("SELECT id FROM ai_reservations WHERE project_id=?",f.pid)).toHaveLength(0);
   expect(stateOf(f.pid)!.stages.brief!.data.input).toEqual(f.input);
 });

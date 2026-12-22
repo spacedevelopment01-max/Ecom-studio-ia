@@ -407,7 +407,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
   // Thème de départ figé au lancement (une reprise repart du même).
   const baseId = await ctx.step("base", async () => start.version.id);
   const base = themeVersion(projectId, baseId)?.spec ?? start.spec;
-  if (base.imported) throw new UserFacingError(L("Votre thème importé reste tel quel : le thème entièrement sur mesure se crée à partir d'un thème du Studio. Choisissez d'abord un thème dans « Thèmes ».", "Your imported theme is kept as is: the fully custom theme is built from a studio theme. Pick a theme in “Themes” first."));
+  if (base.imported) throw new UserFacingError(L("Le thème que vous avez importé reste tel quel : le thème entièrement sur mesure se crée à partir d'un thème du Studio. Choisissez d'abord un thème dans « Thèmes ».", "Your imported theme is kept as is: the fully custom theme is built from a studio theme. Pick a theme in “Themes” first."));
   if (!llmConfigured()) throw new UserFacingError(L("Le thème entièrement sur mesure est écrit par l'IA, indisponible pour le moment. Réessayez un peu plus tard ; votre thème actuel n'a pas changé.", "The fully custom theme is written by AI, which is unavailable right now. Try again a little later; your current theme hasn't changed."));
   const key = (suffix: string): Base => ({ userId: p.userId, projectId, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${suffix}` });
 
@@ -426,7 +426,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
     console.warn("[custom-theme] aucune section écrite :", failures.map((o) => `${o.type}: ${o.reason}`).join(" | ").slice(0, 2000));
     const userMessage = failures.find((o) => o.userMessage)?.userMessage;
     const why = userMessage ?? L("l'IA n'a pas produit de section qui passe tous les contrôles (Shopify, véracité)", "the AI didn't produce a section that passes every check (Shopify, accuracy)");
-    throw new UserFacingError(L(`Aucune partie de la page n'a pu être écrite : ${why}. Votre thème actuel n'a pas changé ; réessayez plus tard.`, `No part of the page could be written: ${why}. Your current theme hasn't changed; try again later.`));
+    throw new UserFacingError(L(`Aucune partie de la page n'a pu être écrite : ${why}. Le thème actuel n'a pas changé ; réessayez plus tard.`, `No part of the page could be written: ${why}. Your current theme hasn't changed; try again later.`));
   }
 
   // Theme Check sur le thème complet : une correction ciblée par section en défaut, sinon la bibliothèque à cet endroit.
@@ -513,7 +513,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
   });
   // Compte rendu honnête dans la discussion de la boutique.
   const note = [
-    L(`Votre thème entièrement sur mesure est prêt (version ${v.number}). ${written} section${written > 1 ? "s ont été écrites" : " a été écrite"} pour votre marque : ${built.written.join(", ")}.`, `Your fully custom theme is ready (version ${v.number}). ${written} section${written > 1 ? "s were" : " was"} written for your brand: ${built.written.join(", ")}.`),
+    L(`Le thème entièrement sur mesure est prêt (version ${v.number}). ${written} section${written > 1 ? "s ont été écrites" : " a été écrite"} pour votre marque : ${built.written.join(", ")}.`, `Your fully custom theme is ready (version ${v.number}). ${written} section${written > 1 ? "s were" : " was"} written for your brand: ${built.written.join(", ")}.`),
     quality.verdict === "PROVISIONAL" ? L(` Niveau provisoire, à améliorer : relecture visuelle à ${score}/10 (le niveau final attendu est 8/10).`, ` Provisional level, needs improvement: visual review at ${score}/10 (the expected final level is 8/10).`) : quality.verdict === "FINAL" ? "" : L(" Niveau non contrôlé (relecture visuelle indisponible).", " Level not checked (visual review unavailable)."),
     rawPlan.reasoning ? `\n\n${rawPlan.reasoning.slice(0, 600)}` : "",
     built.fallbacks.length
@@ -522,10 +522,10 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
           `\n\nPlease note: ${built.fallbacks.map((f) => (f.replacement ? `“${f.name}” didn't pass the checks despite the automatic fixes, so the library section “${f.replacement}” is kept in its place` : `“${f.name}” didn't pass the checks and was left out`)).join("; ")}.`,
         )
       : "",
-    L(`\n\nLe formulaire d'achat (ajouter au panier) reste celui du thème, qui a fait ses preuves. Votre thème précédent est gardé dans les versions.`, `\n\nThe buy form on the product page stays the theme's proven one. Your previous theme is kept in the versions.`),
+    L(`\n\nLe formulaire d'achat (ajouter au panier) reste celui du thème, qui a fait ses preuves. Le thème précédent est gardé dans les versions.`, `\n\nThe buy form on the product page stays the theme's proven one. Your previous theme is kept in the versions.`),
   ].join("");
   run("INSERT INTO chat_messages (id, project_id, thread, role, content, theme_version_id, job_id, created_at) VALUES (?,?,?,?,?,?,?,?)", newId(), projectId, "shop", "assistant", note, v.id, ctx.job.id, now());
-  notify(p.userId, projectId, L("Votre thème sur mesure est prêt", "Your custom theme is ready"), summary.slice(0, 200), "success");
+  notify(p.userId, projectId, L("Le thème sur mesure est prêt", "Your custom theme is ready"), summary.slice(0, 200), "success");
   ctx.progress(0.99, L("Thème sur mesure enregistré", "Custom theme saved"));
   return { versionId: v.id, number: v.number, written, total, fallbacks: built.fallbacks, themeCheck: tc.available ? "ok" : "unavailable", reasoning: rawPlan.reasoning.slice(0, 600) };
 }

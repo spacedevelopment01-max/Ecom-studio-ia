@@ -128,7 +128,7 @@ describe("Publicités : un type de client par publicité, budget conseillé, tit
     expect(ok.filter((x) => x.field === "headline" && x.code === "length")).toEqual([]);
   });
 
-  it("budget d'essai : un conseil, un seul ensemble de 5 à 20 € par jour, au tutoiement, sans promesse ni dépense du Studio", async () => {
+  it("budget d'essai : un conseil, un seul ensemble de 5 à 20 € par jour, au vouvoiement, sans promesse ni dépense du Studio", async () => {
     const p = fresh();
     const b = honestTestBudget(p, "fr");
     expect(TEST_BUDGET_PER_DAY).toEqual([5, 20]);
@@ -137,7 +137,7 @@ describe("Publicités : un type de client par publicité, budget conseillé, tit
     expect(b.note).toMatch(/pas une garantie : aucun résultat .* n'est promis/);
     expect(b.note).toMatch(/Le Studio ne dépense rien et ne lance rien/);
     const all = Object.values(b).join(" ");
-    expect(all).not.toMatch(/\bvous\b|\bvotre\b|\bvos\b|Coupez|dupliquez/);
+    expect(all).not.toMatch(/\btu\b|\bton\b|\btes\b|\btoi\b|\bcoupe\b|\bduplique\b/);
     expect(all).not.toMatch(/garanti(?!e)|vous allez|tu vas vendre|ROAS de \d/i);
     const s = await fr(() => localAdStrategy(p, "fr", { count: 2, clientTypes: [{ name: "Les parents pressés", who: "Parents du matin" }, { name: "Les grands-parents", who: "Ceux qui offrent" }] }));
     expect(s.structure.join(" ")).toMatch(/Un seul ensemble d'annonces en ciblage large, avec les 2 annonces dedans \(une par type de client\)/);

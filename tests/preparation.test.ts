@@ -331,7 +331,7 @@ describe("Parcours amont — moteur réel, fournisseurs injectés et données is
     const p = loadProject(f.pid);
     saveProduct(f.pid, { ...p.product, name: "Autre nom hors parcours" });
     expect(() => createQuote(f.pid, "research", "generate")).toThrow(
-      /hors du parcours/,
+      /offre a changé entre-temps/,
     );
   });
   it("refus de source absente, citation inventée ou angles identiques", async () => {

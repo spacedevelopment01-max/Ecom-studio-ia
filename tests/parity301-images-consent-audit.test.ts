@@ -111,5 +111,5 @@ it('quatre variantes natives sont devisées et bornées séparément sans change
 it('un autre type de tâche ou propriétaire ne peut utiliser le devis au worker',async()=>{
  const f=await fixture(),q=await f.quote();await f.confirm(q);const job=claimNext(['image.v2'])!,fake=mockDeps({generate:async()=>{throw Error('Aucun fournisseur permis');}});
  await expect(runNativeImageGeneration(new JobContext({...job,type:'content.v2'}),fake.deps)).rejects.toThrow('Accord image');
- const other=await createUser(`parity301-foreign-${crypto.randomUUID()}@example.invalid`,'test-fictif-seulement','Autre');await expect(runNativeImageGeneration(new JobContext({...job,user_id:other.id}),fake.deps)).rejects.toThrow('Devis');expect(fake.log.generations).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
+ const other=await createUser(`parity301-foreign-${crypto.randomUUID()}@example.invalid`,'test-fictif-seulement','Autre');await expect(runNativeImageGeneration(new JobContext({...job,user_id:other.id}),fake.deps)).rejects.toThrow('Regardez le coût de cette demande');expect(fake.log.generations).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
 });

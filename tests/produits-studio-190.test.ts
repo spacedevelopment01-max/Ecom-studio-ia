@@ -252,6 +252,6 @@ describe("connecteurs (requêtes vérifiées sans boutique réelle)", () => {
   it("adresse de boutique : https et hôte public exigés", async () => {
     await expect(assertStoreUrl("http://boutique.example")).rejects.toThrow(/https/);
     await expect(assertStoreUrl("https://127.0.0.1:8881")).rejects.toThrow(/publique/);
-    await expect(assertStoreUrl("https://user:pass@boutique.example")).rejects.toThrow(/identifiants/);
+    await expect(assertStoreUrl("https://user:pass@boutique.example")).rejects.toThrow(/nom d'utilisateur ni mot de passe/);
   });
 });

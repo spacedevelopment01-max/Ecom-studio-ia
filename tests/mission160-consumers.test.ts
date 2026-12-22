@@ -109,7 +109,7 @@ it('le calendrier et ses publications portent l’angle ; une ancienne programma
 
 it('un ancien contexte de rédaction ne mélange pas les angles et ne part pas au fournisseur',async()=>{
  const f=await fixture();activate(f.pid,'usage');const old=selectedStrategyContext(f.pid);activate(f.pid,'expression');
- expect(()=>withSelectedStrategy({userId:f.user.id,projectId:f.pid,task:'copywriting',system:'Texte',context:old,prompt:'Demande'})).toThrow(/ancienne stratégie/);
+ expect(()=>withSelectedStrategy({userId:f.user.id,projectId:f.pid,task:'copywriting',system:'Texte',context:old,prompt:'Demande'})).toThrow(/angle marketing a changé/);
  expect(one<{n:number}>('SELECT COUNT(*) n FROM ai_calls WHERE project_id=? AND id NOT GLOB \'fixture_research_*\'',f.pid)?.n).toBe(0);
 });
 
@@ -120,7 +120,7 @@ it('un fait changé (présentation) garde l’angle ; une nouvelle offre exige u
  expect(()=>assertStrategyInputsCurrent(f.pid)).not.toThrow();
  // Nouvelle offre (catégorie) : angle périmé, recherche puis réconciliation.
  saveProduct(f.pid,{...f.project().product,category:'Bagagerie de week-end'});
- expect(()=>assertStrategyInputsCurrent(f.pid)).toThrow(/Préparez à nouveau cet angle/);
+ expect(()=>assertStrategyInputsCurrent(f.pid)).toThrow(/Revoyez l'angle/);
  expect(()=>withStrategyScope(f.pid,()=>null)).toThrow();
  expect(()=>activate(f.pid,'usage')).toThrow(/Aucun nouvel angle sourcé/);acquiredChoicesForTest(f.pid);
  activate(f.pid,'usage');expect(()=>assertStrategyInputsCurrent(f.pid)).not.toThrow();expect(getStrategyState(f.pid).usedAngleIds).toEqual(['usage']);

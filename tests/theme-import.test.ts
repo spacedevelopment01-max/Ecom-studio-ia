@@ -44,7 +44,7 @@ describe("import du thème Shopify du client", () => {
     expect(hero.name).toBe("Grande bannière");
     expect(hero.addable).toBe(true);
     expect(d.report.pages[0]).toMatchObject({ template: "index", label: "Accueil" });
-    expect(d.report.warnings.join(" ")).toMatch(/gabarit\(s\) Liquid/);
+    expect(d.report.warnings.join(" ")).toMatch(/ancien format/);
     expect(d.report.settingsGroups.find((g) => g.name === "Couleurs")?.settings).toBe(1);
   });
 

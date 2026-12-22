@@ -91,7 +91,7 @@ describe("recherche de plans libres : « escape game » (bug du projet contretem
     const pid = await escapeProject("Loisirs");
     await expect(findBankClips(ctx("j4"), pid, { topic: "zzz introuvable", aspect: "16:9", count: 1 })).rejects.toThrow(/Pixabay n'a aucune vidéo pour « zzz introuvable »/);
     setSetting("provider.pixabay.disabled", "1");
-    await expect(findBankClips(ctx("j5"), pid, { topic: "escape game", aspect: "16:9", count: 1 })).rejects.toThrow(/aucune clé Pixabay active/);
+    await expect(findBankClips(ctx("j5"), pid, { topic: "escape game", aspect: "16:9", count: 1 })).rejects.toThrow(/clé Pixabay/);
   });
 
   it("silhouettes : écartées par défaut (projet sans personnes), proposées et signalées si le client coche la case", async () => {

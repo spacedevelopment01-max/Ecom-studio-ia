@@ -136,7 +136,7 @@ it("la correction exigée est refusée avant le devis et l'envoi ; les tarifs ch
   const q = fr(() => createQuote(f.pid, "brief", "analyze", undefined, correction));
   const stored = fr(() => quoteOf(f.pid, q.id, correction));
   remember(f.pid, { kind: "artifact", key: `preparation.quote.${q.id}`, value: JSON.stringify({ ...stored, analysisFingerprint: "stale" }), source: "local" });
-  expect(() => fr(() => quoteOf(f.pid, q.id, correction))).toThrow(/route ont changé/);
+  expect(() => fr(() => quoteOf(f.pid, q.id, correction))).toThrow(/demande ou son coût ont changé/);
   expect(calls).not.toHaveBeenCalled();
 });
 
@@ -150,7 +150,7 @@ it("un ancien devis sans demande liée ne paie pas le nouveau contexte ; un chec
     const inspect = vi.fn(inspectBrief), deps = { ...simulatedDependencies, simulation: false, inspect };
     const result = fr(() => runForUser(f.uid, () => runPreparation(ctx, deps), "normal", f.pid));
     if (cached) await expect(result).resolves.toHaveProperty("action", "analyze");
-    else await expect(result).rejects.toThrow(/ancien devis/);
+    else await expect(result).rejects.toThrow(/ancienne estimation/);
     expect(inspect).not.toHaveBeenCalled();
   }
   expect(calls).not.toHaveBeenCalled();

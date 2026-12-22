@@ -140,7 +140,7 @@ async function completeIncompleteProduct(ctx: JobContext | null, project: Projec
         project.id,
         L("Produit incomplet sur la photo", "Product incomplete in the photo"),
         tries >= MAX_COMPLETION_TRIES
-          ? L(`La reconstruction du produit entier n'a pas donné un résultat fidèle${what}. Ajoutez une photo où le produit est entier, dans l'onglet Produit.`, `Rebuilding the whole product did not give a faithful result${what}. Add a photo where the product is whole, in the Product tab.`)
+          ? L(`La reconstruction du produit entier n'a pas donné un résultat fidèle${what}. Il faut une photo où le produit est entier : ajoutez-la dans l'onglet Produit.`, `Rebuilding the whole product did not give a faithful result${what}. Add a photo where the product is whole, in the Product tab.`)
           : L(`Une partie du produit manque sur la photo${what} : il ne sera jamais montré incomplet. Ajoute une photo où il est entier, ou demande-moi de le reconstruire avec l'IA (je te dis avant ce que ça prend sur ton budget IA).`, `Part of the product is missing in the photo${what}: it will never be shown incomplete. Add a photo where it is whole, or turn on AI to rebuild it (paid image, price shown).`),
         "warning",
       );

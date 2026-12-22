@@ -29,7 +29,7 @@ it("une simple étiquette fournisseur ne prouve ni l'appel réussi ni la vision"
 });
 it("l'absence de fournisseur ne produit plus de devis de rédaction locale finale", async () => {
   const f = await fixture(); initializeSynthetic(f.pid, f.input); approve(f.pid, stateOf(f.pid)!.revision, "brief");
-  expect(() => createQuote(f.pid, "research", "generate")).toThrow(/indisponible/);
+  expect(() => createQuote(f.pid, "research", "generate")).toThrow(/n'est pas disponible/);
   expect(stateOf(f.pid)!.stages.research).toBeUndefined();
 });
 it("une question indispensable peut être complétée sans repayer ni effacer les observations", async () => {

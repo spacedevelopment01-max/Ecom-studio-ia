@@ -417,7 +417,7 @@ async function photoImageSet(ctx: JobContext, project: Project, opts: ImageSetOp
         const r = await composePoster(project, { aspect: f.aspect, headline: c.headline, subline: c.subline, eyebrow: c.eyebrow, cta: c.cta, background, product: null, features: c.features, layout, variant, seed: `images:${c.key}` });
         layout ??= r.layout;
         variant ??= r.doc.meta.recipe?.variant as AdVariant | undefined;
-        const a = await saveAsset({ projectId: project.id, userId: project.userId, data: r.jpg, name: `${slug(project.product.name || project.name)}-${f.role === "ad" ? C("publicite", "ad") : f.role === "banner" ? C("banniere", "banner") : "post"}-${c.key}-${f.aspect.replace(":", "x")}.jpg`, mime: "image/jpeg", role: f.role, folderKey: f.folder, origin: "generated", sourceAssetId: background.id, meta: { recipe: L(`${c.angle.fr} : votre photo entière, format ${f.aspect}`, `${c.angle.en}: your whole photo, ${f.aspect} format`), format: f.aspect, concept: c.key, text: { headline: c.headline }, poster: { docKey: r.docKey, layout: r.layout, backgroundAssetId: background.id } } });
+        const a = await saveAsset({ projectId: project.id, userId: project.userId, data: r.jpg, name: `${slug(project.product.name || project.name)}-${f.role === "ad" ? C("publicite", "ad") : f.role === "banner" ? C("banniere", "banner") : "post"}-${c.key}-${f.aspect.replace(":", "x")}.jpg`, mime: "image/jpeg", role: f.role, folderKey: f.folder, origin: "generated", sourceAssetId: background.id, meta: { recipe: L(`${c.angle.fr} : photo entière, format ${f.aspect}`, `${c.angle.en}: your whole photo, ${f.aspect} format`), format: f.aspect, concept: c.key, text: { headline: c.headline }, poster: { docKey: r.docKey, layout: r.layout, backgroundAssetId: background.id } } });
         savePosterDoc(project.id, r.docKey, r.doc, a.id);
         ids.push(a.id);
       }
@@ -561,6 +561,6 @@ export async function generateSingleImage(ctx: JobContext, projectId: string, re
   }
   const a = await saveAsset({ projectId, userId: project.userId, data, name: `${base}-${role}-${fmt.label.replace(":", "x")}-${Date.now().toString(36)}.jpg`, mime: "image/jpeg", role, folderKey: folder, origin: "generated", sourceAssetId: cut.id, meta: { ...meta, format: fmt.label }, status: "review" });
   // Image IA demandée mais non utilisée : dit honnêtement au client (note du travail), jamais passé sous silence.
-  if (typeof meta.aiFallback === "string") notify(project.userId, projectId, L("Scène faite à partir de votre photo", "Scene made from your photo"), meta.aiFallback, "warning");
+  if (typeof meta.aiFallback === "string") notify(project.userId, projectId, L("Scène faite à partir d'une de vos photos", "Scene made from your photo"), meta.aiFallback, "warning");
   return { assetId: a.id, ...(typeof meta.aiFallback === "string" ? { note: meta.aiFallback } : {}) };
 }

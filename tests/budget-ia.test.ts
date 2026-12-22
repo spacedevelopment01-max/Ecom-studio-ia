@@ -204,7 +204,7 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
   it("budget épuisé : l'appel est bloqué avant l'envoi (coût maximal non couvert)", async () => {
     const u = await client("creer");
     setAvailable(u.id, 1000); // 0,001 €
-    await expect(text(u.id)).rejects.toThrow(/budget restant.*minimum/);
+    await expect(text(u.id)).rejects.toThrow(/plus assez de budget IA.*Rien n'a été lancé/);
     expect(llm.calls).toBe(0);
     expect(llm.calls).toBe(0);
     expect(reservations(u.id)).toHaveLength(0);
@@ -285,7 +285,7 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
     const requests = llm.calls, count = reservations(u.id).length;
     const {withTrace}=await import("@/lib/ai/trace");
     await withTrace({recoveryOnly:true},()=>text(u.id, "cle-reprise"));
-    await expect(withTrace({recoveryOnly:true},()=>text(u.id,"nouvelle-action-interdite-pendant-reprise"))).rejects.toThrow(/nécessite son devis/);
+    await expect(withTrace({recoveryOnly:true},()=>text(u.id,"nouvelle-action-interdite-pendant-reprise"))).rejects.toThrow(/demande votre accord sur son coût/);
     expect(balance(u.id).available).toBe(after);
     expect(llm.calls).toBe(requests);
     expect(reservations(u.id)).toHaveLength(count);
@@ -321,7 +321,7 @@ describe("budget IA : règle des 40 % / 50 % et réservations", async () => {
   it("modèle servi sans tarif : coût retenu et demande bloquée, jamais un usage gratuit", async () => {
     const u = await client("dominer");
     llm.mode = "unknownModel";
-    await expect(text(u.id, "unpriced-reply")).rejects.toThrow(/Tarif.*inconnu/);
+    await expect(text(u.id, "unpriced-reply")).rejects.toThrow(/tarif.*n'est pas connu/);
     const before = wallet(u.id).monthly_used;
     expect(before).toBeGreaterThan(0);
     expect(reservations(u.id)[0].status).toBe("uncertain");
@@ -460,7 +460,7 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
   it("comptage impossible : bloqué (aucune estimation de repli) ; saturation passagère : erreur relançable, rien n'est envoyé", async () => {
     const u = await client("dominer");
     llm.countStatus = 400;
-    await expect(text(u.id)).rejects.toThrow(/Comptage des jetons impossible/);
+    await expect(text(u.id)).rejects.toThrow(/Impossible de mesurer cette demande/);
     llm.countStatus = 529;
     await expect(text(u.id)).rejects.toThrow(/count failed/);
     expect(llm.calls).toBe(0);
@@ -522,7 +522,7 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
       llm.calls = 0;
       llm.mode = mode;
       const e5 = await text(u.id).catch((x: unknown) => x);
-      expect(String((e5 as Error).message)).toMatch(/aucune relance automatique/);
+      expect(String((e5 as Error).message)).toMatch(/rien n'est relancé tout seul/);
       expect((e5 as { permanent?: boolean }).permanent).toBe(true);
       expect(llm.calls).toBe(1);
       expect(reservations(u.id).at(-1)!.status).toBe("uncertain");
@@ -542,7 +542,7 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
     await expect(text(u.id)).rejects.toThrow(/plus de 90 jours/);
     await expect(runForUser(u.id, () => avecLOutilDuClient(() => ambianceImage({ userId: u.id, projectId: "p" }, { prompt: "atelier", aspect: "1:1" })))).rejects.toThrow(/plus de 90 jours/);
     setSetting("ai.prices.checkedAt", "0");
-    await expect(text(u.id)).rejects.toThrow(/jamais confirmés/);
+    await expect(text(u.id)).rejects.toThrow(/n'ont jamais été confirmés/);
     expect(llm.calls).toBe(0);
     expect(fetchCalls).toBe(0);
     expect(reservations(u.id)).toHaveLength(0);

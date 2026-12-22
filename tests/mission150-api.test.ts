@@ -45,7 +45,7 @@ it.each(['creer','vendre','dominer'] as const)('%s : niveaux IA et création de 
  expect(()=>assertThemeOperations(d.pid,spec,[{op:'set_setting',template:'index',section:sid,key:'heading',value:'Ma demande exacte'}],true)).not.toThrow();
  const structural=()=>assertThemeOperations(d.pid,spec,[{op:'duplicate_section',template:'index',section:sid}],true);
  const custom=()=>assertThemeOperations(d.pid,spec,[{op:'custom_section',type:'es-custom-test',name:'Test',liquid:'test'}],true);
- if(plan==='creer'){expect(structural).toThrow(/avancée|structure/);expect(()=>assertPageModels(d.pid)).toThrow();}else{expect(structural).not.toThrow();expect(()=>assertPageModels(d.pid)).not.toThrow();}
+ if(plan==='creer'){expect(structural).toThrow(/changer la mise en page.*Développer|change the layout/);expect(()=>assertPageModels(d.pid)).toThrow();}else{expect(structural).not.toThrow();expect(()=>assertPageModels(d.pid)).not.toThrow();}
  if(plan==='dominer')expect(custom).not.toThrow();else expect(custom).toThrow();
  const pageRoute=await import('@/app/api/projects/[id]/theme/pages/route');const pageInfo=await(await fr(()=>pageRoute.GET(new Request('http://localhost/test'),ctx(d.pid)))).json();expect(pageInfo.canUseModels).toBe(plan!=='creer');
 });
