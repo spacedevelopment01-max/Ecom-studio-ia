@@ -19,7 +19,8 @@ export const POST = handle(async (req: Request, ctx: Ctx<{ id: string; aid: stri
   const { user, project: p } = await projectFromCtx(ctx), { aid } = await ctx.params;
   const b = await body(req, z.object({ visible: z.boolean(), avecLesAutres: z.boolean().optional() }));
   if (b.visible) gateBlogPlan(user.id, p.id);
-  if (loadProject(p.id).business !== "services") throw new HttpError(409, L("Votre boutique est hébergée par sa plateforme : envoyez l'article sur Shopify, ou exportez-le.", "Your store is hosted by its platform: send the post to Shopify, or export it."));
+  // Une boutique est en ligne chez sa plateforme : ici, l'article se montre seulement sur l'aperçu de son site.
+  const boutique = loadProject(p.id).business !== "services";
   const a = articleOf(p.id, aid);
   if (a.deleted_at) throw new HttpError(409, L("Cet article est dans la corbeille : restaurez-le d'abord.", "This post is in the trash: restore it first."));
   if (b.visible) {
@@ -27,7 +28,8 @@ export const POST = handle(async (req: Request, ctx: Ctx<{ id: string; aid: stri
     const trous = placeholders(`${a.title}\n${a.excerpt}\n${a.body_html}`);
     if (trous.length) throw new HttpError(409, L(`Complétez d'abord ce qui est marqué « [À compléter : …] » (${trous.length}).`, `First complete what is marked "[To complete: …]" (${trous.length}).`));
   }
-  const live = livePublication(p.id), avant = { status: a.status, url: a.published_url };
+  if (boutique && a.published_url) throw new HttpError(409, L("Cet article est déjà en ligne sur votre boutique : retirez-le depuis Shopify ou avec « Retirer du blog ».", "This post is already live on your store: remove it from Shopify or with “Remove from blog”."));
+  const live = boutique ? null : livePublication(p.id), avant = { status: a.status, url: a.published_url };
   // D'autres changements du site attendent : ils partiraient avec l'article, le client le décide.
   const f = siteFreshness(p.id);
   if (live && f.themeChanged && !b.avecLesAutres) throw new HttpError(409, L("Votre site a d'autres changements qui ne sont pas encore en ligne. Ils partiront en même temps que l'article.", "Your site has other changes that aren't live yet. They will go live with the post."), "autres_changements");

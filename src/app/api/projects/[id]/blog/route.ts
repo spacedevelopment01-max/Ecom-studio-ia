@@ -11,6 +11,7 @@ import { articleView, blogAccess, countTrashed, blogPlanReason, INTENTS, getArti
 import { L,contentLang } from "@/lib/i18n-server";
 import { gateBlogPlan, gateBlogWrite } from "./gate";
 import { currentTheme, loadProject } from "@/lib/projects";
+import { loadCustomTheme } from "@/lib/syna-agent/custom-theme/theme";
 import { livePublication } from "@/lib/sites/store";
 
 const SANS_TITRE = () => L("Nouvel article", "New post");
@@ -29,7 +30,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     ai: aiReady().llm,
     links: storeLinks(p.id),
     // Le site du client : l'article s'y lit dans l'aperçu ; un site hébergé par le Studio le reçoit d'un geste.
-    site: { apercu: !!currentTheme(p.id), heberge: loadProject(p.id).business === "services", enLigne: !!livePublication(p.id) },
+    site: { apercu: !!currentTheme(p.id), existe: !!currentTheme(p.id) || !!loadCustomTheme(p.id), heberge: loadProject(p.id).business === "services", enLigne: !!livePublication(p.id) },
   });
 });
 
