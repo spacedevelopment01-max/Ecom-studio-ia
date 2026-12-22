@@ -3,10 +3,41 @@
  * demandes reçues. Tables créées à la première utilisation, sans toucher au schéma commun du studio.
  */
 import path from "node:path";
-import { DATA_DIR, all, id, now, one, run, tx } from "../db";
+import { DATA_DIR, all, id, json, now, one, run, tx } from "../db";
 import { HttpError } from "../auth";
 import { L } from "../i18n-server";
 import { sitesDomain } from "./host-match";
+
+/**
+ * Les messages laissés sur un site de salon, de cabinet ou de restaurant allaient dans trois tables que rien ne lisait dans le Studio
+ * (22 décembre 2026). Ils rejoignent la boîte des demandes, une fois, avec leur date ; les nouveaux y arrivent directement.
+ */
+const TABLES_DES_METIERS = ["salon_requests", "cabinet_requests", "restaurant_requests"] as const;
+function rapatrierLesDemandesDesMetiers() {
+  for (const t of TABLES_DES_METIERS) {
+    if (!one("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", t) || !one(`SELECT 1 FROM ${t} LIMIT 1`)) continue;
+    tx(() => {
+      for (const r of all<{ id: string; project_id: string; kind: string; email: string; payload: string; created_at: number }>(`SELECT id, project_id, kind, email, payload, created_at FROM ${t}`)) {
+        const champs = json<Record<string, string>>(r.payload, {});
+        run("INSERT OR IGNORE INTO site_requests (id, project_id, publication_id, hostname, page, fields, email, ip_hash, created_at, notified, kind) VALUES (?,?,'','','',?,?,NULL,?,'no_recipient','contact')", r.id, r.project_id, JSON.stringify(champsDuMetier(r.kind, champs)), r.email, r.created_at);
+      }
+      run(`DELETE FROM ${t}`);
+    });
+  }
+}
+const OBJET_DU_METIER: Record<string, string> = { group: "Demande de groupe", entreprise: "Demande d'une entreprise", newsletter: "Inscription à vos articles" };
+const NOM_DU_CHAMP: Record<string, string> = { body: "message", party: "Nombre de personnes", organisation: "Structure", structure: "Structure", participants: "Participants", time: "Heure souhaitée" };
+/** Les champs d'un formulaire de métier, nommés comme ceux que le Studio lit partout (nom, message, date) ; le reste se lit en clair. */
+export function champsDuMetier(genre: string, champs: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(champs)) if (k !== "kind" && String(v ?? "").trim() && !(k === "newsletter" && genre !== "newsletter")) out[NOM_DU_CHAMP[k] ?? k] = String(v).trim();
+  if (OBJET_DU_METIER[genre] && !out.subject) out.subject = OBJET_DU_METIER[genre];
+  if (genre === "newsletter" && !out.message) out.message = "Souhaite recevoir vos articles.";
+  return out;
+}
+
+/** L'adresse du site où la demande a été écrite, quand on la connaît. */
+export const hoteDe = (site: string | null | undefined): string => { try { return site ? new URL(site).hostname : ""; } catch { return ""; } };
 
 let ready = false;
 export function ensureSiteTables() {
@@ -35,6 +66,7 @@ export function ensureSiteTables() {
   const cols = new Set(all<{ name: string }>("PRAGMA table_info(site_requests)").map((c) => c.name));
   if (!cols.has("kind")) run("ALTER TABLE site_requests ADD COLUMN kind TEXT");
   if (!cols.has("handled_at")) run("ALTER TABLE site_requests ADD COLUMN handled_at INTEGER");
+  rapatrierLesDemandesDesMetiers();
   ready = true;
 }
 

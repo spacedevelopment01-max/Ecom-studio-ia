@@ -18,9 +18,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { all, now, one, run, tx } from "../db";
-import { currentTheme } from "../projects";
+import { currentTheme, langueDesClients } from "../projects";
 import type { SectionInstance, ThemeSpec } from "../theme/spec";
 import { mailConfigured, sendMail } from "../mail";
+import { verifiedRecipients } from "../sites/notify";
+import { enregistrerLaDemande } from "../sites/requests";
+import { champsDuMetier, hoteDe } from "../sites/store";
 import { actif, agendaOf } from "../agenda";
 import { appUrl } from "../settings";
 import { loadProject } from "../projects";
@@ -107,8 +110,6 @@ function ensureTables() {
   run("CREATE INDEX IF NOT EXISTS salon_appointments_day ON salon_appointments(project_id, date, staff, status)");
   run(`CREATE TABLE IF NOT EXISTS salon_tokens (
     hash TEXT PRIMARY KEY, project_id TEXT NOT NULL, client_id TEXT NOT NULL, appt_id TEXT, scope TEXT NOT NULL, expires_at INTEGER NOT NULL, revoked_at INTEGER, created_at INTEGER NOT NULL)`);
-  run(`CREATE TABLE IF NOT EXISTS salon_requests (
-    id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, email TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   ready = true;
 }
 
@@ -402,7 +403,8 @@ export async function sendConfirmation(r: Salon, a: Appointment, token: string):
   const p = r.config.staff.find((x) => x.id === a.staff);
   const when = `${core.formatDate(a.date)} à ${core.formatTime(core.toTime(a.start_min))}`;
   try {
-    await sendMail({ to: a.email, subject: `${r.name} — rendez-vous ${a.number}`, text: `Bonjour ${a.first_name},\n\nVotre rendez-vous est confirmé : ${a.service_name}, ${when}${p ? `, avec ${p.name}` : ""}.\nRéférence : ${a.number}\n\n${r.siteUrl ? `Gérer votre rendez-vous : ${accountLink(r, token)}` : "Pour le modifier ou l'annuler, contactez le salon en indiquant cette référence."}\n\n${r.name}${r.address ? `\n${r.address}` : ""}` });
+    if (langueDesClients(a.project_id) === "en") await sendMail({ to: a.email, subject: `${r.name} — appointment ${a.number}`, text: `Hello ${a.first_name},\n\nYour appointment is confirmed: ${a.service_name}, ${core.formatDate(a.date, "en")} at ${core.formatTime(core.toTime(a.start_min), "en")}${p ? `, with ${p.name}` : ""}.\nReference: ${a.number}\n\n${r.siteUrl ? `Manage your appointment: ${accountLink(r, token)}` : "To change or cancel it, contact the business with this reference."}\n\n${r.name}${r.address ? `\n${r.address}` : ""}` });
+    else await sendMail({ to: a.email, subject: `${r.name} — rendez-vous ${a.number}`, text: `Bonjour ${a.first_name},\n\nVotre rendez-vous est confirmé : ${a.service_name}, ${when}${p ? `, avec ${p.name}` : ""}.\nRéférence : ${a.number}\n\n${r.siteUrl ? `Gérer votre rendez-vous : ${accountLink(r, token)}` : "Pour le modifier ou l'annuler, contactez le salon en indiquant cette référence."}\n\n${r.name}${r.address ? `\n${r.address}` : ""}` });
     if (r.notifyEmail) await sendMail({ to: r.notifyEmail, subject: `Nouveau rendez-vous ${a.number}`, text: `${a.first_name} ${a.last_name} — ${a.service_name} — ${when}${p ? ` — ${p.name}` : ""}\n${a.phone}\n${a.note ?? ""}` });
     return "sent";
   } catch {
@@ -416,9 +418,13 @@ export function clientAccess(projectId: string, clientId: string, at = now()) {
   return issueToken(projectId, clientId, "client", null, CLIENT_LINK_MS, at);
 }
 
-async function sendAccess(r: Salon, projectId: string, client: Client, at: number, intro: string) {
+async function sendAccess(r: Salon, projectId: string, client: Client, at: number, intro: string, introEn: string) {
   if (!mailConfigured() || !r.siteUrl) return;
   const token = clientAccess(projectId, client.id, at);
+  if (langueDesClients(projectId) === "en") {
+    try { await sendMail({ to: client.email, subject: `${r.name} — your account`, text: `Hello${client.first_name ? ` ${client.first_name}` : ""},\n\n${introEn}\n\n${accountLink(r, token)}\n\nThis link is valid for 7 days. If you didn't make this request, ignore this message.\n\n${r.name}` }); } catch { /* réponse neutre quoi qu'il arrive */ }
+    return;
+  }
   try { await sendMail({ to: client.email, subject: `${r.name} — votre espace`, text: `Bonjour${client.first_name ? ` ${client.first_name}` : ""},\n\n${intro}\n\n${accountLink(r, token)}\n\nCe lien est valable 7 jours. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\n${r.name}` }); } catch { /* réponse neutre quoi qu'il arrive */ }
 }
 
@@ -429,7 +435,7 @@ export async function lookup(projectId: string, reference: string, email: string
   const a = one<Appointment>("SELECT * FROM salon_appointments WHERE project_id = ? AND number = ?", projectId, str(reference).toUpperCase());
   if (!a || a.email !== str(email).toLowerCase()) return { ok: true };
   const c = one<Client>("SELECT * FROM salon_clients WHERE id = ?", a.client_id);
-  if (c) await sendAccess(r, projectId, c, at, "Voici le lien d'accès à vos rendez-vous :");
+  if (c) await sendAccess(r, projectId, c, at, "Voici le lien d'accès à vos rendez-vous :", "Here is the link to your appointments:");
   return { ok: true };
 }
 
@@ -438,7 +444,7 @@ export async function login(projectId: string, email: string, at = now()): Promi
   const r = liveSalon(projectId);
   ensureTables();
   const c = one<Client>("SELECT * FROM salon_clients WHERE project_id = ? AND email = ?", projectId, str(email).toLowerCase());
-  if (c) await sendAccess(r, projectId, c, at, "Voici votre lien de connexion :");
+  if (c) await sendAccess(r, projectId, c, at, "Voici votre lien de connexion :", "Here is your sign-in link:");
   return { ok: true };
 }
 
@@ -449,20 +455,21 @@ export async function register(projectId: string, email: string, firstName: stri
   const addr = str(email).toLowerCase();
   if (!EMAIL_RE.test(addr)) throw new BookingError("invalid", 400, { fields: ["email"] });
   const c = upsertClient(projectId, { email: addr, firstName }, at);
-  await sendAccess(r, projectId, c, at, "Votre espace client est prêt. Ouvrez-le avec ce lien :");
+  await sendAccess(r, projectId, c, at, "Votre espace client est prêt. Ouvrez-le avec ce lien :", "Your account is ready. Open it with this link:");
   return { ok: true };
 }
 
 /** Message du formulaire de contact : enregistré (preuve de réception), transmis au salon si l'envoi est configuré. */
-export async function saveRequest(projectId: string, payload: Record<string, unknown>, at = now()): Promise<{ id: string; forwarded: EmailStatus }> {
+export async function saveRequest(projectId: string, payload: Record<string, unknown>, at = now()): Promise<{ id: string; forwarded: EmailStatus | "queued" }> {
   const r = liveSalon(projectId);
   ensureTables();
   const email = str(payload.email).toLowerCase();
   if (!EMAIL_RE.test(email)) throw new BookingError("invalid", 400, { fields: ["email"] });
   const clean = Object.fromEntries(Object.entries(payload).filter(([k]) => /^[a-z_]{1,24}$/.test(k)).map(([k, v]) => [k, String(v ?? "").slice(0, 2000)]));
-  const id = crypto.randomUUID();
-  run("INSERT INTO salon_requests (id, project_id, kind, email, payload, created_at) VALUES (?,?,?,?,?,?)", id, projectId, "contact", email, JSON.stringify(clean), at);
-  if (!r.notifyEmail || !mailConfigured()) return { id, forwarded: "not_configured" };
+  // Une seule boîte : le message arrive dans « Demandes », avec ceux des autres formulaires, et SINA le voit.
+  const { id, enFile } = enregistrerLaDemande(projectId, { publicationId: "", hostname: hoteDe(r.siteUrl), page: "", fields: champsDuMetier("contact", clean), email, ipHash: null }, at);
+  // La file d'envoi du site prévient déjà les adresses confirmées ; l'adresse du planning, si elle est autre, reçoit le sien.
+  if (!mailConfigured() || !r.notifyEmail || verifiedRecipients(projectId).some((x) => x.email === r.notifyEmail!.toLowerCase())) return { id, forwarded: mailConfigured() && enFile ? "queued" : "not_configured" };
   try {
     await sendMail({ to: r.notifyEmail, subject: "Nouveau message du site", text: Object.entries(clean).map(([k, v]) => `${k} : ${v}`).join("\n") });
     return { id, forwarded: "sent" };

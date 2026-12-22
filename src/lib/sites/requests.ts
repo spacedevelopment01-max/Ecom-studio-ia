@@ -4,12 +4,13 @@
  * e-mails au professionnel dans la même transaction (notify.ts) : un SMTP absent ou en panne ne perd jamais une demande.
  * Conservation : 12 mois, purge à chaque nouvelle demande du projet.
  */
-import { all, id, now, run, tx } from "../db";
+import { all, id, now, one, run, tx } from "../db";
 import { HttpError } from "../auth";
 import { L } from "../i18n-server";
 import { clientIp, rateTake } from "../rate-limit";
 import { hmac } from "../secrets";
-import { dropOutbox, kickOutbox, notificationState, outboxFor, queueNotifications, requestKind, type NotificationState } from "./notify";
+import { dropOutbox, kickOutbox, notificationState, outboxFor, queueNotifications, readFields, requestKind, type NotificationState } from "./notify";
+import { notify } from "../projects";
 import { identifyProject } from "../access-scope";
 import { HONEYPOT } from "./publish";
 import { ensureSiteTables, type Publication, type SiteAddress } from "./store";
@@ -58,6 +59,32 @@ export function contactFields(data: Record<string, unknown>): Record<string, str
   return out;
 }
 
+/**
+ * Une seule boîte des demandes, d'où qu'elles viennent (formulaire du site, formulaire d'un salon, d'un cabinet, d'un restaurant) :
+ * enregistrée et mise en file d'envoi dans la même transaction, annoncée dans le Studio, gardée douze mois.
+ */
+export function enregistrerLaDemande(projectId: string, d: { publicationId: string; hostname: string; page: string; fields: Record<string, string>; email: string; ipHash: string | null; genre?: "devis" | "contact" }, at = now()): { id: string; enFile: number } {
+  ensureSiteTables();
+  const requestId = id();
+  const enFile = tx(() => {
+    run("DELETE FROM site_requests WHERE project_id = ? AND created_at < ?", projectId, at - RETENTION_MS);
+    dropOutbox(projectId);
+    run("INSERT INTO site_requests (id, project_id, publication_id, hostname, page, fields, email, ip_hash, created_at, notified, kind) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+      requestId, projectId, d.publicationId, d.hostname, d.page, JSON.stringify(d.fields), d.email, d.ipHash, at, "queued", d.genre ?? requestKind(d.page, d.fields));
+    return queueNotifications(projectId, requestId);
+  });
+  if (!enFile) run("UPDATE site_requests SET notified = 'no_recipient' WHERE id = ?", requestId);
+  // Envoi lancé sans attendre : la réponse au visiteur ne dépend jamais du SMTP (le worker reprend ce qui reste).
+  else kickOutbox(projectId);
+  // Annoncée aussi dans le Studio : sans e-mail réglé, il l'apprend quand même. Une annonce manquée ne perd jamais une demande.
+  try {
+    const u = one<{ user_id: string }>("SELECT user_id FROM projects WHERE id = ?", projectId), f = readFields(d.fields);
+    const mot = (f.message || f.subject).replace(/\s+/g, " ").trim();
+    if (u) notify(u.user_id, projectId, L("Une demande vient d'arriver", "A request just arrived"), [f.name || f.email || f.phone, mot.length > 140 ? `${mot.slice(0, 137)}…` : mot].filter(Boolean).join(" : "));
+  } catch { /* la demande est enregistrée */ }
+  return { id: requestId, enFile };
+}
+
 export async function receiveSiteRequest(req: Request, address: SiteAddress, pub: Publication): Promise<Outcome> {
   ensureSiteTables();
   if (!sameSite(req, address.hostname)) return { status: 403, body: { ok: false, error: "origin" } };
@@ -83,17 +110,7 @@ export async function receiveSiteRequest(req: Request, address: SiteAddress, pub
   ])) return { status: 429, body: { ok: false, error: "rate" } };
   const page = (() => { try { return new URL(req.headers.get("referer") ?? "").pathname.slice(0, 200); } catch { return ""; } })();
   identifyProject(address.project_id);
-  const requestId = id();
-  const queued = tx(() => {
-    run("DELETE FROM site_requests WHERE project_id = ? AND created_at < ?", address.project_id, now() - RETENTION_MS);
-    dropOutbox(address.project_id);
-    run("INSERT INTO site_requests (id, project_id, publication_id, hostname, page, fields, email, ip_hash, created_at, notified, kind) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-      requestId, address.project_id, pub.id, address.hostname, page, JSON.stringify(fields), email, ipHash, now(), "queued", requestKind(page, fields));
-    return queueNotifications(address.project_id, requestId);
-  });
-  if (!queued) run("UPDATE site_requests SET notified = 'no_recipient' WHERE id = ?", requestId);
-  // Envoi lancé sans attendre : la réponse au visiteur ne dépend jamais du SMTP (le worker reprend ce qui reste).
-  else kickOutbox(address.project_id);
+  enregistrerLaDemande(address.project_id, { publicationId: pub.id, hostname: address.hostname, page, fields, email, ipHash });
   return { status: 200, body: { ok: true } };
 }
 

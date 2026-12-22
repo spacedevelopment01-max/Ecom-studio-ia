@@ -55,7 +55,12 @@ export async function envoyerLesRappels(at = now(), envoyer: typeof sendMail = s
         if (run("INSERT OR IGNORE INTO rappels_rdv (rdv, date, project_id, at, etat) VALUES (?,?,?,?,'en-cours')", cle, r.date, pid, at).changes !== 1) continue;
         const quand = `${core.formatDate(r.date)} à ${core.formatTime(r.start)}`;
         try {
-          await envoyer({
+          const en = projet.settings.language === "en";
+          if (en) await envoyer({
+            to: r.client.email, fromName: nom, ...(email ? { replyTo: email } : {}), subject: `Reminder: your appointment tomorrow at ${nom}`,
+            text: [`Hello ${r.client.name},`, "", `We look forward to seeing you tomorrow, ${core.formatDate(r.date, "en")} at ${core.formatTime(r.start, "en")}${r.service ? `, for “${r.service}”` : ""}${r.party ? `, ${r.party} guest${r.party > 1 ? "s" : ""}` : ""}.`, ...(adresse ? [adresse] : []), "", `Can't make it? ${tel ? `Call us on ${tel}.` : "Just reply to this message."}`, `Reference: ${r.number}`, "", nom].join("\n"),
+          });
+          else await envoyer({
             to: r.client.email, fromName: nom, ...(email ? { replyTo: email } : {}), subject: `Rappel : votre rendez-vous de demain chez ${nom}`,
             text: [`Bonjour ${r.client.name},`, "", `Nous vous attendons demain, ${quand}${r.service ? `, pour « ${r.service} »` : ""}${r.party ? `, ${r.party} couvert(s)` : ""}.`, ...(adresse ? [adresse] : []), "", `Un empêchement ? ${tel ? `Appelez-nous au ${tel}.` : "Répondez simplement à ce message."}`, `Référence : ${r.number}`, "", nom].join("\n"),
           });

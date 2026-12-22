@@ -19,7 +19,12 @@ export async function prevenirLeClient(pid: string, kind: RdvKind, number: strin
   if (!configure) return "non-regle";
   const p = loadProject(pid), nom = p.brand?.name || p.name, tel = p.services?.phone?.trim(), pro = String(rdvSource(pid)?.section.settings?.notify_email ?? "").trim();
   try {
-    await envoyer({
+    if (p.settings.language === "en") await envoyer({
+      to: r.client.email, fromName: nom, ...(pro ? { replyTo: pro } : {}),
+      subject: quoi === "annule" ? `Your appointment at ${nom} is cancelled` : `Your appointment at ${nom} has changed`,
+      text: [`Hello ${r.client.name},`, "", quoi === "annule" ? `Your appointment on ${core.formatDate(r.date, "en")} at ${core.formatTime(r.start, "en")} is cancelled.` : `Your appointment is now on ${core.formatDate(r.date, "en")} at ${core.formatTime(r.start, "en")}.`, ...(r.service ? [`Service: ${r.service}`] : []), "", tel ? `Any question? Call us on ${tel}.` : "Any question? Just reply to this message.", `Reference: ${r.number}`, "", nom].join("\n"),
+    });
+    else await envoyer({
       to: r.client.email, fromName: nom, ...(pro ? { replyTo: pro } : {}),
       subject: quoi === "annule" ? `Votre rendez-vous chez ${nom} est annulé` : `Votre rendez-vous chez ${nom} a changé`,
       text: [`Bonjour ${r.client.name},`, "", quoi === "annule" ? `Votre rendez-vous du ${quand(r.date, r.start)} est annulé.` : `Votre rendez-vous est maintenant le ${quand(r.date, r.start)}.`, ...(r.service ? [`Prestation : ${r.service}`] : []), "", tel ? `Une question ? Appelez-nous au ${tel}.` : "Une question ? Répondez simplement à ce message.", `Référence : ${r.number}`, "", nom].join("\n"),
@@ -27,14 +32,23 @@ export async function prevenirLeClient(pid: string, kind: RdvKind, number: strin
     return "envoye";
   } catch { return "echec"; }
 }
-type Vu = { number: string; first_name?: string; last_name?: string; email?: string; phone?: string; date: string; time?: string; start_min?: number; service_name?: string; serviceName?: string };
+type Vu = { number: string; first_name?: string; last_name?: string; email?: string; phone?: string | null; date: string; time?: string; start_min?: number; service_name?: string; serviceName?: string; /** Une table : le nombre de personnes. */ party?: number };
+/** Le client déplace ou annule depuis son lien : la réponse publique ne porte pas son nom, le planning du professionnel le connaît. */
+const nomDe = (pid: string, a: Vu): string => {
+  const dit = `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim();
+  if (dit) return dit;
+  const s = rdvSource(pid);
+  return (s && listBookings(pid, s.kind, a.date, a.date).find((x) => x.number === a.number)?.client.name) || "";
+};
 /** Un client vient de réserver, déplacer ou annuler lui-même. Ne fait jamais échouer sa demande. */
 export function prevenirLeProfessionnel(pid: string, a: Vu, quoi: "nouveau" | "deplace" | "annule") {
   try {
     const u = one<{ user_id: string }>("SELECT user_id FROM projects WHERE id=?", pid);
-    const heure = a.time ?? core.toTime(a.start_min ?? 0), nom = `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim(), service = a.service_name ?? a.serviceName ?? "";
-    const titre = { nouveau: L("Nouveau rendez-vous", "New appointment"), deplace: L("Rendez-vous déplacé par le client", "Appointment moved by the customer"), annule: L("Rendez-vous annulé par le client", "Appointment canceled by the customer") }[quoi];
+    const table = a.party != null, heure = a.time ?? core.toTime(a.start_min ?? 0), nom = nomDe(pid, a), service = table ? L(`${a.party} personne(s)`, `${a.party} guest(s)`) : a.service_name ?? a.serviceName ?? "";
+    const titre = (table
+      ? { nouveau: L("Nouvelle réservation", "New booking"), deplace: L("Réservation changée par le client", "Booking changed by the customer"), annule: L("Réservation annulée par le client", "Booking canceled by the customer") }
+      : { nouveau: L("Nouveau rendez-vous", "New appointment"), deplace: L("Rendez-vous déplacé par le client", "Appointment moved by the customer"), annule: L("Rendez-vous annulé par le client", "Appointment canceled by the customer") })[quoi];
     if (u) notify(u.user_id, pid, titre, [nom, service, quand(a.date, heure)].filter(Boolean).join(" · "));
-    if (quoi === "nouveau" && nom && (a.email || a.phone)) noter(pid, { nom, email: a.email, telephone: a.phone, origine: "reservation" });
+    if (quoi === "nouveau" && nom && (a.email || a.phone)) noter(pid, { nom, email: a.email, telephone: a.phone ?? undefined, origine: "reservation" });
   } catch { /* la réservation est faite : une notification manquée ne la défait pas */ }
 }

@@ -13,6 +13,7 @@
  */
 import { BookingError, availability, cancelReservation, createReservation, liveRestaurant, lookupByEmail, modifyReservation, publicView, reservationByToken, saveRequest, sendConfirmation } from "@/lib/restaurant/booking";
 import { clientIp, rateTake } from "@/lib/rate-limit";
+import { prevenirLeProfessionnel } from "@/lib/rdv-messages";
 
 export const runtime = "nodejs";
 
@@ -68,6 +69,7 @@ export async function POST(req: Request, ctx: Ctx) {
       if (limited(req, projectId, "create", 20)) return json({ error: "rate" }, 429);
       const out = createReservation(projectId, { party: Number(b.party), date: String(b.date ?? ""), time: String(b.time ?? ""), firstName: String(b.firstName ?? ""), lastName: String(b.lastName ?? ""), email: String(b.email ?? ""), phone: String(b.phone ?? ""), note: String(b.note ?? ""), newsletter: b.newsletter === true, terms: b.terms === true, idem: String(b.idem ?? "") });
       // Le jeton n'est rendu qu'à la création (jamais pour un renvoi du même formulaire) ; l'e-mail est envoyé une fois.
+      if (!out.duplicate) prevenirLeProfessionnel(projectId, out.reservation, "nouveau");
       const email = out.duplicate || !out.token ? "unchanged" : await sendConfirmation(r, out.reservation, out.token);
       return json({ reservation: publicView(out.reservation), token: out.token, duplicate: out.duplicate, email }, out.duplicate ? 200 : 201);
     }
@@ -80,6 +82,7 @@ export async function POST(req: Request, ctx: Ctx) {
       if (limited(req, projectId, "change", 30)) return json({ error: "rate" }, 429);
       const token = req.headers.get("x-reservation-token") ?? "";
       const res = path[2] === "cancel" ? cancelReservation(projectId, path[1], token) : modifyReservation(projectId, path[1], token, { party: b.party === undefined ? undefined : Number(b.party), date: b.date === undefined ? undefined : String(b.date), time: b.time === undefined ? undefined : String(b.time), note: b.note === undefined ? undefined : String(b.note) });
+      prevenirLeProfessionnel(projectId, res, path[2] === "cancel" ? "annule" : "deplace");
       return json({ reservation: publicView(res) });
     }
     if (path.length === 1 && path[0] === "requests") {

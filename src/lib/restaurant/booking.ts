@@ -18,9 +18,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { all, now, one, run, tx } from "../db";
-import { currentTheme } from "../projects";
+import { currentTheme, langueDesClients } from "../projects";
 import type { ThemeSpec } from "../theme/spec";
 import { mailConfigured, sendMail } from "../mail";
+import { verifiedRecipients } from "../sites/notify";
+import { enregistrerLaDemande } from "../sites/requests";
+import { champsDuMetier, hoteDe } from "../sites/store";
 
 type Core = {
   normalize(raw: unknown): RestaurantConfig;
@@ -77,8 +80,6 @@ function ensureTables() {
   run("CREATE UNIQUE INDEX IF NOT EXISTS restaurant_reservations_number ON restaurant_reservations(project_id, number)");
   run("CREATE UNIQUE INDEX IF NOT EXISTS restaurant_reservations_idem ON restaurant_reservations(project_id, idem) WHERE idem IS NOT NULL");
   run("CREATE INDEX IF NOT EXISTS restaurant_reservations_slot ON restaurant_reservations(project_id, date, time, status)");
-  run(`CREATE TABLE IF NOT EXISTS restaurant_requests (
-    id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, email TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   ready = true;
 }
 
@@ -266,7 +267,8 @@ export async function sendConfirmation(r: Restaurant, res: Reservation, token: s
   if (!mailConfigured()) return "not_configured";
   const when = `${core.formatDate(res.date)} à ${core.formatTime(res.time)}`;
   try {
-    await sendMail({ to: res.email, subject: `${r.name} — réservation ${res.number}`, text: `Bonjour ${res.first_name},\n\nVotre table est réservée : ${res.party} personne(s), ${when}.\nNuméro : ${res.number}\n\n${r.siteUrl ? `Gérer ou annuler votre réservation : ${manageLink(r.siteUrl, res.number, token)}` : "Pour modifier ou annuler, contactez le restaurant en indiquant ce numéro."}\n\n${r.name}${r.address ? `\n${r.address}` : ""}` });
+    if (langueDesClients(res.project_id) === "en") await sendMail({ to: res.email, subject: `${r.name} — booking ${res.number}`, text: `Hello ${res.first_name},\n\nYour table is booked: ${res.party} guest${res.party > 1 ? "s" : ""}, ${core.formatDate(res.date, "en")} at ${core.formatTime(res.time, "en")}.\nNumber: ${res.number}\n\n${r.siteUrl ? `Manage or cancel your booking: ${manageLink(r.siteUrl, res.number, token)}` : "To change or cancel it, contact the restaurant with this number."}\n\n${r.name}${r.address ? `\n${r.address}` : ""}` });
+    else await sendMail({ to: res.email, subject: `${r.name} — réservation ${res.number}`, text: `Bonjour ${res.first_name},\n\nVotre table est réservée : ${res.party} personne(s), ${when}.\nNuméro : ${res.number}\n\n${r.siteUrl ? `Gérer ou annuler votre réservation : ${manageLink(r.siteUrl, res.number, token)}` : "Pour modifier ou annuler, contactez le restaurant en indiquant ce numéro."}\n\n${r.name}${r.address ? `\n${r.address}` : ""}` });
     if (r.notifyEmail) await sendMail({ to: r.notifyEmail, subject: `Nouvelle réservation ${res.number}`, text: `${res.first_name} ${res.last_name} — ${res.party} pers. — ${when}\n${res.phone ?? ""}\n${res.note ?? ""}` });
     return "sent";
   } catch {
@@ -286,21 +288,27 @@ export async function lookupByEmail(projectId: string, email: string, at = now()
   const today = core.nowIn(r.config.timezone, at).date;
   const rows = all<Reservation>("SELECT * FROM restaurant_reservations WHERE project_id = ? AND email = ? AND status = 'confirmed' AND date >= ? ORDER BY date, time LIMIT 5", projectId, addr, today);
   if (!rows.length) return { ok: true };
-  const links = rows.map((res) => { const token = newToken(); run("UPDATE restaurant_reservations SET token_hash = ?, updated_at = ? WHERE id = ?", hash(token), at, res.id); return `${res.number} — ${core.formatDate(res.date)} à ${core.formatTime(res.time)} : ${manageLink(r.siteUrl, res.number, token)}`; });
+  const en = langueDesClients(projectId) === "en";
+  const links = rows.map((res) => { const token = newToken(); run("UPDATE restaurant_reservations SET token_hash = ?, updated_at = ? WHERE id = ?", hash(token), at, res.id); return en ? `${res.number} — ${core.formatDate(res.date, "en")} at ${core.formatTime(res.time, "en")}: ${manageLink(r.siteUrl, res.number, token)}` : `${res.number} — ${core.formatDate(res.date)} à ${core.formatTime(res.time)} : ${manageLink(r.siteUrl, res.number, token)}`; });
+  if (en) {
+    try { await sendMail({ to: addr, subject: `${r.name} — your bookings`, text: `Hello,\n\nHere is the link to manage your bookings:\n\n${links.join("\n")}\n\n${r.name}` }); } catch { /* réponse neutre quoi qu'il arrive */ }
+    return { ok: true };
+  }
   try { await sendMail({ to: addr, subject: `${r.name} — vos réservations`, text: `Bonjour,\n\nVoici le lien de gestion de vos réservations :\n\n${links.join("\n")}\n\n${r.name}` }); } catch { /* réponse neutre quoi qu'il arrive */ }
   return { ok: true };
 }
 
 /** Demande de groupe ou message : enregistrée (preuve de réception) puis transmise au restaurant si l'e-mail est configuré. */
-export async function saveRequest(projectId: string, kind: "group" | "contact", payload: Record<string, unknown>, at = now()): Promise<{ id: string; forwarded: EmailStatus }> {
+export async function saveRequest(projectId: string, kind: "group" | "contact", payload: Record<string, unknown>, at = now()): Promise<{ id: string; forwarded: EmailStatus | "queued" }> {
   const r = liveRestaurant(projectId);
   ensureTables();
   const email = str(payload.email).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BookingError("invalid", 400, { fields: ["email"] });
   const clean = Object.fromEntries(Object.entries(payload).filter(([k]) => /^[a-z_]{1,24}$/.test(k)).map(([k, v]) => [k, String(v ?? "").slice(0, 2000)]));
-  const id = crypto.randomUUID();
-  run("INSERT INTO restaurant_requests (id, project_id, kind, email, payload, created_at) VALUES (?,?,?,?,?,?)", id, projectId, kind, email, JSON.stringify(clean), at);
-  if (!r.notifyEmail || !mailConfigured()) return { id, forwarded: "not_configured" };
+  // Une seule boîte : le message arrive dans « Demandes », avec ceux des autres formulaires, et SINA le voit.
+  const { id, enFile } = enregistrerLaDemande(projectId, { publicationId: "", hostname: hoteDe(r.siteUrl), page: "", fields: champsDuMetier(kind, clean), email, ipHash: null }, at);
+  // La file d'envoi du site prévient déjà les adresses confirmées ; l'adresse du planning, si elle est autre, reçoit le sien.
+  if (!mailConfigured() || !r.notifyEmail || verifiedRecipients(projectId).some((x) => x.email === r.notifyEmail!.toLowerCase())) return { id, forwarded: mailConfigured() && enFile ? "queued" : "not_configured" };
   try {
     await sendMail({ to: r.notifyEmail, subject: kind === "group" ? "Nouvelle demande de groupe" : "Nouveau message du site", text: Object.entries(clean).map(([k, v]) => `${k} : ${v}`).join("\n") });
     return { id, forwarded: "sent" };

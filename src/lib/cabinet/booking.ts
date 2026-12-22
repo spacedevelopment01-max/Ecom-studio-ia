@@ -19,9 +19,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { all, now, one, run, tx } from "../db";
-import { currentTheme } from "../projects";
+import { currentTheme, langueDesClients } from "../projects";
 import type { SectionInstance, ThemeSpec } from "../theme/spec";
 import { mailConfigured, sendMail } from "../mail";
+import { verifiedRecipients } from "../sites/notify";
+import { enregistrerLaDemande } from "../sites/requests";
+import { champsDuMetier, hoteDe } from "../sites/store";
 
 type Interval = [number, number];
 export type Seance = { id: string; name: string; short: string; duration: number | null; price: number | null; modes: string[] };
@@ -96,8 +99,6 @@ function ensureTables() {
   run("CREATE INDEX IF NOT EXISTS cabinet_appointments_day ON cabinet_appointments(project_id, date, status)");
   run(`CREATE TABLE IF NOT EXISTS cabinet_tokens (
     hash TEXT PRIMARY KEY, project_id TEXT NOT NULL, appt_id TEXT NOT NULL, expires_at INTEGER NOT NULL, revoked_at INTEGER, created_at INTEGER NOT NULL)`);
-  run(`CREATE TABLE IF NOT EXISTS cabinet_requests (
-    id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, email TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL)`);
   ready = true;
 }
 
@@ -374,7 +375,8 @@ export async function sendConfirmation(r: Cabinet, a: Appointment, token: string
   const when = `${core.formatDate(a.date)} à ${core.formatTime(core.toTime(a.start_min))}`;
   const where = a.modality === "visio" ? "En visioconférence : le lien de connexion vous sera communiqué par le cabinet." : `Au cabinet${r.address ? ` : ${r.address}` : ""}.`;
   try {
-    await sendMail({ to: a.email, subject: `${r.name} — rendez-vous ${a.number}`, text: `Bonjour ${a.first_name},\n\nVotre rendez-vous est enregistré : ${a.service_name}, ${when}.\n${where}\nRéférence : ${a.number}\n\n${r.siteUrl ? `Gérer votre rendez-vous : ${manageLink(r, token)}` : "Pour le modifier ou l'annuler, contactez le cabinet en indiquant cette référence."}\n\n${r.name}` });
+    if (langueDesClients(a.project_id) === "en") await sendMail({ to: a.email, subject: `${r.name} — appointment ${a.number}`, text: `Hello ${a.first_name},\n\nYour appointment is booked: ${a.service_name}, ${core.formatDate(a.date, "en")} at ${core.formatTime(core.toTime(a.start_min), "en")}.\n${a.modality === "visio" ? "By video call: the practice will send you the link." : `At the practice${r.address ? `: ${r.address}` : ""}.`}\nReference: ${a.number}\n\n${r.siteUrl ? `Manage your appointment: ${manageLink(r, token)}` : "To change or cancel it, contact the practice with this reference."}\n\n${r.name}` });
+    else await sendMail({ to: a.email, subject: `${r.name} — rendez-vous ${a.number}`, text: `Bonjour ${a.first_name},\n\nVotre rendez-vous est enregistré : ${a.service_name}, ${when}.\n${where}\nRéférence : ${a.number}\n\n${r.siteUrl ? `Gérer votre rendez-vous : ${manageLink(r, token)}` : "Pour le modifier ou l'annuler, contactez le cabinet en indiquant cette référence."}\n\n${r.name}` });
     if (r.notifyEmail) await sendMail({ to: r.notifyEmail, subject: `Nouveau rendez-vous ${a.number}`, text: `${a.first_name} ${a.last_name} — ${a.service_name} — ${when} — ${a.modality === "visio" ? "visioconférence" : "cabinet"}\n${a.phone}\n${a.note ?? ""}` });
     return "sent";
   } catch {
@@ -389,6 +391,10 @@ export async function lookup(projectId: string, reference: string, email: string
   const a = one<Appointment>("SELECT * FROM cabinet_appointments WHERE project_id = ? AND number = ?", projectId, str(reference).toUpperCase());
   if (!a || a.email !== str(email).toLowerCase() || !mailConfigured() || !r.siteUrl) return { ok: true };
   const token = issueToken(projectId, a.id, ACCESS_LINK_MS, at);
+  if (langueDesClients(projectId) === "en") {
+    try { await sendMail({ to: a.email, subject: `${r.name} — your appointment`, text: `Hello ${a.first_name},\n\nHere is the link to your appointment ${a.number}:\n${manageLink(r, token)}\n\nThis link is valid for 7 days. If you didn't make this request, ignore this message.\n\n${r.name}` }); } catch { /* réponse neutre quoi qu'il arrive */ }
+    return { ok: true };
+  }
   try { await sendMail({ to: a.email, subject: `${r.name} — votre rendez-vous`, text: `Bonjour ${a.first_name},\n\nVoici le lien d'accès à votre rendez-vous ${a.number} :\n${manageLink(r, token)}\n\nCe lien est valable 7 jours. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\n${r.name}` }); } catch { /* réponse neutre quoi qu'il arrive */ }
   return { ok: true };
 }
@@ -401,16 +407,17 @@ export function accessToken(projectId: string, apptId: string, at = now(), ttl =
 
 const REQUEST_KINDS = ["contact", "entreprise", "newsletter"] as const;
 /** Message (contact, demande d'entreprise, inscription) : enregistré, transmis au cabinet si l'envoi est configuré. */
-export async function saveRequest(projectId: string, kind: string, payload: Record<string, unknown>, at = now()): Promise<{ id: string; forwarded: EmailStatus }> {
+export async function saveRequest(projectId: string, kind: string, payload: Record<string, unknown>, at = now()): Promise<{ id: string; forwarded: EmailStatus | "queued" }> {
   const r = liveCabinet(projectId);
   ensureTables();
   if (!(REQUEST_KINDS as readonly string[]).includes(kind)) throw new BookingError("invalid", 400, { fields: ["kind"] });
   const email = str(payload.email).toLowerCase();
   if (!EMAIL_RE.test(email)) throw new BookingError("invalid", 400, { fields: ["email"] });
   const clean = Object.fromEntries(Object.entries(payload).filter(([k]) => /^[a-z_]{1,24}$/.test(k)).map(([k, v]) => [k, String(v ?? "").slice(0, 2000)]));
-  const id = crypto.randomUUID();
-  run("INSERT INTO cabinet_requests (id, project_id, kind, email, payload, created_at) VALUES (?,?,?,?,?,?)", id, projectId, kind, email, JSON.stringify(clean), at);
-  if (!r.notifyEmail || !mailConfigured()) return { id, forwarded: "not_configured" };
+  // Une seule boîte : le message arrive dans « Demandes », avec ceux des autres formulaires, et SINA le voit.
+  const { id, enFile } = enregistrerLaDemande(projectId, { publicationId: "", hostname: hoteDe(r.siteUrl), page: "", fields: champsDuMetier(kind, clean), email, ipHash: null }, at);
+  // La file d'envoi du site prévient déjà les adresses confirmées ; l'adresse du planning, si elle est autre, reçoit le sien.
+  if (!mailConfigured() || !r.notifyEmail || verifiedRecipients(projectId).some((x) => x.email === r.notifyEmail!.toLowerCase())) return { id, forwarded: mailConfigured() && enFile ? "queued" : "not_configured" };
   try {
     await sendMail({ to: r.notifyEmail, subject: kind === "newsletter" ? "Nouvelle inscription aux articles" : kind === "entreprise" ? "Demande d'information (entreprise)" : "Nouveau message du site", text: Object.entries(clean).map(([k, v]) => `${k} : ${v}`).join("\n") });
     return { id, forwarded: "sent" };

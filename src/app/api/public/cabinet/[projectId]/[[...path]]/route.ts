@@ -15,6 +15,7 @@
  */
 import { BookingError, appointmentFor, availability, cancelAppointment, createAppointment, liveCabinet, lookup, monthAvailability, moveAppointment, publicView, saveNote, saveRequest, sendConfirmation, tokenOf, workshops } from "@/lib/cabinet/booking";
 import { clientIp, rateTake } from "@/lib/rate-limit";
+import { prevenirLeProfessionnel } from "@/lib/rdv-messages";
 
 export const runtime = "nodejs";
 
@@ -88,6 +89,7 @@ export async function POST(req: Request, ctx: Ctx) {
       if (limited(req, projectId, "create", 20)) return json({ error: "rate" }, 429);
       const out = createAppointment(projectId, { kind: s("kind"), service: s("service"), modality: s("modality"), date: s("date"), time: s("time"), firstName: s("firstName"), lastName: s("lastName"), email: s("email"), phone: s("phone"), note: s("note"), newsletter: b.newsletter === true, terms: b.terms === true, idem: s("idem") });
       // L'accès n'est rendu qu'à la création (jamais pour un renvoi du même formulaire) ; l'e-mail part une fois.
+      if (!out.duplicate) prevenirLeProfessionnel(projectId, out.appointment, "nouveau");
       const email = out.duplicate || !out.token ? "unchanged" : await sendConfirmation(r, out.appointment, out.token);
       return json({ appointment: publicView(out.appointment, r), token: out.token, duplicate: out.duplicate, email }, out.duplicate ? 200 : 201);
     }
@@ -102,6 +104,7 @@ export async function POST(req: Request, ctx: Ctx) {
       if (limited(req, projectId, "change", 30)) return json({ error: "rate" }, 429);
       if (route === "appointment/note") return json(saveNote(projectId, token(req), s("note")));
       const appointment = route === "appointment/cancel" ? cancelAppointment(projectId, token(req)) : moveAppointment(projectId, token(req), { date: s("date"), time: s("time") });
+      prevenirLeProfessionnel(projectId, appointment, route === "appointment/cancel" ? "annule" : "deplace");
       return json({ appointment });
     }
     if (route === "requests") {

@@ -146,7 +146,7 @@ describe("Publication figée et service public", () => {
     fr(() => saveThemeVersion(pid, spec, "Site non complété", "user"));
     const err = await fr(() => publishSite(pid, u.id)).catch((e) => e);
     expect(err).toBeInstanceOf(PublishBlocked);
-    expect((err as PublishBlocked).reasons.join(" ")).toMatch(/il manque/);
+    expect((err as PublishBlocked).reasons.join(" ")).toMatch(/est à compléter/);
     expect(one("SELECT COUNT(*) n FROM site_publications WHERE project_id = ?", pid).n).toBe(0);
     expect(fs.existsSync(path.join(publicationDir(pid, "x"), ".."))).toBe(false);
   });

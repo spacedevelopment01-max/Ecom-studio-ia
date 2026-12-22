@@ -17,7 +17,8 @@ function lire(pid: string) {
 }
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const r = lire((await params).projectId);
-  return { title: r ? `Prendre rendez-vous, ${r.salon.name}` : "Rendez-vous", robots: { index: false } };
+  const en = r?.projet.settings.language === "en";
+  return { title: r ? (en ? `Book an appointment, ${r.salon.name}` : `Prendre rendez-vous, ${r.salon.name}`) : "Rendez-vous", robots: { index: false } };
 }
 /** La page où le client de l'entreprise réserve, déplace ou annule son rendez-vous. Elle porte la marque de l'entreprise. */
 export default async function Page({ params }: P) {
@@ -26,7 +27,7 @@ export default async function Page({ params }: P) {
   const { config, name, address } = r.salon, s = r.projet.services;
   return (
     <Reserver
-      pid={projectId} nom={name} adresse={address} telephone={s?.phone ?? ""} delai={config.cancelHours} horizon={config.horizonDays} fuseau={config.timezone}
+      pid={projectId} langue={r.projet.settings.language === "en" ? "en" : "fr"} nom={name} adresse={address} telephone={s?.phone ?? ""} delai={config.cancelHours} horizon={config.horizonDays} fuseau={config.timezone}
       prestations={config.services.filter((x) => x.duration).map((x) => ({ id: x.id, nom: x.name, detail: x.short, duree: x.duration!, prix: x.price, des: x.priceFrom }))}
       equipe={config.staff.map((x) => ({ id: x.id, nom: x.name, titre: x.title }))}
     />

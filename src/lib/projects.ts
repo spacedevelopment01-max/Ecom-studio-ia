@@ -302,6 +302,11 @@ export function notify(userId: string, projectId: string | null, title: string, 
   run("INSERT INTO notifications (id, user_id, project_id, level, title, body, created_at) VALUES (?,?,?,?,?,?,?)", id(), userId, projectId, level, title, body, now());
 }
 
+/** La langue dans laquelle ce projet écrit à ses propres clients (confirmations, rappels, page de réservation). */
+export function langueDesClients(projectId: string): "fr" | "en" {
+  return json<{ language?: string }>(one<{ settings_json: string | null }>("SELECT settings_json FROM projects WHERE id = ?", projectId)?.settings_json ?? "{}", {}).language === "en" ? "en" : "fr";
+}
+
 /** Échappe une saisie pour l'insérer telle quelle dans une expression régulière. */
 export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
