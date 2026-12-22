@@ -34,7 +34,7 @@ export function ExportModal({ open, onClose, projectId, versionId, fingerprint, 
   return (
     <Modal open={open} onClose={onClose} title={t("Exporter et installer", "Export and install")}>
       <ExportSteps step={checked ? 5 : 2} />
-      <p className="mt-3 text-sm text-muted">{t("L'export contient exactement les fichiers affichés dans l'aperçu (empreinte", "The export contains exactly the files shown in the preview (fingerprint")} <code className="rounded bg-paper-2 px-1.5 text-xs">{fingerprint}</code>{t("). Une copie est rangée dans Fichiers › Boutique › Exports.", "). A copy is saved in Files › Store › Exports.")}</p>
+      <p className="mt-3 text-sm text-muted">{t("Le fichier contient exactement ce que montre l'aperçu. Une copie est rangée dans Fichiers › Boutique › Exports.", "The file contains exactly what the preview shows. A copy is saved in Files › Store › Exports.")}</p>
       <div className="mt-4 rounded-2xl border-2 border-signal/50 bg-signal-soft/40 p-4">
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{main.name} <Badge tone="signal">{t("Votre plateforme", "Your platform")}</Badge> <Badge tone={deliveryTone(main.delivery)}>{deliveryLabel(main.delivery, t)}</Badge></p>
         <p className="mt-1 text-xs text-ink-2">{main.text}</p>

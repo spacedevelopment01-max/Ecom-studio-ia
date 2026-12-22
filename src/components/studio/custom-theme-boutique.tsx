@@ -32,13 +32,13 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
   const { data: info, reload: relireInfo } = useApi<CustomThemeInfo>(`/api/projects/${projectId}/custom-theme/info`);
   const { data: etat, reload: relireEtat, error: erreurEtat } = useApi<EtatDuSite | null>(`/api/projects/${projectId}/custom-theme/edit`);
   const { setOpen: openSina } = useAgentPanel();
-  const cadre = useRef<HTMLIFrameElement>(null), boite = useRef<HTMLDivElement>(null), defile = useRef(0), aRevoir = useRef<string | null>(null);
+  const cadre = useRef<HTMLIFrameElement>(null), boite = useRef<HTMLDivElement>(null), zone = useRef<HTMLDivElement>(null), defile = useRef(0), aRevoir = useRef<string | null>(null);
   // Lot 4 : le clic désigne tout de suite (« le client clique sur n'importe quel élément ») ; « Naviguer » rend les liens.
   const [page, setPage] = useState<string | null>(null), [appareil, setAppareil] = useState<Appareil>("ordinateur"), [picking, setPicking] = useState(true);
   const [designe, setDesigne] = useState<Designe | null>(null), [sent, setSent] = useState(""), [occupe, setOccupe] = useState<string | null>(null);
   const [volet, setVolet] = useState<"sections" | null>(null), [fenetre, setFenetre] = useState<"pages" | "menu" | "versions" | "ligne" | null>(null);
   const [ajout, setAjout] = useState<{ apres: string | null } | null>(null), [choisie, setChoisie] = useState<string | null>(null);
-  const [boiteL, setBoiteL] = useState(0);
+  const [boiteL, setBoiteL] = useState(0), [zoneL, setZoneL] = useState(0);
   // Venu de « Mes créations » › « Mon site » : le clic sur une photo du site y pose la création (atelier, placer.ts).
   const [poser, setPoser] = useState<string | null>(null), [posee, setPosee] = useState(false);
   useEffect(() => { try { setPoser(new URLSearchParams(window.location.search).get("poser")); } catch { /* pas d'adresse lisible */ } }, []);
@@ -52,10 +52,10 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
   const rev = info?.rev ?? null;
   useEffect(() => { if (rev !== null) relireEtat(); }, [rev, relireEtat]);
   useEffect(() => {
-    const el = boite.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setBoiteL(el.clientWidth));
-    ro.observe(el);
+    const el = boite.current, z = zone.current;
+    if (!el || !z) return;
+    const ro = new ResizeObserver(() => { setBoiteL(el.clientWidth); setZoneL(z.clientWidth); });
+    ro.observe(el); ro.observe(z);
     return () => ro.disconnect();
   }, [info === null]);
   const post = useCallback((m: object) => cadre.current?.contentWindow?.postMessage({ source: "ct-studio", ...m }, "*"), []);
@@ -101,7 +101,8 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
   const label = (k: string | null) => info.pages.find((p) => p.key === k)?.label ?? k ?? "";
   const allerA = (k: string) => { defile.current = 0; setPage(k); setDesigne(null); setChoisie(null); post({ type: "go", page: k }); };
   const L = LARGEURS[appareil], scale = boiteL > 0 && boiteL < L ? boiteL / L : 1, height = 760;
-  const large = boiteL + (volet || designe ? 340 : 0) >= 960;
+  // La place se mesure sur l'ensemble, jamais sur l'aperçu que le panneau rétrécit : sinon les deux se poussent sans fin.
+  const large = zoneL >= 960;
 
   async function demander(ask: string) {
     if (!designe || !ask.trim()) return false;
@@ -175,7 +176,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
       {erreurEtat && <p role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-bad-soft px-3 py-2 text-sm text-bad">{erreurEtat} <Button size="sm" variant="secondary" onClick={() => relireEtat()}>{t("Réessayer", "Retry")}</Button></p>}
       {sent && <p className="text-sm text-muted" data-ct-sent>✓ {t(`Demande envoyée à SINA : « ${sent} ». L'aperçu se met à jour dès qu'elle a fini.`, `Sent to SINA: “${sent}”. The preview updates as soon as she's done.`)}</p>}
       {posee && <p className="text-sm text-muted" data-ct-posee>✓ {t("Votre création est posée à cet endroit de votre site.", "Your creation is placed at this spot on your site.")}</p>}
-      <div className={cx("gap-3", large ? "flex items-start" : "grid")}>
+      <div ref={zone} className={cx("gap-3", large ? "flex items-start" : "grid")}>
         {panneau && <div className={cx(large ? "order-2 max-h-[760px] w-[328px] shrink-0 overflow-y-auto" : "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[62dvh] max-sm:overflow-y-auto max-sm:rounded-t-2xl max-sm:shadow-2xl sm:max-h-[420px] sm:overflow-y-auto", "rounded-2xl border border-line bg-card")} data-ct-panneau>{panneau}</div>}
         <div ref={boite} className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper-2" style={{ height }}>
           <div className="mx-auto h-full overflow-hidden" style={{ width: Math.min(L, boiteL || L) }}>
@@ -189,7 +190,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
         <FenetreMenu key={`menu-${etat.rev}`} open={fenetre === "menu"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} />
         <FenetreVersions open={fenetre === "versions"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} />
         <FenetreAjouter open={!!ajout} onClose={() => setAjout(null)} projectId={projectId} rev={etat.rev} ou={label(current)} occupe={!!occupe} ajouter={async (section) => { const r = await agir("ajouter", { page: current, section, apres: ajout?.apres ?? null }); if (r) { setAjout(null); setVolet("sections"); } }} />
-        <FenetreEnLigne open={fenetre === "ligne"} onClose={() => setFenetre(null)} projectId={projectId} etat={etat} relire={() => { relireEtat(); relireInfo(); }} />
+        <FenetreEnLigne open={fenetre === "ligne"} onClose={() => setFenetre(null)} projectId={projectId} etat={etat} aller={allerA} relire={() => { relireEtat(); relireInfo(); }} />
       </>}
     </div>
   );

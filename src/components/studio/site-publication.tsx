@@ -58,13 +58,13 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
       <p className="text-sm"><Badge tone={r.tri.case === "urgence" ? "bad" : r.tri.case === "a-regarder" ? "warn" : "info"}>{cases[r.tri.case]}</Badge> <span className="text-xs text-muted">{r.tri.raison}</span></p>
       <dl className="grid gap-0.5 text-sm" data-demande-resume>{champs.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}</dl>
       <label className="grid gap-1 text-sm">
-        <span className="text-muted">{t("Ta réponse", "Your reply")}</span>
+        <span className="text-muted">{t("Votre réponse", "Your reply")}</span>
         <textarea className="min-h-24 rounded-xl border border-line bg-card p-2 text-sm" value={texte} onChange={(e) => setTexte(e.target.value)} data-reponse-texte />
       </label>
-      {liens.trop_long && <p className="text-xs text-warn">{t("Réponse longue : certaines applications peuvent la couper. Préfère l'e-mail ou « Copier ».", "Long reply: some apps may cut it. Prefer email or “Copy”.")}</p>}
+      {liens.trop_long && <p className="text-xs text-warn">{t("Réponse longue : certaines applications peuvent la couper. Préférez l'e-mail ou « Copier ».", "Long reply: some apps may cut it. Prefer email or “Copy”.")}</p>}
       <div className="flex flex-wrap gap-2" data-reponse-gestes>
         {liens.email && <a className={lien} href={liens.email} data-geste="email">{t("Envoyer par e-mail", "Send by email")}</a>}
-        <Button size="sm" variant="secondary" data-geste="copier" onClick={() => { navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée.", "Reply copied.")), () => toast("bad", t("Copie impossible : sélectionne le texte à la main.", "Copy failed: select the text by hand."))); }}>{t("Copier", "Copy")}</Button>
+        <Button size="sm" variant="secondary" data-geste="copier" onClick={() => { navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée.", "Reply copied.")), () => toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand."))); }}>{t("Copier", "Copy")}</Button>
         {envoiGeste && liens.sms && <a className={lien} href={liens.sms} data-geste="sms">{t("Envoyer par SMS", "Send by text")}</a>}
         {envoiGeste && liens.whatsapp && <a className={lien} href={liens.whatsapp} target="_blank" rel="noreferrer" data-geste="whatsapp">WhatsApp</a>}
       </div>
@@ -177,7 +177,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       {!data ? loading : (
         <div className="grid max-h-[72dvh] gap-6 overflow-y-auto pr-1" data-site-publication>
           <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn" data-prototype-notice>
-            {t("Prototype : publication sur une adresse de test. L'hébergement public (domaine du studio, HTTPS) n'est pas encore activé.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
+            {t("Votre site se publie pour l'instant sur une adresse d'essai. L'adresse publique définitive n'est pas encore ouverte.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
           </p>
           {!data.configured && <p className="text-sm text-warn">{t("L'hébergement des sites n'est pas configuré sur ce studio.", "Site hosting isn't configured on this studio.")}</p>}
 
@@ -299,14 +299,14 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
 
           {data.assistante && (
             <section className="grid gap-2" data-assistante-studio>
-              <h3 className="font-semibold">{t("L'assistante IA de ton site", "Your site's AI assistant")}</h3>
-              <p className="text-xs text-muted">{t(`Sur ton site en ligne, une bulle « Assistante IA » répond aux visiteurs. Elle dit dès son premier message qu'elle est une IA, ne répond qu'avec ce que tu as donné (tes produits, leurs prix, tes réponses) et te transmet le reste par le formulaire. ${data.assistante.plafond} réponses par jour au plus, puis le formulaire.`, `On your live site, an “AI assistant” bubble answers visitors. It says from its first message that it is an AI, only answers with what you gave (your products, their prices, your answers) and passes the rest on to you through the form. ${data.assistante.plafond} replies a day at most, then the form.`)}</p>
+              <h3 className="font-semibold">{t("L'assistante IA de votre site", "Your site's AI assistant")}</h3>
+              <p className="text-xs text-muted">{t(`Sur votre site en ligne, une bulle « Assistante IA » répond aux visiteurs. Elle dit dès son premier message qu'elle est une IA, ne répond qu'avec ce que vous avez donné (vos produits, leurs prix, vos réponses) et vous transmet le reste par le formulaire. ${data.assistante.plafond} réponses par jour au plus, puis le formulaire.`, `On your live site, an “AI assistant” bubble answers visitors. It says from its first message that it is an AI, only answers with what you gave (your products, their prices, your answers) and passes the rest on to you through the form. ${data.assistante.plafond} replies a day at most, then the form.`)}</p>
               {!data.assistante.aujourdhui.length ? <p className="text-sm text-muted">{t("Aucune question aujourd'hui.", "No question today.")}</p> : (
                 <ul className="grid gap-2" data-assistante-echanges>
                   {data.assistante.aujourdhui.map((e, i) => (
                     <li key={i} className="rounded-xl border border-line p-3 text-sm">
                       <p><span className="text-muted">{t("Visiteur", "Visitor")} :</span> {e.question}</p>
-                      <p><span className="text-muted">{t("Assistante", "Assistant")} :</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("Transmise à toi", "Passed on to you")}</Badge> : null}</p>
+                      <p><span className="text-muted">{t("Assistante", "Assistant")} :</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("À vous de répondre", "Passed on to you")}</Badge> : null}</p>
                     </li>
                   ))}
                 </ul>

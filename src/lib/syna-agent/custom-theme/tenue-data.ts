@@ -40,7 +40,7 @@ export type TenueFamily = { name: string; to: string; image: string | null; prod
 export type TenueArticle = { title: string; excerpt: string; tag: string | null; image: string | null; bodyHtml: string };
 /** Ce que le Studio sait du client, pour toutes les sections à tenue d'un site. */
 export type TenueSite = {
-  phone?: string | null; address?: string | null; hours?: string | null; area?: string | null;
+  phone?: string | null; /** Adresse e-mail pour ses clients. */ email?: string | null; address?: string | null; hours?: string | null; area?: string | null;
   /** Adresse discrète (fiche de l'entreprise) : elle ne s'écrit que dans les informations légales ; ici, ni adresse, ni carte, ni itinéraire. */
   addressDiscreet?: boolean;
   shipping?: string | null; returns?: string | null;
@@ -103,12 +103,16 @@ export function withoutAddress(html: string, area: string | null): string {
  * la vraie carte à l'adresse du client, ou « [À compléter : adresse] ».
  */
 export function withTenueContact(html: string, d: TenueSite): string {
-  if (!/\sdata-tn-(?:tel|adresse|horaires|zone|itineraire)\b|photos\/(?:carte|map|plan)-/.test(html)) return html;
+  if (!/\sdata-tn-(?:tel|adresse|horaires|zone|itineraire)\b|photos\/(?:carte|map|plan)-|E-mail : [^<]{0,3}(?:<[^>]+>)?\[?À compléter : e-mail|<br>Horaires : /.test(html)) return html;
   const discreet = d.addressDiscreet === true;
   const phone = clean(d.phone, 40), address = discreet ? null : clean(d.address), hours = clean(d.hours, 400), area = clean(d.area, 400);
   const inner = (attr: string, fill: (tag: string) => string | null) => (h: string) => h.replace(new RegExp(`<([a-z]+)\\b([^>]*\\s${attr}(?=[\\s>])[^>]*)>[\\s\\S]*?<\\/\\1>`, "g"), (m, tag: string, attrs: string) => { const v = fill(tag); return v == null ? m : `<${tag}${attrs}>${v}</${tag}>`; });
   let out = discreet ? withoutAddress(html, area) : html;
   if (phone) out = out.replace(/<a\b([^>]*\sdata-tn-tel\b[^>]*)>[\s\S]*?<\/a>/g, (_m, attrs: string) => `<a${attrs.replace(/\sonclick="return false"/, "").replace(/href="#"/, `href="tel:${esc(phone.replace(/[^\d+]/g, ""))}"`)}>${esc(phone)}</a>`);
+  // Bloc « Nous joindre » de la page Contact : son e-mail et ses horaires viennent de sa fiche ; sans horaires, pas de ligne.
+  const email = clean(d.email, 120);
+  if (email) out = out.replace(/(E-mail : )(?:<(\w+)\b[^>]*>)?\[?À compléter : e-mail\]?(?:<\/\2>)?/g, (_m, a: string) => `${a}<a href="mailto:${esc(email)}">${esc(email)}</a>`);
+  out = out.replace(/<br>Horaires : (?:<(\w+)\b[^>]*>)?\[?À compléter\]?(?:<\/\1>)?/g, () => (hours ? `<br>Horaires : ${esc(hoursLine(hours))}` : ""));
   if (address) out = inner("data-tn-adresse", () => esc(address))(out);
   if (hours) {
     out = inner('data-tn-horaires="ligne"', () => esc(hoursLine(hours)))(out);
@@ -324,14 +328,16 @@ export function withTenueDirect(html: string, d: TenueSite): string {
 
 // ---------------------------------------------------------------- journal
 
+const corpsDeLArticle = (x: TenueArticle): string => `${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<h1>${esc(x.title)}</h1>${x.excerpt ? `<p class="tn-chapo">${esc(x.excerpt)}</p>` : ""}${x.image ? `<div class="tn-ph tn-cadre"${pic(x.image)}></div>` : ""}<div class="tn-corps">${x.bodyHtml}</div>`;
+/** Aperçu seulement : chaque article attend, sans s'afficher ; la carte du journal ouvre le sien (render.ts, `GESTES_JS`). */
+export const articlesEnAttente = (articles: TenueArticle[]): string => (articles.length > 1 ? articles.slice(0, 12).map((x, i) => `<template data-tb-art="${i}">${corpsDeLArticle(x)}</template>`).join("") : "");
 /** Les articles écrits dans le Studio : la liste du journal, puis la page de l'article (le premier). */
 export function withTenueArticles(html: string, articles: TenueArticle[]): string {
   if (!articles.length) return html;
   let out = html;
   if (/\sdata-tn-articles\b/.test(out)) out = out.replace(/(<div class="tn-articles" data-tn-articles>)[\s\S]*<\/div>(?=<\/section>)/, (_m, a: string) => `${a}${articles.slice(0, 12).map((x) => `<a class="tn-art" href="#" onclick="return false" data-go="article"><div class="tn-ph tn-cadre"${pic(x.image)}></div>${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<b>${esc(x.title)}</b><span>${esc(x.excerpt)}</span></a>`).join("")}</div>`);
   if (/\sdata-tn-article\b/.test(out)) {
-    const x = articles[0];
-    out = out.replace(/(<a class="tn-retour"[^>]*>[\s\S]*?<\/a>)[\s\S]*(?=<\/section>)/, (_m, back: string) => `${back}${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<h1>${esc(x.title)}</h1>${x.excerpt ? `<p class="tn-chapo">${esc(x.excerpt)}</p>` : ""}${x.image ? `<div class="tn-ph tn-cadre"${pic(x.image)}></div>` : ""}<div class="tn-corps">${x.bodyHtml}</div>`);
+    out = out.replace(/(<a class="tn-retour"[^>]*>[\s\S]*?<\/a>)[\s\S]*(?=<\/section>)/, (_m, back: string) => `${back}${corpsDeLArticle(articles[0])}`);
   }
   return out;
 }

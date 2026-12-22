@@ -5,9 +5,9 @@ import type { ThemeRecommendationContract } from "@/lib/theme/theme-recommendati
 import type { StoreKindVerdict } from "@/lib/theme/store-kind";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Globe, SlidersHorizontal, FileStack, Crosshair, Replace, Maximize2, Minimize2, PanelTop, Palette, Download, Eye, EyeOff, ExternalLink, History, Image as ImageIcon, Laptop, Layers, Lock, MessageSquare, Monitor, Paperclip, RotateCcw, Send, Smartphone, Sparkles, Tablet, Unlock, Upload, X, Store, Loader2, Plus, Trash2, MoreHorizontal } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, formatDate, Modal, Select, Spinner, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, formatDate, LinkButton, Modal, Select, Spinner, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
-import { useAgentUi } from "./agent-ui-context";
+import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useCostConfirm } from "./cost-confirm";
 import dynamic from "next/dynamic";
 // Fenêtres ouvertes à la demande (import, bibliothèque de sections, galerie) : chargées à leur première ouverture.
@@ -170,7 +170,7 @@ function Boutique() {
   // Forfait du projet (abonnement par projet) ; l'ancien abonnement du compte seulement s'il n'est pas connu.
   const discovery = data && "plan" in data ? !data.plan : !!billing && !billing.plan;
   const chatJobs = useActive(["shop.chat", "shop.build", "shop.direction", "shopify.push", "theme.custom"]);
-  // Thème entièrement sur mesure (Dominer) et sections sur mesure (Vendre, Dominer) : accès selon le forfait.
+  // Thème entièrement sur mesure (Dominer) et sections sur mesure (Développer, Dominer) : accès selon le forfait.
   const custom = useCustomThemeStatus(id);
   const agentUi=useAgentUi();
   const [view, setView] = useState<"chat" | "preview" | "structure">(agentUi?'preview':'chat');
@@ -211,6 +211,7 @@ function Boutique() {
   const [stockH, setStockH] = useState(0);
   const [sending, setSending] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const sinaPresente = agentUi, { setOpen: ouvrirSina } = useAgentPanel();
   const [exportOpen, setExportOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -323,6 +324,17 @@ function Boutique() {
       if (!msg) return;
       setSending(true);
       try {
+        // Une seule porte : la demande part à SINA, avec l'élément désigné et les images jointes ; son fil s'ouvre.
+        if (sinaPresente) {
+          const ou = selection ? `[Élément désigné dans l'aperçu : ${describeSelection(selection, (fr) => fr)} ; modèle ${selection.template}, section ${selection.section}${selection.block ? `, bloc ${selection.block}` : ""}]` : `[Page affichée : ${pageTemplate(page, theme)}]`;
+          const images = attachments.length ? `\n[Images du projet à utiliser : ${attachments.map((a) => `« ${a.name} » (${a.id})`).join(", ")}]` : "";
+          const view = await api<{ conversationId: string }>("/api/syna/open", { body: { projectId: id } });
+          await api(`/api/syna/${view.conversationId}`, { body: { requestId: crypto.randomUUID(), text: `${ou}${images}\n${msg}`, attachmentIds: [] } });
+          setMessage(""); setAttachments([]); setSelection(null);
+          ouvrirSina(true); window.dispatchEvent(new CustomEvent("syna:refresh"));
+          toast("ok", t("Demande envoyée à SINA. L'aperçu se met à jour dès qu'elle a fini.", "Sent to SINA. The preview updates as soon as she's done."));
+          return;
+        }
         await api(`/api/projects/${id}/theme/chat`, { body: { message: msg, selection, attachments: attachments.map((a) => a.id), page: pageTemplate(page, theme) }, lang: cl.lang });
         setMessage("");
         setAttachments([]);
@@ -335,8 +347,20 @@ function Boutique() {
         setSending(false);
       }
     },
-    [message, selection, attachments, id, page, theme, reload, reloadProject, toast, cl.lang],
+    [message, selection, attachments, id, page, theme, reload, reloadProject, toast, cl.lang, sinaPresente, ouvrirSina, t],
   );
+
+  /** Revenir à une version d'avant : une nouvelle version est créée, rien n'est effacé ; un raté se dit. */
+  const [restaure, setRestaure] = useState(false);
+  async function restaurer(versionId: string, numero?: number) {
+    if (restaure) return;
+    setRestaure(true);
+    try {
+      await api(`/api/projects/${id}/theme/restore`, { body: { versionId } });
+      setViewVersion(null); setHistoryOpen(false); reload(); reloadProject();
+      toast("ok", numero ? t(`Version ${numero} restaurée.`, `Version ${numero} restored.`) : t("Version restaurée. Celle d'avant reste dans l'historique.", "Version restored. The previous one stays in the history."));
+    } catch (e) { toast("bad", (e as Error).message); } finally { setRestaure(false); }
+  }
 
   async function ops(list: any[], summary: string) {
     try {
@@ -441,12 +465,9 @@ function Boutique() {
         <ThemeImportModal open={!!importOpen} onClose={() => setImportOpen(null)} projectId={id} onImported={() => { reload(); reloadProject(); }} />
         {chatJobs[0] && <JobProgress job={chatJobs[0]} className="mb-6" />}
         {!!theme.versions.length && <Card className="mb-6 p-5"><p className="font-semibold">{t("Tentatives conservées, à corriger avant utilisation", "Saved attempts, correction needed before use")}</p><p className="mt-2 text-sm text-muted">{t("Aucun thème utilisable n'est encore activé. Les brouillons restent consultables ; complétez les informations puis relancez la composition.", "No usable theme is active yet. Drafts remain available; complete the information and rebuild.")}</p><ul className="mt-3 grid gap-2">{theme.versions.map((v) => <li key={v.id}><a className="underline" href={`/preview/${id}/v/${v.id}`} target="_blank" rel="noreferrer">{t(`Consulter la tentative ${v.number}`, `View attempt ${v.number}`)}</a><p className="text-xs text-muted">{v.summary}</p></li>)}</ul></Card>}
-        <Empty title={isServices ? t("Le site n'est pas encore composé", "The website hasn't been built yet") : t("La boutique n'est pas encore composée", "The store hasn't been built yet")} icon={<Store className="size-5" />} action={<div className="flex flex-wrap items-center justify-center gap-2">{data?.brand && <><Button onClick={() => setGalleryOpen(true)}>{isServices?t("Choisir le thème du site", "Choose the website theme"):t("Choisir le thème de la boutique", "Choose the store theme")}</Button><ContentLangPicker {...cl} compact /></>}<Button variant="secondary" icon={<Upload className="size-4" />} onClick={() => setImportOpen("upload")}>{t("Importer mon thème Shopify", "Import my Shopify theme")}</Button></div>}>
-          {data?.brand ? t("La marque est prête : vous pouvez lancer la composition.", "The brand is ready: you can start building the store.") : t("Elle sera créée après la marque et les textes.", "It will be created after the brand and the copy.")}
+        <Empty title={isServices ? t("Le site n'est pas encore composé", "The website hasn't been built yet") : t("La boutique n'est pas encore composée", "The store hasn't been built yet")} icon={<Store className="size-5" />} action={<div className="flex flex-wrap items-center justify-center gap-2">{data?.brand && <><Button onClick={() => setGalleryOpen(true)} data-open-initial-gallery>{t("Voir les thèmes et choisir", "See the themes and choose")}</Button><ContentLangPicker {...cl} compact /></>}{!data?.brand && <><LinkButton href={`/studio/${id}/marque`}>{t("Créer ma marque", "Create my brand")}</LinkButton><Button variant="secondary" onClick={() => setGalleryOpen(true)}>{t("Voir les thèmes", "See the themes")}</Button></>}<Button variant="ghost" icon={<Upload className="size-4" />} onClick={() => setImportOpen("upload")}>{t("Importer mon thème Shopify", "Import my Shopify theme")}</Button></div>}>
+          {data?.brand ? t("Votre marque est prête. Parcourez les thèmes en entier, choisissez celui qui vous plaît : il prend vos couleurs, votre logo et vos produits.", "Your brand is ready. Browse the full themes and pick the one you like: it takes your colours, logo and products.") : t("Commencez par votre marque : le site prendra son nom, ses couleurs et son logo.", "Start with your brand: the site will use its name, colours and logo.")}
         </Empty>
-        <h2 className="mb-1 mt-10 font-display text-2xl font-semibold">{t("Les thèmes disponibles", "Available themes")}</h2>
-        <p className="mb-5 text-sm text-muted">{t("Parcourez les démonstrations complètes avec leurs contenus d’origine. Votre projet est adapté seulement après votre choix explicite.", "Browse the complete demos with their original content. Your project is adapted only after your explicit choice.")}</p>
-        <div data-initial-theme-grid><Button variant="secondary" onClick={()=>setGalleryOpen(true)} data-open-initial-gallery>{t("Voir les démonstrations complètes et choisir", "View the complete demos and choose")}</Button></div>
         <ThemeGallery recommendation={theme.recommendation} onKindChanged={()=>reload()} services={isServices} sandbox={theme.sandbox} open={galleryOpen} onClose={()=>setGalleryOpen(false)} projectId={id} directions={theme.directions} current={null} canApply={!!data?.brand&&!discovery} onApplied={()=>{reload();reloadProject();}} />
       </div>
     );
@@ -529,6 +550,11 @@ function Boutique() {
                   <Upload className="size-3.5" /> {t("Importer la nouvelle image", "Upload the new image")}
                 </button>
               </>
+            )}
+            {selection && (
+              <button onClick={() => { setLayoutOpen(false); setSettingsFor({ template: selection.template, section: selection.section }); setView("structure"); }} className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-ink px-3 py-1 text-xs text-paper" data-theme-modifier>
+                <SlidersHorizontal className="size-3.5" /> {t("Modifier moi-même", "Edit it myself")}
+              </button>
             )}
             {selection && selection.kind !== "Section" && (
               <button onClick={() => setSelection({ template: selection.template, section: selection.section, type: selection.type, kind: "Section" })} className="rounded-full border border-line px-3 py-1 text-xs hover:border-ink">
@@ -746,7 +772,7 @@ function Boutique() {
           <span>{t("Vous consultez une version précédente.", "You are viewing a previous version.")}</span>
           <span className="flex gap-2">
             <button className="underline" onClick={() => setViewVersion(null)}>{t("Revenir à la version actuelle", "Back to the current version")}</button>
-            <button className="font-semibold underline" onClick={async () => { await api(`/api/projects/${id}/theme/restore`, { body: { versionId: viewVersion } }); setViewVersion(null); reload(); reloadProject(); toast("ok", t("Version restaurée (une nouvelle version a été créée).", "Version restored (a new version was created).")); }}>{t("Restaurer celle-ci", "Restore this one")}</button>
+            <button className="font-semibold underline disabled:opacity-50" disabled={restaure} onClick={() => void restaurer(viewVersion)}>{t("Restaurer celle-ci", "Restore this one")}</button>
           </span>
         </div>
       )}
@@ -803,7 +829,7 @@ function Boutique() {
               {v.id !== cur.versionId && (
                 <div className="flex shrink-0 flex-col gap-1">
                   <Button size="sm" variant="secondary" onClick={() => (setViewVersion(v.id), setHistoryOpen(false), setView("preview"))}>{t("Voir", "View")}</Button>
-                  <Button size="sm" variant="ghost" icon={<RotateCcw className="size-3.5" />} onClick={async () => { await api(`/api/projects/${id}/theme/restore`, { body: { versionId: v.id } }); setHistoryOpen(false); reload(); reloadProject(); toast("ok", t(`Version ${v.number} restaurée.`, `Version ${v.number} restored.`)); }}>{t("Restaurer", "Restore")}</Button>
+                  <Button size="sm" variant="ghost" icon={<RotateCcw className="size-3.5" />} loading={restaure} onClick={() => void restaurer(v.id, v.number)}>{t("Restaurer", "Restore")}</Button>
                 </div>
               )}
             </li>

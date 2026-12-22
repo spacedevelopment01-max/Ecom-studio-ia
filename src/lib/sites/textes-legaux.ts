@@ -101,6 +101,8 @@ export function avecTextesLegauxCt(html: string, c: ContexteLegal): string {
   const out = html.replace(/(<details[^>]*><summary>)([\s\S]*?)(<\/summary>)([\s\S]*?)(<\/details>)/g, (m, a: string, titre: string, b: string, corps: string, z: string) => {
     const nu = titre.replace(/<[^>]+>/g, ""), s = sorte(nu); if (s) vues.add(s);
     const dedans = /^\s*<p>([\s\S]*)<\/p>\s*$/.exec(corps)?.[1] ?? corps, p = partieLegale(nu, dedans, c);
+    // Un métier de services ne reprend pas de colis : un volet « Retours » que le client n'a pas écrit s'en va.
+    if (s === "retours" && c.services && p?.some((x) => x.includes("[À compléter"))) return "";
     return p ? `${a}${titre}${b}${p.map((x) => (/^\s*<(p|ul|ol|div)\b/.test(x) ? x : `<p>${x}</p>`)).join("")}${z}` : m;
   });
   if (vues.has("mentions")) return out;
