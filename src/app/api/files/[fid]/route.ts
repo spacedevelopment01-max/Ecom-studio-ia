@@ -71,15 +71,15 @@ export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ fid: s
 });
 
 /**
- * Mise à la corbeille (restaurable). Un fichier qui sert quelque part le dit d'abord : la réponse porte la liste, l'écran la
- * montre, et `?confirme=1` va au bout. Le fichier reste lisible là où il est déjà posé, il quitte seulement la bibliothèque.
+ * Mise à la corbeille (restaurable). Avec `?prevenir=1`, un fichier qui sert quelque part ne part pas : la réponse
+ * porte la liste, l'écran la montre, et la seconde demande va au bout. Le fichier reste lisible là où il est déjà posé, il quitte seulement la bibliothèque.
  */
 export const DELETE = handle(async (req: Request, ctx: { params: Promise<{ fid: string }> }) => {
   const a = await assetOf(ctx);
   if (a.role === "original" && json<any>(a.meta, {}).protected) throw new HttpError(409, L("Original protégé.", "Protected original."));
   if (one("SELECT 1 FROM asset_usages u JOIN posts p ON p.id=u.target_id WHERE u.asset_id=? AND u.target_type='post' AND p.status IN ('scheduled','publishing')", a.id)) throw new HttpError(409, L("Ce média part bientôt avec une publication programmée : retirez-le d'abord de la publication.", "This media is about to go out with a scheduled post: remove it from the post first."));
   const sert = ouSertLeFichier({ id: a.project_id }, a.id);
-  if (sert.length && new URL(req.url).searchParams.get("confirme") !== "1") return ok({ aConfirmer: true, sert });
+  if (sert.length && new URL(req.url).searchParams.get("prevenir") === "1") return ok({ aConfirmer: true, sert });
   run("UPDATE assets SET deleted_at = ? WHERE id = ?", now(), a.id);
   return ok({ sert, usages: sert.length });
 });

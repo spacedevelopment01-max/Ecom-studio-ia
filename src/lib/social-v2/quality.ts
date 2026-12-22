@@ -6,6 +6,7 @@
  * Règles : un défaut bloquant interdit l'approbation et la programmation ; sans relecture IA ni approbation du
  * client, rien n'est FINAL ; une panne de contrôle n'est jamais une validation (le gate renvoie « non contrôlé »).
  */
+import { L } from "@/lib/i18n-server";
 import type { Project } from "../projects";
 import { all, json, one } from "../db";
 import { getAsset } from "../library";
@@ -54,18 +55,18 @@ export function checkPost(p: Project, postId: string): PostCheck {
   for (const c of lintClaims(text, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) })) {
     const reviewTerm=/^(?:avis|reviews?|★|étoiles?|stars?|clients? satisfaits?|satisfied customers?|happy customers?)$/i.test(c.term);
     if(hasAuthorizedReview && reviewTerm && !inventedReviewOutside)continue;
-    add("invented_claim", `affirmation non confirmée : « ${c.term} » (${c.label})`, true);
+    add("invented_claim", L(`Affirmation non confirmée : « ${c.term} » (${c.label})`, `Unconfirmed claim: “${c.term}” (${c.label})`), true);
   }
   for (const a of p.product.claimsToAvoid ?? []) {
     const k = fold(a.replace(/\(.*?\)/g, "").trim());
-    if (k.length > 2 && fold(text).includes(k)) add("forbidden_claim", `affirmation à éviter : « ${a} »`, true);
+    if (k.length > 2 && fold(text).includes(k)) add("forbidden_claim", L(`Affirmation à éviter : « ${a} »`, `Claim to avoid: “${a}”`), true);
   }
-  if (PLACEHOLDER.test(text)) add("incomplete", "information à compléter dans le texte", true);
+  if (PLACEHOLDER.test(text)) add("incomplete", L("Il reste une information à compléter dans le texte", "Some information is still to complete in the text"), true);
   // Project Brain : produit retiré du catalogue (plus jamais promu) ou prix modifié depuis la rédaction (à relire).
   const brain = brainIssues(p, (r as Row & { brief?: string }).brief);
-  for (const n of brain.removed) add("product_removed", `« ${n} » n'est plus au catalogue : publication à revoir`, true);
-  for (const n of brain.priceChanged) add("price_changed", `prix de « ${n} » modifié depuis la rédaction : relisez la publication puis validez-la`, true);
-  for (const h of lintHollow(text)) add("hollow_copy", `formule creuse : « ${h.term} »`, false);
+  for (const n of brain.removed) add("product_removed", L(`« ${n} » n'est plus au catalogue`, `“${n}” is no longer in the catalog`), true);
+  for (const n of brain.priceChanged) add("price_changed", L(`Le prix de « ${n} » a changé depuis que ce texte est écrit`, `The price of “${n}” changed since this text was written`), true);
+  for (const h of lintHollow(text)) add("hollow_copy", L(`Formule creuse : « ${h.term} »`, `Empty phrase: “${h.term}”`), false);
   // Médias : du projet, non supprimés, non refusés, avec des droits connus.
   const spec = platformSpec(r.network);
   const media = json<string[]>(r.media, []);
@@ -80,38 +81,38 @@ export function checkPost(p: Project, postId: string): PostCheck {
     }
   } catch(e){add("editorial_evidence_missing",(e as Error).message,true);}
   for (const [i, a] of assets.entries()) {
-    if (!a || a.project_id !== r.project_id || a.deleted_at) add("media_missing", `média ${i + 1} introuvable ou supprimé`, true);
-    else if (a.status === "rejected" || !isAutoUsable(a)) add("media_rejected", `média ${i + 1} refusé ou non validé (« ${a.name} »)`, true);
+    if (!a || a.project_id !== r.project_id || a.deleted_at) add("media_missing", media.length > 1 ? L(`Le fichier ${i + 1} a été supprimé : il faut le remplacer`, `File ${i + 1} was deleted: it must be replaced`) : L("Le fichier de cette publication a été supprimé : il faut le remplacer", "This post's file was deleted: it must be replaced"), true);
+    else if (a.status === "rejected" || !isAutoUsable(a)) add("media_rejected", L(`« ${a.name} » a été écarté, ou attend encore d'être vérifié`, `“${a.name}” was set aside, or is still waiting to be checked`), true);
     else {
       const stock = json<{ stock?: { license?: string } }>(a.meta, {}).stock;
-      if (stock && !stock.license) add("rights_unknown", `média ${i + 1} : licence inconnue`, true);
+      if (stock && !stock.license) add("rights_unknown", L(`« ${a.name} » : on ne sait pas si cette image peut être utilisée`, `“${a.name}”: we don't know whether this image may be used`), true);
     }
   }
   // Les règles françaises : le mot « soldes », les aliments, une image créée qui se dit preuve, la personne créée.
   const aliments = resolveProductCategory({ category: p.product.category, name: p.product.name, summary: p.product.summary, sector: p.product.sector }).id === "food";
   for (const m of reglesFrancaises({ texte: text, at: r.scheduled_at, tz: p.settings.timezone, aliments, imageCreee: assets.some((a) => a?.origin === "generated") })) add(m.code, m.texte, true);
-  if (assets.some((a) => a && mentionsDe(json(a.meta, {})).includes("images_virtuelles")) && !/images? virtuelles?|personne (?:créée|générée) par|AI-generated person/i.test(r.caption)) add("mention_personne", "une personne créée par l'IA apparaît sur l'image : le texte doit le dire", true);
-  if (spec.needsMedia && !media.length) add("media_required", `${spec.label} exige un média`, true);
+  if (assets.some((a) => a && mentionsDe(json(a.meta, {})).includes("images_virtuelles")) && !/images? virtuelles?|personne (?:créée|générée) par|AI-generated person/i.test(r.caption)) add("mention_personne", L("Une personne créée par l'IA apparaît sur l'image : le texte doit le dire", "An AI-made person appears in the image: the text must say so"), true);
+  if (spec.needsMedia && !media.length) add("media_required", L(`${spec.label} demande une photo ou une vidéo`, `${spec.label} needs a photo or a video`), true);
   const videoFormat = ["video", "reel", "short"].includes(r.format) || (r.format === "pin" && assets[0]?.kind === "video");
-  if (["video", "reel", "short"].includes(r.format) && assets.length && assets[0]?.kind !== "video") add("wrong_media", `${spec.label} : ce format attend une vidéo`, true);
-  if (videoFormat && assets[0]?.duration && spec.videoSeconds && (assets[0].duration > spec.videoSeconds.max || assets[0].duration < spec.videoSeconds.min)) add("video_duration", `vidéo de ${Math.round(assets[0].duration)} s (${spec.label} : ${spec.videoSeconds.min} à ${spec.videoSeconds.max} s)`, true);
-  if (r.format === "carousel" && media.length > spec.carouselMax) add("too_many_media", `${media.length} médias (au plus ${spec.carouselMax})`, true);
-  if (r.format === "carousel" && (media.length<2 || new Set(media).size!==media.length || assets.some(a=>a?.kind!=="image"))) add("incomplete_carousel", "un carrousel exige plusieurs images distinctes et ordonnées", true);
-  if (r.caption.length > spec.captionMax) add("caption_too_long", `légende de ${r.caption.length} caractères (au plus ${spec.captionMax})`, true);
+  if (["video", "reel", "short"].includes(r.format) && assets.length && assets[0]?.kind !== "video") add("wrong_media", L(`${spec.label} : il faut une vidéo ici`, `${spec.label}: a video is needed here`), true);
+  if (videoFormat && assets[0]?.duration && spec.videoSeconds && (assets[0].duration > spec.videoSeconds.max || assets[0].duration < spec.videoSeconds.min)) add("video_duration", L(`La vidéo dure ${Math.round(assets[0].duration)} s, ${spec.label} accepte de ${spec.videoSeconds.min} à ${spec.videoSeconds.max} s`, `The video lasts ${Math.round(assets[0].duration)} s, ${spec.label} accepts ${spec.videoSeconds.min} to ${spec.videoSeconds.max} s`), true);
+  if (r.format === "carousel" && media.length > spec.carouselMax) add("too_many_media", L(`${media.length} photos, ${spec.carouselMax} au plus`, `${media.length} photos, ${spec.carouselMax} at most`), true);
+  if (r.format === "carousel" && (media.length<2 || new Set(media).size!==media.length || assets.some(a=>a?.kind!=="image"))) add("incomplete_carousel", L("Il faut au moins deux photos différentes", "At least two different photos are needed"), true);
+  if (r.caption.length > spec.captionMax) add("caption_too_long", L(`Texte trop long pour ${spec.label} : ${r.caption.length} signes, ${spec.captionMax} au plus`, `Text too long for ${spec.label}: ${r.caption.length} characters, ${spec.captionMax} at most`), true);
   const tags = r.hashtags.split(/\s+/).filter(Boolean);
-  if (tags.length > spec.hashtags[1]) add("too_many_hashtags", `${tags.length} hashtags (au plus ${spec.hashtags[1]})`, false);
-  if (!r.caption.trim() && r.network !== "youtube") add("empty_caption", "légende vide", true);
+  if (tags.length > spec.hashtags[1]) add("too_many_hashtags", L(`${tags.length} mots-clés, ${spec.hashtags[1]} au plus`, `${tags.length} hashtags, ${spec.hashtags[1]} at most`), false);
+  if (!r.caption.trim() && r.network !== "youtube") add("empty_caption", L("Il manque le texte", "The text is missing"), true);
   // Réseau tout vidéo (TikTok, YouTube) : sans vraie vidéo, la publication ne peut pas partir (jamais d'image
   // transformée en vidéo vide pour contourner le réseau).
-  if (spec.formats.every((f) => ["video", "short", "reel"].includes(f)) && !(assets[0]?.kind === "video")) add("no_compatible_format", `${spec.label} : ne peut pas partir sans vraie vidéo (aucun format compatible)`, true);
+  if (spec.formats.every((f) => ["video", "short", "reel"].includes(f)) && !(assets[0]?.kind === "video")) add("no_compatible_format", L(`${spec.label} : cette publication ne peut pas partir sans vraie vidéo`, `${spec.label} only accepts videos`), true);
   // Répétition : même accroche qu'une autre publication du projet dans les 14 jours (ses propres adaptations pour
   // d'autres réseaux — même contenu — ne comptent pas) ; accroche très proche : simple avertissement.
   if (r.scheduled_at) {
     const near = all<{ id: string; caption: string; group_id: string | null }>("SELECT id, caption, group_id FROM posts WHERE project_id = ? AND id != ? AND status != 'cancelled' AND scheduled_at BETWEEN ? AND ?", r.project_id, r.id, r.scheduled_at - 14 * 86_400_000, r.scheduled_at + 14 * 86_400_000).filter((x) => !(r.group_id && x.group_id === r.group_id));
     const mine = firstLine(r.caption);
     if (mine && !PLACEHOLDER.test(mine)) {
-      if (near.some((x) => firstLine(x.caption) === mine)) add("duplicate_hook", "même accroche qu'une autre publication proche", true);
-      else if (near.some((x) => hookSimilarity(firstLine(x.caption), mine) >= 0.8)) add("similar_hook", "accroche très proche d'une autre publication des 14 jours", false);
+      if (near.some((x) => firstLine(x.caption) === mine)) add("duplicate_hook", L("Elle commence comme une autre publication de ces jours-là : la première phrase est à changer", "It starts like another post around that day: the first sentence should change"), true);
+      else if (near.some((x) => hookSimilarity(firstLine(x.caption), mine) >= 0.8)) add("similar_hook", L("Son début ressemble à une autre publication des 14 jours", "Its opening resembles another post within 14 days"), false);
     }
   }
   const score = Math.max(0, 10 - blocking.length * 2 - issues.length * 0.5);

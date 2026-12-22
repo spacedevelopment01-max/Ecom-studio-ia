@@ -3,6 +3,7 @@
  * publications, ses produits, son site, ses articles, son logo. La réponse vient de ce qui est enregistré aujourd'hui, et non
  * d'une liste tenue à part (`asset_usages` en oubliait : un site refait, un produit, un article). Aucune écriture ici.
  */
+import { ensureProductTables } from "@/lib/products/catalog";
 import { all, one } from "./db";
 import { L } from "./i18n-server";
 import type { Project } from "./projects";
@@ -13,6 +14,7 @@ const contient = (x: string | null | undefined, id: string) => !!x && x.includes
 
 export function ouSertLeFichier(p: Pick<Project, "id">, assetId: string): OuIlSert[] {
   if (!/^[\w-]{6,64}$/.test(assetId)) return [];
+  ensureProductTables();
   const out: OuIlSert[] = [], motif = `%${assetId.replace(/_/g, "\\_")}%`;
   for (const r of all<{ id: string; title: string; caption: string; status: string }>("SELECT id, title, caption, status FROM posts WHERE project_id=? AND status!='cancelled' AND media LIKE ? ESCAPE '\\' ORDER BY scheduled_at DESC LIMIT 30", p.id, motif))
     out.push({ type: "publication", label: (r.title || r.caption).trim().slice(0, 70) || L("Sans titre", "Untitled"), page: `publications?ouvrir=${r.id}#publications`, ...(["published", "publishing"].includes(r.status) ? { parti: true } : {}) });

@@ -16,7 +16,7 @@ export async function mettreALaCorbeille(ids: string[], confirme = false) {
   const r = { partis: [] as string[], aConfirmer: [] as string[], sert: [] as Sert[], fautes: [] as string[] };
   for (const id of ids) {
     try {
-      const x = await api<{ aConfirmer?: boolean; sert?: Sert[] }>(`/api/files/${id}${confirme ? "?confirme=1" : ""}`, { method: "DELETE" });
+      const x = await api<{ aConfirmer?: boolean; sert?: Sert[] }>(`/api/files/${id}${confirme ? "" : "?prevenir=1"}`, { method: "DELETE" });
       if (x.aConfirmer) { r.aConfirmer.push(id); r.sert.push(...(x.sert ?? [])); } else r.partis.push(id);
     } catch (e) { r.fautes.push((e as Error).message); }
   }
@@ -34,7 +34,7 @@ export function FichierUtilise({ sert, nombre, busy, onClose, onConfirme }: { se
   return (
     <Modal open onClose={onClose} title={nombre > 1 ? t(`${nombre} fichiers servent encore`, `${nombre} files are still used`) : t("Ce fichier sert encore", "This file is still used")}>
       <div className="grid gap-4" data-fichier-utilise>
-        <p className="text-sm text-ink-2">{t("Il reste visible là où il est posé. Pour le changer, ouvrez l'endroit.", "It stays visible where it is placed. To change it, open the place.")}</p>
+        <p className="text-sm text-ink-2">{sert.some((x) => x.type === "publication" && !x.parti) ? t("Une publication à venir s'en sert : sans lui, elle sera à corriger. Ailleurs, il reste visible.", "A coming post uses it: without it, the post will need fixing. Elsewhere, it stays visible.") : t("Il reste visible là où il est posé. Pour le changer, ouvrez l'endroit.", "It stays visible where it is placed. To change it, open the place.")}</p>
         <OuIlSertListe sert={sert} />
         <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" loading={busy} onClick={onConfirme} data-supprimer-quand-meme>{t("Supprimer quand même", "Delete anyway")}</Button><Button onClick={onClose}>{t("Garder", "Keep")}</Button></div>
       </div>
