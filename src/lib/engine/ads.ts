@@ -19,6 +19,7 @@ import { llmConfigured, llmJson } from "../ai/llm";
 import { brainView } from "../ai/context";
 import { charter, langName, placeholder } from "../ai/prompts";
 import type { Project } from "../projects";
+import { nomDeLOffre } from "../faits-du-projet";
 import { META_HEADLINE_MAX, adPolicyIssues, aiCraftReview, audienceIssues, brandCraftBrief, craftLoop, honestTestBudget, type CraftQuality } from "./ad-craft";
 
 export type AdDraft = {
@@ -174,7 +175,7 @@ export function localAds(p: Project, lang: Lang, count = 3): AdDraft[] {
   const sameLang = (p.settings.language ?? "fr") === lang;
   const en = lang === "en";
   const brand = p.brand?.name?.trim() || "";
-  const product = p.product.name?.trim() || (en ? "our product" : "notre produit");
+  const product = nomDeLOffre(p) || (en ? "our product" : "notre produit");
   const who = brand && brand.toLowerCase() !== product.toLowerCase() ? `${brand} · ${product}` : product;
   const ph = (what: string) => placeholder(lang, what);
   const tagline = sameLang ? p.brand?.tagline?.trim() : "";

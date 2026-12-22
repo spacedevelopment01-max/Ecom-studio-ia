@@ -19,7 +19,7 @@ import type { AdDocument, Layer } from "../ad-doc/types";
 import type { VideoDocument } from "../video-v2/types";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
 import type { TemplateJson, ThemeSpec } from "../theme/spec";
-import { allSections, loadCustomTheme, sectionHtml } from "./custom-theme/theme";
+import { allSections, loadCustomTheme, sectionHtml, type CustomTheme } from "./custom-theme/theme";
 import { readCalendar } from "./calendar";
 import { faitsChanges, laisserLesFaits, montantsDe, type FaitChange } from "../faits-changes";
 import { annoncesLibres } from "../campaigns/reunir";
@@ -164,7 +164,7 @@ const enTete = (titre: string) => titre.match(/\p{L}{4,}/gu)?.find((x) => !MOTS_
 const motNu = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[sx]$/, "");
 const designe = (x: string) => new RegExp(`(?<![\\p{L}\\p{N}])${echappe(x.replace(/[sx]$/i, ""))}(?:s|x|es)?(?![\\p{L}\\p{N}])`, "iu");
 
-function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quoi: "prix" }>): Regle & { nom: string; handle?: string } {
+function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quoi: "prix" }>): Regle & { nom: string; handle?: string; /** Rien d'autre n'était à ce prix. */ unique: boolean } {
   const produit = produits.find((x) => x.id === f.produit), prestation = p.services.services.find((s) => s.key === f.prestation);
   const devise = produit?.data.currency ?? "EUR", avant = Math.round(f.ancien * 100), apres = Math.round(f.nouveau * 100);
   const motif = pricePattern(avant, devise), nom = produit?.data.title ?? prestation?.name ?? "";
@@ -181,7 +181,7 @@ function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quo
     return phrases.length > 0 && phrases.every((x) => sien!.test(x) && !voisins.some((v) => v.test(x)) && !/livraison|frais de port|port offert|shipping|delivery/i.test(x));
   };
   return {
-    nom, handle: produit?.handle,
+    nom, handle: produit?.handle, unique: seul,
     appliquer: parMotif(motif, (lu) => ecrirePrix(lu, apres), EXPRES),
     dans: (t) => motif.test(t),
     doute(t, handle) {
@@ -195,7 +195,7 @@ function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quo
     },
   };
 }
-export function regleDuFait(p: Project, f: Fait, produits = listProducts(p.id)): Regle & { nom?: string; handle?: string } {
+export function regleDuFait(p: Project, f: Fait, produits = listProducts(p.id)): Regle & { nom?: string; handle?: string; unique?: boolean } {
   return f.quoi === "prix" ? reglePrix(p, produits, f) : regleTexte(f.ancien, f.nouveau);
 }
 
@@ -303,6 +303,13 @@ const calques = (ls: Layer[], r: Regle) => ls.flatMap((l) => {
   return a.texte === l.text ? [] : [{ l, texte: a.texte, extraits: a.extraits }];
 });
 
+/** Ce qui se lit du site monté par SINA : chaque section, et ce que Google affiche de chaque page (son titre, sa description). */
+export type VueDuSite = { uid: string; page: string | null; produit?: string; ailleurs?: string; texte: string; suivre: (r: Regle) => Applique; poser: (v: string) => void };
+export const vuesDuSite = (t: CustomTheme): VueDuSite[] => [
+  ...allSections(t).map(({ s, page, place }): VueDuSite => ({ uid: s.uid, page: page?.label ?? null, produit: page?.product, ailleurs: /pied|footer/i.test(place) ? L("Pied de page", "Footer") : L("En-tête", "Header"), texte: sectionHtml(s), suivre: (r) => appliquerHtml(sectionHtml(s), r), poser: (v) => { s.html = v; } })),
+  ...t.pages.flatMap((pg): VueDuSite[] => (pg.seo ? [{ uid: `google:${pg.key}`, page: L(`${pg.label}, dans Google`, `${pg.label}, in Google`), produit: pg.product, texte: `${pg.seo.title}\n${pg.seo.description}`, suivre: (r) => r.appliquer(`${pg.seo!.title}\n${pg.seo!.description}`), poser: (v) => { const [title, ...reste] = v.split("\n"); pg.seo = { title, description: reste.join("\n") }; } }] : [])),
+];
+
 /** « Ouvert du mardi au samedi, de 9 h à 19 h » : un jour, puis une heure, dans la même phrase. */
 const PARLE_D_HORAIRES = /[^.\n]{0,40}(?:(?:lun|mar|mercre|jeu|vendre|same)di|dimanche|week-end|jours? fériés?)[^.\n]{0,80}?\d{1,2}\s?(?:h|:)\s?(?:\d{2})?[^.\n]{0,40}/iu;
 
@@ -319,10 +326,10 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
   // Le site monté par SINA, section par section.
   const perso = loadCustomTheme(pid);
   if (perso?.pages.length) {
-    for (const { s, page, place } of allSections(perso)) {
-      const h = sectionHtml(s), a = appliquerHtml(h, r);
+    for (const v of vuesDuSite(perso)) {
+      const a = v.suivre(r);
       gardes += a.gardes;
-      if (a.texte !== h) ajoute({ cle: `site:${s.uid}`, module: "site", nom: page?.label ?? (/pied|footer/i.test(place) ? L("Pied de page", "Footer") : L("En-tête", "Header")), lien: "boutique", extraits: a.extraits, edit: { kind: "texte_site", uids: [s.uid], fait } }, nu(h), page?.product);
+      if (a.texte !== v.texte) ajoute({ cle: `site:${v.uid}`, module: "site", nom: v.page ?? v.ailleurs ?? "", lien: "boutique", extraits: a.extraits, edit: { kind: "texte_site", uids: [v.uid], fait } }, nu(v.texte), v.produit);
     }
   } else {
     const spec = currentTheme(pid)?.spec;
@@ -480,7 +487,7 @@ export function editsPartout(pid: string, fait: Fait, endroits?: string[]): { ed
 
 export type ACorriger = Partout & { /** Les changements du journal que cette correction règle (« laisser comme ça » les retire). */ changements: string[]; le: number };
 /** Le fait d'aujourd'hui derrière un changement du journal : l'ancienne valeur, et celle qui vaut maintenant. */
-function faitActuel(p: Project, produits: StudioProduct[], c: FaitChange): Fait | null {
+export function faitActuel(p: Project, produits: StudioProduct[], c: FaitChange): Fait | null {
   const company = (p.settings as { company?: { email?: string; phone?: string; address?: string } }).company ?? {};
   const texte = (nouveau: string | undefined | null): Fait | null => { const n = (nouveau ?? "").trim(), r = faitSchema.safeParse({ quoi: "texte", ancien: c.ancien, nouveau: n }); return n && n !== c.ancien && r.success ? r.data : null; };
   const prix = (o: { produit?: string; prestation?: string }, ancien: number, nouveau: number | null | undefined): Fait | null => (nouveau == null || nouveau === ancien ? null : { quoi: "prix", ...o, ancien, nouveau });

@@ -33,6 +33,7 @@ import { brainView } from "../ai/context";
 import { C, L, contentLang, uiLang } from "../i18n-server";
 import { activityName, contactLine, realActivityPhotos, isServices, placeLine, serviceCta, serviceItems } from "./service-media";
 import { execTool } from "../exec-tool";
+import { nomDeLOffre } from "../faits-du-projet";
 
 export { cleanUgcScript, ugcIssues };
 
@@ -105,7 +106,7 @@ const pick = <T,>(map: Record<string, T>, k: string, d: string) => map[k] ?? map
 export function localUgcScript(p: Project, o: UgcOptions): UgcScript {
   if (isServices(p)) return localServiceUgcScript(p, o);
   const n = Math.max(1, Math.min(5, o.beats));
-  const name = p.product.name || p.brand?.name || C("ce produit", "this product");
+  const name = nomDeLOffre(p) || p.brand?.name || C("ce produit", "this product");
   const brand = p.brand?.name && p.brand.name !== name ? p.brand.name : "";
   const facts = confirmedFacts(p).filter((f) => !name.toLowerCase().startsWith(f.toLowerCase()));
   const angle = pick(UGC_ANGLES, o.angle, "presentation");

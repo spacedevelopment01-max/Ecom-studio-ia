@@ -4,6 +4,7 @@
  * zone, coordonnées saisies. Livraison, retours, prix : seulement s'ils sont confirmés. Tout le reste est listé
  * dans `unknowns` et s'écrit « [À compléter : …] » — jamais deviné.
  */
+import { faitsConfirmes, luDuProjet } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { adInsight } from "../ads-v2/insight";
 import type { CatalogItem } from "../project-types";
@@ -14,21 +15,21 @@ const clean = (s: string | null | undefined) => (ph(s) ? null : s!.trim());
 
 export function verifiedFacts(p: Project, item?: CatalogItem | null, o: { confirmedCategoryOnly?: boolean } = {}): VerifiedFacts {
   const i = adInsight(p);
-  const confirmed = p.product.facts.filter((f) => f.status === "confirmed" && f.value.trim());
+  const confirmed = faitsConfirmes(p), lu = luDuProjet(p), seul = lu.produits.length === 1 ? lu.produits[0] : null;
   const find = (re: RegExp) => confirmed.find((f) => re.test(`${f.key} ${f.label}`))?.value.trim() ?? null;
   const services = p.business === "services";
   const s = p.services;
   const unknowns: string[] = [];
   // Un produit du catalogue : ses propres données (description et caractéristiques saisies), pas celles du produit phare.
-  const itemFacts = item ? item.features.filter((f) => f.trim()).map((f) => ({ label: "", value: f.trim() })) : [];
+  const itemFacts = item ? [...item.features.filter((f) => f.trim()).map((f) => ({ label: "", value: f.trim() })), ...lu.faits.filter((f) => f.label.endsWith(`(${item.name.trim()})`))] : [];
   if(o.confirmedCategoryOnly&&!p.product.category.trim())unknowns.push("catégorie du produit");
   const facts = item ? itemFacts : confirmed.map((f) => ({ label: f.label.trim(), value: f.value.trim() }));
   if (!facts.length) unknowns.push(services ? "détails des prestations (matériaux, étapes, délais)" : "caractéristiques confirmées du produit (dimensions, matières, contenance…)");
-  const shipping = item ? null : find(/livraison|shipping|envoi|delivery/i);
-  const returns = item ? null : find(/retour|return|rembourse|refund/i);
+  const shipping = item ? null : find(/livraison|shipping|envoi|delivery/i) ?? lu.livraison;
+  const returns = item ? null : find(/retour|return|rembourse|refund/i) ?? lu.retours;
   if (!services && !shipping) unknowns.push("conditions de livraison");
   if (!services && !returns) unknowns.push("conditions de retour");
-  const price = item ? (item.price != null ? `${(item.price / 100).toFixed(2).replace(".", ",")} €` : null) : p.product.price.status === "confirmed" && p.product.price.amount != null ? `${(p.product.price.amount / 100).toFixed(2).replace(".", ",")} ${p.product.price.currency === "EUR" ? "€" : p.product.price.currency}` : null;
+  const price = item ? (item.price != null ? `${(item.price / 100).toFixed(2).replace(".", ",")} €` : null) : p.product.price.status === "confirmed" && p.product.price.amount != null ? `${(p.product.price.amount / 100).toFixed(2).replace(".", ",")} ${p.product.price.currency === "EUR" ? "€" : p.product.price.currency}` : seul?.prix ?? null;
   if (!price && !services) unknowns.push("prix");
   if (services && !clean(s.area)) unknowns.push("zone d'intervention");
   if (services && !clean(s.phone) && !clean(s.email) && !clean(s.bookingUrl)) unknowns.push("coordonnées de contact");

@@ -182,6 +182,11 @@ describe("le parcours entier d'une entreprise de services", async () => {
     expect(html).toContain("110 €");
     expect(html).not.toContain("90 €");
     expect(await fr(() => siteDepasse(pid()))).toBe("");
+    // Tous ceux qui écrivent pour lui lisent le nouveau prix, ses mots, et rien d'interne.
+    const { brainContext } = await import("@/lib/ai/context"), { clientFacts } = await import("@/lib/syna-agent/brand-routes"), { journeyOf } = await import("@/lib/syna-agent/journey");
+    const lu = await fr(() => ({ ...Object.fromEntries((["blog", "social", "advertising", "seo", "video"] as const).map((x) => [x, brainContext(loadProject(pid()), x)])), fiche: clientFacts(journeyOf(cid)) }) as Record<string, string>);
+    if (process.env.PARCOURS) for (const [k, v] of Object.entries(lu)) console.log(`CE QUE LIT ${k}\n${v}`);
+    for (const [k, v] of Object.entries(lu)) { expect(v, k).not.toMatch(/90 €|syna\.|"base":/); if (k !== "fiche") expect(v, k).toContain("110 €"); }
   }, 240_000);
 
   it("« que dois-je faire aujourd'hui ? » : elle part de ce qui est vrai", async () => {

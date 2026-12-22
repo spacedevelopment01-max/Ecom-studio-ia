@@ -115,7 +115,7 @@ const calendarValidateTool: AgentTool<Record<string, never>> = {
       summary: calendarGapMessage(cal) || L("Vérifie les dates, les publications et leurs médias avant de valider le calendrier.", "Check the dates, posts and media before approving the calendar."),
     };
     updateJourney(ctx.conversationId, (x) => setStep(x, 11, "done"));
-    return { ok: true, summary: L("Calendrier validé. Tu peux préparer des articles ou passer au rangement.", "Calendar approved. You can prepare articles or move on to organizing files."), changes: [{ module: "calendrier", object: L("calendrier de publication", "publishing calendar"), summary: L("validé par le client", "validated by the client"), verified: true }] };
+    return { ok: true, summary: horsDuChemin(j) || j.delivery ? L("Calendrier validé.", "Calendar approved.") : L("Calendrier validé. Tu peux préparer des articles ou passer au rangement.", "Calendar approved. You can prepare articles or move on to organizing files."), changes: [{ module: "calendrier", object: L("calendrier de publication", "publishing calendar"), summary: L("validé par le client", "validated by the client"), verified: true }] };
   },
 };
 
@@ -178,7 +178,7 @@ const blogValidateTool: AgentTool<Record<string, never>> = {
     if (!made && j.blog?.jobs.length) return {ok:false,summary:L("Certains articles demandés manquent ou sont encore en cours.", "Some requested articles are still missing or in progress.")};
     if (!made) return { ok: false, summary: L("Aucun article n'est encore écrit : rien à valider.", "No article written yet.") };
     updateJourney(ctx.conversationId, (x) => setStep(x, 12, "done"));
-    return { ok: true, summary: L(`Articles validés (${made}). Dernière étape : le rangement de tes fichiers.`, "Articles validated."), changes: [{ module: "blog", object: L("articles de l'étape", "step articles"), summary: L(`${made} article(s) validé(s)`, `${made} article(s) validated`), verified: true }] };
+    return { ok: true, summary: L(`${made} article(s) validé(s).${horsDuChemin(j) || j.delivery ? "" : " Dernière étape : le rangement de tes fichiers."}`, "Articles validated."), changes: [{ module: "blog", object: L("articles de l'étape", "step articles"), summary: L(`${made} article(s) validé(s)`, `${made} article(s) validated`), verified: true }] };
   },
 };
 

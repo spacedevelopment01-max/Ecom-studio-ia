@@ -33,6 +33,7 @@ import { brandTypo, palette } from "./images";
 import { paletteKey } from "../route-palette";
 import { avoidPrompt, photoLine, photoLineInput, photoLinePrompt } from "./photo-line";
 import { resolveTrade } from "../brain/trade";
+import { ceQuIlVend } from "../faits-du-projet";
 import { licenseOf } from "../image-v2/sources";
 import { memoOf, remember as rememberCandidate } from "../image-v2/assets";
 import crypto from "node:crypto";
@@ -250,7 +251,7 @@ export async function bestAdPhoto(ictx: { userId: string; projectId: string; job
   const orientation = o.aspect === "16:9" ? "landscape" : o.aspect === "1:1" ? "square" : "portrait";
   const ranked = rankStock(await searchStock(queriesFor(u.queries, people), orientation, u.lang, used), must, llmConfigured(), [], { people });
   const found = await adFitOrder(ranked, o.aspect);
-  const subject = C(`publicité pour « ${p.product.name} » (${p.product.category ?? ""}) — ${clip(o.topic, 120)} : l'univers du produit (lieu, matière, usage), sans le produit lui-même`, `ad for "${p.product.name}" (${p.product.category ?? ""}) — ${clip(o.topic, 120)}: the product's world (place, material, use), without the product itself`);
+  const subject = C(`publicité pour « ${ceQuIlVend(p)} » (${p.product.category ?? ""}) — ${clip(o.topic, 120)} : l'univers du produit (lieu, matière, usage), sans le produit lui-même`, `ad for "${ceQuIlVend(p)}" (${p.product.category ?? ""}) — ${clip(o.topic, 120)}: the product's world (place, material, use), without the product itself`);
   const pick = await firstOnTopic(ictx, found, subject, (ph) => `${ictx.jobId ?? "ad"}:ad-stockqc:${o.key}:${ph.source}:${ph.id}`, must.length > 0, { stockPrompt: false });
   if (!pick) return null;
   const { photo, img, gate } = pick;

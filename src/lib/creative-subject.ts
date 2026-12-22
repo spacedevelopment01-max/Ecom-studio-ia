@@ -33,14 +33,23 @@ const catalogReference = (projectId: string, originalId: string | null): string 
   return orig?.id ?? null;
 };
 
+/** Le produit d'avant, noté à part du catalogue. */
+const principal = (p: Project): SubjectOption => ({ kind: "product", key: MAIN_PRODUCT, name: p.product.name || p.product.category || "Produit", summary: p.product.summary ?? "", referenceAssetId: productReferences(p.id)[0] ?? null });
+
 /** Produits ou services proposés au client, selon le type du projet. */
 export function subjectOptions(p: Project): SubjectOption[] {
   if (p.business === "services") {
     return (p.services?.services ?? []).filter((s) => s.name?.trim()).map((s) => ({ kind: "service" as const, key: s.name.trim(), name: s.name.trim(), summary: s.description ?? "", referenceAssetId: null }));
   }
-  const main: SubjectOption = { kind: "product", key: MAIN_PRODUCT, name: p.product.name || p.product.category || "Produit", summary: p.product.summary ?? "", referenceAssetId: productReferences(p.id)[0] ?? null };
   const items = (p.catalog ?? []).map((i) => ({ kind: "product" as const, key: i.key, name: i.name, summary: i.description ?? "", referenceAssetId: catalogReference(p.id, i.originalAssetId) }));
-  return [main, ...items];
+  // Une boutique montée avec SINA n'a pas de produit à part : tout ce qu'elle vend est au Catalogue, rien de sans nom ne se propose.
+  return !p.product.name?.trim() && items.length ? items : [principal(p), ...items];
+}
+
+/** Le produit dont parle une publication écrite par le Studio (`brief.items`) : sa photo et ses informations, jamais celles d'un autre. */
+export function sujetDesArticles(p: Project, items: unknown): CreativeSubject | null {
+  const un = Array.isArray(items) && items.length === 1 ? (items[0] as { key?: unknown }).key : null, key = un === "offer" ? MAIN_PRODUCT : un;
+  return p.business !== "services" && typeof key === "string" && subjectOptions(p).some((o) => o.key === key) ? { kind: "product", key } : null;
 }
 
 /** A missing optional choice uses the default. An explicitly selected missing subject must never change silently. */
@@ -48,7 +57,8 @@ export function resolveSubject(p: Project, s: CreativeSubject | null | undefined
   const opts = subjectOptions(p);
   if (!s) return opts[0]??null;
   const key = s.kind === "service" && typeof s.name==="string" ? s.name.trim() : s.kind==="product"&&typeof s.key==="string"?s.key:null;
-  const chosen=opts.find(o=>o.kind===s.kind&&o.key===key);
+  // Une création enregistrée avec le produit d'avant le garde, même quand il ne se propose plus.
+  const chosen=opts.find(o=>o.kind===s.kind&&o.key===key)??(s.kind==="product"&&key===MAIN_PRODUCT&&p.business!=="services"?principal(p):undefined);
   if(!chosen)throw new UserFacingError(L("Produit ou service introuvable dans ce projet : choisissez de nouveau le sujet. Aucun autre produit ou service ne sera utilisé à sa place.","Product or service not found in this project: select the subject again. No other product or service will be used instead."),"SUBJECT_NOT_FOUND");
   return chosen;
 }

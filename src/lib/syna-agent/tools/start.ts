@@ -25,7 +25,7 @@ import { addWordingRule, loadWordingRules } from "../../client-wording";
 import { stableHash } from "../../brain/hash";
 import { DOMAINS } from "../memory-domains";
 import { getRun, pendingOf } from "../store";
-import { GENRES, PORTEES, addNotes, ficheOf, notesDuProjet, type NoteInput } from "../fiche";
+import { GENRES, PORTEES, addNotes, ficheOf, notesDuProjet, notesPubliques, type NoteInput } from "../fiche";
 import { entendu, estDit } from "../cerveau/paroles";
 import { relierLActivite } from "../relier-activite";
 import {
@@ -478,7 +478,7 @@ const confirmTool: AgentTool<{}> = {
       v("taste") && `Goûts : ${v("taste")}`, v("platform") && `Plateforme : ${v("platform")}`, v("contact") && `Coordonnées : ${v("contact")}`,
       v("image") && `Image voulue : ${v("image")}`, v("setup") && `Organisation : ${v("setup")}`, v("photos") && `Photos du client : ${v("photos")}`, v("language") && `Langue du site : ${v("language")}`,
       j0.keep.length && `Refonte : garder tel quel ${j0.keep.join(", ")} ; tout le reste est recréé.`,
-      ...ficheOf(ctx.conversationId).notes.map((n) => `${n.sujet} : ${n.value}`),
+      ...notesPubliques(ficheOf(ctx.conversationId).notes).map((n) => `${n.sujet} : ${n.value}`),
     ].filter(Boolean).join("\n");
     const st = stateOf(pid);
     if (st) {

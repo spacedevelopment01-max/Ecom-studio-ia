@@ -36,6 +36,7 @@ import { IMAGE_REVIEW_ROUTING, IMAGE_REVIEW_OUTPUT_TOKENS as REVIEW_OUTPUT_TOKEN
 import { z } from "zod";
 import { all, run } from "../db";
 import { assetData, getAsset, assetMeta, saveAsset } from "../library";
+import { faitsConfirmes } from "../faits-du-projet";
 import { loadProject as loadProjectForReview, type Project } from "../projects";
 import { effectivePalette } from "../route-palette";
 import { C,L } from "../i18n-server";
@@ -625,7 +626,7 @@ async function designSinglePostWithAi(
       identity: publicationIdentity(p),
       strategy: p.strategy,
       facts: [
-        ...p.product.facts.filter((f) => f.status === "confirmed"),
+        ...faitsConfirmes(p),
         ...(deps.confirmedCommercialTexts ?? []).map((value) => ({
           label: "Offre de cette campagne",
           value,

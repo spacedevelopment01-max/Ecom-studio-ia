@@ -10,6 +10,7 @@ import { contactCta } from "../engine/services-text";
 import crypto from "node:crypto";
 import { all, json } from "../db";
 import { assetData, getAsset, type Asset } from "../library";
+import { faitsConfirmes } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { brandTypo, palette } from "../engine/images";
 import { C } from "../i18n-server";
@@ -129,8 +130,7 @@ export function pickPosterLook(art: AdArt, n: number, recent: { layout: string; 
 export function confirmedFeatures(p: Project, max = 6): string[] {
   if (p.business === "services") return (p.services?.services ?? []).map((s) => s.name.trim()).filter((s) => s && s.length <= 40).slice(0, max);
   const out: string[] = [];
-  for (const f of p.product.facts ?? []) {
-    if (f.status !== "confirmed" || !f.value?.trim()) continue;
+  for (const f of faitsConfirmes(p)) {
     const both = `${f.label.trim()} ${f.value.trim()}`.replace(/\s+/g, " ");
     const s = both.length <= 34 ? both : f.value.trim().length <= 34 ? f.value.trim() : null;
     if (s && !out.includes(s)) out.push(s);

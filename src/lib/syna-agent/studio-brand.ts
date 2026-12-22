@@ -24,6 +24,7 @@ import { clientImages, COPY_CRAFT } from "./custom-theme/brand";
 import { hasServicePlan, placeServiceImage, revealFilledSections, serviceMediaSlots, type ServiceSlot } from "../theme/service-media-plan";
 import { saveThemeVersion } from "../projects";
 import { withQuotedImageRoute } from "../ai/media-providers";
+import { ceQuIlVend, nomDeLOffre } from "../faits-du-projet";
 import { mockupImageRoute } from "./mockup-code/tools";
 
 export const STUDIO_BRAND_JOB = "syna.studio.brand";
@@ -92,7 +93,7 @@ export function studioImageRequests(p: Project): ImageRequestV2[] {
     kind: without ? "ambiance" as const : kind,
     support: "site" as const,
     aspect: (["1:1", "4:5", "2:3", "3:2", "9:16", "16:9"].includes(r.aspect) ? r.aspect : "16:9") as AspectId,
-    topic: without ? `${topic.slice(0, 420)}\nCette image ne montre PAS le produit : l'univers qui l'entoure (objets, matières, lieu, moment liés à ${p.product.name}), jamais une copie des photos du produit.` : topic,
+    topic: without ? `${topic.slice(0, 420)}\nCette image ne montre PAS le produit : l'univers qui l'entoure (objets, matières, lieu, moment liés à ${ceQuIlVend(p)}), jamais une copie des photos du produit.` : topic,
     references: without ? [] : r.referenceAssetIds,
     slot: `theme:${r.role}:${r.key}`,
     themePlacement: { versionId: cur.version.id, slotKey: r.key, contextHash: plan.contextHash },
@@ -106,7 +107,7 @@ export function studioImageRequests(p: Project): ImageRequestV2[] {
  * Jamais pour une photo que SINA ne peut pas inventer (équipe, réalisations) : seule la vraie va là.
  */
 export function serviceImageRequests(p: Project, slots: ServiceSlot[]): (ImageRequestV2 & { slotKey: string })[] {
-  const what = p.business === "services" ? p.services.services.map((x) => x.name).join(", ") : p.product.name;
+  const what = p.business === "services" ? p.services.services.map((x) => x.name).join(", ") : nomDeLOffre(p) || p.product.category;
   return slots.filter((x) => !x.filled && !x.authentic).map((x) => ({
     slotKey: x.key,
     kind: p.business === "services" ? "trade_photo" : "usage_scene",

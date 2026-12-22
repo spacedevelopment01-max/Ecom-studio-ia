@@ -208,7 +208,7 @@ export const METIERS_FACONS: Record<string, Construction[]> = {
   ],
   "tn-devis": [
     { key: "courte", label: "quatre champs seulement, à côté du titre sur ordinateur" },
-    { key: "etapes", label: "trois étapes numérotées (le projet, le lieu, les coordonnées), avec la description et le type de logement" },
+    { key: "etapes", label: "trois étapes numérotées (le projet, le lieu, les coordonnées), avec quelques mots sur le projet et « particulier ou entreprise »" },
     { key: "bande", label: "une bande sombre : le titre en clair dessus, le formulaire court dans une carte claire (à droite sur ordinateur)" },
   ],
   "tn-zone": [

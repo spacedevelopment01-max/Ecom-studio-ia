@@ -19,11 +19,13 @@ import { L } from "../i18n-server";
 import { loadWordingRules } from "../client-wording";
 import { memory } from "../projects";
 import { relevantNotes, type Domain } from "./memory-domains";
+import { estPrive } from "./prive";
 import { excludePrevious, mentionsOneOf } from "./recalled-messages";
 import { FIELD_LABEL, START_FIELDS, journeyOf, updateJourney, type Journey } from "./journey";
 import { ETAT_LABEL, faitsDeLaFiche, faitsDuProjet, enregistrerLesFaits, libelleDuSujet, nomsDonnes, type EtatDuFait, type FaitAMontrer } from "./faits-a-montrer";
 
-export const GENRES = ["fait", "aime", "refuse"] as const;
+/** « prive » : ce qu'il confie à SINA seule (`prive.ts`), jamais donné à ceux qui écrivent ou dessinent. */
+export const GENRES = ["fait", "aime", "refuse", "prive"] as const;
 export type Genre = (typeof GENRES)[number];
 /** À quoi s'applique ce que le client a dit. « tout » vaut partout. */
 export const PORTEES = ["tout", "marque", "logo", "images", "site", "publications", "publicites"] as const;
@@ -33,7 +35,7 @@ export const PORTEE_LABEL: Record<Portee, { fr: string; en: string }> = {
   images: { fr: "pour les images", en: "for the images" }, site: { fr: "pour le site", en: "for the site" },
   publications: { fr: "pour les publications", en: "for the posts" }, publicites: { fr: "pour les publicités", en: "for the ads" },
 };
-export const GENRE_LABEL: Record<Genre, { fr: string; en: string }> = { fait: { fr: "Ce qu'il nous a dit", en: "What they told us" }, aime: { fr: "Ce qu'il aime", en: "What they like" }, refuse: { fr: "Ce qu'il refuse", en: "What they refuse" } };
+export const GENRE_LABEL: Record<Genre, { fr: string; en: string }> = { fait: { fr: "Ce qu'il nous a dit", en: "What they told us" }, aime: { fr: "Ce qu'il aime", en: "What they like" }, refuse: { fr: "Ce qu'il refuse", en: "What they refuse" }, prive: { fr: "Entre vous deux (tu t'en sers pour le conseiller, jamais dans ses textes)", en: "Between you two (for your advice only, never in their copy)" } };
 
 /**
  * Ce qu'une portée couvre : un refus « pour la marque » vaut pour son logo et ses images ; « pour les images » vaut pour
@@ -155,7 +157,9 @@ export function journeyDuProjet(projectId: string): { cid: string; j: Journey } 
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export const dateFr = (t: number) => { const d = new Date(t); return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; };
-const genreOf = (n: FicheNote): Genre => n.genre ?? "fait";
+export const genreOf = (n: FicheNote): Genre => n.genre ?? "fait";
+/** Ce que lisent ceux qui écrivent, dessinent ou cherchent un angle : tout, sauf ses confidences. Un refus se lit toujours : il dit quoi éviter. */
+export const notesPubliques = (notes: FicheNote[]): FicheNote[] => notes.filter((n) => genreOf(n) !== "prive" && (genreOf(n) === "refuse" || !estPrive(n.sujet, n.value)));
 /**
  * Un refus qui parle de personnes (mains, visage, silhouette, corps, enfant…) vaut pour les IMAGES, jamais « pour tout »
  * (essai réel de Nadia, 23 novembre 2026 : « Mes mains je veux bien de temps en temps mais pas mon visage », noté
@@ -184,7 +188,7 @@ export function refusPourLeLogo(notes: FicheNote[]): string[] {
 }
 /** Ce que le client a dit de l'image qu'il veut (ses goûts et ses refus qui valent pour ces usages), mot pour mot. */
 export function goutsPour(notes: FicheNote[], usage: Portee | Portee[]): string[] {
-  return notes.filter((n) => genreOf(n) !== "fait" && vautPour(n, usage)).map((n) => `${genreOf(n) === "refuse" ? "Il ne veut pas : " : "Il aime : "}${n.value}`);
+  return notes.filter((n) => (genreOf(n) === "refuse" || genreOf(n) === "aime") && vautPour(n, usage)).map((n) => `${genreOf(n) === "refuse" ? "Il ne veut pas : " : "Il aime : "}${n.value}`);
 }
 
 /** Ses choix, lus dans le parcours (jamais écrits par SINA). */
@@ -263,7 +267,7 @@ function supportsDuMessage(text: string, phase: number): Portee[] {
   const byPhase: Partial<Record<number, Portee>> = { 2: "logo", 5: "site", 6: "site", 7: "publications", 8: "publicites" };
   return [byPhase[phase] ?? "tout"];
 }
-function notesVisibles(notes: FicheNote[], faits: readonly FaitAMontrer[]) {
+export function notesVisibles(notes: FicheNote[], faits: readonly FaitAMontrer[]) {
   const hidden = mentionsOneOf(faits.filter(f => f.etat === "ne_montre_pas").flatMap(f => [f.valeur ?? "", ...(f.noms ?? [])]));
   return notes.filter(n => !hidden(n.sujet + " " + n.value));
 }
@@ -272,7 +276,7 @@ export const indispensable = (n: FicheNote) => !!(n.decision || n.corrigeLe || n
 
 /** Même source à la rédaction et à la relecture. Aucune copie persistante ou issue d'un autre projet. */
 export function notesPourCreation(pid: string, usage: "site" | "publications" | "publicites"): FicheNote[] {
-  const notes = notesVisibles(notesDuProjet(pid), faitsDuProjet(pid));
+  const notes = notesPubliques(notesVisibles(notesDuProjet(pid), faitsDuProjet(pid)));
   const rank = (n: FicheNote) => (n.genre === "refuse" ? 8 : n.corrigeLe ? 6 : n.decision ? 4 : 0) + (porteeOf(n) === "tout" ? 1 : 0);
   return notes.filter(n => vautPour(n, usage === "site" ? ["site", "images", "logo"] : usage))
     .sort((a,b) => rank(b) - rank(a) || (b.corrigeLe ?? b.at) - (a.corrigeLe ?? a.at));

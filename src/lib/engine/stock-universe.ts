@@ -17,6 +17,7 @@ import { NO_PEOPLE_QUERY_EN, peopleAllowedFor, queriesFor } from "../people-poli
 import { firstOnTopic } from "./service-media";
 import { resolveProductCategory } from "../image-v2/categories";
 import { licenseOf } from "../image-v2/sources";
+import { ceQuIlVend } from "../faits-du-projet";
 
 type Ictx = { userId: string; projectId: string; jobId?: string | null };
 
@@ -64,7 +65,7 @@ export async function universePhotos(ictx: Ictx, p: Project, n = 2): Promise<Ass
   // Règle de présence humaine : sans autorisation, requêtes et photos d'univers sans personne.
   const people = peopleAllowedFor(p);
   const found = rankStock(await searchStock(queriesFor(queries, people), "landscape", lang, used), must, llmConfigured(), [], { people });
-  const subject = C(`univers du produit « ${p.product.name} » (${p.product.category ?? ""}) : lieu, matière, usage, sans le produit lui-même`, `world of the product "${p.product.name}" (${p.product.category ?? ""}): place, material, use, without the product itself`);
+  const subject = C(`univers du produit « ${ceQuIlVend(p)} » (${p.product.category ?? ""}) : lieu, matière, usage, sans le produit lui-même`, `world of the product "${ceQuIlVend(p)}" (${p.product.category ?? ""}): place, material, use, without the product itself`);
   const out: Asset[] = [];
   let rest = found;
   // Au plus n passes de 5 candidats (5 contrôles payants au plus par photo voulue), réussies ou non.

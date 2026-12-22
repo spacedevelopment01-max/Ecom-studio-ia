@@ -65,5 +65,16 @@ export function normalizeMemory(kind: string, scope: string, key: string, value:
   return { normKey: `${kind}:${scope}:exact:${clean(value)}`, concept: null, polarity: null };
 }
 
+/**
+ * CE QU'UN RÉDACTEUR LIT DE LA MÉMOIRE (22 décembre 2026, en jouant un article de blog). L'identité entière partait en données brutes dans chaque
+ * écriture, deux fois ; et un nom ou un slogan d'avant restait une « décision » ferme après un changement. Ce qui vit déjà dans la marque
+ * (toujours à jour, elle) et ce que le Studio garde pour lui seul ne se lisent pas ici.
+ */
+const DANS_LA_MARQUE = new Set(["syna.identite", "syna.depart", "syna.nom", "syna.slogan", "syna.garder"]);
+export const seLit = (m: { key: string; value: string }): boolean => !DANS_LA_MARQUE.has(m.key) && !m.key.startsWith("marque.") && !m.key.startsWith("offer.facts.") && !/^\s*[[{]/.test(m.value);
+const EN_CLAIR: Record<string, string> = { "syna.langues": "langues du site", site_existant: "son site d'avant", direction_boutique: "allure du site", "preparation.consigne_client": "ses consignes", "preparation.strategie": "sa stratégie" };
+/** Le sujet d'une décision, avec des mots : jamais la clé du Studio. */
+export const sujetEnClair = (key: string): string => EN_CLAIR[key] ?? key.replace(/^syna\./, "").replace(/_/g, " ");
+
 /** Clé opposée (même concept, polarité inverse) : une préférence contraire remplace l'ancienne. */
 export const oppositeKey = (n: NormalizedMemory) => (n.concept && n.polarity ? n.normKey.replace(`:${n.polarity}:`, `:${n.polarity === "neg" ? "pos" : "neg"}:`) : null);

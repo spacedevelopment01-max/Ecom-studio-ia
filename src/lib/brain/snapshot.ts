@@ -1,3 +1,4 @@
+import { luDuProjet, type LuDuProjet } from "../faits-du-projet";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
 /**
  * Project Brain — instantané en lecture seule de ce que le studio sait d'un projet (phase 2.0).
@@ -44,6 +45,8 @@ export type BrainSnapshot = {
   /** Boutique de produits : famille du produit comprise (Image V2) ; null pour une entreprise de services. */
   category: ProductCategoryProfile | null;
   memory: MemoryRow[];
+  /** Son catalogue, sa fiche et sa livraison, lus à l'instant (`faits-du-projet.ts`). */
+  lu?: LuDuProjet;
   aiPatterns: AiPattern[];
   /** Contrôles ignorés car techniques (contrôle en panne, aucun contrôleur) : jamais transformés en préférence. */
   technicalFailures: number;
@@ -100,6 +103,7 @@ export function brainSnapshot(projectOrId: string | Project): BrainSnapshot {
     trade: resolveTrade(tradeText(project), project.product.sector ?? null),
     category: project.business === "services" ? null : resolveProductCategory(project.product),
     memory,
+    lu: luDuProjet(project),
     aiPatterns: [...byCode.values()].sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)),
     technicalFailures,
     currentLogo: currentLogoOf(project, assets),

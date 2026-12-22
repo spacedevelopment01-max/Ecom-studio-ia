@@ -2,6 +2,7 @@
 import { notesDuProjet } from "./fiche";
 import { pendingHint } from "./impact";
 import { all, json, one } from "../db";
+import { seLit, sujetEnClair } from "../brain/memory-norm";
 import { currentTheme, loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
 import type { ToolContext } from "./types";
@@ -20,7 +21,7 @@ export async function projectSnapshot(ctx: ToolContext): Promise<string> {
   const decisions = all<{ key: string; value: string }>("SELECT key,value FROM memory WHERE project_id=? AND status='confirmed' AND state='active' AND key LIKE 'syna.%' AND key NOT LIKE 'syna.mockups.%' AND key NOT IN ('syna.mockup_set','syna.mockup_copy') ORDER BY created_at DESC LIMIT 40", p.id)
     .filter((d) => {
       const value = current.get(d.key.slice(5).trim().toLowerCase());
-      return !/^\s*[[{]/.test(d.value) && (value == null || value === d.value);
+      return seLit(d) && (value == null || value === d.value);
     }).slice(0, 15);
   const set = loadMockupSet(p.id), copy = loadSiteCopy(p.id);
   const mockups = one<{ value: string }>("SELECT value FROM memory WHERE project_id=? AND key LIKE 'syna.mockups.%' ORDER BY created_at DESC LIMIT 1", p.id);
@@ -46,7 +47,7 @@ export async function projectSnapshot(ctx: ToolContext): Promise<string> {
     copy ? `Textes du site écrits pour : ${Object.keys(copy.pages).join(", ")}.` : "",
     pendingHint(p.id),
     // Seulement les décisions et les faits simples : jamais un objet coupé (le site, son historique, une empreinte), illisible.
-    decisions.length ? `Décisions mémorisées : ${decisions.map((d) => `${d.key.slice(5)} = ${d.value.length > 300 ? `${d.value.slice(0, 300)}…` : d.value}`).join(" ; ")}.` : "",
+    decisions.length ? `Décisions mémorisées : ${decisions.map((d) => `${sujetEnClair(d.key)} = ${d.value.length > 300 ? `${d.value.slice(0, 300)}…` : d.value}`).join(" ; ")}.` : "",
     pending.length ? `Tâches en cours : ${pending.map((j) => `${j.type} ${j.status} [${j.id}]`).join(", ")}.` : "",
   ].filter(Boolean).join("\n");
 }

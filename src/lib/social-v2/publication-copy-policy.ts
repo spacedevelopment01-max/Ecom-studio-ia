@@ -1,4 +1,5 @@
 /** Commercial assertions must be both confirmed for the selected subject and requested for this visual. */
+import { faitsConfirmes, luDuProjet } from "../faits-du-projet";
 import type { Project } from "../projects";
 const terms = (s: string) =>
   [...s.matchAll(/(-?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?)\s*(%|€|\$|EUR\b|USD\b)/gi)].map(
@@ -22,7 +23,7 @@ export const copyNeedsEvidence = (text:string, names:string[] = []) => terms(tex
 export type CopyIssue = {field:"headline"|"subline"|"cta";code:"COMMERCIAL_NUMBER_UNCONFIRMED"|"COMMERCIAL_NUMBER_NOT_REQUESTED"|"CLAIM_EVIDENCE_REQUIRED";clientText:boolean};
 export function publicationCopyIssues(p:Project, copy:Record<"headline"|"subline"|"cta",string>, request:string, explicit:string[], extraConfirmed:string[]=[]):CopyIssue[] {
   const servicePrice=p.business==="services"&&p.services.services.length===1?p.services.services[0].price??"":"";
-  const confirmed=[...p.product.facts.filter(f=>f.status==="confirmed").map(f=>`${f.label} ${f.value}`),p.product.price.status==="confirmed"&&p.product.price.amount!=null?`${p.product.price.amount/100} ${p.product.price.currency}`:"",servicePrice,...extraConfirmed].join("\n");
+  const lu=luDuProjet(p),confirmed=[...faitsConfirmes(p).map(f=>`${f.label} ${f.value}`),...lu.produits.map(x=>[x.nom,x.prix,x.versions].filter(Boolean).join(" ")),lu.livraison??"",p.product.price.status==="confirmed"&&p.product.price.amount!=null?`${p.product.price.amount/100} ${p.product.price.currency}`:"",servicePrice,...extraConfirmed].join("\n");
   const wanted=[request,...explicit].join("\n"), verified=terms(confirmed),asked=terms(wanted);
   const names=[p.brand?.name??"",p.product.name];
   return (["headline","subline","cta"] as const).flatMap(field=>{

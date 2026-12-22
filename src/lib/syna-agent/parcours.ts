@@ -1,6 +1,7 @@
 /** Lecture commune à la conversation et au panneau du projet. Les compteurs ne valent jamais accord. */
 import { L } from "../i18n-server";
 import { one } from "../db";
+import { livePublication } from "../sites/store";
 import { calendarGapMessage, readCalendar } from "./calendar";
 import { measurements } from "./company-memory";
 import { comparison } from "./custom-theme/pistes";
@@ -57,7 +58,7 @@ export function parcoursView(pid: string, j: Journey) {
     phase: L(phase.fr, phase.en),
     step: n,
     open: !!j.delivery || stepReady(n),
-    delivery: j.delivery ? { versionId: j.delivery.versionId, sorted: j.delivery.sorted } : null,
+    delivery: j.delivery ? { versionId: j.delivery.versionId, sorted: j.delivery.sorted, services: one<{ b: string | null }>("SELECT business_type b FROM projects WHERE id=?", pid)?.b === "services", enLigne: !!livePublication(pid) } : null,
     reviewPending: j.siteReviewPending ?? null,
     complete,
     title: j.delivery ? L("Site privé validé", "Private site approved") : complete ? (loose ? stepTitles[13] : L("Suivre les résultats", "Monitor results")) : stepTitles[n],

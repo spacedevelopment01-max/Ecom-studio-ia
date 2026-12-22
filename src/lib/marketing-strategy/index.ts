@@ -60,7 +60,8 @@ function version(row: any): ActiveStrategy | null {
         projectId: row.project_id,
         version: row.version,
         angleId: row.angle_id,
-        angle: JSON.parse(row.angle_json),
+        // Un angle choisi avec SINA avant le 22 décembre 2026 gardait une copie de ses faits, ancien prix compris : elle n'est plus lue.
+        angle: angleDeSina(row.angle_id) ? { ...JSON.parse(row.angle_json), proofs: [] } : JSON.parse(row.angle_json),
         inputDigest: row.input_digest,
         activatedAt: row.activated_at,
       }
@@ -125,7 +126,7 @@ export function strategyContext(projectId: string): string {
 }
 export function strategyContextFor(s: ActiveStrategy | null): string {
   return s
-    ? `\n<strategie_marketing_active version="${s.version}" id="${s.id}" angle="${s.angleId}">\n${JSON.stringify(s.angle)}\nCette stratégie est le fil conducteur de cette création et de ses déclinaisons. La portée du moteur reste conservée : un angle de communication de services ne réécrit pas le site général. Les cibles et motivations sont des hypothèses créatives, jamais des personnes ou résultats validés. Préserver les faits, le nom, le logo, les retouches et l’identité. Varier les textes par rôle sans répéter le slogan. Aucun fait nouveau, marque externe ou humain sans autorisation.\n</strategie_marketing_active>`
+    ? `\n<strategie_marketing_active version="${s.version}" id="${s.id}" angle="${s.angleId}">\n${JSON.stringify(s.angle, (_k, v) => (v === "" || (Array.isArray(v) && !v.length) ? undefined : v))}\nCette stratégie est le fil conducteur de cette création et de ses déclinaisons. La portée du moteur reste conservée : un angle de communication de services ne réécrit pas le site général. Les cibles et motivations sont des hypothèses créatives, jamais des personnes ou résultats validés. Préserver les faits, le nom, le logo, les retouches et l’identité. Varier les textes par rôle sans répéter le slogan. Aucun fait nouveau, marque externe ou humain sans autorisation.\n</strategie_marketing_active>`
     : "";
 }
 /**

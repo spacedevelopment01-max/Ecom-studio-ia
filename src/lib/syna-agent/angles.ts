@@ -5,8 +5,9 @@
  * sait rien). Ici : ce qui est gardé dans le parcours, et l'enregistrement de l'angle que le client choisit comme
  * angle actif du projet (le fil conducteur que lisent le site, les publications et les publicités).
  */
-import { notesDuProjet } from "./fiche";
+import { notesDuProjet, notesPubliques } from "./fiche";
 import { all, json as parseJson } from "../db";
+import { seLit, sujetEnClair } from "../brain/memory-norm";
 import { getJob } from "../jobs";
 import { loadProject } from "../projects";
 import { activateSinaAngle, type MarketingAngle } from "../marketing-strategy";
@@ -114,7 +115,7 @@ export const pct = (x: number | null | undefined) => (x == null ? "?" : `${Strin
  * avec SINA, et les faits confirmés du projet. Seule source de vérité des angles.
  */
 export function angleFacts(j: Journey, projectId: string): string {
-  const lines = [clientFacts(j), ...notesDuProjet(projectId).map((n) => `${n.sujet} : ${n.value}`)];
+  const lines = [clientFacts(j), ...notesPubliques(notesDuProjet(projectId)).map((n) => `${n.sujet} : ${n.value}`)];
   try {
     const p = loadProject(projectId);
     for (const f of p.product?.facts ?? []) if (f.status === "confirmed") lines.push(`${f.label} : ${f.value}`);
@@ -122,7 +123,7 @@ export function angleFacts(j: Journey, projectId: string): string {
   } catch { /* projet illisible : la fiche suffit */ }
   // Ce que SINA a noté dans la mémoire du projet comme confirmé par le client (essai réel du 16 novembre 2026 : sa façon
   // d'être payé, déjà dite, lui était redemandée dans « à confirmer »).
-  try { for (const m of all<{ key: string; value: string }>("SELECT key, value FROM memory WHERE project_id=? AND key LIKE 'syna.%' AND origin='user' ORDER BY rowid", projectId)) lines.push(`${m.key.replace(/^syna\./, "")} : ${m.value}`); } catch { /* mémoire absente */ }
+  try { for (const m of all<{ key: string; value: string }>("SELECT key, value FROM memory WHERE project_id=? AND key LIKE 'syna.%' AND origin='user' AND state='active' ORDER BY rowid", projectId)) if (seLit(m)) lines.push(`${sujetEnClair(m.key)} : ${m.value}`); } catch { /* mémoire absente */ }
   return [...new Set(lines.map((l) => l.trim()).filter(Boolean))].join("\n");
 }
 
@@ -147,13 +148,14 @@ const host = (url: string) => { try { return new URL(url).hostname.replace(/^www
  * actif du projet) : la clientèle, sa motivation, l'émotion, le positionnement, la signature, l'accroche et la campagne,
  * mot pour mot ; les conditions de la vérification en limites (rien n'est écrit avant d'être prouvé).
  */
-export function marketingStrategieOf(a: SinaAngle, s: StrategieV2, facts: string, confirmees: { texte: string; url: string; portee: string }[] = []): MarketingAngle {
+export function marketingStrategieOf(a: SinaAngle, s: StrategieV2, confirmees: { texte: string; url: string; portee: string }[] = []): MarketingAngle {
   // Une accroche que le contrôle a vue donner un ordre au lecteur n'est jamais reprise telle quelle (règle du propriétaire).
   const accroche = accrocheSansOrdre(s), signature = signatureSansOrdre(s);
   return {
     id: s.id as AngleId, title: s.titre, audience: s.clientele, situation: "", notPriority: "",
     tension: "", motivation: s.psychologie, benefit: s.emotion, promise: s.positionnement, rationale: s.pourquoi,
-    proofs: facts.split("\n").filter(Boolean).slice(0, 40), objections: [],
+    // Ses faits se lisent dans le projet, à jour : une copie prise le jour du choix gardait l'ancien prix.
+    proofs: [], objections: [],
     // Les conditions de la vérification, puis les règles de la méthode : des limites que lit toute la communication.
     limits: [...new Set([...s.conditions, ...LIMITES_DE_LA_METHODE])],
     tone: s.emotion, messages: [accroche, signature].filter(Boolean), exclusions: [], visualDirection: s.campagne,
@@ -166,12 +168,12 @@ export function marketingStrategieOf(a: SinaAngle, s: StrategieV2, facts: string
 }
 
 /** L'angle tel que le lisent le site, les publications et les publicités (l'angle actif du projet). */
-export function marketingAngleOf(a: SinaAngle, role: AngleRole, facts: string): MarketingAngle {
-  if (a.strategie) return marketingStrategieOf(a, a.strategie, facts);
+export function marketingAngleOf(a: SinaAngle, role: AngleRole): MarketingAngle {
+  if (a.strategie) return marketingStrategieOf(a, a.strategie);
   return {
     id: role, title: a.title, audience: a.client ? `${a.client.name} : ${a.person || a.audience}` : a.person || a.audience, situation: a.moment ?? "", notPriority: "",
     tension: a.before ?? "", motivation: a.after || a.motivation, benefit: a.after ?? "", promise: a.promise || a.message, rationale: a.why,
-    proofs: facts.split("\n").filter(Boolean).slice(0, 40), objections: a.objections ?? [], limits: a.proofsToConfirm,
+    proofs: [], objections: a.objections ?? [], limits: a.proofsToConfirm,
     tone: a.tone ?? "", messages: [a.message], exclusions: [], visualDirection: a.show,
     examples: { hero: a.site?.title || a.message, subtext: a.site?.text ?? "", cta: a.site?.button || a.cta, advertisement: a.post?.text || a.organicExample },
     source: "creative_hypothesis",
@@ -188,7 +190,7 @@ export function chooseAngle(projectId: string, j: Journey, angleId: string, idem
   if (!a || !shown || (!role && !a.strategie)) return { ok: false, error: "angle inconnu" };
   try {
     // L'étude vérifiée est relue dans la mémoire du projet (angles.v2.dossier) : aucune recherche n'est refaite.
-    const m = a.strategie ? marketingStrategieOf(a, a.strategie, angleFacts(j, projectId), affirmationsConfirmees(lireDossier(projectId))) : marketingAngleOf(a, role!, angleFacts(j, projectId));
+    const m = a.strategie ? marketingStrategieOf(a, a.strategie, affirmationsConfirmees(lireDossier(projectId))) : marketingAngleOf(a, role!);
     const active = activateSinaAngle(projectId, m, idempotencyKey);
     return { ok: active.angleId === m.id };
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }

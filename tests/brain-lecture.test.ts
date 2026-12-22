@@ -257,16 +257,19 @@ describe("Project Brain 2.0 — lecture seule", async () => {
     expect(brainSnapshot(pid).currentLogo).toMatchObject({ assetId: chosen, source: "brand", state: "PROVISIONAL" });
   });
 
-  it("au plus 5 requêtes SQL, stratégie active versionnée comprise", () => {
+  it("cinq requêtes pour le projet et sa stratégie ; son catalogue et sa fiche ne se lisent qu'une fois tant que rien ne bouge", () => {
     const pid = project();
     memo(pid, { kind: "decision", key: "theme.sections", value: "accueil court" });
     check(pid, { deliverable: "logo_route", verdict: "REJECTED", blocking: ["cliche"] });
     asset(pid, { role: "lifestyle", name: "x.jpg" });
     const spy = vi.spyOn(db(), "prepare");
     try {
+      // La première lecture va aussi chercher ce qu'il vend et ce qu'il a dit (`faits-du-projet.ts`) ; les suivantes le savent déjà.
       brainSnapshot(pid);
-      // One additional indexed read resolves the explicit, versioned marketing strategy.
-      expect(spy.mock.calls.length).toBeLessThanOrEqual(5);
+      expect(spy.mock.calls.length).toBeLessThanOrEqual(13);
+      spy.mockClear();
+      brainSnapshot(pid);
+      expect(spy.mock.calls.length).toBeLessThanOrEqual(6);
     } finally {
       spy.mockRestore();
     }

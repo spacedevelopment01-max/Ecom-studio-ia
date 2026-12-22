@@ -16,6 +16,7 @@ import { all, id as newId, json, now, one, run } from "../db";
 import { UserFacingError, type JobContext } from "../jobs";
 import { L, contentLang } from "../i18n-server";
 import { pick, type Lang } from "../i18n";
+import { faitsConfirmes, nomDeLOffre } from "../faits-du-projet";
 import { currentTheme, loadProject, type Project } from "../projects";
 import { storeProducts } from "../theme/spec";
 import { brainContext } from "../ai/context";
@@ -192,7 +193,7 @@ export type BlogTopic = z.infer<typeof TopicSchema>;
 export function localTopics(p: Project, lang: Lang = contentLang()): BlogTopic[] {
   const t = (fr: string, en: string) => pick(lang, fr, en);
   const services = p.business === "services";
-  const name = p.product.name || p.brand?.name || p.name;
+  const name = nomDeLOffre(p) || p.brand?.name || p.name;
   const cat = (p.product.category || (services ? t("cette prestation", "this service") : t("ce type de produit", "this kind of product"))).toLowerCase();
   const out: BlogTopic[] = [];
   const kw = (x: string) => x.toLowerCase().replace(/[?!.:«»"]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -210,7 +211,7 @@ export function localTopics(p: Project, lang: Lang = contentLang()): BlogTopic[]
     out.push({ title: p.product.category ? t(`Guide d'achat : ${cat}, les critères pour bien choisir`, `How to choose ${cat}: a buying guide`) : t(`Bien choisir ${name} : le guide`, `How to choose ${name}: a guide`), kind: "guide", why: t("Répond à une recherche fréquente avant l'achat.", "Answers a common pre-purchase search."), keyword: kw(t(`choisir ${topic}`, `how to choose ${topic}`)), intent: "commerciale" });
     out.push({ title: t(`${name} : les questions à se poser avant d'acheter`, `${name}: what to ask yourself before buying`), kind: "question", why: t("Lève les doutes des acheteurs.", "Clears up buyers' doubts."), keyword: kw(t(`acheter ${topic}`, `buy ${topic}`)), intent: "commerciale" });
     out.push({ title: t(`Comparatif ${cat} : les critères qui comptent`, `Comparing ${cat} options honestly`), kind: "comparison", why: t("Compare des critères, jamais des concurrents nommés.", "Compares criteria, never named competitors."), keyword: kw(t(`comparatif ${topic}`, `${topic} comparison`)), intent: "commerciale" });
-    if (p.product.facts.some((f) => f.status === "confirmed" && /care|entretien/i.test(`${f.key} ${f.label}`))) out.push({ title: t(`Entretenir ${name} pour le garder longtemps`, `Caring for ${name} so it lasts`), kind: "usage", why: t("Prolonge l'usage, rassure sur la durée.", "Extends use and builds confidence."), keyword: kw(t(`entretenir ${topic}`, `${topic} care`)), intent: "informationnelle" });
+    if (faitsConfirmes(p).some((f) => /care|entretien/i.test(`${f.key} ${f.label}`))) out.push({ title: t(`Entretenir ${name} pour le garder longtemps`, `Caring for ${name} so it lasts`), kind: "usage", why: t("Prolonge l'usage, rassure sur la durée.", "Extends use and builds confidence."), keyword: kw(t(`entretenir ${topic}`, `${topic} care`)), intent: "informationnelle" });
   }
   return out.slice(0, 6);
 }

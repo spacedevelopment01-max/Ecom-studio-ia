@@ -16,6 +16,7 @@ import { placeholder } from "../ai/prompts";
 import { aiSocialVoice, lintClaims, lintHollow, scrubClaims } from "../ai/tasks";
 import { GENERIC_PILLAR, voiceIssues } from "./social-quality";
 import { llmConfigured } from "../ai/llm";
+import { nomDeLOffre } from "../faits-du-projet";
 import { validCutouts } from "./cutouts";
 import { C, L, contentLang } from "../i18n-server";
 
@@ -29,7 +30,7 @@ const ph = (what: string, en: string) => C(`${placeholder("fr", what)}`, `${plac
 /** Ligne éditoriale du studio, sans IA, tirée de la marque et de la stratégie (aucune promesse ajoutée). */
 export function localSocialVoice(p: Project): SocialVoice {
   const b = p.brand!;
-  const product = p.product.name || C("le produit", "the product");
+  const product = nomDeLOffre(p) || C("le produit", "the product");
   // Piliers de la stratégie repris seulement s'ils sont propres à la marque (pas « Produit », « Usage »…).
   const fromStrategy = (p.strategy?.pillars ?? []).filter((x) => x.trim() && !GENERIC_PILLAR.test(x.trim()) && !/^(usage|in use|coulisses|behind the scenes)$/i.test(x.trim())).slice(0, 3);
   const defaults: [string, string][] = p.business === "services"

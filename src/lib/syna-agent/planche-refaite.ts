@@ -9,7 +9,7 @@ import { getJob, type JobContext } from "../jobs";
 import { peopleAllowed } from "../people-policy";
 import type { Route } from "./brand-routes";
 import { faitsDuProjet, faitsPermisDuProjet } from "./faits-a-montrer";
-import { ficheTexte, notesDuProjet } from "./fiche";
+import { ficheTexte, notesDuProjet, notesPubliques } from "./fiche";
 import { journeyOf } from "./journey";
 import { logoDeLaPlanche, nomPourLaPlanche } from "./planche-qui-suit";
 
@@ -23,7 +23,7 @@ export async function refaireLaPlanche(o: { ctx: JobContext; userId: string; pro
   const avant = j.identities?.chainJobId ? parseJson<Record<string, unknown>>(getJob(j.identities.chainJobId)?.checkpoint ?? "{}", {}) : {};
   for (const [k, v] of Object.entries(avant)) if (k.startsWith("brand:planche:valeurs:") && !(k in ctx.checkpoint)) ctx.save(k, v);
   const faits = faitsPermisDuProjet(projectId);
-  const valeurs = metier ? await T.valeursDuClient(ctx, plancheAi, { nom: route.name, metier, fiche: ficheTexte({ j, notes: notesDuProjet(projectId), projectId, faits: faitsDuProjet(projectId) }), personnes, kind: o.kind, faits }) : { ok: false as const, raison: L("le métier n'est pas encore écrit", "the trade is not written yet"), notes: [] };
+  const valeurs = metier ? await T.valeursDuClient(ctx, plancheAi, { nom: route.name, metier, fiche: ficheTexte({ j, notes: notesPubliques(notesDuProjet(projectId)), projectId, faits: faitsDuProjet(projectId) }), personnes, kind: o.kind, faits }) : { ok: false as const, raison: L("le métier n'est pas encore écrit", "the trade is not written yet"), notes: [] };
   // La phrase choisie par le client sous ce logo, reprise mot pour mot sur la planche refaite.
   const phrase = (await import("./planche-de-marque")).phraseDuLogoFini(j.graphistes, logoAssetId);
   const r = await T.plancheDeLaRoute({ ctx, ai: plancheAi, who: { userId: o.userId, projectId }, route, round: o.round, valeurs, logoAssetId, personnes, ...(phrase ? { phrase } : {}), faits });

@@ -23,7 +23,7 @@ const CORE = (it: BrainItem) =>
   it.section === "facts" ||
   it.section === "rules" ||
   it.section === "brand" ||
-  ["product.price", "product.variants", "product.visual", "product.label", "product.catalog", "services.offer", "services.area", "strategy.messages", "strategy.angles"].includes(it.id);
+  ["product.price", "product.variants", "product.visual", "product.label", "product.catalog", "product.catalogue", "services.offer", "services.area", "strategy.messages", "strategy.angles"].includes(it.id);
 
 export const LEGACY_SCOPES: Record<LegacyScope, { scope: Scope; extra: (it: BrainItem) => boolean }> = {
   all: { scope: "all", extra: () => false },

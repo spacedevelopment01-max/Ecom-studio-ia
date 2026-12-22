@@ -253,7 +253,7 @@ export function realSocialDeps(ctx: JobContext | null, p: Project, aiActive: boo
     },
     async video(pp, post, o) {
       const { runVideoEngineV2 } = await import("../video-v2/engine");
-      const r = await runVideoEngineV2(ctx, pp.id, { ask: { text: post.request ?? post.caption ?? post.title, kind: "social_content", editorial: creativeContract(post,"organic"), subject:post.subject, platform: PLATFORM_VIDEO[post.network] ?? "reels", aspect: postVisualAspect(post)==="2:3" ? "9:16" : postVisualAspect(post) as "9:16"|"4:5"|"1:1"|"16:9", durationS: 15, allowGeneration: o.allowPaid }, approveGeneration: o.allowPaid, maxCostEur: o.maxCostEur });
+      const r = await runVideoEngineV2(ctx, pp.id, { ask: { text: post.request ?? post.caption ?? post.title, kind: "social_content", editorial: creativeContract(post,"organic"), subject:post.subject ?? (await import("../creative-subject")).sujetDesArticles(pp, post.editorialData?.items) ?? undefined, platform: PLATFORM_VIDEO[post.network] ?? "reels", aspect: postVisualAspect(post)==="2:3" ? "9:16" : postVisualAspect(post) as "9:16"|"4:5"|"1:1"|"16:9", durationS: 15, allowGeneration: o.allowPaid }, approveGeneration: o.allowPaid, maxCostEur: o.maxCostEur });
       return { assetId: r.videoAssetId, costMicro: r.costMicro, by: "video_v2", note: r.videoAssetId ? undefined : r.reason };
     },
     async ad(pp, post, o) {
@@ -266,12 +266,12 @@ export function realSocialDeps(ctx: JobContext | null, p: Project, aiActive: boo
     async aiPost(pp, post, o) {
       if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("image non créée : elle demande l'IA, et vous n'avez pas accepté cette dépense", "image not created: it needs AI, and you haven't accepted this cost") };
       const { designPostWithAi, realAiPostDeps } = await import("./ai-post");
-      const { resolveSubject } = await import("../creative-subject");
+      const { resolveSubject, sujetDesArticles } = await import("../creative-subject");
       const a = postVisualAspect(post);
       const aspect = a;
-      // Le produit (ou service) choisi par le client ; sinon le produit principal et sa photo de référence.
+      // Le produit (ou service) choisi par le client ; sinon celui dont parle la publication ; sinon le premier, avec sa photo de référence.
       const {nativeSocialSubject}=await import('./native-subject');
-      const native=nativeSocialSubject(pp,post),project=native?.project??pp,subject=native?.subject??resolveSubject(pp, post.subject);
+      const native=nativeSocialSubject(pp,post),project=native?.project??pp,subject=native?.subject??resolveSubject(pp, post.subject??sujetDesArticles(pp,post.editorialData?.items));
       return designPostWithAi(project, {...post,...(native?{nativeBinding:native.binding}:{}),entryPoint:"publications"}, { as:"post", aspect, maxCostEur: o.maxCostEur,...(o.publicationQuote?{maxAttempts:1,mode:o.publicationQuote.mode}:{}), reference: native?native.reference:subject?.referenceAssetId??null, subject }, realAiPostDeps({ userId: pp.userId, projectId: pp.id, jobId: ctx?.job.id ?? null },{project:native?.project,beforeDispatch:o.assertCurrent,quote:o.publicationQuote}));
     },
     local: (pp, post, o) => localRender(pp, post, ctx, o),

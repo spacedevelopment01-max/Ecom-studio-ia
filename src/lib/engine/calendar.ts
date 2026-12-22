@@ -24,6 +24,7 @@ import { isAutoUsable, usableByRole } from "../quality/usable";
 import { enqueue, JobCancelled, JobPaused, type JobContext } from "../jobs";
 import { C, L, contentLang, uiLang } from "../i18n-server";
 import { intlLocale } from "../i18n";
+import { nomDeLOffre } from "../faits-du-projet";
 
 /** Format vidéo accepté par chaque réseau (mêmes valeurs que les formats proposés dans l'éditeur de publication). */
 export function videoFormat(net: string) {
@@ -95,7 +96,7 @@ type LocalAngle = {
  */
 export function localPlan(p: Project, params: PlanParams): PostDraft[] {
   if (p.business === "services") return localServicePlan(p, params).map((d) => normalizePost(d, p.brand?.social));
-  const name = p.product.name || p.brand?.name || C("notre produit", "our product");
+  const name = nomDeLOffre(p) || p.brand?.name || C("notre produit", "our product");
   const brandName = p.brand?.name || name;
   const ok = (t: string) => !lintClaims({ t }, p).length && !lintHollow({ t }).length;
   const facts = p.product.facts.filter((f) => f.status === "confirmed" && f.value && f.value.length < 70 && ok(`${f.label} ${f.value}`));

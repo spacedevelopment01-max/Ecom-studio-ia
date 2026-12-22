@@ -18,6 +18,7 @@ import { all } from "../../db";
 import { getSetting } from "../../settings";
 import { assetData, assetUrl, getAsset, saveAsset } from "../../library";
 import { llmJson, type LlmCall } from "../../ai/llm";
+import { sansNomDExemple } from "./noms-exemple";
 import { lintClaims } from "../../ai/tasks";
 import { CostCapReached, withTrace } from "../../ai/trace";
 import { aiSiteImageHd, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
@@ -51,6 +52,11 @@ import { communicationDuProjet, consigneDeLaStrategie, directionPhotoDeLaStrateg
 
 /** L'appel du rédacteur pour les sections d'une page, tel qu'il part (lu aussi par le test des plafonds des premiers appels). */
 export const appelDesTextesDUnePage = (o: { userId: string; projectId: string; jobId: string; context: string; prompt: string; sections: number; usageKey: string }): LlmCall => ({ nouvelleSiChangee: true, task: "strategy", userId: o.userId, projectId: o.projectId, jobId: o.jobId, system: educated(SECTION_WRITE_SYSTEM, "redacteur"), promptKey: "syna-custom-page-1", context: o.context, prompt: o.prompt, maxTokens: Math.min(64_000, 8000 + 7000 * o.sections), maxOutputTokens: 64_000, usageKey: o.usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } });
+/** Toute demande de ce montage passe par ici : le nom des photos d'exemple ne se lit pas (`noms-exemple.ts`). */
+const demander = async <S extends z.ZodType>(call: LlmCall, schema: S, o: { strict?: boolean } = {}): Promise<z.infer<S>> => {
+  const n = sansNomDExemple(call.prompt);
+  return n.rendre(await llmJson({ ...call, prompt: n.texte }, schema, o));
+};
 /** L'appel de la directrice artistique pour les photos d'une section, tel qu'il part. */
 export const appelDeLaDirectionPhoto = (o: { userId: string; projectId: string; jobId: string; prompt: string; usageKey: string }): LlmCall => ({ nouvelleSiChangee: true, task: "strategy", userId: o.userId, projectId: o.projectId, jobId: o.jobId, system: educated(PHOTO_BRIEF_SYSTEM, "directriceArtistique"), promptKey: "syna-custom-photo-brief-2", prompt: o.prompt, maxTokens: 6000, maxOutputTokens: 12000, usageKey: o.usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } });
 
@@ -1139,7 +1145,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
         const usageKey = `${ctx.job.id}:text-plan`;
         return customBrandDeps.plan ? SitePlanSchema.parse(await customBrandDeps.plan(prompt, usageKey))
           : SitePlanSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-text-plan", costCapMicro: a.capMicro }, () =>
-              llmJson({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, teteUnique: true, system: educated(SITE_PLAN_SYSTEM, "redacteur"), promptKey: "syna-custom-plan-2", prompt, maxTokens: SITE_PLAN_OUTPUT_TOKENS, maxOutputTokens: SITE_PLAN_OUTPUT_TOKENS * 1.5, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, SitePlanSchema, { strict: true })));
+              demander({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, teteUnique: true, system: educated(SITE_PLAN_SYSTEM, "redacteur"), promptKey: "syna-custom-plan-2", prompt, maxTokens: SITE_PLAN_OUTPUT_TOKENS, maxOutputTokens: SITE_PLAN_OUTPUT_TOKENS * 1.5, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, SitePlanSchema, { strict: true })));
       });
     } catch (e) { report.problems.push(`plan des textes non fait (${causePourLeClient(e).slice(0, 120)}) : sections écrites sans plan`); }
     // Référencement de chaque page, gardé dans le thème (titre de l'onglet et description pour Google).
@@ -1164,7 +1170,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
           const usageKey = `${ctx.job.id}:seo`;
           return customBrandDeps.seo ? customBrandDeps.seo(prompt, usageKey)
             : SeoSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-seo", costCapMicro: a.capMicro }, () =>
-                llmJson({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: SEO_SYSTEM, promptKey: "syna-custom-seo-1", prompt, maxTokens: 4000, maxOutputTokens: 8000, usageKey, routing: { difficulty: "standard", prefer: siteCopyModel() } }, SeoSchema, { strict: true })));
+                demander({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: SEO_SYSTEM, promptKey: "syna-custom-seo-1", prompt, maxTokens: 4000, maxOutputTokens: 8000, usageKey, routing: { difficulty: "standard", prefer: siteCopyModel() } }, SeoSchema, { strict: true })));
         });
         const t2 = loadCustomTheme(p.id)!;
         for (const pg of t2.pages) { const s = seo.seo.find((x) => x.page === pg.key); if (!pg.seo && s) pg.seo = { title: s.titre, description: s.description }; }
@@ -1204,7 +1210,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
       const usageKey = `${ctx.job.id}:text-page:${m.map((x) => x.s.uid).join("+")}`;
       const r = customBrandDeps.writePage ? PageWriteSchema.parse(await customBrandDeps.writePage(`${dossierEtPlan}\n\n${prompt}`, usageKey))
         : PageWriteSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-text", costCapMicro: a.capMicro }, () =>
-            llmJson(appelDesTextesDUnePage({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, context: dossierEtPlan, prompt, sections: m.length, usageKey }), PageWriteSchema, { strict: true })));
+            demander(appelDesTextesDUnePage({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, context: dossierEtPlan, prompt, sections: m.length, usageKey }), PageWriteSchema, { strict: true })));
       return Object.fromEntries(r.sections.filter((x) => m.some((y) => y.s.uid === x.uid)).map(({ uid, ...w }) => [uid, w]));
     });
     enCours.set(k, run);
@@ -1222,7 +1228,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
         const usageKey = `${ctx.job.id}:${cle}:${x.s.uid}`;
         return customBrandDeps.write ? customBrandDeps.write(`${dossierEtPlan}\n\n${prompt}`, usageKey)
           : SectionWriteSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-text-rest", costCapMicro: a.capMicro }, () =>
-              llmJson({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(SECTION_WRITE_SYSTEM, "redacteur"), promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt, maxTokens: 8000, maxOutputTokens: 16000, usageKey, routing: { difficulty: "standard", prefer: writer } }, SectionWriteSchema, { strict: true })));
+              demander({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(SECTION_WRITE_SYSTEM, "redacteur"), promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt, maxTokens: 8000, maxOutputTokens: 16000, usageKey, routing: { difficulty: "standard", prefer: writer } }, SectionWriteSchema, { strict: true })));
       });
       const suite = applyWrite(out.html, w2);
       if (!suite.applied) return out;
@@ -1307,7 +1313,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
         const usageKey = `${ctx.job.id}:text-review`;
         return CopyReviewSchema.parse(customBrandDeps.review ? await customBrandDeps.review(prompt, usageKey)
           : await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-text-review", costCapMicro: a.capMicro }, () =>
-              llmJson({ nouvelleSiChangee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, teteUnique: true, system: educated(COPY_REVIEW_SYSTEM, "relecteurTextes"), promptKey: "syna-custom-copy-review-2", prompt, maxTokens: 8000, maxOutputTokens: 16000, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, CopyReviewSchema, { strict: true })));
+              demander({ nouvelleSiChangee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, teteUnique: true, system: educated(COPY_REVIEW_SYSTEM, "relecteurTextes"), promptKey: "syna-custom-copy-review-2", prompt, maxTokens: 8000, maxOutputTokens: 16000, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, CopyReviewSchema, { strict: true })));
       });
       const known = new Map(allSections(loadCustomTheme(p.id)!).map((x) => [x.s.uid, x] as const));
       const refused = review.sections.filter((f, i, all) => known.has(f.uid) && all.findIndex((g) => g.uid === f.uid) === i);
@@ -1332,7 +1338,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
             const usageKey = `${ctx.job.id}:text-fix:${f.uid}`;
             return customBrandDeps.write ? customBrandDeps.write(`${dossierEtPlan}\n\n${prompt}`, usageKey)
               : SectionWriteSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-text-fix", costCapMicro: a.capMicro }, () =>
-                  llmJson({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(SECTION_WRITE_SYSTEM, "redacteur"), promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt, maxTokens: 14000, maxOutputTokens: 28000, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, SectionWriteSchema, { strict: true })));
+                  demander({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(SECTION_WRITE_SYSTEM, "redacteur"), promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt, maxTokens: 14000, maxOutputTokens: 28000, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, SectionWriteSchema, { strict: true })));
           });
           const r = await ctx.step(`text-fix-saved:${f.uid}`, async () => {
             t = loadCustomTheme(p.id)!;
@@ -1431,7 +1437,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
           const usageKey = `${ctx.job.id}:photo-brief:${y.s.uid}`;
           return customBrandDeps.photoBrief ? customBrandDeps.photoBrief(prompt, usageKey)
             : PhotoBriefSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-photo-brief", costCapMicro: a.capMicro }, () =>
-                llmJson(appelDeLaDirectionPhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, prompt, usageKey }), PhotoBriefSchema, { strict: true })));
+                demander(appelDeLaDirectionPhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, prompt, usageKey }), PhotoBriefSchema, { strict: true })));
         });
         const ok = got.photos.filter((x) => left.includes(x.find));
         if (ok.length) {
@@ -1468,7 +1474,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
             const usageKey = `${ctx.job.id}:photo-review`;
             return PhotoReviewSchema.parse(customBrandDeps.photoReview ? await customBrandDeps.photoReview(prompt, usageKey)
               : await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-photo-review", costCapMicro: a.capMicro }, () =>
-                  llmJson({ nouvelleSiChangee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, teteUnique: true, system: educated(PHOTO_REVIEW_SYSTEM, "directriceArtistique"), promptKey: "syna-custom-photo-review-2", prompt, maxTokens: 12000, maxOutputTokens: 20000, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, PhotoReviewWireSchema, { strict: true })));
+                  demander({ nouvelleSiChangee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, teteUnique: true, system: educated(PHOTO_REVIEW_SYSTEM, "directriceArtistique"), promptKey: "syna-custom-photo-review-2", prompt, maxTokens: 12000, maxOutputTokens: 20000, usageKey, routing: { difficulty: "complex", prefer: siteCopyModel() } }, PhotoReviewWireSchema, { strict: true })));
           });
           // Seules les photos réellement relues comptent (une section ou une source inconnue est ignorée).
           const asked = review.photos.filter((f, i, list) => seen.some((x) => x.y.s.uid === f.uid && x.photos.some((b) => b.find === f.find)) && list.findIndex((g) => g.uid === f.uid && g.find === f.find) === i);
@@ -1509,7 +1515,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
                 const usageKey = `${ctx.job.id}:${cle}:${uid}`;
                 return customBrandDeps.photoBrief ? customBrandDeps.photoBrief(prompt, usageKey)
                   : PhotoBriefSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-photo-fix", costCapMicro: a.capMicro }, () =>
-                      llmJson(appelDeLaDirectionPhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, prompt, usageKey }), PhotoBriefSchema, { strict: true })));
+                      demander(appelDeLaDirectionPhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, prompt, usageKey }), PhotoBriefSchema, { strict: true })));
               });
               // Une reprise ne change que la description (et le produit montré) : jamais la source ni le format.
               let here = 0;
@@ -1698,7 +1704,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
             const prompt = lookPrompt({ brand: name, sells, page: s.label, concept: now.concept }), usageKey = `${ctx.job.id}:look:${s.key}`;
             const bandes = customBrandDeps.look ? [s.data] : await bandesDeLaCapture(s.data);
             return LookSchema.parse(customBrandDeps.look ? await customBrandDeps.look(prompt, s.data, usageKey)
-              : await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-look", costCapMicro: a.capMicro }, () => llmJson({ nouvelleSiChangee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey, promptKey: "syna-custom-look-1", system: LOOK_SYSTEM, prompt, images: bandes.map((data, i, all) => ({ data, label: all.length > 1 ? `page ${s.label} sur téléphone, partie ${i + 1}/${all.length} de haut en bas` : `page ${s.label} sur téléphone` })), maxTokens: 1500, maxOutputTokens: 3000, routing: { difficulty: "standard", prefer: CHECK_MODEL } } as LlmCall, LookSchema)));
+              : await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-look", costCapMicro: a.capMicro }, () => demander({ nouvelleSiChangee: true, task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey, promptKey: "syna-custom-look-1", system: LOOK_SYSTEM, prompt, images: bandes.map((data, i, all) => ({ data, label: all.length > 1 ? `page ${s.label} sur téléphone, partie ${i + 1}/${all.length} de haut en bas` : `page ${s.label} sur téléphone` })), maxTokens: 1500, maxOutputTokens: 3000, routing: { difficulty: "standard", prefer: CHECK_MODEL } } as LlmCall, LookSchema)));
           });
           seen.pages.push({ page: s.label, envie: look.cliente.envie, beau: look.directeurArtistique.note, avis: [look.cliente.avis, look.directeurArtistique.avis].filter(Boolean).join(" ").slice(0, 400) });
           const found = lookProblems(s.label, look);

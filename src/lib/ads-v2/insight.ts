@@ -5,6 +5,7 @@ import { strategySelection } from "../strategy-consumption";
  * une objection sans réponse, une preuve « manquante » ou une offre non configurée ne sont pas utilisées.
  */
 import { customerVoice } from "../copy-voice";
+import { faitsConfirmes, nomDeLOffre } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { resolveProductCategory } from "../image-v2/categories";
 import { resolveTrade, tradeText } from "../brain/trade";
@@ -21,7 +22,7 @@ export function adInsight(p: Project, opts: { audience?: string | null; offer?: 
   const services = p.business === "services";
   const pf = p.strategy?.platform;
   // Une réponse « [À compléter : …] » n'est pas une réponse : la question n'apparaît jamais seule sur une publicité.
-  const facts = p.product.facts.filter((f) => f.status === "confirmed" && !ph(f.value)).map((f) => ({ label: f.label, value: f.value.trim() }));
+  const facts = faitsConfirmes(p).filter((f) => !ph(f.value)).map((f) => ({ label: f.label, value: f.value.trim() }));
   const answered = [...p.product.questions.filter((q) => !ph(q.answer)).map((q) => ({ label: q.question.replace(/\s*\?\s*$/, "").trim(), value: q.answer!.trim() }))];
   const objections = (pf?.objections ?? []).filter((o) => o.objection.trim() && !ph(o.answer)).map((o) => ({ objection: o.objection.trim(), answer: o.answer.trim() }));
   const proofs = (pf?.proofs ?? []).filter((x) => x.status === "available" && x.claim.trim()).map((x) => x.claim.trim());
@@ -38,7 +39,7 @@ export function adInsight(p: Project, opts: { audience?: string | null; offer?: 
     ...(selected ? { marketingStrategy: selected } : {}),
     business: p.business,
     brand: p.brand?.name?.trim() || p.product.name?.trim() || p.name,
-    offerName: p.product.name?.trim() || p.brand?.name?.trim() || p.name,
+    offerName: nomDeLOffre(p) || p.brand?.name?.trim() || p.name,
     category: cat ? { id: cat.id, label: cat.labels.fr || p.product.category, source: cat.source } : { id: trade!.id, label: trade!.labels.fr || p.product.category, source: trade!.source },
     audience: { declared, persona: clean(pf?.persona), adultsOnly: p.product.sector === "enfants" },
     problem: clean(angle?.tension) ?? clean(pf?.problem),

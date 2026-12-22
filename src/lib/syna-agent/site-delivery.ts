@@ -14,7 +14,7 @@ export function finishSiteJourney(j: Journey, delivery: NonNullable<Journey["del
   j.delivery = delivery;
   j.customChosenAt = delivery.at;
   setStep(j, 6, "done", L("Site validé par le client", "Site approved by the client"));
-  setStep(j, 7, "skipped", L("Le thème reste privé.", "Theme kept private."));
+  setStep(j, 7, "skipped", L("Ton site reste privé.", "Your site stays private."));
   setStep(j, 8, "skipped", L("Thème sur mesure", "Custom theme"));
   // Aucun accord, calendrier ou achat n'est déduit de la validation du site.
   for (const n of [9, 10, 11, 12]) {

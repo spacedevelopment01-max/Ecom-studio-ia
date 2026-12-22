@@ -6,6 +6,7 @@
  * prestations, zone, faits, questions des clients) : aucun volume, CPC, difficulté ni classement n'est donné.
  * Un fournisseur vérifié pourra compléter `metrics` plus tard (interface `KeywordDataProvider`), sans changer le reste.
  */
+import { faitsConfirmes } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { resolveProductCategory } from "../image-v2/categories";
 import { resolveTrade, tradeText } from "../brain/trade";
@@ -107,7 +108,7 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
     // Information (blog) : choisir, utiliser, entretenir — la page produit garde l'achat (pas de cannibalisation).
     clusters.push({ id: `guide-${id(base)}`, theme: `${L.headings.criteria} — ${base}`, primary: kw(L.questions.choose(base.toLowerCase()), "informational", "guide de choix"), variants: [kw(L.questions.which(base.toLowerCase()), "informational", "choix")], questions: [L.questions.why(subject.toLowerCase())], page: null });
     clusters.push({ id: `usage-${id(base)}`, theme: `${L.headings.usage} — ${base}`, primary: kw(L.questions.how(subject.toLowerCase()), "informational", "usage"), variants: [kw(L.questions.maintain(base.toLowerCase()), "informational", "entretien")], questions: [], page: null });
-    if (!p.product.facts.some((f) => f.status === "confirmed")) opportunities.push(lang === "fr" ? "Ajoutez des caractéristiques confirmées : sans elles, la fiche produit reste générique." : "Add confirmed specifications: without them the product page stays generic.");
+    if (!faitsConfirmes(p).length) opportunities.push(lang === "fr" ? "Ajoutez des caractéristiques confirmées : sans elles, la fiche produit reste générique." : "Add confirmed specifications: without them the product page stays generic.");
   }
 
   // Une variante identique à la requête principale (ou à une autre variante) n'apporte rien.

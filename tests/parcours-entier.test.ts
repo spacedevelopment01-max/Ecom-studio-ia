@@ -10,6 +10,9 @@ import { fausseIA, fauxPlanDePublications, fauxSite, fr, projetDuFil, travailler
 import { campaignCopy, campaignVerdict } from "./publication-fixtures";
 
 process.env.STUDIO_SYNA_AGENT = "1";
+/** Le rédacteur de ses articles, joué (`fauxBlog`) ; tout autre appel suit son chemin ordinaire. */
+const redacteur = vi.hoisted(() => ({ json: null as null | ((c: { task: string; prompt?: string }) => Promise<unknown>) }));
+vi.mock("@/lib/ai/llm", async (vrai) => { const m = await vrai<{ llmConfigured: () => boolean; llmJson: (...a: unknown[]) => Promise<unknown> }>(); return { ...m, llmConfigured: () => !!redacteur.json || m.llmConfigured(), llmJson: async (c: { task: string; prompt?: string }, ...reste: unknown[]) => (await redacteur.json?.(c)) ?? m.llmJson(c, ...reste) }; });
 /** Les images de ses publications : le photographe et son relecteur, joués ; la conception, le montage et les contrôles sont le vrai code. */
 vi.mock("@/lib/social-v2/ai-post", async (vrai) => ({
   ...(await vrai<object>()),
@@ -332,6 +335,27 @@ describe("le parcours entier d'un client", async () => {
     expect(one<{ status: string }>("SELECT status FROM campaigns WHERE id=?", campagne.id)!.status).toBe("ready");
   }, 240_000);
 
+  it("un article : elle propose des sujets, il en choisit un, elle l'écrit et le montre sur son site quand il le dit", async () => {
+    const pid = projetDuFil(cid)!, { fauxBlog } = await import("./parcours-client"), b = fauxBlog("Alcôve", "690 €");
+    redacteur.json = b.json;
+    try {
+      const m = await dire("On pourrait écrire un article ?", [[geste("outils_chercher", { mots: "article de blog" })], [geste("blog_topics")], [dit("Trois idées : aménager un coin lecture dans un petit salon, choisir une assise, ou l'entretien du tissu. La première parle à ceux qui n'ont pas la place. Laquelle ?")]]);
+      expect(resultats(m.f)).toMatch(/Matière prête/);
+      await dire("Le coin lecture", [[dit("Je l'écris pour ceux qui n'ont pas de pièce en plus."), geste("blog_write", { topic: "Aménager un coin lecture dans un petit salon", keyword: "coin lecture petit salon", intent: "informationnelle" })]]);
+      expect((await laCarte()).preview).toMatch(/un article de blog[\s\S]*Coût probable/i);
+      const c = await confirmer([[dit("Je l'écris. En attendant : tu lis où, toi, le soir ?")], [dit("Ton article est dans ton onglet Blog, en brouillon.")]]);
+      expect(c.faites.filter((x) => x.erreur)).toEqual([]);
+      const art = () => one<{ id: string; title: string; status: string; body_html: string; verdict: string | null }>("SELECT a.*,(SELECT verdict FROM quality_checks WHERE candidate_id='blog:'||a.id) verdict FROM blog_articles a WHERE project_id=?", pid)!;
+      expect(art()).toMatchObject({ title: "Aménager un coin lecture dans un petit salon", status: "draft" });
+      expect(art().body_html).toContain("690 €");
+      const e = await dire("Il est bien, mets-le sur mon site", [[geste("outils_chercher", { mots: "montrer un article sur son site" })], [dit("Voilà."), geste("blog_enligne", { action: "montrer", articleId: art().id })]]);
+      if (process.env.PARCOURS) console.log(resultats(e.f).slice(0, 3000));
+      expect((await laCarte()).preview).toContain("Aménager un coin lecture dans un petit salon");
+      const d = await confirmer([[dit("Il est prêt : tu le vois sur l'aperçu de ton site.")]]);
+      if (process.env.PARCOURS) console.log(resultats(d.f, true).slice(0, 3000), art().status, art().verdict);
+    } finally { redacteur.json = null; }
+  }, 240_000);
+
   it("son prix change : sa fiche, son site et ses publications suivent, sur une seule carte", async () => {
     const pid = projetDuFil(cid)!, [produit] = listProducts(pid);
     const r = await dire("Finalement je le vends 720 €", [
@@ -342,16 +366,23 @@ describe("le parcours entier d'un client", async () => {
     void r;
     const carte = await laCarte(), uneImage = "« Alcôve terracotta, 690 € »";
     // La carte montre chaque phrase, et dit franchement ce qu'elle ne peut pas changer d'un clic : l'image qui porte l'ancien prix.
-    expect(carte.items.map((x: any) => x.module)).toEqual(["catalogue", "site", "publications", "publicités", ""]);
+    expect(carte.items.map((x: any) => x.module).sort()).toEqual(["", "blog", "catalogue", "publications", "publicités", "site"]);
     expect(carte.items.at(-1).detail).toMatch(/L'ancien reste dessiné dans une image : « Un fauteuil qui te garde au chaud »\. Elle se corrige juste après, à un prix dit avant\./);
     const c = await confirmer([[dit("C'est fait : 720 € sur ta fiche, ton site et ta publication. Son image porte encore l'ancien prix : je la corrige ?")]]);
     expect(c.faites.filter((x) => x.erreur)).toEqual([]);
     expect(listProducts(pid)[0].data.price).toBe(72_000);
     // Sa campagne prête suit aussi, et le reste : le texte à coller chez la régie annonce le vrai prix.
     expect(one<any>("SELECT status,plan FROM campaigns WHERE project_id=?", pid)).toMatchObject({ status: "ready", plan: expect.stringMatching(/Alcôve, 720 €\./) });
+    expect(one<any>("SELECT status,body_html FROM blog_articles WHERE project_id=?", pid)).toMatchObject({ status: "ready", body_html: expect.stringMatching(/proposé à 720 €\./) });
     const post = () => one<any>("SELECT id,title,caption,status,media,json_extract(brief,'$.editorial') blocs FROM posts WHERE project_id=? AND title LIKE 'Un fauteuil%'", pid)!;
     expect(post().caption).toContain("720 €");
     expect(all<any>("SELECT caption FROM posts WHERE project_id=?", pid).map((x) => x.caption).join(" ")).not.toContain("690");
+    // Ce que lisent les rédacteurs et SINA : le nouveau prix partout, l'ancien nulle part, et aucune donnée interne.
+    const { brainContext } = await import("@/lib/ai/context"), { strategyContext } = await import("@/lib/marketing-strategy"), { loadProject } = await import("@/lib/projects"), { clientFacts } = await import("@/lib/syna-agent/brand-routes");
+    const lus = await fr(() => ({ blog: brainContext(loadProject(pid), "blog"), publicite: brainContext(loadProject(pid), "advertising"), social: brainContext(loadProject(pid), "social"), angle: strategyContext(pid), fiche: clientFacts(j()) }));
+    for (const [k, v] of Object.entries(lus)) { expect(v, k).not.toMatch(/690/); expect(v, k).not.toMatch(/syna\.|nameWhy|"base":/); }
+    if (process.env.PARCOURS) for (const [k, v] of Object.entries(lus)) console.log(`CE QUE LIT ${k}\n${v}`);
+    expect(lus.fiche).toContain("Prix : 720 €");
     // Tant que son image ment sur le prix, elle n'est pas « validée » ; et SINA sait quoi corriger, mot pour mot.
     expect(post().status).toBe("review");
     const [image] = JSON.parse(post().media), lu = JSON.stringify(c.f.appels[0].messages.at(-1));

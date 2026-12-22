@@ -20,6 +20,7 @@ import { gateSave } from "../quality/store";
 import { mentionsPerson, peopleAllowedFor, queriesFor } from "../people-policy";
 import { tmpDir } from "../storage";
 import { execTool } from "../exec-tool";
+import { ceQuIlVend } from "../faits-du-projet";
 import { downloadStockVideo, emptyVideoReport, searchStockVideos, stockVideoCredit, type StockVideo, type StockVideoReport, type VideoQuery } from "./photos";
 import { rankStock, tradeStock } from "./trade-queries";
 import { citesTyped, silhouetteOnly, typedQueries, typedWords } from "./typed-search";
@@ -194,7 +195,7 @@ export async function findStockClip(ictx: Ictx, p: Project, r: StockClipRequest,
   const found = [...asked, ...onTrade];
   diag.offTopic += Math.max(0, raw.length - found.length);
   const trade = [p.product.category, p.product.name].filter(Boolean)[0] ?? "";
-  const subject = services ? `${trade} — ${r.topic}` : C(`univers du produit « ${p.product.name} » (${p.product.category ?? ""}) — ${r.topic} ; sans le produit lui-même`, `world of the product "${p.product.name}" (${p.product.category ?? ""}) — ${r.topic}; without the product itself`);
+  const subject = services ? `${trade} — ${r.topic}` : C(`univers du produit « ${ceQuIlVend(p)} » (${p.product.category ?? ""}) — ${r.topic} ; sans le produit lui-même`, `world of the product "${ceQuIlVend(p)}" (${p.product.category ?? ""}) — ${r.topic}; without the product itself`);
   const { checkAmbiance } = await import("../engine/service-media");
   for (const v of clipOrder(found, r.durationS).slice(0, 3)) {
     try {

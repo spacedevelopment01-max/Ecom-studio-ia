@@ -32,6 +32,7 @@ import { generateServiceImageSet, generateServiceSingleImage, isServices, type S
 import { finalImagePrompt, photoLine, photoLineInput, scenePromptFromLine, type PhotoLine } from "./photo-line";
 import type { CreativeLook } from "../media/creative-html";
 import type { AdVariant } from "../ads-v2/art";
+import { faitsConfirmes, nomDeLOffre, prixDeLOffre } from "../faits-du-projet";
 import type { SceneLook } from "../media/compose";
 
 /** Ligne photographique de la marque (piste créative choisie, secteur, cible) : toutes les images en découlent. */
@@ -440,13 +441,13 @@ export type PhotoConcept = { key: string; angle: { fr: string; en: string }; hea
  * Les textes viennent uniquement du projet ; un prix non confirmé n'est jamais affiché.
  */
 export function photoSetPlan(project: Project, opts: ImageSetOptions = {}, photoCount = 1): PhotoConcept[] {
-  const name = project.product.name || project.brand?.name || project.name;
+  const name = nomDeLOffre(project) || project.brand?.name || project.name;
   const tagline = project.brand?.tagline?.trim() || "";
   const category = project.product.category?.trim() || null;
-  const pr = project.product.price;
-  const price = pr?.status === "confirmed" && pr.amount != null ? `${(pr.amount / 100).toFixed(2).replace(".", C(",", ".")).replace(/[.,]00$/, "")} ${pr.currency === "EUR" ? "€" : pr.currency}` : null;
+  const centimes = prixDeLOffre(project), devise = project.product.price?.currency;
+  const price = centimes == null ? null : `${(centimes / 100).toFixed(2).replace(".", C(",", ".")).replace(/[.,]00$/, "")} ${!devise || devise === "EUR" ? "€" : devise}`;
   // Atouts confirmés (valeurs des faits du projet, une idée par atout) : la rangée d'atouts des modèles « signature ».
-  const feats = [...new Set(project.product.facts.filter((f) => f.status === "confirmed" && f.key !== "price" && f.value?.trim()).flatMap((f) => f.value.split(/\s*[,;•·]\s*/)).map((v) => v.trim().replace(/\.$/, "")).filter((v) => v.length >= 3 && v.length <= 28).map((v) => v[0].toUpperCase() + v.slice(1)))].slice(0, 3);
+  const feats = [...new Set(faitsConfirmes(project).filter((f) => f.key !== "price").flatMap((f) => f.value.split(/\s*[,;•·]\s*/)).map((v) => v.trim().replace(/\.$/, "")).filter((v) => v.length >= 3 && v.length <= 28).map((v) => v[0].toUpperCase() + v.slice(1)))].slice(0, 3);
   const social = opts.social !== false && !opts.localOnly;
   const offer: PhotoFormat[] = [
     ...(social ? [
@@ -467,17 +468,18 @@ export function confirmedFacts(p: Project): string[] {
   const out: string[] = [];
   const cat = (p.product as any).category as string | undefined;
   if (cat && cat.length <= 24) out.push(cat);
-  for (const f of p.product.facts) {
+  for (const f of [...p.product.facts.filter((x) => x.status !== "confirmed"), ...faitsConfirmes(p)]) {
     if (f.status === "unknown" || !f.value || f.key === "price") continue;
     const v = f.value.replace(/\.$/, "").trim();
     if (v.length <= 28) out.push(v);
   }
   for (const v of p.product.variants ?? []) if (v.values.length > 1) out.push(C(`${v.values.length} ${v.name.toLowerCase()}${/[sx]$/.test(v.name) ? "" : "s"} au choix`, `${v.values.length} ${v.name.toLowerCase()}${/s$/i.test(v.name) ? "" : "s"} available`));
   // Peu d'informations confirmées : le nom du produit sert de repère (jamais d'argument inventé).
-  if (out.length < 2 && p.product.name) {
+  const nom = nomDeLOffre(p);
+  if (out.length < 2 && nom) {
     // Nom long : les premiers mots, sans couper un mot.
     let short = "";
-    for (const w of p.product.name.split(/\s+/)) if ((short + " " + w).trim().length <= 26) short = (short + " " + w).trim(); else break;
+    for (const w of nom.split(/\s+/)) if ((short + " " + w).trim().length <= 26) short = (short + " " + w).trim(); else break;
     if (short) out.unshift(short.replace(C(/\s+(à|de|du|des|et|en|pour|avec)$/i, /\s+(a|an|the|of|and|in|for|with|to)$/i), ""));
   }
   return [...new Set(out)].slice(0, 3);
@@ -485,7 +487,7 @@ export function confirmedFacts(p: Project): string[] {
 
 /** Mot court pour le filigrane : dernier mot distinctif du nom (saveur, modèle), sinon la marque. */
 function keywordFor(p: Project): string {
-  const all = (p.product.name || "").split(/\s+/).filter(Boolean);
+  const all = nomDeLOffre(p).split(/\s+/).filter(Boolean);
   // Nom court (« Thé glacé Pêche ») : son dernier mot ; nom descriptif long : la marque.
   const last = all.at(-1) ?? "";
   return all.length <= 3 && last.length >= 3 && last.length <= 10 ? last : p.brand?.name ?? last;

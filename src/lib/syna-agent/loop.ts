@@ -91,6 +91,7 @@ import { cerveauChoisi, cerveauNatif } from "./cerveau/reglage";
 import { ceQuElleFait, resultatALEcran } from "./cerveau/ecran";
 import { enDirect } from "./cerveau/direct";
 import { SINA_IMAGE_JOB } from "./cerveau/images-demandees";
+import { mettreLaFicheAJour } from "./fiche-a-jour";
 import { garderUneVue } from "./cerveau/fil";
 import { imageDuProjet } from "./cerveau/regards";
 import { messagesDuFil } from "../suivi/messages";
@@ -394,6 +395,8 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
     updateRun(r.id, { status: json<string[]>(r.waiting_jobs, []).length ? "waiting_jobs" : "running", error: null });
     tctx = toolContext(user, r);
     if (natif) tctx.natif = true;
+    // Un prix ou un nom changé depuis (par elle ou dans un onglet) : ses réponses de départ et ses notes disent la valeur d'aujourd'hui.
+    suivreSaFiche(r);
   } catch (e) {
     const msg = messageDeLArret(e, r);
     addMessage(r.conversation_id, "event", { kind: "error", message: clip(msg, 500) }, r.id);
@@ -453,7 +456,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         // Les noms de la marque comparés à rien sur le web (26 novembre 2026) : jamais dits « vérifiés », et SINA le dit au client.
         ...waited.map((jid) => { const j = getJob(jid); if (j?.type !== SINA_BRAND_JOB || j.status !== "done") return ""; const res = json<{ aDireAuClient?: unknown } | null>(j.result, null); return typeof res?.aDireAuClient === "string" ? `Ces noms ne sont pas vérifiés : ne dis jamais qu'ils sont vérifiés ni libres. Quand tu les lui montres, dis-lui, mot pour mot : « ${res.aDireAuClient} »` : ""; }),
       ].filter(Boolean).join(" ");
-      addMessage(r.conversation_id, "tool", { key: `jobs:${r.step}`, tool: "jobs.wait", ok: results.every((x) => x.status === "done"), summary: failedSpent.length ? L(`Tâche terminée, avec un échec. Coût réellement dépensé par la tâche en échec : ${failedSpent.map((x) => x.coutReel).join(", ")}.`, "Finished with a failure.") : L("Tâche terminée : je relis le résultat.", "Task finished: reading the result."), ...(conseils ? { hint: conseils } : {}), ...(aPresenter.length ? { aPresenter } : {}), data: compteRendu ? { taches: results, compteRenduDuSite: compteRendu } : results }, r.id);
+      addMessage(r.conversation_id, "tool", { key: `jobs:${r.step}`, tool: "jobs.wait", ok: results.every((x) => x.status === "done"), summary: failedSpent.length ? L(`Tâche terminée, avec un échec. Coût réellement dépensé par la tâche en échec : ${failedSpent.map((x) => x.coutReel).join(", ")}.`, "Finished with a failure.") : results.some((x) => x.status !== "done") ? L("La tâche s'est arrêtée avant la fin, et n'a rien coûté.", "The task stopped before the end, and cost nothing.") : L("Tâche terminée : je relis le résultat.", "Task finished: reading the result."), ...(conseils ? { hint: conseils } : {}), ...(aPresenter.length ? { aPresenter } : {}), data: compteRendu ? { taches: results, compteRenduDuSite: compteRendu } : results }, r.id);
       updateRun(r.id, { waiting_jobs: "[]" });
       // L'accueil dessiné (ou codé) est prêt : le Studio joint lui-même au fil ce que rend site.dessin.voir (gratuit : les
       // dessins affichés au client, leurs données, la consigne), comme si SINA l'avait demandé. Second essai réel de Havane
@@ -766,7 +769,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
       // Un accord de dépense supplémentaire ne peut pas lever le plafond du projet.
       const delivered = journeyOf(r!.conversation_id).delivery;
       const message = delivered
-        ? L("Ton thème est prêt. Tu peux le télécharger dans le panneau du projet.", "Your theme is ready in the project panel.")
+        ? L("Ton site est prêt : il t'attend dans l'onglet de ton site.", "Your site is ready: it's waiting in your website tab.")
         : e.message;
       addMessage(r!.conversation_id, "assistant", { message, actions: [], done: true }, r!.id);
       updateRun(runId, { status: "done" });
@@ -920,8 +923,10 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
   }
   return recordResult(t,args,key,r,res,!!locked,ctx.toolUseId,ctx.carte);
 }
-/** Après une écriture groupée : ses visuels se refont (`apres`), et la preuve déjà au fil dit le résultat complet. */
+const suivreSaFiche = (r: SynaRun): void => { if (r.project_id) try { mettreLaFicheAJour(r.project_id); } catch (e) { logError("sina:fiche", e, { userId: r.user_id, projectId: r.project_id }); } };
+/** Après une écriture groupée : sa fiche suit, ses visuels se refont (`apres`), et la preuve déjà au fil dit le résultat complet. */
 async function completer(t: AgentTool, args: unknown, ctx: ToolContext, key: string, r: SynaRun, saved: ToolResult): Promise<ToolResult> {
+  if (saved.ok) suivreSaFiche(r);
   if (!t.apres || !saved.ok) return saved;
   try {
     const plus = await t.apres(ctx, args, saved);
@@ -935,6 +940,7 @@ function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResu
   // Après une validation réussie et confirmée par le parcours relu, le Studio pose le verrou lui-même.
   if (!locked) { try { apresValidation(r.conversation_id, t.name, res); } catch { /* registre illisible : rien n'est verrouillé */ } }
   if (res.changes?.length) recordChanges(r.conversation_id, r.id, t.name, res.changes);
+  if (res.ok && t.kind !== "read") suivreSaFiche(r);
   if (r.project_id && res.ok && res.changes?.length) {
     try {
       const hint = noteImpact(r.project_id, r.conversation_id, t.name, res);

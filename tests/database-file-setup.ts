@@ -5,6 +5,9 @@ import path from 'node:path';
 import os from 'node:os';
 import {afterAll} from 'vitest';
 
+// Aucun essai ne dépense : le relais du conteneur, où des accès payants peuvent être branchés, leur est fermé. Un essai du relais pose le sien.
+for(const k of ['HTTPS_PROXY','https_proxy','HTTP_PROXY','http_proxy','ALL_PROXY','all_proxy','NODE_USE_ENV_PROXY'])delete process.env[k];
+
 const root=process.env.DATA_DIR;
 if(!root||path.dirname(path.resolve(root))!==path.resolve(os.tmpdir())||!path.basename(root).startsWith('ecs-test-'))throw new Error('Only an isolated test root may be used');
 const dir=fs.mkdtempSync(path.join(root,'case-'));

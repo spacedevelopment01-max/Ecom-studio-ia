@@ -34,6 +34,7 @@ import { llmJson, type LlmImage } from "./llm";
 import { charter, DIRECTION_LIST, FONT_LIST, globalSettingsCatalog, placeholder, sectionCatalog, systemPrompts } from "./prompts";
 import { contentLang, L } from "../i18n-server";
 import { JobCancelled, JobPaused, UserFacingError } from "../jobs";
+import { faitsConfirmes, motsDuClient } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { NO_PEOPLE_EN, peopleAllowed, peopleAllowedFor, personCheckFr } from "../people-policy";
 import { BRIEF_MIN_SCORE, critiqueImageBrief, finalImagePrompt, photoLineText, scenePromptFromLine, type BriefReview, type PhotoLine } from "../engine/photo-line";
@@ -407,9 +408,10 @@ const FAIT_MAIN = /(?:fait|fabriqu|cousu|façonn|tiss|mont|assembl|réalis|taill
 export function lintClaims(content: unknown, p: Project, extra: { facts?: (string | null | undefined)[]; prices?: number[]; /** Ce que le client ne veut pas montrer (ses faits à montrer, 27 novembre 2026) : jamais écrit. */ interdits?: string[];
   /** Les limites de la stratégie choisie, contrôlées par le code (angles-v2/communication.ts) : chiffres de l'étude non confirmés, scènes jouées non annoncées. */
   limites?: (texte: string) => { term: string; label: string }[] } = {}): { path: string; term: string; label: string }[] {
-  const allowed = p.product.facts
-    .filter((f) => f.status === "confirmed")
+  const allowed = faitsConfirmes(p)
     .map((f) => `${f.label} ${f.value}`)
+    // Ce qu'il a dit à SINA et ce que disent ses fiches : ses mots, pas une promesse inventée.
+    .concat(motsDuClient(p))
     .concat(p.product.questions.filter((q) => q.answer).map((q) => q.answer!))
     // Entreprise de services : prestations, tarifs, durées, zone et horaires saisis par le client.
     .concat(p.business === "services" ? [...(p.services?.services ?? []).map((x) => `${x.name} ${x.description ?? ""} ${x.price ?? ""} ${x.duration ?? ""}`), p.services?.area ?? "", p.services?.hours ?? "", p.services?.address ?? ""] : [])

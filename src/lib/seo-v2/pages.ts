@@ -41,7 +41,8 @@ export function plannedPages(p: Project): PageRef[] {
     p.services.services.forEach((s, i) => { if (s.name.trim()) planned.push({ key: `service:${s.key || `legacy-${i}`}`, aliases: [...new Set([s.name, ...(s.contentAliases ?? [])].map((n) => key("service", n)))], title: s.name.trim(), url: null, kind: "service", status: "planned" }); });
     if (p.services.area?.trim()) planned.push({ key: "local:zone", title: p.services.area.trim(), url: null, kind: "local", status: "planned" });
   } else {
-    planned.push({ key: "product:main", aliases: [...new Set([p.product.name || p.name, ...(p.product.contentAliases ?? [])].map((n) => key("product", n)))], title: p.product.name || p.name, url: null, kind: "product", status: "planned" });
+    // Tout est au catalogue : aucune page prévue au nom de la marque pour un produit qui n'existe pas.
+    if (p.product.name?.trim() || !p.catalog.length) planned.push({ key: "product:main", aliases: [...new Set([p.product.name || p.name, ...(p.product.contentAliases ?? [])].map((n) => key("product", n)))], title: p.product.name || p.name, url: null, kind: "product", status: "planned" });
     if (p.catalog.length) {
       for (const c of p.catalog) planned.push({ key: `product:catalog:${c.key}`, aliases: [...new Set([c.name, ...(c.contentAliases ?? [])].map((n) => key("product", n)))], title: c.name, url: null, kind: "product", status: "planned" });
       for (const cat of [...new Set(p.catalog.map((c) => c.category.trim()).filter(Boolean))]) planned.push({ key: key("collection", cat), title: cat, url: null, kind: "collection", status: "planned" });

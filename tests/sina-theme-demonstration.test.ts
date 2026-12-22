@@ -294,7 +294,8 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
     expect(x.problems.filter((q) => q.level === "bloquant").map((q) => q.text)).toEqual([]);
     expect(validateSpec(x.spec)).toEqual([]);
     const all = Object.values(x.spec.customSections).map((c) => c.liquid).join("\n");
-    expect(all).toMatch(/\{%- form 'contact' -%\}[^]*name="contact\[La prestation\]"[^]*name="contact\[La ville\]"/);
+    // Hébergé par le Studio : ses champs disent ce qu'ils demandent, la boîte des demandes les lit.
+    expect(all).toMatch(/\{%- form 'contact' -%\}[^]*name="contact\[prestation\]"[^]*name="contact\[ville\]"/);
     expect(all).toContain('href="tel:0465710012"');
     await shoot("electricien", m.html, ELECTRICIEN.pages.map((pg) => pg.key));
   }, 600_000);

@@ -122,6 +122,7 @@ function Fiche({ data, open }: { data: DashboardData; open: boolean }) {
     { genre: "fait", title: t("Ce que tu nous as dit", "What you told us") },
     { genre: "aime", title: t("Ce que tu aimes", "What you like") },
     { genre: "refuse", title: t("Ce que tu refuses", "What you refuse") },
+    { genre: "prive", title: t("Entre SINA et toi : jamais écrit dans tes textes", "Between SINA and you: never written in your copy") },
   ] as const;
   return (
     <details className="group mt-2 rounded-2xl border border-line bg-card" open={open} data-dashboard-fiche>

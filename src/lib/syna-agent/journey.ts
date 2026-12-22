@@ -143,6 +143,8 @@ export type Journey = {
   /** Création guidée du brief au site privé. Les étapes de communication restent facultatives. */
   siteFirst?: boolean;
   delivery?: { versionId: string; runId: string; at: number; sorted: number };
+  /** Le dernier changement (prix, nom, coordonnée) que ses réponses ont suivi (`fiche-a-jour.ts`). */
+  ficheLe?: number;
   siteReviewPending?: string;
   version: 1;
   /** Le début du fil relu par SINA, et l'étape où il a été fixé (il ne bouge qu'au changement d'étape). */
@@ -501,7 +503,7 @@ function lignesDuParcours(j: Journey, o: { identityCount?: number; /** Les notes
     if (o.fiche) lines.push("Tout ce qu'il a déjà dit est dans sa fiche, ci-dessous : ne lui redemande rien de ce qui y est.");
     else {
       lines.push(`Ce que tu sais déjà : ${filled.join(" ; ") || "rien encore"}.`);
-      if (o.notes?.length) lines.push(`Tes notes (autres faits qu'il a donnés) : ${o.notes.map((n) => `${n.sujet} : « ${n.value.slice(0, 300)} »${n.genre === "refuse" || n.genre === "aime" ? ` (${n.genre === "refuse" ? "refus" : "goût"}, ${n.portee ?? "tout"})` : ""}`).join(" ; ")}.`);
+      if (o.notes?.length) lines.push(`Tes notes (autres faits qu'il a donnés) : ${o.notes.map((n) => `${n.sujet} : « ${n.value.slice(0, 300)} »${n.genre === "refuse" || n.genre === "aime" ? ` (${n.genre === "refuse" ? "refus" : "goût"}, ${n.portee ?? "tout"})` : n.genre === "prive" ? " (entre vous)" : ""}`).join(" ; ")}.`);
     }
     lines.push(`Mode : ${j.mode}${j.keep.length ? ` ; à garder tel quel : ${j.keep.join(", ")}` : ""}.`);
     if (j.imported.length) lines.push(`Existant lu : ${j.imported.map((s) => `${s.url} (nom « ${s.name ?? "?"} », slogan « ${s.tagline ?? "?"} », logo ${s.logoSrc ? "trouvé" : "non trouvé"}, couleurs ${s.colors?.join(" ") ?? "?"}, polices ${s.fonts?.join(", ") ?? "?"}${s.warnings?.length ? `, limites : ${s.warnings.slice(0, 3).join(" / ")}` : ""})`).join(" ; ")}.`);

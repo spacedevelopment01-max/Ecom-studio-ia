@@ -62,6 +62,7 @@ import { LOOK_CAP_MICRO, LOOK_PAGES_MAX, LOOK_TYPICAL_MICRO } from "./looks";
 import { DEFAULT_TENUE, TenueRetoucheSchema, constructionsOf, isTenueSection, sansArche, tenueSection, validConstruction } from "./tenue";
 import { ecartVariete, estVariete, fitVarietePieces, fitVarieteSites, METIER_COMPARES, SITES_COMPARES, varieteSitesBrief, varieteSitesGaps, type SiteVu } from "./variete-sites";
 import { llmJson, plafondDuPremierAppel, routeLlm, type LlmCall } from "../../ai/llm";
+import { sansNomDExemple } from "./noms-exemple";
 import { FX_SAFETY, requirePrice, usdToEur } from "../../ai/config";
 import { EUR } from "../../billing";
 import { getJsonSetting } from "../../settings";
@@ -98,7 +99,7 @@ export function themeCard(projectId: string, t: CustomTheme) {
     pages: t.pages.map((p) => ({ key: p.key, label: p.label, sections: p.sections.map((s) => ({ ...desc(s.uid, s.id), textesClient: !!s.clientTexts, retouchee: !!(s.html || s.css) })) })),
     aRevoir: checkCustomTheme(t).map((x) => `${x.level} : ${x.text}`),
     // Photos d'exemple encore à remplacer (essai du 9 novembre : SINA les devinait au nom des fichiers, à tort).
-    photosExemple: photoSlots(t).slice(0, 60).map((x) => `${x.place} › ${x.section} › ${x.file}`),
+    photosExemple: photoSlots(t).slice(0, 60).map((x) => `${x.place} › ${x.section}`),
   };
 }
 const ref = (r: string) => {
@@ -1039,7 +1040,7 @@ const readTool: AgentTool<{ uid: string }> = {
     // Coordonnées déjà enregistrées : jamais redemandées au client (essai Heure Dorée : l'adresse était redemandée).
     const co = (() => { try { return companyOf(p.id); } catch { return {}; } })() as Record<string, string | undefined>;
     const coordonnees = Object.fromEntries(["legalName", "address", "email", "phone"].filter((k) => co[k]).map((k) => [k, co[k]]));
-    return { ok: true, summary: L(`Section « ${l?.title} » (${x.place}) lue.`, "Section read."), data: { uid: a.uid, titre: l?.title, role: l?.role, place: x.place, fait: l?.does, textesClient: !!x.s.clientTexts, ...(Object.keys(coordonnees).length ? { coordonneesEnregistrees: coordonnees } : {}), css: x.s.css ?? "", html: html.length > 30000 ? html.slice(0, 30000) + "…[coupé]" : html } };
+    return { ok: true, summary: L(`Section « ${l?.title} » (${x.place}) lue.`, "Section read."), data: { uid: a.uid, titre: l?.title, role: l?.role, place: x.place, fait: l?.does, textesClient: !!x.s.clientTexts, ...(Object.keys(coordonnees).length ? { coordonneesEnregistrees: coordonnees } : {}), css: x.s.css ?? "", html: sansNomDExemple(html.length > 30000 ? html.slice(0, 30000) + "…[coupé]" : html).texte } };
   },
 };
 
@@ -1119,6 +1120,7 @@ const editTool: AgentTool<EditArgs> = {
     if (!x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
     try {
       let html = sectionHtml(x.s);
+      a = sansNomDExemple(html).rendre(a);
       const done: string[] = [];
       for (const e of a.edits ?? []) {
         assertSafeHtml(e.replace);
@@ -1135,7 +1137,7 @@ const editTool: AgentTool<EditArgs> = {
         const m = a.image.find.includes("/") && html.includes(a.image.find) ? [a.image.find] : html.match(new RegExp(`(?:photos/)?${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
         if (!m) throw new Error(`photo « ${a.image.find} » absente du HTML de la section (photo posée par un script : modifie la donnée du script avec edits)`);
         html = html.split(m[0]).join(assetUrl({ id: asset.id }));
-        done.push(`photo ${file} remplacée par ${asset.name}`);
+        done.push(`photo remplacée par ${asset.name}`);
       }
       if (html !== sectionHtml(x.s)) { if (riskCount(html) > riskCount(sectionHtml(x.s))) throw new Error("modification refusée : elle ajouterait du code à la section (script, attribut d'événement ou lien javascript:)"); x.s.html = html; }
       let css = x.s.css ?? "";
@@ -1158,7 +1160,7 @@ export const customPhotoDeps: { make?: (prompt: string, refs: { product: Buffer 
 export function refusDeLaPhoto(ctx: ToolContext, a: { uid: string; find: string }): ToolResult | null {
   const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null;
   if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
-  const file = a.find.replace(/^.*\//, "");
+  const file = sansNomDExemple(sectionHtml(x.s)).rendre(a.find).replace(/^.*\//, "");
   if (!sectionHtml(x.s).includes(file)) return { ok: false, summary: L(`Photo « ${a.find} » absente de la section : rien n'est créé ni payé.`, "Photo not in section."), internal: true };
   const authentic = authenticSection(x.s.id, p.business === "services" ? "services" : "products");
   if (authentic) return { ok: false, summary: L(`Cette photo montre ${authentic} : je ne peux pas l'inventer. Seule ta vraie photo va là (envoie-la avec le trombone 📎) ; rien n'est créé ni payé.`, "This photo cannot be invented."), hint: "Dis-le au client ; quand il envoie sa photo, pose-la avec custom.edit (image : { find, assetId })." };
@@ -1180,6 +1182,7 @@ const photoTool: AgentTool<PhotoArgs> = {
     const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null, refus = refusDeLaPhoto(ctx, a);
     if (refus) return refus;
     if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
+    a = sansNomDExemple(sectionHtml(x.s)).rendre(a);
     const file = a.find.replace(/^.*\//, "");
     const refs = a.product ? imageReferences(p) : { product: null, logo: null, problem: null };
     const fam = loadFamilyChoice(p.id), people = peopleAllowed(p.id), fu = siteArtUniverse(fam, { people });
@@ -1296,7 +1299,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
     const journey = journeyOf(ctx.conversationId);
     if (journey.delivery && t.chosen) {
       const d = journey.delivery;
-      return { ok: true, summary: p.business === "services" ? L("Ton site est déjà validé.", "Your site is already approved.") : L("Ton thème est déjà prêt à télécharger.", "Your theme is already available."),
+      return { ok: true, summary: p.business === "services" ? L("Ton site est déjà validé.", "Your site is already approved.") : L("Ton site est déjà validé, prêt à partir dans ta boutique.", "Your site is already approved, ready for your store."),
         data: { pret: true, versionId: d.versionId, sorted: d.sorted,
           export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` } };
     }
@@ -1305,7 +1308,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
     // Décision du propriétaire du 10 novembre 2026 : aucune image ne reste vide ni avec la photo de démonstration.
     const left = photoSlots(t, photoSite(ctx)).filter((x) => x.kind !== "produit");
     if (left.length) return { ok: false, internal: true, summary: `Pas encore validé : il manque ${left.length} photo${left.length > 1 ? "s" : ""} d'exemple à remplacer sur son site (${[...new Set(left.map((x) => `${x.place} › ${x.section}`))].join(" ; ")}).`,
-      data: { photos: left.slice(0, 12).map((x) => ({ uid: x.uid, find: `photos/${x.file}`, partie: x.section, page: x.place })) },
+      data: { photos: left.slice(0, 12).map((x) => ({ uid: x.uid, find: sansNomDExemple(`photos/${x.file}`).texte, partie: x.section, page: x.place })) },
       hint: "Un cadre vide tient sa place pour l'instant. Propose-lui, simplement : une photo créée pour cet endroit (custom.photo avec cet uid et ce find, sa carte donne le prix), une photo à lui, ou retirer cette partie (custom.structure, gratuit)." };
     if (journey.siteFirst && !journey.delivery) {
       if (journey.siteReviewPending || !journey.site || journey.steps[6]?.status !== "review") {
@@ -1326,7 +1329,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
           const d = recordDelivery(ctx.conversationId, p.id, ctx.user.id, ins.versionId, ctx.runId);
           return { ...selected,
             summary: p.business === "services" ? L("Ton site est validé, et tes fichiers sont rangés. Personne ne le voit encore : il part en ligne quand tu le décides.", "Your site is approved and your files are sorted. Nobody sees it yet: it goes online when you decide.")
-              : L("Ton thème est prêt à télécharger. Tes fichiers sont rangés. Le site reste privé.", "Your theme is ready to download. Files sorted. The site remains private."),
+              : L("Ton site est validé, prêt à partir dans ta boutique, et tes fichiers sont rangés. Personne ne le voit encore : il part quand tu le décides.", "Your site is approved, ready for your store, and your files are sorted. Nobody sees it yet: it goes out when you decide."),
             data: { ...selected.data, pret: true, versionId: d.versionId, sorted: d.sorted, aSavoir: ins.aSavoir,
               export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` },
             hint: p.business === "services" ? "La création est finie. Propose-lui la mise en ligne, que le Studio fait lui-même (site.enligne : voir dit s'il manque quelque chose, publier demande son accord). Ne parle ni de thème, ni de fichier à télécharger."
@@ -1365,7 +1368,7 @@ const installTool: AgentTool<{ sansLesManques?: boolean }> = {
     const p = project(ctx), t = loadCustomTheme(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
     const guided = journeyOf(ctx.conversationId);
-    if (guided.siteFirst && !guided.delivery) return { ok: false, summary: L("Valide le site vérifié avant de préparer le thème.", "Approve the reviewed website first.") };
+    if (guided.siteFirst && !guided.delivery) return { ok: false, summary: L("Valide d'abord ton site : il se prépare ensuite pour ta boutique.", "Approve your site first; it is then prepared for your store.") };
     if (!t.chosen) return { ok: false, summary: L("Le client n'a pas encore choisi son thème : la mise en boutique vient après son choix (custom.choose, quand il dit que le thème lui plaît).", "Theme not chosen yet."), hint: "Ne choisis jamais à sa place." };
     let r: ReturnType<typeof installCustomTheme>;
     try { r = installCustomTheme(p.id, { dropMissing: a.sansLesManques }); } catch (e) { return { ok: false, summary: (e as Error).message, internal: true }; }

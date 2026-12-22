@@ -10,6 +10,7 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { serverFont } from "../ad-doc/server";
 import type { Layer, ShapeLayer, TextLayer } from "../ad-doc/types";
+import { faitsConfirmes, nomDeLOffre, prixDeLOffre } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { C } from "../i18n-server";
 import { songStyleFor } from "../media/song";
@@ -112,9 +113,8 @@ export function usable(text: string | null | undefined): text is string {
 
 /** Prix confirmé, en euros (montant stocké en centimes). */
 export function priceLabel(p: Project): string | null {
-  const pr = p.product.price;
-  if (pr.status !== "confirmed" || pr.amount == null) return null;
-  return `${(pr.amount / 100).toFixed(2).replace(".", ",").replace(",00", "")} ${pr.currency === "EUR" ? "€" : pr.currency}`;
+  const centimes = prixDeLOffre(p), devise = p.product.price?.currency;
+  return centimes == null ? null : `${(centimes / 100).toFixed(2).replace(".", ",").replace(",00", "")} ${!devise || devise === "EUR" ? "€" : devise}`;
 }
 
 /** Ville principale d'une zone (« Mâcon et 30 km autour » → « Mâcon »). */
@@ -371,7 +371,7 @@ export function contactLines(p: Project): string[] {
 
 /** Points forts d'un produit : faits CONFIRMÉS (jamais déduits), courts. */
 export function productPoints(p: Project): string[] {
-  return (p.product.facts ?? []).filter((f) => f.status === "confirmed" && f.value?.trim()).map((f) => `${f.label}\u00A0: ${f.value}`.slice(0, 40)).slice(0, 3);
+  return faitsConfirmes(p).map((f) => `${f.label}\u00A0: ${f.value}`.slice(0, 40)).slice(0, 3);
 }
 
 /**
@@ -410,7 +410,7 @@ export function projectTexts(p: Project, x: { services: boolean; items: string[]
         ...summaryBits,
       ]
     : [
-        p.product.category ? `${p.product.name} · ${p.product.category}` : "",
+        p.product.category ? [nomDeLOffre(p), p.product.category].filter(Boolean).join(" · ") : "",
         usable(p.product.summary) ? p.product.summary : "",
         ...productPoints(p),
         x.price ? C(`Prix : ${x.price}`, `Price: ${x.price}`) : "",
@@ -528,7 +528,7 @@ export function dressPromo(clips: Clip[], shots: ShotPlan[], o: PromoInput): Cli
   const tagline = usable(p.brand?.tagline) ? headline(p.brand!.tagline, 7) : "";
   const price = services ? null : priceLabel(p);
   // Titres de l'ouverture : le métier et sa ville (services), le produit et sa catégorie (boutique).
-  const heroLines = services ? [p.product.category || o.brand, city ? C(`à ${city}`, `in ${city}`) : ""] : [p.product.name || o.brand, p.product.category || ""];
+  const heroLines = services ? [p.product.category || o.brand, city ? C(`à ${city}`, `in ${city}`) : ""] : [nomDeLOffre(p) || o.brand, p.product.category || ""];
   const heroSub = services ? items.slice(0, 2).join(" · ") : usable(p.brand?.positioning) ? headline(p.brand!.positioning, 10) : "";
   // Messages des plans suivants : uniquement des informations du projet (rien d'inventé), sans répétition.
   const pool = projectTexts(p, { services, items, longForm, tagline, area, city, price, cta: o.cta, brand: o.brand, shots });
@@ -584,10 +584,10 @@ export function dressPromo(clips: Clip[], shots: ShotPlan[], o: PromoInput): Cli
     const isVideo = source.kind === "video" || source.kind === "image";
     let overlays = c.overlays;
     if (c.part === "cta") {
-      const lines = services ? contactLines(p) : [price ? `${p.product.name} — ${price}` : p.product.name, o.brand].filter((x, i, a) => x && !a.slice(0, i).some((y) => y.toLowerCase().includes(x.toLowerCase())));
+      const lines = services ? contactLines(p) : [[nomDeLOffre(p), price].filter(Boolean).join(" — "), o.brand].filter((x, i, a) => x && !a.slice(0, i).some((y) => y.toLowerCase().includes(x.toLowerCase())));
       // Fin adaptée au métier : on invite à table un client de restaurant, on propose d'en parler à un client d'artisan.
       const hospitality = songStyleFor(p) === "bistro";
-      const title = services ? (hospitality ? C("À bientôt à table", "See you at the table") : C("Un projet ? Parlons-en.", "A project? Let's talk.")) : tagline || p.product.name;
+      const title = services ? (hospitality ? C("À bientôt à table", "See you at the table") : C("Un projet ? Parlons-en.", "A project? Let's talk.")) : tagline || nomDeLOffre(p) || o.brand;
       overlays = contactOverlay(o, title, lines, o.cta?.trim() || (services ? C("Contactez-nous", "Contact us") : C("Découvrir", "Discover")));
     } else if (!isVideo) overlays = c.overlays;
     else if (k === 0) overlays = heroOverlay(o, heroLines, heroSub, services ? tagline : "");

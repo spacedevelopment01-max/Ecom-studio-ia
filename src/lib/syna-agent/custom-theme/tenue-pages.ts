@@ -53,7 +53,7 @@ export const PAGES_SECTIONS: TenueSection[] = [
   }),
   sec({
     id: "tn-questions-rubriques", title: "Questions par rubriques", kind: "Page · questions fréquentes", role: "aide", group: "pages",
-    does: "La page des questions fréquentes quand il y en a beaucoup : les questions rangées par sujet (la commande, la livraison, les retours…), chaque sujet avec son titre et ses volets, puis « Encore une question ? » et le chemin vers le contact. Trois sujets au moins, deux questions par sujet ; une réponse que le dossier ne donne pas s'écrit « [À compléter] ». Pour quelques questions seulement, prendre « Questions en volets ».",
+    does: "La page des questions fréquentes quand il y en a beaucoup : les questions rangées par sujet (la commande, la livraison, les retours pour une boutique ; la prestation, le rendez-vous ou le devis, le règlement pour un métier de services, et plus rien alors de la commande ni du colis), chaque sujet avec son titre et ses volets, puis « Encore une question ? » et le chemin vers le contact. Trois sujets au moins, deux questions par sujet ; une réponse que le dossier ne donne pas s'écrit « [À compléter] ». Pour quelques questions seulement, prendre « Questions en volets ».",
     anim: "Les volets s'ouvrent au toucher.",
     constructions: [
       { key: "empilees", label: "les rubriques l'une sous l'autre : un numéro, le nom du sujet, ses questions séparées par des filets (le nom du sujet à gauche sur grand écran)" },

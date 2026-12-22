@@ -12,9 +12,9 @@ import { approvalValid, type PostRowV2 } from "../../social-v2/approval";
 import { approve, editPostV2 } from "../../social-v2/engine";
 import { annoncesLibres } from "../../campaigns/reunir";
 import { strategyContentVisible } from "../../marketing-strategy/visibility";
-import { allSections, loadCustomTheme, sectionHtml } from "../custom-theme/theme";
+import { loadCustomTheme } from "../custom-theme/theme";
 import { saved } from "../custom-theme/tools";
-import { textesDeCampagne, appliquerHtml, ecrireReglage, reglageDuTheme, reglagesDuTheme, regleDuFait, type EditDePartout, type Extrait } from "../partout";
+import { textesDeCampagne, vuesDuSite, ecrireReglage, reglageDuTheme, reglagesDuTheme, regleDuFait, type EditDePartout, type Extrait } from "../partout";
 import type { ToolContext } from "../types";
 import { networkLabel } from "../calendar";
 import { change, hash, requireThat, type Restore, type Target } from "./core";
@@ -100,16 +100,16 @@ export function partoutTarget(ctx: ToolContext, p: Project, e: EditDePartout, re
       });
     }
     case "texte_site": {
-      const vues = () => { const t = loadCustomTheme(p.id); requireThat(t, L("Le site a changé.", "The site changed.")); return { t, liste: allSections(t).filter((x) => e.uids.includes(x.s.uid)) }; };
-      const read = () => { const { t, liste } = vues(); requireThat(liste.length === e.uids.length, L("Une section du site n'existe plus.", "A site section no longer exists.")); return { value: Object.fromEntries(liste.map((x) => [x.s.uid, sectionHtml(x.s)])), guard: t.rev }; };
-      const { liste } = vues(), regle = regleDuFait(p, e.fait), pages = [...new Set(liste.map((x) => x.page?.label ?? L("toutes les pages", "all pages")))];
+      const vues = () => { const t = loadCustomTheme(p.id); requireThat(t, L("Le site a changé.", "The site changed.")); return { t, liste: vuesDuSite(t).filter((x) => e.uids.includes(x.uid)) }; };
+      const read = () => { const { t, liste } = vues(); requireThat(liste.length === e.uids.length, L("Une section du site n'existe plus.", "A site section no longer exists.")); return { value: Object.fromEntries(liste.map((x) => [x.uid, x.texte])), guard: t.rev }; };
+      const { liste } = vues(), regle = regleDuFait(p, e.fait), pages = [...new Set(liste.map((x) => x.page ?? L("toutes les pages", "all pages")))];
       return change<Record<string, string>>({
         key: "site:textes", source: "custom.edit", module: "site", label: pages.join(", ").slice(0, 160), before: read().value, restore, read,
-        next: () => Object.fromEntries(liste.map((x) => [x.s.uid, appliquerHtml(sectionHtml(x.s), regle).texte])),
-        describe: (a, b) => (restore ? differences(a, b) : lignes(liste.flatMap((x) => appliquerHtml(sectionHtml(x.s), regle).extraits))),
+        next: () => Object.fromEntries(liste.map((x) => [x.uid, x.suivre(regle).texte])),
+        describe: (a, b) => (restore ? differences(a, b) : lignes(liste.flatMap((x) => x.suivre(regle).extraits))),
         write(v) {
           const { t, liste: xs } = vues();
-          for (const x of xs) x.s.html = v[x.s.uid];
+          for (const x of xs) x.poser(v[x.uid]);
           const r = saved(ctx, t, L("mis à jour partout", "updated everywhere"), { retouche: true });
           requireThat(r.ok, r.summary);
         },

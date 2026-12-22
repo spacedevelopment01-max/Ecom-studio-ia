@@ -48,15 +48,15 @@ export const PARTITIONS_SECTIONS: TenueSection[] = [
   }),
   sec({
     id: "tn-delais", title: "Les délais, étape par étape", kind: "Délais · accueil et page d'une prestation sur devis", role: "services", pour: "services",
-    does: "Les délais réels du client, étape par étape : le premier contact, la visite, le devis, le chantier. Elle répond à « sous quel délai ? » sans rien promettre de plus que ce que le client a dit. Une étape dont le délai manque s'en va ; sans aucun délai donné, la pièce ne s'affiche pas.",
-    data: "les délais donnés par le client (rappel, visite, devis, début et durée du chantier)",
+    does: "Les délais réels du client, étape par étape : le premier contact, la visite, le devis, le travail. Elle répond à « sous quel délai ? » sans rien promettre de plus que ce que le client a dit. Une étape dont le délai manque s'en va ; sans aucun délai donné, la pièce ne s'affiche pas.",
+    data: "les délais donnés par le client (rappel, visite, devis, début et durée du travail)",
     constructions: [
       { key: "lignes", label: "une ligne par étape entre deux filets : l'étape à gauche, son délai en grand à droite" },
       { key: "frise", label: "une frise : un point par étape sur un trait, en ligne sur grand écran, en colonne sur téléphone" },
       { key: "cartes", label: "une carte de couleur douce par étape, numérotée, le délai en très grand" },
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 520 },
-    html: `<section class="tn tn-delais"><h2>Les délais, étape par étape.</h2><p>Ce que tu peux noter dans ton agenda dès aujourd'hui.</p><ul class="tn-pt-etapes">${FAIT("Premier contact", "sous combien de temps tu rappelles", "Tu expliques ton besoin.")}${FAIT("Visite", "sous combien de temps tu viens voir", "On regarde les lieux ensemble.")}${FAIT("Devis", "sous combien de temps tu l'envoies", "Tu le reçois par écrit.")}${FAIT("Chantier", "quand il peut commencer, et combien de temps il dure", "Les travaux commencent.")}</ul></section>`,
+    html: `<section class="tn tn-delais"><h2>Les délais, étape par étape.</h2><p>Ce que tu peux noter dans ton agenda dès aujourd'hui.</p><ul class="tn-pt-etapes">${FAIT("Premier contact", "sous combien de temps tu rappelles", "Tu expliques ton besoin.")}${FAIT("Visite", "sous combien de temps tu viens voir", "On regarde les lieux ensemble.")}${FAIT("Devis", "sous combien de temps tu l'envoies", "Tu le reçois par écrit.")}${FAIT("Le travail", "quand il peut commencer, et combien de temps il dure", "On s'y met à la date convenue.")}</ul></section>`,
   }),
   sec({
     id: "tn-annulation", title: "Annulation et conditions", kind: "Conditions · page d'une prestation sur rendez-vous", role: "aide", pour: "services",

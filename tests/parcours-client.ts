@@ -96,6 +96,7 @@ export async function fausseIA(nom: string, metier: { phrase: string; court: str
     const x = route(cle), { idea, nameCheck: _n, signs, wordmark, ...rest } = x.board as any, { confessionSupport: _c, ...ideaRest } = idea, { symbol: _s, ...mark } = wordmark;
     // Les textes de la planche d'exemple parlent d'autre chose : seuls ceux qui citeraient un fait que cette cliente n'a pas donné changent.
     rest.object = { ...rest.object, front: ["Fauteuil en tissu"], back: ["Ta place est faite."] };
+    if (rest.descriptor) rest.descriptor = metier.court.replace(/^les? |^la /, "").replace(/^./, (c: string) => c.toUpperCase());
     return { name: n, nameWhy: x.nameWhy, nameAnchor: x.nameAnchor, nameExpression: x.nameExpression, slogan: SLOGANS[cle], sloganTone: "", promise: x.promise, territory: x.territory, ground: x.ground, ...(x.gradient ? { gradient: x.gradient } : {}), palette: x.palette, paletteFamily: "", fonts: x.fonts, fontStyle: "", tone: x.tone, why: x.why,
       board: { ...rest, idea: { ...ideaRest, simple: "elle croit qu'un coin à soi se mérite chaque soir, et elle se bat contre les canapés où l'on ne fait que passer" }, signs: signs.map(({ symbol: _p, ...s }: any) => ({ ...s, symbolSvg: "" })), wordmark: { ...mark, symbolSvg: "" } } };
   };
@@ -239,6 +240,31 @@ export async function fauxPlanDePublications(produit: string, prix: string) {
   };
   P.postsPlanDeps.judge = async () => ({ groups: [1, 2, 3].map((groupe) => ({ groupe, verdict: "garde", why: "Elle se comprend seule.", fixes: [] })), overall: "Trois publications nettes." });
   return { demandes, remettre: () => { for (const k of ["plan", "judge", "fix"] as const) delete P.postsPlanDeps[k]; } };
+}
+
+// ------------------------------------------------------------------------------------------------ son article
+
+/** Le rédacteur du blog et son relecteur, joués : un article qui cite le produit et son prix, avec un lien pris dans la liste donnée. */
+export function fauxBlog(produit: string, prix: string) {
+  const demandes: string[] = [];
+  const phrase = (n: number) => ["Le soir, on ne cherche pas un meuble, on cherche une place, celle où l'on pose son livre sans se demander qui va s'asseoir à côté.", "Il suffit d'un angle libre, d'une lampe basse et d'une assise assez profonde pour y rester une heure.", "On commence par la lumière, parce que c'est elle qui décide de l'endroit, puis on mesure le passage qui reste autour."][n % 3];
+  const para = (n: number) => `<p>${Array.from({ length: 4 }, (_, i) => phrase(n + i)).join(" ")}</p>`;
+  return {
+    demandes,
+    json: async (call: { task: string; prompt?: string; context?: unknown }) => {
+      if (call.task === "blog_writing") {
+        demandes.push(`${typeof call.context === "string" ? call.context : JSON.stringify(call.context ?? "")}\n${call.prompt ?? ""}`);
+        const [, titre, url] = /^- (.+?) → (\S+)$/m.exec(call.prompt ?? "") ?? [];
+        return {
+          title: "Aménager un coin lecture dans un petit salon", slug: "coin-lecture-petit-salon", keyword: "coin lecture petit salon", metaTitle: "Coin lecture dans un petit salon : par où commencer",
+          metaDescription: "Un coin lecture dans un petit salon tient dans un angle : la lumière d'abord, l'assise ensuite, puis un mur laissé vide. Les gestes, un par un.", excerpt: "Un coin lecture tient dans un angle du salon.", tags: ["Salon", "Lecture"],
+          bodyHtml: `<p>Un coin lecture dans un petit salon tient dans un angle, à condition de commencer par la lumière. ${phrase(0)}</p>${["Où poser son coin lecture ?", "Quelle assise choisir ?", "La lumière, le soir", "Ce qu'on laisse vide"].map((h, i) => `<h2>${h}</h2>${para(i)}${para(i + 1)}`).join("")}<ul><li>Une fenêtre sur le côté</li><li>Une lampe basse</li></ul><p>${produit}, notre fauteuil en tissu, est proposé à ${prix}.${url ? ` <a href="${url}">${titre}</a>` : ""}</p>`,
+        };
+      }
+      if (call.task === "quality_control") return { scores: { specificity: 9, benefits: 9, objections: 8, clarity: 9, voice: 9, seo: 9, conversion: 8 }, issues: [], brief: "" };
+      return null;
+    },
+  };
 }
 
 /** Une photo qui a de la matière : les contrôles écartent, à raison, une image unie. */

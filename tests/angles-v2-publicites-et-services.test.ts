@@ -89,7 +89,7 @@ describe("publicités sans ordre au lecteur, et angle de SINA repris pour les se
 
   it("un client de services qui a choisi son angle avec SINA : repris comme un client de produits, limites comprises", async () => {
     const p = fresh("artisan");
-    const m = marketingStrategieOf(angleDeLaStrategie(strategie), strategie, "Pose de carrelage", [{ texte: "61 % des ménages comparent trois devis", url: "https://etude.example/devis", portee: "2025, France" }]);
+    const m = marketingStrategieOf(angleDeLaStrategie(strategie), strategie, [{ texte: "61 % des ménages comparent trois devis", url: "https://etude.example/devis", portee: "2025, France" }]);
     MS.activateSinaAngle(p.id, m, `essai-${p.id}`);
     expect(MS.defaultStrategy(p.id)?.angleId).toBe("strategie-2");
     expect(MS.serviceAvecAngleDeSina(p.id)).toBe(true);

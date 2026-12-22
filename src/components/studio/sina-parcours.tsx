@@ -186,13 +186,15 @@ export function SinaParcours(props: Props) {
       {v.reviewPending && <p role="status" className="rounded-xl border border-line p-3">{v.reviewPending}</p>}
       {v.delivery && (
         <section className="space-y-2 rounded-xl border border-line bg-card p-3" data-sina-delivery>
-          <h3 className="font-semibold">{t("Ton thème est prêt", "Your theme is ready")}</h3>
-          <p>{t("Les fichiers de création sont rangés. Ton site reste privé. Tu choisis la suite.", "Your creation files are sorted. Your site is private. Choose what to do next.")}</p>
+          <h3 className="font-semibold">{v.delivery.enLigne ? t("Ton site est en ligne", "Your site is online") : t("Ton site est validé", "Your site is approved")}</h3>
+          <p>{v.delivery.enLigne
+            ? t("Tout ce que tu changes ici se met en ligne d'un geste, depuis son onglet.", "Everything you change here goes online in one step, from its tab.")
+            : v.delivery.services ? t("Personne ne le voit encore : il part en ligne quand tu le décides. Tes fichiers sont rangés.", "Nobody sees it yet: it goes online when you decide. Your files are sorted.")
+            : t("Il part dans ta boutique quand tu le décides. Tes fichiers sont rangés.", "It goes to your store when you decide. Your files are sorted.")}</p>
           <div className="flex flex-wrap gap-3 font-medium underline">
-            <a href={`/api/projects/${projectId}/theme/export?version=${encodeURIComponent(v.delivery.versionId)}&platform=shopify`}>{t("Télécharger le thème Shopify", "Download Shopify theme")}</a>
+            <a href={`/studio/${projectId}/boutique`}>{v.delivery.services && !v.delivery.enLigne ? t("Voir et mettre en ligne", "View and publish") : t("Voir mon site", "View my site")}</a>
+            {!v.delivery.services && <a href={`/api/projects/${projectId}/theme/export?version=${encodeURIComponent(v.delivery.versionId)}&platform=shopify`}>{t("Télécharger pour Shopify", "Download for Shopify")}</a>}
             <a href={`/studio/${projectId}/fichiers`}>{t("Fichiers", "Files")}</a>
-            <a href={`/studio/${projectId}/atelier`}>{t("Atelier", "Workshop")}</a>
-            <a href={`/studio/${projectId}/blog`}>{t("Blog", "Blog")}</a>
           </div>
         </section>
       )}

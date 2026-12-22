@@ -10,6 +10,7 @@ import type { Project } from "../projects";
 import { C } from "../i18n-server";
 import { brandTypo, palette } from "../engine/images";
 import { contactModesOf } from "../project-types";
+import { ceQuIlVend } from "../faits-du-projet";
 import { contrastRatio, loadVideoGuide, px, type AnimationPreset, type PaletteFamily, type VideoCreativeGuide } from "./creative-guide";
 import { loadCreativeMemory, type CreativeMemory } from "./creative-memory";
 
@@ -112,7 +113,7 @@ export function buildCreativeBrief(p: Project, o: { request?: string | null; dur
     route,
     family,
     goal,
-    offer: route === "services" ? (p.services?.services ?? []).map((s) => s.name).join(", ") : p.product.name,
+    offer: route === "services" ? (p.services?.services ?? []).map((s) => s.name).join(", ") : ceQuIlVend(p),
     audience: pf?.persona || st?.audience?.[0]?.label || "",
     benefit: pf?.difference || st?.keyMessages?.[0] || "",
     positioning: p.brand?.positioning ?? "",

@@ -18,6 +18,7 @@ import { peopleAllowedFor } from "../people-policy";
 import { all, id, now, one, run } from "../db";
 import { familyArtUniverse, loadFamilyChoice } from "../syna-agent/section-families";
 import type { Project } from "../projects";
+import { ceQuIlVend } from "../faits-du-projet";
 import { palette, brandTypo } from "../engine/images";
 import { loadImageGuide, share, type ImageCreativeGuide, type ImagePurpose } from "./image-guide";
 
@@ -166,7 +167,7 @@ export function artDirectionFor(p0: Project, o: { refresh?: boolean } = {}): Art
     density: u.density,
     emotion: u.emotion,
     avoid: [...(user?.avoid ?? []),...avoid, "marques tierces, faux logos, filigranes", "texte décoratif inventé"],
-    why: `${p.business === "services" ? "Prestation" : "Produit"} « ${p.business === "services" ? (p.services?.services ?? []).map((s) => s.name).slice(0, 2).join(", ") : p.product.name} » ; univers « ${u.id} » choisi parmi ${list.length} possibles${used.size ? ` (le moins utilisé par les autres projets du secteur)` : ""} ; couleurs de la charte de la marque.`,
+    why: `${p.business === "services" ? "Prestation" : "Produit"} « ${p.business === "services" ? (p.services?.services ?? []).map((s) => s.name).slice(0, 2).join(", ") : ceQuIlVend(p)} » ; univers « ${u.id} » choisi parmi ${list.length} possibles${used.size ? ` (le moins utilisé par les autres projets du secteur)` : ""} ; couleurs de la charte de la marque.`,
   }, user?"user":"local");
 }
 

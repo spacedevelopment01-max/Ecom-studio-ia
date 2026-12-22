@@ -4,6 +4,7 @@ import { prixBarresSansPreuve, QUESTION_30_JOURS } from "../prix-anterieur";
 import { z } from "zod";
 import { createProduct, getProduct, listProducts, setVariantStock, updateProduct, archiveProduct, type StudioProduct } from "../../products/catalog";
 import { L } from "../../i18n-server";
+import { prixLu } from "../../faits-du-projet";
 import { assetData, getAsset } from "../../library";
 import { suiviAllume } from "../../suivi/reglages";
 import type { AgentTool, Change } from "../types";
@@ -14,6 +15,25 @@ const view = (x: StudioProduct) => ({
   options: x.data.options, images: x.data.images.map((i) => i.assetId), description: x.data.description_html.slice(0, 400),
   variants: x.variants.map((v) => ({ id: v.id, options: v.options, price: euros(v.price), stock: v.stock, sku: v.sku })),
 });
+
+/** Ce qui vient de changer sur une fiche, comme on le dirait à voix haute : jamais un numéro de version. */
+function dit(avant: ReturnType<typeof view>, apres: ReturnType<typeof view>): string {
+  const prix = (n: number | null) => (n == null ? L("sans prix", "no price") : prixLu(cents(n), apres.currency)), quoi: string[] = [];
+  if (avant.title !== apres.title) quoi.push(L(`nouveau nom (avant : « ${avant.title} »)`, `new name (was “${avant.title}”)`));
+  if (avant.price !== apres.price) quoi.push(L(`prix ${prix(avant.price)} → ${prix(apres.price)}`, `price ${prix(avant.price)} → ${prix(apres.price)}`));
+  if (avant.compareAt !== apres.compareAt) quoi.push(apres.compareAt == null ? L("prix barré retiré", "crossed-out price removed") : L(`prix barré ${prix(apres.compareAt)}`, `crossed-out price ${prix(apres.compareAt)}`));
+  if (avant.description !== apres.description) quoi.push(L("description récrite", "new description"));
+  if (!same(avant.options, apres.options)) quoi.push(L("choix proposés modifiés", "options changed"));
+  if (!same(avant.images, apres.images)) quoi.push(L("photos changées", "photos changed"));
+  if (avant.status !== apres.status) quoi.push(apres.status === "active" ? L("remis en vente", "back on sale") : L("mis en brouillon", "set as draft"));
+  for (const v of apres.variants) {
+    const o = avant.variants.find((x) => same(x.options, v.options));
+    if (!o || !v.options.length) continue;
+    if (o.price !== v.price && v.price != null) quoi.push(`${v.options.join(" / ")} ${prix(v.price)}`);
+    if (o.stock !== v.stock) quoi.push(L(`stock de ${v.options.join(" / ")} : ${v.stock ?? "non suivi"}`, `stock of ${v.options.join(" / ")}: ${v.stock ?? "not tracked"}`));
+  }
+  return quoi.length ? L(`« ${apres.title} » : ${quoi.slice(0, 6).join(", ")}.`, `“${apres.title}”: ${quoi.slice(0, 6).join(", ")}.`) : L(`« ${apres.title} » est à jour.`, `“${apres.title}” is up to date.`);
+}
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -61,7 +81,7 @@ const createTool: AgentTool<z.infer<typeof ProductFields>> = {
     const p = project(ctx);
     const created = createProduct(p.id, toInput(a) as any);
     const read = getProduct(p.id, created.id);
-    return { ok: true, summary: L(`Produit « ${read.data.title} » créé et relu.`, `Product "${read.data.title}" created.`), data: view(read), changes: [{ module: "catalogue", object: `produit ${read.data.title}`, summary: L("création", "created"), after: view(read), verified: true }] };
+    return { ok: true, summary: L(`« ${read.data.title} » est dans ton catalogue${read.data.price != null ? `, à ${prixLu(read.data.price, read.data.currency)}` : ", sans prix pour l'instant"}${read.status === "draft" ? ", en brouillon" : ""}.`, `“${read.data.title}” is in your catalogue${read.data.price != null ? `, at ${prixLu(read.data.price, read.data.currency)}` : ", no price yet"}${read.status === "draft" ? ", as a draft" : ""}.`), data: view(read), changes: [{ module: "catalogue", object: `produit ${read.data.title}`, summary: L("création", "created"), after: view(read), verified: true }] };
   },
 };
 
@@ -83,7 +103,7 @@ const updateTool: AgentTool<{ productId: string; expectedVersion?: number; field
     for (const k of ["title", "price", "compareAt", "status", "description"] as const) if (!same(vb[k], va[k])) changes.push({ module: "catalogue", object: `${va.title} › ${k}`, summary: `${vb[k]} → ${va[k]}`, before: vb[k], after: va[k], verified: true });
     for (const v of va.variants) { const o = vb.variants.find((x) => same(x.options, v.options)); if (o && !same(o, v)) changes.push({ module: "catalogue", object: `${va.title} › ${v.options.join(" / ") || "variante"}`, summary: `prix ${o.price} → ${v.price} ; stock ${o.stock} → ${v.stock}`, before: o, after: v, verified: true }); }
     if (!same(vb.options, va.options) || !same(vb.images, va.images)) changes.push({ module: "catalogue", object: `${va.title} › options/photos`, summary: L("options ou photos modifiées", "options or photos changed"), before: { options: vb.options, images: vb.images }, after: { options: va.options, images: va.images }, verified: true });
-    return { ok: after.version > before.version || changes.length > 0, summary: L(`Fiche « ${va.title} » enregistrée (version ${read.version}) et relue.`, `Product "${va.title}" saved.`), data: va, changes };
+    return { ok: after.version > before.version || changes.length > 0, summary: dit(vb, va), data: va, changes };
   },
 };
 

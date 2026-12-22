@@ -17,6 +17,9 @@ import { placeholder } from "../ai/prompts";
 import { servicesRulesText } from "./texts";
 import { BRAIN_VERSION, stableHash } from "./hash";
 import { json } from "../db";
+import { enListe, lignesDesProduits, RIEN_DE_LU, type Dit } from "../faits-du-projet";
+import { indispensable } from "../syna-agent/fiche";
+import { seLit, sujetEnClair } from "./memory-norm";
 import type { BrainSnapshot } from "./snapshot";
 
 export const SCOPES = ["logo", "brand", "image", "stock", "theme", "shop_copy", "seo", "blog", "social", "advertising", "video", "qc", "all"] as const;
@@ -50,12 +53,12 @@ export const BUDGETS: Record<Scope, { soft: number; hard: number }> = {
   stock: { soft: 1200, hard: 5000 },
   theme: { soft: 6000, hard: 18000 },
   shop_copy: { soft: 6000, hard: 18000 },
-  seo: { soft: 2800, hard: 7000 },
-  blog: { soft: 3500, hard: 10000 },
-  social: { soft: 4000, hard: 10000 },
-  advertising: { soft: 3500, hard: 10000 },
-  video: { soft: 4500, hard: 10000 },
-  qc: { soft: 3000, hard: 10000 },
+  seo: { soft: 4300, hard: 10000 },
+  blog: { soft: 6000, hard: 13000 },
+  social: { soft: 6000, hard: 13000 },
+  advertising: { soft: 5500, hard: 13000 },
+  video: { soft: 6000, hard: 13000 },
+  qc: { soft: 4500, hard: 13000 },
   all: { soft: 12000, hard: 30000 },
 };
 
@@ -130,11 +133,20 @@ const clip = (s: string | undefined | null, n: number) => {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
 
+/** À qui parle ce qu'il a dit : un refus « pour les images » va aux images, une envie « pour le site » à ce qui écrit le site. Le logo garde son propre chemin. */
+const SITE: Scope[] = ["theme", "shop_copy", "seo", "blog"], VISUELS: Scope[] = ["image", "stock", "video", "social", "advertising"];
+function scopesDuDit(d: Dit): Scope[] {
+  const vus = d.portee === "tout" ? (d.genre === "fait" ? TEXT : [...TEXT, "image" as const, "stock" as const]) : d.portee === "site" ? SITE : d.portee === "publications" ? ["social" as const] : d.portee === "publicites" ? ["advertising" as const] : d.portee === "images" || d.portee === "marque" ? VISUELS : [];
+  // Le moteur des publicités reçoit déjà ses refus et ses décisions à part (`adDecisions`).
+  return [...new Set(vus)].filter((s) => s !== "advertising" || !indispensable(d.note));
+}
+
 /** Éléments du Brain pour un projet (tous scopes confondus ; chaque vue filtre). Déterministe. */
 export function brainItems(s: BrainSnapshot): BrainItem[] {
   const p: Project = s.project;
   const pr = p.product;
   const services = p.business === "services";
+  const lu = s.lu ?? RIEN_DE_LU, seul = lu.produits.length === 1 ? lu.produits[0].nom : "";
   const selectedStrategy = s.marketingStrategy;
   // Espace réservé dans la langue des contenus (« [À compléter : …] » / « [To complete: …] »), comme le contexte actuel.
   const ph = placeholder(contentLang());
@@ -152,8 +164,8 @@ export function brainItems(s: BrainSnapshot): BrainItem[] {
     critical: true,
     scopes: "*",
     source: "project",
-    text: `${services ? "Activité" : "Produit"} : ${pr.name || "inconnu"} · ${services ? "métier" : "catégorie"} : ${pr.category || "inconnu"} · secteur : ${sectorLabel(pr.sector)}`,
-    data: { name: pr.name, nameStatus: pr.nameStatus, category: pr.category, sector: pr.sector },
+    text: `${services ? "Activité" : "Produit"} : ${pr.name || seul || (lu.produits.length ? `${lu.produits.length} produits, listés plus bas` : "inconnu")} · ${services ? "métier" : "catégorie"} : ${pr.category || "inconnu"} · secteur : ${sectorLabel(pr.sector)}`,
+    data: { name: pr.name || seul, nameStatus: pr.nameStatus, category: pr.category, sector: pr.sector },
   });
   if (pr.summary) add({ id: "identity.summary", section: "identity", level: "soft", tier: 6, scopes: ["brand", "theme", "shop_copy", "seo", "blog", "social", "advertising", "video", "logo", "all"], source: "project", text: `Résumé : ${clip(pr.summary, 600)}`, data: pr.summary });
 
@@ -198,14 +210,29 @@ export function brainItems(s: BrainSnapshot): BrainItem[] {
   for (const f of unknown) add({ id: `unknown.${f.key}`, section: "facts", level: "hard", tier: 3, critical: true, scopes: [...TEXT, "all"], source: "project", text: `INCONNU — ${f.label} : ne jamais l'inventer (écrire « ${ph} » si un texte en a besoin).`, data: { k: f.key, s: f.status } });
   for (const f of inferred) add({ id: `inferred.${f.key}`, section: "facts", level: "advisory", tier: 6, scopes: [...TEXT, "image", "all"], source: "project", text: `Observation (à formuler avec prudence, jamais comme une promesse) — ${f.label} : ${clip(f.value, 200)}`, data: { k: f.key, v: f.value, s: f.status } });
   for (const q of pr.questions.filter((x) => x.answer)) add({ id: `answer.${q.id}`, section: "facts", level: "hard", tier: 3, critical: true, scopes: [...TEXT, "brand", "all"], source: "project", text: `Réponse du client — ${q.question} → ${q.answer}`, data: { q: q.id, a: q.answer } });
+  // Ce qu'il a répondu à SINA, et ce qu'il refuse : ses mots.
+  for (const [i, f] of lu.faits.slice(0, 24).entries()) add({ id: `fiche.fait.${i}`, section: "facts", level: "hard", tier: 3, scopes: [...TEXT, "brand", "all"], source: "project", text: `Fait CONFIRMÉ par le client — ${f.label} : ${clip(f.value, 300)}`, data: f });
+  for (const [i, d] of lu.dits.slice(0, 40).entries()) {
+    const scopes = scopesDuDit(d);
+    if (!scopes.length) continue;
+    const refus = d.genre === "refuse";
+    add({ id: `fiche.dit.${i}`, section: "facts", level: refus || d.genre === "fait" ? "hard" : "soft", tier: refus ? 1 : d.genre === "fait" ? 4 : 5, critical: refus && i < 16, scopes: [...scopes, "all"], source: "project", text: `${refus ? "REFUS du client" : d.genre === "aime" ? "Ce qu'il aime" : "Dit par le client"} — ${d.sujet} : ${clip(d.value, 240)}`, data: { s: d.sujet, v: d.value, g: d.genre, p: d.portee } });
+  }
+  if (lu.livraison) add({ id: "company.shipping", section: "offer", level: "hard", tier: 4, scopes: [...TEXT, "all"], source: "project", text: `Livraison (donnée par le client) : ${clip(lu.livraison, 300)}`, data: lu.livraison });
+  if (lu.retours) add({ id: "company.returns", section: "offer", level: "hard", tier: 5, scopes: ["theme", "shop_copy", "seo", "blog", "qc", "all"], source: "project", text: `Retours (donnés par le client) : ${clip(lu.retours, 300)}`, data: lu.retours });
+  if (lu.carte.length) add({ id: "carte.plats", section: "offer", level: "hard", tier: 3, critical: true, scopes: [...TEXT, "all"], source: "project", text: `Sa carte, avec ses prix : ${enListe(lu.carte, 24)}`, data: lu.carte });
+  if (lu.biens.length) add({ id: "biens.enligne", section: "offer", level: "hard", tier: 3, scopes: [...TEXT, "all"], source: "project", text: `Ses biens en ligne : ${enListe(lu.biens, 10)}`, data: lu.biens });
   if (pr.claimsToAvoid.length) add({ id: "claims.avoid", section: "facts", level: "hard", tier: 4, critical: true, scopes: [...TEXT, "image", "all"], source: "project", text: `Allégations interdites : ${pr.claimsToAvoid.join(" ; ")}`, data: pr.claimsToAvoid });
   if (!services) {
-    add({ id: "product.price", section: "offer", level: "hard", tier: 3, critical: true, scopes: ["theme", "shop_copy", "advertising", "qc", "seo", "social", "video", "blog", "all"], source: "project", text: pr.price.amount !== null ? `Prix confirmé : ${(pr.price.amount / 100).toFixed(2)} ${pr.price.currency}` : "Prix : inconnu (ne jamais en inventer).", data: pr.price });
+    // Le vrai catalogue passe avant l'ancienne fiche d'un seul produit : ses noms, ses versions et ses prix du jour.
+    const vendus = lignesDesProduits(lu.produits);
+    if (vendus.length) add({ id: "product.catalogue", section: "offer", level: "hard", tier: 3, critical: true, scopes: [...TEXT, "image", "all"], source: "project", text: `Ce qu'il vend (son catalogue, prix du jour ; aucun autre prix) :\n${vendus.slice(0, 20).map((x) => `  · ${x}`).join("\n")}${vendus.length > 20 ? `\n  · et ${vendus.length - 20} autres produits` : ""}`, data: lu.produits.map((x) => [x.nom, x.centimes, x.versions, x.texte]) });
+    else add({ id: "product.price", section: "offer", level: "hard", tier: 3, critical: true, scopes: ["theme", "shop_copy", "advertising", "qc", "seo", "social", "video", "blog", "all"], source: "project", text: pr.price.amount !== null ? `Prix confirmé : ${(pr.price.amount / 100).toFixed(2)} ${pr.price.currency}` : "Prix : inconnu (ne jamais en inventer).", data: pr.price });
     if (pr.variants.length) add({ id: "product.variants", section: "offer", level: "hard", tier: 3, scopes: ["theme", "shop_copy", "advertising", "image", "all"], source: "project", text: `Variantes : ${pr.variants.map((v) => `${v.name} (${v.values.join(", ")})`).join(" ; ")}`, data: pr.variants });
     if (pr.visual.colors.length || pr.visual.description || pr.visual.shape)
       add({ id: "product.visual", section: "offer", level: "soft", tier: 6, scopes: ["image", "logo", "brand", "video", "advertising", "all"], source: "project", text: `Aspect du produit : ${[pr.visual.shape, clip(pr.visual.description, 300), pr.visual.colors.length ? `couleurs mesurées ${pr.visual.colors.map((c) => `${c.hex} ${c.name} ${Math.round(c.share * 100)} %`).join(", ")}` : ""].filter(Boolean).join(" · ")}`, data: pr.visual });
     if (pr.visual.labelText?.length) add({ id: "product.label", section: "offer", level: "hard", tier: 4, scopes: ["image", "theme", "shop_copy", "advertising", "video", "qc", "all"], source: "project", text: `Texte lisible sur le produit : ${pr.visual.labelText.join(" | ")}`, data: pr.visual.labelText });
-    if (p.catalog.length > 1) add({ id: "product.catalog", section: "offer", level: "soft", tier: 4, scopes: ["theme", "shop_copy", "advertising", "seo", "all"], source: "project", text: `Catalogue (${p.catalog.length} produits) : ${p.catalog.slice(0, 8).map((c) => c.name).join(" ; ")}`, data: p.catalog.map((c) => [c.key, c.name, c.price]) });
+    if (p.catalog.length > 1 && !vendus.length) add({ id: "product.catalog", section: "offer", level: "soft", tier: 4, scopes: ["theme", "shop_copy", "advertising", "seo", "all"], source: "project", text: `Catalogue (${p.catalog.length} produits) : ${p.catalog.slice(0, 8).map((c) => c.name).join(" ; ")}`, data: p.catalog.map((c) => [c.key, c.name, c.price]) });
   } else {
     const sv = p.services;
     const list = (sv.services ?? []).filter((x) => x.name.trim());
@@ -292,8 +319,8 @@ export function brainItems(s: BrainSnapshot): BrainItem[] {
   // ------------------------------------------------------------------ mémoire du client
   for (const m of s.memory) {
     if (m.status === "rejected") continue;
-    // Décisions « marque.* » : historique d'une modification déjà présente dans la marque (pas de doublon).
-    if (m.kind === "decision" && m.key.startsWith("marque.")) continue;
+    // Ce qui vit déjà dans la marque, et ce que le Studio garde pour lui : jamais relu ici.
+    if (m.kind === "decision" && !seLit(m)) continue;
     if (m.kind === "fact") continue; // journal des réponses : la valeur vit dans le produit
     const sc = memoryScopes(m.scope);
     const fromUser = m.source === "user";
@@ -305,7 +332,7 @@ export function brainItems(s: BrainSnapshot): BrainItem[] {
     const level: Level = m.status === "inferred" || !fromUser ? (m.kind === "correction" ? "soft" : "advisory") : m.kind === "correction" || m.kind === "decision" ? "hard" : "soft";
     const tier = m.kind === "correction" ? 1 : m.kind === "decision" ? 2 : 5;
     const label = { correction: "CORRECTION du client", decision: "Décision", preference: "Préférence", goal: "Objectif" }[m.kind as "correction"] ?? m.kind;
-    add({ id: `memory.${m.kind}.${m.key}`, section: "memory", level, tier, critical: level === "hard", scopes: sc, source: "memory", text: `${label}${fromUser ? "" : " (déduite)"} — ${m.key} : ${level === "hard" ? m.value : clip(m.value, 300)}`, data: { k: m.kind, key: m.key, v: m.value, st: m.status, src: m.source } });
+    add({ id: `memory.${m.kind}.${m.key}`, section: "memory", level, tier, critical: level === "hard", scopes: sc, source: "memory", text: `${label}${fromUser ? "" : " (déduite)"} — ${m.kind === "decision" ? sujetEnClair(m.key) : m.key} : ${level === "hard" ? m.value : clip(m.value, 300)}`, data: { k: m.kind, key: m.key, v: m.value, st: m.status, src: m.source } });
   }
 
   // ------------------------------------------------------------------ constats du contrôle qualité (signal faible)

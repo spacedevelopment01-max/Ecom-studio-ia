@@ -88,6 +88,19 @@ describe("Tout est relié", async () => {
     expect(r("Fil", "Fil d'Or", "Chez Fil, tout est cousu main.")).toBe("Chez Fil d'Or, tout est cousu main.");
   });
 
+  it("ce que Google affiche de chaque page suit aussi, et s'annule", async () => {
+    const s = await setup(), bougie = createProduct(s.pid, { title: "Bougie Figue", price: 2400, status: "active" });
+    s.site([["s0000000a", "tn-ouverture", "<h1>Bougie Figue</h1><p>Coulée à la main.</p>"]]);
+    const t = theme.loadCustomTheme(s.pid)!; t.pages[0].seo = { title: "Bougie Figue à 24 € | Lune", description: "Coulée à la main.\nLivrée chez vous." }; theme.saveCustomTheme(s.pid, t);
+    const google = () => theme.loadCustomTheme(s.pid)!.pages[0].seo;
+    const { r, carte } = await s.accepter("studio.apply", { edits: [{ kind: "price", productId: bougie.id, price: 29 }, { kind: "partout", fait: { quoi: "prix", produit: bougie.id, ancien: 24, nouveau: 29 } }] });
+    expect(r.ok, r.summary).toBe(true);
+    expect(carte.preview).toContain("site · Accueil, dans Google\nBougie Figue à 24 € | Lune");
+    expect(google()).toEqual({ title: "Bougie Figue à 29 € | Lune", description: "Coulée à la main.\nLivrée chez vous." });
+    await s.accepter("studio.undo", { revisionIds: all<{ id: string }>("SELECT id FROM syna_revisions WHERE conversation_id=? AND target='site:textes'", s.cid).map((x) => x.id) });
+    expect(google()!.title).toBe("Bougie Figue à 24 € | Lune");
+  });
+
   it("les annonces d'une campagne suivent aussi ; une campagne rangée ne bouge pas", async () => {
     const { saveManualCampaign } = await import("@/lib/campaigns/manual");
     const s = await setup(), bougie = createProduct(s.pid, { title: "Bougie Figue", price: 2400, status: "active" });

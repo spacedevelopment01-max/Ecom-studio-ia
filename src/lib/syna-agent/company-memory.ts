@@ -142,7 +142,7 @@ export function companyMemory(pid: string, counts = inventory(pid)) {
             : n.corrigeLe
               ? "corrected"
               : "client";
-    put(domainOf(n), n.sujet, n.value, state, "fiche", { at: n.corrigeLe ?? n.at, scope: porteeOf(n) });
+    put(domainOf(n), n.genre === "prive" ? `${n.sujet} (entre vous, jamais dans ses textes)` : n.sujet, n.value, state, "fiche", { at: n.corrigeLe ?? n.at, scope: porteeOf(n) });
     if (n.decision && domainOf(n) !== "relation") put("relation", n.sujet, n.value, state, "fiche", { at: n.corrigeLe ?? n.at });
   }
   for (const f of START_FIELDS) {
