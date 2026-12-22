@@ -230,7 +230,7 @@ describe("une voix gratuite ne parle jamais de prix", () => {
     expect(p).toMatch(/if \(clapPrix\(v\) === 0\) return \{txt: 'Texte prêt · voix gratuite'\}/);
     expect(p).toMatch(/clapPrix\(v\) === 0 \? 'La voix gratuite à lancer'/);
     expect(n).toMatch(/P\.clapPrix\(v\) === 0 \? 'la voix gratuite à lancer'/);
-    expect(p).toMatch(/Avec une voix gratuite, tu ne paieras rien/);
+    expect(p).toMatch(/Rien à payer : sa voix est gratuite\./);   // 3.33 : dit dans la barre « Tourner ma chaîne »
     expect(p).toMatch(/Ta voix est gratuite : rien ne se paie/);
     expect(p).toMatch(/E\.voix_gratuite \? 'je fabrique la voix gratuite' : 'je paie la voix'/);
     expect(p).not.toMatch(/La seule dépense viendra plus tard : la voix/);

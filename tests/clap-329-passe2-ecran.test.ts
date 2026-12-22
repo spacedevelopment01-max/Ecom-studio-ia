@@ -137,8 +137,7 @@ describe("Clap 3.29, écran, point 1 : une chaîne qui existe déjà garde son n
     const h = o.html("plateau");
     expect(propre(h)).toContain("Ta chaîne existante Ma Chaîne Déjà Là");
     expect(bouton(h, "tournerChaine")).not.toBe("");
-    o.G.themes_ouverts = true;   // ses choix ouverts : le champ a retrouvé son nom
-    expect(o.html("plateau")).toMatch(/<input[^>]*id="nom_existant"[^>]*value="Ma Chaîne Déjà Là"/);
+    expect(h).toMatch(/<input[^>]*id="nom_existant"[^>]*value="Ma Chaîne Déjà Là"/);   // 3.33 : le champ est là, avec son nom, sans rien ouvrir
     expect(bouton(h, "tournerChaine")).not.toContain("disabled");
     expect(h).not.toContain('id="sans_nom"');
     await o.A.tournerChaine();
@@ -161,21 +160,20 @@ describe("Clap 3.29, écran, point 1 : une chaîne qui existe déjà garde son n
     o.G.nom_existant = "";
     const h = o.html("plateau");
     expect(bouton(h, "tournerChaine")).toMatch(/disabled[^>]*aria-describedby="sans_nom"|aria-describedby="sans_nom"[^>]*disabled/);
-    expect(propre(h)).toContain("Il me manque le nom de ta chaîne : écris-le dans tes choix, juste au-dessus.");
+    expect(propre(h)).toContain("Il me manque le nom de ta chaîne : écris-le dans « Son nom », juste au-dessus.");
   });
   it("aucun nom nulle part : le bouton grisé dit pourquoi et donne un bouton qui ouvre le champ", async () => {
     const o = await ouvrir(depart(() => {}));
     const h = o.html("plateau");
     expect(bouton(h, "tournerChaine")).toContain("disabled");
-    expect(propre(h)).toMatch(/Il me manque un nom pour ta chaîne : .*« Trois autres noms »\. Si tu as déjà une chaîne, écris son nom dans tes choix, juste au-dessus\./);
+    expect(propre(h)).toMatch(/Il me manque un nom pour ta chaîne : .*« Trois autres noms »\. Si tu as déjà une chaîne, écris son nom au même endroit\./);
     expect(bouton(h, "ecrireNomChaine")).not.toBe("");
     o.A.ecrireNomChaine();
-    expect(o.G.themes_ouverts).toBe(true);
-    expect(o.html("plateau")).toContain('id="nom_existant"');
+    expect(o.html("plateau").match(/id="nom_existant"/g)).toHaveLength(1);   // 3.33 : dans « Son nom », une seule fois sur la page
   });
   it("il a dit avoir une chaîne, sans nom gardé : c'est son nom qui manque, pas une proposition", async () => {
     const o = await ouvrir(depart((e) => { e.demandes = [{ id: "d1", type: "bande_annonce", statut: "faite", existe: true, quand: iso(-9e5), compte: "c" }]; }));
-    expect(o.lire("raisonSansNom(E.bande_annonce)")).toBe("Il me manque le nom de ta chaîne : écris-le dans tes choix, juste au-dessus.");
+    expect(o.lire("raisonSansNom(E.bande_annonce)")).toBe("Il me manque le nom de ta chaîne : écris-le dans « Son nom », juste au-dessus.");
   });
   it("avec des noms proposés, rien ne change : pas de raison, bouton libre", async () => {
     const o = await ouvrir(depart((e) => { e.bande_annonce = BA([{ nom: "Les Curieux", raison: "Clair.", pseudo: "lescurieux", conseille: true }]); }));

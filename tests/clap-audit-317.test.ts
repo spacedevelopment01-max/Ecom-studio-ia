@@ -47,7 +47,8 @@ describe("N. Le parcours du client : la page conseille les choix qui font des vu
     expect(t).toContain("type: 'prolonger_programme', par_jour: 1");
   });
   it("les 3 premières idées montrent leur preuve, les styles à vraies images annoncent la clé Pixabay, et plus de « vidéos de 45 s »", () => {
-    expect(P).toContain("</button>${preuveIdee(x)}<button type=\"button\" class=\"garder\"");
+    expect(P).toContain("preuve = preuveIdee(x);");   // 3.33 : rangée sous « Pourquoi cette idée ? » (joué dans clap-333-refonte)
+    expect(P).toContain("<summary>Pourquoi cette idée ?</summary>${preuve}</details>");
     expect(P).toContain("${besoinPixabay(id) ? '<span class=\"sans\">Clé Pixabay gratuite à coller</span>' : ''}");
     expect(P).not.toContain("vidéos de 45 s");
     expect(P).toContain("sec * 18 / 1000");

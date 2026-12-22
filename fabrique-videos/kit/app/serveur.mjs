@@ -2139,6 +2139,9 @@ const routes = {
 		e.telephone = etatTel(); e.ici = req.ici || 'ordinateur';
 		if (e.ici === 'telephone') e.telephone.adresse = null;   // le code secret ne se réaffiche pas sur le téléphone
 		e.moteur = etatMoteur();
+		// 3.33 : l'installation se vérifie toute seule : le moteur est contrôlé à chaque ouverture de Clap, la page lit ce contrôle-là.
+		// Avant, « Je vérifie que tout est installé » restait sur « … » tant que le client n'avait pas cliqué. Rien n'est écrit ici.
+		{ const rm = resultatMoteur(); if (rm && rm.version === versionClap() && !moteur.travail) e.kit = kitDepuis(rm, {pil: !(rm.manque || []).includes('calcul'), cle: e.cle?.enregistree, voix: e.voix_libre?.prete}); }
 		e.recettes = RECETTES.etat(); e.connexion = etatConnexion(); e.demarrage = etatDemarrage(); e.pilote_pret = pilotePret(c, e); e.adresse = ADRESSE; e.systeme = WIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 		let ecrit = null;   // une écriture est-elle en route sur la chaîne ? (regardé une seule fois, et seulement si une vidéo le demande)
 		// (quatrième relecture) la page le sait aussi : une traduction venue d'une autre chaîne ne se voit pas dans ses demandes, et

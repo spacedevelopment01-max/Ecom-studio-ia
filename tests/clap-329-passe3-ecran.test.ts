@@ -343,8 +343,14 @@ describe("Clap 3.29 (3e relecture de la page) : petites phrases fausses", () => 
     const p = refus.A.extraitPayant({ dataset: { id: "el-y", nom: "Y" } }); await tic(); refus.repondreConfirmation(true); await p;
     expect(refus.appels.at(-1)![1]).toMatchObject({ type: "extrait_voix", voix: "el-y", confirme: true });
     expect(refus.G.extrait_refus).toEqual({ "el-y": "Un appel payant est resté sans réponse." });
-    expect(SCRIPT).toContain("${extraitEnRoute(vx.id) ? 'disabled' : ''}>Fabriquer l’extrait · 0,03 €</button>");
-    expect(SCRIPT).toContain("G.extrait_refus?.[vx.id] ? `<div class=\"message err\"");
+    // 3.33 : joué sur la vraie présentation d'une chaîne (une voix payante sans extrait), au lieu de chercher la phrase dans le code
+    const presentee = (demandes: any[]) => base((e) => { delete e.lancee; e.demandes = demandes; e.bande_annonce = { noms: [{ nom: "Les Curieux", raison: "Clair." }], voix: [{ id: "el-y", nom: "Y", description: "Grave." }], premieres: [] }; });
+    const libre = await ouvrir(presentee([]));
+    expect(libre.html("plateau")).toMatch(/data-a="extraitPayant"(?![^>]*disabled)[^>]*>Fabriquer l’extrait · 0,03 €<\/button>/);
+    libre.G.extrait_refus = { "el-y": "Un appel payant est resté sans réponse." };
+    expect(libre.html("plateau")).toContain('<div class="message err">Un appel payant est resté sans réponse.</div>');
+    const enRoute = await ouvrir(presentee([{ id: "x", type: "extrait_voix", voix: "el-y", statut: "en_cours", quand: iso(-1000), compte: "c" }]));
+    expect(enRoute.html("plateau")).toMatch(/data-a="extraitPayant"[^>]*disabled[^>]*>Fabriquer l’extrait/);
   });
 });
 

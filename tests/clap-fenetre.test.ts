@@ -52,7 +52,7 @@ describe("la page ne reste jamais sur « Clap s'ouvre… »", () => {
   it("un garde-fou indépendant du reste de la page prend le relais au bout de 20 secondes", () => {
     const debut = p.indexOf('<main id="contenu">');
     const garde = p.slice(debut, p.indexOf("</script>", debut));
-    expect(garde).toMatch(/querySelector\('\.prepare'\)/);
+    expect(garde).toMatch(/querySelector\('\[data-ouverture\]'\)/);   // 3.33 : son repère à elle (rejoué dans clap-333-refonte)
     expect(garde).toMatch(/20000/);
     expect(garde).toMatch(/location\.reload\(\)/);
   });
@@ -139,10 +139,9 @@ describe("la bande-annonce : 3 vidéos proposées, le client en tourne une, deux
     expect(f).toMatch(/!P3\.length/);
     expect(f).toMatch(/reserve: true/);
   });
-  it("en thème clair, la bande de tournage et la bande-annonce deviennent claires (seule l'ardoise reste sombre)", () => {
+  it("en thème clair, la bande de tournage et la bande-annonce deviennent claires", () => {
     expect(p).not.toMatch(/\[data-theme="clair"\] \.bande, \[data-theme="clair"\] \.annonce \{ --craie-texte: var\(--craie\); --texte/);
     expect(p).toMatch(/\[data-theme="clair"\] \{ --film: #ebe7dd \}/);
-    expect(p).toMatch(/\[data-theme="clair"\] \.ardoise \{ --texte: #eef0ff/);
     expect(p).toMatch(/\.plaque\.emoji::after \{ content: "image à venir"/);
   });
 });
