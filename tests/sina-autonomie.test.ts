@@ -372,6 +372,10 @@ describe("SINA, missions vérifiées et initiatives", async () => {
   });
   it("exige un devis pour une création payante même avec un plan et ne relance rien après refus", async () => {
     const s = await setup();
+    // Une carte ne s'affiche que pour un geste qui partirait : sa fiche de départ est validée.
+    const { emptyJourney, setStep } = await import("@/lib/syna-agent/journey"), parcours = emptyJourney();
+    setStep(parcours, 0, "done");
+    run("UPDATE agent_conversations SET state_json=json_set(COALESCE(state_json,'{}'),'$.parcours',json(?)) WHERE id=?", JSON.stringify(parcours), s.cid);
     const r = await s.send(
       "Prépare ma marque",
       false,
