@@ -1,23 +1,41 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, Button, Field, Input, Logo, ThemeToggle } from "./ui";
 import { LangSwitch, useLang, useT } from "./i18n";
 import { formatEur } from "./billing-client";
 import { monthlyEquivalent, PLANS, type Billing, type PlanId } from "@/lib/plans";
 import { safeNextPath } from "@/lib/safe-path";
+import { PrivateAccess } from "./private-access";
 import { CielFond } from "./studio/ciel/ciel-fond";
 
 /** `plan` : forfait choisi sur la page d'accueil (inscription) ; après l'inscription, direction Mon compte pour le paiement. */
 /** `next` : page demandée avant la connexion (chemin interne vérifié), où l'on revient ensuite. */
 /** `background` : n'est plus montrée ; à côté du formulaire, c'est le ciel du Studio (on entre dans la voie lactée). */
-export function AuthForm({ mode, plan, next: nextPath }: { mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
+export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, privateProof }: { privateProof?: string; privateLogin?: "new" | "existing"; idea?: { id: string; text: string }; mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
   const t = useT();
   const { lang } = useLang();
   const afterPlan = plan ? `/studio/compte?plan=${plan.id}&billing=${plan.billing}` : null;
+  function switchAccount(path: string) {
+    const params = new URLSearchParams();
+    const next = afterPlan ?? nextPath;
+    if (next && next !== "/studio") params.set("suite", next);
+    if (idea) params.set("idee", idea.id);
+    return params.size ? path + "?" + params : path;
+  }
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirmation, setConfirmation] = useState(false);
+  const [linkReady, setLinkReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (privateLogin !== "existing") return;
+    let active = true;
+    api("/api/auth/liaison", { body: {} }).then(
+      () => { if (active) setLinkReady(true); },
+      () => { if (active) setLinkReady(false); },
+    );
+    return () => { active = false; };
+  }, [privateLogin]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -43,8 +61,17 @@ export function AuthForm({ mode, plan, next: nextPath }: { mode: "login" | "regi
           </div>
         </div>
         <div className="mx-auto my-auto w-full max-w-sm py-12">
+          {privateLogin === "new" && privateProof ? <PrivateAccess proof={privateProof} idea={idea?.text} next={nextPath} /> : <>
           <h1 className="font-display text-4xl font-semibold">{mode === "login" ? t("Bon retour.", "Welcome back.") : t("Créer votre studio.", "Create your studio.")}</h1>
           <p className="mt-2 text-muted">{mode === "login" ? t("Retrouvez vos boutiques, créations et calendriers.", "Get back to your stores, creations and calendars.") : t("Une photo suffira ensuite pour démarrer votre premier projet.", "Then a single photo is all it takes to start your first project.")}</p>
+          {privateLogin === "existing" && (
+            <p role="status" className="mt-4 text-sm text-muted">
+              {linkReady === null ? t("Vérification du lien…", "Checking the link…")
+                : !linkReady ? t("Impossible de vérifier le lien privé. Recharge la page.", "Unable to check the private link. Reload the page.")
+                : nextPath === "/admin" ? t("Lien privé vérifié · Administration", "Private link verified · Admin")
+                : t("Lien privé vérifié · Studio", "Private link verified · Studio")}
+            </p>
+          )}
           {plan && (
             <p className="mt-6 rounded-2xl border border-signal/30 bg-signal-soft px-4 py-3 text-sm text-ink">
               {t("Forfait choisi : ", "Chosen plan: ")}
@@ -63,13 +90,19 @@ export function AuthForm({ mode, plan, next: nextPath }: { mode: "login" | "regi
                 <Input id="name" name="name" autoComplete="name" />
               </Field>
             )}
+            {idea && (
+              <Field htmlFor="projectIdea" label={t("Ton idée pour SINA", "Your idea for SINA")}
+                hint={t("Tu pourras la modifier avant de l’envoyer à SINA.", "You can edit it before sending it to SINA.")}>
+                <Input name="projectIdea" id="projectIdea" defaultValue={idea.text} maxLength={80} />
+              </Field>
+            )}
             <Field label={t("Adresse e-mail", "Email address")} htmlFor="email">
               <Input id="email" name="email" type="email" required autoComplete="email" />
             </Field>
             <Field label={t("Mot de passe", "Password")} htmlFor="password" hint={mode === "register" ? t("8 caractères au minimum.", "At least 8 characters.") : undefined}>
               <Input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} />
             </Field>
-            {mode === "login" && (
+            {mode === "login" && !privateLogin && (
               <p className="-mt-2 text-right text-sm">
                 <Link href="/mot-de-passe-oublie" className="text-ink-2 underline underline-offset-4 hover:text-ink">{t("Mot de passe oublié ?", "Forgot your password?")}</Link>
               </p>
@@ -80,13 +113,14 @@ export function AuthForm({ mode, plan, next: nextPath }: { mode: "login" | "regi
               {mode === "login" ? t("Se connecter", "Sign in") : t("Créer mon compte", "Create my account")}
             </Button>
           </form>
-          <p className="mt-6 text-sm text-muted">
+          {!privateLogin && <p className="mt-6 text-sm text-muted">
             {mode === "login" ? (
-              <>{t("Pas encore de compte ?", "No account yet?")} <Link href={nextPath && nextPath !== "/studio" ? `/inscription?suite=${encodeURIComponent(nextPath)}` : "/inscription"} className="font-medium text-ink underline underline-offset-4">{t("Créer un compte", "Create an account")}</Link></>
+              <>{t("Pas encore de compte ?", "No account yet?")} <Link href={switchAccount("/inscription")} className="font-medium text-ink underline underline-offset-4">{t("Créer un compte", "Create an account")}</Link></>
             ) : (
-              <>{t("Déjà inscrit ?", "Already have an account?")} <Link href={afterPlan ? `/connexion?suite=${encodeURIComponent(afterPlan)}` : nextPath && nextPath !== "/studio" ? `/connexion?suite=${encodeURIComponent(nextPath)}` : "/connexion"} className="font-medium text-ink underline underline-offset-4">{t("Se connecter", "Sign in")}</Link></>
+              <>{t("Déjà inscrit ?", "Already have an account?")} <Link href={switchAccount("/connexion")} className="font-medium text-ink underline underline-offset-4">{t("Se connecter", "Sign in")}</Link></>
             )}
-          </p>
+          </p>}
+          </>}
         </div>
       </div>
       {/* On se connecte pour entrer dans la voie lactée : le ciel du Studio, vivant, à côté du formulaire. */}

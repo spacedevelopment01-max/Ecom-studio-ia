@@ -35,7 +35,7 @@ describe("catalogue des modèles de texte et effort par fournisseur", async () =
       if (m.effort.default) expect(m.effort.values).toContain(m.effort.default);
       expect(m.limits.maxOutput).toBeGreaterThan(0);
     }
-    expect(effortValues("google", "gemini-3.8-flash")).toEqual(["minimal", "low", "medium", "high"]);
+    expect(effortValues("google", "gemini-3.8-flash")).toEqual(["low", "medium", "high"]);
     expect(effortValues("anthropic", "claude-haiku-4-5")).toEqual([]);
     // Modèle d'image ou de vidéo : aucun réglage d'effort.
     expect(effortValues("openai", "gpt-image-1")).toEqual([]);
@@ -52,9 +52,10 @@ describe("catalogue des modèles de texte et effort par fournisseur", async () =
     expect(validEffort("openai", "gpt-5.6-luna", "low")).toBe("low");
   });
 
-  it("OpenAI et Gemini sont verrouillés tant que leurs informations ne sont pas confirmées (sauf GPT-6.2 Astra, confirmé sur la page officielle)", () => {
-    for (const m of TEXT_MODELS.filter((x) => x.provider !== "anthropic" && x.model !== "gpt-6.2-astra")) expect(m.verified).toBe(false);
-    expect(textModel("openai", "gpt-6.2-astra")?.verified).toBe(true);
+  it("les modèles à confirmer restent identifiés dans le catalogue", () => {
+    for (const m of TEXT_MODELS.filter((x) => x.provider === "google" || x.model.startsWith("gpt-5.6-"))) expect(m.verified).toBe(false);
+    expect(textModel("openai", "gpt-6.2-sol")?.verified).toBe(true);
+    expect(textModel("openai", "gpt-6.3-astra")?.verified).toBe(true);
     expect(textModel("anthropic", "claude-haiku-5-5")?.verified).toBe(true);
   });
 });
@@ -63,6 +64,59 @@ describe("adaptateurs OpenAI et Gemini (réponses simulées)", async () => {
   const { openaiBody, geminiBody, openaiSend, geminiSend, openaiCount, geminiCount, ProviderHttpError } = await import("@/lib/ai/text-providers");
   const req = { model: "m", system: "Consigne", turns: [{ role: "user" as const, parts: [{ type: "text" as const, text: "Bonjour" }, { type: "image" as const, jpegBase64: "AAAA" }] }, { role: "assistant" as const, parts: [{ type: "text" as const, text: "{}" }] }], maxOutput: 4000, effort: "low", jsonSchema: { type: "object", properties: {} } };
   const fake = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+  it("Astra 6.3 dans le comptage et la génération, y compris depuis une ancienne route", async () => {
+    const { getSetting, setSetting, setJsonSetting } = await import("@/lib/settings");
+    const { routeFor, priceFor } = await import("@/lib/ai/config");
+    const { modelAdmin } = await import("@/lib/ai/text-models");
+    const { routeLlm } = await import("@/lib/ai/llm");
+    const old = { provider: "openai" as const, model: "gpt-6.2-astra", effort: "medium" };
+    const previous = "openai:gpt-6.2-astra", current = "openai:gpt-6.3-astra";
+    const saved = ["ai.routes", "ai.textModels", "ai.prices"].map(k => [k, getSetting(k)] as const);
+    try {
+      setJsonSetting("ai.routes", { copywriting: old });
+      setJsonSetting("ai.textModels", { [previous]: { enabled: false } });
+      setJsonSetting("ai.prices", { [previous]: { unit: "tokens", inputPerM: 9, outputPerM: 45 } });
+      expect(modelAdmin()[current]).toEqual({ enabled: false });
+      expect(priceFor("openai", "gpt-6.3-astra")).toMatchObject({ inputPerM: 9 });
+      setJsonSetting("ai.textModels", { [previous]: { enabled: false }, [current]: { enabled: true } });
+      expect(modelAdmin()[current]).toEqual({ enabled: true });
+      const expected = { ...old, model: "gpt-6.3-astra" };
+      expect(routeFor("copywriting")).toMatchObject(expected);
+      expect(routeLlm({ task: "copywriting", routing: { prefer: old } })).toMatchObject(expected);
+      const route = routeLlm({ task: "copywriting" });
+      if (route.mode !== "llm") throw new Error("route de texte manquante");
+      expect(route).toMatchObject(expected);
+      const bodies: string[] = [];
+      const record: typeof fetch = async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)).model);
+        return new Response(JSON.stringify({ input_tokens: 32, status: "completed", output: [] }));
+      };
+      const request = { ...req, model: route.model };
+      await openaiCount(request, "k", record);
+      await openaiSend(request, "k", record);
+      expect(bodies).toEqual(["gpt-6.3-astra", "gpt-6.3-astra"]);
+      expect(getSetting("ai.routes")).toBe(JSON.stringify({ copywriting: old }));
+    } finally {
+      for (const [k, value] of saved) setSetting(k, value);
+    }
+  });
+
+  it("le test de la clé distingue Astra 6.3 d’une ancienne version sans lancer de génération", async () => {
+    const { pingProvider } = await import("@/lib/ai/media-providers");
+    const get = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ data: [{ id: "gpt-6.3-astra" }] }));
+    vi.stubGlobal("fetch", get);
+    try {
+      await expect(pingProvider("openai")).resolves.toContain("gpt-6.3-astra");
+      get.mockResolvedValueOnce(Response.json({ data: [{ id: "gpt-6.2-astra" }] }));
+      await expect(pingProvider("openai")).rejects.toThrow("gpt-6.3-astra");
+      get.mockResolvedValueOnce(new Response("", { status: 401 }));
+      await expect(pingProvider("openai")).rejects.toThrow("401");
+      expect(get.mock.calls.map(([url, opts]) => [url, opts?.method ?? "GET"])).toEqual(
+        Array(3).fill(["https://api.openai.com/v1/models", "GET"]),
+      );
+    } finally { vi.unstubAllGlobals(); }
+  });
 
   it("OpenAI : plafond de sortie, effort de raisonnement, schéma JSON, rien conservé chez le fournisseur", () => {
     const b = openaiBody(req) as any;
@@ -236,7 +290,7 @@ describe("mêmes garde-fous budgétaires pour OpenAI et Gemini", async () => {
     setJsonSetting("ai.textModels", {});
     await expect(text(u.id)).rejects.toThrow(/non confirmé/);
     setJsonSetting("ai.textModels", { "openai:gpt-5.6-terra": { confirmedAt: Date.now() } });
-    setJsonSetting("ai.prices", {});
+    setJsonSetting("ai.prices", { "openai:gpt-5.6-terra": { unit: "tokens", inputPerM: 0, outputPerM: 0 } });
     await expect(text(u.id)).rejects.toThrow(/Tarif inconnu/);
     expect(calls.send).toBe(0);
     expect(reservations(u.id)).toHaveLength(0);
@@ -274,7 +328,8 @@ describe("Router V2 : manuel inchangé, automatique multifournisseur", async () 
     for (const t of ["strategy", "theme_design", "logo_symbol"] as const) {
       const d = route({ task: t, ...env, auto: { pick: (i) => pickTextModel({ ...i, status: all, stats: {} }) } });
       expect(d.tier).toBe("strong");
-      expect(d.model).toBe("claude-opus-5-5");
+      expect(d.model).toBe("gpt-6.2-sol"); // tous les modèles sont autorisés dans cette simulation
+      expect(TEXT_MODELS.find(m => m.model === d.model)?.tier).toBe("strong");
     }
   });
 

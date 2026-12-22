@@ -1,9 +1,12 @@
+import { isPriceKey, SEARCH_TOOLS } from "@/lib/ai/price-catalogue";
+import { currentAstraSettings } from "@/lib/ai/astra";
 import { REQUIRED_LOGO_MODEL, REQUIRED_LOGO_PROVIDER } from "@/lib/ai/logo-policy";
 import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
 import { HttpError, requireAdmin } from "@/lib/auth";
 import { setSetting, setJsonSetting, getJsonSetting } from "@/lib/settings";
-import { DEFAULT_ROUTES, TASKS, priceFor, priceValid, type TaskId } from "@/lib/ai/config";
+import { PROVIDER_IDS, DEFAULT_ROUTES, TASKS, priceFor, priceValid, type TaskId } from "@/lib/ai/config";
+import { SINA_AGENT_SETTING } from "@/lib/syna-agent/models";
 import { effortValues, modelStatus, textModel } from "@/lib/ai/text-models";
 import { mediaModel } from "@/lib/ai/media-models";
 import { incompatibility, MEDIA_USAGES, mediaPrimary, mediaStatus, priceUnitFits, USAGE_INFO, usageNeed, usagePrimary, usageSettings, type UsageSetting } from "@/lib/ai/media-routing";
@@ -14,14 +17,14 @@ const pos = z.number().positive().finite();
 /** Un tarif incomplet serait compté 0 € : chaque champ de coût doit être un nombre positif. */
 const PriceSchema = z.discriminatedUnion("unit", [
   z.object({ unit: z.literal("tokens"), inputPerM: pos, outputPerM: pos, imageInputPerM: pos.optional(), imageOutputPerM: pos.optional(), cachedInputPerM: pos.optional() }),
-  z.object({ unit: z.literal("image"), perImage: pos, inputPerM: pos.optional(), imageInputPerM: pos.optional(), outputPerM: pos.optional() }),
-  z.object({ unit: z.literal("video_second"), perSecond: pos }),
+  z.object({ unit: z.literal("image"), perImage: pos, perImage2K: pos.optional(), perInputImage: pos.optional(), perReferenceMP: pos.optional(), inputPerM: pos.optional(), imageInputPerM: pos.optional(), outputPerM: pos.optional() }),
+  z.object({ unit: z.literal("video_second"), perSecond: pos, outputPerM: pos.optional(), draftPerSecond: pos.optional() }),
   z.object({ unit: z.literal("call"), perCall: pos }),
 ]);
 
 // Réglages SMTP (serveur, identifiant, mot de passe, expéditeur) : chiffrés comme les clés, jamais renvoyés en clair.
 const SECRET_KEYS = /apiKey$|clientSecret$|secretKey$|webhookSecret$|^smtp\.(host|user|password|from)$/;
-const ALLOWED = /^(provider\.(anthropic|openai|google|fal|alibaba|pexels|pixabay|vertex|kling|byteplus|runware|bfl)\.(apiKey|disabled)|provider\.alibaba\.(region|endpoint|workspace)|provider\.vertex\.project|oauth\.(meta|tiktok|youtube|pinterest|canva|shopify)\.(clientId|clientSecret)|stripe\.(secretKey|webhookSecret)|smtp\.(host|port|user|password|from)|app\.url|meta\.graphVersion|shopify\.apiVersion|suivi\.(assistante|demandes|envoiGeste|studioPhoto|ficheGoogle|devis|carnet|brasDroit|journee|pointDuMois))$/;
+const ALLOWED = /^(provider\.alibaba\.(region|endpoint|workspace)|provider\.vertex\.project|oauth\.(meta|tiktok|youtube|pinterest|canva|shopify)\.(clientId|clientSecret)|stripe\.(secretKey|webhookSecret)|smtp\.(host|port|user|password|from)|app\.url|meta\.graphVersion|shopify\.apiVersion|suivi\.(assistante|demandes|envoiGeste|studioPhoto|ficheGoogle|devis|carnet|brasDroit|journee|pointDuMois))$/;
 
 /** Réglages d'administration. Les secrets sont chiffrés et jamais renvoyés en clair. */
 export const POST = handle(async (req: Request) => {
@@ -35,6 +38,7 @@ export const POST = handle(async (req: Request) => {
       routingMode: z.enum(["manual", "auto"]).optional(),
       // Effort des moments forts de SINA par un message dans la conversation (fonction en essai d'Anthropic) : s'éteint ici.
       effortParMessage: z.boolean().optional(),
+      sinaOpenAIAgents: z.boolean().optional(),
       pinTask: z.object({ task: z.string(), pinned: z.boolean() }).optional(),
       // Routage multimédia (images, vidéos) : mode, principal, secours, confirmation et activation des modèles.
       mediaMode: z.object({ kind: z.enum(["image", "video"]), mode: z.enum(["manual", "auto"]) }).optional(),
@@ -55,7 +59,7 @@ export const POST = handle(async (req: Request) => {
         })
         .optional(),
       textModel: z.object({ key: z.string().regex(/^(anthropic|openai|google):[\w.-]+$/), enabled: z.boolean().optional(), confirm: z.boolean().optional() }).optional(),
-      price: z.object({ key: z.string().regex(/^(anthropic|openai|google|fal|alibaba):.+$/, { error: () => L("Clé attendue : fournisseur:modèle", "Expected key: provider:model") }), value: PriceSchema.nullable() }).optional(),
+      price: z.object({ key: z.string().refine(isPriceKey, { error: () => L("Clé attendue : fournisseur:modèle", "Expected key: provider:model") }), value: PriceSchema.nullable() }).optional(),
       pricesChecked: z.literal(true).optional(),
       usdToEur: z.number().min(0.3).max(3).optional(),
       // Coefficient au moins égal à 1 : l'enveloppe ne peut pas être débitée moins que le coût réel.
@@ -63,7 +67,8 @@ export const POST = handle(async (req: Request) => {
     }),
   );
   for (const s of b.set ?? []) {
-    if (!ALLOWED.test(s.key)) throw new HttpError(400, L(`Réglage non autorisé : ${s.key}`, `Setting not allowed: ${s.key}`));
+    const credential = PROVIDER_IDS.some(id => s.key === `provider.${id}.apiKey` || s.key === `provider.${id}.disabled`);
+    if (!credential && !ALLOWED.test(s.key)) throw new HttpError(400, L(`Réglage non autorisé : ${s.key}`, `Setting not allowed: ${s.key}`));
     if (s.key === "smtp.port" && s.value && !/^\d{2,5}$/.test(s.value.trim())) throw new HttpError(400, L("Port SMTP invalide (ex. 587 ou 465).", "Invalid SMTP port (e.g. 587 or 465)."));
     if (s.key === "smtp.from" && s.value && !/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$|^[^<>]*<[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>$/.test(s.value.trim())) throw new HttpError(400, L("Adresse d'expédition invalide (ex. studio@exemple.fr ou Studio <studio@exemple.fr>).", "Invalid sender address (e.g. studio@example.com or Studio <studio@example.com>)."));
     if (s.key === "provider.alibaba.region" && s.value && !["intl", "us", "cn", "eu"].includes(s.value)) throw new HttpError(400, L("Région inconnue.", "Unknown region."));
@@ -105,15 +110,17 @@ export const POST = handle(async (req: Request) => {
       const [prov, ...rest] = b.price.key.split(":");
       const mm = mediaModel(prov, rest.join(":"));
       if (mm && !priceUnitFits(mm, b.price.value.unit)) throw new HttpError(400, L(`Unité de tarif incompatible avec ${mm.label} : ${mm.kind === "video" ? "prix à la seconde attendu" : mm.provider === "openai" ? "prix aux jetons ou à l'image attendu" : "prix à l'image attendu"}.`, `Price unit incompatible with ${mm.label}: ${mm.kind === "video" ? "per-second price expected" : mm.provider === "openai" ? "token or per-image price expected" : "per-image price expected"}.`));
-      if (b.price.value.unit === "call" && !["openai:web_search", "anthropic:web_search"].includes(b.price.key)) throw new HttpError(400, L("Le tarif à l'appel est réservé à la recherche web (openai:web_search, anthropic:web_search).", "Per-call pricing is reserved for web search (openai:web_search, anthropic:web_search)."));
+      if (SEARCH_TOOLS.includes(b.price.key) && b.price.value.unit !== "call") throw new HttpError(400, L("La recherche web se paie par appel.", "Web search is priced per call."));
+      if (b.price.value.unit === "call" && !SEARCH_TOOLS.includes(b.price.key)) throw new HttpError(400, L("Le tarif à l'appel est réservé à la recherche web (openai:web_search, anthropic:web_search).", "Per-call pricing is reserved for web search (openai:web_search, anthropic:web_search)."));
       if (!mm && textModel(prov, rest.join(":")) && b.price.value.unit !== "tokens") throw new HttpError(400, L("Un modèle de texte se paie aux jetons.", "A text model is priced per token."));
     }
-    const prices = getJsonSetting<Record<string, unknown>>("ai.prices", {});
+    const prices = currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {}));
     if (b.price.value === null) delete prices[b.price.key];
     else prices[b.price.key] = b.price.value;
     setJsonSetting("ai.prices", prices);
   }
   if (b.routingMode) setSetting("ai.routing.mode", b.routingMode);
+  if (b.sinaOpenAIAgents !== undefined) setJsonSetting(SINA_AGENT_SETTING, b.sinaOpenAIAgents);
   if (b.effortParMessage !== undefined) setJsonSetting("sina.effortParMessage", b.effortParMessage);
   if (b.pinTask) {
     if (!(b.pinTask.task in DEFAULT_ROUTES)) throw new HttpError(400, L("Tâche inconnue.", "Unknown task."));
@@ -126,7 +133,7 @@ export const POST = handle(async (req: Request) => {
     const [provider, ...rest] = b.textModel.key.split(":");
     const m = textModel(provider, rest.join(":"));
     if (!m) throw new HttpError(400, L("Modèle inconnu du catalogue.", "Model not in the catalog."));
-    const all = getJsonSetting<Record<string, { enabled?: boolean; confirmedAt?: number }>>("ai.textModels", {});
+    const all = currentAstraSettings(getJsonSetting<Record<string, { enabled?: boolean; confirmedAt?: number }>>("ai.textModels", {}));
     const cur = { ...(all[b.textModel.key] ?? {}) };
     if (b.textModel.enabled !== undefined) cur.enabled = b.textModel.enabled;
     if (b.textModel.confirm === true) {
@@ -141,6 +148,7 @@ export const POST = handle(async (req: Request) => {
   const mediaOf = (key: string, kind?: string) => {
     const [provider, ...rest] = key.split(":");
     const m = mediaModel(provider, rest.join(":"));
+    if (m?.shutdown && Date.parse(m.shutdown) <= Date.now()) throw new HttpError(400, L("Modèle arrêté par le fournisseur.", "Model retired by provider."));
     if (!m || (kind && m.kind !== kind)) throw new HttpError(400, L("Modèle image ou vidéo inconnu du catalogue.", "Image or video model not in the catalog."));
     return m;
   };

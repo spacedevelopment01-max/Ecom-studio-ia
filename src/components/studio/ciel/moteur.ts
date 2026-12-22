@@ -12,6 +12,7 @@
  */
 import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
+import { placerNom, zoneAutour } from "./etiquettes";
 import { dessinerAmbiance, SANS_AMBIANCE, type Ambiance } from "./decors";
 
 export type Astre = {
@@ -103,6 +104,9 @@ const BLEU: Couleurs = ["#FFFFFF", "#7C9CFF", "#2F5BEA"];
 const BRIN: Record<number, number[]> = { 1: [50], 2: [-50, 48], 3: [-62, 40, 100] };
 const rad = (d: number) => (d * Math.PI) / 180;
 const lisse = (k: number) => k * k * (3 - 2 * k);
+// À gauche de l’origine, le reste de la division peut être négatif. Les ondes
+// et les lumières ont toujours une position entre 0 et 1, même sur une image fixe.
+export const phaseLumineuse = (v: number) => v - Math.floor(v);
 const fr = (k: number) => { const v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -284,6 +288,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
   let leger = options.leger === true || (options.leger !== false && appareilModeste());
   let U = creerUnivers(leger);
   let D = donnees;
+  const carteProjet = racine.dataset.mise === "projet";
   const boutons = [...racine.querySelectorAll<HTMLElement>("[data-etoile]")];
   const noms = () => [...racine.querySelectorAll<HTMLElement>("[data-astre]")];
   const volet = () => racine.querySelector<HTMLElement>("[data-volet]");
@@ -395,7 +400,9 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     if ((ev.target as HTMLElement).closest("input,textarea,select,[contenteditable=true],[data-volet]")) return;
     const pas = 60 / cam.k, base = cible ?? cam, c = Math.cos(-cam.r), s = Math.sin(-cam.r), va = (dx: number, dy: number) => ({ ...base, x: base.x + dx * c - dy * s, y: base.y + dx * s + dy * c });
     const k = ev.key;
-    const suite = k === "ArrowLeft" ? va(-pas, 0) : k === "ArrowRight" ? va(pas, 0) : k === "ArrowUp" ? va(0, -pas) : k === "ArrowDown" ? va(0, pas)
+    const suite = ev.shiftKey && (k === "ArrowLeft" || k === "ArrowRight")
+      ? { ...base, r: base.r + (k === "ArrowLeft" ? -0.2 : 0.2) }
+      : k === "ArrowLeft" ? va(-pas, 0) : k === "ArrowRight" ? va(pas, 0) : k === "ArrowUp" ? va(0, -pas) : k === "ArrowDown" ? va(0, pas)
       : k === "+" || k === "=" ? { ...base, k: Math.min(K_MAX, base.k * 1.3) } : k === "-" ? { ...base, k: Math.max(K_MIN, base.k / 1.3) }
       : k === "," ? { ...base, r: base.r - 0.2 } : k === "." ? { ...base, r: base.r + 0.2 } : null;
     if (k === "0") { ev.preventDefault(); api.cadrer("moi"); return; }
@@ -486,18 +493,17 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     x.save(); x.globalAlpha = voile;
     // Un projet en pause dort dans une petite nébuleuse.
     if (a.endormi) { const n = U.nebuleuses[Math.abs(Math.round(a.x + a.y)) % U.nebuleuses.length].c, sz = g.R * 3.4 * cam.k; x.save(); x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.5 + (calme ? 0 : 0.08 * Math.sin(t * 0.4 + a.x)); x.drawImage(n, C.x - sz / 2, C.y - sz / 2, sz, sz); x.restore(); }
-    const pere = (i: number) => a.forme[i]?.parent ?? -1;
-    // Une étape finie se relie à la suivante (sauf si une branche les relie déjà).
-    for (let i = 0; i < 8; i++) if (pere(i + 1) !== i && pere(i) !== i + 1 && ok(i) && (ok(i + 1) || vif(i + 1))) { x.strokeStyle = "rgba(157,180,255,.22)"; x.lineWidth = 1; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[i + 1].x, P[i + 1].y); x.stroke(); }
+    // Le fin trait de progression s’ajoute aux neuf rayons qui partent du cœur.
+    for (let i = 0; i < 8; i++) if (ok(i) && (ok(i + 1) || vif(i + 1))) { x.strokeStyle = "rgba(157,180,255,.22)"; x.lineWidth = 1; x.beginPath(); x.moveTo(P[i].x, P[i].y); x.lineTo(P[i + 1].x, P[i + 1].y); x.stroke(); }
     const tzK = borne(Math.sqrt(cam.k), 0.35, 1.25);
     P.forEach((p, i) => {
-      const f = a.forme[i], e = etat(i), fait = e === "fait", cours = vif(i), pa = pere(i), Dp = pa < 0 ? C : P[pa], ang = Math.atan2(p.y - Dp.y, p.x - Dp.x), sx = pa < 0 ? C.x + Math.cos(ang) * rc * 1.1 : Dp.x, sy = pa < 0 ? C.y + Math.sin(ang) * rc * 1.1 : Dp.y;
+      const f = a.forme[i], e = etat(i), fait = e === "fait", cours = vif(i), ang = Math.atan2(p.y - C.y, p.x - C.x), sx = C.x + Math.cos(ang) * rc * 1.1, sy = C.y + Math.sin(ang) * rc * 1.1;
       const ici = princ && sina.vers === i && voyage >= 1, surE = princ && (ouvert === i || D.vie?.choisie === i || boutons[i]?.matches(":hover, :focus-visible"));
       x.setLineDash(fait || cours ? [] : [3, 5]);
       x.strokeStyle = surE ? "rgba(220,230,255,.9)" : fait ? "rgba(190,205,255,.5)" : cours ? "rgba(124,156,255,.9)" : e === "sans" ? "rgba(157,180,255,.08)" : "rgba(157,180,255,.16)";
       x.lineWidth = surE ? 1.6 : fait ? 0.9 : 0.8; x.beginPath(); x.moveTo(sx, sy); x.lineTo(p.x, p.y); x.stroke(); x.setLineDash([]);
       // Une petite lumière remonte chaque branche allumée.
-      if (fait && !calme && cam.k > 0.25) { const q = (t * 0.22 + i * 0.37 + a.x * 0.001) % 1; x.globalAlpha = Math.sin(q * Math.PI) * 0.7; x.fillStyle = "#DCE4FF"; x.beginPath(); x.arc(sx + (p.x - sx) * q, sy + (p.y - sy) * q, 1.3, 0, 7); x.fill(); x.globalAlpha = 1; }
+      if (fait && !calme && cam.k > 0.25) { const q = phaseLumineuse(t * 0.22 + i * 0.37 + a.x * 0.001); x.globalAlpha = Math.sin(q * Math.PI) * 0.7; x.fillStyle = "#DCE4FF"; x.beginPath(); x.arc(sx + (p.x - sx) * q, sy + (p.y - sy) * q, 1.3, 0, 7); x.fill(); x.globalAlpha = 1; }
       // Les petites étoiles autour des grandes étapes.
       if (cam.k > 0.3) (BRIN[f.tw] ?? []).forEach((da, j) => {
         const b = ang + rad(da), L = g.R * (0.13 + 0.06 * ((i + j) % 3)) * cam.k, qx = p.x + Math.cos(b) * L, qy = p.y + Math.sin(b) * L;
@@ -510,7 +516,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       if (ici) {
         // SINA est là : l'étoile brille plus fort, des ondes en partent.
         const k = (Math.sin(t * 2.6) + 1) / 2, sz = (50 + k * 16) * tz; x.drawImage(U.SP["175,195,255"], p.x - sz / 2, p.y - sz / 2, sz, sz); x.globalCompositeOperation = "source-over";
-        for (let r = 0; r < 2; r++) { const kk = (t * 0.7 + r * 0.5) % 1; x.strokeStyle = `rgba(157,180,255,${0.55 * (1 - kk)})`; x.lineWidth = 1; x.beginPath(); x.arc(p.x, p.y, (8 + kk * 22) * tz, 0, 7); x.stroke(); }
+        for (let r = 0; r < 2; r++) { const kk = phaseLumineuse(t * 0.7 + r * 0.5); x.strokeStyle = `rgba(157,180,255,${0.55 * (1 - kk)})`; x.lineWidth = 1; x.beginPath(); x.arc(p.x, p.y, (8 + kk * 22) * tz, 0, 7); x.stroke(); }
       } else if (fait) { const k = 0.85 + 0.15 * Math.sin(t * 1.1 + i * 2 + a.x), sz = 34 * tz * k; x.drawImage(U.SP[colE], p.x - sz / 2, p.y - sz / 2, sz, sz); }
       else if (e === "avis") {
         // Elle attend le client : elle clignote comme un phare.
@@ -520,7 +526,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       x.restore();
     });
     // Le soleil du projet : il rayonne, deux ondes lentes s'en éloignent.
-    for (let r = 0; r < 2; r++) { const kk = (t * 0.33 + r * 0.5 + a.x * 0.0003) % 1; x.strokeStyle = `rgba(220,225,240,${0.24 * (1 - kk)})`; x.lineWidth = 1; x.beginPath(); x.arc(C.x, C.y, rc * (1.15 + kk * 1.6), 0, 7); x.stroke(); }
+    for (let r = 0; r < 2; r++) { const kk = phaseLumineuse(t * 0.33 + r * 0.5 + a.x * 0.0003); x.strokeStyle = `rgba(220,225,240,${0.24 * (1 - kk)})`; x.lineWidth = 1; x.beginPath(); x.arc(C.x, C.y, rc * (1.15 + kk * 1.6), 0, 7); x.stroke(); }
     x.save(); x.globalCompositeOperation = "lighter";
     const eclatS = princ ? Math.max(0.85, Math.min(1.45, D.vie?.eclat ?? 1)) : 1;
     const sz = rc * (sur ? 6.4 : 5.6) * eclatS * (1 + 0.04 * Math.sin(t * 1.4 + a.y)), sr2 = rc * 8 * eclatS;
@@ -633,11 +639,26 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     };
     const taille = (el: HTMLElement) => { let z = tailles.get(el); if (!z || !z.w) { z = { w: el.offsetWidth, h: el.offsetHeight }; tailles.set(el, z); } return z; };
     const boites: { el: HTMLElement; x0: number; x1: number; y: number; h: number }[] = [];
+    const reserves = carteProjet && Vm && etapes
+      ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)),
+        zoneAutour(Vm.C, Math.max(16, Vm.rc)), { x: Vm.C.x - 45, y: Vm.C.y + Vm.rc, w: 90, h: 42 }]
+      : null;
     boutons.forEach((b, i) => {
       if (!Vm || !etapes) { pose(b, { x: 0, y: 0 }, true); return; }
       const p = Vm.P[i], C = Vm.C, a = Math.atan2(p.y - C.y, p.x - C.x), c = Math.cos(a), s = Math.sin(a), lim = etroit ? 0.6 : 0.3;
       pose(b, p, false);
       const sp = b.firstElementChild as HTMLElement, z = taille(sp), ec = etroit ? 30 : 40;
+      const op = ouvert !== null && ouvert !== i ? "0.14" : String(borne((cam.k - 0.55) * 5, 0, 1));
+      if (b.style.opacity !== op) b.style.opacity = op;
+      if (reserves) {
+        const pos = placerNom(p, C, z.w, z.h, W, H, reserves);
+        if (b.dataset.cote !== pos.cote) b.dataset.cote = pos.cote;
+        const dx = Math.round(pos.x - p.x) + "px", dy = Math.round(pos.y - p.y) + "px";
+        if (sp.style.getPropertyValue("--dx") !== dx) sp.style.setProperty("--dx", dx);
+        if (sp.style.getPropertyValue("--dy") !== dy) sp.style.setProperty("--dy", dy);
+        reserves.push(pos);
+        return;
+      }
       let cote = Math.abs(c) < lim ? (s < 0 ? "dessus" : "dessous") : c > 0 ? "droite" : "gauche";
       // Pas la place sur le côté : le nom passe au-dessus ou en dessous, jamais par-dessus le soleil.
       if ((cote === "droite" && p.x + ec + z.w > W - 6) || (cote === "gauche" && p.x - ec - z.w < 6)) cote = s < 0 ? "dessus" : "dessous";
@@ -648,11 +669,9 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       const y = cote === "dessus" ? p.y - ec + 6 - z.h : cote === "dessous" ? p.y + ec - 6 : p.y - z.h / 2;
       boites.push({ el: sp, x0, x1: x0 + z.w, y, h: z.h });
       sp.style.setProperty("--dx", `${Math.round(dx)}px`);
-      const op = ouvert !== null && ouvert !== i ? "0.14" : String(borne((cam.k - 0.55) * 5, 0, 1));
-      if (b.style.opacity !== op) b.style.opacity = op;
     });
     // Le nom écrit sous le cœur (« Nouveau projet ») compte aussi : les noms des étoiles lui laissent sa place.
-    const sousCoeur = Vm && etapes ? noms().find((el) => el.dataset.astre === moi()?.id && el.dataset.type !== "moi") : null;
+    const sousCoeur = !carteProjet && Vm && etapes ? noms().find((el) => el.dataset.astre === moi()?.id && el.dataset.type !== "moi") : null;
     if (sousCoeur && Vm) { const z = taille(sousCoeur.firstElementChild as HTMLElement); boites.push({ el: sousCoeur, x0: Vm.C.x - z.w / 2, x1: Vm.C.x + z.w / 2, y: Vm.C.y + Vm.rc + 2, h: z.h + 22 }); }
     // Deux noms ne se recouvrent jamais : celui du dessous descend un peu.
     boites.sort((a, b) => (a.el === sousCoeur ? -1 : b.el === sousCoeur ? 1 : a.y - b.y));
@@ -740,7 +759,12 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     ecran(p) { return p ? ecran(p.x, p.y) : { x: -9999, y: -9999 }; },
     viser(wx, wy, k, ax, ay) { return camPour(wx, wy, k, 0, { x: ax, y: ay }); },
     mesures() { return { W, H, etroit, R }; },
-    photo(c) { const avant = { ...cam }; cam = { ...c }; dessiner(temps); const url = cv.toDataURL("image/jpeg", 0.86); cam = avant; return url; },
+    photo(c) {
+      const avant = { ...cam };
+      cam = { ...c };
+      try { dessiner(temps); return cv.toDataURL("image/jpeg", 0.86); }
+      finally { cam = avant; }
+    },
     detruire() {
       cancelAnimationFrame(boucle); boucle = 0; window.clearTimeout(aideVue);
       window.removeEventListener("keydown", surMaj); window.removeEventListener("keyup", surMaj);

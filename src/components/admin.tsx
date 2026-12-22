@@ -1,10 +1,12 @@
 "use client";
+import { FX_SOURCE, PRICE_CATALOG_DATE, PRICE_SOURCES, priceLabel, type Price } from "@/lib/ai/price-catalogue";
 import type { ServiceStats } from "@/lib/syna-agent/performance";
 import { ThemeRightsAdmin } from "./admin-theme-rights";
 import { MusicLibraryAdmin } from "./admin-music";
 import { PACKS, PACKS_FOR_SALE, PLAN_IDS, PLANS } from "@/lib/plans";
 import { useId, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Activity, ArrowLeft, CheckCircle2, Copy, KeyRound, Link2, Mail, RefreshCw, XCircle } from "lucide-react";
 import { api, Badge, Button, Card, cx, formatDate, Input, Logo, Modal, Select, ThemeToggle, useApi, useToast } from "./ui";
 import { formatEur } from "./billing-client";
@@ -27,18 +29,20 @@ const MediaUsagesPanel = dynamic(() => import("./admin-media-usages").then((m) =
 type LigneMemoire = { travail: string; appels: number; entree: number; reprise: number; ecrite: number; partReprise: number | null; partEcrite: number | null; gagneMicro: number; differes: number; differesRates?: number; strictes?: number; reprisesForme?: number };
 type LigneTravail = { tool: string; travail: string; travaux: number; payeMicro: number; gardeMicro: number; jeteMicro: number; attenteMicro: number; capMicro: number; studioMicro?: number; borneStudioMicro?: number; alerte?: boolean };
 type Overview = {
+  siteBudget?: { cap: number; target: number; projects: { id: string; name: string | null; spent: number }[] };
   sinaConversation: ReturnType<typeof import("@/lib/syna-agent/diagnostic").sinaConversationStatus>;
   appUrl: string;
   providers: { id: string; name: string; role: string; keyHelp: string; docs: string; keyMasked: string; configured: boolean; disabled: boolean }[];
   tasks: { id: string; label: string; kind: string; route: { provider: string; model: string; effort?: string }; defaultRoute: { provider: string; model: string }; price: unknown }[];
-  prices: Record<string, unknown>;
+  prices: Record<string, Price | null>;
   usdToEur: number;
-  pricing: { checkedAt: number | null; reviewDays: number; missing: { task: string; label: string; key: string }[] };
+  pricing: { custom?: string[]; checkedAt: number | null; reviewDays: number; missing: { task: string; label: string; key: string }[] };
   markup: number;
   textRouting: TextRoutingData;
   mediaRouting: MediaRoutingData;
   mediaUsages: MediaUsageData;
   alibaba: AlibabaData;
+  vertexProject?: string;
   oauth: { key: string; label: string; configured: boolean; clientIdMasked: string; redirectUri: string; needs: string; docs: string }[];
   stripe: { secretMasked: string; webhookConfigured: boolean; verifiedAt: string | null; live: boolean; webhookUrl: string };
   smtp: { configured: boolean; hostMasked: string; port: string; userMasked: string; passwordConfigured: boolean; fromMasked: string };
@@ -84,13 +88,22 @@ export function AdminConsole() {
   const t = useT();
   const toast = useToast();
   const { data, reload } = useApi<Overview>("/api/admin/overview");
-  const [tab, setTab] = useState<(typeof SECTIONS)[number][0]>("bord");
+  const requested = useSearchParams()?.get("onglet");
+  const tab = SECTIONS.find(([id]) => id === requested)?.[0] ?? "bord";
+  // Un lien direct ou un rechargement retrouve le même écran, sans relancer la page à chaque clic.
+  function setTab(id: (typeof SECTIONS)[number][0]) {
+    if (tab === id) return;
+    const url = new URL(window.location.href);
+    if (id === "bord") url.searchParams.delete("onglet");
+    else url.searchParams.set("onglet", id);
+    window.history.replaceState(null, "", url);
+  }
   const { data: dash, reload: reloadDash } = useApi<Dashboard>("/api/admin/dashboard");
   const set = async (pairs: { key: string; value: string | null }[], msg = t("Enregistré.", "Saved.")) => {
     try {
       await api("/api/admin/settings", { body: { set: pairs } });
       toast("ok", msg);
-      reload();
+      await reload();
     } catch (e) {
       toast("bad", (e as Error).message);
     }
@@ -121,7 +134,10 @@ export function AdminConsole() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/studio" className="inline-flex items-center gap-2 text-sm"><ArrowLeft className="size-4" /> <Logo compact /> <span className="font-medium">{t("Administration", "Admin")}</span></Link>
+          <Link href="/studio" aria-label={t("Retour au Studio", "Back to Studio")} className="inline-flex items-center gap-2 text-sm">
+            <ArrowLeft className="size-4" /> <Logo compact />
+            <span className="hidden font-medium sm:inline">{t("Administration", "Admin")}</span>
+          </Link>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="ghost" icon={<RefreshCw className="size-4" />} onClick={() => { reload(); reloadDash(); }} aria-label={t("Actualiser", "Refresh")}><span className="hidden sm:inline">{t("Actualiser", "Refresh")}</span></Button>
             <LangSwitch />
@@ -130,15 +146,35 @@ export function AdminConsole() {
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <nav className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
-          {SECTIONS.map(([k, l, lEn]) => (
-            <button key={k} onClick={() => setTab(k)} className={cx("shrink-0 rounded-full border px-4 py-2 text-sm", tab === k ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{t(l, lEn)}</button>
-          ))}
+        <nav aria-label={t("Administration", "Admin")} className="pb-5">
+          <label className="grid gap-1.5 md:hidden">
+            <span className="text-sm font-medium">{t("Menu d’administration", "Admin menu")}</span>
+            <Select className="cursor-pointer text-base" value={tab} onChange={(e) => {
+              const section = SECTIONS.find(([id]) => id === e.currentTarget.value);
+              if (section) setTab(section[0]);
+            }}>
+              {SECTIONS.map(([id, fr, en]) => <option key={id} value={id}>{t(fr, en)}</option>)}
+            </Select>
+          </label>
+          <div className="hidden flex-wrap gap-x-1.5 gap-y-2 md:flex">
+            {SECTIONS.map(([id, fr, en]) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => setTab(id)}
+                className={cx("min-h-10 rounded-full border px-2.5 py-2 text-sm transition-colors",
+                  tab === id ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}
+              >
+                {t(fr, en)}
+              </button>
+            ))}
+          </div>
         </nav>
         {!data ? <div className="skeleton h-72 rounded-3xl" /> : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {(tab === "bord" || tab === "ia") && data.sinaConversation && (
-              <SinaDiagnostic data={data} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
+              <SinaDiagnostic data={data} onSwitch={sinaOpenAIAgents => post({ sinaOpenAIAgents })} dashboard={tab === "bord"} onProviders={() => setTab("ia")} onPrices={openPrices} />
             )}
             <PricingAlert data={data} post={post} onOpen={openPrices} />
             {tab === "ia" && <AiProviders data={data} set={set} refreshOverview={reload} />}
@@ -168,31 +204,37 @@ export function AdminConsole() {
 
 type SetFn = (pairs: { key: string; value: string | null }[], msg?: string) => Promise<void>;
 
-function SecretRow({ label, masked, onSave, placeholder, type = "password" }: { label: string; masked: string; onSave: (v: string) => void; placeholder?: string; type?: "password" | "text" }) {
+function SecretRow({ label, masked, onSave, placeholder, type = "password", disabled, onEditing }: { onEditing?: (dirty: boolean) => void; disabled?: boolean; label: string; masked: string; onSave: (v: string) => void; placeholder?: string; type?: "password" | "text" }) {
   const t = useT();
   const [v, setV] = useState("");
   const fid = useId();
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) { onSave(v.trim()); setV(""); } }} className="grid min-w-0 gap-1.5">
+    <form onSubmit={(e) => { e.preventDefault(); if (!disabled && v.trim()) { onSave(v.trim()); setV(""); onEditing?.(false); } }} className="grid min-w-0 gap-1.5">
       <label htmlFor={fid} className="break-words text-xs font-medium text-ink-2">{label} {masked && <span className="font-mono text-muted">{t("· actuelle : ", "· current: ")}{masked}</span>}</label>
       <div className="flex gap-2">
-        <Input id={fid} type={type} autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
-        <Button type="submit" variant="secondary" disabled={!v.trim()}>{t("Enregistrer", "Save")}</Button>
+        <Input id={fid} disabled={disabled} type={type} autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); onEditing?.(!!e.target.value.trim()); }} placeholder={placeholder ?? (masked ? t("Remplacer…", "Replace…") : t("Coller la valeur", "Paste the value"))} />
+        <Button type="submit" variant="secondary" disabled={disabled || !v.trim()}>{t("Enregistrer", "Save")}</Button>
       </div>
     </form>
   );
 }
 
-function SinaDiagnostic({ data, dashboard, onProviders, onPrices }: {
+function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
+  onSwitch: (agents: boolean) => Promise<void>;
   data: Overview; dashboard: boolean; onProviders: () => void; onPrices: () => void;
 }) {
   const t = useT();
   const s = data.sinaConversation;
+  const budget = data.siteBudget;
+  const { lang } = useLang();
+  const money = (micro: number) => new Intl.NumberFormat(intlLocale(lang), { style: "currency", currency: "EUR" }).format(micro / 1e6);
+  const [changing, setChanging] = useState(false);
+  const providerName = s.agents ? "OpenAI" : "Anthropic";
   const issues: string[] = [];
   if (!s.enabled) issues.push(t("SINA est désactivée sur cette instance.", "SINA is disabled on this instance."));
-  if (s.access === "missing") issues.push(t("L’accès à Anthropic est à configurer.", "Anthropic access has not been configured."));
-  if (s.access === "disabled") issues.push(t("Anthropic est désactivé.", "Anthropic is disabled."));
-  if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Le modèle de conversation choisi n’est pas pris en charge.", "The selected conversation model is unsupported."));
+  if (s.access === "missing") issues.push(t(`Configure l’accès à ${providerName}.`, `${providerName} access has not been configured.`));
+  if (s.access === "disabled") issues.push(t(`${providerName} est désactivé.`, `${providerName} is disabled.`));
+  if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Vérifie que le modèle de conversation est pris en charge et activé.", "Check whether the conversation model is supported and enabled."));
   if (!s.validPrice) issues.push(t("Le tarif par jeton de ce modèle manque ou est invalide.", "This model’s token price is missing or invalid."));
   if (!s.pricesFresh) issues.push(t("Les tarifs doivent être vérifiés.", "Pricing must be verified."));
   if (!data.worker?.alive) issues.push(t("Aucun signe d’activité du service de traitement depuis une minute.", "No worker heartbeat in the last minute."));
@@ -200,6 +242,31 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices }: {
   return (
     <section data-sina-diagnostic className="min-w-0 rounded-2xl border border-line bg-paper p-4 text-sm">
       <h2 className="font-semibold">{t("Conversation SINA", "SINA conversation")} · <span className="break-all font-mono text-xs">{s.provider} / {s.model}</span></h2>
+      {!dashboard && budget && <div className="my-3 space-y-2 rounded-xl border border-line p-3" data-site-budget>
+        <h3 className="font-medium">{t("Essais du brief au thème privé", "Tests from brief to private theme")}</h3>
+        <p>{t(`Plafond fournisseur par projet de ${money(budget.cap)}, réservations comprises. Alerte dès ${money(budget.target)}.`,
+          `Provider cap per project of ${money(budget.cap)}, including reservations. Warning at ${money(budget.target)}.`)}</p>
+        <p className="text-xs text-ink-2">{t("Les dix dernières créations en cours. Les publications, les vidéos et le blog se demandent séparément.", "Ten most recent works in progress. Posts, videos and blog articles are separate requests.")}</p>
+        {budget.projects.map((p) => <div key={p.id} className="flex flex-wrap justify-between gap-2">
+          <span className="break-all">{p.name || t("Brief en cours", "Initial brief")}</span>
+          <strong className={p.spent >= budget.target ? "text-warn" : ""}>{money(p.spent)} / {money(budget.cap)}
+            {p.spent >= budget.target && t(" · Vérifier avant une reprise", " · Check before retrying")}</strong>
+        </div>)}
+        {["openai","anthropic","kling","byteplus"].map((id) => {
+          const provider = data.providers.find((p) => p.id === id);
+          if (!provider) return null;
+          return <div key={id} className="flex flex-wrap justify-between gap-2 text-xs"><span>{provider.name}</span>
+            <span>{provider.disabled ? t("Désactivé", "Disabled") : provider.configured ? t("Accès renseigné", "Access configured") : t("Accès manquant", "Missing access")}</span></div>;
+        })}
+      </div>}
+      {!dashboard && <div className="my-3 space-y-2">
+        <p>{s.agents ? t("OpenAI Agents pilote la conversation. Le Studio vérifie et exécute les actions.", "OpenAI Agents manages the conversation. The Studio verifies and runs actions.") : t("Le Studio pilote la conversation avec Claude.", "The Studio manages the conversation with Claude.")}</p>
+        <p className="text-xs text-ink-2">{t("OpenAI Agents traite le contexte et les images aux États-Unis. Après chaque décision, le Studio demande la suppression de la session et conserve la mémoire du projet. Les appels sont facturés selon l’utilisation. Droits requis pour la clé OpenAI", "OpenAI Agents processes context and images in the US. After each decision, the Studio requests session deletion and keeps project memory. Calls are billed by usage. Required OpenAI key permissions")} · api.agents.read, api.agents.write, api.responses.write.</p>
+        <Button size="sm" variant="secondary" disabled={changing} onClick={async () => {
+          setChanging(true);
+          try { await onSwitch(!s.agents); } finally { setChanging(false); }
+        }}>{s.agents ? t("Utiliser Claude", "Use Claude") : t("Utiliser OpenAI Agents avec Astra 6.3", "Use OpenAI Agents with Astra 6.3")}</Button>
+      </div>}
       {issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
         : <p className="mt-2">{t("Les réglages locaux sont en place.", "Local settings are in place.")}</p>}
       <p className="mt-2 text-xs text-ink-2">{t("Ce contrôle gratuit vérifie les réglages. Seul un essai réel confirme que SINA répond.", "This free check covers settings. A live test is still needed to confirm that SINA replies.")}</p>
@@ -211,49 +278,120 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices }: {
   );
 }
 
-function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetFn; refreshOverview:()=>void }) {
+function AiProviders({ data, set, refreshOverview }: { data: Overview; set: SetFn; refreshOverview: () => void }) {
   const t = useT();
-  const toast = useToast();
-  const [testing, setTesting] = useState<string | null>(null);
-  const [result, setResult] = useState<Record<string, { ok: boolean; message: string }>>({});
+  const [pending, setPending] = useState<Record<string, "save" | "test" | undefined>>({});
+  const [result, setResult] = useState<Record<string, { ok: boolean; message: string } | undefined>>({});
+  const [batch, setBatch] = useState(false);
+  const [editing, setEditing] = useState<Record<string, boolean>>({});
+  const active = data.providers.filter(p => p.configured && !p.disabled);
+  const checked = active.filter(p => result[p.id]);
+  const accepted = checked.filter(p => result[p.id]?.ok).length;
+  const unsaved = Object.values(editing).some(Boolean);
+  const clear = (id: string) => setResult(x => ({ ...x, [id]: undefined }));
+  // Un verdict ne vaut que pour la clé testée. Sérialiser les actions sur une même carte.
+  const saveSettings = async (id: string, ...args: Parameters<SetFn>) => {
+    setPending(x => ({ ...x, [id]: "save" }));
+    clear(id);
+    try {
+      await set(...args);
+    } finally {
+      setPending(x => ({ ...x, [id]: undefined }));
+    }
+  };
+  const save = (id: string, field: "apiKey" | "disabled", value: string | null, msg?: string) =>
+    saveSettings(id, [{ key: `provider.${id}.${field}`, value }], msg);
   const test = async (p: string) => {
-    setTesting(p);
+    setPending(x => ({ ...x, [p]: "test" }));
+    clear(p);
     try {
       const r = await api<{ ok: boolean; message: string }>("/api/admin/test", { body: { provider: p } });
       setResult((x) => ({ ...x, [p]: r }));
-    } catch (e) {
-      toast("bad", (e as Error).message);
+      if (p === "alibaba") refreshOverview();
+    } catch {
+      const message = t("Le Studio n’a pas pu terminer le test. Vérifie ta connexion et ta session.", "The check could not finish. Check your connection and session.");
+      setResult(x => ({ ...x, [p]: { ok: false, message } }));
+    } finally {
+      setPending(x => ({ ...x, [p]: undefined }));
     }
-    setTesting(null);
+  };
+  const testAll = async () => {
+    setBatch(true);
+    setResult({});
+    try {
+      for (const p of active) await test(p.id);
+    } finally {
+      setBatch(false);
+    }
   };
   return (
     <>
-      <Card className="p-5 text-sm text-ink-2">{t("Les clés sont chiffrées en base (AES-256-GCM avec APP_SECRET) et ne sont jamais renvoyées au navigateur. Les clients n'ont jamais de clé à fournir. Sans clé, le studio fonctionne avec son moteur intégré (sans IA externe) et l'indique clairement aux clients.", "Keys are encrypted in the database (AES-256-GCM with APP_SECRET) and are never sent back to the browser. Customers never have to provide a key. Without a key, the studio runs on its built-in engine (no external AI) and tells customers so clearly.")}</Card>
+      <Card className="grid gap-3 p-5 text-sm">
+        <p className="text-ink-2">{t("Les clés sont chiffrées sur le serveur. Seules les clés enregistrées et actives sont testées. Aucune image, vidéo ou réponse IA n’est générée.", "Keys are encrypted on the server. Only saved, enabled keys are checked. No images, videos or AI replies are generated.")}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm" icon={<Activity className="size-4" />} loading={batch} disabled={batch || !active.length || unsaved || Object.values(pending).some(Boolean)} onClick={testAll}>
+            {batch ? t("Vérification en cours", "Checking keys") : t("Vérifier toutes les clés", "Check all keys")}
+          </Button>
+          <span aria-live="polite" className="text-xs text-ink-2">{unsaved
+            ? t("Enregistre ou efface la saisie en cours avant de tester.", "Save or clear unsaved input before testing.")
+            : t(`Clés actives · ${active.length} sur ${data.providers.length} fournisseurs`, `${active.length} active keys across ${data.providers.length} providers`)}
+            {checked.length > 0 && t(` · Accès confirmés · ${accepted} · À vérifier · ${checked.length - accepted}`, ` · ${accepted} confirmed · ${checked.length - accepted} to review`)}
+          </span>
+        </div>
+      </Card>
       <div className="grid gap-4 md:grid-cols-2">
-        {data.providers.map((p) => (
-          <Card key={p.id} className="grid content-start gap-3 p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-display text-lg font-semibold">{p.name}</p>
-                <p className="text-xs text-muted">{p.role}</p>
+        {data.providers.map((p) => {
+          const verdict = result[p.id];
+          const busy = batch || !!pending[p.id];
+          return (
+            <Card key={p.id} className="grid min-w-0 content-start gap-3 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 basis-44">
+                  <p className="font-display text-lg font-semibold">{p.name}</p>
+                  <p className="text-xs text-muted">{p.role}</p>
+                </div>
+                {p.configured ? (p.disabled ? <Badge tone="warn" className="shrink-0 whitespace-nowrap">{t("Désactivé", "Disabled")}</Badge> : <Badge tone="ok" dot className="shrink-0 whitespace-nowrap">{t("Clé enregistrée", "Key saved")}</Badge>) : <Badge className="shrink-0 whitespace-nowrap">{t("Aucune clé", "No key")}</Badge>}
               </div>
-              {p.configured ? (p.disabled ? <Badge tone="warn" className="shrink-0 whitespace-nowrap">{t("Désactivé", "Disabled")}</Badge> : <Badge tone="ok" dot className="shrink-0 whitespace-nowrap">{t("Clé enregistrée", "Key saved")}</Badge>) : <Badge className="shrink-0 whitespace-nowrap">{t("Aucune clé", "No key")}</Badge>}
-            </div>
-            <SecretRow label={p.keyHelp} masked={p.keyMasked} onSave={(v) => set([{ key: `provider.${p.id}.apiKey`, value: v }], t("Clé enregistrée (chiffrée).", "Key saved (encrypted)."))} />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured} loading={testing === p.id} onClick={() => test(p.id)}>{t("Tester réellement", "Run a live test")}</Button>
-              {p.configured && <Button size="sm" variant="ghost" onClick={() => set([{ key: `provider.${p.id}.disabled`, value: p.disabled ? null : "1" }])}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
-              {p.configured && <Button size="sm" variant="ghost" onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && set([{ key: `provider.${p.id}.apiKey`, value: null }], t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
-              <a href={p.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation", "Documentation")}</a>
-            </div>
-            {p.id === "alibaba" && data.alibaba && <AlibabaSettings data={data.alibaba} set={set} />}
-            {result[p.id] && (
-              <p className={cx("flex gap-2 rounded-xl p-2.5 text-xs", result[p.id].ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
-                {result[p.id].ok ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />} {result[p.id].message}
-              </p>
-            )}
-          </Card>
-        ))}
+              <SecretRow label={p.keyHelp} masked={p.keyMasked} disabled={busy} onEditing={dirty => {
+                setEditing(x => ({ ...x, [p.id]: dirty }));
+                if (dirty) clear(p.id);
+              }} onSave={(v) => save(p.id, "apiKey", v, t("Clé enregistrée (chiffrée).", "Key saved (encrypted)."))} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" icon={<Activity className="size-4" />} disabled={!p.configured || p.disabled || busy || editing[p.id] || (p.id === "vertex" && editing.project)} loading={pending[p.id] === "test"} onClick={() => test(p.id)}>
+                  {p.id === "byteplus" ? t("Vérifier l’accès Seedance", "Check Seedance access")
+                    : p.id === "openai" && data.sinaConversation?.agents ? t("Vérifier Astra et Agents", "Check Astra and Agents")
+                    : p.id === "kling" ? t("Vérifier l’accès Kling", "Check Kling access")
+                    : t("Tester réellement", "Run a live test")}
+                </Button>
+                {p.configured && <Button size="sm" variant="ghost" disabled={busy} onClick={() => save(p.id, "disabled", p.disabled ? null : "1")}>{p.disabled ? t("Réactiver", "Re-enable") : t("Désactiver", "Disable")}</Button>}
+                {p.configured && <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirm(t("Supprimer cette clé ?", "Delete this key?")) && save(p.id, "apiKey", null, t("Clé supprimée.", "Key deleted."))}>{t("Supprimer", "Delete")}</Button>}
+                <a href={p.docs} target="_blank" rel="noreferrer" className="text-xs underline">{t("Documentation", "Documentation")}</a>
+              </div>
+              {p.id === "alibaba" && data.alibaba && (
+                <fieldset disabled={busy} className="min-w-0">
+                  <AlibabaSettings data={data.alibaba} set={(...args) => saveSettings(p.id, ...args)} />
+                </fieldset>
+              )}
+              {p.id === "vertex" && (
+                <>
+                  <SecretRow label={t("Projet Google Cloud pour un jeton d’accès", "Google Cloud project for access tokens")}
+                    type="text" disabled={busy} masked={data.vertexProject || ""}
+                    placeholder={t("Vide en mode Express", "Leave blank in Express mode")}
+                    onEditing={dirty => { setEditing(x => ({ ...x, project: dirty })); if (dirty) clear(p.id); }}
+                    onSave={value => saveSettings(p.id, [{ key: "provider.vertex.project", value }])} />
+                  {data.vertexProject && <Button size="sm" variant="ghost" disabled={busy} onClick={() => saveSettings(p.id, [{ key: "provider.vertex.project", value: null }])}>{t("Revenir au mode Express", "Switch to Express mode")}</Button>}
+                </>
+              )}
+              {p.id === "kling" && !verdict && <p className="text-xs text-muted">{t("Utilise une clé API Kling 4.0. Le test consulte le compte sans créer de vidéo.", "Use a Kling 4.0 API key. The check reads account access without creating a video.")}</p>}
+              {p.id === "byteplus" && !verdict && <p className="text-xs text-muted">{t("Enregistre la clé, puis vérifie la connexion. Le test ne crée aucune vidéo.", "Save the key, then check access. The test does not create a video.")}</p>}
+              {p.configured && !p.disabled && verdict && (
+                <p role="status" className={cx("flex gap-2 rounded-xl p-2.5 text-xs", verdict.ok ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad")}>
+                  {verdict.ok ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />} {verdict.message}
+                </p>
+              )}
+            </Card>
+          );
+        })}
       </div>
       <Card className="grid gap-3 p-5">
         <p className="font-display text-lg font-semibold">{t("Adresse publique du studio", "Studio public URL")}</p>
@@ -310,6 +448,9 @@ function PricingAlert({ data, post, onOpen }: { data: Overview; post: (b: Record
 function Routes({ data, post }: { data: Overview; post: (b: Record<string, unknown>, msg?: string) => Promise<void> }) {
   const t = useT();
   const [edit, setEdit] = useState<Record<string, { provider: string; model: string; effort?: string }>>({});
+  const { lang } = useLang();
+  const [priceFilter, setPriceFilter] = useState("");
+  const priceRows = Object.entries(data.prices).filter(([key]) => key.toLowerCase().includes(priceFilter.trim().toLowerCase()));
   const [priceKey, setPriceKey] = useState("");
   const [priceJson, setPriceJson] = useState("");
   const [fx, setFx] = useState(String(data.usdToEur));
@@ -342,17 +483,41 @@ function Routes({ data, post }: { data: Overview; post: (b: Record<string, unkno
       </Card>
       <Card id="tarifs-fournisseurs" className="grid scroll-mt-24 gap-4 p-5">
         <p className="font-display text-lg font-semibold">{t("Tarifs des fournisseurs (USD)", "Provider prices (USD)")}</p>
-        <p className="text-sm text-ink-2">{t("Coûts internes, jamais affichés aux clients. Les images et vidéos sont comptées à l'unité (image, seconde de vidéo) lorsque le fournisseur facture ainsi : aucun jeton n'est inventé. Vérifiez ces tarifs sur les pages officielles.", "Internal costs, never shown to customers. Images and videos are counted per unit (image, second of video) when the provider bills that way: no tokens are made up. Check these prices on the official pages.")}</p>
-        <div className="grid gap-1 font-mono text-xs">
-          {Object.entries(data.prices).map(([k, v]) => (
-            <button key={k} onClick={() => { setPriceKey(k); setPriceJson(JSON.stringify(v)); }} className="flex min-w-0 flex-wrap justify-between gap-x-3 rounded-lg px-2 py-1 text-left hover:bg-paper-2"><span className="break-all">{k}</span><span className="min-w-0 break-all text-muted">{JSON.stringify(v)}</span></button>
-          ))}
+        <div className="grid gap-1 text-sm text-ink-2">
+          <p>{t("Coûts internes en dollars, hors remises et contrats particuliers. Sélectionne une ligne pour modifier son tarif.", "Internal USD costs before discounts and custom agreements. Select a row to edit its price.")}</p>
+          <p>{t("Catalogue du ", "Catalogue dated ")}{new Date(PRICE_CATALOG_DATE).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { timeZone: "UTC" })} · 1 $ = {data.usdToEur.toLocaleString(lang, { maximumFractionDigits: 8 })} € · <a href={FX_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">{t("Référence BCE", "ECB reference")}</a></p>
+          <p>{t("Seedance utilise les jetons de sortie quand ils sont disponibles. Les prix à la seconde sont des estimations pour les réglages du Studio. Pour Kling, vérifie le prix de l’unité dans ton forfait.", "Seedance uses output tokens when available. Per-second estimates reflect Studio settings. Check the unit price in your Kling plan.")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="search" value={priceFilter} onChange={(e) => setPriceFilter(e.target.value)} placeholder={t("Chercher un fournisseur ou un modèle", "Search providers or models")} aria-label={t("Rechercher un tarif", "Search pricing")} className="min-w-0 flex-1" />
+          <span className="text-xs text-muted" role="status">{priceRows.length} / {Object.keys(data.prices).length}</span>
+        </div>
+        <div className="grid max-h-96 min-w-0 gap-1 overflow-y-auto text-xs">
+          {priceRows.map(([k, v]) => {
+            const provider = k.split(":")[0];
+            const url = Object.hasOwn(PRICE_SOURCES, provider) ? PRICE_SOURCES[provider as keyof typeof PRICE_SOURCES] : null;
+            return (
+              <div key={k} className={cx("flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 hover:bg-paper-2", priceKey === k && "bg-paper-2")}>
+                <button type="button" className="grid min-w-0 flex-1 gap-1 py-1 text-left" aria-pressed={priceKey === k} onClick={() => { setPriceKey(k); setPriceJson(v ? JSON.stringify(v) : ""); }}>
+                  <span className="break-all font-mono">{k}{data.pricing.custom?.includes(k) && t(" · personnalisé", " · custom")}</span>
+                  <span className="text-ink-2">{v ? priceLabel(v, lang) : t("Tarif à confirmer, modèle verrouillé", "Price unconfirmed, model locked")}</span>
+                </button>
+                {url && <a className="shrink-0 underline" href={url} target="_blank" rel="noopener noreferrer" aria-label={t("Tarifs de ", "Pricing for ") + provider}>Source ↗</a>}
+              </div>
+            );
+          })}
+          {!priceRows.length && <p className="py-2 text-muted">{t("Aucun tarif trouvé.", "No matching prices.")}</p>}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); try { post({ price: { key: priceKey, value: JSON.parse(priceJson) } }, t("Tarif enregistré.", "Price saved.")); } catch { alert(t("JSON invalide", "Invalid JSON")); } }} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
           <Input value={priceKey} onChange={(e) => setPriceKey(e.target.value)} placeholder={t("fournisseur:modèle", "provider:model")} aria-label={t("Clé du tarif", "Price key")} className="font-mono text-xs" />
           <Input value={priceJson} onChange={(e) => setPriceJson(e.target.value)} placeholder='{"unit":"tokens","inputPerM":3,"outputPerM":15}' aria-label={t("Tarif JSON", "Price JSON")} className="font-mono text-xs" />
           <Button type="submit" variant="secondary">{t("Enregistrer", "Save")}</Button>
         </form>
+        {data.pricing.custom?.includes(priceKey) && <Button variant="ghost" size="sm" onClick={async () => {
+          if (!confirm(t("Supprimer le tarif personnalisé de ", "Remove custom price for ") + priceKey + " ?")) return;
+          await post({ price: { key: priceKey, value: null } }, t("Tarif personnalisé supprimé.", "Custom price removed."));
+          setPriceKey(""); setPriceJson("");
+        }}>{t("Rétablir le tarif du catalogue", "Restore catalogue price")}</Button>}
         <div className="grid gap-3 sm:grid-cols-2">
           <form onSubmit={(e) => { e.preventDefault(); post({ usdToEur: Number(fx) }, t("Taux enregistré.", "Rate saved.")); }} className="flex items-end gap-2">
             <label className="grid flex-1 gap-1 text-xs font-medium text-ink-2">{t("Taux USD → EUR", "USD → EUR rate")}<Input value={fx} onChange={(e) => setFx(e.target.value)} inputMode="decimal" /></label>

@@ -83,8 +83,8 @@ export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: 
         <p className="font-display text-lg font-semibold">{t("Modèles de texte compatibles", "Compatible text models")}</p>
         <p className="mb-4 text-sm text-ink-2">
           {t(
-            "Un modèle n'est utilisé que si sa clé est active, son tarif renseigné et ses informations confirmées. OpenAI et Gemini : vérifiez l'identifiant, le tarif et les limites sur les pages officielles, renseignez le tarif dans « Tarifs des fournisseurs », puis cliquez sur « Confirmer ». Ils ne sont jamais activés automatiquement.",
-            "A model is only used if its key is active, its price set and its information confirmed. OpenAI and Gemini: check the ID, price and limits on the official pages, enter the price under \"Provider prices\", then click \"Confirm\". They're never enabled automatically.",
+            "Chaque modèle nécessite une clé active et un tarif valide. Pour les modèles à confirmer, vérifiez l’identifiant, le prix et les limites dans la documentation du fournisseur. L’activation du routage automatique reste un choix séparé.",
+            "Each model needs an active key and valid pricing. For unconfirmed models, check the ID, price and limits in the provider documentation. Automatic routing is a separate choice.",
           )}
         </p>
         <table className="w-full min-w-[860px] text-sm">

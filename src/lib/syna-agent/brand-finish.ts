@@ -51,13 +51,13 @@ export function missingSlots(j: Journey): ImageSlot[] {
   const logoPris = !!c?.mix?.logo && c.mix.logo !== c.key;
   const logoChange = !!j.brandFinish?.logoFrom && !!x.board.images?.logo && x.board.images.logo.id !== j.brandFinish.logoFrom;
   const ancien = (j.identities?.siteAncienLogo ?? []).includes(x.key) || nomChange || logoPris || logoChange;
-  return CREATED_SLOTS.filter((s) => (s !== "site" || ancien) && (!has(x.board.images, s) || (s === "site" && ancien) || (logoChange && s !== "hero")));
+  return CREATED_SLOTS.filter((s) => (!j.siteFirst || !s.startsWith("post")) && (s !== "site" || ancien) && (!has(x.board.images, s) || (s === "site" && ancien) || (logoChange && s !== "hero")));
 }
 
 /** Images réellement refaites : un nouveau logo entraîne ce qui le porte (jamais deux logos différents sur la marque). */
 export function finishSlots(j: Journey, redo?: readonly ImageSlot[]): ImageSlot[] {
   let slots: ImageSlot[] = redo?.length ? [...redo] : missingSlots(j);
-  return CREATED_SLOTS.filter((s) => slots.includes(s));
+  return CREATED_SLOTS.filter((s) => slots.includes(s) && (!j.siteFirst || !s.startsWith("post")));
 }
 
 /**
@@ -186,7 +186,7 @@ export async function runBrandFinish(o: {
         // Le texte du bas du badge : la phrase sous le nom choisie pour ce logo, sinon le métier court de la recherche.
         const g = journeyOf(o.conversationId).graphistes, fini = g?.logos?.find((l) => l.assetId === logoId || l.detoureAssetId === logoId);
         const choisie = fini ? g?.phrases?.[String(fini.numero)] : undefined;
-        etatEnVrai = await T.plancheEnVrai({ ctx, ai: enVraiAi, who, route: current, logoAssetId: logoId, personnes: peopleAllowed(o.projectId), phrase: loadProject(o.projectId).brand?.tagline?.trim() || current.slogan || "",
+        etatEnVrai = await T.plancheEnVrai({ ctx, siteFirst: j.siteFirst, ai: enVraiAi, who, route: current, logoAssetId: logoId, personnes: peopleAllowed(o.projectId), phrase: loadProject(o.projectId).brand?.tagline?.trim() || current.slogan || "",
           ligneDuLogo: choisie && "texte" in choisie ? choisie.texte : null, metierCourt: g?.metier?.court ?? null });
         issues.push(...etatEnVrai.issues); notes.push(...etatEnVrai.notes);
       } catch (e) {

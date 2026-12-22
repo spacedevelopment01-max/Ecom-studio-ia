@@ -117,14 +117,10 @@ export const stockCredit = (p: Pick<StockPhoto, "source" | "author" | "license">
 
 /** Vérification d'une clé depuis l'administration (une recherche d'un résultat). */
 export async function pingStock(source: "pexels" | "pixabay"): Promise<string> {
-  const key = activeProviderKey(source);
-  if (!key) throw new Error(L("Aucune clé enregistrée.", "No key saved."));
-  try {
-    await searchSource(source, "paint", "landscape", "en");
-  } catch (e) {
-    throw new Error(L(`Clé ${source === "pexels" ? "Pexels" : "Pixabay"} refusée (${(e as Error).message}).`, `${source === "pexels" ? "Pexels" : "Pixabay"} key rejected (${(e as Error).message}).`));
-  }
-  return L(`Clé ${source === "pexels" ? "Pexels" : "Pixabay"} valide.`, `${source === "pexels" ? "Pexels" : "Pixabay"} key is valid.`);
+  const { checkProviderAccess } = await import("../ai/provider-access");
+  const result = await checkProviderAccess(source);
+  if (!result.ok) throw new Error(result.message);
+  return result.message;
 }
 
 // ---------------------------------------------------------------- vidéos libres de droits

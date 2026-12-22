@@ -47,7 +47,7 @@ describe("Barres d'utilisation de l'IA (forfait et crédits achetés, en %, sans
     syncAllowance(u.id);
     spend(u.id, 14.375, "d");
     // Réserve du coût maximal (environ 25 % du budget) pendant l'appel : la barre reste à 50 %.
-    const r = reserve(u.id, 4 * EUR, { task: "copywriting", provider: "anthropic", model: "m" });
+    const r = reserve(u.id, 5.75 * EUR, { task: "copywriting", provider: "anthropic", model: "m" });
     expect(aiUsage(u.id)!.plan.used).toBe(50);
     // Fin de l'appel : seul le coût réel (environ 1 %) est compté, sans retour en arrière ensuite.
     settle(r, 0.29 * EUR, null, "test");

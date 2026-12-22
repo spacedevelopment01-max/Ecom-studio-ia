@@ -75,7 +75,7 @@ export function domainOf(n: Note): Domain {
 }
 
 /** Seulement pour la conversation. Les moteurs de création conservent leur fiche complète. */
-export function relevantNotes<N extends Note>(notes: N[], text: string, phase: number): N[] {
+export function relevantNotes<N extends Note>(notes: N[], text: string, phase: number, priority: (note: N) => number = () => 0): N[] {
   if (notes.length <= 8 && notes.reduce((a, n) => a + n.value.length, 0) <= 4600) return notes;
   const terms = new Set(normalize(text).match(/[a-z0-9]{4,}/g) ?? []);
   const topics = topicsFor(text);
@@ -84,6 +84,7 @@ export function relevantNotes<N extends Note>(notes: N[], text: string, phase: n
     const words = new Set(normalize(n.sujet + " " + n.value).match(/[a-z0-9]{4,}/g) ?? []);
     const hits = [...terms].filter((w) => words.has(w)).length;
     return (
+      priority(n) +
       (n.genre === "refuse" ? 9 : 0) +
       (n.decision ? 6 : 0) +
       (n.corrigeLe ? 4 : 0) +

@@ -3,7 +3,7 @@
  * (24 novembre 2026, plan accepté par le chef d'orchestre ; preuve : docs/studio/essais-logos-api/methode-graphiste-reflet/
  * finalisation-sans-proprietaire/finaliser.py, branche du chef d'orchestre).
  *
- * 5. GPT-6.2 Astra regarde l'esquisse et écrit le texte de finalisation avec la consigne de finaliser.py, MOT POUR MOT,
+ * 5. GPT-6.3 Astra regarde l'esquisse et écrit le texte de finalisation avec la consigne de finaliser.py, MOT POUR MOT,
  *    plus une ligne : « demande toujours de faire évoluer l'idée de l'esquisse vers une identité plus aboutie et plus
  *    distinctive, jamais de seulement la nettoyer ou l'agrandir ». Un contrôle gratuit vérifie le début et la fin attendus,
  *    dix phrases au plus et la présence de l'évolution ; sinon une réécriture, comptée au client (30 novembre 2026). Puis POST
@@ -302,7 +302,7 @@ const finitionsDe = (e: EssaiDeFinalisation): string[] => (e.verdict ? lectureDe
 // ---------------------------------------------------------------- la finalisation entière
 
 export type FinalisationDeps = {
-  /** GPT-6.2 Astra regarde l'esquisse et écrit le texte (consigne de finaliser.py). */
+  /** GPT-6.3 Astra regarde l'esquisse et écrit le texte (consigne de finaliser.py). */
   rediger: (consigne: string, esquisse: Buffer, tour: number) => Promise<TexteDeFinalisation>;
   /**
    * POST /v1/images/edits (multipart, image[]) : le logo fini. L'image jointe : l'esquisse au premier essai, le logo

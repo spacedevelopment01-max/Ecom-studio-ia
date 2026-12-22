@@ -130,6 +130,29 @@ it.each([
   expect(call.estimated).toBe(provider === "runware" ? 0 : 1);
 });
 
+it.each([
+  ["byteplus", "dreamina-seedance-2-0-260128"],
+  ["kling", "kling-4.0"],
+] as const)("%s refuse le texte seul avant réservation ou envoi, même en appel direct", async (provider, model) => {
+  const u = await createUser(`direct-source-${crypto.randomUUID()}@test.invalid`, "motdepasse-test", "Fixture");
+  const projectId = seedImageFixture(u.id, "hightech");
+  grantProjectPlan(projectId, "dominer");
+  setSetting(`provider.${provider}.apiKey`, `fixture-${provider}-not-secret`);
+  setJsonSetting("ai.media.models", { [`${provider}:${model}`]: { confirmedAt: Date.now(), enabled: true } });
+  const network = vi.fn(async () => new Response("unexpected", { status: 400 }));
+  vi.stubGlobal("fetch", network);
+  const clip = (image: Buffer | null, usage: "text_video" | "product_video" | "ugc_video") =>
+    runForUser(u.id, () => directClip({ userId: u.id, projectId, usageKey: usage }, {
+      provider, model, image, prompt: "Le flacon.", aspect: "9:16", seconds: 5, usage,
+    }), "normal", projectId);
+  await expect(clip(null, "product_video")).rejects.toThrow(/photo de départ|starting image/);
+  await expect(clip(Buffer.from("photo"), "text_video")).rejects.toThrow(/photo de départ|starting image/);
+  await expect(clip(Buffer.from("photo"), "ugc_video")).rejects.toThrow(/sans personne|without people/);
+  expect(network).not.toHaveBeenCalled();
+  expect(all("SELECT id FROM ai_reservations WHERE project_id=?", projectId)).toHaveLength(0);
+  expect(all("SELECT * FROM usage_events WHERE project_id=?", projectId)).toHaveLength(0);
+});
+
 it("un refus du fabricant n'est pas facturé : la réservation est rendue", async () => {
   const u = await createUser(`direct-refus-${crypto.randomUUID()}@test.invalid`, "motdepasse-test", "Fixture"), projectId = seedImageFixture(u.id, "hightech");
   grantProjectPlan(projectId, "dominer");
@@ -184,7 +207,7 @@ it("rapport 09, point 6 : brouillon Seedance 2.5 en 480p, puis version finale ti
   expect(posted[0]).toMatchObject({ draft: true, resolution: "480p" });
   const draftId = directDraftTask(u.id, projectId, "brouillon");
   expect(draftId).toBe("t-1");
-  await go("finale", { fromDraftTaskId: draftId });
+  await go("finale", { fromDraftTaskId: draftId, image: null });
   expect(posted[1].content).toEqual([{ type: "draft_task", draft_task: { id: "t-1" } }]);
   expect(posted[1].draft).toBeUndefined();
 });

@@ -1,4 +1,5 @@
 /** Réglages d'administration persistés (clés chiffrées). */
+import { studioCodespaceUrl } from "./codespace";
 import { all, now, one, run } from "./db";
 import { decrypt, encrypt } from "./secrets";
 
@@ -49,5 +50,5 @@ function envName(key: string) {
 }
 
 export function appUrl(): string {
-  return (getSetting("app.url") || process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  return (studioCodespaceUrl() || getSetting("app.url") || process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
 }

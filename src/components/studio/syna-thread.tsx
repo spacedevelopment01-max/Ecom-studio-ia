@@ -28,6 +28,7 @@ import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCa
 
 type Msg = { id: string; seq: number; role: "user" | "assistant" | "tool" | "event"; runId: string | null; content: any; createdAt: number };
 type View = {
+  projectIdea?: { id: string; text: string };
   mission?: MissionView | null;
   parcours?: ParcoursView | null;
   initiative?: Initiative;
@@ -556,7 +557,7 @@ function contrastText(bg: string, dark: string, light: string) {
 }
 const WORKING = ["queued", "running", "waiting_jobs"];
 
-/** Frise du chantier : les neuf étapes du parcours de création, leur état, l'étape en cours. */
+/** Frise du parcours actuel. Les services facultatifs restent accessibles après validation du site. */
 function JourneyBar({ journey, compact }: { journey: NonNullable<View["journey"]>; compact: boolean }) {
   const t = useT();
   const cur = journey.steps.find((s) => s.n === journey.current);
@@ -621,6 +622,26 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const proposed = open && suggestion?.projectId === projectId ? suggestion : null;
   const composer = useRef<HTMLDivElement>(null);
   const ready = !!v;
+  const [idea, setIdea] = useState<View["projectIdea"]>();
+  const seenIdea = useRef<string | null>(null);
+  useEffect(() => {
+    const draft = v?.projectIdea;
+    if (projectId || !draft || draft.id === seenIdea.current || busy) return;
+    seenIdea.current = draft.id;
+    setIdea(draft);
+    setText((current) => current || draft.text);
+  }, [v?.projectIdea, projectId, busy]);
+
+  async function removeIdea() {
+    if (!idea || busy) return;
+    setBusy(true);
+    try {
+      await api("/api/syna/idee", { method: "DELETE", body: { ideaId: idea.id } });
+      setText((current) => current === idea.text ? "" : current);
+      setIdea(undefined);
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
   useEffect(() => {
     if (!proposed || !ready || text.trim() || files.length || busy) return;
     setText(proposed.text);
@@ -688,9 +709,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     try {
       const startMission = !message && delegate && !discussion && !background && !v.run?.pending && !v.mission?.resumable;
       const next = await api<View>(`/api/syna/${v.conversationId}`, {
-        body: { requestId: crypto.randomUUID(), text: body, discussion, ...(startMission ? {mission:true} : {}), attachmentIds: message ? [] : files.map((f) => f.id) }
+        body: { requestId: crypto.randomUUID(), text: body, discussion, ...(!message && idea && !projectId ? { ideaId: idea.id } : {}), ...(startMission ? {mission:true} : {}), attachmentIds: message ? [] : files.map((f) => f.id) }
       });
-      setV(next); setDelegate(false); if (!message) { setText(""); setFiles([]); if (proposed) offer(null); }
+      setV(next); setDelegate(false); if (!message) { setIdea(undefined); setText(""); setFiles([]); if (proposed) offer(null); }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
   async function attach(list: FileList | null) {
@@ -820,6 +841,12 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       </div></div>
 
       <div ref={composer} className={cx("border-t border-line", compact ? "p-3" : "px-5 py-4 sm:px-7")}><div className={cx(!compact && "mx-auto max-w-3xl")}>
+        {idea && !projectId && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted" data-sina-idee>
+            <span>{t("Ton idée est prête. Tu peux la modifier avant l’envoi.", "Your idea is ready. Edit it before sending.")}</span>
+            <button type="button" className="underline" disabled={busy} onClick={removeIdea}>{t("Oublier l’idée", "Forget idea")}</button>
+          </div>
+        )}
         {proposed && (text.trim() || files.length > 0) && <div className="mb-2 rounded-xl border border-line p-2 text-xs" data-sina-suggestion>
           <p className="line-clamp-2 [overflow-wrap:anywhere]">{proposed.text}</p>
           <div className="mt-1 flex flex-wrap gap-3">

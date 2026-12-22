@@ -10,7 +10,7 @@ import { companyMemory } from "./company-memory";
 import { checks, inventory } from "./impact";
 import { ficheVue, journeyDuProjet, notesDuProjet, type FicheVue } from "./fiche";
 import { json, one } from "../db";
-import { FIELD_LABEL, PHASES, START_FIELDS, currentStep, emptyJourney, phaseOf, phaseStatus, stepReady, type Journey, type StepStatus } from "./journey";
+import { FIELD_LABEL, PHASES, START_FIELDS, currentStep, emptyJourney, phaseOf, phaseStatus, stepReady, visiblePhases, type Journey, type StepStatus } from "./journey";
 import { journeyOfProject, underConstruction } from "./construction";
 
 type T2 = { fr: string; en: string };
@@ -39,6 +39,8 @@ export type DashboardData = {
   current: number;
   mode: "creation" | "refonte";
   keep: string[];
+  /** La constellation garde toutes ses destinations. La liste de progression suit la création en cours. */
+  guidedStepCount?: number;
   steps: DashboardStep[];
   company?: ReturnType<typeof companyMemory>;
   /** Seules les photos du produit concerné, déjà accessibles dans les visuels de ce projet. */
@@ -105,7 +107,8 @@ export function dashboardOf(projectId: string): DashboardData | null {
     name: brand?.name ?? j.keptValues?.name ?? p.name,
     building: underConstruction(projectId),
     started: !!found,
-    current: phaseOf(currentStep(j)).n,
+    current: phaseOf(j.delivery ? 6 : currentStep(j)).n,
+    guidedStepCount: visiblePhases(j).length,
     mode: j.mode,
     keep: j.keep,
     // Sans parcours, rien n'a commencé : aucune étape n'est dite « en cours ».

@@ -52,18 +52,20 @@ describe("devis au coût probable", async () => {
   const { EUR } = await import("@/lib/billing");
   const { setJsonSetting } = await import("@/lib/settings");
   const qwen = { provider: "alibaba", model: "qwen-image-3.0-pro", reason: "test" };
-  const perImage = (DEFAULT_PRICES as Record<string, { perImage: number }>)["alibaba:qwen-image-3.0-pro"].perImage;
+  const price = DEFAULT_PRICES["alibaba:qwen-image-3.0-pro"];
 
   beforeEach(() => {
     routed = null;
     setJsonSetting("billing.markup", 1);
   });
 
-  it("image : la part image du devis est le tarif d'UNE image Qwen (sans les 20 % de sécurité ni 2e essai)", () => {
+  it("image : la part image du devis inclut une référence et une sortie Qwen (sans les 20 % de sécurité ni 2e essai)", () => {
     routed = { provider: "alibaba", model: "modele-sans-tarif", reason: "test" };
     const withoutImage = estimateMicro("image");
     routed = qwen;
-    expect(estimateMicro("image") - withoutImage).toBeCloseTo(perImage * usdToEur() * EUR, -1);
+    if (price.unit !== "image") throw new Error("Unité de tarif incorrecte");
+    expect(price.perInputImage).toBe(0.003);
+    expect(estimateMicro("image") - withoutImage).toBeCloseTo((price.perImage + price.perInputImage!) * usdToEur() * EUR, -1);
   });
 
   it("le coefficient de l'administration (billing.markup) reste compris, comme au débit réel", () => {

@@ -26,6 +26,8 @@ import { L } from "../../i18n-server";
 import { CODES_DE_COUPURE, enqueue, pendingJob, retryJob, UserFacingError, type JobContext } from "../../jobs";
 import { listProducts } from "../../products/catalog";
 import { loadProject, notify } from "../../projects";
+import { deliveryBlocker } from "../site-checks";
+import { SiteCapReached } from "../../ai/site-cap";
 import { CostCapReached } from "../../ai/trace";
 import { jobSpentMicro } from "../budget";
 import { etapeDesAnglesPassee, journeyOf, setStep, updateJourney } from "../journey";
@@ -53,7 +55,7 @@ import { dossierPreuves, preuvesRepondues, buildKnowledge, buildTool, COPY_FIXES
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
 
 export const SINA_SITE_JOB = "syna.site";
-export type SitePayload = { projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance accordée par le client (création coupée en plein appel payant). */ relance?: number };
+export type SitePayload = { reviewRev?: number; projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null; /** Numéro de la relance accordée par le client (création coupée en plein appel payant). */ relance?: number };
 
 /**
  * Taille d'un site AVANT sa conception (le devis est annoncé avant tout appel payant) : le nombre de sections à écrire
@@ -119,11 +121,19 @@ export function siteSizeGuess(o: { business: "products" | "services"; products: 
 /** Le plafond d'une création de site : le prix probable multiplié par ce nombre (le prix probable et sa moitié). */
 export const MARGE_PLAFOND_SITE = 1.5;
 /** Devis de la création du site entier, en une fois. */
-export function siteQuote(o: { business: "products" | "services"; products: number }, reprises = 0): CostEstimate & { sections: number; photos: number } {
+export function siteQuote(o: { business: "products" | "services"; products: number; clientImages?: number }, reprises = 0): CostEstimate & { sections: number; photos: number } {
   const g = siteSizeGuess(o);
   // Refaire le site : les photos déjà faites qui se reprennent ne se paient pas. Le devis compte qu'une sur deux trouve
   // sa place (le plafond, lui, garde toutes les photos : rien n'oblige le rédacteur à reprendre).
-  return siteQuoteFor({ ...g, photosUsual: Math.max(0, g.photosUsual - Math.round(Math.min(reprises, g.photosUsual * 2) * PART_REPRISE)) });
+  const planned = Math.max(0, g.photosUsual - Math.round(Math.min(reprises, g.photosUsual * 2) * PART_REPRISE));
+  const full = siteQuoteFor({ ...g, photosUsual: planned });
+  // Le montage place en priorité les photos utilisables du client, une seule fois chacune.
+  // Avant conception, les emplacements exacts sont inconnus. Seul le coût probable change,
+  // jamais les pages, les contrôles ni la marge prévue pour les éventuelles photos manquantes.
+  const source = Math.max(0, Math.min(planned, Math.floor(o.clientImages ?? 0)));
+  if (!source) return full;
+  const mixed = siteQuoteFor({ ...g, photosUsual: planned - source });
+  return { ...full, probableMicro: mixed.probableMicro };
 }
 /** Part des photos déjà faites que le devis compte comme reprises (mesurée au premier essai, à corriger ensuite). */
 export const PART_REPRISE = 0.5;
@@ -156,13 +166,22 @@ export function siteQuoteFor(g: ReturnType<typeof siteSizeGuess>): CostEstimate 
   // Le plafond annoncé : le prix probable et sa moitié, jamais le pire cas de tout à la fois (décision du propriétaire du
   // 18 novembre 2026 : « l'écart de prix annoncé par SINA est beaucoup trop large et fait même peur le plus haut » ; mesuré
   // sur les trois premiers sites : 5,30 €, 7,25 € et 11,98 €, pour des plafonds annoncés jusqu'à 34 €). La création tient
-  // ce plafond : elle économise sur la fin du travail (les relectures, puis les photos des pages secondaires).
+  // ce plafond. Pour les créations guidées, une vérification manquante maintient le site en brouillon.
   const plafond = Math.min(max, Math.round(usual * MARGE_PLAFOND_SITE));
   return { maxMicro: Math.max(plafond, Math.min(usual, max)), probableMicro: Math.min(usual, max), sections: g.sections, photos: g.photos,
     label: L("ton site entier, créé pour ta marque : sa conception, toutes ses pages, tous ses textes relus, ses photos créées et relues, puis mon regard sur le résultat", "your whole site, designed and built for your brand") };
 }
 
-const kindOf = (ctx: ToolContext) => { const k = siteKind(ctx); return { business: k.business, products: k.products ?? 1 }; };
+const kindOf = (ctx: ToolContext) => {
+  const k = siteKind(ctx);
+  return { business: k.business, products: k.products ?? 1, clientImages: k.clientImages ?? 0 };
+};
+
+/** Estimation avant le choix de la marque, sans génération ni modification du projet. */
+export function expectedSiteCost(ctx: ToolContext): number {
+  const q = siteQuote(kindOf(ctx), reprisesPossibles(ctx, false));
+  return q.probableMicro ?? q.maxMicro;
+}
 
 /**
  * GARDE-FOU SANS IA (deuxième essai réel, 17 novembre 2026 : à « refais tout le site », SINA a lancé la création sans
@@ -251,12 +270,31 @@ const refusRefaire = (ctx: ToolContext, refaire: boolean | undefined): string | 
 export class RefusInterne extends Error { readonly internal = true; }
 
 type CreateArgs = { consigne?: string; refaire?: boolean; relancer?: boolean };
+/** Une relecture interrompue repart du thème conservé. Elle ne relance jamais la conception. */
+function reviewDraft(ctx: ToolContext) {
+  const j = journeyOf(ctx.conversationId);
+  if (!j.siteFirst || j.delivery || j.outside || !j.site || !j.siteReviewPending || j.steps[6]?.status !== "review") return null;
+  const pid = project(ctx).id;
+  const t = loadCustomTheme(pid);
+  if (!t || t.chosen) return null;
+  const own = clientImages(pid).map((x) => x.id);
+  const args: BuildArgs = { resumeReview: true, images: own.length ? "mix" : "sina", clientAssets: own };
+  return { rev: t.rev, args };
+}
+
+async function draftQuote(ctx: ToolContext, args: BuildArgs): Promise<CostEstimate> {
+  const q = await buildTool.estimate!(ctx, args);
+  return { ...q, label: L("Terminer les éléments manquants et vérifier le brouillon actuel", "Finish missing elements and review this draft") };
+}
+
 export const siteCreateTool: AgentTool<CreateArgs> = {
   name: "site.create", module: "site", kind: "generate", needsProject: true,
   description: "Crée le site entier en une fois (PAYANT, un seul prix annoncé, un seul accord écrit du client). Après validation de la marque, de l’angle et de l’activité avec coordonnées. Parcours, pages et style adaptés au métier et à la planche, fiches individuelles, menu, textes relus dans l’angle, photos placées ou créées et contrôle visuel mobile. Reste disponible pendant les 20 à 40 min. consigne reprend ses mots. Pas de catalogue. Si trois versions, le client en garde une avant validation. relancer:true quand la création de son site s'est arrêtée en route et qu’il souhaite reprendre à consigne identique, carte du reste sans repayer l’acquis. Si ses envies changent ou s’il demande une refonte, demande puis note ce qui déplaît avant refaire:true (même prix, nouvelle direction).",
   args: z.object({ consigne: z.string().max(1500).optional(), refaire: z.boolean().optional(), relancer: z.boolean().optional() }).strict(),
   estimate: (ctx, a) => {
     if (a?.relancer) {
+      const draft = reviewDraft(ctx);
+      if (draft) return draftQuote(ctx, draft.args);
       const c = creationCoupee(project(ctx).id);
       if (!c) throw new RefusInterne("Aucune création du site arrêtée en route à relancer (elle a réussi, ou date de plus de sept jours) : lance site.create sans relancer.");
       return relanceQuote(siteQuote(kindOf(ctx), reprisesPossibles(ctx, true)), acquisMicro(c.id));
@@ -264,7 +302,7 @@ export const siteCreateTool: AgentTool<CreateArgs> = {
     const refus = refusPreuves(ctx) ?? refusPhotosProduits(ctx) ?? refusRefaire(ctx, a?.refaire); if (refus) throw new RefusInterne(refus); return siteQuote(kindOf(ctx), reprisesPossibles(ctx, a?.refaire)); },
   // La carte de dépense rappelle, en une ligne, que le site se monte sans les photos des produits (le client a été prévenu).
   preview: (ctx) => { const sans = (() => { try { const p = project(ctx); return produitsSansPhoto(p.id, p.business); } catch { return []; } })(); return [L("Ton site entier, créé pour ta marque.", "Your whole site, built for your brand."), rappelCarte(sans)].filter(Boolean).join(" "); },
-  run: (ctx, a) => {
+  run: async (ctx, a) => {
     const p = project(ctx);
     const j = journeyOf(ctx.conversationId);
     // L'angle choisi, ou le choix de ne pas en faire : le site se fait alors sur sa marque et sa fiche (méthode retenue).
@@ -276,6 +314,15 @@ export const siteCreateTool: AgentTool<CreateArgs> = {
     // Relance d'une création coupée : la même tâche repart (mêmes étapes, mêmes clés : ce qui est payé est repris tel
     // quel), avec sa consigne d'alors ; seul l'appel coupé en plein milieu est renvoyé, une fois, avec cet accord.
     if (a.relancer) {
+      const draft = reviewDraft(ctx);
+      if (draft) {
+        const q = await draftQuote(ctx, draft.args);
+        const payload: SitePayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, reviewRev: draft.rev };
+        const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_SITE_JOB, label: q.label, payload,
+          maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:site-review:${draft.rev}` });
+        updateJourney(ctx.conversationId, (x) => setStep(x, 6, "doing"));
+        return { ok: true, jobs: [job.id], data: {}, summary: L("Je reprends les contrôles du brouillon sans recréer le site.", "Resuming checks on the existing draft.") };
+      }
       const c = creationCoupee(p.id);
       if (!c) return { ok: false, internal: true, summary: "Aucune création du site arrêtée en route à relancer : lance site.create sans relancer." };
       const q = relanceQuote(siteQuote(kindOf(ctx), reprisesPossibles(ctx, true)), acquisMicro(c.id));
@@ -355,7 +402,7 @@ const short = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) 
 function montageSummary(m: unknown): Record<string, unknown> | null {
   if (!m || typeof m !== "object") return null;
   const r = m as Record<string, unknown>, out: Record<string, unknown> = {};
-  for (const k of ["sections", "failedEdits", "photosMade", "photosReal", "photosClient", "photosToProvide", "photosLeft", "photosFailed", "photosReprises", "photosReutilisees", "photosProduitsAttendues", "photosSansProduit", "faitsPoses", "repetitions", "relecture", "relecturePhotos", "regards", "regardNonFait"]) if (r[k] != null) out[k] = r[k];
+  for (const k of ["sections", "reviewIncomplete", "failedEdits", "photosMade", "photosReal", "photosClient", "photosToProvide", "photosLeft", "photosFailed", "photosReprises", "photosReutilisees", "photosProduitsAttendues", "photosSansProduit", "faitsPoses", "repetitions", "relecture", "relecturePhotos", "regards", "regardNonFait"]) if (r[k] != null) out[k] = r[k];
   if (Array.isArray(r.problems) && r.problems.length) out.problems = r.problems.slice(0, 12).map((x) => short(x, 220));
   return out;
 }
@@ -367,11 +414,19 @@ export async function runSinaSiteJob(ctx: JobContext) {
   if (!user) throw new UserFacingError(L("Compte introuvable.", "Account not found."));
   const tc: ToolContext = { user, projectId: p.id, conversationId: a.conversationId, runId: a.runId, attachment: () => null };
   // Une reprise technique après l’écriture finale ne doit pas écraser le choix déjà fait.
-  const prior = journeyOf(a.conversationId).site;
+  const journey = journeyOf(a.conversationId);
+  const strict = !!journey.siteFirst && !journey.delivery;
+  const prior = journey.site;
   if (prior?.jobId === ctx.job.id) return { pages: prior.report.pages, pret: prior.report.pret, aCompleter: prior.report.aCompleter.length, compteRendu: "dans le parcours (étape du site)" };
+  if (strict) updateJourney(a.conversationId, (j) => {
+    j.siteReviewPending = L("Création en cours. Les contrôles du site doivent être terminés avant la livraison.", "Website checks are still pending.");
+  });
   const left = () => Math.max(0, a.capMicro - jobSpentMicro(ctx.job.id));
   const fail = (why: string): never => {
-    try { updateJourney(a.conversationId, (x) => setStep(x, 6, "todo", why.slice(0, 200))); } catch { /* fil supprimé */ }
+    try { updateJourney(a.conversationId, (x) => {
+      if (strict) x.siteReviewPending = why.slice(0, 420);
+      setStep(x, 6, a.reviewRev != null && x.site ? "review" : "todo", why.slice(0, 200));
+    }); } catch { /* fil supprimé */ }
     throw new UserFacingError(why);
   };
 
@@ -382,6 +437,14 @@ export async function runSinaSiteJob(ctx: JobContext) {
   // appels déjà payés sont repris sans nouvel achat (même clé d'usage), et seule la suite est payée.
   class EtapeRatee extends Error {}
   const designed = await ctx.step("site:design", async () => {
+    if (a.reviewRev != null) {
+      const draft = loadCustomTheme(p.id);
+      if (!strict || !prior || !draft || draft.rev !== a.reviewRev || draft.chosen)
+        throw new EtapeRatee(L("Le brouillon a changé. Vérifie la dernière version avant de reprendre.", "Review the updated draft before resuming."));
+      const old = prior.report;
+      return { ok: true as const, t: draft, concept: old.concept, signe: old.signe, left: old.aRevoir,
+        famille: old.styleEnCoulisses?.famille ?? null, familleWhy: old.styleEnCoulisses?.pourquoi ?? null };
+    }
     // Le concepteur reçoit le nombre de photos que le prix annoncé permet (celui du devis) : il les répartit sur les pages.
     // Les photos de la planche en vrai se reprennent sans être créées : elles s'ajoutent au nombre permis.
     const photosDeLaPlanche = (() => { try { return photothequeDeLaPlanche(a.conversationId ? journeyOf(a.conversationId) : null).length; } catch { return 0; } })();
@@ -412,6 +475,7 @@ export async function runSinaSiteJob(ctx: JobContext) {
 
   // 2) Le site conçu est rangé ; chaque produit reçoit sa fiche ; le menu est calculé depuis les pages et le catalogue.
   await ctx.step("site:structure", async () => {
+    if (a.reviewRev != null) return { ok: true as const };
     let t: CustomTheme = { ...designed.t, chosen: false };
     // Refaire un site déjà écrit : une pièce gardée garde ses textes et ses photos (le site d'avant ne se recopie plus :
     // la règle de variété le compare au nouveau, au plus deux pièces en commun sur l'accueil), SAUF les emplacements de
@@ -442,19 +506,27 @@ export async function runSinaSiteJob(ctx: JobContext) {
   // 3) Montage à la marque, dans ce qui reste du plafond annoncé. Si le site conçu coûte plus que le reste, les photos
   //    sont créées d'abord pour l'accueil et la page qui vend ; les autres pages le disent.
   const own = clientImages(p.id).map((x) => x.id);
-  const args: BuildArgs = { images: own.length ? "mix" : "sina", clientAssets: own };
+  const args: BuildArgs = { images: own.length ? "mix" : "sina", clientAssets: own, resumeReview: a.reviewRev != null };
   const selling = p.business === "services" ? "prestations" : "product";
   // Le montage reçoit tout ce qui reste du plafond annoncé. Il ne se limite à l'accueil et à la page qui vend que si même
   // son prix probable n'y tient pas (son pire cas dépasse presque toujours le plafond resserré du 18 novembre 2026 ; à
   // l'intérieur, les photos passent avant les relectures).
   const real = await ctx.step("site:quote", async () => { const est = await (siteJobDeps.estimate ?? buildTool.estimate!)(tc, args); return est.probableMicro ?? est.maxMicro; });
-  const tight = real > left();
-  const sub: CustomBrandPayload = { projectId: p.id, capMicro: jobSpentMicro(ctx.job.id) + left(), conversationId: a.conversationId, photos: true, newPhotos: true,
+  // Le nouveau parcours ne dégrade jamais une commande complète en deux pages.
+  // Les réservations contrôlent chaque véritable appel, sans confondre devis et dépense.
+  const tight = !strict && real > left();
+  const sub: CustomBrandPayload = { resumeReview: a.reviewRev != null, projectId: p.id, capMicro: jobSpentMicro(ctx.job.id) + left(), conversationId: a.conversationId, photos: true, newPhotos: true,
     pages: tight ? ["home", selling] : null, images: args.images, clientAssets: own, rewrite: false, consigne: a.consigne ?? null, phototheque: reprise.phototheque, matiere: reprise.matiere };
   const child = Object.create(ctx, { payload: { get: () => sub } }) as JobContext;
   let montage: unknown = null;
   try { montage = await (siteJobDeps.build ?? runCustomBrandJob)(child); }
-  catch (e) { if (e instanceof CostCapReached) montage = { problems: [L("plafond annoncé atteint : le montage s'est arrêté là", "announced cap reached")] }; else throw e; }
+  catch (e) {
+    if (strict && e instanceof CostCapReached) {
+      const why = e instanceof SiteCapReached ? e.message : L("La création s’est arrêtée avant la fin des contrôles. Les éléments existants sont conservés.", "Creation paused before checks finished. Existing work was saved.");
+      updateJourney(a.conversationId, (j) => { j.siteReviewPending = why; });
+      return fail(why);
+    }
+    if (e instanceof CostCapReached) montage = { problems: [L("plafond annoncé atteint : le montage s'est arrêté là", "announced cap reached")] }; else throw e; }
 
   // 4) Le contrôle par l'image (règle du propriétaire : jamais deux sites qui se ressemblent à l'œil) : l'accueil est
   //    comparé aux derniers sites du Studio, corrigé sans IA s'il est trop proche. Jamais en silence : sans navigateur, ou
@@ -500,8 +572,14 @@ export async function runSinaSiteJob(ctx: JobContext) {
     ...(sansPhoto.length ? { photosProduitsAImporter: lignePhotosAImporter(sansPhoto) } : {}),
     ...((): { photoDuClientADemander?: string } => { try { const l = lignephotoDuClient({ imagesDuClient: clientImages(p.id).length, posees: allSections(t).map((x) => x.s.id) }); return l ? { photoDuClientADemander: l } : {}; } catch { return {}; } })(),
   };
-  try { updateJourney(a.conversationId, (x) => { x.site = { report, at: Date.now(), comparaison: !x.outside && compatible(t), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
-  if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : SINA t'explique dans la conversation.", "It still looks too much like another Studio site: SINA explains."), "warning");
+  const blocker = strict ? deliveryBlocker(report) : null;
+  if (blocker) {
+    report.pret = false;
+    report.aCompleter.unshift(blocker);
+  }
+  try { updateJourney(a.conversationId, (x) => { if (strict) x.siteReviewPending = blocker ?? undefined; x.site = { report, at: Date.now(), comparaison: !x.outside && compatible(t), ...(a.reviewRev === t.rev && prior?.choix ? { choix: prior.choix } : {}), jobId:ctx.job.id }; setStep(x, 6, "review", tropProche ? L("site monté, trop proche d'un autre site du Studio : pas encore fini", "site built, too close to another site") : L("site créé, à regarder avec le client", "site created")); }); } catch { /* fil supprimé */ }
+  if (blocker) notify(p.userId, p.id, L("Site en brouillon", "Website draft"), blocker, "warning");
+  else if (tropProche) notify(p.userId, p.id, L("Ton site est monté, pas encore fini", "Your site is built, not finished yet"), L("Il ressemble encore trop à un autre site du Studio : SINA t'explique dans la conversation.", "It still looks too much like another Studio site: SINA explains."), "warning");
   else notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L("SINA te le montre dans la conversation.", "SINA shows it in the conversation."), "success");
   // La tâche rend l'essentiel (son résultat est coupé dans le fil) ; le compte rendu entier est dans le parcours.
   return { pages: report.pages, pret: report.pret, aCompleter: report.aCompleter.length, controleImage: image.statut, compteRendu: "dans le parcours (étape du site)" };

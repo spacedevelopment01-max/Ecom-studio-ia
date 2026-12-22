@@ -111,5 +111,5 @@ export function reglagesDuModele(m: ModeleVideo) {
  */
 export function lienVideoGuidee(projectId: string, m: ModeleVideo, lang: "fr" | "en"): string {
   const q = new URLSearchParams({ atelierModele: m.id, atelierAs: m.as, atelierNom: m.nom[lang === "fr" ? 0 : 1], atelierPlans: String(reglagesDuModele(m).scenes), atelierDuree: String(reglagesDuModele(m).totalS), atelierDemande: `${m.scene}. ${lang === "fr" ? "Aucune personne, aucune main." : "No people, no hands."}` });
-  return m.as === "ad" ? `/studio/${projectId}/publicites?${q}` : `/studio/${projectId}/publications?${q}#video`;
+  return m.as === "ad" ? `/studio/${projectId}/publicites?${q}#video` : `/studio/${projectId}/publications?${q}#video`;
 }

@@ -132,6 +132,23 @@ describe("paiements Stripe des forfaits V2 (Stripe simulé)", () => {
     expect(() => newProject(u.id)).toThrow();
   });
 
+  it("un paiement déjà signé conserve son ancien montant, même après le changement de grille", async () => {
+    const u = await newUser(), sub = stripeSub("creer");
+    await handleStripeEvent(sessionEvent(u.id, { sub, amount: 4900 }));
+    expect(one<{ price_cents: number }>("SELECT price_cents FROM subscriptions WHERE stripe_subscription_id=?", sub)?.price_cents).toBe(4900);
+  });
+
+  it("une ancienne session ouverte ne provoque ni redirection vers le mauvais prix ni double achat", async () => {
+    const u = await newUser();
+    await subscriptionCheckout(u, "creer", "month");
+    const previous = one<{id: string;params_json: string}>("SELECT id,params_json FROM checkout_intents WHERE user_id=?", u.id)!;
+    const saved = JSON.parse(previous.params_json);
+    saved["line_items[0][price_data][unit_amount]"] = "4900";
+    run("UPDATE checkout_intents SET params_json=? WHERE id=?", JSON.stringify(saved), previous.id);
+    await expect(subscriptionCheckout(u, "creer", "month")).rejects.toMatchObject({ status: 409 });
+    expect(posts.filter((p) => p.path === "checkout/sessions")).toHaveLength(1);
+  });
+
   it("une session ouverte est réutilisée (double clic, actualisation) : jamais deux paiements pour une même demande", async () => {
     const u = await newUser();
     const a = await subscriptionCheckout(u, "vendre", "year");
@@ -261,7 +278,7 @@ describe("paiements Stripe des forfaits V2 (Stripe simulé)", () => {
     expect(one("SELECT 1 FROM notifications WHERE user_id = ? AND title LIKE 'Nouveau tarif%'", u.id)).toBeTruthy();
     // Renouvellement : le nouveau prix s'applique.
     const next = Math.floor((start + 31 * 86400_000) / 1000);
-    await handleStripeEvent({ id: `evt_${uniq()}`, type: "customer.subscription.updated", created: next, data: { object: { id: s, status: "active", current_period_start: next, current_period_end: next + 30 * 86400, metadata: { kind: "subscription_v2", plan: "creer", billing: "month" }, items: { data: [{ price: { unit_amount: 4900 } }] } } } });
-    expect(one<{ price_cents: number }>("SELECT price_cents FROM subscriptions WHERE user_id = ?", u.id)!.price_cents).toBe(4900);
+    await handleStripeEvent({ id: `evt_${uniq()}`, type: "customer.subscription.updated", created: next, data: { object: { id: s, status: "active", current_period_start: next, current_period_end: next + 30 * 86400, metadata: { kind: "subscription_v2", plan: "creer", billing: "month" }, items: { data: [{ price: { unit_amount: 6900 } }] } } } });
+    expect(one<{ price_cents: number }>("SELECT price_cents FROM subscriptions WHERE user_id = ?", u.id)!.price_cents).toBe(6900);
   });
 });

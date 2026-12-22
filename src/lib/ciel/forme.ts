@@ -6,8 +6,8 @@
  */
 
 /**
- * Une branche : d'où elle part (-1 : du cœur ; sinon de l'étoile d'une étape d'avant), où elle mène (par rapport à son
- * départ, en rayons de constellation), la taille de son étoile, les petites étoiles autour (0 à 3).
+ * Chaque branche principale part du cœur (-1). Les anciens dessins pouvaient aussi partir d’une autre étoile.
+ * Les petites étoiles secondaires (tw) restent attachées à leur étape.
  */
 export type Branche = { parent: number; dx: number; dy: number; s: number; tw: number };
 export type Forme = Branche[];
@@ -35,7 +35,7 @@ const DEG = Math.PI / 180;
 
 /**
  * Une forme tirée d'une graine et d'un numéro d'essai : éventail, éclat, chaîne, deux grappes, spirale… Les étapes se
- * suivent autour du cœur, dans un sens ou l'autre ; certaines branches repartent de l'étoile d'une étape d'avant. Deux
+ * suivent autour du cœur. Le tirage peut prendre appui sur une étoile voisine pour conserver le dessin de départ. Deux
  * étoiles ne sont jamais collées : chaque nom a la place de s'écrire.
  */
 export function formeDe(nom: string, essai = 0): Forme {
@@ -53,7 +53,7 @@ export function formeDe(nom: string, essai = 0): Forme {
       else { const u = grappes ? (i < 5 ? (i / 4) * 0.36 : 0.64 + ((i - 5) / 3) * 0.36) : i / 8; a = depart + sens * (ouverture * u + torsion * i) + (r() - 0.5) * 0.4; l = 0.46 + r() * 0.7; }
       const dx = Math.cos(a) * l * allonge, dy = (Math.sin(a) * l) / allonge, o = parent < 0 ? { x: 0, y: 0 } : pts[parent], q = { x: o.x + dx, y: o.y + dy };
       const marge = Math.min(Math.hypot(q.x, q.y) - 0.12, PORTEE - Math.hypot(q.x, q.y) + 0.3, ...pts.map((z) => Math.hypot(z.x - q.x, z.y - q.y)));
-      if (marge > libre) { libre = marge; b = { parent, dx, dy, s: 0.7 + r() * 0.8, tw: Math.floor(r() * 4) }; p = q; }
+      if (marge > libre) { libre = marge; b = { parent: -1, dx: q.x, dy: q.y, s: 0.7 + r() * 0.8, tw: Math.floor(r() * 4) }; p = q; }
       if (marge >= 0.3) break;
     }
     forme.push(b); pts.push(p);
@@ -68,6 +68,13 @@ export function silhouette(f: Forme, tour = 0, miroir = false): Point[] {
   if (!tour && !miroir) return pts;
   const c = Math.cos(tour), s = Math.sin(tour);
   return pts.map((p) => { const y = miroir ? -p.y : p.y; return { x: p.x * c - y * s, y: p.x * s + y * c }; });
+}
+
+/** Restitue les anciennes positions absolues, sans réécrire les projets ni refaire le tirage. */
+export function depuisLeCoeur(forme: Forme): Forme {
+  if (forme.every((b) => b.parent === -1)) return forme;
+  const points = silhouette(forme);
+  return forme.map((b, i) => ({ ...b, parent: -1, dx: points[i].x, dy: points[i].y }));
 }
 
 /** Écart moyen entre deux nuages de points : pour chaque étoile de l'un, la plus proche de l'autre, dans les deux sens. */

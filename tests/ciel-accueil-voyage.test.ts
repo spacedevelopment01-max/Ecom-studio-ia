@@ -10,7 +10,11 @@ describe("l'accueil avec le ciel", () => {
     const home = fs.readFileSync("src/app/page.tsx", "utf8");
     expect(home).not.toMatch(/CielOuverture|ciel-ouverture/);
     expect(fs.existsSync("src/components/home/ciel-ouverture.tsx")).toBe(false);
-    expect(fs.readFileSync("src/app/accueil-ciel/page.tsx", "utf8")).toMatch(/<AccueilCiel lang=\{lang\} \/>/);
+    const page = fs.readFileSync("src/app/accueil-ciel/page.tsx", "utf8");
+    expect(page).toContain('<AccueilCiel lang={lang} essai={(await searchParams).essai === "1"} />');
+    const contenu = fs.readFileSync("src/components/home/accueil-ciel.tsx", "utf8");
+    expect(contenu).toContain('href={essai ? "/connexion" : "#forfaits"}');
+    expect(contenu).toContain('href={essai ? `/inscription?plan=$' + '{f.plan}&billing=month` : "#haut"}');
   });
 
   it("identique à l'ébauche : les sept étapes mot pour mot, dont celle des angles telle qu'elle était", async () => {

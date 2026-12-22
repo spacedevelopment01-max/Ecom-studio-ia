@@ -1,3 +1,5 @@
+import { imageCostUsd, videoCostUsd } from "./price-catalogue";
+import { bflSize } from "./bfl";
 import { publicDownload } from "../public-download";
 import { assertStrategyInputsCurrent } from "../strategy-consumption";
 import { falVideoRequest } from "./fal-video-request";
@@ -27,14 +29,14 @@ import { all, logError } from "../db";
 import { PLANS } from "../plans";
 import { PermanentError, UserFacingError } from "../jobs";
 import { noteImageModel } from "./media-alerts";
-import { activeProviderKey, bearer, falAuth, FX_SAFETY, isGatewayKey, requirePrice, routeFor, usdToEur } from "./config";
+import { activeProviderKey, bearer, falAuth, FX_SAFETY, requirePrice, routeFor, usdToEur } from "./config";
 import { assertUnderCostCap, chargeDuStudio, recordCall, redact } from "./trace";
 import { L } from "../i18n-server";
 import { getJsonSetting, getSetting, setSetting } from "../settings";
 import { fileExists, putFile, readFile } from "../storage";
 import { route, type InputType, type RouteDecision } from "../orchestrator/router";
 import { balance } from "../billing";
-import { incompatibility, mediaBackup, mediaStatus, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
+import { incompatibility, mediaBackup, mediaStatus, shutDown, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
 import { outilChoisiParLeClient, REQUIRED_SOCIAL_IMAGE_PROVIDER } from "./social-image-policy";
 import { mediaModel, type MediaKind } from "./media-models";
 import { alibabaBase, alibabaError, alibabaHeaders, qwenImageBody, qwenSize, qwenImageUrl, wanTask, wanVideoBody } from "./alibaba";
@@ -264,6 +266,11 @@ function gate(ctx: Ctx, micro: number, media: "image" | "video", provider: strin
     Object.assign(t, { reservation: t.previous.id, provider, model, unit: media === "video" ? "video_second" : "image", started: Date.now(), sent: true });
     return;
   }
+  // Une ancienne tâche déjà facturée reste récupérable. Une nouvelle réservation doit utiliser un modèle en service.
+  const mm = mediaModel(provider, model);
+  if (mm && shutDown(mm)) throw new PermanentError(L(`Modèle arrêté par le fournisseur : ${model}.`, `Model retired by the provider: ${model}.`));
+  if (mm?.adapter === "direct_video" && mm.adminConfirm && !mediaStatus(mm).confirmed)
+    throw new PermanentError(L(`Modèle vidéo à confirmer dans l’administration : ${model}.`, `Confirm the video model in administration: ${model}.`));
   assertStrategyInputsCurrent(ctx.projectId);
   // Droits du compte vérifiés à chaque génération (forfait, budget), dans une tâche de fond ou non.
   assertAiAllowed(ctx.userId, ctx.projectId);
@@ -343,7 +350,7 @@ function mediaAllowed() {
   return currentUserHasAiCredits() && (!u || !!userPlan(u));
 }
 
-export function cost(provider: string, model: string, units: { input?: number; output?: number; imageIn?: number; imageOut?: number; images?: number; seconds?: number }) {
+export function cost(provider: string, model: string, units: { input?: number; output?: number; imageIn?: number; imageOut?: number; images?: number; seconds?: number; draft?: boolean; videoTokens?: number; referenceMP?: number; pixels?: number; references?: number }) {
   // Sans tarif connu, la génération est refusée (sinon elle serait comptée 0 € hors enveloppe).
   const p = requirePrice(provider, model);
   let usd = 0;
@@ -353,8 +360,11 @@ export function cost(provider: string, model: string, units: { input?: number; o
   const auJeton = p.unit === "image" && p.outputPerM != null && (units.imageOut ?? 0) > 0;
   if (p.unit === "image") usd = auJeton
     ? ((units.input ?? 0) * (p.inputPerM ?? 0) + (units.imageIn ?? 0) * (p.imageInputPerM ?? p.inputPerM ?? 0) + (units.imageOut ?? 0) * p.outputPerM!) / 1e6
-    : (units.images ?? 1) * p.perImage + ((units.input ?? 0) * (p.inputPerM ?? 0)) / 1e6;
-  if (p.unit === "video_second") usd = (units.seconds ?? 0) * p.perSecond;
+    : imageCostUsd(p, units);
+  if (p.unit === "video_second") {
+    const bill = videoCostUsd(provider, p, units);
+    return { micro: Math.round(bill.usd * usdToEur() * EUR), estimated: bill.estimated };
+  }
   return { micro: Math.round(usd * usdToEur() * EUR), estimated: p.unit !== "tokens" && !auJeton };
 }
 
@@ -498,11 +508,13 @@ function routeMediaChoisi(task: "image_generation" | "video_generation", inputTy
     if (t) { t.choice = { provider: m.provider, model: m.model, role: "primary", reason }; t.routing = { reason, fallback: false, escalation: false }; }
     return { mode: kind, provider: m.provider, model: m.model, tier: "strong", reason, fallback: false, escalation: false, qualityTarget: null };
   }
+  // Le devis, le choix automatique et le secours doivent vérifier le même besoin.
+  // L'usage text_video fixe imageToVideo à false même sans autre paramètre.
+  const n: MediaNeed = { ...(usage ? USAGE_INFO[usage].need : {}), kind, mask: inputType === "mask", ...need };
   // Relais de qualité (logos) : le modèle désigné, s'il est utilisable (clé, tarif) et capable — sinon rien.
   if (relay?.force||relay?.quoted) {
     const [fp, ...fm] = relay.only.split(":");
     const m = mediaModel(fp, fm.join(":"));
-    const n = { ...(usage ? USAGE_INFO[usage].need : {}), kind, mask: inputType === "mask", ...need } as MediaNeed;
     if (!m || !m.adapter || !mediaStatus(m).usable || relay.quoted&&!mediaStatus(m).enabled || incompatibility(m, n)) return null;
     const choice: MediaChoice = { provider: m.provider, model: m.model, role:relay.quoted?'primary':"backup", reason: `${relay.quoted?'route confirmée par devis':'relais de qualité'}${usage ? ` [${usage}]` : ""}` };
     if (t) {
@@ -512,7 +524,7 @@ function routeMediaChoisi(task: "image_generation" | "video_generation", inputTy
     return { mode: kind, provider: m.provider, model: m.model, tier: "strong", reason: choice.reason, fallback: !relay.quoted, escalation: false, qualityTarget: null };
   }
   // Routage multimédia : principal de l'administration, secours compatible et couvert, ou mode automatique.
-  const choice = selectMedia({ ...(usage ? USAGE_INFO[usage].need : {}), kind, mask: inputType === "mask", ...(kind === "video" ? { imageToVideo: true } : {}), ...need }, { exclude, budgetLeftMicro: budgetLeft(t?.ctx?.userId ?? currentAiUser() ?? undefined), mode: relay ? "manual" : undefined });
+  const choice = selectMedia(n, { exclude, budgetLeftMicro: budgetLeft(t?.ctx?.userId ?? currentAiUser() ?? undefined), mode: relay ? "manual" : undefined });
   // Relais : uniquement le secours désigné (jamais un autre modèle de repli, dont le coût n'aurait pas été validé).
   if (relay && (!choice || `${choice.provider}:${choice.model}` !== relay.only)) return null;
   if (choice) {
@@ -1352,7 +1364,7 @@ async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: Aspec
     const r = await providerFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: input.aspect } } }),
+      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: input.aspect, ...(model.startsWith("gemini-3") ? { imageSize: "1K" } : {}) } } }),
     });
     if (r.status === 401 || r.status === 403) throw refusal(new PermanentError(L("Clé Google refusée : vérifiez-la dans l'administration.", "Google key rejected: check it in the admin panel.")));
     if (r.status === 400) throw refusal(new PermanentError(L("Requête refusée par Gemini : ", "Request rejected by Gemini: ") + (await r.text()).slice(0, 300)));
@@ -1486,7 +1498,7 @@ Authentic smartphone video still, natural light, realistic skin and hands, no te
     const r = await providerFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: input.aspect } } }),
+      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: input.aspect, ...(model.startsWith("gemini-3") ? { imageSize: "1K" } : {}) } } }),
     });
     if (r.status === 401 || r.status === 403) throw refusal(new PermanentError(L("Clé Google refusée : vérifiez-la dans l'administration.", "Google key rejected: check it in the admin panel.")));
     if (r.status === 400) throw refusal(new PermanentError(L("Requête refusée par Gemini : ", "Request rejected by Gemini: ") + (await r.text()).slice(0, 300)));
@@ -1593,20 +1605,31 @@ async function falDownload(out: any): Promise<Buffer> {
  * obligatoire (coût maximal = une image) ; paramètres d'entrée à valider au premier essai réel (une demande refusée
  * par fal ne coûte rien : la réservation est rendue).
  */
+// Unités arrondies par image. Les fichiers sources restent inchangés.
+async function referenceMegapixels(refs: Buffer[]) {
+  const size = await Promise.all(refs.map(async (b) => {
+    const { width, height } = await sharp(b).metadata();
+    if (!width || !height) throw new PermanentError(L("Image de référence illisible.", "Unreadable reference image."));
+    return Math.ceil(width * height / 1_048_576);
+  }));
+  return size.reduce((sum, n) => sum + n, 0);
+}
+
 async function falImage(ctx: Ctx, model: string, prompt: string, refs: Buffer[], aspect: string) {
   const key = activeProviderKey("fal");
   if (!key) throw new UserFacingError(L("Aucune clé fal.ai configurée.", "No fal.ai key configured."));
   if (mediaModel("fal", model)?.needsReference && !refs.length) throw new PermanentError(L(`${model} exige une image de référence.`, `${model} requires a reference image.`));
   const p = requirePrice("fal", model);
   if (p.unit !== "image") throw new PermanentError(L(`Tarif « par image » attendu pour fal:${model} : coût maximal non borné, génération bloquée.`, `A per-image price is expected for fal:${model}: maximum cost not bounded, generation blocked.`));
-  const max = cost("fal", model, { images: 1 }).micro;
+  const referenceMP = p.perReferenceMP ? await referenceMegapixels(refs) : 0;
+  const max = cost("fal", model, { images: 1, referenceMP }).micro;
   gate(ctx, max, "image", "fal", model);
   const headers = { ...falAuth(key), "Content-Type": "application/json" };
   const trace = mediaTrace.getStore()!;
   let q: { status_url: string; response_url: string } | null = trace.previous?.provider_receipt ? JSON.parse(trace.previous.provider_receipt) : null;
   if (!q) {
     if (trace.previous) operationPending();
-  const r = await providerFetch(`https://queue.fal.run/${model}`, { method: "POST", headers, body: JSON.stringify({ prompt, image_urls: refs.map(referenceDataUri), num_images: 1, output_format: "png", aspect_ratio: aspect }) });
+  const r = await providerFetch(`https://queue.fal.run/${model}`, { method: "POST", headers, body: JSON.stringify({ prompt, image_urls: refs.map(referenceDataUri), num_images: 1, output_format: "png", ...(model.includes("/klein/") ? { image_size: bflSize(aspect) } : { aspect_ratio: aspect, resolution: "1K" }) }) });
     if (r.status === 401 || r.status === 403) throw refusal(new PermanentError(falRefusal(r.status, await r.text().catch(() => ""))));
     if (!r.ok) {
       const err = new PermanentError(L("fal.ai a refusé la demande : ", "fal.ai rejected the request: ") + (await r.text()).slice(0, 300));
@@ -1641,13 +1664,14 @@ async function falImage(ctx: Ctx, model: string, prompt: string, refs: Buffer[],
  * l'image est copiée tout de suite (Black Forest Labs ne la garde que dix minutes). Écrit d'après la documentation,
  * jamais encore appelé avec une vraie clé.
  */
-async function bflRun(ctx: Ctx, model: string, request: (key: string) => import("./bfl").BflRequest) {
+async function bflRun(ctx: Ctx, model: string, request: (key: string) => import("./bfl").BflRequest, refs: Buffer[] = []) {
   const { bflSubmitted, bflPoll, bflPollRequest } = await import("./bfl");
   const key = activeProviderKey("bfl");
   if (!key) throw new UserFacingError(L("Aucune clé Black Forest Labs configurée.", "No Black Forest Labs key configured."));
   const p = requirePrice("bfl", model);
   if (p.unit !== "image") throw new PermanentError(L(`Tarif « par image » attendu pour bfl:${model} : coût maximal non borné, génération bloquée.`, `A per-image price is expected for bfl:${model}: maximum cost not bounded, generation blocked.`));
-  const max = cost("bfl", model, { images: 1 }).micro;
+  const referenceMP = p.perReferenceMP ? await referenceMegapixels(refs.slice(0, 8)) : 0;
+  const max = cost("bfl", model, { images: 1, referenceMP }).micro;
   gate(ctx, max, "image", "bfl", model);
   const trace = mediaTrace.getStore()!;
   let q: { id: string; pollingUrl: string } | null = trace.previous?.provider_receipt ? JSON.parse(trace.previous.provider_receipt) : null;
@@ -1681,7 +1705,7 @@ async function bflRun(ctx: Ctx, model: string, request: (key: string) => import(
 async function bflImage(ctx: Ctx, model: string, prompt: string, refs: Buffer[], aspect: string) {
   const { bflImageRequest } = await import("./bfl");
   if (mediaModel("bfl", model)?.needsReference && !refs.length) throw new PermanentError(L(`${model} exige une image de référence.`, `${model} requires a reference image.`));
-  return bflRun(ctx, model, (key) => bflImageRequest(key, model as import("./bfl").BflModel, { prompt, references: refs.map((r) => r.toString("base64")), aspect }));
+  return bflRun(ctx, model, (key) => bflImageRequest(key, model as import("./bfl").BflModel, { prompt, references: refs.map((r) => r.toString("base64")), aspect }), refs);
 }
 
 /** Agrandir le cadre par Flux Expand (version story ou carrée) : la photo reste intacte au centre. */
@@ -1707,7 +1731,8 @@ async function alibabaImage(ctx: Ctx, model: string, prompt: string, refs: Buffe
   if (mediaModel("alibaba", model)?.needsReference && !refs.length) throw new PermanentError(L(`${model} exige une image de référence.`, `${model} requires a reference image.`));
   const p = requirePrice("alibaba", model);
   if (p.unit !== "image") throw new PermanentError(L(`Tarif « par image » attendu pour alibaba:${model} : coût maximal non borné, génération bloquée.`, `A per-image price is expected for alibaba:${model}: maximum cost not bounded, generation blocked.`));
-  const max = cost("alibaba", model, { images: 1 }).micro;
+  const [width, height] = qwenSize(aspect).split("*").map(Number);
+  const max = cost("alibaba", model, { images: 1, pixels: width * height, references: refs.length }).micro;
   gate(ctx, max, "image", "alibaba", model);
   const { base } = alibabaBase();
   const body = qwenImageBody({ model, prompt, aspect, references: refs.map(referenceDataUri), people, noText, extraNegative });
@@ -1831,17 +1856,24 @@ async function directClipImpl(ctx: Ctx, input: { provider: DirectVideoProvider; 
   const mm = mediaModel(provider, input.model);
   if (!mm || mm.adapter !== "direct_video") throw new PermanentError(L(`Modèle vidéo inconnu : ${provider}:${input.model}.`, `Unknown video model: ${provider}:${input.model}.`));
   // Aucun de ces modèles n'est proposé pour une personne (règle du propriétaire : jamais sans photo ou accord écrit).
-  if (input.people) throw new PermanentError(L(`${mm.label} ne sert qu'aux plans sans personne.`, `${mm.label} is only used for shots without people.`));
+  const trace = mediaTrace.getStore()!;
+  if (input.people || (!trace.previous && input.usage === "ugc_video")) throw new PermanentError(L(`${mm.label} ne sert qu'aux plans sans personne.`, `${mm.label} is only used for shots without people.`));
+  // Une tâche déjà lancée reste récupérable. Une finale Seedance peut repartir du brouillon.
+  const fromDraft = provider === "byteplus" && mm.draft && input.fromDraftTaskId?.trim();
+  if (!trace.previous && (input.usage === "text_video" || (!input.image?.length && !fromDraft))) {
+    throw new PermanentError(L(`${mm.label} demande une photo de départ dans le Studio.`, `${mm.label} requires a starting image in the Studio.`));
+  }
   routeMedia("video_generation", undefined, { usage: input.usage ?? "product_video" });
   const seconds = directBilledSeconds(provider, input.model, input.seconds);
   const project = provider === "vertex" ? getSetting("provider.vertex.project")?.trim() || null : null;
-  const trace = mediaTrace.getStore()!;
   type Saved = { taskId: string; model: string; seconds: number; at: number; videoUrl?: string; costUsd?: number | null };
   const prev: Saved | null = trace.previous?.provider_receipt ? JSON.parse(trace.previous.provider_receipt) : null;
-  gate(ctx, cost(provider, input.model, { seconds }).micro, "video", provider, input.model);
-  const record = (costUsd: number | null) => {
+  const draft = !!input.draft && !!mm.draft && !input.fromDraftTaskId;
+  gate(ctx, cost(provider, input.model, { seconds, draft }).micro, "video", provider, input.model);
+  const record = (costUsd: number | null, videoTokens?: number) => {
+    const billed = cost(provider, input.model, { seconds, draft, videoTokens });
     const exact = costUsd != null && costUsd > 0 ? Math.round(costUsd * usdToEur() * EUR) : null;
-    recordMedia({ userId: ctx.userId, projectId: ctx.projectId, jobId: ctx.jobId, task: "video_generation", provider, model: input.model, unit: "video_second", quantity: seconds, costMicro: exact ?? cost(provider, input.model, { seconds }).micro, estimated: exact == null, idempotencyKey: ctx.usageKey });
+    recordMedia({ userId: ctx.userId, projectId: ctx.projectId, jobId: ctx.jobId, task: "video_generation", provider, model: input.model, unit: "video_second", quantity: seconds, costMicro: exact ?? billed.micro, estimated: exact == null && billed.estimated, idempotencyKey: ctx.usageKey });
   };
   const download = async (url: string) => {
     const v = await publicDownload(url);
@@ -1855,7 +1887,7 @@ async function directClipImpl(ctx: Ctx, input: { provider: DirectVideoProvider; 
     if (trace.previous) operationPending();
     const b64 = async (b: Buffer | null | undefined) => (b ? (await sharp(b).jpeg({ quality: 90 }).toBuffer()).toString("base64") : null);
     const taskUUID = randomUUID();
-    const req = directStart(provider, { model: input.model, prompt: input.prompt, image: await b64(input.image), lastImage: mm.lastFrame ? await b64(input.lastImage) : null, aspect: input.aspect, seconds, people: false, endUser: hashedEndUser(ctx.userId), draft: !!input.draft && !!mm.draft, fromDraftTaskId: input.fromDraftTaskId ?? null }, key, { project, taskUUID });
+    const req = directStart(provider, { model: input.model, prompt: input.prompt, image: await b64(input.image), lastImage: mm.lastFrame ? await b64(input.lastImage) : null, aspect: input.aspect, seconds, people: false, endUser: hashedEndUser(ctx.userId), draft, fromDraftTaskId: input.fromDraftTaskId ?? null }, key, { project, taskUUID });
     const start = await providerFetch(req.url, { method: req.method, headers: req.headers, body: JSON.stringify(req.body) });
     const text = await start.text().catch(() => "");
     if (!start.ok) {
@@ -1882,7 +1914,7 @@ async function directClipImpl(ctx: Ctx, input: { provider: DirectVideoProvider; 
     if (r.state === "running") continue;
     if (r.state === "failed") throw refusal(new PermanentError(L(`La génération a échoué chez ${mm.label} (non facturée) : ${r.message}`, `Generation failed at ${mm.label} (not billed): ${r.message}`)));
     if (r.state === "unknown") throw new Error(L(`Tâche introuvable chez ${mm.label} (résultat incertain) : ${r.message}`, `Task not found at ${mm.label} (uncertain result): ${r.message}`));
-    record(r.costUsd);
+    record(r.costUsd, r.outputTokens);
     if (r.videoBase64) return Buffer.from(r.videoBase64, "base64");
     if (!r.videoUrl || !/^https:\/\//.test(r.videoUrl)) throw new PermanentError(L(`Vidéo terminée chez ${mm.label} mais livrée hors d'une adresse lisible : à récupérer dans sa console, sans la repayer.`, `Video finished at ${mm.label} but delivered outside a readable address: fetch it from its console without paying again.`));
     saveProviderReceipt(trace.reservation!, { taskId, model: input.model, seconds, at: Date.now(), videoUrl: r.videoUrl, costUsd: r.costUsd } satisfies Saved);
@@ -1922,50 +1954,10 @@ export async function aiClip(provider: string, ctx: Ctx, input: { image: Buffer;
 
 /** Vérification de clé depuis l'administration (appel léger, sans génération). */
 export async function pingProvider(p: "openai" | "google" | "fal" | "alibaba"): Promise<string> {
-  const key = activeProviderKey(p);
-  if (!key) throw new Error(L("Aucune clé enregistrée.", "No key saved."));
-  if (p === "alibaba") return pingAlibaba(key);
-  if (p === "openai") {
-    const r = await fetch("https://api.openai.com/v1/models", { headers: bearer(key) });
-    if (!r.ok) throw new Error(`OpenAI ${r.status}`);
-    return L("Clé OpenAI valide.", "OpenAI key is valid.");
-  }
-  if (p === "google") {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models", { headers: { "x-goog-api-key": key } });
-    if (!r.ok) throw new Error(`Google ${r.status}`);
-    return L("Clé Gemini valide.", "Gemini key is valid.");
-  }
-  const shape = isGatewayKey(key) ? null : falKeyShapeProblem(key);
-  if (shape) throw new Error(shape);
-  const r = await fetch("https://queue.fal.run/fal-ai/fast-sdxl/requests/00000000-0000-0000-0000-000000000000/status", { headers: falAuth(key) });
-  if (r.status === 401 || r.status === 403) throw new Error(falRefusal(r.status, await r.text().catch(() => "")));
-  return L("Clé fal.ai acceptée.", "fal.ai key accepted.");
-}
-
-/**
- * Test de la clé Alibaba Cloud SANS génération : liste des modèles (GET /models, appel du SDK officiel, gratuit).
- * Le résultat est gardé pour l'état « connexion testée » de l'administration.
- */
-async function pingAlibaba(key: string): Promise<string> {
-  const { base, problem } = alibabaBase();
-  if (problem) throw new Error(problem);
-  const save = (ok: boolean, message: string) => setSetting("provider.alibaba.lastTest", JSON.stringify({ ok, at: Date.now(), message }));
-  let r: Response;
-  try {
-    r = await fetch(`${base}/models?page_no=1&page_size=1`, { headers: alibabaHeaders(key) });
-  } catch (e) {
-    const m = L(`Adresse d'API injoignable (${new URL(base).host}) : ${redact(String((e as Error).message)).slice(0, 120)}`, `API address unreachable (${new URL(base).host}): ${redact(String((e as Error).message)).slice(0, 120)}`);
-    save(false, m);
-    throw new Error(m);
-  }
-  if (!r.ok) {
-    const m = alibabaError(r.status, await r.text().catch(() => "")).message;
-    save(false, m);
-    throw new Error(m);
-  }
-  const m = L(`Clé Alibaba Cloud acceptée (${new URL(base).host}, aucune génération facturée).`, `Alibaba Cloud key accepted (${new URL(base).host}, no billed generation).`);
-  save(true, m);
-  return m;
+  const { checkProviderAccess } = await import("./provider-access");
+  const result = await checkProviderAccess(p);
+  if (!result.ok) throw new Error(result.message);
+  return result.message;
 }
 
 /** Une clé fal.ai a la forme « identifiant:secret » : sans les deux-points, elle a été copiée en partie. */

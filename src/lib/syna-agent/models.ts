@@ -5,6 +5,13 @@
  * craft), le même que celui de la chaîne de la marque : un seul réglage pour tout SINA.
  */
 import { getJsonSetting } from "../settings";
+import { studioCodespaceUrl } from "../codespace";
+import { ASTRA_MODEL } from "../ai/astra";
+
+/** Le mode Agents est présélectionné uniquement dans l'essai privé, réglable par l'administration. */
+export const SINA_AGENT_SETTING = "sina.openaiAgents";
+export const usesOpenAIAgents = () => getJsonSetting<unknown>(SINA_AGENT_SETTING, !!studioCodespaceUrl()) === true;
+export const SINA_AGENT = { provider: "openai", model: ASTRA_MODEL } as const;
 
 export type SinaModel = { provider: "anthropic"; model: string; effort: "low" | "medium" | "high" };
 

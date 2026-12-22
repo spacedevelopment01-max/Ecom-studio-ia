@@ -19,7 +19,7 @@ import { L } from "../i18n-server";
 import { loadWordingRules } from "../client-wording";
 import { memory } from "../projects";
 import { relevantNotes, type Domain } from "./memory-domains";
-import { excludePrevious } from "./recalled-messages";
+import { excludePrevious, mentionsOneOf } from "./recalled-messages";
 import { FIELD_LABEL, START_FIELDS, journeyOf, updateJourney, type Journey } from "./journey";
 import { ETAT_LABEL, faitsDeLaFiche, faitsDuProjet, enregistrerLesFaits, libelleDuSujet, nomsDonnes, type EtatDuFait, type FaitAMontrer } from "./faits-a-montrer";
 
@@ -250,12 +250,43 @@ export function ficheTexte(o: { j: Journey; notes: FicheNote[]; projectId?: stri
   return lines.join("\n");
 }
 
-/** La fiche entière d'un fil. */
+/** Le support nommé dans la demande prime sur l'étape affichée. Une demande peut en viser plusieurs. */
+function supportsDuMessage(text: string, phase: number): Portee[] {
+  const clean = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const matches: Portee[] = [];
+  if (/\b(pubs?|publicites?|publicitaires?|annonces?|ads?|advertisements?)\b/.test(clean)) matches.push("publicites");
+  if (/\b(posts?|publications?|reseaux|stories|reels?|social media)\b/.test(clean)) matches.push("publications");
+  if (/\b(site|sites|page|pages|boutique|shopify|website|homepage|accueil)\b/.test(clean)) matches.push("site");
+  if (/\blogos?\b/.test(clean)) matches.push("logo");
+  if (/\b(visuels?|images?|photos?)\b/.test(clean)) matches.push("images");
+  if (matches.length) return matches;
+  const byPhase: Partial<Record<number, Portee>> = { 2: "logo", 5: "site", 6: "site", 7: "publications", 8: "publicites" };
+  return [byPhase[phase] ?? "tout"];
+}
+function notesVisibles(notes: FicheNote[], faits: readonly FaitAMontrer[]) {
+  const hidden = mentionsOneOf(faits.filter(f => f.etat === "ne_montre_pas").flatMap(f => [f.valeur ?? "", ...(f.noms ?? [])]));
+  return notes.filter(n => !hidden(n.sujet + " " + n.value));
+}
+
+export const indispensable = (n: FicheNote) => !!(n.decision || n.corrigeLe || n.genre === "refuse");
+
+/** Même source à la rédaction et à la relecture. Aucune copie persistante ou issue d'un autre projet. */
+export function notesPourCreation(pid: string, usage: "site" | "publications" | "publicites"): FicheNote[] {
+  const notes = notesVisibles(notesDuProjet(pid), faitsDuProjet(pid));
+  const rank = (n: FicheNote) => (n.genre === "refuse" ? 8 : n.corrigeLe ? 6 : n.decision ? 4 : 0) + (porteeOf(n) === "tout" ? 1 : 0);
+  return notes.filter(n => vautPour(n, usage === "site" ? ["site", "images", "logo"] : usage))
+    .sort((a,b) => rank(b) - rank(a) || (b.corrigeLe ?? b.at) - (a.corrigeLe ?? a.at));
+}
+
+/** La fiche du fil, avec les décisions et refus du support en tête de la sélection. */
 export function ficheDuFil(cid: string, projectId?: string | null, focus?: { text: string; phase: number }): string {
   const j = journeyOf(cid);
-  const allNotes = projectId ? notesDuProjet(projectId) : ficheOf(cid).notes;
-  const notes = focus ? relevantNotes(allNotes, focus.text, focus.phase) : allNotes;
-  const page = ficheTexte({ j, notes, projectId, faits: projectId ? faitsDuProjet(projectId) : faitsDeLaFiche(ficheOf(cid)) });
+  const faits = projectId ? faitsDuProjet(projectId) : faitsDeLaFiche(ficheOf(cid));
+  const allNotes = notesVisibles(projectId ? notesDuProjet(projectId) : ficheOf(cid).notes, faits);
+  const supports = focus ? supportsDuMessage(focus.text, focus.phase) : [];
+  const notes = focus ? relevantNotes(allNotes, focus.text, focus.phase, n =>
+    vautPour(n, supports) && indispensable(n) ? 48 : 0) : allNotes;
+  const page = ficheTexte({ j, notes, projectId, faits });
   return page + (notes.length < allNotes.length ? "\nSélection de la fiche. Pour les autres notes et refus, utilise memory.search avant de créer ou de redemander." : "");
 }
 /** La fiche entière d'un projet (fil du parcours, notes de tous ses fils). */

@@ -1,3 +1,8 @@
+import { studioCodespaceUrl } from "@/lib/codespace";
+import { emptyStudio, localStudioDatabase, setupFormProof } from "@/lib/codespace-access";
+import { mailConfigured } from "@/lib/mail";
+import { cookies } from "next/headers";
+import { ideaCookie, newProjectPath, visitorIdea } from "@/lib/syna-agent/idee";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { safeNextPath } from "@/lib/safe-path";
@@ -16,7 +21,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
-  const next = safeNextPath(typeof q.suite === "string" ? q.suite : null);
-  if (await currentUser()) redirect(next);
-  return <AuthForm background={authBackground()} mode="login" next={next} />;
+  const idea = q.idee ? visitorIdea(q.idee, (await cookies()).get(ideaCookie)?.value) : undefined;
+  const next = safeNextPath(typeof q.suite === "string" ? q.suite : null, idea ? newProjectPath : "/studio");
+  const origin = studioCodespaceUrl();
+  const user = await currentUser();
+  // Un lien explicite vers l'autre espace permet de changer de compte dans le même navigateur.
+  // Seule une nouvelle connexion réussie remplacera la session actuelle.
+  const changeAccount = origin && user && ((q.suite === "/admin" && user.role !== "admin") ||
+    (q.suite === "/studio" && user.role === "admin"));
+  if (user && !changeAccount) redirect(next);
+  const privateLogin = origin && !mailConfigured()
+    ? (!process.env.ADMIN_EMAIL?.trim() && localStudioDatabase() && emptyStudio() ? "new" : "existing")
+    : undefined;
+  const privateProof = privateLogin === "new" && origin ? setupFormProof(origin) : undefined;
+  return <AuthForm privateLogin={privateLogin} privateProof={privateProof} idea={idea} background={authBackground()} mode="login" next={next} />;
 }

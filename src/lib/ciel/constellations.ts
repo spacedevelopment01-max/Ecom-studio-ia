@@ -3,13 +3,13 @@
  * existent déjà, puis enregistrée. Elle ne change plus jamais, même si d'autres projets disparaissent.
  */
 import { all, json, now, one, run, tx } from "../db";
-import { estForme, formeUnique, type Forme } from "./forme";
+import { depuisLeCoeur, estForme, formeUnique, type Forme } from "./forme";
 
 /** La forme du projet (créée et enregistrée à la première demande). */
 export function formeDuProjet(projectId: string): Forme {
   const lue = (): Forme | null => {
     const f = json<unknown>(one<{ forme_json: string }>("SELECT forme_json FROM constellations WHERE project_id=?", projectId)?.forme_json ?? "null", null);
-    return estForme(f) ? f : null;
+    return estForme(f) ? depuisLeCoeur(f) : null;
   };
   return lue() ?? tx(() => {
     const deja = lue();

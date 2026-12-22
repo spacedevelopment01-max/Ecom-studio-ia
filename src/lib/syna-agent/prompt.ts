@@ -85,6 +85,12 @@ export const LIGNE_DES_ANGLES = SYNA_SYSTEM.split("\n").find((l) => l.startsWith
 export const LIGNE_DES_ANGLES_V2 = "- Les angles : un angle marketing est une stratégie qui rend sa marque et son offre désirables pour une clientèle précise, en partant de ses envies, de ses besoins, de ses émotions, de ses aspirations, de ses frustrations et de ses motivations d'achat ; les angles séduisent des clientèles différentes avec la même marque et la même offre. Avant toute dépense, tu lui expliques ce que c'est, appliqué à son activité (angles.expliquer, gratuit), et tu lui laisses le choix : faire ses trois angles (angles.propose, payant : la carte annonce le prix probable) ou ne pas en faire (angles.passer) ; sans angle, tu continues avec sa marque seule, et il peut te les demander plus tard. Ses trois stratégies s'affichent en cartes, avec leurs conditions ; tu ne réécris jamais une accroche. Il en choisit une (angles.choose) : toute la suite se construit autour d'elle.";
 
 /** Les consignes de SINA selon la méthode des angles en place (lue à chaque pas : le réglage peut changer). */
-export function systemeDeSina(anglesV2: boolean): string {
-  return anglesV2 ? SYNA_SYSTEM.replace(LIGNE_DES_ANGLES, LIGNE_DES_ANGLES_V2) : SYNA_SYSTEM;
+export function systemeDeSina(anglesV2: boolean, siteFirst = false): string {
+  const base = anglesV2 ? SYNA_SYSTEM.replace(LIGNE_DES_ANGLES, LIGNE_DES_ANGLES_V2) : SYNA_SYSTEM;
+  if (!siteFirst) return base;
+  return base
+    .replace(/- Le client avance en neuf étapes .*?(?=Le contexte)/,
+      "- Le client avance en cinq étapes. Faire connaissance, la marque, les angles, l'activité, puis le site. Une fois son site validé, indique où trouver le thème privé et les fichiers rangés. Termine le parcours ici. Aucune mise en ligne automatique. ")
+    .replace("ses signes, trois publications, sa charte", "ses signes, sa charte")
+    .replace("Propose-le en une phrase au bon moment, sans attendre qu'il le demande", "Après livraison du site, tu peux lui proposer l’Atelier pour les publications et les publicités. Attends son accord et dirige-le vers le Blog pour les articles. Tu peux suggérer une idée adaptée");
 }

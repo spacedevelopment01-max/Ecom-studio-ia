@@ -13,7 +13,7 @@ describe("devis d'une image : modèle d'images réellement routé", async () => 
   const { DEFAULT_PRICES, usdToEur } = await import("@/lib/ai/config");
   const { EUR } = await import("@/lib/billing");
   const qwen = { provider: "alibaba", model: "qwen-image-3.0-pro", reason: "test" };
-  const perImage = (DEFAULT_PRICES as Record<string, { perImage: number }>)["alibaba:qwen-image-3.0-pro"].perImage;
+  const perImage = DEFAULT_PRICES["alibaba:qwen-image-3.0-pro"];
 
   beforeEach(() => {
     routed = null;
@@ -24,12 +24,12 @@ describe("devis d'une image : modèle d'images réellement routé", async () => 
     const withoutImage = estimateMicro("image");
     routed = qwen;
     const withQwen = estimateMicro("image");
-    expect(withQwen - withoutImage).toBeCloseTo(perImage * usdToEur() * EUR, -1);
-    // 2 essais : bien moins que l'ancien devis calculé sur le tarif OpenAI.
+    expect(perImage).toMatchObject({ perImage: 0.04, perInputImage: 0.003 });
+    expect(withQwen - withoutImage).toBeCloseTo(0.043 * usdToEur() * EUR, -1);
+    // Vérifie aussi le tarif de sortie du modèle de repli.
     routed = null;
     const openaiRoute = estimateMicro("image");
-    routed = qwen;
-    expect(2 * withQwen).toBeLessThan(2 * openaiRoute);
+    expect(openaiRoute - withoutImage).toBeCloseTo(0.0527 * usdToEur() * EUR, -1);
   });
 
   it("aucun modèle d'images utilisable : repli sur la route de la tâche (comportement d'avant)", () => {

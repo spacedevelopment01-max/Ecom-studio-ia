@@ -88,7 +88,7 @@ export const DEFAULT_POLICY: Record<TaskId, TaskPolicy> = {
 
 /** Fournisseur et modèle par défaut des tâches média (le routeur peut se replier sur un autre fournisseur capable). */
 export const MEDIA_DEFAULTS: Partial<Record<TaskId, Route>> = {
-  image_generation: { provider: "openai", model: "gpt-image-1" },
+  image_generation: { provider: "openai", model: "gpt-image-2.6-flare" },
   // Veo 3.1 Lite par Vertex, sans son (23 novembre 2026, « le moins cher qui suffit par défaut ») ; plus jamais Veo 3.0.
   video_generation: { provider: "vertex", model: "veo-3.1-lite-generate-001" },
 };

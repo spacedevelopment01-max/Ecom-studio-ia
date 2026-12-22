@@ -3,6 +3,9 @@
  * Tout est modifiable dans l'administration ; ces valeurs sont des points de
  * départ. Les clients n'ont jamais besoin de clé : E-COM STUDIO IA fournit l'IA.
  */
+import { currentAstraRoute, currentAstraSettings } from "./astra";
+import { DEFAULT_PRICES, USD_TO_EUR_REFERENCE, type Price } from "./price-catalogue";
+export { DEFAULT_PRICES, PRIX_PAR_IMAGE_GPT_IMAGE_26, type Price } from "./price-catalogue";
 import { getJsonSetting, getSetting } from "../settings";
 import { UserFacingError } from "../jobs";
 import { L } from "../i18n-server";
@@ -10,7 +13,8 @@ import { POLICY_ROUTES } from "../orchestrator/policy";
 import { GATEWAY_KEY, gatewayProviders } from "./gateway";
 export { bearer, falAuth, GATEWAY_KEY, gatewayProviders, isGatewayKey } from "./gateway";
 
-export type ProviderId = "anthropic" | "openai" | "google" | "fal" | "alibaba" | "pexels" | "pixabay" | "vertex" | "kling" | "byteplus" | "runware" | "bfl";
+export const PROVIDER_IDS = ["anthropic", "openai", "google", "fal", "alibaba", "pexels", "pixabay", "vertex", "kling", "byteplus", "runware", "bfl"] as const;
+export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 // Libellés affichés dans l'administration : accesseurs évalués à la lecture, dans la langue de l'interface.
 const provider = (name: { fr: string; en: string }, role: { fr: string; en: string }, keyHelp: { fr: string; en: string }, docs: string) => ({
@@ -30,8 +34,8 @@ export const PROVIDERS: Record<ProviderId, { readonly name: string; readonly rol
   // Fabricants vidéo accordés par le propriétaire (référence, partie 16 : 18 novembre 2026 ; Seedance le 21). Inactifs
   // tant que leur clé n'est pas saisie ici ; chaque modèle attend aussi la confirmation de l'administration.
   vertex: provider({ fr: "Google Vertex AI (vidéo Veo 3.1)", en: "Google Vertex AI (Veo 3.1 video)" }, { fr: "Plans vidéo Veo 3.1 Fast et Lite, image de départ et de fin, personnes interdites sans accord (calcul aux États-Unis)", en: "Veo 3.1 Fast and Lite video shots, start and end frame, people disallowed without consent (computed in the United States)" }, { fr: "Clé d'API Google Cloud (mode express) ; ou jeton d'accès avec l'identifiant du projet ci-dessous", en: "Google Cloud API key (express mode); or access token with the project ID below" }, "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/veo/3-1-generate"),
-  kling: provider({ fr: "Kling en direct (vidéo)", en: "Kling direct (video)" }, { fr: "Plans vidéo Kling 4.0, durée toujours envoyée, fichiers copiés tout de suite (gardés 30 jours chez Kling)", en: "Kling 4.0 video shots, duration always sent, files copied right away (kept 30 days at Kling)" }, { fr: "Clé d'API de la console Kling", en: "API key from the Kling console" }, "https://kling.ai/document-api/llms.txt"),
-  byteplus: provider({ fr: "BytePlus ModelArk (vidéo Seedance)", en: "BytePlus ModelArk (Seedance video)" }, { fr: "Plans vidéo Seedance, identifiant haché du client envoyé à chaque appel, brouillon avant la version finale", en: "Seedance video shots, hashed customer ID sent with each call, draft before the final version" }, { fr: "Clé d'API ModelArk (région Asie du Sud-Est)", en: "ModelArk API key (Southeast Asia region)" }, "https://docs.byteplus.com/en/docs/modelark/model-list"),
+  kling: provider({ fr: "Kling en direct (vidéo)", en: "Kling direct (video)" }, { fr: "Plans vidéo Kling 4.0, durée toujours envoyée, fichiers copiés tout de suite (gardés 30 jours chez Kling)", en: "Kling 4.0 video shots, duration always sent, files copied right away (kept 30 days at Kling)" }, { fr: "Clé API de la console Kling pour les modèles 4.0", en: "API key from the Kling console for 4.0 models" }, "https://kling.ai/document-api/apiReference/commonInfo"),
+  byteplus: provider({ fr: "BytePlus ModelArk (vidéo Seedance)", en: "BytePlus ModelArk (Seedance video)" }, { fr: "Plans vidéo Seedance, identifiant haché du client envoyé à chaque appel, brouillon avant la version finale", en: "Seedance video shots, hashed customer ID sent with each call, draft before the final version" }, { fr: "Clé API de la console BytePlus ModelArk (Asie du Sud-Est)", en: "API key from the BytePlus ModelArk console (Southeast Asia)" }, "https://docs.byteplus.com/en/docs/modelark/base-url-and-authentication"),
   // Black Forest Labs (Flux), accordé le 18 novembre 2026 (contrat européen) : seulement au choix du client dans
   // l'atelier (retouche guidée, agrandir le cadre, scène avec référence). Inactif tant que sa clé n'est pas saisie ici.
   bfl: provider({ fr: "Black Forest Labs (images Flux)", en: "Black Forest Labs (Flux images)" }, { fr: "Atelier : retouche guidée (Kontext), version story ou carrée (agrandir le cadre), scène avec la photo du produit (FLUX.2) ; point d'accès européen", en: "Workshop: guided edits (Kontext), story or square version (expand the frame), scene from the product photo (FLUX.2); European endpoint" }, { fr: "Clé d'API de Black Forest Labs (en-tête x-key)", en: "Black Forest Labs API key (x-key header)" }, "https://docs.bfl.ai"),
@@ -43,9 +47,9 @@ export const PROVIDERS: Record<ProviderId, { readonly name: string; readonly rol
     "https://platform.claude.com/",
   ),
   openai: provider(
-    { fr: "OpenAI (images)", en: "OpenAI (images)" },
-    { fr: "Génération et retouche d'images par masque (décors autour du produit réel)", en: "Mask-based image generation and editing (backgrounds around the real product)" },
-    { fr: "Clé API OpenAI (sk-…) avec accès aux modèles d'image", en: "OpenAI API key (sk-…) with access to image models" },
+    { fr: "OpenAI (texte et images)", en: "OpenAI (text and images)" },
+    { fr: "Texte avec GPT-6.3 Astra et Sol, génération et retouche d’images", en: "Text with GPT-6.3 Astra and Sol, image generation and editing" },
+    { fr: "Clé API OpenAI (sk-…) pour les modèles de texte et d’image", en: "OpenAI API key (sk-…) for text and image models" },
     "https://platform.openai.com/docs/guides/image-generation",
   ),
   google: provider(
@@ -148,81 +152,6 @@ export type Route = { provider: ProviderId; model: string; effort?: string };
  */
 export const DEFAULT_ROUTES: Record<TaskId, Route> = POLICY_ROUTES;
 
-/** Tarifs publics (USD) servant au calcul du coût. À vérifier et ajuster dans l'administration. */
-export type Price =
-  | { unit: "tokens"; inputPerM: number; outputPerM: number; imageInputPerM?: number; imageOutputPerM?: number; /** Entrée déjà lue (en cache), quand le fournisseur la facture moins cher. */ cachedInputPerM?: number }
-  /**
-   * Image au forfait. `perImage` est la borne de réservation (le plafond de la carte) ; quand le fournisseur rend ses
-   * jetons (OpenAI), le coût compté est celui des jetons réels : texte `inputPerM`, image jointe `imageInputPerM`, sortie
-   * `outputPerM` (22 novembre 2026 : 0,12 $ comptés par image quand la facture en dit environ deux fois moins).
-   */
-  | { unit: "image"; perImage: number; inputPerM?: number; imageInputPerM?: number; outputPerM?: number }
-  | { unit: "video_second"; perSecond: number }
-  /** Outil facturé à l'appel (ex. recherche web OpenAI : `openai:web_search`). */
-  | { unit: "call"; perCall: number };
-
-/** Le coût réel le plus haut d'une image GPT Image 2.6 demandée par le Studio : 1 024 × 1 024 en « high », 1 756 jetons à 30 $ le million. */
-export const PRIX_PAR_IMAGE_GPT_IMAGE_26 = 0.0527;
-
-export const DEFAULT_PRICES: Record<string, Price> = {
-  "anthropic:claude-fable-5-1": { unit: "tokens", inputPerM: 10, outputPerM: 50 },
-  "anthropic:claude-opus-5-5": { unit: "tokens", inputPerM: 4, outputPerM: 20 },
-  "anthropic:claude-sonnet-5-5": { unit: "tokens", inputPerM: 2, outputPerM: 10 },
-  "anthropic:claude-haiku-5-5": { unit: "tokens", inputPerM: 0.1, outputPerM: 0.5 },
-  "anthropic:claude-haiku-4-5": { unit: "tokens", inputPerM: 1, outputPerM: 5 },
-  // Méthode des graphistes : le rédacteur du texte de finalisation du logo. Page officielle d'OpenAI
-  // (https://developers.openai.com/api/docs/pricing), lue le 22 novembre 2026 (docs/studio/couts/02-couts-des-modeles-de-texte.md) :
-  // 8 $ en entrée, 0,40 $ en entrée déjà lue (cache), 40 $ en sortie, par million de jetons.
-  "openai:gpt-6.2-astra": { unit: "tokens", inputPerM: 8, cachedInputPerM: 0.4, outputPerM: 40 },
-  "openai:gpt-image-2.5-sunburst": { unit: "tokens", inputPerM: 5, outputPerM: 30, imageInputPerM: 8, imageOutputPerM: 30 },
-  // GPT Image 2.6 (docs/studio/couts/03-couts-des-images.md, page officielle des prix lue le 22 novembre 2026) : 30 $ le
-  // million en sortie image, 8 $ en entrée image, 5 $ en entrée texte, comptés aux jetons réels avec la formule officielle
-  // (jetonsDeSortieGptImage, media-providers.ts). `perImage` ne sert que là où un seul prix par image est lu (coût typique,
-  // réponse sans consommation) : le coût réel le plus haut parmi les tailles et qualités que le Studio demande, un carré
-  // 1024 × 1024 en « high » (1 756 jetons de sortie, soit 0,0527 $).
-  "openai:gpt-image-2.6-flare": { unit: "image", perImage: PRIX_PAR_IMAGE_GPT_IMAGE_26, inputPerM: 5, imageInputPerM: 8, outputPerM: 30 },
-  "openai:gpt-image-2.6-sunburst": { unit: "image", perImage: PRIX_PAR_IMAGE_GPT_IMAGE_26, inputPerM: 5, imageInputPerM: 8, outputPerM: 30 },
-  "openai:gpt-image-1": { unit: "tokens", inputPerM: 5, outputPerM: 40, imageInputPerM: 10, imageOutputPerM: 40 },
-  "google:gemini-2.5-flash-image": { unit: "image", perImage: 0.039, inputPerM: 0.3 },
-  "google:veo-3.0-generate-001": { unit: "video_second", perSecond: 0.4 },
-  "google:veo-3.0-fast-generate-001": { unit: "video_second", perSecond: 0.15 },
-  "fal:fal-ai/kling-video/v2.1/pro/image-to-video": { unit: "video_second", perSecond: 0.09 },
-  // Vidéo en direct (rapport 09, prix officiels lus le 22 novembre 2026, 720p sans son) : à confirmer dans l'administration.
-  "vertex:veo-3.1-fast-generate-001": { unit: "video_second", perSecond: 0.08 },
-  "vertex:veo-3.1-lite-generate-001": { unit: "video_second", perSecond: 0.03 },
-  "kling:kling-4.0": { unit: "video_second", perSecond: 0.157 },
-  "kling:kling-4.0-flash": { unit: "video_second", perSecond: 0.094 },
-  "byteplus:dreamina-seedance-2-0-mini-260615": { unit: "video_second", perSecond: 0.08 },
-  "byteplus:dreamina-seedance-2-0-fast-260128": { unit: "video_second", perSecond: 0.12 },
-  "byteplus:dreamina-seedance-2-5-260628": { unit: "video_second", perSecond: 0.231 },
-  // Black Forest Labs (Flux), prix officiels relevés par le rapport 10 du 22 novembre 2026 (https://bfl.ai/pricing),
-  // 1 mégapixel : à confirmer dans l'administration avant tout usage.
-  "bfl:flux-kontext-pro": { unit: "image", perImage: 0.04 },
-  "bfl:flux-2-pro": { unit: "image", perImage: 0.045 },
-  "bfl:flux-pro-1.0-expand": { unit: "image", perImage: 0.05 },
-  "bfl:flux-pro-1.0-fill": { unit: "image", perImage: 0.05 },
-  "runware:alibaba:wan@2.6-flash": { unit: "video_second", perSecond: 0.025 },
-  "runware:google:veo@3.1-lite": { unit: "video_second", perSecond: 0.03 },
-  "runware:klingai:6@1": { unit: "video_second", perSecond: 0.042 },
-  "runware:bytedance:seedance@2.0-mini": { unit: "video_second", perSecond: 0.081 },
-  // Alibaba Cloud Model Studio (région internationale) : tarifs lus dans l'API officielle des modèles le 15/10/2026.
-  // Qwen-Image 3.0 : facturé par image produite (1K / 2K) + 0,003 $ par image d'entrée. Borne retenue : sortie 2K
-  // + deux images d'entrée (le studio en envoie au plus deux) → jamais dépassée.
-  "alibaba:qwen-image-3.0-pro": { unit: "image", perImage: 0.081 },
-  "alibaba:qwen-image-3.0": { unit: "image", perImage: 0.036 },
-  "alibaba:qwen-image-2.1-turbo": { unit: "image", perImage: 0.016 },
-  "alibaba:qwen-image-2.1-pro": { unit: "image", perImage: 0.04 },
-  "alibaba:qwen-image-2.0": { unit: "image", perImage: 0.035 },
-  "alibaba:qwen-image-2.0-pro": { unit: "image", perImage: 0.075 },
-  "alibaba:wan2.2-i2v-flash": { unit: "video_second", perSecond: 0.036 },
-  // 1080P sans son (demandé ainsi par le studio) : tarif de l'API officielle « 1080P_no_audio », vérifié le 15/10/2026.
-  "alibaba:wan2.6-i2v-flash": { unit: "video_second", perSecond: 0.0375 },
-  "alibaba:wan2.7-i2v": { unit: "video_second", perSecond: 0.1 },
-  "alibaba:wan2.7-t2v": { unit: "video_second", perSecond: 0.1 },
-  "alibaba:wan3.0-video": { unit: "video_second", perSecond: 0.1 },
-  "alibaba:wan3.0-video-prime": { unit: "video_second", perSecond: 0.14 },
-};
-
 /**
  * Fournisseurs quittés par le propriétaire (22 novembre 2026 : Higgsfield, remplacé par Runware comme seul intermédiaire
  * de secours). Un réglage déjà enregistré en base qui en choisit un est ignoré : le Studio retombe sur le réglage par
@@ -233,11 +162,11 @@ export const FOURNISSEURS_QUITTES: ReadonlySet<string> = new Set(["higgsfield"])
 export function routeFor(task: TaskId): Route {
   const custom = getJsonSetting<Partial<Record<TaskId, Route>>>("ai.routes", {});
   const own = custom[task];
-  return { ...DEFAULT_ROUTES[task], ...(own && !FOURNISSEURS_QUITTES.has(String(own.provider ?? "")) ? own : {}) };
+  return currentAstraRoute({ ...DEFAULT_ROUTES[task], ...(own && !FOURNISSEURS_QUITTES.has(String(own.provider ?? "")) ? own : {}) });
 }
 
 export function priceFor(provider: string, model: string): Price | null {
-  const custom = getJsonSetting<Record<string, Price>>("ai.prices", {});
+  const custom = currentAstraSettings(getJsonSetting<Record<string, Price>>("ai.prices", {}));
   return custom[`${provider}:${model}`] ?? DEFAULT_PRICES[`${provider}:${model}`] ?? null;
 }
 
@@ -288,6 +217,7 @@ export function assertPricesFresh() {
  * Modèle absent de cette table : refusé (limites inconnues = coût non borné).
  */
 export const TEXT_MODEL_LIMITS: Record<string, { context: number; maxOutput: number; flatPriceUpTo: number }> = {
+  "claude-fable-5-2": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-fable-5-1": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-opus-5-5": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
   "claude-sonnet-5-5": { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
@@ -300,15 +230,17 @@ export const FX_SAFETY = 1.05;
 
 export function priceValid(p: Price): boolean {
   const pos = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0;
-  if (p.unit === "tokens") return pos(p.inputPerM) && pos(p.outputPerM);
-  if (p.unit === "image") return pos(p.perImage);
-  if (p.unit === "video_second") return pos(p.perSecond);
+  const optional = (n: unknown) => n === undefined || pos(n);
+  if (!p || typeof p !== "object") return false;
+  if (p.unit === "tokens") return pos(p.inputPerM) && pos(p.outputPerM) && optional(p.imageInputPerM) && optional(p.imageOutputPerM) && optional(p.cachedInputPerM);
+  if (p.unit === "image") return pos(p.perImage) && optional(p.perImage2K) && optional(p.perInputImage) && optional(p.perReferenceMP) && optional(p.inputPerM) && optional(p.imageInputPerM) && optional(p.outputPerM);
+  if (p.unit === "video_second") return pos(p.perSecond) && optional(p.outputPerM) && optional(p.draftPerSecond);
   if (p.unit === "call") return pos(p.perCall);
   return false;
 }
 
 export function usdToEur(): number {
-  return getJsonSetting<number>("billing.usdToEur", 0.86);
+  return getJsonSetting<number>("billing.usdToEur", USD_TO_EUR_REFERENCE);
 }
 
 /**
@@ -320,7 +252,20 @@ export const providerEnvKey = (p: ProviderId): string | null => ENV_KEYS[p].map(
 
 export function providerKey(p: ProviderId): string | null {
   // Espaces ou retour à la ligne copiés avec la clé : retirés (sinon le fournisseur la refuse).
-  return getSetting(`provider.${p}.apiKey`)?.trim() || providerEnvKey(p) || (gatewayProviders().includes(p) ? GATEWAY_KEY : null);
+  const key = getSetting(`provider.${p}.apiKey`)?.trim() || providerEnvKey(p) || (gatewayProviders().includes(p) ? GATEWAY_KEY : null);
+  // Accepter aussi l'en-tête copié depuis la documentation. Le test et le moteur lisent la même clé.
+  if (!key) return null;
+  switch (p) {
+    case "kling": case "byteplus": case "runware": case "openai": case "alibaba":
+      return key.replace(/^(?:Authorization:[ \t]*)?Bearer[ \t]+/i, "");
+    case "vertex": return key.replace(/^(?:(?:Authorization:[ \t]*)?Bearer[ \t]+|x-goog-api-key:[ \t]*)/i, "");
+    case "google": return key.replace(/^x-goog-api-key:[ \t]*/i, "");
+    case "bfl": return key.replace(/^x-key:[ \t]*/i, "");
+    case "fal": return key.replace(/^(?:Authorization:[ \t]*)?Key[ \t]+/i, "");
+    case "anthropic": return key.replace(/^x-api-key:[ \t]*/i, "");
+    case "pexels": return key.replace(/^Authorization:[ \t]*/i, "");
+    default: return key;
+  }
 }
 
 export function providerEnabled(p: ProviderId): boolean {

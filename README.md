@@ -22,13 +22,33 @@ sont pas touchées.
 
 Production : `npm run build` puis `npm start` (lance le site **et** le worker). Le worker doit tourner en continu : c'est lui qui exécute les créations longues et les publications programmées, navigateur fermé.
 
-L'administration (`/admin`) est réservée au propriétaire : définissez `ADMIN_EMAIL` avec votre adresse, seul ce compte sera administrateur. Sans `ADMIN_EMAIL`, seul le tout premier compte créé l'est. Le rôle ne peut pas être transmis depuis le studio.
+L’administration (`/admin`) est réservée au propriétaire. En production, la création d’un compte ne donne aucun droit d’administration. La procédure par e-mail nécessite `ADMIN_EMAIL` et un envoi SMTP configuré. Le premier compte ne devient automatiquement administrateur qu’en développement sans `ADMIN_EMAIL`.
 
 Autres commandes : `npm test` (tests vitest), `npm run typecheck`, `npx tsx scripts/theme-check.ts` (Shopify Theme Check sur une direction ; boucle sur les 11 en CI), `npx tsx scripts/build-demos.ts` (régénère les démonstrations de la page d'accueil), `npx tsx scripts/build-explainers.ts` (régénère les cinq vidéos explicatives de l'accueil à partir des démonstrations).
 
-### Essayer sans rien installer (GitHub Codespaces, gratuit)
+### Essais privés du brief au site
 
-Sur la page du dépôt : **Code › Codespaces › Create codespace on main**. L'installation se fait seule (5 minutes environ la première fois), puis le studio s'ouvre dans un onglet. Le quota gratuit de GitHub couvre environ 60 heures par mois ; arrêtez le codespace quand vous avez fini.
+Pour conserver les clés et les projets locaux, utilise le Codespace existant. Si tu as des modifications en cours, sauvegarde-les avant de changer de branche. Une fois les tâches de création terminées, exécute dans le terminal du dépôt
+
+```bash
+git fetch origin codex/sina-essais-site-15
+git switch codex/sina-essais-site-15 && npm run maj
+```
+
+Vérifie que le port 3000 est privé. Dans **Administration → IA**, contrôle le service de traitement, les accès et les tarifs. La limite de 15 € s’applique aux coûts fournisseur engagés du brief à la validation du site, avec un avertissement à 12 € dans l’administration. Le budget de l’abonnement et les autres limites restent actifs. Un projet peut rester en brouillon si son prochain appel dépasse la limite.
+
+Pour vérifier les vidéos sans générer de contenu, ouvre **Atelier → Des vidéos pour vendre → Démo 3D**. Les sept exemples utilisent une marque fictive. L’avant/après reste réservé aux deux photos du client.
+
+### Essayer le Studio avec le nouvel accueil
+
+[Ouvrir la branche du Studio dans GitHub Codespaces](https://codespaces.new/spacedevelopment01-max/Ecom-studio-ia/tree/codex/sina-ciel-parcours?quickstart=1). Vérifie que la branche sélectionnée est `codex/sina-ciel-parcours`. Laisse le port 3000 privé. Le site et le traitement des créations démarrent ensemble. Si l’onglet ne s’ouvre pas, ouvre **Ports → Studio (3000)**, puis **Ouvrir le Studio**.
+
+- **Installation existante** — utilise tes accès habituels. Les clés chiffrées et les projets restent dans la base de cette installation. Un nouveau Codespace ne les récupère pas depuis Git.
+- **Codespace neuf sans e-mail configuré** — sur l’écran de premier accès, choisis **Autoriser ce navigateur**. Vérifie que le port est privé. Exécute uniquement la commande affichée par ton propre navigateur dans le terminal du Codespace, puis clique sur **Vérifier l’autorisation**. Si le navigateur est déjà autorisé, tu accèdes directement au formulaire. Choisis et confirme deux mots de passe différents. Le Studio ouvre le compte client avec un forfait Dominer manuel pour un seul projet, sans paiement Stripe. L’autorisation ne vaut que pour ce navigateur pendant une heure et disparaît à la création des comptes. Tu peux aussi garder le parcours entièrement dans le terminal avec `npm run acces`. Les deux parcours exigent une base locale vide.
+- **Administration** — connecte-toi avec `admin@studio.test` sur `/admin`. Vérifie **Fournisseurs IA** (OpenAI Agents ou Claude pour la conversation de SINA, selon le réglage), puis **Modèles et tarifs**. Les générations restent suspendues si les tarifs n’ont pas été confirmés.
+- **Essai client** — déconnecte-toi puis utilise `client@studio.test`. Saisis ton idée sur l’accueil. Relis-la dans le fil de SINA avant de l’envoyer. Aucun projet ou message n’est prérempli par la commande.
+
+Les appels réels peuvent être facturés par les fournisseurs. Vérifie ton quota GitHub et arrête le Codespace après usage.
 
 ## Ce qui fonctionne sans aucune clé externe
 

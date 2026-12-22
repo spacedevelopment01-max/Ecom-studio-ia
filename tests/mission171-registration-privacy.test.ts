@@ -4,6 +4,7 @@ const jar={token:''},mail={configured:true,items:[] as any[]};
 vi.mock('next/headers',()=>({cookies:async()=>({get:()=>jar.token?{value:jar.token}:undefined,set:()=>{},delete:()=>{}})}));
 vi.mock('@/lib/mail',()=>({mailConfigured:()=>mail.configured,sendMailInBackground:(m:any)=>mail.items.push(m)}));
 import {createUser,userFromToken} from '@/lib/auth';import {all,id,now,one,run} from '@/lib/db';import {sha256,hmac} from '@/lib/secrets';import {POST as register} from '@/app/api/auth/register/route';import {POST as confirm} from '@/app/api/auth/confirm-registration/route';import {registrationTokenValid} from '@/lib/registration';import {GET as dataExport} from '@/app/api/me/data-export/route';import {POST as privacyRequest} from '@/app/api/me/privacy/route';import {exportAccountData,eraseIsolatedAccountFixture,planAccountErasure} from '@/lib/privacy';import {saveAsset} from '@/lib/library';import {storagePath} from '@/lib/storage';import {signPreview,verifyPreview} from '@/lib/theme/preview-access';import {signMedia,verifyMedia} from '@/lib/public-url';import {enqueue} from '@/lib/jobs';import {themeAssetBinary} from '@/lib/theme/compile';import {libraryLoader} from '@/lib/theme/loader';import {sampleSpec} from './fixtures';import {validateCustomSection,applyOps} from '@/lib/theme/ops';import {cmsExport} from '@/lib/cms-v2/export';import {renderPage} from '@/lib/theme/render';import {peopleAllowed} from '@/lib/people-policy';
+import { readIdea } from "@/lib/syna-agent/idee";
 const password='Inscription-de-recette-uniquement';
 function request(path:string,data:any,ip='127.0.0.1'){return new Request(`http://localhost${path}`,{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost','x-forwarded-for':ip},body:JSON.stringify(data)});}
 function token(){const text=mail.items.at(-1).text;return new URL(text.match(/https?:\/\/\S+\/confirmer-inscription\?jeton=[\w%-]+/)![0]).searchParams.get('jeton')!;}
@@ -18,6 +19,23 @@ it('inscription : réponse identique pour une adresse connue/inconnue, aucune se
  const wrong=await confirm(request('/api/auth/confirm-registration',{token:raw,password:'Wrong-password-171'}));expect(wrong.status).toBe(400);expect(registrationTokenValid(raw)).toBe(true);
  const result=await confirm(request('/api/auth/confirm-registration',{token:raw,password}));expect(result.status).toBe(200);expect(one<any>('SELECT role FROM users WHERE email=?',email).role).toBe('client');expect(registrationTokenValid(raw)).toBe(false);
  expect((await confirm(request('/api/auth/confirm-registration',{token:raw,password}))).status).toBe(400);
+});
+it("l’idée suit la confirmation du compte sans apparaître dans le courriel ni déclencher une création", async () => {
+  const email = "idee-" + id() + "@example.test";
+  const projectIdea = "Un atelier de céramique pour deux";
+  const next = "/studio?nouveau=1";
+  const result = await register(request("/api/auth/register", { email, password, projectIdea, next }, "127.0.0.13"));
+  expect(result.status).toBe(200);
+  expect(JSON.stringify(mail.items)).not.toContain(projectIdea);
+  expect(one("SELECT 1 FROM sina_project_ideas WHERE text=?", projectIdea)).toBeUndefined();
+  const raw = token();
+  const answer = await confirm(request("/api/auth/confirm-registration", { token: raw, password }, "127.0.0.13"));
+  expect(answer.status).toBe(200);
+  expect(await answer.json()).toMatchObject({ next });
+  const uid = one<{id: string}>("SELECT id FROM users WHERE email=?", email)!.id;
+  expect(readIdea(uid)?.text).toBe(projectIdea);
+  expect(one("SELECT 1 FROM pending_registrations WHERE email=?", email)).toBeUndefined();
+  for (const table of ["projects", "jobs", "ai_calls"]) expect(one("SELECT 1 FROM " + table + " WHERE user_id=?", uid)).toBeUndefined();
 });
 it('inscription : un GET de scanner de courriel ne consomme rien ; confirmations concurrentes une seule création',async()=>{
  const email=`parallel-${id()}@example.test`;await register(request('/api/auth/register',{email,password},'127.0.0.2'));const raw=token();expect(registrationTokenValid(raw)).toBe(true);expect(registrationTokenValid(raw)).toBe(true);

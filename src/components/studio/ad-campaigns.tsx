@@ -1,4 +1,5 @@
 "use client";
+import { PLANS, type PlanId } from "@/lib/plans";
 import { lienAvecMarqueur } from "@/lib/ads-v2/marqueur";
 import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-angle";
 import { AiWait } from "../wait-time";
@@ -13,7 +14,6 @@ import { useT } from "../i18n";
 import { ContentLangPicker } from "./content-lang";
 import { pick, type Lang } from "@/lib/i18n";
 import { planAllowsAds } from "@/lib/plan-entitlements";
-import { PLANS, type PlanId } from "@/lib/plans";
 
 type Ad = { angle: string; primary: string; headline: string; cta: string; hook?: string; description?: string; visual?: string; lever?: string; media: AssetView[] };
 /** Plan de test proposé avec les annonces (src/lib/engine/ads.ts) : rédigé pour le marchand, aucun résultat promis. */

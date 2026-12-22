@@ -5,6 +5,10 @@ import { serverLang } from "@/lib/i18n-server";
 import { pick } from "@/lib/i18n";
 import { IntroSplash } from "@/components/intro/intro-splash";
 import { appUrl } from "@/lib/settings";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE } from "@/lib/auth";
+import { studioCodespaceUrl } from "@/lib/codespace";
+import { codespaceProof } from "@/lib/codespace-request";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await serverLang();
@@ -36,9 +40,12 @@ const themeScript = `(function(){document.documentElement.classList.add('js');tr
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await serverLang();
+  const origin = studioCodespaceUrl();
+  const proof = origin ? codespaceProof(origin, (await cookies()).get(SESSION_COOKIE)?.value) : null;
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
+        {origin && proof && <meta name="ecs-codespace" data-origin={origin} content={proof} />}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossOrigin="" />

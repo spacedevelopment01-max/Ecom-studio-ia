@@ -152,7 +152,7 @@ describe("routage multimédia par usage", async () => {
       expect(u.mode).toBe("manual");
       // Vidéo : Veo 3.1 Lite par Vertex par défaut depuis le 23 novembre 2026 (avant : Veo 3.0 de l'API Gemini). Sans clé
       // Vertex confirmée, aucun modèle vidéo n'est pris (le plan sûr remplace le plan animé).
-      expect(u.primary).toBe(u.kind === "image" ? "openai:gpt-image-1" : "vertex:veo-3.1-lite-generate-001");
+      expect(u.primary).toBe(u.kind === "image" ? "openai:gpt-image-2.6-flare" : "vertex:veo-3.1-lite-generate-001");
       expect(u.current?.key).toBe(u.kind === "image" ? u.primary : undefined);
     }
     // Un réglage général existant (ex. Gemini 2.5 en principal des images) reste suivi par les usages images…
@@ -196,13 +196,13 @@ describe("routage multimédia par usage", async () => {
     expect(net.calls).toHaveLength(0);
     // Décor et ambiance : réglage général (OpenAI GPT Image 1), pas celui des logos.
     await fr(() => mp.ambianceImage(ctx(c), { prompt: "atelier lumineux", aspect: "1:1" }));
-    expect(oa.calls.at(-1)).toMatchObject({ kind: "generate", model: "gpt-image-1", background: "opaque" });
+    expect(oa.calls.at(-1)).toMatchObject({ kind: "generate", model: "gpt-image-2.6-flare", background: "opaque" });
     // Publicité (visuel d'ambiance) : modèle des publicités.
     const before = net.calls.length;
     await fr(() => mp.ambianceImage(ctx(c), { prompt: "fond publicitaire", aspect: "4:5", usage: "ad_visual" }));
     expect(net.calls.length).toBe(before + 1);
     expect(net.calls.at(-1)!.url).toContain("gemini-2.5-flash-image");
-    expect(reservations(c.userId).map((r) => `${r.status}:${r.provider}:${r.model}`)).toEqual(["settled:openai:gpt-image-2.5-sunburst", "settled:openai:gpt-image-1", "settled:google:gemini-2.5-flash-image"]);
+    expect(reservations(c.userId).map((r) => `${r.status}:${r.provider}:${r.model}`)).toEqual(["settled:openai:gpt-image-2.5-sunburst", "settled:openai:gpt-image-2.6-flare", "settled:google:gemini-2.5-flash-image"]);
     // Trace : l'usage figure dans la raison de routage.
     const reasons = all<{ routing_reason: string }>("SELECT routing_reason FROM ai_calls WHERE user_id = ? ORDER BY created_at, rowid", c.userId).map((r) => r.routing_reason);
     expect(reasons).toEqual(["modèle logo imposé par le propriétaire", "admin primary [scene]", "admin primary [ad_visual]"]);
@@ -214,7 +214,7 @@ describe("routage multimédia par usage", async () => {
     expect(fr(() => mp.productImagePath("product_image"))).toEqual({ path: "reference_scene", usage: "product_edit" });
     await fr(() => mp.openaiScene(ctx(c), { composite: png, productMask: png, prompt: "scène", size: "1024x1024", usage: "product_edit" }));
     // Fond plein demandé pour toute photo (panne de transparence du 21 novembre 2026).
-    expect(oa.calls.at(-1)).toMatchObject({ kind: "edit", model: "gpt-image-1", background: "opaque" });
+    expect(oa.calls.at(-1)).toMatchObject({ kind: "edit", model: "gpt-image-2.6-flare", background: "opaque" });
     // Retouche coupée par l'administration + Images produit → Gemini 2.5 : décor vide demandé à Gemini.
     setUsage("product_edit", { off: true });
     setUsage("product_image", { primary: "google:gemini-2.5-flash-image" });
@@ -225,10 +225,10 @@ describe("routage multimédia par usage", async () => {
     expect(JSON.stringify(net.calls.at(-1)!.body)).toMatch(/inline_data/);
     expect(JSON.stringify(net.calls.at(-1)!.body)).toMatch(/le reproduire exactement tel qu'il est/);
     // Images produit → OpenAI : génération à partir de la photo du produit (retouche avec image de référence).
-    setUsage("product_image", { primary: "openai:gpt-image-1" });
+    setUsage("product_image", { primary: "openai:gpt-image-2.6-flare" });
     await fr(() => mp.productScene(ctx(c), { prompt: "plan en bois", aspect: "1:1", reference: png, usage: "product_image" }));
     // Photo créée avec une image jointe (retouche) : fond plein, jamais en partie transparente.
-    expect(oa.calls.at(-1)).toMatchObject({ kind: "edit", model: "gpt-image-1", background: "opaque" });
+    expect(oa.calls.at(-1)).toMatchObject({ kind: "edit", model: "gpt-image-2.6-flare", background: "opaque" });
   });
 
   it("publicités : photo générée à partir de la photo du produit (modèle qui accepte une référence)", async () => {
@@ -255,6 +255,32 @@ describe("routage multimédia par usage", async () => {
     net.calls = [];
     await fr(() => mp.aiClip("fal", ctx(c), { image: png, prompt: "rotation", aspect: "9:16", seconds: 5, usage: "product_video" }));
     expect(net.calls[0].url).toBe("https://queue.fal.run/fal-ai/kling-video/v2.1/pro/image-to-video");
+  });
+
+  it.each(["auto", "manual"] as const)("texte seul en mode %s, sans confusion avec une photo ou un secours vidéo", (mode) => {
+    keys = { byteplus: "fixture-byteplus", kling: "fixture-kling" };
+    const seedance = { provider: "byteplus", model: "dreamina-seedance-2-0-260128" };
+    const primary = "byteplus:" + seedance.model, backup = "kling:kling-4.0";
+    confirmModel(primary, { unit: "video_second", perSecond: 0.1 });
+    confirmModel(backup, { unit: "video_second", perSecond: 0.2 });
+    setJsonSetting("ai.routes", { video_generation: seedance });
+    setJsonSetting("ai.media.mode", { video: mode });
+    setJsonSetting("ai.media.backup", { video: backup });
+    const text = () => mp.mediaRouteFor("text_video");
+    expect(fr(() => mp.videoProviderAvailable("product_video"))).toBe("byteplus");
+    expect(fr(() => mp.videoProviderAvailable("ugc_video"))).toBeNull();
+    expect(fr(() => mediaUsageOverview().find(u => u.usage === "text_video")?.current)).toBeNull();
+    expect(fr(text)).toBeNull();
+    expect(fr(() => mp.videoProviderAvailable("text_video"))).toBeNull();
+    expect(fr(() => mp.mediaRouteFor("text_video", { imageToVideo: true }))).toBeNull();
+    expect(fr(() => mp.withQuotedVideoRoute(seedance, text))).toBeNull();
+    keys.alibaba = "fixture-wan";
+    confirmModel("alibaba:wan2.6-t2v", { unit: "video_second", perSecond: 0.1 });
+    setUsage("text_video", { mode, primary, backup: "alibaba:wan2.6-t2v" });
+    expect(fr(text)).toMatchObject({ provider: "alibaba", model: "wan2.6-t2v" });
+    expect(fr(() => mp.videoProviderAvailable("text_video"))).toBe("alibaba");
+    expect(fr(() => mp.mediaRouteFor("product_video"))).toMatchObject(seedance);
+    expect(net.calls).toHaveLength(0);
   });
 
   it("logo sans secours même après refus net ; décors sans secours respectés", async () => {
@@ -368,7 +394,7 @@ describe("routage multimédia par usage", async () => {
     expect(getJsonSetting<Record<string, unknown>>("ai.media.usage", {}).ad_visual).toEqual({ primary: "openai:gpt-image-2", backup: "google:gemini-2.5-flash-image" });
     // Les autres usages ne bougent pas.
     const o = fr(() => mediaUsageOverview());
-    expect(o.find((u) => u.usage === "scene")).toMatchObject({ primary: "openai:gpt-image-1", primaryInherited: true });
+    expect(o.find((u) => u.usage === "scene")).toMatchObject({ primary: "openai:gpt-image-2.6-flare", primaryInherited: true });
     expect((await send({ usage: "ad_visual", reset: true })).status).toBe(200);
     expect(getJsonSetting<Record<string, unknown>>("ai.media.usage", {}).ad_visual).toBeUndefined();
   });

@@ -330,9 +330,14 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
   );
 }
 
+// Démonstrations 3D locales, indépendantes du projet et de ses quotas. L'avant/après exige les deux photos du client.
+const VIDEO_DEMOS = new Set(["tourne", "cadeau", "deballage", "vraie-vie", "details", "offre", "pub-15"]);
+
 export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: ModeleVideoVue) => void }) {
   const t = useT();
   const { lang } = useLang();
+  const [demo, setDemo] = useState<ModeleVideoVue | null>(null);
+  const [demoError, setDemoError] = useState(false);
   const photos = etat.photosProduit;
   const plafond = etat.plafondVideos.phrase ?? t(`Il te reste ${etat.plafondVideos.restantes} vidéo${etat.plafondVideos.restantes > 1 ? "s" : ""} ce mois-ci, sur ${etat.plafondVideos.inclus}.`, `You have ${etat.plafondVideos.restantes} video${etat.plafondVideos.restantes > 1 ? "s" : ""} left this month, out of ${etat.plafondVideos.inclus}.`);
   return (
@@ -358,7 +363,15 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
                   : <div className="grid h-full place-items-center text-center text-sm text-white/70" data-atelier-ta-photo><span className="grid justify-items-center gap-1.5"><ImageIcon className="size-6" aria-hidden />{t("Ta photo ici", "Your photo here")}</span></div>}
                 <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-medium text-[#2A3246]">{pick(mv.nom, lang)}</span>
                 <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white" data-atelier-duree={m.id}>{t(`${m.dureeAffichee} s`, `${m.dureeAffichee}s`)}</span>
-                <span className="absolute bottom-3 left-3 grid size-9 place-items-center rounded-full bg-white/90 text-[#0B1220] shadow-[0_6px_16px_rgba(0,0,0,.25)]" aria-hidden><Play className="size-3.5 fill-current" /></span>
+                {VIDEO_DEMOS.has(m.id) && (
+                  <button type="button" className="absolute inset-0 flex items-end p-2 text-[#0B1220] focus-visible:outline focus-visible:-outline-offset-4 focus-visible:outline-white @xl:p-3"
+                    data-atelier-demo={m.id} onClick={() => { setDemoError(false); setDemo(m); }}
+                    aria-label={t(`Lire l’exemple 3D gratuit · ${m.nom[0]}`, `Play the free 3D example · ${m.nom[1]}`)}>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-2 text-[11px] font-semibold shadow-md">
+                      <Play className="size-3 fill-current" aria-hidden />{t("Démo 3D", "3D demo")}
+                    </span>
+                  </button>
+                )}
               </div>
               <div className="flex flex-1 flex-col p-3 @xl:p-4">
                 <h4 className="text-[15px] font-semibold leading-snug @xl:text-base">{pick(m.nom, lang)}</h4>
@@ -374,6 +387,20 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
         })}
       </div>
       {etat.produit.services && <p className="mt-3 text-xs text-muted">{t("Pour une entreprise de services, les vidéos montrent ton métier et tes réalisations, jamais une personne inventée.", "For a service business, videos show your trade and your work, never an invented person.")}</p>}
+      {demo && <Modal open onClose={() => setDemo(null)} title={pick(demo.nom, lang)}>
+        <div className="space-y-3">
+          <p className="text-sm">{t("Exemple 3D avec la marque fictive Galet. Cette lecture est gratuite et ne crée rien dans ton projet.", "3D example featuring the fictional Galet brand. Playback is free and does not create anything in your project.")}</p>
+          {demoError
+            ? <p role="status">{t("Lecture impossible. Tu peux toujours choisir le modèle.", "Playback unavailable. You can still select this template.")}</p>
+            : <video key={demo.id} className="aspect-[5/4] w-full rounded-xl bg-black" controls playsInline autoPlay muted
+                src={`/atelier-demos/${demo.id}.mp4`} aria-label={pick(demo.quoi, lang)} onError={() => setDemoError(true)} />}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDemo(null)}>{t("Fermer", "Close")}</Button>
+            {!demo.raison && (demo.gratuit || etat.plafondVideos.restantes > 0) &&
+              <Button onClick={() => { setDemo(null); onChoisir(demo); }}>{t("Voir le modèle", "View template")}</Button>}
+          </div>
+        </div>
+      </Modal>}
     </section>
   );
 }

@@ -1,3 +1,7 @@
+import { committedSiteMicro, SITE_CAP_MICRO, SITE_TARGET_MICRO } from "@/lib/ai/site-cap";
+import { MEDIA_MODELS } from "@/lib/ai/media-models";
+import { shutDown } from "@/lib/ai/media-routing";
+import { currentAstraSettings } from "@/lib/ai/astra";
 import { etatEffortParMessage } from "@/lib/ai/llm";
 import { all, one } from "@/lib/db";
 import { handle, ok } from "@/lib/http";
@@ -20,6 +24,13 @@ import { sinaConversationStatus } from "@/lib/syna-agent/diagnostic";
 
 export const GET = handle(async () => {
   await requireAdmin();
+  const customPrices = currentAstraSettings(getJsonSetting<Record<string, unknown>>("ai.prices", {}));
+  const prices: Record<string, unknown> = { ...DEFAULT_PRICES, ...customPrices };
+  for (const m of MEDIA_MODELS) {
+    const key = `${m.provider}:${m.model}`;
+    if (shutDown(m)) delete prices[key];
+    else if (!prices[key]) prices[key] = null;
+  }
   const since = Date.now() - 30 * 86400_000;
   const users = all<any>("SELECT id, email, name, role, created_at FROM users ORDER BY created_at DESC LIMIT 200").map((u) => {
     const b = balance(u.id);
@@ -32,11 +43,22 @@ export const GET = handle(async () => {
   return ok({
     appUrl: appUrl(),
     sinaConversation: sinaConversationStatus(),
+    siteBudget: {
+      cap: SITE_CAP_MICRO, target: SITE_TARGET_MICRO,
+      projects: all<{ cid: string; pid: string | null; name: string | null }>(`SELECT c.id cid, c.project_id pid, p.name
+        FROM agent_conversations c LEFT JOIN projects p ON p.id=c.project_id
+        WHERE json_extract(c.state_json,'$.parcours.siteFirst')=1
+          AND json_extract(c.state_json,'$.parcours.delivery') IS NULL
+        ORDER BY c.updated_at DESC LIMIT 10`).map((scope) => ({
+          id: scope.cid, name: scope.name, spent: committedSiteMicro(scope),
+        })),
+    },
     providers: (Object.keys(PROVIDERS) as ProviderId[]).map((p) => ({ id: p, ...PROVIDERS[p], keyMasked: isGatewayKey(providerKey(p)) ? L("fournie par l'hébergement", "provided by the hosting") : mask(providerKey(p)), configured: !!providerKey(p), disabled: getSetting(`provider.${p}.disabled`) === "1" })),
     tasks: (Object.keys(TASKS) as TaskId[]).map((t) => ({ id: t, ...TASKS[t], route: routeFor(t), defaultRoute: DEFAULT_ROUTES[t], price: priceFor(routeFor(t).provider, routeFor(t).model) })),
-    prices: { ...DEFAULT_PRICES, ...getJsonSetting<Record<string, unknown>>("ai.prices", {}) },
+    prices,
     usdToEur: usdToEur(),
     pricing: {
+      custom: Object.keys(customPrices),
       checkedAt: pricesCheckedAt(),
       reviewDays: PRICE_REVIEW_DAYS,
       // Tâches dont le modèle n'a pas de tarif valide : leurs générations sont refusées.
@@ -46,6 +68,7 @@ export const GET = handle(async () => {
     textRouting: textRoutingOverview(),
     mediaRouting: mediaRoutingOverview(),
     mediaUsages: mediaUsageOverview(),
+    vertexProject: getSetting("provider.vertex.project")?.trim() || "",
     alibaba: alibabaReadiness(),
     oauth: (Object.keys(PROVIDER_INFO) as ProviderKey[]).map((k) => ({ key: k, label: PROVIDER_INFO[k].label, configured: providerConfig(k).configured, clientIdMasked: mask(providerConfig(k).clientId), redirectUri: redirectUri(k), needs: PROVIDER_INFO[k].needs, docs: PROVIDER_INFO[k].docs })),
     stripe: { secretMasked: mask(stripeKeys().secret), webhookConfigured: !!stripeKeys().webhookSecret, verifiedAt: getSetting("stripe.verifiedAt"), live: paymentsLive(), webhookUrl: `${appUrl()}/api/stripe/webhook` },

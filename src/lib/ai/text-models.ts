@@ -12,6 +12,7 @@
  * marqués `verified: false` et restent inutilisables tant que l'administration ne les a pas confirmés.
  */
 import type { Tier } from "../orchestrator/capabilities";
+import { ASTRA_MODEL, currentAstraSettings } from "./astra";
 import { getJsonSetting } from "../settings";
 import { L } from "../i18n-server";
 import { activeProviderKey, priceFor, priceValid } from "./config";
@@ -40,7 +41,7 @@ export type TextModel = {
   verified: boolean;
   /** Source officielle des informations (affichée dans l'administration). */
   source: string;
-  /** Allumé par défaut pour le routage (Anthropic l'est toujours) ; un choix enregistré dans l'administration prime. */
+  /** Allumé par défaut pour le routage (sauf choix contraire) ; un choix enregistré dans l'administration prime. */
   enabledByDefault?: boolean;
   use: { fr: string; en: string };
 };
@@ -109,15 +110,32 @@ export const TEXT_MODELS: TextModel[] = [
     source: "https://platform.claude.com/docs/en/about-claude/models/overview",
     use: { fr: "Modèle léger actuel du routage manuel ; Haiku 5.5 est 10 fois moins cher.", en: "Current light model of manual routing; Haiku 5.5 is 10 times cheaper." },
   },
-  // OpenAI : identifiants présents dans la spécification officielle de l'API (openai-openapi, enum des modèles).
-  // Tarifs, limites et valeurs d'effort acceptées par modèle NON VÉRIFIÉS (pages officielles inaccessibles depuis
-  // l'environnement de développement) : verrouillés jusqu'à confirmation dans l'administration.
-  // `max_output_tokens` inclut la réflexion (spécification officielle) : le coût maximal est borné une fois le
-  // tarif confirmé ; comptage exact gratuit par POST /v1/responses/input_tokens.
+  ...(["5.2", "5.1"] as const).map((version): TextModel => ({
+    provider: "anthropic",
+    model: version === "5.2" ? "claude-fable-5-2" : "claude-fable-5-1",
+    label: `Claude Fable ${version}`,
+    tier: "strong", vision: true, structured: true,
+    effort: { kind: "anthropic_effort", values: ANTHROPIC_EFFORT, default: "high" },
+    limits: { context: 1_000_000, maxOutput: 128_000, flatPriceUpTo: 200_000 },
+    latency: 3, exactCount: true, verified: true, enabledByDefault: false,
+    source: "https://platform.claude.com/docs/en/about-claude/pricing",
+    use: { fr: "Raisonnement complexe et tâches longues. Sur sélection explicite.", en: "Complex reasoning and long tasks. Explicit selection only." },
+  })),
+  // Le catalogue limite volontairement les requêtes à la tranche tarifaire courte.
+  ...(["terra", "luna"] as const).map((name): TextModel => ({
+    provider: "openai",
+    model: name === "terra" ? "gpt-6.1-terra" : "gpt-6-luna",
+    label: name === "terra" ? "GPT-6.1 Terra" : "GPT-6 Luna",
+    tier: name === "terra" ? "standard" : "light", vision: true, structured: true,
+    effort: { kind: "openai_reasoning", values: ["none", "low", "medium", "high", "xhigh", "max"], default: "medium" },
+    limits: { context: 1_050_000, maxOutput: 128_000, flatPriceUpTo: 272_000 },
+    latency: name === "terra" ? 2 : 1, exactCount: true, verified: true, enabledByDefault: false,
+    source: "https://developers.openai.com/api/docs/models/" + (name === "terra" ? "gpt-6.1-terra" : "gpt-6-luna"),
+    use: name === "terra" ? { fr: "Rédaction et contrôles structurés.", en: "Copywriting and structured checks." } : { fr: "Classement et tri de photos.", en: "Classification and photo sorting." },
+  })),
+  // GPT-5.6 reste sur sélection explicite, avec ses plafonds historiques.
   {
     provider: "openai",
-    // Présent dans la liste des modèles du compte (GET /v1/models). Tarif public relevé sur des sources non
-    // officielles (4 $ / 20 $ ou 5 $ / 30 $ par million) : à saisir et confirmer dans l'administration.
     model: "gpt-5.6-sol",
     label: "GPT-5.6 Sol",
     tier: "strong",
@@ -128,50 +146,40 @@ export const TEXT_MODELS: TextModel[] = [
     latency: 3,
     exactCount: true,
     verified: false,
-    source: "https://raw.githubusercontent.com/openai/openai-openapi/master/openapi.yaml",
+    source: "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
     use: { fr: "Candidat pour la direction artistique et la stratégie de marque, à comparer à Opus 5.5 après essai réel.", en: "Candidate for art direction and brand strategy, to compare with Opus 5.5 after a real trial." },
   },
   {
     provider: "openai",
-    // Présent dans la liste des modèles du compte (GET /v1/models, 19 novembre 2026). Le propriétaire a fait coder son
-    // thème Shopify par ce modèle dans ChatGPT. Tarif relevé sur des sources non officielles (2 $ / 10 $ par million,
-    // au-delà de 272 000 jetons d'entrée : 4 $ / 15 $) : à saisir et confirmer dans l'administration.
     model: "gpt-6.2-sol",
     label: "GPT-6.2 Sol",
     tier: "strong",
     vision: true,
     structured: true,
-    // « max » accepté par le modèle : essais réels des angles du 28 novembre 2026 (deux réponses complètes en « max »).
-    effort: { kind: "openai_reasoning", values: ["low", "medium", "high", "max"], default: "medium" },
-    // Limites prudentes, sous le seuil du tarif long (272 000 jetons d'entrée), tant que les vraies ne sont pas confirmées.
-    limits: { context: 272_000, maxOutput: 64_000, flatPriceUpTo: 272_000 },
+    effort: { kind: "openai_reasoning", values: ["low", "medium", "high", "xhigh", "max"], default: "medium" },
+    limits: { context: 1_050_000, maxOutput: 128_000, flatPriceUpTo: 272_000 },
     latency: 3,
     exactCount: true,
-    verified: false,
-    source: "https://raw.githubusercontent.com/openai/openai-openapi/master/openapi.yaml",
-    use: { fr: "Candidat pour écrire le code des sites (méthode « dessiner puis coder »), à comparer à Opus 5.5 après essai réel.", en: "Candidate for coding sites (draw then code), to compare with Opus 5.5 after a real trial." },
+    verified: true,
+    source: "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+    use: { fr: "Recherche, angles marketing et code des sites.", en: "Research, marketing angles and website code." },
   },
   {
     provider: "openai",
-    // Méthode des graphistes (24 novembre 2026) : il regarde l'esquisse choisie et écrit le texte de finalisation du logo
-    // (preuve : docs/studio/essais-logos-api/methode-graphiste-reflet/finalisation-sans-proprietaire, deux textes justes).
-    // Tarif : page officielle d'OpenAI lue le 22 novembre 2026 (docs/studio/couts/02-couts-des-modeles-de-texte.md,
-    // branche du chef d'orchestre) : 8 $ en entrée, 40 $ en sortie par million de jetons, demandes de moins de 272 000 jetons.
-    model: "gpt-6.2-astra",
-    label: "GPT-6.2 Astra",
+    // Logo et routage texte. Plafond du Studio maintenu sous le seuil de tarification des entrées longues.
+    model: ASTRA_MODEL,
+    label: "GPT-6.3 Astra",
     tier: "strong",
     vision: true,
     structured: true,
-    effort: { kind: "openai_reasoning", values: ["low", "medium", "high"], default: "medium" },
-    limits: { context: 272_000, maxOutput: 32_000, flatPriceUpTo: 272_000 },
+    effort: { kind: "openai_reasoning", values: ["low", "medium", "high", "xhigh", "max"], default: "medium" },
+    limits: { context: 1_050_000, maxOutput: 128_000, flatPriceUpTo: 272_000 },
     latency: 2,
     exactCount: true,
-    // Confirmé (identifiant et tarif) sur la page officielle des prix, lue le 22 novembre 2026, et allumé par défaut : la
-    // méthode des graphistes en a besoin. Un choix fait à la main dans l'administration n'est jamais écrasé.
     verified: true,
     enabledByDefault: true,
-    source: "https://developers.openai.com/api/docs/pricing",
-    use: { fr: "Écrit le texte de finalisation d'un logo à partir de l'esquisse choisie (méthode des graphistes).", en: "Writes the logo finishing text from the chosen sketch (designers' method)." },
+    source: "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+    use: { fr: "Conversation de SINA en mode Agents et finalisation des logos.", en: "SINA conversation in Agents mode and logo finishing." },
   },
   {
     provider: "openai",
@@ -180,14 +188,12 @@ export const TEXT_MODELS: TextModel[] = [
     tier: "standard",
     vision: true,
     structured: true,
-    // Sous-ensemble prudent (accepté par les modèles de raisonnement GPT-5) ; valeurs propres au modèle à confirmer.
     effort: { kind: "openai_reasoning", values: ["low", "medium", "high"], default: "medium" },
-    // Limites prudentes tant que les vraies ne sont pas confirmées (une demande plus longue est refusée, jamais facturée).
     limits: { context: 128_000, maxOutput: 32_000, flatPriceUpTo: 128_000 },
     latency: 2,
     exactCount: true,
     verified: false,
-    source: "https://raw.githubusercontent.com/openai/openai-openapi/master/openapi.yaml",
+    source: "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
     use: { fr: "Candidat pour la rédaction et les contrôles à grille, à comparer à Sonnet 5.5 après essai réel.", en: "Candidate for copywriting and grid checks, to compare with Sonnet 5.5 after a real trial." },
   },
   {
@@ -202,13 +208,10 @@ export const TEXT_MODELS: TextModel[] = [
     latency: 1,
     exactCount: true,
     verified: false,
-    source: "https://raw.githubusercontent.com/openai/openai-openapi/master/openapi.yaml",
+    source: "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
     use: { fr: "Candidat pour le tri et le classement, à comparer à Haiku 5.5.", en: "Candidate for sorting and classification, to compare with Haiku 5.5." },
   },
-  // Google Gemini : `thinkingLevel` (MINIMAL, LOW, MEDIUM, HIGH) confirmé par le document de découverte officiel de
-  // l'API ; comptage exact gratuit (countTokens). Identifiants exacts, tarifs de l'API Gemini et prise en compte de
-  // la réflexion dans `maxOutputTokens` NON VÉRIFIÉS : le coût maximal réservé compte donc la réflexion EN PLUS de
-  // la sortie (borne prudente), et le modèle reste verrouillé jusqu'à confirmation.
+  // Réservation prudente de la réflexion en plus de la sortie. Confirmation manuelle conservée.
   {
     provider: "google",
     model: "gemini-3.8-flash",
@@ -216,12 +219,12 @@ export const TEXT_MODELS: TextModel[] = [
     tier: "standard",
     vision: true,
     structured: true,
-    effort: { kind: "gemini_thinking_level", values: ["minimal", "low", "medium", "high"], default: "medium" },
+    effort: { kind: "gemini_thinking_level", values: ["low", "medium", "high"], default: "medium" },
     limits: { context: 128_000, maxOutput: 32_000, flatPriceUpTo: 128_000 },
     latency: 1,
     exactCount: true,
     verified: false,
-    source: "https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta",
+    source: "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
     use: { fr: "Candidat rapide pour la rédaction courte, les sujets d'articles et les contrôles, à comparer à Sonnet 5.5.", en: "Fast candidate for short copy, blog topics and checks, to compare with Sonnet 5.5." },
   },
   {
@@ -236,7 +239,7 @@ export const TEXT_MODELS: TextModel[] = [
     latency: 1,
     exactCount: true,
     verified: false,
-    source: "https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta",
+    source: "https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite",
     use: { fr: "Candidat pour le tri et le classement à très grand volume, à comparer à Haiku 5.5.", en: "Candidate for very high-volume sorting and classification, to compare with Haiku 5.5." },
   },
 ];
@@ -248,14 +251,14 @@ export const textModel = (provider: string, model: string): TextModel | null => 
 
 /** Réglages de l'administration par modèle (« ai.textModels ») : activation pour le routage automatique, confirmation. */
 export type ModelAdmin = { enabled?: boolean; confirmedAt?: number };
-export const modelAdmin = (): Record<string, ModelAdmin> => getJsonSetting<Record<string, ModelAdmin>>("ai.textModels", {});
+export const modelAdmin = (): Record<string, ModelAdmin> => currentAstraSettings(getJsonSetting<Record<string, ModelAdmin>>("ai.textModels", {}));
 
 export type ModelStatus = { key: string; usable: boolean; autoEligible: boolean; confirmed: boolean; enabled: boolean; reasons: string[] };
 
 /**
  * État réel d'un modèle : utilisable seulement si sa clé est active, son tarif connu et valide, et ses informations
  * vérifiées (documentation officielle ou confirmation de l'administration). Éligible au routage automatique
- * seulement s'il est en plus activé (Anthropic : activé par défaut ; OpenAI et Gemini : jamais par défaut).
+ * seulement s'il est en plus activé (valeur par défaut propre à chaque modèle).
  */
 export function modelStatus(m: TextModel, admin: Record<string, ModelAdmin> = modelAdmin()): ModelStatus {
   const key = `${m.provider}:${m.model}`;
@@ -268,7 +271,7 @@ export function modelStatus(m: TextModel, admin: Record<string, ModelAdmin> = mo
   if (!confirmed) reasons.push(L("identifiant, tarif et limites à confirmer", "ID, price and limits to confirm"));
   const usable = reasons.length === 0;
   // Le défaut ne s'applique que si rien n'est enregistré pour ce modèle dans l'administration.
-  const enabled = a.enabled ?? (m.provider === "anthropic" || !!m.enabledByDefault);
+  const enabled = a.enabled ?? (m.enabledByDefault ?? (m.provider === "anthropic"));
   return { key, usable, confirmed, enabled, autoEligible: usable && enabled, reasons };
 }
 

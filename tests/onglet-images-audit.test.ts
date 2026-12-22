@@ -79,7 +79,7 @@ describe("onglet Images — audit", async () => {
   it("administration : Qwen-Image 3.0 Pro inutilisable et remplacé par un autre modèle → signalé", async () => {
     keys = { openai: "sk-openai-test-123456" };
     const img = (await fr(() => mediaRoutingOverview())).find((k) => k.kind === "image")!;
-    expect(img.studioDefault).toMatchObject({ key: "alibaba:qwen-image-3.0-pro", usable: false, replacedBy: "openai:gpt-image-1" });
+    expect(img.studioDefault).toMatchObject({ key: "alibaba:qwen-image-3.0-pro", usable: false, replacedBy: "openai:gpt-image-2.6-flare" });
     expect(img.studioDefault!.reasons.join(" ")).toMatch(/clé/);
     keys = { openai: "sk-openai-test-123456", alibaba: "sk-alibaba-test-123456" };
     const okImg = (await fr(() => mediaRoutingOverview())).find((k) => k.kind === "image")!;
@@ -87,7 +87,7 @@ describe("onglet Images — audit", async () => {
     expect(okImg.studioDefault).toMatchObject({ usable: true, replacedBy: null });
     // Choix fait par l'administration : prioritaire, aucun avertissement.
     keys = { openai: "sk-openai-test-123456" };
-    setJsonSetting("ai.routes", { image_generation: { provider: "openai", model: "gpt-image-1" } });
+    setJsonSetting("ai.routes", { image_generation: { provider: "openai", model: "gpt-image-2.6-flare" } });
     const own = (await fr(() => mediaRoutingOverview())).find((k) => k.kind === "image")!;
     expect(own.studioDefault!.replacedBy).toBeNull();
   });

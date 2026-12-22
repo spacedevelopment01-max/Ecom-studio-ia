@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 import { useEffect } from "react";
 import { previewBridgeTarget } from "@/lib/theme/preview-bridge-policy";
 
@@ -25,7 +26,7 @@ export function PreviewBridge() {
         const headers = new Headers();
         if (typeof d.contentType === "string" && /^(?:application\/json|application\/x-www-form-urlencoded)(?:;|$)/i.test(d.contentType)) headers.set("content-type", d.contentType);
         if (typeof d.accept === "string" && d.accept.length < 200) headers.set("accept", d.accept);
-        const res = await fetch(url, { method: d.method, headers, body: d.method === "POST" ? d.body : undefined, credentials: "same-origin", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15000) });
+        const res = await studioFetch(url, { method: d.method, headers, body: d.method === "POST" ? d.body : undefined, credentials: "same-origin", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15000) });
         const reader = res.body?.getReader(); const chunks: Uint8Array[] = []; let size = 0;
         if (reader) while (true) { const r = await reader.read(); if (r.done) break; size += r.value.length; if (size > 4 * 1048576) { await reader.cancel(); throw new Error("Preview response too large"); } chunks.push(r.value); }
         const bytes = new Uint8Array(size); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }

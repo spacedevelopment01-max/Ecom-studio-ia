@@ -85,7 +85,7 @@ export const USAGE_INFO: Record<MediaUsage, { kind: MediaKind; need: Omit<MediaN
     kind: "video",
     need: { imageToVideo: false },
     label: { fr: "Texte vers vidéo", en: "Text-to-video" },
-    detail: { fr: "Vidéo créée à partir d'une description seule (vidéo publicitaire, motion design). Prêt dans le moteur (Wan, Veo) ; aucun écran client ne l'utilise encore.", en: "Video created from a description only (video ad, motion design). Ready in the engine (Wan, Veo); no customer screen uses it yet." },
+    detail: { fr: "Vidéo créée à partir d’une description seule. Le Studio peut utiliser un modèle Wan compatible si tu l’as activé.", en: "Video from a description alone. The Studio can use a compatible Wan model if you have enabled one." },
   },
   ugc_video: {
     kind: "video",
@@ -183,7 +183,7 @@ export type MediaNeed = {
   text?: boolean;
   /** Fond transparent souhaité (sinon retiré ensuite par le studio). */
   transparent?: boolean;
-  /** Vidéo : à partir d'une image (toujours le cas dans le studio), son natif (UGC), personnes. */
+  /** Vidéo à partir d'une image (true) ou d'un texte seul (false). */
   imageToVideo?: boolean;
   audio?: boolean;
   people?: boolean;
@@ -236,10 +236,10 @@ export function mediaStatus(m: MediaModel, admin: Record<string, MediaAdmin> = m
   else if (!priceUnitFits(m, p.unit)) reasons.push(L(`unité de tarif incompatible (${p.unit})`, `incompatible price unit (${p.unit})`));
   // Vérifié par le fournisseur : confirmé d'office, SAUF un fournisseur payant ajouté récemment (Alibaba), qui attend
   // toujours l'accord explicite de l'administration.
-  const confirmed = (m.verified.id && m.verified.price && !m.adminConfirm) || !!a.confirmedAt;
+  const confirmed = !shutDown(m) && ((m.verified.id && m.verified.price && !m.adminConfirm) || !!a.confirmedAt);
   if (!confirmed) reasons.push(L("identifiant ou tarif à confirmer", "ID or price to confirm"));
-  const accordee = !videoNonAccordee(m);
-  if (!accordee) reasons.push(L("plus accordé : Veo seulement par Vertex", "no longer approved: Veo only through Vertex"));
+  const accordee = !videoNonAccordee(m) && !shutDown(m);
+  if (videoNonAccordee(m)) reasons.push(L("plus accordé : Veo seulement par Vertex", "no longer approved: Veo only through Vertex"));
   // Activés par défaut : seulement les modèles déjà en service (vérifiés) ; les nouveaux attendent l'administration.
   return { key, usable: reasons.length === 0, confirmed, enabled: accordee && (a.enabled ?? (m.verified.id && m.verified.price && !m.adminConfirm)), connected, reasons };
 }
@@ -266,9 +266,14 @@ export function incompatibility(m: MediaModel, n: MediaNeed): string | null {
   if (m.needsReference && !(n.references && n.references > 0)) return L("exige une image de référence", "requires a reference image");
   if ((n.references ?? 0) > (c.references ?? 0)) return L(`${n.references} image(s) de référence non acceptée(s)`, `${n.references} reference image(s) not accepted`);
   if (n.text && !c.textInImage) return L("texte dans l'image non fiable", "unreliable text in image");
-  if (n.kind === "video" && n.imageToVideo !== false && !c.imageToVideo) return L("pas d'image vers vidéo", "no image-to-video");
-  // Texte vers vidéo (aucune image de départ) : seulement un modèle qui le fait.
-  if (n.kind === "video" && n.imageToVideo === false && !c.textToVideo) return L("pas de texte vers vidéo", "no text-to-video");
+  if (n.kind === "video") {
+    const expected = n.usage ? USAGE_INFO[n.usage].need.imageToVideo : undefined;
+    if (expected != null && n.imageToVideo != null && n.imageToVideo !== expected)
+      return L("source incompatible avec cet usage vidéo", "input does not match this video use");
+    const fromImage = n.imageToVideo ?? expected ?? true;
+    if (fromImage && !c.imageToVideo) return L("pas d'image vers vidéo", "no image-to-video");
+    if (!fromImage && !c.textToVideo) return L("pas de texte vers vidéo", "no text-to-video");
+  }
   if (n.audio && !c.audio) return L("pas de son natif", "no native audio");
   if (n.people && !c.people) return L("personnes non prises en charge", "people not supported");
   return null;
@@ -409,5 +414,8 @@ export function modelForProvider(provider: string, kind: MediaKind, chosen?: { p
   const b = usage ? usageBackup(usage) : mediaBackup(kind);
   const bm = b ? mediaModel(b.provider, b.model) : null;
   if (b?.provider === provider && bm && mediaStatus(bm).usable) return b.model;
-  return MEDIA_MODELS.find((m) => m.kind === kind && m.provider === provider && m.legacyDefault)?.model ?? MEDIA_MODELS.find((m) => m.kind === kind && m.provider === provider)!.model;
+  const available = MEDIA_MODELS.filter((m) => m.kind === kind && m.provider === provider && !shutDown(m));
+  const result = available.find(m => m.legacyDefault) ?? available[0];
+  if (!result) throw new Error(L("Aucun modèle en service pour ce fournisseur.", "No current model for this provider."));
+  return result.model;
 }

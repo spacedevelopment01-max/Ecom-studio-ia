@@ -7,7 +7,7 @@
  *     CLIENT_METIER, CLIENT_TYPE, CLIENT_PRODUITS ; aucun client par défaut), le même que l'essai des esquisses ;
  *  2. le garde-fou de dépense de l'essai allumé avec PLAFOND_ESSAI_EUR (src/lib/ai/plafond-essai.ts) : un appel dont le
  *     maximum ferait dépasser ne part pas, et le script s'arrête en le disant (code de sortie 2) ;
- *  3. pour chaque esquisse, telle quelle : le texte de finalisation (GPT-6.2 Astra, contrôle gratuit, une réécriture au
+ *  3. pour chaque esquisse, telle quelle : le texte de finalisation (GPT-6.3 Astra, contrôle gratuit, une réécriture au
  *     plus à la charge du Studio), le logo fini dessiné à partir de l'esquisse (GPT Image 2.6 Sunburst), la relecture
  *     (cinq raisons, note de 8), et si le logo est refusé la reprise unique avec toutes ses raisons, à la charge du
  *     Studio. Refusé deux fois : il n'est pas gardé, rien n'est tenté de plus.

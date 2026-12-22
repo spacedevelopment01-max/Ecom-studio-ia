@@ -12,7 +12,7 @@ import { emptyJourney, type Journey } from "@/lib/syna-agent/journey";
 import { board, journey, route, series } from "./sina-routes-fixtures";
 
 describe("SINA — routes de marque", () => {
-  it("nombre d'identités selon le forfait : 2 à 49 €, 3 à 89 €, 4 à 129 €", () => {
+  it("nombre d'identités selon le forfait : 2 à 69 €, 3 à 99 €, 4 à 169 €", () => {
     expect(ROUTES_BY_PLAN).toEqual({ creer: 2, vendre: 3, dominer: 4 });
     expect([routeCountFor("creer"), routeCountFor("vendre"), routeCountFor("dominer"), routeCountFor(null)]).toEqual([2, 3, 4, 2]);
     expect(routeKeys(2)).toEqual(["A", "B"]);

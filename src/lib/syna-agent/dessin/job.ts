@@ -1,3 +1,4 @@
+import { currentAstraRoute } from "../../ai/astra";
 import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 import { recopieEnClair, strategieChoisie } from "../angles-v2/communication";
 /**
@@ -65,7 +66,7 @@ export function codeModel(): { provider: "anthropic" | "openai" | "google"; mode
   // 0,17 €, et plus rien hors de l'écran sur téléphone et tablette).
   const e = (getSetting("site.code_effort") ?? "").trim();
   const effort = { effort: (e === "low" || e === "medium" || e === "high" ? e : "high") as "low" | "medium" | "high" };
-  return { ...(m ? { provider: m[1] as "anthropic" | "openai" | "google", model: m[2] } : { provider: "openai" as const, model: "gpt-6.2-sol" }), ...effort };
+  return { ...(m ? currentAstraRoute({ provider: m[1] as "anthropic" | "openai" | "google", model: m[2] }) : { provider: "openai" as const, model: "gpt-6.2-sol" }), ...effort };
 }
 
 /** Longueur de la réponse du code : assez pour un accueil entier (essai réel : environ 8 000 à 16 000 jetons). */

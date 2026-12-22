@@ -1,16 +1,19 @@
 import { priceFor, priceValid, pricesCheckedAt, pricesFresh, providerEnabled, providerKey, TEXT_MODEL_LIMITS } from "../ai/config";
 import { synaAgentEnabled } from "./enabled";
-import { sinaModels } from "./models";
+import { SINA_AGENT, sinaModels, usesOpenAIAgents } from "./models";
+import { modelStatus, textModel } from "../ai/text-models";
 
 /** Diagnostic réservé à l'administration. Aucun test réseau, secret ou changement de réglage. */
 export function sinaConversationStatus() {
-  const { model, provider } = sinaModels().strong;
+  const agents = usesOpenAIAgents();
+  const { model, provider } = agents ? SINA_AGENT : sinaModels().strong;
+  const entry = textModel(provider, model);
   const price = priceFor(provider, model);
-  const access = provider !== "anthropic" ? "unsupported"
+  const access = (!agents && provider !== "anthropic") || (agents && (!entry || !modelStatus(entry).enabled)) ? "unsupported"
     : !providerKey(provider) ? "missing" : providerEnabled(provider) ? "configured" : "disabled";
   return {
-    model, provider, enabled: synaAgentEnabled(), access,
-    knownLimits: Object.hasOwn(TEXT_MODEL_LIMITS, model),
+    model, provider, agents, enabled: synaAgentEnabled(), access,
+    knownLimits: agents ? !!entry : Object.hasOwn(TEXT_MODEL_LIMITS, model),
     validPrice: price?.unit === "tokens" && priceValid(price),
     pricesFresh: pricesFresh(pricesCheckedAt()),
   } as const;

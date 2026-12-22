@@ -32,6 +32,7 @@ import { PLANS, type Billing, type PlanId } from "./plans";
 import { accountKeyFor, isNoPlanKey } from "./project-billing";
 import { aLaChargeDuStudio, arreterFauteDeBudget, assertUnderCostCap, chargeDuStudio, currentTrace } from "./ai/trace";
 import { assertAgentReservation } from "./ai/request-bounds";
+import { assertSiteCap } from "./ai/site-cap";
 import { assertSousLePlafondDeLEssai } from "./ai/plafond-essai";
 import { currentRunScope } from "./billing-scope";
 import { createHash } from "node:crypto";
@@ -508,6 +509,7 @@ export function reserve(user: string, maxMicro: number, meta: ReservationMeta): 
     assertUnderCostCap(amount, studio);
     // Garde-fou des essais réels (inactif sans son réglage) : une seule somme pour tout l'essai, client et Studio.
     assertSousLePlafondDeLEssai(amount, meta.jobId);
+    assertSiteCap(amount, meta.projectId, meta.jobId);
     assertAgentReservation(user,amount,meta.jobId);
     const w = one<Wallet>("SELECT * FROM wallets WHERE user_id = ?", userId)!;
     const fm = freeMonthly(w);
@@ -771,7 +773,7 @@ export type UsageInput = {
  * Facturation d'un usage. Renvoie l'événement créé, ou `dedup: true` s'il était déjà compté (reprise, même clé).
  * Avec `reservationId` : la réservation est réglée au coût réel (ou libérée si l'usage était déjà compté).
  */
-export function recordUsage(u: UsageInput, o: { reservationId?: string | null } = {}): { eventId: string | null; dedup: boolean } {
+export function recordUsage(u: UsageInput, o: { reservationId?: string | null; capAtReservation?: boolean } = {}): { eventId: string | null; dedup: boolean } {
   return tx(() => {
     u = { ...u, projectId: operationProject(u.projectId), jobId: u.jobId ?? currentTrace().jobId };
     if (!Number.isFinite(u.costMicro) || u.costMicro < 0) throw new UserFacingError(L("Coût du résultat inconnu : rapprochement nécessaire, aucune relance automatique.", "Result cost unknown: reconciliation required, no automatic retry."));
@@ -780,7 +782,12 @@ export function recordUsage(u: UsageInput, o: { reservationId?: string | null } 
       if (!r || r.user_id !== accountKeyFor(u.userId, u.projectId) || r.project_id !== (u.projectId ?? null) || r.task !== u.task || r.status === "released") throw new UserFacingError(L("Le règlement ne correspond pas à cette action. Aucun autre projet n'a été débité.", "This settlement does not match the action. No other project was charged."));
     }
     const markup = getJsonSetting<number>("billing.markup", 1);
-    const billed = Math.round(u.costMicro * Math.max(1, markup));
+    const requested = Math.round(u.costMicro * Math.max(1, markup));
+    // Agents peut terminer un calcul déjà engagé après sa limite. Le coût intégral reste
+    // observable, la part au-delà de la réservation n'est jamais débitée au client.
+    const capped = o.capAtReservation && o.reservationId ? one<{ amount: number; studio: number; user_id: string }>(
+      "SELECT amount, studio, user_id FROM ai_reservations WHERE id=?", o.reservationId) : null;
+    const billed = capped && !capped.studio ? Math.min(requested, capped.amount) : requested;
     const uid = id();
     // Les anciens événements restent lisibles ; une clé fournie par un autre compte ne déduplique jamais cet usage.
     const scopedKey = u.idempotencyKey ? `usage:v2:${createHash("sha256").update(JSON.stringify([u.userId,u.projectId??null,u.task,u.idempotencyKey])).digest("hex")}` : null;
@@ -815,6 +822,7 @@ export function recordUsage(u: UsageInput, o: { reservationId?: string | null } 
       now(),
     );
     const note = `${u.task} · ${u.provider}/${u.model}`;
+    if (capped && requested > billed) recordOverrun(capped.user_id, requested - billed, `usage:${uid}`, note);
     if (o.reservationId) {
       run("UPDATE ai_reservations SET usage_event_id=? WHERE id=?",uid,o.reservationId);
       settle(o.reservationId, billed, `usage:${uid}`, note);

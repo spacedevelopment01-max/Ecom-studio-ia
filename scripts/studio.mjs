@@ -45,6 +45,13 @@ Le port ${PORT} est déjà utilisé : le studio tourne sans doute déjà. Rien n
 // production aurait donc cassé toutes les pages et rendu illisibles les clés d'API chiffrées en développement. Le
 // lanceur reprend le MÊME secret que le mode développement et le transmet au site et au worker.
 for (const f of [".env.local", ".env"]) if (fs.existsSync(f)) process.loadEnvFile(f);
+// Le port privé de cette branche d'essai doit accepter les formulaires et les cookies sécurisés.
+// L'URL est déduite du Codespace local. Aucun changement de .env.local ni des réglages de la base.
+if (process.env.CODESPACES === "true" && PORT === 3000 && /^[a-z0-9-]+$/.test(process.env.CODESPACE_NAME || "") &&
+    ["codex/sina-ciel-parcours", "codex/sina-essais-site-15"].includes(spawnSync("git", ["branch", "--show-current"], { encoding: "utf8" }).stdout?.trim() ?? "")) {
+  process.env.APP_URL = process.env.STUDIO_CIEL_CODESPACE = `https://${process.env.CODESPACE_NAME}-3000.app.github.dev`;
+  console.log(`▶ Accueil et Studio privés — ${process.env.APP_URL}/accueil-ciel?essai=1`);
+}
 if (!process.env.APP_SECRET || process.env.APP_SECRET.length < 32) {
   const file = path.join(process.env.DATA_DIR || path.resolve("data"), ".app-secret");
   let value = "";
@@ -114,8 +121,8 @@ fs.writeFileSync(pidFile, String(process.pid));
 let stopping = false;
 const crashes = [];
 const parts = {
-  web: { label: "Le site", tag: "[site]   ", cmd: bin("next"), args: ["start", "-p", String(PORT)], child: null, rss: null, peak: 0, oom: null },
-  worker: { label: "Le worker", tag: "[worker] ", cmd: bin("tsx"), args: ["worker/index.ts"], child: null, rss: null, peak: 0, oom: null },
+  web: { label: "Le site", tag: "[site]   ", cmd: bin("next"), args: ["start", "-p", String(PORT), ...(process.env.STUDIO_CIEL_CODESPACE ? ["-H", "127.0.0.1"] : [])], child: null, rss: null, peak: 0, oom: null },
+  worker: { label: "Le worker", tag: "[worker] ", cmd: process.execPath, args: ["--import", "tsx", "worker/index.ts"], child: null, rss: null, peak: 0, oom: null },
 };
 // Mémoire de chaque partie relevée toutes les 15 s : en cas d'arrêt, on sait ce qu'elle occupait juste avant.
 setInterval(() => {

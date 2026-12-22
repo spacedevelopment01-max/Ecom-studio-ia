@@ -109,6 +109,15 @@ describe("l'atelier embelli : seule la présentation change", () => {
     expect(html.match(/data-atelier-ta-photo/g)?.length).toBe(e.modelesVideos.length);
     expect(texte(html).match(/Ta photo ici/g)?.length).toBe(e.modelesVideos.length);
     expect(html).not.toContain("<img");
+    // Pas de lecture, ni de téléchargement des démonstrations avant le clic.
+    expect(html).not.toContain("<video");
+    const demos = [...html.matchAll(/data-atelier-demo="([^"]+)"/g)].map((m) => m[1]);
+    expect(demos.sort()).toEqual(MODELES_VIDEOS.filter((m) => !m.sansIa).map((m) => m.id).sort());
+    for (const name of demos) {
+      const file = fs.readFileSync(`public/atelier-demos/${name}.mp4`);
+      expect(file.subarray(4, 8).toString()).toBe("ftyp");
+      expect(file.indexOf("moov")).toBeGreaterThan(0);
+    }
   });
 
   it("une carte réservée à un autre forfait reste visible, avec son cadenas et sa phrase", async () => {

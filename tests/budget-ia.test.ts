@@ -401,7 +401,7 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
   const billing = await import("@/lib/billing");
   const { EUR, balance, syncAllowance, alignPeriod, reserve, settle, release } = billing;
   const { llmText } = await import("@/lib/ai/llm");
-  const { veoClip, falClip, ambianceImage, veoBilledSeconds, falBilledSeconds, openaiImageMax, openaiSize, cost: coutMedia } = await import("@/lib/ai/media-providers");
+  const { directClip, falClip, ambianceImage, veoBilledSeconds, falBilledSeconds, openaiImageMax, openaiSize, cost: coutMedia } = await import("@/lib/ai/media-providers");
   const { runForUser } = await import("@/lib/ai/access");
   const { setSetting, setJsonSetting } = await import("@/lib/settings");
   const { DEFAULT_PRICES, FX_SAFETY, usdToEur } = await import("@/lib/ai/config");
@@ -548,13 +548,17 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
     expect(reservations(u.id)).toHaveLength(0);
   });
 
-  it("vidéo Veo : au moins 8 s réservées (durée produite par défaut), même si 4 s sont demandées", async () => {
+  it("vidéo Veo par Vertex : 7 s arrondies à 8 s, coût intégral réservé puis libéré en cas de refus", async () => {
     const u = await client("dominer");
     const image = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#cccccc" } }).png().toBuffer();
     fetchImpl = async () => new Response("refus", { status: 400 });
-    await expect(runForUser(u.id, () => veoClip({ userId: u.id, projectId: "p" }, { image, prompt: "plan", aspect: "9:16", seconds: 4 }))).rejects.toThrow();
+    const model = "veo-3.1-lite-generate-001";
+    setJsonSetting("ai.media.models", { [`vertex:${model}`]: { confirmedAt: Date.now(), enabled: true } });
+    try {
+      await expect(runForUser(u.id, () => directClip({ userId: u.id, projectId: "p" }, { provider: "vertex", model, image, prompt: "plan", aspect: "9:16", seconds: 7 }))).rejects.toThrow();
+    } finally { setJsonSetting("ai.media.models", {}); }
     const r = reservations(u.id).at(-1)!;
-    const perSecond = (DEFAULT_PRICES[`google:${r.model}`] as { perSecond: number }).perSecond;
+    const perSecond = (DEFAULT_PRICES[`vertex:${r.model}`] as { perSecond: number }).perSecond;
     expect(veoBilledSeconds(4)).toBe(8);
     expect(r.amount).toBe(Math.ceil(Math.round(8 * perSecond * usdToEur() * EUR) * 1.25 * FX_SAFETY));
     expect(r.status).toBe("released");
@@ -572,7 +576,7 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
     await expect(runForUser(u.id, () => falClip({ userId: u.id, projectId: "p" }, { image, prompt: "plan", seconds: 6 }))).rejects.toThrow();
     expect(body.duration).toBe("10");
     const r = reservations(u.id).at(-1)!;
-    expect(r.amount).toBe(Math.ceil(Math.round(10 * 0.09 * usdToEur() * EUR) * 1.25 * FX_SAFETY));
+    expect(r.amount).toBe(Math.ceil(Math.round(10 * 0.098 * usdToEur() * EUR) * 1.25 * FX_SAFETY));
     expect(falBilledSeconds("fal-ai/kling-video/v2.1/pro/image-to-video", 3)).toBe(5);
     expect(() => falBilledSeconds("fal-ai/autre-modele", 5)).toThrow(/sans borne de durée/);
   });

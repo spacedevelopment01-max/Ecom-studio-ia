@@ -82,6 +82,10 @@ export type Plan = {
   packDiscount: number;
 };
 
+// Le tarif annuel conserve les deux mois offerts. L’accueil, le choix du forfait
+// et la préparation du paiement lisent tous cette même grille.
+const tarif = (month: number): Plan["price"] => ({ month, year: month * 10 });
+
 export const PLANS: Record<PlanId, Plan> = {
   creer: {
     id: "creer",

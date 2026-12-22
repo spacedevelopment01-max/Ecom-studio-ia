@@ -87,6 +87,35 @@ describe("SINA — le site créé en une fois (lot 4)", async () => {
     } finally { delete T.customPhotoDeps.unit; }
   });
 
+  it("actualise le devis avec les vraies photos hors catalogue et avertit avant le dépassement", async () => {
+    const { user, cid, ctx, pid } = await client();
+    const { id, now, run } = await import("@/lib/db");
+    const { clientImages } = await import("@/lib/syna-agent/custom-theme/brand");
+    const { confirmationText } = await import("@/lib/syna-agent/loop");
+    const attachment = id(), original = id(), own = id();
+    J.updateJourney(cid, (j) => { j.siteFirst = true; Object.assign(j, { logoAttachmentId: attachment }); });
+    T.customPhotoDeps.unit = () => 150_000;
+    try {
+      const o = { business: "products" as const, products: 1 };
+      const before = X.siteQuote(o);
+      expect(clientImages(pid)).toEqual([]);
+      for (const [asset, status] of [[original, "ready"], [own, "ready"], [id(), "rejected"]]) {
+        run("INSERT INTO assets(id,project_id,user_id,name,kind,role,mime,size,storage_key,origin,status,created_at) VALUES(?,?,?,'image.png','image','original','image/png',1,?,'upload',?,?)",
+          asset, pid, user.id, id(), status, now());
+      }
+      run("INSERT INTO syna_attachments(id,conversation_id,user_id,kind,name,mime,path,asset_id,created_at) VALUES(?,?,?,'image','logo.png','image/png','logo.png',?,?)",
+        attachment, cid, user.id, original, now());
+      expect(clientImages(pid).map((a) => a.id)).toEqual([own]);
+      const after = X.siteQuote({ ...o, clientImages: 1 });
+      expect(after.probableMicro!).toBeLessThan(before.probableMicro!);
+      expect(after).toMatchObject({ maxMicro: before.maxMicro, sections: before.sections, photos: before.photos });
+      expect(X.expectedSiteCost(ctx)).toBe(after.probableMicro);
+      const card = (cost: number) => fr(() => confirmationText(getTool("site.create")!, {}, ctx, user.id, pid, { label: "site", maxMicro: 20_000_000, probableMicro: cost }));
+      expect(await card(1_000_000)).not.toContain("budget restant");
+      expect(await card(15_000_001)).toContain("budget restant");
+    } finally { delete T.customPhotoDeps.unit; }
+  });
+
   it("refusé avant l'activité validée ; lancé ensuite : une tâche, le plafond du devis, l'étape en cours", async () => {
     const { ctx, cid, pid } = await client();
     T.customPhotoDeps.unit = () => 150_000;
@@ -203,6 +232,36 @@ describe("SINA — le site créé en une fois (lot 4)", async () => {
       expect(threadView(user,cid).parcours?.comparison).toBeNull();
       expect(()=>decideParcours(user,cid,{...decision,ticket:fresh.ticket})).toThrow();
       expect(one<any>("SELECT current_theme_version_id v FROM projects WHERE id=?",pid).v).toBeNull();
+    } finally { delete T.customDesignDeps.call; delete X.siteJobDeps.estimate; delete X.siteJobDeps.build; delete X.siteJobDeps.image; }
+  });
+
+  it("parcours du Studio, la reprise des contrôles conserve la conception et toutes les pages", async () => {
+    const { ctx, cid, pid, user } = await client();
+    J.updateJourney(cid, (x) => { x.siteFirst = true; J.setStep(x, 5, "done"); });
+    let designs = 0;
+    const builds: any[] = [];
+    T.customDesignDeps.call = async () => { designs++; return DESIGN; };
+    X.siteJobDeps.estimate = () => ({ maxMicro: 50_000_000, label: "montage" });
+    X.siteJobDeps.build = async (c: any) => {
+      builds.push(c.payload);
+      return c.payload.resumeReview
+        ? { sections: 9, relecture: { reprises: 0 }, regards: { pages: [{ page: "Accueil" }] } }
+        : { sections: 9, reviewIncomplete: true };
+    };
+    X.siteJobDeps.image = async () => ({ statut: "passe", avant: null, note: null, seuil: 48, compares: 0, nonCompares: 0, changements: [] });
+    try {
+      const payload = { projectId: pid, userId: user.id, conversationId: cid, runId: ctx.runId, capMicro: 3_000_000 };
+      await fr(() => X.runSinaSiteJob(jobCtx("site-guided-1", payload)));
+      const before = designs, draft = S.loadCustomTheme(pid)!;
+      expect(J.journeyOf(cid).siteReviewPending).toBeTruthy();
+      expect(builds[0].pages).toBeNull();
+      await fr(() => X.runSinaSiteJob(jobCtx("site-guided-2", { ...payload, reviewRev: draft.rev })));
+      expect(S.loadCustomTheme(pid)!.rev).toEqual(draft.rev);
+      expect(designs).toBe(before);
+      expect(builds[1]).toMatchObject({ rewrite: false, resumeReview: true, pages: null });
+      expect(J.journeyOf(cid).siteReviewPending).toBeUndefined();
+      expect(J.journeyOf(cid).steps[6].status).toBe("review");
+      expect(J.journeyOf(cid).delivery).toBeUndefined();
     } finally { delete T.customDesignDeps.call; delete X.siteJobDeps.estimate; delete X.siteJobDeps.build; delete X.siteJobDeps.image; }
   });
 

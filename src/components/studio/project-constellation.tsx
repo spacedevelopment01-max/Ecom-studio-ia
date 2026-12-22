@@ -251,14 +251,14 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false }:
               ))}
               <p>
                 {t(
-                  "Glisse pour tourner. Pince ou utilise la molette pour zoomer, puis glisse pour déplacer la vue. Deux appuis sur une étoile la rapprochent.",
-                  "Drag to rotate. Pinch or scroll to zoom, then drag to pan. Double-tap a star to focus.",
+                  "Glisse pour déplacer la vue. À deux doigts, pince pour zoomer ou tourne pour pivoter. À la souris, utilise la molette pour zoomer et Maj + glisser pour pivoter. Deux appuis sur une étoile la rapprochent.",
+                  "Drag to pan. Pinch or scroll to zoom. Twist with two fingers or hold Shift and drag to rotate. Double-tap a star to focus.",
                 )}
               </p>
               <p>
                 {t(
-                  "Au clavier, utilise + et − pour zoomer, Maj et les flèches pour tourner, et 0 pour recentrer.",
-                  "Use + and − to zoom, Shift and the arrow keys to rotate, and 0 to reset.",
+                  "Au clavier, utilise + et − pour zoomer, Maj avec les flèches gauche et droite pour tourner, et 0 pour recentrer.",
+                  "Use + and − to zoom, Shift and the left or right arrow key to rotate, and 0 to reset.",
                 )}
               </p>
             </div>
@@ -271,7 +271,6 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false }:
             nodes={nodes}
             selected={selected.step.n}
             work={work}
-            avecLeClient={data.building && data.started && ["doing", "review"].includes(data.steps.find((x) => x.n === data.current)?.status ?? "") ? data.current : null}
             select={select}
             reset={() => select(null)}
             ambiance={ambiance}

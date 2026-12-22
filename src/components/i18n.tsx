@@ -1,4 +1,5 @@
 "use client";
+import { studioFetch } from "@/lib/studio-fetch";
 /**
  * Langue de l'interface côté navigateur.
  * - `useT()` renvoie `t(fr, en)` : le texte dans la langue choisie.
@@ -32,7 +33,7 @@ export function LangProvider({ initial, children }: { initial: Lang; children: R
         window.location.href = `${staticBase}${l === "en" ? "/en" : ""}${rest}${window.location.hash}`;
         return;
       }
-      fetch("/api/me/lang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang: l }) }).catch(() => {});
+      studioFetch("/api/me/lang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang: l }) }).catch(() => {});
       router.refresh();
     },
     [router],
