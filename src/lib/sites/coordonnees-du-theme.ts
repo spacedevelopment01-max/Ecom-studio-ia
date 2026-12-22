@@ -59,12 +59,41 @@ export function remplaceCoordonnees(spec: ThemeSpec, paires: Paire[]): ThemeSpec
   }, s));
 }
 
+export type Prestation = { key?: string; name: string; price?: string | null; duration?: string | null };
+/**
+ * Prestation renommée, prix ou durée changés : la carte (ou la ligne) qui porte exactement son nom suit. Un prix n'est
+ * touché que dans l'élément qui nomme cette prestation : deux prestations au même prix ne se mélangent jamais.
+ */
+export function remplacePrestations(spec: ThemeSpec, avant: Prestation[], apres: Prestation[]): ThemeSpec {
+  const suivies = avant.flatMap((a) => { const b = apres.find((x) => (a.key ? x.key === a.key : x.name === a.name)); return b && (b.name.trim() !== a.name.trim() || (b.price ?? "") !== (a.price ?? "") || (b.duration ?? "") !== (a.duration ?? "")) ? [{ a, b }] : []; });
+  if (!suivies.length) return spec;
+  let change = false;
+  const va = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(va);
+    if (!x || typeof x !== "object") return x;
+    const o = Object.entries(x as Record<string, unknown>), mots = o.map(([, v]) => v).filter((v): v is string => typeof v === "string").map((v) => v.replace(/<[^>]+>/g, "").trim());
+    const trouvees = suivies.filter(({ a }) => mots.includes(a.name.trim()));
+    // Un élément qui nomme plusieurs prestations changées reste au client : on ne devine pas à laquelle va le prix.
+    const s = trouvees.length === 1 ? trouvees[0] : null;
+    return Object.fromEntries(o.map(([k, v]) => {
+      if (typeof v !== "string" || !s) return [k, va(v)];
+      let y = v.replace(/<[^>]+>/g, "").trim() === s.a.name.trim() ? v.replace(s.a.name.trim(), () => s.b.name.trim()) : v;
+      for (const c of ["price", "duration"] as const) { const de = s.a[c]?.trim(), a = s.b[c]?.trim(); if (de && a && de !== a) y = y.split(de).join(a); }
+      if (y !== v) change = true;
+      return [k, y];
+    }));
+  };
+  const g = spec as ThemeSpec & { groups?: unknown };
+  const out = { ...spec, templates: va(spec.templates), ...(g.groups ? { groups: va(g.groups) } : {}) } as ThemeSpec;
+  return change ? out : spec;
+}
+
 /** Une nouvelle version du thème en cours porte les nouvelles coordonnées ; sans changement, rien n'est créé. */
-export function coordonneesDansLeTheme(projectId: string, paires: Paire[]): boolean {
+export function coordonneesDansLeTheme(projectId: string, paires: Paire[], prestations?: { avant: Prestation[]; apres: Prestation[] }): boolean {
   const cur = currentTheme(projectId);
   if (!cur) return false;
-  const spec = remplaceCoordonnees(cur.spec as ThemeSpec, paires);
+  const coord = remplaceCoordonnees(cur.spec as ThemeSpec, paires), spec = prestations ? remplacePrestations(coord, prestations.avant, prestations.apres) : coord;
   if (spec === cur.spec) return false;
-  saveThemeVersion(projectId, spec, L("Coordonnées mises à jour partout sur le site", "Contact details updated across the website"), "system", undefined, cur.version.id);
+  saveThemeVersion(projectId, spec, coord === cur.spec ? L("Prestations mises à jour partout sur le site", "Services updated across the website") : L("Coordonnées mises à jour partout sur le site", "Contact details updated across the website"), "system", undefined, cur.version.id);
   return true;
 }

@@ -1,6 +1,6 @@
 /** Une coordonnée donnée ou changée après la composition se voit partout sur un site au thème du Studio, tout de suite. */
 import { describe, expect, it } from "vitest";
-import { avecCoordonnees, remplaceCoordonnees } from "@/lib/sites/coordonnees-du-theme";
+import { avecCoordonnees, remplaceCoordonnees, remplacePrestations } from "@/lib/sites/coordonnees-du-theme";
 import type { ThemeSpec } from "@/lib/theme/spec";
 
 const spec = (texte: string) => ({ templates: { index: { sections: { a: { type: "x", settings: { text: texte }, blocks: { b: { type: "y", settings: { label: texte } } } } }, order: ["a"] } }, store: { pages: [{ handle: "contact", title: "Contact", body_html: `<p>${texte}</p>` }], policies: [] } }) as unknown as ThemeSpec;
@@ -32,6 +32,15 @@ describe("les coordonnées du thème suivent la fiche", () => {
     expect(lu(remplaceCoordonnees(spec("Nantes"), [["Nantes", "Nantes et Rezé", "entier"]]))).toContain("Nantes et Rezé");
     const s = spec("3 rue du Port, 44000 Nantes");
     expect(remplaceCoordonnees(s, [["Nantes", "Nantes et Rezé", "entier"]])).toBe(s);
+  });
+  it("un prix changé suit sa prestation seulement, même si une autre a le même prix", () => {
+    const s = { templates: { index: { sections: { a: { type: "x", settings: {}, blocks: { un: { type: "y", settings: { title: "Coupe", price: "À partir de 30 €" } }, deux: { type: "y", settings: { title: "Couleur", price: "30 €" } } } } }, order: ["a"] } }, store: {} } as unknown as ThemeSpec;
+    const avant = [{ key: "1", name: "Coupe", price: "30 €" }, { key: "2", name: "Couleur", price: "30 €" }];
+    const out = remplacePrestations(s, avant, [{ key: "1", name: "Coupe et soin", price: "35 €" }, avant[1]]) as never as { templates: { index: { sections: { a: { blocks: Record<string, { settings: Record<string, string> }> } } } } };
+    const b = out.templates.index.sections.a.blocks;
+    expect(b.un.settings).toEqual({ title: "Coupe et soin", price: "À partir de 35 €" });
+    expect(b.deux.settings.price).toBe("30 €");
+    expect(remplacePrestations(s, avant, avant)).toBe(s);
   });
   it("sans changement, le thème est rendu tel quel (aucune version inutile)", () => {
     const s = spec("Bonjour");

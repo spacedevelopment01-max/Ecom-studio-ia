@@ -36,13 +36,14 @@ const PAROLE = new Set(["text", "textarea", "richtext", "inline_richtext"]);
  */
 export function essentiels(settings: Setting[], valeurs: Record<string, unknown>): Setting[] {
   const rempli = (id: string) => { const v = valeurs[id]; return typeof v === "string" && v.replace(/<[^>]+>/g, "").trim() !== ""; };
+  const rang = (id: string) => (/^(eyebrow|kicker|overline)/.test(id) ? 0 : /^(heading|title)/.test(id) ? 1 : /^(sub|text|body|desc|intro|argument)/.test(id) ? 2 : /button|cta|link|label/.test(id) ? 3 : 4);
   return settings.filter((s) => {
     const id = s.id ?? "";
     if (!id || /^(crumb|anchor|aria)|_(mobile|alt|position|zoom)$|_mobile_asset$|(^|_)(icon|class)$/.test(id)) return false;
     if (isAssetField(s)) return rempli(id);
     if (PAROLE.has(s.type)) return rempli(id);
     return s.type === "url" && rempli(`${id.replace(/_?(link|url)$/, "")}_label`);
-  });
+  }).map((s, i) => ({ s, i })).sort((a, b) => rang(a.s.id!) - rang(b.s.id!) || a.i - b.i).map((x) => x.s);
 }
 const nu = (v: unknown) => String(v ?? "").replace(/<[^>]+>|\[\/?[a-z]\]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -73,7 +74,7 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
       const champ = (cle && boite?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(cle)}"]`)) || (bloc ? (boite as HTMLElement | null) : null);
       champ?.closest("details")?.setAttribute("open", "");
       champ?.scrollIntoView({ block: "center" });
-      champ?.querySelector<HTMLElement>("textarea, input")?.focus({ preventScroll: true });
+      champ?.querySelector<HTMLElement>("textarea, input, [contenteditable]")?.focus({ preventScroll: true });
     }, 60);
     return () => window.clearTimeout(id);
   }, [data, target.block, target.text]);
@@ -111,7 +112,7 @@ export function SectionSettingsPanel({ projectId, target, version, onClose, onCh
       {data.schema.blocks.length > 0 && (
         <section className={avant.length > 0 ? "mt-5" : ""} aria-label={t("Éléments", "Items")}>
           <p className="mb-2 text-[11px] font-medium uppercase tracking-[.14em] text-muted">{t("Éléments de la section", "Items in this section")} · {data.blocks.length}</p>
-          <ul className="grid gap-1.5">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
             {data.blocks.map((b, i) => {
               const schema = data.schema.blocks.find((x) => x.type === b.type);
               const open = !!openBlocks[b.id];
@@ -234,13 +235,43 @@ function Field({ setting: s, block, value, data, projectId, onApply, onMedia }: 
     return <div data-setting={id} className="grid gap-1 text-sm"><span className="text-xs font-medium text-ink-2">{name}{info}</span><p className="rounded-xl border border-dashed border-line px-3 py-2 text-[11px] text-muted">{sibling ? t("Vidéo de la boutique installée (choisie dans l'éditeur de la plateforme). Dans le studio, choisissez le fichier vidéo ci-dessous.", "Store video (chosen in the platform's editor). In the studio, pick the video file below.") : t("Vidéo de la boutique installée : se choisit dans l'éditeur de la plateforme après l'export.", "Store video: chosen in the platform's editor after export.")}</p></div>;
   }
   if (isAssetField(s)) { const kind = assetKind(s); return <AssetField id={id} name={name} info={info} kind={kind} value={String(value ?? "")} files={kind === "video" ? data.videos ?? [] : data.files} projectId={projectId} onApply={onApply} onMedia={onMedia} />; }
-  if (s.type === "textarea" || s.type === "richtext") {
-    return <label data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{dirty && <button type="button" onClick={commitText} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span><textarea value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} rows={s.type === "richtext" ? 4 : 3} placeholder={s.placeholder} className="rounded-xl border border-line bg-card px-3 py-2 text-sm leading-relaxed" />{s.type === "richtext" && <span className="text-[10px] text-muted">{t("Mise en forme HTML simple acceptée (<p>, <strong>, <a>) ; un texte brut est mis en paragraphe.", "Simple HTML accepted (<p>, <strong>, <a>); plain text becomes a paragraph.")}</span>}</label>;
+  if (s.type === "richtext" || (s.type === "inline_richtext" && /<[a-z]/i.test(String(value ?? "")))) return <TexteRiche id={id} name={name} info={info} value={String(value ?? "")} enLigne={s.type === "inline_richtext"} fige={data.locked} onApply={onApply} />;
+  if (s.type === "textarea") {
+    return <label data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{dirty && <button type="button" onClick={commitText} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span><textarea value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} rows={3} placeholder={s.placeholder} className="rounded-xl border border-line bg-card px-3 py-2 text-sm leading-relaxed" /></label>;
   }
   if (TEXT_LIKE.has(s.type)) {
     return <label data-setting={id} className="grid gap-1 text-sm"><span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{dirty && <button type="button" onClick={commitText} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span><input value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitText} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitText(); } }} placeholder={s.placeholder} type={s.type === "number" ? "number" : "text"} className="h-9 rounded-xl border border-line bg-card px-3 text-sm" /></label>;
   }
   return <p className="text-[11px] text-muted">{name} · {t("réglage non modifiable ici", "setting not editable here")} ({s.type})</p>;
+}
+
+/** Ce que l'éditeur du navigateur écrit, ramené aux seules balises d'un texte de site (paragraphe, retour, gras, italique, lien, liste). */
+export function texteRicheNet(html: string, enLigne = false): string {
+  let x = html.replace(/<(\/?)(?:b)(?=[\s>])/gi, "<$1strong").replace(/<(\/?)(?:i)(?=[\s>])/gi, "<$1em").replace(/<div[^>]*>/gi, "<p>").replace(/<\/div>/gi, "</p>").replace(/&nbsp;/g, " ")
+    .replace(/<(?!\/?(?:p|br|strong|em|u|a|ul|ol|li|span|h[1-6])\b)[^>]*>/gi, "")
+    .replace(/<(\/?)(p|strong|em|u|ul|ol|li|h[1-6])\b[^>]*>/gi, "<$1$2>").replace(/\s(?:style|on\w+)="[^"]*"/gi, "");
+  if (enLigne) return x.replace(/<\/p>\s*<p>/gi, "<br>").replace(/<\/?p>/gi, "").trim();
+  x = x.replace(/<p>\s*(?:<br\s*\/?>)?\s*<\/p>/gi, "").trim();
+  if (!x.replace(/<[^>]+>/g, "").trim()) return "";
+  // Le premier paragraphe tapé n'a pas toujours de balise : il en reçoit une.
+  if (!/^<(p|ul|ol|h[1-6])\b/i.test(x)) { const i = x.search(/<(p|ul|ol|h[1-6])\b/i); x = i < 0 ? `<p>${x}</p>` : `<p>${x.slice(0, i)}</p>${x.slice(i)}`; }
+  return x;
+}
+
+/** Texte mis en forme : le client écrit comme dans un message, sans jamais voir une balise. */
+function TexteRiche({ id, name, info, value, enLigne, fige, onApply }: { id: string; name: string; info: React.ReactNode; value: string; enLigne: boolean; fige: boolean; onApply: (v: unknown) => void }) {
+  const t = useT();
+  const boite = useRef<HTMLDivElement>(null), [touche, setTouche] = useState(false);
+  useEffect(() => { if (boite.current && boite.current.innerHTML !== value) boite.current.innerHTML = value; setTouche(false); }, [value]);
+  const valider = () => { const v = texteRicheNet(boite.current?.innerHTML ?? "", enLigne); setTouche(false); if (v !== texteRicheNet(value, enLigne)) onApply(v); };
+  return <div data-setting={id} className="grid gap-1 text-sm">
+    <span className="flex items-center justify-between text-xs font-medium text-ink-2"><span>{name}{info}</span>{touche && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={valider} className="inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-[11px] font-medium text-signal-ink"><Check className="size-3" /> {t("Appliquer", "Apply")}</button>}</span>
+    <div ref={boite} role="textbox" aria-multiline="true" aria-label={name} contentEditable={!fige} suppressContentEditableWarning onInput={() => setTouche(true)} onBlur={valider}
+      onFocus={() => { try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* ancien navigateur */ } }}
+      onClick={(e) => { if ((e.target as HTMLElement).closest("a")) e.preventDefault(); }}
+      onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
+      className="min-h-20 rounded-xl border border-line bg-card px-3 py-2 text-sm leading-relaxed outline-none focus:border-ink [&_a]:underline [&_li]:ml-4 [&_li]:list-disc [&_p+p]:mt-2" />
+  </div>;
 }
 
 /** Fichier image du thème : choix parmi les fichiers connus, ou une image du projet (opération use_media, même donnée). */

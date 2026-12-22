@@ -325,6 +325,32 @@ export function toStoreProduct(p: StudioProduct, base?: StoreProduct): { product
 }
 
 /**
+ * Une section qui montre des produits choisis (« Nos essentiels ») en montre toujours de vrais : un produit retiré du
+ * catalogue laisse sa place au suivant qui n'y est pas déjà ; sans remplaçant, sa case s'en va. Jamais un cadre vide.
+ */
+export function produitsVivants(templates: ThemeSpec["templates"], handles: string[]): ThemeSpec["templates"] {
+  const connus = new Set(handles);
+  let change = false;
+  const out = Object.fromEntries(Object.entries(templates).map(([k, tpl]) => [k, { ...tpl, sections: Object.fromEntries(Object.entries(tpl.sections).map(([sid, sec]) => {
+    const blocs = sec.blocks ?? {}, ordre = sec.block_order ?? Object.keys(blocs), choix = (b: string) => blocs[b]?.settings?.product;
+    const demandes = ordre.filter((b) => typeof choix(b) === "string" && choix(b));
+    if (!demandes.some((b) => !connus.has(choix(b) as string))) return [sid, sec];
+    change = true;
+    const pris = new Set(demandes.map((b) => choix(b) as string).filter((h) => connus.has(h))), neufs = { ...blocs }, partis = new Set<string>();
+    for (const b of demandes) {
+      if (connus.has(choix(b) as string)) continue;
+      const h = handles.find((x) => !pris.has(x));
+      if (!h) { delete neufs[b]; partis.add(b); continue; }
+      pris.add(h);
+      // Les mots et les photos écrits pour l'ancien produit ne parlent pas du nouveau : la fiche du produit les donne.
+      neufs[b] = { ...blocs[b], settings: { ...Object.fromEntries(Object.entries(blocs[b].settings ?? {}).filter(([, v]) => typeof v !== "string" || !/[\s./]/.test(v.trim()))), product: h } };
+    }
+    return [sid, { ...sec, blocks: neufs, block_order: ordre.filter((b) => !partis.has(b)) }];
+  })) }]));
+  return change ? (out as ThemeSpec["templates"]) : templates;
+}
+
+/**
  * Copie du thème avec les produits du Studio (aperçu, export, envoi) ; le thème enregistré n'est jamais modifié.
  * Projet sans fiche produit : le thème est rendu tel quel. Site de services : aucun produit n'est joint.
  */
@@ -360,6 +386,7 @@ export function withStudioProducts(spec: ThemeSpec, projectId: string, previewDr
     if (!c) collections.push((c = { handle: slugify(cat) || `categorie-${collections.length + 1}`, title: cat, description: "", products: [] }));
     if (!c.products.includes(p.handle)) c.products.push(p.handle);
   }
+  templates = produitsVivants(templates, products.map((p) => p.handle));
   return { ...spec, templates, files: { ...spec.files, ...files }, store: { ...spec.store, product: products[0], products: products.slice(1), collections } };
 }
 

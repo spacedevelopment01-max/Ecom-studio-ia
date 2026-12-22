@@ -75,7 +75,7 @@ export function saveServices(projectId: string, services: ServiceProfile, expect
   const version=enregistrerServices(projectId,services,expectedVersion);
   // Téléphone, e-mail, adresse, horaires ou zone changés : le site déjà composé les dit aussi, tout de suite.
   const paires=(["phone","email","address","hours","area"] as const).filter(k=>avant?.[k]?.trim()&&services[k]?.trim()&&avant[k]!.trim()!==services[k]!.trim()).map(k=>(k==="hours"||k==="area"?[avant![k]!,services[k]!,"entier"]:[avant![k]!,services[k]!]) as Paire);
-  if(paires.length)try{coordonneesDansLeTheme(projectId,paires);}catch{/* aucun thème du Studio */}
+  if(avant)try{coordonneesDansLeTheme(projectId,paires,{avant:avant.services,apres:loadProject(projectId).services.services});}catch{/* aucun thème du Studio */}
   return version;
 }
 function enregistrerServices(projectId: string, services: ServiceProfile, expectedVersion?:number) {
