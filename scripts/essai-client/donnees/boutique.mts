@@ -116,6 +116,7 @@ export async function remplir(c: Contexte): Promise<void> {
   const S = await import(`${c.repo}/src/lib/syna-agent/custom-theme/theme`) as typeof import("../../../src/lib/syna-agent/custom-theme/theme");
   const M = await import(`${c.repo}/src/lib/syna-agent/custom-theme/menu`) as typeof import("../../../src/lib/syna-agent/custom-theme/menu");
   const R = await import(`${c.repo}/src/lib/syna-agent/custom-theme/render`) as typeof import("../../../src/lib/syna-agent/custom-theme/render");
+  const A = await import(`${c.repo}/src/lib/syna-agent/activity`) as typeof import("../../../src/lib/syna-agent/activity");
   const { tenueSection } = await import(`${c.repo}/src/lib/syna-agent/custom-theme/tenue`) as typeof import("../../../src/lib/syna-agent/custom-theme/tenue");
   const { saveServices, loadProject } = await import(`${c.repo}/src/lib/projects`) as typeof import("../../../src/lib/projects");
   await c.fr(() => {
@@ -143,6 +144,19 @@ export async function remplir(c: Contexte): Promise<void> {
       t.menu = M.validMenu(t as never, M.proposeMenu(t as never, R.menuProducts(x.pid), site.business)).menu;
       S.saveCustomTheme(x.pid, t as never);
     }
+    // Site choisi, étape 7 du parcours : le Studio s'ouvre, le client modifie son site lui-même.
+    for (const cle of ["cafe", "velo"]) {
+      const x = c.clients[cle], conv = x && c.db.all<{ id: string; state_json: string | null }>("SELECT id, state_json FROM agent_conversations WHERE project_id=?", x.pid).find((r) => JSON.parse(r.state_json ?? "{}").parcours);
+      if (!conv) continue;
+      const etat = JSON.parse(conv.state_json!), j = etat.parcours;
+      if (j.customChosenAt) continue;
+      for (const n of [0, 1, 2, 3, 4, 5, 6]) j.steps[n] = { ...(j.steps[n] ?? {}), status: "done" };
+      j.steps[7] = { ...(j.steps[7] ?? {}), status: "todo" }; j.customChosenAt = Date.now();
+      c.db.run("UPDATE agent_conversations SET state_json=? WHERE id=?", JSON.stringify(etat), conv.id);
+    }
+    // La boutique de café a donné toute sa fiche ; l'atelier de vélos n'a pas fini la sienne (les deux états se voient).
+    const cafe = c.clients.cafe;
+    if (cafe) A.saveCompany(cafe.pid, { legalName: "Braise Café", forme: "SARL", capital: "5 000 €", registre: "RCS Lyon", siret: "123 456 789 00012", directeur: "Camille Essai", email: "bonjour@braise.essai.test", phone: "04 00 00 00 00", address: "1 rue des Essais, 69001 Lyon", shipping: "Colissimo, 2 à 4 jours ouvrés, 4,90 €, offerte dès 45 €", returns: "14 jours après la réception, renvoi à la charge du client", mediateur: "Médiateur d'essai, 2 rue du Conseil, 75002 Paris, mediateur.essai.test", hebergeur: "Shopify, adresse d'essai, téléphone d'essai" });
     for (const [cle, liste] of Object.entries(ARTICLES)) {
       const x = c.clients[cle];
       if (!x || c.db.one("SELECT 1 FROM blog_articles WHERE project_id=?", x.pid)) continue;

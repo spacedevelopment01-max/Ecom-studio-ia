@@ -31,7 +31,8 @@ export async function api<T = any>(url: string, opts: { method?: string; body?: 
   } catch {
     data = { error: text };
   }
-  if (!r.ok) throw new Error(data?.error ?? `${currentLang() === "en" ? "Error" : "Erreur"} ${r.status}`);
+  // Le code du refus accompagne la phrase : un écran peut proposer la suite sans lire le texte.
+  if (!r.ok) throw Object.assign(new Error(data?.error ?? `${currentLang() === "en" ? "Error" : "Erreur"} ${r.status}`), { code: data?.code as string | undefined, status: r.status });
   // Une photo envoyée gardée de côté (pas encore vérifiée, ou refusée) : la phrase du Studio est montrée au client.
   if (Array.isArray(data?.avertissements) && typeof window !== "undefined") for (const t of data.avertissements) if (typeof t === "string" && t) window.dispatchEvent(new CustomEvent("studio:avertissement", { detail: t }));
   return data as T;

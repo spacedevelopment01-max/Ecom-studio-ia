@@ -1,15 +1,19 @@
 import { z } from "zod";
 import {HttpError} from "@/lib/auth";
-import {tx} from "@/lib/db";
+import {id,now,one,run,tx} from "@/lib/db";
 import {quoteNativeBlog,checkNativeBlog,signedNativeBlog,previousNativeBlog,nativeBlogRequestHash} from "@/lib/seo-v2/native-blog-consent";
 import { body, handle, ok } from "@/lib/http";
 import { enqueue } from "@/lib/jobs";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { aiReady } from "@/lib/ai/llm";
 import { shopifyConnection } from "@/lib/integrations/shopify";
-import { articleView, blogAccess, countTrashed, blogPlanReason, INTENTS, listArticles, storeLinks } from "@/lib/engine/blog";
+import { articleView, blogAccess, countTrashed, blogPlanReason, INTENTS, getArticle, listArticles, storeLinks, uniqueSlug } from "@/lib/engine/blog";
 import { L,contentLang } from "@/lib/i18n-server";
-import { gateBlogWrite } from "./gate";
+import { gateBlogPlan, gateBlogWrite } from "./gate";
+import { currentTheme, loadProject } from "@/lib/projects";
+import { livePublication } from "@/lib/sites/store";
+
+const SANS_TITRE = () => L("Nouvel article", "New post");
 
 /** Articles du projet, droits du compte (forfait, articles restants) et possibilités de publication. */
 export const GET = handle(async (req: Request, ctx: Ctx) => {
@@ -24,7 +28,22 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     shopify: !!shopifyConnection(user.id, p.id),
     ai: aiReady().llm,
     links: storeLinks(p.id),
+    // Le site du client : l'article s'y lit dans l'aperçu ; un site hébergé par le Studio le reçoit d'un geste.
+    site: { apercu: !!currentTheme(p.id), heberge: loadProject(p.id).business === "services", enLigne: !!livePublication(p.id) },
   });
+});
+
+/** Écrire soi-même : un brouillon vide, gratuit, sans IA. Un brouillon encore vide est rouvert au lieu d'en créer un second (double clic compris). */
+export const PUT = handle(async (_req: Request, ctx: Ctx) => {
+  const { user, project: p } = await projectFromCtx(ctx);
+  gateBlogPlan(user.id, p.id);
+  const article = tx(() => {
+    const vide = one<{ id: string }>("SELECT id FROM blog_articles WHERE project_id=? AND deleted_at IS NULL AND status='draft' AND body_html='' AND excerpt='' AND cover_asset_id IS NULL AND title=? ORDER BY created_at DESC LIMIT 1", p.id, SANS_TITRE());
+    const aid = vide?.id ?? id();
+    if (!vide) run("INSERT INTO blog_articles (id, project_id, user_id, title, slug, excerpt, body_html, tags, language, status, created_at, updated_at) VALUES (?,?,?,?,?,'','','[]',?,'draft',?,?)", aid, p.id, user.id, SANS_TITRE(), uniqueSlug(p.id, SANS_TITRE()), contentLang(), now(), now());
+    return getArticle(p.id, aid)!;
+  });
+  return ok({ article: articleView(article) });
 });
 
 /** Écrire un article (tâche de fond, SEO Engine V2) : sujet proposé ou libre. Consomme 1 article écrit par l'IA. */
