@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, X, KeyRound, Search, Bell, BookOpen, Briefcase, CalendarDays, ChevronDown, Compass, Calculator, FolderTree, Film, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, Megaphone, MoreHorizontal, Newspaper, Package, Palette, Pause, Play, Plug, Send, Settings, Store, Shield, Loader2, PanelLeftClose, PanelLeftOpen , CalendarCheck, Boxes, UtensilsCrossed, Hammer, Sparkles } from "lucide-react";
+import { ArrowRight, X, KeyRound, Search, Bell, BookOpen, Briefcase, CalendarDays, ChevronDown, Compass, Calculator, FolderTree, Film, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, Megaphone, MoreHorizontal, Newspaper, Package, Palette, Pause, Play, Plug, Send, Settings, SlidersHorizontal, Store, Shield, Loader2, PanelLeftClose, PanelLeftOpen , CalendarCheck, Boxes, UtensilsCrossed, Hammer, Sparkles } from "lucide-react";
 import { api, Badge, cx, formatDate, Logo, Progress, ThemeToggle, useApi } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -92,7 +92,7 @@ export function ProjectSwitcher({ current }: { current: string }) {
         </span>
         <span className="min-w-0 flex-1">
           {p ? <span className="block truncate text-sm font-semibold">{p.brand?.name ?? p.project.name}</span> : <span className="skeleton block h-4 w-32 rounded" aria-hidden />}
-          {p ? <span className="block truncate text-xs text-muted">{p.project.sectorLabel}</span> : <span className="skeleton mt-1 block h-3 w-20 rounded" aria-hidden />}
+          {p ? <span className="block truncate text-xs text-muted">{!/^(Non déterminé|Not determined)$/.test(p.project.sectorLabel) ? p.project.sectorLabel : p.project.business === "services" ? t("Entreprise de services", "Service business") : t("Boutique", "Shop")}</span> : <span className="skeleton mt-1 block h-3 w-20 rounded" aria-hidden />}
         </span>
         <ChevronDown className="size-4 text-muted" />
       </button>
@@ -190,18 +190,8 @@ export function Notifications() {
 }
 
 /** Sélecteur de langue compact pour l'en-tête sur téléphone (un seul bouton : bascule FR ↔ EN). */
-export function MobileLangToggle() {
-  const { lang, setLang } = useLang();
-  const next = lang === "en" ? "fr" : "en";
-  return (
-    <button type="button" onClick={() => setLang(next)} lang={next} className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-card text-xs font-semibold sm:hidden" aria-label={lang === "en" ? "Passer en français" : "Switch to English"} title={lang === "en" ? "Français" : "English"}>
-      {next.toUpperCase()}
-    </button>
-  );
-}
-
 /** Menu de l'en-tête sur téléphone et tablette (le menu latéral n'y est pas affiché) : compte, tutoriels, déconnexion. */
-export function MobileMenu({ tab, business, isAdmin, billing, extra }: { tab: string; business?: "products" | "services"; isAdmin: boolean; billing: BillingView | null; /** Entrée supplémentaire en fin de menu (choix de l'interface, mission #282). */ extra?: ReactNode }) {
+export function MobileMenu({ tab, business, isAdmin, billing, onCustomize }: { tab: string; business?: "products" | "services"; isAdmin: boolean; billing: BillingView | null; /** Téléphone : ouvre « Personnaliser » depuis ce menu, l'en-tête garde la place du titre. */ onCustomize?: () => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -222,7 +212,7 @@ export function MobileMenu({ tab, business, isAdmin, billing, extra }: { tab: st
   const item = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
   return (
     <div ref={box} className="relative lg:hidden">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="grid size-10 place-items-center rounded-full border border-line bg-card" aria-expanded={open} aria-haspopup="menu" aria-label={t("Menu : compte, tutoriels, déconnexion", "Menu: account, tutorials, sign out")}>
+      <button type="button" data-open-menu onClick={() => setOpen((v) => !v)} className="grid size-10 place-items-center rounded-full border border-line bg-card" aria-expanded={open} aria-haspopup="menu" aria-label={t("Menu : compte, tutoriels, déconnexion", "Menu: account, tutorials, sign out")}>
         <MoreHorizontal className="size-4" />
       </button>
       {open && (
@@ -233,7 +223,8 @@ export function MobileMenu({ tab, business, isAdmin, billing, extra }: { tab: st
           <Link role="menuitem" href="/studio/compte" onClick={() => setOpen(false)} className={item}><Settings className="size-4 shrink-0" /> {t("Mon compte", "My account")}</Link>
           <TutorialsMenuLink tab={tab} business={business} />
           {isAdmin && <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className={item}><Shield className="size-4 shrink-0" /> {t("Administration", "Admin")}</Link>}
-          {extra}
+          {onCustomize && <button role="menuitem" type="button" onClick={() => { setOpen(false); onCustomize(); }} className={cx(item, "text-left sm:hidden")}><SlidersHorizontal className="size-4 shrink-0" /> {t("Personnaliser l'interface", "Customise the interface")}</button>}
+          <div className="flex items-center justify-between px-3 py-1.5 text-sm text-ink-2 sm:hidden">{t("Langue", "Language")}<LangSwitch large /></div>
           <button role="menuitem" type="button" onClick={async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); window.location.href = "/"; }} className={cx(item, "border-t border-line text-left")}><LogOut className="size-4 shrink-0" /> {t("Déconnexion", "Log out")}</button>
         </div>
       )}

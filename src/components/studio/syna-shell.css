@@ -101,7 +101,7 @@
   .syna-ui .ss-tools { flex: none; }
   .syna-ui .ss-crumb { flex-wrap: nowrap; }
 }
-@container (max-width: 1080px) {
+@container (max-width: 1200px) {
   .syna-ui .ss-title-status, .syna-ui .ss-tool-plan > a:first-child { display: none; }
   .syna-ui .ss-tool-mots { display: none; }
   .syna-ui .ss-tool-nombre { display: inline; }

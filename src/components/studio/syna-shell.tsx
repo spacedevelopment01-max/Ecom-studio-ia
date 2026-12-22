@@ -40,7 +40,7 @@ import { SynaThread } from "./syna-thread";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { returnToSky } from "./constellation-navigation";
 import { SuiviTaches } from "./suivi-taches";
-import { ActiveJobs, MobileLangToggle, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
+import { ActiveJobs, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
 import { advancedOpen, navSpace, space, spacePurpose, SPACE_GROUPS } from "@/lib/studio-nav";
 import { SynaScope, SynaTrigger } from "@/components/syna";
 import { resolveSynaPrefs, SYNA_CONVO_WIDTH, type ResolvedSynaPrefs } from "@/lib/syna-ui/preferences";
@@ -154,8 +154,8 @@ function ModeSwitch() {
   const key = isMac ? "⌘ Maj M" : "Ctrl Maj M";
   return (
     <div className="ss-modeswitch" role="group" aria-label={t(`Mode d'affichage (${key})`, `Display mode (${key.replace("Maj", "Shift")})`)}>
-      <button type="button" aria-pressed={p.resolved.mode === "encre"} onClick={() => p.update({ mode: "encre" })} title={t("SINA à côté : la conversation à côté de ton travail", "SINA alongside: the conversation next to your work")}>{t("SINA à côté", "SINA alongside")}</button>
-      <button type="button" aria-pressed={p.resolved.mode === "plein"} onClick={() => p.update({ mode: "plein" })} title={t("Grand écran : ton travail prend toute la place, SINA en barre en bas", "Full screen: your work takes all the room, SINA in a bar at the bottom")}>{t("Grand écran", "Full screen")}</button>
+      <button type="button" aria-pressed={p.resolved.mode === "encre"} onClick={() => p.update({ mode: "encre" })} title={t("SINA à côté : la conversation à côté de votre travail", "SINA alongside: the conversation next to your work")}>{t("SINA à côté", "SINA alongside")}</button>
+      <button type="button" aria-pressed={p.resolved.mode === "plein"} onClick={() => p.update({ mode: "plein" })} title={t("Grand écran : votre travail prend toute la place, SINA en barre en bas", "Full screen: your work takes all the room, SINA in a bar at the bottom")}>{t("Grand écran", "Full screen")}</button>
     </div>
   );
 }
@@ -364,7 +364,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const [customize, setCustomize] = useState(false);
   useEffect(() => setSheet(null), [pathname]);
   const customBox = useRef<HTMLDivElement>(null);
-  useDialogFocus(customize, customBox, () => setCustomize(false), !docked, undefined, () => document.querySelector<HTMLElement>("[data-open-customize]:not([hidden])"));
+  useDialogFocus(customize, customBox, () => setCustomize(false), !docked, undefined, () => [...document.querySelectorAll<HTMLElement>("[data-open-customize],[data-open-menu]")].find((x) => x.offsetParent) ?? null);
   const navLink = (x: (typeof TABS)[number], compact: boolean) => {
     const Icon = tabIcon(x, business);
     const b = badge(x.id);
@@ -477,9 +477,8 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
               <PlanLink billing={billing} className="ss-tool-plan" />
               <Notifications />
               <div className="hidden shrink-0 sm:flex lg:hidden"><LangSwitch /></div>
-              <MobileLangToggle />
-              {openCustomize}
-              <MobileMenu tab={tab} business={business} isAdmin={me?.user.role === "admin"} billing={gauge} />
+              <span className="hidden shrink-0 sm:flex">{openCustomize}</span>
+              <MobileMenu tab={tab} business={business} isAdmin={me?.user.role === "admin"} billing={gauge} onCustomize={() => setCustomize(true)} />
             </div>
           </header>
         </SynaScope>
