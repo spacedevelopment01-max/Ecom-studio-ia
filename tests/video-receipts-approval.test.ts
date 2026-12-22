@@ -51,7 +51,7 @@ describe("Reçus et accords vidéo, aucun fournisseur réel",()=>{
   expect(()=>readVideoApproval(p,{...request,totalS:30},signed.token)).toThrow(/scénario ou ses réglages ont changé/);
   expect(()=>readVideoApproval(p,request,signed.token.slice(0,-1)+"x")).toThrow(/scénario ou ses réglages ont changé/);
   rememberPreference(p.id,"voice","on");
-  expect(()=>readVideoApproval(p,request,signed.token)).toThrow(/Scénario/);
+  expect(()=>readVideoApproval(p,request,signed.token)).toThrow(/scénario ou ses réglages ont changé/);
  });
  it("l'accord du projet reste valable quand le moteur cible une autre prestation",async()=>{
   const u=await createUser(`scope-subject-${crypto.randomUUID()}@test.invalid`,"motdepasse-test","Fixture"),p=loadProject(seedImageFixture(u.id,"restaurant"));
