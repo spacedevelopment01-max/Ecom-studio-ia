@@ -11,7 +11,7 @@
  * le devis (probable et maximum de la carte) ne change pas ; un refus s'explique terme à terme.
  */
 import { describe, expect, it, vi } from "vitest";
-import { HAVANE, chargerHavane, compteurPrudent, rejouerLePlan as rejouer } from "./havane-plan-fixtures";
+import { HAVANE, auChangeDuJourDeLEssai, chargerHavane, compteurPrudent, rejouerLePlan as rejouer } from "./havane-plan-fixtures";
 
 vi.mock("@/lib/ai/config", async (orig) => ({ ...(await orig<object>()), activeProviderKey: (p: string) => (["anthropic", "openai"].includes(p) ? "cle-de-test-1234567890abcdef" : null) }));
 process.env.STUDIO_SYNA_AGENT = "1";
@@ -24,10 +24,13 @@ describe("le plan des publications de Havane : le premier appel part sous son pl
   it("les plafonds et le devis sont bien ceux relevés dans la base réelle", async () => {
     await chargerHavane();
     const r = HAVANE.reservesRelevees;
-    expect(PP.postsPlanCallCapMicro()).toBe(r.postsPlanCallCapMicro);
-    expect(PP.postsJudgeCallCapMicro()).toBe(r.postsJudgeCallCapMicro);
-    expect(PP.postsPlanMaxMicro()).toBe(r.postsPlanMaxMicro);
-    expect(PP.postsPlanTypicalMicro()).toBe(r.postsPlanTypicalMicro);
+    // Relevés le 29 novembre 2026 : recalculés au change de ce jour-là (0,86).
+    await auChangeDuJourDeLEssai(() => {
+      expect(PP.postsPlanCallCapMicro()).toBe(r.postsPlanCallCapMicro);
+      expect(PP.postsJudgeCallCapMicro()).toBe(r.postsJudgeCallCapMicro);
+      expect(PP.postsPlanMaxMicro()).toBe(r.postsPlanMaxMicro);
+      expect(PP.postsPlanTypicalMicro()).toBe(r.postsPlanTypicalMicro);
+    });
     expect(HAVANE.tachesDuPlan[0].payload).toMatchObject({ capMicro: r.postsPlanMaxMicro, annonceMicro: r.postsPlanTypicalMicro });
     expect(HAVANE.tachesDuPlan.map((x: any) => x.error)).toEqual([expect.stringContaining("C'est le plafond de CETTE création"), expect.stringContaining("C'est le plafond de CETTE création")]);
   });

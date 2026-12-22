@@ -50,7 +50,8 @@ describe("pages de connexion et d'administration", () => {
 
   it("cartes des fournisseurs : contenu en haut (pas étiré) et pastille d'état sur une ligne", () => {
     const a = src("src/components/admin.tsx");
-    expect(a).toContain('<Card key={p.id} className="grid content-start gap-3 p-5">');
+    // `min-w-0` depuis le 15 décembre 2026 : la carte peut se resserrer sur un petit écran ; son contenu reste en haut.
+    expect(a).toContain('<Card key={p.id} className="grid min-w-0 content-start gap-3 p-5">');
     expect(a).toContain('<Badge className="shrink-0 whitespace-nowrap">{t("Aucune clé", "No key")}</Badge>');
   });
 

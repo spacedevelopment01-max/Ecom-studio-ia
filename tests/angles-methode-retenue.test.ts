@@ -360,6 +360,19 @@ describe("angles, méthode retenue", async () => {
     expect(fs.readFileSync("src/lib/syna-agent/angles-v2/chaine.ts", "utf8")).toContain("maxTokens: v.max, maxOutputTokens: v.max, sansRelanceCoupee: true");
   });
 
+  it("l'arrêt au double tient à tout taux de change : la création mesurée le 28 novembre 2026 (0,86) suit le change en vigueur, comme les réserves et la facture", () => {
+    try {
+      for (const change of [DV.MESURES_DES_ANGLES.creation.change, 0.929887, 1.2]) {
+        setJsonSetting("billing.usdToEur", change);
+        for (const avecRecherche of [true, false]) {
+          const d = DV.devisDesAnglesV2({ avecRecherche })!;
+          expect(d.parties.creation.probableMicro).toBe(Math.ceil(140_000 * (change / 0.86)));
+          for (const x of DV.reservesAuPire(d)) expect(x.margeMicro, `${change}, ${avecRecherche ? "premier passage" : "nouvelle proposition"} : ${x.etape}`).toBeGreaterThanOrEqual(0);
+        }
+      }
+    } finally { setSetting("billing.usdToEur", null); }
+  });
+
   // ---------------------------------------------------------------- l'épreuve scellée
 
   it("angles-methode-retenue : les mots du propriétaire sont ceux de l'épreuve", async () => {

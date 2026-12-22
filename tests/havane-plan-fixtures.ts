@@ -24,6 +24,18 @@ export async function reglagesDeHavane() {
 }
 
 /**
+ * Le change du Studio (euros pour un dollar) le jour de l'essai, le 29 novembre 2026 : la base réelle n'en avait pas d'autre.
+ * Il vaut 0,929887 depuis le 15 décembre 2026 (`USD_TO_EUR_REFERENCE`). Un montant RELEVÉ ce jour-là se recalcule à ce
+ * change, au micro-euro près ; tout le reste (chaque appel part sous son plafond) se vérifie au change en vigueur.
+ */
+export const CHANGE_DU_JOUR_DE_L_ESSAI = 0.86;
+export async function auChangeDuJourDeLEssai<R>(fn: () => R | Promise<R>): Promise<R> {
+  const { setJsonSetting, setSetting } = await import("@/lib/settings");
+  setJsonSetting("billing.usdToEur", CHANGE_DU_JOUR_DE_L_ESSAI);
+  try { return await fn(); } finally { setSetting("billing.usdToEur", null); }
+}
+
+/**
  * Havane dans la base des tests. `enrichir` : la même fiche portée à la taille maximale que la consigne de la stratégie
  * permet (angles-v2/communication.ts : 12 affirmations confirmées, la stratégie au plus long de chaque champ).
  */

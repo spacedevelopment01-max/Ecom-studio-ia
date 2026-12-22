@@ -10,7 +10,7 @@
  */
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
-import { HAVANE, chargerHavane, rejouerLePlan } from "./havane-plan-fixtures";
+import { HAVANE, auChangeDuJourDeLEssai, chargerHavane, rejouerLePlan } from "./havane-plan-fixtures";
 
 vi.mock("@/lib/ai/config", async (orig) => ({ ...(await orig<object>()), activeProviderKey: (p: string) => (["anthropic", "openai"].includes(p) ? "cle-de-test-1234567890abcdef" : null) }));
 process.env.STUDIO_SYNA_AGENT = "1";
@@ -156,11 +156,14 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     // La demande ne porte aucun point de mémoire.
     const demande = llm.headBlocks({ task: "strategy", teteUnique: true, context: "contexte", reference: "référence" } as never);
     expect(JSON.stringify(demande)).not.toMatch(/cache_control/);
-    // Chaque appel de l'essai, à ses jetons réels : l'écriture en mémoire d'une heure valait 2 fois le prix d'entrée.
-    expect(cout(JETONS.plan, true)).toBe(COUTS_DE_L_ESSAI.plan);
-    expect(cout(JETONS.judge, true)).toBe(COUTS_DE_L_ESSAI.judge);
-    expect(cout(JETONS.fix, true)).toBe(COUTS_DE_L_ESSAI.fix);
-    expect([cout(JETONS.plan, false), cout(JETONS.judge, false), cout(JETONS.fix, false)]).toEqual([116_860, 57_310, 104_017]);
+    // Chaque appel de l'essai, à ses jetons réels et au change de ce jour-là : l'écriture en mémoire d'une heure valait 2 fois
+    // le prix d'entrée.
+    await auChangeDuJourDeLEssai(() => {
+      expect(cout(JETONS.plan, true)).toBe(COUTS_DE_L_ESSAI.plan);
+      expect(cout(JETONS.judge, true)).toBe(COUTS_DE_L_ESSAI.judge);
+      expect(cout(JETONS.fix, true)).toBe(COUTS_DE_L_ESSAI.fix);
+      expect([cout(JETONS.plan, false), cout(JETONS.judge, false), cout(JETONS.fix, false)]).toEqual([116_860, 57_310, 104_017]);
+    });
     // Relue une fois, la mémoire d'une heure coûte encore plus qu'une simple lecture (2 + 0,05 contre 2).
     expect(llm.CACHE_WRITE_1H_RATIO + llm.cacheReadRatio(modele)).toBeGreaterThan(2);
   });
@@ -170,9 +173,12 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     const pas = [[null, 2724, 0, 16415, 117], [4, 4137, 7371, 13423, 300], [7, 5765, 20794, 864, 802], [24, 4270, 21658, 376, 1307], [62, 4094, 7371, 12186, 467], [18, 4094, 19557, 114, 913], [12, 4091, 19671, 161, 442], [24, 4472, 19832, 538, 1013], [17, 4838, 20370, 0, 1082], [65, 4144, 20370, 155, 106], [22, 4471, 20525, 347, 851], [15, 4811, 20872, 0, 832], [2854, 4145, 20872, 141, 423], [404, 5190, 21013, 605, 1420], [20, 5566, 21618, 0, 1203]] as const;
     const p = priceFor("anthropic", modele) as { inputPerM: number; outputPerM: number }, e = (n: number) => (n * p.inputPerM * usdToEur()) / 1e6, s = (n: number) => (n * p.outputPerM * usdToEur()) / 1e6;
     const lu = llm.cacheReadRatio(modele);
-    const uneHeure = pas.reduce((t, [, i, r, w, o]) => t + e(i + 2 * w + lu * r) + s(o), 0);
-    const sansMemoire = pas.reduce((t, [, i, r, w, o]) => t + e(i + r + w) + s(o), 0);
-    const cinqMinutes = pas.reduce((t, [g, i, r, w, o]) => t + e(g != null && g <= 300 ? i + 1.25 * w + lu * r : i + 1.25 * (w + r)) + s(o), 0);
+    // Au change du jour de l'essai, comme son relevé.
+    const [uneHeure, sansMemoire, cinqMinutes] = await auChangeDuJourDeLEssai(() => [
+      pas.reduce((t, [, i, r, w, o]) => t + e(i + 2 * w + lu * r) + s(o), 0),
+      pas.reduce((t, [, i, r, w, o]) => t + e(i + r + w) + s(o), 0),
+      pas.reduce((t, [g, i, r, w, o]) => t + e(g != null && g <= 300 ? i + 1.25 * w + lu * r : i + 1.25 * (w + r)) + s(o), 0),
+    ]);
     expect([uneHeure, sansMemoire, cinqMinutes].map((x) => Math.round(x * 1e4) / 1e4)).toEqual([0.7807, 1.4806, 0.8367]);
     expect(uneHeure).toBeLessThan(cinqMinutes);
     const loop = (await import("node:fs")).readFileSync("src/lib/syna-agent/loop.ts", "utf8");
