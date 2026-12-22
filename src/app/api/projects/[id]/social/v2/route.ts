@@ -26,7 +26,8 @@ import { schedulePosts, setPlanPaused, unschedule } from "@/lib/social-v2/schedu
 import { checkPost, varietyReport } from "@/lib/social-v2/quality";
 import { socialStats } from "@/lib/social-v2/analytics";
 import { AUTOMATION_KINDS, createAutomation, listAutomations, setAutomationStatus } from "@/lib/social-v2/automations";
-import { creerSoiMeme } from "@/lib/social-v2/soi-meme";
+import { publicationsHorsAngle } from "@/lib/marketing-strategy";
+import { creerSoiMeme, elleConvient } from "@/lib/social-v2/soi-meme";
 import { postViewV2 } from "@/lib/social-v2/view";
 import { createOnePost, produceParams, quoteOne } from "@/lib/social-v2/single";
 import { getAsset } from "@/lib/library";
@@ -48,11 +49,12 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   // Temps forts des 90 prochains jours (dates réelles) et stratégie à 12 mois.
   const strategy = socialStrategy(p, { lang, startDate: new Date().toISOString().slice(0, 10), days: 90, facts });
   const perDay = Number(JSON.parse(latest?.params || "{}").perDay) || 1;
+  const horsAngle = publicationsHorsAngle(p.id);
   return ok({
     strategy,
     longTerm: longTermStrategy(p, strategy, { lang, perDay, city: mainCity(facts.area), declaredAudience: facts.audience ?? null, connected: projectAccounts(p).filter((a) => a.status === "active").length }),
     plans: plans.map((x) => ({ id: x.id, engine: x.engine, paused: !!x.paused, createdAt: x.created_at, params: JSON.parse(x.params || "{}") })),
-    posts: rows.map((r) => postViewV2(p, r, { gate: r.engine === "v2" })),
+    posts: rows.map((r) => postViewV2(p, r, { gate: r.engine === "v2", horsAngle })),
     variety: latest ? varietyReport(p.id, latest.id) : null,
     accounts: projectAccounts(p),
     platforms: PLATFORMS.map((pl) => ({ ...PLATFORM_SPECS[pl] })),
@@ -111,6 +113,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       z.object({ action: z.literal("approve"), ids, planId: z.string().max(80).optional(), from: z.number().optional(), to: z.number().optional() }),
       z.object({ action: z.literal("schedule"), ids, planId: z.string().max(80).optional() }),
       z.object({ action: z.literal("unschedule"), ids }),
+      z.object({ action: z.literal("convient"), ids }),
       z.object({ action: z.literal("pause"), planId: z.string().max(80) }),
       z.object({ action: z.literal("resume"), planId: z.string().max(80) }),
       z.object({ action: z.literal("edit"), text: z.string().min(3).max(600), confirm: z.boolean().optional(), maxCostEur: z.number().min(0).max(20).optional(), maxCostPct: z.number().min(0).max(100).optional(), planId: z.string().max(80).optional(), /** Retouche IA : coût vu et accepté par le client, en % du budget IA du mois. */ approvedPct: z.number().min(0).max(1000).optional() }),
@@ -190,6 +193,8 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     case "schedule":
       requirePlan(user, p.id);
       return ok(schedulePosts(own(b.ids, b.planId), (pid) => checkPost(p, pid)));
+    case "convient":
+      return ok(elleConvient(p, own(b.ids), user.id));
     case "unschedule":
       unschedule(own(b.ids));
       return ok({ ok: true });

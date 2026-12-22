@@ -24,6 +24,7 @@ import { CalendarPanel } from "./social-calendrier";
 import { PostsPanel, SocialOverview, StatsPanel } from "./social-suivi";
 import { SoiMemePanel } from "./social-soi-meme";
 import { PublierSoiMeme } from "./publier-soi-meme";
+import { AngleAConfirmer, ConvientToujours } from "./publications-angle";
 import { Dot, estRelie, etatDe, FORMATS, NET, useRelecture } from "./publications-commun";
 import { VisualChoice } from "./visual-choice";
 import { BatchVisuals, CreateOnePanel } from "./social-create";
@@ -37,7 +38,7 @@ export type PostV = {
   editorial?:Editorial|null;
   id: string; network: string; format: string; status: string; scheduledAt: number | null; timezone: string; title: string; caption: string; hashtags: string; link: string | null;
   media: AssetView[]; connectionId: string | null; connectionName: string | null; planId: string | null; error: string | null; remoteUrl: string | null; publishedAt: number | null;
-  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string; codes?: string[]; produits?: { key: string; name: string }[]; parLeClient?: boolean;
+  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string; codes?: string[]; produits?: { key: string; name: string }[]; parLeClient?: boolean; horsAngle?: { depuis: string | null; angleARevoir: boolean } | null;
 };
 type Pillar = { id: string; title: string; objective: string; share: number; idea: string; formats: string[] };
 import type { SubjectView } from "./subject-picker";
@@ -132,7 +133,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
   if (!data) return <div className="grid place-items-center py-24 text-muted"><Spinner className="size-6" /></div>;
   const relie = estRelie(data.accounts);
   const etats = data.posts.map((p) => etatDe(p, relie).cle);
-  const aFaire = etats.filter((x) => ["relire", "corriger", "completer", "brouillon", "idee", "echec", "verifier", "publier"].includes(x)).length;
+  const aFaire = etats.filter((x) => ["relire", "corriger", "confirmer", "completer", "brouillon", "idee", "echec", "verifier", "publier"].includes(x)).length;
   const proposerRetour = (texte: string, annuler: () => Promise<void>) => setRetour({ n: Date.now(), texte, annuler });
   const nouvelle = (j?: string) => { setJour(j); go("soi"); };
   const go = (x: Section) => {
@@ -171,6 +172,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
       </aside>
       <div className="grid min-w-0 grid-cols-1 content-start gap-5">
         <CopyFailureHistory/>
+        {["vue", "calendrier", "publications"].includes(section) && <AngleAConfirmer data={data} reload={reload} onOpen={setOpen} />}
         {section === "vue" && <SocialOverview data={data} onOpen={setOpen} onPublier={setPublier} onGo={(x) => go(x as Section)} />}
         {section === "soi" && <SoiMemePanel key={jour ?? "soi"} data={data} jour={jour} preparer={photoVue?.asset ?? null} reload={reload} onCree={(ids, tout) => { setPhoto(null); if (tout) setPublier(ids[0]); go(tout ? "publications" : "calendrier"); }} />}
         {section === "pilote" && <AutopilotPanel onChanged={reload} />}
@@ -656,7 +658,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
   });
   const fermer = () => { if (picker || busy) return; if (modifie && !locked) setQuitter(true); else onClose(); };
   const moveMedia = (i: number, dir: -1 | 1) => setF((x) => { if (!x) return x; const m = [...x.media]; const j = i + dir; if (j < 0 || j >= m.length) return x; [m[i], m[j]] = [m[j], m[i]]; return { ...x, media: m }; });
-  const valide = ["approved", "scheduled", "paused"].includes(p.status) && !p.blocking.length && !modifie;
+  const valide = ["approved", "scheduled", "paused"].includes(p.status) && !p.blocking.length && !p.horsAngle && !modifie;
   const codes = p.codes ?? [], retires = (p.produits ?? []).filter((x) => p.blocking.some((b) => b.includes(`« ${x.name} »`) || b.includes(`“${x.name}”`)));
   const autres = Object.entries(NET).filter(([k]) => k !== p.network && data.platforms.some((x) => x.id === k));
   return (
@@ -681,13 +683,14 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
             {codes.includes("mention_personne") && <div><Button size="sm" variant="secondary" loading={busy === "mention"} onClick={() => action("mention", {}, t("Mention ajoutée au texte.", "Mention added to the text."))} data-action="poser-mention">{t("Ajouter la mention au texte", "Add the mention to the text")}</Button></div>}
           </div>
         )}
+        {!locked && <ConvientToujours p={p} bloque={modifie} fini={async () => { setF(null); await refresh(); }} />}
         {p.status === "uncertain" && (
           <div className="rounded-2xl bg-bad-soft p-4 text-sm text-bad">
             <p>{p.error}</p>
             <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => action("confirm_uncertain", { published: true })}>{t("Elle est publiée", "It is published")}</Button><Button size="sm" variant="secondary" onClick={() => action("confirm_uncertain", { published: false })}>{t("Elle n'est pas publiée", "It is not published")}</Button></div>
           </div>
         )}
-        {p.error && p.status !== "uncertain" && <p className="text-sm text-warn">{p.error}</p>}
+        {p.error && p.status !== "uncertain" && !p.horsAngle && <p className="text-sm text-warn">{p.error}</p>}
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
         <div className="min-w-0 lg:sticky lg:top-0">
           <PostPreview media={f.media} caption={f.caption} hashtags={f.hashtags} network={f.network} />

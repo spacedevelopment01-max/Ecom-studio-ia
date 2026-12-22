@@ -57,6 +57,29 @@ describe("Publier soi-même", async () => {
     fr(() => s.retirerPublication(p, x)); expect(etat(x).status).toBe("cancelled");
     fr(() => s.remettrePublication(p, x)); expect(etat(x)).toMatchObject({ status: avant.status, scheduled_at: avant.scheduled_at });
   });
+  it("l'angle change : elle le dit, « Elle convient toujours » la remet d'aplomb, une par une ou toutes, sans rien envoyer", async () => {
+    const { chooseAngleForTest } = await import("./strategy-choice-fixture"), m = await import("@/lib/marketing-strategy");
+    const { u, p } = await projet(); chooseAngleForTest(p.id, "usage");
+    const textes = ["Le soir, la lumière baisse et la peau se repose.", "Au réveil, une noisette suffit pour toute la journée.", "Dans le sac de voyage, le flacon tient debout."];
+    const ids = textes.map((caption, j) => fr(() => s.creerSoiMeme(p, u.id, saisie(p, { title: caption.slice(0, 14), caption, at: now() + (j + 2) * JOUR }))).ids[0]);
+    expect(ids.map((x) => etat(x).status)).toEqual(["approved", "approved", "approved"]);
+    expect(m.publicationsHorsAngle(p.id).size).toBe(0);
+    chooseAngleForTest(p.id, "expression");
+    const avant = ids.map(etat), envoi = (x: string) => () => m.assertContentAlignment(p.id, "post", x, { operation: "publish" });
+    expect([...m.publicationsHorsAngle(p.id).keys()].sort()).toEqual([...ids].sort()); for (const x of ids) expect(envoi(x)).toThrow();
+    // Une seule : les autres attendent toujours ; un double clic ne fait rien de plus.
+    expect(fr(() => s.elleConvient(p, [ids[0]], u.id))).toEqual({ confirmees: [ids[0]], refusees: [] });
+    expect(fr(() => s.elleConvient(p, [ids[0]], u.id)).confirmees).toEqual([]);
+    expect(envoi(ids[0])).not.toThrow(); expect(envoi(ids[1])).toThrow();
+    // Celle que l'envoi avait déjà retenue est validée de nouveau ; toutes les autres d'un coup.
+    run("UPDATE posts SET status='review', approved_hash=NULL, error='ancien angle' WHERE id=?", ids[1]);
+    expect(fr(() => s.elleConvient(p, ids, u.id)).confirmees.sort()).toEqual([ids[1], ids[2]].sort());
+    expect(m.publicationsHorsAngle(p.id).size).toBe(0); for (const x of ids) expect(envoi(x)).not.toThrow();
+    expect(ids.map((x) => { const e = etat(x); return [e.status, e.caption, e.scheduled_at, e.error]; })).toEqual(avant.map((e) => ["approved", e.caption, e.scheduled_at, null]));
+    // L'angle de départ reste dans l'historique, avec la nouvelle relecture à côté.
+    const angles = all<{ a: string }>("SELECT v.angle_id a FROM marketing_strategy_reviews r JOIN marketing_strategy_versions v ON v.id=r.strategy_id WHERE r.content_id=?", ids[0]).map((x) => x.a);
+    expect(new Set(angles)).toEqual(new Set(["usage", "expression"]));
+  });
   it("la publication d'un autre projet ne se touche pas", async () => {
     const a = await projet(), b = await projet(), { ids: [x] } = fr(() => s.creerSoiMeme(a.p, a.u.id, saisie(a.p)));
     expect(() => fr(() => s.marquerPubliee(b.p, x))).toThrow(); expect(() => fr(() => s.retirerPublication(b.p, x))).toThrow();
