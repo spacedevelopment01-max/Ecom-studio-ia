@@ -32,13 +32,13 @@ export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServi
   { id: "atelier", group: "creer", purpose: ["L'atelier : votre vrai produit dans de belles images et des vidéos qui vendent, avec SINA, le prix sur chaque bouton.", "The workshop: your real product in beautiful images and videos that sell, with SINA, the price on every button."] },
   { id: "images", group: "creer", purpose: ["Votre banque d'images, sans texte : vos photos, photos libres et images créées.", "Your image bank, no text: your photos, royalty-free photos and created images."] },
   { id: "videos", group: "creer", purpose: ["Votre banque de vidéos, sans texte : vos plans, plans libres et plans créés.", "Your video bank, no text: your clips, royalty-free clips and created clips."] },
-  { id: "publications", group: "diffuser", purpose: ["Stratégie, création, calendrier et validation de vos publications : rien ne part sans votre accord.", "Strategy, creation, calendar and approval of your posts: nothing goes out without your approval."] },
-  { id: "calendrier", group: "diffuser", within: "publications", purpose: ["Quand chaque publication part, jour par jour.", "When each post goes out, day by day."] },
+  { id: "publications", group: "diffuser", purpose: ["Écrire, relire et publier d'un geste. Rien ne part sans vous.", "Write, review and post in one tap. Nothing goes out without you."] },
+  { id: "calendrier", group: "diffuser", within: "publications", purpose: ["Vos publications, jour par jour.", "Your posts, day by day."] },
   { id: "publicites", group: "diffuser", purpose: ["Vos publicités image et vidéo et vos campagnes, séparées des publications organiques.", "Your image and video ads and campaigns, kept apart from organic posts."] },
   { id: "blog", group: "diffuser", purpose: ["Des articles pour être trouvé sur Google.", "Articles to be found on Google."] },
   { id: "prompts", group: "avance", purpose: ["Les consignes envoyées à l'IA, pour les utilisateurs avertis.", "The instructions sent to the AI, for advanced users."] },
   { id: "fichiers", group: "avance", purpose: ["Tous les fichiers du projet, rangés par dossier.", "All the project files, sorted into folders."] },
-  { id: "connexions", group: "avance", purpose: ["Relier vos comptes (Shopify, réseaux sociaux…).", "Link your accounts (Shopify, social networks…)."] },
+  { id: "connexions", group: "avance", purpose: ["Relier votre boutique Shopify, WooCommerce ou PrestaShop.", "Link your Shopify, WooCommerce or PrestaShop store."] },
 ];
 
 export const space = (id: string) => SPACES.find((s) => s.id === id);

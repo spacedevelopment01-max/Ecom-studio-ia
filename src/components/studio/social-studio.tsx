@@ -19,7 +19,12 @@ import { useBudgetPct } from "../billing-client";
 import { useProject } from "./project-context";
 import { AssetThumb, JobProgress, MediaPicker, useActive, type AssetView } from "./common";
 import { AiWait } from "../wait-time";
-import { AutopilotPanel, SocialOverview } from "./social-autopilot";
+import { AutopilotPanel } from "./social-autopilot";
+import { CalendarPanel } from "./social-calendrier";
+import { PostsPanel, SocialOverview, StatsPanel } from "./social-suivi";
+import { SoiMemePanel } from "./social-soi-meme";
+import { PublierSoiMeme } from "./publier-soi-meme";
+import { Dot, estRelie, etatDe, FORMATS, NET, useRelecture } from "./publications-commun";
 import { VisualChoice } from "./visual-choice";
 import { BatchVisuals, CreateOnePanel } from "./social-create";
 import { EditedVideos } from "./video-gallery";
@@ -32,7 +37,7 @@ export type PostV = {
   editorial?:Editorial|null;
   id: string; network: string; format: string; status: string; scheduledAt: number | null; timezone: string; title: string; caption: string; hashtags: string; link: string | null;
   media: AssetView[]; connectionId: string | null; connectionName: string | null; planId: string | null; error: string | null; remoteUrl: string | null; publishedAt: number | null;
-  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string;
+  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string; codes?: string[]; produits?: { key: string; name: string }[]; parLeClient?: boolean;
 };
 type Pillar = { id: string; title: string; objective: string; share: number; idea: string; formats: string[] };
 import type { SubjectView } from "./subject-picker";
@@ -54,41 +59,11 @@ export type Data = {
   limits: { perDay: number; calendarDays: number } | null;
 };
 
-const NET: Record<string, { label: string; color: string }> = {
-  instagram: { label: "Instagram", color: "#E1306C" },
-  facebook: { label: "Facebook", color: "#1877F2" },
-  tiktok: { label: "TikTok", color: "#111111" },
-  youtube: { label: "YouTube", color: "#FF0000" },
-  pinterest: { label: "Pinterest", color: "#E60023" },
-  linkedin: { label: "LinkedIn", color: "#0A66C2" },
-};
-const STATUS: Record<string, [string, string, "neutral" | "info" | "warn" | "ok" | "bad" | "ink" | "signal"]> = {
-  planned: ["Idée", "Idea", "neutral"],
-  draft: ["Brouillon IA", "AI draft", "neutral"],
-  generating: ["En attente de génération", "Awaiting generation", "info"],
-  review: ["En attente de validation", "Awaiting approval", "warn"],
-  incomplete: ["À compléter", "To complete", "warn"],
-  approved: ["Approuvée", "Approved", "signal"],
-  scheduled: ["Programmée", "Scheduled", "ok"],
-  paused: ["En pause", "Paused", "neutral"],
-  publishing: ["En publication", "Publishing", "info"],
-  published: ["Publiée", "Published", "ink"],
-  failed: ["Échec", "Failed", "bad"],
-  uncertain: ["À vérifier", "To verify", "bad"],
-  cancelled: ["Annulée", "Cancelled", "neutral"],
-};
-/** Statut affiché : « À compléter » quand une information manque (jamais présenté comme prêt). */
-const stKey = (p: Pick<PostV, "status" | "blocking">) => (["planned", "draft", "review"].includes(p.status) && p.blocking.some((b) => /compléter|to complete/i.test(b)) ? "incomplete" : p.status);
-const LEVEL: Record<string, [string, string, "ok" | "info" | "warn" | "neutral"]> = {
-  connected: ["CONNECTÉ", "CONNECTED", "ok"],
-  ready_to_connect: ["PRÊT À CONNECTER", "READY TO CONNECT", "info"],
-  export: ["EXPORT", "EXPORT", "warn"],
-  unavailable: ["NON DISPONIBLE", "UNAVAILABLE", "neutral"],
-};
 const SECTIONS = [
   ["vue", "Vue d'ensemble", "Overview", Gauge, "piloter"],
   ["pilote", "Ma communication automatique", "My automatic communication", Bot, "piloter"],
   ["strategie", "Stratégie", "Strategy", Target, "piloter"],
+  ["soi", "Écrire ma publication", "Write my post", Pencil, "creer"],
   ["image", "Publication image", "Image post", ImageIcon, "creer"],
   ["video", "Publication vidéo", "Video post", Clapperboard, "creer"],
   ["planifier", "Planifier plusieurs publications", "Plan several posts", CalendarPlus, "creer"],
@@ -103,7 +78,6 @@ const SECTION_GROUPS = [
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
-const Dot = ({ n }: { n: string }) => <span className="inline-block size-2.5 shrink-0 rounded-full" style={{ background: NET[n]?.color ?? "#999" }} aria-hidden />;
 
 export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) {
   const { id } = useProject();
@@ -121,21 +95,33 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
+  // La période ne fait que s'élargir : regarder un autre mois ne change pas les comptes ni la liste.
   const [range, setRange] = useState(() => ({ from: Date.now() - 40 * 86_400_000, to: Date.now() + 120 * 86_400_000 }));
+  const elargir = useCallback((r: { from: number; to: number }) => setRange((x) => (r.from >= x.from && r.to <= x.to ? x : { from: Math.min(x.from, r.from), to: Math.max(x.to, r.to) })), []);
   const { data, reload, error } = useApi<Data>(`/api/projects/${id}/social/v2?from=${range.from}&to=${range.to}`);
   const [open, setOpen] = useState<string | null>(null);
-  if (error && !data) return <Empty title={t("Réseaux sociaux indisponibles", "Social unavailable")}>{error}</Empty>;
+  const [publier, setPublier] = useState<string | null>(null);
+  const [jour, setJour] = useState<string | undefined>();
+  const [retour, setRetour] = useState<{ n: number; texte: string; annuler: () => Promise<void> } | null>(null);
+  const toast = useToast();
+  useRelecture(() => void reload(), /social|\/posts|partout|\/products|calendrier|content/);
+  // Liens venus d'ailleurs : une publication à ouvrir, une photo choisie dans les fichiers.
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search), o = u.get("ouvrir"), m = u.get("photo");
+    if (o) setOpen(o);
+    if (m) { setPhoto(m); setSection("soi"); }
+    if (o || m) history.replaceState(null, "", window.location.pathname + (m ? "#soi" : window.location.hash));
+  }, []);
+  const { data: photoVue } = useApi<{ asset: AssetView }>(photo ? `/api/files/${photo}?info=1` : null);
+  useEffect(() => { if (!retour) return; const h = setTimeout(() => setRetour((x) => (x?.n === retour.n ? null : x)), 9000); return () => clearTimeout(h); }, [retour?.n]);
+  if (error && !data) return <Empty title={t("Vos publications ne se sont pas chargées", "Your posts didn't load")} action={<Button onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button>}>{error}</Empty>;
   if (!data) return <div className="grid place-items-center py-24 text-muted"><Spinner className="size-6" /></div>;
-  const c = data.stats.counts;
-  const review = (c.review ?? 0) + (c.planned ?? 0);
-  const chips: [string, number, string][] = [
-    [t("À valider", "To review"), (c.review ?? 0) + (c.planned ?? 0), "warn"],
-    [t("Approuvées", "Approved"), c.approved ?? 0, "signal"],
-    [t("Programmées", "Scheduled"), c.scheduled ?? 0, "ok"],
-    [t("Publiées", "Published"), c.published ?? 0, "ink"],
-    [t("Échecs", "Failed"), c.failed ?? 0, "bad"],
-    [t("À vérifier", "To verify"), c.uncertain ?? 0, "bad"],
-  ];
+  const relie = estRelie(data.accounts);
+  const etats = data.posts.map((p) => etatDe(p, relie).cle);
+  const aFaire = etats.filter((x) => ["relire", "corriger", "completer", "brouillon", "idee", "echec", "verifier", "publier"].includes(x)).length;
+  const proposerRetour = (texte: string, annuler: () => Promise<void>) => setRetour({ n: Date.now(), texte, annuler });
+  const nouvelle = (j?: string) => { setJour(j); go("soi"); };
   const go = (x: Section) => {
     setSection(x);
     try {
@@ -145,10 +131,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
   return (
     <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-5 lg:grid-cols-[240px_minmax(0,1fr)]" data-social-studio>
       <aside className="min-w-0 lg:sticky lg:top-24 lg:h-max" data-social-subnav>
-        <Card className="p-3">
-          <div className="flex flex-wrap gap-1.5 px-1 pb-3">
-            {chips.filter(([, n]) => n > 0).map(([label, n, tone]) => <Badge key={label} tone={tone as never}>{label} : {n}</Badge>)}
-          </div>
+        <Card className="border-0 bg-transparent p-0 lg:border lg:bg-card lg:p-3">
           {/* Téléphone : liste déroulante ; ordinateur : sous-menu vertical par groupe. */}
           <Select aria-label={t("Rubrique", "Section")} value={section} onChange={(e) => go(e.target.value as Section)} className="lg:hidden">
             {SECTION_GROUPS.map(([g, gfr, gen]) => (
@@ -160,12 +143,12 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
           <nav className="hidden lg:block" aria-label={t("Rubriques des publications", "Post sections")}>
             {SECTION_GROUPS.map(([g, gfr, gen]) => (
               <div key={g} className="mb-2 last:mb-0">
-                <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-[.16em] text-muted">{t(gfr, gen)}</p>
+                <p className="mb-1 px-2 text-xs font-medium text-muted">{t(gfr, gen)}</p>
                 {SECTIONS.filter((x) => x[4] === g).map(([key, frl, enl, Icon]) => (
                   <button key={key} type="button" data-section={key} aria-current={section === key ? "page" : undefined} onClick={() => go(key)} className={cx("mb-0.5 flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition", section === key ? "bg-ink text-paper" : "text-ink-2 hover:bg-paper-2 hover:text-ink")}>
                     <Icon className="size-4 shrink-0" aria-hidden />
                     <span className="flex-1">{t(frl, enl)}</span>
-                    {key === "publications" && review > 0 && <span className={cx("grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold", section === key ? "bg-paper text-ink" : "bg-signal text-signal-ink")}>{review}</span>}
+                    {key === "publications" && aFaire > 0 && <span className={cx("grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold", section === key ? "bg-paper text-ink" : "bg-signal text-signal-ink")}>{aFaire}</span>}
                   </button>
                 ))}
               </div>
@@ -175,7 +158,8 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
       </aside>
       <div className="grid min-w-0 grid-cols-1 content-start gap-5">
         <CopyFailureHistory/>
-        {section === "vue" && <SocialOverview counts={data.stats.counts} posts={data.posts} statsNote={data.stats.note} hasMetrics={data.stats.byPlatform.some((b) => Object.values(b.metrics).some((m) => m.value != null))} onGo={(s: string) => go((s === "creer" ? "planifier" : s) as Section)} />}
+        {section === "vue" && <SocialOverview data={data} onOpen={setOpen} onPublier={setPublier} onGo={(x) => go(x as Section)} />}
+        {section === "soi" && <SoiMemePanel key={jour ?? "soi"} data={data} jour={jour} preparer={photoVue?.asset ?? null} reload={reload} onCree={(ids, tout) => { setPhoto(null); if (tout) setPublier(ids[0]); go(tout ? "publications" : "calendrier"); }} />}
         {section === "pilote" && <AutopilotPanel onChanged={reload} />}
         {section === "strategie" && <StrategyPanel data={data} />}
         {section === "image" && (
@@ -193,11 +177,13 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
           </>
         )}
         {section === "planifier" && <CreatePanel data={data} onDone={() => (reload(), go("calendrier"))} onGo={go} reload={reload} />}
-        {section === "calendrier" && <CalendarPanel data={data} reload={reload} onOpen={setOpen} onRange={setRange} />}
-        {section === "publications" && <PostsPanel data={data} reload={reload} onOpen={setOpen} />}
-        {section === "stats" && <StatsPanel data={data} />}
+        {section === "calendrier" && <CalendarPanel data={data} reload={reload} onOpen={setOpen} onPublier={setPublier} onRange={elargir} onNouvelle={nouvelle} onPlanifier={() => go("planifier")} onRetour={proposerRetour}><ModifierEnUnePhrase reload={reload} /></CalendarPanel>}
+        {section === "publications" && <PostsPanel data={data} reload={reload} onOpen={setOpen} onPublier={setPublier} onGo={(x) => go(x as Section)} />}
+        {section === "stats" && <StatsPanel data={data} onGo={(x) => go(x as Section)} />}
       </div>
-      {open && <PostEditorV2 postId={open} data={data} onClose={() => setOpen(null)} onChanged={reload} />}
+      {open && <PostEditorV2 key={open} postId={open} data={data} onClose={() => setOpen(null)} onChanged={reload} onOuvrir={setOpen} onPublier={(x) => { setOpen(null); setPublier(x); }} onRetire={(x) => proposerRetour(t("Publication supprimée.", "Post deleted."), async () => { await api(`/api/projects/${id}/social/v2/posts/${x}`, { body: { action: "remettre" } }); })} />}
+      {publier && <PublierSoiMeme key={publier} postId={publier} onClose={() => setPublier(null)} onChanged={reload} onModifier={() => { setOpen(publier); setPublier(null); }} />}
+      {retour && <div role="status" className="fixed inset-x-4 bottom-24 z-[85] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft lg:bottom-8" data-retour><span className="min-w-0 flex-1">{retour.texte}</span><button type="button" className="min-h-11 rounded-xl px-3 font-semibold underline underline-offset-4" onClick={async () => { const r = retour; setRetour(null); try { await r.annuler(); await reload(); } catch (e) { toast("bad", (e as Error).message); } }}>{t("Annuler", "Undo")}</button><button type="button" onClick={() => setRetour(null)} className="grid size-11 place-items-center" aria-label={t("Fermer", "Close")}><X className="size-4" /></button></div>}
     </div>
   );
 }
@@ -338,12 +324,14 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
   const t = useT();
   const toast = useToast();
   const tomorrow = format(addDays(new Date(), 1), "yyyy-MM-dd");
-  const [f, setF] = useState({ startDate: tomorrow, endDate: format(addDays(new Date(), 30), "yyyy-MM-dd"), perDay: Math.min(2, data.limits?.perDay ?? 1), weekdays: [0, 1, 2, 3, 4, 5, 6], slots: ["11:30", "18:30", "08:30", "13:00", "21:00"], timezone: data.timezone || "Europe/Paris", exclude: "", distribution: "rotate" as "rotate" | "all", priority: [] as string[], mix: { image: 40, carousel: 20, video: 30, text: 10 } });
+  const [f, setF] = useState({ startDate: tomorrow, endDate: format(addDays(new Date(), Math.min(30, data.limits?.calendarDays ?? 7)), "yyyy-MM-dd"), perDay: Math.min(1, data.limits?.perDay ?? 1), weekdays: [0, 1, 2, 3, 4, 5, 6], slots: ["11:30", "18:30", "08:30", "13:00", "21:00"], timezone: data.timezone || "Europe/Paris", exclude: [] as string[], distribution: "rotate" as "rotate" | "all", priority: [] as string[], mix: { image: 40, carousel: 20, video: 30, text: 10 } });
   const [nets, setNets] = useState<Record<string, { on: boolean; account: string }>>(() => Object.fromEntries(["instagram", "facebook", "tiktok", "youtube", "pinterest", "linkedin"].map((n) => [n, { on: n === "instagram" || n === "facebook", account: data.accounts.find((a) => a.provider === n && a.status === "active")?.id ?? "" }])));
   const [ask, setAsk] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ created: number; warnings: string[]; notes?: string[] } | null>(null);
-  const days = Math.max(1, Math.round((Date.parse(f.endDate) - Date.parse(f.startDate)) / 86_400_000) + 1);
+  const { lang } = useLang();
+  // Le nombre annoncé suit les jours vraiment gardés : ni les jours décochés, ni les congés.
+  const days = useMemo(() => { let n = 0; const fin = Date.parse(`${f.endDate}T12:00:00Z`); for (let d = Date.parse(`${f.startDate}T12:00:00Z`), k = 0; d <= fin && k < 400; d += 86_400_000, k++) { const x = new Date(d); if (f.weekdays.includes(x.getUTCDay()) && !f.exclude.includes(x.toISOString().slice(0, 10))) n++; } return n; }, [f.startDate, f.endDate, f.weekdays, f.exclude]);
   // Attente en cours (libellé et clé de mesure du temps) ; production payante : tâche de fond suivie ci-dessous.
   const [what, setWhat] = useState<{ key: string; label: string; ms: number } | null>(null);
   const jobs = useActive(["social.v2"]);
@@ -362,9 +350,9 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
   const plan = () => run(async () => {
     const platforms = Object.entries(nets).filter(([, v]) => v.on).map(([platform, v]) => ({ platform, connectionId: v.account || null }));
     if (!platforms.length) throw new Error(t("Choisissez au moins un réseau.", "Choose at least one network."));
-    const r = await api<{ created: number; warnings: string[] }>(`/api/projects/${id}/social/v2`, { body: { action: "plan", angleId, request: { angleId, startDate: f.startDate, endDate: f.endDate, perDay: f.perDay, weekdays: f.weekdays, slots: f.slots.slice(0, f.perDay), timezone: f.timezone, platforms, distribution: f.distribution, priority: f.priority, formatMix: f.mix, structure: "weekly", exclude: f.exclude.split(/[\s,;]+/).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)) } } });
+    const r = await api<{ created: number; warnings: string[] }>(`/api/projects/${id}/social/v2`, { body: { action: "plan", angleId, request: { angleId, startDate: f.startDate, endDate: f.endDate, perDay: f.perDay, weekdays: f.weekdays, slots: f.slots.slice(0, f.perDay), timezone: f.timezone, platforms, distribution: f.distribution, priority: f.priority, formatMix: f.mix, structure: "weekly", exclude: f.exclude } } });
     setResult(r);
-    toast("ok", t(`${r.created} publications planifiées (textes proposés, aucun média payant).`, `${r.created} posts planned (proposed copy, no paid media).`));
+    toast("ok", t(`${r.created} publications planifiées, à relire dans le calendrier.`, `${r.created} posts planned, to review in the calendar.`));
     reload();
   }, { key: "social-plan", label: t("Préparation du calendrier de publications…", "Preparing the posting calendar…"), ms: 20000 });
   const fromAsk = () => run(async () => {
@@ -395,14 +383,13 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
       </Card>
       <Card className="grid gap-4 p-5 sm:p-7">
         <h3 className="font-display text-xl font-semibold">{t("1. Planifier", "1. Plan")} <span className="text-sm font-normal text-muted">{t("— calendrier, thèmes, formats et textes proposés : gratuit", "— calendar, themes, formats and proposed copy: free")}</span></h3>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Début", "Start")} htmlFor="s-start"><Input id="s-start" type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></Field>
           <Field label={t("Fin", "End")} htmlFor="s-end"><Input id="s-end" type="date" value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>
-          <Field label={t("Fuseau horaire", "Time zone")} htmlFor="s-tz"><Input id="s-tz" value={f.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })} /></Field>
         </div>
         <Field label={t("Publications par jour", "Posts per day")} htmlFor="s-per">
           <div className="flex gap-1.5" id="s-per">
-            {[1, 2, 3, 4, 5].map((n) => { const over = !!data.limits && n > data.limits.perDay; return <button key={n} type="button" data-per-day={n} disabled={over} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined} onClick={() => setF({ ...f, perDay: n })} className={cx("h-10 flex-1 rounded-xl border text-sm", f.perDay === n ? "border-ink bg-ink text-paper" : "border-line", over && "cursor-not-allowed opacity-40")}>{n}</button>; })}
+            {Array.from({ length: Math.max(3, data.limits?.perDay ?? 1) }, (_, i) => i + 1).map((n) => { const over = !!data.limits && n > data.limits.perDay; return <button key={n} type="button" data-per-day={n} disabled={over} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined} onClick={() => setF({ ...f, perDay: n })} className={cx("h-10 flex-1 rounded-xl border text-sm", f.perDay === n ? "border-ink bg-ink text-paper" : "border-line", over && "cursor-not-allowed opacity-40")}>{n}</button>; })}
           </div>
         </Field>
         <Field label={t("Horaires", "Times")} htmlFor="s-slot0">
@@ -413,19 +400,19 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
             {[1, 2, 3, 4, 5, 6, 0].map((d) => <button key={d} type="button" onClick={() => toggleDay(d)} className={cx("h-9 rounded-xl border px-3 text-sm", f.weekdays.includes(d) ? "border-ink bg-ink text-paper" : "border-line text-muted")}>{t(["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"][d], ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d])}</button>)}
           </div>
         </Field>
-        <Field label={t("Jours exclus (AAAA-MM-JJ, séparés par des virgules)", "Excluded days (YYYY-MM-DD, comma-separated)")} htmlFor="s-ex"><Input id="s-ex" value={f.exclude} onChange={(e) => setF({ ...f, exclude: e.target.value })} placeholder="2026-12-25" /></Field>
+        <Field label={t("Jours sans publication (congés, fermeture)", "Days without posts (holidays, closure)")} htmlFor="s-ex">
+          <div className="flex flex-wrap items-center gap-2">{f.exclude.map((d) => <button key={d} type="button" onClick={() => setF({ ...f, exclude: f.exclude.filter((x) => x !== d) })} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-paper-2 px-4 text-sm" aria-label={t(`Remettre le ${d}`, `Put ${d} back`)}>{format(new Date(`${d}T12:00:00`), "d MMM", { locale: lang === "en" ? enUS : fr })}<X className="size-3.5" aria-hidden /></button>)}<Input id="s-ex" type="date" min={f.startDate} max={f.endDate} value="" onChange={(e) => { const d = e.target.value; if (d && !f.exclude.includes(d)) setF({ ...f, exclude: [...f.exclude, d].sort() }); }} className="w-auto" /></div>
+        </Field>
         <div>
           <p className="mb-1.5 text-sm font-medium">{t("Réseaux", "Networks")}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {data.platforms.map((pl) => {
               const v = nets[pl.id];
               const accts = data.accounts.filter((a) => a.provider === pl.id);
-              const lvl = accts.some((a) => a.status === "active") ? "connected" : pl.level;
               return (
                 <label key={pl.id} className={cx("flex flex-wrap items-center gap-2 rounded-2xl border p-3", v.on ? "border-ink" : "border-line")}>
                   <input type="checkbox" checked={v.on} onChange={(e) => setNets({ ...nets, [pl.id]: { ...v, on: e.target.checked } })} data-platform={pl.id} />
                   <Dot n={pl.id} /> <span className="font-medium">{pl.label}</span>
-                  <Badge tone={LEVEL[lvl][2]}>{t(LEVEL[lvl][0], LEVEL[lvl][1])}</Badge>
                   {accts.length > 0 && <Select value={v.account} onChange={(e) => setNets({ ...nets, [pl.id]: { ...v, account: e.target.value } })} className="h-8 w-full text-xs"><option value="">{t("Aucun compte", "No account")}</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>}
                 </label>
               );
@@ -449,7 +436,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
           <div className="flex flex-wrap gap-1.5">{data.strategy.pillars.map((p) => <button key={p.id} type="button" onClick={() => setF({ ...f, priority: f.priority.includes(p.id) ? f.priority.filter((x) => x !== p.id) : [...f.priority, p.id] })} className={cx("rounded-full border px-3 py-1.5 text-sm", f.priority.includes(p.id) ? "border-signal bg-signal-soft text-signal" : "border-line")}>{p.title}</button>)}</div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="signal" icon={<CalendarDays className="size-4" />} loading={busy} onClick={plan} data-action="plan">{t(`Planifier ${days * f.perDay} publications (gratuit)`, `Plan ${days * f.perDay} posts (free)`)}</Button>
+          <Button variant="signal" icon={<CalendarDays className="size-4" />} loading={busy} disabled={!days} onClick={plan} data-action="plan">{!days ? t("Aucun jour choisi", "No day chosen") : t(`Planifier ${days * f.perDay} publication${days * f.perDay > 1 ? "s" : ""} (gratuit)`, `Plan ${days * f.perDay} post${days * f.perDay > 1 ? "s" : ""} (free)`)}</Button>
         </div>
         {result && (
           <div className="rounded-2xl bg-paper-2 p-3 text-sm">
@@ -465,113 +452,16 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
   );
 }
 
-// ------------------------------------------------------------------ calendrier
+// ------------------------------------------------------------------ calendrier : la demande en une phrase
 
-type View = "month" | "week" | "day" | "list";
-
-/** Couleur de statut (bord gauche de la carte, pastille, légende). */
-const STATUS_COLOR: Record<string, string> = { planned: "bg-line", draft: "bg-line", generating: "bg-info", review: "bg-warn", approved: "bg-signal", scheduled: "bg-ok", paused: "bg-line", publishing: "bg-info", published: "bg-ink", failed: "bg-bad", uncertain: "bg-bad", cancelled: "bg-line" };
-const LOCKED = ["publishing", "published", "uncertain"];
-
-/** Avatar du réseau (pastille de couleur avec son initiale). */
-const NetAvatar = ({ n }: { n: string }) => (
-  <span className="grid size-5 shrink-0 place-items-center rounded-full text-[9px] font-bold text-white ring-2 ring-card" style={{ background: NET[n]?.color ?? "#999" }} title={NET[n]?.label ?? n} aria-label={NET[n]?.label ?? n}>
-    {(NET[n]?.label ?? n).slice(0, 1)}
-  </span>
-);
-
-/**
- * Carte d'une publication dans le calendrier (comme les outils de planification du marché) : heure, réseau, statut en
- * couleur, thème, début du texte, VIGNETTE du visuel et actions rapides (modifier, dupliquer, supprimer).
- * Glisser-déposer sur un autre jour pour la déplacer (ordinateur).
- */
-function CalCard({ p, tz, onOpen, onAction, row = false }: { p: PostV; tz: string; onOpen: (id: string) => void; onAction: (id: string, a: "duplicate" | "delete") => void; row?: boolean }) {
-  const t = useT();
-  const st = STATUS[stKey(p)];
-  const media = p.media[0];
-  const video = media?.kind === "video" || /reel|video|story/i.test(p.format);
-  const locked = LOCKED.includes(p.status);
-  const thumb = (
-    <button type="button" onClick={() => onOpen(p.id)} className={cx("relative block shrink-0 overflow-hidden rounded-lg bg-paper-2", row ? "size-20" : "aspect-[4/3] w-full")} aria-label={t("Ouvrir la publication", "Open the post")}>
-      {media ? <AssetThumb a={media} className="size-full object-cover" /> : <span className="grid size-full place-items-center text-muted"><Type className="size-5" aria-hidden /><span className="sr-only">{t("Texte seul", "Text only")}</span></span>}
-      {video && <span className="absolute left-1.5 top-1.5 grid size-5 place-items-center rounded-md bg-black/55 text-white"><Play className="size-3" aria-hidden /></span>}
-    </button>
-  );
-  return (
-    <div draggable={!locked && !row} onDragStart={(e) => e.dataTransfer.setData("text/post", p.id)} {...(row ? { "data-agenda-post": p.id } : { "data-post": p.id })} className={cx("group relative min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm transition hover:shadow-md", p.blocking.length > 0 ? "border-warn" : "border-line", row && "flex gap-3 p-2")}>
-      <span className={cx("absolute inset-y-0 left-0 w-1", STATUS_COLOR[p.status] ?? "bg-line")} aria-hidden />
-      {p.marketingStrategy&&<span className="block px-2 py-1 text-[11px]" data-post-angle={p.marketingStrategy.angleId}>{t("Angle", "Angle")} : {({usage:t("Usage concret","Concrete use"),reassurance:t("Choix éclairé","Informed choice"),expression:t("Expression personnelle","Personal expression"),discovery:t("Découverte","Discovery"),generalist:t("Présenter l’ensemble de votre offre","Present your entire offer"),sur:t("L'angle sûr","The safe angle"),emotion:t("L'angle d'émotion","The emotional angle"),audacieux:t("L'angle audacieux","The bold angle"),"strategie-1":t("Stratégie 1","Strategy 1"),"strategie-2":t("Stratégie 2","Strategy 2"),"strategie-3":t("Stratégie 3","Strategy 3")})[p.marketingStrategy.angleId]}</span>}
-      {row && thumb}
-      <div className={cx("min-w-0", row ? "flex-1" : "grid gap-1.5 p-2 pl-2.5")}>
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-semibold tabular-nums">{p.scheduledAt ? formatInTimeZone(p.scheduledAt, tz, "HH:mm") : "—"}</span>
-          <span className="flex-1" />
-          <NetAvatar n={p.network} />
-        </div>
-        <div className="flex min-w-0 flex-wrap gap-1">
-          <span className={cx("inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium", { warn: "bg-warn-soft text-warn", ok: "bg-ok-soft text-ok", bad: "bg-bad-soft text-bad", info: "bg-info-soft text-info", signal: "bg-signal-soft text-signal", ink: "bg-ink text-paper", neutral: "bg-paper-2 text-muted" }[st?.[2] ?? "neutral"])}>
-            <span className={cx("size-1.5 rounded-full", STATUS_COLOR[p.status] ?? "bg-line")} aria-hidden />{t(st?.[0] ?? p.status, st?.[1] ?? p.status)}
-          </span>
-          {p.pillar && <span className="truncate rounded-full bg-paper-2 px-1.5 py-0.5 text-[10px] text-muted">{p.pillar}</span>}
-        </div>
-        <button type="button" onClick={() => onOpen(p.id)} className="line-clamp-2 text-left text-[11px] leading-snug text-muted hover:text-ink">{p.title || p.caption.slice(0, 90) || t("Sans texte", "No copy")}</button>
-        {!row && thumb}
-        <div className="flex items-center gap-0.5 text-muted">
-          <button type="button" onClick={() => onOpen(p.id)} className="grid size-7 place-items-center rounded-md hover:bg-paper-2 hover:text-ink" aria-label={t("Modifier", "Edit")} title={t("Modifier", "Edit")}><Pencil className="size-3.5" /></button>
-          <button type="button" onClick={() => onAction(p.id, "duplicate")} className="grid size-7 place-items-center rounded-md hover:bg-paper-2 hover:text-ink" aria-label={t("Dupliquer", "Duplicate")} title={t("Dupliquer", "Duplicate")}><Copy className="size-3.5" /></button>
-          {!locked && <button type="button" onClick={() => onAction(p.id, "delete")} className="grid size-7 place-items-center rounded-md hover:bg-bad-soft hover:text-bad" aria-label={t("Supprimer", "Delete")} title={t("Supprimer", "Delete")}><Trash2 className="size-3.5" /></button>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function CalendarPanel({ data, reload, onOpen, onRange }: { data: Data; reload: () => void; onOpen: (id: string) => void; onRange: (r: { from: number; to: number }) => void }) {
+function ModifierEnUnePhrase({ reload }: { reload: () => void }) {
   const { id } = useProject();
   const t = useT();
-  const { lang } = useLang();
   const toast = useToast();
-  const tz = data.timezone || "Europe/Paris";
-  const [view, setView] = useState<View>("month");
-  const [cursor, setCursor] = useState(() => new Date());
-  const [net, setNet] = useState<string>("all");
-  const posts = useMemo(() => (net === "all" ? data.posts : data.posts.filter((p) => p.network === net)), [data.posts, net]);
   const [chat, setChat] = useState("");
   // Aperçu à confirmer (suppression, autre modification, ou coût IA en % du budget) et dernière réponse affichée.
   const [pending, setPending] = useState<{ text: string; kind: "delete" | "change" | "ai"; summary: string; pct: number | null } | null>(null);
   const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null);
-  const locale = lang === "en" ? enUS : fr;
-  const ymd = (ms: number) => formatInTimeZone(ms, tz, "yyyy-MM-dd");
-  const byDay = useMemo(() => {
-    const m = new Map<string, PostV[]>();
-    for (const p of posts) if (p.scheduledAt) m.set(ymd(p.scheduledAt), [...(m.get(ymd(p.scheduledAt)) ?? []), p]);
-    for (const list of m.values()) list.sort((a, b) => (a.scheduledAt ?? 0) - (b.scheduledAt ?? 0));
-    return m;
-  }, [posts, tz]);
-  const days = useMemo(() => {
-    if (view === "day") return [cursor];
-    const start = view === "week" ? startOfWeek(cursor, { weekStartsOn: 1 }) : startOfWeek(startOfMonth(cursor), { weekStartsOn: 1 });
-    const end = view === "week" ? endOfWeek(cursor, { weekStartsOn: 1 }) : endOfWeek(endOfMonth(cursor), { weekStartsOn: 1 });
-    const out: Date[] = [];
-    for (let d = start; d <= end; d = addDays(d, 1)) out.push(d);
-    return out;
-  }, [view, cursor]);
-  useEffect(() => {
-    onRange({ from: addDays(days[0], -1).getTime(), to: addDays(days[days.length - 1], 2).getTime() + (view === "list" ? 90 * 86_400_000 : 0) });
-  }, [days[0]?.getTime(), days.length, view]);
-  const move = async (postId: string, day: string) => {
-    const p = data.posts.find((x) => x.id === postId);
-    if (!p?.scheduledAt) return;
-    const time = formatInTimeZone(p.scheduledAt, tz, "HH:mm");
-    try {
-      await api(`/api/projects/${id}/social/v2/posts/${postId}`, { method: "PATCH", body: { scheduledAt: fromZonedTime(`${day}T${time}:00`, tz).getTime() } });
-      toast("ok", t("Publication déplacée.", "Post moved."));
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
-  };
-  const step = (dir: 1 | -1) => setCursor((c) => (view === "month" ? addMonths(c, dir) : addDays(c, dir * (view === "week" ? 7 : 1))));
   const [sending, setSending] = useState(false);
   const send = async (confirm = false) => {
     const text = confirm && pending ? pending.text : chat;
@@ -597,94 +487,7 @@ function CalendarPanel({ data, reload, onOpen, onRange }: { data: Data; reload: 
       setSending(false);
     }
   };
-  const latest = data.plans.find((p) => p.engine === "v2");
-  const quick = async (postId: string, a: "duplicate" | "delete") => {
-    if (a === "delete" && !window.confirm(t("Supprimer cette publication ?", "Delete this post?"))) return;
-    try {
-      await api(`/api/projects/${id}/social/v2/posts/${postId}`, { body: { action: a } });
-      toast("ok", a === "delete" ? t("Publication supprimée.", "Post deleted.") : t("Publication dupliquée.", "Post duplicated."));
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
-  };
-  const todayKey = format(new Date(), "yyyy-MM-dd");
-  const perCell = view === "month" ? 2 : 20;
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4" data-social-calendar>
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={() => step(-1)} className="grid size-9 place-items-center rounded-xl border border-line" aria-label={t("Précédent", "Previous")}><ChevronLeft className="size-4" /></button>
-          <button type="button" onClick={() => setCursor(new Date())} className="h-9 rounded-xl border border-line px-3 text-sm">{t("Aujourd'hui", "Today")}</button>
-          <button type="button" onClick={() => step(1)} className="grid size-9 place-items-center rounded-xl border border-line" aria-label={t("Suivant", "Next")}><ChevronRight className="size-4" /></button>
-          <span className="ml-2 font-display text-lg font-semibold capitalize">{format(cursor, view === "day" ? "EEEE d MMMM yyyy" : "MMMM yyyy", { locale })}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <select value={net} onChange={(e) => setNet(e.target.value)} data-net-filter aria-label={t("Réseau", "Network")} className="h-9 rounded-xl border border-line bg-card px-2 text-sm">
-            <option value="all">{t("Tous les réseaux", "All networks")}</option>
-            {[...new Set(data.posts.map((p) => p.network))].map((n) => <option key={n} value={n}>{NET[n]?.label ?? n}</option>)}
-          </select>
-          {(["month", "week", "day", "list"] as View[]).map((v) => <button key={v} type="button" data-view={v} onClick={() => setView(v)} className={cx("h-9 rounded-xl px-3 text-sm", view === v ? "bg-ink text-paper" : "border border-line")}>{t({ month: "Mois", week: "Semaine", day: "Jour", list: "Liste" }[v], { month: "Month", week: "Week", day: "Day", list: "List" }[v])}</button>)}
-          {latest && (latest.paused
-            ? <Button size="sm" variant="secondary" icon={<Play className="size-4" />} onClick={async () => { await api(`/api/projects/${id}/social/v2`, { body: { action: "resume", planId: latest.id } }); reload(); }}>{t("Reprendre", "Resume")}</Button>
-            : <Button size="sm" variant="secondary" icon={<Pause className="size-4" />} onClick={async () => { await api(`/api/projects/${id}/social/v2`, { body: { action: "pause", planId: latest.id } }); reload(); }}>{t("Mettre en pause", "Pause")}</Button>)}
-        </div>
-      </Card>
-      {view === "list" ? (
-        <Card className="divide-y divide-line">
-          {posts.filter((p) => p.scheduledAt && p.scheduledAt >= Date.now() - 86_400_000).slice(0, 200).map((p) => (
-            <button key={p.id} type="button" onClick={() => onOpen(p.id)} className="flex w-full items-center gap-3 p-3 text-left hover:bg-paper-2" data-post={p.id}>
-              <Dot n={p.network} />
-              <span className="w-32 shrink-0 text-xs tabular-nums text-muted">{formatInTimeZone(p.scheduledAt!, tz, "dd/MM HH:mm")}</span>
-              <span className="min-w-0 flex-1 truncate text-sm">{p.title || p.caption.slice(0, 60)}</span>
-              <Badge tone={STATUS[stKey(p)]?.[2] ?? "neutral"}>{t(STATUS[stKey(p)]?.[0] ?? p.status, STATUS[stKey(p)]?.[1] ?? p.status)}</Badge>
-            </button>
-          ))}
-        </Card>
-      ) : (
-        <>
-          {/* Ordinateur et tablette : grille des jours, une carte avec vignette par publication. */}
-          <Card className="hidden overflow-hidden sm:block">
-            {view !== "day" && <div className="grid grid-cols-7 border-b border-line bg-paper-2 text-center text-xs font-medium text-muted">{[1, 2, 3, 4, 5, 6, 0].map((d) => <div key={d} className="py-2">{t(["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"][d], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d])}</div>)}</div>}
-            <div className={cx("grid", view === "day" ? "grid-cols-1" : "grid-cols-7")}>
-              {days.map((d) => {
-                const key = format(d, "yyyy-MM-dd");
-                const list = byDay.get(key) ?? [];
-                const out = view === "month" && !isSameMonth(d, cursor);
-                return (
-                  <div key={key} data-day={key} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const pid = e.dataTransfer.getData("text/post"); if (pid) move(pid, key); }} className={cx("min-w-0 border-b border-r border-line bg-paper-2/30 p-1.5", view === "month" ? "min-h-40" : "min-h-72", out && "opacity-50", view === "day" && "min-h-64")}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <button type="button" onClick={() => (setCursor(d), setView("day"))} className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-semibold", key === todayKey ? "bg-ink text-paper" : "text-muted hover:text-ink")}>{format(d, "d")}</button>
-                      {list.length > 0 && <span className="text-[10px] text-muted">{list.length}</span>}
-                    </div>
-                    <div className={cx("grid min-w-0 gap-1.5", view === "day" ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1")}>
-                      {list.slice(0, perCell).map((p) => <CalCard key={p.id} p={p} tz={tz} onOpen={onOpen} onAction={quick} />)}
-                      {list.length > perCell && <button type="button" onClick={() => (setCursor(d), setView("day"))} className="rounded-lg border border-dashed border-line py-1 text-[11px] text-muted hover:border-ink">+{list.length - perCell} {t("autres", "more")}</button>}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-          {/* Téléphone : les jours qui ont des publications, cartes en ligne avec vignette. */}
-          <div className="grid gap-3 sm:hidden" data-social-agenda>
-            {days.filter((d) => (byDay.get(format(d, "yyyy-MM-dd")) ?? []).length > 0 && (view !== "month" || isSameMonth(d, cursor))).map((d) => {
-              const key = format(d, "yyyy-MM-dd");
-              return (
-                <div key={key} className="grid gap-1.5">
-                  <p className={cx("text-xs font-semibold capitalize", key === todayKey ? "text-ink" : "text-muted")}>{format(d, "EEEE d MMMM", { locale })}</p>
-                  {(byDay.get(key) ?? []).map((p) => <CalCard key={p.id} p={p} tz={tz} onOpen={onOpen} onAction={quick} row />)}
-                </div>
-              );
-            })}
-            {!days.some((d) => (byDay.get(format(d, "yyyy-MM-dd")) ?? []).length > 0) && <Empty title={t("Aucune publication sur cette période", "No posts in this period")}>{t("Préparez un calendrier dans « Créer ».", "Prepare a calendar in \"Create\".")}</Empty>}
-          </div>
-          {/* Légende des statuts. */}
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted" data-calendar-legend>
-            {(["scheduled", "published", "review", "approved", "failed"] as const).map((k) => <span key={k} className="inline-flex items-center gap-1.5"><span className={cx("size-2.5 rounded-full", STATUS_COLOR[k])} aria-hidden /> {t(STATUS[k][0], STATUS[k][1])}</span>)}
-          </div>
-        </>
-      )}
       <Card className="grid gap-2 p-4" data-social-chat>
         <p className="flex items-center gap-2 font-semibold"><MessageSquare className="size-4" /> {t("Modifier le calendrier en une phrase", "Edit the calendar in one sentence")}</p>
         <p className="text-xs text-muted">{t("Ex. « Efface tout à partir du 19 octobre », « Vide novembre », « Pas le week-end », « Mets les vidéos le vendredi à 18h », « Décale tout d'une semaine », « Passe les publications Facebook sur Instagram », « Deux publications par jour au lieu de trois », « Annule ma dernière modification » (gratuit, aperçu avant d'agir) ; « Remplace les images des 3 prochaines publications », « Rends les publications plus premium » (IA, coût montré avant en % de votre budget IA).", "E.g. \"Delete everything from October 19\", \"Clear November\", \"No weekends\", \"Move videos to Friday at 6pm\", \"Push everything back a week\", \"Move Facebook posts to Instagram\", \"Two posts a day instead of three\", \"Undo my last change\" (free, preview before acting); \"Replace the images of the next 3 posts\", \"Make posts more premium\" (AI, cost shown first as a % of your AI budget).")}</p>
@@ -705,117 +508,6 @@ function CalendarPanel({ data, reload, onOpen, onRange }: { data: Data; reload: 
         )}
         {answer && !pending && <p className={cx("rounded-xl p-2 text-sm", answer.ok ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn")} role="status" data-edit-answer={answer.ok ? "ok" : "no"}>{answer.text}</p>}
       </Card>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ publications
-
-function PostsPanel({ data, reload, onOpen }: { data: Data; reload: () => void; onOpen: (id: string) => void }) {
-  const { id } = useProject();
-  const t = useT();
-  const toast = useToast();
-  const [filter, setFilter] = useState("todo");
-  const [sel, setSel] = useState<Set<string>>(new Set());
-  const tz = data.timezone || "Europe/Paris";
-  const groups: Record<string, (p: PostV) => boolean> = {
-    todo: (p) => ["planned", "review", "draft"].includes(p.status),
-    approved: (p) => p.status === "approved",
-    scheduled: (p) => p.status === "scheduled" || p.status === "paused",
-    published: (p) => p.status === "published",
-    problems: (p) => ["failed", "uncertain"].includes(p.status),
-    all: () => true,
-  };
-  const list = data.posts.filter(groups[filter]);
-  const act = async (action: "approve" | "schedule" | "unschedule", idsList: string[]) => {
-    try {
-      const r = await api<{ approved?: string[]; scheduled?: string[]; refused?: { id: string; reason: string }[] }>(`/api/projects/${id}/social/v2`, { body: { action, ids: idsList } });
-      const n = (r.approved ?? r.scheduled ?? idsList).length;
-      toast(r.refused?.length ? "bad" : "ok", t(`${n} fait(s)${r.refused?.length ? `, ${r.refused.length} refusé(s) : ${r.refused[0].reason}` : ""}`, `${n} done${r.refused?.length ? `, ${r.refused.length} refused: ${r.refused[0].reason}` : ""}`));
-      setSel(new Set());
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
-  };
-  const week = () => {
-    const now = Date.now();
-    return data.posts.filter((p) => p.scheduledAt && p.scheduledAt >= now && p.scheduledAt < now + 7 * 86_400_000 && ["review", "planned"].includes(p.status)).map((p) => p.id);
-  };
-  const auto = async (kind: string) => {
-    await api(`/api/projects/${id}/social/v2`, { body: { action: "automation", kind } });
-    toast("ok", t("Règle enregistrée.", "Rule saved."));
-    reload();
-  };
-  return (
-    <div className="grid min-w-0 grid-cols-1 gap-4" data-social-posts>
-      <Card className="flex flex-wrap items-center gap-2 p-4">
-        {Object.keys(groups).map((g) => <button key={g} type="button" data-filter={g} onClick={() => setFilter(g)} className={cx("h-9 rounded-xl px-3 text-sm", filter === g ? "bg-ink text-paper" : "border border-line")}>{t({ todo: "À valider", approved: "Approuvées", scheduled: "Programmées", published: "Publiées", problems: "À traiter", all: "Toutes" }[g]!, { todo: "To review", approved: "Approved", scheduled: "Scheduled", published: "Published", problems: "Needs action", all: "All" }[g]!)} ({data.posts.filter(groups[g]).length})</button>)}
-        <span className="flex-1" />
-        <Button size="sm" variant="secondary" icon={<Check className="size-4" />} disabled={!sel.size} onClick={() => act("approve", [...sel])} data-action="approve-selected">{t("Approuver la sélection", "Approve selection")}</Button>
-        <Button size="sm" variant="secondary" onClick={() => act("approve", week())}>{t("Approuver les 7 prochains jours", "Approve next 7 days")}</Button>
-        <Button size="sm" variant="signal" icon={<Send className="size-4" />} disabled={!sel.size} onClick={() => act("schedule", [...sel])} data-action="schedule-selected">{t("Programmer la sélection", "Schedule selection")}</Button>
-      </Card>
-      {!data.canPublish && <p className="rounded-2xl border border-info/30 bg-info-soft px-4 py-3 text-sm text-info">{t("La programmation sur les réseaux est incluse dans les forfaits. Vous pouvez préparer, modifier et approuver gratuitement.", "Scheduling to networks is included in the plans. You can prepare, edit and approve for free.")}</p>}
-      {list.length === 0 ? <Empty title={t("Rien ici", "Nothing here")}>{t("Préparez un calendrier dans « Créer ».", "Prepare a calendar in \"Create\".")}</Empty> : (
-        <Card className="divide-y divide-line">
-          {list.slice(0, 300).map((p) => (
-            <div key={p.id} className="flex items-center gap-3 p-3">
-              <input type="checkbox" checked={sel.has(p.id)} onChange={(e) => setSel((s) => { const n = new Set(s); if (e.target.checked) n.add(p.id); else n.delete(p.id); return n; })} aria-label={t("Sélectionner", "Select")} />
-              <button type="button" onClick={() => onOpen(p.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" data-post={p.id}>
-                {p.media[0] ? <AssetThumb a={p.media[0]} className="size-12 shrink-0 rounded-xl" /> : <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-paper-2 text-[10px] text-muted">{t("texte", "copy")}</span>}
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-xs text-muted"><Dot n={p.network} /> {NET[p.network]?.label} · {p.format} · {p.scheduledAt ? formatInTimeZone(p.scheduledAt, tz, "dd/MM HH:mm") : "—"}{p.pillar ? ` · ${p.pillar}` : ""}</span>
-                  <span className="block truncate text-sm font-medium">{p.title || p.caption.slice(0, 80)}</span>
-                  {p.blocking.length > 0 && <span className="block truncate text-xs text-warn">⚠ {p.blocking[0]}</span>}
-                  {p.status === "uncertain" && <span className="block truncate text-xs text-bad">{p.error}</span>}
-                </span>
-                <Badge tone={STATUS[stKey(p)]?.[2] ?? "neutral"}>{t(STATUS[stKey(p)]?.[0] ?? p.status, STATUS[stKey(p)]?.[1] ?? p.status)}</Badge>
-              </button>
-            </div>
-          ))}
-        </Card>
-      )}
-      <Card className="grid gap-3 p-5">
-        <h3 className="font-display text-lg font-semibold">{t("Automatisations", "Automations")}</h3>
-        <p className="text-sm text-muted">{t("Aucune ne dépense d'IA ni ne publie sans approbation.", "None spends AI or posts without approval.")}</p>
-        <div className="flex flex-wrap gap-2">
-          {[["prepare_next_week", "Préparer la semaine suivante (brouillons)", "Prepare next week (drafts)"], ["schedule_approved", "Programmer les publications approuvées", "Schedule approved posts"], ["notify_errors", "M'avertir des échecs", "Notify me of failures"], ["require_validation", "Me rappeler ce qui est à valider", "Remind me what to approve"]].map(([k, frl, enl]) => <Button key={k} size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => auto(k)}>{t(frl, enl)}</Button>)}
-        </div>
-        {data.automations.map((a) => (
-          <div key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge tone={a.status === "active" ? "ok" : "neutral"}>{a.status === "active" ? t("active", "active") : t("en pause", "paused")}</Badge>
-            <span className="flex-1">{a.kind}{a.last_result ? ` — ${a.last_result}` : ""}</span>
-            <Button size="sm" variant="secondary" onClick={async () => { await api(`/api/projects/${id}/social/v2`, { body: { action: "automation_status", automationId: a.id, status: a.status === "active" ? "paused" : "active" } }); reload(); }}>{a.status === "active" ? t("Pause", "Pause") : t("Reprendre", "Resume")}</Button>
-          </div>
-        ))}
-      </Card>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ statistiques
-
-function StatsPanel({ data }: { data: Data }) {
-  const t = useT();
-  const s = data.stats;
-  const state = (x: string) => t({ available: "disponible", unavailable: "indisponible", not_connected: "non connecté" }[x] ?? x, { available: "available", unavailable: "unavailable", not_connected: "not connected" }[x] ?? x);
-  return (
-    <Card className="grid gap-4 p-5 sm:p-7" data-social-stats>
-      <h3 className="font-display text-xl font-semibold">{t("Statistiques", "Statistics")}</h3>
-      <p className="text-sm text-muted">{s.note}</p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {[["scheduled", "Programmées", "Scheduled"], ["published", "Publiées", "Published"], ["failed", "Échecs", "Failed"], ["uncertain", "À vérifier", "To verify"], ["review", "À valider", "To review"]].map(([k, frl, enl]) => <div key={k} className="rounded-2xl bg-paper-2 p-3"><p className="text-2xl font-semibold tabular-nums">{s.counts[k] ?? 0}</p><p className="text-xs text-muted">{t(frl, enl)}</p></div>)}
-      </div>
-      {s.byPlatform.map((pl) => (
-        <div key={pl.platform} className="rounded-2xl border border-line p-4">
-          <p className="flex items-center gap-2 font-medium"><Dot n={pl.platform} /> {pl.label} · {t(`${pl.published} publiée(s), ${pl.scheduled} programmée(s), ${pl.failed} échec(s)`, `${pl.published} published, ${pl.scheduled} scheduled, ${pl.failed} failed`)}</p>
-          <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-6">
-            {Object.entries(pl.metrics).map(([m, v]) => <div key={m}><p className="text-muted">{m}</p><p>{v.value != null ? v.value : state(v.state)}</p></div>)}
-          </div>
-        </div>
-      ))}
-    </Card>
   );
 }
 
@@ -870,172 +562,196 @@ export function SocialPostEditor({postId,onClose,onChanged}:{postId:string;onClo
   if(!data)return <div role={error?'alert':'status'} className="rounded-xl border border-line p-4 text-sm"><p>{error||t('Ouverture de l’éditeur Publications…','Opening the Posts editor…')}</p><Button variant="ghost" className="min-h-11" onClick={onClose}>{t('Fermer','Close')}</Button></div>;
   return <PostEditorV2 postId={postId} data={data} onClose={onClose} onChanged={()=>{void reload();onChanged();}}/>;
 }
-function PostEditorV2({ postId, data, onClose, onChanged }: { postId: string; data: Data; onClose: () => void; onChanged: () => void }) {
+type VuePost = { post: PostV; attempts: { attempt: number; started_at: number; outcome: string; detail: string }[]; platform: { label: string; captionMax: number; hashtags: [number, number]; level: string; formats: string[] }; variants?: { id: string; network: string; label: string; format: string; status: string; blocking: string[] }[] };
+type Saisie = { title: string; caption: string; editorial?: Editorial; hashtags: string; link: string; date: string; time: string; media: AssetView[]; network: string; connectionId: string };
+function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, onRetire }: { postId: string; data: Data; onClose: () => void; onChanged: () => void; /** Aller à une autre publication (la copie qu'on vient de faire). */ onOuvrir?: (id: string) => void; onPublier?: (id: string) => void; /** Retirée : l'écran propose de la remettre. */ onRetire?: (id: string) => void }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
+  const relie = estRelie(data.accounts);
   const base = `/api/projects/${id}/social/v2/posts/${postId}`;
-  const { data: v, reload } = useApi<{ post: PostV; attempts: { attempt: number; started_at: number; outcome: string; detail: string }[]; platform: { label: string; captionMax: number; hashtags: [number, number]; level: string; formats: string[] }; variants?: { id: string; network: string; label: string; format: string; status: string; blocking: string[] }[] }>(base);
+  const { data: v, reload, error } = useApi<VuePost>(base);
   const tz = v?.post.timezone || data.timezone || "Europe/Paris";
-  const [f, setF] = useState<{ title: string; caption: string; editorial?:Editorial; hashtags: string; link: string; date: string; time: string; media: AssetView[]; network: string; connectionId: string } | null>(null);
+  const [f, setF] = useState<Saisie | null>(null);
   const [picker, setPicker] = useState(false);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (v && !f) setF({ title: v.post.title, caption: v.post.caption,editorial:v.post.editorial??undefined, hashtags: v.post.hashtags, link: v.post.link ?? "", date: v.post.scheduledAt ? formatInTimeZone(v.post.scheduledAt, tz, "yyyy-MM-dd") : "", time: v.post.scheduledAt ? formatInTimeZone(v.post.scheduledAt, tz, "HH:mm") : "10:00", media: v.post.media, network: v.post.network, connectionId: v.post.connectionId ?? "" });
-  }, [v, f, tz]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [quitter, setQuitter] = useState(false);
+  const [local, setLocal] = useState(false);
+  const [faute, setFaute] = useState<string | null>(null);
+  const [remplacant, setRemplacant] = useState<Record<string, string>>({});
+  const depart = useMemo<Saisie | null>(() => (v ? { title: v.post.title, caption: v.post.caption, editorial: v.post.editorial ?? undefined, hashtags: v.post.hashtags, link: v.post.link ?? "", date: v.post.scheduledAt ? formatInTimeZone(v.post.scheduledAt, tz, "yyyy-MM-dd") : "", time: v.post.scheduledAt ? formatInTimeZone(v.post.scheduledAt, tz, "HH:mm") : "10:00", media: v.post.media, network: v.post.network, connectionId: v.post.connectionId ?? "" } : null), [v, tz]);
+  useEffect(() => { if (depart && !f) setF(depart); }, [depart, f]);
   const refresh = useCallback(async () => {
     await reload();
     onChanged();
   }, [reload, onChanged]);
-  if (!v || !f) return <Modal open onClose={onClose} title={t("Publication", "Post")}><div className="grid place-items-center py-10"><Spinner /></div></Modal>;
-  const p = v.post;
+  // Le visuel créé en arrière-plan, ou une correction faite partout : relu tant que rien n'est en cours d'écriture ici.
+  const empreinte = (x: Saisie | null) => (x ? JSON.stringify({ ...x, media: x.media.map((m) => m.id) }) : "");
+  const modifie = !!f && !!depart && empreinte(f) !== empreinte(depart);
+  useRelecture(() => { if (!modifie && !busy) void reload().then(() => setF(null)); }, /partout|\/products|social\/v2$/);
+  if (!v || !f) return <Modal open onClose={onClose} title={t("Publication", "Post")}>{error && !v ? <p role="alert" className="text-sm text-bad">{error}</p> : <div className="grid place-items-center py-10"><Spinner /></div>}</Modal>;
+  const p = v.post, etat = etatDe(p, relie);
   const locked = ["publishing", "published", "uncertain"].includes(p.status);
-  const run = async (fn: () => Promise<void>) => {
-    setBusy(true);
+  const run = async (quoi: string, fn: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(quoi);
+    setFaute(null);
     try {
       await fn();
     } catch (e) {
-      toast("bad", (e as Error).message);
+      setFaute((e as Error).message);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
-  const save = () => run(async () => {
-    const r = await api<{ reapproval: boolean }>(base, { method: "PATCH", body: { title: f.title, caption: f.caption,editorial:f.editorial, hashtags: f.hashtags, link: f.link || null, media: f.media.map((m) => m.id), scheduledAt: f.date ? fromZonedTime(`${f.date}T${f.time}:00`, tz).getTime() : undefined, network: f.network, connectionId: f.connectionId || null } });
-    toast("ok", r.reapproval ? t("Enregistré : la version a changé, une nouvelle approbation est nécessaire.", "Saved: the version changed, a new approval is needed.") : t("Enregistré.", "Saved."));
+  const enregistre = async () => {
+    // Seule une date vraiment changée est envoyée : corriger le texte d'une publication en retard reste possible.
+    const date = f.date && (f.date !== depart?.date || f.time !== depart?.time) ? fromZonedTime(`${f.date}T${f.time || "10:00"}:00`, tz).getTime() : undefined;
+    return api<{ reapproval: boolean }>(base, { method: "PATCH", body: { title: f.title, caption: f.caption, editorial: f.editorial, hashtags: f.hashtags, link: f.link || null, media: f.media.map((m) => m.id), scheduledAt: date, network: f.network, connectionId: f.connectionId || null } });
+  };
+  const save = () => run("save", async () => {
+    await enregistre();
+    toast("ok", t("Enregistré.", "Saved."));
     setF(null);
     await refresh();
   });
-  const action = (a: string, extra: Record<string, unknown> = {}) => run(async () => {
-    await api(base, { body: { action: a, ...extra } });
-    toast("ok", t("C'est fait.", "Done."));
-    if (a === "delete") {
+  /** Toute action garde d'abord ce qui vient d'être écrit : valider ne valide jamais une ancienne version. */
+  const action = (a: string, extra: Record<string, unknown> = {}, fait?: string) => run(a, async () => {
+    if (modifie && !locked) await enregistre();
+    const r = await api<{ id?: string; aFaire?: string | null }>(base, { body: { action: a, ...extra } });
+    if (fait) toast("ok", fait);
+    if (a === "retirer") {
       onChanged();
+      onRetire?.(postId);
       onClose();
       return;
     }
+    if (r?.aFaire) toast("info", r.aFaire);
     setF(null);
     await refresh();
+    if (r?.id && r.id !== postId) onOuvrir?.(r.id);
   });
+  const publier = () => run("publier", async () => {
+    if (modifie) await enregistre();
+    await refresh();
+    onPublier?.(postId);
+  });
+  const fermer = () => { if (picker || busy) return; if (modifie && !locked) setQuitter(true); else onClose(); };
   const moveMedia = (i: number, dir: -1 | 1) => setF((x) => { if (!x) return x; const m = [...x.media]; const j = i + dir; if (j < 0 || j >= m.length) return x; [m[i], m[j]] = [m[j], m[i]]; return { ...x, media: m }; });
+  const valide = ["approved", "scheduled", "paused"].includes(p.status) && !p.blocking.length && !modifie;
+  const codes = p.codes ?? [], retires = (p.produits ?? []).filter((x) => p.blocking.some((b) => b.includes(`« ${x.name} »`) || b.includes(`“${x.name}”`)));
+  const autres = Object.entries(NET).filter(([k]) => k !== p.network && data.platforms.some((x) => x.id === k));
   return (
-    <Modal open onClose={onClose} title={t("Publication", "Post")} xl>
-      <div className="grid min-w-0 grid-cols-1 gap-4" data-post-editor>
+    <Modal open onClose={fermer} title={locked ? t("Publication", "Post") : t("Ma publication", "My post")} xl>
+      <div className="grid min-w-0 grid-cols-1 gap-5" data-post-editor={p.id}>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Dot n={p.network} /> {NET[p.network]?.label} · {p.format}
-          <Badge tone={STATUS[stKey(p)]?.[2] ?? "neutral"}>{t(STATUS[stKey(p)]?.[0] ?? p.status, STATUS[stKey(p)]?.[1] ?? p.status)}</Badge>
-          {p.engine === "v2" && (p.approvedValid ? <Badge tone="ok">{t("version approuvée", "approved version")}</Badge> : <Badge tone="warn">{t("à approuver", "needs approval")}</Badge>)}
-          {p.userEdited && <Badge>{t("modifiée par vous", "edited by you")}</Badge>}
+          <Badge tone={etat.ton}>{t(etat.fr, etat.en)}</Badge>
+          <Dot n={p.network} /> {NET[p.network]?.label} · {t(...(FORMATS[p.format] ?? [p.format, p.format]))}
           {p.pillar && <span className="text-muted">· {p.pillar}</span>}
         </div>
-        {p.blocking.length > 0 && <div className="rounded-xl bg-warn-soft p-3 text-sm text-warn"><p className="font-semibold">{t("À corriger avant approbation", "To fix before approval")}</p><ul className="list-disc pl-5">{p.blocking.map((b) => <li key={b}>{b}</li>)}</ul></div>}
+        {p.blocking.length > 0 && !locked && (
+          <div className="grid gap-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn" data-a-corriger>
+            <div><p className="font-semibold">{t("À corriger avant de publier", "To fix before posting")}</p><ul className="mt-1 list-disc space-y-0.5 pl-5">{p.blocking.map((b) => <li key={b} className="first-letter:uppercase">{b}</li>)}</ul></div>
+            {codes.includes("price_changed") && <div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" loading={busy === "prix_relu"} onClick={() => action("prix_relu", {}, t("C'est noté.", "Noted."))} data-action="prix-relu">{t("J'ai relu, le prix écrit est bon", "I checked, the written price is right")}</Button><span className="text-xs">{t("Sinon, corrigez le prix dans le texte, puis enregistrez.", "Otherwise, fix the price in the text, then save.")}</span></div>}
+            {codes.includes("product_removed") && (retires.length ? retires : p.produits ?? []).map((x) => (
+              <div key={x.key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center" data-produit-retire={x.name}>
+                <Select aria-label={t(`Remplacer « ${x.name} » par`, `Replace “${x.name}” with`)} value={remplacant[x.key] ?? ""} onChange={(e) => setRemplacant({ ...remplacant, [x.key]: e.target.value })}><option value="">{t(`Remplacer « ${x.name} » par…`, `Replace “${x.name}” with…`)}</option>{(data.subjects ?? []).filter((q) => q.kind === "product").map((q) => <option key={q.key} value={q.key}>{q.name}</option>)}</Select>
+                <Button size="sm" variant="secondary" disabled={!remplacant[x.key]} loading={busy === "remplacer_produit"} onClick={() => action("remplacer_produit", { ancien: x.key, par: remplacant[x.key] }, t("Remplacé. Relisez le texte.", "Replaced. Check the text."))}>{t("Remplacer", "Replace")}</Button>
+                <Button size="sm" variant="ghost" onClick={() => action("remplacer_produit", { ancien: x.key, par: null }, t("Le produit n'est plus attaché à cette publication.", "The product is no longer attached to this post."))}>{t("Je n'en parle plus", "I no longer mention it")}</Button>
+              </div>
+            ))}
+            {codes.includes("mention_personne") && <div><Button size="sm" variant="secondary" loading={busy === "mention"} onClick={() => action("mention", {}, t("Mention ajoutée au texte.", "Mention added to the text."))} data-action="poser-mention">{t("Ajouter la mention au texte", "Add the mention to the text")}</Button></div>}
+          </div>
+        )}
         {p.status === "uncertain" && (
-          <div className="rounded-xl bg-bad-soft p-3 text-sm text-bad">
+          <div className="rounded-2xl bg-bad-soft p-4 text-sm text-bad">
             <p>{p.error}</p>
-            <div className="mt-2 flex gap-2"><Button size="sm" variant="secondary" onClick={() => action("confirm_uncertain", { published: true })}>{t("Elle est publiée", "It is published")}</Button><Button size="sm" variant="secondary" onClick={() => action("confirm_uncertain", { published: false })}>{t("Elle n'est pas publiée", "It is not published")}</Button></div>
+            <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => action("confirm_uncertain", { published: true })}>{t("Elle est publiée", "It is published")}</Button><Button size="sm" variant="secondary" onClick={() => action("confirm_uncertain", { published: false })}>{t("Elle n'est pas publiée", "It is not published")}</Button></div>
           </div>
         )}
         {p.error && p.status !== "uncertain" && <p className="text-sm text-warn">{p.error}</p>}
-        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
         <div className="min-w-0 lg:sticky lg:top-0">
-          <p className="mb-1.5 text-sm font-medium">{t("Aperçu de la publication", "Post preview")}</p>
           <PostPreview media={f.media} caption={f.caption} hashtags={f.hashtags} network={f.network} />
         </div>
-        <div className="grid min-w-0 content-start gap-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("Titre", "Title")} htmlFor="pe-title"><Input id="pe-title" disabled={locked} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label={t("Réseau", "Network")} htmlFor="pe-net"><Select id="pe-net" disabled={locked} value={f.network} onChange={(e) => setF({ ...f, network: e.target.value })}>{Object.entries(NET).map(([k, n]) => <option key={k} value={k}>{n.label}</option>)}</Select></Field>
-        </div>
-        {!!f.editorial?.blocks?.length&&<section className="grid gap-2" data-edit-editorial-blocks>
-          <p className="text-sm font-medium">{t("Contenu des visuels", "Visual content")}</p>
-          <p className="text-xs text-muted">{t("Modifier ce contenu exige une nouvelle version du visuel ; les images actuelles restent conservées.","Changing this content requires a new visual version; current images are preserved.")}</p>
-          {f.editorial.blocks.map((block,i)=><Field key={i} label={t(`Bloc ${i+1}`,`Block ${i+1}`)} htmlFor={`editorial-block-${i}`}><Textarea id={`editorial-block-${i}`} value={block.text} disabled={locked||!!f.editorial?.testimonial} onChange={e=>setF({...f,editorial:{...f.editorial,blocks:f.editorial!.blocks!.map((b,n)=>n===i?{...b,text:e.target.value}:b)}})} /></Field>)}
-        </section>}
-        <Field label={t("Légende", "Caption")} htmlFor="pe-cap" hint={<span className={cx("text-xs", f.caption.length > v.platform.captionMax ? "text-warn" : "text-muted")}>{f.caption.length}/{v.platform.captionMax}</span>}>
-          <Textarea id="pe-cap" rows={6} disabled={locked} value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} />
-        </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t(`Hashtags (${v.platform.hashtags[0]} à ${v.platform.hashtags[1]})`, `Hashtags (${v.platform.hashtags[0]} to ${v.platform.hashtags[1]})`)} htmlFor="pe-tags"><Input id="pe-tags" disabled={locked} value={f.hashtags} onChange={(e) => setF({ ...f, hashtags: e.target.value })} /></Field>
-          <Field label={t("Lien (appel à l'action)", "Link (call to action)")} htmlFor="pe-link"><Input id="pe-link" disabled={locked} value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} placeholder="https://" /></Field>
-          <Field label={t("Date", "Date")} htmlFor="pe-date"><Input id="pe-date" type="date" disabled={locked} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
-          <Field label={t(`Heure (${tz})`, `Time (${tz})`)} htmlFor="pe-time"><Input id="pe-time" type="time" disabled={locked} value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
-          <Field label={t("Compte", "Account")} htmlFor="pe-acct"><Select id="pe-acct" disabled={locked} value={f.connectionId} onChange={(e) => setF({ ...f, connectionId: e.target.value })}><option value="">{t("Aucun", "None")}</option>{data.accounts.filter((a) => a.provider === f.network).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>
-        </div>
+        <fieldset disabled={locked || !!busy} className="grid min-w-0 content-start gap-5">
         <div>
-          <p className="mb-1.5 text-sm font-medium">{t("Médias (dans l'ordre)", "Media (in order)")}</p>
-          <div className="flex flex-wrap gap-2">
+          <p className="mb-2 text-sm font-medium">{t("Photos ou vidéo", "Photos or video")}</p>
+          <div className="flex flex-wrap gap-3">
             {f.media.map((m, i) => (
-              <div key={m.id} className="relative">
-                <AssetThumb a={m} className="size-20 rounded-xl" />
-                {!locked && <div className="absolute inset-x-1 bottom-1 flex justify-between">
-                  <button type="button" className="rounded bg-card/90 p-0.5" onClick={() => moveMedia(i, -1)} aria-label={t("Avant", "Earlier")}><ArrowUp className="size-3 -rotate-90" /></button>
-                  <button type="button" className="rounded bg-card/90 p-0.5 text-bad" onClick={() => setF({ ...f, media: f.media.filter((x) => x.id !== m.id) })} aria-label={t("Retirer", "Remove")}><X className="size-3" /></button>
-                  <button type="button" className="rounded bg-card/90 p-0.5" onClick={() => moveMedia(i, 1)} aria-label={t("Après", "Later")}><ArrowDown className="size-3 -rotate-90" /></button>
-                </div>}
+              <div key={m.id} className="w-24">
+                <div className="relative"><AssetThumb a={m} className="size-24 rounded-2xl" />
+                {!locked && <button type="button" className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-card shadow" onClick={() => setF({ ...f, media: f.media.filter((x) => x.id !== m.id) })} aria-label={t(`Retirer ${m.name}`, `Remove ${m.name}`)}><X className="size-4" /></button>}</div>
+                {!locked && f.media.length > 1 && <div className="flex justify-between"><button type="button" disabled={!i} className="grid size-9 place-items-center disabled:opacity-25" onClick={() => moveMedia(i, -1)} aria-label={t("Mettre avant", "Move earlier")}><ArrowUp className="size-4 -rotate-90" /></button><button type="button" disabled={i === f.media.length - 1} className="grid size-9 place-items-center disabled:opacity-25" onClick={() => moveMedia(i, 1)} aria-label={t("Mettre après", "Move later")}><ArrowDown className="size-4 -rotate-90" /></button></div>}
               </div>
             ))}
-            {!locked && <button type="button" onClick={() => setPicker(true)} className="grid size-20 place-items-center rounded-xl border border-dashed border-line text-xs text-muted">{t("+ Média", "+ Media")}</button>}
+            {!locked && <button type="button" onClick={() => setPicker(true)} className="grid size-24 place-content-center justify-items-center gap-1 rounded-2xl border border-dashed border-line text-sm text-muted hover:border-ink hover:text-ink"><Plus className="size-5" aria-hidden />{t("Ajouter", "Add")}</button>}
           </div>
-          <MediaPicker open={picker} onClose={() => setPicker(false)} multiple kinds={["image", "video"]} onPick={(as) => (setF({ ...f, media: [...f.media, ...as].slice(0, 10) }), setPicker(false))} />
-          {!locked && <PostVisualMaker postId={p.id} ai={!!data.ai} hasMedia={f.media.length > 0} onDone={async () => (setF(null), await refresh())} />}
+          <MediaPicker open={picker} onClose={() => setPicker(false)} multiple kinds={["image", "video"]} onPick={(as) => { const film = as.find((m) => m.kind === "video"); setF({ ...f, media: film ? [film] : [...f.media.filter((m) => m.kind !== "video"), ...as.filter((a) => !f.media.some((m) => m.id === a.id))].slice(0, 10) }); setPicker(false); }} />
         </div>
+        <Field label={t("Texte", "Text")} htmlFor="pe-cap" error={f.caption.length > v.platform.captionMax ? t(`Trop long pour ${v.platform.label} : ${f.caption.length} signes, ${v.platform.captionMax} au plus.`, `Too long for ${v.platform.label}: ${f.caption.length} characters, ${v.platform.captionMax} at most.`) : null}>
+          <Textarea id="pe-cap" rows={6} autoGrow className="min-h-36" value={f.caption} onChange={(e) => setF({ ...f, caption: e.target.value })} />
+        </Field>
+        {!!f.editorial?.blocks?.length&&<section className="grid gap-2" data-edit-editorial-blocks>
+          <p className="text-sm font-medium">{t("Texte écrit sur l'image", "Text written on the image")}</p>
+          <p className="text-xs text-muted">{t("Si vous le changez, il faudra refaire l'image. L'actuelle reste dans vos fichiers.","If you change it, the image must be remade. The current one stays in your files.")}</p>
+          {f.editorial.blocks.map((block,i)=><Field key={i} label={t(`Partie ${i+1}`,`Part ${i+1}`)} htmlFor={`editorial-block-${i}`}><Textarea id={`editorial-block-${i}`} value={block.text} disabled={locked||!!f.editorial?.testimonial} onChange={e=>setF({...f,editorial:{...f.editorial,blocks:f.editorial!.blocks!.map((b,n)=>n===i?{...b,text:e.target.value}:b)}})} /></Field>)}
+        </section>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("Jour", "Day")} htmlFor="pe-date"><Input id="pe-date" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+          <Field label={t("Heure", "Time")} htmlFor="pe-time" hint={tz !== Intl.DateTimeFormat().resolvedOptions().timeZone ? t(`Heure de ${tz.split("/").pop()?.replace(/_/g, " ")}`, `${tz.split("/").pop()?.replace(/_/g, " ")} time`) : undefined}><Input id="pe-time" type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
+          <Field label={t("Réseau", "Network")} htmlFor="pe-net"><Select id="pe-net" value={f.network} onChange={(e) => setF({ ...f, network: e.target.value })}>{Object.entries(NET).map(([k, n]) => <option key={k} value={k}>{n.label}</option>)}</Select></Field>
+          <Field label={t("Titre", "Title")} htmlFor="pe-title"><Input id="pe-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+          <Field label={t("Mots-clés", "Keywords")} htmlFor="pe-tags" hint={v.platform.hashtags[1] ? t(`${v.platform.hashtags[1]} au plus sur ${v.platform.label}`, `${v.platform.hashtags[1]} at most on ${v.platform.label}`) : undefined}><Input id="pe-tags" value={f.hashtags} onChange={(e) => setF({ ...f, hashtags: e.target.value })} /></Field>
+          <Field label={t("Lien", "Link")} htmlFor="pe-link"><Input id="pe-link" type="url" inputMode="url" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} placeholder="https://" /></Field>
+          {relie && <Field label={t("Compte", "Account")} htmlFor="pe-acct"><Select id="pe-acct" value={f.connectionId} onChange={(e) => setF({ ...f, connectionId: e.target.value })}><option value="">{t("Aucun", "None")}</option>{data.accounts.filter((a) => a.provider === f.network).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>}
         </div>
+        </fieldset>
         </div>
-        {!locked && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="signal" loading={busy} onClick={save} data-action="save-post">{t("Enregistrer", "Save")}</Button>
-            <Button variant="secondary" loading={busy} onClick={() => action("approve")} data-action="approve-post">{t("Approuver cette version", "Approve this version")}</Button>
-            {p.status === "scheduled" || p.status === "paused" ? <Button variant="secondary" onClick={() => action("unschedule")}>{t("Déprogrammer", "Unschedule")}</Button> : <Button variant="secondary" disabled={!data.canPublish} onClick={() => action("schedule")} data-action="schedule-post">{t("Programmer", "Schedule")}</Button>}
-            <Button variant="secondary" disabled={!data.canPublish} onClick={() => action("publish_now")}>{t("Publier maintenant", "Publish now")}</Button>
-            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={() => action("duplicate")}>{t("Dupliquer", "Duplicate")}</Button>
-            {f.media.length > 0 && (
-              <Select
-                value=""
-                disabled={busy}
-                aria-label={t("Dupliquer dans un autre format", "Duplicate in another format")}
-                className="h-10 w-auto"
-                data-action="duplicate-format"
-                onChange={(e) => {
-                  const aspect = e.target.value;
-                  if (!aspect) return;
-                  void run(async () => {
-                    await api(base, { body: { action: "duplicate_format", aspect } });
-                    toast("ok", t(`Copie au format ${aspect} créée (gratuit) : à relire dans le calendrier.`, `${aspect} copy created (free): review it in the calendar.`));
-                    onChanged();
-                  });
-                }}
-              >
-                <option value="">{t("Dupliquer dans un autre format…", "Duplicate in another format…")}</option>
-                <option value="4:5">{t("Portrait 4:5", "Portrait 4:5")}</option>
-                <option value="1:1">{t("Carré 1:1", "Square 1:1")}</option>
-                <option value="9:16">{t("Story 9:16", "Story 9:16")}</option>
-                <option value="16:9">{t("Paysage 16:9", "Landscape 16:9")}</option>
+        {!locked && <details className="rounded-2xl border border-line" data-visuel-ia><summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium">{f.media.length > 0 ? t("Refaire l'image avec l'IA", "Remake the image with AI") : t("Créer l'image avec l'IA", "Create the image with AI")}</summary><div className="px-4 pb-4"><PostVisualMaker postId={p.id} ai={!!data.ai} hasMedia={f.media.length > 0} avant={modifie ? async () => { await enregistre(); } : undefined} onDone={async () => (setF(null), await refresh())} /></div></details>}
+        <div className="grid gap-3 rounded-2xl bg-paper-2 p-4 text-sm" data-reprendre>
+          <p className="font-medium">{t("S'en resservir", "Use it again")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {autres.map(([k, n]) => <button key={k} type="button" disabled={!!busy} onClick={() => action("copier_reseau", { network: k }, t(`Copiée pour ${n.label} : voici la copie.`, `Copied for ${n.label}: here is the copy.`))} data-copier-pour={k} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-4 hover:border-ink disabled:opacity-50"><Dot n={k} />{t(`Copier pour ${n.label}`, `Copy for ${n.label}`)}</button>)}
+            <Button size="sm" variant="ghost" className="min-h-11" loading={busy === "duplicate"} icon={<Copy className="size-4" />} onClick={() => action("duplicate", {}, t("Voici la copie.", "Here is the copy."))} data-action="dupliquer">{t("Dupliquer", "Duplicate")}</Button>
+            {f.media[0]?.kind === "image" && (
+              <Select value="" disabled={!!busy} aria-label={t("Copier dans une autre taille", "Copy in another size")} className="h-11 w-auto" data-action="duplicate-format" onChange={(e) => { const aspect = e.target.value; if (aspect) void action("duplicate_format", { aspect }, t("Voici la copie, dans sa nouvelle taille.", "Here is the copy, in its new size.")); }}>
+                <option value="">{t("Autre taille…", "Another size…")}</option>
+                <option value="4:5">{t("Portrait", "Portrait")}</option>
+                <option value="1:1">{t("Carré", "Square")}</option>
+                <option value="9:16">{t("Plein écran, pour une story", "Full screen, for a story")}</option>
+                <option value="16:9">{t("Paysage", "Landscape")}</option>
               </Select>
             )}
-            <Button variant="secondary" icon={<Trash2 className="size-4" />} onClick={() => action("delete")}>{t("Supprimer", "Delete")}</Button>
           </div>
-        )}
+          {(v.variants?.length ?? 0) > 0 && <div className="flex flex-wrap items-center gap-2" data-variants><span className="text-muted">{t("Existe aussi pour", "Also exists for")}</span>{v.variants!.map((x) => <button key={x.id} type="button" disabled={modifie || !onOuvrir} onClick={() => onOuvrir?.(x.id)} className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline"><Dot n={x.network} />{x.label}</button>)}</div>}
+        </div>
         {p.remoteUrl && <a className="text-sm underline" href={p.remoteUrl} target="_blank" rel="noreferrer">{t("Voir sur le réseau", "View on the network")}</a>}
-        {(v.variants?.length ?? 0) > 0 && (
-          <div className="grid gap-1.5 rounded-2xl border border-line p-3 text-sm" data-variants>
-            <p className="font-medium">{t("Le même contenu, adapté pour", "The same content, adapted for")}</p>
-            {v.variants!.map((x) => (
-              <p key={x.id} className="flex flex-wrap items-center gap-2">
-                <Dot n={x.network} /> {x.label} <span className="text-xs text-muted">({x.format})</span>
-                <Badge tone={STATUS[x.status]?.[2] ?? "neutral"}>{t(STATUS[x.status]?.[0] ?? x.status, STATUS[x.status]?.[1] ?? x.status)}</Badge>
-                {x.blocking.length > 0 && <span className="basis-full text-xs text-warn">{x.blocking[0]}</span>}
-              </p>
-            ))}
-          </div>
-        )}
         {v.attempts.length > 0 && (
-          <div className="rounded-xl bg-paper-2 p-3 text-xs">
-            <p className="font-semibold">{t("Historique des envois", "Sending history")}</p>
-            {v.attempts.map((a, i) => <p key={i}>{formatInTimeZone(a.started_at, tz, "dd/MM HH:mm")} — {a.outcome}{a.detail ? ` : ${a.detail}` : ""}</p>)}
-          </div>
+          <details className="text-sm text-muted">
+            <summary className="cursor-pointer">{t("Historique des envois", "Sending history")}</summary>
+            {v.attempts.map((a, i) => <p key={i} className="mt-1">{formatInTimeZone(a.started_at, tz, "dd/MM HH:mm")} · {a.outcome}{a.detail ? ` : ${a.detail}` : ""}</p>)}
+          </details>
         )}
-        {v.platform.level !== "ready_to_connect" && <p className="text-xs text-muted">{t("Ce réseau n'a pas de publication directe depuis le studio : copiez le texte et téléchargez les médias pour publier à la main.", "This network has no direct publishing from the studio: copy the text and download the media to post manually.")}</p>}
+        <div className="sticky -bottom-5 z-10 -mx-5 grid gap-3 border-t border-line bg-card px-5 py-3 sm:-bottom-7 sm:-mx-7 sm:px-7">
+          {faute && <p role="alert" className="rounded-2xl bg-bad-soft px-4 py-3 text-sm text-bad">{faute}</p>}
+          {quitter ? (
+            <div className="flex flex-wrap items-center justify-between gap-2" role="alertdialog" aria-label={t("Modifications non enregistrées", "Unsaved changes")} data-quitter><p className="text-sm font-medium">{t("Vos modifications ne sont pas enregistrées.", "Your changes are not saved.")}</p><div className="flex flex-wrap gap-2"><Button size="sm" variant="ghost" onClick={onClose}>{t("Fermer sans garder", "Close without saving")}</Button><Button size="sm" onClick={() => run("save", async () => { await enregistre(); onChanged(); onClose(); })} loading={busy === "save"}>{t("Enregistrer et fermer", "Save and close")}</Button></div></div>
+          ) : locked ? (
+            <div className="flex flex-wrap justify-between gap-2">{p.status === "published" && p.parLeClient ? <Button variant="ghost" loading={busy === "annuler_publiee"} onClick={() => action("annuler_publiee", {}, t("Elle revient dans vos publications à publier.", "It is back in your posts to publish."))} data-action="annuler-publiee">{t("Je ne l'ai pas publiée", "I haven't posted it")}</Button> : <span />}<Button onClick={onClose}>{t("Fermer", "Close")}</Button></div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="ghost" size="sm" className="min-h-11" icon={<Trash2 className="size-4" />} loading={busy === "retirer"} onClick={() => action("retirer")} data-action="retirer">{t("Supprimer", "Delete")}</Button>
+              <span className="flex-1" />
+              <Button variant="secondary" disabled={!modifie} loading={busy === "save"} onClick={save} data-action="save-post">{t("Enregistrer", "Save")}</Button>
+              {!valide && <Button variant={onPublier && etat.cle === "publier" ? "secondary" : "signal"} loading={busy === "approve"} onClick={() => action("approve", {}, t("Validée : elle est prête.", "Approved: it's ready."))} data-action="approve-post">{t("Valider", "Approve")}</Button>}
+              {relie && valide && p.connectionId && (p.status === "scheduled" || p.status === "paused" ? <Button variant="secondary" loading={busy === "unschedule"} onClick={() => action("unschedule")}>{t("Déprogrammer", "Unschedule")}</Button> : <Button variant="secondary" disabled={!data.canPublish} loading={busy === "schedule"} onClick={() => action("schedule")} data-action="schedule-post">{t("Programmer", "Schedule")}</Button>)}
+              {valide && <Button variant="signal" icon={<Send className="size-4" />} loading={busy === "publier"} onClick={() => (onPublier ? publier() : setLocal(true))} data-action="publier">{t("Publier", "Post")}</Button>}
+            </div>
+          )}
+        </div>
       </div>
+      {local && <PublierSoiMeme postId={postId} onClose={() => setLocal(false)} onChanged={() => void refresh()} onModifier={() => setLocal(false)} />}
     </Modal>
   );
 }
@@ -1043,7 +759,7 @@ function PostEditorV2({ postId, data, onClose, onChanged }: { postId: string; da
 // ------------------------------------------------------------------ choix du visuel
 
 /** Visuel d'UNE publication : le client choisit (gratuit / image IA / publication entièrement IA), voit le prix, accepte. */
-function PostVisualMaker({ postId, ai, hasMedia, onDone }: { postId: string; ai: boolean; hasMedia: boolean; onDone: () => Promise<void> }) {
+function PostVisualMaker({ postId, ai, hasMedia, avant, onDone }: { postId: string; ai: boolean; hasMedia: boolean; /** Ce qui vient d'être écrit est gardé avant de créer l'image. */ avant?: () => Promise<void>; onDone: () => Promise<void> }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
@@ -1063,6 +779,7 @@ function PostVisualMaker({ postId, ai, hasMedia, onDone }: { postId: string; ai:
     }
   };
   const make = () => go(async () => {
+    await avant?.();
     if (mode === "free") {
       const r = await api<{ produced: number; notes: string[] }>(url, { body: { action: "produce", ids: [postId], allowPaid: false, replace: true } });
       toast(r.produced ? "ok" : "bad", r.produced ? t("Visuel créé gratuitement.", "Visual created for free.") : (r.notes[0] ?? t("Aucun visuel créé.", "No visual created.")));
@@ -1081,8 +798,7 @@ function PostVisualMaker({ postId, ai, hasMedia, onDone }: { postId: string; ai:
     await onDone();
   });
   return (
-    <div className="mt-4 grid gap-3 rounded-2xl border border-line p-3" data-post-visual>
-      <p className="text-sm font-semibold">{hasMedia ? t("Refaire le visuel de cette publication", "Remake this post's visual") : t("Créer le visuel de cette publication", "Create this post's visual")}</p>
+    <div className="grid gap-3" data-post-visual>
       <VisualChoice value={mode} onChange={(m) => (setMode(m), setEst(null))} ai={ai} name={`visual-mode-${postId}`} />
       {hasMedia && <p className="text-xs text-muted">{t("Le visuel actuel est remplacé ; il reste dans votre bibliothèque.", "The current visual is replaced; it stays in your library.")}</p>}
       {!est ? (

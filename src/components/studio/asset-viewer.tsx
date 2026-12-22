@@ -1,6 +1,7 @@
 "use client";
 /** Visionneuse d'un média : aperçu, informations, versions, usages, actions. */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Check,
@@ -11,6 +12,9 @@ import {
   Store,
   X,
   Package,
+  FolderInput,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { AdEditor } from "./ad-editor/ad-editor";
 import { AnimatePost } from "./animate-post";
@@ -20,6 +24,7 @@ import {
   api,
   Badge,
   Button,
+  Input,
   cx,
   formatBytes,
   formatDate,
@@ -30,11 +35,13 @@ import {
 } from "../ui";
 import { useProject } from "./project-context";
 import { AssetThumb, ROLE_LABEL, StatusBadge, type AssetView } from "./common";
+import { ChoixDossier, type FolderView } from "./tab-fichiers";
+import { FichierUtilise, genreDuFichier, mettreALaCorbeille, OuIlSertListe, type Sert } from "./fichier-utilise";
 import { useT } from "../i18n";
 
 type Info = {
   asset: AssetView;
-  usages: { target_type: string; target_id: string; label: string }[];
+  sert?: Sert[];
   versions: AssetView[];
   derived: AssetView[];
   source: AssetView | null;
@@ -44,11 +51,18 @@ export function AssetViewer({
   asset,
   onClose,
   onChanged,
+  onRetire,
+  dossiers,
 }: {
   asset: AssetView | null;
   onClose: () => void;
   onChanged?: () => void;
+  /** Mis à la corbeille : l'écran propose de le remettre. Sans lui, pas de bouton « Supprimer ». */
+  onRetire?: (id: string) => void;
+  /** Dossiers du projet : avec eux, le fichier se range d'ici. */
+  dossiers?: FolderView[];
 }) {
+  const router = useRouter();
   const { id: projectId, reload } = useProject();
   const toast = useToast();
   const t = useT();
@@ -63,6 +77,14 @@ export function AssetViewer({
   const { data: theme } = useApi<any>(
     asset ? `/api/projects/${projectId}/theme` : null,
   );
+  // Canva ne se montre que s'il est vraiment relié.
+  const { data: comptes } = useApi<{ connections: { provider: string; status: string }[] }>(asset ? `/api/connections?project=${projectId}` : null);
+  const canvaRelie = !!comptes?.connections.some((c) => c.provider === "canva" && c.status === "active");
+  const [nom, setNom] = useState<string | null>(null);
+  const [ranger, setRanger] = useState(false);
+  const [prevenir, setPrevenir] = useState<Sert[] | null>(null);
+  const [occupe, setOccupe] = useState<string | null>(null);
+  useEffect(() => { setNom(null); setRanger(false); setPrevenir(null); }, [asset?.id]);
   const [target, setTarget] = useState("");
   const [editDoc, setEditDoc] = useState<string | null>(null);
   const followDoc = async (docKey: string) => {
@@ -80,11 +102,35 @@ export function AssetViewer({
   };
   if (!asset) return null;
   const a = data?.asset ?? asset;
-  const status = async (s: string) => {
-    await api(`/api/files/${a.id}`, { method: "PATCH", body: { status: s } });
-    reloadInfo();
-    onChanged?.();
+  const faire = async (cle: string, fn: () => Promise<void>) => {
+    if (occupe) return;
+    setOccupe(cle);
+    try {
+      await fn();
+    } catch (e) {
+      toast("bad", (e as Error).message);
+    } finally {
+      setOccupe(null);
+    }
   };
+  const changer = (cle: string, body: Record<string, unknown>, fait?: string) =>
+    faire(cle, async () => {
+      await api(`/api/files/${a.id}`, { method: "PATCH", body });
+      if (fait) toast("ok", fait);
+      setNom(null);
+      setRanger(false);
+      await reloadInfo();
+      onChanged?.();
+    });
+  const status = (s: string) => changer("status", { status: s });
+  const supprimer = (confirme = false) =>
+    faire("supprimer", async () => {
+      const r = await mettreALaCorbeille([a.id], confirme);
+      if (r.fautes.length) throw new Error(r.fautes[0]);
+      if (r.aConfirmer.length) return setPrevenir(r.sert);
+      setPrevenir(null);
+      onRetire?.(a.id);
+    });
   const useInShop = async () => {
     if (!target) return;
     const [template, section] = target.split("|");
@@ -118,27 +164,8 @@ export function AssetViewer({
       toast("bad", (e as Error).message);
     }
   };
-  const toPost = async () => {
-    try {
-      await api(`/api/projects/${projectId}/posts`, {
-        body: {
-          network: a.kind === "video" ? "instagram" : "instagram",
-          format: a.kind === "video" ? "reel" : "image",
-          caption: "",
-          media: [a.id],
-        },
-      });
-      toast(
-        "ok",
-        t(
-          "Brouillon de publication créé avec ce média (espace Publications).",
-          "Post draft created with this media (Posts area).",
-        ),
-      );
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
-  };
+  // La publication s'écrit dans son écran, la photo déjà posée.
+  const toPost = () => router.push(`/studio/${projectId}/publications?photo=${a.id}#soi`);
   const canva = async (action: "send" | "import") => {
     try {
       await api(`/api/files/${a.id}/canva`, {
@@ -169,7 +196,7 @@ export function AssetViewer({
       tp.sections.map((s: any) => ({ ...s, template: tp.template })),
     );
   return (
-    <Modal open onClose={onClose} title={a.name} wide>
+    <Modal open onClose={() => { if (!prevenir) onClose(); }} title={a.name} wide>
       <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
         <div className="overflow-hidden rounded-2xl bg-paper-2">
           {a.kind === "video" ? (
@@ -192,7 +219,7 @@ export function AssetViewer({
         </div>
         <div className="grid content-start gap-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge>{ROLE_LABEL[a.role ?? ""] ?? a.kind}</Badge>
+            <Badge>{ROLE_LABEL[a.role ?? ""] ?? t(...genreDuFichier(a.kind))}</Badge>
             <StatusBadge status={a.status} />
             {a.version > 1 && (
               <Badge tone="info">
@@ -200,6 +227,30 @@ export function AssetViewer({
               </Badge>
             )}
           </div>
+          {nom !== null ? (
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (nom.trim()) void changer("nom", { name: nom.trim() }, t("Renommé.", "Renamed."));
+              }}
+            >
+              <Input value={nom} maxLength={200} autoFocus onChange={(e) => setNom(e.target.value)} aria-label={t("Nom du fichier", "File name")} className="min-w-0 flex-1" />
+              <Button type="submit" loading={occupe === "nom"} disabled={!nom.trim()}>{t("Garder", "Save")}</Button>
+            </form>
+          ) : ranger && dossiers ? (
+            <div className="rounded-2xl border border-line p-3">
+              <p className="mb-2 font-medium">{t("Ranger dans", "Move to")}</p>
+              <div className="max-h-64 overflow-y-auto"><ChoixDossier folders={dossiers} actuel={a.folderId ?? null} busy={!!occupe} onChoix={(vers) => void changer("ranger", { folderId: vers }, t("Rangé.", "Moved."))} /></div>
+              <Button size="sm" variant="ghost" className="mt-2" onClick={() => setRanger(false)}>{t("Annuler", "Cancel")}</Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2" data-fichier-gestes>
+              <Button size="sm" className="min-h-11" variant="secondary" icon={<Pencil className="size-4" />} onClick={() => setNom(a.name)}>{t("Renommer", "Rename")}</Button>
+              {dossiers && <Button size="sm" className="min-h-11" variant="secondary" icon={<FolderInput className="size-4" />} onClick={() => setRanger(true)}>{t("Ranger", "Move")}</Button>}
+              {onRetire && <Button size="sm" className="min-h-11" variant="ghost" loading={occupe === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => void supprimer()} data-supprimer-fichier>{t("Supprimer", "Delete")}</Button>}
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-2 text-xs">
             <div>
               <dt className="text-muted">{t("Dimensions", "Dimensions")}</dt>
@@ -261,7 +312,7 @@ export function AssetViewer({
             )}
             {a.meta?.recipe && (
               <div className="col-span-2">
-                <dt className="text-muted">{t("Recette", "Recipe")}</dt>
+                <dt className="text-muted">{t("Style", "Style")}</dt>
                 <dd>
                   {/* Le nom du fournisseur d'IA reste au Studio : le client ne lit que la recette. */}
                   {a.meta.recipe}
@@ -318,6 +369,7 @@ export function AssetViewer({
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
+              loading={occupe === "status"}
               variant={a.status === "approved" ? "primary" : "secondary"}
               icon={<Check className="size-4" />}
               onClick={() =>
@@ -338,26 +390,26 @@ export function AssetViewer({
             </Button>
             <a
               href={a.downloadUrl}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] hover:border-ink"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-sm hover:border-ink"
             >
               <Download className="size-3.5" /> {t("Télécharger", "Download")}
             </a>
             {a.kind === "video" && (
               <a
                 href={`/api/files/${a.id}/capcut`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] hover:border-ink"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-sm hover:border-ink"
               >
                 <Package className="size-3.5" />{" "}
-                {t("Pack CapCut", "CapCut pack")}
+                {t("Pour CapCut", "For CapCut")}
               </a>
             )}
           </div>
           {(a.kind === "image" || a.kind === "video") && (
             <div className="rounded-2xl border border-line p-3">
               <p className="text-xs font-medium">
-                {t("Réutiliser sans réimporter", "Reuse without re-uploading")}
+                {t("S'en servir", "Use it")}
               </p>
-              <div className="mt-2 flex gap-2">
+              {sections.length > 0 && <div className="mt-2 flex gap-2">
                 <Select
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
@@ -365,14 +417,14 @@ export function AssetViewer({
                   aria-label={t("Section de la boutique", "Store section")}
                 >
                   <option value="">
-                    {t("Section de la boutique…", "Store section…")}
+                    {t("Un endroit de votre site…", "A place on your website…")}
                   </option>
                   {sections.map((s: any) => (
                     <option
                       key={`${s.template}|${s.id}`}
                       value={`${s.template}|${s.id}`}
                     >
-                      {s.template} · {s.name}
+                      {s.template === "index" ? t("Accueil", "Home") : s.template === "product" ? t("Fiche produit", "Product page") : t("À propos", "About")} : {s.name}
                     </option>
                   ))}
                 </Select>
@@ -385,7 +437,7 @@ export function AssetViewer({
                 >
                   {t("Placer", "Place")}
                 </Button>
-              </div>
+              </div>}
               <Button
                 size="sm"
                 variant="ghost"
@@ -469,7 +521,7 @@ export function AssetViewer({
               </div>
             </div>
           )}
-          {(a.kind === "image" || a.kind === "video") && (
+          {(a.kind === "image" || a.kind === "video") && (canvaRelie || a.meta?.canva?.editUrl) && (
             <div className="rounded-2xl border border-line p-3">
               <p className="text-xs font-medium">Canva</p>
               {a.meta?.canva?.editUrl ? (
@@ -503,32 +555,16 @@ export function AssetViewer({
               )}
               <p className="mt-1.5 text-[11px] text-muted">
                 {t(
-                  "Avec ton compte Canva, à relier dans Connexions. La version retouchée revient ici comme une nouvelle version liée.",
-                  "With your Canva account, to link in Connections. The edited version comes back here as a new linked version.",
+                  "La version retouchée revient ici, à côté de l'originale.",
+                  "The edited version comes back here, next to the original.",
                 )}
               </p>
             </div>
           )}
-          {(data?.usages.length ?? 0) > 0 && (
+          {(data?.sert?.length ?? 0) > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted">
-                {t("Utilisé dans", "Used in")}
-              </p>
-              <ul className="mt-1 grid gap-1 text-xs">
-                {data!.usages.map((u) => (
-                  <li key={u.target_type + u.target_id}>
-                    •{" "}
-                    {u.target_type === "post"
-                      ? t("Publication", "Post")
-                      : u.target_type === "theme_section"
-                        ? t("Boutique", "Store")
-                        : u.target_type === "brand"
-                          ? t("Marque", "Brand")
-                          : u.target_type}{" "}
-                    · {u.label || u.target_id}
-                  </li>
-                ))}
-              </ul>
+              <p className="mb-1.5 text-sm font-medium">{t("Il sert ici", "It is used here")}</p>
+              <OuIlSertListe sert={data!.sert!} />
             </div>
           )}
           {data &&
@@ -537,7 +573,7 @@ export function AssetViewer({
               data.source) && (
               <div>
                 <p className="text-xs font-medium text-muted">
-                  {t("Versions et dérivés", "Versions and derivatives")}
+                  {t("Autres versions", "Other versions")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {[
@@ -564,6 +600,7 @@ export function AssetViewer({
             )}
         </div>
       </div>
+      {prevenir && <FichierUtilise sert={prevenir} nombre={1} busy={occupe === "supprimer"} onClose={() => setPrevenir(null)} onConfirme={() => void supprimer(true)} />}
       {editDoc && (
         <AdEditor
           projectId={projectId}

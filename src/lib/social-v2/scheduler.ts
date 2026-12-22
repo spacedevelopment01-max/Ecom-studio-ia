@@ -310,13 +310,13 @@ export function unschedule(ids: string[]) {
  * 1, 3 ou 5 contenus par jour du forfait. Renvoie la raison du refus, ou null. Aucune route ne contourne ce contrôle.
  */
 export function moveRefusal(projectId: string, postId: string, at: number): string | null {
-  if (!Number.isFinite(at)) return "date invalide";
-  if (at < now() - 60_000) return "date passée : choisissez une date à venir";
+  if (!Number.isFinite(at)) return L("Cette date n'est pas valable.", "This date is not valid.");
+  if (at < now() - 60_000) return L("Cette date passée ne convient pas : il faut une date à venir.", "This date is in the past: choose a coming one.");
   const plan = planOfProject(projectId);
   if (!plan) return null; // Découverte : brouillons de démonstration, rien ne peut être programmé.
-  if (at > now() + PLANS[plan].calendarDays * 86_400_000 + 3_600_000) return `au-delà des ${PLANS[plan].calendarDays} jours de calendrier du forfait`;
+  if (at > now() + PLANS[plan].calendarDays * 86_400_000 + 3_600_000) return L(`Le forfait prépare jusqu'à ${PLANS[plan].calendarDays} jours à l'avance : il faut une date plus proche.`, `Your plan prepares up to ${PLANS[plan].calendarDays} days ahead: choose a closer date.`);
   const r = one<{ status: string }>("SELECT status FROM posts WHERE id = ?", postId);
-  if (r && ["approved", "scheduled", "paused"].includes(r.status) && scheduledPostsOn(projectId, at, postId, null, { includeApproved: true }) >= PLANS[plan].postsPerDay) return `déjà ${PLANS[plan].postsPerDay} publication(s) prévue(s) ce jour-là (limite du forfait)`;
+  if (r && ["approved", "scheduled", "paused"].includes(r.status) && scheduledPostsOn(projectId, at, postId, null, { includeApproved: true }) >= PLANS[plan].postsPerDay) return PLANS[plan].postsPerDay > 1 ? L(`Le forfait permet ${PLANS[plan].postsPerDay} publications par jour, et elles sont déjà prêtes ce jour-là.`, `Your plan allows ${PLANS[plan].postsPerDay} posts per day, and they are already ready that day.`) : L("Le forfait permet 1 publication par jour, et il y en a déjà une de prête ce jour-là.", "Your plan allows 1 post per day, and one is already ready that day.");
   return null;
 }
 
