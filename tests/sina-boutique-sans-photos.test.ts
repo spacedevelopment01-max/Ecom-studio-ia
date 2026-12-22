@@ -344,7 +344,7 @@ describe("boutique sans photos du client", async () => {
     // Le repère des photos change : l'aperçu de l'onglet Boutique se recharge tout seul.
     expect(R.productPhotosStamp(pid)).not.toBe(repere);
     const ui = fs.readFileSync(path.join(process.cwd(), "src/components/studio/custom-theme-boutique.tsx"), "utf8");
-    expect(ui).toContain("key={`${info.rev}:${info.photos ?? \"\"}`}");
+    expect(ui).toContain("key={`${info.rev}:${info.photos ?? \"\"}:${maj}`}");
   });
 
   // ------------------------------------------------------------------ 5) le contrôle des photos créées

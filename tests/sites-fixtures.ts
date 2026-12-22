@@ -8,6 +8,7 @@ import { id, now, one, run } from "@/lib/db";
 import { alignPeriod, getSubscription, syncAllowance } from "@/lib/billing";
 import { composeShop } from "@/lib/engine/shop";
 import { saveThemeVersion } from "@/lib/projects";
+import { saveCompany } from "@/lib/syna-agent/activity";
 import { policyHtml } from "@/lib/sites/policies";
 import type { ThemeSpec } from "@/lib/theme/spec";
 import { seedHoldout } from "./lot1-holdout-fixtures";
@@ -62,6 +63,8 @@ export async function payingUser(label = "sites") {
 export function fictiveContact(pid: string) {
   const services = JSON.parse(one<{ business_json: string }>("SELECT business_json FROM projects WHERE id = ?", pid)!.business_json);
   run("UPDATE projects SET business_json = ? WHERE id = ?", JSON.stringify({ ...services, address: "1 rue de l'Exemple, 69000 Lyon", phone: "04 00 00 00 00", hours: "Du lundi au vendredi, 9 h – 18 h" }), pid);
+  // Les mentions légales obligatoires viennent de la fiche de l'entreprise : une seule qui manque bloque la mise en ligne.
+  saveCompany(pid, { legalName: "Entreprise fictive de recette", forme: "Entreprise individuelle", siret: "12345678900012", registre: "RNE Lyon", email: "contact@exemple.test", phone: "04 00 00 00 00", address: "1 rue de l'Exemple, 69000 Lyon", mediateur: "Médiateur fictif, 2 rue de l'Exemple, 69000 Lyon, mediateur.exemple.test", hebergeur: "Hébergeur fictif, 3 rue de l'Exemple, 69000 Lyon, 04 00 00 00 01" });
 }
 
 /** Projet de services fictif composé dans `direction`, prêt à publier (textes renseignés). */

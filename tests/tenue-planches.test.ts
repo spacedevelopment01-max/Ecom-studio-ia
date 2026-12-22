@@ -29,7 +29,11 @@ const visible = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, " ").repl
  * une note, un nombre d'avis, un label s'écrivent « [À compléter : …] ». Exceptions du socle, réécrites à chaque montage.
  */
 const CLAIM = /\d+(?:[.,]\d+)?\s?(?:€|%|h\b|heures?\b|jours?\b|mois\b|ans?\b|min\b|minutes?\b|g\b|kg\b|ml\b|cl\b|l\b|cm\b|mm\b|m²|km\b|étoiles?\b|avis\b|clients?\b)|★|n°\s?1|garanti[es]?\b|certifié[es]?\b|satisfait ou remboursé|livr(?:é|aison) (?:en|sous|gratuite|offerte)/i;
-const CLAIM_ALLOWED: Record<string, RegExp> = { "tn-achat": /Sachet de 100 g/ };
+const CLAIM_ALLOWED: Record<string, RegExp> = {
+  "tn-achat": /Sachet de 100 g/,
+  // Texte imposé par la loi (vente d'alcool aux mineurs) : ce n'est pas une promesse de la marque.
+  "tn-age": /mineurs de moins de 18 ans/,
+};
 
 describe("sections à tenue : règles d'écriture (sans IA, sans navigateur)", () => {
   it("chaque module range ses sections, sans doublon d'identifiant ni de titre", () => {
