@@ -53,8 +53,9 @@ describe("la rétractation en ligne", async () => {
     const render = fs.readFileSync("src/lib/syna-agent/custom-theme/render.ts", "utf8");
     expect(render).toContain('const retractation = (html: string) => (p.business === "services" ? html : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id));');
     // Une entreprise de services : son lien de réservation, dans le pied de page de chaque page.
-    expect(render).toContain('avecRendezVous(shell(t.footer, "pied de page"), p.business === "services" ? lienRdv(p.id) : null)');
+    expect(render).toContain('agenda = p.business === "services" ? lienRdv(p.id) : null');
+    expect(render).toContain('avecRendezVous(shell(t.footer, "pied de page"), agenda)');
     expect(render).toContain("return retractation(`<!doctype html>");
-    expect(fs.readFileSync("src/lib/syna-agent/custom-theme/install.ts", "utf8")).toContain('if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecResiliation(avecRetractation(s.liquid, retractationUrl(projectId)), projectId);');
+    expect(fs.readFileSync("src/lib/syna-agent/custom-theme/install.ts", "utf8")).toContain('for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecResiliation(avecRetractation(s.liquid, retractationUrl(projectId)), projectId);');
   });
 });

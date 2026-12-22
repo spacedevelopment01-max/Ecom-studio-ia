@@ -68,7 +68,7 @@ export function creerAgenda(pid: string): Agenda {
       while (vus.has(id)) id += `-${i + 1}`;
       vus.add(id);
       const c = prix(x.price);
-      return [`service-${id}`, { type: "service", settings: { service_id: id, name: x.name.trim().slice(0, 80), category: "coupe", short: x.description.slice(0, 160), duration: minutes(x.duration) ?? "", price: c?.price ?? "", price_from: !!c?.from } }] as const;
+      return [`service-${id}`, { type: "service", settings: { service_id: id, name: x.name.trim().slice(0, 80), category: "coupe", short: (x.description ?? "").slice(0, 160), duration: minutes(x.duration) ?? "", price: c?.price ?? "", price_from: !!c?.from } }] as const;
     });
     const nom = (p.brand?.name || p.name || L("Mon entreprise", "My business")).slice(0, 60);
     const membre = ["member-equipe", { type: "member", settings: { member_id: "equipe", name: nom, initial: nom.charAt(0).toUpperCase(), title: "", skills: "", days: "" } }] as const;
@@ -96,6 +96,21 @@ export function lienRdv(pid: string): string | null {
 }
 export function avecRendezVous(html: string, url: string | null, lang: "fr" | "en" = "fr"): string {
   if (!url || html.includes("data-tn-rdv-studio")) return html;
-  const a = `<p data-tn-rdv-studio style="text-align:center;margin:24px 16px"><a href="${url.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 26px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none">${lang === "en" ? "Book an appointment" : "Prendre rendez-vous"}</a></p>`;
+  const a = `<p data-tn-rdv-studio style="text-align:center;margin:24px 16px 84px"><a href="${url.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 26px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none">${lang === "en" ? "Book an appointment" : "Prendre rendez-vous"}</a></p>`;
   return html.replace(/<\/footer>/g, `${a}</footer>`);
+}
+/**
+ * Les boutons « Prendre rendez-vous » du site mènent droit à l'agenda ouvert, au lieu de la page de demande. Un lien vers
+ * une autre adresse, choisi par le client, reste le sien ; le menu garde la page « Rendez-vous » du site.
+ */
+export function boutonsVersAgenda(html: string, url: string | null): string {
+  if (!url) return html;
+  const adresse = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return html.replace(/<a\b([^>]*\bclass="[^"]*\btn-bt\b[^"]*"[^>]*)>([\s\S]*?)<\/a>/g, (tout, attrs: string, dedans: string) => {
+    const dit = dedans.replace(/<[^>]+>/g, " ");
+    if (!/rendez-vous|cr[ée]neau|r[ée]server|\bbook\b|appointment/i.test(dit) || /annuler|d[ée]placer|g[ée]rer|cancel|manage/i.test(dit)) return tout;
+    if (/\bhref="(?:https?:|tel:|mailto:|sms:)/i.test(attrs)) return tout;
+    const garde = attrs.replace(/\s(?:href|onclick|data-go|target|rel)="[^"]*"/g, "");
+    return `<a${garde} href="${adresse}" target="_blank" rel="noopener" data-tn-agenda>${dedans}</a>`;
+  });
 }

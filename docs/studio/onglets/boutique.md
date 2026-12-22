@@ -95,3 +95,13 @@ Elle sait créer et modifier le site, ses pages, ses versions, l'exporter, écri
 - Essais plus anciens adaptés, et pourquoi : une mention légale manquante bloque la mise en ligne (la fiche d'essai est donc
   remplie) ; un prix barré sans preuve n'est plus montré ; la phrase légale de l'alcool est admise ; la fenêtre d'export a changé
   de fichier. Aucune épreuve scellée n'a été modifiée.
+
+## Après la réunion des branches : l'agenda et le site
+
+- **Les boutons « Prendre rendez-vous » mènent à l'agenda du Studio** dès qu'il est ouvert : ceux de l'en-tête et des pages, et celui
+  du pied de page. Le menu garde la page « Rendez-vous » du site ; un lien choisi par le client n'est jamais remplacé.
+- **Réparé** : le lien de rendez-vous se voyait dans l'aperçu mais manquait sur le site mis en ligne. Une prestation sans
+  description empêchait aussi d'ouvrir l'agenda.
+- Vérifié en cliquant sur un site d'essai publié en local, ordinateur et téléphone, jusqu'à la liste des prestations (la
+  réservation elle-même n'a pas été menée au bout ici). `boutique/10-rendez-vous.jpg`.
+- À savoir : un site déjà en ligne ne change qu'à la prochaine mise en ligne, après l'ouverture ou la fermeture de l'agenda.

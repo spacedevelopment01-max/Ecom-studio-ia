@@ -185,5 +185,57 @@
    "signes": 9231,
    "imagesJointes": 2
   }
+ ],
+ "pireCas": [
+  {
+   "scenario": "l'écran du téléphone refait",
+   "comptage": "un jeton pour deux signes",
+   "derniereRelecture": {
+    "coutMaxCalcule": 0.29215,
+    "dejaDepense": 0.7597,
+    "plafondDeLaTache": 1.48948,
+    "doubleDeLAnnonce": 1.24033
+   },
+   "pauseAuDoubleDeLAnnonce": null
+  },
+  {
+   "scenario": "chaque dessin refait",
+   "comptage": "un jeton pour deux signes",
+   "derniereRelecture": {
+    "coutMaxCalcule": 0.29215,
+    "dejaDepense": 1.06948,
+    "plafondDeLaTache": 1.48948,
+    "doubleDeLAnnonce": 1.24033
+   },
+   "pauseAuDoubleDeLAnnonce": {
+    "dejaDepense": 0.96622,
+    "appelSuivant": 0.29215
+   }
+  },
+  {
+   "scenario": "l'écran du téléphone refait",
+   "comptage": "un jeton par octet",
+   "derniereRelecture": {
+    "coutMaxCalcule": 0.36382,
+    "dejaDepense": 0.7597,
+    "plafondDeLaTache": 1.48948,
+    "doubleDeLAnnonce": 1.24033
+   },
+   "pauseAuDoubleDeLAnnonce": null
+  },
+  {
+   "scenario": "chaque dessin refait",
+   "comptage": "un jeton par octet",
+   "derniereRelecture": {
+    "coutMaxCalcule": 0.36382,
+    "dejaDepense": 1.06948,
+    "plafondDeLaTache": 1.48948,
+    "doubleDeLAnnonce": 1.24033
+   },
+   "pauseAuDoubleDeLAnnonce": {
+    "dejaDepense": 0.86296,
+    "appelSuivant": 0.40707
+   }
+  }
  ]
 }

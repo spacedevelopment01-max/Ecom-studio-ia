@@ -194,5 +194,28 @@ describe("le site monté par SINA", () => {
     expect(html.split(lien).length - 1).toBe(1);
     expect(html.indexOf(lien)).toBeLessThan(html.lastIndexOf("</footer>"));
     expect(html.indexOf(lien)).toBeGreaterThan(html.lastIndexOf("<footer"));
+    // Le site qui part en ligne le porte aussi, pas seulement l'aperçu.
+    S.saveCustomTheme(pid, t);
+    const { customThemeExport } = await import("@/lib/syna-agent/custom-theme/install");
+    const pieds = Object.values(customThemeExport(pid).spec.customSections).filter((x) => x.liquid.includes("</footer>"));
+    expect(pieds.length).toBeGreaterThan(0);
+    for (const x of pieds) expect(x.liquid).toContain(lien);
+  });
+  it("ses boutons « Prendre rendez-vous » mènent à l'agenda ouvert ; un lien choisi par le client et le menu restent", async () => {
+    const { boutonsVersAgenda } = await import("@/lib/agenda");
+    const url = "https://studio.test/rdv/p1";
+    const bouton = `<a class="tn-bt" href="#" onclick="return false" data-go="reservation"><span>Prendre rendez-vous</span></a>`;
+    const r = boutonsVersAgenda(bouton, url);
+    expect(r).toContain(`href="${url}"`); expect(r).not.toContain("data-go"); expect(r).toContain("<span>Prendre rendez-vous</span>");
+    expect(boutonsVersAgenda(`<a class="tn-bt" href="{{ routes.root_url }}pages/reservation">Réserver un créneau</a>`, url)).toContain(url);
+    for (const reste of [`<a href="#" data-go="reservation">Rendez-vous</a>`, `<a class="tn-bt" href="https://ailleurs.test">Prendre rendez-vous</a>`, `<a class="tn-bt" href="tel:0400000000">Réserver par téléphone</a>`, `<a class="tn-bt" href="#" data-go="devis">Demander un devis</a>`, `<a class="tn-bt" href="#">Annuler mon rendez-vous</a>`]) expect(boutonsVersAgenda(reste, url)).toBe(reste);
+    expect(boutonsVersAgenda(bouton, null)).toBe(bouton);
+  });
+  it("une prestation sans description n'empêche pas d'ouvrir l'agenda", async () => {
+    const { creerAgenda } = await import("@/lib/agenda");
+    const pid = await services(), p = loadProject(pid);
+    const { run } = await import("@/lib/db");
+    run("UPDATE projects SET business_json=? WHERE id=?", JSON.stringify({ ...p.services, services: [{ name: "Révision" }] }), pid);
+    expect(creerAgenda(pid).section.block_order).toContain("service-revision");
   });
 });
