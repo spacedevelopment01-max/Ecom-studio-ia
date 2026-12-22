@@ -66,7 +66,8 @@ const MAX = 200 * 1024 * 1024;
 
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
-  if (!rateTake([{ key: `upload:${user.id}`, max: 60, windowMs: 10 * 60_000 }])) throw new HttpError(429, L("Trop d’envois rapprochés. Réessayez dans quelques minutes.", "Too many uploads. Please try again in a few minutes."));
+  // L'écran envoie les fichiers un par un (chacun a sa réponse) : 300 envois en dix minutes, moins qu'avant en fichiers (60 lots de 30).
+  if (!rateTake([{ key: `upload:${user.id}`, max: 300, windowMs: 10 * 60_000 }])) throw new HttpError(429, L("Trop d’envois rapprochés. Réessayez dans quelques minutes.", "Too many uploads. Please try again in a few minutes."));
   const form = await readForm(req, 600 * 1048576);
   const folderId = (form.get("folderId") as string) || null;
   if (folderId && !one("SELECT 1 FROM folders WHERE id = ? AND project_id = ?", folderId, p.id)) throw new HttpError(404, L("Dossier introuvable.", "Folder not found."));

@@ -76,7 +76,7 @@ Format de réponse : UNIQUEMENT un objet JSON
 - actions : 0 à 8 appels, exécutés dans l'ordre ; tu verras leurs résultats à l'étape suivante.
 - Quand tu poses une question, tu peux enregistrer dans le même tour ce qu'il vient de dire (start.answer, start.note, start.keep, client.wording, et à l'activité : activity.company, catalogue.create, catalogue.update, services.profile, shop.offers, prix.preuve) ; aucune autre action. Pendant « faire connaissance », fais-le toujours ainsi : enregistre et pose ta question suivante dans la MÊME réponse, pour qu'il ne reçoive pas deux messages.
 - Quand une action doit réussir avant que tu puisses conclure (start.confirm, une création), laisse « message » vide : tu lui parleras au tour suivant, avec le résultat.
-- choices = boutons qu'il clique TELS QUELS : chacun est une réponse complète et vraie (« Oui, je livre partout en France »), jamais un gabarit à trous, jamais une réponse inventée à sa place (délai, prix, adresse…). Une réponse qui demande des détails se tape dans le champ de texte : pas de bouton pour elle.
+- choices = boutons qu'il clique TELS QUELS : chacun est une réponse complète et vraie (« Oui, je livre moi-même »), jamais un gabarit à trous, jamais une réponse inventée à sa place (délai, prix, adresse…). Une réponse qui demande des détails se tape dans le champ de texte : pas de bouton pour elle.
 - Quand tu as fini, actions: [] et done: true, avec un récapitulatif clair (ce qui a changé, où le voir).`;
 
 /** La ligne des angles de la chaîne d'avant (trois rôles imposés), remplacée quand la méthode retenue est allumée. */

@@ -10,6 +10,7 @@
  */
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FICHE_COMPLETE } from "./fiche-entreprise-essai";
 import type { Design } from "@/lib/syna-agent/custom-theme/design";
 import * as F from "./tenue-fauteuil-fixtures";
 import * as K from "./tenue-sac-fixtures";
@@ -258,6 +259,7 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     expect(S.loadCustomTheme(pid)!.chosen).toBeFalsy();
     const chosen = await call("custom.choose", ctx, {});
     expect(chosen.ok, chosen.summary).toBe(true);
+    (await import("@/lib/syna-agent/activity")).saveCompany(pid, FICHE_COMPLETE as any);
     const ready = installCustomTheme(pid, { dropMissing: true });
     expect(ready.ok, JSON.stringify(ready).slice(0, 340)).toBe(true);
     if (!ready.ok) return;
@@ -278,6 +280,10 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     expect(refused.ok).toBe(false);
     expect(refused.summary).toMatch(/pas encore possible : \d+ point\(s\) à régler d'abord\. Rien n'est créé/);
     expect(refused.data.aRegler.length).toBeGreaterThan(3);
+    const first = I.installCustomTheme(pid);
+    // Les mentions légales ne se retirent jamais : elles sont complétées avant.
+    expect((await call("custom.install", ctx, { sansLesManques: true })).ok).toBe(false);
+    (await import("@/lib/syna-agent/activity")).saveCompany(pid, FICHE_COMPLETE as any);
     const ready = await call("custom.install", ctx, { sansLesManques: true });
     expect(ready.ok, ready.summary).toBe(true);
     expect(ready.data.export).toMatch(new RegExp(`^/api/projects/${pid}/theme/export\\?version=[\\w-]+&platform=shopify$`));
@@ -287,7 +293,6 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     const { compileTheme } = await import("@/lib/theme/compile");
     const { themeVersion } = await import("@/lib/projects");
     // 1) Tant qu'une information manque (prix, livraison, mesures…), rien ne part : elles sont listées au client.
-    const first = I.installCustomTheme(pid);
     expect(first.ok).toBe(false);
     const blocking = (first as { blocking: string[] }).blocking;
     expect(blocking.join("\n")).toMatch(/Fiche produit › Bloc d'achat[^\n]*à compléter/);
@@ -319,7 +324,7 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     expect(buy).toMatch(/tenue-achat\.js[^]*|boutique-shopify\.js/);
     expect(buy).toContain("<h1>Alcôve terracotta</h1>"); // ses textes restent ceux écrits pour la marque
     expect(spec.customSections[type("cart", 0)].liquid).toMatch(/\{%- for item in cart\.items -%\}[^]*\{\{ cart\.total_price \| money \}\}[^]*name="checkout"/);
-    expect(spec.customSections[type("page.contact", 0)].liquid).toMatch(/\{%- form 'contact' -%\}[^]*name="contact\[email\]"[^]*<textarea class="tn-champ-i tn-haut" name="contact\[body\]"[^]*<button class="tn-bt" type="submit">Envoyer<\/button>\{%- endform -%\}/);
+    expect(spec.customSections[type("page.contact", 0)].liquid).toMatch(/\{%- form 'contact' -%\}[^]*name="contact\[email\]"[^]*<textarea class="tn-champ-i tn-haut" name="contact\[body\]"[^]*<button class="tn-bt" type="submit">Envoyer<\/button>(?:<p class="tn-donnees"[^]*?<\/p>)?\{%- endform -%\}/);
     expect(spec.customSections[type("404", 0)].liquid).toMatch(/<form class="tn-champ" action="\{\{ routes\.search_url \}\}"[^]*name="q"/);
     const home = spec.templates.index.order.map((id) => spec.customSections[spec.templates.index.sections[id].type].liquid).join("\n");
     expect(home).toMatch(/<div class="tn-cartes">\{%- for product in collections\.all\.products limit: 8 -%\}<a class="tn-carte-p[^"]*" href="\{\{ product\.url \}\}">/);

@@ -816,7 +816,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               {!!it.m.content.message && (v.natif ? <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={it.m.content.message} /></div> : <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>)}
               {it.tools.filter((tm) => tm.content?.data?.messagePret).map((tm) => <PretAEnvoyer key={tm.id} v={v} id={tm.content.data.messagePret.id} />)}
               {it.m.content.question && <div className={v.natif ? "pt-0.5" : cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
-                {!!it.m.content.question.text && <p className={v.natif ? cx("font-semibold leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
+                {!!it.m.content.question.text && <p className={v.natif ? cx(/\?\s*$/.test(it.m.content.question.text) && "font-semibold", "leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
                 {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
               </div>}
               {/* SINA prend les devants : le message posé par le Studio quand des planches sont incomplètes. */}
@@ -847,7 +847,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               </div>)}
             </div>
           : v.natif && it.m.content.kind === "waiting_jobs" ? null : <EventLine key={it.m.id} m={it.m} />)}
-        {projectId && projectId===v.projectId && v.parcours && !discussion && !pending && <SinaParcours projectId={projectId} view={v.parcours} disabled={busy||working||background} onDecision={parcoursAction} />}
+        {projectId && projectId===v.projectId && v.parcours && !discussion && !pending && <SinaParcours projectId={projectId} view={v.parcours} sobre={!!v.natif} disabled={busy||working||background} onDecision={parcoursAction} />}
         {v.mission && !(projectId && v.run?.status==="failed" && !v.mission.steps.length) && <MissionCard mission={v.mission} />}
         {v.initiative && !pending && !discussion && <InitiativeCard card={v.initiative} busy={busy||working} onDecide={missionAction} onPrompt={(prompt)=>{
           if(text.length + prompt.length + 2>8000){setError(t("Ton message est trop long pour y ajouter la suggestion.","Your message is too long to add the suggestion."));return;}

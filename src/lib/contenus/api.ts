@@ -39,7 +39,7 @@ type Adapter = {
   reorder?: (pid: string, ids: string[]) => void;
 };
 
-const bien = (b: Bien): ContentItem => ({ id: b.id, type: "biens", title: b.data.title || b.ref, status: b.status, version: String(b.updatedAt), missing: bienMissing(b.transaction, b.data), data: b });
+const bien = (b: Bien): ContentItem => ({ id: b.id, type: "biens", title: b.data.title || b.ref, status: b.status, version: String(b.updatedAt), missing: bienMissing(b.transaction, b.data, b.status), data: b });
 const plat = (i: CarteItem): ContentItem => ({ id: i.id, type: "plats", title: i.name, status: i.status, version: String(i.updatedAt), missing: platMissing(i), data: i });
 const real = (r: Realisation): ContentItem => ({ id: r.id, type: "realisations", title: r.title, status: r.status, version: String(r.updatedAt), missing: realMissing(r), data: r });
 const prestations = (pid: string): ContentItem => {

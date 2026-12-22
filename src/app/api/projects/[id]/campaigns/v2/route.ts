@@ -1,3 +1,4 @@
+import { raisonPourLeClient } from "@/lib/ai/phrase-pour-le-client";
 import { withCommunicationRequest } from "@/lib/marketing-strategy/communication-route";
 import { planAllowsAds } from "@/lib/plan-entitlements";
 import { planOfProject } from "@/lib/plan-gates";
@@ -99,12 +100,12 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   }
   assertAdvertising(p.id);
   // Devis au coût probable (un essai), dit en % du budget IA ; le plafond de la tâche permet les reprises.
-  if (b.action === "ai_quote") return ok({ ...(await publicationReadiness(p)), ai: aiActiveFor(p.userId, p.id) && (await publicationReadiness(p)).ready, estimateMicro: aiPostProbableMicro(), pct: budgetPctOf(p.userId, aiPostProbableMicro(), p.id) });
-  if(b.action==="campaign_quote") {const readiness=await publicationReadiness(p);const estimate=campaignEstimate(p,b);return ok({...estimate,estimatePct:budgetPctOf(p.userId,estimate.estimateMicro,p.id),maximumPct:budgetPctOf(p.userId,estimate.capMicro,p.id),...readiness,ai:aiActiveFor(p.userId,p.id)&&readiness.ready});}
+  if (b.action === "ai_quote") { const readiness = await publicationReadiness(p); return ok({ ...readiness, reason: raisonPourLeClient(readiness.reason, user), ai: aiActiveFor(p.userId, p.id) && readiness.ready, estimateMicro: aiPostProbableMicro(), pct: budgetPctOf(p.userId, aiPostProbableMicro(), p.id) }); }
+  if(b.action==="campaign_quote") {const readiness=await publicationReadiness(p);const estimate=campaignEstimate(p,b);return ok({...estimate,estimatePct:budgetPctOf(p.userId,estimate.estimateMicro,p.id),maximumPct:budgetPctOf(p.userId,estimate.capMicro,p.id),...readiness,reason:raisonPourLeClient(readiness.reason,user),ai:aiActiveFor(p.userId,p.id)&&readiness.ready});}
   if (!p.brand) throw new HttpError(409, L("La marque n'est pas encore créée.", "The brand has not been created yet."));
   if (b.action === "ai_create") {
     const readiness=await publicationReadiness(p);
-    if (!readiness.ready) throw new HttpError(409,readiness.reason!);
+    if (!readiness.ready) throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!);
     // Publicité entièrement conçue par l'IA d'images (Qwen) : jamais sans IA active ni prix accepté.
     if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("L'IA n'est pas active pour ce projet (forfait Découverte, budget IA épuisé ou fournisseur désactivé).", "AI isn't active for this project (Discovery plan, AI budget used up or provider disabled)."));
     const quote = aiPostProbableMicro();
@@ -118,7 +119,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const campaignPrice=campaignEstimate(p,b);
   if(!aiActiveFor(p.userId,p.id))throw new HttpError(402,L("L’IA n’est pas active : aucune campagne créée par un gabarit.","AI is inactive: no template campaign created instead."));
   const readiness=await publicationReadiness(p);
-  if(!readiness.ready)throw new HttpError(409,readiness.reason!);
+  if(!readiness.ready)throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!);
   if(b.approvedEstimateMicro==null || b.approvedEstimateMicro<campaignPrice.estimateMicro)throw new HttpError(409,L("Vérifiez et acceptez le devis de cette campagne avant de lancer.","Review and accept this campaign quote before starting."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'ads.v2' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Des publicités sont déjà en préparation.", "Ads are already being prepared."));
   // Le coût probable montré est la dépense annoncée : la tâche s'arrête et le demande avant d'en dépasser le double.

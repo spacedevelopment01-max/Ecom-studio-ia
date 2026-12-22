@@ -144,8 +144,8 @@ export function localVideoChecks(doc: VideoDocument, o: { targetS: number; scrip
       issues.push(`saturation (crête ${o.audio.truePeakDb} dBFS)`);
     }
   }
-  // Mention IA : jamais imposée (choix du propriétaire) ; la règle reste prête si elle redevient obligatoire.
-  if (needsDisclosure(doc) && !doc.disclosure) {
+  // Mention obligatoire dès qu'une personne créée par l'IA apparaît.
+  if (needsDisclosure(doc) && !doc.disclosure?.trim()) {
     codes.push("missing_disclosure");
     issues.push("personne générée par l'IA sans mention « vidéo générée par IA »");
   }

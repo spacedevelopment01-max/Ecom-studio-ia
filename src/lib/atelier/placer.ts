@@ -49,24 +49,29 @@ export function creationAPoser(projectId: string, creationId: string): { assetId
 export function poserDansPublication(p: Project, user: User, creationId: string): { postId: string; lien: string; deja: boolean } {
   const c = creationAPoser(p.id, creationId);
   const deja = one<{ id: string }>("SELECT id FROM posts WHERE project_id = ? AND status = 'review' AND media LIKE ? ORDER BY created_at DESC LIMIT 1", p.id, `%"${c.assetId}"%`);
-  if (deja) return { postId: deja.id, lien: `/studio/${p.id}/publications`, deja: true };
+  if (deja) return { postId: deja.id, lien: `/studio/${p.id}/publications?post=${deja.id}`, deja: true };
   const { id } = createManualPost(p, user.id, { network: "instagram", format: c.kind === "video" ? "reel" : "image", title: "", caption: "", hashtags: "", media: [c.assetId] }, { brief: { atelier: { creationId } } });
-  return { postId: id, lien: `/studio/${p.id}/publications`, deja: false };
+  return { postId: id, lien: `/studio/${p.id}/publications?post=${id}`, deja: false };
 }
 
 /** « Une publicité » : une publicité préparée avec l'image, en brouillon (aucune diffusion ; textes à écrire). */
 export function poserDansPublicite(p: Project, user: User, creationId: string): { campaignId: string; lien: string; deja: boolean } {
   const c = creationAPoser(p.id, creationId);
   if (c.kind !== "image") throw new HttpError(400, L("Une vidéo se prépare dans la vidéo guidée des publicités.", "A video is prepared in the ads guided video."));
-  const deja = one<{ target_id: string }>("SELECT target_id FROM asset_usages WHERE asset_id = ? AND target_type = 'campaign' AND target_id IN (SELECT id FROM campaigns WHERE project_id = ? AND status <> 'archived') LIMIT 1", c.assetId, p.id);
-  if (deja) return { campaignId: deja.target_id, lien: `/studio/${p.id}/publicites`, deja: true };
+  return publiciteAvecImage(p, user, c.asset, L("Publicité avec ma création", "Ad with my creation"), { atelier: { creationId } });
+}
+
+/** Une publicité préparée avec une image du client, en brouillon ; la même si elle existe déjà. Rien n'est diffusé. */
+export function publiciteAvecImage(p: Project, user: User, a: Asset, nom: string, brief: Record<string, unknown>): { campaignId: string; lien: string; deja: boolean } {
+  const lien = (id: string) => `/studio/${p.id}/publicites?campaignId=${id}#campagnes`;
+  const deja = one<{ target_id: string }>("SELECT target_id FROM asset_usages WHERE asset_id = ? AND target_type = 'campaign' AND target_id IN (SELECT id FROM campaigns WHERE project_id = ? AND status <> 'archived') LIMIT 1", a.id, p.id);
+  if (deja) return { campaignId: deja.target_id, lien: lien(deja.target_id), deja: true };
   assertAdvertising(p.id);
-  const a = c.asset;
   const media = [{ id: a.id, name: a.name, url: assetUrl(a), thumbUrl: a.thumb_key ? assetUrl(a, { thumb: true }) : assetUrl(a), kind: a.kind, meta: { format: json<{ format?: string }>(a.meta, {}).format } }];
   const lang = L("fr", "en") as "fr" | "en";
-  const r = saveManualCampaign(p, user, { name: L("Publicité avec ma création", "Ad with my creation"), objective: "", networks: [], brief: { language: lang, atelier: { creationId } }, plan: { ads: [{ angle: "", primary: "", headline: "", cta: "", media }] }, status: "draft" });
+  const r = saveManualCampaign(p, user, { name: nom, objective: "", networks: [], brief: { language: lang, ...brief }, plan: { ads: [{ angle: "", primary: "", headline: "", cta: "", media }] }, status: "draft" });
   addUsage(a.id, "campaign", r.id, L("Publicité", "Ad"));
-  return { campaignId: r.id, lien: `/studio/${p.id}/publicites`, deja: false };
+  return { campaignId: r.id, lien: lien(r.id), deja: false };
 }
 
 /** L'emplacement désigné montre-t-il un produit (section de produits, page produit, photo de produit du client) ? */

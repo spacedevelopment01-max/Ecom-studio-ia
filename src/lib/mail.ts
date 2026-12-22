@@ -23,6 +23,8 @@ export type Mail = {
   to: string; subject: string; text: string; html?: string;
   /** Nom affiché devant l'adresse d'expédition du studio (l'adresse elle-même reste celle du réglage, jamais une autre). */
   fromName?: string; replyTo?: string; messageId?: string; headers?: Record<string, string>;
+  /** Pièces jointes (la copie signée d'un devis, par exemple). */
+  attachments?: { filename: string; content: Buffer; contentType?: string }[];
 };
 
 /** Adresse seule du réglage « smtp.from » (« Studio <studio@exemple.fr> » ou « studio@exemple.fr »). */
@@ -48,6 +50,7 @@ export async function sendMail(m: Mail, cfg: SmtpConfig | null = smtpConfig()): 
     ...(m.replyTo ? { replyTo: m.replyTo } : {}),
     ...(m.messageId ? { messageId: m.messageId } : {}),
     ...(m.headers ? { headers: m.headers } : {}),
+    ...(m.attachments ? { attachments: m.attachments } : {}),
   });
   return info.messageId as string | undefined;
 }

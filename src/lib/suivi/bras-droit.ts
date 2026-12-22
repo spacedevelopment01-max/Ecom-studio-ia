@@ -12,7 +12,7 @@
  *     page affiche ; une source non ouverte n'est jamais citée ; chaque phrase citée entre guillemets doit être sur la page ;
  *  3. quand il faut un professionnel (litige, contrat à signer, contrôle, déclaration, comptes), SINA dit lequel et prépare
  *     les questions à lui poser.
- * ALLUMÉ par défaut (décision du 22 novembre 2026 ; « 0 » dans le réglage `suivi.brasDroit` l'éteint), dans la
+ * ÉTEINT par défaut depuis le 14 décembre 2026 (réglage `suivi.brasDroit`, Administration › Fonctions), dans la
  * conversation de SINA : outil `droit.informer` (`syna-agent/tools/suivi.ts`), qui dit au client, mot pour mot : « Je
  * t'informe à partir des pages officielles (datées). Pour une décision qui t'engage, voici le professionnel à consulter
  * et les questions à lui poser. »

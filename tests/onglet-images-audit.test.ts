@@ -67,7 +67,9 @@ describe("onglet Images — audit", async () => {
     const res = await fr(() => images.GET(new Request(`http://localhost:3000/api/projects/${pid}/images`), ctx));
     const body = await res.json();
     expect(body.ai).toBe(false);
-    expect(body.reason).toMatch(/Alibaba|Qwen/);
+    // Le client lit une phrase simple ; le détail (clé, modèle) reste à l'administrateur (22 décembre 2026).
+    expect(body.reason).toMatch(/en pause au Studio/);
+    expect(body.reason).not.toMatch(/Alibaba|Qwen|clé|modèle/i);
     expect(body.quote.ai_image).toBeGreaterThan(0);
     // Clé d'OpenAI active : les images de SINA sont faites par OpenAI (23 novembre 2026), l'IA d'images est disponible.
     keys = { alibaba: "sk-alibaba-test-123456", openai: "sk-openai-test-123456", anthropic: "sk-ant-test-1234567890abcdef" };

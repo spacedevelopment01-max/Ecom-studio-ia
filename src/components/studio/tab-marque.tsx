@@ -262,7 +262,7 @@ function LigneDePolice({ f }: { f: { family: string; file: string } }) {
   return <div className="mt-3 flex flex-wrap items-center gap-3"><BoutonCopier texte={f.family} />{/^[\w.-]+$/.test(f.file) && <a href={`/api/syna/fonts/${f.file}`} download={f.file} className="inline-flex items-center gap-1 text-xs underline"><Download className="size-3.5" />{t("Le fichier de la police", "The font file")}</a>}</div>;
 }
 
-/** Le nom et la phrase se changent ici, gratuitement ; le Studio montre ensuite, en haut de l'onglet, où l'ancien nom est encore écrit. */
+/** Le nom et la phrase se changent ici, gratuitement ; la bande « Vous avez changé » dit ensuite où l'ancien est encore écrit (corriger-partout.tsx). */
 function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase: string; apres: () => unknown; demanderLogo: (x: string) => void }) {
   const { id, reload } = useProject();
   const t = useT();

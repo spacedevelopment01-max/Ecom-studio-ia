@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { avecMentionObligatoire, needsDisclosure } from "./ops";
 import { all, id, json, now, one, run, tx } from "../db";
 import { assetData, getAsset, saveAsset } from "../library";
 import { loadDocImages } from "../ad-doc/server";
@@ -46,7 +47,7 @@ export const VideoDocumentSchema = z.object({
   aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]),
   platform: z.enum(["tiktok", "reels", "shorts", "meta_feed", "youtube", "linkedin", "shop_page", "website"]),
   safe: z.object({ top: num, bottom: num, side: num }),
-  clips: z.array(z.object({ id: z.string().min(1).max(40), shotId: z.string().max(40), label: z.string().max(80), part, durationS: num.min(0.5).max(60), source, overlays: z.array(LayerSchema).max(48), transitionIn: transition, generated: z.boolean().optional(), userEdited: z.boolean().optional() })).min(1).max(120),
+  clips: z.array(z.object({ id: z.string().min(1).max(40), shotId: z.string().max(40), label: z.string().max(80), part, durationS: num.min(0.5).max(60), source, overlays: z.array(LayerSchema).max(48), transitionIn: transition, generated: z.boolean().optional(), personneCreee: z.boolean().optional(), userEdited: z.boolean().optional() })).min(1).max(120),
   subtitles: z.object({
     style: z.object({ enabled: z.boolean(), family: z.string().max(60), weight: num, size: num.min(8).max(400), color: z.string().max(64), background: z.string().max(64).nullable(), position: z.enum(["bottom", "middle", "top"]), offsetY: num, maxChars: num.min(8).max(80), uppercase: z.boolean(), highlight: z.string().max(64).nullable().optional() }),
     cues: z.array(z.object({ id: z.string().max(60), clipId: z.string().max(40), fromS: num.min(0), toS: num.min(0), text: z.string().max(200), words: z.array(z.object({ text: z.string().max(60), fromS: num.min(0), toS: num.min(0) })).max(12).optional() })).max(600),
@@ -207,6 +208,8 @@ export type VideoExport = { file: string; dir: string; durationS: number; width:
 /** Rendu complet (vidéo + audio mixé) dans un dossier temporaire ; l'appelant range ou supprime. */
 export async function renderVideoFile(projectId: string, doc: VideoDocument, o: ExportOptions = {}): Promise<VideoExport> {
   const dir = tmpDir("video-v2");
+  // Une ancienne vidéo avec une personne créée reçoit sa mention au rendu suivant.
+  doc = avecMentionObligatoire(doc);
   const src = await loadVideoSources(projectId, doc, dir);
   const mix = await mixAudio(doc, { voice: src.voice, sfx: src.sfx, music: src.music }, path.join(dir, "mix.wav"));
   const audio = await measureAudio(mix);
@@ -239,7 +242,7 @@ export async function keyFrames(projectId: string, doc: VideoDocument, max = 6, 
 export async function saveRendered(projectId: string, userId: string, docKey: string, doc: VideoDocument, ex: VideoExport, meta: Record<string, unknown>): Promise<{ videoId: string; posterId: string; srtId: string; vttId: string }> {
   const folder = doc.platform === "shop_page" ? "videos.shop" : doc.meta.intent === "video_ad" ? "videos.ads" : "videos.social";
   const name = `video-${doc.meta.intent}-${doc.aspect.replace(":", "x")}-${Date.now().toString(36)}`;
-  const video = await saveAsset({ projectId, userId, data: fs.readFileSync(ex.file), name: `${name}.mp4`, mime: "video/mp4", role: "video", folderKey: folder, origin: "generated", status: "review", meta: { videoV2: { docKey, intent: doc.meta.intent, platform: doc.platform, aspect: doc.aspect, durationS: ex.durationS, audio: ex.audio }, format: doc.aspect, ...meta } });
+  const video = await saveAsset({ projectId, userId, data: fs.readFileSync(ex.file), name: `${name}.mp4`, mime: "video/mp4", role: "video", folderKey: folder, origin: "generated", status: "review", meta: { videoV2: { docKey, intent: doc.meta.intent, platform: doc.platform, aspect: doc.aspect, durationS: ex.durationS, audio: ex.audio }, format: doc.aspect, ...(needsDisclosure(doc) ? { mentions: ["ia_publicite"] } : {}), ...meta } });
   const posterFile = path.join(ex.dir, "poster.jpg");
   const { execFile } = await import("node:child_process");
   await new Promise<void>((res) => execFile("ffmpeg", ["-y", "-v", "error", "-ss", String(Math.min(2, ex.durationS / 3)), "-i", ex.file, "-frames:v", "1", "-q:v", "2", posterFile], { timeout: 120_000, killSignal: "SIGKILL" }, () => res()));

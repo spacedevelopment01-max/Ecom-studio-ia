@@ -122,7 +122,7 @@ export function FeedShowcase({ feeds }: { feeds: FeedDemo[] }) {
 
 export type ThemeShot = { id: string; name: string; src: string };
 
-/** Les 30 thèmes en simples captures, sur deux rangées qui défilent lentement (pause au survol, fixes si mouvement réduit). */
+/** Les thèmes en simples captures, sur deux rangées qui défilent lentement (pause au survol, fixes si mouvement réduit). */
 export function ThemesWall({ themes, label }: { themes: ThemeShot[]; label: string }) {
   if (!themes.length) return null;
   const half = Math.ceil(themes.length / 2);

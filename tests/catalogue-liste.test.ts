@@ -4,12 +4,13 @@ import type { User } from "@/lib/auth";
 let moi: User | null = null;
 vi.mock("@/lib/auth", async (vrai) => ({ ...(await vrai<typeof import("@/lib/auth")>()), requireUser: async () => moi, currentUser: async () => moi }));
 
-// Liste importée et exportée, dix prix d'un coup, « corriger partout » (22 décembre 2026). Rien n'appelle l'IA.
-describe("catalogue : liste, prix groupés, corriger partout", async () => {
+// Liste importée et exportée, dix prix d'un coup (22 décembre 2026) ; l'ancien prix encore écrit ailleurs : `partout.test.ts`. Rien n'appelle l'IA.
+describe("catalogue : liste, prix groupés", async () => {
   const { account, project } = await import("./conversation209-fixtures");
   const { id, now, one, run } = await import("@/lib/db");
   const { archiveProduct, createProduct, getProduct, listProducts, moveProduct } = await import("@/lib/products/catalog");
   const { changerLesPrix, essayerListe, exporterListe, lireTableau, rentrerListe } = await import("@/lib/products/liste");
+  const { aCorriger } = await import("@/lib/syna-agent/partout");
   const { loadProject, saveProduct } = await import("@/lib/projects");
   const route = await import("@/app/api/projects/[id]/products/route");
   const depart = async (genre: "products" | "services" = "products") => { moi = await account(); return project(moi, genre) as string; };
@@ -103,7 +104,6 @@ describe("catalogue : liste, prix groupés, corriger partout", async () => {
   });
 
   it("une hausse groupée : l'ancien prix resté dans une publication est proposé une seule fois, même quand les tailles suivent", async () => {
-    const { aCorriger } = await import("@/lib/syna-agent/partout");
     const pid = await depart(), p = sac(pid), x = id();
     changerLesPrix(pid, [{ id: p.id, version: p.version, prix: 4900, variantes: [{ id: p.variants[0].id, prix: 4900 }] }]);
     run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image','draft','Le sac','Le Sac Nord est à 49 €.',?,?)", x, pid, now(), now());
@@ -111,5 +111,17 @@ describe("catalogue : liste, prix groupés, corriger partout", async () => {
     const reste = aCorriger(pid);
     expect(reste).toHaveLength(1);
     expect(reste[0].endroits.map((e) => [e.module, e.sur])).toEqual([["publications", true]]);
+  });
+
+  const publication = (pid: string, caption: string, status: string) => { const x = id(); run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image',?,?,?,?,?)", x, pid, status, "Le sac", caption, now(), now()); return x; };
+
+  it("plusieurs prix changés d'un coup : chaque ancien prix encore écrit ailleurs est proposé à la correction", async () => {
+    const pid = await depart(), l = [["Sac Nord", 4900], ["Lampe Aube", 8000]].map(([title, price]) => createProduct(pid, { title: String(title), price: Number(price) }));
+    publication(pid, "Le Sac Nord est à 49 €.", "draft"); publication(pid, "La Lampe Aube est à 80 €.", "draft");
+    changerLesPrix(pid, l.map((p) => ({ id: p.id, version: p.version, prix: p.data.price! + 600 })));
+    const vus = aCorriger(pid);
+    expect(vus.flatMap((x) => x.endroits.map((e) => e.extraits[0].apres)).sort()).toEqual(["La Lampe Aube est à 86 €.", "Le Sac Nord est à 55 €."]);
+    // Rien n'est changé tant que le client n'a rien dit.
+    expect(one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=? AND caption LIKE '%49 €%'", pid)!.n).toBe(1);
   });
 });

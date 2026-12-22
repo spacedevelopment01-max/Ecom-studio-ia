@@ -229,7 +229,7 @@ export function buyBlockBrief(f: BuyFeatures): { lines: string[]; allowed: strin
 export function projectBuyFeatures(projectId: string, shipping?: string | null): { product: string; features: BuyFeatures }[] {
   const offers = loadShopOffers(projectId);
   let products: StudioProduct[] = [];
-  try { products = listProducts(projectId); } catch { return []; }
+  try { products = listProducts(projectId).map((x) => avecPrixProuve(projectId, x)); } catch { return []; }
   const catalog = products.map((x) => x.data.title);
-  return products.map((x) => ({ product: x.data.title, features: decideBuyFeatures(avecPrixProuve(projectId, x), offers, { catalog, freeShippingFrom: freeShippingFrom(shipping), shippingDelay: deliveryFrom(shipping) }) }));
+  return products.map((x) => ({ product: x.data.title, features: decideBuyFeatures(x, offers, { catalog, freeShippingFrom: freeShippingFrom(shipping), shippingDelay: deliveryFrom(shipping) }) }));
 }

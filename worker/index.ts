@@ -176,6 +176,8 @@ async function tick() {
     if (now() - lastCalendarReminder > 10 * 60_000) {
       lastCalendarReminder = now();
       try { await (await import("../src/lib/syna-agent/calendar")).remindDue(); } catch (e) { logError("worker:calendar-remind", e); }
+      // La veille d'un rendez-vous : un rappel par e-mail au client, une seule fois.
+      try { await (await import("../src/lib/rappels-rdv")).envoyerLesRappels(); } catch (e) { logError("worker:rappels-rdv", e); }
       // Le point du mois (engagement 1) : chaque début de mois, une tâche par projet abonné, pour le mois écoulé.
       try { (await import("../src/lib/syna-agent/rendez-vous")).planifierPointsDuMois(); } catch (e) { logError("worker:point-du-mois", e); }
     }
@@ -195,6 +197,12 @@ async function loop() {
     if (migrated) console.log(`[worker] ${migrated} secret(s) rechiffré(s) avec le secret maître actuel`);
   } catch (e) {
     logError("worker:secrets", e);
+  }
+  try {
+    const ranges = (await import("../src/lib/library")).rangerLesAnciensFichiers();
+    if (ranges) console.log(`[worker] ${ranges} fichier(s) rangé(s) dans leurs dossiers`);
+  } catch (e) {
+    logError("worker:fichiers", e);
   }
   console.log(`[worker] démarré (${WORKER_ID}, ${CONCURRENCY} tâche(s) en parallèle)`);
   await tick();

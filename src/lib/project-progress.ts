@@ -84,3 +84,6 @@ export function projectProgress(d: ProgressInput): { steps: ProgressStep[]; done
   const done = steps.filter((s) => s.done).length;
   return { steps, done, next: steps.find((s) => !s.done) ?? null };
 }
+
+/** Ce qui manque encore dans CET espace, ou null : jamais l'étape d'un autre onglet. */
+export const etapeDeLEspace = (p: { steps: ProgressStep[] }, tab: string): ProgressStep | null => p.steps.find((s) => s.tab === tab && !s.done) ?? null;

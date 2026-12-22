@@ -15,6 +15,7 @@ import { execTool } from "./exec-tool";
 import { assertAssetScope, assetWithinScope, assertProjectOwner } from "./project-security";
 import { checkedUpload, assertStaticSvg } from "./upload-security";
 import { provenanceState } from "./media/provenance";
+import { getSetting, setSetting } from "./settings";
 
 const exec = execTool;
 
@@ -127,8 +128,12 @@ export function folderForAsset(a: Pick<Asset, "kind" | "role" | "name">) {
   const ad = /(?:^|[^a-z])(?:ads?|pub|publicite|campaign)(?:[^a-z]|$)/.test(k);
   if (a.kind === "video") return ad ? "videos.ads" : /site|boutique|shop|hero/.test(k) ? "videos.shop" : "videos.social";
   if (/theme[-_ ]?export|export[-_ ]?theme|shopify.*zip|\.zip$/.test(k) && /theme|export|shopify/.test(k)) return "shop.exports";
-  if (/logo|favicon|symbole/.test(k)) return "brand.logos";
-  if (/charte|planche|palette|brand[-_ ]?(kit|board|guide)/.test(k)) return "brand.guide";
+  if (a.kind === "logo" || /logo|favicon|symbole/.test(k)) return "brand.logos";
+  if (/charte|planche|palette|brand[-_ ]?(kit|board|guide|envrai)/.test(k)) return "brand.guide";
+  // Le site : ses dessins et ses captures vont avec la boutique, ses photos avec les bannières.
+  if (/^(?:dessin|mockup|site-capture)\b/.test(a.role ?? "")) return "shop";
+  if (a.role === "site") return "images.banners";
+  if (/^(?:creation|produit-essai)/.test(a.role ?? "")) return "images.scenes";
   if (/calendrier|calendar/.test(k)) return "content.calendar";
   if (/blog|article|copywriting/.test(k)) return "content.texts";
   if (ad) return "images.ads";
@@ -155,6 +160,15 @@ export function sortProjectFiles(projectId: string, userId: string) {
     }
     return { moved, mode: "local_rules" as const };
   });
+}
+
+/** Une seule fois par Studio : les fichiers restés en vrac avant que chacun ne se range à sa création. Rien n'est supprimé ni renommé. */
+export function rangerLesAnciensFichiers(): number {
+  if (getSetting("fichiers.anciens_ranges")) return 0;
+  let n = 0;
+  for (const p of all<{ project_id: string; user_id: string }>("SELECT DISTINCT a.project_id, a.user_id FROM assets a JOIN projects p ON p.id=a.project_id WHERE a.folder_id IS NULL AND a.deleted_at IS NULL")) n += sortProjectFiles(p.project_id, p.user_id).moved;
+  setSetting("fichiers.anciens_ranges", String(now()));
+  return n;
 }
 
 export function listFolders(projectId: string): Folder[] {
@@ -274,7 +288,8 @@ export async function saveAsset(input: SaveAssetInput, commit?: (asset: Asset) =
     }
   }
 
-  const folderId = input.folderId !== undefined ? input.folderId : input.folderKey ? folderByKey(input.projectId, input.folderKey) : null;
+  // Rien n'est laissé en vrac (22 décembre 2026) : sans dossier donné, le fichier va dans celui de son rôle. « null » écrit exprès reste à la racine.
+  const folderId = input.folderId !== undefined ? input.folderId : folderByKey(input.projectId, input.folderKey ?? folderForAsset({ kind, role: input.role ?? null, name: input.name }));
   try { return tx(() => {
   let version = 1;
   if (input.versionOf) {
@@ -359,7 +374,7 @@ export function removeUsages(targetType: string, targetId: string) {
 
 export function usagesOf(assetId: string) {
   const a=getAsset(assetId);if(!a)return[];
-  return all<{ target_type: string; target_id: string; label: string }>("SELECT target_type, target_id, label FROM asset_usages WHERE asset_id = ?", assetId).filter(u=>u.target_type==="post"?!!one("SELECT 1 FROM posts WHERE id=? AND project_id=?",u.target_id,a.project_id):u.target_type==="brand"?u.target_id===a.project_id:u.target_type==="theme_section");
+  return all<{ target_type: string; target_id: string; label: string }>("SELECT target_type, target_id, label FROM asset_usages WHERE asset_id = ?", assetId).filter(u=>u.target_type==="post"?!!one("SELECT 1 FROM posts WHERE id=? AND project_id=?",u.target_id,a.project_id):u.target_type==="brand"?u.target_id===a.project_id:u.target_type==="campaign"?!!one("SELECT 1 FROM campaigns WHERE id=? AND project_id=?",u.target_id,a.project_id):u.target_type==="theme_section");
 }
 
 /** URL authentifiée servie par l'application. */

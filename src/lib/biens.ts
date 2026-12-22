@@ -114,8 +114,8 @@ function assertMedia(projectId: string, data: BienData) {
   if (new Set(data.photos.map((p) => p.assetId)).size !== data.photos.length) throw new HttpError(400, L("La même photo apparaît deux fois dans la galerie du bien.", "The same photo appears twice in the property's gallery."));
 }
 
-/** Ce qui manque pour publier (vide = publiable). */
-export function missingForPublication(transaction: BienTransaction, d: BienData): string[] {
+/** Ce qui manque pour publier (vide = publiable). Les mentions d'une annonce ne concernent qu'un bien encore à vendre ou à louer. */
+export function missingForPublication(transaction: BienTransaction, d: BienData, status: BienStatus = "published"): string[] {
   const miss: string[] = [];
   if (!d.title) miss.push(L("le titre", "the title"));
   if (!d.city) miss.push(L("la ville", "the city"));
@@ -123,7 +123,7 @@ export function missingForPublication(transaction: BienTransaction, d: BienData)
   if (!d.surface) miss.push(L("la surface", "the floor area"));
   if (transaction === "vente" && d.price == null) miss.push(L("le prix de vente", "the sale price"));
   if (transaction === "location" && d.rent == null) miss.push(L("le loyer hors charges", "the rent excluding charges"));
-  return [...miss, ...mentionsManquantes(transaction, d)];
+  return status === "sold" || status === "rented" ? miss : [...miss, ...mentionsManquantes(transaction, d)];
 }
 
 /** Prochaine référence libre : V-0001 (vente) ou L-0001 (location). */
@@ -156,7 +156,7 @@ export function updateBien(projectId: string, bienId: string, patch: { transacti
   assertMedia(projectId, data);
   const transaction = patch.transaction ?? cur.transaction;
   if (["published", "sold", "rented"].includes(cur.status)) {
-    const miss = missingForPublication(transaction, data);
+    const miss = missingForPublication(transaction, data, cur.status);
     if (miss.length) throw new HttpError(400, L(`Ce bien est en ligne : il lui faut ${miss.join(", ")}. Retirez-le de l'affichage pour l'enregistrer incomplet.`, `This property is live: it needs ${miss.join(", ")}. Withdraw it to save it incomplete.`));
   }
   const stored = { ...data, handle: cur.publishedAt ? cur.handle : undefined };
@@ -169,8 +169,9 @@ export function setBienStatus(projectId: string, bienId: string, status: BienSta
   const cur = getBien(projectId, bienId);
   if (status === "sold" && cur.transaction !== "vente") throw new HttpError(400, L("« Vendu » concerne un bien à vendre.", "“Sold” applies to a property for sale."));
   if (status === "rented" && cur.transaction !== "location") throw new HttpError(400, L("« Loué » concerne un bien à louer.", "“Let” applies to a property for rent."));
+  // « Vendu » ou « loué » se dit toujours, même sur une annonce d'avant ces mentions : la laisser à vendre serait pire.
   if (["published", "sold", "rented"].includes(status)) {
-    const miss = missingForPublication(cur.transaction, cur.data);
+    const miss = missingForPublication(cur.transaction, cur.data, status);
     if (miss.length) throw new HttpError(400, L(`Pour publier ce bien, il manque : ${miss.join(", ")}.`, `To publish this property, add: ${miss.join(", ")}.`));
   }
   const t = now();

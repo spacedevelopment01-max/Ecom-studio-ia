@@ -7,55 +7,107 @@ import {
   calcul,
   decalage,
   nouveauTravail,
+  repartir,
+  reglagesDocument,
+  somme,
   type Brouillon,
   type Ligne,
   type Gestion,
   type Fiche,
   type DocumentCommercial,
 } from "@/lib/gestion/modele";
-import { Texte, Nombre, LigneInfo, grille, classe, cadre, identite, useEuros, type Props } from "./champs";
+import { conseils } from "@/lib/gestion/conseils";
+import { Avis, Choix, Texte, Nombre, LigneInfo, grille, classe, cadre, identite, useConfirmation, useEuros, type Props } from "./champs";
 
-function ligne(): Ligne {
-  return { libelle: "", unite: "unité", milli: 1000, prixHT: 0, tva: 2000, remise: 0 };
+function ligne(tva = 2000): Ligne {
+  return { libelle: "", unite: "unité", milli: 1000, prixHT: 0, tva, remise: 0 };
+}
+const TAUX = [2000, 1000, 550, 210, 0];
+function TauxTva({ v, set }: { v: number; set: (n: number) => void }) {
+  const t = useT();
+  const [autre, saisir] = useState(!TAUX.includes(v));
+  if (autre) return <Nombre nom={t("TVA", "VAT")} unite="%" max={10000} v={v} set={set} />;
+  return (
+    <label className={classe}>
+      {t("TVA", "VAT")}
+      <Select value={String(v)} onChange={(e) => (e.target.value === "autre" ? saisir(true) : set(+e.target.value))}>
+        {TAUX.map((x) => (
+          <option key={x} value={x}>
+            {String(x / 100).replace(".", t(",", "."))} %
+          </option>
+        ))}
+        <option value="autre">{t("Autre taux", "Other rate")}</option>
+      </Select>
+    </label>
+  );
 }
 export function preparer(
   g: Gestion,
   type: Brouillon["type"],
   source?: Fiche<DocumentCommercial>,
   copie = false,
+  clientId = "",
 ): Fiche<Brouillon> {
   const d = source?.valeur;
   return {
     ...identite(copie ? undefined : source),
     valeur: {
       type,
-      clientId: d?.clientId ?? (g.clients.length === 1 ? g.clients[0].id : ""),
+      clientId: d?.clientId ?? (clientId || (g.clients.length === 1 ? g.clients[0].id : "")),
       objet: d?.objet ?? "",
-      operation: d?.operation ?? "biens",
+      operation: d?.operation ?? (g.services ? "services" : "biens"),
       livraison: d?.livraison ?? "",
       commande: d?.commande ?? "",
       execution: copie ? "" : (d?.execution ?? ""),
       echeance: !copie && d ? d.echeance : decalage(g.jour, 30),
       notes: d?.notes ?? "",
-      lignes: d?.lignes ?? [ligne()],
-      travail: d?.travail ?? nouveauTravail,
+      lignes: d?.lignes ?? [ligne(g.entreprise.valeur.factureTva === false ? 0 : 2000)],
+      travail: d?.travail ?? g.dernierTravail ?? nouveauTravail,
+      gratuit: d?.gratuit ?? reglagesDocument.gratuit,
+      prixDevis: d?.prixDevis ?? 0,
+      exemption: d?.exemption ?? "",
+      acompte: d?.acompte ?? 0,
+      lieuAccord: d?.lieuAccord ?? reglagesDocument.lieuAccord,
     },
   };
 }
-export function Somme({ lignes }: { lignes: Ligne[] }) {
+type Montants = Pick<DocumentCommercial, "lignes" | "repartition" | "acomptes">;
+export function Somme({ d, nette, avoir }: { d: Montants; nette: boolean; avoir?: boolean }) {
   const t = useT(),
     eur = useEuros(),
-    s = calcul(lignes);
+    brut = repartir(d, false),
+    total = somme(brut),
+    fin = somme(repartir(d));
   return (
     <div className="grid min-w-0 gap-2 rounded-2xl bg-paper-2 p-4">
-      <LigneInfo nom={t("Total HT", "Subtotal")}>{eur(s.ht)}</LigneInfo>
-      {s.tva.map((x) => (
-        <LigneInfo key={x.taux} nom={t("TVA ", "VAT ") + x.taux + " %"}>
-          {eur(x.montant)}
+      {!nette && (
+        <>
+          <LigneInfo nom={t("Total HT", "Subtotal")}>{eur(total.ht)}</LigneInfo>
+          {brut.map((x) => (
+            <LigneInfo key={x.taux} nom={t("TVA ", "VAT ") + String(x.taux / 100).replace(".", t(",", ".")) + " %"}>
+              {eur(x.tva)}
+            </LigneInfo>
+          ))}
+        </>
+      )}
+      {d.acomptes?.map((a) => (
+        <LigneInfo key={a.numero} nom={t("Acompte déjà facturé ", "Deposit already invoiced ") + a.numero}>
+          −{eur(somme(a.repartition).ttc)}
         </LigneInfo>
       ))}
-      <LigneInfo nom={t("Total TTC", "Total incl. VAT")} fort>
-        {eur(s.ttc)}
+      <LigneInfo
+        nom={
+          avoir
+            ? t("Montant rendu", "Amount credited")
+            : d.acomptes?.length
+              ? t("Net à payer", "Net payable")
+              : nette
+                ? t("Total à payer", "Total payable")
+                : t("Total TTC", "Total incl. VAT")
+        }
+        fort
+      >
+        {eur(fin.ttc)}
       </LigneInfo>
     </div>
   );
@@ -82,7 +134,7 @@ export function Dates({
         requis
       />
       <Texte
-        nom={t("Livraison ou exécution", "Delivery or completion")}
+        nom={devis ? t("Date prévue (facultatif)", "Planned date (optional)") : t("Date de la livraison ou des travaux", "Delivery or completion date")}
         type="date"
         v={execution}
         set={(execution) => set({ execution })}
@@ -100,11 +152,20 @@ export default function Edition({
 }: Props & { fiche: Fiche<Brouillon>; fin: (s?: string) => void }) {
   const t = useT(),
     eur = useEuros();
+  const { demander, fenetre } = useConfirmation();
   const [d, changer] = useState(fiche.valeur);
-  function fermer() {
+  const e = g.entreprise.valeur,
+    nette = e.factureTva === false,
+    client = g.clients.find((c) => c.id === d.clientId)?.valeur;
+  async function fermer() {
     if (
       JSON.stringify(d) === JSON.stringify(fiche.valeur) ||
-      confirm(t("Fermer sans enregistrer les changements ?", "Discard unsaved changes?"))
+      (await demander({
+        titre: t("Fermer sans enregistrer ?", "Close without saving?"),
+        texte: t("Ce que vous venez d’écrire sera perdu.", "What you just wrote will be lost."),
+        bouton: t("Fermer sans enregistrer", "Close without saving"),
+        danger: true,
+      }))
     )
       fin();
   }
@@ -112,11 +173,17 @@ export default function Edition({
   const setL = (i: number, v: Partial<Ligne>) => set({ lignes: d.lignes.map((l, n) => (n === i ? { ...l, ...v } : l)) });
   const w = d.travail;
   const setT = (v: Partial<typeof w>) => set({ travail: { ...w, ...v } });
-  const details = calcul(d.lignes).details;
+  const lignes = nette ? d.lignes.map((l) => ({ ...l, tva: 0 })) : d.lignes;
+  const details = calcul(lignes).details;
+  const avis = client
+    ? conseils({ ...d, lignes, client, entreprise: e, numero: "", date: g.jour, paiements: [] }).filter((c) => c.cle !== "electronique")
+    : [];
   const devis = d.type === "devis";
   const chantier = w.metier === "batiment" || w.metier === "jardinage";
   const invalide = d.lignes.some((l) => l.milli < 1 || l.milli * l.prixHT > 100_000_000_000);
   return (
+    <>
+    {fenetre}
     <form
       className={cadre}
       onSubmit={async (e) => {
@@ -126,7 +193,7 @@ export default function Edition({
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{devis ? t("Devis gratuit", "Free quote") : t("Facture", "Invoice")}</h2>
+        <h2 className="text-xl font-semibold">{devis ? t("Votre devis", "Your quote") : t("Votre facture", "Your invoice")}</h2>
         <Button variant="secondary" type="button" onClick={fermer}>
           {t("Fermer", "Close")}
         </Button>
@@ -138,21 +205,27 @@ export default function Edition({
             <option value="">{t("Sélectionner", "Choose")}</option>
             {g.clients.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.valeur.nom} · {c.valeur.email || c.valeur.telephone}
+                {[c.valeur.nom, c.valeur.email || c.valeur.telephone].filter(Boolean).join(" · ")}
               </option>
             ))}
           </Select>
         </label>
         <label className={classe}>
-          {t("Opération", "Transaction")}
+          {t("Vous vendez", "You are selling")}
           <Select value={d.operation} onChange={(e) => set({ operation: e.target.value as Brouillon["operation"] })}>
-            <option value="biens">{t("Livraison de biens", "Goods")}</option>
-            <option value="services">{t("Prestation de services", "Services")}</option>
-            <option value="mixte">{t("Biens et services", "Goods and services")}</option>
+            <option value="biens">{t("Des produits", "Goods")}</option>
+            <option value="services">{t("Un service", "Services")}</option>
+            <option value="mixte">{t("Les deux", "Both")}</option>
           </Select>
         </label>
       </div>
-      <Texte nom={t("Objet", "Subject")} v={d.objet} set={(objet) => set({ objet })} requis />
+      <Texte
+        nom={t("De quoi s’agit-il ?", "What is it about?")}
+        v={d.objet}
+        set={(objet) => set({ objet })}
+        requis
+        exemple={g.services ? t("Rénovation du tableau électrique", "Switchboard renovation") : t("Commande de mars", "March order")}
+      />
       <Dates {...d} devis={devis} set={set} />
       <div className={grille}>
         <Texte
@@ -168,7 +241,7 @@ export default function Edition({
           max={600}
         />
       </div>
-      <h3 className="font-semibold">{t("Articles et prestations", "Goods and services")}</h3>
+      <h3 className="font-semibold">{t("Ce que vous facturez", "What you charge for")}</h3>
       {d.lignes.map((l, i) => (
         <fieldset key={i} className="grid min-w-0 gap-3 rounded-2xl border border-line p-3">
           <legend className="px-1 text-xs text-muted">
@@ -177,19 +250,22 @@ export default function Edition({
           </legend>
           {g.produits.length > 0 && (
             <label className={classe}>
-              {t("Catalogue TTC → prix HT selon la TVA de la ligne", "Catalogue gross → net price at line VAT rate")}
+              {t("Reprendre un article ou une prestation (facultatif)", "Use an item or service (optional)")}
               <Select
                 value=""
-                onChange={(e) => {
-                  const produit = g.produits.find((x) => x.id === e.target.value);
-                  if (produit)
-                    setL(i, { libelle: produit.nom, prixHT: Math.round((produit.prix * 10000) / (10000 + l.tva)) });
+                onChange={(x) => {
+                  const p = g.produits.find((y) => y.id === x.target.value);
+                  if (p)
+                    setL(i, {
+                      libelle: p.nom,
+                      ...(p.prix ? { prixHT: Math.round((p.prix * 10000) / (10000 + (nette ? 0 : l.tva))) } : {}),
+                    });
                 }}
               >
-                <option value="">{t("Importer un article", "Import item")}</option>
+                <option value="">{t("Choisir", "Choose")}</option>
                 {g.produits.map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.nom} · {eur(x.prix)}
+                    {x.nom} · {x.prix ? eur(x.prix) : t("prix à saisir", "price to enter")}
                   </option>
                 ))}
               </Select>
@@ -213,13 +289,16 @@ export default function Edition({
               unite=""
             />
             <Texte nom={t("Unité", "Unit")} requis max={30} v={l.unite} set={(unite) => setL(i, { unite })} />
-            <Nombre nom={t("Prix unitaire HT", "Unit price excl. VAT")} v={l.prixHT} set={(prixHT) => setL(i, { prixHT })} />
-            <Nombre nom={t("TVA", "VAT")} unite="%" max={10000} v={l.tva} set={(tva) => setL(i, { tva })} />
+            <Nombre nom={nette ? t("Prix unitaire", "Unit price") : t("Prix unitaire HT", "Unit price excl. VAT")} v={l.prixHT} set={(prixHT) => setL(i, { prixHT })} />
+            {!nette && <TauxTva v={l.tva} set={(tva) => setL(i, { tva })} />}
             <Nombre nom={t("Remise", "Discount")} unite="%" max={10000} v={l.remise} set={(remise) => setL(i, { remise })} />
           </div>
           <div className="flex items-center justify-between gap-3">
             <strong>
-              {eur(details[i].totalHT)} {t("HT", "net")}
+              {eur(details[i].totalHT)}
+              {nette
+                ? ""
+                : " " + t("HT", "net") + " · " + eur(Math.round((details[i].totalHT * (10000 + l.tva)) / 10000)) + " " + t("TTC", "gross")}
             </strong>
             <Button
               variant="ghost"
@@ -238,7 +317,7 @@ export default function Edition({
           variant="secondary"
           disabled={d.lignes.length >= 60}
           type="button"
-          onClick={() => set({ lignes: [...d.lignes, ligne()] })}
+          onClick={() => set({ lignes: [...d.lignes, ligne(d.lignes.at(-1)?.tva)] })}
           icon={<Plus size={16} />}
         >
           {t("Ajouter une ligne", "Add line")}
@@ -246,12 +325,79 @@ export default function Edition({
       </div>
       {invalide && (
         <p role="alert" className="text-sm text-bad">
-          {t("Vérifie les quantités et la limite de 1 M€ HT par ligne.", "Check quantities and the €1m limit per line.")}
+          {t("Vérifiez les quantités et la limite de 1 M€ HT par ligne.", "Check quantities and the €1m limit per line.")}
         </p>
       )}
-      <Somme lignes={d.lignes} />
+      <Somme d={{ lignes }} nette={nette} />
+      {!nette && lignes.some((l) => l.tva === 0) && (
+        <Texte
+          nom={t("Mention pour les lignes à 0 % (vide : celle de votre entreprise)", "Statement for 0% lines (empty: your default)")}
+          v={d.exemption}
+          max={360}
+          exemple={e.exemption || t("Autoliquidation, article 283-2 nonies du CGI", "Reverse charge")}
+          set={(exemption) => set({ exemption })}
+        />
+      )}
+      {devis && (
+        <div className="grid min-w-0 gap-4 rounded-2xl border border-line p-4">
+          <h3 className="font-semibold">{t("L’accord et l’acompte", "Approval and deposit")}</h3>
+          {client && !client.pro && (
+            <Choix
+              nom={t("Où votre client donnera-t-il son accord ?", "Where will your customer approve?")}
+              v={d.lieuAccord}
+              set={(lieuAccord) => set({ lieuAccord })}
+              choix={[
+                { v: "distance", nom: t("À distance (e-mail, courrier)", "Remotely (email, post)") },
+                { v: "domicile", nom: t("Chez lui", "At their home") },
+                { v: "urgence", nom: t("Chez lui, réparation urgente", "At their home, urgent repair") },
+                { v: "etablissement", nom: t("Dans mes locaux", "At my premises") },
+              ]}
+              aide={
+                d.lieuAccord === "etablissement"
+                  ? t("Pas de délai pour renoncer dans ce cas.", "No withdrawal period in this case.")
+                  : d.lieuAccord === "urgence"
+                    ? t(
+                        "Pas de délai pour renoncer aux travaux strictement nécessaires à l’urgence, s’il vous a appelé pour ça.",
+                        "No withdrawal period for work strictly needed for the emergency they called you for.",
+                      )
+                    : t(
+                        "Un particulier a alors 14 jours pour renoncer. Le texte et le formulaire obligatoires sont ajoutés tout seuls.",
+                        "A private customer then has 14 days to withdraw. The compulsory text and form are added for you.",
+                      )
+              }
+            />
+          )}
+          <div className={grille}>
+            <Nombre
+              nom={t("Acompte demandé à la commande", "Deposit requested with the order")}
+              unite="%"
+              max={9000}
+              v={d.acompte}
+              set={(acompte) => set({ acompte })}
+            />
+            <label className={classe}>
+              {t("Ce devis est", "This quote is")}
+              <Select
+                value={d.gratuit ? "gratuit" : "payant"}
+                onChange={(x) => set({ gratuit: x.target.value === "gratuit" })}
+              >
+                <option value="gratuit">{t("Gratuit", "Free")}</option>
+                <option value="payant">{t("Payant", "Charged")}</option>
+              </Select>
+            </label>
+            {!d.gratuit && (
+              <Nombre nom={t("Prix du devis, TTC", "Price of the quote, incl. VAT")} min={1} v={d.prixDevis} set={(prixDevis) => set({ prixDevis })} />
+            )}
+          </div>
+        </div>
+      )}
+      {avis.map((c) => (
+        <Avis key={c.cle} ton={c.cle === "delai" || c.cle === "mediateur" ? "attention" : "info"}>
+          {t(c.fr, c.en)}
+        </Avis>
+      ))}
       <label className={classe}>
-        {t("Métier et mentions complémentaires", "Trade and required details")}
+        {t("Type de travail, pour les mentions obligatoires", "Type of work, for the required statements")}
         <Select value={w.metier} onChange={(e) => setT({ metier: e.target.value as typeof w.metier })}>
           <option value="autre">{t("Vente ou autre activité", "Retail or other")}</option>
           <option value="batiment">{t("Bâtiment", "Construction")}</option>
@@ -279,7 +425,7 @@ export default function Edition({
           />
           <p className="text-xs text-muted">
             {t(
-              "Précise 0 si gratuit. Ajoute les frais facturés aux lignes du document.",
+              "Laissez 0 si c’est gratuit. Ce que vous facturez s’écrit dans les lignes au-dessus.",
               "Enter 0 if free. Add billed costs to the document lines.",
             )}
           </p>
@@ -298,7 +444,23 @@ export default function Edition({
           <Nombre nom={t("Coût des déchets", "Waste costs")} v={w.cout ?? 0} set={(cout) => setT({ cout })} />
         </div>
       )}
-      {w.metier === "batiment" && (
+      {w.metier === "services-personne" && !(e.sapNumero && e.sapMode) && (
+        <Avis ton="attention">
+          {t(
+            "Ajoutez votre numéro de déclaration ou d’agrément et votre mode d’intervention dans l’onglet Entreprise.",
+            "Add your registration number and service mode in the Business details tab.",
+          )}
+        </Avis>
+      )}
+      {(chantier || w.metier === "depannage") && !e.assurance && !w.assureur && (
+        <Avis ton="attention">
+          {t(
+            "Avez-vous une assurance professionnelle obligatoire, comme la décennale ? Répondez une fois dans l’onglet Entreprise, elle sera reprise partout.",
+            "Do you hold compulsory professional insurance? Answer once in the Business details tab and it will be reused everywhere.",
+          )}
+        </Avis>
+      )}
+      {(w.metier === "batiment" || w.assureur) && e.assurance !== "oui" && (
         <div className={grille}>
           <Texte nom={t("Assureur", "Insurer")} v={w.assureur} set={(assureur) => setT({ assureur })} />
           <Texte
@@ -322,8 +484,8 @@ export default function Edition({
       />
       <p className="text-xs text-muted">
         {t(
-          "Enregistrer reprend les coordonnées actuelles du client et de l’entreprise. Vérifie le document avant de l’émettre.",
-          "Saving uses the latest customer and business details. Check the document before issue.",
+          "Rien n’est envoyé : vous verrez l’aperçu avant d’émettre.",
+          "Nothing is sent: you will see a preview before issuing.",
         )}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -333,5 +495,6 @@ export default function Edition({
         </Button>
       </div>
     </form>
+    </>
   );
 }

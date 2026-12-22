@@ -67,7 +67,8 @@
         <p class="ph-form__status" role="status" tabindex="-1" hidden data-ph-status></p>
         {%- if form.posted_successfully? -%}<p class="ph-form__status is-ok" role="status">{% render 'ph-icon', name: 'validation', stroke: 2 %}<span>{{ s.done_label }}</span></p>{%- endif -%}
         {%- if form.errors -%}<p class="ph-form__status is-error" role="alert">{% render 'ph-icon', name: 'erreur', stroke: 2 %}<span>{{ s.server_error_label }}</span></p>{%- endif -%}
-      {%- endform -%}
+      {%- render 'mention-formulaire' -%}
+{%- endform -%}
     </div>
   </div>
 </section>

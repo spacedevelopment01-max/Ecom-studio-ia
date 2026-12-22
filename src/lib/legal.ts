@@ -14,10 +14,11 @@ const COMPANY_I18N = {
   registration: { fr: "[À compléter : RCS ou SIRET]", en: "[To complete: RCS or SIRET number]" },
   vat: { fr: "[À compléter : n° de TVA intracommunautaire]", en: "[To complete: EU VAT number]" },
   director: { fr: "[À compléter : directeur de la publication]", en: "[To complete: publication director]" },
+  phone: { fr: "[À compléter : numéro de téléphone]", en: "[To complete: phone number]" },
   email: { fr: "[À compléter : e-mail de contact]", en: "[To complete: contact email]" },
   host: { fr: "[À compléter : hébergeur du studio (nom, adresse, téléphone)]", en: "[To complete: studio hosting provider (name, address, phone)]" },
   mediator: { fr: "[À compléter : médiateur de la consommation]", en: "[To complete: consumer mediator]" },
-  updated: { fr: "3 octobre 2026", en: "October 3, 2026" },
+  updated: { fr: "22 décembre 2026", en: "December 22, 2026" },
 } as const;
 
 type CompanyKey = keyof typeof COMPANY_I18N;
@@ -36,6 +37,8 @@ export function legalLinks(lang: Lang) {
     { href: "/conditions", label: pick(lang, "Conditions générales", "Terms and conditions") },
     { href: "/confidentialite", label: pick(lang, "Confidentialité", "Privacy") },
     { href: "/cookies", label: "Cookies" },
+    { href: "/resilier", label: pick(lang, "Résilier votre contrat", "Cancel your contract") },
+    { href: "/renoncer", label: pick(lang, "Renoncer au contrat ici", "Withdraw from the contract here") },
     { href: "/contact", label: "Contact" },
   ];
 }

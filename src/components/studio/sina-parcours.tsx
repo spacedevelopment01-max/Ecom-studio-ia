@@ -6,7 +6,7 @@ import type { Piste } from "@/lib/syna-agent/custom-theme/pistes";
 import { useT } from "../i18n";
 import { Button, cx } from "../ui";
 
-type Props = { projectId: string; view: ParcoursView; disabled: boolean; onDecision: (d: ParcoursDecision) => void };
+type Props = { projectId: string; view: ParcoursView; disabled: boolean; /** Conversation refaite : seulement ce qui se décide ou se récupère ici ; où on en est se lit au-dessus, les chiffres sur le tableau de bord. */ sobre?: boolean; onDecision: (d: ParcoursDecision) => void };
 
 function Compare({ projectId, view, disabled, onDecision }: Props) {
   const t = useT(),
@@ -161,10 +161,11 @@ function Compare({ projectId, view, disabled, onDecision }: Props) {
 
 export function SinaParcours(props: Props) {
   const t = useT(),
-    { view: v, projectId, disabled, onDecision } = props;
+    { view: v, projectId, disabled, onDecision, sobre } = props;
+  if (sobre && !v.reviewPending && !v.delivery && !v.comparison && !(v.choice && v.step === 6) && !v.profiles.length && !v.defer) return null;
   return (
     <div data-sina-parcours className="min-w-0 space-y-3 text-xs">
-      <details className="rounded-xl border border-line bg-card px-3 py-2.5">
+      {!sobre && <details className="rounded-xl border border-line bg-card px-3 py-2.5">
         <summary className="cursor-pointer font-medium">
           {v.open ? v.title : t(`${v.phase} · Étape en attente d’ouverture`, `${v.phase} · Step not open yet`)}
         </summary>
@@ -181,7 +182,7 @@ export function SinaParcours(props: Props) {
             {t("À revoir après modification", "Review after changes")} · {v.review.join(", ")}
           </p>
         )}
-      </details>
+      </details>}
       {v.reviewPending && <p role="status" className="rounded-xl border border-line p-3">{v.reviewPending}</p>}
       {v.delivery && (
         <section className="space-y-2 rounded-xl border border-line bg-card p-3" data-sina-delivery>

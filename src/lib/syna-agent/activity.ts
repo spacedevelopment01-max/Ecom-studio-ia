@@ -21,13 +21,13 @@ import { replaceInCustomTheme } from "./custom-theme/theme";
  * et se déplace). L'adresse reste dans la fiche et ne s'écrit alors que dans les informations légales : ni pied de page,
  * ni contact, ni carte, ni « Voir l'itinéraire ».
  */
-export type Company = { legalName?: string; email?: string; phone?: string; address?: string; siret?: string; shipping?: string; returns?: string; mediateur?: string; hebergeur?: string; addressDiscreet?: boolean };
+export type Company = { legalName?: string; email?: string; phone?: string; address?: string; siret?: string; shipping?: string; returns?: string; mediateur?: string; hebergeur?: string; forme?: string; capital?: string; registre?: string; tva?: string; directeur?: string; /** Éco-organisme (écart 26) : « Identifiant unique » donné à l'inscription. */ identifiantUnique?: string; addressDiscreet?: boolean };
 /** Champs de texte de la fiche (tout sauf le réglage « adresse discrète »). */
 export type CompanyField = Exclude<keyof Company, "addressDiscreet">;
-export const COMPANY_FIELDS: { key: CompanyField; label: string; question: string; required: boolean }[] = [
+export const COMPANY_FIELDS: { key: CompanyField; label: string; question: string; required: boolean; /** Demandé avant la mise en ligne seulement (fenêtre « Votre entreprise »), jamais au début. */ avantLaMiseEnLigne?: boolean }[] = [
   { key: "legalName", label: "Nom de l'entreprise", question: "Quel est le nom officiel de ton entreprise (raison sociale, ou ton nom si tu es micro-entrepreneur) ?", required: true },
   { key: "email", label: "E-mail de contact", question: "Quelle adresse e-mail tes clients peuvent-ils utiliser pour te contacter ?", required: true },
-  { key: "phone", label: "Téléphone", question: "Veux-tu afficher un numéro de téléphone sur le site ? Si oui, lequel ?", required: false },
+  { key: "phone", label: "Téléphone", question: "Quel numéro tes clients peuvent-ils appeler ? La loi demande de l'écrire dans les mentions légales.", required: false },
   { key: "address", label: "Adresse", question: "Quelle est l'adresse de ton entreprise (elle figure dans les mentions légales) ?", required: true },
   { key: "siret", label: "SIRET", question: "Quel est ton numéro SIRET ? Tu peux le donner plus tard si tu ne l'as pas sous la main.", required: false },
   { key: "shipping", label: "Livraison", question: "Comment livres-tu (transporteur, délai, prix de la livraison, livraison offerte à partir d'un montant) ?", required: true },
@@ -35,7 +35,13 @@ export const COMPANY_FIELDS: { key: CompanyField; label: string; question: strin
   // médiateur de la consommation (nom, adresse postale, site, affichés sur le site) ; l'hébergeur du site y figure aussi.
   { key: "mediateur", label: "Médiateur de la consommation", question: "Quel est ton médiateur de la consommation (son nom, son adresse postale et son site) ? C'est obligatoire dès qu'on vend à des particuliers ; si tu n'en as pas encore, la liste officielle est sur entreprendre.service-public.gouv.fr (fiche « Médiation de la consommation »). Si tu ne vends qu'à des professionnels, dis-le-moi.", required: true },
   { key: "hebergeur", label: "Hébergeur du site", question: "Qui héberge ton site ou ta boutique (Shopify, ton hébergeur WordPress…) ? Son nom, son adresse et son téléphone vont dans tes mentions légales.", required: true },
-  { key: "returns", label: "Retours", question: "Combien de temps tes clients ont-ils pour te renvoyer un achat ? La loi leur donne 14 jours au moins, tu peux offrir plus. Qui paie le renvoi ? Et vends-tu du sur mesure, du très périssable ou des produits qu'on ne reprend pas une fois ouverts, pour l'hygiène ?", required: true },
+  { key: "forme", label: "Forme de l'entreprise", question: "Quelle est la forme de ton entreprise (entreprise individuelle, SARL, SAS…) ? Elle s'écrit dans tes mentions légales.", required: false, avantLaMiseEnLigne: true },
+  { key: "capital", label: "Capital de la société", question: "Quel est le capital de ta société ? Il s'écrit dans tes mentions légales.", required: false, avantLaMiseEnLigne: true },
+  { key: "registre", label: "Registre", question: "À quel registre es-tu inscrit, et dans quelle ville (RCS, registre national des entreprises…) ?", required: false, avantLaMiseEnLigne: true },
+  { key: "tva", label: "Numéro de TVA", question: "Quel est ton numéro de TVA, si tu en as un ?", required: false, avantLaMiseEnLigne: true },
+  { key: "directeur", label: "Directeur de la publication", question: "Qui est responsable de ce qui est publié sur le site (prénom et nom) ?", required: false, avantLaMiseEnLigne: true },
+  { key: "identifiantUnique", label: "Identifiant unique (éco-organisme)", question: "As-tu un identifiant unique donné par un éco-organisme (emballages, textiles…) ?", required: false, avantLaMiseEnLigne: true },
+  { key: "returns", label: "Retours", question: "Combien de temps tes clients ont-ils pour renvoyer un achat ? La loi leur donne 14 jours au moins ; tu peux offrir plus. Qui paie le renvoi ? Vends-tu du sur mesure, du très périssable, ou des produits qu'on ne reprend pas une fois ouverts, pour l'hygiène ?", required: true },
 ];
 
 export function companyOf(projectId: string): Company {
@@ -97,7 +103,7 @@ export type ActivityPlan = {
 };
 
 /** Coordonnées sans objet pour une entreprise de services (rien n'est livré ni retourné). */
-const NOT_FOR_SERVICES: CompanyField[] = ["shipping", "returns"];
+export const NOT_FOR_SERVICES: CompanyField[] = ["shipping", "returns"];
 
 /**
  * Un fait de l'offre en une ligne lisible : son libellé court, ou la réponse seule quand le libellé est la question posée
@@ -126,7 +132,7 @@ export function activityPlan(projectId: string, j: Journey): ActivityPlan {
   const later = new Set<string>(((p.settings as any).companyLater ?? []) as string[]);
   const none = (((p.settings as any).companyNone ?? []) as CompanyField[]).filter((k) => !company[k]);
   const services = p.business === "services";
-  const missing = COMPANY_FIELDS.filter((f) => !company[f.key] && (f.required || !later.has(f.key)) && !none.includes(f.key) && !(services && NOT_FOR_SERVICES.includes(f.key))).map(({ key, question, required }) => ({ key, question, required }));
+  const missing = COMPANY_FIELDS.filter((f) => !f.avantLaMiseEnLigne && !company[f.key] && (f.required || !later.has(f.key)) && !none.includes(f.key) && !(services && NOT_FOR_SERVICES.includes(f.key))).map(({ key, question, required }) => ({ key, question, required }));
   const ids = j.angleChoice?.ids ?? (j.angleChoice ? [j.angleChoice.id] : []);
   const a = j.angles?.list.find((x) => x.id === ids[0]);
   // Messages clés et objections : ceux écrits pour CET angle (jamais réinventés) ; à défaut, ceux d'une recherche d'avant.
@@ -180,4 +186,14 @@ export function companyLater(projectId: string, keys: CompanyField[], toutes = f
   const allowed = toutes ? keys : keys.filter((k) => !COMPANY_FIELDS.find((f) => f.key === k)?.required);
   run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...s, companyLater: [...new Set([...((s.companyLater as string[]) ?? []), ...allowed])] }), Date.now(), projectId);
   return allowed;
+}
+
+/** Le client corrige sa fiche lui-même : une case vidée par LUI est vidée, tout le reste passe par « saveCompany » (le site suit). */
+export function corrigerCompany(projectId: string, fields: Partial<Record<CompanyField, string>> & { addressDiscreet?: boolean }): Company {
+  const vides = Object.entries(fields).filter(([, v]) => typeof v === "string" && !v.trim()).map(([k]) => k);
+  if (vides.length) {
+    const p = loadProject(projectId), company = Object.fromEntries(Object.entries(companyOf(projectId)).filter(([k]) => !vides.includes(k)));
+    run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company }), Date.now(), projectId);
+  }
+  return saveCompany(projectId, fields as Company);
 }

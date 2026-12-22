@@ -35,14 +35,25 @@ function sameSite(req: Request, hostname: string) {
   try { return new URL(src).hostname.toLowerCase() === hostname; } catch { return false; }
 }
 
-/** Champs « contact[x] » du formulaire, bornés ; le reste (form_type, utf8…) est ignoré. */
-function contactFields(data: Record<string, unknown>): Record<string, string> | null {
+/** Les formulaires du site monté par SINA nomment leurs champs en clair (« Votre nom », « Ton téléphone ») : le Studio les range sous les noms qu'il lit partout. */
+function cle(label: string): string {
+  const l = label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^(votre|ton|ta|vos|tes|le|la)\s+/, "").trim();
+  if (/^(e-?mail|courriel|adresse e-?mail)$/.test(l)) return "email";
+  if (/^(numero de )?(telephone|portable|mobile)$|^numero$/.test(l)) return "phone";
+  if (/^(nom|nom complet|nom et prenom|prenom et nom)$/.test(l)) return "name";
+  if (/^prenom$/.test(l)) return "prenom";
+  return label;
+}
+/** Champs « contact[x] » du formulaire, bornés ; le reste (form_type, utf8…) est ignoré. Accents et ponctuation d'une étiquette compris. */
+export function contactFields(data: Record<string, unknown>): Record<string, string> | null {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(data)) {
-    const m = k.match(/^contact\[([a-z0-9_ -]{1,40})\]$/i);
+    const m = k.match(/^contact\[([^\[\]<>"\u0000-\u001f]{1,80})\]$/u);
     if (!m || typeof v !== "string" || k === HONEYPOT) continue;
     if (Object.keys(out).length >= MAX_FIELDS || v.length > MAX_VALUE) return null;
-    out[m[1]] = v.trim();
+    const nom = cle(m[1].trim());
+    if (!nom) continue;
+    out[out[nom] ? m[1].trim() : nom] = v.trim();
   }
   return out;
 }
@@ -61,7 +72,9 @@ export async function receiveSiteRequest(req: Request, address: SiteAddress, pub
   const fields = contactFields(data);
   if (!fields) return { status: 413, body: { ok: false, error: "too_large" } };
   const email = fields.email ?? "";
-  if (!EMAIL.test(email) || !Object.entries(fields).some(([k, v]) => k !== "email" && v)) return { status: 422, body: { ok: false, error: "fields" } };
+  // Un téléphone suffit : « rappelez-moi » n'a pas besoin d'un courriel. Un courriel écrit doit rester valable.
+  const joignable = email ? EMAIL.test(email) : (fields.phone ?? fields.tel ?? fields.telephone ?? "").replace(/\D/g, "").length >= 8;
+  if (!joignable || !Object.entries(fields).some(([k, v]) => k !== "email" && v)) return { status: 422, body: { ok: false, error: "fields" } };
   const ip = clientIp(req) ?? "inconnue";
   const ipHash = hmac(`site-request:${ip}`).slice(0, 24);
   if (!rateTake([

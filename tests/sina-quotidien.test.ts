@@ -93,8 +93,14 @@ describe("La vie de tous les jours", async () => {
     expect((await s.accepter([{ kind: "contenu", genre: "realisations", donnees: { title: "Salle de bains rue Pasteur", location: "Lyon" } }])).r.ok).toBe(true);
     const lu = await s.outil("contenus.lire", { genre: "realisations" });
     expect((lu.data as { elements: { manquePourPublier?: string[] }[] }).elements[0].manquePourPublier?.length).toBeGreaterThan(0);
+    // Une annonce se met en ligne quand ses mentions y sont ; il les donne une par une, et chacune se lit sur la carte.
+    const v = createBien(s.user.id, s.pid, { transaction: "vente", data: { title: "Appartement du port", type: "appartement", city: "Vannes", price: 210000, surface: 62, dpe: "C", ges: "B", photos: [{ assetId: photo.id, alt: "Le séjour" }], mentions: { energie: { min: 780, max: 1090, annee: 2026 } } } });
+    await expect(s.accepter([{ kind: "contenu", genre: "biens", id: v.id, etat: "published" }])).rejects.toThrow(/honoraires.*copropriété/);
+    const mentions = await s.accepter([{ kind: "contenu", genre: "biens", id: v.id, donnees: { mentions: { honoraires: { charge: "vendeur" }, copropriete: { concerne: false } } }, etat: "published" }]);
+    expect(mentions.carte.items[0].detail).toBe("Honoraires payés par · — → vendeur\nEn copropriété · — → non\nÉtat · brouillon → en ligne");
+    expect(getBien(s.pid, v.id)).toMatchObject({ status: "published", data: { mentions: { honoraires: { charge: "vendeur" }, energie: { min: 780, max: 1090, annee: 2026 }, copropriete: { concerne: false } } } });
     // Sans genre : ce qui existe chez lui, rien d'autre.
-    expect((await s.outil("contenus.lire")).data).toMatchObject({ existe: expect.arrayContaining([{ genre: "biens", nombre: 1 }, { genre: "realisations", nombre: 1 }]) });
+    expect((await s.outil("contenus.lire")).data).toMatchObject({ existe: expect.arrayContaining([{ genre: "biens", nombre: 2 }, { genre: "realisations", nombre: 1 }]) });
   });
 
   it("un prix se calcule : le temps compte, ce qui manque est dit, la remise montre ce qu'elle coûte", async () => {

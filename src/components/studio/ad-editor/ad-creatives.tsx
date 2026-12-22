@@ -48,7 +48,7 @@ type DocItem = {
 
 const PLATFORM_LABEL: Record<string, string> = {
   meta_feed: "Facebook / Instagram",
-  meta_story: "Stories / Reels",
+  meta_story: "Stories",
   tiktok: "TikTok",
   google_display: "Google",
   pinterest: "Pinterest",
@@ -78,8 +78,8 @@ const FORMAT_OPTIONS: {
   {
     aspect: "9:16",
     platform: "meta_story",
-    fr: "Story / Reel 9:16",
-    en: "Story / Reel 9:16",
+    fr: "Story 9:16",
+    en: "Story 9:16",
   },
   {
     aspect: "16:9",
@@ -119,6 +119,7 @@ export function AdCreatives() {
     reason: string | null;
     concepts: number;
   } | null>(null);
+  const [quoteKo, setQuoteKo] = useState(false);
   const operation = useRef<string | null>(null);
   useEffect(() => {
     operation.current = null;
@@ -130,6 +131,7 @@ export function AdCreatives() {
     }
     let live = true;
     setQuote(null);
+    setQuoteKo(false);
     api<any>(`/api/projects/${id}/campaigns/v2`, {
       body: {
         action: "campaign_quote",
@@ -144,7 +146,7 @@ export function AdCreatives() {
         if (live) setQuote(r);
       },
       () => {
-        if (live) setQuote(null);
+        if (live) setQuoteKo(true);
       },
     );
     return () => {
@@ -220,8 +222,8 @@ export function AdCreatives() {
           toast(
             "ok",
             t(
-              "Traitement terminé : consultez les créations IA disponibles ci-dessus et les éventuels blocages de la tâche.",
-              "Processing finished: check the available AI creatives above and any task blocks.",
+              "Vos publicités sont prêtes : regardez-les ici.",
+              "Your ads are ready: see them here.",
             ),
           );
         }
@@ -298,13 +300,14 @@ export function AdCreatives() {
 
   const docs = list?.docs ?? [];
   return (
-    <section data-testid="ad-creatives">
+    <section data-testid="ad-creatives" className="@container">
       <SectionTitle
-        title={t("Créations publicitaires", "Ad creatives")}
+        title={t("Vos publicités à modifier", "Your editable ads")}
         action={
           <Button
             variant="signal"
             icon={<Sparkles className="size-4" />}
+            title={!data?.brand ? t("Créez d'abord votre marque : les publicités reprennent son logo et ses couleurs.", "Create your brand first: ads use its logo and colors.") : undefined}
             disabled={running || !data?.brand || !planAllowsAds((data.plan ?? null) as PlanId | null)}
             onClick={() =>
               setForm({
@@ -321,8 +324,8 @@ export function AdCreatives() {
         }
       >
         {t(
-          "Les nouvelles créations IA apparaissent au-dessus. Les documents à calques conservés restent modifiables ici gratuitement. Une nouvelle campagne utilise le budget IA annoncé avant le lancement.",
-          "New AI creatives appear above. Preserved layered documents remain editable here for free. A new campaign uses the AI budget quoted before starting.",
+          "Changez un mot, une couleur, une photo ou le format : c'est gratuit et vous pouvez toujours revenir en arrière. En créer de nouvelles utilise votre budget IA ; sa part vous est dite avant.",
+          "Change a word, a color, a photo or the format: it's free and you can always go back. Creating new ones uses your AI budget; the share is shown first.",
         )}
       </SectionTitle>
       {jobs[0] && <JobProgress job={jobs[0]} className="mb-4" />}
@@ -330,20 +333,20 @@ export function AdCreatives() {
         !running && (
           <Empty
             title={t(
-              "Aucun document à calques conservé",
-              "No preserved layered documents",
+              "Aucune publicité à modifier pour l'instant",
+              "No editable ad yet",
             )}
             icon={<Sparkles className="size-5" />}
           >
             {t(
-              "Les nouvelles images IA se retrouvent au-dessus et dans Fichiers. Vos anciens documents restent accessibles ici.",
-              "New AI images appear above and in Files. Your previous documents remain available here.",
+              "« Créer des publicités » en prépare plusieurs : chaque texte, chaque photo et chaque couleur se change ensuite ici, gratuitement.",
+              "“Create ads” prepares several: every text, photo and color can then be changed here, for free.",
             )}
           </Empty>
         )
       ) : (
         <div
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+          className="grid gap-4 @[26rem]:grid-cols-2 @[54rem]:grid-cols-3"
           data-testid="creatives-list"
         >
           {docs.map((d) => (
@@ -386,7 +389,7 @@ export function AdCreatives() {
                 </p>
                 <p className="text-xs text-muted">
                   {d.platform ? (PLATFORM_LABEL[d.platform] ?? d.platform) : ""}{" "}
-                  · {d.aspect} · v{d.version}
+                  · {d.aspect}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -402,7 +405,7 @@ export function AdCreatives() {
                     className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-2 hover:bg-paper-2"
                     download
                   >
-                    <Download className="size-3.5" /> PNG
+                    <Download className="size-3.5" /> {t("Télécharger", "Download")}
                   </a>
                 </div>
                 <div
@@ -529,8 +532,8 @@ export function AdCreatives() {
             <Field
               label={t("Format", "Format")}
               hint={t(
-                "Un aperçu avec marges est gratuit ; une recomposition IA dans un autre format fait l’objet d’un devis.",
-                "A letterboxed preview is free; AI recomposition in another format is quoted separately.",
+                "Vous pourrez ensuite l'adapter gratuitement aux autres formats.",
+                "You can then adapt it to the other formats for free.",
               )}
             >
               <div className="flex flex-wrap gap-2" role="radiogroup">
@@ -582,11 +585,11 @@ export function AdCreatives() {
             <p className="text-sm">
               {quote?.ready
                 ? t(
-                    `Coût probable : ${budget.label(quote.estimateMicro)} pour ${quote.concepts} création(s). Les reprises éventuelles sont annoncées et plafonnées.`,
-                    `Likely cost: ${budget.label(quote.estimateMicro)} for ${quote.concepts} creative(s). Retries are announced and capped.`,
+                    `Coût probable : ${budget.label(quote.estimateMicro)} pour ${quote.concepts} ${quote.concepts > 1 ? "publicités" : "publicité"}.`,
+                    `Likely cost: ${budget.label(quote.estimateMicro)} for ${quote.concepts} ad${quote.concepts === 1 ? "" : "s"}.`,
                   )
                 : (quote?.reason ??
-                  t("Calcul du devis…", "Calculating quote…"))}
+                  (quoteKo ? t("Le prix n'a pas pu être calculé. Fermez cette fenêtre et réessayez dans un instant.", "The price couldn't be worked out. Close this window and try again shortly.") : t("Calcul du prix…", "Working out the price…")))}
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setForm(null)}>

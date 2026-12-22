@@ -9,7 +9,7 @@ import { company } from "@/lib/legal";
 import { pick } from "@/lib/i18n";
 import { serverLang } from "@/lib/i18n-server";
 
-export async function LegalPage({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+export async function LegalPage({ title, intro, children, daterLaPage = true }: { title: string; intro?: string; children: ReactNode; daterLaPage?: boolean }) {
   const lang = await serverLang();
   const T = (fr: string, en: string) => pick(lang, fr, en);
   return (
@@ -25,7 +25,7 @@ export async function LegalPage({ title, intro, children }: { title: string; int
       </header>
       <main className="mx-auto max-w-4xl px-4 py-14 sm:px-6 sm:py-20">
         <h1 className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-semibold leading-[1]">{title}</h1>
-        <p className="mt-4 text-sm text-muted">{T("Dernière mise à jour :", "Last updated:")} {company(lang).updated}</p>
+        {daterLaPage && <p className="mt-4 text-sm text-muted">{T("Dernière mise à jour :", "Last updated:")} {company(lang).updated}</p>}
         {intro && <p className="mt-6 text-lg leading-relaxed text-ink-2">{intro}</p>}
         <div className="legal mt-10 grid gap-8 text-[15px] leading-relaxed text-ink-2 [&_a]:text-signal [&_a]:underline [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc [&_section]:grid [&_section]:gap-3 [&_strong]:text-ink">
           {children}

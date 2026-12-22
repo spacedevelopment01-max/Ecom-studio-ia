@@ -63,7 +63,7 @@ export function EditedVideos() {
                     <details className="text-xs text-ink-2">
                       <summary className="cursor-pointer select-none text-muted hover:text-ink">{t("Détail du montage", "Edit details")}</summary>
                       <p className="mt-1.5">{v.role === "clip" ? t("Plan vidéo complet généré par l'IA (utilisé en partie dans le montage)", "Full AI-generated video shot (partly used in the edit)") : v.meta?.method}</p>
-                      {beats.length > 0 && <p className="mt-1.5">{v.meta.aiLabel ?? t("Vidéo générée par IA", "AI-generated video")} · {t("mention incrustée", "label burned in")}</p>}
+                      {beats.length > 0 && <p className="mt-1.5">{v.meta.aiLabel ?? t("Vidéo générée par IA", "AI-generated video")} · {t("la mention est écrite sur la vidéo", "the notice is written on the video")}</p>}
                       {beats.length > 0 && <ol className="mt-1.5 grid gap-1">{beats.map((b: any, i: number) => <li key={i}><span className="text-muted">{t("Plan", "Shot")} {i + 1} · </span>{t(`« ${b.line} »`, `“${b.line}”`)}</li>)}</ol>}
                       {plan && <ol className="mt-1.5 grid gap-1">{plan.scenes.map((sc: any, i: number) => <li key={i}><span className="text-muted">{t(SCENE_LABEL[sc.kind], SCENE_LABEL_EN[sc.kind]) ?? sc.kind} · {Number(sc.duration).toFixed(1)} s · </span>{sc.text ?? sc.headline ?? sc.caption ?? [sc.heading, ...(sc.items ?? [])].filter(Boolean).join(" · ")}{sc.cta ? ` · ${sc.cta}` : ""}</li>)}</ol>}
                       {v.meta?.issues?.length > 0 && <p className="mt-1.5 text-warn">{t("À vérifier : ", "To check: ")}{v.meta.issues.join(t(" ; ", "; "))}</p>}

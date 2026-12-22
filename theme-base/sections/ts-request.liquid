@@ -22,7 +22,8 @@
           <label class="ts-field"><span>{{ s.label_message }}</span><textarea class="ts-input" name="contact[body]" rows="4" placeholder="{{ s.placeholder_message | escape }}"></textarea></label>
           <p class="ts-status" role="status" aria-live="polite" hidden data-ts-status></p>
           <button type="submit" class="ts-btn ts-btn--block">{{ s.button_label }}</button>
-        {%- endform -%}
+        {%- render 'mention-formulaire' -%}
+{%- endform -%}
         </div>
       </div>
       <div class="ts-form-split__media">{% render 'ts-img', image: s.image, asset: s.image_asset, alt: '', pos: s.image_position, sizes: '(min-width: 750px) 30vw, 100vw' %}</div>

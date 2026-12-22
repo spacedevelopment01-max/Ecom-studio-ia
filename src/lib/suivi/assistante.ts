@@ -12,7 +12,7 @@
  * remplacer par la transmission (« je pose la question à … »), et le visiteur reçoit le formulaire. Au-delà du plafond du
  * jour (dans le budget d'IA du client), le formulaire aussi : jamais un visiteur sans réponse.
  *
- * ALLUMÉE par défaut (décision du 22 novembre 2026) ; « 0 » dans le réglage `suivi.assistante` l'éteint : l'adresse
+ * ÉTEINTE par défaut depuis le 14 décembre 2026 (elle s'allume dans Administration › Fonctions) ; éteinte : l'adresse
  * publique répond alors 404 et aucun site ne reçoit la bulle. Coût estimé (non mesuré) : de l'ordre d'un centime par
  * réponse avec le modèle le plus fort à effort faible ; 40 réponses par jour et par site au plus.
  */
@@ -26,7 +26,7 @@ import { TEXT_MODEL_BY_TIER } from "../orchestrator/policy";
 
 export const BADGE_IA = { fr: "Assistante IA", en: "AI assistant" } as const;
 export const premierMessage = (marque: string, prenom: string | null) => L(
-  `Bonjour, je suis l'assistante IA de ${marque}. Je réponds avec les informations que ${prenom ?? "l'équipe"} m'a données ; pour le reste, je lui transmets ta question.`,
+  `Bonjour, je suis l'assistante IA de ${marque}. Je réponds avec les informations que ${prenom ?? "l'équipe"} m'a données ; pour le reste, je lui transmets votre question.`,
   `Hello, I'm the AI assistant of ${marque}. I answer with the information ${prenom ?? "the team"} gave me; for anything else, I pass your question on.`,
 );
 /** Plafond de réponses par jour et par site, tant que le propriétaire n'en a pas fixé un autre. */
@@ -90,7 +90,7 @@ export async function repondreVisiteur(p: { id: string; userId: string; name: st
   ensure();
   const at = o.at ?? now(), jour = new Date(at).toISOString().slice(0, 10), badge = L(BADGE_IA.fr, BADGE_IA.en);
   const qui = o.prenom ?? L("l'équipe", "the team");
-  const transmis = (raison?: string): Echange => ({ reponse: L(`Je pose la question à ${qui}, qui te répond au plus vite. Laisse-moi ton e-mail ou ton téléphone juste en dessous.`, `I'm passing your question to ${qui}, who will answer soon. Leave your e-mail or phone below.`), transmettre: true, formulaire: true, badge, raison });
+  const transmis = (raison?: string): Echange => ({ reponse: L(`Je pose la question à ${qui}, qui vous répond au plus vite. Laissez-lui votre e-mail ou votre téléphone dans le formulaire de contact.`, `I'm passing your question to ${qui}, who will answer soon. Leave your e-mail or phone in the contact form.`), transmettre: true, formulaire: true, badge, raison });
   const q = question.trim().slice(0, 600);
   if (!q) return transmis("vide");
   const n = one<{ n: number }>("SELECT COUNT(*) n FROM assistante_echanges WHERE project_id=? AND jour=?", p.id, jour)?.n ?? 0;
@@ -126,5 +126,20 @@ export function purgerEchanges(at = now()) { ensure(); run("DELETE FROM assistan
  */
 export function bulleAssistante(endpoint: string, accueil: string, badge: string): string {
   const j = (s: string) => JSON.stringify(s).replace(/</g, "\\u003c");
-  return `<script data-assistante-ia>(function(){var E=${j(endpoint)},A=${j(accueil)},B=${j(badge)};var d=document,b=d.createElement("div");b.setAttribute("role","dialog");b.setAttribute("aria-label",B);b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:2147483000;font:15px/1.4 system-ui,sans-serif";var o=d.createElement("button");o.type="button";o.textContent=B;o.style.cssText="padding:12px 16px;border-radius:999px;border:0;background:#111;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);margin:4px";var p=d.createElement("div");p.hidden=true;p.style.cssText="width:min(340px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:#fff;color:#111;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:12px";var l=d.createElement("div"),f=d.createElement("form"),t=d.createElement("small"),i=d.createElement("input");t.textContent=B;t.style.cssText="display:block;margin:8px 0 4px;font-weight:600";i.required=true;i.maxLength=600;i.setAttribute("aria-label",B);i.style.cssText="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px";function m(x,me){var q=d.createElement("p");q.textContent=x;q.style.cssText="margin:6px 0;"+(me?"text-align:right;font-weight:500":"");l.appendChild(q);}m(A);f.appendChild(t);f.appendChild(i);p.appendChild(l);p.appendChild(f);o.onclick=function(){p.hidden=!p.hidden;};f.onsubmit=function(e){e.preventDefault();var q=i.value;i.value="";m(q,1);fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})}).then(function(r){return r.json();}).then(function(r){m(r.reponse||"");if(r.formulaire){var c=d.getElementById("contact_form")||d.querySelector("form[action='/contact']");if(c)c.scrollIntoView({behavior:"smooth"});else location.href="/pages/contact";}}).catch(function(){m(${j(L("Je n'arrive pas à répondre : écris-nous par le formulaire de contact.", "I can't answer: please use the contact form."))});});};b.appendChild(p);b.appendChild(o);d.body.appendChild(b);})();</script>`;
+  const mots = { panne: L("Je n'arrive pas à répondre pour l'instant : écrivez-nous par le formulaire de contact.", "I can't answer right now: please use the contact form."), attente: L("Je cherche la réponse…", "Looking for the answer…"), envoyer: L("Envoyer", "Send"), contact: L("Ouvrir le formulaire de contact", "Open the contact form"), question: L("Votre question", "Your question"), fermer: L("Fermer", "Close") };
+  // Le formulaire s'ouvre d'un geste du visiteur, jamais tout seul : la réponse a le temps d'être lue.
+  return `<script data-assistante-ia>(function(){var E=${j(endpoint)},A=${j(accueil)},B=${j(badge)},M=${JSON.stringify(mots).replace(/</g, "\\u003c")};
+var d=document;function el(n,c){var x=d.createElement(n);if(c)x.style.cssText=c;return x;}
+var b=el("div","position:fixed;right:16px;bottom:16px;z-index:2147483000;font:15px/1.45 system-ui,sans-serif;display:grid;justify-items:end;gap:8px");
+var o=el("button","padding:12px 18px;border-radius:999px;border:0;background:#111;color:#fff;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer");o.type="button";o.textContent=B;o.setAttribute("aria-expanded","false");
+var p=el("div","display:none;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:#fff;color:#111;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:14px");p.setAttribute("role","dialog");p.setAttribute("aria-label",B);
+var l=el("div","max-height:45vh;overflow:auto"),f=el("form","display:grid;grid-template-columns:1fr auto;gap:8px;margin:0"),t=el("small","display:block;grid-column:1/-1;margin-top:8px;font-weight:600"),i=el("input","min-width:0;box-sizing:border-box;padding:10px 12px;border:1px solid #bbb;border-radius:10px;font:16px/1.3 system-ui,sans-serif;color:#111;background:#fff"),s=el("button","padding:10px 14px;border:0;border-radius:10px;background:#111;color:#fff;font:600 14px/1.2 system-ui,sans-serif;cursor:pointer");
+l.setAttribute("aria-live","polite");t.textContent=B;i.required=true;i.maxLength=600;i.placeholder=M.question;i.setAttribute("aria-label",M.question);s.type="submit";s.textContent=M.envoyer;
+function m(x,me){var q=el("p","margin:0 0 8px;overflow-wrap:anywhere;"+(me?"margin-left:auto;width:fit-content;max-width:85%;background:#eee;border-radius:12px;padding:8px 12px":""));q.textContent=x;l.appendChild(q);l.scrollTop=l.scrollHeight;return q;}
+function contact(){var a=el("button","margin:0 0 8px;padding:8px 14px;border:1px solid #111;border-radius:999px;background:#fff;color:#111;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer");a.type="button";a.textContent=M.contact;a.onclick=function(){var c=d.getElementById("contact_form")||d.querySelector("form[action='/contact']");if(c){voir(false);c.scrollIntoView({behavior:"smooth"});}else location.href="/pages/contact";};l.appendChild(a);l.scrollTop=l.scrollHeight;}
+function voir(x){p.style.display=x?"block":"none";o.textContent=x?M.fermer:B;o.setAttribute("aria-expanded",String(x));if(x)i.focus();else o.focus();}
+m(A);f.appendChild(t);f.appendChild(i);f.appendChild(s);p.appendChild(l);p.appendChild(f);
+o.onclick=function(){voir(p.style.display==="none");};p.onkeydown=function(e){if(e.key==="Escape")voir(false);};
+f.onsubmit=function(e){e.preventDefault();var q=i.value.trim();if(!q||s.disabled)return;i.value="";s.disabled=true;m(q,1);var w=m(M.attente);fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})}).then(function(r){return r.json();}).then(function(r){w.textContent=r.reponse||M.panne;if(r.formulaire||!r.reponse)contact();}).catch(function(){w.textContent=M.panne;contact();}).then(function(){s.disabled=false;i.focus();});};
+b.appendChild(p);b.appendChild(o);d.body.appendChild(b);})();</script>`;
 }

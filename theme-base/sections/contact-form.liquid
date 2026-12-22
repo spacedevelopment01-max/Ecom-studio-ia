@@ -47,7 +47,8 @@
       <button type="submit" class="es-button">{% if section.settings.submit_label != blank %}{{ section.settings.submit_label | escape }}{% else %}{{ 'contact.send' | t }}{% endif %}</button>
       {%- if section.settings.inline_states -%}<p class="es-small es-contact__status" data-contact-status aria-live="polite"></p>{%- endif -%}
       {%- if request.host == 'apercu' and section.settings.preview_note -%}<p class="es-small es-muted es-form-note">{{ 'contact.preview_demo' | t }}</p>{%- endif -%}
-    {%- endform -%}
+    {%- render 'mention-formulaire' -%}
+{%- endform -%}
     {%- if has_image -%}<div class="es-contact__image">{% render 'ed-media', image: section.settings.image, asset: section.settings.image_asset, alt: section.settings.image_alt %}</div>{%- endif -%}
   </div>
 </section>

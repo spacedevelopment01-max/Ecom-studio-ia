@@ -27,8 +27,8 @@ export async function reconcilePayments(userId:string,sessionId?:string){
 const safeInvoiceUrl=(raw:unknown)=>{try{const u=new URL(String(raw));return u.protocol==='https:'&&['invoice.stripe.com','pay.stripe.com'].includes(u.hostname)?u.toString():null;}catch{return null;}};
 export async function invoicesOf(userId:string){
  const customers=all<{customer:string}>('SELECT DISTINCT stripe_customer_id customer FROM subscriptions WHERE (owner_user_id=? OR user_id=?) AND stripe_customer_id IS NOT NULL LIMIT 20',userId,userId);
- const invoices:{id:string;status:string;amountEur:number|null;currency:string;createdAt:number;url:string|null;pdf:string|null}[]=[];
+ const invoices:{id:string;numero:string|null;status:string;amountEur:number|null;currency:string;createdAt:number;url:string|null;pdf:string|null}[]=[];
  let unavailable=false;
- for(const {customer} of customers){const remote=await stripeGet(`invoices?customer=${encodeURIComponent(customer)}&limit=20`);if(!Array.isArray(remote?.data)){unavailable=true;continue;}for(const x of remote.data){if(subId(x.customer)!==customer||typeof x.id!=='string')continue;invoices.push({id:x.id,status:String(x.status??''),amountEur:x.currency==='eur'?(Number(x.amount_paid)||0)/100:null,currency:String(x.currency??''),createdAt:(Number(x.created)||0)*1000,url:safeInvoiceUrl(x.hosted_invoice_url),pdf:safeInvoiceUrl(x.invoice_pdf)});}}
+ for(const {customer} of customers){const remote=await stripeGet(`invoices?customer=${encodeURIComponent(customer)}&limit=20`);if(!Array.isArray(remote?.data)){unavailable=true;continue;}for(const x of remote.data){if(subId(x.customer)!==customer||typeof x.id!=='string')continue;invoices.push({id:x.id,numero:typeof x.number==="string"?x.number:null,status:String(x.status??''),amountEur:x.currency==='eur'?(Number(x.status==='open'?x.amount_due:x.amount_paid)||0)/100:null,currency:String(x.currency??''),createdAt:(Number(x.created)||0)*1000,url:safeInvoiceUrl(x.hosted_invoice_url),pdf:safeInvoiceUrl(x.invoice_pdf)});}}
  return {mode:paymentMode(),available:!unavailable&&paymentMode()!=='unconfigured',invoices:invoices.sort((a,b)=>b.createdAt-a.createdAt)};
 }

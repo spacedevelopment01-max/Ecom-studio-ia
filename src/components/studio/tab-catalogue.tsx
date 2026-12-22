@@ -153,9 +153,7 @@ export default function TabCatalogue() {
         </div>
       </Card>
 
-      {editing && <ProductEditor product={editing === "new" ? null : editing} autres={vivants.length} templates={data.templates} onClose={() => setEditing(null)} onSaved={async (avant, apres) => {
-        setEditing(null); toast("ok", t("Fiche enregistrée. Votre site s'en sert tout de suite.", "Listing saved. Your site uses it right away.")); await reload();
-      }} />}
+      {editing && <ProductEditor product={editing === "new" ? null : editing} autres={vivants.length} templates={data.templates} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); toast("ok", t("Fiche enregistrée. Votre site s'en sert tout de suite.", "Listing saved. Your site uses it right away.")); await reload(); }} />}
       {fenetre === "boutique" && <ConnectStore onClose={() => setFenetre(null)} onDone={() => { setFenetre(null); reload(); }} />}
       {fenetre === "prix" && <PlusieursPrix produits={vivants} onClose={() => setFenetre(null)} onSaved={async (changes) => { setFenetre(null); toast("ok", t(nb(changes.length, "prix changé", "prix changés"), nb(changes.length, "price changed", "prices changed"))); await reload(); }} />}
       {fenetre === "liste" && <ListeProduits nombre={vivants.length} onClose={() => setFenetre(null)} onDone={async () => { await reload(); }} />}
@@ -292,16 +290,16 @@ function ReportView({ report }: { report: Report }) {
   );
 }
 
-function ConnectStore({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+export function ConnectStore({ onClose, onDone, initiale }: { onClose: () => void; onDone: () => void; /** Plateforme déjà choisie (onglet Connexions) : elle ne se redemande pas. */ initiale?: Store["platform"] }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
-  const [f, setF] = useState({ platform: "woocommerce" as Store["platform"], url: "", key: "", secret: "", token: "" });
+  const [f, setF] = useState({ platform: (initiale ?? "woocommerce") as Store["platform"], url: "", key: "", secret: "", token: "" });
   const [busy, setBusy] = useState(false);
   return (
-    <Modal open onClose={onClose} title={t("Relier une boutique", "Link a store")}>
+    <Modal open onClose={onClose} title={initiale ? t(`Relier votre boutique ${PLATFORM[initiale]}`, `Link your ${PLATFORM[initiale]} store`) : t("Relier une boutique", "Link a store")}>
       <form className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); try { await api(`/api/projects/${id}/products/stores`, { method: "POST", body: f }); toast("ok", t("Boutique reliée : l'accès fonctionne.", "Store linked: access works.")); onDone(); } catch (err) { toast("bad", (err as Error).message); } setBusy(false); }}>
-        <Field label={t("Votre boutique est sur", "Your store runs on")}><Select value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value as Store["platform"] })}>{Object.entries(PLATFORM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        {!initiale && <Field label={t("Votre boutique est sur", "Your store runs on")}><Select value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value as Store["platform"] })}>{Object.entries(PLATFORM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>}
         <Field label={f.platform === "shopify" ? t("Adresse Shopify (nom.myshopify.com)", "Shopify address (name.myshopify.com)") : t("Adresse de la boutique (https://…)", "Store address (https://…)")}><Input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required /></Field>
         {f.platform === "shopify" ? (
           <Field label={t("Jeton d'accès de l'application Shopify", "Shopify app access token")} hint={t("Droits : write_products, write_inventory, read_locations. Une boutique reliée dans « Connexions » est utilisée par l'envoi Shopify sans ce jeton.", "Scopes: write_products, write_inventory, read_locations. A store linked in “Connections” is used by the Shopify send without this token.")}><Input type="password" autoComplete="off" value={f.token} onChange={(e) => setF({ ...f, token: e.target.value })} required /></Field>
