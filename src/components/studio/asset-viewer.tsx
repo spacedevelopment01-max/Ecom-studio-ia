@@ -220,7 +220,7 @@ export function AssetViewer({
         <Recadrer projectId={projectId} a={a} onCancel={() => setRecadrer(false)} onDone={(n) => { setRecadrer(false); setSwap(n.id); onChanged?.(); }} />
       ) : (
       <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
-        <div className="overflow-hidden rounded-2xl bg-paper-2">
+        <div className="self-start overflow-hidden rounded-2xl bg-paper-2">
           {a.kind === "video" ? (
             <video
               src={a.url}
@@ -408,6 +408,9 @@ export function AssetViewer({
               {t("Supprimer", "Delete")}
             </Button>
           </div>
+          {["a_verifier", "refusee"].includes((a.meta?.verification as { etat?: string } | undefined)?.etat ?? "") && (
+            <p className="rounded-2xl bg-paper-2 p-3 text-xs text-ink-2" data-photo-de-cote>{(a.meta!.verification as { etat: string }).etat === "refusee" ? t("Cette photo a été refusée à la vérification : elle ne peut servir à aucune création. Choisissez-en une autre.", "This photo was refused at the check: it can't be used for any creation. Choose another one.") : t("Cette photo attend sa vérification, gratuite. Le Studio la refait dès que vous vous en servez.", "This photo is waiting for its free check. The Studio redoes it as soon as you use the photo.")}</p>
+          )}
           {a.kind === "image" && (
             <div className="rounded-2xl border border-line p-3" data-retouche-gratuite>
               <p className="flex items-center justify-between gap-2 text-xs font-medium">{t("Retoucher", "Retouch")}<span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] text-ok">{t("Gratuit", "Free")}</span></p>

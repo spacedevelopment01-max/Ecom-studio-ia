@@ -56,6 +56,19 @@ describe("retouches gratuites d'une image", () => {
     expect((await autre.envoyer(gratuit, { action: "recadrer", assetId: a.id, cadre: { x: 0, y: 0, w: 0.5, h: 0.5 } })).status).toBe(404);
   });
 
+  it("une photo gardée de côté est revérifiée avant de servir ; refusée à la vérification, elle ne sert jamais et la raison est dite", async () => {
+    const f = await fixture(), a = await f.image(), b = await f.image();
+    const mettre = (id: string, etat: string) => run("UPDATE assets SET meta=json_set(meta,'$.verification',json(?)) WHERE id=?", JSON.stringify({ etat, at: 1, empreinte: null, sha: "x", essais: 1, familles: ["violence"] }), id);
+    mettre(a.id, "a_verifier");
+    mettre(b.id, "refusee");
+    const cadre = { x: 0, y: 0, w: 0.5, h: 0.5 };
+    expect((await f.envoyer(gratuit, { action: "recadrer", assetId: a.id, cadre })).status).toBe(200);
+    expect(JSON.parse(getAsset(a.id)!.meta!).verification.etat).toBe("verifiee");
+    expect((await f.envoyer(gratuit, { action: "recadrer", assetId: b.id, cadre })).status).toBe(409);
+    expect((await f.envoyer(montage, { images: [{ assetId: a.id }, { assetId: b.id }], aspect: "1:1", secondes: 10, musique: null })).status).toBe(409);
+    expect(all("SELECT id FROM assets WHERE source_asset_id=?", b.id)).toHaveLength(0);
+  });
+
   it("retire le fond en une seule tâche ; impossible : la raison est dite et rien n'est enregistré", async () => {
     const f = await fixture(), a = await f.image();
     const j1 = (await (await f.envoyer(gratuit, { action: "detourer", assetId: a.id })).json()).jobId;

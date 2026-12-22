@@ -23,7 +23,7 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
   const { lang } = useLang();
   const toast = useToast();
   const { data, error } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=${BANK_IMAGE_ROLES.join(",")}&latest=1`);
-  const images = (data?.assets ?? []).filter((a) => a.kind === "image" && a.status !== "rejected");
+  const images = (data?.assets ?? []).filter((a) => a.kind === "image" && a.status !== "rejected" && (a.meta?.verification as { etat?: string } | undefined)?.etat !== "refusee");
   const [choix, setChoix] = useState<{ a: AssetView; titre: string }[]>([]);
   const [f, setF] = useState({ aspect: "9:16", secondes: 12, musique: "" as SongStyle | "" | "sans", fin: "" });
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,7 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
       {error ? <p role="alert" className="text-sm text-bad">{error}</p> : !data ? <p className="text-sm text-muted" role="status">{t("Vos images arrivent…", "Loading your images…")}</p> : images.length < 2 ? (
         <p className="rounded-2xl border border-line p-4 text-sm">{t("Il faut au moins deux images dans votre banque. Ajoutez-les d'abord dans Images.", "You need at least two images in your bank. Add them in Images first.")} <a className="underline underline-offset-4" href={`/studio/${id}/images`}>{t("Ouvrir Images", "Open Images")}</a></p>
       ) : (
-        <div className="grid max-h-60 grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-7" role="group" aria-label={t("Vos images", "Your images")}>
+        <div className="grid max-h-60 auto-rows-max grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-7" role="group" aria-label={t("Vos images", "Your images")}>
           {images.map((a) => {
             const rang = choix.findIndex((x) => x.a.id === a.id);
             return (

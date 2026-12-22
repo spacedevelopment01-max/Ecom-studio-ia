@@ -70,8 +70,8 @@ export default function TabPrompts() {
     setFilled(false);
     setMissing([]);
     setNom(null);
-    // Sur téléphone, la demande ouverte est sous la liste : on y amène le client.
-    requestAnimationFrame(() => { if (window.innerWidth < 1024) fiche.current?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    // Sur un écran étroit, la demande ouverte est sous la liste : on y amène le client.
+    requestAnimationFrame(() => { const haut = fiche.current?.getBoundingClientRect().top ?? 0; if (haut < 0 || haut > window.innerHeight * 0.6) fiche.current?.scrollIntoView({ behavior: "smooth", block: "start" }); });
   };
   const fiche = useRef<HTMLDivElement>(null);
   const fill = async () => {

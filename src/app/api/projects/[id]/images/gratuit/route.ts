@@ -5,7 +5,7 @@ import { L } from "@/lib/i18n-server";
 import { body, handle, ok } from "@/lib/http";
 import { enqueue } from "@/lib/jobs";
 import { publicAssetSummary } from "@/lib/library";
-import { imageARetoucher, recadrerImage } from "@/lib/media/retouche-gratuite";
+import { imageARetoucher, recadrerImage, verifierAvantDeServir } from "@/lib/media/retouche-gratuite";
 import { requirePlan } from "@/lib/plan-gates";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 
@@ -23,6 +23,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   const b = await body(req, Req);
   requirePlan(user, p.id);
+  await verifierAvantDeServir(p.id, [b.assetId]);
   if (b.action === "recadrer") return ok({ asset: publicAssetSummary(await recadrerImage(user, p.id, b.assetId, b.cadre)) });
   const a = imageARetoucher(p.id, b.assetId);
   if (b.action === "publicite") return ok(publiciteAvecImage(p, user, a, L("Publicité avec mon image", "Ad with my image"), {}));

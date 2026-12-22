@@ -107,7 +107,7 @@ export default function TabVideos() {
       </Card>
       {active.map((j) => <JobProgress key={j.id} job={j} />)}
       <div className="@container">
-        <div className="scrollbar-none mb-5 flex gap-1.5 overflow-x-auto" role="tablist">
+        <div className="mb-5 flex flex-wrap gap-1.5" role="tablist">
           {[...SOURCES, ...AUTRES.filter(([v]) => v === source || (v === "montages" ? montages.some((a) => a.status !== "rejected") : ecartes.length > 0))].map(([v, fr, en]) => (
             <button key={v} role="tab" aria-selected={source === v} onClick={() => setSource(v)} className={cx("shrink-0 rounded-full border px-3.5 py-1.5 text-sm", source === v ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{t(fr, en)}</button>
           ))}

@@ -8,7 +8,7 @@ import { json } from "../db";
 import { L } from "../i18n-server";
 import { UserFacingError, type JobContext } from "../jobs";
 import { assetData, getAsset, saveAsset, type Asset } from "../library";
-import { deCote } from "../atelier/verification-photos";
+import { assurerPhotoVerifiee, deCote } from "../atelier/verification-photos";
 
 export type Cadre = { x: number; y: number; w: number; h: number };
 /** Sous cette taille, une image recadrée serait floue partout où elle sert. */
@@ -21,6 +21,11 @@ export function metaDeLaRetouche(src: Pick<Asset, "id" | "meta" | "origin">, ges
   for (const k of ["mentions", "aiGenerated", "stock", "personneCreee"]) if (m[k] !== undefined) garde[k] = m[k];
   const deVous = ["upload", "site", "link"].includes(src.origin) || (m.retouche as { deVous?: boolean } | undefined)?.deVous === true;
   return { ...garde, retouche: { geste, de: src.id, deVous } };
+}
+
+/** Une photo du client gardée de côté est d'abord revérifiée (gratuit) : vérifiée, elle sert ; sinon la phrase claire est dite. */
+export async function verifierAvantDeServir(projectId: string, ids: string[]): Promise<void> {
+  for (const id of ids) if (getAsset(id)?.project_id === projectId) await assurerPhotoVerifiee(id);
 }
 
 export function imageARetoucher(projectId: string, assetId: string): Asset {

@@ -41,7 +41,7 @@ function useImageList(projectId: string, roles: string) {
 function StatusChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const t = useT();
   return (
-    <div className="scrollbar-none -mt-2 mb-5 flex gap-1.5 overflow-x-auto" role="radiogroup" aria-label={t("Trier par statut", "Filter by status")}>
+    <div className="-mt-2 mb-5 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("Trier par statut", "Filter by status")}>
       {STATUS_FILTERS.map(([v, fr, en]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cx("shrink-0 rounded-full border px-3 py-1 text-xs", value === v ? "border-signal bg-signal-soft font-medium" : "border-line bg-card text-muted hover:text-ink")}>
           {t(fr, en)}
@@ -295,7 +295,7 @@ export default function TabImages() {
       </Card>
       {active.map((j) => <JobProgress key={j.id} job={j} />)}
       <div>
-        <div className="scrollbar-none mb-3 flex gap-1.5 overflow-x-auto" role="tablist">
+        <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">
           {SOURCES.map(([v, fr, en]) => (
             <button key={v} role="tab" aria-selected={source === v} onClick={() => setSource(v)} className={cx("shrink-0 rounded-full border px-3.5 py-1.5 text-sm", source === v ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{t(fr, en)}</button>
           ))}

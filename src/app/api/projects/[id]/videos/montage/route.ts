@@ -4,6 +4,7 @@ import { L } from "@/lib/i18n-server";
 import { body, handle, ok } from "@/lib/http";
 import { enqueue } from "@/lib/jobs";
 import { SONG_STYLES } from "@/lib/media/song-styles";
+import { verifierAvantDeServir } from "@/lib/media/retouche-gratuite";
 import { requirePlan } from "@/lib/plan-gates";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { cleDuMontage, imagesDuMontage } from "@/lib/video-v2/montage-photos";
@@ -23,6 +24,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   const demande = await body(req, Req);
   requirePlan(user, p.id);
+  await verifierAvantDeServir(p.id, demande.images.map((x) => x.assetId));
   imagesDuMontage(p.id, demande.images.map((x) => x.assetId));
   const cle = cleDuMontage(demande);
   const enCours = one<{ id: string }>("SELECT id FROM jobs WHERE project_id = ? AND type = 'video.montage' AND status IN ('queued','running') AND json_extract(payload,'$.cle') = ?", p.id, cle);
