@@ -64,7 +64,7 @@ const hash = await bcrypt.hash(PASSWORD, 8);
 const fr = <T,>(f: () => Promise<T> | T): Promise<T> => runWithLang({ ui: "fr", content: "fr" }, async () => f()) as Promise<T>;
 
 type Ligne = Record<string, any>;
-export type Client = { cle: string; email: string; user: Ligne; pid: string; nom: string; business: "products" | "services" };
+export type Client = { cle: string; email: string; user: Ligne; pid: string; nom: string; business: "products" | "services"; /** Le site composé par le thème, à la création du projet seulement. */ spec?: unknown };
 /** Ce que reçoit chaque module de données : les clients, la base, et de quoi écrire en français. */
 export type Contexte = { clients: Record<string, Client>; repo: string; dir: string; db: typeof db; fr: typeof fr; J: typeof J; jours: (n: number) => number };
 
@@ -95,17 +95,19 @@ for (const [cle, projet, nom] of [["cafe", "Braise", "Nora Belkacem"], ["cuir", 
 // 2. Les métiers à onglets propres, sur un thème du Studio : boutique de yoga, salon, restaurant, agence, électricien.
 for (const [cle, demo, nom] of [["boutique", "souple", "Camille Roche"], ["salon", "atelier-nuance", "Inès Caron"], ["restaurant", "table-saison", "Paul Garnier"], ["agence", "maison-horizon", "Sophie Mercier"], ["electricien", "phase", "Karim Haddad"], ["architecte", "rive", "Jeanne Oudin"]] as const) {
   const user = await compte(cle, nom);
-  let p = one<Ligne>("SELECT * FROM projects WHERE user_id=?", user.id);
+  let p = one<Ligne>("SELECT * FROM projects WHERE user_id=?", user.id), spec: unknown;
   if (!p) {
     try {
       const c = await fr(() => demoProject(user.id, demo));
       // L'abonnement du compte finance ce projet (un abonnement = un projet).
       run("UPDATE subscriptions SET project_id=? WHERE owner_user_id=? AND project_id IS NULL", c.pid, user.id);
       p = one<Ligne>("SELECT * FROM projects WHERE id=?", c.pid)!;
+      spec = c.spec;
       console.log(`Projet « ${p.name} » (${demo})${c.missing.length ? `, ${c.missing.length} photo(s) absente(s) du dépôt` : ""}`);
     } catch (e) { console.log(`Projet ${demo} non créé : ${String((e as Error).stack ?? e).slice(0, 400)}`); continue; }
   }
   ajouter(cle, user, p.id);
+  if (spec) clients[cle].spec = spec;
 }
 // 3. Celui qui vient de payer et n'a encore rien, celui qui n'a pas d'abonnement, et l'administration.
 const nouveau = await compte("nouveau", "Lucie Perrin"), visiteur = await compte("visiteur", "Marc Vidal", { paye: false }), admin = await compte("admin", "Administration d'essai", { role: "admin" });

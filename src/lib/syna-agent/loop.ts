@@ -86,6 +86,7 @@ import { avecLesChoixDesFaits, defautDesFaitsRedemandes, faitsDuFil, faitsRedema
 import { bouclerNatif, type DepsNatives } from "./cerveau/boucle";
 import { cerveauChoisi, cerveauNatif } from "./cerveau/reglage";
 import { ceQuElleFait, resultatALEcran } from "./cerveau/ecran";
+import { enDirect } from "./cerveau/direct";
 import { SINA_IMAGE_JOB } from "./cerveau/images-demandees";
 import { garderUneVue } from "./cerveau/fil";
 import { imageDuProjet } from "./cerveau/regards";
@@ -1483,6 +1484,18 @@ function pourLEcran(ms: SynaMessage[]): SynaMessage[] {
   });
 }
 
+/**
+ * Le pouls de la conversation (22 décembre 2026) : ce que SINA fait et ce qu'elle est en train d'écrire, relu plusieurs fois
+ * par seconde pendant qu'elle travaille. Le fil entier ne se recharge que lorsqu'une nouvelle ligne est arrivée.
+ */
+export function pouls(user: User, cid: string) {
+  const c = conversationOf(cid);
+  if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
+  const r = one<SynaRun>("SELECT * FROM syna_runs WHERE conversation_id=? AND status IN ('queued','running','waiting_confirmation') ORDER BY created_at DESC LIMIT 1", cid) ?? null;
+  const ligne = one<{ s: number | null }>("SELECT MAX(seq) s FROM syna_messages WHERE conversation_id=?", cid)?.s ?? 0;
+  return { run: r?.id ?? null, status: r?.status ?? null, ligne, ...(r && r.status !== "waiting_confirmation" ? { fait: ceQuElleFait(lastMessages(cid, 12), r.id), ecrit: enDirect(r.id) } : {}) };
+}
+
 export function threadView(user: User, cid: string) {
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
@@ -1499,6 +1512,9 @@ export function threadView(user: User, cid: string) {
   return {
     initiative,
     conversationId: cid, projectId: c.project_id,
+    /** Le nouveau cerveau conduit la conversation : son écran est une vraie conversation, sans réglage sous les yeux. */
+    natif: cerveauChoisi() === "natif",
+    ligne: lignes.at(-1)?.seq ?? 0,
     messages: pourLEcran(lignes),
     run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: ceQuElleFait(lignes, r.id) } : {}) } : null,
     background: !!waiting && !live,

@@ -30,6 +30,7 @@ import { prixJuste } from "../travaux";
 import type { AgentTool, ToolContext, ToolResult } from "../types";
 import { refusVerrou } from "../verrous";
 import { avantLaCarte } from "./avant-la-carte";
+import { ecrireEnDirect, finDuDirect } from "./direct";
 import { cahier, type NomDeCahier } from "./cahiers";
 import { etapeDuMoment, RUBRIQUES, sections, TITRES } from "./etat";
 import { avecLaMemoire, ceQuiAChange, construire, etatDuFil, FIL_CHAUD_MS, FIL_COURT, FIL_LONG, garderUneVue, lignesDuFil, longueur, noterLEtatDuFil, VERSION_DU_FIL, vosEchanges, type EtatDuFil, type ImageVue } from "./fil";
@@ -162,7 +163,10 @@ async function penser(m: Moment, jobId: string, deps: DepsNatives, selonLePas: <
       usageKey: `syna:${m.run.id}:${m.run.step}:${createHash("sha256").update(JSON.stringify(messages)).digest("hex").slice(0, 12)}${essai ? `:${essai}` : ""}`, promptKey: "sina-natif-1",
     };
     const cap = replyAllowanceMicro(m.user.id, m.run.project_id, cid, m.run.id) + jobSpentMicro(jobId);
-    const rep = await selonLePas(() => withTrace({ jobId, projectId: m.run.project_id, step: `syna:etape-${currentStep(journeyOf(cid))}`, costCapMicro: cap, ...borneDeLaReponse(cap) }, () => (deps.penser ?? appelNatif)(appel)));
+    let rep: ReponseNative;
+    // Il la voit écrire : le texte en cours s'affiche, puis s'efface dès que la réponse entière est là.
+    try { rep = await selonLePas(() => withTrace({ jobId, projectId: m.run.project_id, step: `syna:etape-${currentStep(journeyOf(cid))}`, costCapMicro: cap, ...borneDeLaReponse(cap) }, () => (deps.penser ?? appelNatif)({ ...appel, enDirect: ecrireEnDirect(m.run.id) }))); }
+    catch (e) { finDuDirect(m.run.id); throw e; }
     noterLEtatDuFil(cid, { dernierAppel: Date.now() });
     return { rep, vuJusqua };
   };
@@ -245,6 +249,7 @@ export async function bouclerNatif(o: { user: User; run: SynaRun; jobId: string;
 
     // Le modèle décline (rare) : une phrase simple, et la conversation continue.
     if (rep.stop === "refusal") {
+      finDuDirect(r.id);
       addMessage(r.conversation_id, "assistant", { message: L("Là-dessus, je ne peux pas t'aider. Dis-moi ce que tu cherches à obtenir pour ta marque, et je trouve une autre façon d'y arriver.", "I can't help with that. Tell me what you want to achieve for your brand and I will find another way."), actions: [], done: true, step }, r.id);
       updateRun(r.id, enAttente.length ? { step: step + 1 } : { step: step + 1, status: "done" });
       return enAttente.length ? suspend(getRun(runId)!, enAttente) : { runId, steps: step + 1 };
@@ -253,6 +258,7 @@ export async function bouclerNatif(o: { user: User; run: SynaRun; jobId: string;
     if (!gestes.length) {
       const lu = lireLeMessage(texte), suite = coupee && coupures < 2, vide = !texte && !suite;
       tx(() => {
+        finDuDirect(r.id);
         if (content.length || lu.message || lu.question) addMessage(r.conversation_id, "assistant", { ...lu, ...(lu.question ? {} : { question: null }), actions: [], ...(content.length ? { brut: content } : {}), vuJusqua, natif: true, step, done: !suite && !vide }, r.id);
         if (suite) addMessage(r.conversation_id, "event", { kind: "suite" }, r.id);
         // Une réponse sans un mot : elle doit parler au client, une fois demandé.
@@ -269,6 +275,7 @@ export async function bouclerNatif(o: { user: User; run: SynaRun; jobId: string;
 
     // Ses gestes. La réponse entière est gardée d'abord : chaque résultat s'y rattache.
     const ligne = tx(() => {
+      finDuDirect(r.id);
       const l = addMessage(r.conversation_id, "assistant", { message: "", question: null, ...(texte ? { note: texte } : {}), actions: gestes.map((g) => ({ tool: g.tool ?? g.natif, args: g.args, id: g.id })), brut: content, vuJusqua, natif: true, step, done: false }, r.id);
       updateRun(r.id, { step: step + 1 });
       return l;

@@ -68,7 +68,8 @@ describe("banc gratuit des notices d'outils", () => {
   });
 
   it("la longueur totale des notices baisse (avant : 120 684 signes, dont 62 743 de descriptions)", () => {
-    const tools = allTools();
+    // Les gestes du nouveau cerveau n'entrent jamais dans ce catalogue (`toolVisible`) : il ne grossit pas à cause d'eux.
+    const tools = allTools().filter((t) => !t.natif);
     const total = tools.reduce((a, t) => a + toolEntry(t).length, 0), descriptions = tools.reduce((a, t) => a + t.description.length, 0);
     expect(descriptions).toBeLessThanOrEqual(61_750);
     // + 800 signes le 27 novembre 2026 : l'outil start.fait (les faits à montrer, demandés avant la marque), notice réduite au plus court.

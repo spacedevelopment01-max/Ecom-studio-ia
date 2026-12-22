@@ -316,6 +316,12 @@ CREATE TABLE IF NOT EXISTS syna_runs (
   UNIQUE(conversation_id, request_id)
 );
 CREATE INDEX IF NOT EXISTS syna_runs_conversation ON syna_runs(conversation_id, created_at);
+-- Ce que SINA est en train d'écrire, montré au client en direct (cerveau/direct.ts) ; effacé dès que sa réponse est enregistrée.
+CREATE TABLE IF NOT EXISTS syna_direct (
+  run_id TEXT PRIMARY KEY REFERENCES syna_runs(id) ON DELETE CASCADE,
+  texte TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS syna_attachments (
   id TEXT PRIMARY KEY,
   conversation_id TEXT NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,
