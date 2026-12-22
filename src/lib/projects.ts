@@ -100,12 +100,14 @@ function enregistrerServices(projectId: string, services: ServiceProfile, expect
     noterUnFait(projectId,"horaires","horaires",current.services.hours,services.hours);
     if(seSuitALaLettre(current.services.area))noterUnFait(projectId,"zone","zone",current.services.area,services.area);
     // Son téléphone, son courriel et son adresse vivent aussi dans la fiche de l'entreprise (mentions légales, factures) : une
-    // seule valeur. Une fiche qui en dit volontairement une autre (un siège ailleurs) n'est pas touchée.
+    // seule valeur. Une fiche qui en dit volontairement une autre (un siège ailleurs) n'est pas touchée : ce que ses clients
+    // lisent se suit alors sous son propre nom (« activite »).
     const reglages=current.settings as ProjectSettings&{company?:Record<string,unknown>},company:Record<string,unknown>={...reglages.company};
     let suit=false;
     for(const [k,quoi] of [["phone","telephone"],["email","email"],["address","adresse"]] as const){
       const a=(current.services[k]??"").trim(),n=(services[k]??"").trim(),c=String(company[k]??"").trim();
-      if(!n||a===n||(c&&c!==a))continue;
+      if(a===n)continue;
+      if(!n||(c&&c!==a)){noterUnFait(projectId,quoi,"activite",a,n);continue;}
       company[k]=n;suit=true;noterUnFait(projectId,quoi,quoi,a,n);
     }
     if(suit)run("UPDATE projects SET settings_json=? WHERE id=?",JSON.stringify({...json<Record<string,unknown>>(current.row.settings_json,{}),company}),projectId);

@@ -327,10 +327,11 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     if (s.key && a.texte !== (s.description ?? "")) ajoute({ cle: `prestation:${s.key}`, module: "catalogue", nom: s.name, lien: "produit", extraits: a.extraits, edit: { kind: "service", serviceId: s.key, description: a.texte } }, `${s.name}\n${s.description}`);
   }
 
-  // Les publications : celles qui restent à faire se corrigent, même validées ou prévues ; les autres se disent.
+  // Les publications : celles qui restent à faire se corrigent, même validées ou prévues ; les autres se disent. Celles de
+  // l'ancien format ne se modifient plus : les proposer mènerait à un refus.
   const dates = readCalendar(pid)?.entries ?? [];
   let parties = 0;
-  const posts = all<PostLu>(`SELECT id,title,caption,hashtags,status,network,scheduled_at,media,lock_token,remote_id,publish_job_id FROM posts WHERE project_id=? AND status<>'cancelled' AND ${strategyVisibilitySql(pid, "post", "posts.id")} ORDER BY scheduled_at IS NULL, scheduled_at, updated_at DESC`, pid);
+  const posts = all<PostLu>(`SELECT id,title,caption,hashtags,status,network,scheduled_at,media,lock_token,remote_id,publish_job_id FROM posts WHERE project_id=? AND status<>'cancelled' AND engine='v2' AND ${strategyVisibilitySql(pid, "post", "posts.id")} ORDER BY scheduled_at IS NULL, scheduled_at, updated_at DESC`, pid);
   for (const x of posts) {
     const c = champs({ title: x.title ?? "", caption: x.caption ?? "", hashtags: x.hashtags ?? "" }, r);
     if (!c.extraits.length) { gardes += c.gardes; continue; }
@@ -462,9 +463,9 @@ function faitActuel(p: Project, produits: StudioProduct[], c: FaitChange): Fait 
     case "nom-produit": return texte(produits.find((y) => y.id === c.sujet)?.data.title);
     case "nom-prestation": return texte(p.services.services.find((y) => y.key === c.sujet)?.name);
     case "marque": return texte(p.brand?.name);
-    case "email": return texte(company.email);
-    case "telephone": return texte(company.phone);
-    case "adresse": return texte(company.address);
+    case "email": return texte(c.sujet === "activite" ? p.services.email : company.email);
+    case "telephone": return texte(c.sujet === "activite" ? p.services.phone : company.phone);
+    case "adresse": return texte(c.sujet === "activite" ? p.services.address : company.address);
     case "horaires": return texte(p.services.hours);
     case "phrase": return texte(p.brand?.tagline);
     case "zone": return texte(p.services.area);
