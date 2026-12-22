@@ -33,5 +33,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     if (idea) login.set("idee", idea.id);
     redirect("/connexion?" + login);
   }
-  return <AuthForm idea={idea} background={authBackground()} mode="register" plan={plan ? { id: plan, billing } : null} next={suite} />;
+  return <AuthForm envoiPret={mailConfigured()} idea={idea} background={authBackground()} mode="register" plan={plan ? { id: plan, billing } : null} next={suite} />;
 }

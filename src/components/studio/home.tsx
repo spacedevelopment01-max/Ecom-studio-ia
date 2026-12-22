@@ -162,7 +162,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
                 <div>
                   <p className="text-sm font-medium uppercase tracking-[.18em] text-signal">{t("Compte Découverte · gratuit", "Discovery account · free")}</p>
                   <h1 className="mt-3 font-display text-4xl font-semibold">{t("Découvrez le studio, gratuitement.", "Discover the studio, for free.")}</h1>
-                  <p className="mt-3 text-ink-2">{t("Votre compte gratuit ouvre le studio de démonstration : les 30 thèmes, des marques, boutiques, publicités et calendriers d'exemple. Pour créer votre vrai projet, choisissez un forfait ci-dessous.", "Your free account opens the demo studio: all 30 themes, sample brands, stores, ads and calendars. To create your real project, choose a plan below.")}</p>
+                  <p className="mt-3 text-ink-2">{t("Votre compte gratuit ouvre le studio de démonstration : tous les thèmes, des marques, boutiques, publicités et calendriers d'exemple. Pour créer votre vrai projet, choisissez un forfait ci-dessous.", "Your free account opens the demo studio: every theme, sample brands, stores, ads and calendars. To create your real project, choose a plan below.")}</p>
                 </div>
                 <Link href="/studio/decouverte" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper"><Sparkles className="size-4" aria-hidden /> {t("Ouvrir le studio de démonstration", "Open the demo studio")}</Link>
               </div>

@@ -38,10 +38,12 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
   });
 
   it("le premier message dit qu'elle est une IA ; le badge reste au-dessus du champ", async () => {
-    expect(await fr(() => A.premierMessage("Atelier Bois", "Marc"))).toBe("Bonjour, je suis l'assistante IA de Atelier Bois. Je réponds avec les informations que Marc m'a données ; pour le reste, je lui transmets ta question.");
+    expect(await fr(() => A.premierMessage("Atelier Bois", "Marc"))).toBe("Bonjour, je suis l'assistante IA de Atelier Bois. Je réponds avec les informations que Marc m'a données ; pour le reste, je lui transmets votre question.");
     const b = A.bulleAssistante("https://studio.test/api/public/assistante/p", "Bonjour", "Assistante IA");
     expect(b.indexOf('t.textContent=B')).toBeLessThan(b.indexOf("f.appendChild(i)"));
     expect(b).not.toMatch(/<\/script>.*<\/script>/s);
+    // Un bouton pour envoyer, une réponse qui reste lisible : le formulaire de contact ne s'ouvre que d'un geste.
+    expect(b).toContain("Envoyer"); expect(b).toContain("Ouvrir le formulaire de contact"); expect(b).not.toMatch(/écris-nous|ta question/);
   });
 
   it("relecture par le code : un prix, un délai ou une promesse hors fiche font transmettre la question", () => {

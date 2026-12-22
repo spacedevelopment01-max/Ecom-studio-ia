@@ -104,12 +104,12 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
                       <Badge tone="ok" dot>{u.current.role === "primary" ? t("principal", "primary") : u.current.role === "backup" ? t("secours", "backup") : t("automatique", "automatic")}</Badge>
                     </>
                   ) : (
-                    <Badge tone="warn">{u.explicit ? t("modèle choisi inutilisable (clé, tarif ou capacité) : génération bloquée, aucun autre modèle en silence", "chosen model unusable (key, price or capability): generation blocked, no other model silently") : t("aucun modèle du catalogue utilisable : repli historique du Router V2", "no usable catalog model: historical Router V2 fallback")}</Badge>
+                    <Badge tone="warn">{u.explicit ? t("modèle choisi inutilisable (clé, tarif ou capacité) : génération bloquée, aucun autre modèle en silence", "chosen model unusable (key, price or capability): generation blocked, no other model silently") : t("aucun modèle utilisable pour l'instant", "no usable catalog model: historical Router V2 fallback")}</Badge>
                   )}
                 </span>
                 {own && <Button size="sm" variant="ghost" onClick={() => send(u.usage, { reset: true }, t(`${u.label} : réglage général rétabli.`, `${u.label}: general setting restored.`))}>{t("Revenir au réglage général", "Back to general setting")}</Button>}
               </div>
-              {u.primaryProblem && <p className="text-xs text-warn">{t("Le principal ne convient pas à cet usage", "The primary doesn't fit this usage")} : {u.primaryProblem}. {u.explicit ? t("Le secours prend le relais s'il convient ; sinon rien n'est généré.", "The backup takes over if it fits; otherwise nothing is generated.") : t("Le secours, puis le repli historique du Router V2, prennent le relais.", "The backup, then the historical Router V2 fallback, take over.")}</p>}
+              {u.primaryProblem && <p className="text-xs text-warn">{t("Le principal ne convient pas à cet usage", "The primary doesn't fit this usage")} : {u.primaryProblem}. {u.explicit ? t("Le secours prend le relais s'il convient ; sinon rien n'est généré.", "The backup takes over if it fits; otherwise nothing is generated.") : t("Le secours, puis le réglage d'origine du Studio, prennent le relais.", "The backup, then the historical Router V2 fallback, take over.")}</p>}
             </section>
           );
         })}
