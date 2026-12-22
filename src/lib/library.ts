@@ -359,7 +359,7 @@ export function removeUsages(targetType: string, targetId: string) {
 
 export function usagesOf(assetId: string) {
   const a=getAsset(assetId);if(!a)return[];
-  return all<{ target_type: string; target_id: string; label: string }>("SELECT target_type, target_id, label FROM asset_usages WHERE asset_id = ?", assetId).filter(u=>u.target_type==="post"?!!one("SELECT 1 FROM posts WHERE id=? AND project_id=?",u.target_id,a.project_id):u.target_type==="brand"?u.target_id===a.project_id:u.target_type==="theme_section");
+  return all<{ target_type: string; target_id: string; label: string }>("SELECT target_type, target_id, label FROM asset_usages WHERE asset_id = ?", assetId).filter(u=>u.target_type==="post"?!!one("SELECT 1 FROM posts WHERE id=? AND project_id=?",u.target_id,a.project_id):u.target_type==="brand"?u.target_id===a.project_id:u.target_type==="campaign"?!!one("SELECT 1 FROM campaigns WHERE id=? AND project_id=?",u.target_id,a.project_id):u.target_type==="theme_section");
 }
 
 /** URL authentifiée servie par l'application. */

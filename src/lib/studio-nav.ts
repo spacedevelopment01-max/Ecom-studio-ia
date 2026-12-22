@@ -34,7 +34,7 @@ export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServi
   { id: "calendrier", group: "diffuser", within: "publications", purpose: ["Quand chaque publication part, jour par jour.", "When each post goes out, day by day."] },
   { id: "publicites", group: "diffuser", purpose: ["Vos publicités image et vidéo et vos campagnes, séparées des publications organiques.", "Your image and video ads and campaigns, kept apart from organic posts."] },
   { id: "blog", group: "diffuser", purpose: ["Des articles pour être trouvé sur Google.", "Articles to be found on Google."] },
-  { id: "prompts", group: "avance", purpose: ["Les consignes envoyées à l'IA, pour les utilisateurs avertis.", "The instructions sent to the AI, for advanced users."] },
+  { id: "prompts", group: "avance", purpose: ["Des demandes déjà écrites pour votre métier, à envoyer à SINA.", "Requests already written for your trade, to send to SINA."] },
   { id: "fichiers", group: "avance", purpose: ["Tous les fichiers du projet, rangés par dossier.", "All the project files, sorted into folders."] },
   { id: "connexions", group: "avance", purpose: ["Relier vos comptes (Shopify, réseaux sociaux…).", "Link your accounts (Shopify, social networks…)."] },
 ];

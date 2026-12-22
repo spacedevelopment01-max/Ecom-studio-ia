@@ -35,7 +35,7 @@ export const TABS = [
   { id: "calendrier", label: "Calendrier", labelEn: "Calendar", icon: CalendarDays },
   { id: "publicites", label: "Publicités", labelEn: "Ads", icon: Megaphone },
   { id: "blog", label: "Blog", labelEn: "Blog", icon: Newspaper },
-  { id: "prompts", label: "Prompts", labelEn: "Prompts", icon: BookOpen },
+  { id: "prompts", label: "Demandes prêtes", labelEn: "Ready requests", icon: BookOpen },
   { id: "fichiers", label: "Fichiers", labelEn: "Files", icon: FolderTree },
   { id: "connexions", label: "Connexions", labelEn: "Connections", icon: Plug },
 ] as const satisfies readonly { id: SpaceId; label: string; labelEn: string; icon: unknown }[];
