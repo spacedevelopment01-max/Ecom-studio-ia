@@ -29,12 +29,14 @@ import { nameIssues, ROUTE_KEYS } from "../brand-routes";
 import { project } from "./common";
 import { lastMessages } from "../store";
 import { phraseVoulue, type PhraseChoisie } from "../phrase-sous-le-nom";
-import { controleDesPhrases, type PhraseDuClient, controleDuChoix, devisDeLaRecherche, devisDesFinalisations, devisDesPistes, devisDUneAutreEsquisse, devisDesAmeliorations, esquissesAChoisir, messageDuChoix } from "../logo-graphistes";
+import { controleDesPhrases, type PhraseDuClient, controleDuChoix, devisDeLaRecherche, devisDesFinalisations, devisDesPistes, devisDUneAutreEsquisse, devisDesAmeliorations, esquissesAChoisir, messageDuChoix, type EtatGraphistes } from "../logo-graphistes";
 import { planOfProject } from "../../plan-gates";
-import { LOGO_GRAPHISTES_JOB } from "../logo-graphistes-tache";
+import { lancerLesPlanches, LOGO_GRAPHISTES_JOB } from "../logo-graphistes-tache";
 import { dejaFini } from "../logo-ameliore";
 import { devisDesPlanchesDeMarque } from "../planche-de-marque-tache";
 import { memeNomQue, nomDessine, nomPourLaPlanche, numeroDeSonLogo, plancheDuLogo } from "../planche-qui-suit";
+import { devisDePlanchesNeuves, lotDeCote, lotDesLogos, mettreDeCote, nomDuMoment, remettre, resteDeLAccord } from "../planches-de-cote";
+import { SINA_BRAND_JOB } from "../brand-chain";
 
 const etatDe = (ctx: ToolContext) => journeyOf(ctx.conversationId).graphistes;
 const PAS_D_ESQUISSES = { ok: false, summary: L("Il n'y a pas encore d'esquisses de logo à choisir.", "There are no logo sketches to choose yet.") };
@@ -76,28 +78,71 @@ export function phrasesDites(p: Record<string, PhraseCourteDite> | undefined): P
   });
 }
 
+/** Ses esquisses choisies qui n'ont pas encore leur logo fini (un logo amélioré l'est déjà). */
+const aFinirParmi = (etat: EtatGraphistes, choix: readonly number[]): number[] => choix.filter((n) => !dejaFini(etat.logos?.find((l) => l.numero === n), phraseVoulue(etat.phrases?.[String(n)])));
+/**
+ * Ce que son choix coûte. L'accord de l'étape couvre ses logos finis et leurs planches, une fois ; ensuite (« en fait je prends le 4
+ * et le 9 », ses planches déjà là), les nouveaux logos et leurs planches ont leur prix, dit avant (22 décembre 2026 : ils repartaient
+ * sans carte, et les nouvelles planches n'arrivaient jamais).
+ */
+function devisDuChoix(j: Journey, choix: readonly number[]): { finalisationsMicro: number; planchesMicro: number; planchesStudioMicro: number; maxMicro: number; probableMicro: number; aFinir: number[] } | null {
+  const etat = j.graphistes, reste = resteDeLAccord(j);
+  if (!etat || !reste) return null;
+  const aFinir = aFinirParmi(etat, choix), f = devisDesFinalisations(Math.max(1, aFinir.length)), n = reste.planches ? null : devisDePlanchesNeuves(choix.length, j.nomsDeLaMarque?.atelier);
+  if (reste.planches && aFinir.length <= reste.logos) return null;
+  const logos = aFinir.length ? f : { maxMicro: 0, probableMicro: 0 };
+  return { finalisationsMicro: logos.maxMicro, planchesMicro: n?.planchesMicro ?? j.accordGraphistes!.planchesMicro, planchesStudioMicro: n?.planchesStudioMicro ?? j.accordGraphistes!.planchesStudioMicro ?? 0, maxMicro: logos.maxMicro + (n?.planchesMicro ?? 0), probableMicro: logos.probableMicro + (n?.probableMicro ?? 0), aFinir };
+}
+
 const choisirTool: AgentTool<{ esquisses: number[]; phrases?: Record<string, PhraseCourteDite> }> = {
   name: "logo.choisir", module: "marque", kind: "write", needsProject: true,
   description: "Esquisses PAR LE CLIENT (de 2 au max du forfait). phrases s'il le dit : n° d'esquisse, 5:1 (ligne 1), « aucune », ses mots (/ en lignes). Gratuit ; lance les logos.",
   args: z.object({ esquisses: z.array(z.number().int().min(1)).min(1).max(8), phrases: PhrasesCourtes.optional() }).strict(),
+  gratuitDOrdinaire: true,
+  estimate: (ctx, a) => {
+    const j = journeyOf(ctx.conversationId), etat = j.graphistes, choix = [...new Set(a.esquisses)].sort((x, y) => x - y), gratuit = { maxMicro: 0, label: L("le choix de tes esquisses", "your sketch choice") };
+    if (!etat?.esquisses.length || etat.planche || j.identityChoice || controleDuChoix(etat, choix) || lotDesLogos(j, etat.nom, choix)) return gratuit;
+    const d = devisDuChoix(j, choix);
+    if (!d) return gratuit;
+    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: resteDeLAccord(j)!.planches
+      ? L(`${d.aFinir.length > 1 ? "les logos finis des esquisses" : "le logo fini de l'esquisse"} ${d.aFinir.join(" et ")}`, "the finished logos of these sketches")
+      : L(`de nouvelles planches de marque avec les esquisses ${choix.join(" et ")} : leurs logos finis, puis une planche chacun. Celles d'aujourd'hui sont rangées de côté, tu peux y revenir gratuitement`, "new brand boards with these sketches; today's boards are kept aside") };
+  },
   run: (ctx, a) => {
-    const etat = etatDe(ctx);
+    const j = journeyOf(ctx.conversationId), etat = j.graphistes, p = project(ctx);
     if (!etat?.esquisses.length) return PAS_D_ESQUISSES;
     // Une recherche pour une seule planche : son esquisse se finit par logo.autre (elle devient le logo de cette planche).
     if (etat.planche) return { ok: false, internal: true, summary: `Ces esquisses sont pour la planche ${etat.planche} : le client en choisit une, finis-la avec logo.autre (esquisse = son numéro, planche = ${etat.planche}).` };
+    if (j.identityChoice) return { ok: false, internal: true, summary: "Sa marque est déjà choisie : une autre de ses esquisses devient son logo avec logo.autre (esquisse = son numéro), et sa planche se refait avec lui." };
     const faute = controleDuChoix(etat, a.esquisses);
     if (faute) return { ok: false, summary: faute };
-    const choix = [...new Set(a.esquisses)].sort((x, y) => x - y);
+    const choix = [...new Set(a.esquisses)].sort((x, y) => x - y), planchesLa = !!j.identities?.list.length;
     // La phrase sous le nom, au choix du client : celle d'une autre esquisse (orthographe sûre), aucune, ou la sienne mot pour mot.
     const dites = phrasesDites(a.phrases);
-    const ph = controleDesPhrases(etat, choix, dites, dites.some((p) => p.texte != null) ? motsDuClient(ctx) : []);
+    const ph = controleDesPhrases(etat, choix, dites, dites.some((x) => x.texte != null) ? motsDuClient(ctx) : []);
     if (!ph.ok) return { ok: false, summary: ph.faute, ...(ph.interne ? { internal: true } : {}) };
-    updateJourney(ctx.conversationId, (x) => { if (x.graphistes) x.graphistes = { ...x.graphistes, choix, phrases: ph.phrases, at: Date.now() }; });
-    const couvert = (etat.finalisationsAccordees ?? 0) >= devisDesFinalisations(choix.length).maxMicro;
-    const job = couvert ? lancer(ctx, { phase: "finalisation", numeros: choix, capMicro: etat.finalisationsAccordees, studioCapMicro: devisDesFinalisations(choix.length).studioMaxMicro }, L("Logos finis (SINA)", "Finished logos (SINA)"), `finalisation:${choix.join("-")}`) : null;
+    if (planchesLa && [...(etat.choix ?? [])].sort((x, y) => x - y).join() === choix.join() && !dites.length) return { ok: true, summary: L("Tes planches sont déjà faites avec ces esquisses : elles sont juste au-dessus.", "Your boards already use these sketches.") };
+    if ((planchesLa || j.accordGraphistes?.planchesLancees) && (pendingJob(p.id, SINA_BRAND_JOB) || pendingJob(p.id, LOGO_GRAPHISTES_JOB))) return { ok: false, internal: true, summary: "Ses planches se préparent encore : son nouveau choix se lance quand elles sont là." };
+    // Il revient à deux esquisses dont les planches sont faites : elles reviennent, sans rien repayer.
+    const lot = planchesLa ? lotDesLogos(j, etat.nom, choix) : undefined;
+    if (lot) { updateJourney(ctx.conversationId, (x) => remettre(x, lot)); return { ok: true, data: { remis: "planches" }, summary: L(`Tes planches avec les esquisses ${choix.join(" et ")} étaient déjà faites : je te les ai remises, telles quelles.`, "These boards were already made: they are back.") }; }
+    const d = devisDuChoix(j, choix);
+    updateJourney(ctx.conversationId, (x) => {
+      const g = x.graphistes!;
+      if (d) {
+        if (planchesLa) mettreDeCote(x, true);
+        x.identities = undefined;
+        x.accordGraphistes = { ...x.accordGraphistes!, count: choix.length, nomsMicro: 0, rechercheMicro: 0, finalisationsMicro: d.finalisationsMicro, planchesMicro: d.planchesMicro, planchesStudioMicro: d.planchesStudioMicro, logosFinis: 0, planchesLancees: undefined, at: Date.now() };
+      }
+      x.graphistes = { ...g, choix, phrases: ph.phrases, ...(d ? { finalisationsAccordees: d.finalisationsMicro } : {}), at: Date.now() };
+    });
+    const devis = devisDesFinalisations(choix.length), couvert = !!d || (etat.finalisationsAccordees ?? 0) >= devis.maxMicro;
+    // Tous ses logos sont déjà finis (il les a fait améliorer) : ses planches partent tout de suite.
+    const direct = d && !d.aFinir.length ? lancerLesPlanches({ userId: ctx.user.id, projectId: p.id }, ctx.conversationId) : null;
+    const job = direct ? { id: direct } : couvert ? lancer(ctx, { phase: "finalisation", numeros: choix, capMicro: d ? d.finalisationsMicro : etat.finalisationsAccordees, studioCapMicro: devis.studioMaxMicro }, L("Logos finis (SINA)", "Finished logos (SINA)"), `finalisation:${choix.join("-")}`) : null;
     return {
       ok: true, data: { choix, message: messageDuChoix(choix), ...(Object.keys(ph.phrases).length ? { phrases: ph.phrases } : {}) },
-      summary: `${job ? L(`${messageDuChoix(choix)} : c'est noté. Je finis ${choix.length > 1 ? "ces logos" : "ce logo"} et je les relis avant de te les montrer.`, "Noted. I am finishing the logos.") : L(`${messageDuChoix(choix)} : c'est noté.`, "Noted.")}${resumeDesPhrases(ph.phrases)}`,
+      summary: `${direct ? L(`${messageDuChoix(choix)} : c'est noté. Leurs logos sont déjà finis, je prépare leurs planches.`, "Noted. Preparing their boards.") : job ? L(`${messageDuChoix(choix)} : c'est noté. Je finis ${choix.length > 1 ? "ces logos" : "ce logo"} et je les relis avant de te les montrer.`, "Noted. I am finishing the logos.") : L(`${messageDuChoix(choix)} : c'est noté.`, "Noted.")}${resumeDesPhrases(ph.phrases)}`,
       ...(job ? { jobs: [job.id] } : couvert ? { hint: "Un travail sur son logo est déjà en cours : ses logos finis partiront quand il sera fini (relance logo.choisir avec les mêmes numéros)." } : { hint: "Les logos finis partent avec l'accord de l'étape « La marque » ; s'il n'est pas encore donné, la carte de cette étape le demande." }),
     };
   },
@@ -278,6 +323,16 @@ function leNomVoulu(ctx: ToolContext, brut: string): { nom: string; sien: boolea
 }
 /** Une recherche de logo a déjà été faite, pour un autre nom : la nouvelle n'est plus comprise dans l'accord de l'étape. */
 const logosDUnAutreNom = (j: Journey, nom: string): boolean => !!j.graphistes?.esquisses.length && !memeNom(j.graphistes.nom, nom);
+/**
+ * Ce qu'un autre nom fait refaire : ses esquisses ; puis ses logos finis et ses planches, si l'accord de l'étape les a déjà payés une
+ * fois (devant ses planches : « finalement je préfère Lisière »). Rien n'est perdu : ce qu'il avait se range de côté.
+ */
+function devisDuNouveauNom(j: Journey, n: number) {
+  const reste = resteDeLAccord(j), r = devisDeLaRecherche(), planchesLa = !!j.identities?.list.length;
+  const f = reste && reste.logos < n ? devisDesFinalisations(n) : null, p = reste && !reste.planches ? devisDePlanchesNeuves(n, j.nomsDeLaMarque?.atelier) : null;
+  return { recherche: r, finalisations: f, planches: p, planchesLa, maxMicro: r.maxMicro + (f?.maxMicro ?? 0) + (p?.planchesMicro ?? 0), probableMicro: r.probableMicro + (f?.probableMicro ?? 0) + (p?.probableMicro ?? 0) };
+}
+const combienDeLogos = (ctx: ToolContext, j: Journey): number => j.accordGraphistes?.count ?? esquissesAChoisir(planOfProject(project(ctx).id));
 
 export const nomTool: AgentTool<{ nom: string }> = {
   name: "identity.nom", module: "marque", kind: "write", needsProject: true,
@@ -285,25 +340,41 @@ export const nomTool: AgentTool<{ nom: string }> = {
   args: z.object({ nom: z.string().min(1).max(60) }).strict(),
   gratuitDOrdinaire: true,
   estimate: (ctx, a) => {
-    const v = leNomVoulu(ctx, a.nom), gratuit = { maxMicro: 0, label: L("le choix de ton nom", "your name choice") };
-    if ("refus" in v || !logosDUnAutreNom(journeyOf(ctx.conversationId), v.nom)) return gratuit;
-    const r = devisDeLaRecherche();
-    return { maxMicro: r.maxMicro, probableMicro: r.probableMicro, label: L(`de nouvelles esquisses de logo pour « ${v.nom} » : celles d'avant portent l'ancien nom`, `new logo sketches for “${v.nom}”`) };
+    const v = leNomVoulu(ctx, a.nom), j = journeyOf(ctx.conversationId), gratuit = { maxMicro: 0, label: L("le choix de ton nom", "your name choice") };
+    if ("refus" in v || j.identityChoice || !logosDUnAutreNom(j, v.nom) || lotDeCote(j, v.nom)) return gratuit;
+    const d = devisDuNouveauNom(j, combienDeLogos(ctx, j));
+    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: d.planches
+      ? L(`« ${v.nom} » à la place de « ${nomDuMoment(j)} » : de nouvelles esquisses de logo, puis leurs logos finis et leurs planches. Celles d'aujourd'hui sont rangées de côté, tu peux y revenir gratuitement`, `“${v.nom}” instead: new sketches, logos and boards; today's boards are kept aside`)
+      : L(`de nouvelles esquisses de logo pour « ${v.nom} » : celles d'avant portent l'ancien nom`, `new logo sketches for “${v.nom}”`) };
   },
   run: (ctx, a) => {
     const v = leNomVoulu(ctx, a.nom);
     if ("refus" in v) return v.refus;
-    const p = project(ctx), j = journeyOf(ctx.conversationId), n = j.accordGraphistes?.count ?? esquissesAChoisir(planOfProject(p.id)), exact = v.nom;
-    if (j.graphistes?.esquisses.length && memeNom(j.graphistes.nom, exact)) return { ok: true, summary: L(`« ${exact} » est déjà ton nom, et tes esquisses de logo sont faites pour lui.`, "This is already your name.") };
-    const r = devisDeLaRecherche(), f = devisDesFinalisations(n);
-    const job = lancer(ctx, { phase: "recherche", nom: exact, capMicro: j.accordGraphistes?.rechercheMicro ?? r.maxMicro, studioCapMicro: r.studioMaxMicro, finalisationsAccordees: j.accordGraphistes?.finalisationsMicro ?? f.maxMicro }, L("Recherche de ton logo (SINA)", "Your logo research (SINA)"), `recherche:${exact}`);
+    const p = project(ctx), j = journeyOf(ctx.conversationId), n = combienDeLogos(ctx, j), exact = v.nom;
+    if (j.identityChoice) return { ok: false, internal: true, summary: "Sa marque est déjà choisie : son nom se change avec brand.save (une carte lui montre le changement), puis son logo et sa planche se refont avec le nouveau (logo.ameliorer)." };
+    if (j.graphistes?.esquisses.length && memeNom(j.graphistes.nom, exact)) return { ok: true, summary: j.identities?.list.length ? L(`« ${exact} » est déjà ton nom, et tes planches sont faites avec lui.`, "This is already your name.") : L(`« ${exact} » est déjà ton nom, et tes esquisses de logo sont faites pour lui.`, "This is already your name.") };
+    if (pendingJob(p.id, SINA_BRAND_JOB)) return { ok: false, internal: true, summary: "Une création de sa marque est encore en cours : son nouveau nom se lance quand elle est finie, ou arrêtée par lui." };
+    // Il revient à un nom dont les logos sont déjà dessinés : tout revient, sans rien repayer.
+    const lot = lotDeCote(j, exact);
+    if (lot) {
+      if (pendingJob(p.id, LOGO_GRAPHISTES_JOB)) return DEJA;
+      updateJourney(ctx.conversationId, (x) => remettre(x, lot));
+      return { ok: true, data: { remis: lot.planches ? "planches" : "esquisses" }, summary: lot.planches ? L(`« ${lot.nom} » redevient ton nom : je t'ai remis tes planches et tes logos, tels quels.`, "Your boards and logos are back.") : L(`« ${lot.nom} » redevient ton nom : je t'ai remis tes esquisses, telles quelles.`, "Your sketches are back.") };
+    }
+    const autre = logosDUnAutreNom(j, exact), d = devisDuNouveauNom(j, n), f = devisDesFinalisations(n), acc = j.accordGraphistes;
+    // Chaque part déjà dépensée de l'accord de l'étape est comprise dans la carte de ce nom ; les autres restent couvertes.
+    const finalisations = autre && d.finalisations ? d.finalisations.maxMicro : acc?.finalisationsMicro ?? f.maxMicro;
+    const job = lancer(ctx, { phase: "recherche", nom: exact, capMicro: autre ? d.recherche.maxMicro : acc?.rechercheMicro ?? d.recherche.maxMicro, studioCapMicro: d.recherche.studioMaxMicro, finalisationsAccordees: finalisations }, L("Recherche de ton logo (SINA)", "Your logo research (SINA)"), `recherche:${exact}`);
     if (!job) return DEJA;
     updateJourney(ctx.conversationId, (x) => {
       // Son nom à lui rejoint la liste, tel quel, sans jamais être dit vérifié.
       if (v.sien && x.nomsDeLaMarque) { x.nomsDeLaMarque.list = [...x.nomsDeLaMarque.list, { name: exact, why: "le nom qu'il a donné lui-même", detail: "", doute: null, verification: "non_verifie" }]; x.nomsVerifies = [...(x.nomsVerifies ?? []), exact]; }
+      mettreDeCote(x);
       if (x.nomsDeLaMarque) x.nomsDeLaMarque.choisi = exact;
       x.graphistes = undefined;
+      if (autre && x.accordGraphistes && (d.finalisations || d.planches)) x.accordGraphistes = { ...x.accordGraphistes, count: n, finalisationsMicro: finalisations, logosFinis: 0, ...(d.planches ? { planchesMicro: d.planches.planchesMicro, planchesStudioMicro: d.planches.planchesStudioMicro, planchesLancees: undefined } : {}), at: Date.now() };
+      if (d.planchesLa) x.steps[1] = { status: "doing", at: Date.now() };
     });
-    return { ok: true, jobs: [job.id], summary: L(`« ${exact} » : c'est noté. Je cherche les pistes de ton logo et je te montre les esquisses numérotées.`, "Noted. Looking for your logo directions."), ...(v.sien ? { hint: "C'est son nom à lui : personne n'a vérifié qu'il est libre. Regarde s'il est déjà pris (web.chercher) et dis-lui ce que tu trouves avant qu'il s'y attache." } : {}) };
+    return { ok: true, jobs: [job.id], summary: L(`« ${exact} » : c'est noté. Je cherche les pistes de ton logo et je te montre les esquisses numérotées.${d.planchesLa ? " Tes planches d'avant sont rangées de côté : tu peux y revenir." : ""}`, "Noted. Looking for your logo directions."), ...(v.sien ? { hint: "C'est son nom à lui : personne n'a vérifié qu'il est libre. Regarde s'il est déjà pris (web.chercher) et dis-lui ce que tu trouves avant qu'il s'y attache." } : {}) };
   },
 };

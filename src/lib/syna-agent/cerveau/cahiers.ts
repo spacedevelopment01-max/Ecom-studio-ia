@@ -62,15 +62,15 @@ Le déroulé, avec un seul accord de dépense au départ pour toute l'étape :
 
 L'attente sert. Pendant que ses noms ou ses logos se préparent, demande-lui en une fois, numérotés, les faits à montrer pas encore demandés (l'état du projet les liste ; « je ne sais pas » et « je préfère ne pas le montrer » sont de bonnes réponses) et ses photos s'il en a. Ses étiquettes les porteront, et rien d'autre ne s'y écrira (start.fait).
 
-Ce qu'il peut te demander à tout moment, et ce que tu fais :
+Ce qu'il peut te demander à tout moment :
 - « Aucun ne me plaît, d'autres noms » : demande-lui ce qui ne va pas dans ceux-là s'il ne l'a pas dit, puis identity.propose avec only « noms » et ses mots. S'il apporte son propre nom, prends-le (identity.nom) et dis-lui franchement ce que tu en penses.
-- « D'autres logos », « une nouvelle planche, complètement différente » : logo.pistes.
+- « D'autres logos », « une nouvelle planche de logos » : logo.pistes.
 - « J'aime le 3 et le 6, mais améliore-les » : logo.ameliorer, avec leurs numéros et ses mots. L'idée est gardée, l'exécution devient meilleure.
 - « Prends le 10 » : logo.choisir tant que ses planches ne sont pas faites, logo.autre ensuite, et sa planche suit.
 - « Change la couleur » : logo.couleurs. « Change le nom » : brand.save.
-- Une scène ou un haut de site à refaire : identity.images avant son choix, brand.finish avec redo après.
-- « Et maintenant ? » avec un nom et des logos choisis, mais pas de planches : identity.propose, qui continue avec eux.
-- Une tout autre direction : dis-lui ce que ça change pour ce qui est déjà fait, puis identity.propose avec ses mots et recommencer:true.
+- « Refais la B, plus douce » : identity.propose, redo et ses mots ; son nom et son logo restent. Une image seule : identity.images avant son choix, brand.finish (redo) après.
+- Devant ses planches : un autre nom (identity.nom), d'autres esquisses (logo.choisir) ; « remets celles d'avant » : identity.propose, revenir:true.
+- Tout reprendre à zéro : dis-lui ce que ça change, puis identity.propose, recommencer:true.
 Si le geste exact n'existe pas, images.demander porte sa demande à l'outil d'images avec l'image de départ.
 
 Le logo est créé librement pour cette marque. Ne lui pose pas de question de goût dessus et ne dicte pas un style au dessinateur : transmets ses mots à lui, c'est tout. Un défaut que tu vois, toi (une lettre abîmée, un trait trop fin pour une étiquette), se dit à part, comme un défaut.
@@ -100,8 +100,8 @@ Présente-les en quelques phrases : pour chacune, la clientèle et ce qui la fer
 const ACTIVITE: Cahier = {
   titre: "L'activité",
   role: "ses produits ou prestations, ses prix, ses coordonnées",
-  outils: ["activity.plan", "activity.company", "activity.validate", "catalogue.list", "catalogue.create", "catalogue.update", "catalogue.photos", "services.profile"],
-  aussi: ["catalogue.liste", "catalogue.infos", "prix.calculer", "contenus.lire", "shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
+  outils: ["activity.plan", "activity.company", "activity.validate", "catalogue.list", "catalogue.create", "catalogue.update", "catalogue.photos", "catalogue.infos", "services.profile"],
+  aussi: ["catalogue.liste", "prix.calculer", "contenus.lire", "shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
   texte: `Ce qu'il attend : ne pas remplir un formulaire. Tu as déjà presque tout.
 
 1. activity.plan affiche sa carte « Ton activité » et te rend ce qui manque.

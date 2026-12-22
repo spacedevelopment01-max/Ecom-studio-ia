@@ -20,7 +20,7 @@ import { refusDesPublicites } from "../tools/steps-late";
  * l'atelier, une réponse à un avis) vérifient leurs conditions dans leur devis, ou ici à part.
  */
 export const A_BLANC = new Set([
-  "identity.propose", "identity.images", "brand.finish", "logo.pistes", "logo.autre", "logo.couleurs", "logo.ameliorer",
+  "identity.propose", "identity.nom", "identity.images", "brand.finish", "logo.choisir", "logo.pistes", "logo.autre", "logo.couleurs", "logo.ameliorer",
   "angles.propose", "posts.plan", "posts.create", "site.create", "site.dessiner", "gallery.create", "blog.write",
 ]);
 

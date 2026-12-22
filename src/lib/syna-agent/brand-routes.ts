@@ -211,21 +211,21 @@ export function safeWordmark(w: Wordmark, name: string): Wordmark {
  * Contrôles gratuits (sans IA) d'une série de routes : ce qui se mesure. Le reste (talent du nom, justesse de l'idée,
  * force des phrases) appartient au directeur de création de la chaîne.
  */
-export function routeIssues(list: Route[], j: Journey, count: number, /** Les mots corrigés par le client (« X, jamais Y »). */ wording: WordingRule[] = []): string[] {
+export function routeIssues(list: Route[], j: Journey, count: number, /** Les mots corrigés par le client (« X, jamais Y »). */ wording: WordingRule[] = [], /** Les noms que le client a choisis : ils ne se jugent plus, et ses identités portent exprès le même. */ nomsChoisis: readonly string[] = []): string[] {
   const issues: string[] = [];
   const keys = routeKeys(count);
   const keptName = j.keep.includes("nom") ? (j.keptValues?.name || j.imported[0]?.name || "") : "";
   const keptSlogan = j.keep.includes("slogan") ? (j.keptValues?.slogan || j.imported[0]?.tagline || "") : "";
   const services = j.start.business?.status === "answered" && j.start.business.value === "services";
-  const facts = clientFacts(j);
+  const facts = clientFacts(j), choisi = (n: string) => nomsChoisis.some((c) => normText(c) === normText(n));
   if (list.map((x) => x.key).join("") !== keys.join("")) issues.push(`Les identités doivent avoir les clés ${keys.join(", ")}, dans l'ordre.`);
   for (const x of list) {
     const tag = `Identité ${x.key}`;
     if (keptName && x.name.trim() !== keptName.trim()) issues.push(`${tag} : le nom gardé « ${keptName} » doit être repris mot pour mot.`);
     if (keptSlogan && x.slogan.trim() !== keptSlogan.trim()) issues.push(`${tag} : le slogan gardé « ${keptSlogan} » doit être repris mot pour mot.`);
     if (!keptName) {
-      for (const p of nameIssues(x.name)) issues.push(`${tag} — ${p}`);
-      if (isReferenceName(x.name)) issues.push(`${tag} : « ${x.name} » est un des noms d'exemple du propriétaire ; ils ne sont jamais recopiés.`);
+      if (!choisi(x.name)) for (const p of nameIssues(x.name)) issues.push(`${tag} — ${p}`);
+      if (!choisi(x.name) && isReferenceName(x.name)) issues.push(`${tag} : « ${x.name} » est un des noms d'exemple du propriétaire ; ils ne sont jamais recopiés.`);
       if (!x.nameAnchor.trim()) issues.push(`${tag} : dis de quel détail réel du produit ou du métier part le nom « ${x.name} » (nameAnchor).`);
       if (!x.nameWhy.trim()) issues.push(`${tag} : explique la logique du nom en une ou deux phrases simples pour le client (nameWhy).`);
     }
@@ -246,7 +246,7 @@ export function routeIssues(list: Route[], j: Journey, count: number, /** Les mo
     const claims = unprovenClaims(x, facts);
     if (claims.length) issues.push(`${tag} : ${claims.map((c) => `« ${c} »`).join(", ")} ${claims.length > 1 ? "ne viennent pas" : "ne vient pas"} de la fiche du client ; retire-${claims.length > 1 ? "les" : "le"}, ou annonce-${claims.length > 1 ? "les" : "le"} dans « ce qui reste à prouver ».`);
   }
-  if (!keptName) issues.push(...nameSeriesIssues(list.map((x) => x.name)));
+  if (!keptName) issues.push(...nameSeriesIssues(list.map((x) => x.name).filter((n) => !choisi(n))));
   if (!keptSlogan && new Set(list.map((x) => normText(x.slogan))).size < list.length) issues.push("Deux identités ont la même signature.");
   if (new Set(list.map((x) => normText(x.board.idea.belief))).size < list.length) issues.push("Deux identités partent de la même idée de marque : des idées différentes sont attendues.");
   if (new Set(list.map((x) => normText(x.territory))).size < list.length) issues.push("Deux identités ont le même territoire émotionnel.");

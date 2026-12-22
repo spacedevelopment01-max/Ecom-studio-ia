@@ -28,14 +28,16 @@ import { borneDuStudio, probableDuStudio } from "../../ai/borne-du-studio";
 import { CREATED_SLOTS, FINISH_SLOTS, finishSlotsForSite, PROPOSAL_SLOTS, type ImageSlot } from "../brand-images";
 import { finishSlots } from "../brand-finish";
 import { chosenRoute } from "../logos";
-import { ROUTE_KEYS, routeKeys } from "../brand-routes";
+import { ROUTE_KEYS, routeKeys, type Route } from "../brand-routes";
+import type { PaletteDuLogo } from "../couleurs-du-logo";
 import { acquisMicro, RELANCE_JOURS, RefusInterne } from "../custom-theme/site-job";
 import { jobSpentMicro } from "../budget";
 import type { CostEstimate, ToolResult } from "../types";
 import { project } from "./common";
 import { dansLOrdre } from "../brand-routes";
 import { relierLActivite } from "../relier-activite";
-import { DIRE_LE_VIEUX_LOGO, logoAuVieuxNom, plancheAuVieuxLogo } from "../planche-qui-suit";
+import { DIRE_LE_VIEUX_LOGO, logoAuVieuxNom, logoDeLaPlanche, nomPourLaPlanche, plancheAuVieuxLogo } from "../planche-qui-suit";
+import { devisDePlanchesNeuves, etudeFaite, lotDeCote, mettreDeCote, remettre } from "../planches-de-cote";
 
 const KEYS = ROUTE_KEYS;
 type Key = (typeof KEYS)[number];
@@ -119,7 +121,7 @@ function relanceMarque(ctx: ToolContext): ToolResult {
 }
 const RELANCER_LIGNE = " relancer:true quand la création de sa marque s'est arrêtée en route (le Studio te le dit) : elle repart où elle s'était arrêtée, ce qui est fait et payé est repris sans être repayé ; la carte montre le prix du reste.";
 
-type ProposeArgs = { guidance?: string; redo?: Key[]; only?: "noms"; relancer?: boolean; /** Tout reprendre à zéro alors qu'il a déjà un nom ou des logos : seulement s'il le demande. */ recommencer?: boolean };
+type ProposeArgs = { guidance?: string; redo?: Key[]; only?: "noms"; relancer?: boolean; /** Tout reprendre à zéro alors qu'il a déjà un nom ou des logos : seulement s'il le demande. */ recommencer?: boolean; /** « Remets celles d'avant » : ses planches rangées de côté, telles quelles, gratuitement. */ revenir?: boolean };
 /** Travail demandé à la chaîne : combien d'identités à faire, et si l'atelier précédent ressert. */
 function chainWork(ctx: ToolContext, a: ProposeArgs | undefined) {
   const count = ctx.projectId ? routeCountOfProject(ctx.projectId) : 2;
@@ -224,19 +226,51 @@ export function suiteDeSesChoix(j: Journey): { nom: string; choix: number[]; aFi
  */
 export function autresNoms(j: Journey, a: ProposeArgs | undefined): { atelier: string; choisi?: string } | null {
   const n = j.nomsDeLaMarque;
-  if (!n?.list.length || a?.redo?.length || a?.recommencer || a?.relancer || j.identities?.list.length || j.identityChoice || j.keep.includes("nom")) return null;
+  if (!n?.list.length || a?.recommencer || a?.relancer || a?.revenir || j.identityChoice || j.keep.includes("nom")) return null;
+  // Ses planches portent son nom : d'autres noms se cherchent encore, et ce qu'il en fera refaire aura son prix (identity.nom).
+  if (j.identities?.list.length) return a?.only === "noms" && surSesPlanches(j) ? { atelier: n.atelier, choisi: n.choisi ?? j.identities.list[0].name } : null;
   // Son nom déjà choisi, d'autres noms se demandent exprès (only « noms ») : sinon la création continue avec ce nom.
-  return a?.only === "noms" || !n.choisi ? { atelier: n.atelier, ...(n.choisi ? { choisi: n.choisi } : {}) } : null;
+  return !a?.redo?.length && (a?.only === "noms" || !n.choisi) ? { atelier: n.atelier, ...(n.choisi ? { choisi: n.choisi } : {}) } : null;
 }
-const etudePrete = (jobId: string): boolean => { try { return !!parseJson<Record<string, unknown>>(getJob(jobId)?.checkpoint ?? "{}", {})["brand:strategy"]; } catch { return false; } };
-/** Ses esquisses sont déjà dessinées pour l'ancien nom : une nouvelle recherche de logos suivra, elle est dans le prix. */
-function devisDesAutresNoms(j: Journey, atelier: string): { nomsMicro: number; maxMicro: number; probableMicro: number; logosARefaire: boolean } {
-  const noms = etudePrete(atelier) ? devisDesNomsVerifies({ fresh: false, autres: true }) : devisDesNomsVerifies();
-  const logosARefaire = !!j.graphistes?.esquisses.length, r = logosARefaire ? devisDeLaRecherche() : { maxMicro: 0, probableMicro: 0 };
-  return { nomsMicro: noms.maxMicro, maxMicro: noms.maxMicro + r.maxMicro, probableMicro: noms.probableMicro + r.probableMicro, logosARefaire };
+/** Ses identités sont des planches de marque faites avec ses logos (la méthode d'aujourd'hui) : elles partagent son nom. */
+const surSesPlanches = (j: Journey): boolean => !logoGardeParLeClient(j) && !!j.identities?.list.length && j.identities.list.every((x) => !!x.board?.planche && !!logoDeLaPlanche(x as Route));
+/**
+ * « REFAIS-MOI LA B, EN PLUS DOUX » (22 décembre 2026, parcours entier). Ses planches portent le nom qu'il a choisi et ses logos : la
+ * reprise repartait chercher un autre nom, et la planche revenait sans son logo. Elle garde maintenant les deux, et change le reste
+ * avec ses mots. Sans planche dite, toutes sont refaites ; tout reprendre à zéro ne se fait que s'il le demande.
+ */
+function planchesAReprendre(j: Journey, a: ProposeArgs | undefined): { cles: Key[]; noms: string[]; logos: { assetId: string; palette?: PaletteDuLogo }[]; toutes: boolean } | null {
+  if (!surSesPlanches(j) || a?.only || a?.recommencer || a?.relancer || a?.revenir || !(a?.redo?.length || a?.guidance)) return null;
+  const list = j.identities!.list, cles = dansLOrdre(a.redo?.length ? a.redo : list.map((x) => x.key)).filter((k) => list.some((x) => x.key === k)) as Key[];
+  if (!cles.length) return null;
+  return {
+    cles, toutes: cles.length === list.length, noms: cles.map((k) => nomPourLaPlanche(j, k) ?? list.find((x) => x.key === k)!.name),
+    logos: list.map((x) => { const assetId = logoDeLaPlanche(x as Route)!, palette = j.graphistes?.logos?.find((l) => l.assetId === assetId)?.palette; return { assetId, ...(palette ? { palette } : {}) }; }),
+  };
+}
+/** Sa marque était déjà finie : elle se finira de nouveau avec la planche qu'il prendra, et cela aussi a un prix. */
+const apresLeChoix = (j: Journey): string => (j.identityChoice ? ". Ta marque se finira ensuite avec celle que tu choisiras, à un prix que je te dirai" : "");
+const devisDeLaReprise = (j: Journey, n: number) => { const d = devisDePlanchesNeuves(n, j.identities?.chainJobId); return { maxMicro: d.planchesMicro, probableMicro: d.probableMicro, studioMaxMicro: d.planchesStudioMicro }; };
+function reprendreLesPlanches(ctx: ToolContext, j: Journey, a: ProposeArgs, r: NonNullable<ReturnType<typeof planchesAReprendre>>): ToolResult {
+  const p = project(ctx), d = devisDeLaReprise(j, r.cles.length), nom = r.noms[0];
+  if (pendingJob(p.id, SINA_BRAND_JOB) || pendingJob(p.id, LOGO_GRAPHISTES_JOB)) return { ok: false, summary: L("Ta marque est déjà en cours de création : attends-la.", "Your brand is already being created.") };
+  const vieux = j.identityChoice && r.cles.includes(j.identityChoice.key as Key) ? nomAReecrire(ctx) : null;
+  if (vieux) return { ok: false, internal: true, summary: `Sa planche se refait après son logo. ${DIRE_LE_VIEUX_LOGO(vieux)}` };
+  const job = enqueue({
+    userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: r.toutes ? L("Tes planches refaites avec tes mots (SINA)", "Your boards redone (SINA)") : L(`Ta planche ${r.cles.join(" et ")} refaite avec tes mots (SINA)`, "Your board redone (SINA)"),
+    payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, count: j.identities!.list.length, ...(a.guidance ? { guidance: a.guidance } : {}), redo: r.cles, ...(j.keep.includes("nom") ? {} : { names: r.noms }), logosGraphistes: r.logos, plancheDeMarque: true },
+    maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand:reprise:${(j.identities!.round ?? 0) + 1}:${r.cles.join("")}`,
+  });
+  updateJourney(ctx.conversationId, (x) => { mettreDeCote(x, true); setStep(x, 1, "doing"); });
+  return { ok: true, jobs: [job.id], data: { planches: r.cles }, summary: r.toutes ? L(`Je refais tes planches pour « ${nom} » avec tes mots : ton nom et tes logos ne bougent pas. Celles d'aujourd'hui sont rangées de côté.`, "Redoing your boards with your words.") : L(`Je refais ta planche ${r.cles.join(" et ")} avec tes mots : ton nom et ${r.cles.length > 1 ? "leurs logos" : "son logo"} ne bougent pas, et ${j.identities!.list.length - r.cles.length > 1 ? "les autres restent telles quelles" : "l'autre reste telle quelle"}.`, "Redoing your board with your words.") };
+}
+/** Ses esquisses sont déjà dessinées pour l'ancien nom : celles du nouveau, et leurs planches, auront leur prix quand il l'aura choisi. */
+function devisDesAutresNoms(j: Journey, atelier: string): { nomsMicro: number; maxMicro: number; probableMicro: number; dejaFait: "planches" | "logos" | null } {
+  const noms = etudeFaite(atelier) ? devisDesNomsVerifies({ fresh: false, autres: true }) : devisDesNomsVerifies();
+  return { nomsMicro: noms.maxMicro, maxMicro: noms.maxMicro, probableMicro: noms.probableMicro, dejaFait: j.identities?.list.length ? "planches" : j.graphistes?.esquisses.length ? "logos" : null };
 }
 function chercherDAutresNoms(ctx: ToolContext, j: Journey, a: ProposeArgs, o: { atelier: string }): ToolResult {
-  const p = project(ctx), d = devisDesAutresNoms(j, o.atelier), reprise = etudePrete(o.atelier);
+  const p = project(ctx), d = devisDesAutresNoms(j, o.atelier), reprise = etudeFaite(o.atelier);
   if (pendingJob(p.id, SINA_BRAND_JOB)) return { ok: false, summary: L("Une recherche est déjà en cours : attends-la.", "A search is already running.") };
   const job = enqueue({
     userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L("D'autres noms pour ta marque (SINA)", "More names for your brand (SINA)"),
@@ -249,6 +283,7 @@ function chercherDAutresNoms(ctx: ToolContext, j: Journey, a: ProposeArgs, o: { 
 /** Le nom ou les esquisses sont là, sans planche encore : ce qu'il faut faire au lieu de repartir de zéro. `null` : rien n'est commencé. */
 function dejaCommence(j: Journey): string | null {
   const g = j.graphistes, nom = j.nomsDeLaMarque?.choisi ?? (g?.esquisses.length ? g.nom : null);
+  if (surSesPlanches(j) && !j.identityChoice) return `Ses planches sont faites et affichées : ${j.identities!.list.map((x) => `${x.key} « ${x.name} »`).join(", ")}. La suite, c'est son choix (identity.choose). Une planche à revoir : redo (sa lettre) et guidance (ses mots), son nom et son logo restent ; d'autres noms : only « noms » ; tout reprendre à zéro : recommencer:true, seulement s'il le demande.`;
   if (!nom || j.identities?.list.length || j.identityChoice) return null;
   const suite = g?.esquisses.length
     ? `Il a son nom, « ${nom} », et ${g.esquisses.length} esquisses de logo sous les yeux : la suite, c'est son choix (logo.choisir avec les numéros qu'il garde, deux au moins)${g.choix?.length === 1 ? ` ; il n'en a gardé qu'une, le ${g.choix[0]} : il en faut une deuxième pour comparer` : ""}. D'autres esquisses : logo.pistes.`
@@ -257,13 +292,12 @@ function dejaCommence(j: Journey): string | null {
 }
 /** Le prix de la suite : ses logos qui restent à finir, ses planches (une par logo), et la fin de la marque choisie. */
 function devisDeLaSuite(j: Journey, s: NonNullable<ReturnType<typeof suiteDeSesChoix>>) {
-  const count = s.choix.length, textes = chainQuote({ routes: count, imposed: true, images: false, done: j.nomsDeLaMarque?.atelier ? ["brand:study", "brand:strategy", "brand:strategy:2"] : [] });
-  const planches = devisDesPlanchesDeMarque(count), logos = s.aFinir.length ? devisDesFinalisations(s.aFinir.length) : { maxMicro: 0, probableMicro: 0 };
+  const count = s.choix.length, planches = devisDePlanchesNeuves(count, j.nomsDeLaMarque?.atelier), logos = s.aFinir.length ? devisDesFinalisations(s.aFinir.length) : { maxMicro: 0, probableMicro: 0 };
   const enVrai = plancheEnVraiActive(), siteFirst = !!j.siteFirst, fin = enVrai ? { maxMicro: 0, probableMicro: 0 } : finishQuote(finishSlotsForSite(siteFirst)), scene = laFin(siteFirst);
   return {
-    planchesMicro: textes.maxMicro + planches.maxMicro, planchesStudioMicro: planches.studioMaxMicro, finalisationsMicro: logos.maxMicro, finMicro: enVrai ? scene.maxMicro : fin.maxMicro,
-    maxMicro: textes.maxMicro + planches.maxMicro + logos.maxMicro + fin.maxMicro + scene.maxMicro,
-    probableMicro: Math.ceil((textes.probableMicro ?? textes.maxMicro) + planches.probableMicro + logos.probableMicro + (fin.probableMicro ?? fin.maxMicro) + scene.probableMicro),
+    planchesMicro: planches.planchesMicro, planchesStudioMicro: planches.planchesStudioMicro, finalisationsMicro: logos.maxMicro, finMicro: enVrai ? scene.maxMicro : fin.maxMicro,
+    maxMicro: planches.planchesMicro + logos.maxMicro + fin.maxMicro + scene.maxMicro,
+    probableMicro: Math.ceil(planches.probableMicro + logos.probableMicro + (fin.probableMicro ?? fin.maxMicro) + scene.probableMicro),
   };
 }
 const numeros = (l: number[]) => l.map(String).reduce((a, x, i) => (i === 0 ? x : i === l.length - 1 ? `${a} et ${x}` : `${a}, ${x}`), "");
@@ -315,7 +349,8 @@ function proposeByChain(ctx: ToolContext, a: ProposeArgs) {
  */
 function proposeParLesGraphistes(ctx: ToolContext, w: ReturnType<typeof chainWork>, a: ProposeArgs) {
   const p = project(ctx), g = accordGraphistes(w.count, w.fresh, !!w.j.siteFirst);
-  updateJourney(ctx.conversationId, (x) => { x.accordGraphistes = { count: g.count, nomsMicro: g.nomsMicro, rechercheMicro: g.rechercheMicro, finalisationsMicro: g.finalisationsMicro, planchesMicro: g.planchesMicro, planchesStudioMicro: g.planchesStudioMicro, at: Date.now() }; x.brandFinish = { prepaidMicro: plancheEnVraiActive() ? devisDeLaPlancheEnVrai([], !!w.j.siteFirst).maxMicro : finishQuote(finishSlotsForSite(w.j.siteFirst)).maxMicro }; x.graphistes = undefined; x.nomsVerifies = undefined; x.nomsMontres = [...new Set([...(x.nomsMontres ?? []), ...(x.nomsDeLaMarque?.avant ?? []), ...(x.nomsDeLaMarque?.list ?? []).map((n) => n.name)])].slice(-80); x.nomsDeLaMarque = undefined; setStep(x, 1, "doing"); });
+  // Ses planches d'avant se rangent de côté : restées en place, elles empêchaient les nouvelles d'arriver (22 décembre 2026).
+  updateJourney(ctx.conversationId, (x) => { mettreDeCote(x); x.accordGraphistes = { count: g.count, nomsMicro: g.nomsMicro, rechercheMicro: g.rechercheMicro, finalisationsMicro: g.finalisationsMicro, planchesMicro: g.planchesMicro, planchesStudioMicro: g.planchesStudioMicro, at: Date.now() }; x.brandFinish = { prepaidMicro: plancheEnVraiActive() ? devisDeLaPlancheEnVrai([], !!w.j.siteFirst).maxMicro : finishQuote(finishSlotsForSite(w.j.siteFirst)).maxMicro }; x.graphistes = undefined; x.nomsVerifies = undefined; x.nomsMontres = [...new Set([...(x.nomsMontres ?? []), ...(x.nomsDeLaMarque?.avant ?? []), ...(x.nomsDeLaMarque?.list ?? []).map((n) => n.name)])].slice(-80); x.nomsDeLaMarque = undefined; setStep(x, 1, "doing"); });
   const garde = w.j.keep.includes("nom") ? (w.j.keptValues?.name || w.j.imported[0]?.name || p.brand?.name || "").trim() : "";
   if (garde) {
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: LOGO_GRAPHISTES_JOB, label: L("Recherche de ton logo (SINA)", "Your logo research (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, phase: "recherche", nom: garde, capMicro: g.rechercheMicro, studioCapMicro: g.rechercheMicro, finalisationsAccordees: g.finalisationsMicro }, maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:logo:recherche:garde` });
@@ -344,11 +379,14 @@ const ETAPE_0_OUVERTE = "Sa fiche de départ n'est pas encore validée : fais to
 const proposeTool: AgentTool<ProposeArgs> = {
   name: "identity.propose", module: "marque", kind: "generate", needsProject: true,
   description: "Étape 1 : identités de marque VRAIMENT différentes, 2, 3 ou 4 selon son forfait. Tu étudies son marché (paroles réelles de clients avec leur page), cherches l'idée et les noms, vérifies qu'ils sont libres (tâche de fond). Il choisit son nom (identity.nom), puis ses esquisses de logo (logo.choisir) ; chaque identité est une PLANCHE qui partage ce nom, avec son logo. Payant : le Studio montre le devis, un seul accord. guidance = ses mots ; redo = à refaire (les autres restent identiques) ; only « noms » = noms et phrases seuls." + RELANCER_LIGNE,
-  args: z.object({ guidance: z.string().max(1500).optional(), redo: z.array(z.enum(KEYS)).min(1).max(4).optional(), only: z.enum(["noms"]).optional(), relancer: z.boolean().optional(), recommencer: z.boolean().optional() }).strict(),
+  args: z.object({ guidance: z.string().max(1500).optional(), redo: z.array(z.enum(KEYS)).min(1).max(4).optional(), only: z.enum(["noms"]).optional(), relancer: z.boolean().optional(), recommencer: z.boolean().optional(), revenir: z.boolean().optional() }).strict(),
   estimate: (ctx, a) => {
     const j0 = journeyOf(ctx.conversationId), suite = entiere(a) ? suiteDeSesChoix(j0) : null;
+    if (a?.revenir) return { maxMicro: 0, label: L("remettre tes planches d'avant", "bring back your previous boards") };
     const autres = autresNoms(j0, a);
-    if (autres) { const d = devisDesAutresNoms(j0, autres.atelier); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: d.logosARefaire ? L(`d'autres noms pour ta marque, puis de nouveaux logos pour celui que tu choisiras (ceux dessinés pour « ${autres.choisi ?? j0.graphistes!.nom} » portent l'ancien nom)`, "other names, then new logos for the one you pick") : L("d'autres noms pour ta marque ; la suite de l'étape reste comprise dans ton premier accord", "other names for your brand; the rest of the step stays covered") }; }
+    if (autres) { const d = devisDesAutresNoms(j0, autres.atelier); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: d.dejaFait ? L(`d'autres noms pour ta marque. Rien d'autre ne bouge pour l'instant ; si tu en prends un, tes logos${d.dejaFait === "planches" ? " et tes planches" : ""} se refont avec lui, et je te dis leur prix à ce moment-là`, "other names; if you pick one, your logos are redone and priced then") : L("d'autres noms pour ta marque ; la suite de l'étape reste comprise dans ton premier accord", "other names for your brand; the rest of the step stays covered") }; }
+    const reprise = planchesAReprendre(j0, a);
+    if (reprise) { const d = devisDeLaReprise(j0, reprise.cles.length); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: reprise.toutes ? L(`refaire tes planches pour « ${reprise.noms[0]} » avec tes mots : ton nom et tes logos ne bougent pas, et celles d'aujourd'hui restent à ta portée${apresLeChoix(j0)}`, "redo your boards with your words; your name and logos stay") : L(`refaire ta planche ${reprise.cles.join(" et ")} avec tes mots : ton nom et ${reprise.cles.length > 1 ? "leurs logos" : "son logo"} ne bougent pas${apresLeChoix(j0)}`, "redo this board with your words; your name and its logo stay") }; }
     if (a?.relancer) { const c = marqueCoupee(project(ctx).id); if (!c) throw new RefusInterne(`Aucune création de marque arrêtée en route à relancer${suite ? " : lance-la sans relancer, elle continue avec ses logos" : ""}.`); return relanceMarqueQuote(c); }
     // Ce qu'il a choisi reste : la création continue avec ses logos, ou dit quelle est la suite.
     if (suite) { const d = devisDeLaSuite(j0, suite); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: L(`${suite.choix.length} identités de marque pour « ${suite.nom} », une avec chacun de tes logos (${numeros(suite.choix)})`, `${suite.choix.length} brand identities with your logos`) }; }
@@ -364,8 +402,17 @@ const proposeTool: AgentTool<ProposeArgs> = {
     if (a.relancer) return relanceMarque(ctx);
     const j = journeyOf(ctx.conversationId);
     if (!acquis(j, 0)) return { ok: false, summary: L("L'étape 0 (questions de départ) n'est pas encore validée : termine-la d'abord.", "Step 0 is not validated yet.") };
+    if (a.revenir) {
+      const lot = lotDeCote(j);
+      if (!lot) return { ok: false, internal: true, summary: "Aucune planche d'avant n'est rangée de côté : rien à remettre." };
+      if (pendingJob(project(ctx).id, SINA_BRAND_JOB)) return { ok: false, summary: L("Ta marque est en cours de création : attends-la, puis je te les remets.", "Your brand is being created.") };
+      updateJourney(ctx.conversationId, (x) => remettre(x, lot));
+      return { ok: true, data: { remis: "planches" }, summary: L(`Tes planches d'avant pour « ${lot.nom} » sont revenues, telles quelles. Celles que tu regardais sont rangées de côté à leur place.`, "Your previous boards are back.") };
+    }
     const autres = autresNoms(j, a);
     if (autres) return chercherDAutresNoms(ctx, j, a, autres);
+    const reprise = planchesAReprendre(j, a);
+    if (reprise) return reprendreLesPlanches(ctx, j, a, reprise);
     const suite = entiere(a) ? suiteDeSesChoix(j) : null, commence = entiere(a) && !suite ? dejaCommence(j) : null;
     if (suite) return continuerAvecSesLogos(ctx, j, suite);
     if (commence) return { ok: false, internal: true, summary: commence };

@@ -124,7 +124,7 @@ describe("SINA — ses nouveaux gestes", async () => {
     expect(r.status).toBe("waiting_confirmation");
     const p = threadView(user, cid).run!.pending!;
     expect(p.preview).toMatch(/Améliorer les logos 6, 3 en gardant leurs idées\.\nCoût probable : environ/);
-    const f = fournisseur([[dit("Le 13 est plus net que ton 3, et le 14 garde toute la chaleur du 6. Je prendrais le 14.")]]);
+    const f = fournisseur([[dit("Je les pousse plus loin. Pendant ce temps : ton fournisseur de cire est français ?")], [dit("Le 13 est plus net que ton 3, et le 14 garde toute la chaleur du 6. Je prendrais le 14.")]]);
     await fr(async () => {
       const x = decidePending(user, cid, { pendingId: p.id, approve: true });
       await runAgent(x.id, getRun(x.id)!.job_id!, { natif: f.penser });
@@ -141,7 +141,7 @@ describe("SINA — ses nouveaux gestes", async () => {
     expect(e.esquisses.map((x) => x.numero)).toEqual(Array.from({ length: 14 }, (_v, i) => i + 1));
     expect(e.esquisses.slice(12).map((x) => x.amelioreDe)).toEqual([3, 6]);
     // Elle les voit avant d'en parler (la planche numérotée, puis les logos finis), et le client aussi.
-    expect(f.appels[0].messages.at(-1)!.content).toEqual(expect.arrayContaining([expect.objectContaining({ type: "image" })]));
+    expect(f.appels[1].messages.at(-1)!.content).toEqual(expect.arrayContaining([expect.objectContaining({ type: "image" })]));
     expect(threadView(user, cid).journey!.esquisses!.list.find((x) => x.numero === 13)).toMatchObject({ amelioreDe: 3 });
   });
 

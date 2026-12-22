@@ -209,7 +209,9 @@ export type Journey = {
    * L'accord unique de l'étape « La marque », méthode des graphistes : ce qui est réservé à chaque morceau (les noms, la
    * recherche du logo, les N logos finis, les planches et la marque finie). Les morceaux partent sans nouvelle carte.
    */
-  accordGraphistes?: { count: number; nomsMicro: number; rechercheMicro: number; finalisationsMicro: number; planchesMicro: number; /** La borne du Studio des planches de marque (une reprise par planche, une réécriture des valeurs). */ planchesStudioMicro?: number; at: number };
+  accordGraphistes?: { count: number; nomsMicro: number; rechercheMicro: number; finalisationsMicro: number; planchesMicro: number; /** La borne du Studio des planches de marque (une reprise par planche, une réécriture des valeurs). */ planchesStudioMicro?: number; /** Ses logos déjà finis sur cet accord, et la tâche de ses planches : chacun n'est couvert qu'une fois (`resteDeLAccord`). */ logosFinis?: number; planchesLancees?: string; at: number };
+  /** Ses esquisses, ses logos et ses planches d'avant un changement d'avis : il y revient gratuitement (`planches-de-cote.ts`). */
+  deCote?: import("./planches-de-cote").DeCote[];
   /**
    * Les noms montrés au client, avec ce qu'en dit le juge, et la tâche dont l'atelier sera repris (méthode des graphistes).
    * `verifies` n'est vrai que si des pages trouvées sur le web ont été comparées aux noms ; `verification` le dit en clair
@@ -754,7 +756,7 @@ function identityStepContext(j: Journey, count?: number): string[] {
   const montrees = planchesMontrees(j), cachees = planchesIncompletes(j).map((h) => ({ ...h, name: id.list.find((x) => x.key === h.key)?.name ?? h.key }));
   // La planche en vrai (25 novembre 2026, réglage « sina.planche.envrai », REGLAGE_PLANCHE_EN_VRAI) : une fois la planche de
   // marque faite, le mélange de deux identités n'est plus proposé (identity.choose le refuse proprement).
-  const sansMelange = getJsonSetting<boolean>("sina.planche.envrai", false) === true && montrees.some((x) => x.board?.planche?.image);
+  const sansMelange = getJsonSetting<boolean>("sina.planche.envrai", true) === true && montrees.some((x) => x.board?.planche?.image);
   const MANQUE: Record<string, string> = { logo: "le logo", hero: "la grande scène", site: "le haut du site", planche: "la planche de marque" };
   const manqueDe = (m: string[]) => m.map((s) => MANQUE[s] ?? s).join(", ");
   if (!montrees.length) return [

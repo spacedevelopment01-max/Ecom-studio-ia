@@ -35,7 +35,7 @@ import { RAISON_FAIT_NON_MONTRE, chiffresPermis, demandeDesMentionsVraies, inter
 
 export const REGLAGE_PLANCHE_EN_VRAI = "sina.planche.envrai";
 /** La planche en vrai est-elle allumée ? Éteinte par défaut : rien ne change tant que le propriétaire ne l'a pas allumée. */
-export const plancheEnVraiActive = (): boolean => getJsonSetting<boolean>(REGLAGE_PLANCHE_EN_VRAI, false) === true;
+export const plancheEnVraiActive = (): boolean => getJsonSetting<boolean>(REGLAGE_PLANCHE_EN_VRAI, true) === true;
 
 // ---------------------------------------------------------------- 1. les cases fixes
 

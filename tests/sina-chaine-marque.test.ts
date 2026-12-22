@@ -141,7 +141,7 @@ describe("SINA — chaîne de création de la marque", async () => {
         if (c.kind === "verify") return { checks: [...(s.taken ?? []).map((t) => ({ name: t.name, taken: true, url: t.url, note: "Une marque de boissons porte ce nom." })), { name: "Bain de Minuit", taken: true, url: "https://jamais-lue.example", note: "inventé" }] };
         if (c.kind === "direction" || c.kind === "fix") {
           const ground = /Fond de page : (\w+)/.exec(c.prompt)?.[1] ?? /"ground":"(\w+)"/.exec(c.prompt)?.[1] ?? "blanc";
-          const name = /^Nom : (.+?)(?: \(nom gardé|$)/m.exec(c.prompt)?.[1] ?? /"name":"([^"]+)"/.exec(c.prompt)?.[1];
+          const name = /^Nom : (.+?)(?: \(nom (?:gardé|choisi)|$)/m.exec(c.prompt)?.[1] ?? /"name":"([^"]+)"/.exec(c.prompt)?.[1];
           const base = route(BY_GROUND[ground]);
           return { ...draftOf(base, name ?? base.name, c.kind === "fix" && s.fix ? s.fix(base.key) : {}), ...(c.kind === "fix" && s.fixTop ? s.fixTop(base.key) : {}) };
         }
@@ -604,8 +604,8 @@ describe("SINA — chaîne de création de la marque", async () => {
     // Un seul accord pour toute l'étape (méthode des graphistes, seule façon de faire) : les noms, la recherche du logo,
     // ses logos finis et les planches, PLUS la fin de la marque de l'identité qu'il choisira.
     const { accordGraphistes } = await import("@/lib/syna-agent/tools/identity");
-    expect(est.maxMicro).toBe(accordGraphistes(4).maxMicro + C.finishQuote().maxMicro);
-    expect(est.probableMicro).toBe(accordGraphistes(4).probableMicro + C.finishQuote().probableMicro!);
+    expect(est.maxMicro).toBe(accordGraphistes(4).maxMicro);
+    expect(est.probableMicro).toBe(accordGraphistes(4).probableMicro);
     expect(J.journeyContext(J.journeyOf(t.cid))).toMatch(/Étape 1 \(identités de marque : 2, 3 ou 4 selon le forfait du client[\s\S]*Le prix affiché couvre toute l'étape : ses identités, puis la marque complète de celle qu'il choisira \(un seul accord\)[\s\S]*jamais « mon équipe »/);
     // Le même projet au forfait à 49 € : 2 identités, devis plus bas.
     run("UPDATE subscriptions SET plan='creer' WHERE project_id=?", t.pid);
@@ -625,7 +625,7 @@ describe("SINA — chaîne de création de la marque", async () => {
     expect(JSON.parse(job.payload)).toMatchObject({ projectId: t.pid, conversationId: t.cid, count: 3, jusquAuxNoms: true, capMicro: accordGraphistes(3).nomsMicro });
     expect(J.journeyOf(t.cid).steps[1].status).toBe("doing");
     // La tâche des planches garde SON plafond ; la part de l'accord qui couvre la fin de marque est notée dans le parcours.
-    expect(J.journeyOf(t.cid).brandFinish).toEqual({ prepaidMicro: C.finishQuote().maxMicro });
+    expect(J.journeyOf(t.cid).brandFinish).toEqual({ prepaidMicro: (await import("@/lib/syna-agent/planche-en-vrai-tache")).devisDeLaPlancheEnVrai([], false).maxMicro });
     // Une seule création à la fois : jamais deux chaînes payées en parallèle.
     expect((await call("identity.propose", t.ctx, {})).summary).toMatch(/déjà en cours de création/);
     // Rien n'est affiché tant que la tâche n'a pas rendu ses planches.
@@ -1531,7 +1531,7 @@ const REVIEW_ORDER = ["logo", "hero", "object", "signs", "site", "post0", "post1
       const { accordGraphistes } = await import("@/lib/syna-agent/tools/identity");
       const est = await fr(() => tool.estimate!({ ...t.ctx, projectId: t.pid }, {} as never));
       const count = C.routeCountOfProject(t.pid), g = accordGraphistes(count);
-      expect(est.maxMicro).toBe(g.maxMicro + C.finishQuote().maxMicro);
+      expect(est.maxMicro).toBe(g.maxMicro);
       // La somme des morceaux réservés ne dépasse jamais le « au plus » montré.
       expect(g.nomsMicro + g.rechercheMicro + g.finalisationsMicro + g.planchesMicro).toBeLessThanOrEqual(g.maxMicro);
       const r = await call("identity.propose", t.ctx, {});

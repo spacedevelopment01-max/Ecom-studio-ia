@@ -298,6 +298,10 @@ function repriseAccueil(projectId: string | null, results: { status?: string; ty
 }
 
 const BACKGROUND_NOTE = "# Une création est en cours en arrière-plan\nTu as lancé une création pour lui : elle tourne en arrière-plan, et tu lui montreras le résultat dès qu'il sera prêt. Tu n'as rien à relancer : n'appelle AUCUN outil de création, et ne présente jamais un résultat que tu n'as pas encore. Il peut te parler pendant ce temps : réponds d'abord à ce qu'il dit. Puis profite de l'attente pour avancer sur la suite, UNE question à la fois, seulement sur ce qu'il n'a pas déjà dit et que lui seul sait : ce que ses angles, son activité et son site demanderont (ses produits ou ses prestations avec leurs prix, ses coordonnées, sa livraison ou sa zone, ses retours, ses horaires, ses preuves, ses réseaux). Note chaque réponse avec start.note, avec ses mots. S'il n'a pas envie de répondre maintenant, n'insiste pas : dis-lui simplement que tu le préviens dès que c'est prêt.\n\n";
+/** Les tâches qu'une tâche finie a lancées à sa suite (`planchesJob` : les planches, après les logos finis). */
+export const suitesDe = (jobs: readonly string[]): string[] =>
+  jobs.flatMap((id) => { const j = getJob(id), suite = j?.status === "done" ? json<{ planchesJob?: string } | null>(j.result, null)?.planchesJob : null; return suite && getJob(suite) && getJob(suite)!.status !== "cancelled" ? [suite] : []; });
+
 /** Attente courte dans la tâche de reprise, puis nouvelle reprise planifiée : aucune place de worker gardée longtemps. */
 async function waitForJobs(jobs: string[], maxMs = 45_000) {
   const t0 = Date.now();
@@ -456,6 +460,9 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
       // (29 novembre 2026) : un appel de la conversation ne servait qu'à appeler l'outil. Elle peut toujours le rappeler.
       await joindreLAccueilDessine(r, tctx, waited);
       await joindreLesImages(r, waited);
+      // Une tâche finie peut en avoir lancé une autre (les logos finis lancent les planches) : SINA l'attend aussi, et
+      // présente son résultat d'elle-même. Sans cela, les planches arrivaient sans qu'elle en dise un mot (parcours entier).
+      if (natif) lancees = suitesDe(waited);
     }
     // La réponse qui présente le résultat d'une tâche à la charge du Studio l'est aussi (essai réel de Nadia, 23 novembre
     // 2026). Depuis le 30 novembre 2026, aucune nouvelle tâche n'est à la charge du Studio : seules les anciennes, lancées
@@ -480,7 +487,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
       const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, { ...tctx, approvedState: pending.stateHash, ...appel }, `pending:${pending.id}`, rApprouve));
       if (getRun(r.id)?.status === "cancelled") return {runId,cancelled:true};
       if (!t.review || !out?.ok) updateRun(r.id, { pending_json: null });
-      if (out?.jobs?.length) { if (!natif) return suspend(r, out.jobs); lancees = out.jobs; }
+      if (out?.jobs?.length) { if (!natif) return suspend(r, out.jobs); lancees = [...lancees, ...out.jobs]; }
     } else if (pending?.declined) updateRun(r.id, { pending_json: null });
     if(initiativeKey(r)){
       const changed=one("SELECT 1 FROM syna_changes WHERE run_id=? AND conversation_id=? AND tool='studio.apply' AND verified=1",r.id,r.conversation_id);

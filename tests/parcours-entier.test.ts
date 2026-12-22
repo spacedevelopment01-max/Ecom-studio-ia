@@ -1,0 +1,192 @@
+/**
+ * LE PARCOURS ENTIER D'UN CLIENT (22 décembre 2026, le propriétaire : « je veux pouvoir utiliser le studio comme un client et que tout
+ * fonctionne »). Une cliente inventée vend un fauteuil : elle fait connaissance, reçoit ses noms, ses esquisses, ses planches, sa marque
+ * finie, ses angles, son activité, son site, puis vit avec le Studio. Tout passe par le vrai code et le vrai atelier de tâches ; seules
+ * les réponses des intelligences artificielles sont jouées. Chaque passage d'une étape à l'autre est vérifié.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { dit, fournisseur, geste, type Script } from "./sina-cerveau-fournisseur";
+import { fausseIA, fr, projetDuFil, travailler } from "./parcours-client";
+
+process.env.STUDIO_SYNA_AGENT = "1";
+
+describe("le parcours entier d'un client", async () => {
+  const { all, one } = await import("@/lib/db");
+  const { account } = await import("./conversation209-fixtures");
+  const { openThread } = await import("@/lib/syna-agent/thread");
+  const { decidePending, submitMessage, threadView } = await import("@/lib/syna-agent/loop");
+  const { getRun } = await import("@/lib/syna-agent/store");
+  const J = await import("@/lib/syna-agent/journey");
+  const { attachmentsOf, saveAttachment } = await import("@/lib/syna-agent/attachments");
+  const F = await import("./tenue-fauteuil-fixtures");
+  const { listProducts } = await import("@/lib/products/catalog");
+  let user: any, cid = "", ia: Awaited<ReturnType<typeof fausseIA>>, n = 0;
+  const j = () => J.journeyOf(cid), etapes = () => Object.entries(j().steps).map(([k, v]) => `${k}:${(v as any).status}`).join(" ");
+  const vue = () => fr(() => threadView(user, cid)) as Promise<any>;
+  /** Ce que SINA lit après chacun de ses gestes (pour comprendre un essai qui échoue). */
+  const resultats = (f: ReturnType<typeof fournisseur>) => f.appels.slice(1).map((a) => (a.messages.at(-1) as any).content.map((b: any) => (b.type === "tool_result" ? `\n   ← ${(typeof b.content === "string" ? b.content : JSON.stringify(b.content)).slice(0, 900)}` : b.type === "text" ? `\n   · ${b.text.slice(0, 500)}` : "")).join("")).join("");
+  const bilan = (f: { type: string; etat: string; erreur?: string }[]) => f.map((x) => `${x.type}:${x.etat}${x.erreur ? ` (${x.erreur})` : ""}`);
+
+  /** Le client écrit ; SINA répond avec ses vrais gestes ; l'atelier fait tout ce qui a été lancé. */
+  async function dire(texte: string, script: Script, photos: { nom: string; data: Buffer }[] = []) {
+    const attachmentIds: string[] = [];
+    for (const x of photos) attachmentIds.push((await fr(() => saveAttachment(user, cid, { name: x.nom, type: "image/jpeg", data: x.data }))).id);
+    const f = fournisseur(script), r = await fr(() => submitMessage(user, cid, { requestId: `parcours-${++n}`, text: texte, ...(photos.length ? { attachmentIds } : {}) }));
+    const faites = await travailler(f.penser);
+    const fin = getRun(r.id)!;
+    if (process.env.PARCOURS) console.log(`\n▶ ${texte}\n   ${bilan(faites).join(" | ")}\n   → ${fin.status} ${fin.error ?? ""} | ${etapes()}\n   IA : ${ia.journal.splice(0).join(" ")}${resultats(f)}`);
+    expect(fin.error, texte).toBeNull();
+    expect(f.appels.length, `« ${texte} » : tous les pas de SINA ont servi`).toBe(script.length);
+    return { f, r: fin, faites };
+  }
+  /** Il appuie sur « Confirmer ». */
+  async function confirmer(script: Script) {
+    const v = await vue(), p = v.pending ?? v.run?.pending;
+    expect(p, "une carte attend").toBeTruthy();
+    const f = fournisseur(script); await fr(() => decidePending(user, cid, { pendingId: p.id, approve: true }));
+    const faites = await travailler(f.penser), fin = getRun(v.run.id)!;
+    if (process.env.PARCOURS) console.log(`\n✔ Confirmer « ${String(p.text ?? p.label ?? p.tool).slice(0, 200).replace(/\n/g, " / ")} »\n   ${bilan(faites).join(" | ")}\n   → ${fin.status} ${fin.error ?? ""} | ${etapes()}\n   IA : ${ia.journal.splice(0).join(" ")}${resultats(f)}`);
+    expect(fin.error).toBeNull();
+    expect(f.appels.length, "tous les pas de SINA ont servi").toBe(script.length);
+    return { f, r: fin, faites, carte: p };
+  }
+
+  beforeAll(async () => { ia = await fausseIA("Alcôve"); user = await account(true); cid = ((await fr(() => openThread(user, null))) as any).conversationId; });
+  afterAll(() => ia.remettre());
+
+  it("il fait connaissance, et sa marque se lance d'une seule carte", async () => {
+    await dire("Bonjour, je fabrique un fauteuil très enveloppant en tissu terracotta et je voudrais le vendre en ligne.", [
+      [geste("fiche_repondre", { answers: [{ field: "business", value: "products" }, { field: "offer", value: "Je fabrique un fauteuil très enveloppant en tissu terracotta" }] })],
+      [dit("Un seul fauteuil, et on sent déjà le coin lecture.\n\nQui l'imagine-t-on dedans ?")],
+    ]);
+    expect(projetDuFil(cid)).toBeTruthy();
+    await dire("Des gens qui veulent un endroit à eux pour lire, même en appartement. Je pars de zéro : ni nom ni logo. Un seul modèle, à 690 €.", [
+      [geste("fiche_repondre", { answers: [{ field: "audience", value: "Des gens qui veulent un endroit à eux pour lire, même en appartement" }, { field: "existing", status: "none", value: "ni nom ni logo" }, { field: "price", value: "690 €" }, { field: "setup", value: "Un seul modèle" }] })],
+      [dit("Voilà ce que j'ai compris : un fauteuil enveloppant en tissu terracotta, 690 €, pour ceux qui veulent un coin à eux. On crée tout. C'est juste ?")],
+    ]);
+    await dire("Oui, c'est ça", [
+      [geste("resume_confirmer")],
+      [dit("On y va : je cherche l'idée et les noms, puis tes logos et tes planches. Un seul accord."), geste("identity_propose")],
+    ]);
+    const v = await vue();
+    expect(v.run.status).toBe("waiting_confirmation");
+    expect(all("SELECT id FROM jobs WHERE project_id=? AND type<>'syna.agent'", projetDuFil(cid)!)).toHaveLength(0);
+  }, 120_000);
+
+  it("ses noms, ses esquisses, ses logos finis, puis ses planches : chacun arrive tout seul, SINA reprend à chaque fois", async () => {
+    // Un seul accord pour toute l'étape : les noms d'abord.
+    const noms = await confirmer([[dit("C'est parti : je lis ce que les gens disent de leur fauteuil, puis je cherche tes noms.")], [dit("Voici tes noms. Je prendrais Alcôve : on voit le creux dans le mur.\n\n<boutons>\nAlcôve\nD'autres noms\n</boutons>")]]);
+    expect(noms.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(j().nomsDeLaMarque!.list.map((x) => x.name)).toContain("Alcôve");
+    // Le nom choisi : la recherche des esquisses part, comprise dans l'accord.
+    const esquisses = await dire("Alcôve", [
+      [geste("identity_nom", { nom: "Alcôve" })],
+      [dit("Alcôve, c'est noté : je dessine tes pistes de logo. Pendant ce temps : d'où vient ton tissu ?")],
+      [dit("Tes esquisses sont là. Laquelle te parle ?")],
+    ]);
+    expect(esquisses.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(j().graphistes!.esquisses.length).toBe(12);
+    // Deux esquisses : leurs logos finis, puis leurs planches, sans autre carte.
+    const planches = await dire("Je choisis les esquisses 2 et 7", [
+      [geste("logo_choisir", { esquisses: [2, 7] })],
+      [dit("Le 2 et le 7 : je les finis proprement.")],
+      [dit("Tes deux logos sont finis. Je fais maintenant leurs planches de marque.")],
+      [dit("Tes deux planches sont là. Je prendrais la A.\n\n<boutons>\nJe prends la A\nJe prends la B\n</boutons>")],
+    ]);
+    expect(planches.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(j().identities!.list.map((x) => [x.key, x.name, !!x.board!.planche?.image])).toEqual([["A", "Alcôve", true], ["B", "Alcôve", true]]);
+    // Son nom, partagé par toutes ses planches, n'est ni « en double » ni remis en cause : rien à reprendre, rien à repayer.
+    expect(j().identities!.issues).toEqual([]);
+  }, 180_000);
+
+  it("devant ses planches, il change d'avis : rien ne se perd, rien ne repart de zéro, et chaque prix est dit avant", async () => {
+    const [a0, b0] = j().identities!.list;
+    // « Refais-moi la B, plus douce » : la même marque, le même logo, une autre planche ; la A ne bouge pas d'un pixel.
+    await dire("La A me va. Refais-moi la B, en plus doux.", [[dit("Je garde ton nom et ton logo, et je refais la B plus douce."), geste("identity_propose", { redo: ["B"], guidance: "en plus doux" })]]);
+    const b = await confirmer([[dit("C'est parti pour la B.")], [dit("Ta nouvelle planche B est là : Alcôve, le même logo, en plus doux.\n\n<boutons>\nJe prends la A\nJe prends la B\n</boutons>")]]);
+    expect(b.carte.preview ?? b.carte.text ?? b.carte.label).toMatch(/^Refaire ta planche B avec tes mots : ton nom et son logo ne bougent pas/);
+    expect(b.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(j().identities!.list[0]).toEqual(a0);
+    expect(j().identities!.list[1]).toMatchObject({ key: "B", name: "Alcôve" });
+    expect(j().identities!.list[1].board!.images!.logo!.id).toBe(b0.board!.images!.logo!.id);
+    expect(j().identities!.list[1].board!.planche!.image!.id).not.toBe(b0.board!.planche!.image!.id);
+    // « Finalement, l'autre nom » : ses esquisses, puis ses logos et ses planches, sur une seule carte.
+    await dire("En fait je préfère Alvéole comme nom.", [[dit("Je mets tes planches de côté et je repars avec Alvéole."), geste("identity_nom", { nom: "Alvéole" })]]);
+    const nom = await confirmer([[dit("Je cherche les pistes du logo d'Alvéole.")], [dit("Tes esquisses pour Alvéole sont là.")]]);
+    expect(nom.carte.preview ?? nom.carte.text ?? nom.carte.label).toMatch(/« Alvéole » à la place de « Alcôve » : de nouvelles esquisses de logo, puis leurs logos finis et leurs planches/);
+    expect(j()).toMatchObject({ graphistes: { nom: "Alvéole" }, deCote: [{ nom: "Alcôve", planches: true }, { nom: "Alcôve", planches: true }] });
+    expect(j().identities).toBeUndefined();
+    const neuves = await dire("Le 3 et le 5", [
+      [geste("logo_choisir", { esquisses: [3, 5] })],
+      [dit("Je les finis.")],
+      [dit("Tes deux logos sont finis, je fais leurs planches.")],
+      [dit("Tes planches Alvéole sont là.")],
+    ]);
+    expect(neuves.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(j().identities!.list.map((x) => [x.key, x.name, !!x.board!.planche?.image])).toEqual([["A", "Alvéole", true], ["B", "Alvéole", true]]);
+    // « Non, remets Alcôve » : tout revient, tel quel, sans carte ni appel.
+    const avant = j().deCote!.at(-1)!.identities!.list;
+    const retour = await dire("Non, remets-moi celles d'avant, Alcôve.", [[geste("identity_nom", { nom: "Alcôve" })], [dit("Tes planches Alcôve sont revenues.\n\n<boutons>\nJe prends la A\nJe prends la B\n</boutons>")]]);
+    expect(retour.faites.map((x) => x.type)).toEqual(["syna.agent"]);
+    expect(j().identities!.list).toEqual(avant);
+    expect(j().graphistes).toMatchObject({ nom: "Alcôve", choix: [2, 7] });
+    expect(j().deCote!.at(-1)).toMatchObject({ nom: "Alvéole", planches: true });
+  }, 240_000);
+
+  it("sa marque choisie se finit toute seule, comprise dans son accord, puis il la valide", async () => {
+    const fin = await dire("Je prends la A", [
+      [geste("identity_choose", { key: "A" })],
+      [dit("Alcôve est à toi. Je refais tout en haute définition ; pendant ce temps, as-tu des photos de ton fauteuil ?")],
+      [dit("Ta marque est finie. Regarde, et dis-moi si elle te plaît.\n\n<boutons>\nJe valide ma marque\n</boutons>")],
+    ]);
+    expect(fin.faites.filter((x) => x.erreur)).toEqual([]);
+    const { loadProject } = await import("@/lib/projects");
+    expect(loadProject(projetDuFil(cid)!).brand).toMatchObject({ name: "Alcôve", logo: { assetId: expect.any(String) } });
+    // Sans photo de son fauteuil, ce que la planche montre reste une image d'ambiance, et c'est la seule chose à lui dire.
+    expect(j().brandFinish!.issues).toEqual([expect.stringMatching(/images d'ambiance.*Quand tu m'envoies tes photos/)]);
+    expect(j().plancheEnVrai!.elements.filter((x: any) => !x.id)).toEqual([]);
+    expect((await vue()).journey.brandKit).toBeTruthy();
+    await dire("Je valide ma marque", [[geste("brand_kit_validate")], [dit("Ta marque est validée. Avant ton site, on peut chercher à qui parler en premier.")]]);
+    expect(j().steps[3]).toMatchObject({ status: "done" });
+  }, 240_000);
+
+  it("ses trois angles : expliqués avant tout prix, faits sur une carte, et celui qu'il prend devient le fil conducteur", async () => {
+    const explique = await dire("Oui, dis-moi à qui parler", [
+      [geste("angles_expliquer")],
+      [dit("Un angle, c'est une façon de rendre ton fauteuil désirable pour des gens précis. On en cherche trois ?\n\n<boutons>\nJe veux mes trois angles\nJe ne veux pas d'angle\n</boutons>")],
+    ]);
+    // Il n'a qu'un fauteuil : l'explication parle de son produit, pas d'une gamme.
+    expect(JSON.stringify(explique.f.appels.at(-1)!.messages)).toMatch(/la réflexion porte sur ton produit\./);
+    await dire("Je veux mes trois angles", [[dit("Je cherche trois clientèles vraiment différentes."), geste("angles_propose")]]);
+    const a = await confirmer([[dit("J'étudie qui achète ce genre de fauteuil, et pourquoi.")], [dit("Tes trois stratégies sont là. Je prendrais le refuge.")]]);
+    expect(a.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(j().angles!.list.map((x: any) => x.strategie.titre.split(" — ")[0])).toEqual(["Le refuge", "La pièce maîtresse", "Le corps au repos"]);
+    const { activeStrategy } = await import("@/lib/marketing-strategy");
+    await dire("Je choisis le refuge", [[geste("angles_choose", { angleId: "strategie-1" })], [dit("C'est noté : un coin à soi. On prépare maintenant ton activité.")]]);
+    expect(j().steps[4]).toMatchObject({ status: "done" });
+    expect(JSON.stringify(activeStrategy(projetDuFil(cid)!))).toMatch(/refuge/);
+  }, 120_000);
+
+  it("son activité : ses mots remplissent tout, ses photos vont sur son produit, il valide", async () => {
+    await dire("D'accord, on fait mon activité", [
+      [geste("activity_plan")],
+      [dit("J'ai presque tout. Il me manque : 1. le nom exact du modèle, 2. ton nom et ton adresse, 3. la livraison et les retours, 4. quelques photos.")],
+    ]);
+    const photos = await Promise.all(F.PRODUCT_PHOTOS.slice(0, 4).map(async (x) => ({ nom: x.replace(".webp", ".jpg"), data: await F.photo(x) })));
+    const fiche = await dire("Il s'appelle Alcôve terracotta, toujours 690 €. Je suis Claire Vasseur, 12 rue des Tisserands, 59100 Roubaix, bonjour@alcove.example, 03 20 00 00 00. Livraison à domicile en 3 semaines, 49 €. Retours sous 14 jours, à ma charge. Hébergé chez Shopify. Médiateur : Médiation Conso, 10 rue de la Paix, 75002 Paris, mediation.example. Je le fabrique moi-même. Voilà mes photos.", [
+      [geste("activity_company", { fields: { legalName: "Claire Vasseur", address: "12 rue des Tisserands, 59100 Roubaix", email: "bonjour@alcove.example", phone: "03 20 00 00 00", shipping: "Livraison à domicile en 3 semaines, 49 €", returns: "Retours sous 14 jours, à ma charge", hebergeur: "Shopify", mediateur: "Médiation Conso, 10 rue de la Paix, 75002 Paris, mediation.example" } }), geste("catalogue_create", { title: "Alcôve terracotta", price: 690 })],
+      () => [geste("catalogue_photos", { product: "Alcôve terracotta", photos: attachmentsOf(cid).slice(-4).map((a) => a.id) }), geste("catalogue_infos", { produits: "tous", fabricant: { lui: true } })],
+      [geste("activity_plan")],
+      [dit("Tout est là : ton fauteuil, son prix, tes quatre photos, tes coordonnées. Je peux valider ?\n\n<boutons>\nJe valide mon activité\n</boutons>")],
+    ], photos);
+    expect(fiche.faites.filter((x) => x.erreur)).toEqual([]);
+    const [produit] = listProducts(projetDuFil(cid)!);
+    expect(produit.data.title).toBe("Alcôve terracotta");
+    expect(produit.data.images).toHaveLength(4);
+    const v = await vue();
+    expect(v.journey.activity.gaps).toEqual([]);
+    await dire("Je valide mon activité", [[geste("activity_validate")], [dit("C'est validé. Pour ton site : qu'est-ce qu'on doit ressentir en arrivant ? Et as-tu des avis, des preuves à montrer ?")]]);
+    expect(j().steps[5]).toMatchObject({ status: "done" });
+  }, 120_000);
+  void one;
+});

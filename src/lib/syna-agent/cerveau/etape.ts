@@ -21,6 +21,7 @@ import { lignesDe } from "../phrase-sous-le-nom";
 import { groupesCrees } from "../posts-plan";
 import { sansIdentifiantsDeCase } from "../planche-en-vrai-libelles";
 import { plancheAuVieuxLogo } from "../planche-qui-suit";
+import { ditDeCote, resteDeLAccord } from "../planches-de-cote";
 
 export type FaitsDeLaFiche = { connus: string; restent: FaitAAborder[] };
 type Notes = { sujet: string }[];
@@ -149,8 +150,8 @@ function marque(j: Journey, identites?: number, refus = false): string[] {
   return [
     j.keep.length ? `Il garde tel quel : ${j.keep.map((k) => GARDE[k]).join(", ")}.` : "",
     rien ? `Rien n'est encore créé.${identites ? ` Il aura ${identites} identités à comparer.` : ""}` : "",
-    j.accordGraphistes ? "Il a déjà donné son accord de dépense pour toute l'étape : le déroulé normal (son nom, les logos finis, ses planches) part sans nouvelle carte." : "",
-    ...logo(j), ...planches(j, refus),
+    resteDeLAccord(j)?.planches ? "Il a déjà donné son accord de dépense pour toute l'étape : le déroulé normal (son nom, les logos finis, ses planches) part sans nouvelle carte." : j.accordGraphistes ? "L'accord de l'étape a servi : ses planches sont lancées ou faites. Un autre nom, d'autres esquisses ou une planche refaite ont leur carte." : "",
+    ...logo(j), ...planches(j, refus), ditDeCote(j),
   ];
 }
 

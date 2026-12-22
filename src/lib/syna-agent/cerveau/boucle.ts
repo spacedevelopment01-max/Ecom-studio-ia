@@ -19,6 +19,7 @@ import { PlafondDeLEssaiAtteint } from "../../ai/plafond-essai";
 import { L } from "../../i18n-server";
 import { getJob } from "../../jobs";
 import { SINA_BRAND_JOB } from "../brand-chain";
+import { LOGO_GRAPHISTES_JOB } from "../logo-graphistes-tache";
 import { jobSpentMicro, replyAllowanceMicro } from "../budget";
 import { attachmentImages } from "../attachments";
 import { currentStep, journeyOf } from "../journey";
@@ -46,7 +47,7 @@ import { imagesDuMoment, nouvellesVues } from "./regards";
 export const PAS_MAX = 40, PAS_PAR_RELAIS = 12;
 const PLACE_D_UNE_REPONSE = 16_000;
 /** Les créations de plusieurs minutes : SINA continue avec le client pendant qu'elles se font, au lieu de se taire. */
-const LONGUES = new Set<string>([SINA_BRAND_JOB, "syna.site", "syna.dessin", "syna.angles", "syna.angles.v2", "social.v2.produce"]);
+const LONGUES = new Set<string>([SINA_BRAND_JOB, LOGO_GRAPHISTES_JOB, "syna.site", "syna.dessin", "syna.angles", "syna.angles.v2", "social.v2.produce"]);
 
 /** Remplaçables par les essais (aucun appel réel). */
 export type DepsNatives = { penser?: (a: AppelNatif) => Promise<ReponseNative> };

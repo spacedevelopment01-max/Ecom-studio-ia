@@ -42,16 +42,19 @@ export const FONCTIONS: Fonction[] = [
   ...Object.entries(METHODES).map(([cle, f]) => ({ cle, groupe: "methodes" as const, ...f })),
 ];
 
+/** La planche en vrai est la suite normale d'une marque choisie (« une fois que le client a choisi sa planche, SINA doit lui refaire […] en vrai ») : allumée au départ. */
+const METHODES_AU_DEPART: ReadonlySet<string> = new Set(["sina.planche.envrai"]);
+
 export function fonctionAllumee(cle: string): boolean {
   if (cle.startsWith("suivi.")) return suiviAllume(cle.slice(6) as FonctionDuSuivi);
   if (cle.startsWith("etape.")) return stepReady(Number(cle.slice(6)));
-  return getJsonSetting<unknown>(cle, false) === true;
+  return getJsonSetting<unknown>(cle, METHODES_AU_DEPART.has(cle)) === true;
 }
 
 /** Le carnet se tient tout seul dans Gestion : ce réglage n'est lu nulle part, son bouton ne changerait rien. */
 export const TOUJOURS_LA: ReadonlySet<string> = new Set(["suivi.carnet"]);
 
-export const fonctionsDuStudio = () => FONCTIONS.map((f) => ({ ...f, allumee: TOUJOURS_LA.has(f.cle) || fonctionAllumee(f.cle), fixe: TOUJOURS_LA.has(f.cle), depart: TOUJOURS_LA.has(f.cle) || f.cle.startsWith("etape.") || (f.cle.startsWith("suivi.") && ALLUMEES_PAR_DEFAUT.has(f.cle.slice(6) as FonctionDuSuivi)), choisie: f.cle.startsWith("suivi.") ? getSetting(f.cle) != null : fonctionAllumee(f.cle) }));
+export const fonctionsDuStudio = () => FONCTIONS.map((f) => ({ ...f, allumee: TOUJOURS_LA.has(f.cle) || fonctionAllumee(f.cle), fixe: TOUJOURS_LA.has(f.cle), depart: TOUJOURS_LA.has(f.cle) || METHODES_AU_DEPART.has(f.cle) || f.cle.startsWith("etape.") || (f.cle.startsWith("suivi.") && ALLUMEES_PAR_DEFAUT.has(f.cle.slice(6) as FonctionDuSuivi)), choisie: f.cle.startsWith("suivi.") ? getSetting(f.cle) != null : fonctionAllumee(f.cle) }));
 
 /** Allume ou éteint une fonction de la liste (false si elle n'y est pas ou ne se règle pas). */
 export function reglerFonction(cle: string, allumer: boolean): boolean {

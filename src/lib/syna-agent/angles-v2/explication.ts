@@ -15,9 +15,9 @@ export const DEFINITION_DU_PROPRIETAIRE = "« Un angle marketing est une straté
 
 export type Activite = "monoproduit" | "multiproduit" | "services";
 /** Un seul produit, plusieurs produits, ou des prestations : d'après ce qu'il a dit (ses noms de produits, son offre). */
-export function activiteDe(f: Pick<FicheDesAngles, "services" | "produits">): Activite {
+export function activiteDe(f: Pick<FicheDesAngles, "services" | "produits" | "unSeul">): Activite {
   if (f.services) return "services";
-  return f.produits.length === 1 ? "monoproduit" : "multiproduit";
+  return f.produits.length === 1 || (!f.produits.length && f.unSeul) ? "monoproduit" : "multiproduit";
 }
 
 /** Sur quoi porte la réflexion, selon l'activité (mots du propriétaire). */
@@ -32,7 +32,7 @@ const SUR_QUOI = {
  * appliqué à son activité, ce que SINA ferait, et le choix qui reste le sien. `cout` : « environ 9 % de ton budget IA du
  * mois », le coût probable seul (jamais un plafond).
  */
-export function explicationDesAngles(f: Pick<FicheDesAngles, "services" | "produits" | "nom">, cout: string): string {
+export function explicationDesAngles(f: Pick<FicheDesAngles, "services" | "produits" | "nom" | "unSeul">, cout: string): string {
   const a = activiteDe(f), quoi = a === "monoproduit" ? SUR_QUOI.monoproduit(f.produits[0] ?? "") : SUR_QUOI[a]();
   const marque = f.nom ? `« ${f.nom} »` : L("ta marque", "your brand");
   return L(

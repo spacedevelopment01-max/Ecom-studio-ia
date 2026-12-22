@@ -99,13 +99,14 @@ describe("logo gardé par le client : aucune recherche de logo", async () => {
   it("sans logo gardé, rien ne change : les noms d'abord (méthode des graphistes) ; avec son nom seul gardé, la recherche de son logo part tout de suite", async () => {
     const t = await thread([]);
     const count = C.routeCountOfProject(t.pid), g = accordGraphistes(count);
-    expect((await estimate(t.ctx)).maxMicro).toBe(g.maxMicro + C.finishQuote().maxMicro);
+    // La fin de sa marque (la planche en vrai) est déjà comptée dans l'accord de l'étape.
+    expect((await estimate(t.ctx)).maxMicro).toBe(g.maxMicro);
     expect((await call("identity.propose", t.ctx, {})).ok).toBe(true);
     expect(JSON.parse(jobsOf(t.pid, C.SINA_BRAND_JOB)[0].payload)).toMatchObject({ jusquAuxNoms: true, count, capMicro: g.nomsMicro });
     expect(J.journeyOf(t.cid).accordGraphistes).toMatchObject({ count, rechercheMicro: g.rechercheMicro, finalisationsMicro: g.finalisationsMicro });
 
     const n = await thread(["nom"], "Maison Lune");
-    expect((await estimate(n.ctx)).maxMicro).toBe(accordGraphistes(C.routeCountOfProject(n.pid)).maxMicro + C.finishQuote().maxMicro);
+    expect((await estimate(n.ctx)).maxMicro).toBe(accordGraphistes(C.routeCountOfProject(n.pid)).maxMicro);
     const r = await call("identity.propose", n.ctx, {});
     expect(r.ok).toBe(true);
     expect(r.summary).toMatch(/Tu gardes ton nom « Maison Lune » : je cherche d'abord les pistes de ton logo/);

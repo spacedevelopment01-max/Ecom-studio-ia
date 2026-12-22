@@ -1174,7 +1174,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
   const before = atelierId ? parseJson<Record<string, unknown>>(getJob(atelierId)?.checkpoint ?? "{}", {}) : {};
   // Une nouvelle proposition sans les mots du client reprend aussi l'atelier, s'il a moins d'un mois (audit, partie 3).
   const atelierRecent = !!j.identities?.chainJobId && Date.now() - (getJob(j.identities.chainJobId)?.created_at ?? 0) < 30 * 24 * 3600 * 1000;
-  if ((a.redo?.length || a.namesOnly || a.guidance || atelierRecent || a.atelier) && before["brand:strategy"]) for (const [k, v] of Object.entries(before)) if (/^brand:(study|strategy|team:)/.test(k) && !(k in ctx.checkpoint)) ctx.save(k, v);
+  if ((a.redo?.length || a.namesOnly || a.guidance || atelierRecent || a.atelier) && before["brand:strategy"]) for (const [k, v] of Object.entries(before)) if ((/^brand:(study|strategy|team:)/.test(k) || (a.redo?.length && a.plancheDeMarque && k.startsWith("brand:planche:valeurs:"))) && !(k in ctx.checkpoint)) ctx.save(k, v);
 
   // 1. Comprendre : trois recherches, puis l'étude. Une recherche qui échoue est dite, jamais remplacée ni relancée.
   ctx.progress(0.03, L("J'étudie ton marché", "Studying your market"));
@@ -1413,7 +1413,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
   const seen = (x: Route) => `- ${x.key} « ${x.name} » : fond ${x.ground}, bouton ${x.palette.primary}, titres ${x.fonts.heading} (police de titres déjà prise), signature « ${x.slogan} », titre du site « ${x.board.site.headline} », bouton du site « ${x.board.site.button} »${x.board.site.layout?.opening ? `, manière d'ouvrir son site : ${x.board.site.layout.opening} (la tienne doit en différer)` : ""}`;
   const routePrompt = (r: Pick, idea: Strategy["ideas"][number], others: Route[], old?: Route) => [
     brief, "", "# Étude", studyDigest(study), "", "# La route à mettre en planche",
-    `Nom : ${r.name}${j.keep.includes("nom") ? " (nom gardé par le client)" : ""}`, `Détail réel : ${r.detail}`, `Deuxième lecture : ${r.second}`, `Logique dite au client : ${r.why}`, `Risques connus : ${r.risks.join(" ; ") || "aucun relevé"}`,
+    `Nom : ${r.name}${j.keep.includes("nom") ? " (nom gardé par le client)" : imposed.length ? " (nom choisi par le client)" : ""}`, `Détail réel : ${r.detail}`, `Deuxième lecture : ${r.second}`, `Logique dite au client : ${r.why}`, `Risques connus : ${r.risks.join(" ; ") || "aucun relevé"}`,
     ideaBlock(idea, strategy), `Ton de la route : ${r.tone || idea.tone}`, `Fond de page : ${r.ground}`, `Teinte du bouton : ${r.hue}`, `Caractère de la police de titres : ${r.type}`,
     ...(others.length ? ["", "# Les autres routes de la série (reste nettement différente : autre teinte de bouton, AUTRE police de titres, autres images, autres phrases)", ...others.map(seen)] : []),
     ...(namesOnly && old ? ["", "# Le client garde TOUT de cette route sauf le nom : reprends à l'identique son fond, son dégradé, sa palette, ses polices, son ton, ses curseurs de voix, ses signes et son objet ; réécris le nom, sa logique, la signature et les phrases qui citaient l'ancien nom.", routeText(old)] : []),
@@ -1450,7 +1450,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
     if (readerIssues.length) notes.push(`lecteur qui ne sait rien : ${readerIssues.length} phrase(s) à reprendre`);
   } catch (e) { if (e instanceof CostCapReached) throw e; notes.push(`lecture des phrases impossible : ${String((e as Error)?.message ?? e).slice(0, 120)}`); }
   const wording = loadWordingRules(p.id);
-  const firstIssues = [...routeIssues(list, j, keys.length, wording), ...layoutIssues(list), ...readerIssues];
+  const firstIssues = [...routeIssues(list, j, keys.length, wording, imposed), ...layoutIssues(list), ...readerIssues];
 
   // Le directeur de création relit, exige une reprise, puis relit la reprise. Plafond atteint : dit, jamais caché.
   const remaining: string[] = [];
@@ -1470,7 +1470,8 @@ export async function runSinaBrandJob(ctx: JobContext) {
 
     // Nom refusé par le directeur de création : une réserve déjà vérifiée prend sa place, avec une nouvelle planche
     // (essai réel du 12 novembre 2026 : la reprise avait changé le nom dans les textes seulement, la planche ne tenait plus).
-    const refused = keptName ? [] : drafted.filter((x) => verdictOf(x)?.replaceName);
+    // Un nom que le client garde ou qu'il a choisi ne se juge plus : ses identités le portent toutes, exprès.
+    const refused = keptName || imposed.length ? [] : drafted.filter((x) => verdictOf(x)?.replaceName);
     for (const x of refused) {
       const doubt = (verdictOf(x)?.nameDoubt || L("il ne tient pas à côté des autres", "it does not hold up")).replace(/\.+$/, "");
       const at = reserves.findIndex((sp) => !taken.has(normText(sp.name)) && !current().some((o) => normText(o.name) === normText(sp.name)));
@@ -1609,7 +1610,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
     const doubt = doubts.get(normText(x.name));
     if (doubt) remaining.push(L(`Identité ${x.key} : je ne suis pas convaincue par le nom « ${x.name} » (${doubt}). Je te le montre faute de mieux : dis-moi si tu veux que je reparte en chercher.`, `Identity ${x.key}: I am not convinced by the name "${x.name}" (${doubt}).`));
   }
-  const issues = [...new Set([...routeIssues(list, j, keys.length, wording), ...remaining])];
+  const issues = [...new Set([...routeIssues(list, j, keys.length, wording, imposed), ...remaining])];
   updateJourney(a.conversationId, (x) => {
     x.identities = {
       list, issues, comparison: series, at: Date.now(), round, chainJobId: ctx.job.id,

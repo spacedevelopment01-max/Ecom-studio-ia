@@ -35,6 +35,8 @@ describe("SINA — la marque finie de l'identité choisie", async () => {
   const { createElement } = await import("react");
   // Le logo et le symbole sont dessinés par le modèle imposé des logos (23 novembre 2026) : leur devis prend son tarif par image.
   await (await import("./tarif-logo-fixture")).tarifDuModeleDesLogos();
+  // La fin d'avant (un projet sans planche de marque, ou un logo gardé par le client) : la planche en vrai a ses propres essais.
+  (await import("@/lib/settings")).setJsonSetting("sina.planche.envrai", false);
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { BrandBoards } = await import("@/components/studio/brand-boards");
   /** L'écran des planches tel que le client le voit dans le fil (rendu sans navigateur). */
@@ -133,7 +135,7 @@ describe("SINA — la marque finie de l'identité choisie", async () => {
         if (c.kind === "judge") return { kept: [...c.prompt.matchAll(/^- (.+?) \| détail réel/gm)].slice(0, 12).map((m: RegExpMatchArray) => ({ name: m[1], seen: "Une image nette.", why: "On le porterait avec fierté." })), almost: [] };
         if (c.kind === "shortlist") return { routes: [pick("A"), pick("B"), pick("C"), pick("B", "Nage Libre", true)] };
         if (c.kind === "verify") return { checks: [] };
-        if (c.kind === "direction") { const ground = /Fond de page : (\w+)/.exec(c.prompt)?.[1] ?? "blanc"; const base = route(BY_GROUND[ground]); return draftOf(base, /^Nom : (.+?)$/m.exec(c.prompt)?.[1] ?? base.name); }
+        if (c.kind === "direction") { const ground = /Fond de page : (\w+)/.exec(c.prompt)?.[1] ?? "blanc"; const base = route(BY_GROUND[ground]); return draftOf(base, /^Nom : (.+?)(?: \(nom (?:gardé|choisi)|$)/m.exec(c.prompt)?.[1] ?? base.name); }
         if (c.kind === "review") return { routes: [], series: "" };
         if (c.kind === "imagery") return { look: "Lumière de fin d'après-midi, rasante, sur une table claire.", logo: s.logoIdea ?? "Un logo net tiré de l'idée de la marque.", signs: "Les signes de la marque brodés sur un tablier.", hero: "Une carafe pleine de morceaux de fruits.", object: "Le sachet posé sur la table.", site: s.site ?? SITE_BRIEF, posts: ["Une scène.", "Un gros plan.", "Un aplat."] };
         throw new Error(`appel inattendu : ${id}`);

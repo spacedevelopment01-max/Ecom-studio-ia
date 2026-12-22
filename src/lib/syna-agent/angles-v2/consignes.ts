@@ -37,6 +37,8 @@ export function demandesDuProprietaire(): DemandesDuProprietaire {
 /** Ce que les consignes savent du client : seulement ce qu'il a dit lui-même. */
 export type FicheDesAngles = {
   nom: string; services: boolean; offre: string; produits: string[]; prix: string;
+  /** Il a dit n'en vendre qu'un (« un seul modèle », « 1 produit »), même sans l'avoir encore nommé. */
+  unSeul?: boolean;
   /** Les faits qu'il a donnés (« à montrer »), mot pour mot. */
   mentions: MentionVraie[];
   /** Ses mots sur sa clientèle. */
@@ -47,6 +49,9 @@ export type FicheDesAngles = {
 
 const repondu = (j: Journey, f: keyof Journey["start"]) => (j.start[f]?.status === "answered" ? String(j.start[f]!.value ?? "").trim() : "");
 
+/** « Un seul modèle », « 1 produit », « une pièce unique » : il n'en vend qu'un. « Un seul modèle en trois tailles » aussi. */
+export const unSeulProduit = (setup: string): boolean => /(?<![\p{L}\d])(?:une? seule?|1|une?)\s+(?:seule?\s+)?(?:produit|mod[èe]le|article|pi[èe]ce|r[ée]f[ée]rence)(?![\p{L}])/iu.test(setup) && !/\bplusieurs\b|\b(?:[2-9]|\d{2,})\s+(?:produits|mod[èe]les|articles|pi[èe]ces)/i.test(setup);
+
 export function ficheDesAngles(j: Journey, projectId: string): FicheDesAngles {
   const p = (() => { try { return loadProject(projectId); } catch { return null; } })();
   const faits = (() => { try { return faitsDuProjet(projectId); } catch { return []; } })();
@@ -54,7 +59,7 @@ export function ficheDesAngles(j: Journey, projectId: string): FicheDesAngles {
   const nom = (() => { try { return chosenRoute(j)?.name; } catch { return undefined; } })() || p?.brand?.name || p?.name || "";
   return {
     nom: nom.trim(), services: repondu(j, "business") === "services" || p?.business === "services",
-    offre: repondu(j, "offer"), produits: nomsDonnes(faits), prix: repondu(j, "price"), mentions: permis.mentions,
+    offre: repondu(j, "offer"), produits: nomsDonnes(faits), prix: repondu(j, "price"), mentions: permis.mentions, unSeul: unSeulProduit(repondu(j, "setup")),
     clientele: repondu(j, "audience"), interdits: permis.interdits,
   };
 }

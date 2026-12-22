@@ -167,7 +167,12 @@ async function finaliserLesChoix(ai: GraphistesAi, who: { userId: string; projec
     sans.push({ numero, ok: true, assetId: logo.id, detoureAssetId: detoure.id, texte: f.texte, ideeCentrale: f.essais.at(-1)?.ideeCentrale, ...(f.palette ? { palette: f.palette } : {}), essais: f.essais.length });
     logos.splice(0, logos.length, ...sans);
   }
-  updateJourney(cid, (x) => { if (x.graphistes) x.graphistes = { ...x.graphistes, logos, at: Date.now() }; });
+  const deja = new Set((etat.logos ?? []).filter((l) => l.ok).map((l) => l.numero)), neufs = logos.filter((l) => l.ok && !deja.has(l.numero)).length;
+  updateJourney(cid, (x) => {
+    if (x.graphistes) x.graphistes = { ...x.graphistes, logos, at: Date.now() };
+    // Un logo fini sur l'accord de l'étape n'est couvert qu'une fois ; pour une seule planche, il a eu sa propre carte.
+    if (x.accordGraphistes && !planche) x.accordGraphistes.logosFinis = (x.accordGraphistes.logosFinis ?? 0) + neufs;
+  });
   const faits = logos.filter((l) => l.ok && numeros.includes(l.numero)).length;
   // Les planches sont déjà faites : le logo fini se pose sur la planche visée, tel quel.
   if (planche && journeyOf(cid).identities?.list.some((x) => x.key === planche)) {
@@ -187,7 +192,7 @@ async function finaliserLesChoix(ai: GraphistesAi, who: { userId: string; projec
 export function lancerLesPlanches(who: { userId: string; projectId: string }, cid: string): string | null {
   const j = journeyOf(cid), acc = j.accordGraphistes, e = j.graphistes;
   const choix = [...(e?.choix ?? [])].sort((x, y) => x - y);
-  if (!acc || !e || choix.length < 2 || j.identities?.list.length || pendingJob(who.projectId, SINA_BRAND_JOB)) return null;
+  if (!acc || acc.planchesLancees || !e || choix.length < 2 || j.identities?.list.length || pendingJob(who.projectId, SINA_BRAND_JOB)) return null;
   const logos = choix.map((n) => e.logos?.find((l) => l.numero === n && l.ok && l.assetId));
   if (logos.some((l) => !l)) return null;
   const garde = j.keep.includes("nom");
@@ -196,6 +201,7 @@ export function lancerLesPlanches(who: { userId: string; projectId: string }, ci
     payload: { projectId: who.projectId, conversationId: cid, capMicro: acc.planchesMicro, ...(acc.planchesStudioMicro != null ? { studioCapMicro: acc.planchesStudioMicro } : {}), count: choix.length, ...(garde ? {} : { names: choix.map(() => e.nom) }), logosGraphistes: logos.map((l) => ({ assetId: l!.assetId!, ...(l!.palette ? { palette: l!.palette } : {}) })), plancheDeMarque: true, ...(j.nomsDeLaMarque?.atelier ? { atelier: j.nomsDeLaMarque.atelier } : {}) },
     maxAttempts: 1, idempotencyKey: `syna:${cid}:planches:${choix.join("-")}:${logos.map((l) => l!.assetId).join("-")}`,
   });
+  updateJourney(cid, (x) => { if (x.accordGraphistes) x.accordGraphistes.planchesLancees = job.id; });
   return job.id;
 }
 
