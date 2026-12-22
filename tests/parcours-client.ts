@@ -174,3 +174,49 @@ export async function fausseIA(nom: string) {
   return { journal, remettre: () => { A.anglesV2Deps.ai = undefined; VE.pagesDeps.lire = undefined; C.brandChainDeps.ai = undefined; C.brandPageDeps.read = undefined; G.graphistesDeps.ai = undefined; P.plancheDeps.ai = undefined; P.plancheDeps.domaines = undefined; P.plancheDeps.annee = undefined; V.plancheEnVraiDeps.ai = undefined; domainDeps.lookup = undefined; } };
 }
 export const projetDuFil = (cid: string) => one<{ project_id: string | null }>("SELECT project_id FROM agent_conversations WHERE id=?", cid)?.project_id ?? null;
+
+// ------------------------------------------------------------------------------------------------ son site
+
+/**
+ * Le concepteur, le rédacteur et le photographe du site, joués : les écrans de l'exemple du fauteuil (`tenue-fauteuil-fixtures.ts`). La
+ * conception, le montage, les contrôles, la comparaison et la mise en boutique sont le vrai code. `inconnues` : les pièces que ce
+ * rédacteur n'a pas su écrire (le Studio en a choisi une autre que l'exemple).
+ */
+export async function fauxSite(produit: string) {
+  const F = await import("./tenue-fauteuil-fixtures"), T = await import("@/lib/syna-agent/custom-theme/tools"), B = await import("@/lib/syna-agent/custom-theme/brand"), G = await import("@/lib/syna-agent/custom-theme/gallery");
+  const X = await import("@/lib/syna-agent/custom-theme/site-job"), N = await import("@/lib/syna-agent/custom-theme/tenue"), S = await import("@/lib/syna-agent/custom-theme/shots");
+  const appels: string[] = [], inconnues: string[] = [];
+  const piece = (x: import("./tenue-fauteuil-fixtures").Instance) => ({ section: x.id, ...(x.construction ? { construction: x.construction } : {}), why: "Le moment où le visiteur en a besoin.", says: "Les vrais faits de la marque.", photos: "aucune" });
+  T.customDesignDeps.call = async () => { appels.push("conception"); return {
+    visitor: "Une personne qui veut un coin à elle pour lire.", levers: ["ce que le produit change dans la journée", "sa silhouette"], objections: [], concept: "Le fauteuil dans sa niche : tout le site reprend l'arrondi du mur.",
+    header: F.HEADER.id, headerConstruction: F.HEADER.construction, footer: F.FOOTER.id, search: null, corrections: [], tenue: { ...F.FAUTEUIL_TENUE }, famille: "maison-chaleureuse", familleWhy: "Les tons chauds de sa planche.",
+    pages: F.SITE.map((pg) => ({ key: pg.key, label: pg.label, journey: "Le visiteur arrive, comprend, ressent, puis agit sans hésiter.", sections: pg.sections.map(piece) })),
+  } as never; };
+  const laPiece = (titre: string, page: string) => {
+    const id = N.TENUE_SECTIONS.find((x) => x.title === titre)?.id;
+    return id === F.HEADER.id ? F.HEADER : id === F.FOOTER.id ? F.FOOTER : F.SITE.find((pg) => pg.label === page)?.sections.find((x) => x.id === id) ?? null;
+  };
+  B.customBrandDeps.plan = async (prompt) => { appels.push("plan"); return { promesse: "Ce que le produit change.", voix: "Phrases courtes.", menu: ["Le produit", "Notre histoire", "Contact"], sections: [...prompt.matchAll(/^- (s[0-9a-f]{8}) · /gm)].map((m, i) => ({ uid: m[1], message: `Message ${i}`, titre: null, bouton: null, faits: [] })) }; };
+  B.customBrandDeps.write = async (prompt) => {
+    const m = /Section à adapter : « ([^»]+) » \(([^)]+)\)/.exec(prompt), x = m ? laPiece(m[1], m[2]) : null;
+    if (!x) {
+      // Une pièce que l'exemple n'avait pas (le Studio l'a choisie pour varier) : ce qui parle du métier de l'exemple est réécrit.
+      inconnues.push(m ? `${m[1]} (${m[2]})` : "?");
+      const textes = [...new Set([...prompt.slice(prompt.indexOf("HTML actuel")).matchAll(/>([^<>{}]{3,})</g)].map((t) => t[1].trim()).filter((t) => /\p{L}{3}/u.test(t) && !/À compléter/.test(t)))];
+      const siens = textes.filter((t) => /thé|infus|jasmin|mélange|sachet|tasse|journal|feuille/i.test(t)), autres = ["Le fauteuil", "Son tissu", "Notre histoire", "Un coin à soi, pour lire le soir."];
+      return { edits: (siens.length ? siens : textes.slice(0, 1)).map((find, i) => ({ find, replace: siens.length ? autres[i % autres.length] : find })), links: [], photos: [] };
+    }
+    const change = (x.texts ?? []).filter(([a, b]) => a !== b);
+    return { edits: (change.length ? change : (x.texts ?? []).slice(0, 1)).map(([find, replace]) => ({ find, replace })), links: [], photos: (x.photos ?? []).map(([find, scene]) => ({ find, description: scene === "produit" ? "Photo du produit seul." : `scène:${scene} : photo de scène, lumière douce.`, ratio: "4:5" as const, product: scene === "produit" ? produit : null })) };
+  };
+  B.customBrandDeps.photo = async (prompt) => { const scene = /scène:([\w-]+)/.exec(prompt)?.[1]; appels.push(`photo:${scene}`); if (!scene || !F.SCENES[scene]) throw new Error(`scène inconnue dans : ${prompt.slice(0, 120)}`); return F.photo(F.SCENES[scene].file, F.SCENES[scene].crop); };
+  // Ses relectures (les textes, les descriptions de photos), puis son regard sur chaque page, capture comprise.
+  B.customBrandDeps.review = async () => { appels.push("relecture des textes"); return { sections: [], site: "Relu." }; };
+  B.customBrandDeps.photoReview = async () => { appels.push("relecture des photos"); return { photos: [], site: "Une séance qui se tient." }; };
+  B.customBrandDeps.look = async () => { appels.push("regard"); return { cliente: { comprend: true, envie: 9, saitOuToucher: true, avis: "On comprend tout de suite." }, directeurArtistique: { note: 9, avis: "Tenu." }, problemes: [] } as never; };
+  S.shotDeps.shoot = async (_html, v) => sharp({ create: { width: v.width, height: Math.min(v.maxHeight, 1600), channels: 3, background: "#F1E5D1" } }).jpeg().toBuffer();
+  G.galleryDeps.check = async () => ({ productMatches: true, productWhole: true, texts: [], extraText: [], people: false, notes: [] }) as never;
+  X.siteJobDeps.image = async () => ({ statut: "passe", avant: null, note: null, seuil: 48, compares: 0, nonCompares: 0, changements: [] });
+  T.customPhotoDeps.unit = () => 150_000;
+  return { appels, inconnues, remettre: () => { delete T.customDesignDeps.call; delete B.customBrandDeps.plan; delete B.customBrandDeps.write; delete B.customBrandDeps.photo; delete B.customBrandDeps.review; delete B.customBrandDeps.photoReview; delete B.customBrandDeps.look; delete S.shotDeps.shoot; delete G.galleryDeps.check; delete X.siteJobDeps.image; delete T.customPhotoDeps.unit; } };
+}

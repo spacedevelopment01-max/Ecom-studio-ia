@@ -27,6 +27,7 @@ import { peopleAllowed } from "../../people-policy";
 import { getRun } from "../store";
 import type { AgentTool, ToolResult, ToolContext } from "../types";
 import { project } from "../tools/common";
+import { loadProject } from "../../projects";
 import { loadFamilyChoice, saveFamilyChoice, siteArtUniverse } from "../section-families";
 import { codePhotoPrompt } from "../mockup-code/code-mockup";
 import { hdAspect } from "../mockup-code/prompts";
@@ -36,14 +37,14 @@ import { authenticSection, isCutoutPhoto, familySections, libSection, onlyFor, s
 import { allSections, applyStructure, BUY_OPTIONS, checkCustomTheme, findSection, loadConcepts, loadCustomTheme, replaceOnce, requiredPages, saveConcepts, saveCustomTheme, scopedCss, sectionHtml, THEME_KEY, MAX_PRODUCT_PAGES, undoCustomTheme, type CustomTheme, type MenuItem, type SiteKind, type StructureOp } from "./theme";
 import { listProducts } from "../../products/catalog";
 import { activityPlan, companyOf } from "../activity";
-import { brandBrief, siteCopyModel } from "./brand";
+import { brandBrief, remplacerLePassage, siteCopyModel } from "./brand";
 import { type Ambiance, DESIGN_CALLS_MAX, DESIGN_CAP_MICRO, DESIGN_OUTPUT_TOKENS, DESIGN_REVIEW_SYSTEM, DESIGN_SYSTEM, DESIGN_TYPICAL_MICRO, DesignPatchSchema, DesignSchema, applyDesignPatch, designGaps, designPrompt, intentText, varietyGaps, type Design } from "./design";
 import { referencesBrief, sectorOf } from "./references";
 import { fitFormes, fitRythme, ordreGaps, partitionChoisie, photosAuthentiquesManquantes, pieceTenable, varieteGaps, type OrdreFacts, type SiteMonte } from "./ordre";
 import { MIN_SECTIONS_IMPORTANTE, pageKind, partitionsBrief, partitionsPermises, typesAccueilPermis, type AngleRole, type PageKind } from "./partitions";
 import { preuvesBrief, preuvesDe, preuvesDemandees, type Preuves } from "./preuves";
 import { SECOND_REGARD_CALLS_MAX, SECOND_REGARD_CAP_MICRO, SECOND_REGARD_SYSTEM, SECOND_REGARD_TYPICAL_MICRO, SecondRegardSchema, secondRegardPrompt, secondRegardRefus, type RegardPage, type SecondRegard } from "./second-regard";
-import { clientNotes } from "./site-facts";
+import { avecLesFaitsConnus, clientNotes } from "./site-facts";
 import { roleOf } from "../angle-roles";
 import { built, cardOf, cardOfTheme, conceptGaps, registryGaps, type ThemeCard } from "./identity-card";
 import { educated, knowledgeCapMicro, knowledgeTypicalMicro, themeKnowledgeReady } from "./knowledge";
@@ -57,7 +58,7 @@ import { installCustomTheme } from "./install";
 import { menuProducts } from "./render";
 import { ORIGINALITY_CALLS_MAX, ORIGINALITY_CAP_MICRO, ORIGINALITY_SYSTEM, ORIGINALITY_TYPICAL_MICRO, OriginalitySchema, originalityNote, originalityPrompt, type Originality, type OriginalityOutcome } from "./originality";
 import { LOOK_CAP_MICRO, LOOK_PAGES_MAX, LOOK_TYPICAL_MICRO } from "./looks";
-import { TenueSchema, constructionsOf, isTenueSection, sansArche, tenueSection, validConstruction } from "./tenue";
+import { DEFAULT_TENUE, TenueRetoucheSchema, constructionsOf, isTenueSection, sansArche, tenueSection, validConstruction } from "./tenue";
 import { ecartVariete, estVariete, fitVarietePieces, fitVarieteSites, METIER_COMPARES, SITES_COMPARES, varieteSitesBrief, varieteSitesGaps, type SiteVu } from "./variete-sites";
 import { llmJson, plafondDuPremierAppel, routeLlm, type LlmCall } from "../../ai/llm";
 import { FX_SAFETY, requirePrice, usdToEur } from "../../ai/config";
@@ -69,6 +70,8 @@ import { loadShopOffers } from "../product-features";
 import { enqueue, pendingJob } from "../../jobs";
 import { stateOf } from "../../preparation/store";
 import { journeyOf, setStep as setJourneyStep, updateJourney as updateJourneyConv } from "../journey";
+import { retenirLaVersion, versionDefaite } from "../parcours-actions";
+import { compatible } from "./pistes";
 import { galleryCheckMaxMicro } from "./gallery";
 import { designPhotos, lignePhotosDeLaPlanche, photoBudgetBrief, photoBudgetGaps } from "./photo-budget";
 import { briefUsable, misplacedProductPhotos, productSlotSection, showsProductAlone } from "./brand";
@@ -142,7 +145,7 @@ const familyOrError = (projectId: string) => loadFamilyChoice(projectId) ?? save
  * modification, même celle qui le corrigeait). Les points bloquants restants sont dits, et le devis reste refusé
  * tant qu'il en reste (buildPlan).
  */
-export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { strict?: boolean; /** Une retouche : seulement ce qui a changé dans le fil. */ retouche?: boolean } = {}) {
+export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { strict?: boolean; /** Une retouche : seulement ce qui a changé dans le fil. */ retouche?: boolean; /** Ce que le client lit : la partie touchée et ce qui y change. */ dit?: { quoi: string; detail?: string } } = {}) {
   const p = project(ctx);
   const site = siteKind(ctx);
   const problems = checkCustomTheme(t, site);
@@ -153,7 +156,7 @@ export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { stric
   const known = new Set(before ? checkCustomTheme(before, site).filter((x) => x.level === "bloquant").map((x) => key(x.text)) : []);
   const all = problems.filter((x) => x.level === "bloquant");
   const blocking = all.filter((x) => !known.has(key(x.text)));
-  if (blocking.length) return { ok: false, internal: false, summary: L(`Rien n'est enregistré : ${blocking.map((x) => x.text).join(" ; ")}.`, "Not saved: rule broken."), hint: "Corrige la composition (règles du propriétaire) puis relance, en UN SEUL appel (op « replace », ou retirer et ajouter dans les mêmes ops) ; ne dis jamais au client que c'est fait." };
+  if (blocking.length) return { ok: false, internal: true, summary: L(`Rien n'est enregistré : ${blocking.map((x) => x.text).join(" ; ")}.`, "Not saved: rule broken."), hint: "Corrige la composition (règles du propriétaire) puis relance, en UN SEUL appel (op « replace », ou retirer et ajouter dans les mêmes ops) ; ne dis jamais au client que c'est fait." };
   const still = all.filter((x) => known.has(key(x.text))).map((x) => x.text);
   const next = saveCustomTheme(p.id, t);
   const verified = loadCustomTheme(p.id)?.rev === next.rev;
@@ -165,10 +168,15 @@ export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { stric
   const nouveaux = review.filter((x) => !avantARevoir.has(x));
   return {
     ok: verified,
-    summary: L(`Site ${what} (version ${next.rev}).${still.length ? ` Encore à corriger avant le montage à la marque : ${still.join(" ; ")}.` : ""}${review.length ? ` À revoir : ${review.join(" ; ")}.` : ""}`, "Custom theme saved."),
-    hint: "Le thème est en place dans l'onglet Boutique (aperçu en grand, « Désigner un élément ») ; un aperçu et le lien « Ouvrir la Boutique » s'affichent dans le fil. Dis au client ce qui a changé, en deux phrases. Textes et photos d'exemple : dis-le tant qu'ils ne sont pas remplacés (textesClient).",
-    data: { customTheme: card, ...(nouveaux.length ? { nouveauxARevoir: nouveaux } : {}) },
-    changes: [{ module: "site", object: "site", summary: L(what, what), after: { rev: next.rev }, verified }],
+    // Le client lit ce qui a changé sur son site ; les points à revoir, avec leurs noms de pièces, sont pour SINA.
+    summary: L(o.dit ? `${o.dit.quoi}.` : `Site ${what}.`, "Your site is saved."),
+    hint: [
+      still.length ? `Encore à corriger avant le montage à la marque : ${still.join(" ; ")}.` : "",
+      nouveaux.length ? `Ce changement a créé un défaut : ${nouveaux.join(" ; ")}. Corrige-le, ou annule (custom.undo).` : review.length && !o.retouche ? `À revoir : ${review.join(" ; ")}.` : "",
+      o.retouche ? "Dis-lui en une phrase ce qui a changé ; il le voit dans l'aperçu." : "Le thème est en place dans l'onglet Boutique (aperçu en grand, « Désigner un élément ») ; un aperçu et le lien « Ouvrir la Boutique » s'affichent dans le fil. Dis au client ce qui a changé, en deux phrases. Textes et photos d'exemple : dis-le tant qu'ils ne sont pas remplacés (textesClient).",
+    ].filter(Boolean).join(" "),
+    data: { customTheme: card, version: next.rev, ...(nouveaux.length ? { nouveauxARevoir: nouveaux } : {}) },
+    changes: [{ module: "site", object: "site", summary: L(o.dit?.detail ?? what, o.dit?.detail ?? what), after: { rev: next.rev }, verified }],
   };
 }
 
@@ -992,12 +1000,20 @@ const imagesTool: AgentTool<Record<string, never>> = {
   },
 };
 
+/** Ce qu'il a donné depuis la création de son site prend sa place dans ses textes (gratuit) ; jamais pendant qu'une création y écrit. */
+function leSiteAJour(projectId: string): CustomTheme | null {
+  const t = loadCustomTheme(projectId);
+  if (!t || pendingJob(projectId, CUSTOM_BRAND_JOB) || pendingJob(projectId, "syna.site")) return t;
+  const r = (() => { try { return avecLesFaitsConnus(loadProject(projectId), t); } catch { return { t, poses: 0 }; } })();
+  return r.poses ? saveCustomTheme(projectId, r.t, { history: false }) : t;
+}
+
 const showTool: AgentTool<Record<string, never>> = {
   name: "custom.show", module: "site", kind: "read", needsProject: true,
   description: "Étape 6 (gratuit) : montre au client son thème sur mesure EN VRAI dans le fil (toutes les pages, vue téléphone, bouton « Désigner un élément ») et te donne sa composition (uid de chaque section, textes du client ou d'exemple, points à revoir).",
   args: z.object({}).strict(),
   run: (ctx) => {
-    const p = project(ctx), t = loadCustomTheme(p.id);
+    const p = project(ctx), t = leSiteAJour(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
     return { ok: true, summary: L(`Site affiché (version ${t.rev}, ${t.pages.length} pages).`, "Custom theme shown."), data: { customTheme: themeCard(p.id, t) } };
   },
@@ -1008,7 +1024,7 @@ const readTool: AgentTool<{ uid: string }> = {
   description: "Étape 6 (gratuit) : lit une section du thème (uid de custom.show ou de l'élément désigné par le client) : son HTML actuel, ses règles CSS propres et les coordonnées déjà enregistrées de la marque (raison sociale, adresse, e-mail, téléphone : jamais redemandées au client), à lire AVANT custom.edit pour recopier les passages exacts à changer.",
   args: z.object({ uid: z.string().regex(/^s[0-9a-f]{8}$/) }).strict(),
   run: (ctx, a) => {
-    const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null;
+    const p = project(ctx), t = leSiteAJour(p.id), x = t ? findSection(t, a.uid) : null;
     if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable dans le thème.`, "Section not found."), internal: true };
     const l = libSection(x.s.id);
     const html = sectionHtml(x.s);
@@ -1019,13 +1035,25 @@ const readTool: AgentTool<{ uid: string }> = {
   },
 };
 
-const structureTool: AgentTool<{ ops: StructureOp[] }> = {
+/** L'endroit touché, comme il le lit : sa page, et le titre de la partie dans l'onglet de son site. */
+const ouSurLeSite = (t: CustomTheme, x: NonNullable<ReturnType<typeof findSection>>) => {
+  const titre = libSection(x.s.id)?.title.replace(/ à la tenue de la marque/i, "");
+  return `${x.page ? `page « ${x.page.label} »` : x.place === "en-tête" || x.s === t.header ? "en haut de toutes les pages" : x.s === t.footer ? "en bas de toutes les pages" : "sur toutes les pages"}${titre ? `, partie « ${titre} »` : ""}`;
+};
+/** Un geste sur la composition, dit au client. */
+const GESTE_EN_CLAIR: Record<StructureOp["op"], string> = {
+  add: "une partie ajoutée", remove: "une partie retirée", move: "une partie déplacée", replace: "une partie remplacée", construction: "la disposition d'une partie", layout: "la disposition d'une partie",
+  tenue: "l'allure des titres, des boutons et des photos", extra: "un élément posé sur tout le site", shell: "l'en-tête ou le pied de page", page_shell: "l'en-tête ou le pied d'une page",
+  page: "une page ajoutée", drop_page: "une page retirée", product_pages: "une page par produit", rename_page: "le nom d'une page", settings: "les réglages de l'achat et du panier", menu: "le menu",
+};
+type Geste = Exclude<StructureOp, { op: "tenue" }> | { op: "tenue"; tenue: Partial<typeof DEFAULT_TENUE> };
+const structureTool: AgentTool<{ ops: Geste[] }> = {
   name: "custom.structure", module: "site", kind: "write", needsProject: true,
   description: "Étape 6 gratuite. Modifie la composition dans l’ordre des ops. Identifiants, titres et clés de construction via custom.sections. replace conserve le rôle. shell règle le site, page_shell remplace en-tête ou pied sur la seule page indiquée. construction change la variante d’une section à tenue. tenue modifie tout le site uniquement sur demande. Le client choisit layout et coche settings lui-même. buy concerne le Produit vedette, barre fixe l’achat, seules les options réelles s’affichent. header règle les boutons. cart drawer ouvre le panier latéral. Propose tout retrait de section ou page visible avant d’agir, attends l’accord. Règles du propriétaire contrôlées.",
   args: z.object({ ops: z.array(z.union([
     z.object({ op: z.literal("add"), page: z.string().max(40), section: z.string().max(80), at: z.number().int().min(0).max(30).optional(), construction: z.string().max(40).optional() }).strict(),
     z.object({ op: z.literal("construction"), uid: z.string().max(12), construction: z.string().max(40) }).strict(),
-    z.object({ op: z.literal("tenue"), tenue: TenueSchema }).strict(),
+    z.object({ op: z.literal("tenue"), tenue: TenueRetoucheSchema }).strict(),
     z.object({ op: z.literal("extra"), section: z.string().max(80).optional(), uid: z.string().max(12).optional(), construction: z.string().max(40).optional() }).strict().refine((o) => !!o.section !== !!o.uid, "section (à poser) ou uid (à retirer)"),
     z.object({ op: z.literal("remove"), uid: z.string().max(12) }).strict(),
     z.object({ op: z.literal("move"), uid: z.string().max(12), page: z.string().max(40).optional(), at: z.number().int().min(0).max(30) }).strict(),
@@ -1045,8 +1073,9 @@ const structureTool: AgentTool<{ ops: StructureOp[] }> = {
     const p = project(ctx), t = loadCustomTheme(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
     try {
-      const ops = a.ops.map((o) => ("section" in o && o.section ? { ...o, section: ref(o.section) } : o)) as StructureOp[];
-      return saved(ctx, applyStructure(t, ops), `modifié (${a.ops.map((o) => o.op).join(", ")})`, { retouche: true });
+      const ops = a.ops.map((o) => ("section" in o && o.section ? { ...o, section: ref(o.section) } : o.op === "tenue" ? { ...o, tenue: { ...DEFAULT_TENUE, ...(t.tenue ?? {}), ...o.tenue } } : o)) as StructureOp[];
+      const gestes = [...new Set(a.ops.map((o) => GESTE_EN_CLAIR[o.op]))];
+      return saved(ctx, applyStructure(t, ops), `modifié (${a.ops.map((o) => o.op).join(", ")})`, { retouche: true, dit: { quoi: `Ton site a changé : ${gestes.join(", ")}`, detail: gestes.join(", ") } });
     } catch (e) { return { ok: false, summary: (e as Error).message, internal: true }; }
   },
 };
@@ -1085,10 +1114,9 @@ const editTool: AgentTool<EditArgs> = {
       const done: string[] = [];
       for (const e of a.edits ?? []) {
         assertSafeHtml(e.replace);
-        let find = e.find;
-        // Texte vu à l'écran (apostrophe typographique, & encodé) : retrouvé dans le HTML s'il n'y est pas tel quel.
-        if (!html.includes(find)) find = [find.replace(/&/g, "&amp;"), find.replace(/’/g, "'"), find.replace(/'/g, "’")].find((v) => html.includes(v)) ?? find;
-        html = replaceOnce(html, find, e.replace);
+        // Texte vu à l'écran (apostrophe typographique, espace insécable, & encodé) : retrouvé dans le HTML s'il n'y est pas tel quel.
+        const souple = html.includes(e.find) ? null : remplacerLePassage(html, e.find, e.replace, { unique: true });
+        html = souple ?? replaceOnce(html, e.find, e.replace);
         done.push(`« ${e.find.replace(/<[^>]+>/g, "").slice(0, 40)} » → « ${e.replace.replace(/<[^>]+>/g, "").slice(0, 40)} »`);
       }
       if (a.image) {
@@ -1109,7 +1137,7 @@ const editTool: AgentTool<EditArgs> = {
       if (css.trim() !== (x.s.css ?? "").trim()) x.s.css = css.trim() || undefined;
       if (a.clientTexts !== undefined) x.s.clientTexts = a.clientTexts;
       if (!done.length && a.clientTexts === undefined) return { ok: false, summary: L("Aucune modification demandée.", "Nothing to change."), internal: true };
-      return saved(ctx, next, `: section « ${libSection(x.s.id)?.title} » (${x.place}) modifiée — ${done.join(" ; ") || "textes marqués comme ceux du client"}`, { retouche: true });
+      return saved(ctx, next, `: section « ${libSection(x.s.id)?.title} » (${x.place}) modifiée — ${done.join(" ; ") || "textes marqués comme ceux du client"}`, { retouche: true, dit: { quoi: `Ton site a changé, ${ouSurLeSite(t, x)}`, detail: done.join(" ; ") || "ces textes sont les tiens" } });
     } catch (e) { return { ok: false, summary: L(`Rien n'est modifié : ${(e as Error).message}.`, "Nothing changed."), hint: "Relis la section (custom.section) et recopie le passage exact ; ne dis pas au client que c'est fait." }; }
   },
 };
@@ -1184,11 +1212,11 @@ const menuTool: AgentTool<{ menu?: MenuItem[]; remove?: boolean }> = {
     const p = project(ctx), t = loadCustomTheme(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
     if (!isTenueSection(t.header ? libSection(t.header.id) : null)) return { ok: false, summary: L("Le menu calculé demande l'en-tête à la tenue de la marque : ce thème en a un autre, son menu se change en désignant ses liens.", "Computed menu needs the brand header."), internal: true };
-    if (a.remove) return saved(ctx, applyStructure(t, [{ op: "menu", menu: null }]), "menu : celui écrit dans l'en-tête", { retouche: true });
+    if (a.remove) return saved(ctx, applyStructure(t, [{ op: "menu", menu: null }]), "menu : celui écrit dans l'en-tête", { retouche: true, dit: { quoi: "Le menu de ton site est revenu à celui d'origine" } });
     const wanted = a.menu ?? proposeMenu(t, menuProducts(p.id), p.business === "services" ? "services" : "products");
     const { menu, dropped } = validMenu(t, wanted);
     if (!menu.length) return { ok: false, summary: L("Aucune entrée de menu ne mène à une page du site : rien n'est changé.", "No valid menu entry."), internal: true };
-    const out = saved(ctx, applyStructure(t, [{ op: "menu", menu }]), a.menu ? "menu corrigé par le client" : "menu calculé depuis le catalogue", { retouche: true });
+    const out = saved(ctx, applyStructure(t, [{ op: "menu", menu }]), a.menu ? "menu corrigé par le client" : "menu calculé depuis le catalogue", { retouche: true, dit: { quoi: "Le menu de ton site est à jour" } });
     const grand = menu.some((m) => m.grand);
     return { ...out, data: { ...(out as { data?: object }).data, menu, ...(dropped.length ? { retires: dropped } : {}) },
       hint: `${a.menu ? "Dis au client ce qui a changé dans son menu." : `Montre le menu au client en une ligne par entrée (${grand ? "c'est un grand menu : une colonne par famille de produits, avec quelques produits dessous" : "ses sous-menus viennent de ses familles de produits"}), et demande-lui s'il veut renommer, déplacer ou retirer une entrée.`}${dropped.length ? ` Entrées retirées parce qu'elles ne menaient à aucune page : ${dropped.join(", ")}.` : ""} Le menu suit le catalogue : après un ajout de produits ou de familles, recalcule-le (sans argument).` };
@@ -1222,19 +1250,40 @@ const undoTool: AgentTool<Record<string, never>> = {
   description: "Étape 6 (gratuit) : annule la DERNIÈRE modification du thème sur mesure (le client n'aime pas le changement) ; plusieurs appels remontent plusieurs modifications.",
   args: z.object({}).strict(),
   run: (ctx) => {
-    const p = project(ctx), back = undoCustomTheme(p.id);
+    const p = project(ctx), avant = loadCustomTheme(p.id), back = undoCustomTheme(p.id);
     if (!back) return { ok: false, summary: L("Aucune modification à annuler.", "Nothing to undo.") };
+    versionDefaite(p.id, avant, back);
     return { ok: true, summary: L(`Dernière modification annulée (ton site est revenu à la version d'avant).`, "Last change undone."), data: { customTheme: carteDuFil(p.id, back) }, changes: [{ module: "site", object: "thème sur mesure", summary: L("modification annulée", "undone"), after: { rev: back.rev }, verified: true }] };
   },
 };
 
-const chooseTool: AgentTool<Record<string, never>> = {
+const versionTool: AgentTool<{ version: "A" | "B" | "C" }> = {
+  name: "site.version", module: "site", kind: "write", needsProject: true, natif: true,
+  description: "Garde une des trois versions de son site (A l'originale, B épurée, C contrastée), quand il dit laquelle. Gratuit ; il peut en changer tant qu'il n'a pas validé.",
+  args: z.object({ version: z.enum(["A", "B", "C"]) }).strict(),
+  run: (ctx, a) => {
+    const p = project(ctx), t = leSiteAJour(p.id), j = journeyOf(ctx.conversationId);
+    if (!t) return { ok: false, internal: true, summary: "Son site n'est pas encore créé : site.create." };
+    if (pendingJob(p.id, CUSTOM_BRAND_JOB) || pendingJob(p.id, "syna.site")) return { ok: false, internal: true, summary: "Son site est en train de se faire : attends la fin, puis enregistre son choix." };
+    if (j.delivery || t.chosen) return { ok: false, internal: true, summary: "Son site est déjà validé. Pour en changer l'allure, retouche-le (custom.edit, custom.structure) ; son accord d'abord s'il est en ligne." };
+    if (!j.site?.comparaison || (!j.site.choix && !compatible(t))) return { ok: false, internal: true, summary: "Ce site n'a pas trois versions à comparer. Change son allure avec custom.edit ou custom.structure." };
+    if (j.site.choix === a.version) return { ok: true, summary: `C'est déjà la version ${a.version} qui est gardée.`, data: { version: a.version } };
+    const change = !!j.site.choix, next = retenirLaVersion(ctx.conversationId, p.id, a.version);
+    return {
+      ok: true, summary: L(`La version ${a.version} de ton site est gardée. Rien n'est en ligne.`, `Version ${a.version} kept. Nothing is live.`),
+      data: { version: a.version, customTheme: carteDuFil(p.id, next) },
+      hint: `${change ? "Ses textes, ses photos et les parties ajoutées depuis sont restés ; seule la mise en page change. " : ""}Dis-lui en une phrase que c'est noté, puis ce qui reste à régler sur son site, ou demande-lui s'il valide.`,
+    };
+  },
+};
+
+const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
   name: "custom.choose", module: "site", kind: "write", needsProject: true,
-  description: "Étape 6 (gratuit) : enregistre que le client CHOISIT ce thème sur mesure (seulement s'il le dit ; jamais à sa place). Refusé tant qu'un point bloquant reste.",
-  args: z.object({}).strict(),
+  description: "Étape 6 (gratuit) : enregistre que le client CHOISIT ce thème sur mesure (seulement s'il le dit ; jamais à sa place). Refusé tant qu'un point bloquant reste. sansLesManques:true, avec son accord, retire les lignes « À compléter » qu'il ne peut pas donner.",
+  args: z.object({ sansLesManques: z.boolean().optional() }).strict(),
   preview: () => "Ton site, validé par toi.",
-  run: (ctx) => {
-    const p = project(ctx), t = loadCustomTheme(p.id);
+  run: (ctx, a) => {
+    const p = project(ctx), t = leSiteAJour(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
     const journey = journeyOf(ctx.conversationId);
     if (journey.delivery && t.chosen) {
@@ -1244,10 +1293,12 @@ const chooseTool: AgentTool<Record<string, never>> = {
           export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` } };
     }
     if (!journey.outside && journey.steps[6]?.status==="review" && journey.site?.comparaison && !journey.site.choix)
-      return {ok:false, summary:L("Choisis d’abord une des trois versions dans la conversation du projet.", "First pick one of the three versions in the project conversation."), hint:"Le choix appartient au client. Ne valide rien à sa place."};
+      return {ok:false, internal:true, summary:L("Pas encore validé : il n'a pas dit laquelle des trois versions de son site il garde.", "Not approved yet: the client has not picked one of the three versions."), hint:"S'il a déjà retouché son site, ou parle de celui qu'il voit dans son onglet, c'est l'originale : site.version avec A, puis valide dans la foulée. Sinon demande-lui simplement laquelle il garde, A, B ou C."};
     // Décision du propriétaire du 10 novembre 2026 : aucune image ne reste vide ni avec la photo de démonstration.
     const left = photoSlots(t, photoSite(ctx)).filter((x) => x.kind !== "produit");
-    if (left.length) return { ok: false, summary: L(`Thème pas encore prêt à être choisi : ${left.length} photo(s) d'exemple (reste|restent) (${[...new Set(left.map((x) => x.place))].join(", ")}).`, "Sample photos remain."), hint: "Dis-le au client simplement et propose de les créer (custom.build, devis d'abord) ou de mettre ses images ; rien n'est validé tant qu'une photo d'exemple reste." };
+    if (left.length) return { ok: false, internal: true, summary: `Pas encore validé : il manque ${left.length} photo${left.length > 1 ? "s" : ""} d'exemple à remplacer sur son site (${[...new Set(left.map((x) => `${x.place} › ${x.section}`))].join(" ; ")}).`,
+      data: { photos: left.slice(0, 12).map((x) => ({ uid: x.uid, find: `photos/${x.file}`, partie: x.section, page: x.place })) },
+      hint: "Un cadre vide tient sa place pour l'instant. Propose-lui, simplement : une photo créée pour cet endroit (custom.photo avec cet uid et ce find, sa carte donne le prix), une photo à lui, ou retirer cette partie (custom.structure, gratuit)." };
     if (journey.siteFirst && !journey.delivery) {
       if (journey.siteReviewPending || !journey.site || journey.steps[6]?.status !== "review") {
         return { ok: false, summary: journey.siteReviewPending || L("La vérification du site doit être terminée avant le choix.", "Finish reviewing this site before approval.") };
@@ -1261,8 +1312,8 @@ const chooseTool: AgentTool<Record<string, never>> = {
           if (loadCustomTheme(p.id)?.rev !== t.rev) throw new Error(L("Cette version a changé. Relis le site.", "This version has changed. Review the site."));
           const selected = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
           if (!selected.ok) throw new Error(selected.summary);
-          const ins = installCustomTheme(p.id, { activate: true });
-          if (!ins.ok) throw new Error(ins.blocking.slice(0, 4).join(" · "));
+          const ins = installCustomTheme(p.id, { activate: true, dropMissing: a.sansLesManques });
+          if (!ins.ok) throw new PasEncorePret(ins.blocking);
           const d = recordDelivery(ctx.conversationId, p.id, ctx.user.id, ins.versionId, ctx.runId);
           return { ...selected,
             summary: L("Ton thème est prêt à télécharger. Tes fichiers sont rangés. Le site reste privé.", "Your theme is ready to download. Files sorted. The site remains private."),
@@ -1271,7 +1322,9 @@ const chooseTool: AgentTool<Record<string, never>> = {
             hint: "La création initiale est finie. Donne le lien du thème et les notes utiles. Aucun lancement automatique. Pour la suite propose simplement l’Atelier ou le blog." };
         });
       } catch (e) {
-        return { ok: false, summary: L("Le site reste en brouillon. ", "Site kept as draft. ") + (e as Error).message.slice(0, 420) };
+        // Ce qui reste se règle tout de suite, gratuitement, dans la conversation : la liste entière, et comment.
+        if (e instanceof PasEncorePret) return { ok: false, internal: true, summary: `Pas encore validé : ${e.reste.length} point${e.reste.length > 1 ? "s" : ""} à régler d'abord sur son site. Rien n'est perdu.`, data: { aRegler: e.reste.slice(0, 30) }, hint: A_REGLER_AVANT };
+        return { ok: false, internal: true, summary: L("Le site reste en brouillon. ", "Site kept as draft. ") + (e as Error).message.slice(0, 900), hint: A_REGLER_AVANT };
       }
     }
     const r = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
@@ -1287,6 +1340,10 @@ const chooseTool: AgentTool<Record<string, never>> = {
     return { ...r, ...(ready ? { data: { ...(r as { data?: object }).data, ...ready } } : {}), hint: `${sample ? "Des textes ou photos d'exemple restent : dis-le au client et propose de les remplacer. " : ""}${ready?.pret ? "Son site est validé et prêt pour la suite (la mise en ligne). Ne dis pas qu'il est en ligne." : ready ? "Son site est validé, mais il reste des informations à compléter avant la mise en ligne (aCompleter) : demande-les-lui, une à la fois, et pose-les avec custom.edit ; n'invente rien." : ""}` };
   },
 };
+
+/** Ce qui reste à régler sur le site avant de le valider : la liste, page par page. */
+class PasEncorePret extends Error { constructor(readonly reste: string[]) { super(reste.slice(0, 4).join(" · ")); } }
+const A_REGLER_AVANT = "Dis-lui simplement ce qui manque, en une fois : les informations « à compléter » se demandent ensemble, puis se posent avec custom.edit. Un texte d'exemple ou une photo ratée, c'est ton travail : corrige-le toi-même (custom.edit, gratuit ; custom.photo a sa carte). Une page ou une partie qui manque se remet avec custom.structure. S'il ne peut pas donner une information, propose de la retirer de son site : custom.choose avec sansLesManques:true, seulement s'il est d'accord. Jamais un mot technique ni un nom de pièce.";
 
 /** Étape 7 : le thème sur mesure choisi devient un thème prêt pour la boutique du client. */
 const installTool: AgentTool<{ sansLesManques?: boolean }> = {
@@ -1311,4 +1368,4 @@ const installTool: AgentTool<{ sansLesManques?: boolean }> = {
   },
 };
 
-export const customThemeTools: AgentTool[] = [sectionsTool, imagesTool, buildTool, designTool, conceptsTool, conceptTool, composeTool, showTool, readTool, structureTool, menuTool, productPagesTool, editTool, photoTool, undoTool, chooseTool, installTool];
+export const customThemeTools: AgentTool[] = [sectionsTool, imagesTool, buildTool, designTool, conceptsTool, conceptTool, composeTool, showTool, readTool, structureTool, menuTool, productPagesTool, editTool, photoTool, undoTool, versionTool, chooseTool, installTool];

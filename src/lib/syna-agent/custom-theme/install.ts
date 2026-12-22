@@ -27,6 +27,8 @@ import { validateCustomSection, validateSpec } from "../../theme/ops";
 import { linkMap, priceNotes, tenuePrestations, titleWeight } from "./render";
 import { prixDePrestation } from "./tenue";
 import { allSections, loadCustomTheme } from "./theme";
+import { textesDExemple } from "./brand";
+import { avecLesFaitsConnus } from "./site-facts";
 import { tenueMetiers, tenueVitrine } from "./tenue-data";
 import { indicateurRemises, offreDepuisOffres, type OffreBoutique, type PreuveRemises } from "./remises";
 import { customThemeSpec, type ExportProblem, type ShopifyExport } from "./to-shopify";
@@ -73,8 +75,9 @@ export function remisesDuProjet(projectId: string, offres: ShopOffers | null, sp
 
 /** Le thème sur mesure du projet converti pour Shopify, avec tout ce que les contrôles relèvent. Rien n'est enregistré. */
 export function customThemeExport(projectId: string, o: { dropMissing?: boolean } = {}): ShopifyExport {
-  const p = avecLesPolicesDeLaMarque(loadProject(projectId)), t = loadCustomTheme(projectId);
-  if (!t) throw new Error("Aucun thème sur mesure à mettre en boutique.");
+  const p = avecLesPolicesDeLaMarque(loadProject(projectId)), garde = loadCustomTheme(projectId);
+  if (!garde) throw new Error("Aucun thème sur mesure à mettre en boutique.");
+  const t = avecLesFaitsConnus(p, garde).t;
   const business = p.business === "services" ? "services" as const : "products" as const;
   const products = business === "services" ? [] : (() => { try { return listProducts(projectId).filter((x) => x.status === "active"); } catch { return []; } })();
   const company = (() => { try { return companyOf(projectId) as { shipping?: string; returns?: string; email?: string; phone?: string; address?: string; addressDiscreet?: boolean }; } catch { return {}; } })();
@@ -98,6 +101,8 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   });
   // Contrôles du Studio : chaque section (Liquid, schéma, aucun script extérieur), puis le thème entier.
   const problems: ExportProblem[] = [...out.problems];
+  // Rien d'exemple ne part : une phrase de la bibliothèque (une autre marque, un autre métier) encore sur le site.
+  for (const x of textesDExemple(t, p.brand?.name || p.name || "", (uid) => out.spec.customSections[`es-custom-${uid}`]?.liquid ?? null)) problems.push({ level: "bloquant", text: `${x.page} › ${x.titre} : ${x.textes.length > 1 ? "des textes d'exemple y sont encore" : "un texte d'exemple y est encore"} (${x.textes.slice(0, 2).map((v) => `« ${v.slice(0, 80)} »`).join(", ")}${x.textes.length > 2 ? "…" : ""})` });
   // Boutique : un produit sans aucune photo du client ne part pas (décision du 17 novembre 2026 : SINA monte le site sans
   // attendre ses photos et n'invente jamais le produit ; le site n'est « prêt à partir » qu'une fois ses photos importées).
   const sansPhoto = products.filter((x) => !x.data.images.some((i) => !!i.assetId)).map((x) => x.data.title);
@@ -120,6 +125,11 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   for (const s of Object.values(out.spec.customSections)) { const why = validateCustomSection(s.liquid); if (why) problems.push({ level: "bloquant", text: `section « ${s.name} » refusée par le contrôle du Studio : ${why}` }); }
   for (const why of validateSpec(out.spec)) problems.push({ level: "bloquant", text: `thème : ${why}` });
   return { ...out, problems };
+}
+
+/** Ce qui empêche encore son site de partir, relu sur le site tel qu'il est maintenant : une information donnée, un texte corrigé n'y sont plus. */
+export function resteMaintenant(projectId: string): string[] | null {
+  try { return [...new Set(customThemeExport(projectId).problems.filter((x) => x.level === "bloquant").map((x) => x.text))]; } catch { return null; }
 }
 
 export type InstallResult = { ok: true; versionId: string; number: number; sections: number; templates: string[]; notes: string[] } | { ok: false; blocking: string[]; notes: string[] };

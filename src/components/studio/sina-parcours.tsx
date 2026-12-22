@@ -142,8 +142,8 @@ function Compare({ projectId, view, disabled, onDecision }: Props) {
       {!!c.remaining && (
         <p className="text-xs">
           {t(
-            `Le premier contrôle a repéré ${c.remaining} point(s) à compléter.`,
-            `The first check found ${c.remaining} open items.`,
+            `Il reste ${c.remaining} point${c.remaining > 1 ? "s" : ""} à compléter sur ton site. Demande à SINA de les régler avec toi.`,
+            `${c.remaining} item${c.remaining > 1 ? "s" : ""} left to complete. Ask SINA to go through them with you.`,
           )}
         </p>
       )}

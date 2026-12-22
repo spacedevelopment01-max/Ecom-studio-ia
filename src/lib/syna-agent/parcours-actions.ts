@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { HttpError, ownedProject, type User } from "../auth";
-import { one, tx } from "../db";
+import { all, one, tx } from "../db";
 import { L } from "../i18n-server";
 import { pendingJob } from "../jobs";
 import { requirePlan } from "../plan-gates";
-import { PISTES, readPiste } from "./custom-theme/pistes";
-import { saveCustomTheme } from "./custom-theme/theme";
+import { PISTES, readPiste, versionApresRetour, versionDuSite, type Piste } from "./custom-theme/pistes";
+import { loadCustomTheme, saveCustomTheme, type CustomTheme } from "./custom-theme/theme";
 import { currentStep, horsDuChemin, journeyOf, setStep, updateJourney, type Journey } from "./journey";
 import { activeRun, addMessage } from "./store";
 import { refusVerrou } from "./verrous";
@@ -23,6 +23,20 @@ export function canDefer(j: Journey): 7 | 10 | 12 | null {
   if (step === 12 && !j.blog?.jobs.length) return 12;
   return null;
 }
+/** La version de son site qu'il garde : au bouton, ou en le disant à SINA (site.version). Rien n'est refait ni payé. */
+export function retenirLaVersion(cid: string, pid: string, piste: Piste) {
+  const next = saveCustomTheme(pid, versionDuSite(loadCustomTheme(pid)!, piste));
+  updateJourney(cid, (x) => {
+    x.site!.choix = piste;
+  });
+  return next;
+}
+/** « Annuler », « rétablir », « restaurer » (dans la conversation ou dans l'onglet de son site) : le parcours dit toujours la version affichée. */
+export function versionDefaite(pid: string, avant: CustomTheme | null, apres: CustomTheme) {
+  if ((avant?.piste ?? null) === (apres.piste ?? null)) return;
+  for (const { id } of all<{ id: string }>("SELECT id FROM agent_conversations WHERE project_id=?", pid))
+    if (journeyOf(id).site?.comparaison) updateJourney(id, (x) => versionApresRetour(x, avant, apres));
+}
 export function decideParcours(user: User, cid: string, input: ParcoursDecision) {
   return tx(() => {
     const pid = one<{ project_id: string }>(
@@ -39,11 +53,8 @@ export function decideParcours(user: User, cid: string, input: ParcoursDecision)
     if (input.action === "pick") {
       const lock = refusVerrou(cid, "site.create");
       if (lock) throw new HttpError(409, lock.summary);
-      const t = readPiste(pid, j, input.ticket, input.piste);
-      saveCustomTheme(pid, t);
-      updateJourney(cid, (x) => {
-        x.site!.choix = input.piste;
-      });
+      readPiste(pid, j, input.ticket, input.piste); // le ticket : ce qu'il a sous les yeux est bien ce qui est enregistré
+      retenirLaVersion(cid, pid, input.piste);
       addMessage(cid, "user", {
         text: L(`Je retiens la version ${input.piste} comme brouillon.`, `Use version ${input.piste} as my draft.`),
       });

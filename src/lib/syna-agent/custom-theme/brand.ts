@@ -19,7 +19,7 @@ import { getSetting } from "../../settings";
 import { assetData, assetUrl, getAsset, saveAsset } from "../../library";
 import { llmJson, type LlmCall } from "../../ai/llm";
 import { lintClaims } from "../../ai/tasks";
-import { withTrace } from "../../ai/trace";
+import { CostCapReached, withTrace } from "../../ai/trace";
 import { aiSiteImageHd, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
 import { loadWordingRules, wordingPromptLine } from "../../client-wording";
 import { listProducts } from "../../products/catalog";
@@ -802,13 +802,56 @@ export function sectionWritePrompt(brief: string, place: string, title: string, 
 /** Entités HTML courantes décodées (comparaison du texte d'un lien avec la section). */
 const decodeEntities = (v: string) => v.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos|nbsp|rsquo|lsquo|laquo|raquo|eacute|egrave|agrave|ccedil));/gi, (_m, d, h, n) => d ? String.fromCodePoint(+d) : h ? String.fromCodePoint(parseInt(h, 16)) : ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", laquo: "«", raquo: "»", eacute: "é", egrave: "è", agrave: "à", ccedil: "ç" } as Record<string, string>)[n.toLowerCase()]);
 
-export function applyWrite(html: string, w: SectionWrite): { html: string; failed: number; applied: number } {
-  let out = html, failed = 0, applied = 0;
-  for (const e of w.edits) {
+export function applyWrite(html: string, w: Pick<SectionWrite, "edits"> & Partial<SectionWrite>): { html: string; failed: number; applied: number; /** Les passages non remplacés, tels que le rédacteur les a demandés. */ rates: { find: string; replace: string }[] } {
+  let out = html, applied = 0;
+  const rates: { find: string; replace: string }[] = [];
+  for (const [i, e] of w.edits.entries()) {
     // Même filtre que custom.edit, et sur le résultat : aucun code ajouté à la section, même en deux remplacements.
-    try { const next = replaceOnce(out, e.find, e.replace); if (riskCount(next) > riskCount(out)) { failed++; continue; } out = next; applied++; } catch { failed++; }
+    const next = remplacerLePassage(out, e.find, e.replace, { encore: w.edits.slice(i + 1).some((x) => x.find === e.find) });
+    if (next === null || riskCount(next) > riskCount(out)) { rates.push(e); continue; }
+    out = next; applied++;
   }
-  return { html: out, failed, applied };
+  return { html: out, failed: rates.length, applied, rates };
+}
+/**
+ * Le passage d'une section, retrouvé même quand le rédacteur l'a recopié avec une autre apostrophe, une espace insécable ou une
+ * entité (22 décembre 2026 : un seul texte non remplacé gardait tout le site en brouillon). Écrit deux fois dans la section : le premier
+ * d'abord s'il en donne plusieurs (`encore`), sinon tous, si chacun est un texte entier (jamais avec `unique` : une retouche ne vise qu'un
+ * endroit). `null` : introuvable, ou pas sûr duquel il parle.
+ */
+export function remplacerLePassage(html: string, find: string, replace: string, o: { encore?: boolean; unique?: boolean } = {}): string | null {
+  if (!find.trim()) return null;
+  const exacts = html.split(find).length - 1;
+  if (exacts === 1) { const i = html.indexOf(find); return html.slice(0, i) + replace + html.slice(i + find.length); }
+  const motif = find.trim().split(/(<br\s*\/?>|(?:\s|&nbsp;|&#160;)+|&amp;|&(?!\w+;|#\d+;)|(?:['’‘]|&rsquo;|&lsquo;|&#0?39;|&#8217;|&apos;)|(?:["“”]|&quot;))/i).filter(Boolean).map((x) =>
+    /^<br/i.test(x) ? "<br\\s*\\/?>" : /^(?:\s|&nbsp;|&#160;)+$/.test(x) ? "(?:\\s|&nbsp;|&#160;)+" : /^&(?:amp;)?$/.test(x) ? "&(?:amp;)?" : /^(?:['’‘]|&rsquo;|&lsquo;|&#0?39;|&#8217;|&apos;)$/.test(x) ? "(?:['’‘]|&rsquo;|&lsquo;|&#0?39;|&#8217;|&apos;)" : /^(?:["“”]|&quot;)$/.test(x) ? "(?:[\"“”]|&quot;)" : x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("");
+  const trouves = [...html.matchAll(new RegExp(motif, "g"))].map((m) => ({ i: m.index, n: m[0].length }));
+  if (!trouves.length) return null;
+  const poser = (l: { i: number; n: number }[]) => l.reduceRight((h, x) => h.slice(0, x.i) + replace + h.slice(x.i + x.n), html);
+  if (trouves.length === 1 || o.encore) return poser(trouves.slice(0, 1));
+  if (o.unique) return null;
+  const entier = (x: { i: number; n: number }) => />\s*$/.test(html.slice(Math.max(0, x.i - 40), x.i)) && /^\s*</.test(html.slice(x.i + x.n, x.i + x.n + 40));
+  return find.replace(/<[^>]+>/g, "").trim().length > 1 && trouves.every(entier) ? poser(trouves) : null;
+}
+
+/** Les pièces pratiques (en-tête, panier, compte, mentions) : leurs mots servent à toutes les marques, seuls ceux de l'exemple comptent. */
+const PIECES_PRATIQUES = new Set(["en-tête", "panier", "compte", "légal", "404", "recherche"]);
+/** Les métiers des boutiques d'exemple de la bibliothèque : une phrase restée telle quelle avec un de ces mots parle d'une autre marque. */
+const MOTS_DE_L_EXEMPLE = /(?<!\p{L})(?:brindi|thés?|infus\p{L}*|jasmin|rooibos|verveine|théières?|gorgées?|sachets?|balayages?|fournées?|croquettes?|traversant)(?!\p{L})/iu;
+/**
+ * Les phrases de la bibliothèque encore sur le site du client (gratuit) : toute la pièce si personne ne l'a écrite pour lui, sinon celles
+ * qui parlent d'un autre métier. « Rien d'exemple ne part » se vérifie sur le site tel qu'il est, au moment où il part. `vu` : la pièce une
+ * fois ses vraies données posées (ses produits, ses familles, ses prestations) ; `null`, elle ne part pas.
+ */
+export function textesDExemple(t: CustomTheme, nom: string, vu: (uid: string) => string | null = (uid) => { const x = allSections(t).find((y) => y.s.uid === uid); return x ? sectionHtml(x.s) : null; }): { uid: string; titre: string; page: string; textes: string[] }[] {
+  const texte = (x: string) => x.replace(/^(?:TITRE|BOUTON|TEXTE) : /, ""), sansLiquid = (h: string) => h.replace(/\{%-?\s*(comment|schema|style|stylesheet|javascript)\b[\s\S]*?\{%-?\s*end\1\s*-?%\}/g, " ").replace(/\{%[\s\S]*?%\}/g, "").replace(/\{\{[\s\S]*?\}\}/g, "…");
+  return allSections(t).flatMap((x) => {
+    const l = libSection(x.s.id), h = vu(x.s.uid);
+    if (!l || h === null) return [];
+    const exemple = new Set(sectionReadableTexts(withBrandName(l.html, nom)).map(texte)), pratique = PIECES_PRATIQUES.has(l.role);
+    const restes = [...new Set(sectionReadableTexts(withBrandName(sansLiquid(h), nom)).map(texte))].filter((v) => exemple.has(v) && !/\[À compléter/i.test(v) && v.split(/\s+/).length >= 4 && (MOTS_DE_L_EXEMPLE.test(v) || (!x.s.clientTexts && !pratique)));
+    return restes.length ? [{ uid: x.s.uid, titre: l.title, page: x.page?.label ?? x.place, textes: restes }] : [];
+  });
 }
 
 /**
@@ -1161,6 +1204,25 @@ export async function runCustomBrandJob(ctx: JobContext) {
     enCours.set(k, run);
     return run;
   };
+  /**
+   * Les passages que le rédacteur n'a pas recopiés exactement : une seule petite demande, sur la section telle qu'elle est, pour ceux-là
+   * seulement. Sans elle, un titre de l'exemple restait, et tout le site attendait en brouillon.
+   */
+  const finirLEcriture = async (x: (typeof sections)[number], out: ReturnType<typeof applyWrite>, cle = "text-rest"): Promise<ReturnType<typeof applyWrite>> => {
+    if (!out.rates.length || a.capMicro - jobSpentMicro(ctx.job.id) < SECTION_TEXT_CAP_MICRO) return out;
+    try {
+      const w2 = await ctx.step(`${cle}:${x.s.uid}`, async () => {
+        const l = libSection(x.s.id), prompt = `${sectionWritePrompt("", pageDe(x), l?.title ?? x.s.id, l?.does ?? "", out.html, sitePlan ? { site: sitePlan, uid: x.s.uid } : undefined, { intent: x.s.intent })}\n\nTes textes sont déjà posés dans cette section, sauf ceux-ci, dont le « find » n'y était pas recopié lettre pour lettre, ou s'y trouvait à plusieurs endroits :\n${out.rates.map((e) => `- « ${e.find} » → « ${e.replace} »`).join("\n")}\nRends seulement ces remplacements-là : chaque « find » recopié exactement depuis le HTML ci-dessus, assez long pour n'y être qu'une fois.`;
+        const usageKey = `${ctx.job.id}:${cle}:${x.s.uid}`;
+        return customBrandDeps.write ? customBrandDeps.write(`${dossierEtPlan}\n\n${prompt}`, usageKey)
+          : SectionWriteSchema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "custom-text-rest", costCapMicro: a.capMicro }, () =>
+              llmJson({ nouvelleSiChangee: true, task: "strategy", userId: p.userId, projectId: p.id, jobId: ctx.job.id, system: educated(SECTION_WRITE_SYSTEM, "redacteur"), promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt, maxTokens: 8000, maxOutputTokens: 16000, usageKey, routing: { difficulty: "standard", prefer: writer } }, SectionWriteSchema, { strict: true })));
+      });
+      const suite = applyWrite(out.html, w2);
+      if (!suite.applied) return out;
+      return { html: suite.html, applied: out.applied + suite.applied, failed: Math.max(0, out.failed - suite.applied), rates: suite.rates };
+    } catch (e) { if (e instanceof CostCapReached) throw e; return out; }
+  };
   for (const [i, x] of sections.entries()) {
     const l = libSection(x.s.id);
     ctx.progress(0.05 + (0.45 * i) / Math.max(1, sections.length), L(`Textes : ${l?.title ?? x.s.id}`, `Copy: ${l?.title ?? x.s.id}`));
@@ -1173,7 +1235,11 @@ export async function runCustomBrandJob(ctx: JobContext) {
         t = loadCustomTheme(p.id)!;
         const cur = allSections(t).find((y) => y.s.uid === x.s.uid);
         if (!cur) return null;
-        const out = applyWrite(withBrandName(sectionHtml(cur.s), name), w);
+        const out = await finirLEcriture(x, applyWrite(withBrandName(sectionHtml(cur.s), name), w));
+        t = loadCustomTheme(p.id)!;
+        const encore = allSections(t).find((y) => y.s.uid === x.s.uid);
+        if (!encore) return null;
+        cur.s = encore.s;
         // « Textes du client » seulement si la section a VRAIMENT été réécrite (une réponse vide ne compte pas).
         // Une pièce sans aucun texte (une bande de photo) n'a rien à réécrire : elle n'est plus « d'exemple ».
         const wordless = !w.edits.length && !sectionReadableTexts(out.html).length && !sectionSkeleton(out.html).replace("(aucun titre)", "");
@@ -1266,8 +1332,12 @@ export async function runCustomBrandJob(ctx: JobContext) {
             t = loadCustomTheme(p.id)!;
             const cur = allSections(t).find((y) => y.s.uid === f.uid);
             if (!cur) return null;
-            const out = applyWrite(withBrandName(sectionHtml(cur.s), name), w);
+            const out = await finirLEcriture(cur, applyWrite(withBrandName(sectionHtml(cur.s), name), w), "text-fix-rest");
             if (!out.applied) return { applied: 0, failed: out.failed };
+            t = loadCustomTheme(p.id)!;
+            const encore = allSections(t).find((y) => y.s.uid === f.uid);
+            if (!encore) return null;
+            cur.s = encore.s;
             cur.s.html = out.html;
             // Photos redécrites par la reprise : elles remplacent les anciennes descriptions ; sinon rien ne bouge.
             if (w.photos.length) { cur.s.photoBriefs = w.photos; briefs[f.uid] = w.photos; }
@@ -1280,7 +1350,8 @@ export async function runCustomBrandJob(ctx: JobContext) {
           else report.problems.push(`${label} : ma relecture demandait une reprise (${f.fixes[0].slice(0, 140)}), elle n'a pas pu être posée : à relire`);
         } catch (e) { report.problems.push(`${label} : reprise demandée par ma relecture non faite (${(e as Error).message.slice(0, 100)})`); }
       });
-      if (arret >= 0 || fixed < todo.length) report.reviewIncomplete = true;
+      // Relu en entier : une remarque non posée est dite (SINA la règle avec une retouche gratuite), elle n'arrête pas tout le site.
+      if (arret >= 0) report.reviewIncomplete = true;
       if (arret >= 0) report.problems.push(L(`${todo.length - arret} reprise(s) de texte laissée(s) de côté pour tenir le prix annoncé : les photos passent avant`, "copy fixes skipped to stay within the announced price"));
       for (const f of refused.filter((r) => !todo.some((d) => d.uid === r.uid))) report.problems.push(`${libSection(known.get(f.uid)!.s.id)?.title ?? f.uid} : à relire (${f.fixes[0].slice(0, 140)})`);
       report.relecture = { reprises: fixed, refusees: refused.length, avis: review.site };
@@ -1463,7 +1534,7 @@ export async function runCustomBrandJob(ctx: JobContext) {
           }
           for (const uid of uids.slice(MAX_PHOTO_FIXES)) { const rest = refused.filter((f) => f.uid === uid && !sansPersonne.has(`${f.uid}|${f.find}`)); if (rest.length) report.problems.push(`${seen.find((z) => z.y.s.uid === uid)!.ly.title} : photo à revoir (${rest[0].fixes[0].slice(0, 140)})`); }
           report.relecturePhotos = { reprises: redone, refusees: refused.length, avis: review.site };
-        } catch (e) { report.reviewIncomplete = true; report.problems.push(`relecture des photos non faite (${causePourLeClient(e).slice(0, 120)}) : les descriptions n'ont pas été relues`); }
+        } catch (e) { report.problems.push(`relecture des photos non faite (${causePourLeClient(e).slice(0, 120)}) : les descriptions n'ont pas été relues`); }
       }
     }
     const pageOfUid = new Map(allSections(loadCustomTheme(p.id)!).map((y) => [y.s.uid, y] as const));
@@ -1595,7 +1666,6 @@ export async function runCustomBrandJob(ctx: JobContext) {
   // Aucune photo d'exemple ne reste en silence (décision du 10 novembre 2026).
   if (a.photos !== false && a.newPhotos !== false) {
     const stay = photoSlots(loadCustomTheme(p.id)!, { business: p.business === "services" ? "services" : "products", productPhotos: true }).filter((x) => x.kind !== "produit").length;
-    if (stay && j?.siteFirst && !j.delivery) report.reviewIncomplete = true;
     if (stay) report.problems.push(`${stay} photo(s) d'exemple encore en place : à créer (custom.build) ou à remplacer par tes images`);
   }
   if (report.photosLeft) report.problems.push(`${report.photosLeft} photo(s) d'exemple encore à remplacer : aucune photo créée à ta demande, elles le seront au second montage`);

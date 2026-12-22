@@ -20,6 +20,7 @@ import { companyOf } from "../activity";
 import { authenticSection, FEATURED_ROLE, libSection, SHELL_ROLES } from "./library";
 import { customThemeExport, installCustomTheme } from "./install";
 import { proposeMenu, validMenu } from "./menu";
+import { versionDefaite } from "../parcours-actions";
 import { menuProducts } from "./render";
 import { SECTION_GROUPS, sectionGroup } from "./section-groups";
 import { constructionsOf, TENUE_SECTIONS } from "./tenue";
@@ -243,6 +244,7 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
     const pile = annulees(projectId, rev), t = undoCustomTheme(projectId);
     if (!t) throw new HttpError(409, L("Il n'y a rien à annuler.", "Nothing to undo."));
     noter(projectId, REFAIRE, { rev: t.rev, pile: [...pile, avant].slice(-10) });
+    versionDefaite(projectId, avant, t);
     return { rev: t.rev, dit: L("Dernier changement annulé.", "Last change undone.") };
   }
   if (g.action === "retablir") {
@@ -250,12 +252,14 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
     if (!t) throw new HttpError(409, L("Il n'y a rien à rétablir.", "Nothing to redo."));
     const s = saveCustomTheme(projectId, t, { motif: t.motif });
     noter(projectId, REFAIRE, { rev: s.rev, pile });
+    versionDefaite(projectId, avant, s);
     return { rev: s.rev, dit: L("Changement rétabli.", "Change restored.") };
   }
   if (g.action === "restaurer") {
     const v = customThemeHistory(projectId).find((x) => x.rev === g.rev);
     if (!v) throw new HttpError(404, L("Cette version n'est plus gardée.", "This version is no longer kept."));
     const s = saveCustomTheme(projectId, v, { motif: L("Retour à une version d'avant", "Back to an earlier version") });
+    versionDefaite(projectId, avant, s);
     return { rev: s.rev, dit: L("La version choisie est de retour. Celle d'avant reste dans vos versions.", "The chosen version is back. The previous one stays in your versions.") };
   }
   let t: CustomTheme = JSON.parse(JSON.stringify(avant)), dit = "", nouvelle: string | undefined, page: string | undefined;

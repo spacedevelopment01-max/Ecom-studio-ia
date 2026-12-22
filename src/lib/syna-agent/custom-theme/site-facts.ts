@@ -153,7 +153,9 @@ export const TIERS = /heberg|assur|mediat|editeur|directeur|responsable|publicat
 export const AUTRE_IDENTIFIANT = /siret|siren|\btva\b|\brcs\b|\brm\b|\bape\b|\bnaf\b|capital|immatricul|agrement|licence|\bpolice\b|contrat|certificat|identifiant|\biban\b|\bbic\b|commande|facture/;
 /** Mots qui ne disent rien du fait demandé. */
 const FILLER = new Set(["le", "la", "les", "l", "de", "du", "des", "d", "un", "une", "son", "sa", "ses", "ton", "ta", "tes", "notre", "nos", "votre", "vos", "mon", "ma", "mes", "a", "au", "aux", "et", "en", "ou", "pour", "ici", "exact", "exacte", "exacts", "exactes", "complet", "complete", "complets", "completes", "reel", "reels", "reelle", "reelles", "vrai", "vrais", "entreprise", "marque", "societe", "contact", "nous", "joindre", "appeler", "ecrire", "du", "client"]);
-export type GapFact = "tel" | "email" | "horaires" | "zone" | "ville" | "adresse" | "prestations" | "prestations-prix";
+export type GapFact = "tel" | "email" | "horaires" | "zone" | "ville" | "adresse" | "prestations" | "prestations-prix" | "livraison" | "retours";
+/** Ces deux-là sont une phrase entière de sa fiche : ils ne se posent que là où le manque est seul, jamais au milieu d'une phrase. */
+const EN_ENTIER: ReadonlySet<GapFact> = new Set(["livraison", "retours"]);
 /** Pour chaque fait : le mot qui le nomme (il en faut un), et les seuls mots qui peuvent l'accompagner. */
 const FACT_WORDS: { fact: GapFact; core: RegExp; ok: RegExp }[] = [
   { fact: "tel", core: /^(?:telephone|tel|portable|mobile)$/, ok: /^(?:telephone|tel|portable|mobile|numero|fixe)$/ },
@@ -164,6 +166,8 @@ const FACT_WORDS: { fact: GapFact; core: RegExp; ok: RegExp }[] = [
   { fact: "adresse", core: /^adresse$/, ok: /^(?:adresse|postale)$/ },
   { fact: "prestations-prix", core: /^(?:tarifs?|prix)$/, ok: /^(?:prestations|services|liste|tarifs?|prix|noms?)$/ },
   { fact: "prestations", core: /^(?:prestations|services)$/, ok: /^(?:prestations|services|liste|noms?|proposees?|proposes?)$/ },
+  { fact: "livraison", core: /^(?:livraisons?|expeditions?)$/, ok: /^(?:livraisons?|expeditions?|delais?|frais|prix|conditions?|modalites?)$/ },
+  { fact: "retours", core: /^retours?$/, ok: /^(?:retours?|delais?|frais|conditions?|modalites?|remboursements?)$/ },
 ];
 /**
  * Le fait du client qu'un manque nomme SANS AMBIGUÏTÉ, ou null. Null dès que le libellé nomme un tiers ou un autre
@@ -197,6 +201,8 @@ function factValue(fact: GapFact, f: SiteFacts, pageKey?: string | null): string
     case "adresse": return pageKey === "legal" ? f.address : f.discreet ? null : (f.site.address ?? "").trim() || null;
     case "prestations": return f.prestations.length ? f.prestations.slice(0, 40).map((x) => x.name).join(", ") : null;
     case "prestations-prix": return f.prestations.length ? f.prestations.slice(0, 40).map(prestationLine).join(" ; ") : null;
+    case "livraison": return (f.site.shipping ?? "").trim() || null;
+    case "retours": return (f.site.returns ?? "").trim() || null;
   }
 }
 /** « Caramel, Noir ou Prune » : une liste dite comme on la dit. */
@@ -243,15 +249,35 @@ export function fillKnownGaps(html: string, f: SiteFacts, pageKey?: string | nul
     return `${a}${f.prestations.slice(0, 40).map((p) => `<option>${escHtml(p.name)}</option>`).join("")}${b}`;
   });
   // 2) Un manque dont le libellé nomme le fait.
-  out = out.replace(GAP, (m, a?: string, b?: string) => {
+  out = out.replace(GAP, (m, a: string | undefined, b: string | undefined, ou: number, entier: string) => {
     const label = (a ?? b ?? "").trim(), fact = gapFact(label);
+    const seul = /(?:^|>)\s*$/.test(entier.slice(Math.max(0, ou - 60), ou)) && /^\s*\.?\s*(?:<|$)/.test(entier.slice(ou + m.length, ou + m.length + 60));
     // Un fait du catalogue (option, prix du produit de la page) : posé lui aussi.
-    const value = (fact ? factValue(fact, f, pageKey) : null) ?? catalogueGap(label, f, product);
+    const value = (fact && (seul || !EN_ENTIER.has(fact)) ? factValue(fact, f, pageKey) : null) ?? catalogueGap(label, f, product);
     if (!value) return m;
     filled.push(`« ${label} » : ${value.slice(0, 80)}`);
     return escHtml(value);
   });
   return { html: out, filled };
+}
+
+/**
+ * Le site tel qu'il se montre et tel qu'il part : une information donnée APRÈS sa création (sa livraison, son téléphone, ses horaires)
+ * prend la place de son « À compléter » toute seule, sans rien refaire ni payer (22 décembre 2026). Rend le même site si rien ne change.
+ */
+export function avecLesFaitsConnus(p: Project, t: CustomTheme): { t: CustomTheme; poses: number } {
+  const aCompleter = (s: { html?: string }) => !!s.html && /À compléter/.test(s.html);
+  if (![t.header, t.footer, ...t.pages.flatMap((x) => x.sections)].some((s) => s && aCompleter(s))) return { t, poses: 0 };
+  const facts = siteFacts(p, t);
+  let poses = 0;
+  const une = <S extends { html?: string } | null>(s: S, page?: { key: string; product?: string | null }): S => {
+    if (!s || !aCompleter(s)) return s;
+    const r = fillKnownGaps(s.html!, facts, page?.key, page?.product);
+    poses += r.filled.length;
+    return r.filled.length ? { ...s, html: r.html } : s;
+  };
+  const out = { ...t, header: une(t.header), footer: une(t.footer), pages: t.pages.map((pg) => ({ ...pg, sections: pg.sections.map((s) => une(s, pg as never)) })) } as CustomTheme;
+  return poses ? { t: out, poses } : { t, poses: 0 };
 }
 
 /**

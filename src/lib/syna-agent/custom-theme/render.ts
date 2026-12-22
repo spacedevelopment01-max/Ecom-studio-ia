@@ -27,6 +27,7 @@ import { TENUE_FILES, listedProducts, markMissing, withoutExampleProducts, withT
 import { productPageKey, withMenu, type MenuProduct } from "./menu";
 import { articlesEnAttente, tenueMetiers, tenueVitrine, withTenueSite, withVenteArrivee, type TenueSite } from "./tenue-data";
 import { factLine } from "../activity";
+import { avecLesFaitsConnus } from "./site-facts";
 import { reglagesAttrs, reglagesDePage, signeDe, signeSurPage } from "./signatures";
 
 /** Feuilles ou scripts des sections à tenue réellement présents dans public/sections (un module sans script n'en charge pas). */
@@ -571,6 +572,8 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
   p = avecLesPolicesDeLaMarque(p);
   t = sansLesCachees(t);
+  // Une information donnée depuis la création (sa livraison, ses horaires) se montre à la place de son « À compléter ».
+  try { t = avecLesFaitsConnus(loadProject(p.id), t).t; } catch { /* un projet d'essai sans fiche : le site se montre tel quel */ }
   const lib = sectionLibrary();
   templates ??= read("templates.html");
   const name = p.brand?.name || p.name || "";

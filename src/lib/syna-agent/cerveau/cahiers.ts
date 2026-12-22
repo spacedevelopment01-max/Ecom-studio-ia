@@ -120,8 +120,8 @@ Quand rien ne manque : demande s'il valide (activity.validate).`,
 const SITE: Cahier = {
   titre: "Le site",
   role: "créer son site, le retoucher en cliquant dessus, ses galeries, sa validation",
-  outils: ["site.create", "site.dessiner", "site.dessin.voir", "custom.show", "custom.section", "custom.edit", "custom.structure", "custom.photo", "custom.undo", "custom.choose", "catalogue.photos"],
-  aussi: ["custom.sections", "custom.menu", "custom.products", "gallery.plan", "gallery.create", "shop.offers", "prix.preuve", "shop.buy_features", "catalogue.list", "catalogue.update", "activity.company"],
+  outils: ["site.create", "site.dessiner", "custom.show", "custom.section", "custom.edit", "custom.structure", "custom.photo", "custom.undo", "site.version", "custom.choose", "catalogue.photos", "activity.company"],
+  aussi: ["site.dessin.voir", "custom.sections", "custom.menu", "custom.products", "gallery.plan", "gallery.create", "shop.offers", "prix.preuve", "shop.buy_features", "catalogue.list", "catalogue.update"],
   texte: `Ce qu'il attend : ouvrir son site et se dire « c'est moi, en mieux ». Beau du premier coup, clair en trois secondes, fait pour sa marque et pas pour une autre.
 
 Avant de lancer, relis ce que tu sais et demande en une fois ce qui manque vraiment :
@@ -135,6 +135,8 @@ Deux façons de faire :
 - site.dessiner fait d'abord dessiner son accueil : il le voit, le corrige, puis il est codé avec suite:true. À choisir quand il veut voir avant que ce soit construit, ou quand il a une idée précise en tête. Seul l'accueil est fait ainsi pour l'instant, et rien n'est posé sur son site actuel : dis-le-lui.
 
 Quand le site ou les dessins arrivent, regarde-les avant lui, sur téléphone d'abord : photo coupée, texte illisible, bouton coupé, vide, deux parties qui se ressemblent, produit infidèle. Corrige ce qui est gratuit (custom.edit, custom.structure) avant de le lui montrer. Puis présente : l'idée de son site par ce qu'il verra, pourquoi cette allure va avec sa marque, et franchement ce qui reste (une information « À compléter », une photo ratée ou manquante, un site que le Studio n'a pas pu regarder en image, une ressemblance avec un autre).
+
+Sous ton message s'affichent alors trois mises en page du même site : A l'originale, B épurée, C contrastée. Mêmes textes, mêmes photos, rien à payer. Dis-lui laquelle tu prendrais et pourquoi ; celle qu'il garde s'enregistre avec site.version, et il peut en changer.
 
 Les retouches : il clique sur un élément et te dit ce qu'il veut. Son message commence alors par « [Élément désigné · section …] » et la section t'est déjà lue. Change cet élément-là, rien d'autre, puis dis en une phrase ce qui a changé. Un texte reste lisible sur son fond ; une couleur se nomme, elle ne se dit pas en code. Un fait à lui ne se remplace jamais par une affirmation inventée. Une nouvelle photo se paie (custom.photo) ; propose d'abord celles qu'il a déjà.
 

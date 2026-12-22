@@ -7,6 +7,7 @@ import { comparison } from "./custom-theme/pistes";
 import { checks, inventory } from "./impact";
 import { currentStep, horsDuChemin, missingFields, phaseOf, stepReady, type Journey } from "./journey";
 import { canDefer } from "./parcours-actions";
+import { resteMaintenant } from "./custom-theme/install";
 import { looseFiles } from "./parcours-preuves";
 
 export function parcoursView(pid: string, j: Journey) {
@@ -68,7 +69,7 @@ export function parcoursView(pid: string, j: Journey) {
       ? {
           ticket: compare.ticket,
           pages: compare.pages,
-          remaining: j.site!.report.aCompleter.length,
+          remaining: (resteMaintenant(pid) ?? j.site!.report.aCompleter).length,
           unchecked: !!(j.site!.report.siteNonRegarde || j.site!.report.ressemblance),
         }
       : null,

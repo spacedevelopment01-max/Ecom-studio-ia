@@ -100,6 +100,40 @@ export function pisteTheme(t: CustomTheme, piste: Piste): CustomTheme {
   };
 }
 
+const miseEnPage = (t: CustomTheme): NonNullable<CustomTheme["avantChoix"]> => ({
+  famille: t.famille,
+  familleWhy: t.familleWhy,
+  tenue: t.tenue,
+  sections: Object.fromEntries(
+    t.pages.flatMap((pg) =>
+      pg.coque ? [] : pg.sections.map((s) => [s.uid, { construction: s.construction, reglages: s.reglages }]),
+    ),
+  ),
+});
+
+/** La version qu'il garde, posée sur son site tel qu'il est maintenant. S'il en change ensuite, la mise en page d'origine revient
+ * d'abord : ses textes, ses photos et ses parties ajoutées depuis restent. */
+export function versionDuSite(t: CustomTheme, piste: Piste): CustomTheme {
+  // Sur l'originale, ce qu'il a changé depuis fait partie de l'originale.
+  const avantChoix = t.piste && t.piste !== "A" && t.avantChoix ? t.avantChoix : miseEnPage(t);
+  const { sections, ...site } = avantChoix;
+  const base: CustomTheme = {
+    ...t,
+    ...site,
+    pages: t.pages.map((pg) =>
+      pg.coque ? pg : { ...pg, sections: pg.sections.map((s) => ({ ...s, ...(sections[s.uid] ?? {}) })) },
+    ),
+  };
+  return { ...pisteTheme(base, piste), piste, avantChoix, chosen: false };
+}
+
+/** « Annuler » après son choix : le parcours redit la version affichée, ou lui remontre les trois. */
+export function versionApresRetour(j: Journey, avant: CustomTheme | null, apres: CustomTheme) {
+  if (!j.site?.comparaison || j.delivery || (avant?.piste ?? null) === (apres.piste ?? null)) return;
+  if (apres.piste) j.site.choix = apres.piste;
+  else delete j.site.choix;
+}
+
 export function compatible(t: CustomTheme) {
   return (
     !t.chosen &&

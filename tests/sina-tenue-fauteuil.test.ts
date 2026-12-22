@@ -206,9 +206,11 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
 
     // 4) SINA change la tenue ou une construction à la demande du client (gratuit, sans rien réécrire), et l'annule.
     const opening = t.pages[0].sections[0];
-    const swap = await call("custom.structure", ctx, { ops: [{ op: "tenue", tenue: { ...F.FAUTEUIL_TENUE, bouton: "droit" } }] });
+    const swap = await call("custom.structure", ctx, { ops: [{ op: "tenue", tenue: { bouton: "droit" } }] });
     expect(swap.ok, swap.summary).toBe(true);
     expect(renderCustomTheme(loadProject(pid), S.loadCustomTheme(pid)!, { embed: true })).toMatch(/data-tn-bouton="droit"/);
+    // Seuls les boutons ont changé : les titres, les cadres et le signe de son site restent les siens.
+    expect(S.loadCustomTheme(pid)!.tenue).toEqual({ ...t.tenue, bouton: "droit" });
     expect((await call("custom.structure", ctx, { ops: [{ op: "construction", uid: opening.uid, construction: "inconnue" }] })).ok).toBe(false);
     await call("custom.undo", ctx, {});
     expect(S.loadCustomTheme(pid)!.tenue).toMatchObject({ bouton: "pilule" });
@@ -304,7 +306,7 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     if (!done.ok) return;
     expect(done.notes.join("\n")).toMatch(/retiré faute d'information/);
     // Une section qui n'avait que des informations manquantes ne garde pas un titre seul.
-    expect(done.notes.join("\n")).toMatch(/Questions en volets : section retirée, il ne restait que son titre/);
+    expect(done.notes.join("\n")).toMatch(/section retirée, il ne restait que son titre/);
     expect(done.notes.join("\n")).toMatch(/Mon compte[^\n]*compte client est une page de Shopify/);
     const spec = themeVersion(pid, done.versionId)!.spec;
     expect(Object.keys(spec.templates)).toEqual(expect.arrayContaining(["index", "product", "cart", "404", "page.contact", "page.a-propos", "page.aide", "page.informations-legales", "collection", "search", "page", "list-collections"]));

@@ -118,6 +118,9 @@ export type CustomTheme = {
   menu?: MenuItem[];
   /** Sections posées sur tout le site, hors des pages : bandeau au-dessus de l'en-tête, fenêtres (cookies, âge, discussion). */
   extras?: CtSection[];
+  /** La version du site qu'il garde (pistes.ts), et la mise en page d'origine : il peut en changer sans perdre ses textes ni ses photos. */
+  piste?: "A" | "B" | "C";
+  avantChoix?: Pick<CustomTheme, "famille" | "familleWhy" | "tenue"> & { sections: Record<string, Pick<CtSection, "construction" | "reglages">> };
   rev: number;
   at: number;
   /** Le geste du client qui a fait cette version, en clair (edition.ts) ; absent : une modification de SINA. */

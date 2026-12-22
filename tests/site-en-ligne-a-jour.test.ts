@@ -43,7 +43,8 @@ async function siteDeSina() {
     { op: "shell", slot: "header", section: "tn-entete" }, { op: "shell", slot: "footer", section: "tn-pied" },
   ] as never);
   t.menu = [{ label: "Notre histoire", to: "about" }, { label: "Contact", to: "contact" }];
-  for (const { s } of S.allSections(t)) s.html = S.sectionHtml(s).replace(/\[À compléter[^\]]*\]/g, "Un texte écrit").replace(/photos\/[\w-]+\.\w+/g, assetUrl({ id: photo })).replace(/__[A-Z_]+__/g, "");
+  // Un site écrit pour lui : une pièce restée avec les textes de la bibliothèque ne part pas (tests/site-tel-qu-il-est.test.ts).
+  for (const { s } of S.allSections(t)) s.clientTexts = true, s.html = S.sectionHtml(s).replace(/\[À compléter[^\]]*\]/g, "Un texte écrit").replace(/photos\/[\w-]+\.\w+/g, assetUrl({ id: photo })).replace(/__[A-Z_]+__/g, "");
   const rev = S.saveCustomTheme(pid, t).rev;
   return { u, pid, rev };
 }

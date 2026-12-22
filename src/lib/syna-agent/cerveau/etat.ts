@@ -22,6 +22,7 @@ import { prenomDuClient } from "../prenom-du-client";
 import { propositionOuverte, repriseEnCours } from "../devants";
 import { groupesCrees, POST_SUBJECT_LABEL, produitsDuPlan, type PostGroup } from "../posts-plan";
 import { produitDuGroupe } from "../tools/posts";
+import { resteMaintenant } from "../custom-theme/install";
 import { projectSnapshot } from "../snapshot";
 import { lastMessages, type SynaRun } from "../store";
 import type { ToolContext } from "../types";
@@ -119,7 +120,7 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
     jour: [new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), depuisQuand(avant)].filter(Boolean).join("\n"),
     client: [prenom ? `Son prénom : ${prenom}.` : "Son prénom n'est pas connu.", plan ? leForfait(plan) : "", leBudgetDuMois(user.id, pid)].filter(Boolean).join(" "),
     moment: enNatif(leMoment({ cid, pid, j, depuis: avant })),
-    parcours: enNatif(ouEnEtesVous(j, { ...(plan ? { identites: routeCountFor(plan) } : {}), ...(faits ? { faits } : {}), notes: ficheOf(cid).notes, refusDeFinir: propositionOuverte(cid, pid)?.ouverte === false && !repriseEnCours(cid, pid), reporte: p ? ((p.settings as { companyLater?: string[] }).companyLater ?? []) : [] })),
+    parcours: enNatif(ouEnEtesVous(j, { ...(plan ? { identites: routeCountFor(plan) } : {}), ...(faits ? { faits } : {}), notes: ficheOf(cid).notes, refusDeFinir: propositionOuverte(cid, pid)?.ouverte === false && !repriseEnCours(cid, pid), reporte: p ? ((p.settings as { companyLater?: string[] }).companyLater ?? []) : [], ...(pid && j.site && j.steps[6]?.status === "review" ? { resteDuSite: resteMaintenant(pid) } : {}) })),
     fiche: ficheDuFil(cid, pid),
     // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».
     projet: pid ? enNatif(await projectSnapshot(ctx)).split("\n").filter((l) => l.trim() && !/^Tâches en cours : |^Offre : \? /.test(l)).join("\n").replace(/ — boutique \((?:mono|multi|niche)\)/, " — boutique") : "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche.",

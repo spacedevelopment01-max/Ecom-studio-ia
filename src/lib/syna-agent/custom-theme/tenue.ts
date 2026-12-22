@@ -51,6 +51,20 @@ export const TenueSchema = z.object({
 });
 export type Tenue = z.infer<typeof TenueSchema>;
 export const DEFAULT_TENUE: Tenue = TenueSchema.parse({});
+/**
+ * Une retouche de la tenue ne dit que ce qui change : demander des boutons droits remettait aussi les titres, les cadres et le fond de son
+ * site à leurs réglages de départ (22 décembre 2026). Sans la niche : jamais de photo dans une arche.
+ */
+export const TenueRetoucheSchema = z.object({
+  titres: z.enum(["fins", "gras", "capitales"]).optional(),
+  bouton: z.enum(["pilule", "droit", "etiquette", "ombre"]).optional(),
+  cadre: z.enum(["droit", "penche"]).optional(),
+  fond: z.enum(["uni", "toile"]).optional(),
+  petits: z.enum(["normal", "machine"]).optional(),
+  signe: z.string().max(120).optional(),
+  signeForme: z.enum(["etiquette", "tampon", "ligne", "couture", "ruban"]).optional(),
+  signeTexte: z.string().max(40).optional(),
+}).strict().refine((x) => Object.values(x).some((v) => v !== undefined), "dis ce qui change (titres, boutons, cadre des photos, fond, petits textes ou signe)");
 
 /**
  * La tenue telle que la rend le concepteur (un modèle) : lue avec indulgence. Le fournisseur ne fait pas respecter les

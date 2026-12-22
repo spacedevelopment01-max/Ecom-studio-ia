@@ -285,7 +285,8 @@ describe("mémoire d'une heure et fil qui ne fait que s'allonger (22 novembre 20
     // L'appel d'une page est écrit une fois (appelDesTextesDUnePage, lu aussi par le test des plafonds) et reçoit le dossier et le plan.
     expect(src.match(/promptKey: "syna-custom-page-1", context: o\.context, prompt: o\.prompt/g)).toHaveLength(1);
     expect(src.match(/appelDesTextesDUnePage\(\{ userId: p\.userId, projectId: p\.id, jobId: ctx\.job\.id, context: dossierEtPlan, prompt,/g)).toHaveLength(1);
-    expect(src.match(/promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt/g)).toHaveLength(1);
+    // La reprise demandée par la relecture, et les passages mal recopiés redemandés une seule fois : tous deux reçoivent le dossier en mémoire.
+    expect(src.match(/promptKey: "syna-custom-section-2", context: dossierEtPlan, prompt/g)).toHaveLength(2);
     expect(src).toMatch(/const dossierEtPlan = commun \? `\$\{brief\}\\n\\n\$\{commun\}` : brief;/);
     expect(src).not.toMatch(/sectionWritePrompt\(brief,/);
   });

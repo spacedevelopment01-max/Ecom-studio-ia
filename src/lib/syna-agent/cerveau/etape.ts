@@ -205,16 +205,21 @@ function activite(j: Journey, reporte: string[] = []): string[] {
   ];
 }
 
+const VERSIONS = { A: "l'originale", B: "épurée", C: "contrastée" } as const;
 /** Ce qui reste à régler sur son site, une ligne par sujet. */
-function resteSurLeSite(r: NonNullable<Journey["site"]>["report"]): string {
-  const x = resteDuSite(r), dit = (v: unknown): string => (Array.isArray(v) ? v.map(String).join(" ; ") : String(v));
-  const noms: Record<string, string> = { siteNonRegarde: "tu n'as pas pu le regarder en image", ressemblance: "ressemblance avec un autre site", aCompleter: "informations « À compléter »", photosPagesLimitees: "photos manquantes dans des pages", photosProduitsAImporter: "photos de produits", aRevoir: "à revoir" };
+function resteSurLeSite(r: NonNullable<Journey["site"]>["report"], maintenant?: string[] | null): string {
+  // Relu sur le site tel qu'il est : ce qu'il a donné ou fait corriger depuis la création n'est plus à régler.
+  const x = maintenant ? { ...resteDuSite(r), aCompleter: maintenant.length ? maintenant.slice(0, 30) : null, photosPagesLimitees: null, photosProduitsAImporter: null } as Record<string, unknown> : resteDuSite(r), dit = (v: unknown): string => (Array.isArray(v) ? v.map(String).join(" ; ") : String(v));
+  const noms: Record<string, string> = { siteNonRegarde: "tu n'as pas pu le regarder en image", ressemblance: "ressemblance avec un autre site", aCompleter: maintenant ? "avant qu'il puisse le valider" : "informations « À compléter »", photosPagesLimitees: "photos manquantes dans des pages", photosProduitsAImporter: "photos de produits", aRevoir: "à revoir" };
   return Object.entries(noms).filter(([k]) => x[k] != null).map(([k, nom]) => `${nom} : ${dit(x[k])}`).join(" | ");
 }
-function site(j: Journey): string[] {
-  const st = j.steps[6]?.status ?? "todo", reste = j.site ? resteSurLeSite(j.site.report) : "";
+function site(j: Journey, maintenant?: string[] | null): string[] {
+  const st = j.steps[6]?.status ?? "todo", reste = j.site ? resteSurLeSite(j.site.report, maintenant) : "";
   return [
     st === "doing" ? "Son site est en train de se créer." : st === "review" ? "Son site est créé, il peut le voir et le modifier ; il ne l'a pas encore validé." : "Son site n'est pas encore créé.",
+    st === "review" && j.site?.comparaison ? (j.site.choix
+      ? `Des trois versions de son site, il garde la ${j.site.choix} (${VERSIONS[j.site.choix]}) ; il peut encore en changer (site.version).`
+      : "Trois versions de son site s'affichent sous la conversation : A l'originale, celle que tu as conçue et regardée ; B, épurée ; C, contrastée. Mêmes textes, mêmes photos. Il n'a pas encore dit laquelle il garde (un bouton, ou site.version quand il te le dit).") : "",
     st !== "doing" && reste ? `Ce qui reste à régler dessus : ${reste}.` : "",
     st === "review" && j.site?.report.photoDuClientADemander ? `La partie qui le présente : ${j.site.report.photoDuClientADemander}.` : "",
     // La vérification exigée avant la livraison n'est pas passée : le site existe, il reste un brouillon.
@@ -245,10 +250,10 @@ function apres(j: Journey, etape: number): string[] {
 
 // ---------------------------------------------------------------- l'ensemble
 
-export type Reperes = { identites?: number; faits?: FaitsDeLaFiche; notes?: Notes; /** Il a dit non pour l'instant à finir ses planches incomplètes. */ refusDeFinir?: boolean; /** Les coordonnées obligatoires qu'il a remises à plus tard (`reportees`). */ reporte?: string[] };
+export type Reperes = { identites?: number; faits?: FaitsDeLaFiche; notes?: Notes; /** Il a dit non pour l'instant à finir ses planches incomplètes. */ refusDeFinir?: boolean; /** Les coordonnées obligatoires qu'il a remises à plus tard (`reportees`). */ reporte?: string[]; /** Ce qui empêche encore son site de partir, relu maintenant. */ resteDuSite?: string[] | null };
 
 const faitsDeLEtape = (j: Journey, cur: number, o: Reperes): string[] =>
-  cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j, o.reporte) : cur === 6 || cur === 8 ? site(j) : apres(j, cur);
+  cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j, o.reporte) : cur === 6 || cur === 8 ? site(j, o.resteDuSite) : apres(j, cur);
 
 /** Le chemin, avec les mots du client, puis les faits de l'étape en cours, et ce qui est ouvert ailleurs. */
 export function ouEnEtesVous(j: Journey, o: Reperes = {}): string {

@@ -421,7 +421,7 @@ describe("thème sur mesure : outils de SINA", async () => {
     // Déplacer une autre section : permis, et le défaut restant est dit.
     const moved = await call("custom.structure", ctx, { ops: [{ op: "move", uid: home.sections[3].uid, at: 4 }] });
     expect(moved.ok, moved.summary).toBe(true);
-    expect(moved.summary).toMatch(/Encore à corriger avant le montage à la marque : « Offre par quantité »/);
+    expect(`${moved.summary} ${moved.hint}`).toMatch(/Encore à corriger avant le montage à la marque : « Offre par quantité »/);
     // Le corriger en un seul appel (remplacer) : permis, plus rien à corriger.
     const fixed = await call("custom.structure", ctx, { ops: [{ op: "replace", uid: offer, section: "Galerie avec visionneuse" }] });
     expect(fixed.ok, fixed.summary).toBe(true);
@@ -500,7 +500,8 @@ describe("thème sur mesure : outils de SINA", async () => {
     // Choix du client : refusé tant qu'une photo d'exemple reste (décision du 10 novembre 2026).
     const ch = await call("custom.choose", ctx, {});
     expect(ch.ok).toBe(false);
-    expect(ch.summary).toMatch(/\d+ photos d'exemple restent/);
+    expect(ch.summary).toMatch(/il manque \d+ photos d'exemple à remplacer sur son site/);
+    expect(ch.data.photos[0]).toMatchObject({ uid: expect.stringMatching(/^s[0-9a-f]{8}$/), find: expect.stringMatching(/^photos\//) }); // de quoi les créer ou les retirer tout de suite
     expect(loadCustomTheme(pid)!.chosen).toBeFalsy();
     // Toutes les photos remplacées (ici par une vraie image du projet) : le choix passe.
     const S = await import("@/lib/syna-agent/custom-theme/theme");
@@ -1124,7 +1125,7 @@ describe("thème sur mesure : montage à la marque (textes et photos), sans aucu
 
   it("un remplacement qui ne s'applique pas est compté, jamais deviné ; aucun script n'entre", () => {
     const w = { edits: [{ find: "<h2>Bonjour</h2>", replace: "<h2>Salut</h2>" }, { find: "absent", replace: "x" }, { find: "<p>a</p>", replace: "<script>x</script>" }], photos: [] };
-    expect(B.applyWrite("<h2>Bonjour</h2><p>a</p>", { ...w, links: [] })).toEqual({ html: "<h2>Salut</h2><p>a</p>", failed: 2, applied: 1 });
+    expect(B.applyWrite("<h2>Bonjour</h2><p>a</p>", { ...w, links: [] })).toMatchObject({ html: "<h2>Salut</h2><p>a</p>", failed: 2, applied: 1 });
   });
 });
 

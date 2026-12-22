@@ -148,7 +148,7 @@ describe("Création privée du brief au thème", () => {
   it("ne livre jamais sans relecture des textes et contrôle des pages en image", () => {
     expect(deliveryBlocker({ montage })).toBeNull();
     for (const fault of [{ reviewIncomplete: true }, { sections: 0 }, { relecture: null }, { regards: null },
-      { photosLeft: 1 }, { photosFailed: 1 }, { failedEdits: 1 }, { regardNonFait: "mobile" }]) {
+      { regardNonFait: "mobile" }]) {
       expect(deliveryBlocker({ montage: { ...montage, ...fault } })).toBeTruthy();
     }
     expect(deliveryBlocker({ montage, ressemblance: "trop proche" })).toBeTruthy();

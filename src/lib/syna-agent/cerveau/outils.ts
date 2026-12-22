@@ -99,7 +99,8 @@ function alleger(x: unknown, nom = "", dansUneAlternative = false): unknown {
   if (!x || typeof x !== "object") return x;
   const o = x as Record<string, unknown>;
   const formesDe = (o.anyOf ?? o.oneOf) as Schema[] | undefined;
-  // Une alternative à l'intérieur d'une autre (les retouches d'un visuel, d'une vidéo) : un seul objet, avec ses formes dites en clair.
+  // Une alternative à l'intérieur d'une autre (les retouches d'un visuel, d'une vidéo), ou une liste de gestes aux formes nombreuses (la
+  // composition du site) : un seul objet, avec ses formes dites en clair.
   if (dansUneAlternative && Array.isArray(formesDe) && formesDe.length > 3 && formesDe.every((v) => v.type === "object" && v.properties)) return { ...(alleger(fondre(formesDe)) as Schema), description: `Formes : ${enFormes(formesDe)}` };
   const net = Object.entries(o).filter(([k, v]) => !(
     (k === "maximum" && typeof v === "number" && v >= 1_000_000) || (k === "minimum" && typeof v === "number" && v <= -Number.MAX_SAFE_INTEGER) ||
@@ -108,7 +109,7 @@ function alleger(x: unknown, nom = "", dansUneAlternative = false): unknown {
     (k === "propertyNames" && (v as { type?: string }).type === "string" && !(v as { enum?: unknown }).enum && !(v as { pattern?: unknown }).pattern) || (k === "pattern" && typeof o.format === "string")
   ));
   // Les champs d'un objet gardent leur nom avec eux : c'est lui qui dit s'il s'agit d'un identifiant.
-  return Object.fromEntries(net.map(([k, v]) => [k, k === "properties" && v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([n, y]) => [n, alleger(y, n, dansUneAlternative)])) : k === "items" ? alleger(v, nom, dansUneAlternative) : alleger(v, "", dansUneAlternative || k === "anyOf" || k === "oneOf")]));
+  return Object.fromEntries(net.map(([k, v]) => [k, k === "properties" && v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([n, y]) => [n, alleger(y, n, dansUneAlternative)])) : k === "items" ? alleger(v, nom, dansUneAlternative || ((v as Schema)?.anyOf as unknown[] | undefined ?? []).length > 8) : alleger(v, "", dansUneAlternative || k === "anyOf" || k === "oneOf")]));
 }
 
 /** Plusieurs formes d'objet (une par action) réunies en une seule : tous leurs champs, seuls les communs obligatoires. */
