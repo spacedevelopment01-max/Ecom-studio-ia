@@ -11,6 +11,7 @@ import { L } from "../i18n-server";
 import { loadProject } from "../projects";
 import type { Metier } from "../suivi/devis";
 import { conseils } from "./conseils";
+import { quantiteDite, uniteDevinee } from "./dire";
 import { manquePourEmettre } from "./mentions";
 import { action, calcul, decalage, nouveauClient, nouveauTravail, reglagesDocument, repartir, sansTva, somme, suivi, type Brouillon, type Client, type DocumentCommercial, type Fiche, type Gestion, type Ligne } from "./modele";
 import { euros } from "./marges";
@@ -43,7 +44,7 @@ export function vueDuDocument({ id, valeur: d }: Fiche<DocumentCommercial>, jour
   const s = suivi(d, jour), t = somme(repartir(d)), nette = sansTva(d);
   return {
     id, type: d.type, numero: d.numero, statut: s.statut, etat: ETATS[s.statut] ? L(...ETATS[s.statut]) : s.statut, client: d.client.nom, objet: d.objet, sansTva: nette,
-    lignes: calcul(d.lignes).details.map((l) => ({ libelle: l.libelle, quantite: `${String(l.quantite).replace(".", ",")} ${l.unite}`, montant: l.totalHT })),
+    lignes: calcul(d.lignes).details.map((l) => ({ libelle: l.libelle, quantite: quantiteDite(l.quantite, l.unite, L<"fr" | "en">("fr", "en")), montant: l.totalHT })),
     horsTaxe: t.ht, tva: t.tva, total: t.ttc, regle: s.regle, reste: s.reste, date: d.date, echeance: d.echeance,
     manque: d.numero ? [] : manquePourEmettre(d), conseils: conseils(d).map((c) => L(c.fr, c.en)),
     relances: (d.relances ?? []).length, derniereRelance: d.relances?.at(-1)?.le ?? null, signature: d.signature ?? null, paiementDes: d.paiementDes ?? null,
@@ -98,7 +99,7 @@ function lesLignes(g: Gestion, dites: LigneDite[]): Ligne[] {
     if (l.article && !art) throw new HttpError(404, L("Cet article n'est pas dans ses produits ou ses prestations.", "This item isn't in the products or services."));
     const tva = nette ? 0 : Math.round((l.tva ?? 20) * 100), dit = l.prix === undefined ? (art?.prix ?? 0) : Math.round(l.prix * 100);
     return {
-      libelle: (l.libelle ?? art?.nom ?? "").trim(), unite: l.unite?.trim() || (g.services ? "forfait" : "unité"), milli: Math.round((l.quantite ?? 1) * 1000),
+      libelle: (l.libelle ?? art?.nom ?? "").trim(), unite: l.unite?.trim() || uniteDevinee(l.libelle ?? art?.nom ?? "", l.quantite ?? 1, g.services), milli: Math.round((l.quantite ?? 1) * 1000),
       prixHT: l.prix !== undefined && l.horsTaxe ? dit : Math.round((dit * 10_000) / (10_000 + tva)), tva, remise: Math.round((l.remise ?? 0) * 100),
     };
   });

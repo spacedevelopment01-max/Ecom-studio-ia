@@ -69,7 +69,7 @@ describe("SINA — la gestion", async () => {
     expect((a.data as { total: number }).total).toBe(102.5);
     s.entreprise({ factureTva: true });
     const b = await s.outil("gestion.preparer", { client: PAUL, type: "facture", lignes: [{ libelle: "Heure de travail", prix: 50, horsTaxe: true, quantite: 2 }, { libelle: "Fourniture", prix: 110, tva: 10 }] });
-    expect(b.data).toMatchObject({ total: 230, lignes: [{ montant: 100 }, { montant: 100 }] });
+    expect(b.data).toMatchObject({ total: 230, lignes: [{ montantHorsTaxe: 100, quantite: "2 heures" }, { montantHorsTaxe: 100, quantite: "1 forfait" }] });
   });
 
   it("une demande du site devient un devis d'un geste ; relancée, elle rouvre le même", async () => {

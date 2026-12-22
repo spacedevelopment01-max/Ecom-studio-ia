@@ -16,6 +16,7 @@ import {
   type Fiche,
 } from "@/lib/gestion/modele";
 import { conseils } from "@/lib/gestion/conseils";
+import { quantiteDite } from "@/lib/gestion/dire";
 import { messageEnvoi, messageRelance } from "@/lib/gestion/messages";
 import { Avis, Indicateur, Nombre, Texte, cadre, classe, grille, identite, useConfirmation, useEuros, type Props } from "./champs";
 import { Dates, Somme } from "./edition";
@@ -141,7 +142,7 @@ export default function Details({
             <span className="min-w-0">
               {l.libelle}{" "}
               <span className="text-muted">
-                · {String(l.milli / 1000).replace(".", t(",", "."))} {l.unite} × {eur(l.prixHT)}
+                · {quantiteDite(l.milli / 1000, l.unite, t("fr", "en") as "fr" | "en")} × {eur(l.prixHT)}
                 {l.remise > 0 ? " (−" + l.remise / 100 + " %)" : ""}
               </span>
             </span>

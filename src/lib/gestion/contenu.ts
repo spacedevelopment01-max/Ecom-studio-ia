@@ -2,6 +2,7 @@
 import { calcul, repartir, sansTva, somme, suivi, jour, type DocumentCommercial } from "./modele";
 import { frDate, mentions } from "./mentions";
 import { euros } from "./marges";
+import { quantiteDite } from "./dire";
 
 export type Contenu = ReturnType<typeof contenu>;
 const pct = (bps: number) => String(bps / 100).replace(".", ",") + " %";
@@ -22,7 +23,7 @@ export function contenu(d: DocumentCommercial) {
   if (!nette) colonnes.push("TVA");
   colonnes.push(nette ? "Montant" : "Montant HT");
   const lignes = t.details.map((l, i) => {
-    const x = [l.libelle, l.quantite.toLocaleString("fr-FR", { maximumFractionDigits: 3 }) + " " + l.unite, euros(l.prixHT)];
+    const x = [l.libelle, quantiteDite(l.quantite, l.unite), euros(l.prixHT)];
     if (remises) x.push(l.reduction ? pct(d.lignes[i].remise) + " · −" + euros(l.reduction) : "—");
     if (!nette) x.push(pct(d.lignes[i].tva));
     x.push(euros(l.totalHT));

@@ -30,6 +30,7 @@ import {
   type DocumentCommercial,
   type Repartition,
 } from "./modele";
+import { objetDeLaDemande } from "./dire";
 import { controler, devis, mentions, verifier } from "./mentions";
 import { mentionsAnciennes } from "./mentions-anciennes";
 import { ajouterAuRegistre, archives, etatDuRegistre, reprendreLesReglements } from "./registre";
@@ -612,8 +613,7 @@ function depuisUneDemande(pid: string, demande: string, devis: boolean) {
     message = de(/^(body|message|demande|projet|details?|besoin)$/i).join(" "),
     e = societe(pid).valeur;
   // « Bonjour, j'aimerais… » : la politesse du message n'est pas l'objet du devis.
-  const phrase = message.replace(/^\s*(bonjour|bonsoir|salut|hello|hi)\b[\s,.!]*((madame|monsieur)\b[\s,.!]*)*/i, "").split(/[.!?\n]/)[0].trim();
-  const objet = (de(/^(prestation|service|sujet|subject|objet)$/i)[0] ?? phrase.charAt(0).toUpperCase() + phrase.slice(1)).trim().slice(0, 120);
+  const objet = (de(/^(prestation|service|sujet|subject|objet)$/i)[0] ?? objetDeLaDemande(message)).trim().slice(0, 120);
   const d: DocumentCommercial = {
     ...reglagesDocument,
     type: "devis",

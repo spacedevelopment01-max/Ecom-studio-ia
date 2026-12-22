@@ -28,6 +28,8 @@ const ecart = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a
 const e = (centimes: number) => Math.round(centimes) / 100;
 const lienDuDocument = (pid: string, id: string) => `/studio/${pid}/gestion?vue=documents&document=${id}`;
 
+/** Ses lignes : le montant dit s'il est hors taxes, sinon elle annoncerait un prix que le client ne reconnaît pas. */
+const lesLignesDites = (v: DocumentVu) => v.lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite, [v.sansTva ? "montant" : "montantHorsTaxe"]: e(l.montant) }));
 /** Un document, écrit court : ce qui sert à en parler et à agir. */
 const court = (v: DocumentVu, jour: string) => ({
   id: v.id, ...(v.numero ? { numero: v.numero } : {}), etat: v.etat, client: v.client, objet: v.objet, total: e(v.total),
@@ -67,7 +69,7 @@ const gestionLire: AgentTool<z.infer<typeof lireArgs>> = {
     const p = project(ctx), g = lecture(p.id);
     if (a.id) {
       const v = voirLeDocument(p.id, a.id, g);
-      if (v) return { ok: true, summary: [v.numero, v.etat, v.client].filter(Boolean).join(" · "), data: { ...court(v, g.jour), horsTaxe: e(v.horsTaxe), tva: e(v.tva), dejaRegle: e(v.regle), lignes: v.lignes.map((l) => ({ ...l, montant: e(l.montant) })), aSavoir: v.conseils, lien: lienDuDocument(p.id, v.id), ...(v.signature ? { lienDeSignature: `${appUrl().replace(/\/$/, "")}/api/public/devis/${v.signature}` } : {}), ...(v.paiementDes ? { aucunPaiementAvant: jourFr(v.paiementDes) } : {}) } };
+      if (v) return { ok: true, summary: [v.numero, v.etat, v.client].filter(Boolean).join(" · "), data: { ...court(v, g.jour), horsTaxe: e(v.horsTaxe), tva: e(v.tva), dejaRegle: e(v.regle), lignes: lesLignesDites(v), aSavoir: v.conseils, lien: lienDuDocument(p.id, v.id), ...(v.signature ? { lienDeSignature: `${appUrl().replace(/\/$/, "")}/api/public/devis/${v.signature}` } : {}), ...(v.paiementDes ? { aucunPaiementAvant: jourFr(v.paiementDes) } : {}) } };
       const c = g.clients.find((x) => x.id === a.id);
       if (!c) return { ok: false, summary: L("Introuvable dans Gestion.", "Not found in Business.") };
       const docs = g.documents.filter((d) => d.valeur.clientId === c.id).map((d) => court(vueDuDocument(d, g.jour), g.jour));
@@ -112,7 +114,7 @@ const gestionPreparer: AgentTool<DocumentDit> = {
     return {
       ok: true,
       summary: L(`Brouillon de ${nom} pour ${v.client} : ${euros(v.total)}.`, `Draft ${nom} for ${v.client}: ${euros(v.total, "en")}.`),
-      data: { ...court(v, g.jour), lignes: v.lignes.map((l) => ({ ...l, montant: e(l.montant) })), aSavoir: v.conseils, documentPret: { id: v.id } },
+      data: { ...court(v, g.jour), lignes: lesLignesDites(v), aSavoir: v.conseils, documentPret: { id: v.id } },
       changes: [{ module: "gestion", object: `${nom} · ${v.client}`, summary: L("brouillon enregistré", "draft saved"), after: v.id, verified: true }],
       hint: `Le brouillon s'affiche sous ta réponse : ne recopie pas ses lignes. ${v.manque.length ? "Pour qu'il puisse l'émettre, demande-lui en une fois ce qui manque, en mots simples." : "Il peut l'émettre d'ici, dans Gestion."}${tva === null ? " Il n'a pas encore dit s'il facture la TVA : c'est la première chose à savoir, elle change tous les prix (le brouillon compte 20 % en attendant)." : ""}`,
     };
