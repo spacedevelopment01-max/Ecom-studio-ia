@@ -111,6 +111,10 @@
   .syna-ui .ss-modeswitch button[aria-pressed="true"] { display: none; }
   .syna-ui .ss-tools { gap: 6px; }
 }
+/* SINA ouverte à côté : le chiffre du budget suffit, la petite barre laisse la place au titre entier. */
+@container (max-width: 800px) {
+  .syna-ui .ss-tools a[href="/studio/compte#ia"] > .grid { display: none; }
+}
 
 /* ——— SYNA : onglet signature et colonne ——— */
 .syna-ui.ss-syna-scope { position: relative; z-index: 45; }
