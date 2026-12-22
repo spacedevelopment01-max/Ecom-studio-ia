@@ -149,8 +149,11 @@ const answerTool: AgentTool<any> = {
     const paroles = ctx.natif ? entendu(ctx.conversationId) : null;
     const refused = ctx.natif ? a.answers.filter((x) => x.status === "answered" && x.field !== "business" && !estDit(paroles, x.value))
       : unsaid(ctx.conversationId, a.answers.map((x) => ({ ...x, value: x.status === "answered" ? x.value : `${x.value} plus tard rien aucun aucune pas encore sais non` })), (x, asked) => x.field === "business" || x.field === asked);
-    if (refused.length && ctx.natif) return { ok: false, internal: true, summary: `${refused.map((x) => `« ${FIELD_LABEL[x.field].fr} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Reprends ses mots (n'importe lequel de ses messages), ou demande-lui.` };
-    if (refused.length) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${FIELD_LABEL[x.field].fr} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Pose-lui la question au lieu de répondre à sa place, et n'enregistre que ce qu'il a dit.`, "The client did not say this: ask instead of answering for them.") };
+    // Ce qui est juste est gardé ; seule la réponse mal reprise revient à SINA (un tour entier perdu pour un mot, avant).
+    const reprendre = ctx.natif && refused.length ? `${refused.map((x) => `« ${FIELD_LABEL[x.field].fr} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Reprends ses mots (n'importe lequel de ses messages), ou demande-lui.` : "";
+    if (reprendre && refused.length === a.answers.length) return { ok: false, internal: true, summary: reprendre };
+    if (reprendre) { const non = new Set(refused.map((x) => x.field)); a = { answers: a.answers.filter((x) => !non.has(x.field)) }; }
+    if (refused.length && !reprendre) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${FIELD_LABEL[x.field].fr} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Pose-lui la question au lieu de répondre à sa place, et n'enregistre que ce qu'il a dit.`, "The client did not say this: ask instead of answering for them.") };
     const before = journeyOf(ctx.conversationId).start;
     const j = updateJourney(ctx.conversationId, (j) => {
       for (const x of a.answers) j.start[x.field] = { value: withoutIds(x.value), status: x.status, source: "client", at: Date.now() };
@@ -163,6 +166,7 @@ const answerTool: AgentTool<any> = {
     return {
       ok: true,
       summary: L(`${a.answers.map((x) => FIELD_LABEL[x.field].fr).join(", ")} : c'est noté.${created ? " Ton projet est créé." : ""}${next.length ? "" : " Tout est renseigné."}`, "Saved."),
+      ...(reprendre ? { hint: `Pas noté, ${reprendre}` } : {}),
       data: { sujetsPasEncoreAbordes: next },
       changes: a.answers.map((x) => ({ module: "parcours", object: `fiche de départ · ${FIELD_LABEL[x.field].fr}`, summary: x.status === "answered" ? short(x.value, 160) : x.status === "later" ? "plus tard" : "rien", before: before[x.field] ?? null, after: j.start[x.field], verified: true })),
     };
@@ -204,13 +208,15 @@ const noteTool: AgentTool<z.infer<typeof noteArgs>> = {
     const given = new Set(numbers(heard ?? ""));
     const paroles = ctx.natif ? entendu(ctx.conversationId) : null;
     const refused = ctx.natif ? a.notes.filter((n) => !estDit(paroles, n.value)) : unsaid(ctx.conversationId, a.notes);
-    if (refused.length && ctx.natif) return { ok: false, internal: true, summary: `${refused.map((x) => `« ${x.sujet} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Note ses mots à lui ; ton idée à toi, garde-la pour ta réponse.` };
+    const reprendre = ctx.natif && refused.length ? `${refused.map((x) => `« ${x.sujet} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Note ses mots à lui ; ton idée à toi, garde-la pour ta réponse.` : "";
+    if (reprendre && refused.length === a.notes.length) return { ok: false, internal: true, summary: reprendre };
+    if (reprendre) a = { ...a, notes: a.notes.filter((n) => !refused.some((x) => x.sujet === n.sujet && x.value === n.value)) };
     if (heard !== null && !ctx.natif) for (const n of a.notes) {
       if (!refused.includes(n) && numbers(n.value).some((x) => !given.has(x))) refused.push(n);
     }
-    if (refused.length) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${x.sujet} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Note seulement ce qu'il a dit, avec ses mots.`, "The client did not say this.") };
+    if (refused.length && !reprendre) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${x.sujet} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Note seulement ce qu'il a dit, avec ses mots.`, "The client did not say this.") };
     const f = addNotes(ctx.conversationId, a.notes.map((n) => ({ ...n, value: withoutIds(n.value) })));
-    return { ok: true, summary: L(`Noté : ${a.notes.map((n) => n.sujet).join(", ")}.`, "Noted."), data: { notes: f.notes.length }, changes: a.notes.map((n) => ({ module: "parcours", object: `fiche · ${n.sujet}`, summary: short(n.value, 160), after: { value: n.value, genre: n.genre, portee: n.portee }, verified: true })) };
+    return { ok: true, summary: L(`Noté : ${a.notes.map((n) => n.sujet).join(", ")}.`, "Noted."), ...(reprendre ? { hint: `Pas noté, ${reprendre}` } : {}), data: { notes: f.notes.length }, changes: a.notes.map((n) => ({ module: "parcours", object: `fiche · ${n.sujet}`, summary: short(n.value, 160), after: { value: n.value, genre: n.genre, portee: n.portee }, verified: true })) };
   },
 };
 
@@ -242,12 +248,15 @@ const faitTool: AgentTool<any> = {
       if (s.portee === "marque" && x.produit) return { ok: false, internal: true, summary: L(`« ${libelleDuSujet(x.sujet)} » vaut pour la marque : sans produit.`, "Brand-level subject: no product.") };
       if (x.produit && !nomsApres.some((n) => plat(n.trim()) === plat(x.produit!.trim()))) return { ok: false, internal: true, summary: L(`« ${x.produit} » n'est pas l'un de ses noms donnés (${nomsApres.map((n) => `« ${n} »`).join(", ") || "aucun encore"}) : demande d'abord les noms exacts.`, "Unknown product.") };
     }
-    // Le garde-fou : ses mots, dans son dernier message.
+    // Le garde-fou : ses mots, dans son dernier message. Ce qui est juste est gardé ; seul le reste revient à SINA.
     const dit = lastSaidText(ctx.conversationId);
+    let reprendre = "";
     if (ctx.natif) {
       const paroles = entendu(ctx.conversationId);
       const pasDits = a.faits.filter((x) => x.etat === "donne" && (x.sujet === "noms" ? (x.noms ?? []) : [x.valeur ?? ""]).some((v) => !estDit(paroles, v)));
-      if (pasDits.length) return { ok: false, internal: true, summary: `${pasDits.map((x) => `« ${libelleDuSujet(x.sujet)} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Reprends ses mots, ou demande-lui.` };
+      if (pasDits.length) reprendre = `${pasDits.map((x) => `« ${libelleDuSujet(x.sujet)} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Reprends ses mots, ou demande-lui.`;
+      if (reprendre && pasDits.length === a.faits.length) return { ok: false, internal: true, summary: reprendre };
+      if (reprendre) a = { faits: a.faits.filter((x) => !pasDits.includes(x)) };
     } else if (dit != null) {
       const refuses = a.faits.filter((x) => x.etat === "ne_sait_pas" ? !DIT_NE_SAIT_PAS.test(dit) : x.etat === "ne_montre_pas" ? !DIT_NE_MONTRE_PAS.test(dit) : false);
       const valeurs = a.faits.filter((x) => x.etat === "donne").flatMap((x) => (x.sujet === "noms" ? (x.noms ?? []) : [x.valeur ?? ""]).map((value) => ({ value, sujet: x.sujet })));
@@ -263,6 +272,7 @@ const faitTool: AgentTool<any> = {
     return {
       ok: true,
       summary: L(`Noté : ${a.faits.map((x) => `${libelleDuSujet(x.sujet)}${x.produit ? ` de « ${x.produit} »` : ""}`).join(", ")}.${reste.length ? "" : " Tous les faits à montrer sont demandés."}`, "Noted."),
+      ...(reprendre ? { hint: `Pas noté, ${reprendre}` } : {}),
       data: { faitsPasEncoreDemandes: reste.map((x) => ({ sujet: x.sujet, ...(x.produits ? { pour: x.produits } : {}) })) },
       changes: a.faits.map((x) => ({ module: "parcours", object: `fiche · fait à montrer · ${libelleDuSujet(x.sujet)}${x.produit ? ` · ${x.produit}` : ""}`, summary: x.etat === "donne" ? short(x.sujet === "noms" ? (x.noms ?? []).join(" ; ") : x.valeur ?? "", 160) : x.etat === "ne_sait_pas" ? "il ne sait pas" : "à ne pas montrer", after: publicFact(x), verified: true })),
     };

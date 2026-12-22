@@ -425,11 +425,11 @@ export function avantLaMiseEnLigne(projectId: string) {
   return { bloquants: uniques("bloquant"), aSavoir: uniques("à savoir") };
 }
 /** Le client dit « ce site est prêt » : il devient la version que le Studio met en ligne ou exporte. Rien ne part tout seul. */
-export function preparerLaMiseEnLigne(projectId: string, rev: number) {
+export function preparerLaMiseEnLigne(projectId: string, rev: number, o: { /** Avec son accord : ce qu'il ne peut pas donner s'en va. */ sansLesManques?: boolean } = {}) {
   const t = loadCustomTheme(projectId);
   if (!t) throw new HttpError(404, L("Aucun site à préparer.", "No site to prepare."));
   if (t.rev !== rev) throw new HttpError(409, L("Votre site vient de changer. Regardez l'aperçu, puis recommencez.", "Your site just changed. Check the preview, then try again."), "site_change");
-  const r = installCustomTheme(projectId, { activate: true });
+  const r = installCustomTheme(projectId, { activate: true, dropMissing: o.sansLesManques });
   if (!r.ok) return { ok: false as const, bloquants: [...new Set(r.blocking)] };
   // Relue après l'installation : le site prêt sert alors de base, comme il servira de base à la prochaine lecture.
   noter(projectId, PREPARE, { rev: t.rev, versionId: r.versionId, numero: r.number, empreinte: empreinteDuSite(projectId) } satisfies Prepare);

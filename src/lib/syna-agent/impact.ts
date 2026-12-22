@@ -20,7 +20,8 @@ const labels: Record<Zone, [string,string]> = {
 const phase: Record<Zone, number> = { marque: 2, angles: 3, offre: 4, site: 5, publications: 7, publicites: 8, videos: 7, calendrier: 7, fichiers: 9 };
 const downstream: Zone[] = ["site", "publications", "publicites", "videos", "calendrier"];
 const links: Record<Zone, Zone[]> = {
-  marque: ["angles", ...downstream, "fichiers"], angles: downstream, offre: ["angles", ...downstream],
+  // Ses fichiers ne se « vérifient » pas en bloc : ce qui porte encore un ancien logo est montré, image par image, dans l'onglet Marque.
+  marque: ["angles", ...downstream], angles: downstream, offre: ["angles", ...downstream],
   site: ["publications", "publicites", "calendrier"], publications: ["calendrier"], publicites: ["calendrier"],
   videos: ["site", "publications", "publicites", "calendrier"], calendrier: [], fichiers: [],
 };
@@ -56,7 +57,7 @@ export function checks(pid: string, counts = inventory(pid)) {
   const { st } = state(pid);
   return zones.flatMap((zone) => {
     const r = st.impact?.[zone];
-    return r && counts[zone] ? [{ zone, phase: phase[zone], fr: labels[zone][0], en: labels[zone][1], reviewId: r.id, from: r.from, at: r.at }] : [];
+    return r && counts[zone] && zone !== "fichiers" ? [{ zone, phase: phase[zone], fr: labels[zone][0], en: labels[zone][1], reviewId: r.id, from: r.from, at: r.at }] : [];
   });
 }
 export function pendingHint(pid: string) {
@@ -81,6 +82,10 @@ function affected(tool: string): Zone | undefined {
 /** Une piste de relecture signale une dépendance possible. Elle ne modifie et ne valide jamais le support. */
 export function noteImpact(pid: string, cid: string, tool: string, result: ToolResult) {
   if (!result.ok || !result.changes?.some((x) => x.verified)) return "";
+  // Il vient de valider son site, ou de le mettre en ligne : ses informations du jour y sont, le rappel « à vérifier » n'a plus lieu d'être.
+  if (tool === "custom.choose" || tool === "site.enligne") return tx(() => { const s = state(pid); if (s.cid === cid && s.st.impact?.site) { delete s.st.impact.site; save(cid, s.st); } return ""; });
+  // Les coordonnées de son entreprise : le Studio les change lui-même partout où elles se lisent, et dit au mot près ce qui resterait (partout.ts).
+  if (tool === "activity.company") return "";
   if (tool === "project.undo") tool = (result.data as { restoredTool: string }).restoredTool;
   const sources = tool === "studio.apply" || tool === "studio.undo" ? (result.data as {sources:string[]}).sources : [tool];
   const origins = new Set(sources.map(affected).filter((z): z is Zone => !!z));

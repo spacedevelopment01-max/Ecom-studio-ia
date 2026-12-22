@@ -137,12 +137,12 @@ describe("aucun texte d'exemple chez un client", () => {
     expect(r).toContain('<small class="tn-nombre">Deux résultats</small>');
     expect(r.match(/<a class="tn-res"/g)).toHaveLength(2);
     expect(r).toContain("<b>Le grand sac de voyage</b><span><mark");
-    expect(r).not.toMatch(/jasmin|Le journal/);
+    expect(r).not.toMatch(/Nom du premier produit|Le journal/);
     // Mise en boutique : la vraie recherche de la boutique pose ses résultats ; rien n'est écrit ici.
-    expect(D.withTenueSite(tenueSection("tn-resultats")!.html, { products: produits, live: true })).toContain("Thé vert jasmin");
+    expect(D.withTenueSite(tenueSection("tn-resultats")!.html, { products: produits, live: true })).toContain("Nom du premier produit");
     const achat = withTenueBuyBlock(tenueSection("tn-achat")!.html, { title: "Le sac du quotidien", images: [], price: "89 €", shipping: null, returns: null });
     expect(achat).toMatch(/<h1\b[^>]*>Le sac du quotidien<\/h1>/);
-    expect(achat).not.toContain("Thé vert jasmin");
+    expect(achat).not.toContain("Nom du premier produit");
     // Un titre écrit pour le client (texte réécrit) reste tel quel.
     const ecrit = tenueSection("tn-achat")!.html.replace(/<h1>[\s\S]*?<\/h1>/, "<h1>Tapis de yoga</h1>");
     expect(withTenueBuyBlock(ecrit, { title: "Le sac du quotidien", images: [], price: "89 €", shipping: null, returns: null })).toContain("<h1>Tapis de yoga</h1>");

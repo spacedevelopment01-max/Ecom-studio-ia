@@ -382,7 +382,7 @@ async function themeOf(o: { pid: string; scene: string; business: "products" | "
   if (t.header.id === "tn-entete-annonce") { t.header.html = tenueSection("tn-entete-annonce")!.html.replace("[À compléter : message du moment]", "Livraison en point relais ou à domicile, partout en France"); }
   for (const s of home.sections) if (s.id === "tn-produits") { s.html = tenueSection("tn-produits")!.html.replace(/<h2>[\s\S]*?<\/h2>/, "<h2>Les nouveautés.</h2>"); }
   // les textes d'exemple du pied complet (ceux de la bibliothèque) laissent la place à des mots neutres
-  for (const s of [t.footer, ...t.pages.flatMap((p: any) => p.sections)]) if (s?.id === "tn-pied-complet") { s.html = tenueSection("tn-pied-complet")!.html.replace("Des thés en feuilles entières, pour les pauses qui comptent.", "Des pièces simples, pour tous les jours.").replace("Tous les mélanges", "Toute la boutique"); }
+  for (const s of [t.footer, ...t.pages.flatMap((p: any) => p.sections)]) if (s?.id === "tn-pied-complet") { s.html = tenueSection("tn-pied-complet")!.html.replace("La promesse de la marque, en une phrase.", "Des pièces simples, pour tous les jours."); }
   t.menu = o.business === "services"
     ? [{ label: "Prestations", to: "prestations", children: [{ label: "Toutes les prestations", to: "prestations" }, { label: "Dépannage", to: "prestations:Dépannage" }, { label: "Tableau électrique", to: "prestations:Tableau électrique" }, { label: "Éclairage", to: "prestations:Éclairage" }] }, { label: "Réalisations", to: "realisations" }, { label: "Notre histoire", to: "about" }, { label: "Contact", to: "contact" }]
     : M.proposeMenu(t, menuProducts(o.pid), "products");

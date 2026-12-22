@@ -19,6 +19,8 @@
  * le bandeau de cookies est celui de Shopify ; la barre d'achat collée n'est pas envoyée ; le menu est posé tel qu'il a
  * été calculé (il ne suit pas encore les menus de la boutique) ; les avis demandent une application d'avis.
  */
+import { HEBERGEUR_DU_STUDIO } from "../../sites/textes-legaux";
+import { champDeLaBibliotheque } from "../../sites/champs";
 import { avecBlocObligatoire, BLOC_OBLIGATOIRE_SHOPIFY } from "../../products/infos-obligatoires";
 import fs from "node:fs";
 import path from "node:path";
@@ -55,12 +57,14 @@ export type ExportInput = {
   logoAssetId?: string | null;
   /** Avec l'accord du client : les informations encore « [À compléter] » sont retirées au lieu de bloquer. */
   dropMissing?: boolean;
+  /** Ce qu'il a déjà accepté de retirer (« retire ce qui manque »), pièce par pièce : jamais redemandé à la mise en ligne ; ce qui manque depuis, si. */
+  manquesRetires?: Record<string, string[]>;
   /** Offres saisies par le client (shop.offers) : packs, lots, seuil de stock, promotion datée, fenêtre d'offre, remises confirmées. */
   offres?: ShopOffers | null;
   /** Thème du projet déjà en place : ses réglages et sa boutique servent de base. */
   base?: ThemeSpec | null;
 };
-export type ShopifyExport = { spec: ThemeSpec; problems: ExportProblem[]; templates: string[]; sections: number; productSuffixes: Record<string, string> };
+export type ShopifyExport = { spec: ThemeSpec; problems: ExportProblem[]; templates: string[]; sections: number; productSuffixes: Record<string, string>; /** Les informations retirées faute de réponse, pièce par pièce. */ retires: Record<string, string[]> };
 
 // ---------------------------------------------------------------- la feuille, découpée par section
 
@@ -185,7 +189,7 @@ export function templateOf(pg: Pick<CtPage, "key" | "product"> & { sections?: { 
 /** Suffixe du modèle de la fiche propre à un produit (« product.<suffixe> »). */
 export const suffixOf = (pg: Pick<CtPage, "key" | "product">) => `fiche-${slug(pg.product ?? pg.key.replace(/^product-/, ""))}`.slice(0, 50).replace(/-+$/, "");
 
-type Ctx = { input: ExportInput; t: CustomTheme; files: Record<string, string>; problems: ExportProblem[]; page: CtPage | null; template: string | null; /** Suite de la feuille du site, quand elle ne tient pas dans l'en-tête (remplie en convertissant l'en-tête). */ suite: string[]; /** Classes racines des sections du thème (leur feuille part avec l'en-tête). */ roots: Set<string> };
+type Ctx = { input: ExportInput; t: CustomTheme; /** La pièce en cours, et si ses informations manquantes se retirent (accord du client). */ uid: string; retirer: boolean; retires: Record<string, string[]>; files: Record<string, string>; problems: ExportProblem[]; page: CtPage | null; template: string | null; /** Suite de la feuille du site, quand elle ne tient pas dans l'en-tête (remplie en convertissant l'en-tête). */ suite: string[]; /** Classes racines des sections du thème (leur feuille part avec l'en-tête). */ roots: Set<string> };
 
 /** Adresse réelle d'une destination de l'aperçu (clé de page, « shop:Famille », « legal:cgv »). */
 function urlOf(c: Ctx, to: string): string {
@@ -229,12 +233,18 @@ function links(c: Ctx, html: string, where: string): string {
   });
 }
 
+/** Les informations encore « [À compléter] » dans une pièce. */
+const trousDe = (html: string) => [...html.matchAll(/\[À compléter(?:\s*:\s*([^\]<]{1,80}))?\]/g)].map((m) => (m[1] ?? "une information").trim());
 /** Informations encore « [À compléter] » : listées (elles bloquent), ou retirées avec l'accord du client. */
 function missing(c: Ctx, html: string, where: string): string {
-  const found = [...html.matchAll(/\[À compléter(?:\s*:\s*([^\]<]{1,80}))?\]/g)].map((m) => (m[1] ?? "une information").trim());
+  const tous = trousDe(html), found = tous.filter((x) => x !== HEBERGEUR_DU_STUDIO);
+  // L'hébergeur d'un site de services est le Studio : le client n'y peut rien, il valide son site sans l'attendre (la mise en ligne, elle, l'attend).
+  if (found.length < tous.length) c.problems.push({ level: "à savoir", text: `${where} : l'hébergeur du site s'y ajoute tout seul, le Studio s'en charge avant la mise en ligne` });
   if (!found.length) return html;
   // Une mention légale ne se retire jamais faute d'information : elle attend le client (écart 4).
-  if (!c.input.dropMissing || /class="tn tn-legal/.test(html)) { c.problems.push({ level: "bloquant", text: `${where} : à compléter : ${[...new Set(found)].join(", ")}` }); return html; }
+  const accepte = c.input.manquesRetires?.[c.uid] ?? [], neufs = c.input.dropMissing ? [] : found.filter((x) => !accepte.includes(x)), legal = /class="tn tn-legal/.test(html);
+  if (!c.retirer || legal || neufs.length) { c.problems.push({ level: "bloquant", text: `${where} : à compléter : ${[...new Set(legal || !neufs.length ? found : neufs)].join(", ")}` }); return html; }
+  c.retires[c.uid] = [...new Set([...(c.retires[c.uid] ?? []), ...found])];
   c.problems.push({ level: "à savoir", text: `${where} : retiré faute d'information : ${[...new Set(found)].join(", ")}` });
   // D'abord la seule ligne qui porte l'information (entre deux retours à la ligne) : la phrase d'à côté reste.
   let out = html.replace(/<br\s*\/?>[^<]*\[À compléter[^\]]*\][^<]*/g, "").replace(/(>)[^<>]*\[À compléter[^\]]*\][^<]*<br\s*\/?>/g, "$1");
@@ -266,9 +276,11 @@ const NEWSLETTER = new Set(["tn-infolettre", "tn-infolettre-photo", "tn-pied-com
 /**
  * Un formulaire de l'aperçu devient un vrai formulaire de la boutique : l'inscription à la lettre (un client « newsletter »),
  * sinon un message de contact dont chaque champ porte son nom en clair (« Le jour souhaité », « La prestation »…), pour
- * que le professionnel lise la demande telle qu'elle a été remplie.
+ * que le professionnel lise la demande telle qu'elle a été remplie. Sur un site hébergé par le Studio (`chezNous`), le champ garde le nom
+ * de ce qu'il demande (ville, jour, prestation), quels que soient les mots de son étiquette ; et un téléphone suffit : aucun e-mail
+ * obligatoire ne s'ajoute à la demande.
  */
-function forms(html: string, root: string | null): string {
+function forms(html: string, root: string | null, chezNous = false): string {
   const v = vous(html);
   return html.replace(/<form\b([^>]*?)\sonsubmit="return false"([^>]*)>([\s\S]*?)<\/form>/g, (_m, a1: string, a2: string, inner: string) => {
     let n = 0;
@@ -286,7 +298,8 @@ function forms(html: string, root: string | null): string {
       const label = fallback ?? /(?:aria-label|placeholder)="([^"\s][^"]*)"/.exec(a)?.[1] ?? own ?? `champ ${++n}`;
       const email = /type="email"/.test(a);
       const rest = a.replace(/\sname="[^"]*"/, "");
-      return `<${tag}${rest} name="${email ? "contact[email]" : `contact[${attr(strip(label)).slice(0, 60)}]`}"${radio && !/\svalue=/.test(a) ? ' value="oui"' : ""}>`;
+      const sien = chezNous ? champDeLaBibliotheque(own) : null;
+      return `<${tag}${rest} name="${email ? "contact[email]" : `contact[${sien ?? attr(strip(label)).slice(0, 60)}]`}"${radio && !/\svalue=/.test(a) ? ' value="oui"' : ""}>`;
     });
     let body = inner
       // Champs dessinés (une étiquette seule) → vrais champs.
@@ -300,7 +313,8 @@ function forms(html: string, root: string | null): string {
       .replace(/<a class="tn-bt"[^>]*>([\s\S]*?)<\/a>/, (_a, label: string) => `<button class="tn-bt" type="submit">${label}</button>`);
     const open = (kind: string) => `{%- form '${kind}'${cls ? `, class: '${cls}'` : ""} -%}`;
     if (root && NEWSLETTER.has(root)) return `${open("customer")}<input type="hidden" name="contact[tags]" value="newsletter">{%- if form.posted_successfully? -%}<p class="tn-ok">C'est noté. Merci.</p>{%- endif -%}${body}{%- endform -%}`;
-    if (!/name="contact\[email\]"/.test(body)) body = body.replace(/(<button\b[^>]*type="submit")/, `<input class="tn-champ-i" type="email" name="contact[email]" placeholder="${v ? "Votre e-mail" : "Ton e-mail"}" aria-label="${v ? "Votre e-mail" : "Ton e-mail"}" required>$1`);
+    const joignable = /name="contact\[(?:email|contact)\]"/.test(body) || (chezNous && /type="tel"/.test(body));
+    if (!joignable) body = body.replace(/(<button\b[^>]*type="submit")/, `<input class="tn-champ-i" type="email" name="contact[email]" placeholder="${v ? "Votre e-mail" : "Ton e-mail"}" aria-label="${v ? "Votre e-mail" : "Ton e-mail"}" required>$1`);
     return `${open("contact")}{%- if form.posted_successfully? -%}<p class="tn-ok">${v ? "Demande envoyée. Merci." : "C'est envoyé. Merci."}</p>{%- endif -%}{%- if form.errors -%}<p class="tn-ok">${v ? "Vérifiez l'adresse e-mail, puis renvoyez le message." : "Vérifie l'adresse e-mail, puis renvoie le message."}</p>{%- endif -%}${body}{%- endform -%}`;
   });
 }
@@ -408,9 +422,9 @@ function live(c: Ctx, html: string, root: string | null): string {
       .replace(/(<ul class="tn-col-liste">)[\s\S]*?(<\/ul>)/, (_m, a: string, b: string) => `${a}${couleurs(`<li><a class="tn-col" href="{{ value.variant.url }}#tn-achat"><div class="tn-ph tn-cadre" role="img" aria-label="{{ value | escape }}" style="background-image:url({{ value.variant.featured_image | image_url: width: 900 }})"></div><span><i{% if value.swatch.color %} style="--teinte:{{ value.swatch.color }}"{% endif %}></i>{{ value }}</span></a></li>`)}${b}`);
   }
   // Une pièce dont toutes les lignes sont encore « à compléter » ne garde pas ses en-têtes seuls : elle part avec ses lignes.
-  if (c.input.dropMissing && /tn-avec-lignes/.test(out) && !(out.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? []).some((li) => !/\[À compléter/.test(li))) out = out.replace(/<(small|div)\b[^>]*class="[^"]*tn-avec-lignes[^"]*"[^>]*>[\s\S]*?<\/\1>/g, "");
+  if (c.retirer && /tn-avec-lignes/.test(out) && !(out.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? []).some((li) => !/\[À compléter/.test(li))) out = out.replace(/<(small|div)\b[^>]*class="[^"]*tn-avec-lignes[^"]*"[^>]*>[\s\S]*?<\/\1>/g, "");
   // Les avantages : un avantage pas encore écrit ne part pas avec sa seule photo.
-  if (root === "tn-avantages" && c.input.dropMissing) out = out.replace(/<li><div class="tn-ph[^>]*><\/div>(<div><b>\s*\[À compléter)/g, "<li>$1");
+  if (root === "tn-avantages" && c.retirer) out = out.replace(/<li><div class="tn-ph[^>]*><\/div>(<div><b>\s*\[À compléter)/g, "<li>$1");
   // Le mur d'avis : seuls de vrais avis écrits restent (aucune application d'avis ne le remplit).
   if (root === "tn-mur-avis" && !/<ul data-tn-avis>\s*<li>/.test(out)) out = out.replace(/<ul data-tn-avis>\s*<\/ul>/, "");
   // Le look complet : d'autres vrais produits de la boutique (trois au plus), jamais celui de la page.
@@ -561,7 +575,7 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
     const co = c.input.company ?? {};
     for (const [cle, val] of [["livraison", co.shipping], ["retours", co.returns]] as const) if (val) out = out.replace(new RegExp(`(<li data-tn-g="${cle}">[\\s\\S]*?<span>)[\\s\\S]*?(<\\/span>)`), (_m, a: string, b: string) => `${a}${literal(attr(coupe(val, 90)))}${b}`);
     // Ce qui n'a pas été écrit pour ce client ne part pas : volet, repère ou question encore « à compléter ».
-    if (c.input.dropMissing) out = out.replace(/<details class="tn-tailles-sb"[\s\S]*?<\/details>(?=<details|<p|<div|<ul)/, drop).replace(/<details class="tn-recois">[\s\S]*?<\/details>/, drop)
+    if (c.retirer) out = out.replace(/<details class="tn-tailles-sb"[\s\S]*?<\/details>(?=<details|<p|<div|<ul)/, drop).replace(/<details class="tn-recois">[\s\S]*?<\/details>/, drop)
       .replace(/<li data-tn-g="[a-z]+">[\s\S]*?<\/li>/g, drop).replace(/<details><summary>[\s\S]*?<\/details>/g, drop);
   }
   if (root === "tn-offre-moment") {
@@ -609,6 +623,8 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
   if (!html.trim()) { c.problems.push({ level: "à savoir", text: `${where} : section non envoyée (elle ne se montre qu'avec l'information du client, qui manque)` }); return null; }
   // Les avis : sans application d'avis dans la boutique, rien ne peut en recevoir ; la section n'est envoyée que si de vrais avis y sont écrits.
   if (root === "tn-avis" && !/<ul data-tn-avis>\s*<li>/.test(html)) { c.problems.push({ level: "à savoir", text: `${where} : section non envoyée (aucun avis réel ; dans Shopify, les avis demandent une application d'avis)` }); return null; }
+  // « Retire ce qui manque », dit une fois, vaut pour ces informations-là : la mise en ligne ne les lui redemande pas. Une nouvelle, si (`missing`).
+  c.uid = s.uid; c.retirer = !!c.input.dropMissing || !!c.input.manquesRetires?.[s.uid]?.length;
   html = live(c, html, root);
   // Vente directe (module « vente ») : cartes de vente, guide de choix, page d'arrivée, ajout rapide de la collection.
   html = venteBoutique(html, { root, built, products: c.input.products, first: c.page?.product ?? c.input.products[0]?.handle ?? null });
@@ -618,13 +634,13 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
   const before = /\[À compléter/.test(html);
   html = missing(c, html, where);
   // Une section vidée de ses informations ne garde pas un titre seul : elle est retirée, et c'est dit.
-  if (before && c.input.dropMissing && !o.header && !o.coque) {
+  if (before && c.retirer && !o.header && !o.coque) {
     const text = (h: string) => strip(h.replace(/<svg[\s\S]*?<\/svg>/g, " "));
     const titles = [...html.matchAll(/<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/g)].map((m) => strip(m[1])).join(" ");
     // (Une phrase entière écrite en titre, une citation par exemple, est un contenu : elle reste.)
     if (text(html).length - titles.length < 12 && titles.length < 40 && !/tn-ph|<form|\{%-? form/.test(html)) { c.problems.push({ level: "à savoir", text: `${where} : section retirée, il ne restait que son titre` }); return null; }
   }
-  html = forms(html, root);
+  html = forms(html, root, c.input.business === "services");
   html = links(c, photos(c, html, where), where);
   const signe = o.signe ? signeDe(c.t.tenue) : null;
   if (signe) html = avecSigne(html, signe) ?? html;
@@ -682,7 +698,8 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
   const group = (list: (string | null)[], type: "header" | "footer", name: string) => { const ok = list.filter((x): x is string => !!x); return { type, name, sections: Object.fromEntries(ok.map((x) => [x.replace(/^es-custom-/, "tn-"), { type: x, settings: {} }])), order: ok.map((x) => x.replace(/^es-custom-/, "tn-")) }; };
   const roots = new Set(allSections(t).map((x) => rootOf(sectionHtml(x.s))).filter((x): x is string => !!x));
   const suite: string[] = [];
-  const ctx = (page: CtPage | null, template: string | null): Ctx => ({ input, t, files, problems, page, template, suite, roots });
+  const retires: Record<string, string[]> = {};
+  const ctx = (page: CtPage | null, template: string | null): Ctx => ({ input, t, files, problems, page, template, suite, roots, uid: "", retirer: !!input.dropMissing, retires });
   if (!t.header || !t.footer) problems.push({ level: "bloquant", text: "il manque l'en-tête ou le pied de page" });
   const bands = (t.extras ?? []).filter((s) => tenueSection(s.id)?.group === "bandeau");
   // Le tiroir de panier part avec le pied de page (il est sur toutes les pages) ; la recherche à tenue, avec l'en-tête.
@@ -762,7 +779,7 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
       shopName: input.name, business: input.business, pages, ...(collections.length ? { collections } : {}),
     } as ThemeSpec["store"],
   };
-  return { spec, problems, templates: Object.keys(templates), sections: Object.keys(customSections).length, productSuffixes };
+  return { spec, problems, templates: Object.keys(templates), sections: Object.keys(customSections).length, productSuffixes, retires };
 }
 
 /** Sections d'un thème qui ne sont pas à tenue (elles ne partent pas encore en boutique). */

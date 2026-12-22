@@ -55,6 +55,7 @@ import { fitStyle, styleGaps } from "./styles-de-page";
 import { dataGaps, tenueMetiers, tenueReseaux, tenueVitrine } from "./tenue-data";
 import { achatFacts } from "./buy-block";
 import { installCustomTheme } from "./install";
+import { preparerLaMiseEnLigne } from "./edition";
 import { menuProducts } from "./render";
 import { ORIGINALITY_CALLS_MAX, ORIGINALITY_CAP_MICRO, ORIGINALITY_SYSTEM, ORIGINALITY_TYPICAL_MICRO, OriginalitySchema, originalityNote, originalityPrompt, type Originality, type OriginalityOutcome } from "./originality";
 import { LOOK_CAP_MICRO, LOOK_PAGES_MAX, LOOK_TYPICAL_MICRO } from "./looks";
@@ -72,6 +73,7 @@ import { stateOf } from "../../preparation/store";
 import { journeyOf, setStep as setJourneyStep, updateJourney as updateJourneyConv } from "../journey";
 import { retenirLaVersion, versionDefaite } from "../parcours-actions";
 import { compatible } from "./pistes";
+import { avecSesPages } from "./pages-obligatoires";
 import { galleryCheckMaxMicro } from "./gallery";
 import { designPhotos, lignePhotosDeLaPlanche, photoBudgetBrief, photoBudgetGaps } from "./photo-budget";
 import { briefUsable, misplacedProductPhotos, productSlotSection, showsProductAlone } from "./brand";
@@ -637,6 +639,12 @@ export async function runDesign(ctx: ToolContext, a: DesignArgs, mode: DesignMod
     // Coût réel, même d'un passage raté (essai du 10 novembre 2026 : « 0 passage payé » alors que 0,34 € l'avaient été).
     const spent = all<{ c: number | null }>("SELECT SUM(cost) c FROM ai_calls WHERE project_id=? AND usage_key LIKE ?", p.id, `${base}%`)[0]?.c ?? 0;
     return { ok: false, result: { ok: false, summary: L(`Conception non faite (${calls} passage(s) réussi(s) ; coût réel : ${budgetPctTu(ctx.user.id, spent, p.id)}) : ${(e as Error).message.slice(0, 200)}.`, "Design failed."), hint: "Dis-le au client avec le coût réel ; ne relance rien sans son accord écrit (jamais après une erreur 5xx)." } };
+  }
+  // Une page obligatoire oubliée malgré la relecture et la reprise : le Studio l'ajoute, au lieu de perdre toute la conception.
+  if (mode.kind !== "concept" && c.rules.some((x) => /^page « .* » absente/.test(x))) {
+    const metiers = (() => { try { return tenueMetiers(p.id) as { biens?: unknown[]; carte?: { items?: unknown[] }[] }; } catch { return {}; } })();
+    const complete = avecSesPages(d, site, p, { biens: !!metiers.biens?.length, carte: !!metiers.carte?.some((x) => x.items?.length) });
+    if (complete) { const again = check(complete.d); if (again.rules.length < c.rules.length) { d = complete.d; c = again; } }
   }
   { const refus = sansIA(); if (refus) return refus; }
   if (c.rules.length || !c.t) return { ok: false, result: { ok: false, summary: L(`Conception refusée par le contrôle : ${c.rules.join(" ; ")}. Rien n'est enregistré.`, "Design refused."), hint: "Dis-le honnêtement au client avec le coût réel ; propose de corriger avec custom.structure (gratuit) à partir de la conception, sans rien relancer de payant sans son accord." } };
@@ -1288,7 +1296,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
     const journey = journeyOf(ctx.conversationId);
     if (journey.delivery && t.chosen) {
       const d = journey.delivery;
-      return { ok: true, summary: L("Ton thème est déjà prêt à télécharger.", "Your theme is already available."),
+      return { ok: true, summary: p.business === "services" ? L("Ton site est déjà validé.", "Your site is already approved.") : L("Ton thème est déjà prêt à télécharger.", "Your theme is already available."),
         data: { pret: true, versionId: d.versionId, sorted: d.sorted,
           export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` } };
     }
@@ -1312,14 +1320,17 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
           if (loadCustomTheme(p.id)?.rev !== t.rev) throw new Error(L("Cette version a changé. Relis le site.", "This version has changed. Review the site."));
           const selected = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
           if (!selected.ok) throw new Error(selected.summary);
-          const ins = installCustomTheme(p.id, { activate: true, dropMissing: a.sansLesManques });
-          if (!ins.ok) throw new PasEncorePret(ins.blocking);
+          // Le même geste que « ce site est prêt » dans l'onglet : la version préparée est celle qui partira en ligne ou en boutique.
+          const ins = preparerLaMiseEnLigne(p.id, loadCustomTheme(p.id)!.rev, { sansLesManques: a.sansLesManques });
+          if (!ins.ok) throw new PasEncorePret(ins.bloquants);
           const d = recordDelivery(ctx.conversationId, p.id, ctx.user.id, ins.versionId, ctx.runId);
           return { ...selected,
-            summary: L("Ton thème est prêt à télécharger. Tes fichiers sont rangés. Le site reste privé.", "Your theme is ready to download. Files sorted. The site remains private."),
-            data: { ...selected.data, pret: true, versionId: d.versionId, sorted: d.sorted, aSavoir: ins.notes,
+            summary: p.business === "services" ? L("Ton site est validé, et tes fichiers sont rangés. Personne ne le voit encore : il part en ligne quand tu le décides.", "Your site is approved and your files are sorted. Nobody sees it yet: it goes online when you decide.")
+              : L("Ton thème est prêt à télécharger. Tes fichiers sont rangés. Le site reste privé.", "Your theme is ready to download. Files sorted. The site remains private."),
+            data: { ...selected.data, pret: true, versionId: d.versionId, sorted: d.sorted, aSavoir: ins.aSavoir,
               export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` },
-            hint: "La création initiale est finie. Donne le lien du thème et les notes utiles. Aucun lancement automatique. Pour la suite propose simplement l’Atelier ou le blog." };
+            hint: p.business === "services" ? "La création est finie. Propose-lui la mise en ligne, que le Studio fait lui-même (site.enligne : voir dit s'il manque quelque chose, publier demande son accord). Ne parle ni de thème, ni de fichier à télécharger."
+              : "La création initiale est finie. Donne le lien du thème et les notes utiles. Aucun lancement automatique. Pour la suite propose simplement l’Atelier ou le blog." };
         });
       } catch (e) {
         // Ce qui reste se règle tout de suite, gratuitement, dans la conversation : la liste entière, et comment.

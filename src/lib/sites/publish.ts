@@ -24,6 +24,7 @@ import type { ThemeSpec } from "../theme/spec";
 import { stableHash } from "../brain/hash";
 import { rdvRules, rdvSection, serviceUrlFor } from "../rendez-vous";
 import { ensureMaintenanceTables, purgeOldPublications, verifyPublication } from "./maintenance";
+import { HEBERGEUR_DU_STUDIO } from "./textes-legaux";
 import { defaultStudioAddress, ensureSiteTables, livePublication, publication, publicationDir, setLive, sitesRoot, type Publication } from "./store";
 
 /** Bornes d'une publication : un site vitrine reste petit ; au-delà, refus explicite plutôt qu'un artefact démesuré. */
@@ -184,7 +185,8 @@ export function publishBlockers(r: Pick<Rendered, "pages"> & { missing?: string[
     const text = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "\n");
     const m = text.match(PLACEHOLDER) ?? text.match(BARE), nu = m ? null : text.match(NU);
     if (nu) reasons.push(L(`« ${nomDe(p, html)} » (${p}) : un texte provisoire est encore affiché, « ${nu[0].trim().slice(0, 80)} ».`, `“${nomDe(p, html)}” (${p}): placeholder text still shows (“${nu[0].trim().slice(0, 80)}”).`));
-    if (m) reasons.push(L(`« ${nomDe(p, html)} » (${p}) est à compléter : ${m[0].replace(/^\s*:?\s*\[?(?:À|A|To)\s+[^\s:\]]+\s*:?\s*/i, "").replace(/\]$/, "").trim().slice(0, 80) || "un texte"}.`, `“${nomDe(p, html)}” (${p}): missing text (${m[0].trim().slice(0, 80)}).`));
+    if (m?.[0].includes(HEBERGEUR_DU_STUDIO)) reasons.push(L("Les coordonnées de l'hébergeur manquent dans vos mentions légales. C'est au Studio de les ajouter, vous n'avez rien à faire : votre site pourra partir dès qu'elles y seront.", "The hosting provider's details are missing from your legal notice. Adding them is the Studio's job, there is nothing for you to do: your site can go online as soon as they are there."));
+    else if (m) reasons.push(L(`« ${nomDe(p, html)} » (${p}) est à compléter : ${m[0].replace(/^\s*:?\s*\[?(?:À|A|To)\s+[^\s:\]]+\s*:?\s*/i, "").replace(/\]$/, "").trim().slice(0, 80) || "un texte"}.`, `“${nomDe(p, html)}” (${p}): missing text (${m[0].trim().slice(0, 80)}).`));
   }
   if (!r.pages.has("/")) reasons.push(L("La page d'accueil n'a pas pu être rendue.", "The home page couldn't be rendered."));
   return reasons;

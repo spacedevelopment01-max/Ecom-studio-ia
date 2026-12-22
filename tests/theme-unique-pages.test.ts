@@ -175,7 +175,7 @@ describe("thème unique, pages : le panier (page et tiroir) et les vraies donné
     // Sans catalogue : la ligne d'exemple de la pièce, dans la même charpente.
     const bare = D.withTenueSite(tenueSection("tn-panier")!.html, {});
     expect(bare.match(/<div class="tn-ligne"/g)).toHaveLength(1);
-    expect(bare).toContain("<b>Thé vert jasmin</b>");
+    expect(bare).toContain("<b>Nom du premier produit</b>");
   });
 
   it("page introuvable : des produits du vrai catalogue dans la façon « produits » seulement ; textes légaux : le sommaire fait des titres", () => {

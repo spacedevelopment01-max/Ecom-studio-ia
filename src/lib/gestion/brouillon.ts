@@ -95,8 +95,10 @@ function leClient(pid: string, g: Gestion, c: ClientDit | undefined, courant: st
 function lesLignes(g: Gestion, dites: LigneDite[]): Ligne[] {
   const nette = g.entreprise.valeur.factureTva === false;
   return dites.map((l) => {
-    const art = l.article ? g.produits.find((p) => p.id === l.article || p.id === `service:${l.article}`) : undefined;
-    if (l.article && !art) throw new HttpError(404, L("Cet article n'est pas dans ses produits ou ses prestations.", "This item isn't in the products or services."));
+    // Repris par son identifiant, ou par son nom tel qu'on le dit (« Recherche et réparation de fuite »).
+    const memes = l.article ? g.produits.filter((p) => net(p.nom) === net(l.article!)) : [];
+    const art = l.article ? g.produits.find((p) => p.id === l.article || p.id === `service:${l.article}`) ?? (memes.length === 1 ? memes[0] : undefined) : undefined;
+    if (l.article && !art) throw new HttpError(404, L(`« ${l.article} » n'est pas dans ses produits ni ses prestations${g.produits.length ? ` (${g.produits.slice(0, 12).map((p) => p.nom).join(", ")})` : ""}. Écris cette ligne avec son libellé et son prix.`, `“${l.article}” isn't in the products or services${g.produits.length ? ` (${g.produits.slice(0, 12).map((p) => p.nom).join(", ")})` : ""}. Write this line with its label and price.`));
     const tva = nette ? 0 : Math.round((l.tva ?? 20) * 100), dit = l.prix === undefined ? (art?.prix ?? 0) : Math.round(l.prix * 100);
     return {
       libelle: (l.libelle ?? art?.nom ?? "").trim(), unite: l.unite?.trim() || uniteDevinee(l.libelle ?? art?.nom ?? "", l.quantite ?? 1, g.services), milli: Math.round((l.quantite ?? 1) * 1000),

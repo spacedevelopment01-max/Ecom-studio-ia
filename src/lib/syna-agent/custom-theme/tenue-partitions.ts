@@ -19,7 +19,7 @@
  * la pièce entière n'est pas rendue. Aucun fait d'exemple : tout ce qui est un fait s'écrit « [À compléter : …] ».
  * Les filtres des réalisations marchent sans script (boutons radio et « :has() ») : ils partent tels quels en boutique.
  */
-import { ph, sec, type Construction, type TenueSection } from "./tenue-base";
+import { ici, ph, sec, type Construction, type TenueSection } from "./tenue-base";
 
 const LIEN = `href="#" onclick="return false"`;
 const M = (quoi: string) => `[À compléter : ${quoi}]`;
@@ -27,8 +27,8 @@ const M = (quoi: string) => `[À compléter : ${quoi}]`;
 const FAIT = (label: string, quoi: string, suite = "") => `<li data-tn-fait><small>${label}</small><b>${M(quoi)}</b>${suite ? `<span>${suite}</span>` : ""}</li>`;
 const REGLE = (label: string, quoi: string) => `<li data-tn-fait><b>${label}</b><span>${M(quoi)}</span></li>`;
 const TYPE = (cle: string, quoi: string) => `<label data-tn-t="${cle}"><input type="radio" name="tn-pt-type" value="${cle}"><span>${M(quoi)}</span></label>`;
-const REALISATION = (cle: string, photo: string) => `<figure data-tn-t="${cle}"><div class="tn-ph tn-cadre" ${ph(photo)}></div><figcaption><b>Nom de la réalisation</b><span>Ce qui a été fait, en une phrase.</span><small>${M("ville")} · ${M("mois et année")}</small></figcaption></figure>`;
-const COMPTE = `<li><a ${LIEN}><small>Nom du réseau</small><b>${M("ton compte")}</b></a></li>`;
+const REALISATION = (cle: string, photo: string) => `<figure data-tn-t="${cle}"><div class="tn-ph tn-cadre" ${ph(photo)}></div><figcaption><b>${ici("Nom de la réalisation")}</b><span>${ici("Ce qui a été fait, en une phrase.")}</span><small>${M("ville")} · ${M("mois et année")}</small></figcaption></figure>`;
+const COMPTE = `<li><a ${LIEN}><small>${ici("Nom du réseau")}</small><b>${M("ton compte")}</b></a></li>`;
 const PAIRE = (label: string) => `<div><dt>${label}</dt><dd>[À compléter]</dd></div>`;
 const FRAIS = (label: string) => `<div data-tn-fait><dt>${label}</dt><dd>[À compléter]</dd></div>`;
 
@@ -210,7 +210,7 @@ export const PARTITIONS_SECTIONS: TenueSection[] = [
       { key: "bande", label: "une bande à la couleur de la marque sur toute la largeur, le titre et la phrase dedans" },
     ],
     trait: { fond: "clair", densite: "aérée", photos: 0, hauteur: 260 },
-    html: `<section class="tn tn-presentation"><small>Nom de la page</small><h1>Le titre de la page.</h1><p>Une phrase courte qui dit ce qu'on trouve ici, et pour qui.</p></section>`,
+    html: `<section class="tn tn-presentation"><small>${ici("Nom de la page")}</small><h1>${ici("Le titre de la page.")}</h1><p>${ici("Une phrase courte qui dit ce qu'on trouve ici, et pour qui.")}</p></section>`,
   }),
 ];
 

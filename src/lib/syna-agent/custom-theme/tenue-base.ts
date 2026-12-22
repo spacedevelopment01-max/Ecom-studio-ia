@@ -31,6 +31,14 @@ export type TenueSection = LibSection & {
   ordre?: OrdrePiece;
 };
 
+/**
+ * Un texte de la bibliothèque qui dit ce qui s'écrit à cet endroit, et sa longueur (22 décembre 2026). Il vaut pour tous les métiers :
+ * jamais les mots d'une marque d'exemple, que le rédacteur du site aurait sous les yeux et qui pèseraient sur ses phrases (règle du
+ * propriétaire). Une consigne restée sur un site l'empêche de partir (`textesDExemple`, brand.ts).
+ */
+export const CONSIGNES = new Set<string>();
+export const ici = (texte: string): string => { CONSIGNES.add(texte); return texte; };
+
 /** Photo d'exemple de la bibliothèque (public/sections/photos), posée en fond. */
 export const ph = (file: string) => `style="background-image:url(photos/${file})"`;
 

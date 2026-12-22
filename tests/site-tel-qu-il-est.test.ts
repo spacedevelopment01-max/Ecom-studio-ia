@@ -27,6 +27,7 @@ describe("le site se juge tel qu'il est", async () => {
   const { tenueSection } = await import("@/lib/syna-agent/custom-theme/tenue");
   const { deliveryBlocker } = await import("@/lib/syna-agent/site-checks");
   const F = await import("./tenue-fauteuil-fixtures");
+  const { pieceEcrite } = await import("./pieces-ecrites");
   const fr = <R,>(fn: () => Promise<R> | R) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
   const call = async (name: string, ctx: any, args: unknown): Promise<any> => fr(() => getTool(name)!.run(ctx, getTool(name)!.args.parse(args)));
 
@@ -73,8 +74,8 @@ describe("le site se juge tel qu'il est", async () => {
     B.customBrandDeps.write = async (prompt) => {
       demandes.push(prompt);
       return demandes.length === 1
-        ? { edits: [{ find: "Thés et infusions bio", replace: "Fauteuil en tissu" }, { find: "Le titre que le rédacteur a mal lu", replace: "Le soir tombe." }], links: [], photos: [] }
-        : { edits: [{ find: "Pose ton écran.<br>Respire.", replace: "Le soir tombe." }], links: [], photos: [] };
+        ? { edits: [{ find: "Ce que la marque propose", replace: "Fauteuil en tissu" }, { find: "Le titre que le rédacteur a mal lu", replace: "Le soir tombe." }], links: [], photos: [] }
+        : { edits: [{ find: "Le titre qui donne envie,<br>en quelques mots.", replace: "Le soir tombe." }], links: [], photos: [] };
     };
     try {
       const r: any = await fr(() => B.runCustomBrandJob({ job: { id: `job-reste-${Date.now()}` }, payload: { projectId: c.pid, capMicro: 5_000_000, conversationId: null, photos: false, newPhotos: false, pages: null, images: "sina", clientAssets: [], rewrite: false, consigne: null }, checkpoint: {}, progress: () => undefined, step: async (_k: string, fn: () => Promise<unknown>) => fn() } as any));
@@ -86,15 +87,22 @@ describe("le site se juge tel qu'il est", async () => {
     } finally { delete B.customBrandDeps.plan; delete B.customBrandDeps.write; }
   });
 
-  it("rien d'exemple ne part : la pièce jamais écrite, et la phrase d'un autre métier oubliée dans une pièce écrite", async () => {
+  it("rien d'exemple ne part : la pièce jamais écrite, la consigne oubliée dans une pièce écrite, et la phrase d'un vieil exemple", async () => {
     const c = await client([
       { uid: "s0000000a", id: "tn-ouverture", html: tenueSection("tn-ouverture")!.html, clientTexts: false },
       { uid: "s0000000b", id: "tn-citation", html: tenueSection("tn-citation")!.html },
       { uid: "s0000000c", id: "tn-panier", html: tenueSection("tn-panier")!.html, clientTexts: false },
+      // Un site créé avant le 22 décembre 2026, où une phrase d'une autre marque était restée ; et une pièce vraiment écrite.
+      { uid: "s0000000d", id: "tn-404", html: tenueSection("tn-404")!.html.replace("n'est plus là.", "a trop infusé.") },
+      { uid: "s0000000e", id: "tn-manifeste", html: pieceEcrite(tenueSection("tn-manifeste")!.html) },
     ]);
-    const restes = B.textesDExemple(S.loadCustomTheme(c.pid)!, "Alcôve");
-    expect(restes.map((x) => x.uid)).toEqual(["s0000000a", "s0000000b"]); // le panier n'a que des mots qui servent à tous
-    expect(restes[1].textes.join(" ")).toMatch(/Un thé ne se boit pas vite/);
+    const part = I.customThemeExport(c.pid).spec.customSections, vu = (uid: string) => part[`es-custom-${uid}`]?.liquid ?? null;
+    const restes = B.textesDExemple(S.loadCustomTheme(c.pid)!, "Alcôve", vu);
+    // Le panier n'a que des mots qui servent à tous : son produit d'exemple est remplacé par le vrai.
+    expect(restes.map((x) => x.uid)).toEqual(["s0000000a", "s0000000b", "s0000000d"]);
+    expect(restes[0].textes).toContain("Le titre qui donne envie, en quelques mots.");
+    expect(restes[1].textes).toEqual(["Une phrase vraie de la marque, celle qu'on retient."]);
+    expect(restes[2].textes).toEqual(["Cette page a trop infusé."]);
     expect(I.customThemeExport(c.pid).problems.filter((x) => x.level === "bloquant").map((x) => x.text).join("\n")).toMatch(/Accueil › .+ : (?:un texte|des textes) d'exemple y (?:est|sont) encore \(« /);
   });
 

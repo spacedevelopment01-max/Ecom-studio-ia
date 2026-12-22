@@ -25,7 +25,7 @@ import { listProducts } from "../../products/catalog";
 import { companyOf } from "../activity";
 import { tenuePrestations, tenueProducts, tenueSite } from "./render";
 import { listedProducts, withTenuePrestations, withTenueProducts, type TenuePrestation, type TenueProduct } from "./tenue";
-import { hoursLine, withTenueSite, zoneCities, type TenueSite } from "./tenue-data";
+import { hoursLine, villeDe, withTenueSite, type TenueSite } from "./tenue-data";
 import type { CustomTheme } from "./theme";
 
 // ---------------------------------------------------------------- ce que le client a dit (mémoire du projet)
@@ -196,7 +196,7 @@ function factValue(fact: GapFact, f: SiteFacts, pageKey?: string | null): string
     case "horaires": return f.site.hours?.trim() ? hoursLine(f.site.hours) : null;
     case "zone": return area || null;
     // « ville » : la première ville de sa zone ; une zone dite en une longue phrase n'est pas une ville.
-    case "ville": { if (!area) return null; const first = zoneCities(area)[0]?.trim() ?? ""; return first && first.length <= 40 && !/\d/.test(first) ? first : null; }
+    case "ville": { if (!area) return null; const first = villeDe(area); return first && first.length <= 40 && !/\d/.test(first) ? first : null; }
     // Adresse discrète : jamais posée hors des informations légales.
     case "adresse": return pageKey === "legal" ? f.address : f.discreet ? null : (f.site.address ?? "").trim() || null;
     case "prestations": return f.prestations.length ? f.prestations.slice(0, 40).map((x) => x.name).join(", ") : null;

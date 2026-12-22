@@ -78,8 +78,13 @@ export function hoursRows(hours: string): { day: string | null; text: string }[]
 /** Les mêmes horaires sur une ligne : une virgule entre deux périodes, et une plage d'heures qui ne se coupe jamais. */
 export const hoursLine = (hours: string): string => hours.split(/\n|;|\s\|\s/).map((x) => x.trim()).filter(Boolean).join(", ").replace(/(\d)\s?h\b/g, "$1\u00a0h").replace(/\s([-–—])\s(?=\d)/g, "\u00a0$1\u00a0");
 /** Zone écrite librement (« Lyon, Villeurbanne et Bron ») → une ville par ligne, ou la phrase entière si ce n'est pas une liste. */
+/** « et ses environs », « et toute la métropole » : une façon de dire autour, jamais une ville de plus. */
+const AUTOUR = "(?:(?:ses|leurs?|les|la|sa|le|son|toute|tout|petite|grande|proche|premi[èe]re|deuxi[èe]me)\\s+)*(?:environs?|alentours?|autour|banlieue|couronne|m[ée]tropole|agglom[ée]ration|agglo|p[ée]riph[ée]rie|communes?|villages?|d[ée]partement|r[ée]gion)(?![\\p{L}])";
+const ET = new RegExp(`,|;|\\n|\\s+et\\s+(?!${AUTOUR})`, "iu");
+/** La ville où il est, pour une ligne courte (« Plombier · Lyon ») : « Lyon et ses environs » → « Lyon ». */
+export const villeDe = (area: string): string => (zoneCities(area)[0] ?? "").replace(new RegExp(`\\s+et\\s+${AUTOUR}.*$`, "iu"), "").trim();
 export function zoneCities(area: string): string[] {
-  const parts = area.split(/,|;|\n|\s+et\s+/).map((x) => x.trim().replace(/\.$/, "")).filter(Boolean);
+  const parts = area.split(ET).map((x) => x.trim().replace(/\.$/, "")).filter(Boolean);
   return parts.length >= 2 && parts.every((x) => x.length <= 40) ? parts.slice(0, 24) : [area.trim()];
 }
 const OSM = "https://www.openstreetmap.org";

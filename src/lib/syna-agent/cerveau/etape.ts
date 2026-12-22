@@ -223,7 +223,9 @@ function site(j: Journey, maintenant?: string[] | null): string[] {
     st !== "doing" && reste ? `Ce qui reste à régler dessus : ${reste}.` : "",
     st === "review" && j.site?.report.photoDuClientADemander ? `La partie qui le présente : ${j.site.report.photoDuClientADemander}.` : "",
     // La vérification exigée avant la livraison n'est pas passée : le site existe, il reste un brouillon.
-    j.siteReviewPending ? `${j.siteReviewPending} C'est encore un brouillon : le vérifier passe par site.create avec relancer:true (un nouvel accord), sans le recréer.` : "",
+    j.siteReviewPending && st === "review" ? `${j.siteReviewPending} C'est encore un brouillon : le vérifier passe par site.create avec relancer:true (un nouvel accord), sans le recréer.` : "",
+    // Une création arrêtée avant d'avoir rien enregistré : il n'y a pas de brouillon, donc rien à vérifier.
+    j.siteReviewPending && st === "todo" && !j.site ? `La dernière création s'est arrêtée avant la fin : ${j.siteReviewPending} Rien n'a été enregistré. Dis-le-lui simplement, avec ce que ça change pour lui, puis repropose de le créer (site.create, une nouvelle carte).` : "",
   ];
 }
 

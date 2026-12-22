@@ -7,7 +7,7 @@
  * D'où deux sections pour la citation et pour l'inscription (avec et sans photo). Seule exception : la photo de la
  * personne (« tn-fondateur »), que seul le client fournit.
  */
-import { ph, sec, type TenueSection } from "./tenue-base";
+import { ici, ph, sec, type TenueSection } from "./tenue-base";
 
 /** Lien d'une section (clé de page facultative). */
 const lien = (texte: string, go?: string, classe = "tn-lien") => `<a class="${classe}" href="#" onclick="return false"${go ? ` data-go="${go}"` : ""}>${texte}</a>`;
@@ -18,7 +18,7 @@ const photo = (fichier: string, cadre = true) => `<div class="tn-ph${cadre ? " t
 /** Un champ à remplir : son nom posé sur le trait, qui s'efface dès que l'on écrit. */
 const champ = (nom: string, type = "text", auto = "off") => `<label class="tn-champ"><input type="${type}" placeholder=" " autocomplete="${auto}"><span>${nom}</span></label>`;
 /** L'inscription à la lettre : un champ, un bouton, la phrase qui rassure. Aucune remise promise. */
-const INSCRIPTION = `<h2>Une lettre, quand il y a du nouveau.</h2><p>Un mélange de saison, une recette, une histoire de feuilles. Rien d'autre.</p><form class="tn-form" onsubmit="return false">${champ("Ton e-mail", "email", "email")}<button class="tn-bt" type="submit">Je m'inscris</button></form><small>Tu te désinscris quand tu veux.</small>`;
+const INSCRIPTION = `<h2>Une lettre, quand il y a du nouveau.</h2><p>Les nouveautés, un conseil utile, les coulisses. Rien d'autre.</p><form class="tn-form" onsubmit="return false">${champ("Ton e-mail", "email", "email")}<button class="tn-bt" type="submit">Je m'inscris</button></form><small>Tu te désinscris quand tu veux.</small>`;
 const LOUPE = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg>`;
 
 const RECIT: TenueSection[] = [
@@ -32,7 +32,7 @@ const RECIT: TenueSection[] = [
       { key: "carte-a-cheval", label: "la photo dans son cadre, et une carte sombre posée à cheval sur son bord" },
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 1, hauteur: 700 },
-    html: `<section class="tn tn-texte-photo">${photo("infusion.jpg")}<div class="tn-txt"><h2>Des feuilles entières.<br>Rien de broyé.</h2><p>Ouvre le sachet : tu vois des feuilles, pas de la poussière. Dans l'eau chaude, elles se déplient lentement. Regarde-les faire, la pause a déjà commencé.</p>${lien("Lire notre histoire", "about")}</div></section>`,
+    html: `<section class="tn tn-texte-photo">${photo("infusion.jpg")}<div class="tn-txt"><h2>${ici("Un fait fort et vrai,<br>en quelques mots.")}</h2><p>${ici("Ce qu'on voit, ce qu'on touche, ce que ça change : deux ou trois phrases vraies qui prolongent le titre.")}</p>${lien("Lire notre histoire", "about")}</div></section>`,
   }),
   sec({
     id: "tn-fabrication", title: "Comment c'est fait", kind: "Fabrication · accueil et à propos", role: "marque",
@@ -43,7 +43,7 @@ const RECIT: TenueSection[] = [
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 4, hauteur: 560 },
     anim: "Sur téléphone, la file d'étapes glisse au doigt.",
-    html: `<section class="tn tn-fabrication"><h2>Comment il est fait.</h2><p>Quatre gestes, toujours dans le même ordre.</p><ol class="tn-etapes"><li>${photo("seches.jpg")}<h3>On choisit les feuilles</h3><p>Entières, jamais broyées.</p></li><li>${photo("fleurs.jpg")}<h3>On ajoute les fleurs</h3><p>De vraies fleurs de jasmin, séchées.</p></li><li>${photo("bol.jpg")}<h3>On assemble à la main</h3><p>Par petites quantités, pour que rien ne s'écrase.</p></li><li>${photo("sachet-ouvert.jpg")}<h3>On ferme le sachet</h3><p>Il se referme après chaque tasse.</p></li></ol></section>`,
+    html: `<section class="tn tn-fabrication"><h2>Comment c'est fait.</h2><p>Étape par étape, toujours dans le même ordre.</p><ol class="tn-etapes"><li>${photo("seches.jpg")}<h3>${ici("La première étape, en trois mots")}</h3><p>${ici("Le geste, et ce qu'il apporte.")}</p></li><li>${photo("fleurs.jpg")}<h3>${ici("La deuxième étape, en trois mots")}</h3><p>${ici("Ce qui se passe ensuite, dit simplement.")}</p></li><li>${photo("bol.jpg")}<h3>${ici("La troisième étape, en trois mots")}</h3><p>${ici("Le geste qu'on ne voit jamais.")}</p></li><li>${photo("sachet-ouvert.jpg")}<h3>${ici("La dernière étape, en trois mots")}</h3><p>${ici("Ce qui est vérifié avant la fin.")}</p></li></ol></section>`,
   }),
   sec({
     id: "tn-engagements", title: "Les engagements de la marque", kind: "Engagements · accueil et à propos", role: "confiance",
@@ -53,7 +53,7 @@ const RECIT: TenueSection[] = [
       { key: "deux-colonnes", label: "le titre d'un côté, les engagements en deux colonnes de l'autre" },
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 520 },
-    html: `<section class="tn tn-engagements"><h2>Ce qu'on te doit.</h2><ul class="tn-promesses"><li><b>Du thé, des fleurs, rien d'autre.</b><small>La liste tient sur une ligne.</small></li><li><b>Aucun arôme ajouté.</b><small>Ce que tu sens vient de la feuille.</small></li><li><b>Un sachet qui se referme.</b><small>Le parfum reste dedans.</small></li><li><b>Une vraie réponse à chaque message.</b><small>[À compléter : qui répond]</small></li></ul></section>`,
+    html: `<section class="tn tn-engagements"><h2>Ce qu'on te doit.</h2><ul class="tn-promesses"><li><b>${ici("Un premier engagement, tenu.")}</b><small>${ici("Ce qu'il veut dire, en une courte phrase.")}</small></li><li><b>${ici("Un deuxième engagement, tenu aussi.")}</b><small>${ici("Comment chacun peut le vérifier.")}</small></li><li><b>${ici("Un troisième engagement vrai.")}</b><small>${ici("Ce que ça change pour toi, concrètement.")}</small></li><li><b>Une vraie réponse à chaque message.</b><small>[À compléter : qui répond]</small></li></ul></section>`,
   }),
   sec({
     id: "tn-chiffres", title: "Les chiffres vrais", kind: "Chiffres · accueil et à propos", role: "marque",
@@ -64,7 +64,7 @@ const RECIT: TenueSection[] = [
     ],
     trait: { fond: "clair", densite: "aérée", photos: 0, hauteur: 420 },
     data: "les chiffres réels donnés par le client",
-    html: `<section class="tn tn-chiffres"><h2>Ce qui se compte.</h2><ul class="tn-nombres" data-tn-chiffres><li><b>[À compléter : chiffre]</b><span>mélanges assemblés à la main</span></li><li><b>[À compléter : chiffre]</b><span>producteurs que l'on connaît par leur prénom</span></li><li><b>[À compléter : chiffre]</b><span>tasses servies depuis le premier jour</span></li></ul></section>`,
+    html: `<section class="tn tn-chiffres"><h2>Ce qui se compte.</h2><ul class="tn-nombres" data-tn-chiffres><li><b>[À compléter : chiffre]</b><span>${ici("ce que compte ce chiffre, en quelques mots")}</span></li><li><b>[À compléter : chiffre]</b><span>${ici("un deuxième chiffre vrai, et ce qu'il compte")}</span></li><li><b>[À compléter : chiffre]</b><span>${ici("un troisième chiffre vrai, depuis quelle date")}</span></li></ul></section>`,
   }),
   sec({
     id: "tn-presse", title: "Ce que la presse a écrit", kind: "Presse · accueil et à propos", role: "confiance",
@@ -85,7 +85,7 @@ const RECIT: TenueSection[] = [
       { key: "traits", label: "centrée entre deux traits fins, sur le fond de la page" },
     ],
     trait: { fond: "couleur", densite: "aérée", photos: 0, hauteur: 330 },
-    html: `<section class="tn tn-citation"><h2>«&nbsp;Un thé ne se boit pas vite. C'est pour ça qu'on l'aime.&nbsp;»</h2><small>[À compléter : qui le dit]</small></section>`,
+    html: `<section class="tn tn-citation"><h2>«&nbsp;${ici("Une phrase vraie de la marque, celle qu'on retient.")}&nbsp;»</h2><small>[À compléter : qui le dit]</small></section>`,
   }),
   sec({
     id: "tn-citation-photo", title: "Une phrase sur une photo", kind: "Émotion · toutes les pages", role: "marque",
@@ -95,7 +95,7 @@ const RECIT: TenueSection[] = [
       { key: "moitie", label: "une moitié à la couleur de la marque avec la phrase, l'autre moitié en photo" },
     ],
     trait: { fond: "photo", densite: "aérée", photos: 1, hauteur: 520 },
-    html: `<section class="tn tn-citation-photo">${photo("bureau.jpg", false)}<div class="tn-in"><h2>«&nbsp;La première gorgée, et le bruit s'arrête.&nbsp;»</h2><small>[À compléter : qui le dit]</small></div></section>`,
+    html: `<section class="tn tn-citation-photo">${photo("bureau.jpg", false)}<div class="tn-in"><h2>«&nbsp;${ici("Une phrase courte, posée sur l'image.")}&nbsp;»</h2><small>[À compléter : qui le dit]</small></div></section>`,
   }),
   sec({
     id: "tn-mosaique", title: "Photos en mosaïque", kind: "Galerie · accueil et à propos", role: "contenu",
@@ -106,13 +106,13 @@ const RECIT: TenueSection[] = [
       { key: "une-grande", label: "une grande photo, puis trois petites en rang" },
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 4, hauteur: 620 },
-    html: `<section class="tn tn-mosaique"><h2>Dans la tasse.</h2><div class="tn-mur"><figure>${photo("tasse-fruits.jpg")}<small>L'été, glacé</small></figure><figure>${photo("trois-bols.jpg")}<small>Le dimanche</small></figure><figure>${photo("fenetre.jpg")}<small>À la fenêtre</small></figure><figure>${photo("infuseur.jpg")}<small>Une cuillère par tasse</small></figure></div></section>`,
+    html: `<section class="tn tn-mosaique"><h2>En images.</h2><div class="tn-mur"><figure>${photo("tasse-fruits.jpg")}<small>${ici("Un premier moment vrai")}</small></figure><figure>${photo("trois-bols.jpg")}<small>${ici("Un deuxième moment vrai")}</small></figure><figure>${photo("fenetre.jpg")}<small>${ici("Un détail vu de près")}</small></figure><figure>${photo("infuseur.jpg")}<small>${ici("Un geste de tous les jours")}</small></figure></div></section>`,
   }),
   sec({
     id: "tn-manifeste", title: "Manifeste de la marque", kind: "Manifeste · accueil et à propos", role: "marque",
     does: "Ce que la marque défend, en un titre fort et quelques grands paragraphes sur fond sombre : pourquoi elle existe, ce qu'elle refuse, ce qu'elle promet. Un texte d'auteur, signé ; aucun chiffre, aucune promesse que le dossier ne donne pas.",
     trait: { fond: "sombre", densite: "moyenne", photos: 0, hauteur: 640 },
-    html: `<section class="tn tn-manifeste tn-sombre"><h2>On ne vend pas du thé.<br>On vend une pause.</h2><div class="tn-corps"><p>Un moment où personne ne te demande rien. L'eau chauffe, les feuilles s'ouvrent, la tasse tient chaud aux mains.</p><p>On a monté Brindi pour ça. Pas pour remplir un placard de boîtes : pour que la pause existe encore, quelque part dans la journée.</p><p>Alors on fait simple. De belles feuilles, de vraies fleurs, et le temps qu'il faut.</p></div><small>[À compléter : signature]</small></section>`,
+    html: `<section class="tn tn-manifeste tn-sombre"><h2>${ici("Ce que la marque défend,<br>en une phrase.")}</h2><div class="tn-corps"><p>${ici("Ce que la marque a vu autour d'elle, et qui l'a décidée à commencer.")}</p><p>${ici("Ce qu'elle a choisi de faire autrement, et pour qui.")}</p><p>${ici("Ce qu'elle promet, sans rien exagérer.")}</p></div><small>[À compléter : signature]</small></section>`,
   }),
   sec({
     id: "tn-frise", title: "L'histoire en dates", kind: "Histoire · à propos", role: "marque",
@@ -124,7 +124,7 @@ const RECIT: TenueSection[] = [
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 560 },
     data: "les dates et les faits de l'histoire donnés par le client",
     anim: "Sur téléphone, les dates côte à côte glissent au doigt.",
-    html: `<section class="tn tn-frise"><h2>Date par date.</h2><ol class="tn-dates" data-tn-dates><li><b>[À compléter : année]</b><h3>La première tasse</h3><p>[À compléter : comment tout a commencé]</p></li><li><b>[À compléter : année]</b><h3>Le premier mélange</h3><p>[À compléter : le premier produit vendu]</p></li><li><b>[À compléter : année]</b><h3>Aujourd'hui</h3><p>[À compléter : où en est la marque]</p></li></ol></section>`,
+    html: `<section class="tn tn-frise"><h2>Date par date.</h2><ol class="tn-dates" data-tn-dates><li><b>[À compléter : année]</b><h3>Le début</h3><p>[À compléter : comment tout a commencé]</p></li><li><b>[À compléter : année]</b><h3>La première commande</h3><p>[À compléter : ce qui s'est passé]</p></li><li><b>[À compléter : année]</b><h3>Aujourd'hui</h3><p>[À compléter : où en est la marque]</p></li></ol></section>`,
   }),
   sec({
     id: "tn-comment", title: "Comment ça marche", kind: "Mode d'emploi · accueil et fiche produit", role: "contenu",
@@ -134,7 +134,7 @@ const RECIT: TenueSection[] = [
       { key: "escalier", label: "les étapes en escalier, chacune décalée de la précédente" },
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 480 },
-    html: `<section class="tn tn-comment"><h2>Trois gestes, une tasse.</h2><ol class="tn-pas"><li><h3>Choisis ton mélange</h3><p>Selon l'heure, selon l'humeur.</p></li><li><h3>Verse l'eau chaude</h3><p>[À compléter : température et durée]</p></li><li><h3>Pose ton écran</h3><p>Le reste attendra que la tasse soit vide.</p></li></ol>${bouton("Choisir mon mélange", "shop")}</section>`,
+    html: `<section class="tn tn-comment"><h2>Trois étapes, et c'est prêt.</h2><ol class="tn-pas"><li><h3>${ici("La première étape, en trois mots")}</h3><p>${ici("Ce qu'il y a à faire, dit en une phrase.")}</p></li><li><h3>${ici("La deuxième étape, en trois mots")}</h3><p>[À compléter : ce qui se passe, et en combien de temps]</p></li><li><h3>${ici("La troisième étape, en trois mots")}</h3><p>${ici("Ce qu'on obtient à la fin.")}</p></li></ol>${bouton("Voir ce qu'on propose", "shop")}</section>`,
   }),
   sec({
     id: "tn-fondateur", title: "La personne derrière la marque", kind: "Portrait · accueil et à propos", role: "à propos",
@@ -160,14 +160,14 @@ const PAGES: TenueSection[] = [
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 3, hauteur: 700 },
     data: "les articles du journal (rubrique, titre, première ligne, photo)",
-    html: `<section class="tn tn-journal"><h1>Le journal.</h1><p>Des recettes, des gestes, des histoires de feuilles.</p><div class="tn-articles" data-tn-articles><a class="tn-art" href="#" onclick="return false" data-go="article">${photo("tasse-fruits.jpg")}<small>Recette</small><b>Le thé glacé qui ne devient pas amer</b><span>Tout se joue avant le frigo.</span></a><a class="tn-art" href="#" onclick="return false" data-go="article">${photo("infuseur.jpg")}<small>Geste</small><b>Une cuillère, pas deux</b><span>Trop de feuilles, et la tasse se ferme.</span></a><a class="tn-art" href="#" onclick="return false" data-go="article">${photo("fenetre.jpg")}<small>Carnet</small><b>Ce qu'on boit quand il pleut</b><span>Des mélanges ronds, pour les jours gris.</span></a></div></section>`,
+    html: `<section class="tn tn-journal"><h1>Le journal.</h1><p>${ici("Ce qu'on lit ici, dit en une phrase.")}</p><div class="tn-articles" data-tn-articles><a class="tn-art" href="#" onclick="return false" data-go="article">${photo("tasse-fruits.jpg")}<small>Conseil</small><b>${ici("Le titre d'un premier article")}</b><span>${ici("Ce qu'on y apprend, en une phrase.")}</span></a><a class="tn-art" href="#" onclick="return false" data-go="article">${photo("infuseur.jpg")}<small>Coulisses</small><b>${ici("Le titre d'un deuxième article")}</b><span>${ici("La question à laquelle il répond.")}</span></a><a class="tn-art" href="#" onclick="return false" data-go="article">${photo("fenetre.jpg")}<small>Actualité</small><b>${ici("Le titre d'un troisième article")}</b><span>${ici("Ce qui donne envie de l'ouvrir.")}</span></a></div></section>`,
   }),
   sec({
     id: "tn-article", title: "La page d'un article", kind: "Page · article du journal", role: "journal",
     does: "Un article du journal, fait pour être lu : le retour au journal, la rubrique, le titre, le chapô, une grande photo, puis le texte en colonne étroite avec ses intertitres et une phrase mise en avant, et la signature. Le texte vient de l'article écrit dans le Studio.",
     trait: { fond: "clair", densite: "moyenne", photos: 1, hauteur: 1500 },
     data: "l'article du journal (rubrique, titre, chapô, photo, texte, auteur)",
-    html: `<section class="tn tn-article" data-tn-article>${lien("Le journal", "journal", "tn-retour")}<small>Recette</small><h1>Le thé glacé qui ne devient pas amer</h1><p class="tn-chapo">Tout se joue avant le frigo : de l'eau froide, du temps, et aucune précipitation.</p>${photo("tasse-fruits.jpg")}<div class="tn-corps"><p>Un thé glacé amer, c'est presque toujours un thé chaud que l'on a refroidi trop vite. Les feuilles ont tout donné d'un coup, le bon comme le reste.</p><h2>Laisse faire l'eau froide</h2><p>Mets les feuilles dans une carafe d'eau froide et oublie-la au frais. [À compléter : quantité de feuilles et durée]</p><blockquote>«&nbsp;Le froid ne presse rien. C'est pour ça qu'il est doux.&nbsp;»</blockquote><p>Au réveil, filtre, goûte, et ajoute seulement ce dont tu as envie : une rondelle de citron, quelques fruits, rien du tout.</p></div><small class="tn-signe">[À compléter : qui écrit]</small></section>`,
+    html: `<section class="tn tn-article" data-tn-article>${lien("Le journal", "journal", "tn-retour")}<small>Conseil</small><h1>${ici("Le titre de cet article")}</h1><p class="tn-chapo">${ici("Ce que le lecteur va apprendre, en deux phrases.")}</p>${photo("tasse-fruits.jpg")}<div class="tn-corps"><p>${ici("Le point de départ : la question que se pose vraiment le lecteur, et la réponse, donnée tout de suite.")}</p><h2>${ici("Un intertitre qui fait avancer")}</h2><p>${ici("Le détail, le geste ou l'exemple vrai qui explique la réponse.")} [À compléter : un fait précis]</p><blockquote>«&nbsp;${ici("La phrase de l'article qu'on a envie de retenir.")}&nbsp;»</blockquote><p>${ici("Ce que le lecteur peut faire ensuite, dès aujourd'hui.")}</p></div><small class="tn-signe">[À compléter : qui écrit]</small></section>`,
   }),
   sec({
     id: "tn-suivi", title: "Suivre sa commande et trouver de l'aide", kind: "Page · aide et suivi", role: "aide",
@@ -180,7 +180,7 @@ const PAGES: TenueSection[] = [
     does: "La page des résultats d'une recherche : le mot cherché en titre, le champ pour chercher autre chose, le nombre de résultats, puis une ligne par résultat (son nom, son genre, son prix ou « Lire »). Quand rien n'est trouvé (attribut data-tn-vide), la liste laisse la place à un mot simple et au chemin vers la boutique.",
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 560 },
     data: "les résultats de la recherche (produits du catalogue et articles) et leur nombre",
-    html: `<section class="tn tn-resultats" data-tn-resultats><h1>Résultats pour «&nbsp;jasmin&nbsp;»</h1><form class="tn-form" onsubmit="return false"><label class="tn-cherche"><input type="search" value="jasmin" aria-label="Chercher sur le site">${LOUPE}</label></form><small class="tn-nombre">Trois résultats</small><div class="tn-liste"><a class="tn-res" href="#" onclick="return false" data-go="product"><b>Thé vert jasmin</b><small>Thé</small><span>[À compléter : prix]</span></a><a class="tn-res" href="#" onclick="return false" data-go="product"><b>Fleurs de jasmin</b><small>Infusion</small><span>[À compléter : prix]</span></a><a class="tn-res" href="#" onclick="return false" data-go="article"><b>Infuser le jasmin sans amertume</b><small>Le journal</small><span>Lire</span></a></div><div class="tn-vide"><h2>Rien trouvé.</h2><p>Aucune page ne contient ce mot. Essaie un autre mot, ou pars de la boutique.</p>${bouton("Voir la boutique", "shop")}</div></section>`,
+    html: `<section class="tn tn-resultats" data-tn-resultats><h1>Résultats pour «&nbsp;ta recherche&nbsp;»</h1><form class="tn-form" onsubmit="return false"><label class="tn-cherche"><input type="search" value="ta recherche" aria-label="Chercher sur le site">${LOUPE}</label></form><small class="tn-nombre">Trois résultats</small><div class="tn-liste"><a class="tn-res" href="#" onclick="return false" data-go="product"><b>${ici("Nom du premier produit")}</b><small>Produit</small><span>[À compléter : prix]</span></a><a class="tn-res" href="#" onclick="return false" data-go="product"><b>${ici("Nom du deuxième produit")}</b><small>Produit</small><span>[À compléter : prix]</span></a><a class="tn-res" href="#" onclick="return false" data-go="article"><b>${ici("Le titre d'un premier article")}</b><small>Le journal</small><span>Lire</span></a></div><div class="tn-vide"><h2>Rien trouvé.</h2><p>Aucune page ne contient ce mot. Essaie un autre mot, ou pars de la boutique.</p>${bouton("Voir la boutique", "shop")}</div></section>`,
   }),
 ];
 
@@ -251,33 +251,33 @@ const OUVERTURES: TenueSection[] = [
     does: "Le premier écran de l'accueil signé par le nom de la marque, écrit sur toute la largeur et coupé par une photo en hauteur ; puis le titre, une phrase et un seul bouton. Pour un nom court (une dizaine de lettres au plus) que l'on veut installer ; la photo est une scène, son sujet au centre.",
     trait: { fond: "clair", densite: "aérée", photos: 1, hauteur: 700 },
     anim: "Le nom s'ajuste tout seul à la largeur de l'écran.",
-    html: `<section class="tn tn-ouverture-nom"><p class="tn-geant" aria-hidden="true"><span>Brindi</span></p>${photo("infusion.jpg")}<h1>Le thé qui prend son temps.</h1><div class="tn-bas"><p>Des feuilles entières, de vraies fleurs, et une pause rien qu'à toi.</p>${bouton("Choisir mon mélange", "shop")}</div></section>`,
+    html: `<section class="tn tn-ouverture-nom"><p class="tn-geant" aria-hidden="true"><span>Brindi</span></p>${photo("infusion.jpg")}<h1>${ici("Ce que fait la marque, en une phrase.")}</h1><div class="tn-bas"><p>${ici("Ce qu'on vient chercher ici, dit simplement, en une phrase.")}</p>${bouton("Voir ce qu'on propose", "shop")}</div></section>`,
   }),
   sec({
     id: "tn-ouverture-collage", title: "Ouverture en collage", kind: "Ouverture · accueil", role: "ouverture",
     does: "Le premier écran de l'accueil en trois photos de scène qui se chevauchent, sous un grand titre, avec une phrase et un seul bouton. Pour une marque qui a plusieurs choses à montrer d'un coup (trois moments, trois matières, trois lieux) ; trois sujets différents, jamais trois fois le produit.",
     trait: { fond: "clair", densite: "moyenne", photos: 3, hauteur: 760 },
-    html: `<section class="tn tn-ouverture-collage"><h1>Trois façons de ralentir.</h1><div class="tn-colle">${photo("fenetre.jpg")}${photo("seches.jpg")}${photo("bol.jpg")}</div><div class="tn-bas"><p>Un thé pour le matin, un pour l'après-midi, un pour le soir. Choisis l'heure, on s'occupe du reste.</p>${bouton("Voir les mélanges", "shop")}</div></section>`,
+    html: `<section class="tn tn-ouverture-collage"><h1>${ici("Un titre qui réunit les trois photos.")}</h1><div class="tn-colle">${photo("fenetre.jpg")}${photo("seches.jpg")}${photo("bol.jpg")}</div><div class="tn-bas"><p>${ici("Ce que chaque photo raconte, en une ou deux phrases courtes.")}</p>${bouton("Voir ce qu'on propose", "shop")}</div></section>`,
   }),
   sec({
     id: "tn-ouverture-carte", title: "Ouverture à la carte posée", kind: "Ouverture · accueil", role: "ouverture",
     does: "Le premier écran de l'accueil en photo pleine, le titre, la phrase et le bouton sur une carte posée en bas de la photo. La photo garde son sujet dans la moitié haute, plutôt à droite : la carte (en bas sur téléphone, en bas à gauche sur grand écran) ne le couvre jamais.",
     trait: { fond: "photo", densite: "aérée", photos: 1, hauteur: 720 },
-    html: `<section class="tn tn-ouverture-carte">${photo("hero.jpg", false)}<div class="tn-carte"><h1>Pose ta tasse.<br>Le reste attendra.</h1><p>Des thés en feuilles entières, pour les pauses qui comptent.</p>${bouton("Choisir mon mélange", "shop")}</div></section>`,
+    html: `<section class="tn tn-ouverture-carte">${photo("hero.jpg", false)}<div class="tn-carte"><h1>${ici("Le titre qui donne envie,<br>en quelques mots.")}</h1><p>${ici("Ce que la marque propose, et pour quels moments.")}</p>${bouton("Voir ce qu'on propose", "shop")}</div></section>`,
   }),
   sec({
     id: "tn-ouverture-formes", title: "Ouverture aux formes rondes", kind: "Ouverture · accueil", role: "ouverture",
     does: "Le premier écran de l'accueil pour une marque joyeuse ou jeune : de grandes formes rondes et pleines aux couleurs de la marque, la photo du produit en scène découpée dans l'une d'elles, un titre très gras, une phrase et un seul bouton. Les formes bougent à peine. La photo est une scène, son sujet au centre : la forme rogne ses bords.",
     trait: { fond: "clair", densite: "aérée", photos: 1, hauteur: 740 },
     anim: "Les formes flottent très lentement (immobiles si le visiteur a demandé moins de mouvement).",
-    html: `<section class="tn tn-ouverture-formes"><div class="tn-scene"><i class="tn-f1" aria-hidden="true"></i><i class="tn-f2" aria-hidden="true"></i><i class="tn-f3" aria-hidden="true"></i>${photo("tasse-fruits.jpg", false)}</div><h1>Glacé, fruité,<br>prêt en un geste.</h1><div class="tn-bas"><p>De vrais morceaux de fruits, de l'eau froide, et l'été tient dans un verre.</p>${bouton("Goûter l'été", "shop")}</div></section>`,
+    html: `<section class="tn tn-ouverture-formes"><div class="tn-scene"><i class="tn-f1" aria-hidden="true"></i><i class="tn-f2" aria-hidden="true"></i><i class="tn-f3" aria-hidden="true"></i>${photo("tasse-fruits.jpg", false)}</div><h1>${ici("Trois mots qui claquent,<br>une envie immédiate.")}</h1><div class="tn-bas"><p>${ici("Ce qu'on ressent dès la première seconde, en une phrase.")}</p>${bouton("Voir ce qu'on propose", "shop")}</div></section>`,
   }),
   sec({
     id: "tn-ouverture-flou", title: "Ouverture en lueurs qui bougent", kind: "Ouverture · accueil", role: "ouverture", pour: "services",
-    does: "Le premier écran d'un studio, d'une agence ou d'un métier de création qui n'a pas de photo à montrer d'entrée : un fond sombre où de grandes lueurs aux couleurs de la marque glissent lentement, le métier en petit, une seule phrase en très grand tout en bas, une ligne et un bouton. Aucune photo. Exemple : un studio de création.",
+    does: "Le premier écran d'un studio, d'une agence ou d'un métier de création qui n'a pas de photo à montrer d'entrée : un fond sombre où de grandes lueurs aux couleurs de la marque glissent lentement, le métier en petit, une seule phrase en très grand tout en bas, une ligne et un bouton. Aucune photo.",
     trait: { fond: "sombre", densite: "aérée", photos: 0, hauteur: 620 },
     anim: "Les lueurs glissent lentement (immobiles si le visiteur a demandé moins de mouvement).",
-    html: `<section class="tn tn-ouverture-flou tn-sombre"><div class="tn-lueurs" aria-hidden="true"><i></i><i></i><i></i></div><div class="tn-bas"><small>Studio de création · [À compléter : ville]</small><h1>Ce qui n'existe pas encore, on le dessine.</h1><p>Une identité, un site, des images : on part d'une feuille blanche et on s'arrête quand c'est juste.</p>${bouton("Parler de ton projet", "contact")}</div></section>`,
+    html: `<section class="tn tn-ouverture-flou tn-sombre"><div class="tn-lueurs" aria-hidden="true"><i></i><i></i><i></i></div><div class="tn-bas"><small>${ici("Le métier, en trois mots")} · [À compléter : ville]</small><h1>${ici("Ce que la marque rend possible, en une phrase.")}</h1><p>${ici("Comment on travaille ensemble, de la première idée au résultat.")}</p>${bouton("Parler de ton projet", "contact")}</div></section>`,
   }),
   sec({
     id: "tn-pied-complet", title: "Pied de page complet", kind: "Pied de page · tout le site", role: "pied de page",
@@ -289,7 +289,7 @@ const OUVERTURES: TenueSection[] = [
     ],
     trait: { fond: "sombre", densite: "dense", photos: 0, hauteur: 720 },
     data: "les moyens de paiement acceptés par la boutique",
-    html: `<footer class="tn tn-pied-complet tn-sombre"><div class="tn-tete"><span class="tn-nom">Brindi</span><p>Des thés en feuilles entières, pour les pauses qui comptent.</p></div><form class="tn-form" onsubmit="return false"><b>Notre lettre</b>${champ("Ton e-mail", "email", "email")}<button type="submit" class="tn-ok">Je m'inscris</button></form><nav class="tn-cols"><div><b>La boutique</b>${lien("Tous les mélanges", "shop", "tn-l")}${lien("Notre histoire", "about", "tn-l")}${lien("Le journal", "journal", "tn-l")}</div><div><b>L'aide</b>${lien("Questions fréquentes", "aide", "tn-l")}${lien("Suivre ma commande", "aide", "tn-l")}${lien("Nous écrire", "contact", "tn-l")}</div><div><b>En clair</b>${lien("Mentions légales", "legal", "tn-l")}${lien("Conditions de vente", "legal", "tn-l")}${lien("Confidentialité", "legal", "tn-l")}${lien("Gérer mes cookies", undefined, "tn-l")}</div></nav><div class="tn-fin"><span data-tn-paiements>Paiement : [À compléter : moyens de paiement acceptés]</span><span>© Brindi</span></div><p class="tn-geant" aria-hidden="true"><span>Brindi</span></p></footer>`,
+    html: `<footer class="tn tn-pied-complet tn-sombre"><div class="tn-tete"><span class="tn-nom">Brindi</span><p>${ici("La promesse de la marque, en une phrase.")}</p></div><form class="tn-form" onsubmit="return false"><b>Notre lettre</b>${champ("Ton e-mail", "email", "email")}<button type="submit" class="tn-ok">Je m'inscris</button></form><nav class="tn-cols"><div><b>La boutique</b>${lien("Toute la boutique", "shop", "tn-l")}${lien("Notre histoire", "about", "tn-l")}${lien("Le journal", "journal", "tn-l")}</div><div><b>L'aide</b>${lien("Questions fréquentes", "aide", "tn-l")}${lien("Suivre ma commande", "aide", "tn-l")}${lien("Nous écrire", "contact", "tn-l")}</div><div><b>En clair</b>${lien("Mentions légales", "legal", "tn-l")}${lien("Conditions de vente", "legal", "tn-l")}${lien("Confidentialité", "legal", "tn-l")}${lien("Gérer mes cookies", undefined, "tn-l")}</div></nav><div class="tn-fin"><span data-tn-paiements>Paiement : [À compléter : moyens de paiement acceptés]</span><span>© Brindi</span></div><p class="tn-geant" aria-hidden="true"><span>Brindi</span></p></footer>`,
   }),
 ];
 

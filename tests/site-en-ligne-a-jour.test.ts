@@ -19,6 +19,7 @@ import { siteDepasse } from "@/lib/syna-agent/cerveau/etat";
 import * as E from "@/lib/syna-agent/custom-theme/edition";
 import * as S from "@/lib/syna-agent/custom-theme/theme";
 import { FICHE_COMPLETE } from "./fiche-entreprise-essai";
+import { pieceEcrite } from "./pieces-ecrites";
 import { payingUser, servicesSite } from "./sites-fixtures";
 
 const fr = <T,>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, fn);
@@ -44,7 +45,7 @@ async function siteDeSina() {
   ] as never);
   t.menu = [{ label: "Notre histoire", to: "about" }, { label: "Contact", to: "contact" }];
   // Un site écrit pour lui : une pièce restée avec les textes de la bibliothèque ne part pas (tests/site-tel-qu-il-est.test.ts).
-  for (const { s } of S.allSections(t)) s.clientTexts = true, s.html = S.sectionHtml(s).replace(/\[À compléter[^\]]*\]/g, "Un texte écrit").replace(/photos\/[\w-]+\.\w+/g, assetUrl({ id: photo })).replace(/__[A-Z_]+__/g, "");
+  for (const { s } of S.allSections(t)) s.clientTexts = true, s.html = pieceEcrite(S.sectionHtml(s)).replace(/\[À compléter[^\]]*\]/g, "Un texte écrit").replace(/photos\/[\w-]+\.\w+/g, assetUrl({ id: photo })).replace(/__[A-Z_]+__/g, "");
   const rev = S.saveCustomTheme(pid, t).rev;
   return { u, pid, rev };
 }

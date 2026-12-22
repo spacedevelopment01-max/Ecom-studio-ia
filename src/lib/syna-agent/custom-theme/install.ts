@@ -39,6 +39,11 @@ const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "
 // ---------------------------------------------------------------- remises : la preuve lue dans la boutique du client
 
 const PREUVE_KEY = "syna.remises_preuve";
+const RETIRES_KEY = "syna.manques_retires";
+/** Ce qu'il a accepté de retirer de son site faute de réponse (« retire ce qui manque »), pièce par pièce. */
+export function manquesRetires(projectId: string): Record<string, string[]> {
+  try { return JSON.parse(all<{ value: string }>("SELECT value FROM memory WHERE project_id=? AND kind='artifact' AND key=? AND state='active' LIMIT 1", projectId, RETIRES_KEY)[0]?.value ?? "{}"); } catch { return {}; }
+}
 /** Garde ce que la boutique du client a répondu sur l'état de ses remises (outil « shop.discounts_check »). */
 export function gardePreuveRemises(projectId: string, preuve: PreuveRemises): void {
   remember(projectId, { kind: "artifact", key: PREUVE_KEY, value: JSON.stringify(preuve), source: "local", origin: "system" });
@@ -96,7 +101,7 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
       // Vente directe : ce que le catalogue sait de plus (genre, prix de comparaison, « dès », versions).
       vitrine: tenueVitrine(projectId) },
     assetExt: (id) => { const a = getAsset(id); return a && a.project_id === projectId ? EXT[a.mime] ?? null : null; },
-    linkMap: linkMap(t), logoAssetId: p.brand?.logo?.assetId ?? null, dropMissing: o.dropMissing, base,
+    linkMap: linkMap(t), logoAssetId: p.brand?.logo?.assetId ?? null, dropMissing: o.dropMissing, manquesRetires: manquesRetires(projectId), base,
     offres: saisies && remises ? { ...saisies, remisesConfirmees: remises.ok } : saisies,
   });
   // Contrôles du Studio : chaque section (Liquid, schéma, aucun script extérieur), puis le thème entier.
@@ -144,6 +149,8 @@ export function installCustomTheme(projectId: string, o: { dropMissing?: boolean
   const sansFabricant = listProducts(projectId).filter((x) => manquePourVendre(x.data).length);
   if (sansFabricant.length) notes.push(`Fabricant à compléter avant de vendre (nom, adresse, courriel), dans la fiche du produit : ${sansFabricant.slice(0, 5).map((x) => `« ${x.data.title} »`).join(", ")}${sansFabricant.length > 5 ? ` et ${sansFabricant.length - 5} autres` : ""}.`);
   if (blocking.length) return { ok: false, blocking, notes };
+  // Son accord se retient : sans cela, la mise en ligne lui redemandait tout ce qu'il venait d'accepter de retirer.
+  if (o.dropMissing && Object.keys(out.retires).length) remember(projectId, { kind: "artifact", key: RETIRES_KEY, value: JSON.stringify({ ...manquesRetires(projectId), ...out.retires }), source: "local", origin: "system" });
   // Une fiche par produit : chaque produit du catalogue sait quel modèle de page est le sien.
   for (const x of listProducts(projectId)) { const suffix = out.productSuffixes[x.handle] ?? ""; if ((x.data.templateSuffix ?? "") !== suffix) updateProduct(projectId, x.id, { templateSuffix: suffix }); }
   const v = saveThemeVersion(projectId, out.spec, "Thème sur mesure prêt pour la boutique", "system", undefined, undefined, { activate: !!o.activate });

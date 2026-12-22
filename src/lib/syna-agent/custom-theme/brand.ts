@@ -29,6 +29,8 @@ import { activityPlan } from "../activity";
 import { faitsPermisDuProjet, faitsPourLeControle, ligneDesFaitsPourLesTextes } from "../faits-a-montrer";
 import { asShown, clientNotes, clientNotesBrief, factFlags, fillKnownGaps, shownFacts, siteFacts } from "./site-facts";
 import { hoursLine, zoneCities } from "./tenue-data";
+import { CONSIGNES } from "./tenue-base";
+import { ANCIENS_EXEMPLES } from "./anciens-exemples";
 import { journeyOf, setStep, updateJourney, type Journey } from "../journey";
 import { jobSpentMicro } from "../budget";
 import { angleDetails, COPY_MODEL } from "../mockup-code/copy";
@@ -296,7 +298,7 @@ Règles absolues :
 - Tu remplaces TOUS les textes visibles de la section (titres, paragraphes, boutons, libellés, listes, textes alternatifs des images, questions et réponses) par des textes pour CETTE marque, dans sa voix (tutoiement si elle tutoie), au moins aussi riches que l'original et plus riches quand la conception de la section le demande (description racontée, réponses aux objections, comparatif, questions, avant / après) : jamais trois phrases creuses là où le visiteur attend du contenu. Pour ajouter un élément du même modèle (une question, une ligne de comparatif, un point fort, une étape), recopie exactement la structure HTML d'un élément existant dans le replace.
 - Chaque texte alternatif (alt) décrit précisément l'image pour une personne qui ne la voit pas (ce qu'on voit, et le nom exact du produit quand il apparaît) : il sert aussi au référencement ; jamais de bourrage de mots, jamais vide sur une image qui montre quelque chose.
 - RIEN d'inventé : aucun avis, note, nombre d'avis, chiffre, label, certification, promesse de santé, délai, prix, ingrédient ou matière qui ne soit pas dans les faits fournis. Ne remplace jamais un fait du client par un autre (s'il dit « tout est bio », tu gardes le bio). Un fait inconnu s'écrit « [À compléter : …] » ou n'est pas écrit.
-- Les textes de la section d'origine viennent d'une démonstration : tu n'en reprends JAMAIS une phrase, même traduite ou retouchée.
+- Les textes de la section d'origine disent seulement ce qui s'écrit à chaque endroit, et en combien de mots : aucun ne reste, même retouché.
 ${COPY_CRAFT}
 - La CONCEPTION de la section (pourquoi elle est là dans le parcours du visiteur, ce qu'elle doit dire) et le parcours de la page s'imposent : la section répond exactement au moment du visiteur et prolonge la section d'avant.
 - Le PLAN DES TEXTES DU SITE fourni s'impose : le titre et le bouton de CETTE section tels quels (ajuste-les seulement s'ils ne tiennent pas dans la mise en page), son message, et seulement SES faits chiffrés. Tu ne reprends ni ne paraphrases le titre d'une autre section.
@@ -795,7 +797,7 @@ export function sectionWritePrompt(brief: string, place: string, title: string, 
   const designText = [design?.pages && !design.communAPart ? `PAGES DU SITE (clé : nom) : ${design.pages}` : "", design?.product ? `CETTE PAGE EST LA FICHE D'UN SEUL PRODUIT : écris pour LUI, avec SES faits, jamais ceux d'un autre produit du catalogue. ${design.product}` : "", design?.journey ? `PARCOURS DU VISITEUR SUR CETTE PAGE : ${design.journey}` : "", design?.intent ? `CONCEPTION DE CETTE SECTION : ${design.intent}` : "", design?.shown ?? "",
     design?.ailleurs ?? "",
     design?.deja?.length ? `FORMULES DÉJÀ EMPLOYÉES DANS ${REPEAT_SECTIONS_MAX} SECTIONS DU SITE (relevé du Studio ; ne les emploie plus ici, ni elles ni leurs mots dans le même ordre : dis autre chose, autrement) : ${design.deja.map((x) => `« ${x} »`).join(" ; ")}.` : ""].filter(Boolean).join("\n");
-  return [...(brief ? [brief, ""] : []), ...(planText ? [planText, ""] : []), ...(designText ? [designText, ""] : []), `Section à adapter : « ${title} » (${place}). Ce qu'elle fait : ${does}`, "HTML actuel de la section (textes de démonstration à remplacer) :", html].join("\n");
+  return [...(brief ? [brief, ""] : []), ...(planText ? [planText, ""] : []), ...(designText ? [designText, ""] : []), `Section à adapter : « ${title} » (${place}). Ce qu'elle fait : ${does}`, "HTML actuel de la section (chaque texte dit ce qui s'écrit à sa place, et en combien de mots ; tous sont à remplacer) :", html].join("\n");
 }
 
 /** Applique les remplacements d'une écriture : ceux qui ne s'appliquent pas sont comptés, jamais devinés. */
@@ -836,21 +838,25 @@ export function remplacerLePassage(html: string, find: string, replace: string, 
 
 /** Les pièces pratiques (en-tête, panier, compte, mentions) : leurs mots servent à toutes les marques, seuls ceux de l'exemple comptent. */
 const PIECES_PRATIQUES = new Set(["en-tête", "panier", "compte", "légal", "404", "recherche"]);
-/** Les métiers des boutiques d'exemple de la bibliothèque : une phrase restée telle quelle avec un de ces mots parle d'une autre marque. */
-const MOTS_DE_L_EXEMPLE = /(?<!\p{L})(?:brindi|thés?|infus\p{L}*|jasmin|rooibos|verveine|théières?|gorgées?|sachets?|balayages?|fournées?|croquettes?|traversant)(?!\p{L})/iu;
+/** Le texte nu d'une pièce, en minuscules : pour y retrouver une consigne, même coupée par une balise. */
+const texteNu = (h: string) => decodeEntities(h.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().toLocaleLowerCase("fr-FR");
+let consignesNues: [string, string][] | null = null;
+/** Les consignes de la bibliothèque (« un atout vrai, en quelques mots »), telles qu'elles se retrouveraient dans une page. */
+const lesConsignes = () => (consignesNues ??= [...new Set([...CONSIGNES, ...ANCIENS_EXEMPLES])].map((x) => [texteNu(x), decodeEntities(x.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim()]));
 /**
- * Les phrases de la bibliothèque encore sur le site du client (gratuit) : toute la pièce si personne ne l'a écrite pour lui, sinon celles
- * qui parlent d'un autre métier. « Rien d'exemple ne part » se vérifie sur le site tel qu'il est, au moment où il part. `vu` : la pièce une
- * fois ses vraies données posées (ses produits, ses familles, ses prestations) ; `null`, elle ne part pas.
+ * Les phrases de la bibliothèque encore sur le site du client (gratuit) : toute la pièce si personne ne l'a écrite pour lui, sinon les
+ * consignes d'écriture oubliées, et les phrases des anciens exemples. « Rien d'exemple ne part » se vérifie sur le site tel qu'il est, au
+ * moment où il part. `vu` : la pièce une fois ses vraies données posées (ses produits, ses prestations) ; `null`, elle ne part pas.
  */
 export function textesDExemple(t: CustomTheme, nom: string, vu: (uid: string) => string | null = (uid) => { const x = allSections(t).find((y) => y.s.uid === uid); return x ? sectionHtml(x.s) : null; }): { uid: string; titre: string; page: string; textes: string[] }[] {
   const texte = (x: string) => x.replace(/^(?:TITRE|BOUTON|TEXTE) : /, ""), sansLiquid = (h: string) => h.replace(/\{%-?\s*(comment|schema|style|stylesheet|javascript)\b[\s\S]*?\{%-?\s*end\1\s*-?%\}/g, " ").replace(/\{%[\s\S]*?%\}/g, "").replace(/\{\{[\s\S]*?\}\}/g, "…");
   return allSections(t).flatMap((x) => {
     const l = libSection(x.s.id), h = vu(x.s.uid);
     if (!l || h === null) return [];
-    const exemple = new Set(sectionReadableTexts(withBrandName(l.html, nom)).map(texte)), pratique = PIECES_PRATIQUES.has(l.role);
-    const restes = [...new Set(sectionReadableTexts(withBrandName(sansLiquid(h), nom)).map(texte))].filter((v) => exemple.has(v) && !/\[À compléter/i.test(v) && v.split(/\s+/).length >= 4 && (MOTS_DE_L_EXEMPLE.test(v) || (!x.s.clientTexts && !pratique)));
-    return restes.length ? [{ uid: x.s.uid, titre: l.title, page: x.page?.label ?? x.place, textes: restes }] : [];
+    const propre = sansLiquid(h), plein = texteNu(propre), oubliees = lesConsignes().filter(([c]) => plein.includes(c)).map(([, v]) => v), pratique = PIECES_PRATIQUES.has(l.role);
+    const exemple = x.s.clientTexts || pratique ? null : new Set(sectionReadableTexts(withBrandName(l.html, nom)).map(texte));
+    const restes = exemple ? [...new Set(sectionReadableTexts(withBrandName(propre, nom)).map(texte))].filter((v) => exemple.has(v) && !/\[À compléter/i.test(v) && v.split(/\s+/).length >= 4 && !oubliees.some((o) => v.includes(o))) : [];
+    return oubliees.length + restes.length ? [{ uid: x.s.uid, titre: l.title, page: x.page?.label ?? x.place, textes: [...oubliees, ...restes] }] : [];
   });
 }
 

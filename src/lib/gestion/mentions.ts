@@ -205,10 +205,12 @@ export function controler(d: DocumentCommercial) {
     c = d.client,
     t = d.travail,
     avoir = d.type === "avoir";
+  // Seulement ce qui manque vraiment : la liste entière faisait chercher des informations déjà données.
+  const vides = ([[e.nom, "son nom", "its name"], [e.adresse, "son adresse", "its address"], [e.siret, "son numéro SIREN ou SIRET", "its business ID"], [e.forme, "sa forme", "its legal form"], [e.conditions, "vos conditions de paiement", "your payment terms"], [e.escompte, "l’escompte", "the early payment discount"]] as const).filter(([v]) => !v);
   verifier(
-    e.nom && e.adresse && e.siret && e.forme && e.conditions && e.escompte,
-    "Complétez l’entreprise : son nom, son adresse, son identifiant, sa forme, les conditions de paiement et l’escompte.",
-    "Complete your business name, address, ID, legal details, payment terms and early payment discount.",
+    !vides.length,
+    "Complétez l’entreprise : " + vides.map((v) => v[1]).join(", ") + ".",
+    "Complete your business details: " + vides.map((v) => v[2]).join(", ") + ".",
   );
   verifier(
     e.factureTva !== null && e.factureTva !== undefined,
@@ -233,7 +235,7 @@ export function controler(d: DocumentCommercial) {
     );
   else {
     verifier(
-      e.tva || !d.lignes.some((l) => l.tva > 0),
+      e.factureTva === null || e.factureTva === undefined || e.tva || !d.lignes.some((l) => l.tva > 0),
       "Renseignez le numéro de TVA de l’entreprise. Si vous n’en facturez pas, répondez « non » à la question sur la TVA.",
       "Enter the business VAT number. If you don’t charge VAT, answer “no” to the VAT question.",
     );

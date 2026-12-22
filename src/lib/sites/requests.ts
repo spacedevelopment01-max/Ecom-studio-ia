@@ -14,6 +14,7 @@ import { notify } from "../projects";
 import { identifyProject } from "../access-scope";
 import { HONEYPOT } from "./publish";
 import { ensureSiteTables, type Publication, type SiteAddress } from "./store";
+import { nomDuChamp, reponseDite } from "./champs";
 
 export const RETENTION_MS = 365 * 24 * 3600_000;
 const MAX_BODY = 16_000;
@@ -36,15 +37,6 @@ function sameSite(req: Request, hostname: string) {
   try { return new URL(src).hostname.toLowerCase() === hostname; } catch { return false; }
 }
 
-/** Les formulaires du site monté par SINA nomment leurs champs en clair (« Votre nom », « Ton téléphone ») : le Studio les range sous les noms qu'il lit partout. */
-function cle(label: string): string {
-  const l = label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^(votre|ton|ta|vos|tes|le|la)\s+/, "").trim();
-  if (/^(e-?mail|courriel|adresse e-?mail)$/.test(l)) return "email";
-  if (/^(numero de )?(telephone|portable|mobile)$|^numero$/.test(l)) return "phone";
-  if (/^(nom|nom complet|nom et prenom|prenom et nom)$/.test(l)) return "name";
-  if (/^prenom$/.test(l)) return "prenom";
-  return label;
-}
 /** Champs « contact[x] » du formulaire, bornés ; le reste (form_type, utf8…) est ignoré. Accents et ponctuation d'une étiquette compris. */
 export function contactFields(data: Record<string, unknown>): Record<string, string> | null {
   const out: Record<string, string> = {};
@@ -52,9 +44,10 @@ export function contactFields(data: Record<string, unknown>): Record<string, str
     const m = k.match(/^contact\[([^\[\]<>"\u0000-\u001f]{1,80})\]$/u);
     if (!m || typeof v !== "string" || k === HONEYPOT) continue;
     if (Object.keys(out).length >= MAX_FIELDS || v.length > MAX_VALUE) return null;
-    const nom = cle(m[1].trim());
+    // Les formulaires du site monté par SINA nomment leurs champs en clair (« Votre nom », « La ville ») : champs.ts les range.
+    const dit = nomDuChamp(m[1].trim()), nom = dit === "contact" ? (EMAIL.test(v.trim()) ? "email" : "phone") : dit;
     if (!nom) continue;
-    out[out[nom] ? m[1].trim() : nom] = v.trim();
+    out[out[nom] ? m[1].trim() : nom] = reponseDite(nom, v.trim());
   }
   return out;
 }

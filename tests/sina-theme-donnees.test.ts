@@ -19,6 +19,12 @@ describe("sections à tenue : les vraies données du client (sans IA, sans base)
     expect(D.hoursRows("Lun–Ven 9 h–18 h ; samedi 9 h–12 h")).toEqual([{ day: "Lun–Ven", text: "9 h–18 h" }, { day: "Samedi", text: "9 h–12 h" }]);
     expect(D.hoursRows("Du mardi au samedi, 9 h - 19 h\nFermé le dimanche")).toEqual([{ day: "Du mardi au samedi", text: "9 h - 19 h" }, { day: null, text: "Fermé le dimanche" }]);
     expect(D.zoneCities("Lyon, Villeurbanne et Bron")).toEqual(["Lyon", "Villeurbanne", "Bron"]);
+    // « et ses environs » dit autour : ce n'est pas une ville de plus (parcours d'un plombier, 22 décembre 2026).
+    expect(D.zoneCities("Lyon et ses environs")).toEqual(["Lyon et ses environs"]);
+    expect(D.zoneCities("Lyon, Villeurbanne et leurs environs")).toEqual(["Lyon", "Villeurbanne et leurs environs"]);
+    expect(D.zoneCities("Paris et la petite couronne")).toHaveLength(1);
+    expect(D.zoneCities("Annecy et Environville")).toEqual(["Annecy", "Environville"]);
+    expect([D.villeDe("Lyon et ses environs"), D.villeDe("Lyon, Villeurbanne et Bron"), D.villeDe("Nantes")]).toEqual(["Lyon", "Lyon", "Nantes"]);
     // Une phrase n'est pas une liste : elle reste entière.
     expect(D.zoneCities("Dans un rayon de trente kilomètres autour de Lyon, y compris les monts du Lyonnais et la plaine de l'Ain")).toHaveLength(1);
   });
@@ -85,7 +91,7 @@ describe("sections à tenue : les vraies données du client (sans IA, sans base)
     const out = D.withTenueCatalogue(withTenueProducts(html("tn-catalogue"), products), { products, families });
     expect(out).toContain('<div class="tn-filtres"><fieldset><legend>Famille</legend><label><input type="checkbox" data-tn-fam="Thés verts"><span>Thés verts</span></label><label><input type="checkbox" data-tn-fam="Rooibos"><span>Rooibos</span></label></fieldset><fieldset><legend>Disponibilité</legend><label><input type="checkbox" data-tn-stock><span>En stock seulement</span></label></fieldset></div>');
     expect(out).toContain('<div class="tn-choisis"><label class="tn-effacer">'); // aucun filtre d'exemple
-    expect(out).not.toMatch(/Le matin|Infusions|Verveine menthe/);
+    expect(out).not.toMatch(/Une première famille|Un premier usage|Nom du quatrième produit/);
     expect(out).toContain('<a class="tn-carte-p" href="#" onclick="return false" data-go="product" data-tn-fams="Thés verts" data-tn-prix="900"><div class="tn-ph" style="background-image:url(/api/files/a1)"></div><b>Sencha</b><span>9 €</span></a>');
     expect(out).toContain('<a class="tn-carte-p tn-epuise" href="#" onclick="return false" data-go="product-rooibos" data-tn-fams="Rooibos" data-tn-prix="750"><div class="tn-ph"></div><b>Rooibos</b><span>7,50 €</span><em>Épuisé</em></a>');
     // Ni famille ni rupture : rien à filtrer, le bouton « Filtrer » s'en va.
@@ -97,19 +103,20 @@ describe("sections à tenue : les vraies données du client (sans IA, sans base)
 
   it("familles : celles du catalogue (deux au moins), la photo d'un de leurs produits ; la ligne écrite pour une famille reste la sienne", () => {
     const families = [{ name: "Rooibos", to: "shop:Rooibos", image: "/api/files/r1", products: ["Rooibos vanille", "Rooibos nature"] }, { name: "Thés noirs", to: "shop:Thés noirs", image: null, products: ["Earl Grey"] }];
-    const out = D.withTenueFamilies(html("tn-rayons"), families);
+    // La ligne écrite par le rédacteur pour cette famille-là la suit, où qu'elle soit dans la liste.
+    const out = D.withTenueFamilies(html("tn-rayons").replace("Une deuxième famille", "Rooibos").replace("Pour qui, ou pour quel moment.", "Ronds, sans théine, pour le soir."), families);
     expect(out).toContain('<a href="#" onclick="return false" data-go="shop:Rooibos"><div class="tn-ph tn-cadre" style="background-image:url(/api/files/r1)"></div><b>Rooibos</b><span>Ronds, sans théine, pour le soir.</span></a>');
     expect(out).toContain('<a href="#" onclick="return false" data-go="shop:Thés noirs"><div class="tn-ph tn-cadre"></div><b>Thés noirs</b><span>Earl Grey</span></a>');
-    expect(out).not.toMatch(/Tisanes|photos\//);
+    expect(out).not.toMatch(/Une quatrième famille|photos\//);
     expect(D.withTenueFamilies(html("tn-rayons"), families.slice(0, 1))).toBe(html("tn-rayons")); // une seule famille : rien n'est inventé
   });
 
   it("comparatif : les vrais noms et les vrais prix ; une colonne en trop s'en va", () => {
     const out = D.withTenueComparison(html("tn-comparatif"), [{ title: "Sencha", image: null, price: "9 €", go: "product" }, { title: "Rooibos", image: null, price: null, go: "product-rooibos" }]);
     expect(out).toContain('<div class="tn-noms"><a href="#" onclick="return false" data-go="product">Sencha</a><a href="#" onclick="return false" data-go="product-rooibos">Rooibos</a></div>');
-    expect(out).toContain('<div class="tn-critere"><small>Son moment</small><p><span>L\'après-midi</span><span>Le soir</span></p></div>');
+    expect(out).toContain('<div class="tn-critere"><small>Fait pour</small><p><span>Un premier besoin vrai</span><span>Un autre besoin vrai</span></p></div>');
     expect(out).toContain('<div class="tn-critere"><small>Son prix</small><p><span>9 €</span><span><mark class="tn-manque">À compléter : prix</mark></span></p></div>');
-    expect(out).not.toContain("Verveine menthe");
+    expect(out).not.toContain("Nom du troisième produit");
   });
 
   it("réassurance : la livraison et les retours du client ; le paiement, qu'il n'a pas donné, reste à compléter", () => {
@@ -344,6 +351,6 @@ describe("mise en boutique : toutes les sections à tenue partent, avec de vraie
     expect(l).toMatch(/<li><b>La baguette de tradition<\/b><span>[^<]+<\/span><\/li>/);
     expect(l).not.toMatch(/Fournées/);
     // « Une phrase en très grand » : la phrase est le contenu ; seule la signature manquante part.
-    expect(liquidOf("tn-citation")).toMatch(/<h2>«&nbsp;Un thé ne se boit pas vite/);
+    expect(liquidOf("tn-citation")).toMatch(/<h2>«&nbsp;Une phrase vraie de la marque/);
   });
 });

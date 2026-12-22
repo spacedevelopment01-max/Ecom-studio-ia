@@ -45,29 +45,35 @@ const ELECTRICIEN: Site = {
   pages: [
     { key: "home", label: "Accueil", sections: [
       { id: "tn-ouverture-metier", construction: "appel", photos: [["be-coupe.jpg", "depannage"]], texts: [
-        ["Salon de coiffure · [À compléter : ville]", "Électricien · Lyon et alentours"], ["Le temps<br>de souffler.", "La lumière revient.<br>Le calme aussi."],
-        ["Une coupe pensée pour toi, un soin, un café. Tu ressors léger, sans avoir regardé l'heure.", "Une panne, un tableau qui saute, une pièce à éclairer : vous appelez, on vous dit quand on vient, et on repart quand tout fonctionne."],
+        ["Le métier, en trois mots · [À compléter : ville]", "Électricien · Lyon et alentours"], ["Le titre qui met en confiance,<br>en quelques mots.", "La lumière revient.<br>Le calme aussi."],
+        ["Ce qui est fait ici, pour qui, et ce qu'on y gagne, en une ou deux phrases.", "Une panne, un tableau qui saute, une pièce à éclairer : vous appelez, on vous dit quand on vient, et on repart quand tout fonctionne."],
         ['data-go="reservation">Prendre rendez-vous', 'data-go="devis">Demander un devis'],
       ] },
       { id: "tn-prestations", construction: "liste", photos: [["be-salon.jpg", "spots"]], texts: [
-        ["La carte du salon.", "Ce que nous faisons."], ["Chaque rendez-vous commence par un vrai échange, devant le miroir.", "Chaque chantier commence par une visite : on regarde, on mesure, on vous explique."],
+        ["Les prestations.", "Ce que nous faisons."], ["Comment commence un rendez-vous, en une phrase.", "Chaque chantier commence par une visite : on regarde, on mesure, on vous explique."],
         ['data-go="reservation">Prendre rendez-vous', 'data-go="devis">Demander un devis'],
       ] },
       { id: "tn-exemples-prix", construction: "colonnes", texts: [
+        ["Un premier cas réel, en quelques mots", "Tableau électrique remis aux normes"], ["Le point de départ, et ce qui a été fait.", "Appartement ancien : tableau remplacé, protections posées, circuits repérés."],
+        ["Un deuxième cas réel, bien différent", "Éclairage d'une cuisine ouverte"], ["Ce qui était demandé, et comment ça a été réglé.", "Spots encastrés, suspensions au-dessus de l'îlot, variateurs."],
+        ["Un troisième cas réel, plus important", "Borne de recharge à domicile"], ["Ce qui explique son prix, en une phrase.", "Borne murale dans le garage, ligne dédiée, mise en service."],
         ["[À compléter : prix]", "1 480 €"], ["[À compléter : ville et durée]", "Lyon 3e · deux jours"], ["[À compléter : prix]", "2 150 €"], ["[À compléter : ville et durée]", "Villeurbanne · trois jours"],
         ["[À compléter : prix]", "1 290 €"], ["[À compléter : ville et durée]", "Caluire · une demi-journée"],
       ] },
       { id: "tn-realisations", construction: "grille", photos: [["sv-cuisine.jpg", "cuisine"], ["sv-sdb.jpg", "sdb"], ["sv-exterieur.jpg", "exterieur"], ["sv-spots.jpg", "spots"]], texts: [
+        ["Ce que ces réalisations ont en commun, en une phrase.", "De la lumière posée chez des gens d'ici, pièce après pièce."],
+        ["Nom de la première réalisation", "Cuisine ouverte"], ["Ce qui a été fait, en une phrase précise.", "Suspensions au-dessus de l'îlot, spots encastrés, variateurs."], ["Nom de la deuxième réalisation", "Salle de bains"], ["Ce qui était demandé, et le résultat.", "Miroir rétroéclairé, éclairage de la douche."],
+        ["Nom de la troisième réalisation", "Allée du jardin"], ["Le détail dont on est fier.", "Bornes basses et appliques, allumage au crépuscule."], ["Nom de la quatrième réalisation", "Séjour"], ["Ce qui la rend différente des autres.", "Corniche lumineuse et spots orientables."],
         ["[À compléter : ville]", "Lyon 6e"], ["[À compléter : ville]", "Bron"], ["[À compléter : ville]", "Caluire"], ["[À compléter : ville]", "Villeurbanne"],
       ] },
-      { id: "tn-avant-apres", construction: "cote-a-cote", photos: [["sv-avant.jpg", "avant"], ["sv-apres.jpg", "apres"]], texts: [["[À compléter : ville et durée du chantier]", "Lyon 7e · quatre jours"]] },
-      { id: "tn-deroule", construction: "frise", texts: [["Écrit, ligne par ligne. Délai d'envoi : [À compléter]", "Écrit, ligne par ligne, sous trois jours."]] },
+      { id: "tn-avant-apres", construction: "cote-a-cote", photos: [["sv-avant.jpg", "avant"], ["sv-apres.jpg", "apres"]], texts: [["Nom de la première réalisation", "Séjour et cuisine ouverte"], ["Ce qui a été fait, en une phrase précise.", "Éclairage repensé, suspensions, bandeau lumineux au plafond."], ["[À compléter : ville et durée du chantier]", "Lyon 7e · quatre jours"]] },
+      { id: "tn-deroule", construction: "frise", texts: [["Ce qui est regardé avant de chiffrer, en une phrase.", "On regarde le tableau, on mesure, on comprend vos habitudes."], ["Écrit, ligne par ligne. Délai d'envoi : [À compléter]", "Écrit, ligne par ligne, sous trois jours."], ["Comment ça se passe, et ce qui est vérifié à la fin.", "On pose, on teste chaque circuit avec vous, on nettoie avant de partir."]] },
       { id: "tn-zone", construction: "villes", photos: [["im-quartier.jpg", "quartier"]] },
       { id: "tn-urgence" },
     ] },
     { key: "devis", label: "Demander un devis", sections: [
       { id: "tn-devis", construction: "etapes", texts: [
-        ["Parlez-nous<br>de vos murs.", "Parlez-nous<br>de votre installation."], ["Peinture intérieure", "Tableau électrique"], ["Peinture extérieure, façade", "Éclairage d'une pièce"], ["Enduits et plâtrerie", "Borne de recharge"], ["Papier peint", "Dépannage"],
+        ["Parlez-nous<br>de votre projet.", "Parlez-nous<br>de votre installation."], ["Nom de la première prestation", "Tableau électrique"], ["Nom de la deuxième prestation", "Éclairage d'une pièce"], ["Nom de la troisième prestation", "Borne de recharge"], ["Nom de la quatrième prestation", "Dépannage"],
         ["Le devis : [À compléter : gratuit ou payant, délai de réponse]", "Le devis est gratuit. Vous le recevez sous trois jours."],
       ] },
     ] },
@@ -103,49 +109,49 @@ const YOGA: Site = {
   },
   header: { id: "tn-entete", construction: "centre" },
   footer: { id: "tn-pied-complet", construction: "grand-nom", texts: [
-    ["Des thés en feuilles entières, pour les pauses qui comptent.", "Des essentiels de yoga aux couleurs douces."], ["Ton e-mail", "Votre e-mail"], ["Tous les mélanges", "Tous les produits"],
+    ["La promesse de la marque, en une phrase.", "Des essentiels de yoga aux couleurs douces."], ["Ton e-mail", "Votre e-mail"], ["Toute la boutique", "Tous les produits"],
     ["Paiement : [À compléter : moyens de paiement acceptés]", "Paiement par carte bancaire"],
   ] },
   extras: [{ id: "tn-annonce", texts: [["[À compléter : message du moment]", "Livraison offerte dès 60 € d'achat"]] }],
   pages: [
     { key: "home", label: "Accueil", sections: [
       { id: "tn-ouverture-carte", photos: [["hero.jpg", "accueil"]], texts: [
-        ["Pose ta tasse.<br>Le reste attendra.", "Déroulez le tapis.<br>Le reste attendra."], ["Des thés en feuilles entières, pour les pauses qui comptent.", "Quatre essentiels aux couleurs douces, pour une pratique qui vous ressemble."], ["Choisir mon mélange", "Voir les essentiels"],
+        ["Le titre qui donne envie,<br>en quelques mots.", "Déroulez le tapis.<br>Le reste attendra."], ["Ce que la marque propose, et pour quels moments.", "Quatre essentiels aux couleurs douces, pour une pratique qui vous ressemble."], ["Voir ce qu'on propose", "Voir les essentiels"],
       ] },
       { id: "tn-rayons", construction: "bandes" },
       { id: "tn-texte-photo", construction: "carte-a-cheval", photos: [["infusion.jpg", "espace"]], texts: [
-        ["Des feuilles entières.<br>Rien de broyé.", "Un coin à vous.<br>Même petit."],
-        ["Ouvre le sachet : tu vois des feuilles, pas de la poussière. Dans l'eau chaude, elles se déplient lentement. Regarde-les faire, la pause a déjà commencé.", "Un tapis déroulé près de la fenêtre, et la pièce change. Plus besoin d'attendre le bon moment ni la bonne salle : la séance commence là où vous êtes."],
+        ["Un fait fort et vrai,<br>en quelques mots.", "Un coin à vous.<br>Même petit."],
+        ["Ce qu'on voit, ce qu'on touche, ce que ça change : deux ou trois phrases vraies qui prolongent le titre.", "Un tapis déroulé près de la fenêtre, et la pièce change. Plus besoin d'attendre le bon moment ni la bonne salle : la séance commence là où vous êtes."],
       ] },
-      { id: "tn-produits", texts: [["Les mélanges.", "Les quatre essentiels."]] },
+      { id: "tn-produits", texts: [["À découvrir.", "Les quatre essentiels."]] },
       { id: "tn-engagements", construction: "deux-colonnes", texts: [
-        ["Ce qu'on te doit.", "Ce que nous vous devons."], ["Du thé, des fleurs, rien d'autre.", "Des matières agréables sous la main."], ["La liste tient sur une ligne.", "Du liège pour la brique, une surface douce pour le tapis."],
-        ["Aucun arôme ajouté.", "Des couleurs qui apaisent."], ["Ce que tu sens vient de la feuille.", "Rose poudré, prune, liège naturel."], ["Un sachet qui se referme.", "Des objets qui vont ensemble."], ["Le parfum reste dedans.", "Le tapis, la brique, la sangle, l'anneau."],
+        ["Ce qu'on te doit.", "Ce que nous vous devons."], ["Un premier engagement, tenu.", "Des matières agréables sous la main."], ["Ce qu'il veut dire, en une courte phrase.", "Du liège pour la brique, une surface douce pour le tapis."],
+        ["Un deuxième engagement, tenu aussi.", "Des couleurs qui apaisent."], ["Comment chacun peut le vérifier.", "Rose poudré, prune, liège naturel."], ["Un troisième engagement vrai.", "Des objets qui vont ensemble."], ["Ce que ça change pour toi, concrètement.", "Le tapis, la brique, la sangle, l'anneau."],
         ["[À compléter : qui répond]", "C'est une personne qui vous écrit."],
       ] },
-      { id: "tn-citation-photo", construction: "voile", photos: [["bureau.jpg", "piece"]], texts: [["La première gorgée, et le bruit s'arrête.", "La première respiration, et la journée ralentit."], ["[À compléter : qui le dit]", "L'équipe Souple"]] },
+      { id: "tn-citation-photo", construction: "voile", photos: [["bureau.jpg", "piece"]], texts: [["Une phrase courte, posée sur l'image.", "La première respiration, et la journée ralentit."], ["[À compléter : qui le dit]", "L'équipe Souple"]] },
       { id: "tn-garanties", construction: "bande", texts: [["[À compléter : moyens acceptés]", "Carte bancaire, paiement sécurisé."]] },
       { id: "tn-infolettre-photo", construction: "a-cote", photos: [["tasse.jpg", "tasse"]], texts: [
-        ["Un mélange de saison, une recette, une histoire de feuilles. Rien d'autre.", "Une séance à essayer, une couleur qui arrive, un conseil pour tenir la posture. Rien d'autre."], ["Ton e-mail", "Votre e-mail"], ["Tu te désinscris quand tu veux.", "Vous vous désinscrivez quand vous voulez."],
+        ["Les nouveautés, un conseil utile, les coulisses. Rien d'autre.", "Une séance à essayer, une couleur qui arrive, un conseil pour tenir la posture. Rien d'autre."], ["Ton e-mail", "Votre e-mail"], ["Tu te désinscris quand tu veux.", "Vous vous désinscrivez quand vous voulez."],
       ] },
     ] },
     { key: "shop", label: "La boutique", sections: [
       { id: "tn-catalogue", construction: "grille", texts: [
-        ["Tous les mélanges.", "Les essentiels."], ["Thés, rooibos, infusions : choisis selon le moment.", "Un tapis, une brique, une sangle, un anneau : de quoi pratiquer partout."],
-        ["Aucun mélange ne réunit tous ces choix. Enlève un filtre, ou repars de l'ensemble.", "Aucun produit ne réunit tous ces choix. Retirez un filtre, ou repartez de l'ensemble."], ["Voir tous les mélanges", "Voir tous les produits"],
+        ["Toute la boutique.", "Les essentiels."], ["Ce qu'on trouve ici, dit en une phrase.", "Un tapis, une brique, une sangle, un anneau : de quoi pratiquer partout."],
+        ["Aucun produit ne réunit tous ces choix. Enlève un filtre, ou repars de l'ensemble.", "Aucun produit ne réunit tous ces choix. Retirez un filtre, ou repartez de l'ensemble."], ["Voir toute la boutique", "Voir tous les produits"],
       ] },
     ] },
     { key: "product", label: "Fiche produit", sections: [
       { id: "tn-achat", texts: [
-        ["<small>Le thé</small>", "<small>Le tapis</small>"], ["<h1>Thé vert jasmin</h1>", "<h1>Tapis de yoga</h1>"],
-        ["Des feuilles fines et de vraies fleurs de jasmin, pour une tasse douce qui s'ouvre dès que l'eau chaude la touche.", "Une surface douce qui accroche juste ce qu'il faut, un rose poudré qui repose les yeux : il se déroule, et la séance commence."],
+        ["<small>Le genre du produit</small>", "<small>Le tapis</small>"], ["<h1>Nom du premier produit</h1>", "<h1>Tapis de yoga</h1>"],
+        ["Ce que c'est, et ce que ça change, en deux phrases qui le font ressentir.", "Une surface douce qui accroche juste ce qu'il faut, un rose poudré qui repose les yeux : il se déroule, et la séance commence."],
         // La pastille prend la vraie teinte du produit (variable « --teinte »), pas la couleur de la marque.
-        ['<i></i><span>Sachet de 100 g</span>', '<i style="--teinte:#C9A3AA"></i><span>Rose poudré</span>'],
+        ['<i></i><span>Le format choisi</span>', '<i style="--teinte:#C9A3AA"></i><span>Rose poudré</span>'],
       ] },
       { id: "tn-fiche-technique", construction: "tuiles", texts: [
-        ["Thé vert aux fleurs de jasmin", "Tapis de yoga antidérapant"], ["<span>Origine</span>", "<span>Couleur</span>"], ["[À compléter : région et pays]", "Rose poudré"], ["<span>Récolte</span>", "<span>Surface</span>"], ["[À compléter : saison]", "Douce, antidérapante"],
-        ["Dans le sachet", "Ses mesures"], ["<span>Poids net</span>", "<span>Longueur</span>"], ["[À compléter : poids]", "183 cm"], ["<span>Nombre de tasses</span>", "<span>Largeur</span>"], ["<b>[À compléter]</b>", "<b>61 cm</b>"], ["<span>Fermeture</span>", "<span>Épaisseur</span>"], ["Un sachet qui se referme", "6 mm"],
-        ["À la maison", "Au quotidien"], ["<span>Conservation</span>", "<span>Entretien</span>"], ["À l'abri de la lumière", "Une éponge humide, puis à l'air"], ["<span>À boire avant</span>", "<span>Rangement</span>"], ["[À compléter : date]", "Roulé, avec sa sangle"],
+        ["Le produit, dit en quelques mots", "Tapis de yoga antidérapant"], ["<span>Origine</span>", "<span>Couleur</span>"], ["[À compléter : région et pays]", "Rose poudré"], ["<span>Fabrication</span>", "<span>Surface</span>"], ["[À compléter : lieu et méthode]", "Douce, antidérapante"],
+        ["Son format", "Ses mesures"], ["<span>Poids net</span>", "<span>Longueur</span>"], ["[À compléter : poids]", "183 cm"], ["<span>Contenance</span>", "<span>Largeur</span>"], ["<b>[À compléter]</b>", "<b>61 cm</b>"], ["<span>Emballage</span>", "<span>Épaisseur</span>"], ["[À compléter : matière et fermeture]", "6 mm"],
+        ["À la maison", "Au quotidien"], ["<span>Entretien ou conservation</span>", "<span>Entretien</span>"], ["[À compléter : ce qu'il faut faire]", "Une éponge humide, puis à l'air"], ["<span>Durée de vie</span>", "<span>Rangement</span>"], ["[À compléter : durée]", "Roulé, avec sa sangle"],
       ] },
       { id: "tn-colis", construction: "liste", photos: [["sachet-bois.jpg", "roule"], ["infuseur.jpg", "sangle"], ["rooibos.jpg", "colis"]], texts: [
         ["Tout ce que tu reçois, pièce par pièce.", "Tout ce que vous recevez, pièce par pièce."], ["Le produit", "Le tapis, roulé"], ["Ce que c'est, en une phrase qui donne envie.", "Roulé serré, prêt à être déroulé."],
@@ -153,22 +159,22 @@ const YOGA: Site = {
         ["Une pièce de plus", "La brique en liège"], ["[À compléter : prix]", "19 €"], ["Le paquet cadeau", "L'anneau Pilates"], ["[À compléter : prix]", "29 €"],
       ] },
       { id: "tn-pour-qui", construction: "panneaux", texts: [
-        ["Fait pour toi si…", "Fait pour vous si…"], ["Tu cherches une vraie pause dans l'après-midi.", "Vous pratiquez chez vous, deux ou trois fois par semaine."], ["Tu aimes les parfums de fleurs, tout en douceur.", "Vous aimez un appui souple sous les genoux."], ["Tu bois ton thé sans sucre.", "Vous voulez un tapis qui reste beau, déroulé dans le salon."],
-        ["Pas fait pour toi si…", "Pas fait pour vous si…"], ["Tu veux un thé corsé, qui réveille.", "Vous cherchez un tapis de voyage, très fin et très léger."], ["Tu n'aimes pas les notes fleuries.", "Vous pratiquez un yoga très dynamique, en salle chauffée."],
+        ["Fait pour toi si…", "Fait pour vous si…"], ["Une situation où ce choix tombe juste.", "Vous pratiquez chez vous, deux ou trois fois par semaine."], ["Une habitude ou un goût de ton client.", "Vous aimez un appui souple sous les genoux."], ["Ce qu'il attend vraiment, avec ses mots.", "Vous voulez un tapis qui reste beau, déroulé dans le salon."],
+        ["Pas fait pour toi si…", "Pas fait pour vous si…"], ["Un besoin auquel ce choix ne répond pas.", "Vous cherchez un tapis de voyage, très fin et très léger."], ["Un goût auquel il ne convient pas.", "Vous pratiquez un yoga très dynamique, en salle chauffée."],
       ] },
-      { id: "tn-avis", construction: "liste", texts: [["Ils l'ont goûté.", "Ils l'ont déroulé."]] },
+      { id: "tn-avis", construction: "liste", texts: [["Ils l'ont choisi.", "Ils l'ont déroulé."]] },
     ] },
-    { key: "journal", label: "Le journal", sections: [{ id: "tn-journal", construction: "cartes", texts: [["Des recettes, des gestes, des histoires de feuilles.", "Des séances, des gestes, de quoi pratiquer un peu mieux."]] }] },
+    { key: "journal", label: "Le journal", sections: [{ id: "tn-journal", construction: "cartes", texts: [["Ce qu'on lit ici, dit en une phrase.", "Des séances, des gestes, de quoi pratiquer un peu mieux."]] }] },
     { key: "article", label: "Article", sections: [{ id: "tn-article" }] },
     { key: "about", label: "Notre histoire", sections: [
       { id: "tn-manifeste", texts: [
-        ["On ne vend pas du thé.<br>On vend une pause.", "On ne vend pas un tapis.<br>On vend un moment à soi."],
-        ["Un moment où personne ne te demande rien. L'eau chauffe, les feuilles s'ouvrent, la tasse tient chaud aux mains.", "Un moment où personne ne vous demande rien. Le tapis se déroule, le souffle ralentit, les épaules redescendent."],
-        ["On a monté Souple pour ça. Pas pour remplir un placard de boîtes : pour que la pause existe encore, quelque part dans la journée.", "Nous avons créé Souple pour cela. Pas pour remplir un placard d'accessoires : pour que ce moment existe encore, quelque part dans la journée."],
-        ["Alors on fait simple. De belles feuilles, de vraies fleurs, et le temps qu'il faut.", "Alors nous faisons simple. Quatre objets, de belles matières, et le temps qu'il faut."], ["[À compléter : signature]", "L'équipe Souple"],
+        ["Ce que la marque défend,<br>en une phrase.", "On ne vend pas un tapis.<br>On vend un moment à soi."],
+        ["Ce que la marque a vu autour d'elle, et qui l'a décidée à commencer.", "Un moment où personne ne vous demande rien. Le tapis se déroule, le souffle ralentit, les épaules redescendent."],
+        ["Ce qu'elle a choisi de faire autrement, et pour qui.", "Nous avons créé Souple pour cela. Pas pour remplir un placard d'accessoires : pour que ce moment existe encore, quelque part dans la journée."],
+        ["Ce qu'elle promet, sans rien exagérer.", "Alors nous faisons simple. Quatre objets, de belles matières, et le temps qu'il faut."], ["[À compléter : signature]", "L'équipe Souple"],
       ] },
       { id: "tn-mosaique", construction: "une-grande", photos: [["tasse-fruits.jpg", "amb1"], ["trois-bols.jpg", "amb3"], ["fenetre.jpg", "amb4"], ["infuseur.jpg", "amb5"]], texts: [
-        ["Dans la tasse.", "Chez vous."], ["L'été, glacé", "Le matin, au calme"], ["À la fenêtre", "Près de la fenêtre"], ["Une cuillère par tasse", "Tout est là"],
+        ["En images.", "Chez vous."], ["Un premier moment vrai", "Le matin, au calme"], ["Un deuxième moment vrai", "Le dimanche, sans bruit"], ["Un détail vu de près", "Près de la fenêtre"], ["Un geste de tous les jours", "Tout est là"],
       ] },
     ] },
     { key: "aide", label: "Aide", sections: [
@@ -278,7 +284,7 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
     expect(m.html).not.toContain("<option>Borne de recharge</option>");
     // Aucun mot de l'exemple (salon, thé, peintre), aucune photo d'exemple, rien à compléter.
     const pages = m.html.slice(m.html.indexOf('<div class="tb-wrap'), m.html.indexOf("<template"));
-    expect(pages).not.toMatch(/salon|coiffage|Brindi|jasmin|vos murs|Peinture/i);
+    expect(pages).not.toMatch(/salon|coiffage|Brindi|jasmin|vos murs|Peinture|en quelques mots|en une phrase|Nom d(?:u|e la) (?:premi|deuxi|troisi)/i);
     expect(pages).not.toMatch(/photos\/[\w-]+\.jpg/);
     expect(pages).not.toMatch(/À compléter/);
     // Le menu calculé : les pages qui existent, rien d'autre.
@@ -288,7 +294,7 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
     expect(x.problems.filter((q) => q.level === "bloquant").map((q) => q.text)).toEqual([]);
     expect(validateSpec(x.spec)).toEqual([]);
     const all = Object.values(x.spec.customSections).map((c) => c.liquid).join("\n");
-    expect(all).toMatch(/\{%- form 'contact' -%\}[^]*name="contact\[Les travaux\]"[^]*name="contact\[La ville du chantier\]"/);
+    expect(all).toMatch(/\{%- form 'contact' -%\}[^]*name="contact\[La prestation\]"[^]*name="contact\[La ville\]"/);
     expect(all).toContain('href="tel:0465710012"');
     await shoot("electricien", m.html, ELECTRICIEN.pages.map((pg) => pg.key));
   }, 600_000);
@@ -316,7 +322,7 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
     expect(pages).toContain("<h1>Dix minutes au réveil</h1>");
     expect(pages).toContain('<ul data-tn-avis></ul><div class="tn-premier">');
     // Aucun mot de la maison de thé, aucune photo d'exemple, rien à compléter.
-    expect(pages).not.toMatch(/Brindi|jasmin|rooibos|mélange|sachet|infus|\bthé\b|\btasse\b/i);
+    expect(pages).not.toMatch(/Brindi|jasmin|rooibos|mélange|sachet|infus|\bthé\b|\btasse\b|en quelques mots|en une phrase|Nom d(?:u|e la) (?:premi|deuxi|troisi)/i);
     expect(pages).not.toMatch(/photos\/[\w-]+\.jpg/);
     expect(pages).not.toMatch(/À compléter/);
     // Mise en boutique : aucun refus ; la page boutique, le journal et l'article lisent la boutique.

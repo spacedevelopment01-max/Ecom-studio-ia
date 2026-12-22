@@ -19,6 +19,8 @@ const ou = (s: string | null | undefined, quoi: string) => (v(s) ? esc(v(s)) : `
 /** Une société a un capital à écrire ; un entrepreneur individuel est son propre directeur de la publication. */
 const individuel = (forme: string) => /individuel|\bei\b|micro|auto-?entrepreneur/i.test(forme);
 const aCapital = (forme: string) => /\b(sarl|eurl|sas|sasu|sa|snc|sca|scs|selarl|selas)\b/i.test(forme.replace(/\./g, ""));
+/** La seule mention que le client ne peut pas donner : l'hébergeur de son site, c'est le Studio (Administration › Votre entreprise). */
+export const HEBERGEUR_DU_STUDIO = "hébergeur du site, le Studio s'en charge";
 export const sirenDe = (siret?: string | null) => { const n = v(siret).replace(/\D/g, ""); return n.length >= 9 ? n.slice(0, 9).replace(/(\d{3})(?=\d)/g, "$1 ") : ""; };
 
 export function mentionsLegales(c: ContexteLegal): string[] {
@@ -30,7 +32,7 @@ export function mentionsLegales(c: ContexteLegal): string[] {
     `Courriel : ${ou(c.email, "courriel de l'entreprise")}. Téléphone : ${ou(c.phone, "téléphone de l'entreprise")}.`,
     `Immatriculation : ${v(c.registre) ? `${esc(v(c.registre))}, ` : ""}SIREN ${siren || "[À compléter : numéro SIRET]"}.${v(c.tva) ? ` N° de TVA : ${esc(v(c.tva))}.` : ""}`,
     `Directeur de la publication : ${v(c.directeur) ? esc(v(c.directeur)) : ei ? ou(c.legalName, "nom et prénom") : "[À compléter : directeur de la publication]"}.`,
-    `Hébergeur : ${ou(c.hebergeur, c.services ? "hébergeur du site, le Studio s'en charge" : "hébergeur du site, son adresse et son téléphone")}.`,
+    `Hébergeur : ${ou(c.hebergeur, c.services ? HEBERGEUR_DU_STUDIO : "hébergeur du site, son adresse et son téléphone")}.`,
     `Médiateur de la consommation : ${ou(c.mediateur, "médiateur de la consommation, son adresse et son site")}.`,
     ...(v(c.identifiantUnique) ? [`Identifiant unique : ${esc(v(c.identifiantUnique))}.`] : []),
   ];
@@ -83,6 +85,9 @@ export const cookies = (): string[] => ["Les cookies nécessaires font fonctionn
 
 const TITRES: [RegExp, "mentions" | "vente" | "donnees" | "retours" | "cookies"][] = [[/mentions/i, "mentions"], [/confidentialit|données|privacy/i, "donnees"], [/retour|rembours|rétractation|refund/i, "retours"], [/cookie/i, "cookies"], [/conditions|cgv|cgu|terms/i, "vente"]];
 const sorte = (titre: string) => TITRES.find(([r]) => r.test(titre))?.[1] ?? null;
+/** Le titre d'un volet légal se lit au premier regard : celui-ci revient quand le rédacteur en a mis un autre (le volet se reconnaît à ce qu'il attend). */
+const TITRE_CLAIR = { mentions: "Mentions légales", vente: "Conditions générales de vente", donnees: "Confidentialité", retours: "Retours et remboursements", cookies: "Cookies" } as const;
+const attendu = (corps: string) => { const m = /\[À compléter\s*:\s*([^\]<]+)\]|tn-manque">À compléter\s*:\s*([^<]+)</.exec(corps); return m ? (/raison sociale|immatriculation/i.test(m[1] ?? m[2]) ? "mentions" as const : sorte(m[1] ?? m[2])) : null; };
 /** Le texte final d'une partie légale : ce qui n'est pas rédigé est écrit par le code, ce qui l'est reçoit seulement ce qui manque. */
 export function partieLegale(titre: string, ecrit: string, c: ContexteLegal): string[] | null {
   const vide = !ecrit.replace(/<[^>]+>/g, "").trim() || /\[(?:À compléter|To complete)|tn-manque/.test(ecrit), s = sorte(titre);
@@ -99,8 +104,9 @@ export function avecTextesLegauxCt(html: string, c: ContexteLegal): string {
   if (!/class="tn tn-legal/.test(html)) return html;
   const vues = new Set<string>();
   const out = html.replace(/(<details[^>]*><summary>)([\s\S]*?)(<\/summary>)([\s\S]*?)(<\/details>)/g, (m, a: string, titre: string, b: string, corps: string, z: string) => {
-    const nu = titre.replace(/<[^>]+>/g, ""), s = sorte(nu); if (s) vues.add(s);
-    const dedans = /^\s*<p>([\s\S]*)<\/p>\s*$/.exec(corps)?.[1] ?? corps, p = partieLegale(nu, dedans, c);
+    const dedans = /^\s*<p>([\s\S]*)<\/p>\s*$/.exec(corps)?.[1] ?? corps, dit = sorte(titre.replace(/<[^>]+>/g, "")), s = dit ?? attendu(dedans); if (s) vues.add(s);
+    if (s && !dit) titre = TITRE_CLAIR[s];
+    const p = partieLegale(titre.replace(/<[^>]+>/g, ""), dedans, c);
     // Un métier de services ne reprend pas de colis : un volet « Retours » que le client n'a pas écrit s'en va.
     if (s === "retours" && c.services && p?.some((x) => x.includes("[À compléter"))) return "";
     return p ? `${a}${titre}${b}${p.map((x) => (/^\s*<(p|ul|ol|div)\b/.test(x) ? x : `<p>${x}</p>`)).join("")}${z}` : m;

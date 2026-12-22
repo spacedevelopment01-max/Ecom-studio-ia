@@ -17,7 +17,7 @@
  */
 import { z } from "zod";
 import type { LibSection, Trait } from "./library";
-import { TENUE_TAG, VOLET, ph, sec, type Construction, type TenueSection } from "./tenue-base";
+import { TENUE_TAG, VOLET, ici, ph, sec, type Construction, type TenueSection } from "./tenue-base";
 import { PRODUIT_SECTIONS } from "./tenue-produit";
 import { SERVICES_SECTIONS } from "./tenue-services";
 import { RECIT_SECTIONS } from "./tenue-recit";
@@ -248,7 +248,7 @@ const SOCLE_SECTIONS: TenueSection[] = [
     does: "Le premier écran de l'accueil : une grande photo, un titre, une phrase et un seul bouton. Sept constructions selon la photo et le tempérament de la marque.",
     constructions: [{ key: "dans-la-photo", label: "photo pleine, le titre posé dans la partie calme du HAUT de la photo, le texte et le bouton dessous (la photo garde son sujet en bas)" }, { key: "titre-puis-cadre", label: "le grand titre d'abord, puis la photo dans le cadre de la marque, le bouton à cheval sur la photo" }, { key: "titre-geant", label: "une petite étiquette, un titre très grand, puis la photo sur toute la largeur, le bouton à cheval sur la photo" }, { key: "titre-centre", label: "photo pleine sur tout l'écran, le titre fin, la phrase et le bouton centrés au milieu de la photo, sur un voile léger" }, { key: "titre-en-bas", label: "photo pleine sur tout l'écran, le titre, la phrase et le bouton en bas à gauche, sur un voile sombre qui monte du bas ; beaucoup d'air" }, { key: "titre-massif", label: "photo pleine sur tout l'écran, un titre énorme de deux ou trois mots sur toute la largeur en bas, le bouton à droite sur grand écran" }, { key: "bandeau", label: "photo pleine sur tout l'écran, une bande pleine et sombre posée sur le bas de la photo, avec le titre, la phrase et le bouton dedans" }],
     trait: { fond: "photo", densite: "aérée", photos: 1, hauteur: 710 },
-    html: `<section class="tn tn-ouverture"><div class="tn-ph" ${ph("hero.jpg")}></div><div class="tn-in"><span class="tn-etq">Thés et infusions bio</span><small>Le thé vert au jasmin</small><h1>Pose ton écran.<br>Respire.</h1></div><div class="tn-bas"><p>Quelques minutes, une tasse chaude, plus rien d'autre. Le reste de la journée attendra.</p><a class="tn-bt" href="#" onclick="return false">Choisir mon mélange</a></div></section>`,
+    html: `<section class="tn tn-ouverture"><div class="tn-ph" ${ph("hero.jpg")}></div><div class="tn-in"><span class="tn-etq">${ici("Ce que la marque propose")}</span><small>${ici("Le produit ou la prestation en vedette")}</small><h1>${ici("Le titre qui donne envie,<br>en quelques mots.")}</h1></div><div class="tn-bas"><p>${ici("Ce que le visiteur vient chercher ici, dit simplement, en une ou deux phrases courtes.")}</p><a class="tn-bt" href="#" onclick="return false">Voir ce qu'on propose</a></div></section>`,
   }),
   sec({
     id: "tn-bande", title: "Bande de photo", kind: "Respiration · toutes les pages", role: "mise en avant",
@@ -262,32 +262,32 @@ const SOCLE_SECTIONS: TenueSection[] = [
     does: "Trois photos de détail dans le cadre de la marque, chacune avec une ligne. Sans titre ni légende, elle sert de bande de trois photos sous une ouverture.",
     constructions: [{ key: "avec-titre", label: "un titre court, trois photos, une ligne sous chacune" }, { key: "sans-titre", label: "trois photos seules, en bande" }],
     trait: { fond: "clair", densite: "moyenne", photos: 3, hauteur: 280 },
-    html: `<section class="tn tn-de-pres"><h2>De près.</h2><div class="tn-trois"><figure><div class="tn-ph" ${ph("seches.jpg")}></div><figcaption>Des feuilles entières, roulées à la main.</figcaption></figure><figure><div class="tn-ph" ${ph("jasmin.jpg")}></div><figcaption>De vraies fleurs de jasmin.</figcaption></figure><figure><div class="tn-ph" ${ph("infuseur.jpg")}></div><figcaption>Une cuillère par tasse.</figcaption></figure></div></section>`,
+    html: `<section class="tn tn-de-pres"><h2>De près.</h2><div class="tn-trois"><figure><div class="tn-ph" ${ph("seches.jpg")}></div><figcaption>${ici("Un premier détail, en quelques mots.")}</figcaption></figure><figure><div class="tn-ph" ${ph("jasmin.jpg")}></div><figcaption>${ici("Un deuxième détail, vu de tout près.")}</figcaption></figure><figure><div class="tn-ph" ${ph("infuseur.jpg")}></div><figcaption>${ici("Une matière, un geste, une finition.")}</figcaption></figure></div></section>`,
   }),
   sec({
     id: "tn-achat", title: "Bloc d'achat à la tenue de la marque", kind: "Achat · fiche produit", role: "produit vedette",
     does: "Le haut de la fiche produit : les vraies photos du produit (la grande et ses vignettes), son nom, son vrai prix, une phrase, le bouton d'achat, la livraison et les retours du client. Ce qui manque au dossier s'écrit « [À compléter] », jamais inventé. Une barre d'achat reste en bas de l'écran si le client la coche.",
     trait: { fond: "clair", densite: "moyenne", photos: 1, hauteur: 900 },
-    html: `<section class="tn tn-achat" data-tn-achat><div class="tn-galerie"><div class="tn-grande tn-ph" ${ph("sachet.jpg")}></div><div class="tn-vignettes"><i class="tn-ph" ${ph("sachet.jpg")}></i></div></div><small>Le thé</small><h1>Thé vert jasmin</h1><div class="tn-prix">Prix : [À compléter]</div><p>Des feuilles fines et de vraies fleurs de jasmin, pour une tasse douce qui s'ouvre dès que l'eau chaude la touche.</p><div class="tn-option"><i></i><span>Sachet de 100 g</span></div><a class="tn-bt" href="#" onclick="return false" data-pogo>Ajouter au panier</a><ul class="tn-reperes"><li>Livraison : [À compléter]</li><li>Retours : [À compléter]</li></ul><div class="tn-barre"><b>Thé vert jasmin</b><a class="tn-bt" href="#" onclick="return false" data-pogo>Ajouter au panier</a></div></section>`,
+    html: `<section class="tn tn-achat" data-tn-achat><div class="tn-galerie"><div class="tn-grande tn-ph" ${ph("sachet.jpg")}></div><div class="tn-vignettes"><i class="tn-ph" ${ph("sachet.jpg")}></i></div></div><small>${ici("Le genre du produit")}</small><h1>${ici("Nom du premier produit")}</h1><div class="tn-prix">Prix : [À compléter]</div><p>${ici("Ce que c'est, et ce que ça change, en deux phrases qui le font ressentir.")}</p><div class="tn-option"><i></i><span>${ici("Le format choisi")}</span></div><a class="tn-bt" href="#" onclick="return false" data-pogo>Ajouter au panier</a><ul class="tn-reperes"><li>Livraison : [À compléter]</li><li>Retours : [À compléter]</li></ul><div class="tn-barre"><b>${ici("Nom du premier produit")}</b><a class="tn-bt" href="#" onclick="return false" data-pogo>Ajouter au panier</a></div></section>`,
   }),
   sec({
     id: "tn-description", title: "Description en volets", kind: "Description · fiche produit", role: "produit",
     does: "La description racontée du produit, en volets qui s'ouvrent l'un sous l'autre, juste sous le bloc d'achat. Le premier est ouvert.",
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 260 },
-    html: `<section class="tn tn-volets" data-tn-c="sans-titre"><h2>En détail.</h2><div class="tn-liste">${VOLET("Son rôle", "La pause de l'après-midi, quand on veut ralentir sans s'endormir.", true)}${VOLET("Ce qu'il y a dedans", "Du thé vert, des fleurs de jasmin. Rien d'autre.")}${VOLET("Comment le préparer", "[À compléter : quantité, température, durée]")}</div></section>`,
+    html: `<section class="tn tn-volets" data-tn-c="sans-titre"><h2>En détail.</h2><div class="tn-liste">${VOLET("Son rôle", ici("À quel moment il sert, et ce qu'il change."), true)}${VOLET("Ce qu'il y a dedans", ici("Ce qui le compose, dit clairement."))}${VOLET("Comment s'en servir", "[À compléter : ses gestes, dans l'ordre]")}</div></section>`,
   }),
   sec({
     id: "tn-emotion", title: "Grande photo et sa phrase", kind: "Émotion · toutes les pages", role: "mise en avant",
     does: "Une grande photo de scène sur toute la largeur, avec une seule phrase posée sur sa partie calme du haut. Le moment d'émotion de la page.",
     constructions: [{ key: "phrase-sur-photo", label: "la phrase posée sur le haut de la photo, en clair sur un voile sombre" }, { key: "phrase-dessous", label: "la photo seule d'abord, puis la phrase en très grand dessous, sur le fond de la page" }],
     trait: { fond: "photo", densite: "aérée", photos: 1, hauteur: 514 },
-    html: `<section class="tn tn-emotion"><div class="tn-ph" ${ph("fenetre.jpg")}></div><h2>La journée s'arrête<br>à la première gorgée.</h2></section>`,
+    html: `<section class="tn tn-emotion"><div class="tn-ph" ${ph("fenetre.jpg")}></div><h2>${ici("Une phrase courte<br>qui fait ressentir le moment.")}</h2></section>`,
   }),
   sec({
     id: "tn-places", title: "En situation", kind: "Scènes · fiche produit et accueil", role: "contenu",
     does: "Un titre, une ligne, puis une file de photos de scène dans le cadre de la marque, chacune nommée : où le produit se pose, quand il sert.",
     trait: { fond: "clair", densite: "moyenne", photos: 2, hauteur: 440 },
-    html: `<section class="tn tn-places"><h2>Quand le boire.</h2><p>Trois moments où il fait la différence.</p><div class="tn-file"><figure><div class="tn-ph" ${ph("nl-tasse.jpg")}></div><figcaption>Au réveil</figcaption></figure><figure><div class="tn-ph" ${ph("film-affiche.jpg")}></div><figcaption>Après le déjeuner</figcaption></figure></div></section>`,
+    html: `<section class="tn tn-places"><h2>Là où il trouve sa place.</h2><p>Les moments où il fait la différence.</p><div class="tn-file"><figure><div class="tn-ph" ${ph("nl-tasse.jpg")}></div><figcaption>${ici("Un premier moment vrai")}</figcaption></figure><figure><div class="tn-ph" ${ph("film-affiche.jpg")}></div><figcaption>${ici("Un deuxième moment vrai")}</figcaption></figure></div></section>`,
   }),
   sec({
     id: "tn-mesures", title: "Mesures en schéma", kind: "Mesures · fiche produit", role: "produit",
@@ -301,54 +301,54 @@ const SOCLE_SECTIONS: TenueSection[] = [
     does: "Les vraies questions avant l'achat, en volets, sous un titre court. Une réponse que le dossier ne donne pas s'écrit « [À compléter] ».",
     constructions: [{ key: "filets", label: "le titre, puis les questions l'une sous l'autre, séparées par des filets" }, { key: "deux-colonnes", label: "des questions numérotées ; sur grand écran, le titre reste à gauche et les questions sont à droite" }, { key: "cartes", label: "une carte de couleur douce par question, le titre centré au-dessus" }],
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 330 },
-    html: `<section class="tn tn-volets"><h2>Avant de choisir.</h2><div class="tn-liste">${VOLET("Combien de tasses dans un sachet ?", "[À compléter : nombre de tasses]", true)}${VOLET("Et s'il ne me plaît pas ?", "[À compléter : retours]")}${VOLET("Comment le conserver ?", "À l'abri de la lumière, dans son sachet refermé.")}</div></section>`,
+    html: `<section class="tn tn-volets"><h2>Avant de choisir.</h2><div class="tn-liste">${VOLET(ici("La question que tes clients posent le plus ?"), "[À compléter : ta réponse]", true)}${VOLET("Et si je change d'avis ?", "[À compléter : ce qui est prévu]")}${VOLET(ici("La question qui fait hésiter avant de choisir ?"), "[À compléter : ta réponse]")}</div></section>`,
   }),
   sec({
     id: "tn-final", title: "Appel final", kind: "Appel à agir · fin de page", role: "conversion",
     does: "Une bande sombre en fin de page : une dernière phrase et le bouton d'achat. La page ne finit jamais sans un moyen d'agir.",
     constructions: [{ key: "sombre-centre", label: "une bande sombre, la phrase et le bouton centrés" }, { key: "encadre", label: "un encadré clair bordé d'un double filet, la phrase et le bouton centrés dedans" }, { key: "gauche-droite", label: "une bande sombre, la phrase en très grand à gauche, le bouton à droite sur grand écran (dessous sur téléphone)" }],
     trait: { fond: "sombre", densite: "aérée", photos: 0, hauteur: 250 },
-    html: `<section class="tn tn-final tn-sombre"><h2>Cinq minutes.<br>Rien que pour toi.</h2><a class="tn-bt" href="#" onclick="return false">Choisir mon mélange</a></section>`,
+    html: `<section class="tn tn-final tn-sombre"><h2>${ici("La dernière phrase,<br>celle qui décide.")}</h2><a class="tn-bt" href="#" onclick="return false">Voir ce qu'on propose</a></section>`,
   }),
   sec({
     id: "tn-404", title: "Page introuvable à la tenue de la marque", kind: "Page · erreur", role: "404",
     does: "Un mot dans le ton de la marque, une photo dans son cadre, et trois façons de repartir : chercher, revenir à l'accueil, deux liens.",
     trait: { fond: "clair", densite: "aérée", photos: 1, hauteur: 720 },
-    html: `<section class="tn tn-404"><div class="tn-ph" ${ph("bol.jpg")}></div><small>Page introuvable</small><h1>Cette page<br>a trop infusé.</h1><p>Elle n'existe plus, ou son adresse a changé. Le thé, lui, t'attend toujours.</p><div class="tn-champ"><span>Chercher sur le site</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg></div><a class="tn-bt" href="#" onclick="return false">Retour à l'accueil</a><div class="tn-liens"><a href="#" onclick="return false">Boutique</a><a href="#" onclick="return false">Contact</a></div></section>`,
+    html: `<section class="tn tn-404"><div class="tn-ph" ${ph("bol.jpg")}></div><small>Page introuvable</small><h1>Cette page<br>n'est plus là.</h1><p>Elle a été retirée, ou son adresse a changé. Tout le reste t'attend.</p><div class="tn-champ"><span>Chercher sur le site</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="1.8"/></svg></div><a class="tn-bt" href="#" onclick="return false">Retour à l'accueil</a><div class="tn-liens"><a href="#" onclick="return false">Boutique</a><a href="#" onclick="return false">Contact</a></div></section>`,
   }),
   sec({
     id: "tn-contact", title: "Contact à la tenue de la marque", kind: "Page · contact", role: "contact",
     does: "Un grand titre, une phrase, le formulaire (nom, e-mail, message) et les coordonnées du client dans le cadre de la marque. Les coordonnées viennent du projet ; ce qui manque s'écrit « [À compléter] ».",
     constructions: [{ key: "formulaire-puis-carte", label: "le titre, le formulaire, puis les coordonnées dans une carte de couleur douce en bas" }, { key: "coordonnees-en-grand", label: "les coordonnées en grandes lettres entre deux filets, juste sous le titre, le formulaire ensuite" }, { key: "deux-colonnes", label: "le formulaire dans une carte de couleur douce ; sur grand écran, le titre et les coordonnées à gauche, la carte à droite" }],
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 730 },
-    html: `<section class="tn tn-contact"><h1>Écris-nous.</h1><p>Une question sur un mélange, une commande en cours : nous lisons tout.<br>Réponse sous [À compléter : délai]</p><form onsubmit="return false"><label>Ton nom</label><label>Ton e-mail</label><label class="tn-haut">Ton message</label><a class="tn-bt" href="#" onclick="return false">Envoyer</a></form><div class="tn-infos"><b>Nous joindre</b>E-mail : [À compléter : e-mail]<br>Horaires : [À compléter]</div></section>`,
+    html: `<section class="tn tn-contact"><h1>Écris-nous.</h1><p>Une question, une demande en cours : nous lisons tout.<br>Réponse sous [À compléter : délai]</p><form onsubmit="return false"><label>Ton nom</label><label>Ton e-mail</label><label class="tn-haut">Ton message</label><a class="tn-bt" href="#" onclick="return false">Envoyer</a></form><div class="tn-infos"><b>Nous joindre</b>E-mail : [À compléter : e-mail]<br>Horaires : [À compléter]</div></section>`,
   }),
   sec({
     id: "tn-atouts", title: "Trois atouts vrais", kind: "Atouts · accueil et fiche produit", role: "confiance",
     does: "Trois faits vrais et courts sur le produit ou le métier, l'un sous l'autre, chacun avec une ligne. Jamais un chiffre ni une promesse que le dossier ne donne pas.",
     constructions: [{ key: "lignes", label: "trois lignes l'une sous l'autre, séparées par des filets" }, { key: "numeros", label: "un grand numéro devant chaque fait ; trois colonnes sur grand écran" }, { key: "cartes", label: "une carte de couleur douce par fait, côte à côte sur grand écran" }],
     trait: { fond: "clair", densite: "moyenne", photos: 0, hauteur: 300 },
-    html: `<section class="tn tn-atouts"><ul><li><b>Tout est bio</b><span>Du thé, des fleurs, rien d'autre.</span></li><li><b>Assemblé à la main</b><span>Par petites quantités, à la commande.</span></li><li><b>En vrac</b><span>Dans un sachet qui se referme.</span></li></ul></section>`,
+    html: `<section class="tn tn-atouts"><ul><li><b>${ici("Un premier atout vrai")}</b><span>${ici("Ce qu'il change, en une courte phrase.")}</span></li><li><b>${ici("Un deuxième atout vrai")}</b><span>${ici("Un fait que tout le monde peut vérifier.")}</span></li><li><b>${ici("Un troisième atout vrai")}</b><span>${ici("La précision qui rassure.")}</span></li></ul></section>`,
   }),
   sec({
     id: "tn-produits", title: "Les produits en cartes", kind: "Produits · accueil et boutique", role: "produits",
     does: "Les vrais produits du catalogue en cartes : la vraie photo de chacun dans le cadre de la marque, son nom, son vrai prix. Chaque carte mène à la fiche du produit. Rien d'affiché pour un produit sans prix : « [À compléter] ».",
     constructions: [{ key: "grille", label: "des cartes égales en grille, deux de front sur téléphone, quatre sur grand écran" }, { key: "vedette", label: "le premier produit en grande carte, les autres en petit à côté ou dessous" }, { key: "liste", label: "une ligne par produit : la photo à gauche, le nom et le prix à droite, un filet entre les lignes" }],
     trait: { fond: "clair", densite: "moyenne", photos: 2, hauteur: 420 },
-    html: `<section class="tn tn-produits" data-tn-produits><h2>Les mélanges.</h2><div class="tn-cartes"><a class="tn-carte-p" href="#" onclick="return false" data-go="product"><div class="tn-ph" ${ph("sachet.jpg")}></div><b>Thé vert jasmin</b><span>[À compléter : prix]</span></a><a class="tn-carte-p" href="#" onclick="return false" data-go="product"><div class="tn-ph" ${ph("sachet-ouvert.jpg")}></div><b>Rooibos vanille</b><span>[À compléter : prix]</span></a></div></section>`,
+    html: `<section class="tn tn-produits" data-tn-produits><h2>À découvrir.</h2><div class="tn-cartes"><a class="tn-carte-p" href="#" onclick="return false" data-go="product"><div class="tn-ph" ${ph("sachet.jpg")}></div><b>${ici("Nom du premier produit")}</b><span>[À compléter : prix]</span></a><a class="tn-carte-p" href="#" onclick="return false" data-go="product"><div class="tn-ph" ${ph("sachet-ouvert.jpg")}></div><b>${ici("Nom du deuxième produit")}</b><span>[À compléter : prix]</span></a></div></section>`,
   }),
   sec({
     id: "tn-histoire", title: "L'histoire de la marque", kind: "Page · à propos", role: "à propos",
     does: "La page de la marque : un grand titre, une photo dans son cadre, l'histoire vraie en deux paragraphes et la signature de la personne. Aucun chiffre ni date que le dossier ne donne pas.",
     constructions: [{ key: "titre-photo-texte", label: "le grand titre, la grande photo dans le cadre de la marque, puis le texte" }, { key: "lettrine", label: "tout centré en colonne étroite : le titre, une petite photo, puis le texte qui commence par une très grande lettre" }, { key: "deux-colonnes", label: "la photo d'abord ; sur grand écran, la photo à gauche sur toute la hauteur, le titre et le texte à droite" }],
     trait: { fond: "clair", densite: "moyenne", photos: 1, hauteur: 900 },
-    html: `<section class="tn tn-histoire"><h1>D'où ça vient.</h1><div class="tn-ph" ${ph("bureau.jpg")}></div><p>Brindi est né d'une envie simple : une vraie pause, sans écran, avec quelque chose de bon dans la tasse.</p><p>[À compléter : l'histoire de la personne, son métier, son lieu]</p><small>[À compléter : prénom de la personne]</small></section>`,
+    html: `<section class="tn tn-histoire"><h1>D'où ça vient.</h1><div class="tn-ph" ${ph("bureau.jpg")}></div><p>${ici("L'envie qui a tout fait commencer, en une ou deux phrases vraies.")}</p><p>[À compléter : l'histoire de la personne, son métier, son lieu]</p><small>[À compléter : prénom de la personne]</small></section>`,
   }),
   sec({
     id: "tn-panier", title: "Panier à la tenue de la marque", kind: "Page · panier", role: "panier",
     does: "La page panier, sobre : le produit choisi avec sa vraie photo et son vrai prix, le total, le bouton de commande. Sur Shopify, ce bouton ouvre le paiement de Shopify.",
     trait: { fond: "clair", densite: "moyenne", photos: 1, hauteur: 520 },
-    html: `<section class="tn tn-panier" data-tn-panier><h1>Ton panier.</h1><div class="tn-ligne"><div class="tn-ph" ${ph("sachet.jpg")}></div><div><b>Thé vert jasmin</b><span>Quantité : 1</span></div><span class="tn-prix-l">[À compléter : prix]</span></div><div class="tn-total"><span>Total</span><span class="tn-prix-t">[À compléter : prix]</span></div><a class="tn-bt" href="#" onclick="return false">Passer commande</a><p>Livraison : [À compléter]</p></section>`,
+    html: `<section class="tn tn-panier" data-tn-panier><h1>Ton panier.</h1><div class="tn-ligne"><div class="tn-ph" ${ph("sachet.jpg")}></div><div><b>${ici("Nom du premier produit")}</b><span>Quantité : 1</span></div><span class="tn-prix-l">[À compléter : prix]</span></div><div class="tn-total"><span>Total</span><span class="tn-prix-t">[À compléter : prix]</span></div><a class="tn-bt" href="#" onclick="return false">Passer commande</a><p>Livraison : [À compléter]</p></section>`,
   }),
   sec({
     id: "tn-compte", title: "Compte à la tenue de la marque", kind: "Page · compte", role: "compte",

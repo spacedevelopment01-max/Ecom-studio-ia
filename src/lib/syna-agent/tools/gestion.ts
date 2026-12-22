@@ -116,7 +116,32 @@ const gestionPreparer: AgentTool<DocumentDit> = {
       summary: L(`Brouillon de ${nom} pour ${v.client} : ${euros(v.total)}.`, `Draft ${nom} for ${v.client}: ${euros(v.total, "en")}.`),
       data: { ...court(v, g.jour), lignes: lesLignesDites(v), aSavoir: v.conseils, documentPret: { id: v.id } },
       changes: [{ module: "gestion", object: `${nom} · ${v.client}`, summary: L("brouillon enregistré", "draft saved"), after: v.id, verified: true }],
-      hint: `Le brouillon s'affiche sous ta réponse : ne recopie pas ses lignes. ${v.manque.length ? "Pour qu'il puisse l'émettre, demande-lui en une fois ce qui manque, en mots simples." : "Il peut l'émettre d'ici, dans Gestion."}${tva === null ? " Il n'a pas encore dit s'il facture la TVA : c'est la première chose à savoir, elle change tous les prix (le brouillon compte 20 % en attendant)." : ""}`,
+      ...(v.manque.length ? gestesQuiSuivent(ctx, ["gestion.fiche"]) : {}),
+      hint: `Le brouillon s'affiche sous ta réponse : ne recopie pas ses lignes. ${v.manque.length ? "Pour qu'il puisse l'émettre, demande-lui en une fois ce qui manque, en mots simples ; ce qu'il répond sur son entreprise se note avec gestion.fiche, une fois pour toutes." : "Il peut l'émettre d'ici, dans Gestion."}${tva === null ? " Il n'a pas encore dit s'il facture la TVA : c'est la première chose à savoir, elle change tous les prix (le brouillon compte 20 % en attendant)." : ""}`,
+    };
+  },
+};
+
+// ------------------------------------------------------------------------------------------------ ce que ses documents demandent, une fois
+const ficheArgs = z.object({
+  factureTva: z.boolean().optional(), tva: mot(40).optional(), conditions: mot(1400).optional(), escompte: mot(300).optional(), forme: mot(400).optional(), exemption: mot(360).optional(),
+  assurance: z.object({ aUne: z.boolean(), assureur: mot(240).optional(), contact: mot(240).optional(), zone: mot(240).optional() }).strict().optional(),
+}).strict().refine((a) => Object.keys(a).length > 0, "Rien à noter.");
+/** Avant, SINA demandait « factures-tu la TVA ? » sans pouvoir noter la réponse : il devait la remettre lui-même dans Gestion. */
+const gestionFiche: AgentTool<z.infer<typeof ficheArgs>> = {
+  name: "gestion.fiche", module: "gestion", kind: "write", needsProject: true, natif: true,
+  description: "Note, une fois pour toutes, ce que ses devis et ses factures doivent dire de son entreprise : s'il facture la TVA et son numéro, ses conditions de paiement, son escompte, sa forme, son assurance professionnelle. Seulement ce qu'il a dit.",
+  args: ficheArgs,
+  run: (ctx, a) => {
+    const p = project(ctx), f = lecture(p.id).entreprise, { assurance: x, ...dit } = a;
+    const valeur = { ...f.valeur, ...dit, ...(a.tva && a.factureTva === undefined ? { factureTva: true } : {}), ...(x ? { assurance: x.aUne ? "oui" : "non", ...(x.assureur ? { assureur: x.assureur } : {}), ...(x.contact ? { assureurContact: x.contact } : {}), ...(x.zone ? { assureurZone: x.zone } : {}) } : {}) };
+    modifier(p.id, action.parse({ op: "entreprise", id: p.id, version: f.version, valeur }));
+    const g = lecture(p.id), manque = manqueDansLaFiche(g), apres = g.entreprise.valeur;
+    const noms = [a.factureTva !== undefined && (apres.factureTva ? L("tu factures la TVA", "you charge VAT") : L("tu ne factures pas la TVA", "you don't charge VAT")), a.tva && L("ton numéro de TVA", "your VAT number"), a.conditions && L("tes conditions de paiement", "your payment terms"), a.escompte && L("ton escompte", "your early payment discount"), a.forme && L("la forme de ton entreprise", "your legal form"), a.exemption && L("ta mention d'exonération", "your exemption statement"), x && L("ton assurance", "your insurance")].filter(Boolean).join(", ");
+    return {
+      ok: true, summary: L(`Noté pour tes devis et tes factures : ${noms}.`, `Saved for your quotes and invoices: ${noms}.`), data: { ...(manque.length ? { manqueEncore: manque } : { ficheComplete: true }) },
+      changes: [{ module: "gestion", object: L("ton entreprise", "your business"), summary: noms, verified: true }],
+      hint: `${manque.length ? "Demande le reste en une fois, en mots simples ; s'il ne l'a pas sous la main, il le remplira dans Gestion, à « Entreprise »." : "Plus rien ne manque : ses brouillons peuvent être émis, par lui, dans Gestion."} Ses brouillons prennent ces réponses tout seuls${apres.factureTva === false ? " ; leurs lignes, elles, passent à 0 % de TVA quand tu les reprends avec gestion.preparer et leur id" : ""}. Son IBAN ne passe pas par la conversation : il l'écrit lui-même dans Gestion.`,
     };
   },
 };
@@ -160,5 +185,5 @@ const prixGarder: AgentTool<DonneesDePrix> = {
   },
 };
 
-export const gestionTools: AgentTool[] = [gestionLire, gestionPreparer, gestionNoter, prixGarder];
+export const gestionTools: AgentTool[] = [gestionLire, gestionPreparer, gestionFiche as AgentTool, gestionNoter, prixGarder];
 export { lienDuDocument };

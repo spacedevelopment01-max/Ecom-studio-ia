@@ -80,7 +80,7 @@ const STRATEGIES = [
   ["Le corps au repos — Après une journée debout", "Les personnes qui passent leur journée debout et rentrent les jambes lourdes.", "Elles veulent se laisser tomber sans avoir à choisir une position.", "L'assise est profonde et le dossier monte haut.", "Le relâchement.", "Le fauteuil de l'heure d'après.", "La journée s'arrête ici.", "On s'y laisse tomber, et il fait le reste.", "« 19 h 12 ».** Une heure, une lumière, le fauteuil vide qui attend."],
 ].map(([titre, clientele, psycho, pourquoi, emotion, position, signature, accroche, campagne], i) => `## ${i + 1}. ${titre}\n\n**Clientèle recherchée.** ${clientele}\n\n**Psychologie et motivation profonde.** ${psycho}\n\n**Pourquoi elles choisiraient la marque.** ${pourquoi}\n\n**Émotion à provoquer.** ${emotion}\n\n**Positionnement global.** ${position}\n\n**Signature :** « ${signature} »  \n**Accroche :** « ${accroche} »\n\n**Campagne — ${campagne}`).join("\n\n");
 
-export async function fausseIA(nom: string) {
+export async function fausseIA(nom: string, metier: { phrase: string; court: string; produits: string[]; appel: "acheter" | "reserver" | "devis" | "contact"; images: string[] } = { phrase: "une marque qui vend un fauteuil enveloppant en tissu", court: "les fauteuils", produits: ["le fauteuil"], appel: "acheter", images: ["fauteuil près d'une fenêtre", "gros plan du tissu", "livre ouvert sur l'accoudoir", "lampe allumée", "plaid posé", "parquet au soleil"] }) {
   const { route } = await import("./sina-routes-fixtures");
   const C = await import("@/lib/syna-agent/brand-chain"), G = await import("@/lib/syna-agent/logo-graphistes"), P = await import("@/lib/syna-agent/planche-de-marque-tache"), V = await import("@/lib/syna-agent/planche-en-vrai-tache"), PV = await import("@/lib/syna-agent/planche-en-vrai");
   const { domainDeps } = await import("@/lib/syna-agent/brand-domains");
@@ -129,10 +129,10 @@ export async function fausseIA(nom: string) {
   // ---- les esquisses et les logos finis
   let tour = 0, fini = 0, courant = nom;
   G.graphistesDeps.ai = () => ({
-    metier: async () => { noter("logo:metier"); return { metier: "une marque qui vend un fauteuil enveloppant en tissu", court: "les fauteuils", piste: "savoir-faire" } as never; },
+    metier: async () => { noter("logo:metier"); return { metier: metier.phrase, court: metier.court, piste: "savoir-faire" } as never; },
     planche: async (modele, prompt) => { noter("logo:planche"); courant = /recherche graphique pour ([^,.:\n]+?)(?:,|\.|:|\n| une )/.exec(prompt)?.[1]?.trim() ?? courant; return { png: await planchesDEsquisses(courant, tour++), recu: { endpoint: "POST /v1/images/generations", modele, texteEnvoye: prompt, reglages: {}, requestId: `req_${tour}`, usage: null, coutMicro: 1, dureeMs: 1 } as never }; },
     relireEsquisses: async (images) => { noter("logo:relecture"); return { esquisses: images.map((_b, i) => ({ numero: i + 1, entiere: true, morceauDeVoisine: false, nomLu: courant, arche: false, ok: true, pourquoi: "", piste: `piste ${tour}-${i + 1}` })) } as never; },
-    rediger: async () => { noter("logo:texte"); return { idee_centrale: "une niche où l'on se pose", texte: `Transforme cette esquisse en véritable logo contemporain pour ${courant}, une marque qui vend un fauteuil enveloppant en tissu. Fais évoluer l'idée vers une identité plus aboutie. style vectoriel, fond blanc uni, pas de maquette, pas d'ombre, pas d'effet 3D, pas de texture réaliste, pas de dégradé excessif` }; },
+    rediger: async () => { noter("logo:texte"); return { idee_centrale: "une niche où l'on se pose", texte: `Transforme cette esquisse en véritable logo contemporain pour ${courant}, ${metier.phrase}. Fais évoluer l'idée vers une identité plus aboutie. style vectoriel, fond blanc uni, pas de maquette, pas d'ombre, pas d'effet 3D, pas de texture réaliste, pas de dégradé excessif` }; },
     finaliser: async (_e, texte) => { noter("logo:final"); return { png: await logoFini(courant, fini++), recu: { endpoint: "POST /v1/images/edits (multipart, image[])", modele: "essai", texteEnvoye: texte, reglages: {}, requestId: "req_fin", usage: null, coutMicro: 1, dureeMs: 1 } as never }; },
     relireLogo: async () => { noter("logo:juge"); return { nomLu: courant, ideeConservee: true, arche: false, phrase: "", phraseDitLeMetier: false, note: 9, pourquoi: "" } as never; },
   });
@@ -141,7 +141,7 @@ export async function fausseIA(nom: string) {
   P.plancheDeps.annee = () => 2026;
   P.plancheDeps.domaines = async (n) => ({ taken: [], free: [libre(n)], unknown: [], at: 1 });
   P.plancheDeps.ai = () => ({
-    valeurs: async (d) => { noter("planche:valeurs"); return { nom: /« ([^»]+) »/.exec(d)?.[1] ?? nom, traits: ["calme", "enveloppante", "soignée"], emotion: "le soir, quand la maison se tait enfin", images: ["fauteuil près d'une fenêtre", "gros plan du tissu", "livre ouvert sur l'accoudoir", "lampe allumée", "plaid posé", "parquet au soleil"], produits: ["le fauteuil"], appel: "acheter" } as never; },
+    valeurs: async (d) => { noter("planche:valeurs"); return { nom: /« ([^»]+) »/.exec(d)?.[1] ?? nom, traits: ["calme", "enveloppante", "soignée"], emotion: "le soir, quand la maison se tait enfin", images: metier.images, produits: metier.produits, appel: metier.appel } as never; },
     dessiner: async () => { noter("planche:image"); return { png: dispositionDesPlanches(), recu: null }; },
     relire: async (_b, _l, _d, demande) => { noter("planche:juge"); return { nomLu: /Marque : « (.+?) »/.exec(demande)![1], logoFidele: true, copyrightLu: /« (©[^»]+) »/.exec(demande)?.[1] ?? `© 2026 ${nom}`, domaineLu: /écris exactement « (.+?) » et/.exec(demande)?.[1] ?? /« (\S+ — [^»]+) »/.exec(demande)?.[1] ?? "", fautes: [], promesses: [], personnes: false, logoFonceSurFondSombre: false, motMaquette: false, copies: [], note: 9, pourquoi: "Nette." } as never; },
   });
@@ -184,7 +184,7 @@ export const projetDuFil = (cid: string) => one<{ project_id: string | null }>("
  */
 export async function fauxSite(produit: string) {
   const F = await import("./tenue-fauteuil-fixtures"), T = await import("@/lib/syna-agent/custom-theme/tools"), B = await import("@/lib/syna-agent/custom-theme/brand"), G = await import("@/lib/syna-agent/custom-theme/gallery");
-  const X = await import("@/lib/syna-agent/custom-theme/site-job"), N = await import("@/lib/syna-agent/custom-theme/tenue"), S = await import("@/lib/syna-agent/custom-theme/shots");
+  const X = await import("@/lib/syna-agent/custom-theme/site-job"), N = await import("@/lib/syna-agent/custom-theme/tenue"), S = await import("@/lib/syna-agent/custom-theme/shots"), { CONSIGNES } = await import("@/lib/syna-agent/custom-theme/tenue-base");
   const appels: string[] = [], inconnues: string[] = [];
   const piece = (x: import("./tenue-fauteuil-fixtures").Instance) => ({ section: x.id, ...(x.construction ? { construction: x.construction } : {}), why: "Le moment où le visiteur en a besoin.", says: "Les vrais faits de la marque.", photos: "aucune" });
   T.customDesignDeps.call = async () => { appels.push("conception"); return {
@@ -200,10 +200,10 @@ export async function fauxSite(produit: string) {
   B.customBrandDeps.write = async (prompt) => {
     const m = /Section à adapter : « ([^»]+) » \(([^)]+)\)/.exec(prompt), x = m ? laPiece(m[1], m[2]) : null;
     if (!x) {
-      // Une pièce que l'exemple n'avait pas (le Studio l'a choisie pour varier) : ce qui parle du métier de l'exemple est réécrit.
+      // Une pièce que l'exemple n'avait pas (le Studio l'a choisie pour varier) : ses consignes d'écriture deviennent des textes.
       inconnues.push(m ? `${m[1]} (${m[2]})` : "?");
       const textes = [...new Set([...prompt.slice(prompt.indexOf("HTML actuel")).matchAll(/>([^<>{}]{3,})</g)].map((t) => t[1].trim()).filter((t) => /\p{L}{3}/u.test(t) && !/À compléter/.test(t)))];
-      const siens = textes.filter((t) => /thé|infus|jasmin|mélange|sachet|tasse|journal|feuille/i.test(t)), autres = ["Le fauteuil", "Son tissu", "Notre histoire", "Un coin à soi, pour lire le soir."];
+      const siens = textes.filter((t) => [...CONSIGNES].some((c) => t.includes(c) || c.includes(t))), autres = ["Le fauteuil", "Son tissu", "Notre histoire", "Un coin à soi, pour lire le soir."];
       return { edits: (siens.length ? siens : textes.slice(0, 1)).map((find, i) => ({ find, replace: siens.length ? autres[i % autres.length] : find })), links: [], photos: [] };
     }
     const change = (x.texts ?? []).filter(([a, b]) => a !== b);
@@ -239,4 +239,51 @@ export async function fauxPlanDePublications(produit: string, prix: string) {
   };
   P.postsPlanDeps.judge = async () => ({ groups: [1, 2, 3].map((groupe) => ({ groupe, verdict: "garde", why: "Elle se comprend seule.", fixes: [] })), overall: "Trois publications nettes." });
   return { demandes, remettre: () => { for (const k of ["plan", "judge", "fix"] as const) delete P.postsPlanDeps[k]; } };
+}
+
+/** Une photo qui a de la matière : les contrôles écartent, à raison, une image unie. */
+export async function photoDeMatiere(graine: number, w = 1200, h = 900): Promise<Buffer> {
+  const l = 300, k = Math.round((l * h) / w), b = Buffer.alloc(l * k * 3);
+  for (let i = 0; i < b.length; i++) b[i] = (i * (31 + graine) + ((i * i) % (241 - (graine % 90)))) % 255;
+  return sharp(b, { raw: { width: l, height: k, channels: 3 } }).resize(w, h).jpeg().toBuffer();
+}
+
+/** Le site d'une entreprise de services : les pièces de ses pages, et un rédacteur qui réécrit chaque texte de l'exemple. */
+const PAGES_DE_SERVICES: [string, string, string[]][] = [
+  ["home", "Accueil", ["tn-ouverture-metier", "tn-atouts", "tn-prestations", "tn-deroule", "tn-texte-photo", "tn-exemples-prix", "tn-engagements", "tn-zone", "tn-questions", "tn-devis", "tn-final"]],
+  ["prestations", "Prestations", ["tn-presentation", "tn-tarifs", "tn-delais", "tn-annulation", "tn-final"]],
+  ["about", "À propos", ["tn-histoire", "tn-fabrication", "tn-citation"]],
+  ["contact", "Contact", ["tn-contact", "tn-horaires", "tn-delai-reponse"]],
+  ["aide", "Questions", ["tn-questions-rubriques"]], ["legal", "Informations légales", ["tn-legal"]], ["404", "Page introuvable", ["tn-404"]],
+];
+export async function fauxSiteServices(metier: string) {
+  const T = await import("@/lib/syna-agent/custom-theme/tools"), B = await import("@/lib/syna-agent/custom-theme/brand"), G = await import("@/lib/syna-agent/custom-theme/gallery"), F = await import("./tenue-fauteuil-fixtures");
+  const X = await import("@/lib/syna-agent/custom-theme/site-job"), S = await import("@/lib/syna-agent/custom-theme/shots"), { CONSIGNES } = await import("@/lib/syna-agent/custom-theme/tenue-base");
+  const appels: string[] = [], ecrites: string[] = [];
+  T.customDesignDeps.call = async () => { appels.push("conception"); return {
+    visitor: "Quelqu'un qui a besoin d'une réponse aujourd'hui.", levers: ["une réponse claire", "un prix dit avant"], objections: [], concept: "Tout est dit avant qu'il appelle : le prix, le délai, la zone.",
+    header: "tn-entete-services", footer: "tn-pied-services", search: null, corrections: [], tenue: { ...F.FAUTEUIL_TENUE, cadre: "droit", signe: "le carnet de l'atelier" }, famille: "confiance-savoir-faire", familleWhy: "Un métier que l'on fait venir chez soi.",
+    pages: PAGES_DE_SERVICES.map(([key, label, sections]) => ({ key, label, journey: "Le visiteur comprend, se rassure, puis appelle.", sections: sections.map((section) => ({ section, why: "Il en a besoin à ce moment.", says: "Les vrais faits du client.", photos: "aucune" })) })),
+  } as never; };
+  B.customBrandDeps.plan = async (prompt) => { appels.push("plan"); return { promesse: "Un prix dit avant.", voix: "Phrases courtes.", menu: ["Prestations", "À propos", "Contact"], sections: [...prompt.matchAll(/^- (s[0-9a-f]{8}) · /gm)].map((m, i) => ({ uid: m[1], message: `Message ${i}`, titre: null, bouton: null, faits: [] })) }; };
+  let n = 0;
+  B.customBrandDeps.write = async (prompt) => {
+    const nom = /Section à adapter : « ([^»]+) » \(([^)]+)\)/.exec(prompt), html = prompt.slice(prompt.lastIndexOf("HTML actuel"));
+    ecrites.push(nom ? `${nom[1]} (${nom[2]})` : "?");
+    const textes = [...new Set([...html.matchAll(/>([^<>{}]{3,})</g)].map((t) => t[1].trim()).filter((t) => /\p{L}{3}/u.test(t) && !/À compléter|__/.test(t)))];
+    const propre = (t: string) => { n++; const mots = t.split(/\s+/).length; return mots <= 3 ? t : `${metier}, ${["un prix dit avant de commencer", "une réponse claire le jour même", "un travail propre du début à la fin", "chaque étape expliquée simplement"][n % 4]} (${n}).`; };
+    // D'abord les consignes de la bibliothèque, entières (un titre coupé en deux lignes, un métier devant une ville) ; puis le reste.
+    const consignes = [...CONSIGNES].filter((c) => html.includes(c)).sort((x, y) => y.length - x.length), reste = textes.filter((t) => !consignes.some((c) => c.includes(t) || t.includes(c)));
+    return { edits: [...consignes.map((find) => ({ find, replace: propre(`${find} pour de vrai`) })), ...reste.map((find) => ({ find, replace: propre(find) }))].filter((e) => e.find !== e.replace), links: [], photos: [...new Set([...html.matchAll(/photos\/[\w-]+\.(?:webp|png|jpe?g)/g)].map((m) => m[0]))].map((find) => ({ find, description: "scène : les outils rangés, lumière du matin, personne à l'image.", ratio: "4:5", product: null })) } as never;
+  };
+  let graine = 0;
+  B.customBrandDeps.photo = async () => { appels.push("photo"); return photoDeMatiere(++graine); };
+  B.customBrandDeps.review = async () => { appels.push("relecture des textes"); return { sections: [], site: "Relu." }; };
+  B.customBrandDeps.photoReview = async () => { appels.push("relecture des photos"); return { photos: [], site: "Une séance qui se tient." }; };
+  B.customBrandDeps.look = async () => { appels.push("regard"); return { cliente: { comprend: true, envie: 9, saitOuToucher: true, avis: "On comprend tout de suite." }, directeurArtistique: { note: 9, avis: "Tenu." }, problemes: [] } as never; };
+  S.shotDeps.shoot = async (_html, v) => sharp({ create: { width: v.width, height: Math.min(v.maxHeight, 1600), channels: 3, background: "#E9EEF1" } }).jpeg().toBuffer();
+  G.galleryDeps.check = async () => ({ productMatches: true, productWhole: true, texts: [], extraText: [], people: false, notes: [] }) as never;
+  X.siteJobDeps.image = async () => ({ statut: "passe", avant: null, note: null, seuil: 48, compares: 0, nonCompares: 0, changements: [] });
+  T.customPhotoDeps.unit = () => 150_000;
+  return { appels, ecrites, remettre: () => { delete T.customDesignDeps.call; for (const k of ["plan", "write", "photo", "review", "photoReview", "look"] as const) delete B.customBrandDeps[k]; delete S.shotDeps.shoot; delete G.galleryDeps.check; delete X.siteJobDeps.image; delete T.customPhotoDeps.unit; } };
 }

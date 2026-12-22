@@ -63,7 +63,7 @@ export function EntrepriseRappel({ ouvrir }: { ouvrir: () => void }) {
   if (!n) return null;
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-5" data-entreprise-rappel>
-      <p className="min-w-0 text-sm"><b className="font-medium">{t("Vos pages légales ne sont pas finies.", "Your legal pages aren't finished.")}</b> <span className="text-ink-2">{n > 1 ? t(`Il manque ${n} réponses sur votre entreprise.`, `${n} answers about your business are missing.`) : t("Il manque une réponse sur votre entreprise.", "One answer about your business is missing.")}</span></p>
+      <p className="min-w-0 text-sm"><b className="font-medium">{t("Vos pages légales ne sont pas finies.", "Your legal pages aren't finished.")}</b> <span className="text-ink-2">{n > 1 ? t(`Il manque ${n} réponses sur votre entreprise.`, `${n} answers about your business are missing.`) : t("Il manque une réponse sur votre entreprise.", "One answer about your business is missing.")}{data?.manques.includes("host") && <> {t("Sans votre hébergeur, aucun site de client ne peut partir en ligne.", "Without your hosting provider, no customer site can go online.")}</>}</span></p>
       <Button size="sm" variant="secondary" onClick={ouvrir}>{t("Remplir", "Fill in")}</Button>
     </Card>
   );

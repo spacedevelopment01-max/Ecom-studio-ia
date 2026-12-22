@@ -15,7 +15,7 @@
  * Jamais de fausse urgence : une étiquette d'offre n'existe que pour une vraie promotion datée, un prix barré que pour
  * le vrai prix de comparaison du catalogue, un macaron que pour un chiffre donné par le client.
  */
-import { VOLET, ph, sec, type Construction, type TenueSection } from "./tenue-base";
+import { VOLET, ici, ph, sec, type Construction, type TenueSection } from "./tenue-base";
 import { PRODUIT_SECTIONS } from "./tenue-produit";
 import { RECIT_SECTIONS } from "./tenue-recit";
 
@@ -23,9 +23,9 @@ const lien = (texte: string, go?: string, classe = "tn-v-lien") => `<a class="${
 const bouton = (texte: string, go?: string) => lien(texte, go, "tn-bt");
 
 /** Une carte de vente : la photo, le genre, le nom, la ligne d'envie, le prix, « Découvrir ». Toute la carte mène à la fiche. */
-const CARTE = (nom: string, photo: string) => `<a class="tn-v-carte" href="#" onclick="return false" data-go="product"><div class="tn-ph" ${ph(photo)}></div><small>Genre du produit</small><b>${nom}</b><span class="tn-v-envie">Une ligne qui donne envie de celui-ci.</span><span class="tn-v-prix">[À compléter : prix]</span><i class="tn-v-voir">Découvrir</i></a>`;
+const CARTE = (nom: string, photo: string) => `<a class="tn-v-carte" href="#" onclick="return false" data-go="product"><div class="tn-ph" ${ph(photo)}></div><small>${ici("Genre du produit")}</small><b>${nom}</b><span class="tn-v-envie">${ici("Une ligne qui donne envie de celui-ci.")}</span><span class="tn-v-prix">[À compléter : prix]</span><i class="tn-v-voir">Découvrir</i></a>`;
 /** Un besoin du guide de choix : « Je veux… », pourquoi ce produit y répond, le produit du catalogue (photo, nom, prix, lien). */
-const BESOIN = (besoin: string, nom: string, photo: string, open = false) => `<details class="tn-v-besoin"${open ? " open" : ""}><summary>${besoin}</summary><div class="tn-v-rep"><div class="tn-ph" ${ph(photo)}></div><div class="tn-v-quoi"><p>Pourquoi celui-ci répond à cette envie, en une phrase.</p><b data-tn-produit>${nom}</b><span class="tn-v-prix">[À compléter : prix]</span>${lien("Découvrir", "product")}</div></div></details>`;
+const BESOIN = (besoin: string, nom: string, photo: string, open = false) => `<details class="tn-v-besoin"${open ? " open" : ""}><summary>${besoin}</summary><div class="tn-v-rep"><div class="tn-ph" ${ph(photo)}></div><div class="tn-v-quoi"><p>${ici("Pourquoi celui-ci répond à cette envie, en une phrase.")}</p><b data-tn-produit>${nom}</b><span class="tn-v-prix">[À compléter : prix]</span>${lien("Découvrir", "product")}</div></div></details>`;
 /** Une ligne de la répartition des notes de la page des avis. */
 const BARRE = (nom: string) => `<li><span>${nom}</span><i style="--part:0%"></i><em>[À compléter]</em></li>`;
 
@@ -53,7 +53,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "texte-puis-photo", label: "le titre, la phrase et le bouton d'abord, puis la photo dans le cadre de la marque avec le macaron à cheval sur son coin (texte à gauche, photo à droite sur grand écran)" },
     ],
     trait: { fond: "photo", densite: "aérée", photos: 1, hauteur: 640 },
-    html: `<section class="tn tn-ouverture-vente"><div class="tn-v-vue"><div class="tn-ph" ${ph("md-j2.webp")}></div><div class="tn-v-macaron" data-tn-macaron><b>[À compléter : chiffre vrai]</b><span>[À compléter : ce qu'il compte]</span></div></div><div class="tn-v-mots"><small>Ce que tu vends, en quelques mots</small><h1>Ce que ça change pour toi. <em>Simplement.</em></h1><p>Une phrase qui fait ressentir le moment où le produit change la journée.</p><div class="tn-v-actions">${bouton("Découvrir le produit", "product")}${lien("Voir toute la boutique", "shop")}</div></div></section>`,
+    html: `<section class="tn tn-ouverture-vente"><div class="tn-v-vue"><div class="tn-ph" ${ph("md-j2.webp")}></div><div class="tn-v-macaron" data-tn-macaron><b>[À compléter : chiffre vrai]</b><span>[À compléter : ce qu'il compte]</span></div></div><div class="tn-v-mots"><small>${ici("Ce que tu vends, en quelques mots")}</small><h1>${ici("Ce que ça change pour toi, dit en une phrase courte.")}</h1><p>${ici("Une phrase qui fait ressentir le moment où le produit change la journée.")}</p><div class="tn-v-actions">${bouton("Découvrir le produit", "product")}${lien("Voir toute la boutique", "shop")}</div></div></section>`,
   }),
   sec({
     id: "tn-produits-vente", title: "Les produits en cartes de vente", kind: "Produits · accueil", role: "produits",
@@ -65,7 +65,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "lignes", label: "un produit par ligne, sans cadre : la photo à gauche, le genre, le nom, la ligne d'envie, le prix et « Découvrir » à droite (deux colonnes de lignes sur grand écran)" },
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 3, hauteur: 900 },
-    html: `<section class="tn tn-produits-vente" data-tn-cartes-vente><div class="tn-v-tete"><h2>Ceux qu'on choisit <em>le plus.</em></h2><p>Une phrase qui dit ce que ces produits ont en commun.</p></div><div class="tn-v-cartes">${CARTE("Nom du premier produit", "md-o1.webp")}${CARTE("Nom du deuxième produit", "md-o2.webp")}${CARTE("Nom du troisième produit", "md-o3.webp")}</div></section>`,
+    html: `<section class="tn tn-produits-vente" data-tn-cartes-vente><div class="tn-v-tete"><h2>Ceux qu'on choisit <em>le plus.</em></h2><p>${ici("Une phrase qui dit ce que ces produits ont en commun.")}</p></div><div class="tn-v-cartes">${CARTE("Nom du premier produit", "md-o1.webp")}${CARTE("Nom du deuxième produit", "md-o2.webp")}${CARTE("Nom du troisième produit", "md-o3.webp")}</div></section>`,
   }),
   sec({
     id: "tn-difference", title: "La différence, en trois volets", kind: "Mise en avant · accueil", role: "mise en avant",
@@ -76,7 +76,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "photo-a-cote", label: "sur le fond de la page : la photo dans le cadre de la marque, puis les trois volets séparés par des filets, leur numéro en grand et en couleur" },
     ],
     trait: { fond: "couleur", densite: "moyenne", photos: 1, hauteur: 880 },
-    html: `<section class="tn tn-difference"><div class="tn-v-in"><figure class="tn-v-fig"><div class="tn-ph" ${ph("mo-s4.webp")}></div><figcaption>Le détail qui fait la différence, vu de près.</figcaption></figure><div class="tn-v-mots"><small>La différence</small><h2>Tout se joue <em>dans les détails.</em></h2><p>Une phrase qui annonce ce que les trois points vont montrer.</p><div class="tn-v-volets">${VOLET("Le premier point, en quelques mots", "Ce que c'est, et ce que ça change dans la journée de ton client.", true)}${VOLET("Le deuxième point, en quelques mots", "Un fait du produit, dit simplement.")}${VOLET("Le troisième point, en quelques mots", "[À compléter : un troisième fait du produit]")}</div>${bouton("Découvrir le produit", "product")}</div></div></section>`,
+    html: `<section class="tn tn-difference"><div class="tn-v-in"><figure class="tn-v-fig"><div class="tn-ph" ${ph("mo-s4.webp")}></div><figcaption>${ici("Le détail qui fait la différence, vu de près.")}</figcaption></figure><div class="tn-v-mots"><small>La différence</small><h2>Tout se joue <em>dans les détails.</em></h2><p>${ici("Une phrase qui annonce ce que les trois points vont montrer.")}</p><div class="tn-v-volets">${VOLET(ici("Le premier point, en quelques mots"), ici("Ce que c'est, et ce que ça change dans la journée de ton client."), true)}${VOLET(ici("Le deuxième point, en quelques mots"), ici("Un fait du produit, dit simplement."))}${VOLET(ici("Le troisième point, en quelques mots"), "[À compléter : un troisième fait du produit]")}</div>${bouton("Découvrir le produit", "product")}</div></div></section>`,
   }),
   sec({
     id: "tn-guide-choix", title: "Lequel est fait pour toi ?", kind: "Guide de choix · accueil", role: "rayons",
@@ -112,7 +112,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "cote-a-cote", label: "la photo d'abord sur toute la largeur, puis le titre ; sur grand écran, le titre à gauche et la photo à droite, l'avis en carte sur son coin" },
     ],
     trait: { fond: "clair", densite: "aérée", photos: 1, hauteur: 780 },
-    html: `<section class="tn tn-ouverture-arrivee" data-tn-avis-pose><div class="tn-v-mots"><small>Le produit, et ce qu'il est</small><h1>La question que se pose ton client&nbsp;? <em>Les raisons de faire autrement.</em></h1><p class="tn-v-chapo">Pour qui c'est fait, et ce que ça change, en une phrase.</p></div><figure class="tn-v-vue"><div class="tn-ph tn-cadre" ${ph("mo-s2.webp")}></div><blockquote class="tn-v-pose"><p>[À compléter : avis d'un client]</p><cite>[À compléter : prénom et date]</cite><small>[À compléter : d'où vient cet avis]</small></blockquote></figure></section>`,
+    html: `<section class="tn tn-ouverture-arrivee" data-tn-avis-pose><div class="tn-v-mots"><small>${ici("Le produit, et ce qu'il est")}</small><h1>${ici("La question que se pose ton client&nbsp;? <em>Les raisons de faire autrement.</em>")}</h1><p class="tn-v-chapo">${ici("Pour qui c'est fait, et ce que ça change, en une phrase.")}</p></div><figure class="tn-v-vue"><div class="tn-ph tn-cadre" ${ph("mo-s2.webp")}></div><blockquote class="tn-v-pose"><p>[À compléter : avis d'un client]</p><cite>[À compléter : prénom et date]</cite><small>[À compléter : d'où vient cet avis]</small></blockquote></figure></section>`,
   }),
   sec({
     id: "tn-raisons", title: "Les raisons numérotées", kind: "Contenu · page d'arrivée de publicité", role: "contenu",
@@ -122,7 +122,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "alternees", label: "le numéro en très grand et en couleur au-dessus du titre ; sur grand écran, la photo d'un côté et le texte de l'autre, en alternance" },
     ],
     trait: { fond: "clair", densite: "moyenne", photos: 2, hauteur: 2200 },
-    html: `<section class="tn tn-raisons"><ol class="tn-v-liste"><li><h2>La première raison, dite en une phrase entière.</h2><div class="tn-ph tn-cadre" ${ph("mo-s1.webp")}></div><div class="tn-v-texte"><p>Le problème, tel que ton client le vit aujourd'hui.</p><p>Ce que le produit change, concrètement, dès le premier jour.</p><blockquote class="tn-v-encadre">La phrase à retenir de cette raison.</blockquote></div></li><li><h2>La deuxième raison, dite en une phrase entière.</h2><div class="tn-ph tn-cadre" ${ph("sl-b2.webp")}></div><div class="tn-v-texte"><p>Un geste en moins, une gêne qui disparaît : ce que ton client ressent.</p>${bouton("Découvrir le produit", "product")}</div></li><li><h2>La troisième raison&nbsp;: tout se fait en trois temps.</h2><ol class="tn-v-temps"><li><b>Premier geste</b><span>En un mot</span></li><li><b>Deuxième geste</b><span>En un mot</span></li><li><b>Troisième geste</b><span>En un mot</span></li></ol><div class="tn-v-texte"><p>Pourquoi ces trois gestes suffisent.</p><p class="tn-v-note">Une précision honnête&nbsp;: ce qu'il faut savoir avant de choisir.</p></div></li><li><h2>La quatrième raison&nbsp;: deux choses en une seule.</h2><div class="tn-v-somme"><p><span>Une chose</span><i aria-hidden="true">+</i><span>Une autre</span></p><b>Une seule pièce.</b></div><div class="tn-v-texte"><p>Ce que cela évite d'acheter, d'assortir ou de ranger.</p></div></li></ol></section>`,
+    html: `<section class="tn tn-raisons"><ol class="tn-v-liste"><li><h2>${ici("La première raison, dite en une phrase entière.")}</h2><div class="tn-ph tn-cadre" ${ph("mo-s1.webp")}></div><div class="tn-v-texte"><p>${ici("Le problème, tel que ton client le vit aujourd'hui.")}</p><p>${ici("Ce que le produit change, concrètement, dès le premier jour.")}</p><blockquote class="tn-v-encadre">${ici("La phrase à retenir de cette raison.")}</blockquote></div></li><li><h2>${ici("La deuxième raison, dite en une phrase entière.")}</h2><div class="tn-ph tn-cadre" ${ph("sl-b2.webp")}></div><div class="tn-v-texte"><p>${ici("Un geste en moins, une gêne qui disparaît : ce que ton client ressent.")}</p>${bouton("Découvrir le produit", "product")}</div></li><li><h2>${ici("La troisième raison&nbsp;: tout se fait en trois temps.")}</h2><ol class="tn-v-temps"><li><b>Premier geste</b><span>En un mot</span></li><li><b>Deuxième geste</b><span>En un mot</span></li><li><b>Troisième geste</b><span>En un mot</span></li></ol><div class="tn-v-texte"><p>${ici("Pourquoi ces trois gestes suffisent.")}</p><p class="tn-v-note">${ici("Une précision honnête&nbsp;: ce qu'il faut savoir avant de choisir.")}</p></div></li><li><h2>${ici("La quatrième raison&nbsp;: deux choses en une seule.")}</h2><div class="tn-v-somme"><p><span>Une chose</span><i aria-hidden="true">+</i><span>Une autre</span></p><b>Une seule pièce.</b></div><div class="tn-v-texte"><p>${ici("Ce que cela évite d'acheter, d'assortir ou de ranger.")}</p></div></li></ol></section>`,
   }),
   sec({
     id: "tn-equation", title: "L'équation", kind: "Mise en avant · page d'arrivée ou fiche produit", role: "mise en avant",
@@ -132,7 +132,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "bande", label: "une bande à la couleur de la marque d'un bord à l'autre : les deux termes en petit, le résultat en très grand" },
     ],
     trait: { fond: "clair", densite: "aérée", photos: 0, hauteur: 260 },
-    html: `<section class="tn tn-equation"><div class="tn-v-in"><p class="tn-v-termes"><span>Une chose</span><i aria-hidden="true">+</i><span>Une autre</span></p><h2>Une seule pièce.</h2><p class="tn-v-suite">Ce que cela t'évite, en une phrase.</p></div></section>`,
+    html: `<section class="tn tn-equation"><div class="tn-v-in"><p class="tn-v-termes"><span>Une chose</span><i aria-hidden="true">+</i><span>Une autre</span></p><h2>Une seule pièce.</h2><p class="tn-v-suite">${ici("Ce que cela t'évite, en une phrase.")}</p></div></section>`,
   }),
   sec({
     id: "tn-temoignages", title: "Les témoignages datés", kind: "Preuves · page d'arrivée de publicité", role: "confiance",
@@ -156,7 +156,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "carte-flottante", label: "une carte sombre aux coins arrondis, décollée des bords, qui flotte en bas de l'écran (dans le coin en bas à droite sur grand écran)" },
     ],
     trait: { fond: "clair", densite: "dense", photos: 1, hauteur: 72 },
-    html: `<section class="tn tn-barre-produit" data-tn-barre-produit aria-label="Le produit de cette page"><div class="tn-v-colle"><div class="tn-ph" ${ph("mo-s2.webp")}></div><p><b data-tn-produit-nom>Nom du produit</b><span>Ce qu'il est, en une ligne</span></p>${bouton("Découvrir", "product")}</div></section>`,
+    html: `<section class="tn tn-barre-produit" data-tn-barre-produit aria-label="Le produit de cette page"><div class="tn-v-colle"><div class="tn-ph" ${ph("mo-s2.webp")}></div><p><b data-tn-produit-nom>Nom du produit</b><span>${ici("Ce qu'il est, en une ligne")}</span></p>${bouton("Découvrir", "product")}</div></section>`,
   }),
   sec({
     id: "tn-pied-arrivee", title: "Pied minimal d'une page d'arrivée", kind: "Pied de page · page d'arrivée de publicité", role: "pied de page",
@@ -166,7 +166,7 @@ export const VENTE_SECTIONS: TenueSection[] = [
       { key: "ligne", label: "au-dessus d'un filet : le nom et la phrase à gauche, les liens à droite (l'un sous l'autre sur téléphone)" },
     ],
     trait: { fond: "clair", densite: "aérée", photos: 0, hauteur: 220 },
-    html: `<footer class="tn tn-pied-arrivee"><span class="tn-nom lg">Brindi</span><p>La phrase de la marque, en quelques mots.</p><nav aria-label="Informations">${lien("Mentions légales", "legal")}${lien("Livraison et retours", "aide")}${lien("Nous écrire", "contact")}</nav></footer>`,
+    html: `<footer class="tn tn-pied-arrivee"><span class="tn-nom lg">Brindi</span><p>${ici("La phrase de la marque, en quelques mots.")}</p><nav aria-label="Informations">${lien("Mentions légales", "legal")}${lien("Livraison et retours", "aide")}${lien("Nous écrire", "contact")}</nav></footer>`,
   }),
 
   // ---------------------------------------------------------------- page des avis

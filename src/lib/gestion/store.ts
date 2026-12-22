@@ -83,6 +83,7 @@ function retirer(pid: string, g: Groupe, key: string, v: number) {
     conflit();
   return key;
 }
+const VIDES_A_REPRENDRE = new Set(["nom", "adresse", "siret", "email", "telephone", "forme", "mediateur"]);
 function societe(pid: string): Fiche<Entreprise> {
   const fiche = fiches<Partial<Entreprise>>(pid, "entreprise", pid)[0];
   const e = companyOf(pid);
@@ -92,9 +93,10 @@ function societe(pid: string): Fiche<Entreprise> {
     siret: (e.siret ?? "").replace(/\D/g, "").slice(0, 14),
     email: e.email ?? "",
     telephone: e.phone ?? "",
-    forme: "",
+    // Sa forme, son capital, son registre et sa TVA donnés pour ses mentions légales servent aussi ici : jamais demandés deux fois.
+    forme: [e.forme, e.capital && `capital ${e.capital}`, e.registre].filter(Boolean).join(", ").slice(0, 400),
     conditions: "",
-    tva: "",
+    tva: (e.tva ?? "").slice(0, 40),
     debits: false,
     penalites: PENALITES,
     exemption: "",
@@ -110,8 +112,9 @@ function societe(pid: string): Fiche<Entreprise> {
     sapNumero: "",
     sapMode: "",
   };
-  // Une fiche d'avant garde tout ce qu'elle a ; les champs nouveaux prennent leur valeur de départ.
-  return fiche ? { ...fiche, valeur: { ...base, ...fiche.valeur } } : { id: pid, version: 0, valeur: base };
+  // Une fiche d'avant garde tout ce qu'elle a ; les champs nouveaux prennent leur valeur de départ, et une case restée vide, ce qu'il a donné depuis à SINA.
+  const ecrit = fiche ? Object.fromEntries(Object.entries(fiche.valeur).filter(([k, v]) => !(v === "" && (VIDES_A_REPRENDRE.has(k) || (k === "tva" && fiche.valeur.factureTva !== false))))) : {};
+  return fiche ? { ...fiche, valeur: { ...base, ...ecrit } } : { id: pid, version: 0, valeur: base };
 }
 function contacts(pid: string): Fiche<Client>[] {
   const c = carnet(pid);

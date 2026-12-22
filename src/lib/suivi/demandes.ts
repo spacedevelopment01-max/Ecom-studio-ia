@@ -38,19 +38,20 @@ export function trierDemande(fields: Record<string, string>, kind?: "contact" | 
   return { case: "a-regarder", raison: L("je ne sais pas la classer : à regarder", "I can't sort it: to look at") };
 }
 
-export type Resume = { qui: string; quoi: string; ou: string; quand: string; coordonnees: string };
+export type Resume = { qui: string; quoi: string; ou: string; quand: string; coordonnees: string; /** La prestation choisie dans la liste du formulaire, quand il y en a une. */ prestation?: string };
 const pick = (f: Record<string, string>, re: RegExp) => Object.entries(f).filter(([k, v]) => re.test(k) && v.trim()).map(([, v]) => v.trim());
 
 /** Le résumé à cinq champs, lu dans les champs du formulaire ; rien de deviné : un champ absent est « non donné ». */
 export function resumerDemande(fields: Record<string, string>): Resume {
   const nd = L("non donné", "not given");
-  const quoi = pick(fields, /^(body|message|demande|projet|details?|besoin)$/i).join(" ").replace(/\s+/g, " ");
+  const prestation = pick(fields, /^(prestation|service|sujet|subject|objet)$/i).join(", "), quoi = pick(fields, /^(body|message|demande|projet|details?|besoin)$/i).join(" ").replace(/\s+/g, " ") || prestation;
   return {
     qui: pick(fields, /^(name|nom|prenom|first_?name|last_?name)$/i).join(" ") || nd,
     quoi: quoi ? (quoi.length > 220 ? `${quoi.slice(0, 217)}…` : quoi) : nd,
     ou: pick(fields, /^(adresse|address|ville|city|code_?postal|zip|lieu|commune)$/i).join(", ") || nd,
-    quand: pick(fields, /^(date|quand|delai|when|creneau|jour)$/i).join(", ") || nd,
+    quand: pick(fields, /^(date|quand|delai|when|creneau|jour|heure|moment|arrivee|depart)$/i).join(", ") || nd,
     coordonnees: [...pick(fields, /^email$/i), ...pick(fields, /^(phone|telephone|tel|portable|mobile)$/i)].join(" · ") || nd,
+    ...(prestation && prestation !== quoi ? { prestation } : {}),
   };
 }
 

@@ -1,0 +1,192 @@
+/**
+ * LE PARCOURS ENTIER D'UNE ENTREPRISE DE SERVICES (22 décembre 2026, le propriétaire : « que ce soit pour un métier de service ou produit
+ * commerce »). Un plombier inventé : il fait connaissance, reçoit sa marque, se passe d'angle, donne ses prestations, voit son site se créer,
+ * le met en ligne dans le Studio, reçoit sa première demande, y répond, fait un devis et change un prix. Le vrai code, le vrai atelier de
+ * tâches ; seules les réponses des intelligences artificielles sont jouées.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { dit, fournisseur, geste, type Script } from "./sina-cerveau-fournisseur";
+import { fausseIA, fauxSiteServices, fr, projetDuFil, travailler } from "./parcours-client";
+
+process.env.STUDIO_SYNA_AGENT = "1";
+
+describe("le parcours entier d'une entreprise de services", async () => {
+  const { all, one } = await import("@/lib/db");
+  const { account } = await import("./conversation209-fixtures");
+  const { openThread } = await import("@/lib/syna-agent/thread");
+  const { decidePending, submitMessage, threadView } = await import("@/lib/syna-agent/loop");
+  const { getRun } = await import("@/lib/syna-agent/store");
+  const { withAccessScope } = await import("@/lib/access-scope");
+  const { loadProject } = await import("@/lib/projects");
+  const J = await import("@/lib/syna-agent/journey");
+  let user: any, cid = "", ia: Awaited<ReturnType<typeof fausseIA>>, n = 0;
+  const j = () => J.journeyOf(cid), pid = () => projetDuFil(cid)!;
+  const vue = () => fr(() => threadView(user, cid)) as Promise<any>, laCarte = async () => { const v = await vue(); return v.pending ?? v.run?.pending; };
+  const lus = (f: ReturnType<typeof fournisseur>) => f.appels.slice(1).map((a) => (a.messages.at(-1) as any).content.map((b: any) => (b.type === "tool_result" ? `\n   ← ${(typeof b.content === "string" ? b.content : JSON.stringify(b.content)).slice(0, 900)}` : b.type === "text" ? `\n   · ${b.text.slice(0, 700)}` : "")).join("")).join("");
+  const etapes = () => Object.entries(j().steps).map(([k, v]) => `${k}:${(v as any).status}`).join(" ");
+  async function suite(f: ReturnType<typeof fournisseur>, runId: string, script: Script, quoi: string) {
+    const faites = await travailler(f.penser), fin = getRun(runId)!;
+    if (process.env.PARCOURS) console.log(`\n▶ ${quoi}\n   ${faites.map((x) => `${x.type}:${x.etat}${x.erreur ? ` (${x.erreur})` : ""}`).join(" | ")}\n   → ${fin.status} ${fin.error ?? ""} | ${etapes()}${lus(f)}`);
+    expect(fin.error, quoi).toBeNull();
+    expect(faites.filter((x) => x.erreur), quoi).toEqual([]);
+    expect(f.appels.length, `« ${quoi} » : tous les pas de SINA ont servi`).toBe(script.length);
+    return { f, faites };
+  }
+  const dire = async (texte: string, script: Script) => { const f = fournisseur(script), r = await fr(() => submitMessage(user, cid, { requestId: `services-${++n}`, text: texte })); return suite(f, r.id, script, texte); };
+  const confirmer = async (script: Script) => { const p = await laCarte(), v = await vue(); expect(p, "une carte attend").toBeTruthy(); const f = fournisseur(script); await fr(() => decidePending(user, cid, { pendingId: p.id, approve: true })); return { ...(await suite(f, v.run.id, script, `Confirmer « ${p.tool} »`)), carte: p }; };
+
+  beforeAll(async () => { vi.stubEnv("SITES_DOMAIN", "sites.test"); vi.stubEnv("APP_URL", "https://studio.test"); ia = await fausseIA("Alcôve", { phrase: "un plombier qui répare les fuites et refait les salles de bain à domicile", court: "la plomberie", produits: ["Réparation de fuites", "rénovation de salles de bain"], appel: "devis", images: ["robinet en laiton", "carrelage clair", "caisse à outils ouverte", "tuyau de cuivre", "serviette pliée", "lumière du matin"] }); user = await account(true); cid = ((await fr(() => openThread(user, null))) as any).conversationId; });
+  afterAll(() => { ia.remettre(); vi.unstubAllEnvs(); });
+
+  it("il fait connaissance, choisit sa marque, et se passe d'angle", async () => {
+    await dire("Bonjour, je suis plombier, je répare les fuites et je refais les salles de bain à domicile autour de Lyon. Je n'ai ni nom ni site.", [
+      [geste("fiche_repondre", { answers: [{ field: "business", value: "services" }, { field: "offer", value: "Réparation de fuites et rénovation de salles de bain, à domicile" }, { field: "existing", status: "none", value: "ni nom ni site" }] })],
+      [dit("Des fuites et des salles de bain, autour de Lyon. Qui t'appelle le plus souvent ?")],
+    ]);
+    expect(loadProject(pid()).business).toBe("services");
+    await dire("Surtout des propriétaires de maison. Une fuite, c'est 90 € le déplacement et la première heure ; une salle de bain, sur devis.", [
+      [geste("fiche_repondre", { answers: [{ field: "audience", value: "Des propriétaires de maison" }, { field: "price", value: "Fuite : 90 € ; salle de bain : sur devis" }, { field: "setup", value: "2 prestations" }, { field: "market", value: "autour de Lyon" }] })],
+      [dit("Je récapitule : tu répares les fuites et tu refais les salles de bain, autour de Lyon, pour des propriétaires. On crée ta marque ?")],
+    ]);
+    await dire("Oui", [[geste("resume_confirmer")], [dit("Je cherche ton nom et tes logos."), geste("identity_propose")]]);
+    await confirmer([[dit("C'est parti.")], [dit("Voici tes noms.")]]);
+    await dire("Alcôve", [[geste("identity_nom", { nom: "Alcôve" })], [dit("Je dessine tes logos.")], [dit("Tes esquisses sont là.")]]);
+    await dire("La 2 et la 7", [[geste("logo_choisir", { esquisses: [2, 7] })], [dit("Je les finis.")], [dit("Tes logos sont finis.")], [dit("Tes planches sont là.")]]);
+    if (process.env.PARCOURS) console.log("PLANCHES", JSON.stringify(j().identities!.list.map((x) => [x.key, (x.board as any)?.planche, (x.board as any)?.images && Object.keys((x.board as any).images)]), null, 1).slice(0, 4000));
+    await dire("La A", [[geste("identity_choose", { key: "A" })], [dit("Elle est à toi. Je termine ta marque.")], [dit("Ta marque est finie.")]]);
+    await dire("Je valide ma marque", [[geste("brand_kit_validate")], [dit("Validée. Je t'explique à quoi sert un angle ?")]]);
+    await dire("Non, pas d'angle marketing", [[geste("angles_passer", { mots: "Non, pas d'angle marketing" })], [dit("Entendu : ta marque et tes prestations suffisent.")]]);
+    expect(j().steps[4]).toMatchObject({ status: "skipped" });
+  }, 240_000);
+
+  it("ses prestations et ses coordonnées, dites en une phrase, remplissent son activité", async () => {
+    await dire("On fait mon activité. Recherche et réparation de fuite, 90 €, une heure. Rénovation de salle de bain, sur devis. Marc Delaunay, 14 rue des Tanneurs, 69007 Lyon, 04 65 71 00 12, bonjour@alcove.example, du lundi au vendredi de 8 h à 18 h. Médiateur : Médiation Conso, 10 rue des Essais, 75000 Paris, mediation.example.", [
+      [geste("activity_plan")],
+      [
+        geste("services_profile", { services: [{ name: "Recherche et réparation de fuite", description: "On trouve la fuite, on la répare le jour même.", price: "90 €", duration: "1 heure" }, { name: "Rénovation de salle de bain", description: "Du premier plan à la dernière finition.", price: "sur devis" }], area: "Lyon et ses environs", phone: "04 65 71 00 12", email: "bonjour@alcove.example", address: "14 rue des Tanneurs, 69007 Lyon", hours: "Du lundi au vendredi, de 8 h à 18 h", contactModes: ["quote", "call"] }),
+        geste("activity_company", { fields: { legalName: "Marc Delaunay", address: "14 rue des Tanneurs, 69007 Lyon", email: "bonjour@alcove.example", phone: "04 65 71 00 12", mediateur: "Médiation Conso, 10 rue des Essais, 75000 Paris, mediation.example" } }),
+      ],
+      [geste("activity_plan")],
+      [dit("Tes deux prestations, tes horaires et tes coordonnées sont là. Je valide ?")],
+    ]);
+    expect((await vue()).journey.activity.gaps).toEqual([]);
+    await dire("Oui, valide", [[geste("activity_validate")], [dit("C'est validé. Pour ton site : qu'est-ce qu'on doit ressentir en arrivant ? As-tu des avis, des photos de chantiers, une assurance décennale ?")]]);
+    expect(j().steps[5]).toMatchObject({ status: "done" });
+  }, 120_000);
+
+  it("son site : créé, une version gardée, ses informations légales données, et validé", async () => {
+    const site = await fauxSiteServices("Une fuite, une salle de bain");
+    try {
+      await dire("Qu'on soit rassuré tout de suite. Assurance décennale MAAF, contrat 0000. Pas encore d'avis ni de photos de chantier.", [
+        [geste("fiche_noter", { notes: [{ sujet: "envie du site", value: "Qu'on soit rassuré tout de suite", portee: "site" }, { sujet: "preuves", value: "Assurance décennale MAAF, contrat 0000 ; pas encore d'avis ni de photos de chantier", portee: "site" }] })],
+        [dit("Rassuré tout de suite : ce sera le fil de ton site."), geste("site_create", { consigne: "Qu'on soit rassuré tout de suite." })],
+      ]);
+      await confirmer([[dit("Je crée ton site.")], [dit("Ton site est là.")]]);
+    } finally { site.remettre(); }
+    if (process.env.PARCOURS) console.log(site.appels.join(" "), "\n", site.ecrites.join(" ; "), "\n", JSON.stringify(j().site?.report, null, 1).slice(0, 4000));
+    expect(j().steps[6]).toMatchObject({ status: "review" });
+    // Le concepteur avait oublié la page « Demander un devis », obligatoire : le Studio l'a posée, sans perdre la conception déjà payée.
+    const S = await import("@/lib/syna-agent/custom-theme/theme"), devis = S.loadCustomTheme(pid())!.pages.find((x) => x.key === "devis")!;
+    expect(devis.sections.map((x) => x.id)).toEqual(["tn-presentation", "tn-devis", "tn-delai-reponse"]);
+    const I = await import("@/lib/syna-agent/custom-theme/install");
+    if (process.env.PARCOURS) console.log("RESTE", I.resteMaintenant(pid())!.join("\n"));
+    await dire("J'aime bien l'originale. SIRET 912 345 678 00012, entreprise individuelle.", [
+      [geste("site_version", { version: "A" }), geste("activity_company", { fields: { siret: "912 345 678 00012", forme: "Entreprise individuelle", directeur: "Marc Delaunay" } })],
+      [dit("C'est noté.")],
+    ]);
+    if (process.env.PARCOURS) console.log("RESTE APRÈS", I.resteMaintenant(pid())!.join("\n"));
+    await dire("Retire ce qui manque, et je valide", [[geste("custom_choose", { sansLesManques: true })], [dit("Ton site est validé. On le met en ligne ?")]]);
+    expect(j().delivery).toBeTruthy();
+    // Son accord vaut pour la suite : rien de ce qu'il a accepté de retirer ne lui est redemandé.
+    expect(I.resteMaintenant(pid())).toEqual([]);
+    const { checks } = await import("@/lib/syna-agent/impact");
+    expect(checks(pid()).map((x) => x.zone)).not.toContain("site");
+  }, 240_000);
+  const page = async (chemin = "/") => { const { studioAddress } = await import("@/lib/sites/store"), { serveSite } = await import("@/lib/sites/serve"), host = studioAddress(pid())!.hostname; return withAccessScope({ kind: "http" }, async () => (await serveSite(new Request(`https://${host}${chemin}`, { headers: { host } }), host, chemin)).text()); };
+
+  it("en ligne : ce que seul le Studio peut donner est dit comme tel ; une fois là, tout le monde voit son site", async () => {
+    await dire("Mets mon site en ligne", [[geste("site_enligne", { action: "voir" })], [dit("Tout est prêt de ton côté. On publie ?")]]);
+    await dire("Oui, publie", [[dit("Je le mets en ligne."), geste("site_enligne", { action: "publier" })]]);
+    const refus = await confirmer([[dit("Ton site attend une information que le Studio doit ajouter. Rien à faire pour toi.")]]);
+    if (process.env.PARCOURS) console.log(lus(refus.f));
+    const { mettreLeSiteEnLigne } = await import("@/lib/sites/a-jour"), { livePublication } = await import("@/lib/sites/store");
+    expect(livePublication(pid())).toBeFalsy();
+    expect(await fr(() => mettreLeSiteEnLigne(pid(), user.id))).toEqual([expect.stringMatching(/hébergeur manquent dans vos mentions légales\. C'est au Studio de les ajouter, vous n'avez rien à faire/)]);
+    const { enregistrerEntreprise } = await import("@/lib/legal-studio");
+    enregistrerEntreprise({ host: "Hébergeur d'essai, 1 rue des Essais, 75000 Paris, 01 00 00 00 00" });
+    await dire("Alors, mon site ?", [[dit("C'est réglé, je publie."), geste("site_enligne", { action: "publier" })]]);
+    await confirmer([[dit("Ton site est en ligne.")]]);
+    const html = await page();
+    if (process.env.PARCOURS) console.log(html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 3000));
+    expect(html).toContain("04 65 71 00 12");
+    const lien = (texte: string) => new RegExp(`href="(/[^"]+)"[^>]*>(?:<[^>]+>)*${texte}`).exec(html)?.[1];
+    expect(await page(lien("Mentions légales")!)).toMatch(/Hébergeur : Hébergeur d(?:'|&#39;)essai, 1 rue des Essais/);
+    // Ses champs disent ce qu'ils demandent, quels que soient les mots de l'étiquette ; un téléphone suffit, aucun e-mail obligatoire n'est ajouté.
+    const formulaire = /<form[\s\S]*?<\/form>/.exec(await page(lien("Demander un devis")!))![0];
+    for (const c of ["prestation", "ville", "name", "phone"]) expect(formulaire, c).toContain(`name="contact[${c}]"`);
+    expect(formulaire).not.toMatch(/type="email"/);
+  }, 240_000);
+
+  it("sa première demande arrive : SINA la lit, prépare la réponse et le devis ; il envoie lui-même", async () => {
+    const { studioAddress } = await import("@/lib/sites/store"), { serveSite } = await import("@/lib/sites/serve"), { siteRequests } = await import("@/lib/sites/requests"), host = studioAddress(pid())!.hostname;
+    const r = await withAccessScope({ kind: "http" }, async () => serveSite(new Request(`https://${host}/contact`, { method: "POST", headers: { host, origin: `https://${host}`, referer: `https://${host}/pages/devis`, "content-type": "application/json", accept: "application/json", "x-forwarded-for": "198.51.100.7" }, body: JSON.stringify({ form_type: "contact", "contact[name]": "Camille Fictive", "contact[phone]": "06 00 00 00 00", "contact[prestation]": "Recherche et réparation de fuite", "contact[ville]": "Bron", "contact[body]": "Bonjour, une fuite sous l'évier depuis ce matin, vous pouvez passer ?" }) }), host, "/contact"));
+    expect(r.status).toBe(200);
+    const [demande] = siteRequests(pid());
+    expect(demande.fields, JSON.stringify(demande.fields)).toMatchObject({ name: "Camille Fictive" });
+    const vues = await dire("Quoi de neuf ?", [
+      [geste("demandes_lire")],
+      () => [dit("Camille a une fuite à Bron depuis ce matin. Ta réponse est prête."), geste("message_preparer", { pour: "demande", id: demande.id, objet: "Votre fuite", texte: "Bonjour Camille, je peux passer aujourd'hui. Le déplacement et la première heure sont à 90 €. Je vous appelle dans l'heure. Marc" })],
+      [dit("Tu l'envoies d'un geste. Je te prépare aussi le devis ?")],
+    ]);
+    if (process.env.PARCOURS) console.log(lus(vues.f));
+    expect(lus(vues.f)).toMatch(/"qui":"Camille Fictive".*"ou":"Bron".*"prestation":"Recherche et réparation de fuite"/);
+    const { messagesPrets } = await import("@/lib/suivi/messages");
+    expect(messagesPrets(pid())).toMatchObject([{ pour: "demande", nom: "Camille Fictive", telephone: "06 00 00 00 00", envoyeLe: null }]);
+    await dire("Oui", [
+      [geste("outils_chercher", { mots: "devis" })],
+      () => [geste("gestion_preparer", { type: "devis", demande: demande.id, lignes: [{ article: "Recherche et réparation de fuite" }] })],
+      [dit("Ton devis est prêt, en brouillon. Tu factures la TVA ? Et tu te fais payer quand ?")],
+    ]);
+    const { lecture } = await import("@/lib/gestion/store"), devis = () => lecture(pid()).documents[0];
+    expect(devis().valeur).toMatchObject({ demande: demande.id, livraison: "Bron", client: { nom: "Camille Fictive" } });
+    // Ce qu'il a donné pour ses mentions légales sert aussi à ses devis : jamais redemandé.
+    expect(devis().valeur.entreprise).toMatchObject({ nom: "Marc Delaunay", siret: "91234567800012", forme: "Entreprise individuelle" });
+    const suiteDuDevis = await dire("Pas de TVA, et on me paie à la fin du travail. Camille habite 3 rue des Essais, 69500 Bron.", [
+      [geste("gestion_fiche", { factureTva: false, conditions: "Paiement à la fin du travail" })],
+      () => [geste("gestion_preparer", { id: devis().id, client: { nom: "Camille Fictive", telephone: "06 00 00 00 00", adresse: "3 rue des Essais, 69500 Bron" }, lignes: [{ article: "Recherche et réparation de fuite" }] })],
+      [dit("Ton devis est complet, à 90 €, sans TVA. Tu l'émets dans Gestion.")],
+    ]);
+    if (process.env.PARCOURS) console.log(lus(suiteDuDevis.f));
+    const { suivi } = await import("@/lib/gestion/modele");
+    expect(suivi(devis().valeur, devis().valeur.date).total).toBe(9000);
+    expect(devis().valeur.lignes.every((l) => l.tva === 0)).toBe(true);
+  }, 240_000);
+
+  it("son prix change : sa prestation, son site et tout ce qui le cite ; ses visiteurs le voient dès qu'il republie", async () => {
+    const services = loadProject(pid()).services.services as any[], fuite = services.find((x) => /fuite/.test(x.name));
+    const r = await dire("Le déplacement passe à 110 €", [
+      [geste("partout_chercher", { prestation: fuite.key ?? fuite.id ?? fuite.name, prix: 110 })],
+      () => [dit("Je change ta prestation et tout ce qui cite 90 €."), geste("studio_apply", { edits: [{ kind: "service", serviceId: fuite.key ?? fuite.id ?? fuite.name, price: "110 €" }] })],
+    ]);
+    expect(lus(r.f)).toMatch(/1 devis déjà fait garde l'ancien prix/);
+    expect((await laCarte()).items).toMatchObject([{ label: "Recherche et réparation de fuite", detail: "Prix · 90 € → 110 €" }]);
+    const c = await confirmer([[dit("C'est changé. Tes visiteurs voient encore 90 € : je mets ton site à jour ?")]]);
+    if (process.env.PARCOURS) console.log(lus(c.f));
+    // Ce qui est en ligne ne change jamais tout seul : SINA le sait, et le propose.
+    const { siteDepasse } = await import("@/lib/syna-agent/cerveau/etat");
+    expect(await page()).toContain("90 €");
+    expect(await fr(() => siteDepasse(pid()))).toMatch(/ne montre pas encore ses derniers changements/);
+    await dire("Oui", [[geste("site_enligne", { action: "publier" })]]);
+    await confirmer([[dit("Ton site est à jour : 110 €.")]]);
+    const html = await page();
+    expect(html).toContain("110 €");
+    expect(html).not.toContain("90 €");
+    expect(await fr(() => siteDepasse(pid()))).toBe("");
+  }, 240_000);
+
+  it("« que dois-je faire aujourd'hui ? » : elle part de ce qui est vrai", async () => {
+    const r = await dire("Que dois-je faire aujourd'hui ?", [[geste("demandes_lire"), geste("gestion_lire")], [dit("Réponds à Camille, puis émets son devis.")]]);
+    expect(lus(r.f)).toMatch(/1 demande à traiter[\s\S]*préparée, pas encore envoyée[\s\S]*brouillon, pas encore émis/);
+  }, 120_000);
+  void all; void one;
+});
