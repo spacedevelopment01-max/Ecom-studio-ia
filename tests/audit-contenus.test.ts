@@ -301,7 +301,7 @@ describe("M-7 / M-8 / M-9 vidéos et création", () => {
     const { videoStepNote } = await import("@/lib/engine/videos");
     const { runWithLang } = await import("@/lib/i18n-server");
     const fr = (fn: () => string) => runWithLang({ ui: "fr", content: "fr" }, fn);
-    expect(fr(() => videoStepNote(["a", "b"], true))).toBe("2 vidéo(s) rendue(s)");
+    expect(fr(() => videoStepNote(["a", "b"], true))).toBe("2 vidéos rendues");
     expect(fr(() => videoStepNote([{ assetId: "a", method: "motion" }, { assetId: "b", method: "motion" }], false))).toMatch(/montage à partir des images/);
     expect(fr(() => videoStepNote([{ assetId: "a", method: "ai-clip" }, { assetId: "b", method: "motion", clipFallback: "plan IA refusé au contrôle : fidélité insuffisante (4/10)" }], true))).toMatch(/plan IA : 1 sur 2, montage à partir des images pour l'autre — plan IA refusé/);
     expect(fr(() => videoStepNote([{ assetId: "a", method: "motion", clipFallback: "génération de plans vidéo non disponible" }, { assetId: "b", method: "motion", clipFallback: "génération de plans vidéo non disponible" }], true))).toMatch(/plan IA non utilisé \(génération de plans vidéo non disponible\)/);

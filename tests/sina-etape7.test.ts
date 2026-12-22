@@ -497,7 +497,7 @@ describe("SINA — étapes 6 et 7 : outils et tâche de fond (simulés)", async 
     try {
       const r = await call("mockup.generate", ctx, { direction: "A" });
       expect(r.ok).toBe(false); // une image ratée : jamais présentée comme une réussite complète
-      expect(r.summary).toMatch(/1 ratée\(s\)/);
+      expect(r.summary).toMatch(/\b1 ratée\b/);
       const after = loadMockupSet(pid)!.directions[0].images;
       expect(after.filter((i) => i.status === "ready")).toHaveLength(planned.length - 1);
       // Relance : seule l'image ratée est refaite.
@@ -742,7 +742,7 @@ describe("SINA — étapes 6 et 7 : outils et tâche de fond (simulés)", async 
       expect(est3.maxMicro).toBe(0);
       const again = await call("site.images", ctx, {});
       expect(calls).toBe(0);
-      expect(again.summary).toMatch(/reposée\(s\) sans frais/);
+      expect(again.summary).toMatch(/reposées? sans frais/);
       // redo : refaite (payante).
       await call("site.images", ctx, { redo: true });
       expect(calls).toBe(1);

@@ -33,6 +33,7 @@ import type { StrategieV2 } from "./angles-v2/dossier";
 import { DepassementDeLAnnonce, arreteeParLAnnonce, depensesDeLaTache, withTrace } from "../ai/trace";
 import { arreteeParLEssai } from "../ai/plafond-essai";
 import { getAsset } from "../library";
+import { auChangeEnVigueur } from "../ai/config";
 import { listProducts } from "../products/catalog";
 import { peopleAllowed } from "../people-policy";
 import { journeyOf, setStep, updateJourney, type Journey } from "./journey";
@@ -53,14 +54,14 @@ export const postsJudgeCallCapMicro = () => POSTS_JUDGE_CAP_MICRO + postsKnowled
 /** Plafond du plan entier (stratège, juge, reprise, seconde lecture), savoir de métier compris : c'est le devis montré. */
 export const postsPlanMaxMicro = () => postsPlanCallCapMicro() * 2 + postsJudgeCallCapMicro() * 2;
 /** Coût habituel du plan entier : une écriture et une lecture, cahiers et modèles compris. */
-export const postsPlanTypicalMicro = () => POSTS_PLAN_TYPICAL_MICRO + postsKnowledgeTypicalMicro("stratege", "strategy") + postsKnowledgeTypicalMicro("juge", "quality_control");
+export const postsPlanTypicalMicro = () => Math.round(auChangeEnVigueur(POSTS_PLAN_TYPICAL_MICRO)) + postsKnowledgeTypicalMicro("stratege", "strategy") + postsKnowledgeTypicalMicro("juge", "quality_control");
 
 /**
  * La relecture seule d'un plan montré « non relu » (29 novembre 2026) : une lecture du juge. Probable : la lecture du plan
  * de Havane sans écriture en mémoire (0,0573 €, calculée sur ses jetons réels) ; plafond : deux lectures au plafond fixe.
  */
 export const POSTS_RELECTURE_TYPICAL_MICRO = 60_000;
-export const postsRelectureTypicalMicro = () => POSTS_RELECTURE_TYPICAL_MICRO;
+export const postsRelectureTypicalMicro = () => Math.round(auChangeEnVigueur(POSTS_RELECTURE_TYPICAL_MICRO));
 export const postsRelectureMaxMicro = () => postsJudgeCallCapMicro() * 2;
 
 /** Sujets de la charte § 7 : produit, conseil, coulisses, usage, erreurs à éviter, question à la communauté. */

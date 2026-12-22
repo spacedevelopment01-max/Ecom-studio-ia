@@ -14,6 +14,7 @@ import sharp from "sharp";
 import type { z } from "zod";
 import { L } from "../i18n-server";
 import { callCostBoundMicro, estimateCallMicro, llmJson } from "../ai/llm";
+import { auChangeEnVigueur } from "../ai/config";
 import { aLaChargeDuStudio, EUR } from "../billing";
 import { avecLesReprises, TAUX_DES_REPRISES } from "./reprises-comptees";
 import { aiElementDeLaPlanche, elementDeLaPlancheMaxMicro, recuDElementDeLaPlanche } from "../ai/media-providers";
@@ -69,6 +70,8 @@ export const PRIX_MESURES: Record<NomElement, number> = {
   "site-ordinateur": 0.0512, "site-telephone": 0.0359, "produit-1": 0.0499, "produit-2": 0.0499, "produit-3": 0.0499, emballage: 0.0553,
   "reference-1": 0.0516, "reference-2": 0.0516, "reference-3": 0.0516, "reference-4": 0.0516, "reference-5": 0.0516, "reference-6": 0.0516,
 };
+/** Le coût ordinaire d'une image (µ€), au change en vigueur (les prix ci-dessus ont été relevés au change du jour de l'essai). */
+export const prixOrdinaire = (n: NomElement): number => Math.round(auChangeEnVigueur(PRIX_MESURES[n]) * EUR);
 /** `premierProbableMicro` : le probable du premier passage seul, sans aucune reprise (pour le détail des essais). */
 export type DevisDeLaPlancheEnVrai = { maxMicro: number; probableMicro: number; premierMaxMicro: number; premierProbableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number; images: number };
 /**
@@ -88,7 +91,7 @@ export function devisDeLaPlancheEnVrai(faits: readonly string[] = [], siteFirst 
   const relu = (g: Groupe) => fait.has(`brand:envrai:relecture:${g}`);
   if (!fait.has("brand:envrai:inventaire")) { max += inv.max; probable += inv.probable; }
   for (const n of elementsDeLaMarque(siteFirst)) {
-    const m = elementDeLaPlancheMaxMicro(ELEMENTS[n].taille, 3), p = Math.round(PRIX_MESURES[n] * EUR);
+    const m = elementDeLaPlancheMaxMicro(ELEMENTS[n].taille, 3), p = prixOrdinaire(n);
     reprise += m; repriseProbable += p;
     if (!relu(ELEMENTS[n].groupe)) { reste += m; resteProbable += p; }
     if (!fait.has(`brand:envrai:${n}`)) { max += m; probable += p; images++; }
@@ -112,7 +115,7 @@ export function devisDesReprisesEnVrai(elements: readonly NomElement[]): { maxMi
   const rel = appel("relecture");
   const groupes = GROUPES.filter((g) => elements.some((n) => ELEMENTS[n].groupe === g));
   let max = 0, probable = 0;
-  for (const n of elements) { max += elementDeLaPlancheMaxMicro(ELEMENTS[n].taille, 3); probable += Math.round(PRIX_MESURES[n] * EUR); }
+  for (const n of elements) { max += elementDeLaPlancheMaxMicro(ELEMENTS[n].taille, 3); probable += prixOrdinaire(n); }
   max += groupes.length * rel.max; probable += groupes.length * rel.probable;
   return { maxMicro: Math.ceil(max), probableMicro: Math.ceil(probable), images: elements.length, relectures: groupes.length, groupes };
 }
@@ -668,7 +671,7 @@ export const produitsImagines = (ev: EtatPlancheEnVrai | undefined): NomElement[
  * pannes techniques.
  */
 export function devisDesProduitsEnVrai(n: number): { maxMicro: number; probableMicro: number; studioMaxMicro: number } {
-  const rel = appel("relecture"), m = elementDeLaPlancheMaxMicro(ELEMENTS["produit-1"].taille, 3), p = Math.round(PRIX_MESURES["produit-1"] * EUR);
+  const rel = appel("relecture"), m = elementDeLaPlancheMaxMicro(ELEMENTS["produit-1"].taille, 3), p = prixOrdinaire("produit-1");
   const premier = { maxMicro: Math.ceil(n * m + rel.max), probableMicro: Math.ceil(n * p + rel.probable) };
   const q = avecLesReprises(premier, { max: n * m + rel.max, probable: n * p + rel.probable }, { reprises: 1, taux: TAUX_DES_REPRISES.produitEnVrai.taux });
   return { ...q, studioMaxMicro: borneDuStudio(Math.max(1, premier.maxMicro), false, premier.maxMicro, 1) };
@@ -681,7 +684,7 @@ export function devisDesProduitsEnVrai(n: number): { maxMicro: number; probableM
 export function devisDUneReprise(elements: readonly NomElement[]): { maxMicro: number; probableMicro: number; images: number; relectures: number } {
   const rel = appel("relecture"), groupes = new Set(elements.map((n) => ELEMENTS[n].groupe));
   const max = elements.reduce((s, n) => s + elementDeLaPlancheMaxMicro(ELEMENTS[n].taille, 3), 0) + groupes.size * rel.max;
-  const probable = elements.reduce((s, n) => s + Math.round(PRIX_MESURES[n] * EUR), 0) + groupes.size * rel.probable;
+  const probable = elements.reduce((s, n) => s + prixOrdinaire(n), 0) + groupes.size * rel.probable;
   return { maxMicro: Math.ceil(max), probableMicro: Math.ceil(probable), images: elements.length, relectures: groupes.size };
 }
 /**
@@ -693,7 +696,7 @@ export function devisDUneReprise(elements: readonly NomElement[]): { maxMicro: n
  * la reprise de toutes ; `maxMicro` : la somme des maxima, reprise comprise (le plafond minimal exact). Aucun appel.
  */
 export function devisDesLogosEnHd(n: number = VERSIONS_EN_HD.length): { maxMicro: number; probableMicro: number; siToutEstRefaitMicro: number; repriseMicro: number; images: number; relectures: number } {
-  const rel = appel("relecture"), image = elementDeLaPlancheMaxMicro(TAILLE_DES_LOGOS_EN_HD, 3), prix = Math.round(PRIX_MESURES["publication-1x1"] * EUR);
+  const rel = appel("relecture"), image = elementDeLaPlancheMaxMicro(TAILLE_DES_LOGOS_EN_HD, 3), prix = prixOrdinaire("publication-1x1");
   const tour = n * image + rel.max, probable = n * prix + rel.probable;
   const q = avecLesReprises({ maxMicro: Math.ceil(tour), probableMicro: Math.ceil(probable) }, { max: tour, probable }, { reprises: 1, taux: TAUX_DES_REPRISES.logoEnHd.taux });
   return { maxMicro: q.maxMicro, probableMicro: q.probableMicro, siToutEstRefaitMicro: Math.ceil(2 * probable), repriseMicro: Math.ceil(tour), images: n, relectures: 1 };

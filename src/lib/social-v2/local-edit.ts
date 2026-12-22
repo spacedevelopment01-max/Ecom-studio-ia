@@ -233,7 +233,7 @@ export function planSocialEdit(text: string, projectId: string, at = Date.now(),
       summary: L(`${head} : ${what[0]}`, `${head}: ${what[1]}`),
       confirm: destructive
         ? L(`${head} seront supprimées${what[0] ? ` (${what[0]})` : ""}. Les publications déjà publiées ou en cours de publication ne sont pas touchées. Confirmer ?`, `${head} will be deleted${what[1] ? ` (${what[1]})` : ""}. Posts already published or being published are not touched. Confirm?`)
-        : L(`${head} : ${what[0]}. Confirmer ?`, `${head}: ${what[1]}. Confirm?`),
+        : L(`${head}${/^passeront/.test(what[0]) ? " " : " : "}${what[0]}. Confirmer ?`, `${head}${/^will /.test(what[1]) ? " " : ": "}${what[1]}. Confirm?`),
       destructive,
       ...extra,
     };

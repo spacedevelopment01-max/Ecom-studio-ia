@@ -14,6 +14,7 @@ import { useT } from "../i18n";
 import { LigneContenu, lireNombre, nb, Rate, Vignette } from "./contenus-commun";
 import { estAlimentaire, lignePrixUnite, manquePourVendre, REMISE_MAX_ALIMENT, UNITES } from "@/lib/products/infos-obligatoires";
 import { enHtml, enTexte } from "@/lib/products/texte-description";
+import { contient } from "@/lib/recherche";
 
 type Variant = { id: string; options: string[]; sku: string; price: number | null; compareAt: number | null; stock: number | null; stockPolicy: "deny" | "continue"; image: string | null; barcode: string; weightGrams: number | null };
 type Data = { title: string; description_html: string; vendor: string; productType: string; categories: string[]; tags: string[]; images: { assetId: string; file?: string; alt: string }[]; price: number | null; compareAt: number | null; currency: string; options: { name: string; values: string[] }[]; seo: { title: string; description: string }; templateSuffix: string; weightGrams: number | null; barcode: string; alimentaire: boolean | null; contenance: { quantite: number; unite: (typeof UNITES)[number] } | null; securite: { fabricant: string; adresse: string; courriel: string; responsableUE: string; reference: string; avertissements: string } | null };
@@ -62,8 +63,7 @@ export default function TabCatalogue() {
   };
   const stockOf = (p: Product) => (p.variants.every((v) => v.stock === null) ? null : p.variants.reduce((n, v) => n + (v.stock ?? 0), 0));
   const vivants = data.products.filter((p) => p.status !== "archived"), archived = data.products.filter((p) => p.status === "archived");
-  const mots = q.trim().toLowerCase();
-  const list = vivants.filter((p) => !mots || [p.data.title, ...p.data.categories, ...p.variants.map((v) => v.sku)].join(" ").toLowerCase().includes(mots));
+  const list = vivants.filter((p) => contient([p.data.title, ...p.data.categories, ...p.variants.map((v) => v.sku)], q));
   const sansFabricant = vivants.filter((p) => p.manque.length).length;
   return (
     <div className="mx-auto grid min-w-0 max-w-6xl grid-cols-1 gap-5" data-tab-catalogue>
@@ -87,7 +87,7 @@ export default function TabCatalogue() {
             const stock = stockOf(p), i = vivants.indexOf(p), n = p.variants.length;
             return (
               <LigneContenu key={p.id} data-catalogue-product={p.id} image={p.images[0] ? <img src={p.images[0].url} alt={p.images[0].alt} loading="lazy" className="size-20 shrink-0 rounded-xl object-cover" /> : <Vignette id={null} vide={t("Sans photo", "No photo")} />} gestes={<>
-                {!mots && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${p.data.title}`, `Move ${p.data.title} up`)} disabled={i === 0} onClick={() => patch({ id: p.id, move: "up" })} icon={<ArrowUp className="size-4" />} />
+                {!q.trim() && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${p.data.title}`, `Move ${p.data.title} up`)} disabled={i === 0} onClick={() => patch({ id: p.id, move: "up" })} icon={<ArrowUp className="size-4" />} />
                 <Button size="sm" variant="ghost" aria-label={t(`Descendre ${p.data.title}`, `Move ${p.data.title} down`)} disabled={i === vivants.length - 1} onClick={() => patch({ id: p.id, move: "down" })} icon={<ArrowDown className="size-4" />} /></>}
                 {p.status === "active" && data.apercu && <a className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={`/preview/${id}/v/current/products/${p.handle}`} target="_blank" rel="noreferrer">{t("Aperçu", "Preview")}</a>}
                 <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>{t("Modifier", "Edit")}</Button>

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, CalendarClock, Copy, Eye, FileText, LayoutTemplate, Lock, Monitor, Pencil, Plus, Search, Smartphone, Trash2 } from "lucide-react";
 import { api, Badge, Button, cx, Field, Input, Modal, Select, Toggle, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
+import { contient } from "@/lib/recherche";
 
 type Model = { id: string; kind: "page" | "product"; category: string; name: string; description: string; usage: string };
 type PageRow = { handle: string; title: string; url: string; model: string | null; status: "draft" | "published"; inNav: boolean; protected: boolean; seo: { title: string; description: string }; service: string | null; booking: string | null; template: string };
@@ -66,7 +67,7 @@ export function PagesManager({ open, onClose, projectId, sandbox, onOpenPage, on
     }
   };
 
-  const pages = useMemo(() => (data?.pages ?? []).filter((p) => !q || `${p.title} ${p.url}`.toLowerCase().includes(q.toLowerCase())), [data, q]);
+  const pages = useMemo(() => (data?.pages ?? []).filter((p) => contient(`${p.title} ${p.url}`, q)), [data, q]);
   const locked = !!data && !data.canUseModels;
   const lockNote = t("Disponible avec les forfaits Développer et Dominer.", "Available with the Grow and Dominate plans.");
 

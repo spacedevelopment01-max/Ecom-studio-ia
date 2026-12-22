@@ -160,6 +160,7 @@ describe("la reprise d'une équipe coupée (equipeDeNoms)", async () => {
 
 describe("le devis de la recherche sur le web (une seule fonction pour tous les devis)", async () => {
   const ws = await import("@/lib/ai/web-search");
+  const { auChangeEnVigueur } = await import("@/lib/ai/config");
   const C = await import("@/lib/syna-agent/brand-chain");
   const A = await import("@/lib/syna-agent/angles-chain");
   const { all } = await import("@/lib/db");
@@ -174,7 +175,8 @@ describe("le devis de la recherche sur le web (une seule fonction pour tous les 
   it("le prix probable vient de la mesure écrite (Nadia, 0,12 €), plus de la moitié de la borne", () => {
     const q = ws.webSearchQuote(prefer);
     expect(q.maxMicro).toBeGreaterThan(1_000_000);
-    expect(q.probableMicro).toBe(ws.WEB_SEARCH_MESURE.micro);
+    // Mesurée en euros au change de novembre 2026 : remise au change en vigueur.
+    expect(q.probableMicro).toBe(Math.ceil(auChangeEnVigueur(ws.WEB_SEARCH_MESURE.micro)));
     expect(q.probableMicro).toBeLessThan(q.maxMicro / 5);
     expect(ws.WEB_SEARCH_MESURE.source).toMatch(/Nadia, 23 novembre 2026/);
   });

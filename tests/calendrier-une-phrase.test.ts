@@ -84,7 +84,7 @@ describe("Modifier le calendrier en une phrase", async () => {
     const ask = await fr(() => applySocialEdit(p, "efface tout à partir du 19 mars 2027", deps, { at: AT }));
     expect(ask).toMatchObject({ applied: false, needsConfirm: true, confirmKind: "delete" });
     expect(ask.ids.length).toBe(target.length);
-    expect(ask.summary).toBe(`${target.length} publication(s) du 19/03 au 31/03 seront supprimées. Les publications déjà publiées ou en cours de publication ne sont pas touchées. Confirmer ?`);
+    expect(ask.summary).toBe(`${target.length} publications du 19/03 au 31/03 seront supprimées. Les publications déjà publiées ou en cours de publication ne sont pas touchées. Confirmer ?`);
     // Rien n'a bougé avant la confirmation.
     expect(alive(r.planId)).toHaveLength(62);
     const done = await fr(() => applySocialEdit(p, "efface tout à partir du 19 mars 2027", deps, { at: AT, confirm: true }));
@@ -102,7 +102,7 @@ describe("Modifier le calendrier en une phrase", async () => {
     const range = await en(() => applySocialEdit(p, "Delete posts from March 5 to 7", deps, { at: AT }));
     expect(range.needsConfirm).toBe(true);
     expect(range.ids).toHaveLength(6);
-    expect(range.summary).toMatch(/^6 post\(s\) from 05\/03 to 07\/03 will be deleted\..*Confirm\?$/);
+    expect(range.summary).toMatch(/^6 posts from 05\/03 to 07\/03 will be deleted\..*Confirm\?$/);
     const rangeFr = await fr(() => applySocialEdit(p, "supprime les publications du 5 au 7 mars", deps, { at: AT }));
     expect(rangeFr.ids.sort()).toEqual(range.ids.sort());
     const sun = await fr(() => applySocialEdit(p, "supprime les publications le dimanche", deps, { at: AT }));
@@ -136,7 +136,7 @@ describe("Modifier le calendrier en une phrase", async () => {
     const before = alive(r.planId).map((x) => x.scheduled_at);
     const preview = await fr(() => applySocialEdit(p, "Mets les vidéos le vendredi", deps));
     expect(preview).toMatchObject({ needsConfirm: true, confirmKind: "change", applied: false });
-    expect(preview.summary).toMatch(/vidéo\(s\).*passeront au vendredi de leur semaine\. Confirmer \?$/);
+    expect(preview.summary).toMatch(/vidéos.*passeront au vendredi de leur semaine\. Confirmer \?$/);
     expect(alive(r.planId).map((x) => x.scheduled_at)).toEqual(before);
     const fri = await fr(() => applySocialEdit(p, "Mets les vidéos le vendredi", deps, { confirm: true }));
     expect(fri.by).toBe("local");
@@ -145,7 +145,7 @@ describe("Modifier le calendrier en une phrase", async () => {
     expect(moved.length).toBeGreaterThan(0);
     expect(moved.every((v) => dow(v.scheduled_at) === 5)).toBe(true);
     const tue = await en(() => applySocialEdit(p, "Move the videos to Tuesday", deps, { confirm: true }));
-    expect(tue.summary).toMatch(/video\(s\).*will move to Tuesday/);
+    expect(tue.summary).toMatch(/videos.*will move to Tuesday/);
   });
 
   it("changer le nombre de publications par jour : confirmation, puis au plus N par jour ; augmenter renvoie vers Planifier", async () => {
@@ -155,7 +155,7 @@ describe("Modifier le calendrier en une phrase", async () => {
     const ask = await fr(() => applySocialEdit(p, "deux publications par jour au lieu de trois", deps, { at: AT }));
     expect(ask).toMatchObject({ needsConfirm: true, confirmKind: "delete" });
     expect(ask.ids).toHaveLength(31);
-    expect(ask.summary).toMatch(/31 publication\(s\) du 01\/03 au 31\/03 seront supprimées \(retirées pour passer à 2 par jour\)\..*Confirmer \?/);
+    expect(ask.summary).toMatch(/31 publications du 01\/03 au 31\/03 seront supprimées \(retirées pour passer à 2 par jour\)\..*Confirmer \?/);
     await fr(() => applySocialEdit(p, "deux publications par jour au lieu de trois", deps, { at: AT, confirm: true }));
     const per = new Map<string, number>();
     for (const x of alive(r.planId)) per.set(ymd(x.scheduled_at), (per.get(ymd(x.scheduled_at)) ?? 0) + 1);

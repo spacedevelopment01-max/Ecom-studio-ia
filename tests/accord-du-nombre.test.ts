@@ -15,6 +15,8 @@ it("la marque du pluriel suit le nombre qui la précède, dans la même phrase",
     ["Il manque 1,5 kg de tissu(s)", "Il manque 1,5 kg de tissu"],
     ["fn(s) et map(x) restent du code (s)", "fns et mapx restent du code (s)"],
     ["Le prix (TTC) ne change pas.", "Le prix (TTC) ne change pas."],
+    ["1 bien(s) (est|sont) visible(s)", "1 bien est visible"],
+    ["3 photo(s) n'(a|ont) pas pu être reprise(s)", "3 photos n'ont pas pu être reprises"],
   ]) expect(accorder(a, "fr"), a).toBe(b);
   expect(accorder("0 post(s), 1 image(s), 2 box(es)", "en")).toBe("0 posts, 1 image, 2 boxes");
 });

@@ -10,6 +10,7 @@ import { useProject } from "./project-context";
 import { AssetThumb } from "./common";
 import { Dot, estRelie, ETATS, etatDe, FORMATS, NET, type Etat } from "./publications-commun";
 import type { Data, PostV } from "./social-studio";
+import { contient } from "@/lib/recherche";
 
 const JOUR = 86_400_000;
 type Gestes = { onOpen: (id: string) => void; onPublier: (id: string) => void; onGo: (s: string) => void };
@@ -89,8 +90,7 @@ export function PostsPanel({ data, reload, onOpen, onPublier, onGo }: { data: Da
   const [nombre, setNombre] = useState(40);
   const [occupe, setOccupe] = useState<string | null>(null);
   const garde = onglets.find((o) => o[0] === onglet)![2];
-  const plat = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const liste = vus.filter((x) => garde(x.e) && (!mots.trim() || plat(`${x.p.title} ${x.p.caption} ${NET[x.p.network]?.label}`).includes(plat(mots.trim())))).sort((a, b) => onglet === "publiees" ? (b.p.publishedAt ?? 0) - (a.p.publishedAt ?? 0) : (a.p.scheduledAt ?? 9e15) - (b.p.scheduledAt ?? 9e15));
+  const liste = vus.filter((x) => garde(x.e) && contient(`${x.p.title} ${x.p.caption} ${NET[x.p.network]?.label}`, mots)).sort((a, b) => onglet === "publiees" ? (b.p.publishedAt ?? 0) - (a.p.publishedAt ?? 0) : (a.p.scheduledAt ?? 9e15) - (b.p.scheduledAt ?? 9e15));
   const validables = liste.filter((x) => ["relire", "brouillon", "idee"].includes(x.e.cle) && !x.p.blocking.length);
   const valider = async (action: "approve" | "schedule", ids: string[]) => {
     if (occupe || !ids.length) return; setOccupe(action);

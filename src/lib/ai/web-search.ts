@@ -19,7 +19,7 @@ import { L } from "../i18n-server";
 import { getJsonSetting } from "../settings";
 import { all } from "../db";
 import { assertAiAllowed } from "./access";
-import { activeProviderKey, FX_SAFETY, priceFor, priceValid, requirePrice, usdToEur } from "./config";
+import { activeProviderKey, auChangeEnVigueur, FX_SAFETY, priceFor, priceValid, requirePrice, usdToEur } from "./config";
 import { CACHE_WRITE_RATIO, cacheReadRatio, extractJson, routeLlm } from "./llm";
 import { mapEffort, modelStatus, textModel } from "./text-models";
 import { openaiCountBody, openaiResponses, ProviderHttpError } from "./text-providers";
@@ -124,7 +124,7 @@ export function webSearchProbableMicro(route?: { provider: string; model: string
   const meme = route ? lire("AND provider = ? AND requested_model = ?", route.provider, route.model) : [];
   const couts = meme.length >= WEB_SEARCH_MESURES_MIN ? meme : lire("");
   const mediane = (v: number[]) => { const t = [...v].sort((a, b) => a - b), m = Math.floor(t.length / 2); return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
-  const base = couts.length >= WEB_SEARCH_MESURES_MIN ? mediane(couts) : WEB_SEARCH_MESURE.micro;
+  const base = couts.length >= WEB_SEARCH_MESURES_MIN ? mediane(couts) : auChangeEnVigueur(WEB_SEARCH_MESURE.micro);
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
   return Math.ceil(base * markup);
 }

@@ -16,7 +16,9 @@ import { withIllustrations } from "./illustrations";
  */
 export function managedSections(spec: ThemeSpec, projectId: string): Map<string, "carte" | "realisations"> {
   const out = new Map<string, "carte" | "realisations">();
-  const rendered = withContenus(spec, projectId);
+  // Seulement ce que remplissent les onglets métier : ses coordonnées et ses textes obligatoires, posés partout, ne rendent
+  // pas une section intouchable.
+  const rendered = avecLesOnglets(spec, projectId);
   if (rendered === spec) return out;
   for (const [key, tpl] of Object.entries(spec.templates)) for (const [sid, sec] of Object.entries(tpl.sections)) {
     const after = rendered.templates[key]?.sections[sid];
@@ -25,7 +27,12 @@ export function managedSections(spec: ThemeSpec, projectId: string): Map<string,
   return out;
 }
 
-export function withContenus(spec: ThemeSpec, projectId: string, opts: { bien?: string | null; plat?: string | null; realisation?: string | null } = {}): ThemeSpec {
+type Regards = { bien?: string | null; plat?: string | null; realisation?: string | null };
+/** Les contenus tenus dans leurs onglets (Biens, Carte, Réalisations), posés sur le site. */
+const avecLesOnglets = (spec: ThemeSpec, projectId: string, opts: Regards = {}): ThemeSpec =>
+  withIllustrations(withRealisations(withCarte(withBiens(spec, projectId, { preview: opts.bien ?? null }), projectId, { preview: opts.plat ?? null }), projectId, { preview: opts.realisation ?? null }));
+
+export function withContenus(spec: ThemeSpec, projectId: string, opts: Regards = {}): ThemeSpec {
   // Textes et liens obligatoires (sites/fiche-legale.ts) : la fiche de l'entreprise du moment, jamais une copie ancienne.
-  return avecTextesDuProjet(projectId, withIllustrations(withRealisations(withCarte(withBiens(spec, projectId, { preview: opts.bien ?? null }), projectId, { preview: opts.plat ?? null }), projectId, { preview: opts.realisation ?? null })));
+  return avecTextesDuProjet(projectId, avecLesOnglets(spec, projectId, opts));
 }

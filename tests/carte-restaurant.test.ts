@@ -18,14 +18,15 @@ import { renderPage } from "@/lib/theme/render";
 import { compileTheme } from "@/lib/theme/compile";
 import { setRdvLive } from "@/lib/rendez-vous";
 import { addCategory, createItem, deleteCategory, setItemStatus, updateItem } from "@/lib/contenus/carte";
-import { withContenus } from "@/lib/contenus";
+import { managedSections, withContenus } from "@/lib/contenus";
+import { avecTextesDuProjet } from "@/lib/sites/fiche-legale";
 import { publishSite, restorePublication, siteFreshness } from "@/lib/sites/publish";
 import { serveSite } from "@/lib/sites/serve";
 import { studioAddress } from "@/lib/sites/store";
 import * as route from "@/app/api/projects/[id]/carte/route";
 import { seedHoldout } from "./lot1-holdout-fixtures";
 import { serviceSpec } from "./fixtures";
-import { completeSite, payingUser } from "./sites-fixtures";
+import { completeSite, fictiveContact, payingUser } from "./sites-fixtures";
 import type { ThemeSpec } from "@/lib/theme/spec";
 
 const fr = <T>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, fn);
@@ -36,6 +37,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 async function restaurant(label: string) {
   const u = await payingUser(label);
   const pid = seedHoldout(u.id, 2, `Restaurant ${label}`);
+  fictiveContact(pid);
   // Images de la fixture (es-hero.jpg…) absentes des fichiers : retirées, sinon la publication les refuserait à juste titre.
   const spec = JSON.parse(JSON.stringify(serviceSpec("table-saison" as never)).replace(/"es-(hero|scene-\d)\.jpg"/g, '""')) as ThemeSpec;
   saveThemeVersion(pid, completeSite(spec, `Restaurant ${label}`), "test", "user");
@@ -48,12 +50,11 @@ const carteHtml = async (spec: ThemeSpec) => {
 };
 
 describe("Carte : une saisie, la page du thème", () => {
-  it("sans carte : aucune section du thème n'est touchée (seuls les textes légaux suivent la fiche de l'entreprise)", async () => {
+  it("sans carte : aucune section n'est tenue par l'onglet (seuls ses coordonnées et ses textes obligatoires suivent sa fiche)", async () => {
     const r = await restaurant("vide");
     const spec = currentTheme(r.pid)!.spec as ThemeSpec;
-    const rendu = withContenus(spec, r.pid);
-    expect(rendu.templates).toBe(spec.templates);
-    expect({ ...rendu, store: { ...rendu.store, policies: spec.store.policies }, settings: spec.settings }).toEqual(spec);
+    expect(managedSections(spec, r.pid).size).toBe(0);
+    expect(withContenus(spec, r.pid)).toEqual(avecTextesDuProjet(r.pid, spec));
   });
 
   it("catégories et plats publiés dans « La carte » et la sélection du moment ; brouillon, indisponible, archivé absents", async () => {

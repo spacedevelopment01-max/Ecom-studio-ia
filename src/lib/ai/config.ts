@@ -244,6 +244,14 @@ export function priceValid(p: Price): boolean {
 export function usdToEur(): number {
   return getJsonSetting<number>("billing.usdToEur", USD_TO_EUR_REFERENCE);
 }
+/** Le change du Studio (euros pour un dollar) le jour des essais réels de novembre 2026, où les coûts ont été relevés en euros. */
+export const CHANGE_DES_ESSAIS = 0.86;
+/**
+ * Un coût relevé en euros dans un essai réel, remis au change en vigueur, comme la facture et comme chaque réserve : le même
+ * appel coûte plus d'euros quand le dollar monte. Laissé à l'ancien change, le prix annoncé au client était trop bas (8 %
+ * depuis le 15 décembre 2026) et une création pouvait s'arrêter au double de l'annonce avant sa dernière vérification.
+ */
+export const auChangeEnVigueur = (mesure: number, change: number = CHANGE_DES_ESSAIS): number => mesure * (usdToEur() / change);
 
 /**
  * Clés lues aussi dans l'environnement (ex. secrets GitHub Codespaces) : elles survivent à un codespace recréé,

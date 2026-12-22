@@ -98,7 +98,7 @@ describe("Restauration et intégrité", () => {
     await fr(() => withRichMedia(s.pid, u.id, 4));
     const aid = one<{ id: string }>("SELECT id FROM assets WHERE project_id = ? ORDER BY created_at LIMIT 1", s.pid)!.id;
     run("DELETE FROM assets WHERE id = ?", aid);
-    await expect(fr(() => publishSite(s.pid, u.id))).rejects.toMatchObject({ reasons: [expect.stringMatching(/fichier\(s\) du site introuvable/)] });
+    await expect(fr(() => publishSite(s.pid, u.id))).rejects.toMatchObject({ reasons: [expect.stringMatching(/^\d+ fichiers? du site introuvables? \(/)] });
     expect(livePublication(s.pid)).toBeNull();
   }, 120_000);
 });

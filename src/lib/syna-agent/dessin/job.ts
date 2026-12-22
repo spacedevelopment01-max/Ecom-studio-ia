@@ -22,6 +22,7 @@ import type { z } from "zod";
 import { llmJson, plafondDuPremierAppel, type LlmCall } from "../../ai/llm";
 import { withTrace } from "../../ai/trace";
 import { aiSitePageMockup, aiSitePhoto, imageReferencePrompt, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, withQuotedImageRoute } from "../../ai/media-providers";
+import { auChangeEnVigueur } from "../../ai/config";
 import { getSetting } from "../../settings";
 import type { CostEstimate } from "../types";
 import { jobSpentMicro } from "../budget";
@@ -106,6 +107,13 @@ export const DESSIN_COUTS = {
    */
   fidele: { probable: 15_000, max: 120_000 },
 } as const;
+/**
+ * Le coût ordinaire de chaque appel, au change en vigueur : les mesures ci-dessus ont été relevées en euros au change du jour
+ * des essais (`auChangeEnVigueur`). C'est ce que comptent tous les devis des dessins.
+ */
+export function coutsProbables(): Record<keyof typeof DESSIN_COUTS, number> {
+  return Object.fromEntries(Object.entries(DESSIN_COUTS).map(([k, c]) => [k, Math.round(auChangeEnVigueur(c.probable))])) as Record<keyof typeof DESSIN_COUTS, number>;
+}
 /** Plafond d'un dessin : la réserve que le Studio prend avant l'envoi (jamais moins), ordinateur (2:3) ou téléphone (9:16). */
 export function imageMaxMicro(): number {
   try { return Math.max(DESSIN_COUTS.image.max, ...(["2:3", "9:16"] as const).map((aspect) => photoRequestMaxMicro(mockupImageRoute(), { prompt: "x".repeat(PUBLICATION_PROMPT_MAX_BYTES), references: 7, aspect, quality: "high" }))); } catch { return DESSIN_COUTS.image.max; }
@@ -143,6 +151,10 @@ export const MULTIPLE_DU_PLAFOND_DES_DESSINS = 2;
  * cas du plafond de la tâche (chaque dessin refait et relu deux fois, chaque appel à son plus cher).
  */
 export const PIRES_COUTS_MESURES = { plan: 226_839, juge: 60_372, dessin: 59_445, relecture: 43_816 } as const;
+/** Les mêmes, au change en vigueur. */
+export function piresCouts(): Record<keyof typeof PIRES_COUTS_MESURES, number> {
+  return Object.fromEntries(Object.entries(PIRES_COUTS_MESURES).map(([k, v]) => [k, Math.round(auChangeEnVigueur(v))])) as Record<keyof typeof PIRES_COUTS_MESURES, number>;
+}
 /** Le prix de l'accueil dessiné puis codé, d'une traite (ancienne création) : le premier temps puis le second. */
 export function dessinQuote(photosACreer: number, imagesDEssai = 0): CostEstimate {
   const d = dessinsQuote(), s = suiteQuote(photosACreer, imagesDEssai), probable = d.probableMicro! + s.probableMicro!;
@@ -159,8 +171,8 @@ export function dessinQuote(photosACreer: number, imagesDEssai = 0): CostEstimat
  *    probable. Aucune borne du Studio (`studioMaxMicro` 0) : rien n'est à sa charge.
  */
 export function dessinsQuote(): CostEstimate {
-  const c = DESSIN_COUTS, n = DESSINS_DE_L_ACCUEIL;
-  const probable = c.plan.probable + c.juge.probable + probableDesDessins() + probableDesReprises();
+  const c = DESSIN_COUTS, p = coutsProbables(), n = DESSINS_DE_L_ACCUEIL;
+  const probable = p.plan + p.juge + probableDesDessins() + probableDesReprises();
   const max = Math.max(pireCasDesDessins(), Math.round(MULTIPLE_DU_PLAFOND_DES_DESSINS * probable));
   // Jamais au-delà de la somme des réserves de chaque appel (chaque dessin et chaque relecture faits deux fois).
   const reserves = c.plan.max + c.juge.max + 2 * n * (imageMaxMicro() + c.relecture.max);
@@ -171,18 +183,18 @@ export function dessinsQuote(): CostEstimate {
  * cher mesuré (`PIRES_COUTS_MESURES`), et la réserve entière de la dernière relecture (`DESSIN_COUTS.relecture.max`).
  */
 export function pireCasDesDessins(): number {
-  const w = PIRES_COUTS_MESURES, n = DESSINS_DE_L_ACCUEIL;
+  const w = piresCouts(), n = DESSINS_DE_L_ACCUEIL;
   return w.plan + w.juge + 2 * n * w.dessin + (2 * n - 1) * w.relecture + DESSIN_COUTS.relecture.max;
 }
 /** Le probable des dessins et de leur première relecture : trois morceaux d'ordinateur, puis l'écran du téléphone. */
 export function probableDesDessins(): number {
-  const c = DESSIN_COUTS;
-  return DESSINS_ORDINATEUR_N * (c.dessin.probable + c.relecture.probable) + ECRANS_AU_DEVIS * (c.ecran.probable + c.relecture.probable);
+  const p = coutsProbables();
+  return DESSINS_ORDINATEUR_N * (p.dessin + p.relecture) + ECRANS_AU_DEVIS * (p.ecran + p.relecture);
 }
 /** Le probable des dessins refaits et de leur seconde relecture, à la part mesurée de chaque appareil. */
 export function probableDesReprises(): number {
-  const c = DESSIN_COUTS, r = PART_DES_DESSINS_REFAITS;
-  return Math.round(r.ordinateur * DESSINS_ORDINATEUR_N * (c.dessin.probable + c.relecture.probable) + r.telephone * ECRANS_AU_DEVIS * (c.ecran.probable + c.relecture.probable));
+  const p = coutsProbables(), r = PART_DES_DESSINS_REFAITS;
+  return Math.round(r.ordinateur * DESSINS_ORDINATEUR_N * (p.dessin + p.relecture) + r.telephone * ECRANS_AU_DEVIS * (p.ecran + p.relecture));
 }
 /**
  * LES IMAGES D'ESSAI DES PRODUITS (30 novembre 2026, studio d'essai seulement) : pour chaque produit sans photo, une image
@@ -192,8 +204,8 @@ export function probableDesReprises(): number {
  *  - Maximum : chaque image refaite et relue deux fois, chaque appel à sa réserve entière.
  */
 export function imagesDEssaiQuote(produits: number): { probableMicro: number; maxMicro: number } {
-  const c = DESSIN_COUTS, n = Number.isFinite(produits) ? Math.max(0, Math.floor(produits)) : 0;
-  const une = { probable: c.image.probable + c.relecture.probable, max: imageMaxMicro() + c.relecture.max };
+  const p = coutsProbables(), n = Number.isFinite(produits) ? Math.max(0, Math.floor(produits)) : 0;
+  const une = { probable: p.image + p.relecture, max: imageMaxMicro() + DESSIN_COUTS.relecture.max };
   return avecLesReprises({ probableMicro: n * une.probable, maxMicro: n * une.max }, une, { reprises: n, taux: TAUX_DES_REPRISES.imageDEssai.taux });
 }
 /**
@@ -201,8 +213,8 @@ export function imagesDEssaiQuote(produits: number): { probableMicro: number; ma
  * studio d'essai, les images d'essai des produits sans photo (`imagesDEssai` : leur nombre, 0 pour un vrai projet).
  */
 export function suiteQuote(photosACreer: number, imagesDEssai = 0): CostEstimate {
-  const c = DESSIN_COUTS, n = Math.max(0, photosACreer), e = imagesDEssaiQuote(imagesDEssai);
-  const probable = n * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable;
+  const c = DESSIN_COUTS, p = coutsProbables(), n = Math.max(0, photosACreer), e = imagesDEssaiQuote(imagesDEssai);
+  const probable = n * (p.image + p.fidele) + p.code + p.juge;
   const max = n * (imageMaxMicro() + c.fidele.max) + c.code.max + c.juge.max;
   return { probableMicro: probable + e.probableMicro, maxMicro: Math.min(max, Math.round(probable * 1.6)) + e.maxMicro, label: e.probableMicro ? L("les photos et le code de ton accueil, d'après tes dessins validés, avec une image d'essai de chaque produit sans photo (le plan et les dessins ne sont pas refaits)", "your home page photos and code, from your approved drawings, with a trial image of each product without a photo") : L("les photos et le code de ton accueil, d'après tes dessins validés (le plan et les dessins ne sont pas refaits)", "your home page photos and code, from your approved drawings") };
 }

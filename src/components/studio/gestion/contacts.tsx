@@ -5,6 +5,7 @@ import { Badge, Button, Input } from "../../ui";
 import { useT } from "../../i18n";
 import { nouveauClient, bilan, type Client, type Gestion } from "@/lib/gestion/modele";
 import { Avis, Texte, cadre, grille, identite, useConfirmation, useEuros, type Props } from "./champs";
+import { contient } from "@/lib/recherche";
 
 type Contact = Gestion["clients"][number];
 export default function Contacts({ g, enregistrer, busy, devisPour }: Props & { devisPour: (clientId: string) => void }) {
@@ -15,9 +16,8 @@ export default function Contacts({ g, enregistrer, busy, devisPour }: Props & { 
   const [client, setClient] = useState(nouveauClient);
   const [filtre, chercher] = useState("");
   const [combien, plus] = useState(40);
-  const q = filtre.toLowerCase().trim();
   const liste = g.clients.filter((x) =>
-    [x.valeur.nom, x.valeur.telephone, x.valeur.email, x.valeur.siret, x.valeur.adresse].join(" ").toLowerCase().includes(q),
+    contient([x.valeur.nom, x.valeur.telephone, x.valeur.telephone?.replace(/\D/g, ""), x.valeur.email, x.valeur.siret, x.valeur.siret?.replace(/\D/g, ""), x.valeur.adresse], filtre),
   );
   const set = (v: Partial<Client>) => setClient({ ...client, ...v });
   function ouvrir(x: Contact | null) {

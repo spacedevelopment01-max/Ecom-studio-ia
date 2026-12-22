@@ -8,6 +8,7 @@ import { Avis, Indicateur, cadre, classe, grille, useEuros, type Props } from ".
 import Edition, { preparer } from "./edition";
 import Details, { date, useLibelles } from "./details";
 import { ReceptionElectronique } from "./entreprise";
+import { contient } from "@/lib/recherche";
 
 const TONS: Record<string, "ok" | "bad" | "warn" | "neutral" | "info"> = {
   retard: "bad",
@@ -44,7 +45,7 @@ export default function Documents(
         filtre === s.statut ||
         (filtre === "partiel" && s.reste > 0 && s.regle > 0) ||
         (filtre === "solde" && s.reste > 0)) &&
-      [d.numero, d.client.nom, d.objet, d.source].join(" ").toLowerCase().includes(q.trim().toLowerCase())
+      contient([d.numero, d.client.nom, d.objet, d.source], q)
     );
   });
   const f = g.documents.find((x) => x.id === selection);

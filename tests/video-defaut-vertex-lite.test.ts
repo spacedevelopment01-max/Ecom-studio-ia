@@ -173,7 +173,7 @@ describe("le prix d'une vidéo", () => {
     const q = devisVideoGuidee(p, { as: "post", generation: "staged", aspect: "9:16", scenes: 1, totalS: 15, music: true, subject: null });
     expect(q.safePlan).toBe(false);
     expect(q.allowed).toBe(false);
-    expect(q.reason).toMatch(/Durée de scène/);
+    expect(q.reason).toMatch(/Une scène est trop longue/);
   });
 
   it("sans clé Vertex : la vidéo se monte en plans sûrs, sans image ni plan créés par l'IA", async () => {

@@ -14,7 +14,8 @@
 import fs from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
-import { chargerHavane, compteurPrudent, long } from "./havane-plan-fixtures";
+import { usdToEur } from "@/lib/ai/config";
+import { auChangeDuJourDeLEssai, chargerHavane, compteurPrudent, long } from "./havane-plan-fixtures";
 
 vi.mock("@/lib/ai/config", async (orig) => ({ ...(await orig<object>()), activeProviderKey: (p: string) => (["anthropic", "openai"].includes(p) ? "cle-de-test-1234567890abcdef" : null) }));
 /** Les images : le dessinateur et le photographe imités sur place (rien n'est envoyé) ; chaque demande est notée. */
@@ -47,8 +48,9 @@ describe("dessiner puis coder en deux temps : le devis, les consignes", async ()
   const J = await import("@/lib/syna-agent/dessin/job");
   const M = await import("@/lib/syna-agent/dessin/methode");
 
-  it("le premier temps est tout au compte du client : le plan, le juge, les dessins (trois d'ordinateur, le premier écran du téléphone), leur première relecture et les dessins refaits avec leur seconde relecture ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", () => {
-    const c = J.DESSIN_COUTS, d = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL), tout = J.dessinQuote(J.PHOTOS_ACCUEIL);
+  it("le premier temps est tout au compte du client : le plan, le juge, les dessins (trois d'ordinateur, le premier écran du téléphone), leur première relecture et les dessins refaits avec leur seconde relecture ; le second, les photos, leur contrôle, le code et sa relecture ; les deux font l'accueil d'une traite", async () => {
+    // Les mesures sont en euros du jour de l'essai (0,86) ; les devis les comptent au change en vigueur (`coutsProbables`).
+    const c = J.DESSIN_COUTS, p = J.coutsProbables(), d = J.dessinsQuote(), s = J.suiteQuote(J.PHOTOS_ACCUEIL), tout = J.dessinQuote(J.PHOTOS_ACCUEIL);
     // Un seul écran du téléphone dessiné (30 novembre 2026) ; la répartition en écrans reste pour lui.
     expect(M.ECRANS_DESSINES).toBe(1);
     expect(J.DESSINS_DE_L_ACCUEIL).toBe(4);
@@ -58,23 +60,24 @@ describe("dessiner puis coder en deux temps : le devis, les consignes", async ()
     // Les reprises au compte du client, à leur part mesurée dans havane-3 : aucun dessin d'ordinateur refusé, cinq écrans
     // du téléphone sur six.
     expect(J.PART_DES_DESSINS_REFAITS).toEqual({ ordinateur: 0, telephone: 5 / 6 });
-    const ordi = 3 * (c.dessin.probable + c.relecture.probable), tel = c.ecran.probable + c.relecture.probable;
+    const ordi = 3 * (p.dessin + p.relecture), tel = p.ecran + p.relecture;
     expect(J.probableDesReprises()).toBe(Math.round((5 / 6) * tel));
-    expect(d.probableMicro).toBe(c.plan.probable + c.juge.probable + ordi + tel + J.probableDesReprises());
-    expect(d.probableMicro).toBe(620_167);
+    expect(d.probableMicro).toBe(p.plan + p.juge + ordi + tel + J.probableDesReprises());
+    // Au change du jour de l'essai, le montant relevé ce jour-là ; au change en vigueur (0,929887), 8 % de plus, comme la facture.
+    expect(await auChangeDuJourDeLEssai(() => J.dessinsQuote().probableMicro)).toBe(620_167);
+    expect(d.probableMicro! / 620_167).toBeCloseTo(usdToEur() / 0.86, 4);
     // Le plafond, en coulisses : toutes les reprises (chaque dessin refait et relu deux fois, chaque appel à son plus cher
     // mesuré), plus la réserve entière de la dernière relecture ; jamais moins que le double du probable.
-    const w = J.PIRES_COUTS_MESURES;
+    const w = J.piresCouts();
     expect(J.pireCasDesDessins()).toBe(w.plan + w.juge + 8 * w.dessin + 7 * w.relecture + c.relecture.max);
-    expect(J.pireCasDesDessins()).toBe(1_489_483);
+    expect(await auChangeDuJourDeLEssai(() => [J.pireCasDesDessins(), J.dessinsQuote().maxMicro])).toEqual([1_489_483, 1_489_483]);
     expect(d.maxMicro).toBe(Math.max(J.pireCasDesDessins(), 2 * d.probableMicro!));
-    expect(d.maxMicro).toBe(1_489_483);
     // Rien à la charge du Studio.
     expect(d.studioMaxMicro).toBe(0);
     expect(d.studioProbableMicro).toBe(0);
     expect(tout.studioMaxMicro).toBe(0);
     expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).not.toMatch(/aLaChargeDuStudio|repriseDesDessins/);
-    expect(s.probableMicro).toBe(J.PHOTOS_ACCUEIL * (c.image.probable + c.fidele.probable) + c.code.probable + c.juge.probable);
+    expect(s.probableMicro).toBe(J.PHOTOS_ACCUEIL * (p.image + p.fidele) + p.code + p.juge);
     expect(d.probableMicro! + s.probableMicro!).toBe(tout.probableMicro);
     expect(tout.maxMicro).toBeGreaterThanOrEqual(d.maxMicro);
     for (const q of [d, s]) { expect(q.label).not.toMatch(/€|maquette|au plus|plafond/i); expect(q.maxMicro).toBeGreaterThanOrEqual(q.probableMicro!); }

@@ -11,6 +11,7 @@ import { saveThemeVersion } from "@/lib/projects";
 import { policyHtml } from "@/lib/sites/policies";
 import type { ThemeSpec } from "@/lib/theme/spec";
 import { seedHoldout } from "./lot1-holdout-fixtures";
+import { FICHE_COMPLETE } from "./fiche-entreprise-essai";
 
 /** Réponses fictives du client aux textes laissés à compléter par la composition. */
 const FILLED: [RegExp, string][] = [
@@ -58,10 +59,12 @@ export async function payingUser(label = "sites") {
   return u;
 }
 
-/** Coordonnées publiques fictives du professionnel (adresse, téléphone, horaires), comme saisies dans le studio. */
+/** Coordonnées publiques fictives du professionnel (adresse, téléphone, horaires) et sa fiche d'entreprise complète, comme saisies dans le studio. */
 export function fictiveContact(pid: string) {
   const services = JSON.parse(one<{ business_json: string }>("SELECT business_json FROM projects WHERE id = ?", pid)!.business_json);
   run("UPDATE projects SET business_json = ? WHERE id = ?", JSON.stringify({ ...services, address: "1 rue de l'Exemple, 69000 Lyon", phone: "04 00 00 00 00", hours: "Du lundi au vendredi, 9 h – 18 h" }), pid);
+  const settings = JSON.parse(one<{ settings_json: string }>("SELECT settings_json FROM projects WHERE id = ?", pid)!.settings_json || "{}");
+  run("UPDATE projects SET settings_json = ? WHERE id = ?", JSON.stringify({ ...settings, company: { ...FICHE_COMPLETE, address: "1 rue de l'Exemple, 69000 Lyon", phone: "04 00 00 00 00", ...(settings.company ?? {}) } }), pid);
 }
 
 /** Projet de services fictif composé dans `direction`, prêt à publier (textes renseignés). */

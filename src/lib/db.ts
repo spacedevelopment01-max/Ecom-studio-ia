@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { customAlphabet } from "nanoid";
 import { redact, redactDeep } from "./redact";
+import { sansAccents } from "./recherche";
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -1612,6 +1613,8 @@ function open(): Database.Database {
   db.pragma("busy_timeout = 8000");
   db.pragma("foreign_keys = ON");
   db.pragma("synchronous = NORMAL");
+  // La recherche comme on la tape, sans accents ni majuscules (recherche.ts).
+  db.function("sans_accents", { deterministic: true }, (s: unknown) => sansAccents(String(s ?? "")));
   db.exec(SCHEMA);
   migrate(db);
   return db;

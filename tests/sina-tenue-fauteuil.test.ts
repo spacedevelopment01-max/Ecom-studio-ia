@@ -278,7 +278,7 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     { const c = await call("custom.choose", ctx, {}); expect(c.ok, c.summary).toBe(true); }
     const refused = await call("custom.install", ctx, {});
     expect(refused.ok).toBe(false);
-    expect(refused.summary).toMatch(/pas encore possible : \d+ point\(s\) à régler d'abord\. Rien n'est créé/);
+    expect(refused.summary).toMatch(/pas encore possible : \d+ points à régler d'abord\. Rien n'est créé/);
     expect(refused.data.aRegler.length).toBeGreaterThan(3);
     const first = I.installCustomTheme(pid);
     // Les mentions légales ne se retirent jamais : elles sont complétées avant.

@@ -181,7 +181,7 @@ ${photo.startsWith("nouvelle") ? `<script type="application/json" id="photos-nou
     try {
       const r = await call("mockup.generate", ctx, { direction: "A" });
       expect(r.ok, r.summary).toBe(true);
-      expect(r.summary).toMatch(/1 photo\(s\) nouvelle\(s\) créée\(s\)/);
+      expect(r.summary).toMatch(/1 photo nouvelle créée/);
       expect(r.summary).toMatch(/une correction automatique faite/);
       expect(inspections).toBe(2); // contrôle, correction, nouveau contrôle
       const lib = photoLibrary(pid);
@@ -290,7 +290,7 @@ ${photo.startsWith("nouvelle") ? `<script type="application/json" id="photos-nou
     try {
       const r = await call("mockup.generate", ctx, { direction: "A" });
       expect(r.ok).toBe(false);
-      expect(r.summary).toMatch(/1 photo\(s\) non créée\(s\) .*gardées en attente/);
+      expect(r.summary).toMatch(/1 photo non créée .*en attente/);
       expect(loadDirectionCode(pid, "A").pending?.home).toHaveLength(1);
       const est = await fr(() => tool("mockup.generate").estimate!(ctx, { direction: "A" }));
       expect(est.probableMicro).toBe(75_000); // une photo, rien d'autre
@@ -324,7 +324,7 @@ ${photo.startsWith("nouvelle") ? `<script type="application/json" id="photos-nou
     const { saveDirectionCode } = await import("@/lib/syna-agent/mockup-code/code-build");
     saveDirectionCode(pid, "A", { base: null, shell: null, pages: { home: { html: `<img data-photo="${a.id}" src="photos/${a.id}.jpg">`, at: 1 } } });
     const r = await call("mockup.photos_check", ctx, {});
-    expect(r.summary).toMatch(/1 photo\(s\) à bandes blanches recadrée\(s\)/);
+    expect(r.summary).toMatch(/1 photo à bandes blanches recadrée/);
     const lib = photoLibrary(pid);
     expect(lib.map((x) => x.id)).not.toContain(a.id);
     expect(lib).toHaveLength(1);
@@ -347,7 +347,7 @@ ${photo.startsWith("nouvelle") ? `<script type="application/json" id="photos-nou
     };
     try {
       const r = await call("mockup.generate", ctx, { direction: "A", pages: ["home"], redo: true });
-      expect(r.summary).toMatch(/restée\(s\) dans le style d'avant le nouvel accueil[^.]*Panier/);
+      expect(r.summary).toMatch(/restées? dans le style d'avant le nouvel accueil[^.]*Panier/);
       const code = loadDirectionCode(pid, "A");
       expect(code.base).toBe(":root{--nouveau:1}");
       expect(baseFor(code, "cart")).toBe(":root{--ancien:1}");

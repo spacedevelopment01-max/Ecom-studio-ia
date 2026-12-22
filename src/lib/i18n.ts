@@ -19,15 +19,17 @@ export const isLang = (v: unknown): v is Lang => v === "fr" || v === "en";
 
 /**
  * « 3 photo(s) » ne se dit pas à un client : la marque du pluriel suit le nombre qui la précède dans la même phrase (« 1 photo »,
- * « 3 photos prêtes ») ; sans nombre, c'est le pluriel. Une seule règle, pour tous les écrans et toutes les réponses du Studio.
+ * « 3 photos prêtes ») ; sans nombre, c'est le pluriel. Un mot qui change en entier s'écrit avec ses deux formes : « 1 photo(s)
+ * (est|sont) prête(s) ». Une seule règle, pour tous les écrans et toutes les réponses du Studio.
  */
-const PLURIEL = /(?<=\p{L})\((s|x|es)\)/gu;
+const PLURIEL = /(?<=\p{L})\((s|x|es)\)|\(([\p{L}'’ ]+)\|([\p{L}'’ ]+)\)/gu;
 export function accorder(texte: string, lang: Lang): string {
   if (!texte.includes("(") || !texte.match(PLURIEL)) return texte;
-  return texte.replace(PLURIEL, (_m, fin: string, i: number) => {
+  return texte.replace(PLURIEL, (_m, fin: string | undefined, seul: string | undefined, plusieurs: string | undefined, i: number) => {
     const phrase = texte.slice(0, i).split(/[.!?;:\n]\s/).at(-1)!, nombres = [...phrase.matchAll(/(?<![\p{L}\d])(\d+(?:[.,]\d+)?)(?=[\s\u00a0\u202f])/gu)];
     const n = nombres.length ? Number(nombres.at(-1)![1].replace(",", ".")) : 2;
-    return (lang === "en" ? n === 1 : n < 2) ? "" : fin;
+    const un = lang === "en" ? n === 1 : n < 2;
+    return un ? seul ?? "" : plusieurs ?? fin!;
   });
 }
 const dit = <T,>(x: T, lang: Lang): T => (typeof x === "string" ? (accorder(x, lang) as T) : x);

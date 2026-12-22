@@ -14,6 +14,7 @@ import { useProject } from "./project-context";
 import { MediaPicker, type AssetView } from "./common";
 import { lignesMentions, ligneHonoraires, mentionsManquantes, type MentionsBien } from "@/lib/biens-mentions";
 import { LigneContenu, OuCaParait, Rate, Vignette } from "./contenus-commun";
+import { contient } from "@/lib/recherche";
 
 type Photo = { assetId: string; alt: string };
 type Data = {
@@ -85,8 +86,8 @@ export default function TabBiens() {
     ["brouillons", t("Pas en ligne", "Not live"), (b) => b.status === "draft" || b.status === "withdrawn"],
     ...(archives ? [["archives", t("Archives", "Archives"), (b: Bien) => b.status === "archived"] as [string, string, (b: Bien) => boolean]] : []),
   ];
-  const mots = q.trim().toLowerCase(), filtre = VUES.find((x) => x[0] === vue)?.[2] ?? VUES[0][2];
-  const list = biens.filter((b) => filtre(b) && (!mots || [b.ref, b.data.title, b.data.headline, b.data.city, b.data.sector].join(" ").toLowerCase().includes(mots)));
+  const filtre = VUES.find((x) => x[0] === vue)?.[2] ?? VUES[0][2];
+  const list = biens.filter((b) => filtre(b) && contient([b.ref, b.data.title, b.data.headline, b.data.city, b.data.sector], q));
   const exemples = vivants.filter((b) => b.data.demo).length;
   const publier = (b: Bien) => (b.missing.length ? setEditing(b) : void setStatus(b, "published"));
 
@@ -125,7 +126,7 @@ export default function TabBiens() {
             return (
               <li key={b.id}>
                 <LigneContenu data-bien={b.ref} image={<Vignette id={cover?.assetId} alt={cover?.alt} vide={t("Sans photo", "No photo")} />} gestes={<>
-                  {vue === "tous" && !mots && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${nom}`, `Move ${nom} up`)} disabled={i <= 0} onClick={() => move(b, -1)} icon={<ArrowUp className="size-4" />} />
+                  {vue === "tous" && !q.trim() && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${nom}`, `Move ${nom} up`)} disabled={i <= 0} onClick={() => move(b, -1)} icon={<ArrowUp className="size-4" />} />
                   <Button size="sm" variant="ghost" aria-label={t(`Descendre ${nom}`, `Move ${nom} down`)} disabled={i === vivants.length - 1} onClick={() => move(b, 1)} icon={<ArrowDown className="size-4" />} /></>}
                   {href && b.status !== "archived" && <a href={href} target="_blank" rel="noopener" className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline">{t("Aperçu", "Preview")}</a>}
                   {b.status !== "archived" && <Button size="sm" variant="secondary" onClick={() => setEditing(b)}>{t("Modifier", "Edit")}</Button>}
@@ -149,7 +150,7 @@ export default function TabBiens() {
             );
           })}
         </ul>
-        {!list.length && <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{mots ? t("Aucun bien ne correspond.", "No property matches.") : t("Rien ici.", "Nothing here.")}</p>}
+        {!list.length && <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{q.trim() ? t("Aucun bien ne correspond.", "No property matches.") : t("Rien ici.", "Nothing here.")}</p>}
         {list.length > limite && <div className="mt-3 text-center"><Button variant="secondary" onClick={() => setLimite((n) => n + PAR_PAGE)}>{t(`Voir la suite (${list.length - limite})`, `See more (${list.length - limite})`)}</Button></div>}
       </>)}
       <div className="mt-4 flex flex-wrap items-center gap-3">

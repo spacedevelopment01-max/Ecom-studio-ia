@@ -9,6 +9,7 @@ import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { L } from "@/lib/i18n-server";
 import { checkedUpload } from "@/lib/upload-security";
 import { rateTake } from "@/lib/rate-limit";
+import { motsCherches } from "@/lib/recherche";
 
 export const runtime = "nodejs";
 
@@ -28,8 +29,11 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     if (folder !== "root") args.push(folder);
   }
   if (q) {
-    where.push("(name LIKE ? OR meta LIKE ? OR role LIKE ?)");
-    args.push(`%${q}%`, `%${q}%`, `%${q}%`);
+    // Comme on tape : sans accents ni majuscules, les mots dans n'importe quel ordre.
+    for (const mot of motsCherches(q)) {
+      where.push("instr(sans_accents(name || ' ' || COALESCE(meta, '') || ' ' || COALESCE(role, '')), ?) > 0");
+      args.push(mot);
+    }
   }
   if (kind) {
     where.push("kind = ?");

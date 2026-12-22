@@ -85,8 +85,10 @@ describe("dessiner puis coder : la méthode", async () => {
     // dessins, leur relecture et les dessins refaits (premier temps), puis le code et sa relecture (second temps).
     expect(J.DESSIN_COUTS.plan.probable).toBe(182_000);
     expect(J.DESSIN_COUTS.juge.probable).toBe(58_000);
-    expect(q.probableMicro).toBe(J.dessinsQuote().probableMicro! + 300_000 + 58_000);
-    expect(q2.probableMicro! - q.probableMicro!).toBe(3 * (115_000 + 15_000));
+    // Mesurés en euros au change de l'essai, comptés au change en vigueur.
+    const p = J.coutsProbables();
+    expect(q.probableMicro).toBe(J.dessinsQuote().probableMicro! + p.code + p.juge);
+    expect(q2.probableMicro! - q.probableMicro!).toBe(3 * (p.image + p.fidele));
     expect(q.maxMicro).toBeLessThanOrEqual(Math.round(q.probableMicro! * 1.6));
     expect(q.label).not.toMatch(/€/);
     // Essai réel du 19 novembre 2026 : un plafond de dessin sous la réserve du Studio (0,186 €) a arrêté la tâche.
@@ -229,7 +231,7 @@ describe("dessiner puis coder : SINA crée toutes les photos du site, sauf celle
     const media = fs.readFileSync("src/lib/ai/media-providers.ts", "utf8");
     expect(media).toContain('export async function aiSitePhoto(ctx: Ctx, input: { prompt: string; references: { role: "product" | "style"; data: Buffer }[]; aspect: "1:1" | "2:3" | "3:2" })');
     expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("const photosACreer = (_projectId: string, _business: string) => PHOTOS_ACCUEIL;");
-    expect(J.dessinQuote(J.PHOTOS_ACCUEIL).probableMicro).toBe(J.dessinsQuote().probableMicro! + 8 * (115_000 + 15_000) + 300_000 + 58_000);
+    expect(J.dessinQuote(J.PHOTOS_ACCUEIL).probableMicro).toBe(((p) => J.dessinsQuote().probableMicro! + 8 * (p.image + p.fidele) + p.code + p.juge)(J.coutsProbables()));
   });
 });
 
