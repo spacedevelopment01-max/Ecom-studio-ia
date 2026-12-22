@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
-const V = lire("outils/voix_libre.py"), S = lire("app/serveur.mjs"), P = lire("app/page.html"), C = lire("CLAUDE.md");
+const V = lire("outils/voix_libre.py"), S = lire("app/serveur.mjs"), P = lire("app/page.html"), C = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
 const py = (code: string, env: Record<string, string> = {}, cwd?: string) =>
   spawnSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))})\n${code}`],
     { encoding: "utf8", cwd, env: { ...process.env, ...env }, timeout: 120000 });
@@ -361,7 +361,7 @@ describe("le contrôle d'une vidéo a un plafond qui ne saute jamais (2.92)", ()
 
 // Clap 2.92 (« Peut être plus d'indulgence ou alors faire en sorte qu'il y ai moins d'erreur ») : seules les vraies fautes bloquent.
 describe("le contrôleur est indulgent et le fabricant vérifie avant (2.92)", () => {
-  const S6 = lire("app/serveur.mjs"), K = lire("CLAUDE.md");
+  const S6 = lire("app/serveur.mjs"), K = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
   const i = S6.indexOf("async function controler(");
   const code = S6.slice(S6.indexOf("/** 3.25 : la voix de la vidéo a été fabriquée"), i).replace(/export /g, "") + S6.slice(i, S6.indexOf("\n}\n", i) + 3);   // 3.25 : avec ses aides (voix gratuite ou non)
   const lancer = async (relecture: any, controle: any = undefined) => {

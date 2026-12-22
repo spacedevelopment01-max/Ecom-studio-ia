@@ -47,8 +47,8 @@ P = []; verifier.verifier_fin({'style': 'dessin'}, pathlib.Path(${JSON.stringify
 describe("Les recettes le disent", () => {
   it("le verrou promet sans raconter, l'image 0 fait peur, rien ne se chevauche", () => {
     expect(lire("recettes/accroche.md")).toMatch(/Le verrou promet, il ne raconte pas/);
-    expect(lire("recettes/accroche.md")).toMatch(/promise dès l'accroche, sans être dite/);
-    expect(lire("recettes/dessin.md")).toMatch(/Rien ne se chevauche, rien ne se répète/);
+    expect(lire("recettes/categories.md")).toMatch(/est promise dès l'accroche, sans être dite/);
+    expect(lire("recettes/dessin.md")).toMatch(/\*\*Rien ne se chevauche\*\*/);
     expect(lire("app/serveur.mjs")).toMatch(/titre et sous-titre qui disent les mêmes mots/);
   });
 });
@@ -93,11 +93,11 @@ print(json.dumps([B.moment({'sur': 'Et là'}, m), B.moment({'sur': 'la pistes'},
 
 describe("Leçons du troisième tour (6 sur 10)", () => {
   it("les recettes le disent", () => {
-    expect(lire("recettes/dessin.md")).toMatch(/Le titre à l'écran ajoute, il ne répète pas/);
+    expect(lire("recettes/dessin.md")).toMatch(/\*\*Ils ajoutent, ils ne répètent pas\*\*/);
     expect(lire("recettes/dessin.md")).toMatch(/La\s+couverture ne donne jamais la fin/);
     expect(lire("recettes/faits.md")).toMatch(/Le fait le plus fort, tel qu'il est/);
     expect(lire("recettes/ecriture.md")).toMatch(/Ne saute jamais l'étape que le début promet/);
-    expect(lire("recettes/accroche.md")).toMatch(/toujours quelque part/);
+    expect(lire("recettes/categories.md")).toMatch(/toujours quelque part/);
   });
 });
 
@@ -184,7 +184,7 @@ print(json.dumps(r))`;
     const s = lire("app/serveur.mjs");
     expect(s).toMatch(/'POST \/api\/juge-clarte'/);
     expect(s).toMatch(/neuf \? \['--disallowedTools', 'WebSearch,WebFetch'\]/);
-    expect(s).toMatch(/const tout = C && !neuf \?/);
+    expect(s).toMatch(/const C = neuf \|\| type === 'juge' \? null : consignesPour\(/);
     expect(lire("outils/juge_clarte.py")).toMatch(/--disallowedTools', 'WebSearch,WebFetch'/);
   });
   it("les consignes le disent", () => {

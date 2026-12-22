@@ -4,10 +4,13 @@ Des dilemmes : l'écran coupé en deux couleurs vives, un choix en haut, un choi
 pour choisir, puis « ROUGE ou BLEU ? Réponds en commentaire ». Le but est que chacun écrive son choix (une couleur, c'est
 facile à écrire). Composants : `moteur/src/formats/preferes.tsx`. Exemple complet : `exemples/styles/preferes.tsx`.
 
-## L'accroche (les 2 premières secondes)
-- Pas d'écran d'ouverture : **le premier dilemme est l'accroche**. Ses deux choix sont à l'écran dès la première
-  demi-seconde (`tBas` = 0,5 pour le premier), et la voix commence tout de suite : « Tu préfères… ».
-- Le premier dilemme est le plus parlant de la vidéo : compris en une seconde, deux choix aussi tentants l'un que l'autre.
+## Le début
+
+- Pas d'écran d'ouverture : **le premier dilemme est l'accroche**, le plus parlant de la vidéo, compris en une seconde.
+- **Image 0** : le choix du haut est déjà là (`tHaut` = 0), celui du bas arrive avant une demi-seconde (`tBas` = 0,5 au plus).
+- **Première phrase** : le dilemme, dit en entier (« Tu préfères… ou… ? »), tout de suite.
+- **Juste après** : le compte à rebours pour choisir.
+- **Leviers** : `camp`, `toi`. **Le piège** : un choix évident, un dilemme qu'on doit relire.
 
 ## Écrire un bon dilemme
 - Deux choix **aussi tentants** (ou aussi pénibles) l'un que l'autre. Si tout le monde choisit pareil, personne ne commente.

@@ -170,7 +170,7 @@ describe("Clap 3.21 : le dessin vectoriel « explication »", () => {
   it("chaque pose du moteur est décrite dans la recette du dessin, et l'exemple s'en sert", () => {
     const poses = (v.match(/export type Pose = ([^;]+);/) as RegExpMatchArray)[1].match(/'([a-z_]+)'/g)!.map((p) => p.slice(1, -1));
     expect(poses.length).toBeGreaterThanOrEqual(10);
-    const recette = lire("recettes/dessin.md");
+    const recette = lire("recettes/styles/dessin.md");   // 3.33 : les personnages dessinés sont dans la fiche du style « dessin »
     for (const p of poses) expect(recette).toContain("`" + p + "`");
     const ex = lire("exemples/vectoriel.tsx");
     expect(ex).toContain("from '../vectoriel'");

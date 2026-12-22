@@ -59,7 +59,7 @@ describe("le style « Le décryptage »", () => {
     expect(r).toContain("**Regarde chaque photo avant de la prendre**");
     expect(r).toContain("**La politique est un sujet à part**, que le client coche lui-même");
     expect(r).toContain('"sousTitres": "bas"');
-    expect(lire("recettes/accroche.md")).toContain("**🗃️ Le décryptage (`decryptage`).**");
+    expect(lire("recettes/styles/decryptage.md")).toContain("## Le début");   // 3.33 : son début est dans sa fiche
     const pris = JSON.parse(lire("recettes/sujets-pris.json")).sujets;
     expect(pris.some((x: { styles: string[] }) => x.styles.includes("decryptage"))).toBe(true);
   });
@@ -74,8 +74,8 @@ describe("le style « Le décryptage »", () => {
     expect(s).toMatch(/un vrai visage n'est permis que pour une personne publique dans son rôle public/);
     const c = lire("CLAUDE.md");
     expect(c).toMatch(/pixels, motion, decryptage\)/);
-    expect(c).toContain("**Le décryptage** (`decryptage`, depuis 3.29)");
-    expect(c).toMatch(/dans « Le\s+décryptage », depuis 3\.29, seulement une personne publique dans son rôle public/);
+    expect(c).toContain("**Le décryptage** (`decryptage`)");
+    expect(c).toMatch(/dans « Le\s+décryptage », seulement une personne publique dans son rôle public/);
   });
   it("le contrôle bloque un visage sans licence libre, et demande l'auteur et la licence dans la source de l'image", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-dec-"));
@@ -135,12 +135,12 @@ describe("le sujet « Politique et institutions »", () => {
   });
   it("les consignes et les recettes le disent", () => {
     const c = lire("CLAUDE.md");
-    expect(c).toContain("**« Politique et institutions »** (`politique`, depuis 3.29) **est un sujet à part, que le client coche lui-même**");
+    expect(c).toContain("**« Politique et institutions »** (`politique`) **est un sujet à part, que le client coche lui-même**");
     expect(c).toMatch(/ne le déduis jamais de sa phrase/);
     const cat = lire("recettes/categories.md");
     expect(cat).toContain("**un sujet à part, que le client coche lui-même.**");
     expect(cat).toContain("| `politique` | 🗳️ Politique et institutions |");
-    expect(lire("recettes/accroche.md")).toContain("- `politique` :");
+    expect(cat.split("## Où chercher la pépite")[1]).toContain("- `politique` : le paradoxe d'une règle que tout le monde a entendue");
     expect(lire("recettes/reperes-thematiques.md")).toContain("| `politique` |");
   });
 });

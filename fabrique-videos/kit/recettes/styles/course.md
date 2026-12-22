@@ -27,7 +27,7 @@ jusqu'au bout pour savoir s'il gagne.
    `[{"nom": "Les Rouges", "bandes": ["#d62828", "#ffffff"], "sens": "v"}, …]`), `--accroche "…"`,
    `--duree-min 26 --duree-max 52`, `--son notes` (par défaut) ou `--son kit:musiques/epique.wav`.
    Les pays tirés au hasard n'ont jamais deux drapeaux qui se ressemblent (rouge et blanc, par exemple).
-2. `plans.tsx` = `exemples/styles/course.tsx`, avec la durée affichée par le calcul.
+2. `plans.tsx` = `exemples/styles/course.tsx`, avec la durée affichée par le calcul ; `config.json` : `"sousTitres": "aucun"`.
 3. `python3 outils/rendu.py D`, puis `python3 outils/physique/controle.py D` : regarde `planche-secondes.jpg` en entier.
 4. Dans l'état de la vidéo : `sans_voix` = true. `python3 outils/verifier.py …` comme pour toute vidéo.
 5. Version TikTok : `python3 outils/physique/tiktok.py D` → `video-tiktok.mp4` (pas `rendu.py --sans-musique`).
@@ -37,11 +37,12 @@ jusqu'au bout pour savoir s'il gagne.
 - Pour des clubs : leurs couleurs et leur nom seulement (`--equipes-fichier`), **jamais de logo, de blason ni de nom de
   sponsor**. Dans le doute, invente des équipes (« Les Rouges », « Les Bleus de la côte »).
 
-## L'accroche
-- Une question qui fait choisir son camp tout de suite, 5 à 8 mots, à l'écran dès l'image 0 (les 2 derniers mots en
-  jaune) : « Quel pays restera le dernier ? », « Lequel sera le dernier dans l'arène ? ». Change-la avec
-  `<Course accroche="…" />` sans rien recalculer.
-- Le texte TikTok invite à parier : « Choisis ton pays avant le début. »
+## Le début
+
+- **Image 0** : les billes déjà lancées, et une question qui fait choisir son camp, 5 à 8 mots (les 2 derniers en jaune). Change-la avec `<Course accroche="…" />` sans rien recalculer.
+- **Juste après** : la première élimination.
+- **Les 3 accroches proposées** = 3 listes d'équipes, chacune avec sa question.
+- **Leviers** : `camp`. Le texte TikTok invite à parier. **Le piège** : le vainqueur dans le titre ou la couverture.
 
 ## Varier d'une vidéo à l'autre
 - Une graine nouvelle à chaque vidéo (`--graine auto`) : pays, nombre de billes, vitesse, solidité du mur, rotation du mur,

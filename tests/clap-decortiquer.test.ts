@@ -382,6 +382,6 @@ print(json.dumps([p for p in E.controler('essai', 'v1') if 'calque' in p['quoi']
     expect(lire("recettes/calque.md")).toMatch(/Sauf « De chaque pays »/);
     expect(lire("recettes/calque.md")).toMatch(/jamais un Short sous 50 000 vues/);
     expect(lire("recettes/styles/chaquepays.md")).toMatch(/Pas de Shorts à décortiquer ni de calque/);
-    expect(lire("CLAUDE.md")).toMatch(/sauf « De chaque pays », depuis 3\.24/);
+    expect(lire("CLAUDE.md")).toMatch(/sauf « De chaque pays »/);
   });
 });

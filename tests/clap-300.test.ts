@@ -47,7 +47,7 @@ describe("1. les quatre styles inclus", () => {
   it("les consignes de Claude les décrivent, et la mini-série n'utilise jamais le présentateur du client", () => {
     const c = lire("CLAUDE.md");
     expect(c).toContain("intrus, objets, dessinvie, miniserie");
-    expect(c).toContain("Les quatre styles de 3.00");
+    expect(c).toContain("**La mini-série** (`miniserie`)");
     expect(c).toMatch(/jamais avec le présentateur du client/);
     const m = lire("recettes/styles/miniserie.md");
     expect(m).toMatch(/bible/);

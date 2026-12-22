@@ -95,8 +95,9 @@ describe("le juge (outils/juge_accroches.py)", () => {
   it("passe par le serveur de Clap, réservé à ses outils", () => {
     const s = lire("app/serveur.mjs");
     expect(s).toContain("async 'POST /api/juge-accroches'(req, res)");
-    expect(s).toContain("claudeTache(consigne, 'juge-' + v, null, 'juge')");
-    expect(s).toMatch(/juge: \['ecrire', 'styles', 'categories', 'themes'\]/);
+    expect(s).toContain("claudeTache(consigne + recettes, 'juge-' + v, null, 'juge')");
+    // 3.33 : tout ce qu'il lui faut est dans sa consigne (tests/clap-333-consignes) : il ne reçoit plus celles de Clap
+    expect(s).toContain("const C = neuf || type === 'juge' ? null : consignesPour(");
   });
 });
 
@@ -121,12 +122,15 @@ describe("la recette, les consignes, les jeux et la page", () => {
   it("la recette a une fiche pour chaque style et chaque sujet", () => {
     const styles = [...lire("recettes/styles.md").matchAll(/^\| `([a-z_0-9]+)` \| [^|]*\| /gm)].map((m) => m[1]);
     expect(styles.length).toBeGreaterThan(30);
-    for (const s of [...new Set(styles)]) expect(r, s).toContain("(`" + s + "`");
+    for (const s of [...new Set(styles)]) expect(lire(`recettes/styles/${s}.md`), s).toContain("## Le début");   // 3.33 : chaque style a sa fiche, avec son début
     const sujets = [...lire("recettes/categories.md").matchAll(/^\| `([a-z]+)` \| /gm)].map((m) => m[1]);
     expect(sujets.length).toBe(52);
-    for (const s of sujets) expect(r, s).toContain("- `" + s + "` :");
-    expect(r).toContain("## 9. Le juge : le sentiment, puis ses 10 critères");
-    expect(r).toContain("**Une accroche qui n'a pas 1 aux critères 1 (claire) et 7 (vraie) a 0**");
+    const pepites = lire("recettes/categories.md").split("## Où chercher la pépite")[1];
+    for (const s of sujets) expect(pepites, s).toContain("- `" + s + "` :");
+    const j = lire("recettes/juge-accroches.md");
+    expect(j).toContain("## 1. Le sentiment d'abord"); expect(j).toContain("## 2. Les 10 points");
+    expect(j).toContain("**Une accroche qui n'a pas 1 aux points 1 (claire) et 7 (vraie) a 0**");
+    expect(r).toContain("`recettes/juge-accroches.md`");
   });
   it("les consignes envoient vers la recette et le juge", () => {
     const c = lire("CLAUDE.md");
@@ -143,7 +147,8 @@ describe("la recette, les consignes, les jeux et la page", () => {
     expect(lire("moteur/src/formats/emojis.tsx")).toContain("k = ressort(t, -0.4, 200, 12)");
     expect(lire("moteur/src/formats/emojis.tsx")).toContain("<PiqueDefi total={total} pique={pique}");
     expect(lire("moteur/src/formats/intrus.tsx")).toContain("<PiqueDefi total={total} chances={chances} pique={pique}");
-    expect(lire("recettes/accroche.md")).toContain("**Le pourcentage qui pique, et qui est vrai : la chance au hasard**");
+    expect(lire("recettes/jeux.md")).toContain("**Sous le défi, ce qui pique, et qui est vrai**");
+    expect(lire("recettes/jeux.md")).toContain("**la vraie chance au hasard** quand elle se calcule");
   });
   it("la chance au hasard : la même dans le moteur et dans le contrôle, recalculée à partir des questions", () => {
     expect(lire("moteur/src/formats/base.tsx")).toContain("export const chanceAuHasard");
@@ -186,26 +191,27 @@ describe("3.18 : une accroche part d'une chose que tout le monde connaît (« ç
   it("3.18 : le sentiment d'abord, dit comme un pote, dans la recette, le juge et les consignes", () => {
     const r = lire("recettes/accroche.md");
     expect(r).toContain("## 0. Le sentiment d'abord : ce qui arrête le pouce");
-    for (const x of ["`menti`", "`moi`", "`la_fin`", "`envie`", "`boulette`", "`sourire`"]) expect(r).toContain(x);
+    const R = lire("recettes/juge-accroches.md");   // 3.33 : la table des sentiments est dans la recette du juge, que l'auteur lit aussi
+    for (const x of ["`menti`", "`moi`", "`la_fin`", "`envie`", "`boulette`", "`sourire`"]) expect(R).toContain("| " + x + " |");
     expect(r).toContain("**Dite comme un pote**");
     expect(r).toContain("**Il reste sur le sujet de la vidéo**");
     const j = lire("outils/juge_accroches.py");
-    expect(j).toContain("LE SENTIMENT D'ABORD");
-    expect(j).toContain("comme un pote qui raconte");
+    expect(j).toContain("Écris ce que tu as RESSENTI à la première seconde");
+    expect(R).toContain("**dite comme un pote** qui raconte");
     expect(j).toMatch(/"ressenti": "ce que j'ai ressenti à la première seconde/);
-    expect(lire("CLAUDE.md")).toContain("**Le sentiment d'abord** (règle du propriétaire, 3.18");
+    expect(lire("CLAUDE.md")).toContain("**Le sentiment d'abord** (règle du propriétaire");
   });
   it("le juge et la recette mettent 0 en clarté à une question sur un problème que seuls les connaisseurs ont vu", () => {
-    expect(lire("outils/juge_accroches.py")).toMatch(/demande-toi d'abord si la plupart des gens ont déjà vu ou vécu ce dont elle parle/);
-    expect(lire("outils/juge_accroches.py")).toMatch(/seuls les connaisseurs connaissent .* vaut 0/);
-    expect(lire("recettes/accroche.md")).toMatch(/Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair/);
+    const R = lire("recettes/juge-accroches.md"), claire = R.slice(R.indexOf("1. **Claire**"), R.indexOf("2. **Concrète**"));
+    expect(claire).toContain("Vaut 0 :");
+    expect(claire).toMatch(/une question sur un problème que seuls les connaisseurs ont déjà vu/);
+    expect(claire).toMatch(/Elle part d'une chose que tout le monde a vue ou vécue, ou d'un fait étonnant dit en clair/);
   });
 
   it("3.21 : un chiffre ou une durée sans dire à quoi il se rapporte (« dix minutes de quoi ? ») vaut 0 en clarté", () => {
-    const j = lire("outils/juge_accroches.py");
-    expect(j).toMatch(/dont on ne sait pas, à la première écoute, à quoi il se rapporte vaut aussi 0 en clarté/);
-    expect(j).toMatch(/c'est qu'elle n'est pas claire : critère 1 = 0/);
-    expect(lire("recettes/accroche.md")).toMatch(/Un chiffre ou une durée dit à quoi il se rapporte, dans la phrase elle-même/);
+    const R = lire("recettes/juge-accroches.md"), claire = R.slice(R.indexOf("1. **Claire**"), R.indexOf("2. **Concrète**"));
+    expect(claire).toMatch(/un chiffre ou une durée dont la phrase ne dit pas à quoi il se rapporte .* même si la suite l'explique/);
+    expect(claire).toMatch(/Un juge qui écrit qu'il faudra « vite préciser » un mot de la phrase lui met 0 ici/);
   });
 });
 

@@ -10,17 +10,20 @@ Composants : `moteur/src/formats/bonhommes.tsx`. Exemple complet : `exemples/sty
 - **Le sujet** : une question que tout le monde se pose (le corps, la nature, l'argent, la vie de tous les jours, une
   bizarrerie de l'histoire), avec une réponse vraie, vérifiée (`recettes/faits.md`), et assez concrète pour être dessinée.
   Une explication = un mécanisme (« ce muscle se contracte, alors… »), pas une liste de faits.
-- **L'accroche (2 premières secondes)** : la réponse surprenante en une image (« Le hoquet, c'est un muscle qui fait un faux
-  départ »), ou le « toi » (« Ton cerveau te ment au moins une fois par jour »). Le bonhomme réagit déjà à l'image 0 (humeur
-  `choc`, une onomatopée), et le titre (`titre` de `PlanBh`) dit la question en 3 à 7 mots, un mot surligné.
-- **Le rythme** : une idée par phrase, une image par idée. Toutes les 2 à 4 s : un trait qui se dessine, une flèche, une
+- **Le rythme** : une idée par phrase, une image par idée. Toutes les 1,5 à 2 s : un trait qui se dessine, une flèche, une
   bulle, un changement de pose ou d'humeur. Une relance toutes les 8 à 12 s (« mais là… », « le coupable ? »).
 - **L'humour** : le bonhomme vit ce qu'on explique (il a peur, il est vexé, il triomphe) ; les organes, les objets, les
   pictos peuvent avoir un visage ; une métaphore juste (« un faux départ », « un videur de boîte de nuit ») vaut mieux
   qu'une blague plaquée. Un mème dessiné aux deux tiers de la vidéo relance l'attention.
-- **La chute** : le détail le plus étonnant, gardé pour la fin, et une dernière phrase qui reprend le mot de l'accroche (la
-  vidéo boucle). Jamais « voilà », « en résumé ».
+- **La chute** : le détail le plus étonnant, gardé pour la fin, et une dernière phrase qui répond à la question du début.
 - **Durée** : 25 à 45 s (`courte`) ; 45 à 75 s pour une explication en deux temps. Plus long, ça devient un cours.
+
+## Le début
+
+- **Image 0** : le bonhomme réagit déjà à la chose étonnante, dessinée à côté de lui (humeur `choc`, une onomatopée). Le titre (`titre` de `PlanBh`) pose la question en 3 à 7 mots, un mot surligné.
+- **Première phrase** : la question que tout le monde se pose, avec le détail qui la rend bizarre, ou le fait étonnant dit en clair, **sans le mécanisme** (c'est lui, la réponse).
+- **Juste après** : le mécanisme est annoncé (« ça tient à un seul muscle »), pas encore expliqué.
+- **Leviers** : `toi`, `renversement`, `rire`. **Le piège** : une liste de faits sans mécanisme.
 
 ## Monter les plans (`import {PlanBh, Bonhomme, …} from '../formats'`)
 
@@ -69,7 +72,7 @@ personnage, lui, reste le même : c'est lui qu'on reconnaît.
 - Un schéma qui ne correspond pas à la phrase dite : le trait doit se dessiner **pendant** que la voix dit la chose.
 - Trop de texte à l'écran : une étiquette = 1 à 4 mots ; la voix dit le reste.
 - Un plan sans mouvement : le bonhomme bouge toujours (gestes, clignements), mais il faut aussi un élément nouveau toutes
-  les 2 à 4 s.
+  les 1,5 à 2 s.
 - Les éléments qui commencent à `debut={0}` au premier plan : à l'image 0, ils ne sont pas encore là. Pour la première
   image, utilise `debut={-0.5}` (déjà visible).
 - Une blague qui se moque d'une personne réelle, d'un groupe ou d'une maladie grave : non.

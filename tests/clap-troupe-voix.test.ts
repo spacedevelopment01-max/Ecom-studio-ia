@@ -13,7 +13,7 @@ const s = lire("app/serveur.mjs"), p = lire("app/page.html"), c = lire("CLAUDE.m
 describe("la troupe de voix", () => {
   it("se crée toute seule quand une chaîne démarre avec une voix gratuite", () => {
     expect(s).toContain("if (vx?.moteur === 'qwen' && !(e.troupe || []).length && !e.demandes.some((x) => x.type === 'troupe_voix' && P.clapPendante(x)))");
-    expect(s).toContain("troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles']");
+    expect(s).toContain("troupe_voix: ['proposer', 'gratuite', 'categories', 'themes']");
   });
   it("Clap sait la composer : 2 femmes, 2 hommes, tous les styles répartis, et la voix de chaque vidéo vient de la troupe", () => {
     expect(c).toContain("| `troupe_voix` {remplacer?, ajouter?} |");

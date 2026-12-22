@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
-const P = lire("app/page.html"), S = lire("app/serveur.mjs"), C = lire("CLAUDE.md");
+const P = lire("app/page.html"), S = lire("app/serveur.mjs"), C = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
 const py = (code: string) =>
   spawnSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))})\n${code}`],
     { encoding: "utf8", env: { ...process.env, CLAP_SERVEUR_PID: "" }, timeout: 120000 });
@@ -72,11 +72,11 @@ describe("les voix ElevenLabs sur mesure (3.01)", () => {
     expect(S).toMatch(/garder_voix\(c, d\) \{/);
   });
   it("les consignes : description réécrite pour ElevenLabs, phrase d'essai jouée, jamais relancé, jamais la voix d'une personne réelle", () => {
-    expect(C).toMatch(/\| `dessiner_voix` \{description, prix\} \| \*\*c'est l'accord écrit pour créer 3 voix ElevenLabs sur mesure\*\*/);
+    expect(C).toMatch(/\| `dessiner_voix` \{description, prix, video\?\} \| \*\*c'est l'accord écrit pour créer 3 voix ElevenLabs sur mesure\*\*/);
     expect(C).toContain("--prix <prix> --oui");
     expect(C).toContain("S'il échoue, ne relance jamais");
-    expect(C).toContain("ni la voix d'une personne réelle ou connue");
-    expect(C).toContain("`garder_voix` {voix, nom}");
+    expect(C).toContain("Jamais la voix d'une personne réelle ou connue");
+    expect(C).toContain("`garder_voix`");
   });
 });
 

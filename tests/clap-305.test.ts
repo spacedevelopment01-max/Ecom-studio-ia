@@ -10,7 +10,7 @@ import path from "node:path";
 
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
-const S = lire("app/serveur.mjs"), H = lire("app/page.html"), C = lire("CLAUDE.md");
+const S = lire("app/serveur.mjs"), H = lire("app/page.html"), C = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
 const lireJ = (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } };
 const ecrireJ = (f: string, o: any) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };
 
@@ -140,9 +140,9 @@ describe("3.05 : la salle de montage", () => {
 
 describe("3.05 : la consigne de Clap, la version", () => {
   it("Clap crée une seule voix pour la vidéo, sans toucher à la vidéo ni à la troupe", () => {
-    expect(C).toContain("**Avec `video`** (depuis 3.05 : « Ou décris la voix que tu veux », dans la salle de montage d'une vidéo ; `nombre` = 1) : **une seule** voix");
+    expect(C).toContain("**Avec `video`** (`nombre` = 1) : **une seule** voix");
     expect(C).toContain("ne touche ni à la vidéo, ni à la troupe, ni à la voix de la chaîne");
-    expect(C).toContain("Mot de fin : « Tes 3 voix sont prêtes : écoute-les dans la salle de montage de la vidéo et prends celle qui te plaît. »");
+    expect(C).toContain("« Tes 3 voix sont prêtes : écoute-les dans la salle de montage de la vidéo et prends celle qui te plaît. »");
     expect(C).toContain("**une vidéo dont il a choisi la voix la garde** (`voix_a_la_main`)");
   });
   it("la version et sa note", () => {

@@ -59,7 +59,7 @@ describe("le style « Le graphique animé »", () => {
     expect(r).toContain("**quelque chose bouge toujours**");
     expect(r).toContain("aucune marque ni aucun logo redessiné");
     expect(r).toContain('"sousTitres": "bas"');
-    expect(lire("recettes/accroche.md")).toContain("**📐 Le graphique animé (`motion`).**");
+    expect(lire("recettes/styles/motion.md")).toContain("## Le début");   // 3.33 : son début est dans sa fiche
     const pris = JSON.parse(lire("recettes/sujets-pris.json")).sujets;
     expect(pris.some((x: { styles: string[] }) => x.styles.includes("motion"))).toBe(true);   // le sujet de l'exemple n'est jamais refait dans ce style
   });
@@ -72,7 +72,7 @@ describe("le style « Le graphique animé »", () => {
     expect(lire("app/serveur.mjs")).toContain("if (style === 'motion') return `Pour ");
     const c = lire("CLAUDE.md");
     expect(c).toMatch(/decoupe, lepourquoi, pixels, motion[,)]/);
-    expect(c).toContain("**Le graphique animé** (`motion`, depuis 3.26)");
+    expect(c).toContain("**Le graphique animé** (`motion`)");
   });
   it("la note pour le client (la version elle-même est contrôlée par le test de la 3.27)", () => {
     const n = lire("vendeur/notes.txt");

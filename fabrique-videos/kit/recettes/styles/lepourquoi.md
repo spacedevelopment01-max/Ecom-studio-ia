@@ -28,19 +28,23 @@ Exemple complet : `exemples/styles/lepourquoi.tsx`.
   prendre ni quoi faire pour se soigner, et on ne rassure ni n'inquiète sur un cas personnel. Pas de « remède ». Si le
   sujet touche au corps, une phrase neutre suffit (« si ça dure, c'est une question pour un médecin »), sans détail.
 - **La structure** (20 à 35 s, `courte` ; 45 à 60 s pour un sujet à plusieurs causes) :
-  1. **La question, déjà vécue** (0-2 s) : le visage vit la chose à l'image 0 (l'œil qui saute, la main fripée), la
-     voix pose la question en tutoyant (« Pourquoi ta paupière se met à trembler toute seule ? »).
-  2. **Le verrou** (2-5 s) : ce que tout le monde croit, et une croix (« Tu crois que c'est la fatigue ? Pas seulement. »),
-     ou le fait qu'il y a un vrai nom savant (« Ça a un nom. »).
-  3. **Le nom** si la chose en a un (`GrosMot` : « LA MYOKYMIE ») : les gens adorent apprendre le vrai mot.
-  4. **Ce qui se passe vraiment, étape par étape** (`Chaine` : 3 ou 4 étapes, chacune en 2 à 4 mots) : c'est le cœur de la
+  1. **La question, déjà vécue**, puis le verrou (« Le début », ci-dessous).
+  2. **Le nom** si la chose en a un (`GrosMot` : « LA MYOKYMIE ») : les gens adorent apprendre le vrai mot.
+  3. **Ce qui se passe vraiment, étape par étape** (`Chaine` : 3 ou 4 étapes, chacune en 2 à 4 mots) : c'est le cœur de la
      vidéo. Clair d'abord : quelqu'un qui n'a jamais ouvert un livre de biologie comprend chaque étape.
-  5. **Le détail fou** aux deux tiers (la relance la plus forte) : le fait que personne ne connaît (« un doigt dont le nerf
+  4. **Le détail fou** aux deux tiers (la relance la plus forte) : le fait que personne ne connaît (« un doigt dont le nerf
      est coupé ne se fripe pas »), montré de près (`LoupeQuotidien`).
-  6. **La chute qui boucle** : une réponse en une image (`Coche`) puis la question au spectateur (`FinQuotidien` : « Ça
+  5. **La chute** : une réponse en une image (`Coche`) puis la question au spectateur (`FinQuotidien` : « Ça
      t'arrive aussi ? », « Tu le savais ? ») ; jamais « abonne-toi » (sauf série).
 - **Raconter comme à un ami** : « et là », « sauf que », des questions au spectateur, des phrases courtes. Les relances
   de `recettes/ecriture.md` s'appliquent : chaque étiquette de partie (`Rubrique`) en est une, notée dans le story-board.
+
+## Le début
+
+- **Image 0** : le visage **vit déjà la chose** (l'œil qui saute, la main fripée), avec l'objet ou la scène à côté ; le titre fixe pose la question en 4 à 9 mots.
+- **Première phrase** : la question au spectateur, tutoyé, sur ce qu'il a vécu (« Pourquoi ta paupière se met à trembler toute seule ? »).
+- **Juste après** : ce que tout le monde croit, barré (« Tu crois que c'est la fatigue ? Pas seulement. »), ou « Ça a un nom. ».
+- **Leviers** : `toi`, `curiosite`, `renversement`, `alerte` (jamais sur le corps : seulement les objets et la maison). **Le piège** : une définition savante, ou une réponse évidente.
 
 ## Monter les plans (`import {PlanQuotidien, Rubrique, Tete, …} from '../formats'`)
 

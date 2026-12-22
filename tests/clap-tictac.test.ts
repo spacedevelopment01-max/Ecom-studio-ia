@@ -38,6 +38,6 @@ describe("la musique pendant le temps de réponse", () => {
     expect(m).toContain("g[i0:min(i1, len(g))] = BAS");
     expect(m).not.toContain("g[i0:min(i1, len(g))] = 0.0");
     expect(m).toContain("m.get('calmes_niveau') == 0.45");
-    expect(lire("CLAUDE.md")).toContain("baisse (sans\n   jamais se taire) pendant les temps de réponse des quiz");
+    expect(lire("CLAUDE.md")).toContain("baisse (sans jamais se taire) pendant les temps de réponse des quiz");
   });
 });

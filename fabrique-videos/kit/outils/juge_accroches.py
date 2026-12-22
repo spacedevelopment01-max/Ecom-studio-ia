@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fait juger les accroches d'une vidéo par un autre Claude, qui ne les a pas écrites (recettes/accroche.md, point 9).
+"""Fait juger les accroches d'une vidéo par un autre Claude, qui ne les a pas écrites (recettes/juge-accroches.md).
 Gratuit (il passe par l'abonnement Claude de l'utilisateur, comme tout le travail de Clap) ; une à trois minutes.
 
   python3 outils/juge_accroches.py --compte <compte> --video <id>
@@ -22,7 +22,7 @@ for f in (sys.stdout, sys.stderr):
 LEVIERS = ('curiosite', 'orgueil', 'toi', 'renversement', 'impossible', 'enjeu', 'fin_dabord', 'frisson', 'rire', 'camp',
            'vertige', 'satisfaction', 'alerte')
 # 3.18, règle du propriétaire (« je te parle pas de phrase mais plutôt de sentiment, quel sentiment fait que les gens
-# s'arrêtent ») : chaque accroche dit le sentiment qu'elle donne à la première seconde (recettes/accroche.md, point 0)
+# s'arrêtent ») : chaque accroche dit le sentiment qu'elle donne à la première seconde (recettes/juge-accroches.md, 1)
 SENTIMENTS = ('menti', 'moi', 'la_fin', 'envie', 'boulette', 'sourire', 'defi', 'camp', 'frisson', 'fascination')
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')
 NOTE_MIN = 8
@@ -77,7 +77,7 @@ def problemes_liste(pepite, A, style, fin=None):
         if manque: P.append(f'accroche {i + 1} : il manque {", ".join(manque)}')
         elif x['levier'] not in LEVIERS: P.append(f'accroche {i + 1} : levier « {x["levier"]} » inconnu ({", ".join(LEVIERS)})')
         if not manque and style not in JEUX and style not in SANS_VOIX and recopie(x['texte'], x['ecran']):
-            P.append(f'accroche {i + 1} : le texte à l’écran (« {x["ecran"]} ») recopie la phrase dite : il doit la compléter (l’enjeu, le chiffre, le lieu que la voix ne dit pas), compris sans le son (recettes/accroche.md, critère 6)')
+            P.append(f'accroche {i + 1} : le texte à l’écran (« {x["ecran"]} ») recopie la phrase dite : il doit la compléter (l’enjeu, le chiffre, le lieu que la voix ne dit pas), compris sans le son (recettes/juge-accroches.md, point 6)')
         if not manque and (x or {}).get('sentiment') not in SENTIMENTS:
             P.append(f'accroche {i + 1} : « sentiment » manque ou est inconnu ({", ".join(SENTIMENTS)}) : ce que le spectateur ressent à la première seconde (recettes/accroche.md, point 0)')
     lv = {str((x or {}).get('levier')) for x in A if (x or {}).get('levier') in LEVIERS}
@@ -109,32 +109,47 @@ def deja_utilisees(compte, vid, n=80):
         if F: L.append((f.stat().st_mtime, F[0]))
     return [p for _, p in sorted(L, reverse=True)[:n]]
 
+def recettes_du_juge(v):
+    """3.33 : ce que le juge applique. Le serveur de Clap met ces recettes dans sa consigne : avant, il les demandait une par une,
+    autant d'allers-retours relus à chaque tour (une à trois minutes pour noter dix phrases)."""
+    style, sujet = v.get('style') or 'dessin', str(v.get('categorie') or '')
+    return (['recettes/juge-accroches.md', f'recettes/styles/{style}.md'] + (['recettes/jeux.md'] if style in JEUX else [])
+            + ([f'recettes/categories/{sujet}.md'] if sujet else []))
+
 def consigne(compte, vid, v, e, d):
     dv = f'donnees/comptes/{compte}/videos/{vid}'
+    pepite, A, _ = lire_accroches(d)
     fiche = {k: v.get(k) for k in ('titre', 'style', 'categorie', 'duree', 'faits') if v.get(k) is not None}
-    autres = deja_utilisees(compte, vid)
-    return f"""Tu es le JUGE DES ACCROCHES de Clap. Tu n'as pas écrit ces accroches : un autre les a écrites pour une vidéo de la chaîne « {compte} ». Ton seul rôle : les noter honnêtement et avec exigence, pour que seules les meilleures soient montrées au client. Tu ne modifies aucun fichier, sauf ton rapport. Tu ne lances aucun outil payant (jamais outils/voix.py).
-À lire :
-- la recette « recettes/accroche.md » (outil « recette ») : les points 0 (le sentiment), 1, 2, 5, la fiche du style « {v.get('style') or 'dessin'} » (point 7), le sujet « {v.get('categorie') or 'aucun'} » (point 8) et surtout tes 10 critères (point 9) ;
-- la recette du style, « recettes/styles/{v.get('style') or 'dessin'}.md » (outil « recette », si elle existe) : ce qu'elle interdit (à l'image comme dans les mots) l'est aussi pour toi ; jamais un défaut reproché ni une piste « mieux » qui demande ce que cette recette interdit ;
-- {dv}/accroches.json : la pépite, la fin de la vidéo (« fin », écrite avant les accroches) et les accroches à noter (la première a le numéro 0) ;
-- donnees/gouts.md et donnees/comptes/{compte}/gouts.md s'ils existent : les goûts de l'utilisateur sont des règles ;
-- la fiche de la vidéo : {json.dumps(fiche, ensure_ascii=False)} ; le ton de la chaîne : {e.get('ton_chaine') or 'tout_public'} ; ses sujets : {json.dumps(e.get('categories') or [], ensure_ascii=False)}.
-Les premières phrases déjà utilisées sur cet ordinateur (critère 8 : une accroche qui ressemble à l'une d'elles par ses mots ou par sa forme n'est pas neuve) :
-{json.dumps(autres, ensure_ascii=False)}
-Si l'outil « recette » ne répond pas ou t'est refusé : `python3 outils/recette.py <nom>` donne la même recette ; ne note jamais sans avoir lu la recette du style.
-Dans un jeu (quiz, vrai ou faux, émojis, intrus), l'ouverture « Tu fais N sur N » est imposée par la recette du style : elle ne compte jamais contre la nouveauté (critère 8) ; juge ce qui la suit et ce qui l'entoure.
-Critère 7 (vraie) : un anachronisme (un pays, un nom, un mot ou un objet qui n'existait pas encore à l'époque racontée) est une erreur de fait. Chaque chiffre, nom ou fait de l'accroche, de son texte à l'écran et de son verrou doit être dans « faits » ; s'il n'y est pas, cherche-le sur le web (deux sources sérieuses) ; introuvable ou douteux = 0. Un pourcentage, un « presque personne » ou un « la plupart des gens » sur les spectateurs sans vraie enquête publiée = 0.
-LE SENTIMENT D'ABORD (point 0, règle du propriétaire) : avant les critères, mets-toi à la place d'un spectateur pressé qui fait défiler, vois l'image 0, lis le texte à l'écran, entends la phrase, et écris en quelques mots ce que tu as RESSENTI à la première seconde (« ressenti »). Puis « sentiment » = 1 seulement si tu as vraiment ressenti le sentiment annoncé (« sentiment » de l'accroche : menti = on m'a menti, moi = ça me touche moi, la_fin = il faut que je sache la fin, envie = j'en ai envie, boulette = je ne veux pas me tromper ou avoir l'air bête, sourire = ça me fait sourire, defi = je vais y arriver, camp = je dois choisir, frisson = quelque chose ne va pas, fascination = mes yeux veulent la suite) et assez fort pour arrêter ton pouce ; 0 si tu as seulement compris une information (« ah bon »), si c'est une astuce bien tournée qui ne fait rien ressentir, ou si le sentiment vient d'un autre sujet que celui de la vidéo. Une accroche à 0 en sentiment a 0, même bien tournée.
-LA MISE EN GARDE (levier « alerte », 3.25) : « ne fais jamais [un geste de tous les jours] pendant que [un autre] » arrête parce que le spectateur le fait peut-être déjà. Critère 7 : le risque doit être réel, de la taille annoncée, et dans « faits » avec deux sources sérieuses (pour l'électricité, le gaz ou le feu, une source officielle : fabricant, pompiers, organisme public) ; un risque grossi, deviné ou inventé = 0, et une mise en garde sur la santé ou le corps (ce qu'il mange, boit, avale, ses médicaments, ses gestes de soin) est un conseil de santé interdit = 0. C'est le seul ordre permis au spectateur, parce qu'il est dans son intérêt ; un ordre pour la chaîne (abonne-toi, commente, like) = 0.
-Critère 6 (les trois ensemble) : le texte à l'écran et la phrase dite portent la même promesse et se complètent : le texte à l'écran ajoute ce que la voix ne dit pas (l'enjeu, le chiffre, le lieu, le « et alors ? ») et se comprend seul, sans le son ; un texte à l'écran qui redit la phrase avec d'autres mots vaut au plus 0,5, un texte à l'écran qui part sur une autre idée vaut 0.
-Une accroche marquée « client » vient d'une idée écrite par le client lui-même : juge-la avec la même exigence (ta note ne change pas parce que c'est son idée), et dis dans « mieux » comment la rendre plus claire et plus directe en gardant son idée et ses mots.
-Critère 4 (une question ouverte) : la question ouverte est celle que la fin (« fin ») ferme ; une accroche qui laisse deviner cette fin sans la dire vaut 1, une accroche qui promet autre chose que ce que la fin donne vaut 0 (le spectateur se sentirait trompé).
-Critère 10 (à voix haute) : elle se dit comme un pote qui raconte à un ami un truc qu'il vient d'apprendre (mots de tous les jours, « ton … de tous les matins », un petit silence avant le mot fort), jamais comme un documentaire ou un texte écrit ; une phrase de documentaire vaut au plus 0,5. Une histoire qui s'ouvre en pleine action, sans « tu » (« Un homme roule seul dans le désert quand sa voiture s'arrête net »), est un pote qui raconte une scène : elle a tous ses points ; une explication dit son sujet avec son vrai nom.
-Note chaque accroche, critère par critère (0, 0,5 ou 1), comme un spectateur pressé qui ne connaît ni la chaîne ni le sujet. Critère 1 (claire) : demande-toi d'abord si la plupart des gens ont déjà vu ou vécu ce dont elle parle ; une question sur un problème que seuls les connaisseurs connaissent (« ton X fait Y ? » alors que presque personne n'a vu X faire Y) vaut 0, même si chaque mot est simple : seul le fait dit en clair passe. Un chiffre, une durée, un « ça » ou un « il » dont on ne sait pas, à la première écoute, à quoi il se rapporte vaut aussi 0 en clarté (« t'as environ dix minutes » : dix minutes de quoi ? ; règle du propriétaire, 3.21 : « c'est incompréhensible, 10 minutes de quoi ?? ») : la phrase seule doit le dire, jamais le verrou ni la suite. Une phrase qui semble fausse, absurde ou contradictoire à qui ne connaît pas la suite (une comparaison qui contredit ce que tout le monde croit savoir et ne devient vraie qu'avec l'explication, une chose ancienne dite « plus jeune » qu'une autre parce qu'on ne parle en secret que d'une de ses versions), ou un verrou qui paraît dire l'inverse de la première phrase (« Pourtant, … »), vaut 0 en clarté : ce n'est pas un renversement, c'est une énigme (règle du propriétaire, 3.21 : « le texte ne veut rien dire ») ; le renversement clair dit dans la phrase même ce qui le rend vrai. Juge-la pour le spectateur le plus distrait (règle du propriétaire, 3.21 : « adapte le texte à ceux qui ne réfléchissent pas ») : fatigué, il fait défiler sans le moindre effort ; une seule idée au premier degré, des mots de tous les jours, rien à décoder ni de sous-entendu ; s'il lui faut réfléchir une seule seconde pour comprendre la phrase, critère 1 = 0, même si elle est juste et bien trouvée. Si tu écris dans « defaut » qu'il faudra préciser ou dire vite ce que veut dire un mot de la phrase, c'est qu'elle n'est pas claire : critère 1 = 0. Sois exigeant : 8, c'est une accroche qui t'arrêterait toi-même de faire défiler.
-Écris ton rapport, et seulement lui, dans {dv}/accroches-jugement.json :
-{{"notes": [{{"n": 0, "ressenti": "ce que j'ai ressenti à la première seconde, en quelques mots", "sentiment": 1, "criteres": [1, 1, 0.5, 1, 1, 1, 1, 1, 0.5, 1], "defaut": "ce qui l'empêche d'avoir 10, en une phrase simple", "mieux": "une piste pour la rendre meilleure (jamais une phrase toute faite)"}}, …une entrée par accroche…], "resume": "une phrase : ce qui manque le plus à cette série d'accroches"}}
-Puis arrête-toi."""
+    ecrit = lambda x: json.dumps(x, ensure_ascii=False)
+    liste = '\n'.join(f'{i}. ' + ecrit({k: x[k] for k in ('texte', 'ecran', 'image', 'verrou', 'levier', 'sentiment', 'ton', 'client') if (x or {}).get(k)}) for i, x in enumerate(A or []))
+    gouts = []
+    for f in (comptes.D / 'gouts.md', comptes.D / 'comptes' / compte / 'gouts.md'):
+        try: gouts += [l for l in lire_texte(f)[:8000].splitlines() if l.strip() and not l.startswith('#')]
+        except OSError: pass
+    return f"""Tu es le JUGE DES ACCROCHES de Clap. Un autre les a écrites, pour une vidéo de la chaîne « {compte} ». Toi, tu les notes, honnêtement et avec exigence, pour que seules les meilleures soient montrées au client.
+
+Tes recettes sont à la fin de ce message (s'il en manque une : `python3 outils/recette.py <nom>`). « recettes/juge-accroches.md » dit comment tu notes ; la fiche du style et celle du sujet disent ce qui est imposé ou interdit : jamais un défaut reproché ni une piste « mieux » qui demande ce qu'elles interdisent.
+
+La vidéo : {ecrit(fiche)}
+Le ton de la chaîne : {e.get('ton_chaine') or 'tout_public'} ; ses sujets : {ecrit(e.get('categories') or [])}
+La pépite : {pepite}
+La fin de la vidéo, écrite avant les accroches : {lire_fin(d) or '(non donnée)'}
+Les accroches à noter :
+{liste}
+
+Les goûts de l'utilisateur (des règles) :
+{chr(10).join(gouts) or '(aucun pour l’instant)'}
+Les premières phrases déjà utilisées sur cet ordinateur (point 8, « neuve ») :
+{ecrit(deja_utilisees(compte, vid))}
+
+Pour chaque accroche, dans cet ordre :
+1. Tu es le spectateur le plus distrait. Vois l'image 0, lis le texte à l'écran, entends la phrase, une seule fois. Écris ce que tu as RESSENTI à la première seconde (« ressenti »), puis « sentiment » : 1 seulement si c'est bien le sentiment annoncé, assez fort pour arrêter ton pouce ; 0 si tu as seulement compris une information.
+2. Note les 10 points de ta recette, dans l'ordre (0, 0,5 ou 1). Pour le point 7 (vraie), un chiffre, un nom ou un fait absent de « faits » se cherche sur le web (deux sources sérieuses) ; introuvable ou douteux = 0.
+3. « defaut » : ce qui l'empêche d'avoir 10, en une phrase simple. « mieux » : une piste pour la rendre meilleure, jamais une phrase toute faite.
+
+Écris ton rapport avec l'outil d'écriture de fichiers dans {dv}/accroches-jugement.json, et rien d'autre dans ce fichier :
+{{"notes": [{{"n": 0, "ressenti": "ce que j'ai ressenti à la première seconde, en quelques mots", "sentiment": 1, "criteres": [1, 1, 0.5, 1, 1, 1, 1, 1, 0.5, 1], "defaut": "…", "mieux": "…"}}, …une entrée par accroche…], "resume": "une phrase : ce qui manque le plus à cette série d'accroches"}}
+Tu ne modifies aucun autre fichier et tu ne lances jamais outils/voix.py. Puis arrête-toi."""
 
 def _compter_appel():
     """3.21 : un appel au modèle de plus (outils/temps.py le note avec le temps de l'étape)"""
@@ -142,11 +157,13 @@ def _compter_appel():
         import temps; temps.appel()
     except Exception: pass
 
-def juger_par_clap(compte, vid, texte):
-    """La consigne part au serveur de Clap, qui lance le juge comme tout autre travail ; rend None si c'est fait, sinon l'erreur."""
+DERNIER = {'texte': ''}   # le mot de fin du juge : son rapport s'y trouve quand il n'a pas pu écrire son fichier
+def juger_par_clap(compte, vid, texte, recettes=()):
+    """La consigne part au serveur de Clap, qui y ajoute les recettes et lance le juge comme tout autre travail ; rend None si c'est
+    fait, sinon l'erreur."""
     _compter_appel()
     jeton, port = os.environ.get('CLAP_JETON', ''), os.environ.get('CLAP_PORT', '4317')
-    corps = json.dumps({'compte': compte, 'video': vid, 'consigne': texte}).encode('utf-8')
+    corps = json.dumps({'compte': compte, 'video': vid, 'consigne': texte, 'recettes': list(recettes)}).encode('utf-8')
     req = urllib.request.Request(f'http://127.0.0.1:{port}/api/juge-accroches', data=corps, method='POST',
                                  headers={'x-clap-jeton': jeton, 'content-type': 'application/json'})
     try:
@@ -156,15 +173,20 @@ def juger_par_clap(compte, vid, texte):
         try: j = json.loads(e.read().decode('utf-8'))
         except Exception: j = {'erreur': f'erreur {e.code}'}
     except Exception as e: return f'le serveur de Clap ne répond pas ({e})'
+    DERNIER['texte'] = str(j.get('texte') or '')
     return j.get('erreur')
 
-def juger_a_la_main(texte):
-    """Copie personnelle du vendeur, sans serveur : le juge est lancé directement."""
+def juger_a_la_main(compte, vid, texte, recettes=()):
+    """Copie personnelle du vendeur, sans serveur : le juge est lancé directement, avec les recettes lues sur le disque."""
     _compter_appel()
+    for n in recettes:
+        f = RACINE / (n if (RACINE / n).exists() else 'recettes/categories.md')
+        if f.exists(): texte += f'\n\n<recette nom="{n}">\n{lire_texte(f).strip()}\n</recette>'
     c = shutil.which('claude') or shutil.which('claude.cmd')
     if not c: return 'Claude introuvable pour juger'
     r = subprocess.run([c, '-p', '--permission-mode', 'acceptEdits'], input=texte, text=True, encoding='utf-8',
                        cwd=str(RACINE), capture_output=True, timeout=3600)
+    DERNIER['texte'] = r.stdout or ''
     return None if r.returncode == 0 else (r.stderr or r.stdout or 'le juge s’est arrêté')[-300:]
 
 def compter(criteres, sentiment=None):
@@ -232,9 +254,11 @@ def main():
     except FileNotFoundError: pass
     texte, debut = consigne(compte, vid, v, e, d), time.time()
     print(f'Le juge relit {len(A)} accroches…', flush=True)
-    err = juger_par_clap(compte, vid, texte) if os.environ.get('CLAP_JETON') else juger_a_la_main(texte)
-    try: j = json.loads(lire_texte(f)) if f.exists() and f.stat().st_mtime >= debut - 1 else None
+    err = (juger_par_clap if os.environ.get('CLAP_JETON') else juger_a_la_main)(compte, vid, texte, recettes_du_juge(v))
+    from juge_debut import json_dans   # un rapport entouré d'une phrase, ou seulement dit dans le mot de fin, compte aussi
+    try: j = json_dans(lire_texte(f), ('notes',)) if f.exists() and f.stat().st_mtime >= debut - 1 else None
     except Exception: j = None
+    j = j or json_dans(DERNIER['texte'], ('notes',))
     if not j or not isinstance(j.get('notes'), list):
         sys.exit(f'⚠️ Le juge n’a pas rendu son rapport{" (" + err + ")" if err else ""}. Relance-le une fois ; s’il échoue encore, dis-le dans le mot de fin.')
     par_n = {int(x.get('n')): x for x in j['notes'] if isinstance(x, dict) and str(x.get('n', '')).lstrip('-').isdigit()}

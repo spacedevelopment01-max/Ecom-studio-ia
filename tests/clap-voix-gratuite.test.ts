@@ -122,7 +122,7 @@ describe("les voix gratuites prêtes de Clap, et 3 gratuites + 3 ElevenLabs à c
     } finally { fs.rmSync(C, { recursive: true, force: true }); }
   });
   it("les consignes : 6 voix adaptées à la demande, 3 gratuites et 3 ElevenLabs ; la page les range en deux groupes", () => {
-    const c = lire("CLAUDE.md"), p = lire("app/page.html"), s = lire("app/serveur.mjs");
+    const c = (lire("CLAUDE.md") + lire("recettes/voix-creation.md")), p = lire("app/page.html"), s = lire("app/serveur.mjs");
     expect(c).toMatch(/## Proposer des voix/);
     expect(c).toMatch(/\*\*3 voix gratuites\*\* et \*\*3 voix ElevenLabs\*\*/);
     expect(c).toMatch(/\*\*6 voix\*\* : 3 voix gratuites et, si sa clé ElevenLabs est enregistrée, 3 voix de sa bibliothèque ElevenLabs/);
@@ -181,7 +181,7 @@ print(json.dumps([v.nettoyer("(Chuchoté) Il entre. Le chat (noir) dort."), v.ne
 });
 
 describe("le serveur, Pilote et la page", () => {
-  const s = lire("app/serveur.mjs"), a = lire("app/auto.mjs"), p = lire("app/page.html"), c = lire("CLAUDE.md");
+  const s = lire("app/serveur.mjs"), a = lire("app/auto.mjs"), p = lire("app/page.html"), c = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
   it("la voix choisie garde « moteur: qwen » dans reglages.json, et la retire pour une voix ElevenLabs", () => {
     const f = s.slice(s.indexOf("function voixReglage("), s.indexOf("const ficheVoix"));
     const voixReglage = new Function(f + "\nreturn voixReglage;")();
@@ -218,7 +218,7 @@ describe("le serveur, Pilote et la page", () => {
   });
   it("les consignes de Clap expliquent la voix gratuite", () => {
     expect(c).toMatch(/## La voix gratuite \(sur l'ordinateur : Qwen3-TTS et CosyVoice 3\)/);
-    expect(c).toMatch(/\| `voix_gratuites` \{idee\?, nombre, atelier\?\}/);
+    expect(c).toMatch(/\| `voix_gratuites` \{idee\?, nombre, atelier\?, video\?\}/);
     expect(c).toMatch(/outils\/voix_libre\.py --creer <compte> --id q-<nom>/);
     expect(c).toMatch(/elle donne le ton de toutes les vidéos/);
   });

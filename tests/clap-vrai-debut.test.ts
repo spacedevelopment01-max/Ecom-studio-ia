@@ -69,7 +69,8 @@ print(J.signature('p', A) == J.signature('p', A, ''), J.signature('p', A) != J.s
     expect(out).toBe("True True");
   });
   it("le juge vérifie que l'accroche laisse deviner la fin", () => {
-    expect(lire("outils/juge_accroches.py")).toContain("la question ouverte est celle que la fin (« fin ») ferme");
+    expect(lire("recettes/juge-accroches.md")).toContain("il veut savoir quelque chose que seule la fin de la vidéo (`fin`) lui donnera");
+    expect(lire("outils/juge_accroches.py")).toContain("La fin de la vidéo, écrite avant les accroches : {lire_fin(d)");
   });
 });
 
@@ -81,8 +82,9 @@ describe("Clap 3.20 : la recette dit vrai", () => {
   });
   it("la fin d'abord, la fin sèche et le vrai début y sont", () => {
     expect(r).toContain("La fin s'écrit en premier");
-    expect(r).toContain("La fin est\nsèche");
-    expect(r).toContain("outils/juge_debut.py");
+    expect(r).toContain("**La fin est sèche**");
+    expect(r).toContain("`recettes/vrai-debut.md`");
+    expect(lire("recettes/vrai-debut.md")).toContain("outils/juge_debut.py");
     expect(lire("CLAUDE.md")).toContain("outils/juge_debut.py");
   });
   it("mesuré sur les Shorts qui cartonnent : deux ouvertures, et la boucle n'est plus obligatoire", () => {

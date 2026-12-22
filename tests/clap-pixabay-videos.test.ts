@@ -45,8 +45,8 @@ print(json.dumps([x['id'] for x in medias.ordre_videos([h('courte', 3, 1080, 192
     expect(t).toContain("<Loop durationInFrames={boucle}>{film}</Loop>");
   });
   it("les consignes demandent au moins la moitié des plans en vidéo, regardées avant", () => {
-    const r = lire("recettes/styles.md");
-    expect(r).toContain("**Au moins la moitié des plans en vidéo**");
+    const r = lire("recettes/images-reelles.md");
+    expect(r).toContain("**Des vidéos d'abord : au moins la moitié des plans en vidéo**");
     expect(r).toContain("sa planche `medias/apercus/<nom>.jpg`");
     expect(lire("CLAUDE.md")).toContain("**des vidéos d'abord**, au moins la moitié des");
   });

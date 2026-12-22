@@ -34,12 +34,38 @@ describe("les consignes à la carte", () => {
     const r = consignesPour(C, "nouvelle_video");
     for (const t of ["## Écrire", "## Thématiques et styles", "## Les styles de vidéo", "## Les catégories"]) expect(r).toContain(t);
   });
-  it("une discussion libre, une correction ou une demande inconnue gardent tout", () => {
-    for (const t of ["message", "corriger", "inconnue"]) expect(consignesPour(C, t)).toBe(C);
+  it("une discussion libre ou une demande inconnue gardent tout", () => {
+    for (const t of ["message", "inconnue"]) expect(consignesPour(C, t)).toBe(C);
     expect(consignesPour(null, "monter")).toBe(null); // copie du vendeur : CLAUDE.md est sur le disque, Claude le lit lui-même
   });
+  it("3.33 : une vidéo avec voix s'écrit sans emporter le montage ; sans voix, ou style inconnu, elle le garde", () => {
+    const dessin = consignesPour(C, "nouvelle_video", "dessin"), course = consignesPour(C, "nouvelle_video", "course"), inconnu = consignesPour(C, "nouvelle_video");
+    expect(dessin).not.toMatch(/\n## Fabriquer la vidéo/); expect(dessin).not.toMatch(/\n## Le contrôleur/); expect(dessin).not.toMatch(/\| `monter` \{video/);
+    expect(dessin).toMatch(/## Demande `nouvelle_video`/); expect(dessin).toMatch(/## Écrire/);
+    for (const r of [course, inconnu]) { expect(r).toMatch(/\n## Fabriquer la vidéo/); expect(r).toMatch(/\| `monter` \{video/); }
+    expect(dessin.length).toBeLessThan(55000);
+  });
+  it("3.33 : seulement les règles du style de la vidéo, quand on le connaît ; toutes quand Clap propose", () => {
+    const pays = consignesPour(C, "payer_voix", "chaquepays"), idees = consignesPour(C, "autres_idees");
+    expect(pays).toContain("(`chaquepays`, `cheztoi`, `dossier`)"); expect(pays).not.toContain("(`miniserie`)"); expect(pays).not.toContain("(`decryptage`)");
+    for (const t of ["(`chaquepays`, `cheztoi`, `dossier`)", "(`miniserie`)", "(`decryptage`)", "(`motion`)"]) expect(idees).toContain(t);
+  });
+  it("3.33 : chaque longue demande a sa partie, et elle seule ; le relecteur ne reçoit ni le tableau ni l'argent", () => {
+    const longues = ["nouvelle_video", "bande_annonce", "troupe_voix", "images_reseaux"];
+    for (const t of longues) { const r = consignesPour(C, t); expect(r).toContain("## Demande `" + t + "`"); for (const u of longues) if (u !== t) expect(r).not.toContain("\n## Demande `" + u + "`"); }
+    const relecteur = consignesPour(C, "controle"); expect(relecteur).not.toMatch(/\n## Les demandes que la page/); expect(relecteur).not.toMatch(/\n## L'argent/);
+    // le juge des accroches n'a que sa consigne, avec ses recettes dedans (tests/clap-333-consignes)
+    for (const t of ["payer_voix", "monter", "corriger"]) expect(consignesPour(C, t)).not.toMatch(/\n## À la main/);
+  });
+  it("3.33 : chaque partie citée par le serveur existe vraiment dans les consignes, et chaque titre est rangé quelque part", () => {
+    const parties = extrait("const PARTIES =", "// Lance Claude en coulisses", "PARTIES") as Record<string, string>;
+    const titres = C.split("\n").filter((l) => /^## /.test(l));
+    for (const [k, t] of Object.entries(parties)) if (k !== "intro") expect(titres.some((x) => x.startsWith(t)), t).toBe(true);
+    for (const x of titres) expect(Object.values(parties).some((t) => x.startsWith(t)) || /^## Demande `/.test(x), x).toBe(true);
+  });
   it("le serveur s'en sert pour chaque demande et pour la relecture", () => {
-    expect(s).toMatch(/const C = consignesPour\(RECETTES\.consignesClaude\(\), type\);/);
+    expect(s).toContain("const C = neuf || type === 'juge' ? null : consignesPour(RECETTES.consignesClaude(), type, poste?.style || null);");
+    expect(s).toContain("poste.style = styleDemande(d);");
     expect(s).toMatch(/claudeTache\(consigne, d\.id, poste, d\.type\)/);
     expect(s).toMatch(/'controle-' \+ v\.id, poste, 'controle'\)/);
   });

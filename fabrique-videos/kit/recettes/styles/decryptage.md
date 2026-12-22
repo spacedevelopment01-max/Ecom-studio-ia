@@ -46,18 +46,17 @@ Composants : `moteur/src/formats/decryptage.tsx`. Exemple complet : `exemples/st
 
 ## Écrire
 
-- **La structure** (45 à 75 s, `moyenne` ; 30 à 40 s pour un sujet à une seule pièce) : 4 ou 5 **chapitres** courts, deux
-  mots au plus chacun (« LE TEXTE », « LA CENSURE », « 2023 », « LE RECORD », « AUJOURD'HUI »), écrits dans `chapitres`.
-  1. **Le crochet** (0-2 s) : la phrase qui fait ressentir le paradoxe (« En France, une loi peut être adoptée sans que
-     les députés votent ») ; à l'image 0, le lieu ou le numéro déjà là, et l'enjeu écrit en grand (`<TitreDec a={-1}>`).
-  2. **Le verrou** (2-5 s) : la pièce qui prouve que c'est vrai (le livre, le numéro, le texte).
-  3. **Le mécanisme**, chapitre par chapitre : une idée par plan, montrée par une pièce (le texte surligné, l'hémicycle).
-  4. **Le cas réel** aux deux tiers : la fois où ça s'est passé, avec la date, la personne publique et le chiffre exact
-     (« il a manqué 9 voix »).
-  5. **La chute** : ce que ça veut dire aujourd'hui, en une phrase courte (« L'arme est toujours là »), retour au décor.
+- **La structure** (45 à 75 s, `moyenne` ; 30 à 40 s pour un sujet à une seule pièce) : 4 ou 5 **chapitres** courts, deux mots au plus chacun (« LE TEXTE », « LA CENSURE », « 2023 », « LE RECORD », « AUJOURD'HUI »), écrits dans `chapitres` : le paradoxe et sa preuve (« Le début ») ; **le mécanisme**, une idée par plan, montrée par une pièce ; **le cas réel** aux deux tiers (la fois où ça s'est passé, avec la date, la personne publique et le chiffre exact : « il a manqué 9 voix ») ; **la chute**, ce que ça veut dire aujourd'hui, en une phrase courte, retour au décor.
 - **Raconter comme à un ami** qui ne connaît rien au sujet : aucun mot d'initié sans l'expliquer tout de suite (« la
   motion de censure, c'est la seule porte pour renverser le gouvernement »), chiffres dits simplement. Les relances de
   `recettes/ecriture.md` s'appliquent : chaque chapitre en est une.
+
+## Le début
+
+- **Image 0** : la pièce du dossier **déjà là** (le lieu vu du ciel avec son contour doré, le grand numéro, le texte officiel), et l'enjeu en 3 à 6 mots entre deux filets dorés (`<TitreDec a={-1}>` : « UNE LOI ADOPTÉE SANS VOTE »).
+- **Première phrase** : le paradoxe, dit comme un pote (« En France, une loi peut passer sans que les députés votent »).
+- **Juste après** : la pièce qui prouve que c'est vrai (le texte exact, le numéro, la date).
+- **Leviers** : `curiosite`, `renversement`, `enjeu`, `toi`. **Le piège** : ouvrir sur un cours (« L'article 49 alinéa 3 de la Constitution dispose… »).
 
 ## Monter les plans (`import {PlanDecryptage, …} from '../formats/decryptage'`)
 

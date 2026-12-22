@@ -42,7 +42,7 @@ def dossier(id=None):
     return D / 'comptes' / id
 
 # Le territoire du compte : tiré au hasard une fois pour toutes. Deux clients de Clap qui ont les mêmes réglages
-# ne chassent pas leurs histoires au même endroit (voir recettes/ecriture.md, partie 4). Depuis 2.35 (50 thématiques), le
+# ne chassent pas leurs histoires au même endroit (voir recettes/demande.md). Depuis 2.35 (50 thématiques), le
 # territoire vit À L'INTÉRIEUR des thématiques du compte : ses régions, époques et domaines donnent l'angle (où, quand, par
 # quel bout), jamais un sujet à part. Les listes ci-dessous restent valables pour les 50 sujets : un territoire déjà tiré
 # n'est jamais retiré (il appartient au compte), et les domaines ajoutés en 2.35 ne servent qu'aux nouveaux comptes.
@@ -77,7 +77,7 @@ def territoire(id):
         return alea.sample(libres if len(libres) >= n else liste, n)
     t = {'graine': secrets.token_hex(6), 'regions': tirer(REGIONS, 4, 'regions'), 'epoques': tirer(EPOQUES, 3, 'epoques'),
          'domaines': tirer(DOMAINES, 4, 'domaines'), 'cree': time.strftime('%Y-%m-%d'),
-         'explication': "Tiré au hasard pour ce compte : ses histoires viennent d'abord d'ici (recettes/ecriture.md, partie 4)."}
+         'explication': "Tiré au hasard pour ce compte : ses histoires viennent d'abord d'ici (recettes/demande.md)."}
     f.parent.mkdir(parents=True, exist_ok=True); ecrire_json(f, t); return t
 
 def _nouveau_dossier(nom, l):

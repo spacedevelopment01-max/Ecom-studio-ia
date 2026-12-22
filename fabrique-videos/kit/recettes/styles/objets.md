@@ -13,20 +13,16 @@ Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles
   pain », « tes dents »). Il a **un caractère** qui va avec lui et avec la voix de la vidéo : le grille-pain râle qu'on
   l'accuse de tout, la chaussette se vexe qu'on la perde, le réveil est fier d'être détesté, l'ampoule est une
   intellectuelle. Un caractère par vidéo, tenu du début à la fin.
-- **L'accroche (2 premières secondes)** : sa plainte, son secret ou son aveu, dit par lui, en 6 à 12 mots, qui donne envie
-  d'entendre sa version (« Tout le monde m'accuse de brûler ton pain. »). L'image 0 le montre déjà dans l'état qui va avec
-  (les tartines brûlées qui fument, la chaussette seule dans le tiroir).
 - **Le déroulé** : sa vie racontée comme une biographie qui se défend, dans l'ordre du temps (avant lui, sa naissance, ce
   qui l'a changé), avec **3 ou 4 faits vrais, vérifiés dans deux sources sérieuses**, des dates et des chiffres concrets.
   Une relance toutes les 8 à 10 s (« Le plus fou ? », « Et ce n'est pas fini. »), le fait le plus étonnant aux deux tiers.
-- **La promesse de l'accroche se tient tôt** : si l'accroche annonce un mystère (comment l'eau devient une crème), son secret
-  arrive avant la moitié de la vidéo ; l'époque et les chiffres de contexte tiennent en une phrase et une image (sinon, c'est
-  là qu'on fait défiler : 6,5 sur 10 pour l'essai où le contexte prenait 15 s). La fin montre le résultat le plus beau ou le plus
+- **Pas de contexte qui traîne** : l'époque et les chiffres tiennent en une phrase et une image, c'est là qu'on fait défiler ; si
+  l'accroche annonce un secret, un premier morceau en arrive avant la moitié de la vidéo. La fin montre le résultat le plus beau ou le plus
   fort (la vraie part, la vraie texture) et finit sur une sensation, jamais sur un « Pas mal ».
 - **Ce que la voix nomme se voit au même moment** (un ingrédient, un outil, un lieu), et l'objet est dans l'état que dit la
   voix (jamais une tarte déjà coupée pendant « au four »). Pas de mot de métier sans l'expliquer : « je prends » (pour
   « je durcis ») se dit « je deviens une crème ».
-- **La chute boucle sur l'accroche**, dans son caractère (« Alors ton pain brûlé… c'est le moindre de mes problèmes. »).
+- **La chute répond à l'accroche**, dans son caractère (« Alors ton pain brûlé… c'est le moindre de mes problèmes. »).
 - Son humour vient de son point de vue d'objet (ce qu'il subit, ce qu'il voit de toi), jamais d'une moquerie d'une vraie
   personne. **Jamais de marque** (on dit « le grille-pain », jamais le nom d'un fabricant), jamais un personnage connu
   (dessin animé, film, jeu), même si on le demande.
@@ -36,6 +32,13 @@ Composants : `moteur/src/formats/objets.tsx`. Exemple complet : `exemples/styles
   les sous-titres reprennent `texte.txt` tel quel, donc en chiffres : pas besoin de `remplacements.json`.
 - Avec la voix gratuite, ses tics s'écrivent (« Bon. », « Franchement… », « Hé ! ») et le rythme passe par la ponctuation.
   Prends dans la troupe la voix qui a ce style ; un objet râleur ou fier va bien à une voix gouailleuse.
+
+## Le début
+
+- **Image 0** : l'objet, dans l'état qui va avec sa plainte (les tartines brûlées qui fument, la chaussette seule dans le tiroir), avec un visage qui exprime déjà quelque chose (colère, honte, fierté).
+- **Première phrase** : sa plainte, son secret ou son aveu, dit par lui, en 6 à 12 mots, avec un fait vrai dedans, qui donne envie d'entendre sa version (« Tout le monde m'accuse de brûler ton pain. »).
+- **Juste après** : le fait le plus fou de sa vie, annoncé.
+- **Leviers** : `rire`, `curiosite`, `toi`, `alerte` (un geste qu'on lui fait de travers). **Le piège** : un objet qui se présente (« Je suis le grille-pain »).
 
 ## Monter les plans (`import {PlanObjet, SouvenirObjet, PancarteObjet, ChiffreObjet, TamponObjet, EmojisObjet, EtiquetteObjet, FumeeObjet, FeuObjet, OBJETS} from '../formats'`)
 

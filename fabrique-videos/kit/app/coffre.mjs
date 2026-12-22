@@ -50,10 +50,33 @@ const cleOrdi = (empreinte) => Buffer.from(crypto.hkdfSync('sha256', SEL(), Buff
 export const sceller1 = (texte, empreinte) => enfermer(cleOrdi(empreinte), Buffer.from(String(texte), 'utf8')).toString('base64');
 export function desceller1(s, empreinte) { try { return ouvrirBloc(cleOrdi(empreinte), Buffer.from(String(s), 'base64')).toString('utf8'); } catch { return null; } }
 
+/** 3.33 : « recettes/categories/<sujet>.md », la fiche d'UN sujet, tirée de recettes/categories.md : sa ligne, où chercher sa
+ *  pépite, sa règle et les règles de tous les sujets. Écrire une vidéo ne demande plus de relire les 52. « libre » : les sujets
+ *  que le client a écrits lui-même. Rend null pour un sujet inconnu. */
+export function ficheSujet(categories, id) {
+	const parties = String(categories || '').split(/^(?=## )/m), partie = (titre) => (parties.find((p) => p.startsWith('## ' + titre)) || '');
+	const corps = (p) => p.split('\n').slice(1).join('\n').trim();
+	const communes = '## Les règles pour tous les sujets\n\n' + corps(partie('Les règles pour tous les sujets'));
+	if (id === 'libre') { const l = partie('Les sujets libres'); return l ? `# ${l.slice(3).trim()}\n\n${communes}\n` : null; }
+	const ligne = parties.join('').split('\n').find((l) => l.startsWith(`| \`${id}\` |`));
+	if (!ligne) return null;
+	const [, , nom, quoi, formes, musique] = ligne.split('|').map((x) => x.trim());
+	// l'entrée « - `id`, `id2` : … » du sujet, avec ses lignes en retrait
+	const entree = (p) => {
+		const L = p.split('\n'), i = L.findIndex((l) => { const m = l.match(/^- ((?:`[a-z]+`(?:, )?)+) : /); return !!m && m[1].includes('`' + id + '`'); });
+		if (i < 0) return '';
+		let j = i + 1; while (j < L.length && /^ {2}\S/.test(L[j])) j++;
+		return [L[i].replace(/^- .*? : /, ''), ...L.slice(i + 1, j).map((x) => x.slice(2))].join('\n');
+	};
+	const maj = (t) => t.replace(/^(\**)(\p{L})/u, (_, g, l) => g + l.toUpperCase()), pepite = entree(partie('Où chercher la pépite')), regle = entree(partie('Les règles, sujet par sujet'));
+	return `# ${nom} (\`${id}\`)\n\n${maj(quoi)}. Formes qui marchent : ${formes}. Musique composée : ${musique}.\n\n## Où chercher la pépite\n\n${maj(pepite)}\n\n`
+		+ `## La règle de ce sujet\n\n${regle ? maj(regle) : 'Aucune règle à lui : celles de tous les sujets, ci-dessous.'}\n\n${communes}\n`;
+}
+
 /** Les recettes que Claude lit : en clair sur le disque (copie du vendeur), sinon dans recettes.clap (paquets vendus).
  *  cle() rend la clé de l'offre active (null sans licence active) ; modules() la liste des nouveautés actives, et
  *  cleModule(id) la clé de chacune. Les noms acceptés : « CLAUDE.md », « recettes/ecriture.md », « ecriture », « styles/peur »,
- *  « modules/3d/consignes.md ». */
+ *  « modules/3d/consignes.md », et « recettes/categories/<sujet>.md » pour la fiche d'un seul sujet. */
 export function creerRecettes({RACINE, cle, modules, cleModule}) {
 	const F = path.join(RACINE, 'recettes.clap');
 	let cache = {cle: null, mtime: 0, textes: null};
@@ -98,6 +121,8 @@ export function creerRecettes({RACINE, cle, modules, cleModule}) {
 	function texte(nom) {
 		for (const n of normaliser(nom)) {
 			if (/(^|\/)\.\.(\/|$)/.test(n)) return null;
+			const sujet = n.match(/^recettes\/categories\/([a-z]+)(?::[^/]*)?\.md$/);   // « libre:peche » : un sujet écrit par le client
+			if (sujet) { const f = ficheSujet(texte('recettes/categories.md'), sujet[1]); if (f) return f; continue; }
 			const m = n.match(/^modules\/([a-z0-9-]{2,40})\/consignes\.md$/);
 			if (m) { if (!modules().includes(m[1])) return null; const t = consignesModule(m[1]); if (t !== null) return t; continue; }
 			if (enClair()) { const t = lireClair(n); if (t !== null) return t; continue; }

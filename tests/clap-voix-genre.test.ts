@@ -7,7 +7,7 @@ import path from "node:path";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
-const v = lire("outils/voix_libre.py"), c = lire("CLAUDE.md");
+const v = lire("outils/voix_libre.py"), c = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
 
 describe("le genre des voix gratuites", () => {
   it("le genre demandé passe par --genre et se dit en premier au modèle", () => {

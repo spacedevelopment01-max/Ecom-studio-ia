@@ -80,7 +80,7 @@ describe("Les consignes qui se contredisaient", () => {
     expect(lire("recettes/styles.md")).toContain("| `etsi` | `science`, `espace`, `volcans`, `oceans`, `dinos`, `corps` (jamais un conseil de santé), `animaux`");
   });
   it("De chaque pays : le pays qui surprend le plus ouvre la vidéo ; l'exemple dit qu'il date d'avant la règle des 2 ou 3 choses", () => {
-    expect(lire("recettes/styles/chaquepays.md")).toContain("**Le premier pays est celui dont la réponse\n  surprend le plus**");
+    expect(lire("recettes/styles/chaquepays.md")).toContain("**Le premier pays est celui dont la réponse surprend le plus**");
     expect(lire("recettes/styles/chaquepays.md")).not.toContain("le pays du spectateur d'abord");
     expect(lire("exemples/styles/chaquepays.tsx")).toContain("cette démo date d'avant la règle « 2, 3 choses ou plus par pays »");
   });
@@ -88,8 +88,8 @@ describe("Les consignes qui se contredisaient", () => {
     expect(lire("CLAUDE.md")).toContain("jamais une photo de produit, de gâteau ou de plat posée telle quelle (détourée seule en autocollant, elle va)");
   });
   it("« Tu fais N sur N ? » est la forme du jeu, pas une phrase d'exemple à ne pas recopier", () => {
-    expect(lire("recettes/styles.md")).toContain("est la forme du jeu, jamais une phrase d'exemple à recopier");
-    expect(lire("recettes/styles/emojis.md")).toContain("(la forme du jeu, pas une phrase");
+    expect(lire("recettes/jeux.md")).toContain("est la forme du jeu, jamais une phrase d'exemple à recopier");
+    expect(lire("recettes/styles/emojis.md")).toContain("recettes/jeux.md");
   });
   it("le dossier d'enquête dit quoi montrer pour une affaire criminelle et pour une affaire hors de France", () => {
     const R = lire("recettes/styles/dossier.md");
@@ -117,14 +117,14 @@ describe("Ce que le relecteur indépendant des 3 chaînes a trouvé", () => {
     expect(lire("moteur/src/formats/dessinvie.tsx")).toContain("({texte, debut = -1, y = 262, taille = 76})");
   });
   it("le dessin qui prend vie est aux trois quarts tracé et reconnaissable à l'image 0", () => {
-    expect(lire("recettes/styles/dessinvie.md")).toContain("**déjà aux trois quarts tracé à l'image 0**");
-    expect(lire("recettes/accroche.md")).toContain("**déjà aux trois quarts tracé et reconnaissable**");
+    expect(lire("recettes/styles/dessinvie.md")).toMatch(/\*\*Image 0\*\* : le dessin le plus fort de la vidéo, \*\*déjà aux trois quarts tracé et reconnaissable\*\*/);
   });
   it("la première phrase dit le détail neuf, un jeu ne donne aucun indice et reste difficile", () => {
     const A = lire("recettes/accroche.md");
-    expect(A).toContain("**La première phrase dit le détail neuf, jamais l'angle que\n  `angles_pris` donne comme déjà pris**");
-    expect(A).toContain("**La phrase qui pique ne donne jamais d'indice sur une réponse**");
-    expect(A).toContain("- le piège annoncé : **une** question où la réponse évidente est fausse");
+    expect(A).toContain("**La première phrase dit le détail neuf, jamais l'angle que `angles_pris` donne comme déjà pris.**");
+    const J = lire("recettes/jeux.md");
+    expect(J).toContain("Jamais un indice sur une réponse.");
+    expect(J).toContain("**Au moins une sur trois piège ceux qui croient savoir**");
   });
   it("la carte commence par les grands classiques et cherche au croisement des thématiques", () => {
     const R = lire("recettes/demande.md");
@@ -149,26 +149,26 @@ describe("Après les vidéos d'essai jugées", () => {
     const q = lire("moteur/src/formats/quiz.tsx");
     expect(q).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.75} />");   // 3.18 : voile de Media plus clair au milieu
     expect((q.match(/<FondQuiz palette=\{palette\} image=\{image\}/g) || []).length).toBe(3);
-    expect(lire("recettes/styles.md")).toContain("**le sujet de la\n  question, jamais sa réponse**");
+    expect(lire("recettes/styles/quiz.md")).toContain("**le sujet de la question, jamais sa réponse**");
     expect(q).toContain("{insecable(question)}");
     expect(q).toContain("{insecable(affirmation)}");
   });
   it("les jeux demandent 3 leviers, pas 5 ; le piège annoncé n'est jamais marqué sur sa question", () => {
     expect(PY("import sys; sys.path.insert(0,'outils'); import juge_accroches as j; print(j.minimum('quiz'), j.minimum('dessin'), j.minimum('echappe'))").trim()).toBe("(10, 3) (10, 5) (6, 3)");
-    expect(lire("recettes/accroche.md")).toContain("aucune étiquette « Le piège »");
+    expect(lire("recettes/jeux.md")).toContain("aucune étiquette « Le piège »");
   });
   it("une seule règle de temps pour la 1re question (1,5 s), et un seul rythme d'image (1,5 à 2 s)", () => {
     expect(lire("recettes/ecriture.md")).not.toContain("2,5 s");
-    expect(lire("recettes/methode.md")).toContain("toutes les 1,5 à 2 s");
+    expect(lire("recettes/dessin.md")).toContain("**Quelque chose change à l'image toutes les 1,5 à 2 s**");
   });
   it("les faits des accroches sont rangés avant le juge ; une affaire criminelle dit de qui elle parle dès le début", () => {
     const a = lire("recettes/accroche.md");
-    expect(a).toContain("range dans `faits` de la vidéo (deux sources chacun) chaque fait, chiffre et nom de tes");
-    expect(a).toContain("**Dans les 3 premières secondes, de qui on parle**");
+    expect(a).toContain("**Range dans `faits`** (deux sources chacun) chaque fait, chiffre et nom de tes accroches");
+    expect(lire("recettes/categories.md")).toContain("**Dans les 3 premières secondes, on sait de qui on parle**");
   });
   it("objets : la promesse se tient tôt, ce que la voix nomme se voit ; les nombres de texte.txt en chiffres suffisent", () => {
     const o = lire("recettes/styles/objets.md");
-    expect(o).toContain("**La promesse de l'accroche se tient tôt**");
+    expect(o).toContain("**Pas de contexte qui traîne**");
     expect(o).toContain("**Ce que la voix nomme se voit au même moment**");
     expect(o).toContain("pas besoin de `remplacements.json`");
     expect(lire("recettes/prononciation.md")).toContain("ne sert que si `texte.txt` les a en lettres");
@@ -187,7 +187,7 @@ describe("Après les vidéos d'essai jugées", () => {
     expect(c).toContain("qui **efface ce fichier** une fois");
     expect(c).toContain("une idée de `bande_annonce.premieres`, venue de « Tourner ma chaîne », n'a rien à marquer");
     expect(c).toContain("(une chaîne qui n'a pas encore d'`horaires` : n'écris pas `publier`)");
-    expect(lire("recettes/dessin.md")).toContain("tout texte qui compte commence à y ≥ 190");
+    expect(lire("recettes/dessin.md")).toContain("un texte qui compte commence à y ≥ 190");
     expect(lire("outils/voix.py")).not.toContain("rien n'a été envoyé à ElevenLabs");
   });
 });
@@ -200,13 +200,12 @@ describe("Après l'essai « Histoire à l'écran »", () => {
     expect(f).toContain("while (k > 3 && PETITS_MOTS.test(");
   });
   it("une histoire vraie montre ses vraies images et dit où et quand ; la phrase au centre tient le rythme", () => {
-    const s = lire("recettes/styles.md");
+    const s = lire("recettes/images-reelles.md");   // 3.33 : les règles des vraies images ont leur recette
     expect(s).toContain("**Une histoire vraie montre ses vraies images**");
-    expect(s).toContain("**jamais avec une image qui contredit la voix**");
+    expect(s).toContain("**jamais une image qui contredit la voix**");
     expect(s).toContain("**Une histoire vraie dit où et quand dès les premières secondes**");
-    expect(s).toContain("**Ici, la phrase au centre\n  est l'image**");
-    expect(lire("recettes/dessin.md")).toContain("sauf dans `histoire_ecran`");
-    expect(lire("recettes/accroche.md")).toContain("jamais un surnom glorieux, `recettes/categories.md`");
+    expect(lire("recettes/styles/histoire_ecran.md")).toMatch(/phrase au centre.{0,40}image/i);
+    expect(lire("recettes/categories.md")).toContain("ni un surnom glorieux, et son ampleur dite sobrement");
   });
   it("l'outil d'images ne retélécharge jamais la même image, et oublie les fichiers effacés", () => {
     const m = lire("outils/medias.py");
@@ -229,7 +228,7 @@ describe("Après l'essai « Top 5 »", () => {
     expect(c).toContain("image ? <Media src={image} duree={imageDuree} assombrir={0.48} /> : <Fond palette={palette} />");   // 3.18 : moins sombre
     expect(c).toContain("paddingTop: 190");
     expect(c).not.toContain("paddingTop: 120");
-    expect(lire("recettes/styles.md")).toContain("**Le sujet du\n  classement est écrit à l'écran dès 0 s**");
+    expect(lire("recettes/styles/top.md")).toMatch(/sujet du classement est écrit à l'écran dès 0 s\*\*/);
   });
   it("en bas aussi, jamais un mot seul en sous-titre", () => {
     const f = lire("moteur/src/groupes.ts");
@@ -248,7 +247,7 @@ describe("Après l'essai « Top 5 »", () => {
     expect(lire("outils/ecriture.py")).toContain("ressemble(' '.join(F[1:3]), A[i]['verrou'])");
   });
   it("deux textes au plus à l'écran, une image qu'on reconnaît, et les portraits anciens permis", () => {
-    const s = lire("recettes/styles.md");
+    const s = lire("recettes/images-reelles.md");
     expect(s).toContain("**Deux textes à l'écran au plus en même temps**");
     expect(s).toContain("ni une image qu'on ne reconnaît pas");
     expect(lire("CLAUDE.md")).toContain("un tableau ou une gravure ancienne d'un personnage historique mort");
@@ -291,9 +290,9 @@ describe("Après les essais « Et si… », « De chaque pays » et « Dossier �
     const e = lire("recettes/styles/etsi.md");
     expect(e).toContain("**« Et si tu… » : mets-le dedans**");
     expect(e).toContain("un élément nouveau toutes les 1,5 à 2 s");
-    expect(e).toContain("jamais la première phrase redite");
+    expect(e).toContain("ni la première phrase redite");
     expect(lire("recettes/styles/chaquepays.md")).toContain("**Des choses qui étonnent, pas les plus connues**");
-    expect(lire("recettes/accroche.md")).toContain("**Jamais\n  l'explication dans l'accroche**");
+    expect(lire("recettes/categories.md")).toContain("**Jamais l'explication dans l'accroche**");
     expect(lire("CLAUDE.md")).toContain("**Un style de la chaîne qui ne va avec aucun de ses sujets**");
   });
 });
@@ -311,7 +310,7 @@ P = b.bornes_plans(d); print(len(P), b.fin_du_plan(15.2, P))
     expect(lire("outils/bruitages.py")).toContain("les sons ne seront pas coupés à la fin de leur image");
   });
   it("le juge des accroches respecte la recette du style", () => {
-    expect(lire("outils/juge_accroches.py")).toContain("jamais un défaut reproché ni une piste « mieux » qui demande ce que cette recette interdit");
+    expect(lire("outils/juge_accroches.py")).toContain("jamais un défaut reproché ni une piste « mieux » qui demande ce qu'elles interdisent");
   });
   it("une accroche notée 9 ou plus n'a plus la remarque « ni chiffre ni nom »", () => {
     const r = PY(String.raw`
@@ -338,7 +337,7 @@ describe("Après le juge de l'essai « Peur »", () => {
     const r = lire("recettes/styles/peur.md");
     expect(r).toContain("**Les pièces les plus fortes de l'affaire**");
     expect(r).toContain("**Le moment et la lumière vrais**");
-    expect(r).toContain("**L'image 0 se comprend sans la voix**");
+    expect(r).toMatch(/\*\*Image 0\*\* .*\*\*Elle se comprend sans la voix\*\*/);
     expect(r).toContain("**Une vraie pièce d'archive**");
   });
 });
@@ -379,15 +378,15 @@ print('pays' in v.GENRES_DEVINETTE, 'saint' in v.GENRES_DEVINETTE)
     expect(lire("outils/verifier.py")).toContain("image presque noire pendant");
   });
   it("le juge lit les recettes, respecte l'ouverture des jeux et voit les anachronismes", () => {
-    const j = lire("outils/juge_accroches.py");
-    expect(j).toContain("`python3 outils/recette.py <nom>` donne la même recette");
-    expect(j).toContain("elle ne compte jamais contre la nouveauté (critère 8)");
-    expect(j).toContain("un anachronisme");
+    expect(lire("outils/juge_accroches.py")).toContain("s'il en manque une : `python3 outils/recette.py <nom>`");
+    const j = lire("recettes/juge-accroches.md");
+    expect(j).toContain("L'ouverture imposée d'un jeu (« Tu fais N sur N ? ») ne compte jamais contre elle");
+    expect(j).toContain("Un anachronisme");
   });
   it("les recettes gardent les leçons", () => {
     const e = lire("recettes/styles/emojis.md");
-    expect(e).toContain("**Une seule phrase avant la première devinette**");
-    expect(e).toContain("**De vrais pièges**");
+    expect(e).toContain("**une seule phrase avant la première devinette**");
+    expect(e).toContain("recettes/jeux.md");   // les pièges : la règle commune aux jeux
     expect(e).toContain("**un détail vrai qui étonne**");
     expect(lire("recettes/demande.md")).toContain("« prévu » compte aussi les idées qui attendent");
   });
@@ -401,7 +400,7 @@ describe("Après le juge de l'essai « Le dessin qui prend vie »", () => {
   });
   it("la recette garde les leçons du juge", () => {
     const r = lire("recettes/styles/dessinvie.md");
-    expect(r).toContain("**Le vrai débat est la pépite**");
-    expect(r).toContain("**Jamais une page presque vide ou presque noire**");
+    expect(r).toMatch(/désaccord est la pépite : les deux camps nommés et leurs preuves/);
+    expect(r.split("## Pièges")[1]).toContain("**Une page presque vide ou presque noire**");
   });
 });

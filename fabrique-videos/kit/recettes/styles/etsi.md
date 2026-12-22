@@ -13,19 +13,22 @@ Composants : `moteur/src/formats/etsi.tsx`. Exemple complet : `exemples/styles/e
   universités, encyclopédies, revues scientifiques). Un calcul se refait soi-même et se dit (« on a fait le calcul »). Ce
   que les scientifiques discutent s'écrit avec « pourrait », « selon certains chercheurs ». Un chiffre incertain s'écrit
   « environ ». La fiction (« la Lune disparaît ») est assumée ; tout ce qui en découle est de la vraie science.
-- **L'accroche (2 premières secondes)** : la question, et une image qui montre déjà l'impossible (la Lune qui s'effrite à
-  l'écran pendant que la voix la pose). La question à l'écran : 4 à 7 mots, le mot fou en dégradé (`accent`).
 - **Le déroulé** : le temps qui passe (« Cette nuit », « Le lendemain », « Dans un an », « Dans des millions d'années »,
   étiquette `temps`), une conséquence par étape, de la plus proche à la plus vertigineuse. Une relance toutes les 8 à 12 s.
   Le plus gros bouleversement aux deux tiers.
-- **La chute** : on revient à l'image du début (la Terre et la Lune comme au départ), avec une phrase qui boucle (« Ce
-  soir, elle est encore là »), ou le fait vrai le plus étonnant découvert en chemin. Jamais « il ne se passerait rien »,
-  et jamais la première phrase redite : boucler, c'est reprendre l'image du début avec un dernier fait neuf.
-- **« Et si tu… » : mets-le dedans** (essai « eau-titanic », 5 sur 10 : « un tableau de chiffres regardé de loin ») :
-  quand la question parle de lui (tu tombes, tu vis, tu manges), au moins le moment le plus fort se voit de ses yeux (la
+- **La chute** : on revient à l'image du début (la Terre et la Lune comme au départ), avec un dernier fait neuf
+  (le fait vrai le plus étonnant découvert en chemin). Jamais « il ne se passerait rien », ni la première phrase redite.
+- **« Et si tu… » : mets-le dedans** : quand la question parle de lui (tu tombes, tu vis, tu manges), au moins le moment le plus fort se voit de ses yeux (la
   surface de l'eau à hauteur de visage, ses mains, ce qu'il voit au-dessus de lui), pas seulement en schéma vu de loin.
   Ce que la voix nomme se voit (« 400 places vides » : des canots à moitié vides, jamais pleins).
 - **Durée** : 20 à 35 s (`courte`), 45 à 75 s si la question a beaucoup de conséquences.
+
+## Le début
+
+- **Image 0** : l'impossible est déjà en train d'arriver (la Lune s'effrite), et la question est écrite : 4 à 7 mots, le mot fou en dégradé (`accent`).
+- **Première phrase** : « Et si … ? », avec une conséquence concrète tout de suite.
+- **Juste après** : la première conséquence, vérifiée, déjà grave.
+- **Leviers** : `impossible`, `vertige`, `toi`. **Le piège** : une question sans image.
 
 ## Monter les plans (`import {PlanEtsi, Terre, Lune, …} from '../formats'`)
 
@@ -61,7 +64,6 @@ animaux, ville, technologie.
 - Une conséquence inventée ou exagérée pour faire peur : interdit. « Pourrait » quand c'est discuté.
 - Une avalanche de chiffres : un chiffre par conséquence au plus, toujours comparé à quelque chose de connu.
 - Une scène vide ou figée pendant que la voix parle : un élément nouveau toutes les 1,5 à 2 s (un astre qui bouge, une
-  étiquette, un niveau qui monte, un détail de près), jamais un même schéma seul 5 s (essai « eau-titanic », 5 sur 10 : des
-  poumons seuls de 7 à 12 s).
+  étiquette, un niveau qui monte, un détail de près), jamais un même schéma seul 5 s.
 - Un sujet de catastrophe réelle récente (séisme, attentat, guerre, moins de 50 ans) traité en « et si » : non. Un drame
   ancien et connu de tous (le Titanic) se peut, sobrement, sans détail morbide, sans humour sur les victimes.

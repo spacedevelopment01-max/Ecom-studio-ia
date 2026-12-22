@@ -32,15 +32,11 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
 - **Toute la saison d'abord** (3 à 5 épisodes), comme une série de `recettes/series.md` : on n'écrit jamais l'épisode 1
   sans connaître la fin. Chaque épisode a sa petite montée et coupe **juste avant** une révélation (une porte qui s'ouvre,
   quelqu'un derrière toi, un mot qu'on n'attendait pas).
-- **Ouvrir en pleine action** : la première réplique est déjà l'histoire (« Mamie… ça tape dans la cave ! »), jamais une
-  présentation. Le générique (nom de la série, « ÉPISODE N ») passe **en même temps**, en 2 à 3 secondes, pas avant.
 - **Des répliques courtes, jouées** : 4 à 12 mots, une idée par réplique, des tics propres à chaque personnage (« mon
   lapin »), des silences (points de suspension), de l'humour dans les répliques et du mystère dans la situation. Une blague
   ou une surprise toutes les 6 à 8 s.
 - **La narratrice** (une voix à part, posée, comme dans un polar) fait les sauts dans le temps (« Le lendemain matin… »),
   dit ce qu'on voit d'étrange et relance. Au plus le tiers du texte : la série vit par ses personnages.
-- **Épisode 2 et suivants** : la narratrice ouvre en une phrase sur le rappel (`<Precedemment>` à l'écran), qui reprend le
-  suspense de l'épisode d'avant et relance aussitôt (« Mamie a surpris Léo devant la cave. Et elle n'a pas l'air fâchée. »).
 - **La fin** : la dernière réplique est le choc, et la vidéo **coupe net** dessus (`<CoupeNette>`) ; rien n'est dit après.
   L'appel à revenir est **écrit sur la carte** « À suivre… » (« Abonne-toi : la suite arrive demain »), pas dit. Le dernier
   épisode de la saison donne la réponse du mystère, qui boucle sur la première réplique de l'épisode 1, et sa carte dit
@@ -52,6 +48,14 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   `accroches.json` (10 premières répliques possibles, jugées : `recettes/accroche.md`, point 4 ; la mieux notée ouvre l'épisode). Pas de `texte_joue.txt`.
 - **Vérité** : rien à vérifier (c'est une fiction), mais rien qui se fasse passer pour vrai : pas de vraie ville avec une
   vraie adresse, pas de vrai nom, pas de vraie marque, et aucun fait réel détourné. `faits` = [] et le titre dit « Épisode N ».
+
+## Le début
+
+- **Image 0** : les personnages en pleine situation. Le générique (nom de la série, « ÉPISODE N ») passe **en même temps**, en 2 à 3 secondes, pas avant.
+- **Épisode 1** : la première réplique est déjà le conflit (« Mamie… ça tape dans la cave ! »), jamais une présentation.
+- **Épisodes suivants** : la scène reprend **au moment le plus tendu de l'épisode d'avant**. La narratrice le rappelle en une phrase, 2 s au plus (`<Precedemment>` à l'écran), et relance aussitôt (« Mamie a surpris Léo devant la cave. Et elle n'a pas l'air fâchée. »).
+- **Juste après** : la réplique qui aggrave tout.
+- **Leviers** : `enjeu`, `rire`, `curiosite`. **Le piège** : un « précédemment » qui s'installe.
 
 ## Monter les plans (`import {episode, Scene, Acteur, Generique, Heure, Precedemment, CoupeNette, Porte, Plateau} from '../formats/miniserie'`)
 
@@ -70,7 +74,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   droite) : deux personnages qui se parlent se regardent. Poses : `repos`, `parle`, `montre`, `explique`, `bras_ouverts`,
   `index`, `pouce`, `reflechit`, `haussement` ; expressions : `neutre`, `sourire`, `content`, `etonne`, `rire`, `serieux`,
   `malicieux`, `inquiet` (une valeur ou des clés [[t, valeur]]).
-  **Les gestes du quotidien** (depuis 3.01), en plus des poses de parole : `cuisiner` (poêle sur le feu), `remuer` (casserole),
+  **Les gestes du quotidien**, en plus des poses de parole : `cuisiner` (poêle sur le feu), `remuer` (casserole),
   `couper` (légumes), `gouter` (cuillère), `balayer`, `aspirateur`, `essuyer` (une vitre), `vaisselle`, `lire` (un livre),
   `ecrire`, `telephoner`, `smartphone`, `ordinateur`, `boire` (un café), `manger`, `dents`, `arroser` (une plante),
   `porter` (un carton, en marchant), `conduire` (assis au volant), `marcher`, `courir`, `assis`, `dormir`, `etirer`,
@@ -82,7 +86,7 @@ changement vaut pour les épisodes suivants, jamais en plein milieu d'un épisod
   `gros` ou `buste`, décor flou), un **gros plan sur la réaction** de celui qui écoute (`muet`, une expression qui change),
   et un `visage` pour la réplique qui fait rire ou peur. Un plan par réplique ou presque ; jamais le même cadre deux fois
   de suite.
-- `<Generique />` dans le premier plan (depuis 3.17, une petite pastille « nom de la série · ÉP. N » en haut à gauche, sous la zone des onglets de l'application (250 px du haut), là dès l'image 0, qui laisse toute la scène visible ; elle part toute seule vers 2,8 s) ; `<Heure texte="3 h 00 du matin" />`
+- `<Generique />` dans le premier plan (une petite pastille « nom de la série · ÉP. N » en haut à gauche, sous la zone des onglets de l'application (250 px du haut), là dès l'image 0, qui laisse toute la scène visible ; elle part toute seule vers 2,8 s) ; `<Heure texte="3 h 00 du matin" />`
   pour un saut dans le temps (en haut à gauche, jamais en même temps que le générique) ; `<Precedemment lignes fin />` au
   début des épisodes 2 et suivants ; `<CoupeNette a={…}>…</CoupeNette>` autour du dernier plan : à `a` (temps du plan, la
   fin du dernier mot + 0,1 s), l'image se fige, s'assombrit, et la carte « À suivre… / ÉPISODE N+1 » tombe.

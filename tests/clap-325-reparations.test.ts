@@ -150,7 +150,6 @@ print(json.dumps([round(int(np.argmax(np.abs(y) > 800)) / sr, 2), m[0]['s'], rou
 
 describe("Clap 3.25 : les consignes et la note le disent", () => {
   it("CLAUDE.md et la note de version", () => {
-    expect(lire("CLAUDE.md")).toMatch(/un bruitage retiré de la\s+banque est remplacé par un son gardé de la même chose/);
     expect(lire("CLAUDE.md")).toMatch(/`outils\/prepare\.py` coupe le silence avant le premier mot/);
     const N = lire("vendeur/notes.txt").split("\n").find((l) => l.startsWith("3.25 —")) || "";
     expect(N).toMatch(/les causes des refus sont réglées à la source/);

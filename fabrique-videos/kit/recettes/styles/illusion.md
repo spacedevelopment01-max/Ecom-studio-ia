@@ -89,6 +89,13 @@ Le `sens` de `reglages.json` :
 (Vérifié par le calcul : pour « tourne », les points de devant vont bien du côté écrit ; pour l'anneau, au moment où le
 sujet est le plus bas à l'écran, c'est-à-dire devant, il va du côté écrit.)
 
+## Le début
+
+- **Image 0** : le sujet tourne déjà, et le défi est écrit en haut (3 lignes au plus, environ 45 signes), compris sans le son.
+- **L'accroche** est une invitation à essayer : « Tu peux changer le sens avec ta tête. », « Ton cerveau peut-il gagner ? », « Ce dauphin nage dans quel sens ? ». Jamais un chiffre inventé (« 90 % des gens… »), jamais la même d'une vidéo à l'autre sur la chaîne (refusée dans les 30 dernières), ni d'une chaîne à l'autre.
+- **Juste après** : la première consigne, qui guide le regard.
+- **Leviers** : `orgueil`, `satisfaction`. **Le piège** : un défi qu'on ne comprend pas sans relire.
+
 ## Écrire l'accroche et le défi
 
 L'accroche (`--accroche`) reste en haut pendant toute la vidéo ; les phrases du défi (`--defi`, séparées par `|`)
@@ -100,11 +107,6 @@ au moins.
 de quelque chose ») ; seul l'animal de l'anneau « fait le tour de l'anneau » ou « nage en rond ». La vidéo est **un défi
 lancé au spectateur, à ses yeux et à son cerveau** : il n'y a rien à apprendre, tout se joue dans sa tête. Parle-lui
 directement, au tutoiement.
-
-**L'accroche** : une invitation à essayer, courte (3 lignes au plus à l'écran, environ 45 signes), compréhensible sans
-le son. Exemples du ton : « Tu peux changer le sens avec ta tête. », « Ton cerveau peut-il gagner ? », « Ce dauphin nage
-dans quel sens ? », « Il tourne sur lui-même… mais dans quel sens ? ». Jamais un chiffre inventé (« 90 % des gens… »).
-Jamais la même d'une vidéo à l'autre sur la chaîne (refusée dans les 30 dernières), ni d'une chaîne à l'autre.
 
 **Le défi** : 5 à 7 phrases, dans cet ordre :
 1. constater le sens : « Il tourne vers la droite… » (selon `sens`, voir le tableau) ;

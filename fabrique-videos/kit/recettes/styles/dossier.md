@@ -8,8 +8,6 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
 
 ## Écrire
 
-- **Aucune présentation** : la première phrase est déjà l'affaire et son mystère (« L'affaire qui hante la Lozère. Pendant
-  trois ans, une bête a terrorisé toute une région… »).
 - **Le sujet** : une affaire vraie, datée, avec des traces (gravures, journaux, photos d'époque) : un mystère, une
   disparition, une bête, un trésor, une évasion, une énigme d'archives. Une affaire française se range par département
   (`DOSSIER <numéro>`) : c'est la force du style (« le dossier de ton département ») ; ailleurs, le numéro est l'année.
@@ -18,8 +16,16 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
 - **Vérité** : chaque date, lieu et chiffre affiché a au moins deux sources (`faits`) ; ce qui n'est pas prouvé se dit
   « selon les récits » ou « d'après la légende », à la voix **et** à l'écran. Pour `crimes`, les règles du sujet
   (`recettes/categories.md`) : affaire largement couverte par la presse sérieuse, présomption d'innocence si elle n'est pas
-  jugée, aucun nom de victime de moins de 50 ans (sauf indispensable et public partout), rien de sanglant ni de sexuel.
+  jugée, jamais le nom d'une victime d'une affaire de moins de 50 ans (sauf indispensable et public partout), rien de sanglant ni de sexuel.
 - **Durée** : `moyenne` (45 à 75 s).
+
+## Le début
+
+- **Aucune présentation** : on est déjà dans l'affaire.
+- **Image 0** : le dossier ouvert, le lieu rougi sur la carte, et **la pièce la plus troublante** déjà posée dessus.
+- **Première phrase** : le détail qui ne colle pas, concret (un nombre, un objet, une distance), jamais « l'affaire qui… » sans le fait.
+- **Juste après** : ce que les enquêteurs n'ont jamais pu expliquer, ou la promesse de la réponse.
+- **Leviers** : `curiosite`, `frisson`, `enjeu`.
 
 ## Les images (toujours vraies)
 
@@ -30,7 +36,8 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
   détourée avec `outils/autocollant.py` (crédit dans `autocollants.json`) ; un bâtiment dont le pied est caché (arbres,
   voitures) : `--bas-net`, jamais un bas en dents de scie.
 - **Une affaire criminelle** (`crimes`) : la règle du sujet passe avant celle du style (`recettes/categories.md`) : aucune
-  photo d'une victime, d'un criminel ou d'un lieu de crime, même ancienne ; le dossier se remplit de la carte, des dates, des
+  photo d'une victime ni d'un lieu de crime, même ancienne ; d'un criminel, seulement ce que permet « Le vrai visage du
+  condamné » ; le dossier se remplit de la carte, des dates, des
   unes de journaux d'époque du domaine public (sans photo de personne), d'objets d'enquête détourés (une loupe, une
   empreinte, une clé, une portière) et des tampons.
 - **Une affaire hors de France** : la carte des départements ne sert pas ; mets le lieu sur la vraie Terre vue du ciel

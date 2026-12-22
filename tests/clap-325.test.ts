@@ -27,8 +27,8 @@ print(f('dessin'), f('quiz'), f('decoupe'))`);
     expect(out).toBe("True False False");
   });
   it("la recette et le juge disent que l'écran ajoute ce que la voix ne dit pas", () => {
-    expect(lire("recettes/accroche.md")).toMatch(/Le texte à l'écran et la phrase se complètent/);
-    expect(lire("outils/juge_accroches.py")).toMatch(/Critère 6 \(les trois ensemble\).*se complètent/);
+    expect(lire("recettes/accroche.md")).toMatch(/Il ne recopie pas la phrase dite : il la complète/);
+    expect(lire("recettes/juge-accroches.md")).toMatch(/6\. \*\*Les trois ensemble\*\*.*se complètent/);
   });
 });
 
@@ -76,10 +76,10 @@ describe("Clap 3.25 : l'idée d'accroche du client", () => {
     expect(reecritureEnCours(x, "v1")).toBeNull();
     expect(S).toMatch(/d\.type === 'payer_voix' && reecritureEnCours\(lire\(c\), d\.video\)/);
     expect(S).toMatch(/e\.videos\[d\.video\]\.idee_accroche = d\.idee/);
-    expect(S).toMatch(/polir_accroche: \['ecrire', 'styles', 'categories', 'themes', \.\.\.VOIX\]/);
+    expect(S).toMatch(/polir_accroche: \[\.\.\.IDEES, 'gratuite', 'moteur'\]/);
     expect(S).toMatch(/polir_accroche: \['nouvelle_video', 'choisir_accroche'\]/);
     expect(lire("CLAUDE.md")).toMatch(/\| `polir_accroche` \{video, idee\} \|/);
-    expect(lire("recettes/accroche.md")).toMatch(/## 11\. L'idée d'accroche du client/);
+    expect(lire("recettes/accroche.md")).toMatch(/## L'idée du client \(« Ton idée d'accroche », demande `polir_accroche`\)/);
   });
   it("la page : la case sous les accroches, avant la voix seulement, et l'étiquette « Ton idée »", () => {
     const P = lire("app/page.html");
@@ -110,19 +110,18 @@ print('alerte' in J.LEVIERS, B.NOM_LEVIER.get('alerte'))`);
     expect(out).toBe("True la mise en garde");
   });
   it("le juge : risque vrai et de la taille dite, jamais sur la santé, seul ordre permis", () => {
-    const J = lire("outils/juge_accroches.py");
-    expect(J).toMatch(/LA MISE EN GARDE \(levier « alerte »/);
-    expect(J).toMatch(/un risque grossi, deviné ou inventé = 0/);
-    expect(J).toMatch(/conseil de santé interdit = 0/);
-    expect(J).toMatch(/un ordre pour la chaîne \(abonne-toi, commente, like\) = 0/);
+    const J = lire("recettes/juge-accroches.md");
+    expect(J).toMatch(/\*\*La mise en garde\*\* \(levier `alerte`/);
+    expect(J).toMatch(/grossi, deviné ou inventé = 0/);
+    expect(J).toMatch(/sur la santé ou le corps = 0/);
+    expect(J).toMatch(/un ordre pour la chaîne \(abonne-toi, commente\) = 0/);
   });
   it("la recette : le levier, ses règles, et les fiches du quotidien", () => {
     const R = lire("recettes/accroche.md");
-    expect(R).toMatch(/\| \*\*La mise en garde\*\* \|/);
-    expect(R).toMatch(/`satisfaction`, `alerte` \(la mise en garde\)/);
+    expect(R).toMatch(/\| \*\*La mise en garde\*\* \(`alerte`\) \|/);
     expect(R).toMatch(/\*\*Jamais sur la santé ni le corps\*\*/);
     expect(R).toMatch(/\*\*C'est le seul ordre permis au spectateur\*\*/);
-    expect(R).toMatch(/- `astuces` : .*mise en garde\./);
+    expect(lire("recettes/categories.md")).toMatch(/- `astuces` : .*qu'il ne faut jamais faire en même temps qu'un autre \(.*`alerte`\)\./);
     expect(lire("vendeur/notes.txt")).toMatch(/la mise en garde/);
   });
 });

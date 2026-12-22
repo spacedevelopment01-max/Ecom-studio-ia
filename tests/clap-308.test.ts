@@ -52,7 +52,7 @@ describe("1. les trois styles cartes", () => {
   it("les consignes disent les trois règles du propriétaire : pas de présentation, un titre permanent, des images vraies et détourées", () => {
     const c = lire("CLAUDE.md");
     expect(c).toMatch(/chaquepays, cheztoi, dossier[,)]/);
-    expect(c).toContain("**Les trois styles cartes de 3.08**");
+    expect(c).toContain("(`chaquepays`, `cheztoi`, `dossier`)");
     expect(c).toContain("**aucune présentation**");
     expect(c).toContain("**un titre permanent en haut de l'écran**");
     expect(c).toContain("outils/autocollant.py");

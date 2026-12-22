@@ -14,10 +14,7 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
 - **Respect** : des personnes réelles ont disparu ou sont mortes. Pas de moquerie, pas de détail macabre, pas de nom de
   victime récente, aucune affaire de moins de 50 ans dont les proches pourraient voir la vidéo. Aucune théorie présentée
   comme vraie (fantôme, monstre) : on raconte ce qu'on a trouvé, ce qu'on a cru, et ce que l'enquête a conclu.
-- **L'accroche (2 premières secondes)** : le plus inquiétant d'abord, en une phrase concrète (« Trois gardiens de phare se
-  sont volatilisés, et on ne les a jamais retrouvés. »). Jamais la date ou le lieu d'abord : ils viennent juste après. Le
-  titre à l'écran (`titre` + `italique`) intrigue sans tout dire.
-- **Les pièces les plus fortes de l'affaire** (essai « Peur ») : avant d'écrire, liste les 3 éléments les plus troublants
+- **Les pièces les plus fortes de l'affaire** : avant d'écrire, liste les 3 éléments les plus troublants
   d'après tes sources (un code jamais déchiffré, une cause de mort inconnue, un indice qui mène quelque part) : la vidéo
   en contient au moins 2, le plus fort aux deux tiers. Ce que le verrou promet (« on sait peut-être qui il était ») se
   donne avant la fin, avec la prudence de `recettes/faits.md` ; une promesse non tenue fait partir le spectateur déçu.
@@ -31,6 +28,14 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   la question ouverte (« On ne sait toujours pas. »). Jamais « abonne-toi pour la suite » (sauf une série, `recettes/series.md`).
 - **Durée** : 20 à 35 s (`courte`) ; 45 à 75 s pour une histoire en deux temps. Une voix posée, plus lente (moins de
   caractères par seconde que d'habitude) : vise 15 à 16 caractères par seconde, pauses comprises.
+
+## Le début
+
+- **Image 0** : le lieu, de nuit, avec la chose qui manque ou qui ne va pas. **Elle se comprend sans la voix** : l'objet est reconnaissable au premier coup d'œil (une étiquette arrachée a ses fils qui pendent ; un simple rectangle en pointillés ne dit rien).
+- **À l'écran** : le titre (`titre` + `italique`), le fait inquiétant et concret (un nombre, un lieu), qui intrigue sans tout dire.
+- **Première phrase** : le plus inquiétant d'abord, dit bas (« Trois gardiens de phare se sont volatilisés, et on ne les a jamais retrouvés. »). Jamais la date ni le lieu d'abord ; un mot fort en premier, jamais « Sur » ou « Dans » seul à l'écran.
+- **Juste après** : le détail qui rend l'explication simple impossible.
+- **Leviers** : `frisson`, `curiosite`. **Le piège** : un adjectif qui fait peur, sans fait.
 
 ## Monter les plans (`import {PlanPeur, Phare, …} from '../formats'`)
 
@@ -46,18 +51,14 @@ une personne, jamais de violence, jamais de sang**. Composants : `moteur/src/for
   `ombre`), `MaisonPeur` (`fenetre`, `porte`, `allumee`, `ombre`), `ArbresMorts` (`yeux` = deux yeux s'allument entre les
   arbres), `RoutePeur` (lampadaire qui grésille), `Cimetiere`, `HorlogePeur`, `TablePeur` (repas resté là, bougie),
   `Empreintes` (pas qui apparaissent un à un), `BateauPeur`, `VaguePeur` (une vague énorme qui se brise), `Corbeaux`, `LunePeur`.
-- **L'image 0 se comprend sans la voix** : l'objet de l'accroche doit être reconnaissable au premier coup d'œil (une
-  étiquette arrachée a ses fils qui pendent et la marque des ciseaux ; un simple rectangle en pointillés ne se comprend
-  pas). Les sous-titres montrent la voix mot à mot : la première phrase commence par un mot fort, jamais par « Sur »
-  ou « Dans » seul à l'écran.
 - **Une vraie pièce d'archive** (histoire vraie) : un document ou un objet du domaine public (un papier, une lettre, la
   une d'un journal d'époque, jamais une personne ni un corps) se montre en grand avec `<Media>` et
   `outils/medias.py --commons` ; c'est souvent l'image la plus forte de la vidéo.
 - Un lieu qui manque (une église, un pont, une mine, un hôtel) se dessine dans `plans.tsx` en silhouettes noires
   (`#070a12`), une seule source de lumière chaude (fenêtre, lanterne), un reflet froid de lune. Jamais de personnage :
   une ombre floue derrière une fenêtre (`ombre`) suffit, et elle doit rester ambiguë.
-- **Musique** : `musiques/mystere.wav` (0,14 à 0,18) ou `musiques/suspense.wav` ; bruitages graves et rares (`tampon` et
-  `caisse` sur un éclair ou une révélation, `clic` pour une porte). Moins il y en a, plus ils font sursauter.
+- **Musique** composée `mystere`, `suspense` ou `peur` (0,12 à 0,16). Bruitages : seulement ce qu'on voit (un éclair, une porte qui
+  claque). Moins il y en a, plus ils font sursauter.
 
 ## Varier d'une vidéo à l'autre
 

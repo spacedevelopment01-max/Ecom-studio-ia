@@ -38,7 +38,7 @@ describe("1. le style est partout où vont les styles sans voix", () => {
     expect(s).toContain("if (style === 'decoupe') return `Cette vidéo est une DÉCOUPE SATISFAISANTE");
     expect(s).toMatch(/STYLES_SON_MELE = new Set\(\[[^\]]*'decoupe'/);
     expect(lire("recettes/styles.md")).toContain("| `decoupe` | **aucun** (pas besoin de thématique) |");
-    expect(lire("CLAUDE.md")).toContain("**La découpe satisfaisante** (`decoupe`, depuis 3.11)");
+    expect(lire("CLAUDE.md")).toContain("**La découpe satisfaisante** (`decoupe`)");
     expect(Number(lire("VERSION").trim())).toBeGreaterThanOrEqual(3.11);
   });
   it("le rendu passe en 3D logicielle pour ce style", () => {

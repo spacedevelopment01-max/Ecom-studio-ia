@@ -768,7 +768,7 @@ def verifier_pique(style, plans, texte, P):
     if not m: return
     attr = m.group(1)
     if 'chances=' not in attr and 'pique=' not in attr:
-        P.append({'gravite': 'a_corriger', 'quoi': f'le défi « N/N ? » ne pique pas : donne à {intro} la vraie chance au hasard (chances=) ou une phrase vraie qui pique (pique=), voir recettes/accroche.md'})
+        P.append({'gravite': 'a_corriger', 'quoi': f'le défi « N/N ? » ne pique pas : donne à {intro} la vraie chance au hasard (chances=) ou une phrase vraie qui pique (pique=), voir recettes/jeux.md'})
     c = re.search(r'chances=\{\s*(\[[\d,\s]*\]|\d+)\s*\}', attr)
     if c:
         L, t = chances_des_questions(plans), re.search(r'total=\{(\d+)\}', attr)

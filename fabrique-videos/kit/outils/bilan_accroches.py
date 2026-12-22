@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Le bilan d'une chaîne : ce qui a gardé le plus de monde (recettes/accroche.md, point 10). Gratuit.
+"""Le bilan d'une chaîne : ce qui a gardé le plus de monde (recettes/apprendre.md). Gratuit.
 
   python3 outils/bilan_accroches.py --compte <compte> [--json] [--ecrire]
 

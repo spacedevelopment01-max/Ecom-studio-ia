@@ -55,7 +55,7 @@ STAT_PUBLIC = re.compile(r"(?i)(\d+(,\d+)?\s*(%|pour ?cent)|presque personne|la 
 NOMBRE_MOT = re.compile(r"(?i)^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|vingt|trente|cent|cents|mille|million\w*|milliard\w*)$")
 APPEL = re.compile(r"(?i)\b(abonne[- ]?toi|abonnez|like|liker|partage[sz]? (la|cette)|clique|lien en bio|active la cloche)\b")
 FIN_ANNONCEE = re.compile(r"(?i)^\W*(pour finir|en conclusion|pour conclure|voil[àa]|et c'est tout|fin de l'histoire)\b")
-# Les règles propres à certaines thématiques (recettes/categories.md, « Règles par catégorie ») : ce qui se voit dans le texte.
+# Les règles propres à certaines thématiques (recettes/categories.md, « Les règles, sujet par sujet ») : ce qui se voit dans le texte.
 # Une phrase qui conseille (santé, argent, psychologie) ou qui glorifie la violence est « bloquante » avant la voix.
 CONSEIL_SANTE = re.compile(r"(?i)\b(consulte[sz]?|prends? (un|des|ce) (m[ée]dicament|compl[ée]ment)|soigne[sz]?[- ]toi|gu[ée]ri[rs]|"
                            r"diagnostic|tu (es|souffres) (peut-[êe]tre )?(d[ée]pressi\w*|malade|atteinte?)|tu devrais (manger|arr[êe]ter|prendre|faire un r[ée]gime)|"
@@ -166,7 +166,7 @@ def juge_haut(v):
 
 def idee_du_client(v, A, i, note):
     """3.25 : l'accroche vient d'une idée écrite par le client (« Ton idée d'accroche », demande polir_accroche) : c'est son choix,
-    elle peut ouvrir la vidéo sous 8, mais jamais à 0 (pas claire, pas vraie, ou rien ressenti : recettes/accroche.md, point 11)"""
+    elle peut ouvrir la vidéo sous 8, mais jamais à 0 (pas claire, pas vraie, ou rien ressenti : recettes/accroche.md, « L'idée du client »)"""
     return bool(v.get('idee_accroche')) and 0 <= i < len(A) and isinstance(A[i], dict) and A[i].get('client') is True and note > 0
 
 def accroche(compte, v, d, F, style, apres_voix):
@@ -302,7 +302,7 @@ def controler(compte, vid, P=None, apres_voix=False):
     if not F: P.append({'gravite': 'bloquant', 'quoi': 'pas de texte à relire (texte.txt vide)'}); return P
     # 1. l'accroche
     p1 = F[0]; n = len(mots(p1))
-    if INTERDIT_DEBUT.search(p1): P.append({'gravite': 'bloquant', 'quoi': f'l’accroche commence par une formule interdite : « {p1[:60]} » (recettes/ecriture.md, partie 1)'})
+    if INTERDIT_DEBUT.search(p1): P.append({'gravite': 'bloquant', 'quoi': f'l’accroche commence par une formule interdite : « {p1[:60]} » (recettes/accroche.md, point 5)'})
     if n > 14: P.append({'gravite': 'a_corriger', 'quoi': f'la première phrase fait {n} mots : 6 à 12 pour accrocher en 2 secondes'})
     if n < 3: P.append({'gravite': 'a_regarder', 'quoi': 'la première phrase est très courte : vérifie qu’elle dit déjà l’étonnant'})
     P.extend(accroche(compte, v, d, F, style, apres_voix))

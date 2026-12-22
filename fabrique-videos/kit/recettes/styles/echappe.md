@@ -33,13 +33,13 @@ son. Ce n'est pas un dessin animé : c'est une vraie simulation, et c'est elle q
 | `accelere` | la balle va plus vite à chaque rebond, l'ouverture est étroite | Rebonds, Vitesse |
 Le chronomètre tourne en haut ; la règle est écrite en clair sous l'arène pendant toute la vidéo.
 
-## L'accroche
-- Une vraie question, 4 à 8 mots, à l'écran dès l'image 0 (le calcul en propose une selon la règle ; `--accroche` ou
-  `<Echappe accroche="…" />` la remplace sans rien recalculer).
-- Elle dit l'enjeu concret : le nombre d'anneaux, la règle qui complique tout (« Elle grossit à chaque rebond. Elle
-  sortira ? »). Jamais de promesse que la physique ne tient pas (« elle va réussir » : on n'en sait rien avant le calcul).
-- Varie la formule d'une vidéo à l'autre : la question (« Elle va s'échapper ? »), le défi (« Tu paries combien de
-  rebonds ? »), le nombre (« 11 anneaux. Elle sortira ? »).
+## Le début
+
+- **Image 0** : les anneaux tournent déjà, la balle bouge déjà, et **une vraie question, 4 à 8 mots**, qui dit l'enjeu concret : le nombre d'anneaux, la règle qui complique tout (« Elle grossit à chaque rebond. Elle sortira ? »). Le calcul en propose une ; `--accroche` ou `<Echappe accroche="…" />` la remplace sans rien recalculer.
+- Jamais une promesse que la physique ne tient pas (« elle va réussir » : on n'en sait rien avant le calcul).
+- **Juste après** : le premier anneau qui cède, ou le compteur qui monte.
+- **Les 3 accroches proposées** = 3 règles, chacune avec sa question. Varie la forme d'une vidéo à l'autre : la question, le pari (« Tu paries combien de rebonds ? »), le nombre (« 11 anneaux. Elle sortira ? »).
+- **Leviers** : `satisfaction`, `camp`. **Le piège** : une question qui ne dit pas l'enjeu.
 
 ## Varier d'une vidéo à l'autre
 - **Une graine nouvelle à chaque vidéo** (`--graine auto --compte <compte>`) : couleurs, vitesse, gravité, ouvertures,

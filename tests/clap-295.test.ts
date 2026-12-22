@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
-const V = lire("outils/voix_libre.py"), S = lire("app/serveur.mjs"), P = lire("app/page.html"), C = lire("CLAUDE.md");
+const V = lire("outils/voix_libre.py"), S = lire("app/serveur.mjs"), P = lire("app/page.html"), C = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
 const py = (code: string, env: Record<string, string> = {}) =>
   spawnSync("python3", ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))})\n${code}`],
     { encoding: "utf8", env: { ...process.env, CLAP_SERVEUR_PID: "", ...env }, timeout: 180000 });
@@ -184,7 +184,7 @@ print(json.dumps({'nom': f1.name, 'sans': f0.name, 'hz': V.hauteur(w, sr), 'born
     fs.rmSync(d, { recursive: true, force: true });
   });
   it("les consignes disent à Clap de régler la voix sur une remarque du client, et d'écrire les descriptions comme les 20 voix", () => {
-    expect(C).toContain("**Quand le client\n  fait une remarque sur une voix gratuite, règle-la toi-même**");
+    expect(C).toContain("**Quand le client fait une remarque sur une voix gratuite, règle-la toi-même**");
     expect(C).toMatch(/« Trop aiguë » → `--hauteur\s+0\.9`/);
     expect(C).toMatch(/`--souffle oui`/);
     expect(C).toMatch(/« voix nette, sans souffle audible entre les phrases »/);

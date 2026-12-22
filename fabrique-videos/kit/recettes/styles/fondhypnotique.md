@@ -30,14 +30,16 @@ des engrenages, un spirographe, une spirale hypnotique, un tunnel infini… (`py
    - `[0, D, () => <SousTitresHaut mots={minutage.mots} titre="…" />]` en dernier, avec
      `import minutage from './minutage.json';` en haut du fichier.
 5. `config.json` : `"sousTitres": "aucun"` (ceux du film tomberaient sur l'animation : `SousTitresHaut` les met en bas de
-   la moitié haute), une musique douce (`musiques/nostalgie.wav`, `musiques/mystere.wav`, 0,12 à 0,18 sous la voix).
+   la moitié haute), une musique composée douce (`reveuse`, `nostalgie`, `mystere`, 0,12 à 0,16).
 6. `python3 outils/rendu.py D`, la planche (`outils/physique/controle.py D` ou `outils/verifier.py`) regardée image par
    image : les sous-titres ne cachent pas l'essentiel de l'image du haut, rien n'est coupé, le bas bouge toujours.
 
-## L'accroche
-- Comme une vidéo `reel` : la voix part tout de suite, l'image du haut est déjà l'histoire, et le **titre** de
-  `SousTitresHaut` (3 à 7 mots) dit l'enjeu dès l'image 0.
-- Le bas n'est pas l'accroche : il est là dès la première image (le calcul commence 10 s avant), déjà en mouvement.
+## Le début
+
+- **Image 0** : l'image du haut est déjà l'histoire, à son moment le plus fort, et le **titre** de `SousTitresHaut` (3 à 7 mots) dit l'enjeu ; il reste en haut toute la vidéo. Le bas est déjà en mouvement, mais ce n'est jamais lui l'accroche.
+- **Première phrase** : comme dans une vidéo `reel` (`recettes/styles/reel.md`), la pépite, dite tout de suite.
+- **Juste après** : une nouvelle image en haut, et une deuxième raison de rester.
+- **Leviers** : `curiosite`, `impossible`, `satisfaction`. **Le piège** : compter sur le bas pour retenir, avec une image banale en haut.
 
 ## Varier d'une vidéo à l'autre
 - Une graine nouvelle à chaque vidéo (`--graine auto`) : animation, couleurs, nombre de billes, rythme, cadrage.

@@ -85,7 +85,7 @@ describe("I. La vidéo longue assemblée toute seule ne part qu'avec Pilote allu
 describe("D et H. La fin nette, les hashtags YouTube, les séries reliées, les textes coupés proprement", () => {
   it("la vidéo s'arrête dès que la promesse est tenue, et l'image change toutes les 1,5 à 2 s partout", () => {
     const E = lire("recettes/ecriture.md");
-    expect(E).toContain("**La vidéo s'arrête dès que la promesse est tenue** (depuis 3.17)");
+    expect(E).toContain("**La vidéo s'arrête dès que la promesse est tenue**");
     expect(E).not.toContain("quelque chose de nouveau toutes les 2 à 4 s");
   });
   it("les 3 hashtags les plus précis en tête de la description, et les parties d'une série se renvoient l'une à l'autre", () => {
@@ -169,6 +169,6 @@ describe("G. Rien d'important sous les onglets du haut de l'application", () => 
 
 describe("A. La photo de profil et la bannière reprennent l'identité de la chaîne", () => {
   it("la consigne images_reseaux lit identite.json du compte", () => {
-    expect(lire("CLAUDE.md")).toContain("**son identité visuelle** (`identite.json` du compte, depuis 3.17");
+    expect(lire("CLAUDE.md")).toContain("**son identité visuelle** (`identite.json` du compte");
   });
 });

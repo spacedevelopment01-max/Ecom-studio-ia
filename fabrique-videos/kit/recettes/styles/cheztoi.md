@@ -8,11 +8,7 @@ Exemple complet : `exemples/styles/cheztoi.tsx`.
 
 ## Écrire
 
-- **Aucune présentation** : la première phrase est déjà le fait (« Le 26 avril 1986, la centrale de Tchernobyl explose. »).
-- **Le déroulé** : 1) le lieu d'origine et le fait (5 à 8 s) ; 2) la mesure (« 30 kilomètres tout autour ») ; 3) « Et si on
-  posait ça sur Paris ? » : le vol ; 4) les lieux connus qui tombent dedans, du centre vers le bord, avec leur distance ;
-  5) le rebondissement (ce qui y échappe, ou la zone qui a grandi) ; 6) la phrase qui ramène au spectateur (« Et toi, tu
-  habites dedans ? »).
+- **Le déroulé** : 1) la zone sur la ville (le début, ci-dessous) ; 2) le lieu d'origine et le fait, en deux phrases (quoi, où, quand) ; 3) la mesure (« 30 kilomètres tout autour ») ; 4) le vol, et les lieux connus qui tombent dedans, du centre vers le bord, avec leur distance ; 5) le rebondissement (ce qui y échappe, ou la zone qui a grandi) ; 6) la phrase qui ramène au spectateur (« Et toi, tu habites dedans ? »).
 - **Les mesures sont sacrées** : chaque distance, chaque rayon et chaque surface vient d'au moins deux sources (`faits`) et se
   dessine **à la vraie échelle** (`kmSat`). Ce qui est imaginé (le « et si ») se dit comme tel ; ce qui est vrai est vérifié.
 - **Jamais une catastrophe récente** (moins de 10 ans) ni une moquerie des victimes ; le ton est saisissant, jamais
@@ -20,6 +16,14 @@ Exemple complet : `exemples/styles/cheztoi.tsx`.
 - **La ville** : celle que la chaîne vise (Paris par défaut pour une chaîne française ; une autre grande ville sinon). Une
   version par grande ville peut faire une série.
 - **Durée** : `courte` (20 à 35 s).
+
+## Le début
+
+- **Aucune présentation, et jamais une date d'abord.**
+- **Image 0** : **la zone est déjà posée sur la ville**, à la vraie échelle, avec le titre permanent en haut.
+- **Première phrase** : ce que ça veut dire, concrètement, pour la ville que tout le monde connaît (ce qui disparaît, ce qui est touché).
+- **Juste après** : un lieu connu de la ville, dedans ou tout au bord ; puis on part voir d'où vient cette zone.
+- **Leviers** : `impossible`, `toi`, `vertige`. **Le piège** : ouvrir sur l'histoire de l'événement.
 
 ## Les images (toujours vraies)
 

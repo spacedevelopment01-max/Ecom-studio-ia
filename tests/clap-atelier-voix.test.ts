@@ -41,7 +41,7 @@ describe("l'atelier de la voix", () => {
     for (const [id] of A.ton) { expect(A.phrases[id].length).toBeGreaterThanOrEqual(2); for (const p of A.phrases[id]) expect(p.length).toBeGreaterThanOrEqual(60); }
   });
   it("le serveur crée la voix sans Claude (en français), la page propose l'atelier en cliquant", () => {
-    const s = lire("app/serveur.mjs"), p = lire("app/page.html"), c = lire("CLAUDE.md");
+    const s = lire("app/serveur.mjs"), p = lire("app/page.html"), c = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
     expect(s).toMatch(/async 'POST \/api\/voix-atelier'/);
     expect(s).toMatch(/spawn\(PY, \[path\.join\(RACINE, 'outils', 'voix_atelier\.py'\), c, JSON\.stringify\(ch\)/);
     expect(s).toMatch(/if \(\(reglagesDe\(c\)\.langue \|\| 'fr'\) !== 'fr'\)/);
@@ -49,6 +49,6 @@ describe("l'atelier de la voix", () => {
     expect(p).toMatch(/Crée ta voix gratuite/);
     expect(p).toMatch(/data-a="creerVoixAtelier"/);
     expect(c).toMatch(/\*\*Une voix avec du caractère, jamais une voix plate\*\*/);
-    expect(c).toMatch(/\*\*Avec `atelier`\*\*/);
+    expect(c).toMatch(/avec `atelier`\*\*/);
   });
 });

@@ -735,8 +735,8 @@ print(json.dumps(X))`, {}, 240000));
 
   it("les consignes de Clap disent la même chose que l'outil (M7, M9)", () => {
     const C = lire("CLAUDE.md");
-    expect(C).toContain("des textes de publication absents sont un problème « à corriger » dès que `video` est écrit dans l'état");
-    expect(C).toContain("seulement un rappel « à regarder » : écris `publication` juste après `video`");
+    expect(C).toContain("Dès que `video` est écrit dans l'état, des textes de publication absents sont un problème « à corriger »");
+    expect(C).toContain("écris `publication` juste après `video`");
     expect(C).toContain("« la vidéo ne se lit pas » veut dire que le fichier de la vidéo est abîmé ou incomplet : refais le rendu final.");
   });
 });

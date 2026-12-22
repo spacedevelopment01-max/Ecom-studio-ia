@@ -129,7 +129,7 @@ print(json.dumps([[round(p['t'], 2), round(p['duree'], 2)] for p in z]), verifie
   it("les consignes : la voix gratuite se refait dans une correction, la fin n'est plus réglée à la main", () => {
     const K = lire("CLAUDE.md");
     expect(K).toMatch(/\*\*Une voix gratuite\*\* \(la vidéo a son `voix_libre\.json`\) ne coûte rien/);
-    expect(K).toMatch(/`outils\/rendu\.py` lui-même \(3\.25\)/);
+    expect(K).toMatch(/`outils\/rendu\.py` lui-même/);
   });
   it("la note de la version le dit au client, sans un mot technique", () => {
     const N = lire("vendeur/notes.txt").split("\n").find((l) => l.startsWith("3.25 —")) || "";

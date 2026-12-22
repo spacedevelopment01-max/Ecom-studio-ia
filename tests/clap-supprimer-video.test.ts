@@ -72,6 +72,6 @@ describe("supprimer une vidéo", () => {
     expect(p).toContain("Oui, supprime-la', non: 'Non, je la garde'");
     expect(p).toContain("(occupee ? 'Je m’arrête d’abord de travailler dessus. ' : '')");
     expect(p).toContain("if (x.supprimee) return;");
-    expect(fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8")).toContain("une entrée `supprimee` = la vidéo que l'utilisateur a supprimée : jamais refaite");
+    expect(fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8")).toContain("une entrée `supprimee` : jamais refaite, son sujet ne revient pas");
   });
 });

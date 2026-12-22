@@ -11,11 +11,17 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
 
 - **Il parle au spectateur, comme un prof passionné ou un vendeur qui fait une démonstration** : tutoiement, phrases courtes,
   une idée par phrase, des exemples concrets qu'on **voit** au tableau. Il explique, il ne raconte pas un film.
-- L'accroche : la chose étonnante, dite par lui, et écrite au tableau en même temps (« Les flamants roses naissent… gris. »).
 - Une relance toutes les 8 à 10 s (« Et le plus fou ? »), le plus étonnant aux deux tiers, une chute qui reprend le début.
 - Chaque fait est vérifié (deux sources sérieuses), comme partout dans Clap.
 - Avec la voix gratuite, le ton vient de la ponctuation : points de suspension pour le suspense, points d'exclamation pour
   l'élan.
+
+## Le début
+
+- **Image 0** : le présentateur est déjà en train de parler, et **la chose étonnante est déjà écrite au tableau**.
+- **Première phrase** : la chose étonnante, dite par lui (« Les flamants roses naissent… gris. »).
+- **Juste après** : le « pourquoi » promis.
+- **Leviers** : `renversement`, `curiosite`, `toi`. **Le piège** : un « bonjour » du présentateur.
 
 ## Monter les plans (`import {PlanPresentateur, Ecrit, GrosChiffre, Emojis, Liste, Photo, Compare} from '../formats'`)
 
@@ -28,7 +34,7 @@ le sien. Composants : `moteur/src/formats/presentateur.tsx`. Exemple complet : `
   - `pose` : `parle`, `montre` (il montre le tableau du doigt), `explique`, `bras_ouverts`, `index` (l'index levé : « Attention ! »),
     `pouce`, `reflechit`, `haussement`, `repos` ; une valeur ou des clés `[[temps, pose], …]` calées sur `phrases.txt`
     (il montre le tableau **quand quelque chose y apparaît**).
-    **Les gestes du quotidien** (depuis 3.01), en plus des poses de parole : `cuisiner` (poêle sur le feu), `remuer` (casserole),
+    **Les gestes du quotidien**, en plus des poses de parole : `cuisiner` (poêle sur le feu), `remuer` (casserole),
     `couper` (légumes), `gouter` (cuillère), `balayer`, `aspirateur`, `essuyer` (une vitre), `vaisselle`, `lire` (un livre),
     `ecrire`, `telephoner`, `smartphone`, `ordinateur`, `boire` (un café), `manger`, `dents`, `arroser` (une plante),
     `porter` (un carton, en marchant), `conduire` (assis au volant), `marcher`, `courir`, `assis`, `dormir`, `etirer`,

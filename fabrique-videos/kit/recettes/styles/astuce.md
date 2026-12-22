@@ -12,15 +12,19 @@ tout seul. Composants : `moteur/src/formats/astuce.tsx`. Exemple complet : `exem
   interdite : le spectateur essaie, et il revient le dire en commentaire.
 - **Les astuces dangereuses sont refusées** : produits ménagers mélangés, électricité, feu, gaz, médicaments, enfants ou
   animaux exposés, tout ce qui abîme un objet coûteux.
-- **L'accroche (2 premières secondes)** : le problème que tout le monde connaît + la promesse chiffrée et vraie
-  (« Ton avocat est dur comme une pierre ? Une banane peut le sauver. »). Le titre du plan dit le résultat (« Un avocat mûr
-  en 1 à 3 jours »), la promesse en couleur (`accent`).
 - **Le déroulé** : 2 à 4 étapes, une phrase chacune, qui commence par un verbe (« Mets… », « Ajoute… », « Ferme… »). La
   voix dit « Étape 1 : » ; la carte du bas l'écrit toute seule. Puis **le pourquoi** (une ou deux phrases), puis **le
   piège** à éviter (le plastique, l'eau trop chaude…) : c'est la relance des deux tiers.
 - **La chute** : le résultat montré en grand (l'avocat coupé, l'œuf parfait), et une dernière phrase qui reprend la
   promesse ou le héros de l'astuce (« Merci la banane. »).
 - **Durée** : 20 à 35 s (`tres_courte` ou `courte`). Une astuce qui demande plus d'une minute n'est pas une astuce.
+
+## Le début
+
+- **Image 0** : le problème que tout le monde connaît, déjà à l'écran (l'avocat dur comme une pierre, le nœud, la tache). Le titre du plan dit le résultat (« Un avocat mûr en 1 à 3 jours »), la promesse en couleur (`accent`).
+- **Première phrase** : le problème et la promesse vraie, chiffrée si elle l'est vraiment.
+- **Juste après** : la première étape commence.
+- **Leviers** : `toi`, `satisfaction`, `alerte` (le geste qu'il fait de travers). **Le piège** : une promesse exagérée.
 
 ## Monter les plans (`import {PlanAstuce, …} from '../formats'`)
 

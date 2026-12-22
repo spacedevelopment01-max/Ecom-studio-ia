@@ -13,12 +13,18 @@ Composants : `moteur/src/formats/dessinvie.tsx`. Exemple complet : `exemples/sty
   « d'après la légende ». Pas de sujet abstrait sans image (une loi, un chiffre seul) : il faut **4 à 7 dessins** forts.
 - **Le ton** : un conte vrai, au présent, tutoiement, émerveillé. Des phrases simples qu'on voit : « Là-haut, ils dorment
   serrés dans les sapins ». Jamais de liste ; une seule histoire qui avance.
-- **L'accroche (2 premières secondes)** : la phrase qui promet le plus étonnant (« Ce petit papillon va faire un voyage que
-  personne ne lui a jamais appris »), pendant que le dessin vedette est **déjà aux trois quarts tracé à l'image 0** et se reconnaît au premier regard (pour ce style, c'est cela « le sujet à son moment le plus fort » : déjà reconnaissable, avec ses couleurs principales posées, pas un simple contour), dans
-  une scène qui remplit la page (jamais un trait seul au milieu du vide : c'est l'image qu'on voit en arrivant).
 - **Le rythme** : un dessin par phrase ou par deux phrases (4 à 6 s). Une relance aux deux tiers (« Et voici le plus fou… »),
-  souvent sur une page qui change de papier (la nuit, le kraft). La chute reprend le mot de l'accroche et boucle.
+  souvent sur une page qui change de papier (la nuit, le kraft).
+- **La chute tient la promesse** : la réponse, avec une image qui fait sourire, jamais une phrase molle. Quand les spécialistes ne sont pas d'accord, ce désaccord est la pépite : les deux camps nommés et leurs preuves, puis ce qu'on sait vraiment.
+- **Des repères concrets** : une date, un lieu, un nom ; jamais « à cette époque » sans date.
 - **Durée** : `courte` (20 à 35 s) ; `moyenne` pour une histoire en deux temps. Au-delà, le tracé lasse.
+
+## Le début
+
+- **Image 0** : le dessin le plus fort de la vidéo, **déjà aux trois quarts tracé et reconnaissable** au premier regard (ses couleurs principales posées, pas un simple contour), dans une scène qui remplit la page ; le titre déjà écrit (`titreDebut={-1}`).
+- **Première phrase** : la promesse la plus étonnante de l'histoire, pendant que la plume finit le dessin.
+- **Juste après** : le dessin s'anime.
+- **Leviers** : `curiosite`, `impossible`. **Le piège** : une page vide, ou un trait seul au milieu du vide.
 
 ## Monter les plans (`import {PageDv, DessinDv, …} from '../formats/dessinvie'`)
 
@@ -85,22 +91,10 @@ bruitage seulement pour ce qu'on voit faire du bruit (la mer, le vent, une porte
 ## Pièges
 
 - Un dessin qui se trace **après** que la voix en a parlé : décale son `debut` pour qu'il naisse pendant la phrase.
-- Le premier plan vide : à l'image 0, le dessin vedette doit déjà être aux trois quarts tracé et reconnaissable (`debut` négatif, au moins les trois quarts de sa `duree`) et le titre
-  écrit (`titreDebut={-1}`).
+- **Une page presque vide ou presque noire**, même pendant qu'on change de page : la page suivante arrive déjà dessinée aux trois quarts (`debut` négatif, au moins les trois quarts de sa `duree`).
 - Trop de dessins à la fois : un dessin vedette par page, deux ou trois petits autour au plus.
 - Un dessin qui reste figé plus de 3 s : donne-lui une `vie`, ou fais avancer la caméra (`zoom`), ou trace un détail.
 - Des traits trop fins en petit : un dessin à `s` = 0,4 garde des traits lisibles (l'épaisseur se corrige toute seule), mais
   ses nervures disparaissent ; garde les détails pour les dessins en grand.
 - Une `sortie` qui plonge dans un vide : vise toujours un point du dessin (`sortieVers`).
 - Un lavis dont la zone n'est pas fermée : la couleur déborde. Ferme le chemin (`Z`) ou fais un chemin de lavis à part.
-
-## Leçons de l'essai « Les frites en forme de petits poissons » (jugé 6/10)
-- **Le vrai débat est la pépite** : quand les spécialistes ne sont pas d'accord (la frite belge ou parisienne ?), ce
-  désaccord porte la vidéo, avec les deux camps nommés et leurs preuves ; jamais seulement la légende puis « un historien
-  en doute ».
-- **Des repères concrets** : une date, un lieu, un nom (« vers 1680, à Namur ») ; jamais « à cette époque » sans date.
-- **Jamais une page presque vide ou presque noire** pendant qu'on change de page : la page suivante arrive déjà dessinée
-  aux trois quarts, comme l'image 0.
-- **La chute tient la promesse** : après une légende contestée, la fin dit ce qu'on sait vraiment, avec une image qui
-  fait sourire, jamais une phrase molle (« tu vas regarder tes frites autrement »).
-

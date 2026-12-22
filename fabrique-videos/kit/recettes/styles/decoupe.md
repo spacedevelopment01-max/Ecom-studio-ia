@@ -43,12 +43,14 @@ La couverture d'une idée (mise en route, `autres_idees`) se fait de la même fa
 `python3 outils/physique/decoupe.py idees/<id> --objet <objet> --apercu idees/<id>/couverture.png` (jamais `outils/apercu.py`,
 qui ne sait pas dessiner la 3D).
 
-## L'accroche et la fin
-- L'accroche, de 4 à 12 mots, est à l'écran dès l'image 0, sous le compteur du haut, pendant la première manche.
+## Le début et la fin
+- **Image 0** : la lame est déjà dans l'objet, et l'accroche, de 4 à 12 mots, est écrite sous le compteur du haut.
   Elle pose une question sur le nombre final (« Jusqu'à 105 coups de couteau. Combien de cubes ? »,
   « À ton avis, combien de cubes dans une pastèque ? »).
 - Le nombre final de cubes ne s'écrit jamais avant la fin : ni dans l'accroche, ni dans le titre, ni dans le texte TikTok
   (`outils/verifier.py` le refuse). Seul le compteur le montre, à la dernière manche.
+- **Juste après** : la première manche tombe, le compteur monte.
+- **Leviers** : `satisfaction`, `camp`. **Le piège** : le nombre final deviné trop tôt.
 - Le mot de la fin (« Tu avais parié sur combien ? ») reste à l'écran pendant les 2 dernières secondes. Il appelle un
   commentaire.
 

@@ -21,16 +21,20 @@ Composants : `moteur/src/formats/motion.tsx`. Exemple complet : `exemples/styles
 ## Écrire
 
 - **La structure** (20 à 35 s, `courte` ; 45 à 75 s pour un mécanisme à plusieurs étapes) :
-  1. **Le crochet** (0-2 s) : la phrase qui fait ressentir quelque chose (« La lumière qui touche ta peau, là, elle est
-     partie il y a huit minutes ») et, à l'image 0, ses mots-clés déjà à l'écran en grand, avec l'objet (une forme, une
-     icône) déjà posé. Jamais un écran vide qui se remplit.
-  2. **Le verrou** (2-5 s) : le chiffre ou la comparaison qui donne le vertige (un `Defile`, une `Echelle`).
-  3. **Le mécanisme, étape par étape** : une idée par plan, montrée par une image (un tracé, une barre, une flèche).
-  4. **Le retournement** aux deux tiers : la conséquence que personne n'imagine (« si le Soleil s'éteignait… »).
-  5. **La chute** : une phrase courte qui change le regard (« tu regardes toujours le passé »), en grand, avec une gerbe
+  1. **Le fait qui donne le vertige**, puis sa preuve (« Le début », ci-dessous).
+  2. **Le mécanisme, étape par étape** : une idée par plan, montrée par une image (un tracé, une barre, une flèche).
+  3. **Le retournement** aux deux tiers : la conséquence que personne n'imagine (« si le Soleil s'éteignait… »).
+  4. **La chute** : une phrase courte qui change le regard (« tu regardes toujours le passé »), en grand, avec une gerbe
      de particules (sauf sujet grave).
 - **Raconter comme à un ami**, phrases courtes, chiffres dits simplement (« cent cinquante millions », jamais
   « 149 597 870 »). Les relances de `recettes/ecriture.md` s'appliquent : chaque nouvelle image forte en porte une.
+
+## Le début
+
+- **Image 0** : les mots-clés de la première phrase **déjà en grand** (3 à 7 mots, le mot qui pique en couleur) et la forme du sujet (une planète, une icône, une barre) déjà posée et en mouvement, jamais un écran vide qui se remplit.
+- **Première phrase** : le fait qui fait ressentir quelque chose, dit comme un pote (« La lumière qui touche ta peau, là, elle est partie il y a huit minutes »).
+- **Juste après** : le chiffre qui défile ou la comparaison qui donne le vertige (un `Defile`, une `Echelle`).
+- **Leviers** : `vertige`, `curiosite`, `renversement`, `toi`. **Le piège** : un titre de cours (« La vitesse de la lumière »), ou une animation qui s'installe avant de dire quelque chose.
 
 ## Monter les plans (`import {PlanMotion, Mots, Forme, …} from '../formats'`)
 

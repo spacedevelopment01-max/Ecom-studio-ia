@@ -305,7 +305,7 @@ describe("Clap 3.29 : la tolérance « bruitage posé avant 3.29 sous Windows »
 describe("Clap 3.29 : le mode d'emploi de celui qui fabrique dit les nouvelles règles", () => {
   const C = lire("CLAUDE.md");
   it("contrôle sans tour d'atelier, textes manquants, pannes d'outil, appel payant sans réponse, styles en 3D", () => {
-    expect(C).toContain("(`rendu.py`, `apercu.py`, `compilation.py`) se fait **un à la fois** (depuis 3.29, `verifier.py` prépare ses images sans le moteur vidéo");
+    expect(C).toContain("(`rendu.py`, `apercu.py`, `compilation.py`) se fait **un à la fois**");
     expect(C).toContain("des textes de publication absents sont un problème « à corriger »");
     expect(C).toContain("est une panne d'un outil de Clap, pas de la vidéo");
     expect(C).toContain("| `corriger` {video, message, source: \"controleur\", textes?} |");

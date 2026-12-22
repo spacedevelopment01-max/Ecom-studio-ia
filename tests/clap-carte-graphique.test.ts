@@ -110,7 +110,7 @@ describe("« Vérifier mon installation » sans forfait Claude", () => {
     const t = S.slice(S.indexOf("async function traiter("), S.indexOf("const ctx = await claudeTache(consigne, d.id, poste, d.type);"));
     expect(t).toContain("verifierKitDirect");
     expect(S).toMatch(/async function verifierKitDirect\(d, poste\) \{[\s\S]*?lancerReparation\(\{force: true, essai: true\}\)[\s\S]*?e\.kit = k/);
-    expect(C).toContain("| `verifier_kit` | (depuis 3.29, Clap la fait lui-même, sans toi et sans forfait Claude");
+    expect(C).toMatch(/faites par le serveur lui-même, sans toi [^\n]*`verifier_kit`/); expect(C).not.toContain("| `verifier_kit` |");
   });
   it("ce que la page montre vient du vrai contrôle du moteur", () => {
     const r = { ok: false, manque: ["transcription", "essai"], messages: ["La transcription manque."], reparation: { faite: ["modules"] } };

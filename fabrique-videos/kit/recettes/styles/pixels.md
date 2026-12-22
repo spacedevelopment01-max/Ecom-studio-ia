@@ -15,6 +15,13 @@ le son (la lame qui tranche à chaque coup, une nappe qui monte doucement, la cl
   un fruit), `lieux` / `villes` / `pays` (un monument, une ville vue d'en haut), `voitures`, `aviation`, `espace` (une
   planète, une photo de la NASA), `art` (un tableau ancien du domaine public), `nostalgie` (un objet d'enfance), `savais`.
 
+## Le début
+
+- **Image 0** : le bloc d'une seule couleur, la lame déjà au-dessus, et le défi écrit (« Devine l'animal »), jamais la réponse.
+- **Juste après** : les premiers carrés de deux couleurs, et le compteur de pixels qui monte.
+- **Leviers** : `orgueil`, `camp`, `satisfaction`. **Le piège** : une photo qui se reconnaît dès les premiers carrés.
+- Version décalée : la même ouverture, sérieuse ; le rire vient seulement à la fin.
+
 ## Choisir la photo (le plus important)
 - **Une vraie photo libre** : `python3 outils/medias.py D "<recherche en anglais>" --photo --nombre 4 --nom photo` (Pixabay,
   gratuit), ou `--commons` pour un tableau ancien ou une photo d'archive libre. **Regarde chaque photo** et garde celle qui :

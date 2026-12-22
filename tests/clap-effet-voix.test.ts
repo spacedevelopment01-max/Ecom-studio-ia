@@ -88,6 +88,6 @@ print(json.dumps([avant == hashlib.md5((D / 'voix_finale.wav').read_bytes()).hex
     expect(S).toContain("x.effet_voix = EFFETS_VOIX.includes(ev) ? ev : 'aucun';");
     expect(P).toContain("['marque', 'Radio, marqué']");
     expect(P).toContain("poster('/api/regler-son', {video: id, musique: m, bruitages: br, tous, effet})");
-    expect(lire("CLAUDE.md")).toContain("**`effet_voix`** (depuis 3.29");
+    expect(lire("CLAUDE.md")).toContain("`niveaux` et `effet_voix` **appartiennent au client**");
   });
 });

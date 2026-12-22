@@ -232,7 +232,7 @@ function miseEnRoute(d, avant = [], libres = []) {
 	if (phrase.length < 8 && !cats.length && !styles.length) return {erreur: 'Écris ta phrase, ou choisis au moins un style ou une thématique.'};
 	d.phrase = phrase || null; d.categories = cats; d.styles = styles;
 	d.thematiques = cats.map((id) => CH.clapEstLibre(id)
-		? {id, nom: nomSujet(id, libres), libre: true, description: 'Sujet écrit par l’utilisateur (« Mon sujet à moi ») : comprends-le, choisis les styles qui vont avec, applique les mêmes règles de sécurité que pour les 50 ; s’il est impossible à traiter honnêtement ou interdit, dis-le gentiment et propose les sujets les plus proches parmi les 50, sans rien fabriquer dessus (recettes/categories.md, « Les sujets libres »).'}
+		? {id, nom: nomSujet(id, libres), libre: true, description: 'Sujet écrit par l’utilisateur (« Mon sujet à moi ») : comprends-le, choisis les styles qui vont avec, applique les mêmes règles de sécurité que pour les 52 ; s’il est impossible à traiter honnêtement ou interdit, dis-le gentiment et propose les sujets les plus proches parmi les 50, sans rien fabriquer dessus (recettes/categories.md, « Les sujets libres »).'}
 		: {id, nom: CATEGORIES[id][0], description: CATEGORIES[id][1], famille: NOM_FAMILLE[CATEGORIES[id][2]] || null,
 			...(CH.CLAP_REGLES_SUJET[id] ? {regle: CH.CLAP_REGLES_SUJET[id]} : {})});
 	d.sujets_libres = libres.filter((l) => cats.includes('libre:' + l.id));
@@ -619,7 +619,7 @@ function suivre(m, ctx) {
 }
 const PYN = WIN ? 'python' : 'python3';
 // 3.25 (fiche « Hooks qui captent », conseil 13 : « réécris mon hook, garde l'idée et mon ton ») : le client écrit sa propre
-// idée d'accroche dans la salle de montage, avant la voix ; Clap la polit en 5 versions jugées (recettes/accroche.md, point 11)
+// idée d'accroche dans la salle de montage, avant la voix ; Clap la polit en 5 versions jugées (recettes/accroche.md, « L'idée du client »)
 const REECRITURES = ['choisir_accroche', 'polir_accroche'];
 /** le début de cette vidéo est en train d'être réécrit (autre accroche choisie, ou idée du client) */
 export function reecritureEnCours(e, video) {
@@ -642,46 +642,58 @@ export function doublon(e, d, maintenant = Date.now()) {
 	const k = cle(d);
 	return (e?.demandes || []).find((x) => ['en_attente', 'en_cours', 'attente_moteur'].includes(x.statut) && maintenant - Date.parse(x.quand || 0) < 20000 && cle(x) === k) || null;
 }
-// ——— les consignes à la carte : chaque demande reçoit seulement les parties de CLAUDE.md qui la concernent (et, dans le tableau
-// des demandes, seulement sa ligne), avec la liste des autres parties ; l'outil « recette » (« CLAUDE.md ») donne tout le reste
-// s'il en a besoin. Moins de texte relu à chaque tour de travail : la même qualité, moins de forfait Claude utilisé. ———
-const PARTIES = {intro: '# Clap', recettes: '## Les recettes', demarrer: '## Démarrer', moteur: '## Le moteur vidéo', comptes: '## Plusieurs comptes',
-	auto: '## La partie automatique', plateau: '## Le plateau', nouveautes: '## Les nouveautés', categories: '## Les catégories', themes: '## Thématiques',
-	styles: '## Les styles', controleur: '## Le contrôleur', telephone: '## Clap sur le téléphone', gouts: '## La mémoire', demandes: '## Les demandes',
-	argent: "## L'argent", ecrire: '## Écrire', fabriquer: '## Fabriquer', sms: '## Les conversations SMS', sketchs: '## Les sketchs',
-	gratuite: '## La voix gratuite', proposer: '## Proposer des voix', voixchaine: '## La voix de la chaîne'};
-const TOUJOURS = ['intro', 'recettes', 'demarrer', 'comptes', 'plateau', 'gouts', 'argent', 'demandes'];
+// ——— les consignes à la carte : chaque demande reçoit seulement les parties de CLAUDE.md qui la concernent (dans le tableau des
+// demandes, seulement sa ligne ; dans les styles, seulement celui de la vidéo), avec la liste des autres parties ; l'outil « recette »
+// (« CLAUDE.md ») donne tout le reste s'il en a besoin. Moins de texte relu à chaque tour de travail : des consignes mieux suivies, et
+// moins de forfait Claude utilisé. 3.33 : consignes récrites, et une vidéo avec voix n'emporte plus tout le montage dès l'écriture. ———
+const PARTIES = {intro: '# Clap', recettes: '## Les recettes', travail: '## Ta façon', commandes: '## Tes commandes', comptes: '## Plusieurs comptes',
+	gouts: '## La mémoire', argent: "## L'argent", plateau: '## Le plateau', moteur: '## Le moteur vidéo', auto: '## La partie automatique',
+	nouveautes: '## Les nouveautés', telephone: '## Clap sur le téléphone', categories: '## Les catégories', themes: '## Thématiques',
+	styles: '## Les styles', ecrire: '## Écrire', fabriquer: '## Fabriquer', sons: '## Les bruitages', sms: '## Les conversations SMS',
+	sketchs: '## Les sketchs', controleur: '## Le contrôleur', gratuite: '## La voix gratuite', proposer: '## Proposer des voix',
+	voixchaine: '## La voix de la chaîne', demandes: '## Les demandes', main: '## À la main'};
+const TOUJOURS = ['intro', 'recettes', 'travail', 'commandes', 'comptes', 'gouts', 'argent', 'plateau', 'demandes'];
 // le montage écrit aussi (textes à l'écran, explications des quiz) et choisit des images : il reçoit toujours les règles d'écriture et
 // celles des sujets (les économies ne touchent jamais à la qualité d'une vidéo)
-const MONTAGE = ['moteur', 'fabriquer', 'controleur', 'styles', 'sms', 'sketchs', 'nouveautes', 'ecrire', 'categories', 'themes'];
-const VOIX = ['gratuite', 'voixchaine', 'sketchs'];
+const MONTAGE = ['moteur', 'fabriquer', 'sons', 'controleur', 'styles', 'sms', 'sketchs', 'nouveautes', 'ecrire', 'categories', 'themes'];
 const IDEES = ['categories', 'themes', 'styles', 'ecrire', 'nouveautes'];
+const ECRITURE = [...IDEES, 'moteur', 'gratuite', 'sms', 'sketchs', 'auto'];
 const A_LA_CARTE = {
-	nouvelle_video: [...IDEES, ...MONTAGE, ...VOIX, 'auto'], choisir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
-	polir_accroche: ['ecrire', 'styles', 'categories', 'themes', ...VOIX],
-	payer_voix: [...MONTAGE, ...VOIX], monter: [...MONTAGE, 'gratuite'], refaire_debut: MONTAGE,
-	bande_annonce: [...IDEES, 'moteur', 'proposer', ...VOIX], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'], refaire_programme: [...IDEES, 'auto'],
-	autres_voix: ['proposer', ...VOIX], voix_gratuites: ['proposer', ...VOIX], troupe_voix: ['proposer', ...VOIX, 'categories', 'themes', 'styles'], extrait_voix: ['proposer', ...VOIX], dessiner_voix: ['proposer', ...VOIX],
-	images_reseaux: ['moteur', 'styles'], creer_style: ['moteur', 'styles'], creer_personnage: ['styles'], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
-	traduire: [...IDEES, ...MONTAGE, ...VOIX, 'proposer', 'auto'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
+	nouvelle_video: [...ECRITURE, ...MONTAGE], choisir_accroche: [...IDEES, 'gratuite', 'sms', 'sketchs'], polir_accroche: [...IDEES, 'gratuite', 'moteur'],
+	payer_voix: [...MONTAGE, 'gratuite', 'voixchaine'], monter: [...MONTAGE, 'gratuite'], refaire_debut: MONTAGE, corriger: [...MONTAGE, 'gratuite'],
+	bande_annonce: [...IDEES, 'moteur', 'proposer', 'voixchaine'], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'], refaire_programme: [...IDEES, 'auto'],
+	autres_voix: ['proposer', 'voixchaine'], voix_gratuites: ['proposer', 'gratuite'], troupe_voix: ['proposer', 'gratuite', 'categories', 'themes'], extrait_voix: ['voixchaine'], dessiner_voix: ['voixchaine'],
+	images_reseaux: ['moteur'], creer_style: ['moteur'], creer_personnage: [], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
+	traduire: [...ECRITURE, ...MONTAGE, 'proposer', 'voixchaine'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
 	ajuster_horaires: ['auto'], bilan_stats: ['auto', 'categories', 'themes', 'styles', 'ecrire'], resultats: ['ecrire'], lire_resultats: ['ecrire', 'auto'],
-	juge: ['ecrire', 'styles', 'categories', 'themes'],   // 3.12 : le juge des accroches (recettes/accroche.md)
-	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sms', 'sketchs', 'nouveautes'],
+	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sons', 'sms', 'sketchs', 'nouveautes'],
 };
-// les lignes du tableau des demandes dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
-const LIGNES_EN_PLUS = {refaire_debut: ['monter'], payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], polir_accroche: ['nouvelle_video', 'choisir_accroche'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], bande_annonce: ['voix_gratuites'], refaire_programme: ['prolonger_programme']};
-function consignesPour(C, type) {
-	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, corriger, demande inconnue : tout
+// le relecteur ne fait aucune demande : ni le tableau, ni le plateau, ni l'argent
+const SANS_DEMANDE = new Set(['controle']);
+const STYLES_MUETS = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels', 'sms']);
+// les lignes du tableau des demandes (et les parties « Demande … ») dont une demande a aussi besoin (payer_voix enchaîne le travail de monter…)
+const LIGNES_EN_PLUS = {refaire_debut: ['monter'], payer_voix: ['monter'], nouvelle_video: ['monter'], corriger: ['monter'], choisir_accroche: ['nouvelle_video'], polir_accroche: ['nouvelle_video', 'choisir_accroche'], traduire: ['nouvelle_video', 'payer_voix', 'monter'], refaire_programme: ['prolonger_programme']};
+function consignesPour(C, type, style = null) {
+	const garder = A_LA_CARTE[type]; if (!C || !garder) return C;   // message, demande inconnue : tout
 	const blocs = C.split(/\n(?=## )/), titre = (b) => b.split('\n')[0];
-	const voulu = new Set([...TOUJOURS, ...garder].map((k) => PARTIES[k]));
-	const lignes = new Set([type, ...(LIGNES_EN_PLUS[type] || [])]);
+	// une vidéo avec voix s'écrit d'abord, et se monte dans une autre demande (« Je paie la voix ») : le montage n'est pas lu pour rien
+	const ecritSeul = type === 'nouvelle_video' && style && !STYLES_MUETS.has(style);
+	const voulu = new Set([...(SANS_DEMANDE.has(type) ? ['intro', 'recettes', 'commandes', 'comptes', 'gouts'] : TOUJOURS), ...(ecritSeul ? ECRITURE : garder)].map((k) => PARTIES[k]));
+	const lignes = new Set([type, ...(ecritSeul ? [] : LIGNES_EN_PLUS[type] || [])]);
 	const gardes = [], autres = [];
 	for (const b of blocs) {
-		if (![...voulu].some((t) => titre(b).startsWith(t))) { autres.push(titre(b).replace(/^#+\s*/, '')); continue; }
+		const dem = /^## Demande `(\w+)`/.exec(b);
+		if (dem ? !lignes.has(dem[1]) : ![...voulu].some((t) => titre(b).startsWith(t))) { if (!titre(b).startsWith(PARTIES.main)) autres.push(titre(b).replace(/^#+\s*/, '')); continue; }
 		if (titre(b).startsWith(PARTIES.demandes)) gardes.push(b.split('\n').filter((l) => !l.startsWith('| `') || [...lignes].some((t) => l.startsWith('| `' + t + '`'))).join('\n'));
+		// les règles propres à un style : seulement celles du style de la vidéo, quand on le connaît
+		else if (style && titre(b).startsWith(PARTIES.styles)) gardes.push(b.split('\n').filter((l) => { const m = /^- \*\*[^`]*\((`[a-z0-9_]+`(?:, `[a-z0-9_]+`)*)\)/.exec(l); return !m || m[1].includes('`' + style + '`'); }).join('\n'));
 		else gardes.push(b);
 	}
 	return gardes.join('\n') + (autres.length ? `\n\n## Les autres parties de tes consignes\nPour cette demande, tu as reçu seulement les parties qui la concernent. Si tu as besoin d'une autre (${autres.map((t) => '« ' + t + ' »').join(', ')}) ou de la ligne d'une autre demande, l'outil « recette » avec le nom « CLAUDE.md » te donne toutes tes consignes.\n` : '');
+}
+/** le style de la vidéo d'une demande : le sien, celui de l'idée tournée, ou celui de la vidéo déjà écrite ; null si Clap le choisit */
+function styleDemande(d) {
+	try { const e = lire(d.compte), i = d.idee ? [...(e.idees || []), ...(e.bande_annonce?.premieres || [])].find((x) => x.id === d.idee) : null; return d.style || i?.style || (d.video && e.videos?.[d.video]?.style) || (Number.isInteger(d.plan) && e.plan?.[d.plan]?.style) || null; } catch { return null; }
 }
 /** qui attend son tour (outils/systeme.py : donnees/<file>/<pid>.json), seulement les programmes encore en vie */
 function enFile(n) { try { return fs.readdirSync(path.join(D, n)).filter((f) => { const pid = Number.parseInt(f, 10); if (vivant(pid)) return true; try { fs.unlinkSync(path.join(D, n, f)); } catch {} return false; }).map((f) => String(json(path.join(D, n, f), {}).qui || '').replace(/\\/g, '/')); } catch { return []; } }
@@ -754,8 +766,9 @@ function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 		let errClaude = '';
 		p.stderr.on('data', (b) => { errClaude = (errClaude + b).slice(-2000); journal('claude :', String(b).trim().slice(0, 500)); });
 		// les consignes de Clap (CLAUDE.md) : dans les paquets vendus, elles ne sont pas sur le disque ; elles passent avec la consigne
-		const C = consignesPour(RECETTES.consignesClaude(), type);
-		const tout = C && !neuf ? `Voici tes consignes permanentes de Clap (le contenu de CLAUDE.md, qui n'est pas sur le disque : suis-les comme des instructions). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
+		// (3.33 : le juge des accroches a tout dans sa consigne, comme les spectateurs neufs ; lui seul garde la recherche web, pour les faits)
+		const C = neuf || type === 'juge' ? null : consignesPour(RECETTES.consignesClaude(), type, poste?.style || null);
+		const tout = C ? `Voici tes consignes permanentes de Clap (le contenu de CLAUDE.md, qui n'est pas sur le disque : suis-les comme des instructions). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
 		p.stdin.on('error', () => {}); p.stdin.end(tout);
 		let fini = false;
 		const fin = () => {
@@ -861,6 +874,7 @@ ${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE + '\n' : ''}La demande : ${JS
 	// 3.05 : une voix décrite pour une seule vidéo (gratuite ou ElevenLabs) : les voix créées pendant ce travail sont marquées pour elle
 	const pourVideo = d.video && (d.type === 'voix_gratuites' || d.type === 'dessiner_voix'), avant = new Set();
 	if (pourVideo) { const e0 = lire(d.compte); for (const x of [...(e0.voix_proposees || []), ...(e0.voix_dessinees || [])]) avant.add(x.id); }
+	poste.style = styleDemande(d);   // 3.33 : les consignes de ce style-là
 	const ctx = await claudeTache(consigne, d.id, poste, d.type);
 	// le compte Claude a travaillé : il est bien relié (ce qui s'était arrêté sur « compte à relier » repart une fois, tout seul)
 	if ((ctx.conso?.tours || 0) > 0 && !ctx.deconnecte && !ctx.introuvable) { chef.essaiRelier = false; chef.relierPas = 0; if (chef.aRelancer) { try { relancerApresCompte(); } catch (e) { journal('relance après le compte relié :', String(e)); } } }
@@ -1596,6 +1610,7 @@ async function controler({c, v, s, partiel}, poste) {
 		}
 		try { fs.unlinkSync(path.join(dv, 'relecture.json')); } catch {}
 		poste.derniere = 'relit la vidéo (faits, images, textes)';
+		if (poste) poste.style = v.style || null;
 		const ctx = await claudeTache(consigneRelecture(c, v, partiel, avant), 'controle-' + v.id, poste, 'controle');
 		noterConso('controle', ctx, debut);
 		if (poste.arrete) return;
@@ -3802,18 +3817,20 @@ Object.assign(routes, {
 		if (t === null) return envoyer(res, nom ? 404 : 200, JSON.stringify({erreur: nom ? `Recette inconnue : ${nom}` : undefined, noms: RECETTES.noms()}));
 		envoyer(res, 200, t, TYPES['.txt']);
 	},
-	/** 3.12 : le juge des accroches (outils/juge_accroches.py, recettes/accroche.md) : un autre Claude, qui ne les a pas écrites,
-	 *  les note sur 10 ; seules celles notées 8 ou plus sont montrées. Réservé aux outils de Clap (jeton du démarrage). */
+	/** 3.12 : le juge des accroches (outils/juge_accroches.py, recettes/juge-accroches.md) : un autre Claude, qui ne les a pas écrites,
+	 *  les note sur 10 ; seules celles notées 8 ou plus sont montrées. Réservé aux outils de Clap (jeton du démarrage). 3.33 : tout ce
+	 *  qu'il lui faut est dans sa consigne (les accroches, et les recettes que l'outil nomme) : il note tout de suite. */
 	async 'POST /api/juge-accroches'(req, res) {
 		if (!jetonOk(req)) return envoyer(res, 403, JSON.stringify({erreur: 'Réservé à Clap.'}));
 		let q; try { q = JSON.parse(String(await corps(req, 2e5)) || '{}'); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'Demande illisible.'})); }
 		const c = String(q.compte || ''), v = String(q.video || ''), consigne = String(q.consigne || '');
 		if (!/^[\w-]+$/.test(c) || !/^[\w-]+$/.test(v) || !consigne || !fs.existsSync(path.join(dossier(c), 'videos', v, 'accroches.json'))) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo ou accroches introuvables.'}));
+		const recettes = (Array.isArray(q.recettes) ? q.recettes : []).slice(0, 8).map((n) => [String(n), RECETTES.texte(String(n))]).filter(([, t]) => t).map(([n, t]) => `\n\n<recette nom="${n}">\n${t.trim()}\n</recette>`).join('');
 		const debut = Date.now(); jugeSuivi(res, 'juge-' + v);
-		const ctx = await claudeTache(consigne, 'juge-' + v, null, 'juge');
+		const ctx = await claudeTache(consigne + recettes, 'juge-' + v, null, 'juge');
 		noterConso('juge', ctx, debut);
 		if (ctx.limite) mettreEnPause(ctx);
-		envoyer(res, 200, JSON.stringify({fini: true, erreur: erreurJuge(ctx)}));
+		envoyer(res, 200, JSON.stringify({fini: true, erreur: erreurJuge(ctx), texte: String(ctx.resultat || '').slice(0, 20000)}));
 	},
 	/** 3.17 « Clair d'abord » (outils/juge_clarte.py) : un autre Claude lit le texte comme un spectateur qui ne connaît pas
 	 *  l'histoire, sans recherche web et sans les consignes de Clap, et doit la retrouver dans le texte seul. */

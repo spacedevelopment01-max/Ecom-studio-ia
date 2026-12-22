@@ -97,7 +97,7 @@ print(json.dumps(calque.chapitres("Intro\n0:00 Le début\n1:33 La méthode\n1:02
     expect(lire("recettes/ecriture.md")).toMatch(/calque la vidéo qui a déjà marché/);
     expect(lire("CLAUDE.md")).toMatch(/calque\.json/);
     expect(lire("recettes/demande.md")).toMatch(/Au même format d'abord/);
-    expect(lire("recettes/dessin.md")).toMatch(/Jamais une image pauvre/);
+    expect(lire("recettes/dessin.md")).toMatch(/\*\*Chaque plan a un sujet net qui occupe au moins le tiers de l'écran\*\*/);
   });
 });
 
@@ -133,9 +133,9 @@ print(json.dumps([any('révélation' in x for x in a), b, calque.tableau(D)]))`)
 describe("Leçons du juge au premier tour du coton-tige (5 sur 10)", () => {
   it("le rôle de chaque pièce, la menace avant la méthode, le texte relu, qui fait quoi, le silence du moment fort", () => {
     expect(lire("recettes/faits.md")).toMatch(/Le rôle exact de chaque pièce/);
-    expect(lire("recettes/accroche.md")).toMatch(/Montre la menace avant la méthode/);
-    expect(lire("recettes/accroche.md")).toMatch(/Un nom d'affaire étranger ne dit rien/);
-    expect(lire("recettes/dessin.md")).toMatch(/Le texte à l'écran se relit comme un inconnu/);
+    expect(lire("recettes/categories.md")).toMatch(/Montre la menace avant la méthode/);
+    expect(lire("recettes/categories.md")).toMatch(/Un nom d'affaire étranger ne dit rien/);
+    expect(lire("recettes/dessin.md")).toMatch(/\*\*Ils se relisent comme un inconnu\*\*/);
     expect(lire("recettes/ecriture.md")).toMatch(/Qui fait quoi, sans doute possible/);
     expect(lire("recettes/ecriture.md")).toMatch(/Le moment fort a son silence/);
     expect(lire("recettes/calque.md")).toMatch(/Ce qu'ils montrent en premier/);

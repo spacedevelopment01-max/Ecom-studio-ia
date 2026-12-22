@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 
 const KIT = path.resolve(import.meta.dirname, "../fabrique-videos/kit");
 const lire = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
-const S = lire("app/serveur.mjs"), P = lire("app/page.html"), C = lire("CLAUDE.md");
+const S = lire("app/serveur.mjs"), P = lire("app/page.html"), C = (lire("CLAUDE.md") + lire("recettes/voix-creation.md"));
 const entre = (t: string, a: string, b: string) => { const i = t.indexOf(a); expect(i, a).toBeGreaterThanOrEqual(0); const j = t.indexOf(b, i); expect(j, b).toBeGreaterThan(i); return t.slice(i, j); };
 
 describe("1. la troupe de voix ne bloque plus la chaîne", () => {
@@ -57,14 +57,13 @@ describe("1. la troupe de voix ne bloque plus la chaîne", () => {
 
 describe("2. la troupe se fait avec les voix prêtes de Clap", () => {
   it("les consignes : en français, uniquement des voix prêtes, jamais --creer ; une voix se crée seulement à la demande du client", () => {
-    expect(C).toMatch(/la troupe d'une chaîne en français se fait uniquement avec les voix prêtes de Clap, jamais en créant une voix/);
+    expect(C).toMatch(/La troupe d'une chaîne en français se fait uniquement avec les voix prêtes de Clap, jamais en créant une voix/);
     expect(C).toMatch(/prends les plus proches, jamais `--creer`/);
     expect(C).toMatch(/Seulement dans une autre langue que le français\*\* \(les voix prêtes ne parlent que français\), crée-les/);
-    expect(C).toMatch(/« Une nouvelle, créée pour ce rôle » : il demande une création/);
+    expect(C).toMatch(/prends-en une autre pour le même rôle et le même genre \(en français, une voix prête\)/);   // 3.33 : plus aucune création en français
     expect(C).not.toMatch(/Prends une voix prête de Clap quand l'une colle vraiment/);
     expect(C).toMatch(/\*\*d'abord les voix prêtes de Clap\*\* qui vont/);
     expect(C).not.toMatch(/prises dans les voix prêtes de Clap quand l'une colle vraiment/);
-    expect(C).toMatch(/la troupe ne bloque\s+plus la chaîne/);
     expect(P).toMatch(/Je les choisis parmi les voix prêtes de Clap : ta troupe est là en quelques minutes/);
     expect(P).not.toMatch(/Je les fabrique sur ton ordinateur, une ou deux minutes chacune/);
   });
@@ -272,8 +271,8 @@ describe("4. le sujet « Affaires criminelles »", () => {
     expect(cat).toMatch(/Un sujet libre qui parle de crimes, de tueurs en\s+série, d'enquêtes ou de procès .* n'est pas interdit\*\*/s);
     expect(cat).toMatch(/sauf\s+« Affaires criminelles » \(`crimes`\), qui a ses règles à elle/);
     expect(C).toMatch(/Il y en a \*\*52, en 7 familles\*\*/);   // 52 depuis 3.29 (politique)
-    expect(C).toMatch(/\*\*« Affaires criminelles »\*\* \(`crimes`, depuis 2\.98/);
-    expect(lire("recettes/styles.md")).toMatch(/et 51 depuis 2\.98 \(`crimes`/);
+    expect(C).toMatch(/\*\*« Affaires criminelles »\*\* \(`crimes`\)/);
+    expect(lire("recettes/styles.md")).toMatch(/^\| `presentateur` \|.*`crimes`/m);   // la table dit quels styles racontent une affaire
   });
   it("la relecture du texte bloque le détail morbide et le criminel en héros, pas le récit sobre de l'enquête", () => {
     const code = "import sys, json; sys.path.insert(0, sys.argv[1]); import ecriture; print(json.dumps([len(ecriture.regles_sujet('crimes', t, {'jugee': True})) for t in json.loads(sys.argv[2])]))";

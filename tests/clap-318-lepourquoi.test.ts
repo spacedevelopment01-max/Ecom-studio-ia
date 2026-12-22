@@ -46,7 +46,7 @@ describe("le style « Le pourquoi du quotidien »", () => {
     expect(r).toMatch(/Pas de conseil de santé, jamais/);
     expect(r).toMatch(/le même sur tous les plans/);
     expect(r).toContain('"sousTitres": "bas"');
-    expect(lire("recettes/accroche.md")).toContain("**🧐 Le pourquoi du quotidien (`lepourquoi`).**");
+    expect(lire("recettes/styles/lepourquoi.md")).toContain("## Le début");   // 3.33 : son début est dans sa fiche
   });
   it("le contrôleur, le relecteur, l'épreuve de clarté et les consignes le connaissent", () => {
     expect(lire("outils/verifier.py")).toContain("'lepourquoi': 'PlanQuotidien'");
@@ -55,7 +55,7 @@ describe("le style « Le pourquoi du quotidien »", () => {
     expect(lire("app/serveur.mjs")).toContain("if (style === 'lepourquoi') return `Pour ");
     const c = lire("CLAUDE.md");
     expect(c).toMatch(/chaquepays, cheztoi, dossier, decoupe, lepourquoi(, pixels)?(, motion)?(, decryptage)?\)/);
-    expect(c).toContain("**Le pourquoi du quotidien** (`lepourquoi`, depuis 3.18)");
+    expect(c).toContain("**Le pourquoi du quotidien** (`lepourquoi`)");
     expect(c).toContain("**jamais un conseil de santé ni un remède**");
   });
 });

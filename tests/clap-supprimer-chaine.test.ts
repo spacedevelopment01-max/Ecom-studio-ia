@@ -74,6 +74,6 @@ describe("supprimer une chaîne", () => {
     expect(p).toContain("poster('/api/publier/annuler', {video: v.id})");
     expect(p).toContain('data-a="reprendreChaine"');
     expect(s).toContain("e.chaines_de_cote = chainesDeCote();");
-    expect(fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8")).toContain("**Supprimer une chaîne** (depuis 2.96)");
+    expect(fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8")).toContain("**Supprimer une chaîne** : le client le fait lui-même");
   });
 });

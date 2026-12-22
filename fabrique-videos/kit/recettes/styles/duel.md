@@ -4,10 +4,12 @@ Deux choses face à face sur un écran partagé (lion contre tigre, Paris contre
 contre Mars…), 3 ou 4 critères dont les barres se remplissent, puis le vainqueur, ou « à toi de juger ». Le spectateur
 prend parti et le défend en commentaire. Composants : `moteur/src/formats/duel.tsx`. Exemple complet : `exemples/styles/duel.tsx`.
 
-## L'accroche (les 2 premières secondes)
-- Les deux adversaires et « VS » sont à l'écran dès l'image 0 (ils claquent en entrant), le titre « A CONTRE B » en haut.
-- La première phrase (6 à 12 mots) pose le duel et la question : « Lion contre tigre : qui gagne sur le papier ? ».
-  Ou un renversement vrai (« Le roi des animaux n'est pas le plus lourd des deux »).
+## Le début
+
+- **Image 0** : les deux adversaires et « VS » déjà en place, le titre « A CONTRE B » en haut.
+- **Première phrase** : la question qui force à choisir un camp, avec ce qui rend le duel serré, ou un renversement vrai (« Le roi des animaux n'est pas le plus lourd des deux »).
+- **Juste après** : le premier critère, déjà surprenant.
+- **Leviers** : `camp`, `vertige`. **Le piège** : un duel joué d'avance.
 
 ## Choisir le duel et les critères
 - Deux adversaires que les gens comparent déjà entre eux (une vraie dispute de cour de récré), connus de tout public.

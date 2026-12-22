@@ -130,7 +130,7 @@ describe("3.04 : les vidéos pas encore lues prennent la nouvelle voix", () => {
     expect(S).toContain("for (const c of liste().comptes) try { realignerVoix(c.id); } catch {} reprendreAbandonnees();");
     expect(S).toContain("v.voix_video = vx.id; v.voix_a_la_main = vx.id;   // 3.04 : son choix reste");
     const C = fs.readFileSync(path.join(KIT, "CLAUDE.md"), "utf8");
-    expect(C).toContain("**une vidéo pas encore lue suit toujours la voix d'aujourd'hui** (depuis 3.04)");
+    expect(C).toContain("**Une vidéo pas encore lue suit toujours la voix d'aujourd'hui**");
     expect(C).toContain("**et que sa voix est gratuite**");
   });
 });

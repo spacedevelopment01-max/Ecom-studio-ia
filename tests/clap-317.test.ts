@@ -95,8 +95,9 @@ describe("1 ter. Une seule règle partout : la demande d'abord", () => {
     expect(t).toContain("Jamais une copie");
     const c = lire("CLAUDE.md");
     expect(c).toContain("Seulement des sujets qui ont déjà cartonné");
-    for (const ligne of ["`autres_idees`", "`tendances`", "`prolonger_programme`", "`nouvelle_video`"])
+    for (const ligne of ["`autres_idees`", "`tendances`", "`prolonger_programme`"])
       expect(c.split("\n").find((l) => l.startsWith("| " + ligne)), ligne).toMatch(/preuve/);
+    for (const t of ["nouvelle_video", "bande_annonce"]) expect(c.split(/\n(?=## )/).find((b) => b.startsWith("## Demande `" + t + "`")), t).toMatch(/`preuve`/);   // 3.33 : une partie à elle
   });
   it("la page montre la preuve de chaque idée et la carte de la chaîne", () => {
     const p = lire("app/page.html");
@@ -176,7 +177,7 @@ print(json.dumps([[round(x, 1) for x in t], [[round(a, 1), round(n, 1)] for a, n
     expect(v).toContain("RYTHME_MAX = 3.5");
     expect(v).toContain("verifier_rythme(V, style");
     expect(lire("recettes/dessin.md")).toContain("**Quelque chose change à l'image toutes les 1,5 à 2 s**");
-    expect(lire("recettes/styles.md")).toContain("**Une nouvelle image toutes les 1,5 à 2 s**");
+    expect(lire("recettes/images-reelles.md")).toContain("**Une nouvelle image toutes les 1,5 à 2 s**");
     expect(lire("CLAUDE.md")).toContain("**Quelque chose change à l'image toutes les 1,5 à 2 s**");
     expect(lire("moteur/src/formats/quiz.tsx")).toContain("chaque réponse s'allume à son tour");
   });
@@ -207,7 +208,7 @@ print(json.dumps([[[round(a, 1), round(n, 1), f] for a, n, f in V.durees_questio
     expect(r[0]).toEqual([[1.3, 7.3, "Quiz"], [8.6, 11.5, "Quiz"], [20.1, 3.9, "VraiFaux"]]);
     expect(r[1]).toEqual(["a_corriger", "a_regarder"]);
     expect(r[2]).toBe(0);
-    expect(lire("recettes/styles.md")).toContain("**Le tempo des jeux (depuis 3.17) : 6 à 8 s par question**");
+    expect(lire("recettes/jeux.md")).toContain("**Le tempo des jeux : 6 à 8 s par question**");
   });
 });
 
