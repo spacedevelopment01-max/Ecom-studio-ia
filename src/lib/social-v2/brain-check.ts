@@ -9,13 +9,18 @@ import type { Project } from "../projects";
 
 export type BrainIssues = { removed: string[]; priceChanged: string[] };
 
-export function brainIssues(p: Pick<Project, "catalog" | "business">, brief: string | null | undefined): BrainIssues {
+/** Le produit principal du projet, cité par une publication : il vit à part du catalogue, son prix se suit pareil. */
+export const PRINCIPAL = "offer";
+type AvecSesProduits = Pick<Project, "catalog" | "business"> & Partial<Pick<Project, "product">>;
+const actuel = (p: AvecSesProduits, key: string): { price: number | null } | undefined => (key === PRINCIPAL ? (p.product?.price.amount != null ? { price: p.product.price.amount } : undefined) : p.catalog.find((c) => c.key === key));
+
+export function brainIssues(p: AvecSesProduits, brief: string | null | undefined): BrainIssues {
   const items = json<{ items?: { key: string; name: string; price: number | null }[] }>(brief ?? "{}", {}).items ?? [];
   const out: BrainIssues = { removed: [], priceChanged: [] };
   if (p.business === "services" || !items.length) return out;
   for (const it of items) {
-    if (it.key === "offer" || it.key.startsWith("svc:")) continue;
-    const cur = p.catalog.find((c) => c.key === it.key);
+    if (it.key.startsWith("svc:") || (it.key === PRINCIPAL && (it.price == null || !actuel(p, PRINCIPAL)))) continue;
+    const cur = actuel(p, it.key);
     if (!cur) out.removed.push(it.name);
     else if ((cur.price ?? null) !== (it.price ?? null)) out.priceChanged.push(it.name);
   }
@@ -23,15 +28,15 @@ export function brainIssues(p: Pick<Project, "catalog" | "business">, brief: str
 }
 
 /** Les prix retenus au moment d'écrire suivent le catalogue, dès que l'ancien n'est plus écrit dans le texte. */
-export function suivreLesPrix(p: Pick<Project, "catalog" | "business">, postId: string): { reste: string[] } {
+export function suivreLesPrix(p: AvecSesProduits, postId: string): { reste: string[] } {
   const r = one<{ id: string; title: string; caption: string; brief: string | null }>("SELECT id,title,caption,brief FROM posts WHERE id=?", postId), b = json<{ items?: { key: string; name: string; price: number | null }[] }>(r?.brief ?? "{}", {}), reste: string[] = [];
   if (!r || !b.items?.length || p.business === "services") return { reste };
   const ecrits = montantsDe(`${r.title}\n${r.caption}`);
-  const autres = new Set(p.catalog.map((c) => (c.price ?? -1) / 100));
+  const autres = new Set([...p.catalog.map((c) => c.price), p.product?.price.amount].map((x) => (x ?? -1) / 100));
   let change = false;
   const items = b.items.map((it) => {
-    const c = p.catalog.find((x) => x.key === it.key);
-    if (!c || (c.price ?? null) === (it.price ?? null)) return it;
+    const c = actuel(p, it.key);
+    if (!c || (it.key === PRINCIPAL && it.price == null) || (c.price ?? null) === (it.price ?? null)) return it;
     // L'ancien prix est encore écrit, et ce n'est le prix d'aucun autre produit : le texte n'est pas à jour.
     if (it.price != null && ecrits.includes(it.price / 100) && !autres.has(it.price / 100)) { reste.push(it.name); return it; }
     change = true;

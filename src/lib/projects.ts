@@ -1,4 +1,5 @@
 import { coordonneesDansLeTheme, type Paire } from "./sites/coordonnees-du-theme";
+import { catalogueDuProjet } from "./products/catalogue-du-projet";
 import {HttpError} from "./auth";
 import {assertSafeThemeContent} from "./theme/content-security";
 import {assertProjectScope} from "./project-security";
@@ -26,7 +27,10 @@ export type Project = {
   strategy: Strategy | null;
   settings: ProjectSettings;
   storeType: StoreType;
+  /** Ses autres produits : les vraies fiches du Catalogue quand il en a (`products/catalogue-du-projet.ts`). */
   catalog: CatalogItem[];
+  /** Son produit principal a sa fiche au Catalogue, à côté des autres. */
+  principalAuCatalogue?: boolean;
   sources: { type: "photo" | "link" | "description"; ref: string; note?: string }[];
   /** Boutique de produits ou site d'entreprise de services. */
   business: BusinessType;
@@ -47,6 +51,8 @@ export function loadProject(projectId: string): Project {
   if (!row) throw new Error(L("Projet introuvable.", "Project not found."));
   const brand = json<Brand | null>(row.brand_json, null);
   const strategy = json<Strategy | null>(row.strategy_json, null);
+  const product: ProductProfile = { ...emptyProduct(), ...json<Partial<ProductProfile>>(row.product_json, {}) }, ancienne = json<CatalogItem[]>(row.catalog_json, []);
+  const fiches = (row as any).business_type === "services" ? { catalog: ancienne, principal: false } : catalogueDuProjet(row.id, ancienne, product);
   return {
     row,
     id: row.id,
@@ -54,12 +60,13 @@ export function loadProject(projectId: string): Project {
     name: row.name,
     status: row.status,
     platform: row.platform,
-    product: { ...emptyProduct(), ...json<Partial<ProductProfile>>(row.product_json, {}) },
+    product,
     brand: brand && (brand as any).name ? brand : null,
     strategy: strategy && (strategy as any).angles ? strategy : null,
     settings: { ...DEFAULT_SETTINGS, ...json<Partial<ProjectSettings>>(row.settings_json, {}) },
     storeType: (["mono", "multi", "niche"].includes(row.store_type) ? row.store_type : "mono") as StoreType,
-    catalog: json<CatalogItem[]>(row.catalog_json, []),
+    catalog: fiches.catalog,
+    ...(fiches.principal ? { principalAuCatalogue: true } : {}),
     sources: json(row.sources_json, []),
     business: ((row as any).business_type === "services" ? "services" : "products") as BusinessType,
     servicesVersion: Number((row as any).business_version ?? 0),

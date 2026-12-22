@@ -2,6 +2,7 @@ import {documentStamp} from "../preparation/documents";
 /** Evidence-led local preparation; these are creative hypotheses, never fabricated market research. */
 import { memory, type Project } from "../projects";
 import { createHash } from "node:crypto";
+import { json } from "../db";
 import { canonicalJSON } from "../brain/hash";
 import type { StrategySource } from "./types";
 
@@ -29,7 +30,8 @@ export function inputDigestV1(p: Project) {
         language: p.settings.language ?? "fr",
         product: p.product,
         services: p.services,
-        catalog: p.catalog,
+        // L'ancienne liste, telle qu'elle était enregistrée : cette empreinte n'est lue que pour les choix d'avant la v2.
+        catalog: json(p.row.catalog_json, []),
         brand,
         // Derived choice is an output, not a new offer fact.
         // Including it would stale the analysis when its own selection is approved.

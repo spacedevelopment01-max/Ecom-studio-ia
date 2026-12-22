@@ -19,7 +19,7 @@ import { refreshHash } from "./approval";
 import { createManualPost } from "./manual";
 import { rememberRefused } from "./memory";
 import { moveRefusal } from "./scheduler";
-import { suivreLesPrix } from "./brain-check";
+import { PRINCIPAL, suivreLesPrix } from "./brain-check";
 
 type Ligne = { id: string; project_id: string; status: string; remote_id: string | null; remote_url: string | null; scheduled_at: number | null; brief: string; group_id: string | null; network: string; title: string; caption: string; hashtags: string; media: string };
 type Article = { key: string; name: string; price: number | null };
@@ -132,10 +132,10 @@ export function creerSoiMeme(p: Project, userId: string, x: SaisieSoiMeme): { id
 
 const plie = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 /** Les produits du catalogue nommés dans un texte écrit par le client : la publication les suivra (prix, retrait). */
-export function produitsCites(p: Pick<Project, "catalog" | "business">, texte: string): Article[] {
+export function produitsCites(p: Pick<Project, "catalog" | "business"> & Partial<Pick<Project, "product">>, texte: string): Article[] {
   if (p.business === "services") return [];
-  const t = plie(texte);
-  return p.catalog.filter((c) => c.name.trim().length > 3 && t.includes(plie(c.name.trim()))).slice(0, 8).map((c) => ({ key: c.key, name: c.name, price: c.price ?? null }));
+  const t = plie(texte), principal = p.product?.name.trim() ?? "";
+  return [...(principal.length > 3 && p.product!.price.amount != null && t.includes(plie(principal)) ? [{ key: PRINCIPAL, name: principal, price: p.product!.price.amount }] : []), ...p.catalog.filter((c) => c.name.trim().length > 3 && t.includes(plie(c.name.trim()))).slice(0, 8).map((c) => ({ key: c.key, name: c.name, price: c.price ?? null }))].slice(0, 8);
 }
 
 /** « J'ai relu » après un changement de prix. */

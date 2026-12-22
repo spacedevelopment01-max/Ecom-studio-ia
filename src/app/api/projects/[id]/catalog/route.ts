@@ -1,11 +1,14 @@
 import { avertissementsDe } from "@/lib/atelier/verification-photos";
 import { z } from "zod";
-import { id as newId } from "@/lib/db";
+import { id as newId, json } from "@/lib/db";
 import { HttpError } from "@/lib/auth";
 import { body, handle, ok, readForm } from "@/lib/http";
 import { enqueue } from "@/lib/jobs";
 import { saveAsset } from "@/lib/library";
-import { saveCatalog } from "@/lib/projects";
+import { loadProject, saveCatalog } from "@/lib/projects";
+import { archiveProduct, updateProduct } from "@/lib/products/catalog";
+import { ficheDeLaCle } from "@/lib/products/catalogue-du-projet";
+import { enHtml } from "@/lib/products/texte-description";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { catalogMedia, upsertCatalogItem } from "@/lib/engine/catalog";
 import { moveCatalogItem, type CatalogItem, type StoreType } from "@/lib/project-types";
@@ -78,6 +81,13 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   const b = await body(req, z.object({ storeType: z.enum(["mono", "multi", "niche"]).optional(), item: ItemPatch.optional(), remove: z.string().optional(), move: z.object({ key: z.string(), dir: z.enum(["up", "down"]) }).optional(), rebuild: z.boolean().optional() }));
   let catalog = p.catalog;
+  // Un produit qui a sa fiche se change dans sa fiche : une seule façon, un seul prix.
+  const cle = b.item?.key ?? b.remove, fiche = cle ? ficheDeLaCle(p.id, cle, json<CatalogItem[]>(p.row.catalog_json, [])) : null;
+  if (fiche) {
+    if (b.remove) archiveProduct(p.id, fiche);
+    else { const { key: _k, name, category, description, features: _f, ...prix } = b.item!; updateProduct(p.id, fiche, { ...prix, ...(name ? { title: name } : {}), ...(category !== undefined ? { categories: category ? [category] : [] } : {}), ...(description !== undefined ? { description_html: enHtml(description) } : {}) }); }
+    return ok({ storeType: p.storeType, items: loadProject(p.id).catalog.map((i) => view(p.id, i)), jobId: null });
+  }
   if (b.item) {
     const { key, ...patch } = b.item;
     if (!catalog.some((i) => i.key === key)) throw new HttpError(404, L("Produit introuvable.", "Product not found."));

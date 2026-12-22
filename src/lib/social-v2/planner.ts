@@ -257,7 +257,7 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
           if (r.pillarId === "item" && item) rememberUse(p.id, "item", item.key);
           // Produits dont parle la publication (et leur prix ce jour-là) : suivi des changements du catalogue.
           const about = r.pillarId === "item" ? [item] : r.pillarId === "items" ? [items[w % Math.max(1, items.length)], items[(w + 1) % Math.max(1, items.length)]] : [items.length ? items[w % items.length] : null];
-          aboutOf.set(s.groupId ?? key, [...new Set(about.filter((x): x is Atom => !!x).map((x) => x.key))].map((k) => ({ key: k, name: p.catalog.find((c) => c.key === k)?.name ?? k, price: p.catalog.find((c) => c.key === k)?.price ?? null })));
+          aboutOf.set(s.groupId ?? key, [...new Set(about.filter((x): x is Atom => !!x).map((x) => x.key))].map((k) => (k === "offer" && p.product.name ? { key: k, name: p.product.name, price: p.product.price.amount } : { key: k, name: p.catalog.find((c) => c.key === k)?.name ?? k, price: p.catalog.find((c) => c.key === k)?.price ?? null })));
           rememberUse(p.id, "hook", fold(d.caption.split("\n")[0] ?? ""));
         } else {
           const n = nth.get(s.pillar.id) ?? 0;
@@ -295,7 +295,8 @@ export function offerItems(p: Project, f: ReturnType<typeof verifiedFacts>, focu
   let list: Atom[] = p.business === "services"
     ? f.services.map((s, i) => ({ key: `svc:${fold(s.name).slice(0, 40) || i}`, a: s.name, b: s.description ? first(s.description) : undefined, kind: "item" as const }))
     : p.catalog.length
-      ? p.catalog.map((c) => ({ key: c.key, a: c.name, b: c.description ? first(c.description) : c.features[0], kind: "item" as const }))
+      // Le produit principal tourne avec les autres quand il a sa fiche au catalogue, à côté d'eux.
+      ? [...(p.principalAuCatalogue ? [{ key: "offer", a: p.product.name, b: p.product.summary ? first(p.product.summary) : undefined, kind: "item" as const }] : []), ...p.catalog.map((c) => ({ key: c.key, a: c.name, b: c.description ? first(c.description) : c.features[0], kind: "item" as const }))]
       : [{ key: "offer", a: f.offerName, b: f.facts[0] ? `${f.facts[0].label ? `${f.facts[0].label} : ` : ""}${f.facts[0].value}` : undefined, kind: "item" as const }];
   list = list.filter((x) => x.a?.trim());
   if (focus?.length) {
