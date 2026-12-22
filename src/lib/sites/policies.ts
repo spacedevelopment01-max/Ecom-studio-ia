@@ -6,6 +6,7 @@
 import { HttpError } from "../auth";
 import { L } from "../i18n-server";
 import { currentTheme, saveThemeVersion } from "../projects";
+import { avecTextesDuProjet } from "./fiche-legale";
 import type { ThemeSpec } from "../theme/spec";
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -16,7 +17,10 @@ export const policyHtml = (text: string) => text.trim().split(/\n\s*\n/).map((p)
 
 export function sitePolicies(projectId: string) {
   const cur = currentTheme(projectId);
-  return ((cur?.spec as ThemeSpec | undefined)?.store.policies ?? []).map((p) => ({ handle: p.handle, title: p.title, text: policyText(p.body_html) }));
+  if (!cur) return [];
+  // Le texte montré est celui du site : écrit par le Studio avec la fiche de l'entreprise tant que le client n'a pas écrit le sien.
+  const siennes = (cur.spec as ThemeSpec).store.policies ?? [], vues = avecTextesDuProjet(projectId, cur.spec as ThemeSpec).store.policies ?? [];
+  return vues.map((p, i) => ({ handle: p.handle, title: p.title, text: policyText(p.body_html), duStudio: p.body_html !== siennes[i]?.body_html }));
 }
 
 export function updatePolicy(projectId: string, handle: string, title: string, text: string) {
@@ -26,6 +30,9 @@ export function updatePolicy(projectId: string, handle: string, title: string, t
   const policy = spec.store.policies.find((p) => p.handle === handle);
   if (!policy) throw new HttpError(404, L("Page légale introuvable.", "Legal page not found."));
   if (!text.trim()) throw new HttpError(400, L("Le texte ne peut pas être vide.", "The text can't be empty."));
+  // Rien n'a été changé au texte du Studio : il continue de suivre la fiche de l'entreprise.
+  const vu = sitePolicies(projectId).find((p) => p.handle === handle);
+  if (vu?.duStudio && vu.text === text && (title.trim() || policy.title) === policy.title) return cur.version;
   policy.title = title.trim() || policy.title;
   policy.body_html = policyHtml(text);
   return saveThemeVersion(projectId, spec, L(`Page légale « ${policy.title} » rédigée`, `Legal page “${policy.title}” written`), "user", undefined, cur.version.id);

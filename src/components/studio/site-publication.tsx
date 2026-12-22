@@ -29,7 +29,7 @@ type Overview = {
   /** L'assistante IA du site : les échanges du jour (réglage « suivi.assistante », allumée par défaut). */
   assistante?: { plafond: number; aujourdhui: { question: string; reponse: string; transmis: number; created_at: number }[] } | null;
   notifications: { smtp: boolean; recipients: { id: string; email: string; source: "account" | "manual"; status: "verified" | "pending" }[] };
-  policies: { handle: string; title: string; text: string }[];
+  policies: { handle: string; title: string; text: string; duStudio?: boolean }[];
   reasons?: string[];
 };
 
@@ -105,7 +105,8 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       if (done) toast("ok", done);
       await reload();
       return true;
-    } finally { setBusy(null); }
+    } catch { toast("bad", t("La connexion a été coupée. Vérifiez votre réseau, puis réessayez.", "The connection dropped. Check your network, then try again.")); return false; }
+    finally { setBusy(null); }
   }
 
   const studio = data?.addresses.find((a) => a.kind === "studio");
@@ -176,10 +177,9 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
     <Modal open={open} onClose={onClose} title={t("Publier votre site", "Publish your site")} wide>
       {!data ? loading : (
         <div className="grid max-h-[72dvh] gap-6 overflow-y-auto pr-1" data-site-publication>
-          <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn" data-prototype-notice>
-            {t("Votre site se publie pour l'instant sur une adresse d'essai. L'adresse publique définitive n'est pas encore ouverte.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
+          <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn" data-prototype-notice>
+            {data.configured ? t("Votre site se publie pour l'instant sur une adresse d'essai. L'adresse publique définitive n'est pas encore ouverte.", "Your site is published to a test address for now. The final public address isn't open yet.") : t("La mise en ligne depuis le Studio n'est pas encore ouverte. Vous pouvez déjà tout préparer ici, ou télécharger votre site avec le bouton « Exporter ».", "Going live from the Studio isn't open yet. You can prepare everything here, or download your site with the “Export” button.")}
           </p>
-          {!data.configured && <p className="text-sm text-warn">{t("L'hébergement des sites n'est pas configuré sur ce studio.", "Site hosting isn't configured on this studio.")}</p>}
 
           <section className="grid gap-2">
             <h3 className="font-semibold">{t("Votre site en ligne", "Your live site")}</h3>
@@ -215,13 +215,15 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
               <div className="rounded-xl border border-warn/40 p-3 text-sm" data-publish-reasons>
                 <p className="font-medium text-warn">{t("À corriger avant de publier :", "To fix before publishing:")}</p>
                 <ul className="mt-1 list-disc pl-5">{reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
-                <p className="mt-2 text-xs text-muted">{t("Les textes se corrigent dans l'éditeur du site ; les pages légales ci-dessous.", "Texts are fixed in the site editor; legal pages below.")}</p>
+                <p className="mt-2 text-xs text-muted">{t("Une coordonnée ou une mention légale se remplit dans la fiche de votre entreprise ; un autre texte, en cliquant dessus dans l'aperçu.", "A contact detail or legal notice is filled in your business details; any other text, by clicking it in the preview.")}</p>
+                <Button size="sm" variant="secondary" className="mt-2" onClick={() => window.dispatchEvent(new CustomEvent("studio:entreprise"))}>{t("Compléter votre fiche", "Complete your details")}</Button>
               </div>
             ) : <p className="text-sm text-ok" data-publish-ready>{t("Rien ne bloque la publication.", "Nothing blocks publishing.")}</p>)}
           </section>
 
           <section className="grid gap-2">
             <h3 className="font-semibold">{t("Pages légales", "Legal pages")}</h3>
+            <p className="text-sm text-muted">{t("Le Studio les écrit avec les informations de votre entreprise. Faites-les relire si votre activité a des règles particulières.", "The Studio writes them from your business details. Have them reviewed if your activity has specific rules.")} <button type="button" className="font-medium text-ink underline" onClick={() => window.dispatchEvent(new CustomEvent("studio:entreprise"))}>{t("Compléter votre fiche", "Complete your details")}</button></p>
             <ul className="grid gap-2">
               {data.policies.map((p) => (
                 <li key={p.handle} className="rounded-xl border border-line p-3 text-sm" data-policy={p.handle}>
@@ -233,8 +235,8 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
                     </form>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span>{p.title}{/\[(À|A) compléter|À compléter dans Shopify/.test(p.text) && <Badge tone="warn" className="ml-2">{t("À compléter", "To complete")}</Badge>}</span>
-                      <Button size="sm" variant="ghost" onClick={() => setPolicy(p)}>{t("Rédiger", "Write")}</Button>
+                      <span>{p.title}{/\[(À|A) compléter/.test(p.text) ? <Badge tone="warn" className="ml-2">{t("Il manque une information", "Something is missing")}</Badge> : p.duStudio ? <Badge tone="ok" className="ml-2">{t("Remplie avec votre fiche", "Filled from your details")}</Badge> : null}</span>
+                      <Button size="sm" variant="ghost" onClick={() => setPolicy(p)}>{t("Lire et modifier", "Read and edit")}</Button>
                     </div>
                   )}
                 </li>

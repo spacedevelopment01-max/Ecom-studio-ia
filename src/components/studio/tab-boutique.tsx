@@ -180,7 +180,7 @@ function Boutique() {
   // Panneau « Disposition » (en-tête et pied de page), flottant au-dessus de l'aperçu.
   const [layoutOpen, setLayoutOpen] = useState(false);
   // Panneau « Réglages » d'une section (édition manuelle, mêmes opérations que l'IA).
-  const [settingsFor, setSettingsFor] = useState<{ template: string; section: string } | null>(null);
+  const [settingsFor, setSettingsFor] = useState<{ template: string; section: string; block?: string; text?: string } | null>(null);
   const [layoutBusy, setLayoutBusy] = useState(false);
   const [initialDirection,setInitialDirection]=useState<string|null>(null);
   useEffect(() => {
@@ -199,7 +199,7 @@ function Boutique() {
     if (window.innerWidth < 640) setDevice("mobile");
   }, []);
   const [maj, setMaj] = useState(0);
-  useEffect(() => { const on = () => setMaj((n) => n + 1); addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, []);
+  useEffect(() => { const on = () => { setMaj((n) => n + 1); reload(); }; addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, []);
   const [page, setPage] = useState("/");
   const [pagesOpen, setPagesOpen] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -552,7 +552,7 @@ function Boutique() {
               </>
             )}
             {selection && (
-              <button onClick={() => { setLayoutOpen(false); setSettingsFor({ template: selection.template, section: selection.section }); setView("structure"); }} className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-ink px-3 py-1 text-xs text-paper" data-theme-modifier>
+              <button onClick={() => { setLayoutOpen(false); setSettingsFor({ template: selection.template, section: selection.section, block: selection.block, text: selection.kind === "Section" ? undefined : selection.text }); setView("structure"); }} className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-ink px-3 py-1 text-xs text-paper" data-theme-modifier>
                 <SlidersHorizontal className="size-3.5" /> {t("Modifier moi-même", "Edit it myself")}
               </button>
             )}
@@ -617,7 +617,7 @@ function Boutique() {
   );
 
   const Structure = settingsFor ? (
-    <SectionSettingsPanel key={`${settingsFor.template}:${settingsFor.section}`} version={theme.current?.versionId ?? ""} projectId={id} target={settingsFor} onClose={() => setSettingsFor(null)} onChanged={() => { reload(); reloadProject(); }} />
+    <SectionSettingsPanel key={`${settingsFor.template}:${settingsFor.section}:${settingsFor.block ?? ""}:${settingsFor.text ?? ""}`} version={theme.current?.versionId ?? ""} projectId={id} target={settingsFor} onClose={() => setSettingsFor(null)} onChanged={() => { reload(); reloadProject(); }} />
   ) : layoutOpen && layoutSections.length > 0 ? (
     <div className="h-full overflow-y-auto p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -653,7 +653,7 @@ function Boutique() {
                         <span className="line-clamp-2">{theme.library.find((l) => l.type === s.type)?.name ?? s.name}</span>
                         {s.locked && <Lock className="size-3 shrink-0 text-ok" aria-label={t("Validée", "Approved")} />}
                       </p>
-                      {s.disabled ? <p className="text-xs text-muted">{t("Masquée", "Hidden")}</p> : s.heading ? <p className="line-clamp-1 text-xs text-muted">{s.heading}</p> : null}
+                      {s.disabled ? <p className="text-xs text-muted">{t("Masquée", "Hidden")}</p> : s.heading ? <p className="line-clamp-1 text-xs text-muted">{s.heading.replace(/\[\/?[a-z]\]/g, " ")}</p> : null}
                     </button>
                     {/* Une seule action visible (afficher / masquer) ; les autres sont rangées dans le menu « … », loin d'un clic involontaire. */}
                     <button onClick={() => ops([{ op: "toggle_section", template: tp.template, section: s.id, disabled: !s.disabled }], `${s.name} ${s.disabled ? t("affichée", "shown") : t("masquée", "hidden")}`)} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={s.disabled ? t(`Afficher « ${s.name} »`, `Show “${s.name}”`) : t(`Masquer « ${s.name} »`, `Hide “${s.name}”`)} title={s.disabled ? t("Afficher", "Show") : t("Masquer", "Hide")}>{s.disabled ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
@@ -734,7 +734,7 @@ function Boutique() {
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-2.5 py-1 sm:gap-y-2 sm:p-2.5" data-preview-toolbar>
-        <div className="w-44 shrink-0">
+        <div className="w-36 shrink-0 sm:w-44">
           <Select value={pages.some((p) => p.path === page) ? page : "/"} onChange={(e) => setPage(e.target.value)} className="h-9 text-sm" aria-label={t("Page affichée", "Page shown")}>
             {pages.map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
           </Select>
@@ -742,14 +742,14 @@ function Boutique() {
         {ctInfo && <button onClick={() => setStoreView(false)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink bg-ink px-3 text-xs text-paper" data-show-custom-theme><Sparkles className="size-3.5" /> {t("Thème sur mesure", "Custom theme")}</button>}
         <button onClick={() => dispatchEvent(new CustomEvent("studio:entreprise"))} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs hover:border-ink" data-entreprise>{t("Votre entreprise", "Your business")}</button>
         {!cur.imported && <button onClick={() => setPagesOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs hover:border-ink" data-pages-manager><FileStack className="size-3.5" /> {t("Pages", "Pages")}</button>}
-        <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label={t("Appareil", "Device")}>
+        <div className="flex rounded-full border border-line bg-card p-0.5 max-sm:hidden" role="group" aria-label={t("Appareil", "Device")}>
           {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => {
             const I = DEVICES[d].icon;
             return <button key={d} onClick={() => setDevice(d)} className={cx("grid h-8 w-9 place-items-center rounded-full", device === d && "bg-ink text-paper")} aria-pressed={device === d} title={t(DEVICES[d].label, DEVICES[d].en)}><I className="size-4" /></button>;
           })}
         </div>
         <button onClick={() => setFull(!full)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs", full ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")} aria-pressed={full} title={full ? t("Quitter le plein écran (Échap)", "Exit full screen (Esc)") : t("Voir le thème en plein écran", "View the theme full screen")} data-preview-full>
-          {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />} {full ? t("Quitter", "Exit") : t("Plein écran", "Full screen")}
+          {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />} <span className={cx(!full && "max-sm:sr-only")}>{full ? t("Quitter", "Exit") : t("Plein écran", "Full screen")}</span>
         </button>
         {agentUi?<details className="relative" data-site-tools><summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs"><SlidersHorizontal className="size-3.5"/>{t("Outils du site", "Website tools")}</summary><div className="fixed inset-x-3 top-24 z-[45] flex max-h-[calc(100dvh-8rem)] flex-wrap gap-2 overflow-y-auto rounded-2xl border border-line bg-card p-3 shadow-soft xl:absolute xl:inset-x-auto xl:right-0 xl:top-full xl:mt-2 xl:w-[560px]">{SecondaryTools}<button type="button" className="min-h-9 rounded-full border border-line px-3 text-xs" onClick={event=>event.currentTarget.closest("details")?.removeAttribute("open")}>{t("Fermer les outils", "Close tools")}</button></div></details>:SecondaryTools}
         <div className={cx("ml-auto flex items-center gap-1.5", full && "hidden")}>
