@@ -64,9 +64,9 @@ describe("Les vidéos que j'ai regardées", () => {
     expect(s).not.toContain("message err");
   });
 
-  it("titres seulement : un avertissement clair, en rouge, avec la raison", () => {
+  it("titres seulement : un avertissement clair, sans alarme (rien n'est bloqué, 3.33), avec la raison", () => {
     const s = regardeesPage({ regardees: { videos: cinq("titre").slice(0, 5), repli: true, raison_repli: "YouTube refuse le téléchargement" } });
-    expect(s).toContain("message err");
+    expect(s).toContain('<p class="message"><b>Je n’ai pas pu regarder ces vidéos');
     expect(s).toContain("seulement lire leurs titres");
     expect(s).toContain("YouTube refuse le téléchargement");
     expect(s).toContain("titre seulement");
@@ -85,7 +85,7 @@ describe("Les vidéos que j'ai regardées", () => {
   });
 
   it("la salle de montage l'affiche pour chaque vidéo, et /api/etat le prépare", () => {
-    expect(PAGE).toContain("s += regardees(v);");
+    expect(PAGE).toContain("plus + faits(v) + regardees(v)");   // 3.33 : dans « Comment je l’ai faite », que chaque salle montre
     expect(SERVEUR).toMatch(/const r = regardees\(c, id, v\); if \(r\) v\.regardees = r;/);
   });
 });

@@ -504,7 +504,7 @@ describe("« Changer de voix » sur une vidéo déjà montée (2.93)", () => {
   });
   it("la carte montre « Changer de voix » avec les voix de la troupe à écouter", () => {
     expect(H8).toContain("data-a=\"changerVoix\" data-id=\"${h(v.id)}\" ${occupe ? 'disabled' : ''}>${modalRelie() ? 'Refaire sur mon ordinateur' : 'Refaire avec cette voix'}</button>");
-    expect(H8.split("blocMusique(v) + blocChangerVoix(v)").length - 1 + H8.split("${blocMusique(v)}${blocChangerVoix(v)}").length - 1).toBe(3);
+    expect(H8).toContain("blocMusique(v) + blocChangerVoix(v)");   // 3.33 : dans « Retoucher cette vidéo », rejoué dans clap-333-refonte
     expect(H8).toContain("poster('/api/changer-voix', {video: id, voix: vx.id, modal: !!(modal && vx.gratuite && modalRelie())})");
     expect(S8).toContain("routes['POST /api/changer-voix']");
   });

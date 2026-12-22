@@ -108,8 +108,8 @@ describe("3.05 : toutes les voix de la chaîne, pour chaque vidéo", () => {
 describe("3.05 : la salle de montage", () => {
   it("avant la voix (gratuite ou payante) et sur une vidéo montée, le même bloc de voix, avec les voix à écouter", () => {
     const sv = H.slice(H.indexOf("function salleVoix("), H.indexOf("function blocControle("));
-    expect(sv).toContain("g += blocVoixVideo(v, false);");
-    expect(sv).toContain("s += accroches(v, true) + storyboard(v) + faits(v) + blocVoixVideo(v, false);");
+    expect(sv).toContain("g += accroches(v, true) + storyboard(v) + blocVoixVideo(v, false) + commentFaite(");
+    expect(sv).toContain("s += accroches(v, true) + storyboard(v) + blocVoixVideo(v, false) + commentFaite(");   // 3.33 : les faits se déplient
     expect(sv).toContain("Je calcule son prix…");
     expect(sv).not.toContain("const T = E.troupe || [];");
     expect(H).toContain("\treturn blocVoixVideo(v, true);");

@@ -202,7 +202,8 @@ print(J.meilleure_version(d)['n'])`);
   it("la page montre le bloc « Le début », ses montages gardés et deux boutons gratuits qui ne touchent jamais à la voix", () => {
     const page = lire("app/page.html"), srv = lire("app/serveur.mjs"), regles = lire("CLAUDE.md");
     expect(page).toMatch(/function blocDebut\(v\)/);
-    expect((page.match(/blocDebut\(v\)/g) || []).length).toBeGreaterThanOrEqual(4);
+    expect(page).toMatch(/blocDebut\(v\) \+ blocPhrase\(v\) \+ blocMusique\(v\) \+ blocChangerVoix\(v\)/);   // 3.33 : dans « Retoucher cette vidéo »
+    expect((page.match(/retouches\(v, /g) || []).length).toBeGreaterThanOrEqual(4);   // publier, à revoir, en tournage
     expect(page).toMatch(/data-a="restaurerDebut"/);
     expect(page).toMatch(/data-mode="image"/);
     expect(page).toMatch(/data-mode="comparer"/);

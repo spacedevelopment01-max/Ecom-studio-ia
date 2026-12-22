@@ -30,7 +30,7 @@ describe("Clap 3.14 : SMS et mini-série élargis", () => {
 describe("Clap 3.14 : ce que le propriétaire a vu sur son écran", () => {
 	const P = fs.readFileSync(path.join(KIT, "app/page.html"), "utf8");
 	it("les idées les plus récentes d'abord (« Ce qui fait parler cette semaine » n'est plus caché), et toutes visibles d'un clic", () => {
-		expect(P).toMatch(/d\.statut !== 'erreur'\) && \(!G\.idees_cat \|\| i\.categorie === G\.idees_cat\)\)\.reverse\(\);/);
+    expect(P).toContain("const I = libres.filter((i) => !G.idees_cat || i.categorie === G.idees_cat).reverse();");   // 3.33 : rejoué dans clap-333-refonte
 		expect(P).toContain("I.slice(0, VUES)");
 		expect(P).toContain("toutesIdees: () => { G.idees_tout = !G.idees_tout; afficher(true); },");
 		expect(P).toMatch(/Voir les \$\{I\.length - 8\} autres idées/);
