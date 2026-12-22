@@ -5,6 +5,7 @@
  * approbation et exports (MP4, sous-titres SRT/VTT, document JSON).
  * Il n'y a PAS encore de timeline interactive (montage plan par plan à la souris) : voir reports/v1-to-v2-migration.md.
  */
+import { useALEcran } from "./a-l-ecran";
 import { AiWait } from "../wait-time";
 import { useState } from "react";
 import { Check, Download, Film, History, Play, Wand2 } from "lucide-react";
@@ -145,6 +146,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
   const t = useT();
   const toast = useToast();
   const base = `/api/projects/${id}/videos/v2/${encodeURIComponent(docKey)}`;
+  useALEcran("video", docKey);
   const { data, reload } = useApi<DocView>(base);
   const [instruction, setInstruction] = useState("");
   const [busy, setBusy] = useState<string | null>(null);

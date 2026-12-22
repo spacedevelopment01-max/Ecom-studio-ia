@@ -1,4 +1,5 @@
 "use client";
+import { useALEcran } from "./a-l-ecran";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TimeInfo } from "../wait-time";
 import type { ThemeRecommendationContract } from "@/lib/theme/theme-recommendation";
@@ -204,6 +205,7 @@ function Boutique() {
   const [maj, setMaj] = useState(0);
   useEffect(() => { const on = () => { setMaj((n) => n + 1); reload(); }; addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, []);
   const [page, setPage] = useState("/");
+  useALEcran("page", page);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const pickingRef = useRef(false);

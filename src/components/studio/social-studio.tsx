@@ -1,4 +1,5 @@
 "use client";
+import { useALEcran } from "./a-l-ecran";
 import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from "./communication-angle";
 import { CopyFailureHistory } from "./copy-correction";
 /**
@@ -591,6 +592,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
   const relie = estRelie(data.accounts);
   const base = `/api/projects/${id}/social/v2/posts/${postId}`;
   const { data: v, reload, error } = useApi<VuePost>(base);
+  useALEcran("publication", postId);
   const tz = v?.post.timezone || data.timezone || "Europe/Paris";
   const [f, setF] = useState<Saisie | null>(null);
   const [picker, setPicker] = useState(false);

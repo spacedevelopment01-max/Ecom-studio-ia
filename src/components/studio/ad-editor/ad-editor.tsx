@@ -9,6 +9,7 @@
  * tactile dédiée — canevas plein écran, barre d'outils en bas, panneaux en tiroirs, poignées agrandies, double-tap
  * pour modifier un texte au clavier.
  */
+import { useALEcran } from "../a-l-ecran";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
@@ -60,6 +61,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
   const toast = useToast();
   const cost = useCostConfirm();
   const { data: project } = useProject();
+  useALEcran("publicite", initialKey);
   const mobile = useIsMobile();
   const catalog = useFontCatalog();
   const [docKey, setDocKey] = useState(initialKey);

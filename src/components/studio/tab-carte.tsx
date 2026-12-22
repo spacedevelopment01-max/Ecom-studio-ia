@@ -4,6 +4,7 @@
  * tout seuls par le site. Les 14 allergènes se cochent plat par plat : sans réponse, un plat ne se publie pas. Ce sont
  * ceux que déclare le restaurateur ; le Studio n'en déduit et n'en vérifie aucun.
  */
+import { useALEcran } from "./a-l-ecran";
 import { useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Check, Pencil, Plus, Save, Send, Star } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
@@ -142,6 +143,7 @@ function ItemModal({ item, categories, onClose, onSave }: { item: Partial<Item> 
   const [al, setAl] = useState(() => lireAllergenes(item.allergens ?? ""));
   const [picker, setPicker] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const live = item.status === "published";
+  useALEcran("plat", item.id, item.name);
   const texte = ecrireAllergenes(al), repondu = allergenesRemplis(texte);
   const cocher = (cle: Allergene) => setAl((a) => ({ ...a, aucun: false, coches: a.coches.includes(cle) ? a.coches.filter((x) => x !== cle) : [...a.coches, cle] }));
   const save = async (publish: boolean) => {

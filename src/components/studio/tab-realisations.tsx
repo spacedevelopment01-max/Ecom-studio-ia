@@ -5,6 +5,7 @@
  * « avant » facultative. L'accueil, la page « Réalisations » (filtrable par catégorie) et la fiche de chaque projet les
  * affichent toutes seules, sans toucher au thème.
  */
+import { useALEcran } from "./a-l-ecran";
 import { useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
@@ -108,6 +109,7 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
   const [picker, setPicker] = useState<"photos" | "before" | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const live = real.status === "published";
+  useALEcran("realisation", real.id, real.title);
   const save = async (publish: boolean) => {
     if (!f.title.trim()) return setError(t("Donnez un titre à cette réalisation.", "Give this project a title."));
     if (publish && !f.photos.length) return setError(t("Pour la publier, ajoutez au moins une photo.", "To publish it, add at least one photo."));

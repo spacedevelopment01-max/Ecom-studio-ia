@@ -114,11 +114,11 @@ describe("Économies des publications et des publicités", async () => {
     const R = () => import("@/lib/syna-agent/rendez-vous");
     afterEach(async () => { delete (await R()).pointDuMoisDeps.ecrire; });
 
-    it("« Ta journée est prête » : sans calendrier, le dit ; jamais d'appel à l'IA", async () => {
+    it("« Ta journée est prête » : rien de prévu, elle le dit ; jamais d'appel à l'IA", async () => {
       const { p } = await setup();
       const j = await fr(async () => (await R()).journeePrete(p));
       expect(j).toMatchObject({ vide: true, aPublier: [] });
-      expect(j.message).toMatch(/pas encore prêt/);
+      expect(j.message).toMatch(/Rien à publier aujourd'hui/);
       expect((await import("node:fs")).readFileSync("src/lib/syna-agent/rendez-vous.ts", "utf8").split("/* ---------- Le point du mois")[0]).not.toMatch(/llm/);
     });
 

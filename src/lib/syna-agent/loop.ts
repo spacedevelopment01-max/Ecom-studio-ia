@@ -36,6 +36,7 @@ import { activeSiteScope, committedSiteMicro, SITE_CAP_MICRO, SiteCapReached } f
 import { PlafondDeLEssaiAtteint } from "../ai/plafond-essai";
 import { requirePlan } from "../plan-gates";
 import { L, uiLang } from "../i18n-server";
+import { direLEcran, type Ecran } from "./a-l-ecran";
 import { nomMontre } from "../nom-de-fichier";
 import { getJsonSetting } from "../settings";
 import { allTools, getTool, isSensitive, toolCatalog, toolEntry, toolVisible, type ToolScope } from "./registry";
@@ -162,10 +163,12 @@ export function toolContext(user: User, r: SynaRun): ToolContext {
 }
 
 /** Message du client : enregistré dans le fil, puis une exécution reprenable est mise en file. */
-export function submitMessage(user: User, cid: string, input: { requestId: string; text: string; ideaId?: string; discussion?: boolean; mission?:boolean; attachmentIds?: string[] }) {
+export function submitMessage(user: User, cid: string, input: { requestId: string; text: string; ideaId?: string; discussion?: boolean; mission?:boolean; attachmentIds?: string[]; ecran?: Ecran }) {
   const c = conversationOf(cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   if (c.project_id) requirePlan(user, c.project_id);
+  // Ce qu'il a sous les yeux, relu dans son projet : « change celle-ci » sait de laquelle il parle.
+  const ecran = direLEcran(c.project_id, input.ecran), vu = ecran ? { ecran } : {};
   // Vérification et création de la demande d'un seul tenant : deux onglets ne lancent jamais deux demandes à la fois.
   const created = tx(() => {
     const prior = runByRequest(cid, input.requestId);
@@ -179,7 +182,7 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
     // Elle travaille : ce qu'il ajoute rejoint la même demande, et elle le lit à son prochain pas, sans rien perdre ni refaire.
     if (current && (current.status === "running" || current.status === "queued") && cerveauNatif() && !input.mission) {
       if (!one("SELECT 1 FROM syna_messages WHERE conversation_id=? AND role='user' AND json_extract(content_json,'$.requestId')=?", cid, input.requestId))
-        addMessage(cid, "user", { text: input.text, attachments: (input.attachmentIds ?? []).filter((aid) => attachmentsOf(cid).some((a) => a.id === aid)), requestId: input.requestId, enRoute: true }, current.id);
+        addMessage(cid, "user", { text: input.text, attachments: (input.attachmentIds ?? []).filter((aid) => attachmentsOf(cid).some((a) => a.id === aid)), requestId: input.requestId, enRoute: true, ...vu }, current.id);
       return { run: current, fresh: false };
     }
     if (current && !background && current.status !== "waiting_confirmation") throw new HttpError(409, L("SINA travaille encore sur ta demande précédente. Attends sa réponse ou arrête-la.", "SINA is still working on your previous request. Wait or stop it."), "syna_busy");
@@ -191,7 +194,7 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
       WHERE id=? AND project_id IS NULL AND json_extract(state_json,'$.siteFirstDraft')=1
         AND json_extract(state_json,'$.parcours') IS NULL`, JSON.stringify(journeyOf(cid)), cid);
     const run = createRun({ conversationId: cid, userId: user.id, projectId: c.project_id, requestId: input.requestId });
-    addMessage(cid, "user", { text: input.text, attachments, ...(input.discussion ? { discussion: true } : {}), ...(input.mission ? (cerveauNatif() ? { confiee: true } : { mission: true }) : {}) }, run.id);
+    addMessage(cid, "user", { text: input.text, attachments, ...vu, ...(input.discussion ? { discussion: true } : {}), ...(input.mission ? (cerveauNatif() ? { confiee: true } : { mission: true }) : {}) }, run.id);
     if (!c.project_id && input.ideaId) clearIdea(user.id, input.ideaId);
     return { run, fresh: true };
   });

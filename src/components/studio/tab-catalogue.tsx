@@ -5,6 +5,7 @@
  * les boutiques connectées (Shopify, WooCommerce, PrestaShop) : envoi, mise à jour sans doublon, import des produits
  * existants. Règles et contrôles côté serveur (src/lib/products/).
  */
+import { useALEcran } from "./a-l-ecran";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Archive, Boxes, Download, FileSpreadsheet, ImagePlus, Plug, Plus, RefreshCw, Tags, Trash2, Upload } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
@@ -327,6 +328,7 @@ const SECURITE = { fabricant: "", adresse: "", courriel: "", responsableUE: "", 
 const keyOf = (o: string[]) => o.map((x) => x.toLowerCase()).join("\u0000");
 
 function ProductEditor({ product, autres, templates, onClose, onSaved }: { product: Product | null; autres: number; templates: string[]; onClose: () => void; onSaved: (avant: Product | null, apres: Data) => Promise<void> }) {
+  useALEcran("produit", product?.id);
   const { id } = useProject();
   const t = useT();
   const [d, setD] = useState<Data>({ ...VIDE, ...product?.data });

@@ -4,6 +4,7 @@
  * l'ordre, pensé d'abord pour le téléphone : l'image et le texte sous les yeux, un bouton qui copie le texte et passe l'image à
  * l'application du réseau, puis « C'est publié ». Sur ordinateur, les mêmes gestes : enregistrer, copier, ouvrir le réseau.
  */
+import { useALEcran } from "./a-l-ecran";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ClipboardCopy, Download, ExternalLink, PartyPopper, Pencil, Share2, TriangleAlert } from "lucide-react";
 import { api, Button, cx, Input, Modal, Spinner, useApi, useToast } from "../ui";
@@ -27,6 +28,7 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
   const toast = useToast();
   const base = `/api/projects/${id}/social/v2/posts/${postId}`;
   const { data, reload, error } = useApi<{ post: PostV }>(base);
+  useALEcran("publication", postId);
   const p = data?.post;
   const [fichiers, setFichiers] = useState<File[] | null>(null);
   const [fait, setFait] = useState<{ copie?: boolean; image?: boolean; ouvert?: boolean }>({});

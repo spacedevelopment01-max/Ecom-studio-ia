@@ -105,7 +105,9 @@ export const MISSION = "<studio>Il te confie une mission : mène-la jusqu'au bou
 
 function texteDuClient(c: Record<string, any>): string {
   const jointes = Array.isArray(c.attachments) && c.attachments.length ? `\n<studio>Il joint : ${c.attachments.map((a: unknown) => `pièce ${a}`).join(", ")}.</studio>` : "";
-  return `${sansBalises(String(c.text ?? ""))}${jointes}${c.discussion ? `\n${DISCUSSION}` : ""}${c.mission || c.confiee ? `\n${MISSION}` : ""}`;
+  // Où il est quand il écrit : « celle-ci », « ça », « ici » parlent d'abord de ce qu'il a ouvert.
+  const ecran = typeof c.ecran === "string" && c.ecran ? `\n<studio>À l'écran quand il t'écrit : ${sansBalises(c.ecran)}.${/ \(\S+\) (?:ouvert|qu'il)/.test(c.ecran) ? " « Celle-ci », « ça », « ici » parlent d'abord de cela." : ""}</studio>` : "";
+  return `${sansBalises(String(c.text ?? ""))}${jointes}${ecran}${c.discussion ? `\n${DISCUSSION}` : ""}${c.mission || c.confiee ? `\n${MISSION}` : ""}`;
 }
 
 const CHANGEMENTS_MAX = 12;

@@ -1,5 +1,6 @@
 "use client";
 /** Visionneuse d'un média : aperçu, informations, versions, usages, actions. */
+import { useALEcran } from "./a-l-ecran";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -76,6 +77,7 @@ export function AssetViewer({
   const [swap, setSwap] = useState<string | null>(null);
   useEffect(() => setSwap(null), [asset?.id]);
   const viewId = swap ?? asset?.id ?? null;
+  useALEcran("fichier", viewId);
   const { data, reload: reloadInfo } = useApi<Info>(
     viewId ? `/api/files/${viewId}?info=1` : null,
   );

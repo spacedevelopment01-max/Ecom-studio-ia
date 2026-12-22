@@ -4,7 +4,7 @@
  * dans tous les modules, accords pour les actions sensibles et hors budget, changements vérifiés par module.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Check, Download } from "lucide-react";
 import { api, Button, cx, Textarea, useApi } from "../ui";
 import { ThemeDemoViewer } from "./theme-demo-viewer";
@@ -26,13 +26,15 @@ import { DocumentPretCarte } from "./document-pret";
 import type { DocumentVu } from "@/lib/gestion/brouillon";
 import type { MessagePret } from "@/lib/suivi/messages";
 import { useOptionalProject } from "./project-context";
-import { EtoileDeSina, SinaAccueil, SinaEnDirect, SinaEtapes, SinaSaisie } from "./sina-conversation";
+import { EtoileDeSina, SinaAccueil, SinaEnDirect, SinaEtapes, SinaIci, SinaSaisie } from "./sina-conversation";
+import { ideesPourLOnglet } from "@/lib/syna-agent/idees-par-onglet";
 import { RichText } from "./sina-texte";
 import { useCommandeDAffichage, type SynaCommandFeedback } from "./syna-command";
 import { useAgentPanel } from "./agent-ui-context";
 import { stepLabel } from "./journey-labels";
 import { PHRASE_PLANCHE_INCOMPLETE, plancheDuBouton } from "@/lib/syna-agent/choix-planche";
 import { pourSinaSeule } from "@/lib/syna-agent/phrase-d-outil";
+import { aLEcran } from "./a-l-ecran";
 import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCarte } from "@/lib/syna-agent/choix-esquisses";
 
 type Msg = { id: string; seq: number; role: "user" | "assistant" | "tool" | "event"; runId: string | null; content: any; createdAt: number };
@@ -599,7 +601,10 @@ const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.do
 
 export function SynaThread({ projectId, compact = false, subscriptionKey }: { projectId: string | null; compact?: boolean; subscriptionKey?: string }) {
   const t = useT(), router = useRouter(), project = useOptionalProject();
+
   const { lang } = useLang();
+  // Elle suit l'onglet où il est : ce qu'il peut lui demander n'est pas la même chose devant un devis et devant une publicité.
+  const onglet = usePathname()?.split("/")[3] ?? null, idees = ideesPourLOnglet(onglet, project?.data?.business, lang);
   const fmt = (n: number | null | undefined) => n == null ? "—" : formatPct(n, lang);
   const [v, setV] = useState<View | null>(null);
   const [delegate, setDelegate] = useState(false);
@@ -729,7 +734,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     try {
       const startMission = !message && delegate && !discussion && !background && !v.run?.pending && !v.mission?.resumable;
       const next = await api<View>(`/api/syna/${v.conversationId}`, {
-        body: { requestId: crypto.randomUUID(), text: body, discussion, ...(!message && idea && !projectId ? { ideaId: idea.id } : {}), ...(startMission ? {mission:true} : {}), attachmentIds: message ? [] : files.map((f) => f.id) }
+        body: { requestId: crypto.randomUUID(), text: body, discussion, ...(!message && idea && !projectId ? { ideaId: idea.id } : {}), ...(startMission ? {mission:true} : {}), attachmentIds: message ? [] : files.map((f) => f.id), ecran: aLEcran() }
       });
       setV(next); setDelegate(false); if (!message) { setIdea(undefined); setText(""); setFiles([]); if (proposed) offer(null); }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
@@ -791,7 +796,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   if (!v) return <div className="p-4 text-sm text-muted">{error || t("Ouverture du fil SINA…", "Opening SINA thread…")}</div>;
   const pending = v.run?.status === "waiting_confirmation" ? v.run.pending : null;
   // Une question à laquelle il a répondu ne garde pas ses boutons ; ce qui n'a pas marché ne s'affiche que si SINA ne l'a pas dit.
-  const dernierMot = items.findLastIndex((x) => x.kind === "user"), aParle = new Map<string, number>();
+  const derniere = items.at(-1), dernierMot = items.findLastIndex((x) => x.kind === "user"), aParle = new Map<string, number>();
   for (const m of v.messages) if (m.role === "assistant" && m.runId && `${m.content?.message ?? ""}${m.content?.question?.text ?? ""}`.trim()) aParle.set(m.runId, m.seq);
   const resumeOn = !discussion && v.mission?.resumable ? v.messages.findLast(m => m.role==="assistant" && m.runId===v.mission?.id)?.id : null;
 
@@ -810,7 +815,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       {v.journey && (v.natif ? <SinaEtapes journey={v.journey} /> : <JourneyBar journey={v.journey} compact={compact} />)}
 
       <div className={cx("min-h-0 flex-1 overflow-y-auto", compact ? "px-3 py-3" : "px-5 py-6 sm:px-7", v.natif && compact && "px-4")} aria-live="polite" data-sina-fil><div className={cx(v.natif ? (compact ? "space-y-5" : "mx-auto max-w-2xl space-y-7") : compact ? "space-y-3" : "mx-auto max-w-3xl space-y-4")}>
-        {!items.length && v.natif && <SinaAccueil projet={!!projectId && !v.journey?.steps.some((s) => s.n === 1 && s.status !== "done" && s.status !== "skipped")} compact={compact} disabled={busy || working} onSend={(m) => send(m)} />}
+        {!items.length && v.natif && <SinaAccueil projet={!!projectId && !v.journey?.steps.some((s) => s.n === 1 && s.status !== "done" && s.status !== "skipped")} idees={idees} compact={compact} disabled={busy || working} onSend={(m) => send(m)} />}
         {!items.length && !v.natif && <p className="text-muted">{t("Décris ton objectif, joins une photo, une vidéo ou un document : SINA choisit les outils du Studio, les enchaîne et te montre ce qui a changé.", "Describe your goal or attach a photo, video or document.")}</p>}
         {items.map((it, rang) => it.kind === "user"
           ? <div key={it.m.id} className={cx("w-fit max-w-[85%] rounded-2xl bg-ink text-paper", compact ? "ml-auto px-3 py-2" : "ml-auto px-4 py-2.5")} data-syna-user>
@@ -902,6 +907,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           {affichage.undo && <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => { affichage.undo!(); setAffichage(null); }}>{t("Annuler", "Undo")}</button>}
           {affichage.options?.map((o) => <button key={o.command} type="button" className="rounded-full border border-line bg-card px-3 py-1 text-ink transition hover:border-ink" onClick={() => setAffichage(commande(o.command))}>{o.label}</button>)}
         </div>}
+        {v.natif && !!projectId && !!items.length && !!onglet && onglet !== "pilote" && !working && !pending && !text.trim() && !files.length && !(derniere?.kind === "assistant" && derniere.m.content.question?.choices?.length) && <SinaIci idees={idees} disabled={busy} onSend={(m) => send(m)} />}
         {v.natif && <SinaSaisie value={text} onChange={setText} onSend={() => (v.mission?.resumable && text.trim() ? missionAction("resume") : send())} onStop={stop} onFiles={attach} onRemove={(id) => setFiles((x) => x.filter((y) => y.id !== id))} files={files} busy={busy} working={working} compact={compact} />}
         {!v.natif && <>
         {!!files.length && <div className="mb-2 flex flex-wrap gap-1">{files.map((f) => <span key={f.id} className="rounded-full border border-line px-2 py-0.5 text-xs">{f.kind === "video" ? "🎬" : f.kind === "image" ? "🖼" : "📄"} {f.name} <button type="button" aria-label={t("Retirer", "Remove")} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>×</button></span>)}</div>}

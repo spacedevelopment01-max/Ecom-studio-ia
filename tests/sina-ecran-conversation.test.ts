@@ -133,7 +133,7 @@ describe("SINA — l'écran de la conversation", async () => {
   });
 
   it("le premier écran parle au client, sans vocabulaire du Studio", () => {
-    const x = renderToStaticMarkup(h(SinaAccueil, { projet: false, compact: false, disabled: false, onSend: () => undefined }));
+    const x = renderToStaticMarkup(h(SinaAccueil, { projet: false, idees: [], compact: false, disabled: false, onSend: () => undefined }));
     expect(x).toContain("Raconte-moi ton projet, même en vrac.");
     expect(x).not.toMatch(/budget|outil|module|mission/i);
   });

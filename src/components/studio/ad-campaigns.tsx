@@ -1,4 +1,5 @@
 "use client";
+import { useALEcran } from "./a-l-ecran";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { manquesDuPack, REGIES, regiesDe, tableauCsv, type CampagnePack } from "@/lib/campaigns/regies";
 import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-angle";
@@ -93,6 +94,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
     }
   };
   const [edit, setEditBrut] = useState<Campaign | null>(null);
+  useALEcran("campagne", edit?.id);
   // Ce qui n'est pas enregistré ne se perd jamais sans prévenir.
   const [modifie, setModifie] = useState(false);
   const [saving, setSaving] = useState(false);

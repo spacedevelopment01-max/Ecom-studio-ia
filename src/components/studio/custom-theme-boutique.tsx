@@ -7,6 +7,7 @@
  * (ajouter, déplacer, cacher, copier, retirer), les pages, le menu, ses versions, et la mise en ligne. Tout est gratuit et
  * s'annule ; seule une demande à SINA passe par la conversation.
  */
+import { useALEcran } from "./a-l-ecran";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Building2, Crosshair, ExternalLink, FileText, Layers, Menu as MenuIcon, Monitor, Redo2, Rocket, Smartphone, Store, Tablet, Undo2, History, X } from "lucide-react";
 import { api, Badge, Button, cx, Select, useApi, useToast } from "../ui";
@@ -35,6 +36,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
   const cadre = useRef<HTMLIFrameElement>(null), boite = useRef<HTMLDivElement>(null), zone = useRef<HTMLDivElement>(null), defile = useRef(0), aRevoir = useRef<string | null>(null);
   // Lot 4 : le clic désigne tout de suite (« le client clique sur n'importe quel élément ») ; « Naviguer » rend les liens.
   const [page, setPage] = useState<string | null>(null), [appareil, setAppareil] = useState<Appareil>("ordinateur"), [picking, setPicking] = useState(true);
+  useALEcran("page", page ?? "accueil");
   const [designe, setDesigne] = useState<Designe | null>(null), [sent, setSent] = useState(""), [occupe, setOccupe] = useState<string | null>(null);
   const [volet, setVolet] = useState<"sections" | null>(null), [fenetre, setFenetre] = useState<"pages" | "menu" | "versions" | "ligne" | null>(null);
   const [ajout, setAjout] = useState<{ apres: string | null } | null>(null), [choisie, setChoisie] = useState<string | null>(null);

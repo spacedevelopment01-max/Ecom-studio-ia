@@ -66,13 +66,17 @@ describe("SINA — étape 0 : questions de départ, existant, refonte", async ()
     expect(J.journeyContext(j)).toMatch(/Sujets de la fiche pas encore abordés [^:]*: offer — /);
   });
 
-  it("une étape pas encore construite est annoncée, sans outil payant", () => {
+  it("une étape que le propriétaire a fermée est annoncée, sans outil payant", async () => {
+    const { setSetting } = await import("@/lib/settings");
+    setSetting("sina.etapes_ouvertes", "[]");
     const j = J.emptyJourney();
     for (let n = 0; n <= 8; n++) J.setStep(j, n, "done");
     J.setStep(j, 9, "doing");
     expect(J.currentStep(j)).toBe(9);
     expect(J.READY_STEPS).not.toContain(9);
-    expect(J.journeyContext(j)).toMatch(/n'est pas encore disponible .*AUCUN outil payant/);
+    try { expect(J.journeyContext(j)).toMatch(/n'est pas encore disponible .*AUCUN outil payant/); } finally { setSetting("sina.etapes_ouvertes", null); }
+    // Sans réglage, les étapes d'après le site sont ouvertes (22 décembre 2026).
+    expect(J.journeyContext(j)).not.toMatch(/n'est pas encore disponible/);
   });
 
   it("coût de SINA : le catalogue des outils (fixe) est mis en cache AVANT le contexte qui change à chaque pas", async () => {
@@ -318,7 +322,7 @@ describe("SINA — étape 0 : questions de départ, existant, refonte", async ()
     expect(view.journey.steps).toHaveLength(guided ? 5 : 9);
     expect(view.journey.steps[0]).toMatchObject({ n: 1, fr: "Faire connaissance", status: "doing", ready: true });
     if (guided) expect(view.journey.steps[4]).toMatchObject({ n: 5, fr: "Le site", status: "todo" });
-    else expect(view.journey.steps[6]).toMatchObject({ n: 7, fr: "La communication", status: "todo", ready: false });
+    else expect(view.journey.steps[6]).toMatchObject({ n: 7, fr: "La communication", status: "todo", ready: true });
     run("SELECT 1");
   });
   it("essai réel du 14 novembre 2026, SINA seule : une question posée attend sa réponse, nom provisoire neutre, pas de nom d'entreprise demandé, nombre exact d'identités", async () => {

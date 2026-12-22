@@ -6,6 +6,7 @@
  * biens similaires du site la lisent toute seule. Les contrôles (photos du projet, champs requis pour publier, états
  * vendu / loué) sont faits par le serveur (src/lib/biens.ts) ; ici, on affiche ses messages tels quels.
  */
+import { useALEcran } from "./a-l-ecran";
 import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 import { Archive, ArrowDown, ArrowUp, Eye, ImagePlus, KeyRound, Map as MapIcon, Plus, Save, Send, Trash2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
@@ -197,6 +198,7 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
   const set = <K extends keyof Data>(k: K, v: Data[K]) => setD((x) => ({ ...x, [k]: v }));
   const setM: SetM = (k, v) => setD((x) => ({ ...x, mentions: { ...x.mentions, [k]: { ...x.mentions[k], ...v } } }));
   const live = ["published", "sold", "rented"].includes(bien.status);
+  useALEcran("bien", bien.ref, d.headline || d.title);
   const save = async (publish?: boolean) => {
     setBusy(true); setError(null);
     try {

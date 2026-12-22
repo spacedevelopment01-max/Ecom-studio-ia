@@ -1,4 +1,5 @@
 "use client";
+import { useALEcran } from "./a-l-ecran";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Calculator, Inbox, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
@@ -40,6 +41,8 @@ function GestionProjet({ id }: { id: string }) {
   const [vues, ouvrir] = useState<string[]>([]);
   const visites = vues.includes(onglet) ? vues : [...vues, onglet];
   const [selection, selectionner] = useState("");
+  const montre = g?.documents.find((x) => x.id === selection)?.valeur;
+  useALEcran("document", montre ? selection : null, montre && `${montre.type} ${montre.numero || t("en brouillon", "draft")}, ${montre.client.nom}`);
   const [edition, modifier] = useState<Fiche<Brouillon> | null>(null);
   const [erreur, alerte] = useState("");
   const marges = { id: "marges", nom: t("Marges", "Margins"), icone: Calculator };

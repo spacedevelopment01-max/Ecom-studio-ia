@@ -155,7 +155,7 @@ describe("Mission vidéo : refus explicites et acquis conservés (fournisseurs s
     edited.clips[0].label = "Titre conservé par le client";
     saveVideoVersion(p.id, first.docKey, edited);
     vi.mocked(deps.keyframe).mockClear();
-    await expect(runThreeScenes(null, p.id, req, deps)).rejects.toThrow(/conservée|preserved/);
+    await expect(runThreeScenes(null, p.id, req, deps)).rejects.toThrow(/version modifiée est gardée|edited version is kept/);
     expect(deps.keyframe).not.toHaveBeenCalled();
     expect(latestVideo(p.id, first.docKey)!.doc).toEqual(edited);
   });

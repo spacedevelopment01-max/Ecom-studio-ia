@@ -5,6 +5,7 @@
  * publication dans Shopify ou export (HTML à coller, fichier d'import WordPress).
  * Sans forfait ou avec Créer : présentation et « Inclus dans les forfaits Développer et Dominer ».
  */
+import { useALEcran } from "./a-l-ecran";
 import { AiWait } from "../wait-time";
 import {useSearchParams} from "next/navigation";
 import { startPolling } from "@/lib/poll";
@@ -366,6 +367,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   const t = useT();
   const toast = useToast();
   const [a, setA] = useState(article);
+  useALEcran("article", article.id);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [tags, setTags] = useState(article.tags.join(", "));
   const [saving, setSaving] = useState(false);

@@ -237,9 +237,9 @@ describe("1. les petites versions du logo en haute définition (sans le compact 
     expect(d.images).toBe(3);
     expect(d.relectures).toBe(1);
     expect(d.maxMicro).toBe(2 * d.repriseMicro);
-    // Un tour : trois images mesurées à 0,0603 €, plus une relecture de 18 000 jetons lus (4 $ le million) et 3 000 écrits
+    // Un tour : trois images mesurées à 0,0603 € (au change d'avant, 0,86 ; 0,0652 € au change en vigueur), plus une relecture de 18 000 jetons lus (4 $ le million) et 3 000 écrits
     // (20 $), au change du 14 décembre 2026 : 0,132 $ × 0,929887 = 122 746 µ€ (113 521 µ€ au change d'avant, 0,86).
-    const tour = 3 * 60_300 + 122_746;
+    const tour = 3 * 65_200 + 122_746;
     expect(d.siToutEstRefaitMicro).toBe(2 * tour);
     // Depuis le 30 novembre 2026, le probable compte la reprise à sa part mesurée (une version sur trois : Havane).
     const { TAUX_DES_REPRISES } = await import("@/lib/syna-agent/reprises-comptees");

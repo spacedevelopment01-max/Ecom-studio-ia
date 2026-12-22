@@ -149,10 +149,11 @@ describe("à chaque étape, seulement les notices des outils de l'étape", async
   const scope = { inJourney: true, legacyMockups: false, routed: true } as never;
   const moments = [{}, { services: true }, { site: true }, { site: true, choisi: true }];
 
-  it("moins de 20 notices complètes à chaque étape et à chaque moment de l'étape (outils de toujours compris)", () => {
+  // Les étapes d'après le site, ouvertes depuis le 22 décembre 2026, ont quelques outils de plus (publications, calendrier, publicités).
+  it("moins de 20 notices complètes à chaque étape de la création, moins de 24 ensuite (outils de toujours compris)", () => {
     for (let step = 0; step <= 13; step++) for (const m of moments) {
       const n = allTools().filter((t) => toolVisible(t.name, scope) && C.toolInFocus(t.name, step, m)).length;
-      expect(n, `étape ${step} ${JSON.stringify(m)}`).toBeLessThan(20);
+      expect(n, `étape ${step} ${JSON.stringify(m)}`).toBeLessThan(step < 9 ? 20 : 24);
     }
   });
 

@@ -8,9 +8,10 @@
  *    ou se dépose ; pendant qu'elle travaille, il peut continuer à lui écrire, et le même bouton, sans texte, l'arrête.
  *  - `SinaEnDirect` : ce qu'elle fait, puis ce qu'elle écrit, au fur et à mesure.
  *  - `SinaAccueil` : le premier écran, avec de vraies phrases à envoyer d'un geste.
+ *  - `SinaIci` : ce qu'il peut demander sur l'onglet où il est.
  *  - `SinaEtapes` : où on en est, en une ligne ; rien quand il n'y a plus d'étape à franchir.
  */
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, FileText, Film, Image as ImageIcon, Paperclip, Square, X } from "lucide-react";
 import { cx } from "../ui";
 import { useT } from "../i18n";
@@ -113,10 +114,9 @@ export function SinaEtapes({ journey }: { journey: { /** Projet d'avant SINA : e
 }
 
 /** Le premier écran : elle se présente en une phrase, et il répond d'un geste ou avec ses mots. */
-export function SinaAccueil({ projet, compact, disabled, onSend }: { /** Un projet existe déjà (sinon tout commence ici). */ projet: boolean; compact: boolean; disabled: boolean; onSend: (texte: string) => void }) {
+export function SinaAccueil({ projet, idees, compact, disabled, onSend }: { /** Un projet existe déjà (sinon tout commence ici). */ projet: boolean; /** Ce qui se demande sur l'onglet où il est. */ idees: string[]; compact: boolean; disabled: boolean; onSend: (texte: string) => void }) {
   const t = useT();
-  const phrases = projet
-    ? [t("Qu'est-ce que tu ferais à ma place cette semaine ?", "What would you do in my place this week?"), t("Est-ce que mes prix me font vraiment gagner ma vie ?", "Do my prices really earn me a living?"), t("Je voudrais changer un prix", "I'd like to change a price"), t("Écris-moi une publication", "Write me a post"), t("Aide-moi à répondre à un client", "Help me reply to a customer")]
+  const phrases = projet ? idees
     : [t("Je vends des produits", "I sell products"), t("Je propose un service", "I offer a service"), t("J'ai déjà un site ou une boutique", "I already have a site or a shop"), t("Je n'ai encore qu'une idée", "I only have an idea so far")];
   return (
     <div className={cx("flex flex-col gap-4", compact ? "py-4" : "py-10")} data-sina-accueil>
@@ -128,6 +128,22 @@ export function SinaAccueil({ projet, compact, disabled, onSend }: { /** Un proj
       <div className="flex flex-wrap gap-2">
         {phrases.map((p) => <button key={p} type="button" className="min-h-9 rounded-full border border-line bg-card px-3.5 py-1.5 text-left text-sm transition hover:border-ink disabled:opacity-50" disabled={disabled} onClick={() => onSend(p)}>{p}</button>)}
       </div>
+    </div>
+  );
+}
+
+/** Ce qu'il peut demander ici, selon l'onglet ouvert : une ligne discrète au-dessus de la saisie, qui se masque pour de bon d'un geste. */
+export function SinaIci({ idees, disabled, onSend }: { idees: string[]; disabled: boolean; onSend: (texte: string) => void }) {
+  const t = useT(), [masquees, setMasquees] = useState(true);
+  useEffect(() => { try { setMasquees(localStorage.getItem("sina.idees") === "non"); } catch { setMasquees(false); } }, []);
+  if (masquees || !idees.length) return null;
+  const masquer = () => { setMasquees(true); try { localStorage.setItem("sina.idees", "non"); } catch { /* navigation privée : jusqu'à la prochaine visite */ } };
+  return (
+    <div className="mb-2 flex items-center gap-1.5" data-sina-ici>
+      <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        {idees.slice(0, 3).map((p) => <button key={p} type="button" disabled={disabled} onClick={() => onSend(p)} className="min-h-8 shrink-0 whitespace-nowrap rounded-full bg-paper-2 px-3 text-[13px] text-ink-2 transition hover:text-ink disabled:opacity-50">{p}</button>)}
+      </div>
+      <button type="button" onClick={masquer} className="grid size-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-paper-2 hover:text-ink" aria-label={t("Ne plus proposer d'idées ici", "Stop suggesting ideas here")} title={t("Ne plus proposer d'idées ici", "Stop suggesting ideas here")}><X className="size-3.5" aria-hidden /></button>
     </div>
   );
 }
