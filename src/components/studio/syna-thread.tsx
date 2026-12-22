@@ -789,7 +789,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           ? <div key={it.m.id} className={cx("space-y-2", compact ? "mr-4" : "mr-[8%]")} data-syna-assistant>
               {!!it.m.content.message && <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>}
               {it.m.content.question && <div className={cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
-                <p className={cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>
+                {!!it.m.content.question.text && <p className={cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
                 {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
               </div>}
               {/* SINA prend les devants : le message posé par le Studio quand des planches sont incomplètes. */}

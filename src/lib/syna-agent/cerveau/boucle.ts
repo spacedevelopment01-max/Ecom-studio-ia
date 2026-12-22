@@ -177,16 +177,23 @@ async function penser(m: Moment, jobId: string, deps: DepsNatives, selonLePas: <
 // ------------------------------------------------------------------------------------------------ ce qu'elle dit
 
 const BOUTONS = /<boutons>\s*([\s\S]*?)\s*(?:<\/boutons>|$)/i;
-/** Le message affiché : ses mots, tels quels ; ses boutons à part, sous sa dernière phrase. */
+/** Une phrase courte tient dans le cadre des boutons ; un paragraphe entier y serait lourd. */
+const CADRE_MAX = 240;
+/**
+ * Le message affiché : ses mots, tels quels, dans l'ordre. Ses boutons sont à part, dans un cadre qui porte sa question :
+ * son dernier paragraphe s'il est court, sinon sa dernière phrase si c'est une question, sinon les boutons seuls.
+ */
 export function lireLeMessage(texte: string): { message: string; question?: { text: string; choices: string[] } } {
   const b = BOUTONS.exec(texte), net = texte.replace(BOUTONS, "").replace(/<\/?boutons>/gi, "").replace(/\n{3,}/g, "\n\n").trim();
   const choix = (b?.[1] ?? "").split("\n").map((x) => x.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, "").trim()).filter((x) => x && x.length <= 200 && !/\[[^\]]*\]|(?:…|\.\.\.)\s*$/.test(x));
   const choices = [...new Set(choix)].slice(0, 8);
   if (!choices.length) return { message: net };
-  const parts = net.split(/\n\s*\n/), derniere = parts.at(-1) ?? "";
-  // La phrase qui porte les boutons va dans leur cadre : la dernière, si elle est courte et n'est pas une liste.
-  if (derniere && derniere.length <= 600 && !/^\s*(?:[-•*#]|\d+[.)])/m.test(derniere)) return { message: parts.slice(0, -1).join("\n\n").trim(), question: { text: derniere.trim(), choices } };
-  return { message: net, question: { text: L("Qu'en dis-tu ?", "What do you think?"), choices } };
+  const parts = net.split(/\n\s*\n/), derniere = (parts.at(-1) ?? "").trim(), avant = parts.slice(0, -1).join("\n\n").trim();
+  if (!derniere || /^\s*(?:[-•*#]|\d+[.)])/m.test(derniere)) return { message: net, question: { text: "", choices } };
+  if (derniere.length <= CADRE_MAX) return { message: avant, question: { text: derniere, choices } };
+  const coupe = /^([\s\S]*[.!?…»)])\s+([^\n]+\?)$/u.exec(derniere), phrase = coupe?.[2].split(/(?<=[.!?…])\s+(?=[\p{Lu}«"“(])/u).at(-1) ?? "";
+  if (!phrase || phrase.length > CADRE_MAX || !/\?$/.test(phrase)) return { message: net, question: { text: "", choices } };
+  return { message: [avant, derniere.slice(0, derniere.length - phrase.length).trim()].filter(Boolean).join("\n\n"), question: { text: phrase, choices } };
 }
 
 /** Les blocs à garder d'une réponse coupée faute de place : ni un geste inachevé, ni une réflexion sans sa signature. */

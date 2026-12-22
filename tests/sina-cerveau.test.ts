@@ -81,7 +81,11 @@ describe("SINA — le nouveau cerveau", async () => {
     expect(lireLeMessage("Je pars sur ce nom.\n\nTu le gardes ?\n<boutons>\n- Oui, on le garde\n2. Montre-m'en d'autres\nOui, on le garde\nOui, à [prix]\nPlutôt…\n</boutons>"))
       .toEqual({ message: "Je pars sur ce nom.", question: { text: "Tu le gardes ?", choices: ["Oui, on le garde", "Montre-m'en d'autres"] } });
     // Une balise oubliée ou une liste juste au-dessus ne perd rien de ce qu'elle a écrit.
-    expect(lireLeMessage("Deux pistes :\n- la première\n- la seconde\n<boutons>\nLa première\nLa seconde")).toEqual({ message: "Deux pistes :\n- la première\n- la seconde", question: { text: "Qu'en dis-tu ?", choices: ["La première", "La seconde"] } });
+    expect(lireLeMessage("Deux pistes :\n- la première\n- la seconde\n<boutons>\nLa première\nLa seconde")).toEqual({ message: "Deux pistes :\n- la première\n- la seconde", question: { text: "", choices: ["La première", "La seconde"] } });
+    // Un long paragraphe reste dans le message : le cadre des boutons ne porte que sa question, quand il y en a une.
+    const long = "Le 13 est le plus net des deux : un bleu profond, des contours propres, la même vague et les mêmes bulles, et il se lira aussi bien sur une étiquette que sur un tampon. C'est celui que je garderais, parce qu'il dit ton nom au premier regard sans rien ajouter d'inutile autour.";
+    expect(lireLeMessage(`Je les ai comparés.\n\n${long} On le garde ?\n<boutons>\nOui, on le garde\n</boutons>`)).toEqual({ message: `Je les ai comparés.\n\n${long}`, question: { text: "On le garde ?", choices: ["Oui, on le garde"] } });
+    expect(lireLeMessage(`${long}\n<boutons>\nJe garde le 13\n</boutons>`)).toEqual({ message: long, question: { text: "", choices: ["Je garde le 13"] } });
     expect(lireLeMessage("Rien à choisir ici.")).toEqual({ message: "Rien à choisir ici." });
     const { user, cid } = await brouillon();
     const { r } = await parler(user, cid, "Bonjour", [[dit("Bonjour ! Raconte-moi ton projet.\n\nTu vends quoi ?\n<boutons>\nDes produits\nDes prestations\n</boutons>")]]);
