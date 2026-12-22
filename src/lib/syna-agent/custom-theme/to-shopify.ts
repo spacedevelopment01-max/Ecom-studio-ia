@@ -19,6 +19,7 @@
  * le bandeau de cookies est celui de Shopify ; la barre d'achat collée n'est pas envoyée ; le menu est posé tel qu'il a
  * été calculé (il ne suit pas encore les menus de la boutique) ; les avis demandent une application d'avis.
  */
+import { avecBlocObligatoire, BLOC_OBLIGATOIRE_SHOPIFY } from "../../products/infos-obligatoires";
 import fs from "node:fs";
 import path from "node:path";
 import type { ThemeSpec, StorePage, StoreCollection, TemplateJson } from "../../theme/spec";
@@ -374,6 +375,7 @@ function live(c: Ctx, html: string, root: string | null): string {
     // Livraison et retours : ceux du client, tels qu'il les a donnés.
     const co = c.input.company ?? {};
     out = out.replace(/<ul class="tn-reperes">[\s\S]*?<\/ul>/, `<ul class="tn-reperes"><li>${literal(attr(repere("Livraison", co.shipping)))}</li><li>${literal(attr(repere("Retours", co.returns)))}</li></ul>`);
+    out = avecBlocObligatoire(out, BLOC_OBLIGATOIRE_SHOPIFY);
   }
   // Pastilles de version (pièce posée sous le bloc d'achat) : les vraies options du produit ; chaque pastille mène à la
   // version choisie, que le bloc d'achat reprend (prix, stock, choix du formulaire). Sans script.

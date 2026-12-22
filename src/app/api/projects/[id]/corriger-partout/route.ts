@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 const changement = z.discriminatedUnion("genre", [
   z.object({ genre: z.literal("prix"), productId: z.string().max(40), avant: z.number().int().min(0) }),
-  z.object({ genre: z.literal("texte"), avant: z.string().min(3).max(300), apres: z.string().min(1).max(300) }),
+  z.object({ genre: z.literal("texte"), avant: z.string().min(3).max(300), apres: z.string().min(1).max(300), autour: z.string().max(200).optional() }),
 ]);
 
 export const POST = handle(async (req: Request, ctx: Ctx) => {

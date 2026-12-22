@@ -68,6 +68,14 @@ export function blocObligatoire(d: Fiche & { currency?: string }, prix = d.price
   if (!unite && !l.length) return "";
   return `<div class="${REPERE}">${unite ? `<p>${e(unite)}</p>` : ""}${l.length ? `<h3>Fabricant et sécurité</h3>${l.map((x) => `<p>${x}</p>`).join("")}` : ""}</div>`;
 }
+/** Le même bloc à la suite des repères du bloc d'achat (site fait par SINA) : visible sans l'ouvrir ni le chercher. */
+export function avecBlocObligatoire(html: string, bloc: string): string {
+  if (!bloc || html.includes(REPERE)) return html;
+  const boite = `<div class="tn-infos-loi" style="font-size:.86em;line-height:1.5;margin-top:1.1em">${bloc}</div>`;
+  return /<ul class="tn-reperes">/.test(html) ? html.replace(/(<ul class="tn-reperes">[\s\S]*?<\/ul>)/, (_m, u: string) => u + boite) : html.replace(/<\/section>\s*$/, () => `${boite}</section>`);
+}
+/** Dans Shopify, ces lignes voyagent à la fin de la description du produit : le bloc d'achat les y relit. */
+export const BLOC_OBLIGATOIRE_SHOPIFY = `{%- if product.description contains '<div class="${REPERE}">' -%}<div class="${REPERE}">{{ product.description | split: '<div class="${REPERE}">' | last }}{%- endif -%}`;
 /** La description telle qu'elle part : celle du client, puis les lignes obligatoires (jamais deux fois). */
 export function descriptionComplete(d: Fiche & { description_html: string; currency?: string }, prix = d.price): string {
   const bloc = blocObligatoire(d, prix);

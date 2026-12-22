@@ -84,5 +84,5 @@ export function Vignette({ id, alt = "", vide }: { id: string | null | undefined
 /** Chargement qui échoue : la raison et un bouton, jamais une roue sans fin. */
 export function Rate({ message, reessayer }: { message: string; reessayer: () => void }) {
   const t = useT();
-  return <Card className="p-5 text-sm" role="alert"><p>{t("Cette liste n'a pas pu s'ouvrir.", "This list could not be opened.")} {message}</p><button type="button" className="mt-2 font-medium underline" onClick={reessayer}>{t("Réessayer", "Try again")}</button></Card>;
+  return <Card className="p-5 text-sm" role="alert"><p>{t("Cette page n'a pas pu s'ouvrir.", "This page could not be opened.")} {message}</p><button type="button" className="mt-2 font-medium underline" onClick={reessayer}>{t("Réessayer", "Try again")}</button></Card>;
 }

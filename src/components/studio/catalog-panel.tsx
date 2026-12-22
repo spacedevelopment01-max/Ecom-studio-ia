@@ -17,7 +17,7 @@ const toCents = (s: string) => {
 };
 
 /** Type de boutique et produits du catalogue (boutiques multi-produit et niche). */
-export function CatalogPanel() {
+export function CatalogPanel({ auCatalogue = false }: { /** Les produits ont déjà leurs fiches dans « Catalogue » : la liste ne se montre pas deux fois. */ auCatalogue?: boolean }) {
   const { id, data: project, reload: reloadProject } = useProject();
   const toast = useToast();
   const t = useT();
@@ -40,16 +40,16 @@ export function CatalogPanel() {
   return (
     <Card className="p-5 sm:p-7">
       <SectionTitle
-        title={t("Type de boutique et catalogue", "Store type and catalog")}
+        title={auCatalogue ? t("Un produit, ou plusieurs ?", "One product, or several?") : t("Vos autres produits", "Your other products")}
         action={
-          type !== "mono" && data.items.length > 0 && project?.brand ? (
+          !auCatalogue && type !== "mono" && data.items.length > 0 && project?.brand ? (
             <Button size="sm" icon={<RefreshCw className="size-4" />} loading={busy === "rebuild"} onClick={async () => { setBusy("rebuild"); await patch({ rebuild: true }, t("La boutique se recompose avec tout le catalogue (nouvelle version, l'ancienne reste restaurable).", "The store is being rebuilt with the full catalog (new version; the previous one can still be restored).")); setBusy(null); }}>
               {t("Mettre à jour la boutique", "Update the store")}
             </Button>
           ) : undefined
         }
       >
-        {t("Le produit principal est analysé en détail (marque, images, vidéos). En multi-produit ou en niche, les autres produits sont détourés, présentés en packshot aux couleurs de la marque et rangés en collections selon leur catégorie.", "The main product is analyzed in depth (brand, images, videos). In multi-product or niche mode, the other products are cut out, shown as packshots in the brand colors and organized into collections by category.")}
+{auCatalogue ? t("Ce choix guide la façon dont votre site présente ce que vous vendez. Vos produits, eux, sont dans « Catalogue ».", "This guides how your site presents what you sell. Your products are in “Catalogue”.") : t("Ajoutez le nom, le prix et une photo de chaque produit. Ils auront leur fiche complète dans « Catalogue ».", "Add a name, price and photo for each product. They will get a full listing in “Catalogue”.")}
       </SectionTitle>
       <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("Type de boutique", "Store type")}>
         {(Object.keys(STORE_TYPES) as StoreType[]).map((st) => (
@@ -59,8 +59,8 @@ export function CatalogPanel() {
           </button>
         ))}
       </div>
-      {type === "mono" ? (
-        <p className="mt-4 text-sm text-muted">{data.items.length ? t(`${data.items.length} produit(s) du catalogue sont conservés mais pas affichés en mono-produit.`, `${data.items.length} catalog product(s) are kept but not shown in single-product mode.`) : t("Passez en multi-produit ou en niche pour ajouter d'autres produits.", "Switch to multi-product or niche to add more products.")}</p>
+      {auCatalogue ? null : type === "mono" ? (
+        <p className="mt-4 text-sm text-muted">{data.items.length ? t(`${data.items.length > 1 ? `${data.items.length} autres produits sont gardés` : "Un autre produit est gardé"}, sans être affichés.`, `${data.items.length} other product${data.items.length > 1 ? "s are" : " is"} kept but not shown.`) : t("Passez en multi-produit ou en niche pour ajouter d'autres produits.", "Switch to multi-product or niche to add more products.")}</p>
       ) : (
         <>
           <div className="mt-6 flex items-center justify-between gap-3">
@@ -81,7 +81,7 @@ export function CatalogPanel() {
                       <Input defaultValue={euros(i.price)} placeholder={t("Prix €", "Price €")} inputMode="decimal" onBlur={(e) => { const c = toCents(e.target.value); if (c === undefined) { toast("bad", t("Prix illisible : écrivez par exemple 24,90.", "Unreadable price: write for example 24.90.")); e.target.value = euros(i.price); } else if (c !== i.price) patch({ item: { key: i.key, price: c } }); }} className="h-8 text-xs" aria-label={t("Prix", "Price")} />
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {!i.processed && <Badge tone="neutral">{t("packshot à la prochaine mise à jour", "packshot at next update")}</Badge>}
+                      {!i.processed && <Badge tone="neutral">{t("photo à préparer", "photo to prepare")}</Badge>}
                       {i.price === null && <Badge tone="warn">{t("prix à renseigner", "price needed")}</Badge>}
                       {i.source?.url && <a href={i.source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-muted underline" title={t("Provenance (visible seulement dans le studio)", "Source (only visible in the studio)")}><Link2 className="size-3" /> {i.source.supplier}</a>}
                       <span className="ml-auto flex items-center">

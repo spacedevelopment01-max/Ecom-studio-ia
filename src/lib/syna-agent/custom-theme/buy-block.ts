@@ -11,7 +11,7 @@ import { listProducts, type StudioProduct } from "../../products/catalog";
 import { assetUrl } from "../../library";
 import { companyOf } from "../activity";
 import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, promoProuvee, type BuyFeatures } from "../product-features";
-import { estAlimentaire } from "../../products/infos-obligatoires";
+import { avecBlocObligatoire, blocObligatoire, estAlimentaire } from "../../products/infos-obligatoires";
 import { galleryAssets } from "../../products/gallery-store";
 import { repere } from "./tenue";
 import { avisAchat, tenueVitrine, withAchatId, withAchatOptions, withTenueColoris, withTenueLooks, withTenueLots, withTenueSizes, withTenueAchatVrai, withTenueVersions, type TenueCadeau, type TenueColoris, type TenueLots, type TenueOption, type TenueAchatVrai } from "./tenue-data";
@@ -161,7 +161,7 @@ export function withRealBuyBlock(html: string, d: BuyData | null): string {
  * Vraies données des pièces posées sous le bloc d'achat à tenue (thème unique, 16 novembre 2026) : les options du produit
  * de la page (couleurs, tailles, stock de chaque valeur) et l'offre par quantité du client. Sans produit : null.
  */
-export function achatFacts(projectId: string, handle?: string | null): { title: string; handle: string; options: TenueOption[]; lots: TenueLots | null; image: string | null; price: string | null; soldOut: boolean; /** Les couleurs du produit qui ont la photo de leur version. */ coloris: TenueColoris[] } | null {
+export function achatFacts(projectId: string, handle?: string | null): { /** Les lignes que la loi demande sur la fiche. */ obligatoire: string; title: string; handle: string; options: TenueOption[]; lots: TenueLots | null; image: string | null; price: string | null; soldOut: boolean; /** Les couleurs du produit qui ont la photo de leur version. */ coloris: TenueColoris[] } | null {
   const products = listProducts(projectId);
   if (!products.length) return null;
   const p = (handle && products.find((x) => x.handle === handle)) || products[0];
@@ -189,7 +189,7 @@ export function achatFacts(projectId: string, handle?: string | null): { title: 
     const image = p.variants.find((v) => (v.options[ci] ?? "").trim().toLowerCase() === nom.trim().toLowerCase() && v.image)?.image;
     return image ? [{ nom, teinte: hexOf(nom), image: assetUrl({ id: image }) }] : [];
   });
-  return { title: p.data.title, handle: p.handle, options, lots, image: imageOf(p), price, soldOut: p.variants.length > 0 && p.variants.every(out), coloris };
+  return { obligatoire: blocObligatoire(p.data, cents), title: p.data.title, handle: p.handle, options, lots, image: imageOf(p), price, soldOut: p.variants.length > 0 && p.variants.every(out), coloris };
 }
 
 /**
@@ -210,6 +210,8 @@ export function withTenueAchat(html: string, projectId: string, handle?: string 
   // Achat, suite : table des versions, prix barré, packs, dessous du bouton, offre datée, fenêtre d'offre.
   const v = (() => { try { return venteFacts(projectId, handle); } catch { return null; } })();
   if (v) out = withTenueAchatVrai(out, v);
+  // Ce que la loi demande d'écrire sur la fiche (prix au kilo ou au litre, fabricant et sécurité), quand le client l'a donné.
+  if (/<section\b[^>]*\sdata-tn-achat\b/.test(out)) out = avecBlocObligatoire(out, f.obligatoire);
   // Sans les faits de vente (catalogue illisible) : ni offre datée ni fenêtre d'offre, elles ne montreraient que leur exemple.
   else if (/\sdata-tn-(?:offre-moment|fenetre-offre)\b/.test(out)) return "";
   // Rappel vers l'achat : le vrai nom, le vrai prix (un prix inconnu ne s'écrit pas) ; avec des packs, le bouton le dit.
