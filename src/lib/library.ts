@@ -379,6 +379,9 @@ export function usagesOf(assetId: string) {
 }
 
 /** URL authentifiée servie par l'application. */
+/** Un fichier refait a sa nouvelle version : l'ancienne reste dans sa fiche, elle n'est plus montrée ni corrigée (condition SQL sur « assets »). */
+export const DERNIERE_VERSION = "NOT EXISTS (SELECT 1 FROM assets n WHERE n.project_id=assets.project_id AND n.deleted_at IS NULL AND n.version>assets.version AND n.version_of=COALESCE(assets.version_of,assets.id))";
+
 export const assetUrl = (a: { id: string }, opts: { thumb?: boolean; download?: boolean } = {}) =>
   `/api/files/${a.id}${opts.thumb ? "?thumb=1" : opts.download ? "?download=1" : ""}`;
 

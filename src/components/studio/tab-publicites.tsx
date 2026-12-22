@@ -53,7 +53,7 @@ export default function TabPublicites() {
       history.replaceState(null, "", `#${x}`);
     } catch {}
   };
-  const { data: files, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=ad,video`);
+  const { data: files, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=ad,video&latest=1`);
   const { data: camps,reload:reloadCampaigns } = useApi<{ campaigns: Campaign[] }>(`/api/projects/${id}/campaigns`);
   const adVisuals = (files?.assets ?? []).filter((a) => isAdVisual(a) && !(a.fileName ?? a.name).includes("refusee"));
   const counts = { images: adVisuals.filter((a) => a.kind === "image").length, videos: adVisuals.filter((a) => a.kind === "video").length, campaigns: camps?.campaigns.length ?? 0 };

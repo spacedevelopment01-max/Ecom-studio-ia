@@ -91,7 +91,7 @@ type Schema = Record<string, unknown> & { properties?: Record<string, unknown>; 
 
 /**
  * Ce qui n'apprend rien au modèle est retiré du schéma : bornes d'un entier quelconque ou démesurées, longueur d'un
- * identifiant ou d'un long texte, clés « texte », motif d'une date déjà dite, « rien d'autre ». Le Studio vérifie tout cela
+ * identifiant ou d'un long texte, clés « texte », motif d'une date déjà dite, nature d'une valeur déjà écrite, « rien d'autre ». Le Studio vérifie tout cela
  * lui-même à chaque appel ; SINA, elle, lit une notice deux fois plus courte.
  */
 function alleger(x: unknown, nom = "", dansUneAlternative = false): unknown {
@@ -104,7 +104,7 @@ function alleger(x: unknown, nom = "", dansUneAlternative = false): unknown {
   if (dansUneAlternative && Array.isArray(formesDe) && formesDe.length > 3 && formesDe.every((v) => v.type === "object" && v.properties)) return { ...(alleger(fondre(formesDe)) as Schema), description: `Formes : ${enFormes(formesDe)}` };
   const net = Object.entries(o).filter(([k, v]) => !(
     (k === "maximum" && typeof v === "number" && v >= 1_000_000) || (k === "minimum" && typeof v === "number" && v <= -Number.MAX_SAFE_INTEGER) ||
-    (k === "exclusiveMinimum" && v === 0) || ((k === "minLength" || k === "minItems") && v === 1) || (k === "multipleOf" && v === 0.01) || (k === "additionalProperties" && v === false) ||
+    (k === "type" && typeof o.const === "string") || (k === "additionalProperties" && !!v && typeof v === "object" && !Object.keys(v).length) || (k === "exclusiveMinimum" && v === 0) || ((k === "minLength" || k === "minItems") && v === 1) || (k === "multipleOf" && v === 0.01) || (k === "additionalProperties" && v === false) ||
     (k === "maxLength" && typeof v === "number" && (v >= 300 || /(?:id|key|uid)s?$/i.test(nom))) ||
     (k === "propertyNames" && (v as { type?: string }).type === "string" && !(v as { enum?: unknown }).enum && !(v as { pattern?: unknown }).pattern) || (k === "pattern" && typeof o.format === "string")
   ));

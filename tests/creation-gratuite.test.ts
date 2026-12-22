@@ -202,7 +202,7 @@ describe("le pack d'une campagne, régie par régie", () => {
 
   it("chaque régie a son mode d'emploi, avec le lien marqué quand le site est en ligne", async () => {
     const { REGIE_IDS, modeDEmploi, regiesDe, textesACopier } = await import("@/lib/campaigns/regies");
-    const c = { nom: "Rentrée", objectif: "Ventes", reseaux: ["instagram", "tiktok", "youtube", "pinterest"], annonces: [annonce([{ id: "x", name: "x.jpg" }])], siteUrl: "https://exemple.invalid/", lang: "fr" as const };
+    const c = { nom: "Rentrée", objectif: "Ventes", reseaux: ["instagram", "tiktok", "youtube", "pinterest", "linkedin"], annonces: [annonce([{ id: "x", name: "x.jpg" }])], siteUrl: "https://exemple.invalid/", lang: "fr" as const };
     expect(regiesDe(c.reseaux)).toEqual(REGIE_IDS);
     for (const r of REGIE_IDS) {
       const m = modeDEmploi(c, r, { mentionIA: true });

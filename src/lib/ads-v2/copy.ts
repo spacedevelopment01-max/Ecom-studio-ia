@@ -14,9 +14,13 @@ import { CTAS } from "./platforms";
 import type { AdCopy, AdInsight, AnglePlan, AngleType } from "./types";
 import { REGLE_DE_LA_RECOPIE } from "../syna-agent/angles-v2/communication";
 
-const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n + 1).replace(/\s+\S*$/, "").replace(/[\s,;:·-]+$/, "") : t);
 const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
-const DANGLING = /\s+(de|des|du|la|le|les|d'|l'|un|une|et|ou|à|au|aux|en|pour|avec|sur|of|the|a|an|and|or|to|for|with|on)$/i;
+const DANGLING = /\s+(de|des|du|la|le|les|d'|l'|un|une|et|ou|où|à|au|aux|en|pour|avec|sur|dans|chez|par|sans|qui|que|dont|quand|ce|cette|ces|sa|son|ses|votre|vos|est|sont|ne|se|plus|of|the|a|an|and|or|to|for|with|on|in|that|when|where|your|is|are)$/i;
+const sansFin = (t: string) => { let x = t.replace(/[\s,;:·—–-]+$/, ""); while (DANGLING.test(x)) x = x.replace(DANGLING, "").replace(/[\s,;:·—–-]+$/, ""); return x; };
+/** Les morceaux d'une phrase qui se lisent seuls (« La pièce maîtresse — Le salon enfin fini » en a deux). */
+const morceaux = (t: string) => t.split(/\s+[—–·-]\s+|\s*[:;]\s+|[.!?…]+\s+/).map((x) => x.trim()).filter(Boolean);
+/** Un texte trop long garde sa partie la plus longue qui tient en entier ; à défaut, il s'arrête à un mot, jamais sur un mot de liaison. */
+const cut = (t: string, n: number) => (t.length <= n ? t : morceaux(t).filter((x) => x.length <= n && count(x) >= 2).sort((a, b) => b.length - a.length)[0] ?? sansFin(t.slice(0, n + 1).replace(/\s+\S*$/, "")));
 /** Accroche limitée à `n` mots, jamais coupée au milieu d'une idée (« … acier et ») : une accroche « tête : nom » trop
  * longue garde la partie qui tient en entier ; sinon les mots de liaison laissés en fin sont retirés. */
 export const words = (t: string, n: number) => {
@@ -24,9 +28,8 @@ export const words = (t: string, n: number) => {
   const parts = t.split(/\s*:\s*/).filter(Boolean);
   const whole = parts.length > 1 ? [...parts].reverse().find((x) => count(x) >= 2 && count(x) <= n) : undefined;
   if (whole) return whole;
-  let out = t.split(/\s+/).filter(Boolean).slice(0, n).join(" ");
-  while (DANGLING.test(out)) out = out.replace(DANGLING, "");
-  return out.replace(/[\s,;:·–-]+$/, "");
+  const entier = morceaux(t).filter((x) => count(x) >= 3 && count(x) <= n).sort((a, b) => count(b) - count(a))[0];
+  return entier ?? sansFin(t.split(/\s+/).filter(Boolean).slice(0, n).join(" "));
 };
 const lowerFirst = (t: string) => `${t.charAt(0).toLowerCase()}${t.slice(1)}`;
 const noDot = (t: string) => t.trim().replace(/[.!?…]+$/, "");
@@ -108,7 +111,8 @@ export function localCopy(i: AdInsight, a: AnglePlan, lang: Lang, limits: { hook
       break;
   }
   // Une publicité par type de client : elle prend l'accroche et l'argument de SON angle.
-  if (a.client?.message) { hook = a.client.message; headline = a.client.featured || a.client.name || headline; }
+  // Le nom de l'angle est un repère entre le Studio et lui : il ne sert jamais de titre à ses clients.
+  if (a.client?.message) { hook = a.client.message; headline = a.client.featured || headline; }
   if (a.client?.argument && !body.includes(a.client.argument)) body = `${noDot(a.client.argument)}.`;
   const primaryFirst = cut(`${noDot(hook)}.`, limits.primaryFirstLine);
   // Sans type de client : l'angle choisi du projet (avec un type de client, jamais son accroche répétée partout).
@@ -116,7 +120,8 @@ export function localCopy(i: AdInsight, a: AnglePlan, lang: Lang, limits: { hook
   if (selected) { hook = selected.examples.hero; headline = selected.messages[a.type.length % Math.max(1, selected.messages.length)] || selected.examples.hero; }
   const primary = [primaryFirst, selected?.examples.advertisement, body !== primaryFirst ? body : "", proofLine && !body.includes(proofLine) && a.type !== "gift" ? proofLine : ""].filter(Boolean).join("\n\n");
   return {
-    hook: words(hook, limits.hookWords),
+    // L'accroche de son angle, deux ou trois mots de trop : mieux vaut la phrase entière que la phrase coupée.
+    hook: a.client?.message && count(hook) <= limits.hookWords + 3 ? noDot(hook) : words(hook, limits.hookWords),
     primary,
     headline: cut(headline, limits.headline),
     description: cut(i.brand, limits.description),

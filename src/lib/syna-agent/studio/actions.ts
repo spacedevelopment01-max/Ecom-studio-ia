@@ -70,6 +70,7 @@ function resolve(ctx: ToolContext, p: Project, e: Edit, restore?: Restore): Targ
     case "texte_publication":
     case "texte_article":
     case "texte_campagne":
+    case "texte_publicite":
     case "texte_site":
     case "texte_theme":
       return partoutTarget(ctx, p, e, restore);

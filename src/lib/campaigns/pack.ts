@@ -9,7 +9,7 @@ import type { Lang } from "../i18n";
 import { modeDEmploi, regiesDe, REGIES, tableauCsv, textesACopier, type CampagnePack, type RegieId } from "./regies";
 import { L } from "../i18n-server";
 
-const NOMS: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube", google: "Google", pinterest: "Pinterest" };
+const NOMS: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube", google: "Google", pinterest: "Pinterest", linkedin: "LinkedIn" };
 const propre = (s: string) => s.replace(/[^\p{L}\p{N}.]+/gu, "-").replace(/^[-.]+|-+$/g, "").slice(0, 70) || "fichier";
 
 export function campagneDuPack(p: Project, campaignId: string): CampagnePack {

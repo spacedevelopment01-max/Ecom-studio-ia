@@ -1,8 +1,8 @@
 "use client";
 /**
- * Section « Créations publicitaires » de l'onglet Publicités (moteur publicitaire V2) : créer des publicités, voir
- * les propositions, ouvrir l'une d'elles dans l'éditeur visuel (« Modifier »), exporter. Les créations modifiées par
- * le client portent un badge et ne sont jamais écrasées par une nouvelle génération.
+ * Plusieurs publicités d'un coup (moteur publicitaire V2) : une idée par publicité, son image entière et ses textes à copier, réunies dans
+ * une campagne (src/lib/campaigns/reunir.ts). Les visuels à calques déjà enregistrés s'ouvrent toujours dans l'éditeur (« Modifier ») ;
+ * modifiés par le client, ils portent un badge et ne sont jamais écrasés.
  */
 import { useEffect, useRef, useState } from "react";
 import { Download, PenLine, Sparkles } from "lucide-react";
@@ -13,7 +13,6 @@ import {
   Badge,
   Button,
   Card,
-  Empty,
   Field,
   Input,
   Modal,
@@ -222,8 +221,8 @@ export function AdCreatives() {
           toast(
             "ok",
             t(
-              "Vos publicités sont prêtes : regardez-les ici.",
-              "Your ads are ready: see them here.",
+              "Vos publicités sont prêtes : leurs images sont ici, leurs textes à copier dans « Campagnes ».",
+              "Your ads are ready: their images are here, their copy to paste is in “Campaigns”.",
             ),
           );
         }
@@ -302,7 +301,7 @@ export function AdCreatives() {
   return (
     <section data-testid="ad-creatives" className="@container">
       <SectionTitle
-        title={t("Vos publicités à modifier", "Your editable ads")}
+        title={t("Plusieurs publicités d'un coup", "Several ads at once")}
         action={
           <Button
             variant="signal"
@@ -324,27 +323,19 @@ export function AdCreatives() {
         }
       >
         {t(
-          "Changez un mot, une couleur, une photo ou le format : c'est gratuit et vous pouvez toujours revenir en arrière. En créer de nouvelles utilise votre budget IA ; sa part vous est dite avant.",
-          "Change a word, a color, a photo or the format: it's free and you can always go back. Creating new ones uses your AI budget; the share is shown first.",
+          "Une idée différente par publicité : son image, et ses textes à copier, réunies dans une campagne prête à lancer. Leur prix vous est dit avant.",
+          "A different idea for each ad: its image, and its copy to paste, gathered in a campaign ready to launch. The price is shown first.",
         )}
       </SectionTitle>
       {jobs[0] && <JobProgress job={jobs[0]} className="mb-4" />}
-      {docs.length === 0 ? (
-        !running && (
-          <Empty
-            title={t(
-              "Aucune publicité à modifier pour l'instant",
-              "No editable ad yet",
-            )}
-            icon={<Sparkles className="size-5" />}
-          >
-            {t(
-              "« Créer des publicités » en prépare plusieurs : chaque texte, chaque photo et chaque couleur se change ensuite ici, gratuitement.",
-              "“Create ads” prepares several: every text, photo and color can then be changed here, for free.",
-            )}
-          </Empty>
-        )
-      ) : (
+      {docs.length > 0 && (
+        <>
+        <SectionTitle title={t("Vos publicités à modifier", "Your editable ads")}>
+          {t(
+            "Changez un mot, une couleur, une photo ou le format : c'est gratuit et vous pouvez toujours revenir en arrière.",
+            "Change a word, a color, a photo or the format: it's free and you can always go back.",
+          )}
+        </SectionTitle>
         <div
           className="grid gap-4 @[26rem]:grid-cols-2 @[54rem]:grid-cols-3"
           data-testid="creatives-list"
@@ -445,6 +436,7 @@ export function AdCreatives() {
             </Card>
           ))}
         </div>
+        </>
       )}
       <Modal
         open={!!preview}
@@ -532,8 +524,8 @@ export function AdCreatives() {
             <Field
               label={t("Format", "Format")}
               hint={t(
-                "Vous pourrez ensuite l'adapter gratuitement aux autres formats.",
-                "You can then adapt it to the other formats for free.",
+                "Chaque image est dessinée pour ce format. Un autre se demande ensuite sur l'image, à un prix dit avant.",
+                "Each image is designed for this format. Another one can be requested on the image afterwards, at a price shown first.",
               )}
             >
               <div className="flex flex-wrap gap-2" role="radiogroup">

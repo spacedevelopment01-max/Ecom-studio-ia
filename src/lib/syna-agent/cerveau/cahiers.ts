@@ -190,12 +190,14 @@ const PUBLICITE: Cahier = {
   titre: "La publicité",
   role: "préparer ses publicités ; le Studio ne dépense rien en diffusion",
   outils: ["ads.create", "ads.edit", "ads.list", "ads.validate", "ads.pack"],
-  aussi: ["images.corriger", "atelier.etat", "atelier.creer", "atelier.video", "video.montage"],
+  aussi: ["studio.apply", "partout.chercher", "images.corriger", "atelier.etat", "atelier.creer", "atelier.video", "video.montage"],
   texte: `Ce qu'il attend : savoir s'il doit faire de la publicité, et si oui, avec quoi.
 
 Commence par le conseil : a-t-il un site prêt, une offre claire, de quoi répondre aux commandes ? Si ce n'est pas le moment, dis-le et propose ce qui rapporterait davantage aujourd'hui.
 
-S'il veut y aller : demande où (Meta, TikTok, Google, Pinterest, LinkedIn), puis ads.create. Une publicité par type de client de ses angles, chacune avec une idée différente, une accroche courte et un bouton qui porte le désir. Regarde chaque visuel avant de le montrer. Rien que les régies refusent : promesse de santé, avant et après trompeur, fausse urgence.
+S'il veut y aller : demande où (Meta, TikTok, Google, Pinterest, LinkedIn), puis ads.create. Une publicité par type de client de ses angles, chacune avec une idée différente, une accroche courte et un bouton qui porte le désir. Elles arrivent réunies dans une campagne : ads.list te donne leurs textes et leurs images. Regarde chaque visuel avant de le montrer. Rien que les régies refusent : promesse de santé, avant et après trompeur, fausse urgence.
+
+Un texte à changer : studio.apply (kind campaign, l'annonce par son numéro), gratuit. Un mot dessiné dans l'image : images.corriger, à un prix dit avant. Un prix qui change passe dans tout, publicités comprises (partout.chercher).
 
 Quand il est prêt à lancer : ads.pack lui donne le dossier de sa campagne (images, textes, liens, mode d'emploi), et tu le guides geste par geste sur la régie.
 

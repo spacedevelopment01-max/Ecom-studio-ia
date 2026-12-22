@@ -23,6 +23,7 @@ const PAGES: Record<string, { label: string; sections: string[] }> = {
 
 /** La page qui convient à SON métier parmi celles qui remplissent la même obligation. */
 function pourLui(keys: readonly string[], p: Pick<Project, "services">, k: { biens: boolean; carte: boolean }): Page | null {
+  if (keys.includes("devis") && k.carte) return { key: "reservation", label: "Réserver une table", sections: ["tn-reserver-table"] };
   const cle = keys.includes("prestations") ? (k.biens ? "biens" : k.carte ? "carte" : "prestations")
     : keys.includes("devis") ? (k.biens ? "visite" : p.services?.contactMode === "booking" ? "reservation" : "devis") : keys[0];
   const x = PAGES[cle];

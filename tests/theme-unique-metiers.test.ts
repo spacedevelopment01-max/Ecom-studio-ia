@@ -377,25 +377,28 @@ describe("thème unique, métiers : la mise en boutique ne refuse aucune pièce"
     expect(liquidOf("tn-carte")).toContain("<li><b>Risotto d'épeautre<i>Végétarien</i></b><span>Champignons, vieux comté.</span><small>Allergènes : gluten, lait</small></li>");
   });
 
-  it("formulaires : de vrais formulaires de contact, chaque champ nommé en clair, les choix groupés", () => {
+  it("formulaires : de vrais formulaires de contact, chaque champ dit ce qu'il demande, les choix groupés", () => {
+    const noms = (l: string) => [...new Set([...l.matchAll(/name="contact\[([^\]]+)\]"/g)].map((m) => m[1]))], fois = (l: string, nom: string) => l.split(`name="contact[${nom}]"`).length - 1;
     const table = liquidOf("tn-reserver-table");
     expect(table).toMatch(/\{%- form 'contact' -%\}/);
-    for (const name of ["La date", "L'heure", "Couverts", "Votre nom", "Votre téléphone", "Une précision (facultatif)"]) expect(table, name).toContain(`name="contact[${name}]"`);
-    expect(table).toContain('name="contact[email]"');
+    // Un site hébergé par le Studio : la boîte des demandes lit la ville, le jour, la prestation, quels que soient les mots de l'étiquette.
+    expect(noms(table)).toEqual(["date", "heure", "couverts", "name", "phone", "body"]);
     expect(table).toContain("<address data-tn-adresse>3 quai de la Marine, 34200 Sète</address>");
+    // Dans une boutique, le message arrive tel quel par e-mail : chaque champ garde son étiquette, et l'e-mail est demandé.
+    const boutique = Object.values(customThemeSpec(theme("tn-reserver-table"), input({ business: "products" })).spec.customSections).find((c) => c.liquid.includes("(tn-reserver-table)"))!.liquid;
+    expect(noms(sp(boutique))).toEqual(["La date", "L'heure", "Couverts", "Votre nom", "Votre téléphone", "Une précision (facultatif)", "email"]);
     const visite = liquidOf("tn-bien-visite");
-    expect(visite).toContain('<select data-tn-biens-choix name="contact[Le bien]"><option selected>Maison de famille et son jardin (V-0001)</option>');
-    expect((visite.match(/name="contact\[Le moment de la visite\]"/g) ?? []).length).toBe(3);
-    expect((visite.match(/name="contact\[email\]"/g) ?? []).length).toBe(1);
+    expect(visite).toContain('<select data-tn-biens-choix name="contact[bien]"><option selected>Maison de famille et son jardin (V-0001)</option>');
+    expect(fois(visite, "moment")).toBe(3);
     const rdv = liquidOf("tn-rdv-complet");
-    expect((rdv.match(/type="radio" value="[^"]*"(?: checked)? name="contact\[La prestation\]"/g) ?? []).length).toBe(4);
-    expect(rdv).toContain('<input type="radio" value="Maëlle" name="contact[Avec qui]">');
-    expect((rdv.match(/name="contact\[Le moment de la journée\]"/g) ?? []).length).toBe(4);
+    expect((rdv.match(/type="radio" value="[^"]*"(?: checked)? name="contact\[prestation\]"/g) ?? []).length).toBe(4);
+    expect(rdv).toContain('<input type="radio" value="Maëlle" name="contact[avec]">');
+    expect(fois(rdv, "moment")).toBe(4);
     const recherche = liquidOf("tn-recherche-biens");
     expect(recherche).toMatch(/\{%- form 'contact', class: 'tn-filtres-b' -%\}/);
     expect(recherche).toContain('name="contact[Type de bien]"');
-    expect((recherche.match(/name="contact\[Votre projet\]"/g) ?? []).length).toBe(2);
-    expect(liquidOf("tn-inscription")).toContain('name="contact[L\'atelier]"'.replace("\\'", "'"));
+    expect(fois(recherche, "Votre projet")).toBe(2);
+    expect(liquidOf("tn-inscription")).toContain('name="contact[prestation]"');
   });
 });
 

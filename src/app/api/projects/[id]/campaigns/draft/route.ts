@@ -37,7 +37,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const lang = contentLang();
   const platforms = [...new Set((b.networks ?? []).map((n) => PLATFORM_OF[n]).filter(Boolean))];
   const r = await runForUser(user.id, () => orchestrateNow(p, "ads.draft", `ads:${randomUUID()}`, () => runAdEngineV2(null, p.id, { count: b.count ?? 3, objective: b.objective ?? null, audience: b.audience ?? null, platforms: platforms.length ? platforms : undefined, copyOnly: true, maxCostEur: 0.5 })), "normal", p.id);
-  const ads = r.concepts.map((c) => ({ angle: c.angle.type, lever: c.angle.lever, hook: c.copy.hook, primary: c.copy.primary, headline: c.copy.headline, description: c.copy.description, cta: c.copy.cta }));
+  const ads = r.concepts.map((c) => ({ angle: c.angle.client?.name ?? c.angle.lever, lever: c.angle.lever, hook: c.copy.hook, primary: c.copy.primary, headline: c.copy.headline, description: c.copy.description, cta: c.copy.cta }));
   return ok({ ads, by: r.concepts.some((c) => c.copyBy === "ai") ? "ai" : "local", strategy: { ...r.strategy, by: r.concepts.some((c) => c.copyBy === "ai") ? "ai" : "local" }, notes: r.notes, lang, engine: "ads-v2" });
   },['']);
 });

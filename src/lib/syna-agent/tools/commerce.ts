@@ -13,6 +13,8 @@ import { readPrestations, savePrestations, prestationsInput } from "../../conten
 import { prevenirLeClient } from "../../rdv-messages";
 import { ouvrirAgenda, rdvOverview, rdvSource, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
 import { assetUrl, getAsset } from "../../library";
+import { campagneDuPack } from "../../campaigns/pack";
+import { annoncesLibres } from "../../campaigns/reunir";
 import { platformSpec } from "../../social-v2/platforms";
 import { isAutoUsable } from "../../quality/usable";
 import { strategyContentVisible } from "../../marketing-strategy/visibility";
@@ -77,14 +79,19 @@ const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<s
 /* ---------- Publicités (documents à calques) ---------- */
 const adsList: AgentTool<{}> = {
   name: "ads.list", module: "publicités", kind: "read", needsProject: true,
-  description: "Visuels par calque (docKey, version, id, textes) et campagnes.",
+  description: "Campagnes et annonces (textes, images) ; visuels par calque (docKey, version, id, textes).",
   args: z.object({}).strict(),
   run: (ctx) => {
     const p = project(ctx);
+    const siennes = all<{ id: string; status: string }>("SELECT id,status FROM campaigns WHERE project_id=? AND status!='archived' ORDER BY updated_at DESC LIMIT 20", p.id).map((x) => {
+      const c = campagneDuPack(p, x.id);
+      return { campaignId: x.id, nom: c.nom, etat: x.status === "ready" ? "prête" : "brouillon", objectif: c.objectif, reseaux: c.reseaux, annonces: c.annonces.map((a, i) => ({ n: i + 1, pour: a.angle, accroche: a.hook, texte: a.primary, titre: a.headline, description: a.description, bouton: a.cta, images: a.media.map((m) => ({ id: m.id, format: (m as { meta?: { format?: string } }).meta?.format })) })) };
+    });
+    const horsCampagne = annoncesLibres(p.id).map((a) => ({ pour: a.pour, accroche: a.accroche, texte: a.textes.primary, titre: a.textes.headline, description: a.textes.description, bouton: a.bouton, images: a.images }));
     const keys = all<{ doc_key: string }>("SELECT doc_key FROM ad_documents WHERE project_id=? GROUP BY doc_key ORDER BY MAX(created_at) DESC LIMIT 20", p.id).map((r) => r.doc_key);
     const docs = keys.map((k) => { const l = latestDoc(p.id, k); return l ? { docKey: k, version: l.version.version, renderedAssetId: l.version.renderedAssetId, layers: l.doc.layers.map((x: any) => ({ id: x.id, role: x.role, kind: x.kind, text: x.text, assetId: x.assetId, visible: x.visible !== false })) } : null; }).filter(Boolean);
-    const campaigns = all<any>("SELECT id,name,objective,status,networks FROM campaigns WHERE project_id=? ORDER BY updated_at DESC LIMIT 20", p.id);
-    return { ok: true, summary: L(`${docs.length} visuel(s) publicitaire(s), ${campaigns.length} campagne(s).`, `${docs.length} ad(s).`), data: { docs, campaigns } };
+    const n = siennes.reduce((t, c) => t + c.annonces.length, 0) + horsCampagne.length;
+    return { ok: true, summary: L(`${n} publicité(s), ${siennes.length} campagne(s).`, `${n} ad(s), ${siennes.length} campaign(s).`), data: { campagnes: siennes, ...(horsCampagne.length ? { horsCampagne } : {}), ...(docs.length ? { docs } : {}) } };
   },
 };
 

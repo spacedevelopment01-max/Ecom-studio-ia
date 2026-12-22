@@ -26,6 +26,10 @@ type AiAd = {
   aspect: string | null;
   subject: string | null;
   request: string | null;
+  /** Le type de client à qui elle parle, quand elle vient de ses angles. */
+  pour: string | null;
+  copy: { primary: string; headline: string; description: string; cta: string } | null;
+  campagne: { id: string; name: string } | null;
   at: number;
 };
 type Campaigns = { access?:boolean; aiAds: AiAd[]; aiJobs: JobView[]; ai: boolean; subjects: SubjectView[] };
@@ -257,9 +261,9 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
               <div className="flex items-center justify-between gap-2 p-3">
                 <p
                   className="truncate text-xs text-muted"
-                  title={a.request ?? ""}
+                  title={a.pour ?? a.request ?? ""}
                 >
-                  {a.subject ?? "—"} · {a.aspect}
+                  {[a.pour ?? a.subject, a.aspect].filter(Boolean).join(" · ")}
                 </p>
                 <a
                   href={`${a.url}?download=1`}
@@ -269,6 +273,22 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
                   <Download className="size-3.5" /> PNG
                 </a>
               </div>
+              {a.campagne ? (
+                <a
+                  href={`/studio/${id}/publicites?campaignId=${a.campagne.id}#campagnes`}
+                  className="flex min-h-10 items-center border-t border-line px-3 py-2 text-xs font-medium underline underline-offset-4"
+                  data-ai-ad-campagne
+                >
+                  {t("Ses textes, dans sa campagne", "Its copy, in its campaign")}
+                </a>
+              ) : a.copy ? (
+                <details className="border-t border-line px-3 py-2 text-xs" data-ai-ad-textes>
+                  <summary className="cursor-pointer font-medium">{t("Ses textes à copier", "Its copy to paste")}</summary>
+                  <div className="mt-2 grid gap-2 whitespace-pre-line text-ink-2">
+                    {[a.copy.primary, a.copy.headline, a.copy.description, a.copy.cta].filter(Boolean).map((x) => <p key={x}>{x}</p>)}
+                  </div>
+                </details>
+              ) : null}
               <div className="border-t border-line p-2">
                 <AiImageActions
                   projectId={id}

@@ -13,6 +13,8 @@ process.env.STUDIO_SYNA_AGENT = "1";
 /** Les images de ses publications : le photographe et son relecteur, joués ; la conception, le montage et les contrôles sont le vrai code. */
 vi.mock("@/lib/social-v2/ai-post", async (vrai) => ({
   ...(await vrai<object>()),
+  // Aucune clé ici : les services de création sont dits prêts, leurs réponses sont jouées.
+  publicationReadiness: async () => ({ ready: true }),
   realAiPostDeps: () => ({
     copy: (...a: unknown[]) => campaignCopy(a[0], a[1], a[2]),
     generate: async () => { const sharp = (await import("sharp")).default, b = Buffer.alloc(270 * 338 * 3); for (let i = 0; i < b.length; i++) b[i] = (i * 37 + ((i * i) % 251)) % 255; return sharp(b, { raw: { width: 270, height: 338, channels: 3 } }).resize(1080, 1350).png().toBuffer(); },
@@ -35,7 +37,7 @@ describe("le parcours entier d'un client", async () => {
   const j = () => J.journeyOf(cid), etapes = () => Object.entries(j().steps).map(([k, v]) => `${k}:${(v as any).status}`).join(" ");
   const vue = () => fr(() => threadView(user, cid)) as Promise<any>;
   /** Ce que SINA lit après chacun de ses gestes (pour comprendre un essai qui échoue). */
-  const resultats = (f: ReturnType<typeof fournisseur>) => f.appels.slice(1).map((a) => (a.messages.at(-1) as any).content.map((b: any) => (b.type === "tool_result" ? `\n   ← ${(typeof b.content === "string" ? b.content : JSON.stringify(b.content)).slice(0, 900)}` : b.type === "text" ? `\n   · ${b.text.slice(0, 500)}` : "")).join("")).join("");
+  const resultats = (f: ReturnType<typeof fournisseur>, tout = false) => f.appels.slice(tout ? 0 : 1).map((a) => (a.messages.at(-1) as any).content.map((b: any) => (b.type === "tool_result" ? `\n   ← ${(typeof b.content === "string" ? b.content : JSON.stringify(b.content)).slice(0, 900)}` : b.type === "text" ? `\n   · ${b.text.slice(0, 500)}` : "")).join("")).join("");
   const bilan = (f: { type: string; etat: string; erreur?: string }[]) => f.map((x) => `${x.type}:${x.etat}${x.erreur ? ` (${x.erreur})` : ""}`);
 
   /** Le client écrit ; SINA répond avec ses vrais gestes ; l'atelier fait tout ce qui a été lancé. */
@@ -57,7 +59,7 @@ describe("le parcours entier d'un client", async () => {
     expect(p, "une carte attend").toBeTruthy();
     const f = fournisseur(script); await fr(() => decidePending(user, cid, { pendingId: p.id, approve: true }));
     const faites = await travailler(f.penser), fin = getRun(v.run.id)!;
-    if (process.env.PARCOURS) console.log(`\n✔ Confirmer « ${String(p.text ?? p.label ?? p.tool).slice(0, 200).replace(/\n/g, " / ")} »\n   ${bilan(faites).join(" | ")}\n   → ${fin.status} ${fin.error ?? ""} | ${etapes()}\n   IA : ${ia.journal.splice(0).join(" ")}${resultats(f)}`);
+    if (process.env.PARCOURS) console.log(`\n✔ Confirmer « ${String(p.text ?? p.label ?? p.tool).slice(0, 200).replace(/\n/g, " / ")} »\n   ${bilan(faites).join(" | ")}\n   → ${fin.status} ${fin.error ?? ""} | ${etapes()}\n   IA : ${ia.journal.splice(0).join(" ")}${resultats(f, true)}`);
     expect(fin.error).toBeNull();
     expect(f.appels.length, "tous les pas de SINA ont servi").toBe(script.length);
     return { f, r: fin, faites, carte: p };
@@ -300,6 +302,36 @@ describe("le parcours entier d'un client", async () => {
     expect(cases.filter((x) => x.kind === "publication").length).toBeGreaterThanOrEqual(3);
   }, 240_000);
 
+  it("ses publicités : une par type de client, sur une carte ; il les valide", async () => {
+    const pid = projetDuFil(cid)!;
+    await dire("Fais-moi aussi des publicités pour Facebook", [
+      [geste("cahier_ouvrir", { etape: "publicite" })],
+      [dit("Une par type de client : chacun y lira la sienne."), geste("ads_create", { platforms: ["meta_feed"] })],
+    ]);
+    expect((await laCarte()).preview).toMatch(/^3 publicités images \(6 visuels\)[\s\S]*Coût probable/);
+    const c = await confirmer([[dit("Je les crée, ça prend quelques minutes. En attendant : tu réponds à combien de messages par jour ?")], [dit("Tes publicités sont là.")]]);
+    expect(c.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(j().steps[10]).toMatchObject({ status: "doing" });
+    // Elle les relit : une par type de client de ses angles, réunies dans une campagne, avec leurs textes et leurs deux formats.
+    const lue = await dire("Montre-les-moi", [[geste("ads_list")], [dit("Trois publicités, une par type de client.")]]);
+    expect(resultats(lue.f)).toMatch(/3 publicités, 1 campagne/);
+    const campagne = one<{ id: string; status: string; networks: string; plan: string }>("SELECT * FROM campaigns WHERE project_id=?", pid)!, annonces = () => JSON.parse(one<{ plan: string }>("SELECT plan FROM campaigns WHERE id=?", campagne.id)!.plan).ads;
+    expect(new Set(annonces().map((a: any) => a.angle)).size).toBe(3);
+    for (const a of annonces()) expect(a.media.map((m: any) => m.meta.format).sort()).toEqual(["1:1", "4:5"]);
+    // Deux textes à changer, sur une seule carte ; puis il les valide : sa campagne est prête, avec son dossier.
+    const avant = annonces().map((a: any) => a.headline), prix = `${annonces()[0].primary}\n\nAlcôve, 690 €.`;
+    for (const t of avant) expect(t, "un titre entier, jamais le nom de l'angle").not.toMatch(/(?: —|\b(?:le|la|les|de|du|un|une|où))$|—/);
+    await dire("Mets « Fabriqué pour vous » comme titre de la deuxième, et mon prix dans le texte de la première", [[dit("Voilà."), geste("studio_apply", { edits: [{ kind: "campaign", campaignId: campagne.id, annonces: [{ n: 2, mots: { titre: "Fabriqué pour vous" } }, { n: 1, mots: { texte: prix } }] }] })]]);
+    expect((await laCarte()).preview).toContain(`Annonce 2, titre · ${avant[1]} → Fabriqué pour vous`);
+    await confirmer([[dit("C'est changé.")]]);
+    expect(annonces().map((a: any) => a.headline)).toEqual([avant[0], "Fabriqué pour vous", avant[2]]);
+    const v = await dire("Elles sont bien, je valide", [[geste("ads_validate")], [geste("ads_pack", { campagne: campagne.id })], [dit("Ta campagne est prête. Voilà ton dossier.")]]);
+    expect(resultats(v.f)).toMatch(/3 publicités validées : la campagne « Publicités du [^»]+ » est prête\.(?! Prochaine)/);
+    expect(resultats(v.f)).toMatch(/Le dossier Instagram et Facebook/);
+    expect(j().steps[10]).toMatchObject({ status: "done" });
+    expect(one<{ status: string }>("SELECT status FROM campaigns WHERE id=?", campagne.id)!.status).toBe("ready");
+  }, 240_000);
+
   it("son prix change : sa fiche, son site et ses publications suivent, sur une seule carte", async () => {
     const pid = projetDuFil(cid)!, [produit] = listProducts(pid);
     const r = await dire("Finalement je le vends 720 €", [
@@ -310,11 +342,13 @@ describe("le parcours entier d'un client", async () => {
     void r;
     const carte = await laCarte(), uneImage = "« Alcôve terracotta, 690 € »";
     // La carte montre chaque phrase, et dit franchement ce qu'elle ne peut pas changer d'un clic : l'image qui porte l'ancien prix.
-    expect(carte.items.map((x: any) => x.module)).toEqual(["catalogue", "site", "publications", ""]);
+    expect(carte.items.map((x: any) => x.module)).toEqual(["catalogue", "site", "publications", "publicités", ""]);
     expect(carte.items.at(-1).detail).toMatch(/L'ancien reste dessiné dans une image : « Un fauteuil qui te garde au chaud »\. Elle se corrige juste après, à un prix dit avant\./);
     const c = await confirmer([[dit("C'est fait : 720 € sur ta fiche, ton site et ta publication. Son image porte encore l'ancien prix : je la corrige ?")]]);
     expect(c.faites.filter((x) => x.erreur)).toEqual([]);
     expect(listProducts(pid)[0].data.price).toBe(72_000);
+    // Sa campagne prête suit aussi, et le reste : le texte à coller chez la régie annonce le vrai prix.
+    expect(one<any>("SELECT status,plan FROM campaigns WHERE project_id=?", pid)).toMatchObject({ status: "ready", plan: expect.stringMatching(/Alcôve, 720 €\./) });
     const post = () => one<any>("SELECT id,title,caption,status,media,json_extract(brief,'$.editorial') blocs FROM posts WHERE project_id=? AND title LIKE 'Un fauteuil%'", pid)!;
     expect(post().caption).toContain("720 €");
     expect(all<any>("SELECT caption FROM posts WHERE project_id=?", pid).map((x) => x.caption).join(" ")).not.toContain("690");

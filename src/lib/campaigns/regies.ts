@@ -7,7 +7,7 @@
 import type { Lang } from "../i18n";
 import { lienAvecMarqueur } from "../ads-v2/marqueur";
 
-export type RegieId = "meta" | "tiktok" | "google" | "pinterest";
+export type RegieId = "meta" | "tiktok" | "google" | "pinterest" | "linkedin";
 export type AnnoncePack = { angle: string; hook?: string; primary: string; headline: string; description?: string; cta: string; media: { id: string; name: string; kind?: string }[] };
 export type CampagnePack = { nom: string; objectif: string; reseaux: string[]; audience?: string; kpis?: string; annonces: AnnoncePack[]; siteUrl?: string | null; lang: Lang };
 
@@ -15,8 +15,9 @@ type Regie = { nom: string; adresse: string; reseaux: string[]; formats: [string
 export const REGIES: Record<RegieId, Regie> = {
   meta: { nom: "Instagram et Facebook", adresse: "adsmanager.facebook.com", reseaux: ["instagram", "facebook"], formats: ["4:5 ou carré pour le fil, 9:16 pour les stories", "4:5 or square for the feed, 9:16 for stories"], titre: 27 },
   tiktok: { nom: "TikTok", adresse: "ads.tiktok.com", reseaux: ["tiktok"], formats: ["vidéo verticale 9:16", "vertical 9:16 video"], titre: 40 },
-  google: { nom: "YouTube (Google)", adresse: "ads.google.com", reseaux: ["youtube", "google"], formats: ["vidéo 16:9 ou 9:16, images carrées et larges", "16:9 or 9:16 video, square and wide images"], titre: 30 },
+  google: { nom: "Google et YouTube", adresse: "ads.google.com", reseaux: ["youtube", "google"], formats: ["vidéo 16:9 ou 9:16, images carrées et larges", "16:9 or 9:16 video, square and wide images"], titre: 30 },
   pinterest: { nom: "Pinterest", adresse: "ads.pinterest.com", reseaux: ["pinterest"], formats: ["image verticale 2:3", "vertical 2:3 image"], titre: 100 },
+  linkedin: { nom: "LinkedIn", adresse: "linkedin.com/campaignmanager", reseaux: ["linkedin"], formats: ["image carrée ou large", "square or wide image"], titre: 70 },
 };
 export const REGIE_IDS = Object.keys(REGIES) as RegieId[];
 export const regiesDe = (reseaux: string[]): RegieId[] => REGIE_IDS.filter((r) => REGIES[r].reseaux.some((n) => reseaux.includes(n)));
@@ -78,12 +79,16 @@ const PARTICULIER: Record<RegieId, { fr: string[]; en: string[] }> = {
     en: ["TikTok is made for vertical video: if your ad only has an image, first turn it into a free video in Videos › Edit my images.", "Use music cleared for advertising: the music in your Studio edits is."],
   },
   google: {
-    fr: ["Pour YouTube, la vidéo doit d'abord être mise en ligne sur votre chaîne (« non répertoriée » suffit) ; Google demande ensuite son adresse.", "Vérifiez le pays et la langue : ils sont réglés à part de l'audience."],
-    en: ["For YouTube, the video must first be uploaded to your channel (“unlisted” is enough); Google then asks for its address.", "Check country and language: they are set separately from the audience."],
+    fr: ["Avec des images, choisissez une campagne « Display » : elles s'affichent sur les sites partenaires de Google.", "Pour YouTube, la vidéo doit d'abord être mise en ligne sur votre chaîne (« non répertoriée » suffit) ; Google demande ensuite son adresse.", "Vérifiez le pays et la langue : ils sont réglés à part de l'audience."],
+    en: ["With images, choose a “Display” campaign: they show on Google's partner websites.", "For YouTube, the video must first be uploaded to your channel (“unlisted” is enough); Google then asks for its address.", "Check country and language: they are set separately from the audience."],
   },
   pinterest: {
     fr: ["Chaque annonce est une épingle : publiez-la d'abord avec son lien, puis choisissez-la dans la campagne.", "Les gens cherchent sur Pinterest : ajoutez comme mots-clés les mots simples de votre métier."],
     en: ["Each ad is a pin: publish it with its link first, then pick it in the campaign.", "People search on Pinterest: add the plain words of your trade as keywords."],
+  },
+  linkedin: {
+    fr: ["Il vous faut une page LinkedIn au nom de votre entreprise : c'est elle qui signe l'annonce.", "Le public se règle par métier, secteur et taille d'entreprise. Un clic y coûte souvent plus cher qu'ailleurs : LinkedIn vaut surtout pour s'adresser à des professionnels."],
+    en: ["You need a LinkedIn page in your company's name: the ad runs under it.", "Set the audience by job, industry and company size. A click often costs more here than elsewhere: LinkedIn is mostly for reaching professionals."],
   },
 };
 

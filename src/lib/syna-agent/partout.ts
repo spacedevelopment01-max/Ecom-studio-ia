@@ -22,6 +22,8 @@ import type { TemplateJson, ThemeSpec } from "../theme/spec";
 import { allSections, loadCustomTheme, sectionHtml } from "./custom-theme/theme";
 import { readCalendar } from "./calendar";
 import { faitsChanges, laisserLesFaits, montantsDe, type FaitChange } from "../faits-changes";
+import { annoncesLibres } from "../campaigns/reunir";
+import { DERNIERE_VERSION } from "../library";
 import { textesDeLImage } from "../media/textes-graves";
 import { pricePattern } from "./price-impact";
 import { project } from "./tools/common";
@@ -41,6 +43,7 @@ export const editsDePartout = [
   z.object({ kind: z.literal("texte_publication"), postId: cle, title: z.string().max(200).optional(), caption: z.string().max(12000).optional(), hashtags: z.string().max(500).optional() }).strict(),
   z.object({ kind: z.literal("texte_article"), articleId: cle, title: z.string().max(200).optional(), excerpt: z.string().max(4000).optional(), bodyHtml: z.string().max(400_000).optional(), metaTitle: z.string().max(400).optional(), metaDescription: z.string().max(800).optional() }).strict(),
   z.object({ kind: z.literal("texte_campagne"), campagneId: cle, textes: z.record(z.string().regex(/^\d{1,2}\.(primary|headline|hook|description)$/), z.string().max(6000)) }).strict(),
+  z.object({ kind: z.literal("texte_publicite"), annonce: cle, textes: z.partialRecord(z.enum(["primary", "headline", "description"]), z.string().max(6000)) }).strict(),
   z.object({ kind: z.literal("texte_site"), uids: z.array(cle).min(1).max(200), fait: faitSchema }).strict(),
   z.object({ kind: z.literal("texte_theme"), ou: z.array(z.string().min(1).max(200)).min(1).max(300), fait: faitSchema }).strict(),
 ] as const;
@@ -372,6 +375,13 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     ajoute({ cle: `campagne:${x.id}`, module: "publicités", nom: L(`Annonces de « ${x.name} »`, `Ads in “${x.name}”`), lien: `publicites?campaignId=${x.id}#campagnes`, extraits: c.extraits, edit: { kind: "texte_campagne", campagneId: x.id, textes: c.neuf as Record<string, string> } }, Object.values(lus).join("\n"));
   }
 
+  // Les publicités sans campagne : leur texte à coller à la régie (l'image, elle, se refait plus bas).
+  for (const x of annoncesLibres(pid)) {
+    const c = champs(x.textes, r);
+    gardes += c.gardes;
+    if (c.extraits.length) ajoute({ cle: `publicite:${x.cle}`, module: "publicités", nom: L(`Publicité « ${x.accroche || x.textes.headline} »`, `Ad “${x.accroche || x.textes.headline}”`).slice(0, 120), lien: "publicites", extraits: c.extraits, edit: { kind: "texte_publicite", annonce: x.cle, textes: c.neuf } }, Object.values(x.textes).join("\n"));
+  }
+
   // Les visuels et les vidéos en calques.
   const derniers = (table: string, module: "ad" | "video") => all<{ doc_key: string; doc_json: string }>(`SELECT doc_key,doc_json FROM (SELECT d.doc_key,d.doc_json,row_number() OVER(PARTITION BY d.doc_key ORDER BY d.version DESC) n FROM ${table} d WHERE d.project_id=? AND ${strategyVisibilitySql(pid, module, "d.id")}) WHERE n=1`, pid);
   for (const d of derniers("ad_documents", "ad")) {
@@ -400,7 +410,7 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
 
   // Les images dont le texte est gravé : le Studio sait ce qu'elles disent, il ne peut pas l'effacer.
   // Une image déjà corrigée a sa nouvelle version : l'ancienne, gardée dans ses fichiers, n'est plus à refaire.
-  for (const a of all<{ id: string; meta: string }>(`SELECT id,meta FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL AND status<>'rejected' AND json_extract(meta,'$.aiPost.texts') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM assets n WHERE n.project_id=assets.project_id AND n.deleted_at IS NULL AND n.version>assets.version AND n.version_of=COALESCE(assets.version_of,assets.id)) AND ${strategyVisibilitySql(pid, "asset", "assets.id")}`, pid)) {
+  for (const a of all<{ id: string; meta: string }>(`SELECT id,meta FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL AND status<>'rejected' AND json_extract(meta,'$.aiPost.texts') IS NOT NULL AND ${DERNIERE_VERSION} AND ${strategyVisibilitySql(pid, "asset", "assets.id")}`, pid)) {
     const ecrits = textesDeLImage(json(a.meta, {})), lus = ecrits.join("\n");
     if (!r.dans(lus)) continue;
     const post = posts.find((x) => json<string[]>(x.media, []).includes(a.id));

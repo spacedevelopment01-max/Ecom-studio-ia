@@ -109,8 +109,8 @@ export const NOTICES: Record<string, string> = {
 
   // ---------------------------------------------------------------- la publicité, l'atelier, les vidéos
   "ads.create": "Crée ses publicités en images, une par type de client de ses angles, chacune avec sa propre idée. platforms : les régies où il veut aller ; count : combien d'idées. Rien n'est diffusé.",
-  "ads.edit": "Modifie les textes, les couleurs ou l'image d'une publicité, calque par calque (identifiants dans ads.list). L'ancienne version est gardée.",
-  "ads.list": "Ses publicités et leurs calques.",
+  "ads.edit": "Modifie un visuel à calques : ses textes, ses couleurs, son image (docs dans ads.list). L'ancienne version est gardée. Les textes d'une annonce se changent avec studio.apply.",
+  "ads.list": "Ses campagnes, annonce par annonce : à qui elle parle, ses textes à coller chez la régie, ses images (à regarder avant d'en parler). Et ses visuels à calques.",
   "ads.validate": "Enregistre sa validation des publicités, ou skip:true s'il n'en veut pas maintenant.",
   "atelier.etat": "Ce que l'atelier peut faire pour lui maintenant, le prix de chaque geste, ses vidéos restantes, ses créations prêtes, et s'il a accepté les conditions de l'atelier. À lire avant de lui en parler.",
   "atelier.creer": "Un geste de l'atelier sur ses photos : scene (son vrai produit dans un décor), fond (changer le fond), retirer (enlever un objet), story, carre, lot (le même fond pour toutes ses photos de produits). assetId : la photo ; mots : les siens. mode : « sina » quand tu t'en occupes, « ensemble » avec l'outil qu'il a choisi.",
@@ -136,7 +136,7 @@ export const NOTICES: Record<string, string> = {
   "studio.guide": "Le guide d'un onglet, celui que lit le client : ce qu'on y fait, dans l'ordre, le nom exact de chaque bouton, et ce qui bloque souvent. À lire avant de lui expliquer comment faire lui-même.",
   "studio.inspect": "Regarde l'intérieur du projet : produits, prestations, articles, visuels, site, vidéos, campagnes, comptes, droits de son forfait.",
   "partout.chercher": "Où une information est encore écrite à l'ancienne façon : site, fiches, publications à venir, publicités, vidéos, articles. Avant ou après l'avoir changée. Un prix : produit (ou prestation) et prix, le nouveau. Un nom, une adresse, un numéro, un mot : ancien et nouveau. Rien : tout ce qui a changé et n'a pas suivi. Tu reçois chaque phrase, avant et après, prête pour studio.apply.",
-  "studio.apply": "Change plusieurs choses d'un coup, tout ou rien, après une carte qui montre chaque changement : marque, fiches, prix (un montant, ou un pourcentage sur plusieurs produits), prestations, textes, articles, brouillons, calendrier. Une ligne {kind:partout, fait} corrige d'elle-même tous les endroits où l'ancienne valeur est sûre (endroits : les clés de partout.chercher, si tu en choisis). Un prix qui change et tout ce qui le cite vont ensemble, dans la même proposition. À préférer dès qu'un changement touche plusieurs endroits.",
+  "studio.apply": "Change plusieurs choses d'un coup, tout ou rien, après une carte qui montre chaque changement : marque, fiches, prix (un montant, ou un pourcentage sur plusieurs produits), prestations, textes, articles, brouillons, annonces de ses campagnes, calendrier. Une ligne {kind:partout, fait} corrige d'elle-même tous les endroits où l'ancienne valeur est sûre (endroits : les clés de partout.chercher, si tu en choisis). Un prix qui change et tout ce qui le cite vont ensemble, dans la même proposition. À préférer dès qu'un changement touche plusieurs endroits.",
   "studio.preview": "Montre ce que studio.apply changerait, sans rien modifier.",
   "studio.undo": "Annule un changement groupé de studio.apply (identifiants dans project.history).",
   "studio.render": "Refait le fichier d'un visuel ou d'une vidéo après une modification.",

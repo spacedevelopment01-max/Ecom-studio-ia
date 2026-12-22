@@ -10,7 +10,9 @@ import { z } from "zod";
 import { HttpError } from "@/lib/auth";
 import { body, handle, ok } from "@/lib/http";
 import { avecLaDepenseAnnoncee, enqueue, publicJob, type Job } from "@/lib/jobs";
+import { campagneDesVisuels } from "@/lib/campaigns/reunir";
 import { all, json, one, run } from "@/lib/db";
+import { DERNIERE_VERSION } from "@/lib/library";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { L } from "@/lib/i18n-server";
 import { PLATFORMS } from "@/lib/ads-v2/types";
@@ -52,11 +54,12 @@ function view(projectId: string) {
   };
 }
 
-/** Publicités entièrement conçues par l'IA (création guidée), avec le produit ou service et la demande d'origine. */
+/** Publicités entièrement conçues par l'IA (création guidée ou SINA), avec leur sujet, la demande d'origine et l'endroit où sont leurs textes à copier. */
 function aiAds(projectId: string) {
-  return all<{ id: string; meta: string; created_at: number }>("SELECT id, meta, created_at FROM assets WHERE project_id = ? AND role = 'ad' AND deleted_at IS NULL AND status IN ('ready','approved') AND json_extract(meta, '$.aiAd') IS NOT NULL ORDER BY created_at DESC LIMIT 60", projectId).map((r) => {
+  const campagnes = campagneDesVisuels(projectId);
+  return all<{ id: string; meta: string; created_at: number }>("SELECT id, meta, created_at FROM assets WHERE project_id = ? AND role = 'ad' AND deleted_at IS NULL AND status IN ('ready','approved') AND json_extract(meta, '$.aiAd') IS NOT NULL AND " + DERNIERE_VERSION + " ORDER BY created_at DESC LIMIT 60", projectId).map((r) => {
     const m = json<any>(r.meta, {});
-    return { id: r.id, url: `/api/files/${r.id}`, aspect: m.aspect ?? null, subject: m.aiPost?.subject?.name ?? null, request: m.aiPost?.request ?? null, texts: m.aiPost?.texts ?? null, at: r.created_at };
+    return { id: r.id, url: `/api/files/${r.id}`, aspect: m.aspect ?? null, subject: m.aiPost?.subject?.name ?? null, request: m.aiPost?.request ?? null, texts: m.aiPost?.texts ?? null, pour: m.adV2?.angle?.client ?? null, copy: m.adV2?.copy ? { primary: m.adV2.copy.primary ?? "", headline: m.adV2.copy.headline ?? "", description: m.adV2.copy.description ?? "", cta: m.adV2.copy.cta ?? "" } : null, campagne: campagnes.get(r.id) ?? null, at: r.created_at };
   });
 }
 

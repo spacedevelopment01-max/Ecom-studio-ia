@@ -147,7 +147,10 @@ export const handlers: Record<string, Handler> = {
     const r = await runAdEngineV2(ctx, ctx.payload.projectId, ctx.payload.request ?? {});
     if(!ctx.payload.request?.copyOnly && !r.outcomes.some(o=>o.assetId))throw new UserFacingError(L("Aucune publicité n’a passé le contrôle : ","No ad passed the check: ")+r.outcomes.map(o=>o.reason).filter(Boolean).join(" ; ")+L(" Les essais et leur coût sont gardés, et aucune autre image n'est mise à la place."," Attempts and their cost are kept, and no other image is put in their place."));
     const delivery=ctx.payload.request?.copyOnly?undefined:await imageDelivery(ctx.payload.projectId,r.outcomes.map(o=>o.assetId),{expected:r.outcomes.length,reasons:r.outcomes.map(o=>o.reason)});
-    return { costMicro:r.costMicro, partial:r.outcomes.some(o=>!o.assetId), concepts: r.concepts.length, outcomes: r.outcomes.map((o) => ({ verdict: o.verdict, assetId: o.assetId, platform: o.platform, aspect: o.aspect, reason:o.reason })), stoppedByCostCap: r.stoppedByCostCap, stats: r.stats,delivery };
+    // Images, textes à copier et plan d'essai réunis dans une campagne prête à lancer. Gratuit : un raté ici ne perd jamais ce qui est payé.
+    let campagne: import("../src/lib/campaigns/reunir").CampagneReunie | null = null;
+    if (!ctx.payload.request?.copyOnly) try { campagne = (await import("../src/lib/campaigns/reunir")).reunirEnCampagne(loadProject(ctx.payload.projectId), r, `campagne-${ctx.job.id}`); } catch (e) { console.warn("[publicités] campagne non réunie :", (e as Error).message); }
+    return { ...(campagne ? { campagne } : {}), costMicro:r.costMicro, partial:r.outcomes.some(o=>!o.assetId), concepts: r.concepts.length, outcomes: r.outcomes.map((o) => ({ verdict: o.verdict, assetId: o.assetId, platform: o.platform, aspect: o.aspect, reason:o.reason })), stoppedByCostCap: r.stoppedByCostCap, stats: r.stats,delivery };
   },
   /** Image V2 : brief local, recherche multisource ou génération routée, barrière V2, bibliothèque, réutilisation. */
   "image.v2": async (ctx) => {

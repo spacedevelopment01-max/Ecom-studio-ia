@@ -15,6 +15,7 @@ import { all, json } from "../../db";
 import { L } from "../../i18n-server";
 import { enqueue, PermanentError, type JobContext } from "../../jobs";
 import { assetData, assetMeta, assetUrl, getAsset, saveAsset, type Asset } from "../../library";
+import { remplacerDansLesCampagnes } from "../../campaigns/reunir";
 import { corrigerTextes, estEcrit, textesDeLImage, type Correction } from "../../media/textes-graves";
 import { editPostV2 } from "../../social-v2/engine";
 import { loadProject } from "../../projects";
@@ -164,7 +165,7 @@ export const corrigerImagesTool: AgentTool<Corriger> = {
   },
 };
 
-/** L'image corrigée prend la place de l'ancienne : ses publications pas encore parties (à valider, il doit la voir), et son calendrier. */
+/** L'image corrigée prend la place de l'ancienne : ses publications pas encore parties (à valider, il doit la voir), son calendrier, ses campagnes. */
 function prendreSaPlace(projectId: string, ancien: Asset, neuf: Asset, corrections: readonly Correction[]): string[] {
   const p = loadProject(projectId), touchees: string[] = [];
   for (const x of all<{ id: string; media: string; brief: string; title: string }>(`SELECT id,media,brief,title FROM posts WHERE project_id=? AND status IN (${CORRIGEABLES.map(() => "?").join(",")}) AND lock_token IS NULL AND EXISTS (SELECT 1 FROM json_each(posts.media) m WHERE m.value=?)`, projectId, ...CORRIGEABLES, ancien.id)) {
@@ -173,6 +174,7 @@ function prendreSaPlace(projectId: string, ancien: Asset, neuf: Asset, correctio
     touchees.push(x.id);
   }
   remplacerDansLeCalendrier(projectId, ancien.id, neuf.id);
+  remplacerDansLesCampagnes(projectId, ancien.id, neuf, (x) => corrigerTextes(x, corrections));
   return touchees;
 }
 

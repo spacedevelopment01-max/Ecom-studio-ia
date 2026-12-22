@@ -47,7 +47,7 @@ import { imagesDuMoment, nouvellesVues } from "./regards";
 export const PAS_MAX = 40, PAS_PAR_RELAIS = 12;
 const PLACE_D_UNE_REPONSE = 16_000;
 /** Les créations de plusieurs minutes : SINA continue avec le client pendant qu'elles se font, au lieu de se taire. */
-const LONGUES = new Set<string>([SINA_BRAND_JOB, LOGO_GRAPHISTES_JOB, "syna.site", "syna.dessin", "syna.angles", "syna.angles.v2", "social.v2.produce"]);
+const LONGUES = new Set<string>([SINA_BRAND_JOB, LOGO_GRAPHISTES_JOB, "syna.site", "syna.dessin", "syna.angles", "syna.angles.v2", "social.v2.produce", "ads.v2", "blog.write", "video.v2.render"]);
 
 /** Remplaçables par les essais (aucun appel réel). */
 export type DepsNatives = { penser?: (a: AppelNatif) => Promise<ReponseNative> };

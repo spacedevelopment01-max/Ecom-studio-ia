@@ -13,8 +13,11 @@
 import { z } from "zod";
 import { calendarReady } from "../parcours-medias";
 import { checkedAds, checkedArticles, looseFiles } from "../parcours-preuves";
+import { campagneDesVisuels } from "../../campaigns/reunir";
+import { json, run } from "../../db";
 import { L } from "../../i18n-server";
 import { enqueue, pendingJob } from "../../jobs";
+import { getAsset } from "../../library";
 import { aiActiveFor } from "../../ai/access";
 import { capMicro, estimateMicro } from "../../ai/estimate";
 import { assertAdvertising } from "../../job-entitlements";
@@ -68,7 +71,7 @@ const adsCreateTool: AgentTool<AdsArgs> = {
     const platforms = [...new Set(a.platforms)], e = campaignEstimate(p, { count: adsCount(a.count, clientTypes.length), platforms });
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "ads.v2", label: L("Publicités : idées, textes et créations (SINA)", "Ads: ideas, copy and creatives (SINA)"), payload: { projectId: p.id, costCapMicro: e.capMicro, request: { count: e.concepts, platforms, ...(clientTypes.length ? { clientTypes } : {}) } }, idempotencyKey: `syna:${ctx.runId}:ads:${e.concepts}:${platforms.join(",")}` });
     updateJourney(ctx.conversationId, (x) => { x.ads = { jobId: job.id, platforms, count: e.concepts, images: e.images, at: Date.now() }; setStep(x, 10, "doing"); });
-    return { ok: true, jobs: [job.id], summary: L(`Création de ${e.concepts} publicité${e.concepts > 1 ? "s" : ""} lancée (${e.images} visuels, plusieurs minutes).`, "Creating the ads."), hint: "À la fin de la tâche : dis honnêtement combien de publicités ont passé le contrôle et lesquelles ont été refusées (avec la raison donnée) ; elles sont dans l'onglet Publicités. Puis le client valide (ads.validate)." };
+    return { ok: true, jobs: [job.id], summary: L(`Création de ${e.concepts} publicité${e.concepts > 1 ? "s" : ""} lancée (${e.images} visuels, plusieurs minutes).`, "Creating the ads."), hint: "À la fin de la tâche : dis honnêtement combien de publicités ont passé le contrôle et lesquelles ont été refusées (avec la raison donnée) ; elles sont dans l'onglet Publicités, réunies dans une campagne avec leurs textes à copier. Regarde-les (ads.list donne leurs images), dis-lui à qui parle chacune, puis il valide (ads.validate)." };
   },
 };
 
@@ -79,12 +82,14 @@ const adsValidateTool: AgentTool<{ skip?: boolean }> = {
   run: (ctx, a) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 10)) return closed("des publicités");
-    if (a.skip) { updateJourney(ctx.conversationId, (x) => { setStep(x, 10, "skipped", L("sans publicités pour l'instant", "no ads for now")); }); return { ok: true, summary: j.ads || j.films?.ad?.length ? L("Tu continues sans publicité. Les créations restent privées.", "Proceeding without ads. Your work stays private.") : L("Étape des publicités passée : rien n'a été créé. Prochaine étape : le calendrier de publication.", "Ads step skipped.") }; }
-    const made = checkedAds(p,ctx.conversationId,j).length;
+    if (a.skip) { updateJourney(ctx.conversationId, (x) => { setStep(x, 10, "skipped", L("sans publicités pour l'instant", "no ads for now")); }); return { ok: true, summary: j.ads || j.films?.ad?.length ? L("Tu continues sans publicité. Les créations restent privées.", "Proceeding without ads. Your work stays private.") : L(`Pas de publicité pour l'instant : rien n'a été créé.${horsDuChemin(j) || j.delivery ? "" : " Prochaine étape : le calendrier de publication."}`, "Ads step skipped.") }; }
+    const ids = checkedAds(p, ctx.conversationId, j), made = new Set(ids.map((x) => json<{ adV2?: { conceptId?: string } }>(getAsset(x)?.meta, {}).adV2?.conceptId ?? x)).size;
     if (!made && (j.ads || j.films?.ad?.length)) return { ok: false, summary: L("La campagne n’est pas encore complète. Vérifie les visuels de cette demande avant de valider.", "This campaign is incomplete. Check the requested visuals first.") };
     if (!made) return { ok: false, summary: L("Aucune publicité n'a encore passé le contrôle : rien à valider.", "No ad has passed the check yet.") };
     updateJourney(ctx.conversationId, (x) => setStep(x, 10, "done"));
-    return { ok: true, summary: L(`Publicités validées (${made}). Prochaine étape : le calendrier de publication.`, "Ads validated."), changes: [{ module: "publicités", object: L("publicités de l'étape", "step ads"), summary: L(`${made} publicité(s) validée(s)`, `${made} ad(s) validated`), verified: true }] };
+    const reunies = campagneDesVisuels(p.id), siennes = [...new Map(ids.flatMap((x) => { const c = reunies.get(x); return c ? [[c.id, c] as const] : []; })).values()];
+    for (const c of siennes) run("UPDATE campaigns SET status='ready',updated_at=? WHERE id=? AND project_id=? AND status='draft'", Date.now(), c.id, p.id);
+    return { ok: true, summary: L(`${made} publicité(s) validée(s)${siennes.length ? ` : la campagne « ${siennes[0].name} » est prête` : ""}.${horsDuChemin(j) || j.delivery ? "" : " Prochaine étape : le calendrier de publication."}`, "Ads validated."), ...(siennes.length ? { hint: `Pour la lancer : ads.pack (campagne ${siennes.map((c) => c.id).join(", ")}) lui donne ses fichiers, ses textes et le mode d'emploi. C'est lui qui lance et qui fixe son budget.` } : {}), changes: [{ module: "publicités", object: L("publicités de l'étape", "step ads"), summary: L(`${made} publicité(s) validée(s)`, `${made} ad(s) validated`), verified: true }] };
   },
 };
 

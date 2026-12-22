@@ -10,6 +10,7 @@ import { currentTheme, saveThemeVersion, type Project } from "../../projects";
 import { validateSpec } from "../../theme/ops";
 import { approvalValid, type PostRowV2 } from "../../social-v2/approval";
 import { approve, editPostV2 } from "../../social-v2/engine";
+import { annoncesLibres } from "../../campaigns/reunir";
 import { strategyContentVisible } from "../../marketing-strategy/visibility";
 import { allSections, loadCustomTheme, sectionHtml } from "../custom-theme/theme";
 import { saved } from "../custom-theme/tools";
@@ -85,6 +86,17 @@ export function partoutTarget(ctx: ToolContext, p: Project, e: EditDePartout, re
           for (const [k, texte] of Object.entries(v)) { const [i, champ] = k.split("."); if (plan.ads?.[Number(i)]) plan.ads[Number(i)][champ] = texte; }
           run("UPDATE campaigns SET plan=?,updated_at=? WHERE project_id=? AND id=?", JSON.stringify(plan), now(), p.id, e.campagneId);
         },
+      });
+    }
+    case "texte_publicite": {
+      const lire = () => { const x = annoncesLibres(p.id).find((y) => y.images.some((i) => i.id === e.annonce)); requireThat(x, L("Cette publicité n'est plus là.", "This ad is no longer available.")); return x; };
+      const a = lire(), read = () => { const x = lire(); return { value: x.textes, guard: x.images.map((i) => i.id) }; };
+      return change<Record<string, string>>({
+        key: `publicite:${e.annonce}`, source: "ads.edit", module: "publicités", label: a.accroche || a.textes.headline, before: read().value, restore, read,
+        next: () => ({ ...a.textes, ...e.textes }),
+        describe: differences,
+        // Le même texte part avec chacun de ses formats.
+        write(v) { for (const i of lire().images) run("UPDATE assets SET meta=json_set(meta,'$.adV2.copy.primary',?,'$.adV2.copy.headline',?,'$.adV2.copy.description',?) WHERE project_id=? AND id=?", v.primary, v.headline, v.description, p.id, i.id); },
       });
     }
     case "texte_site": {
