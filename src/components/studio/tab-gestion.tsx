@@ -30,8 +30,10 @@ function GestionProjet({ id }: { id: string }) {
   const [choisi, choisir] = useState("");
   // Lu après l'affichage : le serveur ne connaît pas la rubrique demandée, et les deux dessins doivent être les mêmes.
   useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get("vue");
+    const u = new URLSearchParams(window.location.search), v = u.get("vue"), d = u.get("document");
     if (v && RUBRIQUES.includes(v)) choisir(v);
+    // Un devis préparé par SINA s'ouvre directement.
+    if (d) selectionner(d);
   }, []);
   const onglet = choisi || (services ? "documents" : "marges");
   const [vues, ouvrir] = useState<string[]>([]);

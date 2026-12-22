@@ -4,8 +4,12 @@ import { mentionsManquantes, type Devis } from "../suivi/devis";
 import { calcul, lignesAcompte, repartir, sansTva, somme, type DocumentCommercial, type Mentions } from "./modele";
 import { euros } from "./marges";
 
+/** Relever tout ce qui manque d'un coup, au lieu de s'arrêter au premier manque (`manquePourEmettre`). */
+let releve: string[] | null = null;
 export function verifier(ok: unknown, fr: string, en: string): asserts ok {
-  if (!ok) throw new HttpError(400, L(fr, en));
+  if (ok) return;
+  if (releve) releve.push(L(fr, en));
+  else throw new HttpError(400, L(fr, en));
 }
 export const MENTION_FRANCHISE =
   "TVA non applicable, art. 293 B du CGI (art. L. 233-3 du CIBS à partir du 1er janvier 2027)";
@@ -283,4 +287,16 @@ export function controler(d: DocumentCommercial) {
   if (d.type !== "devis") doc.validiteJours = 1;
   const erreurs = mentionsManquantes(doc, avoir ? "autre" : t.metier);
   if (erreurs.length) throw new HttpError(400, L("Il manque : ", "Missing: ") + erreurs.join(" · "));
+}
+/** Tout ce qui empêche encore d'émettre ce brouillon, en clair (vide : il peut partir). Rien n'est modifié. */
+export function manquePourEmettre(d: DocumentCommercial): string[] {
+  const vus: string[] = (releve = []);
+  try {
+    controler(d);
+  } catch (e) {
+    vus.push((e as Error).message);
+  } finally {
+    releve = null;
+  }
+  return [...new Set(vus)];
 }

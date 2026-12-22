@@ -15,6 +15,9 @@ export const hypothese = z
     port: argent,
     emballage: argent,
     autres: argent,
+    /** Le temps passé sur une vente, en minutes, et ce que vaut son heure : le coût que l'on oublie toujours. */
+    minutes: z.number().int().min(0).max(60_000).default(0),
+    heure: argent.default(0),
     fraisFixes: argent,
     commission: taux,
     taxes: taux,
@@ -36,6 +39,8 @@ export const initial: Hypothese = {
   port: 0,
   emballage: 0,
   autres: 0,
+  minutes: 0,
+  heure: 0,
   fraisFixes: 0,
   commission: 0,
   taxes: 0,
@@ -46,7 +51,8 @@ export const initial: Hypothese = {
 };
 const part = (base: number, bps: number) => Math.round((base * bps) / 10_000);
 export function rentabilite(p: Hypothese) {
-  const variable = p.achat + p.port + p.emballage + p.autres + p.fraisFixes;
+  const temps = Math.round((p.minutes * p.heure) / 60);
+  const variable = p.achat + p.port + p.emballage + p.autres + temps + p.fraisFixes;
   function detail(ttc: number) {
     const ht = Math.round((ttc * 10_000) / (10_000 + p.tva));
     const commission = part(ttc, p.commission);
@@ -85,6 +91,7 @@ export function rentabilite(p: Hypothese) {
       : null;
   return {
     ...vente,
+    temps,
     marge,
     tauxMarge: vente.ht ? marge / vente.ht : null,
     apresCharges: marge * p.ventes - p.charges,
