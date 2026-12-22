@@ -119,7 +119,7 @@ async function lesNouvelles(m: Moment): Promise<void> {
   for (const im of derniers.length ? attachmentImages(cid, derniers.slice(-1)) : []) { try { jointes.push({ empreinte: await garderUneVue(cid, im.data, 1568), label: im.label ?? "Ce qu'il joint" }); } catch { /* image illisible : sa rubrique le dit */ } }
   const deja = new Set(e.vues), siennes = jointes.filter((x) => !deja.has(x.empreinte)).slice(0, 8);
   const arrivees = await nouvellesVues(cid, await imagesDuMoment(j, pid, { site: m.site }), [...e.vues, ...siennes.map((x) => x.empreinte)]);
-  const nouvelleEtape = moment && !e.cahiers.includes(moment) ? moment : null;
+  const nouvelleEtape = moment && !e.cahiers.includes(moment) && e.annoncee !== moment ? moment : null;
   const texte = [
     changes.length ? `# Ce qui a changé dans le Studio\n${changes.join("\n\n")}` : "",
     nouvelleEtape ? `L'étape en cours est maintenant « ${cahier(nouvelleEtape).titre} ». Ouvre son cahier (cahier.ouvrir, ${nouvelleEtape}) avant d'y travailler : ses outils arrivent avec.` : "",
@@ -128,7 +128,7 @@ async function lesNouvelles(m: Moment): Promise<void> {
   const images = [...siennes, ...arrivees.images];
   if (!texte && !images.length) return;
   addMessage(cid, "event", { kind: "etat", texte: enNatif(texte || "Des images à regarder."), ...(images.length ? { images } : {}) }, m.run.id);
-  noterLEtatDuFil(cid, { sections: dit as Record<string, string>, vues: [...new Set([...e.vues, ...images.map((x) => x.empreinte)])].slice(-400) });
+  noterLEtatDuFil(cid, { sections: dit as Record<string, string>, vues: [...new Set([...e.vues, ...images.map((x) => x.empreinte)])].slice(-400), ...(nouvelleEtape ? { annoncee: nouvelleEtape } : {}) });
 }
 
 /** L'étape vient de changer grâce à ses propres gestes : le nouveau cahier et ses outils arrivent avec leurs résultats. */

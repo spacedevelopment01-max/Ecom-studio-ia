@@ -14,15 +14,16 @@ import { attachmentsOf, describeAttachment, verificationActuelle } from "../atta
 import { budgetState } from "../budget";
 import { routeCountFor } from "../brand-routes";
 import { faitsDuFil, lignesDesFaits } from "../faits-a-montrer";
-import { ficheDuFil } from "../fiche";
-import { currentStep, journeyContext, visiblePhases, phaseStatus, type Journey } from "../journey";
+import { ficheDuFil, ficheOf } from "../fiche";
+import { currentStep, type Journey } from "../journey";
 import { prenomDuClient } from "../prenom-du-client";
-import { ligneDesPlanchesAFinir } from "../devants";
+import { propositionOuverte, repriseEnCours } from "../devants";
 import { POST_SUBJECT_LABEL } from "../posts-plan";
 import { projectSnapshot } from "../snapshot";
 import { lastMessages, type SynaRun } from "../store";
 import type { ToolContext } from "../types";
 import { cahierDuMoment } from "./cahiers";
+import { ouEnEtesVous } from "./etape";
 import { enNatif } from "./outils";
 
 /** Les rubriques, dans l'ordre où SINA les lit. */
@@ -32,20 +33,6 @@ export const TITRES: Record<Rubrique, string> = {
   jour: "# Aujourd'hui", client: "# Ton client", parcours: "# Où vous en êtes", fiche: "", projet: "# Le projet dans le Studio", publications: "# Le plan de ses publications, tel qu'il est écrit",
   pieces: "# Ce qu'il a joint à la conversation", travaux: "# Travaux en cours (leur résultat te reviendra tout seul : rien à relancer, rien à présenter avant)", budget: "# Ton budget de réponses",
 };
-
-const ETAT: Record<string, string> = { todo: "à faire", doing: "en cours", review: "à lui faire valider", done: "validée", skipped: "passée" };
-
-/** Le chemin, avec les mots du client, puis où en est l'étape en cours (les faits, sans les consignes de l'ancien cerveau). */
-function parcours(j: Journey, o: { identites?: number; faits?: ReturnType<typeof lignesDesFaits> }): string {
-  if (j.outside) return "Ce projet existait avant cette conversation : il n'a pas de parcours à suivre. Aide-le sur ce qu'il demande ; ouvre le cahier qu'il te faut.";
-  const phases = visiblePhases(j);
-  const chemin = phases.map((p) => `${p.n}. ${p.fr} : ${ETAT[phaseStatus(j, p)] ?? "à faire"}`).join(" ; ");
-  if (j.delivery) return `${chemin}. Son site est validé et rangé dans ses fichiers ; rien n'a été mis en ligne.`;
-  // Les lignes de l'étape : les fixes (consignes) sont dans les cahiers ; les repères numérotés ne servaient qu'à elles.
-  const lignes = journeyContext(j, { guideAPart: true, identityCount: o.identites, ...(o.faits ? { faits: o.faits } : {}) }).split("\n")
-    .filter((l) => l.trim() && !/^Parcours du client, en |^Repères internes du Studio|^La création initiale s’arrête|^Tout ce qu'il a déjà dit est dans sa fiche/.test(l));
-  return [`${chemin}.`, ...lignes].join("\n");
-}
 
 /** Ce que son forfait comprend, pour ne rien lui proposer qu'il n'a pas et pouvoir le lui dire. */
 function leForfait(plan: PlanId): string {
@@ -83,9 +70,10 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
   const out: Partial<Record<Rubrique, string>> = {
     jour: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
     client: [prenom ? `Son prénom : ${prenom}.` : "Son prénom n'est pas connu.", plan ? leForfait(plan) : ""].filter(Boolean).join(" "),
-    parcours: enNatif([ligneDesPlanchesAFinir(cid, pid).replace(/^#[^\n]*\n/, ""), parcours(j, { identites: plan ? routeCountFor(plan) : undefined, faits })].filter(Boolean).join("\n")),
+    parcours: enNatif(ouEnEtesVous(j, { ...(plan ? { identites: routeCountFor(plan) } : {}), ...(faits ? { faits } : {}), notes: ficheOf(cid).notes, refusDeFinir: propositionOuverte(cid, pid)?.ouverte === false && !repriseEnCours(cid, pid) })),
     fiche: ficheDuFil(cid, pid),
-    projet: pid ? enNatif(await projectSnapshot(ctx)).replace(/^Tâches en cours : .*$/m, "").trim() : "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche.",
+    // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».
+    projet: pid ? enNatif(await projectSnapshot(ctx)).split("\n").filter((l) => l.trim() && !/^Tâches en cours : |^Offre : \? /.test(l)).join("\n") : "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche.",
     publications: enNatif(publications(j)),
     pieces: pieces.length ? pieces.slice(-20).map((a) => (a.kind === "image" ? `- ${a.id} : photo « ${a.name} »${a.assetId ? ` (fichier ${a.assetId})` : ""}${(() => { const v = verificationActuelle(a); return v && v.etat !== "verifiee" ? " : gardée de côté, tu ne peux pas la voir" : ""; })()}` : describeAttachment(a))).join("\n") : "",
     travaux: travaux.map((t) => `- ${t.label ?? t.type} : ${t.status === "running" ? "en train de se faire" : t.status === "paused" ? "en pause, attend son accord" : "en attente"}`).join("\n"),

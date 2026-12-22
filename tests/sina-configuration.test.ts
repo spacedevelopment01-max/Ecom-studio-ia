@@ -10,7 +10,7 @@ import { submitMessage, runAgent } from "@/lib/syna-agent/loop";
 import { getRun, lastMessages } from "@/lib/syna-agent/store";
 
 describe("Conversation SINA, diagnostic local et blocages avant dépense", () => {
-  const keys = ["ai.prices.checkedAt", "provider.anthropic.disabled", "sina.brand_chain"];
+  const keys = ["ai.prices.checkedAt", "provider.anthropic.disabled", "sina.brand_chain", "sina.cerveau"];
   let saved: (string | null)[];
   beforeEach(() => {
     saved = keys.map(getSetting);
@@ -34,8 +34,11 @@ describe("Conversation SINA, diagnostic local et blocages avant dépense", () =>
     expect(JSON.stringify(configured)).not.toContain("marqueur-fictif");
     setSetting("provider.anthropic.disabled", "1");
     vi.stubEnv("STUDIO_SYNA_AGENT", "0");
-    setJsonSetting("sina.brand_chain", { strong: { model: "modele-inconnu" } });
-    expect(sinaConversationStatus()).toMatchObject({ enabled: false, access: "disabled", knownLimits: false, validPrice: false });
+    // Le modèle de la conversation se règle avec le nouveau cerveau (22 décembre 2026) ; l'ancien garde son réglage.
+    setJsonSetting("sina.cerveau", { model: "claude-inconnu" });
+    expect(sinaConversationStatus()).toMatchObject({ cerveau: "natif", enabled: false, access: "disabled", knownLimits: false, validPrice: false });
+    setJsonSetting("sina.cerveau", { mode: "formulaire" }); setJsonSetting("sina.brand_chain", { strong: { model: "modele-inconnu" } });
+    expect(sinaConversationStatus()).toMatchObject({ cerveau: "formulaire", enabled: false, access: "disabled", knownLimits: false, validPrice: false });
     expect(emptySpend()).toEqual(before);
   });
 

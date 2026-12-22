@@ -260,7 +260,7 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch }: {
         })}
       </div>}
       {!dashboard && <div className="my-3 space-y-2">
-        <p>{s.agents ? t("OpenAI Agents pilote la conversation. Le Studio vérifie et exécute les actions.", "OpenAI Agents manages the conversation. The Studio verifies and runs actions.") : t("Le Studio pilote la conversation avec Claude.", "The Studio manages the conversation with Claude.")}</p>
+        <p>{s.agents ? t("OpenAI Agents pilote la conversation. Le Studio vérifie et exécute les actions.", "OpenAI Agents manages the conversation. The Studio verifies and runs actions.") : s.cerveau === "natif" ? t("Conversation libre : SINA a de vrais outils et garde sa réflexion d'un message à l'autre. Anthropic conserve les échanges de ce modèle 30 jours.", "Free conversation: SINA has real tools and keeps her reasoning from one message to the next. Anthropic keeps this model's exchanges for 30 days.") : t("Le Studio pilote la conversation avec Claude.", "The Studio manages the conversation with Claude.")}</p>
         <p className="text-xs text-ink-2">{t("OpenAI Agents traite le contexte et les images aux États-Unis. Après chaque décision, le Studio demande la suppression de la session et conserve la mémoire du projet. Les appels sont facturés selon l’utilisation. Droits requis pour la clé OpenAI", "OpenAI Agents processes context and images in the US. After each decision, the Studio requests session deletion and keeps project memory. Calls are billed by usage. Required OpenAI key permissions")} · api.agents.read, api.agents.write, api.responses.write.</p>
         <Button size="sm" variant="secondary" disabled={changing} onClick={async () => {
           setChanging(true);

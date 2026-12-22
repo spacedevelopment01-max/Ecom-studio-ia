@@ -49,8 +49,8 @@ export type EtatDuFil = {
   signature: string;
   /** Les outils donnés d'office au début de ce fil, et ceux venus depuis. */
   dOffice: string[]; venus: string[];
-  /** Les cahiers déjà donnés dans ce fil. */
-  cahiers: string[];
+  /** Les cahiers déjà donnés dans ce fil, et la dernière étape annoncée (dite une seule fois). */
+  cahiers: string[]; annoncee?: string;
   /** Le dernier état donné, par rubrique : seul ce qui change est redonné. */
   sections: Record<string, string>;
   /** Les images déjà montrées à SINA, tous fils confondus : jamais renvoyées d'elles-mêmes. */

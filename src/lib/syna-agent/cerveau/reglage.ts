@@ -11,7 +11,7 @@
  */
 import { getJsonSetting } from "../../settings";
 import { activeProviderKey } from "../../ai/config";
-import { SINA_AGENT_SETTING } from "../models";
+import { SINA_AGENT_SETTING, usesOpenAIAgents } from "../models";
 
 export const CERVEAU_SETTING = "sina.cerveau";
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
@@ -29,11 +29,14 @@ export function cerveauDeSina(): Cerveau {
 }
 
 /**
- * Le nouveau cerveau répond-il ? Oui par défaut, sauf : réglé sur « formulaire » ; OpenAI Agents choisi exprès dans
- * l'administration (le choix écrit l'emporte) ; ou aucune clé Anthropic active (l'ancien chemin dit alors ce qui manque).
+ * Le cerveau choisi : le nouveau par défaut ; « agents » si l'administration a écrit exprès OpenAI Agents (le choix écrit
+ * l'emporte) ; « formulaire » si l'ancien est remis comme secours.
  */
-export function cerveauNatif(): boolean {
-  if (cerveauDeSina().mode !== "natif") return false;
-  if (getJsonSetting<unknown>(SINA_AGENT_SETTING, null) === true) return false;
-  return !!activeProviderKey("anthropic");
+export function cerveauChoisi(): "natif" | "agents" | "formulaire" {
+  if (getJsonSetting<unknown>(SINA_AGENT_SETTING, null) === true) return "agents";
+  if (cerveauDeSina().mode === "natif") return "natif";
+  return usesOpenAIAgents() ? "agents" : "formulaire";
 }
+
+/** Le nouveau cerveau répond-il ? Sans clé Anthropic active, l'ancien chemin répond et dit ce qui manque. */
+export const cerveauNatif = (): boolean => cerveauChoisi() === "natif" && !!activeProviderKey("anthropic");
