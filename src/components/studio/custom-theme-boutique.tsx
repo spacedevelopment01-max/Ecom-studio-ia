@@ -8,7 +8,7 @@
  * s'annule ; seule une demande à SINA passe par la conversation.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Crosshair, ExternalLink, FileText, Layers, Menu as MenuIcon, Monitor, Redo2, Rocket, Smartphone, Store, Tablet, Undo2, History, X } from "lucide-react";
+import { Building2, Crosshair, ExternalLink, FileText, Layers, Menu as MenuIcon, Monitor, Redo2, Rocket, Smartphone, Store, Tablet, Undo2, History, X } from "lucide-react";
 import { api, Badge, Button, cx, Select, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useAgentPanel } from "./agent-ui-context";
@@ -46,6 +46,9 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
   useEffect(() => { if (window.matchMedia("(max-width: 640px)").matches) setAppareil("telephone"); }, []);
   // Nouvelle version (SINA a modifié le thème) : relecture régulière, l'aperçu se recharge sur la page en cours.
   useEffect(() => { const h = setInterval(() => relireInfo(), 5000); return () => clearInterval(h); }, [relireInfo]);
+  // Coordonnées corrigées dans « Votre entreprise » : l'aperçu se recharge tout de suite.
+  const [maj, setMaj] = useState(0);
+  useEffect(() => { const on = () => { setMaj((n) => n + 1); relireInfo(); relireEtat(); }; addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, [relireInfo, relireEtat]);
   const rev = info?.rev ?? null;
   useEffect(() => { if (rev !== null) relireEtat(); }, [rev, relireEtat]);
   useEffect(() => {
@@ -159,6 +162,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
         <Button size="sm" variant={volet === "sections" && !designe ? "primary" : "secondary"} icon={<Layers className="size-3.5" />} onClick={() => { setDesigne(null); setVolet(volet === "sections" && !designe ? null : "sections"); }} data-ct-sections>{t("Sections", "Sections")}</Button>
         <Button size="sm" variant="secondary" icon={<FileText className="size-3.5" />} onClick={() => setFenetre("pages")} disabled={!etat} data-ct-pages>{t("Pages", "Pages")}</Button>
         <Button size="sm" variant="secondary" icon={<MenuIcon className="size-3.5" />} onClick={() => setFenetre("menu")} disabled={!etat} data-ct-menu>{t("Menu", "Menu")}</Button>
+        <Button size="sm" variant="secondary" icon={<Building2 className="size-3.5" />} onClick={() => dispatchEvent(new CustomEvent("studio:entreprise"))} data-ct-entreprise>{t("Votre entreprise", "Your business")}</Button>
         <div className="inline-flex rounded-full border border-line bg-card p-0.5" role="group" aria-label={t("Taille de l'aperçu", "Preview size")}>
           {vues.map(([k, Icone, nom]) => <button key={k} type="button" aria-pressed={appareil === k} aria-label={nom} title={nom} className={cx("inline-flex h-8 w-9 items-center justify-center rounded-full", appareil === k ? "bg-ink text-paper" : "text-muted hover:text-ink")} onClick={() => setAppareil(k)} data-ct-vue={k}><Icone className="size-4" /></button>)}
         </div>
@@ -175,7 +179,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
         {panneau && <div className={cx(large ? "order-2 max-h-[760px] w-[328px] shrink-0 overflow-y-auto" : "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-[62dvh] max-sm:overflow-y-auto max-sm:rounded-t-2xl max-sm:shadow-2xl sm:max-h-[420px] sm:overflow-y-auto", "rounded-2xl border border-line bg-card")} data-ct-panneau>{panneau}</div>}
         <div ref={boite} className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-paper-2" style={{ height }}>
           <div className="mx-auto h-full overflow-hidden" style={{ width: Math.min(L, boiteL || L) }}>
-            <iframe ref={cadre} key={`${info.rev}:${info.photos ?? ""}`} title={t("Aperçu de votre site", "Preview of your site")} src={`/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${info.rev}${info.photos ? `&ph=${info.photos}` : ""}`}
+            <iframe ref={cadre} key={`${info.rev}:${info.photos ?? ""}:${maj}`} title={t("Aperçu de votre site", "Preview of your site")} src={`/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${info.rev}${info.photos ? `&ph=${info.photos}` : ""}`}
               className="block border-0 bg-white" style={{ width: L, height: height / scale, transform: scale === 1 ? undefined : `scale(${scale})`, transformOrigin: "0 0" }} />
           </div>
         </div>

@@ -51,3 +51,14 @@ describe("textes obligatoires du site", () => {
     expect(page).toContain("Renoncer au contrat ici"); expect(page).toContain("Résilier votre contrat");
   });
 });
+
+describe("la fiche de l'entreprise corrigée par le client", () => {
+  it("s'enregistre par la fenêtre, se voit dans les mentions, et une case vidée par le client est vidée", async () => {
+    const { account, project } = await import("./conversation209-fixtures"), A = await import("@/lib/syna-agent/activity"), { ficheLegale } = await import("@/lib/sites/fiche-legale"), L = await import("@/lib/sites/textes-legaux");
+    const pid = await project(await account());
+    A.corrigerCompany(pid, { legalName: "Atelier Neuf", tva: "FR00123456789", phone: "02 11 22 33 44" });
+    expect(L.mentionsLegales(ficheLegale(pid)).join(" ")).toContain("Atelier Neuf");
+    A.corrigerCompany(pid, { tva: "" });
+    expect(A.companyOf(pid)).toMatchObject({ legalName: "Atelier Neuf", phone: "02 11 22 33 44" }); expect(A.companyOf(pid).tva).toBeUndefined();
+  });
+});

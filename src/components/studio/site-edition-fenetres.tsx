@@ -135,6 +135,7 @@ export function FenetreEnLigne({ open, onClose, projectId, etat, relire }: { ope
       relire();
     } catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(false); }
   }
+  useEffect(() => { const on = () => reload(); addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, [reload]);
   const plateforme = projet && isPlatform(projet.project.platform) ? projet.project.platform : "shopify";
   return <>
     <Modal open={open && !suite} onClose={onClose} title={etat.services ? t("Mettre votre site en ligne", "Put your site live") : t("Envoyer votre site en boutique", "Send your site to your store")} wide>

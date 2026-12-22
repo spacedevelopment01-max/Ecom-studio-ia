@@ -30,6 +30,7 @@ import type { BusinessType } from "@/lib/project-types";
 import { KeptSiteCard, ReproductionBanner, SiteReading } from "./existing-site";
 import { useBilling } from "../billing-client";
 import { CustomThemeButton, useCustomThemeStatus } from "./custom-theme";
+import { FenetreEntreprise } from "./fenetre-entreprise";
 import { CustomThemeBoutique, type CustomThemeInfo } from "./custom-theme-boutique";
 import { ExportModal } from "./export-modal";
 
@@ -147,6 +148,7 @@ export default function TabBoutique() {
   return (
     <>
       <Boutique />
+      <FenetreEntreprise projectId={id} />
       {(focus || query.has("demandes")) && (
         <SitePublication key={id + ":" + (focus ?? "")} open requestsOnly projectId={id} onClose={fermer} focusRequest={focus} />
       )}
@@ -196,6 +198,8 @@ function Boutique() {
   useEffect(() => {
     if (window.innerWidth < 640) setDevice("mobile");
   }, []);
+  const [maj, setMaj] = useState(0);
+  useEffect(() => { const on = () => setMaj((n) => n + 1); addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, []);
   const [page, setPage] = useState("/");
   const [pagesOpen, setPagesOpen] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -710,6 +714,7 @@ function Boutique() {
           </Select>
         </div>
         {ctInfo && <button onClick={() => setStoreView(false)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink bg-ink px-3 text-xs text-paper" data-show-custom-theme><Sparkles className="size-3.5" /> {t("Thème sur mesure", "Custom theme")}</button>}
+        <button onClick={() => dispatchEvent(new CustomEvent("studio:entreprise"))} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs hover:border-ink" data-entreprise>{t("Votre entreprise", "Your business")}</button>
         {!cur.imported && <button onClick={() => setPagesOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs hover:border-ink" data-pages-manager><FileStack className="size-3.5" /> {t("Pages", "Pages")}</button>}
         <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label={t("Appareil", "Device")}>
           {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => {
@@ -753,7 +758,7 @@ function Boutique() {
             outils (désignation) initialisés pour ce format. */}
         {src && (device !== "desktop" || boxW !== 0) && (
           <div data-preview-frame className={desktopScale < 1 ? "mx-auto overflow-hidden rounded-none bg-white shadow-soft sm:rounded-2xl" : "contents"} style={desktopScale < 1 ? { width: DESKTOP_W * desktopScale, height: "100%" } : undefined}>
-            <iframe ref={iframe} key={`${versionId ?? ""}:${device}`} src={src} sandbox={theme.sandbox ?? PREVIEW_SANDBOX} title={isServices ? t("Aperçu du site", "Website preview") : t("Aperçu de la boutique", "Store preview")}
+            <iframe ref={iframe} key={`${versionId ?? ""}:${device}:${maj}`} src={src} sandbox={theme.sandbox ?? PREVIEW_SANDBOX} title={isServices ? t("Aperçu du site", "Website preview") : t("Aperçu de la boutique", "Store preview")}
               className={desktopScale < 1 ? "block border-0 bg-white" : "mx-auto block h-full min-h-[70dvh] w-full rounded-none border-0 bg-white shadow-soft transition-[max-width] duration-500 sm:rounded-2xl"}
               style={desktopScale < 1 ? { width: DESKTOP_W, height: `${100 / desktopScale}%`, transform: `scale(${desktopScale})`, transformOrigin: "0 0" } : { maxWidth: DEVICES[device].w }} />
           </div>

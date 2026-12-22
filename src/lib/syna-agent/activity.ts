@@ -100,7 +100,7 @@ export type ActivityPlan = {
 };
 
 /** Coordonnées sans objet pour une entreprise de services (rien n'est livré ni retourné). */
-const NOT_FOR_SERVICES: CompanyField[] = ["shipping", "returns"];
+export const NOT_FOR_SERVICES: CompanyField[] = ["shipping", "returns"];
 
 /**
  * Un fait de l'offre en une ligne lisible : son libellé court, ou la réponse seule quand le libellé est la question posée
@@ -183,4 +183,14 @@ export function companyLater(projectId: string, keys: CompanyField[], toutes = f
   const allowed = toutes ? keys : keys.filter((k) => !COMPANY_FIELDS.find((f) => f.key === k)?.required);
   run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...s, companyLater: [...new Set([...((s.companyLater as string[]) ?? []), ...allowed])] }), Date.now(), projectId);
   return allowed;
+}
+
+/** Le client corrige sa fiche lui-même : une case vidée par LUI est vidée, tout le reste passe par « saveCompany » (le site suit). */
+export function corrigerCompany(projectId: string, fields: Partial<Record<CompanyField, string>> & { addressDiscreet?: boolean }): Company {
+  const vides = Object.entries(fields).filter(([, v]) => typeof v === "string" && !v.trim()).map(([k]) => k);
+  if (vides.length) {
+    const p = loadProject(projectId), company = Object.fromEntries(Object.entries(companyOf(projectId)).filter(([k]) => !vides.includes(k)));
+    run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company }), Date.now(), projectId);
+  }
+  return saveCompany(projectId, fields as Company);
 }
