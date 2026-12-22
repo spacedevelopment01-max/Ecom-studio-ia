@@ -53,23 +53,29 @@
 
 ## Relié
 
-Quand il change lui-même un prix, un nom, un téléphone, un courriel ou une adresse, le Studio cherche l'ancien dans le site, les
-publications à venir, les publicités et les articles. Il montre la liste, il coche, et seul ce qui est coché change.
+Quand il change un prix, un nom, un téléphone, un courriel, une adresse ou des horaires, une bande apparaît en haut de l'onglet :
+« Vous avez changé… L'ancien se lit encore à trois endroits. » Il corrige tout d'un clic, regarde d'abord, ou laisse. C'est la même
+correction que celle de SINA, construite par le chef d'orchestre. J'avais commencé la mienne : je l'ai retirée, il n'y en a qu'une.
 
-- Une publication déjà partie n'est jamais réécrite : elle est montrée comme telle.
-- Une publication corrigée est à valider de nouveau.
-- Deux produits au même prix : l'autre n'est pas coché d'office.
-- Ce que le Studio ne sait pas corriger est dit, avec la raison.
+- Changer dix prix d'un coup, rentrer une liste ou modifier une fiche déclenche la bande.
+- Une taille qui suit le prix de son produit ne compte pas comme un second changement.
 
-![À corriger aussi ailleurs](marque/corriger-partout.jpg)
+![L'ancien prix à corriger ailleurs](marque/corriger-partout.jpg)
 
-Les écrans se servent de la même recherche que SINA (`impact.ts`, `price-impact.ts`, `studio/actions.ts`).
+**Ce qui ne la déclenche pas encore** : la phrase de la marque et la zone d'intervention.
+
+**L'ancien catalogue.** Il existe deux listes de produits dans le code : la vraie (onglet « Catalogue ») et une ancienne
+(`catalog_json`). La lisent encore : les anciennes publications (`social-v2`), les textes pour Google (`seo-v2`), l'ancien moteur de
+site (`engine/`, `theme/`), les demandes d'images, le dossier transmis aux publicités (`marketing-strategy`, `project-handoff`) et
+quatre fichiers de SINA (`mockup-code`, `themes.ts`, `pistes.ts`). L'écrivent encore : la reprise d'un site existant et
+l'ancien panneau de l'onglet « Produit ». La supprimer touche tous ces domaines : à faire en réunissant les branches.
 
 ## SINA : les gestes qui lui manquent
 
 - Revenir à « sans angle » une fois qu'un angle est choisi : elle sait en changer, pas s'en passer.
 - Rentrer une liste de produits, et sortir un produit des archives.
-- Remplir le fabricant, le prix au kilo, les allergènes et les mentions d'un bien.
+- Remplir le fabricant, la contenance (prix au kilo) d'un produit.
+- Les mentions d'un bien (honoraires, énergie, copropriété) : elle peut les enregistrer, mais sa carte ne les nomme pas encore en clair.
 - Le changement du logo et de la planche après un nouveau nom : le nom est écrit dans l'image, elle doit les refaire, sur le budget
   du client et avec une carte.
 
