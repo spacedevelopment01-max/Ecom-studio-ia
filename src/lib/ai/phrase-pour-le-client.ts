@@ -50,6 +50,16 @@ export function erreurTechniqueDeLIA(e: unknown): ErreurTechniqueDeLIA | null {
   return { nature, reseau: coupure || RESEAU_RX.test(texte) };
 }
 
+/** Une panne du Studio lui-même (« no such table », « Cannot read properties of undefined ») : le texte de la machine, jamais écrit pour quelqu'un. */
+const MACHINE_RX = /no such (?:table|column)|SQLITE_|constraint failed|is not (?:a function|defined|iterable|a constructor)|Cannot (?:read|set|access|find module|destructure)|Unexpected (?:token|end of)|\bundefined\b|\bENOENT\b|\bEACCES\b|\bENOSPC\b|Maximum call stack|Invalid (?:array length|time value|regular expression)|\n\s+at /;
+export function panneDuStudio(e: unknown): boolean {
+  if (e == null) return false;
+  const o = typeof e === "object" ? (e as { name?: unknown; code?: unknown; message?: unknown }) : null;
+  if (typeof o?.name === "string" && /^(?:TypeError|RangeError|ReferenceError|SyntaxError|SqliteError|ZodError|AssertionError)$/.test(o.name)) return true;
+  if (typeof o?.code === "string" && o.code.startsWith("SQLITE")) return true;
+  return MACHINE_RX.test(String(o ? (o.message ?? "") : e));
+}
+
 /** La phrase de SINA, tutoyée, sans identifiant ni mot technique. `nombre` : combien d'images (ou de vidéos) sont touchées. */
 export function phraseDeSinaApresUnePanne(t: ErreurTechniqueDeLIA, nombre = 1): string {
   const n = Math.max(1, Math.round(nombre));
@@ -77,6 +87,7 @@ export function phraseDeNouvelleTentative(secondes: number): string {
 export function causePourLeClient(e: unknown): string {
   const t = erreurTechniqueDeLIA(e);
   if (t) return t.reseau ? L("un problème de connexion", "a connection problem") : L("un problème passager", "a temporary problem");
+  if (panneDuStudio(e)) return L("un problème du côté du Studio", "a problem on the Studio's side");
   return String(e instanceof Error ? e.message : (e as { message?: unknown } | null)?.message ?? e);
 }
 
@@ -84,6 +95,7 @@ export function causePourLeClient(e: unknown): string {
 export function pourLeClient(e: unknown, nombre = 1): string {
   const t = erreurTechniqueDeLIA(e);
   if (t) return phraseDeSinaApresUnePanne(t, nombre);
+  if (panneDuStudio(e)) return phraseDeSinaApresUnePanne({ nature: "texte", reseau: false });
   return e instanceof Error ? e.message : String(e ?? "");
 }
 

@@ -192,7 +192,7 @@ const catalogueListe: AgentTool<Liste> = {
   preview: (ctx, a) => enPhrases(essayerListe(project(ctx).id, texteDeLaListe(ctx, a) ?? "")),
   run: (ctx, a) => {
     const p = project(ctx);
-    if (!a.liste && !a.piece) return { ok: true, summary: L("Sa liste de produits est prête.", "The product list is ready."), data: { href: `/api/projects/${p.id}/products/liste`, name: L("mes-produits.csv", "my-products.csv") }, hint: "Il l'ouvre dans un tableur, la corrige et te la renvoie : tu la rentres avec piece." };
+    if (!a.liste && !a.piece) return { ok: true, summary: L("Ta liste de produits est prête.", "The product list is ready."), data: { href: `/api/projects/${p.id}/products/liste`, name: L("mes-produits.csv", "my-products.csv") }, hint: "Il l'ouvre dans un tableur, la corrige et te la renvoie : tu la rentres avec piece." };
     const texte = texteDeLaListe(ctx, a);
     if (!texte) return { ok: false, internal: true, summary: "Ce fichier ne se lit pas comme un tableau.", hint: "Demande-lui la liste en fichier de tableur (CSV), ou écris-la toi-même dans liste d'après ce qu'il te montre." };
     const r = rentrerListe(p.id, texte);

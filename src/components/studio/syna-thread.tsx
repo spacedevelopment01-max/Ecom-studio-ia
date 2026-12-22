@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, Download } from "lucide-react";
 import { api, Button, cx, Textarea, useApi } from "../ui";
 import { ThemeDemoViewer } from "./theme-demo-viewer";
 import { BrandBoards, type BoardSet } from "./brand-boards";
@@ -31,6 +32,7 @@ import { useCommandeDAffichage, type SynaCommandFeedback } from "./syna-command"
 import { useAgentPanel } from "./agent-ui-context";
 import { stepLabel } from "./journey-labels";
 import { PHRASE_PLANCHE_INCOMPLETE, plancheDuBouton } from "@/lib/syna-agent/choix-planche";
+import { pourSinaSeule } from "@/lib/syna-agent/phrase-d-outil";
 import { basculer, messageDuChoix, messageDuChoixAvecPhrases, type PhraseSurLaCarte } from "@/lib/syna-agent/choix-esquisses";
 
 type Msg = { id: string; seq: number; role: "user" | "assistant" | "tool" | "event"; runId: string | null; content: any; createdAt: number };
@@ -788,6 +790,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const lastIdentity = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.ok && ((m.content?.tool === "identity.propose" && !m.content?.jobs?.length) || (m.content?.tool === "jobs.wait" && JSON.stringify(m.content?.data ?? "").includes("syna.brand"))))?.id, [v?.messages]);
   if (!v) return <div className="p-4 text-sm text-muted">{error || t("Ouverture du fil SINA…", "Opening SINA thread…")}</div>;
   const pending = v.run?.status === "waiting_confirmation" ? v.run.pending : null;
+  // Une question à laquelle il a répondu ne garde pas ses boutons ; ce qui n'a pas marché ne s'affiche que si SINA ne l'a pas dit.
+  const dernierMot = items.findLastIndex((x) => x.kind === "user"), aParle = new Map<string, number>();
+  for (const m of v.messages) if (m.role === "assistant" && m.runId && `${m.content?.message ?? ""}${m.content?.question?.text ?? ""}`.trim()) aParle.set(m.runId, m.seq);
   const resumeOn = !discussion && v.mission?.resumable ? v.messages.findLast(m => m.role==="assistant" && m.runId===v.mission?.id)?.id : null;
 
   return (
@@ -807,7 +812,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       <div className={cx("min-h-0 flex-1 overflow-y-auto", compact ? "px-3 py-3" : "px-5 py-6 sm:px-7", v.natif && compact && "px-4")} aria-live="polite" data-sina-fil><div className={cx(v.natif ? (compact ? "space-y-5" : "mx-auto max-w-2xl space-y-7") : compact ? "space-y-3" : "mx-auto max-w-3xl space-y-4")}>
         {!items.length && v.natif && <SinaAccueil projet={!!projectId && !v.journey?.steps.some((s) => s.n === 1 && s.status !== "done" && s.status !== "skipped")} compact={compact} disabled={busy || working} onSend={(m) => send(m)} />}
         {!items.length && !v.natif && <p className="text-muted">{t("Décris ton objectif, joins une photo, une vidéo ou un document : SINA choisit les outils du Studio, les enchaîne et te montre ce qui a changé.", "Describe your goal or attach a photo, video or document.")}</p>}
-        {items.map((it) => it.kind === "user"
+        {items.map((it, rang) => it.kind === "user"
           ? <div key={it.m.id} className={cx("w-fit max-w-[85%] rounded-2xl bg-ink text-paper", compact ? "ml-auto px-3 py-2" : "ml-auto px-4 py-2.5")} data-syna-user>
               {it.m.content.discussion && <span className="block text-xs font-medium opacity-80">{t("Discussion seule", "Discussion only")}</span>}
               <p className="whitespace-pre-wrap">{it.m.content.text}</p>
@@ -819,7 +824,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               {it.tools.filter(estPret).map((tm) => <PretSousSonMot key={tm.id} v={v} m={tm} />)}
               {it.m.content.question && <div className={v.natif ? "pt-0.5" : cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
                 {!!it.m.content.question.text && <p className={v.natif ? cx(/\?\s*$/.test(it.m.content.question.text) && "font-semibold", "leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
-                {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
+                {!!it.m.content.question.choices?.length && (!v.natif || rang > dernierMot) && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
               </div>}
               {/* SINA prend les devants : le message posé par le Studio quand des planches sont incomplètes. */}
               {it.m.content.devants?.kind === "planches" && v.devants?.ouverte && v.devants.empreinte === it.m.content.devants.empreinte && <div className="flex flex-wrap items-start gap-2" data-syna-devants>
@@ -828,7 +833,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               </div>}
               {v.natif && <SesNotes outils={it.tools} />}
               {it.tools.map((tm) => v.natif && estUneNote(tm) ? null : estPret(tm) ? null : <div key={tm.id}>
-                <ToolResult m={tm} projectId={v.projectId} onChoose={(n) => send(t(`Je choisis le thème sur mesure ${n}.`, `I choose custom theme ${n}.`))} busy={busy || working} />
+                <ToolResult m={tm} projectId={v.projectId} onChoose={(n) => send(t(`Je choisis le thème sur mesure ${n}.`, `I choose custom theme ${n}.`))} busy={busy || working} natif={!!v.natif} parle={(aParle.get(tm.runId ?? "") ?? -1) > tm.seq} />
                 {tm.id === lastActivity && v.journey?.activity && <ActivityCard a={v.journey.activity} busy={busy || working} onValidate={() => send(t("Je valide mon activité.", "I validate my business."))} />}
                 {tm.id === lastPosts && v.journey?.posts && <PostsPlanCard plan={v.journey.posts} />}
                 {tm.id === lastAngles && v.journey?.angles && <AngleCards angles={v.journey.angles} busy={busy || working} onChoose={(title) => send(t(`Je choisis l'angle « ${title} ».`, `I choose the angle "${title}".`))} />}
@@ -1000,10 +1005,10 @@ function PretSousSonMot({ v, m }: { v: View; m: Msg }) {
   return doc ? <DocumentPretCarte projectId={v.projectId} d={doc} /> : message ? <MessagePretCarte projectId={v.projectId} message={message} envoiGeste={!!v.prets?.envoiGeste} /> : null;
 }
 
-function ToolResult({ m, projectId, onChoose, busy }: { m: Msg; projectId: string | null; onChoose: (n: number) => void; busy: boolean }) {
+function ToolResult({ m, projectId, onChoose, busy, natif = false, parle = false }: { m: Msg; projectId: string | null; onChoose: (n: number) => void; busy: boolean; natif?: boolean; /** SINA a répondu depuis : ce qui n'a pas marché, elle l'a lu et le dit elle-même. */ parle?: boolean }) {
   const t = useT(), c = m.content;
   // Erreur de SINA elle-même (argument mal formé) : elle se corrige seule, le client ne la voit jamais.
-  if (c.internal) return null;
+  if (c.internal || (natif && !c.ok && parle)) return null;
   // Ce que SINA est allée lire sur Internet : une ligne discrète, avec les pages, pour qu'il puisse vérifier.
   if (c.discret) return <p className="text-xs text-muted" data-syna-read={c.tool}>🔎 {c.summary}{((c.pages ?? []) as { titre: string; url: string }[]).map((p, i) => <span key={p.url}>{i ? ", " : " — "}<a className="underline" href={p.url} target="_blank" rel="noreferrer nofollow">{p.titre}</a></span>)}</p>;
   if (READ_TOOLS.test(c.tool) && c.ok) return <p className="text-xs text-muted" data-syna-read={c.tool}>🔎 {c.summary}</p>;
@@ -1012,10 +1017,15 @@ function ToolResult({ m, projectId, onChoose, busy }: { m: Msg; projectId: strin
   // Prise de connaissance : ce que SINA note dans la fiche du client se dit en une ligne discrète (le détail est sur
   // son tableau de bord), sans vocabulaire interne.
   if (c.ok && /^(start\.(answer|note|keep|confirm)|client\.wording)$/.test(c.tool)) return <p className="text-xs text-muted" data-syna-tool={c.tool} data-syna-ok="1" data-syna-noted>✓ {c.summary}</p>;
+  const detail = natif ? changes.length > 1 || /^studio\.(apply|undo)$/.test(c.tool) : false;
   return (
-    <div className={cx("rounded-xl border px-3 py-2 text-sm", c.ok ? "border-line bg-paper-2" : "border-red-300 bg-red-50 dark:bg-red-950/30")} data-syna-tool={c.tool} data-syna-ok={c.ok ? "1" : "0"}>
-      <p className={cx("text-xs font-medium", c.ok ? "text-muted" : "text-red-700")}>{c.ok ? "✓" : "✕"} {c.summary}</p>
-      {!!changes.length && <ul className="mt-1 space-y-0.5 text-xs">{changes.map((x, i) => <li key={i} data-syna-change={x.module}><b className="font-semibold">{x.module}</b> · {x.object} — {x.summary}{x.verified ? " ✓" : ` (${t("non vérifié", "not verified")})`}</li>)}</ul>}
+    <div className={natif ? "space-y-2 text-sm" : cx("rounded-xl border px-3 py-2 text-sm", c.ok ? "border-line bg-paper-2" : "border-red-300 bg-red-50 dark:bg-red-950/30")} data-syna-tool={c.tool} data-syna-ok={c.ok ? "1" : "0"}>
+      {natif
+        ? !pourSinaSeule(c.summary) && <p className="flex items-start gap-1.5 text-[13px] leading-snug text-muted">{c.ok && <Check className="mt-0.5 size-3.5 shrink-0 text-signal" aria-hidden />}<span className="min-w-0 [overflow-wrap:anywhere]">{c.summary}</span></p>
+        : <p className={cx("text-xs font-medium", c.ok ? "text-muted" : "text-red-700")}>{c.ok ? "✓" : "✕"} {c.summary}</p>}
+      {detail && <details className="text-[13px] text-muted" data-syna-changements><summary className="w-fit cursor-pointer underline underline-offset-2 hover:text-ink">{t(changes.length > 1 ? `Voir les ${changes.length} changements` : "Voir le changement", changes.length > 1 ? `See the ${changes.length} changes` : "See the change")}</summary>
+        <ul className="mt-2 space-y-1.5">{changes.map((x, i) => <li key={i} data-syna-change={x.module} className="[overflow-wrap:anywhere]"><b className="font-medium text-ink">{x.object}</b> : {x.summary}{x.verified ? "" : ` (${t("pas encore vérifié", "not checked yet")})`}</li>)}</ul></details>}
+      {!natif && !!changes.length && <ul className="mt-1 space-y-0.5 text-xs">{changes.map((x, i) => <li key={i} data-syna-change={x.module}><b className="font-semibold">{x.module}</b> · {x.object} — {x.summary}{x.verified ? " ✓" : ` (${t("non vérifié", "not verified")})`}</li>)}</ul>}
       {mockups && projectId && <div className="mt-2 grid grid-cols-1 gap-2" data-syna-mockups>{mockups.filter((x) => x.versionId).map((x) => (
         <div key={x.versionId} className="overflow-hidden rounded-lg border border-line bg-card">
           <div className="relative h-40 overflow-hidden"><iframe title={x.name} src={x.preview} className="pointer-events-none absolute left-0 top-0 h-[640px] w-[1280px] origin-top-left scale-[0.25]" loading="lazy" /></div>
@@ -1040,7 +1050,7 @@ function ToolResult({ m, projectId, onChoose, busy }: { m: Msg; projectId: strin
           <figcaption className="px-3 py-2 text-xs">{x.label} · <a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir en grand", "Open full size")}</a></figcaption>
         </figure>))}</div>}
       {c.data?.preview && !mockups && <a className="mt-1 inline-block text-xs underline" href={c.data.preview} target="_blank" rel="noreferrer">{t("Voir l'aperçu", "Open preview")}</a>}
-      {c.data?.href && <a className="mt-1 inline-block text-xs underline" href={c.data.href} data-syna-download>{t("Télécharger", "Download")} {c.data.name ?? ""}</a>}
+      {c.data?.href && <a className={natif ? "inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-line bg-card px-4 py-1.5 font-medium transition hover:border-ink" : "mt-1 inline-block text-xs underline"} href={c.data.href} data-syna-download>{natif && <Download className="size-4 shrink-0" aria-hidden />}<span className="min-w-0 [overflow-wrap:anywhere]">{t("Télécharger", "Download")} {natif && c.data.name ? `« ${c.data.name} »` : c.data.name ?? ""}</span></a>}
     </div>
   );
 }

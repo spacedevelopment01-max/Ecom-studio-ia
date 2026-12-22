@@ -137,7 +137,7 @@ const videoTool: AgentTool<{ modele: ModeleVideoId }> = {
   args: z.object({ modele: z.enum(["tourne", "cadeau", "deballage", "vraie-vie", "details", "avant-apres", "offre", "pub-15"]) }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), lg = lang(), m = modeleVideo(a.modele)!;
-    if (m.sansIa) return { ok: true, summary: L("L'avant et l'après se fait dans l'atelier, gratuitement, avec deux de ses vraies photos.", "Before and after is made in the workshop, for free, from two real photos."), data: { lien: lienAtelier(p.id) }, hint: "Dis-lui de choisir ses deux vraies photos, l'avant puis l'après ; tu n'inventes jamais l'après." };
+    if (m.sansIa) return { ok: true, summary: L("L'avant et l'après se fait dans l'atelier, gratuitement, avec deux de tes vraies photos.", "Before and after is made in the workshop, for free, from two real photos."), data: { lien: lienAtelier(p.id) }, hint: "Dis-lui de choisir ses deux vraies photos, l'avant puis l'après ; tu n'inventes jamais l'après." };
     const plafond = plafondDuProjet(ctx.user.id, p.id), raison = plafondTexte(plafond, lg);
     if (raison) return { ok: false, summary: raison };
     const d = prixModeleVideo(ctx.user.id, p, m);
@@ -155,10 +155,10 @@ const poserTool: AgentTool<PoserArgs> = {
     const p = project(ctx);
     try {
       if (a.cible === "publication") { const r = poserDansPublication(p, ctx.user, a.creationId); return { ok: true, summary: L(r.deja ? "Elle était déjà dans un brouillon de publication." : "Brouillon de publication créé avec l'image (rien n'est publié).", "Draft post with the image."), data: r, changes: [{ module: "publications", object: r.postId, summary: L("brouillon avec la création", "draft with the creation"), verified: !!r.postId }] }; }
-      if (a.cible === "publicite") { const r = poserDansPublicite(p, ctx.user, a.creationId); return { ok: true, summary: L(r.deja ? "Elle était déjà dans une publicité préparée." : "Publicité préparée avec l'image, en brouillon (aucune diffusion ; textes à écrire avec lui).", "Ad prepared with the image."), data: r, changes: [{ module: "publicités", object: r.campaignId, summary: L("publicité préparée avec la création", "ad prepared with the creation"), verified: !!r.campaignId }] }; }
+      if (a.cible === "publicite") { const r = poserDansPublicite(p, ctx.user, a.creationId); return { ok: true, summary: L(r.deja ? "Elle était déjà dans une publicité préparée." : "Publicité préparée avec l'image, en brouillon (aucune diffusion ; textes à écrire ensemble).", "Ad prepared with the image."), data: r, changes: [{ module: "publicités", object: r.campaignId, summary: L("publicité préparée avec la création", "ad prepared with the creation"), verified: !!r.campaignId }] }; }
       if (!a.uid || !a.src) return { ok: false, internal: true, summary: "uid et src de la photo désignée sur l'aperçu sont nécessaires pour le site." };
       const r = poserSurLeSite(p, a.creationId, { uid: a.uid, src: a.src });
-      return { ok: true, summary: L("La création est posée sur son site, à l'endroit désigné.", "The creation is on the site."), data: r, changes: [{ module: "site", object: r.uid, summary: L("photo remplacée par la création", "photo replaced by the creation"), verified: true }] };
+      return { ok: true, summary: L("La création est posée sur ton site, à l'endroit que tu as montré.", "The creation is on the site."), data: r, changes: [{ module: "site", object: r.uid, summary: L("photo remplacée par la création", "photo replaced by the creation"), verified: true }] };
     } catch (e) { return { ok: false, summary: (e as Error).message, hint: "Dis-lui la raison telle quelle, simplement, et propose une autre création ou un autre endroit." }; }
   },
 };

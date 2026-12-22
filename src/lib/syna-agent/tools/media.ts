@@ -108,9 +108,9 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
         setStep(j, step, "doing");
       });
     }
-    const total = scenes.reduce((n, s) => n + s.durationS, 0);
-    return { ok: !!read, summary: L(`Vidéo${a.purpose === "ad" ? " publicitaire" : ""} enregistrée (${scenes.length} plans, ${total.toFixed(1)} s${rhythm ? ", rythme de la référence" : ""}) ; son fichier est en cours de création.`, `${a.purpose === "ad" ? "Ad video" : "Video"} saved (${scenes.length} shots, ${total.toFixed(1)} s${rhythm ? ", reference rhythm" : ""}); its file is being created.`), jobs: [job.id], data: { docKey, version: (v as any).version ?? (v as any).number, durations: scenes.map((s) => s.durationS) },
-      changes: [{ module: "vidéos", object: docKey, summary: `${scenes.length} plans : ${scenes.map((s) => s.durationS).join(" / ")} s`, after: { docKey, durations: scenes.map((s) => s.durationS) }, verified: !!read }] };
+    const secondes = scenes.reduce((n, s) => n + s.durationS, 0).toLocaleString(uiLang() === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: 1 });
+    return { ok: !!read, summary: L(`Ta vidéo${a.purpose === "ad" ? " publicitaire" : ""} se prépare : ${scenes.length} plan${scenes.length > 1 ? "s" : ""}, ${secondes} secondes${rhythm ? ", au rythme de ta vidéo de référence" : ""}.`, `Your ${a.purpose === "ad" ? "ad video" : "video"} is on its way: ${scenes.length} shot(s), ${secondes} seconds${rhythm ? ", at your reference video's pace" : ""}.`), jobs: [job.id], data: { docKey, version: (v as any).version ?? (v as any).number, durations: scenes.map((s) => s.durationS) },
+      changes: [{ module: "vidéos", object: L("montage", "edit"), summary: `${scenes.length} plans : ${scenes.map((s) => s.durationS).join(" / ")} s`, after: { docKey, durations: scenes.map((s) => s.durationS) }, verified: !!read }] };
   },
 };
 

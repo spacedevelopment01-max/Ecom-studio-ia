@@ -21,7 +21,7 @@ import { z } from "zod";
 import { nextContext, parcoursView } from "./parcours";
 import { HttpError, type User } from "../auth";
 import { one, all, json, logError, run as sql, id as newId, tx } from "../db";
-import { erreurTechniqueDeLIA, pourLeClient } from "../ai/phrase-pour-le-client";
+import { erreurTechniqueDeLIA, panneDuStudio, pourLeClient } from "../ai/phrase-pour-le-client";
 import { budgetPctTu, coutProbableTu } from "../ai/budget-pct";
 import { balance } from "../billing";
 import { NoFreeSubscription, runForPendingSubscription } from "../project-billing";
@@ -778,7 +778,7 @@ function messageDeLArret(e: unknown, r: SynaRun): string {
     logError("sina:configuration", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id, code: e.code } });
     return L("Ton message est enregistré. SINA est temporairement indisponible. Réessaie dans cette conversation un peu plus tard.", "Your message has been saved. SINA is temporarily unavailable. Please try again in this conversation later.");
   }
-  if (!erreurTechniqueDeLIA(e)) return e instanceof Error ? e.message : String(e);
+  if (!erreurTechniqueDeLIA(e) && !panneDuStudio(e)) return e instanceof Error ? e.message : String(e);
   logError("sina:demande", e, { userId: r.user_id, projectId: r.project_id ?? undefined, details: { demande: r.id } });
   return pourLeClient(e);
 }
