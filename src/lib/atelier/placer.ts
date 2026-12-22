@@ -36,11 +36,11 @@ export function creationAPoser(projectId: string, creationId: string): { assetId
   const c = one<{ asset_id: string | null; status: string; kind: "image" | "video" }>("SELECT asset_id, status, kind FROM atelier_creations WHERE id = ? AND project_id = ?", creationId, projectId);
   if (!c) throw new HttpError(404, L("Création introuvable.", "Creation not found."));
   if (c.status === "rate") throw new HttpError(409, L("Cette création est ratée : elle ne part nulle part.", "This creation failed: it doesn't go anywhere."), "creation_ratee");
-  if (c.status === "produit_modifie") throw new HttpError(409, L("Ton produit a changé sur cette création : je la garde à part, elle ne part nulle part.", "Your product changed on this creation: I keep it aside, it doesn't go anywhere."), "creation_a_part");
+  if (c.status === "produit_modifie") throw new HttpError(409, L("Le produit a changé sur cette création : elle est gardée à part et ne part nulle part.", "Your product changed on this creation: I keep it aside, it doesn't go anywhere."), "creation_a_part");
   const a = c.asset_id ? getAsset(c.asset_id) : null;
   if (!a || a.project_id !== projectId || a.deleted_at) throw new HttpError(404, L("Cette création n'a pas d'image retenue.", "This creation has no kept image."));
   const meta = json<Record<string, unknown>>(a.meta, {});
-  if (a.status === "rejected" || meta.userRejected) throw new HttpError(409, L("Tu as refusé cette image : elle ne part nulle part.", "You refused this image: it doesn't go anywhere."), "creation_refusee");
+  if (a.status === "rejected" || meta.userRejected) throw new HttpError(409, L("Cette image a été refusée : elle ne part nulle part.", "You refused this image: it doesn't go anywhere."), "creation_refusee");
   if (deCote(meta)) throw new HttpError(409, L("Cette image est gardée de côté tant qu'elle n'est pas vérifiée : elle ne part nulle part.", "This image is kept aside until it is checked: it doesn't go anywhere."), "photo_a_verifier");
   return { assetId: a.id, asset: a, kind: c.kind };
 }
@@ -93,19 +93,19 @@ export function emplacementProduit(projectId: string, t: CustomTheme, uid: strin
  */
 export function poserSurLeSite(p: Project, creationId: string, o: { uid: string; src: string }): { uid: string; lien: string } {
   const c = creationAPoser(p.id, creationId);
-  if (c.kind !== "image") throw new HttpError(400, L("Seule une image se pose sur ton site.", "Only an image goes on your site."));
+  if (c.kind !== "image") throw new HttpError(400, L("Seule une image se pose sur le site.", "Only an image goes on your site."));
   const t = loadCustomTheme(p.id);
-  if (!t) throw new HttpError(409, L("Ton site n'est pas encore créé.", "Your site isn't created yet."));
+  if (!t) throw new HttpError(409, L("Le site n'est pas encore créé.", "Your site isn't created yet."));
   const url = assetUrl({ id: c.assetId });
-  if (allSections(t).some((x) => sectionHtml(x.s).includes(url))) throw new HttpError(409, L("Cette création est déjà sur ton site : jamais deux fois la même photo.", "This creation is already on your site: never the same photo twice."), "photo_en_double");
+  if (allSections(t).some((x) => sectionHtml(x.s).includes(url))) throw new HttpError(409, L("Cette création est déjà sur le site : jamais deux fois la même photo.", "This creation is already on your site: never the same photo twice."), "photo_en_double");
   const next: CustomTheme = JSON.parse(JSON.stringify(t));
   const x = findSection(next, o.uid);
-  if (!x) throw new HttpError(404, L("Je ne retrouve pas cet endroit de ton site : clique à nouveau sur la photo.", "I can't find that spot on your site: click the photo again."));
-  if (emplacementProduit(p.id, next, o.uid, o.src)) throw new HttpError(409, L("Les photos de tes produits restent à leur place : choisis une autre photo de ton site (l'ouverture, une ambiance, ton histoire…).", "Your product photos stay where they are: choose another photo on your site (the opening, a mood, your story…)."), "emplacement_produit");
+  if (!x) throw new HttpError(404, L("Cet endroit du site est introuvable : il faut cliquer à nouveau sur la photo.", "I can't find that spot on your site: click the photo again."));
+  if (emplacementProduit(p.id, next, o.uid, o.src)) throw new HttpError(409, L("Les photos des produits restent à leur place : il faut une autre photo du site (l'ouverture, une ambiance, l'histoire…).", "Your product photos stay where they are: choose another photo on your site (the opening, a mood, your story…)."), "emplacement_produit");
   const html = sectionHtml(x.s), find = o.src.replace(/^https?:\/\/[^/]+/, "").replace(/[?#].*$/, "");
   const file = find.replace(/^.*\//, "");
   const trouve = find.includes("/") && html.includes(find) ? find : html.match(new RegExp(`(?:\\./)?(?:photos/)?${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))?.[0];
-  if (!file || !trouve) throw new HttpError(409, L("Cette photo de ton site ne se remplace pas d'un clic : demande-le à SINA.", "This photo on your site can't be replaced with a click: ask SINA."), "photo_introuvable");
+  if (!file || !trouve) throw new HttpError(409, L("Cette photo du site ne se remplace pas d'un clic : SINA peut le faire dans la conversation.", "This photo on your site can't be replaced with a click: ask SINA."), "photo_introuvable");
   const neuf = html.split(trouve).join(url);
   if (riskCount(neuf) > riskCount(html)) throw new HttpError(409, L("Rien n'est changé.", "Nothing changed."));
   x.s.html = neuf;

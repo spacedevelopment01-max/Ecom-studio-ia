@@ -61,9 +61,9 @@ export function mesCreations(projectId: string, limit = 120): MaCreation[] {
 /** Les créations réussies qui n'ont encore servi nulle part. */
 export const nonServies = (c: MaCreation[]) => c.filter((x) => x.status === "ok" && !x.servie && x.assetId);
 
-/** La phrase de SINA sur ce qui dort (« 3 créations n'ont pas encore servi : je les mets dans ton calendrier ? »). */
+/** La phrase de SINA sur ce qui dort (« 3 créations n'ont pas encore servi : elles ont leur place dans le calendrier. »). */
 export function phraseNonServies(n: number, lang: "fr" | "en"): string | null {
   if (n <= 0) return null;
   if (lang === "en") return n === 1 ? "1 creation hasn't been used yet: shall I put it in your calendar?" : `${n} creations haven't been used yet: shall I put them in your calendar?`;
-  return n === 1 ? "1 création n'a pas encore servi : je la mets dans ton calendrier ?" : `${n} créations n'ont pas encore servi : je les mets dans ton calendrier ?`;
+  return n === 1 ? "1 création n'a pas encore servi : elle a sa place dans le calendrier." : `${n} créations n'ont pas encore servi : elles ont leur place dans le calendrier.`;
 }

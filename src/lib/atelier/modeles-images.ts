@@ -54,8 +54,8 @@ export const MODELES_IMAGES: ModeleImage[] = [
   { id: "ete", nom: ["L'été", "Summer"], idee: ["le plein soleil, une terrasse, des ombres nettes", "full sun, a terrace, crisp shadows"], mois: [5, 6, 7], format: "4:5" },
   { id: "automne", nom: ["L'automne", "Autumn"], idee: ["des feuilles rousses, une lumière basse et dorée", "russet leaves, low golden light"], mois: [8, 9, 10], format: "4:5" },
   { id: "hiver", nom: ["L'hiver", "Winter"], idee: ["un intérieur chaud, une couverture de laine, la lumière d'une lampe", "a warm interior, a wool blanket, lamplight"], mois: [11, 0, 1], format: "4:5" },
-  { id: "offre", nom: ["L'offre du moment", "The current offer"], idee: ["ton produit en grand sur un fond calme, une place libre pour ton offre", "your product large on a calm background, free space for your offer"], offre: true, format: "4:5" },
-  { id: "nouveaute", nom: ["La nouveauté", "New arrival"], idee: ["ton produit seul, présenté comme une première fois, lumière de studio", "your product alone, presented like a first time, studio light"], format: "4:5" },
+  { id: "offre", nom: ["L'offre du moment", "The current offer"], idee: ["le produit en grand sur un fond calme, une place libre pour l'offre", "your product large on a calm background, free space for your offer"], offre: true, format: "4:5" },
+  { id: "nouveaute", nom: ["La nouveauté", "New arrival"], idee: ["le produit seul, présenté comme une première fois, lumière de studio", "your product alone, presented like a first time, studio light"], format: "4:5" },
 ];
 
 /** Jours avant la fête où SINA la propose (« trois semaines avant »). */

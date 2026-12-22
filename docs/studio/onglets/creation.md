@@ -79,6 +79,7 @@ refusée quand le nom de l'entreprise manque dans la fiche.
 - La mention « personne créée par IA » est désormais obligatoire dans les vidéos : c'est la loi. Cela remplace son ancien
   choix de ne jamais l'imposer.
 - « Prompts » s'appelle « Demandes prêtes » et mène à SINA. Rien n'a été retiré.
-- Les règles de l'atelier sont réécrites en mots simples : chaque client devra les accepter une fois de plus.
+- Les règles de l'atelier sont réécrites en mots simples : chaque client devra les accepter une fois de plus (à cause des mots simples ; le passage au « vous » n'en demande pas une autre).
+- L'atelier vouvoie, comme les autres écrans. Les phrases que l'écran et SINA partagent sont écrites sans « tu » ni « vous », et SINA continue de tutoyer. Le choix du produit et les refus des vidéos sont passés de même.
 - Dans l'éditeur, le bouton de retouche libre par l'IA ne s'affiche plus tant que son prix n'est pas annoncé avant.
 - Les outils de l'atelier portent des noms simples, sans nom de société.

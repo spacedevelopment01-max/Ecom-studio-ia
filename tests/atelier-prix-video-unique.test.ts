@@ -47,7 +47,7 @@ describe("un seul prix pour chaque modèle de vidéo", () => {
       expect(res.status, m.id).toBe(200);
       expect(vue.estimateMicro, m.id).toBe(page.allowed ? page.estimateMicro : 0);
       expect(vue.capMicro, m.id).toBe(page.allowed ? page.capMicro : 0);
-      if (page.allowed) { expect(vue.estimateMicro, m.id).toBeGreaterThan(0); expect(vue.prix, m.id).toMatch(/de ton budget du mois$/); compares++; }
+      if (page.allowed) { expect(vue.estimateMicro, m.id).toBeGreaterThan(0); expect(vue.prix, m.id).toMatch(/du budget du mois$/); compares++; }
       else expect(vue.raison, m.id).toBe(page.reason);
     }
     expect(compares).toBeGreaterThan(0);

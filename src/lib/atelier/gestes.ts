@@ -26,32 +26,32 @@ export type Geste = {
 
 export const GESTES: Record<GesteId, Geste> = {
   scene: {
-    id: "scene", kind: "image", nom: ["Mets mon produit dans une scène", "Put my product in a scene"],
-    aide: ["Ton vrai produit, étiquette nette, dans un décor à ta marque. Une image ratée t'est dite ratée.", "Your real product, sharp label, in a setting that fits your brand. A failed image is reported as failed."],
-    demande: { label: ["Le décor que tu veux", "The setting you want"], exemple: ["sur une table en bois, lumière du matin", "on a wooden table, morning light"], min: 0 },
+    id: "scene", kind: "image", nom: ["Mettre mon produit dans une scène", "Put my product in a scene"],
+    aide: ["Le vrai produit, étiquette nette, dans un décor à l'image de la marque. Une image ratée est dite ratée.", "Your real product, sharp label, in a setting that fits your brand. A failed image is reported as failed."],
+    demande: { label: ["Le décor voulu", "The setting you want"], exemple: ["sur une table en bois, lumière du matin", "on a wooden table, morning light"], min: 0 },
   },
   fond: {
-    id: "fond", kind: "image", nom: ["Change le fond", "Change the background"],
-    aide: ["Seul le fond change ; ton produit reste le même.", "Only the background changes; your product stays the same."],
+    id: "fond", kind: "image", nom: ["Changer le fond", "Change the background"],
+    aide: ["Seul le fond change ; le produit reste le même.", "Only the background changes; your product stays the same."],
     demande: { label: ["Le nouveau fond", "The new background"], exemple: ["un mur de pierre clair", "a light stone wall"], min: 3 },
   },
   story: {
     id: "story", kind: "image", cible: "9:16", nom: ["Format vertical", "Story version"],
-    aide: ["Le cadre s'agrandit en hauteur autour de ta photo, qui ne change pas.", "The frame grows taller around your photo, which doesn't change."],
+    aide: ["Le cadre s'agrandit en hauteur autour de la photo, qui ne change pas.", "The frame grows taller around your photo, which doesn't change."],
   },
   carre: {
     id: "carre", kind: "image", cible: "1:1", nom: ["Version carrée", "Square version"],
-    aide: ["Le cadre s'agrandit pour faire un carré autour de ta photo, qui ne change pas.", "The frame grows into a square around your photo, which doesn't change."],
+    aide: ["Le cadre s'agrandit pour faire un carré autour de la photo, qui ne change pas.", "The frame grows into a square around your photo, which doesn't change."],
   },
   retirer: {
-    id: "retirer", kind: "image", nom: ["Retire un objet", "Remove an object"],
-    aide: ["Dis ce qui gêne : il disparaît, le reste ne bouge pas.", "Say what's in the way: it disappears, the rest stays put."],
+    id: "retirer", kind: "image", nom: ["Retirer un objet", "Remove an object"],
+    aide: ["Ce qui gêne disparaît, le reste ne bouge pas.", "Say what's in the way: it disappears, the rest stays put."],
     demande: { label: ["Ce qu'il faut retirer", "What to remove"], exemple: ["le câble à gauche", "the cable on the left"], min: 3 },
   },
   lot: {
     id: "lot", kind: "image", nom: ["Tout mon catalogue", "My whole catalogue"],
-    aide: ["Le même fond pour toutes tes photos de produit, d'un coup.", "The same background for all your product photos, in one go."],
-    demande: { label: ["Le fond pour toutes tes photos", "The background for all your photos"], exemple: ["un fond blanc doux", "a soft white background"], min: 3 },
+    aide: ["Le même fond pour toutes les photos de produit, d'un coup.", "The same background for all your product photos, in one go."],
+    demande: { label: ["Le fond pour toutes les photos", "The background for all your photos"], exemple: ["un fond blanc doux", "a soft white background"], min: 3 },
   },
   video: {
     id: "video", kind: "video", nom: ["Une vidéo pour vendre", "A video that sells"],
@@ -90,5 +90,5 @@ export function consigneGeste(geste: GesteId, mots: string): string {
 export function demandeIncomplete(geste: GesteId, mots: string, lang: "fr" | "en"): string | null {
   const g = GESTES[geste];
   if (!g.demande || borne(mots).length >= g.demande.min) return null;
-  return lang === "fr" ? `Dis-moi ${g.demande.label[0].toLowerCase()} (par exemple : « ${g.demande.exemple[0]} »).` : `Tell me ${g.demande.label[1].toLowerCase()} (for example: "${g.demande.exemple[1]}").`;
+  return lang === "fr" ? `Il manque ${g.demande.label[0].toLowerCase()} (par exemple : « ${g.demande.exemple[0]} »).` : `Tell me ${g.demande.label[1].toLowerCase()} (for example: "${g.demande.exemple[1]}").`;
 }

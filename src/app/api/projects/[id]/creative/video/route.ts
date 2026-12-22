@@ -92,7 +92,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if(b.action === "repair") {
     requirePlan(user,p.id);
     const source=one<{id:string;payload:string;status:string}>("SELECT id,payload,status FROM jobs WHERE id=? AND project_id=? AND type='video.scenes'",b.jobId,p.id);
-    if(!source || source.status!=="failed") throw new HttpError(409,"Choisis une vidéo pas terminée à reprendre.");
+    if(!source || source.status!=="failed") throw new HttpError(409,"Choisissez une vidéo pas terminée à reprendre.");
     const payload=json<{request:ThreeScenesRequest;agentVideoGenerationQuote?:unknown}>(source.payload,{} as never),original=payload.request;
     if(payload.agentVideoGenerationQuote||original?.quotedGeneration)throw new HttpError(409,L("Refaire seulement ces plans n’est pas possible ici. Tes fichiers sont gardés ; rien de nouveau n’est lancé.","Targeted repair of these clips is unavailable in this workflow. Your files are kept; no new request sent."),"video_repair_quote_required");
     if(original?.as==="ad")assertAdvertising(p.id);
@@ -115,12 +115,12 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const subject = b.subject ? resolveSubject(p, b.subject) : null;
   if (b.subject && (!subject || subject.kind !== b.subject.kind || subject.key !== (b.subject.kind === "service" ? b.subject.name.trim() : b.subject.key))) throw new HttpError(400, L("Produit ou service introuvable dans ce projet.", "Product or service not found in this project."));
 
-  if(b.generation==="direct"&&b.sceneImages?.some(Boolean))throw new HttpError(400,"Choisis « Animer une de tes photos » pour donner une photo, ou retire-la.");
+  if(b.generation==="direct"&&b.sceneImages?.some(Boolean))throw new HttpError(400,"Choisissez « Animer une de vos photos » pour donner une photo, ou retirez-la.");
   for(const image of b.sceneImages??[]) {if(!image)continue;const a=getAsset(image.assetId);if(!a||a.project_id!==p.id||a.deleted_at||a.kind!=="image"||assetMeta<any>(a).gate?.fatal)throw new HttpError(400,"Référence image indisponible dans ce projet.");}
   const r: ThreeScenesRequest = { angleId:strategyStamp(p.id)?.angleId,mode:b.mode,generation:b.generation,purpose:b.purpose,initialSlot:b.initialSlot, sceneImages:b.sceneImages,editorial:b.editorial, as: b.as, subject: b.subject ?? null, request: b.request?.trim() || null, aspect: b.aspect, scenes: b.scenes, totalS: b.totalS, music: b.music, ...(b.modele ? { modele: b.modele } : {}) };
   if(r.purpose==="site"){
     const {stateOf}=await import("@/lib/preparation/store");const state=stateOf(p.id);
-    if(state?.stages.brand?.status!=="approved")throw new HttpError(409,"Valide d’abord l’identité de ton projet.");
+    if(state?.stages.brand?.status!=="approved")throw new HttpError(409,"Validez d’abord l’identité de votre projet.");
     r.initialExistingAssetId=state.stages.media?.data.slots.find(s=>s.key===r.initialSlot)?.assetId??null;
     if(!r.initialSlot||!state.stages.media?.data.slots.some(s=>s.key===r.initialSlot&&s.kind==="video"))throw new HttpError(400,"Emplacement vidéo initial inconnu ; aucun livrable ajouté.");
   }

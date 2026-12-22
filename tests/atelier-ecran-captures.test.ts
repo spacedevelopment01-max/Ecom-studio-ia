@@ -66,7 +66,8 @@ describe("l'atelier à l'écran, après les captures", () => {
     expect(fr).not.toMatch(/\bclips?\b/i);
     expect(video).not.toMatch(/image\(s\)|marge de réservation|reprise ciblée|budget\.label/);
     expect(video).toContain("pluriel(plans, \"plan filmé par l’IA\", \"plans filmés par l’IA\")");
-    expect(sujet).not.toMatch(/Décrivez|Votre produit|votre marque|ajoutez-en/);
+    // Le choix du produit et de l'idée vouvoie comme l'écran qui le montre (« oui vouvoiement partout »).
+    expect(sujet).not.toMatch(/(?<![\p{L}-])(tu|toi|ton|ta|tes)(?![\p{L}-])|Décris |ajoutes-en/iu);
   });
 
   it("le pourcentage s'écrit « 1 % » avec une espace insécable bien visible", async () => {

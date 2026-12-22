@@ -18,9 +18,9 @@ export type Mode = "sina" | "ensemble" | "moi";
 const minuscule = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 
 export const MODES: { id: Mode; nom: T2; aide: T2 }[] = [
-  { id: "sina", nom: ["SINA s'en occupe", "SINA handles it"], aide: ["Je choisis le modèle et l'outil, tu valides.", "I choose the template and the tool, you approve."] },
-  { id: "ensemble", nom: ["On le fait ensemble", "Let's do it together"], aide: ["Je remplis la demande, tu la vois et tu la changes.", "I fill in the request, you see it and change it."] },
-  { id: "moi", nom: ["Je fais moi-même", "I'll do it myself"], aide: ["Tu choisis l'outil et tu écris ta demande ; je vérifie ton produit quand même.", "You choose the tool and write your request; I still check your product."] },
+  { id: "sina", nom: ["SINA s'en occupe", "SINA handles it"], aide: ["SINA choisit le modèle et l'outil, vous validez.", "I choose the template and the tool, you approve."] },
+  { id: "ensemble", nom: ["On le fait ensemble", "Let's do it together"], aide: ["SINA remplit la demande, vous la voyez et vous la changez.", "I fill in the request, you see it and change it."] },
+  { id: "moi", nom: ["Je fais moi-même", "I'll do it myself"], aide: ["Vous choisissez l'outil et vous écrivez votre demande ; le produit est vérifié quand même.", "You choose the tool and write your request; I still check your product."] },
 ];
 
 const t = (x: T2, lang: "fr" | "en") => (lang === "fr" ? x[0] : x[1]);
@@ -31,14 +31,14 @@ export function conseilOutil(geste: GesteId, outils: OutilMontre[], lang: "fr" |
   if (!c) return lang === "fr" ? "Aucun outil n'est encore ouvert pour ce geste." : "No tool is open yet for this action.";
   const nom = minuscule(t(c.nom, lang));
   const pourquoi = t(c.mieux, lang).replace(/\s*[.;].*$/, "").toLowerCase();
-  return lang === "fr" ? `Je prends ${nom} pour « ${t(GESTES[geste].nom, "fr").toLowerCase()} » : ${pourquoi}.` : `I'm using ${nom} for "${t(GESTES[geste].nom, "en").toLowerCase()}": ${pourquoi}.`;
+  return lang === "fr" ? `Outil conseillé pour « ${t(GESTES[geste].nom, "fr").toLowerCase()} » : ${nom}. En bref : ${pourquoi}.` : `I'm using ${nom} for "${t(GESTES[geste].nom, "en").toLowerCase()}": ${pourquoi}.`;
 }
 
 /** L'avertissement avant un risque : un outil qui redessine un produit qui porte du texte. */
 export function avertissement(o: { outil: OutilMontre | null; produitATexte: boolean; vraisPixels: boolean }, lang: "fr" | "en"): string | null {
   if (!o.outil?.redessine || !o.produitATexte) return null;
   return lang === "fr"
-    ? `Avec ${minuscule(t(o.outil.nom, "fr"))}, ton étiquette risque de changer. Je compare l'image à ta vraie photo avant de te la montrer${o.vraisPixels ? " et je repose ta vraie photo par-dessus" : ""} ; si elle a changé, je te le dis.`
+    ? `Avec ${minuscule(t(o.outil.nom, "fr"))}, l'étiquette risque de changer. L'image est comparée à la vraie photo avant d'être montrée${o.vraisPixels ? ", et la vraie photo est reposée par-dessus" : ""} ; si l'étiquette a changé, c'est dit.`
     : `With ${minuscule(t(o.outil.nom, "en"))}, your label may change. I compare the image with your real photo before showing it${o.vraisPixels ? " and put your real photo back on top" : ""}; if it changed, I'll tell you.`;
 }
 
@@ -52,10 +52,10 @@ export function ameliorerDemande(mots: string, o: { couleurs: string[]; ton?: st
   const base = mots.replace(/\s+/g, " ").trim();
   const ajouts: string[] = [];
   if (o.geste === "scene" || o.geste === "fond" || o.geste === "lot") {
-    if (o.couleurs.length) ajouts.push(lang === "fr" ? `les couleurs de ta marque dans la lumière (${o.couleurs.slice(0, 3).join(", ")})` : `your brand colours in the light (${o.couleurs.slice(0, 3).join(", ")})`);
+    if (o.couleurs.length) ajouts.push(lang === "fr" ? `les couleurs de la marque dans la lumière (${o.couleurs.slice(0, 3).join(", ")})` : `your brand colours in the light (${o.couleurs.slice(0, 3).join(", ")})`);
     if (o.ton) ajouts.push(lang === "fr" ? `une ambiance ${o.ton}` : `a ${o.ton} mood`);
-    ajouts.push(lang === "fr" ? "une seule lumière douce venue du côté, une vraie ombre sous ton produit" : "one soft side light, a real shadow under your product");
-    ajouts.push(lang === "fr" ? "ton produit entier, rien de coupé, une place calme pour un texte" : "your whole product, nothing cut off, a calm area for text");
+    ajouts.push(lang === "fr" ? "une seule lumière douce venue du côté, une vraie ombre sous le produit" : "one soft side light, a real shadow under your product");
+    ajouts.push(lang === "fr" ? "le produit entier, rien de coupé, une place calme pour un texte" : "your whole product, nothing cut off, a calm area for text");
   }
   if (o.geste === "retirer") ajouts.push(lang === "fr" ? "le reste de la photo exactement pareil" : "the rest of the photo exactly the same");
   if (o.aspect) ajouts.push(lang === "fr" ? `au format ${o.aspect}` : `in ${o.aspect} format`);
@@ -66,6 +66,6 @@ export function ameliorerDemande(mots: string, o: { couleurs: string[]; ton?: st
 /** Ce que SINA propose après une création (la suite, en une phrase). */
 export function suiteProposee(kind: "image" | "video", lang: "fr" | "en"): string {
   return kind === "video"
-    ? lang === "fr" ? "Je la mets dans ton calendrier, ou je la garde pour une publicité ?" : "Shall I put it in your calendar, or keep it for an ad?"
-    : lang === "fr" ? "Je la mets dans ta prochaine publication, sur ton site, ou je la garde pour une publicité ?" : "Shall I put it in your next post, on your site, or keep it for an ad?";
+    ? lang === "fr" ? "À mettre dans le calendrier, ou à garder pour une publicité ?" : "Shall I put it in your calendar, or keep it for an ad?"
+    : lang === "fr" ? "À mettre dans la prochaine publication, sur le site, ou à garder pour une publicité ?" : "Shall I put it in your next post, on your site, or keep it for an ad?";
 }

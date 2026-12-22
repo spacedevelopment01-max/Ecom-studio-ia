@@ -148,7 +148,7 @@ describe("l'atelier, essais simulés", () => {
     expect(fond.outils.length).toBeLessThanOrEqual(5);
     const ouverts = fond.outils.filter((o: any) => o.disponible);
     expect(ouverts.length).toBeGreaterThan(0);
-    for (const o of ouverts) expect(o.prix).toMatch(/de ton budget du mois$/);
+    for (const o of ouverts) expect(o.prix).toMatch(/du budget du mois$/);
     expect(e.modelesVideos).toHaveLength(8);
     expect(e.modelesImages.filter((m: any) => m.epingle)).toHaveLength(3);
     expect(e.conditions.acceptees).toBe(false);
@@ -164,7 +164,7 @@ describe("l'atelier, essais simulés", () => {
     expect(plafondDuProjet(f.u.id, f.pid).restantes).toBe(1);
     expect(() => assertVideoAtelier(f.u.id, f.pid)).not.toThrow();
     inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });
-    expect(() => assertVideoAtelier(f.u.id, f.pid)).toThrow(/tes 3 vidéos du mois/);
+    expect(() => assertVideoAtelier(f.u.id, f.pid)).toThrow(/Les 3 vidéos du mois sont faites/);
     const c = await fixture("creer");
     expect(() => assertVideoAtelier(c.u.id, c.pid)).toThrow(/ne comprend pas de vidéo/);
   });

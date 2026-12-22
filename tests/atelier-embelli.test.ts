@@ -2,7 +2,7 @@
  * L'atelier embelli (23 novembre 2026, maquette approuvée par le propriétaire, « Yes ») : seule la présentation change.
  * Ces essais tiennent ce que l'écran promet :
  *  - la scène du haut ne montre que les vraies créations réussies du client, sinon ses vraies photos, sinon rien ;
- *  - une carte de vidéo sans photo du produit dit « Ta photo ici » (jamais un produit inventé) ;
+ *  - une carte de vidéo sans photo du produit dit « Votre photo ici » (jamais un produit inventé) ;
  *  - une carte réservée à un autre forfait reste visible, avec un cadenas et sa phrase ;
  *  - les mises en garde et le « au plus » s'affichent au choix du modèle, avant le départ vers la vidéo guidée ;
  *  - les prix affichés sont ceux d'`etatAtelier` (même coût, forme courte « ≈ 1,6 % ») ;
@@ -72,6 +72,7 @@ const rendu = (el: ReactNode, lang: "fr" | "en" = "fr") => renderToStaticMarkup(
 const texte = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&[a-z#0-9]+;/g, " ").replace(/\u00a0/g, " ");
 const scene = (etat: Etat) => h(Scene, { etat, mode: "ensemble", setMode: () => {}, type: "image", setType: () => {}, decor: "", setDecor: () => {}, ajouts: [], setAjouts: () => {}, onStarted: () => {}, disabled: false, decorRef: { current: null }, onModele: () => {} });
 
+const TUTOIEMENT = /(?<![\p{L}-])(tu|toi|ton|ta|tes|te)(?![\p{L}-])/iu;
 describe("l'atelier embelli : seule la présentation change", () => {
   it("la scène sans création montre les vraies photos du produit, sinon rien ; jamais une image créée par ailleurs", async () => {
     const { u, pid, etat } = await projet();
@@ -102,12 +103,12 @@ describe("l'atelier embelli : seule la présentation change", () => {
     expect(imagesDeLaScene([{ id: "c", url: "/api/files/c", thumbUrl: null, kind: "video", status: "ok" }], [{ id: "p", url: "/api/files/p", thumbUrl: null }]).map((i) => i.creation)).toEqual([true, false]);
   });
 
-  it("une carte de vidéo sans photo du produit dit « Ta photo ici », jamais un produit inventé", async () => {
+  it("une carte de vidéo sans photo du produit dit « Votre photo ici », jamais un produit inventé", async () => {
     const { etat } = await projet();
     const e = { ...(await etat()), photosProduit: [] };
     const html = rendu(h(VideosSection, { etat: e, onChoisir: () => {} }));
     expect(html.match(/data-atelier-ta-photo/g)?.length).toBe(e.modelesVideos.length);
-    expect(texte(html).match(/Ta photo ici/g)?.length).toBe(e.modelesVideos.length);
+    expect(texte(html).match(/Votre photo ici/g)?.length).toBe(e.modelesVideos.length);
     expect(html).not.toContain("<img");
     // Pas de lecture, ni de téléchargement des démonstrations avant le clic.
     expect(html).not.toContain("<video");
@@ -142,7 +143,7 @@ describe("l'atelier embelli : seule la présentation change", () => {
       expect(html, m.id).toContain(`data-atelier-garde="${m.id}"`);
       expect(texte(html), m.id).toContain(m.garde[0].split(" ").slice(0, 3).join(" "));
       if (m.auPlus) expect(html, m.id).toContain("data-atelier-au-plus");
-      if (m.offre) expect(texte(html)).toContain("je ne l'invente pas");
+      if (m.offre) expect(texte(html)).toContain("elle n'est jamais inventée");
       if (m.prix && !m.gratuit && !m.raison) {
         // La garde et le « au plus » sont écrits AVANT le lien vers la vidéo guidée.
         const go = html.indexOf("data-atelier-video-go");
@@ -194,15 +195,18 @@ describe("l'atelier embelli : seule la présentation change", () => {
     const { u, pid, etat } = await projet();
     photo(u.id, pid, { origin: "upload", role: "original" });
     const e = await etat();
-    const plein: Etat = { ...e, enCours: [{ id: "j1", kind: "image", progress: null, sourceUrl: null }], creations: [{ id: "c1", assetId: "a1", url: "/api/files/a1", thumbUrl: null, geste: "scene", mode: "ensemble", kind: "image", outil: "OpenAI", cout: "environ 1 % de ton budget du mois", costMicro: 1, status: "ok", at: Date.now(), servie: false, usages: [] }, { id: "c2", assetId: null, url: null, thumbUrl: null, geste: "retirer", mode: "moi", kind: "image", outil: "OpenAI", cout: "gratuit", costMicro: 0, status: "rate", at: Date.now(), servie: false, usages: [] }] };
+    const plein: Etat = { ...e, enCours: [{ id: "j1", kind: "image", progress: null, sourceUrl: null }], creations: [{ id: "c1", assetId: "a1", url: "/api/files/a1", thumbUrl: null, geste: "scene", mode: "ensemble", kind: "image", outil: "OpenAI", cout: "environ 1 % du budget du mois", costMicro: 1, status: "ok", at: Date.now(), servie: false, usages: [] }, { id: "c2", assetId: null, url: null, thumbUrl: null, geste: "retirer", mode: "moi", kind: "image", outil: "OpenAI", cout: "gratuit", costMicro: 0, status: "rate", at: Date.now(), servie: false, usages: [] }] };
     const tout = (lang: "fr" | "en") => texte(rendu(h("div", null, scene(plein), h(VideosSection, { etat: plein, onChoisir: () => {} }), h(RetouchesSection, { etat: plein, disabled: false, onGeste: () => {}, onScene: () => {}, onAvantApres: () => {} }), h(MurCreations, { etat: plein, projectId: pid, onNouvelle: () => {} })), lang));
     const fr = tout("fr");
     expect(fr).not.toMatch(/\b(prompts?|clips?|upscale|template|Create|Choose|Free|Video|Used|Your|Before|After|Edit|New creation|IA générative)\b/);
-    expect(fr).toContain("Que veux-tu créer");
+    expect(fr).toContain("Que voulez-vous créer");
+    // L'atelier est un écran du Studio : il vouvoie, comme les autres (décision du propriétaire, 22 décembre 2026).
+    expect(fr).not.toMatch(TUTOIEMENT);
+    expect(fs.readFileSync("src/components/studio/tab-atelier.tsx", "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "")).not.toMatch(TUTOIEMENT);
     expect(fr).toContain("Améliorer avec SINA (gratuit)");
     // Les noms des modèles et des gestes viennent du serveur dans la langue du compte : on ne vérifie ici que l'écran.
     const en = texte(rendu(h("div", null, h(RetouchesSection, { etat: plein, disabled: false, onGeste: () => {}, onScene: () => {}, onAvantApres: () => {} }), h(MurCreations, { etat: plein, projectId: pid, onNouvelle: () => {} })), "en"));
-    expect(en).not.toMatch(/Créer|Choisir|Ta photo|Mes créations|Retoucher|Gratuit|Pas encore servie|Nouvelle création/);
+    expect(en).not.toMatch(/Créer|Choisir|Votre photo|Mes créations|Retoucher|Gratuit|Pas encore servie|Nouvelle création/);
     // Les boutons à icône sont nommés pour les lecteurs d'écran et au survol.
     const mur = rendu(h(MurCreations, { etat: plein, projectId: pid, onNouvelle: () => {} }));
     for (const cible of ["publication", "publicite", "site"]) expect(mur).toMatch(new RegExp(`data-atelier-poser="${cible}" title="[^"]+" aria-label="[^"]+"`));

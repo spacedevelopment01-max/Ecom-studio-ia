@@ -48,21 +48,21 @@ export const OUTILS: Outil[] = [
   {
     id: "google:gemini-3.1-flash-image", provider: "google", model: "gemini-3.1-flash-image", kind: "image",
     nom: ["La retouche rapide", "The quick edit"],
-    mieux: ["Retouche rapide et bon marché avec la photo de ton produit.", "Fast, low-cost edits from your product photo."],
+    mieux: ["Retouche rapide et bon marché avec la photo du produit.", "Fast, low-cost edits from your product photo."],
     gestes: ["fond", "retirer"], redessine: true,
     rang: { fond: 2, retirer: 3 },
   },
   {
     id: "bfl:flux-kontext-pro", provider: "bfl", model: "flux-kontext-pro", kind: "image",
     nom: ["La retouche précise", "The precise edit"],
-    mieux: ["Change une chose précise sur ta photo, le reste ne bouge pas.", "Changes one precise thing on your photo, the rest stays put."],
+    mieux: ["Change une chose précise sur la photo, le reste ne bouge pas.", "Changes one precise thing on your photo, the rest stays put."],
     gestes: ["fond", "retirer"], redessine: true,
     rang: { fond: 3, retirer: 2 },
   },
   {
     id: "bfl:flux-pro-1.0-expand", provider: "bfl", model: "flux-pro-1.0-expand", kind: "image",
     nom: ["L'agrandisseur", "The extender"],
-    mieux: ["Agrandit le cadre pour faire le format vertical ou le carré, sans toucher à ta photo.", "Extends the frame to make the story or the square, without touching your photo."],
+    mieux: ["Agrandit le cadre pour faire le format vertical ou le carré, sans toucher à la photo.", "Extends the frame to make the story or the square, without touching your photo."],
     gestes: ["story", "carre"], redessine: false,
     rang: { story: 2, carre: 2 },
   },
@@ -87,7 +87,7 @@ export const OUTILS: Outil[] = [
   {
     id: "byteplus:dreamina-seedance-2-0-mini-260615", provider: "byteplus", model: "dreamina-seedance-2-0-mini-260615", kind: "video",
     nom: ["La caméra vivante", "The lively camera"],
-    mieux: ["Des plans vivants à petit prix ; tu ne paies que les vidéos réussies.", "Lively shots at a low price; you only pay for successful videos."],
+    mieux: ["Des plans vivants à petit prix ; seules les vidéos réussies sont payées.", "Lively shots at a low price; you only pay for successful videos."],
     gestes: ["video"], redessine: true, rang: { video: 4 },
   },
   {

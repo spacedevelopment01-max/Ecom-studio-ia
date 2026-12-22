@@ -76,7 +76,7 @@ function raisonDeLAtelier(raison: string | null | undefined, userId: string, lg:
   const u = one<{ role: string }>("SELECT role FROM users WHERE id = ?", userId);
   const dite = raisonPourLeClient(raison, u, "videos");
   if (!dite || dite === raison?.trim()) return dite;
-  return lg === "fr" ? "Les vidéos créées par l'IA sont en pause au Studio. Rien ne t'est compté ; l'avant-après et les montages avec tes images restent ouverts, gratuitement." : "AI-made videos are paused at the Studio. You're charged nothing; the before-after and edits from your images stay open, for free.";
+  return lg === "fr" ? "Les vidéos créées par l'IA sont en pause au Studio. Rien n'est compté ; l'avant-après et les montages avec les images déjà là restent ouverts, gratuitement." : "AI-made videos are paused at the Studio. You're charged nothing; the before-after and edits from your images stay open, for free.";
 }
 
 export function prixModeleVideo(userId: string, p: Project, m: ModeleVideo): { estimateMicro: number; capMicro: number; prix: string | null; auPlus: string | null; outil: string | null; raison: string | null; planSur: string | null; dureeS: number; secondesFilmees: number } {
@@ -119,7 +119,7 @@ export function accepterConditions(userId: string) {
 /** Accord écrit de la personne montrée sur une photo du client, gardé avec la photo (preuve datée). */
 export function accordPersonne(projectId: string, assetId: string, a: Omit<AccordPersonne, "at">): AccordPersonne {
   const asset = getAsset(assetId);
-  if (!asset || asset.project_id !== projectId || asset.deleted_at || !["upload", "site"].includes(asset.origin)) throw new HttpError(404, L("Photo introuvable : l'accord se donne sur une photo que tu as fournie.", "Photo not found: consent is given on a photo you provided."));
+  if (!asset || asset.project_id !== projectId || asset.deleted_at || !["upload", "site"].includes(asset.origin)) throw new HttpError(404, L("Photo introuvable : l'accord se donne sur une photo importée dans le projet.", "Photo not found: consent is given on a photo you provided."));
   const accord = { ...a, nom: a.nom.trim().slice(0, 120), phrase: a.phrase.trim().slice(0, 300), at: now() };
   if (!accordValide(accord)) throw new HttpError(400, L(`L'accord doit porter le nom de la personne et la phrase recopiée : « ${PHRASE_ACCORD[0]} »`, `The consent must carry the person's name and the copied sentence: "${PHRASE_ACCORD[1]}"`));
   const meta = { ...assetMeta(asset), hasPerson: true, peopleConsent: true, peopleConsentProof: accord };
