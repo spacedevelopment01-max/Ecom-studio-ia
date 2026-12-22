@@ -10,7 +10,7 @@ import { availability, cancelAppointment, createAppointment, me, moveAppointment
 import { envoyerLesRappels } from "@/lib/rappels-rdv";
 import { spaceVisible } from "@/lib/studio-nav";
 import { lecture, modifier } from "@/lib/gestion/store";
-import { action, jour, type Action } from "@/lib/gestion/modele";
+import { action, decalage, jour, nouveauClient, nouveauTravail, reglagesDocument, type Action } from "@/lib/gestion/modele";
 import { ensureSiteTables } from "@/lib/sites/store";
 
 const H = 3600_000;
@@ -118,7 +118,7 @@ describe("l'onglet et la gestion", () => {
   it("une demande reçue devient un client et un devis, une seule fois, avec les prestations proposées", async () => {
     const pid = await services();
     ensureSiteTables();
-    run("INSERT INTO site_requests (id, project_id, publication_id, hostname, page, fields, email, created_at, notified, kind) VALUES (?,?,?,?,?,?,?,?,?,?)", "dem-1-" + pid, pid, "p", "x.example", "/contact", JSON.stringify({ name: "Nadia Fictive", phone: "06 33 33 33 33", ville: "Pau", message: "Refaire l'éclairage du salon. Merci !" }), "nadia@example.invalid", Date.now(), "queued", "devis");
+    run("INSERT INTO site_requests (id, project_id, publication_id, hostname, page, fields, email, created_at, notified, kind) VALUES (?,?,?,?,?,?,?,?,?,?)", "dem-1-" + pid, pid, "p", "x.example", "/contact", JSON.stringify({ name: "Nadia Fictive", phone: "06 33 33 33 33", ville: "Pau", message: "Bonjour, refaire l'éclairage du salon. Merci !" }), "nadia@example.invalid", Date.now(), "queued", "devis");
     const faire = (devis: boolean, demande = "dem-1-" + pid) => modifier(pid, action.parse({ op: "demande", id: demande, version: 0, devis } satisfies Action));
     const cle = faire(true);
     expect(faire(true)).toEqual(cle);
@@ -150,5 +150,25 @@ describe("chacun est prévenu", () => {
     expect(textes).toHaveLength(2);
     expect(textes[0]).toMatch(/un@example\.invalid[\s\S]*11h00/);
     expect(textes[1]).toContain("est annulé");
+  });
+});
+
+describe("le catalogue et les documents", () => {
+  it("un prix changé au catalogue vaut pour les prochains devis, jamais pour une facture émise", async () => {
+    const pid = await services();
+    const faire = (a: Action) => modifier(pid, action.parse(a));
+    const e = lecture(pid).entreprise;
+    faire({ op: "entreprise", id: pid, version: e.version, valeur: { ...e.valeur, nom: "Pro fictif", siret: "12345678900000", forme: "EI", adresse: "7 rue de Test, 64000 Pau", factureTva: false, conditions: "Virement" } });
+    const clientId = faire({ op: "client", id: "client-fictif-1", version: 0, valeur: { ...nouveauClient, nom: "Cliente", adresse: "1 rue de Test, 64000 Pau", telephone: "06 00 00 00 09" } });
+    const doc = (n: string, prixHT: number) => faire({ op: "brouillon", id: "document-fictif-" + n, version: 0, valeur: { ...reglagesDocument, type: "facture", clientId, objet: "Révision", operation: "services", livraison: "", commande: "", execution: jour(), echeance: decalage(jour(), 30), notes: "", travail: nouveauTravail, lignes: [{ libelle: "Révision", milli: 1000, unite: "u", tva: 0, prixHT, remise: 0 }] } });
+    const f = doc("1", lecture(pid).produits[0].prix);
+    faire({ op: "emettre", id: f, version: 1 });
+    const avant = JSON.stringify(lecture(pid).documents.find((d) => d.id === f)!.valeur);
+    const s = loadProject(pid).services!;
+    saveServices(pid, { ...s, services: s.services.map((x) => ({ ...x, price: x.price === "45 €" ? "52 €" : x.price })) });
+    expect(lecture(pid).produits[0].prix).toBe(5200);
+    expect(JSON.stringify(lecture(pid).documents.find((d) => d.id === f)!.valeur)).toBe(avant);
+    expect(JSON.parse(avant).lignes[0].prixHT).toBe(4500);
+    expect(() => faire({ op: "brouillon", id: f, version: 2, valeur: { ...JSON.parse(avant), clientId } as never })).toThrow();
   });
 });

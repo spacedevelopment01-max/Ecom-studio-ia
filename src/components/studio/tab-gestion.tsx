@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Calculator, Inbox, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
 import { Button, Spinner, useApi, api, useToast, cx } from "../ui";
 import { useProject } from "./project-context";
@@ -26,16 +26,20 @@ function GestionProjet({ id }: { id: string }) {
     lock = useRef(false);
   const { data: projet } = useProject();
   // Une entreprise de services commence par ses devis, une boutique par ses marges ; un lien peut ouvrir une rubrique.
-  const [onglet, choisir] = useState(() => {
-    const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("vue");
-    return v && RUBRIQUES.includes(v) ? v : projet?.business === "services" ? "documents" : "marges";
-  });
-  const [visites, ouvrir] = useState([onglet]);
+  const services = projet?.business === "services";
+  const [choisi, choisir] = useState("");
+  // Lu après l'affichage : le serveur ne connaît pas la rubrique demandée, et les deux dessins doivent être les mêmes.
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("vue");
+    if (v && RUBRIQUES.includes(v)) choisir(v);
+  }, []);
+  const onglet = choisi || (services ? "documents" : "marges");
+  const [vues, ouvrir] = useState<string[]>([]);
+  const visites = vues.includes(onglet) ? vues : [...vues, onglet];
   const [selection, selectionner] = useState("");
   const [edition, modifier] = useState<Fiche<Brouillon> | null>(null);
   const [erreur, alerte] = useState("");
   const marges = { id: "marges", nom: t("Marges", "Margins"), icone: Calculator };
-  const services = projet?.business === "services";
   const tabs = [
     ...(services ? [] : [marges]),
     { id: "demandes", nom: t("Demandes", "Requests"), icone: Inbox },
@@ -66,7 +70,7 @@ function GestionProjet({ id }: { id: string }) {
   }
   function voir(x: string) {
     alerte("");
-    if (!visites.includes(x)) ouvrir([...visites, x]);
+    ouvrir(visites.includes(x) ? visites : [...visites, x]);
     choisir(x);
   }
   /** D'une demande reçue à une fiche client, et à un devis prêt à compléter, en un geste. */

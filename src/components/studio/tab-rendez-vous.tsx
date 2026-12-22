@@ -110,10 +110,10 @@ export default function TabRendezVous() {
           ) : (
             <Button loading={busy === "live"} disabled={!data.publicStudio} onClick={() => act("live", { action: "live", live: true }, t("Réservations réelles activées : les boutons du site enregistrent maintenant dans le studio.", "Real bookings enabled: the site's buttons now record into the studio."))}>{t("Activer les réservations réelles", "Enable real bookings")}</Button>
           )}
-          <Button variant="ghost" icon={<Settings2 className="size-4" />} onClick={() => setEditing(true)}>{t("Prestations, horaires, fermetures, intervenants", "Services, hours, closures, staff")}</Button>
-          {data.mode === "live" && <Button variant="ghost" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t("Ajouter un rendez-vous", "Add an appointment")}</Button>}
+          <Button variant="secondary" icon={<Settings2 className="size-4" />} onClick={() => setEditing(true)}>{t("Régler prestations et horaires", "Set services and hours")}</Button>
+          {data.mode === "live" && <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t("Ajouter un rendez-vous", "Add an appointment")}</Button>}
         </div>
-        {!data.publicStudio && <p className="mt-3 text-sm text-warn">{t("Ce Studio n'a pas encore d'adresse publique : vos clients ne peuvent pas ouvrir la page de réservation depuis chez eux.", "This Studio has no public address yet: customers can't open the booking page from home.")}</p>}
+        {!data.publicStudio && <p className="mt-3 text-sm text-warn">{t("Ce Studio n'est pas encore en ligne : vos clients ne peuvent pas ouvrir la page de réservation depuis chez eux.", "This Studio has no public address yet: customers can't open the booking page from home.")}</p>}
         {studio && data.page && data.mode === "live" && (
           <div className="mt-4 grid gap-2 rounded-2xl bg-paper-2 p-4 text-sm">
             <p className="font-medium">{t("Votre page de réservation", "Your booking page")}</p>
@@ -209,7 +209,7 @@ export default function TabRendezVous() {
       </Card>
 
       {editing && (
-        <Modal open onClose={() => { setEditing(false); reload(); }} title={t("Prestations, horaires, fermetures, intervenants", "Services, hours, closures, staff")} wide>
+        <Modal open onClose={() => { setEditing(false); reload(); }} title={t("Régler prestations et horaires", "Set services and hours")} wide>
           {advanced ? (
             <>
               <p className="mb-3 text-sm text-ink-2">{t("Réglages avancés de la section du thème (adresse, délais, textes, cookies…). Les prestations et horaires se règlent plus simplement dans le formulaire.", "Advanced settings of the theme section (address, delays, texts, cookies…). Services and hours are simpler to set in the form.")}</p>

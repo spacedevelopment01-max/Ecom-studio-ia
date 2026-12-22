@@ -124,9 +124,9 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
     smtp_not_configured: t("E-mail en attente : envoi non configuré", "Email waiting: sending not configured"),
     failed: t("E-mail non envoyé", "Email not sent"),
     partial: t("E-mail envoyé à une partie des adresses", "Email sent to some addresses"),
-    no_recipient: t("Aucune adresse pour l'e-mail", "No address for the email"),
+    no_recipient: t("Visible ici seulement, sans e-mail", "Shown here only, no email"),
   })[n];
-  const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" ? "neutral" : n === "failed" || n === "partial" || n === "no_recipient" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
+  const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" || n === "no_recipient" ? "neutral" : n === "failed" || n === "partial" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
   const inbox = data && (
     <section className="grid gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">

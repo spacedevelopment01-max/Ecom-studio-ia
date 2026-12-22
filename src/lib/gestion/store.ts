@@ -607,7 +607,9 @@ function depuisUneDemande(pid: string, demande: string, devis: boolean) {
   const resume = resumerDemande(r.fields),
     message = de(/^(body|message|demande|projet|details?|besoin)$/i).join(" "),
     e = societe(pid).valeur;
-  const objet = (de(/^(prestation|service|sujet|subject|objet)$/i)[0] ?? message.split(/[.!?\n]/)[0]).trim().slice(0, 120);
+  // « Bonjour, j'aimerais… » : la politesse du message n'est pas l'objet du devis.
+  const phrase = message.replace(/^\s*(bonjour|bonsoir|salut|hello|hi)\b[\s,.!]*((madame|monsieur)\b[\s,.!]*)*/i, "").split(/[.!?\n]/)[0].trim();
+  const objet = (de(/^(prestation|service|sujet|subject|objet)$/i)[0] ?? phrase.charAt(0).toUpperCase() + phrase.slice(1)).trim().slice(0, 120);
   const d: DocumentCommercial = {
     ...reglagesDocument,
     type: "devis",

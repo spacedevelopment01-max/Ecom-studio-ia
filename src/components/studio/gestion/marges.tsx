@@ -42,7 +42,9 @@ export default function Marges({ g, enregistrer, busy }: Props) {
     />
   );
   const r = rentabilite({ ...p, ventes: p.ventes || 1 }),
-    valide = p.prix > 0 && p.ventes > 0;
+    // Sans aucun coût, « il vous reste tout » serait faux : on attend au moins un coût avant de donner un résultat.
+    sansCout = !(p.achat + p.port + p.emballage + p.autres + p.fraisFixes + p.commission + p.taxes + p.publicite + p.charges),
+    valide = p.prix > 0 && p.ventes > 0 && !sansCout;
   const montant = (n: number | null) => (n === null ? "—" : eur(n));
   const pct = (n: number) => String(n).replace(".", t(",", ".")) + " %";
   const cac = (n: number) => (n < 0 ? t("Impossible", "Unattainable") : eur(n));
@@ -282,7 +284,9 @@ export default function Marges({ g, enregistrer, busy }: Props) {
             <p className="text-sm opacity-80">{t("Il vous resterait à la fin du mois", "You would keep at month end")}</p>
             <strong className="mt-2 block text-3xl tracking-tight tabular-nums">{valide ? eur(r.apresCharges) : "—"}</strong>
             <p className="mt-2 text-sm opacity-80">
-              {!valide
+              {p.prix > 0 && p.ventes > 0 && sansCout
+                ? t("Indiquez au moins ce que vous coûte la vente : le résultat s'affiche aussitôt.", "Enter at least what the sale costs you: the result appears right away.")
+                : !valide
                 ? t("Indiquez un prix et un nombre de ventes.", "Enter a price and a sales volume.")
                 : r.apresCharges >= p.objectif
                   ? t("Votre objectif est atteint.", "This scenario meets your goal.")

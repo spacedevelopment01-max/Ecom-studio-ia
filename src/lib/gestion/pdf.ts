@@ -7,18 +7,22 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { zlibSync } from "fflate";
-import opentype from "opentype.js";
+import * as opentypeModule from "opentype.js";
+import type { Font } from "opentype.js";
 import sharp from "sharp";
 import type { Contenu } from "./contenu";
 
-type Police = { nom: string; octets: Buffer; f: opentype.Font; glyphes: Map<number, string> };
-const lues = new Map<string, { octets: Buffer; f: opentype.Font }>();
+// opentype.js : exports nommés sous Next.js, export par défaut sous Node (voir `logo-v2/construct.ts`).
+const formes: Record<string, unknown> = opentypeModule;
+const lirePolice = ("parse" in formes ? formes.parse : (formes["default"] as { parse: unknown }).parse) as (b: ArrayBuffer) => Font;
+type Police = { nom: string; octets: Buffer; f: Font; glyphes: Map<number, string> };
+const lues = new Map<string, { octets: Buffer; f: Font }>();
 function police(fichier: string, nom: string): Police {
   let p = lues.get(fichier);
   if (!p) {
     const octets = readFileSync(path.join(process.cwd(), "assets/fonts", fichier));
     const ab = octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength) as ArrayBuffer;
-    lues.set(fichier, (p = { octets, f: opentype.parse(ab) }));
+    lues.set(fichier, (p = { octets, f: lirePolice(ab) }));
   }
   return { nom, ...p, glyphes: new Map() };
 }

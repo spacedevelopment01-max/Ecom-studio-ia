@@ -86,7 +86,9 @@ export function Reserver(p: Props) {
   }
   const s = p.prestations.find((x) => x.id === (deplace ? mien?.service : prestation));
   const choix = !!s && (!mien || deplace);
-  const passe = mien ? new Date(`${mien.date}T${mien.time}:00`).getTime() < Date.now() : false;
+  const debut = mien ? new Date(`${mien.date}T${mien.time}:00`).getTime() : 0, passe = !!mien && debut < Date.now();
+  /** Trop près du rendez-vous : on le dit d'emblée au lieu de laisser essayer. */
+  const fige = !!mien && debut - p.delai * 3600_000 < Date.now();
   return (
     <div className="min-h-dvh bg-[#f7f6f3] text-black" style={{ colorScheme: "light" }}>
       <main className="mx-auto grid w-full max-w-2xl gap-6 px-4 py-8 sm:py-14 [overflow-wrap:anywhere]">
@@ -115,11 +117,11 @@ export function Reserver(p: Props) {
               <>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={bouton} onClick={agenda}><Download className="size-4" />Ajouter à mon agenda</button>
-                  <button type="button" className={discret} onClick={() => { setDeplace(true); setMoment(null); setErreur(""); }}>Déplacer</button>
-                  <button type="button" className={discret} onClick={() => setSur(true)}>Annuler</button>
+                  {!fige && <button type="button" className={discret} onClick={() => { setDeplace(true); setMoment(null); setErreur(""); }}>Déplacer</button>}
+                  {!fige && <button type="button" className={discret} onClick={() => setSur(true)}>Annuler</button>}
                 </div>
                 {sur && <div className="grid gap-3 rounded-2xl bg-[#f7f6f3] p-4 text-sm"><p>Voulez-vous vraiment annuler ce rendez-vous ?</p><div className="flex flex-wrap gap-2"><button type="button" className={bouton} disabled={envoi} onClick={annuler}>Oui, annuler</button><button type="button" className={discret} onClick={() => setSur(false)}>Non, le garder</button></div></div>}
-                {p.delai > 0 && <p className="text-xs text-black/60">Vous pouvez le changer ici jusqu&apos;à {p.delai} heures avant.</p>}
+                {fige ? <p className="text-sm text-black/70">Il a lieu dans moins de {p.delai} heures. Pour le changer, {p.telephone ? `appelez le ${p.telephone}` : "contactez directement l'entreprise"}.</p> : p.delai > 0 && <p className="text-xs text-black/60">Vous pouvez le changer ici jusqu&apos;à {p.delai} heures avant.</p>}
               </>
             )}
             {mien.status === "canceled" && <button type="button" className={`${bouton} justify-self-start`} onClick={() => { setMien(null); setJeton(""); setMoment(null); cle.current = ""; window.history.replaceState(null, "", window.location.pathname); }}>Prendre un autre rendez-vous</button>}
