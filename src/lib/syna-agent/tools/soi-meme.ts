@@ -25,6 +25,7 @@ import { listProducts, updateProduct, type StudioProduct } from "../../products/
 import { lignePrixUnite, manquePourVendre, UNITES } from "../../products/infos-obligatoires";
 import { essayerListe, rentrerListe, type Projet } from "../../products/liste";
 import type { Project } from "../../projects";
+import { approve } from "../../social-v2/engine";
 import { platformSpec, PLATFORMS } from "../../social-v2/platforms";
 import { atZoned } from "../../social-v2/planner";
 import { annulerPubliee, copierPourReseau, creerSoiMeme, elleConvient, marquerPubliee, remettrePublication, retirerPublication } from "../../social-v2/soi-meme";
@@ -40,7 +41,7 @@ const pl = (n: number, un: string, plusieurs = `${un}s`) => `${n} ${n > 1 ? plus
 
 // ------------------------------------------------------------------------------------------------ ses publications
 const publicationsArgs = z.object({
-  action: z.enum(["publiee", "pas_publiee", "ecrire", "copier", "supprimer", "remettre", "convient"]),
+  action: z.enum(["valider", "publiee", "pas_publiee", "ecrire", "copier", "supprimer", "remettre", "convient"]),
   ids: z.array(cle).min(1).max(60).optional(),
   lien: z.string().trim().max(500).regex(/^https?:\/\/\S+\.\S+$/i).optional(),
   reseaux: z.array(z.enum(PLATFORMS)).min(1).max(6).optional(),
@@ -71,11 +72,24 @@ async function ecrire(ctx: ToolContext, p: Project, a: Publications): Promise<To
 
 const publicationsGerer: AgentTool<Publications> = {
   name: "publications.gerer", module: "publications", kind: "write", needsProject: true, natif: true,
-  description: "Les gestes de tous les jours sur ses publications (ids : posts.list) : publiee (il l'a postée lui-même), pas_publiee, ecrire (avec ses mots et ses photos à lui, sans rien réécrire), copier (vers d'autres réseaux), supprimer, remettre, convient (elle va toujours après un changement d'angle ; sans ids : toutes).",
+  description: "Les gestes de tous les jours sur ses publications (ids : posts.list) : valider (il les trouve bonnes ; sans ids : toutes celles qui attendent), publiee (il l'a postée lui-même), pas_publiee, ecrire (avec ses mots et ses photos à lui, sans rien réécrire), copier (vers d'autres réseaux), supprimer, remettre, convient (elle va toujours après un changement d'angle ; sans ids : toutes).",
   args: publicationsArgs,
   run: async (ctx, a) => {
     const p = project(ctx);
     if (a.action === "ecrire") return ecrire(ctx, p, a);
+    if (a.action === "valider") {
+      const ids = a.ids ?? all<{ id: string }>("SELECT id FROM posts WHERE project_id=? AND status='review' AND json_array_length(media)>0", p.id).map((x) => x.id);
+      if (!ids.length) return { ok: false, internal: true, summary: "Aucune publication n'attend sa validation (sans image, elle ne se valide pas encore)." };
+      const { approved, refused } = approve(p, ids, ctx.user.id);
+      const reste = refused.map((x) => ({ id: x.id, nom: nomDe(p, x.id), raison: x.reason }));
+      return {
+        ok: approved.length > 0,
+        summary: L(`${approved.length ? `${pl(approved.length, "publication validée", "publications validées")}.` : "Rien n'est validé."}${reste.length ? ` À revoir : ${reste.map((x) => `${x.nom}, ${x.raison}`).join(" ; ")}.` : ""}`, `${approved.length} approved.${reste.length ? ` To review: ${reste.map((x) => `${x.nom}, ${x.raison}`).join("; ")}.` : ""}`),
+        data: { validees: approved, ...(reste.length ? { aRevoir: reste } : {}) },
+        changes: approved.map((id): Change => ({ module: "publications", object: nomDe(p, id), summary: L("validée", "approved"), after: id, verified: true })),
+        ...(reste.length ? { hint: "Propose tout de suite ce qui les débloque (posts.edit pour un mot, images.corriger pour ce qui est écrit dans l'image), puis valide de nouveau." } : {}),
+      };
+    }
     if (a.action === "convient") {
       const ids = a.ids ?? [...publicationsHorsAngle(p.id).keys()];
       if (!ids.length) return { ok: true, summary: L("Aucune publication n'attend cette confirmation.", "No post is waiting for this.") };

@@ -27,7 +27,7 @@ import type { AgentTool } from "../types";
 import { avantLaCarte } from "./avant-la-carte";
 import { cahier, CAHIERS, listeDesCahiers, type NomDeCahier } from "./cahiers";
 import { etatDuFil, garderUneVue, noterLEtatDuFil, type ImageVue } from "./fil";
-import { demanderTool } from "./images-demandees";
+import { corrigerImagesTool, demanderTool } from "./images-demandees";
 import { aFaireVenir, enNatif, lireLAppel, nomDuRegistre, nomNatif, noticeDe, outilsOfferts, trouverDesOutils } from "./outils";
 import { porteeDuFil } from "./portee";
 import { noterTool } from "./rappels";
@@ -192,4 +192,4 @@ const prixTool: AgentTool<{ outil: string; arguments?: Record<string, unknown> }
   },
 };
 
-export const gestesDuCerveau: AgentTool[] = [noterTool, cahierTool, outilsTool, chercherTool, lireTool, regarderTool, demanderTool, prixTool];
+export const gestesDuCerveau: AgentTool[] = [noterTool, cahierTool, outilsTool, chercherTool, lireTool, regarderTool, demanderTool, corrigerImagesTool, prixTool];

@@ -60,6 +60,22 @@ export function resolveContentSubjectBinding(p:Project,input:ImageBinding){
  const variant=t.variant?product.variants.find(v=>v.id===t.variant!.variantId):null,amount=variant?.price??product.data.price;
  return{...resolved,project:{...resolved.project,product:{...resolved.project.product,price:{amount,currency:product.data.currency,status:amount==null?'unknown' as const:'confirmed' as const}}}};
 }
+/**
+ * La même offre, telle qu'elle est aujourd'hui. Un prix, un stock ou une photo de plus changent la version de la fiche, pas l'offre : une
+ * publication déjà faite se relit avec la fiche du jour, et ce qu'elle dit de faux (un ancien prix, une promesse) est relevé à part. Avant,
+ * la moindre retouche de la fiche rendait toutes ses publications impossibles à valider, sans retour (22 décembre 2026).
+ * `null` : le produit ou la prestation n'est plus proposé.
+ */
+export function bindingDuJour(p:Project,input:unknown):ImageBinding|null{
+ const b=ImageBindingSchema.parse(input),{edit:_,...reste}=b;
+ if(b.service){const s=p.services.services.find(x=>x.key===b.service!.key);return s?{...reste,service:{key:b.service.key,sha256:imageBindingHash(s)}}:null;}
+ if(!b.product)return b;
+ let x:ReturnType<typeof getProduct>;try{x=getProduct(p.id,b.product.productId);}catch{return null;}
+ const v=b.product.variant?x.variants.find(y=>y.id===b.product!.variant!.variantId):null;
+ if(x.status==='archived'||b.product.variant&&!v)return null;
+ const photos=v?.image?[v.image]:x.data.images.map(a=>a.assetId);
+ return{...reste,product:{productId:x.id,version:x.version,...(v?{variant:{variantId:v.id,version:v.version}}:{})},references:b.references.filter(r=>{if(!photos.includes(r.assetId))return false;try{return imageBindingHash(pinImageAsset(p.userId,p.id,r.assetId,r.version))===imageBindingHash(r);}catch{return false;}})};
+}
 function resolveBinding(p:Project,input:ImageBinding,preserveExistingPixels:boolean,directWithoutReference=false){
  const binding=ImageBindingSchema.parse(input);
  if(binding.product&&p.business==='services')throw new HttpError(409,L('Une prestation ne devient pas un produit e-commerce.','A service does not become an e-commerce product.'));

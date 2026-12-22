@@ -102,7 +102,7 @@ describe("Administration › Fonctions", () => {
     const avant = all("SELECT key FROM settings").length;
     const { fonctions } = await (await GET()).json() as { fonctions: { cle: string; allumee: boolean; fixe: boolean }[] };
     expect(all("SELECT key FROM settings").length).toBe(avant);
-    expect(fonctions.filter((f) => f.allumee && !f.fixe).map((f) => f.cle).sort()).toEqual(["etape.10", "etape.11", "etape.12", "etape.13", "etape.9", "suivi.brasDroit", "suivi.demandes", "suivi.devis", "suivi.envoiGeste", "suivi.ficheGoogle", "suivi.journee", "suivi.studioPhoto"]);
+    expect(fonctions.filter((f) => f.allumee && !f.fixe).map((f) => f.cle).sort()).toEqual(["etape.10", "etape.11", "etape.12", "etape.13", "etape.9", "sina.planche.envrai", "suivi.brasDroit", "suivi.demandes", "suivi.devis", "suivi.envoiGeste", "suivi.ficheGoogle", "suivi.journee", "suivi.studioPhoto"]);
     await poster({ cle: "etape.9", allumer: false }); await poster({ cle: "etape.10", allumer: false }); await poster({ cle: "etape.11", allumer: false }); await poster({ cle: "suivi.journee", allumer: false });
     expect([stepReady(9), stepReady(10), stepReady(11), stepReady(12), suiviAllume("journee")]).toEqual([false, false, false, true, false]);
     await poster({ cle: "etape.9", allumer: true }); await poster({ cle: "etape.11", allumer: true }); await poster({ cle: "suivi.journee", allumer: true });

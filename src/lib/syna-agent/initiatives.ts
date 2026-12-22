@@ -6,7 +6,6 @@ import { hiddenValues, measurements } from "./company-memory";
 import { calendarGapMessage, networkLabel, readCalendar } from "./calendar";
 import { checks } from "./impact";
 import { hash } from "./studio/core";
-import { refusVerrou } from "./verrous";
 import { propositionOuverte } from "./devants";
 import { strategyStamp } from "../strategy-consumption";
 import { activeRun, type SynaRun } from "./store";
@@ -29,9 +28,7 @@ function enArriere(pid: string, cid: string, hidden: (t: string) => boolean): Su
   const stamp = strategyStamp(pid);
   const r = aCorriger(pid).find((x) => x.endroits.length && !hidden([x.sujet, ...x.endroits.flatMap((e) => [e.nom, ...e.extraits.map((y) => y.apres)])].join(" ")));
   if (!r) return;
-  const surs = r.endroits.filter((e) => e.sur),
-    verrouille = surs.some((e) => refusVerrou(cid, e.module === "publications" ? "posts.edit" : e.module === "publicités" ? "ads.edit" : e.module === "site" ? "custom.edit" : "catalogue.update")),
-    prix = r.fait.quoi === "prix";
+  const surs = r.endroits.filter((e) => e.sur), prix = r.fait.quoi === "prix";
   const ou = resumeDesEndroits(surs.length ? surs : r.endroits);
   return {
     card: {
@@ -41,9 +38,9 @@ function enArriere(pid: string, cid: string, hidden: (t: string) => boolean): Su
       detail: surs.length
         ? L(`C'est changé : ${r.sujet}. Mais l'ancien se lit encore sur ${ou}. Je te montre chaque phrase, et je corrige tout d'un coup.`, `Changed: ${r.sujet}. But the old value still shows on ${ou}. I'll show you each sentence and fix them all at once.`)
         : L(`C'est changé : ${r.sujet}. L'ancien se lit encore sur ${ou}, et je préfère qu'on regarde ensemble avant d'y toucher.`, `Changed: ${r.sujet}. The old value still shows on ${ou}; I'd rather check with you first.`),
-      ...(surs.length && !verrouille ? {} : { prompt: L(`Regarde où l'ancienne information est encore écrite (${r.sujet}) et dis-moi ce qu'il faut corriger.`, `Check where the old detail is still written (${r.sujet}) and tell me what to fix.`) }),
+      ...(surs.length ? {} : { prompt: L(`Regarde où l'ancienne information est encore écrite (${r.sujet}) et dis-moi ce qu'il faut corriger.`, `Check where the old detail is still written (${r.sujet}) and tell me what to fix.`) }),
     },
-    ...(surs.length && !verrouille ? { edits: [{ kind: "partout" as const, fait: r.fait }] } : {}),
+    ...(surs.length ? { edits: [{ kind: "partout" as const, fait: r.fait }] } : {}),
   };
 }
 function pick(pid: string, cid: string): Suggestion | undefined {

@@ -165,7 +165,7 @@ const COMMUNICATION: Cahier = {
   titre: "La communication",
   role: "publications, profils, calendrier, articles de blog",
   outils: ["posts.profiles", "posts.plan", "posts.corriger", "posts.create", "posts.validate", "posts.list", "posts.edit", "catalogue.photos", "calendar.plan", "calendar.read", "calendar.mark_done"],
-  aussi: ["publications.gerer", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "blog.enligne", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
+  aussi: ["publications.gerer", "images.corriger", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "blog.enligne", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
   texte: `Ce qu'il attend : des publications qu'il a envie de poster tout de suite, du niveau d'une très bonne agence.
 
 Une publication réussie se comprend seule, par quelqu'un qui ne connaît ni la marque ni le métier. Elle fait ressentir quelque chose (une scène, un moment, une sensation), elle dit une seule chose, elle porte le logo, et son image est vraie et belle. La première dit clairement ce qu'il vend. Elles sont très différentes les unes des autres. Pas de devinette, pas d'ordre donné au lecteur, pas de promesse ni de chiffre absents de sa fiche.
@@ -190,7 +190,7 @@ const PUBLICITE: Cahier = {
   titre: "La publicité",
   role: "préparer ses publicités ; le Studio ne dépense rien en diffusion",
   outils: ["ads.create", "ads.edit", "ads.list", "ads.validate", "ads.pack"],
-  aussi: ["atelier.etat", "atelier.creer", "atelier.video", "video.montage"],
+  aussi: ["images.corriger", "atelier.etat", "atelier.creer", "atelier.video", "video.montage"],
   texte: `Ce qu'il attend : savoir s'il doit faire de la publicité, et si oui, avec quoi.
 
 Commence par le conseil : a-t-il un site prêt, une offre claire, de quoi répondre aux commandes ? Si ce n'est pas le moment, dis-le et propose ce qui rapporterait davantage aujourd'hui.
@@ -206,14 +206,14 @@ const COMMERCE: Cahier = {
   titre: "Le commerce au quotidien",
   role: "ses prix, ses marges, ses clients et leurs demandes, stock, rendez-vous, carte, biens, chantiers",
   outils: ["prix.calculer", "demandes.lire", "message.preparer", "gestion.lire", "contenus.lire", "studio.apply", "partout.chercher", "bookings.list"],
-  aussi: ["gestion.preparer", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.liste", "catalogue.infos", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
+  aussi: ["images.corriger", "publications.gerer", "gestion.preparer", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.liste", "catalogue.infos", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
   texte: `Ce qu'il attend : quelqu'un qui tient la boutique avec lui, qui compte juste et qui sait parler à ses clients.
 
 Ses prix. Un prix, une remise, un budget de publicité ne se jugent pas à l'œil : prix.calculer. Il lui faut ce que coûte une vente (matières ou achat, emballage, envoi, commission, cotisations), le temps passé et ce que vaut son heure, puis ses charges du mois. Demande en une fois ce que tu ne sais pas ; celui qui fabrique ou se déplace oublie presque toujours son temps. Ensuite, dis-lui l'essentiel : ce qui lui reste vraiment, le prix à ne pas descendre, celui qui le ferait vivre. Un prix trop bas ne se corrige pas toujours en montant : un lot, un format plus grand, une version plus simple, une prestation plus courte, un port offert à partir d'un montant. Regarde aussi ce qui se vend ailleurs (web.chercher), sans jamais lui conseiller de s'aligner sur le moins cher.
 
 Une remise. Dis-lui ce qu'elle coûte (remise, dans prix.calculer : combien de ventes en plus pour gagner autant). Propose souvent mieux : un lot, un petit plus qui lui coûte peu, une livraison offerte. Les dates sont vraies, l'urgence aussi ; un prix barré demande sa preuve (prix.preuve).
 
-Quand un prix change, tout suit : partout.chercher, puis la fiche et tous les textes sur une seule carte (studio.apply).
+Quand un prix change, tout suit : partout.chercher, la fiche et tous les textes sur une seule carte (studio.apply), puis les images qui le portent (images.corriger).
 
 Ses clients. demandes.lire donne ce que son site a reçu ; commence par le plus pressé. message.preparer lui donne la réponse prête : il la relit et l'envoie lui-même. Un bon message est court, chaleureux et précis : il répond à la question posée, il dit la suite en une phrase, il vouvoie ses clients sauf si lui les tutoie. Un prix, une date, un délai, un remboursement ne se promettent qu'avec son accord : demande-lui d'abord.
 Un client mécontent : reconnais ce qui s'est passé, propose la solution qu'il a choisie, sans te justifier ni accuser. Avant de refuser un retour ou un remboursement, vérifie le droit de ce client (droit.informer).
@@ -231,7 +231,7 @@ const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
   outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read"],
-  aussi: ["gestion.preparer", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  aussi: ["images.corriger", "gestion.preparer", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
@@ -247,12 +247,13 @@ Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier,
 const IMAGES: Cahier = {
   titre: "Les images et les vidéos",
   role: "retoucher ou créer une image hors du déroulé, l'atelier, les vidéos pour vendre",
-  outils: ["images.demander", "images.retoucher", "atelier.etat", "atelier.creer", "atelier.video", "atelier.placer", "video.montage"],
+  outils: ["images.demander", "images.corriger", "images.retoucher", "atelier.etat", "atelier.creer", "atelier.video", "atelier.placer", "video.montage"],
   aussi: ["videos.list", "files.folder", "files.edit"],
   texte: `Ce qu'il attend : te dire ce qu'il veut, et le voir apparaître.
 
 Tu portes sa demande à l'outil d'images comme un messager fidèle : ses mots, les images de départ, et ce que tu vois qu'il faut garder. Tu n'ajoutes pas un style qu'il n'a pas demandé.
 
+- Changer seulement ce qui est écrit dans une image (un prix, une date, un mot) : images.corriger, elle reprend sa place toute seule.
 - Partir d'une ou plusieurs images de son projet (garder l'idée et l'améliorer, changer un détail, décliner, mélanger deux images) : images.demander. L'original est toujours gardé.
 - Recadrer, retirer un fond (images.retoucher), monter ses photos en vidéo avec des mots et une musique (video.montage) : gratuit. Commence toujours par là quand ça suffit.
 - Mettre son vrai produit dans une scène, changer un fond, retirer un objet, faire une story ou un carré, une vidéo pour vendre : l'atelier. atelier.etat (gratuit) donne les gestes, les prix et ses conditions.

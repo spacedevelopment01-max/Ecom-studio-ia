@@ -144,7 +144,7 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
   const contentChanged = sets.some(([c]) => c !== "scheduled_at" && c !== "connection_id");
   if (contentChanged) strategyContent(p.id, "post", postId, { stamp: serviceStrategyProject(p.id)?recordedContentStrategy(p.id,"post",postId):null, protected: true });
   // Le texte corrigé ne dit plus l'ancien prix : la publication suit le nouveau, elle n'est plus retenue pour lui.
-  if (patch.title !== undefined || patch.caption !== undefined) suivreLesPrix(p, postId);
+  if (patch.title !== undefined || patch.caption !== undefined || patch.media) suivreLesPrix(p, postId);
   return { reapproval: contentChanged ? afterEdit(postId) : false };
 }
 

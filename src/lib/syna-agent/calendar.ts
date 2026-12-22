@@ -537,6 +537,13 @@ function filesOf(e: CalendarEntry, assetIds: string[], projectId: string): ItemF
   return list.map((a, i) => ({ assetId: a.id, fileName: fileNameFor(e, a, i, list.length), kind: a.kind, href: assetUrl(a, { download: true }), thumb: assetUrl(a, { thumb: true }) }));
 }
 
+/** Une image corrigée prend la place de l'ancienne dans son calendrier aussi ; ce qui est déjà publié ne change pas. */
+export function remplacerDansLeCalendrier(projectId: string, ancien: string, neuf: string): void {
+  const cal = readCalendar(projectId);
+  if (!cal?.entries.some((e) => e.status !== "publie" && e.assetIds?.includes(ancien))) return;
+  writeCalendar(projectId, { ...cal, updatedAt: now(), entries: cal.entries.map((e) => (e.status !== "publie" && e.assetIds?.includes(ancien) ? { ...e, assetIds: e.assetIds.map((x) => (x === ancien ? neuf : x)) } : e)) });
+}
+
 export function sameMedia(e: CalendarEntry, ids: string[]) {
   return !e.assetIds || (e.assetIds.length === ids.length && e.assetIds.every((id, i) => ids[i] === id));
 }

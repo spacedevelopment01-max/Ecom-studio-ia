@@ -15,15 +15,16 @@ import { lintClaims, lintHollow } from "../ai/tasks";
 import { extraDesFaits } from "../syna-agent/faits-a-montrer";
 import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
 import { decide, type GateDecision } from "../quality/gate";
+import { textesDesMedias } from "../media/textes-graves";
 import { fold } from "../seo-v2/lang";
 import { platformSpec } from "./platforms";
 import { hookSimilarity } from "./memory";
-import { brainIssues } from "./brain-check";
+import { ancienPrixEcrit, brainIssues } from "./brain-check";
 import { reglesFrancaises } from "./regles-francaises";
 import { mentionsDe } from "../atelier/mentions";
 import { resolveProductCategory } from "../image-v2/categories";
 import { creativeContract, type Editorial } from "./creative-contract";
-import {ImageBindingSchema,resolveContentSubjectBinding}from '../image-v2/request-binding';
+import {bindingDuJour,resolveContentSubjectBinding}from '../image-v2/request-binding';
 import {acquiredPublicationCopyReview}from './publication-copy-policy';
 
 export type PostCheck = { blocking: string[]; issues: string[]; codes: string[]; score: number };
@@ -36,7 +37,7 @@ export function checkPost(p: Project, postId: string): PostCheck {
   const r = one<Row>("SELECT * FROM posts WHERE id = ?", postId);
   if (!r||r.project_id!==p.id) return { blocking: ["publication introuvable"], issues: [], codes: ["missing"], score: 0 };
   const native=json<{nativeBinding?:unknown}>(r.brief??'{}',{}).nativeBinding;
-  if(native){try{p=resolveContentSubjectBinding(p,ImageBindingSchema.parse(native)).project;}catch{return{blocking:['La fiche, la prestation ou ses médias ont changé : ce brouillon doit être relu.'],issues:[],codes:['subject_changed'],score:0};}}
+  if(native){try{const jour=bindingDuJour(p,native);if(!jour)throw new Error();p=resolveContentSubjectBinding(p,jour).project;}catch{return{blocking:[L("Le produit ou la prestation que montre cette publication n'est plus proposé : à remplacer, ou à retirer.","The product or service this post shows is no longer offered: replace it, or remove the post.")],issues:[],codes:['subject_changed'],score:0};}}
   const blocking: string[] = [];
   const issues: string[] = [];
   const codes = new Set<string>();
@@ -66,6 +67,8 @@ export function checkPost(p: Project, postId: string): PostCheck {
   const brain = brainIssues(p, (r as Row & { brief?: string }).brief);
   for (const n of brain.removed) add("product_removed", L(`« ${n} » n'est plus au catalogue`, `“${n}” is no longer in the catalog`), true);
   for (const n of brain.priceChanged) add("price_changed", L(`Le prix de « ${n} » a changé depuis que ce texte est écrit`, `The price of “${n}” changed since this text was written`), true);
+  const depasse = brain.priceChanged.length ? null : ancienPrixEcrit(r.project_id, text, textesDesMedias(r.media));
+  if (depasse) add("price_changed", L(`L'ancien prix (${depasse.prix.toLocaleString("fr-FR")} €) est encore ${depasse.image ? "dessiné dans son image" : "écrit dans son texte"}`, `The old price (${depasse.prix}) still shows in its ${depasse.image ? "image" : "text"}`), true);
   for (const h of lintHollow(text)) add("hollow_copy", L(`Formule creuse : « ${h.term} »`, `Empty phrase: “${h.term}”`), false);
   // Médias : du projet, non supprimés, non refusés, avec des droits connus.
   const spec = platformSpec(r.network);

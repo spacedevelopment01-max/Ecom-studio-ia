@@ -22,6 +22,7 @@ import type { TemplateJson, ThemeSpec } from "../theme/spec";
 import { allSections, loadCustomTheme, sectionHtml } from "./custom-theme/theme";
 import { readCalendar } from "./calendar";
 import { faitsChanges, laisserLesFaits, montantsDe, type FaitChange } from "../faits-changes";
+import { textesDeLImage } from "../media/textes-graves";
 import { pricePattern } from "./price-impact";
 import { project } from "./tools/common";
 import type { AgentTool } from "./types";
@@ -61,7 +62,7 @@ export type Endroit = {
 export type Partout = {
   fait: Fait; sujet: string; endroits: Endroit[];
   /** Le fait est gravé dans une image : elle est à refaire (création payante, avec sa carte). */
-  aRefaire: { assetId: string; nom: string; postId?: string }[];
+  aRefaire: { assetId: string; nom: string; postId?: string; /** Ce qui est dessiné aujourd'hui, et ce qui doit l'être. */ textes: Extrait[] }[];
   /** Ce qui ne se corrige pas d'ici, dit tel quel. */
   aSavoir: string[];
 };
@@ -398,14 +399,16 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
   }
 
   // Les images dont le texte est gravé : le Studio sait ce qu'elles disent, il ne peut pas l'effacer.
-  for (const a of all<{ id: string; meta: string }>(`SELECT id,meta FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL AND status<>'rejected' AND json_extract(meta,'$.aiPost.texts') IS NOT NULL AND ${strategyVisibilitySql(pid, "asset", "assets.id")}`, pid)) {
-    const lus = Object.values(json<{ aiPost?: { texts?: Record<string, unknown> } }>(a.meta, {}).aiPost?.texts ?? {}).filter((x): x is string => typeof x === "string").join("\n");
+  // Une image déjà corrigée a sa nouvelle version : l'ancienne, gardée dans ses fichiers, n'est plus à refaire.
+  for (const a of all<{ id: string; meta: string }>(`SELECT id,meta FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL AND status<>'rejected' AND json_extract(meta,'$.aiPost.texts') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM assets n WHERE n.project_id=assets.project_id AND n.deleted_at IS NULL AND n.version>assets.version AND n.version_of=COALESCE(assets.version_of,assets.id)) AND ${strategyVisibilitySql(pid, "asset", "assets.id")}`, pid)) {
+    const ecrits = textesDeLImage(json(a.meta, {})), lus = ecrits.join("\n");
     if (!r.dans(lus)) continue;
     const post = posts.find((x) => json<string[]>(x.media, []).includes(a.id));
     if (post && !MODIFIABLES.includes(post.status)) continue;
     // Il la reconnaît à ce qui est écrit dessus, pas à un nom de fichier.
     const titre = lus.split("\n").find((x) => x.trim())!.trim().slice(0, 70);
-    aRefaire.push({ assetId: a.id, nom: L(`Image « ${titre} »`, `Image “${titre}”`), ...(post ? { postId: post.id } : {}) });
+    const textes = ecrits.map((avant) => ({ avant, apres: r.appliquer(avant).texte })).filter((x) => x.avant !== x.apres).slice(0, 6);
+    aRefaire.push({ assetId: a.id, nom: L(`Image « ${titre} »`, `Image “${titre}”`), ...(post ? { postId: post.id } : {}), textes });
   }
 
   // Ce qui vit hors du Studio, et que lui seul peut changer : un horaire faux sur une fiche Google, c'est un client venu pour rien.
@@ -449,13 +452,13 @@ function devisOuverts(pid: string, r: Regle & { nom?: string }): number {
  * Les corrections des endroits choisis (par défaut, tous ceux qui sont sûrs). Le site se corrige en une seule version, quel
  * que soit le nombre de sections touchées. Rend aussi ceux qui n'existent plus : la proposition a vieilli.
  */
-export function editsPartout(pid: string, fait: Fait, endroits?: string[]): { edits: Edit[]; choisis: Endroit[]; perdus: string[]; /** Trouvés, pas corrigés : quelqu'un doit d'abord les lire. */ aRegarder: Endroit[] } {
-  const trouve = chercherPartout(pid, fait).endroits;
+export function editsPartout(pid: string, fait: Fait, endroits?: string[]): { edits: Edit[]; choisis: Endroit[]; perdus: string[]; /** Trouvés, pas corrigés : quelqu'un doit d'abord les lire. */ aRegarder: Endroit[]; /** Les images où l'ancien est dessiné : elles se corrigent ensuite (images.corriger). */ aRefaire: Partout["aRefaire"] } {
+  const { endroits: trouve, aRefaire } = chercherPartout(pid, fait);
   const choisis = endroits?.length ? trouve.filter((e) => endroits.includes(e.cle)) : trouve.filter((e) => e.sur);
   const perdus = (endroits ?? []).filter((c) => !trouve.some((e) => e.cle === c));
   const site = choisis.flatMap((e) => (e.edit.kind === "texte_site" ? e.edit.uids : [])), theme = choisis.flatMap((e) => (e.edit.kind === "texte_theme" ? e.edit.ou : []));
   return {
-    choisis, perdus, aRegarder: endroits?.length ? [] : trouve.filter((e) => !e.sur),
+    choisis, perdus, aRefaire, aRegarder: endroits?.length ? [] : trouve.filter((e) => !e.sur),
     edits: [
       ...(site.length ? [{ kind: "texte_site" as const, uids: site, fait }] : []), ...(theme.length ? [{ kind: "texte_theme" as const, ou: theme, fait }] : []),
       ...choisis.map((e) => e.edit).filter((e) => e.kind !== "texte_site" && e.kind !== "texte_theme"),
@@ -517,10 +520,11 @@ export function resumeDesEndroits(es: Endroit[]): string {
   for (const e of es) n.set(e.module, (n.get(e.module) ?? 0) + 1);
   return [...n].map(([m, x]) => `${L(...OU[m])} (${x})`).join(", ");
 }
+export const imagesPourSina = (l: Partout["aRefaire"]) => l.map((x) => ({ fichier: x.assetId, nom: x.nom, ...(x.postId ? { publication: x.postId } : {}), textes: x.textes }));
 const pourSina = (r: Partout) => ({
   fait: r.fait,
   endroits: r.endroits.slice(0, 60).map((e) => ({ cle: e.cle, ou: `${e.module} · ${e.nom}`, ...(e.etat ? { etat: e.etat } : {}), ...(e.date ? { date: e.date } : {}), extraits: e.extraits.slice(0, 3).map((x) => `${x.avant} → ${x.apres}`), ...(e.sur ? {} : { aRegarder: e.doute }) })),
-  ...(r.aRefaire.length ? { imagesARefaire: r.aRefaire.map((x) => ({ fichier: x.assetId, nom: x.nom, ...(x.postId ? { publication: x.postId } : {}) })) } : {}),
+  ...(r.aRefaire.length ? { imagesARefaire: imagesPourSina(r.aRefaire) } : {}),
   ...(r.aSavoir.length ? { aSavoir: r.aSavoir } : {}),
 });
 /** Une ligne par fait resté en arrière, pour l'état du projet que SINA lit en arrivant. */
@@ -559,7 +563,7 @@ const chercher: AgentTool<z.infer<typeof demande>> = {
       ok: true,
       summary: r.endroits.length ? L(`${r.sujet} : ${resumeDesEndroits(r.endroits)}.`, `${r.sujet}: ${resumeDesEndroits(r.endroits)}.`) : L(`${r.sujet} : l'ancien n'est écrit nulle part ailleurs.`, `${r.sujet}: the old value is not written anywhere else.`),
       data: pourSina(r),
-      hint: "Pour corriger : studio.apply avec une ligne {kind:\"partout\", fait}, qui prend tous les endroits sûrs ; endroits : les clés, quand tu en choisis (ceux à regarder se lisent d'abord). Un prix qui change va dans la même proposition, avec une ligne {kind:\"price\"} ou {kind:\"service\"} : une seule carte pour lui.",
+      hint: "Pour corriger : studio.apply avec une ligne {kind:\"partout\", fait}, qui prend tous les endroits sûrs ; endroits : les clés, quand tu en choisis (ceux à regarder se lisent d'abord). Un prix qui change va dans la même proposition, avec une ligne {kind:\"price\"} ou {kind:\"service\"} : une seule carte pour lui. imagesARefaire : l'ancien y est dessiné ; une fois les textes changés, images.corriger avec ces fichiers et ces textes (sa carte donne le prix).",
     };
   },
 };

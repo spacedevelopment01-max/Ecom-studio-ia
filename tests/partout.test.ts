@@ -229,7 +229,7 @@ describe("Tout est relié", async () => {
     const post = s.publication({ texte: "Bougie Figue", media: [image.id] });
     const r = P.chercherPartout(s.pid, { quoi: "prix", produit: x.id, ancien: 24, nouveau: 29 });
     expect(r.endroits).toEqual([]);
-    expect(r.aRefaire).toEqual([{ assetId: image.id, nom: "Image « Le soir, 24 € »", postId: post }]);
+    expect(r.aRefaire).toEqual([{ assetId: image.id, nom: "Image « Le soir, 24 € »", postId: post, textes: [{ avant: "Le soir, 24 €", apres: "Le soir, 29 €" }] }]);
   });
 
   it("un site sur un thème du Studio : textes, blocs et pages se corrigent en une seule version", async () => {

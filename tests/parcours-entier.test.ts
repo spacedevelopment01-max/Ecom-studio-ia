@@ -50,9 +50,10 @@ describe("le parcours entier d'un client", async () => {
     expect(f.appels.length, `« ${texte} » : tous les pas de SINA ont servi`).toBe(script.length);
     return { f, r: fin, faites };
   }
+  const laCarte = async () => { const v = await vue(); return v.pending ?? v.run?.pending; };
   /** Il appuie sur « Confirmer ». */
   async function confirmer(script: Script) {
-    const v = await vue(), p = v.pending ?? v.run?.pending;
+    const v = await vue(), p = await laCarte();
     expect(p, "une carte attend").toBeTruthy();
     const f = fournisseur(script); await fr(() => decidePending(user, cid, { pendingId: p.id, approve: true }));
     const faites = await travailler(f.penser), fin = getRun(v.run.id)!;
@@ -288,10 +289,63 @@ describe("le parcours entier d'un client", async () => {
       await dire("Oui, fais les images", [[dit("Je les crée au format d'Instagram."), geste("posts_create", { networks: ["instagram"] })]]);
       const c = await confirmer([[dit("Elles arrivent.")], [dit("Tes trois publications sont là.")]]);
       expect(c.faites.filter((x) => x.erreur)).toEqual([]);
-      const posts = all<any>("SELECT id,title,caption,media,status FROM posts WHERE project_id=?", pid);
-      if (process.env.PARCOURS) console.log(JSON.stringify(posts, null, 1));
-      expect(posts).toHaveLength(3);
+      expect(all<any>("SELECT media,status FROM posts WHERE project_id=?", pid).map((x) => [JSON.parse(x.media).length, x.status])).toEqual(Array(3).fill([1, "review"]));
     } finally { plan.remettre(); }
+    await dire("Elles sont parfaites, je valide. Mets-les dans un calendrier, une par jour.", [
+      [geste("posts_validate"), geste("calendar_plan", { days: 7, perDay: 1, networks: ["instagram"] })],
+      [dit("C'est validé et rangé, une par jour à partir de demain. Tu les publies d'un geste.")],
+    ]);
+    expect(all<any>("SELECT status FROM posts WHERE project_id=?", pid).filter((x) => x.status !== "approved")).toEqual([]);
+    const { readCalendar } = await import("@/lib/syna-agent/calendar"), cases = readCalendar(pid)!.entries;
+    expect(cases.filter((x) => x.kind === "publication").length).toBeGreaterThanOrEqual(3);
   }, 240_000);
+
+  it("son prix change : sa fiche, son site et ses publications suivent, sur une seule carte", async () => {
+    const pid = projetDuFil(cid)!, [produit] = listProducts(pid);
+    const r = await dire("Finalement je le vends 720 €", [
+      [geste("cahier_ouvrir", { etape: "commerce" })],
+      [geste("partout_chercher", { produit: produit.id, prix: 720 })],
+      [dit("Je change ta fiche et tout ce qui cite 690 €."), geste("studio_apply", { edits: [{ kind: "price", productId: produit.id, price: 720 }, { kind: "partout", fait: { quoi: "prix", produit: produit.id, ancien: 690, nouveau: 720 } }] })],
+    ]);
+    void r;
+    const carte = await laCarte(), uneImage = "« Alcôve terracotta, 690 € »";
+    // La carte montre chaque phrase, et dit franchement ce qu'elle ne peut pas changer d'un clic : l'image qui porte l'ancien prix.
+    expect(carte.items.map((x: any) => x.module)).toEqual(["catalogue", "site", "publications", ""]);
+    expect(carte.items.at(-1).detail).toMatch(/L'ancien reste dessiné dans une image : « Un fauteuil qui te garde au chaud »\. Elle se corrige juste après, à un prix dit avant\./);
+    const c = await confirmer([[dit("C'est fait : 720 € sur ta fiche, ton site et ta publication. Son image porte encore l'ancien prix : je la corrige ?")]]);
+    expect(c.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(listProducts(pid)[0].data.price).toBe(72_000);
+    const post = () => one<any>("SELECT id,title,caption,status,media,json_extract(brief,'$.editorial') blocs FROM posts WHERE project_id=? AND title LIKE 'Un fauteuil%'", pid)!;
+    expect(post().caption).toContain("720 €");
+    expect(all<any>("SELECT caption FROM posts WHERE project_id=?", pid).map((x) => x.caption).join(" ")).not.toContain("690");
+    // Tant que son image ment sur le prix, elle n'est pas « validée » ; et SINA sait quoi corriger, mot pour mot.
+    expect(post().status).toBe("review");
+    const [image] = JSON.parse(post().media), lu = JSON.stringify(c.f.appels[0].messages.at(-1));
+    expect(lu).toContain(image);
+    expect(lu).toContain("Alcôve terracotta, 720 €");
+
+    const { imagesDemandeesDeps } = await import("@/lib/syna-agent/cerveau/images-demandees"), envoyees: any[] = [];
+    imagesDemandeesDeps.creer = (async (_ctx: unknown, x: any) => { envoyees.push(x); return (await import("./parcours-client")).photoUnie("#8C4A2F", 1080, 1350); }) as never;
+    try {
+      await dire("Oui, corrige-la", [
+        [geste("outils_chercher", { mots: "corriger un prix écrit dans une image" })],
+        [dit("Je ne touche qu'au prix."), geste("images_corriger", { images: [image], textes: [{ avant: "Alcôve terracotta, 690 €", apres: "Alcôve terracotta, 720 €" }] })],
+      ]);
+      expect((await laCarte()).preview).toMatch(new RegExp(`${uneImage} devient « Alcôve terracotta, 720 € ». Rien d'autre ne change`));
+      const d = await confirmer([[dit("La voici, à 720 €. C'est bon pour toi ?")]]);
+      expect(d.faites.filter((x) => x.erreur)).toEqual([]);
+      // Une seule image envoyée, la sienne, avec la seule chose qui change.
+      expect(envoyees.map((x) => [x.images.length, x.aspect, /« Alcôve terracotta, 690 € » devient « Alcôve terracotta, 720 € »/.test(x.demande)])).toEqual([[1, "4:5", true]]);
+    } finally { delete imagesDemandeesDeps.creer; }
+    const [neuve] = JSON.parse(post().media);
+    expect(neuve).not.toBe(image);
+    expect(post().blocs).toContain("720 €");
+    const { chercherPartout } = await import("@/lib/syna-agent/partout"), reste = await fr(() => chercherPartout(pid, { quoi: "prix", produit: produit.id, ancien: 690, nouveau: 720 }));
+    expect([reste.endroits, reste.aRefaire]).toEqual([[], []]);
+    await dire("Parfait, c'est bon", [[geste("outils_chercher", { mots: "valider ses publications" })], [geste("publications_gerer", { action: "valider", ids: [post().id] })], [dit("Validée. Ton calendrier porte la bonne image.")]]);
+    expect(post().status).toBe("approved");
+    const { readCalendar } = await import("@/lib/syna-agent/calendar");
+    expect(readCalendar(pid)!.entries.find((x) => x.ref === post().id)!.assetIds).toEqual([neuve]);
+  }, 120_000);
   void one;
 });

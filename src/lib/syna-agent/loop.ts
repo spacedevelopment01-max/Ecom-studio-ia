@@ -843,6 +843,12 @@ async function joindreLesImages(r: SynaRun, attendues: string[]): Promise<void> 
     if (!res || !a || typeof a === "string") continue;
     const demande = json<{ demande?: string }>(j!.payload ?? "{}", {}).demande ?? "", label = res.label ?? "L'image demandée";
     if (sansFond) { const label = nomMontre(a, uiLang()); addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "images.retoucher", ok: true, summary: L("Ton image sans fond est prête.", "Your image without background is ready."), hint: "Regarde-la avant d'en parler : le contour est-il net, rien du produit n'a-t-il disparu ? L'original est gardé.", data: { assetId: a.id, images: [{ href: assetUrl({ id: a.id }), label }] }, images: [{ empreinte: await garderUneVue(r.conversation_id, assetData(a), 1568), label }] }, r.id); continue; }
+    const corrige = json<{ corrections?: { avant: string; apres: string }[] }>(j!.payload ?? "{}", {}).corrections;
+    if (corrige) {
+      const publications = (res as { publications?: string[] }).publications ?? [];
+      addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "images.corriger", ok: true, summary: L("Ton image est corrigée.", "Your image is corrected."), hint: `Regarde-la avant d'en parler : ${corrige.map((c) => `« ${c.apres} »`).join(", ")} y est-il écrit juste, l'ancien texte a-t-il disparu, et rien d'autre n'a-t-il bougé ? Ratée, dis-le et propose de la refaire. ${publications.length ? `Elle a pris la place de l'ancienne dans ${publications.length > 1 ? `${publications.length} publications, qui attendent` : "sa publication, qui attend"} son accord : quand il te dit que c'est bon, publications.gerer (action « valider », ids).` : ""}`, data: { assetId: a.id, ...(publications.length ? { publications } : {}), images: [{ href: res.href ?? assetUrl({ id: a.id }), label }] }, images: [{ empreinte: await garderUneVue(r.conversation_id, assetData(a), 1568), label }] }, r.id);
+      continue;
+    }
     addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "images.demander", ok: true, summary: L("Ton image est prête.", "Your image is ready."), hint: `Regarde-la avant d'en parler, à côté de ce qu'il a demandé (« ${demande.slice(0, 300)} ») : est-ce bien ça, le nom et le produit sont-ils justes, rien de coupé ? Dis-lui franchement ce que tu vois, et ce que tu reprendrais.`, data: { assetId: a.id, images: [{ href: res.href ?? assetUrl({ id: a.id }), label }] }, images: [{ empreinte: await garderUneVue(r.conversation_id, assetData(a), 1568), label }] }, r.id);
   }
 }
