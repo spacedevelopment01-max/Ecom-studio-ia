@@ -6,6 +6,7 @@
  * par la recherche, jamais réinventés), l'offre et ses prix (ceux du client, proposés jamais imposés) et les produits,
  * créés dans l'onglet Produits du Studio (source unique pour le site). Ce qui manque devient une question au client.
  */
+import { coordonneesDansLeTheme } from "../sites/coordonnees-du-theme";
 import { json, run } from "../db";
 import { L } from "../i18n-server";
 import { loadProject } from "../projects";
@@ -63,8 +64,11 @@ export function saveCompany(projectId: string, fields: Company): Company {
   run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...json<Record<string, unknown>>(p.row.settings_json, {}), company }), Date.now(), projectId);
   // Site déjà écrit : l'ancien e-mail, téléphone ou adresse y est remplacé par le nouveau (jamais deux coordonnées).
   const changed = (["email", "phone", "address"] as const).filter((k) => before[k] && company[k] && before[k] !== company[k]).map((k) => [before[k]!, company[k]!] as [string, string]);
-  if (changed.length) { try { replaceInCustomTheme(projectId, changed); } catch { /* pas de thème sur mesure */ } }
-  // Ailleurs (thème du Studio, publications, publicités, articles), la correction se propose : voir partout.ts.
+  if (changed.length) {
+    try { replaceInCustomTheme(projectId, changed); } catch { /* pas de thème sur mesure */ }
+    try { coordonneesDansLeTheme(projectId, changed); } catch { /* pas de thème du Studio */ }
+  }
+  // Ailleurs (publications, publicités, articles, un texte du site écrit autrement), la correction se propose : voir partout.ts.
   noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
   return company;
 }

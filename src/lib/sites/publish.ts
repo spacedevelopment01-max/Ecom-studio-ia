@@ -170,6 +170,8 @@ export function bookingBlockers(projectId: string, spec: ThemeSpec): string[] {
 /** Points qui empêchent la publication : textes à compléter, pages vides. */
 export function publishBlockers(r: Pick<Rendered, "pages"> & { missing?: string[] }, skip: Set<string> = new Set()): string[] {
   const reasons: string[] = [];
+  // Le nom de la page tel que le client la connaît (son titre d'onglet, sans le nom du site).
+  const nomDe = (p: string, html: string) => (p === "/" ? L("Accueil", "Home") : (/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "").replace(/&(?:ndash|mdash|#8211|#8212);/g, "–").replace(/&nbsp;/g, " ").replace(/&rsquo;/g, "’").replace(/&quot;/g, '"').split(/\s[|–—·]\s/)[0].replace(/&amp;/g, "&").replace(/&#39;/g, "'").trim() || p);
   // Média ou fichier référencé introuvable (média supprimé de la bibliothèque, fichier du thème absent) : le site
   // publié aurait une image ou une mise en forme cassée.
   if (r.missing?.length) reasons.push(L(`${r.missing.length} fichier(s) du site introuvable(s) (${r.missing.slice(0, 5).map((m) => m.split("/").pop()).join(", ")}${r.missing.length > 5 ? "…" : ""}) : remplacez ou retirez ces médias dans l'éditeur du site.`, `${r.missing.length} site file(s) not found (${r.missing.slice(0, 5).map((m) => m.split("/").pop()).join(", ")}${r.missing.length > 5 ? "…" : ""}): replace or remove these media in the site editor.`));
@@ -178,7 +180,7 @@ export function publishBlockers(r: Pick<Rendered, "pages"> & { missing?: string[
     // Texte visible seulement (sans scripts, styles ni attributs : une aide de saisie « À renseigner » n'est pas une lacune).
     const text = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "\n");
     const m = text.match(PLACEHOLDER) ?? text.match(BARE);
-    if (m) reasons.push(L(`Page ${p} : texte à compléter avant publication (« ${m[0].trim().slice(0, 80)} »).`, `Page ${p}: text to complete before publishing (“${m[0].trim().slice(0, 80)}”).`));
+    if (m) reasons.push(L(`« ${nomDe(p, html)} » (${p}) : il manque ${m[0].replace(/^\s*:?\s*\[?(?:À|A|To)\s+[^\s:\]]+\s*:?\s*/i, "").replace(/\]$/, "").trim().slice(0, 80) || "un texte à compléter"}.`, `“${nomDe(p, html)}” (${p}): missing text (${m[0].trim().slice(0, 80)}).`));
   }
   if (!r.pages.has("/")) reasons.push(L("La page d'accueil n'a pas pu être rendue.", "The home page couldn't be rendered."));
   return reasons;

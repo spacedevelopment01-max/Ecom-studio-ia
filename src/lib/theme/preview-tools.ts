@@ -10,6 +10,8 @@ export const previewTools = (lang: Lang, business: "products" | "services" = "pr
   return `
 <style id="es-preview-style">
   .es-pv-bar{position:fixed;left:12px;bottom:12px;z-index:2147483000;font:500 12px/1.3 system-ui,sans-serif;background:rgba(20,18,16,.86);color:#fff;padding:7px 11px;border-radius:999px;backdrop-filter:blur(8px);pointer-events:none}
+  /* Au téléphone, le rappel s'efface vite : il ne cache ni le bandeau des cookies ni un bouton. */
+  @media (max-width:749px){.es-pv-bar{animation:es-pv-fin .4s 3s forwards}@keyframes es-pv-fin{to{opacity:0;visibility:hidden}}}
   .es-pv-hover{outline:2px dashed #2F5BEA!important;outline-offset:-2px!important;cursor:crosshair!important}
   .es-pv-picked{outline:3px solid #2F5BEA!important;outline-offset:-3px!important}
   .es-pv-focus{outline:3px solid #2F5BEA!important;outline-offset:-3px!important;transition:outline-color .6s}

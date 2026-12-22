@@ -48,10 +48,10 @@
         {%- if s.address != blank -%}<p style="margin:10px 0 0;font-size:13px"><a class="ts-link ts-link--plain" href="https://www.openstreetmap.org/search?query={{ s.address | url_encode }}" target="_blank" rel="noopener">{{ s.label_map_open }}</a></p>{%- endif -%}
       </div>
       <div class="ts-access">
-        <h2 class="ts-title ts-title--s" style="color: var(--ts-ink); margin-top: 26px">{{ s.label_access }}</h2>
-        <p class="ts-info">{% render 'ts-icon', name: 'car' %}<strong>{{ s.label_car }}</strong><span>{{ s.access_car | default: todo }}</span></p>
-        <p class="ts-info">{% render 'ts-icon', name: 'train' %}<strong>{{ s.label_transit }}</strong><span>{{ s.access_transit | default: todo }}</span></p>
-        <p class="ts-info">{% render 'ts-icon', name: 'bike' %}<strong>{{ s.label_bike }}</strong><span>{{ s.access_bike | default: todo }}</span></p>
+        {% if s.hide_empty != true or s.access_car != blank or s.access_transit != blank or s.access_bike != blank %}<h2 class="ts-title ts-title--s" style="color: var(--ts-ink); margin-top: 26px">{{ s.label_access }}</h2>{% endif %}
+        {% if s.access_car != blank or s.hide_empty != true %}<p class="ts-info">{% render 'ts-icon', name: 'car' %}<strong>{{ s.label_car }}</strong><span>{{ s.access_car | default: todo }}</span></p>{% endif %}
+        {% if s.access_transit != blank or s.hide_empty != true %}<p class="ts-info">{% render 'ts-icon', name: 'train' %}<strong>{{ s.label_transit }}</strong><span>{{ s.access_transit | default: todo }}</span></p>{% endif %}
+        {% if s.access_bike != blank or s.hide_empty != true %}<p class="ts-info">{% render 'ts-icon', name: 'bike' %}<strong>{{ s.label_bike }}</strong><span>{{ s.access_bike | default: todo }}</span></p>{% endif %}
       </div>
     </div>
 
@@ -87,6 +87,7 @@
   "name": "Nous rendre visite",
   "class": "ts-contact-section",
   "settings": [
+    { "type": "checkbox", "id": "hide_empty", "label": "Cacher les accès non renseignés", "default": false },
     { "type": "text", "id": "todo_label", "label": "Texte d'une information à compléter", "default": "[À renseigner]" },
     { "type": "text", "id": "label_address", "label": "Libellé de l'adresse", "default": "Adresse" },
     { "type": "textarea", "id": "address", "label": "Adresse" },
