@@ -231,11 +231,12 @@ function drawSubtitle(ctx: Ctx, doc: VideoDocument, text: string, appear: number
 
 function drawDisclosure(ctx: Ctx, doc: VideoDocument) {
   if (!doc.disclosure) return;
-  const size = Math.round(Math.min(doc.width, doc.height) * 0.024);
+  // Lisible sur un téléphone, du premier au dernier instant.
+  const size = Math.round(Math.min(doc.width, doc.height) * 0.032);
   ctx.save();
   ctx.font = serverFont(doc.subtitles.style.family, 600, size, false);
   const w = ctx.measureText(doc.disclosure).width + size;
-  ctx.fillStyle = "rgba(0,0,0,0.5)";
+  ctx.fillStyle = "rgba(0,0,0,0.62)";
   ctx.beginPath();
   ctx.roundRect(doc.safe.side, doc.safe.top, w, size * 1.7, size * 0.4);
   ctx.fill();

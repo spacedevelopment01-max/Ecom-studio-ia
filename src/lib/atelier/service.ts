@@ -30,6 +30,7 @@ import { mesCreations, nonServies, phraseNonServies } from "./journal";
 import { videosFaitesDuMois } from "../videos-du-mois";
 import { vraisPixelsActifs } from "./scene";
 import { getSetting } from "../settings";
+import { raisonPourLeClient } from "../ai/phrase-pour-le-client";
 import { ELEVENLABS_BRANCHE, ELEVENLABS_RAISON, musiqueAtelier, nomMusique } from "./musique";
 
 const lang = (): "fr" | "en" => L("fr", "en") as "fr" | "en";
@@ -70,6 +71,14 @@ export function prixDuGeste(userId: string, projectId: string, geste: GesteId, o
  * 26 novembre 2026 (« Il faut arrêter de montrer des plafond aussi haut ça va faire peur aux clients ») : la borne haute
  * reste en coulisses, dans `capMicro` ; `raison` : pourquoi il n'est pas ouvert. Le modèle gratuit (avant-après) n'a pas de devis.
  */
+/** Pourquoi une vidéo n'est pas ouverte, dit par SINA : jamais une clé ni un nom de modèle (l'administrateur, lui, lit le détail). */
+function raisonDeLAtelier(raison: string | null | undefined, userId: string, lg: "fr" | "en"): string | null {
+  const u = one<{ role: string }>("SELECT role FROM users WHERE id = ?", userId);
+  const dite = raisonPourLeClient(raison, u, "videos");
+  if (!dite || dite === raison?.trim()) return dite;
+  return lg === "fr" ? "Les vidéos créées par l'IA sont en pause au Studio. Rien ne t'est compté ; l'avant-après et les montages avec tes images restent ouverts, gratuitement." : "AI-made videos are paused at the Studio. You're charged nothing; the before-after and edits from your images stay open, for free.";
+}
+
 export function prixModeleVideo(userId: string, p: Project, m: ModeleVideo): { estimateMicro: number; capMicro: number; prix: string | null; auPlus: string | null; outil: string | null; raison: string | null; planSur: string | null; dureeS: number; secondesFilmees: number } {
   const lg = lang();
   if (m.sansIa) return { estimateMicro: 0, capMicro: 0, prix: lg === "fr" ? "Gratuit" : "Free", auPlus: null, outil: null, raison: null, planSur: null, dureeS: m.dureeS, secondesFilmees: 0 };
@@ -80,7 +89,7 @@ export function prixModeleVideo(userId: string, p: Project, m: ModeleVideo): { e
   // vidéo (rien n'est filmé), durent ce que dure la vidéo montée.
   const secondesFilmees = q.generatedSeconds ?? 0;
   const dureeS = secondesFilmees > 0 && reglages.scenes === 1 ? secondesFilmees : reglages.totalS;
-  if (!q.allowed) return { estimateMicro: 0, capMicro: 0, prix: null, auPlus: null, outil: null, raison: q.reason ?? null, planSur: null, dureeS, secondesFilmees };
+  if (!q.allowed) return { estimateMicro: 0, capMicro: 0, prix: null, auPlus: null, outil: null, raison: raisonDeLAtelier(q.reason, userId, lg), planSur: null, dureeS, secondesFilmees };
   const base = pctBaseFor(userId, p.id), route = q.routes?.clip;
   // Sans modèle vidéo utilisable : le plan sûr (vrai produit détouré, caméra au montage), dit au client en clair.
   return { estimateMicro: q.estimateMicro, capMicro: q.capMicro, prix: q.estimateMicro > 0 ? prixTexte(q.estimateMicro, base, lg) : lg === "fr" ? "Gratuit" : "Free", auPlus: null, outil: route ? `${route.provider}:${route.model}` : null, raison: null, planSur: q.planSur ?? null, dureeS, secondesFilmees };
@@ -244,8 +253,9 @@ export function nomOutil(id: string, lg: "fr" | "en"): string {
   const o = outil(id);
   if (o) return o.nom[lg === "fr" ? 0 : 1];
   const provider = id.split(":")[0];
-  const noms: Record<string, [string, string]> = { studio: ["Le Studio (montage gratuit)", "The Studio (free edit)"], "studio-video": ["Vidéo guidée du Studio", "Studio guided video"], openai: ["OpenAI", "OpenAI"], google: ["Google", "Google"], alibaba: ["Alibaba", "Alibaba"], bfl: ["Black Forest Labs", "Black Forest Labs"] };
-  return (noms[provider] ?? [provider, provider])[lg === "fr" ? 0 : 1];
+  const noms: Record<string, [string, string]> = { studio: ["Le Studio (montage gratuit)", "The Studio (free edit)"], "studio-video": ["Vidéo guidée du Studio", "Studio guided video"], openai: ["Mon outil habituel", "My usual tool"] };
+  // Un outil hors de la liste (ancienne création) : un mot simple, jamais le nom d'une société.
+  return (noms[provider] ?? ["Un autre outil", "Another tool"])[lg === "fr" ? 0 : 1];
 }
 
 /** Les photos du client pour le lot « tout mon catalogue » (photos de produit fournies, au plus `LOT_MAX`). */

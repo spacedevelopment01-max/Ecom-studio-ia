@@ -23,9 +23,18 @@ const FICHIERS = [
   "src/components/studio/cost-confirm.tsx",
   "src/components/studio/visual-choice.tsx",
   "src/components/studio/social-create.tsx",
+];
+
+/** Écrans du Studio qui vouvoient (consigne du 22 décembre 2026 : l'interface vouvoie, SINA seule tutoie). */
+const ECRANS_QUI_VOUVOIENT = [
   "src/components/studio/tab-images.tsx",
+  "src/components/studio/tab-videos.tsx",
+  "src/components/studio/montage-photos.tsx",
+  "src/components/studio/recadrer.tsx",
+  "src/components/studio/asset-viewer.tsx",
   "src/components/studio/ad-editor/ai-ad-creator.tsx",
 ];
+const TUTOIEMENT = /(?<![\p{L}-])(tu|toi|ton|ta|tes|t['’](?=\p{L}))(?![\p{L}-])/iu;
 
 /** Textes de la marque du client, écrits pour SES clients (le vouvoiement y est le sien) : jamais une phrase au client. */
 const TEXTES_DE_LA_MARQUE = [/partout où vous allez/];
@@ -49,6 +58,19 @@ describe("textes du client alignés : tutoiement, aucun mot technique, aucun eur
       expect(textes.length, f).toBeGreaterThan(0);
       for (const x of textes) {
         if (!TEXTES_DE_LA_MARQUE.some((r) => r.test(x))) expect(x, `${f} : ${x}`).not.toMatch(VOUVOIEMENT);
+        expect(x, `${f} : ${x}`).not.toMatch(TECHNIQUE);
+        expect(x, `${f} : ${x}`).not.toMatch(MODELE);
+        expect(x, `${f} : ${x}`).not.toMatch(EUROS_IA);
+      }
+    });
+  }
+
+  for (const f of ECRANS_QUI_VOUVOIENT) {
+    it(`${f} : vouvoiement`, () => {
+      const textes = textesDe(fs.readFileSync(f, "utf8"));
+      expect(textes.length, f).toBeGreaterThan(0);
+      for (const [k, x] of textes.entries()) {
+        if (k % 2 === 0) expect(x, `${f} : ${x}`).not.toMatch(TUTOIEMENT);
         expect(x, `${f} : ${x}`).not.toMatch(TECHNIQUE);
         expect(x, `${f} : ${x}`).not.toMatch(MODELE);
         expect(x, `${f} : ${x}`).not.toMatch(EUROS_IA);

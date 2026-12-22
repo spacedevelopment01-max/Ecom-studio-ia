@@ -1,6 +1,6 @@
 import {videoByteFixture} from "./video-byte-fixture";
 /**
- * Onglet Publicités organisé comme Publications (sous-menu à gauche : Piloter / Créer / Gérer) et séparation stricte
+ * Onglet Publicités, organisé par un sous-menu en tête, et séparation stricte
  * des visuels PUBLICITAIRES (créations « ad », publicités vidéo, UGC) et des visuels ORGANIQUES : une publication
  * organique ne reprend jamais un visuel publicitaire, les vidéos organiques n'affichent pas les publicités.
  */
@@ -44,7 +44,7 @@ describe("Publicités séparées de l'organique", async () => {
     expect(est.lines[0].method).toBe("video_v2");
   });
 
-  it("écran : sous-menu à gauche (Piloter / Créer / Gérer) ; plus de bouton qui transforme les annonces en publications", () => {
+  it("écran : sous-menu en tête ; plus de bouton qui transforme les annonces en publications", () => {
     const tab = fs.readFileSync("src/components/studio/tab-publicites.tsx", "utf8");
     expect(tab).toContain("data-ads-subnav");
     for (const s of ['"vue"', '"strategie"', '"image", "Publicité image"', '"video", "Publicité vidéo"', '"campagnes"', '"bibliotheque"']) expect(tab).toContain(s);

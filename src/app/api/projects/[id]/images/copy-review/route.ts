@@ -1,3 +1,4 @@
+import { raisonPourLeClient } from "@/lib/ai/phrase-pour-le-client";
 import { z } from "zod";
 import { body,handle,ok } from "@/lib/http";
 import { HttpError } from "@/lib/auth";
@@ -35,7 +36,7 @@ export const POST=handle(async(req:Request,ctx:Ctx)=>{
     requireCreationPlan(user,project.id,"images");
     if(!aiActiveFor(project.userId,project.id))throw new HttpError(402,L("L’IA n’est pas active pour reprendre l’image. La correction gratuite et les étapes acquises sont conservées.","AI is inactive for resuming the image. Free correction and acquired steps are kept."),"AI_UNAVAILABLE");
     const readiness=await publicationReadiness(selected);
-    if(!readiness.ready)throw new HttpError(409,readiness.reason!,"IMAGE_ENGINE_UNAVAILABLE");
+    if(!readiness.ready)throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!,"IMAGE_ENGINE_UNAVAILABLE");
     if(b.approvedEstimateMicro==null||b.approvedEstimateMicro<aiPostProbableMicro())throw new HttpError(409,L("Acceptez le devis actuel avant de reprendre l’image. Le plafond de la tâche reste inchangé.","Accept the current quote before resuming the image. The task cap stays unchanged."),"QUOTE_REQUIRED");
   }
   return tx(()=>{

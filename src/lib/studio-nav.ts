@@ -34,9 +34,9 @@ export const SPACES: { id: SpaceId; group: SpaceGroup; purpose: T2; purposeServi
   { id: "videos", group: "creer", purpose: ["Votre banque de vidéos, sans texte : vos plans, plans libres et plans créés.", "Your video bank, no text: your clips, royalty-free clips and created clips."] },
   { id: "publications", group: "diffuser", purpose: ["Écrire, relire et publier d'un geste. Rien ne part sans vous.", "Write, review and post in one tap. Nothing goes out without you."] },
   { id: "calendrier", group: "diffuser", within: "publications", purpose: ["Vos publications, jour par jour.", "Your posts, day by day."] },
-  { id: "publicites", group: "diffuser", purpose: ["Vos publicités image et vidéo et vos campagnes, séparées des publications organiques.", "Your image and video ads and campaigns, kept apart from organic posts."] },
+  { id: "publicites", group: "diffuser", purpose: ["Vos publicités en images et en vidéo, et tout ce qu'il faut pour les lancer vous-même.", "Your image and video ads, and everything you need to launch them yourself."] },
   { id: "blog", group: "diffuser", purpose: ["Des articles pour être trouvé sur Google.", "Articles to be found on Google."] },
-  { id: "prompts", group: "avance", purpose: ["Les consignes envoyées à l'IA, pour les utilisateurs avertis.", "The instructions sent to the AI, for advanced users."] },
+  { id: "prompts", group: "avance", purpose: ["Des demandes déjà écrites pour votre métier, à envoyer à SINA.", "Requests already written for your trade, to send to SINA."] },
   { id: "fichiers", group: "avance", purpose: ["Tous les fichiers du projet, rangés par dossier.", "All the project files, sorted into folders."] },
   { id: "connexions", group: "avance", purpose: ["Relier votre boutique Shopify, WooCommerce ou PrestaShop.", "Link your Shopify, WooCommerce or PrestaShop store."] },
 ];

@@ -1,3 +1,4 @@
+import { raisonPourLeClient } from "@/lib/ai/phrase-pour-le-client";
 import {stableHash} from "@/lib/brain/hash";
 import { publicationReadiness } from "@/lib/social-v2/ai-post";
 import { z } from "zod";
@@ -43,14 +44,14 @@ export const POST = handle(async (req: Request, ctx: ImgCtx) => {
     return ok({ assetId: copy.id, url: `/api/files/${copy.id}` });
   }
   // Ancien accord numérique : aucun devis signé ne fige encore source, demande et reprises.
-  const reason=L("Recomposition IA temporairement indisponible : le devis lié à votre demande et à cette source reste à préparer. L’aperçu local gratuit reste disponible.","AI recomposition is temporarily unavailable: a quote bound to your request and this source must be prepared. The free local preview remains available.");
+  const reason=L("Refaire l’image entière n’est pas encore possible ici. L’aperçu gratuit reste disponible ; pour une nouvelle image, demandez-la à SINA.","Redoing the whole image isn’t possible here yet. The free preview is still available; for a new image, ask SINA.");
   if(['quote'].includes(b.action))return ok({ai:false,estimateMicro:0,pct:0,reason,consentBlocked:true});
   if(['redo'].includes(b.action))throw new HttpError(409,reason,'image_edit_complex_consent_unavailable');
   // Devis au coût probable (un essai), dit en % du budget IA ; le plafond de la tâche permet les reprises.
   const estimateMicro = aiPostProbableMicro();
   const readiness=await publicationReadiness(p,1);
   const ai = aiActiveFor(p.userId, p.id) && readiness.ready;
-  if (b.action === "quote") return ok({ ai, ...readiness, estimateMicro, pct: budgetPctOf(p.userId, estimateMicro, p.id) });
+  if (b.action === "quote") return ok({ ai, ...readiness, reason: raisonPourLeClient(readiness.reason, user), estimateMicro, pct: budgetPctOf(p.userId, estimateMicro, p.id) });
   if (!ai) throw new HttpError(402, L("L'IA n'est pas active pour ce projet (pas d'abonnement, budget IA épuisé ou fournisseur désactivé).", "AI isn't active for this project (no subscription, AI budget used up or provider disabled)."));
   if (b.approvedEstimateMicro == null || b.approvedEstimateMicro < estimateMicro) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'image.ai_post' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Un visuel IA est déjà en préparation.", "An AI visual is already being prepared."));

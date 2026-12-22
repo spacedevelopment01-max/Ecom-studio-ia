@@ -8,9 +8,20 @@ import { orchestrateNow } from "@/lib/orchestrator/execute";
 import { runAdEngineV2 } from "@/lib/ads-v2/engine";
 import type { Platform } from "@/lib/ads-v2/types";
 import { randomUUID } from "node:crypto";
+import { estimateTaskMicro } from "@/lib/ai/estimate";
+import { aiActiveFor } from "@/lib/ai/access";
+import { budgetPctOf } from "@/lib/ai/budget-pct";
 
 /** Réseaux de la campagne → formats publicitaires de l'Advertising Engine V2. */
 const PLATFORM_OF: Record<string, Platform> = { instagram: "meta_feed", facebook: "meta_feed", tiktok: "tiktok", pinterest: "pinterest", linkedin: "linkedin", youtube: "google_display", google: "google_display" };
+
+/** Le coût probable de la proposition (textes seulement), en part du budget du mois ; sans IA disponible, la version du Studio est gratuite. */
+export const GET = handle(async (_req: Request, ctx: Ctx) => {
+  const { user, project: p } = await projectFromCtx(ctx);
+  const ai = aiActiveFor(user.id, p.id);
+  const micro = estimateTaskMicro("copywriting", { input: 24000, output: 4000 }) + estimateTaskMicro("quality_control", { input: 16000, output: 1200 });
+  return ok({ ai, estimatePct: ai ? budgetPctOf(user.id, micro, p.id) : 0 });
+});
 
 /**
  * Propose les annonces d'une campagne et leur plan de test, dans la langue demandée (en-tête x-content-lang, sinon

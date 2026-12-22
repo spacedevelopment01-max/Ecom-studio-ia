@@ -86,3 +86,20 @@ export function pourLeClient(e: unknown, nombre = 1): string {
   if (t) return phraseDeSinaApresUnePanne(t, nombre);
   return e instanceof Error ? e.message : String(e ?? "");
 }
+
+/** Mots que seul l'administrateur du Studio peut suivre : clé, modèle, fournisseur, tarif, réglages. */
+const RAISON_TECHNIQUE_RX = /\bcl[ée]s?\b|\bkeys?\b|mod[èe]le|\bmodels?\b|fournisseur|provider|administration|\badmin\b|tarif|openai|gemini|alibaba|qwen|\bfal\b|flux|kling|veo|seedance|elevenlabs|reviewer|contr[ôo]le IA|devis lié|quote bound/iu;
+
+/**
+ * Pourquoi une création n'est pas possible maintenant, telle qu'elle se montre à l'écran. Une raison que le client peut
+ * suivre (son forfait, son budget) reste telle quelle ; une raison de réglage du Studio devient une phrase simple.
+ * L'administrateur, lui, lit le détail : c'est lui qui peut le corriger.
+ */
+export function raisonPourLeClient(raison: string | null | undefined, user: { role?: string } | null | undefined, quoi: "images" | "videos" | "textes" = "images"): string | null {
+  const r = raison?.trim();
+  if (!r) return null;
+  if (user?.role === "admin" || !RAISON_TECHNIQUE_RX.test(r)) return r;
+  if (quoi === "videos") return L("La création de vidéos est en pause au Studio. Rien n'est compté sur votre budget ; vos montages gratuits marchent toujours.", "Video creation is paused at the Studio. Nothing is counted on your budget; your free edits still work.");
+  if (quoi === "textes") return L("L'écriture est en pause au Studio. Rien n'est compté sur votre budget ; réessayez un peu plus tard.", "Writing is paused at the Studio. Nothing is counted on your budget; try again a little later.");
+  return L("La création d'images est en pause au Studio. Rien n'est compté sur votre budget ; réessayez un peu plus tard.", "Image creation is paused at the Studio. Nothing is counted on your budget; try again a little later.");
+}

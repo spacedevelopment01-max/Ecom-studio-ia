@@ -6,12 +6,13 @@ import { studioFetch } from "@/lib/studio-fetch";
  * montées avec titres sont dans Publications › Publication vidéo.
  */
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Download, Search, Upload, Wand2 } from "lucide-react";
+import { Clapperboard, Download, Film, RotateCcw, Search, Upload, Wand2 } from "lucide-react";
 import { api, Button, Card, cx, Empty, Field, Input, Modal, Select, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import {PLANS,type PlanId} from '@/lib/plans';
 import { JobProgress, StatusBadge, useActive, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
+import { MontagePhotos } from "./montage-photos";
 import { useLang, useT } from "../i18n";
 import { PlanRequired, useBudgetPct, useCreationLocked } from "../billing-client";
 import { BANK_IMAGE_ROLES, BANK_VIDEO_ROLES } from "@/lib/media/bank";
@@ -26,6 +27,7 @@ const SOURCES: [Source | "", string, string][] = [
   ["stock", "Plans libres", "Royalty-free"],
   ["ai", "Filmés par l'IA", "Filmed by AI"],
 ];
+const AUTRES = [["montages", "Vos montages", "Your edits"], ["ecartes", "Écartés", "Rejected"]] as const;
 const BADGE: Record<Source, [string, string]> = { mine: ["Vous", "Yours"], stock: ["Libre", "Free"], ai: ["IA", "AI"] };
 
 export default function TabVideos() {
@@ -34,16 +36,17 @@ export default function TabVideos() {
   const toast = useToast();
   const locked = useCreationLocked();
   const aiLocked=locked||!data?.plan||!(data.plan in PLANS)||PLANS[data.plan as PlanId].videos==='none';
-  const active = useActive(["video.bank"]);
+  const active = useActive(["video.bank", "video.montage"]);
   const { data: list, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=${BANK_VIDEO_ROLES.join(",")}`);
-  const [source, setSource] = useState<Source | "">("");
+  const { data: montes, reload: reloadMontes } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=video&latest=1`);
+  const [source, setSource] = useState<Source | "" | "montages" | "ecartes">("");
   const [viewer, setViewer] = useState<AssetView | null>(null);
-  const [dialog, setDialog] = useState<"search" | "ai" | null>(null);
+  const [dialog, setDialog] = useState<"search" | "ai" | "montage" | null>(null);
   const [themePreparation,setThemePreparation]=useState<ThemeVideoPreparation|null>(null);
   useEffect(()=>{const q=new URLSearchParams(window.location.search),slot=q.get('themeSlot'),version=q.get('themeVersion');if(!slot||!version)return;let active=true;api<ThemeVideoPreparation>(`/api/projects/${id}/theme/adaptation?slot=${encodeURIComponent(slot)}&version=${encodeURIComponent(version)}`).then(p=>{if(active&&p.request.kind==='video'){setThemePreparation(p);setDialog('ai');}}).catch(e=>{if(active)toast('bad',(e as Error).message);});return()=>{active=false;};},[id]);
   useEffect(() => {
-    if (!active.length) reload();
-  }, [active.length, reload]);
+    if (!active.length) { reload(); reloadMontes(); }
+  }, [active.length, reload, reloadMontes]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const upload = async (files: FileList | null) => {
@@ -64,8 +67,21 @@ export default function TabVideos() {
       if (fileRef.current) fileRef.current.value = "";
     }
   };
-  const clips = (list?.assets ?? []).filter((a) => a.kind === "video" && a.status !== "rejected");
-  const shown = clips.filter((a) => !source || sourceOf(a) === source);
+  const tous = (list?.assets ?? []).filter((a) => a.kind === "video");
+  const clips = tous.filter((a) => a.status !== "rejected");
+  const montages = (montes?.assets ?? []).filter((a) => a.kind === "video");
+  // Un plan écarté n'est jamais perdu : il attend ici, avec un bouton pour le remettre.
+  const ecartes = [...tous, ...montages].filter((a) => a.status === "rejected");
+  const shown = source === "ecartes" ? ecartes : source === "montages" ? montages.filter((a) => a.status !== "rejected") : clips.filter((a) => !source || sourceOf(a) === source);
+  const remettre = async (v: AssetView) => {
+    try {
+      await api(`/api/files/${v.id}`, { method: "PATCH", body: { status: "ready" } });
+      toast("ok", t("La vidéo est de retour dans votre banque.", "The video is back in your bank."));
+      await Promise.all([reload(), reloadMontes()]);
+    } catch (e) {
+      toast("bad", (e as Error).message);
+    }
+  };
   const started = (jobId?: string) => {
     setDialog(null);
     if (jobId) toast("ok", t("C'est parti : les plans arrivent dans votre banque.", "Started: the clips will land in your bank."));
@@ -76,12 +92,13 @@ export default function TabVideos() {
         <div className="flex min-w-0 flex-col gap-4 @[60rem]:flex-row @[60rem]:items-center @[60rem]:justify-between">
         <div className="min-w-0">
           <h2 className="font-display text-2xl font-semibold">{t("Banque de vidéos", "Video bank")}</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">{t("Des plans vidéo neutres, sans texte, utilisés dans vos publications vidéo et vos publicités. Les vidéos montées avec titres sont dans Publications › Publication vidéo.", "Neutral video clips, no text, used in your video posts and ads. Edited videos with titles are in Posts › Video post.")}</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted">{t("Des plans vidéo neutres, sans texte, utilisés dans vos publications vidéo et vos publicités. Montez aussi une vidéo gratuite avec vos images et une musique : elle arrive dans « Vos montages ».", "Neutral video clips, no text, used in your video posts and ads. You can also make a free video from your images with music: it lands in “Your edits”.")}</p>
         </div>
         <div className="flex min-w-0 flex-wrap gap-2 @[60rem]:shrink-0 @[60rem]:justify-end">
           <input ref={fileRef} type="file" accept="video/mp4,video/quicktime,video/webm" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
           <Button variant="ghost" icon={<Upload className="size-4" />} loading={uploading} onClick={() => fileRef.current?.click()} data-bank-upload>{t("Importer", "Upload")}</Button>
           <Button variant="secondary" icon={<Search className="size-4" />} disabled={locked} onClick={() => setDialog("search")} data-bank-search>{t("Chercher des plans libres", "Find royalty-free clips")}</Button>
+          <Button variant="secondary" icon={<Film className="size-4" />} disabled={locked} onClick={() => setDialog("montage")} data-bank-montage>{t("Monter mes images", "Edit my images")}</Button>
           <Button icon={<Wand2 className="size-4" />} disabled={aiLocked} onClick={() => setDialog("ai")} data-bank-create>{t("Créer un plan avec l'IA", "Create a clip with AI")}</Button>
         </div>
         </div>
@@ -89,9 +106,9 @@ export default function TabVideos() {
         {!locked&&aiLocked&&<p className="mt-4 text-sm text-ink-2" data-video-plan-lock>{t('Les plans filmés par l’IA sont disponibles avec Développer ou Dominer. Vos imports et la recherche de plans libres restent disponibles.','AI-filmed clips require Grow or Dominate. Your uploads and royalty-free clip search remain available.')} <a href="/studio/compte" className="underline">{t('Voir mon forfait','View my plan')}</a></p>}
       </Card>
       {active.map((j) => <JobProgress key={j.id} job={j} />)}
-      <div>
-        <div className="scrollbar-none mb-5 flex gap-1.5 overflow-x-auto" role="tablist">
-          {SOURCES.map(([v, fr, en]) => (
+      <div className="@container">
+        <div className="mb-5 flex flex-wrap gap-1.5" role="tablist">
+          {[...SOURCES, ...AUTRES.filter(([v]) => v === source || (v === "montages" ? montages.some((a) => a.status !== "rejected") : ecartes.length > 0))].map(([v, fr, en]) => (
             <button key={v} role="tab" aria-selected={source === v} onClick={() => setSource(v)} className={cx("shrink-0 rounded-full border px-3.5 py-1.5 text-sm", source === v ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{t(fr, en)}</button>
           ))}
         </div>
@@ -100,21 +117,23 @@ export default function TabVideos() {
             {t("Importez vos vidéos, cherchez des plans libres de droits ou faites filmer un plan par l'IA à partir d'une de vos images.", "Upload your videos, search royalty-free clips or have the AI film a clip from one of your images.")}
           </Empty>
         ) : (
-          <div className="grid grid-cols-2 content-start gap-4 sm:grid-cols-3 xl:grid-cols-4" data-video-gallery>
+          <div className="grid grid-cols-2 content-start gap-4 @[44rem]:grid-cols-3 @[64rem]:grid-cols-4" data-video-gallery>
             {shown.map((v) => {
               const tall = (v.height ?? 0) > (v.width ?? 0);
               return (
                 <Card key={v.id} className="flex min-w-0 flex-col overflow-hidden">
                   <div className="relative grid place-items-center bg-ink">
                     <video src={v.url} poster={v.thumbUrl ?? undefined} controls playsInline preload="none" className={cx("w-full", tall ? "aspect-[9/16]" : "aspect-video")} />
-                    <span className="absolute right-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[10px] font-medium text-ink" title={sourceOf(v) === "stock" ? t("Libre de droits : illustration, pas une vidéo de votre activité", "Royalty-free: an illustration, not a video of your business") : undefined}>{sourceOf(v) === "stock" && (v.meta?.stock?.aiGenerated || v.meta?.stock?.silhouette) ? [t("Libre", "Free"), v.meta?.stock?.aiGenerated && t("créé par l'IA", "AI-made"), v.meta?.stock?.silhouette && t("silhouette", "silhouette")].filter(Boolean).join(" · ") : t(...BADGE[sourceOf(v)])}</span>
+                    <span className="absolute right-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[10px] font-medium text-ink" title={sourceOf(v) === "stock" ? t("Libre de droits : illustration, pas une vidéo de votre activité", "Royalty-free: an illustration, not a video of your business") : undefined}>{sourceOf(v) === "stock" && (v.meta?.stock?.aiGenerated || v.meta?.stock?.silhouette) ? [t("Libre", "Free"), v.meta?.stock?.aiGenerated && t("créé par l'IA", "AI-made"), v.meta?.stock?.silhouette && t("silhouette", "silhouette")].filter(Boolean).join(" · ") : v.role === "video" ? t("Montage", "Edit") : t(...BADGE[sourceOf(v)])}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 p-3">
-                    <StatusBadge status={v.status} />
-                    {v.duration ? <span className="text-xs text-muted">{Math.round(v.duration)} s</span> : null}
-                    <span className="flex-1" />
-                    <Button size="sm" variant="secondary" onClick={() => setViewer(v)}>{t("Ouvrir", "Open")}</Button>
-                    <a href={v.downloadUrl} className="grid size-8 place-items-center rounded-full border border-line hover:border-ink" title={t("Télécharger", "Download")} aria-label={t("Télécharger", "Download")}><Download className="size-3.5" /></a>
+                  <div className="mt-auto grid gap-2 p-3">
+                    <div className="flex flex-wrap items-center gap-1.5"><StatusBadge status={v.status} />{v.duration ? <span className="text-xs text-muted">{Math.round(v.duration)} s</span> : null}</div>
+                    <div className="flex items-center justify-between gap-1.5">
+                    {v.status === "rejected"
+                      ? <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" />} onClick={() => remettre(v)} data-remettre>{t("Remettre", "Put back")}</Button>
+                      : <Button size="sm" variant="secondary" onClick={() => setViewer(v)}>{t("Ouvrir", "Open")}</Button>}
+                    <a href={v.downloadUrl} className="grid size-8 shrink-0 place-items-center rounded-full border border-line hover:border-ink" title={t("Télécharger", "Download")} aria-label={t("Télécharger", "Download")}><Download className="size-3.5" /></a>
+                    </div>
                   </div>
                 </Card>
               );
@@ -125,10 +144,13 @@ export default function TabVideos() {
       <Modal open={dialog === "search"} onClose={() => setDialog(null)} title={t("Chercher des plans libres", "Find royalty-free clips")} wide>
         <SearchClips services={data?.business === "services"} peopleAllowed={(data?.settings as { peopleAllowed?: boolean } | undefined)?.peopleAllowed === true} onStarted={started} />
       </Modal>
+      <Modal open={dialog === "montage"} onClose={() => setDialog(null)} title={t("Monter une vidéo avec mes images", "Make a video from my images")} wide>
+        <MontagePhotos onStarted={() => { setDialog(null); setSource("montages"); toast("ok", t("Le montage est lancé : votre vidéo arrive dans « Vos montages ».", "Editing started: your video will land in “Your edits”.")); reload(); }} />
+      </Modal>
       <Modal open={dialog === "ai"} onClose={() => setDialog(null)} title={t("Créer un plan avec l'IA", "Create a clip with AI")} wide>
         <AiClip key={themePreparation?.themePlacement.slotKey??'bank'} preparation={themePreparation} onStarted={started} />
       </Modal>
-      <AssetViewer asset={viewer} onClose={() => setViewer(null)} onChanged={reload} />
+      <AssetViewer asset={viewer} onClose={() => setViewer(null)} onChanged={() => { reload(); reloadMontes(); }} />
     </div>
   );
 }
@@ -206,7 +228,7 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
       setBusy(false);
     }
   };
-  if (q && !q.ai) return <p className="text-sm text-muted" data-bank-ai-off>{t("La création de plans par l'IA n'est pas disponible pour ce projet (compte sans abonnement, budget IA du mois utilisé ou IA momentanément indisponible). Cherche plutôt des plans libres de droits (gratuit) ou ajoute tes vidéos.", "AI clip creation isn't available for this project (account without a subscription, this month's AI budget used up or AI temporarily unavailable). Search royalty-free clips instead (free) or upload your videos.")}</p>;
+  if (q && !q.ai) return <p className="text-sm text-muted" data-bank-ai-off>{t("La création de plans par l'IA n'est pas disponible pour ce projet (compte sans abonnement, budget IA du mois utilisé ou IA momentanément indisponible). Cherchez plutôt des plans libres de droits (gratuit) ou ajoutez vos vidéos.", "AI clip creation isn't available for this project (account without a subscription, this month's AI budget used up or AI temporarily unavailable). Search royalty-free clips instead (free) or upload your videos.")}</p>;
   return (
     <div className="grid gap-4" data-bank-ai-dialog>
       {preparation&&<p className="rounded-xl border border-line p-3 text-sm" data-theme-video-preparation>{preparation.request.request}</p>}

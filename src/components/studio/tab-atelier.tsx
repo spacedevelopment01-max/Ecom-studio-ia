@@ -378,7 +378,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
                 <p className="mt-1 text-[13px] leading-snug text-muted @xl:text-[13.5px]">{pick(m.quoi, lang)}</p>
                 {verrou && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.raison ?? etat.plafondVideos.phrase}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-                  {prix ? <span className={cx("rounded-full px-2.5 py-1 text-xs font-semibold", m.gratuit ? "bg-ok-soft text-ok" : "bg-[var(--or-soft)] text-[var(--or-texte)]")} data-atelier-video-prix={m.id} title={m.prix ?? undefined}>{prix}</span> : <span className="text-xs text-muted" data-atelier-video-prix={m.id}>{m.raison ? t("Pas dans ton forfait", "Not in your plan") : t("Pas encore ouvert", "Not open yet")}</span>}
+                  {prix ? <span className={cx("rounded-full px-2.5 py-1 text-xs font-semibold", m.gratuit ? "bg-ok-soft text-ok" : "bg-[var(--or-soft)] text-[var(--or-texte)]")} data-atelier-video-prix={m.id} title={m.prix ?? undefined}>{prix}</span> : <span className="text-xs text-muted" data-atelier-video-prix={m.id}>{m.raison ? t("Fermée pour l'instant", "Closed for now") : t("Pas encore ouvert", "Not open yet")}</span>}
                   <button type="button" onClick={() => onChoisir(m)} className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 py-1.5 text-[13.5px] font-semibold leading-tight hover:bg-paper-2" data-atelier-video-choisir={m.id} aria-label={`${t("Choisir", "Choose")} : ${pick(m.nom, lang)}`}>{t("Choisir", "Choose")}<ArrowRight className="size-3.5" aria-hidden /></button>
                 </div>
               </div>
@@ -422,7 +422,6 @@ export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres
           {etat.produit.services && <p className="text-xs text-muted">{t("Pour une entreprise de services, les vidéos montrent ton métier et tes réalisations, jamais une personne inventée.", "For a service business, videos show your trade and your work, never an invented person.")}</p>}
           <div className="grid gap-1 rounded-2xl border border-line p-3 text-sm">
             {m.prix ? <span className="font-medium" data-atelier-modele-prix>{m.gratuit ? m.prix : `${t("Prix probable", "Likely price")} : ${m.prix}`}</span> : m.raison ? <span className="text-warn" data-atelier-raison>{m.raison}</span> : <span className="text-muted">{t("Pas encore ouvert", "Not open yet")}</span>}
-            {m.auPlus && <span className="text-muted" data-atelier-au-plus>{t("Jamais plus que", "Never more than")} : {m.auPlus}</span>}
             {m.planSur && <span className="text-muted" data-atelier-plan-sur={m.id}>{m.planSur}</span>}
             {ferme && etat.plafondVideos.phrase && <span className="text-warn">{etat.plafondVideos.phrase}</span>}
             {!m.gratuit && <span className="text-xs text-muted">{pick(etat.sousLePrix, lang)} {t("Le prix exact t'est redonné sur la carte d'accord, avant toute création.", "The exact price is given again on the approval card, before anything is created.")}</span>}
@@ -711,7 +710,7 @@ export function MurCreations({ etat, projectId, onNouvelle }: { etat: Etat; proj
       )}
       {ratees.length > 0 && (
         <ul className="mt-3 grid gap-1 text-xs text-muted" data-atelier-ratees>
-          {ratees.map((c) => <li key={c.id} className="flex items-center gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="size-1.5 rounded-full bg-bad" aria-hidden />{t("Ratée le", "Failed on")} {date(c.at)} {t("avec", "with")} {c.outil} : {t("je te le dis, elle n'est pas comptée si l'outil s'est trompé.", "I'm telling you, it isn't charged if the tool got it wrong.")}</li>)}
+          {ratees.map((c) => <li key={c.id} className="flex items-center gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="size-1.5 rounded-full bg-bad" aria-hidden />{t("Ratée le", "Failed on")} {date(c.at)} : {t("je te le dis. Une panne de l'outil ne t'est jamais comptée.", "I'm telling you. A tool failure is never charged to you.")}</li>)}
         </ul>
       )}
     </section>
