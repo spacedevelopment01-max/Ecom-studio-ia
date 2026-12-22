@@ -569,6 +569,30 @@ function itemOf(p: Project, cal: Calendar, e: CalendarEntry, at: number): ItemVi
   return { ...base, action: L("Lancer la publicité dans ton gestionnaire de publicités", "Launch the ad in your ads manager"), title: text(title), copyText: text(layers.map((x: any) => String(x.text ?? "")).filter(Boolean).join("\n")), hashtags: [], files: st === "introuvable" ? [] : files, status: st, statusLabel: STATUS_LABEL()[st] };
 }
 
+/**
+ * Les publications qu'il a validées et datées lui-même dans l'onglet Publications, hors du calendrier de SINA : la même journée, le
+ * même rappel. Jusqu'à `avant` (en millisecondes), sur trente jours au plus : une vieille publication oubliée ne revient pas sans fin.
+ */
+export type PublicationDatee = { id: string; unite: string; ymd: string; time: string; network: string; format: string; title: string; caption: string; hashtags: string; media: string[]; at: number };
+export function publicationsDatees(projectId: string, fuseau: string, avant = now() + 45 * DAY, at = now()): PublicationDatee[] {
+  const deSina = new Set((readCalendar(projectId)?.entries ?? []).filter((e) => e.kind === "publication").map((e) => e.ref));
+  return all<{ id: string; group_id: string | null; network: string; format: string; title: string; caption: string; hashtags: string; media: string; scheduled_at: number }>(
+    `SELECT id,group_id,network,format,title,caption,hashtags,media,scheduled_at FROM posts WHERE project_id=? AND engine='v2' AND status='approved' AND remote_id IS NULL AND scheduled_at>=? AND scheduled_at<? AND ${strategyVisibilitySql(projectId, "post", "posts.id")} ORDER BY scheduled_at LIMIT 200`, projectId, at - 30 * DAY, avant,
+  ).filter((r) => !deSina.has(r.id)).map((r) => ({
+    id: r.id, unite: r.group_id ?? r.id, ymd: formatInTimeZone(r.scheduled_at, fuseau, "yyyy-MM-dd"), time: formatInTimeZone(r.scheduled_at, fuseau, "HH:mm"), network: r.network, format: r.format,
+    title: r.title ?? "", caption: r.caption ?? "", hashtags: r.hashtags ?? "", media: json<string[]>(r.media, []), at: r.scheduled_at,
+  }));
+}
+/** Une publication datée par lui, montrée comme une case du calendrier de SINA (« dis-le-moi quand c'est publié » compris). */
+export function vueDeLaDatee(projectId: string, r: PublicationDatee, at = now()): ItemView {
+  const tags = hashtagList(r.hashtags).filter((t) => !r.caption.toLowerCase().includes(t.toLowerCase())), st = r.at < at ? "en_retard" as const : "a_publier" as const;
+  return {
+    entryId: `post:${r.id}`, kind: "publication", ymd: r.ymd, time: r.time, network: r.network, networkLabel: networkLabel(r.network), format: r.format, mode: "manuel",
+    action: L(`Publier sur ${networkLabel(r.network)}`, `Post on ${networkLabel(r.network)}`), title: r.title, copyText: tags.length ? `${r.caption}\n\n${tags.join(" ")}` : r.caption, hashtags: hashtagList(r.hashtags),
+    files: filesOf({ ymd: r.ymd, network: r.network, time: r.time } as CalendarEntry, r.media, projectId), status: st, statusLabel: STATUS_LABEL()[st],
+  };
+}
+
 const dayLabel = (ymd: string) => {
   const [y, m, d] = ymd.split("-").map(Number);
   return new Intl.DateTimeFormat(L("fr-FR", "en-GB"), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
@@ -672,23 +696,31 @@ export async function remindDue(at = now()): Promise<number> {
   let sent = 0;
   // Rappel de jour, jamais la nuit : à partir de 8 h (heure du projet). Notification du Studio + e-mail (décision du
   // propriétaire du 7 novembre), une fois par jour et par projet.
-  for (const r of all<{ project_id: string; plan_json: string; user_id: string; email: string | null; name: string }>("SELECT c.project_id, c.plan_json, p.user_id, u.email, p.name FROM syna_calendars c JOIN projects p ON p.id = c.project_id JOIN users u ON u.id = p.user_id")) {
-    const cal = json<Calendar | null>(r.plan_json, null);
-    if (!cal) continue;
-    const today = todayOf(cal.settings.timezone, at);
-    if (cal.reminded.includes(today) || Number(formatInTimeZone(at, cal.settings.timezone, "H")) < REMIND_HOUR) continue;
-    const due = cal.entries.filter((e) => e.ymd === today && e.status === "a_publier");
+  // Les publications du calendrier de SINA, et celles qu'il a datées lui-même : une seule journée, un seul rappel.
+  run("CREATE TABLE IF NOT EXISTS rappels_du_jour (project_id TEXT PRIMARY KEY, ymd TEXT NOT NULL)");
+  for (const r of all<{ project_id: string; plan_json: string | null; settings_json: string; user_id: string; email: string | null; name: string }>(`SELECT p.id AS project_id, c.plan_json, p.settings_json, p.user_id, u.email, p.name FROM projects p JOIN users u ON u.id = p.user_id LEFT JOIN syna_calendars c ON c.project_id = p.id
+    WHERE c.project_id IS NOT NULL OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.engine='v2' AND x.status='approved' AND x.scheduled_at BETWEEN ? AND ?)`, at - DAY, at + DAY)) {
+    const cal = json<Calendar | null>(r.plan_json, null), tz = cal?.settings.timezone ?? (json<{ timezone?: string }>(r.settings_json, {}).timezone || "Europe/Paris");
+    const today = todayOf(tz, at);
+    if (cal?.reminded.includes(today) || Number(formatInTimeZone(at, tz, "H")) < REMIND_HOUR || one("SELECT 1 FROM rappels_du_jour WHERE project_id=? AND ymd=?", r.project_id, today)) continue;
+    const due = [
+      ...(cal?.entries ?? []).filter((e) => e.ymd === today && e.status === "a_publier").map((e) => ({ time: e.time, network: e.network, kind: e.kind, unit: e.unit })),
+      ...publicationsDatees(r.project_id, tz, at + DAY, at).filter((x) => x.ymd === today).map((x) => ({ time: x.time, network: x.network, kind: "publication" as const, unit: x.unite })),
+    ].sort((a, b) => a.time.localeCompare(b.time));
     if (!due.length) continue;
     // « Ta journée est prête » (engagement 6) : les demandes reçues par le site depuis hier matin, lues par le code.
-    const dem = demandesRecues(r.project_id, at - 86_400_000 - Number(formatInTimeZone(at, cal.settings.timezone, "H")) * 3_600_000, at);
+    const dem = demandesRecues(r.project_id, at - 86_400_000 - Number(formatInTimeZone(at, tz, "H")) * 3_600_000, at);
     const body = due.map((e) => `${e.time} · ${networkLabel(e.network)}${e.kind === "publicite" ? L(" (publicité à lancer)", " (ad to launch)") : ""}`).join("\n")
       + (dem ? L(`\n${dem} demande${dem > 1 ? "s" : ""} reçue${dem > 1 ? "s" : ""} par ton site depuis hier.`, `\n${dem} request${dem > 1 ? "s" : ""} received by your site since yesterday.`) : "");
     const units = new Set(due.map((e) => e.unit)).size;
     const title = L(`Aujourd'hui : ${units} publication(s) à faire${due.length !== units ? ` (${due.length} envois)` : ""}`, `Today: ${units} post(s) to do${due.length !== units ? ` (${due.length} sends)` : ""}`);
     notify(r.user_id, r.project_id, title, body, "info");
     // Marqué avant l'envoi : un e-mail en échec n'est jamais renvoyé en boucle (la notification du Studio reste).
-    cal.reminded = [...cal.reminded, today].slice(-60);
-    run("UPDATE syna_calendars SET plan_json=? WHERE project_id=?", JSON.stringify(cal), r.project_id);
+    run("INSERT INTO rappels_du_jour(project_id,ymd) VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET ymd=excluded.ymd", r.project_id, today);
+    if (cal) {
+      cal.reminded = [...cal.reminded, today].slice(-60);
+      run("UPDATE syna_calendars SET plan_json=? WHERE project_id=?", JSON.stringify(cal), r.project_id);
+    }
     if (r.email && (calendarDeps.sendMail || mailConfigured())) {
       const text = L(
         `Bonjour,\n\nVoici ce que tu as à publier aujourd'hui pour « ${r.name} » :\n${body}\n\nLes images et les textes à copier sont dans ton calendrier, dans le Studio. Pense à cocher « Publié » une fois posté.\n\nE-COM STUDIO IA`,

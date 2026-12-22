@@ -21,6 +21,8 @@ export type Canal = (typeof CANAUX)[number];
 export type MessagePret = {
   id: string; pour: Cible; cibleId: string | null; nom: string; email: string | null; telephone: string | null;
   objet: string; texte: string; creeLe: number; envoyeLe: number | null; canal: Canal | null;
+  /** Par quoi il peut partir : une offre suit l'accord de la personne (un oui pour l'e-mail ne vaut pas pour le téléphone). */
+  moyens: Exclude<Canal, "copie">[];
 };
 type Row = { id: string; pour: Cible; cible_id: string | null; nom: string; email: string | null; telephone: string | null; objet: string; texte: string; cree_le: number; envoye_le: number | null; canal: Canal | null };
 
@@ -29,18 +31,24 @@ function ensure() {
     nom TEXT NOT NULL, email TEXT, telephone TEXT, objet TEXT NOT NULL, texte TEXT NOT NULL, cree_le INTEGER NOT NULL, envoye_le INTEGER, canal TEXT)`);
   run("CREATE INDEX IF NOT EXISTS messages_prets_projet ON messages_prets(project_id, cree_le)");
 }
-const lire = (r: Row): MessagePret => ({ id: r.id, pour: r.pour, cibleId: r.cible_id, nom: r.nom, email: r.email, telephone: r.telephone, objet: r.objet, texte: r.texte, creeLe: r.cree_le, envoyeLe: r.envoye_le, canal: r.canal });
+const PAR = { email: "courriel", sms: "sms", whatsapp: "sms" } as const;
+/** Une offre ne part que par les moyens que la personne a acceptés ; un message sans offre, par tous. */
+function moyensPermis(projectId: string, pour: Cible, cibleId: string | null, texte: string): MessagePret["moyens"] {
+  const tous = Object.keys(PAR) as MessagePret["moyens"], c = pour === "client" && OFFRE.test(texte) ? carnet(projectId).find((x) => x.id === cibleId) : undefined;
+  return c ? tous.filter((k) => peutRecevoir(c, "offre", { semblable: true, moyen: PAR[k] }).oui) : tous;
+}
+const lire = (projectId: string) => (r: Row): MessagePret => ({ moyens: moyensPermis(projectId, r.pour, r.cible_id, r.texte), id: r.id, pour: r.pour, cibleId: r.cible_id, nom: r.nom, email: r.email, telephone: r.telephone, objet: r.objet, texte: r.texte, creeLe: r.cree_le, envoyeLe: r.envoye_le, canal: r.canal });
 
 /** Comme une demande de site : douze mois, puis effacés avec les coordonnées qu'ils portent. */
 const GARDE_MS = 365 * 86_400_000;
 export function messagesPrets(projectId: string, o: { limite?: number } = {}): MessagePret[] {
   ensure();
-  return all<Row>("SELECT * FROM messages_prets WHERE project_id=? AND cree_le>=? ORDER BY cree_le DESC, rowid DESC LIMIT ?", projectId, now() - GARDE_MS, o.limite ?? 50).map(lire);
+  return all<Row>("SELECT * FROM messages_prets WHERE project_id=? AND cree_le>=? ORDER BY cree_le DESC, rowid DESC LIMIT ?", projectId, now() - GARDE_MS, o.limite ?? 50).map(lire(projectId));
 }
 export function messagePret(projectId: string, messageId: string): MessagePret | null {
   ensure();
   const r = one<Row>("SELECT * FROM messages_prets WHERE project_id=? AND id=?", projectId, messageId);
-  return r ? lire(r) : null;
+  return r ? lire(projectId)(r) : null;
 }
 
 /** Un trou dans un texte prêt à partir : « [date] », « XXX », « À compléter ». Il ne se montre pas : il se remplit ou se demande. */
@@ -84,8 +92,12 @@ export function defautsDuMessage(projectId: string, m: { pour: Cible; cibleId: s
       const r = demandeAvis(c, { lienAvis: lien, prenomPro: "", message: m.texte });
       if (!r.ok) d.push(r.raison);
     } else if (c) {
-      const r = peutRecevoir(c, OFFRE.test(m.texte) ? "offre" : "relation", { semblable: true });
+      const offre = OFFRE.test(m.texte), r = peutRecevoir(c, offre ? "offre" : "relation", { semblable: true });
       if (!r.oui) d.push(r.raison);
+      else if (offre) {
+        const par = moyensPermis(projectId, m.pour, m.cibleId, m.texte);
+        if (!(c.email && par.includes("email")) && !(c.telephone && par.includes("sms"))) d.push(par.length ? `son accord pour recevoir des offres vaut ${par.includes("email") ? "par e-mail, et son adresse n'est pas dans le carnet" : "par téléphone, et son numéro n'est pas dans le carnet"}` : "son accord pour recevoir des offres ne vaut pour aucun moyen que le Studio connaît");
+      }
     }
   }
   return d;

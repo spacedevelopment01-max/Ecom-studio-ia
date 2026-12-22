@@ -1,0 +1,93 @@
+/**
+ * LES CHOSES LES PLUS UTILES À FAIRE (22 décembre 2026), trouvées par le code dans son vrai projet : aucun appel à l'IA, rien
+ * d'inventé. Dans l'ordre de ce qui se perd si on attend : quelqu'un qui lui écrit, l'argent qu'on lui doit, une erreur que ses
+ * clients lisent, une vitrine fermée ou vide, puis ce qui se prépare. Dites par SINA (elle le tutoie) ; chacune s'ouvre d'un
+ * geste : le bon onglet, ou la demande déjà écrite pour elle.
+ */
+import { formatInTimeZone } from "date-fns-tz";
+import { now, one } from "../db";
+import { euros } from "../gestion/marges";
+import { argentQuiDort } from "../gestion/brouillon";
+import { L } from "../i18n-server";
+import { listProducts } from "../products/catalog";
+import { manquePourVendre } from "../products/infos-obligatoires";
+import { currentTheme, type Project } from "../projects";
+import { siteRequests } from "../sites/requests";
+import { livePublication } from "../sites/store";
+import { carnet, VRAIS_CLIENTS } from "../suivi/carnet";
+import { trierDemande } from "../suivi/demandes";
+import { suiviAllume } from "../suivi/reglages";
+import { publicationsDatees, readCalendar } from "./calendar";
+import { datesQuiArrivent } from "./cerveau/moment";
+import { aCorriger, resumeDesEndroits } from "./partout";
+
+export type ChoseAFaire = { cle: string; texte: string; /** L'onglet où ça se règle ; aucun quand c'est SINA qui s'en occupe. */ onglet: string | null; /** La demande prête à envoyer à SINA. */ demande: string };
+const JOUR = 86_400_000;
+const sans = <T,>(f: () => T, sinon: T): T => { try { return f(); } catch { return sinon; } };
+const des = (n: number, un: [string, string], plusieurs: [string, string]) => (n > 1 ? L(...plusieurs) : L(...un));
+
+/** `construit` faux : le projet est encore en train de se monter avec SINA ; seul ce qui presse vraiment se dit. */
+export function chosesAFaire(p: Project, at = now(), o: { max?: number; construit?: boolean } = {}): ChoseAFaire[] {
+  const max = o.max ?? 3, construit = o.construit !== false;
+  const fuseau = p.settings.timezone || "Europe/Paris", ymd = formatInTimeZone(at, fuseau, "yyyy-MM-dd"), out: ChoseAFaire[] = [];
+  const pose = (cle: string, onglet: string | null, texte: string, demande: string) => { out.push({ cle, onglet, texte, demande }); };
+
+  const demandes = suiviAllume("demandes") ? sans(() => siteRequests(p.id).filter((r) => !r.handled_at), []) : [], urgences = demandes.filter((r) => trierDemande(r.fields, r.kind).case === "urgence").length;
+  if (demandes.length) pose("demandes", "boutique",
+    des(demandes.length, ["Une personne qui t'a écrit depuis ton site attend ta réponse", "Someone who wrote from your site is waiting for your answer"], [`${demandes.length} personnes qui t'ont écrit depuis ton site attendent ta réponse`, `${demandes.length} people who wrote from your site are waiting for your answer`])
+      + (urgences ? L(urgences > 1 ? `, dont ${urgences} urgences.` : demandes.length > 1 ? ", dont une urgence." : " : c'est une urgence.", urgences > 1 ? `, ${urgences} of them urgent.` : ", and it's urgent.") : "."),
+    L("Prépare-moi une réponse pour chaque demande reçue par mon site.", "Prepare an answer to each request my site received."));
+
+  const du = sans(() => argentQuiDort(p.id, ymd), { retard: [], dort: [], accepte: [] }), total = (l: { reste: number }[]) => euros(l.reduce((s, x) => s + x.reste, 0)), enJeu = (l: { total: number }[]) => euros(l.reduce((s, x) => s + x.total, 0));
+  if (du.retard.length) pose("retard", "gestion",
+    des(du.retard.length, [`Une facture est en retard de paiement : ${total(du.retard)} à récupérer.`, `One invoice is overdue: ${total(du.retard)} to collect.`], [`${du.retard.length} factures sont en retard de paiement : ${total(du.retard)} à récupérer.`, `${du.retard.length} invoices are overdue: ${total(du.retard)} to collect.`]),
+    L("Prépare une relance pour mes factures en retard.", "Prepare a reminder for my overdue invoices."));
+  if (du.accepte.length) pose("accepte", "gestion",
+    des(du.accepte.length, ["Un devis accepté n'est pas encore facturé.", "An accepted quote hasn't been invoiced yet."], [`${du.accepte.length} devis acceptés ne sont pas encore facturés.`, `${du.accepte.length} accepted quotes haven't been invoiced yet.`]),
+    L("Prépare la facture de mes devis acceptés.", "Prepare the invoice for my accepted quotes."));
+
+  const ancien = sans(() => aCorriger(p.id).find((x) => x.endroits.length), undefined);
+  if (ancien) pose("ancien", null,
+    L(`${ancien.sujet} : l'ancienne information se lit encore sur ${resumeDesEndroits(ancien.endroits)}.`, `${ancien.sujet}: the old information still shows on ${resumeDesEndroits(ancien.endroits)}.`),
+    L(`L'ancienne information est encore écrite (${ancien.sujet}) : montre-moi où, et corrige-la partout.`, `The old information is still written (${ancien.sujet}): show me where and fix it everywhere.`));
+
+  if (du.dort.length) pose("dort", "gestion",
+    des(du.dort.length, [`Un devis attend une réponse depuis une semaine ou plus : ${enJeu(du.dort)} en jeu.`, `A quote has been waiting for an answer for a week or more: ${enJeu(du.dort)} at stake.`], [`${du.dort.length} devis attendent une réponse depuis une semaine ou plus : ${enJeu(du.dort)} en jeu.`, `${du.dort.length} quotes have been waiting for an answer for a week or more: ${enJeu(du.dort)} at stake.`]),
+    L("Prépare une relance pour mes devis restés sans réponse.", "Prepare a reminder for my unanswered quotes."));
+
+  // Une entreprise de services dont le Studio héberge le site : prêt, mais personne ne peut le voir.
+  if (construit && p.business === "services" && sans(() => !!currentTheme(p.id) && !livePublication(p.id), false)) pose("en-ligne", "boutique",
+    L("Ton site est prêt, mais personne ne peut encore le voir : il reste à le mettre en ligne.", "Your site is ready, but nobody can see it yet: it still needs to go live."),
+    L("Aide-moi à mettre mon site en ligne.", "Help me put my site online."));
+
+  const produits = !construit || p.business === "services" ? [] : sans(() => listProducts(p.id).filter((x) => x.status === "active"), []), incomplets = produits.filter((x) => sans(() => manquePourVendre(x.data).length > 0, false));
+  if (incomplets.length) pose("produits", "catalogue",
+    des(incomplets.length, [`Il manque à « ${incomplets[0].data.title} » les informations que la loi demande avant de vendre (qui l'a fabriqué, son adresse, son courriel).`, `“${incomplets[0].data.title}” lacks the details the law requires before selling (maker, address, email).`], [`Il manque à ${incomplets.length} produits les informations que la loi demande avant de vendre (qui les a fabriqués, son adresse, son courriel).`, `${incomplets.length} products lack the details the law requires before selling (maker, address, email).`]),
+    L("Aide-moi à compléter les informations obligatoires de mes produits.", "Help me complete the required details of my products."));
+
+  const cal = sans(() => readCalendar(p.id), null), datees = sans(() => publicationsDatees(p.id, fuseau), []);
+  const cases = (cal?.entries ?? []).filter((e) => e.mode === "manuel" && e.status === "a_publier").map((e) => ({ ymd: e.ymd, unite: e.unit }));
+  const prevues = [...cases, ...datees.map((x) => ({ ymd: x.ymd, unite: x.unite }))], passees = new Set(prevues.filter((x) => x.ymd < ymd).map((x) => x.unite)).size;
+  if (passees) pose("passees", "calendrier",
+    des(passees, ["Une publication d'un jour passé n'est pas cochée : si tu l'as postée, dis-le ; sinon, on lui trouve un autre jour.", "A post from a past day isn't ticked: if you posted it, say so; otherwise let's find it another day."], [`${passees} publications des jours passés ne sont pas cochées : si tu les as postées, dis-le ; sinon, on leur trouve un autre jour.`, `${passees} posts from past days aren't ticked: if you posted them, say so; otherwise let's find them another day.`]),
+    L("Je n'ai pas encore posté les publications des jours passés : propose-moi de nouvelles dates.", "I haven't posted the posts from past days yet: suggest new dates."));
+  else if (construit && !prevues.some((x) => x.ymd >= ymd) && (p.brand || one("SELECT 1 FROM posts WHERE project_id=? LIMIT 1", p.id))) pose("vide", "publications",
+    L("Aucune publication n'est prévue dans les jours qui viennent : préparons les prochaines.", "No post is planned for the coming days: let's prepare the next ones."),
+    L("Prépare mes prochaines publications avec moi.", "Prepare my next posts with me."));
+
+  // Un avis se demande à un vrai client, une seule fois, pendant qu'il s'en souvient.
+  const avis = sans(() => carnet(p.id).filter((c) => VRAIS_CLIENTS.includes(c.origine) && !c.avis_demande_at && !c.refus_at && at - c.dernier_contact_at < 60 * JOUR), []);
+  if (avis.length) pose("avis", "gestion",
+    des(avis.length, ["Un client récent pourrait te laisser un avis : je prépare le message, tu l'envoies.", "A recent customer could leave you a review: I prepare the message, you send it."], [`${avis.length} clients récents pourraient te laisser un avis : je prépare les messages, tu les envoies.`, `${avis.length} recent customers could leave you a review: I prepare the messages, you send them.`]),
+    L("Prépare une demande d'avis pour mes derniers clients.", "Prepare a review request for my latest customers."));
+
+  if (!construit) return out.slice(0, max);
+  const date = sans(() => datesQuiArrivent(at, { france: true, fuseau, jours: 45 })[0], undefined);
+  if (date && out.length < max) pose("date", "publications",
+    L(`Bientôt : ${date.replace(/ ; .*$/, "").replace(/\)?$/, ")").replace(/\)\)$/, ")")}. Si cette date compte pour ton activité, c'est le bon moment pour la préparer.`, `Coming soon: ${date.replace(/ ; .*$/, "")}. If this date matters for your business, now is the time to prepare it.`),
+    L("Qu'est-ce qu'on peut préparer pour la prochaine date qui compte dans mon métier ?", "What can we prepare for the next date that matters in my trade?"));
+  if (out.length < max) pose("nouveau", null,
+    L("Quelque chose a changé chez toi (un prix, une nouveauté, tes horaires) ? Dis-le-moi : je le mets à jour partout.", "Has anything changed on your side (a price, something new, your hours)? Tell me and I'll update it everywhere."),
+    L("Voilà ce qui a changé chez moi : ", "Here is what changed on my side: "));
+  return out.slice(0, max);
+}

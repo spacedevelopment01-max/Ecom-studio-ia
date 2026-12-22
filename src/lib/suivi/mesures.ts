@@ -14,7 +14,7 @@ import type { Connection } from "../social/publish";
 import { shopifyConnection } from "../integrations/shopify";
 import { wooCredentials } from "../products/sync";
 
-export type Mesure = { cle: string; libelle: string; valeur: number | null; raison?: string; source?: string };
+export type Mesure = { cle: string; libelle: string; valeur: number | null; raison?: string; source?: string; /** La valeur telle qu'elle se lit (« 1 890 € ») quand le nombre seul ne suffit pas. */ texte?: string };
 
 /** Remplaçables par les essais (aucun appel réel). */
 export const mesuresDeps: {

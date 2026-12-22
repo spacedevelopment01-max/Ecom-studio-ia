@@ -24,7 +24,7 @@ type Overview = {
   history: { id: string; publication_id: string | null; action: string; at: number }[];
   addresses: { hostname: string; kind: "studio" | "custom"; status: string; checkedAt: number | null; checkError: string | null; dns: { txt: { name: string; value: string | null }; cname: { name: string; value: string } | null } | null }[];
   requests: { id: string; hostname: string; page: string; fields: Record<string, string>; email: string | null; created_at: number; read_at: number | null; handled_at: number | null; kind: "contact" | "devis"; notification: NotificationState; notification_error: string | null; tri?: { case: CaseDemande; raison: string }; resume?: { qui: string; quoi: string; ou: string; quand: string; coordonnees: string }; debutReponse?: string }[];
-  /** Les liens SMS et WhatsApp (réglage « suivi.envoiGeste », éteint par défaut). */
+  /** Les liens SMS et WhatsApp (réglage « suivi.envoiGeste »). */
   envoiGeste?: boolean;
   /** L'assistante IA du site : les échanges du jour (réglage « suivi.assistante », allumée par défaut). */
   assistante?: { plafond: number; aujourdhui: { question: string; reponse: string; transmis: number; created_at: number }[] } | null;
@@ -51,6 +51,8 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
   const cases: Record<CaseDemande, string> = { devis: t("Devis", "Quote"), "rendez-vous": t("Rendez-vous", "Appointment"), question: t("Question", "Question"), urgence: t("Urgence", "Urgent"), "a-regarder": t("À regarder", "To look at") };
   const tel = Object.entries(r.fields).find(([k, v]) => /^(phone|telephone|tel|portable|mobile)$/i.test(k) && v.trim())?.[1] ?? null;
   const liens = liensEnvoiBruts(texte, { email: r.email ?? r.fields.email ?? null, telephone: tel, sujet: t("Votre demande", "Your request"), appareil: appareilDe(typeof navigator === "undefined" ? "" : navigator.userAgent) });
+  // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'y a qu'à le coller.
+  const aussiCopie = () => void navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée aussi : si elle n'apparaît pas, collez-la.", "Reply copied too: if it doesn't show, paste it.")), () => {});
   const champs: [string, string][] = [[t("Qui", "Who"), r.resume.qui], [t("Quoi", "What"), r.resume.quoi], [t("Où", "Where"), r.resume.ou], [t("Quand", "When"), r.resume.quand], [t("Coordonnées", "Contact"), r.resume.coordonnees]];
   const lien = "inline-flex h-8 items-center rounded-full border border-line px-3 text-[13px]";
   return (
@@ -65,8 +67,8 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
       <div className="flex flex-wrap gap-2" data-reponse-gestes>
         {liens.email && <a className={lien} href={liens.email} data-geste="email">{t("Envoyer par e-mail", "Send by email")}</a>}
         <Button size="sm" variant="secondary" data-geste="copier" onClick={() => { navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée.", "Reply copied.")), () => toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand."))); }}>{t("Copier", "Copy")}</Button>
-        {envoiGeste && liens.sms && <a className={lien} href={liens.sms} data-geste="sms">{t("Envoyer par SMS", "Send by text")}</a>}
-        {envoiGeste && liens.whatsapp && <a className={lien} href={liens.whatsapp} target="_blank" rel="noreferrer" data-geste="whatsapp">WhatsApp</a>}
+        {envoiGeste && liens.sms && <a className={lien} href={liens.sms} onClick={aussiCopie} data-geste="sms">{t("Envoyer par SMS", "Send by text")}</a>}
+        {envoiGeste && liens.whatsapp && <a className={lien} href={liens.whatsapp} target="_blank" rel="noreferrer" onClick={aussiCopie} data-geste="whatsapp">WhatsApp</a>}
       </div>
     </div>
   );

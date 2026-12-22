@@ -23,6 +23,9 @@ export function MessagePretCarte({ projectId, message, envoiGeste }: { projectId
   // La zone suit la longueur du message : il le lit en entier, sans barre dans la carte.
   useEffect(() => { const c = champ.current; if (c) { c.style.height = "auto"; c.style.height = `${c.scrollHeight + 2}px`; } }, [texte, m.envoyeLe]);
   const liens = liensEnvoiBruts(texte, { email: m.email, telephone: m.telephone, sujet: m.objet, appareil });
+  const par = (k: Exclude<Canal, "copie">) => m.moyens.includes(k);
+  // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'a qu'à le coller.
+  const partir = (k: Canal) => { setEssai(k); if (k !== "email") void navigator.clipboard?.writeText(texte.trim()).then(() => toast("ok", t("Message copié aussi : s'il n'apparaît pas, collez-le.", "Message copied too: if it doesn't show, paste it.")), () => {}); };
   const jour = (at: number) => new Date(at).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" });
 
   async function noter(body: object, dit: string) {
@@ -55,10 +58,10 @@ export function MessagePretCarte({ projectId, message, envoiGeste }: { projectId
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEssai(null)}>{t("Pas encore", "Not yet")}</Button>
             </>
           : <>
-              {liens.email && <a className={PREMIER} href={liens.email} onClick={() => setEssai("email")} data-geste="email"><Mail className="size-4" aria-hidden />{t("Ouvrir dans mon e-mail", "Open in my email")}</a>}
-              {envoiGeste && liens.sms && <a className={GESTE} href={liens.sms} onClick={() => setEssai("sms")} data-geste="sms"><Smartphone className="size-4" aria-hidden />{t("Par SMS", "By text")}</a>}
-              {envoiGeste && liens.whatsapp && <a className={GESTE} href={liens.whatsapp} target="_blank" rel="noreferrer" onClick={() => setEssai("whatsapp")} data-geste="whatsapp"><MessageCircle className="size-4" aria-hidden />WhatsApp</a>}
-              <button type="button" className={liens.email ? GESTE : PREMIER} onClick={copier} data-geste="copier"><Copy className="size-4" aria-hidden />{t("Copier", "Copy")}</button>
+              {liens.email && par("email") && <a className={PREMIER} href={liens.email} onClick={() => partir("email")} data-geste="email"><Mail className="size-4" aria-hidden />{t("Ouvrir dans mon e-mail", "Open in my email")}</a>}
+              {envoiGeste && liens.sms && par("sms") && <a className={GESTE} href={liens.sms} onClick={() => partir("sms")} data-geste="sms"><Smartphone className="size-4" aria-hidden />{t("Par SMS", "By text")}</a>}
+              {envoiGeste && liens.whatsapp && par("whatsapp") && <a className={GESTE} href={liens.whatsapp} target="_blank" rel="noreferrer" onClick={() => partir("whatsapp")} data-geste="whatsapp"><MessageCircle className="size-4" aria-hidden />WhatsApp</a>}
+              <button type="button" className={liens.email && par("email") ? GESTE : PREMIER} onClick={copier} data-geste="copier"><Copy className="size-4" aria-hidden />{t("Copier", "Copy")}</button>
             </>}
       </footer>
     </section>

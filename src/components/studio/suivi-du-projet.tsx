@@ -8,10 +8,12 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Copy, Download } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, MessageCircle } from "lucide-react";
 import { api } from "../ui";
+import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
 import type { JourneePrete, SuiviVue } from "@/lib/syna-agent/rendez-vous";
+import type { ChoseAFaire } from "@/lib/syna-agent/choses-a-faire";
 
 /** « mardi 22 décembre » et « novembre 2026 » : jamais une date de machine. */
 export const jourEnMots = (ymd: string, lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`));
@@ -28,7 +30,9 @@ function Publication({ x, projectId }: { x: JourneePrete["aPublier"][number]; pr
   };
   const publie = async () => {
     setEtat("envoi"); setErreur("");
-    try { await api(`/api/projects/${projectId}/calendrier`, { body: { entryIds: [x.entryId], done: true } }); setEtat("publie"); router.refresh(); }
+    // Une publication qu'il a datée lui-même se coche dans l'onglet Publications ; une case du calendrier de SINA, dans le calendrier.
+    const sienne = /^post:(.+)$/.exec(x.entryId)?.[1];
+    try { await (sienne ? api(`/api/projects/${projectId}/social/v2/posts/${sienne}`, { body: { action: "publiee" } }) : api(`/api/projects/${projectId}/calendrier`, { body: { entryIds: [x.entryId], done: true } })); setEtat("publie"); router.refresh(); }
     catch (e) { setEtat(""); setErreur((e as Error).message); }
   };
   const image = x.files[0];
@@ -46,6 +50,28 @@ function Publication({ x, projectId }: { x: JourneePrete["aPublier"][number]; pr
         {erreur && <p role="alert" className="mt-1 text-xs text-bad">{erreur}</p>}
       </div>
     </li>
+  );
+}
+
+/** Les choses les plus utiles à faire : SINA écrit la demande, le client l'envoie ; ou il ouvre l'onglet et le fait lui-même. */
+function LesPlusUtiles({ liste, projectId, titre }: { liste: ChoseAFaire[]; projectId: string; titre: string }) {
+  const t = useT(), agentUi = useAgentUi(), { offer } = useAgentPanel();
+  if (!liste.length) return null;
+  return (
+    <div className="mt-4" data-a-faire>
+      <h3 className="text-sm font-medium">{titre}</h3>
+      <ul className="mt-1 divide-y divide-line">
+        {liste.map((x) => (
+          <li key={x.cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm" data-chose={x.cle}>
+            <span className="min-w-0 flex-1 basis-64">{x.texte}</span>
+            <span className="flex flex-wrap gap-2">
+              {agentUi && <button type="button" className={geste} onClick={() => offer({ projectId, text: x.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
+              {x.onglet && <Link href={`/studio/${projectId}/${x.onglet}`} className={geste}>{t("Ouvrir", "Open")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -68,7 +94,7 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
     raison: p.etat?.etat === "faible" ? <p key="raison" className="mt-3 text-sm text-ink-2 first-letter:uppercase">{p.etat.raison}</p> : null,
     bilan: p.ecrit ? <p key="bilan" className="mt-3 text-sm">{p.ecrit.bilan}</p> : null,
     mieux: p.ecrit?.mieux ? <p key="mieux" className="mt-3 text-sm text-ink-2">{p.ecrit.mieux}</p> : null,
-    actions: p.ecrit ? <div key="actions" className="mt-3 text-sm"><p className="font-medium">{t("Trois choses à faire ce mois-ci", "Three things to do this month")}</p><ol className="mt-1 list-decimal space-y-1 pl-5">{p.ecrit.actions.map((a) => <li key={a}>{a}</li>)}</ol></div> : null,
+    actions: !p.ecrit && !j ? <LesPlusUtiles key="actions" liste={p.aFaire ?? []} projectId={projectId} titre={t("Le plus utile à faire", "Most useful to do")} /> : p.ecrit ? <div key="actions" className="mt-3 text-sm"><p className="font-medium">{t("Trois choses à faire ce mois-ci", "Three things to do this month")}</p><ol className="mt-1 list-decimal space-y-1 pl-5">{p.ecrit.actions.map((a) => <li key={a}>{a}</li>)}</ol></div> : null,
     travail: p.travail?.length ? <p key="travail" className="mt-3 text-xs text-muted">{t("Ce que j'ai fait pour toi : ", "What I did for you: ")}{p.travail.join(" · ")}</p> : null,
   } : {};
   const demandes = j?.chiffres.find((c) => c.cle === "demandes")?.valeur ?? 0;
@@ -78,9 +104,10 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
         <h2 className="font-display text-lg font-semibold">{t("Ta journée", "Your day")}<span className="ml-2 text-sm font-normal text-muted">{jourEnMots(j.ymd, lang)}</span></h2>
         <p className="mt-1.5 text-sm">{j.message}</p>
         {j.aPublier.length > 0 && <ul className="mt-2 divide-y divide-line border-y border-line">{j.aPublier.map((x) => <Publication key={x.entryId} x={x} projectId={projectId} />)}</ul>}
+        <LesPlusUtiles liste={j.aFaire ?? []} projectId={projectId} titre={t("Le plus utile maintenant", "Most useful right now")} />
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/studio/${projectId}/calendrier`} className={geste}>{j.enRetard ? t("Voir ce qui attend", "See what is waiting") : t("Ouvrir le calendrier", "Open the calendar")}<ArrowRight className="size-3.5" aria-hidden /></Link>
-          {demandes > 0 && <Link href={`/studio/${projectId}/boutique`} className={geste}>{t("Lire les demandes", "Read the requests")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
+          {demandes > 0 && !j.aFaire?.some((x) => x.cle === "demandes") && <Link href={`/studio/${projectId}/boutique`} className={geste}>{t("Lire les demandes", "Read the requests")}<ArrowRight className="size-3.5" aria-hidden /></Link>}
         </div>
         <NonDisponibles chiffres={j.chiffres} />
       </div>}

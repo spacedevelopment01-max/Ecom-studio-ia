@@ -135,9 +135,13 @@ export function preparerUnDocument(pid: string, a: DocumentDit): DocumentVu {
 }
 
 /** Ce qui est dû et ce qui attend une réponse, en une ligne chacun : l'argent qu'on oublie d'aller chercher. Vide : rien ne dort. */
-export function lArgentQuiDort(pid: string, jour: string): string[] {
+export function argentQuiDort(pid: string, jour: string) {
   const docs = chiffres(pid).documents.map((d) => ({ ...vueDuDocument(d, jour), depuis: Math.round((Date.parse(jour) - Date.parse(d.valeur.date)) / 86_400_000) }));
-  const retard = docs.filter((v) => v.statut === "retard").sort((a, b) => a.echeance.localeCompare(b.echeance)), dort = docs.filter((v) => v.statut === "ouvert" && v.depuis >= 7), accepte = docs.filter((v) => v.statut === "accepte");
+  return { retard: docs.filter((v) => v.statut === "retard").sort((a, b) => a.echeance.localeCompare(b.echeance)), dort: docs.filter((v) => v.statut === "ouvert" && v.depuis >= 7), accepte: docs.filter((v) => v.statut === "accepte") };
+}
+/** La même chose dite à SINA, une ligne par sujet. */
+export function lArgentQuiDort(pid: string, jour: string): string[] {
+  const { retard, dort, accepte } = argentQuiDort(pid, jour);
   const total = (l: DocumentVu[], k: "reste" | "total") => euros(l.reduce((s, v) => s + v[k], 0)), un = (l: DocumentVu[]) => l.slice(0, 3).map((v) => `${v.client}, ${euros(v.reste || v.total)}`).join(" ; ");
   return [
     ...(retard.length ? [`${retard.length > 1 ? `${retard.length} factures sont` : "Une facture est"} en retard de paiement, ${total(retard, "reste")} à récupérer (${un(retard)}). Une relance se prépare avec message.preparer.`] : []),
