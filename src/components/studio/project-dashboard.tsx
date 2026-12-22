@@ -19,7 +19,7 @@ import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
 import type { SuiviVue } from "@/lib/syna-agent/rendez-vous";
 
-export function ProjectDashboard({ data, suivi = null, vie = null }: { data: DashboardData; suivi?: SuiviVue | null; vie?: VieVue | null }) {
+export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }: { data: DashboardData; suivi?: SuiviVue | null; vie?: VieVue | null; /** Les nouveautés déjà vues par ce compte ; sans elles, aucune ne s'affiche. */ nouveautes?: string[] }) {
   const t = useT(), router = useRouter();
   // En direct : la page se relit seule pendant la construction (et à la fin de chaque réponse de SINA, par le fil).
   useEffect(() => {
@@ -41,7 +41,7 @@ export function ProjectDashboard({ data, suivi = null, vie = null }: { data: Das
   );
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
-      <ProjectConstellation key={data.projectId} data={data} vie={vie} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
+      <ProjectConstellation key={data.projectId} data={data} vie={vie} nouveautes={nouveautes} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
       <div className="mx-auto mt-6 w-full max-w-3xl">
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">

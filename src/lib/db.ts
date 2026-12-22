@@ -739,6 +739,14 @@ CREATE TABLE IF NOT EXISTS retractations (
 );
 CREATE INDEX IF NOT EXISTS retractations_projet ON retractations(project_id, created_at);
 
+-- Les nouveautés du Studio déjà vues par un compte.
+CREATE TABLE IF NOT EXISTS nouveautes_vues (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nouveaute TEXT NOT NULL,
+  vue_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, nouveaute)
+);
+
 -- Les contrats du Studio lui-même (22 décembre 2026) : « Résilier votre contrat » et « Renoncer au contrat ici », chaque
 -- déclaration confirmée par un abonné, avec sa date, celle de son accusé et ce que le paiement en ligne a répondu.
 CREATE TABLE IF NOT EXISTS declarations_contrat (

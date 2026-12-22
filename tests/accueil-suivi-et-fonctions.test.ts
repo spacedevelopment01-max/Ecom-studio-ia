@@ -15,6 +15,8 @@ import { all, id, now, one, run } from "@/lib/db";
 import { account, project } from "./conversation209-fixtures";
 import { ETAT_DE_TACHE, ouVoirLaTache, raisonDeLArret, repriseDe, dureeDeTache } from "@/lib/suivi-taches";
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
+import { avisAngle } from "@/lib/avis-angle";
+import { marquerNouveauteVue, nouveautesVues } from "@/lib/ciel/nouveautes-vues";
 import { SuiviDuProjet, jourEnMots, moisEnMots } from "@/components/studio/suivi-du-projet";
 
 const tache = (u: string, p: string, o: { type?: string; status?: string; parent?: string | null; at?: number; error?: string }) => {
@@ -58,6 +60,23 @@ describe("le repère de chaque espace", () => {
     const manque = p.steps.find((s) => !s.done)!;
     expect(etapeDeLEspace(p, manque.tab)?.id).toBe(manque.id);
     expect(etapeDeLEspace(p, "fichiers")).toBeNull();
+  });
+});
+
+describe("les bandeaux", () => {
+  const etat = (o: object) => ({ scope: "project", active: { inputDigest: "a" }, analysis: { inputDigest: "a" }, alignment: [], ...o }) as never;
+  const post = (o: object = {}) => ({ module: "post", scheduled: true, published: false, aligned: false, ...o });
+  it("l'angle ne parle que pour un vrai geste, dans l'onglet où il se fait", () => {
+    expect(avisAngle(etat({ alignment: [post(), post({ scheduled: false }), post({ aligned: true })] }), "publications")).toEqual({ genre: "programmees", nombre: 1 });
+    expect(avisAngle(etat({ alignment: [post()] }), "catalogue")).toBeNull();
+    expect(avisAngle(etat({ alignment: [post({ scheduled: false })] }), "publications")).toBeNull();
+    expect(avisAngle(etat({ active: null, alignment: [post()] }), "publications")).toBeNull();
+    expect(avisAngle(etat({ analysis: { inputDigest: "b" } }), "publicites")).toEqual({ genre: "informations" });
+    expect(fs.readFileSync("src/components/studio/strategy-status.tsx", "utf8")).not.toMatch(/alignés|désalignée|retouche protégée/);
+  });
+  it("une nouveauté vue l'est pour tout le compte", async () => {
+    const u = await account(); expect(nouveautesVues(u.id)).toEqual([]);
+    marquerNouveauteVue(u.id, "x"); marquerNouveauteVue(u.id, "x"); expect(nouveautesVues(u.id)).toEqual(["x"]);
   });
 });
 

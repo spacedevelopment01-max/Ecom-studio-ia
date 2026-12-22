@@ -114,7 +114,7 @@ describe("SINA — tableau de bord du projet", async () => {
     const page = fs.readFileSync(path.resolve(import.meta.dirname, "../src/app/studio/[projectId]/[tab]/page.tsx"), "utf8");
     expect(page).toContain('if (tab === "pilote")');
     // Depuis le 22 novembre 2026, la page passe aussi « ta journée » et « le point du mois » (engagements 6 et 1, allumés).
-    expect(page).toContain("<ProjectDashboard data={data} suivi={suivi} vie={vie} />");
+    expect(page).toContain("<ProjectDashboard data={data} suivi={suivi} vie={vie} nouveautes={nouveautesVues(user!.id)} />");
     expect(page).not.toMatch(/ChantierView|underConstruction/);
     expect(dashboardOf("projet-inconnu")).toBeNull();
   });

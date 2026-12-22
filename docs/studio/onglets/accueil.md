@@ -10,12 +10,14 @@ ordinateur et sur téléphone, sans aucun appel payant à l'IA. Rien n'est allum
 | Partout | En-tête sur une seule ligne, titre lisible, ordinateur et téléphone | Réparé |
 | Partout | Menu entier à l'écran, sans défilement caché | Réparé |
 | Partout | Bandeau « Choisir le logo » répété dans tous les onglets | Réparé : une ligne discrète, qui ne parle que de l'onglet ouvert |
+| Partout | Encadré des angles (« 60 élément(s) conservé(s) à contrôler… ») | Réparé : il ne paraît que s'il y a un vrai geste à faire, dans l'onglet où il se fait ; la protection des envois reste |
 | Partout | Recherche « Aller à… », tutoriels, « Personnaliser », changement de projet | Marchait déjà ; textes corrigés, « Personnaliser » et la langue rangés dans le menu « … » du téléphone |
 | Partout | Notifications | Réparé : un clic ouvre le projet concerné |
 | Partout | Suivi des tâches (« arrivera avec le lot 2 ») | Ajouté : en cours, historique, durée, raison d'un arrêt, annuler, relancer, voir le résultat |
 | Partout | Page de panne en anglais | Réparé : en français, avec « Réessayer » |
 | Mes projets | Ciel, liste, dix projets, nouveau client, visiteur | Marchait déjà ; sur téléphone, les boutons du ciel ne se touchent plus |
 | Tableau de bord | Constellation, mémoire, étapes | Marchait déjà ; un projet fini replie ses étapes |
+| Tableau de bord | Bande « Nouveau dans ton Studio : ton ciel… » | Réparé : montrée une seule fois par compte, quand le ciel a déjà une étape validée ; une croix la ferme |
 | Tableau de bord | « Ta journée » | Réparé : prendre l'image, copier le texte, dire « C'est publié » |
 | Tableau de bord | « Le point du mois » | Réparé : dates en mots, ce qui ne se compte pas est replié avec sa raison |
 | Thèmes | « Les 30 thèmes » alors qu'il y en a 15 | Réparé : le vrai nombre |
@@ -72,6 +74,8 @@ défaut connu, sans coût d'IA. Les autres attendent un essai avec la vraie IA, 
 
 - Annuler, mettre en pause ou relancer une tâche depuis la conversation.
 - Dire « c'est publié » à la place du client.
+- Reprendre, d'un accord, les publications programmées créées avant le dernier angle : le Studio ne propose aucun écran pour
+  confirmer qu'elles conviennent encore.
 - Expliquer comment résilier et donner le lien.
 
 ## À lui dire
