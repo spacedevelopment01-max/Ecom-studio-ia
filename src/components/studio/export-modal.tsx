@@ -9,7 +9,7 @@ import { useProject } from "./project-context";
 import { ExportDownload, ExportSteps, PlatformExportDetails } from "./export-platform";
 import { deliveryLabel, deliveryTone, platformInfo, PLATFORM_IDS, type PlatformId } from "./platform-picker";
 
-export function ExportModal({ open, onClose, projectId, versionId, fingerprint, platform, business, hasProductTemplates }: { open: boolean; onClose: () => void; projectId: string; versionId: string | null; fingerprint: string; platform: PlatformId; business: BusinessType; hasProductTemplates: boolean }) {
+export function ExportModal({ open, onClose, projectId, versionId, fingerprint, platform, business, hasProductTemplates, deSina }: { open: boolean; onClose: () => void; projectId: string; versionId: string | null; fingerprint: string; platform: PlatformId; business: BusinessType; hasProductTemplates: boolean; /** Site monté par SINA : ses textes et ses photos se changent dans le Studio, pas dans l'éditeur de la boutique. */ deSina?: boolean }) {
   const toast = useToast();
   const t = useT();
   const { reload } = useProject();
@@ -40,6 +40,7 @@ export function ExportModal({ open, onClose, projectId, versionId, fingerprint, 
         <p className="mt-1 text-xs text-ink-2">{main.text}</p>
         <ExportDownload url={`/api/projects/${projectId}/theme/export?platform=${platform}${q}`} label={main.kind === "theme" ? t(`Vérifier et télécharger le thème ${main.short}`, `Check and download the ${main.short} theme`) : t(`Télécharger le kit ${main.short}`, `Download the ${main.short} kit`)} onDone={() => setChecked((n) => n + 1)} />
         <p className="mt-2 text-xs text-muted">{howTo[platform]}</p>
+        {deSina && main.kind === "theme" && <p className="mt-2 text-xs text-muted">{t(`Vos textes et vos photos se changent ici, dans votre Studio : cliquez dessus dans l'aperçu ou demandez à SINA, puis installez le nouveau fichier. ${main.short} affiche le site, il ne permet pas de les modifier un par un.`, `Your text and photos are changed here, in your Studio: click them in the preview or ask SINA, then install the new file. ${main.short} displays the site; it doesn't let you edit them one by one.`)}</p>}
         {platform === "shopify" && !svc && hasProductTemplates && <p className="mt-2 text-xs text-muted">{t("Après l'import du thème et des produits, choisissez pour chaque produit son modèle de page dans Shopify. La liste est dans le fichier assets/es-product-templates.json du ZIP ; le fichier CSV ne le fait pas à votre place.", "After importing the theme and products, choose each product's page template in Shopify. The list is in the ZIP's assets/es-product-templates.json file; the CSV file doesn't do it for you.")}</p>}
         <PlatformExportDetails projectId={projectId} platform={platform} reloadKey={checked} />
         {csv && (
