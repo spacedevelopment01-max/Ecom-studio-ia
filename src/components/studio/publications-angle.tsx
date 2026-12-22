@@ -59,25 +59,25 @@ export function AngleAConfirmer({ data, reload, onOpen }: { data: Data; reload: 
       </aside>
       <Modal open={ouvert} onClose={() => setOuvert(false)} title={t("Conviennent-elles toujours ?", "Do they still fit?")} wide>
         <div className="grid min-w-0 gap-4" data-liste-angle>
-          <p className="text-sm text-muted">{angleARevoir ? t("Vos informations ont changé : revoyez d'abord votre angle, puis revenez confirmer ces publications.", "Your information has changed: go over your angle first, then come back to confirm these posts.") : t("Celles qui conviennent gardent leur texte, leur image et leur date. Ouvrez les autres pour les changer. Rien n'est publié d'ici.", "Those that fit keep their text, image and date. Open the others to change them. Nothing is posted from here.")}</p>
+          <p className="text-sm text-muted">{angleARevoir ? t("Vos informations ont changé : revoyez d'abord votre angle, puis revenez confirmer ces publications.", "Your information has changed: go over your angle first, then come back to confirm these posts.") : t("Celles qui conviennent gardent leur texte, leur image et leur date. Les autres se changent en les ouvrant. Rien n'est publié d'ici.", "Those that fit keep their text, image and date. Open the others to change them. Nothing is posted from here.")}</p>
           <ul className="grid divide-y divide-line">{liste.map((p) => (
             <li key={p.id} className="grid min-w-0 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" data-hors={p.id}>
               <div className="flex min-w-0 items-start gap-3">
                 {p.media[0] && <AssetThumb a={p.media[0]} className="size-20 shrink-0 rounded-xl" />}
                 <div className="grid min-w-0 gap-1">
                   <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted"><Dot n={p.network} />{NET[p.network]?.label}{p.scheduledAt ? ` · ${formatInTimeZone(p.scheduledAt, tz, lang === "en" ? "EEE, MMM d, HH:mm" : "EEE d MMM à HH:mm", { locale: lang === "en" ? enUS : fr })}` : ""}</p>
-                  {p.title && <p className="break-words text-sm font-medium">{p.title}</p>}
+                  {p.title && !p.caption.startsWith(p.title) && <p className="break-words text-sm font-medium">{p.title}</p>}
                   <p className="line-clamp-4 whitespace-pre-line break-words text-sm text-ink-2">{p.caption}</p>
                   {p.horsAngle!.depuis && <p className="text-xs text-muted">{t(`Écrite avec l'angle « ${p.horsAngle!.depuis} »`, `Written with the angle “${p.horsAngle!.depuis}”`)}</p>}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 sm:grid">
                 {!angleARevoir && <Button size="sm" className="min-h-11 sm:min-h-0" variant="secondary" icon={<Check className="size-4" />} disabled={!!occupe} loading={occupe === p.id} onClick={() => convient([p.id], p.id)} data-action="convient">{t("Elle convient toujours", "It still fits")}</Button>}
-                <Button size="sm" className="min-h-11 sm:min-h-0" variant="ghost" onClick={() => { setOuvert(false); onOpen(p.id); }}>{t("Ouvrir pour la changer", "Open to change it")}</Button>
+                <Button size="sm" className="min-h-11 sm:min-h-0" variant="ghost" onClick={() => { setOuvert(false); onOpen(p.id); }}>{t("La changer", "Change it")}</Button>
               </div>
             </li>
           ))}</ul>
-          <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-card py-3">
+          <div className="sticky -bottom-5 z-10 -mx-5 flex flex-wrap justify-end gap-2 border-t border-line bg-card px-5 py-3 empty:hidden sm:-bottom-7 sm:-mx-7 sm:px-7">
             {angleARevoir ? <Link href={`/studio/${id}/strategie`} className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-paper">{t("Revoir mon angle", "Go over my angle")}</Link>
               : n > 1 && <Button icon={<Check className="size-4" />} disabled={!!occupe} loading={occupe === "toutes"} onClick={() => convient(liste.map((p) => p.id), "toutes")} data-action="toutes-conviennent">{t(`Les ${n} conviennent toujours`, `All ${n} still fit`)}</Button>}
           </div>

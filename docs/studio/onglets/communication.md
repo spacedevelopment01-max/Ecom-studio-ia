@@ -53,6 +53,13 @@ Les gestes nouveaux : [écrire](communication/ecrire.jpg), [publier et corriger 
   prix ou changer le produit.
 - Un fichier qui sert encore (publication, site) prévient avant d'être supprimé, et dit où.
 - Une photo ouverte dans Fichiers devient une publication d'un geste.
+- **« Elle convient toujours »** : quand l'angle ou les informations changent, les publications déjà validées passent « À confirmer ».
+  Un bandeau (calendrier, vue d'ensemble, à valider) ouvre leur liste : une par une, « La changer », ou toutes d'un bouton. Elles
+  gardent leur texte, leur image et leur date, repartent avec l'angle d'aujourd'hui, et l'angle de départ reste dans l'historique.
+  Rien n'est envoyé. Joué au clic sur ordinateur et téléphone. Au passage : « J'ai relu, le prix est bon » bloquait ensuite l'envoi
+  comme si l'angle avait changé ; réparé. Une boutique qui revalidait après un changement d'informations restait bloquée ; réparé.
+  Entreprise de services dont les informations ont changé : il faut d'abord revoir l'angle, l'écran le dit et y mène (pas joué au clic).
+  ![Elle convient toujours](communication/elle-convient-toujours.jpg)
 - « Dans une publication », depuis Images, Vidéos ou Fichiers, ouvre « Écrire ma publication » avec la photo posée ; le lien
   `?post=` ouvre la publication ; un fichier importé se range tout seul (vérifié après la réunion des six parties).
 - Règles françaises contrôlées avant de publier : « soldes » seulement pendant les soldes ; 34 % au plus pour les aliments
