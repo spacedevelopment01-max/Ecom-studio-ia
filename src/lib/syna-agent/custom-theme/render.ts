@@ -8,7 +8,7 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 import { ficheLegale } from "../../sites/fiche-legale";
 import { avecResiliation } from "../../sites/resiliation";
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
-import { avecRendezVous, lienRdv } from "../../agenda";
+import { avecRendezVous, boutonsVersAgenda, lienRdv } from "../../agenda";
 import fs from "node:fs";
 import path from "node:path";
 import { loadProject, type Project } from "../../projects";
@@ -598,7 +598,7 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   const body = t.pages.map((pg, i) => `<main class="tb-pg" data-pg="${esc(pg.key)}"${hasCoque(pg) ? " data-coque" : ""}${pg.seo ? ` data-seo-title="${esc(pg.seo.title)}" data-seo-desc="${esc(pg.seo.description)}"` : ""}${i ? " hidden" : ""}>${hasCoque(pg) ? `${shell(pg.coque!.header, "en-tête")}\n` : ""}${signeSurPage(pg.key, reglagesDePage(t.famille, pg.key, pg.sections).map((s) => withTenueAchat(realMap(withTenueSite(withTenuePrestations(withTenueProducts(withTenueBuyBlock(withRealBuyBlock(sectionMarkup(s, name, "page", p.business === "services" ? "services" : "products"), buy), buyOf(pg)), listedProducts(tnProducts, pg.key)), tnPrestations), site), address), p.id, pg.product, { selecteur: !pg.sections.some((x) => x.id === "tn-versions"), fiches })), signe).join("\n")}${hasCoque(pg) ? `\n${shell(pg.coque!.footer, "pied de page")}` : ""}</main>`).join("\n");
   // Sections de tout le site : le bandeau au-dessus de l'en-tête ; les fenêtres (cookies, âge, discussion) posées en bas de l'écran.
   const extras = (group: "bandeau" | "partout") => [...(t.extras ?? []), ...(drawer && !(t.extras ?? []).includes(drawer) ? [drawer] : [])].filter((s) => (tenueSection(s.id)?.group ?? "partout") === group).map((s) => withTenueAchat(withTenueSite(sectionMarkup(s, name, "page"), site), p.id)).join("\n");
-  const windows = extras("partout");
+  const windows = extras("partout"), agenda = p.business === "services" ? lienRdv(p.id) : null;
   // Filet : dès que le site est monté à la marque (au moins une pièce écrite pour le client), aucune photo d'exemple de
   // la bibliothèque n'est montrée ; celle qui n'a pas pu être remplacée laisse un cadre neutre à la couleur de la marque.
   // Fait ici, au rendu, après toutes les vraies données : vaut pour tout site, y compris déjà enregistré.
@@ -625,9 +625,9 @@ ${tenueCss(p.brand?.palette, t.tenue, MONO_CSS(), titleWeight(p.brand?.fonts?.he
 ${own}</style></head><body>
 <script${n}>${pre}</script>
 <div class="tb-bar"><span>${esc(name)} ·</span>${bar}<span class="tb-vw">Voir en</span><button class="tb-vw" type="button" data-vw="desk" aria-pressed="true">Ordinateur</button><button class="tb-vw" type="button" data-vw="phone" aria-pressed="false">Téléphone</button></div>
-<div class="tb-wrap ctw ctw-${t.family} ctw-${t.style}"${t.pages[0] && hasCoque(t.pages[0]) ? " data-coque" : ""}${tenueAttrs(t.tenue, p.brand?.fonts?.heading, t.famille)}><div class="frame">${gestes(withTextesLongs(sansVide(`${extras("bandeau")}${shell(t.header, "en-tête")}${shell(t.search, "recherche")}
+<div class="tb-wrap ctw ctw-${t.family} ctw-${t.style}"${t.pages[0] && hasCoque(t.pages[0]) ? " data-coque" : ""}${tenueAttrs(t.tenue, p.brand?.fonts?.heading, t.famille)}><div class="frame">${gestes(boutonsVersAgenda(withTextesLongs(sansVide(`${extras("bandeau")}${shell(t.header, "en-tête")}${shell(t.search, "recherche")}
 ${body}
-${avecRendezVous(shell(t.footer, "pied de page"), p.business === "services" ? lienRdv(p.id) : null)}${windows ? `<div class="tn-fixes">${windows}</div>` : ""}`)))}</div></div>
+${avecRendezVous(shell(t.footer, "pied de page"), agenda)}${windows ? `<div class="tn-fixes">${windows}</div>` : ""}`)), agenda))}</div></div>
 ${gestes(clean(withBrandName(templates, name)))}
 <script${n} src="/sections/library.js"></script>
 ${tenueFiles("js").map((f) => `<script${n} src="/sections/${f}"></script>`).join("\n")}

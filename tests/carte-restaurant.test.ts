@@ -49,7 +49,7 @@ const carteHtml = async (spec: ThemeSpec) => {
 };
 
 describe("Carte : une saisie, la page du thème", () => {
-  it("sans carte : le thème n'est pas touché (seuls les textes obligatoires de la fiche s'ajoutent)", async () => {
+  it("sans carte : aucune section du thème n'est touchée (seuls les textes légaux suivent la fiche de l'entreprise)", async () => {
     const r = await restaurant("vide");
     const spec = currentTheme(r.pid)!.spec as ThemeSpec;
     expect(withContenus(spec, r.pid)).toEqual(avecTextesDuProjet(r.pid, spec));
@@ -61,10 +61,10 @@ describe("Carte : une saisie, la page du thème", () => {
     const plats = addCategory(r.pid, "Plats");
     const ph = await r.photo("#a85");
     const velouté = createItem(r.pid, { categoryId: entrees.id, name: "Velouté de potimarron", description: "Crème légère, graines torréfiées", price: 9, vegetarian: true, allergens: "lait, graines de courge" });
-    const tartare = createItem(r.pid, { categoryId: entrees.id, name: "Tartare de truite", price: 12.5 });
+    const tartare = createItem(r.pid, { categoryId: entrees.id, name: "Tartare de truite", price: 12.5, allergens: "poissons" });
     const daube = createItem(r.pid, { categoryId: plats.id, name: "Daube provençale", priceText: "selon arrivage", featured: true, photo: ph, allergens: "céleri" });
     const brouillon = createItem(r.pid, { categoryId: plats.id, name: "Plat en préparation", price: 20 });
-    const archive = createItem(r.pid, { categoryId: plats.id, name: "Ancien plat", price: 18 });
+    const archive = createItem(r.pid, { categoryId: plats.id, name: "Ancien plat", price: 18, allergens: "Aucun des 14" });
     for (const i of [velouté, tartare, daube, archive]) setItemStatus(r.pid, i.id, "published");
     setItemStatus(r.pid, archive.id, "archived");
     updateItem(r.pid, tartare.id, { available: false });
