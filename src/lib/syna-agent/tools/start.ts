@@ -209,7 +209,7 @@ const noteTool: AgentTool<z.infer<typeof noteArgs>> = {
     }
     if (refused.length) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${x.sujet} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Note seulement ce qu'il a dit, avec ses mots.`, "The client did not say this.") };
     const f = addNotes(ctx.conversationId, a.notes.map((n) => ({ ...n, value: withoutIds(n.value) })));
-    return { ok: true, summary: L(`Noté dans sa fiche : ${a.notes.map((n) => n.sujet).join(", ")}.`, "Noted."), data: { notes: f.notes.length }, changes: a.notes.map((n) => ({ module: "parcours", object: `fiche · ${n.sujet}`, summary: short(n.value, 160), after: { value: n.value, genre: n.genre, portee: n.portee }, verified: true })) };
+    return { ok: true, summary: L(`Noté : ${a.notes.map((n) => n.sujet).join(", ")}.`, "Noted."), data: { notes: f.notes.length }, changes: a.notes.map((n) => ({ module: "parcours", object: `fiche · ${n.sujet}`, summary: short(n.value, 160), after: { value: n.value, genre: n.genre, portee: n.portee }, verified: true })) };
   },
 };
 
@@ -261,7 +261,7 @@ const faitTool: AgentTool<any> = {
     const reste = lignesDesFaits(j, apres).restent;
     return {
       ok: true,
-      summary: L(`Noté dans sa fiche : ${a.faits.map((x) => `${libelleDuSujet(x.sujet)}${x.produit ? ` de « ${x.produit} »` : ""}`).join(", ")}.${reste.length ? "" : " Tous les faits à montrer sont demandés."}`, "Noted."),
+      summary: L(`Noté : ${a.faits.map((x) => `${libelleDuSujet(x.sujet)}${x.produit ? ` de « ${x.produit} »` : ""}`).join(", ")}.${reste.length ? "" : " Tous les faits à montrer sont demandés."}`, "Noted."),
       data: { faitsPasEncoreDemandes: reste.map((x) => ({ sujet: x.sujet, ...(x.produits ? { pour: x.produits } : {}) })) },
       changes: a.faits.map((x) => ({ module: "parcours", object: `fiche · fait à montrer · ${libelleDuSujet(x.sujet)}${x.produit ? ` · ${x.produit}` : ""}`, summary: x.etat === "donne" ? short(x.sujet === "noms" ? (x.noms ?? []).join(" ; ") : x.valeur ?? "", 160) : x.etat === "ne_sait_pas" ? "il ne sait pas" : "à ne pas montrer", after: publicFact(x), verified: true })),
     };

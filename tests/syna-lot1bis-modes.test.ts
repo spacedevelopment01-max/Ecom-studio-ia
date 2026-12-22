@@ -81,12 +81,12 @@ describe("garanties du code", () => {
   it("une seule conversation, jamais recréée : un seul fil de SINA, hors de toute branche de mode", () => {
     expect(shell.match(/<SynaThread /g)?.length).toBe(1);
     expect(shell).not.toMatch(/ConversationPanel|conversation-panel/);
-    // La commande rapide n'est pas montrée en Plein cadre (elle a sa barre) ni quand SINA est en grand (création).
-    expect(shell).toContain('<div className="ss-panel-cmd" hidden={plein || focus}>');
+    // Une seule zone où écrire : la conversation comprend elle-même les commandes d'affichage (22 décembre 2026).
+    expect(shell).not.toContain("ss-panel-cmd");
   });
-  it("raccourci Ctrl / ⌘ + Maj + M ; texte et confirmation de commande partagés entre les deux places de la barre", () => {
+  it("raccourci Ctrl / ⌘ + Maj + M ; le texte et la confirmation de la barre sont gardés par la coquille", () => {
     expect(shell).toMatch(/\(e\.ctrlKey \|\| e\.metaKey\) && e\.shiftKey && !e\.altKey && e\.key\.toLowerCase\(\) === "m"/);
-    expect(shell.match(/value=\{cmdValue\} onValue=\{setCmdValue\} feedback=\{cmdFeedback\} onFeedback=\{setCmdFeedback\}/g)?.length).toBe(2);
+    expect(shell.match(/value=\{cmdValue\} onValue=\{setCmdValue\} feedback=\{cmdFeedback\} onFeedback=\{setCmdFeedback\}/g)?.length).toBe(1);
   });
   it("les commandes d'affichage ne passent jamais par une route d'IA", () => {
     const cmd = read("src/components/studio/syna-command.tsx");

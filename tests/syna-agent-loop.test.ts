@@ -170,12 +170,14 @@ describe("SINA agent — un fil, des outils natifs, des changements vérifiés",
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE type='syna.agent' AND status IN ('queued','running') AND payload LIKE ?", `%${r.id}%`)!.n).toBe(0);
   });
 
-  it("le budget des réponses de SINA atteint ne s'« approuve » pas comme une action (il se relève par le réglage)", async () => {
+  it("budget des réponses atteint, avec l'ancien cerveau : il se relève par le réglage, pas comme une action", async () => {
     const s = await shop("relevement");
-    const { run: dbRun } = await import("@/lib/db");
+    const { run: dbRun } = await import("@/lib/db"), { setSetting } = await import("@/lib/settings");
+    setSetting("sina.cerveau", JSON.stringify({ mode: "formulaire" }));
     const r = submitMessage(s.user, s.cid, { requestId: "raise-1", text: "Bonjour" });
     dbRun("UPDATE syna_runs SET status='waiting_confirmation', pending_json=? WHERE id=?", JSON.stringify({ id: "pb", tool: "budget.raise", args: {}, reason: "budget", preview: "", createdAt: Date.now() }), r.id);
-    expect(() => decidePending(s.user, s.cid, { pendingId: "pb", approve: true })).toThrow(/Augmente le budget/);
+    try { expect(() => decidePending(s.user, s.cid, { pendingId: "pb", approve: true })).toThrow(/Augmente le budget/); }
+    finally { dbRun("DELETE FROM settings WHERE key='sina.cerveau'"); }
   });
 
   it("reprise après coupure : une écriture acquise n'est jamais rejouée", async () => {

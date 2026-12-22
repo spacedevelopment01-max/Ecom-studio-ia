@@ -60,7 +60,9 @@ function useDialogFocus(open: boolean, box: RefObject<HTMLElement | null>, close
   useEffect(() => {
     if (!open) return;
     returnTo.current = document.activeElement as HTMLElement | null;
-    const target = initial?.() ?? box.current?.querySelector<HTMLElement>("button:not(:disabled),a[href],textarea:not(:disabled),input:not(:disabled)");
+    // À côté du travail (rien n'est recouvert), le focus n'est donné qu'à l'endroit demandé : jamais un bouton au hasard,
+    // qui s'affichait entouré à chaque arrivée sur une page.
+    const target = initial?.() ?? (modal ? box.current?.querySelector<HTMLElement>("button:not(:disabled),a[href],textarea:not(:disabled),input:not(:disabled)") : null);
     target?.focus();
     const previous = document.body.style.overflow;
     if (modal) document.body.style.overflow = "hidden";
@@ -532,9 +534,6 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
                   )}
                   {!focusWide && <button type="button" className="ss-icon-btn" onClick={close} aria-label={t("Replier SINA", "Collapse SINA")} title={t("Replier (Échap)", "Collapse (Esc)")}><X className="size-4" /></button>}
                 </div>
-                <div className="ss-panel-cmd" hidden={plein || focus}>
-                  <SynaCommandBar variant="inline" agentUi={agentUi} onOpenSyna={openSyna} value={cmdValue} onValue={setCmdValue} feedback={cmdFeedback} onFeedback={setCmdFeedback} />
-                </div>
                 <div className="ss-panel-b"><SynaThread key={projectId} projectId={projectId} compact={!focusWide} /></div>
               </aside>
             )}
@@ -552,7 +551,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
                 {TABS.some((x) => x.id !== navSpace(tab) && badge(x.id) !== null) && <span className="ss-dot ss-zone-dot" aria-hidden />}
               </button>
             )}
-            <SynaCommandBar variant="bar" agentUi={agentUi} onOpenSyna={openSyna} value={cmdValue} onValue={setCmdValue} feedback={cmdFeedback} onFeedback={setCmdFeedback} working={running.length > 0} workingText={runningText} expanded={agentUi ? open : undefined} />
+            <SynaCommandBar projectId={projectId} agentUi={agentUi} onOpenSyna={openSyna} value={cmdValue} onValue={setCmdValue} feedback={cmdFeedback} onFeedback={setCmdFeedback} working={running.length > 0} workingText={runningText} expanded={agentUi ? open : undefined} />
             {!wide && (
               <button type="button" className="ss-zone-btn" aria-expanded={sheet === "suivi"} aria-haspopup="dialog" aria-controls="ss-suivi" onClick={() => { setOpen(false); setSheet(sheet === "suivi" ? null : "suivi"); }} aria-label={t("Suivi des tâches", "Task tracking")}>
                 <ListChecks className="size-5" aria-hidden />

@@ -208,10 +208,6 @@
 .syna-ui .ss-cmd-undo:hover { border-color: var(--sy-accent); color: var(--sy-accent); }
 @media (pointer: coarse) { .syna-ui .ss-cmd-undo { min-height: 40px; } }
 /* Encre : en tête de la colonne SYNA */
-.syna-ui .ss-panel-cmd { padding: 12px 14px 10px; border-bottom: 1px solid var(--sy-rule); }
-.syna-ui .ss-panel-cmd .ss-cmd-form { min-height: 42px; }
-.syna-ui .ss-panel-cmd .ss-cmd-input { height: 34px; font-size: max(16px, 14px); }
-.syna-ui .ss-panel-cmd .ss-cmd-go { width: 34px; height: 34px; }
 .syna-ui .ss-panel.is-docked, .syna-ui .ss-panel.is-overlay { grid-template-rows: auto auto minmax(0, 1fr); }
 
 /* ——— Plein cadre ——— */

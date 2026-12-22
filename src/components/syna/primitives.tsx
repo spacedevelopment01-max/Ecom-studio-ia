@@ -332,7 +332,9 @@ export function SynaTrigger({ variant, expanded, status = "idle", statusText, co
   const name = `${expanded ? t("closeSyna") : t("openSyna")}${spoken ? ` — ${spoken}` : ""}`;
   return (
     <button {...common} aria-label={name}>
-      <span className="sy-wordmark" aria-hidden="true">Sina</span>
+      {variant === "tab"
+        ? <><svg viewBox="0 0 24 24" className="sy-tab-star" aria-hidden="true"><path fill="currentColor" d="M12 1.8c.7 5.600 3.900 9 9.900 10.200-6 1.200-9.200 4.600-9.900 10.200-.7-5.600-3.900-9-9.900-10.200 6-1.200 9.200-4.600 9.900-10.200Z" /></svg><span className="sy-tab-name" aria-hidden="true">Sina</span></>
+        : <span className="sy-wordmark" aria-hidden="true">Sina</span>}
       {variant === "rail" && shortcut ? <span className="sy-trigger-hint" aria-hidden="true">{shortcut}</span> : null}
       {dot ? <span className="sy-dot" data-tone={status === "error" ? "bad" : undefined} aria-hidden="true" /> : null}
     </button>

@@ -25,7 +25,8 @@ describe("migration de la base : ouverture concurrente", () => {
       ),
     );
     for (const r of runs) expect(r.out).not.toMatch(/duplicate column/);
-    expect(runs.filter((r) => r.code === 0).length).toBe(8);
+    // En cas d'échec, l'essai dit pourquoi le processus s'est arrêté.
+    expect(runs.filter((r) => r.code !== 0).map((r) => r.out.slice(-600))).toEqual([]);
     fs.rmSync(dir, { recursive: true, force: true });
   }, 120_000);
 });

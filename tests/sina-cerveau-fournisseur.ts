@@ -81,12 +81,15 @@ export function fournisseur(script: Script) {
     // Un fil prolongé ne change jamais ce qui est déjà parti ; sinon c'est un fil neuf, qui n'a rien de l'ancien.
     const avant = appels.at(-1);
     if (avant && !prolonge(avant, a)) expect(sansMemoire(a.messages[0]) === sansMemoire(avant.messages[0]) && sansMemoire([avant.system, avant.tools]) === sansMemoire([a.system, a.tools]), "un fil déjà envoyé a été réécrit").toBe(false);
-    appels.push(structuredClone(a));
+    const { enDirect, ...envoye } = a;
+    appels.push(structuredClone(envoye) as AppelNatif);
     const x = script[appels.length - 1];
     if (x === undefined) throw new Error(`appel ${appels.length} imprévu ; dernier tour : ${JSON.stringify(a.messages.at(-1)).slice(0, 700)}`);
     const r = typeof x === "function" ? x(a, appels.length) : x;
     if (r instanceof Error) throw r;
     const blocs = Array.isArray(r) ? r : r.blocs;
+    // Comme le vrai fournisseur : le texte arrive morceau par morceau, avant la réponse entière.
+    for (const b of blocs) if (b.type === "text" && enDirect) { const t = String((b as { text: string }).text); for (const part of [0.3, 0.7, 1]) enDirect(t.slice(0, Math.ceil(t.length * part))); }
     return { content: blocs as never, stop: Array.isArray(r) ? (blocs.some((b) => b.type === "tool_use") ? "tool_use" : "end_turn") : r.stop ?? "end_turn", model: a.model };
   };
   return { penser, appels, /** Tout le texte lu par SINA dans ce fil, appel `n` (le dernier par défaut). */ lu: (n = -1) => JSON.stringify(appels.at(n)?.messages ?? []), /** Le dernier tour seulement. */ dernier: (n = -1) => JSON.stringify(appels.at(n)?.messages.at(-1) ?? null) };

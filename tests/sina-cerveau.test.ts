@@ -168,7 +168,7 @@ describe("SINA — le nouveau cerveau", async () => {
     expect(res[0].is_error).toBe(true);
     expect(res[0].content).toMatch(/Arguments invalides/);
     // Une note ratée n'empêche pas la suivante : elles ne dépendent pas l'une de l'autre.
-    expect(res[1].content).toMatch(/^Fait : Noté dans sa fiche : livraison/);
+    expect(res[1].content).toMatch(/^Fait : Noté : livraison/);
     expect(threadView(user, cid).messages.filter((m: any) => m.role === "tool" && !m.content.internal && !m.content.ok)).toHaveLength(0);
   });
 

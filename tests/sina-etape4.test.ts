@@ -11,6 +11,8 @@ process.env.STUDIO_SYNA_AGENT = "1";
 
 describe("SINA — étape des angles : trois stratèges, un juge, trois angles", async () => {
   const { one } = await import("@/lib/db");
+  // L'ancienne chaîne, gardée comme secours tant que la nouvelle (sina.angles.v2, allumée d'office) n'a pas passé l'essai réel.
+  (await import("@/lib/settings")).setJsonSetting("sina.angles.v2", false);
   const { runWithLang } = await import("@/lib/i18n-server");
   const { claimNext, completeJob, JobContext } = await import("@/lib/jobs");
   const { activeStrategy } = await import("@/lib/marketing-strategy");

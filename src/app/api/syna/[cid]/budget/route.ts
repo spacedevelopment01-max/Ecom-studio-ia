@@ -12,6 +12,6 @@ export const POST = handle(async (req: Request, ctx: Ctx<{ cid: string }>) => {
   const { pct } = await body(req, z.object({ pct: z.number().min(0).max(100) }).strict());
   const c = one<{ user_id: string; project_id: string | null }>("SELECT user_id,project_id FROM agent_conversations WHERE id=?", cid);
   if (!c || c.user_id !== user.id) throw new HttpError(404, "Conversation introuvable.");
-  authorizeBudgetPct(user.id, c.project_id, cid, pct);
+  authorizeBudgetPct(user.id, c.project_id, cid, pct, true);
   return ok(threadView(user, cid));
 });

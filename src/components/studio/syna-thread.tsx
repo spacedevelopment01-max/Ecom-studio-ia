@@ -21,6 +21,9 @@ import { MissionCard, InitiativeCard } from "./sina-mission";
 import { StudioReview } from "./sina-review";
 import { AngleCards, type Angles } from "./angle-cards";
 import { useOptionalProject } from "./project-context";
+import { EtoileDeSina, SinaAccueil, SinaEnDirect, SinaEtapes, SinaSaisie } from "./sina-conversation";
+import { RichText } from "./sina-texte";
+import { useCommandeDAffichage, type SynaCommandFeedback } from "./syna-command";
 import { useAgentPanel } from "./agent-ui-context";
 import { stepLabel } from "./journey-labels";
 import { PHRASE_PLANCHE_INCOMPLETE, plancheDuBouton } from "@/lib/syna-agent/choix-planche";
@@ -34,6 +37,10 @@ type View = {
   initiative?: Initiative;
   conversationId: string; projectId: string | null; messages: Msg[];
   run: { id: string; status: string; step: number; pending: any; error: string | null; fait?: string } | null;
+  /** Le nouveau cerveau conduit la conversation : l'écran est une vraie conversation (sina-conversation.tsx). */
+  natif?: boolean;
+  /** Le numéro de la dernière ligne du fil : le pouls dit s'il y en a une nouvelle. */
+  ligne?: number;
   /** Une création tourne en arrière-plan : le fil se relit, mais le client peut continuer à écrire. */
   background?: boolean;
   budget: { authorizedPct: number | null; spentPct: number | null; repliesPct: number | null; creationsPct: number | null; remainingPct: number | null };
@@ -580,31 +587,6 @@ function JourneyBar({ journey, compact }: { journey: NonNullable<View["journey"]
     </div>
   );
 }
-/**
- * Texte de SINA : paragraphes, listes à puces (« - … ») et gras (**…**) rendus proprement, sans jamais interpréter de
- * HTML (aucun risque d'injection : seuls du texte et des balises <strong>, <ul>, <li>, <p> sont produits).
- */
-function inline(s: string, key: string) {
-  return s.split(/(\*\*[^*]+\*\*)/g).map((part, i) => /^\*\*[^*]+\*\*$/.test(part) ? <strong key={`${key}-${i}`}>{part.slice(2, -2)}</strong> : <span key={`${key}-${i}`}>{part}</span>);
-}
-export function RichText({ text }: { text: string }) {
-  const blocks: React.ReactNode[] = [];
-  let list: string[] = [], para: string[] = [];
-  const flushList = () => { if (list.length) { const items = list, k = blocks.length; blocks.push(<ul key={`ul${k}`} className="mt-1 list-disc space-y-0.5 pl-5">{items.map((x, i) => <li key={i}>{inline(x, `li${k}-${i}`)}</li>)}</ul>); list = []; } };
-  // Lignes consécutives = un paragraphe (retours à la ligne gardés) ; une ligne vide sépare les paragraphes.
-  const flushPara = () => { if (para.length) { const lines = para, k = blocks.length; blocks.push(<p key={`p${k}`} className="[&:not(:first-child)]:mt-2">{lines.map((l, i) => <span key={i}>{i > 0 && <br />}{inline(l, `p${k}-${i}`)}</span>)}</p>); para = []; } };
-  for (const raw of String(text ?? "").split("\n")) {
-    const line = raw.trimEnd();
-    const bullet = /^\s*[-•*]\s+(.*)$/.exec(line);
-    if (bullet) { flushPara(); list.push(bullet[1]); continue; }
-    flushList();
-    if (!line.trim()) { flushPara(); continue; }
-    para.push(line);
-  }
-  flushPara(); flushList();
-  return <div data-syna-text>{blocks}</div>;
-}
-
 const ACCEPT = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.txt,.md,.csv";
 
 export function SynaThread({ projectId, compact = false, subscriptionKey }: { projectId: string | null; compact?: boolean; subscriptionKey?: string }) {
@@ -618,7 +600,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [budgetEdit, setBudgetEdit] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null), fileInput = useRef<HTMLInputElement>(null), lastRun = useRef<string>("");
 
-  const { open, suggestion, offer } = useAgentPanel();
+  const { open, suggestion, offer, demande, demander } = useAgentPanel();
+  // « Grand écran », « mode sombre » : compris ici même, sans appeler personne, et annulable.
+  const commande = useCommandeDAffichage(), [affichage, setAffichage] = useState<SynaCommandFeedback>(null);
   const proposed = open && suggestion?.projectId === projectId ? suggestion : null;
   const composer = useRef<HTMLDivElement>(null);
   const ready = !!v;
@@ -674,10 +658,35 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       return;
     }
     lastRun.current = v.run!.id;
-    const h = setTimeout(() => api<View>(`/api/syna/${v.conversationId}`).then(setV).catch(() => undefined), 1800);
+    // La nouvelle conversation suit SINA de près par son pouls (plus bas) ; ici, une relecture de secours seulement.
+    const h = setTimeout(() => api<View>(`/api/syna/${v.conversationId}`).then(setV).catch(() => undefined), v.natif && working ? 15_000 : 1800);
     return () => clearTimeout(h);
   }, [v, working, background, project, router, projectId]);
+  // Le pouls : ce qu'elle fait et ce qu'elle écrit, plusieurs fois par seconde ; le fil se relit dès qu'il a une ligne de plus.
+  const [direct, setDirect] = useState<{ fait?: string; ecrit?: string } | null>(null);
+  const suivre = !!v?.natif && working ? v.conversationId : null, vue = useRef<{ ligne: number; status?: string; run?: string }>({ ligne: 0 });
+  useEffect(() => { vue.current = { ligne: v?.ligne ?? 0, status: v?.run?.status, run: v?.run?.id }; }, [v?.ligne, v?.run?.status, v?.run?.id]);
+  useEffect(() => {
+    if (!suivre) { setDirect(null); return; }
+    let fini = false, h: ReturnType<typeof setTimeout> | undefined;
+    const battre = async () => {
+      try {
+        const p = await api<{ run: string | null; status: string | null; ligne: number; fait?: string; ecrit?: string }>(`/api/syna/${suivre}/direct`);
+        if (fini) return;
+        if (p.ligne !== vue.current.ligne || p.status !== vue.current.status || p.run !== vue.current.run) { const frais = await api<View>(`/api/syna/${suivre}`); if (fini) return; setV(frais); }
+        setDirect({ fait: p.fait, ecrit: p.ecrit });
+      } catch { /* la relecture de secours prend le relais */ }
+      if (!fini) h = setTimeout(battre, 450);
+    };
+    battre();
+    return () => { fini = true; clearTimeout(h); };
+  }, [suivre]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [v?.messages.length]);
+  // Pendant qu'elle écrit, l'écran descend avec elle, sauf s'il est remonté lire plus haut.
+  useEffect(() => {
+    const cadre = end.current?.closest<HTMLElement>("[data-sina-fil]");
+    if (direct?.ecrit && cadre && cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 160) end.current?.scrollIntoView({ block: "end" });
+  }, [direct?.ecrit]);
 
   async function parcoursAction(body: ParcoursDecision) {
     if (!v || !projectId || projectId!==v.projectId || discussion || busy || working || background || v.run?.pending) return;
@@ -705,6 +714,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   async function send(message?: string) {
     const body = (message ?? text).trim();
     if (!v || !body || busy) return;
+    const fait = files.length ? null : commande(body);
+    if (fait) { setAffichage(fait); if (!message) setText(""); return; }
+    setAffichage(null);
     setBusy(true); setError("");
     try {
       const startMission = !message && delegate && !discussion && !background && !v.run?.pending && !v.mission?.resumable;
@@ -714,6 +726,14 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       setV(next); setDelegate(false); if (!message) { setIdea(undefined); setText(""); setFiles([]); if (proposed) offer(null); }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
+  // Une demande validée dans la barre « Demande à SINA… » : elle part dès que le fil est prêt ; si SINA travaille, elle attend
+  // dans la zone de saisie, visible, plutôt que de se perdre.
+  useEffect(() => {
+    if (!demande || demande.projectId !== projectId || !v || busy) return;
+    demander(null);
+    if (v.natif && !working) send(demande.text); else setText((x) => [x, demande.text].filter(Boolean).join("\n\n"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demande, projectId, !!v, busy, working]);
   async function attach(list: FileList | null) {
     if (!v || !list?.length) return;
     setBusy(true); setError("");
@@ -765,8 +785,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const resumeOn = !discussion && v.mission?.resumable ? v.messages.findLast(m => m.role==="assistant" && m.runId===v.mission?.id)?.id : null;
 
   return (
-    <div className={cx("flex h-full min-h-0 flex-col", compact ? "text-sm" : "")} data-syna-thread data-syna-size={compact ? "compact" : "large"}>
-      <div className={cx("flex items-center justify-between gap-2 border-b border-line py-2 text-xs text-muted", compact ? "px-3" : "px-5 sm:px-7")}>
+    <div className={cx("flex h-full min-h-0 flex-col", compact ? "text-sm" : "")} data-syna-thread data-syna-size={compact ? "compact" : "large"} data-sina-natif={v.natif ? "" : undefined}
+      onDragOver={v.natif ? (e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); } : undefined} onDrop={v.natif ? (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); attach(e.dataTransfer.files); } } : undefined}>
+      {!v.natif && <div className={cx("flex items-center justify-between gap-2 border-b border-line py-2 text-xs text-muted", compact ? "px-3" : "px-5 sm:px-7")}>
         {budgetEdit == null
           ? <button type="button" aria-label={t("Modifier le budget des réponses", "Edit reply budget") + " · " + fmt(v.budget.authorizedPct)} className="underline-offset-2 hover:underline" onClick={() => setBudgetEdit(String(v.budget.authorizedPct ?? 10))} data-syna-budget>
               <span className="block text-left">{t("Réponses", "Replies")} · {fmt(v.budget.repliesPct)} / {fmt(v.budget.authorizedPct)} {t("autorisés", "authorised")}</span>
@@ -774,11 +795,12 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
             </button>
           : <span className="flex items-center gap-1">{t("Budget autorisé (%)", "Authorised budget (%)")}<input className="w-14 rounded border border-line bg-card px-1" value={budgetEdit} onChange={(e) => setBudgetEdit(e.target.value)} inputMode="decimal" aria-label={t("Budget autorisé en pourcentage", "Authorised budget in percent")} /><Button size="sm" variant="secondary" onClick={saveBudget}>OK</Button></span>}
         {(working || background) && <Button size="sm" variant="ghost" onClick={stop}>{t("Arrêter", "Stop")}</Button>}
-      </div>
-      {v.journey && <JourneyBar journey={v.journey} compact={compact} />}
+      </div>}
+      {v.journey && (v.natif ? <SinaEtapes journey={v.journey} /> : <JourneyBar journey={v.journey} compact={compact} />)}
 
-      <div className={cx("min-h-0 flex-1 overflow-y-auto", compact ? "px-3 py-3" : "px-5 py-6 sm:px-7")} aria-live="polite"><div className={cx(compact ? "space-y-3" : "mx-auto max-w-3xl space-y-4")}>
-        {!items.length && <p className="text-muted">{t("Décris ton objectif, joins une photo, une vidéo ou un document : SINA choisit les outils du Studio, les enchaîne et te montre ce qui a changé.", "Describe your goal or attach a photo, video or document.")}</p>}
+      <div className={cx("min-h-0 flex-1 overflow-y-auto", compact ? "px-3 py-3" : "px-5 py-6 sm:px-7", v.natif && compact && "px-4")} aria-live="polite" data-sina-fil><div className={cx(v.natif ? (compact ? "space-y-5" : "mx-auto max-w-2xl space-y-7") : compact ? "space-y-3" : "mx-auto max-w-3xl space-y-4")}>
+        {!items.length && v.natif && <SinaAccueil projet={!!projectId && !v.journey?.steps.some((s) => s.n === 1 && s.status !== "done" && s.status !== "skipped")} compact={compact} disabled={busy || working} onSend={(m) => send(m)} />}
+        {!items.length && !v.natif && <p className="text-muted">{t("Décris ton objectif, joins une photo, une vidéo ou un document : SINA choisit les outils du Studio, les enchaîne et te montre ce qui a changé.", "Describe your goal or attach a photo, video or document.")}</p>}
         {items.map((it) => it.kind === "user"
           ? <div key={it.m.id} className={cx("w-fit max-w-[85%] rounded-2xl bg-ink text-paper", compact ? "ml-auto px-3 py-2" : "ml-auto px-4 py-2.5")} data-syna-user>
               {it.m.content.discussion && <span className="block text-xs font-medium opacity-80">{t("Discussion seule", "Discussion only")}</span>}
@@ -786,10 +808,10 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               {!!it.m.content.attachments?.length && <p className="mt-1 text-xs opacity-80">📎 {it.m.content.attachments.map((aid: string) => v.attachments.find((a) => a.id === aid)?.name ?? aid).join(", ")}</p>}
             </div>
           : it.kind === "assistant"
-          ? <div key={it.m.id} className={cx("space-y-2", compact ? "mr-4" : "mr-[8%]")} data-syna-assistant>
-              {!!it.m.content.message && <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>}
-              {it.m.content.question && <div className={cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
-                {!!it.m.content.question.text && <p className={cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
+          ? <div key={it.m.id} className={cx("space-y-2", v.natif ? "" : compact ? "mr-4" : "mr-[8%]")} data-syna-assistant>
+              {!!it.m.content.message && (v.natif ? <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={it.m.content.message} /></div> : <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>)}
+              {it.m.content.question && <div className={v.natif ? "pt-0.5" : cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
+                {!!it.m.content.question.text && <p className={v.natif ? cx("font-semibold leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
                 {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
               </div>}
               {/* SINA prend les devants : le message posé par le Studio quand des planches sont incomplètes. */}
@@ -797,7 +819,8 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
                 <Button size="sm" className={CHOIX_ENTIER} disabled={busy || working} onClick={() => devants(it.m.content.devants.empreinte, true)}>{it.m.content.devants.pronom === "les" || !it.m.content.devants.pronom ? t("Oui, finis-les", "Yes, finish them") : t(`Oui, finis-${it.m.content.devants.pronom}`, "Yes, finish it")}</Button>
                 <Button size="sm" variant="secondary" className={CHOIX_ENTIER} disabled={busy || working} onClick={() => devants(it.m.content.devants.empreinte, false)}>{t("Plus tard", "Later")}</Button>
               </div>}
-              {it.tools.map((tm) => <div key={tm.id}>
+              {v.natif && <SesNotes outils={it.tools} />}
+              {it.tools.map((tm) => v.natif && estUneNote(tm) ? null : <div key={tm.id}>
                 <ToolResult m={tm} projectId={v.projectId} onChoose={(n) => send(t(`Je choisis le thème sur mesure ${n}.`, `I choose custom theme ${n}.`))} busy={busy || working} />
                 {tm.id === lastActivity && v.journey?.activity && <ActivityCard a={v.journey.activity} busy={busy || working} onValidate={() => send(t("Je valide mon activité.", "I validate my business."))} />}
                 {tm.id === lastPosts && v.journey?.posts && <PostsPlanCard plan={v.journey.posts} />}
@@ -818,7 +841,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
                 {tm.id === lastIdentity && v.journey?.brandKit && (v.journey.identities as { final?: { finished?: boolean } } | null | undefined)?.final?.finished && <BrandKitCard kit={v.journey.brandKit} darkBg={v.journey.identities?.final?.palette.dark ?? "#16161A"} busy={busy || working} onValidate={() => send(t("Je valide ma marque.", "I validate my brand."))} />}
               </div>)}
             </div>
-          : <EventLine key={it.m.id} m={it.m} />)}
+          : v.natif && it.m.content.kind === "waiting_jobs" ? null : <EventLine key={it.m.id} m={it.m} />)}
         {projectId && projectId===v.projectId && v.parcours && !discussion && !pending && <SinaParcours projectId={projectId} view={v.parcours} disabled={busy||working||background} onDecision={parcoursAction} />}
         {v.mission && !(projectId && v.run?.status==="failed" && !v.mission.steps.length) && <MissionCard mission={v.mission} />}
         {v.initiative && !pending && !discussion && <InitiativeCard card={v.initiative} busy={busy||working} onDecide={missionAction} onPrompt={(prompt)=>{
@@ -827,16 +850,20 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           composer.current?.querySelector("textarea")?.focus();
         }} />}
         {pending && <div className="rounded-xl border border-amber-400 bg-amber-50 px-3 py-2 text-ink dark:bg-amber-950/30" data-syna-confirmation>
-          <p className="font-medium">{pending.reason === "cost" ? t("Avant de lancer cette création", "Before starting this creation") : pending.reason === "budget" ? t("Budget des réponses de SINA atteint", "SINA's reply budget is used up") : t("Action à confirmer", "Action to confirm")}</p>
+          <p className="font-medium">{pending.reason === "cost" ? t("Avant de lancer cette création", "Before starting this creation") : pending.reason === "budget" ? (v.natif ? t("On continue ?", "Shall we carry on?") : t("Budget des réponses de SINA atteint", "SINA's reply budget is used up")) : t("Action à confirmer", "Action to confirm")}</p>
           {pending.items?.length ? <StudioReview items={pending.items} undo={pending.tool === "studio.undo"} /> :
             <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{pending.preview}</p>}
           {pending.reason === "cost" && <p className="mt-1 text-xs opacity-80">{t("Ça se prend sur ton budget d'IA du mois : tu ne paies rien de plus.", "It uses this month's AI budget: nothing more to pay.")}</p>}
-          {pending.tool === "budget.raise"
+          {pending.tool === "budget.raise" && v.natif
+            ? <div className="mt-2 flex flex-wrap gap-2" data-sina-continuer><Button size="sm" className={CHOIX_ENTIER} onClick={() => decide(pending.id, true)} disabled={busy}>{t("Oui, continue", "Yes, carry on")}</Button><Button size="sm" variant="secondary" className={CHOIX_ENTIER} onClick={() => decide(pending.id, false)} disabled={busy}>{t("Non, garde-le pour mes créations", "No, keep it for my creations")}</Button></div>
+            : pending.tool === "budget.raise"
             ? <p className="mt-2 text-xs">{t("Augmente le budget autorisé ci-dessus, puis demande à SINA de continuer.", "Raise the budget above, then ask SINA to continue.")}</p>
             : <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{pending.tool === "studio.apply" ? (pending.items?.length===1?t("Appliquer", "Apply"):t("Appliquer ensemble", "Apply together")) : pending.tool === "studio.undo" ? t("Restaurer la sélection", "Restore selection") : t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}
         </div>}
-        {background && <p className="text-xs text-muted" data-syna-background>{v.mission?t("SINA reprendra après la création. Une nouvelle demande interrompra la suite du plan.","SINA will resume after creation. A new request will pause the remaining work."):t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
-        {working && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : v.run?.fait ?? t("SINA travaille…", "SINA is working…")}</p>}
+        {background && v.natif && <div className="flex items-center justify-between gap-3 rounded-2xl bg-paper-2 px-3.5 py-2.5 text-sm" data-syna-background><span className="flex items-center gap-2"><EtoileDeSina vive />{t("Ta création se prépare. On peut continuer à parler : je te la montre dès qu'elle est prête.", "Your creation is on its way. We can keep talking: I will show it as soon as it is ready.")}</span><button type="button" className="shrink-0 text-xs text-muted underline underline-offset-2 hover:text-ink" onClick={stop}>{t("Arrêter", "Stop")}</button></div>}
+        {background && !v.natif && <p className="text-xs text-muted" data-syna-background>{v.mission?t("SINA reprendra après la création. Une nouvelle demande interrompra la suite du plan.","SINA will resume after creation. A new request will pause the remaining work."):t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
+        {working && v.natif && <SinaEnDirect fait={direct?.fait ?? v.run?.fait} ecrit={direct?.ecrit} rendre={(x) => <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={x} /></div>} />}
+        {working && !v.natif && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : v.run?.fait ?? t("SINA travaille…", "SINA is working…")}</p>}
         {v.run?.status === "failed" && !(projectId && v.messages.some(m=>m.role==="event" && m.content?.kind==="error" && m.runId===v.run?.id)) && <p className="text-xs text-red-600">{t("Je n'ai pas pu aller au bout : ", "I couldn't finish: ")}{v.run.error}</p>}
         <div ref={end} />
       </div></div>
@@ -858,6 +885,13 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
             <button type="button" className="underline" onClick={() => offer(null)}>{t("Ignorer","Dismiss")}</button>
           </div>
         </div>}
+        {affichage && <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted" role="status" data-sina-affichage>
+          <span>{affichage.text}</span>
+          {affichage.undo && <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => { affichage.undo!(); setAffichage(null); }}>{t("Annuler", "Undo")}</button>}
+          {affichage.options?.map((o) => <button key={o.command} type="button" className="rounded-full border border-line bg-card px-3 py-1 text-ink transition hover:border-ink" onClick={() => setAffichage(commande(o.command))}>{o.label}</button>)}
+        </div>}
+        {v.natif && <SinaSaisie value={text} onChange={setText} onSend={() => (v.mission?.resumable && text.trim() ? missionAction("resume") : send())} onStop={stop} onFiles={attach} onRemove={(id) => setFiles((x) => x.filter((y) => y.id !== id))} files={files} busy={busy} working={working} compact={compact} />}
+        {!v.natif && <>
         {!!files.length && <div className="mb-2 flex flex-wrap gap-1">{files.map((f) => <span key={f.id} className="rounded-full border border-line px-2 py-0.5 text-xs">{f.kind === "video" ? "🎬" : f.kind === "image" ? "🖼" : "📄"} {f.name} <button type="button" aria-label={t("Retirer", "Remove")} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>×</button></span>)}</div>}
         <label className="mb-2 flex cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1 accent-blue-600" checked={discussion} disabled={busy || !!files.length} onChange={(e) => {setDiscussion(e.target.checked);setDelegate(false);}} />
@@ -884,6 +918,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           <Button size="sm" variant="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>📎 {t("Photo, vidéo, document", "Photo, video, document")}</Button>
           <Button size="sm" onClick={() => send()} disabled={busy || working || !text.trim()}>{v.mission?.resumable&&!discussion?t("Nouvelle demande","New request"):t("Envoyer", "Send")}</Button>
         </div>
+        </>}
         {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
       </div></div>
     </div>
@@ -922,6 +957,14 @@ function groupThread(ms: Msg[]): Item[] {
     out.push({ kind: m.role === "user" ? "user" : "event", m });
   }
   return out;
+}
+
+/** Ce qu'elle note de lui : une seule ligne par réponse, sans vocabulaire interne (le détail est sur son tableau de bord). */
+const NOTES = /^(start\.(answer|note|keep|confirm)|client\.wording|rappel\.noter)$/;
+const estUneNote = (m: Msg) => !!m.content?.ok && !m.content?.internal && NOTES.test(String(m.content?.tool ?? ""));
+function SesNotes({ outils }: { outils: Msg[] }) {
+  const notes = [...new Set(outils.filter(estUneNote).map((m) => String(m.content.summary ?? "").trim()).filter(Boolean))];
+  return notes.length ? <p className="text-xs text-muted" data-syna-noted data-syna-ok="1">✓ {notes.join(" ")}</p> : null;
 }
 
 const READ_TOOLS = /^(site\.outline|site\.versions|catalogue\.list|ads\.list|posts\.list|brand\.read|files\.list|videos\.list|bookings\.(services|list)|pilot\.state|strategy\.read|jobs\.status|attachment\.read)$/;

@@ -77,7 +77,8 @@ describe("l'atelier à l'écran, après les captures", () => {
     const shell = fs.readFileSync("src/components/studio/syna-shell.tsx", "utf8"), cmd = fs.readFileSync("src/components/studio/syna-command.tsx", "utf8");
     expect(shell).toContain('{t("SINA à côté", "SINA alongside")}</button>');
     expect(shell).toContain('{t("Grand écran", "Full screen")}</button>');
-    expect(cmd).toContain('T("Commande rapide, ex. « Grand écran »", "Quick command, e.g. “Full screen”")');
+// Une seule zone où écrire à SINA (22 décembre 2026) : plus de « commande rapide » au-dessus de la conversation.
+    expect(cmd).not.toContain("Commande rapide");
   });
 
   it("un logo se voit entier dans sa vignette", () => {

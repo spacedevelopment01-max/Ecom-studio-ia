@@ -297,10 +297,12 @@
 
 /* Variante téléphone : onglet « Syna » de la barre basse. */
 .syna-ui .sy-trigger[data-variant="tab"] {
-  position: relative; display: grid; justify-items: center; gap: 3px; min-width: 64px; min-height: 52px; padding: 7px 10px 6px;
-  border-radius: var(--sy-r); color: var(--sy-ink2); font: 500 12px/1 var(--sy-f-ui);
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 64px; min-height: 52px; padding: 6px 4px;
+  border-radius: var(--sy-r); color: var(--sy-accent); font: 500 12px/1.1 var(--sy-f-ui);
 }
-.syna-ui .sy-trigger[data-variant="tab"] .sy-wordmark { font-size: 19px; }
+.syna-ui .sy-tab-star { width: 20px; height: 20px; }
+.syna-ui .sy-trigger[data-variant="tab"][data-status="working"] .sy-tab-star { animation: sy-pulse-star 1.6s var(--sy-ease) infinite alternate; }
+@keyframes sy-pulse-star { from { opacity: 1; transform: scale(1); } to { opacity: .55; transform: scale(.82); } }
 .syna-ui .sy-trigger[data-variant="tab"][aria-expanded="true"], .syna-ui .sy-trigger[data-variant="tab"][aria-current="page"] { color: var(--sy-accent); background: var(--sy-accent-soft); }
 .syna-ui .sy-trigger[data-variant="tab"] .sy-dot { position: absolute; top: 5px; right: 5px; }
 

@@ -46,7 +46,7 @@ import type { AgentTool, ToolContext, ToolResult } from "./types";
 import { planOfProject } from "../plan-gates";
 import { routeCountFor } from "./brand-routes";
 import { authorizedBudget, addMessage, createRun, debutDuFil, FIL_MAX, filDeConversation, messagesDepuis, messagesDuClientAvant, getRun, lastMessages, pendingOf, recordChanges, runByRequest, activeRun, updateRun, type PendingAction, type SynaRun, type SynaMessage } from "./store";
-import { budgetState, draftSubscriptionKey, jobSpentMicro, replyAllowanceMicro, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
+import { budgetState, draftSubscriptionKey, jobSpentMicro, prolongerLesReponses, replyAllowanceMicro, reprendLe, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
 import { attachmentsOf, attachmentImages, describeAttachment, journeyImages } from "./attachments";
 import { inventoryModel, simpleInventory } from "./inventory-reply";
 import { noteImpact } from "./impact";
@@ -299,6 +299,17 @@ export function decidePending(user: User, cid: string, input: { pendingId: strin
   if (!r || r.user_id !== user.id || r.status !== "waiting_confirmation") throw new HttpError(409, L("Aucune action en attente d'accord.", "No action awaits your approval."));
   const p = pendingOf(r);
   if (!p || p.id !== input.pendingId) throw new HttpError(409, L("Cette proposition a changé. Relis la conversation.", "This proposal changed. Reload the conversation."));
+  // Ses réponses ont pris leur part du mois : « oui, continue » lui en laisse un peu plus et elle reprend où elle en était ;
+  // « non » garde le reste pour ses créations. Un mot suffit, sans réglage ni pourcentage à écrire.
+  if (p.tool === "budget.raise" && cerveauChoisi() === "natif") {
+    if (input.approve && !prolongerLesReponses(cid)) throw new HttpError(409, L("Tout ton budget d'IA du mois est déjà ouvert à mes réponses.", "Your whole monthly AI budget is already open to my replies."));
+    addMessage(cid, "event", { kind: input.approve ? "approved" : "declined", pendingId: p.id, tool: p.tool }, r.id);
+    if (input.approve) { updateRun(r.id, { pending_json: null }); schedule(getRun(r.id)!); return getRun(r.id)!; }
+    const le = reprendLe(cid);
+    addMessage(cid, "assistant", { message: L(`D'accord, je garde le reste pour tes créations.${le ? ` On reprend le ${new Date(le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ou avant si tu changes d'avis : écris-moi, je te repropose de continuer.` : ""} Tout ce qu'on a fait reste dans tes onglets.`, `All right, I keep the rest for your creations.${le ? ` We resume on ${new Date(le).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, or earlier if you change your mind: just write to me.` : ""} Everything we made stays in your tabs.`), actions: [], done: true, sansIa: true }, r.id);
+    updateRun(r.id, { status: "done", pending_json: null });
+    return getRun(r.id)!;
+  }
   // Budget des réponses de SINA atteint : il se relève avec le réglage du budget, pas par un accord sur une action.
   if (input.approve && !getTool(p.tool) && p.tool !== TRAVAIL_CONTINUER) throw new HttpError(409, L("Augmente le budget autorisé, puis demande à SINA de continuer.", "Raise the authorised budget, then ask SINA to continue."));
   addMessage(cid, "event", { kind: input.approve ? "approved" : "declined", pendingId: p.id, tool: p.tool }, r.id);
@@ -1022,7 +1033,10 @@ export function stopEssai(r: SynaRun) {
 
 export function askBudget(r: SynaRun) {
   try { if(!missionOf(r))reportWithoutAi(r); } catch { /* le compte rendu sans IA ne bloque jamais la carte du budget */ }
-  const p: PendingAction = { id: newId(), tool: "budget.raise", args: {}, reason: "budget", preview: L("Le budget autorisé pour SINA est atteint. Augmente-le pour qu'elle continue.", "SINA's authorised budget is used up. Raise it to continue."), createdAt: Date.now() };
+  const natif = cerveauChoisi() === "natif", le = natif ? reprendLe(r.conversation_id) : null;
+  const p: PendingAction = { id: newId(), tool: "budget.raise", args: {}, reason: "budget", createdAt: Date.now(), preview: natif
+    ? L(`Ce mois-ci, nos échanges ont pris la part de ton budget d'IA que je leur réserve. J'ai gardé le reste pour tes créations.${le ? ` Il se recharge le ${new Date(le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.` : ""} Je peux continuer dès maintenant en y prenant un dixième de plus : tu ne paies rien en plus de ton abonnement.`, `This month, our conversations have used the share of your AI budget I set aside for them. I kept the rest for your creations.${le ? ` It refills on ${new Date(le).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.` : ""} I can carry on right now by using a tenth more: you pay nothing beyond your subscription.`)
+    : L("Le budget autorisé pour SINA est atteint. Augmente-le pour qu'elle continue.", "SINA's authorised budget is used up. Raise it to continue.") };
   updateRun(r.id, { status: "waiting_confirmation", pending_json: JSON.stringify(p), step: missionOf(r)?r.step:Math.max(0, r.step - 1) });
   addMessage(r.conversation_id, "event", { kind: "confirmation", pending: p, budget: budgetState(r.user_id, r.project_id, r.conversation_id) }, r.id);
   return { runId: r.id, waiting: "budget" };
