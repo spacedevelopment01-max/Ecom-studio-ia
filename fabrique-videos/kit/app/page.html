@@ -174,7 +174,8 @@ body.tel .nav-haut a.seul-tel { display: inline-block !important }
 .texte-tel .h .btn { width: auto; flex: none }
 @media (max-width: 420px) { .liste-ch { position: fixed; left: 16px; right: 16px; width: auto; max-width: none; top: 60px } }
 .mini-tel { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; text-decoration: none; color: var(--texte) }
-.mini-tel img, .mini-tel .plaque { width: 46px; aspect-ratio: 9 / 16; border-radius: 6px; object-fit: cover }
+.mini-tel .vign { width: 46px; aspect-ratio: 9 / 16; border-radius: 6px; overflow: hidden }
+.mini-tel .vign img { width: 100%; height: 100%; object-fit: cover; display: block }
 .installer-tel { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; border-color: color-mix(in srgb, var(--cobalt) 55%, transparent) }
 .installer-tel img { width: 52px; height: 52px; border-radius: 12px }
 .installer-tel ol { margin: 6px 0 0; padding-left: 18px; color: var(--doux); font-size: 14px }
@@ -536,14 +537,24 @@ button.famille-tete[aria-expanded="true"] .chevron { transform: rotate(225deg) t
 .prepare { display: grid; place-items: center; text-align: center; gap: 12px; align-content: center; min-height: 260px; color: var(--doux) }
 .mini-clap { width: 70px; height: 54px; border-radius: 8px; background: #1b2046; overflow: hidden; margin-inline: auto; border: 1px solid rgba(255,255,255,.15) }
 .mini-clap::before { content: ""; display: block; height: 18px; background: repeating-linear-gradient(-45deg, var(--craie) 0 9px, #10142c 9px 18px); transform-origin: 5% 100%; animation: claque .9s cubic-bezier(.5, 0, .2, 1) infinite alternate }
+.reseaux-creer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 6px; align-items: start }
+.reseaux-creer .panneau { margin: 0; background: var(--nuit-2) }
+.reseaux-creer .panneau.cree { border-color: color-mix(in srgb, var(--vert) 45%, var(--trait)) }
+.reseaux-creer .ch .rangee { flex-wrap: wrap !important }
+.reseaux-creer textarea { flex: 1 1 100% !important; max-height: 168px; overflow: auto }
+.reseaux-creer ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px }
+.bloc-cle { display: grid; gap: 8px }
+.bloc-cle + .bloc-cle { border-top: 1px solid var(--trait); padding-top: 14px }
 .kit { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 10px }
 .kit span { font-size: 13.5px; color: var(--doux); background: var(--nuit-2); border-radius: 8px; padding: 7px 10px }
 
 /* ============ SALLE DE MONTAGE ============ */
 .bobine-choix { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin }
 .bobine-choix button { flex: none; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--trait); border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 13.5px; font-weight: 600; color: var(--doux); max-width: 260px }
-.bobine-choix button img, .bobine-choix button .plaque { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; padding: 0 }
-.bobine-choix button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.bobine-choix button .rond { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; flex: none }
+.bobine-choix button .rond img { width: 100%; height: 100%; object-fit: cover; display: block }
+.bobine-choix button .rond i { font-size: 13px }
+.bobine-choix button .nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .bobine-choix button[aria-pressed="true"] { color: var(--texte); border-color: var(--cobalt); background: var(--surface-2) }
 .bobine-choix button .pt { width: 8px; height: 8px; border-radius: 50%; background: var(--craie); flex: none }
 .montage { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start }
@@ -710,11 +721,27 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .emission.verrou { cursor: pointer; opacity: .66 }
 .emission .vign { width: 34px }
 .emission b { font: 600 12px/1.25 var(--f-texte); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere }
-.emission small { display: block; font: 700 9px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--pale); margin-top: 4px }
+.emission small { display: block; font: 600 11px/1.3 var(--f-texte); color: var(--pale); margin-top: 4px }
 .emission small.toi { color: var(--craie) }
 .emission small.prevue { color: var(--cobalt) }
 .emission small.ok { color: var(--vert) }
-@media (max-width: 600px) { .grille .heure { font-size: 10.5px; white-space: nowrap; padding-inline: 4px } .grille { grid-template-columns: 54px repeat(7, 124px); min-width: 922px } .emission { grid-template-columns: 1fr } .emission .vign { display: none } .emission b { -webkit-line-clamp: 4 } .creneau { min-height: 104px } }
+@media (max-width: 720px) {
+	/* le téléphone : les mêmes cases, rangées jour par jour, de haut en bas (avant : un tableau coupé à droite, à faire glisser) */
+	.grille { display: flex; flex-direction: column; min-width: 0 }
+	.grille .coin, .grille .heure { display: none }
+	.grille .jour { order: var(--rang); display: flex; align-items: baseline; gap: 8px; border-left: 0; border-top: 1px solid var(--trait); padding: 10px 14px }
+	.grille .creneau { order: var(--rang); display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 6px 8px; border-left: 0; border-bottom: 0; padding: 8px 14px 8px; min-height: 52px; align-items: center }
+	.grille .creneau::before { content: attr(data-heure); grid-column: 1; font: 700 12px/1.2 var(--f-mono); color: var(--doux) }
+	.grille .creneau > *, .grille .creneau::after { grid-column: 2; margin: 0 }
+	.grille .creneau.libre::after { content: "＋ ajouter une vidéo ici"; font: 600 13px/1.2 var(--f-texte); letter-spacing: 0; text-transform: none; color: var(--pale) }
+	.grille .creneau.cible.libre::after { content: "la poser ici" }
+	.grille .creneau.libre .ajout-ici { display: none }
+	.grille .creneau.passe.libre { display: none }
+	.emission { grid-template-columns: 44px 1fr; gap: 11px; padding: 8px }
+	.emission .vign { width: 44px }
+	.emission b { font-size: 14.5px }
+	.emission small { font-size: 12.5px }
+}
 .fantome { position: fixed; z-index: 60; pointer-events: none; width: 150px; transform: rotate(-3deg); box-shadow: 0 20px 40px -10px rgba(0,0,0,.8); opacity: .95 }
 .legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--doux) }
 .legende span { display: flex; gap: 6px; align-items: center }
@@ -752,6 +779,11 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .coulisses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start }
 .coulisses .panneau { display: grid; gap: 12px }
 .coulisses .large { grid-column: 1 / -1 }
+.deux { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start }
+.deux.egales { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+.deux > .col { display: grid; gap: 16px; align-content: start; min-width: 0 }
+@media (max-width: 900px) { .deux, .deux.egales { grid-template-columns: minmax(0, 1fr) } }
+.coulisses .themes { grid-template-columns: repeat(auto-fill, minmax(min(30%, 124px), 1fr)); gap: 14px 12px }
 .gouts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
 .gouts li { display: flex; justify-content: space-between; gap: 10px; align-items: center; background: var(--nuit-2); border-radius: 9px; padding: 8px 10px; font-size: 14px }
 .gouts li small { color: var(--pale); font: 700 10px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; flex: none }
@@ -780,12 +812,12 @@ audio { width: 100%; max-width: 420px; height: 38px }
 .apparence-choix[aria-pressed="true"] { border-color: var(--craie); box-shadow: 0 0 0 1px var(--craie) }
 .qr { background: #fff; border-radius: 14px; padding: 10px; width: 200px; height: 200px; max-width: 100% }
 .qr svg { width: 100%; height: 100% }
-.musiques { display: grid; gap: 8px }
-.musique { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 10px; padding: 9px 10px }
+.musiques { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px }
+.musique { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; background: var(--nuit-2); border: 1px solid var(--trait); border-radius: 10px; padding: 9px 10px }
 .musique[aria-current="true"] { border-color: var(--craie) }
 .musique b { font-size: 14px }
 .musique small { display: block; color: var(--pale); font-size: 12px }
-.musique audio { grid-column: 1 / -1; max-width: 100%; height: 32px }
+.musique .act-musique { display: grid; gap: 6px }
 
 /* boîte de dialogue, messages, discussion */
 .voile { position: fixed; inset: 0; z-index: 80; background: rgba(5,6,14,.72); display: grid; place-items: center; padding: 16px }
@@ -1377,7 +1409,7 @@ const A = {
 	toutesIdees: () => { G.idees_tout = !G.idees_tout; afficher(true); },
 	// 3.16 : vider la réserve et repartir de zéro (les idées effacées ne reviennent pas)
 	effacerIdees: async (b) => {
-		if (!confirm(`J’efface les ${b.dataset.n} idées de ta réserve et je t’en propose de nouvelles, toutes différentes. Gratuit. D’accord ?`)) return;
+		if (!await confirmer({titre: `Effacer ${Number(b.dataset.n) > 1 ? `les ${b.dataset.n} idées` : 'l’idée'} de ta réserve ?`, texte: 'Je t’en propose aussitôt de nouvelles, toutes différentes. Gratuit.', oui: 'Oui, recommencer', non: 'Non, les garder'})) return;
 		const r = await demander('effacer_idees', {});
 		if (!r.erreur) { G.idees_tout = false; demander('autres_idees', {categorie: G.idees_cat || null, style: G.idees_style || null}); }
 	},
@@ -1461,7 +1493,7 @@ const A = {
 		E.sujets_libres = L; E.categories = (E.categories || []).filter((x) => x !== 'libre:' + id); afficher(true);
 		await poster('/api/categories', {sujets_libres: L, categories: E.categories}); },
 	/** ouvre ou ferme une famille de sujets (« depart:passe ») */
-	basculerFamille: (b) => { const [ctx, f] = b.dataset.v.split(':'), k = 'familles_' + ctx; if (!G[k]) G[k] = new Set(famillesOuvertesParDefaut());
+	basculerFamille: (b) => { const [ctx, f] = b.dataset.v.split(':'), k = 'familles_' + ctx; if (!G[k]) G[k] = new Set(famillesOuvertesParDefaut(ctx));
 		G[k].has(f) ? G[k].delete(f) : G[k].add(f); majSujets(ctx); $('#contenu')?.querySelector(`button.famille-tete[data-v="${ctx}:${f}"]`)?.focus({preventScroll: true}); },
 	choisirTon: async (b) => { E.ton_chaine = E.ton_chaine === b.dataset.v ? null : b.dataset.v; afficher(true); await poster('/api/categories', {ton: E.ton_chaine}); },
 	basculerStyle: async (b) => { const L = new Set(E.styles || []); L.has(b.dataset.v) ? L.delete(b.dataset.v) : L.add(b.dataset.v); E.styles = [...L]; afficher(true); await poster('/api/categories', {styles: E.styles}); },
@@ -1490,7 +1522,7 @@ const A = {
 	},
 	// 3.29 : ces boutons ne disent « c'est parti » que si Clap a pris la demande (avant : le refus, puis la réussite juste dessous)
 	plutotLue: async (b) => { const j = await demander('message', {video: b.dataset.id, message: 'Fais de cette conversation SMS une version lue à deux voix : une voix différente pour chaque personnage, choisie pour lui (homme ou femme, âge, caractère), comme le dit « Les conversations SMS ». Garde la version à lire de côté.', dit: 'Fais-en une version lue à deux voix.'}); if (!j.erreur) dire('Je prépare la version lue à deux voix.'); },
-	plutotALire: (b) => { if (confirm('La garder à lire, sans voix ? Rien à payer : je la monte tout de suite.')) demander('monter', {video: b.dataset.id, sans_voix: true}); },
+	plutotALire: async (b) => { if (await confirmer({titre: 'La garder à lire, sans voix ?', texte: 'Rien à payer : je la monte tout de suite, avec sa musique et le son des messages.', oui: 'Oui, sans voix'})) demander('monter', {video: b.dataset.id, sans_voix: true}); },
 	reprendre: (b) => demander('monter', {video: b.dataset.id}),
 	reparerMoteur: async () => { const j = await poster('/api/moteur/reparer', {}); if (!j.erreur) dire('Je vérifie et je répare le moteur vidéo. Rien n’est payé pendant ce temps.'); },
 	publier: async (b) => {
@@ -1556,13 +1588,13 @@ const A = {
 		if (await confirmer({titre: `Payer environ ${euros(prix)} pour 3 voix ElevenLabs ?`, texte: 'Je les crée sur ton compte ElevenLabs d’après ta description, pour cette vidéo. Tu les écoutes, puis tu prends celle qui te plaît. La lecture de la vidéo se paiera ensuite à part, avec son prix sur « Je paie la voix ». Ton « Oui » vaut ton accord.', oui: `Oui, ${euros(prix)}`})) demander('dessiner_voix', {description: t, prix, confirme: true, video: id}); },
 	voirMesVoixEleven: async () => { if (G.mesVoixElevenCharge) return; G.mesVoixElevenCharge = true; afficher(true); const r = await poster('/api/voix-eleven', {}); G.mesVoixElevenCharge = false; if (!r?.erreur) G.mesVoixEleven = r.voix || []; afficher(true); },
 	retirerVoixEleven: async (b) => {
-		if (!confirm(`Je retire « ${b.dataset.nomv} » de ta bibliothèque ElevenLabs (elle disparaît aussi de ton compte ElevenLabs)${b.dataset.gv ? ', puis je garde ta nouvelle voix' : ''}. Gratuit. D’accord ?`)) return;
+		if (!await confirmer({titre: `Retirer « ${b.dataset.nomv} » de ta bibliothèque ElevenLabs ?`, texte: `Elle disparaît aussi de ton compte ElevenLabs${b.dataset.gv ? ', puis je garde ta nouvelle voix' : ''}. Gratuit.`, oui: 'Oui, la retirer', non: 'Non, la garder'})) return;
 		const r = await poster('/api/voix-eleven/retirer', {voix: b.dataset.id, garder: {voix: b.dataset.gv, nom: b.dataset.gnom, video: b.dataset.gvideo || null}});
 		G.mesVoixEleven = null; if (!r?.erreur) dire(r.message || 'C’est fait.');
 	},
 	garderVoixVideo: (b) => demander('garder_voix', {voix: b.dataset.v, nom: b.dataset.nom || 'Ma voix sur mesure', video: b.dataset.id}),
-	arreterControle: (b) => { if (confirm('J’arrête le contrôle et les corrections en cours. La vidéo reste telle qu’elle est et pourra être publiée. D’accord ?')) poster('/api/controle', {video: b.dataset.id, action: 'arreter'}); },
-	accepter: (b) => { if (confirm('Elle te va comme ça, malgré ce que le contrôleur a trouvé ? Elle pourra alors être publiée.')) poster('/api/controle', {video: b.dataset.id, action: 'accepter'}); },
+	arreterControle: async (b) => { if (await confirmer({titre: 'Arrêter le contrôle ?', texte: 'J’arrête aussi les corrections en cours. La vidéo reste telle qu’elle est, et tu pourras la publier.', oui: 'Oui, elle me va', non: 'Non, continue'})) poster('/api/controle', {video: b.dataset.id, action: 'arreter'}); },
+	accepter: async (b) => { if (await confirmer({titre: 'La garder comme ça ?', texte: 'Malgré ce que j’ai trouvé en la contrôlant, tu pourras la publier telle quelle.', oui: 'Oui, elle me va', non: 'Non, attends'})) poster('/api/controle', {video: b.dataset.id, action: 'accepter'}); },
 	direAClap: async (b) => {
 		const id = b.dataset.id, t = String(val('chg_' + id, '')).trim(); if (!t) { $('#chg_' + id)?.focus(); return dire('Écris d’abord ce que tu veux changer.', true); }
 		const j = await demander('message', {message: t, video: id, retenir: val('retenir_' + id, true) !== false});
@@ -1588,9 +1620,13 @@ const A = {
 	mesHeures: () => { const v = String(val('mesheures', '')).trim(); if (v) demander('horaires', {heures: v}); },
 	ajusterHeures: () => demander('ajuster_horaires', {texte: String(val('stats_txt', '')).trim()}),
 	heuresAuto: (b) => poster('/api/horaires/auto', {actif: b.checked}),
-	revenirHeures: (b) => { if (confirm('Revenir à ' + b.dataset.h + ' ?')) poster('/api/horaires/revenir', {}); },
+	revenirHeures: async (b) => { if (await confirmer({titre: `Revenir à ${b.dataset.h} ?`, texte: 'Les vidéos de ton programme pas encore faites reprennent ces heures.', oui: 'Oui, revenir'})) poster('/api/horaires/revenir', {}); },
 	// les bobines
 	filtre: (b) => { G.filtre = b.dataset.v; afficher(true); },
+	retirerMusique: async (b) => {
+		if (!await confirmer({titre: `Retirer « ${b.dataset.v.replace(/\.\w+$/, '')} » ?`, texte: 'Je ne la mettrai plus dans tes vidéos. Celles qui l’ont déjà la gardent, et ton fichier d’origine reste sur ton ordinateur.', oui: 'La retirer', non: 'La garder'})) return;
+		const j = await poster('/api/musique/retirer', {nom: b.dataset.v}); if (!j?.erreur) dire('Musique retirée.');
+	},
 	modeAssembler: () => { G.assembler = !G.assembler; G.coches = new Set(); afficher(true); },
 	assembler: () => { const ids = [...(G.coches || [])]; if (ids.length < 2) return dire('Coche au moins 2 vidéos finies.', true); demander('compilation', {videos: ids, format: val('compil_format', 'horizontal')}); G.assembler = false; G.coches = new Set(); },
 	compilPubliee: (b) => poster('/api/compilation', {id: b.dataset.id, publiee: b.dataset.v !== 'non'}),
@@ -1708,7 +1744,7 @@ const A = {
 	demarrage: async (b) => { const voulu = b.checked, j = await poster('/api/demarrage', {actif: voulu}); if (j.erreur) { b.checked = !voulu; const c = $('[data-a="demarrage"]'); if (c && c !== b) c.checked = !voulu; return; } dire(voulu ? 'Clap démarrera avec l’ordinateur, en arrière-plan.' : 'Clap ne démarrera plus avec l’ordinateur.'); },
 	theme: (b) => { appliquerTheme(b.dataset.v); afficher(); },
 	quitter: async () => {
-		if (!confirm(postes().length ? 'Je travaille en ce moment : si tu quittes, je reprendrai ce travail à la prochaine ouverture. Quitter Clap ?' : 'Quitter Clap ? Je ne travaille plus jusqu’à ce que tu me rouvres avec mon icône.')) return;
+		if (!await confirmer({titre: 'Quitter Clap ?', texte: postes().length ? 'Je travaille en ce moment : je reprendrai ce travail à la prochaine ouverture.' : 'Je ne travaille plus jusqu’à ce que tu me rouvres avec mon icône.', oui: 'Oui, quitter', non: 'Non, rester'})) return;
 		try { await fetch('/api/quitter', {method: 'POST'}); } catch {}
 		quitte = true; $('#contenu').innerHTML = ''; charger(); setTimeout(() => { try { window.close(); } catch {} }, 1200);
 	},
@@ -1737,7 +1773,7 @@ const A = {
 	facturesClient: async () => { const v = (k) => String(val('fc_' + k, G.factures?.client?.[k] ?? '') || '');
 		const j = await poster('/api/factures/client', {nom: v('nom') || G.factures?.acheteur?.nom || '', adresse: v('adresse'), ville: v('ville'), pays: v('pays') || 'France', tva: v('tva')});
 		if (j.erreur) return; G.factures = {...(G.factures || {factures: [], autres: []}), client: j.client}; dire('C’est noté : tes factures sont à ce nom.'); afficher(true); },
-	licenceLiberer: async () => { if (!confirm('Retirer Clap de cet ordinateur ? Ta clé redevient libre pour un autre ordinateur. Tes vidéos restent ici.')) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
+	licenceLiberer: async () => { if (!await confirmer({titre: 'Retirer Clap de cet ordinateur ?', texte: 'Ta licence redevient libre pour un autre ordinateur. Tes chaînes et tes vidéos restent ici.', oui: 'Oui, le retirer', non: 'Non, le garder'})) return; const r = await fetch('/api/licence/liberer', {method: 'POST'}); const j = await r.json().catch(() => ({})); if (!r.ok) dire(j.erreur || 'Ça n’a pas marché.', true); charger(); },
 	acheter: (b) => acheter(b.dataset.v, b.dataset.id),
 	creerTroupe: async () => { const j = await demander('troupe_voix', {}); if (!j.erreur) dire('Je crée ta troupe de voix : 2 femmes et 2 hommes, une voix par type de vidéo.'); },
 	troupeChoisir: (b) => { G.troupeChoix = G.troupeChoix === b.dataset.v ? null : b.dataset.v; afficher(true); },
@@ -2349,7 +2385,7 @@ const cartesStyles = () => { const vus = G.tous_styles ? STYLES : STYLES.filter(
 const boutonSujet = (id) => { const c = cat(id), on = (E.categories || []).includes(id), r = raisonSujet(id);
 	return `<button type="button" class="sujet${r ? ' estompe' : ''}" data-a="basculerCat" data-v="${id}" aria-pressed="${on}"><span class="ic" aria-hidden="true">${symbole(id)}</span><span style="min-width:0"><b>${h(c[1])}</b><small class="${r ? 'raison' : ''}">${h(r || c[2])}</small></span></button>`; };
 /** les familles ouvertes au départ : la première, et celles qui contiennent un choix */
-const famillesOuvertesParDefaut = () => { const pris = new Set(sujetsChoisis().map(clapFamille)); return FAMILLES.filter(([f], i) => i === 0 || pris.has(f)).map(([f]) => f); };
+const famillesOuvertesParDefaut = (ctx) => { if (ctx === 'coulisses' && sujetsChoisis().length) return []; const pris = new Set(sujetsChoisis().map(clapFamille)); return FAMILLES.filter(([f], i) => i === 0 || pris.has(f)).map(([f]) => f); };
 /** « Ta chaîne parle de… » : une recherche, les sujets choisis remontés en une ligne, puis les 50 sujets rangés en 7 familles.
  *  ctx = 'depart' (Dis-moi ta chaîne) ou 'coulisses' (Coulisses › Ta chaîne) : leurs champs ne se mélangent pas. */
 function choixSujets(ctx) {
@@ -2368,8 +2404,8 @@ function lignePris() {
 /** les familles (celles qui répondent à la recherche, s'il y en a une) */
 function listeSujets(ctx) {
 	const q = String(val('cherche_' + ctx, '')).trim(), trouves = q ? new Set(clapChercherSujets(q)) : null, choisis = new Set(sujetsChoisis());
-	if (trouves && !trouves.size) return `<p class="note trouves" role="status">Aucun des 52 sujets ne répond à « ${h(q)} ». Essaie un autre mot, ou écris ton sujet juste en dessous.</p>` + blocLibre(ctx, q);
-	const ouvertes = G['familles_' + ctx] || new Set(famillesOuvertesParDefaut());
+	if (trouves && !trouves.size) return `<p class="note trouves" role="status">Aucun des ${CLAP_SUJETS.length} sujets ne répond à « ${h(q)} ». Essaie un autre mot, ou écris ton sujet juste en dessous.</p>` + blocLibre(ctx, q);
+	const ouvertes = G['familles_' + ctx] || new Set(famillesOuvertesParDefaut(ctx));
 	return (trouves ? `<p class="note trouves" role="status">${trouves.size} sujet${trouves.size > 1 ? 's' : ''} pour « ${h(q)} »</p>` : '') + FAMILLES.map(([f, e, nom]) => {
 		const ids = CATEGORIES.filter((c) => c[3] === f && (!trouves || trouves.has(c[0]))).map((c) => c[0]);
 		if (!ids.length) return '';
@@ -2433,7 +2469,7 @@ function majEnvoi() {
 	const d = departPret(); b.disabled = !d.pret; t.innerHTML = texteEnvoi(d); $('#envoi').classList.toggle('pret', d.pret);
 }
 const pucesTons = () => `<div class="puces cartes">${TONS.map(([id, n, d]) => `<button type="button" data-a="choisirTon" data-v="${id}" aria-pressed="${E.ton_chaine === id}"><span>${h(n)}</span><small>${h(d)}</small></button>`).join('')}</div>`;
-const pucesStyles = () => `<div class="puces">${STYLES.map(([id, , n]) => { const r = raisonStyle(id); return `<button type="button" class="${r ? 'estompe' : ''}" data-a="basculerStyle" data-v="${id}" aria-pressed="${(E.styles || []).includes(id)}" ${r ? `title="${h(r)}"` : ''}>${h(n)}${r ? `<span class="sr"> (${h(r)})</span>` : ''}</button>`; }).join('')}</div>${alertesChoix(sujetsChoisis(), stylesChoisis()).map((a) => `<span class="alerte-choix">${a}</span>`).join('')}`;
+const alerteStyles = () => alertesChoix(sujetsChoisis(), stylesChoisis()).map((a) => `<span class="alerte-choix">${a}</span>`).join('');
 
 /* ---------- SALLE DE MONTAGE ---------- */
 V.montage = (id) => {
@@ -2442,7 +2478,7 @@ V.montage = (id) => {
 	if (!L.length) return s + `</div><div class="vide">Aucune vidéo sur le plateau pour l’instant.<div class="rangee" style="justify-content:center;margin-top:12px"><button type="button" class="btn btn-craie" data-a="allerVue" data-vue="plateau">Aller au plateau</button></div></div></section>`;
 	const v = E.videos?.[id] || L.find((x) => aToi(x)) || L[0];
 	const ordre = [...L].sort((a, b) => (!!aToi(b) - !!aToi(a)) || (caseV(a) === 5) - (caseV(b) === 5)).slice(0, 40);
-	s += `<div class="bobine-choix" aria-label="Choisir la vidéo ouverte">${ordre.map((x) => { const i = imageDe(x); return `<button type="button" data-a="ouvrir" data-id="${h(x.id)}" aria-pressed="${x.id === v.id}">${i ? `<img src="${fichier(i)}" alt="">` : '<span class="plaque"></span>'}<span>${h(x.titre || x.id)}</span>${aToi(x) ? '<i class="pt" aria-label="À toi"></i>' : ''}</button>`; }).join('')}</div></div>`;
+	s += `<div class="bobine-choix" aria-label="Choisir la vidéo ouverte">${ordre.map((x) => { const i = imageDe(x); return `<button type="button" data-a="ouvrir" data-id="${h(x.id)}" aria-pressed="${x.id === v.id}"><span class="rond">${i ? `<img src="${fichier(i)}" alt="">` : imageAttente(x.style)}</span><span class="nom">${h(x.titre || x.id)}</span>${aToi(x) ? '<i class="pt" aria-label="À toi"></i>' : ''}</button>`; }).join('')}</div></div>`;
 	const c = caseV(v), a = aToi(v);
 	const suivi = CLAP_ETAPES.map((n, i) => { const fait = i < c || c === 5; const ici = i === c && c < 5;
 		const plus = ici && (a === 'payer' || a === 'prix') ? ' · <span>la voix, à toi</span>' : ici && a === 'publier' ? ' · <span>publier, à toi</span>' : ici && a === 'revoir' ? ' · <span>à revoir</span>' : '';
@@ -2976,13 +3012,14 @@ function entreesProgramme() {
 	return L;
 }
 V.programme = () => {
+	if (pasLancee()) return `<section class="env vue">` + tete('Programme', 'La grille des programmes', 'Ce que je tourne, jour par jour.') + dAbordLaChaine('Ton programme se remplit tout seul dès qu’elle est lancée : une vidéo par jour, aux heures où ton public est là.') + '</section>';
 	const H = E.horaires || {}, j0 = jourAujourdhui(), debut = j0 + 7 * (G.semaine || 0), jours = Array.from({length: 7}, (_, k) => debut + k);
 	const tout = entreesProgramme(), ici = tout.filter((x) => x.jour >= debut && x.jour < debut + 7);
 	const heures = [...new Set([...(H.heures || []), ...ici.map((x) => x.heure)].map(minutes).filter((x) => x !== null))].sort((a, b) => a - b);
 	if (!heures.length) heures.push(18 * 60 + 30);
 	const fmt = (d) => d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
 	const parJour = Number(val('par_jour', H.par_jour || 1)) || 1;
-	let s = `<section class="env vue">` + tete('Programme', 'La grille des programmes', `Du ${fmt(dateDuJour(debut))} au ${fmt(dateDuJour(debut + 6))}. Glisse une vidéo vers un autre créneau. Sur téléphone : touche-la, puis touche le créneau.`,
+	let s = `<section class="env vue">` + tete('Programme', 'La grille des programmes', `Du ${fmt(dateDuJour(debut))} au ${fmt(dateDuJour(debut + 6))}. ${surTel() ? 'Pour déplacer une vidéo, touche-la, puis touche sa nouvelle place.' : 'Pour déplacer une vidéo, glisse-la vers une autre case (ou clique dessus, puis sur sa nouvelle place).'}`,
 		`<div class="prog-tete"><button type="button" class="btn btn-ligne btn-petit" data-a="semaine" data-d="-1" ${G.semaine > -4 ? '' : 'disabled'} aria-label="Semaine précédente">‹</button><button type="button" class="btn btn-ligne btn-petit" data-a="semaine" data-d="1" aria-label="Semaine suivante">›</button>
 		<label class="ch" style="grid-auto-flow:column;align-items:center">Par jour<select class="champ" data-g="par_jour" data-redessine style="width:auto;padding:7px 10px">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${n === parJour ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
 		<button type="button" class="btn btn-ligne btn-petit" data-a="prolonger">${(E.plan || []).length ? 'Prolonger d’un mois' : 'Préparer mon programme'}</button></div>`);
@@ -2994,14 +3031,14 @@ V.programme = () => {
 	if (!(E.plan || []).length) s += `<div class="message craie"><b>Ton programme est vide.</b> Je te prépare un mois de vidéos (${parJour} par jour, aux meilleures heures pour commencer ; je te conseille 1 par jour au départ, puis 2 quand tes vidéos sont toujours prêtes à temps ; tu peux en choisir jusqu’à 6 par jour avec « Par jour », juste au-dessus), dans les catégories et les styles de ta chaîne. Chaque vidéo garde ses deux décisions : la voix et la publication.</div>`;
 	s += `<p class="note">${ALTERNER} Si deux se suivent dans ta grille, je te le signale ; c’est toi qui choisis.</p>`;
 	s += `<div class="legende"><span><i style="background:var(--vert)"></i>diffusée ou programmée</span><span><i style="background:var(--craie)"></i>t’attend</span><span><i style="background:var(--doux)"></i>en tournage</span><span><i style="background:var(--cobalt)"></i>prévue, pas encore commencée</span></div>`;
-	let g = '<div class="coin"></div>' + jours.map((j) => { const d = dateDuJour(j); return `<div class="jour${j === j0 ? ' auj' : ''}${j < j0 ? ' passe' : ''}"><b>${JOURS_C[d.getDay()]}</b><span>${j === j0 ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})}</span></div>`; }).join('');
-	for (const mn of heures) {
+	let g = '<div class="coin"></div>' + jours.map((j, k) => { const d = dateDuJour(j); return `<div class="jour${j === j0 ? ' auj' : ''}${j < j0 ? ' passe' : ''}" style="--rang:${k * 20}"><b>${JOURS_C[d.getDay()]}</b><span>${j === j0 ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})}</span></div>`; }).join('');
+	for (const [n, mn] of heures.entries()) {
 		const hx = `${Math.floor(mn / 60)}h${String(mn % 60).padStart(2, '0')}`;
 		g += `<div class="heure">${heureJolie(hx)}</div>`;
-		for (const j of jours) {
+		for (const [k, j] of jours.entries()) {
 			const L = ici.filter((x) => x.jour === j && minutes(x.heure) === mn), passe = momentCreneau(j, hx) < Date.now();
 			const cible = G.choisie && !G.choisie.verrou && !passe, vide = !L.length && !passe && !G.choisie;
-			g += `<div class="creneau${L.length ? '' : ' libre'}${passe ? ' passe' : ''}${cible ? ' cible' : ''}" data-j="${j}" data-h="${hx}" ${cible && !L.length ? `role="button" tabindex="0" aria-label="Poser ici : ${h(heureJolie(hx))}"` : vide ? `role="button" tabindex="0" aria-label="Ajouter une publication : ${h(heureJolie(hx))}" title="Ajouter une publication ici"` : ''}>${L.map(emission).join('')}${vide && G.caseVide?.j === j && minutes(G.caseVide.h) === mn ? '<span class="ajout-ici">＋</span>' : ''}</div>`;
+			g += `<div class="creneau${L.length ? '' : ' libre'}${passe ? ' passe' : ''}${cible ? ' cible' : ''}" data-j="${j}" data-h="${hx}" data-heure="${h(heureJolie(hx))}" style="--rang:${k * 20 + Math.min(n, 18) + 1}" ${cible && !L.length ? `role="button" tabindex="0" aria-label="Poser ici : ${h(heureJolie(hx))}"` : vide ? `role="button" tabindex="0" aria-label="Ajouter une publication : ${h(heureJolie(hx))}" title="Ajouter une publication ici"` : ''}>${L.map(emission).join('')}${vide && G.caseVide?.j === j && minutes(G.caseVide.h) === mn ? '<span class="ajout-ici">＋</span>' : ''}</div>`;
 		}
 	}
 	s += `<div class="grille-cadre${G.choisie ? ' choisit' : ''}" id="grille_cadre"><div class="grille" id="grille">${g}</div></div>`;
@@ -3027,7 +3064,7 @@ function emission(x) {
 	else if (planPasTournee(x.plan)) { st = 'pas tournée'; cls = 'toi'; }
 	else { st = 'prévue · ' + (nomStyle(p?.style) || 'vidéo'); cls = 'prevue'; }
 	const cle = v ? 'v:' + v.id : 'p:' + x.plan, titre = v?.titre || p?.titre || 'Sujet choisi par Clap';
-	const vign = v && imageDe(v) ? `<img src="${fichier(imageDe(v))}" alt="" draggable="false">` : `<span class="plaque emoji" title="${h(nomStyle(v?.style || p?.style))}">${h(sty(v?.style || p?.style)?.[1] || '🎬')}</span>`;
+	const vign = v && imageDe(v) ? `<img src="${fichier(imageDe(v))}" alt="" draggable="false">` : imageAttente(v?.style || p?.style);
 	return `<button type="button" class="emission${verrou ? ' verrou' : ''}" data-em="${h(cle)}" data-j="${x.jour}" data-h="${h(x.heure)}" ${verrou ? '' : `aria-pressed="${G.choisie?.cle === cle}"`} aria-label="${h(titre)}, ${h(st)}${verrou ? '' : '. Touche pour la déplacer'}"><span class="vign">${vign}</span><span style="min-width:0"><b>${h(titre)}${p?.serie?.total > 1 ? ` · partie ${h(p.serie.partie)}/${h(p.serie.total)}` : ''}</b><small class="${cls}">${h(st)}</small></span></button>`;
 }
 function selection() {
@@ -3122,10 +3159,11 @@ V.bobines = () => {
 	let s = `<section class="env vue">` + tete('Bobines', 'Toutes tes vidéos', 'Celles qui se tournent, celles qui t’attendent et celles qui sont parties. Ouvre une bobine pour la revoir en salle de montage.');
 	s += `<div class="filtres" aria-label="Filtrer les vidéos">${[['toutes', 'Toutes'], ['toi', 'À toi'], ['tournage', 'En tournage'], ['prog', 'Programmées'], ['pub', 'Publiées']].map(([k, n]) => `<button type="button" data-a="filtre" data-v="${k}" aria-pressed="${f === k}">${n} (${nb(k)})</button>`).join('')}</div>`;
 	const co = G.coches || new Set();
-	s += `<div class="panneau assembler"><div style="min-width:0;flex:1 1 300px"><h2>Une vidéo longue pour YouTube</h2><p class="sous">${G.assembler ? (co.size < 2 ? 'Coche au moins 2 vidéos finies. Avec 8 vidéos ou plus, la vidéo dépasse 8 minutes (YouTube y place des publicités).' : `${co.size} vidéos choisies : je les assemble avec un chapitre par histoire et un titre qui accroche toute la série. Gratuit.`) : 'J’assemble tes vidéos finies en une vidéo de plusieurs minutes, avec un chapitre par histoire. Gratuit : aucune nouvelle voix.'}</p></div>
+	const longue = `<div class="panneau assembler"><div style="min-width:0;flex:1 1 300px"><h2>Une vidéo longue pour YouTube</h2><p class="sous">${G.assembler ? (co.size < 2 ? 'Coche au moins 2 vidéos finies. Avec 8 vidéos ou plus, la vidéo dépasse 8 minutes (YouTube y place des publicités).' : `${co.size} vidéos choisies : je les assemble avec un chapitre par histoire et un titre qui accroche toute la série. Gratuit.`) : 'J’assemble tes vidéos finies en une vidéo de plusieurs minutes, avec un chapitre par histoire. Gratuit : aucune nouvelle voix.'}</p></div>
 		<div class="rangee">${G.assembler ? `<select class="champ" style="width:auto" data-g="compil_format"><option value="horizontal">Format YouTube (horizontal)</option><option value="vertical" ${val('compil_format', '') === 'vertical' ? 'selected' : ''}>Format vertical</option></select><button type="button" class="btn btn-craie btn-petit" data-a="assembler" ${co.size < 2 ? 'disabled' : ''}>Assembler ${co.size >= 2 ? 'ces ' + co.size + ' vidéos' : ''}</button>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="modeAssembler">${G.assembler ? 'Annuler' : 'Choisir les vidéos'}</button></div>
 		<label class="bascule" style="flex-basis:100%;font-weight:500;font-size:14px">Faire toute seule une vidéo longue dès que j’ai 8 minutes de vidéos finies dans le même thème${E.offre === 'pilote' ? ' (avec Pilote allumé et la publication automatique, elle part sur YouTube le lendemain ; sinon, tu la postes toi-même)' : ' (tu la postes toi-même sur YouTube)'}<input type="checkbox" ${E.compilations_auto === false ? '' : 'checked'} onchange="poster('/api/preference',{cle:'compilations_auto',valeur:this.checked})"></label>
 		<div style="flex-basis:100%">${attente('compilation')}</div></div>`;
+	if (G.assembler) s += longue;
 	const C = (E.compilations || []).slice().reverse();
 	if (C.length) s += `<div class="longues">${C.map((c) => `<div class="panneau longue"><div>${c.fichier ? `<video controls preload="metadata" src="${fichier(c.fichier)}" ${c.couverture ? `poster="${fichier(c.couverture)}"` : ''}></video>` : '<div class="vide">J’assemble…</div>'}</div><div style="display:grid;gap:10px;min-width:0"><h3>${h(c.titre || 'Vidéo longue')}${c.auto ? ' <span class="puce">faite toute seule</span>' : ''}</h3><p class="note">${h(c.duree || '')} · ${(c.videos || []).length} vidéos</p>${etatCompil(c)}
 		${[['titre', 'Titre'], ['description', 'Description avec chapitres']].map(([k, n]) => c.publication?.[k] ? `<div class="txt-pub"><div class="h"><label for="c_${h(c.id)}_${k}">${n}</label><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="c_${h(c.id)}_${k}">Copier</button></div><textarea class="champ" readonly id="c_${h(c.id)}_${k}" rows="${k === 'titre' ? 2 : 4}">${h(c.publication[k])}</textarea></div>` : '').join('')}
@@ -3134,6 +3172,7 @@ V.bobines = () => {
 		const etq = a ? `<span class="etq ${a === 'revoir' || p?.cls === 'plaf' ? 'rev' : 'toi'}">${h(p?.txt || 'À toi')}</span>` : c === 5 ? `<span class="etq ${envoiRate(v) ? 'rev' : 'pub'}">${envoiRate(v) ? 'Envoi raté' : v.publiee ? 'Publiée' : v.diffusion?.mode === 'auto' ? 'Programmée' : 'À publier par toi'}</span>` : `<span class="etq">${CLAP_ETAPES[c]}</span>`;
 		const R = v.stats?.vues_total ?? v.resultats?.vues;
 		return `<div class="bobine">${G.assembler && finies(v) ? `<input type="checkbox" class="coche" ${co.has(v.id) ? 'checked' : ''} aria-label="Ajouter « ${h(v.titre)} » à la vidéo longue" onchange="this.checked?G.coches.add('${h(v.id)}'):G.coches.delete('${h(v.id)}');afficher(true)">` : ''}<button type="button" data-a="ouvrir" data-id="${h(v.id)}">${vignette(v, 'im')}<b>${h(v.titre || v.id)}</b></button><small>${h(nomStyle(v.style))}${v.duree ? ' · ' + h(dureeTxt(v)) : ''}${v.serie?.total > 1 ? ' · partie ' + h(v.serie.partie) + '/' + h(v.serie.total) : ''}</small>${R ? `<small>${fr(R)} vues${v.resultats?.fin ? ' · ' + h(v.resultats.fin) + ' % jusqu’au bout' : ''}</small>` : ''}${v.diffusion?.par === 'pilote' ? '<small>décidée par Pilote</small>' : ''}</div>`.replace('<span class="im">', '<span class="im">' + etq); }).join('') || `<div class="vide" style="grid-column:1/-1">${L.length ? 'Aucune vidéo ici.' : 'Aucune vidéo pour l’instant.'}</div>`}</div>`;
+	if (!G.assembler) s += longue;
 	return s + '</section>';
 };
 function etatCompil(c) {
@@ -3203,7 +3242,7 @@ V.apublier = () => {
 	let s = `<section class="env vue">` + tete('À publier', 'Prêtes à publier', 'Tes vidéos validées par le contrôleur : enregistre-les, copie leurs textes, et dis-moi quand elles sont parties.');
 	s += carteInstaller();
 	if (toi.length) s += `<div class="panneau" style="display:grid;gap:10px"><h2>À toi <span class="puce" style="vertical-align:middle">${toi.length}</span></h2>${toi.map((v) => { const p = pastille(v), i = imageDe(v);
-		return `<a class="mini-tel" href="#montage/${encodeURIComponent(v.id)}">${i ? `<img src="${fichier(i)}" alt="">` : '<span class="plaque"></span>'}<span><b>${h(v.titre || v.id)}</b><br><small class="note">${h(aToiTxt(v, p))}</small></span></a>`; }).join('')}</div>`;
+		return `<a class="mini-tel" href="#montage/${encodeURIComponent(v.id)}"><span class="vign">${i ? `<img src="${fichier(i)}" alt="">` : imageAttente(v.style)}</span><span><b>${h(v.titre || v.id)}</b><br><small class="note">${h(aToiTxt(v, p))}</small></span></a>`; }).join('')}</div>`;
 	s += aPublier.map(carteAPublier).join('') || (seules.length ? '<div class="vide">Rien à publier à la main : tes vidéos programmées partent toutes seules, à leur heure.</div>' : '<div class="vide">Rien à publier pour l’instant. Les vidéos validées par le contrôleur arrivent ici toutes seules.</div>');
 	if (seules.length) s += `<details class="texte" ${G.seules_ouvert ? 'open' : ''} ontoggle="G.seules_ouvert=this.open"><summary>Programmées : elles partent toutes seules (${seules.length})</summary><div style="display:grid;gap:14px;margin-top:12px">${seules.map(carteAPublier).join('')}</div></details>`;
 	s += `<div class="panneau" style="display:grid;gap:8px"><a class="btn btn-ligne" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download style="white-space:normal">Ajouter les rappels de publication à mon agenda</a><p class="note">Un rappel à l’heure de chaque vidéo du programme, même quand l’ordinateur est éteint.</p></div>`;
@@ -3224,25 +3263,22 @@ V.coulisses = (o) => {
 	return s + '</section>';
 };
 function coulChaine() {
-	const c = E.chaine || {}, b = c.bios || {}, T = E.territoire, o = E.objectif || {cible: 1000, abonnes: {}};
+	const T = E.territoire, o = E.objectif || {cible: 1000, abonnes: {}};
 	const G1 = E.gouts || [], GT = E.gouts_tous || [];
 	const r = (() => { const H = (o.historique || []).map((x) => ({d: new Date(x.date), n: Math.max(0, ...Object.values(x.abonnes || {}).map(Number))})); if (H.length < 2) return '';
 		const a0 = H[0], a1 = H[H.length - 1], ry = (a1.n - a0.n) / Math.max(1, (a1.d - a0.d) / 864e5); if (!(ry > 0) || a1.n >= o.cible) return '';
 		return `À ce rythme (+${fr(ry)} par jour), tu atteins ${fr(o.cible)} vers le ${dateCourte(new Date(a1.d.getTime() + ((o.cible - a1.n) / ry) * 864e5))}. C’est une estimation, pas une promesse.`; })();
-	return `<div class="panneau"><h2>Tes goûts</h2><ul class="gouts">${[...G1.map((g) => [g, 'cette chaîne']), ...GT.map((g) => [g, 'toutes mes chaînes'])].map(([g, p]) => `<li><span>${h(g)}</span><small>${p}</small></li>`).join('') || '<li><span class="note">Rien pour l’instant : chaque remarque que tu me fais s’ajoute ici.</span></li>'}</ul>
+	return `<div class="deux large"><div class="col"><div class="panneau"><h2>Tes goûts</h2><ul class="gouts">${[...G1.map((g) => [g, 'cette chaîne']), ...GT.map((g) => [g, 'toutes mes chaînes'])].map(([g, p]) => `<li><span>${h(g)}</span><small>${p}</small></li>`).join('') || '<li><span class="note">Rien pour l’instant : chaque remarque que tu me fais s’ajoute ici.</span></li>'}</ul>
 		<label class="ch" for="gout">Une nouvelle règle<input class="champ" id="gout" data-g="gout" value="${h(val('gout', ''))}" placeholder="Par exemple : jamais de question en ouverture"></label>
 		<div class="rangee" style="justify-content:space-between"><label class="rangee" style="font-size:13.5px;color:var(--doux)"><input type="checkbox" data-g="gout_tous" ${val('gout_tous', false) ? 'checked' : ''} style="accent-color:var(--craie)">Pour toutes mes chaînes</label><button type="button" class="btn btn-discret btn-petit" data-a="ajouterGout">Retenir</button></div>${attente('gout')}</div>
-	<div class="panneau"><h2>${h(c.nom || nomChaine())}</h2>${c.pseudo ? `<p class="note">@${h(String(c.pseudo).replace(/^@/, ''))}</p>` : ''}
-		<p class="note">Tes présentations pour YouTube, TikTok et Instagram sont dans Coulisses › Diffusion.</p></div>
-	<div class="panneau"><h2>Tes thématiques et le ton</h2><p class="sous">De quoi parle ta chaîne : je m’y tiens pour tes idées et ton programme, avec des styles qui vont avec (tes styles sont dans « Tes vidéos »). Jusqu’à ${CLAP_SUJETS_MAX} sujets.</p>${choixSujets('coulisses')}<p class="note">Le ton</p>${pucesTons()}</div>
-	${carteDemande()}${T ? `<div class="panneau"><h2>Les angles de ta chaîne</h2><p class="sous">Tirés au hasard pour toi seul : quand ils vont avec un sujet, ils me donnent une façon de le raconter que les autres n’ont pas.</p><div class="puces">${[...(T.regions || []), ...(T.epoques || []), ...(T.domaines || [])].map((x) => `<span class="puce">${h(x)}</span>`).join('')}</div></div>` : ''}
 	<div class="panneau"><h2>Ton objectif</h2>${['youtube', 'tiktok', 'instagram'].filter((k) => o.abonnes?.[k] !== undefined).map((k) => `<div><div class="ligne-k" style="border:0;padding:0"><span>${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}</span><b>${fr(o.abonnes[k])} / ${fr(o.cible)}</b></div><div class="jauge"><i style="width:${Math.min(100, (100 * o.abonnes[k]) / o.cible)}%"></i></div></div>`).join('') || '<p class="sous">Note tes abonnés de temps en temps : tu verras ta progression et la date estimée de ton objectif.</p>'}
 		${r ? `<p class="message">${h(r)}</p>` : ''}
 		<div class="formulaire" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="ch">Objectif (abonnés)<input class="champ" inputmode="numeric" data-g="ob_cible" value="${h(val('ob_cible', o.cible))}"></label>${['youtube', 'tiktok', 'instagram'].map((k) => `<label class="ch">Abonnés ${{youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'}[k]}<input class="champ" inputmode="numeric" data-g="ob_${k}" value="${h(val('ob_' + k, o.abonnes?.[k] ?? ''))}"></label>`).join('')}</div>
 		<div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="objectif">Mettre à jour</button>${champCapture('', 'Ou envoie une capture')}</div>${attente('lire_resultats')}</div>
-		${panneauSupprimerChaine()}`;
+	${T ? `<div class="panneau"><h2>Les angles de ta chaîne</h2><p class="sous">Tirés au hasard pour toi seul : quand ils vont avec un sujet, ils me donnent une façon de le raconter que les autres n’ont pas.</p><div class="puces">${[...(T.regions || []), ...(T.epoques || []), ...(T.domaines || [])].map((x) => `<span class="puce">${h(x)}</span>`).join('')}</div></div>` : ''}</div>
+	<div class="col"><div class="panneau"><h2>Tes thématiques et le ton</h2><p class="sous">De quoi parle ta chaîne : je m’y tiens pour tes idées et ton programme, avec des styles qui vont avec (tes styles sont dans « Tes vidéos », et tes présentations pour YouTube, TikTok et Instagram sont dans Coulisses › Diffusion). Jusqu’à ${CLAP_SUJETS_MAX} sujets.</p>${choixSujets('coulisses')}<p class="note">Le ton</p>${pucesTons()}</div>
+	${carteDemande()}${panneauSupprimerChaine()}</div></div>`;
 }
-/** 2.96 : supprimer la chaîne ouverte (le nom retapé pour confirmer), et reprendre une chaîne mise de côté (30 jours) */
 function panneauSupprimerChaine() {
 	const n = nomChaine(), seule = (E.comptes || []).length < 2, C = E.chaines_de_cote || [];
 	const deCote = C.length ? `<p class="note" style="margin-top:14px">Mises de côté</p><ul class="gouts">${C.map((x) => `<li style="flex-wrap:wrap"><span style="flex:1 1 120px">${h(x.nom || x.id)}</span><small>gardée jusqu’au ${h(dateCourte(x.jusqu_au))}</small><button type="button" class="btn btn-ligne btn-petit" data-a="reprendreChaine" data-id="${h(x.id)}">La reprendre</button></li>`).join('')}</ul>` : '';
@@ -3253,7 +3289,12 @@ function panneauSupprimerChaine() {
 		<div class="rangee" style="justify-content:flex-end"><button type="button" class="btn btn-discret btn-petit" data-a="supprimerChaine">Supprimer « ${h(n)} »</button></div>`}${deCote}</div>`;
 }
 /** le prix d'une voix ElevenLabs pour une vidéo de la durée choisie */
-const prixVoixVideo = () => { const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.max(0.05, sec * 18 / 1000 * (E.prix_1000 || 0.3)); };
+/** 3.33 : la durée que la chaîne prend vraiment (« Être payé par TikTok » ne descend jamais sous une minute) et un seul calcul du
+ *  prix d'une voix : environ 18 caractères par seconde (avant, deux calculs donnaient deux prix pour la même voix) */
+const tropCourte = (k) => E.objectif_chaine === 'remuneration' && ['tres_courte', 'courte'].includes(k);
+const dureeRetenue = () => { const d = DUREES.find((x) => x[0] === (E.duree_videos || 'courte')) || DUREES[1]; return tropCourte(d[0]) ? DUREES[2] : d; };
+const prixVoixDe = (sec) => Math.max(0.05, sec * 18 / 1000 * (E.prix_1000 || 0.3));
+const prixVoixVideo = () => prixVoixDe(dureeRetenue()[3]);
 /** les voix proposées, rangées : les gratuites d'abord, puis celles d'ElevenLabs (payantes) */
 /* ---------- L'atelier du personnage (style « Le présentateur ») : le client compose son présentateur, réglage par réglage,
    avec un aperçu qui parle et cligne des yeux ; ou Clap lui en propose 3 d'après son idée. Le dessin est le même que
@@ -3514,9 +3555,9 @@ function blocMaVoix() {
 }
 /** la troupe de voix de la chaîne : 4 voix gratuites (2 femmes, 2 hommes), chacune avec son rôle et ses styles */
 function panneauTroupe() {
-	if (!E.voix_gratuite && !(E.troupe || []).length) return '';
+	if (!(E.troupe || []).length && (!E.voix_gratuite || pasLancee())) return '';   // 3.33 : la troupe arrive avec la chaîne, quand elle est lancée
 	const T = E.troupe || [], enCreation = enCours().some((d) => d.type === 'troupe_voix');
-	let s = `<div class="panneau"><h2>Ta troupe de voix</h2><p class="sous">Une seule voix ne sait pas tout jouer : ta chaîne a ses voix gratuites (4 au départ, 2 femmes et 2 hommes), chacune pour ses types de vidéos. Le même type de vidéo garde toujours la même voix, pour que tes abonnés la reconnaissent. Remplace une voix par une nouvelle ou par une voix de Clap, ou agrandis ta troupe.</p>`;
+	let s = `<div class="panneau"><h2>Ta troupe de voix</h2><p class="sous">Une seule voix ne sait pas tout jouer : ta chaîne a ses voix gratuites (4 au départ, 2 femmes et 2 hommes), chacune pour ses types de vidéos. Le même type de vidéo garde toujours la même voix, pour que tes abonnés la reconnaissent. Une voix ne te plaît pas ? Remplace-la par une autre voix de Clap, ou agrandis ta troupe.</p>`;
 	s += T.map((x) => `<div class="voix">${x.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(x.nom)}</b> <span class="puce">${x.genre === 'femme' ? 'femme' : 'homme'}</span><p class="note">${h(x.role || x.description || '')}${(x.categories || []).length ? ' · ' + h(x.categories.map((k) => cat(k)?.[1] || k).join(', ')) : (x.styles || []).length ? ' · ' + h(x.styles.map((k) => sty(k)?.[2] || k).join(', ')) : ''}</p></div><div class="rangee" style="grid-column:1/-1">${CREER_VOIX ? `<button type="button" class="btn btn-ligne btn-petit" data-a="remplacerVoixTroupe" data-id="${h(x.id)}" ${enCreation ? 'disabled' : ''}>Une nouvelle, créée pour ce rôle</button>` : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="${h(x.id)}" aria-pressed="${G.troupeChoix === x.id}">Une voix de Clap</button></div>${G.troupeChoix === x.id ? choixVoixClap(x.id, x.genre) : ''}</div>`).join('');
 	if (T.length) s += `<p class="note groupe-voix">Agrandir ma troupe${T.length >= 8 ? ' (8 voix au plus)' : ''}</p>${T.length < 8 ? `<div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="troupeChoisir" data-v="ajouter" aria-pressed="${G.troupeChoix === 'ajouter'}">Ajouter une voix de Clap</button>${CREER_VOIX ? `<button type="button" class="btn btn-ligne btn-petit" data-a="troupeCreerEnPlus" ${enCreation ? 'disabled' : ''}>Créer une voix en plus · gratuit</button>` : ''}</div>${G.troupeChoix === 'ajouter' ? choixVoixClap('ajouter') : ''}` : ''}`;
 	if (!T.length && !enCreation) s += `<button type="button" class="btn btn-craie btn-petit" data-a="creerTroupe" style="justify-self:start">Créer ma troupe de voix · gratuit</button><p class="note">${(E.langue || 'fr') === 'fr' ? 'Je les choisis parmi les voix prêtes de Clap : ta troupe est là en quelques minutes, et tes vidéos continuent de s’écrire pendant ce temps.' : 'Je les crée sur ton ordinateur, dans la langue de ta chaîne : compte un moment pour chacune ; tes vidéos continuent de s’écrire pendant ce temps.'}</p>`;
@@ -3540,44 +3581,57 @@ function blocVoixSurMesure() {
 		<button type="button" class="btn btn-ligne btn-petit" data-a="dessinerVoix" style="justify-self:start">Créer 3 voix sur mesure · environ ${euros(prixVoixSurMesure())}</button>
 		${D.length ? `<p class="note groupe-voix">Tes voix sur mesure : écoute-les, garde celle qui te plaît (gratuit)</p><label class="ch">Son nom<input class="champ" data-g="voix_nom" value="${h(val('voix_nom', ''))}" placeholder="Ma voix sur mesure"></label>${D.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description || '')}</small></span><button type="button" class="btn btn-discret btn-petit" data-a="garderVoix" data-id="${h(x.id)}">Garder celle-ci</button></div>`).join('')}` : ''}</div>`;
 }
+/** 3.33 : une musique, en petite carte avec un seul bouton d'écoute (avant : seize lecteurs l'un sous l'autre, 2 000 points de haut) */
+const carteMusique = (src, nom, pour, valeur, aMoi) => { const on = E.musique_preferee === valeur;
+	return `<div class="musique"${on ? ' aria-current="true"' : ''}><button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(src)}" aria-label="Écouter ${h(nom)}">${ICONE_LIRE}</button><div style="min-width:0"><b>${h(nom)}</b><small>${h(pour || '')}</small></div><span class="act-musique"><button type="button" class="btn ${on ? 'btn-discret' : 'btn-ligne'} btn-petit" data-a="preference" data-cle="musique_preferee" data-v="${on ? 'null' : h(valeur)}" aria-pressed="${on}" ${on ? 'title="La retirer de tes préférées"' : ''}>${on ? '★ Ma préférée' : '☆ Ma préférée'}</button>${aMoi ? `<button type="button" class="btn btn-ligne btn-petit" data-a="retirerMusique" data-v="${h(aMoi)}">Retirer</button>` : ''}</span></div>`; };
+/** 3.33 : ajouter sa propre musique depuis la page (avant : un fichier à déposer dans un dossier caché de Clap) */
+async function envoyerMusique(input) {
+	pauseFichier = 0; const f = input.files[0]; input.value = ''; if (!f) return;
+	if (f.size > 60e6) return dire('Ce fichier est trop gros : 60 Mo au plus.', true);
+	dire('J’ajoute ta musique…');
+	try { const r = await fetch('/api/musique?nom=' + encodeURIComponent(f.name), {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: f}), j = await r.json().catch(() => ({}));
+		if (r.ok) dire(`« ${j.nom} » est ajoutée : touche « Ma préférée » pour qu’elle passe le plus souvent.`); else dire(j.erreur || 'Envoi impossible.', true); } catch { dire('Envoi impossible.', true); }
+	charger();
+}
 function coulVideos() {
-	const S = E.style || {}, Mx = S.mascotte, Pr = S.propositions || [], L = E.musiques || [], Pe = E.musiques_perso || [], pref = E.musique_preferee;
+	const S = E.style || {}, Mx = S.mascotte, Pr = S.propositions || [], L = E.musiques || [], Pe = E.musiques_perso || [];
 	// avec une troupe de voix, la chaîne parle avec sa troupe : les voix gratuites se choisissent dans la troupe, pas ici
 	const troupe = !!((E.troupe || []).length && E.voix_gratuite);
 	const vc = E.voix_chaine, VP = (E.voix_proposees || []).filter((x) => x.id !== vc?.id && !(troupe && x.moteur === 'qwen'));
-	const ligneMus = (src, nom, pour, valeur) => `<div class="musique" ${pref === valeur ? 'aria-current="true"' : ''}><div style="min-width:0"><b>${h(nom)}${pref === valeur ? ' · ta préférée' : ''}</b><small>${h(pour || '')}</small></div><button type="button" class="btn btn-ligne btn-petit" data-a="preference" data-cle="musique_preferee" data-v="${pref === valeur ? 'null' : h(valeur)}">${pref === valeur ? 'Retirer' : 'Ma préférée'}</button><audio controls preload="none" src="${src}"></audio></div>`;
-	return `<div class="panneau"><h2>Les styles de tes vidéos</h2><p class="sous">Ceux que je propose le plus souvent. Aucun choisi : je mélange.</p>${pucesStyles()}
+	const perso = pasLancee() ? '' : coulPersonnage(), grand = perso.startsWith('<div class="panneau large">');
+	return `<div class="panneau large"><h2>Les styles de tes vidéos</h2><p class="sous">Ceux que je propose le plus souvent : touche une image pour l’ajouter ou l’enlever. Aucun choisi : je mélange.</p>${cartesStyles()}${alerteStyles()}
 		${!(E.styles || []).length || (E.styles || []).includes('sms') ? `<p class="note" style="margin-top:6px">Tes conversations SMS :</p><div class="puces cartes"><button type="button" data-a="preference" data-cle="sms_voix" data-v="false" aria-pressed="${E.sms_voix !== true}"><span>À lire</span><small>Sans voix, la musique et le son des messages. Gratuit.</small></button><button type="button" data-a="preference" data-cle="sms_voix" data-v="true" aria-pressed="${E.sms_voix === true}"><span>Lues à deux voix</span><small>${E.voix_chaine?.moteur === 'qwen' ? 'Comme un petit sketch : une voix pour chaque personnage, choisie pour lui. Gratuit.' : 'Comme un petit sketch : une voix pour chaque personnage. Avec ElevenLabs, la voix se paie ; avec des voix gratuites, rien à payer.'}</small></button></div>` : ''}</div>
-	<div class="panneau"><h2>Ce que tu attends de ta chaîne</h2><p class="sous">Je règle la durée de tes vidéos là-dessus.</p>
-		<div class="puces cartes"><button type="button" data-a="preference" data-cle="objectif_chaine" data-v="null" aria-pressed="${E.objectif_chaine !== 'remuneration'}"><span>Me faire connaître</span><small>Des vidéos courtes, celles qu’on regarde jusqu’au bout et qu’on partage.</small></button><button type="button" data-a="preference" data-cle="objectif_chaine" data-v="remuneration" aria-pressed="${E.objectif_chaine === 'remuneration'}"><span>Être payé par TikTok</span><small>Des vidéos de plus d’une minute, la durée que demande son programme de récompenses (il a d’autres conditions : abonnés, vues, âge).</small></button></div></div>
-	<div class="panneau"><h2>Le début de tes vidéos</h2><p class="sous">Les deux premières secondes décident si on reste. Pour chaque vidéo, j’imagine trois débuts différents, je monte les deux meilleurs et un spectateur qui ne sait rien les compare, dans un ordre puis dans l’autre. La voix ne change pas, rien ne se paie ; cela prend quelques minutes de plus par vidéo.</p>
-		<div class="puces cartes"><button type="button" data-a="preference" data-cle="debuts_compares" data-v="null" aria-pressed="${E.debuts_compares !== false}"><span>Trois débuts comparés</span><small>Conseillé.</small></button><button type="button" data-a="preference" data-cle="debuts_compares" data-v="false" aria-pressed="${E.debuts_compares === false}"><span>Un seul début</span><small>Comme avant, plus rapide.</small></button></div></div>
-	${panneauTroupe()}
-	<div class="panneau"><h2>Le rythme de la voix</h2><p class="sous">Je mesure chaque voix et je la règle sur ce rythme : je resserre les blancs entre les phrases, puis j’accélère ou je ralentis juste ce qu’il faut, sans changer le timbre. Vaut pour les prochaines voix.</p>
-		<div class="puces cartes"><button type="button" data-a="preference" data-cle="rythme_voix" data-v="null" aria-pressed="${!['pose', 'lent'].includes(E.rythme_voix)}"><span>Rythmée</span><small>Conseillé : le rythme des vidéos qu’on regarde jusqu’au bout.</small></button><button type="button" data-a="preference" data-cle="rythme_voix" data-v="pose" aria-pressed="${E.rythme_voix === 'pose'}"><span>Un peu plus posée</span><small>On a un peu plus le temps d’entendre chaque phrase.</small></button><button type="button" data-a="preference" data-cle="rythme_voix" data-v="lent" aria-pressed="${E.rythme_voix === 'lent'}"><span>Posée</span><small>Une voix qui prend son temps, pour les histoires calmes.</small></button></div></div>
-	<div class="panneau"><h2>La voix</h2>${troupe ? '<p class="sous">Ta chaîne parle avec ta troupe de voix, juste au-dessus : chaque vidéo prend la voix de son rôle.</p>' : vc ? `<div class="voix">${vc.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(vc.extrait))}" aria-label="Écouter">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(vc.nom)}</b> <span class="puce vert">la tienne${vc.moteur === 'qwen' ? ' · gratuite' : ''}</span><p class="note">${h(vc.description || '')}</p>${onde()}</div></div>` : `<div class="cle"><span>La voix conseillée de Clap (Paul, conteur)</span><span class="ok">la tienne</span></div>`}
+	<div class="deux egales large"><div class="col">${panneauTroupe()}<div class="panneau"><h2>La voix</h2>${troupe ? '<p class="sous">Ta chaîne parle avec ta troupe de voix, juste au-dessus : chaque vidéo prend la voix de son rôle.</p>' : vc ? `<div class="voix">${vc.extrait ? `<button type="button" class="lecture" data-a="lireExtrait" data-src="${h(fichier(vc.extrait))}" aria-label="Écouter">${ICONE_LIRE}</button>` : `<button type="button" class="lecture" disabled>${ICONE_LIRE}</button>`}<div style="min-width:0"><b>${h(vc.nom)}</b> <span class="puce vert">la tienne${vc.moteur === 'qwen' ? ' · gratuite' : ''}</span><p class="note">${h(vc.description || '')}</p>${onde()}</div></div>` : `<div class="cle"><span>La voix conseillée de Clap (Paul, conteur)</span><span class="ok">la tienne</span></div>`}
 		${groupesVoix(VP).map(([titre, L]) => `<p class="note groupe-voix">${titre}</p>` + L.map((x) => `<div class="cle">${x.extrait ? `<button type="button" class="lecture petite" data-a="lireExtrait" data-src="${h(fichier(x.extrait))}" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button>` : ''}<span style="flex:1;min-width:0"><b>${h(x.nom)}</b>${x.moteur === 'qwen' ? ' <span class="puce vert">gratuite</span>' : ''}<br><small class="note">${h(x.description || '')}${x.extrait ? '' : ' · extrait payant, environ 0,03 €'}</small></span>${x.extrait ? '' : `<button type="button" class="btn btn-ligne btn-petit" data-a="extraitPayant" data-id="${h(x.id)}" data-nom="${h(x.nom)}">Extrait · 0,03 €</button>`}<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button>${boutonSupprimerVoix(x)}</div>`).join('')).join('')}
 		${(E.voix_catalogue || []).length && !troupe ? `<details class="texte"><summary>Toutes les voix gratuites de Clap (${E.voix_catalogue.length})</summary><div style="display:grid;gap:8px;margin-top:10px">${E.voix_catalogue.map((x) => `<div class="cle"><button type="button" class="lecture petite" data-a="lireExtrait" data-src="/voix-gratuites/${encodeURIComponent(x.id)}/extrait.mp3" aria-label="Écouter ${h(x.nom)}">${ICONE_LIRE}</button><span style="flex:1;min-width:0"><b>${h(x.nom)}</b><br><small class="note">${h(x.description)} Pour : ${h(x.pour || '')}.</small></span>${vc?.id === x.id ? '<span class="puce vert">la tienne</span>' : `<button type="button" class="btn btn-discret btn-petit" data-a="choisirVoix" data-id="${h(x.id)}">Prendre</button>`}</div>`).join('')}</div></details>` : ''}
 		${blocVoixGratuite()}
-		${E.cle?.enregistree ? `<p class="sous">Les voix ElevenLabs de ta bibliothèque (payantes), avec leur extrait gratuit.</p><button type="button" class="btn btn-ligne btn-petit" data-a="autresVoix" style="justify-self:start">Écouter d’autres voix ElevenLabs · gratuit</button>${CREER_VOIX ? blocVoixSurMesure() : ''}` : ''}${attente(['autres_voix', 'choisir_voix', 'extrait_voix', 'dessiner_voix', 'garder_voix'])}
-		<p class="note" style="margin-top:6px">La durée de mes vidéos</p><div class="puces">${DUREES.map(([k, n, t, sec]) => `<button type="button" data-a="choisirDuree" data-v="${k}" aria-pressed="${(E.duree_videos || 'courte') === k}">${n} · ${t} · ${E.voix_gratuite ? 'voix gratuite' : `voix ≈ ${euros(Math.max(0.05, (sec * 21 / 1000) * (E.prix_1000 || 0.3)))}`}</button>`).join('')}</div>
+		${E.cle?.enregistree ? `<p class="sous">Les voix ElevenLabs de ta bibliothèque (payantes), avec leur extrait gratuit.</p><button type="button" class="btn btn-ligne btn-petit" data-a="autresVoix" style="justify-self:start">Écouter d’autres voix ElevenLabs · gratuit</button>${CREER_VOIX ? blocVoixSurMesure() : ''}` : ''}${attente(['autres_voix', 'choisir_voix', 'extrait_voix', 'dessiner_voix', 'garder_voix'])}</div></div>
+	<div class="col"><div class="panneau"><h2>La durée de tes vidéos</h2><p class="sous">Ce que tu attends de ta chaîne :</p>
+		<div class="puces cartes"><button type="button" data-a="preference" data-cle="objectif_chaine" data-v="null" aria-pressed="${E.objectif_chaine !== 'remuneration'}"><span>Me faire connaître</span><small>Des vidéos courtes, celles qu’on regarde jusqu’au bout et qu’on partage.</small></button><button type="button" data-a="preference" data-cle="objectif_chaine" data-v="remuneration" aria-pressed="${E.objectif_chaine === 'remuneration'}"><span>Être payé par TikTok</span><small>Des vidéos de plus d’une minute, la durée que demande son programme de récompenses (il a d’autres conditions : abonnés, vues, âge).</small></button></div>
+		<p class="sous">Et leur longueur :</p><div class="puces">${DUREES.map(([k, n, t, sec]) => `<button type="button" data-a="choisirDuree" data-v="${k}" aria-pressed="${dureeRetenue()[0] === k}" ${tropCourte(k) ? 'disabled title="Trop courte pour être payé par TikTok"' : ''}>${n} · ${t}${E.voix_gratuite ? '' : ` · voix ≈ ${euros(prixVoixDe(sec))}`}</button>`).join('')}</div>
 		<p class="note">${NOTE_DUREES_LONGUES}</p></div>
-	<div class="panneau"><h2>La musique</h2><p class="sous">Pour chaque vidéo, je compose une musique nouvelle, que personne n’a jamais entendue, à la durée exacte de la vidéo : elle monte au moment fort, se tait quand tu réfléchis à un quiz et finit pile sur la chute. Gratuit, libre de droits. Je choisis l’ambiance selon le ton de chaque vidéo ; ta préférée passe le plus souvent. Écoute un exemple de chaque ambiance (chaque vidéo aura la sienne, différente).</p>
-		<div class="musiques">${(E.ambiances || []).map((a) => ligneMus('/musiques-exemples/' + encodeURIComponent(a.id) + '.mp3', a.nom, a.pour, 'composee:' + a.id)).join('') || '<p class="note">La musique composée arrive avec la prochaine mise à jour du moteur.</p>'}</div>
-		<details class="texte"><summary>Les musiques toutes faites${Pe.length ? ' et les tiennes' : ''}</summary><div class="musiques" style="margin-top:10px">${L.map((m) => ligneMus('/' + m.fichier, m.nom, m.pour, m.fichier)).join('')}${Pe.map((f) => ligneMus('/perso/' + encodeURIComponent(f), f, 'Ajoutée par toi', 'perso/' + f)).join('')}</div></details>
-		<p class="sous">Tes musiques à toi : dépose des fichiers MP3 ou WAV dans le dossier « donnees/musiques » de Clap (seulement des musiques que tu as le droit d’utiliser), elles apparaissent ici.</p></div>
-	${coulPersonnage()}
-	<div class="panneau"><h2>La mascotte</h2><p class="sous">Un personnage qui revient dans chaque vidéo de ta chaîne, et ses couleurs. Je les dessine moi-même : gratuit.</p>
+	<div class="panneau"><h2>Le début de tes vidéos</h2><p class="sous">Les deux premières secondes décident si on reste. Pour chaque vidéo, j’imagine trois débuts différents, je monte les deux meilleurs et un spectateur qui ne sait rien les compare, dans un ordre puis dans l’autre. La voix ne change pas, rien ne se paie ; cela prend quelques minutes de plus par vidéo.</p>
+		<div class="puces cartes"><button type="button" data-a="preference" data-cle="debuts_compares" data-v="null" aria-pressed="${E.debuts_compares !== false}"><span>Trois débuts comparés</span><small>Conseillé.</small></button><button type="button" data-a="preference" data-cle="debuts_compares" data-v="false" aria-pressed="${E.debuts_compares === false}"><span>Un seul début</span><small>Comme avant, plus rapide.</small></button></div></div>
+	<div class="panneau"><h2>Le rythme de la voix</h2><p class="sous">Je mesure chaque voix et je la règle sur ce rythme : je resserre les blancs entre les phrases, puis j’accélère ou je ralentis juste ce qu’il faut, sans changer le timbre. Vaut pour les prochaines voix.</p>
+		<div class="puces cartes"><button type="button" data-a="preference" data-cle="rythme_voix" data-v="null" aria-pressed="${!['pose', 'lent'].includes(E.rythme_voix)}"><span>Rythmée</span><small>Conseillé : le rythme des vidéos qu’on regarde jusqu’au bout.</small></button><button type="button" data-a="preference" data-cle="rythme_voix" data-v="pose" aria-pressed="${E.rythme_voix === 'pose'}"><span>Un peu plus posée</span><small>On a un peu plus le temps d’entendre chaque phrase.</small></button><button type="button" data-a="preference" data-cle="rythme_voix" data-v="lent" aria-pressed="${E.rythme_voix === 'lent'}"><span>Posée</span><small>Une voix qui prend son temps, pour les histoires calmes.</small></button></div></div>
+	${pasLancee() ? '' : `<div class="panneau"><h2>La mascotte</h2><p class="sous">Un personnage qui revient dans chaque vidéo de ta chaîne, et ses couleurs. Je les dessine moi-même : gratuit.</p>
 		${Mx || Pr.length ? `<div class="mascottes">${(Pr.length ? Pr : [Mx]).map((x, i) => `<div ${Mx && Mx.nom === x.nom ? 'aria-current="true"' : ''}>${x.image ? `<img src="${fichier(x.image)}" alt="">` : ''}<span>${h(x.nom)}</span>${Mx && Mx.nom === x.nom ? '<span class="puce vert">la tienne</span>' : Pr.length ? `<button type="button" class="btn btn-discret btn-petit" data-a="garderStyle" data-i="${i}">C’est elle</button>` : ''}</div>`).join('')}</div>` : ''}
 		${S.couleurs ? `<div class="rangee">${S.couleurs.map((c) => `<span style="width:30px;height:30px;border-radius:8px;background:${h(c)};border:1px solid var(--trait)"></span>`).join('')}</div>` : ''}
-		<label class="ch">Ton idée (si tu en as une)<input class="champ" data-g="style_idee" value="${h(val('style_idee', ''))}" placeholder="Par exemple : un hibou détective"></label><button type="button" class="btn btn-discret btn-petit" data-a="creerStyle" style="justify-self:start">${Mx || Pr.length ? 'Trois autres mascottes' : 'Propose-moi 3 mascottes'}</button>${attente(['creer_style', 'garder_style'])}</div>`;
+		<label class="ch">Ton idée (si tu en as une)<input class="champ" data-g="style_idee" value="${h(val('style_idee', ''))}" placeholder="Par exemple : un hibou détective"></label><button type="button" class="btn btn-discret btn-petit" data-a="creerStyle" style="justify-self:start">${Mx || Pr.length ? 'Trois autres mascottes' : 'Propose-moi 3 mascottes'}</button>${attente(['creer_style', 'garder_style'])}</div>`}
+	${grand ? '' : perso}</div></div>
+	<div class="panneau large"><h2>La musique</h2><p class="sous">Je compose une musique nouvelle pour chaque vidéo, à sa durée exacte : elle monte au moment fort, se fait plus douce quand on réfléchit à un quiz et finit pile sur la chute. Gratuite et libre de droits. Je choisis l’ambiance selon la vidéo ; ta préférée passe le plus souvent.</p>
+		<div class="musiques">${(E.ambiances || []).map((a) => carteMusique('/musiques-exemples/' + encodeURIComponent(a.id) + '.mp3', a.nom, a.pour, 'composee:' + a.id)).join('') || '<p class="note">La musique composée arrive avec la prochaine mise à jour du moteur.</p>'}</div>
+		<h3>Tes musiques à toi</h3>${Pe.length ? `<div class="musiques">${Pe.map((f) => carteMusique('/perso/' + encodeURIComponent(f), f.replace(/\.\w+$/, ''), 'Ajoutée par toi', 'perso/' + f, f)).join('')}</div>` : ''}
+		<div class="rangee"><label class="btn btn-discret btn-petit" style="cursor:pointer">Ajouter une musique<input type="file" accept=".mp3,.wav,.m4a,.ogg,audio/*" hidden onclick="pauseFichier=Date.now()" onchange="envoyerMusique(this)"></label><span class="note">En MP3, WAV, M4A ou OGG. Seulement une musique que tu as le droit d’utiliser.</span></div>
+		${L.length ? `<details class="texte" data-perso-partie="musiques_faites"><summary>Les musiques toutes faites (${L.length})</summary><div class="musiques" style="margin-top:10px">${L.map((m) => carteMusique('/' + m.fichier, m.nom, m.pour, m.fichier)).join('')}</div></details>` : ''}</div>
+	${grand ? perso : ''}`;
 }
 /* ---------- Créer mes réseaux (2.42) : Clap ne peut pas créer les comptes (les réseaux exigent une vraie personne), mais il
    prépare tout : le lien d'inscription, les étapes, le nom, le pseudo et la présentation à copier, la photo et la bannière ---------- */
 const RESEAUX_CREER = [
-	['youtube', 'YouTube', 'https://www.youtube.com/create_channel', ['Connecte-toi avec ton compte Google (ou crée-le, c’est gratuit).', 'Clique « Créer une chaîne » et donne-lui le nom ci-dessous.', 'Dans YouTube Studio › Personnalisation : ta photo, ta bannière, ton pseudo (@) et ta présentation.'], 'https://studio.youtube.com/'],
+	['youtube', 'YouTube', 'https://www.youtube.com/create_channel', ['Connecte-toi avec ton compte Google (ou crée-le, c’est gratuit).', 'Clique « Créer une chaîne » et donne-lui le nom de ta chaîne (copie-le juste au-dessus).', 'Dans YouTube Studio › Personnalisation : ta photo, ta bannière, ton pseudo (@) et ta présentation.'], 'https://studio.youtube.com/'],
 	['tiktok', 'TikTok', 'https://www.tiktok.com/signup', ['Inscris-toi avec un e-mail ou un numéro de téléphone.', 'Profil › Modifier le profil : ton nom, ton pseudo (@), ta photo et ta présentation.']],
-	['instagram', 'Instagram', 'https://www.instagram.com/accounts/emailsignup/', ['Inscris-toi avec un e-mail ou un numéro de téléphone, et ton pseudo ci-dessous.', 'Modifier le profil : ton nom, ta photo et ta présentation.']],
+	['instagram', 'Instagram', 'https://www.instagram.com/accounts/emailsignup/', ['Inscris-toi avec un e-mail ou un numéro de téléphone, et ton pseudo (copie-le juste au-dessus).', 'Modifier le profil : ton nom, ta photo et ta présentation.']],
 ];
 // la longueur maximale des présentations sur chaque réseau (espaces, émojis et hashtags compris ; un émoji compte pour 2)
 const BIO_MAX = {youtube: 1000, tiktok: 80, instagram: 150}, NOM_BIO = {youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram'};
@@ -3590,7 +3644,12 @@ function champCopie(id, titre, valeur, long, reseau) {
 	if (!valeur) return '';
 	return `<div class="ch"><span>${h(titre)}</span><div class="rangee" style="flex-wrap:nowrap;align-items:flex-start">${long ? `<textarea class="champ" id="${id}" rows="3" readonly style="flex:1">${h(valeur)}</textarea>` : `<input class="champ" id="${id}" value="${h(valeur)}" readonly style="flex:1">`}<button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="${id}">Copier</button></div>${reseau ? `<div class="rangee">${compteurBio(reseau, valeur, true)}</div>` : ''}</div>`;
 }
+/** 3.33 : la chaîne n'est pas encore créée (ni lancée, ni une vidéo) : le nom, le thème et les images manquent encore. Un client avait
+ *  demandé sa photo de profil avant : Clap la dessinait pour une chaîne sans nom, et la création restait en attente derrière elle */
+const pasLancee = () => !E.lancee && !videos().length;
+const dAbordLaChaine = (texte) => `<div class="panneau large avant-chaine"><h2>D’abord, ta chaîne</h2><p class="sous">${texte}</p><button type="button" class="btn btn-craie btn-petit" style="justify-self:start" data-a="allerVue" data-vue="plateau">Créer ma chaîne</button></div>`;
 function panneauReseaux() {
+	if (pasLancee()) return dAbordLaChaine('Dès qu’elle a son nom et son thème, je te dessine ici ta photo de profil et ta bannière, et je te donne tout ce qu’il faut copier pour ouvrir YouTube, TikTok et Instagram.');
 	const ch = E.chaine || {}, Vz = E.reseaux_visuels || {}, cr = E.reseaux_crees || {}, pseudo = ch.pseudo ? String(ch.pseudo).replace(/^@/, '') : '';
 	let s = `<div class="panneau large"><h2>${ch.existe ? 'Tes images pour les réseaux' : 'Créer mes réseaux'}</h2>`;
 	s += ch.existe ? '<p class="sous">Ta chaîne existe déjà : je t’ai préparé une photo de profil et une bannière à son nom, si tu veux rafraîchir son allure.</p>'
@@ -3606,12 +3665,13 @@ function panneauReseaux() {
 	if (ch.existe && ['youtube', 'tiktok', 'instagram'].some((k) => ch.bios?.[k])) s += `<h3 style="margin-top:6px">Tes présentations</h3><div style="display:grid;gap:10px">${[['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['instagram', 'Instagram']].map(([k, nom]) => champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true, k)).join('')}</div>`;
 	if (!ch.existe) {
 		s += `<div class="formulaire" style="grid-template-columns:1fr 1fr;margin-top:8px">${champCopie('rx_nom', 'Le nom de ta chaîne', ch.nom)}${champCopie('rx_pseudo', 'Ton pseudo (@)', pseudo)}</div>`;
-		s += `<div style="display:grid;gap:12px;margin-top:6px">${RESEAUX_CREER.map(([k, nom, lien, etapes, studio]) => `<div class="panneau" style="margin:0;background:var(--nuit-2)"><div class="rangee" style="justify-content:space-between"><h3 style="margin:0">${nom}</h3><label class="bascule" style="margin:0">${cr[k] ? 'Créé' : 'C’est fait'}<input type="checkbox" ${cr[k] ? 'checked' : ''} onchange="poster('/api/reseau-cree',{reseau:'${k}',fait:this.checked})"></label></div>
-			<ol class="sous" style="margin:6px 0 0;padding-left:20px;display:grid;gap:4px">${etapes.map((x) => `<li>${h(x)}</li>`).join('')}</ol>
-			${champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true, k)}
-			<div class="rangee"><a class="btn btn-craie btn-petit" href="${lien}" target="_blank" rel="noopener">Ouvrir ${nom}</a>${studio ? `<a class="btn btn-ligne btn-petit" href="${studio}" target="_blank" rel="noopener">Ouvrir YouTube Studio</a>` : ''}</div></div>`).join('')}</div>`;
+		s += `<div class="reseaux-creer">${RESEAUX_CREER.map(([k, nom, lien, etapes, studio]) => {
+			const dedans = `<ol class="sous">${etapes.map((x) => `<li>${h(x)}</li>`).join('')}</ol>${champCopie('rx_bio_' + k, 'Ta présentation ' + nom, ch.bios?.[k], true, k)}`;
+			return `<div class="panneau${cr[k] ? ' cree' : ''}"><div class="rangee" style="justify-content:space-between"><h3 style="margin:0">${cr[k] ? '✓ ' : ''}${nom}</h3><label class="bascule" style="margin:0">${cr[k] ? 'Créé' : 'C’est fait'}<input type="checkbox" ${cr[k] ? 'checked' : ''} onchange="poster('/api/reseau-cree',{reseau:'${k}',fait:this.checked})"></label></div>
+			${cr[k] ? `<details class="texte" data-perso-partie="reseau_${k}"><summary>Revoir les étapes et ta présentation</summary><div style="display:grid;gap:10px;margin-top:10px">${dedans}</div></details>` : dedans}
+			<div class="rangee"><a class="btn ${cr[k] ? 'btn-ligne' : 'btn-craie'} btn-petit" href="${lien}" target="_blank" rel="noopener">Ouvrir ${nom}</a>${studio ? `<a class="btn btn-ligne btn-petit" href="${studio}" target="_blank" rel="noopener">Ouvrir YouTube Studio</a>` : ''}</div></div>`; }).join('')}</div>`;
 		const n = RESEAUX_CREER.filter(([k]) => cr[k]).length;
-		if (n) s += `<p class="note" style="margin-top:8px">${n} réseau${n > 1 ? 'x' : ''} créé${n > 1 ? 's' : ''}. ${E.offre === 'pilote' ? 'Relie-les juste en dessous (« Publication auto ») : je publierai tout seul.' : 'Avec Clap Pilote, je pourrais y publier tout seul.'}</p>`;
+		if (n) s += `<p class="note" style="margin-top:8px">${n} réseau${n > 1 ? 'x' : ''} créé${n > 1 ? 's' : ''}. ${E.offre === 'pilote' ? 'Relie-les juste en dessous (« La publication automatique ») : je publierai tout seul.' : 'Avec Clap Pilote, je pourrais y publier tout seul.'}</p>`;
 	}
 	return s + '</div>';
 }
@@ -3625,32 +3685,29 @@ function partoutPanneau(P) {
 	return titre + `<p class="message">${h(P.message || 'Le passage est fermé pour l’instant.')}</p><div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="partout">Réessayer</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="partout_non">Ne plus l’ouvrir hors de chez moi</button></div>`;
 }
 function coulDiffusion() {
-	let s = panneauReseaux();
+	let s = panneauReseaux(), pilote = '', tel = '';
 	const p = E.pilote || {};
 	if (E.offre !== 'pilote') s += `<div class="panneau large"><h2>Pilote, et tout le reste, avec Clap Pilote</h2><p class="sous">Avec Clap Pilote, j’allume l’interrupteur Pilote pour toi : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à ta place' : 'je paie la voix et je publie à ta place, sans jamais dépasser ton plafond'} ; je publie tout seul sur TikTok, YouTube, Instagram, Facebook… à l’heure prévue ; je lis les chiffres de chaque vidéo et j’ajuste tes heures ; ton programme se prolonge tout seul ; et tes vidéos passent dans d’autres langues.</p>${E.licence?.passage_possible ? `<button type="button" class="btn btn-craie" style="justify-self:start" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button><p class="note">Tu ne paies que la différence. Dès que c’est payé, j’installe Pilote tout seul : rien à recopier.</p>` : ''}</div>`;
-	else s += `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à son créneau' : 'je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond'}. Une vidéo ne part jamais sans l’accord du contrôleur. Chaque jour, je prépare la veille les vidéos du lendemain de ton programme, une à la fois, pour qu’elles soient prêtes à l’heure sans user ton abonnement d’IA d’un coup.</p>
+	else pilote = `<div class="panneau"><h2>Pilote</h2><p class="sous">Allumé, je prends les deux décisions à ta place : ${E.voix_gratuite ? 'je fabrique la voix gratuite et je publie à son créneau' : 'je paie la voix et je publie à son créneau, sans jamais dépasser ton plafond'}. Une vidéo ne part jamais sans l’accord du contrôleur. Chaque jour, je prépare la veille les vidéos du lendemain de ton programme, une à la fois, pour qu’elles soient prêtes à l’heure sans user ton abonnement d’IA d’un coup.</p>
 		<label class="bascule">Pilote ${p.actif ? 'en marche' : 'arrêté'}<input type="checkbox" ${p.actif ? 'checked' : ''} onchange="this.checked?(this.checked=false,A.basculerPilote()):A.basculerPilote()"></label>
 		${choixVoixPilote()}
 		<div class="formulaire" style="grid-template-columns:1fr 1fr">${E.voix_gratuite ? '' : `<label class="ch">Plafond de voix par mois (€) <small class="note">conseillé : ${h(euros(conseilPlafond()))}</small><input class="champ" inputmode="decimal" data-g="pl_plafond" value="${h(val('pl_plafond', p.plafond_mois || conseilPlafond()))}"></label>`}<label class="ch">Je prépare les vidéos du lendemain dès<input class="champ" data-g="pl_heure" value="${h(val('pl_heure', p.heure || '7h00'))}"></label></div>
 		${p.actif ? `<button type="button" class="btn btn-discret btn-petit" data-a="pilotePlafond" style="justify-self:start">${E.voix_gratuite ? 'Garder cette heure' : 'Garder ce plafond et cette heure'}</button><p class="note">Ton accord, enregistré le ${dateCourte(p.accord?.date || Date.now())} : « ${h(p.accord?.texte || '')} »</p>` : ''}</div>`;
-	if (E.offre === 'pilote') s += publicationAuto();
 	const T = E.telephone || {};
 	if (T.actif) setTimeout(dessinerQr, 0);
-	if (surTel()) s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tu y es : tout Clap marche ici${T.partout?.etat === 'actif' ? ', chez toi comme en 4G' : ', sur le Wi-Fi de ta maison'}. L’onglet « À publier » garde tes vidéos prêtes, à enregistrer, avec leurs textes à copier.</p>${surOrdi('Changer le code secret ou couper l’accès du téléphone : sur l’ordinateur, Coulisses › Diffusion. Un nouveau code coupe tous les anciens téléphones.')}</div>`;
-	else s += `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tout Clap sur ton téléphone : le plateau, la salle de montage, tes deux décisions (toujours avec « Oui / Non »), et tes vidéos prêtes à publier. Sur le Wi-Fi de ta maison, ou depuis n’importe où si tu l’ouvres en 4G, toujours avec un code secret. Les clés, la licence et la mise à jour restent sur l’ordinateur.</p>
+	if (surTel()) tel = `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tu y es : tout Clap marche ici${T.partout?.etat === 'actif' ? ', chez toi comme en 4G' : ', sur le Wi-Fi de ta maison'}. L’onglet « À publier » garde tes vidéos prêtes, à enregistrer, avec leurs textes à copier.</p>${surOrdi('Changer le code secret ou couper l’accès du téléphone : sur l’ordinateur, Coulisses › Diffusion. Un nouveau code coupe tous les anciens téléphones.')}</div>`;
+	else tel = `<div class="panneau"><h2>Clap sur ton téléphone</h2><p class="sous">Tout Clap sur ton téléphone : le plateau, la salle de montage, tes deux décisions (toujours avec « Oui / Non »), et tes vidéos prêtes à publier. Sur le Wi-Fi de ta maison, ou depuis n’importe où si tu l’ouvres en 4G, toujours avec un code secret. Les clés, la licence et la mise à jour restent sur l’ordinateur.</p>
 		${T.actif ? (T.adresse ? `<div class="qr" id="qr"></div><p class="note" style="word-break:break-all">${h(T.adresse)}</p>${T.partout?.etat === 'actif'
 			? `<p class="note">Scanne le code avec ton téléphone : une page s’ouvre. Ajoute-la à ton écran d’accueil (elle te montre comment, sur iPhone et sur Android) : l’icône Clap ouvre Clap en entier, <b>où que tu sois</b>, en Wi-Fi comme en 4G, tant que cet ordinateur est allumé avec Clap ouvert.</p>`
 			: `<p class="note">Scanne le code avec ton téléphone : Clap s’ouvre en entier. Ajoute-le ensuite à ton écran d’accueil (l’onglet « À publier » te montre comment, sur iPhone et sur Android) : il s’ouvre comme une application. Ça marche sur le même Wi-Fi que l’ordinateur.</p>`}${partoutPanneau(T.partout || {})}<p class="note">Ce code est secret : ne le partage pas. « Changer le code secret » coupe tous les téléphones déjà reliés (rescanne le nouveau).</p><div class="rangee"><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="code">Changer le code secret</button><button type="button" class="btn btn-ligne btn-petit" data-a="telephone" data-v="non">Désactiver</button></div>` : '<p class="message">L’ordinateur n’est relié à aucun Wi-Fi : connecte-le, puis reviens ici.</p>')
 		: `<p class="note">Ton ordinateur peut te demander d’autoriser « node » à recevoir des connexions : accepte, pour les réseaux privés seulement. Pas sur un Wi-Fi public.</p><button type="button" class="btn btn-discret btn-petit" data-a="telephone" data-v="oui" style="justify-self:start">Ouvrir Clap à mon téléphone</button>`}</div>`;
-	s += alertes();
-	s += `<div class="panneau"><h2>Tes vidéos dans d’autres langues</h2><p class="sous">${E.offre === 'pilote' ? 'Ouvre une vidéo finie en salle de montage : je la traduis et je l’adapte (les blagues aussi), une voix de la langue la lit, et elle arrive sur la chaîne de ton choix avec sa carte « Je paie la voix ».' : 'Avec Clap Pilote, je refais tes vidéos dans une autre langue, sur une chaîne à part : même histoire, nouvelle voix, textes traduits.'}</p>${(E.comptes || []).length < 2 ? '<p class="note">Pour une chaîne dans une autre langue, ajoute d’abord une chaîne (en haut, à côté du nom).</p>' : ''}</div>`;
-	return s;
+	const langues = `<div class="panneau"><h2>Tes vidéos dans d’autres langues</h2><p class="sous">${E.offre === 'pilote' ? 'Ouvre une vidéo finie en salle de montage : je la traduis et je l’adapte (les blagues aussi), une voix de la langue la lit, et elle arrive sur la chaîne de ton choix, où tu lances sa voix comme d’habitude.' : 'Avec Clap Pilote, je refais tes vidéos dans une autre langue, sur une chaîne à part : même histoire, nouvelle voix, textes traduits.'}</p>${(E.comptes || []).length < 2 ? '<p class="note">Pour une chaîne dans une autre langue, ajoute d’abord une chaîne (en haut, à côté du nom).</p>' : ''}</div>`;
+	return s + `<div class="deux egales large"><div class="col">${E.offre === 'pilote' ? pilote + langues : tel}</div><div class="col">${E.offre === 'pilote' ? publicationAuto() + tel + alertes() : alertes() + langues}</div></div>`;
 }
 /** ce que Pilote fera pour cette chaîne, avec ses vrais réglages : vidéos par jour, heures, réseaux, prix d'une voix */
 function chiffresPilote(plafond) {
 	const pp = E.pilote_pret || {}, n = Number(pp.par_jour) || Number(E.horaires?.par_jour) || 1;
-	const sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3];
-	const carVideo = sec * 21, prixVideo = E.voix_gratuite ? 0 : carVideo / 1000 * (E.prix_1000 || 0.3), mois = 30 * n * prixVideo;
+	const carVideo = dureeRetenue()[3] * 18, prixVideo = E.voix_gratuite ? 0 : prixVoixVideo(), mois = 30 * n * prixVideo;
 	const cr = pp.credits || E.credits, resteCar = cr?.limite ? Math.max(0, cr.limite - cr.utilises) : null;
 	return {n, heures: pp.heures || E.horaires?.heures || [], reseaux: pp.reseaux || [], prixVideo, mois,
 		joursPlafond: plafond > 0 ? Math.floor(plafond / (n * prixVideo)) : 0, joursCredits: resteCar === null ? null : Math.floor(resteCar / (n * carVideo))};
@@ -3665,7 +3722,7 @@ function resumePilote(plafond, heure) {
 	s += `<span>Chaque jour dès <b>${h(heure || '7h00')}</b>, je prépare <b>${c.n === 1 ? 'la vidéo' : `les ${c.n} vidéos`} du lendemain</b>, une à la fois : je trouve l’idée, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte et je vérifie.</span>`;
 	s += c.reseaux.length ? `<span>Elles partent à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b> sur <b>${h(reseauxFr(c.reseaux))}</b>.</span>`
 		: `<span>Elles sont prêtes à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b>. Tes réseaux ne sont pas reliés : <b>c’est toi qui publies</b>, je te préviens à l’heure avec la vidéo.</span>`;
-	if (E.voix_gratuite) { const t = tempsVoix((DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]);
+	if (E.voix_gratuite) { const t = tempsVoix(dureeRetenue()[3]);
 		return s + `<span>Ta voix est <b>gratuite</b> : rien à payer, pas de plafond${t ? `. Chaque voix se fabrique sur ton ordinateur en ${t}` : ''}.</span></div>`; }
 	s += `<span>Environ <b>${euros(c.prixVideo)} par vidéo</b>, soit environ <b>${euros(c.mois)} par mois</b>. ${plafond > 0 ? (court ? `Ton plafond de ${euros(plafond)} couvre environ <b>${c.joursPlafond} jour${c.joursPlafond > 1 ? 's' : ''}</b> : au-delà, les vidéos t’attendront.` : `Ton plafond de ${euros(plafond)} les couvre.`) : 'Choisis un plafond.'}</span>`;
 	if (c.joursCredits !== null && c.joursCredits < 30) s += `<span>Tes crédits ElevenLabs couvrent environ <b>${c.joursCredits} jour${c.joursCredits > 1 ? 's' : ''}</b> : pense à les recharger sur elevenlabs.io.</span>`;
@@ -3676,7 +3733,7 @@ function verifsPilote() {
 	const L = E.pilote_pret?.lignes || [];
 	return `<ul class="verifs" id="pl_verifs">${L.map((x) => `<li class="${x.ok ? 'ok' : x.obligatoire ? 'non' : 'facultatif'}"><i>${x.ok ? '✓' : x.obligatoire ? '!' : '·'}</i><span><b>${h(x.titre)}${x.obligatoire || x.ok ? '' : ' <small style="display:inline">(conseillé)</small>'}</b>${x.ok ? '' : `<small>${h(x.detail)}</small>`}</span>${x.ok ? '<span></span>' : `<a href="#${h(x.aller)}" data-a="fermerDialogue">Régler</a>`}</li>`).join('')}</ul>`;
 }
-const conseilPlafond = () => { const n = Number(E.horaires?.par_jour) || 1, sec = (DUREES.find((d) => d[0] === (E.duree_videos || 'courte')) || DUREES[1])[3]; return Math.ceil(30 * n * (sec * 21 / 1000) * (E.prix_1000 || 0.3) * 1.15); };
+const conseilPlafond = () => { const n = Number(E.horaires?.par_jour) || 1; return Math.ceil(30 * n * prixVoixVideo() * 1.25); };   // un quart de marge : une vidéo peut être plus bavarde
 function alertes() {
 	const Al = E.alertes || {}, Q = Al.quoi || {};
 	if (Al.actif) setTimeout(dessinerQrAlertes, 0);
@@ -3755,21 +3812,21 @@ function publicationAuto() {
 }
 function coulArgent() {
 	const D = E.depenses || [], tot = D.reduce((a, d) => a + (d.euros_estimes || 0), 0), p = E.pilote || {}, dep = Number(E.depense_mois) || 0, cr = E.credits;
-	return `<div class="panneau"><h2>Les dépenses</h2><p class="sous">${E.voix_gratuite ? 'Ta voix est gratuite : rien ne se paie. Seule une voix ElevenLabs se paierait, directement chez eux, jamais sans ton accord.' : 'Seule la voix ElevenLabs coûte, payée directement à ElevenLabs sur ton compte (la voix gratuite ne coûte rien). Rien n’est dépensé sans ton accord (ou celui de Pilote, dans ton plafond).'}</p>
+	return `<div class="deux egales large"><div class="col"><div class="panneau"><h2>Les dépenses</h2><p class="sous">${E.voix_gratuite ? 'Ta voix est gratuite : rien ne se paie. Seule une voix ElevenLabs se paierait, directement chez eux, jamais sans ton accord.' : 'Seule la voix ElevenLabs coûte, payée directement à ElevenLabs sur ton compte (la voix gratuite ne coûte rien). Rien n’est dépensé sans ton accord (ou celui de Pilote, dans ton plafond).'}</p>
 		<div><div class="ligne-k" style="border:0;padding:0"><span>Ce mois-ci</span><b>${euros(dep)}${p.actif ? ' sur ' + euros(p.plafond_mois) : ''}</b></div>${p.actif && p.plafond_mois ? `<div class="jauge${dep >= p.plafond_mois ? ' rouge' : ''}"><i style="width:${Math.min(100, (100 * dep) / p.plafond_mois)}%"></i></div>` : ''}</div>
 		<ul class="depenses">${D.slice().reverse().slice(0, 12).map((d) => `<li><span>${h(d.date ? dateCourte(d.date) : '')} · ${h(d.quoi === 'voix' ? 'Voix' : d.quoi === 'dialogue' ? 'Voix à deux' : d.quoi || 'Voix')} · ${h((E.videos?.[d.video]?.titre) || d.video || '')}</span><b>${euros(d.euros_estimes)}</b></li>`).join('') || '<li><span>Aucune dépense.</span></li>'}</ul>
 		<p class="note">Total sur cette chaîne : ${euros(tot)}${(E.comptes || []).length > 1 ? ` · toutes chaînes : ${euros(E.depenses_tous || 0)}` : ''}. Ce sont des estimations : ton forfait ElevenLabs décide.</p>
 		${E.offre === 'pilote' ? `<label class="ch">Plafond de Pilote par mois (€)<input class="champ" inputmode="decimal" data-g="pl_plafond" value="${h(val('pl_plafond', p.plafond_mois || conseilPlafond()))}"></label>${p.actif ? '<button type="button" class="btn btn-discret btn-petit" data-a="pilotePlafond" style="justify-self:start">Garder ce plafond</button>' : '<p class="note">Il compte quand tu allumes Pilote, en haut à droite.</p>'}` : ''}</div>
-	<div class="panneau"><h2>Tes clés</h2>
-		<div class="cle"><span>ElevenLabs (la voix)</span>${E.cle?.enregistree ? '<span class="ok">enregistrée</span>' : '<span class="non">à coller</span>'}</div>
-		${champCle('ElevenLabs', 'cle_el2', '', E.cle?.enregistree ? '' : 'Sur elevenlabs.io : ton profil › « API Keys » (tes clés) › « Create API Key » (créer une clé).')}
-		<div class="cle"><span>Pixabay (les vraies images, gratuit)</span>${E.cle_pixabay?.enregistree ? '<span class="ok">enregistrée</span>' : '<span class="non">à coller</span>'}</div>
-		${champCle('Pixabay', 'cle_px', 'pixabay', E.cle_pixabay?.enregistree ? '' : 'Crée un compte gratuit sur pixabay.com, puis va sur pixabay.com/api/docs : ta clé est écrite dans la page.')}
-		<p class="note">Elles restent sur ton ordinateur. Je ne les affiche jamais.</p></div>
-	<div class="panneau"><h2>Tes crédits et tes abonnements</h2>${cr?.limite ? `<div class="ligne-k" style="border:0;padding:0"><span>Crédits de voix ElevenLabs</span><b>${fr(Math.max(0, cr.limite - cr.utilises))} caractères</b></div><div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><p class="note">Environ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 500)} vidéos courtes.</p>` : '<p class="note">Tes crédits ElevenLabs s’affichent ici dès que ta clé est enregistrée.</p>'}
-		<p class="sous">Clap travaille avec ton abonnement Claude (jamais une facturation à l’usage) : s’il atteint sa limite du moment, je reprends dès qu’elle se recharge.</p></div>`;
+	<div class="panneau"><h2>Tes crédits et tes abonnements</h2>${cr?.limite ? `<div class="ligne-k" style="border:0;padding:0"><span>Crédits de voix ElevenLabs</span><b>${fr(Math.max(0, cr.limite - cr.utilises))} caractères</b></div><div class="jauge"><i style="width:${Math.max(0, Math.min(100, 100 - (100 * cr.utilises) / cr.limite))}%"></i></div><p class="note">Environ ${Math.floor(Math.max(0, cr.limite - cr.utilises) / 500)} vidéos courtes.</p>` : (E.voix_gratuite ? '' : '<p class="note">Tes crédits ElevenLabs s’affichent ici dès que ta clé est enregistrée.</p>')}
+		<p class="sous">Je travaille avec ton abonnement Claude : rien ne se paie en plus. S’il atteint sa limite du moment, je m’arrête et je reprends tout seul dès qu’elle se recharge.</p></div></div><div class="col"><div class="panneau"><h2>Tes clés</h2><p class="sous">Une clé est un code qui relie Clap à ton compte sur un autre site : tu la copies là-bas, tu la colles ici, une seule fois. Elle reste sur ton ordinateur et je ne l’affiche jamais.</p>
+		<div class="bloc-cle"><div class="cle"><span><b>Pixabay</b> · de vraies photos et vidéos, gratuit</span>${E.cle_pixabay?.enregistree ? '<span class="ok">enregistrée</span>' : '<span class="non">à coller</span>'}</div>
+		${E.cle_pixabay?.enregistree ? '' : '<p class="note">Sans elle, je dessine tout moi-même et les styles à vraies images attendent.</p>'}
+		${champCle('Pixabay', 'cle_px', 'pixabay', E.cle_pixabay?.enregistree ? '' : 'Crée un compte gratuit sur pixabay.com, puis va sur pixabay.com/api/docs : ta clé est écrite dans la page.', 'https://pixabay.com/api/docs/')}</div>
+		<div class="bloc-cle"><div class="cle"><span><b>ElevenLabs</b> · des voix payantes</span>${E.cle?.enregistree ? '<span class="ok">enregistrée</span>' : E.voix_gratuite ? '<span class="note">facultative</span>' : '<span class="non">à coller</span>'}</div>
+		${E.cle?.enregistree || !E.voix_gratuite ? '' : '<p class="note">Ta voix est gratuite : tu n’en as pas besoin. Seulement si tu veux un jour les voix d’ElevenLabs, que tu leur paierais directement.</p>'}
+		${champCle('ElevenLabs', 'cle_el2', '', E.cle?.enregistree ? '' : 'Sur elevenlabs.io : ton profil › « API Keys » (tes clés) › « Create API Key » (créer une clé).', 'https://elevenlabs.io/app/settings/api-keys')}</div></div></div></div>`;
 }
-const champCle = (nom, id, service, aide) => surTel() ? surOrdi(`Ta clé ${nom} se colle dans Clap sur l’ordinateur (Coulisses › Argent et clés) : elle ne passe jamais par le téléphone.`) : `${aide ? `<p class="note">${h(aide)}</p>` : ''}<div class="rangee"><input class="champ" id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ${h(nom)} ici" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="${service}" data-champ="${id}">Enregistrer</button></div>`;
+const champCle = (nom, id, service, aide, lien) => surTel() ? surOrdi(`Ta clé ${nom} se colle dans Clap sur l’ordinateur (Coulisses › Argent et clés) : elle ne passe jamais par le téléphone.`) : `${aide ? `<p class="note">${h(aide)}</p>` : ''}<div class="rangee"><input class="champ" id="${id}" type="password" autocomplete="off" placeholder="Colle ta clé ${h(nom)} ici" style="flex:1;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="enregistrerCle" data-service="${service}" data-champ="${id}">Enregistrer</button>${aide && lien ? `<a class="btn btn-ligne btn-petit" href="${lien}" target="_blank" rel="noopener">Ouvrir ${h(nom)}</a>` : ''}</div>`;
 function coulNouveautes() {
 	const L = Array.isArray(nouveautes) ? nouveautes : [];
 	let s = `<div class="panneau large"><h2>Les nouveautés</h2><p class="sous">Clap est mis à jour à vie pour rester compatible avec les réseaux. Les nouveautés, elles, sont en option : tu ajoutes seulement celles qui t’intéressent, une fois pour toutes, sur tes 2 ordinateurs.</p></div>`;
@@ -3783,9 +3840,16 @@ function coulNouveautes() {
 			: n.achetable ? (surTel() ? surOrdi('Les nouveautés s’achètent dans Clap sur l’ordinateur.') : `<button type="button" class="btn btn-craie btn-petit" style="justify-self:start" data-a="acheter" data-v="nouveaute" data-id="${h(n.id)}">Je la veux${prix ? ' · ' + prix : ''}</button>`) : '<p class="note">Bientôt disponible.</p>'}
 			${messagesN[n.id] ? `<p class="message ${messagesN[n.id].startsWith('⚠') ? 'err' : 'ok'}">${h(messagesN[n.id])}</p>` : ''}</div>`; }).join('');
 }
+/** ce qu'il faut à Clap sur cet ordinateur, en mots de tous les jours (le nom technique reste au survol, pour le support) */
+function installation() {
+	const k = E.kit || {};
+	return `<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Le programme de Clap', 'Node'], ['python', 'Ses outils', 'Python'], ['ffmpeg', 'Le son et l’image', 'FFmpeg'], ['moteur', 'Le moteur vidéo', 'Remotion'], ['transcription', 'L’écoute des voix', 'faster-whisper']].map(([x, n, t]) => `<span title="${t}">${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}<span>${E.voix_libre?.prete || E.cle?.enregistree ? '✓' : '✗'} ${E.voix_libre?.prete ? 'La voix gratuite' : 'La clé ElevenLabs'}</span></div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
+		${E.voix_libre?.prete && E.voix_libre.modele ? `<p class="note">${h(logicielVoix(E.voix_libre))}</p>` : ''}
+		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
+}
 let majLue = 0;
 function coulAide() {
-	const M = E.maj, Li = E.licence || {}, k = E.kit || {};
+	const M = E.maj, Li = E.licence || {};
 	// la page Aide ouverte : Clap regarde tout de suite s'il y a une nouvelle version (une fois par minute au plus)
 	if (!surTel() && M?.possible && Date.now() - majLue > 60e3) { majLue = Date.now(); fetch('/api/maj').then(() => charger()).catch(() => {}); }
 	let s = '';
@@ -3794,23 +3858,19 @@ function coulAide() {
 		s += `<div class="panneau"><h2>Mettre à jour</h2><p class="sous">Ta version : Clap ${h(M.actuelle)}${M.derniere ? ` · dernière : ${h(M.derniere)}` : ''}</p>
 		${t?.statut === 'en_cours' ? `<div class="attente"><div class="spin"></div>${h(t.message)}${barreAv(avTemps(t.depuis, 120))}</div>` : t?.statut === 'faite' ? `<p class="message ok">${h(t.message)}</p>` : t?.statut === 'erreur' ? `<p class="message err">⚠ ${h(t.message)}</p>` : ''}
 		${M.disponible && t?.statut !== 'en_cours' && t?.statut !== 'faite' ? `${M.notes ? `<p class="note" style="white-space:pre-wrap">${h(M.notes)}</p>` : ''}<button type="button" class="btn btn-craie btn-petit" data-a="majLancer" style="justify-self:start">${M.passage_pilote ? 'Installer Clap Pilote' : 'Mettre à jour maintenant'}</button><p class="note">Tes chaînes, tes vidéos et tes réglages ne bougent pas.</p>` : !t ? '<p class="note">Tu as la dernière version.</p>' : ''}</div>`; }
-	if (Li.requise && !surTel()) s += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''}${Li.commande ? ` · commande ${h(Li.commande)}` : ''}</p>
+	let droite = E.chef?.actif && !surTel() ? panneauOrdinateur() : '';
+	droite += panneauMoteur() + installation() + panneauApparence();
+	if (Li.requise && !surTel()) droite += `<div class="panneau"><h2>Ma licence</h2><p class="sous">${h(NOM_OFFRE[Li.offre] || 'Clap')}${Li.nom || Li.email ? ` · au nom de ${h(Li.nom || Li.email)}` : ''}${Li.commande ? ` · commande ${h(Li.commande)}` : ''}</p>
 		<div class="rangee">${Li.offre !== 'pilote' && Li.passage_possible ? '<button type="button" class="btn btn-craie btn-petit" data-a="acheter" data-v="passage">Passer à Clap Pilote · 40 €</button>' : ''}<button type="button" class="btn btn-ligne btn-petit" data-a="licenceVerifier">Vérifier mes achats</button><button type="button" class="btn btn-ligne btn-petit" data-a="licenceLiberer">Retirer Clap de cet ordinateur</button></div>
 		<details><summary class="note">Une nouveauté ou le passage à Pilote acheté avec une autre adresse e-mail ?</summary><div class="rangee" style="margin-top:8px"><input class="champ" id="aj_commande" data-g="aj_commande" value="${h(G.aj_commande || '')}" autocomplete="off" placeholder="Numéro de commande (ex. #1002)" style="flex:1;min-width:160px"><input class="champ" id="aj_email" data-g="aj_email" value="${h(G.aj_email || '')}" type="email" autocomplete="email" placeholder="L’adresse e-mail de cette commande" style="flex:2;min-width:200px"><button type="button" class="btn btn-discret btn-petit" data-a="ajouterCommande">Ajouter</button></div></details>
 		${messageLicence ? `<p class="message ${messageLicence === ATTENTE_LICENCE ? '' : 'err'}">${h(messageLicence)}</p>` : ''}<p class="note">Clap marche sur 2 ordinateurs. Pour changer d’ordinateur, retire-le d’abord de l’ancien ; un ordinateur qui n’a pas ouvert Clap depuis 30 jours libère sa place tout seul.</p></div>`;
-	if (Li.requise && Li.etat === 'ok' && !surTel()) s += panneauFactures();
-	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.</p>
-		<p class="sous">Si rien ne bouge longtemps : ${surTel() ? 'sur l’ordinateur, « Quitter Clap » (Coulisses › Aide)' : '« Quitter Clap » ci-dessous'}, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
+	if (Li.requise && Li.etat === 'ok' && !surTel()) droite += panneauFactures();
+	s += `<div class="panneau"><h2>Comment ça marche</h2><p class="sous">Cette page est ton plateau. Je fais le travail en coulisses : chaque vidéo avance toute seule, case après case, et ne s’arrête que deux fois pour toi : « ${E.voix_gratuite ? 'Je fabrique la voix · gratuit' : 'Je paie la voix » (avec son prix)'}${E.voix_gratuite ? ' »' : ''}, puis « Je publie ».${E.offre === 'pilote' ? ` Avec Pilote allumé, je prends ces deux décisions à ta place${E.voix_gratuite ? '' : ', dans ton plafond'}.` : ''}</p>
+		<p class="sous">Si rien ne bouge longtemps : ${surTel() ? 'sur l’ordinateur, « Quitter Clap » (Coulisses › Aide)' : '« Quitter Clap » (dans « Clap sur cet ordinateur »)'}, puis rouvre-moi avec mon icône ; tes demandes ne sont pas perdues.</p>
 		<p class="sous">Plusieurs chaînes ? Clique sur le nom en haut pour passer de l’une à l’autre ou en ajouter une. Chacune a ses vidéos, son programme, sa voix et ses goûts.</p></div>
-	${panneauApparence()}
-	${E.chef?.actif && !surTel() ? panneauOrdinateur() : ''}
-	${panneauMoteur()}
 	${panneauSupport()}
-	<div class="panneau"><h2>Conditions de vente et d’utilisation</h2><p class="sous">${E.licence?.conditions_le ? `Acceptées le ${h(new Date(E.licence.conditions_le).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}))}.` : 'Ce qui est compris dans Clap, ta licence, tes données et le support.'}</p><a class="btn btn-ligne btn-petit" style="justify-self:start" href="/conditions" target="_blank" rel="noopener">Les lire</a></div>
-	<div class="panneau"><h2>Ton installation</h2><div class="kit">${[['node', 'Node'], ['python', 'Python'], ['ffmpeg', 'FFmpeg'], ['moteur', 'Moteur vidéo'], ['transcription', 'Transcription']].map(([x, n]) => `<span>${k[x] === true ? '✓' : k[x] === false ? '✗' : '…'} ${n}</span>`).join('')}<span>${E.voix_libre?.prete || E.cle?.enregistree ? '✓' : '✗'} ${E.voix_libre?.prete ? 'Voix gratuite' : 'Clé ElevenLabs'}</span></div><button type="button" class="btn btn-discret btn-petit" data-a="verifierKit" style="justify-self:start">Vérifier mon installation</button>${attente('verifier_kit')}
-		${E.voix_libre?.prete && E.voix_libre.modele ? `<p class="note">${h(logicielVoix(E.voix_libre))}</p>` : ''}
-		<p class="note">${h(NOM_OFFRE[E.offre] || 'Clap')} ${h(E.version || '')}</p></div>`;
-	return s;
+	<div class="panneau"><h2>Conditions de vente et d’utilisation</h2><p class="sous">${E.licence?.conditions_le ? `Acceptées le ${h(new Date(E.licence.conditions_le).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}))}.` : 'Ce qui est compris dans Clap, ta licence, tes données et le support.'}</p><a class="btn btn-ligne btn-petit" style="justify-self:start" href="/conditions" target="_blank" rel="noopener">Les lire</a></div>`;
+	return `<div class="deux egales large"><div class="col">${s}</div><div class="col">${droite}</div></div>`;
 }
 /** La connexion au compte Claude, guidée pas à pas (la première fois, ou si le compte s'est déconnecté) */
 /** « Écrire au support » (Coulisses › Aide, sur l'ordinateur et le téléphone) : le message du client et, s'il le veut, un court

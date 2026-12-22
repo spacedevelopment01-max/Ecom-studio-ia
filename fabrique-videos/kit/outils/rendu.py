@@ -181,6 +181,14 @@ def niveau_final(ffmpeg, entree, cible=-14.0):
         return f'loudnorm=I={cible}:TP=-1.5:LRA=20'
 
 
+def musique_du_client(nom):
+    """3.33 : le fichier d'une musique du client (« perso/<nom> »). Retirée de sa liste, elle est rangée dans « retirees » :
+    une vidéo qui l'a déjà la garde quand on la remonte. None : elle n'est plus nulle part."""
+    ici, nom = RACINE / 'donnees' / 'musiques', pathlib.PurePath(str(nom).replace('\\', '/')).name
+    for f in (ici / nom, ici / 'retirees' / nom):
+        if nom and f.is_file(): return f
+    return None
+
 def preparer_moteur(D):
     C = M / 'src' / 'courante'; P = M / 'public' / 'courante'; P.mkdir(parents=True, exist_ok=True)
     shutil.copy(D / 'plans.tsx', C / 'plans.tsx'); shutil.copy(D / 'minutage.json', C / 'minutage.json')
@@ -205,6 +213,10 @@ def preparer_moteur(D):
     cfg = calcul_juste(D, cfg)
     cfg = fin_juste(D, cfg)
     mus = cfg.get('musique')
+    if mus and str(mus.get('fichier', '')).startswith('perso/') and not musique_du_client(mus['fichier'][6:]):
+        # 3.33 : une musique du client retirée ou déplacée arrêtait le montage : une musique composée la remplace
+        print(f"⚠️ Ta musique « {mus['fichier'][6:]} » n'est plus là : j'en compose une autre.")
+        mus = cfg['musique'] = {'fichier': 'composee', 'ambiance': mus.get('ambiance') or 'detente', 'volume': float(mus.get('volume') or 0.15)}
     if mus and mus.get('fichier') == 'composee':
         # la musique composée pour cette vidéo (outils/musique.py) : refaite seulement si la durée, l'ambiance ou les silences
         # ont changé, avec la même graine (la même musique, à la bonne longueur)
@@ -221,8 +233,7 @@ def preparer_moteur(D):
             print(f'⚠️ Musique composée impossible ({x}) : je prends la musique toute faite « {secours} ».')
             mus = cfg['musique'] = {'fichier': f'musiques/{secours}.wav', 'volume': float(mus.get('volume') or 0.15)}
     if mus and str(mus.get('fichier', '')).startswith('perso/'):
-        src = RACINE / 'donnees' / 'musiques' / mus['fichier'][6:]
-        if not src.exists(): sys.exit(f"Musique introuvable : {src}")
+        src = musique_du_client(mus['fichier'][6:])
         dst = P / ('musique' + src.suffix.lower()); shutil.copy(src, dst); mus['fichier'] = 'courante/' + dst.name
     # les bruitages de la banque : chacun a son réglage de niveau (gain, pour qu'ils aient tous le même volume ressenti) ;
     # un son retiré de la banque n'est pas joué

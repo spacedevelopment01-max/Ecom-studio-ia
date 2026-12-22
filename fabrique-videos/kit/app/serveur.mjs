@@ -245,7 +245,16 @@ function miseEnRoute(d, avant = [], libres = []) {
 	return d;
 }
 
-const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'};
+/** 3.33 : un vrai fichier de musique (ses premiers octets le disent), et son rangement sous un nom que Windows et Mac acceptent */
+const estUnSon = (b) => b.length > 4000 && (b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0) || (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WAVE') || b.toString('latin1', 4, 8) === 'ftyp' || b.toString('latin1', 0, 4) === 'OggS');
+function rangerMusique(b, recu, ext) {
+	const ici = path.join(D, 'musiques'); fs.mkdirSync(ici, {recursive: true});
+	const net = path.basename(recu.replace(/\\/g, '/')).slice(0, -ext.length).normalize('NFC').replace(/[^\p{L}\p{N} _().'’-]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 70).trim();
+	const base = !net || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(net) ? 'Ma musique' : net;
+	let nom = base + ext; for (let n = 2; fs.existsSync(path.join(ici, nom)); n++) nom = `${base} (${n})${ext}`;
+	fs.writeFileSync(path.join(ici, nom), b); return nom;
+}
+const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.ics': 'text/calendar; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon'};
 /** le manifeste qui rend Clap installable comme une application (sur l'ordinateur, et sur le téléphone : il part alors du
  * code secret, qui repose le jeton de session). « ?v=2 » : la
  * nouvelle icône (2.33) ; le navigateur et la fenêtre de Clap ne la confondent pas avec l'ancienne, gardée en mémoire. */
@@ -2175,6 +2184,10 @@ const routes = {
 		if (d.type === 'corriger') return envoyer(res, 403, JSON.stringify({erreur: 'Réservé au contrôleur.'}));
 		if (d.source === 'pilote' || d.source === 'controleur') delete d.source;   // seuls Pilote et le contrôleur, côté serveur, signent ainsi
 		for (const k of ['id', 'statut', 'quand', 'reponse']) delete d[k];   // réservés à la demande elle-même
+		// 3.33 : la chaîne d'abord. Un client (15 et 16 décembre 2026) avait demandé sa photo de profil avant de créer sa chaîne : Clap
+		// la dessinait sans nom ni thème, et la création attendait derrière. Ces travaux ont besoin du nom, du thème et des sujets
+		if (['images_reseaux', 'prolonger_programme', 'autres_idees', 'tendances', 'creer_style', 'creer_personnage', 'troupe_voix', 'nouvelle_video', 'compilation', 'ajuster_horaires', 'traduire'].includes(d.type)
+			&& !lire(c).lancee && !(lire(c).ordre_videos || []).length && !Object.keys(lire(c).videos || {}).length) return envoyer(res, 409, JSON.stringify({erreur: 'Crée d’abord ta chaîne sur le plateau (« Tourner ma chaîne ») : je m’occupe de ça juste après.'}));
 		if (d.type === 'voix_gratuites') d.nombre = nombreVoix(d);
 		if (d.type === 'polir_accroche') { const e0 = lire(c), x = ideeAccroche(e0, d, voixPayee(c, e0.videos?.[d.video])); if (x.erreur) return envoyer(res, 400, JSON.stringify(x)); d.idee = x.idee; }
 		// 3.25 : pas de voix pendant que le début de la vidéo se réécrit (elle lirait l'ancien texte)
@@ -2407,6 +2420,23 @@ const routes = {
 		const {compte, cle, valeur} = await corpsJson(req); if (!['musique_preferee', 'compilations_auto', 'sms_voix', 'tiktok_pro', 'debuts_compares', 'objectif_chaine', 'rythme_voix'].includes(cle)) return envoyer(res, 400, '{}');
 		if (cle === 'rythme_voix' && valeur != null && !['pose', 'lent'].includes(valeur)) return envoyer(res, 400, '{}');
 		modifier(compteDe(compte), (e) => { if (valeur === null || valeur === undefined) delete e[cle]; else e[cle] = typeof valeur === 'boolean' ? valeur : String(valeur).slice(0, 200); }); envoyer(res, 200, '{}');
+	},
+	// 3.33 : sa propre musique, ajoutée depuis la page (avant : un fichier à déposer à la main dans un dossier caché de Clap)
+	async 'POST /api/musique'(req, res, u) {
+		const recu = String(u.searchParams.get('nom') || ''), ext = path.extname(recu).toLowerCase();
+		if (!['.mp3', '.wav', '.m4a', '.ogg'].includes(ext)) return envoyer(res, 400, JSON.stringify({erreur: 'Ce format n’est pas pris : une musique en MP3, WAV, M4A ou OGG.'}));
+		let b; try { b = await corps(req, 60e6); } catch { return envoyer(res, 413, JSON.stringify({erreur: 'Ce fichier est trop gros : 60 Mo au plus.'})); }
+		if (!estUnSon(b)) return envoyer(res, 400, JSON.stringify({erreur: 'Je n’arrive pas à lire cette musique : essaie avec un fichier MP3 ou WAV.'}));
+		const nom = rangerMusique(b, recu, ext); journal('musique ajoutée par le client', nom);
+		envoyer(res, 200, JSON.stringify({ok: true, nom: nom.replace(/\.\w+$/, '')}));
+	},
+	// retirée : mise de côté (une vidéo qui l'a déjà la garde si on la remonte), et plus jamais proposée ni préférée
+	async 'POST /api/musique/retirer'(req, res) {
+		const {nom} = await corpsJson(req), ici = path.join(D, 'musiques'), f = path.basename(String(nom || ''));
+		if (!f || !fs.existsSync(path.join(ici, f))) return envoyer(res, 404, JSON.stringify({erreur: 'Cette musique n’est déjà plus là.'}));
+		fs.mkdirSync(path.join(ici, 'retirees'), {recursive: true}); fs.renameSync(path.join(ici, f), path.join(ici, 'retirees', f));
+		for (const c of liste().comptes || []) if (lire(c.id)?.musique_preferee === 'perso/' + f) modifier(c.id, (e) => { delete e.musique_preferee; });
+		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
 	// « Créer mes réseaux » : le client coche chaque réseau créé (YouTube, TikTok, Instagram)
 	async 'POST /api/reseau-cree'(req, res) {

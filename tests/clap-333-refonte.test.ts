@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { avec, base, bouton, ecrite, iso, montee, ouvrir, propre, salle, TEXTE } from "./clap-page";
+import { avec, base, bouton, ecrite, iso, montee, ouvrir, pilote, propre, salle, TEXTE } from "./clap-page";
 
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
 const MOTEUR = path.join(KIT, "moteur");
@@ -346,5 +346,206 @@ describe("la salle de montage : la décision toujours à l'écran, les retouches
     expect(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1]))).toBe(true);
     const sans = await ouvrir(avec([montee("v1", { ...lect, controle: { valide: true, statut: "ok" } })], [], (e) => { avecVoix(e); e.voix_chaine = null; }));
     expect(propre(salle(sans, "v1"))).toContain("Cette vidéo est lue par la voix de ta chaîne.");
+  });
+});
+
+describe("le Programme et les Bobines", () => {
+  const demain = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  const programme = (e: any) => { e.plan_debut = demain; e.horaires = { par_jour: 1, heures: ["18h00"], pourquoi: "Le soir." }; e.plan = [{ jour: 1, heure: "18h00", titre: "Le quiz des records", format: "Jeu", categorie: "mysteres", style: "quiz" }]; };
+
+  it("une vidéo du programme montre l'image de son style, et chaque case sait son jour et son heure (la liste du téléphone)", async () => {
+    const o = await ouvrir(base(programme)), h = o.html("programme");
+    expect(h).toMatch(/class="[^"]*emission[^"]*"[\s\S]{0,900}(<img[^>]+quiz|url\([^)]*quiz)/);
+    expect(h).toMatch(/class="creneau[^"]*"[^>]*data-heure="18 ?h/);
+    expect((h.match(/--rang:/g) || []).length).toBeGreaterThan(7);
+  });
+
+  it("sur le téléphone, on touche ; sur l'ordinateur, on glisse", async () => {
+    const ordi = await ouvrir(base(programme)), tel = await ouvrir(base((e) => { programme(e); e.ici = "telephone"; }));
+    expect(ordi.texte("programme")).toMatch(/gliss/i);
+    expect(tel.texte("programme")).toMatch(/touche/i);
+  });
+
+  it("les vidéos d'abord, la vidéo longue en dessous ; au-dessus pendant qu'on choisit", async () => {
+    const V = [montee("v1", { controle: { valide: true, statut: "ok" } }), montee("v2", { controle: { valide: true, statut: "ok" } })];
+    const o = await ouvrir(avec(V)), h = o.html("bobines");
+    expect(h.indexOf('class="bobine')).toBeGreaterThan(0);
+    expect(h.indexOf("Une vidéo longue pour YouTube")).toBeGreaterThan(h.lastIndexOf('class="bobine'));
+    o.G.assembler = true;
+    const p = o.html("bobines");
+    expect(p.indexOf("Une vidéo longue pour YouTube")).toBeLessThan(p.indexOf('class="bobine'));
+  });
+});
+
+describe("les Coulisses : deux colonnes, des mots simples, rien de caché dans un dossier", () => {
+  it("tes sujets choisis en haut et les familles repliées ; sans sujet, la première est ouverte", async () => {
+    const o = await ouvrir(base()), h = o.html("coulisses/chaine");
+    expect(h).toContain('class="deux large"');
+    expect(h).toContain('data-v="mysteres"');
+    expect(h).not.toMatch(/aria-expanded="true" aria-controls="fam_coulisses/);
+    const vide = await ouvrir(base((e) => { e.categories = []; }));
+    expect(vide.html("coulisses/chaine")).toMatch(/aria-expanded="true" aria-controls="fam_coulisses/);
+    expect(o.texte("coulisses/chaine")).toContain("tes présentations pour YouTube, TikTok et Instagram sont dans Coulisses › Diffusion");
+  });
+
+  it("les styles se choisissent sur des images, comme au premier écran", async () => {
+    const o = await ouvrir(base()), h = o.html("coulisses/videos");
+    expect((h.match(/data-a="basculerStyle"/g) || []).length).toBeGreaterThan(8);
+    expect(h).toMatch(/data-a="basculerStyle" data-v="dessin"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-v="dessin"/);
+    expect(o.texte("coulisses/videos")).toMatch(/Voir les \d+ styles/);
+  });
+
+  it("une musique : un seul bouton d'écoute par carte ; la sienne s'ajoute et se retire depuis la page", async () => {
+    const o = await ouvrir(base((e) => { e.ambiances = [{ id: "peur", nom: "Peur", pour: "Histoires qui font peur" }]; e.musiques_perso = ["Ma chanson d’été.mp3"]; e.musique_preferee = "perso/Ma chanson d’été.mp3"; }), { reponses: { "/api/musique/retirer": { ok: true } } } as any);
+    const h = o.html("coulisses/videos"), m = h.slice(h.indexOf("<h2>La musique"));
+    expect(m).not.toContain("<audio");
+    expect(m).toContain('data-src="/musiques-exemples/peur.mp3"');
+    expect(m).toContain('data-src="/perso/Ma%20chanson%20d%E2%80%99%C3%A9t%C3%A9.mp3"');
+    expect(m).toMatch(/aria-current="true"[\s\S]*Ma chanson d’été[\s\S]*★ Ma préférée/);
+    expect(m).toMatch(/Ajouter une musique<input type="file"/);
+    expect(propre(m)).not.toMatch(/dossier|donnees/);
+    expect(propre(m)).not.toContain("se tait");
+    const p = o.A.retirerMusique({ dataset: { v: "Ma chanson d’été.mp3" } } as any);
+    o.lire("repondreConfirmation(true)"); await p;
+    expect(o.appels.some((x: any) => x[0] === "/api/musique/retirer" && x[1].nom === "Ma chanson d’été.mp3")).toBe(true);
+    expect(o.toasts).toContain("Musique retirée.");
+  });
+
+  it("un seul prix pour la même voix, partout ; « Être payé par TikTok » ne laisse pas choisir une durée trop courte", async () => {
+    const o = await ouvrir(base((e) => { pilote(e); e.voix_gratuite = false; e.horaires = { par_jour: 1, heures: ["18h00"] }; e.duree_videos = "moyenne"; }));
+    const prix = o.lire("prixVoixVideo()");
+    expect(prix).toBeCloseTo(60 * 18 / 1000 * 0.3, 5);
+    expect(o.lire("chiffresPilote(20).prixVideo")).toBe(prix);
+    expect(o.lire("conseilPlafond()")).toBe(Math.ceil(30 * prix * 1.25));
+    expect(o.texte("coulisses/videos")).toContain("Moyenne · 45 à 75 s · voix ≈ 0,32 €");
+    const t = await ouvrir(base((e) => { e.objectif_chaine = "remuneration"; e.duree_videos = "courte"; }));
+    const h = t.html("coulisses/videos");
+    expect(h).toMatch(/data-v="courte" aria-pressed="false" disabled/);
+    expect(h).toMatch(/data-v="moyenne" aria-pressed="true"/);
+    expect(t.lire("dureeRetenue()[0]")).toBe("moyenne");
+  });
+
+  it("Diffusion : un réseau créé se replie, les autres montrent leurs étapes ; le nom à copier est au-dessus, et c'est dit", async () => {
+    const o = await ouvrir(base((e) => { e.chaine.existe = false; e.reseaux_crees = { youtube: true }; })), h = o.html("coulisses/diffusion");
+    expect(h).toMatch(/data-perso-partie="reseau_youtube"/);
+    expect(h).not.toMatch(/data-perso-partie="reseau_tiktok"/);
+    expect(propre(h)).toContain("✓ YouTube");
+    expect(propre(h)).not.toContain("ci-dessous");
+    expect(h.indexOf("Le nom de ta chaîne")).toBeLessThan(h.indexOf("Clique « Créer une chaîne »"));
+  });
+
+  it("les clés : la clé ElevenLabs est facultative quand la voix est gratuite, à coller sinon", async () => {
+    const g = await ouvrir(base((e) => { e.cle = { enregistree: false }; e.cle_pixabay = { enregistree: false }; })), tg = g.texte("coulisses/argent");
+    expect(tg).toMatch(/ElevenLabs · des voix payantes facultative/);
+    expect(tg).toContain("Ta voix est gratuite : tu n’en as pas besoin.");
+    expect(tg).toMatch(/Pixabay · de vraies photos et vidéos, gratuit à coller/);
+    expect(g.html("coulisses/argent")).toContain('href="https://pixabay.com/api/docs/"');
+    const p = await ouvrir(base((e) => { e.cle = { enregistree: false }; e.voix_gratuite = false; }));
+    expect(p.texte("coulisses/argent")).toMatch(/ElevenLabs · des voix payantes à coller/);
+  });
+
+  it("Aide : la vraie phrase selon la voix et l'offre, et une installation dite avec des mots de tous les jours", async () => {
+    const g = await ouvrir(base()), t = g.texte("coulisses/aide");
+    expect(t).toContain("« Je fabrique la voix · gratuit », puis « Je publie ».");
+    expect(t).not.toContain("Avec Pilote allumé");
+    expect(t).toContain("✓ Le programme de Clap"); expect(t).toContain("✓ L’écoute des voix"); expect(t).toContain("✓ La voix gratuite");
+    expect(t).not.toMatch(/✓ (Node|Python|FFmpeg)/);
+    const p = await ouvrir(base((e) => { pilote(e); e.voix_gratuite = false; }));
+    expect(p.texte("coulisses/aide")).toContain("« Je paie la voix » (avec son prix), puis « Je publie ». Avec Pilote allumé, je prends ces deux décisions à ta place, dans ton plafond.");
+  });
+});
+
+describe("sa propre musique : ajoutée depuis la page, vérifiée, rangée sous un nom sûr, jamais perdue pour une vidéo", () => {
+  const S = lire("app/serveur.mjs");
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), "clap-musique-"));
+  const { estUnSon, rangerMusique } = new Function("fs", "path", "D", S.slice(S.indexOf("const estUnSon = "), S.indexOf("const TYPES = {")) + "return {estUnSon, rangerMusique};")(fs, path, D);
+  const mp3 = Buffer.concat([Buffer.from("ID3"), Buffer.alloc(6000, 1)]);
+
+  it("un vrai son passe, une photo ou une page renommée en .mp3 non", () => {
+    expect(estUnSon(mp3)).toBe(true);
+    expect(estUnSon(Buffer.concat([Buffer.from("RIFF0000WAVE"), Buffer.alloc(6000)]))).toBe(true);
+    expect(estUnSon(Buffer.concat([Buffer.from([0, 0, 0, 32]), Buffer.from("ftypM4A "), Buffer.alloc(6000)]))).toBe(true);
+    expect(estUnSon(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(6000)]).subarray(1))).toBe(false);
+    expect(estUnSon(Buffer.from("<!doctype html>" + "x".repeat(6000)))).toBe(false);
+    expect(estUnSon(Buffer.from("ID3"))).toBe(false);
+  });
+
+  it("le nom garde ses accents, perd ce que Windows refuse, et deux fichiers du même nom ne s'écrasent pas", () => {
+    expect(rangerMusique(mp3, "C:\\Musiques\\Été : l’été *indien* ?.MP3", ".mp3")).toBe("Été l’été indien.mp3");
+    expect(rangerMusique(mp3, "../../etat.mp3", ".mp3")).toBe("etat.mp3");
+    expect(rangerMusique(mp3, "etat.mp3", ".mp3")).toBe("etat (2).mp3");
+    expect(rangerMusique(mp3, "con.mp3", ".mp3")).toBe("Ma musique.mp3");
+    expect(rangerMusique(mp3, "???.mp3", ".mp3")).toBe("Ma musique (2).mp3");
+    expect(fs.readdirSync(path.join(D, "musiques")).sort()).toEqual(["Ma musique (2).mp3", "Ma musique.mp3", "etat (2).mp3", "etat.mp3", "Été l’été indien.mp3"].sort());
+  });
+
+  it("retirée, elle n'est plus proposée ni préférée, et une vidéo qui l'a déjà la garde ; perdue pour de bon, une autre la remplace", async () => {
+    const etats: any = { a: { musique_preferee: "perso/etat.mp3" }, b: { musique_preferee: "composee:peur" } }, rep: any[] = [];
+    const code = S.slice(S.indexOf("async 'POST /api/musique/retirer'(req, res) {"), S.indexOf("\t// « Créer mes réseaux » : le client coche chaque réseau créé"));
+    const R = new Function("corpsJson", "path", "fs", "D", "envoyer", "liste", "lire", "modifier", `return {${code}};`)(async () => ({ nom: "etat.mp3" }), path, fs, D,
+      (_: any, c: number, t: string) => rep.push([c, JSON.parse(t)]), () => ({ comptes: [{ id: "a" }, { id: "b" }] }), (c: string) => etats[c], (c: string, f: any) => f(etats[c]));
+    await R["POST /api/musique/retirer"]({}, {});
+    expect(rep[0][0]).toBe(200); expect(etats).toEqual({ a: {}, b: { musique_preferee: "composee:peur" } });
+    expect(fs.existsSync(path.join(D, "musiques", "etat.mp3"))).toBe(false);
+    const py = spawnSync("python3", ["-c", `import sys, pathlib; sys.path.insert(0, ${JSON.stringify(path.join(KIT, "outils"))}); import rendu
+rendu.RACINE = pathlib.Path(${JSON.stringify(D)}); (rendu.RACINE / 'donnees').mkdir(exist_ok=True); (rendu.RACINE / 'musiques').rename(rendu.RACINE / 'donnees' / 'musiques')
+f = rendu.musique_du_client; print(f('etat.mp3').parent.name, f('etat (2).mp3').parent.name, f('jamais.mp3'), f('../../etat (2).mp3').parent.name)`], { encoding: "utf8" });
+    expect(py.stderr).toBe(""); expect(py.stdout.trim()).toBe("retirees musiques None musiques");
+    fs.rmSync(D, { recursive: true, force: true });
+  });
+});
+
+describe("les questions se posent dans la fenêtre de Clap, jamais dans la boîte grise du navigateur", () => {
+  it("plus un seul confirm() dans la page", () => { expect(lire("app/page.html")).not.toMatch(/[^a-zA-Z.]confirm\(/); });
+
+  it("« Non » : rien ne part ; « Oui » : la demande part", async () => {
+    const CAS: [string, any, string, any][] = [
+      ["effacerIdees", { n: "3" }, "/api/demande", { type: "effacer_idees" }],
+      ["plutotALire", { id: "v1" }, "/api/demande", { type: "monter", video: "v1", sans_voix: true }],
+      ["arreterControle", { id: "v1" }, "/api/controle", { action: "arreter" }],
+      ["accepter", { id: "v1" }, "/api/controle", { action: "accepter" }],
+      ["revenirHeures", { h: "18h00" }, "/api/horaires/revenir", {}],
+      ["retirerVoixEleven", { id: "x", nomv: "Paul" }, "/api/voix-eleven/retirer", { voix: "x" }],
+    ];
+    for (const [action, dataset, route, corps] of CAS) {
+      const o = await ouvrir(avec([montee("v1")]), { reponses: { "/api/demande": { statut: "en_attente" }, "/api/controle": {}, "/api/horaires/revenir": {}, "/api/voix-eleven/retirer": {} } } as any);
+      const non = (o.A as any)[action]({ dataset }); await new Promise((f) => setTimeout(f, 0));
+      expect(o.lire("G.dialogue"), action).toBe("confirmer");
+      o.lire("repondreConfirmation(false)"); await non;
+      expect(o.appels.filter((x: any) => x[0] === route), action).toHaveLength(0);
+      const oui = (o.A as any)[action]({ dataset }); await new Promise((f) => setTimeout(f, 0));
+      o.lire("repondreConfirmation(true)"); await oui;
+      expect(o.appels.find((x: any) => x[0] === route)?.[1], action).toMatchObject(corps);
+    }
+  });
+});
+
+describe("rien ne se demande avant que la chaîne existe (Geoffroy, 16 décembre 2026 : ses photos de profil demandées avant sa chaîne)", () => {
+  const neuve = (e: any) => { e.lancee = null; e.chaine = {}; e.troupe = []; };
+
+  it("la page dit quoi faire d'abord : Diffusion et Programme renvoient à la création de la chaîne", async () => {
+    const o = await ouvrir(base(neuve));
+    for (const vue of ["coulisses/diffusion", "programme"]) {
+      const h = o.html(vue);
+      expect(propre(h), vue).toContain("D’abord, ta chaîne");
+      expect(h, vue).toMatch(/data-a="allerVue" data-vue="plateau">Créer ma chaîne/);
+      expect(h, vue).not.toMatch(/data-a="(imagesReseaux|prolonger)"/);
+    }
+    const v = o.html("coulisses/videos");
+    expect(v).not.toMatch(/data-a="(creerTroupe|creerStyle|persoProposer)"/);
+    expect(propre(v)).toContain("La voix"); expect(propre(v)).toContain("La musique");
+    const lancee = await ouvrir(base((e) => { e.chaine.existe = false; }));
+    expect(lancee.html("coulisses/diffusion")).toContain('data-a="imagesReseaux"');
+    expect(lancee.html("programme")).toContain('data-a="prolonger"');
+  });
+
+  it("le serveur refuse aussi, avec la même phrase ; une chaîne lancée, ou d'avant avec ses vidéos, passe", async () => {
+    const S = lire("app/serveur.mjs"), i = S.indexOf("\t\tif (['images_reseaux', 'prolonger_programme'"), code = S.slice(i, S.indexOf("\n\t\tif (d.type === 'voix_gratuites')", i));
+    const f = (type: string, etat: any) => { const r: any[] = []; new Function("d", "lire", "c", "envoyer", "res", `(() => {${code}})()`)({ type }, () => etat, "c", (_: any, n: number, t: string) => r.push(n, JSON.parse(t).erreur), {}); return r; };
+    expect(f("images_reseaux", {})).toEqual([409, "Crée d’abord ta chaîne sur le plateau (« Tourner ma chaîne ») : je m’occupe de ça juste après."]);
+    expect(f("nouvelle_video", { ordre_videos: [] })[0]).toBe(409);
+    for (const type of ["bande_annonce", "message", "extrait_voix", "tourner_chaine", "gout"]) expect(f(type, {})).toEqual([]);
+    expect(f("images_reseaux", { lancee: "2026-12-22" })).toEqual([]);
+    expect(f("images_reseaux", { ordre_videos: ["v1"] })).toEqual([]);
   });
 });

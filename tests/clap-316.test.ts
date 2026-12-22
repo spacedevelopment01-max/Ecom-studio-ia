@@ -59,7 +59,7 @@ describe("2. Tout effacer et recommencer", () => {
   it("la page a le bouton, demande confirmation, puis de nouvelles idées", () => {
     expect(H).toContain('data-a="effacerIdees"');
     expect(H).toContain("Tout effacer et recommencer");
-    expect(H).toMatch(/effacerIdees: async[\s\S]{0,400}confirm\([\s\S]{0,300}demander\('effacer_idees'[\s\S]{0,200}demander\('autres_idees'/);
+    expect(H).toMatch(/effacerIdees: async[\s\S]{0,400}confirmer\([\s\S]{0,300}demander\('effacer_idees'[\s\S]{0,200}demander\('autres_idees'/);
   });
   it("Clap ne repropose jamais une idée effacée", () => {
     const c = lire("CLAUDE.md");
