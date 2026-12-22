@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { id, now, readSnapshot, run, tx } from "../../db";
+import { id, now, one, readSnapshot, run, tx } from "../../db";
 import { L } from "../../i18n-server";
 import { strategyStamp } from "../../strategy-consumption";
 import type { Project } from "../../projects";
@@ -20,8 +20,15 @@ import {
 import { contentEdits, contentTarget } from "./content";
 import { creativeEdits, creativeTarget } from "./creative";
 import { campaignEdit, campaignTarget } from "./campaign";
+import { contenuEdit, contenuTarget } from "./contenu";
+import { partoutTarget, refaireLesRendus } from "./partout";
+import { editsDePartout, editsPartout, faitSchema, type Fait } from "../partout";
+import { getProduct } from "../../products/catalog";
+import { enqueue } from "../../jobs";
 
-const edit = z.discriminatedUnion("kind", [
+/** Un fait change : tout ce qui l'écrivait encore à l'ancienne façon suit. Une ligne pour lui, toutes les corrections derrière. */
+const partoutEdit = z.object({ kind: z.literal("partout"), fait: faitSchema, endroits: z.array(z.string().min(1).max(260)).min(1).max(80).optional() }).strict();
+const demandables = [
   ...identityEdits,
   productEdit,
   priceEdit,
@@ -29,14 +36,17 @@ const edit = z.discriminatedUnion("kind", [
   ...contentEdits,
   ...creativeEdits,
   campaignEdit,
-]);
-const proposal = z.object({ edits: z.array(edit).min(1).max(24) }).strict();
-const selection = z.object({ revisionIds: z.array(key).min(1).max(24) }).strict();
+  contenuEdit,
+] as const;
+/** Ce que le journal garde : les modifications ordinaires et celles que le Studio a préparées lui-même. */
+const edit = z.discriminatedUnion("kind", [...demandables, ...editsDePartout]);
+const proposal = z.object({ edits: z.array(z.discriminatedUnion("kind", [...demandables, partoutEdit])).min(1).max(24) }).strict();
+const selection = z.object({ revisionIds: z.array(key).min(1).max(80) }).strict();
 type Edit = z.infer<typeof edit>;
 type Proposal = z.infer<typeof proposal>;
 type Selection = z.infer<typeof selection>;
 type Request = Proposal | Selection;
-type Item = { edit: Edit; restore?: Restore };
+type Item = { edit: Edit; restore?: Restore; partout?: boolean };
 function resolve(ctx: ToolContext, p: Project, e: Edit, restore?: Restore): Target {
   switch (e.kind) {
     case "brand":
@@ -55,6 +65,13 @@ function resolve(ctx: ToolContext, p: Project, e: Edit, restore?: Restore): Targ
       return creativeTarget(p, e, restore);
     case "campaign":
       return campaignTarget(ctx, p, e, restore);
+    case "contenu":
+      return contenuTarget(p, e, restore);
+    case "texte_publication":
+    case "texte_article":
+    case "texte_site":
+    case "texte_theme":
+      return partoutTarget(ctx, p, e, restore);
     default:
       return contentTarget(ctx, p, e, restore);
   }
@@ -72,12 +89,49 @@ function recover(ctx: ToolContext, revisionId: string): Item {
   requireThat(record.kind === "studio" && record.key === r.target);
   return { edit: edit.parse(record.edit), restore: { revisionId, previous: record.previous, afterHash: r.after_hash } };
 }
+/** Le prix annoncé partout est celui de la fiche, ou celui que cette même proposition lui donne : jamais un troisième. */
+function memePrix(p: Project, fait: Fait, edits: Proposal["edits"]) {
+  if (fait.quoi !== "prix" || !fait.produit) return;
+  const r = getProduct(p.id, fait.produit),
+    prix = [r.data.price, ...r.variants.map((v) => v.price)],
+    neuf = Math.round(fait.nouveau * 100);
+  const donne = edits.some(
+    (e) =>
+      e.kind === "price" &&
+      e.productId === fait.produit &&
+      (e.price !== undefined
+        ? Math.round(e.price * 100) === neuf
+        : prix.some((x) => x != null && Math.round((x * (10000 + Math.round((e.percent ?? 0) * 100))) / 10000) === neuf)),
+  );
+  requireThat(
+    donne || prix.includes(neuf),
+    L(
+      "Le nouveau prix écrit partout doit être celui de la fiche : change-le dans la même proposition.",
+      "The new price shown everywhere must match the product: change it in the same proposal.",
+    ),
+  );
+}
+/** Une ligne « partout » devient toutes ses corrections précises, relues à l'instant. */
+function deplier(p: Project, edits: Proposal["edits"]): Item[] {
+  return edits.flatMap((e): Item[] => {
+    if (e.kind !== "partout") return [{ edit: e }];
+    memePrix(p, e.fait, edits);
+    const r = editsPartout(p.id, e.fait, e.endroits);
+    requireThat(
+      !r.perdus.length && r.edits.length,
+      r.perdus.length
+        ? L("Un endroit a changé depuis : cherche de nouveau avec partout.chercher.", "Something changed: search again.")
+        : L("L'ancienne valeur n'est plus écrite nulle part : rien à corriger.", "The old value is no longer written anywhere."),
+    );
+    return r.edits.map((x) => ({ edit: edit.parse(x), partout: true }));
+  });
+}
 function prepare(ctx: ToolContext, request: Request) {
   const p = scoped(ctx),
     undo = "revisionIds" in request;
-  const items: Item[] = undo ? request.revisionIds.map((id) => recover(ctx, id)) : request.edits.map((edit) => ({ edit }));
+  const items: Item[] = undo ? request.revisionIds.map((id) => recover(ctx, id)) : deplier(p, request.edits);
   const keys = new Set<string>();
-  const plans = items.map(({ edit, restore }) => {
+  const plans = items.map(({ edit, restore, partout }) => {
     const target = resolve(ctx, p, edit, restore);
     requireThat(
       !keys.has(target.key),
@@ -94,7 +148,7 @@ function prepare(ctx: ToolContext, request: Request) {
       L("Cet élément a changé depuis. Aucune restauration.", "This item has changed. Nothing restored.") + " " + target.label,
     );
     requireThat(target.detail.trim(), L("Aucun changement visible à valider.", "No visible change to review."));
-    return { edit, restore, target, state };
+    return { edit, restore, partout, target, state };
   });
   const render = plans.some(({ edit: e }) => e.kind === "video" || e.kind === "visual");
   const itemsForReview = plans.map(({ target: { label, detail, module, swatches, logos } }) => ({
@@ -152,7 +206,7 @@ function execute(ctx: ToolContext, request: Request): ToolResult {
     // APRÈS la dernière écriture pour détecter aussi les modifications collatérales.
     for (const { target } of plans) target.write();
     const revisions: string[] = [];
-    const changes = plans.map(({ target: t, edit, restore }) => {
+    const changes = plans.map(({ target: t, edit, restore, partout }) => {
       const after = t.read();
       requireThat(
         hash(after.value) === hash(t.after),
@@ -179,7 +233,7 @@ function execute(ctx: ToolContext, request: Request): ToolResult {
           "studio.apply",
           t.key,
           (t.module + " · " + t.label).slice(0, 180),
-          JSON.stringify({ kind: "studio", key: t.key, edit, previous: t.before }),
+          JSON.stringify({ kind: "studio", key: t.key, edit, previous: t.before, ...(partout ? { partout: true } : {}) }),
           hash(after),
           now(),
         );
@@ -212,6 +266,41 @@ function execute(ctx: ToolContext, request: Request): ToolResult {
     };
   });
 }
+/**
+ * Quand un fait a été corrigé partout, les visuels et les vidéos sont refaits d'eux-mêmes, sur place et sans IA : la
+ * publicité ne garde pas l'ancien prix en image. Un rendu raté se dit, il n'annule rien.
+ */
+async function refaire(ctx: ToolContext, r: ToolResult): Promise<ToolResult | null> {
+  const rendus = (r.data as { pendingRenders?: { kind: string; docKey: string }[] } | undefined)?.pendingRenders ?? [];
+  if (!rendus.length) return null;
+  const p = scoped(ctx),
+    jobs: string[] = [];
+  const { faits, rates } = await refaireLesRendus(p, ctx.user.id, rendus.filter((x) => x.kind === "visual").map((x) => x.docKey));
+  for (const v of rendus.filter((x) => x.kind === "video")) {
+    const cur = one<{ id: string }>("SELECT id FROM video_documents WHERE project_id=? AND doc_key=? ORDER BY version DESC LIMIT 1", p.id, v.docKey);
+    if (cur)
+      jobs.push(
+        enqueue({
+          userId: p.userId,
+          projectId: p.id,
+          type: "video.v2.render",
+          label: L("Vidéo mise à jour", "Video update"),
+          payload: { projectId: p.id, docKey: v.docKey, expectedVersionId: cur.id, costCapMicro: 0 },
+          maxAttempts: 1,
+        }).id,
+      );
+  }
+  return {
+    ...r,
+    summary:
+      r.summary.replace(L(" Rendus à produire séparément.", " Render files separately."), "") +
+      (faits ? L(` ${faits} visuel${faits > 1 ? "s refaits" : " refait"}.`, ` ${faits} image(s) redone.`) : "") +
+      (rates ? L(` ${rates} visuel${rates > 1 ? "s" : ""} à refaire depuis son onglet.`, ` ${rates} image(s) to redo from their tab.`) : "") +
+      (jobs.length ? L(" La vidéo se refait en arrière-plan.", " The video is re-rendering in the background.") : ""),
+    data: { ...(r.data as object), pendingRenders: [], visuelsRefaits: faits, visuelsRates: rates },
+    ...(jobs.length ? { jobs } : {}),
+  };
+}
 const apply: AgentTool<Proposal> = {
   name: "studio.apply",
   module: "projet",
@@ -225,7 +314,13 @@ const apply: AgentTool<Proposal> = {
   confirmationState: (ctx, a) => readSnapshot(() => prepare(ctx, a).signature),
   preview: (ctx, a) => readSnapshot(() => prepare(ctx, a).preview),
   run: execute,
+  apres: (ctx, a, r) => (a.edits.some((e) => e.kind === "partout") ? refaire(ctx, r) : Promise.resolve(null)),
 };
+/** Ces points de retour viennent-ils d'une correction « partout » ? */
+const retourDePartout = (ctx: ToolContext, a: Selection) =>
+  a.revisionIds.some((x) =>
+    one("SELECT 1 FROM syna_revisions WHERE conversation_id=? AND id=? AND json_extract(before_json,'$.partout')=1", ctx.conversationId, x),
+  );
 const undo: AgentTool<Selection> = {
   name: "studio.undo",
   module: "projet",
@@ -239,6 +334,8 @@ const undo: AgentTool<Selection> = {
   confirmationState: (ctx, a) => readSnapshot(() => prepare(ctx, a).signature),
   preview: (ctx, a) => readSnapshot(() => prepare(ctx, a).preview),
   run: execute,
+  // Annuler une correction faite partout refait aussi ses visuels : ils redisent ce que dit le texte.
+  apres: (ctx, a, r) => (retourDePartout(ctx, a) ? refaire(ctx, r) : Promise.resolve(null)),
 };
 const preview: AgentTool<Proposal> = {
   name: "studio.preview",

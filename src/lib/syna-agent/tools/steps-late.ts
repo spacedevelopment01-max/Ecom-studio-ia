@@ -25,7 +25,7 @@ import { INTENTS, assertBlogWrite, localTopics } from "../../engine/blog";
 import { stateOf } from "../../preparation/store";
 import type { AgentTool, ToolContext, ToolResult } from "../types";
 import { calendarGapMessage, readCalendar } from "../calendar";
-import { journeyOf, setStep, stepAvailable, updateJourney, type Journey } from "../journey";
+import { horsDuChemin, journeyOf, setStep, stepAvailable, updateJourney, type Journey } from "../journey";
 import { chosenAngles } from "../posts-plan";
 import { clientTypesOf } from "../angles";
 import { project } from "./common";
@@ -99,7 +99,7 @@ const calendarValidateTool: AgentTool<Record<string, never>> = {
     if (!stepAvailable(j, 11)) return closed("du calendrier");
     const cal = readCalendar(p.id);
     if (!cal) return { ok: false, summary: L("Aucun calendrier encore : il se prépare d'abord avec le client (calendar.plan).", "No calendar yet.") };
-    if (cal.settings.includeAds && !j.outside && (j.ads || j.films?.ad?.length)) {
+    if (cal.settings.includeAds && !horsDuChemin(j) && (j.ads || j.films?.ad?.length)) {
       const expected = checkedAds(p, ctx.conversationId, j);
       const placed = new Set(cal.entries.filter(e => e.kind === "publicite").flatMap(e => e.assetIds ?? []));
       if (j.steps[10]?.status !== "done" || !expected.length || expected.some(id => !placed.has(id)))

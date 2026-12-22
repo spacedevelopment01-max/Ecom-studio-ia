@@ -23,6 +23,7 @@ import { neutralProductTemplate } from "../theme/product-content";
 import { galleryAssets } from "./gallery-store";
 import { descriptionComplete, UNITES } from "./infos-obligatoires";
 import { avecPrixProuve } from "./prix-prouve";
+import { noterUnFait } from "../faits-changes";
 
 export const PRODUCT_STATUSES = ["active", "draft", "archived"] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
@@ -234,6 +235,12 @@ export function updateProduct(projectId: string, productId: string, input: Produ
     }
     const apres = getProduct(projectId, productId);
     suivreProduitDuProjet(projectId, cur, apres);
+    noterUnFait(projectId, "nom-produit", productId, cur.data.title, data.title);
+    // Le prix propre d'une variante (« Trio, 24,90 € ») s'écrit aussi ailleurs que sur sa fiche.
+    for (const v of cur.variants) {
+      const n = apres.variants.find((x) => x.options.join("|") === v.options.join("|"));
+      if (v.price != null && n?.price != null && n.price !== v.price && v.price !== cur.data.price) noterUnFait(projectId, "prix-variante", productId, String(v.price), String(n.price));
+    }
     return apres;
   });
 }

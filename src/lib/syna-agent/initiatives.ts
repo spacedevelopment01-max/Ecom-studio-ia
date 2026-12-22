@@ -1,14 +1,11 @@
 /** Une seule piste au repos, sans appel de modèle. L'ouverture du fil ne lance ni tâche ni modification. */
 import { json, one, readSnapshot } from "../db";
 import { L } from "../i18n-server";
-import { priceAlerts, pricePattern, type PriceHit } from "./price-impact";
-import { loadProject } from "../projects";
-import { listProducts } from "../products/catalog";
+import { aCorriger, resumeDesEndroits, type Fait } from "./partout";
 import { hiddenValues, measurements } from "./company-memory";
 import { calendarGapMessage, readCalendar } from "./calendar";
 import { checks } from "./impact";
 import { hash } from "./studio/core";
-import { draft, postVersion } from "./revisions";
 import { refusVerrou } from "./verrous";
 import { propositionOuverte } from "./devants";
 import { strategyStamp } from "../strategy-consumption";
@@ -21,104 +18,39 @@ export type Initiative = {
   detail: string;
   prompt?: string;
 };
-type Edit = { kind: "post"; postId: string; caption: string };
+type Edit = { kind: "partout"; fait: Fait };
 type Suggestion = { card: Initiative; edits?: Edit[] };
-const amount = (n: number, u: string) => (n / 100).toFixed(2).replace(".", ",") + " " + (u === "EUR" ? "€" : u);
 
-function correction(hit: PriceHit, allHits: PriceHit[], p: ReturnType<typeof loadProject>, cid: string) {
-  if (!hit.linked || hit.area !== "publications" || hit.date || hit.currency !== "EUR" || refusVerrou(cid, "posts.edit"))
-    return;
-  const products = listProducts(p.id);
-  const product = products.find((x) => x.id === hit.productId);
-  if (
-    !product ||
-    product.data.compareAt != null ||
-    product.variants.some((x) => x.compareAt != null || (x.price != null && x.price !== product.data.price))
-  )
-    return;
-  if (allHits.some((x) => x.id === hit.id && x.area === hit.area && x.productId !== hit.productId)) return;
-  try {
-    const r = draft(p, hit.id);
-    // Une correspondance textuelle est un indice. L'accord sur le texte entier reste obligatoire.
-    const allText = r.title + "\n" + r.caption;
-    if (hiddenValues(p.id)(allText)) return;
-    if (
-      products.some(
-        (x) =>
-          x.id !== hit.productId &&
-          x.data.title.trim().length >= 3 &&
-          allText.toLowerCase().includes(x.data.title.trim().toLowerCase()),
-      )
-    )
-      return;
-    if (
-      /(?:(?<![\p{L}\d])(?:au lieu|promo|barré|avant|ancien|offre|économie|solde|réduction|remise|deux|pack|lot |dès |à partir|jusqu|https?:|livraison)|[%~])/iu.test(
-        allText,
-      )
-    )
-      return;
-    if ((allText.match(/€|\beuros?\b|\beur\b/gi) ?? []).length !== 1) return;
-    if (!hit.title.trim() || !r.caption.toLocaleLowerCase().includes(hit.title.trim().toLocaleLowerCase())) return;
-    const pattern = pricePattern(hit.previous, hit.currency);
-    if (!pattern.test(r.caption) || r.caption.length > 1400) return;
-    const caption = r.caption.replace(pattern, amount(hit.current, hit.currency));
-    if (hiddenValues(p.id)(caption)) return;
-    return { edit: { kind: "post", postId: hit.id, caption } as Edit, version: postVersion(r) };
-  } catch {
-    return;
-  }
+/**
+ * Un fait a changé (dans un onglet ou avec SINA) et l'ancien se lit encore ailleurs : la carte montre chaque phrase et corrige
+ * tout d'un coup (`partout.ts`). S'il faut regarder d'abord (une promotion, deux produits au même prix), la question est prête.
+ */
+function enArriere(pid: string, cid: string, hidden: (t: string) => boolean): Suggestion | undefined {
+  const stamp = strategyStamp(pid);
+  const r = aCorriger(pid).find((x) => x.endroits.length && !hidden([x.sujet, ...x.endroits.flatMap((e) => [e.nom, ...e.extraits.map((y) => y.apres)])].join(" ")));
+  if (!r) return;
+  const surs = r.endroits.filter((e) => e.sur),
+    verrouille = surs.some((e) => refusVerrou(cid, e.module === "publications" ? "posts.edit" : e.module === "publicités" ? "ads.edit" : e.module === "site" ? "custom.edit" : "catalogue.update")),
+    prix = r.fait.quoi === "prix";
+  const ou = resumeDesEndroits(surs.length ? surs : r.endroits);
+  return {
+    card: {
+      kind: "price",
+      key: hash([pid, cid, stamp, r.fait, r.endroits.map((e) => [e.cle, e.sur, e.extraits])]),
+      title: prix ? L("L'ancien prix est encore écrit ailleurs", "The old price is still shown elsewhere") : L("L'ancienne information est encore écrite ailleurs", "The old detail is still written elsewhere"),
+      detail: surs.length
+        ? L(`C'est changé : ${r.sujet}. Mais l'ancien se lit encore sur ${ou}. Je te montre chaque phrase, et je corrige tout d'un coup.`, `Changed: ${r.sujet}. But the old value still shows on ${ou}. I'll show you each sentence and fix them all at once.`)
+        : L(`C'est changé : ${r.sujet}. L'ancien se lit encore sur ${ou}, et je préfère qu'on regarde ensemble avant d'y toucher.`, `Changed: ${r.sujet}. The old value still shows on ${ou}; I'd rather check with you first.`),
+      ...(surs.length && !verrouille ? {} : { prompt: L(`Regarde où l'ancienne information est encore écrite (${r.sujet}) et dis-moi ce qu'il faut corriger.`, `Check where the old detail is still written (${r.sujet}) and tell me what to fix.`) }),
+    },
+    ...(surs.length && !verrouille ? { edits: [{ kind: "partout" as const, fait: r.fait }] } : {}),
+  };
 }
 function pick(pid: string, cid: string): Suggestion | undefined {
   const hidden = hiddenValues(pid);
-  const hits = priceAlerts(pid).filter(
-    (h) => !hidden([h.label, h.title, amount(h.current, h.currency), amount(h.previous, h.currency)].join(" ")),
-  );
-  const hit = hits[0];
   const stamp = strategyStamp(pid);
-  if (hit) {
-    const change = correction(hit, hits, loadProject(pid), cid);
-    const detail = L(
-      "« " +
-        hit.label +
-        " » mentionne " +
-        amount(hit.previous, hit.currency) +
-        ". Le tarif actuel de « " +
-        hit.title +
-        " » est de " +
-        amount(hit.current, hit.currency) +
-        ".",
-      "“" +
-        hit.label +
-        "” mentions " +
-        amount(hit.previous, hit.currency) +
-        ". The current price of “" +
-        hit.title +
-        "” is " +
-        amount(hit.current, hit.currency) +
-        ".",
-    );
-    return {
-      card: {
-        kind: "price",
-        title: change
-          ? L("Un ancien tarif dans un brouillon", "An old price in a draft")
-          : L("Un montant à vérifier", "Check this amount"),
-        key: hash([pid, cid, stamp, hit, change]),
-        detail: hit.linked
-          ? detail
-          : detail + L(" Le lien avec le produit reste à confirmer.", " Check whether it refers to the same product."),
-        ...(!change
-          ? {
-              prompt: L(
-                "Compare le premier ancien tarif signalé aux supports concernés. Montre les écarts et propose une correction sans rien modifier.",
-                "Check the first price alert and propose a correction without changing anything.",
-              ),
-            }
-          : {}),
-      },
-      edits: change ? [change.edit] : undefined,
-    };
-  }
+  const retard = enArriere(pid, cid, hidden);
+  if (retard) return retard;
   const cal = readCalendar(pid);
   if (cal) {
     const pending = cal.entries.filter((x) => x.mode === "manuel" && x.status === "a_publier").sort((a, b) => a.at - b.at);

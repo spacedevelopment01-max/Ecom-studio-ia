@@ -9,7 +9,10 @@ import { latestDoc } from "../../ad-doc/store";
 import { latestVideo } from "../../video-v2/store";
 import { visitesDe } from "../../sites/visites";
 import { socialStats } from "../../social-v2/analytics";
-import { demandesRecues } from "../../suivi/mesures";
+import { demandesRecues, mesuresDuProjet, type Mesure } from "../../suivi/mesures";
+import { chiffres as gestion } from "../../gestion/store";
+import { rdvOverview } from "../../rendez-vous";
+import { debutDuJour } from "../rendez-vous";
 import { projectAccounts } from "../../social-v2/engine";
 import { AUTO_PUBLISH_AVAILABLE } from "../calendar";
 import { stepReady } from "../journey";
@@ -210,42 +213,71 @@ const performance: AgentTool<z.infer<typeof range>> = {
   needsProject: true,
   args: range,
   description:
-    "Vues et demandes du site hébergé sur la période UTC incluse. État et mesures sociales déjà importées, cumulées toutes dates. Sans appel externe. null signifie indisponible.",
-  run: (ctx, { from, to }) =>
-    readSnapshot(() => {
-      const p = scoped(ctx);
-      requireThat(to >= from, L("Vérifie les dates de la période.", "Check the dates."));
+    "Ventes, demandes, visites, encaissements, rendez-vous de la période et de la période d'avant, chacun avec sa source ; mesures des réseaux déjà importées, toutes dates. null : indisponible.",
+  run: async (ctx, { from, to }) => {
+    const p = scoped(ctx);
+    requireThat(to >= from, L("Vérifie les dates de la période.", "Check the dates."));
+    const base = readSnapshot(() => {
       const live =
         one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='site_publications'") &&
         one("SELECT 1 FROM site_publications WHERE project_id=? LIMIT 1", p.id);
       const visits = live ? visitesDe(p.id, from, to) : null;
       const social = socialStats(p.id, p.userId);
       return {
-        ok: true,
-        summary: L(
-          "Site sur la période demandée. Réseaux sur tout l’historique importé. Une mesure absente reste inconnue.",
-          "Website for the chosen dates. Social figures cover all imported history. Missing values are unknown.",
-        ),
-        data: {
-          from,
-          to,
-          hostedSite: visits
-            ? {
-                views: visits.vues,
-                topPages: visits.pages,
-                requests: demandesRecues(p.id, Date.parse(from), Date.parse(to) + 86400000),
-              }
-            : null,
-          socialAllTime: {
-            counts: social.counts,
-            platforms: social.byPlatform.map(({ platform, label, metrics }) => ({
-              platform,
-              label,
-              metrics: Object.fromEntries(Object.entries(metrics).map(([k, m]) => [k, m.value])),
-            })),
-          },
+        hostedSite: visits
+          ? {
+              views: visits.vues,
+              topPages: visits.pages,
+              requests: demandesRecues(p.id, Date.parse(from), Date.parse(to) + 86400000),
+            }
+          : null,
+        socialAllTime: {
+          counts: social.counts,
+          platforms: social.byPlatform.map(({ platform, label, metrics }) => ({
+            platform,
+            label,
+            metrics: Object.fromEntries(Object.entries(metrics).map(([k, m]) => [k, m.value])),
+          })),
         },
       };
-    }),
+    });
+    // La même période, juste avant : un chiffre seul ne dit rien.
+    const jours = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1,
+      decale = (ymd: string, n: number) => new Date(Date.parse(ymd) + n * 86_400_000).toISOString().slice(0, 10);
+    const avant = { from: decale(from, -jours), to: decale(from, -1) };
+    const [ici, la] = await Promise.all([chiffresDe(p, from, to), chiffresDe(p, avant.from, avant.to)]);
+    return {
+      ok: true,
+      summary: L(
+        "Chiffres de la période, comparés à la même durée juste avant. Une mesure absente reste inconnue.",
+        "Figures for the period, compared with the same length just before. Missing values are unknown.",
+      ),
+      data: {
+        from,
+        to,
+        chiffres: ici.map((m) => ({ quoi: m.libelle, valeur: m.valeur, avant: la.find((x) => x.cle === m.cle)?.valeur ?? null, ...(m.source ? { source: m.source } : {}), ...(m.raison ? { raison: m.raison } : {}) })),
+        avant,
+        ...base,
+      },
+      hint: "Dis-lui d'abord ce que ça veut dire et ce que tu ferais, puis un ou deux chiffres, avec leur source. Un petit nombre ne fait pas une tendance : dis-le. Ce qui n'est pas mesuré se dit, avec la raison, et ne s'estime pas.",
+    };
+  },
 };
+
+/** Les mesures communes (suivi), les encaissements notés dans Gestion et les rendez-vous pris : la vie d'une boutique comme d'un service. */
+async function chiffresDe(p: ReturnType<typeof scoped>, du: string, au: string): Promise<Mesure[]> {
+  const tz = p.settings.timezone || "Europe/Paris", fin = new Date(Date.parse(au) + 86_400_000).toISOString().slice(0, 10);
+  const m = await mesuresDuProjet({ id: p.id, userId: p.userId }, du, au, debutDuJour(du, tz), debutDuJour(fin, tz));
+  const docs = gestion(p.id).documents.map((d) => d.valeur).filter((d) => d.numero);
+  if (docs.length) {
+    const regles = docs.flatMap((d) => d.paiements).filter((x) => !x.annule && x.date >= du && x.date <= au);
+    m.push({ cle: "encaisse", libelle: L("encaissé (factures suivies dans Gestion)", "collected (invoices in Management)"), valeur: regles.reduce((s, x) => s + x.montant, 0) / 100, source: L("onglet Gestion", "Management tab") });
+    m.push({ cle: "devis", libelle: L("devis émis", "quotes issued"), valeur: docs.filter((d) => d.type === "devis" && d.date >= du && d.date <= au).length, source: L("onglet Gestion", "Management tab") });
+  }
+  try {
+    const r = rdvOverview(p.id, du, au);
+    if (r.kind && r.mode === "live") m.push({ cle: "rendez-vous", libelle: L("rendez-vous sur la période", "bookings in the period"), valeur: r.bookings.filter((b) => b.status === "confirmed").length, source: L("onglet Rendez-vous", "Bookings tab") });
+  } catch { /* pas de prise de rendez-vous */ }
+  return m;
+}
 export const studioReads = [inspectTool, performance];

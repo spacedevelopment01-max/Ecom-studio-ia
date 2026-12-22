@@ -12,6 +12,7 @@ import { loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
 import { stateOf } from "../preparation/store";
 import type { Journey } from "./journey";
+import { noterUnFait } from "../faits-changes";
 import { replaceInCustomTheme } from "./custom-theme/theme";
 
 /** Fiche de l'entreprise (coordonnées du site et de ses pages légales), avec les mots du client. */
@@ -34,7 +35,7 @@ export const COMPANY_FIELDS: { key: CompanyField; label: string; question: strin
   // médiateur de la consommation (nom, adresse postale, site, affichés sur le site) ; l'hébergeur du site y figure aussi.
   { key: "mediateur", label: "Médiateur de la consommation", question: "Quel est ton médiateur de la consommation (son nom, son adresse postale et son site) ? C'est obligatoire dès qu'on vend à des particuliers ; si tu n'en as pas encore, la liste officielle est sur entreprendre.service-public.gouv.fr (fiche « Médiation de la consommation »). Si tu ne vends qu'à des professionnels, dis-le-moi.", required: true },
   { key: "hebergeur", label: "Hébergeur du site", question: "Qui héberge ton site ou ta boutique (Shopify, ton hébergeur WordPress…) ? Son nom, son adresse et son téléphone vont dans tes mentions légales.", required: true },
-  { key: "returns", label: "Retours", question: "Acceptes-tu les retours ? Si oui, sous quel délai et à quelles conditions (pour de l'alimentaire, souvent : pas de retour une fois le pot ouvert) ?", required: true },
+  { key: "returns", label: "Retours", question: "Combien de temps tes clients ont-ils pour te renvoyer un achat ? La loi leur donne 14 jours au moins, tu peux offrir plus. Qui paie le renvoi ? Et vends-tu du sur mesure, du très périssable ou des produits qu'on ne reprend pas une fois ouverts, pour l'hygiène ?", required: true },
 ];
 
 export function companyOf(projectId: string): Company {
@@ -57,6 +58,8 @@ export function saveCompany(projectId: string, fields: Company): Company {
   // Site déjà écrit : l'ancien e-mail, téléphone ou adresse y est remplacé par le nouveau (jamais deux coordonnées).
   const changed = (["email", "phone", "address"] as const).filter((k) => before[k] && company[k] && before[k] !== company[k]).map((k) => [before[k]!, company[k]!] as [string, string]);
   if (changed.length) { try { replaceInCustomTheme(projectId, changed); } catch { /* pas de thème sur mesure */ } }
+  // Ailleurs (thème du Studio, publications, publicités, articles), la correction se propose : voir partout.ts.
+  noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
   return company;
 }
 

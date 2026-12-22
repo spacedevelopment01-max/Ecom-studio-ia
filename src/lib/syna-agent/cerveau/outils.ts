@@ -89,27 +89,30 @@ const MOT = { type: "string", description: "Ce qu'il lit juste au-dessus de la c
 
 type Schema = Record<string, unknown> & { properties?: Record<string, unknown>; required?: string[] };
 
-/** Ce qui n'apprend rien au modèle est retiré du schéma : bornes d'un entier quelconque, clés « texte », motif d'une date déjà dite, « rien d'autre » (le Studio le vérifie lui-même à chaque appel). */
-function alleger(x: unknown): unknown {
-  if (Array.isArray(x)) return x.map(alleger);
+/**
+ * Ce qui n'apprend rien au modèle est retiré du schéma : bornes d'un entier quelconque ou démesurées, longueur d'un
+ * identifiant ou d'un long texte, clés « texte », motif d'une date déjà dite, « rien d'autre ». Le Studio vérifie tout cela
+ * lui-même à chaque appel ; SINA, elle, lit une notice deux fois plus courte.
+ */
+function alleger(x: unknown, nom = "", dansUneAlternative = false): unknown {
+  if (Array.isArray(x)) return x.map((v) => alleger(v, "", dansUneAlternative));
   if (!x || typeof x !== "object") return x;
   const o = x as Record<string, unknown>;
-  return Object.fromEntries(Object.entries(o).filter(([k, v]) => !(
-    ((k === "maximum" || k === "minimum") && typeof v === "number" && Math.abs(v) >= Number.MAX_SAFE_INTEGER) ||
-    (k === "exclusiveMinimum" && v === 0) || (k === "minLength" && v === 1) || (k === "additionalProperties" && v === false) ||
-    (k === "propertyNames" && JSON.stringify(v) === '{"type":"string"}') || (k === "pattern" && typeof o.format === "string")
-  )).map(([k, v]) => [k, alleger(v)]));
+  const formesDe = (o.anyOf ?? o.oneOf) as Schema[] | undefined;
+  // Une alternative à l'intérieur d'une autre (les retouches d'un visuel, d'une vidéo) : un seul objet, avec ses formes dites en clair.
+  if (dansUneAlternative && Array.isArray(formesDe) && formesDe.length > 3 && formesDe.every((v) => v.type === "object" && v.properties)) return { ...(alleger(fondre(formesDe)) as Schema), description: `Formes : ${enFormes(formesDe)}` };
+  const net = Object.entries(o).filter(([k, v]) => !(
+    (k === "maximum" && typeof v === "number" && v >= 1_000_000) || (k === "minimum" && typeof v === "number" && v <= -Number.MAX_SAFE_INTEGER) ||
+    (k === "exclusiveMinimum" && v === 0) || ((k === "minLength" || k === "minItems") && v === 1) || (k === "multipleOf" && v === 0.01) || (k === "additionalProperties" && v === false) ||
+    (k === "maxLength" && typeof v === "number" && (v >= 300 || /(?:id|key|uid)s?$/i.test(nom))) ||
+    (k === "propertyNames" && (v as { type?: string }).type === "string" && !(v as { enum?: unknown }).enum && !(v as { pattern?: unknown }).pattern) || (k === "pattern" && typeof o.format === "string")
+  ));
+  // Les champs d'un objet gardent leur nom avec eux : c'est lui qui dit s'il s'agit d'un identifiant.
+  return Object.fromEntries(net.map(([k, v]) => [k, k === "properties" && v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([n, y]) => [n, alleger(y, n, dansUneAlternative)])) : k === "items" ? alleger(v, nom, dansUneAlternative) : alleger(v, "", dansUneAlternative || k === "anyOf" || k === "oneOf")]));
 }
 
-/** Les arguments d'un outil : un objet au premier niveau (le fournisseur refuse une alternative à cet endroit). */
-export function schemaDe(t: AgentTool): Schema {
-  let s: Schema;
-  try { s = z.toJSONSchema(t.args, { unrepresentable: "any", io: "input" }) as Schema; } catch { s = { type: "object" }; }
-  const { $schema: _s, ...net } = alleger(s) as Schema & { $schema?: unknown };
-  const variantes = (net.anyOf ?? net.oneOf) as Schema[] | undefined;
-  if (net.type === "object") return net;
-  if (!Array.isArray(variantes)) return { type: "object", properties: {} };
-  // Plusieurs formes possibles (une par action) : leurs champs réunis, avec les formes exactes écrites dans la notice.
+/** Plusieurs formes d'objet (une par action) réunies en une seule : tous leurs champs, seuls les communs obligatoires. */
+function fondre(variantes: Schema[]): Schema {
   const properties: Record<string, unknown> = {};
   for (const v of variantes) for (const [k, x] of Object.entries(v.properties ?? {})) {
     const deja = properties[k] as Schema | undefined;
@@ -120,13 +123,27 @@ export function schemaDe(t: AgentTool): Schema {
   const communs = variantes.map((v) => new Set(v.required ?? [])).reduce((a, b) => new Set([...a].filter((x) => b.has(x))));
   return { type: "object", properties, required: [...communs] };
 }
+/** Les formes exactes, une par action : « {op: "text", id, text} ; {op: "color", id, color} ». */
+const enFormes = (variantes: Schema[]): string => variantes.map((x) => `{${Object.entries(x.properties ?? {}).map(([k, y]) => `${k}${(x.required ?? []).includes(k) ? "" : "?"}${(y as { const?: unknown }).const !== undefined ? `: ${JSON.stringify((y as { const?: unknown }).const)}` : ""}`).join(", ")}}`).join(" ; ");
+
+/** Les arguments d'un outil : un objet au premier niveau (le fournisseur refuse une alternative à cet endroit). */
+export function schemaDe(t: AgentTool): Schema {
+  let s: Schema;
+  try { s = z.toJSONSchema(t.args, { unrepresentable: "any", io: "input" }) as Schema; } catch { s = { type: "object" }; }
+  const { $schema: _s, ...net } = alleger(s) as Schema & { $schema?: unknown };
+  const variantes = (net.anyOf ?? net.oneOf) as Schema[] | undefined;
+  if (net.type === "object") return net;
+  if (!Array.isArray(variantes)) return { type: "object", properties: {} };
+  // Plusieurs formes possibles (une par action) : leurs champs réunis, avec les formes exactes écrites dans la notice.
+  return fondre(variantes);
+}
 
 /** Les formes exactes d'un outil à plusieurs actions, en une ligne chacune. */
 function formes(t: AgentTool): string {
   let s: { anyOf?: Schema[]; oneOf?: Schema[] };
   try { s = z.toJSONSchema(t.args, { unrepresentable: "any", io: "input" }) as typeof s; } catch { return ""; }
   const v = s.anyOf ?? s.oneOf;
-  return Array.isArray(v) ? `\nFormes possibles : ${v.map((x) => `{${Object.entries(x.properties ?? {}).map(([k, y]) => `${k}${(x.required ?? []).includes(k) ? "" : "?"}${(y as { const?: unknown }).const !== undefined ? `: ${JSON.stringify((y as { const?: unknown }).const)}` : ""}`).join(", ")}}`).join(" ; ")}.` : "";
+  return Array.isArray(v) ? `\nFormes possibles : ${enFormes(v)}.` : "";
 }
 
 const demandeUnAccord = (t: AgentTool) => !!t.estimate || t.sensitive === true;

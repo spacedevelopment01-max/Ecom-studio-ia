@@ -73,7 +73,7 @@ const avisTool: AgentTool<AvisArgs> = {
     if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet : aucune réponse ne peut être écrite.", "AI is not active for this project.") };
     try {
       const r = await reponseAvis({ id: p.id, userId: p.userId, name: p.name }, { auteur: a.auteur, texte: a.texte, note: a.note ?? null }, a.signature);
-      return { ok: true, summary: L("Réponse à l'avis prête, relue.", "Review reply ready."), data: { reponse: r.reponse, avisNegatif: r.negatif }, hint: `Montre-lui la réponse telle quelle, à copier dans sa fiche (« Read reviews », « Reply »).${r.negatif ? " Avis négatif : propose-lui d'en parler aussi directement avec la personne." : ""}` };
+      return { ok: true, summary: L("Réponse à l'avis prête, relue.", "Review reply ready."), data: { reponse: r.reponse, avisNegatif: r.negatif }, hint: `Montre-lui la réponse telle quelle, à copier dans sa fiche (« Voir les avis », « Répondre »).${r.negatif ? " Avis négatif : propose-lui d'en parler aussi directement avec la personne." : ""}` };
     } catch (e) { return { ok: false, summary: (e as Error).message, hint: "Dis-lui honnêtement que la réponse n'a pas passé la relecture, sans la relancer toi-même." }; }
   },
 };

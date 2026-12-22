@@ -43,7 +43,10 @@ const EN_TRAIN: [RegExp, string, string][] = [
   [/^custom\./, "SINA retouche ton site…", "SINA is editing your site…"],
   [/^(catalogue|activity|services)\./, "SINA met à jour ton activité…", "SINA is updating your business…"],
   [/^(start\.|client\.)/, "SINA note ce que tu viens de dire…", "SINA is taking notes…"],
-  [/^(memory|files|attachment|brand\.read|posts\.list|calendar\.read|studio\.|project\.)/, "SINA relit ton projet…", "SINA is going over your project…"],
+  [/^(prix\.calculer|studio\.performance)$/, "SINA fait ses calculs…", "SINA is doing the maths…"],
+  [/^demandes\./, "SINA lit tes demandes…", "SINA is reading your requests…"],
+  [/^message\./, "SINA écrit ton message…", "SINA is writing your message…"],
+  [/^(contenus|memory|files|attachment|brand\.read|posts\.list|calendar\.read|studio\.|project\.)/, "SINA relit ton projet…", "SINA is going over your project…"],
 ];
 export function ceQuElleFait(derniers: readonly { role: string; runId: string | null; content: Ligne }[], runId: string): string {
   const actions = [...derniers].reverse().find((m) => m.role === "assistant" && m.runId === runId && m.content?.natif && m.content.actions?.length)?.content.actions as { tool: string }[] | undefined;

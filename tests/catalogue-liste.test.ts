@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CustomTheme } from "@/lib/syna-agent/custom-theme/theme";
 import type { User } from "@/lib/auth";
 
 let moi: User | null = null;
@@ -11,9 +10,7 @@ describe("catalogue : liste, prix groupés, corriger partout", async () => {
   const { id, now, one, run } = await import("@/lib/db");
   const { archiveProduct, createProduct, getProduct, listProducts, moveProduct } = await import("@/lib/products/catalog");
   const { changerLesPrix, essayerListe, exporterListe, lireTableau, rentrerListe } = await import("@/lib/products/liste");
-  const { corrigerPartout, ouEstLAncien } = await import("@/lib/corriger-partout");
   const { loadProject, saveProduct } = await import("@/lib/projects");
-  const TH = await import("@/lib/syna-agent/custom-theme/theme");
   const route = await import("@/app/api/projects/[id]/products/route");
   const depart = async (genre: "products" | "services" = "products") => { moi = await account(); return project(moi, genre) as string; };
   const sac = (pid: string) => createProduct(pid, { title: "Sac Nord", price: 4900, description_html: "<p>Toile épaisse; doublée</p>", options: [{ name: "Couleur", values: ["Sable", "Nuit"] }], variants: [{ options: ["Sable"], stock: 4, sku: "SN-1" }, { options: ["Nuit"], stock: 2, sku: "SN-2", price: 5200 }] });
@@ -105,53 +102,14 @@ describe("catalogue : liste, prix groupés, corriger partout", async () => {
     expect(vue(b.id).status).toBe("draft");
   });
 
-  const site = (pid: string, ...parties: string[]) => TH.saveCustomTheme(pid, { version: 1, family: "classique", style: "x", header: null, footer: null, search: null, pages: [{ key: "home", label: "Accueil", sections: parties.map((html, i) => ({ uid: `s000000${i}a`, id: "tn-bande", html: `<section class="tn-bande">${html}</section>` })) }] } as unknown as CustomTheme);
-  const texteDuSite = (pid: string) => TH.allSections(TH.loadCustomTheme(pid)!).map((x) => x.s.html).join("\n");
-  const publication = (pid: string, caption: string, status: string) => { const x = id(); run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image',?,?,?,?,?)", x, pid, status, "Le sac", caption, now(), now()); return x; };
-  const article = (pid: string, body: string, status = "draft") => { const x = id(); run("INSERT INTO blog_articles(id,project_id,user_id,title,body_html,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", x, pid, moi!.id, "Bien choisir", body, status, now(), now()); return x; };
-
-  it("un prix changé : la liste d'abord, seul ce qui est coché change, une publication partie n'est jamais réécrite", async () => {
-    const pid = await depart(), p = createProduct(pid, { title: "Sac Nord", price: 4900 });
-    site(pid, `<p>Le Sac Nord à 49 €</p><a href="/49">49 € le Sac Nord</a>`);
-    const prevue = publication(pid, "Le Sac Nord est à 49 €.", "draft"), partie = publication(pid, "Sac Nord, 49 €", "published"), blog = article(pid, "<p>Le Sac Nord coûte 49 €.</p>");
-    changerLesPrix(pid, [{ id: p.id, version: p.version, prix: 5500 }]);
-    const c = { genre: "prix" as const, productId: p.id, avant: 4900 }, ou = ouEstLAncien(pid, c);
-    expect(ou.map((e) => [e.zone, e.possible, e.sur]).sort()).toEqual([["blog", true, true], ["publications", false, true], ["publications", true, true], ["site", true, true]]);
-    expect(texteDuSite(pid)).toContain("49 €");
-    const r = await corrigerPartout(pid, moi!.id, c, ou.filter((e) => e.id !== blog).map((e) => e.cle));
-    expect(r.rates).toEqual([]);
-    expect(texteDuSite(pid)).toContain("Sac Nord à 55 €");
-    expect(texteDuSite(pid)).toContain('href="/49"');
-    expect(one<{ caption: string }>("SELECT caption FROM posts WHERE id=?", prevue)!.caption).toBe("Le Sac Nord est à 55 €.");
-    expect(one<{ caption: string }>("SELECT caption FROM posts WHERE id=?", partie)!.caption).toBe("Sac Nord, 49 €");
-    expect(one<{ body_html: string }>("SELECT body_html FROM blog_articles WHERE id=?", blog)!.body_html).toContain("49 €");
-  });
-
-  it("deux produits au même prix : l'autre garde le sien", async () => {
-    const pid = await depart(), p = createProduct(pid, { title: "Sac Nord", price: 4900 });
-    createProduct(pid, { title: "Lampe Aube", price: 4900 });
-    site(pid, "<p>Sac Nord, 49 €</p>", "<p>Lampe Aube, 49 €</p>");
-    changerLesPrix(pid, [{ id: p.id, version: p.version, prix: 5500 }]);
-    const c = { genre: "prix" as const, productId: p.id, avant: 4900 }, ou = ouEstLAncien(pid, c);
-    expect(ou[0].sur).toBe(false);
-    await corrigerPartout(pid, moi!.id, c, ou.map((e) => e.cle));
-    expect(texteDuSite(pid)).toContain("Sac Nord, 55 €");
-    expect(texteDuSite(pid)).toContain("Lampe Aube, 49 €");
-  });
-
-  it("un téléphone : retrouvé quels que soient ses espaces, et le lien d'appel suit", async () => {
-    const pid = await depart("services");
-    site(pid, `<a href="tel:0611223344">06.11.22.33.44</a>`);
-    const c = { genre: "texte" as const, avant: "06 11 22 33 44", apres: "07 55 44 33 22" };
-    await corrigerPartout(pid, moi!.id, c, ouEstLAncien(pid, c).map((e) => e.cle));
-    expect(texteDuSite(pid)).toContain(`<a href="tel:0755443322">07 55 44 33 22</a>`);
-    expect(ouEstLAncien(pid, c)).toEqual([]);
-  });
-
-  it("le prix d'une prestation : coché d'office seulement là où l'on parle d'elle", async () => {
-    const pid = await depart("services");
-    publication(pid, "La pose est à 90 €", "draft"); publication(pid, "Le conseil est à 90 €", "draft");
-    const ou = ouEstLAncien(pid, { genre: "texte", avant: "90 €", apres: "95 €", autour: "Pose" });
-    expect(ou.map((e) => e.sur).sort()).toEqual([false, true]);
+  it("une hausse groupée : l'ancien prix resté dans une publication est proposé une seule fois, même quand les tailles suivent", async () => {
+    const { aCorriger } = await import("@/lib/syna-agent/partout");
+    const pid = await depart(), p = sac(pid), x = id();
+    changerLesPrix(pid, [{ id: p.id, version: p.version, prix: 4900, variantes: [{ id: p.variants[0].id, prix: 4900 }] }]);
+    run("INSERT INTO posts(id,project_id,network,format,status,title,caption,created_at,updated_at) VALUES(?,?,'instagram','image','draft','Le sac','Le Sac Nord est à 49 €.',?,?)", x, pid, now(), now());
+    changerLesPrix(pid, [{ id: p.id, version: getProduct(pid, p.id).version, prix: 5500 }]);
+    const reste = aCorriger(pid);
+    expect(reste).toHaveLength(1);
+    expect(reste[0].endroits.map((e) => [e.module, e.sur])).toEqual([["publications", true]]);
   });
 });

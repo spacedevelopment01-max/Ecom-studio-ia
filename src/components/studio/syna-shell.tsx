@@ -37,6 +37,7 @@ import { useProject } from "./project-context";
 import { TutorialButton, TutorialsMenuLink } from "./tutorial";
 import { AiUsageBar, PlanLink, QuotaBanner, useBilling } from "../billing-client";
 import { SynaThread } from "./syna-thread";
+import { CorrigerPartout } from "./corriger-partout";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { returnToSky } from "./constellation-navigation";
 import { ActiveJobs, MobileLangToggle, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
@@ -492,6 +493,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
         <main className="px-4 pb-32 pt-6 sm:px-6 lg:px-8 lg:pb-8" id="studio-main" style={mainStyle}>
           {/* Pendant la construction, c'est SINA qui dit la prochaine étape : pas de second guide à côté. */}
           {!building && <SpaceGuide projectId={projectId} tab={tab} />}
+          {!building && <CorrigerPartout projectId={projectId} />}
           {children}
         </main>
       </div>

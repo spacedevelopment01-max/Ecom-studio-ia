@@ -12,6 +12,7 @@ import { ALL_ENTRIES } from "../theme/section-families";
 import { isOwnSectionOf, ownDispositions } from "../theme/theme-own-sections";
 import { chromePresets } from "../theme/family-chrome";
 import type { StoreKind } from "../theme/store-kind";
+import { prixDuCatalogue } from "../products/prix-connus";
 import { skillReference, type SkillIntent } from "./skills";
 import { decide } from "../quality/gate";
 import { saveCheck } from "../quality/store";
@@ -459,6 +460,7 @@ function knownPrices(p: Project): number[] {
   const amount = p.product?.price?.amount;
   if (typeof amount === "number") out.push(amount, amount / 100);
   for (const c of (p as any).catalog ?? []) if (typeof c?.price === "number") out.push(c.price, c.price / 100);
+  out.push(...prixDuCatalogue(p.id));
   for (const f of p.product?.facts ?? []) if (f.status === "confirmed") for (const m of `${f.value}`.matchAll(PRICE_RE)) out.push(Number((m[1] ?? m[2]).replace(",", ".")));
   for (const q of p.product?.questions ?? []) if (q.answer) for (const m of q.answer.matchAll(/\d{1,5}(?:[.,]\d{1,2})?/g)) out.push(Number(m[0].replace(",", ".")));
   return out;

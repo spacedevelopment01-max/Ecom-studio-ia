@@ -13,7 +13,6 @@ import { useAgentPanel } from "./agent-ui-context";
 import type { BrandSheet, VueEnVrai } from "@/lib/syna-agent/brand-sheet";
 import { EsquissesCards } from "./syna-thread";
 import { Rate } from "./contenus-commun";
-import { useCorrigerPartout } from "./corriger-partout-ui";
 import { BrandPropagationCard } from "./brand-propagation-card";
 
 const ROLE: Record<string, { fr: string; en: string }> = {
@@ -263,12 +262,11 @@ function LigneDePolice({ f }: { f: { family: string; file: string } }) {
   return <div className="mt-3 flex flex-wrap items-center gap-3"><BoutonCopier texte={f.family} />{/^[\w.-]+$/.test(f.file) && <a href={`/api/syna/fonts/${f.file}`} download={f.file} className="inline-flex items-center gap-1 text-xs underline"><Download className="size-3.5" />{t("Le fichier de la police", "The font file")}</a>}</div>;
 }
 
-/** Le nom et la phrase se changent ici, gratuitement ; puis le Studio montre où l'ancien est encore écrit. */
+/** Le nom et la phrase se changent ici, gratuitement ; le Studio montre ensuite, en haut de l'onglet, où l'ancien nom est encore écrit. */
 function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase: string; apres: () => unknown; demanderLogo: (x: string) => void }) {
   const { id, reload } = useProject();
   const t = useT();
   const toast = useToast();
-  const corriger = useCorrigerPartout(() => { void apres(); });
   const [n, setN] = useState(nom), [p, setP] = useState(phrase), [busy, setBusy] = useState(false), [ancien, setAncien] = useState("");
   useEffect(() => { setN(nom); setP(phrase); }, [nom, phrase]);
   const change = !!n.trim() && (n.trim() !== nom.trim() || p.trim() !== phrase.trim());
@@ -278,13 +276,8 @@ function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase
     try {
       await api(`/api/projects/${id}/brand`, { method: "PATCH", body: { ...(n.trim() !== nom.trim() ? { name: n.trim() } : {}), ...(p.trim() !== phrase.trim() ? { tagline: p.trim() } : {}) } });
       toast("ok", t("C'est enregistré.", "Saved."));
-      const c = [
-        ...(nom.trim().length >= 3 && n.trim() !== nom.trim() ? [{ genre: "texte" as const, avant: nom.trim(), apres: n.trim(), mots: t(`« ${nom} » devient « ${n.trim()} ».`, `“${nom}” becomes “${n.trim()}”.`) }] : []),
-        ...(phrase.trim().length >= 3 && p.trim() && p.trim() !== phrase.trim() ? [{ genre: "texte" as const, avant: phrase.trim(), apres: p.trim(), mots: t(`Ta phrase devient « ${p.trim()} ».`, `Your line becomes “${p.trim()}”.`) }] : []),
-      ];
       if (n.trim() !== nom.trim()) setAncien(nom);
       await apres(); reload();
-      await corriger.proposer(c);
     } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
   }
   return (
@@ -296,7 +289,6 @@ function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase
       {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Ton logo et ta planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifie aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}
       <div className="flex flex-wrap items-center gap-3"><Button loading={busy} disabled={!change} onClick={save}>{t("Enregistrer", "Save")}</Button>
         {ancien && <button type="button" className="text-sm underline underline-offset-4" onClick={() => { demanderLogo(t(`Ma marque s'appelle maintenant « ${nom} ». Refais mon logo avec ce nom, en gardant la même idée. Dis-moi d'abord ce que ça coûte.`, `My brand is now called “${nom}”. Redo my logo with this name, keeping the same idea. Tell me the cost first.`)); document.getElementById("marque-demande")?.focus(); }}>{t("Préparer la demande du nouveau logo", "Prepare the new logo request")}</button>}</div>
-      {corriger.fenetre}
     </Card>
   );
 }

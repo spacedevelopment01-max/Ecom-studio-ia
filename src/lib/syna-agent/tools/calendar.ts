@@ -9,7 +9,7 @@ import { PLATFORMS } from "../../social-v2/platforms";
 import type { AgentTool, Change } from "../types";
 import { project, short } from "./common";
 import { all } from "../../db";
-import { journeyOf } from "../journey";
+import { horsDuChemin, journeyOf } from "../journey";
 import { checkedAds } from "../parcours-preuves";
 import { offrirLesPublicationsDeLaMarque } from "../publications-de-la-marque";
 import { calendarCoverage, calendarGapMessage, calendarView, markDone, moveEntry, planCalendar, readCalendar, type Calendar, type CalendarRequest } from "../calendar";
@@ -50,8 +50,8 @@ const planTool: AgentTool<CalendarRequest> = {
     // Les trois publications de sa marque finie ouvrent le calendrier, offertes (aucun appel payant) : sur ses réseaux.
     const j = (() => { try { return journeyOf(ctx.conversationId); } catch { return null; } })();
     // Une reprise du planning n'ajoute pas les créations d'une campagne antérieure par accident.
-    const scoped = j && !j.outside && (j.ads || j.films?.ad?.length);
-    const includeAds = j && !j.outside && j.steps[10]?.status === "skipped" ? false : a.includeAds;
+    const scoped = j && !horsDuChemin(j) && (j.ads || j.films?.ad?.length);
+    const includeAds = j && !horsDuChemin(j) && j.steps[10]?.status === "skipped" ? false : a.includeAds;
     const campaign = scoped && includeAds ? new Set(checkedAds(p, ctx.conversationId, j)) : undefined;
     if (campaign && (!campaign.size || j?.steps[10]?.status !== "done"))
       return { ok: false, summary: L("Valide d’abord les publicités de cette campagne.", "Approve this campaign first.") };

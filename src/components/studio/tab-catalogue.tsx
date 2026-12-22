@@ -12,7 +12,6 @@ import { useProject } from "./project-context";
 import { MediaPicker } from "./common";
 import { useT } from "../i18n";
 import { LigneContenu, lireNombre, nb, Rate, Vignette } from "./contenus-commun";
-import { useCorrigerPartout, type Changement } from "./corriger-partout-ui";
 import { estAlimentaire, lignePrixUnite, manquePourVendre, REMISE_MAX_ALIMENT, UNITES } from "@/lib/products/infos-obligatoires";
 import { enHtml, enTexte } from "@/lib/products/texte-description";
 
@@ -43,7 +42,6 @@ export default function TabCatalogue() {
   const [q, setQ] = useState(""), [limite, setLimite] = useState(PAR_PAGE);
   const [busy, setBusy] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
-  const corriger = useCorrigerPartout();
   // Une étoile-produit du ciel (« …/catalogue?produit=… ») ouvre directement sa fiche, une seule fois.
   const ouverte = useRef(false);
   useEffect(() => {
@@ -157,21 +155,14 @@ export default function TabCatalogue() {
 
       {editing && <ProductEditor product={editing === "new" ? null : editing} autres={vivants.length} templates={data.templates} onClose={() => setEditing(null)} onSaved={async (avant, apres) => {
         setEditing(null); toast("ok", t("Fiche enregistrée. Votre site s'en sert tout de suite.", "Listing saved. Your site uses it right away.")); await reload();
-        if (avant && apres) {
-          const c: (Changement & { mots: string })[] = [];
-          if (avant.data.price != null && apres.price != null && avant.data.price !== apres.price) c.push({ genre: "prix", productId: avant.id, avant: avant.data.price, mots: t(`« ${apres.title} » passe de ${euros(avant.data.price)} € à ${euros(apres.price)} €.`, `“${apres.title}” goes from €${euros(avant.data.price)} to €${euros(apres.price)}.`) });
-          if (avant.data.title.trim().length >= 3 && apres.title.trim() !== avant.data.title.trim()) c.push({ genre: "texte", avant: avant.data.title.trim(), apres: apres.title.trim(), mots: t(`« ${avant.data.title} » s'appelle maintenant « ${apres.title} ».`, `“${avant.data.title}” is now called “${apres.title}”.`) });
-          await corriger.proposer(c);
-        }
       }} />}
       {fenetre === "boutique" && <ConnectStore onClose={() => setFenetre(null)} onDone={() => { setFenetre(null); reload(); }} />}
-      {fenetre === "prix" && <PlusieursPrix produits={vivants} onClose={() => setFenetre(null)} onSaved={async (changes) => { setFenetre(null); toast("ok", t(nb(changes.length, "prix changé", "prix changés"), nb(changes.length, "price changed", "prices changed"))); await reload(); await corriger.proposer(changes.map((c) => ({ genre: "prix", productId: c.productId, avant: c.avant, mots: t(`« ${c.titre} » passe de ${euros(c.avant)} € à ${euros(c.apres)} €.`, `“${c.titre}” goes from €${euros(c.avant)} to €${euros(c.apres)}.`) }))); }} />}
+      {fenetre === "prix" && <PlusieursPrix produits={vivants} onClose={() => setFenetre(null)} onSaved={async (changes) => { setFenetre(null); toast("ok", t(nb(changes.length, "prix changé", "prix changés"), nb(changes.length, "price changed", "prices changed"))); await reload(); }} />}
       {fenetre === "liste" && <ListeProduits nombre={vivants.length} onClose={() => setFenetre(null)} onDone={async () => { await reload(); }} />}
       {couper && <Modal open onClose={() => setCouper(null)} title={t(`Ne plus relier ${couper.store} ?`, `Unlink ${couper.store}?`)}>
         <p className="text-sm">{t("Vos produits restent ici et dans la boutique. Vos changements n'y partiront plus, et il faudra redonner l'accès pour la relier.", "Your products stay here and in the store. Changes will no longer be sent, and you'll need to give access again to link it.")}</p>
         <div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setCouper(null)}>{t("Garder", "Keep")}</Button><Button loading={busy === "couper"} onClick={async () => { setBusy("couper"); try { await api(`/api/projects/${id}/products/stores?id=${couper.id}`, { method: "DELETE" }); setCouper(null); await reload(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); } }}>{t("Ne plus relier", "Unlink")}</Button></div>
       </Modal>}
-      {corriger.fenetre}
       <Modal open={!!report} onClose={() => setReport(null)} title={t("Ce qui a été échangé", "What was exchanged")} wide>
         {report && <ReportView report={report} />}
       </Modal>

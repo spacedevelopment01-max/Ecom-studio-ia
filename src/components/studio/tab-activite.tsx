@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ImagePlus, Plus, Save, Store, Trash2 } from "lucide-react";
 import { api, Button, Card, Field, Input, Select, Spinner, Textarea, useApi, useToast } from "../ui";
-import { useCorrigerPartout, type Changement } from "./corriger-partout-ui";
 import { useProject } from "./project-context";
 import { AssetThumb, EngineNotice, JobProgress, SectionTitle, useActive, type AssetView } from "./common";
 import { FromSiteBadge } from "./existing-site";
@@ -27,7 +26,6 @@ export default function TabActivite() {
   const [dirty, setDirty] = useState(false);
   const [servicesVersion,setServicesVersion]=useState<number|null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const corriger = useCorrigerPartout();
   // Le site fait par SINA lit déjà ces informations : rien à « mettre à jour » à la main.
   const { data: site } = useApi<{ montre?: unknown } | null>(`/api/projects/${id}/custom-theme/info`);
   // Préparations lancées d'ici (mise à jour du site) : avancement et temps restant.
@@ -59,13 +57,8 @@ export default function TabActivite() {
       if(servicesVersion==null)throw new Error(t("Rechargez le profil avant de l’enregistrer.","Reload the profile before saving."));
       await api(`/api/projects/${id}`, { method: "PATCH", body: { servicesVersion,activity: { name, category, summary, facts: facts.filter((f) => f.label.trim()) }, services: { ...offer, services: cleanServices(offer.services) } } });
       toast("ok", t("Enregistré. SINA s'en sert pour tout ce qu'elle crée.", "Saved. SINA uses it for everything she creates."));
-      const avant = data!.services, changes: (Changement & { mots: string })[] = [];
-      const vu = (a: string | undefined, b: string | undefined, quoi: string, autour?: string) => { const x = (a ?? "").trim(), y = (b ?? "").trim(); if (x.length >= 3 && y && x !== y) changes.push({ genre: "texte", avant: x, apres: y, ...(autour ? { autour } : {}), mots: t(`${quoi} : « ${x} » devient « ${y} ».`, `${quoi}: “${x}” becomes “${y}”.`) }); };
-      vu(avant?.phone, offer.phone, t("Téléphone", "Phone")); vu(avant?.email, offer.email, t("Courriel", "Email")); vu(avant?.address, offer.address, t("Adresse", "Address")); vu(avant?.area, offer.area, t("Zone", "Area")); vu(avant?.hours, offer.hours, t("Horaires", "Opening hours"));
-      for (const s of avant?.services ?? []) { const n = s.key ? offer.services.find((x) => x.key === s.key) : undefined; if (n) { vu(s.name, n.name, t("Prestation", "Service")); vu(s.price, n.price, n.name, n.name); } }
       setDirty(false);
       await reload();
-      await corriger.proposer(changes);
       return true;
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -181,7 +174,6 @@ export default function TabActivite() {
         </div>
       </div>
       <ContentPanel types={["home_page", "service_page", "local_page", "brand_page", "faq", "metadata"]} />
-      {corriger.fenetre}
     </div>
   );
 }

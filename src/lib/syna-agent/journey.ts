@@ -256,7 +256,18 @@ export type Journey = {
    * (audit du 10 novembre 2026 : un ancien projet repartait aux questions de départ et se verrouillait).
    */
   outside?: boolean;
+  /**
+   * Un projet qui existait avant SINA, et pour qui elle crée quelque chose (une marque, un angle, un plan de publications, un
+   * site). Avant le 22 décembre 2026, ce travail se payait puis se perdait : rien ne s'écrivait hors du parcours. Il se range
+   * maintenant comme dans un parcours, sans chemin imposé : aucune étape ne s'ouvre toute seule, le Studio ne se ferme pas.
+   */
+  libre?: boolean;
 };
+
+/** Un projet sans chemin de création : il existait avant SINA (`outside`), et elle y crée peut-être à la demande (`libre`). */
+export const horsDuChemin = (j: Pick<Journey, "outside" | "libre">): boolean => !!j.outside || !!j.libre;
+/** Cette étape est derrière lui : faite avec SINA, ou sans objet dans un projet qui existait avant elle. */
+export const acquis = (j: Journey, n: number): boolean => j.steps[n]?.status === "done" || (horsDuChemin(j) && j.steps[n]?.status === "skipped");
 
 export const emptyJourney = (): Journey => ({
   version: 1,
@@ -268,21 +279,34 @@ const stateOf = (cid: string) => one<{ state_json: string | null; created_at: nu
 
 /**
  * Un fil de création commence en brouillon, AVANT son projet (créé par SINA pendant l'étape 0). Un fil ouvert plus d'une
- * minute après la création de son projet est celui d'un projet existant : hors parcours.
+ * minute après la création de son projet est celui d'un projet existant : hors parcours. De même s'il a déjà un site quand le
+ * fil s'ouvre : on ne propose pas « Faire connaissance » à quelqu'un dont la boutique est faite.
  */
-function outsideJourney(row: { state_json: string | null; created_at: number; project_created: number | null }, st: any): boolean {
+function outsideJourney(cid: string, row: { state_json: string | null; created_at: number; project_created: number | null }, st: any): boolean {
   if (st.parcours) return false; // parcours déjà commencé : il continue
-  return !!st.horsParcours || (row.project_created != null && row.created_at > row.project_created + 60_000);
+  if (st.horsParcours) return true;
+  if (row.project_created == null || row.created_at <= row.project_created) return false;
+  return row.created_at > row.project_created + 60_000 || !!one("SELECT 1 FROM theme_versions t JOIN agent_conversations c ON c.project_id=t.project_id WHERE c.id=? AND t.created_at<=c.created_at LIMIT 1", cid);
+}
+
+/** Ce que le projet dit déjà de lui-même : la fiche de départ d'un projet que SINA n'a pas vu naître. */
+function departDuProjet(cid: string): Journey["start"] {
+  const p = one<{ name: string; product_json: string | null; brand_json: string | null; business_type: string | null; business_json: string | null }>("SELECT p.name, p.product_json, p.brand_json, p.business_type, p.business_json FROM agent_conversations c JOIN projects p ON p.id=c.project_id WHERE c.id=?", cid);
+  if (!p) return {};
+  const produit = json<{ name?: string; category?: string; summary?: string; audience?: string }>(p.product_json ?? "{}", {}), marque = json<{ audience?: string }>(p.brand_json ?? "{}", {}), services = json<{ services?: { name?: string }[] }>(p.business_json ?? "{}", {}).services ?? [];
+  const fait = (value: string | undefined) => (value?.trim() ? { value: value.trim().slice(0, 4000), status: "answered" as const, source: "form" as const, at: 0 } : undefined);
+  const offre = [produit.name || p.name, produit.category, produit.summary, services.length ? services.slice(0, 12).map((s) => s.name).filter(Boolean).join(", ") : ""].filter((x, i, l) => x && l.indexOf(x) === i).join(". ");
+  return Object.fromEntries(Object.entries({ business: fait(p.business_type === "services" ? "services" : "products"), offer: fait(offre), audience: fait(marque.audience || produit.audience) }).filter(([, v]) => v));
 }
 
 export function journeyOf(cid: string): Journey {
   const row = stateOf(cid);
   if (!row) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
   const st = json<any>(row.state_json ?? "{}", {});
-  if (outsideJourney(row, st)) {
+  if (outsideJourney(cid, row, st)) {
     const j = emptyJourney();
     for (const s of JOURNEY_STEPS) j.steps[s.n] = { status: "skipped" };
-    return { ...j, outside: true };
+    return { ...j, start: departDuProjet(cid), outside: true };
   }
   const j = st.parcours as Journey | undefined;
   if (!j || j.version !== 1) return st.siteFirstDraft && row.project_created == null
@@ -297,9 +321,13 @@ export function updateJourney(cid: string, change: (j: Journey) => void): Journe
     if (!row) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
     const st = json<any>(row.state_json ?? "{}", {});
     const j = journeyOf(cid);
-    if (j.outside) return j; // projet existant : aucun parcours à écrire
-    const avant = j.graphistes;
+    // Projet existant : ce que SINA y crée se range (`libre`) ; l'étape suivante, elle, ne s'ouvre jamais toute seule.
+    const existant = horsDuChemin(j), etapes = structuredClone(j.steps), dehors = j.outside;
+    if (dehors) { delete j.outside; j.libre = true; }
+    const avant = j.graphistes, photo = dehors ? JSON.stringify(j) : "";
     change(j);
+    if (existant) for (const s of JOURNEY_STEPS) if (etapes[s.n]?.status === "skipped" && j.steps[s.n]?.status === "todo") j.steps[s.n] = etapes[s.n];
+    if (dehors && JSON.stringify(j) === photo) return journeyOf(cid);
     if (avant && !j.graphistes) j.pistesExaminees = [...new Set([...(j.pistesExaminees ?? []), ...avant.esquisses.map((e) => e.piste).filter(Boolean)])];
     run("UPDATE agent_conversations SET state_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...st, parcours: j }), now(), cid);
     return j;
@@ -332,7 +360,7 @@ export function visiblePhases(j: Journey): readonly Phase[] {
 /** Statut d'une étape du client, d'après ses repères internes. */
 export function phaseStatus(j: Journey, p: Phase): StepStatus {
   const st = (p.steps as readonly number[]).map((n) => j.steps[n]?.status ?? "todo");
-  if (st.every((x) => x === "skipped")) return "skipped";
+  if (st.every((x) => x === "skipped")) return j.libre ? "todo" : "skipped";
   if (st.every((x) => x === "done" || x === "skipped")) return "done";
   if (st.includes("review")) return "review";
   return st.some((x) => x !== "todo") ? "doing" : "todo";
@@ -612,7 +640,7 @@ export function themeStepContext(j: Journey): string[] {
  * L'étape des angles est-elle derrière le client ? Un angle choisi (validée), ou le choix de ne pas en faire (méthode
  * retenue le 28 novembre 2026) : le site, l'activité et les publications avancent alors avec sa marque seule.
  */
-export const etapeDesAnglesPassee = (j: Journey): boolean => j.steps[4]?.status === "done" || (j.steps[4]?.status === "skipped" && !!j.sansAngle);
+export const etapeDesAnglesPassee = (j: Journey): boolean => acquis(j, 4) || (j.steps[4]?.status === "skipped" && !!j.sansAngle);
 
 /** Étape des angles, méthode retenue le 28 novembre 2026 : expliquer avant toute dépense, puis le choix d'en faire ou non. */
 export function anglesV2StepContext(j: Journey): string[] {

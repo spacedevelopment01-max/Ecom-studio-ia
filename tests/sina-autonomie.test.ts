@@ -335,7 +335,8 @@ describe("SINA, missions vérifiées et initiatives", async () => {
     respondInitiative(s.user, s.cid, card!.key, true);
     const r = view(s).run!;
     expect(r.status).toBe("waiting_confirmation");
-    expect(JSON.stringify(r.pending!.items)).toContain("23,00 €");
+    // Dans la même tournure que l'ancien : « 20 € » devient « 23 € ».
+    expect(JSON.stringify(r.pending!.items)).toContain("à 20 € → Le panier Verger à 23 €");
     expect(posts(s)[0].caption).toContain("20 €");
     expect(() => respondInitiative(s.user, s.cid, card!.key, true)).toThrow();
     let calls = 0;
@@ -345,7 +346,7 @@ describe("SINA, missions vérifiées et initiatives", async () => {
       return done;
     });
     expect(calls).toBe(0);
-    expect(posts(s)[0].caption).toBe("Le panier Verger à 23,00 €");
+    expect(posts(s)[0].caption).toBe("Le panier Verger à 23 €");
     expect(posts(s)[0].status).not.toBe("published");
     expect(view(s).initiative?.kind).not.toBe("price");
   });

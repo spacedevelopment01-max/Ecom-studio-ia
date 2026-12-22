@@ -2,7 +2,7 @@ import { z } from "zod";
 import { tx } from "../db";
 import { L } from "../i18n-server";
 import { PLATFORMS, platformSpec } from "../social-v2/platforms";
-import { currentStep, journeyOf, stepReady, updateJourney } from "./journey";
+import { acquis, currentStep, journeyOf, stepReady, updateJourney } from "./journey";
 import type { AgentTool } from "./types";
 import { project } from "./tools/common";
 
@@ -40,7 +40,8 @@ export const profilesTool: AgentTool<z.infer<typeof args>> = {
     project(ctx);
     return tx(() => {
       const j = journeyOf(ctx.conversationId);
-      if (j.outside || !stepReady(9) || currentStep(j) < 9)
+      // Le nouveau cerveau les prépare dès que la marque est finie : il peut vouloir ses publications avant son site.
+      if (!stepReady(9) || (ctx.natif ? !acquis(j, 3) : currentStep(j) < 9))
         return {
           ok: false,
           summary: L(
