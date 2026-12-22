@@ -13,9 +13,10 @@ afterEach(() => {
 });
 
 describe("Alibaba : clé de la passerelle et Qwen-Image 3.0", async () => {
-  const { alibabaHeaders } = await import("@/lib/ai/alibaba");
+  const { alibabaHeaders, QWEN_SIZES } = await import("@/lib/ai/alibaba");
   const { mediaModel } = await import("@/lib/ai/media-models");
-  const { DEFAULT_PRICES } = await import("@/lib/ai/config");
+  const { DEFAULT_PRICES, FX_SAFETY, usdToEur } = await import("@/lib/ai/config");
+  const { photoRequestMaxMicro } = await import("@/lib/ai/media-providers");
   const routing = await import("@/lib/ai/media-routing");
 
   it("alibaba est accepté dans AI_GATEWAY_PROVIDERS", () => {
@@ -31,7 +32,18 @@ describe("Alibaba : clé de la passerelle et Qwen-Image 3.0", async () => {
   it("Qwen-Image 3.0 Pro : tarif borné (0,075 $ en 2K + 2 images d'entrée), confirmé d'office ; Qwen-Image 3.0 reste verrouillé", () => {
     const m = mediaModel("alibaba", "qwen-image-3.0-pro")!;
     expect(m).toBeTruthy();
-    expect((DEFAULT_PRICES as Record<string, { perImage?: number }>)["alibaba:qwen-image-3.0-pro"].perImage).toBeGreaterThanOrEqual(0.075 + 2 * 0.003);
+    // Prix détaillé depuis le 15 décembre 2026 : 0,04 $ jusqu'à 2 250 000 points, 0,075 $ au-delà, plus 0,003 $ par image
+    // d'entrée (avant, un seul chiffre pour tout : 0,081 $).
+    expect(DEFAULT_PRICES["alibaba:qwen-image-3.0-pro"]).toEqual({ unit: "image", perImage: 0.04, perImage2K: 0.075, perInputImage: 0.003 });
+    // La borne d'un devis suit la taille et les images jointes, comme la réservation prise avant l'envoi : jamais moins.
+    expect(m.caps.references).toBe(2);
+    const borne = (aspect: string, references: number) => photoRequestMaxMicro({ provider: "alibaba", model: "qwen-image-3.0-pro" }, { prompt: "x", references, aspect });
+    const plafond = (usd: number) => Math.ceil(Math.round(usd * usdToEur() * 1e6) * 1.25 * FX_SAFETY);
+    for (const [aspect, taille] of Object.entries(QWEN_SIZES)) for (const references of [0, 1, 2]) {
+      const [w, h] = taille.split("*").map(Number);
+      expect(borne(aspect, references), `${aspect}, ${references} image(s)`).toBe(plafond((w * h > 2_250_000 ? 0.075 : 0.04) + references * 0.003));
+    }
+    expect(borne("4:1", 2)).toBe(plafond(0.075 + 2 * 0.003));
     expect(m.adminConfirm).toBe(false);
     expect(routing.mediaStatus(m, {}).confirmed).toBe(true);
     const std = routing.mediaStatus(mediaModel("alibaba", "qwen-image-3.0")!, {});

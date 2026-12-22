@@ -44,8 +44,9 @@ describe("Accueil premium", () => {
 
   it("bascule clair / sombre mémorisée, thème système par défaut, sans flash", () => {
     const layout = read("src/app/layout.tsx");
-    // Le thème mémorisé est posé dans <head>, avant l'affichage de la page.
-    expect(layout).toMatch(/<head>\s*<script dangerouslySetInnerHTML=\{\{ __html: themeScript \}\}/);
+    // Le thème mémorisé est posé dans <head>, avant l'affichage de la page. Seule une balise <meta> peut le précéder : elle
+    // n'affiche rien (celle du Codespace privé, 14 décembre 2026).
+    expect(layout).toMatch(/<head>\s*(?:\{[^{}<>]*<meta [^<>]*\/>\}\s*)?<script dangerouslySetInnerHTML=\{\{ __html: themeScript \}\}/);
     expect(layout).toContain("localStorage.getItem('ecs-theme')");
     expect(home).toContain('localStorage.setItem("ecs-theme", next)');
     expect(home).toContain("Passer en thème sombre");

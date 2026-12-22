@@ -19,9 +19,10 @@ import {activeStrategy} from '@/lib/marketing-strategy';
 import {setJsonSetting} from '@/lib/settings';
 import {MEDIA_MODELS} from '@/lib/ai/media-models';
 import {activeProviderKey} from '@/lib/ai/config';
+import {mediaRouteFor} from '@/lib/ai/media-providers';
 import {projectAccountKey} from '@/lib/project-billing';
 import {getAsset,assetData} from '@/lib/library';
-beforeEach(()=>{vi.stubGlobal('fetch',vi.fn(()=>{throw Error('HTTP fournisseur interdit');}));vi.mocked(activeProviderKey).mockReturnValue('FAUX FOURNISSEUR DE TEST');setJsonSetting('billing.markup',1);setJsonSetting('ai.media.models',Object.fromEntries(MEDIA_MODELS.filter(m=>m.kind==='image').map(m=>[`${m.provider}:${m.model}`,{enabled:true,confirmedAt:Date.now()}])));});
+beforeEach(()=>{vi.stubGlobal('fetch',vi.fn(()=>{throw Error('HTTP fournisseur interdit');}));vi.mocked(activeProviderKey).mockReturnValue('FAUX FOURNISSEUR DE TEST');setJsonSetting('billing.markup',1);setJsonSetting('ai.media.usage',{});setJsonSetting('ai.media.models',Object.fromEntries(MEDIA_MODELS.filter(m=>m.kind==='image').map(m=>[`${m.provider}:${m.model}`,{enabled:true,confirmedAt:Date.now()}])));});
 afterEach(()=>{run("UPDATE jobs SET status='cancelled' WHERE status IN ('queued','running')");vi.useRealTimers();vi.unstubAllGlobals();});
 async function fixture(kind:'restaurant'|'hightech'='restaurant'){
  const u=await createUser(`parity301-consent-${crypto.randomUUID()}@example.invalid`,'test-fictif-seulement','Fictif');session.user={...u,role:'client'};
@@ -83,7 +84,8 @@ it('le plafond signé reste actif même si le payload tente de l’augmenter ; a
 });
 it.each(['tariff','route'])('refuse un changement %s après confirmation avant le worker, sans appeler la génération',async change=>{
  const f=await fixture(),q=await f.quote();await f.confirm(q);const job=claimNext(['image.v2'])!,fake=mockDeps({generate:async()=>{throw Error('Aucun envoi permis');}});
- if(change==='tariff')setJsonSetting('billing.markup',2);else setJsonSetting('ai.media.usage',{scene:{mode:'manual',primary:'openai:gpt-image-1',backup:null}});
+ // L'autre route est un modèle en service, différent de celui du devis (GPT Image 1, pris ici avant, est arrêté par OpenAI depuis le 23 octobre 2026 : plus aucune route).
+ if(change==='tariff')setJsonSetting('billing.markup',2);else{const devisee=mediaRouteFor('scene')!.model;setJsonSetting('ai.media.usage',{scene:{mode:'manual',primary:'openai:gpt-image-2.6-sunburst',backup:null}});expect(mediaRouteFor('scene')!.model).not.toBe(devisee);}
  await expect(runNativeImageGeneration(new JobContext(job),fake.deps)).rejects.toMatchObject({code:'image_quote_stale'});expect(fake.log.generations).toHaveLength(0);expect(fake.log.reviews).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();setJsonSetting('ai.media.usage',{});
 });
 it('deux compositions partagent le plafond : la seconde ne peut dépasser le total signé, première image conservée',async()=>{

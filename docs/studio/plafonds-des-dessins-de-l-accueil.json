@@ -20,23 +20,23 @@
   {
    "etape": "syna-dessin-plan-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.34449,
-   "plafondRestant": 0.47094,
+   "coutMaxCalcule": 0.37201,
+   "plafondRestant": 0.50823,
    "dejaDepense": 0,
-   "signes": 51287
+   "signes": 51099
   },
   {
    "etape": "syna-dessin-juge-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.30813,
-   "plafondRestant": 0.47962,
+   "coutMaxCalcule": 0.3327,
+   "plafondRestant": 0.51761,
    "dejaDepense": 0.22684,
-   "signes": 68572
+   "signes": 68384
   },
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.28934,
+   "coutMaxCalcule": 0.31285,
    "plafondRestant": 0.42,
    "dejaDepense": 0.34666,
    "signes": 35768
@@ -44,15 +44,15 @@
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.29828,
-   "plafondRestant": 0.42,
+   "coutMaxCalcule": 0.32252,
+   "plafondRestant": 0.42729,
    "dejaDepense": 0.44992,
    "signes": 39653
   },
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.28935,
+   "coutMaxCalcule": 0.31286,
    "plafondRestant": 0.42,
    "dejaDepense": 0.55318,
    "signes": 35771
@@ -60,7 +60,7 @@
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.27019,
+   "coutMaxCalcule": 0.29215,
    "plafondRestant": 0.42,
    "dejaDepense": 0.65644,
    "signes": 27454
@@ -68,8 +68,8 @@
   {
    "etape": "dessin 1",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.18578,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.20087,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.28721,
    "signes": 16602,
    "imagesJointes": 3
@@ -77,8 +77,8 @@
   {
    "etape": "dessin 2",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.20787,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.22476,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.39047,
    "signes": 20225,
    "imagesJointes": 3
@@ -86,8 +86,8 @@
   {
    "etape": "dessin 3",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.20139,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.21775,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.49373,
    "signes": 16791,
    "imagesJointes": 4
@@ -95,8 +95,8 @@
   {
    "etape": "dessin 4",
    "comptage": "un jeton pour deux signes",
-   "coutMaxCalcule": 0.13038,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.14097,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.59699,
    "signes": 9231,
    "imagesJointes": 2
@@ -104,23 +104,23 @@
   {
    "etape": "syna-dessin-plan-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.47094,
-   "plafondRestant": 0.47094,
+   "coutMaxCalcule": 0.50823,
+   "plafondRestant": 0.50823,
    "dejaDepense": 0,
-   "signes": 51287
+   "signes": 51099
   },
   {
    "etape": "syna-dessin-juge-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.47962,
-   "plafondRestant": 0.47962,
+   "coutMaxCalcule": 0.51761,
+   "plafondRestant": 0.51761,
    "dejaDepense": 0.22684,
-   "signes": 68572
+   "signes": 68384
   },
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.37646,
+   "coutMaxCalcule": 0.40705,
    "plafondRestant": 0.42,
    "dejaDepense": 0.34666,
    "signes": 35768
@@ -128,15 +128,15 @@
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.39517,
-   "plafondRestant": 0.42,
+   "coutMaxCalcule": 0.42729,
+   "plafondRestant": 0.42729,
    "dejaDepense": 0.44992,
    "signes": 39653
   },
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.37648,
+   "coutMaxCalcule": 0.40707,
    "plafondRestant": 0.42,
    "dejaDepense": 0.55318,
    "signes": 35771
@@ -144,7 +144,7 @@
   {
    "etape": "syna-dessin-relecture-1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.33647,
+   "coutMaxCalcule": 0.36382,
    "plafondRestant": 0.42,
    "dejaDepense": 0.65644,
    "signes": 27454
@@ -152,8 +152,8 @@
   {
    "etape": "dessin 1",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.18578,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.20087,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.28721,
    "signes": 16602,
    "imagesJointes": 3
@@ -161,8 +161,8 @@
   {
    "etape": "dessin 2",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.20787,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.22476,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.39047,
    "signes": 20225,
    "imagesJointes": 3
@@ -170,8 +170,8 @@
   {
    "etape": "dessin 3",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.20139,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.21775,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.49373,
    "signes": 16791,
    "imagesJointes": 4
@@ -179,8 +179,8 @@
   {
    "etape": "dessin 4",
    "comptage": "un jeton par octet",
-   "coutMaxCalcule": 0.13038,
-   "plafondRestant": 0.27811,
+   "coutMaxCalcule": 0.14097,
+   "plafondRestant": 0.30071,
    "dejaDepense": 0.59699,
    "signes": 9231,
    "imagesJointes": 2
@@ -191,7 +191,7 @@
    "scenario": "l'écran du téléphone refait",
    "comptage": "un jeton pour deux signes",
    "derniereRelecture": {
-    "coutMaxCalcule": 0.27019,
+    "coutMaxCalcule": 0.29215,
     "dejaDepense": 0.7597,
     "plafondDeLaTache": 1.48948,
     "doubleDeLAnnonce": 1.24033
@@ -202,21 +202,21 @@
    "scenario": "chaque dessin refait",
    "comptage": "un jeton pour deux signes",
    "derniereRelecture": {
-    "coutMaxCalcule": 0.27019,
+    "coutMaxCalcule": 0.29215,
     "dejaDepense": 1.06948,
     "plafondDeLaTache": 1.48948,
     "doubleDeLAnnonce": 1.24033
    },
    "pauseAuDoubleDeLAnnonce": {
-    "dejaDepense": 1.06948,
-    "appelSuivant": 0.27019
+    "dejaDepense": 0.96622,
+    "appelSuivant": 0.29215
    }
   },
   {
    "scenario": "l'écran du téléphone refait",
    "comptage": "un jeton par octet",
    "derniereRelecture": {
-    "coutMaxCalcule": 0.33647,
+    "coutMaxCalcule": 0.36382,
     "dejaDepense": 0.7597,
     "plafondDeLaTache": 1.48948,
     "doubleDeLAnnonce": 1.24033
@@ -227,14 +227,14 @@
    "scenario": "chaque dessin refait",
    "comptage": "un jeton par octet",
    "derniereRelecture": {
-    "coutMaxCalcule": 0.33647,
+    "coutMaxCalcule": 0.36382,
     "dejaDepense": 1.06948,
     "plafondDeLaTache": 1.48948,
     "doubleDeLAnnonce": 1.24033
    },
    "pauseAuDoubleDeLAnnonce": {
-    "dejaDepense": 0.96622,
-    "appelSuivant": 0.33647
+    "dejaDepense": 0.86296,
+    "appelSuivant": 0.40707
    }
   }
  ]

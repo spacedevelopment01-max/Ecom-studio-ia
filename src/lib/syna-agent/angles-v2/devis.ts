@@ -15,10 +15,16 @@ import { borneDeLaDemande } from "../../ai/reponse-differee";
 import { ANGLES_V2_MODELS, sinaModels } from "../models";
 import { RECHERCHE } from "./recherche";
 
-/** Les coûts réels mesurés (µ€), avant coefficient. */
+/** Les coûts réels mesurés (µ€), avant coefficient, au change du Studio le jour des essais (`change`, euros pour un dollar). */
 export const MESURES_DES_ANGLES = {
-  creation: { micro: 140_000, source: "essais réels du 28 novembre 2026 : 0,13 € et 0,15 € pour deux créations complètes (13 600 et 15 600 jetons écrits, réflexion comprise)" },
+  creation: { micro: 140_000, change: 0.86, source: "essais réels du 28 novembre 2026 : 0,13 € et 0,15 € pour deux créations complètes (13 600 et 15 600 jetons écrits, réflexion comprise)" },
 } as const;
+/**
+ * Une mesure remise au change en vigueur, comme la facture et comme chaque réserve : les mêmes jetons coûtent plus d'euros
+ * quand le dollar monte (0,929887 depuis le 15 décembre 2026). Laissée à l'ancien change, la nouvelle proposition se serait
+ * arrêtée au double de l'annonce juste avant sa dernière vérification (réserve au pire 571 731 µ€, arrêt à 570 126 µ€).
+ */
+const auChangeEnVigueur = (m: { micro: number; change: number }): number => m.micro * (usdToEur() / m.change);
 /**
  * La recherche se fait avec le modèle de la création (correction du propriétaire, 28 novembre 2026 : « La recherche par sol
  * pas par astra »). Ce réglage n'a JAMAIS été essayé avec ce modèle : son coût probable est une ESTIMATION, au tarif du
@@ -98,7 +104,7 @@ export function devisDesAnglesV2(o: { avecRecherche: boolean }): DevisDesAngles 
       maxMicro: borneDeLaDemande(ANGLES_V2_MODELS.recherche.model, { entree: 4_000 + RECHERCHE.maxToolCalls * jetonsParRecherche(), sortieMax: RECHERCHE.maxOutputTokens, appelsMax: RECHERCHES_DE_LA_BORNE }),
       probableMicro: rechercheProbableMicro(),
     } : zero;
-    const creation = { maxMicro: borneDeLaDemande(ANGLES_V2_MODELS.creation.model, { entree: ENTREE_DE_LA_CREATION, sortieMax: 32_000 }), probableMicro: Math.ceil(MESURES_DES_ANGLES.creation.micro * k) };
+    const creation = { maxMicro: borneDeLaDemande(ANGLES_V2_MODELS.creation.model, { entree: ENTREE_DE_LA_CREATION, sortieMax: 32_000 }), probableMicro: Math.ceil(auChangeEnVigueur(MESURES_DES_ANGLES.creation) * k) };
     const v = verifications(s);
     const verificationEtude = o.avecRecherche ? v.etude : zero;
     const verificationStrategies = v.strategies;

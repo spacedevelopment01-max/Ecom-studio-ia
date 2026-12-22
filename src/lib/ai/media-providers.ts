@@ -601,7 +601,9 @@ export function withQuotedVideoRoute<T>(route:{provider:string;model:string},fn:
 /** Borne d'UNE photographie, mêmes formules que sa réservation native. Aucune grille de prix parallèle. */
 export function photoRequestMaxMicro(route:{provider:string;model:string},input:{prompt:string;references:number;aspect:string;quality?:"medium"|"high"}):number{
   const size=openaiSize(route.model,input.aspect);
-  const micro=route.provider==='openai'?openaiImageMax(route.model,{prompt:input.prompt,images:input.references,size,quality:input.quality??'high'}):route.provider==='google'?geminiImageMax(route.model,{prompt:input.prompt,images:input.references}):cost(route.provider,route.model,{images:1,input:Buffer.byteLength(input.prompt,'utf8')}).micro;
+  // Qwen (Alibaba) se paie selon la taille demandée et le nombre d'images jointes : comme dans `alibabaImage`, jamais moins.
+  const qwen=route.provider==='alibaba'?{pixels:qwenSize(input.aspect).split('*').map(Number).reduce((w,h)=>w*h),references:input.references}:{};
+  const micro=route.provider==='openai'?openaiImageMax(route.model,{prompt:input.prompt,images:input.references,size,quality:input.quality??'high'}):route.provider==='google'?geminiImageMax(route.model,{prompt:input.prompt,images:input.references}):cost(route.provider,route.model,{images:1,input:Buffer.byteLength(input.prompt,'utf8'),...qwen}).micro;
   return mediaReservationMaxMicro(micro);
 }
 

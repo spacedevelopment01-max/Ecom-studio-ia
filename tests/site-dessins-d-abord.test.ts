@@ -333,8 +333,16 @@ describe("dessiner puis coder en deux temps : la tâche, sur la fiche enrichie d
       // Le scénario mesuré le plus courant (l'écran du téléphone refait, cinq fois sur six dans havane-3) ne s'arrête jamais.
       if (nom === "l'écran du téléphone refait") expect(arret, `${comptage}, ${nom}`).toBeNull();
       // Au pire cas (les quatre dessins refusés, chaque appel à son plus cher mesuré), la tâche ne dépasse jamais en
-      // silence le double de l'annonce : elle s'arrête avant une relecture du téléphone et SINA demande au client.
-      else { expect(arret, `${comptage}, ${nom}`).not.toBeNull(); expect(arret!.avant).toBeGreaterThanOrEqual(W.plan + W.juge + 7 * W.dessin + 6 * W.relecture); expect(arret!.avant + arret!.appel).toBeGreaterThan(2 * q.probableMicro!); }
+      // silence le double de l'annonce : elle s'arrête avant une relecture du téléphone (sept dessins faits) et SINA demande
+      // au client. À l'entrée comptée au plus (un jeton par octet), un dessin plus tôt depuis le 15 décembre 2026, avant la
+      // seconde relecture du troisième dessin d'ordinateur : le change (0,929887 au lieu de 0,86) porte sa réserve de 0,376 €
+      // à 0,407 €, l'annonce, mesurée en euros le 29 novembre, ne bouge pas (0,863 € déjà dépensés, arrêt à 1,240 €).
+      else {
+        const faits = comptage === "un jeton par octet" ? 6 : 7;
+        expect(arret, `${comptage}, ${nom}`).not.toBeNull();
+        expect(arret!.avant, `${comptage}, ${nom}`).toBeGreaterThanOrEqual(W.plan + W.juge + faits * W.dessin + (faits - 1) * W.relecture);
+        expect(arret!.avant + arret!.appel).toBeGreaterThan(2 * q.probableMicro!);
+      }
     }
     const doc = JSON.parse(fs.readFileSync("docs/studio/plafonds-des-dessins-de-l-accueil.json", "utf8"));
     fs.writeFileSync("docs/studio/plafonds-des-dessins-de-l-accueil.json", `${JSON.stringify({ ...doc, pireCas: pire }, null, 1)}\n`);

@@ -77,13 +77,21 @@ describe("recherche web OpenAI (outil web_search)", async () => {
   }
   const search = (uid: string, key = `k-${Math.random()}`) => runForUser(uid, () => ws.openaiWebResearch({ userId: uid, projectId: null, usageKey: key }, "sac à dos"));
 
-  it("indisponible sans tarif de l'outil : aucune recherche web, aucun appel", async () => {
-    setJsonSetting("ai.prices", { "openai:gpt-5.6-terra": { unit: "tokens", inputPerM: 2, outputPerM: 12 } });
-    expect(ws.webSearchRoute()).toBeNull();
-    expect(ws.webSearchQuoteMicro()).toBeNull();
-    const u = await client();
-    await expect(search(u.id)).rejects.toThrow(/web_search/);
-    expect(calls).toEqual([]);
+  // Le tarif de l'outil est au catalogue depuis le 15 décembre 2026 : l'en retirer le temps de l'essai, ou saisir un tarif nul
+  // dans l'administration, laisse la recherche sans prix.
+  it.each(["absent du catalogue", "nul dans l'administration"])("indisponible sans tarif de l'outil (%s) : aucune recherche web, aucun appel", async (cas) => {
+    const { DEFAULT_PRICES } = await import("@/lib/ai/price-catalogue");
+    const inscrit = DEFAULT_PRICES["openai:web_search"];
+    expect(inscrit).toEqual({ unit: "call", perCall: 0.01 });
+    if (cas === "absent du catalogue") delete DEFAULT_PRICES["openai:web_search"];
+    setJsonSetting("ai.prices", { "openai:gpt-5.6-terra": { unit: "tokens", inputPerM: 2, outputPerM: 12 }, ...(cas === "absent du catalogue" ? {} : { "openai:web_search": { unit: "call", perCall: 0 } }) });
+    try {
+      expect(ws.webSearchRoute()).toBeNull();
+      expect(ws.webSearchQuoteMicro()).toBeNull();
+      const u = await client();
+      await expect(search(u.id)).rejects.toThrow(/web_search/);
+      expect(calls).toEqual([]);
+    } finally { DEFAULT_PRICES["openai:web_search"] = inscrit; }
   });
 
   it("réserve le maximum avant l'envoi, facture jetons + recherches, garde seulement les liens renvoyés hors places de marché", async () => {
