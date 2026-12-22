@@ -85,6 +85,7 @@ import { assetData, assetUrl } from "../library";
 import { avecLesChoixDesFaits, defautDesFaitsRedemandes, faitsDuFil, faitsRedemandes, lignesDesFaits } from "./faits-a-montrer";
 import { bouclerNatif, type DepsNatives } from "./cerveau/boucle";
 import { cerveauNatif } from "./cerveau/reglage";
+import { resultatALEcran } from "./cerveau/ecran";
 import { SINA_IMAGE_JOB } from "./cerveau/images-demandees";
 import { garderUneVue } from "./cerveau/fil";
 import { imageDuProjet } from "./cerveau/regards";
@@ -1477,7 +1478,7 @@ const POUR_SINA_SEULE = new Set(["fil", "etat", "suite"]);
 function pourLEcran(ms: SynaMessage[]): SynaMessage[] {
   return ms.filter((m) => !(m.role === "event" && POUR_SINA_SEULE.has(m.content?.kind))).map((m) => {
     if (m.role !== "assistant" && m.role !== "tool") return m;
-    const { brut: _b, vuJusqua: _v, note: _n, images: _i, venus: _w, toolUseId: _t, ...content } = m.content ?? {};
+    const { brut: _b, vuJusqua: _v, note: _n, images: _i, venus: _w, toolUseId: _t, ...content } = m.role === "tool" ? resultatALEcran(m.content ?? {}) : m.content ?? {};
     return { ...m, content: Array.isArray(content.actions) ? { ...content, actions: content.actions.map(({ id: _id, ...a }: { id?: string }) => a) } : content };
   });
 }

@@ -227,6 +227,19 @@ describe("SINA — ses nouveaux gestes", async () => {
     expect(b.f.dernier()).toContain("n'a rien rendu de sûr");
   });
 
+  it("à l'écran, ses recherches se disent en une ligne avec leurs pages ; ses lectures du projet et ses outils restent en coulisses", async () => {
+    const { user, cid } = await depart();
+    W.webDeps.recherche = (async () => ({ findings: [{ url: "https://exemple.fr/prix", title: "Prix des bougies", excerpt: "Entre 18 et 34 euros.", category: "sector" }], searches: 1, rejected: [] })) as never;
+    await parler(user, cid, "Mes bougies à 24 €, c'est trop cher ?", [
+      [geste("cahier_ouvrir", { etape: "communication" }), geste("outils_chercher", { mots: "changer le prix d'un produit" }), geste("fichiers_lister", {}), geste("web_chercher", { question: "Quel est le prix d'une bougie artisanale en France en 2026 ?" })],
+      [geste("fiche_noter", { notes: [{ genre: "fait", sujet: "prix des bougies", value: "Mes bougies à 24 €" }] })], [dit("Tu es au milieu des prix.")]]);
+    const lignes = (threadView(user, cid).messages as any[]).filter((m) => m.role === "tool" && !m.content.internal).map((m) => m.content);
+    expect(lignes.map((c) => c.tool)).toEqual(["web.chercher", "start.note"]);
+    expect(lignes[0]).toMatchObject({ discret: true, summary: "J'ai cherché : « Quel est le prix d'une bougie artisanale en France en 2026 ? »", pages: [{ titre: "Prix des bougies", url: "https://exemple.fr/prix" }] });
+    // Rien du passage lu ni de ses arguments ne part à l'écran en plus.
+    expect(JSON.stringify(lignes[0])).not.toContain("Entre 18 et 34 euros");
+  });
+
   it("la recherche d'une question coûte au plus une petite part, jamais le prix d'une étude", async () => {
     const { webSearchMaxMicro } = await import("@/lib/ai/web-search");
     const { EUR } = await import("@/lib/billing");

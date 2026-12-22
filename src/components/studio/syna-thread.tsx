@@ -929,6 +929,8 @@ function ToolResult({ m, projectId, onChoose, busy }: { m: Msg; projectId: strin
   const t = useT(), c = m.content;
   // Erreur de SINA elle-même (argument mal formé) : elle se corrige seule, le client ne la voit jamais.
   if (c.internal) return null;
+  // Ce que SINA est allée lire sur Internet : une ligne discrète, avec les pages, pour qu'il puisse vérifier.
+  if (c.discret) return <p className="text-xs text-muted" data-syna-read={c.tool}>🔎 {c.summary}{((c.pages ?? []) as { titre: string; url: string }[]).map((p, i) => <span key={p.url}>{i ? ", " : " — "}<a className="underline" href={p.url} target="_blank" rel="noreferrer nofollow">{p.titre}</a></span>)}</p>;
   if (READ_TOOLS.test(c.tool) && c.ok) return <p className="text-xs text-muted" data-syna-read={c.tool}>🔎 {c.summary}</p>;
   const mockups: any[] | undefined = c.data?.mockups;
   const changes: any[] = c.changes ?? [];
