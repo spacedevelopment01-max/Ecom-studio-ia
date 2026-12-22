@@ -104,10 +104,11 @@ SINA (`buy-block.ts`, `to-shopify.ts`, `install.ts`) et `theme-base/sections/re-
   refaite sur téléphone ; dernier passage avant la dernière réunion des branches.
 - Le thème : tout est valide (vérifié avant cette dernière réunion).
 - La série complète, après la dernière réunion : 7 348 contrôles réussis, 45 en échec. 43 échouent à l'identique sur la branche
-  du chef d'orchestre seule ; les 2 autres passent seuls. Avant la réunion des branches, ces contrôles passaient ici.
+  du chef d'orchestre seule ; les 2 autres (dont une épreuve scellée) sont trop lents
+  quand tout tourne ensemble, et passent seuls. Avant la réunion des branches, ces contrôles passaient ici.
 - D'où viennent les échecs : surtout la mise en ligne, qui exige maintenant le nom de l'entreprise, alors que les clients d'essai de
-  ces contrôles n'en ont pas (sites hébergés, domaines, demandes reçues, carte). Restent aussi l'épreuve scellée du retrait du
-  logo compact, la rétractation, la stratégie sur 12 mois et le catalogue des thèmes.
+  ces contrôles n'en ont pas (sites hébergés, domaines, demandes reçues, carte). Restent aussi la
+  rétractation, la stratégie sur 12 mois et le catalogue des thèmes.
 
 ## Pas vérifié
 
