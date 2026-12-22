@@ -800,7 +800,7 @@ function Boutique() {
 
   return (
     <div className={cx("-mx-4 sm:-mx-6 lg:-mx-8",!agentUi&&"-my-6")}>
-      {theme.quality && theme.quality.verdict !== "FINAL" && <div className="m-3 rounded-xl border border-line bg-paper-2 p-3 text-sm"><p className="font-medium">{t("Thème enregistré, à vérifier avant utilisation", "Theme saved, review before use")}</p><p className="mt-1 text-muted">{theme.quality.reason}</p></div>}
+      {theme.quality && theme.quality.verdict !== "FINAL" && <div className="m-3 rounded-xl border border-line bg-paper-2 p-3 text-sm"><p className="font-medium">{t("Votre site est prêt à être relu", "Your site is ready to review")}</p><p className="mt-1 text-muted">{theme.quality.reason}</p></div>}
       {chatJobs.filter((j) => j.type !== "shop.chat").map((j) => <JobProgress key={j.id} job={j} className="m-4" />)}
       {/* Photos libres de droits sur le site : toujours visibles (ordinateur et téléphone), jamais en silence. */}
       {!!theme.stock?.photos.length && <StockStrip stock={theme.stock} projectId={id} onReplaced={() => (reload(), reloadProject())} onHeight={setStockH} />}
