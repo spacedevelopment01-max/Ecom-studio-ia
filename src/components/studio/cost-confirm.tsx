@@ -5,7 +5,7 @@
  * consommés, affiché en %) compte. Budget épuisé : recharger l'IA du projet (10 €) ou continuer avec le moteur
  * local, sans IA. Découverte (sans forfait) : moteur local, rien à confirmer. Le serveur contrôle le budget de toute façon.
  */
-import { coutProbableTexte } from "@/lib/budget-pct";
+import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useState } from "react";
 import { Gauge, Sparkles, TriangleAlert } from "lucide-react";
 import { api, Button, formatDate, Modal, useToast } from "../ui";

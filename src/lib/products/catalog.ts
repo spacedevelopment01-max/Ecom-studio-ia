@@ -224,7 +224,11 @@ export function updateProduct(projectId: string, productId: string, input: Produ
     if (!data.title) throw new HttpError(400, L("Donnez un nom au produit.", "Give the product a name."));
     assertAssets(projectId, data.images.map((i) => i.assetId), new Set(cur.data.images.map((i) => i.assetId)));
     run("UPDATE studio_products SET handle = ?, status = ?, data_json = ?, version = version + 1, updated_at = ? WHERE id = ?", handle ? uniqueHandle(projectId, handle, productId) : cur.handle, status ?? cur.status, JSON.stringify(data), now(), productId);
-    syncVariantRows(projectId, productId, data, variants);
+    // Une version qui portait le même prix que son produit le suit : sinon la taille choisie se vendrait encore à l'ancien prix.
+    const change = cur.data.price != null && data.price != null && cur.data.price !== data.price;
+    const suivent = change ? cur.variants.filter((v) => v.price === cur.data.price && !variants?.some((x) => x.price !== undefined && optionKey(x.options) === optionKey(v.options))) : [];
+    const versions = [...(variants ?? []).map((x) => suivent.some((v) => optionKey(v.options) === optionKey(x.options)) ? { ...x, price: null } : x), ...suivent.filter((v) => !variants?.some((x) => optionKey(x.options) === optionKey(v.options))).map((v) => ({ options: v.options, price: null }))];
+    syncVariantRows(projectId, productId, data, versions);
     if (cur.data.price !== data.price && cur.data.price != null && data.price != null && cur.data.currency === data.currency) {
       run("INSERT INTO syna_price_changes(project_id, product_id, version, previous, price, currency, changed_at) VALUES(?,?,?,?,?,?,?)",
         projectId, productId, cur.version + 1, cur.data.price, data.price, data.currency, now());
@@ -366,6 +370,32 @@ export function toStoreProduct(fiche: StudioProduct, base?: StoreProduct): { pro
 }
 
 /**
+ * Une section qui montre des produits choisis (« Nos essentiels ») en montre toujours de vrais : un produit retiré du
+ * catalogue laisse sa place au suivant qui n'y est pas déjà ; sans remplaçant, sa case s'en va. Jamais un cadre vide.
+ */
+export function produitsVivants(templates: ThemeSpec["templates"], handles: string[]): ThemeSpec["templates"] {
+  const connus = new Set(handles);
+  let change = false;
+  const out = Object.fromEntries(Object.entries(templates).map(([k, tpl]) => [k, { ...tpl, sections: Object.fromEntries(Object.entries(tpl.sections).map(([sid, sec]) => {
+    const blocs = sec.blocks ?? {}, ordre = sec.block_order ?? Object.keys(blocs), choix = (b: string) => blocs[b]?.settings?.product;
+    const demandes = ordre.filter((b) => typeof choix(b) === "string" && choix(b));
+    if (!demandes.some((b) => !connus.has(choix(b) as string))) return [sid, sec];
+    change = true;
+    const pris = new Set(demandes.map((b) => choix(b) as string).filter((h) => connus.has(h))), neufs = { ...blocs }, partis = new Set<string>();
+    for (const b of demandes) {
+      if (connus.has(choix(b) as string)) continue;
+      const h = handles.find((x) => !pris.has(x));
+      if (!h) { delete neufs[b]; partis.add(b); continue; }
+      pris.add(h);
+      // Les mots et les photos écrits pour l'ancien produit ne parlent pas du nouveau : la fiche du produit les donne.
+      neufs[b] = { ...blocs[b], settings: { ...Object.fromEntries(Object.entries(blocs[b].settings ?? {}).filter(([, v]) => typeof v !== "string" || !/[\s./]/.test(v.trim()))), product: h } };
+    }
+    return [sid, { ...sec, blocks: neufs, block_order: ordre.filter((b) => !partis.has(b)) }];
+  })) }]));
+  return change ? (out as ThemeSpec["templates"]) : templates;
+}
+
+/**
  * Copie du thème avec les produits du Studio (aperçu, export, envoi) ; le thème enregistré n'est jamais modifié.
  * Projet sans fiche produit : le thème est rendu tel quel. Site de services : aucun produit n'est joint.
  */
@@ -401,6 +431,7 @@ export function withStudioProducts(spec: ThemeSpec, projectId: string, previewDr
     if (!c) collections.push((c = { handle: slugify(cat) || `categorie-${collections.length + 1}`, title: cat, description: "", products: [] }));
     if (!c.products.includes(p.handle)) c.products.push(p.handle);
   }
+  templates = produitsVivants(templates, products.map((p) => p.handle));
   return { ...spec, templates, files: { ...spec.files, ...files }, store: { ...spec.store, product: products[0], products: products.slice(1), collections } };
 }
 

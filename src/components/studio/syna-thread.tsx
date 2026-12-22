@@ -21,6 +21,8 @@ import { MissionCard, InitiativeCard } from "./sina-mission";
 import { StudioReview } from "./sina-review";
 import { AngleCards, type Angles } from "./angle-cards";
 import { MessagePretCarte } from "./message-pret";
+import { DocumentPretCarte } from "./document-pret";
+import type { DocumentVu } from "@/lib/gestion/brouillon";
 import type { MessagePret } from "@/lib/suivi/messages";
 import { useOptionalProject } from "./project-context";
 import { EtoileDeSina, SinaAccueil, SinaEnDirect, SinaEtapes, SinaSaisie } from "./sina-conversation";
@@ -49,8 +51,8 @@ type View = {
   attachments: { id: string; kind: string; name: string; analysis: any }[];
   /** SINA prend les devants (planches incomplètes) : ses boutons ne se montrent que tant que la proposition tient. */
   devants?: { empreinte: string; ouverte: boolean } | null;
-  /** Les messages qu'elle a préparés, dans leur état du moment (envoyés ou non). */
-  prets?: { messages: Record<string, MessagePret>; envoiGeste: boolean } | null;
+  /** Les messages et les documents qu'elle a préparés, dans leur état du moment (envoyés, émis ou non). */
+  prets?: { messages: Record<string, MessagePret>; documents?: Record<string, DocumentVu>; envoiGeste: boolean } | null;
   journey?: { libre?: boolean; current: number; mode: "creation" | "refonte"; keep: string[]; steps: { n: number; fr: string; en: string; status: "todo" | "doing" | "review" | "done" | "skipped"; ready?: boolean }[]; identities?: Identities | null; brandKit?: Kit | null; angles?: Angles | null; posts?: PostsPlan | null; activity?: Activity | null; themes?: Themes | null; families?: Families | null; esquisses?: Esquisses | null; siteCopy?: { pages: Record<string, CopyPage> } | null };
 };
 type Face = { family: string; file: string; weight: number } | null;
@@ -814,7 +816,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           : it.kind === "assistant"
           ? <div key={it.m.id} className={cx("space-y-2", v.natif ? "" : compact ? "mr-4" : "mr-[8%]")} data-syna-assistant>
               {!!it.m.content.message && (v.natif ? <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={it.m.content.message} /></div> : <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>)}
-              {it.tools.filter((tm) => tm.content?.data?.messagePret).map((tm) => <PretAEnvoyer key={tm.id} v={v} id={tm.content.data.messagePret.id} />)}
+              {it.tools.filter(estPret).map((tm) => <PretSousSonMot key={tm.id} v={v} m={tm} />)}
               {it.m.content.question && <div className={v.natif ? "pt-0.5" : cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
                 {!!it.m.content.question.text && <p className={v.natif ? cx(/\?\s*$/.test(it.m.content.question.text) && "font-semibold", "leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
                 {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
@@ -825,7 +827,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
                 <Button size="sm" variant="secondary" className={CHOIX_ENTIER} disabled={busy || working} onClick={() => devants(it.m.content.devants.empreinte, false)}>{t("Plus tard", "Later")}</Button>
               </div>}
               {v.natif && <SesNotes outils={it.tools} />}
-              {it.tools.map((tm) => v.natif && estUneNote(tm) ? null : tm.content?.data?.messagePret ? null : <div key={tm.id}>
+              {it.tools.map((tm) => v.natif && estUneNote(tm) ? null : estPret(tm) ? null : <div key={tm.id}>
                 <ToolResult m={tm} projectId={v.projectId} onChoose={(n) => send(t(`Je choisis le thème sur mesure ${n}.`, `I choose custom theme ${n}.`))} busy={busy || working} />
                 {tm.id === lastActivity && v.journey?.activity && <ActivityCard a={v.journey.activity} busy={busy || working} onValidate={() => send(t("Je valide mon activité.", "I validate my business."))} />}
                 {tm.id === lastPosts && v.journey?.posts && <PostsPlanCard plan={v.journey.posts} />}
@@ -956,8 +958,11 @@ type Item = { kind: "user" | "event"; m: Msg } | { kind: "assistant"; m: Msg; to
 function groupThread(ms: Msg[]): Item[] {
   const out: Item[] = [], prets = new Map<string, Msg[]>();
   for (const [i, m] of ms.entries()) {
-    // Un message prêt à envoyer se pose sous le mot de SINA qui le présente (sa réponse suivante, dans la même demande).
-    if (m.role === "tool" && m.content?.data?.messagePret) {
+    // Un message ou un devis prêt se pose sous le mot de SINA qui le présente (sa réponse suivante, dans la même demande).
+    if (m.role === "tool" && estPret(m)) {
+      // Le même brouillon corrigé plusieurs fois ne se montre qu'à son dernier état, là où elle en parle en dernier.
+      const doc = m.content.data.documentPret?.id;
+      if (doc && ms.slice(i + 1).some((x) => x.role === "tool" && x.content?.data?.documentPret?.id === doc)) continue;
       const suite = ms.slice(i + 1).find((x) => x.role === "assistant" && x.runId === m.runId && x.content?.message);
       if (suite) { const deja = prets.get(suite.id) ?? []; prets.set(suite.id, [...deja, m]); continue; }
     }
@@ -979,10 +984,13 @@ function SesNotes({ outils }: { outils: Msg[] }) {
 
 const READ_TOOLS = /^(site\.outline|site\.versions|catalogue\.list|ads\.list|posts\.list|brand\.read|files\.(list|folders)|videos\.list|bookings\.(services|list)|calendar\.read|pilot\.state|strategy\.read|jobs\.status|attachment\.read|contenus\.lire|demandes\.lire|prix\.(calculer|demander)|gestion\.lire|studio\.(inspect|performance)|partout\.chercher|project\.(impact|history)|custom\.sections?)$/;
 
-/** Le message prêt, à sa place sous la réponse de SINA ; effacé depuis, il ne laisse rien derrière lui. */
-function PretAEnvoyer({ v, id }: { v: View; id: string }) {
-  const m = v.prets?.messages[id];
-  return m && v.projectId ? <MessagePretCarte projectId={v.projectId} message={m} envoiGeste={!!v.prets?.envoiGeste} /> : null;
+/** Ce qu'elle a préparé pour lui : un message à envoyer, un devis ou une facture à relire. */
+function estPret(m: Msg): boolean { return !!(m.content?.data?.messagePret || m.content?.data?.documentPret); }
+/** À sa place sous la réponse de SINA ; effacé depuis, il ne laisse rien derrière lui. */
+function PretSousSonMot({ v, m }: { v: View; m: Msg }) {
+  const message = v.prets?.messages[m.content.data.messagePret?.id], doc = v.prets?.documents?.[m.content.data.documentPret?.id];
+  if (!v.projectId) return null;
+  return doc ? <DocumentPretCarte projectId={v.projectId} d={doc} /> : message ? <MessagePretCarte projectId={v.projectId} message={message} envoiGeste={!!v.prets?.envoiGeste} /> : null;
 }
 
 function ToolResult({ m, projectId, onChoose, busy }: { m: Msg; projectId: string | null; onChoose: (n: number) => void; busy: boolean }) {

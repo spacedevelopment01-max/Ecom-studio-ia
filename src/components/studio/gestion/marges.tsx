@@ -35,15 +35,15 @@ export default function Marges({ g, enregistrer, busy }: Props) {
       nom={nom}
       v={p[cle]}
       set={(n) => set({ [cle]: n })}
-      dec={unite === "" ? 0 : 2}
+      dec={unite === "" || unite === "min" ? 0 : 2}
       unite={unite}
       min={cle === "prix" || cle === "ventes" ? 1 : 0}
-      max={unite === "%" ? 10000 : unite === "" ? 1000000 : undefined}
+      max={unite === "%" ? 10000 : unite === "min" ? 60000 : unite === "" ? 1000000 : undefined}
     />
   );
   const r = rentabilite({ ...p, ventes: p.ventes || 1 }),
     // Sans aucun coût, « il vous reste tout » serait faux : on attend au moins un coût avant de donner un résultat.
-    sansCout = !(p.achat + p.port + p.emballage + p.autres + p.fraisFixes + p.commission + p.taxes + p.publicite + p.charges),
+    sansCout = !(p.achat + p.port + p.emballage + p.autres + r.temps + p.fraisFixes + p.commission + p.taxes + p.publicite + p.charges),
     valide = p.prix > 0 && p.ventes > 0 && !sansCout;
   const montant = (n: number | null) => (n === null ? "—" : eur(n));
   const pct = (n: number) => String(n).replace(".", t(",", ".")) + " %";
@@ -205,12 +205,19 @@ export default function Marges({ g, enregistrer, busy }: Props) {
               {champ("achat", g.services ? t("Matériel et fournitures", "Materials and supplies") : t("Achat ou fabrication", "Purchase or production"))}
               {champ("port", g.services ? t("Votre déplacement", "Your travel") : t("Livraison que vous payez", "Shipping you pay"))}
               {(!g.services || p.emballage > 0) && champ("emballage", t("Emballage", "Packaging"))}
+              {champ("minutes", t("Temps passé sur une vente", "Time spent on one sale"), "min")}
+              {champ("heure", t("Ce que vaut votre heure", "What your hour is worth"))}
               {champ("autres", t("Autres coûts (retours, main-d’œuvre…)", "Other costs (returns, labour…)"))}
               {champ("fraisFixes", t("Paiement par carte : frais fixes", "Card payment: fixed fee"))}
               {champ("commission", t("Paiement par carte : commission", "Card payment: commission"), "%")}
               {champ("taxes", t("Cotisations sur le chiffre d’affaires", "Contributions on turnover"), "%")}
               {champ("publicite", t("Publicité par vente", "Ad spend per sale"))}
             </div>
+            <p className="text-xs text-muted">
+              {p.minutes > 0 && p.heure > 0
+                ? t("Votre temps compte pour ", "Your time counts for ") + eur(r.temps) + t(" dans cette vente.", " in this sale.")
+                : t("Votre temps est un coût : sans lui, un prix paraît toujours bon. Préparation et trajet compris.", "Your time is a cost: without it, any price looks good. Include preparation and travel.")}
+            </p>
             <div className="grid gap-2 rounded-2xl bg-paper-2 p-3 text-xs leading-relaxed">
               <p>
                 {t(

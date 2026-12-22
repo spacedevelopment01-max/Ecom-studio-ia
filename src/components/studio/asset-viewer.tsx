@@ -98,6 +98,7 @@ export function AssetViewer({
   const vivant = useRef(true);
   useEffect(() => { vivant.current = true; return () => { vivant.current = false; }; }, []);
   useEffect(() => { setRecadrer(false); setSuite(null); setOccupe(null); }, [asset?.id]);
+  useEffect(() => setSuite(null), [swap]);
   const [editDoc, setEditDoc] = useState<string | null>(null);
   const followDoc = async (docKey: string) => {
     try {

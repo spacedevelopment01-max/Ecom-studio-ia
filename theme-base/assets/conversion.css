@@ -807,7 +807,7 @@ body[data-conversion="astral"][data-ds] .cv-banner--night .cv-title{max-width:no
 body[data-conversion="astral"][data-ds] .fs-journal .fs-head .cv-head__text{max-width:none}
 body[data-conversion="astral"][data-ds] .es-faq--side .es-faq__contact{display:flex;flex-direction:column;align-items:center;text-align:center}
 /* Fiche : prix suivi de sa mention ; atouts en ligne, pictogramme rond lavande pâle à gauche. */
-body[data-conversion="astral"][data-ds] .es-product__price{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:14px;margin:18px 0}
+body[data-conversion="astral"][data-ds] .es-product__price{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:18px 0}body[data-conversion="astral"][data-ds] .es-product__price>.es-product__price-label{order:1}body[data-conversion="astral"][data-ds] .es-product__price>.es-small{order:2;flex:1 0 100%;margin:0}
 body[data-conversion="astral"][data-ds] .es-product__price-label{margin:0;font-size:.78rem;color:color-mix(in srgb,var(--c-text) 70%,transparent)}
 body[data-conversion="astral"][data-ds] .es-features--row .es-features__grid,body[data-conversion="astral"][data-ds] .es-features .es-features__grid{gap:clamp(16px,3vw,48px)}
 body[data-conversion="astral"][data-ds] .es-feature{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;row-gap:4px;align-items:start;text-align:left;background:none;border:0;box-shadow:none;padding:0}

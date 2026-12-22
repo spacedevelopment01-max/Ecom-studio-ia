@@ -50,6 +50,7 @@ describe("recette #301 : l'aperçu du site n'est jamais recréé quand SINA s'ou
     expect(tab).not.toMatch(/desktopScale < 1 \? \(\s*<div/);
     // Changer de format recharge volontairement la page à la bonne largeur (désignation initialisée pour ce format) :
     // sans cela, une page chargée en largeur téléphone puis agrandie ne répondait plus à « Désigner » (CI #299, B1).
-    expect(tab).toContain('key={`${versionId ?? ""}:${device}`}');
+    // `maj` : une retouche enregistrée depuis l'onglet recharge aussi la page, jamais l'ouverture de SINA.
+    expect(tab).toContain('key={`${versionId ?? ""}:${device}:${maj}`}');
   });
 });

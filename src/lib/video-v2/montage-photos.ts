@@ -16,10 +16,10 @@ import type { JobContext } from "../jobs";
 import { getAsset, type Asset } from "../library";
 import type { SongStyle } from "../media/song-styles";
 import { loadProject, type Project } from "../projects";
-import { packshotDoc } from "./doc";
+import { packshotDoc, rectLayer } from "./doc";
 import { avecMentionObligatoire } from "./ops";
 import { buildSceneDoc, sceneTiming, type SceneAspect } from "./three-scenes";
-import type { CameraMove, VideoDocument } from "./types";
+import type { CameraMove, Clip, VideoDocument } from "./types";
 
 export type DemandeMontage = { images: { assetId: string; titre?: string }[]; aspect: SceneAspect; secondes: number; musique: SongStyle | null; fin?: string };
 
@@ -56,20 +56,63 @@ export function docMontage(p: Project, d: DemandeMontage, images: Asset[]): Vide
       label: C(`Image ${k + 1}`, `Image ${k + 1}`),
       source: remplitLeCadre(a, doc.width, doc.height)
         ? { kind: "image" as const, assetId: a.id, motion: camera, crop: null }
-        : { kind: "doc" as const, doc: photoEntiere(packshotDoc({ w: doc.width, h: doc.height, safe: doc.safe, pal, typo, brand: p.brand?.name ?? "", cutoutId: a.id }), a), animate: "fade" as const, camera: "push_in" as const },
+        : { kind: "doc" as const, doc: packshotDoc({ w: doc.width, h: doc.height, safe: doc.safe, pal, typo, brand: p.brand?.name ?? "", cutoutId: a.id }), animate: "fade" as const, camera: "push_in" as const },
       transitionIn: k === 0 ? { kind: "cut" as const, durationS: 0 } : { kind: k % 2 ? ("fade" as const) : ("slide" as const), durationS: 0.5 },
       ...(personne ? { personneCreee: true } : {}),
     };
   });
+  doc.clips = doc.clips.map((c, k) => placerPhotoEntiere(k === doc.clips.length - 1 ? finLisible(c, doc) : c, images[k], doc, fondSombre(pal.dark)));
   if (d.musique && doc.audio.music?.source === "synth") doc.audio.music = { ...doc.audio.music, style: d.musique };
   return avecMentionObligatoire(doc);
 }
 
-/** La photo entière, aussi grande que possible au-dessus du titre ; seule une image sans fond garde une ombre au sol. */
-function photoEntiere(doc: ReturnType<typeof packshotDoc>, a: Asset): ReturnType<typeof packshotDoc> {
-  const marge = Math.round(doc.width * 0.07), haut = Math.round(doc.height * 0.13), dispo = Math.round(doc.height * 0.5);
-  const r = (a.width ?? 1) / (a.height ?? 1), w = Math.min(doc.width - marge * 2, dispo * r), h = w / r;
-  return { ...doc, layers: doc.layers.map((l) => (l.kind === "image" && l.assetId === a.id ? { ...l, x: Math.round((doc.width - w) / 2), y: Math.round(haut + (dispo - h) / 2), w: Math.round(w), h: Math.round(h), contactShadow: a.role === "cutout" } : l)) };
+const lum = (hex: string) => [1, 3, 5].reduce((n, k, i) => n + parseInt(hex.slice(k, k + 2), 16) * [0.299, 0.587, 0.114][i], 0);
+/** Fond des photos montrées entières : la couleur sombre de la marque, pour que les mots blancs se lisent toujours. */
+const fondSombre = (dark: string) => (/^#[0-9a-f]{6}$/i.test(dark) && lum(dark) < 90 ? dark : "#16181D");
+
+/**
+ * La photo entière, aussi grande que possible, et les mots juste dessous, jamais sur elle : l'ensemble est centré dans la
+ * partie visible. Sur la dernière image, la marque et la phrase de fin gardent leur place sous le titre.
+ */
+function placerPhotoEntiere(c: Clip, a: Asset, doc: VideoDocument, fond: string): Clip {
+  if (c.source.kind !== "doc") return motsEnBas(c, doc);
+  const { width: W, height: H, safe } = doc, court = Math.min(W, H), ecart = Math.round(court * 0.035);
+  const titre = c.overlays.filter((l) => !l.id.startsWith("closing-")), fin = c.overlays.filter((l) => l.id.startsWith("closing-"));
+  const hTitre = titre.length ? Math.max(...titre.map((l) => l.h)) + ecart : 0, hFin = fin.length ? Math.max(...fin.map((l) => l.h)) + ecart : 0;
+  const haut = safe.top, dispo = H - safe.top - safe.bottom - hTitre - hFin;
+  const r = (a.width ?? 1) / (a.height ?? 1), w = Math.min(W - 2 * Math.round(W * 0.05), dispo * r), h = w / r;
+  const y = Math.round(haut + (dispo - h) / 2), sousPhoto = Math.round(y + h + ecart);
+  const deTitre = titre.length ? Math.min(...titre.map((l) => l.y)) : 0, deFin = fin.length ? Math.min(...fin.map((l) => l.y)) : 0;
+  return {
+    ...c,
+    source: { ...c.source, doc: { ...c.source.doc, background: fond, layers: c.source.doc.layers.map((l) => (l.kind === "image" && l.assetId === a.id ? { ...l, x: Math.round((W - w) / 2), y, w: Math.round(w), h: Math.round(h), contactShadow: false } : l.id === "bg" ? ({ ...l, fill: fond } as typeof l) : l)) } },
+    overlays: [...titre.map((l) => ({ ...l, y: sousPhoto + l.y - deTitre })), ...fin.map((l) => ({ ...l, y: sousPhoto + hTitre + l.y - deFin }))],
+  };
+}
+
+/** Une photo plein cadre : les mots descendent au bas de la partie visible, sur un voile doux, pour laisser voir le produit. */
+function motsEnBas(c: Clip, doc: VideoDocument): Clip {
+  if (!c.overlays.length) return c;
+  const { width: W, height: H, safe } = doc, bas = H - safe.bottom, ecart = Math.round(Math.min(W, H) * 0.02);
+  const titre = c.overlays.filter((l) => !l.id.startsWith("closing-")), fin = c.overlays.filter((l) => l.id.startsWith("closing-"));
+  const poser = (ls: typeof titre, fond: number) => { const y0 = Math.min(...ls.map((l) => l.y)), h = Math.max(...ls.map((l) => l.y + l.h)) - y0; return { ls: ls.map((l) => ({ ...l, y: Math.round(fond - h + l.y - y0) })), haut: fond - h - ecart }; };
+  const f = fin.length ? poser(fin, bas) : { ls: fin, haut: bas }, t = titre.length ? poser(titre, f.haut) : { ls: titre, haut: f.haut };
+  const y = Math.max(0, Math.round(t.haut - H * 0.12));
+  const voile = rectLayer("voile-mots", C("Voile", "Veil"), "shape", { x: 0, y, w: W, h: H - y }, { type: "linear", angle: 90, stops: [{ offset: 0, color: "rgba(0,0,0,0)" }, { offset: 0.35, color: "rgba(0,0,0,0.5)" }, { offset: 1, color: "rgba(0,0,0,0.72)" }] });
+  return { ...c, overlays: [voile, ...t.ls, ...f.ls] };
+}
+
+/** La marque et la phrase de fin : en blanc avec leur ombre ; sans phrase, la marque est seule, au milieu. */
+function finLisible(c: Clip, doc: VideoDocument): Clip {
+  const seule = !c.overlays.some((l) => l.id === "closing-line"), court = Math.min(doc.width, doc.height), cote = doc.safe.side;
+  return {
+    ...c,
+    overlays: c.overlays.map((l) => {
+      if (!l.id.startsWith("closing-")) return l;
+      if (l.kind === "text") return { ...l, color: "#FFFFFF", shadow: { color: "rgba(0,0,0,0.65)", blur: Math.round(court * 0.02), x: 0, y: 2 }, ...(seule ? { x: cote, w: doc.width - cote * 2, align: "center" as const } : {}) };
+      return seule ? { ...l, x: Math.round((doc.width - l.w) / 2) } : l;
+    }),
+  };
 }
 
 export const cleDuMontage = (d: DemandeMontage) => `montage:${crypto.createHash("sha256").update(JSON.stringify(d)).digest("hex").slice(0, 16)}`;

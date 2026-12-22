@@ -35,8 +35,9 @@ import { lateStepTools } from "./steps-late";
 import { dessinTools } from "../dessin/tools";
 import { suiviTools } from "./suivi";
 import { quotidienTools } from "./quotidien";
+import { gestionTools } from "./gestion";
 import { atelierTools } from "./atelier";
 import { logoTools, nomTool } from "./logo";
 import { gestesDuCerveau } from "../cerveau/gestes";
 
-export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...partoutTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...quotidienTools, ...atelierTools, rouvrirTool, preuvePrixTool, ...gestesDuCerveau];
+export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...partoutTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...quotidienTools, ...gestionTools, ...atelierTools, rouvrirTool, preuvePrixTool, ...gestesDuCerveau];

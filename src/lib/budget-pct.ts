@@ -35,6 +35,14 @@ export function coutProbableTexte(pct: number | null | undefined, lang: "fr" | "
   return fr ? `environ ${v} de ton budget IA du mois` : `about ${v} of your monthly AI budget`;
 }
 
+/**
+ * La même phrase sur les écrans du Studio, qui vouvoient (décision du propriétaire : « oui vouvoiement partout ») ; SINA,
+ * elle, garde le tutoiement et sa phrase au-dessus. Les écrans l'importent sous le nom `coutProbableTexte`.
+ */
+export function coutProbableVous(pct: number | null | undefined, lang: "fr" | "en"): string {
+  return coutProbableTexte(pct, lang).replace("de ton budget", "de votre budget");
+}
+
 /** « ≈ 3 % de votre budget IA », « < 0,1 % de votre budget IA » ; sans budget connu : « sur votre budget IA ». */
 export function formatBudgetPct(pct: number | null, lang: "fr" | "en"): string {
   if (pct == null) return lang === "fr" ? "sur votre budget IA" : "from your AI budget";

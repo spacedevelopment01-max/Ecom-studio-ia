@@ -190,7 +190,7 @@ describe("SINA — le nouveau cerveau", async () => {
       [dit("Colle-moi l'avis, je t'écris la réponse.")],
     ]);
     const refs = (f.appels[1].messages.at(-1)!.content as any[])[0].content.map((x: any) => x.tool_name);
-    expect(refs).toContain("google_avis");
+    expect(refs).toContain("gestion_lire");
     expect(refs).toContain("droit_informer");
     expect(f.dernier(1)).toContain("Dans la durée");
     // Rouvrir le même cahier ne le recopie pas.

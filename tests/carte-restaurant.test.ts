@@ -48,10 +48,12 @@ const carteHtml = async (spec: ThemeSpec) => {
 };
 
 describe("Carte : une saisie, la page du thème", () => {
-  it("sans carte : le thème n'est pas touché (même objet, rendu identique)", async () => {
+  it("sans carte : aucune section du thème n'est touchée (seuls les textes légaux suivent la fiche de l'entreprise)", async () => {
     const r = await restaurant("vide");
     const spec = currentTheme(r.pid)!.spec as ThemeSpec;
-    expect(withContenus(spec, r.pid)).toBe(spec);
+    const rendu = withContenus(spec, r.pid);
+    expect(rendu.templates).toBe(spec.templates);
+    expect({ ...rendu, store: { ...rendu.store, policies: spec.store.policies }, settings: spec.settings }).toEqual(spec);
   });
 
   it("catégories et plats publiés dans « La carte » et la sélection du moment ; brouillon, indisponible, archivé absents", async () => {

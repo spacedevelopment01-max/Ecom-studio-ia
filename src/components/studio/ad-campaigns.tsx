@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import { Download, Megaphone, Plus, Trash2, Wand2 } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
-import { coutProbableTexte } from "@/lib/budget-pct";
+import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { AssetThumb, MediaPicker, type AssetView } from "./common";
 import { NETWORKS } from "./post-editor";
 import { useLang, useT } from "../i18n";
@@ -232,7 +232,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 p-3">
               <ContentLangPicker lang={editLang} setLang={(l) => setLanguage(edit, l)} projectLang={projectLang} />
               <Button size="sm" variant="secondary" icon={<Wand2 className="size-3.5" />} disabled={!planAllowsAds((data?.plan??null) as PlanId|null)} loading={drafting} onClick={() => draft(edit)}>{t("Proposer les annonces dans cette langue", "Draft ads in this language")}</Button>
-              <span className="text-xs text-ink-2" data-prix-annonces>{!prixAnnonces ? t("Calcul du prix…", "Working out the price…") : !prixAnnonces.ai ? t("Version simple du Studio : gratuite.", "The Studio's simple version: free.") : prixAnnonces.estimatePct == null ? t("Utilise votre budget IA du mois.", "Uses your monthly AI budget.") : t(`Coût probable : ${coutProbableTexte(prixAnnonces.estimatePct, "fr").replace("ton budget", "votre budget")}.`, `Likely cost: ${coutProbableTexte(prixAnnonces.estimatePct, "en")}.`)}</span>
+              <span className="text-xs text-ink-2" data-prix-annonces>{!prixAnnonces ? t("Calcul du prix…", "Working out the price…") : !prixAnnonces.ai ? t("Version simple du Studio : gratuite.", "The Studio's simple version: free.") : prixAnnonces.estimatePct == null ? t("Utilise votre budget IA du mois.", "Uses your monthly AI budget.") : t(`Coût probable : ${coutProbableTexte(prixAnnonces.estimatePct, "fr")}.`, `Likely cost: ${coutProbableTexte(prixAnnonces.estimatePct, "en")}.`)}</span>
               <AiWait busy={drafting} label={t("Rédaction des annonces…", "Writing the ads…")} waitKey="ads-draft" expectedMs={30000} className="w-full" />
               <p className="w-full text-[11px] text-muted">{t("Annonces, boutons, export et publications de cette campagne sont dans cette langue, même si le reste du projet est dans une autre.", "This campaign's ads, buttons, export and posts use this language, even if the rest of the project uses another.")}</p>
             </div>
