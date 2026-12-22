@@ -161,7 +161,7 @@ export default function TabMarque() {
       {s.stage === "existing" && esquisses}
       {/* La marque, sur ses propres couleurs : son logo, sa signature, sa grande scène. */}
       <section className="overflow-hidden rounded-3xl border border-line" style={{ background: light, color: dark }} data-brand-head>
-        <div className="grid items-stretch gap-0 md:grid-cols-2">
+        <div className={cx("grid items-stretch gap-0", s.images.hero && "md:grid-cols-2")}>
           <div className="flex flex-col justify-center gap-3 p-6 sm:p-10">
             {s.logo
               ? <span className="inline-flex w-fit max-w-full rounded-2xl bg-white p-4"><img src={s.logo} alt={s.name ?? t("Votre logo", "Your logo")} className="max-h-36 w-auto max-w-full object-contain" data-brand-logo /></span>
@@ -171,8 +171,8 @@ export default function TabMarque() {
             {s.slogan && <p className="text-xl leading-snug" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }} data-brand-slogan>{s.slogan}</p>}
             {s.promise && <p className="max-w-prose text-sm leading-relaxed opacity-85" style={{ fontFamily: body }}>{s.promise}</p>}
             {s.stage === "existing" ? <p className="text-xs opacity-75" data-brand-existante>{s.logo
-              ? t("Votre marque, telle que le Studio l'utilise sur votre site et dans vos créations.", "Your brand, as the Studio uses it on your site and in your creations.")
-              : t("Votre marque, telle que le Studio l'utilise sur votre site et dans vos créations. Il lui manque un logo : SINA peut vous en proposer, elle annonce le prix avant.", "Your brand, as the Studio uses it on your site and in your creations. It has no logo yet: SINA can suggest some, and tells you the price first.")}</p>
+              ? t("Votre marque, telle qu'elle est enregistrée dans le Studio. Vous pouvez tout y changer, plus bas.", "Your brand, as it is saved in the Studio. You can change everything below.")
+              : t("Votre marque, telle qu'elle est enregistrée dans le Studio. Il lui manque un logo : SINA peut vous en proposer, elle annonce le prix avant.", "Your brand, as it is saved in the Studio. It has no logo yet: SINA can suggest some, and tells you the price first.")}</p>
               : s.stage === "validated" ? <p className="text-xs font-semibold">✓ {t("Marque validée", "Brand validated")}</p>
               : s.stage === "chosen" ? <p className="text-xs opacity-75">{t("SINA finit votre marque : votre logo, l'objet qui le porte, vos signes, vos premières publications et votre charte arrivent ici.", "SINA is finishing your brand: your logo, the object carrying it, your signs, your first posts and your guidelines will appear here.")}</p>
                 : <p className="text-xs opacity-75">{t("Votre marque est prête : regardez-la, puis validez-la avec SINA.", "Your brand is ready: have a look, then validate it with SINA.")}</p>}

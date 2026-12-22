@@ -96,8 +96,10 @@ const SECTION_NAMES_EN: Record<string, string> = {
   "product-reviews": "Reviews", "product-recommendations": "Recommendations", "main-collection": "Collection page", "main-cart": "Cart", "contact-form": "Contact",
   "immersive-reviews": "Reviews", "video-carousel": "Videos", "featured-blog": "Blog", countdown: "Countdown", "alternating-content": "Alternating content",
 };
-const describeSelection = (s: NonNullable<Selection>, t: TFn) => {
-  const where = t(SECTION_NAMES[s.type ?? ""], SECTION_NAMES_EN[s.type ?? ""]) ?? s.type ?? "Section";
+const describeSelection = (s: NonNullable<Selection>, t: TFn, theme?: ThemeData | null) => {
+  // Le nom que porte la section dans « Parties de la page » ; un nom technique (« cv-banner ») ne se montre jamais.
+  const deLaPage = theme?.library.find((l) => l.type === s.type)?.name ?? theme?.current?.structure.flatMap((x) => x.sections).find((x) => x.id === s.section)?.name;
+  const where = t(SECTION_NAMES[s.type ?? ""], SECTION_NAMES_EN[s.type ?? ""]) ?? deLaPage ?? t("Section", "Section");
   const what = s.kind && s.kind !== "Section" ? `${s.kind} · ` : "";
   const quoted = s.text ? `${s.text.replace(/\s+/g, " ").slice(0, 34)}${s.text.length > 34 ? "…" : ""}` : "";
   const text = s.text ? t(` « ${quoted} »`, ` “${quoted}”`) : "";
@@ -227,6 +229,19 @@ function Boutique() {
     if (q.has("themes")) setGalleryOpen(true);
   }, []);
   const [viewVersion, setViewVersion] = useState<string | null>(null);
+  // L'aperçu s'arrête au bas de l'écran, quoi qu'il y ait au-dessus (guide, bandeaux) : la carte de l'élément choisi se voit toujours.
+  const grille = useRef<HTMLDivElement>(null);
+  const [dessus, setDessus] = useState(0);
+  const monte = !!theme?.current;
+  useEffect(() => {
+    if (!agentUi || !monte) return;
+    const mesurer = () => { const g = grille.current; if (g) setDessus(Math.round(g.getBoundingClientRect().top + window.scrollY)); };
+    mesurer();
+    const ro = new ResizeObserver(mesurer);
+    ro.observe(document.body);
+    window.addEventListener("resize", mesurer);
+    return () => { ro.disconnect(); window.removeEventListener("resize", mesurer); };
+  }, [agentUi, monte]);
   const iframe = useRef<HTMLIFrameElement>(null);
   // Mode « Ordinateur » : la page est rendue à 1280 px puis réduite, pour voir la vraie mise en page bureau.
   const frameBox = useRef<HTMLDivElement>(null);
@@ -324,7 +339,7 @@ function Boutique() {
       try {
         // Une seule porte : la demande part à SINA, avec l'élément désigné et les images jointes ; son fil s'ouvre.
         if (sinaPresente) {
-          const ou = selection ? `[Élément désigné dans l'aperçu : ${describeSelection(selection, (fr) => fr)} ; modèle ${selection.template}, section ${selection.section}${selection.block ? `, bloc ${selection.block}` : ""}]` : `[Page affichée : ${pageTemplate(page, theme)}]`;
+          const ou = selection ? `[Élément désigné dans l'aperçu : ${describeSelection(selection, (fr) => fr, theme)} ; modèle ${selection.template}, section ${selection.section}${selection.block ? `, bloc ${selection.block}` : ""}]` : `[Page affichée : ${pageTemplate(page, theme)}]`;
           const images = attachments.length ? `\n[Images du projet à utiliser : ${attachments.map((a) => `« ${a.name} » (${a.id})`).join(", ")}]` : "";
           const view = await api<{ conversationId: string }>("/api/syna/open", { body: { projectId: id } });
           await api(`/api/syna/${view.conversationId}`, { body: { requestId: crypto.randomUUID(), text: `${ou}${images}\n${msg}`, attachmentIds: [] } });
@@ -530,7 +545,7 @@ function Boutique() {
         )}
         {theme.messages.map((m) => (
           <div key={m.id} className={cx("max-w-[92%] rounded-2xl px-4 py-3 text-sm", m.role === "user" ? "ml-auto bg-ink text-paper" : "bg-card border border-line")}>
-            {m.selection && <p className={cx("mb-1.5 text-[11px]", m.role === "user" ? "text-paper/70" : "text-muted")}>↳ {describeSelection(m.selection, t)}</p>}
+            {m.selection && <p className={cx("mb-1.5 text-[11px]", m.role === "user" ? "text-paper/70" : "text-muted")}>↳ {describeSelection(m.selection, t, theme)}</p>}
             <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
             {m.attachments.length > 0 && <p className="mt-1.5 text-[11px] opacity-70">{t(`${m.attachments.length} pièce(s) jointe(s)`, `${m.attachments.length} attachment(s)`)}</p>}
             {m.theme_version_id && <button onClick={() => setViewVersion(m.theme_version_id)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-signal underline underline-offset-2">{t("Voir cette version", "View this version")}</button>}
@@ -549,7 +564,7 @@ function Boutique() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {selection && (
               <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-signal-soft px-3 py-1 text-xs text-signal">
-                <Crosshair className="size-3.5 shrink-0" /> <span className="min-w-0 truncate">{describeSelection(selection, t)}</span>
+                <Crosshair className="size-3.5 shrink-0" /> <span className="min-w-0 truncate">{describeSelection(selection, t, theme)}</span>
                 <button onClick={deselectionner} aria-label={t("Retirer la désignation", "Clear selection")}><X className="size-3.5" /></button>
               </span>
             )}
@@ -782,12 +797,12 @@ function Boutique() {
         {src && (device !== "desktop" || boxW !== 0) && (
           <div data-preview-frame className={desktopScale < 1 ? "mx-auto overflow-hidden rounded-none bg-white shadow-soft sm:rounded-2xl" : "contents"} style={desktopScale < 1 ? { width: DESKTOP_W * desktopScale, height: "100%" } : undefined}>
             <iframe ref={iframe} key={`${versionId ?? ""}:${device}:${maj}`} src={src} sandbox={theme.sandbox ?? PREVIEW_SANDBOX} title={isServices ? t("Aperçu du site", "Website preview") : t("Aperçu de la boutique", "Store preview")}
-              className={desktopScale < 1 ? "block border-0 bg-white" : "mx-auto block h-full min-h-[70dvh] w-full rounded-none border-0 bg-white shadow-soft transition-[max-width] duration-500 sm:rounded-2xl"}
+              className={desktopScale < 1 ? "block border-0 bg-white" : cx("mx-auto block h-full w-full rounded-none border-0 bg-white shadow-soft transition-[max-width] duration-500 sm:rounded-2xl", !agentUi && "min-h-[70dvh]")}
               style={desktopScale < 1 ? { width: DESKTOP_W, height: `${100 / desktopScale}%`, transform: `scale(${desktopScale})`, transformOrigin: "0 0" } : { maxWidth: DEVICES[device].w }} />
           </div>
         )}
         {agentUi && !full && (selection || attachments.length > 0) && (
-          <ElementDesigne libelle={selection ? describeSelection(selection, t) : null} image={selection?.kind === "Image"} section={selection?.kind === "Section"} pieces={attachments} message={message} envoi={sending}
+          <ElementDesigne libelle={selection ? describeSelection(selection, t, theme) : null} image={selection?.kind === "Image"} section={selection?.kind === "Section"} pieces={attachments} message={message} envoi={sending}
             ecrire={setMessage} envoyer={() => void send()} choisirImage={() => setPickerOpen(true)} importerImage={() => fileInput.current?.click()} retirerPiece={(a) => setAttachments(attachments.filter((x) => x.id !== a))}
             modifier={modifierMoiMeme} touteLaSection={() => selection && setSelection({ template: selection.template, section: selection.section, type: selection.type, kind: "Section" })}
             fermer={() => { setAttachments([]); setMessage(""); deselectionner(); }} />
@@ -802,7 +817,7 @@ function Boutique() {
   );
 
   return (
-    <div className={cx("-mx-4 sm:-mx-6 lg:-mx-8",!agentUi&&"-my-6")}>
+    <div className={cx("-mx-4 sm:-mx-6 lg:-mx-8",agentUi?"lg:-mb-8":"-my-6")}>
       {theme.quality && theme.quality.verdict !== "FINAL" && <div className="m-3 rounded-xl border border-line bg-paper-2 p-3 text-sm"><p className="font-medium">{t("Votre site est prêt à être relu", "Your site is ready to review")}</p><p className="mt-1 text-muted">{theme.quality.reason}</p></div>}
       {chatJobs.filter((j) => agentUi || j.type !== "shop.chat").map((j) => <JobProgress key={j.id} job={j} className="m-4" />)}
       {/* Photos libres de droits sur le site : toujours visibles (ordinateur et téléphone), jamais en silence. */}
@@ -810,11 +825,11 @@ function Boutique() {
       {/* L'aperçu ou les parties de la page. La conversation est celle de SINA : l'ancienne discussion n'existe que sans elle. */}
       <div className={cx('flex gap-1 border-b border-line bg-paper p-2',!agentUi&&'lg:hidden')} role="tablist" aria-label={t('Outils et aperçu du site','Website tools and preview')}>
         {[...(agentUi ? [] : [["chat", MessageSquare, t("Discussion", "Chat")]]), ["preview", Laptop, t("Aperçu", "Preview")], ["structure", Layers, t("Parties de la page", "Page parts")]].map(([k, I, l]: any) => (
-          <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} className={cx("flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm", view === k ? "bg-ink text-paper" : "text-ink-2")}><I className="size-4" /> {l}</button>
+          <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} className={cx("flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm", agentUi && "lg:flex-none lg:px-5", view === k ? "bg-ink text-paper" : "text-ink-2")}><I className="size-4" /> {l}</button>
         ))}
       </div>
       {/* Hauteur du bandeau des photos libres déduite : la zone de saisie reste visible (téléphone compris). */}
-      <div className={cx('grid h-[calc(100dvh-9.5rem-var(--stock-h,0px))] grid-cols-1 lg:h-[calc(100dvh-4rem-var(--stock-h,0px))]',agentUi?(view==='structure'?'lg:grid-cols-[minmax(0,1fr)_320px]':'lg:grid-cols-1'):'lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)_320px]')} style={{ "--stock-h": `${theme.stock?.photos.length ? stockH : 0}px` } as React.CSSProperties}>
+      <div ref={grille} className={cx('grid grid-cols-1',agentUi&&dessus?'h-[max(26rem,calc(100dvh-var(--dessus)-4.75rem))] lg:h-[max(30rem,calc(100dvh-var(--dessus)))]':'h-[calc(100dvh-9.5rem-var(--stock-h,0px))] lg:h-[calc(100dvh-4rem-var(--stock-h,0px))]',agentUi?(view==='structure'?'lg:grid-cols-[minmax(0,1fr)_320px]':'lg:grid-cols-1'):'lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)_320px]')} style={{ "--stock-h": `${theme.stock?.photos.length ? stockH : 0}px`, "--dessus": `${dessus}px` } as React.CSSProperties}>
         {!agentUi && <section className={cx("min-h-0 border-r border-line bg-paper", view !== "chat" && "hidden lg:block")} aria-label={t("Discussion", "Chat")}>{Chat}</section>}
         <section className={cx("min-h-0", full ? "fixed inset-0 z-[80] bg-paper" : view !== "preview" && "hidden lg:block")} aria-label={t("Aperçu", "Preview")} aria-modal={full || undefined} role={full ? "dialog" : undefined}>{Preview}</section>
         <section className={cx("min-h-0 border-l border-line bg-paper", view !== "structure" ? agentUi?'hidden':"hidden xl:block" : "")} aria-label={t("Structure", "Structure")}>{Structure}</section>
