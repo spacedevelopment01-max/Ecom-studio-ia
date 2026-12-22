@@ -21,6 +21,8 @@ import { currentTheme } from "../projects";
 import { storeProducts, type StoreCollection, type StoreProduct, type ThemeSpec } from "../theme/spec";
 import { neutralProductTemplate } from "../theme/product-content";
 import { galleryAssets } from "./gallery-store";
+import { descriptionComplete, UNITES } from "./infos-obligatoires";
+import { avecPrixProuve } from "./prix-prouve";
 
 export const PRODUCT_STATUSES = ["active", "draft", "archived"] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
@@ -47,6 +49,12 @@ export const productDataSchema = z.object({
   templateSuffix: z.string().regex(/^[a-z0-9_-]{0,60}$/).default(""),
   weightGrams: z.number().int().min(0).max(1_000_000).nullable().default(null),
   barcode: short(40).default(""),
+  /** Se mange ou se boit : réponse du client (null : d'après les mots de sa fiche, `estAlimentaire`). */
+  alimentaire: z.boolean().nullable().default(null),
+  /** Ce que contient un article vendu au poids ou au volume : donne le prix au kilo ou au litre. */
+  contenance: z.object({ quantite: z.number().positive().max(1_000_000), unite: z.enum(UNITES) }).nullable().default(null),
+  /** Fabricant et sécurité (hors alimentaire) : affichés sur la fiche dès qu'ils sont donnés. */
+  securite: z.object({ fabricant: short(160).default(""), adresse: short(300).default(""), courriel: short(160).default(""), responsableUE: short(400).default(""), reference: short(80).default(""), avertissements: short(1200).default("") }).nullable().default(null),
   /** Repère du produit de la boutique d'origine (contenu par produit du thème : `contentTarget`). */
   contentTarget: z.string().max(120).optional(),
 });
@@ -285,7 +293,9 @@ const mimeOf = (assetId: string) => one<{ mime: string }>("SELECT mime FROM asse
 export const productFileName = (img: { assetId: string; file?: string }) => img.file || `es-prod-${img.assetId}.${ext(mimeOf(img.assetId))}`;
 
 /** Fiche du studio → produit de la boutique (forme lue par le thème et par tous les exports). */
-export function toStoreProduct(p: StudioProduct, base?: StoreProduct): { product: StoreProduct; files: Record<string, string> } {
+export function toStoreProduct(fiche: StudioProduct, base?: StoreProduct): { product: StoreProduct; files: Record<string, string> } {
+  // Un prix barré ne sort jamais sans la preuve du prix le plus bas des 30 jours.
+  const p = fiche.projectId ? avecPrixProuve(fiche.projectId, fiche) : fiche;
   const files: Record<string, string> = {};
   const d = p.data;
   const images = d.images.map((i) => { const f = productFileName(i); files[f] = i.assetId; return f; });
@@ -300,7 +310,7 @@ export function toStoreProduct(p: StudioProduct, base?: StoreProduct): { product
     product: {
       ...(base ?? {}),
       contentTarget: d.contentTarget ?? base?.contentTarget,
-      title: d.title, handle: p.handle, vendor: d.vendor, description_html: d.description_html,
+      title: d.title, handle: p.handle, vendor: d.vendor, description_html: descriptionComplete(d, d.price ?? variants[0].price),
       price: d.price ?? variants[0].price ?? null, compare_at_price: d.compareAt, currency: d.currency,
       options: d.options.map((o) => o.name),
       variants: variants.map((v) => ({

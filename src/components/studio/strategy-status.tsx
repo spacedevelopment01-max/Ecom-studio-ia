@@ -1,14 +1,33 @@
 "use client";
-import { useApi } from '../ui';
-import {usePathname} from 'next/navigation';
-import {useAgentUi} from './agent-ui-context';
-import { useT } from '../i18n';
-import { useProject } from './project-context';
-import type { StrategyState } from '@/lib/marketing-strategy/types';
-/** Every module exposes alignment rather than presenting an old angle as today's output. */
-export function StrategyStatus(){const {id}=useProject(),t=useT(),agentUi=useAgentUi(),pathname=usePathname();const compact=agentUi&&pathname.endsWith('/boutique');const {data}=useApi<StrategyState>(`/api/projects/${id}/marketing-strategy`,{poll:10000});if(!data)return null;if(data.scope==='service_communication'){const content=<aside className="mb-4 rounded-2xl border border-line p-3 text-sm" data-strategy-status>{t('Site général indépendant des campagnes. Chaque publication conserve son angle autorisé.','General website independent of campaigns. Each post keeps its authorized angle.')} <a className="underline" href={`/studio/${id}/strategie`}>{t('Gérer mes angles de communication','Manage my communication angles')}</a></aside>;return compact?<details className="mb-3 rounded-xl border border-line bg-paper-2 px-3 py-2 text-xs"><summary className="cursor-pointer font-semibold">{t('Site indépendant des campagnes','Website independent of campaigns')}</summary>{content}</details>:content;}const pending=data.alignment.filter(c=>!c.aligned&&!c.published);const content=<aside className="mb-4 rounded-2xl border border-line bg-paper-2 px-4 py-3 text-sm" data-strategy-status>
- <p>{data.active?<>{t('Angle actif','Active angle')} : <strong>{data.active.angle.title}</strong> · {t('version','version')} {data.active.version}.</>:t('Ton angle se choisit avec SINA, parmi les trois qu’elle te propose, avant de construire ton site.','Your angle is chosen with SINA, among the three she offers, before your site is built.')}</p>
- {data.active&&data.active.inputDigest!==(data.analysis.currentInputDigest??data.analysis.inputDigest)&&<p className="mt-1">{t('Vos informations ont changé. Réconciliez votre angle actuel dans Stratégie avant une nouvelle création : cela n’active pas un autre angle.','Your information changed. Reconcile the current angle in Strategy before another creation: this does not activate a different angle.')}</p>}
- {pending.length>0&&<p className="mt-1" role="status">{pending.length} {t('élément(s) conservé(s) à contrôler : ancien angle, données modifiées ou retouche protégée. Ils ne sont pas annoncés comme alignés ; une programmation désalignée ne part pas sans vérification.','kept item(s) need review: previous angle, changed information or protected edit. They are not certified aligned; an unaligned scheduled post cannot be sent without review.')}</p>}
- <a className="mt-1 inline-block underline" href={`/studio/${id}/strategie`}>{t('Consulter la stratégie et les révisions','View strategy and revisions')}</a>
- </aside>;return compact?<details className="mb-3 rounded-xl border border-line bg-paper-2 px-3 py-2 text-xs" data-site-strategy-summary><summary className="cursor-pointer font-semibold">{t('Stratégie du site','Website strategy')} · {pending.length||!data.active||data.active.inputDigest!==(data.analysis.currentInputDigest??data.analysis.inputDigest)?t('À vérifier','Needs review'):t('Consulter','Review')}{pending.length>0&&` (${pending.length})`}</summary>{content}</details>:content;}
+import { usePathname } from "next/navigation";
+import { useApi } from "../ui";
+import { useT } from "../i18n";
+import { useProject } from "./project-context";
+import type { StrategyState } from "@/lib/marketing-strategy/types";
+
+/**
+ * Le changement d'angle, dit seulement quand le client a quelque chose à faire (22 décembre 2026) : des publications
+ * programmées suivent encore son ancien angle. La protection reste derrière : elles ne partent pas sans avoir été relues.
+ * Partout ailleurs, rien : l'angle se lit et se change dans l'onglet « Angles ».
+ */
+const ONGLETS = new Set(["publications", "calendrier"]);
+export function StrategyStatus() {
+  const pathname = usePathname();
+  const onglet = pathname.split("/").filter(Boolean).pop() ?? "";
+  return ONGLETS.has(onglet) ? <ARelire ici={onglet} /> : null;
+}
+
+function ARelire({ ici }: { ici: string }) {
+  const { id } = useProject(), t = useT();
+  const { data } = useApi<StrategyState>(`/api/projects/${id}/marketing-strategy`, { poll: 20000 });
+  const n = data?.active ? data.alignment.filter((x) => x.module === "post" && x.scheduled && !x.published && !x.aligned).length : 0;
+  if (!n) return null;
+  return (
+    <p role="status" data-strategy-status className="mb-4 rounded-2xl border border-line bg-warn-soft px-4 py-3 text-sm text-ink">
+      {n > 1
+        ? t(`${n} publications programmées suivent votre ancien angle : relisez-les et validez-les pour qu'elles partent.`, `${n} scheduled posts still follow your previous angle: read and approve them so they can go out.`)
+        : t("Une publication programmée suit votre ancien angle : relisez-la et validez-la pour qu'elle parte.", "A scheduled post still follows your previous angle: read and approve it so it can go out.")}
+      {ici !== "publications" && <> <a className="font-medium underline" href={`/studio/${id}/publications`}>{t("Voir mes publications", "See my posts")}</a></>}
+    </p>
+  );
+}

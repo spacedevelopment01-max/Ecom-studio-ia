@@ -13,9 +13,11 @@
  */
 import { HttpError } from "../auth";
 import { L } from "../i18n-server";
-import { currentTheme } from "../projects";
+import { currentTheme, loadProject } from "../projects";
+import type { ContenusDuMetier } from "../metier-contenus";
+import { contenusDuProjet } from "../metier-du-projet";
 import { BIEN_STATUSES, createBien, getBien, listBiens, missingForPublication as bienMissing, reorderBiens, setBienStatus, updateBien, type Bien } from "../biens";
-import { createItem, getItem, ITEM_STATUSES, listCarte, reorderItems, setItemStatus, updateItem, type CarteItem } from "./carte";
+import { createItem, getItem, missingForPublication as platMissing, ITEM_STATUSES, listCarte, reorderItems, setItemStatus, updateItem, type CarteItem } from "./carte";
 import { readPrestations, savePrestations } from "./prestations";
 import { createRealisation, getRealisation, listRealisations, missingForPublication as realMissing, REALISATION_STATUSES, reorderRealisations, setRealisationStatus, updateRealisation, type Realisation } from "./realisations";
 import { siteFreshness } from "../sites/publish";
@@ -26,8 +28,8 @@ export type ContentItem = { id: string; type: ContentType; title: string; status
 
 type Adapter = {
   label: [string, string];
-  /** Métier pour lequel le thème du site affiche ce contenu. */
-  shown: (direction: string | null) => boolean;
+  /** Le métier du client a-t-il ce contenu ? */
+  shown: (c: ContenusDuMetier) => boolean;
   statuses: readonly string[];
   list: (pid: string, archived: boolean) => ContentItem[];
   get: (pid: string, id: string) => ContentItem;
@@ -38,7 +40,7 @@ type Adapter = {
 };
 
 const bien = (b: Bien): ContentItem => ({ id: b.id, type: "biens", title: b.data.title || b.ref, status: b.status, version: String(b.updatedAt), missing: bienMissing(b.transaction, b.data), data: b });
-const plat = (i: CarteItem): ContentItem => ({ id: i.id, type: "plats", title: i.name, status: i.status, version: String(i.updatedAt), missing: i.price == null && !i.priceText.trim() ? [L("un prix ou une mention de prix", "a price or a price note")] : [], data: i });
+const plat = (i: CarteItem): ContentItem => ({ id: i.id, type: "plats", title: i.name, status: i.status, version: String(i.updatedAt), missing: platMissing(i), data: i });
 const real = (r: Realisation): ContentItem => ({ id: r.id, type: "realisations", title: r.title, status: r.status, version: String(r.updatedAt), missing: realMissing(r), data: r });
 const prestations = (pid: string): ContentItem => {
   const p = readPrestations(pid);
@@ -48,7 +50,7 @@ const prestations = (pid: string): ContentItem => {
 
 const ADAPTERS: Record<ContentType, Adapter> = {
   biens: {
-    label: ["Biens", "Properties"], shown: (d) => d === "maison-horizon", statuses: BIEN_STATUSES,
+    label: ["Biens", "Properties"], shown: (c) => c.biens, statuses: BIEN_STATUSES,
     list: (pid, archived) => listBiens(pid, { archived }).map(bien),
     get: (pid, id) => bien(getBien(pid, id)),
     create: (pid, uid, data) => bien(createBien(uid, pid, { transaction: data.transaction === "location" ? "location" : "vente", ref: typeof data.ref === "string" ? data.ref : undefined, data: (data.data ?? data) as Record<string, unknown> })),
@@ -57,7 +59,7 @@ const ADAPTERS: Record<ContentType, Adapter> = {
     reorder: reorderBiens,
   },
   plats: {
-    label: ["Carte", "Menu"], shown: (d) => d === "table-saison", statuses: ITEM_STATUSES,
+    label: ["Carte", "Menu"], shown: (c) => c.carte, statuses: ITEM_STATUSES,
     list: (pid, archived) => listCarte(pid, { archived }).items.map(plat),
     get: (pid, id) => plat(getItem(pid, id)),
     create: (pid, _uid, data) => plat(createItem(pid, data)),
@@ -66,7 +68,7 @@ const ADAPTERS: Record<ContentType, Adapter> = {
     reorder: reorderItems,
   },
   realisations: {
-    label: ["Réalisations", "Projects"], shown: (d) => d === "rive" || d === "aplat" || d === "phase", statuses: REALISATION_STATUSES,
+    label: ["Réalisations", "Projects"], shown: (c) => c.realisations, statuses: REALISATION_STATUSES,
     list: (pid, archived) => listRealisations(pid, { archived }).map(real),
     get: (pid, id) => real(getRealisation(pid, id)),
     create: (pid, _uid, data) => real(createRealisation(pid, data)),
@@ -95,11 +97,11 @@ export function siteState(pid: string) {
 
 /** Types de contenus de ce projet : ceux que son thème affiche, et ceux qui ont déjà des données. */
 export function contentManifest(pid: string) {
-  const direction = currentTheme(pid)?.spec.direction ?? null;
+  const contenus = contenusDuProjet(loadProject(pid), currentTheme(pid)?.spec.direction ?? null);
   const types = CONTENT_TYPES.map((type) => {
     const a = ADAPTERS[type];
     const count = a.list(pid, false).length;
-    const shown = type === "prestations" ? count > 0 : a.shown(direction);
+    const shown = type === "prestations" ? count > 0 : a.shown(contenus);
     return { type, label: L(...a.label), shownBySite: shown, count, statuses: a.statuses, actions: ["list", "get", ...(a.create ? ["create"] : []), "update", ...(a.status ? ["publish", "withdraw", "archive", "status"] : []), ...(a.reorder ? ["reorder"] : [])] };
   }).filter((x) => x.shownBySite || x.count > 0);
   return { projectId: pid, types, site: siteState(pid) };

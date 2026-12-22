@@ -564,6 +564,8 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
   if (root === "tn-offre-moment") {
     const p = o?.promo && o.promo.endsAt > Date.now() ? o.promo : null;
     if (!p) return note("section non envoyée (aucune promotion saisie avec sa date de fin, ou date passée)");
+    // Règle des 30 jours : la pièce parle pour toute la boutique, elle ne part que si le prix du jour est le plus bas des 30 derniers.
+    if (!p.prixStable30) return note("section non envoyée (promotion sans la réponse sur le prix le plus bas des 30 derniers jours)");
     const fin = new Date(p.endsAt), jour = `${fin.getFullYear()}-${String(fin.getMonth() + 1).padStart(2, "0")}-${String(fin.getDate()).padStart(2, "0")}`;
     // La date passée, la pièce se cache d'elle-même (la boutique, puis le script) ; le décompte vise cette seule date.
     out = out.replace(/(<section\b[^>]*\sdata-tn-offre-moment\b)/, `$1 data-tn-fin="${p.endsAt}"{% assign tn_now = 'now' | date: '%s' | plus: 0 %}{% if tn_now >= ${Math.floor(p.endsAt / 1000)} %} hidden{% endif %}`)

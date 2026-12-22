@@ -136,13 +136,13 @@ export function contentBlockers(spec: ThemeSpec): string[] {
   const demo = biens.filter((b) => b.demo);
   // Classes DPE et GES obligatoires dans une annonce de vente ou de location (un terrain n'en a pas) : la fiche
   // afficherait « à renseigner » au public. Raison par bien (référence, titre), plus claire qu'un refus de page.
-  const energy = biens.filter((b) => b.type !== "terrain" && (!b.dpe || !b.ges)).map((b) => L(`Bien ${b.ref} « ${b.title} » : classes DPE et GES à renseigner dans l'onglet Biens (obligatoires dans une annonce de vente ou de location).`, `Property ${b.ref} “${b.title}”: enter the DPE and GES energy classes in the Properties tab (required in a sale or rental listing).`));
+  const energy = biens.filter((b) => b.type !== "terrain" && !b.sansDiagnostic && (!b.dpe || !b.ges)).map((b) => L(`Bien ${b.ref} « ${b.title} » : classes DPE et GES à renseigner dans l'onglet Biens (obligatoires dans une annonce de vente ou de location).`, `Property ${b.ref} “${b.title}”: enter the DPE and GES energy classes in the Properties tab (required in a sale or rental listing).`));
   return [...energy, ...(demo.length ? [L(`${demo.length} bien(s) de démonstration sont visibles (${demo.slice(0, 3).map((b) => b.ref).join(", ")}${demo.length > 3 ? "…" : ""}) : archivez-les ou remplacez-les par vos biens avant de publier.`, `${demo.length} demonstration propert(ies) are visible (${demo.slice(0, 3).map((b) => b.ref).join(", ")}${demo.length > 3 ? "…" : ""}): archive or replace them with your own before publishing.`)] : [])];
 }
 
 /** Fiches déjà expliquées par une raison « par bien » : pas de second refus, moins clair, pour la même page. */
 export function contentPagesWithReasons(spec: ThemeSpec): Set<string> {
-  return new Set((spec.store.biens ?? []).filter((b) => b.type !== "terrain" && (!b.dpe || !b.ges)).map((b) => `/pages/bien/${b.handle}`));
+  return new Set((spec.store.biens ?? []).filter((b) => b.type !== "terrain" && !b.sansDiagnostic && (!b.dpe || !b.ges)).map((b) => `/pages/bien/${b.handle}`));
 }
 
 /** Empreinte du contenu publié : même calcul à la publication et pour savoir si le site en ligne est à jour. */

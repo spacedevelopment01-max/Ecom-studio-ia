@@ -655,7 +655,7 @@ describe("finitions de la fiche : note et avis, rappel vers l'achat, coloris en 
     expect(withTenueAchat(piece("tn-offre-moment"), pid)).toBe("");
     expect(withTenueAchat(piece("tn-fenetre-offre"), pid)).toBe("");
     const fin = Date.now() + 5 * 86_400_000;
-    saveShopOffers(pid, { promo: { pct: 15, endsAt: fin, nom: "L'offre de rentrée" }, fenetreOffre: { titre: "10 % sur ta première commande", texte: "Laisse ton e-mail, tu reçois ton code.", code: "BIENVENUE" } } as any);
+    saveShopOffers(pid, { promo: { pct: 15, endsAt: fin, nom: "L'offre de rentrée", prixStable30: true }, fenetreOffre: { titre: "10 % sur ta première commande", texte: "Laisse ton e-mail, tu reçois ton code.", code: "BIENVENUE" } } as any);
     const om = withTenueAchat(piece("tn-offre-moment"), pid);
     expect(om).toContain(`data-tn-offre-moment data-tn-fin="${fin}"`);
     expect(om).toContain("L'offre de rentrée");
@@ -691,7 +691,7 @@ describe("finitions de la fiche : note et avis, rappel vers l'achat, coloris en 
 describe("achat, suite, en boutique Shopify (Liquid contrôlé par le Studio ; pas une vraie boutique)", () => {
   const sec = (id: string, uid: string, construction?: string) => ({ uid, id, clientTexts: true, ...(construction ? { construction } : {}), html: tenueSection(id)!.html.replace(/photos\/[\w.-]+/g, "/api/files/a1") });
   const theme = (extras: any[] = []) => ({ version: 1, family: "classique", style: "classique", header: sec("tn-entete", "h"), footer: sec("tn-pied", "f"), search: null, rev: 0, at: 0, extras, pages: [{ key: "home", label: "Accueil", sections: [] }, { key: "product", label: "Fiche produit", sections: [sec("tn-achat", "buy", "vente-directe"), sec("tn-offre-moment", "om"), sec("tn-lots", "lots"), sec("tn-packs", "packs"), sec("tn-sous-bouton", "sb")] }] }) as any;
-  const offres = async (over: Record<string, unknown> = {}) => (await import("@/lib/syna-agent/product-features")).shopOffersSchema.parse({ quantity: { kind: "lots", tiers: [{ qty: 2, pct: 10 }] }, packs: [{ quantite: 1, nom: "Un collier" }, { quantite: 3, nom: "Le trio", remisePct: 15, cadeauHandle: "laisse-museau", populaire: true }], seuilStock: 5, stockDepart: 200, delaiLivraison: "2 à 4 jours ouvrés", promo: { pct: 25, endsAt: Date.now() + 2 * JOUR, nom: "Les jours Museau" }, fenetreOffre: { titre: "Dix pour cent", texte: "Sur ta première commande.", code: "MUSEAU10" }, ...over });
+  const offres = async (over: Record<string, unknown> = {}) => (await import("@/lib/syna-agent/product-features")).shopOffersSchema.parse({ quantity: { kind: "lots", tiers: [{ qty: 2, pct: 10 }] }, packs: [{ quantite: 1, nom: "Un collier" }, { quantite: 3, nom: "Le trio", remisePct: 15, cadeauHandle: "laisse-museau", populaire: true }], seuilStock: 5, stockDepart: 200, delaiLivraison: "2 à 4 jours ouvrés", promo: { pct: 25, endsAt: Date.now() + 2 * JOUR, nom: "Les jours Museau", prixStable30: true }, fenetreOffre: { titre: "Dix pour cent", texte: "Sur ta première commande.", code: "MUSEAU10" }, ...over });
   const input = (o: unknown) => ({ name: "Museau", business: "products", products: [{ handle: "collier-museau", title: "Collier Museau", categories: [] }, { handle: "laisse-museau", title: "Laisse Museau", categories: [] }], company: { shipping: "Chez toi en 2 à 4 jours", returns: "30 jours" }, assetExt: () => "jpg", linkMap: {}, dropMissing: true, base: null, offres: o }) as any;
 
   it("le bloc d'achat charge les deux scripts du Studio, pose la table des versions et garde la barre d'achat", async () => {

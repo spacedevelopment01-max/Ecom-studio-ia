@@ -60,10 +60,10 @@ describe("Carte : une saisie, la page du thème", () => {
     const plats = addCategory(r.pid, "Plats");
     const ph = await r.photo("#a85");
     const velouté = createItem(r.pid, { categoryId: entrees.id, name: "Velouté de potimarron", description: "Crème légère, graines torréfiées", price: 9, vegetarian: true, allergens: "lait, graines de courge" });
-    const tartare = createItem(r.pid, { categoryId: entrees.id, name: "Tartare de truite", price: 12.5 });
+    const tartare = createItem(r.pid, { categoryId: entrees.id, name: "Tartare de truite", price: 12.5, allergens: "poissons" });
     const daube = createItem(r.pid, { categoryId: plats.id, name: "Daube provençale", priceText: "selon arrivage", featured: true, photo: ph, allergens: "céleri" });
     const brouillon = createItem(r.pid, { categoryId: plats.id, name: "Plat en préparation", price: 20 });
-    const archive = createItem(r.pid, { categoryId: plats.id, name: "Ancien plat", price: 18 });
+    const archive = createItem(r.pid, { categoryId: plats.id, name: "Ancien plat", price: 18, allergens: "Aucun des 14" });
     for (const i of [velouté, tartare, daube, archive]) setItemStatus(r.pid, i.id, "published");
     setItemStatus(r.pid, archive.id, "archived");
     updateItem(r.pid, tartare.id, { available: false });
@@ -98,7 +98,7 @@ describe("Site hébergé et droits", () => {
     const r = await restaurant("heberge");
     fr(() => setRdvLive(r.pid, true));
     const c = addCategory(r.pid, "Plats");
-    const plat = createItem(r.pid, { categoryId: c.id, name: "Risotto aux cèpes", price: 19 });
+    const plat = createItem(r.pid, { categoryId: c.id, name: "Risotto aux cèpes", price: 19, allergens: "lait" });
     setItemStatus(r.pid, plat.id, "published");
     const v1 = await fr(() => publishSite(r.pid, r.uid));
     const host = studioAddress(r.pid)!.hostname;

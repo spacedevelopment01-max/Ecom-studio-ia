@@ -113,7 +113,7 @@ export function installCustomTheme(projectId: string, o: { dropMissing?: boolean
   const notes = out.problems.filter((x) => x.level === "à savoir").map((x) => x.text), blocking = out.problems.filter((x) => x.level === "bloquant").map((x) => x.text);
   // Dans sa boutique, le prix de comparaison s'affiche barré : sans la preuve des 30 jours, il doit le retirer ou la donner.
   const sansPreuve = prixBarresSansPreuve(projectId);
-  if (sansPreuve.length) notes.push(`Prix barré sans la preuve du prix le plus bas des 30 jours : ${sansPreuve.map((x) => `« ${x.titre} »`).join(", ")}. Dans ta boutique, ce prix s'affiche barré : donne-moi le prix le plus bas de tes 30 derniers jours, ou retire le prix de comparaison.`);
+  if (sansPreuve.length) blocking.push(`Prix barré sans la preuve du prix le plus bas des 30 jours : ${sansPreuve.map((x) => `« ${x.titre} »`).join(", ")}. Donne-moi le prix le plus bas de tes 30 derniers jours, ou retire le prix de comparaison.`);
   if (blocking.length) return { ok: false, blocking, notes };
   // Une fiche par produit : chaque produit du catalogue sait quel modèle de page est le sien.
   for (const x of listProducts(projectId)) { const suffix = out.productSuffixes[x.handle] ?? ""; if ((x.data.templateSuffix ?? "") !== suffix) updateProduct(projectId, x.id, { templateSuffix: suffix }); }

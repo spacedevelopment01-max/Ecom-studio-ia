@@ -340,6 +340,12 @@ export async function aiQcText(b: Base, p: Project, label: string, content: unkn
 }
 
 // Allégations à risque : interdites si elles ne figurent pas dans les faits confirmés (français et anglais).
+/**
+ * Mots verts trop larges : refusés même quand le client les a dits (22 décembre 2026, règle 18 ; code de la consommation,
+ * article L121-2, et code de l'environnement, article L541-9-1 pour « biodégradable » et « respectueux de l'environnement »).
+ */
+const VERT_VAGUE = /éco-?responsables?|écologiques?|respectueu(x|se)s? de (l['’]environnement|la planète|la nature)|bons? pour la planète|eco-?friendly|environmentally friendly|planet[- ]friendly|biodégradables?|biodegradable|neutres? en carbone|carbon[- ]neutral/i;
+
 type Risk = [RegExp, { fr: string; en: string }];
 const RISKY: Risk[] = [
   [/\b(bio|biologique)s?\b|\borganic\b/i, { fr: "mention biologique", en: "organic claim" }],
@@ -368,7 +374,8 @@ const RISKY: Risk[] = [
   [/(favorise|améliore|facilite|aide à|aide au|garantit|assure)s? (un |le |l'|son |leur |votre )?(meilleur )?(sommeil|endormissement|nuits?)|(apaise|calme|rassure|soulage)s? (votre |les |le |l'|son |leur |vos )?(enfants?|bébés?|tout-petits|angoisses?|peurs?|pleurs|coliques|stress|anxiété)|réduit (le stress|l'anxiété|les pleurs|les angoisses)|aide(nt)? (votre |vos |les |le |l'|son |leur )?(enfants? |bébés? |tout-petits? |petits? )?à (s'endormir|mieux dormir|dormir|se calmer|se rassurer|s'apaiser)|anti-?(stress|angoisse|anxiété|colique)|helps? (your )?(baby|child|kids?|toddler|little one)?\s?(to )?(sleep|fall asleep|calm down)|improves? sleep|better sleep|(soothes?|calms?) (your )?(baby|child|kids?|toddler|anxiety|fears?|crying)|reduces? (stress|anxiety|crying|colic)|anti-?anxiety/i, { fr: "allégation sommeil ou apaisement", en: "sleep or soothing claim" }],
   [/(favorise|stimule|développe|booste|améliore|accélère)s? (le |la |l'|son |sa |ses |leur )?(développement|éveil|motricité|apprentissage|langage|concentration|mémoire|intelligence|créativité|confiance)|(boosts?|supports?|enhances?|stimulates?|promotes?|improves?) (your (child|baby)'s |cognitive |early |brain |motor |language )?(development|learning|motor skills|language skills|brain|concentration|memory|intelligence)/i, { fr: "allégation de développement", en: "development claim" }],
   // Environnement, résistance, fabrication.
-  [/éco-?responsables?|écologiques?|respectueu(x|se)s? de (l'environnement|la planète)|eco-?friendly|environmentally friendly|planet[- ]friendly|\bsustainabl[ey]\b|biodégradables?|biodegradable|compostables?|recyclables?|zéro déchet|zero[- ]waste|neutre en carbone|carbon[- ]neutral/i, { fr: "allégation environnementale", en: "environmental claim" }],
+  [VERT_VAGUE, { fr: "promesse écologique vague, toujours refusée : écrire un fait précis, par exemple « 80 % de coton recyclé »", en: "vague green claim, always refused: write a precise fact, such as \"80% recycled cotton\"" }],
+  [/\bsustainabl[ey]\b|compostables?|recyclables?|zéro déchet|zero[- ]waste/i, { fr: "allégation environnementale", en: "environmental claim" }],
   [/étanches?|waterproof|water[- ]resistant|résistant à l'eau|incassables?|unbreakable|indestructibles?|résistant aux chocs|shock[- ]?proof|anti-?chocs?|anti-?chutes?|drop[- ]proof/i, { fr: "résistance ou étanchéité", en: "durability or waterproofing" }],
   [/fait(e|s|es)? (à la )?main|handmade|hand[- ]?crafted|hand[- ]made|artisanale?s?\b|artisanaux/i, { fr: "fabrication artisanale", en: "handmade claim" }],
   // Logistique et après-vente.
@@ -423,7 +430,7 @@ export function lintClaims(content: unknown, p: Project, extra: { facts?: (strin
       for (const [re, label] of p.business === "services" ? [...RISKY, ...RISKY_SERVICES] : RISKY) {
         const m = v.match(re);
         if (m && label.fr === "fabrication artisanale" && faitMain) continue;
-        if (m && !allowed.includes(m[0].toLowerCase().trim()) && !issues.some((x) => x.path === path && x.term.toLowerCase() === m[0].trim().toLowerCase())) issues.push({ path, term: m[0].trim(), label: L(label.fr, label.en) });
+        if (m && (re === VERT_VAGUE || !allowed.includes(m[0].toLowerCase().trim())) && !issues.some((x) => x.path === path && x.term.toLowerCase() === m[0].trim().toLowerCase())) issues.push({ path, term: m[0].trim(), label: L(label.fr, label.en) });
       }
       // Ce que le client ne veut pas montrer (27 novembre 2026) : jamais écrit, quels que soient les mots autour.
       for (const t of extra.interdits ?? []) {

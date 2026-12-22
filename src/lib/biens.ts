@@ -16,6 +16,7 @@ import { HttpError } from "./auth";
 import { all, id as newId, json, now, one, run, tx } from "./db";
 import { L } from "./i18n-server";
 import { slugify } from "./blog-html";
+import { descriptionAvecMentions, ligneHonoraires, mentionsManquantes, SANS_MENTIONS } from "./biens-mentions";
 import type { StoreBien, ThemeSpec } from "./theme/spec";
 
 export const BIEN_TRANSACTIONS = ["vente", "location"] as const;
@@ -70,6 +71,12 @@ export const bienDataSchema = z.object({
   map: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).nullable().default(null),
   featured: z.boolean().default(false),
   exceptional: z.boolean().default(false),
+  /** Mentions obligatoires d'une annonce : chiffres du client, phrases écrites par `biens-mentions.ts`. */
+  mentions: z.object({
+    honoraires: z.object({ charge: z.enum(["acquereur", "vendeur"]).nullable().default(null), prixHors: money.default(null) }).default(SANS_MENTIONS.honoraires),
+    energie: z.object({ min: money.default(null), max: money.default(null), annee: z.number().int().min(2000).max(2100).nullable().default(null), nonSoumis: z.boolean().default(false) }).default(SANS_MENTIONS.energie),
+    copropriete: z.object({ concerne: z.boolean().nullable().default(null), lots: z.number().int().min(1).max(100_000).nullable().default(null), charges: money.default(null), procedure: z.boolean().nullable().default(null), detail: short(200).default("") }).default(SANS_MENTIONS.copropriete),
+  }).default(SANS_MENTIONS),
   /** Bien et prix d'exemple (démonstration) : annoncé comme tel sur le site. */
   demo: z.boolean().default(false),
 });
@@ -116,7 +123,7 @@ export function missingForPublication(transaction: BienTransaction, d: BienData)
   if (!d.surface) miss.push(L("la surface", "the floor area"));
   if (transaction === "vente" && d.price == null) miss.push(L("le prix de vente", "the sale price"));
   if (transaction === "location" && d.rent == null) miss.push(L("le loyer hors charges", "the rent excluding charges"));
-  return miss;
+  return [...miss, ...mentionsManquantes(transaction, d)];
 }
 
 /** Prochaine référence libre : V-0001 (vente) ou L-0001 (location). */
@@ -192,11 +199,11 @@ export function storeBiens(projectId: string, opts: { preview?: string | null } 
   const biens = listBiens(projectId).filter((b) => VISIBLE_STATUSES.includes(b.status) || (opts.preview && b.id === opts.preview)).map((b): StoreBien => {
     const d = b.data;
     return {
-      ref: b.ref, handle: b.handle, transaction: b.transaction, status: b.status, type: d.type, title: d.title, headline: d.headline, summary: d.summary, description: d.description,
+      ref: b.ref, handle: b.handle, transaction: b.transaction, status: b.status, type: d.type, title: d.title, headline: d.headline, summary: d.summary, description: descriptionAvecMentions(b.transaction, d),
       city: d.city, postalCode: d.postalCode, sector: d.sector, address: d.addressVisibility === "exacte" ? d.address : "", price: d.price, rent: d.rent, charges: d.charges,
-      deposit: d.deposit, fees: d.fees, surface: d.surface, land: d.land, rooms: d.rooms, bedrooms: d.bedrooms, floor: d.floor, furnished: d.furnished, exteriors: d.exteriors,
+      deposit: d.deposit, fees: ligneHonoraires(b.transaction, d), surface: d.surface, land: d.land, rooms: d.rooms, bedrooms: d.bedrooms, floor: d.floor, furnished: d.furnished, exteriors: d.exteriors,
       pool: d.pool, features: d.features, availability: d.availability, dpe: d.dpe, ges: d.ges, propertyTax: d.propertyTax, photos: d.photos.map(file), plan: d.plan ? file(d.plan) : null,
-      neighborhood: { text: d.neighborhood.text, photos: d.neighborhood.photos.map(file), places: d.neighborhood.places }, map: d.map, featured: d.featured, exceptional: d.exceptional, demo: d.demo,
+      neighborhood: { text: d.neighborhood.text, photos: d.neighborhood.photos.map(file), places: d.neighborhood.places }, map: d.map, featured: d.featured, exceptional: d.exceptional, demo: d.demo, ...(d.mentions.energie.nonSoumis ? { sansDiagnostic: true } : {}),
     };
   });
   return { biens, files };
