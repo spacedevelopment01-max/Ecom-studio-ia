@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 
 /** Fichiers dont TOUS les textes `L(…)` / `t(…)` sont lus par le client (notifications, messages de tâche, écrans). */
 const FICHIERS = [
-  "src/lib/social-v2/scheduler.ts",
   "src/lib/social-v2/automations.ts",
   "src/lib/engine/cutouts.ts",
   "src/lib/engine/images.ts",
@@ -21,8 +20,6 @@ const FICHIERS = [
   "src/app/syna-fondations/vitrine.tsx",
   "src/components/studio/syna-thread.tsx",
   "src/components/studio/cost-confirm.tsx",
-  "src/components/studio/visual-choice.tsx",
-  "src/components/studio/social-create.tsx",
 ];
 
 /** Écrans du Studio qui vouvoient (consigne du 22 décembre 2026 : l'interface vouvoie, SINA seule tutoie). */
@@ -33,6 +30,9 @@ const ECRANS_QUI_VOUVOIENT = [
   "src/components/studio/recadrer.tsx",
   "src/components/studio/asset-viewer.tsx",
   "src/components/studio/ad-editor/ai-ad-creator.tsx",
+  "src/components/studio/visual-choice.tsx",
+  "src/lib/social-v2/scheduler.ts",
+  "src/components/studio/social-create.tsx",
 ];
 const TUTOIEMENT = /(?<![\p{L}-])(tu|toi|ton|ta|tes|t['’](?=\p{L}))(?![\p{L}-])/iu;
 
@@ -84,7 +84,7 @@ describe("textes du client alignés : tutoiement, aucun mot technique, aucun eur
       ["src/lib/ai/media-providers.ts", /conservé chez le fournisseur/],
       ["src/lib/social-v2/autopilot.ts", /recharge de 10 €|ajoutez une recharge|€10 top-up/],
       ["src/lib/social-v2/autopilot.ts", /relisez-les|sans votre accord/],
-      ["src/lib/engine/custom-theme.ts", /\bVotre thème|votre marque|Réessayez|Relancez|Créez d'abord|Choisissez d'abord/],
+      ["src/lib/engine/custom-theme.ts", /\bVotre thème|\b(ton|ta) (thème|marque)\b/],
       ["src/lib/engine/calendar.ts", /n'a pas pu être utilisée \(\$\{aiFailed/],
       ["src/components/billing-client.tsx", /moteur local|local engine/],
       ["src/components/studio/asset-viewer.tsx", /API officielle Canva|a\.meta\.provider \?/],

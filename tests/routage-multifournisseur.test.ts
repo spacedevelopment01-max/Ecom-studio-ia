@@ -241,7 +241,7 @@ describe("mêmes garde-fous budgétaires pour OpenAI et Gemini", async () => {
     const u = await client("creer");
     // Reste minuscule : l'accès est ouvert, mais la réservation du coût maximal est refusée.
     run("UPDATE wallets SET monthly_used = monthly_allowance - 50, topup_balance = 0 WHERE user_id = ?", u.id);
-    await expect(text(u.id)).rejects.toThrow(/budget restant.*minimum/);
+    await expect(text(u.id)).rejects.toThrow(/plus assez de budget IA.*Rien n'a été lancé/);
     expect(calls.send).toBe(0);
     expect(reservations(u.id)).toHaveLength(0);
   });
@@ -251,7 +251,7 @@ describe("mêmes garde-fous budgétaires pour OpenAI et Gemini", async () => {
     sendImpl = async () => {
       throw new ProviderHttpError(400, "requête invalide");
     };
-    await expect(text(u.id)).rejects.toThrow(/refusée par le fournisseur/);
+    await expect(text(u.id)).rejects.toThrow(/service d'IA a refusé la demande/);
     expect(reservations(u.id)[0].status).toBe("released");
     sendImpl = async () => {
       throw new Error("socket hang up");
@@ -269,7 +269,7 @@ describe("mêmes garde-fous budgétaires pour OpenAI et Gemini", async () => {
       sends++;
       throw new ProviderHttpError(502, "upstream request failed");
     };
-    await expect(text(u.id)).rejects.toThrow(/Résultat incertain chez openai \(HTTP 502 — upstream request failed\).*aucune relance automatique/);
+    await expect(text(u.id)).rejects.toThrow(/Résultat incertain chez openai \(HTTP 502 — upstream request failed\).*rien n'est relancé tout seul/);
     expect(sends).toBe(1);
     const r = reservations(u.id)[0];
     expect(r.status).toBe("uncertain");
@@ -288,7 +288,7 @@ describe("mêmes garde-fous budgétaires pour OpenAI et Gemini", async () => {
   it("modèle non confirmé ou sans tarif : appel bloqué avant tout envoi", async () => {
     const u = await client("creer");
     setJsonSetting("ai.textModels", {});
-    await expect(text(u.id)).rejects.toThrow(/non confirmé/);
+    await expect(text(u.id)).rejects.toThrow(/n'est pas confirmé|n'est pas connu/);
     setJsonSetting("ai.textModels", { "openai:gpt-5.6-terra": { confirmedAt: Date.now() } });
     setJsonSetting("ai.prices", { "openai:gpt-5.6-terra": { unit: "tokens", inputPerM: 0, outputPerM: 0 } });
     await expect(text(u.id)).rejects.toThrow(/Tarif inconnu/);

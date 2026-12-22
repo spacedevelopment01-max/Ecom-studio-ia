@@ -101,7 +101,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
     }
     const plan=planOfUserId(owner.user_id,owner.project_id);
     if(!plan||dispatchedPostsOn(owner.project_id,now(),postId,pre.timezone??'Europe/Paris')>=PLANS[plan].postsPerDay){
-      const msg=L("Vous avez atteint le nombre de publications par jour de votre forfait : elle est gardée, choisissez un autre jour.","You've reached your plan's daily number of posts: it's kept, choose another day.");
+      const msg=L("Le nombre de publications par jour du forfait est atteint : celle-ci est gardée, choisissez un autre jour.","You've reached your plan's daily number of posts: it's kept, choose another day.");
       run("UPDATE posts SET status='review',error=?,updated_at=? WHERE id=? AND status='scheduled'",msg,now(),postId);return {changes:0};
     }
     return run("UPDATE posts SET status = 'publishing', lock_token = ?, locked_at = ?, attempts = attempts + 1, updated_at = ? WHERE id = ? AND status = 'scheduled'",token,now(),now(),postId);
@@ -122,7 +122,7 @@ export async function publishOne(postId: string, publisher: Publisher, o: { time
     return { outcome: "failed", detail: msg };
   }
   if (platformSpec(post.network).level !== "ready_to_connect") {
-    const msg = L("Le Studio ne peut pas publier directement sur ce réseau : publiez-la vous-même, avec le fichier prêt à télécharger.", "This network has no direct publishing from the Studio: post it yourself, with the file ready to download.");
+    const msg = L("Le Studio ne peut pas publier directement sur ce réseau : elle se publie à la main, avec le fichier prêt à télécharger.", "This network has no direct publishing from the Studio: post it yourself, with the file ready to download.");
     finish("approved", { error: msg });
     closeAttempt(aid, "skipped", msg);
     return { outcome: "skipped", detail: msg };

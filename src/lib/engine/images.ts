@@ -413,7 +413,7 @@ async function photoImageSet(ctx: JobContext, project: Project, opts: ImageSetOp
       let layout: string | undefined;
       let variant: AdVariant | undefined;
       for (const f of c.formats) {
-        ctx.progress(0.4 + (ids.length / Math.max(1, total)) * 0.55, L("Visuels mis en page sur vos photos", "Visuals laid out on your photos"));
+        ctx.progress(0.4 + (ids.length / Math.max(1, total)) * 0.55, L("Visuels mis en page sur les photos du projet", "Visuals laid out on your photos"));
         const r = await composePoster(project, { aspect: f.aspect, headline: c.headline, subline: c.subline, eyebrow: c.eyebrow, cta: c.cta, background, product: null, features: c.features, layout, variant, seed: `images:${c.key}` });
         layout ??= r.layout;
         variant ??= r.doc.meta.recipe?.variant as AdVariant | undefined;
@@ -540,7 +540,7 @@ export async function generateSingleImage(ctx: JobContext, projectId: string, re
       if (r && "b64" in r && r.b64) {
         data = await sharp(Buffer.from(r.b64, "base64")).jpeg({ quality: 92 }).toBuffer();
         const st = r.stock;
-        const recipe = st ? L(`${st.credit} — décor ; votre vrai produit posé par le Studio (aucune image créée)`, `${st.credit} — set; your real product composited by the studio (no generated image)`) : L("Photo publicitaire générée à partir de la photo du produit", "Ad photograph generated from the product photo");
+        const recipe = st ? L(`${st.credit} — décor ; le vrai produit posé par le Studio (aucune image créée)`, `${st.credit} — set; your real product composited by the studio (no generated image)`) : L("Photo publicitaire générée à partir de la photo du produit", "Ad photograph generated from the product photo");
         const a = await saveAsset({ projectId, userId: project.userId, data, name: `${base}-${req.kind === "banner" ? C("banniere", "banner") : "scene"}-${C("ia", "ai")}-${Date.now().toString(36)}.jpg`, mime: "image/jpeg", role: req.kind, folderKey: req.kind === "banner" ? "images.banners" : "images.scenes", origin: "generated", sourceAssetId: cut.id, meta: { recipe, provider: r.providerLabel ?? "IA", ...(st ? { stock: { source: st.source, id: st.id, page: st.page, author: st.author, license: st.license } } : {}), qc: r.qc, gate: r.gate, format: fmt.label }, status: "review" });
         return { assetId: a.id };
       }
@@ -561,6 +561,6 @@ export async function generateSingleImage(ctx: JobContext, projectId: string, re
   }
   const a = await saveAsset({ projectId, userId: project.userId, data, name: `${base}-${role}-${fmt.label.replace(":", "x")}-${Date.now().toString(36)}.jpg`, mime: "image/jpeg", role, folderKey: folder, origin: "generated", sourceAssetId: cut.id, meta: { ...meta, format: fmt.label }, status: "review" });
   // Image IA demandée mais non utilisée : dit honnêtement au client (note du travail), jamais passé sous silence.
-  if (typeof meta.aiFallback === "string") notify(project.userId, projectId, L("Scène faite à partir d'une de vos photos", "Scene made from your photo"), meta.aiFallback, "warning");
+  if (typeof meta.aiFallback === "string") notify(project.userId, projectId, L("Scène faite à partir d'une photo du projet", "Scene made from your photo"), meta.aiFallback, "warning");
   return { assetId: a.id, ...(typeof meta.aiFallback === "string" ? { note: meta.aiFallback } : {}) };
 }

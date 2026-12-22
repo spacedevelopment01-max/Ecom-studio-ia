@@ -96,8 +96,8 @@ describe("l'onglet Marque avec la planche en vrai", () => {
   it("avec la planche en vrai : une seule section des couleurs et une seule des polices, celles du haut ; le rôle sous chaque pastille ; le nom de la police écrit dans sa police", () => {
     etatDeLEcran.sheet = runWithLang({ ui: "fr", content: "fr" }, () => feuille(true));
     const html = rendu(h(TabMarque));
-    expect(html.match(/Tes couleurs/g)).toHaveLength(1);
-    expect(html.match(/Tes polices/g)).toHaveLength(1);
+    expect(html.match(/Vos couleurs/g)).toHaveLength(1);
+    expect(html.match(/Vos polices/g)).toHaveLength(1);
     expect(html).not.toContain("data-brand-colors");
     expect(html).not.toContain("data-brand-fonts");
     const roles = [...html.matchAll(/data-couleur-role="[^"]*">([^<]*)</g)].map((m) => m[1]);
@@ -143,9 +143,9 @@ describe("l'onglet Marque avec la planche en vrai", () => {
   it("avec la planche en vrai, une seule section des logos : le symbole, le favicon 32, l'icône 512 et l'avatar y sont, chacun à télécharger seul ; la charte à côté de « Tout télécharger »", () => {
     etatDeLEcran.sheet = runWithLang({ ui: "fr", content: "fr" }, () => feuille(true));
     const html = rendu(h(TabMarque));
-    expect(html).not.toContain("Ta charte et tes fichiers");
+    expect(html).not.toContain("Votre charte et vos fichiers");
     expect(html).not.toContain("data-brand-kit");
-    expect(html.match(/Tes logos/g)).toHaveLength(1);
+    expect(html.match(/Vos logos/g)).toHaveLength(1);
     const logos = html.slice(html.indexOf("data-brand-envrai-logos"), html.indexOf("data-brand-envrai-couleurs"));
     for (const [label, id] of [["Symbole seul", "sym"], ["Favicon 32 px", "f32"], ["Icône 512 px", "f512"], ["Avatar des réseaux", "av"]]) {
       expect(logos.match(new RegExp(label, "g"))).toHaveLength(3); // le texte de l'image, la légende et le libellé du téléchargement
@@ -155,7 +155,7 @@ describe("l'onglet Marque avec la planche en vrai", () => {
     // Le bouton de la charte est dans l'en-tête de la planche, à côté de « Tout télécharger », une seule fois.
     const tete = html.slice(html.indexOf("data-brand-zip"), html.indexOf("data-brand-envrai-planche"));
     expect(tete).toContain("data-brand-book");
-    expect(tete).toContain("Ta charte (PDF, 11 pages)");
+    expect(tete).toContain("Votre charte (PDF, 11 pages)");
     expect(html.match(/data-brand-book/g)).toHaveLength(1);
     // Jamais un fichier en double : un symbole déjà parmi les versions n'est pas ajouté une seconde fois.
     const v = runWithLang({ ui: "fr", content: "fr" }, () => avecLesFichiersDuLogo(vueEnVrai(etat(), "p1", URL), { symbole: "l2", favicons: null }, URL))!;
@@ -176,10 +176,10 @@ describe("l'onglet Marque avec la planche en vrai", () => {
     expect(zip.join(" ")).not.toMatch(/compact|empile/);
   });
 
-  it("sans planche en vrai, « Ta charte et tes fichiers » reste comme avant, avec son bouton", () => {
+  it("sans planche en vrai, « Votre charte et vos fichiers » reste comme avant, avec son bouton", () => {
     etatDeLEcran.sheet = runWithLang({ ui: "fr", content: "fr" }, () => feuille(false));
     const html = rendu(h(TabMarque));
-    expect(html).toContain("Ta charte et tes fichiers");
+    expect(html).toContain("Votre charte et vos fichiers");
     expect(html).toContain("data-brand-kit");
     expect(html.match(/data-brand-book/g)).toHaveLength(1);
   });

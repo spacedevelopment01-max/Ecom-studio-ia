@@ -24,7 +24,7 @@ describe("Onglet Catalogue — libellé du stock fidèle à la synchronisation",
   it("Shopify : ajustement relatif réel, et le texte le dit", () => {
     const shopify = shopifyConnector({ shop: "exemple.myshopify.com", token: "jeton-factice" }, noFetch);
     expect(typeof shopify.adjustStock).toBe("function");
-    expect(ui).toMatch(/Shopify : le studio envoie un ajustement/);
+    expect(ui).toMatch(/Shopify : le Studio envoie la différence/);
   });
 
   it("WooCommerce et PrestaShop : quantité absolue seulement, et la limite est annoncée", () => {
