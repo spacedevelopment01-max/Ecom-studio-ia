@@ -21,6 +21,7 @@
  * La création des visuels (posts.create) passe ensuite par le moteur de publications du Studio (modèle d'images et
  * relecture en image) ; le concept de chaque image est celui du plan (22 novembre 2026), pas réécrit par un rédacteur.
  */
+import { all } from "../db";
 import { z } from "zod";
 import { L } from "../i18n-server";
 import { UserFacingError, type JobContext } from "../jobs";
@@ -386,6 +387,8 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
 /** L'identifiant des publications d'un client qui n'a pas voulu d'angle marketing (méthode retenue, 28 novembre 2026). */
 export const SANS_ANGLE_ID = "marque";
 /** Les publications du plan (numérotées dès 1) dont l'image a déjà été demandée. */
+/** Son plan est fait en entier (chaque publication créée) : en demander un autre, c'est demander la suite, pas le refuser. */
+export const planTermine = (j: Pick<Journey, "posts">): boolean => !!j.posts?.groups.length && groupesCrees(j.posts).length >= j.posts.groups.length;
 export function groupesCrees(p: Pick<SinaPosts, "groups" | "created"> | undefined): number[] {
   const c = p?.created;
   if (!p || !c) return [];
@@ -399,7 +402,7 @@ export function chosenAngles(j: Journey): { id: string; title: string; emotion: 
   return ids.map((id, i) => { const a = j.angles?.list.find((x) => x.id === id); return a ? { id, title: a.title, emotion: a.emotion, message: a.strategie ? accrocheSansOrdre(a.strategie) : a.message, audience: a.audience, story: a.story, main: i === 0 } : null; }).filter((x): x is NonNullable<typeof x> => !!x);
 }
 
-export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; orientation?: string | null; previous?: PostGroup[]; models?: string | null; sansPhoto?: string[]; /** Le jour, et les dates qui arrivent : un plan se lit dans les jours qui viennent. */ moment?: string | null }): string {
+export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; orientation?: string | null; previous?: PostGroup[]; /** Une nouvelle série, plus tard : les titres de ce qu'il a déjà. */ deja?: string[]; models?: string | null; sansPhoto?: string[]; /** Le jour, et les dates qui arrivent : un plan se lit dans les jours qui viennent. */ moment?: string | null }): string {
   return [brief, "",
     o.moment ?? "",
     o.models ?? "",
@@ -407,7 +410,8 @@ export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenA
     products.length ? `PRODUITS DU CLIENT (nom exact pour « product », obligatoire dès que la photo en montre un) : ${products.map((n) => `« ${n} »${o.sansPhoto?.includes(n) ? " (sans photo pour l'instant : jamais dessiné, « Ta photo ici » tient sa place)" : ""}`).join(" ; ")}` : "AUCUN PRODUIT DU CLIENT CONNU : aucune photo ne montre un produit du client ; product = null partout.",
     o.look ? `DIRECTION ARTISTIQUE DE SA PLANCHE DE MARQUE (les photos en sont la suite) : ${o.look}` : "",
     o.people ? "PERSONNES : autorisées, inventées, jamais une personne réelle." : "PERSONNES : aucune dans les photos (le client ne l'a pas autorisé).",
-    o.previous?.length ? "" : "PREMIER PLAN DE SON COMPTE : le groupe 1 l'ouvre. Quelqu'un qui le voit seul sait en clair ce que ce client vend, et où s'il a une ville ou une adresse.",
+    o.previous?.length || o.deja?.length ? "" : "PREMIER PLAN DE SON COMPTE : le groupe 1 l'ouvre. Quelqu'un qui le voit seul sait en clair ce que ce client vend, et où s'il a une ville ou une adresse.",
+    o.deja?.length ? `SES PUBLICATIONS DÉJÀ FAITES (il en veut la suite : d'autres sujets, d'autres titres, d'autres images ; rien de déjà dit ne revient) :\n${o.deja.map((x) => `- ${x}`).join("\n")}` : "",
     o.previous?.length ? `PLAN PRÉCÉDENT (le client n'en veut plus : ne reprends ni ses sujets ni ses titres) :\n${o.previous.map((g) => `- ${g.title}`).join("\n")}` : "",
     o.guidance ? `DEMANDE DU CLIENT (ses mots, prioritaire) : « ${o.guidance} »` : "",
     o.orientation ? `CE QUE SA DIRECTRICE DE CRÉATION ATTEND DE CE PLAN (elle connaît le client et vos échanges) : ${o.orientation}` : "",
@@ -513,7 +517,9 @@ export async function runPostsPlanJob(ctx: JobContext) {
     ctx.progress(0.1, L("J'écris le plan de tes publications", "Writing your posts plan"));
     const dates = await (async () => { try { return (await import("./cerveau/moment")).datesQuiArrivent(Date.now(), { france: paysDuProjet(j) === "FR" }); } catch { return []; } })();
     const moment = `NOUS SOMMES LE ${new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" })} ; ces publications paraîtront dans les jours qui viennent.${dates.length ? ` Dates qui arrivent : ${dates.join(" ; ")}. N'en sers une que si elle compte vraiment pour ce métier, et jamais une date déjà passée au moment de paraître.` : ""}`;
-    base = postsPlanPrompt(brief, angles, products, { moment, look: boardLook(j), people, guidance: a.guidance, orientation: a.orientation, previous: j.posts?.groups, models: models.forPlanner, sansPhoto });
+    // Toutes créées : ce n'est pas un plan refusé, c'est la série d'après. Elle connaît tout ce qu'il a déjà, sur trois mois.
+    const suite = planTermine(j), deja = suite ? all<{ title: string }>("SELECT DISTINCT title FROM posts WHERE project_id=? AND engine='v2' AND status!='cancelled' AND title!='' AND created_at>=? ORDER BY created_at DESC LIMIT 30", p.id, Date.now() - 90 * 86_400_000).map((x) => x.title) : [];
+    base = postsPlanPrompt(brief, angles, products, { moment, look: boardLook(j), people, guidance: a.guidance, orientation: a.orientation, ...(suite ? { deja: [...new Set([...deja, ...j.posts!.groups.map((g) => g.title)])] } : { previous: j.posts?.groups }), models: models.forPlanner, sansPhoto });
     groups = (await ask("plan", planSystem, base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", out: 7000, reserve: lectureMax })).groups;
   }
 

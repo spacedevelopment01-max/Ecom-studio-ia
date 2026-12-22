@@ -30,8 +30,8 @@ describe("les articles du client sur son site", () => {
     expect([...r.pages.keys()]).toEqual(expect.arrayContaining(["/blogs/journal", "/blogs/journal/article-pret"]));
   });
   it("une boutique aussi montre un article écrit soi-même sur l'aperçu de son site, sans annoncer une mise en ligne", async () => {
-    const fs = await import("node:fs"), route = fs.readFileSync("src/app/api/projects/[id]/blog/[aid]/site/route.ts", "utf8"), ecran = fs.readFileSync("src/components/studio/tab-blog.tsx", "utf8");
-    expect(route).toContain("const live = boutique ? null : livePublication(p.id)");
+    const fs = await import("node:fs"), route = fs.readFileSync("src/lib/engine/article-en-ligne.ts", "utf8"), ecran = fs.readFileSync("src/components/studio/tab-blog.tsx", "utf8");
+    expect(route).toContain("const live = boutique ? null : livePublication(projectId)");
     expect(route).toContain("if (boutique && a.published_url)");
     expect(ecran).toContain("Montrer sur l'aperçu de mon site");
     expect(ecran).toContain("Pour vos visiteurs, l'article part avec Shopify");

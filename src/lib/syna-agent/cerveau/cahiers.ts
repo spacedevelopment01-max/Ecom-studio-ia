@@ -163,7 +163,7 @@ const COMMUNICATION: Cahier = {
   titre: "La communication",
   role: "publications, profils, calendrier, articles de blog",
   outils: ["posts.profiles", "posts.plan", "posts.corriger", "posts.create", "posts.validate", "posts.list", "posts.edit", "catalogue.photos", "calendar.plan", "calendar.read", "calendar.mark_done"],
-  aussi: ["publications.gerer", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
+  aussi: ["publications.gerer", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "blog.enligne", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
   texte: `Ce qu'il attend : des publications qu'il a envie de poster tout de suite, du niveau d'une très bonne agence.
 
 Une publication réussie se comprend seule, par quelqu'un qui ne connaît ni la marque ni le métier. Elle fait ressentir quelque chose (une scène, un moment, une sensation), elle dit une seule chose, elle porte le logo, et son image est vraie et belle. La première dit clairement ce qu'il vend. Elles sont très différentes les unes des autres. Pas de devinette, pas d'ordre donné au lecteur, pas de promesse ni de chiffre absents de sa fiche.
@@ -180,7 +180,8 @@ S'il demande ses publications avant son site, c'est possible dès que sa marque 
 Tout ce qui se passe ensuite se dit en une phrase et se fait avec publications.gerer, gratuitement : « je l'ai postée », « mets la même sur Facebook », « enlève celle-là », ou une publication avec sa photo et ses mots à lui, repris tels quels.
 
 Pour une story, un carré, un décor, un fond, une petite vidéo : l'atelier (atelier.etat d'abord, il est gratuit et donne les prix).
-Les articles : blog.topics te donne la matière ; propose trois ou quatre sujets utiles à son client idéal, il choisit, puis blog.write un par un. Ils restent en brouillon, c'est lui qui publie.`,
+Les articles : blog.topics te donne la matière ; propose trois ou quatre sujets utiles à son client idéal, il choisit, puis blog.write un par un. Un article qui lui plaît se met sur son site avec blog.enligne.
+Plus tard, une nouvelle série (la semaine, le mois, une fête) : posts.plan avec redo, sa demande ; rien de déjà dit ne revient.`,
 };
 
 const PUBLICITE: Cahier = {

@@ -150,14 +150,15 @@ const blogWriteTool: AgentTool<BlogArgs> = {
   run: (ctx, a) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 12)) return closed("des articles");
-    const asked = j.blog?.jobs.length ?? 0;
-    if (asked >= BLOG_ARTICLES) return { ok: false, summary: L(`Les ${BLOG_ARTICLES} articles de cette étape ont déjà été demandés : les suivants s'écrivent dans l'onglet Blog.`, "Both articles were already requested.") };
+    // Deux articles pendant l'étape ; une fois l'étape finie, autant qu'il veut, dans la limite de son forfait : SINA reste là.
+    const asked = j.blog?.jobs.length ?? 0, faite = ["done", "skipped"].includes(j.steps[12]?.status ?? "todo");
+    if (!faite && asked >= BLOG_ARTICLES) return { ok: false, summary: L(`Les ${BLOG_ARTICLES} articles de cette étape ont déjà été demandés.`, "Both articles were already requested."), hint: "Fais-les lui relire et valider (blog.validate) ; ensuite, les suivants s'écrivent de la même façon, dans la limite de son forfait." };
     if (j.blog?.topics.some((t) => t.trim().toLowerCase() === a.topic.trim().toLowerCase())) return { ok: false, summary: L("Cet article a déjà été demandé.", "This article was already requested.") };
     try { assertBlogWrite(ctx.user.id, p.id); } catch (e) { return { ok: false, summary: (e as Error).message }; }
     if (pendingJob(p.id, "blog.write")) return { ok: true, summary: L("Un article est déjà en cours d'écriture ; je reprends dès qu'il est prêt.", "An article is being written.") };
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "blog.write", label: L("Article de blog (SINA)", "Blog article (SINA)"), payload: { topic: a.topic, brief: a.brief, keyword: a.keyword, intent: a.intent, costCapMicro: capMicro(estimateMicro("blog")) }, idempotencyKey: `syna:${ctx.runId}:blog:${asked}` });
-    updateJourney(ctx.conversationId, (x) => { x.blog = { at: x.blog?.at ?? Date.now(), jobs: [...(x.blog?.jobs ?? []), job.id], topics: [...(x.blog?.topics ?? []), a.topic] }; setStep(x, 12, "doing"); });
-    return { ok: true, jobs: [job.id], summary: L(`Article ${asked + 1} sur ${BLOG_ARTICLES} en cours d'écriture : « ${a.topic} » (quelques minutes).`, "Writing the article."), hint: "À la fin de la tâche : dis où le lire (onglet Blog, en brouillon) et ce que la relecture a laissé à vérifier ; ne dis jamais qu'il est publié." };
+    updateJourney(ctx.conversationId, (x) => { x.blog = { at: x.blog?.at ?? Date.now(), jobs: [...(x.blog?.jobs ?? []), job.id], topics: [...(x.blog?.topics ?? []), a.topic] }; if (!faite) setStep(x, 12, "doing"); });
+    return { ok: true, jobs: [job.id], summary: faite ? L(`Article en cours d'écriture : « ${a.topic} » (quelques minutes).`, "Writing the article.") : L(`Article ${asked + 1} sur ${BLOG_ARTICLES} en cours d'écriture : « ${a.topic} » (quelques minutes).`, "Writing the article."), hint: "À la fin de la tâche : dis où le lire (onglet Blog, en brouillon) et ce que la relecture a laissé à vérifier ; ne dis jamais qu'il est publié." };
   },
 };
 

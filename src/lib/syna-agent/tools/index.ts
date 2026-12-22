@@ -39,7 +39,8 @@ import { gestionTools } from "./gestion";
 import { atelierTools } from "./atelier";
 import { soiMemeTools } from "./soi-meme";
 import { miseEnLigneTools } from "./mise-en-ligne";
+import { blogEnLigneTools } from "./blog-en-ligne";
 import { logoTools, nomTool } from "./logo";
 import { gestesDuCerveau } from "../cerveau/gestes";
 
-export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...partoutTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...quotidienTools, ...gestionTools, ...soiMemeTools, ...miseEnLigneTools, ...atelierTools, rouvrirTool, preuvePrixTool, ...gestesDuCerveau];
+export const TOOL_LIST: AgentTool[] = [searchTool, briefTool, visualTool, editImage, ...impactTools, ...partoutTools, ...revisionTools, ...studioReads, ...studioActions, renderTool, ...startTools, ...identityTools, nomTool, ...logoTools, ...brandKitTools, ...angleTools, ...activityTools, ...themeTools, ...projectTools, ...siteTools, ...catalogueTools, ...commerceTools, ...mediaTools, ...calendarTools, ...mockupCodeTools, ...offersTools, ...familyTools, ...customThemeTools, siteCreateTool, ...galleryTools, ...openTools, ...postsTools, ...lateStepTools, ...dessinTools, ...suiviTools, ...quotidienTools, ...gestionTools, ...soiMemeTools, ...miseEnLigneTools, ...blogEnLigneTools, ...atelierTools, rouvrirTool, preuvePrixTool, ...gestesDuCerveau];

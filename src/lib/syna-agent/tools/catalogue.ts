@@ -104,11 +104,18 @@ const stockTool: AgentTool<{ variantId: string; stock: number | null }> = {
   },
 };
 
-const archiveTool: AgentTool<{ productId: string }> = {
+const archiveTool: AgentTool<{ productId: string; remettre?: boolean }> = {
   name: "catalogue.archive", module: "catalogue", kind: "write", needsProject: true, sensitive: true,
-  description: "Masque le produit de la boutique. Réversible après accord.",
-  args: z.object({ productId: z.string().max(40) }).strict(),
-  run: (ctx, a) => { const p = project(ctx), before = getProduct(p.id, a.productId), r = archiveProduct(p.id, a.productId); saveProductPoint(ctx, "catalogue.archive", before, r); return { ok: r.status === "archived", summary: L(`« ${r.data.title} » archivé.`, `"${r.data.title}" archived.`), changes: [{ module: "catalogue", object: r.data.title, summary: "archivé", verified: r.status === "archived" }] }; },
+  description: "Masque le produit de la boutique ; remettre:true le ressort des archives, en brouillon. Réversible après accord.",
+  args: z.object({ productId: z.string().max(40), remettre: z.boolean().optional() }).strict(),
+  preview: (ctx, a) => { const t = getProduct(project(ctx).id, a.productId).data.title; return a.remettre ? L(`Ressortir « ${t} » des archives. Il revient en brouillon : tu le remets en vente quand tu veux.`, `Bring “${t}” back from the archives. It returns as a draft: put it back on sale whenever you like.`) : L(`Retirer « ${t} » de ta boutique. Il reste gardé dans les archives.`, `Remove “${t}” from your store. It stays in the archives.`); },
+  run: (ctx, a) => {
+    const p = project(ctx), before = getProduct(p.id, a.productId);
+    if (a.remettre && before.status !== "archived") return { ok: true, summary: L(`« ${before.data.title} » n'est pas dans les archives : rien à faire.`, `“${before.data.title}” isn't archived: nothing to do.`) };
+    const r = a.remettre ? updateProduct(p.id, a.productId, { status: "draft" }) : archiveProduct(p.id, a.productId), bon = r.status === (a.remettre ? "draft" : "archived");
+    saveProductPoint(ctx, "catalogue.archive", before, r);
+    return { ok: bon, summary: a.remettre ? L(`« ${r.data.title} » est ressorti des archives, en brouillon.`, `“${r.data.title}” is back from the archives, as a draft.`) : L(`« ${r.data.title} » archivé.`, `"${r.data.title}" archived.`), changes: [{ module: "catalogue", object: r.data.title, summary: a.remettre ? L("sorti des archives", "unarchived") : L("archivé", "archived"), verified: bon }], ...(a.remettre ? { hint: "Propose-lui de le remettre en vente (catalogue.update, status active) après avoir revu son prix, son stock et ses photos." } : {}) };
+  },
 };
 
 /**

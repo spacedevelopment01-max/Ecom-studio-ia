@@ -24,7 +24,7 @@ import type { AngleId } from "../../marketing-strategy";
 import type { AgentTool } from "../types";
 import { acquis, journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
 import { RefusInterne } from "../custom-theme/site-job";
-import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, groupesCrees, planIssues, chosenAngles, SANS_ANGLE_ID, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
+import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, groupesCrees, planIssues, chosenAngles, SANS_ANGLE_ID, planTermine, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
 import { project } from "./common";
 import { peopleAllowed } from "../../people-policy";
 import { bornerMotsDiese, estUnOrdre } from "../../social-v2/fin-de-legende";
@@ -60,7 +60,7 @@ const planTool: AgentTool<{ redo?: string; orientation?: string }> = {
       updateJourney(ctx.conversationId, (x) => setStep(x, 9, "doing"));
       return { ok: true, jobs: [job.id], summary: L("Relecture du plan des publications en cours (quelques minutes).", "Reviewing the posts plan.") };
     }
-    if (j.posts && !a.redo) return { ok: true, summary: L(`Le plan est déjà prêt et affiché dans le fil : ${j.posts.groups.map((g) => `« ${g.title} »`).join(" ; ")}.`, "The plan is ready."), hint: "Un autre plan ne se refait que si le client le demande (redo = ses mots, payant, annoncé avant)." };
+    if (j.posts && !a.redo && !planTermine(j)) return { ok: true, summary: L(`Le plan est déjà prêt et affiché dans le fil : ${j.posts.groups.map((g) => `« ${g.title} »`).join(" ; ")}.`, "The plan is ready."), hint: "Un autre plan ne se refait que si le client le demande (redo = ses mots, payant, annoncé avant)." };
     if (pendingJob(p.id, POSTS_PLAN_JOB)) return { ok: true, summary: L("Le plan est déjà en cours d'écriture ; je reprends dès qu'il est prêt.", "The plan is being written.") };
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: POSTS_PLAN_JOB, label: L("Plan des publications (SINA)", "Posts plan (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: postsPlanMaxMicro(), guidance: a.redo?.trim() || null, ...(a.orientation?.trim() ? { orientation: a.orientation.trim() } : {}) }, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:posts-plan:${j.posts?.round ?? 0}` });
     updateJourney(ctx.conversationId, (x) => setStep(x, 9, "doing"));
