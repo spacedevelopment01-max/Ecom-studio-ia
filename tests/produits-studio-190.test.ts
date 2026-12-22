@@ -98,6 +98,9 @@ describe("produits du Studio (mission #190)", () => {
     expect(() => createProduct(pid, { title: "Doublon", variants: [{ options: [], sku: "SOU-SAB" }] })).toThrow(/existe déjà/);
     expect(() => createProduct(pid, { title: "Photo étrangère", images: [{ assetId: foreign, alt: "" }] })).toThrow(/médias de ce projet/);
     const p = createProduct(pid, { title: "Sangle", price: 1500, images: [{ assetId: photo, alt: "Sangle" }] });
+    // « Toute la boutique » montre aussi ce produit ajouté après la composition.
+    const cur = currentTheme(pid)!.spec, tout = { ...cur, store: { ...cur.store, collections: [{ handle: "all", title: "Tout", description: "", products: ["produit-parti"] }] } } as typeof cur;
+    expect(withStudioProducts(tout, pid).store.collections!.find((c) => c.handle === "all")!.products).toEqual(listProducts(pid).filter((x) => x.status === "active").map((x) => x.handle));
     updateProduct(pid, p.id, { title: "Sangle (1)", version: p.version });
     expect(() => updateProduct(pid, p.id, { title: "Sangle (2)", version: p.version })).toThrow(/modifié entre-temps/);
     // Échange de références entre deux variantes du même produit : accepté.

@@ -3,6 +3,7 @@ import { planAllowsSection } from "@/lib/plan-entitlements";
 import { planOfProject } from "@/lib/plan-gates";
 import { PLANS } from "@/lib/plans";
 import { storeProducts } from "@/lib/theme/spec";
+import { withStudioProducts } from "@/lib/products/catalog";
 import { themeRecommendation } from "@/lib/theme/theme-recommendation";
 import { incompatibleSections } from "@/lib/theme/section-fit";
 import { sectionIncompatibility } from "@/lib/theme/section-compat";
@@ -59,7 +60,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
     entitlements,
     adaptation:cur.spec.meta?.adaptation??null,
     quality: json<{ gate?: unknown }>(cur.version.qc, {})?.gate ?? null,
-    current: { versionId: cur.version.id, number: cur.version.number, direction: cur.spec.direction, name: cur.spec.name, language: cur.spec.language ?? "fr", summary: cur.version.summary, fingerprint: themeFingerprint(cur.spec), structure, pages: cur.spec.store.pages, products: storeProducts(cur.spec).map((x) => ({ handle: x.handle, title: x.title, template_suffix: x.template_suffix && cur.spec.templates[`product.${x.template_suffix}`] ? x.template_suffix : null })), product: { handle: cur.spec.store.product.handle, title: cur.spec.store.product.title, price: cur.spec.store.product.price }, motion: cur.spec.imported ? undefined : { enabled: cur.spec.settings.motion_enabled !== false, intensity: String(cur.spec.settings.motion_intensity ?? "normal"), parallax: cur.spec.settings.motion_parallax !== false }, imported: cur.spec.imported ? { name: cur.spec.imported.name, report: cur.spec.imported.report } : undefined },
+    current: { versionId: cur.version.id, number: cur.version.number, direction: cur.spec.direction, name: cur.spec.name, language: cur.spec.language ?? "fr", summary: cur.version.summary, fingerprint: themeFingerprint(cur.spec), structure, pages: cur.spec.store.pages, products: storeProducts(withStudioProducts(cur.spec, p.id)).map((x) => ({ handle: x.handle, title: x.title, template_suffix: x.template_suffix && cur.spec.templates[`product.${x.template_suffix}`] ? x.template_suffix : null })), product: { handle: cur.spec.store.product.handle, title: cur.spec.store.product.title, price: cur.spec.store.product.price }, motion: cur.spec.imported ? undefined : { enabled: cur.spec.settings.motion_enabled !== false, intensity: String(cur.spec.settings.motion_intensity ?? "normal"), parallax: cur.spec.settings.motion_parallax !== false }, imported: cur.spec.imported ? { name: cur.spec.imported.name, report: cur.spec.imported.report } : undefined },
     versions: listThemeVersions(p.id),
     // Theme Engine V2 : langage visuel, plan des pages (complètes ou à compléter), informations manquantes.
     v2: cur.spec.meta?.engine === "v2" ? { language: cur.spec.meta.v2?.language, site: cur.spec.meta.v2?.site, plan: cur.spec.meta.v2?.plan ?? [], todo: cur.spec.meta.v2?.todo ?? [], languages: LANGUAGES.map((l) => ({ id: l.id, label: ui === "en" ? LANGUAGE_LABEL_EN[l.id] : l.label })) } : null,
