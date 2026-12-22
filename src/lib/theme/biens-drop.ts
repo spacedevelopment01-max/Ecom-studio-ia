@@ -71,6 +71,7 @@ export function bienDrop(b: StoreBien, base: string) {
     disponibilite: v(b.availability),
     dpe: v(b.dpe),
     ges: v(b.ges),
+    sans_diagnostic: v(b.sansDiagnostic ?? false),
     taxe_fonciere: v(b.propertyTax),
     photos: v(b.photos),
     photos_count: v(b.photos.length),

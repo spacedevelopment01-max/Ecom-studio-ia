@@ -88,6 +88,20 @@ describe("Tout est relié", async () => {
     expect(r("Fil", "Fil d'Or", "Chez Fil, tout est cousu main.")).toBe("Chez Fil d'Or, tout est cousu main.");
   });
 
+  it("les annonces d'une campagne suivent aussi ; une campagne rangée ne bouge pas", async () => {
+    const { saveManualCampaign } = await import("@/lib/campaigns/manual");
+    const s = await setup(), bougie = createProduct(s.pid, { title: "Bougie Figue", price: 2400, status: "active" });
+    const campagne = (name: string) => saveManualCampaign(loadProject(s.pid), s.user as never, { name, objective: "Ventes", networks: ["instagram"], plan: { ads: [{ angle: "Le soir", hook: "", primary: "Bougie Figue, 24 €. Une heure à toi.", headline: "La Bougie Figue", cta: "Découvrir", media: [{ id: "m" }] }] }, status: "draft" }).id;
+    const vive = campagne("Rentrée"), rangee = campagne("Hiver");
+    run("UPDATE campaigns SET status='archived' WHERE id=?", rangee);
+    const plan = (x: string) => JSON.parse(one<{ plan: string }>("SELECT plan FROM campaigns WHERE id=?", x)!.plan).ads[0];
+    const { r, carte } = await s.accepter("studio.apply", { edits: [{ kind: "price", productId: bougie.id, price: 29 }, { kind: "partout", fait: { quoi: "prix", produit: bougie.id, ancien: 24, nouveau: 29 } }] });
+    expect(r.ok, r.summary).toBe(true);
+    expect(carte.preview).toContain("24 €");
+    expect(plan(vive)).toMatchObject({ primary: "Bougie Figue, 29 €. Une heure à toi.", headline: "La Bougie Figue", media: [{ id: "m" }], cta: "Découvrir" });
+    expect(plan(rangee).primary).toContain("24 €");
+  });
+
   it("un prix change : une seule carte montre chaque phrase, et tout suit d'un bloc, publicité et publication validée comprises", async () => {
     const s = await setup(), bougie = createProduct(s.pid, { title: "Bougie Figue", price: 2400, status: "active" }), autre = createProduct(s.pid, { title: "Diffuseur Cèdre", price: 2400, status: "active" });
     s.site([["s0000000a", "tn-ouverture", "<h1>Bougie Figue</h1><p>Coulée à la main, 24 €.</p>"], ["s0000000b", "tn-bande", "<p>Diffuseur Cèdre, 24 €. Bougie Figue, 24 €.</p>"]]);
@@ -213,6 +227,18 @@ describe("Tout est relié", async () => {
     expect(t.version.number).toBe(avant + 1);
     expect(JSON.stringify(t.spec)).not.toContain("ancien@essai.fr");
     expect(JSON.stringify(t.spec)).toContain("neuf@essai.fr");
+  });
+
+  it("des horaires qui changent : le site suit, ce qui est dit autrement se relit, et ce qui vit dehors se rappelle", async () => {
+    const s = await setup("services"), avant = loadProject(s.pid).services;
+    saveServices(s.pid, { ...avant, hours: "Du mardi au samedi, de 9 h à 19 h" });
+    s.site([["contact", "tn-ouverture", "<p>Du mardi au samedi, de 9 h à 19 h</p>"], ["acces", "tn-bande", "<p>Le salon vous accueille. Fermé le lundi, et le dimanche après 12 h.</p>"]]);
+    expect(P.aCorriger(s.pid)).toEqual([]);
+    saveServices(s.pid, { ...loadProject(s.pid).services, hours: "Du mercredi au samedi, de 10 h à 19 h" });
+    const [f] = await fr(() => P.aCorriger(s.pid));
+    expect(f.endroits.map((e) => [e.cle, e.sur, e.extraits[0].apres])).toEqual([["site:contact", true, "Du mercredi au samedi, de 10 h à 19 h"]]);
+    expect(f.aSavoir[0]).toContain("la fiche Google, les pages sur les réseaux, la messagerie vocale");
+    expect(f.aSavoir.join(" ")).toContain("Le site parle aussi d'horaires avec d'autres mots, à relire : « Fermé le lundi, et le dimanche après 12 h");
   });
 });
 

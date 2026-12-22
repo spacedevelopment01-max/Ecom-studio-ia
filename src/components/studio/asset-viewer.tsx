@@ -2,10 +2,14 @@
 /** Visionneuse d'un média : aperçu, informations, versions, usages, actions. */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
+  Crop,
   Download,
+  Eraser,
+  Megaphone,
+  RotateCcw,
   ExternalLink,
   PenLine,
   Send,
@@ -17,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AdEditor } from "./ad-editor/ad-editor";
+import { Recadrer } from "./recadrer";
 import { AnimatePost } from "./animate-post";
 import { StyleGallery } from "./style-gallery";
 import { AiImageActions } from "./ai-image-actions";
@@ -57,7 +62,7 @@ export function AssetViewer({
   asset: AssetView | null;
   onClose: () => void;
   onChanged?: () => void;
-  /** Mis à la corbeille : l'écran propose de le remettre. Sans lui, pas de bouton « Supprimer ». */
+  /** Mis à la corbeille : l'écran propose de le remettre. Sans lui, la fenêtre le dit et se ferme. */
   onRetire?: (id: string) => void;
   /** Dossiers du projet : avec eux, le fichier se range d'ici. */
   dossiers?: FolderView[];
@@ -84,8 +89,15 @@ export function AssetViewer({
   const [ranger, setRanger] = useState(false);
   const [prevenir, setPrevenir] = useState<Sert[] | null>(null);
   const [occupe, setOccupe] = useState<string | null>(null);
+  const busy = occupe ?? "";
   useEffect(() => { setNom(null); setRanger(false); setPrevenir(null); }, [asset?.id]);
   const [target, setTarget] = useState("");
+  const [recadrer, setRecadrer] = useState(false);
+  // Où mène ce qui vient d'être préparé (publication, publicité) : un lien, jamais une phrase sans suite.
+  const [suite, setSuite] = useState<{ href: string; label: string } | null>(null);
+  const vivant = useRef(true);
+  useEffect(() => { vivant.current = true; return () => { vivant.current = false; }; }, []);
+  useEffect(() => { setRecadrer(false); setSuite(null); setOccupe(null); }, [asset?.id]);
   const [editDoc, setEditDoc] = useState<string | null>(null);
   const followDoc = async (docKey: string) => {
     try {
@@ -102,6 +114,7 @@ export function AssetViewer({
   };
   if (!asset) return null;
   const a = data?.asset ?? asset;
+  // Un seul geste à la fois : un double clic ne fait jamais deux fois la même chose.
   const faire = async (cle: string, fn: () => Promise<void>) => {
     if (occupe) return;
     setOccupe(cle);
@@ -110,7 +123,7 @@ export function AssetViewer({
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
-      setOccupe(null);
+      if (vivant.current) setOccupe(null);
     }
   };
   const changer = (cle: string, body: Record<string, unknown>, fait?: string) =>
@@ -122,14 +135,41 @@ export function AssetViewer({
       await reloadInfo();
       onChanged?.();
     });
-  const status = (s: string) => changer("status", { status: s });
+  const status = (s: string) => changer("status", { status: s }, s === "rejected" ? t("Mis de côté : à retrouver dans « Écartées ».", "Set aside: find it under “Rejected”.") : undefined);
   const supprimer = (confirme = false) =>
     faire("supprimer", async () => {
       const r = await mettreALaCorbeille([a.id], confirme);
       if (r.fautes.length) throw new Error(r.fautes[0]);
       if (r.aConfirmer.length) return setPrevenir(r.sert);
       setPrevenir(null);
-      onRetire?.(a.id);
+      if (onRetire) return onRetire(a.id);
+      toast("ok", t("Supprimé. Vous pouvez encore le restaurer dans « Supprimées » ou dans Fichiers.", "Deleted. You can still restore it under “Deleted” or in Files."));
+      onChanged?.();
+      onClose();
+    });
+  const retirerLeFond = () =>
+    faire("fond", async () => {
+      const { jobId } = await api<{ jobId: string }>(`/api/projects/${projectId}/images/gratuit`, { body: { action: "detourer", assetId: a.id } });
+      const depart = Date.now();
+      while (vivant.current && Date.now() - depart < 5 * 60_000) {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        const { job } = await api<{ job: { status: string; error: string | null; message?: string | null; result?: { assetId?: string } | null } }>(`/api/jobs/${jobId}`);
+        if (job.status === "done" && job.result?.assetId) {
+          toast("ok", t("Le fond est retiré. L'image de départ est toujours là.", "Background removed. The original image is still there."));
+          setSwap(job.result.assetId);
+          onChanged?.();
+          return;
+        }
+        if (["failed", "cancelled", "blocked"].includes(job.status)) throw new Error(job.error || job.message || t("Le fond n'a pas pu être retiré. Votre image est intacte.", "The background couldn't be removed. Your image is untouched."));
+      }
+      if (vivant.current) toast("info", t("Le retrait du fond continue : l'image arrivera dans votre banque.", "Background removal is still running: the image will land in your bank."));
+    });
+  const toAd = () =>
+    faire("publicite", async () => {
+      const r = await api<{ lien: string; deja: boolean }>(`/api/projects/${projectId}/images/gratuit`, { body: { action: "publicite", assetId: a.id } });
+      toast("ok", r.deja ? t("Une publicité utilise déjà cette image.", "An ad already uses this image.") : t("Publicité préparée en brouillon. Rien n'est diffusé.", "Ad prepared as a draft. Nothing is running."));
+      setSuite({ href: r.lien, label: t("Ouvrir la publicité", "Open the ad") });
+      reloadInfo();
     });
   const useInShop = async () => {
     if (!target) return;
@@ -188,6 +228,7 @@ export function AssetViewer({
       toast("bad", (e as Error).message);
     }
   };
+  const PAGES: Record<string, string> = { index: t("Accueil", "Home"), product: t("Page produit", "Product page"), "page.about": t("Page À propos", "About page") };
   const sections = (theme?.current?.structure ?? [])
     .filter((tp: any) =>
       ["index", "product", "page.about"].includes(tp.template),
@@ -197,8 +238,11 @@ export function AssetViewer({
     );
   return (
     <Modal open onClose={() => { if (!prevenir) onClose(); }} title={a.name} wide>
+      {recadrer ? (
+        <Recadrer projectId={projectId} a={a} onCancel={() => setRecadrer(false)} onDone={(n) => { setRecadrer(false); setSwap(n.id); onChanged?.(); }} />
+      ) : (
       <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
-        <div className="overflow-hidden rounded-2xl bg-paper-2">
+        <div className="self-start overflow-hidden rounded-2xl bg-paper-2">
           {a.kind === "video" ? (
             <video
               src={a.url}
@@ -248,7 +292,7 @@ export function AssetViewer({
             <div className="flex flex-wrap gap-2" data-fichier-gestes>
               <Button size="sm" className="min-h-11" variant="secondary" icon={<Pencil className="size-4" />} onClick={() => setNom(a.name)}>{t("Renommer", "Rename")}</Button>
               {dossiers && <Button size="sm" className="min-h-11" variant="secondary" icon={<FolderInput className="size-4" />} onClick={() => setRanger(true)}>{t("Ranger", "Move")}</Button>}
-              {onRetire && <Button size="sm" className="min-h-11" variant="ghost" loading={occupe === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => void supprimer()} data-supprimer-fichier>{t("Supprimer", "Delete")}</Button>}
+              <Button size="sm" className="min-h-11" variant="ghost" loading={occupe === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => void supprimer()} data-supprimer-fichier>{t("Supprimer", "Delete")}</Button>
             </div>
           )}
           <dl className="grid grid-cols-2 gap-2 text-xs">
@@ -279,7 +323,9 @@ export function AssetViewer({
                     ? t("Créé par le studio", "Created by the studio")
                     : a.origin === "site"
                       ? t("Repris de votre site", "Taken from your website")
-                      : a.origin}
+                      : a.origin === "import" || a.meta?.stock
+                        ? t("Photo libre de droits", "Royalty-free photo")
+                        : t("Ajouté au projet", "Added to the project")}
               </dd>
             </div>
             <div className="col-span-2">
@@ -370,6 +416,7 @@ export function AssetViewer({
             <Button
               size="sm"
               loading={occupe === "status"}
+              disabled={!!busy}
               variant={a.status === "approved" ? "primary" : "secondary"}
               icon={<Check className="size-4" />}
               onClick={() =>
@@ -380,14 +427,15 @@ export function AssetViewer({
                 ? t("Validé", "Approved")
                 : t("Valider", "Approve")}
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<X className="size-4" />}
-              onClick={() => status("rejected")}
-            >
-              {t("Écarter", "Reject")}
-            </Button>
+            {a.status === "rejected" ? (
+              <Button size="sm" variant="secondary" disabled={!!busy} icon={<RotateCcw className="size-4" />} onClick={() => status("ready")} data-remettre>
+                {t("Remettre", "Put back")}
+              </Button>
+            ) : (
+              <Button size="sm" variant="ghost" disabled={!!busy} icon={<X className="size-4" />} onClick={() => status("rejected")} data-ecarter>
+                {t("Écarter", "Reject")}
+              </Button>
+            )}
             <a
               href={a.downloadUrl}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-sm hover:border-ink"
@@ -404,6 +452,19 @@ export function AssetViewer({
               </a>
             )}
           </div>
+          {["a_verifier", "refusee"].includes((a.meta?.verification as { etat?: string } | undefined)?.etat ?? "") && (
+            <p className="rounded-2xl bg-paper-2 p-3 text-xs text-ink-2" data-photo-de-cote>{(a.meta!.verification as { etat: string }).etat === "refusee" ? t("Cette photo a été refusée à la vérification : elle ne peut servir à aucune création. Choisissez-en une autre.", "This photo was refused at the check: it can't be used for any creation. Choose another one.") : t("Cette photo attend sa vérification, gratuite. Le Studio la refait dès que vous vous en servez.", "This photo is waiting for its free check. The Studio redoes it as soon as you use the photo.")}</p>
+          )}
+          {a.kind === "image" && (
+            <div className="rounded-2xl border border-line p-3" data-retouche-gratuite>
+              <p className="flex items-center justify-between gap-2 text-xs font-medium">{t("Retoucher", "Retouch")}<span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] text-ok">{t("Gratuit", "Free")}</span></p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" disabled={!!busy} icon={<Crop className="size-3.5" />} onClick={() => setRecadrer(true)} data-recadrer-ouvrir>{t("Recadrer", "Crop")}</Button>
+                {a.role !== "cutout" && <Button size="sm" variant="secondary" loading={busy === "fond"} disabled={!!busy} icon={<Eraser className="size-3.5" />} onClick={retirerLeFond} data-retirer-fond>{busy === "fond" ? t("Retrait en cours…", "Removing…") : t("Retirer le fond", "Remove the background")}</Button>}
+              </div>
+              <p className="mt-1.5 text-[11px] text-muted">{t("L'image de départ n'est jamais modifiée : la retouche arrive à côté.", "The original image is never changed: the retouched one is added next to it.")}</p>
+            </div>
+          )}
           {(a.kind === "image" || a.kind === "video") && (
             <div className="rounded-2xl border border-line p-3">
               <p className="text-xs font-medium">
@@ -417,14 +478,14 @@ export function AssetViewer({
                   aria-label={t("Section de la boutique", "Store section")}
                 >
                   <option value="">
-                    {t("Un endroit de votre site…", "A place on your website…")}
+                    {t("Où sur votre site ?", "Where on your site?")}
                   </option>
                   {sections.map((s: any) => (
                     <option
                       key={`${s.template}|${s.id}`}
                       value={`${s.template}|${s.id}`}
                     >
-                      {s.template === "index" ? t("Accueil", "Home") : s.template === "product" ? t("Fiche produit", "Product page") : t("À propos", "About")} : {s.name}
+                      {PAGES[s.template]} · {s.name}
                     </option>
                   ))}
                 </Select>
@@ -438,18 +499,15 @@ export function AssetViewer({
                   {t("Placer", "Place")}
                 </Button>
               </div>}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="mt-2"
-                icon={<Send className="size-3.5" />}
-                onClick={toPost}
-              >
-                {t(
-                  "Créer une publication avec ce média",
-                  "Create a post with this media",
-                )}
-              </Button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="ghost" loading={busy === "publication"} disabled={!!busy} icon={<Send className="size-3.5" />} onClick={toPost}>
+                  {t("Dans une publication", "In a post")}
+                </Button>
+                {a.kind === "image" && <Button size="sm" variant="ghost" loading={busy === "publicite"} disabled={!!busy} icon={<Megaphone className="size-3.5" />} onClick={toAd} data-vers-publicite>
+                  {t("Dans une publicité", "In an ad")}
+                </Button>}
+              </div>
+              {suite && <Link href={suite.href} className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-sm font-medium underline underline-offset-4" data-suite><ExternalLink className="size-3.5" />{suite.label}</Link>}
             </div>
           )}
           {a.kind === "image" && a.meta?.aiPost && !a.meta.aiPost.issues && (
@@ -583,23 +641,23 @@ export function AssetViewer({
                   ]
                     .slice(0, 10)
                     .map((v) => (
-                      <Link
+                      <button
                         key={v.id}
-                        href={v.url}
-                        target="_blank"
-                        className={cx(
-                          "block size-14 overflow-hidden rounded-xl border border-line",
-                        )}
+                        type="button"
+                        onClick={() => setSwap(v.id)}
+                        aria-label={t(`Voir « ${v.name} »`, `View “${v.name}”`)}
                         title={v.name}
+                        className="block size-14 overflow-hidden rounded-xl border border-line hover:border-ink"
                       >
                         <AssetThumb a={v} className="size-full" />
-                      </Link>
+                      </button>
                     ))}
                 </div>
               </div>
             )}
         </div>
       </div>
+      )}
       {prevenir && <FichierUtilise sert={prevenir} nombre={1} busy={occupe === "supprimer"} onClose={() => setPrevenir(null)} onConfirme={() => void supprimer(true)} />}
       {editDoc && (
         <AdEditor

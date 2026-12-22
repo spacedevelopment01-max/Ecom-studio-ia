@@ -15,6 +15,8 @@ import type { GesteId, OutilMontre, T2 } from "./outils";
 
 export type Mode = "sina" | "ensemble" | "moi";
 
+const minuscule = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+
 export const MODES: { id: Mode; nom: T2; aide: T2 }[] = [
   { id: "sina", nom: ["SINA s'en occupe", "SINA handles it"], aide: ["Je choisis le modèle et l'outil, tu valides.", "I choose the template and the tool, you approve."] },
   { id: "ensemble", nom: ["On le fait ensemble", "Let's do it together"], aide: ["Je remplis la demande, tu la vois et tu la changes.", "I fill in the request, you see it and change it."] },
@@ -27,7 +29,7 @@ const t = (x: T2, lang: "fr" | "en") => (lang === "fr" ? x[0] : x[1]);
 export function conseilOutil(geste: GesteId, outils: OutilMontre[], lang: "fr" | "en"): string | null {
   const c = outils.find((o) => o.conseille);
   if (!c) return lang === "fr" ? "Aucun outil n'est encore ouvert pour ce geste." : "No tool is open yet for this action.";
-  const nom = t(c.nom, lang);
+  const nom = minuscule(t(c.nom, lang));
   const pourquoi = t(c.mieux, lang).replace(/\s*[.;].*$/, "").toLowerCase();
   return lang === "fr" ? `Je prends ${nom} pour « ${t(GESTES[geste].nom, "fr").toLowerCase()} » : ${pourquoi}.` : `I'm using ${nom} for "${t(GESTES[geste].nom, "en").toLowerCase()}": ${pourquoi}.`;
 }
@@ -36,8 +38,8 @@ export function conseilOutil(geste: GesteId, outils: OutilMontre[], lang: "fr" |
 export function avertissement(o: { outil: OutilMontre | null; produitATexte: boolean; vraisPixels: boolean }, lang: "fr" | "en"): string | null {
   if (!o.outil?.redessine || !o.produitATexte) return null;
   return lang === "fr"
-    ? `Avec ${t(o.outil.nom, "fr")}, ton étiquette risque de changer. Je compare l'image à ta vraie photo avant de te la montrer${o.vraisPixels ? " et je repose ta vraie photo par-dessus" : ""} ; si elle a changé, je te le dis.`
-    : `With ${t(o.outil.nom, "en")}, your label may change. I compare the image with your real photo before showing it${o.vraisPixels ? " and put your real photo back on top" : ""}; if it changed, I'll tell you.`;
+    ? `Avec ${minuscule(t(o.outil.nom, "fr"))}, ton étiquette risque de changer. Je compare l'image à ta vraie photo avant de te la montrer${o.vraisPixels ? " et je repose ta vraie photo par-dessus" : ""} ; si elle a changé, je te le dis.`
+    : `With ${minuscule(t(o.outil.nom, "en"))}, your label may change. I compare the image with your real photo before showing it${o.vraisPixels ? " and put your real photo back on top" : ""}; if it changed, I'll tell you.`;
 }
 
 export type Amelioration = { texte: string; ajouts: string[] };

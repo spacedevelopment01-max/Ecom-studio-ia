@@ -58,13 +58,13 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
       <p className="text-sm"><Badge tone={r.tri.case === "urgence" ? "bad" : r.tri.case === "a-regarder" ? "warn" : "info"}>{cases[r.tri.case]}</Badge> <span className="text-xs text-muted">{r.tri.raison}</span></p>
       <dl className="grid gap-0.5 text-sm" data-demande-resume>{champs.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}</dl>
       <label className="grid gap-1 text-sm">
-        <span className="text-muted">{t("Ta réponse", "Your reply")}</span>
+        <span className="text-muted">{t("Votre réponse", "Your reply")}</span>
         <textarea className="min-h-24 rounded-xl border border-line bg-card p-2 text-sm" value={texte} onChange={(e) => setTexte(e.target.value)} data-reponse-texte />
       </label>
-      {liens.trop_long && <p className="text-xs text-warn">{t("Réponse longue : certaines applications peuvent la couper. Préfère l'e-mail ou « Copier ».", "Long reply: some apps may cut it. Prefer email or “Copy”.")}</p>}
+      {liens.trop_long && <p className="text-xs text-warn">{t("Réponse longue : certaines applications peuvent la couper. Préférez l'e-mail ou « Copier ».", "Long reply: some apps may cut it. Prefer email or “Copy”.")}</p>}
       <div className="flex flex-wrap gap-2" data-reponse-gestes>
         {liens.email && <a className={lien} href={liens.email} data-geste="email">{t("Envoyer par e-mail", "Send by email")}</a>}
-        <Button size="sm" variant="secondary" data-geste="copier" onClick={() => { navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée.", "Reply copied.")), () => toast("bad", t("Copie impossible : sélectionne le texte à la main.", "Copy failed: select the text by hand."))); }}>{t("Copier", "Copy")}</Button>
+        <Button size="sm" variant="secondary" data-geste="copier" onClick={() => { navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée.", "Reply copied.")), () => toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand."))); }}>{t("Copier", "Copy")}</Button>
         {envoiGeste && liens.sms && <a className={lien} href={liens.sms} data-geste="sms">{t("Envoyer par SMS", "Send by text")}</a>}
         {envoiGeste && liens.whatsapp && <a className={lien} href={liens.whatsapp} target="_blank" rel="noreferrer" data-geste="whatsapp">WhatsApp</a>}
       </div>
@@ -72,8 +72,10 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
   );
 }
 
-export function SitePublication({ open, onClose, projectId, focusRequest, requestsOnly = false }: {
+export function SitePublication({ open, onClose, projectId, focusRequest, requestsOnly = false, inline = false, geste, occupe = false }: {
   open: boolean; onClose: () => void; projectId: string; focusRequest?: string | null; requestsOnly?: boolean;
+  /** Dans l'onglet Gestion : la liste est posée dans la page, avec les gestes « fiche client » et « devis ». */
+  inline?: boolean; geste?: (id: string, devis: boolean) => void; occupe?: boolean;
 }) {
   const t = useT();
   const toast = useToast();
@@ -122,9 +124,9 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
     smtp_not_configured: t("E-mail en attente : envoi non configuré", "Email waiting: sending not configured"),
     failed: t("E-mail non envoyé", "Email not sent"),
     partial: t("E-mail envoyé à une partie des adresses", "Email sent to some addresses"),
-    no_recipient: t("Aucune adresse pour l'e-mail", "No address for the email"),
+    no_recipient: t("Visible ici seulement, sans e-mail", "Shown here only, no email"),
   })[n];
-  const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" ? "neutral" : n === "failed" || n === "partial" || n === "no_recipient" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
+  const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" || n === "no_recipient" ? "neutral" : n === "failed" || n === "partial" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
   const inbox = data && (
     <section className="grid gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -145,6 +147,10 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
                   <DemandeTriee r={r} envoiGeste={!!data.envoiGeste} />
                   <dl className="grid gap-0.5">{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{fieldLabel(k)}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
                   <div className="flex flex-wrap gap-2">
+                    {geste && <>
+                      <Button size="sm" disabled={occupe} onClick={() => geste(r.id, true)}>{t("Préparer un devis", "Prepare a quote")}</Button>
+                      <Button size="sm" variant="secondary" disabled={occupe} onClick={() => geste(r.id, false)}>{t("Créer la fiche client", "Create the customer")}</Button>
+                    </>}
                     {r.email && !r.tri && <a className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[13px]" href={`mailto:${encodeURIComponent(r.email)}`}>{t("Répondre par e-mail", "Reply by email")}</a>}
                     <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => act("request-handled", { id: r.id, handled: !r.handled_at })}>{r.handled_at ? t("Remettre en nouvelle", "Mark as new") : t("Marquer comme traitée", "Mark as handled")}</Button>
                     {(r.notification === "failed" || r.notification === "partial") && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-retry", { id: r.id }, t("Nouvel envoi lancé.", "New sending started."))}>{t("Renvoyer l'e-mail", "Send the email again")}</Button>}
@@ -165,6 +171,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       <Button onClick={() => reload()}>{t("Réessayer", "Retry")}</Button>
     </div>
   ) : <p className="text-sm text-muted">{t("Chargement…", "Loading…")}</p>;
+  if (requestsOnly && inline) return <div className="rounded-3xl border border-line bg-card p-4 sm:p-5" data-request-inbox>{inbox || loading}</div>;
   if (requestsOnly) return (
     <Modal open={open} onClose={onClose} title={t("Les demandes", "Requests")} wide>
       <div className="max-h-[72dvh] overflow-y-auto pr-1" data-request-inbox>
@@ -177,7 +184,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       {!data ? loading : (
         <div className="grid max-h-[72dvh] gap-6 overflow-y-auto pr-1" data-site-publication>
           <p className="rounded-xl bg-warn-soft p-3 text-xs text-warn" data-prototype-notice>
-            {t("Prototype : publication sur une adresse de test. L'hébergement public (domaine du studio, HTTPS) n'est pas encore activé.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
+            {t("Votre site se publie pour l'instant sur une adresse d'essai. L'adresse publique définitive n'est pas encore ouverte.", "Prototype: publishing to a test address. Public hosting (studio domain, HTTPS) isn't enabled yet.")}
           </p>
           {!data.configured && <p className="text-sm text-warn">{t("L'hébergement des sites n'est pas configuré sur ce studio.", "Site hosting isn't configured on this studio.")}</p>}
 
@@ -299,14 +306,14 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
 
           {data.assistante && (
             <section className="grid gap-2" data-assistante-studio>
-              <h3 className="font-semibold">{t("L'assistante IA de ton site", "Your site's AI assistant")}</h3>
-              <p className="text-xs text-muted">{t(`Sur ton site en ligne, une bulle « Assistante IA » répond aux visiteurs. Elle dit dès son premier message qu'elle est une IA, ne répond qu'avec ce que tu as donné (tes produits, leurs prix, tes réponses) et te transmet le reste par le formulaire. ${data.assistante.plafond} réponses par jour au plus, puis le formulaire.`, `On your live site, an “AI assistant” bubble answers visitors. It says from its first message that it is an AI, only answers with what you gave (your products, their prices, your answers) and passes the rest on to you through the form. ${data.assistante.plafond} replies a day at most, then the form.`)}</p>
+              <h3 className="font-semibold">{t("L'assistante IA de votre site", "Your site's AI assistant")}</h3>
+              <p className="text-xs text-muted">{t(`Sur votre site en ligne, une bulle « Assistante IA » répond aux visiteurs. Elle dit dès son premier message qu'elle est une IA, ne répond qu'avec ce que vous avez donné (vos produits, leurs prix, vos réponses) et vous transmet le reste par le formulaire. ${data.assistante.plafond} réponses par jour au plus, puis le formulaire.`, `On your live site, an “AI assistant” bubble answers visitors. It says from its first message that it is an AI, only answers with what you gave (your products, their prices, your answers) and passes the rest on to you through the form. ${data.assistante.plafond} replies a day at most, then the form.`)}</p>
               {!data.assistante.aujourdhui.length ? <p className="text-sm text-muted">{t("Aucune question aujourd'hui.", "No question today.")}</p> : (
                 <ul className="grid gap-2" data-assistante-echanges>
                   {data.assistante.aujourdhui.map((e, i) => (
                     <li key={i} className="rounded-xl border border-line p-3 text-sm">
                       <p><span className="text-muted">{t("Visiteur", "Visitor")} :</span> {e.question}</p>
-                      <p><span className="text-muted">{t("Assistante", "Assistant")} :</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("Transmise à toi", "Passed on to you")}</Badge> : null}</p>
+                      <p><span className="text-muted">{t("Assistante", "Assistant")} :</span> {e.reponse} {e.transmis ? <Badge tone="warn">{t("À vous de répondre", "Passed on to you")}</Badge> : null}</p>
                     </li>
                   ))}
                 </ul>

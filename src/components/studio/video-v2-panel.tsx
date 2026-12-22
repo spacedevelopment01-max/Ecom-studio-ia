@@ -25,7 +25,7 @@ const KINDS: [string, string, string][] = [
   ["product_demo", "Démonstration produit", "Product demo"],
   ["social_content", "Contenu court pour les réseaux", "Short social content"],
   ["brand_film", "Vidéo de marque", "Brand film"],
-  ["ugc", "UGC (personnage synthétique, signalé)", "UGC (synthetic presenter, disclosed)"],
+  ["ugc", "Une personne créée par IA présente (mention obligatoire)", "An AI-created person presents (notice required)"],
   ["company_presentation", "Présentation de l'entreprise", "Company presentation"],
   ["service_presentation", "Présentation d'une prestation", "Service presentation"],
 ];
@@ -162,7 +162,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
     }
   }
   return (
-    <Modal open onClose={onClose} title={t("Document vidéo", "Video document")}>
+    <Modal open onClose={onClose} title={t("Votre vidéo", "Your video")}>
       {!data ? null : (
         <div className="grid gap-4 text-sm">
           <p className="text-xs text-muted">{t(`Version ${data.version.version} · ${data.durationS} s · ${data.doc.clips.length} plan(s) · format ${data.doc.aspect}`, `Version ${data.version.version} · ${data.durationS} s · ${data.doc.clips.length} shot(s) · ${data.doc.aspect} format`)}</p>
@@ -203,7 +203,7 @@ export function VideoDocModal({ docKey, onClose }: { docKey: string; onClose: ()
           <div className="flex flex-wrap gap-3 text-xs">
             <a className="underline" href={`${base}?export=srt`}>{t("Sous-titres SRT", "SRT subtitles")}</a>
             <a className="underline" href={`${base}?export=vtt`}>{t("Sous-titres VTT", "VTT subtitles")}</a>
-            <a className="underline" href={`${base}?export=json`}>{t("Document (JSON)", "Document (JSON)")}</a>
+            <a className="underline" href={`${base}?export=json`}>{t("Fichier de travail", "Working file")}</a>
           </div>
           <details className="text-xs">
             <summary className="inline-flex cursor-pointer items-center gap-1"><History className="size-3" /> {t(`${data.versions.length} version(s)`, `${data.versions.length} version(s)`)}</summary>

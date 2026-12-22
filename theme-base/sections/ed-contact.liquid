@@ -15,7 +15,8 @@
  {%- if s.show_files -%}<label class="ed-field ed-files"><span class="ed-field__label">{{ s.files_label | escape }}</span><span class="ed-files__zone"><span class="ed-files__cta">{{ s.files_cta | escape }}</span>{% if s.files_hint != blank %}<span class="ed-files__hint">{{ s.files_hint | escape }}</span>{% endif %}<input type="file" name="contact[files]" multiple accept="image/jpeg,image/png,application/pdf" data-ed-files></span><span class="ed-files__list" data-ed-files-list aria-live="polite"></span></label>{%- endif -%}
  {%- if s.consent_label != blank -%}<label class="ed-consent"><input type="checkbox" name="contact[consent]" value="oui" required><span>{{ s.consent_label | escape }}{% if s.consent_link != blank and s.consent_link_label != blank %} <a href="{{ s.consent_link }}">{{ s.consent_link_label | escape }}</a>{% endif %}</span></label>{%- endif -%}
  <button type="submit" class="ed-button">{{ s.submit_label | escape }}</button><p role="status" aria-live="polite" data-contact-status></p>
- {% endform %}
+ {%- render 'mention-formulaire' -%}
+{% endform %}
  </div></div></section>
 {% schema %}
 {

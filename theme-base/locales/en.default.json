@@ -1,4 +1,5 @@
 {
+  "legal_links": {"label": "Required links", "withdrawal": "Withdraw from the contract here", "cancel": "Cancel your contract"},
   "general": {
     "search": "Search",
     "close": "Close",

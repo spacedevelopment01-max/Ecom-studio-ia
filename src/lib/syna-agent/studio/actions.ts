@@ -20,6 +20,7 @@ import {
 import { contentEdits, contentTarget } from "./content";
 import { creativeEdits, creativeTarget } from "./creative";
 import { campaignEdit, campaignTarget } from "./campaign";
+import { contenuEdit, contenuTarget } from "./contenu";
 import { partoutTarget, refaireLesRendus } from "./partout";
 import { editsDePartout, editsPartout, faitSchema, type Fait } from "../partout";
 import { getProduct } from "../../products/catalog";
@@ -35,6 +36,7 @@ const demandables = [
   ...contentEdits,
   ...creativeEdits,
   campaignEdit,
+  contenuEdit,
 ] as const;
 /** Ce que le journal garde : les modifications ordinaires et celles que le Studio a préparées lui-même. */
 const edit = z.discriminatedUnion("kind", [...demandables, ...editsDePartout]);
@@ -63,8 +65,11 @@ function resolve(ctx: ToolContext, p: Project, e: Edit, restore?: Restore): Targ
       return creativeTarget(p, e, restore);
     case "campaign":
       return campaignTarget(ctx, p, e, restore);
+    case "contenu":
+      return contenuTarget(p, e, restore);
     case "texte_publication":
     case "texte_article":
+    case "texte_campagne":
     case "texte_site":
     case "texte_theme":
       return partoutTarget(ctx, p, e, restore);

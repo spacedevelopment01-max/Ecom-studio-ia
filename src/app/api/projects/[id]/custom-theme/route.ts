@@ -14,6 +14,7 @@ import type { Ctx } from "@/lib/route-helpers";
 import { loadConcepts, loadCustomTheme } from "@/lib/syna-agent/custom-theme/theme";
 import { renderCustomTheme } from "@/lib/syna-agent/custom-theme/render";
 import { builderAssets, builderTheme, catalogAssets, catalogTheme } from "@/lib/syna-agent/custom-theme/builder";
+import { sectionNeuve } from "@/lib/syna-agent/custom-theme/edition";
 import { listProducts } from "@/lib/products/catalog";
 
 export const runtime = "nodejs";
@@ -35,6 +36,9 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
       throw new HttpError(400, L("Aperçu indisponible.", "Preview unavailable."));
     t = readPiste(id, j, q.get("ticket"), piste);
   }
+  // ?section=<pièce> : une section de la banque, à la marque du client, avant qu'il l'ajoute (rien n'est enregistré).
+  const seule = q.get("section");
+  if (seule && !concept && piste === null) t = { ...t, header: null, footer: null, search: null, extras: [], pages: [{ key: "home", label: "Aperçu", sections: [sectionNeuve(seule)] }] };
   const nonce = crypto.randomBytes(12).toString("base64");
   // ?builder=1 : atelier du thème, le client monte lui-même toutes ses pages avec toutes les sections (gratuit, rien d'enregistré).
   const builder = q.get("builder") === "1" && !concept ? builderTheme(t, { fashion: /mode|v[êe]tement|chaussure|bijou/i.test(`${p.product?.category ?? ""} ${p.product?.name ?? ""}`), productPhotos: listProducts(id).flatMap((pr) => (pr.data.images ?? []).slice(0, 1).map((im) => `/api/files/${im.assetId}`)) }) : null;
@@ -47,6 +51,8 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
     const a = catalogAssets(c.items, cat, { label: cat === "classique" ? "le style Moderne" : "le style Classique", href: `?catalog=${cat === "classique" ? "moderne" : "classique"}` });
     html = renderCustomTheme(p, c.theme, { nonce, title: `Banque des sections — ${cat}` }).replace("</body>", `<style>${a.css}</style><script nonce="${nonce}">${a.js}</script></body>`);
   }
+  // L'attribut des liens de la bibliothèque est bloqué par la feuille de sécurité ; la navigation du rendu fait déjà ce travail.
+  html = html.replace(/ onclick="return false"/g, "");
   // Seuls les scripts du rendu (bibliothèque du Studio) s'exécutent : aucun script venu d'une section retouchée.
   const csp = [
     "default-src 'self'", `script-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",

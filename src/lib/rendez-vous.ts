@@ -23,6 +23,9 @@ import type { SectionInstance, ThemeSpec } from "./theme/spec";
 import * as salon from "./salon/booking";
 import * as cabinet from "./cabinet/booking";
 import * as restaurant from "./restaurant/booking";
+import { agendaOf, creerAgenda, enregistrerAgenda, pageRdv, relierAuProjet, specAgenda, versionAgenda } from "./agenda";
+import { rappelsDe } from "./rappels-rdv";
+import { mailConfigured } from "./mail";
 import { L } from "./i18n-server";
 import { HttpError } from "./auth";
 
@@ -38,6 +41,21 @@ export function rdvSection(spec: Pick<ThemeSpec, "templates" | "groups">): { kin
     if (kind) return { kind, template, id, section: s };
   }
   return null;
+}
+
+/** D'où viennent les règles : la section du thème quand il en a une, sinon l'agenda tenu par le Studio. */
+export function rdvSource(projectId: string) {
+  const cur = currentTheme(projectId), sec = cur ? rdvSection(cur.spec) : null;
+  if (cur && sec) return { ...sec, origine: "site" as const, spec: cur.spec as ThemeSpec, versionId: cur.version.id, agenda: null };
+  const a = agendaOf(projectId);
+  if (!a) return null;
+  const spec = specAgenda(a);
+  return { ...rdvSection(spec)!, origine: "studio" as const, spec, versionId: versionAgenda(a), agenda: a };
+}
+/** Ouvre l'agenda du Studio pour un projet de services dont le site n'a pas de réservation. */
+export function ouvrirAgenda(projectId: string) {
+  if (!rdvSource(projectId)) creerAgenda(projectId);
+  return { versionId: rdvSource(projectId)!.versionId };
 }
 
 /** Réservation présentée de la même façon pour les trois services. */
@@ -75,19 +93,23 @@ export function rdvRules(projectId: string, kind: RdvKind) {
 export const serviceUrlFor = (projectId: string, kind: RdvKind) => (isPublicAppUrl() ? `${appUrl()}/api/public/${kind}/${projectId}` : null);
 
 export function rdvOverview(projectId: string, from: string, to: string) {
-  const cur = currentTheme(projectId);
-  const sec = cur ? rdvSection(cur.spec) : null;
-  if (!cur || !sec) return { kind: null, reason: "no_booking_theme" as const };
+  const sec = rdvSource(projectId);
+  if (!sec) return { kind: null, reason: "no_booking_theme" as const };
+  const studio = sec.origine === "studio";
   const s = sec.section.settings ?? {};
   const mode = s.booking_mode === "live" ? ("live" as const) : ("demo" as const);
   const expected = serviceUrlFor(projectId, sec.kind);
   return {
     kind: sec.kind,
+    origine: sec.origine,
+    page: studio ? pageRdv(projectId) : null,
+    courriel: mailConfigured(),
+    rappels: rappelsDe(projectId),
     section: { template: sec.template, id: sec.id, type: sec.section.type },
     mode,
     serviceUrl: String(s.service_url ?? ""),
     expectedServiceUrl: expected,
-    linked: mode === "live" && !!expected && String(s.service_url ?? "") === expected,
+    linked: studio ? mode === "live" : mode === "live" && !!expected && String(s.service_url ?? "") === expected,
     publicStudio: isPublicAppUrl(),
     notifyEmail: String(s.notify_email ?? ""),
     rules: rdvRules(projectId, sec.kind),
@@ -100,6 +122,22 @@ export function rdvOverview(projectId: string, from: string, to: string) {
  * section de réglages du thème (source unique), enregistrée comme une version restaurable.
  */
 export function setRdvLive(projectId: string, live: boolean): { versionId: string } {
+  const src = rdvSource(projectId);
+  if (src?.agenda) {
+    // Rien ne s'ouvre au public sans créneau possible : prestation avec sa durée, horaires, adresse.
+    const r = rdvRules(projectId, "salon");
+    const manque = [
+      !r.services.some((s) => s.duration) && L("une prestation avec sa durée", "a service with its length"),
+      !Object.values(r.hours).some((h) => Array.isArray(h) && h.length) && L("vos horaires", "your hours"),
+      !r.staff.length && L("au moins une personne", "at least one person"),
+    ].filter(Boolean);
+    if (live && manque.length) throw new HttpError(409, L(`Avant d'ouvrir les réservations, il manque : ${manque.join(", ")}.`, `Before opening bookings, add: ${manque.join(", ")}.`), "agenda_incomplet");
+    const section = structuredClone(src.agenda.section);
+    (section.settings ??= {}).booking_mode = live ? "live" : "demo";
+    const a = enregistrerAgenda(projectId, section, src.agenda.version);
+    relierAuProjet(projectId, live);
+    return { versionId: versionAgenda(a) };
+  }
   const cur = currentTheme(projectId);
   const sec = cur ? rdvSection(cur.spec) : null;
   if (!cur || !sec) throw new HttpError(404, L("Ce thème ne prend pas de rendez-vous.", "This theme doesn't take bookings."));
@@ -131,7 +169,7 @@ export function proCancel(projectId: string, kind: RdvKind, number: string) {
 /** Réservation saisie par le professionnel (client au téléphone) : mêmes règles et même protection que le site. */
 export type ProCreate = { service?: string; staff?: string; modality?: string; date: string; time: string; party?: number; firstName: string; lastName: string; email: string; phone?: string; note?: string };
 export function proCreate(projectId: string, kind: RdvKind, b: ProCreate) {
-  if (kind === "salon") return salon.createAppointment(projectId, { service: b.service ?? "", staff: b.staff, date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true }).appointment.number;
+  if (kind === "salon") return salon.createAppointment(projectId, { service: b.service ?? "", staff: b.staff, date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true, pro: true }).appointment.number;
   if (kind === "cabinet") return cabinet.createAppointment(projectId, { kind: "seance", service: b.service ?? "", modality: b.modality ?? "cabinet", date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone ?? "", note: b.note, terms: true } as never).appointment.number;
   return restaurant.createReservation(projectId, { party: b.party ?? 2, date: b.date, time: b.time, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, note: b.note, terms: true }).reservation.number;
 }

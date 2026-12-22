@@ -5,9 +5,9 @@ import type { ThemeRecommendationContract } from "@/lib/theme/theme-recommendati
 import type { StoreKindVerdict } from "@/lib/theme/store-kind";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Globe, SlidersHorizontal, FileStack, Crosshair, Replace, Maximize2, Minimize2, PanelTop, Palette, Download, Eye, EyeOff, ExternalLink, History, Image as ImageIcon, Laptop, Layers, Lock, MessageSquare, Monitor, Paperclip, RotateCcw, Send, Smartphone, Sparkles, Tablet, Unlock, Upload, X, Store, Loader2, Plus, Trash2, MoreHorizontal } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, formatDate, Modal, Select, Spinner, useApi, useToast } from "../ui";
+import { api, Badge, Button, Card, cx, Empty, formatDate, LinkButton, Modal, Select, Spinner, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
-import { useAgentUi } from "./agent-ui-context";
+import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useCostConfirm } from "./cost-confirm";
 import dynamic from "next/dynamic";
 // Fenêtres ouvertes à la demande (import, bibliothèque de sections, galerie) : chargées à leur première ouverture.
@@ -30,8 +30,9 @@ import type { BusinessType } from "@/lib/project-types";
 import { KeptSiteCard, ReproductionBanner, SiteReading } from "./existing-site";
 import { useBilling } from "../billing-client";
 import { CustomThemeButton, useCustomThemeStatus } from "./custom-theme";
+import { FenetreEntreprise } from "./fenetre-entreprise";
 import { CustomThemeBoutique, type CustomThemeInfo } from "./custom-theme-boutique";
-import { ExportDownload, ExportSteps, PlatformExportDetails } from "./export-platform";
+import { ExportModal } from "./export-modal";
 
 import { ThemeAdaptationPanel } from "./theme-adaptation";
 
@@ -147,6 +148,7 @@ export default function TabBoutique() {
   return (
     <>
       <Boutique />
+      <FenetreEntreprise projectId={id} />
       {(focus || query.has("demandes")) && (
         <SitePublication key={id + ":" + (focus ?? "")} open requestsOnly projectId={id} onClose={fermer} focusRequest={focus} />
       )}
@@ -168,7 +170,7 @@ function Boutique() {
   // Forfait du projet (abonnement par projet) ; l'ancien abonnement du compte seulement s'il n'est pas connu.
   const discovery = data && "plan" in data ? !data.plan : !!billing && !billing.plan;
   const chatJobs = useActive(["shop.chat", "shop.build", "shop.direction", "shopify.push", "theme.custom"]);
-  // Thème entièrement sur mesure (Dominer) et sections sur mesure (Vendre, Dominer) : accès selon le forfait.
+  // Thème entièrement sur mesure (Dominer) et sections sur mesure (Développer, Dominer) : accès selon le forfait.
   const custom = useCustomThemeStatus(id);
   const agentUi=useAgentUi();
   const [view, setView] = useState<"chat" | "preview" | "structure">(agentUi?'preview':'chat');
@@ -196,6 +198,8 @@ function Boutique() {
   useEffect(() => {
     if (window.innerWidth < 640) setDevice("mobile");
   }, []);
+  const [maj, setMaj] = useState(0);
+  useEffect(() => { const on = () => setMaj((n) => n + 1); addEventListener("studio:entreprise-a-jour", on); return () => removeEventListener("studio:entreprise-a-jour", on); }, []);
   const [page, setPage] = useState("/");
   const [pagesOpen, setPagesOpen] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -207,6 +211,7 @@ function Boutique() {
   const [stockH, setStockH] = useState(0);
   const [sending, setSending] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const sinaPresente = agentUi, { setOpen: ouvrirSina } = useAgentPanel();
   const [exportOpen, setExportOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -319,6 +324,17 @@ function Boutique() {
       if (!msg) return;
       setSending(true);
       try {
+        // Une seule porte : la demande part à SINA, avec l'élément désigné et les images jointes ; son fil s'ouvre.
+        if (sinaPresente) {
+          const ou = selection ? `[Élément désigné dans l'aperçu : ${describeSelection(selection, (fr) => fr)} ; modèle ${selection.template}, section ${selection.section}${selection.block ? `, bloc ${selection.block}` : ""}]` : `[Page affichée : ${pageTemplate(page, theme)}]`;
+          const images = attachments.length ? `\n[Images du projet à utiliser : ${attachments.map((a) => `« ${a.name} » (${a.id})`).join(", ")}]` : "";
+          const view = await api<{ conversationId: string }>("/api/syna/open", { body: { projectId: id } });
+          await api(`/api/syna/${view.conversationId}`, { body: { requestId: crypto.randomUUID(), text: `${ou}${images}\n${msg}`, attachmentIds: [] } });
+          setMessage(""); setAttachments([]); setSelection(null);
+          ouvrirSina(true); window.dispatchEvent(new CustomEvent("syna:refresh"));
+          toast("ok", t("Demande envoyée à SINA. L'aperçu se met à jour dès qu'elle a fini.", "Sent to SINA. The preview updates as soon as she's done."));
+          return;
+        }
         await api(`/api/projects/${id}/theme/chat`, { body: { message: msg, selection, attachments: attachments.map((a) => a.id), page: pageTemplate(page, theme) }, lang: cl.lang });
         setMessage("");
         setAttachments([]);
@@ -331,8 +347,20 @@ function Boutique() {
         setSending(false);
       }
     },
-    [message, selection, attachments, id, page, theme, reload, reloadProject, toast, cl.lang],
+    [message, selection, attachments, id, page, theme, reload, reloadProject, toast, cl.lang, sinaPresente, ouvrirSina, t],
   );
+
+  /** Revenir à une version d'avant : une nouvelle version est créée, rien n'est effacé ; un raté se dit. */
+  const [restaure, setRestaure] = useState(false);
+  async function restaurer(versionId: string, numero?: number) {
+    if (restaure) return;
+    setRestaure(true);
+    try {
+      await api(`/api/projects/${id}/theme/restore`, { body: { versionId } });
+      setViewVersion(null); setHistoryOpen(false); reload(); reloadProject();
+      toast("ok", numero ? t(`Version ${numero} restaurée.`, `Version ${numero} restored.`) : t("Version restaurée. Celle d'avant reste dans l'historique.", "Version restored. The previous one stays in the history."));
+    } catch (e) { toast("bad", (e as Error).message); } finally { setRestaure(false); }
+  }
 
   async function ops(list: any[], summary: string) {
     try {
@@ -437,12 +465,9 @@ function Boutique() {
         <ThemeImportModal open={!!importOpen} onClose={() => setImportOpen(null)} projectId={id} onImported={() => { reload(); reloadProject(); }} />
         {chatJobs[0] && <JobProgress job={chatJobs[0]} className="mb-6" />}
         {!!theme.versions.length && <Card className="mb-6 p-5"><p className="font-semibold">{t("Tentatives conservées, à corriger avant utilisation", "Saved attempts, correction needed before use")}</p><p className="mt-2 text-sm text-muted">{t("Aucun thème utilisable n'est encore activé. Les brouillons restent consultables ; complétez les informations puis relancez la composition.", "No usable theme is active yet. Drafts remain available; complete the information and rebuild.")}</p><ul className="mt-3 grid gap-2">{theme.versions.map((v) => <li key={v.id}><a className="underline" href={`/preview/${id}/v/${v.id}`} target="_blank" rel="noreferrer">{t(`Consulter la tentative ${v.number}`, `View attempt ${v.number}`)}</a><p className="text-xs text-muted">{v.summary}</p></li>)}</ul></Card>}
-        <Empty title={isServices ? t("Le site n'est pas encore composé", "The website hasn't been built yet") : t("La boutique n'est pas encore composée", "The store hasn't been built yet")} icon={<Store className="size-5" />} action={<div className="flex flex-wrap items-center justify-center gap-2">{data?.brand && <><Button onClick={() => setGalleryOpen(true)}>{isServices?t("Choisir le thème du site", "Choose the website theme"):t("Choisir le thème de la boutique", "Choose the store theme")}</Button><ContentLangPicker {...cl} compact /></>}<Button variant="secondary" icon={<Upload className="size-4" />} onClick={() => setImportOpen("upload")}>{t("Importer mon thème Shopify", "Import my Shopify theme")}</Button></div>}>
-          {data?.brand ? t("La marque est prête : vous pouvez lancer la composition.", "The brand is ready: you can start building the store.") : t("Elle sera créée après la marque et les textes.", "It will be created after the brand and the copy.")}
+        <Empty title={isServices ? t("Le site n'est pas encore composé", "The website hasn't been built yet") : t("La boutique n'est pas encore composée", "The store hasn't been built yet")} icon={<Store className="size-5" />} action={<div className="flex flex-wrap items-center justify-center gap-2">{data?.brand && <><Button onClick={() => setGalleryOpen(true)} data-open-initial-gallery>{t("Voir les thèmes et choisir", "See the themes and choose")}</Button><ContentLangPicker {...cl} compact /></>}{!data?.brand && <><LinkButton href={`/studio/${id}/marque`}>{t("Créer ma marque", "Create my brand")}</LinkButton><Button variant="secondary" onClick={() => setGalleryOpen(true)}>{t("Voir les thèmes", "See the themes")}</Button></>}<Button variant="ghost" icon={<Upload className="size-4" />} onClick={() => setImportOpen("upload")}>{t("Importer mon thème Shopify", "Import my Shopify theme")}</Button></div>}>
+          {data?.brand ? t("Votre marque est prête. Parcourez les thèmes en entier, choisissez celui qui vous plaît : il prend vos couleurs, votre logo et vos produits.", "Your brand is ready. Browse the full themes and pick the one you like: it takes your colours, logo and products.") : t("Commencez par votre marque : le site prendra son nom, ses couleurs et son logo.", "Start with your brand: the site will use its name, colours and logo.")}
         </Empty>
-        <h2 className="mb-1 mt-10 font-display text-2xl font-semibold">{t("Les thèmes disponibles", "Available themes")}</h2>
-        <p className="mb-5 text-sm text-muted">{t("Parcourez les démonstrations complètes avec leurs contenus d’origine. Votre projet est adapté seulement après votre choix explicite.", "Browse the complete demos with their original content. Your project is adapted only after your explicit choice.")}</p>
-        <div data-initial-theme-grid><Button variant="secondary" onClick={()=>setGalleryOpen(true)} data-open-initial-gallery>{t("Voir les démonstrations complètes et choisir", "View the complete demos and choose")}</Button></div>
         <ThemeGallery recommendation={theme.recommendation} onKindChanged={()=>reload()} services={isServices} sandbox={theme.sandbox} open={galleryOpen} onClose={()=>setGalleryOpen(false)} projectId={id} directions={theme.directions} current={null} canApply={!!data?.brand&&!discovery} onApplied={()=>{reload();reloadProject();}} />
       </div>
     );
@@ -525,6 +550,11 @@ function Boutique() {
                   <Upload className="size-3.5" /> {t("Importer la nouvelle image", "Upload the new image")}
                 </button>
               </>
+            )}
+            {selection && (
+              <button onClick={() => { setLayoutOpen(false); setSettingsFor({ template: selection.template, section: selection.section }); setView("structure"); }} className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-ink px-3 py-1 text-xs text-paper" data-theme-modifier>
+                <SlidersHorizontal className="size-3.5" /> {t("Modifier moi-même", "Edit it myself")}
+              </button>
             )}
             {selection && selection.kind !== "Section" && (
               <button onClick={() => setSelection({ template: selection.template, section: selection.section, type: selection.type, kind: "Section" })} className="rounded-full border border-line px-3 py-1 text-xs hover:border-ink">
@@ -710,6 +740,7 @@ function Boutique() {
           </Select>
         </div>
         {ctInfo && <button onClick={() => setStoreView(false)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink bg-ink px-3 text-xs text-paper" data-show-custom-theme><Sparkles className="size-3.5" /> {t("Thème sur mesure", "Custom theme")}</button>}
+        <button onClick={() => dispatchEvent(new CustomEvent("studio:entreprise"))} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs hover:border-ink" data-entreprise>{t("Votre entreprise", "Your business")}</button>
         {!cur.imported && <button onClick={() => setPagesOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs hover:border-ink" data-pages-manager><FileStack className="size-3.5" /> {t("Pages", "Pages")}</button>}
         <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label={t("Appareil", "Device")}>
           {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => {
@@ -741,7 +772,7 @@ function Boutique() {
           <span>{t("Vous consultez une version précédente.", "You are viewing a previous version.")}</span>
           <span className="flex gap-2">
             <button className="underline" onClick={() => setViewVersion(null)}>{t("Revenir à la version actuelle", "Back to the current version")}</button>
-            <button className="font-semibold underline" onClick={async () => { await api(`/api/projects/${id}/theme/restore`, { body: { versionId: viewVersion } }); setViewVersion(null); reload(); reloadProject(); toast("ok", t("Version restaurée (une nouvelle version a été créée).", "Version restored (a new version was created).")); }}>{t("Restaurer celle-ci", "Restore this one")}</button>
+            <button className="font-semibold underline disabled:opacity-50" disabled={restaure} onClick={() => void restaurer(viewVersion)}>{t("Restaurer celle-ci", "Restore this one")}</button>
           </span>
         </div>
       )}
@@ -753,7 +784,7 @@ function Boutique() {
             outils (désignation) initialisés pour ce format. */}
         {src && (device !== "desktop" || boxW !== 0) && (
           <div data-preview-frame className={desktopScale < 1 ? "mx-auto overflow-hidden rounded-none bg-white shadow-soft sm:rounded-2xl" : "contents"} style={desktopScale < 1 ? { width: DESKTOP_W * desktopScale, height: "100%" } : undefined}>
-            <iframe ref={iframe} key={`${versionId ?? ""}:${device}`} src={src} sandbox={theme.sandbox ?? PREVIEW_SANDBOX} title={isServices ? t("Aperçu du site", "Website preview") : t("Aperçu de la boutique", "Store preview")}
+            <iframe ref={iframe} key={`${versionId ?? ""}:${device}:${maj}`} src={src} sandbox={theme.sandbox ?? PREVIEW_SANDBOX} title={isServices ? t("Aperçu du site", "Website preview") : t("Aperçu de la boutique", "Store preview")}
               className={desktopScale < 1 ? "block border-0 bg-white" : "mx-auto block h-full min-h-[70dvh] w-full rounded-none border-0 bg-white shadow-soft transition-[max-width] duration-500 sm:rounded-2xl"}
               style={desktopScale < 1 ? { width: DESKTOP_W, height: `${100 / desktopScale}%`, transform: `scale(${desktopScale})`, transformOrigin: "0 0" } : { maxWidth: DEVICES[device].w }} />
           </div>
@@ -798,7 +829,7 @@ function Boutique() {
               {v.id !== cur.versionId && (
                 <div className="flex shrink-0 flex-col gap-1">
                   <Button size="sm" variant="secondary" onClick={() => (setViewVersion(v.id), setHistoryOpen(false), setView("preview"))}>{t("Voir", "View")}</Button>
-                  <Button size="sm" variant="ghost" icon={<RotateCcw className="size-3.5" />} onClick={async () => { await api(`/api/projects/${id}/theme/restore`, { body: { versionId: v.id } }); setHistoryOpen(false); reload(); reloadProject(); toast("ok", t(`Version ${v.number} restaurée.`, `Version ${v.number} restored.`)); }}>{t("Restaurer", "Restore")}</Button>
+                  <Button size="sm" variant="ghost" icon={<RotateCcw className="size-3.5" />} loading={restaure} onClick={() => void restaurer(v.id, v.number)}>{t("Restaurer", "Restore")}</Button>
                 </div>
               )}
             </li>
@@ -957,90 +988,6 @@ function pageTemplate(path: string, theme: ThemeData | null): string {
   return "404";
 }
 
-function ExportModal({ open, onClose, projectId, versionId, fingerprint, platform, business, hasProductTemplates }: { open: boolean; onClose: () => void; projectId: string; versionId: string | null; fingerprint: string; platform: PlatformId; business: BusinessType; hasProductTemplates: boolean }) {
-  const toast = useToast();
-  const t = useT();
-  const { reload } = useProject();
-  const [others, setOthers] = useState(false);
-  const [checked, setChecked] = useState(0);
-  const { data: conns } = useApi<{ connections: { id: string; provider: string; name: string; linked: boolean; status: string }[]; publicUrl: boolean }>(open && platform === "shopify" ? `/api/connections?project=${projectId}` : null);
-  // Seule une connexion active compte (comme côté serveur, shopifyConnection) : sinon « Export », jamais « Connecté ».
-  const shop = conns?.connections.find((c) => c.provider === "shopify" && c.status === "active");
-  const svc = business === "services";
-  const q = versionId ? `&version=${versionId}` : "";
-  // Fichier principal de chaque plateforme, plus le CSV des produits pour une boutique.
-  const howTo: Record<PlatformId, string> = {
-    shopify: t("Shopify › Boutique en ligne › Thèmes › Ajouter un thème › Importer le fichier ZIP.", "Shopify › Online Store › Themes › Add theme › Upload the ZIP file."),
-    woocommerce: svc ? t("WordPress › Apparence › Thèmes › Ajouter › Téléverser le fichier ZIP, puis Activer. WooCommerce n'est pas nécessaire.", "WordPress › Appearance › Themes › Add New › Upload the ZIP file, then Activate. WooCommerce isn't needed.") : t("WordPress › Apparence › Thèmes › Ajouter › Téléverser le fichier ZIP, puis Activer (avec l'extension WooCommerce pour vendre).", "WordPress › Appearance › Themes › Add New › Upload the ZIP file, then Activate (with the WooCommerce plugin to sell)."),
-    prestashop: t("PrestaShop › Apparence › Thème et logo › Ajouter un nouveau thème › Importer le fichier ZIP (le thème Classic doit être présent).", "PrestaShop › Design › Theme & Logo › Add new theme › Upload the ZIP file (the Classic theme must be installed)."),
-    wix: t("Ouvrez le guide du kit : il indique, page par page, quoi reprendre dans l'éditeur Wix (médias, couleurs, polices, textes).", "Open the kit's guide: it lists, page by page, what to rebuild in the Wix editor (media, colors, fonts, text)."),
-    squarespace: t("Ouvrez le guide du kit : il indique, page par page, quoi reprendre dans Squarespace (médias, couleurs, polices, textes).", "Open the kit's guide: it lists, page by page, what to rebuild in Squarespace (media, colors, fonts, text)."),
-  };
-  const csv = !svc && (platform === "shopify" || platform === "woocommerce") ? ([platform === "shopify" ? "shopify-csv" : "woocommerce-csv", platform === "shopify" ? t("Produits Shopify (CSV)", "Shopify products (CSV)") : t("Produits WooCommerce (CSV)", "WooCommerce products (CSV)"), platform === "shopify" ? t("Tous les produits de la boutique, au format d'import Shopify (Produits › Importer)", "All store products, in Shopify import format (Products › Import)") : t("Tous les produits, au format d'import WooCommerce (Produits › Importer)", "All products, in WooCommerce import format (Products › Import)")] as const) : null;
-  const main = platformInfo(platform, business, t, platform === "shopify" && !!shop);
-  const rest = PLATFORM_IDS.filter((x) => x !== platform);
-  return (
-    <Modal open={open} onClose={onClose} title={t("Exporter et installer", "Export and install")}>
-      <ExportSteps step={checked ? 5 : 2} />
-      <p className="mt-3 text-sm text-muted">{t("L'export contient exactement les fichiers affichés dans l'aperçu (empreinte", "The export contains exactly the files shown in the preview (fingerprint")} <code className="rounded bg-paper-2 px-1.5 text-xs">{fingerprint}</code>{t("). Une copie est rangée dans Fichiers › Boutique › Exports.", "). A copy is saved in Files › Store › Exports.")}</p>
-      <div className="mt-4 rounded-2xl border-2 border-signal/50 bg-signal-soft/40 p-4">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{main.name} <Badge tone="signal">{t("Votre plateforme", "Your platform")}</Badge> <Badge tone={deliveryTone(main.delivery)}>{deliveryLabel(main.delivery, t)}</Badge></p>
-        <p className="mt-1 text-xs text-ink-2">{main.text}</p>
-        <ExportDownload url={`/api/projects/${projectId}/theme/export?platform=${platform}${q}`} label={main.kind === "theme" ? t(`Vérifier et télécharger le thème ${main.short}`, `Check and download the ${main.short} theme`) : t(`Télécharger le kit ${main.short}`, `Download the ${main.short} kit`)} onDone={() => setChecked((n) => n + 1)} />
-        <p className="mt-2 text-xs text-muted">{howTo[platform]}</p>
-        {platform === "shopify" && !svc && hasProductTemplates && <p className="mt-2 text-xs text-muted">{t("Après l'import du thème et des produits, affectez à chaque produit son modèle dans Shopify. Les correspondances sont dans assets/es-product-templates.json du ZIP ; le CSV seul ne les affecte pas.", "After importing the theme and products, assign each product its template in Shopify. The mapping is in assets/es-product-templates.json inside the ZIP; the CSV alone does not assign templates.")}</p>}
-        <PlatformExportDetails projectId={projectId} platform={platform} reloadKey={checked} />
-        {csv && (
-          <a href={`/api/projects/${projectId}/theme/export?platform=${csv[0]}${q}`} className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-card p-3 hover:border-ink">
-            <Download className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0"><span className="block text-sm font-medium">{csv[1]}</span><span className="block text-xs text-muted">{csv[2]}</span></span>
-          </a>
-        )}
-      </div>
-      {platform === "shopify" && (
-        <div className="mt-4 rounded-2xl bg-paper-2 p-4 text-sm">
-          <p className="font-medium">{t("Installation directe dans Shopify", "Direct install to Shopify")}</p>
-          {shop ? (
-            <>
-              <p className="mt-1 text-xs text-muted">{t("Boutique connectée :", "Connected store:")} {shop.name}. {t("Le thème est installé comme thème non publié ; la publication reste votre décision dans Shopify.", "The theme is installed as an unpublished theme; publishing remains your decision in Shopify.")}{!conns?.publicUrl && t(" L'installation du thème nécessite une adresse publique du studio : en local, importez le ZIP.", " Installing the theme requires a public studio address: when running locally, upload the ZIP.")}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {(svc ? [["pages", t("Pages", "Pages")], ["theme", t("Thème", "Theme")]] : [["product", t("Produits et collections", "Products and collections")], ["pages", t("Pages", "Pages")], ["theme", t("Thème", "Theme")]]).map(([p, l]) => (
-                  <Button key={p} size="sm" variant="secondary" onClick={async () => { try { await api(`/api/projects/${projectId}/shopify`, { body: { parts: [p] } }); toast("ok", t(`Envoi « ${l} » lancé.`, `Sending “${l}” started.`)); reload(); } catch (e) { toast("bad", (e as Error).message); } }}>{t("Envoyer :", "Send:")} {l}</Button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="mt-1 text-xs text-muted">{svc ? t("Connectez votre compte Shopify dans l'espace Connexions pour installer directement le thème et les pages.", "Connect your Shopify account in the Connections tab to install the theme and pages directly.") : t("Connectez votre boutique dans l'espace Connexions pour installer directement le thème, le produit et les pages.", "Connect your store in the Connections tab to install the theme, product and pages directly.")}</p>
-          )}
-        </div>
-      )}
-      <div className="mt-4">
-        <button onClick={() => setOthers(!others)} aria-expanded={others} className="text-sm font-medium text-ink-2 underline underline-offset-4">{others ? t("Masquer les autres plateformes", "Hide other platforms") : t("Exporter pour une autre plateforme", "Export for another platform")}</button>
-        {others && (
-          <ul className="mt-3 grid gap-2">
-            {rest.map((k) => {
-              const info = platformInfo(k, business, t);
-              return (
-                <li key={k}>
-                  <ExportDownload url={`/api/projects/${projectId}/theme/export?platform=${k}${q}`} label={`${info.name} · ${deliveryLabel(info.delivery, t)}`} className="flex w-full items-center gap-3 rounded-2xl border border-line p-3 text-left hover:border-ink disabled:opacity-60">
-                    <span className="min-w-0"><span className="block text-sm font-medium">{info.name} · {deliveryLabel(info.delivery, t)}</span><span className="block text-xs text-muted">{info.text}</span></span>
-                  </ExportDownload>
-                </li>
-              );
-            })}
-            {!svc && !csv && (
-              <li className="grid gap-2 sm:grid-cols-2">
-                {[["shopify-csv", t("Produits Shopify (CSV)", "Shopify products (CSV)")], ["woocommerce-csv", t("Produits WooCommerce (CSV)", "WooCommerce products (CSV)")]].map(([k, l]) => (
-                  <a key={k} href={`/api/projects/${projectId}/theme/export?platform=${k}${q}`} className="flex items-center gap-2 rounded-2xl border border-line p-3 text-sm hover:border-ink"><Download className="size-4 shrink-0" aria-hidden /> {l}</a>
-                ))}
-              </li>
-            )}
-          </ul>
-        )}
-      </div>
-    </Modal>
-  );
-}
 
 /** Menu « Animations » : rejouer l'aperçu, activer ou non, intensité, parallaxe (réglages du thème, nouvelle version). */
 function AnimationsMenu({ motion, onReplay, onSet }: { motion?: { enabled: boolean; intensity: string; parallax: boolean }; onReplay: () => void; onSet: (key: string, value: unknown, label: string) => void }) {

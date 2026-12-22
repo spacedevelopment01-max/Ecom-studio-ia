@@ -263,8 +263,8 @@ describe("thème unique, métiers : les vraies données du client d'essai", () =
     expect([...out.matchAll(/<article class="tn-rubrique"><h3>([^<]*)<\/h3>/g)].map((m) => m[1])).toEqual(["Les entrées", "Les plats", "Les desserts"]);
     expect((out.match(/<li><b>/g) ?? []).length).toBe(7);
     expect(out).toContain("<li><b>Velouté de potimarron<i>Végétarien</i></b><span>Noisettes torréfiées, huile de courge.</span><em>9 €</em><small>Allergènes : fruits à coque, lait</small></li>");
-    // Allergènes non saisis : aucune ligne (jamais « sans allergène ») ; prix non saisi : « À compléter ».
-    expect(out).toContain("<li><b>Épaule d'agneau confite</b><span>Pois chiches, citron confit.</span><em>26 €</em></li>");
+    // Allergènes non saisis : jamais « sans allergène », le visiteur est invité à les demander ; prix non saisi : « À compléter ».
+    expect(out).toMatch(/<li><b>Épaule d'agneau confite<\/b><span>Pois chiches, citron confit\.<\/span><em>26 €<\/em><small>Allergènes : demandez-nous[^<]*<\/small><\/li>/);
     expect(out).toContain('<li><b>Risotto d\'épeautre<i>Végétarien</i></b><span>Champignons, vieux comté.</span><em><mark class="tn-manque">À compléter : prix</mark></em><small>Allergènes : gluten, lait</small></li>');
     expect(out).toContain("<li><b>Mousse au chocolat<i>Végétarien</i></b><em>8 €</em><small>Allergènes : lait, œufs</small></li>");
     expect(out).not.toContain("Le velouté du moment");
@@ -413,6 +413,7 @@ async function essai(pid: string, userId: string, photos: string[] = ["im-maison
     title: b.title, type: b.type, summary: b.summary, description: b.description, city: b.city, sector: b.sector, price: b.price, rent: b.rent, charges: b.charges, deposit: b.deposit, fees: b.fees,
     surface: b.surface, land: b.land, rooms: b.rooms, bedrooms: b.bedrooms, floor: b.floor, furnished: b.furnished, exteriors: b.exteriors, pool: b.pool, features: b.features, availability: b.availability,
     dpe: b.dpe, ges: b.ges, propertyTax: b.propertyTax, photos: pics, featured: b.featured, neighborhood: { text: b.neighborhood.text, photos: quartier, places: b.neighborhood.places },
+    mentions: { honoraires: { charge: "vendeur" as const, prixHors: null }, energie: { min: 900, max: 1250, annee: 2023, nonSoumis: !b.dpe }, copropriete: { concerne: false, lots: null, charges: null, procedure: null, detail: "" } },
   });
   const put = (b: D.TenueBien, pics: { assetId: string; alt: string }[], status: "published" | "sold" | "draft", quartier: { assetId: string; alt: string }[] = []) => {
     const x = createBien(userId, pid, { transaction: b.transaction, ref: b.ref, data: data(b, pics, quartier) });
@@ -427,13 +428,13 @@ async function essai(pid: string, userId: string, photos: string[] = ["im-maison
     const cat = addCategory(pid, r.title);
     for (const p of r.items) {
       const euros = p.price ? Number(p.price.replace(/[^\d,]/g, "").replace(",", ".")) : null;
-      const item = createItem(pid, { categoryId: cat.id, name: p.name, description: p.description, price: euros, priceText: euros == null ? "selon arrivage" : "", vegetarian: p.vegetarian, allergens: p.allergens });
+      const item = createItem(pid, { categoryId: cat.id, name: p.name, description: p.description, price: euros, priceText: euros == null ? "selon arrivage" : "", vegetarian: p.vegetarian, allergens: p.allergens || "Aucun des 14" });
       setItemStatus(pid, item.id, "published");
     }
   }
   const hors = addCategory(pid, "Hors carte");
   createItem(pid, { categoryId: hors.id, name: "Plat en brouillon", price: 12 });
-  const indispo = createItem(pid, { categoryId: hors.id, name: "Plat indisponible", price: 14, available: false });
+  const indispo = createItem(pid, { categoryId: hors.id, name: "Plat indisponible", price: 14, allergens: "lait", available: false });
   setItemStatus(pid, indispo.id, "published");
 }
 

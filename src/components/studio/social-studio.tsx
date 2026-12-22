@@ -121,7 +121,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
   // Liens venus d'ailleurs : une publication à ouvrir, une photo choisie dans les fichiers.
   const [photo, setPhoto] = useState<string | null>(null);
   useEffect(() => {
-    const u = new URLSearchParams(window.location.search), o = u.get("ouvrir"), m = u.get("photo");
+    const u = new URLSearchParams(window.location.search), o = u.get("ouvrir") ?? u.get("post"), m = u.get("photo");
     if (o) setOpen(o);
     if (m) { setPhoto(m); setSection("soi"); }
     if (o || m) history.replaceState(null, "", window.location.pathname + (m ? "#soi" : window.location.hash));

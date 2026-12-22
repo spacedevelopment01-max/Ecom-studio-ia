@@ -15,7 +15,7 @@ import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createUser } from "@/lib/auth";
 import { saveAsset } from "@/lib/library";
-import { createBien, listBiens, setBienStatus, storeBiens, withBiens } from "@/lib/biens";
+import { createBien, listBiens, setBienStatus, storeBiens, updateBien, withBiens } from "@/lib/biens";
 import { composeShop } from "@/lib/engine/shop";
 import { saveBrand, loadProject } from "@/lib/projects";
 import { compileTheme } from "@/lib/theme/compile";
@@ -50,6 +50,8 @@ async function page(spec: ThemeSpec, pid: string, route: string, opts: { preview
   return fr(() => renderPage({ spec: s, base: "/p", files: compileTheme(s), cart: [] }, route.split("?")[0], new URLSearchParams(route.split("?")[1] ?? "")));
 }
 
+/** Ce que la loi demande dans l'annonce (honoraires, énergie, copropriété). */
+const MENTIONS = { dpe: "C" as const, ges: "B" as const, mentions: { honoraires: { charge: "vendeur" as const, prixHors: null }, energie: { min: 900, max: 1250, annee: 2023, nonSoumis: false }, copropriete: { concerne: false, lots: null, charges: null, procedure: null, detail: "" } } };
 describe("Maison & Horizon : les biens alimentent le thème", () => {
   it("un bien ajouté apparaît sur l'accueil, Acheter et sa fiche sans modifier le thème ; retiré il disparaît ; vendu il reste", async () => {
     const { user, pid, spec, photo } = await bareProject("ajout");
@@ -57,7 +59,7 @@ describe("Maison & Horizon : les biens alimentent le thème", () => {
     const empty = text((await page(spec, pid, "/pages/acheter")).html);
     expect(empty).toContain("Aucun bien n'est publié pour le moment.");
 
-    const b = createBien(user.id, pid, { transaction: "vente", data: { title: "Maison neuve test", headline: "Une maison toute neuve", city: "Nantes", postalCode: "44000", surface: 98, rooms: 4, bedrooms: 3, price: 412000, photos: [{ assetId: await photo("a.jpg", "#a55"), alt: "Façade" }, { assetId: await photo("b.jpg", "#5a5"), alt: "Séjour" }], exteriors: ["jardin"] } });
+    const b = createBien(user.id, pid, { transaction: "vente", data: { ...MENTIONS, title: "Maison neuve test", headline: "Une maison toute neuve", city: "Nantes", postalCode: "44000", surface: 98, rooms: 4, bedrooms: 3, price: 412000, photos: [{ assetId: await photo("a.jpg", "#a55"), alt: "Façade" }, { assetId: await photo("b.jpg", "#5a5"), alt: "Séjour" }], exteriors: ["jardin"] } });
     const live = setBienStatus(pid, b.id, "published");
     // Le thème enregistré n'a pas changé : les biens sont ajoutés au rendu seulement.
     expect(JSON.stringify(compileTheme(spec))).toBe(before);
@@ -75,8 +77,14 @@ describe("Maison & Horizon : les biens alimentent le thème", () => {
     expect(ft).toContain("Une maison toute neuve");
     expect(ft).toContain("Voir les 2 photos");
     expect(ft).toContain("1 / 2");
-    expect(ft).toContain("DPE / GES à renseigner");
-    expect(ft).toContain("Honoraires d'agence À préciser");
+    expect(ft).toContain("DPE / GES");
+    expect(ft).not.toContain("DPE / GES à renseigner");
+    // Honoraires : dits en clair (qui les paie), jamais « À préciser ».
+    expect(ft).toContain("À la charge du vendeur");
+    expect(ft).toContain("Montant estimé des dépenses annuelles d'énergie");
+    // Un bien qui n'a pas à avoir de diagnostic : aucune case vide.
+    updateBien(pid, b.id, { data: { dpe: null, ges: null, mentions: { ...MENTIONS.mentions, energie: { min: null, max: null, annee: null, nonSoumis: true } } } });
+    expect(text((await page(spec, pid, `/pages/bien/${live.handle}`)).html)).not.toContain("DPE / GES");
 
     setBienStatus(pid, b.id, "withdrawn");
     expect((await page(spec, pid, "/pages/acheter")).html).not.toContain('data-ref="V-0001"');
@@ -104,7 +112,7 @@ describe("Maison & Horizon : les biens alimentent le thème", () => {
   it("formulaires honnêtes : en démonstration rien n'est envoyé ; aucune estimation chiffrée ; carte illustrative", async () => {
     const { user, pid, spec, photo } = await bareProject("formulaires");
     for (const [i, x] of [[0, { x: 30, y: 40 }], [1, null]] as const) {
-      const b = createBien(user.id, pid, { transaction: "vente", data: { title: `Maison ${i}`, city: "Aix-en-Provence", surface: 100, price: 500000 + i, map: x, photos: [{ assetId: await photo(`m${i}.jpg`, i ? "#999" : "#333"), alt: "" }] } });
+      const b = createBien(user.id, pid, { transaction: "vente", data: { ...MENTIONS, title: `Maison ${i}`, city: "Aix-en-Provence", surface: 100, price: 500000 + i, map: x, photos: [{ assetId: await photo(`m${i}.jpg`, i ? "#999" : "#333"), alt: "" }] } });
       setBienStatus(pid, b.id, "published");
     }
     const estimate = await page(spec, pid, "/pages/estimer");
@@ -133,7 +141,7 @@ describe("Maison & Horizon : les biens alimentent le thème", () => {
 
   it("export : biens joints (données, métaobjets Shopify, marche à suivre), photos dans les médias, rien créé en silence", async () => {
     const { user, pid, spec, photo } = await bareProject("export");
-    const b = createBien(user.id, pid, { transaction: "vente", data: { title: "Maison export", city: "Rennes", surface: 90, price: 300000, photos: [{ assetId: await photo("e.jpg", "#a75"), alt: "Façade" }] } });
+    const b = createBien(user.id, pid, { transaction: "vente", data: { ...MENTIONS, title: "Maison export", city: "Rennes", surface: 90, price: 300000, photos: [{ assetId: await photo("e.jpg", "#a75"), alt: "Façade" }] } });
     const live = setBienStatus(pid, b.id, "published");
     const withListings = withBiens(spec, pid);
     for (const platform of ["shopify", "woocommerce", "prestashop"] as const) {

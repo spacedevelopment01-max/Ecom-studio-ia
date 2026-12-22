@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { prouverLesPrix } from "./prix-fixtures";
 import { describe, expect, it } from "vitest";
+import { legalComplet } from "./fiche-entreprise-essai";
 import { TENUE_SECTIONS, markMissing, tenueSection, withTenueProducts, type TenueProduct } from "@/lib/syna-agent/custom-theme/tenue";
 import { VENTE_FACONS, VENTE_SECTIONS } from "@/lib/syna-agent/custom-theme/tenue-vente";
 import { PRODUIT_SECTIONS } from "@/lib/syna-agent/custom-theme/tenue-produit";
@@ -290,7 +291,7 @@ describe("thème unique, vente : les vraies données, depuis un catalogue d'essa
     expect(out).toContain('<ul class="tn-v-avis-l"><li><blockquote>Avis d\'essai : elle garde le froid toute la journée, je ne pars plus sans.</blockquote><b>Client d\'essai A</b><span>5 novembre 2026 · Note donnée : 5/5</span></li>');
     expect((out.match(/<li>/g) ?? []).length).toBe(3);
     expect(out).toContain('<div class="tn-v-nuance"><b>Les avis ne disent pas tous la même chose.</b><blockquote>Avis d\'essai : très pratique, mais le bouchon est un peu dur à ouvrir.</blockquote><span>Client d\'essai C · 14 octobre 2026 · Note donnée : 3/5</span></div>');
-    expect(out).toContain('<p class="tn-v-source">Avis recueillis par la boutique d\'essai, qui vérifie les achats. Ils sont repris tels qu\'ils ont été écrits.</p>');
+    expect(out).toContain('<p class="tn-v-source">Avis recueillis par la boutique d\'essai, qui vérifie les achats. Ils sont repris tels qu\'ils ont été écrits. Les mieux notés d\'abord. Aucun avantage n\'est donné en échange.</p>');
     // Toutes les notes égales : aucun avis « réservé » n'est fabriqué.
     expect(D.withVenteTemoignages(html("tn-temoignages"), { vitrine: { avis: { source: "x", liste: AVIS.filter((a) => a.rating === 5) } } })).not.toContain("tn-v-nuance");
     // L'avis posé sur la photo : le mieux noté, avec ses étoiles et sa source.
@@ -385,7 +386,7 @@ describe("thème unique, vente : dans l'aperçu du Studio et dans Shopify", asyn
     const { customThemeSpec } = await import("@/lib/syna-agent/custom-theme/to-shopify");
     const { validateCustomSection } = await import("@/lib/theme/ops");
     const products = [{ handle: "gourde-halte", title: "Gourde Halte", categories: ["Les gourdes"] }, { handle: "bouchon-sport", title: "Bouchon sport", categories: ["Les accessoires"] }, { handle: "grand-format", title: "Gourde Halte grand format", categories: ["Les gourdes"] }];
-    const input = { name: "Halte", palette: { dark: "#1F2A24", primary: "#B4532A", secondary: "#E9D8B8", accent: "#B4532A", light: "#F6F1E7" }, fonts: { heading: "instrument_serif", body: "dm_sans" }, business: "products" as const, products, company: { shipping: "Colissimo, 48 h", returns: "30 jours" }, assetExt: () => "jpg", linkMap: {}, logoAssetId: null, dropMissing: true, base: null };
+    const input = { name: "Halte", palette: { dark: "#1F2A24", primary: "#B4532A", secondary: "#E9D8B8", accent: "#B4532A", light: "#F6F1E7" }, fonts: { heading: "instrument_serif", body: "dm_sans" }, business: "products" as const, products, company: { shipping: "Colissimo, 48 h", returns: "30 jours" }, site: { phone: null, address: null, hours: null, area: null, legal: legalComplet() } as any, assetExt: () => "jpg", linkMap: {}, logoAssetId: null, dropMissing: true, base: null };
     const sec = (id: string, uid: string, construction?: string, edit: (h: string) => string = (h) => h) => ({ uid, id, clientTexts: true, ...(construction ? { construction } : {}), html: edit(html(id).replace(/photos\/[\w.-]+/g, "/api/files/a1")) });
     const t: any = { version: 1, family: "classique", style: "classique", header: sec("tn-entete-arrivee", "h"), footer: sec("tn-pied-arrivee", "f"), search: null, rev: 0, at: 0, extras: [sec("tn-messages", "m")],
       pages: [

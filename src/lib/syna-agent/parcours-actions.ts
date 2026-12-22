@@ -6,7 +6,7 @@ import { pendingJob } from "../jobs";
 import { requirePlan } from "../plan-gates";
 import { PISTES, readPiste } from "./custom-theme/pistes";
 import { saveCustomTheme } from "./custom-theme/theme";
-import { currentStep, journeyOf, setStep, updateJourney, type Journey } from "./journey";
+import { currentStep, horsDuChemin, journeyOf, setStep, updateJourney, type Journey } from "./journey";
 import { activeRun, addMessage } from "./store";
 import { refusVerrou } from "./verrous";
 
@@ -17,7 +17,7 @@ export const ParcoursDecision = z.discriminatedUnion("action", [
 export type ParcoursDecision = z.infer<typeof ParcoursDecision>;
 export function canDefer(j: Journey): 7 | 10 | 12 | null {
   const step = currentStep(j);
-  if (j.outside || j.steps[step]?.status !== "todo") return null;
+  if (horsDuChemin(j) || j.steps[step]?.status !== "todo") return null;
   if (step === 7 && j.customChosenAt) return 7;
   if (step === 10 && !j.ads && !j.films?.ad?.length) return 10;
   if (step === 12 && !j.blog?.jobs.length) return 12;

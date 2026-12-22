@@ -16,6 +16,7 @@ export default async function Page() {
         <section>
           <h2>Write to us</h2>
           <p>Email: {COMPANY.email}</p>
+          <p>Phone: {COMPANY.phone}</p>
           <p>Address: {COMPANY.legalName}, {COMPANY.address}</p>
         </section>
         <section>
@@ -29,6 +30,7 @@ export default async function Page() {
       <section>
         <h2>Nous écrire</h2>
         <p>E-mail : {COMPANY.email}</p>
+        <p>Téléphone : {COMPANY.phone}</p>
         <p>Adresse : {COMPANY.legalName}, {COMPANY.address}</p>
       </section>
       <section>

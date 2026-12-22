@@ -12,6 +12,7 @@
 import { z } from "zod";
 import { HttpError } from "../auth";
 import { all, id as newId, now, one, run, tx } from "../db";
+import { allergenesRemplis, ligneAllergenes } from "../allergenes";
 import { L } from "../i18n-server";
 import type { SectionInstance, ThemeSpec } from "../theme/spec";
 
@@ -114,14 +115,28 @@ export function updateItem(projectId: string, itemId: string, raw: unknown): Car
   assertCategory(projectId, d.categoryId);
   assertPhoto(projectId, d.photo);
   if (cur.status === "published" && d.price == null && !d.priceText.trim()) throw new HttpError(400, L("Ce plat est en ligne : indiquez un prix ou une mention (« selon arrivage »), ou retirez-le d'abord.", "This dish is live: enter a price or a note (“market price”), or withdraw it first."));
+  // Un plat déjà en ligne sans réponse (d'avant cette règle) reste modifiable ; une réponse donnée ne s'efface pas.
+  if (cur.status === "published" && allergenesRemplis(cur.allergens) && !allergenesRemplis(d.allergens)) throw new HttpError(400, L("Ce plat est en ligne : gardez ses allergènes cochés (ou « Aucun des 14 »), ou retirez-le d'abord.", "This dish is live: keep its allergens ticked (or “None of the 14”), or withdraw it first."));
   run("UPDATE carte_items SET category_id = ?, name = ?, description = ?, price = ?, price_text = ?, vegetarian = ?, allergens = ?, available = ?, featured = ?, photo = ?, updated_at = MAX(?, updated_at + 1) WHERE id = ? AND project_id = ?",
     d.categoryId, d.name, d.description, d.price, d.priceText, d.vegetarian ? 1 : 0, d.allergens, d.available ? 1 : 0, d.featured ? 1 : 0, d.photo, now(), itemId, projectId);
   return getItem(projectId, itemId);
 }
-/** Publier exige un nom et un prix (ou une mention de prix). */
+/** Ce qui manque pour publier un plat : son prix (ou une mention), et ses allergènes (la loi demande de les annoncer). */
+export function missingForPublication(i: Pick<CarteItem, "price" | "priceText" | "allergens">): string[] {
+  return [
+    ...(i.price == null && !i.priceText.trim() ? [L("son prix ou une mention (« selon arrivage »)", "its price or a note (“market price”)")] : []),
+    ...(!allergenesRemplis(i.allergens) ? [L("ses allergènes (cochez-les, ou « Aucun des 14 »)", "its allergens (tick them, or “None of the 14”)")] : []),
+  ];
+}
 export function setItemStatus(projectId: string, itemId: string, status: ItemStatus): CarteItem {
   const cur = getItem(projectId, itemId);
-  if (status === "published" && cur.price == null && !cur.priceText.trim()) throw new HttpError(400, L("Pour publier ce plat, indiquez son prix ou une mention (« selon arrivage »).", "To publish this dish, enter its price or a note (“market price”)."));
+  const manque = status === "published" ? missingForPublication(cur) : [];
+  if (manque.length) throw new HttpError(400, L(`Pour publier ce plat, indiquez ${manque.join(" et ")}.`, `To publish this dish, enter ${manque.join(" and ")}.`));
+  // Un plat sorti des archives dont la rubrique a été supprimée revient dans une rubrique : jamais un plat introuvable.
+  if (cur.status === "archived" && status !== "archived" && !one("SELECT 1 FROM carte_categories WHERE id = ? AND project_id = ?", cur.categoryId, projectId)) {
+    const cible = one<{ id: string }>("SELECT id FROM carte_categories WHERE project_id = ? ORDER BY position LIMIT 1", projectId)?.id ?? addCategory(projectId, L("Autres plats", "Other dishes")).id;
+    run("UPDATE carte_items SET category_id = ? WHERE id = ? AND project_id = ?", cible, itemId, projectId);
+  }
   run("UPDATE carte_items SET status = ?, updated_at = MAX(?, updated_at + 1) WHERE id = ? AND project_id = ?", status, now(), itemId, projectId);
   return getItem(projectId, itemId);
 }
@@ -132,7 +147,7 @@ export function reorderItems(projectId: string, ids: string[]) {
 
 /** Prix affiché : « 14 € », « 14,50 € » ; la mention l'emporte si elle est saisie. */
 export const carteprice = (i: Pick<CarteItem, "price" | "priceText">) => i.priceText.trim() || (i.price == null ? "" : `${i.price % 1 ? i.price.toFixed(2).replace(".", ",") : i.price} €`);
-const describe = (i: CarteItem) => [i.description.trim(), i.allergens.trim() ? `Allergènes : ${i.allergens.trim()}` : ""].filter(Boolean).join(" · ");
+const describe = (i: CarteItem) => [i.description.trim(), ligneAllergenes(i.allergens)].filter(Boolean).join(" · ");
 const ext = (mime: string) => (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg");
 /** Plats visibles : publiés et disponibles ; en aperçu d'un plat donné, celui-ci s'ajoute même en brouillon. */
 const visible = (i: CarteItem, preview?: string | null) => (i.status === "published" && i.available) || (!!preview && i.id === preview && i.status !== "archived");

@@ -10,7 +10,8 @@ import { applyOps as applyDocOps, type DocOp } from "../../ad-doc/ops";
 import { createManualPost, ManualPostInputSchema } from "../../social-v2/manual";
 import { exportAndRecord } from "../../cms-v2/record";
 import { readPrestations, savePrestations, prestationsInput } from "../../contenus/prestations";
-import { rdvOverview, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
+import { prevenirLeClient } from "../../rdv-messages";
+import { rdvOverview, rdvSource, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
 import { assetUrl, getAsset } from "../../library";
 import { platformSpec } from "../../social-v2/platforms";
 import { isAutoUsable } from "../../quality/usable";
@@ -198,23 +199,24 @@ const rdvLive: AgentTool<{ live: boolean }> = {
   name: "bookings.online", module: "rendez-vous", kind: "write", needsProject: true,
   description: "Réservation en ligne activée ou désactivée sur une nouvelle version du site.",
   args: z.object({ live: z.boolean() }).strict(),
-  run: (ctx, a) => { const p = project(ctx), r = setRdvLive(p.id, a.live), ok = currentTheme(p.id)?.version.id === r.versionId; return { ok, summary: a.live ? L("Rendez-vous en ligne activés sur le site.", "Online booking enabled.") : L("Rendez-vous en ligne désactivés.", "Online booking disabled."), changes: [{ module: "rendez-vous", object: L("prise de rendez-vous en ligne", "online booking"), summary: a.live ? "activée" : "désactivée", after: a.live, verified: ok }] }; },
+  run: (ctx, a) => { const p = project(ctx), r = setRdvLive(p.id, a.live), ok = rdvSource(p.id)?.versionId === r.versionId; return { ok, summary: a.live ? L("Rendez-vous en ligne activés sur le site.", "Online booking enabled.") : L("Rendez-vous en ligne désactivés.", "Online booking disabled."), changes: [{ module: "rendez-vous", object: L("prise de rendez-vous en ligne", "online booking"), summary: a.live ? "activée" : "désactivée", after: a.live, verified: ok }] }; },
 };
 
 const KIND = z.enum(["salon", "cabinet", "restaurant"]);
 const rdvAct: AgentTool<any> = {
   name: "bookings.manage", module: "rendez-vous", kind: "write", needsProject: true, sensitive: true,
-  description: "Crée, déplace ou annule un rendez-vous. Accord requis, client final prévenu.",
+  description: "Crée, déplace ou annule un rendez-vous. Accord requis, client final prévenu par e-mail si prevenu vaut « envoye » ; sinon, dis au client de le prévenir.",
   args: z.discriminatedUnion("action", [
     z.object({ action: z.literal("create"), kind: KIND, booking: z.object({ service: z.string().max(80).optional(), staff: z.string().max(80).optional(), date: z.string(), time: z.string(), party: z.number().int().optional(), firstName: z.string().max(80), lastName: z.string().max(80), email: z.string().max(200), phone: z.string().max(40).optional(), note: z.string().max(500).optional() }).strict() }).strict(),
     z.object({ action: z.literal("move"), kind: KIND, number: z.string().max(40), date: z.string(), time: z.string(), staff: z.string().max(80).optional() }).strict(),
     z.object({ action: z.literal("cancel"), kind: KIND, number: z.string().max(40) }).strict(),
   ]),
   preview: (_c, a: any) => a.action === "cancel" ? `Annuler le rendez-vous n° ${a.number}` : a.action === "move" ? `Déplacer le rendez-vous n° ${a.number} au ${a.date} à ${a.time}` : `Créer un rendez-vous le ${a.booking.date} à ${a.booking.time} pour ${a.booking.firstName} ${a.booking.lastName}`,
-  run: (ctx, a: any) => {
+  run: async (ctx, a: any) => {
     const p = project(ctx);
     const r: any = a.action === "create" ? proCreate(p.id, a.kind as RdvKind, a.booking) : a.action === "move" ? proMove(p.id, a.kind, a.number, { date: a.date, time: a.time, staff: a.staff }) : proCancel(p.id, a.kind, a.number);
-    return { ok: true, summary: L(`Rendez-vous : ${a.action} effectué.`, `Booking ${a.action} done.`), data: r, changes: [{ module: "rendez-vous", object: a.number ?? `${a.booking?.date} ${a.booking?.time}`, summary: a.action, after: r, verified: true }] };
+    const prevenu = a.action === "create" ? undefined : await prevenirLeClient(p.id, a.kind, a.number, a.action === "cancel" ? "annule" : "deplace");
+    return { ok: true, summary: L(`Rendez-vous : ${a.action} effectué.`, `Booking ${a.action} done.`), data: prevenu ? { rendezVous: r, prevenu } : r, changes: [{ module: "rendez-vous", object: a.number ?? `${a.booking?.date} ${a.booking?.time}`, summary: a.action, after: r, verified: true }] };
   },
 };
 

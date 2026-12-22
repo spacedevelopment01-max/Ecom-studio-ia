@@ -70,8 +70,8 @@ describe("tous les espaces restent accessibles", () => {
   it("boutique : chaque espace visible a son lien à son adresse actuelle, les espaces d'autres métiers restent masqués", () => {
     const html = render("syna", true, "products", null);
     const hrefs = navHrefs(html);
-    for (const id of ["pilote", "produit", "strategie", "marque", "boutique", "catalogue", "rendez-vous", "images", "videos", "publications", "publicites", "blog"]) expect(hrefs, id).toContain(id);
-    for (const id of ["carte", "biens", "realisations"]) expect(hrefs, id).not.toContain(id);
+    for (const id of ["pilote", "produit", "strategie", "marque", "boutique", "catalogue", "images", "videos", "publications", "publicites", "blog"]) expect(hrefs, id).toContain(id);
+    for (const id of ["carte", "biens", "realisations", "rendez-vous"]) expect(hrefs, id).not.toContain(id);
     expect(html).toContain('id="ecran-actuel"');
   });
   it("restaurant (Table Saison) : la Carte et les Rendez-vous apparaissent, le Catalogue non — même règle que l'interface actuelle", () => {

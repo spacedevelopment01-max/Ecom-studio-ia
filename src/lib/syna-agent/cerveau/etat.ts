@@ -27,15 +27,16 @@ import { lastMessages, type SynaRun } from "../store";
 import type { ToolContext } from "../types";
 import { cahierDuMoment } from "./cahiers";
 import { restesEnArriere } from "../partout";
+import { leMetier } from "../metiers";
 import { ouEnEtesVous } from "./etape";
 import { depuisQuand, leMoment, messageDAvant } from "./moment";
 import { enNatif } from "./outils";
 
 /** Les rubriques, dans l'ordre où SINA les lit. */
-export const RUBRIQUES = ["jour", "client", "moment", "parcours", "fiche", "angle", "projet", "suivre", "publications", "pieces", "travaux", "budget"] as const;
+export const RUBRIQUES = ["jour", "client", "moment", "parcours", "fiche", "metier", "angle", "projet", "suivre", "publications", "pieces", "travaux", "budget"] as const;
 export type Rubrique = (typeof RUBRIQUES)[number];
 export const TITRES: Record<Rubrique, string> = {
-  jour: "# Aujourd'hui", client: "# Ton client", moment: "# Ce qui bouge, ce qui arrive", parcours: "# Où vous en êtes", fiche: "", angle: "# Son angle, le fil conducteur de ce que tu écris pour lui", projet: "# Le projet dans le Studio", suivre: "# Ce qui a changé, et qui est encore écrit à l'ancienne façon ailleurs", publications: "# Le plan de ses publications, tel qu'il est écrit",
+  jour: "# Aujourd'hui", client: "# Ton client", moment: "# Ce qui bouge, ce qui arrive", parcours: "# Où vous en êtes", fiche: "", metier: "# Son métier, tel qu'un bon bras droit le connaît", angle: "# Son angle, le fil conducteur de ce que tu écris pour lui", projet: "# Le projet dans le Studio", suivre: "# Ce qui a changé, et qui est encore écrit à l'ancienne façon ailleurs", publications: "# Le plan de ses publications, tel qu'il est écrit",
   pieces: "# Ce qu'il a joint à la conversation", travaux: "# Travaux en cours (leur résultat te reviendra tout seul : rien à relancer, rien à présenter avant)", budget: "# Ton budget de réponses",
 };
 
@@ -115,6 +116,8 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
     // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».
     projet: pid ? enNatif(await projectSnapshot(ctx)).split("\n").filter((l) => l.trim() && !/^Tâches en cours : |^Offre : \? /.test(l)).join("\n").replace(/ — boutique \((?:mono|multi|niche)\)/, " — boutique") : "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche.",
     suivre: pid ? (() => { try { return restesEnArriere(pid); } catch { return ""; } })() : "",
+    // Avant l'étape des angles, sa marque a ses propres cahiers : la vie du métier sert à partir du moment où l'on vend.
+    metier: currentStep(j) >= 4 || j.outside || j.delivery ? (() => { try { return leMetier(p, j); } catch { return ""; } })() : "",
     angle: angle(j),
     publications: enNatif(publications(j, p ? { id: p.id, userId: p.userId } : null, cid)),
     pieces: pieces.length ? pieces.slice(-20).map((a) => (a.kind === "image" ? `- ${a.id} : photo « ${a.name} »${a.assetId ? ` (fichier ${a.assetId})` : ""}${(() => { const v = verificationActuelle(a); return v && v.etat !== "verifiee" ? " : gardée de côté, tu ne peux pas la voir" : ""; })()}` : describeAttachment(a))).join("\n") : "",

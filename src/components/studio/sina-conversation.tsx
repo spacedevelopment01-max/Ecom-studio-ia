@@ -5,7 +5,7 @@
  * comprendre le Studio avant de parler. Maintenant : il écrit, il voit SINA réfléchir puis écrire, et il répond d'un geste.
  *
  *  - `SinaSaisie` : la zone où il écrit. Entrée envoie (sur téléphone, Entrée va à la ligne) ; une photo se joint, se colle
- *    ou se dépose ; pendant qu'elle travaille, le même bouton l'arrête.
+ *    ou se dépose ; pendant qu'elle travaille, il peut continuer à lui écrire, et le même bouton, sans texte, l'arrête.
  *  - `SinaEnDirect` : ce qu'elle fait, puis ce qu'elle écrit, au fur et à mesure.
  *  - `SinaAccueil` : le premier écran, avec de vraies phrases à envoyer d'un geste.
  *  - `SinaEtapes` : où on en est, en une ligne ; rien quand il n'y a plus d'étape à franchir.
@@ -30,7 +30,7 @@ export function EtoileDeSina({ vive = false, className }: { vive?: boolean; clas
 export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove, files, busy, working, compact, placeholder, children }: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void;
   onFiles: (l: FileList | null) => void; onRemove: (id: string) => void; files: FichierJoint[];
-  /** Un envoi est en route. */ busy: boolean; /** SINA réfléchit : le bouton d'envoi devient « Arrêter ». */ working: boolean;
+  /** Un envoi est en route. */ busy: boolean; /** SINA travaille : il peut quand même lui écrire, elle le lira en route ; sans texte, le bouton l'arrête. */ working: boolean;
   compact: boolean; placeholder?: string; children?: ReactNode;
 }) {
   const t = useT(), zone = useRef<HTMLTextAreaElement>(null), choix = useRef<HTMLInputElement>(null);
@@ -41,7 +41,7 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
     z.style.height = "auto";
     z.style.height = `${Math.min(z.scrollHeight, compact ? 200 : 260)}px`;
   }, [value, compact]);
-  const pret = !!value.trim() && !busy && !working;
+  const pret = !!value.trim() && !busy;
   return (
     <div className="rounded-[1.6rem] border border-line bg-card px-3 pb-2 pt-3 transition focus-within:border-ink/50" data-sina-saisie>
       {children}
@@ -59,7 +59,7 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
         </ul>
       )}
       <textarea
-        ref={zone} rows={1} maxLength={8000} value={value} aria-label={t("Message à SINA", "Message to SINA")} placeholder={placeholder ?? t("Écris à SINA…", "Write to SINA…")}
+        ref={zone} rows={1} maxLength={8000} value={value} aria-label={t("Message à SINA", "Message to SINA")} placeholder={placeholder ?? (working ? t("Tu peux ajouter quelque chose, elle le lira…", "You can add something, she'll read it…") : t("Écris à SINA…", "Write to SINA…"))}
         className="block max-h-[40dvh] w-full resize-none bg-transparent px-1 text-base leading-6 text-ink outline-none placeholder:text-muted sm:text-[15px]"
         onChange={(e) => onChange(e.target.value)}
         onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); onFiles(e.clipboardData.files); } }}
@@ -75,7 +75,7 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
         <button type="button" className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-muted transition hover:bg-paper-2 hover:text-ink disabled:opacity-40" disabled={busy} onClick={() => choix.current?.click()} aria-label={t("Joindre une photo, une vidéo ou un document", "Attach a photo, a video or a document")}>
           <Paperclip className="size-4" aria-hidden /><span className="hidden sm:inline">{t("Joindre", "Attach")}</span>
         </button>
-        {working
+        {working && !value.trim()
           ? <button type="button" className="grid size-9 place-items-center rounded-full bg-ink text-paper transition hover:opacity-85" onClick={onStop} aria-label={t("Arrêter SINA", "Stop SINA")} title={t("Arrêter", "Stop")} data-sina-arreter><Square className="size-3 fill-current" aria-hidden /></button>
           : <button type="button" className="grid size-9 place-items-center rounded-full bg-ink text-paper transition hover:opacity-85 disabled:opacity-25" disabled={!pret} onClick={onSend} aria-label={t("Envoyer", "Send")} title={t("Envoyer", "Send")} data-sina-envoyer><ArrowUp className="size-4" aria-hidden /></button>}
       </div>
@@ -93,9 +93,9 @@ export function SinaEnDirect({ fait, ecrit, rendre }: { fait?: string; ecrit?: s
 
 type Etape = { n: number; fr: string; en: string; status: string; ready?: boolean };
 /** Où on en est dans la création, en une ligne. Un projet déjà fait (ou commencé sans elle) n'a pas d'étape : rien ne s'affiche. */
-export function SinaEtapes({ journey }: { journey: { current: number; mode: string; keep: string[]; steps: Etape[] } }) {
+export function SinaEtapes({ journey }: { journey: { /** Projet d'avant SINA : elle y travaille à la demande, sans chemin à montrer. */ libre?: boolean; current: number; mode: string; keep: string[]; steps: Etape[] } }) {
   const t = useT(), { steps } = journey, cur = steps.find((s) => s.n === journey.current);
-  if (!cur || !steps.some((s) => s.status === "todo" || s.status === "doing" || s.status === "review")) return null;
+  if (journey.libre || !cur || !steps.some((s) => s.status === "todo" || s.status === "doing" || s.status === "review")) return null;
   const total = steps.length;
   return (
     <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-2.5 text-xs" data-syna-journey title={journey.mode === "refonte" && journey.keep.length ? `${t("Gardé tel quel", "Kept as is")} : ${journey.keep.join(", ")}` : undefined}>
@@ -116,14 +116,14 @@ export function SinaEtapes({ journey }: { journey: { current: number; mode: stri
 export function SinaAccueil({ projet, compact, disabled, onSend }: { /** Un projet existe déjà (sinon tout commence ici). */ projet: boolean; compact: boolean; disabled: boolean; onSend: (texte: string) => void }) {
   const t = useT();
   const phrases = projet
-    ? [t("Qu'est-ce que tu ferais à ma place cette semaine ?", "What would you do in my place this week?"), t("Je voudrais changer un prix", "I'd like to change a price"), t("Écris-moi une publication", "Write me a post"), t("J'ai reçu un avis, aide-moi à répondre", "I got a review, help me reply")]
+    ? [t("Qu'est-ce que tu ferais à ma place cette semaine ?", "What would you do in my place this week?"), t("Est-ce que mes prix me font vraiment gagner ma vie ?", "Do my prices really earn me a living?"), t("Je voudrais changer un prix", "I'd like to change a price"), t("Écris-moi une publication", "Write me a post"), t("Aide-moi à répondre à un client", "Help me reply to a customer")]
     : [t("Je vends des produits", "I sell products"), t("Je propose un service", "I offer a service"), t("J'ai déjà un site ou une boutique", "I already have a site or a shop"), t("Je n'ai encore qu'une idée", "I only have an idea so far")];
   return (
     <div className={cx("flex flex-col gap-4", compact ? "py-4" : "py-10")} data-sina-accueil>
       <EtoileDeSina className={compact ? "size-6" : "size-8"} />
       <p className={cx("font-medium leading-snug", compact ? "text-lg" : "text-2xl")}>{projet ? t("Qu'est-ce qu'on fait pour ton projet ?", "What shall we do for your project?") : t("Raconte-moi ton projet, même en vrac.", "Tell me about your project, even roughly.")}</p>
       <p className="text-muted">{projet
-        ? t("Demande-moi ce que tu veux : un conseil, un texte, une image, un prix à changer partout. Tu peux aussi m'envoyer une photo.", "Ask me anything: advice, a text, an image, a price to change everywhere. You can also send me a photo.")
+        ? t("Demande-moi ce que tu veux : un conseil, un calcul, un texte, une image, un prix à changer partout. Tu peux aussi m'envoyer une photo.", "Ask me anything: advice, a calculation, a text, an image, a price to change everywhere. You can also send me a photo.")
         : t("Ce que tu vends ou ce que tu fais, pour qui, et ce que tu as déjà. Je m'occupe du reste avec toi : ton nom, ton logo, ton site, tes publications.", "What you sell or do, for whom, and what you already have. I take care of the rest with you: name, logo, site, posts.")}</p>
       <div className="flex flex-wrap gap-2">
         {phrases.map((p) => <button key={p} type="button" className="min-h-9 rounded-full border border-line bg-card px-3.5 py-1.5 text-left text-sm transition hover:border-ink disabled:opacity-50" disabled={disabled} onClick={() => onSend(p)}>{p}</button>)}

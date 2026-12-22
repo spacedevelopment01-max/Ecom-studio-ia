@@ -5,6 +5,7 @@
  * à tenue convertie pour Shopify et passée au contrôle du Studio. Gratuit, sans IA, aucun appel réel.
  */
 import { describe, expect, it } from "vitest";
+import { legalComplet } from "./fiche-entreprise-essai";
 import * as D from "@/lib/syna-agent/custom-theme/tenue-data";
 import { TENUE_SECTIONS, tenueSection, withTenueProducts } from "@/lib/syna-agent/custom-theme/tenue";
 
@@ -197,7 +198,7 @@ describe("mise en boutique : toutes les sections à tenue partent, avec de vraie
   const input = (over: Record<string, unknown> = {}) => ({
     name: "Brindi", palette: { dark: "#1F2A24", primary: "#B4532A", secondary: "#E9D8B8", accent: "#B4532A", light: "#F6F1E7" }, fonts: { heading: "instrument_serif", body: "dm_sans" }, business: "products" as const,
     products, prestations: [{ name: "Coupe et coiffage", duration: "45 min", price: "38 €" }], company: { shipping: "Colissimo, 48 h", returns: "14 jours" },
-    site: { phone: "04 72 00 00 00", address: "12 rue des Lilas, 69003 Lyon", hours: "Lun–Ven 9 h–18 h", area: "Lyon, Villeurbanne" },
+    site: { phone: "04 72 00 00 00", address: "12 rue des Lilas, 69003 Lyon", hours: "Lun–Ven 9 h–18 h", area: "Lyon, Villeurbanne", legal: legalComplet() },
     assetExt: () => "jpg", linkMap: {}, logoAssetId: null, dropMissing: true, base: null, ...over,
   });
   /** Une section du thème, ses photos d'exemple remplacées par des photos du client (les plans gardent leur repère). */

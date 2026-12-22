@@ -23,6 +23,7 @@ export type Outil = {
   id: string;
   provider: "openai" | "google" | "vertex" | "kling" | "byteplus" | "bfl" | "alibaba" | "runware";
   model: string;
+  /** Le nom lu par le client : ce que l'outil fait, jamais sa société ni son modèle (22 décembre 2026). `id` garde le vrai nom. */
   nom: T2;
   kind: "image" | "video";
   /** Ce qu'il fait de mieux, en une ligne (montré au client). */
@@ -39,66 +40,66 @@ export type Outil = {
 export const OUTILS: Outil[] = [
   {
     id: "openai:gpt-image-2.6-flare", provider: "openai", model: "gpt-image-2.6-flare", kind: "image",
-    nom: ["OpenAI GPT-Image 2.6", "OpenAI GPT-Image 2.6"],
+    nom: ["Mon outil habituel", "My usual tool"],
     mieux: ["Les plus belles scènes, la lumière et l'ombre justes ; l'outil de SINA.", "The most beautiful scenes, with accurate light and shadow; SINA's tool."],
     gestes: ["scene", "fond", "story", "carre", "retirer", "lot"], redessine: false,
     rang: { scene: 1, fond: 1, story: 1, carre: 1, retirer: 1, lot: 1 },
   },
   {
     id: "google:gemini-3.1-flash-image", provider: "google", model: "gemini-3.1-flash-image", kind: "image",
-    nom: ["Google Nano Banana", "Google Nano Banana"],
+    nom: ["La retouche rapide", "The quick edit"],
     mieux: ["Retouche rapide et bon marché avec la photo de ton produit.", "Fast, low-cost edits from your product photo."],
     gestes: ["fond", "retirer"], redessine: true,
     rang: { fond: 2, retirer: 3 },
   },
   {
     id: "bfl:flux-kontext-pro", provider: "bfl", model: "flux-kontext-pro", kind: "image",
-    nom: ["Flux Kontext (Black Forest Labs)", "Flux Kontext (Black Forest Labs)"],
+    nom: ["La retouche précise", "The precise edit"],
     mieux: ["Change une chose précise sur ta photo, le reste ne bouge pas.", "Changes one precise thing on your photo, the rest stays put."],
     gestes: ["fond", "retirer"], redessine: true,
     rang: { fond: 3, retirer: 2 },
   },
   {
     id: "bfl:flux-pro-1.0-expand", provider: "bfl", model: "flux-pro-1.0-expand", kind: "image",
-    nom: ["Flux Agrandir (Black Forest Labs)", "Flux Expand (Black Forest Labs)"],
+    nom: ["L'agrandisseur", "The extender"],
     mieux: ["Agrandit le cadre pour faire le format vertical ou le carré, sans toucher à ta photo.", "Extends the frame to make the story or the square, without touching your photo."],
     gestes: ["story", "carre"], redessine: false,
     rang: { story: 2, carre: 2 },
   },
   {
     id: "vertex:veo-3.1-lite-generate-001", provider: "vertex", model: "veo-3.1-lite-generate-001", kind: "video",
-    nom: ["Veo 3.1 Lite (Google)", "Veo 3.1 Lite (Google)"],
+    nom: ["La caméra légère", "The light camera"],
     mieux: ["La vidéo la moins chère, parfaite pour un premier essai.", "The lowest-cost video, perfect for a first try."],
     gestes: ["video"], redessine: true, rang: { video: 1 },
   },
   {
     id: "kling:kling-4.0", provider: "kling", model: "kling-4.0", kind: "video",
-    nom: ["Kling (en direct)", "Kling (direct)"],
+    nom: ["La caméra des grands mouvements", "The big-motion camera"],
     mieux: ["Les mouvements les plus beaux, image de début et de fin.", "The most beautiful motion, with start and end frames."],
     gestes: ["video"], redessine: true, rang: { video: 2 },
   },
   {
     id: "vertex:veo-3.1-fast-generate-001", provider: "vertex", model: "veo-3.1-fast-generate-001", kind: "video",
-    nom: ["Veo 3.1 Fast (Google)", "Veo 3.1 Fast (Google)"],
+    nom: ["La caméra fine", "The fine camera"],
     mieux: ["Une vidéo plus fine quand la qualité compte.", "A finer video when quality matters."],
     gestes: ["video"], redessine: true, rang: { video: 3 },
   },
   {
     id: "byteplus:dreamina-seedance-2-0-mini-260615", provider: "byteplus", model: "dreamina-seedance-2-0-mini-260615", kind: "video",
-    nom: ["Seedance (BytePlus)", "Seedance (BytePlus)"],
+    nom: ["La caméra vivante", "The lively camera"],
     mieux: ["Des plans vivants à petit prix ; tu ne paies que les vidéos réussies.", "Lively shots at a low price; you only pay for successful videos."],
     gestes: ["video"], redessine: true, rang: { video: 4 },
   },
   {
     id: "alibaba:wan3.0-video", provider: "alibaba", model: "wan3.0-video", kind: "video",
-    nom: ["Wan (Alibaba)", "Wan (Alibaba)"],
+    nom: ["La caméra des plans longs", "The long-shot camera"],
     mieux: ["Des vidéos jusqu'à 30 secondes en un seul plan.", "Videos up to 30 seconds in a single shot."],
     gestes: ["video"], redessine: true, rang: { video: 5 },
   },
   {
     id: "runware:google:veo@3.1-lite", provider: "runware", model: "google:veo@3.1-lite", kind: "video", secours: true,
-    nom: ["Veo 3.1 Lite par Runware (secours)", "Veo 3.1 Lite via Runware (backup)"],
-    mieux: ["Prend le relais quand le fabricant est en panne.", "Takes over when the maker is down."],
+    nom: ["La caméra de secours", "The backup camera"],
+    mieux: ["Prend le relais quand les autres sont en panne.", "Takes over when the others are down."],
     gestes: ["video"], redessine: true, rang: { video: 9 },
   },
 ];

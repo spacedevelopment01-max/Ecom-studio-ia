@@ -17,12 +17,16 @@
  *    restaurant), data-tn-prestations-options et data-tn-equipe-options (rendez-vous en trois temps). Seule la lecture
  *    de ces deux rubriques (« tenueMetiers », en bas du fichier) touche à la base ; tout le reste est pur.
  */
+import { descriptionAvecMentions, ligneHonoraires } from "../../biens-mentions";
 import { avecPrixProuve, preuvesDesPrix } from "../prix-anterieur";
+import { avecPhraseDesFormulaires, avecTextesLegauxCt, type ContexteLegal } from "../../sites/textes-legaux";
 import { withStructuredInfos } from "./theme";
 import { coupe, markMissing, repere, type TenuePrestation, type TenueProduct } from "./tenue";
 import { assetUrl } from "../../library";
 import { listBiens, VISIBLE_STATUSES } from "../../biens";
+import { allergenesRemplis, ligneAllergenes } from "../../allergenes";
 import { carteprice, listCarte } from "../../contenus/carte";
+import { hasRealisations, listRealisations } from "../../contenus/realisations";
 import { QUANTITE } from "./tenue-pages";
 import { listProducts } from "../../products/catalog";
 import { all } from "../../db";
@@ -39,13 +43,15 @@ export type TenueFamily = { name: string; to: string; image: string | null; prod
 export type TenueArticle = { title: string; excerpt: string; tag: string | null; image: string | null; bodyHtml: string };
 /** Ce que le Studio sait du client, pour toutes les sections à tenue d'un site. */
 export type TenueSite = {
-  phone?: string | null; address?: string | null; hours?: string | null; area?: string | null;
+  phone?: string | null; /** Adresse e-mail pour ses clients. */ email?: string | null; address?: string | null; hours?: string | null; area?: string | null;
   /** Adresse discrète (fiche de l'entreprise) : elle ne s'écrit que dans les informations légales ; ici, ni adresse, ni carte, ni itinéraire. */
   addressDiscreet?: boolean;
   shipping?: string | null; returns?: string | null;
   families?: TenueFamily[]; prestations?: TenuePrestation[]; products?: TenueProduct[]; articles?: TenueArticle[];
   /** Métiers : les biens visibles de la rubrique Biens, la carte publiée du restaurant, l'équipe donnée par le client. */
   biens?: TenueBien[]; carte?: TenueRubrique[]; equipe?: TenueMembre[];
+  /** Les réalisations publiées du client (rubrique Réalisations), avec leur photo d'avant quand il l'a. */
+  realisations?: TenueRealisation[];
   /** Les vrais comptes du client sur les réseaux (ses notes, son site existant) : sans eux, la pièce des réseaux ne se montre pas. */
   reseaux?: TenueReseau[];
   /** Panier : le seuil de livraison offerte donné par le client, en euros (sinon aucune barre de livraison offerte). */
@@ -54,6 +60,8 @@ export type TenueSite = {
   live?: boolean;
   /** Vente directe (module « vente ») : genre et prix de comparaison des produits, offre réelle, avis d'une vraie source, macaron. */
   vitrine?: TenueVitrine;
+  /** Fiche légale de l'entreprise : mentions, conditions, retours, phrase des formulaires (sites/textes-legaux.ts). */
+  legal?: ContexteLegal | null; nom?: string | null;
 };
 
 // ---------------------------------------------------------------- coordonnées, horaires, zone, plan
@@ -100,12 +108,16 @@ export function withoutAddress(html: string, area: string | null): string {
  * la vraie carte à l'adresse du client, ou « [À compléter : adresse] ».
  */
 export function withTenueContact(html: string, d: TenueSite): string {
-  if (!/\sdata-tn-(?:tel|adresse|horaires|zone|itineraire)\b|photos\/(?:carte|map|plan)-/.test(html)) return html;
+  if (!/\sdata-tn-(?:tel|adresse|horaires|zone|itineraire)\b|photos\/(?:carte|map|plan)-|E-mail : [^<]{0,3}(?:<[^>]+>)?\[?À compléter : e-mail|<br>Horaires : /.test(html)) return html;
   const discreet = d.addressDiscreet === true;
   const phone = clean(d.phone, 40), address = discreet ? null : clean(d.address), hours = clean(d.hours, 400), area = clean(d.area, 400);
   const inner = (attr: string, fill: (tag: string) => string | null) => (h: string) => h.replace(new RegExp(`<([a-z]+)\\b([^>]*\\s${attr}(?=[\\s>])[^>]*)>[\\s\\S]*?<\\/\\1>`, "g"), (m, tag: string, attrs: string) => { const v = fill(tag); return v == null ? m : `<${tag}${attrs}>${v}</${tag}>`; });
   let out = discreet ? withoutAddress(html, area) : html;
   if (phone) out = out.replace(/<a\b([^>]*\sdata-tn-tel\b[^>]*)>[\s\S]*?<\/a>/g, (_m, attrs: string) => `<a${attrs.replace(/\sonclick="return false"/, "").replace(/href="#"/, `href="tel:${esc(phone.replace(/[^\d+]/g, ""))}"`)}>${esc(phone)}</a>`);
+  // Bloc « Nous joindre » de la page Contact : son e-mail et ses horaires viennent de sa fiche ; sans horaires, pas de ligne.
+  const email = clean(d.email, 120);
+  if (email) out = out.replace(/(E-mail : )(?:<(\w+)\b[^>]*>)?\[?À compléter : e-mail\]?(?:<\/\2>)?/g, (_m, a: string) => `${a}<a href="mailto:${esc(email)}">${esc(email)}</a>`);
+  out = out.replace(/<br>Horaires : (?:<(\w+)\b[^>]*>)?\[?À compléter\]?(?:<\/\1>)?/g, () => (hours ? `<br>Horaires : ${esc(hoursLine(hours))}` : ""));
   if (address) out = inner("data-tn-adresse", () => esc(address))(out);
   if (hours) {
     out = inner('data-tn-horaires="ligne"', () => esc(hoursLine(hours)))(out);
@@ -321,14 +333,16 @@ export function withTenueDirect(html: string, d: TenueSite): string {
 
 // ---------------------------------------------------------------- journal
 
+const corpsDeLArticle = (x: TenueArticle): string => `${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<h1>${esc(x.title)}</h1>${x.excerpt ? `<p class="tn-chapo">${esc(x.excerpt)}</p>` : ""}${x.image ? `<div class="tn-ph tn-cadre"${pic(x.image)}></div>` : ""}<div class="tn-corps">${x.bodyHtml}</div>`;
+/** Aperçu seulement : chaque article attend, sans s'afficher ; la carte du journal ouvre le sien (render.ts, `GESTES_JS`). */
+export const articlesEnAttente = (articles: TenueArticle[]): string => (articles.length > 1 ? articles.slice(0, 12).map((x, i) => `<template data-tb-art="${i}">${corpsDeLArticle(x)}</template>`).join("") : "");
 /** Les articles écrits dans le Studio : la liste du journal, puis la page de l'article (le premier). */
 export function withTenueArticles(html: string, articles: TenueArticle[]): string {
   if (!articles.length) return html;
   let out = html;
   if (/\sdata-tn-articles\b/.test(out)) out = out.replace(/(<div class="tn-articles" data-tn-articles>)[\s\S]*<\/div>(?=<\/section>)/, (_m, a: string) => `${a}${articles.slice(0, 12).map((x) => `<a class="tn-art" href="#" onclick="return false" data-go="article"><div class="tn-ph tn-cadre"${pic(x.image)}></div>${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<b>${esc(x.title)}</b><span>${esc(x.excerpt)}</span></a>`).join("")}</div>`);
   if (/\sdata-tn-article\b/.test(out)) {
-    const x = articles[0];
-    out = out.replace(/(<a class="tn-retour"[^>]*>[\s\S]*?<\/a>)[\s\S]*(?=<\/section>)/, (_m, back: string) => `${back}${x.tag ? `<small>${esc(x.tag)}</small>` : ""}<h1>${esc(x.title)}</h1>${x.excerpt ? `<p class="tn-chapo">${esc(x.excerpt)}</p>` : ""}${x.image ? `<div class="tn-ph tn-cadre"${pic(x.image)}></div>` : ""}<div class="tn-corps">${x.bodyHtml}</div>`);
+    out = out.replace(/(<a class="tn-retour"[^>]*>[\s\S]*?<\/a>)[\s\S]*(?=<\/section>)/, (_m, back: string) => `${back}${corpsDeLArticle(articles[0])}`);
   }
   return out;
 }
@@ -454,7 +468,7 @@ export type TenueBien = {
   neighborhood: { text: string; photos: string[]; places: { label: string; detail: string }[] };
 };
 /** Une rubrique de la carte d'un restaurant et ses plats publiés. */
-export type TenuePlat = { name: string; description: string; price: string | null; allergens: string; vegetarian: boolean };
+export type TenuePlat = { name: string; description: string; price: string | null; allergens: string; vegetarian: boolean; photo?: string | null };
 export type TenueRubrique = { title: string; items: TenuePlat[] };
 /** Une personne de l'équipe, telle que le client l'a donnée (jamais inventée). */
 export type TenueMembre = { name: string; role: string | null };
@@ -623,13 +637,58 @@ export function withTenueBienFiche(html: string, biens: TenueBien[]): string {
 
 /**
  * La carte du restaurant : les rubriques et les plats publiés de la rubrique Carte. Un prix absent reste « [À compléter] » ;
- * les allergènes ne s'affichent que s'ils ont été saisis (le Studio ne les déduit ni ne les complète jamais).
+ * chaque plat porte sa ligne d'allergènes : ceux que le client a cochés, sinon « demandez-nous avant de commander » (le
+ * Studio ne les déduit jamais, et un silence passerait pour « sans allergène »).
  */
 export function withTenueCarte(html: string, carte: TenueRubrique[]): string {
   const rubriques = carte.filter((r) => r.items.length);
   if (!rubriques.length || !/\sdata-tn-carte(?=[\s>])/.test(html)) return html;
-  const plat = (p: TenuePlat) => `<li><b>${esc(p.name)}${p.vegetarian ? "<i>Végétarien</i>" : ""}</b>${p.description.trim() ? `<span>${esc(p.description.trim())}</span>` : ""}<em>${p.price ? esc(p.price) : "[À compléter : prix]"}</em>${p.allergens.trim() ? `<small>Allergènes : ${esc(p.allergens.trim())}</small>` : ""}</li>`;
+  const plat = (p: TenuePlat) => `<li><b>${esc(p.name)}${p.vegetarian ? "<i>Végétarien</i>" : ""}</b>${p.description.trim() ? `<span>${esc(p.description.trim())}</span>` : ""}<em>${p.price ? esc(p.price) : "[À compléter : prix]"}</em><small>${esc(ligneAllergenes(p.allergens))}</small></li>`;
+  // « Les allergènes sont indiqués, plat par plat » ne se dit que si c'est vrai pour tous les plats montrés.
+  const tousDits = rubriques.every((r) => r.items.every((i) => allergenesRemplis(i.allergens)));
+  if (!tousDits) html = html.replace(/Les allergènes sont indiqués par le restaurant, plat par plat\.(?:\s*<br\s*\/?>)?/g, "");
   return markMissing(html.replace(/(<div class="tn-rubriques"[^>]*>)(?:<article\b[\s\S]*?<\/article>)*(<\/div>)/, (_m, a: string, b: string) => `${a}${rubriques.slice(0, 12).map((r) => `<article class="tn-rubrique"><h3>${esc(r.title)}</h3><ul>${r.items.slice(0, 40).map(plat).join("")}</ul></article>`).join("")}${b}`));
+}
+
+/**
+ * « Commande à retirer » : les vrais plats de la carte, avec leur prix. Un plat sans prix, ou dont les allergènes ne sont
+ * pas dits, ne se commande pas en ligne. Sans aucun plat commandable, la pièce ne se montre pas.
+ */
+export function withTenueRetrait(html: string, carte: TenueRubrique[]): string {
+  if (!/\sdata-tn-retrait(?=[\s>])/.test(html) || !carte.length) return html;
+  const plats = carte.flatMap((r) => r.items).filter((p) => p.price && /\d/.test(p.price) && allergenesRemplis(p.allergens)).slice(0, 24);
+  if (!plats.length) return "";
+  const ligne = (p: TenuePlat, i: number) => `<li>${p.photo ? `<i class="tn-ph"${pic(p.photo)}></i>` : ""}<b>${esc(p.name)}</b><span>${esc([p.description.trim(), ligneAllergenes(p.allergens)].filter(Boolean).join(" · "))}</span><em>${esc(p.price!)}</em><label class="tn-qte"><span>Quantité</span><input type="number" name="${esc(`${i + 1}. ${p.name}`)}" min="0" value="0" inputmode="numeric"></label></li>`;
+  return markMissing(html.replace(/(<ul class="tn-plats"[^>]*>)[\s\S]*?(<\/ul>)/, (_m, a: string, b: string) => `${a}${plats.map(ligne).join("")}${b}`));
+}
+
+/** Une réalisation publiée : ses photos sont des adresses de médias du projet ; lieu et date seulement s'ils sont donnés. */
+export type TenueRealisation = { title: string; text: string; type: string; place: string; period: string; photo: string; before: string | null };
+/**
+ * Les réalisations du client dans les galeries (« data-tn-realisations ») et dans « Avant et après » : les siennes d'abord ;
+ * à partir de trois, seulement les siennes. En dessous, les photos déjà posées par SINA complètent la galerie, pour ne
+ * laisser aucun vide. Les filtres par type viennent des types qu'il a écrits. Une ville absente n'est jamais écrite.
+ */
+export function withTenueRealisations(html: string, list: TenueRealisation[]): string {
+  if (!list.length) return html;
+  if (/\sdata-tn-realisations(?=[\s>=])/.test(html)) {
+    const filtres = /class="tn tn-realisations-types\b/.test(html);
+    const types = [...new Set(list.map((r) => r.type.trim()).filter(Boolean))].slice(0, 4), cle = (t: string) => "abcd"[types.indexOf(t.trim())] ?? "";
+    const figure = (r: TenueRealisation) => { const pied = [r.place, r.period].map((x) => x.trim()).filter(Boolean).join(" · "), k = filtres ? cle(r.type) : ""; return `<figure${k ? ` data-tn-t="${k}"` : ""}><div class="tn-ph tn-cadre"${pic(r.photo)}></div><figcaption><b>${esc(r.title)}</b>${r.text.trim() ? `<span>${esc(r.text.trim())}</span>` : ""}${pied ? `<small>${esc(pied)}</small>` : ""}</figcaption></figure>`; };
+    let out = html.replace(/(<div class="tn-galerie"[^>]*>)((?:<figure\b[\s\S]*?<\/figure>)*)(<\/div>)/, (_m, a: string, inner: string, b: string) => {
+      const miens = list.slice(0, filtres ? 24 : 8), posees = inner.match(/<figure\b[\s\S]*?<\/figure>/g) ?? [];
+      const reste = filtres || miens.length >= 3 ? [] : posees.slice(miens.length);
+      return `${a}${miens.map(figure).join("")}${reste.join("")}${b}`;
+    });
+    if (filtres) out = out.replace(/(<div class="tn-pt-filtres"[^>]*>)([\s\S]*?)(<\/div>)/, (_m, a: string, inner: string, b: string) => `${a}${/<label>[\s\S]*?<\/label>/.exec(inner)?.[0] ?? ""}${types.map((t) => `<label data-tn-t="${cle(t)}"><input type="radio" name="tn-pt-type" value="${cle(t)}"><span>${esc(t)}</span></label>`).join("")}${b}`);
+    return markMissing(out);
+  }
+  const r = list.find((x) => x.before);
+  if (!r || !/class="tn tn-avant-apres(?=[\s"])/.test(html)) return html;
+  const pied = [r.place, r.period].map((x) => x.trim()).filter(Boolean).join(" · ");
+  return markMissing(html.replace(/(<figure class="tn-avant"><div class="tn-ph")[^>]*>/, (_m, a: string) => `${a}${pic(r.before)}>`)
+    .replace(/(<figure class="tn-apres"><div class="tn-ph")[^>]*>/, (_m, a: string) => `${a}${pic(r.photo)}>`)
+    .replace(/(<div class="tn-legende">)[\s\S]*?(<\/div>)/, (_m, a: string, b: string) => `${a}<b>${esc(r.title)}</b>${r.text.trim() ? `<span>${esc(r.text.trim())}</span>` : ""}${pied ? `<small>${esc(pied)}</small>` : ""}${b}`));
 }
 
 /**
@@ -685,7 +744,7 @@ export function offreActive(o: TenueVitrine["offre"], now = Date.now()): o is No
 const avisReels = (d: TenueSite): TenueAvisVente[] => (d.vitrine?.avis?.liste ?? []).filter((a) => a.text?.trim() && a.name?.trim());
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("fr-FR") === b.trim().toLocaleLowerCase("fr-FR");
 const signature = (a: TenueAvisVente, avecNote = true) => [a.date ? esc(dateFr(a.date)) : "", avecNote && valid(a.rating) ? `Note donnée : ${note(a.rating)}/5` : ""].filter(Boolean).join(" · ");
-const sourceLine = (d: TenueSite) => { const s = clean(d.vitrine?.avis?.source, 80); return s ? `Avis recueillis par ${esc(s)}${d.vitrine?.avis?.verifies ? ", qui vérifie les achats" : ""}. Ils sont repris tels qu'ils ont été écrits.` : null; };
+const sourceLine = (d: TenueSite, ordre: string) => { const s = clean(d.vitrine?.avis?.source, 80); return s ? `Avis recueillis par ${esc(s)}${d.vitrine?.avis?.verifies ? ", qui vérifie les achats" : ""}. ${d.vitrine?.avis?.verifies ? "Ils sont repris tels qu'ils ont été écrits." : "Ces avis ne sont pas contrôlés."} ${ordre} Aucun avantage n'est donné en échange.` : null; };
 
 /**
  * Bandeau à plusieurs messages : la livraison et les retours du client, son offre réelle (si sa date de fin n'est pas
@@ -807,7 +866,7 @@ export function withVenteTemoignages(html: string, d: TenueSite): string {
     const top = reels.filter((a) => a !== reserve).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 3);
     out = out.replace(/(<ul class="tn-v-avis-l">)[\s\S]*?(<\/ul>)/, `$1${top.map(line).join("")}$2`)
       .replace(/<div class="tn-v-nuance">(<b>[\s\S]*?<\/b>)[\s\S]*?<\/div>/, (_m, title: string) => (reserve ? `<div class="tn-v-nuance">${title}<blockquote>${esc(reserve.text.trim())}</blockquote><span>${[esc(reserve.name.trim()), signature(reserve)].filter(Boolean).join(" · ")}</span></div>` : ""));
-    const src = sourceLine(d);
+    const src = sourceLine(d, "Les mieux notés d'abord.");
     if (src) out = out.replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, `$1${src}$2`);
   } else {
     out = out.replace(/(<ul class="tn-v-avis-l">)([\s\S]*?)(<\/ul>)/, (_m, a: string, lines: string, b: string) => `${a}${(lines.match(/<li>[\s\S]*?<\/li>/g) ?? []).filter((li) => !manque(/<blockquote>([\s\S]*?)<\/blockquote>/.exec(li)?.[1] ?? "[À compléter")).map((li) => li.replace(/<(b|span)>(?:(?!<\/\1>)[\s\S])*?(?:\[À compléter|<mark class="tn-manque">)[\s\S]*?<\/\1>/g, "")).join("")}${b}`)
@@ -840,7 +899,7 @@ export function withVenteAvisPage(html: string, d: TenueSite): string {
   };
   return html.replace(/<div class="tn-v-resume">[\s\S]*?<\/ul><\/div>/, resume)
     .replace(/(<ul class="tn-v-avis-l" data-tn-avis-liste>)[\s\S]*?(<\/ul>)/, `$1${reels.map(line).join("")}$2`)
-    .replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, (_m, a: string, b: string) => `${a}${sourceLine(d) ?? "[À compléter : d'où viennent ces avis]"}${b}`);
+    .replace(/(<p class="tn-v-source">)[\s\S]*?(<\/p>)/, (_m, a: string, b: string) => `${a}${sourceLine(d, "Du plus récent au plus ancien.") ?? "[À compléter : d'où viennent ces avis]"}${b}`);
 }
 
 /**
@@ -955,9 +1014,12 @@ export function withTenueSite(html: string, d: TenueSite, built?: string | null)
   out = withTenueReviews(out);
   out = withTenueBienFiche(withTenueBiens(out, d.biens ?? []), d.biens ?? []);
   out = withTenueCarte(out, d.carte ?? []);
+  out = withTenueRetrait(out, d.carte ?? []);
+  out = withTenueRealisations(out, d.realisations ?? []);
   out = withTenueRdvSteps(out, d.prestations ?? [], d.equipe ?? []);
   out = withTenueCart(out, d);
   out = withTenue404(out, d, built);
+  if (d.legal) out = markMissing(avecPhraseDesFormulaires(avecTextesLegauxCt(out, d.legal), d.legal, d.nom));
   out = withTenueLegal(out, built);
   out = withTenueSearch(out, d);
   out = withTenueResultats(out, d);
@@ -1109,7 +1171,7 @@ export function dataGaps(ids: string[], facts: { products: number; families: num
  * bien retiré) et la carte publiée de son restaurant (jamais un plat en brouillon, retiré ou indisponible). Une lecture
  * qui échoue rend une liste vide : la pièce garde alors son exemple, annoncé « À compléter ».
  */
-export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "carte" | "reseaux"> {
+export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "carte" | "realisations" | "reseaux"> {
   const url = (assetId: string) => assetUrl({ id: assetId });
   const biens = (() => {
     try {
@@ -1117,9 +1179,9 @@ export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "cart
         const d = b.data;
         return {
           ref: b.ref, title: d.headline || d.title, type: d.type, transaction: b.transaction, status: b.status, city: d.city, sector: d.sector,
-          price: d.price, rent: d.rent, charges: d.charges, deposit: d.deposit, fees: d.fees, surface: d.surface, land: d.land, rooms: d.rooms, bedrooms: d.bedrooms,
+          price: d.price, rent: d.rent, charges: d.charges, deposit: d.deposit, fees: ligneHonoraires(b.transaction, d), surface: d.surface, land: d.land, rooms: d.rooms, bedrooms: d.bedrooms,
           floor: d.floor, furnished: d.furnished, exteriors: d.exteriors, pool: d.pool, features: d.features, availability: d.availability, dpe: d.dpe, ges: d.ges,
-          propertyTax: d.propertyTax, summary: d.summary, description: d.description, photos: d.photos.map((x) => url(x.assetId)), featured: d.featured,
+          propertyTax: d.propertyTax, summary: d.summary, description: descriptionAvecMentions(b.transaction, d), photos: d.photos.map((x) => url(x.assetId)), featured: d.featured,
           neighborhood: { text: d.neighborhood.text, photos: d.neighborhood.photos.map((x) => url(x.assetId)), places: d.neighborhood.places },
         };
       });
@@ -1128,11 +1190,17 @@ export function tenueMetiers(projectId: string): Pick<TenueSite, "biens" | "cart
   const carte = (() => {
     try {
       const { categories, items } = listCarte(projectId);
-      return categories.map((c): TenueRubrique => ({ title: c.title, items: items.filter((i) => i.categoryId === c.id && i.status === "published" && i.available).map((i) => ({ name: i.name, description: i.description, price: carteprice(i) || null, allergens: i.allergens, vegetarian: i.vegetarian })) })).filter((r) => r.items.length);
+      return categories.map((c): TenueRubrique => ({ title: c.title, items: items.filter((i) => i.categoryId === c.id && i.status === "published" && i.available).map((i) => ({ name: i.name, description: i.description, price: carteprice(i) || null, allergens: i.allergens, vegetarian: i.vegetarian, ...(i.photo ? { photo: url(i.photo) } : {}) })) })).filter((r) => r.items.length);
     } catch { return []; }
   })();
   // Les comptes du client sur les réseaux suivent le même chemin (aperçu et mise en boutique), sans autre branchement.
-  return { biens, carte, reseaux: tenueReseaux(projectId) };
+  const realisations = (() => {
+    try {
+      if (!hasRealisations(projectId)) return [];
+      return listRealisations(projectId).filter((r) => r.status === "published" && r.photos.length).map((r): TenueRealisation => ({ title: r.title, text: r.summary || r.work, type: r.category, place: r.location, period: r.period, photo: url(r.photos[0].assetId), before: r.before ? url(r.before.assetId) : null }));
+    } catch { return []; }
+  })();
+  return { biens, carte, ...(realisations.length ? { realisations } : {}), reseaux: tenueReseaux(projectId) };
 }
 
 // ---------------------------------------------------------------- achat, suite : packs, sous le bouton, offres datées

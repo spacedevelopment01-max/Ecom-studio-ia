@@ -59,9 +59,10 @@ describe("l'atelier à l'écran, après les captures", () => {
     expect(sujet).not.toContain('t("Idées de prompts"');
   });
 
-  it("la page de réglage d'une vidéo tutoie et parle simplement (ni « clips », ni « image(s) », ni « marge de réservation »)", () => {
+  it("la page de réglage d'une vidéo vouvoie (consigne du 22 décembre 2026) et parle simplement (ni « clips », ni « image(s) », ni « marge de réservation »)", () => {
     const fr = [...video.matchAll(/\bt\(\s*(["`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]).join("\n");
-    expect(fr).not.toMatch(/\b(vous|votre|vos)\b/i);
+    expect(fr).not.toMatch(/(?<![\p{L}-])(tu|toi|ton|ta|tes)(?![\p{L}-])/iu);
+    expect(fr).not.toMatch(/OpenAI/i);
     expect(fr).not.toMatch(/\bclips?\b/i);
     expect(video).not.toMatch(/image\(s\)|marge de réservation|reprise ciblée|budget\.label/);
     expect(video).toContain("pluriel(plans, \"plan filmé par l’IA\", \"plans filmés par l’IA\")");

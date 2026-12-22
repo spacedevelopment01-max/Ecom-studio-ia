@@ -21,6 +21,8 @@ const STATUS: Record<string, [string, string, "ok" | "warn" | "bad" | "neutral"]
   canceled: ["Résilié", "Canceled", "bad"],
 };
 
+const GENRES: Record<string, [string, string]> = { subscription: ["abonnements", "subscriptions"], topup: ["recharges", "top-ups"], pack: ["packs", "packs"], call: ["rendez-vous", "calls"] };
+
 export function SubscriptionsAdmin() {
   const t = useT();
   const { lang } = useLang();
@@ -59,7 +61,7 @@ export function SubscriptionsAdmin() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold">{t("Comptes, projets et abonnements", "Accounts, projects and subscriptions")}</h2>
-            <p className="text-sm text-muted">{t(`Revenus par type (${data.days} j) : `, `Revenue by type (${data.days} d): `)}{Object.entries(T.revenueByKind).map(([k, v]) => `${k} ${eur(v)}`).join(" · ") || "—"} · {t(`heures offertes utilisées : ${T.freeCallsUsed}`, `free hours used: ${T.freeCallsUsed}`)}</p>
+            <p className="text-sm text-muted">{t(`Revenus par type (${data.days} j) : `, `Revenue by type (${data.days} d): `)}{Object.entries(T.revenueByKind).map(([k, v]) => `${t(...(GENRES[k] ?? [k, k]))} ${eur(v)}`).join(" · ") || t("aucun", "none")} · {t(`heures offertes utilisées : ${T.freeCallsUsed}`, `free hours used: ${T.freeCallsUsed}`)}</p>
           </div>
           <div className="flex gap-2">
             <Select aria-label={t("Période", "Period")} value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>
@@ -92,7 +94,7 @@ export function SubscriptionsAdmin() {
                       const st = STATUS[p.status] ?? [p.status, p.status, "neutral"];
                       return (
                         <tr key={p.key} className="border-t border-line align-top">
-                          <td className="px-3 py-2">{p.project ?? <span className="text-muted">{t("En attente de projet", "Waiting for its project")}</span>}{p.sector && <span className="block text-xs text-muted">{p.sector}</span>}</td>
+                          <td className="px-3 py-2">{p.project ?? <span className="text-muted">{t("En attente de projet", "Waiting for its project")}</span>}{p.sector && <span className="block text-xs text-muted first-letter:uppercase">{p.sector}</span>}</td>
                           <td className="px-3 py-2">{PLANS[p.plan as PlanId]?.name[lang] ?? p.plan}<span className="block text-xs text-muted">{p.billing === "year" ? t("annuel", "yearly") : t("mensuel", "monthly")}{p.monthlyEur ? ` · ${eur(p.monthlyEur)}` : ""}</span></td>
                           <td className="px-3 py-2"><Badge tone={st[2]} dot>{lang === "en" ? st[1] : st[0]}</Badge>{p.stripe && <span className="block text-xs text-muted">Stripe{p.cancelAtPeriodEnd ? t(" · résiliation prévue", " · cancellation scheduled") : ""}</span>}</td>
                           <td className="px-3 py-2 tabular-nums">{p.periodEnd ? formatDate(p.periodEnd, { day: "numeric", month: "short", year: "numeric" }) : "—"}</td>

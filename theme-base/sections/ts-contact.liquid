@@ -75,7 +75,8 @@
           <label class="ts-field"><span class="ts-visually-hidden">{{ s.label_message }}</span><textarea class="ts-input" name="contact[body]" rows="4" required placeholder="{{ s.label_message | escape }}"></textarea></label>
           <p class="ts-status" role="status" aria-live="polite" hidden data-ts-status></p>
           <div><button type="submit" class="ts-btn" style="min-width: 240px">{{ s.button_label }}</button></div>
-        {%- endform -%}
+        {%- render 'mention-formulaire' -%}
+{%- endform -%}
       </div>
     </div>
   </div>

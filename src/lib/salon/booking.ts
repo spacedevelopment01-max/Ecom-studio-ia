@@ -21,6 +21,9 @@ import { all, now, one, run, tx } from "../db";
 import { currentTheme } from "../projects";
 import type { SectionInstance, ThemeSpec } from "../theme/spec";
 import { mailConfigured, sendMail } from "../mail";
+import { actif, agendaOf } from "../agenda";
+import { appUrl } from "../settings";
+import { loadProject } from "../projects";
 
 type Busy = Record<string, [number, number][]>;
 type Slot = { time: string; available: boolean; staff: string[]; reason: string | null };
@@ -136,10 +139,22 @@ export function configFromSection(sec: SectionInstance): SalonConfig {
   });
 }
 
+/** Le thème a déjà son propre service de réservation (cabinet, restaurant) : il fait foi. */
+const autreReservation = (spec: Pick<ThemeSpec, "templates" | "groups">) => [spec.groups?.header, ...Object.values(spec.templates ?? {})].some((t) => Object.values(t?.sections ?? {}).some((s) => !s.disabled && (s.type === "pa-cabinet" || s.type === "ts-restaurant")));
+
 export function salonOf(projectId: string): Salon {
   const theme = currentTheme(projectId);
   const sec = theme ? salonSection(theme.spec) : null;
-  if (!theme || !sec) throw new BookingError("not_found", 404);
+  if (!theme || !sec) {
+    // Aucun thème de réservation : les règles sont celles de l'agenda du Studio, et la page est la sienne.
+    const a = agendaOf(projectId);
+    if (!a || !actif(projectId) || (theme && autreReservation(theme.spec))) throw new BookingError("not_found", 404);
+    const s = a.section.settings ?? {}, p = loadProject(projectId), site = appUrl().replace(/\/$/, "");
+    return {
+      config: configFromSection(a.section), mode: s.booking_mode === "live" ? "live" : "demo", name: p.brand?.name || p.name || "", address: str(s.address),
+      notifyEmail: EMAIL_RE.test(str(s.notify_email)) ? str(s.notify_email) : null, siteUrl: /^https?:\/\//.test(site) ? site : null, accountPath: `/rdv/${projectId}`, cancelTerms: str(s.cancel_terms),
+    };
+  }
   const s = sec.settings ?? {};
   return {
     config: configFromSection(sec), mode: s.booking_mode === "live" ? "live" : "demo", name: theme.spec.store?.shopName || "", address: str(s.address),
@@ -231,7 +246,8 @@ function alternatives(r: Salon, projectId: string, q: SlotQuery, exceptId: strin
   return core.slotsFor(r.config, { date: q.date, service: q.service, staff: q.staff || "any", length: q.length, busy: busyFor(projectId, q.date, exceptId) }, at).filter((s) => s.available).map((s) => s.time);
 }
 
-export type CreateInput = SlotQuery & { time: string; firstName: string; lastName: string; email: string; phone: string; note?: string; newsletter?: boolean; terms: boolean; idem?: string };
+export type CreateInput = SlotQuery & { time: string; firstName: string; lastName: string; email: string; phone: string; note?: string; newsletter?: boolean; terms: boolean; idem?: string;
+  /** Saisi par le professionnel (client au téléphone) : l'e-mail et le nom de famille peuvent manquer. */ pro?: boolean };
 
 /** Ce que le client voit d'un rendez-vous (jamais l'identifiant interne ni d'autres clients). */
 export function publicView(a: Appointment) {
@@ -253,7 +269,8 @@ export function createAppointment(projectId: string, input: CreateInput, at = no
       if (prev) return { appointment: prev, clientToken: null, duplicate: true };
     }
     const busy = busyFor(projectId, q.date);
-    const errors = core.validate(r.config, { ...q, time: str(input.time), contact }, busy, at);
+    const errors = core.validate(r.config, { ...q, time: str(input.time), ...(input.pro ? {} : { contact }) }, busy, at);
+    if (input.pro && (!str(input.firstName) || (!email && !str(input.phone)) || (email && !EMAIL_RE.test(email)))) errors.push("contact");
     if (errors.includes("slot_taken") || (errors.includes("time") && core.isTime(str(input.time)))) throw new BookingError("unavailable", 409, { alternatives: alternatives(r, projectId, q, undefined, at) });
     if (errors.length) throw new BookingError("invalid", 400, { fields: errors });
     const svc = core.serviceById(r.config, q.service)!;
@@ -262,9 +279,10 @@ export function createAppointment(projectId: string, input: CreateInput, at = no
     const slot = core.slotsFor(r.config, { ...q, busy }, at).find((s) => s.time === time)!;
     const staff = q.staff && q.staff !== "any" ? q.staff : core.assign(r.config, slot.staff, busy);
     if (!staff) throw new BookingError("unavailable", 409, { alternatives: alternatives(r, projectId, q, undefined, at) });
-    const same = one("SELECT 1 FROM salon_appointments WHERE project_id = ? AND email = ? AND date = ? AND start_min = ? AND status = 'confirmed'", projectId, email, q.date, start);
+    const same = email && one("SELECT 1 FROM salon_appointments WHERE project_id = ? AND email = ? AND date = ? AND start_min = ? AND status = 'confirmed'", projectId, email, q.date, start);
     if (same) throw new BookingError("duplicate", 409);
-    const client = upsertClient(projectId, { email, firstName: input.firstName, lastName: input.lastName, phone: input.phone, newsletter: input.newsletter }, at);
+    // Sans adresse e-mail, la fiche reste propre à ce rendez-vous : deux clients au téléphone ne sont jamais confondus.
+    const client = upsertClient(projectId, { email: email || `sans-email:${crypto.randomUUID()}`, firstName: input.firstName, lastName: input.lastName, phone: input.phone, newsletter: input.newsletter }, at);
     const a: Appointment = {
       id: crypto.randomUUID(), project_id: projectId, number: newReference(projectId, q.date.slice(0, 4)), status: "confirmed",
       service: svc.id, service_name: svc.name, length, staff, date: q.date, start_min: start, end_min: start + offer.duration,

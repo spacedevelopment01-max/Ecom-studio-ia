@@ -19,6 +19,7 @@ import { wooProductsCsv } from "@/lib/theme/catalog-export";
 import { runWithLang } from "@/lib/i18n-server";
 import { MAQUETTE_THEMES, themeKinds } from "@/lib/theme/theme-fit";
 import { createProduct, getProduct, listProducts, seedFromTheme, setVariantStock, updateProduct, withStudioProducts, linksOf } from "@/lib/products/catalog";
+import { comparaison, noterPreuve } from "@/lib/products/prix-prouve";
 import { importFromStore, stockDecision, syncProducts } from "@/lib/products/sync";
 import { shopifyConnector } from "@/lib/products/connectors/shopify";
 import { wooConnector } from "@/lib/products/connectors/woocommerce";
@@ -55,6 +56,11 @@ function memoryStore() {
   return { conn, products, calls, sell: (sku: string, n: number) => { for (const p of products.values()) for (const v of p.variants) if (v.sku === sku && v.stock !== null) v.stock -= n; } };
 }
 
+/** Le client confirme le prix le plus bas des 30 jours de chaque produit barré. */
+function prouver(pid: string) {
+  for (const p of listProducts(pid)) { const c = comparaison(p); if (c != null) noterPreuve(pid, p.id, { compareAt: c, plusBas: c, at: Date.now(), mots: "c'était son prix depuis deux mois" }); }
+}
+
 describe("produits du Studio (mission #190)", () => {
   let uid = "", pid = "", photo = "";
   beforeAll(async () => {
@@ -72,6 +78,10 @@ describe("produits du Studio (mission #190)", () => {
     expect(seeded.map((p) => p.handle)).toEqual(storeProducts(spec).map((p) => p.handle));
     // Reprise faite une seule fois.
     expect(seedFromTheme(pid, spec).length).toBe(seeded.length);
+    // Un prix barré repris sans la preuve des 30 jours ne s'affiche plus ; avec elle, l'aperçu est identique.
+    const barre = seeded.find((p) => p.data.compareAt != null);
+    if (barre) expect(storeProducts(withStudioProducts(spec, pid)).find((p) => p.handle === barre.handle)!.compare_at_price).toBeNull();
+    prouver(pid);
     const injected = withStudioProducts(spec, pid);
     for (const path of ["/", `/products/${spec.store.product.handle}`, "/collections/all"]) expect(await fr(() => render(injected, path)), path).toBe(await fr(() => render(spec, path)));
     expect(wooProductsCsv(injected)).toBe(wooProductsCsv(spec));
@@ -178,6 +188,7 @@ describe("produits du Studio (mission #190)", () => {
       const spec = fr(() => sampleSpec(id as never, themeKinds(id).includes("catalog" as never) ? "multi" : "mono", { rich: true }));
       saveThemeVersion(p, spec, "test", "user");
       seedFromTheme(p, spec);
+      prouver(p);
       const injected = withStudioProducts(spec, p);
       for (const path of ["/", `/products/${spec.store.product.handle}`]) expect(await fr(() => render(injected, path)), `${id} ${path}`).toBe(await fr(() => render(spec, path)));
     }

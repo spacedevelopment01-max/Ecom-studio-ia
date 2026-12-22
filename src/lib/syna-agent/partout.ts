@@ -39,6 +39,7 @@ export type Fait = z.infer<typeof faitSchema>;
 export const editsDePartout = [
   z.object({ kind: z.literal("texte_publication"), postId: cle, title: z.string().max(200).optional(), caption: z.string().max(12000).optional(), hashtags: z.string().max(500).optional() }).strict(),
   z.object({ kind: z.literal("texte_article"), articleId: cle, title: z.string().max(200).optional(), excerpt: z.string().max(4000).optional(), bodyHtml: z.string().max(400_000).optional(), metaTitle: z.string().max(400).optional(), metaDescription: z.string().max(800).optional() }).strict(),
+  z.object({ kind: z.literal("texte_campagne"), campagneId: cle, textes: z.record(z.string().regex(/^\d{1,2}\.(primary|headline|hook|description)$/), z.string().max(6000)) }).strict(),
   z.object({ kind: z.literal("texte_site"), uids: z.array(cle).min(1).max(200), fait: faitSchema }).strict(),
   z.object({ kind: z.literal("texte_theme"), ou: z.array(z.string().min(1).max(200)).min(1).max(300), fait: faitSchema }).strict(),
 ] as const;
@@ -274,11 +275,19 @@ function champs<T extends Record<string, string>>(lus: T, r: Regle): { neuf: Par
   }
   return { neuf, extraits, gardes };
 }
+/** Les textes de chaque annonce d'une campagne, rangés par « numéro.champ ». */
+export function textesDeCampagne(plan: string): Record<string, string> {
+  const ads = json<{ ads?: Record<string, unknown>[] }>(plan, {}).ads ?? [];
+  return Object.fromEntries(ads.flatMap((a, i) => (["primary", "headline", "hook", "description"] as const).filter((k) => typeof a[k] === "string" && a[k]).map((k) => [`${i}.${k}`, a[k] as string])));
+}
 const calques = (ls: Layer[], r: Regle) => ls.flatMap((l) => {
   if (l.kind !== "text" && l.kind !== "button") return [];
   const a = r.appliquer(l.text);
   return a.texte === l.text ? [] : [{ l, texte: a.texte, extraits: a.extraits }];
 });
+
+/** « Ouvert du mardi au samedi, de 9 h à 19 h » : un jour, puis une heure, dans la même phrase. */
+const PARLE_D_HORAIRES = /[^.\n]{0,40}(?:(?:lun|mar|mercre|jeu|vendre|same)di|dimanche|week-end|jours? fériés?)[^.\n]{0,80}?\d{1,2}\s?(?:h|:)\s?(?:\d{2})?[^.\n]{0,40}/iu;
 
 export function chercherPartout(pid: string, fait: Fait): Partout {
   const p = loadProject(pid), produits = listProducts(pid), r = regleDuFait(p, fait, produits);
@@ -337,7 +346,15 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     gardes += c.gardes;
     if (!c.extraits.length) continue;
     ajoute({ cle: `article:${x.id}`, module: "blog", nom: x.title, etat: etatDe(x.status), lien: "blog", extraits: c.extraits, edit: { kind: "texte_article", articleId: x.id, ...c.neuf } }, `${x.title}\n${nu(x.body_html ?? "")}`);
-    if (x.platform_ref) aSavoir.push(L(`« ${x.title} » est aussi sur ta boutique : renvoie-le depuis l'onglet Blog après la correction.`, `“${x.title}” is also on your shop: send it again from the Blog tab afterwards.`));
+    if (x.platform_ref) aSavoir.push(L(`« ${x.title} » est aussi sur la boutique en ligne : à renvoyer depuis l'onglet Blog après la correction.`, `“${x.title}” is also on your shop: send it again from the Blog tab afterwards.`));
+  }
+
+  // Les annonces des campagnes : leurs textes partent dans le pack de lancement. Une campagne rangée ne part plus.
+  for (const x of all<{ id: string; name: string; plan: string }>(`SELECT id,name,plan FROM campaigns WHERE project_id=? AND status<>'archived' AND ${strategyVisibilitySql(pid, "campaign", "campaigns.id")}`, pid)) {
+    const lus = textesDeCampagne(x.plan), c = champs(lus, r);
+    gardes += c.gardes;
+    if (!c.extraits.length) continue;
+    ajoute({ cle: `campagne:${x.id}`, module: "publicités", nom: L(`Annonces de « ${x.name} »`, `Ads in “${x.name}”`), lien: `publicites?campaignId=${x.id}#campagnes`, extraits: c.extraits, edit: { kind: "texte_campagne", campagneId: x.id, textes: c.neuf as Record<string, string> } }, Object.values(lus).join("\n"));
   }
 
   // Les visuels et les vidéos en calques.
@@ -346,7 +363,7 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     const doc = json<AdDocument | null>(d.doc_json, null);
     if (!doc?.layers) continue;
     const vus = calques(doc.layers, r), libres = vus.filter((x) => !x.l.locked), social = d.doc_key.startsWith("post:");
-    if (vus.length > libres.length) aSavoir.push(L("Un visuel l'écrit dans un calque verrouillé : déverrouille-le pour qu'il suive.", "A design shows it in a locked layer: unlock it so it follows."));
+    if (vus.length > libres.length) aSavoir.push(L("Un visuel l'écrit dans un calque verrouillé : à déverrouiller pour qu'il suive.", "A design shows it in a locked layer: unlock it so it follows."));
     if (!libres.length) continue;
     const quand = dates.find((e) => e.status === "a_publier" && (e.ref === d.doc_key || e.docs?.includes(d.doc_key)))?.ymd;
     ajoute({ cle: `visuel:${d.doc_key}`, module: social ? "publications" : "publicités", nom: social ? L("Visuel d'une publication", "Post design") : L(`Publicité ${doc.format?.aspect ?? ""}`.trim(), `Ad ${doc.format?.aspect ?? ""}`.trim()), date: quand, lien: social ? "publications" : "publicites", extraits: libres.flatMap((x) => x.extraits), edit: { kind: "visual", docKey: d.doc_key, ops: libres.slice(0, 16).map((x) => ({ op: "text" as const, id: x.l.id, text: x.texte })) } }, doc.layers.map((l) => ("text" in l ? l.text : "")).join("\n"));
@@ -373,6 +390,18 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     const post = posts.find((x) => json<string[]>(x.media, []).includes(a.id));
     if (post && !MODIFIABLES.includes(post.status)) continue;
     aRefaire.push({ assetId: a.id, nom: a.name.slice(0, 90), ...(post ? { postId: post.id } : {}) });
+  }
+
+  // Ce qui vit hors du Studio, et que lui seul peut changer : un horaire faux sur une fiche Google, c'est un client venu pour rien.
+  if (fait.quoi === "texte") {
+    const c = (p.settings as { company?: { email?: string; phone?: string; address?: string } }).company ?? {}, neuf = fait.nouveau.trim(), horaires = neuf === p.services.hours?.trim();
+    if (horaires || [c.email, c.phone, c.address, p.services.phone, p.services.email, p.brand?.name].some((x) => x?.trim() === neuf))
+      aSavoir.push(horaires ? L("À changer aussi hors du Studio : la fiche Google, les pages sur les réseaux, la messagerie vocale, la porte d'entrée.", "Also to change outside the Studio: the Google profile, social pages, voicemail, the front door.") : L("À changer aussi hors du Studio : la fiche Google, les pages sur les réseaux, les cartes et les papiers déjà imprimés.", "Also to change outside the Studio: the Google profile, social pages, printed cards and papers."));
+    // Le site peut dire ses horaires autrement, avec d'autres mots : montré, jamais réécrit au hasard.
+    if (horaires && perso?.pages.length) for (const { s, page } of allSections(perso)) {
+      const dit = PARLE_D_HORAIRES.exec(nu(sectionHtml(s)))?.[0].trim();
+      if (dit && !dit.includes(neuf) && !endroits.some((e) => e.cle === `site:${s.uid}`)) aSavoir.push(L(`Le site parle aussi d'horaires avec d'autres mots, à relire : « ${dit.slice(0, 140)} »${page ? ` (${page.label})` : ""}.`, `The site also mentions hours in other words, to check: “${dit.slice(0, 140)}”${page ? ` (${page.label})` : ""}.`));
+    }
   }
 
   // Ce qui ne se touche pas, et ce qui reste à faire ensuite.
@@ -436,6 +465,7 @@ function faitActuel(p: Project, produits: StudioProduct[], c: FaitChange): Fait 
     case "email": return texte(company.email);
     case "telephone": return texte(company.phone);
     case "adresse": return texte(company.address);
+    case "horaires": return texte(p.services.hours);
   }
 }
 /** Tout ce qui a changé ces derniers mois et se lit encore à l'ancienne façon quelque part, le plus récent d'abord. */

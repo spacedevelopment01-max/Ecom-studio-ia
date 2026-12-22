@@ -5,13 +5,15 @@
  */
 import { useEffect, useState } from "react";
 import { Copy, Download, MessageCircle } from "lucide-react";
-import { api, Button, Card, cx, Empty, Textarea, useApi } from "../ui";
+import { api, Button, Card, cx, Empty, Field, Input, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { SectionTitle } from "./common";
 import { useT } from "../i18n";
 import { useAgentPanel } from "./agent-ui-context";
 import type { BrandSheet, VueEnVrai } from "@/lib/syna-agent/brand-sheet";
 import { EsquissesCards } from "./syna-thread";
+import { Rate } from "./contenus-commun";
+import { BrandPropagationCard } from "./brand-propagation-card";
 
 const ROLE: Record<string, { fr: string; en: string }> = {
   light: { fr: "Fond", en: "Background" }, dark: { fr: "Texte", en: "Text" }, primary: { fr: "Bouton", en: "Button" },
@@ -97,12 +99,12 @@ export default function TabMarque() {
   const { id } = useProject();
   const t = useT();
   const { setOpen: openSina } = useAgentPanel();
-  const { data: s, reload } = useApi<BrandSheet>(`/api/projects/${id}/brand/sheet`);
+  const { data: s, reload, error: lecture } = useApi<BrandSheet>(`/api/projects/${id}/brand/sheet`);
   const [ask, setAsk] = useState(""), [sending, setSending] = useState(false), [sent, setSent] = useState(""), [error, setError] = useState("");
   // Tant que SINA travaille sur la marque, l'écran se relit seul.
   const moving = s?.stage === "proposed" || s?.stage === "chosen" || s?.stage === "finished";
   useEffect(() => { if (!moving) return; const h = setInterval(() => reload(), 6000); return () => clearInterval(h); }, [moving, reload]);
-  if (!s) return null;
+  if (!s) return lecture ? <Rate message={lecture} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
 
   async function send() {
     if (!ask.trim()) return;
@@ -175,6 +177,9 @@ export default function TabMarque() {
         </div>
       </section>
 
+      {/* Un nom, un logo ou une couleur a changé : ce qui porte encore l'ancien, avec la liste avant d'agir. */}
+      <BrandPropagationCard />
+
       {s.enVrai ? <PlancheEnVrai v={s.enVrai} charte={s.kit?.book ? { book: s.kit.book, pages: s.kit.pages } : null} /> : planches}
 
       {!!s.issues.length && <Card className="border-amber-400 p-4 text-sm" data-brand-issues><p className="font-semibold">{t("Ce que SINA n'a pas pu réussir", "What SINA could not get right")}</p><ul className="mt-1 list-disc pl-5">{s.issues.map((l, i) => <li key={i}>{l}</li>)}</ul></Card>}
@@ -184,7 +189,7 @@ export default function TabMarque() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-brand-colors>
           {s.colors.map((c) => <div key={c.role} className="overflow-hidden rounded-2xl border border-line">
             <div className="flex h-24 items-end p-3 text-sm font-semibold" style={{ background: c.hex, color: inkOn(c.hex) }}>{t(ROLE[c.role].fr, ROLE[c.role].en)}</div>
-            <p className="bg-card px-3 py-2 font-mono text-xs uppercase">{c.hex}</p>
+            <p className="flex flex-wrap items-center justify-between gap-2 bg-card px-3 py-2 font-mono text-xs uppercase">{c.hex}<BoutonCopier texte={c.hex} /></p>
           </div>)}
         </div>
       </section>}
@@ -192,8 +197,8 @@ export default function TabMarque() {
       {!s.enVrai && (s.fonts.heading || s.fonts.body) && <section>
         <SectionTitle title={t("Tes polices", "Your fonts")} />
         <div className="grid gap-3 sm:grid-cols-2" data-brand-fonts>
-          {s.fonts.heading && <Card className="p-5"><p className="text-xs text-muted">{t("Pour tes titres", "For your headings")} · {s.fonts.heading.family}</p><p className="mt-2 text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading.weight }}>{s.slogan ?? s.name}</p></Card>}
-          {s.fonts.body && <Card className="p-5"><p className="text-xs text-muted">{t("Pour tes textes", "For your texts")} · {s.fonts.body.family}</p><p className="mt-2 text-base leading-relaxed" style={{ fontFamily: body }}>{s.promise ?? s.slogan ?? s.name}</p></Card>}
+          {s.fonts.heading && <Card className="p-5"><p className="text-xs text-muted">{t("Pour tes titres", "For your headings")} · {s.fonts.heading.family}</p><p className="mt-2 text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading.weight }}>{s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.heading} /></Card>}
+          {s.fonts.body && <Card className="p-5"><p className="text-xs text-muted">{t("Pour tes textes", "For your texts")} · {s.fonts.body.family}</p><p className="mt-2 text-base leading-relaxed" style={{ fontFamily: body }}>{s.promise ?? s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.body} /></Card>}
         </div>
       </section>}
 
@@ -231,8 +236,14 @@ export default function TabMarque() {
 
       <section>
         <SectionTitle title={t("Tu veux changer quelque chose ?", "Want to change something?")}>{t("Dis-le à SINA avec tes mots. Si c'est payant, elle t'annonce le prix avant.", "Tell SINA in your own words. If it costs something, she tells you the price first.")}</SectionTitle>
+        <NomEtPhrase nom={s.name ?? ""} phrase={s.slogan ?? ""} apres={reload} demanderLogo={(x) => setAsk(x)} />
         <Card className="space-y-3 p-5" data-brand-ask>
-          <Textarea rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple », « Refais la troisième publication avec plus de couleur »…", "For example: \"I'd like a simpler logo\", \"Redo the third post with more colour\"…")} />
+          <div className="flex flex-wrap gap-2">{[
+            [t("Changer une couleur", "Change a colour"), t("Je voudrais changer une couleur de ma marque : ", "I'd like to change one of my brand's colours: ")],
+            [t("Changer le logo", "Change the logo"), t("Je voudrais un autre logo : ", "I'd like another logo: ")],
+            [t("Changer la police", "Change the font"), t("Je voudrais une autre police pour mes titres : ", "I'd like another font for my headings: ")],
+          ].map(([l, x]) => <button key={l} type="button" className="min-h-9 rounded-full border border-line px-3.5 text-sm hover:border-ink" onClick={() => { setAsk(x); document.getElementById("marque-demande")?.focus(); }}>{l}</button>)}</div>
+          <Textarea id="marque-demande" rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple », « Refais la troisième publication avec plus de couleur »…", "For example: \"I'd like a simpler logo\", \"Redo the third post with more colour\"…")} />
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={send} loading={sending} disabled={!ask.trim()} icon={<MessageCircle className="size-4" />}>{t("Demander à SINA", "Ask SINA")}</Button>
             {sent && <p className="text-xs text-muted">{t("Envoyé à SINA : elle te répond dans la conversation.", "Sent to SINA: she answers in the conversation.")}</p>}
@@ -241,5 +252,41 @@ export default function TabMarque() {
         </Card>
       </section>
     </div>
+  );
+}
+
+function LigneDePolice({ f }: { f: { family: string; file: string } }) {
+  const t = useT();
+  return <div className="mt-3 flex flex-wrap items-center gap-3"><BoutonCopier texte={f.family} />{/^[\w.-]+$/.test(f.file) && <a href={`/api/syna/fonts/${f.file}`} download={f.file} className="inline-flex items-center gap-1 text-xs underline"><Download className="size-3.5" />{t("Le fichier de la police", "The font file")}</a>}</div>;
+}
+
+/** Le nom et la phrase se changent ici, gratuitement ; la bande « Vous avez changé » dit ensuite où l'ancien est encore écrit (corriger-partout.tsx). */
+function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase: string; apres: () => unknown; demanderLogo: (x: string) => void }) {
+  const { id, reload } = useProject();
+  const t = useT();
+  const toast = useToast();
+  const [n, setN] = useState(nom), [p, setP] = useState(phrase), [busy, setBusy] = useState(false), [ancien, setAncien] = useState("");
+  useEffect(() => { setN(nom); setP(phrase); }, [nom, phrase]);
+  const change = !!n.trim() && (n.trim() !== nom.trim() || p.trim() !== phrase.trim());
+  async function save() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api(`/api/projects/${id}/brand`, { method: "PATCH", body: { ...(n.trim() !== nom.trim() ? { name: n.trim() } : {}), ...(p.trim() !== phrase.trim() ? { tagline: p.trim() } : {}) } });
+      toast("ok", t("C'est enregistré.", "Saved."));
+      if (n.trim() !== nom.trim()) setAncien(nom);
+      await apres(); reload();
+    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <Card className="mb-3 grid gap-3 p-5" data-brand-nom>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("Le nom de ta marque", "Your brand's name")}><Input value={n} maxLength={80} onChange={(e) => setN(e.target.value)} /></Field>
+        <Field label={t("Ta phrase", "Your line")}><Input value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
+      </div>
+      {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Ton logo et ta planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifie aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}
+      <div className="flex flex-wrap items-center gap-3"><Button loading={busy} disabled={!change} onClick={save}>{t("Enregistrer", "Save")}</Button>
+        {ancien && <button type="button" className="text-sm underline underline-offset-4" onClick={() => { demanderLogo(t(`Ma marque s'appelle maintenant « ${nom} ». Refais mon logo avec ce nom, en gardant la même idée. Dis-moi d'abord ce que ça coûte.`, `My brand is now called “${nom}”. Redo my logo with this name, keeping the same idea. Tell me the cost first.`)); document.getElementById("marque-demande")?.focus(); }}>{t("Préparer la demande du nouveau logo", "Prepare the new logo request")}</button>}</div>
+    </Card>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { Trash2 } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api, Button, cx, Modal, useToast } from "../ui";
 import { useT } from "../i18n";
@@ -38,8 +38,13 @@ export function DeleteProjectButton({ projectId, name, onDeleted, compact, class
         <ul className="grid gap-1.5 text-sm text-ink-2">
           <li>{t("Le projet disparaît de votre studio, avec sa marque, son site, ses images, vidéos et publications.", "The project disappears from your studio, with its brand, website, images, videos and posts.")}</li>
           <li>{t("Les créations en cours sont arrêtées et les publications programmées sont annulées.", "Work in progress is stopped and scheduled posts are canceled.")}</li>
+          <li>{t("Son abonnement s'arrête à la fin de la période déjà payée : rien ne sera plus facturé ensuite.", "Its subscription stops at the end of the period already paid: nothing is charged after that.")}</li>
           <li>{t("Un site déjà envoyé sur Shopify ou ailleurs n'est pas touché.", "A website already sent to Shopify or elsewhere is not affected.")}</li>
         </ul>
+        <div className="mt-4 grid gap-2 rounded-2xl bg-warn-soft p-4 text-sm">
+          <p>{t("Vos factures doivent être gardées dix ans. Après la suppression, vous ne pourrez plus les ouvrir ici : téléchargez-les avant.", "Your invoices must be kept for ten years. After deletion you can't open them here anymore: download them first.")}</p>
+          <a className="inline-flex min-h-10 items-center gap-2 justify-self-start rounded-full border border-line bg-card px-4 font-medium" href={`/api/projects/${projectId}/gestion?format=archive`} download><Download className="size-4" />{t("Télécharger mes devis et factures", "Download my quotes and invoices")}</a>
+        </div>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>{t("Annuler", "Cancel")}</Button>
           <Button variant="danger" icon={<Trash2 className="size-4" />} loading={busy} onClick={confirm}>{t("Supprimer le projet", "Delete project")}</Button>

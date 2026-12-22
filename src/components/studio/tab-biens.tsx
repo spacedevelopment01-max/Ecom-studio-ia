@@ -7,18 +7,20 @@
  * vendu / loué) sont faits par le serveur (src/lib/biens.ts) ; ici, on affiche ses messages tels quels.
  */
 import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
-import { Archive, ArrowDown, ArrowUp, Check, Eye, ImagePlus, KeyRound, Map as MapIcon, Plus, RotateCcw, Save, Send, Trash2, Undo2 } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Eye, ImagePlus, KeyRound, Map as MapIcon, Plus, Save, Send, Trash2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { MediaPicker, type AssetView } from "./common";
+import { lignesMentions, ligneHonoraires, mentionsManquantes, type MentionsBien } from "@/lib/biens-mentions";
+import { LigneContenu, OuCaParait, Rate, Vignette } from "./contenus-commun";
 
 type Photo = { assetId: string; alt: string };
 type Data = {
   title: string; headline: string; type: string; summary: string; description: string; city: string; postalCode: string; sector: string; address: string; addressVisibility: "secteur" | "exacte" | "masquee";
   price: number | null; rent: number | null; charges: number | null; deposit: number | null; fees: string; surface: number | null; land: number | null; rooms: number | null; bedrooms: number | null; floor: string;
   furnished: boolean | null; exteriors: string[]; pool: boolean; features: string[]; availability: string; dpe: string | null; ges: string | null; propertyTax: string; photos: Photo[]; plan: Photo | null;
-  neighborhood: { text: string; photos: Photo[]; places: { label: string; detail: string }[] }; map: { x: number; y: number } | null; featured: boolean; exceptional: boolean; demo: boolean;
+  neighborhood: { text: string; photos: Photo[]; places: { label: string; detail: string }[] }; map: { x: number; y: number } | null; featured: boolean; exceptional: boolean; demo: boolean; mentions: MentionsBien;
 };
 type Bien = { id: string; ref: string; handle: string; transaction: "vente" | "location"; status: Status; position: number; data: Data; missing: string[]; updatedAt: number };
 type Status = "draft" | "published" | "withdrawn" | "sold" | "rented" | "archived";
@@ -40,17 +42,21 @@ function Fld({ label, hint, children }: { label: string; hint?: ReactNode; child
   return <Field label={label} hint={hint} htmlFor={id}>{cloneElement(children, { id })}</Field>;
 }
 const thumb = (assetId: string) => `/api/files/${assetId}?thumb=1`;
-const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(/\s/g, "").replace(",", ".")));
+const num = (v: string) => { const n = Number(v.replace(/[\s\u202f\u00a0€]/g, "").replace(",", ".")); return v.trim() === "" || !Number.isFinite(n) ? null : n; };
 const euros = (n: number | null) => (n == null ? "" : `${n.toLocaleString("fr-FR")} €`);
+
+/** Longues listes : une vingtaine de biens à la fois. */
+const PAR_PAGE = 20;
 
 export default function TabBiens() {
   const t = useT();
   const toast = useToast();
   const { id, data: project } = useProject();
   const [archives, setArchives] = useState(false);
-  const { data, loading, reload } = useApi<{ biens: Bien[] }>(`/api/projects/${id}/biens${archives ? "?archives=1" : ""}`);
+  const { data, error, reload } = useApi<{ biens: Bien[] }>(`/api/projects/${id}/biens${archives ? "?archives=1" : ""}`);
   const [editing, setEditing] = useState<Bien | null>(null);
   const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState(""), [vue, setVue] = useState("tous"), [limite, setLimite] = useState(PAR_PAGE), [busy, setBusy] = useState<string | null>(null);
   const biens = data?.biens ?? [];
   // Site hébergé par le studio (#234) : ce qui change ici n'apparaît en ligne qu'après une nouvelle publication.
   const { data: site, reload: reloadSite } = useApi<{ live: { number: number } | null; freshness: { upToDate: boolean; changedBiens: number } }>(`/api/projects/${id}/site-publication`);
@@ -58,83 +64,98 @@ export default function TabBiens() {
   const preview = (b: Bien) => (versionId ? `/preview/${id}/v/${versionId}/pages/bien/${b.handle}${["published", "sold", "rented"].includes(b.status) ? "" : `?es_bien=${b.id}`}` : null);
 
   const move = async (b: Bien, dir: -1 | 1) => {
-    const ids = biens.map((x) => x.id); const i = ids.indexOf(b.id), j = i + dir;
+    const ids = biens.filter((x) => x.status !== "archived").map((x) => x.id); const i = ids.indexOf(b.id), j = i + dir;
     if (j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
     try { await api(`/api/projects/${id}/biens/ordre`, { body: { ids } }); reload(); reloadSite(); } catch (e) { toast("bad", (e as Error).message); }
   };
   const setStatus = async (b: Bien, status: Status) => {
+    if (busy) return;
+    setBusy(b.id);
     try { await api(`/api/projects/${id}/biens/${b.id}`, { method: "PATCH", body: { status } }); toast("ok", t(`« ${b.data.title || b.ref} » : ${STATUS[status].fr.toLowerCase()}.`, `“${b.data.title || b.ref}”: ${STATUS[status].en.toLowerCase()}.`)); reload(); reloadSite(); }
-    catch (e) { toast("bad", (e as Error).message); }
+    catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); }
   };
 
+  if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
+  const vivants = biens.filter((b) => b.status !== "archived");
+  const VUES: [string, string, (b: Bien) => boolean][] = [
+    ["tous", t("Tous", "All"), (b) => b.status !== "archived"],
+    ["ligne", t("En ligne", "Live"), (b) => ["published", "sold", "rented"].includes(b.status)],
+    ["finir", t("À finir", "To finish"), (b) => b.status !== "archived" && !b.data.demo && !!b.missing.length],
+    ["brouillons", t("Pas en ligne", "Not live"), (b) => b.status === "draft" || b.status === "withdrawn"],
+    ...(archives ? [["archives", t("Archives", "Archives"), (b: Bien) => b.status === "archived"] as [string, string, (b: Bien) => boolean]] : []),
+  ];
+  const mots = q.trim().toLowerCase(), filtre = VUES.find((x) => x[0] === vue)?.[2] ?? VUES[0][2];
+  const list = biens.filter((b) => filtre(b) && (!mots || [b.ref, b.data.title, b.data.headline, b.data.city, b.data.sector].join(" ").toLowerCase().includes(mots)));
+  const exemples = vivants.filter((b) => b.data.demo).length;
+  const publier = (b: Bien) => (b.missing.length ? setEditing(b) : void setStatus(b, "published"));
+
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-6xl" data-tab-biens>
       {site?.live && !site.freshness.upToDate && (
-        <p className="mb-4 rounded-xl bg-warn-soft p-3 text-sm text-warn" data-biens-pending>
-          {t(`Votre site en ligne (publication ${site.live.number}) n'affiche pas encore ces changements${site.freshness.changedBiens ? ` (${site.freshness.changedBiens} bien(s) modifié(s))` : ""} : ils sont visibles dans l'aperçu. Publiez une nouvelle version depuis l'onglet Site, « Publier votre site ».`, `Your live site (publication ${site.live.number}) doesn't show these changes yet${site.freshness.changedBiens ? ` (${site.freshness.changedBiens} propert(ies) changed)` : ""}: they're visible in the preview. Publish a new version from the Website tab, “Publish your site”.`)}
-          {" "}<a className="underline" href={`/studio/${id}/boutique`}>{t("Aller à l'onglet Site", "Go to the Website tab")}</a>
+        <p className="mb-4 rounded-xl bg-warn-soft p-3 text-sm" data-biens-pending>
+          {t("Votre site en ligne ne montre pas encore vos derniers changements : publiez-le à nouveau.", "Your live site doesn't show your latest changes yet: publish it again.")}
+          {" "}<a className="font-medium underline" href={`/studio/${id}/boutique`}>{t("Aller à mon site", "Go to my site")}</a>
         </p>
       )}
-      <Card className="mb-6 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
+      <Card className="mb-5 grid gap-3 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 max-w-xl flex-1 basis-64">
             <p className="font-semibold">{t("Vos biens à vendre et à louer", "Your properties for sale and rent")}</p>
-            <p className="mt-1 text-sm text-muted">{t("Ajoutez un bien, saisissez sa fiche et ses photos, prévisualisez-le puis publiez-le : l'accueil, les pages Acheter et Louer, la carte, la fiche et les favoris du site le montrent tout seuls, sans toucher au thème.", "Add a property, fill in its listing and photos, preview it, then publish: the home page, Buy and Rent pages, map, listing and favourites show it by themselves, without touching the theme.")}</p>
-            <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-              {[t("1. Ajouter", "1. Add"), t("2. Saisir", "2. Fill in"), t("3. Photos", "3. Photos"), t("4. Prévisualiser", "4. Preview"), t("5. Enregistrer ou publier", "5. Save or publish"), t("6. Exporter (onglet Site)", "6. Export (Website tab)")].map((x) => <li key={x}>{x}</li>)}
-            </ol>
+            <p className="mt-1 text-sm text-muted">{t("Une fiche par bien, écrite une seule fois : le site s'en sert pour l'accueil, les recherches et la page du bien.", "One listing per property, written once: the site uses it for the home page, searches and the property page.")}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" icon={<Archive className="size-4" />} onClick={() => setArchives((v) => !v)} aria-pressed={archives}>{archives ? t("Masquer les archives", "Hide archives") : t("Voir les archives", "Show archives")}</Button>
-            <Button variant="signal" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t("Ajouter un bien", "Add a property")}</Button>
-          </div>
+          {!!vivants.length && <Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t("Ajouter un bien", "Add a property")}</Button>}
         </div>
-        {project?.theme?.direction !== "maison-horizon" && <p className="mt-4 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">{t("Le thème actuel du site n'affiche pas les biens : choisissez « Maison & Horizon » dans l'onglet Site pour les voir en ligne.", "The current site theme doesn't show properties: choose “Maison & Horizon” in the Website tab to see them online.")}</p>}
+        <OuCaParait genre="biens" theme={project?.theme?.direction === "maison-horizon"} apercu={versionId ? `/preview/${id}/v/${versionId}` : null} demande={t("Ajoute une page avec mes biens sur mon site.", "Add a page with my properties to my site.")} />
+        {exemples > 0 && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm" data-biens-exemples>{exemples > 1 ? t(`${exemples} biens sont des exemples pour vous montrer le résultat. Archivez-les avant de publier votre site.`, `${exemples} properties are examples to show you the result. Archive them before publishing your site.`) : t("Un bien est un exemple pour vous montrer le résultat. Archivez-le avant de publier votre site.", "One property is an example to show you the result. Archive it before publishing your site.")}</p>}
       </Card>
 
-      {loading && !data ? <div className="grid place-items-center py-20"><Spinner /></div> : !biens.length ? (
-        <Empty icon={<KeyRound className="size-6" />} title={t("Aucun bien pour l'instant", "No property yet")} action={<Button variant="signal" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t("Ajouter un bien", "Add a property")}</Button>}>{t("Ajoutez votre premier bien : il reste en brouillon tant que vous ne le publiez pas.", "Add your first property: it stays a draft until you publish it.")}</Empty>
-      ) : (
-        <ul className="grid gap-3">
-          {biens.map((b, i) => {
-            const st = STATUS[b.status]; const cover = b.data.photos[0];
-            const amount = b.transaction === "vente" ? euros(b.data.price) : b.data.rent != null ? `${euros(b.data.rent)} ${t("/ mois HC", "/ month excl.")}` : "";
+      {!vivants.length && !archives ? (
+        <Empty icon={<KeyRound className="size-6" />} title={t("Aucun bien pour l'instant", "No property yet")} action={<Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>{t("Ajouter un bien", "Add a property")}</Button>}>{t("Ajoutez votre premier bien : il n'est visible que de vous tant que vous ne le publiez pas.", "Add your first property: only you can see it until you publish.")}</Empty>
+      ) : (<>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {VUES.map(([k, label, f]) => <button key={k} type="button" aria-pressed={vue === k} onClick={() => { setVue(k); setLimite(PAR_PAGE); }} className={cx("min-h-9 rounded-full border px-3 text-sm", vue === k ? "border-ink bg-ink text-paper" : "border-line hover:border-ink")}>{label} <span className="opacity-60">{biens.filter(f).length}</span></button>)}
+          {biens.length > 6 && <Input className="min-w-44 flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher un bien, une ville, une référence", "Find a property, city, reference")} aria-label={t("Chercher un bien", "Find a property")} />}
+        </div>
+        <ul className="grid gap-2">
+          {list.slice(0, limite).map((b) => {
+            const st = STATUS[b.status], cover = b.data.photos[0], i = vivants.indexOf(b), nom = b.data.headline || b.data.title || b.ref;
+            const amount = b.transaction === "vente" ? euros(b.data.price) : b.data.rent != null ? `${euros(b.data.rent)} ${t("par mois, hors charges", "per month, excl. charges")}` : "";
             const href = preview(b);
             return (
               <li key={b.id}>
-                <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                  <div className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-paper-2 sm:w-36">{cover ? <img src={thumb(cover.assetId)} alt={cover.alt} className="size-full object-cover" /> : <span className="grid size-full place-items-center text-xs text-muted">{t("Sans photo", "No photo")}</span>}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={st.tone} dot>{t(st.fr, st.en)}</Badge>
-                      <Badge>{b.transaction === "vente" ? t("À vendre", "For sale") : t("À louer", "For rent")}</Badge>
-                      <span className="text-xs text-muted">{b.ref}</span>
-                      {b.data.demo && <Badge tone="warn">{t("Exemple", "Example")}</Badge>}
-                      {b.data.type !== "terrain" && (!b.data.dpe || !b.data.ges) && <span title={t("Obligatoires dans une annonce : le site hébergé ne se publiera pas sans eux.", "Required in a listing: the hosted site won't publish without them.")}><Badge tone="warn">{t("DPE / GES à renseigner", "DPE / GES missing")}</Badge></span>}
-                    </div>
-                    <p className="mt-1 truncate font-semibold">{b.data.headline || b.data.title || t("Sans titre", "Untitled")}</p>
-                    <p className="text-sm text-muted">{[b.data.city, amount, b.data.surface ? `${b.data.surface} m²` : "", t(`${b.data.photos.length} photo(s)`, `${b.data.photos.length} photo(s)`)].filter(Boolean).join(" · ")}</p>
-                    {!!b.missing.length && b.status === "draft" && <p className="mt-1 text-xs text-warn">{t("Pour publier, il manque : ", "To publish, add: ")}{b.missing.join(", ")}</p>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="ghost" aria-label={t("Monter", "Move up")} disabled={i === 0} onClick={() => move(b, -1)} icon={<ArrowUp className="size-4" />} />
-                    <Button size="sm" variant="ghost" aria-label={t("Descendre", "Move down")} disabled={i === biens.length - 1} onClick={() => move(b, 1)} icon={<ArrowDown className="size-4" />} />
-                    {href && <a href={href} target="_blank" rel="noopener" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] hover:border-ink"><Eye className="size-3.5" />{t("Prévisualiser", "Preview")}</a>}
-                    <Button size="sm" variant="secondary" onClick={() => setEditing(b)}>{t("Modifier", "Edit")}</Button>
-                    {(b.status === "draft" || b.status === "withdrawn") && <Button size="sm" variant="signal" icon={<Send className="size-3.5" />} onClick={() => setStatus(b, "published")}>{t("Publier", "Publish")}</Button>}
-                    {b.status === "published" && <Button size="sm" variant="secondary" icon={<Undo2 className="size-3.5" />} onClick={() => setStatus(b, "withdrawn")}>{t("Retirer", "Hide")}</Button>}
-                    {b.status === "published" && <Button size="sm" variant="secondary" icon={<Check className="size-3.5" />} onClick={() => setStatus(b, b.transaction === "vente" ? "sold" : "rented")}>{b.transaction === "vente" ? t("Vendu", "Sold") : t("Loué", "Let")}</Button>}
-                    {(b.status === "sold" || b.status === "rented") && <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" />} onClick={() => setStatus(b, "published")}>{b.transaction === "vente" ? t("Remettre en vente", "Back on market") : t("Remettre en location", "Back on market")}</Button>}
-                    {b.status !== "archived" ? <Button size="sm" variant="ghost" aria-label={t("Archiver", "Archive")} icon={<Archive className="size-4" />} onClick={() => setStatus(b, "archived")} /> : <Button size="sm" variant="secondary" onClick={() => setStatus(b, "draft")}>{t("Sortir des archives", "Unarchive")}</Button>}
-                  </div>
-                </Card>
+                <LigneContenu data-bien={b.ref} image={<Vignette id={cover?.assetId} alt={cover?.alt} vide={t("Sans photo", "No photo")} />} gestes={<>
+                  {vue === "tous" && !mots && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${nom}`, `Move ${nom} up`)} disabled={i <= 0} onClick={() => move(b, -1)} icon={<ArrowUp className="size-4" />} />
+                  <Button size="sm" variant="ghost" aria-label={t(`Descendre ${nom}`, `Move ${nom} down`)} disabled={i === vivants.length - 1} onClick={() => move(b, 1)} icon={<ArrowDown className="size-4" />} /></>}
+                  {href && b.status !== "archived" && <a href={href} target="_blank" rel="noopener" className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline">{t("Aperçu", "Preview")}</a>}
+                  {b.status !== "archived" && <Button size="sm" variant="secondary" onClick={() => setEditing(b)}>{t("Modifier", "Edit")}</Button>}
+                  {(b.status === "draft" || b.status === "withdrawn") && <Button size="sm" loading={busy === b.id} onClick={() => publier(b)}>{t("Publier", "Publish")}</Button>}
+                  {b.status === "published" && <Button size="sm" variant="ghost" loading={busy === b.id} onClick={() => setStatus(b, b.transaction === "vente" ? "sold" : "rented")}>{b.transaction === "vente" ? t("C'est vendu", "It's sold") : t("C'est loué", "It's let")}</Button>}
+                  {b.status === "published" && <Button size="sm" variant="ghost" onClick={() => setStatus(b, "withdrawn")}>{t("Retirer", "Hide")}</Button>}
+                  {(b.status === "sold" || b.status === "rented") && <Button size="sm" variant="ghost" loading={busy === b.id} onClick={() => setStatus(b, "published")}>{b.transaction === "vente" ? t("Remettre en vente", "Back on market") : t("Remettre en location", "Back on market")}</Button>}
+                  {b.status !== "archived" ? <Button size="sm" variant="ghost" aria-label={t(`Archiver ${nom}`, `Archive ${nom}`)} icon={<Archive className="size-4" />} onClick={() => setStatus(b, "archived")} /> : <Button size="sm" variant="secondary" loading={busy === b.id} onClick={() => setStatus(b, "draft")}>{t("Sortir des archives", "Unarchive")}</Button>}
+                </>}>
+                  <p className="font-medium">{nom}</p>
+                  <p className="text-muted">{[amount, b.data.surface ? `${b.data.surface.toLocaleString("fr-FR")} m²` : "", b.data.city].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-1">
+                    <Badge tone={st.tone} dot>{t(st.fr, st.en)}</Badge>
+                    <Badge>{b.transaction === "vente" ? t("À vendre", "For sale") : t("À louer", "For rent")}</Badge>
+                    {b.data.demo && <Badge tone="warn">{t("Exemple", "Example")}</Badge>}
+                    <span className="text-xs text-muted">{b.ref}</span>
+                  </p>
+                  {!!b.missing.length && b.status !== "archived" && <p className="mt-1 text-xs text-warn">{["published", "sold", "rented"].includes(b.status) ? t("À compléter : ", "To complete: ") : t("Pour publier, il manque : ", "To publish, add: ")}{b.missing.slice(0, 3).join(", ")}{b.missing.length > 3 ? t(` et ${b.missing.length - 3} de plus`, ` and ${b.missing.length - 3} more`) : ""}.</p>}
+                </LigneContenu>
               </li>
             );
           })}
         </ul>
-      )}
-      <p className="mt-4 text-xs text-muted">{t("Rien n'est jamais effacé : « Archiver » retire le bien de tout affichage et le garde ici. « Retirer » le cache du site sans le perdre.", "Nothing is ever deleted: “Archive” removes the property from every page and keeps it here. “Hide” takes it off the site without losing it.")}</p>
+        {!list.length && <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{mots ? t("Aucun bien ne correspond.", "No property matches.") : t("Rien ici.", "Nothing here.")}</p>}
+        {list.length > limite && <div className="mt-3 text-center"><Button variant="secondary" onClick={() => setLimite((n) => n + PAR_PAGE)}>{t(`Voir la suite (${list.length - limite})`, `See more (${list.length - limite})`)}</Button></div>}
+      </>)}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button size="sm" variant="ghost" icon={<Archive className="size-4" />} aria-pressed={archives} onClick={() => { setArchives(!archives); setVue(archives ? "tous" : "archives"); }}>{archives ? t("Fermer les archives", "Close archives") : t("Voir les archives", "Show archives")}</Button>
+        <span className="text-xs text-muted">{t("Un bien archivé n'est plus montré nulle part et reste gardé ici.", "An archived property is shown nowhere and stays here.")}</span>
+      </div>
 
       <AddBien open={adding} onClose={() => setAdding(false)} onCreated={(b) => { setAdding(false); reload(); setEditing(b); }} />
       {editing && <EditBien key={editing.id} bien={editing} onClose={() => setEditing(null)} onSaved={(b) => { reload(); reloadSite(); setEditing(b); }} preview={preview(editing)} />}
@@ -173,6 +194,7 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { setD(bien.data); setTransaction(bien.transaction); }, [bien]);
   const set = <K extends keyof Data>(k: K, v: Data[K]) => setD((x) => ({ ...x, [k]: v }));
+  const setM: SetM = (k, v) => setD((x) => ({ ...x, mentions: { ...x.mentions, [k]: { ...x.mentions[k], ...v } } }));
   const live = ["published", "sold", "rented"].includes(bien.status);
   const save = async (publish?: boolean) => {
     setBusy(true); setError(null);
@@ -210,7 +232,7 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
         </section>
         <section className="grid gap-4 sm:grid-cols-3">
           {transaction === "vente" ? numField("price", t("Prix (€) *", "Price (€) *")) : <>{numField("rent", t("Loyer hors charges (€ / mois) *", "Rent excl. charges (€ / month) *"))}{numField("charges", t("Charges (€ / mois)", "Charges (€ / month)"))}{numField("deposit", t("Dépôt de garantie (€)", "Deposit (€)"))}</>}
-          <Fld label={t("Honoraires", "Fees")} hint={t("Vide : « À préciser ».", "Empty: “To be specified”.")}><Input value={d.fees} maxLength={200} onChange={(e) => set("fees", e.target.value)} /></Fld>
+          {transaction === "location" && <Fld label={t("Honoraires à la charge du locataire", "Fees paid by the tenant")} hint={t("Par exemple : « 540 € TTC, dont 150 € pour l'état des lieux ».", "E.g. “€540 incl. VAT, of which €150 for the inventory”.")}><Input value={d.fees} maxLength={200} onChange={(e) => set("fees", e.target.value)} /></Fld>}
           {numField("surface", t("Surface habitable (m²) *", "Living area (m²) *"))}
           {numField("land", t("Terrain (m²)", "Land (m²)"))}
           {numField("rooms", t("Pièces", "Rooms"))}
@@ -219,9 +241,8 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
           <Fld label={t("Meublé", "Furnished")}><Select value={d.furnished == null ? "" : d.furnished ? "1" : "0"} onChange={(e) => set("furnished", e.target.value === "" ? null : e.target.value === "1")}><option value="">{t("Non précisé", "Not specified")}</option><option value="1">{t("Oui", "Yes")}</option><option value="0">{t("Non", "No")}</option></Select></Fld>
           <Fld label={t("Disponibilité", "Availability")}><Input value={d.availability} maxLength={60} onChange={(e) => set("availability", e.target.value)} /></Fld>
           <Fld label={t("Taxe foncière", "Property tax")}><Input value={d.propertyTax} maxLength={60} onChange={(e) => set("propertyTax", e.target.value)} /></Fld>
-          <Fld label="DPE"><Select value={d.dpe ?? ""} onChange={(e) => set("dpe", e.target.value || null)}><option value="">{t("À renseigner", "To be filled")}</option>{CLASSES.map((c) => <option key={c}>{c}</option>)}</Select></Fld>
-          <Fld label="GES"><Select value={d.ges ?? ""} onChange={(e) => set("ges", e.target.value || null)}><option value="">{t("À renseigner", "To be filled")}</option>{CLASSES.map((c) => <option key={c}>{c}</option>)}</Select></Fld>
         </section>
+        <MentionsForm d={d} transaction={transaction} set={set} setM={setM} />
         <section className="grid gap-3">
           <p className="text-sm font-medium">{t("Extérieurs et piscine (filtres du site)", "Outdoor space and pool (site filters)")}</p>
           <div className="flex flex-wrap gap-2">
@@ -284,5 +305,49 @@ function EditBien({ bien, onClose, onSaved, preview }: { bien: Bien; onClose: ()
         setPicker(null);
       }} />
     </Modal>
+  );
+}
+
+type SetM = <K extends keyof MentionsBien>(k: K, v: Partial<MentionsBien[K]>) => void;
+/** Ce que la loi demande d'écrire dans une annonce : chaque question dit pourquoi, et les phrases du site se voient tout de suite. */
+function MentionsForm({ d, transaction, set, setM }: { d: Data; transaction: "vente" | "location"; set: <K extends keyof Data>(k: K, v: Data[K]) => void; setM: SetM }) {
+  const t = useT();
+  const { honoraires: h, energie: e, copropriete: c } = d.mentions;
+  const nombre = (label: string, value: number | null, on: (n: number | null) => void, hint?: string) => <Fld label={label} hint={hint}><Input inputMode="numeric" value={value ?? ""} onChange={(ev) => { const n = num(ev.target.value); on(n == null ? null : Math.round(n)); }} /></Fld>;
+  const choix = (label: string, value: string, options: [string, string][], on: (v: string) => void) => <div className="grid gap-1.5"><p className="text-sm font-medium">{label}</p><div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>{options.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => on(v)} className={cx("min-h-9 rounded-full border px-3 text-sm", value === v ? "border-ink bg-ink text-paper" : "border-line hover:border-ink")}>{l}</button>)}</div></div>;
+  const classe = (k: "dpe" | "ges", label: string) => <div className="grid gap-1.5"><p className="text-sm font-medium">{label}</p><div className="flex flex-wrap gap-1" role="radiogroup" aria-label={label}>{CLASSES.map((x) => <button key={x} type="button" role="radio" aria-checked={d[k] === x} onClick={() => set(k, d[k] === x ? null : x)} className={cx("size-9 rounded-lg border text-sm font-medium", d[k] === x ? "border-ink bg-ink text-paper" : "border-line hover:border-ink")}>{x}</button>)}</div></div>;
+  const manque = mentionsManquantes(transaction, d), phrases = [...(transaction === "vente" && h.charge ? [ligneHonoraires(transaction, d)] : []), ...lignesMentions(transaction, d)].filter(Boolean);
+  return (
+    <section className="grid gap-5 rounded-2xl border border-line p-4" data-biens-mentions>
+      <div><p className="font-medium">{t("Ce que l'annonce doit dire", "What the listing must say")}</p><p className="text-sm text-muted">{t("La loi demande ces informations dans toute annonce. Le site écrit les phrases à votre place.", "The law requires these in every listing. The site writes the sentences for you.")}</p></div>
+      {transaction === "vente" && <div className="grid gap-3 sm:grid-cols-2">
+        {choix(t("Qui paie les honoraires de l'agence ?", "Who pays the agency fees?"), h.charge ?? "", [["vendeur", t("Le vendeur", "The seller")], ["acquereur", t("L'acquéreur", "The buyer")]], (v) => setM("honoraires", { charge: v as "vendeur" | "acquereur" }))}
+        {h.charge === "acquereur" && nombre(t("Prix hors honoraires (€)", "Price without fees (€)"), h.prixHors, (n) => setM("honoraires", { prixHors: n }), t("Le pourcentage se calcule tout seul.", "The percentage is worked out for you."))}
+      </div>}
+      {d.type !== "terrain" && <div className="grid gap-3">
+        {!e.nonSoumis && <>
+          <div className="grid gap-3 sm:grid-cols-2">{classe("dpe", t("Classe énergie du diagnostic", "Energy class"))}{classe("ges", t("Classe climat du diagnostic", "Climate class"))}</div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {nombre(t("Dépenses d'énergie par an, de (€)", "Yearly energy cost, from (€)"), e.min, (n) => setM("energie", { min: n }))}
+            {nombre(t("à (€)", "to (€)"), e.max, (n) => setM("energie", { max: n }))}
+            {nombre(t("Année des prix", "Year of the prices"), e.annee, (n) => setM("energie", { annee: n }), t("Ces trois chiffres sont sur le diagnostic.", "These three figures are on the energy report."))}
+          </div>
+        </>}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={e.nonSoumis} onChange={(ev) => setM("energie", { nonSoumis: ev.target.checked })} />{t("Ce bien n'a pas à avoir de diagnostic énergie", "This property needs no energy report")}</label>
+      </div>}
+      {transaction === "vente" && d.type !== "terrain" && <div className="grid gap-3">
+        {choix(t("Le bien est-il en copropriété ?", "Is it in a co-ownership?"), c.concerne == null ? "" : c.concerne ? "1" : "0", [["1", t("Oui", "Yes")], ["0", t("Non", "No")]], (v) => setM("copropriete", { concerne: v === "1" }))}
+        {c.concerne && <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {nombre(t("Nombre de lots", "Number of lots"), c.lots, (n) => setM("copropriete", { lots: n }))}
+            {nombre(t("Charges moyennes par an (€)", "Average yearly charges (€)"), c.charges, (n) => setM("copropriete", { charges: n }))}
+          </div>
+          {choix(t("Une procédure est-elle en cours contre la copropriété ?", "Any legal procedure against the co-ownership?"), c.procedure == null ? "" : c.procedure ? "1" : "0", [["0", t("Non", "No")], ["1", t("Oui", "Yes")]], (v) => setM("copropriete", { procedure: v === "1" }))}
+          {c.procedure && <Fld label={t("Laquelle ? (si vous voulez)", "Which one? (optional)")}><Input maxLength={200} value={c.detail} onChange={(ev) => setM("copropriete", { detail: ev.target.value })} /></Fld>}
+        </>}
+      </div>}
+      {!!phrases.length && <div className="rounded-xl bg-paper-2 p-3 text-sm"><p className="mb-1 text-xs text-muted">{t("Le site écrira :", "The site will write:")}</p>{phrases.map((x) => <p key={x}>{x}</p>)}</div>}
+      {!!manque.length && <p className="text-sm text-warn">{t("Il manque encore : ", "Still missing: ")}{manque.join(", ")}.</p>}
+    </section>
   );
 }

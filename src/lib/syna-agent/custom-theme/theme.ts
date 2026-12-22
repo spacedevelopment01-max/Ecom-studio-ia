@@ -5,6 +5,7 @@
  */
 import { MIN_SECTIONS_IMPORTANTE, PAGE_KIND_LABEL, pageKind } from "./partitions";
 import crypto from "node:crypto";
+import { avecIllustrations } from "../../contenus/illustrations";
 import { all } from "../../db";
 import { remember } from "../../projects";
 import type { FamilyId } from "../section-families";
@@ -37,6 +38,8 @@ export type CtSection = {
   construction?: string;
   /** Réglages de la pièce choisis à la conception (signatures.ts) : fond, alignement, taille du titre. */
   reglages?: Reglages | null;
+  /** Cachée par le client (edition.ts) : gardée dans son site, jamais montrée ni envoyée. */
+  cachee?: boolean;
 };
 /** Disposition d'une section : inverser texte et image, alignement du texte, cadre ou pleine largeur, fond. */
 export type SectionLayout = { flip?: boolean; align?: "left" | "center"; frame?: "frame" | "full"; bg?: "light" | "soft" | "dark" };
@@ -117,14 +120,18 @@ export type CustomTheme = {
   extras?: CtSection[];
   rev: number;
   at: number;
+  /** Le geste du client qui a fait cette version, en clair (edition.ts) ; absent : une modification de SINA. */
+  motif?: string;
 };
+/** Le site tel que les visiteurs le voient : sans les sections que le client a cachées. */
+export const sansLesCachees = (t: CustomTheme): CustomTheme => (t.pages.some((p) => p.sections.some((s) => s.cachee)) ? { ...t, pages: t.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => !s.cachee) })) } : t);
 
 export const THEME_KEY = "syna.custom_theme";
 const HISTORY_KEY = "syna.custom_theme.history";
 const HISTORY_MAX = 15;
 
 export const newUid = () => "s" + crypto.randomBytes(4).toString("hex");
-export const sectionHtml = (s: CtSection): string => { const h = withSectionLinks(inlineBackgrounds(s.html ?? libSection(s.id)?.html ?? ""), s.links); return s.id === "scene-achetable" ? sceneGrid(h) : h; };
+export const sectionHtml = (s: CtSection): string => { const h = avecIllustrations(s.id, withSectionLinks(inlineBackgrounds(s.html ?? libSection(s.id)?.html ?? ""), s.links)); return s.id === "scene-achetable" ? sceneGrid(h) : h; };
 
 /**
  * Les coordonnées d'une page Contact, rangées : une ligne par information, son petit libellé au-dessus, la valeur en
@@ -283,10 +290,11 @@ export function saveConcepts<T extends ConceptSet>(projectId: string, c: T): T {
   return c;
 }
 
-export function saveCustomTheme(projectId: string, theme: CustomTheme, opts: { history?: boolean } = {}): CustomTheme {
+export function saveCustomTheme(projectId: string, theme: CustomTheme, opts: { history?: boolean; motif?: string } = {}): CustomTheme {
   const before = loadCustomTheme(projectId);
   if (before && opts.history !== false) pushHistory(projectId, before);
-  const next = { ...theme, rev: (before?.rev ?? 0) + 1, at: Date.now() };
+  const { motif: _avant, ...reste } = theme;
+  const next: CustomTheme = { ...reste, rev: (before?.rev ?? 0) + 1, at: Date.now(), ...(opts.motif ? { motif: opts.motif } : {}) };
   remember(projectId, { kind: "artifact", key: THEME_KEY, value: JSON.stringify(next), source: "local", origin: "system" });
   return next;
 }
@@ -294,6 +302,8 @@ function pushHistory(projectId: string, version: CustomTheme) {
   const hist = (readArtifact<CustomTheme[]>(projectId, HISTORY_KEY) ?? []).slice(-(HISTORY_MAX - 1));
   remember(projectId, { kind: "artifact", key: HISTORY_KEY, value: JSON.stringify([...hist, version]), source: "local", origin: "system" });
 }
+/** Les versions gardées, de la plus ancienne à la plus récente. */
+export const customThemeHistory = (projectId: string): CustomTheme[] => readArtifact<CustomTheme[]>(projectId, HISTORY_KEY) ?? [];
 /** Point d'annulation : la version actuelle part dans l'historique (début d'un montage). */
 export function pushCustomThemeHistory(projectId: string): void {
   const cur = loadCustomTheme(projectId);

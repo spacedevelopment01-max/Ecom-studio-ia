@@ -147,10 +147,12 @@
             <p class="re-caption">Plan illustratif non contractuel</p>
           </details>
           {%- endif -%}
+          {%- unless b.sans_diagnostic.value == true -%}
           <details class="re-acc re-bien__block re-energy-box" open data-re-acc>
             <summary class="re-bien__h2">{% if b.dpe.value == blank and b.ges.value == blank %}DPE / GES à renseigner{% else %}DPE / GES{% endif %}</summary>
             {% render 're-energy', bien: b, layout: 'text' %}
           </details>
+          {%- endunless -%}
         </div>
         {%- endif -%}
 
@@ -293,7 +295,8 @@
       <div class="re-form__actions"><button type="submit" class="re-btn re-btn--accent">Envoyer ma demande</button><button type="button" class="re-btn re-btn--line" data-re-close>Annuler</button></div>
       <p class="re-form__status" role="status" aria-live="polite" data-re-status{% if shop.es_demo %} data-demo{% endif %}>{%- if form.posted_successfully? -%}Votre demande a été transmise à l'agence, qui vous recontacte. Aucune visite n'est réservée tant qu'elle ne vous l'a pas confirmée.{%- endif -%}</p>
       {%- if form.errors -%}<div class="re-form__error" role="alert">{{ form.errors | default_errors }}</div>{%- endif -%}
-    {%- endform -%}
+    {%- render 'mention-formulaire' -%}
+{%- endform -%}
   </dialog>
 
   {%- comment -%} Visionneuse : photos du bien dans l'ordre, compteur réel, clavier (flèches, Échap). {%- endcomment -%}

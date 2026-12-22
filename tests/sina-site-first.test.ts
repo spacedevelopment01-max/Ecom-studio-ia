@@ -144,6 +144,11 @@ describe("Création privée du brief au thème", () => {
     expect(guided.maxMicro).toBeLessThan(full.maxMicro);
     expect(folderForAsset({ kind: "video", name: "publicité.mp4", role: null })).toBe("videos.ads");
     expect(folderForAsset({ kind: "text", name: "Article de blog", role: null })).toBe("content.texts");
+    // Chaque création va d'elle-même dans son dossier : la marque, le site, les images demandées à SINA.
+    expect(folderForAsset({ kind: "image", name: "planche-en-vrai-objet.png", role: "brand-envrai" })).toBe("brand.guide");
+    expect(folderForAsset({ kind: "image", name: "dessin-accueil-1.png", role: "dessin" })).toBe("shop");
+    expect(folderForAsset({ kind: "image", name: "photo-accueil-section-2.png", role: "site" })).toBe("images.banners");
+    expect(folderForAsset({ kind: "image", name: "Un atelier au matin.png", role: "creation" })).toBe("images.scenes");
   });
 
   it("ouvre la section vidéo sur tous les modèles guidés, y compris les deux publicités", () => {

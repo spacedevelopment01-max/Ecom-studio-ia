@@ -15,6 +15,7 @@
  * Aucun cookie, aucune session : l'accès passe par un jeton secret à durée limitée. Ouvert seulement si le salon a
  * activé le service réel dans son thème ; débit limité par adresse IP.
  */
+import { prevenirLeProfessionnel } from "@/lib/rdv-messages";
 import { BookingError, availability, cancelAppointment, createAppointment, liveSalon, login, logout, lookup, me, monthAvailability, moveAppointment, publicView, register, saveRequest, sendConfirmation, tokenOf, updateMe } from "@/lib/salon/booking";
 import { one } from "@/lib/db";
 import { clientIp, rateTake } from "@/lib/rate-limit";
@@ -91,6 +92,7 @@ export async function POST(req: Request, ctx: Ctx) {
       if (limited(req, projectId, "create", 20)) return json({ error: "rate" }, 429);
       const out = createAppointment(projectId, { service: s("service"), length: s("length"), staff: s("staff"), date: s("date"), time: s("time"), firstName: s("firstName"), lastName: s("lastName"), email: s("email"), phone: s("phone"), note: s("note"), newsletter: b.newsletter === true, terms: b.terms === true, idem: s("idem") });
       // L'accès n'est rendu qu'à la création (jamais pour un renvoi du même formulaire) ; l'e-mail part une fois.
+      if (!out.duplicate) prevenirLeProfessionnel(projectId, out.appointment, "nouveau");
       const email = out.duplicate || !out.clientToken ? "unchanged" : await sendConfirmation(r, out.appointment, out.clientToken);
       return json({ appointment: publicView(out.appointment), clientToken: out.clientToken, duplicate: out.duplicate, email }, out.duplicate ? 200 : 201);
     }
@@ -115,6 +117,7 @@ export async function POST(req: Request, ctx: Ctx) {
       liveSalon(projectId);
       if (limited(req, projectId, "change", 30)) return json({ error: "rate" }, 429);
       const appointment = path[2] === "cancel" ? cancelAppointment(projectId, token(req), path[1]) : moveAppointment(projectId, token(req), path[1], { date: s("date"), time: s("time") });
+      prevenirLeProfessionnel(projectId, appointment, path[2] === "cancel" ? "annule" : "deplace");
       return json({ appointment });
     }
     if (path.length === 1 && path[0] === "requests") {

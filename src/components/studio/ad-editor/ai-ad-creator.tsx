@@ -131,13 +131,13 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
     }
   };
   const ads = data?.aiAds ?? [];
-  if(data?.access===false)return <Card className="mb-6 p-5" data-ad-plan-lock>{t("La publicité et l’aide aux campagnes sont incluses avec Développer et Dominer. Tes créations existantes restent gardées et accessibles.","Advertising and campaign assistance are included with Grow and Dominate. Existing creations remain kept and accessible.")}</Card>;
+  if(data?.access===false)return <Card className="mb-6 p-5" data-ad-plan-lock>{t("La publicité et l’aide aux campagnes sont incluses avec Développer et Dominer. Vos créations existantes restent gardées et accessibles.","Advertising and campaign assistance are included with Grow and Dominate. Existing creations remain kept and accessible.")}</Card>;
   return (
     <section className="mb-8" data-ai-ad-creator>
       <CommunicationAngleSelector value={angleId} onChange={setAngleId}/>
       <SectionTitle title={t("Publicité conçue par l'IA", "Ad designed by AI")}>
         {t(
-          "Choisis le produit ou le service, décris ton idée : l'IA crée la publicité complète (scène, mise en page, textes) avec ton vrai produit et ta marque.",
+          "Choisissez le produit ou le service, décrivez votre idée : l'IA crée la publicité complète (scène, mise en page, textes) avec votre vrai produit et votre marque.",
           "Pick the product or service, describe your idea: the AI creates the whole ad (scene, layout, copy) with your real product and brand.",
         )}
       </SectionTitle>
@@ -214,7 +214,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
                       <>
                         Coût probable : <strong>{budget.label(quote)}</strong>.
                         Si le contrôle demande un nouvel essai, il est décompté
-                        et tu es prévenu.
+                        et vous êtes prévenu.
                       </>,
                       <>
                         Likely cost: <strong>{budget.label(quote)}</strong>. If

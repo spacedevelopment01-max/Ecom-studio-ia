@@ -226,7 +226,8 @@
           {%- if s.note != blank -%}<p class="es-small es-muted es-bcal__note">{{ s.note }}</p>{%- endif -%}
         </aside>
       </div>
-    {%- endform -%}
+    {%- render 'mention-formulaire' -%}
+{%- endform -%}
   </div>
 </section>
 

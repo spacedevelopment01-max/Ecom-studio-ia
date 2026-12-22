@@ -44,7 +44,7 @@ export function WaitlistAdmin() {
     if (n.status === "skipped") return <Badge>{source === "import" ? t("Importée — sans e-mail", "Imported — no email") : t("Sans e-mail", "No email")}</Badge>;
     if (n.status === "failed") return <Badge tone="bad" dot>{t("Échec de la notification", "Notification failed")}{n.error ? ` (${n.error})` : ""}</Badge>;
     if (n.status === "sending") return <Badge tone="warn" dot>{t("Envoi en cours", "Sending")}</Badge>;
-    return <Badge tone="warn" dot>{!s.smtpConfigured ? t("En attente : SMTP non configuré", "Waiting: SMTP not configured") : n.attempts ? t(`Nouvel essai prévu (${n.attempts} essai${n.attempts > 1 ? "s" : ""})`, `Retry scheduled (${n.attempts} attempt${n.attempts > 1 ? "s" : ""})`) : t("Notification en attente", "Notification pending")}</Badge>;
+    return <Badge tone="warn" dot>{!s.smtpConfigured ? t("En attente : envoi des e-mails à configurer", "Waiting: SMTP not configured") : n.attempts ? t(`Nouvel essai prévu (${n.attempts} essai${n.attempts > 1 ? "s" : ""})`, `Retry scheduled (${n.attempts} attempt${n.attempts > 1 ? "s" : ""})`) : t("Notification en attente", "Notification pending")}</Badge>;
   };
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5" data-admin-waitlist>
@@ -87,7 +87,7 @@ export function WaitlistAdmin() {
       <Card className="grid gap-4 p-5">
         <h3 className="font-display text-lg font-semibold">{t("Notification et raccordement", "Notification and connection")}</h3>
         <div className="flex flex-wrap gap-2">
-          {s.smtpConfigured ? <Badge tone="ok" dot>{t("SMTP du Studio configuré", "Studio SMTP configured")}</Badge> : <Badge tone="warn" dot>{t("SMTP à configurer (onglet E-mails)", "SMTP to configure (Emails tab)")}</Badge>}
+          {s.smtpConfigured ? <Badge tone="ok" dot>{t("Envoi des e-mails configuré", "Studio SMTP configured")}</Badge> : <Badge tone="warn" dot>{t("Envoi à configurer (onglet E-mails)", "SMTP to configure (Emails tab)")}</Badge>}
           {s.secretConfigured ? <Badge tone="ok" dot>{t("Secret de raccordement enregistré", "Connection secret saved")}</Badge> : <Badge tone="warn" dot>{t("Secret de raccordement à créer", "Connection secret to create")}</Badge>}
         </div>
         <Field label={t("Adresse interne prévenue à chaque inscription", "Internal address notified for each signup")} htmlFor="wl-to">

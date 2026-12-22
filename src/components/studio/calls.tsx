@@ -10,6 +10,7 @@ import { ArrowLeft, Phone } from "lucide-react";
 import { api, Badge, Button, Card, cx, Field, Input, Logo, Select, Textarea, ThemeToggle, useApi, useToast } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { formatEur } from "../billing-client";
+import { useConfirmation } from "./gestion/champs";
 import { PLANS, type PlanId } from "@/lib/plans";
 
 type Data = {
@@ -26,6 +27,7 @@ export function CallsPage() {
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
+  const { demander, fenetre } = useConfirmation();
   const { data, reload } = useApi<Data>("/api/calls");
   const [projectId, setProjectId] = useState<string | null>(null);
   const [slotId, setSlotId] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function CallsPage() {
     });
   const cancel = (bookingId: string) =>
     run(`cancel-${bookingId}`, async () => {
-      if (!confirm(t("Annuler ce rendez-vous ?", "Cancel this appointment?"))) return;
+      if (!(await demander({ titre: t("Annuler ce rendez-vous ?", "Cancel this appointment?"), texte: t("Le créneau est rendu à l'équipe. Un rendez-vous payé est remboursé.", "The slot goes back to the team. A paid appointment is refunded."), bouton: t("Annuler le rendez-vous", "Cancel the appointment"), danger: true }))) return;
       const r = await api<{ refund: string | null }>(`/api/calls/${bookingId}`, { body: { action: "cancel" } });
       toast("ok", r.refund === "pending" ? t("Rendez-vous annulé : remboursement demandé, confirmation encore en attente.", "Appointment canceled: refund requested, confirmation still pending.") : r.refund === "done" ? t("Rendez-vous annulé et remboursé.", "Appointment canceled and refunded.") : r.refund === "manual" ? t("Rendez-vous annulé : remboursement à vérifier avec l’équipe.", "Appointment canceled: check the refund with the team.") : t("Rendez-vous annulé.", "Appointment canceled."));
       reload();
@@ -92,6 +94,7 @@ export function CallsPage() {
   const upcoming = data?.bookings ?? [];
   return (
     <div className="min-h-dvh">
+      {fenetre}
       <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link href="/studio" className="inline-flex items-center gap-2 text-sm"><ArrowLeft className="size-4" aria-hidden /> <Logo compact /></Link>

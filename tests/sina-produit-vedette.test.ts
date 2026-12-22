@@ -33,8 +33,10 @@ describe("SINA — bloc d'achat des sections « Produit vedette » adapté au pr
 
   it("promotion : prix barré réel, ou promotion limitée seulement tant qu'elle n'est pas finie", () => {
     expect(F.decideBuyFeatures(prod({ price: 680, compareAt: 850 }), F.NO_OFFERS, { now: NOW }).promo).toEqual({ kind: "compareAt", pct: 20 });
-    const live = { ...F.NO_OFFERS, promo: { pct: 15, endsAt: NOW + 3_600_000 } };
-    expect(F.decideBuyFeatures(prod({}), live, { now: NOW }).promo).toEqual({ kind: "limited", pct: 15, endsAt: NOW + 3_600_000 });
+    const live = { ...F.NO_OFFERS, promo: { pct: 15, endsAt: NOW + 3_600_000, prixStable30: true } };
+    expect(F.decideBuyFeatures(prod({}), live, { now: NOW }).promo).toMatchObject({ kind: "limited", pct: 15, endsAt: NOW + 3_600_000 });
+    // Sans la preuve du prix le plus bas des 30 jours, la promotion ne s'annonce pas.
+    expect(F.decideBuyFeatures(prod({}), { ...F.NO_OFFERS, promo: { pct: 15, endsAt: NOW + 3_600_000 } }, { now: NOW }).promo).toBeNull();
     const over = F.decideBuyFeatures(prod({}), { ...F.NO_OFFERS, promo: { pct: 15, endsAt: NOW - 1 } }, { now: NOW });
     expect(over.promo).toBeNull();
     expect(over.hidden).toContain("promotion : terminée");
