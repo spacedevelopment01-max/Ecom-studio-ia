@@ -7,6 +7,8 @@ export type TutorialDef = {
   summary: Bi;
   /** Étapes dans l'ordre de la vidéo : chaque texte est le sous-titre affiché pendant l'étape (une ou deux phrases). */
   steps: Bi[];
+  /** La vidéo ne montre plus l'écran d'aujourd'hui : seul le guide écrit est montré, en attendant de la refilmer. */
+  aRefilmer?: boolean;
   /** En cas de blocage : questions fréquentes propres à l'onglet. */
   faq?: { q: Bi; a: Bi }[];
 };

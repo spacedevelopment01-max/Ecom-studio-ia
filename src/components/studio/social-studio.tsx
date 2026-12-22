@@ -78,8 +78,21 @@ const SECTION_GROUPS = [
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
+/** SINA ouverte à côté, la place manque même sur un ordinateur : on mesure la page elle-même, pas l'écran. */
+function useSerre(largeur: number): [(e: HTMLElement | null) => void, boolean] {
+  const [cadre, setCadre] = useState<HTMLElement | null>(null);
+  const [serre, setSerre] = useState(false);
+  useEffect(() => {
+    if (!cadre) return;
+    const o = new ResizeObserver(([x]) => setSerre(x.contentRect.width < largeur));
+    o.observe(cadre);
+    return () => o.disconnect();
+  }, [cadre, largeur]);
+  return [setCadre, serre];
+}
 
 export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) {
+  const [cadre, serre] = useSerre(900);
   const { id } = useProject();
   const t = useT();
   const [section, setSection] = useState<Section>(initial);
@@ -129,18 +142,18 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
     } catch {}
   };
   return (
-    <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-5 lg:grid-cols-[240px_minmax(0,1fr)]" data-social-studio>
-      <aside className="min-w-0 lg:sticky lg:top-24 lg:h-max" data-social-subnav>
-        <Card className="border-0 bg-transparent p-0 lg:border lg:bg-card lg:p-3">
+    <div ref={cadre} className={cx("mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-5", !serre && "lg:grid-cols-[240px_minmax(0,1fr)]")} data-social-studio data-serre={serre || undefined}>
+      <aside className={cx("min-w-0", !serre && "lg:sticky lg:top-24 lg:h-max")} data-social-subnav>
+        <Card className={cx("border-0 bg-transparent p-0", !serre && "lg:border lg:bg-card lg:p-3")}>
           {/* Téléphone : liste déroulante ; ordinateur : sous-menu vertical par groupe. */}
-          <Select aria-label={t("Rubrique", "Section")} value={section} onChange={(e) => go(e.target.value as Section)} className="lg:hidden">
+          <Select aria-label={t("Rubrique", "Section")} value={section} onChange={(e) => go(e.target.value as Section)} className={cx(!serre && "lg:hidden")}>
             {SECTION_GROUPS.map(([g, gfr, gen]) => (
               <optgroup key={g} label={t(gfr, gen)}>
                 {SECTIONS.filter((x) => x[4] === g).map(([key, frl, enl]) => <option key={key} value={key}>{t(frl, enl)}</option>)}
               </optgroup>
             ))}
           </Select>
-          <nav className="hidden lg:block" aria-label={t("Rubriques des publications", "Post sections")}>
+          <nav className={cx("hidden", !serre && "lg:block")} aria-label={t("Rubriques des publications", "Post sections")}>
             {SECTION_GROUPS.map(([g, gfr, gen]) => (
               <div key={g} className="mb-2 last:mb-0">
                 <p className="mb-1 px-2 text-xs font-medium text-muted">{t(gfr, gen)}</p>
@@ -369,10 +382,10 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
       <AiWait busy={busy && !!what} label={what?.label ?? ""} waitKey={what?.key ?? "social"} expectedMs={what?.ms ?? 20000} />
       <Card className="grid gap-2 p-5 sm:p-7" data-create-guide>
         <h3 className="font-display text-xl font-semibold">{t("Planifier plusieurs publications", "Plan several posts")}</h3>
-        <ol className="grid gap-1.5 text-sm sm:grid-cols-3">
-          <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("1. Planifier", "1. Plan")}</span> — {t("ici : les dates, les sujets et les textes (gratuit).", "here: dates, topics and copy (free).")}</li>
-          <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("2. Créer les visuels", "2. Create the visuals")}</span> — {t("dans", "in")} <button type="button" className="underline" onClick={() => onGo("image")}>{t("Publication image", "Image post")}</button> {t("et", "and")} <button type="button" className="underline" onClick={() => onGo("video")}>{t("Publication vidéo", "Video post")}</button>{t(", avec ou sans IA.", ", with or without AI.")}</li>
-          <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("3. Relire et valider", "3. Review and approve")}</span> — {t("dans", "in")} <button type="button" className="underline" onClick={() => onGo("publications")}>{t("À valider et suivre", "Review and track")}</button>.</li>
+        <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-1.5 text-sm">
+          <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("1. Planifier", "1. Plan")}</span><br />{t("Ici : les dates, les sujets et les textes. Gratuit.", "Here: dates, topics and copy. Free.")}</li>
+          <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("2. Créer les visuels", "2. Create the visuals")}</span><br />{t("Dans", "In")} <button type="button" className="inline underline" onClick={() => onGo("image")}>{t("Publication image", "Image post")}</button> {t("et", "and")} <button type="button" className="underline" onClick={() => onGo("video")}>{t("Publication vidéo", "Video post")}</button>{t(", avec ou sans IA.", ", with or without AI.")}</li>
+          <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("3. Relire et valider", "3. Review and approve")}</span><br />{t("Dans", "In")} <button type="button" className="inline underline" onClick={() => onGo("publications")}>{t("À valider et suivre", "Review and track")}</button>.</li>
         </ol>
         <p className="text-xs text-muted">{t("Vous préférez que tout se fasse seul, semaine après semaine ? Utilisez « Ma communication automatique ».", "Prefer everything to happen on its own, week after week? Use \"My automatic communication\".")}</p>
       </Card>

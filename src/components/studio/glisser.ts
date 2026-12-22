@@ -22,7 +22,7 @@ export function useGlisser(deposer: (id: string, cible: string) => void) {
     const depart = { x: e.clientX, y: e.clientY }, page = defile(e.currentTarget as Element);
     const largeur = Math.min(260, (e.currentTarget as HTMLElement).closest<HTMLElement>("[data-carte]")?.offsetWidth ?? 200);
     let en = false, y = e.clientY, x = e.clientX, roule = 0;
-    const suivre = () => { const h = window.innerHeight; if (y < 90) page.scrollBy(0, -10); else if (y > h - 110) page.scrollBy(0, 10); if (en) { const cible = cibleSous(x, y); setVol((v) => v && v.cible !== cible ? { ...v, cible } : v); } roule = requestAnimationFrame(suivre); };
+    const suivre = () => { const h = window.innerHeight; const haut = 110 - y, bas = y - (h - 90); /* plus on est près du bord, plus vite la page suit : on peut encore viser. */ if (haut > 0) page.scrollBy(0, -Math.min(9, 1 + haut / 9)); else if (bas > 0) page.scrollBy(0, Math.min(9, 1 + bas / 9)); if (en) { const cible = cibleSous(x, y); setVol((v) => v && v.cible !== cible ? { ...v, cible } : v); } roule = requestAnimationFrame(suivre); };
     const bouge = (m: PointerEvent) => {
       if (m.pointerId !== e.pointerId) return;
       x = m.clientX; y = m.clientY;
