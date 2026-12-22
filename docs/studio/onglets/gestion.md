@@ -77,6 +77,10 @@ Elle répond déjà, sans frais, à « Quelle est ma marge ? » et « Combien me
 - La page de réservation publique est en français seulement.
 - Dans les thèmes cabinet et restaurant, le professionnel n'a pas de notification dans son Studio quand le client change sa réservation.
 
+## Les contrôles
+
+Sur la branche réunie (`7dc1af919` plus ce travail) : aucun défaut de type, 133 essais du domaine réussis. Série complète : 7 338 réussis, 17 échecs. Les 17 mêmes échouent sans ce travail ; ils viennent de la réunion des autres parties (réalisations, carte, atelier, notices, plateformes, deux épreuves du banc…). Je n'y ai pas touché. Les captures et le parcours au clic ont été faits juste avant cette réunion.
+
 ## Fichiers partagés touchés
 
 `studio-nav.ts` (qui voit « Rendez-vous », phrase de la Gestion), `strategy-status.tsx` (bandeau retiré de Gestion et Rendez-vous), `mail.ts` (pièces jointes), `worker/index.ts` (rappel de la veille), `custom-theme/render.ts` et `install.ts` (lien de réservation). Essais mis à jour parce que la demande change la règle ou l'écran : `contenus-api`, `syna-lot1-shell`, `suivi-devis`, `syna301-rendez-vous-mobile`.
