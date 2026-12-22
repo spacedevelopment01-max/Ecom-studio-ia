@@ -82,7 +82,7 @@ export function avecPagesLegales(spec: ThemeSpec, c: ContexteLegal): ThemeSpec {
     if (typeof o.type === "string" && o.settings) {
       let r = o as Sec;
       // Sur une page légale, l'ouverture dit parfois encore « Structure à compléter avant publication » : ce sous-titre s'en va.
-      if (legale && spec.language !== "en") { const vides = Object.entries(r.settings).filter(([k, y]) => typeof y === "string" && !/^(?:body|text|value)$/.test(k) && !y.includes("[") && PHRASE.test(texte(y))); if (vides.length) r = { ...r, settings: { ...r.settings, ...Object.fromEntries(vides.map(([k]) => [k, ""])) } }; }
+      if (legale && spec.language !== "en") { const vides = Object.entries(r.settings).filter(([k, y]) => typeof y === "string" && (!CONCERNEES.has(r.type) || !/^(?:body|text|value)$/.test(k)) && !y.includes("[") && PHRASE.test(texte(y))); if (vides.length) r = { ...r, settings: { ...r.settings, ...Object.fromEntries(vides.map(([k]) => [k, ""])) } }; }
       if (CONCERNEES.has(o.type) && spec.language !== "en") r = section(r, c);
       if (o.type === "ap-footer" && spec.language !== "en") r = { ...r, settings: { ...r.settings, ...mesures(r.settings) } };
       // Un accès que le client n'a pas décrit n'est pas obligatoire : sa ligne se cache au lieu de bloquer la mise en ligne.

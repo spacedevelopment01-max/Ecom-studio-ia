@@ -182,7 +182,8 @@ export function publishBlockers(r: Pick<Rendered, "pages"> & { missing?: string[
     if (skip.has(p)) continue;
     // Texte visible seulement (sans scripts, styles ni attributs : une aide de saisie « À renseigner » n'est pas une lacune).
     const text = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "\n");
-    const m = text.match(PLACEHOLDER) ?? text.match(BARE) ?? text.match(NU);
+    const m = text.match(PLACEHOLDER) ?? text.match(BARE), nu = m ? null : text.match(NU);
+    if (nu) reasons.push(L(`« ${nomDe(p, html)} » (${p}) : un texte provisoire est encore affiché, « ${nu[0].trim().slice(0, 80)} ».`, `“${nomDe(p, html)}” (${p}): placeholder text still shows (“${nu[0].trim().slice(0, 80)}”).`));
     if (m) reasons.push(L(`« ${nomDe(p, html)} » (${p}) : il manque ${m[0].replace(/^\s*:?\s*\[?(?:À|A|To)\s+[^\s:\]]+\s*:?\s*/i, "").replace(/\]$/, "").trim().slice(0, 80) || "un texte à compléter"}.`, `“${nomDe(p, html)}” (${p}): missing text (${m[0].trim().slice(0, 80)}).`));
   }
   if (!r.pages.has("/")) reasons.push(L("La page d'accueil n'a pas pu être rendue.", "The home page couldn't be rendered."));
