@@ -41,7 +41,7 @@ export const repriseDe = (type: string, status: string): "sina" | "relancer" | n
 export function raisonDeLArret(j: { status: string; error?: string | null; message?: string | null }, lang: "fr" | "en"): string | null {
   if (!["failed", "blocked", "cancelled"].includes(j.status)) return null;
   const brut = (j.error || (j.status === "cancelled" ? "" : j.message) || "").trim();
-  if (brut && brut.length <= 400 && !/\b(Error|Exception|undefined|null|SQL\w*|ECONN\w*|ENOENT|fetch failed|status code)\b|\bat \S+:\d+|[{}<>]/.test(brut)) return brut;
+  if (brut && brut.length <= 400 && !/\b(Error|Exception|undefined|null|SQL\w*|ECONN\w*|ENOENT|fetch failed|status code)\b|\bat .*:\d+|\.[jt]sx?:\d+|[{}<>]/.test(brut)) return brut;
   if (j.status === "cancelled") return lang === "en" ? "You stopped it. What was already finished is kept." : "Vous l'avez arrêtée. Ce qui était déjà fini est gardé.";
   return lang === "en" ? "The Studio could not finish it. What was already finished is kept." : "Le Studio n'a pas pu la terminer. Ce qui était déjà fini est gardé.";
 }

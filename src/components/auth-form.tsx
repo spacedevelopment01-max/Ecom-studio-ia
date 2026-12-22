@@ -12,7 +12,7 @@ import { CielFond } from "./studio/ciel/ciel-fond";
 /** `plan` : forfait choisi sur la page d'accueil (inscription) ; après l'inscription, direction Mon compte pour le paiement. */
 /** `next` : page demandée avant la connexion (chemin interne vérifié), où l'on revient ensuite. */
 /** `background` : n'est plus montrée ; à côté du formulaire, c'est le ciel du Studio (on entre dans la voie lactée). */
-export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, privateProof }: { privateProof?: string; privateLogin?: "new" | "existing"; idea?: { id: string; text: string }; mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
+export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, privateProof, envoiPret = true }: { envoiPret?: boolean; privateProof?: string; privateLogin?: "new" | "existing"; idea?: { id: string; text: string }; mode: "login" | "register"; plan?: { id: PlanId; billing: Billing } | null; next?: string | null; background?: string | null }) {
   const t = useT();
   const { lang } = useLang();
   const afterPlan = plan ? `/studio/compte?plan=${plan.id}&billing=${plan.billing}` : null;
@@ -67,7 +67,7 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, priva
           {privateLogin === "existing" && (
             <p role="status" className="mt-4 text-sm text-muted">
               {linkReady === null ? t("Vérification du lien…", "Checking the link…")
-                : !linkReady ? t("Impossible de vérifier le lien privé. Recharge la page.", "Unable to check the private link. Reload the page.")
+                : !linkReady ? t("Impossible de vérifier le lien privé. Rechargez la page.", "Unable to check the private link. Reload the page.")
                 : nextPath === "/admin" ? t("Lien privé vérifié · Administration", "Private link verified · Admin")
                 : t("Lien privé vérifié · Studio", "Private link verified · Studio")}
             </p>
@@ -83,16 +83,21 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, priva
               <span className="mt-1 block text-xs text-ink-2">{t("Vous réglerez juste après la création du compte.", "You'll pay right after creating your account.")}</span>
             </p>
           )}
-          <form onSubmit={submit} className="mt-8 grid gap-4">
-            {confirmation && <p role="status" className="rounded-2xl border border-line p-4 text-sm">{t("Si cette adresse peut être inscrite, l’envoi d’un lien valable une heure a été demandé. Vérifiez votre boîte et les indésirables. Si vous avez déjà un compte, connectez-vous.", "If this address can be registered, sending a link valid for one hour has been requested. Check your inbox and spam. If you already have an account, sign in.")}</p>}
+          {confirmation ? (
+            <div role="status" className="mt-8 grid gap-4 rounded-2xl border border-line bg-card p-5 text-sm" data-inscription-envoyee>
+              <p className="text-base font-medium">{t("Ouvrez votre boîte e-mail", "Open your inbox")}</p>
+              <p className="text-ink-2">{t("Si cette adresse peut être inscrite, l’envoi d’un lien valable une heure a été demandé. Vérifiez votre boîte et les indésirables. Si vous avez déjà un compte, connectez-vous.", "If this address can be registered, sending a link valid for one hour has been requested. Check your inbox and spam. If you already have an account, sign in.")}</p>
+              <button type="button" onClick={() => setConfirmation(false)} className="justify-self-start font-medium underline underline-offset-4">{t("Corriger mon adresse", "Correct my address")}</button>
+            </div>
+          ) : <form onSubmit={submit} className="mt-8 grid gap-4">
             {mode === "register" && (
               <Field label={t("Prénom ou nom", "First name or full name")} htmlFor="name">
                 <Input id="name" name="name" autoComplete="name" />
               </Field>
             )}
             {idea && (
-              <Field htmlFor="projectIdea" label={t("Ton idée pour SINA", "Your idea for SINA")}
-                hint={t("Tu pourras la modifier avant de l’envoyer à SINA.", "You can edit it before sending it to SINA.")}>
+              <Field htmlFor="projectIdea" label={t("Votre idée pour SINA", "Your idea for SINA")}
+                hint={t("Vous pourrez la modifier avant de l’envoyer à SINA.", "You can edit it before sending it to SINA.")}>
                 <Input name="projectIdea" id="projectIdea" defaultValue={idea.text} maxLength={80} />
               </Field>
             )}
@@ -109,10 +114,12 @@ export function AuthForm({ mode, plan, next: nextPath, idea, privateLogin, priva
             )}
             {mode === "register" && <p className="text-xs text-muted" data-phrase-ciel>{t("Votre projet aura sa constellation dans le ciel commun du Studio. Les autres clients n'y voient ni son nom, ni ses couleurs, ni son avancement, sauf si vous choisissez vous-même de l'ouvrir aux visites.", "Your project will have its constellation in the Studio's shared sky. Other customers see neither its name, nor its colours, nor its progress, unless you choose to open it to visits yourself.")}</p>}
             {error && <p role="alert" className="rounded-2xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>}
-            <Button type="submit" size="lg" loading={loading}>
+            {mode === "register" && !envoiPret && <p role="status" className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">{t("La création de compte n'est pas encore ouverte ici : l'envoi des e-mails de confirmation n'est pas réglé. ", "Account creation isn't open here yet: confirmation emails aren't set up. ")}<Link href="/contact" className="underline">{t("Écrivez-nous", "Write to us")}</Link>.</p>}
+            <Button type="submit" size="lg" loading={loading} disabled={mode === "register" && !envoiPret}>
               {mode === "login" ? t("Se connecter", "Sign in") : t("Créer mon compte", "Create my account")}
             </Button>
-          </form>
+            {mode === "register" && <p className="text-xs text-muted" data-conditions>{t("En créant votre compte, vous acceptez les ", "By creating your account, you accept the ")}<Link href="/conditions" target="_blank" className="underline underline-offset-2">{t("conditions générales", "terms and conditions")}</Link>{t(". Vos données : ", ". Your data: ")}<Link href="/confidentialite" target="_blank" className="underline underline-offset-2">{t("politique de confidentialité", "privacy policy")}</Link>.</p>}
+          </form>}
           {!privateLogin && <p className="mt-6 text-sm text-muted">
             {mode === "login" ? (
               <>{t("Pas encore de compte ?", "No account yet?")} <Link href={switchAccount("/inscription")} className="font-medium text-ink underline underline-offset-4">{t("Créer un compte", "Create an account")}</Link></>

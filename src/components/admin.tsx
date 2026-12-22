@@ -19,6 +19,7 @@ const SubscriptionsAdmin = dynamic(() => import("./admin-plans").then((m) => m.S
 const CallsAdmin = dynamic(() => import("./admin-plans").then((m) => m.CallsAdmin), { ssr: false });
 const AccountingView = dynamic(() => import("./admin-accounting").then((m) => m.AccountingView), { ssr: false });
 const JugesAdmin = dynamic(() => import("./admin-juges").then((m) => m.JugesAdmin), { ssr: false });
+const ContratsAdmin = dynamic(() => import("./admin-contrats").then((m) => m.ContratsAdmin), { ssr: false });
 const FonctionsAdmin = dynamic(() => import("./admin-fonctions").then((m) => m.FonctionsAdmin), { ssr: false });
 const WaitlistAdmin = dynamic(() => import("./admin-waitlist").then((m) => m.WaitlistAdmin), { ssr: false });
 import { TextRoutingPanel, type TextRoutingData } from "./admin-text-routing";
@@ -194,6 +195,7 @@ export function AdminConsole() {
             {tab === "fonctions" && <FonctionsAdmin />}
             {tab === "juges" && <JugesAdmin />}
             {tab === "compta" && <AccountingView />}
+            {tab === "abonnements" && <ContratsAdmin />}
             {tab === "abonnements" && <SubscriptionsAdmin />}
             {tab === "themes" && <ThemeRightsAdmin />}
             {tab === "rdv" && <CallsAdmin />}

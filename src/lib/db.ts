@@ -739,6 +739,24 @@ CREATE TABLE IF NOT EXISTS retractations (
 );
 CREATE INDEX IF NOT EXISTS retractations_projet ON retractations(project_id, created_at);
 
+-- Les contrats du Studio lui-même (22 décembre 2026) : « Résilier votre contrat » et « Renoncer au contrat ici », chaque
+-- déclaration confirmée par un abonné, avec sa date, celle de son accusé et ce que le paiement en ligne a répondu.
+CREATE TABLE IF NOT EXISTS declarations_contrat (
+  id TEXT PRIMARY KEY,
+  genre TEXT NOT NULL,                 -- resiliation | retractation
+  nom TEXT NOT NULL,
+  email TEXT NOT NULL,
+  contrat TEXT NOT NULL,
+  user_id TEXT,
+  project_id TEXT,
+  created_at INTEGER NOT NULL,
+  fin_at INTEGER,
+  arrete INTEGER NOT NULL DEFAULT 0,
+  accuse_at INTEGER,
+  accuse_erreur TEXT,
+  traite_at INTEGER
+);
+
 -- Les pages vues des sites hébergés par le Studio (22 novembre 2026, exemption de la CNIL pour la mesure d'audience) :
 -- un simple compte par jour et par page, rangé à part pour chaque client ; aucune adresse, aucun identifiant, aucun
 -- traceur ; effacé au bout de 25 mois.

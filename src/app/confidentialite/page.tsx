@@ -3,6 +3,10 @@ import { LegalPage } from "@/components/legal-page";
 import { company } from "@/lib/legal";
 import { pick } from "@/lib/i18n";
 import { serverLang } from "@/lib/i18n-server";
+import { activeProviderKey } from "@/lib/ai/config";
+
+/** Toujours nommés, et ceux que l'administration a vraiment branchés en plus : la page ne prend jamais de retard. */
+const AUTRES = { alibaba: "Alibaba Cloud", kling: "Kling", byteplus: "BytePlus", runware: "Runware", bfl: "Black Forest Labs" } as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await serverLang();
@@ -12,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const lang = await serverLang();
   const COMPANY = company(lang);
+  const fournisseurs = ["Anthropic", "OpenAI", "Google", "fal.ai", ...(Object.keys(AUTRES) as (keyof typeof AUTRES)[]).filter((p) => activeProviderKey(p)).map((p) => AUTRES[p])].join(", ");
   if (lang === "en")
     return (
       <LegalPage title="Privacy policy" intro="We collect only the minimum data needed to run the studio, we never sell it, and you can retrieve or delete it at any time.">
@@ -25,7 +30,7 @@ export default async function Page() {
             <li><strong>Account</strong>: email address, name, password (stored encrypted, never in plain text).</li>
             <li><strong>Projects</strong>: uploaded photos and files, product information, brand, texts, themes, images and videos created.</li>
             <li><strong>Connections</strong>: authorization tokens for the platforms you connect (social networks, store), stored encrypted; never your passwords.</li>
-            <li><strong>Billing</strong>: subscription and pack purchase history. Card data is processed by the payment provider, not by us.</li>
+            <li><strong>Billing</strong>: subscription and AI top-up history. Card data is processed by the payment provider, not by us.</li>
             <li><strong>Technical</strong>: logs needed for security and proper operation.</li>
           </ul>
         </section>
@@ -35,7 +40,7 @@ export default async function Page() {
         </section>
         <section>
           <h2>Processors</h2>
-          <p>To provide the service, some data is shared with: the studio's hosting provider; the payment provider (Stripe); the artificial intelligence providers used for analysis, texts, images and videos (Anthropic, OpenAI, Google, fal.ai depending on the features enabled), which receive only the content needed for the requested generation; the platforms you connect yourself. Some of these providers are located outside the European Union; transfers are governed by the European Commission's standard contractual clauses or an equivalent mechanism.</p>
+          <p>To provide the service, some data is shared with: the studio's hosting provider; the payment provider (Stripe); the artificial intelligence providers used for analysis, texts, images and videos ({fournisseurs}, depending on the features enabled), which receive only the content needed for the requested generation; the platforms you connect yourself. Some of these providers are located outside the European Union; transfers are governed by the European Commission's standard contractual clauses or an equivalent mechanism.</p>
         </section>
         <section>
           <h2>Retention periods</h2>
@@ -59,7 +64,7 @@ export default async function Page() {
           <li><strong>Compte</strong> : adresse e-mail, nom, mot de passe (stocké chiffré, jamais en clair).</li>
           <li><strong>Projets</strong> : photos et fichiers importés, informations produit, marque, textes, thèmes, images et vidéos créés.</li>
           <li><strong>Connexions</strong> : jetons d'autorisation des plateformes que vous connectez (réseaux sociaux, boutique), stockés chiffrés ; jamais vos mots de passe.</li>
-          <li><strong>Facturation</strong> : historique d'abonnement et d'achats de packs. Les données de carte sont traitées par le prestataire de paiement, pas par nous.</li>
+          <li><strong>Facturation</strong> : historique d'abonnement et de recharges d'IA. Les données de carte sont traitées par le prestataire de paiement, pas par nous.</li>
           <li><strong>Technique</strong> : journaux nécessaires à la sécurité et au bon fonctionnement.</li>
         </ul>
       </section>
@@ -69,7 +74,7 @@ export default async function Page() {
       </section>
       <section>
         <h2>Sous-traitants</h2>
-        <p>Pour fournir le service, certaines données sont transmises à : l'hébergeur du studio ; le prestataire de paiement (Stripe) ; les fournisseurs d'intelligence artificielle utilisés pour l'analyse, les textes, les images et les vidéos (Anthropic, OpenAI, Google, fal.ai selon les fonctions activées), qui reçoivent uniquement le contenu nécessaire à la génération demandée ; les plateformes que vous connectez vous-même. Certains de ces prestataires sont situés hors de l'Union européenne ; les transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou un mécanisme équivalent.</p>
+        <p>Pour fournir le service, certaines données sont transmises à : l'hébergeur du studio ; le prestataire de paiement (Stripe) ; les fournisseurs d'intelligence artificielle utilisés pour l'analyse, les textes, les images et les vidéos ({fournisseurs}, selon les fonctions activées), qui reçoivent uniquement le contenu nécessaire à la génération demandée ; les plateformes que vous connectez vous-même. Certains de ces prestataires sont situés hors de l'Union européenne ; les transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou un mécanisme équivalent.</p>
       </section>
       <section>
         <h2>Durées de conservation</h2>
