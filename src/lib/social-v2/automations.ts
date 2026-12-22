@@ -69,7 +69,7 @@ export async function runAutomation(a: Automation, at = now()): Promise<string> 
     }
     case "require_validation": {
       const n = one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id = ? AND engine = 'v2' AND status IN ('planned','review') AND scheduled_at BETWEEN ? AND ?", p.id, at, at + 3 * DAY)?.n ?? 0;
-      if (n) notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${n} publication(s) prévue(s) dans les 3 prochains jours (attend|attendent) votre accord.`, `${n} post(s) due in the next 3 days (awaits|await) your approval.`));
+      if (n) notify(p.userId, p.id, L("Publications à valider", "Posts to approve"), L(`${n} publication(s) prévue(s) dans les 3 prochains jours (reste|restent) à valider.`, `${n} post(s) due in the next 3 days (awaits|await) your approval.`));
       return `${n} à valider`;
     }
   }

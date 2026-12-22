@@ -111,6 +111,12 @@ export function AssetThumb({ a, className }: { a: AssetView; className?: string 
 }
 
 /** Sélecteur de médias de la bibliothèque, utilisable depuis tous les espaces. */
+/** Ce qu'il cherche d'abord : ses photos, puis les images créées pour lui, puis ses vidéos ; les fichiers de sa marque ferment la marche. */
+export type FamilleDeFichier = "photos" | "creees" | "videos" | "marque";
+export const familleDuFichier = (a: Pick<AssetView, "kind" | "role" | "origin">): FamilleDeFichier =>
+  a.kind === "logo" || /^(logo|brand|favicon|social-avatar)/.test(a.role ?? "") ? "marque" : a.kind === "video" ? "videos" : a.origin === "generated" ? "creees" : "photos";
+const FAMILLES: FamilleDeFichier[] = ["photos", "creees", "videos", "marque"];
+
 export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: { open: boolean; onClose: () => void; onPick: (a: AssetView[]) => void; multiple?: boolean; kinds?: ("image" | "video" | "logo")[]; title?: string }) {
   const t = useT();
   const { lang } = useLang();
@@ -122,7 +128,12 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
   const [sending, setSending] = useState(false), [error, setError] = useState("");
   const accept = kinds && !kinds.includes("video") ? "image/*" : kinds && !kinds.includes("image") && !kinds.includes("logo") ? "video/*" : "image/*,video/*";
   const { data, loading, reload } = useApi<{ assets: AssetView[] }>(open ? `/api/projects/${id}/files?q=${encodeURIComponent(q)}` : null);
-  const list = (data?.assets ?? []).filter((a) => !kinds || kinds.includes(a.kind as any)).filter((a) => a.status !== "rejected");
+  const tous = (data?.assets ?? []).filter((a) => !kinds || kinds.includes(a.kind as any)).filter((a) => a.status !== "rejected");
+  // Ses photos d'abord, l'ordre de la bibliothèque gardé dans chaque famille ; une famille se montre seule d'un geste.
+  const [famille, setFamille] = useState<FamilleDeFichier | null>(null);
+  const presentes = FAMILLES.filter((f) => tous.some((a) => familleDuFichier(a) === f)), choisie = famille && presentes.includes(famille) ? famille : null;
+  const list = presentes.filter((f) => !choisie || f === choisie).flatMap((f) => tous.filter((a) => familleDuFichier(a) === f));
+  const nomDe: Record<FamilleDeFichier, string> = { photos: t("Vos photos", "Your photos"), creees: t("Images créées", "Created images"), videos: t("Vidéos", "Videos"), marque: t("Logo et marque", "Logo and brand") };
   const toggle = (a: AssetView) => (multiple ? setSel((s) => (s.some((x) => x.id === a.id) ? s.filter((x) => x.id !== a.id) : [...s, a])) : setSel([a]));
   const add = async (files: FileList | null) => {
     if (!files?.length || sending) return;
@@ -147,6 +158,9 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Rechercher par nom", "Search by name")} aria-label={t("Rechercher par nom", "Search by name")} className="pl-10" />
       </div>
       </div>
+      {presentes.length > 1 && <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={t("Montrer", "Show")} data-media-familles>
+        {[null, ...presentes].map((f) => <button key={f ?? "tout"} type="button" aria-pressed={choisie === f} onClick={() => setFamille(f)} className={cx("min-h-9 rounded-full border px-3.5 text-sm", choisie === f ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}>{f ? nomDe[f] : t("Tout", "All")}</button>)}
+      </div>}
       {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
       {loading && !data ? (
         <div className="grid place-items-center py-16"><Spinner /></div>

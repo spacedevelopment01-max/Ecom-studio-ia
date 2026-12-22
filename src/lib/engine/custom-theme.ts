@@ -403,15 +403,15 @@ export type CustomThemeResult = { versionId: string; number: number; written: nu
 export async function buildCustomTheme(ctx: JobContext, projectId: string, opts: { review?: boolean } = {}): Promise<CustomThemeResult> {
   const p = loadProject(projectId);
   const start = currentTheme(projectId);
-  if (!start) throw new UserFacingError(L("Créez d'abord la boutique : le thème sur mesure part de votre marque et de vos textes.", "Build the store first: the custom theme starts from your brand and copy."));
+  if (!start) throw new UserFacingError(L("La boutique se crée d'abord : le thème sur mesure part de la marque et des textes du projet.", "Build the store first: the custom theme starts from your brand and copy."));
   // Thème de départ figé au lancement (une reprise repart du même).
   const baseId = await ctx.step("base", async () => start.version.id);
   const base = themeVersion(projectId, baseId)?.spec ?? start.spec;
-  if (base.imported) throw new UserFacingError(L("Le thème que vous avez importé reste tel quel : le thème entièrement sur mesure se crée à partir d'un thème du Studio. Choisissez d'abord un thème dans « Thèmes ».", "Your imported theme is kept as is: the fully custom theme is built from a studio theme. Pick a theme in “Themes” first."));
-  if (!llmConfigured()) throw new UserFacingError(L("Le thème entièrement sur mesure est écrit par l'IA, indisponible pour le moment. Réessayez un peu plus tard ; votre thème actuel n'a pas changé.", "The fully custom theme is written by AI, which is unavailable right now. Try again a little later; your current theme hasn't changed."));
+  if (base.imported) throw new UserFacingError(L("Le thème importé reste tel quel : le thème entièrement sur mesure se crée à partir d'un thème du Studio, à choisir dans « Thèmes ».", "Your imported theme is kept as is: the fully custom theme is built from a studio theme. Pick a theme in “Themes” first."));
+  if (!llmConfigured()) throw new UserFacingError(L("Le thème entièrement sur mesure est écrit par l'IA, indisponible pour le moment. À essayer de nouveau un peu plus tard ; le thème actuel n'a pas changé.", "The fully custom theme is written by AI, which is unavailable right now. Try again a little later; your current theme hasn't changed."));
   const key = (suffix: string): Base => ({ userId: p.userId, projectId, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${suffix}` });
 
-  ctx.progress(0.03, L("Préparation du plan de la page pour votre marque", "Preparing the page plan for your brand"));
+  ctx.progress(0.03, L("Préparation du plan de la page pour la marque", "Preparing the page plan for your brand"));
   const rawPlan = await ctx.step("plan", () => aiCustomThemePlan(key("plan"), p, base));
   const plan = normalizePlan(rawPlan, base);
 
@@ -491,7 +491,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
   // Relecture sévère (note sous 5 : défauts visibles) : le thème n'est pas présenté comme prêt ; le thème actuel reste en place.
   if (score !== null && score < MIN_REVIEW_SCORE) {
     throw new UserFacingError(L(
-      `Le thème sur mesure n'a pas atteint le niveau attendu à la relecture (${score}/10) : il n'a pas été appliqué et votre thème actuel n'a pas changé. Relancez la création pour obtenir une autre proposition.`,
+      `Le thème sur mesure n'a pas atteint le niveau attendu à la relecture (${score}/10) : il n'a pas été appliqué et le thème actuel n'a pas changé. Une nouvelle création donnera une autre proposition.`,
       `The custom theme didn't reach the expected standard in the visual review (${score}/10): it wasn't applied and your current theme hasn't changed. Run the creation again to get another proposal.`,
     ));
   }
@@ -513,7 +513,7 @@ export async function buildCustomTheme(ctx: JobContext, projectId: string, opts:
   });
   // Compte rendu honnête dans la discussion de la boutique.
   const note = [
-    L(`Le thème entièrement sur mesure est prêt (version ${v.number}). ${written} section${written > 1 ? "s ont été écrites" : " a été écrite"} pour votre marque : ${built.written.join(", ")}.`, `Your fully custom theme is ready (version ${v.number}). ${written} section${written > 1 ? "s were" : " was"} written for your brand: ${built.written.join(", ")}.`),
+    L(`Le thème entièrement sur mesure est prêt (version ${v.number}). ${written} section${written > 1 ? "s ont été écrites" : " a été écrite"} pour la marque : ${built.written.join(", ")}.`, `Your fully custom theme is ready (version ${v.number}). ${written} section${written > 1 ? "s were" : " was"} written for your brand: ${built.written.join(", ")}.`),
     quality.verdict === "PROVISIONAL" ? L(` Niveau provisoire, à améliorer : relecture visuelle à ${score}/10 (le niveau final attendu est 8/10).`, ` Provisional level, needs improvement: visual review at ${score}/10 (the expected final level is 8/10).`) : quality.verdict === "FINAL" ? "" : L(" Niveau non contrôlé (relecture visuelle indisponible).", " Level not checked (visual review unavailable)."),
     rawPlan.reasoning ? `\n\n${rawPlan.reasoning.slice(0, 600)}` : "",
     built.fallbacks.length
