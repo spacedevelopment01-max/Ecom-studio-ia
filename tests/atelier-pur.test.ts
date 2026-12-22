@@ -332,7 +332,7 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
   it("l'atelier a sa place dans « Créer », avec sa phrase en français et en anglais", () => {
     const s = SPACES.find((x) => x.id === "atelier")!;
     expect(s.group).toBe("creer");
-    expect(s.purpose[0]).toMatch(/ton vrai produit/);
+    expect(s.purpose[0]).toMatch(/votre vrai produit/);
     expect(s.purpose[1].length).toBeGreaterThan(10);
   });
 });
