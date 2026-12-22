@@ -29,9 +29,34 @@ const entreprise = coordonnees
     escompte: txt(300),
     exemption: txt(360),
     debits: z.boolean(),
+    /** « Facturez-vous la TVA à vos clients ? » ; null : la question n'a pas encore sa réponse, rien ne s'émet. */
+    factureTva: z.boolean().nullable().default(null),
+    plateforme: txt(160).default(""),
+    mediateur: txt(400).default(""),
+    iban: txt(60).default(""),
+    /** « Avez-vous une assurance professionnelle obligatoire, comme la décennale ? » */
+    assurance: z.enum(["", "oui", "non"]).default(""),
+    assureur: txt().default(""),
+    assureurContact: txt().default(""),
+    assureurZone: txt().default(""),
+    sapNumero: txt(60).default(""),
+    sapMode: z.enum(["", "prestataire", "mandataire", "mise-a-disposition"]).default(""),
   })
   .strict();
-const client = coordonnees.extend({ pro: z.boolean(), facturation: txt(600) }).strict();
+/** L'accord écrit pour recevoir des offres, moyen par moyen, avec sa date et d'où il vient. */
+const offres = z
+  .object({
+    courriel: z.boolean(),
+    sms: z.boolean(),
+    telephone: z.boolean(),
+    le: z.union([date, z.literal("")]),
+    source: txt(180),
+  })
+  .strict();
+export const aucuneOffre: z.infer<typeof offres> = { courriel: false, sms: false, telephone: false, le: "", source: "" };
+const client = coordonnees
+  .extend({ pro: z.boolean(), facturation: txt(600), offres: offres.default(aucuneOffre) })
+  .strict();
 const ligne = z
   .object({
     libelle: requis(360),
@@ -71,6 +96,14 @@ const projetDocument = z
     notes: txt(1800),
     lignes: z.array(ligne).min(1).max(60),
     travail,
+    gratuit: z.boolean().default(true),
+    prixDevis: argent.default(0),
+    /** Une mention d'exonération propre à ce document (autoliquidation, par exemple) ; vide : celle de l'entreprise. */
+    exemption: txt(360).default(""),
+    /** Acompte demandé à la commande, en points de base du total. */
+    acompte: z.number().int().min(0).max(9000).default(0),
+    /** Où le particulier donne son accord : cela change son droit de renoncer. */
+    lieuAccord: z.enum(["distance", "domicile", "urgence", "etablissement"]).default("distance"),
   })
   .strict();
 export const modes = ["virement", "carte", "especes", "cheque", "autre"] as const;
@@ -95,8 +128,28 @@ export const action = z.discriminatedUnion("op", [
     mode: z.enum(modes),
     reference: txt(180),
   }),
+  z.object({
+    op: z.literal("remboursement"),
+    ...identite,
+    montant: z.number().int().min(1).max(12_000_000_000),
+    date,
+    mode: z.enum(modes),
+    reference: txt(180),
+  }),
+  z.object({ op: z.literal("acompte"), ...identite, taux: z.number().int().min(100).max(9000), echeance: date }),
+  z.object({ op: z.literal("relance"), ...identite, moyen: z.enum(["courriel", "telephone", "courrier"]) }),
   z.object({ op: z.literal("rectifier"), ...identite, paiement: key, motif: requis(180) }),
-  z.object({ op: z.literal("avoir"), ...identite, motif: requis(180) }),
+  z.object({
+    op: z.literal("avoir"),
+    ...identite,
+    motif: requis(180),
+    /** Avoir partiel : ce qui est rendu, toutes taxes comprises, taux par taux. Absent : tout ce qui reste. */
+    montants: z
+      .array(z.object({ taux: z.number().int().min(0).max(10000), ttc: argent.min(1) }).strict())
+      .min(1)
+      .max(20)
+      .optional(),
+  }),
 ]);
 export type Action = z.infer<typeof action>;
 export type Entreprise = z.infer<typeof entreprise>;
@@ -114,6 +167,15 @@ export type Paiement = {
   corrigeLe?: number;
   enregistre: number;
 };
+/** Des montants par taux de TVA (en points de base), au centime. */
+export type Repartition = { taux: number; ht: number; tva: number }[];
+export type Mentions = {
+  emetteur: string;
+  destinataire: string;
+  operation: string;
+  conditions: string;
+  formulaire?: string;
+};
 export type DocumentCommercial = Omit<Brouillon, "type"> & {
   type: Brouillon["type"] | "avoir";
   entreprise: Entreprise;
@@ -128,6 +190,18 @@ export type DocumentCommercial = Omit<Brouillon, "type"> & {
   suite?: string;
   motif?: string;
   paiements: Paiement[];
+  nature?: "acompte" | "solde";
+  /** Avoir partiel : les montants exacts rendus. */
+  repartition?: Repartition;
+  /** Facture de solde : les acomptes déjà facturés, déduits au centime. */
+  acomptes?: { numero: string; date: string; repartition: Repartition }[];
+  /** Les avoirs émis sur cette facture. */
+  avoirs?: { numero: string; date: string; repartition: Repartition }[];
+  relances?: { le: string; moyen: "courriel" | "telephone" | "courrier" }[];
+  /** Accord donné chez le client : aucun règlement avant cette date. */
+  paiementDes?: string;
+  /** Le texte des mentions, figé à l'émission : une facture émise ne change plus jamais. */
+  mentions?: Mentions;
 };
 export type Produit = { id: string; nom: string; prix: number };
 export type Gestion = {
@@ -136,8 +210,12 @@ export type Gestion = {
   produits: Produit[];
   simulations: Fiche<Hypothese>[];
   entreprise: Fiche<Entreprise>;
-  clients: Fiche<Client>[];
+  clients: (Fiche<Client> & { refus?: string })[];
   documents: Fiche<DocumentCommercial>[];
+  /** Le registre des encaissements : nombre d'écritures, dernière empreinte, chaîne intacte ou non. */
+  registre: { nombre: number; empreinte: string; intact: boolean };
+  archives: { annee: string; empreinte: string; le: number }[];
+  courriel: boolean;
 };
 export const nouveauClient: Client = {
   nom: "",
@@ -148,6 +226,14 @@ export const nouveauClient: Client = {
   telephone: "",
   pro: false,
   facturation: "",
+  offres: aucuneOffre,
+};
+export const reglagesDocument = {
+  gratuit: true,
+  prixDevis: 0,
+  exemption: "",
+  acompte: 0,
+  lieuAccord: "distance" as Brouillon["lieuAccord"],
 };
 export const nouveauTravail: Brouillon["travail"] = {
   metier: "autre",
@@ -179,10 +265,68 @@ export function calcul(lignes: Ligne[]) {
   });
   return { details, ...totaux(details) };
 }
+/** Les montants par taux : lignes du document, moins les acomptes déjà facturés. */
+export function repartir(d: Pick<DocumentCommercial, "lignes" | "repartition" | "acomptes">, net = true): Repartition {
+  if (d.repartition) return d.repartition;
+  const { details, tva } = calcul(d.lignes);
+  const brut = tva.map((v) => ({
+    taux: Math.round(v.taux * 100),
+    ht: details.filter((l) => l.tva === v.taux).reduce((s, l) => s + l.totalHT, 0),
+    tva: v.montant,
+  }));
+  return net ? soustraire(brut, (d.acomptes ?? []).flatMap((a) => a.repartition)) : brut;
+}
+export function soustraire(base: Repartition, moins: Repartition): Repartition {
+  return base.map((b) =>
+    moins
+      .filter((m) => m.taux === b.taux)
+      .reduce((s, m) => ({ taux: s.taux, ht: s.ht - m.ht, tva: s.tva - m.tva }), { ...b }),
+  );
+}
+export function somme(r: Repartition) {
+  const ht = r.reduce((s, x) => s + x.ht, 0),
+    tva = r.reduce((s, x) => s + x.tva, 0);
+  return { ht, tva, ttc: ht + tva };
+}
+/** Ce qui peut encore être rendu par un avoir, taux par taux. */
+export function aCrediter(d: DocumentCommercial): Repartition {
+  if (d.suite && !d.avoirs) return [];
+  return soustraire(
+    repartir(d),
+    (d.avoirs ?? []).flatMap((a) => a.repartition),
+  ).filter((x) => x.ht + x.tva > 0);
+}
+/** Un acompte : la même part de chaque taux, puis la TVA recalculée sur cette part. */
+export function lignesAcompte(d: DocumentCommercial, taux: number): Ligne[] {
+  const pct = String(taux / 100).replace(".", ",");
+  return repartir(d)
+    .map((r) => ({
+      libelle: "Acompte de " + pct + " % sur le devis " + d.numero,
+      unite: "forfait",
+      milli: 1000,
+      prixHT: Math.round((r.ht * taux) / 10000),
+      tva: r.taux,
+      remise: 0,
+    }))
+    .filter((l) => l.prixHT > 0);
+}
+/** Le client ne doit voir aucune TVA : l'entreprise a répondu qu'elle n'en facture pas. */
+export const sansTva = (d: Pick<DocumentCommercial, "entreprise">) => d.entreprise.factureTva === false;
 export function suivi(d: DocumentCommercial, auj: string) {
-  const total = calcul(d.lignes).ttc;
+  const total = somme(repartir(d)).ttc;
   const regle = d.paiements.reduce((s, p) => s + (p.annule ? 0 : p.montant), 0);
-  const reste = d.numero && d.type === "facture" && !d.suite ? total - regle : 0;
+  // Avant les avoirs partiels, une facture créditée portait seulement le numéro de son avoir intégral.
+  const credite =
+    d.type !== "facture"
+      ? 0
+      : d.avoirs
+        ? d.avoirs.reduce((s, a) => s + somme(a.repartition).ttc, 0)
+        : d.suite
+          ? total
+          : 0;
+  const solde = d.numero && d.type === "facture" ? total - credite - regle : 0;
+  const reste = Math.max(0, solde),
+    aRendre = Math.max(0, -solde);
   const retard = reste > 0 && d.echeance < auj;
   const statut = !d.numero
     ? "brouillon"
@@ -192,23 +336,26 @@ export function suivi(d: DocumentCommercial, auj: string) {
         ? d.suite
           ? "converti"
           : (d.decision ?? (d.echeance < auj ? "expire" : "ouvert"))
-        : d.suite
-          ? "credite"
-          : !reste
-            ? "paye"
-            : retard
-              ? "retard"
-              : regle
-                ? "partiel"
-                : "attente";
-  return { statut, total, regle, reste, retard } as const;
+        : aRendre
+          ? "rembourser"
+          : credite >= total && total > 0
+            ? "credite"
+            : !reste
+              ? "paye"
+              : retard
+                ? "retard"
+                : regle
+                  ? "partiel"
+                  : "attente";
+  return { statut, total, regle, credite, reste, aRendre, retard } as const;
 }
 export function bilan(documents: Gestion["documents"], date: string) {
-  const b = { encaisse: 0, reste: 0, retard: 0, ouverts: 0, devis: 0 };
+  const b = { encaisse: 0, reste: 0, retard: 0, ouverts: 0, devis: 0, aRendre: 0 };
   for (const { valeur: d } of documents) {
     const s = suivi(d, date);
     b.encaisse += s.regle;
     b.reste += s.reste;
+    b.aRendre += s.aRendre;
     if (s.retard) b.retard += s.reste;
     if (s.reste) b.ouverts++;
     if (s.statut === "ouvert") b.devis++;
