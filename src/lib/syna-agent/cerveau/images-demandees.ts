@@ -93,11 +93,12 @@ export const demanderTool: AgentTool<Args> = {
     const max = prixMax(depart.length, await formatVoulu(a, depart));
     return { maxMicro: max, probableMicro: Math.round(max * 0.8), label: L("une image, d'après ta demande", "one image, from your request") };
   },
+  // Ce qui part à l'outil d'images est écrit pour lui, pas pour le client : la carte dit de quelle image on part, SINA explique le reste au-dessus.
   preview: async (ctx, a) => {
     const depart = await images(ctx, a.images).catch(() => []);
     return depart.length
-      ? L(`Créer une nouvelle image à partir de ${depart.map((d) => `« ${d.nom} »`).join(" et ")} : « ${a.demande} » L'original est gardé.`, `Create a new image from ${depart.map((d) => `“${d.nom}”`).join(" and ")}: “${a.demande}” The original is kept.`)
-      : L(`Créer une image : « ${a.demande} »`, `Create an image: “${a.demande}”`);
+      ? L(`Une nouvelle image à partir de ${depart.map((d) => `« ${d.nom} »`).join(" et ")}, d'après ta demande. L'original est gardé.`, `A new image from ${depart.map((d) => `“${d.nom}”`).join(" and ")}, from your request. The original is kept.`)
+      : L("Une nouvelle image, d'après ta demande.", "A new image, from your request.");
   },
   run: async (ctx, a) => {
     const p = project(ctx), depart = await images(ctx, a.images);

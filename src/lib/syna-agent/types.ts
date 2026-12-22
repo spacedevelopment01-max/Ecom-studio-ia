@@ -52,6 +52,8 @@ export type ToolContext = {
   approvedState?: string;
   /** Le nouveau cerveau conduit la conversation (22 décembre 2026) : l'ordre des étapes est conseillé, plus imposé. */
   natif?: boolean;
+  /** Ce que disait la carte qu'il vient d'accepter : SINA sait ce qu'il a lu avant de cliquer. */
+  carte?: string;
   /** Nouveau cerveau : l'appel d'outil du modèle auquel ce résultat répond. */
   toolUseId?: string;
   user: User;
@@ -81,6 +83,8 @@ export type AgentTool<A = any> = {
   natif?: boolean;
   /** Coût maximal d'un outil payant, AVANT exécution (devis natif). */
   estimate?: (ctx: ToolContext, args: A) => Promise<CostEstimate> | CostEstimate;
+  /** Il a un devis, mais il est gratuit d'ordinaire : le devis ne dit un prix que dans un cas particulier. */
+  gratuitDOrdinaire?: boolean;
   /** Carte composée et signée sur la même lecture cohérente du projet. */
   review?: (ctx: ToolContext, args: A) => {stateHash: string; preview: string; items: StudioReviewItem[]};
   /** Empreinte de la cible à la présentation d'une carte. Comparée avant de la valider. */

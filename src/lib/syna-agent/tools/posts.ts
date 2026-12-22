@@ -22,7 +22,8 @@ import { pinImageAsset, type ImageBinding } from "../../image-v2/request-binding
 import type { AngleId } from "../../marketing-strategy";
 import type { AgentTool } from "../types";
 import { journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
-import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, planIssues, chosenAngles, SANS_ANGLE_ID, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
+import { RefusInterne } from "../custom-theme/site-job";
+import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, groupesCrees, planIssues, chosenAngles, SANS_ANGLE_ID, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
 import { project } from "./common";
 import { peopleAllowed } from "../../people-policy";
 import { bornerMotsDiese, estUnOrdre } from "../../social-v2/fin-de-legende";
@@ -32,10 +33,10 @@ const closed = () => ({ ok: false as const, summary: L("L'étape des publication
 /** Structure éditoriale du moteur de publications pour chaque sujet de la charte. */
 const STRUCTURE: Record<PostGroup["subject"], "editorial_photo" | "advice" | "behind_scenes" | "tutorial" | "checklist" | "community"> = { produit: "editorial_photo", conseil: "advice", coulisses: "behind_scenes", usage: "tutorial", erreurs: "checklist", question: "community" };
 
-const planTool: AgentTool<{ redo?: string }> = {
+const planTool: AgentTool<{ redo?: string; orientation?: string }> = {
   name: "posts.plan", module: "publications", kind: "generate", needsProject: true,
   description: "Étape 9 (PAYANT, peu : le Studio montre le devis sur la carte d'accord) : écrit le PLAN des 3 groupes de publications du client, d'après ses angles choisis : pour chacun un sujet utile, un titre, trois points au plus, un appel à l'action, le texte, les hashtags et la photo prévue. Le plan est contrôlé et relu avant d'être montré ; il s'affiche dans le fil. Aucune image n'est créée ici (posts.create, ensuite). redo = les mots du client quand il veut un autre plan.",
-  args: z.object({ redo: z.string().min(8).max(1500).optional() }).strict(),
+  args: z.object({ redo: z.string().min(8).max(1500).optional(), orientation: z.string().min(8).max(900).optional() }).strict(),
   estimate: (ctx, a) => (aRelire(journeyOf(ctx.conversationId), a)
     ? { maxMicro: postsRelectureMaxMicro(), probableMicro: postsRelectureTypicalMicro(), label: L("la relecture de ton plan de publications, avant qu'il te soit présenté comme prêt", "the review of your posts plan") }
     : { maxMicro: postsPlanMaxMicro(), probableMicro: postsPlanTypicalMicro(), label: L("le plan de tes 3 groupes de publications (sujets, titres, textes, hashtags, photos prévues), relu avant de t'être montré", "the plan of your 3 post groups") }),
@@ -60,7 +61,7 @@ const planTool: AgentTool<{ redo?: string }> = {
     }
     if (j.posts && !a.redo) return { ok: true, summary: L(`Le plan est déjà prêt et affiché dans le fil : ${j.posts.groups.map((g) => `« ${g.title} »`).join(" ; ")}.`, "The plan is ready."), hint: "Un autre plan ne se refait que si le client le demande (redo = ses mots, payant, annoncé avant)." };
     if (pendingJob(p.id, POSTS_PLAN_JOB)) return { ok: true, summary: L("Le plan est déjà en cours d'écriture ; je reprends dès qu'il est prêt.", "The plan is being written.") };
-    const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: POSTS_PLAN_JOB, label: L("Plan des publications (SINA)", "Posts plan (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: postsPlanMaxMicro(), guidance: a.redo?.trim() || null }, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:posts-plan:${j.posts?.round ?? 0}` });
+    const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: POSTS_PLAN_JOB, label: L("Plan des publications (SINA)", "Posts plan (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: postsPlanMaxMicro(), guidance: a.redo?.trim() || null, ...(a.orientation?.trim() ? { orientation: a.orientation.trim() } : {}) }, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:posts-plan:${j.posts?.round ?? 0}` });
     updateJourney(ctx.conversationId, (x) => setStep(x, 9, "doing"));
     return { ok: true, jobs: [job.id], summary: L("Plan des 3 groupes de publications en cours d'écriture (quelques minutes).", "Writing the posts plan.") };
   },
@@ -86,7 +87,7 @@ const corrigerTool: AgentTool<CorrigerArgs> = {
     const p = project(ctx), j = journeyOf(ctx.conversationId), i = a.groupe - 1, avant = j.posts?.groups[i];
     if (!stepAvailable(j, 9)) return closed();
     if (!j.posts || !avant) return { ok: false, summary: L("Il n'y a pas encore de plan de publications à corriger (posts.plan d'abord).", "No posts plan yet.") };
-    if (j.posts.created && !j.posts.created.waitingGroups?.includes(a.groupe)) return { ok: false, summary: L(`La publication ${a.groupe} a déjà son image : elle se retouche avec posts.edit.`, "This post already has its image: use posts.edit.") };
+    if (groupesCrees(j.posts).includes(a.groupe)) return { ok: false, summary: L(`La publication ${a.groupe} a déjà son image : elle se retouche avec posts.edit.`, "This post already has its image: use posts.edit.") };
     const { groupe: _g, garder, ...change } = a;
     if (!garder && !Object.values(change).some((v) => v !== undefined)) return { ok: false, internal: true, summary: "Dis ce que tu changes (titre, points, appel, texte, motsDiese, photo), ou garder:true." };
     const { doubt: _doute, ...nu } = avant;
@@ -113,10 +114,10 @@ const corrigerTool: AgentTool<CorrigerArgs> = {
 };
 
 type CreateArgs = { networks: Platform[]; groups?: number[] };
+/** Les publications du plan qui peuvent encore être créées, parmi celles demandées. */
 function groupsOf(j: ReturnType<typeof journeyOf>, a: CreateArgs) {
-  const prior = j.posts?.created;
-  return (j.posts?.groups ?? []).map((g, i) => ({ g, i })).filter(({ i }) =>
-    (!prior || prior.waitingGroups?.includes(i + 1)) && (!a.groups?.length || a.groups.includes(i + 1)));
+  const faits = new Set(groupesCrees(j.posts));
+  return (j.posts?.groups ?? []).map((g, i) => ({ g, i })).filter(({ i }) => !faits.has(i + 1) && (!a.groups?.length || a.groups.includes(i + 1)));
 }
 /**
  * Le nombre d'images à créer pour un groupe : une par format, pas par réseau (22 novembre 2026). Instagram et Facebook,
@@ -162,16 +163,21 @@ const createTool: AgentTool<CreateArgs> = {
   name: "posts.create", module: "publications", kind: "generate", needsProject: true,
   description: "Étape 9 (PAYANT : le Studio montre le devis sur la carte d'accord), seulement quand le plan convient au client : crée les publications du plan, chacune dans le format de chacun de SES réseaux (networks = les réseaux qu'il t'a donnés, jamais devinés). Chaque image est créée puis contrôlée par le Studio avant d'être montrée. groups = les numéros des groupes à créer (1 à 3) s'il n'en veut qu'une partie. Si des groupes attendent des photos, une nouvelle demande sur les mêmes réseaux crée seulement ceux qui manquent, après accord sur leur coût.",
   args: z.object({ networks: z.array(z.enum(PLATFORMS)).min(1).max(6), groups: z.array(z.number().int().min(1).max(3)).min(1).max(3).optional() }).strict(),
-  estimate: (ctx, a) => { const q = createQuote(ctx, a); return { maxMicro: q.cap, probableMicro: q.probable, label: L(`${q.n} publication${q.n > 1 ? "s" : ""} créée${q.n > 1 ? "s" : ""} pour ${q.networks.join(", ")} (${q.images} image${q.images > 1 ? "s" : ""}${q.images < q.n * q.networks.length ? ", la même pour les réseaux au même format" : ""}), chacune contrôlée avant de t'être montrée`, "posts created for your networks") }; },
+  estimate: (ctx, a) => {
+    const q = createQuote(ctx, a), qui = q.aCreer.map((x) => x.i + 1);
+    // Rien à créer n'est jamais « gratuit » ni « déjà fait » (22 décembre 2026) : la raison, publication par publication.
+    if (!q.n && q.j.posts) throw new RefusInterne(q.enAttente.length ? `Rien à créer pour l'instant : ${q.enAttente.map((x) => `publication ${x.i + 1}, ${x.attente}`).join(" ; ")}.` : `${(a.groups ?? [1, 2, 3]).length > 1 ? "Ces publications ont" : "Cette publication a"} déjà leur image demandée : posts.list les montre, posts.edit les retouche.`);
+    return { maxMicro: q.cap, probableMicro: q.probable, label: L(`${q.n === 3 ? "les 3 publications créées" : q.n > 1 ? `les publications ${qui.join(" et ")} créées` : `la publication ${qui[0]} créée`} pour ${q.networks.join(", ")} (${q.images} image${q.images > 1 ? "s" : ""}${q.images < q.n * q.networks.length ? ", la même pour les réseaux au même format" : ""}), chacune contrôlée avant de t'être montrée${q.enAttente.length ? ` ; ${q.enAttente.map((x) => x.i + 1).join(" et ")} attend${q.enAttente.length > 1 ? "ent" : ""} la photo de ton produit` : ""}`, "posts created for your networks") };
+  },
   run: (ctx, a) => tx(() => {
     const q = createQuote(ctx, a), { p, j } = q;
     if (!stepAvailable(j, 9)) return closed();
     if (!j.posts) return { ok: false, summary: L("Aucun plan de publications encore : il se fait d'abord (posts.plan).", "No posts plan yet.") };
     if (j.posts.nonRelu?.length) return { ok: false, summary: L("Le plan n'a pas encore été relu en entier : il se relit d'abord (posts.plan) ; rien ne se crée d'un plan non relu.", "The plan has not been fully reviewed yet.") };
-    const prior = j.posts.created;
-    if (prior?.waitingGroups?.length && (prior.networks.length !== q.networks.length || q.networks.some((net) => !prior.networks.includes(net))))
+    const prior = j.posts.created, faits = groupesCrees(j.posts), complet = faits.length >= j.posts.groups.length;
+    if (prior && !complet && (prior.networks.length !== q.networks.length || q.networks.some((net) => !prior.networks.includes(net))))
       return { ok: false, summary: L("Reprends les mêmes réseaux pour compléter le plan.", "Use the same networks to complete the plan.") };
-    if (prior && !prior.waitingGroups?.length) return { ok: false, summary: L("Les publications de ce plan ont déjà été créées : regarde le rapport de la tâche, ou demande un autre plan.", "Posts already created for this plan.") };
+    if (prior && complet) return { ok: false, summary: L("Les publications de ce plan ont déjà été créées : regarde le rapport de la tâche, ou demande un autre plan.", "Posts already created for this plan.") };
     if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou fournisseur désactivé) : aucune image ne peut être créée.", "AI is not active for this project.") };
     try { assertPerDayRequest(p.id, 1); } catch (e) { return { ok: false, summary: (e as Error).message }; }
     const lang = p.settings.language === "en" ? "en" as const : "fr" as const, timezone = p.settings.timezone || "Europe/Paris";
@@ -204,15 +210,17 @@ const createTool: AgentTool<CreateArgs> = {
     if (!ids.length) return { ok: false, summary: L("Aucune publication à créer.", "Nothing to create.") };
     const params = produceParams("image", "ai_post");
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: "social.v2.produce", label: L("Publications du plan (SINA)", "Plan posts (SINA)"), payload: { projectId: p.id, ids, expectedInputs: productionInputVersions(p.id, ids), allowPaid: true, maxCostEur: q.cap / 1e6, approvedEstimateMicro: q.probable, aiImages: params.aiImages ?? null, aiBackground: !!params.aiBackground } });
-    const waitingGroups = prior
-      ? prior.waitingGroups!.filter((n) => !q.aCreer.some(({ i }) => i + 1 === n))
-      : q.enAttente.map(({ i }) => i + 1);
+    // Celles qui attendent une photo (demandées ici ou avant), et celles dont l'image est maintenant demandée. Une publication
+    // qu'il n'a pas demandée reste à créer quand il voudra : elle n'est ni en attente, ni « déjà faite ».
+    const nouveaux = q.aCreer.map(({ i }) => i + 1), groupes = [...new Set([...faits, ...nouveaux])].sort((x, y) => x - y);
+    const waitingGroups = [...new Set([...(prior?.waitingGroups ?? []), ...q.enAttente.map(({ i }) => i + 1)])].filter((n) => !groupes.includes(n)).sort((x, y) => x - y);
     updateJourney(ctx.conversationId, (x) => {
       if (x.posts) x.posts.created = {
         postIds: [...(prior?.postIds ?? []), ...ids],
         jobId: job.id,
         networks: q.networks,
         at: Date.now(),
+        groupes,
         ...(waitingGroups.length ? { waitingGroups } : {}),
         ...(prior ? { previousJobs: [...(prior.previousJobs ?? []), prior.jobId] } : {}),
       };

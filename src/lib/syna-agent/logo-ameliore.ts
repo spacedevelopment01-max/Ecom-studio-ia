@@ -20,9 +20,13 @@ import { FIN_DU_TEXTE, retoucherLesCouleurs } from "./logo-finalisation";
 import type { EsquisseVue, GraphistesAi, LogoFini } from "./logo-graphistes";
 import { phraseVoulue } from "./phrase-sous-le-nom";
 
-/** Le texte envoyé : l'idée et le nom gardés, puis ses mots à lui, sans rien y ajouter. */
-export const texteDAmelioration = (nom: string, demande: string): string =>
-  `Garde l'idée de ce logo et améliore-le. Le client dit : « ${demande.trim().replace(/[«»]/g, "").replace(/\s+/g, " ")} ». Le nom « ${nom} » reste écrit exactement pareil. ${FIN_DU_TEXTE}`;
+const uneLigne = (t: string) => t.trim().replace(/[«»]/g, "").replace(/\s+/g, " ").replace(/[.\s]+$/, "");
+/**
+ * Le texte envoyé : l'idée et le nom gardés, puis ses mots à lui, sans rien y ajouter. Un défaut que SINA a constaté (une
+ * lettre abîmée, un trait trop fin) voyage à part : ses mots à elle ne se font jamais passer pour ceux du client.
+ */
+export const texteDAmelioration = (nom: string, demande: string, defaut?: string): string =>
+  `Garde l'idée de ce logo et améliore-le. Le client dit : « ${uneLigne(demande)} ».${defaut?.trim() ? ` Un défaut à corriger : ${uneLigne(defaut)}.` : ""} Le nom « ${nom} » reste écrit exactement pareil. ${FIN_DU_TEXTE}`;
 
 /** La phrase sous le nom avec laquelle un logo a été fait, pour savoir s'il faut le refaire quand le client en change. */
 export const phraseFaite = (p: unknown): string => JSON.stringify(p ?? null);
@@ -31,7 +35,7 @@ export const phraseFaite = (p: unknown): string => JSON.stringify(p ?? null);
 export const dejaFini = (l: LogoFini | undefined, phrase: unknown): boolean => !!l?.ok && !!l.ameliore && !!l.assetId && !!l.detoureAssetId && (l.phraseFaite ?? phraseFaite(null)) === phraseFaite(phrase);
 
 /** Améliore chaque logo demandé (`versions` essais différents chacun) ; les nouveaux portent les numéros suivants. */
-export async function ameliorerLesLogos(ai: GraphistesAi, who: { userId: string; projectId: string }, cid: string, o: { numeros: number[]; demande: string; versions: number }) {
+export async function ameliorerLesLogos(ai: GraphistesAi, who: { userId: string; projectId: string }, cid: string, o: { numeros: number[]; demande: string; defaut?: string; versions: number }) {
   const etat = journeyOf(cid).graphistes;
   if (!etat?.metier || !o.numeros.length || !o.demande.trim()) throw new UserFacingError(L("Il n'y a pas de logo à améliorer : rien n'a été décompté.", "There is no logo to improve: nothing was charged."));
   const metier = etat.metier.metier, nom = etat.nom;
@@ -47,7 +51,7 @@ export async function ameliorerLesLogos(ai: GraphistesAi, who: { userId: string;
       finaliser: async (logo, t, tour) => (await ai.finaliser(logo, t, `e${numero}-mieux-${version}-${tour}`)).png,
       relire: (logo, avant, d, tour) => ai.relireLogo(logo, avant, d, `e${numero}-mieux-${version}-relecture-${tour}`),
       detourer: (png) => logoDetoure(png),
-    }, { nom, metier, logo: assetData(depart), demande: o.demande, texte: texteDAmelioration(nom, o.demande), ...(phrase ? { phrase } : {}) });
+    }, { nom, metier, logo: assetData(depart), demande: o.demande, texte: texteDAmelioration(nom, o.demande, o.defaut), ...(phrase ? { phrase } : {}) });
     return f.ok ? { numero, version, ok: true as const, f, phrase, piste: esquisse?.piste ?? "" } : { numero, version, ok: false as const, raison: f.raison };
   }));
   // Les nouveaux numéros sont donnés à la fin, dans l'ordre des logos demandés : jamais selon la vitesse des réponses.
@@ -74,5 +78,11 @@ export async function ameliorerLesLogos(ai: GraphistesAi, who: { userId: string;
     for (const e of esquisses) { const p = phrases[String(e.amelioreDe)]; if (p) phrases[String(e.numero)] = p; }
     x.graphistes = { ...x.graphistes, esquisses: [...x.graphistes.esquisses, ...esquisses], logos: [...(x.graphistes.logos ?? []), ...logos], ...(Object.keys(phrases).length ? { phrases } : {}), ...(contactAsset ? { contactAssetId: contactAsset.id } : {}), at: Date.now() };
   });
-  return { logos: esquisses.length, ameliores: esquisses.map((e) => ({ de: e.amelioreDe, numero: e.numero })), notice: dits.join(" ") };
+  // L'avis du relecteur, pour SINA : ce qu'il a noté, et les petites finitions qu'il a vues sans les refuser.
+  const reussis = faits.flatMap((x) => (x.ok ? [x.f] : []));
+  return {
+    logos: esquisses.length,
+    ameliores: esquisses.map((e, i) => { const v = reussis[i]?.essais.at(-1)?.verdict; return { de: e.amelioreDe, numero: e.numero, ...(v ? { noteDuRelecteur: `${v.note}/10`, ...(v.finitions?.length ? { petitesFinitions: v.finitions } : {}) } : {}) }; }),
+    notice: dits.join(" "),
+  };
 }

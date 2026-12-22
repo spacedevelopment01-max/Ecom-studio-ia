@@ -16,7 +16,7 @@ import { importSite, downloadSiteImage, logoToPng, type SiteFetcher } from "../.
 import type { AgentTool, ToolContext } from "../types";
 import { attachmentsOf } from "../attachments";
 import {
-  FIELD_LABEL, JOURNEY_STEPS, KEEPABLE, REQUIRED_FIELDS, START_FIELDS, currentStep, journeyOf, missingFields,
+  AVANT_LA_MARQUE, FIELD_LABEL, JOURNEY_STEPS, KEEPABLE, REQUIRED_FIELDS, START_FIELDS, currentStep, journeyOf, missingFields,
   TOPICS, setStep, updateJourney, type FieldAnswer, type Journey, type StartField,
 } from "../journey";
 import { short } from "./common";
@@ -26,6 +26,7 @@ import { stableHash } from "../../brain/hash";
 import { DOMAINS } from "../memory-domains";
 import { getRun, pendingOf } from "../store";
 import { GENRES, PORTEES, addNotes, ficheOf, notesDuProjet, type NoteInput } from "../fiche";
+import { entendu, estDit } from "../cerveau/paroles";
 import {
   CHOIX_DES_FAITS, DIT_NE_MONTRE_PAS, DIT_NE_SAIT_PAS, ETATS_DU_FAIT, SUJET_MAX, enregistrerLesFaits, faitsAAborder, faitsDuFil, libelleDuSujet, lignesDesFaits,
   nomsDonnes, plat, sujetsDuParcours, type EtatDuFait, type FaitAMontrer,
@@ -142,7 +143,12 @@ const answerTool: AgentTool<any> = {
       if (x.field === "business" && x.status === "answered" && !["products", "services"].includes(x.value.trim())) return { ok: false, internal: true, summary: L("business vaut « products » ou « services ».", "business is \"products\" or \"services\".") };
     }
     // « Plus tard » et « rien » se jugent sur ce qu'il a écrit : la valeur est alors souvent vide.
-    const refused = unsaid(ctx.conversationId, a.answers.map((x) => ({ ...x, value: x.status === "answered" ? x.value : `${x.value} plus tard rien aucun aucune pas encore sais non` })), (x, asked) => x.field === "business" || x.field === asked);
+    // Le nouveau cerveau (22 décembre 2026) : tout ce qu'il a écrit compte, et ce qu'il vient d'accepter ; « plus tard » et
+    // « rien » n'inventent aucun fait, SINA en juge.
+    const paroles = ctx.natif ? entendu(ctx.conversationId) : null;
+    const refused = ctx.natif ? a.answers.filter((x) => x.status === "answered" && x.field !== "business" && !estDit(paroles, x.value))
+      : unsaid(ctx.conversationId, a.answers.map((x) => ({ ...x, value: x.status === "answered" ? x.value : `${x.value} plus tard rien aucun aucune pas encore sais non` })), (x, asked) => x.field === "business" || x.field === asked);
+    if (refused.length && ctx.natif) return { ok: false, internal: true, summary: `${refused.map((x) => `« ${FIELD_LABEL[x.field].fr} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Reprends ses mots (n'importe lequel de ses messages), ou demande-lui.` };
     if (refused.length) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${FIELD_LABEL[x.field].fr} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Pose-lui la question au lieu de répondre à sa place, et n'enregistre que ce qu'il a dit.`, "The client did not say this: ask instead of answering for them.") };
     const before = journeyOf(ctx.conversationId).start;
     const j = updateJourney(ctx.conversationId, (j) => {
@@ -151,6 +157,8 @@ const answerTool: AgentTool<any> = {
     });
     const next = missingFields(j);
     const created = !ctx.projectId ? await ensureProject(ctx, j) : null;
+    // Répondu après la validation de sa fiche : reporté tout de suite dans le projet.
+    if (ctx.projectId && j.steps[0]?.status === "done") reporterDansLeProjet(ctx.projectId, j, a.answers.map((x) => x.field));
     return {
       ok: true,
       summary: L(`${a.answers.map((x) => FIELD_LABEL[x.field].fr).join(", ")} : c'est noté.${created ? " Ton projet est créé." : ""}${next.length ? "" : " Tout est renseigné."}`, "Saved."),
@@ -187,14 +195,16 @@ const noteTool: AgentTool<z.infer<typeof noteArgs>> = {
       const pending = r && pendingOf(r);
       if (!r || r.user_id !== ctx.user.id || r.conversation_id !== ctx.conversationId || !pending || pending.tool !== "start.note"
           || !("approved" in pending && pending.approved) || JSON.stringify(pending.args) !== JSON.stringify(a)
-          || a.notes.some((n) => n.decision && !heard?.includes(n.value))) {
+          || a.notes.some((n) => n.decision && !(ctx.natif ? estDit(entendu(ctx.conversationId), n.value) : heard?.includes(n.value)))) {
         return { ok: false, internal: true, summary: L("Il faut les mots exacts et l’accord du client.", "Exact words and approval required.") };
       }
     }
     const numbers = (s: string) => s.match(/\d+(?:[.,]\d+)?/g)?.map((x) => x.replace(",", ".")) ?? [];
     const given = new Set(numbers(heard ?? ""));
-    const refused = unsaid(ctx.conversationId, a.notes);
-    if (heard !== null) for (const n of a.notes) {
+    const paroles = ctx.natif ? entendu(ctx.conversationId) : null;
+    const refused = ctx.natif ? a.notes.filter((n) => !estDit(paroles, n.value)) : unsaid(ctx.conversationId, a.notes);
+    if (refused.length && ctx.natif) return { ok: false, internal: true, summary: `${refused.map((x) => `« ${x.sujet} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Note ses mots à lui ; ton idée à toi, garde-la pour ta réponse.` };
+    if (heard !== null && !ctx.natif) for (const n of a.notes) {
       if (!refused.includes(n) && numbers(n.value).some((x) => !given.has(x))) refused.push(n);
     }
     if (refused.length) return { ok: false, internal: true, summary: L(`${refused.map((x) => `« ${x.sujet} »`).join(", ")} : le client ne l'a pas dit dans son dernier message. Note seulement ce qu'il a dit, avec ses mots.`, "The client did not say this.") };
@@ -233,7 +243,11 @@ const faitTool: AgentTool<any> = {
     }
     // Le garde-fou : ses mots, dans son dernier message.
     const dit = lastSaidText(ctx.conversationId);
-    if (dit != null) {
+    if (ctx.natif) {
+      const paroles = entendu(ctx.conversationId);
+      const pasDits = a.faits.filter((x) => x.etat === "donne" && (x.sujet === "noms" ? (x.noms ?? []) : [x.valeur ?? ""]).some((v) => !estDit(paroles, v)));
+      if (pasDits.length) return { ok: false, internal: true, summary: `${pasDits.map((x) => `« ${libelleDuSujet(x.sujet)} »`).join(", ")} : ce n'est pas ce qu'il a écrit, ni ce qu'il vient d'accepter. Reprends ses mots, ou demande-lui.` };
+    } else if (dit != null) {
       const refuses = a.faits.filter((x) => x.etat === "ne_sait_pas" ? !DIT_NE_SAIT_PAS.test(dit) : x.etat === "ne_montre_pas" ? !DIT_NE_MONTRE_PAS.test(dit) : false);
       const valeurs = a.faits.filter((x) => x.etat === "donne").flatMap((x) => (x.sujet === "noms" ? (x.noms ?? []) : [x.valeur ?? ""]).map((value) => ({ value, sujet: x.sujet })));
       const pasDits = unsaid(ctx.conversationId, valeurs);
@@ -402,6 +416,25 @@ function applySetup(pid: string, business: string, setup: string) {
   }
 }
 
+/**
+ * Ce que le client a dit sert tout le projet, jamais redemandé (audit du 10 novembre 2026) : organisation, coordonnées
+ * reconnues, plateforme de vente et langue du site. Reporté à la validation de sa fiche, puis à chaque réponse donnée plus
+ * tard (`champs`) : une réponse qui arrive après la marque compte autant que les premières.
+ */
+function reporterDansLeProjet(pid: string, j: Journey, champs?: readonly StartField[]): void {
+  const v = (f: StartField) => ((!champs || champs.includes(f)) && j.start[f]?.status === "answered" ? j.start[f]!.value : ""), p = loadProject(pid), business = j.start.business?.status === "answered" ? j.start.business.value : p.business;
+  if (v("setup")) applySetup(pid, business, v("setup"));
+  if (!champs || champs.includes("contact")) {
+    const fromContact = companyFromText([v("contact"), ...j.imported.map((x) => Object.values(x.contact ?? {}).join(" "))].join("\n"));
+    if (Object.keys(fromContact).length) saveCompany(pid, fromContact);
+  }
+  const plateforme = /presta/i.test(v("platform")) ? "prestashop" : /woo|wordpress/i.test(v("platform")) ? "woocommerce" : /shopify/i.test(v("platform")) ? "shopify" : null;
+  if (plateforme && business !== "services") run("UPDATE projects SET platform=? WHERE id=?", plateforme, pid);
+  const lang = v("language");
+  if (/anglais|english/i.test(lang) && !/fran[çc]ais|french/i.test(lang)) setProjectLanguage(pid, "en");
+  if (/anglais|english/i.test(lang) && /fran[çc]ais|french/i.test(lang)) remember(pid, { kind: "decision", key: "syna.langues", value: "Site voulu en français ET en anglais (étape 0).", source: "user" } as any);
+}
+
 const confirmTool: AgentTool<{}> = {
   name: "start.confirm", module: "parcours", kind: "write",
   description: "À appeler UNIQUEMENT après que le client a confirmé le résumé « Voici ce que j'ai compris ». Valide l'étape 0 : reporte la fiche dans le projet (cible, consignes, description, liens, photos jointes), garde tel quel ce que le client a choisi de garder (logo rangé comme logo du client), mémorise la décision et passe à l'étape 1. Refusé s'il manque une réponse indispensable. Gratuit.",
@@ -410,11 +443,17 @@ const confirmTool: AgentTool<{}> = {
     const j0 = journeyOf(ctx.conversationId);
     const missing = REQUIRED_FIELDS.filter((f) => j0.start[f]?.status !== "answered");
     if (missing.length) return { ok: false, summary: L(`Il manque encore : ${missing.map((f) => FIELD_LABEL[f].fr).join(", ")}.`, `Still missing: ${missing.join(", ")}.`) };
-    const open = missingFields(j0);
-    if (open.length) return { ok: false, summary: L(`Sujets pas encore abordés avec lui : ${open.map((f) => FIELD_LABEL[f].fr).join(", ")}. Aborde-les (il peut répondre « plus tard »).`, "Some topics were not covered yet.") };
-    // Les faits à montrer, avant le résumé et avant la planche de marque (27 novembre 2026) : chacun demandé une fois.
-    const faits = faitsAAborder(j0, faitsDuFil(ctx.conversationId));
-    if (faits.length) return { ok: false, internal: true, summary: L(`Faits à montrer pas encore demandés : ${faits.map((x) => `${x.libelle}${x.produits ? ` (pour ${x.produits.map((p) => `« ${p} »`).join(", ")})` : ""}`).join(", ")}. Demande-les un par un (il peut répondre « ${CHOIX_DES_FAITS.ne_sait_pas} » ou « ${CHOIX_DES_FAITS.ne_montre_pas} ») et enregistre-les avec start.fait.`, "Some facts were not asked yet.") };
+    // Le nouveau cerveau ouvre la suite dès qu'il sait ce que la marque demande ; le reste se demande quand il sert.
+    if (ctx.natif) {
+      const avant = AVANT_LA_MARQUE.filter((f) => missingFields(j0).includes(f));
+      if (avant.length) return { ok: false, internal: true, summary: `Avant de créer sa marque, il te manque encore : ${avant.map((f) => FIELD_LABEL[f].fr.toLowerCase()).join(", ")}.` };
+    } else {
+      const open = missingFields(j0);
+      if (open.length) return { ok: false, summary: L(`Sujets pas encore abordés avec lui : ${open.map((f) => FIELD_LABEL[f].fr).join(", ")}. Aborde-les (il peut répondre « plus tard »).`, "Some topics were not covered yet.") };
+      // Les faits à montrer, avant le résumé et avant la planche de marque (27 novembre 2026) : chacun demandé une fois.
+      const faits = faitsAAborder(j0, faitsDuFil(ctx.conversationId));
+      if (faits.length) return { ok: false, internal: true, summary: L(`Faits à montrer pas encore demandés : ${faits.map((x) => `${x.libelle}${x.produits ? ` (pour ${x.produits.map((p) => `« ${p} »`).join(", ")})` : ""}`).join(", ")}. Demande-les un par un (il peut répondre « ${CHOIX_DES_FAITS.ne_sait_pas} » ou « ${CHOIX_DES_FAITS.ne_montre_pas} ») et enregistre-les avec start.fait.`, "Some facts were not asked yet.") };
+    }
     const pid = await ensureProject(ctx, j0);
     if (!pid) return { ok: false, summary: L("Le projet n'a pas pu être créé (aucun abonnement libre ?).", "Project could not be created.") };
     const p = loadProject(pid);
@@ -447,16 +486,7 @@ const confirmTool: AgentTool<{}> = {
         services: old.services ?? p.services,
       });
     }
-    applySetup(pid, v("business") || p.business, v("setup"));
-    // Ce que le client a dit à l'étape 0 sert tout le projet, jamais redemandé (audit du 10 novembre 2026) :
-    // coordonnées reconnues, plateforme de vente et langue du site.
-    const fromContact = companyFromText([v("contact"), ...j0.imported.map((x) => Object.values(x.contact ?? {}).join(" "))].join("\n"));
-    if (Object.keys(fromContact).length) saveCompany(pid, fromContact);
-    const plat = /presta/i.test(v("platform")) ? "prestashop" : /woo|wordpress/i.test(v("platform")) ? "woocommerce" : /shopify/i.test(v("platform")) ? "shopify" : null;
-    if (plat && (v("business") || p.business) !== "services") run("UPDATE projects SET platform=? WHERE id=?", plat, pid);
-    const lang = v("language");
-    if (/anglais|english/i.test(lang) && !/fran[çc]ais|french/i.test(lang)) setProjectLanguage(pid, "en");
-    if (/anglais|english/i.test(lang) && /fran[çc]ais|french/i.test(lang)) remember(pid, { kind: "decision", key: "syna.langues", value: "Site voulu en français ET en anglais (étape 0).", source: "user" } as any);
+    reporterDansLeProjet(pid, j0);
     // Nom gardé : le projet prend le vrai nom de la marque (au lieu du nom provisoire) ; slogan gardé mot pour mot.
     const keptName = j0.keep.includes("nom") ? (j0.keptValues?.name || j0.imported[0]?.name) : undefined;
     if (keptName) run("UPDATE projects SET name=? WHERE id=?", keptName, pid);

@@ -37,7 +37,7 @@ const planTool: AgentTool<Record<string, never>> = {
 const companyTool: AgentTool<{ fields?: Record<string, string | undefined>; later?: string[]; none?: string[]; addressDiscreet?: boolean }> = {
   name: "activity.company", module: "activité", kind: "write", needsProject: true,
   description: `Étape 5 gratuite. Coordonnées du client MOT POUR MOT (rien d'ajouté ni reformulé, même le statut). ${COMPANY_FIELDS.map((f) => `${f.key} = ${f.label}`).join(", ")}. Facultatifs seuls, later reporte, none exclut sans redemander. addressDiscreet = « adresse discrète ». true limite l’adresse au légal, affiche la zone desservie, jamais pied, contact, carte ou itinéraire. false si accueil public et adresse souhaitée. Sans local public, demande puis privilégie true si doute. Respecte ce choix sur tout le site.`,
-  args: z.object({ fields: z.object(Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, z.string().min(1).max(600).optional()])) as Record<string, z.ZodOptional<z.ZodString>>).strict().optional(), later: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(7).optional(), none: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(7).optional(), addressDiscreet: z.boolean().optional() }).strict(),
+  args: z.object({ fields: z.object(Object.fromEntries(COMPANY_FIELDS.map((f) => [f.key, z.string().min(1).max(600).optional()])) as Record<string, z.ZodOptional<z.ZodString>>).strict().optional(), later: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(9).optional(), none: z.array(z.enum(COMPANY_FIELDS.map((f) => f.key) as [string, ...string[]])).max(7).optional(), addressDiscreet: z.boolean().optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx);
     const saved = a.fields || typeof a.addressDiscreet === "boolean" ? saveCompany(p.id, { ...(a.fields ?? {}), ...(typeof a.addressDiscreet === "boolean" ? { addressDiscreet: a.addressDiscreet } : {}) } as any) : null;
@@ -45,7 +45,7 @@ const companyTool: AgentTool<{ fields?: Record<string, string | undefined>; late
     // Libellés du client (essai réel du 7 novembre : « legalName, email » affiché tel quel).
     // Minuscule en tête de phrase seulement, jamais sur un sigle (« SIRET »).
     const label = (k: string) => (COMPANY_FIELDS.find((f) => f.key === k)?.label ?? k).replace(/^(\p{Lu})(?!\p{Lu})/u, (c) => c.toLocaleLowerCase("fr-FR"));
-    const postponed = a.later?.length ? companyLater(p.id, a.later as any) : [];
+    const postponed = a.later?.length ? companyLater(p.id, a.later as any, ctx.natif) : [];
     const declined = a.none?.length ? companyNone(p.id, a.none as any) : [];
     const refused = [...(a.later ?? []).filter((k) => !postponed.includes(k as any)), ...(a.none ?? []).filter((k) => !declined.includes(k as any))];
     return {

@@ -17,6 +17,7 @@ import type { Journey } from "../journey";
 import { paysDuProjet } from "../pays-du-projet";
 import { premierResultat } from "../rendez-vous";
 import { filDeConversation } from "../store";
+import { lignesDesRappels } from "./rappels";
 
 const JOUR = 86_400_000;
 /** Assez tôt pour préparer quelque chose de bien, pas plus : au-delà, une date n'aide pas. */
@@ -90,7 +91,9 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
 /** La rubrique entière, en français. */
 export function leMoment(o: { cid: string; pid: string | null; j: Journey; depuis: number | null; at?: number }): string {
   const at = o.at ?? Date.now(), dates = datesQuiArrivent(at, { france: paysDuProjet(o.j) === "FR", fuseau: essayer(() => (o.pid ? loadProject(o.pid).settings.timezone : undefined), undefined) || undefined });
+  const rappels = lignesDesRappels(o.cid, at);
   return [
+    rappels ? `Ta liste (ce que tu lui as promis ou que tu suis pour lui ; rappel.noter raye ce qui est réglé) :\n${rappels}` : "",
     ...ceQuiBouge(o.cid, o.pid, o.depuis, at),
     dates.length ? `Dates qui arrivent : ${dates.join(" ; ")}. Toutes ne comptent pas pour son métier : à toi de juger.` : "",
   ].filter(Boolean).join("\n");

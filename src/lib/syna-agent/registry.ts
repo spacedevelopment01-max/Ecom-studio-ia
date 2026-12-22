@@ -76,7 +76,7 @@ export function toolVisible(name: string, scope?: ToolScope): boolean {
 export function toolEntry(t: AgentTool): string {
   let schema: unknown;
   try { schema = z.toJSONSchema(t.args, { unrepresentable: "any" }); } catch { schema = { type: "object" }; }
-  const flags = [t.kind, typeof t.sensitive === "function" ? "accord selon les arguments" : t.sensitive ? "accord explicite" : null, t.estimate ? "payant (budget)" : null].filter(Boolean).join(", ");
+  const flags = [t.kind, typeof t.sensitive === "function" ? "accord selon les arguments" : t.sensitive ? "accord explicite" : null, t.estimate && !t.gratuitDOrdinaire ? "payant (budget)" : null].filter(Boolean).join(", ");
   return `### ${t.name} — module ${t.module} (${flags})\n${t.description}\nArguments : ${argsCourts(schema)}`;
 }
 

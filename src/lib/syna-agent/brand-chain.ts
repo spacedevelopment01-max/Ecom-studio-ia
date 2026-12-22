@@ -246,7 +246,7 @@ export type LigneDesNomsVerifies = {
  * `web` : la borne et le probable d'une recherche sur le web ; par défaut ceux du Studio (`webSearchQuote`, 0 sans clé).
  * `fresh` à faux (atelier repris) : ni recherches de l'étude, ni étude, ni idées, ni premier tour des équipes.
  */
-export function devisDesNomsVerifies(o: { settings?: ChainSettings; fresh?: boolean; web?: { maxMicro: number; probableMicro: number } } = {}): { lignes: LigneDesNomsVerifies[]; maxMicro: number; probableMicro: number } {
+export function devisDesNomsVerifies(o: { settings?: ChainSettings; fresh?: boolean; /** « D'autres noms » : la même étude, de nouvelles équipes avec ses mots, un seul passage du juge. */ autres?: boolean; web?: { maxMicro: number; probableMicro: number } } = {}): { lignes: LigneDesNomsVerifies[]; maxMicro: number; probableMicro: number } {
   const s = o.settings ?? chainSettings(), fresh = o.fresh !== false;
   const web = o.web ?? webSearchQuote(s.craft, { maxSearches: BRAND_SEARCHES });
   const lignes: LigneDesNomsVerifies[] = [];
@@ -264,10 +264,10 @@ export function devisDesNomsVerifies(o: { settings?: ChainSettings; fresh?: bool
     appel("team", "team", s.teams, true);
     appel("teamShort", "teamShort", s.teams, false);
   }
-  appel("judge", "judge", 1, true);
-  appel("team:2", "team", s.teams, false);
+  if (!o.autres) appel("judge", "judge", 1, true);
+  appel("team:2", "team", s.teams, !!o.autres);
   appel("teamShort:2", "teamShort", s.teams, false);
-  appel("judge:2", "judge", 1, false);
+  appel("judge:2", "judge", 1, !!o.autres);
   recherche("recherche:verify", 1);
   // Refaite une fois, autrement formulée, quand la première ne rend aucune page (26 novembre 2026) : au plafond seulement.
   recherche("recherche:verify:2", 1, false);
@@ -1053,6 +1053,11 @@ const Payload = z.object({
    */
   jusquAuxNoms: z.boolean().optional(),
   /**
+   * « Aucun ne me plaît, montre-m'en d'autres » (22 décembre 2026), avec `jusquAuxNoms` et l'atelier de la liste d'avant :
+   * même étude, mêmes idées, de nouvelles équipes avec ses mots. Un nom déjà montré ne revient jamais.
+   */
+  autresNoms: z.boolean().optional(),
+  /**
    * Méthode des graphistes : les logos finis des esquisses choisies, un par identité, dans l'ordre (A, B, C, D). Chaque
    * planche reçoit son logo tel quel (jamais redessiné) ; ses couleurs sont imposées à la direction artistique, qui voit
    * le logo pour choisir sa police de titres.
@@ -1241,7 +1246,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
     if (paths.length && !teams.length) throw new UserFacingError(L("Mes équipes de noms n'ont rendu aucune réponse lisible, même avec une demande plus courte : la création de ta marque s'arrête ici. Ce qui est déjà fait est gardé et ne sera pas repayé.", "None of my naming teams returned a readable answer, even with a shorter request: your brand creation stops here. What is done is kept and will not be paid again."));
   }
   // Noms déjà montrés AVANT cette tâche, fixés une fois : une relance après coup n'écarte pas ses propres noms.
-  const shown = await ctx.step("brand:shown", async () => [...new Set((j.identities?.shownNames ?? []).concat(previous.map((x) => x.name)))]);
+  const shown = await ctx.step("brand:shown", async () => [...new Set((j.identities?.shownNames ?? []).concat(previous.map((x) => x.name), a.jusquAuxNoms ? [...(j.nomsMontres ?? []), ...(j.nomsDeLaMarque?.list ?? []).map((x) => x.name)] : []))]);
   const pool = namePool(teams, { competitors: study.competitors.map((c) => c.name), shown });
   // Numéro de la proposition, fixé une fois pour la tâche : une relance après coup retrouve ses points de reprise.
   const round = await ctx.step("brand:round", async () => (j.identities?.round ?? 0) + 1);
@@ -1274,14 +1279,15 @@ export async function runSinaBrandJob(ctx: JobContext) {
     ctx.progress(0.52, L("Je passe tous les noms à mon contrôle le plus sévère", "Putting every name through my strictest check"));
     const first = pool.filter((n) => freeName(n.name));
     searched = first.length;
-    await judge("", first);
+    // Il demande d'autres noms : la réserve de la première liste a déjà été jugée, les équipes repartent avec ses mots.
+    if (!a.autresNoms) await judge("", first);
     let second: PoolName[] = [];
     if (judged.length < todo.length && paths.length) {
-      ctx.progress(0.54, L("Trop peu de noms sont au niveau : je repars en chercher", "Too few names are good enough: searching again"));
+      ctx.progress(0.54, a.autresNoms ? L("Je cherche d'autres noms, avec tes mots", "Looking for other names, with your words") : L("Trop peu de noms sont au niveau : je repars en chercher", "Too few names are good enough: searching again"));
       const level = judged.length ? `Noms gardés par le juge (le niveau à atteindre, à ne pas redonner) : ${judged.map((k) => k.name).join(", ")}` : "Le juge n'a gardé AUCUN nom du premier tour.";
       const near = almost.length ? `\nPresque gardés, avec ce qui leur manque :\n${almost.map((k) => `- ${k.name} : ${k.why}`).join("\n")}` : "";
       const more: typeof teams = [];
-      const again = await Promise.all(paths.map((path) => equipe(path, `brand:team:${path.id}:${round}:2`, `team-${path.id}-2`, `${teamPrompt}\n\n# Second tour\nLes noms du premier tour n'ont pas suffi. ${level}${near}\n\nCette fois, chaque nom doit tenir SEUL sur l'objet : on doit voir le produit ou son moment sans aucune explication, et le fondateur doit avoir envie de le porter.\n\nNoms déjà trouvés par les équipes (ne les redonne pas) : ${pool.slice(0, 260).map((n) => n.name).join(", ")}\n\n${P.teamPathBlock(path)}`, P.TEAM_ASK.second)));
+      const again = await Promise.all(paths.map((path) => equipe(path, `brand:team:${path.id}:${round}:2`, `team-${path.id}-2`, `${teamPrompt}\n\n# Second tour\n${a.autresNoms ? `Le client a vu ces noms et en veut d'autres, vraiment différents : ${shown.join(", ")}.${a.guidance ? ` Ses mots : « ${a.guidance} »` : ""}` : `Les noms du premier tour n'ont pas suffi. ${level}${near}`}\n\nCette fois, chaque nom doit tenir SEUL sur l'objet : on doit voir le produit ou son moment sans aucune explication, et le fondateur doit avoir envie de le porter.\n\nNoms déjà trouvés par les équipes (ne les redonne pas) : ${pool.slice(0, 260).map((n) => n.name).join(", ")}\n\n${P.teamPathBlock(path)}`, P.TEAM_ASK.second)));
       for (const [i, path] of paths.entries()) { const names = again[i]; if (names) more.push({ team: path.id, names }); }
       // Second tour sans aucune réponse lisible : on garde les noms du premier tour (les « presque », puis les premiers trouvés).
       if (!more.length) notes.push("second tour de noms sans réponse lisible : je garde les meilleurs noms du premier tour");
@@ -1316,7 +1322,13 @@ export async function runSinaBrandJob(ctx: JobContext) {
     if (!libres.length) throw new UserFacingError(L("Aucun des noms gardés n'est libre : dis-moi ce que tu veux de différent et je recommence.", "None of the kept names is free."));
     const avecPourquoi = libres.map((name) => { const k = judged.find((x) => normText(x.name) === normText(name)); const n = allowed.find((x) => normText(x.name) === normText(name)); return { name, why: k?.why ?? doubts.get(normText(name)) ?? "", detail: n?.detail ?? "", doute: doubts.get(normText(name)) ?? null, verification: aRevoir.has(normText(name)) ? ("non_verifie" as const) : etat.verification }; });
     const verifies = etat.verification === "verifie";
-    updateJourney(a.conversationId, (x) => { x.nomsVerifies = libres; x.nomsDeLaMarque = { list: avecPourquoi, verifies, verification: etat.verification, ...(etat.pourquoi ? { pourquoiNonVerifie: etat.pourquoi } : {}), atelier: ctx.job.id, count: a.count, at: Date.now() }; });
+    updateJourney(a.conversationId, (x) => {
+      // Les noms des listes d'avant restent à sa portée (« finalement, le premier me plaisait ») ; un nom choisi entre-temps aussi.
+      const d = x.nomsDeLaMarque, avant = d ? [...new Set([...(d.avant ?? []), ...d.list.map((n) => n.name)])].filter((n) => !libres.includes(n)) : [];
+      x.nomsVerifies = [...libres, ...avant];
+      x.nomsMontres = [...new Set([...(x.nomsMontres ?? []), ...avant, ...libres])].slice(-80);
+      x.nomsDeLaMarque = { list: avecPourquoi, verifies, verification: etat.verification, ...(etat.pourquoi ? { pourquoiNonVerifie: etat.pourquoi } : {}), atelier: ctx.job.id, count: a.count, at: Date.now(), ...(avant.length ? { avant } : {}), ...(d?.choisi ? { choisi: d.choisi } : {}) };
+    });
     // La phrase à dire au client vient en tête du résultat (SINA le relit, raccourci) : jamais « vérifié » sans comparaison.
     const aDire = etat.pourquoi ? phraseDesNomsNonVerifies(etat.pourquoi) : null;
     return { ...(aDire ? { aDireAuClient: aDire } : {}), verification: etat.verification, verifies, noms: avecPourquoi, notes };

@@ -167,9 +167,9 @@ describe("SINA — le nouveau cerveau", async () => {
     const res = (f.appels[1].messages.at(-1)!.content as any[]);
     expect(res[0].is_error).toBe(true);
     expect(res[0].content).toMatch(/Arguments invalides/);
-    // Une écriture ratée retient les suivantes du même tour : elle décide de les relancer.
-    expect(res[1].content).toMatch(/un geste d'avant, dans ce même tour, n'a pas abouti/);
-    expect(threadView(user, cid).messages.filter((m: any) => m.role === "tool" && !m.content.internal)).toHaveLength(0);
+    // Une note ratée n'empêche pas la suivante : elles ne dépendent pas l'une de l'autre.
+    expect(res[1].content).toMatch(/^Fait : Noté dans sa fiche : livraison/);
+    expect(threadView(user, cid).messages.filter((m: any) => m.role === "tool" && !m.content.internal && !m.content.ok)).toHaveLength(0);
   });
 
   it("« En discuter seulement » : elle répond, et aucun geste qui écrit ou qui crée ne passe", async () => {

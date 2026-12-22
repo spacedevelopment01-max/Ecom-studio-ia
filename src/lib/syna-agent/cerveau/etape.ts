@@ -14,10 +14,11 @@ import { shownAngles } from "../angle-roles";
 import { domainLine } from "../brand-domains";
 import type { FaitAAborder } from "../faits-a-montrer";
 import {
-  currentStep, extraTopics, missingFields, phaseStatus, phraseDesNomsMontres, phraseDuVerdict, planchesIncompletes, planchesMontrees,
+  AVANT_LA_MARQUE, currentStep, extraTopics, missingFields, phaseStatus, phraseDesNomsMontres, phraseDuVerdict, planchesIncompletes, planchesMontrees,
   resteDuSite, stepReady, verdictDuRelecteur, visiblePhases, type Journey, type Keepable, type StartField,
 } from "../journey";
 import { lignesDe } from "../phrase-sous-le-nom";
+import { groupesCrees } from "../posts-plan";
 import { sansIdentifiantsDeCase } from "../planche-en-vrai-libelles";
 
 export type FaitsDeLaFiche = { connus: string; restent: FaitAAborder[] };
@@ -51,17 +52,42 @@ const SUJETS: Record<StartField, (services: boolean) => string> = {
 };
 const GARDE: Record<Keepable, string> = { nom: "son nom", slogan: "son slogan", logo: "son logo", couleurs: "ses couleurs", polices: "ses polices", textes: "ses textes", photos: "ses photos", produits: "ses produits", prestations: "ses prestations", coordonnees: "ses coordonnées" };
 
+const nomme = (f: StartField, services: boolean) => `[${f}] ${SUJETS[f](services)}`;
+/** Ce qui rend sa marque plus juste si on le sait avant : son allure et ses refus, ce qui le distingue, ses goûts, ses prix. */
+const UTILE_A_LA_MARQUE: StartField[] = ["image", "difference", "taste", "price"];
+
+/** Les faits que ses étiquettes, ses images et son site pourront écrire : ce qu'il a répondu, et ce qui reste à lui demander. */
+function faitsAMontrer(faits: FaitsDeLaFiche | undefined): string[] {
+  const restent = faits?.restent ?? [];
+  return [
+    faits?.connus ? `Faits à montrer, déjà répondus : ${faits.connus}.` : "",
+    restent.length ? `Faits à montrer pas encore demandés (ce que ses étiquettes, ses images et son site pourront écrire ; sans réponse, ils ne s'écrivent nulle part) : ${restent.map((x) => `[${x.sujet}] ${x.question}${x.produits?.length ? ` (pour ${x.produits.map((p) => `« ${p} »`).join(", ")})` : ""}`).join(" ; ")}.` : "",
+  ];
+}
+
 function connaissance(j: Journey, o: { faits?: FaitsDeLaFiche; notes?: Notes }): string[] {
   const services = j.start.business?.value === "services", manque = missingFields(j), restent = o.faits?.restent ?? [];
-  const utiles = j.start.offer?.status === "answered" ? extraTopics(j, o.notes ?? []) : [];
+  const indispensables = manque.filter((f) => AVANT_LA_MARQUE.includes(f)), utiles = manque.filter((f) => UTILE_A_LA_MARQUE.includes(f)), attendra = manque.filter((f) => !indispensables.includes(f) && !utiles.includes(f));
+  const metier = j.start.offer?.status === "answered" ? extraTopics(j, o.notes ?? []) : [];
   return [
     j.keep.length ? `Il garde tel quel : ${j.keep.map((k) => GARDE[k]).join(", ")}.` : "",
     ...j.imported.map((s) => `Son site, déjà lu (${s.url}) : ${suite([s.name && `nom « ${s.name} »`, s.tagline && `slogan « ${s.tagline} »`, s.logoSrc ? "un logo" : "pas de logo trouvé", s.colors?.length && `couleurs ${s.colors.join(" ")}`, s.fonts?.length && `polices ${s.fonts.join(", ")}`, s.warnings?.length && `pas pu lire : ${s.warnings.slice(0, 3).join(" / ")}`])}.`),
-    manque.length ? `Sujets de sa fiche pas encore abordés : ${manque.map((f) => `[${f}] ${SUJETS[f](services)}`).join(" ; ")}.` : "Tous les sujets de sa fiche ont été abordés.",
-    o.faits?.connus ? `Faits à montrer, déjà répondus : ${o.faits.connus}.` : "",
-    restent.length ? `Faits à montrer (ce que ses étiquettes, ses images et son site pourront écrire) pas encore demandés : ${restent.map((x) => `[${x.sujet}] ${x.question}${x.produits?.length ? ` (pour ${x.produits.map((p) => `« ${p} »`).join(", ")})` : ""}`).join(" ; ")}.` : "",
-    utiles.length ? `Utile aussi, si la conversation s'y prête : ${utiles.join(" ; ")}.` : "",
-    manque.length || restent.length ? "Le Studio n'ouvre la suite (start.confirm) qu'une fois tout cela abordé ; « plus tard » et « je ne sais pas » comptent." : "Son résumé n'a pas encore été confirmé.",
+    indispensables.length ? `À savoir avant de créer sa marque : ${indispensables.map((f) => nomme(f, services)).join(" ; ")}.` : "Tu sais ce qu'il faut pour créer sa marque. Il n'a pas encore confirmé ton résumé.",
+    utiles.length ? `Ce qui la rendrait plus juste, pas encore abordé : ${utiles.map((f) => nomme(f, services)).join(" ; ")}.` : "",
+    metier.length ? `Utile aussi, si la conversation s'y prête : ${metier.join(" ; ")}.` : "",
+    ...faitsAMontrer(o.faits && restent.length ? { connus: o.faits.connus, restent: [] } : o.faits),
+    attendra.length || restent.length ? `Peut attendre que ses noms et ses logos se préparent, ou l'étape de l'activité : ${[...attendra.map((f) => nomme(f, services)), restent.length ? "les faits à montrer sur ses étiquettes et ses images" : ""].filter(Boolean).join(" ; ")}.` : "",
+  ];
+}
+
+/** Après la validation de sa fiche : ce qui n'a pas encore été abordé et qui servira, au bon moment. */
+function resteADemander(j: Journey, etape: number, faits?: FaitsDeLaFiche): string[] {
+  const services = j.start.business?.value === "services", manque = missingFields(j);
+  const reportes = (Object.keys(SUJETS) as StartField[]).filter((f) => j.start[f]?.status === "later");
+  return [
+    manque.length ? `Pas encore abordé avec lui${etape <= 4 ? " (rien ne presse : pendant une création, ou à l'étape de l'activité)" : ""} : ${manque.map((f) => nomme(f, services)).join(" ; ")}.` : "",
+    reportes.length ? `Il a dit « plus tard » pour : ${reportes.map((f) => nomme(f, services)).join(" ; ")}.` : "",
+    ...(etape <= 6 ? faitsAMontrer(faits) : []),
   ];
 }
 
@@ -73,7 +99,7 @@ const NOM_DE_L_IMAGE: Record<string, string> = { logo: "le logo", hero: "la gran
 function logo(j: Journey): string[] {
   const noms = j.nomsDeLaMarque, g = j.graphistes, out: string[] = [];
   if (noms?.list.length) {
-    out.push(`Les noms que tu lui as montrés : ${noms.list.map((x) => `« ${x.name} »${suite([x.why && court(x.why, 220), x.doute && x.doute !== x.why && `ton doute : ${court(x.doute, 160)}`]) ? ` (${suite([x.why && court(x.why, 220), x.doute && x.doute !== x.why && `ton doute : ${court(x.doute, 160)}`])})` : ""}`).join(" ; ")}. ${noms.choisi ? `Il a choisi « ${noms.choisi} ».` : "Il n'a pas encore choisi."}`);
+    out.push(`Les noms que tu lui as montrés : ${noms.list.map((x) => `« ${x.name} »${suite([x.why && court(x.why, 220), x.doute && x.doute !== x.why && `ton doute : ${court(x.doute, 160)}`]) ? ` (${suite([x.why && court(x.why, 220), x.doute && x.doute !== x.why && `ton doute : ${court(x.doute, 160)}`])})` : ""}`).join(" ; ")}. ${noms.choisi ? `Il a choisi « ${noms.choisi} ».` : "Il n'a pas encore choisi."}${noms.avant?.length ? ` Avant ceux-là, il avait vu : ${noms.avant.map((x) => `« ${x} »`).join(", ")} ; il peut encore en prendre un.` : ""}`);
     const nonVerifies = phraseDesNomsMontres(noms);
     if (nonVerifies && !g) out.push(`Rien n'a pu être comparé sur Internet : ces noms ne sont ni vérifiés ni libres. À lui dire : « ${nonVerifies} »`);
   }
@@ -92,6 +118,8 @@ function logo(j: Journey): string[] {
   else if (!g.planche) out.push("Il n'a pas encore choisi.");
   const choisis = (g.logos ?? []).filter((l) => !l.ameliore || g.choix?.includes(l.numero));
   if (choisis.length) out.push(`Logos finis : ${choisis.map((l) => `${l.numero}${l.ok ? "" : ` : pas réussi${l.raison ? ` (${court(l.raison, 240)})` : ""}`}`).join(" ; ")}.`);
+  // Rien ne part tout seul sans l'accord de l'étape : elle sait alors quel geste fait ses planches, avec ces logos-là.
+  if ((g.choix?.length ?? 0) >= 2 && !g.planche && !j.identities?.list.length && !j.accordGraphistes) out.push("Ses planches de marque ne sont pas encore faites : identity.propose les fait avec ce nom et ces logos-là.");
   return out;
 }
 
@@ -156,15 +184,16 @@ function angles(j: Journey): string[] {
 }
 
 const COORDONNEE = new Map<string, string>(COMPANY_FIELDS.map((c) => [c.key, c.label]));
-function activite(j: Journey): string[] {
-  const a = j.activity;
+function activite(j: Journey, reporte: string[] = []): string[] {
+  const a = j.activity, plusTard = new Set(reporte);
   if (!a) return ["Sa carte « Ton activité » n'a pas encore été préparée (activity.plan)."];
   const euros = (x: number) => `${x.toFixed(2).replace(".", ",").replace(/,00$/, "")} €`;
-  const nom = (m: { key: string }) => `${COORDONNEE.get(m.key) ?? m.key} [${m.key}]`, il = a.missing.filter((m) => m.required), en = a.missing.filter((m) => !m.required);
+  const nom = (m: { key: string }) => `${COORDONNEE.get(m.key) ?? m.key} [${m.key}]`, il = a.missing.filter((m) => m.required && !plusTard.has(m.key)), en = a.missing.filter((m) => !m.required), attendues = a.missing.filter((m) => m.required && plusTard.has(m.key));
   return [
     a.services ? (a.services.length ? `${n(a.services.length, "prestation enregistrée", "prestations enregistrées")} : ${a.services.map((x) => `${x.name}${x.price ? ` ${x.price}` : " sans prix"}${x.duration ? `, ${x.duration}` : ""}`).join(" ; ")}.` : "Aucune prestation enregistrée.")
       : a.products.length ? `${n(a.products.length, "produit enregistré", "produits enregistrés")} : ${a.products.map((x) => `${x.title} ${x.price == null ? "sans prix" : euros(x.price)}`).join(" ; ")}.` : "Aucun produit enregistré.",
-    il.length ? `Il manque encore, et son site ne peut pas s'en passer : ${il.map(nom).join(", ")}.` : "Aucune coordonnée obligatoire ne manque.",
+    il.length ? `Il manque encore, et son site ne peut pas s'en passer : ${il.map(nom).join(", ")}.` : attendues.length ? "" : "Aucune coordonnée obligatoire ne manque.",
+    attendues.length ? `Il a dit « plus tard » pour : ${attendues.map(nom).join(", ")}. À lui redemander seulement au moment de créer son site, qui ne peut pas s'en passer.` : "",
     en.length ? `Facultatif, pas encore demandé : ${en.map(nom).join(", ")}.` : "",
     a.none.length ? `Il n'en veut pas sur son site : ${a.none.map((k) => COORDONNEE.get(k) ?? k).join(", ")}.` : "",
     a.angle ? `Son angle : ${a.angle.title}.` : "",
@@ -196,7 +225,12 @@ function apres(j: Journey, etape: number): string[] {
   if (etape === 7) return [j.customChosenAt ? "Son site est validé. Il n'est pas encore installé dans sa boutique, sauf s'il te l'a dit : seul lui peut l'y mettre." : "Son site n'est pas encore validé."];
   if (etape === 9) {
     if (j.profiles?.list.length) out.push(`Ses profils préparés : ${j.profiles.list.map((x) => (x as { network?: string }).network ?? "").filter(Boolean).join(", ")}.`);
-    out.push(!p ? "Aucun plan de publications encore." : p.created ? `Images demandées pour ${n(p.created.postIds.length, "publication")} sur ${p.created.networks.join(", ")}${p.created.waitingGroups?.length ? ` ; il manque la photo du produit pour ${p.created.waitingGroups.map((x) => `la ${x}`).join(", ")}` : ""}. Il ne les a pas encore validées.` : `Un plan de ${n(p.groups.length, "publication")} est écrit (plus bas, en entier) ; aucune image n'est créée.`);
+    const faits = groupesCrees(p), reste = p ? p.groups.map((_g, k) => k + 1).filter((x) => !faits.includes(x)) : [];
+    out.push(!p ? "Aucun plan de publications encore." : [
+      `Un plan de ${n(p.groups.length, "publication")} est écrit${reste.length ? " (plus bas, en entier)" : ""}.`,
+      faits.length ? `Image${faits.length > 1 ? "s" : ""} demandée${faits.length > 1 ? "s" : ""} pour ${faits.length > 1 ? "les publications" : "la publication"} ${faits.join(", ")}, sur ${p.created!.networks.join(", ")} ; il ne les a pas encore validées.` : "Aucune image n'est créée.",
+      faits.length && reste.length ? `Reste à créer : ${reste.join(", ")}.` : "",
+    ].filter(Boolean).join(" "));
   }
   if (etape === 10) out.push(j.films?.ad?.length ? `${n(j.films.ad.length, "montage vidéo demandé", "montages vidéo demandés")} pour ses publicités ; il ne les a pas encore approuvés.` : j.ads ? `${n(j.ads.count, "publicité demandée", "publicités demandées")} pour ${j.ads.platforms.join(", ")} ; il ne les a pas encore validées.` : "Aucune publicité demandée.");
   if (etape === 11) out.push("Son calendrier de publication n'est pas encore validé.");
@@ -207,19 +241,22 @@ function apres(j: Journey, etape: number): string[] {
 
 // ---------------------------------------------------------------- l'ensemble
 
-export type Reperes = { identites?: number; faits?: FaitsDeLaFiche; notes?: Notes; /** Il a dit non pour l'instant à finir ses planches incomplètes. */ refusDeFinir?: boolean };
+export type Reperes = { identites?: number; faits?: FaitsDeLaFiche; notes?: Notes; /** Il a dit non pour l'instant à finir ses planches incomplètes. */ refusDeFinir?: boolean; /** Les coordonnées obligatoires qu'il a remises à plus tard (`reportees`). */ reporte?: string[] };
 
 /** Le chemin, avec les mots du client, puis les faits de l'étape en cours, et ce qui est ouvert ailleurs. */
 export function ouEnEtesVous(j: Journey, o: Reperes = {}): string {
   if (j.outside) return "Ce projet existait avant cette conversation : il n'a pas de parcours à suivre.";
-  const chemin = `${visiblePhases(j).map((p) => `${p.n}. ${p.fr} : ${ETAT_DE_L_ETAPE[phaseStatus(j, p)] ?? "à faire"}`).join(" ; ")}.`;
+  // Un plan de publications écrit, sans aucune image encore : il n'a rien à valider, l'étape est en cours.
+  const enCours = !!j.posts && !groupesCrees(j.posts).length && !j.outside;
+  const statut = (p: Parameters<typeof phaseStatus>[1]) => { const x = phaseStatus(j, p); return x === "review" && enCours && (p.steps as readonly number[]).includes(9) ? "doing" : x; };
+  const chemin = `${visiblePhases(j).map((p) => `${p.n}. ${p.fr} : ${ETAT_DE_L_ETAPE[statut(p)] ?? "à faire"}`).join(" ; ")}.`;
   if (j.delivery) return `${chemin} Son site est validé et rangé dans ses fichiers ; rien n'a été mis en ligne.`;
   const cur = currentStep(j);
-  const faits = cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j) : cur === 6 || cur === 8 ? site(j) : apres(j, cur);
+  const faits = cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j, o.reporte) : cur === 6 || cur === 8 ? site(j) : apres(j, cur);
   // Commencé hors de l'ordre conseillé (ses publications avant son site) : ce qui attend sa réponse se dit aussi.
   const ailleurs = cur < 9 && j.posts ? apres(j, 9) : [];
   return [
-    chemin, ...faits, ...ailleurs,
+    chemin, ...faits, ...ailleurs, ...(cur > 0 && cur <= 6 ? resteADemander(j, cur, o.faits) : []),
     cur >= 9 && !stepReady(cur) ? "Cette étape n'est pas encore ouverte dans le Studio : tu peux le conseiller et préparer ses idées avec lui, rien ne peut s'y créer pour l'instant." : "",
   ].filter(Boolean).join("\n");
 }

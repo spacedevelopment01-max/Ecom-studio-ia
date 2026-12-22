@@ -61,7 +61,7 @@ export function enNatif(texte: string): string {
 
 /** Toujours sous la main. Peu nombreux : au-delà de quelques dizaines, le choix du bon outil se dégrade. */
 export const TOUS_LES_JOURS = [
-  "cahier.ouvrir", "outils.chercher", "start.note", "start.answer", "client.wording", "memory.search",
+  "cahier.ouvrir", "outils.chercher", "rappel.noter", "start.note", "start.answer", "client.wording", "memory.search",
   "web.chercher", "web.lire", "images.regarder", "images.demander", "files.list", "attachment.read", "prix.demander", "etape.rouvrir", "jobs.status",
 ] as const;
 
@@ -85,18 +85,18 @@ export function outilsDOffice(moment: NomDeCahier | null, scope: ToolScope): str
 
 /** Le mot que SINA adresse au client au-dessus d'une carte d'accord : un argument de plus, retiré avant l'exécution. */
 export const MOT_AU_CLIENT = "mot_au_client";
-const MOT = { type: "string", description: "Ce que tu lui dis juste au-dessus de la carte : ce que tu vas faire et pourquoi c'est la bonne idée, en une à trois phrases. Jamais un prix : la carte le donne." };
+const MOT = { type: "string", description: "Ce qu'il lit juste au-dessus de la carte. D'abord ta réponse, s'il t'a demandé autre chose dans le même message ; puis ce que tu vas faire et pourquoi c'est la bonne idée, en quelques phrases adressées à lui. Jamais un prix : la carte le donne." };
 
 type Schema = Record<string, unknown> & { properties?: Record<string, unknown>; required?: string[] };
 
-/** Ce qui n'apprend rien au modèle est retiré du schéma : bornes d'un entier quelconque, clés « texte », motif d'une date déjà dite. */
+/** Ce qui n'apprend rien au modèle est retiré du schéma : bornes d'un entier quelconque, clés « texte », motif d'une date déjà dite, « rien d'autre » (le Studio le vérifie lui-même à chaque appel). */
 function alleger(x: unknown): unknown {
   if (Array.isArray(x)) return x.map(alleger);
   if (!x || typeof x !== "object") return x;
   const o = x as Record<string, unknown>;
   return Object.fromEntries(Object.entries(o).filter(([k, v]) => !(
     ((k === "maximum" || k === "minimum") && typeof v === "number" && Math.abs(v) >= Number.MAX_SAFE_INTEGER) ||
-    (k === "exclusiveMinimum" && v === 0) || (k === "minLength" && v === 1) ||
+    (k === "exclusiveMinimum" && v === 0) || (k === "minLength" && v === 1) || (k === "additionalProperties" && v === false) ||
     (k === "propertyNames" && JSON.stringify(v) === '{"type":"string"}') || (k === "pattern" && typeof o.format === "string")
   )).map(([k, v]) => [k, alleger(v)]));
 }
@@ -138,8 +138,8 @@ export const noticeDe = (t: AgentTool): string => NOTICES[t.name] ?? t.descripti
 export function outilNatif(t: AgentTool, differe: boolean): OutilNatif {
   const s = schemaDe(t);
   const accord = demandeUnAccord(t);
-  const input_schema = (accord ? { ...s, properties: { ...(s.properties ?? {}), [MOT_AU_CLIENT]: MOT }, required: [...(s.required ?? []), MOT_AU_CLIENT] } : s) as OutilNatif["input_schema"];
-  const note = t.estimate ? "\nPayant : le Studio affiche une carte avec le prix, rien ne part sans son clic." : t.sensitive ? "\nUne carte lui demande son accord avant que ce soit fait." : "";
+  const input_schema = (accord ? { ...s, properties: { ...(s.properties ?? {}), [MOT_AU_CLIENT]: MOT }, required: [...(s.required ?? []), ...(t.gratuitDOrdinaire ? [] : [MOT_AU_CLIENT])] } : s) as OutilNatif["input_schema"];
+  const note = t.gratuitDOrdinaire ? "\nGratuit d'ordinaire ; s'il y a un prix, le Studio affiche une carte et rien ne part sans son clic." : t.estimate ? "\nPayant : le Studio affiche une carte avec le prix, rien ne part sans son clic." : t.sensitive === true ? "\nUne carte lui demande son accord avant que ce soit fait." : "";
   return { name: nomNatif(t.name), description: `${enNatif(noticeDe(t))}${enNatif(formes(t))}${note}`, input_schema, ...(differe ? { defer_loading: true } : {}) };
 }
 

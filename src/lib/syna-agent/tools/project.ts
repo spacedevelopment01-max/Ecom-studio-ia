@@ -2,7 +2,7 @@
 import { z } from "zod";
 import fs from "node:fs";
 import { HttpError } from "../../auth";
-import { id, now, one, run } from "../../db";
+import { all, id, now, one, run } from "../../db";
 import { saveProfilePoint } from "../revisions";
 import { DEFAULT_SETTINGS, loadProject, remember, saveProduct, saveServices } from "../../projects";
 import { createProjectWithSubscription, NoFreeSubscription, pendingSubscriptions } from "../../project-billing";
@@ -11,7 +11,7 @@ import { initialize, updateOfferFacts } from "../../preparation/engine";
 import { stateOf } from "../../preparation/store";
 import { emptyInput } from "../../preparation/empty-input";
 import { emptyServiceProfile, SECTOR_IDS, type ProductProfile } from "../../project-types";
-import { getJob, publicJob } from "../../jobs";
+import { cancelJob, getJob, publicJob } from "../../jobs";
 
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
@@ -141,12 +141,40 @@ const attachmentReadTool: AgentTool<{ attachmentId: string; from?: number; lengt
   },
 };
 
-const jobTool: AgentTool<{ jobId: string }> = {
+const jobTool: AgentTool<{ jobId?: string }> = {
   name: "jobs.status", module: "tâches", kind: "read", needsProject: true,
-  description: "Relit l'état et le résultat d'une tâche de fond du projet.",
-  args: z.object({ jobId: z.string().max(40) }).strict(),
-  run: (ctx, a) => { const j = getJob(a.jobId); if (!j || j.project_id !== ctx.projectId) return { ok: false, summary: L("Tâche introuvable.", "Job not found.") }; return { ok: true, summary: `${j.type} : ${j.status}`, data: publicJob(j) }; },
+  description: "Relit l'état et le résultat d'une tâche de fond du projet ; sans jobId, les créations en cours et les dernières finies.",
+  args: z.object({ jobId: z.string().max(40).optional() }).strict(),
+  run: (ctx, a) => {
+    if (!a.jobId) {
+      const jobs = all<{ id: string; label: string | null; type: string; status: string; message: string | null }>("SELECT id,label,type,status,message FROM jobs WHERE project_id=? AND type<>'syna.agent' AND parent_id IS NULL ORDER BY CASE WHEN status IN ('running','queued','blocked','paused') THEN 0 ELSE 1 END, created_at DESC LIMIT 8", ctx.projectId!);
+      return { ok: true, summary: jobs.length ? L(`${jobs.length} création${jobs.length > 1 ? "s" : ""} relue${jobs.length > 1 ? "s" : ""}.`, `${jobs.length} job(s).`) : L("Aucune création lancée dans ce projet.", "No job in this project."), data: jobs.map((j) => ({ id: j.id, creation: j.label || j.type, etat: ETAT_DE_TACHE[j.status] ?? j.status, ...(j.message ? { message: j.message.slice(0, 240) } : {}) })) };
+    }
+    const j = getJob(a.jobId);
+    if (!j || j.project_id !== ctx.projectId) return { ok: false, summary: L("Tâche introuvable.", "Job not found.") };
+    return { ok: true, summary: `${j.type} : ${j.status}`, data: publicJob(j) };
+  },
+};
+const ETAT_DE_TACHE: Record<string, string> = { queued: "en attente", running: "en cours", blocked: "en attente d'une autre", paused: "en pause, attend son accord", done: "finie", failed: "arrêtée en route", cancelled: "annulée" };
+
+/**
+ * ARRÊTER UNE CRÉATION LANCÉE (22 décembre 2026, conversation jouée : une création partie de travers, et SINA « ne peut pas
+ * l'arrêter en route »). Le client l'avait déjà dans son écran ; SINA le fait pour lui quand il le demande, ou quand elle
+ * voit elle-même que ce qui tourne n'est pas ce qu'il voulait.
+ */
+const stopTool: AgentTool<{ jobId?: string }> = {
+  name: "jobs.stop", module: "tâches", kind: "write", needsProject: true, natif: true,
+  description: "Arrête une création en cours, à sa demande ou parce qu'elle ne fait pas ce qu'il voulait. Sans jobId : la seule en cours. Ce qui est déjà fait est gardé, ce qui est déjà dépensé l'est ; rien de plus ne part.",
+  args: z.object({ jobId: z.string().max(40).optional() }).strict(),
+  run: (ctx, a) => {
+    const enCours = all<{ id: string; label: string | null; type: string }>("SELECT id,label,type FROM jobs WHERE project_id=? AND type<>'syna.agent' AND parent_id IS NULL AND status IN ('queued','running','blocked','paused') ORDER BY created_at DESC", ctx.projectId!);
+    const cible = a.jobId ? enCours.find((j) => j.id === a.jobId) : enCours.length === 1 ? enCours[0] : undefined;
+    if (!cible) return { ok: false, internal: true, summary: enCours.length ? `Plusieurs créations sont en cours, dis laquelle (jobId) : ${enCours.map((j) => `${j.id} = ${j.label || j.type}`).join(" ; ")}.` : "Aucune création en cours dans ce projet." };
+    cancelJob(cible.id);
+    const apres = getJob(cible.id)?.status;
+    return { ok: apres === "cancelled", summary: apres === "cancelled" ? L(`Arrêté : ${cible.label || "la création en cours"}. Ce qui était déjà fait est gardé.`, `Stopped: ${cible.label || "the running creation"}.`) : L("Elle vient de se terminer : rien à arrêter.", "It has just finished."), changes: apres === "cancelled" ? [{ module: "tâches", object: cible.label || cible.type, summary: L("arrêtée", "stopped"), verified: true }] : [] };
+  },
 };
 
-export const projectTools: AgentTool[] = [createTool, profileTool, servicesTool, attachmentReadTool, jobTool];
+export const projectTools: AgentTool[] = [createTool, profileTool, servicesTool, attachmentReadTool, jobTool, stopTool];
 export const _unused = { HttpError };

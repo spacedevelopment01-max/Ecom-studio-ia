@@ -13,7 +13,7 @@
  * des vraies personnes, des marques d'autrui ni des mineurs : le juge de l'image finale le vérifie ensuite. Module pur
  * pour la lecture ; l'appel passe par une fonction donnée par l'appelant (jamais d'appel dans les essais).
  */
-import { mentionsPerson } from "../people-policy";
+import { mentionsPerson, PERSON_RE } from "../people-policy";
 
 export const MODERATION_URL = "https://api.openai.com/v1/moderations";
 export const MODERATION_MODEL = "omni-moderation-latest";
@@ -118,8 +118,16 @@ export function accordValide(a: Partial<AccordPersonne> | null | undefined): a i
 /** Mots français qui désignent une personne ou une partie du corps (la liste du Studio, `PERSON_RE`, est en anglais). */
 export const PERSONNE_FR_RE = /\b(personnes?|gens|femmes?|hommes?|enfants?|bebes?|filles?|garcons?|ados?|adolescente?s?|mains?|doigts?|visages?|levres|cheveux|silhouettes?|portraits?|clients?|clientes?|mannequins?|modeles? vivants?|couples?|familles?|maman|papa|mere|pere|soeur|frere|amie?s?|copines?|copains?|dames?|messieurs?|monsieur|madame|artisane?s?|coiffeuses?|coiffeurs?|vendeuses?|vendeurs?|equipe|quelqu'un|moi-meme|selfie)\b/i;
 const plier = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-/** Le texte parle-t-il d'une personne, en français ou en anglais ? */
-export const parleDUnePersonne = (texte: string) => !!texte && (mentionsPerson(texte) || PERSONNE_FR_RE.test(plier(texte)));
+const MOT_DE_PERSONNE = `(?:${PERSONNE_FR_RE.source.replace(/^\\b|\\b$/g, "")}|${PERSON_RE.source.replace(/^\s*\\b|\\b\s*$/g, "")})`;
+const PETITS_MOTS = "(?:(?:de|des|du|la|le|les|une?|aucune?|any|the|a|an|visible|visibles|autres?)\\s+|d'|l')*";
+/**
+ * « Aucune personne », « sans main ni visage », « personne n'apparaît » : il demande justement qu'il n'y ait personne. Avant
+ * le 22 décembre 2026, ces mots faisaient refuser sa demande comme s'il en voulait une.
+ */
+const EXCLUSION = new RegExp(`\\b(?:sans|aucune?|zero|jamais|pas|ni|no|without)\\s+${PETITS_MOTS}${MOT_DE_PERSONNE}\\b(?:(?:\\s*,\\s*|\\s+(?:ni|et|ou|or|nor|and)\\s+)${PETITS_MOTS}${MOT_DE_PERSONNE}\\b)*`, "g");
+const sansLesExclusions = (t: string) => t.replace(/\bpersonne\s+n(?:e\b|')/g, " ").replace(/\b(?:il )?n'y a(?:ura|it)?\s+personne\b/g, " ").replace(EXCLUSION, " ");
+/** Le texte parle-t-il d'une personne à montrer, en français ou en anglais ? Une exclusion n'en est pas une. */
+export const parleDUnePersonne = (texte: string) => { const t = sansLesExclusions(plier(texte ?? "").replace(/’/g, "'")); return mentionsPerson(t) || PERSONNE_FR_RE.test(t); };
 
 export function controlePersonnes(texte: string, photoAvecAccord: boolean, lang: "fr" | "en"): string | null {
   if (!parleDUnePersonne(texte) || photoAvecAccord) return null;

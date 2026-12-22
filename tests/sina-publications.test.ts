@@ -259,7 +259,7 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     const devis = estimateProduction(loadProject(p.id), created.postIds, { estimate: () => 100, probable: () => 60, aiActive: true }, { allowPaid: true, aiImages: 60 });
     expect([devis.paid, devis.free, devis.estimateMicro]).toEqual([3, 3, 180]);
     // Après la création, aucun des groupes ne peut être facturé une nouvelle fois.
-    expect(await fr(() => create.estimate!(ctx, args))).toMatchObject({ maxMicro: 0, probableMicro: 0 });
+    await expect(fr(async () => create.estimate!(ctx, args))).rejects.toThrow(/déjà leur image demandée/);
     const autre = { id: "x", network: "instagram", format: "image", title: "t", caption: "c", pillar: null, objective: null, headline: "Titre", scheduled_at: null, group_id: "g" } as any;
     expect(cleDePartage(autre)).toBe(cleDePartage({ ...autre, network: "facebook", caption: "autre texte" }));
     expect(cleDePartage({ ...autre, headline: "Autre titre" })).not.toBe(cleDePartage(autre));

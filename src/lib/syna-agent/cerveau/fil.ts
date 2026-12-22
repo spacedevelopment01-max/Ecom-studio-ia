@@ -113,6 +113,7 @@ const CHANGEMENTS_MAX = 12;
 export function texteDuResultat(c: Record<string, any>): string {
   const changes = Array.isArray(c.changes) ? c.changes as { module: string; object: string; summary: string; verified?: boolean }[] : [];
   return [
+    c.carte ? `Il a cliqué « ${c.carte.accord ? "Confirmer" : "Refuser"} » sur la carte qui disait : « ${sansBalises(String(c.carte.disait)).replace(/\s*\n\s*/g, " ")} »${c.carte.accord ? "" : ". Il n'a pas dit pourquoi : ne devine pas, propose autre chose ou demande-lui en une phrase"}.` : "",
     `${c.ok ? "Fait" : "Pas fait"} : ${enNatif(String(c.summary ?? ""))}`,
     c.hint ? `À savoir : ${enNatif(String(c.hint))}` : "",
     changes.length ? `Relu dans le projet : ${changes.slice(0, CHANGEMENTS_MAX).map((x) => `${x.object} : ${x.summary}${x.verified ? "" : " (non vérifié)"}`).join(" ; ")}${changes.length > CHANGEMENTS_MAX ? ` ; et ${changes.length - CHANGEMENTS_MAX} autre(s)` : ""}` : "",

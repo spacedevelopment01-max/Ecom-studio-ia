@@ -123,7 +123,7 @@ export function activityPlan(projectId: string, j: Journey): ActivityPlan {
   const later = new Set<string>(((p.settings as any).companyLater ?? []) as string[]);
   const none = (((p.settings as any).companyNone ?? []) as CompanyField[]).filter((k) => !company[k]);
   const services = p.business === "services";
-  const missing = COMPANY_FIELDS.filter((f) => !company[f.key] && !later.has(f.key) && !none.includes(f.key) && !(services && NOT_FOR_SERVICES.includes(f.key))).map(({ key, question, required }) => ({ key, question, required }));
+  const missing = COMPANY_FIELDS.filter((f) => !company[f.key] && (f.required || !later.has(f.key)) && !none.includes(f.key) && !(services && NOT_FOR_SERVICES.includes(f.key))).map(({ key, question, required }) => ({ key, question, required }));
   const ids = j.angleChoice?.ids ?? (j.angleChoice ? [j.angleChoice.id] : []);
   const a = j.angles?.list.find((x) => x.id === ids[0]);
   // Messages clés et objections : ceux écrits pour CET angle (jamais réinventés) ; à défaut, ceux d'une recherche d'avant.
@@ -166,11 +166,15 @@ export function companyNone(projectId: string, keys: CompanyField[]) {
   return allowed;
 }
 
-/** Le client préfère donner une coordonnée facultative plus tard (jamais une coordonnée obligatoire du site). */
-export function companyLater(projectId: string, keys: CompanyField[]) {
+/**
+ * Le client préfère donner une coordonnée plus tard. Facultative : elle ne se redemande plus. Obligatoire (`toutes`, nouveau
+ * cerveau, 22 décembre 2026) : « Je te donnerai tout ça plus tard » est noté aussi, et elle reste à donner avant son site
+ * (`activityPlan` la compte toujours comme manquante).
+ */
+export function companyLater(projectId: string, keys: CompanyField[], toutes = false) {
   const p = loadProject(projectId);
   const s = json<Record<string, unknown>>(p.row.settings_json, {});
-  const allowed = keys.filter((k) => !COMPANY_FIELDS.find((f) => f.key === k)?.required);
+  const allowed = toutes ? keys : keys.filter((k) => !COMPANY_FIELDS.find((f) => f.key === k)?.required);
   run("UPDATE projects SET settings_json=?, updated_at=? WHERE id=?", JSON.stringify({ ...s, companyLater: [...new Set([...((s.companyLater as string[]) ?? []), ...allowed])] }), Date.now(), projectId);
   return allowed;
 }

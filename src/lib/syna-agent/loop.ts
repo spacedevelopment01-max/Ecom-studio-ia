@@ -302,7 +302,7 @@ export function decidePending(user: User, cid: string, input: { pendingId: strin
   if (input.approve && !getTool(p.tool) && p.tool !== TRAVAIL_CONTINUER) throw new HttpError(409, L("Augmente le budget autorisé, puis demande à SINA de continuer.", "Raise the authorised budget, then ask SINA to continue."));
   addMessage(cid, "event", { kind: input.approve ? "approved" : "declined", pendingId: p.id, tool: p.tool }, r.id);
   if (!input.approve) {
-    addMessage(cid, "tool", { key: `pending:${p.id}`, tool: p.tool, ok: false, summary: L("Le client a refusé cette action. Rien n'a été modifié.", "The client declined this action. Nothing was changed."), ...(p.toolUseId ? { toolUseId: p.toolUseId } : {}) }, r.id);
+    addMessage(cid, "tool", { key: `pending:${p.id}`, tool: p.tool, ok: false, summary: L("Le client a refusé cette action. Rien n'a été modifié.", "The client declined this action. Nothing was changed."), ...(p.toolUseId ? { toolUseId: p.toolUseId, carte: { accord: false, disait: String(p.preview ?? "").slice(0, 600) } } : {}) }, r.id);
     updateRun(r.id, { pending_json: JSON.stringify({ ...p, declined: true }) });
     // Il refuse la carte d'une reprise qui finit ses planches : c'est un « non », la ligne prioritaire ne revient pas.
     const a = p.args as { keys?: string[]; images?: string[]; planche?: string } | null;
@@ -447,7 +447,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         catch { current = false; } // Cible supprimée, verrouillée ou sortie du périmètre depuis la carte.
       }
       const approvedMission=natif?null:missionOf(r);
-      const appel = pending.toolUseId ? { toolUseId: pending.toolUseId } : {};
+      const appel = pending.toolUseId ? { toolUseId: pending.toolUseId, carte: String(pending.preview ?? "") } : {};
       if(approvedMission&&(approvedMission.invalid||approvedMission.stale||!approvedMission.steps.some(s=>s.tool===pending.tool&&s.status==="ready")||!toolVisible(pending.tool,toolScope(r))))current=false;
       if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again."),...appel},r.id);
       const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, { ...tctx, approvedState: pending.stateHash, ...appel }, `pending:${pending.id}`, rApprouve));
@@ -552,7 +552,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
             const answer = parcours.start[field.replace(/^start\./, "") as keyof typeof parcours.start];
             return answer?.status === "answered" && answer.source === "client";
           },
-          payant: (tool: string) => !!getTool(tool)?.estimate, lance, motsCorriges, aPresenter: planchesAPresenter(r.conversation_id, r.id),
+          payant: (tool: string) => !!getTool(tool)?.estimate && !getTool(tool)?.gratuitDOrdinaire, lance, motsCorriges, aPresenter: planchesAPresenter(r.conversation_id, r.id),
           // Un fait à montrer déjà répondu ne se redemande jamais (27 novembre 2026).
           faitsRedemandes: (m: Parameters<typeof faitsRedemandes>[0]) => { try { return faitsRedemandes(m, journeyOf(ce.conversation_id), faitsDuFil(ce.conversation_id)); } catch { return []; } }, defautDesFaits: defautDesFaitsRedemandes };
         // Les planches manquantes sont ajoutées par le Studio juste après ce dernier contrôle.
@@ -851,7 +851,7 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
       recordChanges(r.conversation_id, r.id, t.name, result.changes);
       const hint = noteImpact(current.project_id!, r.conversation_id, t.name, result);
       const saved = hint ? {...result, hint} : result;
-      addMessage(r.conversation_id, "tool", {key,tool:t.name,args,...saved,...(ctx.toolUseId?{toolUseId:ctx.toolUseId}:{})},r.id);
+      addMessage(r.conversation_id, "tool", {key,tool:t.name,args,...saved,...(ctx.toolUseId?{toolUseId:ctx.toolUseId,...(ctx.carte?{carte:{accord:true,disait:ctx.carte.slice(0,600)}}:{})}:{})},r.id);
       updateRun(r.id,{pending_json:null});
       return saved;
     });
@@ -866,7 +866,7 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
       if(result instanceof Promise)throw new Error("Async tool in a local transaction");
       if(!result.ok||result.changes?.some(c=>!c.verified))
         throw new HttpError(409,result.summary||L("Résultat non vérifié.","Unverified result."));
-      const saved=recordResult(t,args,key,r,result,false,ctx.toolUseId);
+      const saved=recordResult(t,args,key,r,result,false,ctx.toolUseId,ctx.carte);
       if(key.startsWith("pending:"))updateRun(r.id,{pending_json:null});
       return saved;
     });
@@ -877,9 +877,9 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
     if (erreurTechniqueDeLIA(e)) { logError(`sina:outil:${t.name}`, e, { userId: r.user_id, projectId: r.project_id ?? undefined }); res = { ok: false, summary: pourLeClient(e) }; }
     else res = { ok: false, summary: L(PREFIXE_ECHEC_FR, PREFIXE_ECHEC_EN) + clip(msg, 600) };
   }
-  return recordResult(t,args,key,r,res,!!locked,ctx.toolUseId);
+  return recordResult(t,args,key,r,res,!!locked,ctx.toolUseId,ctx.carte);
 }
-function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResult,locked:boolean,toolUseId?:string) {
+function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResult,locked:boolean,toolUseId?:string,carte?:string) {
   // Après une validation réussie et confirmée par le parcours relu, le Studio pose le verrou lui-même.
   if (!locked) { try { apresValidation(r.conversation_id, t.name, res); } catch { /* registre illisible : rien n'est verrouillé */ } }
   if (res.changes?.length) recordChanges(r.conversation_id, r.id, t.name, res.changes);
@@ -893,7 +893,7 @@ function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResu
   if (res.ok && r.project_id && ECRITURES_DE_L_ACTIVITE.has(t.name)) { try { const carte = carteActiviteAJour(r.project_id, r.conversation_id); if (carte) res = { ...res, hint: [res.hint, carte].filter(Boolean).join(" ") }; } catch { /* la carte se refait avec activity.plan */ } }
   // Un travail payant lancé : noté avec son plafond (prix probable mesuré, coût par travail accepté).
   if (t.estimate && res.ok && res.jobs?.length) { try { noterTravail(t.name, res.jobs, { userId: r.user_id, projectId: r.project_id, conversationId: r.conversation_id }); } catch { /* le carnet ne bloque jamais un travail */ } }
-  addMessage(r.conversation_id, "tool", { key, tool: t.name, args, ok: res.ok, summary: res.summary, ...(res.hint ? { hint: res.hint } : {}), ...(res.internal ? { internal: true } : {}), data: clip(res.data, t.name === "custom.section" || t.name === "tools.open" ? 32000 : 6000), changes: res.changes, jobs: res.jobs, ambiguous: res.ambiguous, ...(res.images?.length ? { images: res.images } : {}), ...(res.venus?.length ? { venus: res.venus } : {}), ...(toolUseId ? { toolUseId } : {}) }, r.id);
+  addMessage(r.conversation_id, "tool", { key, tool: t.name, args, ok: res.ok, summary: res.summary, ...(res.hint ? { hint: res.hint } : {}), ...(res.internal ? { internal: true } : {}), data: clip(res.data, t.name === "custom.section" || t.name === "tools.open" ? 32000 : 6000), changes: res.changes, jobs: res.jobs, ambiguous: res.ambiguous, ...(res.images?.length ? { images: res.images } : {}), ...(res.venus?.length ? { venus: res.venus } : {}), ...(toolUseId ? { toolUseId, ...(carte ? { carte: { accord: true, disait: carte.slice(0, 600) } } : {}) } : {}) }, r.id);
   return res;
 }
 
@@ -1478,7 +1478,7 @@ const POUR_SINA_SEULE = new Set(["fil", "etat", "suite"]);
 function pourLEcran(ms: SynaMessage[]): SynaMessage[] {
   return ms.filter((m) => !(m.role === "event" && POUR_SINA_SEULE.has(m.content?.kind))).map((m) => {
     if (m.role !== "assistant" && m.role !== "tool") return m;
-    const { brut: _b, vuJusqua: _v, note: _n, images: _i, venus: _w, toolUseId: _t, ...content } = m.role === "tool" ? resultatALEcran(m.content ?? {}) : m.content ?? {};
+    const { brut: _b, vuJusqua: _v, note: _n, images: _i, venus: _w, toolUseId: _t, carte: _c, ...content } = m.role === "tool" ? resultatALEcran(m.content ?? {}) : m.content ?? {};
     return { ...m, content: Array.isArray(content.actions) ? { ...content, actions: content.actions.map(({ id: _id, ...a }: { id?: string }) => a) } : content };
   });
 }

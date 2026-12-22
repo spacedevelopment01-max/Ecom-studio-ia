@@ -130,7 +130,7 @@ describe("SINA — ses nouveaux gestes", async () => {
       await runAgent(x.id, getRun(x.id)!.job_id!, { natif: f.penser });
       const job = one<{ id: string }>("SELECT id FROM jobs WHERE project_id=? AND type=? ORDER BY created_at DESC LIMIT 1", pid, T.LOGO_GRAPHISTES_JOB)!;
       const out = await executer(job.id, T.runLogoGraphistesJob as never);
-      expect(out.ameliores).toEqual([{ de: 3, numero: 13 }, { de: 6, numero: 14 }]);
+      expect(out.ameliores).toEqual([{ de: 3, numero: 13, noteDuRelecteur: "9/10" }, { de: 6, numero: 14, noteDuRelecteur: "9/10" }]);
       expect(out.notice).toBe("Le 3 amélioré porte le numéro 13. Le 6 amélioré porte le numéro 14.");
       await runAgent(x.id, getRun(x.id)!.job_id!, { natif: f.penser });
     });

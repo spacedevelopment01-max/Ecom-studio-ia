@@ -24,11 +24,13 @@ import { getTool, toolVisible } from "../registry";
 import { getRun } from "../store";
 import { prixJuste } from "../travaux";
 import type { AgentTool } from "../types";
+import { avantLaCarte } from "./avant-la-carte";
 import { cahier, CAHIERS, listeDesCahiers, type NomDeCahier } from "./cahiers";
 import { etatDuFil, garderUneVue, noterLEtatDuFil, type ImageVue } from "./fil";
 import { demanderTool } from "./images-demandees";
 import { aFaireVenir, enNatif, lireLAppel, nomDuRegistre, nomNatif, noticeDe, outilsOfferts, trouverDesOutils } from "./outils";
 import { porteeDuFil } from "./portee";
+import { noterTool } from "./rappels";
 import { trouverUneImage } from "./regards";
 
 /** Les outils qu'on peut faire venir : ni déjà là d'office, ni déjà venus dans ce fil. */
@@ -169,11 +171,17 @@ const prixTool: AgentTool<{ outil: string; arguments?: Record<string, unknown> }
     if (!t.estimate) return { ok: true, summary: L("C'est gratuit.", "It is free.") };
     const lu = t.args.safeParse(lireLAppel(a.arguments ?? {}).args);
     if (!lu.success) return { ok: false, internal: true, summary: `Arguments à compléter pour donner un prix juste : ${lu.error.issues.slice(0, 4).map((x) => `${x.path.map(String).join(".")} : ${x.message}`).join(" ; ")}.` };
-    const est = prixJuste(nom, await t.estimate(ctx, lu.data));
-    if (!(est.maxMicro > 0)) return { ok: true, summary: L("Gratuit dans ce cas : c'est déjà fait ou déjà payé.", "Free in this case.") };
+    const devis = async () => prixJuste(nom, await t.estimate!(ctx, lu.data));
+    let est: Awaited<ReturnType<typeof devis>>;
+    try { est = await devis(); }
+    catch (e) { return { ok: false, internal: true, summary: `Pas de prix à donner, parce que ce geste ne partirait pas : ${String((e as Error)?.message ?? e).slice(0, 1200)}` }; }
+    if (!(est.maxMicro > 0)) return { ok: true, summary: L("Gratuit dans ce cas.", "Free in this case.") };
+    // Le même contrôle qu'avant une carte : un prix annoncé pour un geste que le Studio refuserait serait une fausse promesse.
+    const avant = await avantLaCarte(t, lu.data, ctx);
+    if (avant.refus) return { ok: false, internal: true, summary: `Pas de prix à donner, parce que ce geste ne partirait pas : ${avant.refus.summary}`, ...(avant.refus.hint ? { hint: avant.refus.hint } : {}) };
     const micro = est.probableMicro && est.probableMicro > 0 ? Math.min(est.probableMicro, est.maxMicro) : est.maxMicro;
     return { ok: true, summary: L(`${est.label.charAt(0).toUpperCase()}${est.label.slice(1)} : ${coutProbableTu(ctx.user.id, micro, ctx.projectId)}. Rien n'est lancé.`, `${est.label}: ${coutProbableTu(ctx.user.id, micro, ctx.projectId)}. Nothing started.`) };
   },
 };
 
-export const gestesDuCerveau: AgentTool[] = [cahierTool, outilsTool, chercherTool, lireTool, regarderTool, demanderTool, prixTool];
+export const gestesDuCerveau: AgentTool[] = [noterTool, cahierTool, outilsTool, chercherTool, lireTool, regarderTool, demanderTool, prixTool];

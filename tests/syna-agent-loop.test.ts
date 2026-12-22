@@ -148,6 +148,10 @@ describe("SINA agent — un fil, des outils natifs, des changements vérifiés",
 
   it("toute dépense, même dans le budget de ses réponses : SINA s'arrête et demande l'accord avec le prix, sans rien lancer", async () => {
     const s = await shop("budget");
+    // Une carte ne s'affiche que pour un geste qui partirait : sa fiche de départ est validée.
+    const { emptyJourney, setStep } = await import("@/lib/syna-agent/journey"), parcours = emptyJourney();
+    setStep(parcours, 0, "done");
+    one("UPDATE agent_conversations SET state_json=json_set(COALESCE(state_json,'{}'),'$.parcours',json(?)) WHERE id=? RETURNING 1", JSON.stringify(parcours), s.cid);
     const jobsBefore = one<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE type='syna.brand'")!.n;
     const run = await send(s.user, s.cid, "Refais toute ma marque.", () => ({ actions: [{ tool: "identity.propose", args: { guidance: "Refais toute ma marque." } }], message: "", done: false }));
     expect(run.status).toBe("waiting_confirmation");

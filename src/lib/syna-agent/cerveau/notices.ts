@@ -12,22 +12,24 @@
 
 export const NOTICES: Record<string, string> = {
   // ---------------------------------------------------------------- sa fiche
-  "start.note": "Note dans sa fiche ce qu'il vient de dire et qui servira plus tard : un fait, un goût (« aime »), un refus (« refuse »). sujet : quelques mots ; le même sujet remplace la note d'avant. value : ses mots exacts, repris de son dernier message, sans rien ajouter. portee : à quoi ça s'applique, « tout » si tu hésites. decision:true seulement pour une décision ferme qu'il prend et qu'aucun autre outil n'enregistre : une carte lui demande alors de la confirmer.",
-  "start.answer": "Remplit les sujets de sa fiche de départ avec ses mots, un ou plusieurs à la fois : business (« products » ou « services »), offer (ce qu'il vend), existing (ce qu'il a déjà), audience (à qui), image (l'allure voulue, ce qu'il ne veut pas), setup (boutique : combien de produits au lancement ; services : comment on le contacte), market (où il vend), price, difference (ce qui le distingue), taste (ses goûts, les marques qu'il aime), photos, language, contact, platform (shopify, woocommerce, prestashop ou « à décider »). Un sujet qu'il n'a pas abordé est refusé. status « later » s'il préfère y revenir, « none » s'il n'a rien à dire. Une réponse se corrige en la redonnant.",
-  "start.fait": "Enregistre un fait que ses étiquettes, ses fiches et son site pourront montrer (la liste des sujets est dans l'état du projet). sujet : sa clé ; valeur : ses mots exacts ; produit : le produit concerné, ou rien si ça vaut pour tous ; noms : ses noms de produits, un par élément. etat : « donne », « ne_sait_pas » ou « ne_montre_pas » s'il préfère le garder pour lui.",
+  "start.note": "Note dans sa fiche ce qu'il a dit et qui servira plus tard : un fait, un goût (« aime »), un refus (« refuse »). sujet : quelques mots ; le même sujet remplace la note d'avant. value : ses mots, de n'importe lequel de ses messages, ou ce que tu lui proposais et qu'il vient d'accepter ; rien d'autre. portee : à quoi ça s'applique, « tout » si tu hésites. decision:true seulement pour une décision ferme qu'il prend et qu'aucun autre outil n'enregistre : une carte lui demande alors de la confirmer.",
+  "start.answer": "Remplit les sujets de sa fiche de départ, un ou plusieurs à la fois, avec ses mots (ou ce que tu proposais et qu'il vient d'accepter) : business (« products » ou « services »), offer (ce qu'il vend), existing (ce qu'il a déjà ; « rien » compte comme une réponse), audience (à qui), image (l'allure voulue, ce qu'il ne veut pas), setup (boutique : combien de produits au lancement ; services : comment on le contacte), market (où il vend), price, difference (ce qui le distingue), taste (ses goûts, les marques qu'il aime), photos, language, contact, platform (shopify, woocommerce, prestashop ou « à décider »). status « later » s'il préfère y revenir ou se lasse, « none » s'il n'a rien à dire. Une réponse se corrige en la redonnant.",
+  "start.fait": "Enregistre un fait que ses étiquettes, ses fiches et son site pourront montrer (la liste des sujets est dans l'état du projet). Plusieurs faits à la fois. sujet : sa clé ; valeur : ses mots ; produit : le produit concerné, ou rien si ça vaut pour tous ; noms : ses noms de produits, un par élément. etat : « donne », « ne_sait_pas », ou « ne_montre_pas » s'il préfère le garder pour lui.",
   "start.import": "Lit son site actuel à partir du lien : nom, slogan, logo, couleurs, pages, produits, coordonnées. Préremplit sa fiche sans jamais écraser ce qu'il t'a dit. Les réseaux sociaux et les places de marché refusent cette lecture : demande-lui des captures.",
   "start.keep": "Enregistre ce qu'il garde tel quel de sa marque d'aujourd'hui ; tout le reste sera recréé. keep : [] s'il veut tout changer. Pour un logo gardé : logoAttachmentId (la pièce jointe) et name, le nom exactement tel qu'il y est écrit. name et slogan se recopient à la lettre.",
-  "start.confirm": "Clôt « faire connaissance », une fois qu'il a confirmé ton résumé. Sa fiche nourrit alors tout le projet, et l'étape de la marque s'ouvre. Refusé s'il manque une réponse indispensable : le résultat te dit laquelle.",
+  "start.confirm": "Ouvre la création de sa marque, dès qu'il a confirmé ton résumé. Sa fiche nourrit alors tout le projet ; ce qui n'a pas encore été abordé se demandera plus tard, au moment où ça sert, et s'enregistre de la même façon. Refusé seulement s'il manque de quoi créer la marque : le résultat te dit quoi.",
   "client.wording": "Retient pour toujours un mot qu'il corrige : avoid, le mot à ne plus employer ; use, celui qu'il veut. À faire dès qu'il reprend un de tes mots ou dit « ne dis pas…, dis… ». Tous ses textes le respecteront.",
   "memory.search": "Retrouve par mots clés ce qu'il a dit ou ce que tu as noté, même il y a longtemps. À faire avant de lui poser une question à laquelle il a peut-être déjà répondu. source : sa fiche, ses messages ou les tiens.",
   "attachment.read": "Lit un document qu'il a joint (par tranches), ou l'analyse d'une vidéo jointe : ses plans, leurs durées, son rythme. Une photo se regarde avec images.regarder.",
   "files.list": "Liste les fichiers de son projet : identifiant, nom, rôle, taille, dossier. kind pour n'en voir qu'un genre.",
-  "jobs.status": "Où en est une création lancée en arrière-plan. Inutile d'attendre avec : son résultat te revient tout seul.",
+  "jobs.status": "Où en est une création, et ce qu'elle a rendu ; sans jobId, celles en cours et les dernières finies. Inutile d'attendre avec : son résultat te revient tout seul.",
+  "jobs.stop": "Arrête une création en cours : il le demande, ou elle ne fait pas ce qu'il voulait. Sans jobId quand il n'y en a qu'une. Ce qui est fait est gardé et ce qui est déjà dépensé l'est ; rien de plus ne part.",
+  "rappel.noter": "Ton pense-bête, que lui ne voit pas. rappels : ce que tu lui as promis (« je t'écrirai le message pour le laboratoire »), ce qu'il faudra lui demander au bon moment, ce que tu veux revérifier ou lui proposer à une date (quand : AAAA-MM-JJ). faits : ce qui est tenu ou ne compte plus, par son identifiant (r1, r2…). Tu relis cette liste à chaque message, et une date arrivée remonte en tête. À faire au moment même où tu promets ou reportes quelque chose que tu ne fais pas dans ce tour-ci.",
   "etape.rouvrir": "Rouvre une partie qu'il a validée (identité, marque, angle, site, publications) quand il demande lui-même à la changer. mots : ses mots exacts, repris de son dernier message. Elle se verrouille de nouveau à sa prochaine validation.",
 
   // ---------------------------------------------------------------- la marque
-  "identity.propose": "Lance la création de sa marque : tu étudies son marché, tu cherches l'idée et les noms, puis viennent son logo et ses planches. Un seul accord couvre toute l'étape. guidance : ce qu'il veut, avec ses mots. redo : les planches à refaire (A, B…), les autres ne bougent pas. only « noms » : seulement des noms. relancer:true reprend une création arrêtée en route, sans repayer ce qui est fait.",
-  "identity.nom": "Enregistre le nom qu'il choisit parmi ceux que tu lui as montrés, et lance la recherche de son logo.",
+  "identity.propose": "Lance la création de sa marque : tu étudies son marché, tu cherches l'idée et les noms, puis viennent son logo et ses planches. Un seul accord couvre toute l'étape. guidance : ce qu'il veut, avec ses mots. only « noms » : d'autres noms, quand ceux montrés ne lui plaisent pas (les mêmes ne reviennent pas ; guidance : ce qui ne va pas dans ceux-là, ce qu'il cherche). S'il a déjà choisi son nom et ses logos, elle continue avec eux et fait ses planches. redo : les planches à refaire (A, B…), les autres ne bougent pas. recommencer:true : tout reprendre à zéro, avec d'autres noms et d'autres logos, seulement s'il le demande. relancer:true reprend une création arrêtée en route, sans repayer ce qui est fait.",
+  "identity.nom": "Enregistre son nom et lance la recherche de son logo. nom : un de ceux que tu lui as montrés, ou le sien s'il en apporte un autre lui-même, écrit exactement comme lui. Changer de nom après ses esquisses en demande de nouvelles, avec une carte.",
   "logo.choisir": "Enregistre les esquisses qu'il garde (deux au moins, au plus selon son forfait) et lance leurs logos finis. phrases, seulement s'il en parle, dit la petite phrase sous le nom de chaque logo : le numéro d'une autre esquisse (5), une ligne de celle-ci (« 5:1 »), « aucune », ou ses mots à lui, recopiés à la lettre (« / » pour changer de ligne).",
   "logo.autre": "Finit une autre des esquisses déjà vues, une fois ses planches faites, et pose ce logo sur la planche dite (planche : A, B, C ou D). Gratuit pour un logo amélioré, déjà fini. phrase : comme pour logo.choisir.",
   "logo.pistes": "Cherche douze nouvelles esquisses de logo, différentes de toutes celles déjà vues ; la numérotation continue. planche : celle dont on cherche le logo, si ses planches sont déjà faites.",
@@ -47,7 +49,7 @@ export const NOTICES: Record<string, string> = {
 
   // ---------------------------------------------------------------- l'activité, les produits, les offres
   "activity.plan": "Affiche sa carte « Ton activité » et te rend ce qui manque encore. Elle se met à jour toute seule quand tu enregistres une coordonnée ou un produit.",
-  "activity.company": "Enregistre ses coordonnées, à la lettre : legalName, email, phone, address, siret, shipping (livraison), returns (retours), mediateur (médiateur de la consommation), hebergeur. later : ce qu'il donnera plus tard ; none : ce qu'il n'a pas. addressDiscreet:true quand il travaille chez lui : son adresse reste dans les seules informations légales et le site montre sa zone.",
+  "activity.company": "Enregistre ses coordonnées, à la lettre : legalName, email, phone, address, siret, shipping (livraison), returns (retours), mediateur (médiateur de la consommation), hebergeur. later : ce qu'il préfère donner plus tard, n'importe laquelle ; none : ce qu'il n'a pas. addressDiscreet:true quand il travaille chez lui : son adresse reste dans les seules informations légales et le site montre sa zone.",
   "activity.validate": "Enregistre sa validation de l'activité, quand rien d'obligatoire ne manque et qu'il dit que c'est bon.",
   "catalogue.list": "Ses produits : identifiants, variantes, prix, stocks, photos. query pour en trouver un.",
   "catalogue.create": "Crée un produit : titre, prix en euros donné par lui, description avec ses faits, options et variantes s'il y en a, photos à lui.",
@@ -88,7 +90,7 @@ export const NOTICES: Record<string, string> = {
 
   // ---------------------------------------------------------------- la communication
   "posts.profiles": "Prépare ses profils et sa ligne éditoriale, réseau par réseau : bio, public, formats, sujets, rythme. Rien n'est créé ni publié chez eux. revision : 0 la première fois, puis celle que tu as relue.",
-  "posts.plan": "Écrit le plan de ses trois publications : sujet, titre, points, texte, mots-dièse, photo prévue. Une relectrice le juge ensuite ; tu lis tout et tu corriges avec posts.corriger avant de le montrer. redo : ce qu'il veut de différent, avec ses mots.",
+  "posts.plan": "Écrit le plan de ses trois publications : sujet, titre, points, texte, mots-dièse, photo prévue. orientation : ton conseil à toi pour ce plan, tiré de ce que tu sais de lui (le moment à raconter, le ton, tutoyer ou vouvoyer ses clients, ce qu'il a en photo, ce qu'il faut éviter). redo : ce qu'il veut de différent, avec ses mots. Une relectrice le juge ensuite ; tu lis tout et tu corriges avec posts.corriger avant de le montrer.",
   "posts.create": "Crée les images du plan, dans le format de chacun de ses réseaux. networks : ceux qu'il t'a donnés. groups : seulement certaines (1, 2, 3).",
   "posts.validate": "Enregistre sa validation des publications, quand il les a vues et que chacune a son image.",
   "posts.list": "Ses publications, avec leur identifiant et leur version.",
@@ -118,7 +120,7 @@ export const NOTICES: Record<string, string> = {
   // ---------------------------------------------------------------- dans la durée
   "google.fiche": "Le guide de sa fiche Google, geste par geste, et ses quatre publications du mois prêtes à copier. Le Studio n'y est pas relié : c'est lui qui la tient.",
   "google.avis": "Écrit la réponse à un avis qu'il t'a collé : auteur, texte et note recopiés à la lettre, signature : la sienne. Il la publie lui-même.",
-  "droit.informer": "Ouvre les pages officielles qui répondent à une question de droit, d'impôts ou de comptabilité, avec leur date et le professionnel à voir. brouillon : ta réponse, vérifiée contre ces pages avant de l'envoyer.",
+  "droit.informer": "Ouvre les pages officielles qui répondent à une question de droit, d'impôts ou de comptabilité (ses obligations, une étiquette, une norme, une mention), avec leur date et le professionnel à voir. brouillon : ta réponse, vérifiée contre ces pages avant de l'envoyer.",
   "studio.performance": "Ce qui est vraiment mesuré : visites et demandes de son site sur une période, chiffres de ses réseaux déjà relevés. Une valeur vide veut dire « pas mesuré ».",
   "studio.inspect": "Regarde l'intérieur du projet : produits, prestations, articles, visuels, site, vidéos, campagnes, comptes, droits de son forfait.",
   "studio.apply": "Change plusieurs choses d'un coup, tout ou rien, après une carte qui montre chaque changement : marque, fiches, prix (un montant, ou un pourcentage sur plusieurs produits), prestations, textes, articles, brouillons, calendrier. À préférer dès qu'un changement touche plusieurs endroits.",
@@ -181,7 +183,7 @@ export const MOTS: Record<string, string> = {
   "custom.show": "montrer voir site aperçu pages",
   "custom.structure": "ajouter supprimer retirer enlever déplacer page section ordre site bloc",
   "custom.undo": "annuler défaire remettre avant revenir arrière retouche site",
-  "droit.informer": "droit loi légal juridique impôts tva comptabilité conditions générales rgpd cookies statut facture autoentrepreneur",
+  "droit.informer": "droit loi légal juridique impôts tva comptabilité conditions générales rgpd cookies statut facture autoentrepreneur règle règlement norme obligation autorisé interdit étiquette étiquetage contact alimentaire allergène ingrédient sécurité certification assurance diplôme rétractation garantie",
   "export.site": "exporter télécharger copie site fichier zip woocommerce prestashop wix",
   "files.edit": "renommer déplacer fichier",
   "files.folder": "créer dossier",
@@ -208,6 +210,7 @@ export const MOTS: Record<string, string> = {
   "studio.undo": "annuler changement groupé",
   "video.montage": "vidéo montage musique film reel",
   "videos.list": "voir vidéos",
+  "jobs.stop": "arrêter stopper annuler interrompre création cours lancée",
   "posts.create": "créer images publications post instagram facebook",
   "posts.draft": "brouillon publication adapter réseau post",
   "posts.edit": "modifier publication texte légende post",

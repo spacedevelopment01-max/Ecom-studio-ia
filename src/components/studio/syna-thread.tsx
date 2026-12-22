@@ -827,9 +827,10 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           composer.current?.querySelector("textarea")?.focus();
         }} />}
         {pending && <div className="rounded-xl border border-amber-400 bg-amber-50 px-3 py-2 text-ink dark:bg-amber-950/30" data-syna-confirmation>
-          <p className="font-medium">{pending.reason === "cost" ? t("Dépense à confirmer", "Spending to confirm") : pending.reason === "budget" ? t("Budget des réponses de SINA atteint", "SINA's reply budget is used up") : t("Action à confirmer", "Action to confirm")}</p>
+          <p className="font-medium">{pending.reason === "cost" ? t("Avant de lancer cette création", "Before starting this creation") : pending.reason === "budget" ? t("Budget des réponses de SINA atteint", "SINA's reply budget is used up") : t("Action à confirmer", "Action to confirm")}</p>
           {pending.items?.length ? <StudioReview items={pending.items} undo={pending.tool === "studio.undo"} /> :
             <p className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{pending.preview}</p>}
+          {pending.reason === "cost" && <p className="mt-1 text-xs opacity-80">{t("Ça se prend sur ton budget d'IA du mois : tu ne paies rien de plus.", "It uses this month's AI budget: nothing more to pay.")}</p>}
           {pending.tool === "budget.raise"
             ? <p className="mt-2 text-xs">{t("Augmente le budget autorisé ci-dessus, puis demande à SINA de continuer.", "Raise the budget above, then ask SINA to continue.")}</p>
             : <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{pending.tool === "studio.apply" ? (pending.items?.length===1?t("Appliquer", "Apply"):t("Appliquer ensemble", "Apply together")) : pending.tool === "studio.undo" ? t("Restaurer la sélection", "Restore selection") : t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}

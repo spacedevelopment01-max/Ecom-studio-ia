@@ -23,7 +23,7 @@ import { PLATFORMS as AD_PLATFORMS } from "../../ads-v2/types";
 import { publicationReadiness } from "../../social-v2/ai-post";
 import { INTENTS, assertBlogWrite, localTopics } from "../../engine/blog";
 import { stateOf } from "../../preparation/store";
-import type { AgentTool } from "../types";
+import type { AgentTool, ToolContext, ToolResult } from "../types";
 import { calendarGapMessage, readCalendar } from "../calendar";
 import { journeyOf, setStep, stepAvailable, updateJourney, type Journey } from "../journey";
 import { chosenAngles } from "../posts-plan";
@@ -39,6 +39,16 @@ type AdsArgs = { platforms: (typeof AD_PLATFORMS)[number][]; count?: number };
 /** Autant de publicités que demandé (3 par défaut), mais jamais plus que de types de clients connus dans ses angles. */
 export const adsCount = (asked: number | undefined, clientTypes: number) => (clientTypes ? Math.min(asked ?? 3, clientTypes) : asked ?? 3);
 
+/** Ce qui empêche de créer ses publicités : vérifié avant la carte d'accord (nouveau cerveau), et encore avant de créer. */
+export function refusDesPublicites(ctx: ToolContext): ToolResult | null {
+  const p = project(ctx), j = journeyOf(ctx.conversationId);
+  if (!stepAvailable(j, 10)) return closed("des publicités");
+  try { assertAdvertising(p.id); } catch (e) { return { ok: false, summary: (e as Error).message, hint: "Dis-le simplement au client, sans insister. S'il ne change pas de forfait, passe l'étape avec ads.validate (skip: true)." }; }
+  if (!p.brand) return { ok: false, summary: L("La marque n'est pas encore créée.", "The brand is not created yet.") };
+  if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou fournisseur désactivé) : aucune publicité ne peut être créée.", "AI is not active for this project.") };
+  return null;
+}
+
 const adsCreateTool: AgentTool<AdsArgs> = {
   name: "ads.create", module: "publicités", kind: "generate", needsProject: true,
   description: "Étape 10 (PAYANT : devis sur la carte d'accord) : crée ses publicités images, UNE PAR TYPE DE CLIENT de ses angles (l'angle choisi d'abord, puis ceux en réserve ; jamais deux pour le même) : idées vraiment différentes, une accroche courte et un bouton par visuel, promesses contrôlées avant l'image, chaque image contrôlée avant d'être montrée. platforms = SES régies et formats (meta_feed, meta_story, tiktok, google_display, pinterest, linkedin), jamais devinés ; count = nombre d'idées (3 par défaut, selon son forfait).",
@@ -48,11 +58,8 @@ const adsCreateTool: AgentTool<AdsArgs> = {
     return { maxMicro: e.capMicro, probableMicro: e.estimateMicro, label: L(`${e.concepts} publicité${e.concepts > 1 ? "s" : ""} image${e.concepts > 1 ? "s" : ""} (${e.images} visuels) : idées, textes et images, chacune contrôlée avant de t'être montrée`, "image ads: ideas, copy and visuals") };
   },
   run: async (ctx, a) => {
-    const p = project(ctx), j = journeyOf(ctx.conversationId);
-    if (!stepAvailable(j, 10)) return closed("des publicités");
-    try { assertAdvertising(p.id); } catch (e) { return { ok: false, summary: (e as Error).message, hint: "Dis-le simplement au client, sans insister. S'il ne change pas de forfait, passe l'étape avec ads.validate (skip: true)." }; }
-    if (!p.brand) return { ok: false, summary: L("La marque n'est pas encore créée.", "The brand is not created yet.") };
-    if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou fournisseur désactivé) : aucune publicité ne peut être créée.", "AI is not active for this project.") };
+    const p = project(ctx), j = journeyOf(ctx.conversationId), refus = refusDesPublicites(ctx);
+    if (refus) return refus;
     const readiness = await publicationReadiness(p);
     if (!readiness.ready) return { ok: false, summary: String(readiness.reason ?? L("Le moteur d'images n'est pas prêt.", "The image engine is not ready.")) };
     if (pendingJob(p.id, "ads.v2")) return { ok: true, summary: L("Des publicités sont déjà en préparation ; je reprends dès qu'elles sont prêtes.", "Ads are already being prepared.") };

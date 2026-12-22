@@ -29,6 +29,7 @@ import { addMessage, filDeConversation, getRun, lastMessages, updateRun, type Sy
 import { prixJuste } from "../travaux";
 import type { AgentTool, ToolContext, ToolResult } from "../types";
 import { refusVerrou } from "../verrous";
+import { avantLaCarte } from "./avant-la-carte";
 import { cahier, type NomDeCahier } from "./cahiers";
 import { etapeDuMoment, RUBRIQUES, sections, TITRES } from "./etat";
 import { avecLaMemoire, ceQuiAChange, construire, etatDuFil, FIL_CHAUD_MS, FIL_COURT, FIL_LONG, garderUneVue, lignesDuFil, longueur, noterLEtatDuFil, VERSION_DU_FIL, vosEchanges, type EtatDuFil, type ImageVue } from "./fil";
@@ -298,6 +299,15 @@ function direAuClient(cid: string, seq: number, message: string): void {
   if (message.trim()) sql("UPDATE syna_messages SET content_json=json_set(content_json,'$.message',?) WHERE conversation_id=? AND seq=?", message.trim(), cid, seq);
 }
 
+/**
+ * Ce qui dépend des gestes d'avant dans un même tour : valider, choisir, confirmer, installer, et toute dépense. Les autres
+ * sont indépendants : une note refusée n'empêche pas d'enregistrer ses coordonnées (conversation jouée du 22 décembre : un
+ * refus sur un mot bloquait trois gestes gratuits à la suite).
+ */
+const DEPEND_DU_RESTE = /\.(?:validate|kit_validate|choose|choisir|nom|confirm|install|undo|apply)$/;
+/** Ses notes et ses rappels : les rater n'empêche rien d'autre. */
+const SANS_SUITE = /^(?:start\.(?:answer|note|fait)|client\.wording|rappel\.)/;
+
 type Carte = { geste: Geste; t: AgentTool; args: unknown; raison: "sensitive" | "cost"; est?: Awaited<ReturnType<NonNullable<AgentTool["estimate"]>>> };
 
 /**
@@ -316,14 +326,14 @@ async function faireLesGestes(o: { m: Moment; gestes: Geste[]; step: number; lig
     if (!t || !toolVisible(t.name, scope)) { rendre(g, i, { ok: false, internal: true, summary: `L'outil « ${g.natif} » n'existe pas ou n'est pas ouvert à ce projet. Cherche le bon avec outils.chercher.` }); continue; }
     if (discussion && !toolVisible(t.name, { ...scope, discussion: true })) { rendre(g, i, { ok: false, internal: true, summary: "Rien n'est fait : il a coché « En discuter seulement ». Donne-lui ton avis ; s'il veut que ce soit fait, il décoche la case et te le redit." }); continue; }
     const lu = t.args.safeParse(g.args);
-    if (!lu.success) { ecritureRatee ||= t.kind !== "read"; rendre(g, i, { ok: false, internal: true, summary: argumentsInvalides(lu.error.issues) }); continue; }
+    if (!lu.success) { ecritureRatee ||= t.kind !== "read" && !SANS_SUITE.test(t.name); rendre(g, i, { ok: false, internal: true, summary: argumentsInvalides(lu.error.issues) }); continue; }
     if (t.needsProject && !r.project_id) { rendre(g, i, { ok: false, internal: true, summary: "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche." }); continue; }
-    if (ecritureRatee && t.kind !== "read") { rendre(g, i, { ok: false, internal: true, summary: "Pas lancé : un geste d'avant, dans ce même tour, n'a pas abouti. Règle-le d'abord, puis relance celui-ci si c'est toujours utile." }); continue; }
+    if (ecritureRatee && DEPEND_DU_RESTE.test(t.name)) { rendre(g, i, { ok: false, internal: true, summary: "Pas lancé : un geste d'avant, dans ce même tour, n'a pas abouti. Règle-le d'abord, puis relance celui-ci si c'est toujours utile." }); continue; }
     const verrou = refusVerrou(cid, t.name);
     if (verrou) { ecritureRatee = true; rendre(g, i, verrou, lu.data); continue; }
     if (isSensitive(t, lu.data, ctx)) { cartes.push({ i, c: { geste: g, t, args: lu.data, raison: "sensitive" } }); continue; }
     if (t.estimate) { cartes.push({ i, c: { geste: g, t, args: lu.data, raison: "cost" } }); continue; }
-    r = await agir(m, g, i, t, lu.data, step, (res, seq) => { dernier = { seq }; if (t.kind !== "read" && (!res.ok || res.changes?.some((x) => !x.verified))) ecritureRatee = true; if (res.jobs?.length) lancees.push(...res.jobs); });
+    r = await agir(m, g, i, t, lu.data, step, (res, seq) => { dernier = { seq }; if (t.kind !== "read" && !SANS_SUITE.test(t.name) && (!res.ok || res.changes?.some((x) => !x.verified))) ecritureRatee = true; if (res.jobs?.length) lancees.push(...res.jobs); });
   }
   let affichee: Carte | null = null;
   for (const { i, c } of cartes) {
@@ -335,7 +345,12 @@ async function faireLesGestes(o: { m: Moment; gestes: Geste[]; step: number; lig
       // Un refus du moteur pendant le devis (une étape préalable, un droit, un tarif) est un résultat : elle le lit et s'adapte.
       try { c.est = prixJuste(c.t.name, await c.t.estimate!(ctx, c.args)); }
       catch (e) { rendre(c.geste, i, { ok: false, ...((e as { internal?: boolean } | null)?.internal === true ? { internal: true } : {}), summary: `Refusé avant toute dépense : ${String(e instanceof Error ? e.message : e).slice(0, 1600)}` }, c.args); continue; }
-      if (!(c.est.maxMicro > 0)) { r = await agir(m, c.geste, i, c.t, c.args, step, (res, seq) => { dernier = { seq }; if (!res.ok) ecritureRatee = true; if (res.jobs?.length) lancees.push(...res.jobs); }); continue; }
+      const sansCarte = async () => { r = await agir(m, c.geste, i, c.t, c.args, step, (res, seq) => { dernier = { seq }; if (!res.ok) ecritureRatee = true; if (res.jobs?.length) lancees.push(...res.jobs); }); };
+      if (!(c.est.maxMicro > 0)) { await sansCarte(); continue; }
+      // Une carte qu'il accepte part toujours : ce que l'outil refuserait après son clic se règle maintenant, sans carte.
+      const avant = await avantLaCarte(c.t, c.args, ctx);
+      if (avant.refus) { rendre(c.geste, i, { ...avant.refus, summary: `Pas proposé, rien n'est dépensé : ${avant.refus.summary}` }, c.args); continue; }
+      if (avant.rienALancer) { await sansCarte(); continue; }
       const manque = budgetInsuffisant(r.user_id, r.project_id, c.est.maxMicro, annonceDuDevis(c.est));
       if (manque) { rendre(c.geste, i, { ok: false, summary: manque }, c.args); continue; }
     }

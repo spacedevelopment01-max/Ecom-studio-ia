@@ -25,7 +25,7 @@ import { aiSiteImageHd, photoRequestMaxMicro, PUBLICATION_PROMPT_MAX_BYTES, with
 import { budgetPctTu } from "../../ai/budget-pct";
 import { peopleAllowed } from "../../people-policy";
 import { getRun } from "../store";
-import type { AgentTool, ToolContext } from "../types";
+import type { AgentTool, ToolResult, ToolContext } from "../types";
 import { project } from "../tools/common";
 import { loadFamilyChoice, saveFamilyChoice, siteArtUniverse } from "../section-families";
 import { codePhotoPrompt } from "../mockup-code/code-mockup";
@@ -1118,6 +1118,19 @@ const RATIO = z.enum(["1:1", "4:5", "2:3", "16:9", "9:16"]);
 type PhotoArgs = { uid: string; find: string; description: string; ratio: z.infer<typeof RATIO>; product?: boolean; background?: string };
 export const photoUnit = () => { try { return photoRequestMaxMicro(mockupImageRoute(), { prompt: "x".repeat(PUBLICATION_PROMPT_MAX_BYTES), references: 2, aspect: "2:3", quality: "high" }); } catch { return null; } };
 export const customPhotoDeps: { make?: (prompt: string, refs: { product: Buffer | null }, aspect: string) => Promise<Buffer>; unit?: () => number | null } = {};
+/** Ce qui empêche de créer cette photo : vérifié avant la carte d'accord (nouveau cerveau), et encore avant de créer. */
+export function refusDeLaPhoto(ctx: ToolContext, a: { uid: string; find: string }): ToolResult | null {
+  const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null;
+  if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
+  const file = a.find.replace(/^.*\//, "");
+  if (!sectionHtml(x.s).includes(file)) return { ok: false, summary: L(`Photo « ${a.find} » absente de la section : rien n'est créé ni payé.`, "Photo not in section."), internal: true };
+  const authentic = authenticSection(x.s.id, p.business === "services" ? "services" : "products");
+  if (authentic) return { ok: false, summary: L(`Cette photo montre ${authentic} : je ne peux pas l'inventer. Seule ta vraie photo va là (envoie-la avec le trombone 📎) ; rien n'est créé ni payé.`, "This photo cannot be invented."), hint: "Dis-le au client ; quand il envoie sa photo, pose-la avec custom.edit (image : { find, assetId })." };
+  const fam = loadFamilyChoice(p.id);
+  if (fam && fam.family !== t.family) return { ok: false, summary: L("Le thème monté n'est pas de la famille choisie par le client : rien n'est créé ni payé. Il faut d'abord concevoir un thème dans sa famille.", "Theme family differs from the client's choice.") };
+  return null;
+}
+
 const photoTool: AgentTool<PhotoArgs> = {
   name: "custom.photo", module: "site", kind: "generate", needsProject: true,
   description: "Étape 6 PAYANTE. Annonce le prix et attends l’accord écrit. Remplace l’exemple find du HTML par une photo conforme à sa marque et à la charte de sa famille. Décris cadrage, ratio, fond, surface, lumière, espaces libres, nombre exact d’objets, places, formes, matières et couleurs. Aucun texte, logo ou personne sans autorisation. Produit visible, product:true avec vraie photo, jamais d’emballage générique vide. background uni seulement pour produit isolé sur aplat. Ouverture et ambiance en scène pleine, émotion de l’angle. Si exemple détouré, sujet entier sans décor sur uni puis détourage gratuit du Studio. Contrôle avant présentation.",
@@ -1128,15 +1141,12 @@ const photoTool: AgentTool<PhotoArgs> = {
     return { maxMicro: u, probableMicro: Math.round(u * 0.8), label: L("une photo de ton site", "one custom theme photo") };
   },
   run: async (ctx, a) => {
-    const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null;
+    const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null, refus = refusDeLaPhoto(ctx, a);
+    if (refus) return refus;
     if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
     const file = a.find.replace(/^.*\//, "");
-    if (!sectionHtml(x.s).includes(file)) return { ok: false, summary: L(`Photo « ${a.find} » absente de la section : rien n'est créé ni payé.`, "Photo not in section."), internal: true };
-    const authentic = authenticSection(x.s.id, p.business === "services" ? "services" : "products");
-    if (authentic) return { ok: false, summary: L(`Cette photo montre ${authentic} : je ne peux pas l'inventer. Seule ta vraie photo va là (envoie-la avec le trombone 📎) ; rien n'est créé ni payé.`, "This photo cannot be invented."), hint: "Dis-le au client ; quand il envoie sa photo, pose-la avec custom.edit (image : { find, assetId })." };
     const refs = a.product ? imageReferences(p) : { product: null, logo: null, problem: null };
     const fam = loadFamilyChoice(p.id), people = peopleAllowed(p.id), fu = siteArtUniverse(fam, { people });
-    if (fam && fam.family !== t.family) return { ok: false, summary: L("Le thème monté n'est pas de la famille choisie par le client : rien n'est créé ni payé. Il faut d'abord concevoir un thème dans sa famille.", "Theme family differs from the client's choice.") };
     const direction = siteArtDirection(p, fu, (() => { try { return journeyOf(ctx.conversationId); } catch { return null; } })());
     const place = textPlacementLine(sectionHtml(x.s), a.find, libSection(x.s.id)?.does ?? "", x.s.construction);
     // Photo d'exemple détourée (ouverture Moderne) : créée sur fond uni, puis détourée par le Studio (gratuit).

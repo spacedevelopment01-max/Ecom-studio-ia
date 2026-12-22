@@ -44,6 +44,8 @@ const Payload = z.object({
   phase: z.enum(["recherche", "pistes", "finalisation", "couleurs", "amelioration"]),
   /** La retouche des couleurs : le logo fini (son numéro d'esquisse) et la demande du client, ses mots. */
   numero: z.number().int().min(1).optional(), demande: z.string().min(1).max(600).optional(),
+  /** Un défaut constaté par SINA sur le logo à améliorer, dit à part des mots du client. */
+  defaut: z.string().min(1).max(300).optional(),
   /** Le nom choisi par le client (point 0) : seulement pour la première recherche. */
   nom: z.string().min(1).max(60).optional(),
   numeros: z.array(z.number().int().min(1)).max(4).optional(),
@@ -74,7 +76,7 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
   const j = journeyOf(a.conversationId);
   if (a.phase === "finalisation") return finaliserLesChoix(ai, who, a.conversationId, a.numeros ?? j.graphistes?.choix ?? [], a.planche ?? j.graphistes?.planche);
   if (a.phase === "couleurs") return retoucherUnLogo(ai, who, a.conversationId, a.numero ?? 0, a.demande ?? "");
-  if (a.phase === "amelioration") return ameliorerLesLogos(ai, who, a.conversationId, { numeros: a.numeros ?? [], demande: a.demande ?? "", versions: a.versions ?? 1 });
+  if (a.phase === "amelioration") return ameliorerLesLogos(ai, who, a.conversationId, { numeros: a.numeros ?? [], demande: a.demande ?? "", ...(a.defaut ? { defaut: a.defaut } : {}), versions: a.versions ?? 1 });
   const avant = j.graphistes;
   if (a.phase === "pistes" && !avant?.metier) throw new UserFacingError(L("Il n'y a pas encore d'esquisses : rien n'a été décompté.", "There are no sketches yet: nothing was charged."));
   const nom = avant?.nom ?? a.nom ?? p.brand?.name ?? "";

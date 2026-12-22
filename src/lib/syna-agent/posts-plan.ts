@@ -36,6 +36,7 @@ import { getAsset } from "../library";
 import { listProducts } from "../products/catalog";
 import { peopleAllowed } from "../people-policy";
 import { journeyOf, setStep, updateJourney, type Journey } from "./journey";
+import { paysDuProjet } from "./pays-du-projet";
 import { brandBrief, boardLook } from "./custom-theme/brand";
 import { CONSIGNE_FIN_DE_LEGENDE, MOTS_DIESE_MAX, bornerMotsDiese, estUnOrdre, ordreEnFin, sansOrdreEnFin } from "../social-v2/fin-de-legende";
 import { postsEducated, postsKnowledgeCapMicro, postsKnowledgeReady, postsKnowledgeTypicalMicro, publicationModelsFor } from "./posts-knowledge";
@@ -218,17 +219,23 @@ export type SinaPosts = {
     at: number;
     /** Groupes demandés (numérotés dès 1) qui attendent encore une photo du client. */
     waitingGroups?: number[];
+    /**
+     * Les groupes dont l'image a été demandée (numérotés dès 1). Absent d'un ancien plan : tous, sauf ceux qui attendent
+     * (`groupesCrees`). Sans lui, créer une seule publication empêchait à jamais de créer les autres (22 décembre 2026).
+     */
+    groupes?: number[];
     previousJobs?: string[];
   };
 };
 
 const RULES = `Règles des publications (charte de qualité du Studio) :
 - TROIS groupes sans aucune ressemblance : sujet, composition, cadrage, couleur dominante et type de visuel différents ; le client doit y voir trois publications possibles très différentes, jamais trois variantes d'une même scène ni trois images de la même couleur.
+- CLAIR D'ABORD : chaque publication se comprend seule, à la première lecture, par quelqu'un qui ne connaît ni la marque ni le métier. Aucun mot d'initié, aucune devinette, aucun double sens.
 - Un sujet UTILE par publication, jamais une simple publicité : un conseil, des erreurs à éviter, comment choisir, les coulisses, un usage, une question à la communauté. Trois sujets différents parmi : ${POST_SUBJECTS.join(", ")}.
 - Titre accrocheur en deux temps, « Sujet : promesse » (« Bougie : 5 erreurs à éviter »), court.
 - Trois points au plus, phrases courtes et concrètes. Un chiffre affiché est vrai et vient du client, jamais inventé.
 - UN appel en pastille qui donne envie, JAMAIS un ordre au lecteur : une vraie question ou une invitation (« À garder pour samedi », « Et toi, plutôt sucré ou nature ? », « Le coffret t'attend à l'atelier »). Jamais « Enregistre », « Partage », « Commande », « Clique », « Découvre », ni un appât que les réseaux pénalisent (« like si », « tague un ami », « commente OUI », vote par réaction).
-- Le texte fait RESSENTIR l'émotion de l'angle (une scène, un moment, une sensation), au tutoiement, sans aucun ordre donné au lecteur. La première phrase tient seule (125 caractères au plus : c'est tout ce qu'on voit avant de déplier).
+- Le texte fait RESSENTIR l'émotion de l'angle (une scène, un moment, une sensation), au tutoiement (au vouvoiement si sa fiche dit qu'il vouvoie ses clients), sans aucun ordre donné au lecteur. La première phrase tient seule (125 caractères au plus : c'est tout ce qu'on voit avant de déplier).
 - ${CONSIGNE_FIN_DE_LEGENDE}
 - Mots-dièse : 0 à ${MOTS_DIESE_MAX}, précis pour CE sujet, CE métier et, pour un commerce local, sa ville ; aucun générique vide (#love, #instagood, #photooftheday…).
 - La photo : une vraie scène de vie avec une lumière soignée et une partie calme où le titre se pose ; jamais un produit seul sur fond uni ; aucun texte, aucun logo dans la description ; aucune personne sauf si la fiche l'autorise. Elle est créée par le modèle d'images d'OpenAI : décris-la comme une photo (cadrage, surface, chaque objet à sa place, lumière), le vrai produit du client entier et inchangé.
@@ -377,6 +384,13 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
 /** Les angles choisis par le client (le premier est le principal), tels que la stratège les lit. */
 /** L'identifiant des publications d'un client qui n'a pas voulu d'angle marketing (méthode retenue, 28 novembre 2026). */
 export const SANS_ANGLE_ID = "marque";
+/** Les publications du plan (numérotées dès 1) dont l'image a déjà été demandée. */
+export function groupesCrees(p: Pick<SinaPosts, "groups" | "created"> | undefined): number[] {
+  const c = p?.created;
+  if (!p || !c) return [];
+  return c.groupes ?? p.groups.map((_g, i) => i + 1).filter((n) => !c.waitingGroups?.includes(n));
+}
+
 export function chosenAngles(j: Journey): { id: string; title: string; emotion: string; message: string; audience: string; story: string; main: boolean; sansAngle?: boolean }[] {
   const ids = j.angleChoice?.ids ?? (j.angleChoice ? [j.angleChoice.id] : []);
   // Pas d'angle (son choix) : ses publications parlent de sa marque et de sa fiche, sans clientèle visée ni accroche d'angle.
@@ -384,15 +398,18 @@ export function chosenAngles(j: Journey): { id: string; title: string; emotion: 
   return ids.map((id, i) => { const a = j.angles?.list.find((x) => x.id === id); return a ? { id, title: a.title, emotion: a.emotion, message: a.strategie ? accrocheSansOrdre(a.strategie) : a.message, audience: a.audience, story: a.story, main: i === 0 } : null; }).filter((x): x is NonNullable<typeof x> => !!x);
 }
 
-export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; previous?: PostGroup[]; models?: string | null; sansPhoto?: string[] }): string {
+export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; orientation?: string | null; previous?: PostGroup[]; models?: string | null; sansPhoto?: string[]; /** Le jour, et les dates qui arrivent : un plan se lit dans les jours qui viennent. */ moment?: string | null }): string {
   return [brief, "",
+    o.moment ?? "",
     o.models ?? "",
     angles.some((a) => a.sansAngle) ? `PAS D'ANGLE MARKETING (choix du client) : angleId = « ${SANS_ANGLE_ID} » pour chaque groupe. Les publications parlent de sa marque et de son offre, d'après sa fiche, sans viser une clientèle particulière ni reprendre une accroche d'angle.` : `ANGLES CHOISIS PAR LE CLIENT (angleId exact) :\n${angles.map((a) => `- ${a.id}${a.main ? " (angle principal)" : ""} · « ${a.title} » · émotion : ${a.emotion}${a.message ? ` · accroche : ${a.message}` : ""} · pour : ${a.audience}${a.story ? ` · ce qu'on raconte : ${a.story}` : ""}`).join("\n")}`,
     products.length ? `PRODUITS DU CLIENT (nom exact pour « product », obligatoire dès que la photo en montre un) : ${products.map((n) => `« ${n} »${o.sansPhoto?.includes(n) ? " (sans photo pour l'instant : jamais dessiné, « Ta photo ici » tient sa place)" : ""}`).join(" ; ")}` : "AUCUN PRODUIT DU CLIENT CONNU : aucune photo ne montre un produit du client ; product = null partout.",
     o.look ? `DIRECTION ARTISTIQUE DE SA PLANCHE DE MARQUE (les photos en sont la suite) : ${o.look}` : "",
     o.people ? "PERSONNES : autorisées, inventées, jamais une personne réelle." : "PERSONNES : aucune dans les photos (le client ne l'a pas autorisé).",
+    o.previous?.length ? "" : "PREMIER PLAN DE SON COMPTE : le groupe 1 l'ouvre. Quelqu'un qui le voit seul sait en clair ce que ce client vend, et où s'il a une ville ou une adresse.",
     o.previous?.length ? `PLAN PRÉCÉDENT (le client n'en veut plus : ne reprends ni ses sujets ni ses titres) :\n${o.previous.map((g) => `- ${g.title}`).join("\n")}` : "",
     o.guidance ? `DEMANDE DU CLIENT (ses mots, prioritaire) : « ${o.guidance} »` : "",
+    o.orientation ? `CE QUE SA DIRECTRICE DE CRÉATION ATTEND DE CE PLAN (elle connaît le client et vos échanges) : ${o.orientation}` : "",
   ].filter(Boolean).join("\n\n");
 }
 
@@ -408,6 +425,8 @@ export const postsPlanDeps: {
 
 export type PostsPlanPayload = {
   projectId: string; conversationId: string; capMicro: number; guidance?: string | null;
+  /** Ce que SINA veut voir dans ce plan (le produit phare, une date qui approche, ses photos qui manquent) : son conseil à elle, jamais présenté comme les mots du client. */
+  orientation?: string | null;
   /** Relire seulement les groupes d'un plan montré « non relu », sans rien réécrire (29 novembre 2026). */
   relire?: boolean;
 };
@@ -491,7 +510,9 @@ export async function runPostsPlanJob(ctx: JobContext) {
   else {
     // 1) La stratège écrit les trois groupes.
     ctx.progress(0.1, L("J'écris le plan de tes publications", "Writing your posts plan"));
-    base = postsPlanPrompt(brief, angles, products, { look: boardLook(j), people, guidance: a.guidance, previous: j.posts?.groups, models: models.forPlanner, sansPhoto });
+    const dates = await (async () => { try { return (await import("./cerveau/moment")).datesQuiArrivent(Date.now(), { france: paysDuProjet(j) === "FR" }); } catch { return []; } })();
+    const moment = `NOUS SOMMES LE ${new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" })} ; ces publications paraîtront dans les jours qui viennent.${dates.length ? ` Dates qui arrivent : ${dates.join(" ; ")}. N'en sers une que si elle compte vraiment pour ce métier, et jamais une date déjà passée au moment de paraître.` : ""}`;
+    base = postsPlanPrompt(brief, angles, products, { moment, look: boardLook(j), people, guidance: a.guidance, orientation: a.orientation, previous: j.posts?.groups, models: models.forPlanner, sansPhoto });
     groups = (await ask("plan", planSystem, base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", out: 7000, reserve: lectureMax })).groups;
   }
 

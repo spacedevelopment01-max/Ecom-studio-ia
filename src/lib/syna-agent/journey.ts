@@ -116,6 +116,14 @@ export type StartField = (typeof START_FIELDS)[number];
 /** Indispensables pour valider l'étape 0 (les autres acceptent « plus tard » ou « rien »). */
 export const REQUIRED_FIELDS: StartField[] = ["business", "offer", "audience"];
 
+/**
+ * Ce qu'il faut savoir avant de créer sa marque, avec le nouveau cerveau (22 décembre 2026). La règle du propriétaire : « elle
+ * pose toutes les questions dont elle a besoin, au moment où elle en a besoin ». L'ancien parcours exigeait quinze sujets et
+ * jusqu'à dix faits avant le premier nom ; une cliente jouée s'est lassée au huitième message, et rien n'était montré. Le
+ * reste se demande quand il sert : pendant que ses noms et ses logos se préparent, puis à l'activité et avant le site.
+ */
+export const AVANT_LA_MARQUE: StartField[] = ["business", "offer", "audience", "existing", "keep"];
+
 /** Ce que le client peut garder tel quel (mode refonte) : jamais redessiné ni réécrit ensuite. */
 export const KEEPABLE = ["nom", "slogan", "logo", "couleurs", "polices", "textes", "photos", "produits", "prestations", "coordonnees"] as const;
 export type Keepable = (typeof KEEPABLE)[number];
@@ -202,7 +210,9 @@ export type Journey = {
    * (« non_verifie » : rien n'a été comparé, et SINA le dit au client, `phraseDesNomsMontres`). Un ancien projet n'a pas
    * `verification` : il se lit d'après `verifies`.
    */
-  nomsDeLaMarque?: { list: { name: string; why: string; detail: string; doute: string | null; verification?: VerificationDesNomsMontres }[]; verifies: boolean; verification?: VerificationDesNomsMontres; pourquoiNonVerifie?: PourquoiNonVerifie; atelier: string; count: number; at: number; choisi?: string };
+  nomsDeLaMarque?: { list: { name: string; why: string; detail: string; doute: string | null; verification?: VerificationDesNomsMontres }[]; verifies: boolean; verification?: VerificationDesNomsMontres; pourquoiNonVerifie?: PourquoiNonVerifie; atelier: string; count: number; at: number; choisi?: string; /** Les noms des listes d'avant (« montre-m'en d'autres ») : il peut encore en choisir un. */ avant?: string[] };
+  /** Tous les noms déjà montrés dans ce projet : aucun ne revient dans une nouvelle recherche. */
+  nomsMontres?: string[];
   /** Le logo de la marque, adopté par la fin de marque (`brand-finish.ts`) : celui de la planche, ou le nom dessiné en secours. */
   logos?: { list: SinaLogo[]; at: number; round: number; notes?: string[] };
   logoChoice?: { source: "A" | "B" | "C"; assetId: string; at: number };
@@ -334,9 +344,11 @@ export function fieldApplies(j: Journey, f: StartField): boolean {
   if (f === "platform") return j.start.business?.value !== "services";
   return true;
 }
+/** « Non », « rien », « ni nom ni logo », « j'ai rien » : il part de zéro, rien à garder. */
+const RIEN_D_EXISTANT = /^(?:non|rien|aucun|pas encore|nothing|no|none)\b|\bni (?:de )?nom,? ni (?:de )?logo\b|\bj(?:e n)?['’]ai (?:encore )?rien\b|\brien (?:du tout|encore|pour l['’]instant)\b/i;
 export function hasExisting(j: Journey): boolean {
   const e = j.start.existing;
-  return j.imported.length > 0 || (!!e && e.status === "answered" && !/^(non|rien|aucun|pas encore|nothing|no|none)\b/i.test(e.value.trim()));
+  return j.imported.length > 0 || (!!e && e.status === "answered" && !RIEN_D_EXISTANT.test(e.value.trim()));
 }
 
 /** Champs encore à demander, dans l'ordre. */

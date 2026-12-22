@@ -22,9 +22,10 @@
 import { z } from "zod";
 import { L } from "../../i18n-server";
 import { enqueue, pendingJob } from "../../jobs";
-import type { AgentTool, ToolContext } from "../types";
+import type { AgentTool, ToolContext, ToolResult } from "../types";
+import { enPlat, entendu } from "../cerveau/paroles";
 import { journeyOf, planchesIncompletes, updateJourney, type Journey } from "../journey";
-import { ROUTE_KEYS } from "../brand-routes";
+import { nameIssues, ROUTE_KEYS } from "../brand-routes";
 import { project } from "./common";
 import { lastMessages } from "../store";
 import { phraseVoulue, type PhraseChoisie } from "../phrase-sous-le-nom";
@@ -203,10 +204,10 @@ const couleursTool: AgentTool<{ esquisse: number; demande: string }> = {
  * « J'aime le 3 et le 6, mais améliore-les » (22 décembre 2026) : l'idée gardée, ses mots envoyés tels quels, le résultat
  * numéroté à la suite des esquisses et déjà fini. Un geste du nouveau cerveau (`natif`).
  */
-const ameliorerTool: AgentTool<{ esquisses: number[]; demande: string; versions?: number }> = {
+const ameliorerTool: AgentTool<{ esquisses: number[]; demande: string; defaut?: string; versions?: number }> = {
   name: "logo.ameliorer", module: "marque", kind: "generate", needsProject: true, natif: true,
-  description: "Améliore un ou plusieurs logos qu'il aime en gardant leur idée (« j'aime le 3 et le 6, mais améliore-les », « le 4 en plus épais »). esquisses = leurs numéros, esquisse ou logo fini. demande = ce qu'il a dit, avec ses mots, sans rien y ajouter. versions = combien d'essais différents par logo : 1 d'ordinaire, jusqu'à 3 s'il veut comparer. Chaque résultat est relu puis devient une nouvelle esquisse numérotée, déjà finie ; celle de départ ne bouge pas.",
-  args: z.object({ esquisses: z.array(z.number().int().min(1)).min(1).max(4), demande: z.string().trim().min(3).max(600), versions: z.number().int().min(1).max(3).optional() }).strict(),
+  description: "Améliore un ou plusieurs logos qu'il aime en gardant leur idée (« j'aime le 3 et le 6, mais améliore-les », « le 4 en plus épais »). esquisses = leurs numéros, esquisse ou logo fini. demande = ce qu'il a dit, avec ses mots, sans rien y ajouter. defaut = seulement un défaut que tu constates, toi, en regardant l'image (« le trait du R disparaît en petit »), jamais un style ni une envie. versions = combien d'essais différents par logo : 1 d'ordinaire, jusqu'à 3 s'il veut comparer. Chaque résultat est relu puis devient une nouvelle esquisse numérotée, déjà finie ; celle de départ ne bouge pas.",
+  args: z.object({ esquisses: z.array(z.number().int().min(1)).min(1).max(4), demande: z.string().trim().min(3).max(600), defaut: z.string().trim().min(6).max(300).optional(), versions: z.number().int().min(1).max(3).optional() }).strict(),
   estimate: (_ctx, a) => { const n = new Set(a.esquisses).size * (a.versions ?? 1), d = devisDesAmeliorations(n); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: L(`améliorer ${new Set(a.esquisses).size > 1 ? "les logos" : "le logo"} ${[...new Set(a.esquisses)].join(", ")} en gardant ${new Set(a.esquisses).size > 1 ? "leurs idées" : "son idée"}`, "improve the logos you like, keeping their idea") }; },
   run: (ctx, a) => {
     const etat = etatDe(ctx), numeros = [...new Set(a.esquisses)].sort((x, y) => x - y), versions = a.versions ?? 1;
@@ -214,7 +215,7 @@ const ameliorerTool: AgentTool<{ esquisses: number[]; demande: string; versions?
     const inconnus = numeros.filter((n) => !etat.esquisses.some((e) => e.numero === n));
     if (inconnus.length) return { ok: false, summary: L(`Le numéro ${inconnus.join(", ")} n'a pas été montré.`, `Number ${inconnus.join(", ")} was not shown.`) };
     const d = devisDesAmeliorations(numeros.length * versions);
-    const job = lancer(ctx, { phase: "amelioration", numeros, demande: a.demande, versions, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("Logos améliorés (SINA)", "Improved logos (SINA)"), `mieux:${numeros.join("-")}:${versions}:${a.demande.length}`);
+    const job = lancer(ctx, { phase: "amelioration", numeros, demande: a.demande, ...(a.defaut ? { defaut: a.defaut } : {}), versions, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("Logos améliorés (SINA)", "Improved logos (SINA)"), `mieux:${numeros.join("-")}:${versions}:${a.demande.length}`);
     if (!job) return DEJA;
     return { ok: true, jobs: [job.id], summary: L(`J'améliore ${numeros.length > 1 ? `les logos ${numeros.join(", ")}` : `le logo ${numeros[0]}`} en gardant ${numeros.length > 1 ? "leurs idées" : "son idée"}, puis je relis avant de te montrer.`, "Improving the logos you like, keeping their idea.") };
   },
@@ -230,20 +231,51 @@ export const outilsDuLogo = (): AgentTool[] => [nomTool, ...logoTools];
  * couverte par l'accord unique de l'étape « La marque » (la part des N finalisations y est réservée). Les N identités
  * partagent ensuite ce nom, chacune avec son logo.
  */
+const memeNom = (a: string, b: string) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
+/**
+ * Le nom demandé : un de ceux montrés (sa casse et ses accents exacts, jamais une autre écriture), ou le sien. « En fait je
+ * veux l'appeler comme ça » se dit tout le temps devant une liste ; c'est son nom, et le Studio répondait qu'il n'était pas
+ * dans la liste (22 décembre 2026). Il doit l'avoir écrit lui-même, et il n'est jamais dit vérifié.
+ */
+function leNomVoulu(ctx: ToolContext, brut: string): { nom: string; sien: boolean } | { refus: ToolResult } {
+  const nom = brut.trim().replace(/\s+/g, " "), j = journeyOf(ctx.conversationId), montre = (j.nomsVerifies ?? []).find((n) => memeNom(n, nom));
+  if (montre) return { nom: montre, sien: false };
+  if (!ctx.natif) return { refus: { ok: false, summary: L("Ce nom n'est pas parmi ceux que je t'ai montrés.", "This name is not among the names shown.") } };
+  if (!j.nomsDeLaMarque?.list.length) return { refus: { ok: false, internal: true, summary: "Aucun nom ne lui a encore été montré : un nom qu'il apporte lui-même s'enregistre avec start.keep (keep : nom ; name : le nom exact), et la création de sa marque part avec lui." } };
+  const paroles = entendu(ctx.conversationId);
+  if (paroles && !paroles.texte.includes(enPlat(nom))) return { refus: { ok: false, internal: true, summary: `« ${nom} » n'est ni un des noms montrés, ni un nom qu'il a écrit. Les noms à sa portée : ${(j.nomsVerifies ?? []).map((n) => `« ${n} »`).join(", ")}.` } };
+  const defauts = nameIssues(nom);
+  if (defauts.length) return { refus: { ok: false, summary: L(`Ce nom ne peut pas servir tel quel : ${defauts[0]}`, `This name cannot be used as is: ${defauts[0]}`) } };
+  return { nom, sien: true };
+}
+/** Une recherche de logo a déjà été faite, pour un autre nom : la nouvelle n'est plus comprise dans l'accord de l'étape. */
+const logosDUnAutreNom = (j: Journey, nom: string): boolean => !!j.graphistes?.esquisses.length && !memeNom(j.graphistes.nom, nom);
+
 export const nomTool: AgentTool<{ nom: string }> = {
   name: "identity.nom", module: "marque", kind: "write", needsProject: true,
   description: "Le nom choisi PAR LE CLIENT parmi les noms montrés ; lance la recherche de son logo. Gratuit.",
   args: z.object({ nom: z.string().min(1).max(60) }).strict(),
+  gratuitDOrdinaire: true,
+  estimate: (ctx, a) => {
+    const v = leNomVoulu(ctx, a.nom), gratuit = { maxMicro: 0, label: L("le choix de ton nom", "your name choice") };
+    if ("refus" in v || !logosDUnAutreNom(journeyOf(ctx.conversationId), v.nom)) return gratuit;
+    const r = devisDeLaRecherche();
+    return { maxMicro: r.maxMicro, probableMicro: r.probableMicro, label: L(`de nouvelles esquisses de logo pour « ${v.nom} » : celles d'avant portent l'ancien nom`, `new logo sketches for “${v.nom}”`) };
+  },
   run: (ctx, a) => {
-    const nom = a.nom.trim(), noms = journeyOf(ctx.conversationId).nomsVerifies ?? [];
-    if (!noms.some((n) => n.normalize("NFC").toLowerCase() === nom.normalize("NFC").toLowerCase())) return { ok: false, summary: L("Ce nom n'est pas parmi ceux que je t'ai montrés.", "This name is not among the names shown.") };
-    const p = project(ctx), j = journeyOf(ctx.conversationId), n = j.accordGraphistes?.count ?? esquissesAChoisir(planOfProject(p.id));
-    // Le nom exact montré (sa casse, ses accents), jamais une autre écriture.
-    const exact = noms.find((x) => x.normalize("NFC").toLowerCase() === nom.normalize("NFC").toLowerCase()) ?? nom;
+    const v = leNomVoulu(ctx, a.nom);
+    if ("refus" in v) return v.refus;
+    const p = project(ctx), j = journeyOf(ctx.conversationId), n = j.accordGraphistes?.count ?? esquissesAChoisir(planOfProject(p.id)), exact = v.nom;
+    if (j.graphistes?.esquisses.length && memeNom(j.graphistes.nom, exact)) return { ok: true, summary: L(`« ${exact} » est déjà ton nom, et tes esquisses de logo sont faites pour lui.`, "This is already your name.") };
     const r = devisDeLaRecherche(), f = devisDesFinalisations(n);
     const job = lancer(ctx, { phase: "recherche", nom: exact, capMicro: j.accordGraphistes?.rechercheMicro ?? r.maxMicro, studioCapMicro: r.studioMaxMicro, finalisationsAccordees: j.accordGraphistes?.finalisationsMicro ?? f.maxMicro }, L("Recherche de ton logo (SINA)", "Your logo research (SINA)"), `recherche:${exact}`);
     if (!job) return DEJA;
-    updateJourney(ctx.conversationId, (x) => { if (x.nomsDeLaMarque) x.nomsDeLaMarque.choisi = exact; x.graphistes = undefined; });
-    return { ok: true, jobs: [job.id], summary: L(`« ${exact} » : c'est noté. Je cherche les pistes de ton logo et je te montre les esquisses numérotées.`, "Noted. Looking for your logo directions.") };
+    updateJourney(ctx.conversationId, (x) => {
+      // Son nom à lui rejoint la liste, tel quel, sans jamais être dit vérifié.
+      if (v.sien && x.nomsDeLaMarque) { x.nomsDeLaMarque.list = [...x.nomsDeLaMarque.list, { name: exact, why: "le nom qu'il a donné lui-même", detail: "", doute: null, verification: "non_verifie" }]; x.nomsVerifies = [...(x.nomsVerifies ?? []), exact]; }
+      if (x.nomsDeLaMarque) x.nomsDeLaMarque.choisi = exact;
+      x.graphistes = undefined;
+    });
+    return { ok: true, jobs: [job.id], summary: L(`« ${exact} » : c'est noté. Je cherche les pistes de ton logo et je te montre les esquisses numérotées.`, "Noted. Looking for your logo directions."), ...(v.sien ? { hint: "C'est son nom à lui : personne n'a vérifié qu'il est libre. Regarde s'il est déjà pris (web.chercher) et dis-lui ce que tu trouves avant qu'il s'y attache." } : {}) };
   },
 };
