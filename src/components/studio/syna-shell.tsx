@@ -30,7 +30,7 @@ import "./syna-focus.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ChevronDown, LayoutGrid, ListChecks, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Pause, Play, Settings, Shield, SlidersHorizontal, Store, Sun, X } from "lucide-react";
+import { ChevronDown, LayoutGrid, ListChecks, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Settings, Shield, SlidersHorizontal, Store, Sun, X } from "lucide-react";
 import { api, Badge, cx, Logo, useApi } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -39,9 +39,10 @@ import { AiUsageBar, PlanLink, QuotaBanner, useBilling } from "../billing-client
 import { SynaThread } from "./syna-thread";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { returnToSky } from "./constellation-navigation";
+import { SuiviTaches } from "./suivi-taches";
 import { ActiveJobs, MobileLangToggle, MobileMenu, Notifications, ProjectSwitcher, QuickSearch, SpaceGuide, STATUS, TABS, navCtx, spaceBadge, tabIcon, tabLabel, tabsOf, type TabId } from "./shell";
 import { advancedOpen, navSpace, space, spacePurpose, SPACE_GROUPS } from "@/lib/studio-nav";
-import { SynaProgress, SynaScope, SynaTrigger } from "@/components/syna";
+import { SynaScope, SynaTrigger } from "@/components/syna";
 import { resolveSynaPrefs, SYNA_CONVO_WIDTH, type ResolvedSynaPrefs } from "@/lib/syna-ui/preferences";
 import { SynaPrefsProvider, useOptionalSynaPrefs, useSynaPrefs, type StoredSynaPrefs } from "./syna-prefs";
 import { SynaCustomize } from "./syna-customize";
@@ -174,7 +175,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const pathname = usePathname();
   const router = useRouter();
   const tab = (pathname.split("/")[3] ?? "pilote") as TabId;
-  const { id, data, reload } = useProject();
+  const { data } = useProject();
   const prefsCtx = useSynaPrefs();
   const prefs = prefsCtx.resolved;
   const agentUi = useAgentUi();
@@ -364,12 +365,6 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   useEffect(() => setSheet(null), [pathname]);
   const customBox = useRef<HTMLDivElement>(null);
   useDialogFocus(customize, customBox, () => setCustomize(false), !docked, undefined, () => document.querySelector<HTMLElement>("[data-open-customize]:not([hidden])"));
-  const [busy, setBusy] = useState(false);
-  const pauseResume = async (action: "pause" | "resume") => {
-    setBusy(true);
-    try { await api(`/api/projects/${id}/pause`, { body: { action } }); reload(); } finally { setBusy(false); }
-  };
-
   const navLink = (x: (typeof TABS)[number], compact: boolean) => {
     const Icon = tabIcon(x, business);
     const b = badge(x.id);
@@ -470,7 +465,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
               </p>
               <div className="ss-title-row">
                 <h1 className="ss-h1">{tab === "pilote" ? <><span className="sm:hidden">{t("Projet", "Project")}</span><span className="hidden sm:inline">{currentLabel}</span></> : currentLabel}</h1>
-                {building ? null : status ? <span className="hidden sm:inline-flex"><Badge tone={status.tone} dot>{lang === "en" ? status.labelEn : status.label}</Badge></span> : <span className="skeleton hidden h-6 w-24 rounded-full sm:inline-flex" aria-hidden />}
+                {building ? null : status ? <span className="ss-title-status hidden sm:inline-flex"><Badge tone={status.tone} dot>{lang === "en" ? status.labelEn : status.label}</Badge></span> : <span className="skeleton hidden h-6 w-24 rounded-full sm:inline-flex" aria-hidden />}
                 {!focus && <span className="ss-title-mode hidden md:inline-flex"><ModeSwitch /></span>}
               </div>
             </div>
@@ -479,7 +474,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
               <TutorialButton tab={tab} business={business} />
               <ActiveJobs />
               <AiUsageBar billing={gauge} />
-              <PlanLink billing={billing} />
+              <PlanLink billing={billing} className="ss-tool-plan" />
               <Notifications />
               <div className="hidden shrink-0 sm:flex lg:hidden"><LangSwitch /></div>
               <MobileLangToggle />
@@ -592,25 +587,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
         )}
         {sheet === "suivi" && (
           <Sheet id="ss-suivi" label={t("Suivi des tâches", "Task tracking")} onClose={() => setSheet(null)}>
-            {active.length === 0 ? <p className="sy-body ss-empty">{t("Aucune tâche en cours sur ce projet.", "No task running on this project.")}</p> : (
-              <ul className="ss-jobs">
-                {active.map((j) => (
-                  <li key={j.id} className="ss-job">
-                    <div className="ss-job-h"><b>{j.label || j.type}</b><span className="sy-num">{j.status === "paused" ? t("En pause · ", "Paused · ") : ""}{Math.round(j.progress * 100)}{lang === "en" ? "%" : " %"}</span></div>
-                    {j.message && <p className="sy-small">{j.message}</p>}
-                    <SynaProgress value={j.progress} label={j.label || j.type} lang={lang} />
-                  </li>
-                ))}
-              </ul>
-            )}
-            {active.length > 0 && (
-              <div className="ss-jobs-f">
-                {active.every((j) => j.status === "paused")
-                  ? <button type="button" disabled={busy} className="sy-btn" data-variant="primary" onClick={() => pauseResume("resume")}><Play className="size-4" /> {t("Reprendre", "Resume")}</button>
-                  : <button type="button" disabled={busy} className="sy-btn" onClick={() => pauseResume("pause")}><Pause className="size-4" /> {t("Mettre en pause", "Pause")}</button>}
-              </div>
-            )}
-            <p className="sy-small ss-later">{t("Le suivi complet (historique, preuves, annulation d'une tâche) arrivera avec le lot 2 : ici, seulement les tâches réellement en cours.", "Full tracking (history, proofs, cancelling a task) comes with lot 2: here, only tasks actually running.")}</p>
+            <SuiviTaches onFermer={() => setSheet(null)} />
           </Sheet>
         )}
       </SynaScope>

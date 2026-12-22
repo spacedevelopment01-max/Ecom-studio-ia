@@ -50,11 +50,20 @@
 .syna-ui .ss-foot-link { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 12px; border: 0; border-radius: var(--sy-r-sm); background: none; color: var(--sy-ink2); text-decoration: none; font: inherit; cursor: pointer; text-align: left; }
 .syna-ui .ss-foot-link:hover { background: var(--sy-wash); color: var(--sy-ink); }
 .syna-ui .ss-side[data-folded] .ss-foot-link, .syna-ui .ss-side[data-folded] .ss-side-foot > a { justify-content: center; padding: 0; }
-@media (max-height: 820px) {
-  .syna-ui .ss-side { gap: 10px; padding-top: 12px; }
-  .syna-ui .ss-link { min-height: 32px; }
+/* Le menu entier tient dans une fenêtre d'ordinateur courante : les espaces se resserrent avant de défiler. */
+@media (max-height: 1000px) {
+  .syna-ui .ss-side { gap: 12px; padding-top: 14px; }
+  .syna-ui .ss-link { min-height: 31px; }
   .syna-ui .ss-group { margin-bottom: 8px; }
-  .syna-ui .ss-foot-link { min-height: 30px; }
+  .syna-ui .ss-group-l { margin-bottom: 3px; }
+  .syna-ui .ss-group-btn { min-height: 26px; margin-bottom: 0; }
+  .syna-ui .ss-foot-link, .syna-ui .ss-side-foot > button { min-height: 30px; padding-block: 0; }
+}
+@media (max-height: 820px) {
+  .syna-ui .ss-side { gap: 8px; padding-block: 10px 8px; }
+  .syna-ui .ss-link { min-height: 27px; }
+  .syna-ui .ss-group { margin-bottom: 5px; }
+  .syna-ui .ss-foot-link, .syna-ui .ss-side-foot > button { min-height: 27px; }
 }
 
 /* ——— En-tête de l'espace ——— */
@@ -78,6 +87,29 @@
   .syna-ui .ss-tools { flex-wrap: nowrap; gap: 6px; }
   .syna-ui .ss-h1 { font-size: 20px; }
   .syna-ui .ss-crumb-g { display: none; }
+}
+
+/*
+ * L'en-tête tient TOUJOURS sur une ligne, SINA ouverte à côté ou non : il se resserre selon la place qu'il a vraiment
+ * (et non selon l'écran). Rien ne disparaît sans rester à portée : le forfait est derrière la jauge, l'état du projet sur
+ * « Mes projets », et le mode affiché laisse la place au seul bouton qui change quelque chose.
+ */
+.syna-ui.ss-head-scope { container-type: inline-size; }
+.syna-ui .ss-tool-nombre { display: none; }
+@media (min-width: 1024px) {
+  .syna-ui .ss-head, .syna-ui .ss-title-row, .syna-ui .ss-tools { flex-wrap: nowrap; }
+  .syna-ui .ss-tools { flex: none; }
+  .syna-ui .ss-crumb { flex-wrap: nowrap; }
+}
+@container (max-width: 1080px) {
+  .syna-ui .ss-title-status, .syna-ui .ss-tool-plan > a:first-child { display: none; }
+  .syna-ui .ss-tool-mots { display: none; }
+  .syna-ui .ss-tool-nombre { display: inline; }
+}
+@container (max-width: 940px) {
+  .syna-ui .ss-tools .tuto-blink > span { display: none; }
+  .syna-ui .ss-modeswitch button[aria-pressed="true"] { display: none; }
+  .syna-ui .ss-tools { gap: 6px; }
 }
 
 /* ——— SYNA : onglet signature et colonne ——— */
@@ -154,13 +186,6 @@
 .syna-ui .ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 6px; }
 .syna-ui .ss-grid .ss-link { min-height: 48px; padding: 0 12px; background: var(--sy-sheet); box-shadow: inset 0 0 0 1px var(--sy-rule); }
 .syna-ui .ss-grid .ss-link[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--sy-accent-line); }
-.syna-ui .ss-jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.syna-ui .ss-job { display: grid; gap: 6px; padding: 14px; border-radius: var(--sy-r); background: var(--sy-sheet); box-shadow: inset 0 0 0 1px var(--sy-rule); }
-.syna-ui .ss-job-h { display: flex; justify-content: space-between; gap: 12px; }
-.syna-ui .ss-job p { margin: 0; }
-.syna-ui .ss-jobs-f { display: flex; justify-content: flex-end; margin-top: 12px; }
-.syna-ui .ss-empty { padding: 8px 2px; }
-.syna-ui .ss-later { margin: 16px 2px 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .syna-ui .ss-panel.is-overlay, .syna-ui .ss-sheet, .syna-ui .ss-scrim { animation: none; }
@@ -314,4 +339,3 @@
 /* Plein cadre : pas de commande en tête de feuille (elle est en bas de l'écran) — la conversation prend toute la hauteur. */
 .syna-ui[data-syna-mode="plein"] .ss-panel.is-docked, .syna-ui[data-syna-mode="plein"] .ss-panel.is-overlay { grid-template-rows: auto minmax(0, 1fr); }
 .syna-ui .ss-title-mode { margin-left: 4px; }
-.syna-ui .ss-title-row { flex-wrap: wrap; row-gap: 6px; }

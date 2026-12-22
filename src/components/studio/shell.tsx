@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, X, KeyRound, Search, Bell, BookOpen, Briefcase, CalendarDays, ChevronDown, Compass, Calculator, FolderTree, Film, Image as ImageIcon, LayoutGrid, LogOut, Megaphone, MoreHorizontal, Newspaper, Package, Palette, Pause, Play, Plug, Send, Settings, Store, Shield, Loader2, PanelLeftClose, PanelLeftOpen , CalendarCheck, Boxes, UtensilsCrossed, Hammer, Sparkles } from "lucide-react";
+import { ArrowRight, X, KeyRound, Search, Bell, BookOpen, Briefcase, CalendarDays, ChevronDown, Compass, Calculator, FolderTree, Film, Image as ImageIcon, LayoutGrid, ListChecks, LogOut, Megaphone, MoreHorizontal, Newspaper, Package, Palette, Pause, Play, Plug, Send, Settings, Store, Shield, Loader2, PanelLeftClose, PanelLeftOpen , CalendarCheck, Boxes, UtensilsCrossed, Hammer, Sparkles } from "lucide-react";
 import { api, Badge, cx, formatDate, Logo, Progress, ThemeToggle, useApi } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -13,8 +13,8 @@ import { AiUsageBar, PlanLink, QuotaBanner, useBilling } from "../billing-client
 import type { BillingView } from "@/lib/plans";
 import { DeleteProjectButton } from "./delete-project";
 import { advancedOpen, navSpace, space, spacePurpose, spaceVisible, SPACE_GROUPS, type SpaceGroup, type SpaceId } from "@/lib/studio-nav";
-import { projectProgress } from "@/lib/project-progress";
-import { useAgentPanel, useAgentUi } from "./agent-ui-context";
+import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
+import { SuiviTaches } from "./suivi-taches";
 
 export const TABS = [
   { id: "pilote", label: "Tableau de bord", labelEn: "Dashboard", icon: Compass },
@@ -40,7 +40,6 @@ export const TABS = [
   { id: "connexions", label: "Connexions", labelEn: "Connections", icon: Plug },
 ] as const satisfies readonly { id: SpaceId; label: string; labelEn: string; icon: unknown }[];
 export type TabId = (typeof TABS)[number]["id"];
-/** Espaces d'un groupe du plan du studio (votre projet, créer, diffuser, outils avancés). */
 /** Espaces d'un groupe du plan du studio, selon le métier du projet (voir `spaceVisible`). */
 export type NavCtx = { business?: "products" | "services"; direction?: string | null; contactModes?: readonly string[] };
 export const tabsOf = (g: SpaceGroup, ctx: NavCtx) => TABS.filter((x) => space(x.id)?.group === g && !space(x.id)?.within && spaceVisible(x.id, ctx));
@@ -63,15 +62,31 @@ export const STATUS: Record<string, { label: string; labelEn: string; tone: any 
   building: { label: "En création avec SINA", labelEn: "Being created with SINA", tone: "info" },
 };
 
+/** Une fenêtre accrochée à un bouton se ferme au clic dehors et avec Échap (sauf si une boîte de dialogue est ouverte par-dessus). */
+function useFermeture(ouvert: boolean, fermer: () => void) {
+  const box = useRef<HTMLDivElement>(null), f = useRef(fermer);
+  f.current = fermer;
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: MouseEvent) => { const el = e.target as HTMLElement; if (box.current && !box.current.contains(el) && !el.closest?.("[role=dialog]")) f.current(); };
+    const touche = (e: KeyboardEvent) => { if (e.key !== "Escape") return; f.current(); box.current?.querySelector<HTMLElement>("button")?.focus(); };
+    document.addEventListener("mousedown", dehors);
+    document.addEventListener("keydown", touche);
+    return () => { document.removeEventListener("mousedown", dehors); document.removeEventListener("keydown", touche); };
+  }, [ouvert]);
+  return box;
+}
+
 export function ProjectSwitcher({ current }: { current: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const { data } = useApi<{ projects: { id: string; name: string; status: string; cover: string | null }[] }>(open ? "/api/projects" : null);
   const { data: p } = useProject();
   const router = useRouter();
+  const box = useFermeture(open, () => setOpen(false));
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-card p-2 text-left hover:border-ink" aria-expanded={open}>
+    <div className="relative" ref={box}>
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-card p-2 text-left hover:border-ink" aria-expanded={open}>
         <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper-2">
           {p?.coverUrl ? <img src={p.coverUrl} alt="" className="size-full object-cover" /> : <Store className="size-4" />}
         </span>
@@ -83,9 +98,10 @@ export function ProjectSwitcher({ current }: { current: string }) {
       </button>
       {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-soft">
+          {!data && <div className="skeleton m-1 h-10 rounded-xl" aria-label={t("Lecture de vos projets", "Reading your projects")} />}
           {(data?.projects ?? []).map((x) => (
-            <Link key={x.id} href={`/studio/${x.id}/pilote`} onClick={() => setOpen(false)} className={cx("flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-paper-2", x.id === current && "bg-paper-2")}>
-              <span className="size-8 shrink-0 overflow-hidden rounded-lg bg-paper-2">{x.cover && <img src={x.cover} alt="" className="size-full object-cover" />}</span>
+            <Link key={x.id} href={`/studio/${x.id}/pilote`} aria-current={x.id === current ? "true" : undefined} onClick={() => setOpen(false)} className={cx("flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-paper-2", x.id === current && "bg-paper-2")}>
+              <span className="size-8 shrink-0 overflow-hidden rounded-lg bg-paper-2">{x.cover ? <img src={x.cover} alt="" className="size-full object-cover" /> : <Store className="m-2 size-4 text-muted" aria-hidden />}</span>
               <span className="truncate">{x.name}</span>
             </Link>
           ))}
@@ -99,86 +115,74 @@ export function ProjectSwitcher({ current }: { current: string }) {
   );
 }
 
+/** Suivi des tâches dans l'en-tête (ordinateur) : toujours là, même quand rien ne tourne, pour retrouver l'historique. Au téléphone : l'onglet « Suivi ». */
 export function ActiveJobs() {
   const t = useT();
-  const { id, data, reload } = useProject();
+  const { data } = useProject();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const box = useFermeture(open, () => setOpen(false));
   const active = data?.active ?? [];
-  if (!active.length) return null;
-  const allPaused = active.every((j) => j.status === "paused");
-  const act = async (action: "pause" | "resume") => {
-    setBusy(true);
-    try {
-      await api(`/api/projects/${id}/pause`, { body: { action } });
-      reload();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const allPaused = active.length > 0 && active.every((j) => j.status === "paused");
+  const mots = !active.length ? t("Suivi", "Tasks") : allPaused ? t("En pause", "Paused") : t(`${active.length} tâche${active.length > 1 ? "s" : ""}`, `${active.length} task${active.length > 1 ? "s" : ""}`);
+  const titre = t("Suivi des tâches", "Task tracking");
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-2 rounded-full border border-line bg-card px-3 text-sm" aria-expanded={open} aria-label={allPaused ? t("Tâches en pause", "Paused tasks") : t("Tâches en cours", "Tasks in progress")}>
-        {allPaused ? <Pause className="size-4 text-warn" /> : <Loader2 className="size-4 animate-spin text-signal" />}
-        <span className="hidden sm:inline">{allPaused ? t("En pause", "Paused") : t(`${active.length} tâche${active.length > 1 ? "s" : ""}`, `${active.length} task${active.length > 1 ? "s" : ""}`)}</span>
+    <div className="relative hidden shrink-0 lg:block" ref={box}>
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-2 rounded-full border border-line bg-card px-3 text-sm hover:border-ink" aria-expanded={open} aria-haspopup="dialog" aria-label={active.length ? `${titre} : ${mots}` : titre} title={titre} data-suivi-ouvrir>
+        {!active.length ? <ListChecks className="size-4" aria-hidden /> : allPaused ? <Pause className="size-4 text-warn" aria-hidden /> : <Loader2 className="size-4 animate-spin text-signal" aria-hidden />}
+        <span className="ss-tool-mots whitespace-nowrap">{mots}</span>
+        {active.length > 0 && <span className="ss-tool-nombre tabular-nums" aria-hidden>{active.length}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-line bg-card p-3 shadow-soft">
-          {active.map((j) => (
-            <div key={j.id} className="border-b border-line py-2.5 last:border-0">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-medium">{j.label || j.type}</span>
-                <span className="text-xs text-muted">{j.status === "paused" ? t("En pause · ", "Paused · ") : ""}{t(`${Math.round(j.progress * 100)} %`, `${Math.round(j.progress * 100)}%`)}</span>
-              </div>
-              <p className="mt-0.5 truncate text-xs text-muted">{j.message}</p>
-              <Progress value={j.progress} className="mt-2" />
-            </div>
-          ))}
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <p className="text-xs text-muted">{allPaused ? t("Rien n'est perdu : la reprise repart de l'étape en cours.", "Nothing is lost: resuming picks up from the current step.") : t("Les tâches continuent même si vous fermez la page.", "Tasks keep running even if you close the page.")}</p>
-            {allPaused ? (
-              <button disabled={busy} onClick={() => act("resume")} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-paper"><Play className="size-3.5" /> {t("Reprendre", "Resume")}</button>
-            ) : (
-              <button disabled={busy} onClick={() => act("pause")} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium"><Pause className="size-3.5" /> Pause</button>
-            )}
-          </div>
+        <div className="absolute right-0 top-full z-50 mt-2 max-h-[min(70vh,40rem)] w-96 overflow-y-auto rounded-2xl border border-line bg-card p-4 shadow-soft" role="group" aria-label={titre}>
+          <SuiviTaches onFermer={() => setOpen(false)} />
         </div>
       )}
     </div>
   );
 }
 
+type Notification = { id: string; project_id: string | null; title: string; body: string; level: string; read_at: number | null; created_at: number };
+const TON_DE_NOTIFICATION: Record<string, string> = { error: "bg-bad", warn: "bg-warn", success: "bg-ok" };
+
 export function Notifications() {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const { data, reload } = useApi<{ items: { id: string; title: string; body: string; level: string; read_at: number | null; created_at: number }[] }>("/api/notifications", { poll: 30000 });
-  const unread = (data?.items ?? []).filter((n) => !n.read_at).length;
+  const { data, reload } = useApi<{ items: Notification[] }>("/api/notifications", { poll: 30000 });
+  // Ce qui était nouveau à l'ouverture reste marqué tant que la fenêtre est ouverte.
+  const [nouvelles, setNouvelles] = useState<ReadonlySet<string>>(new Set());
+  const box = useFermeture(open, () => setOpen(false));
+  const items = data?.items ?? [];
+  const unread = items.filter((n) => !n.read_at).length;
+  const ouvrir = async () => {
+    setOpen(!open);
+    if (open || !unread) return;
+    setNouvelles(new Set(items.filter((n) => !n.read_at).map((n) => n.id)));
+    await api("/api/notifications", { method: "POST" }).then(() => reload()).catch(() => {});
+  };
   return (
-    <div className="relative">
-      <button
-        onClick={async () => {
-          setOpen((v) => !v);
-          if (unread) {
-            await api("/api/notifications", { method: "POST" });
-            reload();
-          }
-        }}
-        className="relative grid size-10 place-items-center rounded-full border border-line bg-card"
-        aria-label={`Notifications${unread ? t(` (${unread} non lues)`, ` (${unread} unread)`) : ""}`}
-      >
-        <Bell className="size-4" />
-        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-signal text-[10px] font-bold text-signal-ink">{unread}</span>}
+    <div className="relative shrink-0" ref={box}>
+      <button type="button" onClick={ouvrir} aria-expanded={open} className="relative grid size-10 place-items-center rounded-full border border-line bg-card hover:border-ink" aria-label={`Notifications${unread ? t(` (${unread} non lue${unread > 1 ? "s" : ""})`, ` (${unread} unread)`) : ""}`} title="Notifications">
+        <Bell className="size-4" aria-hidden />
+        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[10px] font-bold text-signal-ink">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 max-h-96 w-80 overflow-y-auto rounded-2xl border border-line bg-card p-2 shadow-soft">
-          {(data?.items ?? []).length === 0 && <p className="p-3 text-sm text-muted">{t("Aucune notification.", "No notifications.")}</p>}
-          {(data?.items ?? []).map((n) => (
-            <div key={n.id} className="rounded-xl p-3 hover:bg-paper-2">
-              <p className="text-sm font-medium">{n.title}</p>
-              {n.body && <p className="mt-0.5 text-xs text-muted">{n.body}</p>}
-              <p className="mt-1 text-[11px] text-muted">{formatDate(n.created_at)}</p>
-            </div>
-          ))}
+        <div className="fixed inset-x-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-card p-2 shadow-soft sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-96 sm:w-80">
+          {!data ? <div className="skeleton m-1 h-12 rounded-xl" /> : items.length === 0 && <p className="p-3 text-sm text-muted">{t("Aucune notification.", "No notifications.")}</p>}
+          {items.map((n) => {
+            const dedans = (
+              <>
+                <span className="flex items-start gap-2 text-sm font-medium">
+                  <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", nouvelles.has(n.id) ? TON_DE_NOTIFICATION[n.level] ?? "bg-signal" : "bg-line")} aria-hidden />
+                  <span className="min-w-0 break-words">{n.title}{nouvelles.has(n.id) && <span className="sr-only">{t(" (nouvelle)", " (new)")}</span>}</span>
+                </span>
+                {n.body && <span className="mt-0.5 block whitespace-pre-line break-words pl-4 text-xs text-muted">{n.body}</span>}
+                <span className="mt-1 block pl-4 text-[11px] text-muted">{formatDate(n.created_at)}</span>
+              </>
+            );
+            return n.project_id
+              ? <Link key={n.id} href={`/studio/${n.project_id}/pilote`} onClick={() => setOpen(false)} className="block rounded-xl p-3 hover:bg-paper-2">{dedans}</Link>
+              : <div key={n.id} className="rounded-xl p-3">{dedans}</div>;
+          })}
         </div>
       )}
     </div>
@@ -249,6 +253,11 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const { data } = useApi<{ projects: { id: string; name: string }[] }>(open ? "/api/projects" : null);
+  // Les mêmes espaces que le menu : jamais « Biens » ou « Carte » pour un métier qui ne s'en sert pas (sauf celui où l'on est).
+  const ctx = navCtx(useProject().data), ici = usePathname().split("/")[3];
+  // Lu après l'affichage : le serveur ne connaît pas l'ordinateur du client.
+  const [touche, setTouche] = useState("Ctrl K");
+  useEffect(() => { if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setTouche("⌘ K"); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -271,7 +280,7 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
   }, [open]);
   const fold = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const items = [
-    ...TABS.map((x) => ({ key: x.id, label: tabLabel(x, lang, business), group: t("Espaces du projet", "Project spaces"), href: `/studio/${projectId}/${x.id}`, Icon: tabIcon(x, business), hint: spacePurpose(x.id, lang, business) })),
+    ...TABS.filter((x) => x.id === ici || spaceVisible(x.id, ctx)).map((x) => ({ key: x.id, label: tabLabel(x, lang, business), group: t("Espaces du projet", "Project spaces"), href: `/studio/${projectId}/${x.id}`, Icon: tabIcon(x, business), hint: spacePurpose(x.id, lang, business) })),
     ...(data?.projects ?? []).filter((x) => x.id !== projectId).map((x) => ({ key: x.id, label: x.name, group: t("Autres projets", "Other projects"), href: `/studio/${x.id}/pilote`, Icon: Store, hint: null as string | null })),
     { key: "all", label: t("Tous mes projets", "All my projects"), group: t("Compte", "Account"), href: "/studio", Icon: LayoutGrid, hint: null },
     { key: "account", label: t("Mon compte et forfait", "My account and plan"), group: t("Compte", "Account"), href: "/studio/compte", Icon: Settings, hint: null },
@@ -282,8 +291,8 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="hidden h-10 items-center gap-2 rounded-full border border-line bg-card px-3 text-sm text-muted hover:border-ink hover:text-ink md:flex" aria-label={t("Recherche rapide (Ctrl+K)", "Quick search (Ctrl+K)")} data-quick-search>
-        <Search className="size-4" /> <span className="hidden xl:inline">{t("Aller à…", "Go to…")}</span> <kbd className="hidden rounded border border-line px-1.5 text-[10px] xl:inline">Ctrl K</kbd>
+      <button type="button" onClick={() => setOpen(true)} className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-card text-sm text-muted hover:border-ink hover:text-ink md:flex md:w-auto md:items-center md:gap-2 md:px-3" aria-label={t(`Recherche rapide (${touche})`, `Quick search (${touche})`)} title={t("Aller à un espace ou à un projet", "Go to a space or a project")} data-quick-search>
+        <Search className="size-4" /> <span className="ss-tool-mots hidden whitespace-nowrap xl:inline">{t("Aller à…", "Go to…")}</span> <kbd className="ss-tool-mots hidden whitespace-nowrap rounded border border-line px-1.5 text-[10px] xl:inline">{touche}</kbd>
       </button>
       {/* Rendue hors de l'en-tête : son flou d'arrière-plan (backdrop-filter) confinerait sinon le fond sombre à la barre du haut. */}
       {open && createPortal(
@@ -306,7 +315,7 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
                 aria-label={t("Rechercher", "Search")}
               />
               <button type="button" onClick={() => setOpen(false)} className="flex h-8 items-center gap-1.5 rounded-full px-2 text-xs text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Fermer la recherche", "Close search")} data-quick-search-close>
-                <X className="size-3.5" /> <span className="hidden sm:inline">{t("Fermer", "Close")}</span> <kbd className="hidden rounded border border-line px-1 text-[10px] sm:inline">Échap</kbd>
+                <X className="size-3.5" /> <span className="hidden sm:inline">{t("Fermer", "Close")}</span> <kbd className="hidden rounded border border-line px-1 text-[10px] sm:inline">{t("Échap", "Esc")}</kbd>
               </button>
             </div>
             <ul className="max-h-[50vh] overflow-y-auto p-1.5" role="listbox">
@@ -332,86 +341,13 @@ export function QuickSearch({ projectId, business }: { projectId: string; busine
   );
 }
 
-/** Onglets toujours à portée du pouce (téléphone, tablette) : quatre espaces principaux + « Plus » (tous les espaces). */
-const MOBILE_MAIN: TabId[] = ["pilote", "images", "videos", "publications"];
-
-function MobileNav({ projectId, tab, business, badge }: { projectId: string; tab: TabId; business?: "products" | "services"; badge: (id: TabId) => string | number | null }) {
-  const ctx = navCtx(useProject().data);
-  const t = useT();
-  const { lang } = useLang();
-  const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-  const inMore = !MOBILE_MAIN.includes(navSpace(tab) as TabId);
-  const cur = TABS.find((x) => x.id === tab);
-  const moreBadge = TABS.some((x) => !MOBILE_MAIN.includes(x.id) && badge(x.id) !== null);
-  return (
-    <>
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t("Tous les espaces du projet", "All project spaces")}>
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label={t("Fermer", "Close")} onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-3xl border-t border-line bg-paper p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-soft">
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" aria-hidden />
-            {SPACE_GROUPS.map((g) => (
-              <div key={g.id} className="mb-3">
-                <p className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-[.16em] text-muted">{t(...g.label)}</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {tabsOf(g.id, ctx).map((x) => {
-                    const Icon = tabIcon(x, business);
-                    const b = badge(x.id);
-                    return (
-                      <Link key={x.id} href={`/studio/${projectId}/${x.id}`} aria-current={navSpace(tab) === x.id ? "page" : undefined} className={cx("relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-center text-[12px]", navSpace(tab) === x.id ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink-2")}>
-                        <Icon className="size-5" />
-                        <span className="leading-tight">{tabLabel(x, lang, business)}</span>
-                        {b !== null && <span className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-signal px-1 text-[10px] font-bold text-signal-ink">{b}</span>}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label={t("Espaces du projet", "Project spaces")} data-mobile-nav>
-        {MOBILE_MAIN.map((id) => {
-          const x = TABS.find((y) => y.id === id)!;
-          const Icon = tabIcon(x, business);
-          const b = badge(id);
-          return (
-            <Link key={id} href={`/studio/${projectId}/${id}`} aria-current={navSpace(tab) === id ? "page" : undefined} className={cx("relative flex h-16 flex-col items-center justify-center gap-0.5 text-[11px]", navSpace(tab) === id ? "font-semibold text-ink" : "text-muted")}>
-              {navSpace(tab) === id && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-ink" aria-hidden />}
-              <Icon className="size-5" />
-              <span>{tabLabel(x, lang, business)}</span>
-              {b !== null && <span className="absolute right-[22%] top-2 grid min-w-4 place-items-center rounded-full bg-signal px-1 text-[10px] font-bold text-signal-ink">{b}</span>}
-            </Link>
-          );
-        })}
-        <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-haspopup="dialog" className={cx("relative flex h-16 flex-col items-center justify-center gap-0.5 text-[11px]", inMore ? "font-semibold text-ink" : "text-muted")}>
-          {inMore && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-ink" aria-hidden />}
-          <LayoutGrid className="size-5" />
-          <span className="max-w-full truncate px-1">{inMore && cur ? tabLabel(cur, lang, business) : t("Plus", "More")}</span>
-          {moreBadge && <span className="absolute right-[26%] top-2.5 size-2 rounded-full bg-signal" aria-hidden />}
-        </button>
-      </nav>
-    </>
-  );
-}
-
 /**
- * Repère en haut de chaque espace : à quoi il sert (une phrase) et, s'il reste à faire ailleurs, la prochaine étape
- * conseillée du projet en un clic — le client sait toujours où il est et quoi faire ensuite. Pas sur le Pilote, qui
- * montre déjà l'avancement complet. Masquable (mémorisé sur cet appareil).
+ * Repère en haut de chaque espace : une ligne discrète qui dit à quoi il sert. S'il manque quelque chose ICI, elle le dit ;
+ * jamais une étape d'un autre onglet (22 décembre 2026 : « Choisir le logo » s'affichait partout, même projet fini : la
+ * suite du projet se lit sur le tableau de bord et avec SINA). Pas sur le tableau de bord. Masquable (sur cet appareil).
  */
-export function SpaceGuide({ projectId, tab }: { projectId: string; tab: TabId }) {
+export function SpaceGuide({ tab }: { projectId: string; tab: TabId }) {
   const t = useT();
-  const agentUi = useAgentUi();
   const { lang } = useLang();
   const { data } = useProject();
   const [hidden, setHidden] = useState(false);
@@ -423,28 +359,21 @@ export function SpaceGuide({ projectId, tab }: { projectId: string; tab: TabId }
   if (!data || tab === "pilote" || hidden) return null;
   const purpose = spacePurpose(tab, lang, data.business);
   if (!purpose) return null;
-  const { next } = projectProgress({ business: data.business, product: data.product, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, counts: data.counts, posts: data.posts });
+  const ici = etapeDeLEspace(projectProgress({ business: data.business, product: data.product, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, counts: data.counts, posts: data.posts }), tab);
   const hide = () => {
     setHidden(true);
     try {
       localStorage.setItem("ecs-space-guide", "hidden");
     } catch {}
   };
-  const content = (
-    <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-paper-2/60 px-4 py-2.5 text-sm" data-space-guide>
-      <p className="min-w-0 flex-1 basis-64 text-ink-2">{purpose}</p>
-      {next && next.tab !== tab && (
-        <Link href={`/studio/${projectId}/${next.tab}`} className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-[13px] font-medium text-paper hover:opacity-90" data-space-next>
-          {t("Prochaine étape :", "Next step:")} {lang === "en" ? next.action[1] : next.action[0]} <ArrowRight className="size-3.5" />
-        </Link>
-      )}
-      {next && next.tab === tab && <span className="rounded-full bg-signal-soft px-3 py-1 text-[13px] font-medium text-signal">{t("C'est ici que ça se passe :", "This is the place:")} {lang === "en" ? next.action[1] : next.action[0]}</span>}
-      <button type="button" onClick={hide} className="grid size-7 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink" aria-label={t("Masquer ce repère", "Hide this guide")} title={t("Masquer ce repère", "Hide this guide")}>
-        <X className="size-3.5" />
+  return (
+    <div className="mx-auto mb-4 flex max-w-6xl items-start gap-2 text-sm text-muted" data-space-guide>
+      <p className="min-w-0 flex-1 pt-1">{purpose}{ici && <span className="text-ink-2"> {t("À faire ici :", "To do here:")} {(lang === "en" ? ici.action[1] : ici.action[0]).toLowerCase()}.</span>}</p>
+      <button type="button" onClick={hide} className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-paper-2 hover:text-ink" aria-label={t("Masquer ces explications", "Hide these explanations")} title={t("Masquer ces explications", "Hide these explanations")}>
+        <X className="size-3.5" aria-hidden />
       </button>
     </div>
   );
-  return agentUi&&tab==='boutique'?<details className="mb-3 rounded-xl border border-line px-3 py-2 text-xs"><summary className="cursor-pointer font-semibold">{t('Repères et prochaine étape','Guidance and next step')}</summary>{content}</details>:content;
 }
 
 /** Pastille d'un espace dans le menu : questions sans réponse, publications à valider, projet à valider. */
