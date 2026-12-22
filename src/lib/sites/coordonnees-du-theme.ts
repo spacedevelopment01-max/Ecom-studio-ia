@@ -40,6 +40,7 @@ const DEDANS = /\[Adresse à renseigner\](?:\s*<br\s*\/?>\s*\[Ville\])?|\[Addres
 const CHAMPS: Record<string, (keyof Coordonnees)[]> = {
   "ts-contact": ["address", "phone", "email", "hours"], "an-contact": ["address", "phone", "email", "hours"], "pa-contact": ["address", "phone", "hours"], "pa-footer": ["address", "email", "phone"],
   "an-map": ["address"], "pa-place": ["address", "hours"], "an-salon": ["address"], "ts-restaurant": ["address"], "pa-cabinet": ["address"],
+  "re-form": ["address", "phone", "email", "hours"],
 };
 function champsVides(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
   // Adresse gardée discrète : la zone d'activité la remplace.
@@ -61,6 +62,7 @@ function champsVides(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
 
 /** Les trous qui attendent une coordonnée que la fiche connaît maintenant. */
 export function avecCoordonnees(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
+  // « Visuels de démonstration à remplacer… » s'adressait au client : le visiteur lit « Images d'illustration ».
   const dit = (quoi: string): string | null => {
     const q = quoi.toLowerCase();
     if (/m[ée]diateur|h[ée]bergeur|assurance|forme|si[èe]ge|d[ée]lai|tarif/.test(q)) return null;
@@ -81,7 +83,7 @@ export function avecCoordonnees(spec: ThemeSpec, c: Coordonnees): ThemeSpec {
     const v = /^coord/i.test(quoi) ? [c.phone, c.email].filter(Boolean).join(" · ") : dit(/^zone/i.test(quoi) ? "zone" : quoi);
     return v?.trim() ? `${a}${b}${deux ? `${quoi}${deux} ` : ""}${/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()}` : m;
   });
-  return champsVides(dansLesTextes(spec, (brut) => { const s = / à (?:renseigner|préciser|compléter|confirmer)/i.test(brut) ? nu(brut) : brut; return s.includes("[") ? joindre(devant(s)).replace(TROU, (m, fr?: string, en?: string) => { const v = dit((fr ?? en ?? "").trim()); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; }) : s; }), c);
+  return champsVides(dansLesTextes(spec, (lu) => { const brut = lu.replace(/\b(V|v)isuel(s?) de démonstration\b(?:\s+à remplacer(?:\s|<br\s*\/?>)+par vos (?:propres )?(?:réalisations|photos|images))?/g, (_m, v: string, x: string) => `${v === "V" ? "I" : "i"}mage${x} d'illustration`), s = / à (?:renseigner|préciser|compléter|confirmer)/i.test(brut) ? nu(brut) : brut; return s.includes("[") ? joindre(devant(s)).replace(TROU, (m, fr?: string, en?: string) => { const v = dit((fr ?? en ?? "").trim()); return v?.trim() ? (/<[a-z]/i.test(s) ? echappe(v.trim()) : v.trim()) : m; }) : s; }), c);
 }
 
 const chiffres = (s: string) => s.replace(/\D/g, "").replace(/^33(?=\d{9}$)/, "0");

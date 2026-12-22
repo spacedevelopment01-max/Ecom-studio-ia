@@ -79,6 +79,7 @@ export function PanneauElement({ projectId, d, ou, etat, lire, agir, occupe, dem
         {titreDe(!d.path ? t("Le fond de la section", "Section background") : surFond ? t("La couleur du bouton", "Button colour") : t("La couleur du texte", "Text colour"))}
         <Couleurs palette={etat?.palette ?? []} valeur={libre ? (surFond || !d.path ? libre.fond : libre.couleur) : null} occupe={occupe} nom={t("Couleurs", "Colours")} choisir={(c) => void agir("couleur", { ...vise, ...(surFond || !d.path ? { fond: c } : { couleur: c }) })} />
       </div>}
+      {!d.path && section && <PhotosDeSection s={section} agir={agir} occupe={occupe} />}
       {d.path && <Button size="sm" variant="secondary" icon={<EyeOff className="size-3.5" />} disabled={occupe} onClick={() => void agir("masquer", { uid: d.uid, path: d.path })} data-ct-masquer>{t("Masquer cet élément", "Hide this element")}</Button>}
       {!d.path && section && !section.fixe && <Button size="sm" variant="secondary" icon={<EyeOff className="size-3.5" />} disabled={occupe} onClick={() => void agir("cacher", { uid: d.uid, cachee: true })}>{t("Cacher cette section", "Hide this section")}</Button>}
       <form className="grid gap-2 border-t border-line pt-4" onSubmit={async (e) => { e.preventDefault(); if (envoi) return; setEnvoi(true); await demander(ask); setEnvoi(false); }}>
@@ -125,17 +126,26 @@ export function PanneauSections({ projectId, etat, page, choisie, choisir, agir,
   );
 }
 
-function DetailSection({ projectId, s, etat, agir, occupe, ajouter }: { projectId: string; s: SectionVue; etat: EtatDuSite; agir: Agir; occupe: boolean; ajouter: (apres: string | null) => void }) {
+/** Les photos d'une section, chacune à toucher pour la remplacer : dans la liste des sections comme au clic sur l'aperçu. */
+function PhotosDeSection({ s, agir, occupe }: { s: SectionVue; agir: Agir; occupe: boolean }) {
   const t = useT();
   const [photo, setPhoto] = useState<string | null>(null);
+  if (!s.photos.length) return null;
+  return (
+    <div className="grid gap-1 text-xs text-muted">{t("Photos : touchez-en une pour la remplacer", "Photos: tap one to replace it")}
+        <div className="flex flex-wrap gap-2">{s.photos.map((p) => <button key={p} type="button" disabled={occupe} onClick={() => setPhoto(p)} className="size-14 overflow-hidden rounded-lg border border-line bg-paper-2" aria-label={t("Remplacer cette photo", "Replace this photo")} data-ct-photo>{p.startsWith("/api/") ? <img src={p} alt="" className="size-full object-cover" /> : <ImageIcon className="m-auto size-5" />}</button>)}</div>
+        <MediaPicker open={!!photo} onClose={() => setPhoto(null)} kinds={["image"]} title={t("Votre photo pour cet endroit", "Your photo for this spot")} onPick={(a) => { const src = photo; setPhoto(null); if (a[0]) void agir("photo", { uid: s.uid, src, assetId: a[0].id }); }} /></div>
+  );
+}
+
+function DetailSection({ projectId, s, etat, agir, occupe, ajouter }: { projectId: string; s: SectionVue; etat: EtatDuSite; agir: Agir; occupe: boolean; ajouter: (apres: string | null) => void }) {
+  const t = useT();
   return (
     <div className="grid gap-3 border-t border-line p-3" data-projet={projectId}>
       {s.constructions.length > 1 && <label className="grid gap-1 text-xs text-muted">{t("Disposition", "Layout")}
         <Select className="h-9 py-0 text-sm text-ink" value={s.construction ?? ""} disabled={occupe} onChange={(e) => void agir("disposition", { uid: s.uid, construction: e.target.value })} data-ct-disposition>{s.constructions.map((c) => <option key={c.cle} value={c.cle}>{c.titre}</option>)}</Select></label>}
       <div className="grid gap-1 text-xs text-muted">{t("Fond de la section", "Section background")}<Couleurs palette={etat.palette} valeur={s.fond} occupe={occupe} nom={t("Fond de la section", "Section background")} choisir={(c) => void agir("couleur", { uid: s.uid, fond: c })} /></div>
-      {s.photos.length > 0 && <div className="grid gap-1 text-xs text-muted">{t("Photos : touchez-en une pour la remplacer", "Photos: tap one to replace it")}
-        <div className="flex flex-wrap gap-2">{s.photos.map((p) => <button key={p} type="button" disabled={occupe} onClick={() => setPhoto(p)} className="size-14 overflow-hidden rounded-lg border border-line bg-paper-2" aria-label={t("Remplacer cette photo", "Replace this photo")} data-ct-photo>{p.startsWith("/api/") ? <img src={p} alt="" className="size-full object-cover" /> : <ImageIcon className="m-auto size-5" />}</button>)}</div>
-        <MediaPicker open={!!photo} onClose={() => setPhoto(null)} kinds={["image"]} title={t("Votre photo pour cet endroit", "Your photo for this spot")} onPick={(a) => { const src = photo; setPhoto(null); if (a[0]) void agir("photo", { uid: s.uid, src, assetId: a[0].id }); }} /></div>}
+      <PhotosDeSection s={s} agir={agir} occupe={occupe} />
       {s.masques.length > 0 && <Button size="sm" variant="ghost" icon={<Eye className="size-3.5" />} disabled={occupe} onClick={() => void agir("remontrer", { uid: s.uid, path: s.masques.at(-1) })} data-ct-remontrer>{t(`Remontrer un élément masqué (${s.masques.length})`, `Show a hidden element (${s.masques.length})`)}</Button>}
       {!s.fixe && <div className="flex flex-wrap gap-1.5">
         <Button size="sm" variant="ghost" icon={<Plus className="size-3.5" />} disabled={occupe} onClick={() => ajouter(s.uid)}>{t("Ajouter en dessous", "Add below")}</Button>

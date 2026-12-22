@@ -87,6 +87,18 @@ const image = (n: Noeud): string | null => (n.tag === "img" ? n.attrs.src ?? "" 
 
 export type Champ = { i: number; valeur: string };
 export type Element = { champs: Champ[]; lien: string | null; bouton: boolean; photo: string | null; couleur: string | null; fond: string | null } | { origine: "catalogue" | "coordonnees" | "site"; phrase: string };
+/** Le nom d'une disposition pour le client : le début de sa description, sans les précisions écrites pour le concepteur. */
+export function dispositionsNommees(cs: readonly { key: string; label: string }[]): { cle: string; titre: string }[] {
+  const vus = new Map<string, number>();
+  return cs.map((c) => {
+    const entier = c.label.replace(/\s+/g, " ").replace(/\p{Lu}{3,}/gu, (m) => m.toLowerCase()).trim(), morceaux = entier.split(/\s*[,;:(]\s*/).filter(Boolean);
+    let titre = morceaux[0] ?? entier;
+    for (const m of morceaux.slice(1)) if (titre.length < 26 && titre.length + m.length < 62) titre += `, ${m.replace(/\)$/, "")}`; else break;
+    titre = titre.charAt(0).toUpperCase() + titre.slice(1);
+    const n = (vus.get(titre) ?? 0) + 1; vus.set(titre, n);
+    return { cle: c.key, titre: n > 1 ? `${titre} (${n})` : titre };
+  });
+}
 export type SectionVue = { uid: string; titre: string; page: string | null; place: string; cachee: boolean; fixe: boolean; constructions: { cle: string; titre: string }[]; construction: string | null; masques: string[]; photos: string[]; fond: string | null; rang: number; total: number };
 
 const regle = (uid: string, path: string | null) => `[data-ct="${uid}"]${path ? ` > ${path}` : ""}`;
@@ -112,7 +124,7 @@ export function sectionVue(t: CustomTheme, uid: string): SectionVue | null {
   const cs = constructionsOf(s.id);
   return {
     uid, titre: libSection(s.id)?.title.replace(/ à la tenue de la marque/i, "") ?? s.id, page: x.page?.key ?? null, place: placeEnClair(t, x), cachee: !!s.cachee,
-    fixe: !x.page || x.index < 0, constructions: cs.length > 1 ? cs.map((c) => ({ cle: c.key, titre: c.label })) : [], construction: s.construction ?? cs[0]?.key ?? null,
+    fixe: !x.page || x.index < 0, constructions: cs.length > 1 ? dispositionsNommees(cs) : [], construction: s.construction ?? cs[0]?.key ?? null,
     masques: [...(s.css ?? "").matchAll(/([^{}]+)\{display:none!important\}/g)].map((m) => m[1].trim().replace(`[data-ct="${uid}"] > `, "")).filter((p) => CHEMIN.test(p)),
     photos: top ? [...new Set([top, ...parcours(top)].map(image).filter((i): i is string => !!i))] : [], fond: regleDe(s.css, regle(uid, null)).background ?? null,
     rang: x.index, total: x.page?.sections.length ?? 0,

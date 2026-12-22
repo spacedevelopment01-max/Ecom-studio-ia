@@ -68,4 +68,11 @@ describe("les coordonnées du thème suivent la fiche", () => {
     expect(lu(avecCoordonnees(spec("Horaires à renseigner"), c))).toContain("Horaires à renseigner");
     expect(lu(avecCoordonnees(spec("Dites-nous l'adresse à préciser dans votre message"), c))).toContain("l'adresse à préciser dans votre message");
   });
+  it("la page Contact de l'immobilier suit la fiche ; une consigne sur les visuels devient une mention pour le visiteur", () => {
+    const c = { phone: "06 12 34 56 78", email: "a@exemple.test", address: "3 rue du Port, 44000 Nantes" };
+    const re = { templates: { c: { sections: { a: { type: "re-form", settings: { address: "", hours: "" } } }, order: ["a"] } }, store: {} } as unknown as ThemeSpec;
+    const r = (avecCoordonnees(re, c).templates as unknown as { c: { sections: { a: { settings: Record<string, string> } } } }).c.sections.a.settings;
+    expect(r).toMatchObject({ address: c.address, phone: c.phone, email: c.email, hours: "" });
+    expect(lu(avecCoordonnees(spec("Visuels de démonstration à remplacer<br>par vos réalisations."), c))).toContain("\"Images d'illustration.\"");
+  });
 });
