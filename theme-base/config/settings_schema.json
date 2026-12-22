@@ -883,6 +883,7 @@
     "settings": [
       { "type": "text", "id": "withdrawal_url", "label": "Page pour renoncer à un achat", "info": "Posée par le Studio : le lien se montre en bas de chaque page." },
       { "type": "text", "id": "cancel_url", "label": "Page pour résilier un abonnement", "info": "Seulement si la boutique vend un abonnement." },
+      { "type": "textarea", "id": "alcohol_notice", "label": "Message de la vente d'alcool", "info": "Interdiction aux mineurs et message sanitaire, en bas de chaque page." },
       { "type": "text", "id": "form_notice", "label": "Phrase sous les formulaires", "info": "À quoi servent les informations données et comment les effacer." }
     ]
   },

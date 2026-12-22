@@ -1,3 +1,4 @@
+import { estAlcoolise } from "../../products/alcool";
 import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 /**
  * Mise en boutique du thème sur mesure (étape 7 de SINA) : le thème devient une version de thème du Studio, prête à
@@ -22,7 +23,7 @@ import { storeProducts } from "../../theme/store-products";
 import type { ThemeSpec } from "../../theme/spec";
 import { validateCustomSection, validateSpec } from "../../theme/ops";
 import { linkMap, priceNotes, tenuePrestations, titleWeight } from "./render";
-import { loadCustomTheme } from "./theme";
+import { allSections, loadCustomTheme } from "./theme";
 import { tenueMetiers, tenueVitrine } from "./tenue-data";
 import { indicateurRemises, offreDepuisOffres, type OffreBoutique, type PreuveRemises } from "./remises";
 import { customThemeSpec, type ExportProblem, type ShopifyExport } from "./to-shopify";
@@ -98,6 +99,9 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   // attendre ses photos et n'invente jamais le produit ; le site n'est « prêt à partir » qu'une fois ses photos importées).
   const sansPhoto = products.filter((x) => !x.data.images.some((i) => !!i.assetId)).map((x) => x.data.title);
   if (sansPhoto.length) problems.push({ level: "bloquant", text: `${lignePhotosAImporter(sansPhoto)} (dans le fil avec le trombone, ou dans l'onglet Produits ; elles prennent leur place toutes seules)` });
+  // Vente d'alcool : l'âge demandé à l'entrée et le message sanitaire, obligatoires (22 décembre 2026, règle 27).
+  const alcool = products.filter((x) => estAlcoolise(x.data));
+  if (alcool.length && !allSections(t).some((x) => x.s.id === "tn-age")) problems.push({ level: "bloquant", text: `tu vends de l'alcool (${alcool.slice(0, 3).map((x) => `« ${x.data.title} »`).join(", ")}) : ajoute la pièce « Demande d'âge et message sanitaire » à tout le site` });
   // La boutique a été interrogée et ne tient pas les remises : c'est dit, même si le client les avait déclarées.
   if (remises?.source === "preuve" && !remises.ok) problems.push({ level: "à savoir", text: `Remises : ${remises.pourquoi} Aucun prix de lot ni de pack ne part tant que la boutique ne les tient pas.` });
   // « Renoncer au contrat ici » dans chaque pied de page de la boutique (directive 2023/2673) : la page et l'accusé daté

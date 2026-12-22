@@ -5,6 +5,7 @@
  */
 import { MIN_SECTIONS_IMPORTANTE, PAGE_KIND_LABEL, pageKind } from "./partitions";
 import crypto from "node:crypto";
+import { avecIllustrations } from "../../contenus/illustrations";
 import { all } from "../../db";
 import { remember } from "../../projects";
 import type { FamilyId } from "../section-families";
@@ -130,7 +131,7 @@ const HISTORY_KEY = "syna.custom_theme.history";
 const HISTORY_MAX = 15;
 
 export const newUid = () => "s" + crypto.randomBytes(4).toString("hex");
-export const sectionHtml = (s: CtSection): string => { const h = withSectionLinks(inlineBackgrounds(s.html ?? libSection(s.id)?.html ?? ""), s.links); return s.id === "scene-achetable" ? sceneGrid(h) : h; };
+export const sectionHtml = (s: CtSection): string => { const h = avecIllustrations(s.id, withSectionLinks(inlineBackgrounds(s.html ?? libSection(s.id)?.html ?? ""), s.links)); return s.id === "scene-achetable" ? sceneGrid(h) : h; };
 
 /**
  * Les coordonnées d'une page Contact, rangées : une ligne par information, son petit libellé au-dessus, la valeur en
