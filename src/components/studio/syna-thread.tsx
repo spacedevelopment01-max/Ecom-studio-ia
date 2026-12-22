@@ -33,7 +33,7 @@ type View = {
   parcours?: ParcoursView | null;
   initiative?: Initiative;
   conversationId: string; projectId: string | null; messages: Msg[];
-  run: { id: string; status: string; step: number; pending: any; error: string | null } | null;
+  run: { id: string; status: string; step: number; pending: any; error: string | null; fait?: string } | null;
   /** Une création tourne en arrière-plan : le fil se relit, mais le client peut continuer à écrire. */
   background?: boolean;
   budget: { authorizedPct: number | null; spentPct: number | null; repliesPct: number | null; creationsPct: number | null; remainingPct: number | null };
@@ -835,7 +835,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
             : <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => decide(pending.id, true)} disabled={busy}>{pending.tool === "studio.apply" ? (pending.items?.length===1?t("Appliquer", "Apply"):t("Appliquer ensemble", "Apply together")) : pending.tool === "studio.undo" ? t("Restaurer la sélection", "Restore selection") : t("Confirmer", "Confirm")}</Button><Button size="sm" variant="secondary" onClick={() => decide(pending.id, false)} disabled={busy}>{t("Refuser", "Decline")}</Button></div>}
         </div>}
         {background && <p className="text-xs text-muted" data-syna-background>{v.mission?t("SINA reprendra après la création. Une nouvelle demande interrompra la suite du plan.","SINA will resume after creation. A new request will pause the remaining work."):t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
-        {working && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : t("SINA travaille…", "SINA is working…")}</p>}
+        {working && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : v.run?.fait ?? t("SINA travaille…", "SINA is working…")}</p>}
         {v.run?.status === "failed" && !(projectId && v.messages.some(m=>m.role==="event" && m.content?.kind==="error" && m.runId===v.run?.id)) && <p className="text-xs text-red-600">{t("Je n'ai pas pu aller au bout : ", "I couldn't finish: ")}{v.run.error}</p>}
         <div ref={end} />
       </div></div>

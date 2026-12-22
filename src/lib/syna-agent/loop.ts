@@ -84,8 +84,8 @@ import { referenceImages } from "./visual-memory";
 import { assetData, assetUrl } from "../library";
 import { avecLesChoixDesFaits, defautDesFaitsRedemandes, faitsDuFil, faitsRedemandes, lignesDesFaits } from "./faits-a-montrer";
 import { bouclerNatif, type DepsNatives } from "./cerveau/boucle";
-import { cerveauNatif } from "./cerveau/reglage";
-import { resultatALEcran } from "./cerveau/ecran";
+import { cerveauChoisi, cerveauNatif } from "./cerveau/reglage";
+import { ceQuElleFait, resultatALEcran } from "./cerveau/ecran";
 import { SINA_IMAGE_JOB } from "./cerveau/images-demandees";
 import { garderUneVue } from "./cerveau/fil";
 import { imageDuProjet } from "./cerveau/regards";
@@ -1495,11 +1495,12 @@ export function threadView(user: User, cid: string) {
   let initiative;
   if(!live&&!waiting)try{initiative=initiativeFor(cid,c.project_id,latest)?.card;}
   catch(e){logError("sina:suggestion",e,{userId:user.id,projectId:c.project_id??undefined});}
+  const lignes = lastMessages(cid, 400);
   return {
     initiative,
     conversationId: cid, projectId: c.project_id,
-    messages: pourLEcran(lastMessages(cid, 400)),
-    run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error } : null,
+    messages: pourLEcran(lignes),
+    run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: ceQuElleFait(lignes, r.id) } : {}) } : null,
     background: !!waiting && !live,
     mission: r ? missionView(r) : null,
     budget: budgetState(user.id, c.project_id, cid),

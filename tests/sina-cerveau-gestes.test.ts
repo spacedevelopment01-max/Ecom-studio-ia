@@ -240,6 +240,14 @@ describe("SINA — ses nouveaux gestes", async () => {
     expect(JSON.stringify(lignes[0])).not.toContain("Entre 18 et 34 euros");
   });
 
+  it("pendant qu'il attend, il voit ce qu'elle fait, en quelques mots", async () => {
+    const { ceQuElleFait } = await import("@/lib/syna-agent/cerveau/ecran");
+    const { user, cid } = await depart(), r = submitMessage(user, cid, { requestId: `gestes-${++n}`, text: "Mes bougies à 24 €, c'est trop cher ?" });
+    expect((threadView(user, cid).run as any).fait).toBe("SINA réfléchit…");
+    const apres = (tool: string) => ceQuElleFait([{ role: "assistant", runId: r.id, content: { natif: true, actions: [{ tool }] } }], r.id);
+    expect([apres("web.chercher"), apres("images.regarder"), apres("posts.corriger"), apres("start.note"), apres("cahier.ouvrir")]).toEqual(["SINA cherche sur Internet…", "SINA regarde de près…", "SINA retravaille le texte…", "SINA note ce que tu viens de dire…", "SINA réfléchit…"]);
+  });
+
   it("la recherche d'une question coûte au plus une petite part, jamais le prix d'une étude", async () => {
     const { webSearchMaxMicro } = await import("@/lib/ai/web-search");
     const { EUR } = await import("@/lib/billing");

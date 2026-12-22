@@ -34,3 +34,19 @@ export function resultatALEcran(c: Ligne): Ligne {
   if (getTool(c.tool)?.kind === "read" && !AVEC_UNE_CARTE.has(c.tool) && !c.data?.href && !c.data?.images) return { ...c, internal: true };
   return c;
 }
+
+/** Ce qu'elle fait en ce moment, en quelques mots, pendant qu'il attend sa réponse (d'après ses derniers gestes). */
+const EN_TRAIN: [RegExp, string, string][] = [
+  [/^(web\.|droit\.)/, "SINA cherche sur Internet…", "SINA is searching the web…"],
+  [/^(images\.regarder|site\.dessin\.voir|custom\.show)$/, "SINA regarde de près…", "SINA is taking a close look…"],
+  [/^(posts\.corriger|posts\.edit|ads\.edit)$/, "SINA retravaille le texte…", "SINA is reworking the copy…"],
+  [/^custom\./, "SINA retouche ton site…", "SINA is editing your site…"],
+  [/^(catalogue|activity|services)\./, "SINA met à jour ton activité…", "SINA is updating your business…"],
+  [/^(start\.|client\.)/, "SINA note ce que tu viens de dire…", "SINA is taking notes…"],
+  [/^(memory|files|attachment|brand\.read|posts\.list|calendar\.read|studio\.|project\.)/, "SINA relit ton projet…", "SINA is going over your project…"],
+];
+export function ceQuElleFait(derniers: readonly { role: string; runId: string | null; content: Ligne }[], runId: string): string {
+  const actions = [...derniers].reverse().find((m) => m.role === "assistant" && m.runId === runId && m.content?.natif && m.content.actions?.length)?.content.actions as { tool: string }[] | undefined;
+  const vu = (actions ?? []).flatMap((a) => EN_TRAIN.filter(([re]) => re.test(a.tool)))[0];
+  return vu ? L(vu[1], vu[2]) : L("SINA réfléchit…", "SINA is thinking…");
+}
