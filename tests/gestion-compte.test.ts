@@ -9,6 +9,7 @@ import { grantProjectPlan } from "@/lib/project-subscriptions";
 import { subscriptionOfProject } from "@/lib/project-billing";
 import { DELETE } from "@/app/api/projects/[id]/route";
 import { POST as portail } from "@/app/api/billing/portail/route";
+import { GET as abonnement } from "@/app/api/projects/[id]/subscription/route";
 import { stripeFixture } from "./mission169-stripe-fixture";
 
 let cle = true, banque: ReturnType<typeof stripeFixture>;
@@ -54,4 +55,10 @@ it("changer sa carte : la bonne personne, une adresse contrôlée, un refus clai
   expect((await demande()).status).toBe(502);
   cle = false;
   expect((await demande()).status).toBe(503);
+});
+it("une ancienne écriture de la période se lit comme un mois, avec son prix", async () => {
+  const { pid } = await abonne();
+  run("UPDATE subscriptions SET billing='monthly' WHERE project_id=?", pid);
+  const r = await abonnement(new Request("http://studio.test/api"), { params: Promise.resolve({ id: pid }) });
+  expect((await r.json()).subscription.billing).toBe("month");
 });
