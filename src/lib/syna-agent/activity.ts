@@ -13,6 +13,7 @@ import { loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
 import { stateOf } from "../preparation/store";
 import type { Journey } from "./journey";
+import { noterUnFait } from "../faits-changes";
 import { replaceInCustomTheme } from "./custom-theme/theme";
 
 /** Fiche de l'entreprise (coordonnées du site et de ses pages légales), avec les mots du client. */
@@ -67,6 +68,8 @@ export function saveCompany(projectId: string, fields: Company): Company {
     try { replaceInCustomTheme(projectId, changed); } catch { /* pas de thème sur mesure */ }
     try { coordonneesDansLeTheme(projectId, changed); } catch { /* pas de thème du Studio */ }
   }
+  // Ailleurs (publications, publicités, articles, un texte du site écrit autrement), la correction se propose : voir partout.ts.
+  noterUnFait(projectId, "email", "email", before.email, company.email); noterUnFait(projectId, "telephone", "telephone", before.phone, company.phone); noterUnFait(projectId, "adresse", "adresse", before.address, company.address);
   return company;
 }
 

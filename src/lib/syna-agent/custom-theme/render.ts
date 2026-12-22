@@ -8,6 +8,7 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 import { ficheLegale } from "../../sites/fiche-legale";
 import { avecResiliation } from "../../sites/resiliation";
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
+import { avecRendezVous, lienRdv } from "../../agenda";
 import fs from "node:fs";
 import path from "node:path";
 import { loadProject, type Project } from "../../projects";
@@ -626,7 +627,7 @@ ${own}</style></head><body>
 <div class="tb-bar"><span>${esc(name)} ·</span>${bar}<span class="tb-vw">Voir en</span><button class="tb-vw" type="button" data-vw="desk" aria-pressed="true">Ordinateur</button><button class="tb-vw" type="button" data-vw="phone" aria-pressed="false">Téléphone</button></div>
 <div class="tb-wrap ctw ctw-${t.family} ctw-${t.style}"${t.pages[0] && hasCoque(t.pages[0]) ? " data-coque" : ""}${tenueAttrs(t.tenue, p.brand?.fonts?.heading, t.famille)}><div class="frame">${gestes(withTextesLongs(sansVide(`${extras("bandeau")}${shell(t.header, "en-tête")}${shell(t.search, "recherche")}
 ${body}
-${shell(t.footer, "pied de page")}${windows ? `<div class="tn-fixes">${windows}</div>` : ""}`)))}</div></div>
+${avecRendezVous(shell(t.footer, "pied de page"), p.business === "services" ? lienRdv(p.id) : null)}${windows ? `<div class="tn-fixes">${windows}</div>` : ""}`)))}</div></div>
 ${gestes(clean(withBrandName(templates, name)))}
 <script${n} src="/sections/library.js"></script>
 ${tenueFiles("js").map((f) => `<script${n} src="/sections/${f}"></script>`).join("\n")}

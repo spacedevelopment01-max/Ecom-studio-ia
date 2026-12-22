@@ -55,7 +55,7 @@ import { visibleHistory } from "./recalled-messages";
 import { projectSnapshot } from "./snapshot";
 import { systemeDeSina } from "./prompt";
 import { anglesV2Allume } from "./angles-v2/reglage";
-import { JOURNEY_STEPS, stepReady, currentStep, guideDeLEtape, journeyContext, journeyOf, planchesIncompletes, planchesMontrees, visiblePhases, phaseOf, phaseStatus, updateJourney } from "./journey";
+import { horsDuChemin, JOURNEY_STEPS, stepReady, currentStep, guideDeLEtape, journeyContext, journeyOf, planchesIncompletes, planchesMontrees, visiblePhases, phaseOf, phaseStatus, updateJourney } from "./journey";
 import { anglesViewOf } from "./angles";
 import { SINA_AGENT, sinaModels, usesOpenAIAgents } from "./models";
 import { aLaChargeDuStudio, EUR } from "../billing";
@@ -90,6 +90,9 @@ import { enDirect } from "./cerveau/direct";
 import { SINA_IMAGE_JOB } from "./cerveau/images-demandees";
 import { garderUneVue } from "./cerveau/fil";
 import { imageDuProjet } from "./cerveau/regards";
+import { messagesDuFil } from "../suivi/messages";
+import { documentsDuFil } from "../gestion/brouillon";
+import { suiviAllume } from "../suivi/reglages";
 
 export const MAX_STEPS = 12;
 const MAX_ACTIONS = 8;
@@ -172,6 +175,12 @@ export function submitMessage(user: User, cid: string, input: { requestId: strin
     // Une création tourne en arrière-plan (ses identités, sa marque…) : le client peut continuer à parler à SINA, qui
     // en profite pour avancer sur la suite ; le résultat de la création arrivera dans le fil dès qu'il sera prêt.
     const background = current?.status === "waiting_jobs";
+    // Elle travaille : ce qu'il ajoute rejoint la même demande, et elle le lit à son prochain pas, sans rien perdre ni refaire.
+    if (current && (current.status === "running" || current.status === "queued") && cerveauNatif() && !input.mission) {
+      if (!one("SELECT 1 FROM syna_messages WHERE conversation_id=? AND role='user' AND json_extract(content_json,'$.requestId')=?", cid, input.requestId))
+        addMessage(cid, "user", { text: input.text, attachments: (input.attachmentIds ?? []).filter((aid) => attachmentsOf(cid).some((a) => a.id === aid)), requestId: input.requestId, enRoute: true }, current.id);
+      return { run: current, fresh: false };
+    }
     if (current && !background && current.status !== "waiting_confirmation") throw new HttpError(409, L("SINA travaille encore sur ta demande précédente. Attends sa réponse ou arrête-la.", "SINA is still working on your previous request. Wait or stop it."), "syna_busy");
     if (input.discussion && current?.status === "waiting_confirmation") throw new HttpError(409, L("Accepte ou refuse d’abord la proposition en attente. Elle reste disponible.", "Accept or decline the pending proposal first. It is still available."));
     if (current && !background) { updateRun(current.id, { status: "cancelled", pending_json: null }); addMessage(cid, "event", { kind: "pending_dropped", runId: current.id }, current.id); }
@@ -847,7 +856,7 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
   else try {
     // La carte, les données, le journal et les rappels de la constellation forment un même engagement.
     // Les outils de cette carte sont locaux et synchrones. Aucun rendu ni appel réseau dans la transaction.
-    if (t.review) return tx(() => {
+    if (t.review) return await completer(t, args, ctx, key, r, tx(() => {
       const current = getRun(r.id);
       const card = current && pendingOf(current) as (PendingAction & {approved?:boolean}) | null;
       if (!current || current.status !== "running" || !card?.approved || card.tool !== t.name ||
@@ -865,8 +874,8 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
       const saved = hint ? {...result, hint} : result;
       addMessage(r.conversation_id, "tool", {key,tool:t.name,args,...saved,...(ctx.toolUseId?{toolUseId:ctx.toolUseId,...(ctx.carte?{carte:{accord:true,disait:ctx.carte.slice(0,600)}}:{})}:{})},r.id);
       updateRun(r.id,{pending_json:null});
-      return saved;
-    });
+      return saved as ToolResult;
+    }));
     // Pour ces écritures SQLite locales, un arrêt du worker ne doit jamais séparer l'effet de sa preuve.
     if(["posts.draft","files.folder","video.montage","calendar.plan"].includes(t.name)&&missionOf(r))return tx(()=>{
       const latest=getRun(r.id);
@@ -890,6 +899,17 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
     else res = { ok: false, summary: L(PREFIXE_ECHEC_FR, PREFIXE_ECHEC_EN) + clip(msg, 600) };
   }
   return recordResult(t,args,key,r,res,!!locked,ctx.toolUseId,ctx.carte);
+}
+/** Après une écriture groupée : ses visuels se refont (`apres`), et la preuve déjà au fil dit le résultat complet. */
+async function completer(t: AgentTool, args: unknown, ctx: ToolContext, key: string, r: SynaRun, saved: ToolResult): Promise<ToolResult> {
+  if (!t.apres || !saved.ok) return saved;
+  try {
+    const plus = await t.apres(ctx, args, saved);
+    if (!plus) return saved;
+    const m = one<{ id: string; content_json: string }>("SELECT id,content_json FROM syna_messages WHERE run_id=? AND role='tool' AND json_extract(content_json,'$.key')=? ORDER BY seq DESC LIMIT 1", r.id, key);
+    if (m) sql("UPDATE syna_messages SET content_json=? WHERE id=?", JSON.stringify({ ...json<object>(m.content_json, {}), summary: plus.summary, data: plus.data, ...(plus.jobs?.length ? { jobs: plus.jobs } : {}) }), m.id);
+    return plus;
+  } catch (e) { logError(`sina:apres:${t.name}`, e, { userId: r.user_id, projectId: r.project_id ?? undefined }); return saved; }
 }
 function recordResult(t:AgentTool,args:unknown,key:string,r:SynaRun,res:ToolResult,locked:boolean,toolUseId?:string,carte?:string) {
   // Après une validation réussie et confirmée par le parcours relu, le Studio pose le verrou lui-même.
@@ -1150,7 +1170,7 @@ function toolScope(r: SynaRun): ToolScope {
   const legacy = r.project_id ? (() => { try { return !!loadMockupSet(r.project_id!); } catch { return false; } })() : false;
   // Conversation aiguillée : seulement pendant le parcours, à une étape qui a sa liste d'outils (voir conversation.ts).
   const discussion = discussionSeule(r);
-  return { discussion, inJourney: !j.outside && !j.delivery, legacyMockups: legacy, routed: !discussion && !j.outside && !j.delivery && conversationSettings().aiguillage && routedStep(currentStep(j)) };
+  return { discussion, inJourney: !horsDuChemin(j) && !j.delivery, legacyMockups: legacy, routed: !discussion && !horsDuChemin(j) && !j.delivery && conversationSettings().aiguillage && routedStep(currentStep(j)) };
 }
 
 /**
@@ -1530,6 +1550,8 @@ export function threadView(user: User, cid: string) {
     natif: cerveauChoisi() === "natif",
     ligne: lignes.at(-1)?.seq ?? 0,
     messages: pourLEcran(lignes),
+    /** Les messages, les devis et les factures préparés dans ce fil, dans leur état du moment, et les gestes d'envoi ouverts dans les réglages. */
+    prets: c.project_id ? { messages: messagesDuFil(c.project_id, lignes), documents: documentsDuFil(c.project_id, lignes), envoiGeste: suiviAllume("envoiGeste") } : null,
     run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: ceQuElleFait(lignes, r.id) } : {}) } : null,
     background: !!waiting && !live,
     mission: r ? missionView(r) : null,
@@ -1543,6 +1565,7 @@ export function threadView(user: User, cid: string) {
       const j = journeyOf(cid);
       return {
         // Le dernier repère interne du site livré est le rangement, inclus dans la cinquième étape.
+        ...(horsDuChemin(j) ? { libre: true } : {}),
         current: phaseOf(j.delivery ? 6 : currentStep(j)).n, internal: currentStep(j), mode: j.mode, keep: j.keep,
         steps: visiblePhases(j).map((p) => ({ n: p.n, fr: p.fr, en: p.en, status: phaseStatus(j, p), ready: !!j.delivery || (p.steps as readonly number[]).some((n) => stepReady(n)) })),
         // Étape 1 : la dernière proposition d'identités (cartes du fil), avec les fichiers de leurs vraies polices.

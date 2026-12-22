@@ -73,7 +73,7 @@ const policeSure =(f?: { family: string; file: string } | null) => !!f && /^[\w 
  * leur icône ; le détail complet replié ; trois conditions au plus dans un encadré doux ; un vrai bouton, jamais coupé.
  * Aucune marque de mise en forme n'est montrée. Aucun rôle imposé, aucune recommandation : le client en choisit une.
  */
-function StrategyCards({ angles, busy, onChoose }: { angles: Angles; busy: boolean; onChoose: (title: string) => void }) {
+function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; busy: boolean; onChoose: (title: string) => void; onChange?: (title: string) => void }) {
   const t = useT();
   const k = couleursDeLaCarte(angles.marque);
   const titres = angles.marque?.titres, textes = angles.marque?.textes;
@@ -134,7 +134,8 @@ function StrategyCards({ angles, busy, onChoose }: { angles: Angles; busy: boole
                 {/* Le bouton : hauteur libre, retour à la ligne, dans un cadre qui ne rogne rien (jamais un bouton coupé). */}
                 <div className="mt-auto pt-1" data-angle-pied>
                   {angles.chosen
-                    ? mine && <p className="flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: k.icone }}><Check className="size-5" aria-hidden />{t("Ton angle", "Your angle")}</p>
+                    ? (mine && <p className="flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: k.icone }}><Check className="size-5" aria-hidden />{t("Ton angle", "Your angle")}</p>)
+                      || (!mine && onChange && <button type="button" disabled={busy} onClick={() => onChange(s.titre)} data-angle-changer={a.id} className={BOUTON_CHOISIR} style={{ background: "transparent", color: k.encre, boxShadow: `inset 0 0 0 1.5px ${k.encre}` }}>{t("Prendre plutôt celui-ci", "Take this one instead")}</button>)
                     : <button type="button" disabled={busy} onClick={() => onChoose(s.titre)} data-angle-pick={a.id}
                       className={BOUTON_CHOISIR} style={{ background: k.bouton, color: k.texteDuBouton, fontFamily: policeTitres, boxShadow: `0 6px 16px -8px ${k.bouton}` }}>{t("Choisir cet angle", "Pick this angle")}</button>}
                 </div>
@@ -149,12 +150,12 @@ function StrategyCards({ angles, busy, onChoose }: { angles: Angles; busy: boole
 /** Le bouton « Choisir cet angle » : toute la largeur, hauteur minimale sans hauteur fixe, retour à la ligne permis. */
 export const BOUTON_CHOISIR = "inline-flex min-h-12 w-full items-center justify-center whitespace-normal rounded-full px-5 py-3 text-center text-base font-semibold leading-tight transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
 
-export function AngleCards({ angles, busy, onChoose }: { angles: Angles; busy: boolean; onChoose: (title: string) => void }) {
-  if (angles.methode === "v2") return <StrategyCards angles={angles} busy={busy} onChoose={onChoose} />;
-  return <AngleCardsAvant angles={angles} busy={busy} onChoose={onChoose} />;
+export function AngleCards({ angles, busy, onChoose, onChange }: { angles: Angles; busy: boolean; onChoose: (title: string) => void; /** Il a déjà un angle : en prendre un autre (écran « Angles »). */ onChange?: (title: string) => void }) {
+  if (angles.methode === "v2") return <StrategyCards angles={angles} busy={busy} onChoose={onChoose} onChange={onChange} />;
+  return <AngleCardsAvant angles={angles} busy={busy} onChoose={onChoose} onChange={onChange} />;
 }
 
-function AngleCardsAvant({ angles, busy, onChoose }: { angles: Angles; busy: boolean; onChoose: (title: string) => void }) {
+function AngleCardsAvant({ angles, busy, onChoose, onChange }: { angles: Angles; busy: boolean; onChoose: (title: string) => void; /** Il a déjà un angle : en prendre un autre (écran « Angles »). */ onChange?: (title: string) => void }) {
   const t = useT();
   const part = (label: string, value?: string | null) => (value ? <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</dt><dd className="text-ink/90">{value}</dd></div> : null);
   return (
@@ -233,7 +234,8 @@ function AngleCardsAvant({ angles, busy, onChoose }: { angles: Angles; busy: boo
                 {!!a.doubt && <p className="rounded-md border border-line bg-card px-3 py-2 text-[11px] text-muted" data-angle-doubt={a.id}><strong>{t("Mon doute sur cet angle", "My doubt about this angle")} : </strong>{a.doubt}</p>}
                 <div className="mt-auto pt-1">
                   {angles.chosen
-                    ? mine && <p className="font-semibold" style={{ color: band }}>✓ {t("Ton angle", "Your angle")}</p>
+                    ? (mine && <p className="font-semibold" style={{ color: band }}>✓ {t("Ton angle", "Your angle")}</p>)
+                      || (!mine && onChange && <Button size="sm" variant="secondary" disabled={busy} onClick={() => onChange(a.title)} data-angle-changer={a.id}>{t("Prendre plutôt celui-ci", "Take this one instead")}</Button>)
                     : <Button size="sm" variant="secondary" disabled={busy} onClick={() => onChoose(a.title)} data-angle-pick={a.id}>{t("Choisir cet angle", "Pick this angle")}</Button>}
                 </div>
               </div>

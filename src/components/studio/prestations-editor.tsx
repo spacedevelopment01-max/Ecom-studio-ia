@@ -13,6 +13,7 @@ type Service = { id?: string; name: string; category?: string; short: string; du
 type Staff = { id?: string; name: string; title: string; skills: string[]; days: number[] };
 type Data = {
   versionId: string;
+  /** « studio » : l'agenda tenu par le Studio, pour un site sans réservation intégrée. */ origine: "site" | "studio";
   kind: "salon" | "cabinet" | "restaurant"; live: boolean; address: string; services: Service[]; staff: Staff[]; hours: Record<string, string>; closures: string;
   restaurant: { openDays: number[]; lunchSlots: string; dinnerSlots: string; capacity: number; minParty: number; maxParty: number; defaults: boolean } | null;
 };
@@ -38,7 +39,8 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
         ? { address: f!.address, restaurant: { ...f!.restaurant!, capacity: Number(f!.restaurant!.capacity), minParty: Number(f!.restaurant!.minParty), maxParty: Number(f!.restaurant!.maxParty) }, closures: f!.closures }
         : { address: f!.address, services: f!.services.map(({ upcoming: _u, ...s }) => ({ ...s, duration: Number(s.duration), price: s.price })), ...(f!.kind === "salon" ? { staff: f!.staff } : {}), hours: f!.hours, closures: f!.closures };
       const r = await api<{ number: number; warnings: string[] }>(`/api/projects/${projectId}/prestations`, { method: "PUT", body: { ...body, ifVersion: f!.versionId } });
-      toast("ok", t(`Enregistré : version ${r.number} du site. L'aperçu et la réservation l'utilisent tout de suite ; le site hébergé, après « Publier ».`, `Saved: site version ${r.number}. Preview and booking use it right away; the hosted site after “Publish”.`));
+      if (f!.origine === "studio") toast("ok", t("Enregistré. Votre page de réservation est à jour.", "Saved. Your booking page is up to date."));
+      else toast("ok", t(`Enregistré : version ${r.number} du site. L'aperçu et la réservation l'utilisent tout de suite ; le site hébergé, après « Publier ».`, `Saved: site version ${r.number}. Preview and booking use it right away; the hosted site after “Publish”.`));
       for (const w of r.warnings) toast("info", w);
       await reload();
       onSaved();
@@ -46,9 +48,10 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
     finally { setBusy(false); }
   }
 
+  const studio = f.origine === "studio", salon = f.kind === "salon" && !studio;
   return (
     <div className="grid gap-5" data-prestations-editor={f.kind}>
-      <p className="text-sm text-ink-2">{t("Une seule saisie : le site (cartes, pages, réservation) et le service de réservation lisent ces valeurs. Chaque enregistrement crée une version du site, restaurable.", "One entry: the site (cards, pages, booking) and the booking service read these values. Each save creates a restorable site version.")}</p>
+      <p className="text-sm text-ink-2">{studio ? t("Ce que vos clients pourront réserver, et quand. Tout peut être changé plus tard.", "What your customers can book, and when. Everything can be changed later.") : t("Une seule saisie : le site (cartes, pages, réservation) et le service de réservation lisent ces valeurs. Chaque enregistrement crée une version du site, restaurable.", "One entry: the site (cards, pages, booking) and the booking service read these values. Each save creates a restorable site version.")}</p>
 
       {f.kind !== "restaurant" && (
         <section className="grid gap-2">
@@ -56,7 +59,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
           {f.services.map((s, i) => (
             <div key={s.id ?? `new-${i}`} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]" data-prestation={s.id ?? "nouvelle"}>
               <Input aria-label={t("Nom", "Name")} placeholder={t("Nom de la prestation", "Service name")} value={s.name} onChange={(e) => setService(i, { name: e.target.value })} />
-              {f.kind === "salon"
+              {studio ? <span className="hidden sm:block" /> : salon
                 ? <Select aria-label={t("Catégorie", "Category")} value={s.category ?? "coupe"} onChange={(e) => setService(i, { category: e.target.value })}>{CATS.map(([v, fr, en]) => <option key={v} value={v}>{t(fr, en)}</option>)}</Select>
                 : <Select aria-label={t("Modalité", "Mode")} value={s.modes ?? "cabinet"} onChange={(e) => setService(i, { modes: e.target.value })}><option value="cabinet">{t("Au cabinet", "In person")}</option><option value="visio">{t("En visio", "Video call")}</option><option value="cabinet,visio">{t("Cabinet ou visio", "In person or video")}</option></Select>}
               <Input aria-label={t("Durée (min)", "Length (min)")} inputMode="numeric" placeholder={t("Durée (min)", "Length (min)")} value={s.duration ?? ""} onChange={(e) => setService(i, { duration: toNum(e.target.value) })} />
@@ -75,7 +78,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
 
       {f.kind === "salon" && (
         <section className="grid gap-2">
-          <h3 className="font-semibold">{t("Intervenants", "Staff")}</h3>
+          <h3 className="font-semibold">{studio ? t("Qui reçoit ?", "Who takes appointments?") : t("Intervenants", "Staff")}</h3>
           {!f.staff.length && <p className="text-sm text-warn" data-no-staff>{t("Aucun intervenant : le calendrier du site ne proposera aucun créneau.", "No staff: the site's calendar won't offer any slot.")}</p>}
           {f.staff.map((m, i) => (
             <div key={m.id ?? `m-${i}`} className="grid gap-2 rounded-xl border border-line p-3" data-intervenant={m.id ?? "nouveau"}>
@@ -88,10 +91,10 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
                 <span className="text-muted">{t("Jours (aucun coché = tous) :", "Days (none = all):")}</span>
                 {DAYS.map(([k, n, fr, en]) => <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={m.days.includes(n)} onChange={(e) => setStaff(i, { days: e.target.checked ? [...m.days, n] : m.days.filter((d) => d !== n) })} />{t(fr, en).slice(0, 3)}</label>)}
               </div>
-              <div className="flex flex-wrap gap-3 text-xs">
+              {salon && <div className="flex flex-wrap gap-3 text-xs">
                 <span className="text-muted">{t("Réalise (aucune cochée = toutes) :", "Performs (none = all):")}</span>
                 {CATS.map(([v, fr, en]) => <label key={v} className="flex items-center gap-1"><input type="checkbox" checked={m.skills.includes(v)} onChange={(e) => setStaff(i, { skills: e.target.checked ? [...m.skills, v] : m.skills.filter((x) => x !== v) })} />{t(fr, en)}</label>)}
-              </div>
+              </div>}
             </div>
           ))}
           <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => setF({ ...f, staff: [...f.staff, { name: "", title: "", skills: [], days: [] }] })}>{t("Ajouter un intervenant", "Add a staff member")}</Button>
@@ -102,6 +105,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
         <section className="grid gap-2">
           <h3 className="font-semibold">{t("Horaires d'ouverture", "Opening hours")}</h3>
           <p className="text-xs text-muted">{t("Format : 09:00-12:00, 14:00-18:00. Vide = fermé ce jour-là.", "Format: 09:00-12:00, 14:00-18:00. Empty = closed that day.")}</p>
+          {!!f.hours.mon?.trim() && <button type="button" className="justify-self-start text-xs underline" onClick={() => setF({ ...f, hours: { ...f.hours, tue: f.hours.mon, wed: f.hours.mon, thu: f.hours.mon, fri: f.hours.mon } })}>{t("Les mêmes horaires du lundi au vendredi", "Same hours Monday to Friday")}</button>}
           <div className="grid gap-2 sm:grid-cols-2">
             {DAYS.map(([k, , fr, en]) => <label key={k} className="grid grid-cols-[6rem_1fr] items-center gap-2 text-sm">{t(fr, en)}<Input aria-label={t(`Horaires ${fr}`, `Hours ${en}`)} placeholder={t("fermé", "closed")} value={f.hours[k] ?? ""} onChange={(e) => setF({ ...f, hours: { ...f.hours, [k]: e.target.value } })} /></label>)}
           </div>
@@ -123,7 +127,7 @@ export function PrestationsEditor({ projectId, onSaved }: { projectId: string; o
 
       <section className="grid gap-1">
         <h3 className="font-semibold">{t("Adresse de l'établissement", "Business address")}</h3>
-        <p className="text-xs text-muted">{t("Affichée sur la confirmation de réservation et dans le fichier d'agenda. Obligatoire pour publier le site.", "Shown on the booking confirmation and in the calendar file. Required to publish the site.")}</p>
+        <p className="text-xs text-muted">{studio ? t("Affichée au client avec son rendez-vous. Laissez vide si vous vous déplacez chez lui.", "Shown to the customer with the appointment. Leave empty if you go to them.") : t("Affichée sur la confirmation de réservation et dans le fichier d'agenda. Obligatoire pour publier le site.", "Shown on the booking confirmation and in the calendar file. Required to publish the site.")}</p>
         <Input aria-label={t("Adresse de l'établissement", "Business address")} placeholder="12 rue de l'Exemple, 69000 Lyon" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
       </section>
 

@@ -1,25 +1,23 @@
 import type { TutorialDef } from "./types";
 
 const tutorial: TutorialDef = {
-  title: { fr: "Prompts", en: "Prompts" },
+  title: { fr: "Demandes prêtes", en: "Ready requests" },
   summary: {
-    fr: "Trouver une demande toute prête, la compléter avec votre projet et l'envoyer dans le bon onglet du studio.",
-    en: "Find a ready-made request, complete it with your project and send it to the right tab of the studio.",
+    fr: "Trouver une demande déjà écrite pour votre métier, la compléter avec votre projet et l'écrire à SINA.",
+    en: "Find a request already written for your trade, complete it with your project and write it to SINA.",
   },
   steps: [
-    { fr: "Les prompts sont des demandes toutes prêtes, classées par secteur et par tâche. Ils ne sont jamais obligatoires.", en: "Prompts are ready-made requests, sorted by sector and task. They are never required." },
-    { fr: "Tapez un mot dans la recherche pour trouver un prompt, par exemple « accueil ».", en: "Type a word in the search box to find a prompt, for example \"homepage\"." },
-    { fr: "Affinez avec les filtres : secteur, type de tâche, ou seulement vos favoris et vos propres prompts.", en: "Narrow it down with the filters: sector, task type, or only your favorites and your own prompts." },
-    { fr: "Cliquez sur un prompt pour l'ouvrir à droite. Le texte se modifie librement avant usage.", en: "Click a prompt to open it on the right. You can freely edit the text before using it." },
-    { fr: "« Compléter avec le projet » remplit le prompt avec votre produit, votre marque et vos médias.", en: "\"Complete with the project\" fills in the prompt with your product, brand and media." },
-    { fr: "Le cœur ajoute le prompt à vos favoris. « Enregistrer » garde votre version dans « Mes prompts ».", en: "The heart adds the prompt to your favorites. \"Save\" keeps your version in \"My prompts\"." },
-    { fr: "Le bouton « Insérer dans » indique l'onglet visé. Un clic l'ouvre avec le prompt complété.", en: "The \"Insert into\" button shows the target tab. One click opens it with the completed prompt." },
-    { fr: "Ici, la demande est déjà écrite dans la conversation de la boutique : relisez-la, puis envoyez-la.", en: "Here, the request is already written in the store chat: read it over, then send it." },
+    { fr: "Ces demandes sont des exemples prêts à l'emploi, rangés par métier et par tâche. Elles ne sont jamais obligatoires : vous pouvez toujours parler à SINA avec vos mots.", en: "These requests are ready-to-use examples, sorted by trade and task. They are never required: you can always talk to SINA in your own words." },
+    { fr: "Tapez un mot dans la recherche, par exemple « accueil », ou choisissez votre secteur et la tâche.", en: "Type a word in the search box, for example \"homepage\", or choose your sector and the task." },
+    { fr: "Cliquez sur une demande pour l'ouvrir. Le texte se modifie librement.", en: "Click a request to open it. You can freely edit the text." },
+    { fr: "« Compléter avec mon projet » y met vos produits, votre marque et vos images.", en: "\"Complete with my project\" adds your products, brand and images." },
+    { fr: "« Écrire à SINA » pose la demande dans la conversation : relisez-la, puis envoyez-la. Rien ne part tout seul.", en: "\"Write to SINA\" puts the request in the conversation: read it over, then send it. Nothing is sent by itself." },
+    { fr: "Le cœur la met dans vos favorites. « Garder ma version » l'enregistre dans « Mes demandes ».", en: "The heart adds it to your favorites. \"Keep my version\" saves it to \"My requests\"." },
   ],
   faq: [
-    { q: { fr: "Je ne trouve aucun prompt.", en: "I can't find any prompt." }, a: { fr: "Remettez les filtres sur « Tous les secteurs », « Toutes les tâches » et « Tous », puis essayez un mot plus court.", en: "Set the filters back to \"All sectors\", \"All tasks\" and \"All\", then try a shorter word." } },
-    { q: { fr: "Le prompt contient des {{…}} ou des passages entre crochets.", en: "The prompt contains {{…}} or text in brackets." }, a: { fr: "Les {{…}} sont remplacés par « Compléter avec le projet » (et automatiquement à l'insertion). Ce que le studio ne connaît pas reste entre crochets : écrivez-le directement dans le texte.", en: "The {{…}} are replaced by \"Complete with the project\" (and automatically when inserting). Anything the studio doesn't know stays in brackets: type it directly into the text." } },
-    { q: { fr: "Où retrouver un prompt que j'ai modifié ?", en: "Where do I find a prompt I edited?" }, a: { fr: "Après « Enregistrer », choisissez « Mes prompts » dans le dernier filtre.", en: "After \"Save\", choose \"My prompts\" in the last filter." } },
+    { q: { fr: "Je ne trouve aucune demande.", en: "I can't find any request." }, a: { fr: "Remettez les filtres sur « Tous les secteurs », « Toutes les tâches » et « Toutes les demandes », puis essayez un mot plus court.", en: "Set the filters back to \"All sectors\", \"All tasks\" and \"All requests\", then try a shorter word." } },
+    { q: { fr: "La demande contient des {{…}} ou des passages entre crochets.", en: "The request contains {{…}} or text in brackets." }, a: { fr: "Les {{…}} sont remplacés par « Compléter avec mon projet » (et automatiquement quand vous l'écrivez à SINA). Ce que le studio ne connaît pas reste entre crochets : écrivez-le directement dans le texte.", en: "The {{…}} are replaced by \"Complete with my project\" (and automatically when you write it to SINA). Anything the studio doesn't know stays in brackets: type it directly into the text." } },
+    { q: { fr: "Où retrouver une demande que j'ai modifiée ?", en: "Where do I find a request I edited?" }, a: { fr: "Après « Garder ma version », choisissez « Mes demandes » dans le dernier filtre.", en: "After \"Keep my version\", choose \"My requests\" in the last filter." } },
   ],
 };
 export default tutorial;

@@ -2,25 +2,19 @@ import type { TutorialDef } from "./types";
 
 const tutorial: TutorialDef = {
   title: { fr: "Calendrier", en: "Calendar" },
-  summary: {
-    fr: "Voir toutes vos publications sur un calendrier, les changer de jour et en préparer plusieurs jours à l'avance.",
-    en: "See all your posts on a calendar, move them to another day and prepare several days of posts in advance.",
-  },
+  // La vidéo montre l'ancien écran (22 décembre 2026) : le guide écrit seul, jusqu'à ce qu'elle soit refilmée.
+  aRefilmer: true,
+  summary: { fr: "Voir vos publications jour par jour et les déplacer.", en: "See your posts day by day and move them." },
   steps: [
-    { fr: "Le calendrier du mois : chaque publication est placée à son jour, avec son heure. La pastille de couleur indique le réseau.", en: "The month calendar: each post sits on its day, with its time. The colored dot shows the network." },
-    { fr: "Les flèches changent de mois ; « Aujourd'hui » vous ramène à la date du jour.", en: "The arrows change the month; \"Today\" brings you back to the current date." },
-    { fr: "Passez en vue « Semaine » ou « Jour » pour plus de détail. Cliquer sur le numéro d'un jour ouvre ce jour-là.", en: "Switch to \"Week\" or \"Day\" view for more detail. Clicking a day number opens that day." },
-    { fr: "Cliquez sur une publication pour l'ouvrir et la modifier, comme dans l'onglet Publications.", en: "Click a post to open and edit it, just like in the Posts tab." },
-    { fr: "Pour la changer de jour, glissez-la sur une autre case : elle garde son heure. Une publication déjà envoyée ne bouge plus.", en: "To change its day, drag it onto another square: it keeps its time. A post that has been sent can't be moved." },
-    { fr: "En bas, la liste des statuts possibles : brouillon, à valider, programmé, publié, échec…", en: "At the bottom, the list of possible statuses: draft, to review, scheduled, published, failed…" },
-    { fr: "« Préparer des publications » : choisissez le premier jour, le nombre de jours, combien par jour et à quelles heures.", en: "\"Prepare posts\": choose the first day, the number of days, how many per day and at what times." },
-    { fr: "À droite, cochez les réseaux et leurs comptes, puis réglez la part de photos, de vidéos et de textes. Les publications arrivent ensuite « à valider ».", en: "On the right, tick the networks and their accounts, then set the share of photos, videos and text. The posts then arrive \"to review\"." },
-    { fr: "« Règles d'automatisation » permet d'autoriser la programmation sans validation, réseau par réseau. Sans cela, vous validez tout vous-même.", en: "\"Automation rules\" lets you allow scheduling without approval, network by network. Otherwise, you approve everything yourself." },
+    { fr: "Chaque publication est à son jour, avec son heure. La couleur dit où elle en est : à relire, prête, à publier, publiée, à corriger.", en: "Each post sits on its day, with its time. The color says where it stands: to review, ready, to publish, published, to correct." },
+    { fr: "Passez du mois à la semaine, au jour ou à la liste avec les boutons du haut.", en: "Switch between month, week, day and list with the buttons at the top." },
+    { fr: "À la souris, glissez une publication sur un autre jour. Au doigt, tirez-la par ses six points. Elle garde son heure.", en: "With a mouse, drag a post to another day. With a finger, pull it by its six dots. It keeps its time." },
+    { fr: "Un jour vide ? Touchez le + pour y écrire une publication.", en: "An empty day? Tap the + to write a post there." },
+    { fr: "« Modifier le calendrier en une phrase » : par exemple « Pas le week-end ». Vous voyez le résultat avant d'accepter.", en: "\"Edit the calendar in one sentence\": for example \"No weekends\". You see the result before accepting." },
   ],
   faq: [
-    { q: { fr: "J'ai déplacé une publication programmée et elle n'est plus programmée.", en: "I moved a scheduled post and it's no longer scheduled." }, a: { fr: "C'est voulu : une publication programmée que l'on déplace doit être validée de nouveau. Ouvrez-la et cliquez sur « Valider et programmer ».", en: "That's intended: a scheduled post that is moved must be approved again. Open it and click \"Approve and schedule\"." } },
-    { q: { fr: "Mes publications partiront-elles si j'éteins mon ordinateur ?", en: "Will my posts go out if I turn off my computer?" }, a: { fr: "Oui : une fois programmées (avec un compte connecté), elles partent à l'heure prévue, même navigateur fermé.", en: "Yes: once scheduled (with a connected account), they go out at the planned time, even with the browser closed." } },
-    { q: { fr: "Les heures ne correspondent pas à mon pays.", en: "The times don't match my country." }, a: { fr: "Le fuseau horaire est indiqué sous le calendrier. Dans « Préparer des publications », le champ « Fuseau horaire » permet d'en choisir un autre.", en: "The time zone is shown below the calendar. In \"Prepare posts\", the \"Time zone\" field lets you choose another one." } },
+    { q: { fr: "Je ne peux pas déplacer une publication sur un jour.", en: "I can't move a post to a day." }, a: { fr: "Ce jour est passé, ou il a déjà le nombre de publications prévu par votre forfait. Une phrase vous dit lequel des deux.", en: "That day is past, or it already has the number of posts included in your plan. A sentence tells you which." } },
+    { q: { fr: "Je me suis trompé de jour.", en: "I picked the wrong day." }, a: { fr: "Touchez « Annuler » dans la bande qui apparaît en bas : la publication reprend sa place.", en: "Tap \"Undo\" in the bar at the bottom: the post goes back to its place." } },
   ],
 };
 export default tutorial;

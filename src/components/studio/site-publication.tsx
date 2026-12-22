@@ -72,10 +72,12 @@ function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envo
   );
 }
 
-export function SitePublication({ open, onClose, projectId, focusRequest, requestsOnly = false, onPage }: {
+export function SitePublication({ open, onClose, projectId, focusRequest, requestsOnly = false, inline = false, geste, occupe = false, onPage }: {
   /** Ouvre dans l'aperçu la page où il manque un texte. */
   onPage?: (path: string) => void;
   open: boolean; onClose: () => void; projectId: string; focusRequest?: string | null; requestsOnly?: boolean;
+  /** Dans l'onglet Gestion : la liste est posée dans la page, avec les gestes « fiche client » et « devis ». */
+  inline?: boolean; geste?: (id: string, devis: boolean) => void; occupe?: boolean;
 }) {
   const t = useT();
   const toast = useToast();
@@ -125,9 +127,9 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
     smtp_not_configured: t("E-mail en attente : envoi non configuré", "Email waiting: sending not configured"),
     failed: t("E-mail non envoyé", "Email not sent"),
     partial: t("E-mail envoyé à une partie des adresses", "Email sent to some addresses"),
-    no_recipient: t("Aucune adresse pour l'e-mail", "No address for the email"),
+    no_recipient: t("Visible ici seulement, sans e-mail", "Shown here only, no email"),
   })[n];
-  const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" ? "neutral" : n === "failed" || n === "partial" || n === "no_recipient" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
+  const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" || n === "no_recipient" ? "neutral" : n === "failed" || n === "partial" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
   const inbox = data && (
     <section className="grid gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -148,6 +150,10 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
                   <DemandeTriee r={r} envoiGeste={!!data.envoiGeste} />
                   <dl className="grid gap-0.5">{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{fieldLabel(k)}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
                   <div className="flex flex-wrap gap-2">
+                    {geste && <>
+                      <Button size="sm" disabled={occupe} onClick={() => geste(r.id, true)}>{t("Préparer un devis", "Prepare a quote")}</Button>
+                      <Button size="sm" variant="secondary" disabled={occupe} onClick={() => geste(r.id, false)}>{t("Créer la fiche client", "Create the customer")}</Button>
+                    </>}
                     {r.email && !r.tri && <a className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[13px]" href={`mailto:${encodeURIComponent(r.email)}`}>{t("Répondre par e-mail", "Reply by email")}</a>}
                     <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => act("request-handled", { id: r.id, handled: !r.handled_at })}>{r.handled_at ? t("Remettre en nouvelle", "Mark as new") : t("Marquer comme traitée", "Mark as handled")}</Button>
                     {(r.notification === "failed" || r.notification === "partial") && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-retry", { id: r.id }, t("Nouvel envoi lancé.", "New sending started."))}>{t("Renvoyer l'e-mail", "Send the email again")}</Button>}
@@ -168,6 +174,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
       <Button onClick={() => reload()}>{t("Réessayer", "Retry")}</Button>
     </div>
   ) : <p className="text-sm text-muted">{t("Chargement…", "Loading…")}</p>;
+  if (requestsOnly && inline) return <div className="rounded-3xl border border-line bg-card p-4 sm:p-5" data-request-inbox>{inbox || loading}</div>;
   if (requestsOnly) return (
     <Modal open={open} onClose={onClose} title={t("Les demandes", "Requests")} wide>
       <div className="max-h-[72dvh] overflow-y-auto pr-1" data-request-inbox>

@@ -1,3 +1,4 @@
+import { ANGLE_IDS, SINA_ANGLE_IDS } from "@/lib/marketing-strategy/types";
 import { withCommunicationRequest } from "@/lib/marketing-strategy/communication-route";
 import { strategyVisibilitySql } from "@/lib/marketing-strategy/visibility";
 import { EditorialSchema, editorialPages, creativeContract, type Editorial } from "@/lib/social-v2/creative-contract";
@@ -25,6 +26,8 @@ import { schedulePosts, setPlanPaused, unschedule } from "@/lib/social-v2/schedu
 import { checkPost, varietyReport } from "@/lib/social-v2/quality";
 import { socialStats } from "@/lib/social-v2/analytics";
 import { AUTOMATION_KINDS, createAutomation, listAutomations, setAutomationStatus } from "@/lib/social-v2/automations";
+import { publicationsHorsAngle } from "@/lib/marketing-strategy";
+import { creerSoiMeme, elleConvient } from "@/lib/social-v2/soi-meme";
 import { postViewV2 } from "@/lib/social-v2/view";
 import { createOnePost, produceParams, quoteOne } from "@/lib/social-v2/single";
 import { getAsset } from "@/lib/library";
@@ -46,11 +49,12 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   // Temps forts des 90 prochains jours (dates réelles) et stratégie à 12 mois.
   const strategy = socialStrategy(p, { lang, startDate: new Date().toISOString().slice(0, 10), days: 90, facts });
   const perDay = Number(JSON.parse(latest?.params || "{}").perDay) || 1;
+  const horsAngle = publicationsHorsAngle(p.id);
   return ok({
     strategy,
     longTerm: longTermStrategy(p, strategy, { lang, perDay, city: mainCity(facts.area), declaredAudience: facts.audience ?? null, connected: projectAccounts(p).filter((a) => a.status === "active").length }),
     plans: plans.map((x) => ({ id: x.id, engine: x.engine, paused: !!x.paused, createdAt: x.created_at, params: JSON.parse(x.params || "{}") })),
-    posts: rows.map((r) => postViewV2(p, r, { gate: r.engine === "v2" })),
+    posts: rows.map((r) => postViewV2(p, r, { gate: r.engine === "v2", horsAngle })),
     variety: latest ? varietyReport(p.id, latest.id) : null,
     accounts: projectAccounts(p),
     platforms: PLATFORMS.map((pl) => ({ ...PLATFORM_SPECS[pl] })),
@@ -70,7 +74,7 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
 
 const ids = z.array(z.string().max(40)).max(1000).optional();
 const Plan = z.object({
-  angleId:z.enum(["usage","reassurance","expression","discovery","generalist"]).optional(),
+  angleId:z.enum([...ANGLE_IDS, ...SINA_ANGLE_IDS]).optional(),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   days: z.number().int().min(1).max(366).optional(),
@@ -109,10 +113,12 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       z.object({ action: z.literal("approve"), ids, planId: z.string().max(80).optional(), from: z.number().optional(), to: z.number().optional() }),
       z.object({ action: z.literal("schedule"), ids, planId: z.string().max(80).optional() }),
       z.object({ action: z.literal("unschedule"), ids }),
+      z.object({ action: z.literal("convient"), ids }),
       z.object({ action: z.literal("pause"), planId: z.string().max(80) }),
       z.object({ action: z.literal("resume"), planId: z.string().max(80) }),
       z.object({ action: z.literal("edit"), text: z.string().min(3).max(600), confirm: z.boolean().optional(), maxCostEur: z.number().min(0).max(20).optional(), maxCostPct: z.number().min(0).max(100).optional(), planId: z.string().max(80).optional(), /** Retouche IA : coût vu et accepté par le client, en % du budget IA du mois. */ approvedPct: z.number().min(0).max(1000).optional() }),
       z.object({ action: z.literal("automation"), kind: z.enum(AUTOMATION_KINDS), config: z.record(z.string(), z.unknown()).optional() }),
+      z.object({ action: z.literal("soi_meme"), cle: z.string().regex(/^[a-z0-9]{16,32}$/), networks: z.array(z.enum(PLATFORMS)).min(1).max(6), title: z.string().max(200).default(""), caption: z.string().max(12000).default(""), hashtags: z.string().max(500).default(""), link: z.string().max(500).nullable().default(null), media: z.array(z.string().max(64)).max(10).default([]), at: z.number().finite().nullable().default(null), brouillon: z.boolean().default(false) }),
       z.object({ action: z.literal("quote_one"), kind: z.enum(["image", "carousel", "video"]), mode: z.enum(["free", "ai_image", "ai_post", "ai_video"]), networks: z.number().int().min(1).max(6), pages:z.number().int().min(1).max(10).optional() }),
       z.object({
         action: z.literal("create_one"),
@@ -154,12 +160,12 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       assertPerDayRequest(p.id, b.request.perDay);
       if (!publishingDates(b.request).length) throw new HttpError(400, L("Aucun jour de publication dans cette période.", "No publishing day in this period."));
       for (const x of b.request.platforms) if (x.connectionId && !projectAccounts(p).some((a) => a.id === x.connectionId)) throw new HttpError(400, L("Compte inconnu.", "Unknown account."));
-      return ok(createPlanV2(p, { ...b.request, lang: p.settings.language === "en" ? "en" : "fr" }));
+      return ok(createPlanV2(p, { ...b.request, lang: p.settings.language === "en" ? "en" : "fr" }, { completer: true }));
     }
     case "ask": {
       // Demande écrite : mêmes limites que le formulaire (jours de calendrier et publications par jour du forfait).
       const plan = requirePlan(user, p.id);
-      const r = planFromAsk(p, b.text, { lang: p.settings.language === "en" ? "en" : "fr", maxDays: PLANS[plan].calendarDays, maxPerDay: PLANS[plan].postsPerDay });
+      const r = planFromAsk(p, b.text, { lang: p.settings.language === "en" ? "en" : "fr", maxDays: PLANS[plan].calendarDays, maxPerDay: PLANS[plan].postsPerDay, completer: true });
       return ok(r);
     }
     case "estimate": {
@@ -187,6 +193,8 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     case "schedule":
       requirePlan(user, p.id);
       return ok(schedulePosts(own(b.ids, b.planId), (pid) => checkPost(p, pid)));
+    case "convient":
+      return ok(elleConvient(p, own(b.ids), user.id));
     case "unschedule":
       unschedule(own(b.ids));
       return ok({ ok: true });
@@ -203,6 +211,10 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     case "automation":
       requirePlan(user, p.id);
       return ok({ id: createAutomation(p.id, b.kind, b.config ?? {}) });
+    case "soi_meme":
+      // Écrite par le client, avec ses photos : aucune IA, aucune dépense.
+      requirePlan(user, p.id);
+      return ok(creerSoiMeme(p, user.id, b));
     case "quote_one":
     {
       // Devis au coût probable (un essai), montré en % du budget IA du mois ; jamais en euros.

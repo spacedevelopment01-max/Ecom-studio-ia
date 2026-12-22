@@ -6,18 +6,20 @@ import { studioFetch } from "@/lib/studio-fetch";
  * marque, son angle). Après la construction, elle reste le résumé du projet. Tout se demande à SINA, sauf sa fiche
  * (« Ce que SINA sait de toi ») : il la lit et la corrige lui-même (le socle, 21 novembre 2026).
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cx } from "../ui";
 import { useT } from "../i18n";
 import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/memory-domains";
 import { ProjectConstellation, type VieVue } from "./project-constellation";
+import { SuiviDuProjet } from "./suivi-du-projet";
+import { branches } from "./constellation-state";
 import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
 import type { SuiviVue } from "@/lib/syna-agent/rendez-vous";
 
-export function ProjectDashboard({ data, suivi = null, vie = null }: { data: DashboardData; suivi?: SuiviVue | null; vie?: VieVue | null }) {
+export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }: { data: DashboardData; suivi?: SuiviVue | null; vie?: VieVue | null; /** Les nouveautés déjà vues par ce compte ; sans elles, aucune ne s'affiche. */ nouveautes?: string[] }) {
   const t = useT(), router = useRouter();
   // En direct : la page se relit seule pendant la construction (et à la fin de chaque réponse de SINA, par le fil).
   useEffect(() => {
@@ -28,9 +30,18 @@ export function ProjectDashboard({ data, suivi = null, vie = null }: { data: Das
   const steps = data.steps.slice(0, data.guidedStepCount ?? data.steps.length);
   const cur = steps.find((s) => s.n === data.current);
   const done = steps.filter((s) => s.status === "done").length;
+  // Tout est validé (ou sans objet) : le projet vit, ses étapes se replient et la journée passe devant.
+  const fini = data.started && !data.building && steps.every((s) => s.status === "done" || s.status === "skipped");
+  // Un projet rempli sans SINA (ancien projet, thème choisi) : ce qui existe déjà est dit, jamais « à faire ».
+  const rempli = new Set(data.started ? [] : branches(data).filter((b) => b.size > 0).map((b) => b.step.n));
+  const etapes = (
+    <ol className="mt-7" aria-label={t("Les étapes de ton projet", "Your project steps")}>
+      {steps.map((s, i) => <Step key={s.n} s={s} data={data} last={i === steps.length - 1} rempli={rempli.has(s.n)} />)}
+    </ol>
+  );
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
-      <ProjectConstellation key={data.projectId} data={data} vie={vie} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
+      <ProjectConstellation key={data.projectId} data={data} vie={vie} nouveautes={nouveautes} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
       <div className="mx-auto mt-6 w-full max-w-3xl">
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">
@@ -39,27 +50,33 @@ export function ProjectDashboard({ data, suivi = null, vie = null }: { data: Das
         </p>
         <h1 className="font-display mt-1 text-3xl font-semibold leading-tight [overflow-wrap:anywhere]">{data.name}</h1>
         <p className="mt-2 text-sm text-ink-2">
-          {data.started && cur
+          {fini
+            ? t("Tout est en place. SINA continue avec toi : tes publications, tes demandes, tes améliorations.", "Everything is in place. SINA keeps going with you: your posts, your requests, your improvements.")
+            : data.started && cur
             ? <>{t("Étape", "Step")} {data.current} {t("sur", "of")} {steps.length} <span className="text-muted">·</span> {t(cur.fr, cur.en)}</>
+            : rempli.size ? t("Ton projet a déjà du contenu. Parle à SINA pour le compléter ou l'améliorer.", "Your project already has content. Talk to SINA to complete or improve it.")
             : t("Parle à SINA pour commencer : ton projet se remplit ici au fur et à mesure.", "Talk to SINA to get started: your project fills in here as you go.")}
         </p>
         <div className="mt-3 flex gap-1" role="img" aria-label={t(`${done} étape${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""} sur ${steps.length}`, `${done} of ${steps.length} steps approved`)}>
-          {steps.map((s) => <span key={s.n} className={cx("h-1.5 flex-1 rounded-full", s.status === "done" ? "bg-ink" : s.n === data.current && data.started ? "bg-signal" : "bg-line")} />)}
+          {steps.map((s) => <span key={s.n} className={cx("h-1.5 flex-1 rounded-full", s.status === "done" || (fini && s.status === "skipped") || rempli.has(s.n) ? "bg-ink" : s.n === data.current && data.started ? "bg-signal" : "bg-line")} />)}
         </div>
       </header>
 
-      {suivi && <Suivi suivi={suivi} />}
+      {suivi && <SuiviDuProjet suivi={suivi} projectId={data.projectId} />}
 
-      <ol className="mt-7" aria-label={t("Les étapes de ton projet", "Your project steps")}>
-        {steps.map((s, i) => <Step key={s.n} s={s} data={data} last={i === steps.length - 1} />)}
-      </ol>
+      {fini ? (
+        <details className="group mt-6 rounded-2xl border border-line bg-card px-4 sm:px-5" data-etapes-finies>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">{t("Ce qui a été construit", "What was built")}<span className="text-xs font-normal text-muted"><span className="group-open:hidden">{t("Voir les étapes", "See the steps")}</span><span className="hidden group-open:inline">{t("Replier", "Hide")}</span></span></summary>
+          {etapes}
+        </details>
+      ) : etapes}
       {data.building && <p className="mt-2 text-xs text-muted">{t("Pour changer quelque chose, demande-le à SINA dans la conversation.", "To change something, ask SINA in the conversation.")}</p>}
       </div>
     </div>
   );
 }
 
-function Step({ s, data, last }: { s: DashboardStep; data: DashboardData; last: boolean }) {
+function Step({ s, data, last, rempli }: { s: DashboardStep; data: DashboardData; last: boolean; rempli: boolean }) {
   const t = useT();
   const here = data.started && s.n === data.current;
   const isDone = s.status === "done";
@@ -72,7 +89,7 @@ function Step({ s, data, last }: { s: DashboardStep; data: DashboardData; last: 
       <div className="min-w-0 flex-1 pt-0.5">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className={cx("font-medium", !isDone && !here && "text-ink-2")}>{t(s.fr, s.en)}</span>
-          <span className={cx("text-xs", here ? "font-medium text-signal" : "text-muted")}>{stepLabel(s, data.started ? data.current : 0, t)}</span>
+          <span className={cx("text-xs", here ? "font-medium text-signal" : "text-muted")}>{rempli ? t("contenu présent", "content available") : stepLabel(s, data.started ? data.current : 0, t)}</span>
         </p>
         {!isDone && s.status !== "skipped" && <p className="mt-0.5 text-sm text-muted">{t(s.promise.fr, s.promise.en)}</p>}
         {s.n === 1 && <Fiche data={data} open={here} />}
@@ -221,40 +238,5 @@ function Brand({ brand }: { brand: NonNullable<DashboardData["brand"]> }) {
         {!!brand.colors.length && <div className="mt-2 flex gap-1.5" role="img" aria-label={t("Tes couleurs", "Your colours")}>{brand.colors.map((c, i) => <span key={`${c}${i}`} className="size-5 rounded-full border border-line" style={{ background: c }} />)}</div>}
       </div>
     </div>
-  );
-}
-
-/**
- * « Ta journée est prête » et « le point du mois » (engagements 6 et 1) : tout est composé par le code côté serveur, avec
- * les vrais chiffres et leur source ; un chiffre illisible est écrit « non disponible » avec sa raison. Un mois faible
- * s'affiche dans l'ordre décidé par le code : le chiffre honnête et la raison d'abord, le travail fait à la fin.
- */
-function Suivi({ suivi }: { suivi: SuiviVue }) {
-  const t = useT();
-  const { journee: j, point: p } = suivi;
-  const bloc: Record<string, ReactNode> = p ? {
-    lignes: p.lignes?.length ? <ul key="lignes" className="mt-2 space-y-0.5 text-sm">{p.lignes.map((l) => <li key={l}>{l}</li>)}</ul> : null,
-    raison: p.etat?.etat === "faible" ? <p key="raison" className="mt-2 text-sm text-ink-2">{p.etat.raison}</p> : null,
-    bilan: p.ecrit ? <p key="bilan" className="mt-2 text-sm">{p.ecrit.bilan}</p> : null,
-    mieux: p.ecrit?.mieux ? <p key="mieux" className="mt-2 text-sm text-ink-2">{p.ecrit.mieux}</p> : null,
-    actions: p.ecrit ? <ol key="actions" className="mt-2 list-decimal pl-5 text-sm">{p.ecrit.actions.map((a) => <li key={a}>{a}</li>)}</ol> : null,
-    travail: p.travail?.length ? <p key="travail" className="mt-2 text-xs text-muted">{t("Ce que j'ai fait pour toi : ", "What I did for you: ")}{p.travail.join(" · ")}</p> : null,
-  } : {};
-  return (
-    <section className="mt-6 space-y-3" data-dashboard-suivi>
-      {j && <div className="rounded-2xl border border-line bg-card px-4 py-3" data-journee>
-        <p className="text-xs font-medium text-muted">{t("Ta journée", "Your day")} · {j.ymd}</p>
-        <p className="mt-1 text-sm">{j.message}</p>
-        {j.aPublier.length > 0 && <ul className="mt-2 space-y-1 text-sm">{j.aPublier.map((x) => <li key={x.entryId}><span className="font-medium">{x.time}</span> · {x.networkLabel}{x.title ? ` · ${x.title}` : ""}</li>)}</ul>}
-        {j.chiffres.filter((c) => c.valeur == null).map((c) => <p key={c.cle} className="mt-1 text-xs text-muted">{c.libelle} : {c.raison}</p>)}
-      </div>}
-      {p && (
-        <div className="rounded-2xl border border-line bg-card px-4 py-3" data-point-du-mois data-etat={p.etat?.etat ?? ""}>
-          <p className="text-xs font-medium text-muted">{t("Le point du mois", "Monthly report")} · {p.month}</p>
-          {(p.ordre ?? ["lignes", "bilan", "mieux", "actions"]).map((k) => bloc[k])}
-          {p.chiffres.filter((c) => c.valeur == null).map((c) => <p key={c.cle} className="mt-1 text-xs text-muted">{c.libelle} : {c.raison}</p>)}
-        </div>
-      )}
-    </section>
   );
 }

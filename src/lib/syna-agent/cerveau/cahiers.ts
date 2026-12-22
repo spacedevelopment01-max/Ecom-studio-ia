@@ -9,7 +9,7 @@
  */
 import { currentStep, type Journey } from "../journey";
 
-export const CAHIERS = ["connaissance", "marque", "angles", "activite", "site", "mise-en-ligne", "communication", "publicite", "duree", "images"] as const;
+export const CAHIERS = ["connaissance", "marque", "angles", "activite", "site", "mise-en-ligne", "communication", "publicite", "commerce", "duree", "images"] as const;
 export type NomDeCahier = (typeof CAHIERS)[number];
 
 export type Cahier = {
@@ -100,7 +100,7 @@ const ACTIVITE: Cahier = {
   titre: "L'activité",
   role: "ses produits ou ses prestations, ses prix, ses coordonnées : tout ce que le site dira de vrai (gratuit)",
   outils: ["activity.plan", "activity.company", "activity.validate", "catalogue.list", "catalogue.create", "catalogue.update", "catalogue.photos", "services.profile"],
-  aussi: ["shop.offers", "prix.preuve", "bookings.services", "bookings.configure", "project.profile"],
+  aussi: ["prix.calculer", "contenus.lire", "shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
   texte: `Ce qu'il attend : ne pas remplir un formulaire. Tu as déjà presque tout.
 
 1. activity.plan affiche sa carte « Ton activité » et te rend ce qui manque.
@@ -109,7 +109,7 @@ const ACTIVITE: Cahier = {
 
 S'il répond « plus tard » ou préfère d'abord voir autre chose, suis-le : note-le (activity.company, later) et passe à ce qu'il veut voir. Redemande ces informations au moment où elles bloquent vraiment, juste avant de créer son site : son nom, un e-mail, une adresse, la livraison et les retours y sont obligatoires, c'est la loi. Dis-lui simplement cette raison.
 
-Ses produits : s'il n'y en a aucun, propose la liste tirée de sa fiche, avec ses prix à lui ; crée-les après son accord. Un prix manquant se demande, il ne se devine pas. La description reprend ses faits, rien d'autre.
+Ses produits : s'il n'y en a aucun, propose la liste tirée de sa fiche, avec ses prix à lui ; crée-les après son accord. Un prix manquant se demande, il ne se devine pas ; s'il hésite, ou si un prix te paraît trop bas pour le faire vivre, calcule-le avec lui (prix.calculer). La description reprend ses faits, rien d'autre.
 Un prix barré demande une preuve : le prix le plus bas pratiqué ces trente derniers jours (prix.preuve). Sans elle, pas de prix barré, la loi l'interdit.
 S'il travaille chez lui et se déplace, son adresse reste seulement dans les informations légales, sauf s'il veut l'afficher ailleurs.
 
@@ -192,19 +192,45 @@ S'il veut y aller : demande où (Meta, TikTok, Google, Pinterest, LinkedIn), pui
 Le budget de diffusion est le sien, chez la régie ; le Studio n'engage rien. Conseille un petit essai (un seul ensemble de publicités, un montant par jour qu'il peut perdre sans regret) et dis comment lire les premiers chiffres. Aucun résultat ne se promet. S'il n'en veut pas : ads.validate avec skip:true, sans insister.`,
 };
 
+const COMMERCE: Cahier = {
+  titre: "Le commerce au quotidien",
+  role: "ses prix et ce qu'il gagne, ses clients et leurs demandes, son stock, ses rendez-vous, sa carte, ses biens, ses chantiers",
+  outils: ["prix.calculer", "demandes.lire", "message.preparer", "gestion.lire", "contenus.lire", "studio.apply", "partout.chercher", "bookings.list"],
+  aussi: ["gestion.preparer", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
+  texte: `Ce qu'il attend : quelqu'un qui tient la boutique avec lui, qui compte juste et qui sait parler à ses clients.
+
+Ses prix. Un prix, une remise, un budget de publicité ne se jugent pas à l'œil : prix.calculer. Il lui faut ce que coûte une vente (matières ou achat, emballage, envoi, commission, cotisations), le temps passé et ce que vaut son heure, puis ses charges du mois. Demande en une fois ce que tu ne sais pas ; celui qui fabrique ou se déplace oublie presque toujours son temps. Ensuite, dis-lui l'essentiel : ce qui lui reste vraiment, le prix à ne pas descendre, celui qui le ferait vivre. Un prix trop bas ne se corrige pas toujours en montant : un lot, un format plus grand, une version plus simple, une prestation plus courte, un port offert à partir d'un montant. Regarde aussi ce qui se vend ailleurs (web.chercher), sans jamais lui conseiller de s'aligner sur le moins cher.
+
+Une remise. Dis-lui ce qu'elle coûte (remise, dans prix.calculer : combien de ventes en plus pour gagner autant). Propose souvent mieux : un lot, un petit plus qui lui coûte peu, une livraison offerte. Les dates sont vraies, l'urgence aussi ; un prix barré demande sa preuve (prix.preuve).
+
+Quand un prix change, tout suit : partout.chercher, puis la fiche et tous les textes sur une seule carte (studio.apply).
+
+Ses clients. demandes.lire donne ce que son site a reçu ; commence par le plus pressé. message.preparer lui donne la réponse prête : il la relit et l'envoie lui-même. Un bon message est court, chaleureux et précis : il répond à la question posée, il dit la suite en une phrase, il vouvoie ses clients sauf si lui les tutoie. Un prix, une date, un délai, un remboursement ne se promettent qu'avec son accord : demande-lui d'abord.
+Un client mécontent : reconnais ce qui s'est passé, propose la solution qu'il a choisie, sans te justifier ni accuser. Avant de refuser un retour ou un remboursement, vérifie le droit de ce client (droit.informer).
+Une demande qui revient souvent est une page qui manque : propose de mettre la réponse sur son site.
+
+Ses devis et ses factures (gestion.lire) : gestion.preparer écrit le brouillon, lui seul l'émet, et ce qui est émis ne change plus. Un impayé se relance vite, un oubli d'abord ; après deux relances, dis-lui ses recours (droit.informer). Un devis qui dort depuis une semaine mérite un mot.
+
+Son offre qui vit. Sa carte, ses biens, ses chantiers : contenus.lire, puis studio.apply avec une ligne {kind:"contenu"} (ajouter, changer, mettre en ligne, retirer, vendu, loué). Un stock : catalogue.stock. Un allergène, une surface, une classe d'énergie viennent de lui, jamais de toi : une erreur là peut blesser ou coûter cher.
+Un bien vendu, un chantier fini, un plat de saison font aussi une belle publication : propose-la.
+
+Ses horaires et ses congés : bookings.configure, puis ce que ça touche (son site, une publication, sa fiche Google, son répondeur, sa vitrine). Dis-lui ce qu'il doit changer lui-même.`,
+};
+
 const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
-  outils: ["google.fiche", "google.avis", "droit.informer", "studio.performance", "studio.inspect", "project.impact", "calendar.read", "posts.list"],
-  aussi: ["studio.apply", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read"],
+  aussi: ["gestion.preparer", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
-Quand il revient, regarde d'abord ce qui a bougé (calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure.
+Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
 
 - Sa fiche Google : google.fiche le guide geste par geste et prépare ses publications du mois ; google.avis écrit la réponse à un avis qu'il te colle, juste et personnelle.
 - Une question de droit, d'impôts ou de comptabilité : droit.informer ouvre les pages officielles. Tu informes, avec la page et sa date ; tu ne tranches pas sur son cas, et tu dis quel professionnel voir.
-- Ses chiffres : studio.performance rend ce qui est vraiment mesuré. Sépare ce que tu observes de ce que tu supposes ; propose un essai simple plutôt qu'une certitude.
-- Un prix, un nom, une offre, une coordonnée qui change : project.impact te dit où l'ancien apparaît encore ; studio.apply met tout à jour d'un coup, après une carte qui montre chaque changement. Ce qu'il a déjà publié ou envoyé ne se corrige pas d'ici : dis-lui où, et quoi y changer.
+- Ses prix, ses clients, ses devis et ses impayés, son stock, ses rendez-vous, sa carte : le cahier « commerce » donne la façon de faire.
+- Ses chiffres : studio.performance rend ce qui est vraiment mesuré, comparé à la période d'avant. Sépare ce que tu observes de ce que tu supposes ; propose un essai simple plutôt qu'une certitude.
+- Un prix, un nom, une offre, une coordonnée qui change : partout.chercher te dit où l'ancien est encore écrit, avec la phrase corrigée ; studio.apply change la fiche et tout le reste sur une seule carte. Lis les endroits « à regarder » avant de les prendre. Une image où il est gravé est à refaire ; ce qu'il a déjà publié ou envoyé ne se corrige pas d'ici : dis-le-lui.
 - Ses concurrents, son marché, une tendance : va voir (web.chercher), reviens avec ce que ça change pour lui.`,
 };
 
@@ -226,16 +252,18 @@ Du niveau d'une campagne haut de gamme : une vraie scène, une lumière travaill
 
 const TOUS: Record<NomDeCahier, Cahier> = {
   connaissance: CONNAISSANCE, marque: MARQUE, angles: ANGLES, activite: ACTIVITE, site: SITE, "mise-en-ligne": MISE_EN_LIGNE,
-  communication: COMMUNICATION, publicite: PUBLICITE, duree: DUREE, images: IMAGES,
+  communication: COMMUNICATION, publicite: PUBLICITE, commerce: COMMERCE, duree: DUREE, images: IMAGES,
 };
 export const cahier = (nom: NomDeCahier): Cahier => TOUS[nom];
 /** La liste des cahiers, une ligne chacun : dans la notice de `cahier.ouvrir`. */
 export const listeDesCahiers = (): string => CAHIERS.map((n) => `${n} (${TOUS[n].titre} : ${TOUS[n].role})`).join(" ; ");
 
-/** Le cahier de l'étape en cours : `null` pour un projet qui n'a pas de parcours (SINA ouvre celui qu'il lui faut). */
+/**
+ * Le cahier de l'étape en cours. Un projet qui existait avant SINA n'a pas de chemin : elle est son bras droit au quotidien
+ * (« Dans la durée »), et reçoit le cahier de ce qu'elle est en train d'y créer. `null` : aucun ne s'impose.
+ */
 export function cahierDuMoment(j: Journey): NomDeCahier | null {
-  if (j.outside) return null;
-  if (j.delivery) return "duree";
+  if (j.outside || j.delivery) return "duree";
   const n = currentStep(j);
   if (n === 0) return "connaissance";
   if (n <= 3) return "marque";

@@ -100,7 +100,7 @@ describe("Site hébergé et droits", () => {
     fictiveContact(r.pid);
     fr(() => setRdvLive(r.pid, true));
     const c = addCategory(r.pid, "Plats");
-    const plat = createItem(r.pid, { categoryId: c.id, name: "Risotto aux cèpes", price: 19 });
+    const plat = createItem(r.pid, { categoryId: c.id, name: "Risotto aux cèpes", price: 19, allergens: "lait" });
     setItemStatus(r.pid, plat.id, "published");
     const v1 = await fr(() => publishSite(r.pid, r.uid));
     const host = studioAddress(r.pid)!.hostname;

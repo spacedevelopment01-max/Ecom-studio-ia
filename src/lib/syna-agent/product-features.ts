@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { all, json, run } from "../db";
 import { listProducts, type StudioProduct } from "../products/catalog";
+import { estAlimentaire, REMISE_MAX_ALIMENT, remiseOfferte } from "../products/infos-obligatoires";
 import { avecPrixProuve } from "../products/prix-prouve";
 
 /** Offres de la boutique, saisies par le client (jamais devinées). */
@@ -25,6 +26,10 @@ export const shopOffersSchema = z.object({
   gifts: z.array(z.object({ at: z.number().min(1).max(10_000), label: z.string().min(2).max(80) })).max(4).default([]),
   /** Promotion limitée dans le temps (fin réelle, sinon aucune promotion affichée). */
   promo: z.object({ pct: z.number().min(1).max(80), endsAt: z.number().int(),
+    /** Règle des 30 jours : le prix d'aujourd'hui est bien le plus bas des 30 derniers jours (réponse du client). */
+    prixStable30: z.boolean().optional(),
+    /** Sinon, ce prix le plus bas, en centimes, par identifiant de produit : la réduction se calcule dessus. */
+    plusBas30: z.record(z.string().max(160), z.number().int().min(1)).optional(),
     /** « L'offre du moment » de la fiche produit : le nom que le client donne à sa promotion, et le cadeau qui va avec (un produit de son catalogue). */
     nom: z.string().min(2).max(60).optional(), cadeauHandle: z.string().min(1).max(160).optional() }).nullable().default(null),
   /** Packs de la fiche produit (vente directe) : seulement ceux que le client donne. Le prix vient de « prixCentimes », sinon de « remisePct » sur le prix du produit. */
@@ -66,6 +71,34 @@ export function saveShopOffers(projectId: string, offers: Partial<ShopOffers>): 
   return next;
 }
 
+/** Ce que la loi refuse dans une offre, dit simplement (vide : rien). Aliments : 34 % de remise au plus. */
+export function offresRefusees(o: Partial<ShopOffers>, produits: Pick<StudioProduct, "data">[]): string[] {
+  const aliment = produits.find((p) => estAlimentaire(p.data));
+  if (!aliment) return [];
+  const out: string[] = [], trop = (n: number) => n > REMISE_MAX_ALIMENT;
+  if (o.quantity?.kind === "lots" && o.quantity.tiers.some((t) => trop(t.pct))) out.push("les lots dégressifs");
+  if (o.quantity?.kind === "bogo" && trop(remiseOfferte(o.quantity.buy, o.quantity.free))) out.push(`« ${o.quantity.buy} achetés, ${o.quantity.free} offert${o.quantity.free > 1 ? "s" : ""} »`);
+  if (o.promo && trop(o.promo.pct)) out.push(`la promotion de ${o.promo.pct} %`);
+  if (o.bundle && trop(o.bundle.pct)) out.push("le lot à compléter");
+  if (o.packs?.some((k) => trop(k.remisePct ?? 0))) out.push("un pack");
+  if (o.subscription && trop(o.subscription.pct)) out.push("l'abonnement");
+  return out;
+}
+
+/**
+ * La remise de la promotion datée, calculée sur le prix le plus bas des 30 derniers jours. null : la question n'a pas de
+ * réponse, ou le prix promis n'est pas sous ce prix-là ; rien n'est alors annoncé.
+ */
+export function promoProuvee(promo: ShopOffers["promo"], p: { id?: string; prix: number | null; alimentaire?: boolean }): { pct: number; reference: number | null } | null {
+  if (!promo) return null;
+  const plusBas = p.id ? promo.plusBas30?.[p.id] : undefined;
+  let pct: number | null = null, reference = p.prix;
+  if (plusBas != null && p.prix != null) { reference = plusBas; pct = Math.floor((1 - (p.prix * (1 - promo.pct / 100)) / plusBas) * 100 + 1e-6); }
+  else if (promo.prixStable30) pct = promo.pct;
+  if (pct == null || pct < 1 || (p.alimentaire && pct > REMISE_MAX_ALIMENT)) return null;
+  return { pct, reference };
+}
+
 /** Montant de la livraison offerte lu dans la réponse du client (« offerte dès 35 € »), sinon null. */
 export function freeShippingFrom(shipping: string | undefined | null): number | null {
   const m = (shipping ?? "").match(/(?:offert|gratuit)e?s?\b[^0-9]{0,30}?(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:€|euros?)/i);
@@ -86,7 +119,7 @@ export function deliveryFrom(shipping: string | undefined | null): { minDays: nu
 export type BuyFeatures = {
   colors: { option: string; values: { name: string; image: string | null }[] } | null;
   formats: { option: string; values: string[] }[];
-  promo: { kind: "compareAt"; pct: number } | { kind: "limited"; pct: number; endsAt: number } | null;
+  promo: { kind: "compareAt"; pct: number } | { kind: "limited"; pct: number; endsAt: number; /** Prix le plus bas des 30 jours, en centimes : c'est lui qui est barré. */ reference?: number | null } | null;
   quantity: ShopOffers["quantity"];
   subscription: ShopOffers["subscription"];
   bundle: { products: string[]; pct: number } | null;
@@ -104,7 +137,7 @@ export type BuyFeatures = {
 const COLOR = /^(couleurs?|coloris|teintes?|colou?rs?)$/i;
 
 /** Décide le bloc d'achat d'un produit. Pur : mêmes données, même résultat. */
-export function decideBuyFeatures(p: Pick<StudioProduct, "data" | "variants">, offers: ShopOffers, o: { catalog?: string[]; freeShippingFrom?: number | null; shippingDelay?: { minDays: number; maxDays: number } | null; now?: number } = {}): BuyFeatures {
+export function decideBuyFeatures(p: Pick<StudioProduct, "data" | "variants"> & { id?: string }, offers: ShopOffers, o: { catalog?: string[]; freeShippingFrom?: number | null; shippingDelay?: { minDays: number; maxDays: number } | null; now?: number } = {}): BuyFeatures {
   const now = o.now ?? Date.now();
   const hidden: string[] = [];
   const opts = (p.data.options ?? []).map((x, i) => ({ ...x, i })).filter((x) => x.values.length >= 2);
@@ -117,12 +150,21 @@ export function decideBuyFeatures(p: Pick<StudioProduct, "data" | "variants">, o
   const price = p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null;
   const cmp = p.data.compareAt ?? p.variants.find((v) => v.compareAt != null)?.compareAt ?? null;
   let promo: BuyFeatures["promo"] = null;
-  if (offers.promo && offers.promo.endsAt > now) promo = { kind: "limited", pct: offers.promo.pct, endsAt: offers.promo.endsAt };
+  const alimentaire = estAlimentaire(p.data), enCours = !!offers.promo && offers.promo.endsAt > now;
+  const prouvee = enCours ? promoProuvee(offers.promo, { id: p.id, prix: price, alimentaire }) : null;
+  if (prouvee) promo = { kind: "limited", pct: prouvee.pct, endsAt: offers.promo!.endsAt, ...(prouvee.reference !== price ? { reference: prouvee.reference } : {}) };
+  else if (enCours) hidden.push("promotion : il manque le prix le plus bas des 30 derniers jours, ou la remise n'est pas permise");
   else if (price != null && cmp != null && cmp > price) promo = { kind: "compareAt", pct: Math.round((1 - price / cmp) * 100) };
   else hidden.push(offers.promo ? "promotion : terminée" : "promotion : aucune saisie");
 
-  const quantity = offers.quantity ?? null;
-  if (!quantity) hidden.push("offre sur la quantité : aucune saisie");
+  let quantity = offers.quantity ?? null;
+  if (quantity && alimentaire) {
+    const permis = quantity.kind === "bogo" ? remiseOfferte(quantity.buy, quantity.free) <= REMISE_MAX_ALIMENT : null;
+    if (quantity.kind === "lots") { const tiers = quantity.tiers.filter((t) => t.pct <= REMISE_MAX_ALIMENT); quantity = tiers.length ? { ...quantity, tiers } : null; }
+    else if (!permis) quantity = null;
+    if (!quantity) hidden.push("offre sur la quantité : au-dessus de 34 %, interdite sur un aliment");
+  }
+  if (!quantity && !offers.quantity) hidden.push("offre sur la quantité : aucune saisie");
   const subscription = offers.subscription ?? null;
   if (!subscription) hidden.push("abonnement : non proposé");
 

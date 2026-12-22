@@ -3,7 +3,7 @@ import { studioFetch } from "@/lib/studio-fetch";
 /** Composants d'interface du studio (accessibles, clair/sombre). */
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useT } from "./i18n";
 import { CONTENT_LANG_HEADER, intlLocale, type Lang } from "@/lib/i18n";
@@ -23,6 +23,10 @@ export async function api<T = any>(url: string, opts: { method?: string; body?: 
     method: opts.method ?? (opts.body || opts.form ? "POST" : "GET"),
     headers,
     body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+  }).catch((e) => {
+    // Connexion coupée : le navigateur répond en anglais (« Failed to fetch »).
+    if (e instanceof TypeError) throw new Error(currentLang() === "en" ? "The connection dropped. Check your network, then try again." : "La connexion a coupé. Il faut réessayer dans un instant.");
+    throw e;
   });
   const text = await r.text();
   let data: any = null;
@@ -35,6 +39,8 @@ export async function api<T = any>(url: string, opts: { method?: string; body?: 
   if (!r.ok) throw Object.assign(new Error(data?.error ?? `${currentLang() === "en" ? "Error" : "Erreur"} ${r.status}`), { code: data?.code as string | undefined, status: r.status });
   // Une photo envoyée gardée de côté (pas encore vérifiée, ou refusée) : la phrase du Studio est montrée au client.
   if (Array.isArray(data?.avertissements) && typeof window !== "undefined") for (const t of data.avertissements) if (typeof t === "string" && t) window.dispatchEvent(new CustomEvent("studio:avertissement", { detail: t }));
+  // Un enregistrement réussi : ce qui en dépend ailleurs à l'écran peut se relire (corriger-partout.tsx).
+  if (typeof window !== "undefined" && (opts.method ?? (opts.body || opts.form ? "POST" : "GET")) !== "GET") window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: url }));
   return data as T;
 }
 
@@ -105,12 +111,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const push = useCallback((kind: ToastItem["kind"], text: string) => {
     const id = Date.now() + Math.random();
-    setItems((x) => [...x, { id, kind, text }]);
+    setItems((x) => [...x.filter((t) => t.text !== text), { id, kind, text }]);
     setTimeout(() => setItems((x) => x.filter((t) => t.id !== id)), kind === "bad" ? 8000 : 4000);
   }, []);
   // Avertissement venu du serveur (photo gardée de côté) : montré longtemps, il faut le temps de le lire.
   useEffect(() => {
-    const on = (e: Event) => { const text = String((e as CustomEvent).detail ?? ""); if (!text) return; const id = Date.now() + Math.random(); setItems((x) => [...x, { id, kind: "info", text }]); setTimeout(() => setItems((x) => x.filter((t) => t.id !== id)), 14000); };
+    const on = (e: Event) => { const text = String((e as CustomEvent).detail ?? ""); if (!text) return; const id = Date.now() + Math.random(); setItems((x) => [...x.filter((t) => t.text !== text), { id, kind: "info", text }]); setTimeout(() => setItems((x) => x.filter((t) => t.id !== id)), 14000); };
     addEventListener("studio:avertissement", on);
     return () => removeEventListener("studio:avertissement", on);
   }, []);
@@ -121,7 +127,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div key={t.id} className={cx("pointer-events-auto flex w-full max-w-lg items-start gap-2 break-words rounded-2xl px-4 py-3 text-sm shadow-soft", t.kind === "bad" ? "bg-bad text-white" : t.kind === "ok" ? "bg-ink text-paper" : "bg-card text-ink border border-line")}>
             {t.kind === "bad" ? <AlertTriangle className="mt-0.5 size-4 shrink-0" /> : t.kind === "ok" ? <Check className="mt-0.5 size-4 shrink-0" /> : <Info className="mt-0.5 size-4 shrink-0" />}
-            <span className="min-w-0">{t.text}</span>
+            <span className="min-w-0 flex-1">{t.text}</span>
+            <button type="button" onClick={() => setItems((x) => x.filter((i) => i.id !== t.id))} className="-my-2 -mr-3 grid size-9 shrink-0 place-items-center rounded-full opacity-70 hover:opacity-100" aria-label={currentLang() === "en" ? "Close this message" : "Fermer ce message"}><X className="size-4" /></button>
           </div>
         ))}
       </div>
@@ -188,12 +195,16 @@ export function Badge({ tone = "neutral", children, className, dot }: { tone?: k
 }
 
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode; htmlFor?: string }) {
+  // Sans identifiant donné, le libellé se relie tout seul à sa case (clic sur le libellé, lecteurs d'écran).
+  const auto = useId();
+  const seul = !htmlFor && isValidElement<{ id?: string }>(children) && [Input, Textarea, Select].includes(children.type as never) ? children : null;
+  const cible = htmlFor ?? (seul ? seul.props.id ?? auto : undefined);
   return (
     <div className="grid min-w-0 gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+      <label htmlFor={cible} className="text-sm font-medium text-ink">
         {label}
       </label>
-      {children}
+      {seul ? cloneElement(seul, { id: cible }) : children}
       {hint && !error && <p className="text-xs text-muted">{hint}</p>}
       {error && <p className="text-xs text-bad">{error}</p>}
     </div>

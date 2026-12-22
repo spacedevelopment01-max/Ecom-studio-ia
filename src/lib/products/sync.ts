@@ -26,7 +26,6 @@
  *    ne rejoue jamais le réassort ; le stock de la boutique est repris et le rapport demande de le vérifier.
  *  - Une boutique n'est enregistrée qu'après un essai réussi de ses accès (aucune erreur réseau ou 5xx absorbée).
  */
-import { avecPrixProuve } from "./prix-prouve";
 import { createHash } from "node:crypto";
 import { all, id as newId, json, now, one, run, tx } from "../db";
 import { decrypt, encrypt } from "../secrets";
@@ -35,6 +34,8 @@ import { L } from "../i18n-server";
 import { assetData, getAsset, saveAsset } from "../library";
 import { isPublicAppUrl, publicMediaUrl } from "../public-url";
 import { createProduct, findByRemote, findLink, getProduct, linksOf, listProducts, productFileName, saveLink, setVariantStock, type StudioProduct } from "./catalog";
+import { descriptionComplete, sansBloc } from "./infos-obligatoires";
+import { avecPrixProuve, comparaison } from "./prix-prouve";
 import { wooConnector } from "./connectors/woocommerce";
 import { prestaConnector } from "./connectors/prestashop";
 import { shopifyConnector } from "./connectors/shopify";
@@ -134,7 +135,7 @@ export const defaultImageUrl: ImageUrl = (assetId, file) => (isPublicAppUrl() ? 
 
 function contentOf(p: StudioProduct) {
   const d = p.data;
-  return { handle: p.handle, status: p.status, title: d.title, description: d.description_html, vendor: d.vendor, type: d.productType, price: d.price, compareAt: d.compareAt, categories: d.categories, tags: d.tags, options: d.options, seo: d.seo, template: d.templateSuffix, weight: d.weightGrams, barcode: d.barcode, variants: p.variants.map((v) => [v.options, v.sku, v.price, v.compareAt, v.stockPolicy, v.weightGrams, v.barcode, v.image]) };
+  return { handle: p.handle, status: p.status, title: d.title, description: descriptionComplete(d, d.price ?? p.variants[0]?.price), vendor: d.vendor, type: d.productType, price: d.price, compareAt: d.compareAt, categories: d.categories, tags: d.tags, options: d.options, seo: d.seo, template: d.templateSuffix, weight: d.weightGrams, barcode: d.barcode, variants: p.variants.map((v) => [v.options, v.sku, v.price, v.compareAt, v.stockPolicy, v.weightGrams, v.barcode, v.image]) };
 }
 
 /** Décision de stock d'une variante (règle à trois points). */
@@ -200,14 +201,16 @@ export async function syncProducts(projectId: string, conn: StoreConnector, opts
 
 async function syncProductsNow(projectId: string, conn: StoreConnector, opts: { productIds?: string[]; imageUrl?: ImageUrl }, renew: () => void): Promise<SyncReport> {
   const imageUrl = opts.imageUrl ?? defaultImageUrl;
-  // Un prix barré ne part vers la boutique qu'avec la preuve du prix le plus bas des 30 jours (écart 11).
-  const products = listProducts(projectId).filter((p) => !opts.productIds || opts.productIds.includes(p.id)).map((p) => avecPrixProuve(projectId, p));
+  const products = listProducts(projectId).filter((p) => !opts.productIds || opts.productIds.includes(p.id));
   let remoteList: RemoteProduct[] | null = null;
   const remotes = async () => (remoteList ??= await conn.list());
   const lines: SyncLine[] = [];
-  for (const p of products) {
+  for (const fiche of products) {
     renew();
+    // Règle des 30 jours : sans la preuve de son prix le plus bas, aucun prix barré ne part en boutique.
+    const p = avecPrixProuve(projectId, fiche);
     const line: SyncLine = { product: p.id, title: p.data.title, action: "unchanged", stock: [], warnings: [] };
+    if (comparaison(fiche) != null && comparaison(p) == null) line.warnings.push(L(`Prix barré non envoyé pour « ${p.data.title} » : indiquez d'abord, sur sa fiche, le prix le plus bas de vos 30 derniers jours.`, `Compare-at price not sent for "${p.data.title}": first give the lowest price of your last 30 days on its page.`));
     lines.push(line);
     try {
       const link = findLink(projectId, conn.platform, conn.store, "product", p.id);
@@ -267,7 +270,7 @@ async function syncProductsNow(projectId: string, conn: StoreConnector, opts: { 
       const sendImages = !remote || (!matched && synced.i !== imgs) || (matched && !remote.images.length);
       const variantPush = (only?: Map<string, number>) => decisions.map(({ v, rv, d, deferred }) => ({ localId: v.id, remoteId: rv?.id, sku: v.sku, options: v.options, price: v.price ?? p.data.price, compareAt: v.compareAt ?? p.data.compareAt, stock: only ? only.get(v.id) : deferred ? undefined : d.push, stockPolicy: v.stockPolicy, weightGrams: v.weightGrams, barcode: v.barcode, image: v.image }));
       const push: PushProduct = {
-        localId: p.id, handle: p.handle, title: p.data.title, description_html: p.data.description_html, vendor: p.data.vendor, productType: p.data.productType,
+        localId: p.id, handle: p.handle, title: p.data.title, description_html: descriptionComplete(p.data, p.data.price ?? p.variants[0]?.price), vendor: p.data.vendor, productType: p.data.productType,
         status: p.status === "active" ? "active" : "draft", price: p.data.price, compareAt: p.data.compareAt, currency: p.data.currency, categories: p.data.categories, tags: p.data.tags,
         options: p.data.options, seo: p.data.seo, templateSuffix: p.data.templateSuffix, weightGrams: p.data.weightGrams, barcode: p.data.barcode,
         variants: variantPush(),
@@ -392,7 +395,7 @@ async function importNow(projectId: string, userId: string, conn: StoreConnector
         images.push({ assetId: a.id, alt: r.title });
       }
       const p = createProduct(projectId, {
-        title: r.title, handle: r.handle, description_html: r.description_html, status: r.status === "active" || r.status === "publish" ? "active" : "draft",
+        title: r.title, handle: r.handle, description_html: sansBloc(r.description_html), status: r.status === "active" || r.status === "publish" ? "active" : "draft",
         price: r.price, compareAt: r.compareAt, categories: r.categories.slice(0, 20), tags: r.tags.slice(0, 40), images, options: r.options.filter((o) => o.values.length),
         variants: r.variants.map((v) => ({ options: r.simple ? [] : v.options, sku: v.sku && !one("SELECT 1 FROM studio_variants WHERE project_id = ? AND sku = ?", projectId, v.sku) ? v.sku : "", price: v.price, stock: v.stock })),
       });

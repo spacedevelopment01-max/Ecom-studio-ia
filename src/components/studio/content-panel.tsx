@@ -129,7 +129,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
     <Card className="min-w-0 p-5 sm:p-7" data-content-panel>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-xl font-semibold">{title ?? t("SEO & textes", "SEO & copy")}</h3>
+          <h3 className="font-display text-xl font-semibold">{title ?? t("Vos textes, faciles à trouver sur Google", "Your copy, easy to find on Google")}</h3>
           <p className="mt-1 text-sm text-muted">{t("Textes écrits à partir de vos seules informations : rien n'est inventé, ce qui manque est marqué « À compléter ». Vos modifications ne sont jamais écrasées.", "Copy written from your information only: nothing is made up, anything missing is marked “To complete”. Your edits are never overwritten.")}</p>
         </div>
         <div className="flex items-center gap-2">

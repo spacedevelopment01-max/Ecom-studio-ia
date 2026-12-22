@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { studioFetch } from "@/lib/studio-fetch";
 import { Maximize2, X, Pause, Play, Info, ChevronDown, Radio } from "lucide-react";
 import type { DashboardData } from "@/lib/syna-agent/dashboard";
 import { CompanyPanel } from "./company-memory";
@@ -17,18 +18,18 @@ import { useAmbiance } from "./ciel/ambiance";
 import { chanter, sonActif } from "./ciel/son";
 import { formeDe } from "@/lib/ciel/forme";
 import { filmDeLaNaissance, DUREE_NAISSANCE } from "@/lib/ciel/naissance";
-import { nouveauteAMontrer } from "@/lib/ciel/nouveautes";
+import { nouveauteAMontrer, type Nouveaute } from "@/lib/ciel/nouveautes";
 import { soleilDe } from "@/lib/ciel/vue";
 import type { VieDuProjet } from "@/lib/ciel/vie";
 import "./project-constellation.css";
 
 /** La vie du projet telle que la page la passe : lue sur le serveur, plus l'éclat et l'anniversaire calculés. */
 export type VieVue = VieDuProjet & { eclat: number; annees: number; anniversaireCetteSemaine: boolean; prochainAnniversaire: number };
-type Props = { data: DashboardData; vie?: VieVue | null; journeePrete?: boolean };
+type Props = { data: DashboardData; vie?: VieVue | null; journeePrete?: boolean; nouveautes?: string[] };
 
 const SEPT_JOURS = 7 * 86_400_000;
 
-export function ProjectConstellation({ data, vie = null, journeePrete = false }: Props) {
+export function ProjectConstellation({ data, vie = null, journeePrete = false, nouveautes }: Props) {
   const router = useRouter(),
     t = useT(),
     id = useId();
@@ -79,17 +80,26 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false }:
   const [rejoue, setRejoue] = useState<number | null>(null);
   const [feteVente, setFeteVente] = useState(false);
   const [son, setSon] = useState(false);
-  const [nouveaute, setNouveaute] = useState<{ fr: string; en: string } | null>(null);
+  const [nouveaute, setNouveaute] = useState<Nouveaute | null>(null);
   const [vusDemandes, setVusDemandes] = useState<number | null>(null);
   useEffect(() => {
     try { setVusDemandes(Number(localStorage.getItem("ecs-ciel-demandes:" + data.projectId)) || 0); } catch { setVusDemandes(0); }
     try { setFeteVente(localStorage.getItem(CLE_VENTE + ":" + data.projectId) === "1"); } catch {}
-    try {
-      const vues = JSON.parse(localStorage.getItem("ecs-ciel-nouveautes") ?? "[]") as string[];
-      const n = nouveauteAMontrer(Array.isArray(vues) ? vues : []);
-      if (n) { setNouveaute(n); localStorage.setItem("ecs-ciel-nouveautes", JSON.stringify([...vues, n.id])); }
-    } catch {}
   }, [data.projectId]);
+  // Une nouveauté se montre une seule fois par compte, et seulement quand il y a un ciel à regarder : au moins une étape
+  // validée, et plus de construction en cours. La montrer suffit à la retenir ; la croix la ferme tout de suite.
+  const cielPret = !!vie && !data.building && data.steps.some((s) => s.status === "done");
+  useEffect(() => {
+    if (!cielPret || !nouveautes) return;
+    let vues = nouveautes;
+    // Déjà vue sur cet appareil avant que le compte ne les retienne.
+    try { const v = JSON.parse(localStorage.getItem("ecs-ciel-nouveautes") ?? "[]"); if (Array.isArray(v)) vues = [...vues, ...v]; } catch {}
+    const n = nouveauteAMontrer(vues);
+    if (!n) return;
+    setNouveaute(n);
+    void studioFetch("/api/me/nouveautes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: n.id }) }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cielPret, data.projectId]);
   const film = useMemo(() => (vie ? filmDeLaNaissance(vie.naissance, vie.creeLe) : null), [vie]);
   // Le film dure une trentaine de secondes, puis le ciel revient comme il était.
   useEffect(() => {
@@ -174,6 +184,8 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false }:
     }
   }
   const done = nodes.filter((n) => n.step.status === "done").length;
+  // Un projet rempli sans SINA n'est jamais « 0 étape sur 9 » : on dit ce qu'il contient déjà.
+  const contenus = !data.started && !done ? nodes.filter((n) => n.size > 0).length : 0;
   const title = t("Constellation du projet", "Project constellation");
   const controls = (
     <>
@@ -298,10 +310,12 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false }:
               </button>
             ) : (
               <span>
-                {t(
-                  done + " étape" + (done > 1 ? "s" : "") + " validée" + (done > 1 ? "s" : "") + " sur " + nodes.length,
-                  done + " of " + nodes.length + " steps approved",
-                )}
+                {contenus
+                  ? t(contenus > 1 ? contenus + " parties déjà remplies" : "Une partie déjà remplie", contenus > 1 ? contenus + " parts already filled in" : "One part already filled in")
+                  : t(
+                      done + " étape" + (done > 1 ? "s" : "") + " validée" + (done > 1 ? "s" : "") + " sur " + nodes.length,
+                      done + " of " + nodes.length + " steps approved",
+                    )}
               </span>
             )}
             <button
@@ -337,9 +351,10 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false }:
   return (
     <>
       {nouveaute && (
-        <button type="button" className="cs-nouveaute mb-3" onClick={() => setNouveaute(null)} aria-label={t("Nouveauté du Studio : ", "New in the Studio: ") + t(nouveaute.fr, nouveaute.en) + t(" (fermer)", " (close)")}>
-          <i aria-hidden />{t(nouveaute.fr, nouveaute.en)}
-        </button>
+        <div className="cs-nouveaute mb-3" role="status">
+          <i aria-hidden /><span className="min-w-0 flex-1">{t(nouveaute.fr, nouveaute.en)}</span>
+          <button type="button" onClick={() => setNouveaute(null)} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label={t("Fermer cette nouveauté", "Close this news")}><X className="size-4" aria-hidden /></button>
+        </div>
       )}
       <section className="cs-map" data-constellation aria-label={title}>
         {frame(false)}

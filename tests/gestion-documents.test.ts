@@ -8,6 +8,7 @@ import {
   jour,
   nouveauClient,
   nouveauTravail,
+  reglagesDocument,
   suivi,
   bilan,
   decalage,
@@ -34,6 +35,8 @@ async function projet() {
     adresse: "7 rue de Test",
     tva: "FR00123456789",
     conditions: "Virement à 30 jours",
+    factureTva: true,
+    penalites: "",
   };
   function appliquer(a: Action) {
     return modifier(pid, action.parse(a));
@@ -53,6 +56,7 @@ async function projet() {
     notes: "",
     lignes: [ligne],
     travail: nouveauTravail,
+    ...reglagesDocument,
   };
   const brouillon = (partie: Partial<Brouillon> = {}) =>
     appliquer({ op: "brouillon", id: id(), version: 0, valeur: { ...donnees, ...partie } });

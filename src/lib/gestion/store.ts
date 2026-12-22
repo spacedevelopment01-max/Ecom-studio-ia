@@ -2,13 +2,25 @@ import { createHash } from "node:crypto";
 import { all, id, now, one, run, tx } from "../db";
 import { HttpError } from "../auth";
 import { L } from "../i18n-server";
-import { carnet, corriger, effacer, noter } from "../suivi/carnet";
+import { carnet, corriger, effacer, noter, noterAccord } from "../suivi/carnet";
 import { creerLienSignature, preuve } from "../suivi/devis";
 import { suiviAllume } from "../suivi/reglages";
 import { companyOf } from "../syna-agent/activity";
 import { listProducts } from "../products/catalog";
+import { loadProject } from "../projects";
+import { markRequestRead, siteRequests } from "../sites/requests";
+import { resumerDemande } from "../suivi/demandes";
 import {
+  aCrediter,
+  aucuneOffre,
+  calcul,
+  decalage,
   jour,
+  lignesAcompte,
+  nouveauTravail,
+  reglagesDocument,
+  repartir,
+  somme,
   suivi,
   type Action,
   type Client,
@@ -16,9 +28,14 @@ import {
   type Entreprise,
   type Fiche,
   type DocumentCommercial,
+  type Repartition,
 } from "./modele";
-import { controler, devis, verifier } from "./mentions";
+import { controler, devis, mentions, verifier } from "./mentions";
+import { mentionsAnciennes } from "./mentions-anciennes";
+import { ajouterAuRegistre, archives, etatDuRegistre, reprendreLesReglements } from "./registre";
+import { mailConfigured } from "../mail";
 import type { Hypothese } from "./marges";
+import { PENALITES } from "./textes";
 
 type Groupe = "entreprise" | "client" | "document" | "marge";
 type Row = { id: string; version: number; valeur: string };
@@ -43,7 +60,7 @@ function fiches<T>(pid: string, groupe: Groupe, key?: string): Fiche<T>[] {
 function conflit(): never {
   throw new HttpError(
     409,
-    L("Cette fiche a changé. Actualise avant de continuer.", "This record has changed. Refresh before continuing."),
+    L("Cette fiche a changé entre-temps. Actualisez avant de continuer.", "This record has changed. Refresh before continuing."),
   );
 }
 function enregistrer<T>(pid: string, g: Groupe, key: string, v: number, value: T) {
@@ -66,32 +83,39 @@ function retirer(pid: string, g: Groupe, key: string, v: number) {
   return key;
 }
 function societe(pid: string): Fiche<Entreprise> {
-  const fiche = fiches<Entreprise>(pid, "entreprise", pid)[0];
-  if (fiche) return fiche;
+  const fiche = fiches<Partial<Entreprise>>(pid, "entreprise", pid)[0];
   const e = companyOf(pid);
-  return {
-    id: pid,
-    version: 0,
-    valeur: {
-      nom: e.legalName ?? "",
-      adresse: e.address ?? "",
-      siret: (e.siret ?? "").replace(/\s/g, ""),
-      email: e.email ?? "",
-      telephone: e.phone ?? "",
-      forme: "",
-      conditions: "",
-      tva: "",
-      debits: false,
-      penalites: "",
-      exemption: "",
-      escompte: "Aucun escompte pour paiement anticipé.",
-    },
+  const base: Entreprise = {
+    nom: e.legalName ?? "",
+    adresse: e.address ?? "",
+    siret: (e.siret ?? "").replace(/\D/g, "").slice(0, 14),
+    email: e.email ?? "",
+    telephone: e.phone ?? "",
+    forme: "",
+    conditions: "",
+    tva: "",
+    debits: false,
+    penalites: PENALITES,
+    exemption: "",
+    escompte: "Aucun escompte pour paiement anticipé.",
+    factureTva: null,
+    plateforme: "",
+    mediateur: e.mediateur ?? "",
+    iban: "",
+    assurance: "",
+    assureur: "",
+    assureurContact: "",
+    assureurZone: "",
+    sapNumero: "",
+    sapMode: "",
   };
+  // Une fiche d'avant garde tout ce qu'elle a ; les champs nouveaux prennent leur valeur de départ.
+  return fiche ? { ...fiche, valeur: { ...base, ...fiche.valeur } } : { id: pid, version: 0, valeur: base };
 }
 function contacts(pid: string): Fiche<Client>[] {
   const c = carnet(pid);
   const infos = new Map(
-    fiches<Pick<Client, "adresse" | "pro" | "facturation" | "siret" | "tva">>(pid, "client").map((x) => [x.id, x]),
+    fiches<Partial<Client>>(pid, "client").map((x) => [x.id, x]),
   );
   return c.map((f) => {
     const i = infos.get(f.id);
@@ -108,7 +132,13 @@ function contacts(pid: string): Fiche<Client>[] {
         tva: "",
         facturation: "",
         ...i?.valeur,
+        offres: {
+          ...aucuneOffre,
+          ...i?.valeur.offres,
+          ...(f.accord_offre_at && !i?.valeur.offres ? { courriel: true, le: jour(f.accord_offre_at), source: f.accord_source ?? "" } : {}),
+        },
       },
+      ...(f.refus_at ? { refus: jour(f.refus_at) } : {}),
     };
   });
 }
@@ -120,7 +150,7 @@ function changerClient(pid: string, a: Extract<Action, { op: "client" | "effacer
     if (!ancien) conflit();
     verifier(
       !pieces(pid).some((f) => !f.valeur.numero && f.valeur.clientId === a.id),
-      "Un brouillon utilise encore cette fiche.",
+      "Un brouillon utilise encore cette fiche. Supprimez-le d’abord.",
       "A draft still uses this contact.",
     );
     effacer(pid, a.id);
@@ -134,7 +164,7 @@ function changerClient(pid: string, a: Extract<Action, { op: "client" | "effacer
   const tel = telephone.replace(/[^\d+]/g, "");
   verifier(
     (email || tel) && (!telephone || /^\+?\d{5,20}$/.test(tel)),
-    "Indique un e-mail ou un téléphone valide.",
+    "Indiquez un e-mail ou un téléphone valide.",
     "Enter a valid email address or phone number.",
   );
   verifier(
@@ -144,9 +174,24 @@ function changerClient(pid: string, a: Extract<Action, { op: "client" | "effacer
     "Ce téléphone ou cet e-mail existe déjà dans le carnet.",
     "This phone number or email is already in your contacts.",
   );
+  const o = prive.offres,
+    accepte = o.courriel || o.sms || o.telephone;
+  verifier(
+    !accepte || (o.le && o.le <= jour() && o.source),
+    "Pour noter un accord, indiquez sa date et comment il a été donné par écrit.",
+    "To record consent, enter its date and how it was given in writing.",
+  );
+  if (!accepte) prive.offres = aucuneOffre;
   let key = a.id;
   if (ancien) corriger(pid, key, { nom, email, telephone });
   else key = noter(pid, { nom, email, telephone, origine: "ajout" }).id;
+  noterAccord(
+    pid,
+    key,
+    accepte
+      ? { le: Date.parse(o.le), source: o.source, moyens: (["courriel", "sms", "telephone"] as const).filter((m) => o[m]) }
+      : null,
+  );
   // Les coordonnées de facturation suivent les effacements et la purge du carnet.
   run(
     "CREATE TRIGGER IF NOT EXISTS gestion_purge_client AFTER DELETE ON carnet_clients BEGIN DELETE FROM gestion_fiches WHERE project_id=OLD.project_id AND groupe='client' AND id=OLD.id; END",
@@ -155,7 +200,18 @@ function changerClient(pid: string, a: Extract<Action, { op: "client" | "effacer
 }
 function pieces(pid: string, key?: string) {
   const records = fiches<DocumentCommercial>(pid, "document", key);
-  for (const { valeur: d } of records) {
+  for (const f of records) {
+    const d = (f.valeur = { ...reglagesDocument, ...f.valeur });
+    // Documents émis avant que les mentions soient gardées avec eux : le texte d'alors est figé une fois pour toutes.
+    if (d.numero && !d.mentions) {
+      d.mentions = mentionsAnciennes(d);
+      run(
+        "UPDATE gestion_fiches SET valeur=json_set(valeur,'$.mentions',json(?)) WHERE project_id=? AND groupe='document' AND id=? AND json_extract(valeur,'$.mentions') IS NULL",
+        JSON.stringify(d.mentions),
+        pid,
+        f.id,
+      );
+    }
     if (d.signature && !d.decision) {
       const p = preuve(d.signature);
       if (p?.signe_at) {
@@ -167,8 +223,11 @@ function pieces(pid: string, key?: string) {
   }
   return records;
 }
+/** Les calculs de marge, ceux d'avant le temps de travail compris. */
+const simulations = (pid: string) => fiches<Hypothese>(pid, "marge").map((x) => ({ ...x, valeur: { ...x.valeur, minutes: x.valeur.minutes ?? 0, heure: x.valeur.heure ?? 0 } }));
 export function lecture(pid: string): Gestion {
   ensure();
+  reprendreLesReglements(pid, () => pieces(pid));
   const produits: Gestion["produits"] = [];
   for (const p of listProducts(pid)) {
     if (p.data.currency !== "EUR" || p.status !== "active") continue;
@@ -184,23 +243,49 @@ export function lecture(pid: string): Gestion {
         });
     }
   }
+  // Les prestations décrites par le client : leur prix n'est repris que s'il est exact (« 45 € », jamais « dès 45 € »).
+  for (const [i, x] of (loadProject(pid).services?.services ?? []).entries()) {
+    if (!x.name?.trim()) continue;
+    const m = /^\s*(\d[\d\s\u00a0\u202f]*)(?:[.,](\d{1,2}))?\s*€\s*(?:TTC)?\s*$/i.exec(x.price ?? "");
+    const prix = m ? Number(m[1].replace(/\D/g, "")) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : 0;
+    if (prix <= 100_000_000)
+      produits.push({ id: "service:" + (x.key ?? i), nom: x.name.trim().slice(0, 240), prix, service: true });
+  }
+  const documents = aJour(pid, pieces(pid));
   return {
     jour: jour(),
     signature: suiviAllume("devis"),
     produits,
     entreprise: societe(pid),
     clients: contacts(pid),
-    simulations: fiches<Hypothese>(pid, "marge"),
-    documents: pieces(pid),
+    simulations: simulations(pid),
+    documents,
+    services: loadProject(pid).business === "services",
+    dernierTravail: documents.find((x) => x.valeur.travail.metier !== "autre")?.valeur.travail ?? null,
+    registre: etatDuRegistre(pid),
+    archives: archives(pid),
+    courriel: mailConfigured(),
   };
+}
+/** Un brouillon montre toujours les coordonnées du moment ; un document émis, celles du jour de son émission. */
+function aJour(pid: string, liste: Fiche<DocumentCommercial>[]) {
+  if (!liste.some((f) => !f.valeur.numero)) return liste;
+  const clients = new Map(contacts(pid).map((c) => [c.id, c.valeur])),
+    entreprise = societe(pid).valeur;
+  for (const { valeur: d } of liste)
+    if (!d.numero) {
+      d.entreprise = entreprise;
+      d.client = clients.get(d.clientId) ?? d.client;
+    }
+  return liste;
 }
 export function chiffres(pid: string) {
   ensure();
-  return { simulations: fiches<Hypothese>(pid, "marge"), documents: pieces(pid) };
+  return { simulations: simulations(pid), documents: pieces(pid) };
 }
 export function obtenir(pid: string, key: string) {
   ensure();
-  const f = key && pieces(pid, key)[0];
+  const f = key && aJour(pid, pieces(pid, key))[0];
   if (!f) throw new HttpError(404, L("Document introuvable.", "Document not found."));
   return f.valeur;
 }
@@ -226,12 +311,17 @@ function numero(pid: string, type: DocumentCommercial["type"], date: string) {
     n,
     date,
   );
-  return [serie, createHash("sha256").update(pid).digest("hex").slice(0, 10).toUpperCase(), String(n).padStart(6, "0")].join(
+  // Un numéro court pour les projets qui commencent ; ceux qui ont déjà émis gardent leur série, sans rupture.
+  if (!r && !one("SELECT 1 FROM gestion_series WHERE project_id=? AND serie<>?", pid, serie))
+    run("INSERT INTO gestion_series(project_id,serie,dernier,date) VALUES(?,'court',0,?)", pid, date);
+  const taille = one("SELECT 1 FROM gestion_series WHERE project_id=? AND serie='court'", pid) ? 4 : 10;
+  return [serie, createHash("sha256").update(pid).digest("hex").slice(0, taille).toUpperCase(), String(n).padStart(6, "0")].join(
     "-",
   );
 }
 export function modifier(pid: string, a: Action) {
   ensure();
+  reprendreLesReglements(pid, () => pieces(pid));
   return tx(() => {
     const auj = jour();
     if (a.op === "client" || a.op === "effacer-client") return changerClient(pid, a);
@@ -239,6 +329,7 @@ export function modifier(pid: string, a: Action) {
       if (a.id !== pid || societe(pid).version !== a.version) conflit();
       return enregistrer(pid, "entreprise", pid, a.version, a.valeur);
     }
+    if (a.op === "demande") return depuisUneDemande(pid, a.id, a.devis);
     if (a.op === "supprimer-marge") return retirer(pid, "marge", a.id, a.version);
     if (a.op === "marge") {
       if ((fiches(pid, "marge", a.id)[0]?.version ?? 0) !== a.version) conflit();
@@ -249,20 +340,32 @@ export function modifier(pid: string, a: Action) {
     if (a.op === "brouillon") {
       if (f?.valeur.numero) conflit();
       const c = contacts(pid).find((x) => x.id === a.valeur.clientId);
-      verifier(c, "Choisis un client du projet.", "Choose a project contact.");
+      verifier(c, "Choisissez un client du projet.", "Choose a project contact.");
+      const e = societe(pid).valeur;
       const d: DocumentCommercial = {
         ...a.valeur,
+        // Sans TVA, le taux ne se choisit pas : il vaut zéro.
+        ...(e.factureTva === false ? { lignes: a.valeur.lignes.map((l) => ({ ...l, tva: 0 })) } : {}),
         client: c.valeur,
-        entreprise: societe(pid).valeur,
+        entreprise: e,
         numero: "",
         date: auj,
         paiements: [],
+        // Corrigé autant de fois qu'on veut, il reste le devis de cette demande-là : elle n'en crée jamais deux.
+        ...(f?.valeur.demande ? { demande: f.valeur.demande } : {}),
       };
       return enregistrer(pid, "document", a.id, a.version, d);
     }
     if (!f) conflit();
     const d = f.valeur;
     const sauver = () => enregistrer(pid, "document", a.id, a.version, d);
+    /** Numéro et mentions sont posés ensemble : à partir d'ici, plus rien du document ne change. */
+    const figer = (x: DocumentCommercial, cle = a.id, version = a.version) => {
+      x.numero = numero(pid, x.type, auj);
+      delete x.mentions;
+      x.mentions = mentions({ ...x, mentions: undefined });
+      return enregistrer(pid, "document", cle, version, x);
+    };
     if (a.op === "supprimer") {
       if (d.numero) conflit();
       return retirer(pid, "document", a.id, a.version);
@@ -270,16 +373,16 @@ export function modifier(pid: string, a: Action) {
     if (a.op === "emettre") {
       if (d.numero) conflit();
       d.date = auj;
+      aJour(pid, [f]);
       controler(d);
-      d.numero = numero(pid, d.type, auj);
-      return sauver();
+      return figer(d);
     }
-    verifier(d.numero && !d.suite, "Vérifie l’état du document.", "Check the document status.");
+    verifier(d.numero, "Émettez d’abord ce document.", "Issue this document first.");
     const s = suivi(d, auj);
     if (a.op === "lien") {
       verifier(
         s.statut === "ouvert" && suiviAllume("devis") && !d.signature,
-        "Signature indisponible.",
+        "La signature en ligne n’est pas disponible pour ce devis.",
         "Signature unavailable.",
       );
       d.signature = creerLienSignature(pid, devis(d), d.travail.metier, "copie");
@@ -298,65 +401,253 @@ export function modifier(pid: string, a: Action) {
       d.decideLe = auj;
       return sauver();
     }
-    if (a.op === "convertir" || a.op === "avoir") {
-      const facture = a.op === "convertir";
+    if (a.op === "relance") {
       verifier(
-        facture ? s.statut === "accepte" : d.type === "facture" && !s.regle,
-        "Seul un devis accepté peut être facturé. Un avoir intégral nécessite une facture sans règlement actif.",
-        "Only accepted quotes can be invoiced. Full credit requires an invoice with no active payments.",
+        s.reste > 0 || s.statut === "ouvert",
+        "Il n’y a plus rien à relancer sur ce document.",
+        "There is nothing left to follow up on this document.",
       );
-      const suivant: DocumentCommercial = {
-        type: facture ? "facture" : "avoir",
+      d.relances = [...(d.relances ?? []), { le: auj, moyen: a.moyen }];
+      return sauver();
+    }
+    if (a.op === "convertir" || a.op === "acompte") {
+      verifier(
+        d.type === "devis" && s.statut === "accepte",
+        "Seul un devis accepté, pas encore facturé, peut donner une facture.",
+        "Only an accepted quote that has not been invoiced can become an invoice.",
+      );
+      // Les acomptes déjà facturés sur ce devis, moins ce qui en a été rendu par avoir.
+      const acomptes = pieces(pid)
+        .map((x) => x.valeur)
+        .filter((x) => x.nature === "acompte" && x.source === d.numero)
+        .sort((x, y) => x.numero.localeCompare(y.numero))
+        .map((x) => ({ numero: x.numero, date: x.date, repartition: aCrediter(x) }))
+        .filter((x) => x.repartition.length);
+      const commun = {
         objet: d.objet,
         clientId: d.clientId,
         client: d.client,
-        entreprise: d.entreprise,
+        entreprise: entrepriseDuDevis(pid, d),
         operation: d.operation,
         commande: d.commande,
         livraison: d.livraison,
         travail: d.travail,
-        lignes: d.lignes,
         notes: d.notes,
+        ...reglagesDocument,
+        exemption: d.exemption,
+        lieuAccord: d.lieuAccord,
+        type: "facture" as const,
         source: d.numero,
         numero: "",
         date: auj,
         paiements: [],
-        ...(a.op === "convertir"
-          ? { echeance: a.echeance, execution: a.execution }
-          : { echeance: auj, execution: d.execution, motif: a.motif }),
+        echeance: a.echeance,
+        ...(!d.client.pro && d.lieuAccord === "domicile" && d.decideLe ? { paiementDes: decalage(d.decideLe, 7) } : {}),
       };
+      let suivant: DocumentCommercial;
+      if (a.op === "acompte") {
+        const lignes = lignesAcompte(d, a.taux);
+        suivant = { ...commun, nature: "acompte", execution: "", lignes };
+        verifier(lignes.length, "Cet acompte est trop petit.", "This deposit is too small.");
+        const deja = acomptes.reduce((t, x) => t + somme(x.repartition).ttc, 0);
+        verifier(
+          deja + calcul(lignes).ttc < s.total,
+          "Les acomptes atteindraient le total du devis : créez plutôt la facture finale.",
+          "Deposits would reach the quote total: create the final invoice instead.",
+        );
+      } else {
+        suivant = { ...commun, execution: a.execution, lignes: d.lignes };
+        if (acomptes.length) Object.assign(suivant, { nature: "solde", acomptes });
+      }
       controler(suivant);
-      suivant.numero = numero(pid, suivant.type, auj);
-      d.suite = suivant.numero;
+      const cle = figer(suivant, id(), 0);
+      if (a.op === "convertir") d.suite = suivant.numero;
       sauver();
-      return enregistrer(pid, "document", id(), 0, suivant);
+      return cle;
     }
-    verifier(d.type === "facture", "Choisis une facture émise.", "Select an issued invoice.");
-    if (a.op === "paiement") {
+    verifier(d.type === "facture", "Choisissez une facture émise.", "Select an issued invoice.");
+    if (a.op === "avoir") {
+      const possible = aCrediter(d);
+      verifier(possible.length, "Cette facture a déjà été entièrement annulée.", "This invoice is already fully credited.");
+      // Après un règlement, rien ne se rend « en bloc » : les montants rendus sont dits, taux par taux.
+      verifier(
+        a.montants || !s.regle,
+        "Cette facture a déjà un règlement : précisez les montants à rendre, taux par taux.",
+        "This invoice already has a payment: state the amounts to credit, rate by rate.",
+      );
+      const repartition: Repartition = !a.montants
+        ? possible
+        : a.montants.map((m) => {
+            const p = possible.find((x) => x.taux === m.taux);
+            verifier(
+              p && m.ttc <= p.ht + p.tva && a.montants!.filter((x) => x.taux === m.taux).length === 1,
+              "Le montant de l’avoir dépasse ce qui reste sur la facture pour ce taux de TVA.",
+              "The credit exceeds what is left on the invoice at this VAT rate.",
+            );
+            if (m.ttc === p.ht + p.tva) return p;
+            const ht = Math.min(p.ht, Math.round((m.ttc * 10000) / (10000 + m.taux)));
+            return { taux: m.taux, ht, tva: m.ttc - ht };
+          });
+      const integral = !a.montants && !d.avoirs?.length && !d.acomptes?.length;
+      const avoir: DocumentCommercial = {
+        ...reglagesDocument,
+        type: "avoir",
+        objet: d.objet,
+        clientId: d.clientId,
+        client: d.client,
+        entreprise: entrepriseDuDevis(pid, d),
+        operation: d.operation,
+        commande: d.commande,
+        livraison: d.livraison,
+        travail: d.travail,
+        exemption: d.exemption,
+        execution: d.execution,
+        echeance: auj,
+        motif: a.motif,
+        notes: "",
+        source: d.numero,
+        numero: "",
+        date: auj,
+        paiements: [],
+        lignes: integral
+          ? d.lignes
+          : repartition.map((x) => ({
+              libelle: "Avoir sur la facture " + d.numero,
+              unite: "forfait",
+              milli: 1000,
+              prixHT: x.ht,
+              tva: x.taux,
+              remise: 0,
+            })),
+        ...(integral ? {} : { repartition }),
+      };
+      controler(avoir);
+      const cle = figer(avoir, id(), 0);
+      d.avoirs = [...(d.avoirs ?? []), { numero: avoir.numero, date: auj, repartition }];
+      sauver();
+      return cle;
+    }
+    if (a.op === "paiement" || a.op === "remboursement") {
+      const recu = a.op === "paiement";
       verifier(
         a.date <= auj && a.date >= d.date,
-        "Indique une date comprise entre l’émission et aujourd’hui.",
+        "Indiquez une date comprise entre l’émission de la facture et aujourd’hui.",
         "Use a date between issue and today.",
       );
       verifier(
-        a.montant <= s.reste,
-        "Le montant dépasse le solde de la facture.",
-        "Amount exceeds the outstanding balance.",
+        !recu || !d.paiementDes || a.date >= d.paiementDes,
+        "Le devis a été signé chez le client : la loi interdit tout paiement avant 7 jours.",
+        "The quote was signed at the customer’s home: the law forbids any payment for 7 days.",
       );
-      d.paiements.push({
+      verifier(
+        a.montant <= (recu ? s.reste : s.aRendre),
+        recu ? "Le montant dépasse ce qui reste à payer sur la facture." : "Le montant dépasse ce que vous devez rendre.",
+        recu ? "Amount exceeds the outstanding balance." : "Amount exceeds what you owe the customer.",
+      );
+      const p = {
         id: id(),
         date: a.date,
-        montant: a.montant,
+        montant: recu ? a.montant : -a.montant,
         mode: a.mode,
         reference: a.reference,
         enregistre: now(),
+      };
+      d.paiements.push(p);
+      ajouterAuRegistre(pid, {
+        operation: recu ? "reglement" : "remboursement",
+        ecriture: p.id,
+        numero: d.numero,
+        jour: p.date,
+        montant: p.montant,
+        mode: p.mode,
+        reference: p.reference,
       });
-    } else {
+    } else if (a.op === "rectifier") {
       const p = d.paiements.find((x) => x.id === a.paiement);
       if (!p || p.annule) conflit();
       p.annule = a.motif;
       p.corrigeLe = now();
+      ajouterAuRegistre(pid, {
+        operation: "correction",
+        ecriture: p.id,
+        numero: d.numero,
+        jour: auj,
+        montant: -p.montant,
+        mode: p.mode,
+        reference: a.motif,
+      });
     }
     return sauver();
   });
+}
+/** L'entreprise telle que le client l'a acceptée ; les réponses que l'ancienne fiche n'avait pas viennent d'aujourd'hui. */
+function entrepriseDuDevis(pid: string, d: DocumentCommercial): Entreprise {
+  const e = societe(pid).valeur;
+  return { ...e, ...d.entreprise, factureTva: d.entreprise.factureTva ?? e.factureTva };
+}
+/** La demande devient une fiche client et, d'un même geste, un devis à compléter. Relancée, elle rouvre le même devis. */
+function depuisUneDemande(pid: string, demande: string, devis: boolean) {
+  const r = siteRequests(pid).find((x) => x.id === demande);
+  if (!r) throw new HttpError(404, L("Demande introuvable.", "Request not found."));
+  const deja = pieces(pid).find((x) => x.valeur.demande === demande);
+  if (devis && deja) return deja.id;
+  const de = (re: RegExp) =>
+    Object.entries(r.fields)
+      .filter(([k, v]) => re.test(k) && v.trim())
+      .map(([, v]) => v.trim());
+  const email = r.email ?? de(/^email$/i)[0] ?? "",
+    telephone = de(/^(phone|telephone|tel|portable|mobile)$/i)[0] ?? "",
+    nom = de(/^(name|nom|prenom|first_?name|last_?name)$/i).join(" ") || email || telephone,
+    adresse = de(/^(adresse|address|ville|city|code_?postal|zip|lieu|commune)$/i).join(", ");
+  const client = noter(pid, { nom, email, telephone, origine: "demande", at: r.created_at });
+  const fiche = contacts(pid).find((c) => c.id === client.id)!;
+  if (adresse && !fiche.valeur.adresse) {
+    const { nom: _n, email: _e, telephone: _t, ...prive } = fiche.valeur;
+    enregistrer(pid, "client", client.id, fiche.version, { ...prive, adresse });
+    fiche.valeur.adresse = adresse;
+  }
+  markRequestRead(pid, demande);
+  if (!devis) return client.id;
+  const resume = resumerDemande(r.fields),
+    message = de(/^(body|message|demande|projet|details?|besoin)$/i).join(" "),
+    e = societe(pid).valeur;
+  // « Bonjour, j'aimerais… » : la politesse du message n'est pas l'objet du devis.
+  const phrase = message.replace(/^\s*(bonjour|bonsoir|salut|hello|hi)\b[\s,.!]*((madame|monsieur)\b[\s,.!]*)*/i, "").split(/[.!?\n]/)[0].trim();
+  const objet = (de(/^(prestation|service|sujet|subject|objet)$/i)[0] ?? phrase.charAt(0).toUpperCase() + phrase.slice(1)).trim().slice(0, 120);
+  const d: DocumentCommercial = {
+    ...reglagesDocument,
+    type: "devis",
+    demande,
+    clientId: client.id,
+    client: fiche.valeur,
+    entreprise: e,
+    objet: objet || L("Demande reçue du site", "Request from the website"),
+    operation: loadProject(pid).business === "services" ? "services" : "biens",
+    commande: "",
+    livraison: adresse,
+    execution: "",
+    echeance: decalage(jour(), 30),
+    date: jour(),
+    numero: "",
+    paiements: [],
+    notes: "",
+    travail: nouveauTravail,
+    lignes: [
+      {
+        libelle: (objet || resume.quoi).slice(0, 360),
+        unite: "forfait",
+        milli: 1000,
+        prixHT: 0,
+        tva: e.factureTva === false ? 0 : 2000,
+        remise: 0,
+      },
+    ],
+  };
+  return enregistrer(pid, "document", id(), 0, d);
+}
+/** « Pas encore envoyé » : la relance notée par erreur se retire du document (elle n'est écrite sur aucune facture). */
+export function retirerLaRelance(pid: string, key: string, at: number, moyen: "courriel" | "telephone") {
+  const f = pieces(pid, key)[0], le = jour(at), l = f?.valeur.relances ?? [], i = l.findLastIndex((r) => r.le === le && r.moyen === moyen);
+  if (!f || i < 0) return;
+  enregistrer(pid, "document", key, f.version, { ...f.valeur, relances: l.filter((_, k) => k !== i) });
 }

@@ -9,7 +9,7 @@
  * tactile dédiée — canevas plein écran, barre d'outils en bas, panneaux en tiroirs, poignées agrandies, double-tap
  * pour modifier un texte au clavier.
  */
-import { coutProbableTexte } from "@/lib/budget-pct";
+import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
 import { api, Button, cx, Modal, Spinner, useToast } from "../../ui";
@@ -389,7 +389,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         const result=await requestCreativeVersion(body=>api(`/api/projects/${projectId}/campaigns/v2`,{body}),quote=>{
           // Le coût probable seul (26 novembre 2026 : « Il faut arrêter de montrer des plafond aussi haut ça va faire peur aux
           // clients ») : la borne de la demande reste en coulisses, dans sa réservation.
-          return window.confirm(t(`Une nouvelle proposition s’ajoutera sans modifier cette création, pour ${quote.concepts} concept(s) et ${quote.images} image(s). Coût probable : ${coutProbableTexte(quote.estimatePct!, "fr")}. Continuer ?`,`A new proposal will be added without changing this creative, for ${quote.concepts} concept(s) and ${quote.images} image(s). Likely cost: ${coutProbableTexte(quote.estimatePct!, "en")}. Continue?`));
+          return window.confirm(t(`Une nouvelle proposition s’ajoutera sans modifier cette création, avec ${quote.images} ${quote.images > 1 ? "images" : "image"}. Coût probable : ${coutProbableTexte(quote.estimatePct!, "fr")}. Continuer ?`,`A new proposal will be added without changing this creative, with ${quote.images} image${quote.images === 1 ? "" : "s"}. Likely cost: ${coutProbableTexte(quote.estimatePct!, "en")}. Continue?`));
         },creativeOperation);
         if(!result)return;
         toast("ok", t("Nouvelle proposition en préparation : elle apparaîtra dans vos créations.", "New proposal in progress: it will appear in your creatives."));
@@ -398,23 +398,8 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
       }
       return;
     }
-    // Demande composée ou libre que le moteur local ne sait pas faire : proposée à l'IA (accord demandé avant).
-    if (project?.ai.llm) {
-      if (!(await cost.confirm("edit"))) return;
-      setBusy(t("L'IA prépare la retouche…", "AI is preparing the edit…"));
-      try {
-        const res = await api<{ ops: DocOp[]; summary: string }>(base, { body: { action: "ai_edit", instruction: q, doc } });
-        applyMany(res.ops);
-        setAsk("");
-        toast("ok", t(`Fait par l'IA : ${res.summary} (« Annuler » pour revenir en arrière).`, `Done by AI: ${res.summary} (“Undo” to go back).`));
-      } catch (e) {
-        toast("bad", (e as Error).message);
-      } finally {
-        setBusy(null);
-      }
-      return;
-    }
-    toast("bad", r.reason);
+    // La retouche libre par l'IA n'a pas encore son prix annoncé (le serveur la refuse) : on dit ce qui marche ici, gratuitement.
+    toast("bad", t(`${r.reason} Vous pouvez aussi cliquer sur l'élément et le changer à la main : c'est gratuit.`, `${r.reason} You can also click the element and change it by hand: it's free.`));
   };
 
   const exportAs = async (format: "png" | "jpeg" | "json") => {
@@ -551,7 +536,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
     <div className="grid gap-2">
       <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportAs("png")} data-testid="export-png">PNG</Button>
       <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportAs("jpeg")} data-testid="export-jpeg">JPEG</Button>
-      <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportAs("json")}>{t("Document éditable (JSON)", "Editable document (JSON)")}</Button>
+      <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportAs("json")}>{t("Fichier de travail", "Working file")}</Button>
       <p className="text-xs text-muted">{t("L'export est rendu par le même moteur que l'aperçu : il correspond exactement à ce que vous voyez (version enregistrée).", "The export is rendered by the same engine as the preview: it matches what you see exactly (saved version).")}</p>
     </div>
   );

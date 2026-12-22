@@ -39,7 +39,7 @@ describe("P1 — sections remplies par un onglet métier", () => {
     const spec = currentTheme(resto.pid)!.spec as ThemeSpec;
     expect(managedSections(spec, resto.pid).size).toBe(0);
     const c = addCategory(resto.pid, "Entrées");
-    setItemStatus(resto.pid, createItem(resto.pid, { categoryId: c.id, name: "Velouté fictif", price: 9 }).id, "published");
+    setItemStatus(resto.pid, createItem(resto.pid, { categoryId: c.id, name: "Velouté fictif", price: 9, allergens: "lait" }).id, "published");
     const managed = managedSections(spec, resto.pid);
     const keys = [...managed.keys()].filter((k) => managed.get(k) === "carte");
     expect(keys.length).toBeGreaterThan(0);

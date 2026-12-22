@@ -34,7 +34,7 @@ async function setup(label: string) {
   return { user, pid, photo };
 }
 
-const complete = (assetId: string) => ({ title: "Une maison ouverte sur le jardin", city: "Lyon", surface: 128, price: 485000, photos: [{ assetId, alt: "Façade et jardin" }] });
+const complete = (assetId: string) => ({ title: "Une maison ouverte sur le jardin", city: "Lyon", surface: 128, price: 485000, dpe: "C", ges: "B", mentions: { honoraires: { charge: "vendeur", prixHors: null }, energie: { min: 900, max: 1250, annee: 2023, nonSoumis: false }, copropriete: { concerne: false, lots: null, charges: null, procedure: null, detail: "" } }, photos: [{ assetId, alt: "Façade et jardin" }] });
 
 describe("Biens : saisie, contrôles et états", () => {
   it("brouillon, références libres et uniques, publication contrôlée, vendu / loué, archivage", async () => {
@@ -45,7 +45,7 @@ describe("Biens : saisie, contrôles et états", () => {
     expect(createBien(user.id, pid, { transaction: "location" }).ref).toBe("L-0001");
     expect(() => createBien(user.id, pid, { transaction: "vente", ref: "V-0001" })).toThrow(/déjà utilisée/);
 
-    expect(missingForPublication("vente", a.data)).toEqual(["le titre", "la ville", "au moins une photo", "la surface", "le prix de vente"]);
+    expect(missingForPublication("vente", a.data)).toEqual(["le titre", "la ville", "au moins une photo", "la surface", "le prix de vente", "qui paie les honoraires", "les classes énergie et climat", "le montant estimé des dépenses d'énergie et l'année des prix"]);
     expect(() => setBienStatus(pid, a.id, "published")).toThrow(/il manque/);
 
     const p1 = await photo("facade.jpg", "#b25b3c");
@@ -83,7 +83,7 @@ describe("Biens : alimentation du thème", () => {
     const p1 = await photo("jardin.jpg", "#b25b3c"), p2 = await photo("salon.jpg", "#f6f1e8"), p3 = await photo("sejour.jpg", "#1f3a2f");
     const vente = createBien(user.id, pid, { transaction: "vente", data: complete(p1) });
     setBienStatus(pid, vente.id, "published");
-    const loc = createBien(user.id, pid, { transaction: "location", data: { title: "Un appartement lumineux", city: "Lyon", postalCode: "69006", surface: 64, rent: 1200, charges: 90, furnished: true, photos: [{ assetId: p2, alt: "Séjour" }, { assetId: p3, alt: "Salle à manger" }] } });
+    const loc = createBien(user.id, pid, { transaction: "location", data: { title: "Un appartement lumineux", city: "Lyon", postalCode: "69006", surface: 64, rent: 1200, charges: 90, dpe: "D", ges: "C", mentions: complete(p2).mentions, furnished: true, photos: [{ assetId: p2, alt: "Séjour" }, { assetId: p3, alt: "Salle à manger" }] } });
     setBienStatus(pid, loc.id, "published");
     createBien(user.id, pid, { transaction: "vente", data: complete(p3) }); // brouillon : jamais visible
 

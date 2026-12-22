@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { Input, Textarea } from "../../ui";
+import { Button, Input, Modal, Textarea } from "../../ui";
 import { useT, useLang } from "../../i18n";
 import { euros } from "@/lib/gestion/marges";
 import type { Action, Gestion, Fiche } from "@/lib/gestion/modele";
@@ -132,4 +132,98 @@ export function Indicateur({ nom, children, bad = false }: { nom: string; childr
       </span>
     </div>
   );
+}
+/** Un mot d'explication posé à l'endroit où il sert. */
+export function Avis({ children, ton = "info" }: { children: ReactNode; ton?: "info" | "attention" }) {
+  return (
+    <p
+      className={
+        "min-w-0 rounded-2xl p-3 text-[13px] leading-relaxed " + (ton === "attention" ? "bg-warn-soft text-warn" : "bg-paper-2 text-ink-2")
+      }
+    >
+      {children}
+    </p>
+  );
+}
+/** Des réponses à cocher, une seule à la fois, qui se lisent comme une question. */
+export function Choix<T extends string>({
+  nom,
+  v,
+  set,
+  choix,
+  aide,
+}: {
+  nom: string;
+  v: T | "";
+  set: (v: T) => void;
+  choix: { v: T; nom: string }[];
+  aide?: ReactNode;
+}) {
+  return (
+    <fieldset className="grid min-w-0 gap-2">
+      <legend className="mb-1.5 text-[13px] font-medium">{nom}</legend>
+      <div className="flex flex-wrap gap-2">
+        {choix.map((c) => (
+          <button
+            key={c.v}
+            type="button"
+            aria-pressed={v === c.v}
+            onClick={() => set(c.v)}
+            className={
+              "min-h-10 rounded-full border px-4 text-[13px] font-medium " +
+              (v === c.v ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")
+            }
+          >
+            {c.nom}
+          </button>
+        ))}
+      </div>
+      {aide && <p className="text-xs leading-relaxed text-muted">{aide}</p>}
+    </fieldset>
+  );
+}
+type Question = {
+  titre: string;
+  texte: ReactNode;
+  bouton: string;
+  danger?: boolean;
+  /** Une raison à écrire avant de confirmer. */
+  raison?: string;
+};
+/** Une confirmation claire, dans le Studio ; rend la raison écrite (ou « ok »), ou null si l'on renonce. */
+export function useConfirmation() {
+  const t = useT();
+  const [q, poser] = useState<(Question & { suite: (r: string | null) => void }) | null>(null);
+  const [raison, ecrire] = useState("");
+  const finir = (r: string | null) => {
+    q?.suite(r);
+    poser(null);
+    ecrire("");
+  };
+  const demander = (question: Question) => new Promise<string | null>((suite) => poser({ ...question, suite }));
+  const fenetre = (
+    <Modal open={!!q} onClose={() => finir(null)} title={q?.titre ?? ""}>
+      {q && (
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            finir(q.raison ? raison.trim() : "ok");
+          }}
+        >
+          <div className="grid gap-2 text-sm leading-relaxed text-ink-2">{q.texte}</div>
+          {q.raison && <Texte nom={q.raison} v={raison} set={ecrire} max={180} requis />}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => finir(null)}>
+              {t("Annuler", "Cancel")}
+            </Button>
+            <Button variant={q.danger ? "danger" : "primary"} disabled={!!q.raison && !raison.trim()}>
+              {q.bouton}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+  return { demander, fenetre };
 }

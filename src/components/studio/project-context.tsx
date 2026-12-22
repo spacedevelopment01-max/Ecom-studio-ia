@@ -22,6 +22,8 @@ export type Overview = {
   counts: Record<string, number>;
   posts: Record<string, number>;
   theme: { versionId: string; number: number; direction: string; summary: string; updatedAt: number } | null;
+  /** Les onglets propres au métier : Biens, Carte, Réalisations. */
+  contenus?: import("@/lib/metier-contenus").ContenusDuMetier;
   logoUrl: string | null;
   coverUrl: string | null;
   cutoutUrl: string | null;

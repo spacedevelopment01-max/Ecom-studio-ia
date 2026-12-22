@@ -9,6 +9,7 @@ import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
  * La version créée n'est PAS activée : le thème sur mesure reste celui que le client voit dans l'onglet Boutique.
  */
 import { avecRetractation, retractationUrl } from "../../sites/retractation";
+import { avecRendezVous, lienRdv } from "../../agenda";
 import { avecResiliation } from "../../sites/resiliation";
 import { ficheLegale } from "../../sites/fiche-legale";
 import { prixBarresSansPreuve } from "../prix-anterieur";
@@ -16,6 +17,7 @@ import { loadShopOffers, type ShopOffers } from "../product-features";
 import { companyOf } from "../activity";
 import { getAsset } from "../../library";
 import { listProducts, updateProduct } from "../../products/catalog";
+import { manquePourVendre } from "../../products/infos-obligatoires";
 import { all } from "../../db";
 import { currentTheme, loadProject, remember, saveThemeVersion } from "../../projects";
 import { offrePourExport } from "../../cms-v2/achat";
@@ -107,6 +109,8 @@ export function customThemeExport(projectId: string, o: { dropMissing?: boolean 
   // « Renoncer au contrat ici » dans chaque pied de page de la boutique (directive 2023/2673) : la page et l'accusé daté
   // sont portés par le Studio, la boutique seule ne peut pas les envoyer.
   if (business === "products") for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecResiliation(avecRetractation(s.liquid, retractationUrl(projectId)), projectId);
+  // « Prendre rendez-vous » dans le pied de page, quand l'agenda du Studio est ouvert.
+  else { const rdv = lienRdv(projectId); if (rdv) for (const s of Object.values(out.spec.customSections)) if (s.liquid.includes("</footer>")) s.liquid = avecRendezVous(s.liquid, rdv); }
   for (const s of Object.values(out.spec.customSections)) { const why = validateCustomSection(s.liquid); if (why) problems.push({ level: "bloquant", text: `section « ${s.name} » refusée par le contrôle du Studio : ${why}` }); }
   for (const why of validateSpec(out.spec)) problems.push({ level: "bloquant", text: `thème : ${why}` });
   return { ...out, problems };
@@ -119,7 +123,10 @@ export function installCustomTheme(projectId: string, o: { dropMissing?: boolean
   const notes = out.problems.filter((x) => x.level === "à savoir").map((x) => x.text), blocking = out.problems.filter((x) => x.level === "bloquant").map((x) => x.text);
   // Dans sa boutique, le prix de comparaison s'affiche barré : sans la preuve des 30 jours, il doit le retirer ou la donner.
   const sansPreuve = prixBarresSansPreuve(projectId);
-  if (sansPreuve.length) notes.push(`Prix barré sans la preuve du prix le plus bas des 30 jours : ${sansPreuve.map((x) => `« ${x.titre} »`).join(", ")}. Dans ta boutique, ce prix s'affiche barré : donne-moi le prix le plus bas de tes 30 derniers jours, ou retire le prix de comparaison.`);
+  if (sansPreuve.length) blocking.push(`Prix barré sans la preuve du prix le plus bas des 30 jours : ${sansPreuve.map((x) => `« ${x.titre} »`).join(", ")}. Donne-moi le prix le plus bas de tes 30 derniers jours, ou retire le prix de comparaison.`);
+  // Fabricant et sécurité (règlement européen sur la sécurité des produits) : dit avant la mise en vente, jamais deviné.
+  const sansFabricant = listProducts(projectId).filter((x) => manquePourVendre(x.data).length);
+  if (sansFabricant.length) notes.push(`Fabricant à compléter avant de vendre (nom, adresse, courriel), dans la fiche du produit : ${sansFabricant.slice(0, 5).map((x) => `« ${x.data.title} »`).join(", ")}${sansFabricant.length > 5 ? ` et ${sansFabricant.length - 5} autres` : ""}.`);
   if (blocking.length) return { ok: false, blocking, notes };
   // Une fiche par produit : chaque produit du catalogue sait quel modèle de page est le sien.
   for (const x of listProducts(projectId)) { const suffix = out.productSuffixes[x.handle] ?? ""; if ((x.data.templateSuffix ?? "") !== suffix) updateProduct(projectId, x.id, { templateSuffix: suffix }); }

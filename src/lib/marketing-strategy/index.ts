@@ -1052,6 +1052,22 @@ export function recordStrategyContent(
   );
   return s ?? null;
 }
+/** L'angle auquel une communication se compare. `libre` : validée avant tout choix d'angle, elle n'en dépend pas. */
+function angleDeReference(projectId:string,module:string,contentId:string,publish:boolean):ActiveStrategy|null|'libre' {
+  if(serviceStrategyProject(projectId)){
+   const row=one<{strategy_id:string|null}>('SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module=? AND content_id=?',projectId,module,contentId);
+   if(!row?.strategy_id&&module==='post'&&publish){
+    const legacy=one<{created_at:number;engine:string;approved_at:number|null;approved_hash:string|null;content_hash:string|null}>('SELECT created_at,engine,approved_at,approved_hash,content_hash FROM posts WHERE project_id=? AND id=?',projectId,contentId);
+    const first=one<{at:number|null}>('SELECT MIN(first_activated_at) at FROM marketing_strategy_used WHERE project_id=?',projectId)?.at;
+    // Existing approvals are not retroactively invalidated by introducing campaign angles.
+    // The native scheduler still verifies the real content hash, rights, claims and media before sending.
+    if(legacy?.approved_at&&(legacy.engine!=='v2'||legacy.approved_hash&&legacy.approved_hash===legacy.content_hash)&&(!first||legacy.created_at<first))return 'libre';
+   }
+   if(!row?.strategy_id)throw new HttpError(409,'Cette communication doit être relue et rattachée explicitement à un angle autorisé avant production ou envoi.','strategy_content_unaligned');
+   return communicationStrategy(projectId,{strategyId:row.strategy_id});
+  }
+  return activeStrategy(projectId);
+}
 export function assertContentAlignment(
   projectId: string,
   module: string,
@@ -1059,20 +1075,8 @@ export function assertContentAlignment(
   options:{operation?:"generation"|"publish"}={},
 ) {
   schema();
-  let active = activeStrategy(projectId);
-  if(serviceStrategyProject(projectId)){
-   const row=one<{strategy_id:string|null}>('SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module=? AND content_id=?',projectId,module,contentId);
-   if(!row?.strategy_id&&module==='post'&&options.operation==='publish'){
-    const legacy=one<{created_at:number;engine:string;approved_at:number|null;approved_hash:string|null;content_hash:string|null}>('SELECT created_at,engine,approved_at,approved_hash,content_hash FROM posts WHERE project_id=? AND id=?',projectId,contentId);
-    const first=one<{at:number|null}>('SELECT MIN(first_activated_at) at FROM marketing_strategy_used WHERE project_id=?',projectId)?.at;
-    // Existing approvals are not retroactively invalidated by introducing campaign angles.
-    // The native scheduler still verifies the real content hash, rights, claims and media before sending.
-    if(legacy?.approved_at&&(legacy.engine!=='v2'||legacy.approved_hash&&legacy.approved_hash===legacy.content_hash)&&(!first||legacy.created_at<first))return;
-   }
-   if(!row?.strategy_id)throw new HttpError(409,'Cette communication doit être relue et rattachée explicitement à un angle autorisé avant production ou envoi.','strategy_content_unaligned');
-   active=communicationStrategy(projectId,{strategyId:row.strategy_id});
-  }
-  if (!active) return;
+  const active = angleDeReference(projectId,module,contentId,options.operation==='publish');
+  if (!active || active === 'libre') return;
   const content = inventory(projectId, active).find(
     (c) => c.module === module && c.contentId === contentId,
   );
@@ -1082,6 +1086,45 @@ export function assertContentAlignment(
       "Ce contenu relève d’un ancien angle ou n’a pas été vérifié. Adaptez-le ou confirmez sa compatibilité avec la stratégie active avant l’envoi.",
       "strategy_content_unaligned",
     );
+}
+
+export type HorsAngle = { /** Le nom de l'angle avec lequel elle a été créée, s'il est connu. */ depuis: string | null; /** L'angle lui-même est à revoir avant de pouvoir confirmer. */ angleARevoir: boolean };
+/**
+ * Les publications déjà validées que l'envoi refuserait parce que l'angle ou les informations ont changé depuis (la même
+ * règle que `assertContentAlignment`), et celles qu'il a déjà retenues. Le client dit lui-même si elles conviennent toujours.
+ */
+export function publicationsHorsAngle(projectId: string, seule?: string): Map<string, HorsAngle> {
+  schema();
+  const out = new Map<string, HorsAngle>(), actif = activeStrategy(projectId);
+  if (!actif) return out;
+  const posts = all<{ id: string; nom: string | null }>("SELECT p.id, json_extract(v.angle_json,'$.title') nom FROM posts p LEFT JOIN marketing_strategy_contents c ON c.project_id=p.project_id AND c.module='post' AND c.content_id=p.id LEFT JOIN marketing_strategy_versions v ON v.id=c.strategy_id WHERE p.project_id=? AND (p.status IN ('approved','scheduled','paused') OR (p.status='review' AND p.approved_at IS NOT NULL AND p.approved_hash IS NULL AND p.error IS NOT NULL)) AND (? IS NULL OR p.id=?)", projectId, seule ?? null, seule ?? null);
+  if (!posts.length) return out;
+  let angleARevoir = false;
+  if (serviceStrategyProject(projectId)) try { communicationStrategy(projectId); } catch { angleARevoir = true; }
+  const lus = new Map<string, Map<string, boolean>>();
+  for (const x of posts) {
+    let convient = false;
+    try {
+      const s = angleDeReference(projectId, "post", x.id, true);
+      if (!s || s === "libre") continue;
+      if (!lus.has(s.id)) lus.set(s.id, new Map(inventory(projectId, s).filter((c) => c.module === "post").map((c) => [c.contentId, c.aligned])));
+      convient = lus.get(s.id)!.get(x.id) ?? false;
+    } catch { /* L'envoi la refuserait : elle est à confirmer. */ }
+    if (!convient) out.set(x.id, { depuis: x.nom, angleARevoir });
+  }
+  return out;
+}
+/**
+ * « Elle convient toujours » : relue par le client avec l'angle et les informations d'aujourd'hui. L'angle de départ et les
+ * relectures d'avant restent enregistrés. Ne valide rien, ne programme rien, n'envoie rien.
+ */
+export function confirmerPublication(projectId: string, postId: string): void {
+  schema();
+  if (!contentExists(projectId, "post", postId)) throw new HttpError(404, "Contenu introuvable.");
+  const s = serviceStrategyProject(projectId) ? communicationStrategy(projectId) : activeStrategy(projectId);
+  if (!s) return;
+  if (serviceStrategyProject(projectId)) recordStrategyContent(projectId, "post", postId, { strategy: s, protected: true });
+  run("INSERT OR REPLACE INTO marketing_strategy_reviews VALUES(?,?,?,?,?,?)", projectId, "post", postId, s.id, serviceStrategyProject(projectId) ? s.inputDigest : currentStrategyInputDigest(projectId), contentFingerprint(projectId, "post", postId));
 }
 
 /** Recheck angle rights and facts before a preparation can spend or acquire more work. */
@@ -1094,7 +1137,12 @@ export function assertStrategyPreparationCurrent(projectId:string,preparationId:
 }
 
 export function reviewServiceCommunication(projectId:string,module:string,contentId:string,angleId?:string){
- if(!serviceStrategyProject(projectId))return;
+ if(!serviceStrategyProject(projectId)){
+  // Boutique : valider une publication après l'avoir relue vaut pour l'angle du moment. Sans cette trace, une publication
+  // retenue parce qu'elle datait de l'ancien angle ne pouvait plus jamais partir, même revalidée (22 décembre 2026).
+  if(module==='post'&&contentExists(projectId,module,contentId))confirmerPublication(projectId,contentId);
+  return;
+ }
  schema();const row=one<{strategy_id:string|null}>('SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module=? AND content_id=?',projectId,module,contentId);
  const s=communicationStrategy(projectId,row?.strategy_id?{strategyId:row.strategy_id}:{angleId});
  if(module==='post'){

@@ -17,13 +17,12 @@ import { project } from "./tools/common";
 import type { AgentTool } from "./types";
 
 export { avecPrixProuve, noterPreuve, preuvesDesPrix, type PreuvePrix };
-const lire = preuvesDesPrix;
 
 /** Les produits qui portent un prix de comparaison sans la preuve des 30 jours (à demander au client). */
 export function prixBarresSansPreuve(projectId: string): { id: string; titre: string }[] {
   let list: StudioProduct[] = [];
   try { list = listProducts(projectId); } catch { return []; }
-  const preuves = lire(projectId);
+  const preuves = preuvesDesPrix(projectId);
   return list.filter((p) => { const c = comparaison(p); return c != null && preuves[p.id]?.compareAt !== c; }).map((p) => ({ id: p.id, titre: p.data.title }));
 }
 

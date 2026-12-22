@@ -21,7 +21,7 @@ import { getAsset } from "../../library";
 import { pinImageAsset, type ImageBinding } from "../../image-v2/request-binding";
 import type { AngleId } from "../../marketing-strategy";
 import type { AgentTool } from "../types";
-import { journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
+import { acquis, journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
 import { RefusInterne } from "../custom-theme/site-job";
 import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, groupesCrees, planIssues, chosenAngles, SANS_ANGLE_ID, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
 import { project } from "./common";
@@ -46,7 +46,7 @@ const planTool: AgentTool<{ redo?: string; orientation?: string }> = {
     // Le nouveau cerveau suit le client qui veut ses publications avant son site (22 décembre 2026 : « Je voudrais d'abord voir
     // mes publications pour les réseaux. ») : sa marque finie et son choix d'angle suffisent, ce sont elles qui les nourrissent.
     if (ctx.natif) {
-      if (j.steps[3]?.status !== "done" && !j.outside) return { ok: false, summary: L("Ses publications portent sa marque : elle doit être finie et validée d'abord.", "The brand must be finished and approved first."), hint: "Dis-lui ce qu'il reste à faire sur sa marque et mène-le jusque-là ; tu enchaînes avec ses publications dès qu'elle est validée." };
+      if (!acquis(j, 3)) return { ok: false, summary: L("Ses publications portent sa marque : elle doit être finie et validée d'abord.", "The brand must be finished and approved first."), hint: "Dis-lui ce qu'il reste à faire sur sa marque et mène-le jusque-là ; tu enchaînes avec ses publications dès qu'elle est validée." };
       if (!chosenAngles(j).length) return { ok: false, summary: L("Son choix d'angle n'est pas encore fait.", "No angle decision yet."), hint: "Il peut choisir un angle (angles.propose) ou s'en passer (angles.passer) : explique-lui en deux phrases ce que ça change pour ses publications, et dis ce que tu ferais." };
     } else {
       if (j.steps[8]?.status !== "done" && j.steps[8]?.status !== "skipped" && j.steps[7]?.status !== "done") return { ok: false, summary: L("Le site doit être validé avant les publications.", "Validate the site first.") };

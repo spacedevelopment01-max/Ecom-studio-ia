@@ -2,25 +2,21 @@ import type { TutorialDef } from "./types";
 
 const tutorial: TutorialDef = {
   title: { fr: "Fichiers", en: "Files" },
-  summary: {
-    fr: "Retrouver, ouvrir, ranger et importer tous les fichiers du projet : photos, images, vidéos, logos et exports.",
-    en: "Find, open, organize and upload every file in the project: photos, images, videos, logos and exports.",
-  },
+  // La vidéo montre l'ancien écran (22 décembre 2026) : le guide écrit seul, jusqu'à ce qu'elle soit refilmée.
+  aRefilmer: true,
+  summary: { fr: "Importer, retrouver et ranger vos photos, vidéos et documents.", en: "Upload, find and organize your photos, videos and documents." },
   steps: [
-    { fr: "Tous les fichiers du projet sont ici. À gauche, les dossiers : le studio y range lui-même chacune de ses créations.", en: "All the project's files are here. On the left, the folders: the studio files each of its creations there by itself." },
-    { fr: "Cliquez sur un dossier pour l'ouvrir. Le chemin, en haut, permet de remonter d'un niveau.", en: "Click a folder to open it. The path at the top lets you go back up a level." },
-    { fr: "Cliquez sur un fichier pour l'ouvrir : dimensions, origine, et les actions « Valider », « Télécharger » ou « Placer » dans la boutique.", en: "Click a file to open it: dimensions, source, and the \"Approve\", \"Download\" or \"Place\" in the store actions." },
-    { fr: "Cochez des fichiers pour les déplacer ou les mettre à la corbeille. Vous pouvez aussi les glisser sur un dossier à gauche.", en: "Tick files to move them or send them to the trash. You can also drag them onto a folder on the left." },
-    { fr: "Passez des vignettes à la liste : elle affiche le type, le statut, le poids et la date de chaque fichier.", en: "Switch from thumbnails to the list: it shows each file's type, status, size and date." },
-    { fr: "« Rechercher partout » trouve un fichier dans tous les dossiers, par son nom ou son type.", en: "\"Search everywhere\" finds a file in every folder, by its name or type." },
-    { fr: "« Importer » ajoute vos propres fichiers dans le dossier ouvert. Vous pouvez aussi les glisser directement dans la page.", en: "\"Upload\" adds your own files to the open folder. You can also drag them straight onto the page." },
-    { fr: "« Nouveau sous-dossier » crée un dossier dans celui qui est ouvert. « Ranger les fichiers non classés » range ceux qui traînent, sans rien supprimer.", en: "\"New subfolder\" creates a folder inside the open one. \"Sort unfiled files\" files away the stray ones, without deleting anything." },
-    { fr: "La « Corbeille » garde les fichiers supprimés : vous pouvez toujours les restaurer.", en: "The \"Trash\" keeps deleted files: you can always restore them." },
+    { fr: "Tous les fichiers du projet sont ici, rangés par dossier. Touchez un dossier pour l'ouvrir.", en: "All the project's files are here, sorted by folder. Tap a folder to open it." },
+    { fr: "« Importer » ajoute vos photos, vidéos et documents dans le dossier ouvert. Vous pouvez aussi les glisser dans la page.", en: "\"Upload\" adds your photos, videos and documents to the open folder. You can also drag them onto the page." },
+    { fr: "Un fichier trop lourd ou refusé ? Le Studio vous dit lequel, et pourquoi. Les autres sont bien importés.", en: "A file is too heavy or refused? The Studio tells you which one, and why. The others are uploaded." },
+    { fr: "Touchez un fichier pour le voir en grand, le renommer, le ranger, le télécharger ou en faire une publication.", en: "Tap a file to see it large, rename it, file it, download it or turn it into a post." },
+    { fr: "Cochez plusieurs fichiers pour les ranger ou les supprimer ensemble.", en: "Tick several files to file or delete them together." },
+    { fr: "Un fichier supprimé attend dans la corbeille : touchez « Remettre » pour le retrouver.", en: "A deleted file waits in the trash: tap \"Put back\" to get it back." },
+    { fr: "S'il sert encore dans une publication ou sur votre site, le Studio vous prévient avant.", en: "If it is still used in a post or on your site, the Studio warns you first." },
   ],
   faq: [
-    { q: { fr: "Je ne retrouve pas une image créée par le studio.", en: "I can't find an image the studio created." }, a: { fr: "Tapez une partie de son nom ou son type (logo, bannière…) dans « Rechercher partout » : la recherche couvre tous les dossiers. Pensez aussi à regarder dans la « Corbeille ».", en: "Type part of its name or type (logo, banner…) in \"Search everywhere\": the search covers every folder. Also check the \"Trash\"." } },
-    { q: { fr: "Je n'arrive pas à supprimer un dossier.", en: "I can't delete a folder." }, a: { fr: "Les dossiers créés par le studio (numérotés 01, 02…) sont protégés. Vos propres dossiers se suppriment avec l'icône de corbeille à côté du chemin, une fois vides.", en: "Folders created by the studio (numbered 01, 02…) are protected. Your own folders can be deleted with the bin icon next to the path, once they are empty." } },
-    { q: { fr: "J'ai supprimé un fichier par erreur.", en: "I deleted a file by mistake." }, a: { fr: "Ouvrez la « Corbeille », cochez le fichier puis cliquez sur « Restaurer ».", en: "Open the \"Trash\", tick the file, then click \"Restore\"." } },
+    { q: { fr: "Je ne retrouve pas une image.", en: "I can't find an image." }, a: { fr: "Tapez une partie de son nom dans « Chercher un fichier » : la recherche couvre tous les dossiers. Regardez aussi dans la corbeille.", en: "Type part of its name in \"Search for a file\": the search covers every folder. Also check the trash." } },
+    { q: { fr: "Je n'arrive pas à supprimer un dossier.", en: "I can't delete a folder." }, a: { fr: "Un dossier doit être vide pour être supprimé. Les dossiers créés par le Studio restent.", en: "A folder must be empty to be deleted. Folders created by the Studio stay." } },
   ],
 };
 export default tutorial;

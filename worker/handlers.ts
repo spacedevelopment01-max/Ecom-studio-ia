@@ -226,6 +226,10 @@ export const handlers: Record<string, Handler> = {
   },
   /** Atelier : l'avant et l'après, deux vraies photos montées par le Studio (gratuit, aucune IA). */
   "atelier.avant-apres": async (ctx) => withAiDisabled("montage gratuit de deux vraies photos, aucun appel d'IA", async () => (await import("../src/lib/atelier/avant-apres")).runAvantApres(ctx)),
+  /** Onglet Images : le fond retiré sur place (gratuit, aucune IA payante). */
+  "image.detourer": async (ctx) => withAiDisabled("retrait du fond fait sur place, gratuit", async () => (await import("../src/lib/media/retouche-gratuite")).runDetourerImage(ctx)),
+  /** Onglet Vidéos : les images du client montées avec une musique du Studio (gratuit, aucune IA). */
+  "video.montage": async (ctx) => withAiDisabled("montage gratuit des images du client, aucun appel d'IA", async () => (await import("../src/lib/video-v2/montage-photos")).runMontagePhotos(ctx)),
   /** Vidéo V2 : nouveau rendu du document enregistré (local, gratuit), rangé dans la bibliothèque. */
   "video.v2.render": async (ctx) => {
     const { renderLatest } = await import("../src/lib/video-v2/engine");

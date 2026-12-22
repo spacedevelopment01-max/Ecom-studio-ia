@@ -38,7 +38,7 @@ export function chiffrer(demande: LigneDemandee[], tarifs: Tarif[]): { lignes: L
 export { totaux } from "./totaux";
 
 export type Devis = {
-  expiration?: string; annexe?: string;
+  expiration?: string; annexe?: string; sansTva?: boolean;
   date: string; entreprise: { nom: string; adresse: string; siret?: string }; client: { nom: string; adresse?: string };
   lieu: string; nature: string; lignes: LigneChiffree[]; tauxHoraireTTC?: number | null; decompteTemps?: string;
   deplacement?: number | null; validiteJours: number; gratuit: boolean; prixDuDevis?: number | null;
@@ -56,7 +56,7 @@ export function mentionsManquantes(d: Devis, metier: Metier): string[] {
   const m: string[] = [];
   const vide = (s?: string | null) => !s || !s.trim();
   if (vide(d.date)) m.push(L("la date du devis", "the quote date"));
-  if (vide(d.entreprise.nom) || vide(d.entreprise.adresse)) m.push(L("le nom et l'adresse de ton entreprise", "your business name and address"));
+  if (vide(d.entreprise.nom) || vide(d.entreprise.adresse)) m.push(L("le nom et l'adresse de votre entreprise", "your business name and address"));
   if (vide(d.client.nom)) m.push(L("le nom du client", "the client's name"));
   if (vide(d.lieu)) m.push(L("le lieu des travaux", "the work location"));
   if (vide(d.nature)) m.push(L("la nature exacte des travaux", "the exact nature of the work"));
@@ -64,7 +64,7 @@ export function mentionsManquantes(d: Devis, metier: Metier): string[] {
   if (!(d.validiteJours > 0)) m.push(L("la durée de validité du devis", "how long the quote is valid"));
   if (!d.gratuit && d.prixDuDevis == null) m.push(L("le prix du devis s'il est payant", "the quote's price if not free"));
   if (AVEC_HORAIRE.includes(metier)) {
-    if (d.tauxHoraireTTC == null) m.push(L("ton taux horaire toutes taxes comprises", "your hourly rate incl. tax"));
+    if (d.tauxHoraireTTC == null) m.push(L("votre taux horaire toutes taxes comprises", "your hourly rate incl. tax"));
     if (vide(d.decompteTemps)) m.push(L("la façon de compter le temps passé", "how time is counted"));
     if (d.deplacement == null) m.push(L("les frais de déplacement (0 s'il n'y en a pas)", "travel costs (0 if none)"));
     if (d.piecesRemplacees !== true) m.push(L("la phrase « vous pouvez garder les pièces remplacées »", "the replaced-parts sentence"));
@@ -78,13 +78,10 @@ export function mentionsManquantes(d: Devis, metier: Metier): string[] {
   }
   if (AVEC_ASSURANCE.includes(metier)) {
     const a = d.assurance ?? {};
-    if (vide(a.assureur) || vide(a.coordonnees) || vide(a.couverture)) m.push(L("ton assurance professionnelle : assureur, coordonnées et zone couverte", "your professional insurance: insurer, contact and area"));
+    if (vide(a.assureur) || vide(a.coordonnees) || vide(a.couverture)) m.push(L("votre assurance professionnelle : assureur, coordonnées et zone couverte", "your professional insurance: insurer, contact and area"));
   }
   return m;
 }
-
-/** Le texte de la rétractation, quand le devis est accepté hors de l'entreprise (14 jours, sauf réparation urgente). */
-export const MENTION_RETRACTATION = () => L("Devis accepté hors de l'entreprise : vous disposez de 14 jours pour vous rétracter, sauf réparation urgente demandée par vous.", "Quote accepted off-premises: you have 14 days to withdraw, except for urgent repairs you requested.");
 
 /* ---------- La signature simple, avec sa preuve ---------- */
 
@@ -119,9 +116,9 @@ export function signer(token: string, a: { nom: string; mention: string; emprein
     throw new Error(L("Ce lien ne peut plus être utilisé.", "This link can no longer be used."));
   if (expiration && expiration < new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(at))
     throw new Error(L("Ce devis a expiré.", "This quote has expired."));
-  if (a.empreinteVue !== r.empreinte) throw new Error(L("Le devis a changé depuis son envoi : demande le nouveau lien.", "The quote changed since it was sent."));
-  if (a.nom.trim().length < 2) throw new Error(L("Écris ton nom et ton prénom.", "Type your full name."));
-  if (a.mention.trim().toLowerCase().replace(/\s+/g, " ") !== MENTION_ACCORD) throw new Error(L(`Recopie « ${MENTION_ACCORD} ».`, `Type "${MENTION_ACCORD}".`));
+  if (a.empreinteVue !== r.empreinte) throw new Error(L("Le devis a changé depuis son envoi : demandez le nouveau lien.", "The quote changed since it was sent."));
+  if (a.nom.trim().length < 2) throw new Error(L("Écrivez votre nom et votre prénom.", "Type your full name."));
+  if (a.mention.trim().toLowerCase().replace(/\s+/g, " ") !== MENTION_ACCORD) throw new Error(L(`Recopiez « ${MENTION_ACCORD} ».`, `Type "${MENTION_ACCORD}".`));
   const saved = run("UPDATE devis_signatures SET signe_at=?, signe_nom=?, signe_mention=? WHERE token=? AND signe_at IS NULL", at, a.nom.trim().slice(0, 120), MENTION_ACCORD, token);
   if (!saved.changes) throw new Error(L("Ce lien ne peut plus être utilisé.", "This link can no longer be used."));
   return { ok: true, signeAt: at };

@@ -308,7 +308,10 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
   it("trois façons de faire ; le conseil d'outil en une phrase ; l'avertissement avant un risque sur l'étiquette", () => {
     expect(MODES.map((m) => m.id)).toEqual(["sina", "ensemble", "moi"]);
     const l = outilsPour("fond", tous);
-    expect(conseilOutil("fond", l, "fr")).toMatch(/^Je prends OpenAI GPT-Image 2\.6 pour « change le fond » : /);
+    expect(conseilOutil("fond", l, "fr")).toMatch(/^Je prends mon outil habituel pour « change le fond » : /);
+    // Le client ne lit jamais le nom d'une société ni d'un modèle (22 décembre 2026) : noms des outils, règles de l'atelier.
+    const lus = [...OUTILS.flatMap((o) => [...o.nom, ...o.mieux]), ...CONDITIONS.flat()].join("\n");
+    expect(lus).not.toMatch(/OpenAI|GPT|Google|Veo|Flux|Black Forest|Kling|Seedance|BytePlus|Alibaba|Wan\b|Runware/i);
     const kontext = outilsPour("fond", tous).find((o) => o.provider === "bfl")!;
     expect(avertissement({ outil: kontext, produitATexte: true, vraisPixels: false }, "fr")).toMatch(/ton étiquette risque de changer/);
     expect(avertissement({ outil: kontext, produitATexte: false, vraisPixels: false }, "fr")).toBeNull();
@@ -332,7 +335,7 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
   it("l'atelier a sa place dans « Créer », avec sa phrase en français et en anglais", () => {
     const s = SPACES.find((x) => x.id === "atelier")!;
     expect(s.group).toBe("creer");
-    expect(s.purpose[0]).toMatch(/ton vrai produit/);
+    expect(s.purpose[0]).toMatch(/votre vrai produit/);
     expect(s.purpose[1].length).toBeGreaterThan(10);
   });
 });

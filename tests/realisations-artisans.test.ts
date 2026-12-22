@@ -22,12 +22,13 @@ import { withContenus } from "@/lib/contenus";
 import { publishSite, restorePublication, siteFreshness } from "@/lib/sites/publish";
 import { serveSite } from "@/lib/sites/serve";
 import { studioAddress } from "@/lib/sites/store";
+import { avecTextesDuProjet } from "@/lib/sites/fiche-legale";
+import { saveCompany } from "@/lib/syna-agent/activity";
 import * as route from "@/app/api/projects/[id]/realisations/route";
 import { seedHoldout } from "./lot1-holdout-fixtures";
 import { serviceProfile, serviceSpec } from "./fixtures";
 import { completeSite, payingUser } from "./sites-fixtures";
-import { avecTextesDuProjet } from "@/lib/sites/fiche-legale";
-import { saveCompany } from "@/lib/syna-agent/activity";
+import { FICHE_COMPLETE } from "./fiche-entreprise-essai";
 import type { ThemeSpec } from "@/lib/theme/spec";
 
 const fr = <T>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, fn);
@@ -43,6 +44,8 @@ async function artisan(label: string, direction: Dir) {
   // Site d'un client (pas la démonstration) ; images de la fixture absentes des fichiers : retirées.
   const spec = JSON.parse(JSON.stringify(serviceSpec(direction as never, "fr", { ...serviceProfile, contactMode: "quote" })).replace(/"es-(hero|scene-\d)\.jpg"/g, '""')) as ThemeSpec;
   saveThemeVersion(pid, completeSite(spec, `Artisan ${label}`), "test", "user");
+  // La fiche de l'entreprise (fictive) : les pages légales du site se remplissent avec elle, sans elle rien ne part en ligne.
+  saveCompany(pid, { ...FICHE_COMPLETE, legalName: `Artisan ${label}` });
   const photo = async (color: string) => (await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 400, height: 300, channels: 3, background: color } }).jpeg().toBuffer(), name: `chantier-${color.slice(1)}.jpg`, mime: "image/jpeg", origin: "upload", status: "approved" })).id;
   return { uid: u.id, pid, photo };
 }
@@ -62,14 +65,17 @@ async function trois(a: Awaited<ReturnType<typeof artisan>>) {
   return { peinture, platre, brouillon, retiree };
 }
 
+/** Le thème du client, avec les seuls textes de sa fiche (pages légales, coordonnées) : aucune réalisation n'y est ajoutée. */
+const sansRealisation = (spec: ThemeSpec, pid: string) => avecTextesDuProjet(pid, spec);
+
 describe("Sans réalisation : les thèmes ne sont pas touchés", () => {
-  for (const dir of ["rive", "aplat", "phase", "atelier"] as const) it(`${dir} : seuls les textes obligatoires de la fiche s'ajoutent`, async () => {
+  for (const dir of ["rive", "aplat", "phase", "atelier"] as const) it(`${dir} : rien d'autre que les textes de sa fiche`, async () => {
     const a = await artisan(`vide-${dir}`, dir);
     const spec = currentTheme(a.pid)!.spec as ThemeSpec;
-    expect(withContenus(spec, a.pid)).toEqual(avecTextesDuProjet(a.pid, spec));
+    expect(withContenus(spec, a.pid)).toEqual(sansRealisation(spec, a.pid));
     // Un brouillon seul ne change rien non plus (hors aperçu de ce brouillon).
     createRealisation(a.pid, { title: "Brouillon", summary: "x", photos: [{ assetId: await a.photo("#123"), alt: "" }] });
-    expect(withContenus(spec, a.pid)).toEqual(avecTextesDuProjet(a.pid, spec));
+    expect(withContenus(spec, a.pid)).toEqual(sansRealisation(spec, a.pid));
   });
 });
 
@@ -145,10 +151,10 @@ describe("Contrôles", () => {
     const spec0 = currentTheme(a.pid)!.spec as ThemeSpec;
     expect(withContenus(spec0, a.pid).store.pages.some((p) => p.handle === ok.handle)).toBe(true);
     run("UPDATE assets SET deleted_at = ? WHERE id = ?", now(), ph);
-    expect(withContenus(spec0, a.pid)).toEqual(avecTextesDuProjet(a.pid, spec0));
+    expect(withContenus(spec0, a.pid)).toEqual(sansRealisation(spec0, a.pid));
     run("UPDATE assets SET deleted_at = NULL WHERE id = ?", ph);
     setRealisationStatus(a.pid, ok.id, "archived");
-    expect(withContenus(spec0, a.pid)).toEqual(avecTextesDuProjet(a.pid, spec0));
+    expect(withContenus(spec0, a.pid)).toEqual(sansRealisation(spec0, a.pid));
   });
 
   it("texte saisi : aucun balisage repris sur le site", async () => {
@@ -167,8 +173,6 @@ describe("Site hébergé et droits", () => {
   it("V1 → réalisation modifiée (site inchangé, « non publié ») → V2 → restauration V1 ; fiches publiées", async () => {
     const a = await artisan("heberge", "aplat");
     const r = await trois(a);
-    // Une mention légale manquante bloque la mise en ligne : la fiche de l'entreprise est remplie.
-    saveCompany(a.pid, { legalName: "Artisan d'essai", forme: "SARL", capital: "1 000 €", siret: "12345678900012", registre: "RCS Nantes", directeur: "Camille Essai", email: "a@exemple.test", phone: "06 12 34 56 78", address: "3 rue du Port, 44000 Nantes", mediateur: "Médiateur d'essai, Paris, mediateur.test", hebergeur: "Hébergeur d'essai, Paris, 01 00 00 00 00" });
     const v1 = await fr(() => publishSite(a.pid, a.uid));
     const host = studioAddress(a.pid)!.hostname;
     const get = async (path: string) => { const res = await scoped(() => serveSite(new Request(`https://${host}${path}`, { headers: { host } }), host, path)); return { status: res.status, text: await res.text() }; };

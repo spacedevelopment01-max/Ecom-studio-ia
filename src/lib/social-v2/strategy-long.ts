@@ -132,7 +132,7 @@ export function longTermStrategy(p: Project, s: SocialStrategy, o: { lang?: "fr"
   });
 
   const nextActions = [
-    ...(o.connected ? [] : [t("Relier vos comptes dans Outils avancés › Connexions (sinon les publications sont à publier à la main).", "Link your accounts in Advanced tools › Connections (otherwise posts must be published by hand).")]),
+    ...(o.connected ? [] : [t("Publier les publications prêtes : l'image et le texte sont préparés, un geste suffit.", "Publish the posts that are ready: image and copy are prepared, one tap is enough.")]),
     ...s.gaps.slice(0, 4).map((g) => t(`Compléter : ${g}`, `Complete: ${g}`)),
     t("Activer « Ma communication automatique » pour préparer chaque semaine sans y penser (rien ne part sans votre accord).", "Turn on \"My automatic communication\" to prepare each week automatically (nothing goes out without your approval)."),
   ];

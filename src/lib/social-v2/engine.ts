@@ -29,6 +29,7 @@ import { adaptForPlatform, nativeFormatFor, PLATFORMS, type Platform, type PostF
 import { afterEdit, approvePosts } from "./approval";
 import { EditorialSchema, type Editorial } from "./creative-contract";
 import { checkPost } from "./quality";
+import { suivreLesPrix } from "./brain-check";
 import { estimateProduction } from "./production";
 import { moveRefusal, schedulePosts, setPlanPaused } from "./scheduler";
 import { rememberRefused } from "./memory";
@@ -48,7 +49,7 @@ export function projectAccounts(p: Project): { id: string; provider: string; nam
 }
 
 /** Demande en clair → calendrier de niveau 1 (aucune dépense). La programmation viendra après approbation. */
-export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "fr" | "en"; platforms?: Platform[]; maxDays?: number; maxPerDay?: number; planId?: string } = {}) {
+export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "fr" | "en"; platforms?: Platform[]; maxDays?: number; maxPerDay?: number; planId?: string; completer?: boolean } = {}) {
   const ask = parseSocialAsk(text);
   const active=planOfProject(p.id);
   if(active)o={...o,maxDays:Math.min(o.maxDays??Infinity,PLANS[active].calendarDays),maxPerDay:Math.min(o.maxPerDay??Infinity,PLANS[active].postsPerDay)};
@@ -86,7 +87,7 @@ export function planFromAsk(p: Project, text: string, o: { at?: number; lang?: "
     if(!available)throw new Error("La date de début dépasse l’horizon de programmation de votre forfait. Choisissez une date plus proche.");
     if(available<ask.days){ask.notes.push(`${ask.days} jours demandés depuis la date de début : ${available} jours complets préparés dans l’horizon de ${PLANS[active].calendarDays} jours à l’avance de votre forfait`);ask.days=available;req.days=available;}
   }
-  const r = createPlanV2(p, req, { planId: o.planId });
+  const r = createPlanV2(p, req, { planId: o.planId, completer: o.completer });
   const notes = [...ask.notes];
   if (ask.schedule) notes.push("programmation demandée : elle se fera après votre approbation des contenus (rien ne part sans accord)");
   return { ...r, ask, request: req, notes };
@@ -101,6 +102,8 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
   if (!r || r.project_id !== p.id) throw new Error("publication introuvable");
   if (["publishing", "published", "uncertain"].includes(r.status)) throw new Error("publication déjà envoyée : elle ne peut plus être modifiée");
   if (patch.media) for (const m of patch.media) if (getAsset(m)?.project_id !== p.id) throw new Error("média étranger au projet");
+  // Une date inchangée n'est pas un déplacement : une publication en retard se corrige sans changer de jour.
+  if (patch.scheduledAt !== undefined && patch.scheduledAt === one<{ scheduled_at: number | null }>("SELECT scheduled_at FROM posts WHERE id = ?", postId)?.scheduled_at) patch = { ...patch, scheduledAt: undefined };
   if (patch.scheduledAt !== undefined) {
     const why = moveRefusal(p.id, postId, patch.scheduledAt);
     if (why) throw new Error(why);
@@ -140,6 +143,8 @@ export function editPostV2(p: Project, postId: string, patch: ManualPatch): { re
   // Seul le déplacement (date) ne change pas la version ; tout le reste est une modification du client protégée.
   const contentChanged = sets.some(([c]) => c !== "scheduled_at" && c !== "connection_id");
   if (contentChanged) strategyContent(p.id, "post", postId, { stamp: serviceStrategyProject(p.id)?recordedContentStrategy(p.id,"post",postId):null, protected: true });
+  // Le texte corrigé ne dit plus l'ancien prix : la publication suit le nouveau, elle n'est plus retenue pour lui.
+  if (patch.title !== undefined || patch.caption !== undefined) suivreLesPrix(p, postId);
   return { reapproval: contentChanged ? afterEdit(postId) : false };
 }
 
@@ -153,6 +158,10 @@ export function duplicatePostV2(p: Project, postId: string): string {
     nid, `dup:${nid}`, now(), now(), postId,
   );
   strategyContent(p.id,"post",nid,{stamp:recordedContentStrategy(p.id,"post",postId),protected:true});
+  // La copie n'a pas été publiée, et ses images sont utilisées par elle aussi.
+  const copie = one<{ brief: string; media: string }>("SELECT brief, media FROM posts WHERE id = ?", nid)!, b = json<Record<string, unknown>>(copie.brief, {});
+  if (b.publieAlaMain) { delete b.publieAlaMain; run("UPDATE posts SET brief = ? WHERE id = ?", JSON.stringify(b), nid); }
+  for (const m of json<string[]>(copie.media, [])) if (getAsset(m)?.project_id === p.id) addUsage(m, "post", nid, "Publication");
   return nid;
 }
 

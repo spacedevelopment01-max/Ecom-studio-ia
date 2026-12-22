@@ -20,6 +20,10 @@ import type { Initiative } from "@/lib/syna-agent/initiatives";
 import { MissionCard, InitiativeCard } from "./sina-mission";
 import { StudioReview } from "./sina-review";
 import { AngleCards, type Angles } from "./angle-cards";
+import { MessagePretCarte } from "./message-pret";
+import { DocumentPretCarte } from "./document-pret";
+import type { DocumentVu } from "@/lib/gestion/brouillon";
+import type { MessagePret } from "@/lib/suivi/messages";
 import { useOptionalProject } from "./project-context";
 import { EtoileDeSina, SinaAccueil, SinaEnDirect, SinaEtapes, SinaSaisie } from "./sina-conversation";
 import { RichText } from "./sina-texte";
@@ -47,7 +51,9 @@ type View = {
   attachments: { id: string; kind: string; name: string; analysis: any }[];
   /** SINA prend les devants (planches incomplètes) : ses boutons ne se montrent que tant que la proposition tient. */
   devants?: { empreinte: string; ouverte: boolean } | null;
-  journey?: { current: number; mode: "creation" | "refonte"; keep: string[]; steps: { n: number; fr: string; en: string; status: "todo" | "doing" | "review" | "done" | "skipped"; ready?: boolean }[]; identities?: Identities | null; brandKit?: Kit | null; angles?: Angles | null; posts?: PostsPlan | null; activity?: Activity | null; themes?: Themes | null; families?: Families | null; esquisses?: Esquisses | null; siteCopy?: { pages: Record<string, CopyPage> } | null };
+  /** Les messages et les documents qu'elle a préparés, dans leur état du moment (envoyés, émis ou non). */
+  prets?: { messages: Record<string, MessagePret>; documents?: Record<string, DocumentVu>; envoiGeste: boolean } | null;
+  journey?: { libre?: boolean; current: number; mode: "creation" | "refonte"; keep: string[]; steps: { n: number; fr: string; en: string; status: "todo" | "doing" | "review" | "done" | "skipped"; ready?: boolean }[]; identities?: Identities | null; brandKit?: Kit | null; angles?: Angles | null; posts?: PostsPlan | null; activity?: Activity | null; themes?: Themes | null; families?: Families | null; esquisses?: Esquisses | null; siteCopy?: { pages: Record<string, CopyPage> } | null };
 };
 type Face = { family: string; file: string; weight: number } | null;
 type IdentityCard = { nameWhy?: string;
@@ -726,12 +732,12 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
       setV(next); setDelegate(false); if (!message) { setIdea(undefined); setText(""); setFiles([]); if (proposed) offer(null); }
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
-  // Une demande validée dans la barre « Demande à SINA… » : elle part dès que le fil est prêt ; si SINA travaille, elle attend
-  // dans la zone de saisie, visible, plutôt que de se perdre.
+  // Une demande validée dans la barre « Demande à SINA… » : elle part dès que le fil est prêt, même si SINA travaille (elle la
+  // lit en route) ; avec l'ancien cerveau, elle attend dans la zone de saisie, visible, plutôt que de se perdre.
   useEffect(() => {
     if (!demande || demande.projectId !== projectId || !v || busy) return;
     demander(null);
-    if (v.natif && !working) send(demande.text); else setText((x) => [x, demande.text].filter(Boolean).join("\n\n"));
+    if (v.natif) send(demande.text); else setText((x) => [x, demande.text].filter(Boolean).join("\n\n"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demande, projectId, !!v, busy, working]);
   async function attach(list: FileList | null) {
@@ -810,8 +816,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           : it.kind === "assistant"
           ? <div key={it.m.id} className={cx("space-y-2", v.natif ? "" : compact ? "mr-4" : "mr-[8%]")} data-syna-assistant>
               {!!it.m.content.message && (v.natif ? <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={it.m.content.message} /></div> : <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>)}
+              {it.tools.filter(estPret).map((tm) => <PretSousSonMot key={tm.id} v={v} m={tm} />)}
               {it.m.content.question && <div className={v.natif ? "pt-0.5" : cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
-                {!!it.m.content.question.text && <p className={v.natif ? cx("font-semibold leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
+                {!!it.m.content.question.text && <p className={v.natif ? cx(/\?\s*$/.test(it.m.content.question.text) && "font-semibold", "leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
                 {!!it.m.content.question.choices?.length && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
               </div>}
               {/* SINA prend les devants : le message posé par le Studio quand des planches sont incomplètes. */}
@@ -820,7 +827,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
                 <Button size="sm" variant="secondary" className={CHOIX_ENTIER} disabled={busy || working} onClick={() => devants(it.m.content.devants.empreinte, false)}>{t("Plus tard", "Later")}</Button>
               </div>}
               {v.natif && <SesNotes outils={it.tools} />}
-              {it.tools.map((tm) => v.natif && estUneNote(tm) ? null : <div key={tm.id}>
+              {it.tools.map((tm) => v.natif && estUneNote(tm) ? null : estPret(tm) ? null : <div key={tm.id}>
                 <ToolResult m={tm} projectId={v.projectId} onChoose={(n) => send(t(`Je choisis le thème sur mesure ${n}.`, `I choose custom theme ${n}.`))} busy={busy || working} />
                 {tm.id === lastActivity && v.journey?.activity && <ActivityCard a={v.journey.activity} busy={busy || working} onValidate={() => send(t("Je valide mon activité.", "I validate my business."))} />}
                 {tm.id === lastPosts && v.journey?.posts && <PostsPlanCard plan={v.journey.posts} />}
@@ -842,7 +849,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               </div>)}
             </div>
           : v.natif && it.m.content.kind === "waiting_jobs" ? null : <EventLine key={it.m.id} m={it.m} />)}
-        {projectId && projectId===v.projectId && v.parcours && !discussion && !pending && <SinaParcours projectId={projectId} view={v.parcours} disabled={busy||working||background} onDecision={parcoursAction} />}
+        {projectId && projectId===v.projectId && v.parcours && !discussion && !pending && <SinaParcours projectId={projectId} view={v.parcours} sobre={!!v.natif} disabled={busy||working||background} onDecision={parcoursAction} />}
         {v.mission && !(projectId && v.run?.status==="failed" && !v.mission.steps.length) && <MissionCard mission={v.mission} />}
         {v.initiative && !pending && !discussion && <InitiativeCard card={v.initiative} busy={busy||working} onDecide={missionAction} onPrompt={(prompt)=>{
           if(text.length + prompt.length + 2>8000){setError(t("Ton message est trop long pour y ajouter la suggestion.","Your message is too long to add the suggestion."));return;}
@@ -949,10 +956,18 @@ const CHOIX_ENTIER = "!h-auto min-h-8 max-w-full !whitespace-normal py-1.5 text-
 
 type Item = { kind: "user" | "event"; m: Msg } | { kind: "assistant"; m: Msg; tools: Msg[] };
 function groupThread(ms: Msg[]): Item[] {
-  const out: Item[] = [];
-  for (const m of ms) {
+  const out: Item[] = [], prets = new Map<string, Msg[]>();
+  for (const [i, m] of ms.entries()) {
+    // Un message ou un devis prêt se pose sous le mot de SINA qui le présente (sa réponse suivante, dans la même demande).
+    if (m.role === "tool" && estPret(m)) {
+      // Le même brouillon corrigé plusieurs fois ne se montre qu'à son dernier état, là où elle en parle en dernier.
+      const doc = m.content.data.documentPret?.id;
+      if (doc && ms.slice(i + 1).some((x) => x.role === "tool" && x.content?.data?.documentPret?.id === doc)) continue;
+      const suite = ms.slice(i + 1).find((x) => x.role === "assistant" && x.runId === m.runId && x.content?.message);
+      if (suite) { const deja = prets.get(suite.id) ?? []; prets.set(suite.id, [...deja, m]); continue; }
+    }
     if (m.role === "tool") { const last = [...out].reverse().find((x) => x.kind === "assistant") as any; if (last) last.tools.push(m); continue; }
-    if (m.role === "assistant") { out.push({ kind: "assistant", m, tools: [] }); continue; }
+    if (m.role === "assistant") { out.push({ kind: "assistant", m, tools: [...(prets.get(m.id) ?? [])] }); continue; }
     if (m.role === "event" && !["error", "stopped", "waiting_jobs"].includes(m.content.kind)) continue;
     out.push({ kind: m.role === "user" ? "user" : "event", m });
   }
@@ -967,7 +982,16 @@ function SesNotes({ outils }: { outils: Msg[] }) {
   return notes.length ? <p className="text-xs text-muted" data-syna-noted data-syna-ok="1">✓ {notes.join(" ")}</p> : null;
 }
 
-const READ_TOOLS = /^(site\.outline|site\.versions|catalogue\.list|ads\.list|posts\.list|brand\.read|files\.list|videos\.list|bookings\.(services|list)|pilot\.state|strategy\.read|jobs\.status|attachment\.read)$/;
+const READ_TOOLS = /^(site\.outline|site\.versions|catalogue\.list|ads\.list|posts\.list|brand\.read|files\.(list|folders)|videos\.list|bookings\.(services|list)|calendar\.read|pilot\.state|strategy\.read|jobs\.status|attachment\.read|contenus\.lire|demandes\.lire|prix\.(calculer|demander)|gestion\.lire|studio\.(inspect|performance)|partout\.chercher|project\.(impact|history)|custom\.sections?)$/;
+
+/** Ce qu'elle a préparé pour lui : un message à envoyer, un devis ou une facture à relire. */
+function estPret(m: Msg): boolean { return !!(m.content?.data?.messagePret || m.content?.data?.documentPret); }
+/** À sa place sous la réponse de SINA ; effacé depuis, il ne laisse rien derrière lui. */
+function PretSousSonMot({ v, m }: { v: View; m: Msg }) {
+  const message = v.prets?.messages[m.content.data.messagePret?.id], doc = v.prets?.documents?.[m.content.data.documentPret?.id];
+  if (!v.projectId) return null;
+  return doc ? <DocumentPretCarte projectId={v.projectId} d={doc} /> : message ? <MessagePretCarte projectId={v.projectId} message={message} envoiGeste={!!v.prets?.envoiGeste} /> : null;
+}
 
 function ToolResult({ m, projectId, onChoose, busy }: { m: Msg; projectId: string | null; onChoose: (n: number) => void; busy: boolean }) {
   const t = useT(), c = m.content;

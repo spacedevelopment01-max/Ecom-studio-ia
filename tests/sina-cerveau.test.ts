@@ -185,12 +185,12 @@ describe("SINA — le nouveau cerveau", async () => {
     const { f } = await parler(user, cid, "Je veux répondre à un avis Google.", [
       [geste("cahier_ouvrir", { etape: "duree" })],
       // Les notices sont arrivées : l'outil est utilisable au pas suivant (le faux fournisseur le vérifie).
-      [geste("google_fiche", {})],
+      [geste("demandes_lire", {})],
       [geste("outils_chercher", { mots: "calendrier des publications" })],
       [dit("Colle-moi l'avis, je t'écris la réponse.")],
     ]);
     const refs = (f.appels[1].messages.at(-1)!.content as any[])[0].content.map((x: any) => x.tool_name);
-    expect(refs).toContain("google_avis");
+    expect(refs).toContain("gestion_lire");
     expect(refs).toContain("droit_informer");
     expect(f.dernier(1)).toContain("Dans la durée");
     // Rouvrir le même cahier ne le recopie pas.

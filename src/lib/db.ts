@@ -296,6 +296,19 @@ CREATE TABLE IF NOT EXISTS syna_price_changes (
   currency TEXT NOT NULL, changed_at INTEGER NOT NULL,
   PRIMARY KEY(project_id, product_id, version)
 );
+-- Les autres faits qui changent (nom, prestation, variante, coordonnée) : de quoi retrouver où l'ancienne valeur est encore
+-- écrite, et proposer de la corriger partout d'un coup (src/lib/faits-changes.ts, src/lib/syna-agent/partout.ts).
+CREATE TABLE IF NOT EXISTS faits_changes (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  quoi TEXT NOT NULL,
+  sujet TEXT NOT NULL,
+  ancien TEXT NOT NULL,
+  nouveau TEXT NOT NULL,
+  changed_at INTEGER NOT NULL,
+  ignore_le INTEGER
+);
+CREATE INDEX IF NOT EXISTS faits_changes_projet ON faits_changes(project_id, changed_at);
 CREATE TABLE IF NOT EXISTS syna_omitted_messages (
   message_id TEXT PRIMARY KEY REFERENCES syna_messages(id) ON DELETE CASCADE
 );
@@ -738,6 +751,32 @@ CREATE TABLE IF NOT EXISTS retractations (
   accuse_erreur TEXT
 );
 CREATE INDEX IF NOT EXISTS retractations_projet ON retractations(project_id, created_at);
+
+-- Les nouveautés du Studio déjà vues par un compte.
+CREATE TABLE IF NOT EXISTS nouveautes_vues (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nouveaute TEXT NOT NULL,
+  vue_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, nouveaute)
+);
+
+-- Les contrats du Studio lui-même (22 décembre 2026) : « Résilier votre contrat » et « Renoncer au contrat ici », chaque
+-- déclaration confirmée par un abonné, avec sa date, celle de son accusé et ce que le paiement en ligne a répondu.
+CREATE TABLE IF NOT EXISTS declarations_contrat (
+  id TEXT PRIMARY KEY,
+  genre TEXT NOT NULL,                 -- resiliation | retractation
+  nom TEXT NOT NULL,
+  email TEXT NOT NULL,
+  contrat TEXT NOT NULL,
+  user_id TEXT,
+  project_id TEXT,
+  created_at INTEGER NOT NULL,
+  fin_at INTEGER,
+  arrete INTEGER NOT NULL DEFAULT 0,
+  accuse_at INTEGER,
+  accuse_erreur TEXT,
+  traite_at INTEGER
+);
 
 -- Les pages vues des sites hébergés par le Studio (22 novembre 2026, exemption de la CNIL pour la mesure d'audience) :
 -- un simple compte par jour et par page, rangé à part pour chaque client ; aucune adresse, aucun identifiant, aucun
@@ -1447,6 +1486,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ["syna_budgets", "choisi", "INTEGER NOT NULL DEFAULT 0"],
   ["syna_budgets", "plus_micro", "INTEGER NOT NULL DEFAULT 0"],
   ["syna_budgets", "plus_periode", "INTEGER"],
+  // « Laisser comme ça » : ce changement de prix n'est plus proposé à la correction partout.
+  ["syna_price_changes", "ignore_le", "INTEGER"],
 ];
 
 function migrate(db: Database.Database) {

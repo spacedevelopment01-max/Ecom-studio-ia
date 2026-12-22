@@ -8,12 +8,12 @@
  "appels": [
   {
    "etape": "publications — la stratège (un jeton pour deux signes)",
-   "coutMaxCalcule": 0.35312,
-   "plafondDAppel": 0.55196,
+   "coutMaxCalcule": 0.35347,
+   "plafondDAppel": 0.5527,
    "plafondDeTache": 1.21585,
    "ancienPlafondDAppel": 0.42144,
-   "signes": 93262,
-   "jetons": 46654,
+   "signes": 93439,
+   "jetons": 46743,
    "prixDEntreeMultiplie": 1
   },
   {
@@ -28,12 +28,12 @@
   },
   {
    "etape": "publications — la reprise (un jeton pour deux signes)",
-   "coutMaxCalcule": 0.3868,
-   "plafondDAppel": 0.62105,
+   "coutMaxCalcule": 0.38716,
+   "plafondDAppel": 0.62179,
    "plafondDeTache": 1.21585,
    "ancienPlafondDAppel": 0.42144,
-   "signes": 109835,
-   "jetons": 54941,
+   "signes": 110012,
+   "jetons": 55029,
    "prixDEntreeMultiplie": 1
   },
   {
@@ -48,12 +48,12 @@
   },
   {
    "etape": "publications — la stratège (un jeton par octet)",
-   "coutMaxCalcule": 0.55196,
-   "plafondDAppel": 0.55196,
+   "coutMaxCalcule": 0.5527,
+   "plafondDAppel": 0.5527,
    "plafondDeTache": 1.21585,
    "ancienPlafondDAppel": 0.42144,
-   "signes": 93262,
-   "jetons": 96568,
+   "signes": 93439,
+   "jetons": 96754,
    "prixDEntreeMultiplie": 1
   },
   {
@@ -68,12 +68,12 @@
   },
   {
    "etape": "publications — la reprise (un jeton par octet)",
-   "coutMaxCalcule": 0.62105,
-   "plafondDAppel": 0.62105,
+   "coutMaxCalcule": 0.62179,
+   "plafondDAppel": 0.62179,
    "plafondDeTache": 1.21585,
    "ancienPlafondDAppel": 0.42144,
-   "signes": 109835,
-   "jetons": 113743,
+   "signes": 110012,
+   "jetons": 113929,
    "prixDEntreeMultiplie": 1
   },
   {
@@ -97,12 +97,12 @@
   },
   {
    "etape": "site — le concepteur",
-   "coutMaxCalcule": 2.32172,
+   "coutMaxCalcule": 2.32141,
    "plafondDAppel": 6.84585,
    "plafondDeTache": 21.94312,
    "ancienPlafondDAppel": 6.84585,
-   "signes": 258443,
-   "jetons": 129245,
+   "signes": 258365,
+   "jetons": 129206,
    "prixDEntreeMultiplie": 2
   },
   {

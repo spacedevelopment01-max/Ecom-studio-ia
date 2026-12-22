@@ -164,6 +164,8 @@ export type StoreBien = {
   photos: { file: string; alt: string }[]; plan: { file: string; alt: string } | null;
   neighborhood: { text: string; photos: { file: string; alt: string }[]; places: { label: string; detail: string }[] };
   map: { x: number; y: number } | null; featured: boolean; exceptional: boolean; demo: boolean;
+  /** Le client a dit que ce bien n'a pas à avoir de diagnostic énergie. */
+  sansDiagnostic?: boolean;
 };
 
 export const TEMPLATE_KEYS = [

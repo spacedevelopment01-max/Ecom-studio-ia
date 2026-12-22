@@ -1,6 +1,6 @@
 "use client";
 import { PLANS, type PlanId } from "@/lib/plans";
-import { lienAvecMarqueur } from "@/lib/ads-v2/marqueur";
+import { manquesDuPack, REGIES, regiesDe, tableauCsv, type CampagnePack } from "@/lib/campaigns/regies";
 import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-angle";
 import { AiWait } from "../wait-time";
 import { useState,useRef } from "react";
@@ -8,9 +8,10 @@ import { useEffect } from "react";
 import { Download, Megaphone, Plus, Trash2, Wand2 } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Field, Input, Modal, Select, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { AssetThumb, MediaPicker, type AssetView } from "./common";
 import { NETWORKS } from "./post-editor";
-import { useT } from "../i18n";
+import { useLang, useT } from "../i18n";
 import { ContentLangPicker } from "./content-lang";
 import { pick, type Lang } from "@/lib/i18n";
 import { planAllowsAds } from "@/lib/plan-entitlements";
@@ -76,24 +77,38 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const ctaList = svc ? SERVICE_CTAS : CTAS;
   const objectives = svc ? SERVICE_OBJECTIVES : OBJECTIVES;
   const mainCta = (lang: Lang) => ctaList[lang][svc ? ({ booking: 0, quote: 1, call: 2, form: 4 } as const)[data?.services?.contactMode ?? "form"] ?? 4 : 0];
-  const { data: list, reload } = useApi<{ campaigns: Campaign[]; siteUrl?: string | null }>(`/api/projects/${id}/campaigns`);
+  const { data: list, error: listError, reload } = useApi<{ campaigns: Campaign[]; siteUrl?: string | null }>(`/api/projects/${id}/campaigns`);
   const remove = async (c: Campaign) => {
-    const posts = c.posts.length ? t(` Ses ${c.posts.length} publication(s) sont gardées.`, ` Its ${c.posts.length} post(s) are kept.`) : "";
-    if (!window.confirm(t(`Supprimer la campagne « ${c.name} » ?`, `Delete the “${c.name}” campaign?`) + posts)) return;
-    await api(`/api/projects/${id}/campaigns`, { method: "DELETE", body: { id: c.id } });
-    toast("ok", t("Campagne supprimée.", "Campaign deleted."));
-    reload();
+    const posts = c.posts.length ? t(c.posts.length > 1 ? ` Ses ${c.posts.length} publications sont gardées.` : " Sa publication est gardée.", c.posts.length > 1 ? ` Its ${c.posts.length} posts are kept.` : " Its post is kept.") : "";
+    if (!window.confirm(t(`Supprimer la campagne « ${c.name} » ? Elle ne pourra pas être retrouvée. Pour la garder de côté, rangez-la plutôt.`, `Delete the “${c.name}” campaign? It can't be recovered. To keep it aside, archive it instead.`) + posts)) return;
+    try {
+      await api(`/api/projects/${id}/campaigns`, { method: "DELETE", body: { id: c.id } });
+      toast("ok", t("Campagne supprimée.", "Campaign deleted."));
+      reload();
+    } catch (e) {
+      toast("bad", (e as Error).message);
+    }
   };
-  const [edit, setEdit] = useState<Campaign | null>(null);
+  const [edit, setEditBrut] = useState<Campaign | null>(null);
+  // Ce qui n'est pas enregistré ne se perd jamais sans prévenir.
+  const [modifie, setModifie] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pack, setPack] = useState<Campaign | null>(null);
+  const enCours = useRef(false);
+  const setEdit = (e: Campaign | null | ((x: Campaign | null) => Campaign | null)) => { setModifie(true); setEditBrut(e); };
+  const ouvrir = (c: Campaign | null) => { setModifie(false); setEditBrut(c && structuredClone(c)); };
+  const fermer = () => { if (modifie && !window.confirm(t("Fermer sans enregistrer ? Vos changements seront perdus.", "Close without saving? Your changes will be lost."))) return; ouvrir(null); };
   const openedCampaign=useRef<string|null>(null);
-  useEffect(()=>{const wanted=new URLSearchParams(window.location.search).get('campaignId');if(!wanted||openedCampaign.current===wanted)return;const existing=list?.campaigns.find(c=>c.id===wanted);if(existing){openedCampaign.current=wanted;setEdit(structuredClone(existing));}},[list]);
+  useEffect(()=>{const wanted=new URLSearchParams(window.location.search).get('campaignId');if(!wanted||openedCampaign.current===wanted)return;const existing=list?.campaigns.find(c=>c.id===wanted);if(existing){openedCampaign.current=wanted;ouvrir(existing);}},[list]);
   const [picker, setPicker] = useState<number | null>(null);
   const [drafting, setDrafting] = useState(false);
+  const { data: prixAnnonces } = useApi<{ ai: boolean; estimatePct: number | null }>(edit ? `/api/projects/${id}/campaigns/draft` : null);
   // « Nouvelle campagne » demandée depuis une autre rubrique : l'éditeur s'ouvre directement.
   useEffect(() => {
-    if (autoNew && planAllowsAds((data?.plan??null) as PlanId|null)) setEdit((e) => e ?? blank());
+    if (autoNew && planAllowsAds((data?.plan??null) as PlanId|null)) setEditBrut((e) => e ?? blank());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoNew, data?.plan]);
+  const compte = (n: number, fr: string, en: string) => t(`${n} ${n > 1 ? fr.replace(/ |$/g, (x) => `s${x}`) : fr}`, `${n} ${en}${n === 1 ? "" : "s"}`);
   const langOf = (c: Campaign): Lang => c.brief.language ?? projectLang;
   const blank = (): Campaign => ({
     id: "",
@@ -106,29 +121,34 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
     posts: [],
   });
   const save = async (c: Campaign) => {
+    if (enCours.current) return;
+    if (!c.name.trim()) return void toast("bad", t("Donnez un nom à la campagne avant de l'enregistrer.", "Give the campaign a name before saving."));
+    if (!c.networks.length) return void toast("bad", t("Cochez au moins un réseau avant d'enregistrer.", "Tick at least one network before saving."));
+    enCours.current = true;
+    setSaving(true);
     try {
       const r = await api<{ id: string }>(`/api/projects/${id}/campaigns`, { body: { angleId, id: c.id || undefined, name: c.name, objective: c.objective, networks: c.networks, brief: { ...c.brief, language: langOf(c) }, plan: { ...c.plan, ads: (c.plan.ads ?? []).map((a) => ({ ...a, media: a.media.map((m) => ({ id: m.id, name: m.name, url: m.url, thumbUrl: m.thumbUrl, kind: m.kind, meta: { format: m.meta?.format } })) })) }, status: c.status } });
       toast("ok", t("Campagne enregistrée.", "Campaign saved."));
+      setModifie(false);
       reload();
       return r.id;
     } catch (e) {
       toast("bad", (e as Error).message);
+    } finally {
+      enCours.current = false;
+      setSaving(false);
     }
   };
+  const contenuDuPack = (c: Campaign): CampagnePack => ({ nom: c.name, objectif: objectiveIn(c.objective, langOf(c)), reseaux: c.networks, audience: c.brief.audience, kpis: c.brief.kpis, annonces: c.plan.ads ?? [], siteUrl: list?.siteUrl, lang: langOf(c) });
   const exportCsv = (c: Campaign) => {
-    const lang = langOf(c);
-    const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    // Le lien de chaque annonce porte le marqueur du Studio (utm_…) : les visites venues d'une annonce se comptent sur le site.
-    const noLink = pick(lang, "[À compléter : l'adresse de ton site, une fois en ligne]", "[To complete: your website address, once online]");
-    const rows = [pick(lang, ["Campagne", "Objectif", "Réseau", "Angle", "Accroche (3 s)", "Texte principal", "Titre", "Description", "Bouton", "Lien (avec marqueur)", "Création", "Médias"], ["Campaign", "Objective", "Network", "Angle", "Hook (3 s)", "Primary text", "Headline", "Description", "Call to action", "Link (with tracking)", "Creative", "Media"]).join(",")];
-    for (const ad of c.plan.ads ?? []) for (const net of c.networks) rows.push([c.name, objectiveIn(c.objective, lang), NETWORKS[net]?.label ?? net, ad.angle, ad.hook ?? "", ad.primary, ad.headline, ad.description ?? "", ad.cta, lienAvecMarqueur(list?.siteUrl, { reseau: net, campagne: c.name, contenu: ad.angle }) ?? noLink, ad.visual ?? "", ad.media.map((m) => m.name).join(" ")].map(esc).join(","));
-    const url = URL.createObjectURL(new Blob(["﻿" + rows.join("\n")], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([tableauCsv(contenuDuPack(c), (n) => NETWORKS[n]?.label ?? n)], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${c.name.replace(/[^\p{L}\p{N}]+/gu, "-")}-${pick(lang, "annonces", "ads")}.csv`;
+    a.download = `${c.name.replace(/[^\p{L}\p{N}]+/gu, "-")}-${pick(langOf(c), "annonces", "ads")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
+  const changerEtat = async (c: Campaign, status: string) => { await save({ ...c, status }); };
   /** Langue de la campagne : les boutons passent dans la langue choisie ; les textes se proposent avec « Proposer les annonces… ». */
   const setLanguage = (c: Campaign, lang: Lang) => setEdit({ ...c, brief: { ...c.brief, language: lang }, plan: { ...c.plan, ads: (c.plan.ads ?? []).map((a) => ({ ...a, cta: ctaIn(a.cta, lang) })) } });
   const draft = async (c: Campaign) => {
@@ -149,22 +169,26 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const editLang = edit ? langOf(edit) : projectLang;
   const ctaOptions = (cur: string) => (ctaList[editLang].includes(cur) || !cur ? ctaList[editLang] : [cur, ...ctaList[editLang]]);
   return (
-    <div className="grid min-w-0 gap-5" data-ad-campaigns>
+    <div className="@container grid min-w-0 gap-5" data-ad-campaigns>
       {!planAllowsAds((data?.plan??null) as PlanId|null)&&<Card className="p-4" data-ad-plan-lock>{t(`La publicité et l’aide aux campagnes nécessitent ${PLANS.vendre.name.fr} (${PLANS.vendre.price.month} € par mois) ou ${PLANS.dominer.name.fr} (${PLANS.dominer.price.month} € par mois). Vos campagnes existantes restent conservées.`,`Advertising and campaign assistance require ${PLANS.vendre.name.en} (€${PLANS.vendre.price.month} per month) or ${PLANS.dominer.name.en} (€${PLANS.dominer.price.month} per month). Existing campaigns are kept.`)}</Card>}
       <div className="rounded-2xl border border-line bg-card p-4 text-sm text-ink-2">
-        {t("Le studio prépare vos campagnes : angles, audiences, textes et créations aux bons formats.", "The studio prepares your campaigns: angles, audiences, copy and creatives in the right formats.")} <strong className="text-ink">{t("Aucune dépense publicitaire n'est engagée depuis le studio", "No ad spend is committed from the studio")}</strong>{t(" : le budget et le lancement se règlent dans le gestionnaire de publicités de chaque réseau, avec l'export ci-dessous.", ": budget and launch are set in each network's ads manager, using the export below.")}
+        {t("Le Studio prépare vos campagnes : à qui parler, quoi dire, avec quelles images.", "The Studio prepares your campaigns: who to talk to, what to say, with which images.")} <strong className="text-ink">{t("Aucune dépense publicitaire n'est engagée depuis le studio", "No ad spend is committed from the studio")}</strong>{t(". Chaque campagne donne un pack par réseau, avec ses fichiers, ses textes et un mode d'emploi pas à pas : c'est vous qui fixez le budget et lancez.", ". Each campaign gives you one pack per network, with its files, copy and a step-by-step guide: you set the budget and launch.")}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-semibold">{t("Campagnes", "Campaigns")}</h3>
           <p className="text-sm text-muted">{t("Annonces, audiences et plan de test, avec les créations publicitaires choisies.", "Ads, audiences and test plan, with the chosen ad creatives.")}</p>
         </div>
-        <Button variant="signal" icon={<Plus className="size-4" />} disabled={!planAllowsAds((data?.plan??null) as PlanId|null)} onClick={() => setEdit(blank())} data-new-campaign>{t("Nouvelle campagne", "New campaign")}</Button>
+        <Button variant="signal" icon={<Plus className="size-4" />} disabled={!planAllowsAds((data?.plan??null) as PlanId|null)} onClick={() => ouvrir(blank())} data-new-campaign>{t("Nouvelle campagne", "New campaign")}</Button>
       </div>
-      {(list?.campaigns ?? []).length === 0 ? (
-        <Empty title={t("Aucune campagne", "No campaigns")} icon={<Megaphone className="size-5" />}>{t("Créez une campagne : les angles de votre stratégie de marque sont proposés comme point de départ.", "Create a campaign: the angles from your brand strategy are suggested as a starting point.")}</Empty>
+      {listError ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm" role="alert"><span>{t("Vos campagnes n'ont pas pu s'afficher. Rien n'est perdu.", "Your campaigns couldn't be shown. Nothing is lost.")}</span><Button size="sm" variant="secondary" onClick={() => reload()}>{t("Réessayer", "Try again")}</Button></Card>
+      ) : !list ? (
+        <p className="py-8 text-center text-sm text-muted" role="status">{t("Vos campagnes arrivent…", "Loading your campaigns…")}</p>
+      ) : list.campaigns.length === 0 ? (
+        <Empty title={t("Aucune campagne", "No campaigns")} icon={<Megaphone className="size-5" />}>{t("Une campagne réunit ce que vous voulez dire, à qui, et avec quelles images. Commencez par « Nouvelle campagne ».", "A campaign brings together what you want to say, to whom, and with which images. Start with “New campaign”.")}</Empty>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 @[46rem]:grid-cols-2">
           {list!.campaigns.map((c) => (
             <Card key={c.id} className="p-5">
               <div className="flex items-start justify-between gap-3">
@@ -172,23 +196,24 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
                   <p className="font-display text-xl font-semibold">{c.name}</p>
                   <p className="text-sm text-muted">{t(c.objective, objectiveIn(c.objective, "en"))} · {c.networks.map((n) => NETWORKS[n]?.label).join(", ")} · {langOf(c).toUpperCase()}</p>
                 </div>
-                <Badge tone={c.status === "ready" ? "ok" : "neutral"}>{c.status === "ready" ? t("Prête", "Ready") : t("Brouillon", "Draft")}</Badge>
+                <Badge tone={c.status === "ready" ? "ok" : "neutral"}>{c.status === "ready" ? t("Prête", "Ready") : c.status === "archived" ? t("Rangée", "Archived") : t("Brouillon", "Draft")}</Badge>
               </div>
               <div className="mt-4 flex gap-2">
                 {(c.plan.ads ?? []).flatMap((a) => a.media).slice(0, 5).map((m, i) => <img key={i} src={m.thumbUrl ?? m.url} alt="" className="size-14 rounded-xl object-cover" />)}
               </div>
-              <p className="mt-3 text-xs text-muted">{t(`${(c.plan.ads ?? []).length} annonce(s) · ${c.posts.length} publication(s) liée(s)`, `${(c.plan.ads ?? []).length} ad(s) · ${c.posts.length} linked post(s)`)}</p>
+              <p className="mt-3 text-xs text-muted">{compte((c.plan.ads ?? []).length, "annonce", "ad")}{c.posts.length > 0 && ` · ${compte(c.posts.length, "publication liée", "linked post")}`}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" onClick={() => setEdit(c)}>{t("Ouvrir", "Open")}</Button>
+                <Button size="sm" onClick={() => setPack(c)} icon={<Download className="size-3.5" />} data-campaign-pack>{t("Préparer le lancement", "Prepare the launch")}</Button>
+                <Button size="sm" variant="secondary" onClick={() => ouvrir(c)}>{t("Ouvrir", "Open")}</Button>
+                <Button size="sm" variant="ghost" disabled={saving} onClick={() => changerEtat(c, c.status === "archived" ? "draft" : "archived")}>{c.status === "archived" ? t("Reprendre", "Resume") : t("Ranger", "Archive")}</Button>
                 <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => remove(c)}>{t("Supprimer", "Delete")}</Button>
-                <Button size="sm" variant="ghost" icon={<Download className="size-3.5" />} onClick={() => exportCsv(c)}>{t("Export pour le gestionnaire de publicités", "Export for the ads manager")}</Button>
               </div>
             </Card>
           ))}
         </div>
       )}
       {edit && (
-        <Modal open onClose={() => setEdit(null)} title={edit.id ? t("Campagne", "Campaign") : t("Nouvelle campagne", "New campaign")} wide>
+        <Modal open onClose={fermer} title={edit.id ? t("Campagne", "Campaign") : t("Nouvelle campagne", "New campaign")} wide>
           {!edit.id&&<CommunicationAngleSelector value={angleId} onChange={setAngleId}/>}
           <div className="grid gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -207,6 +232,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 p-3">
               <ContentLangPicker lang={editLang} setLang={(l) => setLanguage(edit, l)} projectLang={projectLang} />
               <Button size="sm" variant="secondary" icon={<Wand2 className="size-3.5" />} disabled={!planAllowsAds((data?.plan??null) as PlanId|null)} loading={drafting} onClick={() => draft(edit)}>{t("Proposer les annonces dans cette langue", "Draft ads in this language")}</Button>
+              <span className="text-xs text-ink-2" data-prix-annonces>{!prixAnnonces ? t("Calcul du prix…", "Working out the price…") : !prixAnnonces.ai ? t("Version simple du Studio : gratuite.", "The Studio's simple version: free.") : prixAnnonces.estimatePct == null ? t("Utilise votre budget IA du mois.", "Uses your monthly AI budget.") : t(`Coût probable : ${coutProbableTexte(prixAnnonces.estimatePct, "fr")}.`, `Likely cost: ${coutProbableTexte(prixAnnonces.estimatePct, "en")}.`)}</span>
               <AiWait busy={drafting} label={t("Rédaction des annonces…", "Writing the ads…")} waitKey="ads-draft" expectedMs={30000} className="w-full" />
               <p className="w-full text-[11px] text-muted">{t("Annonces, boutons, export et publications de cette campagne sont dans cette langue, même si le reste du projet est dans une autre.", "This campaign's ads, buttons, export and posts use this language, even if the rest of the project uses another.")}</p>
             </div>
@@ -236,14 +262,51 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
             ))}
             <Button variant="ghost" size="sm" icon={<Plus className="size-4" />} onClick={() => setEdit({ ...edit, plan: { ...edit.plan, ads: [...(edit.plan.ads ?? []), { angle: "", primary: "", headline: "", cta: mainCta(editLang), media: [] }] } })} className="justify-self-start">{t("Ajouter une annonce", "Add an ad")}</Button>
             <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-              <Button onClick={async () => { await save(edit); setEdit(null); }}>{t("Enregistrer", "Save")}</Button>
-              <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => exportCsv(edit)}>{t("Exporter (CSV)", "Export (CSV)")}</Button>
+              <Button loading={saving} disabled={saving || drafting} onClick={async () => { if (await save(edit)) ouvrir(null); }}>{t("Enregistrer", "Save")}</Button>
+              <Button variant="secondary" disabled={saving || drafting} icon={<Download className="size-4" />} onClick={async () => { const cid = modifie || !edit.id ? await save(edit) : edit.id; if (cid) { setPack({ ...edit, id: cid }); ouvrir(null); } }}>{t("Enregistrer et préparer le lancement", "Save and prepare the launch")}</Button>
+              <label className="flex items-center gap-2 text-sm sm:ml-auto">{t("État", "Status")}<Select value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}><option value="draft">{t("Brouillon", "Draft")}</option><option value="ready">{t("Prête", "Ready")}</option><option value="archived">{t("Rangée", "Archived")}</option></Select></label>
             </div>
           </div>
           <MediaPicker open={picker !== null} onClose={() => setPicker(null)} multiple kinds={["image", "video"]} onPick={(m) => { if (picker === null) return; const ads = [...edit.plan.ads!]; ads[picker] = { ...ads[picker], media: [...ads[picker].media, ...m] }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} />
         </Modal>
       )}
+      {pack && <PackDeLancement campagne={pack} contenu={contenuDuPack(pack)} onClose={() => setPack(null)} onCsv={() => exportCsv(pack)} onEdit={() => { const c = pack; setPack(null); ouvrir(c); }} />}
     </div>
+  );
+}
+
+/** Le pack de chaque réseau : ce qui manque d'abord, puis un fichier par réseau (créations, textes, mode d'emploi). */
+function PackDeLancement({ campagne, contenu, onClose, onCsv, onEdit }: { campagne: Campaign; contenu: CampagnePack; onClose: () => void; onCsv: () => void; onEdit: () => void }) {
+  const { id } = useProject();
+  const t = useT();
+  const { lang } = useLang();
+  const manques = manquesDuPack(contenu, lang === "en" ? "en" : "fr");
+  const regies = regiesDe(contenu.reseaux);
+  return (
+    <Modal open onClose={onClose} title={t("Préparer le lancement", "Prepare the launch")} wide>
+      <div className="grid gap-5" data-pack-lancement>
+        <p className="text-sm text-muted">{t("Un fichier par réseau : vos créations rangées par annonce, les textes à copier et un mode d'emploi pas à pas. Le Studio ne lance rien et ne dépense rien : vous fixez le budget et le départ.", "One file per network: your creatives sorted by ad, the copy to paste and a step-by-step guide. The Studio launches nothing and spends nothing: you set the budget and the start.")}</p>
+        {manques.length > 0 && (
+          <div className="rounded-2xl bg-paper-2 p-4 text-sm" data-pack-manques>
+            <p className="font-medium">{t("À compléter avant de lancer", "To complete before launching")}</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-2">{manques.slice(0, 8).map((m) => <li key={m}>{m}</li>)}</ul>
+            <Button size="sm" variant="secondary" className="mt-3" onClick={onEdit}>{t("Compléter la campagne", "Complete the campaign")}</Button>
+          </div>
+        )}
+        {regies.length === 0 && <p className="text-sm">{t("Aucun réseau n'est coché dans cette campagne : ouvrez-la et cochez-en au moins un.", "No network is ticked in this campaign: open it and tick at least one.")}</p>}
+        {contenu.annonces.length > 0 && (
+          <ul className="grid gap-3">
+            {regies.map((r) => (
+              <li key={r} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4">
+                <div><p className="font-medium">{REGIES[r].nom}</p><p className="text-xs text-muted">{t("Formats conseillés", "Recommended formats")} : {t(...REGIES[r].formats)}</p></div>
+                <a href={`/api/projects/${id}/campaigns/${campagne.id}/pack?regie=${r}`} download data-pack-regie={r} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper"><Download className="size-4" aria-hidden />{t("Télécharger le pack", "Download the pack")}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {contenu.annonces.length > 0 && <button type="button" onClick={onCsv} className="justify-self-start text-sm text-muted underline underline-offset-4">{t("Seulement le tableau des annonces (CSV)", "Just the ads table (CSV)")}</button>}
+      </div>
+    </Modal>
   );
 }
 

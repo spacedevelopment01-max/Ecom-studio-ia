@@ -1,0 +1,162 @@
+/**
+ * LA GESTION, AVEC LUI (22 décembre 2026). Le propriétaire : « vraiment être son assistant dans toute la partie e-commerce ». Les
+ * devis, les factures, les règlements et le carnet existaient ; SINA ne les voyait pas.
+ *  - gestion.lire : ce qui est encaissé, ce qui reste dû, ce qui est en retard, un document en entier, son carnet ;
+ *  - gestion.preparer : un devis ou une facture en BROUILLON, depuis ses mots ou une demande reçue. Lui seul l'émet : le
+ *    numéro, la date et les mentions se posent à ce moment-là et ne changent plus ;
+ *  - gestion.noter : un règlement reçu, un devis accepté ou refusé, après son accord sur une carte ;
+ *  - prix.garder : un calcul de prix gardé dans ses marges.
+ * Aucune IA, aucun coût, rien n'est envoyé à personne.
+ */
+import { z } from "zod";
+import { L } from "../../i18n-server";
+import { euros } from "../../gestion/marges";
+import { preparerUnDocument, voirLeDocument, vueDuDocument, type DocumentDit, type DocumentVu } from "../../gestion/brouillon";
+import { action, bilan, modes, suivi, type Gestion } from "../../gestion/modele";
+import { lecture, modifier } from "../../gestion/store";
+import { appUrl } from "../../settings";
+import { hypotheseDe, prixJuste, type DonneesDePrix } from "../prix-juste";
+import { gestesQuiSuivent } from "../cerveau/gestes";
+import type { AgentTool } from "../types";
+import { project } from "./common";
+import { prixArgs } from "./quotidien";
+
+const cle = z.string().trim().min(1).max(100), montant = z.number().min(0).max(1_000_000), pct = z.number().min(0).max(100);
+const mot = (n: number) => z.string().trim().min(1).max(n);
+const jourFr = (ymd: string) => ymd.split("-").reverse().join("/");
+const ecart = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+const e = (centimes: number) => Math.round(centimes) / 100;
+const lienDuDocument = (pid: string, id: string) => `/studio/${pid}/gestion?vue=documents&document=${id}`;
+
+/** Un document, écrit court : ce qui sert à en parler et à agir. */
+const court = (v: DocumentVu, jour: string) => ({
+  id: v.id, ...(v.numero ? { numero: v.numero } : {}), etat: v.etat, client: v.client, objet: v.objet, total: e(v.total),
+  ...(v.reste > 0 ? { resteDu: e(v.reste), aPayerAvant: jourFr(v.echeance), ...(v.echeance < jour ? { joursDeRetard: ecart(v.echeance, jour) } : {}) } : {}),
+  ...(v.statut === "ouvert" ? { valableJusquAu: jourFr(v.echeance), emisDepuisJours: ecart(v.date, jour) } : {}),
+  ...(v.relances ? { relances: v.relances, derniereRelance: jourFr(v.derniereRelance!) } : {}), ...(v.manque.length ? { manquePourEmettre: v.manque } : {}),
+});
+
+/** Encaissé et facturé, mois par mois : le mois en cours et celui d'avant. */
+function lesMois(g: Gestion) {
+  const ceMois = g.jour.slice(0, 7), avant = new Date(Date.parse(`${ceMois}-01`) - 86_400_000).toISOString().slice(0, 7);
+  const mois = (m: string) => ({
+    encaisse: e(g.documents.flatMap((d) => d.valeur.paiements).filter((p) => !p.annule && p.date.startsWith(m)).reduce((s, p) => s + p.montant, 0)),
+    facture: e(g.documents.filter((d) => d.valeur.numero && d.valeur.type === "facture" && d.valeur.date.startsWith(m)).reduce((s, d) => s + suivi(d.valeur, g.jour).total - suivi(d.valeur, g.jour).credite, 0)),
+  });
+  return { ceMois: mois(ceMois), leMoisDernier: mois(avant) };
+}
+/** Sans ces réponses, aucun document ne peut être émis : elles se donnent une fois. */
+function manqueDansLaFiche(g: Gestion): string[] {
+  const x = g.entreprise.valeur;
+  return [
+    !x.nom && "le nom de son entreprise", !x.adresse && "son adresse", !x.siret && "son numéro SIRET ou SIREN", !x.forme && "la forme de son entreprise (entreprise individuelle, SARL…)",
+    x.factureTva === null && "s'il facture la TVA à ses clients", x.factureTva && !x.tva && "son numéro de TVA", !x.conditions && "ses conditions de paiement",
+  ].filter((v): v is string => !!v);
+}
+
+// ------------------------------------------------------------------------------------------------ lire
+const lireArgs = z.object({ quoi: z.enum(["resume", "documents", "clients"]).optional(), id: cle.optional(), etat: z.enum(["brouillons", "devis_ouverts", "devis_acceptes", "a_encaisser", "en_retard"]).optional() }).strict();
+const GARDE: Record<string, (v: DocumentVu) => boolean> = {
+  brouillons: (v) => v.statut === "brouillon", devis_ouverts: (v) => v.statut === "ouvert", devis_acceptes: (v) => v.statut === "accepte", a_encaisser: (v) => v.reste > 0, en_retard: (v) => v.statut === "retard",
+};
+const gestionLire: AgentTool<z.infer<typeof lireArgs>> = {
+  name: "gestion.lire", module: "gestion", kind: "read", needsProject: true, natif: true,
+  description: "Ses devis, factures, règlements, impayés et son carnet de clients. Sans rien : le résumé et ce qui attend un geste.",
+  args: lireArgs,
+  run: (ctx, a) => {
+    const p = project(ctx), g = lecture(p.id);
+    if (a.id) {
+      const v = voirLeDocument(p.id, a.id, g);
+      if (v) return { ok: true, summary: [v.numero, v.etat, v.client].filter(Boolean).join(" · "), data: { ...court(v, g.jour), horsTaxe: e(v.horsTaxe), tva: e(v.tva), dejaRegle: e(v.regle), lignes: v.lignes.map((l) => ({ ...l, montant: e(l.montant) })), aSavoir: v.conseils, lien: lienDuDocument(p.id, v.id), ...(v.signature ? { lienDeSignature: `${appUrl().replace(/\/$/, "")}/api/public/devis/${v.signature}` } : {}), ...(v.paiementDes ? { aucunPaiementAvant: jourFr(v.paiementDes) } : {}) } };
+      const c = g.clients.find((x) => x.id === a.id);
+      if (!c) return { ok: false, summary: L("Introuvable dans Gestion.", "Not found in Business.") };
+      const docs = g.documents.filter((d) => d.valeur.clientId === c.id).map((d) => court(vueDuDocument(d, g.jour), g.jour));
+      return { ok: true, summary: c.valeur.nom, data: { client: leClient(c), documents: docs.slice(0, 30) } };
+    }
+    const vues = g.documents.map((d) => vueDuDocument(d, g.jour));
+    if (a.quoi === "clients") return { ok: true, summary: L(`${g.clients.length} personne${g.clients.length > 1 ? "s" : ""} dans le carnet.`, `${g.clients.length} contact(s).`), data: { clients: g.clients.slice(0, 80).map(leClient), ...(g.clients.length > 80 ? { reste: g.clients.length - 80 } : {}) } };
+    if (a.quoi === "documents" || a.etat) {
+      const l = vues.filter(a.etat ? GARDE[a.etat] : () => true);
+      return { ok: true, summary: l.length ? L(`${l.length} document${l.length > 1 ? "s" : ""}.`, `${l.length} document(s).`) : L("Aucun document de ce genre.", "No such document."), data: { documents: l.slice(0, 40).map((v) => court(v, g.jour)), ...(l.length > 40 ? { reste: l.length - 40 } : {}) } };
+    }
+    const b = bilan(g.documents, g.jour), fiche = manqueDansLaFiche(g), un = (k: string, n = 6) => vues.filter(GARDE[k]).slice(0, n).map((v) => court(v, g.jour));
+    const attente = { enRetard: un("en_retard"), devisSansReponse: un("devis_ouverts"), devisAcceptesAFacturer: un("devis_acceptes"), brouillons: un("brouillons") };
+    return {
+      ok: true,
+      summary: g.documents.length ? L(`${euros(b.reste)} à encaisser${b.retard ? `, dont ${euros(b.retard)} en retard` : ""}.`, `${euros(b.reste, "en")} outstanding${b.retard ? `, ${euros(b.retard, "en")} overdue` : ""}.`) : L("Aucun devis ni facture pour l'instant.", "No quotes or invoices yet."),
+      data: { ...lesMois(g), aEncaisser: e(b.reste), dontEnRetard: e(b.retard), ...(b.aRendre ? { aRembourser: e(b.aRendre) } : {}), ...Object.fromEntries(Object.entries(attente).filter(([, v]) => v.length)), ...(fiche.length ? { ficheEntrepriseIncomplete: fiche } : {}), clients: g.clients.length, prixCalcules: g.simulations.slice(0, 12).map((s) => s.valeur.nom) },
+      ...gestesQuiSuivent(ctx, ["gestion.preparer", "gestion.noter", "message.preparer"]),
+      hint: "Seuls les règlements notés dans Gestion sont comptés : dis-le si ça change ce qu'il va décider. Un impayé se relance avec message.preparer (pour:\"facture\", id du document).",
+    };
+  },
+};
+const leClient = (c: Gestion["clients"][number]) => ({ id: c.id, nom: c.valeur.nom, ...(c.valeur.email ? { email: c.valeur.email } : {}), ...(c.valeur.telephone ? { telephone: c.valeur.telephone } : {}), ...(c.valeur.adresse ? { adresse: c.valeur.adresse } : {}), ...(c.valeur.pro ? { professionnel: true } : {}), offres: c.refus ? "refuse d'être contacté" : (["courriel", "sms", "telephone"] as const).filter((m) => c.valeur.offres[m]).join(", ") || "pas d'accord écrit pour recevoir des offres" });
+
+// ------------------------------------------------------------------------------------------------ préparer un brouillon
+const preparerArgs = z.object({
+  id: cle.optional(), type: z.enum(["devis", "facture"]).optional(), demande: cle.optional(),
+  client: z.object({ id: cle.optional(), nom: mot(240).optional(), email: mot(254).optional(), telephone: mot(40).optional(), adresse: mot(600).optional(), pro: z.boolean().optional(), siret: mot(20).optional() }).strict().optional(),
+  objet: mot(240).optional(),
+  lignes: z.array(z.object({ libelle: mot(360).optional(), quantite: z.number().min(0.001).max(10_000).optional(), unite: mot(30).optional(), prix: montant.optional(), horsTaxe: z.boolean().optional(), tva: pct.optional(), remise: pct.optional(), article: cle.optional() }).strict()).min(1).max(60).optional(),
+  jours: z.number().int().min(0).max(365).optional(), execution: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), lieu: mot(600).optional(), notes: mot(1800).optional(), acompte: z.number().min(0).max(90).optional(),
+  accord: z.enum(["distance", "domicile", "urgence", "etablissement"]).optional(),
+  travail: z.object({ metier: z.enum(["batiment", "jardinage", "depannage", "services-personne", "autre"]).optional(), tauxHoraire: montant.optional(), decompteTemps: mot(240).optional(), deplacement: montant.optional(), dechetsQuantite: mot(240).optional(), dechetsTri: mot(240).optional(), dechetsCollecte: mot(400).optional(), dechetsCout: montant.optional() }).strict().optional(),
+}).strict();
+const gestionPreparer: AgentTool<DocumentDit> = {
+  name: "gestion.preparer", module: "gestion", kind: "write", needsProject: true, natif: true,
+  description: "Écrit ou corrige un BROUILLON de devis ou de facture (client, lignes, dates). Il le relit et l'émet lui-même dans Gestion ; rien n'a de valeur avant.",
+  args: preparerArgs,
+  run: (ctx, a) => {
+    const p = project(ctx), v = preparerUnDocument(p.id, a), g = lecture(p.id), tva = g.entreprise.valeur.factureTva;
+    const nom = v.type === "devis" ? L("devis", "quote") : L("facture", "invoice");
+    return {
+      ok: true,
+      summary: L(`Brouillon de ${nom} pour ${v.client} : ${euros(v.total)}.`, `Draft ${nom} for ${v.client}: ${euros(v.total, "en")}.`),
+      data: { ...court(v, g.jour), lignes: v.lignes.map((l) => ({ ...l, montant: e(l.montant) })), aSavoir: v.conseils, documentPret: { id: v.id } },
+      changes: [{ module: "gestion", object: `${nom} · ${v.client}`, summary: L("brouillon enregistré", "draft saved"), after: v.id, verified: true }],
+      hint: `Le brouillon s'affiche sous ta réponse : ne recopie pas ses lignes. ${v.manque.length ? "Pour qu'il puisse l'émettre, demande-lui en une fois ce qui manque, en mots simples." : "Il peut l'émettre d'ici, dans Gestion."}${tva === null ? " Il n'a pas encore dit s'il facture la TVA : c'est la première chose à savoir, elle change tous les prix (le brouillon compte 20 % en attendant)." : ""}`,
+    };
+  },
+};
+
+// ------------------------------------------------------------------------------------------------ noter ce qui s'est passé
+const noterArgs = z.object({ document: cle, quoi: z.enum(["paiement", "accepte", "refuse"]), montant: z.number().min(0.01).max(1_000_000).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), mode: z.enum(modes).optional(), reference: mot(180).optional() }).strict();
+const MODES: Record<(typeof modes)[number], [string, string]> = { virement: ["par virement", "by transfer"], carte: ["par carte", "by card"], especes: ["en espèces", "in cash"], cheque: ["par chèque", "by cheque"], autre: ["", ""] };
+type Note = z.infer<typeof noterArgs>;
+/** La même lecture pour la carte et pour l'écriture : ce qu'il accepte est ce qui s'enregistre. */
+function aNoter(pid: string, a: Note) {
+  const g = lecture(pid), f = g.documents.find((x) => x.id === a.document || x.valeur.numero === a.document);
+  if (!f?.valeur.numero) throw new Error(L("Ce document n'est pas émis : il n'y a rien à noter dessus.", "This document isn't issued: nothing to record."));
+  const v = vueDuDocument(f, g.jour), qui = `${v.numero} (${v.client})`;
+  if (a.quoi !== "paiement") return { f, v, dit: a.quoi === "accepte" ? L(`Noter que le devis ${qui} est accepté`, `Record quote ${qui} as accepted`) : L(`Noter que le devis ${qui} est refusé`, `Record quote ${qui} as declined`), agir: { op: "decision", id: f.id, version: f.version, accord: a.quoi === "accepte" } };
+  const centimes = a.montant === undefined ? v.reste : Math.round(a.montant * 100), date = a.date ?? g.jour, mode = a.mode ?? "virement";
+  return { f, v, dit: L(`Noter ${euros(centimes)} reçus ${MODES[mode][0]} le ${jourFr(date)} sur la facture ${qui}`, `Record ${euros(centimes, "en")} received ${MODES[mode][1]} on ${jourFr(date)} for invoice ${qui}`).replace(/\s+/g, " "), agir: { op: "paiement", id: f.id, version: f.version, montant: centimes, date, mode, reference: a.reference ?? "" } };
+}
+const gestionNoter: AgentTool<Note> = {
+  name: "gestion.noter", module: "gestion", kind: "write", needsProject: true, natif: true, sensitive: true,
+  description: "Note dans Gestion un règlement reçu, ou un devis accepté ou refusé. Une carte lui montre la phrase exacte avant. Un règlement noté ne s'efface pas, il se corrige dans Gestion.",
+  args: noterArgs,
+  confirmationState: (ctx, a) => { const x = aNoter(project(ctx).id, a); return `${x.f.id}:${x.f.version}:${JSON.stringify(x.agir)}`; },
+  preview: (ctx, a) => aNoter(project(ctx).id, a).dit,
+  run: (ctx, a) => {
+    const p = project(ctx), x = aNoter(p.id, a), id = modifier(p.id, action.parse(x.agir)), v = voirLeDocument(p.id, id)!, g = lecture(p.id);
+    return { ok: true, summary: `${x.dit}.`, data: court(v, g.jour), changes: [{ module: "gestion", object: x.v.numero, summary: x.dit, after: v.etat, verified: true }], hint: a.quoi === "accepte" ? "Pour la suite : un acompte ou la facture se crée dans Gestion, sur ce devis. Propose-lui de caler la date du travail." : undefined };
+  },
+};
+
+// ------------------------------------------------------------------------------------------------ garder un calcul de prix
+const prixGarder: AgentTool<DonneesDePrix> = {
+  name: "prix.garder", module: "gestion", kind: "write", needsProject: true, natif: true,
+  description: "Garde un calcul de prix dans ses marges (Gestion) : ses coûts n'auront plus à être redits. Mêmes informations que prix.calculer.",
+  args: prixArgs,
+  run: (ctx, a) => {
+    const p = project(ctx), h = hypotheseDe(p, a);
+    if (h.prix === undefined) return { ok: false, summary: L("Il manque le prix de vente : sans lui, il n'y a rien à garder.", "The selling price is missing."), hint: "Demande-lui le prix qu'il pratique ou qu'il imagine." };
+    modifier(p.id, action.parse({ op: "marge", id: h.fiche?.id ?? crypto.randomUUID(), version: h.fiche?.version ?? 0, valeur: { ...h.valeur, nom: h.valeur.nom.slice(0, 240) } }));
+    const r = prixJuste(p, a);
+    return { ok: true, summary: L(`Calcul gardé pour « ${r.nom} ».`, `Calculation saved for “${r.nom}”.`), data: r, changes: [{ module: "gestion", object: r.nom, summary: L("calcul de prix gardé", "price calculation saved"), after: r.parVente?.reste ?? null, verified: true }], hint: "Il le retrouve dans Gestion, à « Marges », où il peut changer chaque chiffre." };
+  },
+};
+
+export const gestionTools: AgentTool[] = [gestionLire, gestionPreparer, gestionNoter, prixGarder];
+export { lienDuDocument };

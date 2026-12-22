@@ -1,207 +1,234 @@
 "use client";
+/**
+ * FICHIERS (refait le 22 décembre 2026) : importer, ranger, chercher, voir, télécharger, supprimer et retrouver. Chaque fichier
+ * importé a sa réponse, un fichier qui sert ailleurs prévient avant de partir, et tout se fait aussi au doigt.
+ */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Folder, FolderOpen, FolderPlus, Pencil, Search, Star, Trash2, Upload, Wand2, ArchiveRestore, MoveRight, Grid2x2, List } from "lucide-react";
-import { api, Badge, Button, Card, cx, Empty, formatBytes, formatDate, Input, Modal, Select, useApi, useToast } from "../ui";
+import { ArchiveRestore, Check, ChevronRight, Folder, FolderOpen, FolderPlus, Grid2x2, List, MoveRight, Pencil, Search, Star, Trash2, Upload, Wand2, X } from "lucide-react";
+import { api, Button, Card, cx, Empty, Field, formatBytes, formatDate, Input, Modal, Spinner, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
-import { AssetThumb, JobProgress, ROLE_LABEL, StatusBadge, useActive, type AssetView } from "./common";
+import { AssetThumb, JobProgress, ROLE_LABEL, useActive, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
+import { FichierUtilise, genreDuFichier, mettreALaCorbeille, type Sert } from "./fichier-utilise";
+import { envoyerFichiers, useRelecture, type Envoi } from "./publications-commun";
 import { useT } from "../i18n";
 
-type FolderView = { id: string; name: string; parentId: string | null; system: boolean; key: string | null; count: number; total?: number };
+export type FolderView = { id: string; name: string; parentId: string | null; system: boolean; key: string | null; count: number; total?: number };
+/** Le numéro d'ordre des dossiers du Studio sert au classement, pas à la lecture. */
+export const nomDuDossier = (f: Pick<FolderView, "name" | "system">) => (f.system ? f.name.replace(/^\d+\s*[·.\-]\s*/, "") : f.name);
 
 export default function TabFichiers() {
   const { id } = useProject();
   const toast = useToast();
   const t = useT();
   const [folder, setFolder] = useState<string | null>(null);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(""), [mots, setMots] = useState("");
   const [trash, setTrash] = useState(false);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [viewer, setViewer] = useState<AssetView | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [moveOpen, setMoveOpen] = useState(false);
-  const [drag, setDrag] = useState(false);
+  const [nommer, setNommer] = useState<{ dossier: FolderView | null; nom: string } | null>(null);
+  const [faute, setFaute] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false), profondeur = useRef(0);
+  const [survol, setSurvol] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState<{ fait: number; total: number } | null>(null);
+  const [rates, setRates] = useState<Envoi[]>([]);
+  const [prevenir, setPrevenir] = useState<{ ids: string[]; sert: Sert[] } | null>(null);
+  const [retour, setRetour] = useState<{ ids: string[] } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const active = useActive(["files.classify", "canva."]);
-  const params = trash ? "trash=1" : q ? `q=${encodeURIComponent(q)}` : folder ? `folder=${folder}` : "folder=root";
-  const { data, reload } = useApi<{ folders: FolderView[]; assets: AssetView[]; rootCount: number }>(`/api/projects/${id}/files?${params}`);
-  useEffect(() => {
-    if (!active.length) reload();
-  }, [active.length, reload]);
-  const folders = data?.folders ?? [];
+  useEffect(() => { const h = setTimeout(() => setMots(q.trim()), 250); return () => clearTimeout(h); }, [q]);
+  const params = trash ? "trash=1" : mots ? `q=${encodeURIComponent(mots)}` : folder ? `folder=${folder}` : "folder=root";
+  const adresse = `/api/projects/${id}/files?${params}`;
+  const { data: recu, error, reload } = useApi<{ folders: FolderView[]; assets: AssetView[]; rootCount: number }>(adresse);
+  // Les dossiers restent à l'écran pendant qu'on en ouvre un autre ; les fichiers, eux, attendent les bons.
+  const garde = useRef<{ adresse: string; data: typeof recu }>({ adresse, data: null as never });
+  if (recu && garde.current.data !== recu) garde.current = { adresse, data: recu };
+  const data = garde.current.data, charge = garde.current.adresse !== adresse;
+  useEffect(() => { if (!active.length) void reload(); }, [active.length, reload]);
+  useRelecture(() => void reload(), /files|folders|classify/);
+  useEffect(() => { if (!retour) return; const h = setTimeout(() => setRetour(null), 9000); return () => clearTimeout(h); }, [retour]);
+  const folders = data?.folders ?? [], assets = charge ? [] : data?.assets ?? [];
   const children = (pid: string | null) => folders.filter((f) => f.parentId === pid);
   const path = useMemo(() => {
     const out: FolderView[] = [];
     let cur = folders.find((f) => f.id === folder);
-    while (cur) {
-      out.unshift(cur);
-      cur = folders.find((f) => f.id === cur!.parentId);
-    }
+    while (cur && !out.includes(cur)) { out.unshift(cur); cur = folders.find((f) => f.id === cur!.parentId); }
     return out;
   }, [folders, folder]);
-  const upload = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const fd = new FormData();
-    Array.from(files).forEach((f) => fd.append("files", f));
-    if (folder) fd.append("folderId", folder);
-    try {
-      const r = await api<{ assets: AssetView[] }>(`/api/projects/${id}/files`, { form: fd });
-      toast("ok", t(`${r.assets.length} fichier(s) importé(s).`, `${r.assets.length} file(s) uploaded.`));
-      reload();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    }
+  const current = folders.find((f) => f.id === folder);
+  const aller = (f: string | null) => { setFolder(f); setQ(""); setMots(""); setTrash(false); setSel(new Set()); };
+  const faire = async (cle: string, fn: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(cle);
+    try { await fn(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); void reload(); }
   };
+
+  const importer = async (files: File[]) => {
+    if (!files.length || envoi) return;
+    setRates([]);
+    const r = await envoyerFichiers(id, files, { folderId: trash || mots ? null : folder, t, avance: (fait, total) => setEnvoi({ fait, total }) });
+    setEnvoi(null);
+    const bons = r.filter((x) => x.ok).length;
+    if (bons) toast("ok", t(`${bons} fichier${bons > 1 ? "s" : ""} importé${bons > 1 ? "s" : ""}.`, `${bons} file${bons > 1 ? "s" : ""} uploaded.`));
+    setRates(r.filter((x) => !x.ok));
+    if (trash || mots) aller(null);
+    void reload();
+  };
+  const deplacer = (ids: string[], vers: string | null) => faire("deplacer", async () => {
+    let fait = 0; let raison = "";
+    for (const aid of ids) { try { await api(`/api/files/${aid}`, { method: "PATCH", body: { folderId: vers, ...(trash ? { restore: true } : {}) } }); fait++; } catch (e) { raison = (e as Error).message; } }
+    const nom = vers ? nomDuDossier(folders.find((f) => f.id === vers)!) : t("À ranger", "To sort");
+    if (fait) toast("ok", t(`Rangé dans « ${nom} ».`, `Moved to “${nom}”.`));
+    if (raison) toast("bad", raison);
+    setSel(new Set()); setMoveOpen(false);
+  });
+  const supprimer = (ids: string[], confirme = false) => faire("supprimer", async () => {
+    const r = await mettreALaCorbeille(ids, confirme);
+    if (r.partis.length) setRetour({ ids: r.partis });
+    if (r.fautes.length) toast("bad", r.fautes[0]);
+    setPrevenir(r.aConfirmer.length ? { ids: r.aConfirmer, sert: r.sert } : null);
+    setSel(new Set());
+  });
+  const remettre = (ids: string[]) => faire("remettre", async () => {
+    for (const aid of ids) await api(`/api/files/${aid}`, { method: "PATCH", body: { restore: true } });
+    setRetour(null); setSel(new Set());
+    toast("ok", ids.length > 1 ? t(`${ids.length} fichiers remis à leur place.`, `${ids.length} files put back.`) : t("Fichier remis à sa place.", "File put back."));
+  });
+  const enregistrerNom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nommer?.nom.trim() || busy) return;
+    setBusy("nommer"); setFaute(null);
+    try {
+      if (nommer.dossier) await api(`/api/folders/${nommer.dossier.id}`, { method: "PATCH", body: { name: nommer.nom.trim() } });
+      else { const r = await api<{ folder: FolderView }>(`/api/projects/${id}/folders`, { body: { name: nommer.nom.trim(), parentId: folder } }); toast("ok", t(`Dossier « ${r.folder.name} » créé.`, `Folder “${r.folder.name}” created.`)); }
+      setNommer(null); void reload();
+    } catch (x) { setFaute((x as Error).message); } finally { setBusy(null); }
+  };
+  const cocher = (a: AssetView, oui: boolean) => setSel((s) => { const n = new Set(s); if (oui) n.add(a.id); else n.delete(a.id); return n; });
+  const accueille = (cle: string, vers: string | null) => ({
+    onDragOver: (e: React.DragEvent) => { if (e.dataTransfer.types.includes("text/assets")) { e.preventDefault(); setSurvol(cle); } },
+    onDragLeave: () => setSurvol((x) => (x === cle ? null : x)),
+    onDrop: (e: React.DragEvent) => { const ids = e.dataTransfer.getData("text/assets").split(",").filter(Boolean); setSurvol(null); if (ids.length) { e.preventDefault(); e.stopPropagation(); void deplacer(ids, vers); } },
+  });
+  const ligneMenu = (actif: boolean, cle?: string) => cx("flex min-h-10 w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm", actif ? "bg-ink text-paper" : "hover:bg-paper-2", cle && survol === cle && "ring-2 ring-signal");
   const Tree = (pid: string | null, depth: number): React.ReactNode => (
-    <ul className={cx(depth > 0 && "ml-3 border-l border-line pl-2")}>
-      {children(pid).map((f) => (
+    <ul className={cx("grid gap-0.5", depth > 0 && "ml-4 border-l border-line pl-1.5")}>
+      {children(pid).map((f) => { const ouvert = path.some((x) => x.id === f.id); return (
         <li key={f.id}>
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={async (e) => {
-              const ids = e.dataTransfer.getData("text/assets").split(",").filter(Boolean);
-              for (const aid of ids) await api(`/api/files/${aid}`, { method: "PATCH", body: { folderId: f.id } });
-              if (ids.length) toast("ok", t(`${ids.length} fichier(s) déplacé(s) dans « ${f.name} ».`, `${ids.length} file(s) moved to "${f.name}".`));
-              setSel(new Set());
-              reload();
-            }}
-            className={cx("group flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm", folder === f.id && !q && !trash ? "bg-ink text-paper" : "hover:bg-paper-2")}
-          >
-            <button onClick={() => (setFolder(f.id), setQ(""), setTrash(false))} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
-              {folder === f.id ? <FolderOpen className="size-4 shrink-0" /> : <Folder className="size-4 shrink-0" />}
-              <span className="truncate">{f.name}</span>
-              {f.count > 0 && <span className="ml-auto text-[11px] opacity-60">{f.count}</span>}
-            </button>
-          </div>
-          {children(f.id).length > 0 && Tree(f.id, depth + 1)}
+          <button type="button" onClick={() => aller(f.id)} {...accueille(f.id, f.id)} className={ligneMenu(folder === f.id && !mots && !trash, f.id)} aria-current={folder === f.id && !mots && !trash ? "page" : undefined}>
+            {ouvert ? <FolderOpen className="size-4 shrink-0" aria-hidden /> : <Folder className="size-4 shrink-0" aria-hidden />}
+            <span className="min-w-0 flex-1 break-words leading-snug">{nomDuDossier(f)}</span>
+            {(f.total ?? f.count) > 0 && <span className="text-xs tabular-nums opacity-60">{f.total ?? f.count}</span>}
+          </button>
+          {ouvert && children(f.id).length > 0 && Tree(f.id, depth + 1)}
         </li>
-      ))}
+      ); })}
     </ul>
   );
-  const current = folders.find((f) => f.id === folder);
+  const sousDossiers = !mots && !trash ? children(folder) : [];
+  const ici = trash ? t("Corbeille", "Trash") : mots ? t("Recherche", "Search") : current ? nomDuDossier(current) : t("Tous mes fichiers", "All my files");
+
+  if (error && !data) return <div className="mx-auto max-w-4xl"><Empty title={t("Vos fichiers ne se sont pas chargés", "Your files didn't load")} action={<Button onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button>}>{error}</Empty></div>;
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[260px_1fr]" onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }} onDragLeave={() => setDrag(false)} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); } }}>
-      <Card className="h-max p-3 lg:sticky lg:top-24">
-        <button onClick={() => (setFolder(null), setQ(""), setTrash(false))} className={cx("mb-1 flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm", !folder && !q && !trash ? "bg-ink text-paper" : "hover:bg-paper-2")}><Folder className="size-4" /> {t("Racine", "Root")} <span className="ml-auto text-[11px] opacity-60">{data?.rootCount ?? ""}</span></button>
-        {Tree(null, 0)}
-        <div className="mt-3 grid gap-1 border-t border-line pt-3">
-          <button
-            onClick={async () => {
-              const name = prompt(t("Nom du nouveau dossier", "New folder name"), t("Nouveau dossier", "New folder"));
-              if (!name) return;
-              await api(`/api/projects/${id}/folders`, { body: { name, parentId: folder } });
-              reload();
-            }}
-            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-paper-2"
-          >
-            <FolderPlus className="size-4" /> {folder ? t("Nouveau sous-dossier", "New subfolder") : t("Nouveau dossier", "New folder")}
-          </button>
-          <button onClick={async () => { await api(`/api/projects/${id}/classify`, { method: "POST" }); toast("ok", t("Classement local en cours : déplacement par règles dans les dossiers, noms conservés, sans suppression.", "Local sorting in progress: files are moved to folders using rules, names are preserved, nothing is deleted.")); }} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-paper-2"><Wand2 className="size-4" /> {t("Ranger les fichiers non classés", "Sort unfiled files")}</button>
-          <button onClick={() => (setTrash(true), setQ(""))} className={cx("flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm", trash ? "bg-ink text-paper" : "hover:bg-paper-2")}><Trash2 className="size-4" /> {t("Corbeille", "Trash")}</button>
-        </div>
-      </Card>
-      <div className="min-w-0">
-        {active.map((j) => <JobProgress key={j.id} job={j} className="mb-4" />)}
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm" aria-label={t("Chemin", "Path")}>
-            <button onClick={() => setFolder(null)} className="text-muted hover:text-ink">{t("Fichiers", "Files")}</button>
-            {path.map((f) => (
-              <span key={f.id} className="flex items-center gap-1"><ChevronRight className="size-3.5 text-muted" /><button onClick={() => setFolder(f.id)} className="hover:underline">{f.name}</button></span>
-            ))}
-            {trash && <span className="flex items-center gap-1"><ChevronRight className="size-3.5 text-muted" />{t("Corbeille", "Trash")}</span>}
-            {current && !current.system && (
-              <span className="ml-1 flex gap-1">
-                <button onClick={async () => { const n = prompt(t("Renommer le dossier", "Rename folder"), current.name); if (n) { await api(`/api/folders/${current.id}`, { method: "PATCH", body: { name: n } }); reload(); } }} className="grid size-7 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Renommer le dossier", "Rename folder")}><Pencil className="size-3.5" /></button>
-                <button onClick={async () => { try { await api(`/api/folders/${current.id}`, { method: "DELETE" }); setFolder(current.parentId); reload(); } catch (e) { toast("bad", (e as Error).message); } }} className="grid size-7 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Supprimer le dossier vide", "Delete empty folder")}><Trash2 className="size-3.5" /></button>
-              </span>
-            )}
+    <div className="@container mx-auto w-full max-w-7xl" data-fichiers
+      onDragEnter={(e) => { if (e.dataTransfer.types.includes("Files")) { profondeur.current++; setDrag(true); } }}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+      onDragLeave={(e) => { if (e.dataTransfer.types.includes("Files") && --profondeur.current <= 0) { profondeur.current = 0; setDrag(false); } }}
+      onDrop={(e) => { profondeur.current = 0; setDrag(false); if (e.dataTransfer.files.length) { e.preventDefault(); void importer(Array.from(e.dataTransfer.files)); } }}>
+      <div className="grid min-w-0 gap-6 @4xl:grid-cols-[15rem_minmax(0,1fr)]">
+        <Card className="hidden h-max p-2.5 @4xl:block">
+          <nav aria-label={t("Dossiers", "Folders")} data-arbre>
+            <button type="button" onClick={() => aller(null)} {...accueille("racine", null)} className={ligneMenu(!folder && !mots && !trash, "racine")}><Folder className="size-4 shrink-0" aria-hidden /><span className="flex-1">{t("Tous mes fichiers", "All my files")}</span></button>
+            {Tree(null, 0)}
+            <div className="mt-2 border-t border-line pt-2"><button type="button" onClick={() => (aller(null), setTrash(true))} className={ligneMenu(trash)}><Trash2 className="size-4 shrink-0" aria-hidden />{t("Corbeille", "Trash")}</button></div>
           </nav>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={q} onChange={(e) => (setQ(e.target.value), setTrash(false))} placeholder={t("Rechercher partout", "Search everywhere")} className="h-10 w-56 pl-9 text-sm" aria-label={t("Rechercher", "Search")} />
+        </Card>
+        <div className="grid min-w-0 content-start gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-1 basis-56"><Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden /><Input type="search" value={q} onChange={(e) => (setQ(e.target.value), setTrash(false), setSel(new Set()))} placeholder={t("Chercher un fichier", "Search for a file")} aria-label={t("Chercher un fichier", "Search for a file")} className="pl-11" /></div>
+            <Button icon={<Upload className="size-4" />} loading={!!envoi} onClick={() => input.current?.click()} data-importer>{t("Importer", "Upload")}</Button>
+            <input ref={input} type="file" multiple className="hidden" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; void importer(l); }} />
           </div>
-          <div className="flex rounded-full border border-line bg-card p-0.5">
-            <button onClick={() => setLayout("grid")} className={cx("grid size-8 place-items-center rounded-full", layout === "grid" && "bg-ink text-paper")} aria-label={t("Vignettes", "Thumbnails")}><Grid2x2 className="size-4" /></button>
-            <button onClick={() => setLayout("list")} className={cx("grid size-8 place-items-center rounded-full", layout === "list" && "bg-ink text-paper")} aria-label={t("Liste", "List")}><List className="size-4" /></button>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2">
+            <nav className="flex min-w-0 flex-1 basis-52 flex-wrap items-center gap-x-1 text-sm" aria-label={t("Où vous êtes", "Where you are")}>
+              {(folder || trash || mots) && <button type="button" onClick={() => aller(null)} className="min-h-10 text-muted hover:text-ink">{t("Tous mes fichiers", "All my files")}</button>}
+              {!mots && !trash && path.slice(0, -1).map((f) => <span key={f.id} className="flex min-w-0 items-center gap-1"><ChevronRight className="size-3.5 shrink-0 text-muted" aria-hidden /><button type="button" onClick={() => aller(f.id)} className="min-h-10 break-words text-left text-muted hover:text-ink">{nomDuDossier(f)}</button></span>)}
+              {(folder || trash || mots) && <ChevronRight className="size-3.5 shrink-0 text-muted" aria-hidden />}
+              <h2 className="min-w-0 font-display text-lg font-semibold [overflow-wrap:anywhere]" data-dossier-ouvert>{ici}</h2>
+            </nav>
+            {current && !current.system && !mots && !trash && <>
+              <button type="button" onClick={() => (setFaute(null), setNommer({ dossier: current, nom: current.name }))} className="grid size-11 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Renommer ce dossier", "Rename this folder")}><Pencil className="size-4" /></button>
+              <button type="button" disabled={!!busy} onClick={() => faire("dossier", async () => { const parent = current.parentId; await api(`/api/folders/${current.id}`, { method: "DELETE" }); toast("ok", t("Dossier supprimé.", "Folder deleted.")); aller(parent); })} className="grid size-11 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Supprimer ce dossier (il doit être vide)", "Delete this folder (it must be empty)")}><Trash2 className="size-4" /></button>
+            </>}
+            {!trash && !mots && <Button size="sm" className="min-h-11" variant="ghost" icon={<FolderPlus className="size-4" />} onClick={() => (setFaute(null), setNommer({ dossier: null, nom: "" }))} data-nouveau-dossier>{t("Nouveau dossier", "New folder")}</Button>}
+            <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label={t("Affichage", "View")}>
+              <button type="button" onClick={() => setLayout("grid")} aria-pressed={layout === "grid"} className={cx("grid size-10 place-items-center rounded-full", layout === "grid" && "bg-ink text-paper")} aria-label={t("En images", "As images")}><Grid2x2 className="size-4" /></button>
+              <button type="button" onClick={() => setLayout("list")} aria-pressed={layout === "list"} className={cx("grid size-10 place-items-center rounded-full", layout === "list" && "bg-ink text-paper")} aria-label={t("En liste", "As a list")}><List className="size-4" /></button>
+            </div>
           </div>
-          <Button icon={<Upload className="size-4" />} onClick={() => input.current?.click()}>{t("Importer", "Upload")}</Button>
-          <input ref={input} type="file" multiple className="hidden" onChange={(e) => (upload(e.target.files), (e.target.value = ""))} />
-        </div>
-        {sel.size > 0 && (
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-ink px-4 py-2 text-sm text-paper">
-            {sel.size} {t("sélectionné(s)", "selected")}
-            <Button size="sm" variant="secondary" icon={<MoveRight className="size-3.5" />} onClick={() => setMoveOpen(true)}>{t("Déplacer", "Move")}</Button>
-            {!trash && <Button size="sm" variant="secondary" icon={<Trash2 className="size-3.5" />} onClick={async () => { const errs: string[] = []; for (const aid of sel) { try { await api(`/api/files/${aid}`, { method: "DELETE" }); } catch (e) { errs.push((e as Error).message); } } if (errs.length) toast("bad", errs[0]); setSel(new Set()); reload(); }}>{t("Corbeille", "Trash")}</Button>}
-            {trash && <Button size="sm" variant="secondary" icon={<ArchiveRestore className="size-3.5" />} onClick={async () => { for (const aid of sel) await api(`/api/files/${aid}`, { method: "PATCH", body: { restore: true } }); setSel(new Set()); reload(); }}>{t("Restaurer", "Restore")}</Button>}
-            <button onClick={() => setSel(new Set())} className="ml-auto text-xs underline">{t("Désélectionner", "Deselect")}</button>
-          </div>
-        )}
-        {drag && <div className="mb-4 rounded-2xl border-2 border-dashed border-signal bg-signal-soft p-8 text-center text-sm text-signal">{t(`Déposez pour importer dans « ${current?.name ?? "Racine"} »`, `Drop to upload to "${current?.name ?? "Root"}"`)}</div>}
-        {!q && !trash && folder !== undefined && children(folder).length > 0 && (
-          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {children(folder).map((f) => <button key={f.id} onClick={() => setFolder(f.id)} className="flex items-center gap-2 rounded-2xl border border-line bg-card px-3 py-3 text-left text-sm hover:border-ink"><Folder className="size-4 shrink-0 text-signal" /><span className="truncate">{f.name}</span><span className="ml-auto text-xs text-muted">{f.total ?? f.count}</span></button>)}
-          </div>
-        )}
-        {(data?.assets ?? []).length === 0 ? (
-          <Empty title={trash ? t("Corbeille vide", "Trash is empty") : t("Aucun fichier ici", "No files here")} icon={<Folder className="size-5" />}>{trash ? t("Les fichiers mis à la corbeille restent restaurables.", "Files moved to the trash can still be restored.") : t("Glissez des fichiers pour les importer, ou laissez le studio ranger ses créations automatiquement.", "Drag files here to upload them, or let the studio file its creations automatically.")}</Empty>
-        ) : layout === "grid" ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-            {data!.assets.map((a) => (
-              <div key={a.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/assets", [...new Set([...sel, a.id])].join(","))} className={cx("group relative overflow-hidden rounded-2xl border bg-card", sel.has(a.id) ? "border-signal ring-2 ring-signal" : "border-line")}>
-                <button onClick={() => setViewer(a)} className="block w-full text-left"><AssetThumb a={a} className="aspect-square w-full" /></button>
-                <input type="checkbox" checked={sel.has(a.id)} onChange={(e) => { const s = new Set(sel); if (e.target.checked) s.add(a.id); else s.delete(a.id); setSel(s); }} className="absolute left-2 top-2 size-4 accent-[var(--signal)] opacity-70 group-hover:opacity-100" aria-label={t(`Sélectionner ${a.name}`, `Select ${a.name}`)} />
-                {a.starred && <Star className="absolute right-2 top-2 size-4 fill-signal text-signal" />}
-                <div className="p-2">
-                  <p className="truncate text-xs font-medium" title={a.name}>{a.name}</p>
-                  <p className="mt-0.5 flex items-center justify-between gap-1 text-[11px] text-muted"><span className="truncate">{ROLE_LABEL[a.role ?? ""] ?? a.kind}</span>{(a.usages?.length ?? 0) > 0 && <span title={t("Utilisations", "Uses")}>↗ {a.usages!.length}</span>}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Card className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead><tr className="border-b border-line text-left text-xs text-muted"><th className="w-10 p-3" /><th className="p-3 font-medium">{t("Nom", "Name")}</th><th className="p-3 font-medium">{t("Type", "Type")}</th><th className="p-3 font-medium">{t("Statut", "Status")}</th><th className="p-3 font-medium">{t("Poids", "Size")}</th><th className="p-3 font-medium">{t("Date", "Date")}</th></tr></thead>
-              <tbody>
-                {data!.assets.map((a) => (
-                  <tr key={a.id} className="border-b border-line last:border-0 hover:bg-paper-2">
-                    <td className="p-3"><input type="checkbox" checked={sel.has(a.id)} onChange={(e) => { const s = new Set(sel); if (e.target.checked) s.add(a.id); else s.delete(a.id); setSel(s); }} className="size-4 accent-[var(--signal)]" aria-label={t(`Sélectionner ${a.name}`, `Select ${a.name}`)} /></td>
-                    <td className="p-3"><button onClick={() => setViewer(a)} className="flex items-center gap-2 text-left"><AssetThumb a={a} className="size-9 rounded-lg" /><span className="truncate">{a.name}</span></button></td>
-                    <td className="p-3 text-muted">{ROLE_LABEL[a.role ?? ""] ?? a.kind}{a.version > 1 && <Badge className="ml-1.5">v{a.version}</Badge>}</td>
-                    <td className="p-3"><StatusBadge status={a.status} /></td>
-                    <td className="p-3 text-muted">{formatBytes(a.size)}</td>
-                    <td className="p-3 text-muted">{formatDate(a.createdAt, { day: "numeric", month: "short" })}</td>
-                  </tr>
+          {active.map((j) => <JobProgress key={j.id} job={j} />)}
+          {envoi && <div role="status" className="grid gap-2 rounded-2xl bg-paper-2 p-4 text-sm" data-envoi><p>{t(`Import en cours : ${Math.min(envoi.fait + 1, envoi.total)} sur ${envoi.total}`, `Uploading: ${Math.min(envoi.fait + 1, envoi.total)} of ${envoi.total}`)}</p><div className="h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-signal transition-[width]" style={{ width: `${(envoi.fait / envoi.total) * 100}%` }} /></div></div>}
+          {rates.length > 0 && <div role="alert" className="flex items-start gap-3 rounded-2xl bg-bad-soft p-4 text-sm text-bad" data-import-rate><div className="min-w-0 flex-1"><p className="font-semibold">{rates.length > 1 ? t(`${rates.length} fichiers n'ont pas été importés`, `${rates.length} files were not uploaded`) : t("Un fichier n'a pas été importé", "One file was not uploaded")}</p><ul className="mt-1 grid gap-0.5">{rates.map((r, i) => <li key={i} className="[overflow-wrap:anywhere]">{r.nom} : {r.raison}</li>)}</ul></div><button type="button" onClick={() => setRates([])} className="grid size-9 shrink-0 place-items-center" aria-label={t("Fermer", "Close")}><X className="size-4" /></button></div>}
+          {drag && <div className="rounded-3xl border-2 border-dashed border-signal bg-signal-soft p-8 text-center text-sm font-medium text-signal">{t(`Lâchez pour importer dans « ${trash || mots ? "Tous mes fichiers" : ici} »`, `Drop to upload to “${trash || mots ? "All my files" : ici}”`)}</div>}
+
+          {sousDossiers.length > 0 && <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @3xl:grid-cols-4" data-dossiers>{sousDossiers.map((f) => <button key={f.id} type="button" onClick={() => aller(f.id)} {...accueille(`c${f.id}`, f.id)} className={cx("flex min-h-14 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm hover:border-ink", survol === `c${f.id}` && "border-signal ring-2 ring-signal")}><Folder className="size-4 shrink-0 text-signal" aria-hidden /><span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{nomDuDossier(f)}</span><span className="text-xs tabular-nums text-muted">{f.total ?? f.count}</span></button>)}</div>}
+
+          {!folder && !trash && !mots && assets.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4"><div><h3 className="font-medium">{t("À ranger", "To sort")}</h3><p className="text-sm text-muted">{t("Classement local et gratuit : les fichiers vont dans leur dossier, noms conservés.", "Free, local sorting: files go to their folder, names kept.")}</p></div><Button size="sm" className="min-h-11" variant="secondary" icon={<Wand2 className="size-4" />} loading={busy === "ranger" || active.some((j) => j.type === "files.classify")} onClick={() => faire("ranger", async () => { await api(`/api/projects/${id}/classify`, { method: "POST" }); })}>{t("Tout ranger", "Sort everything")}</Button></div>}
+
+          {!data || charge ? <div className="grid min-h-48 place-items-center text-muted"><Spinner /></div>
+            : assets.length === 0 ? (
+              mots ? <Empty icon={<Search className="size-5" />} title={t(`Rien ne s'appelle « ${mots} »`, `Nothing is called “${mots}”`)} action={<Button variant="secondary" onClick={() => setQ("")}>{t("Effacer la recherche", "Clear the search")}</Button>}>{t("Essayez un mot plus court.", "Try a shorter word.")}</Empty>
+                : trash ? <Empty icon={<Trash2 className="size-5" />} title={t("La corbeille est vide", "The trash is empty")}>{t("Un fichier supprimé attend ici, et se remet à sa place d'un geste.", "A deleted file waits here, and goes back in one tap.")}</Empty>
+                  : sousDossiers.length === 0 || (!folder && !folders.some((f) => (f.total ?? f.count) > 0)) ? <Empty icon={<Upload className="size-5" />} title={folder ? t("Ce dossier est vide", "This folder is empty") : t("Importez vos premières photos", "Upload your first photos")} action={<Button onClick={() => input.current?.click()}>{t("Choisir des fichiers", "Choose files")}</Button>}>{t("Ou glissez-les ici. Photos, vidéos et documents, jusqu'à 200 Mo chacun.", "Or drag them here. Photos, videos and documents, up to 200 MB each.")}</Empty> : null
+            ) : layout === "grid" ? (
+              <div className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5" data-grille-fichiers>
+                {assets.map((a) => (
+                  <div key={a.id} data-fichier={a.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/assets", [...new Set([...sel, a.id])].join(","))} className={cx("relative min-w-0 overflow-hidden rounded-2xl border bg-card", sel.has(a.id) ? "border-signal ring-2 ring-signal" : "border-line")}>
+                    <button type="button" onClick={() => setViewer(a)} className="block w-full text-left"><AssetThumb a={a} className="aspect-square w-full" />
+                      <span className="block p-2.5"><span className="line-clamp-2 text-sm font-medium leading-snug [overflow-wrap:anywhere]">{a.name}</span><span className="mt-0.5 block text-xs text-muted">{ROLE_LABEL[a.role ?? ""] ?? t(...genreDuFichier(a.kind))}</span></span></button>
+                    <label className="absolute left-0 top-0 grid size-11 cursor-pointer place-items-center"><input type="checkbox" checked={sel.has(a.id)} onChange={(e) => cocher(a, e.target.checked)} className="size-5 accent-[var(--signal)]" aria-label={t(`Choisir ${a.name}`, `Select ${a.name}`)} /></label>
+                    {a.starred && <Star className="absolute right-3 top-3 size-4 fill-signal text-signal" aria-label={t("Préféré", "Favourite")} />}
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </Card>
-        )}
+              </div>
+            ) : (
+              <Card className="divide-y divide-line overflow-hidden" data-liste-fichiers>
+                {assets.map((a) => <div key={a.id} data-fichier={a.id} className="flex min-w-0 items-center"><label className="grid size-12 shrink-0 cursor-pointer place-items-center"><input type="checkbox" checked={sel.has(a.id)} onChange={(e) => cocher(a, e.target.checked)} className="size-5 accent-[var(--signal)]" aria-label={t(`Choisir ${a.name}`, `Select ${a.name}`)} /></label><button type="button" onClick={() => setViewer(a)} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-4 text-left"><AssetThumb a={a} className="size-12 shrink-0 rounded-xl" /><span className="grid min-w-0 flex-1 gap-0.5"><span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{a.name}</span><span className="text-xs text-muted">{ROLE_LABEL[a.role ?? ""] ?? t(...genreDuFichier(a.kind))}, {formatBytes(a.size)}, {formatDate(a.createdAt, { day: "numeric", month: "short" })}</span></span></button></div>)}
+              </Card>
+            )}
+          {assets.length >= 400 && <p className="text-center text-sm text-muted">{t("Les 400 plus récents. Cherchez un nom pour retrouver un fichier plus ancien.", "The 400 most recent. Search a name to find an older file.")}</p>}
+          <button type="button" onClick={() => (aller(null), setTrash(!trash))} className="flex min-h-11 items-center gap-2 justify-self-start text-sm text-muted underline-offset-4 hover:underline @4xl:hidden" data-corbeille><Trash2 className="size-4" aria-hidden />{trash ? t("Revenir à mes fichiers", "Back to my files") : t("Voir la corbeille", "See the trash")}</button>
+
+          {sel.size > 0 && <div className="sticky bottom-20 z-30 flex flex-wrap items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft lg:bottom-4" data-choisis>
+            <span className="mr-auto">{t(`${sel.size} choisi${sel.size > 1 ? "s" : ""}`, `${sel.size} selected`)}</span>
+            {!trash && <Button size="sm" className="min-h-11" variant="secondary" icon={<MoveRight className="size-4" />} onClick={() => setMoveOpen(true)}>{t("Ranger", "Move")}</Button>}
+            {trash ? <Button size="sm" className="min-h-11" variant="secondary" loading={busy === "remettre"} icon={<ArchiveRestore className="size-4" />} onClick={() => remettre([...sel])}>{t("Remettre", "Put back")}</Button> : <Button size="sm" className="min-h-11" variant="secondary" loading={busy === "supprimer"} icon={<Trash2 className="size-4" />} onClick={() => supprimer([...sel])} data-supprimer-choisis>{t("Supprimer", "Delete")}</Button>}
+            <button type="button" onClick={() => setSel(new Set())} className="grid size-11 place-items-center" aria-label={t("Ne plus rien choisir", "Clear selection")}><X className="size-4" /></button>
+          </div>}
+        </div>
       </div>
-      <AssetViewer asset={viewer} onClose={() => setViewer(null)} onChanged={reload} />
-      <Modal open={moveOpen} onClose={() => setMoveOpen(false)} title={t(`Déplacer ${sel.size} fichier(s)`, `Move ${sel.size} file(s)`)}>
-        <Select
-          defaultValue=""
-          onChange={async (e) => {
-            const target = e.target.value === "root" ? null : e.target.value;
-            for (const aid of sel) await api(`/api/files/${aid}`, { method: "PATCH", body: { folderId: target, ...(trash ? { restore: true } : {}) } });
-            toast("ok", t("Fichiers déplacés.", "Files moved."));
-            setSel(new Set());
-            setMoveOpen(false);
-            reload();
-          }}
-          aria-label={t("Dossier de destination", "Destination folder")}
-        >
-          <option value="" disabled>{t("Choisir un dossier…", "Choose a folder…")}</option>
-          <option value="root">{t("Racine", "Root")}</option>
-          {folders.map((f) => {
-            let depth = 0;
-            let p = f.parentId;
-            while (p) { depth++; p = folders.find((x) => x.id === p)?.parentId ?? null; }
-            return <option key={f.id} value={f.id}>{"\u00a0\u00a0".repeat(depth)}{f.name}</option>;
-          })}
-        </Select>
+
+      {retour && <div role="status" className="fixed inset-x-4 bottom-24 z-[85] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft lg:bottom-8" data-retour><span className="flex-1">{retour.ids.length > 1 ? t(`${retour.ids.length} fichiers à la corbeille.`, `${retour.ids.length} files in the trash.`) : t("Fichier à la corbeille.", "File in the trash.")}</span><button type="button" className="min-h-11 rounded-xl px-3 font-semibold underline underline-offset-4" onClick={() => remettre(retour.ids)}>{t("Annuler", "Undo")}</button></div>}
+      <AssetViewer asset={viewer} onClose={() => setViewer(null)} onChanged={() => void reload()} onRetire={(x) => { setViewer(null); setRetour({ ids: [x] }); void reload(); }} dossiers={folders} />
+      {prevenir && <FichierUtilise sert={prevenir.sert} nombre={prevenir.ids.length} busy={busy === "supprimer"} onClose={() => setPrevenir(null)} onConfirme={() => supprimer(prevenir.ids, true)} />}
+      <Modal open={!!nommer} onClose={() => setNommer(null)} title={nommer?.dossier ? t("Renommer le dossier", "Rename the folder") : t("Nouveau dossier", "New folder")}>
+        {nommer && <form onSubmit={enregistrerNom} className="grid gap-5"><Field label={t("Nom du dossier", "Folder name")} htmlFor="nom-dossier" error={faute}><Input id="nom-dossier" value={nommer.nom} maxLength={120} onChange={(e) => setNommer({ ...nommer, nom: e.target.value })} autoFocus /></Field><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setNommer(null)}>{t("Annuler", "Cancel")}</Button><Button type="submit" disabled={!nommer.nom.trim()} loading={busy === "nommer"}>{nommer.dossier ? t("Renommer", "Rename") : t("Créer", "Create")}</Button></div></form>}
+      </Modal>
+      <Modal open={moveOpen} onClose={() => setMoveOpen(false)} title={t("Ranger dans quel dossier ?", "Move to which folder?")}>
+        <ChoixDossier folders={folders} actuel={folder} busy={!!busy} onChoix={(vers) => deplacer([...sel], vers)} />
       </Modal>
     </div>
   );
+}
+
+/** Les dossiers, à toucher : le même choix pour un fichier ou pour plusieurs. */
+export function ChoixDossier({ folders, actuel, busy, onChoix }: { folders: FolderView[]; actuel: string | null; busy?: boolean; onChoix: (id: string | null) => void }) {
+  const t = useT();
+  const lignes: { f: FolderView; niveau: number }[] = [];
+  const suivre = (pid: string | null, niveau: number) => { for (const f of folders.filter((x) => x.parentId === pid)) { lignes.push({ f, niveau }); if (niveau < 8) suivre(f.id, niveau + 1); } };
+  suivre(null, 0);
+  return <div className="grid gap-1" data-choix-dossier>{lignes.map(({ f, niveau }) => <button key={f.id} type="button" disabled={busy || f.id === actuel} onClick={() => onChoix(f.id)} style={{ paddingLeft: `${0.75 + niveau * 1.25}rem` }} className="flex min-h-11 items-center gap-2.5 rounded-xl py-2 pr-3 text-left text-sm hover:bg-paper-2 disabled:opacity-50"><Folder className="size-4 shrink-0 text-signal" aria-hidden /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{nomDuDossier(f)}</span>{f.id === actuel && <Check className="size-4" aria-label={t("Il y est déjà", "Already here")} />}</button>)}</div>;
 }

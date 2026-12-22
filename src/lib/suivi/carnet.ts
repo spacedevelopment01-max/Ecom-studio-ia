@@ -10,7 +10,7 @@
  * Ce que la CNIL range à part de la prospection (enquêtes de satisfaction, gestion des avis) est notre lecture de son
  * référentiel, pas une position écrite d'elle : à confirmer par le propriétaire.
  * Le carnet se corrige et s'efface à la demande ; il s'efface seul trois ans après le dernier contact.
- * ÉTEINT tant que le propriétaire n'a pas dit oui (réglage `suivi.carnet`).
+ * Toujours là dans Gestion (le réglage `suivi.carnet` n'est lu nulle part).
  */
 import { all, id, now, one, run } from "../db";
 import { L } from "../i18n-server";
@@ -24,12 +24,18 @@ export type FicheCarnet = {
   id: string; project_id: string; nom: string; email: string | null; telephone: string | null; origine: Origine;
   accord_offre_at: number | null; accord_source: string | null; refus_at: number | null; dernier_contact_at: number;
   avis_demande_at: number | null; note: string | null; created_at: number;
+  /** Les moyens acceptés pour des offres, séparés par des virgules ; vide : un accord d'avant, pour l'écrit seulement. */
+  accord_moyens?: string | null;
 };
+export type Moyen = "courriel" | "sms" | "telephone";
+/** Un accord pour être démarché par téléphone vaut un an au plus. */
+export const UN_AN = 365 * 86_400_000;
 
 function ensure() {
   run(`CREATE TABLE IF NOT EXISTS carnet_clients (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, nom TEXT NOT NULL, email TEXT, telephone TEXT,
     origine TEXT NOT NULL, accord_offre_at INTEGER, accord_source TEXT, refus_at INTEGER, dernier_contact_at INTEGER NOT NULL,
     avis_demande_at INTEGER, note TEXT, created_at INTEGER NOT NULL)`);
+  if (!all<{ name: string }>("PRAGMA table_info(carnet_clients)").some((c) => c.name === "accord_moyens")) run("ALTER TABLE carnet_clients ADD COLUMN accord_moyens TEXT");
   run("CREATE INDEX IF NOT EXISTS carnet_clients_projet ON carnet_clients(project_id)");
 }
 const rang = (o: Origine) => (VRAIS_CLIENTS.includes(o) ? 1 : 0);
@@ -71,11 +77,16 @@ export function rangerLesDemandes(projectId: string): number {
 
 export type Sorte = "relation" | "offre";
 /** Peut-on lui écrire ? Avec la raison, dite en clair au client. */
-export function peutRecevoir(f: FicheCarnet, sorte: Sorte, o: { semblable?: boolean; at?: number } = {}): { oui: boolean; raison: string } {
+export function peutRecevoir(f: FicheCarnet, sorte: Sorte, o: { semblable?: boolean; at?: number; moyen?: Moyen } = {}): { oui: boolean; raison: string } {
   const at = o.at ?? now();
   if (f.refus_at) return { oui: false, raison: L("cette personne a demandé à ne plus être contactée", "this person asked not to be contacted") };
   if (at - f.dernier_contact_at > TROIS_ANS) return { oui: false, raison: L("dernier contact il y a plus de trois ans", "last contact over three years ago") };
   if (sorte === "relation") return { oui: true, raison: L("message de suivi, sans offre", "follow-up message, no offer") };
+  if (o.moyen === "telephone") {
+    // Appeler pour vendre demande un accord écrit qui nomme le téléphone, de moins d'un an.
+    if (!f.accord_offre_at || !(f.accord_moyens ?? "").split(",").includes("telephone")) return { oui: false, raison: L("pas d'accord écrit pour être appelé", "no written consent for calls") };
+    if (at - f.accord_offre_at > UN_AN) return { oui: false, raison: L("l'accord pour l'appeler a plus d'un an", "consent for calls is over a year old") };
+  } else if (o.moyen && f.accord_offre_at && f.accord_moyens && !f.accord_moyens.split(",").includes(o.moyen)) return { oui: false, raison: L("l'accord ne porte pas sur ce moyen de contact", "consent does not cover this channel") };
   if (f.accord_offre_at) return { oui: true, raison: L(`accord donné le ${new Date(f.accord_offre_at).toISOString().slice(0, 10)} (${f.accord_source ?? "écrit"})`, `consent given on ${new Date(f.accord_offre_at).toISOString().slice(0, 10)}`) };
   if (VRAIS_CLIENTS.includes(f.origine) && o.semblable) return { oui: true, raison: L("vrai client, pour des produits semblables à ceux qu'il a déjà pris", "real customer, for similar products") };
   return { oui: false, raison: L("pas d'accord écrit pour recevoir des offres", "no written consent for offers") };
@@ -102,6 +113,11 @@ export function corriger(projectId: string, ficheId: string, c: { nom?: string; 
   run("UPDATE carnet_clients SET nom=COALESCE(?,nom), email=?, telephone=? WHERE id=? AND project_id=?", c.nom?.trim() || null, c.email === undefined ? one<{ email: string | null }>("SELECT email FROM carnet_clients WHERE id=?", ficheId)?.email ?? null : c.email?.trim().toLowerCase() || null, c.telephone === undefined ? one<{ telephone: string | null }>("SELECT telephone FROM carnet_clients WHERE id=?", ficheId)?.telephone ?? null : tel(c.telephone), ficheId, projectId);
 }
 export function refuse(projectId: string, ficheId: string, at = now()) { ensure(); run("UPDATE carnet_clients SET refus_at=?, accord_offre_at=NULL WHERE id=? AND project_id=?", at, ficheId, projectId); }
+/** L'accord écrit pour des offres, moyen par moyen, ou son retrait. */
+export function noterAccord(projectId: string, ficheId: string, a: { le: number; source: string; moyens: Moyen[] } | null) {
+  ensure();
+  run("UPDATE carnet_clients SET accord_offre_at=?, accord_source=?, accord_moyens=? WHERE id=? AND project_id=? AND (refus_at IS NULL OR ? IS NULL)", a?.le ?? null, a?.source ?? null, a?.moyens.join(",") ?? null, ficheId, projectId, a?.le ?? null);
+}
 export function effacer(projectId: string, ficheId: string) { ensure(); run("DELETE FROM carnet_clients WHERE id=? AND project_id=?", ficheId, projectId); }
 export function purgerCarnet(at = now()) { ensure(); run("DELETE FROM carnet_clients WHERE dernier_contact_at < ?", at - TROIS_ANS); }
 export const carnet = (projectId: string) => (ensure(), all<FicheCarnet>("SELECT * FROM carnet_clients WHERE project_id=? ORDER BY dernier_contact_at DESC", projectId));

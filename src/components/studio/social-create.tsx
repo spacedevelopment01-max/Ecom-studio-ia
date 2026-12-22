@@ -1,5 +1,5 @@
 "use client";
-import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-angle";
+import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from "./communication-angle";
 /**
  * Publications › Créer : une publication IMAGE ou une publication VIDÉO, avec ou sans IA, et les visuels des
  * publications déjà planifiées. Le prix s'affiche avant tout lancement payant ; rien ne part sans validation.
@@ -67,7 +67,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
-  const [angleId,setAngleId]=useCommunicationAngle();
+  const [angleId,setAngleId]=useCommunicationAngle(), sansAngle = useAngleAbsent();
   const [imageMode, setImageMode] = useState<VisualMode>("free");
   const [videoMode, setVideoMode] = useState<VideoMode>("free");
   const mode = kind === "image" ? imageMode : videoMode;
@@ -199,7 +199,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
         <p className="text-sm">
           {!paid ? <span className="font-medium text-ok">{t("Gratuit : aucun budget IA utilisé.", "Free: no AI budget used.")}</span> : quote == null ? t("Calcul du prix…", "Calculating the price…") : t(<>Coût probable : <strong>{budget.label(quote)}</strong> pour {nets.length} réseau{nets.length > 1 ? "x" : ""}. Si le contrôle demande une 2e image, elle est décomptée et tu es prévenu. Rien n'est lancé sans ton clic.</>, <>Likely cost: <strong>{budget.label(quote)}</strong> for {nets.length} network{nets.length > 1 ? "s" : ""}. If the check needs a 2nd image, it is counted and you are told. Nothing starts without your click.</>)}
         </p>
-        <Button className="h-auto min-h-11 w-full py-3 sm:w-auto" onClick={create} loading={busy} disabled={busy || !nets.length || (paid && quote == null)} icon={<Wand2 className="size-4" />} data-create-one-submit>
+        <Button className="h-auto min-h-11 w-full py-3 sm:w-auto" onClick={create} loading={busy} disabled={busy || sansAngle || !nets.length || (paid && quote == null)} icon={<Wand2 className="size-4" />} data-create-one-submit>
           <span className="min-w-0 whitespace-normal text-center">{kind === "image" ? t("Créer la publication", "Create the post") : t("Créer la vidéo", "Create the video")}
           {paid && quote != null ? ` · ${budget.label(quote)}` : ""}</span>
         </Button>

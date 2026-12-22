@@ -12,6 +12,8 @@ import { approve, deletePostV2, duplicatePostV2, editPostV2 } from "@/lib/social
 import { PLATFORMS, platformSpec } from "@/lib/social-v2/platforms";
 import { attemptsOf, confirmUncertain, schedulePosts, unschedule } from "@/lib/social-v2/scheduler";
 import { checkPost } from "@/lib/social-v2/quality";
+import { annulerPubliee, copierPourReseau, marquerPubliee, poserLaMention, prixRelu, remettrePublication, remplacerProduit, retirerPublication } from "@/lib/social-v2/soi-meme";
+import { publicationsHorsAngle } from "@/lib/marketing-strategy";
 import { postViewV2 } from "@/lib/social-v2/view";
 
 export const runtime = "nodejs";
@@ -24,7 +26,7 @@ function view(p: Project, postId: string) {
   const variants = r.group_id
     ? all<any>("SELECT id, network, format, status FROM posts WHERE project_id = ? AND group_id = ? AND id != ? ORDER BY network", p.id, r.group_id, postId).map((x) => ({ id: x.id, network: x.network, label: platformSpec(x.network).label, format: x.format, status: x.status, blocking: checkPost(p, x.id).blocking }))
     : [];
-  return { post: postViewV2(p, r, { gate: true }), attempts: attemptsOf(postId), platform: platformSpec(r.network), variants };
+  return { post: postViewV2(p, r, { gate: true, horsAngle: publicationsHorsAngle(p.id, postId) }), attempts: attemptsOf(postId), platform: platformSpec(r.network), variants };
 }
 
 export const GET = handle(async (_req: Request, ctx: PostCtx) => {
@@ -48,7 +50,7 @@ export const PATCH = handle(async (req: Request, ctx: PostCtx) => {
 export const POST = handle(async (req: Request, ctx: PostCtx) => {
   const { user, project: p } = await projectFromCtx(ctx as Ctx);
   const { postId } = await ctx.params;
-  const b = await body(req, z.object({ action: z.enum(["approve", "schedule", "unschedule", "duplicate", "duplicate_format", "delete", "publish_now", "confirm_uncertain"]), aspect: z.enum(["1:1", "4:5", "9:16", "16:9"]).optional(), published: z.boolean().optional(), url: z.string().url().max(500).optional() }));
+  const b = await body(req, z.object({ action: z.enum(["approve", "schedule", "unschedule", "duplicate", "duplicate_format", "delete", "publish_now", "confirm_uncertain", "publiee", "annuler_publiee", "copier_reseau", "prix_relu", "remplacer_produit", "mention", "retirer", "remettre"]), network: z.enum(PLATFORMS).optional(), lien: z.string().trim().max(500).optional(), ancien: z.string().max(160).optional(), par: z.string().max(160).nullable().optional(), aspect: z.enum(["1:1", "4:5", "9:16", "16:9"]).optional(), published: z.boolean().optional(), url: z.string().url().max(500).optional() }));
   if (!one("SELECT 1 FROM posts WHERE id = ? AND project_id = ?", postId, p.id)) throw new HttpError(404, L("Publication introuvable.", "Post not found."));
   try {
     switch (b.action) {
@@ -74,6 +76,34 @@ export const POST = handle(async (req: Request, ctx: PostCtx) => {
         const { duplicatePostInFormat } = await import("@/lib/social-v2/post-format");
         return ok(await duplicatePostInFormat(p, postId, b.aspect));
       }
+      // Le client publie lui-même : il le dit, il peut revenir dessus (soi-meme.ts).
+      case "publiee": {
+        if (b.lien && !/^https?:\/\/\S+\.\S+$/i.test(b.lien)) throw new HttpError(400, L("Ce lien ne semble pas complet : il commence par https://.", "This link looks incomplete: it starts with https://."));
+        marquerPubliee(p, postId, b.lien);
+        break;
+      }
+      case "annuler_publiee":
+        annulerPubliee(p, postId);
+        break;
+      case "copier_reseau":
+        if (!b.network) throw new HttpError(400, L("Choisissez le réseau.", "Choose the network."));
+        return ok(copierPourReseau(p, postId, b.network));
+      case "prix_relu":
+        prixRelu(p, postId);
+        break;
+      case "remplacer_produit":
+        if (!b.ancien) throw new HttpError(400, L("Choisissez le produit à remplacer.", "Choose the product to replace."));
+        remplacerProduit(p, postId, b.ancien, b.par ?? null);
+        break;
+      case "mention":
+        poserLaMention(p, postId);
+        break;
+      case "retirer":
+        retirerPublication(p, postId);
+        return ok({ deleted: true });
+      case "remettre":
+        remettrePublication(p, postId);
+        break;
       case "delete":
         deletePostV2(p, postId);
         return ok({ deleted: true });

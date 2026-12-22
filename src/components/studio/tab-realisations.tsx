@@ -6,11 +6,12 @@
  * affichent toutes seules, sans toucher au thème.
  */
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Eye, Plus, Save, Send, X } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { useT } from "../i18n";
 import { MediaPicker } from "./common";
+import { LigneContenu, nb, OuCaParait, Rate, Vignette } from "./contenus-commun";
 
 type Status = "draft" | "published" | "withdrawn" | "archived";
 type Photo = { assetId: string; alt: string };
@@ -25,70 +26,95 @@ export default function TabRealisations() {
   const t = useT();
   const toast = useToast();
   const { id, data: project } = useProject();
-  const { data, reload } = useApi<{ realisations: Real[] }>(`/api/projects/${id}/realisations`);
+  const [archives, setArchives] = useState(false);
+  const { data, reload, error } = useApi<{ realisations: Real[] }>(`/api/projects/${id}/realisations${archives ? "?archives=1" : ""}`);
   const [editing, setEditing] = useState<Partial<Real> | null>(null);
-  const versionId = project?.theme?.versionId ?? null;
+  const [busy, setBusy] = useState<string | null>(null);
+  const versionId = project?.theme?.versionId ?? null, direction = project?.theme?.direction ?? "";
   const post = async (payload: Record<string, unknown>, done?: string) => {
+    if (busy) return false;
+    setBusy(String(payload.id ?? payload.action));
     try { await api(`/api/projects/${id}/realisations`, { body: payload }); if (done) toast("ok", done); await reload(); return true; }
     catch (e) { toast("bad", (e as Error).message); return false; }
+    finally { setBusy(null); }
   };
-  if (!data) return <Spinner />;
-  const list = data.realisations;
+  if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
+  const list = data.realisations.filter((r) => r.status !== "archived"), archived = data.realisations.filter((r) => r.status === "archived");
   const move = (i: number, dir: -1 | 1) => { const j = i + dir; if (j < 0 || j >= list.length) return; const n = list.map((x) => x.id); [n[i], n[j]] = [n[j], n[i]]; post({ action: "order", ids: n }); };
-  const preview = (r?: Real) => versionId ? `/preview/${id}/v/${versionId}/pages/${r && r.status === "published" ? r.handle : "realisations"}${r && r.status !== "published" ? `?es_realisation=${r.id}` : ""}` : null;
+  // L'aperçu par fiche n'existe que dans les présentations du Studio qui ont une page « Réalisations ».
+  const montre = !!versionId && ["rive", "aplat", "phase"].includes(direction);
+  const preview = (r?: Real) => montre ? `/preview/${id}/v/${versionId}/pages/${r && r.status === "published" ? r.handle : "realisations"}${r && r.status !== "published" ? `?es_realisation=${r.id}` : ""}` : null;
 
   return (
     <div className="mx-auto max-w-5xl" data-tab-realisations>
-      <Card className="mb-6 p-5">
-        <p className="font-semibold">{t("Vos réalisations", "Your projects")}</p>
-        <p className="mt-1 text-sm text-muted">{t("Une fiche par chantier : photos, ce qui a été demandé, ce qui a été fait. Publiez-la : l'accueil, la page « Réalisations » (filtrable par catégorie) et la fiche du projet l'affichent toutes seules. Le site hébergé se met à jour à la prochaine publication (onglet Site).", "One entry per job: photos, what was asked, what was done. Publish it: the home page, the Projects page (filterable by category) and the project page show it by themselves. The hosted site updates on its next publication (Website tab).")}</p>
-        <p className="mt-2 text-xs text-muted">{t("Uniquement vos propres photos de chantier, avec l'accord de vos clients. Le lieu et la date ne s'affichent que si vous les indiquez.", "Only your own photos of the work, with your clients' consent. Location and date are only shown if you enter them.")}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button icon={<Plus className="size-4" />} onClick={() => setEditing({ ...EMPTY })}>{t("Ajouter une réalisation", "Add a project")}</Button>
-          {preview() && list.some((r) => r.status === "published") && <a className="inline-flex items-center gap-1 text-sm underline" href={preview()!} target="_blank" rel="noreferrer"><Eye className="size-4" /> {t("Voir la page dans l'aperçu", "See the page in the preview")}</a>}
+      <Card className="mb-5 grid gap-3 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 max-w-xl flex-1 basis-64">
+            <p className="font-semibold">{t("Ce que vous avez déjà réalisé", "What you have already done")}</p>
+            <p className="mt-1 text-sm text-muted">{t("Une fiche par chantier : quelques photos, ce qu'on vous a demandé, ce que vous avez fait. C'est ce qu'un futur client regarde en premier.", "One entry per job: a few photos, what was asked, what you did. It's the first thing a future client looks at.")}</p>
+          </div>
+          {!!list.length && <Button icon={<Plus className="size-4" />} onClick={() => setEditing({ ...EMPTY })}>{t("Ajouter une réalisation", "Add a project")}</Button>}
         </div>
+        <OuCaParait genre="realisations" theme={montre} apercu={preview()} demande={t("Ajoute une partie avec mes réalisations sur mon site.", "Add a section with my projects to my site.")} />
       </Card>
 
-      {!list.length ? <Empty title={t("Aucune réalisation", "No project yet")}>{t("Ajoutez votre premier chantier : deux ou trois photos et une phrase suffisent.", "Add your first job: two or three photos and one sentence are enough.")}</Empty> : (
-        <ul className="grid gap-3">
+      {!list.length ? <Empty title={t("Montrez votre premier chantier", "Show your first job")} action={<Button icon={<Plus className="size-4" />} onClick={() => setEditing({ ...EMPTY })}>{t("Ajouter une réalisation", "Add a project")}</Button>}>{t("Deux ou trois photos et une phrase suffisent. Si vous avez une photo d'avant, le site montre l'avant et l'après.", "Two or three photos and one sentence are enough. With a “before” photo, the site shows before and after.")}</Empty> : (
+        <ul className="grid gap-2">
           {list.map((r, i) => (
-            <li key={r.id} data-realisation={r.title}>
-              <Card className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                {r.photos[0] ? <img src={`/api/files/${r.photos[0].assetId}?thumb=1`} alt="" className="size-16 shrink-0 rounded-lg object-cover" /> : <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-surface-2 text-xs text-muted">{t("Photo ?", "Photo?")}</span>}
-                <span className="min-w-0 flex-1">
-                  <span className="font-medium">{r.title}</span>{" "}<Badge tone={STATUS[r.status].tone} dot>{t(STATUS[r.status].fr, STATUS[r.status].en)}</Badge>
-                  {r.category && <Badge className="ml-1">{r.category}</Badge>}
-                  {r.before && <Badge tone="signal" className="ml-1">{t("Avant / après", "Before / after")}</Badge>}
-                  <span className="block text-xs text-muted">{[r.summary, r.location, r.period, t(`${r.photos.length} photo(s)`, `${r.photos.length} photo(s)`)].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className="flex flex-wrap gap-1">
-                  <Button size="sm" variant="ghost" aria-label={t("Monter", "Up")} icon={<ArrowUp className="size-4" />} onClick={() => move(i, -1)}>{""}</Button>
-                  <Button size="sm" variant="ghost" aria-label={t("Descendre", "Down")} icon={<ArrowDown className="size-4" />} onClick={() => move(i, 1)}>{""}</Button>
-                  {preview(r) && r.status !== "archived" && <a className="inline-flex items-center gap-1 px-2 text-xs underline" href={preview(r)!} target="_blank" rel="noreferrer">{t("Aperçu", "Preview")}</a>}
-                  <Button size="sm" variant="secondary" onClick={() => setEditing(r)}>{t("Modifier", "Edit")}</Button>
-                  {r.status !== "published" && r.status !== "archived" && <Button size="sm" onClick={() => post({ action: "status", id: r.id, status: "published" }, t(`« ${r.title} » publiée.`, `“${r.title}” published.`))}>{t("Publier", "Publish")}</Button>}
-                  {r.status === "published" && <Button size="sm" variant="ghost" onClick={() => post({ action: "status", id: r.id, status: "withdrawn" }, t("Réalisation retirée du site.", "Project withdrawn from the site."))}>{t("Retirer", "Withdraw")}</Button>}
-                  {r.status !== "archived" && r.status !== "published" && <Button size="sm" variant="ghost" onClick={() => post({ action: "status", id: r.id, status: "archived" })}>{t("Archiver", "Archive")}</Button>}
-                </span>
-              </Card>
+            <li key={r.id}>
+              <LigneContenu data-realisation={r.title} image={<Vignette id={r.photos[0]?.assetId} vide={t("Sans photo", "No photo")} />} gestes={<>
+                <Button size="sm" variant="ghost" aria-label={t(`Monter ${r.title}`, `Move ${r.title} up`)} disabled={i === 0} icon={<ArrowUp className="size-4" />} onClick={() => move(i, -1)} />
+                <Button size="sm" variant="ghost" aria-label={t(`Descendre ${r.title}`, `Move ${r.title} down`)} disabled={i === list.length - 1} icon={<ArrowDown className="size-4" />} onClick={() => move(i, 1)} />
+                {preview(r) && <a className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={preview(r)!} target="_blank" rel="noreferrer">{t("Aperçu", "Preview")}</a>}
+                <Button size="sm" variant="secondary" onClick={() => setEditing(r)}>{t("Modifier", "Edit")}</Button>
+                {r.status !== "published" && <Button size="sm" loading={busy === r.id} onClick={() => (r.photos.length ? void post({ action: "status", id: r.id, status: "published" }, t(`« ${r.title} » est en ligne.`, `“${r.title}” is live.`)) : setEditing(r))}>{t("Publier", "Publish")}</Button>}
+                {r.status === "published" && <Button size="sm" variant="ghost" loading={busy === r.id} onClick={() => post({ action: "status", id: r.id, status: "withdrawn" }, t("Retirée du site. Elle reste ici.", "Withdrawn from the site. It stays here."))}>{t("Retirer", "Withdraw")}</Button>}
+                {r.status !== "published" && <Button size="sm" variant="ghost" aria-label={t(`Archiver ${r.title}`, `Archive ${r.title}`)} icon={<Archive className="size-4" />} onClick={() => post({ action: "status", id: r.id, status: "archived" }, t("Archivée. Vous la retrouvez dans les archives.", "Archived. You'll find it in the archives."))} />}
+              </>}>
+                <p className="font-medium">{r.title}</p>
+                <p className="mt-1 flex flex-wrap gap-1"><Badge tone={STATUS[r.status].tone} dot>{t(STATUS[r.status].fr, STATUS[r.status].en)}</Badge>{r.category && <Badge>{r.category}</Badge>}{r.before && <Badge tone="signal">{t("Avant et après", "Before and after")}</Badge>}{!r.photos.length && <Badge tone="warn">{t("Photo à ajouter", "Photo to add")}</Badge>}</p>
+                <p className="mt-1 text-xs text-muted">{[r.summary, r.location, r.period, r.photos.length ? t(nb(r.photos.length, "photo"), nb(r.photos.length, "photo")) : ""].filter(Boolean).join(" · ")}</p>
+              </LigneContenu>
             </li>
           ))}
         </ul>
       )}
-      {editing && <RealModal real={editing} onClose={() => setEditing(null)} onSave={async (realisation, publish) => {
-        const ok = editing.id
-          ? await post({ action: "update", id: editing.id, realisation }, t("Réalisation enregistrée.", "Project saved."))
-          : await (async () => { try { const r = await api<{ realisation: Real }>(`/api/projects/${id}/realisations`, { body: { action: "create", realisation } }); if (publish) await api(`/api/projects/${id}/realisations`, { body: { action: "status", id: r.realisation.id, status: "published" } }); toast("ok", publish ? t("Réalisation publiée.", "Project published.") : t("Réalisation enregistrée en brouillon.", "Project saved as draft.")); await reload(); return true; } catch (e) { toast("bad", (e as Error).message); await reload(); return false; } })();
-        if (ok) setEditing(null);
+      <Button className="mt-4" size="sm" variant="ghost" icon={<Archive className="size-4" />} aria-pressed={archives} onClick={() => setArchives((v) => !v)}>{archives ? t("Fermer les archives", "Close archives") : t("Voir les archives", "See archives")}</Button>
+      {archives && <ul className="mt-2 grid gap-2" data-realisations-archives>
+        {archived.map((r) => <li key={r.id}><LigneContenu image={<Vignette id={r.photos[0]?.assetId} vide={t("Sans photo", "No photo")} />} gestes={<Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => post({ action: "status", id: r.id, status: "draft" }, t(`« ${r.title} » est revenue, en brouillon.`, `“${r.title}” is back as a draft.`))}>{t("Sortir des archives", "Unarchive")}</Button>}><p className="font-medium">{r.title}</p></LigneContenu></li>)}
+        {!archived.length && <li className="text-sm text-muted">{t("Rien dans les archives.", "Nothing in the archives.")}</li>}
+      </ul>}
+      {editing && <RealModal key={editing.id ?? "nouvelle"} real={editing} onClose={() => setEditing(null)} onSave={async (realisation, publish) => {
+        let rid = editing.id;
+        try {
+          if (rid) await api(`/api/projects/${id}/realisations`, { body: { action: "update", id: rid, realisation } });
+          else rid = (await api<{ realisation: Real }>(`/api/projects/${id}/realisations`, { body: { action: "create", realisation } })).realisation.id;
+          if (publish) await api(`/api/projects/${id}/realisations`, { body: { action: "status", id: rid, status: "published" } });
+          toast("ok", publish ? t("La réalisation est en ligne.", "The project is live.") : t("Réalisation enregistrée.", "Project saved."));
+          setEditing(null); await reload(); return null;
+        } catch (e) {
+          // La fiche déjà créée n'est jamais créée deux fois : la suite la modifie.
+          if (!editing.id && rid) setEditing({ ...(realisation as Partial<Real>), id: rid, status: "draft" });
+          await reload(); return (e as Error).message;
+        }
       }} />}
     </div>
   );
 }
 
-function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: () => void; onSave: (r: Record<string, unknown>, publish: boolean) => void }) {
+function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: () => void; onSave: (r: Record<string, unknown>, publish: boolean) => Promise<string | null> }) {
   const t = useT();
   const [f, setF] = useState<Omit<Real, "id" | "handle" | "status">>({ ...EMPTY, ...real });
   const [picker, setPicker] = useState<"photos" | "before" | null>(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const live = real.status === "published";
+  const save = async (publish: boolean) => {
+    if (!f.title.trim()) return setError(t("Donnez un titre à cette réalisation.", "Give this project a title."));
+    if (publish && !f.photos.length) return setError(t("Pour la publier, ajoutez au moins une photo.", "To publish it, add at least one photo."));
+    setBusy(true); setError(null);
+    const echec = await onSave(f, publish);
+    if (echec) { setError(echec); setBusy(false); }
+  };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const thumb = (p: Photo, onRemove: () => void, onAlt: (alt: string) => void, label: string) => (
     <li key={p.assetId} className="grid w-28 gap-1 text-xs">
@@ -100,30 +126,32 @@ function RealModal({ real, onClose, onSave }: { real: Partial<Real>; onClose: ()
   return (
     <Modal open onClose={onClose} title={real.id ? t("Modifier la réalisation", "Edit project") : t("Nouvelle réalisation", "New project")}>
       <div className="grid gap-3" data-realisation-form>
-        <label className="grid gap-1 text-sm">{t("Titre du projet *", "Project title *")}<Input placeholder={t("ex. Séjour repeint en vert sauge", "e.g. Living room painted sage green")} value={f.title} onChange={set("title")} /></label>
-        <label className="grid gap-1 text-sm">{t("Résumé (une phrase, affichée sur les vignettes)", "Summary (one sentence, shown on cards)")}<Input value={f.summary} onChange={set("summary")} maxLength={160} /></label>
-        <label className="grid gap-1 text-sm">{t("La demande du client (facultatif)", "The client's request (optional)")}<Textarea rows={2} value={f.need} onChange={set("need")} /></label>
-        <label className="grid gap-1 text-sm">{t("Le travail réalisé", "The work done")}<Textarea rows={3} value={f.work} onChange={set("work")} /></label>
+        <label className="grid gap-1 text-sm">{t("Titre", "Title")}<Input placeholder={t("ex. Séjour repeint en vert sauge", "e.g. Living room painted sage green")} value={f.title} onChange={set("title")} /></label>
+        <label className="grid gap-1 text-sm">{t("En une phrase", "In one sentence")}<Input value={f.summary} onChange={set("summary")} maxLength={160} /></label>
+        <label className="grid gap-1 text-sm">{t("Ce qu'on vous a demandé (si vous voulez)", "The client's request (optional)")}<Textarea rows={2} value={f.need} onChange={set("need")} /></label>
+        <label className="grid gap-1 text-sm">{t("Ce que vous avez fait", "The work done")}<Textarea rows={3} value={f.work} onChange={set("work")} /></label>
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="grid gap-1 text-sm">{t("Catégorie (filtre)", "Category (filter)")}<Input placeholder={t("ex. Peinture", "e.g. Painting")} value={f.category} onChange={set("category")} maxLength={40} /></label>
-          <label className="grid gap-1 text-sm">{t("Lieu ou zone (facultatif)", "Location or area (optional)")}<Input placeholder={t("ex. Villeurbanne", "e.g. Brighton")} value={f.location} onChange={set("location")} maxLength={80} /></label>
-          <label className="grid gap-1 text-sm">{t("Date (facultatif)", "Date (optional)")}<Input placeholder={t("ex. Mars 2026", "e.g. March 2026")} value={f.period} onChange={set("period")} maxLength={40} /></label>
+          <label className="grid gap-1 text-sm">{t("Type de travaux", "Type of work")}<Input placeholder={t("ex. Peinture", "e.g. Painting")} value={f.category} onChange={set("category")} maxLength={40} /></label>
+          <label className="grid gap-1 text-sm">{t("Lieu (si vous voulez)", "Location or area (optional)")}<Input placeholder={t("ex. Villeurbanne", "e.g. Brighton")} value={f.location} onChange={set("location")} maxLength={80} /></label>
+          <label className="grid gap-1 text-sm">{t("Date (si vous voulez)", "Date (optional)")}<Input placeholder={t("ex. Mars 2026", "e.g. March 2026")} value={f.period} onChange={set("period")} maxLength={40} /></label>
         </div>
         <div className="grid gap-2 text-sm">
-          <span>{t("Photos du projet (la première est la photo principale) *", "Project photos (the first one is the main photo) *")}</span>
+          <span>{t("Photos (la première est celle qu'on voit en grand)", "Photos (the first one is shown large)")}</span>
           <ul className="flex flex-wrap gap-2">
             {f.photos.map((p, i) => thumb(p, () => setF({ ...f, photos: f.photos.filter((_, j) => j !== i) }), (alt) => setF({ ...f, photos: f.photos.map((x, j) => (j === i ? { ...x, alt } : x)) }), t(`la photo ${i + 1}`, `photo ${i + 1}`)))}
           </ul>
-          <span><Button size="sm" variant="secondary" disabled={f.photos.length >= 12} onClick={() => setPicker("photos")}>{t("Ajouter des photos du projet", "Add project photos")}</Button></span>
+          <span><Button size="sm" variant="secondary" disabled={f.photos.length >= 12} onClick={() => setPicker("photos")}>{t("Ajouter des photos", "Add photos")}</Button></span>
         </div>
         <div className="grid gap-2 text-sm">
-          <span>{t("Photo « avant » (facultatif : affiche une comparaison avant / après)", "“Before” photo (optional: shows a before / after comparison)")}</span>
+          <span>{t("Photo d'avant (si vous en avez une : le site montre l'avant et l'après)", "Before photo (if you have one: the site shows before and after)")}</span>
           {f.before ? <ul className="flex">{thumb(f.before, () => setF({ ...f, before: null }), (alt) => setF({ ...f, before: { ...f.before!, alt } }), t("la photo avant", "the before photo"))}</ul>
             : <span><Button size="sm" variant="secondary" onClick={() => setPicker("before")}>{t("Choisir la photo « avant »", "Choose the “before” photo")}</Button></span>}
         </div>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" icon={<Save className="size-4" />} onClick={() => onSave(f, false)} data-realisation-save>{t("Enregistrer", "Save")}</Button>
-          {!real.id && <Button icon={<Send className="size-4" />} onClick={() => onSave(f, true)}>{t("Enregistrer et publier", "Save and publish")}</Button>}
+        <p className="text-xs text-muted">{t("Seulement vos propres photos, avec l'accord de votre client. Le lieu et la date ne s'affichent que si vous les écrivez.", "Only your own photos, with your client's consent. Location and date only show if you write them.")}</p>
+        {error && <p role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant={live ? "primary" : "secondary"} icon={<Save className="size-4" />} loading={busy} onClick={() => save(false)} data-realisation-save>{t("Enregistrer", "Save")}</Button>
+          {!live && <Button icon={<Send className="size-4" />} disabled={busy} onClick={() => save(true)}>{t("Enregistrer et publier", "Save and publish")}</Button>}
         </div>
       </div>
       <MediaPicker open={!!picker} onClose={() => setPicker(null)} multiple={picker === "photos"} kinds={["image"]} title={picker === "before" ? t("Choisir la photo « avant »", "Choose the “before” photo") : t("Choisir des photos du projet", "Choose project photos")} onPick={(list) => {
