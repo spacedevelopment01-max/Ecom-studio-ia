@@ -103,7 +103,7 @@ it('quota quotidien : approbation seule ne réserve pas un envoi ; adaptations e
  expect(dispatchedPostsOn(f.pid,now(),self)).toBe(1);expect(dispatchedPostsOn(f.pid,now(),b)).toBe(0);
  const {publishOne}=await import('@/lib/social-v2/scheduler');run("UPDATE posts SET status='scheduled' WHERE id=?",self);let sends=0;
  const result=await publishOne(self,{send:async()=>{sends++;throw Error('must not send');}} as any);
- expect(result.outcome).toBe('skipped');expect(sends).toBe(0);expect(one<{error:string}>('SELECT error FROM posts WHERE id=?',self)?.error).toMatch(/quotidienne/);expect(one<{status:string}>('SELECT status FROM posts WHERE id=?',self)?.status).toBe('review');
+ expect(result.outcome).toBe('skipped');expect(sends).toBe(0);expect(one<{error:string}>('SELECT error FROM posts WHERE id=?',self)?.error).toMatch(/par jour du forfait est atteint/);expect(one<{status:string}>('SELECT status FROM posts WHERE id=?',self)?.status).toBe('review');
  expect(one<{status:string}>('SELECT status FROM posts WHERE id=?',approved)?.status).toBe('approved');
 });
 it('idempotence isolée : une clé ne révèle ni ne réutilise une tâche d’un autre compte/projet',async()=>{

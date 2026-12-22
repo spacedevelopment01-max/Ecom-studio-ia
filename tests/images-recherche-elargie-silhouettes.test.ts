@@ -165,7 +165,7 @@ describe("Images : recherche élargie et silhouettes (photos libres)", async () 
     expect(m2).toContain("No photo kept for \"escape game\": 12 photos found on Pixabay");
     expect(m2).not.toContain("Allow silhouettes");
     expect(m2).toContain("Try other words or upload your own photos.");
-    expect(await fr(() => noPhotoMessage({ ...emptyBankPhotoDiag(), noKey: true }, "x", false))).toMatch(/aucune clé Pixabay/);
+    expect(await fr(() => noPhotoMessage({ ...emptyBankPhotoDiag(), noKey: true }, "x", false))).toMatch(/pas encore réglée.*clé Pixabay/);
     expect(await fr(() => noPhotoMessage(emptyBankPhotoDiag(), "porte secrète", false))).toMatch(/Pixabay n'a aucune photo pour « porte secrète »/);
 
     // Moteur : photos hors sujet seulement → message avec le compte ; aucune génération (pas d'image IA à la place).

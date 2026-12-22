@@ -89,7 +89,7 @@ describe("recherche web OpenAI (outil web_search)", async () => {
       expect(ws.webSearchRoute()).toBeNull();
       expect(ws.webSearchQuoteMicro()).toBeNull();
       const u = await client();
-      await expect(search(u.id)).rejects.toThrow(/web_search/);
+      await expect(search(u.id)).rejects.toThrow(/n'est pas disponible.*un tarif/);
       expect(calls).toEqual([]);
     } finally { DEFAULT_PRICES["openai:web_search"] = inscrit; }
   });
@@ -115,7 +115,7 @@ describe("recherche web OpenAI (outil web_search)", async () => {
   it("refus net du fournisseur : réservation rendue, rien facturé", async () => {
     ws.webSearchDeps.send = async () => { calls.push("send"); throw new ProviderHttpError(400, "outil refusé"); };
     const u = await client();
-    await expect(search(u.id)).rejects.toThrow(/refusée par le fournisseur/);
+    await expect(search(u.id)).rejects.toThrow(/recherche sur Internet a été refusée/);
     const [res] = all<{ status: string }>("SELECT status FROM ai_reservations WHERE user_id = ?", u.id);
     expect(res.status).toBe("released");
   });

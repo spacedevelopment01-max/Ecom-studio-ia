@@ -60,7 +60,7 @@ describe("Logos avec OpenAI seul (routage automatique)", async () => {
     price("anthropic:claude-opus-5-5", { unit: "tokens", inputPerM: 5, outputPerM: 25 });
     const p = fr(() => maxCostMicro("claude-opus-5-5", { messages: [{ role: "user", content: "x" }], max_tokens: 9000 }));
     await expect(p).rejects.toBeInstanceOf(UserFacingError);
-    await expect(fr(() => maxCostMicro("claude-opus-5-5", { messages: [{ role: "user", content: "x" }], max_tokens: 9000 }))).rejects.toThrow(/Aucun fournisseur d'IA de langage/);
+    await expect(fr(() => maxCostMicro("claude-opus-5-5", { messages: [{ role: "user", content: "x" }], max_tokens: 9000 }))).rejects.toThrow(/Aucun service d'IA n'est réglé pour écrire/);
   });
 
   it("comptage refusé par OpenAI : appel bloqué, avec le statut et la raison du fournisseur (sans secret)", async () => {
@@ -69,7 +69,7 @@ describe("Logos avec OpenAI seul (routage automatique)", async () => {
     const err = await fr(() => otherMaxCostMicro("openai", req, async () => {
       throw new ProviderHttpError(400, "Invalid schema for response_format 'reponse' (clé sk-proj-abcdefghijklmnopqrstuvwx)");
     })).then(() => new Error("aucune erreur"), (e: Error) => e);
-    expect(err.message).toMatch(/Comptage des jetons impossible : appel bloqué par sécurité \(HTTP 400 — Invalid schema/);
+    expect(err.message).toMatch(/Impossible de mesurer cette demande avant de l'envoyer : par sécurité, rien n'a été lancé \(HTTP 400 — Invalid schema/);
     expect(err.message).not.toContain("sk-proj-abcdefghijklmnopqrstuvwx");
     // Saturation passagère : relancée par la file (inchangé).
     await expect(fr(() => otherMaxCostMicro("openai", req, async () => { throw new ProviderHttpError(429, "slow down"); }))).rejects.toBeInstanceOf(ProviderHttpError);
