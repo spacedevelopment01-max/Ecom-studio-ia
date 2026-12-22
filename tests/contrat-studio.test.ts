@@ -61,3 +61,9 @@ describe("les pages publiques disent vrai", () => {
     expect(renderToStaticMarkup(h(AuthForm, { mode: "login" }))).not.toContain('href="/conditions"');
   });
 });
+
+describe("rien devant la résiliation", () => {
+  it("l'animation d'arrivée ne passe pas devant « Résilier votre contrat » ni « Renoncer au contrat ici »", () => {
+    expect(fs.readFileSync("src/components/intro/intro-splash.tsx", "utf8")).toContain("(resilier|renoncer)$/.test(location.pathname))return");
+  });
+});
