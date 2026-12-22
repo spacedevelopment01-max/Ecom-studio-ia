@@ -14,7 +14,7 @@ import { shownAngles } from "../angle-roles";
 import { domainLine } from "../brand-domains";
 import type { FaitAAborder } from "../faits-a-montrer";
 import {
-  AVANT_LA_MARQUE, currentStep, extraTopics, missingFields, phaseStatus, phraseDesNomsMontres, phraseDuVerdict, planchesIncompletes, planchesMontrees,
+  AVANT_LA_MARQUE, currentStep, extraTopics, horsDuChemin, JOURNEY_STEPS, missingFields, phaseStatus, phraseDesNomsMontres, phraseDuVerdict, planchesIncompletes, planchesMontrees,
   resteDuSite, stepReady, verdictDuRelecteur, visiblePhases, type Journey, type Keepable, type StartField,
 } from "../journey";
 import { lignesDe } from "../phrase-sous-le-nom";
@@ -243,16 +243,23 @@ function apres(j: Journey, etape: number): string[] {
 
 export type Reperes = { identites?: number; faits?: FaitsDeLaFiche; notes?: Notes; /** Il a dit non pour l'instant à finir ses planches incomplètes. */ refusDeFinir?: boolean; /** Les coordonnées obligatoires qu'il a remises à plus tard (`reportees`). */ reporte?: string[] };
 
+const faitsDeLEtape = (j: Journey, cur: number, o: Reperes): string[] =>
+  cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j, o.reporte) : cur === 6 || cur === 8 ? site(j) : apres(j, cur);
+
 /** Le chemin, avec les mots du client, puis les faits de l'étape en cours, et ce qui est ouvert ailleurs. */
 export function ouEnEtesVous(j: Journey, o: Reperes = {}): string {
-  if (j.outside) return "Ce projet existait avant cette conversation : il n'a pas de parcours à suivre.";
+  if (horsDuChemin(j)) {
+    // Ce qu'elle est en train d'y créer se dit comme dans un parcours ; le reste ne lui est pas présenté comme un retard.
+    const n = JOURNEY_STEPS.find((s) => ["doing", "review", "todo"].includes(j.steps[s.n]?.status ?? "skipped"))?.n;
+    return ["Son projet existait avant votre conversation : il n'a pas de chemin de création à suivre, et rien ne l'oblige à refaire ce qu'il a. Tu es son bras droit au quotidien. Ce qu'il veut créer ou refaire (sa marque, ses angles, son site, ses publications) se lance directement avec toi, quand il le demande.",
+      ...(n === undefined ? [] : faitsDeLEtape(j, n, o)), ...(j.posts && n !== undefined && n < 9 ? apres(j, 9) : [])].filter(Boolean).join("\n");
+  }
   // Un plan de publications écrit, sans aucune image encore : il n'a rien à valider, l'étape est en cours.
-  const enCours = !!j.posts && !groupesCrees(j.posts).length && !j.outside;
+  const enCours = !!j.posts && !groupesCrees(j.posts).length;
   const statut = (p: Parameters<typeof phaseStatus>[1]) => { const x = phaseStatus(j, p); return x === "review" && enCours && (p.steps as readonly number[]).includes(9) ? "doing" : x; };
   const chemin = `${visiblePhases(j).map((p) => `${p.n}. ${p.fr} : ${ETAT_DE_L_ETAPE[statut(p)] ?? "à faire"}`).join(" ; ")}.`;
   if (j.delivery) return `${chemin} Son site est validé et rangé dans ses fichiers ; rien n'a été mis en ligne.`;
-  const cur = currentStep(j);
-  const faits = cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j, o.reporte) : cur === 6 || cur === 8 ? site(j) : apres(j, cur);
+  const cur = currentStep(j), faits = faitsDeLEtape(j, cur, o);
   // Commencé hors de l'ordre conseillé (ses publications avant son site) : ce qui attend sa réponse se dit aussi.
   const ailleurs = cur < 9 && j.posts ? apres(j, 9) : [];
   return [

@@ -5,7 +5,7 @@ import { HttpError } from "../../auth";
 import { L } from "../../i18n-server";
 import { listProducts } from "../../products/catalog";
 import { loadProject } from "../../projects";
-import { currentStep, type Journey } from "../journey";
+import { currentStep, horsDuChemin, type Journey } from "../journey";
 import { familleOf, OUVERTURES_PHOTO_PLEINE, type FamilleId } from "./familles";
 import { SIGNATURES, reglagesDePage } from "./signatures";
 import { DEFAULT_TENUE, constructionsOf, validConstruction } from "./tenue";
@@ -109,7 +109,7 @@ export function compatible(t: CustomTheme) {
 }
 
 export function comparison(pid: string, j: Journey) {
-  if (j.outside || currentStep(j) !== 6 || j.steps[6].status !== "review" || !j.site?.comparaison || j.site.choix)
+  if (horsDuChemin(j) || currentStep(j) !== 6 || j.steps[6].status !== "review" || !j.site?.comparaison || j.site.choix)
     return null;
   const t = loadCustomTheme(pid);
   if (!t || !compatible(t)) return null;

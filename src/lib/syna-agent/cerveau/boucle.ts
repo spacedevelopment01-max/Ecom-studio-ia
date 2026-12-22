@@ -208,6 +208,9 @@ const gestesDe = (content: readonly Bloc[]): Geste[] => content.flatMap((b) => {
 
 // ------------------------------------------------------------------------------------------------ la boucle
 
+/** Ce qu'il a écrit pendant qu'elle travaillait, et qu'elle n'a pas encore lu (`loop.ts`, `submitMessage`). */
+const aEcritDepuis = (cid: string, runId: string, vuJusqua: number): boolean => !!one("SELECT 1 FROM syna_messages WHERE conversation_id=? AND run_id=? AND role='user' AND seq>?", cid, runId, vuJusqua);
+
 export type Fin = { runId: string; steps?: number; waiting?: unknown; cancelled?: boolean; continued?: boolean; stopped?: string };
 
 export async function bouclerNatif(o: { user: User; run: SynaRun; jobId: string; ctx: ToolContext; deps: DepsNatives; selonLePas: <T>(f: () => Promise<T>) => Promise<T>; /** Des créations finies juste avant : leurs résultats viennent d'arriver. */ retour: boolean; /** Le site ou ses dessins viennent d'arriver : SINA les regarde. */ site: boolean; /** Des créations lancées par la carte que le client vient d'accepter. */ lancees: string[] }): Promise<Fin> {
@@ -257,19 +260,28 @@ export async function bouclerNatif(o: { user: User; run: SynaRun; jobId: string;
 
     if (!gestes.length) {
       const lu = lireLeMessage(texte), suite = coupee && coupures < 2, vide = !texte && !suite;
-      tx(() => {
+      // Lu et conclu d'un seul tenant : un mot arrivé à cet instant trouve la demande encore ouverte, ou déjà finie.
+      const ajout = tx(() => {
         finDuDirect(r.id);
         if (content.length || lu.message || lu.question) addMessage(r.conversation_id, "assistant", { ...lu, ...(lu.question ? {} : { question: null }), actions: [], ...(content.length ? { brut: content } : {}), vuJusqua, natif: true, step, done: !suite && !vide }, r.id);
         if (suite) addMessage(r.conversation_id, "event", { kind: "suite" }, r.id);
         // Une réponse sans un mot : elle doit parler au client, une fois demandé.
         else if (vide) addMessage(r.conversation_id, "event", { kind: "etat", texte: "Le client n'a rien reçu de toi. Écris-lui maintenant ce que tu veux lui dire." }, r.id);
-        updateRun(r.id, { step: step + 1 });
+        const ecrit = !suite && aEcritDepuis(r.conversation_id, r.id, vuJusqua);
+        updateRun(r.id, { step: step + 1, ...(suite || vide || ecrit || enAttente.length ? {} : { status: lu.question ? "waiting_user" as const : "done" as const }) });
+        return ecrit;
       });
       if (suite) { coupures++; continue; }
+      // Il a ajouté quelque chose pendant qu'elle répondait : elle le lit, avec ses pièces jointes, et continue.
+      if (ajout) { r = getRun(runId)!; await lesNouvelles(moment()); continue; }
       if (vide && vides++ < 1) continue;
       if (vide) addMessage(r.conversation_id, "assistant", { message: L("Je suis là. Dis-moi ce que tu veux qu'on fasse, et je m'en occupe.", "I'm here. Tell me what you want us to do."), actions: [], done: true }, r.id);
-      if (enAttente.length) return suspend(getRun(runId)!, enAttente);
-      updateRun(r.id, { status: lu.question ? "waiting_user" : "done" });
+      if (enAttente.length) {
+        const pause = tx(() => (aEcritDepuis(r.conversation_id, r.id, vuJusqua) ? null : suspend(getRun(runId)!, enAttente)));
+        if (!pause) { r = getRun(runId)!; await lesNouvelles(moment()); continue; }
+        return pause;
+      }
+      if (vide) updateRun(r.id, { status: "done" });
       return { runId, steps: step + 1 };
     }
 
@@ -281,7 +293,7 @@ export async function bouclerNatif(o: { user: User; run: SynaRun; jobId: string;
       return l;
     });
     r = getRun(runId)!;
-    const tour = await faireLesGestes({ m: moment(), gestes, step, ligne, enAttente });
+    const tour = await faireLesGestes({ m: moment(), gestes, step, ligne, enAttente, vuJusqua });
     r = getRun(runId)!;
     if (r.status === "cancelled") return { runId, cancelled: true };
     if (tour.carte) return tour.carte;
@@ -321,7 +333,7 @@ type Carte = { geste: Geste; t: AgentTool; args: unknown; raison: "sensitive" | 
  * Les gestes d'un tour. D'abord tous ceux qui sont gratuits et sans accord, dans l'ordre ; puis, s'il y en a un, celui qui
  * demande un accord : sa carte s'affiche sous le mot de SINA. Chaque geste reçoit un résultat, même celui qui ne part pas.
  */
-async function faireLesGestes(o: { m: Moment; gestes: Geste[]; step: number; ligne: SynaMessage; enAttente: string[] }): Promise<{ lancees: string[]; carte?: Fin; dernier: { seq: number } | null }> {
+async function faireLesGestes(o: { m: Moment; gestes: Geste[]; step: number; ligne: SynaMessage; enAttente: string[]; vuJusqua: number }): Promise<{ lancees: string[]; carte?: Fin; dernier: { seq: number } | null }> {
   const { m, gestes, step } = o, cid = m.run.conversation_id, ctx = m.ctx, lancees: string[] = [];
   let r = m.run, ecritureRatee = false, dernier: { seq: number } | null = null;
   const discussion = !!lastMessages(cid, 200).find((x) => x.role === "user" && x.runId === r.id)?.content?.discussion;
@@ -345,6 +357,8 @@ async function faireLesGestes(o: { m: Moment; gestes: Geste[]; step: number; lig
   let affichee: Carte | null = null;
   for (const { i, c } of cartes) {
     if (getRun(r.id)?.status === "cancelled") return { lancees, dernier };
+    // Un accord ne se demande pas sur une demande qui vient de changer.
+    if (aEcritDepuis(cid, r.id, o.vuJusqua)) { rendre(c.geste, i, { ok: false, internal: true, summary: "Pas encore proposé : il vient de t'écrire pendant que tu travaillais. Lis son message, puis propose de nouveau ce geste si c'est toujours ce qu'il veut." }); continue; }
     if (affichee) { rendre(c.geste, i, { ok: false, internal: true, summary: "Pas encore proposé : une seule carte à la fois. Relance-le après sa réponse à celle qui s'affiche, si c'est toujours utile." }); continue; }
     if (ecritureRatee) { rendre(c.geste, i, { ok: false, internal: true, summary: "Pas proposé : un geste d'avant, dans ce même tour, n'a pas abouti. Règle-le d'abord." }); continue; }
     if (o.enAttente.length || lancees.length) { rendre(c.geste, i, { ok: false, internal: true, summary: "Pas proposé : une création que tu viens de lancer est encore en cours. Propose celle-ci quand elle sera arrivée." }); continue; }

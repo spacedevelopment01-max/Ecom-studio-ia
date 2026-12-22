@@ -1,12 +1,12 @@
 /**
- * Le journal des faits qui changent : un nom, un prix de prestation, un prix de variante, une coordonnée. Il ne garde que
+ * Le journal des faits qui changent : un nom, un prix de prestation, un prix de variante, une coordonnée, des horaires. Il ne garde que
  * l'ancienne et la nouvelle valeur, de quoi retrouver plus tard où l'ancienne est encore écrite (`syna-agent/partout.ts`).
  * Le prix d'une fiche a déjà le sien (`syna_price_changes`). Ce module ne connaît que la base : les fiches, la marque et les
  * coordonnées l'appellent au moment où elles s'enregistrent, quel que soit celui qui les change (le client ou SINA).
  */
 import { all, id, now, run } from "./db";
 
-export type SorteDeFait = "prix-variante" | "prix-prestation" | "nom-produit" | "nom-prestation" | "marque" | "email" | "telephone" | "adresse";
+export type SorteDeFait = "prix-variante" | "prix-prestation" | "nom-produit" | "nom-prestation" | "marque" | "email" | "telephone" | "adresse" | "horaires";
 export type FaitChange = { id: string; quoi: SorteDeFait | "prix-produit"; sujet: string; ancien: string; nouveau: string; changed_at: number };
 
 /** Les montants d'un prix écrit librement (« 45 € », « dès 90 € », « 45 à 60 € »), en unités. */

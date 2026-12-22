@@ -29,9 +29,11 @@ describe("SINA — ce qui bouge, ce qui arrive", async () => {
     expect(soldes(2026)).toEqual({ hiver: { mois: 1, jour: 7 }, ete: { mois: 6, jour: 24 } });
     expect(soldes(2027)).toEqual({ hiver: { mois: 1, jour: 6 }, ete: { mois: 6, jour: 23 } });
     expect(vendrediNoir(2026)).toEqual({ mois: 11, jour: 27 });
-    expect(datesQuiArrivent(le("2026-12-22"))).toEqual(["Noël (25 décembre)", "Nouvel An (1er janvier 2027)", "Épiphanie (6 janvier 2027)", "soldes d'hiver (du 6 janvier au 2 février 2027)", "Chandeleur (2 février 2027)"]);
+    expect(datesQuiArrivent(le("2026-12-22"))).toEqual(["Noël (25 décembre)", "Nouvel An (1er janvier 2027)", "Épiphanie (6 janvier 2027)", "soldes d'hiver (du 6 janvier au 2 février 2027 ; en magasin, quelques départements ont leurs propres dates, la Lorraine dès le premier jour ouvré de janvier ; une semaine de plus a été annoncée, à vérifier avant de l'écrire)", "Chandeleur (2 février 2027)"]);
     // Une période commencée se dit en cours, une fête passée ne se dit plus.
-    expect(datesQuiArrivent(le("2027-01-20"))).toEqual(["soldes d'hiver, en cours jusqu'au 2 février", "Chandeleur (2 février)", "Saint-Valentin (14 février)"]);
+    expect(datesQuiArrivent(le("2027-01-20"))).toEqual([expect.stringMatching(/^soldes d'hiver \(en cours jusqu'au 2 février ; en magasin, .*à vérifier avant de l'écrire\)$/), "Chandeleur (2 février)", "Saint-Valentin (14 février)"]);
+    // L'annonce d'une semaine de plus ne concerne que 2027.
+    expect(datesQuiArrivent(le("2027-12-20")).join(" ")).not.toContain("une semaine de plus");
     expect(datesQuiArrivent(le("2027-05-03"))).toEqual(["fête des mères (30 mai)"]);
     // Ailleurs qu'en France, seulement les dates qui valent partout.
     expect(datesQuiArrivent(le("2026-12-22"), { france: false })).toEqual(["Noël (25 décembre)", "Nouvel An (1er janvier 2027)"]);

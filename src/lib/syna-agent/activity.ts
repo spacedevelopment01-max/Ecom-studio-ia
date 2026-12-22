@@ -35,7 +35,7 @@ export const COMPANY_FIELDS: { key: CompanyField; label: string; question: strin
   // médiateur de la consommation (nom, adresse postale, site, affichés sur le site) ; l'hébergeur du site y figure aussi.
   { key: "mediateur", label: "Médiateur de la consommation", question: "Quel est ton médiateur de la consommation (son nom, son adresse postale et son site) ? C'est obligatoire dès qu'on vend à des particuliers ; si tu n'en as pas encore, la liste officielle est sur entreprendre.service-public.gouv.fr (fiche « Médiation de la consommation »). Si tu ne vends qu'à des professionnels, dis-le-moi.", required: true },
   { key: "hebergeur", label: "Hébergeur du site", question: "Qui héberge ton site ou ta boutique (Shopify, ton hébergeur WordPress…) ? Son nom, son adresse et son téléphone vont dans tes mentions légales.", required: true },
-  { key: "returns", label: "Retours", question: "Acceptes-tu les retours ? Si oui, sous quel délai et à quelles conditions (pour de l'alimentaire, souvent : pas de retour une fois le pot ouvert) ?", required: true },
+  { key: "returns", label: "Retours", question: "Combien de temps tes clients ont-ils pour te renvoyer un achat ? La loi leur donne 14 jours au moins, tu peux offrir plus. Qui paie le renvoi ? Et vends-tu du sur mesure, du très périssable ou des produits qu'on ne reprend pas une fois ouverts, pour l'hygiène ?", required: true },
 ];
 
 export function companyOf(projectId: string): Company {

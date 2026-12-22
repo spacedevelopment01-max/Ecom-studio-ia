@@ -208,7 +208,8 @@
 .syna-ui .ss-cmd-undo:hover { border-color: var(--sy-accent); color: var(--sy-accent); }
 @media (pointer: coarse) { .syna-ui .ss-cmd-undo { min-height: 40px; } }
 /* Encre : en tête de la colonne SYNA */
-.syna-ui .ss-panel.is-docked, .syna-ui .ss-panel.is-overlay { grid-template-rows: auto auto minmax(0, 1fr); }
+/* L'en-tête, puis la conversation sur toute la hauteur : la zone où il écrit reste en bas, même dans un fil vide. */
+.syna-ui .ss-panel.is-docked, .syna-ui .ss-panel.is-overlay { grid-template-rows: auto minmax(0, 1fr); }
 
 /* ——— Plein cadre ——— */
 .syna-ui.ss-cmd-scope { position: relative; z-index: 46; }
