@@ -1,0 +1,21 @@
+{
+  "model": "gpt-6.2-astra",
+  "input": "Informations produit : Poppy, marque de harnais, laisses et colliers pour chiens. Produit étudié : le harnais pour chien. Aucune caractéristique technique n'a été fournie.\n\n15. Premier banc d'essai : Poppy\n\nNous allons utiliser Poppy, une marque de harnais, laisses et colliers pour chiens.\n\nPour isoler correctement les motivations d'achat, concentre-toi d'abord sur un seul produit : le harnais pour chien.\n\nComme Poppy est une marque de test, n'invente aucune caractéristique technique qui n'a pas été fournie.\n\nÉtudie le marché réel des harnais et les différents types de produits existants.\n\nConstruis un premier dossier de connaissance produit.\n\nIdentifie les caractéristiques inconnues qui empêchent de sélectionner certains angles.\n\nEffectue ensuite une véritable recherche sur les motivations des consommateurs, les problèmes rencontrés, les usages, les avis et les concurrents.\n\nPrésente les sources, les découvertes, les clientèles identifiées et les opportunités marketing.\n\nPropose jusqu'à dix angles potentiels, puis recommande les trois plus pertinents en expliquant les raisons de cette sélection.\n\nLes angles nécessitant une caractéristique technique inconnue doivent rester conditionnels.\n\nNe te limite pas aux motivations génériques de confort, de sécurité et de complicité.\n\nJe veux découvrir des situations d'achat précises auxquelles je n'aurais pas nécessairement pensé.",
+  "reasoning": {
+    "effort": "high"
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "search_context_size": "high",
+      "external_web_access": true
+    }
+  ],
+  "tool_choice": "required",
+  "include": [
+    "web_search_call.action.sources"
+  ],
+  "max_tool_calls": 16,
+  "max_output_tokens": 16000,
+  "store": false
+}

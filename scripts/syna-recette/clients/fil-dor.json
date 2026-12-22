@@ -1,0 +1,11 @@
+{
+  "nom": "Fil d'Or",
+  "metier": "retoucherie et atelier de couture sur mesure à Nantes",
+  "kind": "services",
+  "produits": [
+    "retouches de vêtements",
+    "créations de vêtements sur mesure"
+  ],
+  "prix": "un ourlet à partir de 12 €, une retouche de robe à partir de 25 €, les créations sur mesure sur devis",
+  "descripteur": "retoucherie"
+}

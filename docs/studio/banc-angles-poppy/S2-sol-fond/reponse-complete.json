@@ -1,0 +1,243 @@
+{
+  "id": "resp_095f77cdb21d8ac0006b0b2c141c9c87d1aba657a34c63df37",
+  "object": "response",
+  "created_at": 1795894292,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": true,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1795894562,
+  "error": null,
+  "frequency_penalty": 0.0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 32000,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "output": [
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c15b96887d1b9707eeb8128a4c5",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c1c665c87d18b1899a4a5d0918e",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c25951087d1a2245a4cecefbdd7",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c2e917c87d18b3596a865f61879",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c37734087d1b4b5fde563cd6c9a",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c3e726c87d1a200ed7d05d1773a",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c463d1487d18271ce54f70607db",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c4d343887d19c9fcfc8f9faaeb8",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c55c76487d1ae71551e2035ff03",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c5ea40c87d186c7f9f149ec821a",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c67276887d1acfc13a13cecc93f",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c70d29c87d1a066d8170bfab9fd",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c7adf3487d19e018bb508b38c11",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c83e54487d1b685edc902374320",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c8d95e487d1b4fb6e452143c079",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2c96a99887d184b9fe0095486c72",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2ca0033887d1a21381a595492285",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2ca8c7c887d1bc8fd254eb65bda5",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2cafc14887d182a73c922e65bc3b",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2cb6c25887d1bfea49ca52650df0",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2cc00ff887d185f8e1457af9c14e",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2cc896c087d198569850e545c99c",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_095f77cdb21d8ac0006b0b2cd0fcc887d1ac62183b4760d838",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "msg_095f77cdb21d8ac0006b0b2cd331b887d1ae8750e8dcd6072c",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "logprobs": [],
+          "text": "Je lancerais Poppy sur deux raisons d’acheter très différentes : **« C’est tout lui »**, pour donner envie d’un collier alors que le chien en a déjà un, et **« Notre première balade »**, pour devenir le choix évident quand un chien arrive. Le premier angle crée une envie ; le second capte un achat que le client a déjà prévu de faire. Ils peuvent vivre sous la même idée de marque : **« Dehors, c’est nous deux. »**\n\nUn angle marketing dit **pourquoi cet achat compte dans la vie du client**. « Je veux un collier qui lui ressemble » est un angle. « Disponible en cinq couleurs » est un argument. « Montrer chaque couleur sur plusieurs pelages » est une preuve qui aide à choisir.\n\nJe distingue ci-dessous les récits **exploitables en test avec la gamme réelle**, sans promesse technique particulière, et les angles **conditionnels**, dont la promesse centrale doit être démontrée avant diffusion. Aucun avis du dossier ne porte sur Poppy. Les motivations proposées sont des hypothèses à tester, pas des parts de marché établies.\n\n# Angles exploitables\n\n## 1. « C’est tout lui » — Le coup de cœur qui n’a pas besoin de prétexte\n\n- **Clientèle précise.** Propriétaires déjà équipés, sensibles aux couleurs, aux motifs et aux beaux objets du quotidien. Ils peuvent s’arrêter sur une photo de collier sans avoir prévu le moindre achat.\n- **Motivation profonde.** Retrouver dans un objet quelque chose du caractère de leur chien : son côté fougueux, précieux, drôle ou tranquille. Ils veulent qu’on voie **leur** chien, pas un chien interchangeable. L’achat dit aussi quelque chose de leur propre goût.\n- **Déclencheur d’achat.** Voir un motif porté et penser immédiatement : « C’est exactement lui. » Le second achat peut venir plus tard, quand ils ont envie de compléter l’ensemble.\n- **Émotion à mobiliser.** Le coup de cœur, suivi de la petite fierté de l’avoir bien choisi.\n- **Mise en valeur du produit.** Faire du **collier** le premier objet de désir : détail du motif, puis plan porté en lumière naturelle. Montrer ensuite la laisse ou le harnais qui s’accorde avec lui, si la gamme le permet. L’ensemble doit être une envie supplémentaire, pas un achat imposé.\n- **Accroche publicitaire.** « Vous n’en cherchiez pas un. Mais celui-là, c’est tout lui. »\n- **Titre d’accueil.** « Trouvez le style de balade qui lui ressemble. »\n- **Concept vidéo.** Une personne fait défiler des colliers sans s’arrêter. Sur un motif précis, son pouce s’immobilise. Coupe sur son chien qui lève la tête avec son expression la plus reconnaissable, puis sur le collier porté. À l’écran : « Ah oui. C’est lui. »\n- **Trois publications sociales.** ① Un carrousel : le même coloris sur trois pelages, sans filtre qui en change la teinte. ② Un vote : « Lequel irait à ce chien qui se comporte comme le maire du quartier ? » ③ Des portraits d’abonnés qui complètent la phrase « J’ai choisi celui-ci parce que mon chien… »\n- **Sources.** Dans le volet français de [Yummypets–PETS International](https://globalpetindustry.com/article/tracking-key-trends-in-the-pet-accessories-market/), 59 % des répondants voient les accessoires comme un plaisir occasionnel offert à l’animal. Cela concerne les accessoires en général. [French Bandit](https://www.french-bandit.com/collections/accessoires-chiens/harnais) montre que les motifs et les kits assortis constituent déjà une offre concurrente : **« joli et assorti » ne suffit pas à différencier Poppy.**\n- **Pour rendre la promesse crédible.** Au moins une pièce visuellement reconnaissable, des photos fidèles et un achat possible à l’unité. Ne communiquer sur la composition d’un duo que si les références s’accordent réellement et peuvent être choisies séparément. Si aucun modèle ne déclenche de préférence visuelle, ne pas faire de cet angle la campagne principale.\n\n## 2. « Notre première balade » — Se sentir prêt à accueillir son chien\n\n- **Clientèle précise.** Personnes qui attendent leur premier chien, souvent à quelques jours de l’arrivée, et qui ne savent pas encore distinguer ce qui est indispensable de ce qui peut attendre.\n- **Motivation profonde.** Se sentir à la hauteur. Préparer la laisse et le harnais, c’est déjà se projeter dans un rôle : « Bientôt, c’est moi qui vais m’occuper de lui. » La vraie inquiétude n’est pas de manquer un accessoire ; c’est de ne pas savoir quoi faire au moment venu.\n- **Déclencheur d’achat.** La date d’arrivée se confirme. On prépare le coin du chien et on veut avoir réglé la question de la première sortie.\n- **Émotion à mobiliser.** L’impatience heureuse, avec la fierté calme d’être prêt.\n- **Mise en valeur du produit.** Présenter **un harnais et une laisse** comme les deux objets qui attendent près de la porte. Les proposer ensemble ou séparément. Le guide de taille et la démonstration rassurent ; ils ne doivent pas prendre la place de l’histoire.\n- **Accroche publicitaire.** « Le premier “on sort ?” d’une longue histoire. »\n- **Titre d’accueil.** « Son premier harnais, sa première laisse. Votre première balade. »\n- **Concept vidéo.** La veille, une laisse est suspendue à un crochet dans une entrée encore silencieuse. Le lendemain, on voit l’humain équiper le chien sans précipitation. La caméra s’arrête aux premiers pas côte à côte. Pas besoin d’une balade parfaite pour que ce soit un grand moment.\n- **Trois publications sociales.** ① Une liste à enregistrer : « À préparer avant son arrivée / à choisir une fois qu’il est là ». ② Un plan-séquence de l’enfilage réel, intitulé « Le geste que j’aurais aimé voir avant le jour J ». ③ Une série de photos d’abonnés : « Notre premier coin de rue ensemble ».\n- **Sources.** [I-CAD](https://www.i-cad.fr/articles/barometre-2026-identification-chiens-chats) a enregistré **637 855 premières identifications de chiens en France en 2025** : un indicateur de flux, pas un nombre d’adoptions ni d’achats. Un [avis français vérifié sur Zooplus](https://www.zooplus.fr/feedback/shop/chiens/cage_transport_voiture_chien/ceintures_securite_chien/15681) illustre la difficulté à comprendre comment mettre un premier harnais.\n- **Pour rendre la promesse crédible.** Mesures réelles, pose et retrait filmés, compatibilité du duo, disponibilité et conditions d’échange explicites. Ne pas promettre que le harnais suivra toute la croissance du chiot ou qu’il répondra aux exigences particulières d’un refuge.\n\n## 3. « Notre rendez-vous » — Le plaisir de la balade ordinaire\n\n- **Clientèle précise.** Propriétaires déjà équipés qui sortent leur chien chaque jour, notamment après le travail. Leur laisse arrive en fin de vie et ils cherchent celle qu’ils auront plaisir à reprendre tous les jours, pas un équipement de sport.\n- **Motivation profonde.** Préserver un moment où ils ne sont plus au travail, ni en train de répondre à quelqu’un. Leur chien leur donne une raison de sortir ; eux lui donnent le temps de s’arrêter. C’est un rituel de complicité, pas un exploit à publier.\n- **Déclencheur d’achat.** La laisse habituelle s’use et doit être remplacée. L’achat part d’un besoin banal ; la préférence pour Poppy peut venir de la façon dont la marque reconnaît ce que cette sortie représente.\n- **Émotion à mobiliser.** Le soulagement de fermer la journée de travail et le plaisir de retrouver son chien.\n- **Mise en valeur du produit.** Faire de la **laisse quotidienne** l’objet qui marque la transition : on ferme l’ordinateur, on décroche la laisse. Montrer à quoi elle ressemble en main et au bout de quelques rues, pas seulement dans un paysage spectaculaire.\n- **Accroche publicitaire.** « Le seul rendez-vous pour lequel il est toujours en avance. »\n- **Titre d’accueil.** « Des laisses pour votre meilleur moment de la journée. »\n- **Concept vidéo.** 18 h 02. Une réunion s’éternise. Dans l’entrée, le chien attend déjà sous le crochet. L’ordinateur se ferme ; on entend l’attache, puis les bruits de la rue. L’humain attend, sans regarder son téléphone, pendant que son chien renifle son arbre habituel.\n- **Trois publications sociales.** ① Une série « L’endroit où il s’arrête toujours » : chaque abonné montre son recoin. ② Un Reel sonore, du dernier bruit de clavier au premier bruit de pas dehors. ③ Un carrousel « Ce que je pensais faire : le tour du pâté de maisons. Ce que j’ai fait : décrocher de ma journée. »\n- **Sources.** L’étude qualitative britannique de [Westgarth et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC5580638/) montre que le plaisir du propriétaire tient notamment au plaisir qu’il voit chez son chien. Un [avis français sur Zooplus](https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/laisses_chien_enrouleur/flexi_large/296155) confirme un rachat à l’identique après huit ans : c’est un exemple d’attachement à une référence, pas une mesure de la fidélité à la catégorie.\n- **Pour rendre la promesse crédible.** Une laisse réellement adaptée à l’usage quotidien montré, avec longueur et poids indiqués, une attache vérifiée et une prise en main visible. **C’est le territoire éditorial le plus large**, mais je ciblerais la publicité commerciale sur le renouvellement : aimer sa balade n’est pas, à lui seul, un motif de rachat.\n\n## 4. « Un cadeau à inaugurer à deux » — Fêter la place du chien dans la famille\n\n- **Clientèle précise.** Proches d’un propriétaire de chien qui cherchent un cadeau personnel pour Noël, un anniversaire ou l’arrivée du chien. L’acheteur ne connaît pas toujours ses mensurations ni son équipement.\n- **Motivation profonde.** Montrer au destinataire qu’on comprend combien ce chien compte pour lui. Le cadeau est adressé au chien, mais le message est pour l’humain : « Je sais que vous formez un duo. »\n- **Déclencheur d’achat.** Une occasion approche et le proche veut faire mieux qu’un cadeau générique, sans prendre le risque de choisir le mauvais harnais.\n- **Émotion à mobiliser.** La tendresse et la satisfaction d’avoir visé juste.\n- **Mise en valeur du produit.** Mettre en avant **une laisse offerte seule** quand le gabarit et l’équipement du chien sont connus. Si Poppy met en place une carte cadeau, l’utiliser quand il vaut mieux laisser le destinataire choisir le collier ou le harnais.\n- **Accroche publicitaire.** « À ouvrir par un humain. À inaugurer à deux. »\n- **Titre d’accueil.** « Des laisses à offrir aux chiens et à ceux qui les aiment. »\n- **Concept vidéo.** Gros plan sur une étiquette écrite à la main : « Pour Nala. Et un peu pour toi. » Le destinataire sourit en découvrant la laisse. Coupe sur la première sortie avec Nala. Le cadeau prend son sens dehors, pas au déballage.\n- **Trois publications sociales.** ① Une story à transférer : « Pour toi, qui disais que le chien ne changerait pas tes habitudes. » ② Un carrousel de petits mots à glisser avec le cadeau. ③ Des photos côte à côte : « Le moment où je l’ai offert / la première balade avec. »\n- **Sources.** Le [CRÉDOC](https://saf.fr/wp-content/uploads/2026/04/20260424_SAF_CREDOC_obseques_animaliers-presentation.pdf) rapporte que **34 %** des propriétaires d’animaux interrogés en France métropolitaine ont déjà offert un cadeau à leur animal pour son anniversaire ou Noël. Cela soutient l’existence du rituel, pas la demande précise de laisses offertes par des proches. Les échanges sur [Mariages.net](https://communaute.mariages.net/forum/porte-alliance-chien--t652182) illustrent, sur une autre occasion, le désir d’inclure le chien dans l’histoire familiale.\n- **Pour rendre la promesse crédible.** Une pièce assez distinctive pour faire cadeau, des indications de compatibilité claires, une date d’expédition réaliste et des échanges explicites. Ne pas annoncer de carte, de personnalisation ou d’emballage cadeau tant que le service n’existe pas.\n\n## 5. « L’un sèche. L’autre sort. » — Acheter un deuxième harnais sans renoncer au premier\n\n- **Clientèle précise.** Foyers dont le chien sort plusieurs fois par jour et dont le harnais est régulièrement humide après une sortie ou un lavage. Ils aiment déjà leur premier équipement : leur vendre son remplacement serait partir du mauvais problème.\n- **Motivation profonde.** Ne pas avoir à écourter ou reporter un moment que le chien attend à cause d’un contretemps domestique. Chez eux, le chien a le droit de profiter de sa sortie ; c’est l’organisation qui s’adapte.\n- **Déclencheur d’achat.** Le harnais du matin est encore sur l’étendoir quand le chien réclame sa sortie du soir.\n- **Émotion à mobiliser.** Le soulagement de s’être simplifié la vie, avec la connivence du « évidemment qu’on ressort ».\n- **Mise en valeur du produit.** Vendre **un harnais de relais**, à l’unité. Le premier reste sur son crochet ; Poppy prend le deuxième. Pas besoin de dire que l’ancien est moins bon.\n- **Accroche publicitaire.** « L’un sèche. L’autre sort. »\n- **Titre d’accueil.** « Un harnais de relais pour la balade qui n’attend pas. »\n- **Concept vidéo.** 8 h : retour de pluie, harnais humide suspendu dans l’entrée. 19 h : même cadre, même chien devant la porte, même harnais sur son crochet. La main attrape le Poppy sec, juste à côté. Coupe sur le départ.\n- **Trois publications sociales.** ① Un mème : « Vous venez de laver son harnais. Lui vient d’entendre “on sort ?” ». ② Un sondage : « Un ou deux harnais chez vous ? Qu’est-ce qui a décidé du deuxième ? » ③ Des photos d’entrées de vrais clients : « Le crochet du matin / le crochet du soir ».\n- **Sources.** Le [fil r/chiens](https://www.reddit.com/r/chiens/comments/1tul5i2/je_dois_changer_le_harnais_de_mon_chien_quel/) signalé dans le dossier décrit précisément ce motif, mais **n’a pas pu être relu lors de la vérification**. C’est une piste à tester, pas un comportement confirmé par le dossier.\n- **Pour rendre la promesse crédible.** Un harnais de promenade correctement ajusté, disponible à l’unité, à un prix acceptable comme deuxième achat. **Aucune promesse de séchage rapide, de lavage en machine ou d’usage en baignade.** Le test doit montrer que Poppy s’ajoute réellement à l’équipement existant, et ne fait pas que capter des remplacements ordinaires.\n\n# Angles conditionnels\n\n## 6. « À son rythme » — Sortir pour le voir explorer\n\n- **Clientèle précise.** Promeneurs du week-end qui choisissent leurs sorties en fonction du plaisir de leur chien. Ils veulent lui laisser de la latitude pour explorer tout en le gardant attaché. Ce ne sont pas des pratiquants de traction sportive.\n- **Motivation profonde.** Leur plaisir, c’est de voir leur chien choisir une odeur ou s’attarder sur un détour. Ils ne veulent pas seulement l’emmener avec eux : ils veulent que la sortie soit aussi la sienne.\n- **Déclencheur d’achat.** Un premier séjour avec le chien, la reprise des sorties en nature ou la frustration de devoir le rappeler constamment au bout d’une laisse courte.\n- **Émotion à mobiliser.** Le plaisir de la découverte et la liberté partagée.\n- **Mise en valeur du produit.** Faire de la **longe** le produit vedette, si Poppy en dispose ou en valide une. Montrer la longueur réellement utilisable et le chien qui s’arrête ou change de direction, plutôt qu’un chien qui tracte son humain.\n- **Accroche publicitaire.** « Vous suivez le sentier. Lui, une odeur. »\n- **Titre d’accueil.** « Des longes pour les balades où il prend le temps d’explorer. »\n- **Concept vidéo.** Écran partagé : à hauteur d’humain, un joli chemin ; à hauteur de chien, une souche qui mérite une enquête. Les deux plans se rejoignent quand l’humain s’arrête, laisse du mou et le regarde finir.\n- **Trois publications sociales.** ① Une « carte du détour » annotée avec les arrêts choisis par le chien. ② Un carrousel « Ce que vous photographiez / ce qu’il renifle ». ③ Une démonstration du rangement et de l’entretien au retour d’une vraie sortie.\n- **Sources.** [Westgarth et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC5580638/) soutiennent le ressort du plaisir partagé, dans un contexte britannique. Des [avis français sur un enrouleur](https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/laisses_chien_enrouleur/flexi_large/296155) documentent le compromis entre praticité et poids ; d’[autres avis français](https://www.zooplus.fr/feedback/shop/chiens/laisses_colliers_chien/julius_k9/laisse_chien/476281) signalent des mousquetons qui se grippent à l’humidité. Ce sont des critères de choix et des irritants, pas une estimation de la demande.\n- **Condition de crédibilité.** Valider la longueur, le poids selon le gabarit, la manipulation en conditions humides et la tenue de la laisse assemblée. **Une laisse courte photographiée en forêt ne suffit pas à porter cette promesse.**\n\n## 7. « À vous de dire : on sort ? » — Garder la main sur sa propre balade\n\n- **Clientèle précise.** Personnes qui promènent elles-mêmes leur chien mais peinent régulièrement à clipser, ouvrir ou décrocher certaines attaches, notamment quand leur force ou leur dextérité est réduite.\n- **Motivation profonde.** Continuer à décider seules du moment où elles sortent avec leur chien. Ce qu’elles veulent retrouver n’est pas un mousqueton différent : c’est un geste ordinaire qu’elles n’ont pas à déléguer.\n- **Déclencheur d’achat.** L’attache actuelle résiste une fois de trop. L’ancienne laisse est encore en état, mais elle n’est plus le bon objet pour la personne qui s’en sert.\n- **Émotion à mobiliser.** La fierté tranquille de faire soi-même, sans mise en scène misérabiliste.\n- **Mise en valeur du produit.** Montrer **une attache précise**, sur une laisse ou un harnais selon le geste validé. Filmer le départ **et** le retour : clipser facilement n’est pas la même chose que décrocher facilement.\n- **Accroche publicitaire.** « À vous de dire : “On sort ?” »\n- **Titre d’accueil.** « Une laisse pensée pour faciliter le geste d’attache. »\n- **Concept vidéo.** Une personne prend sa laisse, l’attache en plan continu et part faire sa promenade habituelle. Au retour, le retrait est montré sans coupe. La vidéo laisse le geste faire la preuve, sans commentaire sur l’âge ou la santé de la personne.\n- **Trois publications sociales.** ① Deux plans rapprochés non accélérés : attacher, puis décrocher. ② Le portrait d’une personne pilote qui raconte la sortie qu’elle aime garder pour elle. ③ Une story qui demande « Quel geste vous gêne ? » et invite à essayer le produit plutôt qu’à croire un adjectif.\n- **Sources.** [REMAP](https://remap.org.uk/solutions/dog-lead-adaptation/) documente le cas britannique d’une promeneuse professionnelle ayant du mal à clipser sa laisse. Un [avis français vérifié sur Direct-Vet](https://www.direct-vet.fr/colliers-laisses-et-harnais-chien/harnais-true-love-anti-traction.html) rapporte qu’une personne doit utiliser une pince pour ouvrir un autre harnais. Ces cas établissent la réalité du frein, pas la taille du marché.\n- **Condition de crédibilité.** Faire réussir le geste, sans aide, à plusieurs personnes du public visé. Vérifier séparément la fermeture et le risque d’ouverture involontaire. Ne promettre « à une main » que si ce geste précis a été validé. Si la différence n’est pas visible en essai, abandonner l’angle.\n\n## 8. « La tendresse existe en grand » — Montrer le chien que l’on connaît\n\n- **Clientèle précise.** Propriétaires de grands chiens qui aiment les accessoires expressifs et en ont assez que leur animal soit d’abord remarqué pour son gabarit.\n- **Motivation profonde.** Montrer une facette que l’on ne devine pas au premier regard : le chien tendre, drôle ou délicat qu’ils connaissent à la maison. Ici, le motif n’est pas qu’une affaire de goût ; c’est une façon de le présenter.\n- **Déclencheur d’achat.** Voir un collier ou un harnais expressif porté par un chien de gabarit comparable, et pouvoir enfin se projeter.\n- **Émotion à mobiliser.** La tendresse et le plaisir de se sentir représenté.\n- **Mise en valeur du produit.** Donner le premier rôle à **un collier ou un harnais expressif en vraie grande taille**. Photographier le motif à l’échelle du chien, de près et en mouvement. Ne pas chercher à prouver que l’accessoire change le comportement du chien ou des passants.\n- **Accroche publicitaire.** « La tendresse existe en grand. »\n- **Titre d’accueil.** « Du style en grand : colliers et harnais pour grands chiens. »\n- **Concept vidéo.** Un grand chien entre dans le cadre. Au lieu d’un ralenti impressionnant, on le voit déposer délicatement son jouet sur les genoux de son humain. Gros plan sur son collier, puis plan large où l’on voit vraiment comment il tombe. Le contraste raconte le chien, pas un avant-après.\n- **Trois publications sociales.** ① Des portraits « Ce qu’on remarque d’abord / ce qu’on découvre en le connaissant ». ② Un appel aux abonnés : « Le surnom le plus tendre que vous donnez à votre grand chien ? » ③ Le même motif porté par deux grands chiens de proportions différentes, avec leurs mesures.\n- **Sources.** Le [fil américain r/dogs](https://www.reddit.com/r/dogs/comments/oqf8ia/) à l’origine de la piste n’a pas pu être vérifié. [French Bandit](https://www.french-bandit.com/collections/accessoires-chiens/harnais) confirme l’existence d’une offre à motifs, **pas** une demande française particulière chez les propriétaires de grands chiens ni un manque sur ce créneau. Cette piste mérite d’abord un test créatif ciblé.\n- **Condition de crédibilité.** Des dimensions réellement adaptées aux gabarits montrés, des essayages sur plusieurs morphologies et des attaches et coutures validées dans ces tailles. Je testerais cet angle comme **déclinaison de « C’est tout lui »**, avant d’investir dans une collection séparée.\n\n## Ce que je lancerais en premier\n\n1. **Deux campagnes d’acquisition : « C’est tout lui » et « Notre première balade ».** La première doit produire des achats de désir sans remise systématique ; la seconde, des commandes conservées après essayage. Si le catalogue n’a pas de pièce visuellement distinctive, commencer par la première balade.\n2. **« Notre rendez-vous » comme fil rouge de marque**, avec des annonces de renouvellement pour les laisses. Activer le cadeau autour de dates précises, sans créer une collection dédiée avant d’avoir vu des achats.\n3. **Un petit test pour le harnais de relais**, à produit et prix identiques à une publicité de promenade classique. Après commande, poser une seule question : « Ce harnais remplace-t-il le vôtre ou vient-il en plus ? » C’est la réponse qui dira si l’angle ouvre une vente supplémentaire.\n4. **Pas de campagne conditionnelle avant la preuve.** Le guide de taille et la démonstration des attaches doivent rassurer dans toute la gamme. Les usages prescrits par une association, l’aide au soulèvement, la voiture ou la traction sportive ne doivent pas être suggérés pour vendre un équipement de promenade ordinaire.\n\nLe bon signal n’est pas qu’une vidéo fasse dire « c’est mignon ». C’est qu’un client puisse dire **pourquoi il a acheté cette fois-ci** — « j’ai reconnu mon chien », « il arrive samedi », « c’était pour eux », « j’en voulais un deuxième » — et que cette raison se traduise en commandes conservées et rentables."
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0.0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "max",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": true,
+  "temperature": 1.0,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1.0,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 12595,
+    "input_tokens_details": {
+      "cache_write_tokens": 12592,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 12592
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 17185,
+    "output_tokens_details": {
+      "reasoning_tokens": 11523
+    },
+    "total_tokens": 29780
+  },
+  "user": null,
+  "metadata": {}
+}

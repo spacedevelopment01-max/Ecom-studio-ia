@@ -1,0 +1,22 @@
+{
+  "model": "gpt-6.2-astra",
+  "input": "Mon entreprise s'appelle Havane. C'est une maroquinerie artisanale qui fabrique et vend en ligne des sacs, des portefeuilles et des ceintures en cuir.\n\nCe que je vends aujourd'hui :\n- le Sac cabas, environ 180 €, 38 x 30 cm ;\n- le Portefeuille, environ 60 €, 11 x 9 cm ;\n- la Ceinture, environ 50 €, de 85 à 115 cm.\nCuir de France ; cuir de vachette pleine fleur ; tannage végétal ; cousu main au point sellier ; fait main à Toulouse ; finitions naturel, cognac et noir ; la marque existe depuis 2019.\nMa clientèle, telle que je la vois : « des gens qui veulent un bel objet en cuir qui dure des années, pour eux ou pour l'offrir ». Mes goûts pour la marque : chaleureux, élégant et artisanal.\n\nJe souhaite comprendre précisément mon marché et découvrir les différentes raisons pour lesquelles les gens achètent ces produits.\n\nEffectue une véritable recherche approfondie sur Internet. Identifie les différentes clientèles, leurs motivations d'achat, leurs frustrations, leurs désirs, leurs habitudes, leurs objections et les situations qui déclenchent un achat.\n\nÉtudie les avis clients, les discussions entre acheteurs, les forums, les marketplaces, les concurrents, les produits alternatifs et les stratégies commerciales existantes.\n\nNe te limite pas aux problèmes rencontrés par les consommateurs. Recherche également les motivations liées au plaisir, à l'esthétique, à l'affection, à la passion et aux habitudes de vie.\n\nJe veux découvrir de véritables opportunités commerciales et des clientèles auxquelles je n'aurais pas nécessairement pensé.\n\nIdentifie les caractéristiques que mes produits doivent posséder pour répondre à chaque motivation.\n\nNe suppose aucune caractéristique technique non confirmée.\n\nPrésente-moi les résultats de tes recherches, tes sources et les angles marketing potentiels.\n",
+  "reasoning": {
+    "effort": "high"
+  },
+  "tools": [
+    {
+      "type": "web_search",
+      "search_context_size": "high",
+      "external_web_access": true
+    }
+  ],
+  "tool_choice": "required",
+  "include": [
+    "web_search_call.action.sources"
+  ],
+  "max_tool_calls": 16,
+  "max_output_tokens": 16000,
+  "background": true,
+  "store": true
+}

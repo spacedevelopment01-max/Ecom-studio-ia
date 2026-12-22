@@ -1,0 +1,249 @@
+{
+  "id": "resp_05ad6e889380a7c0006b0b3f031b8887d1a16f08f434454821",
+  "object": "response",
+  "created_at": 1795899139,
+  "status": "completed",
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": true,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1795899359,
+  "error": null,
+  "frequency_penalty": 0.0,
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": 32000,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "output": [
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f04c6ac87d1b7d01da818e67739",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f0b32e087d1aac99b8b2c202199",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f12ddd887d1a6ce23e1539ae9a6",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f1caa6c87d1ae14ee4e4519b05d",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f25a01487d1b8462471e65edfc2",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f2d38d887d18fb57067dcf3ca99",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f369e2487d19a2cc2858488b648",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f3fd99887d1be0b965d8c96379d",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f49316887d1887e771604a9e2ca",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f51577c87d1a2643bbeef1caa65",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f59ada087d18fb88f54654e0c22",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f6203ec87d1bb88a2106d2a4378",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f6b0c6887d1a9f1ce823016100e",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f73da5087d1bc9894fe96229dde",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f7d028087d1927dc78cbe8e3928",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f8576e887d1b990a9258b60badf",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f8ddc7c87d1895f00153c50efca",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f95d35487d18c9af99de21efff1",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3f9eaff487d1a29231e491341fc4",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3fa6d57887d188f33a7504fc584c",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3faeeba487d1aa19cf0308fcabbf",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3fb6824887d19784931fa2ad3c30",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3fbed6cc87d1b0f66824cb215c24",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "rs_05ad6e889380a7c0006b0b3fc6054487d19c2da4bc63b2b86d",
+      "type": "reasoning",
+      "content": [],
+      "summary": []
+    },
+    {
+      "id": "msg_05ad6e889380a7c0006b0b3fcb5a6c87d1a6b437bcbc60e7d9",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "logprobs": [],
+          "text": "Voici trois positionnements alternatifs pour Havane, pas trois campagnes à faire cohabiter. Chacun peut vendre le cabas, le portefeuille et la ceinture. Ce qui change, c’est le déclic : **« Je me vois avec », « Ce jour compte pour moi » ou « C’est un peu de chez moi ».** Le dossier inspire ces pistes ; il ne permet pas de dire laquelle réunirait le plus de clients.\n\n## 1. L’allure : le détail qui fait aimer de nouveau sa tenue\n\n**Clientèle recherchée.** Les personnes qui ont déjà de quoi s’habiller et n’attendent pas qu’un accessoire soit usé pour en désirer un autre. Une couleur, une association ou un détail aperçu dans une image peut suffire à les décider.\n\n**Psychologie et motivation profonde.** Elles ne veulent pas refaire leur garde-robe. Elles veulent retrouver le plaisir de porter ce qu’elles connaissent par cœur. Le déclic : « Avec ce cognac, j’aurais de nouveau envie de mettre cette veste. »\n\n**Pourquoi Havane.** Le naturel, le cognac et le noir permettent de donner des accents différents aux mêmes vêtements. Le point sellier est d’abord un détail que l’œil remarque, avant d’être une technique qu’on explique. La fabrication peut conforter le choix ; c’est l’image qui doit le déclencher.\n\n**Émotion à provoquer.** Le coup de cœur visuel, suivi d’une projection immédiate : « Je sais déjà avec quoi je le porterais. »\n\n**Positionnement global.** Havane est une marque d’allure : l’accessoire n’est pas ce qu’on choisit une fois la tenue terminée, c’est ce qui lui donne le ton. Sur le site comme dans les publicités, on découvre d’abord la pièce avec des vêtements, puis on s’approche pour voir le cuir et la couture.\n\n**Signature :** « Havane — Le cuir donne le ton. »  \n**Accroche :** « Même tenue. Pas la même allure. »\n\n**Campagne — « Même tenue ».** Une série de diptyques : même personne, même veste, même lumière. Dans la seconde image, un cabas cognac suffit à déplacer le regard. Une autre affiche met en scène la ceinture sur un jean. Dans le film, le portefeuille n’apparaît qu’un instant, au moment où il est posé sur une table : cadré entre la main et la manche, il fait brièvement partie de la tenue. Le dernier plan affiche la pièce, sa finition et son prix.\n\n## 2. Le cap personnel : une pièce qui rappelle le jour où ça a commencé\n\n**Clientèle recherchée.** Les personnes au seuil d’un changement qu’elles ont choisi : reprendre des études, se mettre à leur compte, monter sur scène pour la première fois. Des débuts qui ne se remarquent pas toujours de l’extérieur.\n\n**Psychologie et motivation profonde.** Elles n’ont pas forcément envie d’annoncer une réussite. Elles ont envie de reconnaître le chemin qu’il leur a fallu pour en arriver là. L’achat devient une façon de donner une date à une décision longtemps restée au stade de « peut-être un jour ».\n\n**Pourquoi Havane.** Une pièce cousue à la main à Toulouse se prête à un choix délibéré. Et parce qu’il s’agit d’un cabas, d’une ceinture ou d’un portefeuille, elle peut reprendre sa place dans une journée ordinaire après le premier jour. C’est en la retrouvant dans ces gestes banals qu’on se rappelle ce qu’elle signifie.\n\n**Émotion à provoquer.** Une fierté intime : « Ça n’a peut-être l’air de rien, mais je sais ce que ça m’a demandé. »\n\n**Positionnement global.** Havane est la maroquinerie des débuts qui comptent, même quand personne ne les remarque. La marque raconte des dates, des hésitations et des premiers gestes. Elle montre le moment où l’on commence, pas la réussite vue de loin.\n\n**Signature :** « Havane — Les jours qui restent. »  \n**Accroche :** « Ce jour-là, j’ai arrêté de dire “un jour”. »\n\n**Campagne — « Mardi, 8 h 12 ».** Dans un film de vingt secondes, une personne ouvre pour la première fois le local où elle va travailler à son compte. Elle pose son cabas dans la pièce encore vide, regarde autour d’elle, puis envoie deux mots : « J’y suis. » Deux autres films reprennent le même format : une ceinture bouclée avant une première scène, un portefeuille sorti pour payer le café juste avant de reprendre les cours. Chaque film commence par une heure précise et s’achève sur l’accroche.\n\n## 3. L’appartenance : Toulouse, quelle que soit l’adresse\n\n**Clientèle recherchée.** Les personnes pour qui Toulouse est un chez-soi, en particulier celles qui vivent ailleurs et disent encore « je rentre » quand elles y retournent.\n\n**Psychologie et motivation profonde.** Ce qui leur manque n’est pas la ville des cartes postales. C’est la familiarité d’une rue, d’une lumière, d’une façon de parler. Elles désirent un objet qui fasse entrer un peu de cette ville dans leur vie actuelle, plutôt qu’un souvenir qu’on range.\n\n**Pourquoi Havane.** Le lien avec Toulouse tient au lieu réel de fabrication : c’est là que la pièce est cousue à la main. Rien n’a besoin d’être ajouté au produit pour raconter cette origine. C’est ce qui fait passer l’objet de « ça me rappelle Toulouse » à « ça vient de chez moi ».\n\n**Émotion à provoquer.** La chaleur de reconnaître quelque chose de familier, loin de l’endroit où l’on s’attendait à le retrouver.\n\n**Positionnement global.** Havane est la maroquinerie toulousaine de ceux dont l’adresse et le chez-soi ne coïncident pas toujours. La communication montre la ville vécue — des rues familières, des voix, le lieu de fabrication — et la façon dont les pièces entrent dans le quotidien, à Toulouse ou ailleurs.\n\n**Signature :** « Havane — Toulouse, tout près. »  \n**Accroche :** « Quand je vais à Toulouse, je dis toujours que je rentre. »\n\n**Campagne — « Le mot rentrer ».** Un film s’ouvre à Toulouse sur le fil que l’on tire pour former un point sellier. Un raccord mène à ce même détail sur un portefeuille tenu en main dans une rue de Lille. Une voix, dans cette scène jouée : « Ça fait huit ans que j’habite ici. Mais je dis encore que je rentre à Toulouse. » Le dernier plan indique simplement **« Fait main à Toulouse »**. En affichage, le cabas et la ceinture reprennent le principe du diptyque : d’un côté, le lieu du geste ; de l’autre, la ville où la pièce est portée."
+        }
+      ],
+      "phase": "final_answer",
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0.0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "max",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "store": true,
+  "temperature": 1.0,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1.0,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 6456,
+    "input_tokens_details": {
+      "cache_write_tokens": 6453,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 6453
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 13614,
+    "output_tokens_details": {
+      "reasoning_tokens": 12147
+    },
+    "total_tokens": 20070
+  },
+  "user": null,
+  "metadata": {}
+}

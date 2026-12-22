@@ -1,0 +1,27 @@
+{
+  "identifiant": "resp_095f77cdb21d8ac0006b0b2c141c9c87d1aba657a34c63df37",
+  "modele_reel": "gpt-6.2-sol",
+  "statut": "completed",
+  "incomplet": null,
+  "erreur": null,
+  "duree_s": 276,
+  "outils_utilises": [],
+  "usage": {
+    "input_tokens": 12595,
+    "input_tokens_details": {
+      "cache_write_tokens": 12592,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 12592
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 17185,
+    "output_tokens_details": {
+      "reasoning_tokens": 11523
+    },
+    "total_tokens": 29780
+  },
+  "cout_usd": 0.197,
+  "cout_eur": 0.1695
+}
