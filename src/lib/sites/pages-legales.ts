@@ -8,6 +8,7 @@ import { partieLegale, type ContexteLegal } from "./textes-legaux";
 
 type Sec = { type: string; settings: Record<string, unknown>; blocks?: Record<string, { type: string; settings: Record<string, unknown> }>; block_order?: string[] };
 const PROVISOIRE = /(?:À|\bA) (?:renseigner|compléter|préciser|définir|confirmer)|(?:est|sont) à (?:compléter|renseigner)|(?:Contenu|Structure) à compléter|To (?:complete|be confirmed)/;
+const PHRASE = /à (?:compléter|renseigner|valider)[^.]{0,30}(?:avant (?:la )?(?:publication|mise en ligne)|\.?$)/i;
 const texte = (x: unknown) => String(x ?? "").replace(/<[^>]+>/g, " ").trim();
 const provisoire = (x: unknown) => !texte(x) || PROVISOIRE.test(texte(x));
 const p = (x: string) => (/^\s*<(p|ul|ol|div)\b/.test(x) ? x : `<p>${x}</p>`);
@@ -74,11 +75,14 @@ const mesures = (g: Record<string, unknown>) => ({
 const CONCERNEES = new Set(["an-legal", "pa-legal", "ts-legal", "ap-legal", "ph-legal", "re-legal"]), ACCES = new Set(["ts-contact", "an-map"]);
 export function avecPagesLegales(spec: ThemeSpec, c: ContexteLegal): ThemeSpec {
   let change = false;
+  let legale = false;
   const va = (x: unknown): unknown => {
     if (Array.isArray(x) || !x || typeof x !== "object") return x;
     const o = x as Partial<Sec>;
     if (typeof o.type === "string" && o.settings) {
       let r = o as Sec;
+      // Sur une page légale, l'ouverture dit parfois encore « Structure à compléter avant publication » : ce sous-titre s'en va.
+      if (legale && spec.language !== "en") { const vides = Object.entries(r.settings).filter(([k, y]) => typeof y === "string" && !/^(?:body|text|value)$/.test(k) && !y.includes("[") && PHRASE.test(texte(y))); if (vides.length) r = { ...r, settings: { ...r.settings, ...Object.fromEntries(vides.map(([k]) => [k, ""])) } }; }
       if (CONCERNEES.has(o.type) && spec.language !== "en") r = section(r, c);
       if (o.type === "ap-footer" && spec.language !== "en") r = { ...r, settings: { ...r.settings, ...mesures(r.settings) } };
       // Un accès que le client n'a pas décrit n'est pas obligatoire : sa ligne se cache au lieu de bloquer la mise en ligne.
@@ -86,7 +90,12 @@ export function avecPagesLegales(spec: ThemeSpec, c: ContexteLegal): ThemeSpec {
       if (r !== o) change = true;
       return r;
     }
-    return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, va(y)]));
+    // Une page : on sait d'abord si elle est légale, puis on règle ses sections.
+    const sections = (x as { sections?: Record<string, Sec> }).sections, avant = legale;
+    if (sections) legale = Object.values(sections).some((y) => CONCERNEES.has(y?.type));
+    const fait = Object.fromEntries(Object.entries(x).map(([k, y]) => [k, va(y)]));
+    legale = avant;
+    return fait;
   };
   const out = { ...spec, templates: va(spec.templates), ...(spec.groups ? { groups: va(spec.groups) } : {}) } as ThemeSpec;
   return change ? out : spec;

@@ -55,9 +55,10 @@ export function forbiddenMedia(spec: ThemeSpec, projectId?: string): { forbidden
 }
 
 /** Valeurs des secrets de l'environnement du studio (clés, jetons, mots de passe) : ne doivent jamais apparaître. */
-function secretValues(): string[] {
+export function secretValues(): string[] {
+  // « __NEXT_PRIVATE_ORIGIN » est l'adresse du Studio, pas un secret : elle est dans le lien de rétractation de chaque boutique.
   return Object.entries(process.env)
-    .filter(([k, v]) => /(KEY|SECRET|TOKEN|PASSWORD|PRIVATE)/i.test(k) && v && v.length >= 12)
+    .filter(([k, v]) => !k.startsWith("__NEXT_") && /(KEY|SECRET|TOKEN|PASSWORD|PRIVATE)/i.test(k) && v && v.length >= 12)
     .map(([, v]) => v!);
 }
 const SECRET_PATTERNS = [/sk-[A-Za-z0-9_-]{20,}/, /AKIA[0-9A-Z]{16}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /xox[baprs]-[A-Za-z0-9-]{10,}/, /ghp_[A-Za-z0-9]{30,}/, /shpat_[a-f0-9]{20,}/];

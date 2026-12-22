@@ -32,4 +32,16 @@ describe("pages légales des thèmes de métier", () => {
     expect(rubriques("Mentions légales", { services: true, legalName: "X" }).map((x) => x.texte).join("")).toContain("[À compléter : numéro SIRET]");
   });
   it("un accès non décrit se cache", () => expect(rendu("ts-contact", { address: "x" }).settings.hide_empty).toBe(true));
+  it("le lien de rétractation n'est jamais pris pour un secret, et l'export reste possible", async () => {
+    const { secretValues } = await import("@/lib/cms-v2/checks");
+    process.env.__NEXT_PRIVATE_ORIGIN = "http://localhost:3500"; process.env.ESSAI_API_KEY = "une-vraie-cle-privee";
+    expect(secretValues()).not.toContain("http://localhost:3500"); expect(secretValues()).toContain("une-vraie-cle-privee");
+    delete process.env.__NEXT_PRIVATE_ORIGIN; delete process.env.ESSAI_API_KEY;
+  });
+  it("une phrase provisoire sans crochets bloque la mise en ligne", async () => {
+    const { publishBlockers } = await import("@/lib/sites/publish");
+    const page = (x: string) => publishBlockers({ pages: new Map([["/", `<title>A</title><p>${x}</p>`]]) } as never);
+    expect(page("Téléphone à renseigner")).toHaveLength(1); expect(page("Structure à compléter avant publication.")).toHaveLength(1); expect(page("À préciser par le restaurant.")).toHaveLength(1);
+    expect(page("Dites-nous ce qui reste à préciser, nous vous rappelons.")).toHaveLength(0);
+  });
 });

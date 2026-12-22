@@ -60,4 +60,12 @@ describe("les coordonnées du thème suivent la fiche", () => {
     const discret = avecCoordonnees(vide, { ...c, area: "Nantes et alentours", addressDiscreet: true }).templates as unknown as typeof r;
     expect(discret.contact.sections.a.settings.address).toBe("Nantes et alentours");
   });
+  it("les mentions écrites sans crochets suivent aussi la fiche", () => {
+    const c = { phone: "06 12 34 56 78", email: "a@exemple.test" };
+    expect(lu(avecCoordonnees(spec("Téléphone à renseigner"), c))).toContain('"text":"06 12 34 56 78"');
+    expect(lu(avecCoordonnees(spec("E-mail : à renseigner"), c))).toContain("E-mail : a@exemple.test");
+    expect(lu(avecCoordonnees(spec("Coordonnées à renseigner"), c))).toContain("06 12 34 56 78 · a@exemple.test");
+    expect(lu(avecCoordonnees(spec("Horaires à renseigner"), c))).toContain("Horaires à renseigner");
+    expect(lu(avecCoordonnees(spec("Dites-nous l'adresse à préciser dans votre message"), c))).toContain("l'adresse à préciser dans votre message");
+  });
 });
