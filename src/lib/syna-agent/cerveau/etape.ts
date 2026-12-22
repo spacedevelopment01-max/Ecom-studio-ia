@@ -20,6 +20,7 @@ import {
 import { lignesDe } from "../phrase-sous-le-nom";
 import { groupesCrees } from "../posts-plan";
 import { sansIdentifiantsDeCase } from "../planche-en-vrai-libelles";
+import { plancheAuVieuxLogo } from "../planche-qui-suit";
 
 export type FaitsDeLaFiche = { connus: string; restent: FaitAAborder[] };
 type Notes = { sujet: string }[];
@@ -131,9 +132,11 @@ function planches(j: Journey, refus = false): string[] {
   const fond: Record<string, string> = { blanc: "fond blanc", degrade: "fond en dégradé", sombre: "fond sombre", uni: "fond clair coloré" };
   const relecture = montrees.filter((x) => x.board?.images).map((x) => `${x.key} : ${(["logo", "hero", "site"] as const).filter((k) => x.board!.images![k]).map((k) => `${NOM_DE_L_IMAGE[k]}, ${phraseDuVerdict(verdictDuRelecteur(x.board!.images![k]!.id))}`).join(" ; ")}`).filter((l) => !/ : $/.test(l));
   const domaines = montrees.map((x) => (x.board?.domains ? domainLine(x.board.domains).replace(/^Nom de domaine : /, `${x.key} : `) : "")).filter(Boolean);
+  const vieilles = montrees.filter((x) => plancheAuVieuxLogo(x as never));
   return [
     montrees.length ? `Les planches de marque affichées : ${montrees.map((x) => `${x.key} « ${x.name} », ${suite([x.board?.idea.belief && `idée : ${x.board.idea.belief}`, `slogan « ${x.slogan} »`, x.territory, fond[x.ground], x.board?.toProve?.length && `à prouver : ${x.board.toProve.slice(0, 4).join(", ")}`])}`).join(" | ")}.` : "Aucune planche de marque ne lui est montrée pour l'instant.",
     cachees.length ? `Gardées de côté, pas montrées, parce qu'il y manque une image : ${cachees.map((h) => `${h.key} « ${h.name} » (${h.manque.map((s) => NOM_DE_L_IMAGE[s] ?? s).join(", ")})`).join(" ; ")}. Un logo qui manque se fait avec logo.pistes (planche = la sienne) puis logo.autre ; le reste avec identity.images.${refus ? " Il t'a déjà dit qu'il ne voulait pas les finir pour l'instant." : ""}` : "",
+    vieilles.length ? `Son logo a changé depuis cette image : ${vieilles.map((x) => `la planche ${x.key}`).join(", ")} se refait avec le nouveau (identity.images, planche ; une carte).` : "",
     id.study ? `Ton étude de son marché, affichée au-dessus : ${suite([`${n(id.study.sources, "page lue", "pages lues")}`, id.study.quoteCount && `${n(id.study.quoteCount, "vraie parole de client", "vraies paroles de clients")}`, id.study.competitors.length && `concurrents : ${id.study.competitors.slice(0, 8).join(", ")}`, id.study.mould && `ce que fait toute la catégorie : ${court(id.study.mould, 300)}`, id.study.notFound.length && `pas trouvé : ${id.study.notFound.join(", ")}`])}.` : "",
     relecture.length ? `Avis du relecteur sur les images : ${relecture.join(" | ")}.` : "",
     domaines.length ? `Adresses sur Internet : ${domaines.join(" | ")}` : "",

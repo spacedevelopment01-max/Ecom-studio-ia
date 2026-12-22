@@ -700,6 +700,17 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     const cadre = end.current?.closest<HTMLElement>("[data-sina-fil]");
     if (direct?.ecrit && cadre && cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 160) end.current?.scrollIntoView({ block: "end" });
   }, [direct?.ecrit]);
+  // Une image qui arrive, une carte qui s'ouvre, une ligne d'idées au-dessus de la saisie : s'il lisait le dernier message, il le lit encore en entier.
+  const ouvert = !!v;
+  useEffect(() => {
+    const cadre = end.current?.closest<HTMLElement>("[data-sina-fil]"), dedans = cadre?.firstElementChild;
+    if (!cadre || !dedans || typeof ResizeObserver === "undefined") return;
+    let enBas = true;
+    const noter = () => { enBas = cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 48; };
+    const o = new ResizeObserver(() => { if (enBas) cadre.scrollTop = cadre.scrollHeight; });
+    o.observe(cadre); o.observe(dedans); cadre.addEventListener("scroll", noter, { passive: true });
+    return () => { o.disconnect(); cadre.removeEventListener("scroll", noter); };
+  }, [ouvert]);
 
   async function parcoursAction(body: ParcoursDecision) {
     if (!v || !projectId || projectId!==v.projectId || discussion || busy || working || background || v.run?.pending) return;

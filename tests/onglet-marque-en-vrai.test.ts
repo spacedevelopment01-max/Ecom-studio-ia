@@ -55,7 +55,7 @@ const feuille = (enVrai: boolean): BrandSheet => ({
   stage: "finished", name: "Racine", slogan: null, promise: null, descriptor: null, logo: "/api/files/logo", colors: COULEURS,
   fonts: { heading: { family: "Playfair Display", file: "PlayfairDisplay-700.ttf", weight: 700 }, body: { family: "Montserrat", file: "Montserrat-400.ttf", weight: 400 } },
   tone: [], houseWords: [], bannedWords: [], lines: [], toProve: [], images: { hero: null, object: null, signs: null, posts: [] }, kit: KIT,
-  issues: [sansIdentifiantsDeCase(ANCIENNE)], esquisses: null, planches: [],
+  issues: [sansIdentifiantsDeCase(ANCIENNE)], vieuxLogo: null, esquisses: null, planches: [],
   enVrai: enVrai ? avecLesFichiersDuLogo(avecLesRoles(vueEnVrai(etat(), "p1", URL), COULEURS), FICHIERS, URL) : null,
 });
 

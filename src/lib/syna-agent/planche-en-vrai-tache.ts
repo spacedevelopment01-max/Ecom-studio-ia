@@ -244,13 +244,6 @@ export function produitsDeLaPlanche(assetId: string): string[] {
   } catch { return []; }
 }
 
-/** Le logo de la planche choisie a-t-il changé depuis (un autre logo adopté) ? Il faut alors refaire d'abord la démonstration. */
-export const logoChangeDepuisLaDemo = (route: Route, logoFrom: string | null | undefined): boolean => !!route.board.planche?.logo && !!logoFrom && route.board.planche.logo !== logoFrom;
-
-export const phraseDuLogoChange = () => L(
-  "Ton logo a changé depuis ta planche de démonstration : je la refais d'abord avec ton nouveau logo, puis je refais ta planche en vrai à l'identique.",
-  "Your logo changed since your demo board: I redo it first with your new logo, then your full-resolution board.");
-
 /**
  * LA PLANCHE EN VRAI d'une identité choisie. Rend l'état à garder dans le parcours. Une panne du fournisseur remonte
  * (jamais relancée toute seule) ; ce qui est payé est gardé par les points de reprise.

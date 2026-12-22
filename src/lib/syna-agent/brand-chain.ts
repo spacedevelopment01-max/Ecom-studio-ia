@@ -46,6 +46,7 @@ import sharp from "sharp";
 import { annonceLesChiffres, corrigeCeQuiSeMesure } from "./brand-corrections";
 import { loadWordingRules } from "../client-wording";
 import { peopleAllowed } from "../people-policy";
+import { refaireLaPlanche } from "./planche-refaite";
 import { FORMAT_DES_PLACES, PHOTOS_MAX, estUnePlaceDePublication, methodeActive } from "./publications-methode";
 import { paysDuProjet } from "./pays-du-projet";
 import { avecLesReprises, TAUX_DES_REPRISES } from "./reprises-comptees";
@@ -1142,18 +1143,9 @@ export async function runSinaBrandJob(ctx: JobContext) {
       const faire = async (): Promise<Awaited<ReturnType<typeof runBoardImages>>> => {
         const route0 = list.find((o) => o.key === x.key) ?? x;
         if (refairePlanche && route0.board.planche) {
-          const T = await import("./planche-de-marque-tache");
-          const plancheAi = T.plancheDeps.ai ? T.plancheDeps.ai(ctx.job.id) : T.vraisAppelsDeLaPlanche({ userId: p.userId, projectId: p.id, jobId: ctx.job.id });
-          const personnes = peopleAllowed(p.id), metier = j.graphistes?.metier?.metier ?? "";
-          // Les valeurs du métier déjà écrites par la tâche qui a fait les planches : reprises telles quelles, jamais repayées.
-          const avant = j.identities?.chainJobId ? parseJson<Record<string, unknown>>(getJob(j.identities.chainJobId)?.checkpoint ?? "{}", {}) : {};
-          for (const [k, v] of Object.entries(avant)) if (k.startsWith("brand:planche:valeurs:") && !(k in ctx.checkpoint)) ctx.save(k, v);
-          const faits = faitsPermisDuProjet(p.id);
-          const valeurs = metier ? await T.valeursDuClient(ctx, plancheAi, { nom: route0.name, metier, fiche: ficheTexte({ j, notes: notesDuProjet(p.id), projectId: p.id, faits: faitsDuProjet(p.id) }), personnes, kind, faits }) : { ok: false as const, raison: L("le métier n'est pas encore écrit", "the trade is not written yet"), notes: [] };
-          // La phrase choisie par le client sous ce logo, reprise mot pour mot sur la planche refaite.
-          const phrase = (await import("./planche-de-marque")).phraseDuLogoFini(j.graphistes, route0.board.planche.logo);
-          const r = await T.plancheDeLaRoute({ ctx, ai: plancheAi, who: { userId: p.userId, projectId: p.id }, route: route0, round, valeurs, logoAssetId: route0.board.planche.logo, personnes, ...(phrase ? { phrase } : {}), faits });
-          return { route: r.route, made: r.route.board.planche?.image ? 1 : 0, rejected: r.route.board.planche?.image ? 0 : 1, notes: [...valeurs.notes, ...r.notes], issues: r.issues, manque: manqueDeLaPlanche(r.route, !!clientLogo) };
+          // Son logo du jour (un autre a pu être posé depuis) et le nom que porte sa marque : `planche-refaite.ts`.
+          const r = await refaireLaPlanche({ ctx, userId: p.userId, projectId: p.id, conversationId: a.conversationId, route: route0, round, kind });
+          return { route: r.route, made: r.route.board.planche?.image ? 1 : 0, rejected: r.route.board.planche?.image ? 0 : 1, notes: r.notes, issues: r.issues, manque: manqueDeLaPlanche(r.route, !!clientLogo) };
         }
         return runBoardImages({ ctx, ai, who: { userId: p.userId, projectId: p.id }, brief, kind, route: route0, round, slots: places, clientLogo, gouts, ...(reprise ? { imagery: reprise } : {}) });
       };

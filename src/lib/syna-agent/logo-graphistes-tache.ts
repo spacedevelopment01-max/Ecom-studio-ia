@@ -11,7 +11,7 @@
  */
 import { z } from "zod";
 import { PermanentError, UserFacingError, enqueue, pendingJob, type JobContext } from "../jobs";
-import { SINA_BRAND_JOB } from "./brand-chain";
+import { routeCountOfProject, SINA_BRAND_JOB } from "./brand-chain";
 import { L } from "../i18n-server";
 import { loadProject } from "../projects";
 import sharp from "sharp";
@@ -24,6 +24,7 @@ import { retoucherLesCouleurs } from "./logo-finalisation";
 import { couleursDuLogo } from "./couleurs-du-logo";
 import { aLaChargeDuStudio } from "../billing";
 import { phraseVoulue } from "./phrase-sous-le-nom";
+import { plancheAuVieuxLogo, plancheDuLogo } from "./planche-qui-suit";
 import { ameliorerLesLogos, dejaFini } from "./logo-ameliore";
 import { ESQUISSES_MONTREES, REMPLACEMENTS_MAX } from "./esquisses";
 import { ecrireLeMetier, esquissesAChoisir, graphistesDeps, phraseDuLogoNonConstruit, uneFinalisation, uneRecherche, vraisAppels, type EtatGraphistes, type GraphistesAi, type LogoFini } from "./logo-graphistes";
@@ -46,7 +47,7 @@ const Payload = z.object({
   numero: z.number().int().min(1).optional(), demande: z.string().min(1).max(600).optional(),
   /** Un défaut constaté par SINA sur le logo à améliorer, dit à part des mots du client. */
   defaut: z.string().min(1).max(300).optional(),
-  /** Le nom choisi par le client (point 0) : seulement pour la première recherche. */
+  /** Le nom choisi par le client (point 0), pour la première recherche ; ou celui que porte sa marque, quand elle s'est rebaptisée depuis ses logos. */
   nom: z.string().min(1).max(60).optional(),
   numeros: z.array(z.number().int().min(1)).max(4).optional(),
   /** L'amélioration d'un logo aimé : le nombre d'essais différents par logo (`demande` : ses mots, `numeros` : lesquels). */
@@ -56,6 +57,8 @@ const Payload = z.object({
   finalisationsAccordees: z.number().min(0).optional(),
   /** Une fois les planches faites : la planche qui reçoit le logo (sa recherche se fait pour son nom). */
   planche: z.enum(["A", "B", "C", "D"]).optional(),
+  /** Sa planche refaite avec ce logo, comprise dans la même carte (`devisDesPlanchesDeMarque`) : elle part dès que le logo est posé. */
+  plancheMicro: z.number().min(0).optional(), plancheStudioMicro: z.number().min(0).optional(),
   /** Une planche à qui il manque son logo : la finir est une reprise du travail de SINA, à la charge du Studio. */
   studio: z.boolean().optional(),
 });
@@ -74,9 +77,10 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
   const who = { userId: p.userId, projectId: p.id };
   const ai: GraphistesAi = graphistesDeps.ai ? graphistesDeps.ai(ctx.job.id) : vraisAppels({ ...who, jobId: ctx.job.id, capMicro: a.capMicro, studioCapMicro: a.studioCapMicro ?? 0 });
   const j = journeyOf(a.conversationId);
-  if (a.phase === "finalisation") return finaliserLesChoix(ai, who, a.conversationId, a.numeros ?? j.graphistes?.choix ?? [], a.planche ?? j.graphistes?.planche);
-  if (a.phase === "couleurs") return retoucherUnLogo(ai, who, a.conversationId, a.numero ?? 0, a.demande ?? "");
-  if (a.phase === "amelioration") return ameliorerLesLogos(ai, who, a.conversationId, { numeros: a.numeros ?? [], demande: a.demande ?? "", ...(a.defaut ? { defaut: a.defaut } : {}), versions: a.versions ?? 1 });
+  const accordPlanche = a.plancheMicro ? { capMicro: a.plancheMicro, ...(a.plancheStudioMicro != null ? { studioCapMicro: a.plancheStudioMicro } : {}) } : undefined;
+  if (a.phase === "finalisation") return finaliserLesChoix(ai, who, a.conversationId, a.numeros ?? j.graphistes?.choix ?? [], a.planche ?? j.graphistes?.planche, accordPlanche);
+  if (a.phase === "couleurs") return retoucherUnLogo(ai, who, a.conversationId, a.numero ?? 0, a.demande ?? "", accordPlanche);
+  if (a.phase === "amelioration") return ameliorerLesLogos(ai, who, a.conversationId, { numeros: a.numeros ?? [], demande: a.demande ?? "", ...(a.defaut ? { defaut: a.defaut } : {}), versions: a.versions ?? 1, ...(a.nom ? { nom: a.nom } : {}) });
   const avant = j.graphistes;
   if (a.phase === "pistes" && !avant?.metier) throw new UserFacingError(L("Il n'y a pas encore d'esquisses : rien n'a été décompté.", "There are no sketches yet: nothing was charged."));
   const nom = avant?.nom ?? a.nom ?? p.brand?.name ?? "";
@@ -103,7 +107,7 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
   const esquisses = await Promise.all(r.esquisses.map(async (e) => {
     const asset = await saveAsset({ ...who, data: e.png, name: `esquisse-${e.numero}.png`, mime: "image/png", role: "logo-esquisse", origin: "generated", status: "ready", meta: { graphistes: { numero: e.numero, modele: e.modele, piste: e.piste, recherche, tour: e.tour, requestId: e.requestId, ...(e.phrase ? { phrase: e.phrase } : {}) } } });
     // La phrase sous le nom reste avec l'esquisse (mot pour mot, et si elle est proposable telle quelle).
-    return { numero: e.numero, assetId: asset.id, modele: e.modele, piste: e.piste, tour: e.tour, recherche, requestId: e.requestId, ...(e.phrase ? { phrase: e.phrase } : {}) };
+    return { numero: e.numero, assetId: asset.id, modele: e.modele, piste: e.piste, tour: e.tour, recherche, requestId: e.requestId, ...(e.phrase ? { phrase: e.phrase } : {}), ...(avant?.nomDuDepart ? { nom } : {}) };
   }));
   const toutes = [...(avant?.esquisses ?? []), ...esquisses];
   const contact = toutes.length ? await (await import("./esquisses")).plancheContact(toutes.map((e) => ({ numero: e.numero, png: assetData(getAsset(e.assetId)!) }))) : null;
@@ -111,7 +115,7 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
   const planche = a.planche ?? avant?.planche;
   const etat: EtatGraphistes = {
     // Pour une seule planche, une seule esquisse se choisit (elle devient son logo).
-    nom, metier, max: planche ? 1 : esquissesAChoisir(planOfProject(p.id)), ...(planche ? { planche } : {}), esquisses: toutes, refusees: (avant?.refusees ?? 0) + r.refusees.length,
+    nom, ...(avant?.nomDuDepart ? { nomDuDepart: avant.nomDuDepart } : {}), metier, max: planche ? 1 : esquissesAChoisir(planOfProject(p.id)), ...(planche ? { planche } : {}), esquisses: toutes, refusees: (avant?.refusees ?? 0) + r.refusees.length,
     ...(contactAsset ? { contactAssetId: contactAsset.id } : {}),
     planches: [...(avant?.planches ?? []), ...planches, ...r.manquees.filter((m) => m.modele !== "relecture").map((m) => ({ modele: m.modele, recherche, tour: 1, texteEnvoye: "", requestId: null, coutMicro: null, manquee: m.raison }))],
     recherches: recherche, ...(avant?.choix ? { choix: avant.choix } : {}), ...(avant?.logos ? { logos: avant.logos } : {}), ...(avant?.phrases ? { phrases: avant.phrases } : {}),
@@ -136,7 +140,7 @@ async function tacheDuLogo(ctx: JobContext, a: PayloadGraphistes) {
 }
 
 /** Les finalisations des esquisses choisies, dans l'ordre de leurs numéros. Un logo refusé deux fois n'est pas gardé. */
-async function finaliserLesChoix(ai: GraphistesAi, who: { userId: string; projectId: string }, cid: string, numeros: number[], planche?: string) {
+async function finaliserLesChoix(ai: GraphistesAi, who: { userId: string; projectId: string }, cid: string, numeros: number[], planche?: string, accordPlanche?: { capMicro: number; studioCapMicro?: number }) {
   const etat = journeyOf(cid).graphistes;
   if (!etat?.metier || !numeros.length) throw new UserFacingError(L("Aucune esquisse choisie : rien n'a été décompté.", "No sketch chosen: nothing was charged."));
   const logos: LogoFini[] = [...(etat.logos ?? [])];
@@ -168,8 +172,8 @@ async function finaliserLesChoix(ai: GraphistesAi, who: { userId: string; projec
   // Les planches sont déjà faites : le logo fini se pose sur la planche visée, tel quel.
   if (planche && journeyOf(cid).identities?.list.some((x) => x.key === planche)) {
     const l = logos.find((y) => y.ok && y.assetId && y.detoureAssetId && numeros.includes(y.numero));
-    const pose = l ? await poserSurLaPlanche(who, cid, planche, l.assetId!, l.detoureAssetId!) : null;
-    return { logos: faits, notice: [pose ? L(`Le logo est posé sur la planche « ${pose} », relu.`, "The logo is on the board, reviewed.") : "", ...dits].filter(Boolean).join(" ") || L("Aucun logo n'a passé ma relecture.", "No logo passed my review.") };
+    const { pose, job: refaite } = l ? await poserEtRefaire(who, cid, planche, l.assetId!, l.detoureAssetId!, accordPlanche) : { pose: null, job: null };
+    return { logos: faits, ...(refaite ? { planchesJob: refaite } : {}), notice: [pose ? refaite ? L(`Le logo de « ${pose} » est fini et relu. Je refais maintenant ta planche avec lui.`, "The logo is finished and reviewed. Now redoing your board with it.") : L(`Le logo est posé sur la planche « ${pose} », relu.`, "The logo is on the board, reviewed.") : "", ...dits].filter(Boolean).join(" ") || L("Aucun logo n'a passé ma relecture.", "No logo passed my review.") };
   }
   const planches = lancerLesPlanches(who, cid);
   return { logos: faits, ...(planches ? { planchesJob: planches } : {}), notice: [L(`${faits} logo${faits > 1 ? "s" : ""} fini${faits > 1 ? "s" : ""}, relu${faits > 1 ? "s" : ""}.`, `${faits} finished logo(s).`), ...(planches ? [L("Je prépare maintenant tes identités, chacune avec son logo.", "Now preparing your identities, each with its logo.")] : []), ...dits].join(" ") };
@@ -228,9 +232,21 @@ export async function poserSurLaPlanche(who: { userId: string; projectId: string
   return x.name;
 }
 
-/** La retouche des couleurs d'un logo fini, sur la demande du client (sur son budget ; la reprise à la charge du Studio). */
-async function retoucherUnLogo(ai: GraphistesAi, who: { userId: string; projectId: string }, cid: string, numero: number, demande: string) {
+/** Sa planche est une image : le logo posé, elle se refait avec lui sous la même carte. Jamais deux logos différents sur la même marque. */
+async function poserEtRefaire(who: { userId: string; projectId: string }, cid: string, planche: string, logoId: string, detoureId: string, accord?: { capMicro: number; studioCapMicro?: number }): Promise<{ pose: string | null; job: string | null }> {
+  const pose = await poserSurLaPlanche(who, cid, planche, logoId, detoureId);
+  if (!pose || !accord || !plancheAuVieuxLogo(journeyOf(cid).identities!.list.find((x) => x.key === planche) as never) || pendingJob(who.projectId, SINA_BRAND_JOB)) return { pose, job: null };
+  return { pose, job: enqueue({
+    userId: who.userId, projectId: who.projectId, type: SINA_BRAND_JOB, label: L("Ta planche refaite avec ton logo (SINA)", "Your board redone with your logo (SINA)"),
+    payload: { projectId: who.projectId, conversationId: cid, ...accord, count: routeCountOfProject(who.projectId), imagesOnly: true, images: true, redo: [planche], slots: ["planche"] },
+    maxAttempts: 1, idempotencyKey: `syna:${cid}:planche-refaite:${planche}:${logoId}`,
+  }).id };
+}
+
+/** La retouche des couleurs d'un logo fini, sur la demande du client (sur son budget). Déjà posé sur une planche, il l'y remplace. */
+async function retoucherUnLogo(ai: GraphistesAi, who: { userId: string; projectId: string }, cid: string, numero: number, demande: string, accordPlanche?: { capMicro: number; studioCapMicro?: number }) {
   const etat = journeyOf(cid).graphistes, l = etat?.logos?.find((x) => x.numero === numero && x.ok && x.assetId);
+  const surLaPlanche = plancheDuLogo(journeyOf(cid), numero);
   if (!etat?.metier || !l?.assetId || !demande.trim()) throw new UserFacingError(L("Ce logo n'est pas encore fini : rien n'a été décompté.", "This logo is not finished yet: nothing was charged."));
   const data = assetData(getAsset(l.assetId)!);
   // La phrase choisie par le client pour ce logo : la retouche ne la dit jamais « inventée ».
@@ -246,5 +262,6 @@ async function retoucherUnLogo(ai: GraphistesAi, who: { userId: string; projectI
   const logo = await saveAsset({ ...who, data: f.logo, name: `logo-esquisse-${numero}-couleurs.png`, mime: "image/png", role: "brand-board", origin: "generated", status: "ready", meta: { graphistes: { numero, texteEnvoye: f.texte, retouche: demande, palette } } });
   const detoure = await saveAsset({ ...who, data: f.detoure, name: `logo-esquisse-${numero}-couleurs-sans-fond.png`, mime: "image/png", role: "brand-board", origin: "generated", status: "ready", meta: { graphistes: { numero, sansFond: true, de: logo.id } } });
   updateJourney(cid, (x) => { if (x.graphistes?.logos) x.graphistes.logos = x.graphistes.logos.map((y) => (y.numero === numero ? { ...y, assetId: logo.id, detoureAssetId: detoure.id, texte: f.texte, ...(palette ? { palette } : {}) } : y)); });
-  return { logos: 1, notice: L("Les couleurs de ton logo sont changées, relues.", "Your logo colours are changed, reviewed.") };
+  const { pose, job } = surLaPlanche ? await poserEtRefaire(who, cid, surLaPlanche, logo.id, detoure.id, accordPlanche) : { pose: null, job: null };
+  return { logos: 1, ...(job ? { planchesJob: job } : {}), notice: job ? L(`Les couleurs du logo de « ${pose} » sont changées, relues. Je refais maintenant ta planche avec lui.`, "Your logo colours are changed, reviewed. Now redoing your board with it.") : L("Les couleurs de ton logo sont changées, relues.", "Your logo colours are changed, reviewed.") };
 }

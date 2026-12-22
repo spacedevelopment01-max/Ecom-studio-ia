@@ -47,11 +47,13 @@ export const esquissesAChoisir = (plan: PlanId | null | undefined): number => (p
 // ---------------------------------------------------------------- l'état, dans le parcours du client
 
 /** `phrase` : la petite phrase sous le nom, relevée mot pour mot ; `ok` : proposable telle quelle (orthographe sûre). */
-export type EsquisseVue = { numero: number; assetId: string; modele: string; piste: string; tour: number; recherche: number; requestId: string | null; phrase?: PhraseDeLEsquisse; /** Le numéro du logo aimé dont elle est l'amélioration (`logo-ameliore.ts`). */ amelioreDe?: number };
-export type LogoFini = { numero: number; ok: boolean; assetId?: string; detoureAssetId?: string; texte?: string; ideeCentrale?: string; palette?: PaletteDuLogo; raison?: string; essais: number; /** Fini dès son amélioration, avec cette phrase sous le nom : le choisir ne se repaie pas (`logo-ameliore.ts`). */ ameliore?: boolean; phraseFaite?: string };
+export type EsquisseVue = { numero: number; assetId: string; modele: string; piste: string; tour: number; recherche: number; requestId: string | null; phrase?: PhraseDeLEsquisse; /** Le numéro du logo aimé dont elle est l'amélioration (`logo-ameliore.ts`). */ amelioreDe?: number; /** Le nom dessiné, quand la marque en a changé depuis ses premières esquisses. */ nom?: string };
+export type LogoFini = { numero: number; ok: boolean; assetId?: string; detoureAssetId?: string; texte?: string; ideeCentrale?: string; palette?: PaletteDuLogo; raison?: string; essais: number; /** Fini dès son amélioration, avec cette phrase sous le nom : le choisir ne se repaie pas (`logo-ameliore.ts`). */ ameliore?: boolean; phraseFaite?: string; /** Le nom dessiné, quand la marque en a changé depuis ses premières esquisses. */ nom?: string };
 export type PlancheGardee = { modele: string; recherche: number; tour: number; assetId?: string; texteEnvoye: string; requestId: string | null; coutMicro: number | null; refusee?: string; manquee?: string };
 export type EtatGraphistes = {
   nom: string; metier?: Metier; max: number;
+  /** Le nom des premières esquisses, quand la marque s'est rebaptisée depuis (`planche-qui-suit.ts`). */
+  nomDuDepart?: string;
   /** Les esquisses montrées au client (jamais une refusée), numérotées sans trou ; la numérotation continue. */
   esquisses: EsquisseVue[]; refusees: number; contactAssetId?: string; planches: PlancheGardee[];
   /** Les recherches faites (la première, puis chaque « d'autres pistes »). */

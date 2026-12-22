@@ -30,6 +30,8 @@ import type { Route } from "./brand-routes";
 import { journeyOf, setStep, updateJourney, type Journey } from "./journey";
 import { chosenRoute, freeLogoFacts, saveBoardLogo, singleTerritory, type SinaLogo } from "./logos";
 import { plancheEnVraiActive, type EtatPlancheEnVrai } from "./planche-en-vrai";
+import { plancheAuVieuxLogo } from "./planche-qui-suit";
+import { refaireLaPlanche } from "./planche-refaite";
 import { peopleAllowed } from "../people-policy";
 
 type Images = NonNullable<Route["board"]["images"]>;
@@ -173,14 +175,24 @@ export async function runBrandFinish(o: {
   // Symbole déjà refusé pour ce logo : pas de nouvel essai tout seul, mais le refus reste dit au client.
   if (mainLogo && symbolDone === `refus:${mainLogo.id}`) issues.push(...(j.brandFinish?.issues ?? []).filter((l) => /symbole/i.test(l)));
 
-  // 2 ter. La planche en vrai : la planche choisie refaite à l'identique, ses logos, sa palette et ses polices.
+  // 2 ter. Un autre logo posé depuis son choix : sa planche, une image, est refaite d'abord avec lui, dans la même tâche et sous la même carte
+  // (22 décembre 2026 : c'était seulement annoncé, et la marque ne se finissait plus). Jamais deux logos différents.
+  if (!manqueLogo && !o.slots?.length && plancheAuVieuxLogo(current)) {
+    ctx.progress(0.11, L("Je refais ta planche avec ton nouveau logo", "Redoing your board with your new logo"));
+    const r = await refaireLaPlanche({ ctx, ...who, conversationId: o.conversationId, route: current, round, kind: o.kind });
+    notes.push(...r.notes);
+    if (r.route.board.planche?.image) {
+      current = r.route;
+      updateJourney(o.conversationId, (y) => { if (y.identities) y.identities.list = y.identities.list.map((x) => (x.key === route.key && x.board ? { ...x, board: { ...x.board, planche: r.route.board.planche, ...(r.route.board.domains ? { domains: r.route.board.domains } : {}) } } : x)) as typeof y.identities.list; });
+    } else issues.push(...r.issues);
+  }
+
+  // 2 quater. La planche en vrai : la planche choisie refaite à l'identique, ses logos, sa palette et ses polices.
   let etatEnVrai: EtatPlancheEnVrai | null = null;
   if (enVrai && !manqueLogo) {
     const T = await import("./planche-en-vrai-tache");
     const logoId = loadProject(o.projectId).brand?.logo.assetId;
-    // Le logo a changé après le choix : la démonstration est refaite d'abord (jamais deux logos différents).
-    if (T.logoChangeDepuisLaDemo(route, from)) issues.push(T.phraseDuLogoChange());
-    else if (logoId) {
+    if (logoId && !plancheAuVieuxLogo(current)) {
       const enVraiAi = T.plancheEnVraiDeps.ai ? T.plancheEnVraiDeps.ai(ctx.job.id) : T.vraisAppelsEnVrai({ ...who, jobId: ctx.job.id });
       try {
         // Le texte du bas du badge : la phrase sous le nom choisie pour ce logo, sinon le métier court de la recherche.

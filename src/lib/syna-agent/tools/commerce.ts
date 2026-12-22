@@ -20,6 +20,8 @@ import { calendarCoverage, readCalendar } from "../calendar";
 import { L } from "../../i18n-server";
 import type { AgentTool, Change } from "../types";
 import { project, same, short } from "./common";
+import { journeyOf } from "../journey";
+import { DIRE_LE_VIEUX_LOGO, logoAuVieuxNom, suivreLeNom } from "../planche-qui-suit";
 
 /* ---------- Marque ---------- */
 const brandRead: AgentTool<{}> = {
@@ -58,13 +60,17 @@ const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<s
     if (a.fonts) base.fonts = a.fonts;
     if (a.validate) base.validated = [...new Set([...(base.validated ?? []), ...a.validate])];
     saveBrand(p.id, base);
+    // Le nouveau nom suit jusqu'à son identité : un logo ou une planche refaits ensuite porteront celui-là.
+    if (a.name && a.name !== before?.name) suivreLeNom(p.id, a.name);
     let propagated = false;
     if (a.applyToSite && a.palette && currentTheme(p.id)) propagated = await applyPaletteToSite(p.id);
     const after = loadProject(p.id), read = after.brand!;
     if (!a.applyToSite && !a.validate?.length) saveProfilePoint(ctx, p, after, "brand");
     const changes: Change[] = (["name", "tagline", "palette", "fonts", "validated"] as const).filter((k) => !same((before as any)?.[k], (read as any)[k])).map((k) => ({ module: "marque", object: k, summary: `${short((before as any)?.[k] ?? "—", 80)} → ${short((read as any)[k], 80)}`, before: (before as any)?.[k] ?? null, after: (read as any)[k], verified: true }));
     if (propagated) changes.push({ module: "site", object: "palette du site", summary: L("palette appliquée au site (nouvelle version)", "palette applied to site"), verified: true });
-    return { ok: true, summary: L(`Marque « ${read.name} » enregistrée et relue.`, `Brand "${read.name}" saved.`), data: { name: read.name, logo: read.logo.assetId ?? null }, changes };
+    const vieux = a.name ? logoAuVieuxNom(p.id, journeyOf(ctx.conversationId), read) : null;
+    const hint = [vieux ? DIRE_LE_VIEUX_LOGO(vieux) : "", a.name && before?.name && before.name !== read.name ? "Ses textes (site, publications, publicités) : partout.chercher trouve où l'ancien nom est encore écrit. Personne n'a vérifié que le nouveau est libre : regarde (web.chercher) et dis-lui ce que tu trouves." : ""].filter(Boolean).join(" ");
+    return { ok: true, summary: L(`Marque « ${read.name} » enregistrée et relue.`, `Brand "${read.name}" saved.`), data: { name: read.name, logo: read.logo.assetId ?? null }, changes, ...(hint ? { hint } : {}) };
   },
 };
 

@@ -33,6 +33,8 @@ import { controleDesPhrases, type PhraseDuClient, controleDuChoix, devisDeLaRech
 import { planOfProject } from "../../plan-gates";
 import { LOGO_GRAPHISTES_JOB } from "../logo-graphistes-tache";
 import { dejaFini } from "../logo-ameliore";
+import { devisDesPlanchesDeMarque } from "../planche-de-marque-tache";
+import { memeNomQue, nomDessine, nomPourLaPlanche, numeroDeSonLogo, plancheDuLogo } from "../planche-qui-suit";
 
 const etatDe = (ctx: ToolContext) => journeyOf(ctx.conversationId).graphistes;
 const PAS_D_ESQUISSES = { ok: false, summary: L("Il n'y a pas encore d'esquisses de logo à choisir.", "There are no logo sketches to choose yet.") };
@@ -113,6 +115,8 @@ export function logoAFinir(j: Journey, planche: string | undefined): boolean {
 }
 /** La planche qui recevra le logo fini : celle dite, sinon celle de la recherche, sinon l'identité choisie. */
 const plancheVisee = (j: Journey, planche: string | undefined): string | undefined => planche ?? j.graphistes?.planche ?? (j.identities?.list.length ? j.identityChoice?.mix?.logo ?? j.identityChoice?.key : undefined);
+/** Sa planche de marque montre déjà un logo : un autre posé dessus demande de la refaire, comprise dans la même carte. */
+const plancheARefaire = (j: Journey, planche: string | undefined) => (planche && j.identities?.list.find((x) => x.key === planche)?.board?.planche?.image ? devisDesPlanchesDeMarque(1) : null);
 const SANS_PLANCHE = { ok: false as const, internal: true, summary: "Les planches sont déjà faites : dis sur quelle planche poser le logo (planche = A, B, C ou D)." };
 const PLANCHE = z.enum(ROUTE_KEYS).optional();
 
@@ -121,10 +125,11 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
   description: "« Un autre logo » : finit une esquisse montrée. planche = celle qui le reçoit, planches faites. phrase : comme logo.choisir. Payant (carte), aussi si son logo manque.",
   args: z.object({ esquisse: z.number().int().min(1), planche: PLANCHE, phrase: PhraseCourte.optional() }).strict(),
   estimate: (ctx, a) => {
-    // Un logo amélioré à sa demande est déjà fini : le poser sur sa planche est gratuit (22 décembre 2026).
-    const g = etatDe(ctx);
-    if (a?.phrase == null && dejaFini(g?.logos?.find((l) => l.numero === a?.esquisse), phraseVoulue(g?.phrases?.[String(a?.esquisse)]))) return { maxMicro: 0, probableMicro: 0, label: L("poser ce logo, déjà fini", "use this finished logo") };
-    const d = devisDUneAutreEsquisse(), aFinir = logoAFinir(journeyOf(ctx.conversationId), plancheVisee(journeyOf(ctx.conversationId), a?.planche));
+    // Un logo amélioré à sa demande est déjà fini : le poser ne coûte rien. Sa planche, une image, se refait avec lui, sur la même carte.
+    const g = etatDe(ctx), j = journeyOf(ctx.conversationId), p = plancheARefaire(j, plancheVisee(j, a?.planche));
+    if (a?.phrase == null && dejaFini(g?.logos?.find((l) => l.numero === a?.esquisse), phraseVoulue(g?.phrases?.[String(a?.esquisse)]))) return p ? { maxMicro: p.maxMicro, probableMicro: p.probableMicro, studioMaxMicro: p.studioMaxMicro, label: L("ta planche de marque refaite avec ce logo, déjà fini", "your brand board redone with this finished logo") } : { maxMicro: 0, probableMicro: 0, label: L("poser ce logo, déjà fini", "use this finished logo") };
+    const d = devisDUneAutreEsquisse(), aFinir = logoAFinir(j, plancheVisee(j, a?.planche));
+    if (p) return { maxMicro: d.maxMicro + p.maxMicro, probableMicro: d.probableMicro + p.probableMicro, studioMaxMicro: d.studioMaxMicro + p.studioMaxMicro, label: L("un autre logo, tiré d'une esquisse déjà vue, et ta planche de marque refaite avec lui", "another logo from a sketch already seen, and your brand board redone with it") };
     return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: aFinir ? L("finir ta planche : son logo, tiré de l'esquisse choisie", "finish your board: its logo") : L("un autre logo, tiré d'une esquisse déjà vue", "another logo from a sketch already seen") };
   },
   run: (ctx, a) => {
@@ -134,7 +139,10 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
     const planche = plancheVisee(j, a.planche);
     if (j.identities?.list.length && !planche) return SANS_PLANCHE;
     if (planche && j.identities?.list.length && !j.identities.list.some((x) => x.key === planche)) return { ok: false, summary: L(`Il n'y a pas de planche ${planche}.`, "Unknown board.") };
-    const d = devisDUneAutreEsquisse();
+    // Une esquisse d'avant son nouveau nom se refait d'abord avec lui : finie telle quelle, elle porterait l'ancien.
+    const nom = planche && j.identityChoice ? nomPourLaPlanche(j, planche) : undefined, dessine = nomDessine(etat, a.esquisse);
+    if (nom && !memeNomQue(nom, dessine) && memeNomQue(nom, project(ctx).brand?.name)) return { ok: false, internal: true, summary: `L'esquisse ${a.esquisse} porte le nom « ${dessine} », et sa marque s'appelle « ${nom} » : logo.ameliorer (esquisses : ${a.esquisse}) la refait avec le bon nom en gardant son idée.` };
+    const d = devisDUneAutreEsquisse(), refaite = plancheARefaire(j, planche);
     // La phrase sous le nom, s'il l'a dite : mêmes choix et mêmes contrôles que logo.choisir ; sinon ce qu'il a dit avant reste.
     if (a.phrase != null) {
       const dites = phrasesDites({ [String(a.esquisse)]: a.phrase });
@@ -143,7 +151,7 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
       if (pendingJob(project(ctx).id, LOGO_GRAPHISTES_JOB)) return DEJA;
       updateJourney(ctx.conversationId, (x) => { if (x.graphistes) x.graphistes = { ...x.graphistes, phrases: { ...(x.graphistes.phrases ?? {}), ...ph.phrases } }; });
     }
-    const job = lancer(ctx, { phase: "finalisation", numeros: [a.esquisse], capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, ...(planche && j.identities?.list.length ? { planche } : {}) }, L("Un autre logo (SINA)", "Another logo (SINA)"), `autre:${a.esquisse}:${planche ?? ""}`);
+    const job = lancer(ctx, { phase: "finalisation", numeros: [a.esquisse], capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, ...(planche && j.identities?.list.length ? { planche } : {}), ...(refaite ? { plancheMicro: refaite.maxMicro, plancheStudioMicro: refaite.studioMaxMicro } : {}) }, L("Un autre logo (SINA)", "Another logo (SINA)"), `autre:${a.esquisse}:${planche ?? ""}`);
     if (!job) return DEJA;
     return { ok: true, jobs: [job.id], summary: L(`Je fais ton logo à partir de l'esquisse ${a.esquisse}, puis je le relis.`, "Making your logo from that sketch.") };
   },
@@ -181,42 +189,62 @@ export function travailDesPistes(j: Journey, planche0: string | undefined): { ne
   if (!planche) return { neuve: false, aFinir: false };
   const x = list.find((y) => y.key === planche);
   if (!x) return { neuve: false, aFinir: false, refus: { ok: false, summary: L(`Il n'y a pas de planche ${planche}.`, "Unknown board.") } };
-  const meme = !!etat?.metier && etat.nom.normalize("NFC").toLowerCase() === x.name.normalize("NFC").toLowerCase();
-  return { neuve: !meme, nom: x.name, planche, aFinir: logoAFinir(j, planche) };
+  // Le nom que porte sa marque aujourd'hui : rebaptisée, un nouveau logo se cherche pour le nouveau.
+  const nom = nomPourLaPlanche(j, planche) ?? x.name, meme = !!etat?.metier && memeNomQue(etat.nom, nom);
+  return { neuve: !meme, nom, planche, aFinir: logoAFinir(j, planche) };
 }
 
 const couleursTool: AgentTool<{ esquisse: number; demande: string }> = {
   name: "logo.couleurs", module: "marque", kind: "generate", needsProject: true,
   description: "Change les couleurs d'un logo fini, sur demande du client (ses mots). Payant (carte).",
   args: z.object({ esquisse: z.number().int().min(1), demande: z.string().min(1).max(600) }).strict(),
-  estimate: () => { const d = devisDesFinalisations(1); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: L("changer les couleurs de ton logo", "change your logo colours") }; },
+  estimate: (ctx, a) => {
+    const d = devisDesFinalisations(1), j = journeyOf(ctx.conversationId), p = a?.esquisse ? plancheARefaire(j, plancheDuLogo(j, a.esquisse)) : null;
+    if (p) return { maxMicro: d.maxMicro + p.maxMicro, probableMicro: d.probableMicro + p.probableMicro, studioMaxMicro: d.studioMaxMicro + p.studioMaxMicro, label: L("changer les couleurs de ton logo, et refaire ta planche de marque avec lui", "change your logo colours, and redo your brand board with it") };
+    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: L("changer les couleurs de ton logo", "change your logo colours") };
+  },
   run: (ctx, a) => {
     const etat = etatDe(ctx);
     if (!etat?.logos?.some((l) => l.numero === a.esquisse && l.ok)) return { ok: false, summary: L("Ce logo n'est pas encore fini.", "This logo is not finished yet.") };
-    const d = devisDesFinalisations(1);
-    const job = lancer(ctx, { phase: "couleurs", numero: a.esquisse, demande: a.demande, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("Couleurs du logo (SINA)", "Logo colours (SINA)"), `couleurs:${a.esquisse}:${a.demande.length}`);
+    const d = devisDesFinalisations(1), j = journeyOf(ctx.conversationId), refaite = plancheARefaire(j, plancheDuLogo(j, a.esquisse));
+    const job = lancer(ctx, { phase: "couleurs", numero: a.esquisse, demande: a.demande, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, ...(refaite ? { plancheMicro: refaite.maxMicro, plancheStudioMicro: refaite.studioMaxMicro } : {}) }, L("Couleurs du logo (SINA)", "Logo colours (SINA)"), `couleurs:${a.esquisse}:${a.demande.length}`);
     if (!job) return DEJA;
     return { ok: true, jobs: [job.id], summary: L("Je change les couleurs de ton logo, sans toucher à son dessin, puis je le relis.", "Changing your logo colours.") };
   },
 };
 
+/** Les logos à reprendre : ceux qu'il dit, dans son ordre à lui, sinon celui de sa marque. */
+const lesquels = (j: Journey, dits: number[] | undefined): number[] => { const n = dits?.length ? dits : [numeroDeSonLogo(j)].filter((x): x is number => x !== undefined); return [...new Set(n)]; };
+/** Sa marque a changé de nom depuis ces logos : celui à écrire ; sinon rien, le leur ne bouge pas. */
+function nouveauNomPour(ctx: ToolContext, j: Journey, numeros: number[]): string | undefined {
+  const g = j.graphistes, nom = j.identityChoice ? project(ctx).brand?.name?.trim() : undefined;
+  return g && nom && numeros.some((n) => !memeNomQue(nomDessine(g, n), nom)) ? nom : undefined;
+}
+
 /**
  * « J'aime le 3 et le 6, mais améliore-les » (22 décembre 2026) : l'idée gardée, ses mots envoyés tels quels, le résultat
  * numéroté à la suite des esquisses et déjà fini. Un geste du nouveau cerveau (`natif`).
  */
-const ameliorerTool: AgentTool<{ esquisses: number[]; demande: string; defaut?: string; versions?: number }> = {
+const ameliorerTool: AgentTool<{ esquisses?: number[]; demande: string; defaut?: string; versions?: number }> = {
   name: "logo.ameliorer", module: "marque", kind: "generate", needsProject: true, natif: true,
-  description: "Améliore un ou plusieurs logos qu'il aime en gardant leur idée (« j'aime le 3 et le 6, mais améliore-les », « le 4 en plus épais »). esquisses = leurs numéros, esquisse ou logo fini. demande = ce qu'il a dit, avec ses mots, sans rien y ajouter. defaut = seulement un défaut que tu constates, toi, en regardant l'image (« le trait du R disparaît en petit »), jamais un style ni une envie. versions = combien d'essais différents par logo : 1 d'ordinaire, jusqu'à 3 s'il veut comparer. Chaque résultat est relu puis devient une nouvelle esquisse numérotée, déjà finie ; celle de départ ne bouge pas.",
-  args: z.object({ esquisses: z.array(z.number().int().min(1)).min(1).max(4), demande: z.string().trim().min(3).max(600), defaut: z.string().trim().min(6).max(300).optional(), versions: z.number().int().min(1).max(3).optional() }).strict(),
-  estimate: (_ctx, a) => { const n = new Set(a.esquisses).size * (a.versions ?? 1), d = devisDesAmeliorations(n); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: L(`améliorer ${new Set(a.esquisses).size > 1 ? "les logos" : "le logo"} ${[...new Set(a.esquisses)].join(", ")} en gardant ${new Set(a.esquisses).size > 1 ? "leurs idées" : "son idée"}`, "improve the logos you like, keeping their idea") }; },
+  description: "Améliore un ou plusieurs logos qu'il aime en gardant leur idée (« j'aime le 3 et le 6, mais améliore-les », « le 4 en plus épais »). esquisses = leurs numéros, esquisse ou logo fini ; sans numéro, le logo de sa marque. Sa marque a changé de nom : le logo est refait avec le nouveau. demande = ce qu'il a dit, avec ses mots, sans rien y ajouter. defaut = seulement un défaut que tu constates, toi, en regardant l'image (« le trait du R disparaît en petit »), jamais un style ni une envie. versions = combien d'essais différents par logo : 1 d'ordinaire, jusqu'à 3 s'il veut comparer. Chaque résultat est relu puis devient une nouvelle esquisse numérotée, déjà finie ; celle de départ ne bouge pas.",
+  args: z.object({ esquisses: z.array(z.number().int().min(1)).min(1).max(4).optional(), demande: z.string().trim().min(3).max(600), defaut: z.string().trim().min(6).max(300).optional(), versions: z.number().int().min(1).max(3).optional() }).strict(),
+  estimate: (ctx, a) => {
+    const j = journeyOf(ctx.conversationId), nums = lesquels(j, a.esquisses), d = devisDesAmeliorations(Math.max(1, nums.length) * (a.versions ?? 1)), nouveau = nouveauNomPour(ctx, j, nums), plusieurs = nums.length > 1;
+    return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: nouveau
+      ? L(`refaire ${plusieurs ? `les logos ${nums.join(", ")}` : "ton logo"} avec le nom « ${nouveau} », en gardant ${plusieurs ? "leurs idées" : "son idée"}`, `redo your logo with the name “${nouveau}”, keeping its idea`)
+      : L(`améliorer ${plusieurs ? "les logos" : "le logo"} ${nums.join(", ")} en gardant ${plusieurs ? "leurs idées" : "son idée"}`, "improve the logos you like, keeping their idea") };
+  },
   run: (ctx, a) => {
-    const etat = etatDe(ctx), numeros = [...new Set(a.esquisses)].sort((x, y) => x - y), versions = a.versions ?? 1;
+    const etat = etatDe(ctx), j = journeyOf(ctx.conversationId), numeros = lesquels(j, a.esquisses).sort((x, y) => x - y), versions = a.versions ?? 1;
     if (!etat?.esquisses.length || !etat.metier) return { ...PAS_D_ESQUISSES, hint: "Son logo n'est pas venu de cette recherche (il l'avait déjà, ou c'est un ancien projet) : images.demander garde l'image de départ et porte sa demande." };
+    if (!numeros.length) return { ok: false, internal: true, summary: "Dis lequel : le logo de sa marque ne vient pas d'une esquisse numérotée." };
     const inconnus = numeros.filter((n) => !etat.esquisses.some((e) => e.numero === n));
     if (inconnus.length) return { ok: false, summary: L(`Le numéro ${inconnus.join(", ")} n'a pas été montré.`, `Number ${inconnus.join(", ")} was not shown.`) };
-    const d = devisDesAmeliorations(numeros.length * versions);
-    const job = lancer(ctx, { phase: "amelioration", numeros, demande: a.demande, ...(a.defaut ? { defaut: a.defaut } : {}), versions, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("Logos améliorés (SINA)", "Improved logos (SINA)"), `mieux:${numeros.join("-")}:${versions}:${a.demande.length}`);
+    const d = devisDesAmeliorations(numeros.length * versions), nouveau = nouveauNomPour(ctx, j, numeros);
+    const job = lancer(ctx, { phase: "amelioration", numeros, demande: a.demande, ...(a.defaut ? { defaut: a.defaut } : {}), ...(nouveau ? { nom: nouveau } : {}), versions, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("Logos améliorés (SINA)", "Improved logos (SINA)"), `mieux:${numeros.join("-")}:${versions}:${a.demande.length}${nouveau ? `:${nouveau.length}` : ""}`);
     if (!job) return DEJA;
+    if (nouveau) return { ok: true, jobs: [job.id], summary: L(`Je refais ${numeros.length > 1 ? "ces logos" : "ton logo"} avec « ${nouveau} » en gardant ${numeros.length > 1 ? "leurs idées" : "son idée"}, puis je relis avant de te montrer.`, `Redoing your logo with “${nouveau}”, keeping its idea.`) };
     return { ok: true, jobs: [job.id], summary: L(`J'améliore ${numeros.length > 1 ? `les logos ${numeros.join(", ")}` : `le logo ${numeros[0]}`} en gardant ${numeros.length > 1 ? "leurs idées" : "son idée"}, puis je relis avant de te montrer.`, "Improving the logos you like, keeping their idea.") };
   },
 };

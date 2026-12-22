@@ -27,6 +27,7 @@ import { lastMessages, type SynaRun } from "../store";
 import type { ToolContext } from "../types";
 import { cahierDuMoment } from "./cahiers";
 import { restesEnArriere } from "../partout";
+import { DIRE_LE_VIEUX_LOGO, logoAuVieuxNom } from "../planche-qui-suit";
 import { leMetier } from "../metiers";
 import { ouEnEtesVous } from "./etape";
 import { depuisQuand, leMoment, messageDAvant } from "./moment";
@@ -115,7 +116,8 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
     fiche: ficheDuFil(cid, pid),
     // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».
     projet: pid ? enNatif(await projectSnapshot(ctx)).split("\n").filter((l) => l.trim() && !/^Tâches en cours : |^Offre : \? /.test(l)).join("\n").replace(/ — boutique \((?:mono|multi|niche)\)/, " — boutique") : "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche.",
-    suivre: pid ? (() => { try { return restesEnArriere(pid); } catch { return ""; } })() : "",
+    // Une information changée et encore écrite à l'ancienne façon ; un logo dessiné avec l'ancien nom de sa marque.
+    suivre: pid ? (() => { try { const v = logoAuVieuxNom(pid, j, p?.brand); return [restesEnArriere(pid), v ? `- ${enNatif(DIRE_LE_VIEUX_LOGO(v))}` : ""].filter(Boolean).join("\n"); } catch { return ""; } })() : "",
     // Avant l'étape des angles, sa marque a ses propres cahiers : la vie du métier sert à partir du moment où l'on vend.
     metier: currentStep(j) >= 4 || j.outside || j.delivery ? (() => { try { return leMetier(p, j); } catch { return ""; } })() : "",
     angle: angle(j),

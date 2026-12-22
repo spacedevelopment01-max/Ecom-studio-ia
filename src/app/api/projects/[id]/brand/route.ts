@@ -18,6 +18,7 @@ import { brandIssues } from "@/lib/engine/brand-check";
 import { applyPaletteToSite, applyTaglineToCreations, applyTaglineToSite } from "@/lib/workflow/propagation";
 import { saveIdentityBoard } from "@/lib/engine/identity-board";
 import { synchronizeBrandEdit } from "@/lib/preparation/store";
+import { suivreLeNom } from "@/lib/syna-agent/planche-qui-suit";
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 
@@ -79,6 +80,8 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
   brand.checks = brandIssues(brand, p, p.strategy).filter((i) => i.blocking).map((i) => i.message);
   if (brand.artIdentity) brand.artIdentity = { ...brand.artIdentity, signature: brand.tagline, palette: brand.palette, fonts: brand.fonts, tone: brand.tone };
   saveBrand(p.id, brand);
+  // Un nouveau nom suit jusqu'à l'identité créée avec SINA : son logo et sa planche refaits ensuite porteront celui-là.
+  if (b.name !== undefined && b.name !== p.brand.name) suivreLeNom(p.id, b.name);
   // Le logo suit le nom, la signature et la palette (sauf logo fourni par le client).
   const touchesLogo = (b.name !== undefined && b.name !== p.brand.name) || (b.tagline !== undefined && b.tagline !== p.brand.tagline) || (b.palette !== undefined && JSON.stringify(b.palette) !== JSON.stringify(p.brand.palette));
   // Un logo validé par le client n'est jamais remplacé en silence : il faut d'abord retirer sa validation.

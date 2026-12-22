@@ -35,6 +35,7 @@ import type { CostEstimate, ToolResult } from "../types";
 import { project } from "./common";
 import { dansLOrdre } from "../brand-routes";
 import { relierLActivite } from "../relier-activite";
+import { DIRE_LE_VIEUX_LOGO, logoAuVieuxNom, plancheAuVieuxLogo } from "../planche-qui-suit";
 
 const KEYS = ROUTE_KEYS;
 type Key = (typeof KEYS)[number];
@@ -531,13 +532,15 @@ const chooseTool: AgentTool<{ key: Key; mix?: Partial<Record<Part, Key>>; name?:
     }
     // La fin de la marque part tout de suite quand l'accord donné pour les identités la couvre déjà ; sinon SINA
     // appelle brand.finish, qui montre son prix.
-    const finish = verified && !!chosenRoute(journeyOf(ctx.conversationId)) && finishEstimate(journeyOf(ctx.conversationId)).maxMicro === 0 ? startFinish(ctx, {}) : null;
+    // Un nom à lui sur une planche déjà dessinée : son logo porte l'autre nom, il se refait d'abord (sinon la marque finie l'écrirait partout).
+    const vieux = verified ? nomAReecrire(ctx) : null;
+    const finish = verified && !vieux && !!chosenRoute(journeyOf(ctx.conversationId)) && finishEstimate(journeyOf(ctx.conversationId)).maxMicro === 0 ? startFinish(ctx, {}) : null;
     return {
       ok: verified,
       summary: verified
-        ? L(`Identité ${a.key}${mixed.length ? ` (avec ${mixed.join(", ")})` : ""} enregistrée comme marque du projet : « ${chosen.name} » — « ${chosen.slogan} ». ${finish?.jobs ? (enVraiPour(journeyOf(ctx.conversationId)) ? "Je refais maintenant ta planche en vrai, à l'identique : ses images en haute définition, tes logos, tes couleurs et tes polices, puis ta charte ; quelques minutes, déjà compris dans ton accord." : j.siteFirst ? "Je termine ta marque et sa charte. C’est déjà compris dans ton accord." : "Je finis maintenant ta marque (ton logo, l'objet qui le porte, les signes, trois publications, ta charte) : quelques minutes, déjà compris dans ton accord.") : "Reste à finir ta marque : appelle brand.finish."}${revu ? ` ${revu}` : ""}`, "Identity saved.")
+        ? L(`Identité ${a.key}${mixed.length ? ` (avec ${mixed.join(", ")})` : ""} enregistrée comme marque du projet : « ${chosen.name} » — « ${chosen.slogan} ». ${finish?.jobs ? (enVraiPour(journeyOf(ctx.conversationId)) ? "Je refais maintenant ta planche en vrai, à l'identique : ses images en haute définition, tes logos, tes couleurs et tes polices, puis ta charte ; quelques minutes, déjà compris dans ton accord." : j.siteFirst ? "Je termine ta marque et sa charte. C’est déjà compris dans ton accord." : "Je finis maintenant ta marque (ton logo, l'objet qui le porte, les signes, trois publications, ta charte) : quelques minutes, déjà compris dans ton accord.") : vieux ? L(`Ton logo porte encore « ${vieux.ecrit} » : il se refait avec ton nom avant de finir ta marque.`, "Your logo still carries the previous name: it is redone first.") : "Reste à finir ta marque : appelle brand.finish."}${revu ? ` ${revu}` : ""}`, "Identity saved.")
         : L("La marque n'a pas pu être relue après l'enregistrement.", "Brand could not be verified."),
-      ...(finish?.jobs ? { jobs: finish.jobs } : verified ? { hint: "Appelle maintenant brand.finish (sans argument) : le Studio montre son prix au client s'il n'est pas déjà couvert par son accord." } : {}),
+      ...(finish?.jobs ? { jobs: finish.jobs } : vieux ? { hint: DIRE_LE_VIEUX_LOGO(vieux) } : verified ? { hint: "Appelle maintenant brand.finish (sans argument) : le Studio montre son prix au client s'il n'est pas déjà couvert par son accord." } : {}),
       data: { identite: identityView(chosen), etapeSuivante: logoKept ? 3 : 2 },
       changes: [{ module: "marque", object: "identité de marque", summary: `${chosen.name} — ${chosen.slogan}`, before, after: after ? { name: after.name, tagline: after.tagline, palette: after.palette, fonts: after.fonts } : null, verified }],
     };
@@ -596,6 +599,8 @@ const imagesTool: AgentTool<ImagesArgs> = {
     const keys = dansLOrdre(a.keys).filter((k) => list.some((x) => x.key === k && !!x.board));
     if (!keys.length) return { ok: false, summary: L("Il n'y a pas encore de planche à reprendre.", "There is no board to redo yet."), hint: "Les images se refont sur des planches déjà montrées (identity.propose d'abord)." };
     if (pendingJob(p.id, SINA_BRAND_JOB)) return { ok: false, summary: L("Une création de marque est déjà en cours : attends-la.", "A brand job is already running.") };
+    const vieux = j.identityChoice && a.images.includes("planche") && keys.includes(j.identityChoice.key) ? nomAReecrire(ctx) : null;
+    if (vieux) return { ok: false, internal: true, summary: `Sa planche se refait après son logo. ${DIRE_LE_VIEUX_LOGO(vieux)}` };
     const images = redoImages(a.images);
     const d = devisDesImages(j, keys, images);
     const job = enqueue({
@@ -649,17 +654,28 @@ type FinishArgs = { relancer?: boolean; redo?: string[]; guidance?: string };
 export function finishEstimate(j: Journey, a: FinishArgs = {}): { maxMicro: number; probableMicro?: number; slots: ImageSlot[] } {
   // La planche en vrai : son devis, moins ce que l'accord de l'étape couvre déjà.
   if (enVraiPour(j) && !a.redo?.length) {
-    const d = devisDeLaPlancheEnVrai([], !!j.siteFirst), prepaid = j.brandFinish?.prepaidMicro ?? 0;
+    const d = avecSaPlanche(j, devisDeLaPlancheEnVrai([], !!j.siteFirst)), prepaid = j.brandFinish?.prepaidMicro ?? 0;
     return prepaid >= d.maxMicro ? { maxMicro: 0, slots: [] } : { maxMicro: d.maxMicro - prepaid, probableMicro: Math.max(1, d.probableMicro - prepaid), slots: [] };
   }
   const slots = finishSlots(j, a.redo as ImageSlot[] | undefined);
-  if (!slots.length) return { maxMicro: 0, slots };
+  if (!slots.length && (a.redo?.length || !plancheAuVieuxLogo(chosenRoute(j)))) return { maxMicro: 0, slots };
   // Planche de marque : la grande scène de la fin est déjà comptée dans l'accord de l'étape (`sceneDeLaFin`).
   const scene = !a.redo?.length && slots.includes("hero") && !!chosenRoute(j)?.board.planche ? sceneDeLaFin(!!j.siteFirst).maxMicro : 0;
-  const q = finishQuote(slots, undefined), prepaid = a.redo?.length ? 0 : (j.brandFinish?.prepaidMicro ?? 0) + scene;
+  const q = a.redo?.length ? finishQuote(slots, undefined) : avecSaPlanche(j, slots.length ? { ...RIEN_A_PAYER, ...finishQuote(slots, undefined) } : RIEN_A_PAYER), prepaid = a.redo?.length ? 0 : (j.brandFinish?.prepaidMicro ?? 0) + scene;
   if (prepaid >= q.maxMicro) return { maxMicro: 0, slots };
   return { maxMicro: q.maxMicro - prepaid, ...(q.probableMicro ? { probableMicro: Math.max(1, q.probableMicro - prepaid) } : {}), slots };
 }
+
+/** Un autre logo posé depuis sa planche : elle se refait d'abord avec lui, comprise dans le même prix. */
+type Somme = { maxMicro: number; probableMicro: number; repriseMicro: number; repriseProbableMicro: number; studioMaxMicro: number };
+const RIEN_A_PAYER: Somme = { maxMicro: 0, probableMicro: 0, repriseMicro: 0, repriseProbableMicro: 0, studioMaxMicro: 0 };
+function avecSaPlanche<T extends Somme>(j: Journey, d: T): T {
+  if (!plancheAuVieuxLogo(chosenRoute(j))) return d;
+  const p = devisDesPlanchesDeMarque(1);
+  return { ...d, maxMicro: d.maxMicro + p.maxMicro, probableMicro: d.probableMicro + p.probableMicro, repriseMicro: d.repriseMicro + p.repriseMicro, repriseProbableMicro: d.repriseProbableMicro + p.repriseProbableMicro, studioMaxMicro: d.studioMaxMicro + p.studioMaxMicro };
+}
+/** Le logo de l'identité choisie porte un autre nom que sa marque : finir la marque l'écrirait partout. */
+const nomAReecrire = (ctx: ToolContext) => { const p = project(ctx); return logoAuVieuxNom(p.id, journeyOf(ctx.conversationId), p.brand); };
 
 /** La fin de marque passe-t-elle par la planche en vrai ? Réglage allumé, planche de marque choisie, logo du Studio. */
 export const enVraiPour = (j: Journey): boolean => plancheEnVraiActive() && !j.keep.includes("logo") && !!chosenRoute(j)?.board.planche?.image;
@@ -684,8 +700,8 @@ function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refuse
   // sa carte depuis le 30 novembre 2026 (seules les images qui portent le logo sont refaites).
   const logoPose = !!j.brandFinish?.studio && !a.redo?.length && !a.relancer;
   const slots = finishSlots(j, a.redo as ImageSlot[] | undefined);
-  const enVrai = enVraiPour(j) && !a.redo?.length, dv = enVrai ? devisDeLaPlancheEnVrai([], !!j.siteFirst) : null;
-  const fq = dv ? { maxMicro: dv.maxMicro, probableMicro: dv.probableMicro, repriseMicro: dv.repriseMicro, repriseProbableMicro: dv.repriseProbableMicro } : slots.length ? finishQuote(slots, undefined) : null;
+  const enVrai = enVraiPour(j) && !a.redo?.length, dv = enVrai ? avecSaPlanche(j, devisDeLaPlancheEnVrai([], !!j.siteFirst)) : null;
+  const fq = dv ? { maxMicro: dv.maxMicro, probableMicro: dv.probableMicro, repriseMicro: dv.repriseMicro, repriseProbableMicro: dv.repriseProbableMicro } : a.redo?.length ? finishQuote(slots, undefined) : slots.length || plancheAuVieuxLogo(chosenRoute(j)) ? avecSaPlanche(j, slots.length ? { ...RIEN_A_PAYER, ...finishQuote(slots, undefined) } : RIEN_A_PAYER) : null;
   const cap = Math.max(1, fq ? fq.maxMicro : 1);
   const job = enqueue({
     userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L("Ta marque complète (SINA)", "Your complete brand (SINA)"),
@@ -708,6 +724,8 @@ const finishTool: AgentTool<FinishArgs> = {
     const e = finishEstimate(j, a);
     // Le logo manque à la marque finie : il se fait par la méthode des graphistes (logo.pistes), jamais ici.
     if (j.brandFinish?.manque?.includes("logo")) throw new RefusInterne("Il manque son logo : il se fait par la méthode des graphistes, avec une carte (logo.pistes avec planche = son identité, puis logo.autre avec l'esquisse qu'il choisit) ; ensuite brand.finish refait ce qui le porte.");
+    const vieux = a.redo?.length ? null : nomAReecrire(ctx);
+    if (vieux) throw new RefusInterne(`${DIRE_LE_VIEUX_LOGO(vieux)} Ensuite logo.autre pose le logo refait, puis brand.finish finit la marque.`);
     if (j.brandFinish?.studio && !a.redo?.length) { const fq = finishQuote(e.slots, undefined); return { maxMicro: e.maxMicro, ...(e.probableMicro ? { probableMicro: e.probableMicro } : {}), ...deuxPlafonds(fq, false), label: L("finir ta marque : ce qui porte ton logo, refait avec lui", "finish your brand: what carries your logo") }; }
     return { maxMicro: e.maxMicro, ...(e.probableMicro ? { probableMicro: e.probableMicro } : {}), label: a.redo?.length ? L(`${e.slots.length} image${e.slots.length > 1 ? "s" : ""} de ta marque à refaire`, "brand images to redo") : L("ta marque complète", "your complete brand") };
   },

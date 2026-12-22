@@ -183,6 +183,10 @@ export default function TabMarque() {
 
       {/* Un nom, un logo ou une couleur a changé : ce qui porte encore l'ancien, avec la liste avant d'agir. */}
       <BrandPropagationCard />
+      {s.vieuxLogo && <Card className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm" data-brand-vieux-nom>
+        <p className="min-w-0 flex-1 basis-64">{t(`Votre logo et votre planche portent encore « ${s.vieuxLogo.ecrit} » : ce sont des images. SINA peut les refaire avec « ${s.vieuxLogo.nom} », en gardant la même idée ; elle annonce le prix avant.`, `Your logo and board still carry “${s.vieuxLogo.ecrit}”: they are images. SINA can redo them with “${s.vieuxLogo.nom}”, keeping the same idea; she tells you the price first.`)}</p>
+        <Button variant="secondary" loading={sending} onClick={() => choisir(t(`Ma marque s'appelle maintenant « ${s.vieuxLogo!.nom} ». Refais mon logo avec ce nom, en gardant la même idée. Dis-moi d'abord ce que ça coûte.`, `My brand is now called “${s.vieuxLogo!.nom}”. Redo my logo with this name, keeping the same idea. Tell me the cost first.`))}>{t("Demander à SINA", "Ask SINA")}</Button>
+      </Card>}
 
       {s.enVrai ? <PlancheEnVrai v={s.enVrai} charte={s.kit?.book ? { book: s.kit.book, pages: s.kit.pages } : null} /> : planches}
 
@@ -240,7 +244,7 @@ export default function TabMarque() {
 
       <section>
         <SectionTitle title={t("Vous voulez changer quelque chose ?", "Want to change something?")}>{t("Dites-le à SINA avec vos mots. Si c'est payant, elle vous annonce le prix avant.", "Tell SINA in your own words. If it costs something, she tells you the price first.")}</SectionTitle>
-        {!(s as { enConstruction?: boolean }).enConstruction && <NomEtPhrase nom={s.name ?? ""} phrase={s.slogan ?? ""} apres={reload} demanderLogo={(x) => setAsk(x)} />}
+        {!(s as { enConstruction?: boolean }).enConstruction && <NomEtPhrase nom={s.name ?? ""} phrase={s.slogan ?? ""} apres={reload} />}
         <Card className="space-y-3 p-5" data-brand-ask>
           <div className="flex flex-wrap gap-2">{[
             // Pendant la construction, le nom et la phrase se changent aussi avec SINA : elle tient les images à jour en même temps.
@@ -267,11 +271,11 @@ function LigneDePolice({ f }: { f: { family: string; file: string } }) {
 }
 
 /** Le nom et la phrase se changent ici, gratuitement ; la bande « Vous avez changé » dit ensuite où l'ancien est encore écrit (corriger-partout.tsx). */
-function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase: string; apres: () => unknown; demanderLogo: (x: string) => void }) {
+function NomEtPhrase({ nom, phrase, apres }: { nom: string; phrase: string; apres: () => unknown }) {
   const { id, reload } = useProject();
   const t = useT();
   const toast = useToast();
-  const [n, setN] = useState(nom), [p, setP] = useState(phrase), [busy, setBusy] = useState(false), [ancien, setAncien] = useState("");
+  const [n, setN] = useState(nom), [p, setP] = useState(phrase), [busy, setBusy] = useState(false);
   useEffect(() => { setN(nom); setP(phrase); }, [nom, phrase]);
   const change = !!n.trim() && (n.trim() !== nom.trim() || p.trim() !== phrase.trim());
   async function save() {
@@ -280,7 +284,6 @@ function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase
     try {
       await api(`/api/projects/${id}/brand`, { method: "PATCH", body: { ...(n.trim() !== nom.trim() ? { name: n.trim() } : {}), ...(p.trim() !== phrase.trim() ? { tagline: p.trim() } : {}) } });
       toast("ok", t("C'est enregistré.", "Saved."));
-      if (n.trim() !== nom.trim()) setAncien(nom);
       await apres(); reload();
     } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
   }
@@ -291,8 +294,7 @@ function NomEtPhrase({ nom, phrase, apres, demanderLogo }: { nom: string; phrase
         <Field label={t("Votre phrase", "Your line")}><Input value={p} maxLength={140} onChange={(e) => setP(e.target.value)} /></Field>
       </div>
       {n.trim() !== nom.trim() && !!n.trim() && <p className="text-sm text-muted">{t("Votre logo et votre planche portent l'ancien nom : ce sont des images, SINA devra les refaire. Vérifiez aussi que l'adresse Internet du nouveau nom est libre.", "Your logo and board carry the old name: they are images SINA will need to redo. Also check the web address for the new name is free.")}</p>}
-      <div className="flex flex-wrap items-center gap-3"><Button loading={busy} disabled={!change} onClick={save}>{t("Enregistrer", "Save")}</Button>
-        {ancien && <button type="button" className="text-sm underline underline-offset-4" onClick={() => { demanderLogo(t(`Ma marque s'appelle maintenant « ${nom} ». Refais mon logo avec ce nom, en gardant la même idée. Dis-moi d'abord ce que ça coûte.`, `My brand is now called “${nom}”. Redo my logo with this name, keeping the same idea. Tell me the cost first.`)); document.getElementById("marque-demande")?.focus(); }}>{t("Préparer la demande du nouveau logo", "Prepare the new logo request")}</button>}</div>
+      <div className="flex flex-wrap items-center gap-3"><Button loading={busy} disabled={!change} onClick={save}>{t("Enregistrer", "Save")}</Button></div>
     </Card>
   );
 }

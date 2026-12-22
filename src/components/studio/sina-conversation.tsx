@@ -140,8 +140,9 @@ export function SinaIci({ idees, disabled, onSend }: { idees: string[]; disabled
   const masquer = () => { setMasquees(true); try { localStorage.setItem("sina.idees", "non"); } catch { /* navigation privée : jusqu'à la prochaine visite */ } };
   return (
     <div className="mb-2 flex items-center gap-1.5" data-sina-ici>
-      <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]">
-        {idees.slice(0, 3).map((p) => <button key={p} type="button" disabled={disabled} onClick={() => onSend(p)} className="min-h-8 shrink-0 whitespace-nowrap rounded-full bg-paper-2 px-3 text-[13px] text-ink-2 transition hover:text-ink disabled:opacity-50">{p}</button>)}
+      {/* Une seule ligne, et seulement des phrases entières : celle qui ne tient pas passe dessous, cachée, jamais coupée au bord. */}
+      <div className="flex h-8 min-w-0 flex-1 flex-wrap gap-1.5 overflow-hidden">
+        {idees.slice(0, 3).map((p) => <button key={p} type="button" disabled={disabled} onClick={() => onSend(p)} className="h-8 max-w-full truncate rounded-full bg-paper-2 px-3 text-[13px] text-ink-2 transition hover:text-ink disabled:opacity-50">{p}</button>)}
       </div>
       <button type="button" onClick={masquer} className="grid size-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-paper-2 hover:text-ink" aria-label={t("Ne plus proposer d'idées ici", "Stop suggesting ideas here")} title={t("Ne plus proposer d'idées ici", "Stop suggesting ideas here")}><X className="size-3.5" aria-hidden /></button>
     </div>

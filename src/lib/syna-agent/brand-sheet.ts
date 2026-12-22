@@ -8,6 +8,7 @@ import { loadProject } from "../projects";
 import { journeyOfProject } from "./construction";
 import { fontFace } from "./identities";
 import { chosenRoute } from "./logos";
+import { logoAuVieuxNom } from "./planche-qui-suit";
 import { vueDesEsquisses, type VueDesEsquisses } from "./logo-graphistes";
 import { planchesMontrees } from "./journey";
 import { caseDuDomaine } from "./planche-de-marque";
@@ -31,6 +32,8 @@ export type BrandSheet = {
   images: { hero: Shot | null; object: Shot | null; signs: Shot | null; posts: Shot[] };
   kit: { items: { key: string; label: string; href: string; downloadHref: string | null; dark: boolean }[]; board: string | null; book: string | null; pages: number } | null;
   issues: string[];
+  /** Son logo est encore dessiné avec l'ancien nom de sa marque (une image ne change pas toute seule). */
+  vieuxLogo: { ecrit: string; nom: string } | null;
   /** Les esquisses de logo (méthode des graphistes), montrées tant qu'aucune n'est choisie ; sinon null. */
   esquisses: VueDesEsquisses | null;
   /**
@@ -87,7 +90,7 @@ export function brandSheetOf(projectId: string): BrandSheet {
   // Un nom et au moins une couleur : la marque existe, même si SINA ne l'a pas créée. L'écran ne dit jamais qu'elle manque.
   const existe = !!b?.name?.trim() && [b?.palette?.primary, b?.palette?.accent].some((c) => HEX.test(String(c ?? "")));
   const stage: BrandSheet["stage"] = parSina === "none" && existe ? "existing" : parSina;
-  const chosen = stage !== "none" && stage !== "proposed";
+  const chosen = stage !== "none" && stage !== "proposed", vieux = chosen ? logoAuVieuxNom(projectId, j, b) : null;
   const colors: BrandSheet["colors"] = chosen && b?.palette ? (["light", "dark", "primary", "secondary", "accent"] as const).filter((r) => HEX.test(String(b.palette[r] ?? ""))).map((r) => ({ role: r, hex: b.palette[r] })) : [];
   const face = (k?: string) => { try { return k ? fontFace(k) ?? null : null; } catch { return null; } };
   return {
@@ -109,6 +112,7 @@ export function brandSheetOf(projectId: string): BrandSheet {
       book: j.brandKit.bookId ? assetUrl({ id: j.brandKit.bookId }) : null, pages: j.brandKit.pageIds.length,
     } : null,
     issues: (j?.brandFinish?.issues ?? []).map(sansIdentifiantsDeCase),
+    vieuxLogo: vieux ? { ecrit: vieux.ecrit, nom: vieux.nom } : null,
     esquisses: j?.graphistes?.choix?.length ? null : vueDesEsquisses(j?.graphistes, (id) => assetUrl({ id })),
     planches: (j ? planchesMontrees(j) : []).filter((x) => !chosen || x.key === (j?.identityChoice?.mix?.logo ?? j?.identityChoice?.key)).flatMap((x) => {
       const pl = x.board?.planche;
