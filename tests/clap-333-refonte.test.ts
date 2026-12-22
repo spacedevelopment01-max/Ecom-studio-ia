@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { avec, base, bouton, ecrite, iso, montee, ouvrir, pilote, propre, salle, TEXTE } from "./clap-page";
+import { avec, base, bouton, ecrite, iso, montee, ouvrir, pilote, propre, salle, TEXTE, H } from "./clap-page";
 
 const KIT = path.join(__dirname, "..", "fabrique-videos", "kit");
 const MOTEUR = path.join(KIT, "moteur");
@@ -547,5 +547,37 @@ describe("rien ne se demande avant que la chaîne existe (Geoffroy, 16 décembre
     for (const type of ["bande_annonce", "message", "extrait_voix", "tourner_chaine", "gout"]) expect(f(type, {})).toEqual([]);
     expect(f("images_reseaux", { lancee: "2026-12-22" })).toEqual([]);
     expect(f("images_reseaux", { ordre_videos: ["v1"] })).toEqual([]);
+  });
+});
+
+describe("publier soi-même : jamais « elle part », le fichier porte le titre de la vidéo", () => {
+  const decidee = (d: any = {}) => montee("v1", { titre: "Tu fais 4/4 ? Records : la dernière", controle: { valide: true, statut: "ok" }, diffusion: { mode: "telephone", quand: "creneau", prevue: iso(3 * H), creneau: iso(3 * H + 6e5), reseaux: ["youtube", "tiktok"], ...d } });
+  it("la salle dit que c'est le client qui la publie, et prévient seulement si les alertes sont allumées", async () => {
+    const o = await ouvrir(avec([decidee()])), t = propre(salle(o, "v1"));
+    expect(t).toMatch(/C’est toi qui la publies : .*, sur YouTube et TikTok\. Enregistre-la, colle ses textes/);
+    expect(t).not.toContain("elle part entre"); expect(t).not.toContain("Je te préviens");
+    const p = await ouvrir(avec([decidee()], [], (e) => { e.alertes = { actif: true, quoi: {} }; }));
+    expect(propre(salle(p, "v1"))).toContain("Je te préviens sur ton téléphone à ce moment-là.");
+    const m = await ouvrir(avec([decidee({ quand: "maintenant" })]));
+    expect(propre(salle(m, "v1"))).toContain("C’est toi qui la publies : dès maintenant, sur YouTube et TikTok");
+  });
+  it("le fichier enregistré porte le titre, sans un caractère que Windows refuse ; les cartes se rangent côte à côte sur un ordinateur", async () => {
+    const o = await ouvrir(avec([decidee()])), h = o.html("apublier");
+    expect(h).toContain('download="Tu fais 4 4 Records la dernière.mp4"');
+    expect(h).toContain('download="Tu fais 4 4 Records la dernière (couverture).jpg"');
+    expect(h).toContain('<div class="cartes-pub">');
+    expect(h).not.toMatch(/download>/);
+  });
+  it("le serveur répond pareil : à toi de la publier, et « je te préviens » seulement avec les alertes", () => {
+    const S = lire("app/serveur.mjs"), i = S.indexOf("\t\t\tif (d.moment === 'maintenant') return `C’est à toi"), code = S.slice(i, S.indexOf("\n\t\t});", i));
+    const f = (moment: string, alertes: any) => new Function("d", "ou", "quandTxt", "k0", "ALERTES", code)({ moment }, "YouTube", () => "demain à 18 h", 0, alertes);
+    expect(f("maintenant", null)).toBe("C’est à toi de la publier, sur YouTube : enregistre-la, colle ses textes, puis dis-moi quand elle est en ligne.");
+    expect(f("creneau", null)).toBe("C’est noté : tu la publies demain à 18 h, sur YouTube. Elle t’attend ici, et dans « À publier » sur ton téléphone.");
+    expect(f("creneau", { etat: () => ({ actif: true, quoi: {} }) })).toContain("Je te préviens sur ton téléphone à ce moment-là.");
+  });
+  it("une seule vidéo d'aide proposée à la fois", async () => {
+    const o = await ouvrir(avec([ecrite("v1")]), { stock: { "clap-guide-ouvert": "1" } } as any);
+    o.lire("G.guide_propose = 0; try { proposerGuide(); proposerGuide(); } catch (e) {}");
+    expect(Object.keys(o.memoire).filter((k) => k.startsWith("clap-guide-propose-")).length).toBeLessThanOrEqual(1);
   });
 });

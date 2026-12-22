@@ -1930,7 +1930,10 @@ const EXECUTEES = {
 			v.diffusion = {quand: d.moment === 'maintenant' ? 'maintenant' : 'creneau', prevue: localIso(t), ...(d.moment === 'maintenant' ? {} : {creneau: localIso(k0)}), reseaux, mode: auto ? 'auto' : 'telephone', par: d.source === 'pilote' ? 'pilote' : 'toi', decide: new Date().toISOString()};
 			const ou = reseaux.map((r) => NOM_RESEAU_[r] || r).join(', ');
 			if (auto) return d.moment === 'maintenant' ? `C’est parti : je l’envoie maintenant sur ${ou}.` : `Elle partira toute seule ${plageTxt(k0)}, sur ${ou}.`;
-			return d.moment === 'maintenant' ? `Elle est prête sur ton téléphone : publie-la maintenant sur ${ou}.` : `Elle t’attend sur ton téléphone pour ${plageTxt(k0)}, sur ${ou}. Je te préviens au moment où elle part.`;
+			// 3.33 : sans la publication automatique, c'est le client qui la publie : jamais « elle part », et « je te préviens » seulement si les alertes sont allumées
+			if (d.moment === 'maintenant') return `C’est à toi de la publier, sur ${ou} : enregistre-la, colle ses textes, puis dis-moi quand elle est en ligne.`;
+			const alerte = (() => { try { const a = ALERTES.etat(); return !!a?.actif && a.quoi?.publier !== false; } catch { return false; } })();
+			return `C’est noté : tu la publies ${quandTxt(k0)}, sur ${ou}. ${alerte ? 'Je te préviens sur ton téléphone à ce moment-là.' : 'Elle t’attend ici, et dans « À publier » sur ton téléphone.'}`;
 		});
 	},
 	/** glisser une vidéo du programme vers un autre créneau (échange avec ce qui s'y trouve) */
