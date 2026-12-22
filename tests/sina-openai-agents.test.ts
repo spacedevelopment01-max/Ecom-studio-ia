@@ -92,10 +92,15 @@ describe("SINA avec OpenAI Agents", () => {
     vi.stubEnv("STUDIO_CIEL_CODESPACE", "");
     expect(sinaConversationStatus().provider).toBe("anthropic");
     vi.stubEnv("STUDIO_CIEL_CODESPACE", "https://essai-sina-3000.app.github.dev");
+    // Le nouveau cerveau répond partout, Codespace compris (22 décembre 2026) ; l'ancien, remis exprès comme secours, y garde
+    // sa présélection d'OpenAI Agents.
+    expect(sinaConversationStatus()).toMatchObject({ agents: false, provider: "anthropic" });
+    setJsonSetting("sina.cerveau", { mode: "formulaire" });
     expect(sinaConversationStatus()).toMatchObject({ agents: true, ...SINA_AGENT, access: "configured", validPrice: true, knownLimits: true });
     expect(JSON.stringify(sinaConversationStatus())).not.toContain("marqueur-fictif");
     setJsonSetting(SINA_AGENT_SETTING, false);
     expect(sinaConversationStatus().provider).toBe("anthropic");
+    setSetting("sina.cerveau", null);
   });
   it("limite le contrôle de disponibilité à une lecture, sans lancement de session", async () => {
     const read = vi.fn(async () => Response.json({ data: [] }));
