@@ -231,7 +231,20 @@ describe("SINA, parcours de création privé", () => {
     run("UPDATE posts SET media='[]' WHERE id=?", ids[0]);
     expect((await call("posts.validate")).ok).toBe(false); // la première série est revérifiée aussi
     run("UPDATE posts SET media=? WHERE id=?", JSON.stringify([media[0]]), ids[0]);
+    // Son accord vaut dans tout le Studio : validées dans l'onglet Publications aussi. Une publication qui a un défaut n'est pas
+    // dite prête : SINA la nomme, avec la raison, et ne l'arrête pas en chemin.
+    const legende = one<{ caption: string }>("SELECT caption FROM posts WHERE id=?", ids[6])!.caption;
+    run("UPDATE posts SET caption='' WHERE id=?", ids[6]);
+    const valide = await call("posts.validate");
+    expect(valide.ok).toBe(true);
+    expect((valide.data as any).aCorriger).toEqual([{ postId: ids[6], titre: expect.any(String), raison: expect.stringMatching(/Il manque le texte/) }]);
+    expect(valide.summary).toMatch(/1 reste à corriger avant de partir : « .+ » \(Il manque le texte/);
+    const etats = () => ids.map((x) => one<{ status: string }>("SELECT status FROM posts WHERE id=?", x)!.status);
+    expect(etats().slice(0, 6)).toEqual(Array(6).fill("approved"));
+    expect(etats()[6]).not.toBe("approved");
+    run("UPDATE posts SET caption=? WHERE id=?", legende, ids[6]);
     expect((await call("posts.validate")).ok).toBe(true);
+    expect(etats()).toEqual(Array(7).fill("approved"));
     decideParcours(user, cid, { action: "later", step: 10 });
     await call("calendar.plan", { days: 7, perDay: 1, networks: ["instagram"], includeAds: true });
     const c = readCalendar(pid)!;

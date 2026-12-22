@@ -14,6 +14,7 @@ import { aiActiveFor } from "../../ai/access";
 import { assertPerDayRequest } from "../../plan-gates";
 import { PLATFORMS, platformSpec, type Platform } from "../../social-v2/platforms";
 import { createOnePost, produceParams, quoteOne } from "../../social-v2/single";
+import { approve } from "../../social-v2/engine";
 import { probableOf, productionInputVersions } from "../../social-v2/production";
 import { realSocialDeps } from "../../social-v2/deps";
 import { getProduct } from "../../products/catalog";
@@ -259,9 +260,15 @@ const validateTool: AgentTool<Record<string, never>> = {
     if (j.films?.organic?.length && !videos) return { ok:false, summary: L("Vérifie chaque vidéo demandée et joins-la à son brouillon avant de valider.", "Check every requested video and attach it to its draft before approving.") };
     if (!ready.length && !videos) return { ok: false, summary: L("Aucune publication n'a encore son image : rien à valider.", "No post has its image yet.") };
     if (j.posts && !checkedPosts(p,ctx.conversationId,j)) return {ok:false,summary:L("Il manque au moins un média validé dans les publications demandées.","At least one requested post is missing verified media.")};
+    // Son accord vaut dans tout le Studio : chacune passe « validée » dans l'onglet Publications, par la même barrière. Celle qui a un
+    // défaut reste « à corriger », avec sa raison : ni SINA, ni « Ta journée » ne la disent prête.
+    const { approved, refused } = approve(p, ready.filter((x) => x.status !== "published").map((x) => x.id), ctx.user.id);
+    const aCorriger = refused.map((r) => ({ postId: r.id, titre: ready.find((x) => x.id === r.id)?.title ?? "", raison: r.reason }));
     updateJourney(ctx.conversationId, (x) => { setStep(x, 9, "done"); });
-    const summary = L(`Publications validées · ${ready.length} avec image, ${videos} vidéo(s). Tu peux continuer avec ou sans publicité.`, `Approved · ${ready.length} image posts, ${videos} video(s). Ads are optional.`);
-    return { ok: true, summary, changes: [{ module: "publications", object: L("publications du plan", "plan posts"), summary, verified: true }] };
+    const bonnes = approved.length + ready.filter((x) => x.status === "published").length;
+    const summary = L(`Publications validées · ${bonnes} avec image, ${videos} vidéo(s). Tu peux continuer avec ou sans publicité.`, `Approved · ${bonnes} image post(s), ${videos} video(s). Ads are optional.`)
+      + (aCorriger.length ? L(` ${aCorriger.length} (reste|restent) à corriger avant de partir : ${aCorriger.map((x) => `« ${x.titre} » (${x.raison})`).join(" ; ")}.`, ` ${aCorriger.length} still (needs|need) fixing before posting: ${aCorriger.map((x) => `“${x.titre}” (${x.raison})`).join("; ")}.`) : "");
+    return { ok: true, summary, data: { validees: approved, aCorriger }, ...(aCorriger.length ? { hint: "Propose-lui la correction de ce qui est dans aCorriger (texte ou image), applique-la avec son accord, puis valide de nouveau." } : {}), changes: [{ module: "publications", object: L("publications du plan", "plan posts"), summary, verified: true }] };
   },
 };
 

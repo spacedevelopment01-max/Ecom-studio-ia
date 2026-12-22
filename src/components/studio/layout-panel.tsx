@@ -65,7 +65,7 @@ export function LayoutPanel({ sections, onApply, busy }: { sections: LayoutSecti
           </section>
         );
       })}
-      <p className="text-[11px] leading-relaxed text-muted">{t("Chaque choix crée une version que vous pouvez restaurer. Icônes et encarts promo des menus : dans l'éditeur de thème Shopify, ou demandez-le dans la discussion.", "Each choice creates a version you can restore. Menu icons and promo cards: in the Shopify theme editor, or ask in the chat.")}</p>
+      <p className="text-[11px] leading-relaxed text-muted">{t("Chaque choix crée une version que vous pouvez restaurer. Icônes et encarts promo des menus : dans l'éditeur de thème Shopify, ou demandez-le à SINA.", "Each choice creates a version you can restore. Menu icons and promo cards: in the Shopify theme editor, or ask SINA.")}</p>
     </div>
   );
 }

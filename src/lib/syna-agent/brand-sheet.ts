@@ -18,8 +18,11 @@ import { libelleDeLElement, sansIdentifiantsDeCase } from "./planche-en-vrai-lib
 
 type Shot = { url: string; w: number; h: number };
 export type BrandSheet = {
-  /** Où en est l'étape « La marque » : rien, identités proposées, identité choisie (marque en cours), marque finie, validée. */
-  stage: "none" | "proposed" | "chosen" | "finished" | "validated";
+  /**
+   * Où en est l'étape « La marque » : rien, identités proposées, identité choisie (marque en cours), marque finie, validée ;
+   * `existing` : une marque que SINA n'a pas créée (apportée par le client, ou faite avant elle), montrée telle qu'elle est.
+   */
+  stage: "none" | "proposed" | "chosen" | "finished" | "validated" | "existing";
   name: string | null; slogan: string | null; promise: string | null; descriptor: string | null;
   logo: string | null;
   colors: { role: "light" | "dark" | "primary" | "secondary" | "accent"; hex: string }[];
@@ -80,7 +83,10 @@ export function brandSheetOf(projectId: string): BrandSheet {
   const route = j ? chosenRoute(j) : null, im = route?.board.images;
   const shot = (v?: { id: string; w: number; h: number } | null): Shot | null => (v ? { url: assetUrl({ id: v.id }), w: v.w, h: v.h } : null);
   const done = (n: number) => j?.steps[n]?.status === "done";
-  const stage: BrandSheet["stage"] = !j || (!j.identities?.list.length && !b?.logo?.assetId) ? "none" : !j.identityChoice ? (j.identities?.list.length ? "proposed" : "none") : done(3) ? "validated" : j.brandFinish?.at ? "finished" : "chosen";
+  const parSina: BrandSheet["stage"] = !j || (!j.identities?.list.length && !b?.logo?.assetId) ? "none" : !j.identityChoice ? (j.identities?.list.length ? "proposed" : "none") : done(3) ? "validated" : j.brandFinish?.at ? "finished" : "chosen";
+  // Un nom et au moins une couleur : la marque existe, même si SINA ne l'a pas créée. L'écran ne dit jamais qu'elle manque.
+  const existe = !!b?.name?.trim() && [b?.palette?.primary, b?.palette?.accent].some((c) => HEX.test(String(c ?? "")));
+  const stage: BrandSheet["stage"] = parSina === "none" && existe ? "existing" : parSina;
   const chosen = stage !== "none" && stage !== "proposed";
   const colors: BrandSheet["colors"] = chosen && b?.palette ? (["light", "dark", "primary", "secondary", "accent"] as const).filter((r) => HEX.test(String(b.palette[r] ?? ""))).map((r) => ({ role: r, hex: b.palette[r] })) : [];
   const face = (k?: string) => { try { return k ? fontFace(k) ?? null : null; } catch { return null; } };

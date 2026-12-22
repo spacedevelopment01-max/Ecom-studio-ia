@@ -23,7 +23,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { HttpError } from "../auth";
 import { all, json, logError, now, one, run, tx } from "../db";
 import { L } from "../i18n-server";
-import { notify, type Project } from "../projects";
+import { loadProject, notify, type Project } from "../projects";
 import { mailConfigured, sendMail } from "../mail";
 import { assetUrl, getAsset } from "../library";
 import { planOfProject } from "../plan-gates";
@@ -35,6 +35,7 @@ import { latestDoc } from "../ad-doc/store";
 import { atZoned, DEFAULT_SLOTS, publishingDates } from "../social-v2/planner";
 import { frequencyWarnings, PLATFORM_SPECS, PLATFORMS, platformSpec, type Platform } from "../social-v2/platforms";
 import { moveRefusal } from "../social-v2/scheduler";
+import { checkPost } from "../social-v2/quality";
 
 /** Durées proposées au client (parcours, étape 11). */
 export const CALENDAR_DAYS = [7, 15, 30] as const;
@@ -704,13 +705,15 @@ export async function remindDue(at = now()): Promise<number> {
     const today = todayOf(tz, at);
     if (cal?.reminded.includes(today) || Number(formatInTimeZone(at, tz, "H")) < REMIND_HOUR || one("SELECT 1 FROM rappels_du_jour WHERE project_id=? AND ymd=?", r.project_id, today)) continue;
     const due = [
-      ...(cal?.entries ?? []).filter((e) => e.ymd === today && e.status === "a_publier").map((e) => ({ time: e.time, network: e.network, kind: e.kind, unit: e.unit })),
-      ...publicationsDatees(r.project_id, tz, at + DAY, at).filter((x) => x.ymd === today).map((x) => ({ time: x.time, network: x.network, kind: "publication" as const, unit: x.unite })),
+      ...(cal?.entries ?? []).filter((e) => e.ymd === today && e.status === "a_publier").map((e) => ({ time: e.time, network: e.network, kind: e.kind, unit: e.unit, ref: e.ref })),
+      ...publicationsDatees(r.project_id, tz, at + DAY, at).filter((x) => x.ymd === today).map((x) => ({ time: x.time, network: x.network, kind: "publication" as const, unit: x.unite, ref: x.id })),
     ].sort((a, b) => a.time.localeCompare(b.time));
     if (!due.length) continue;
     // « Ta journée est prête » (engagement 6) : les demandes reçues par le site depuis hier matin, lues par le code.
     const dem = demandesRecues(r.project_id, at - 86_400_000 - Number(formatInTimeZone(at, tz, "H")) * 3_600_000, at);
-    const body = due.map((e) => `${e.time} · ${networkLabel(e.network)}${e.kind === "publicite" ? L(" (publicité à lancer)", " (ad to launch)") : ""}`).join("\n")
+    // Celle que l'onglet Publications retient n'est jamais annoncée comme prête à partir.
+    const retenue = (e: { kind: EntryKind; ref: string }) => { try { return e.kind === "publication" && checkPost(loadProject(r.project_id), e.ref).blocking.length > 0; } catch { return false; } };
+    const body = due.map((e) => `${e.time} · ${networkLabel(e.network)}${e.kind === "publicite" ? L(" (publicité à lancer)", " (ad to launch)") : retenue(e) ? L(" (à corriger avant)", " (needs fixing first)") : ""}`).join("\n")
       + (dem ? L(`\n${dem} demande${dem > 1 ? "s" : ""} reçue${dem > 1 ? "s" : ""} par ton site depuis hier.`, `\n${dem} request${dem > 1 ? "s" : ""} received by your site since yesterday.`) : "");
     const units = new Set(due.map((e) => e.unit)).size;
     const title = L(`Aujourd'hui : ${units} publication(s) à faire${due.length !== units ? ` (${due.length} envois)` : ""}`, `Today: ${units} post(s) to do${due.length !== units ? ` (${due.length} sends)` : ""}`);

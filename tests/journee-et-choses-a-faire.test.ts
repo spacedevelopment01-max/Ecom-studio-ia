@@ -6,7 +6,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 import { formatInTimeZone } from "date-fns-tz";
+import sharp from "sharp";
 import { account, project } from "./conversation209-fixtures";
+import { saveAsset } from "@/lib/library";
 import { all, id, now, one, run } from "@/lib/db";
 import { runWithLang } from "@/lib/i18n-server";
 import { loadProject, saveBrand } from "@/lib/projects";
@@ -17,21 +19,31 @@ import { marquerPubliee } from "@/lib/social-v2/soi-meme";
 import { ensureSiteTables } from "@/lib/sites/store";
 
 const fr = <T,>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, fn);
-const depart = async (genre: "products" | "services" = "products") => { const u = await account(), pid = project(u, genre) as string; return { u, pid, p: () => loadProject(pid) }; };
+const photos = new Map<string, string>();
+const depart = async (genre: "products" | "services" = "products") => {
+  const u = await account(), pid = project(u, genre) as string;
+  const photo = await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1080, height: 1080, channels: 3, background: "#C98A55" } }).png().toBuffer(), name: "photo.png", mime: "image/png", role: "original", origin: "upload" });
+  photos.set(pid, photo.id);
+  return { u, pid, p: () => loadProject(pid) };
+};
 const TZ = "Europe/Paris", ymdDe = (t: number) => formatInTimeZone(t, TZ, "yyyy-MM-dd");
 /** Midi, heure de Paris, aujourd'hui : les heures du matin sont passées, celles du soir à venir. */
 const midi = () => debutDuJour(ymdDe(now()), TZ) + 12 * 3_600_000;
-const publication = (pid: string, at: number, o: { status?: string; group?: string; network?: string; titre?: string } = {}) => {
+/** Chaque publication d'essai a son accroche et sa vraie photo : rien ne la retient, sauf ce que l'essai veut montrer. */
+let n = 0;
+const publication = (pid: string, at: number, o: { status?: string; group?: string; network?: string; titre?: string; texte?: string; sansPhoto?: boolean } = {}) => {
   const x = id();
-  run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,hashtags,media,group_id,scheduled_at,created_at,updated_at) VALUES('v2',?,?,?,'image',?,?,?,'#cuir','[]',?,?,?,?)", x, pid, o.network ?? "instagram", o.status ?? "approved", o.titre ?? "Le geste", "Le geste du matin.", o.group ?? null, at, now(), now());
+  run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,hashtags,media,group_id,scheduled_at,created_at,updated_at) VALUES('v2',?,?,?,'image',?,?,?,'#cuir',?,?,?,?,?)", x, pid, o.network ?? "instagram", o.status ?? "approved", o.titre ?? "Le geste", o.texte ?? `${MOTS[n++ % MOTS.length]}`, JSON.stringify(o.sansPhoto ? [] : [photos.get(pid)]), o.group ?? null, at, now(), now());
   return x;
 };
+const MOTS = ["Le geste du matin.", "Une lumière douce entre dans l'atelier.", "Trois coups de brosse suffisent.", "Le cuir se patine avec les années.", "On coud à la main, point après point.", "La semelle craque, puis s'assouplit.", "Dimanche, le marché ouvre à neuf heures."];
 const demande = (pid: string, texte: string) => { ensureSiteTables(); run("INSERT INTO site_requests (id, project_id, publication_id, hostname, page, fields, email, ip_hash, created_at, notified, kind) VALUES (?,?,?,?,?,?,?,?,?,?,?)", id(), pid, "pub", "site.test", "/contact", JSON.stringify({ name: "Camille", message: texte }), "camille@exemple.test", "h", now(), 0, "contact"); };
 afterEach(() => { delete calendarDeps.sendMail; });
 
 describe("la journée", () => {
   it("compte aussi ce qu'il a daté lui-même : le texte prêt, l'heure, ce qui attend son accord ; cochée, elle disparaît", async () => {
     const { pid, p } = await depart(), at = midi();
+    n = 0;
     const matin = publication(pid, at - 2 * 3_600_000), soir = publication(pid, at + 6 * 3_600_000, { network: "facebook" });
     publication(pid, at + 7 * 3_600_000, { status: "review" });
     publication(pid, at + 30 * 3_600_000);
@@ -48,6 +60,23 @@ describe("la journée", () => {
     const k = await fr(() => journeePrete(p(), at));
     expect(k.aPublier.map((x) => x.entryId)).toEqual([`post:${soir}`]);
     expect(k.enRetard).toBe(0);
+  });
+
+  it("une publication que l'onglet Publications retient n'est jamais dite prête : elle est nommée, avec sa raison", async () => {
+    const { pid, p } = await depart(), at = midi();
+    const bonne = publication(pid, at + 3_600_000), nue = publication(pid, at + 2 * 3_600_000, { sansPhoto: true, titre: "Sans photo" });
+    const j = await fr(() => journeePrete(p(), at));
+    expect(j.aPublier.map((x) => x.entryId)).toEqual([`post:${bonne}`]);
+    expect(j.aCorriger).toEqual([{ postId: nue, time: "14:00", networkLabel: "Instagram", title: "Sans photo", raison: "Instagram demande une photo ou une vidéo" }]);
+    expect(j.message).toContain("1 publication d'aujourd'hui est à corriger avant de partir.");
+    // Seule, elle ne fait pas une journée « prête », ni une journée vide.
+    run("DELETE FROM posts WHERE id=?", bonne);
+    const k = await fr(() => journeePrete(p(), at));
+    expect(k.message).toBe("1 publication d'aujourd'hui est à corriger avant de partir.");
+    expect([k.aPublier.length, k.vide]).toEqual([0, false]);
+    run("DELETE FROM notifications");
+    await fr(() => remindDue(at));
+    expect(one<{ body: string }>("SELECT body FROM notifications WHERE project_id=? AND title LIKE 'Aujourd''hui%'", pid)!.body).toContain("14:00 · Instagram (à corriger avant)");
   });
 
   it("une vieille publication oubliée ne revient pas sans fin ; une publication partie d'elle-même n'est pas la sienne", async () => {

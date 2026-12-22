@@ -53,7 +53,7 @@ const BOOKING_DIRECTIONS = ["atelier-nuance", "parenthese", "table-saison"];
  * autres : « Biens » (agence immobilière), « Carte » (restaurant), « Réalisations » (artisans), selon ce que FAIT le client
  * et ce qu'il a déjà saisi (`contenus`, voir metier-contenus), plus selon le thème de son site ; « Rendez-vous » quand le
  * site réserve ou que l'entreprise reçoit sur rendez-vous (jamais pour une boutique, qui n'en a pas l'usage) ; « Catalogue »
- * (produits) n'est pas proposé à un site de services. Un espace masqué reste accessible
+ * (produits) et « Connexions » (relier sa boutique) ne sont pas proposés à un site de services. Un espace masqué reste accessible
  * par son adresse : rien n'est supprimé.
  */
 export function spaceVisible(id: string, p: { business?: Business; direction?: string | null; contactModes?: readonly string[]; contenus?: ContenusDuMetier | null }): boolean {
@@ -62,6 +62,7 @@ export function spaceVisible(id: string, p: { business?: Business; direction?: s
   if (id === "carte") return c.carte;
   if (id === "realisations") return c.realisations;
   if (id === "catalogue") return p.business !== "services";
+  if (id === "connexions") return p.business !== "services"; // on n'y relie qu'une boutique (Shopify, WooCommerce, PrestaShop)
   if (id === "rendez-vous") return BOOKING_DIRECTIONS.includes(p.direction ?? "") || (p.business === "services" && !!p.contactModes?.includes("booking"));
   return true;
 }

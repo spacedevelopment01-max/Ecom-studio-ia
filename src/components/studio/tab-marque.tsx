@@ -158,6 +158,7 @@ export default function TabMarque() {
   return (
     <div className="space-y-6" data-brand-sheet={s.stage}>
       <style>{css}</style>
+      {s.stage === "existing" && esquisses}
       {/* La marque, sur ses propres couleurs : son logo, sa signature, sa grande scène. */}
       <section className="overflow-hidden rounded-3xl border border-line" style={{ background: light, color: dark }} data-brand-head>
         <div className="grid items-stretch gap-0 md:grid-cols-2">
@@ -169,7 +170,10 @@ export default function TabMarque() {
             {s.descriptor && <p className="text-xs uppercase tracking-[.14em] opacity-70">{s.descriptor}</p>}
             {s.slogan && <p className="text-xl leading-snug" style={{ fontFamily: head, fontWeight: s.fonts.heading?.weight ?? 700 }} data-brand-slogan>{s.slogan}</p>}
             {s.promise && <p className="max-w-prose text-sm leading-relaxed opacity-85" style={{ fontFamily: body }}>{s.promise}</p>}
-            {s.stage === "validated" ? <p className="text-xs font-semibold">✓ {t("Marque validée", "Brand validated")}</p>
+            {s.stage === "existing" ? <p className="text-xs opacity-75" data-brand-existante>{s.logo
+              ? t("Votre marque, telle que le Studio l'utilise sur votre site et dans vos créations.", "Your brand, as the Studio uses it on your site and in your creations.")
+              : t("Votre marque, telle que le Studio l'utilise sur votre site et dans vos créations. Il lui manque un logo : SINA peut vous en proposer, elle annonce le prix avant.", "Your brand, as the Studio uses it on your site and in your creations. It has no logo yet: SINA can suggest some, and tells you the price first.")}</p>
+              : s.stage === "validated" ? <p className="text-xs font-semibold">✓ {t("Marque validée", "Brand validated")}</p>
               : s.stage === "chosen" ? <p className="text-xs opacity-75">{t("SINA finit votre marque : votre logo, l'objet qui le porte, vos signes, vos premières publications et votre charte arrivent ici.", "SINA is finishing your brand: your logo, the object carrying it, your signs, your first posts and your guidelines will appear here.")}</p>
                 : <p className="text-xs opacity-75">{t("Votre marque est prête : regardez-la, puis validez-la avec SINA.", "Your brand is ready: have a look, then validate it with SINA.")}</p>}
           </div>
@@ -242,7 +246,7 @@ export default function TabMarque() {
             // Pendant la construction, le nom et la phrase se changent aussi avec SINA : elle tient les images à jour en même temps.
             ...((s as { enConstruction?: boolean }).enConstruction ? [[t("Changer le nom ou la phrase", "Change the name or tagline"), t("Je voudrais changer le nom ou la phrase de ma marque : ", "I'd like to change my brand's name or tagline: ")]] : []),
             [t("Changer une couleur", "Change a colour"), t("Je voudrais changer une couleur de ma marque : ", "I'd like to change one of my brand's colours: ")],
-            [t("Changer le logo", "Change the logo"), t("Je voudrais un autre logo : ", "I'd like another logo: ")],
+            s.logo ? [t("Changer le logo", "Change the logo"), t("Je voudrais un autre logo : ", "I'd like another logo: ")] : [t("Créer mon logo", "Create my logo"), t("Je voudrais un logo pour ma marque. Dis-moi d'abord ce que ça coûte. ", "I'd like a logo for my brand. Tell me the cost first. ")],
             [t("Changer la police", "Change the font"), t("Je voudrais une autre police pour mes titres : ", "I'd like another font for my headings: ")],
           ].map(([l, x]) => <button key={l} type="button" className="min-h-9 rounded-full border border-line px-3.5 text-sm hover:border-ink" onClick={() => { setAsk(x); document.getElementById("marque-demande")?.focus(); }}>{l}</button>)}</div>
           <Textarea id="marque-demande" rows={3} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={t("Par exemple : « Je voudrais un logo plus simple », « Refais la troisième publication avec plus de couleur »…", "For example: \"I'd like a simpler logo\", \"Redo the third post with more colour\"…")} />

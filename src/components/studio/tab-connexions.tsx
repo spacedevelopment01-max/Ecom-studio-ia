@@ -31,7 +31,8 @@ const BOUTIQUES: [Plateforme, string, string, string][] = [
 ];
 
 export default function TabConnexions() {
-  const { id } = useProject();
+  const { id, data: projet } = useProject();
+  const services = projet?.business === "services";
   const toast = useToast();
   const t = useT();
   const { lang } = useLang();
@@ -88,7 +89,8 @@ export default function TabConnexions() {
   );
   return (
     <div className="mx-auto grid max-w-4xl gap-8" data-connexions>
-      <section className="grid gap-4">
+      {services && !magasins.stores.length && !(shopify && de(shopify).length) && <section className="grid gap-1" data-rien-a-relier><h2 className="font-display text-2xl font-semibold">{t("Vous n'avez rien à relier", "You have nothing to link")}</h2><p className="text-sm text-muted">{t("Votre site, vos demandes et vos rendez-vous fonctionnent déjà ensemble dans le Studio.", "Your website, requests and appointments already work together in the Studio.")}</p></section>}
+      {(!services || magasins.stores.length > 0 || !!(shopify && de(shopify).length)) && <section className="grid gap-4">
         <div><h2 className="font-display text-2xl font-semibold">{t("Votre boutique en ligne", "Your online store")}</h2><p className="mt-1 text-sm text-muted">{t("Vous avez déjà une boutique ? Reliez-la, et le Studio y envoie vos produits.", "Already have a store? Link it, and the Studio sends your products there.")}</p></div>
         <div className="grid gap-4">
           {BOUTIQUES.map(([cle, nom, fr, en]) => {
@@ -114,7 +116,7 @@ export default function TabConnexions() {
           })}
         </div>
         <p className="flex items-start gap-2 text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Vos accès sont gardés chiffrés. Le Studio ne vous demande jamais votre mot de passe.", "Your access is stored encrypted. The Studio never asks for your password.")}</p>
-      </section>
+      </section>}
 
       {autres.length > 0 && <section className="grid gap-4"><h2 className="font-display text-2xl font-semibold">{t("Vos autres comptes", "Your other accounts")}</h2>{autres.map((p) => <Card key={p.key} className="grid gap-4 p-5" data-autre={p.key}><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-display text-lg font-semibold">{p.label}</h3>{!de(p).length && <Button icon={<Plug className="size-4" />} onClick={() => start(p.key)}>{t("Relier", "Link")}</Button>}</div>{de(p).map((c) => compte(c, p))}</Card>)}</section>}
 

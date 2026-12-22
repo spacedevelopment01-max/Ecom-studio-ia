@@ -101,9 +101,14 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
   return (
     <section className="mt-6 space-y-3" data-dashboard-suivi>
       {j && <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-journee>
-        <h2 className="font-display text-lg font-semibold">{t("Ta journée", "Your day")}<span className="ml-2 text-sm font-normal text-muted">{jourEnMots(j.ymd, lang)}</span></h2>
+        <h2 className="font-display text-lg font-semibold">{t("Ta journée", "Your day")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{jourEnMots(j.ymd, lang)}</span></h2>
         <p className="mt-1.5 text-sm">{j.message}</p>
         {j.aPublier.length > 0 && <ul className="mt-2 divide-y divide-line border-y border-line">{j.aPublier.map((x) => <Publication key={x.entryId} x={x} projectId={projectId} />)}</ul>}
+        {(j.aCorriger?.length ?? 0) > 0 && <ul className="mt-2 grid gap-2" data-a-corriger>{j.aCorriger.map((x) => (
+          <li key={x.postId} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-warn-soft px-3 py-2.5 text-sm">
+            <span className="min-w-0 flex-1 basis-52"><b className="font-medium">{x.networkLabel}, {x.time.replace(":", " h ")}</b>{x.title ? ` · ${x.title}` : ""}<span className="block text-xs text-warn first-letter:uppercase">{x.raison}</span></span>
+            <Link href={`/studio/${projectId}/publications?post=${x.postId}`} className={geste}>{t("Corriger", "Fix it")}<ArrowRight className="size-3.5" aria-hidden /></Link>
+          </li>))}</ul>}
         <LesPlusUtiles liste={j.aFaire ?? []} projectId={projectId} titre={t("Le plus utile maintenant", "Most useful right now")} />
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/studio/${projectId}/calendrier`} className={geste}>{j.enRetard ? t("Voir ce qui attend", "See what is waiting") : t("Ouvrir le calendrier", "Open the calendar")}<ArrowRight className="size-3.5" aria-hidden /></Link>
@@ -113,7 +118,7 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
       </div>}
       {p && (
         <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-point-du-mois data-etat={p.etat?.etat ?? ""}>
-          <h2 className="font-display text-lg font-semibold">{t("Le point du mois", "Monthly report")}<span className="ml-2 text-sm font-normal text-muted">{moisEnMots(p.month, lang)}</span></h2>
+          <h2 className="font-display text-lg font-semibold">{t("Le point du mois", "Monthly report")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{moisEnMots(p.month, lang)}</span></h2>
           {(p.ordre ?? ["lignes", "bilan", "mieux", "actions"]).map((k) => bloc[k])}
           <NonDisponibles chiffres={p.chiffres} />
         </div>

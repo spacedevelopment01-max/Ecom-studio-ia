@@ -24,6 +24,7 @@ import type { ImportReport } from "@/lib/theme/import";
 import { useT } from "../i18n";
 import { LayoutPanel, type LayoutChoice, type LayoutSection } from "./layout-panel";
 import { SectionSettingsPanel } from "./section-settings";
+import { ElementDesigne } from "./element-designe";
 import { ContentLangPicker, useContentLang } from "./content-lang";
 import { deliveryLabel, deliveryTone, isPlatform, platformInfo, PlatformPill, PLATFORM_IDS, type PlatformId } from "./platform-picker";
 import type { BusinessType } from "@/lib/project-types";
@@ -256,9 +257,9 @@ function Boutique() {
       if (d.type === "selected") {
         setSelection(d.selection);
         setPicking(false);
-        // Élément désigné : retour à la discussion pour écrire la demande.
+        // Élément désigné : la carte s'ouvre sur l'aperçu ; la demande part à SINA (il n'y a pas d'autre conversation).
         setFull(false);
-        setView("chat");
+        setView(agentUi ? "preview" : "chat");
       }
       if (d.type === "pick-cancel") setPicking(false);
       if (d.type === "ready" && pickingRef.current) iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "pick", on: true }, "*");
@@ -277,7 +278,7 @@ function Boutique() {
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, [page]);
+  }, [page, agentUi]);
   useEffect(() => {
     pickingRef.current = picking;
     iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "pick", on: picking }, "*");
@@ -291,6 +292,14 @@ function Boutique() {
     }
   }, [data?.theme?.versionId, reload]);
   const chatActive = chatJobs.find((j) => j.type === "shop.chat");
+  // Une section créée depuis la bibliothèque répond par un message : sans l'ancienne discussion, il se dit ici.
+  const dernierLu = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const dernier = theme?.messages.at(-1) ?? null;
+    if (!theme) return;
+    if (dernierLu.current !== undefined && sinaPresente && dernier && dernier.id !== dernierLu.current && dernier.role !== "user") toast("info", dernier.content.slice(0, 320));
+    dernierLu.current = dernier?.id ?? null;
+  }, [theme, sinaPresente, toast]);
   const prevActive = useRef(0);
   useEffect(() => {
     if (prevActive.current && !chatJobs.length) reload();
@@ -300,17 +309,6 @@ function Boutique() {
     const box = chatEnd.current?.parentElement;
     if (box) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
   }, [theme?.messages.length, chatActive?.id]);
-
-  // Insertion d'un prompt de la bibliothèque.
-  useEffect(() => {
-    try {
-      const pending = sessionStorage.getItem(`es-insert-boutique-${id}`);
-      if (pending) {
-        setMessage(pending);
-        sessionStorage.removeItem(`es-insert-boutique-${id}`);
-      }
-    } catch {}
-  }, [id]);
 
   // Image désignée + nouvelle image jointe : la demande « Remplace cette image par celle-ci » est préremplie.
   const addAttachments = (list: AssetView[]) => {
@@ -385,18 +383,32 @@ function Boutique() {
     }
   }
 
-  /** « Générer » : l'IA crée une section sur mesure à l'endroit choisi ; le résultat arrive dans la discussion. */
+  /** « Générer » : l'IA crée une section sur mesure à l'endroit choisi ; le résultat arrive dans l'aperçu. */
   async function generateSection(description: string) {
     if (!libTarget) return;
     if (!(await cost.confirm("theme", { localOk: false }))) return;
     try {
       await api(`/api/projects/${id}/theme/chat`, { body: { message: description, page: libTarget.template, generate: { template: libTarget.template, index: libTarget.index } }, lang: cl.lang });
-      toast("ok", t("Création de la section en cours : elle apparaîtra dans l'aperçu dans un instant (suivi dans la discussion).", "Creating the section: it will appear in the preview shortly (progress in the chat)."));
+      toast("ok", t("Création de la section en cours : elle apparaîtra dans l'aperçu dans un instant.", "Creating the section: it will appear in the preview shortly."));
       setLibTarget(null);
       reload();
     } catch (e) {
       toast("bad", (e as Error).message);
     }
+  }
+
+  /** L'élément désigné n'est plus surligné dans l'aperçu. */
+  function deselectionner() {
+    setSelection(null);
+    iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "unpick" }, "*");
+  }
+  /** « Modifier moi-même » : les réglages de l'élément désigné, sans IA et sans dépense. */
+  function modifierMoiMeme() {
+    if (!selection) return;
+    setLayoutOpen(false);
+    setSettingsFor({ template: selection.template, section: selection.section, block: selection.block, text: selection.kind === "Section" ? undefined : selection.text });
+    setView("structure");
+    if (agentUi) deselectionner();
   }
 
   /** Clic sur une section de la structure : l'aperçu défile jusqu'à elle et la surligne. */
@@ -436,7 +448,7 @@ function Boutique() {
     setAdding(type);
     try {
       await api(`/api/projects/${id}/theme/sections`, { body: { type, template: libTarget.template, index: libTarget.index, replace: libTarget.replace }, lang: cl.lang });
-      toast("ok", libTarget.replace ? t("Section remplacée : ses titres, textes et images ont été repris.", "Section replaced: its headings, text and images were kept.") : t("Section ajoutée : retouchez-la en discutant ou désignez-la dans l'aperçu.", "Section added: refine it in the chat or select it in the preview."));
+      toast("ok", libTarget.replace ? t("Section remplacée : ses titres, textes et images ont été repris.", "Section replaced: its headings, text and images were kept.") : t("Section ajoutée : cliquez dessus dans l'aperçu pour la modifier.", "Section added: click it in the preview to edit it."));
       setLibTarget(null);
       reload();
       reloadProject();
@@ -538,7 +550,7 @@ function Boutique() {
             {selection && (
               <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-signal-soft px-3 py-1 text-xs text-signal">
                 <Crosshair className="size-3.5 shrink-0" /> <span className="min-w-0 truncate">{describeSelection(selection, t)}</span>
-                <button onClick={() => { setSelection(null); iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "unpick" }, "*"); }} aria-label={t("Retirer la désignation", "Clear selection")}><X className="size-3.5" /></button>
+                <button onClick={deselectionner} aria-label={t("Retirer la désignation", "Clear selection")}><X className="size-3.5" /></button>
               </span>
             )}
             {selection?.kind === "Image" && (
@@ -552,7 +564,7 @@ function Boutique() {
               </>
             )}
             {selection && (
-              <button onClick={() => { setLayoutOpen(false); setSettingsFor({ template: selection.template, section: selection.section, block: selection.block, text: selection.kind === "Section" ? undefined : selection.text }); setView("structure"); }} className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-ink px-3 py-1 text-xs text-paper" data-theme-modifier>
+              <button onClick={modifierMoiMeme} className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-ink px-3 py-1 text-xs text-paper" data-theme-modifier>
                 <SlidersHorizontal className="size-3.5" /> {t("Modifier moi-même", "Edit it myself")}
               </button>
             )}
@@ -574,25 +586,6 @@ function Boutique() {
             <button type="button" onClick={() => { setPicking(!picking); setView("preview"); }} className={cx("grid size-10 place-items-center rounded-full border", picking ? "border-signal bg-signal text-signal-ink" : "border-line bg-card hover:border-ink")} aria-pressed={picking} title={t("Désigner un élément dans l'aperçu", "Select an element in the preview")}><Crosshair className="size-4" /></button>
             <button type="button" onClick={() => setPickerOpen(true)} className="grid size-10 place-items-center rounded-full border border-line bg-card hover:border-ink" title={t("Joindre une image de la bibliothèque", "Attach an image from the library")}><Paperclip className="size-4" /></button>
             <button type="button" onClick={() => fileInput.current?.click()} className="grid size-10 place-items-center rounded-full border border-line bg-card hover:border-ink" title={t("Importer une image ou une capture", "Upload an image or screenshot")}><Upload className="size-4" /></button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={async (e) => {
-                const fd = new FormData();
-                Array.from(e.target.files ?? []).forEach((f) => fd.append("files", f));
-                fd.append("role", "reference");
-                try {
-                  const r = await api<{ assets: AssetView[] }>(`/api/projects/${id}/files`, { form: fd });
-                  addAttachments(r.assets);
-                } catch (err) {
-                  toast("bad", (err as Error).message);
-                }
-                e.target.value = "";
-              }}
-            />
           </div>
           <textarea
             value={message}
@@ -703,8 +696,11 @@ function Boutique() {
     </div>
   );
 
+  const Designer = (
+    <button onClick={() => { if (!picking) setView("preview"); setPicking(!picking); }} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs", picking ? "border-signal bg-signal text-signal-ink" : agentUi ? "border-ink bg-ink text-paper" : "border-line bg-card")} aria-pressed={picking} data-designer><Crosshair className="size-3.5" aria-hidden /> {picking ? t("Cliquez sur un élément du site", "Click an element of the site") : agentUi ? t("Modifier", "Edit") : t("Désigner", "Select")}</button>
+  );
   const SecondaryTools = (<>
-        <button onClick={() => setPicking(!picking)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs", picking ? "border-signal bg-signal text-signal-ink" : "border-line bg-card")} aria-pressed={picking}><Crosshair className="size-3.5" /> {picking ? t("Cliquez un élément", "Click an element") : t("Désigner", "Select")}</button>
+        {!agentUi && Designer}
         {cur.motion && <AnimationsMenu motion={cur.motion} onReplay={() => iframe.current?.contentWindow?.postMessage({ source: "es-studio", type: "replay" }, "*")} onSet={(key, value, label) => ops([{ op: "set_global", key, value }], label)} />}
 {!full && (
           <>
@@ -751,6 +747,7 @@ function Boutique() {
         <button onClick={() => setFull(!full)} className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs", full ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")} aria-pressed={full} title={full ? t("Quitter le plein écran (Échap)", "Exit full screen (Esc)") : t("Voir le thème en plein écran", "View the theme full screen")} data-preview-full>
           {full ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />} <span className={cx(!full && "max-sm:sr-only")}>{full ? t("Quitter", "Exit") : t("Plein écran", "Full screen")}</span>
         </button>
+        {agentUi && !full && Designer}
         {agentUi?<details className="relative" data-site-tools><summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs"><SlidersHorizontal className="size-3.5"/>{t("Outils du site", "Website tools")}</summary><div className="fixed inset-x-3 top-24 z-[45] flex max-h-[calc(100dvh-8rem)] flex-wrap gap-2 overflow-y-auto rounded-2xl border border-line bg-card p-3 shadow-soft xl:absolute xl:inset-x-auto xl:left-0 xl:top-full xl:mt-2 xl:w-[440px]" onClick={(event) => { if ((event.target as HTMLElement).closest("button")) event.currentTarget.closest("details")?.removeAttribute("open"); }}>{SecondaryTools}<button type="button" className="min-h-9 rounded-full border border-line px-3 text-xs" onClick={event=>event.currentTarget.closest("details")?.removeAttribute("open")}>{t("Fermer les outils", "Close tools")}</button></div></details>:SecondaryTools}
         <div className={cx("ml-auto flex items-center gap-1.5", full && "hidden")}>
           <Badge tone={viewVersion ? "warn" : "neutral"}>v{theme.versions.find((v) => v.id === versionId)?.number ?? cur.number}{viewVersion ? t(" (consultation)", " (viewing)") : ""}</Badge>
@@ -789,6 +786,12 @@ function Boutique() {
               style={desktopScale < 1 ? { width: DESKTOP_W, height: `${100 / desktopScale}%`, transform: `scale(${desktopScale})`, transformOrigin: "0 0" } : { maxWidth: DEVICES[device].w }} />
           </div>
         )}
+        {agentUi && !full && (selection || attachments.length > 0) && (
+          <ElementDesigne libelle={selection ? describeSelection(selection, t) : null} image={selection?.kind === "Image"} section={selection?.kind === "Section"} pieces={attachments} message={message} envoi={sending}
+            ecrire={setMessage} envoyer={() => void send()} choisirImage={() => setPickerOpen(true)} importerImage={() => fileInput.current?.click()} retirerPiece={(a) => setAttachments(attachments.filter((x) => x.id !== a))}
+            modifier={modifierMoiMeme} touteLaSection={() => selection && setSelection({ template: selection.template, section: selection.section, type: selection.type, kind: "Section" })}
+            fermer={() => { setAttachments([]); setMessage(""); deselectionner(); }} />
+        )}
         {src && discovery && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" aria-hidden>
             <span className="-rotate-[30deg] select-none whitespace-nowrap font-display text-[clamp(3rem,12vw,9rem)] font-semibold uppercase tracking-[.2em] text-black/[.07] [text-shadow:0_0_1px_rgba(255,255,255,.4)]">{t("Aperçu", "Preview")}</span>
@@ -801,21 +804,34 @@ function Boutique() {
   return (
     <div className={cx("-mx-4 sm:-mx-6 lg:-mx-8",!agentUi&&"-my-6")}>
       {theme.quality && theme.quality.verdict !== "FINAL" && <div className="m-3 rounded-xl border border-line bg-paper-2 p-3 text-sm"><p className="font-medium">{t("Votre site est prêt à être relu", "Your site is ready to review")}</p><p className="mt-1 text-muted">{theme.quality.reason}</p></div>}
-      {chatJobs.filter((j) => j.type !== "shop.chat").map((j) => <JobProgress key={j.id} job={j} className="m-4" />)}
+      {chatJobs.filter((j) => agentUi || j.type !== "shop.chat").map((j) => <JobProgress key={j.id} job={j} className="m-4" />)}
       {/* Photos libres de droits sur le site : toujours visibles (ordinateur et téléphone), jamais en silence. */}
       {!!theme.stock?.photos.length && <StockStrip stock={theme.stock} projectId={id} onReplaced={() => (reload(), reloadProject())} onHeight={setStockH} />}
-      {/* Téléphone : bascule entre discussion, aperçu et structure */}
+      {/* L'aperçu ou les parties de la page. La conversation est celle de SINA : l'ancienne discussion n'existe que sans elle. */}
       <div className={cx('flex gap-1 border-b border-line bg-paper p-2',!agentUi&&'lg:hidden')} role="tablist" aria-label={t('Outils et aperçu du site','Website tools and preview')}>
-        {[["chat", MessageSquare, t("Discussion", "Chat")], ["preview", Laptop, t("Aperçu", "Preview")], ["structure", Layers, t("Structure", "Structure")]].map(([k, I, l]: any) => (
+        {[...(agentUi ? [] : [["chat", MessageSquare, t("Discussion", "Chat")]]), ["preview", Laptop, t("Aperçu", "Preview")], ["structure", Layers, t("Parties de la page", "Page parts")]].map(([k, I, l]: any) => (
           <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} className={cx("flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm", view === k ? "bg-ink text-paper" : "text-ink-2")}><I className="size-4" /> {l}</button>
         ))}
       </div>
       {/* Hauteur du bandeau des photos libres déduite : la zone de saisie reste visible (téléphone compris). */}
-      <div className={cx('grid h-[calc(100dvh-9.5rem-var(--stock-h,0px))] grid-cols-1 lg:h-[calc(100dvh-4rem-var(--stock-h,0px))]',agentUi?(view==='chat'?'lg:grid-cols-[320px_minmax(0,1fr)]':view==='structure'?'lg:grid-cols-[minmax(0,1fr)_320px]':'lg:grid-cols-1'):'lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)_320px]')} style={{ "--stock-h": `${theme.stock?.photos.length ? stockH : 0}px` } as React.CSSProperties}>
-        <section className={cx("min-h-0 border-r border-line bg-paper", view !== "chat" && (agentUi?'hidden':'hidden lg:block'))} aria-label={t("Discussion", "Chat")}>{Chat}</section>
+      <div className={cx('grid h-[calc(100dvh-9.5rem-var(--stock-h,0px))] grid-cols-1 lg:h-[calc(100dvh-4rem-var(--stock-h,0px))]',agentUi?(view==='structure'?'lg:grid-cols-[minmax(0,1fr)_320px]':'lg:grid-cols-1'):'lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)_320px]')} style={{ "--stock-h": `${theme.stock?.photos.length ? stockH : 0}px` } as React.CSSProperties}>
+        {!agentUi && <section className={cx("min-h-0 border-r border-line bg-paper", view !== "chat" && "hidden lg:block")} aria-label={t("Discussion", "Chat")}>{Chat}</section>}
         <section className={cx("min-h-0", full ? "fixed inset-0 z-[80] bg-paper" : view !== "preview" && "hidden lg:block")} aria-label={t("Aperçu", "Preview")} aria-modal={full || undefined} role={full ? "dialog" : undefined}>{Preview}</section>
         <section className={cx("min-h-0 border-l border-line bg-paper", view !== "structure" ? agentUi?'hidden':"hidden xl:block" : "")} aria-label={t("Structure", "Structure")}>{Structure}</section>
       </div>
+      <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" aria-label={t("Importer une image", "Upload an image")}
+        onChange={async (e) => {
+          const fd = new FormData();
+          Array.from(e.target.files ?? []).forEach((f) => fd.append("files", f));
+          fd.append("role", "reference");
+          try {
+            const r = await api<{ assets: AssetView[] }>(`/api/projects/${id}/files`, { form: fd });
+            addAttachments(r.assets);
+          } catch (err) {
+            toast("bad", (err as Error).message);
+          }
+          e.target.value = "";
+        }} />
       <MediaPicker open={pickerOpen} onClose={() => setPickerOpen(false)} multiple kinds={["image", "video", "logo"]} onPick={(a) => addAttachments(a)} />
       <Modal open={historyOpen} onClose={() => setHistoryOpen(false)} title={isServices ? t("Versions du site", "Website versions") : t("Versions de la boutique", "Store versions")}>
         <ul className="grid max-h-[60dvh] gap-2 overflow-y-auto">
@@ -835,6 +851,19 @@ function Boutique() {
             </li>
           ))}
         </ul>
+        {agentUi && theme.messages.length > 0 && (
+          <details className="mt-3 rounded-2xl border border-line p-3 text-sm" data-anciennes-demandes>
+            <summary className="cursor-pointer font-medium">{t("Vos anciennes demandes sur ce site", "Your earlier requests on this site")}</summary>
+            <ul className="mt-2 grid max-h-[40dvh] gap-2 overflow-y-auto">
+              {theme.messages.map((m) => (
+                <li key={m.id} className={cx("rounded-xl px-3 py-2", m.role === "user" ? "bg-paper-2" : "border border-line")}>
+                  <p className="text-xs text-muted">{m.role === "user" ? t("Vous", "You") : t("Le Studio", "The Studio")} · {formatDate(m.created_at)}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap">{m.content}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </Modal>
       <ThemeImportModal open={!!importOpen} onClose={() => setImportOpen(null)} projectId={id} onImported={() => { reload(); reloadProject(); }} report={importOpen === "report" ? cur.imported?.report : null} />
       <SectionLibrary open={!!libTarget} onClose={() => setLibTarget(null)} items={theme.library} onPick={addSection} where={libTarget?.label ?? ""} busy={adding} projectId={id} versionId={theme.current.versionId} template={libTarget?.template} aiAvailable={!!data?.ai.llm} onGenerate={generateSection} generateLocked={!!custom.data && !custom.data.sectionsAllowed} sameOrigin={!!theme.sandbox?.includes("allow-same-origin")} onOpenExisting={(type) => { const hit = cur.structure.flatMap((tp) => tp.sections.map((x) => ({ template: tp.template, section: x }))).find((x) => x.section.type === type); setLibTarget(null); if (!hit) return toast("info", t("Ce composant n'est pas présent dans ce thème.", "This component is not present in this theme.")); const target = pages.find((pg) => pageTemplate(pg.path, theme) === hit.template); if (target && !hit.template.startsWith("group:")) setPage(target.path); setLayoutOpen(false); setSettingsFor({ template: hit.template, section: hit.section.id }); setView("structure"); }} />

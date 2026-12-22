@@ -28,6 +28,7 @@ import { budgetPctOf } from "../ai/budget-pct";
 import { calendarView, publicationsDatees, readCalendar, vueDeLaDatee, type ItemView } from "./calendar";
 import { chosesAFaire, type ChoseAFaire } from "./choses-a-faire";
 import { mesuresDuProjet, type Mesure } from "../suivi/mesures";
+import { checkPost } from "../social-v2/quality";
 import { projectPlan } from "../project-billing";
 import { ensureSiteTables } from "../sites/store";
 import { enqueue } from "../jobs";
@@ -44,6 +45,8 @@ export type JourneePrete = {
   ymd: string;
   /** Ce qu'il y a à publier aujourd'hui, dans l'ordre des heures. */
   aPublier: Pick<ItemView, "entryId" | "time" | "networkLabel" | "action" | "title" | "copyText" | "files">[];
+  /** Celles du jour que l'onglet Publications retient, avec sa raison : jamais dites « prêtes ». */
+  aCorriger: { postId: string; time: string; networkLabel: string; title: string; raison: string }[];
   /** Cases des jours passés encore à publier. */
   enRetard: number;
   /** Publications prévues aujourd'hui qu'il n'a pas encore validées. */
@@ -103,17 +106,26 @@ export async function journeePrete(p: Project, at = now(), o: { construit?: bool
   const attend = aValider ? L(` ${aValider} publication${aValider > 1 ? "s" : ""} prévue${aValider > 1 ? "s" : ""} aujourd'hui attend${aValider > 1 ? "ent" : ""} ton accord.`, ` ${aValider} post${aValider > 1 ? "s" : ""} planned today ${aValider > 1 ? "are" : "is"} waiting for your approval.`) : "";
   const suite = `${attend}${lus}${premier ? ` ${premier}` : ""}`;
   const aFaire = chosesAFaire(p, at, o);
-  if (!cal && !siennes.length && !aValider) return { ymd, aPublier: [], enRetard: 0, aValider, aFaire, chiffres, premierResultat: premier, vide: true, message: L(`Rien à publier aujourd'hui.${suite}`, `Nothing to post today.${suite}`) };
+  if (!cal && !siennes.length && !aValider) return { ymd, aPublier: [], aCorriger: [], enRetard: 0, aValider, aFaire, chiffres, premierResultat: premier, vide: true, message: L(`Rien à publier aujourd'hui.${suite}`, `Nothing to post today.${suite}`) };
   const items = [...(cal ? calendarView(p, cal, {}, at).days.flatMap((d) => d.items) : []), ...siennes];
   const today = items.filter((i) => i.ymd === ymd && (i.status === "a_publier" || i.status === "en_retard")).sort((a, b) => a.time.localeCompare(b.time) || a.network.localeCompare(b.network));
   const enRetard = items.filter((i) => i.ymd < ymd && i.status === "en_retard").length;
-  const aPublier = today.map(({ entryId, time, networkLabel, action, title, copyText, files }) => ({ entryId, time, networkLabel, action, title, copyText, files }));
+  // Un seul avis sur une publication, celui de l'onglet Publications : celle qu'il retient n'est jamais annoncée prête.
+  const aCorriger = today.flatMap((i) => {
+    const postId = i.kind !== "publication" ? null : i.entryId.startsWith("post:") ? i.entryId.slice(5) : cal?.entries.find((e) => e.id === i.entryId)?.ref ?? null;
+    const raison = postId ? checkPost(p, postId).blocking[0] : undefined;
+    return postId && raison ? [{ entryId: i.entryId, postId, time: i.time, networkLabel: i.networkLabel, title: i.title, raison }] : [];
+  });
+  const retenues = new Set(aCorriger.map((x) => x.entryId));
+  const aPublier = today.filter((i) => !retenues.has(i.entryId)).map(({ entryId, time, networkLabel, action, title, copyText, files }) => ({ entryId, time, networkLabel, action, title, copyText, files }));
   const late = enRetard ? L(` ${enRetard} publication${enRetard > 1 ? "s" : ""} des jours passés attend${enRetard > 1 ? "ent" : ""} encore.`, ` ${enRetard} post${enRetard > 1 ? "s" : ""} from past days still waiting.`) : "";
-  if (!aPublier.length) return { ymd, aPublier, enRetard, aValider, aFaire, chiffres, premierResultat: premier, vide: true, message: L(`Rien à publier aujourd'hui.${late}${suite}`, `Nothing to post today.${late}${suite}`) };
+  const corrige = aCorriger.length ? L(` ${aCorriger.length} publication(s) d'aujourd'hui (est|sont) à corriger avant de partir.`, ` ${aCorriger.length} of today's post(s) (needs|need) fixing before going out.`) : "";
+  const reste = { aCorriger: aCorriger.map(({ entryId: _e, ...x }) => x), enRetard, aValider, aFaire, chiffres, premierResultat: premier };
+  if (!aPublier.length) return { ymd, aPublier, ...reste, vide: !aCorriger.length, message: aCorriger.length ? `${corrige.trim()}${late}${suite}` : L(`Rien à publier aujourd'hui.${late}${suite}`, `Nothing to post today.${late}${suite}`) };
   const list = aPublier.map((x) => L(`${x.networkLabel} à ${heure(x.time)}`, `${x.networkLabel} at ${x.time}`)).join(L(", ", ", "));
   return {
-    ymd, aPublier, enRetard, aValider, aFaire, chiffres, premierResultat: premier, vide: false,
-    message: L(`Ta journée est prête : ${aPublier.length} publication${aPublier.length > 1 ? "s" : ""} (${list}). L'image et le texte sont prêts : un geste pour publier.${late}${suite}`, `Your day is ready: ${aPublier.length} post${aPublier.length > 1 ? "s" : ""} (${list}). Image and text are ready: one tap to post.${late}${suite}`),
+    ymd, aPublier, ...reste, vide: false,
+    message: L(`Ta journée est prête : ${aPublier.length} publication${aPublier.length > 1 ? "s" : ""} (${list}). L'image et le texte sont prêts : un geste pour publier.${corrige}${late}${suite}`, `Your day is ready: ${aPublier.length} post${aPublier.length > 1 ? "s" : ""} (${list}). Image and text are ready: one tap to post.${corrige}${late}${suite}`),
   };
 }
 
