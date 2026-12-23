@@ -22,10 +22,21 @@ export function numeroInternational(tel: string): string | null {
   return /^[1-9]\d{7,14}$/.test(d) ? d : null;
 }
 
+/** Un numéro tel qu'on le lit : « 06 12 34 56 78 », « +33 6 12 34 56 78 ». Un numéro d'ailleurs reste comme il a été donné. */
+export function numeroDit(tel: string): string {
+  const d = tel.replace(/[^\d+]/g, ""), n = /^(0|\+33)([1-9])(\d{8})$/.exec(d);
+  return n ? `${n[1] === "0" ? `0${n[2]}` : `+33 ${n[2]}`} ${n[3].replace(/(\d{2})(?=\d)/g, "$1 ")}` : tel.trim();
+}
+
 /** Une réponse prête tient en quelques lignes, pour passer dans un lien (un texte trop long peut être coupé). */
 export const LONGUEUR_MAX_REPONSE = 600;
 
 export type Liens = { copier: string; sms: string | null; whatsapp: string | null; email: string | null; trop_long: boolean };
+
+/** Un trou dans un texte prêt à partir : « [date] », « XXX », « À compléter ». SINA n'en laisse aucun ; dans une réponse du Studio, il se remplit avant d'envoyer. */
+export const TROU = /\[[^\]\n]{1,160}\]|\{\{?[^}\n]{1,60}\}?\}|\bX{2,}\b|_{3,}|à compléter|to be completed/i;
+/** Ce qu'il reste à écrire dans un texte, dit sans ses crochets. */
+export const trousDe = (texte: string): string[] => [...texte.matchAll(new RegExp(TROU.source, "gi"))].map((m) => m[0].replace(/^\[\s*(?:à compléter|to complete)\s*:?\s*/i, "").replace(/[[\]{}]/g, "").trim()).filter(Boolean);
 
 /** Une adresse e-mail plausible (pour ne pas ouvrir un lien vers une adresse vide ou mal écrite). */
 export const emailValide = (e: string | null | undefined): e is string => !!e && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);

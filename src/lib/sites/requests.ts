@@ -15,6 +15,8 @@ import { identifyProject } from "../access-scope";
 import { HONEYPOT } from "./publish";
 import { ensureSiteTables, type Publication, type SiteAddress } from "./store";
 import { nomDuChamp, reponseDite } from "./champs";
+import { oublierSiRienDAutre, rangerLaDemande } from "../suivi/carnet";
+import { personneDeLaDemande, urgenceDite } from "../suivi/demandes";
 
 export const RETENTION_MS = 365 * 24 * 3600_000;
 const MAX_BODY = 16_000;
@@ -72,9 +74,12 @@ export function enregistrerLaDemande(projectId: string, d: { publicationId: stri
   // Annoncée aussi dans le Studio : sans e-mail réglé, il l'apprend quand même. Une annonce manquée ne perd jamais une demande.
   try {
     const u = one<{ user_id: string }>("SELECT user_id FROM projects WHERE id = ?", projectId), f = readFields(d.fields);
-    const mot = (f.message || f.subject).replace(/\s+/g, " ").trim();
-    if (u) notify(u.user_id, projectId, L("Une demande vient d'arriver", "A request just arrived"), [f.name || f.email || f.phone, mot.length > 140 ? `${mot.slice(0, 137)}…` : mot].filter(Boolean).join(" : "), "info", "gestion?vue=demandes");
+    const mot = (f.message || f.subject).replace(/\s+/g, " ").trim(), urgent = urgenceDite(d.fields, d.genre);
+    // Une urgence se voit avant d'ouvrir : son titre le dit, son point change de couleur, et le téléphone à rappeler est dedans.
+    if (u) notify(u.user_id, projectId, urgent ? L("Urgent : une demande vient d'arriver", "Urgent: a request just arrived") : L("Une demande vient d'arriver", "A request just arrived"), [[f.name || f.email || f.phone, urgent && f.name && f.phone ? f.phone : ""].filter(Boolean).join(", "), mot.length > 140 ? `${mot.slice(0, 137)}…` : mot].filter(Boolean).join(" : "), urgent ? "warning" : "info", "gestion?vue=demandes");
   } catch { /* la demande est enregistrée */ }
+  // Qui écrit est rangé dans son carnet, sans jamais valoir un accord pour recevoir des offres.
+  try { rangerLaDemande(projectId, { fields: d.fields, email: d.email, at }); } catch { /* la demande est enregistrée */ }
   return { id: requestId, enFile };
 }
 
@@ -138,11 +143,14 @@ export function markRequestRead(projectId: string, requestId: string) {
   if (changed !== 1) throw new HttpError(404, L("Demande introuvable.", "Request not found."));
 }
 
-/** Effacement d'une demande à la demande du visiteur (droit à l'effacement) ou du professionnel. */
+/** Effacement d'une demande à la demande du visiteur (droit à l'effacement) ou du professionnel : ce qu'elle avait fait naître part avec elle. */
 export function deleteRequest(projectId: string, requestId: string) {
   ensureSiteTables();
   tx(() => {
+    const r = one<{ fields: string; email: string | null }>("SELECT fields, email FROM site_requests WHERE id = ? AND project_id = ?", requestId, projectId);
     run("DELETE FROM site_requests WHERE id = ? AND project_id = ?", requestId, projectId);
     dropOutbox(projectId, [requestId]);
+    if (one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'messages_prets'")) run("DELETE FROM messages_prets WHERE project_id = ? AND pour = 'demande' AND cible_id = ?", projectId, requestId);
+    if (r) oublierSiRienDAutre(projectId, personneDeLaDemande(JSON.parse(r.fields) as Record<string, string>, r.email));
   });
 }

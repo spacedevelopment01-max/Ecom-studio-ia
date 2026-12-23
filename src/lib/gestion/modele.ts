@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { argent, hypothese, type Hypothese } from "./marges";
 import { totaux } from "../suivi/totaux";
+import type { Origine } from "../suivi/carnet";
 
 const txt = (n = 240) => z.string().trim().max(n);
 const requis = (n = 240) => txt(n).min(1);
@@ -65,6 +66,8 @@ const ligne = z
     prixHT: argent,
     tva: z.number().int().min(0).max(10000),
     remise: z.number().int().min(0).max(10000),
+    /** « Offert » : 0 € voulu, et dit. Sans cette coche, une ligne à 0 € est une ligne dont le prix n'a pas été donné (`sansPrix`). */
+    offert: z.boolean().optional(),
   })
   .strict()
   .refine((l) => l.prixHT * l.milli <= 100_000_000_000); // 1 M€ HT par ligne
@@ -215,7 +218,8 @@ export type Gestion = {
   produits: Produit[];
   simulations: Fiche<Hypothese>[];
   entreprise: Fiche<Entreprise>;
-  clients: (Fiche<Client> & { refus?: string })[];
+  /** Chaque personne avec d'où elle vient, son dernier contact et où en est son avis (`suivi/carnet.ts`). */
+  clients: (Fiche<Client> & { refus?: string; origine: Origine; /** Sa seule réservation est à venir, ou annulée : un avis se demande après. */ pasVenu?: true; dernier: string; avisDemande?: string; avisRecu?: string })[];
   documents: Fiche<DocumentCommercial>[];
   /** Le registre des encaissements : nombre d'écritures, dernière empreinte, chaîne intacte ou non. */
   registre: { nombre: number; empreinte: string; intact: boolean };
@@ -257,6 +261,8 @@ export const nouveauTravail: Brouillon["travail"] = {
   coordonnees: "",
   couverture: "",
 };
+/** Son prix n'a pas été donné : la ligne se nomme et se demande, elle ne s'émet jamais à 0 € en silence. */
+export const sansPrix = (l: Pick<Ligne, "prixHT" | "offert">) => l.prixHT === 0 && !l.offert;
 export function calcul(lignes: Ligne[]) {
   const details = lignes.map((l, i) => {
     const brut = Math.round((l.prixHT * l.milli) / 1000);
@@ -357,6 +363,18 @@ export function suivi(d: DocumentCommercial, auj: string) {
                   ? "partiel"
                   : "attente";
   return { statut, total, regle, credite, reste, aRendre, retard } as const;
+}
+/** Une semaine : le temps laissé à une réponse avant d'écrire de nouveau, après l'envoi comme après une relance. */
+export const RELANCER_APRES = 7;
+export const joursEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+/**
+ * Est-ce le moment de relancer ? Un devis sans réponse depuis une semaine, une facture dont la date de paiement est passée. Relancé, il laisse
+ * passer une semaine de plus : la même règle pour l'écran, la journée et SINA.
+ */
+export function aRelancer(d: DocumentCommercial, auj: string): boolean {
+  const s = suivi(d, auj), derniere = d.relances?.at(-1)?.le;
+  if (s.statut !== "ouvert" && !s.retard) return false;
+  return derniere ? joursEntre(derniere, auj) >= RELANCER_APRES : s.retard || joursEntre(d.date, auj) >= RELANCER_APRES;
 }
 export function bilan(documents: Gestion["documents"], date: string) {
   const b = { encaisse: 0, reste: 0, retard: 0, ouverts: 0, devis: 0, aRendre: 0 };

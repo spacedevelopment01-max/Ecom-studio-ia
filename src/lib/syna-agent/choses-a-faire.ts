@@ -17,7 +17,7 @@ import { siteRequests } from "../sites/requests";
 import { ferieADecider } from "../rendez-vous";
 import { ferieDit } from "../jours-feries";
 import { livePublication } from "../sites/store";
-import { carnet, VRAIS_CLIENTS } from "../suivi/carnet";
+import { leBonMoment } from "../suivi/bon-moment";
 import { trierDemande } from "../suivi/demandes";
 import { suiviAllume } from "../suivi/reglages";
 import { publicationsDatees, readCalendar } from "./calendar";
@@ -25,7 +25,6 @@ import { datesQuiArrivent } from "./cerveau/moment";
 import { aCorriger, resumeDesEndroits } from "./partout";
 
 export type ChoseAFaire = { cle: string; texte: string; /** L'endroit où ça se règle (un onglet, et sa rubrique) ; aucun quand c'est SINA qui s'en occupe. */ onglet: string | null; /** La demande prête à envoyer à SINA. */ demande: string };
-const JOUR = 86_400_000;
 const leJour = (t: number, fuseau: string, lang: "fr" | "en" = "fr") => new Date(t).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { timeZone: fuseau, day: "numeric", month: "long" });
 const sans = <T,>(f: () => T, sinon: T): T => { try { return f(); } catch { return sinon; } };
 const des = (n: number, un: [string, string], plusieurs: [string, string]) => (n > 1 ? L(...plusieurs) : L(...un));
@@ -53,7 +52,8 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
     L("Prépare-moi une réponse pour chaque demande reçue par mon site.", "Prepare an answer to each request my site received."));
 
   const du = sans(() => argentQuiDort(p.id, ymd), { retard: [], dort: [], accepte: [] }), total = (l: { reste: number }[]) => euros(l.reduce((s, x) => s + x.reste, 0)), enJeu = (l: { total: number }[]) => euros(l.reduce((s, x) => s + x.total, 0));
-  if (du.retard.length) pose("retard", "gestion?vue=documents",
+  // Relancée il y a moins d'une semaine, une facture n'est pas à relancer aujourd'hui : elle reste visible dans Gestion.
+  if (du.retard.some((x) => x.relancer)) pose("retard", "gestion?vue=documents",
     des(du.retard.length, [`Une facture est en retard de paiement : ${total(du.retard)} à récupérer.`, `One invoice is overdue: ${total(du.retard)} to collect.`], [`${du.retard.length} factures sont en retard de paiement : ${total(du.retard)} à récupérer.`, `${du.retard.length} invoices are overdue: ${total(du.retard)} to collect.`]),
     L("Prépare une relance pour mes factures en retard.", "Prepare a reminder for my overdue invoices."));
   if (du.accepte.length) pose("accepte", "gestion?vue=documents",
@@ -94,8 +94,11 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
     L("Aucune publication n'est prévue dans les jours qui viennent : préparons les prochaines.", "No post is planned for the coming days: let's prepare the next ones."),
     L("Prépare mes prochaines publications avec moi.", "Prepare my next posts with me."));
 
-  // Un avis se demande à un vrai client, une seule fois, pendant qu'il s'en souvient.
-  const avis = sans(() => carnet(p.id).filter((c) => VRAIS_CLIENTS.includes(c.origine) && !c.avis_demande_at && !c.refus_at && at - c.dernier_contact_at < 60 * JOUR), []);
+  // L'entretien, l'événement ou la fête de l'an dernier ; puis un avis, une fois la chose finie : `suivi/bon-moment.ts` juge du moment et du droit d'écrire.
+  const { avis, relances } = sans(() => leBonMoment(p.id, at), { avis: [], relances: [] });
+  if (relances.length) { const noms = relances.slice(0, 3).map((r) => r.nom).join(", "); pose("relances", "gestion?vue=clients",
+    des(relances.length, [`C'est le moment de réécrire à ${noms}, un an après : je prépare le mot, tu l'envoies.`, `It's time to write to ${noms} again, a year on: I prepare the message, you send it.`], [`C'est le moment de réécrire à ${relances.length} clients de l'an dernier (${noms}${relances.length > 3 ? "…" : ""}) : je prépare les mots, tu les envoies.`, `It's time to write to ${relances.length} of last year's customers again (${noms}${relances.length > 3 ? "…" : ""}): I prepare the messages, you send them.`]),
+    L("Prépare un mot pour mes clients de l'an dernier à qui c'est le moment d'écrire.", "Prepare a message for last year's customers I should write to now.")); }
   if (avis.length) pose("avis", "gestion?vue=clients",
     des(avis.length, ["Un client récent pourrait te laisser un avis : je prépare le message, tu l'envoies.", "A recent customer could leave you a review: I prepare the message, you send it."], [`${avis.length} clients récents pourraient te laisser un avis : je prépare les messages, tu les envoies.`, `${avis.length} recent customers could leave you a review: I prepare the messages, you send them.`]),
     L("Prépare une demande d'avis pour mes derniers clients.", "Prepare a review request for my latest customers."));

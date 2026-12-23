@@ -18,6 +18,7 @@ import { paysDuProjet } from "../pays-du-projet";
 import { declarationEnMots, declarationsARegler } from "../../sites/declarations";
 import { siteRequests } from "../../sites/requests";
 import { resumerDemande, trierDemande } from "../../suivi/demandes";
+import { leBonMoment, raisonDe } from "../../suivi/bon-moment";
 import { messagesPrets } from "../../suivi/messages";
 import { lArgentQuiDort } from "../../gestion/brouillon";
 import { suiviAllume } from "../../suivi/reglages";
@@ -99,6 +100,8 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
   const prets = essayer(() => messagesPrets(pid).filter((m) => !m.envoyeLe && at - m.creeLe > JOUR && at - m.creeLe < 21 * JOUR), []);
   if (prets.length) out.push(`${n(prets.length, "message que tu lui as préparé n'est pas encore noté comme envoyé", "messages que tu lui as préparés ne sont pas encore notés comme envoyés")} (${prets.slice(0, 3).map((m) => m.nom || m.objet).join(", ")}) : peut-être parti sans le dire, peut-être oublié.`);
   out.push(...essayer(() => lArgentQuiDort(pid, formatInTimeZone(at, "Europe/Paris", "yyyy-MM-dd")), []));
+  const { relances } = essayer(() => leBonMoment(pid, at), { avis: [], relances: [] });
+  if (relances.length) out.push(`${n(relances.length, "client de l'an dernier à qui c'est le moment de réécrire", "clients de l'an dernier à qui c'est le moment de réécrire")} : ${relances.slice(0, 3).map((o) => `${o.nom} (${raisonDe(o, at)})`).join(" ; ")} message.preparer, pour « relance ».`);
   const premier = essayer(() => premierResultat(pid, at), null);
   if (premier) out.push(premier);
   // Le constat que le Studio sait faire seul : un contenu à revoir, deux publications comparées.

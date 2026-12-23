@@ -30,7 +30,7 @@ describe("La vie de tous les jours", async () => {
   const { listRealisations } = await import("@/lib/contenus/realisations");
   const { modifier } = await import("@/lib/gestion/store");
   const { initial } = await import("@/lib/gestion/marges");
-  const { noter } = await import("@/lib/suivi/carnet");
+  const { garderLeLienDAvis, noter } = await import("@/lib/suivi/carnet");
   const { messagesPrets } = await import("@/lib/suivi/messages");
   const { POST } = await import("@/app/api/projects/[id]/messages/route");
   const fr = <T>(fn: () => Promise<T> | T) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
@@ -179,6 +179,10 @@ describe("La vie de tous les jours", async () => {
     const s = await setup("services");
     const vrai = noter(s.pid, { nom: "Awa Diop", email: "awa@exemple.fr", origine: "achat" }), curieux = noter(s.pid, { nom: "Luc", email: "luc@exemple.fr", origine: "demande" });
     const avis = (idc: string, texte: string, pour = "avis") => s.outil("message.preparer", { pour, id: idc, objet: "Votre avis", texte });
+    // Sans le lien de sa fiche Google, elle le demande au lieu d'en écrire un ; une fois donné, il est le même partout.
+    expect((await avis(vrai.id, "Bonjour Awa, un avis ? https://g.page/r/inventee")).summary).toContain("le lien de la fiche Google où l'on laisse un avis manque");
+    garderLeLienDAvis(s.pid, "https://g.page/r/essai/review");
+    expect((await avis(vrai.id, "Bonjour Awa, un avis ? https://g.page/r/une-autre")).summary).toContain("ce lien n'est pas celui de sa fiche Google");
     expect((await avis(curieux.id, "Bonjour Luc, votre avis : https://g.page/r/essai")).summary).toContain("ce n'est pas encore un client");
     expect((await avis(vrai.id, "Bonjour Awa, un avis ? https://g.page/r/essai Et 10 % de remise pour vous.")).summary).toContain("jamais d'offre ni de cadeau");
     const ok = await avis(vrai.id, "Bonjour Awa, merci encore. Si vous avez deux minutes, votre avis nous aide beaucoup : https://g.page/r/essai\n\nKarim");

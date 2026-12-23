@@ -5,6 +5,7 @@
  *  - gestion.preparer : un devis ou une facture en BROUILLON, depuis ses mots ou une demande reçue. Lui seul l'émet : le
  *    numéro, la date et les mentions se posent à ce moment-là et ne changent plus ;
  *  - gestion.noter : un règlement reçu, un devis accepté ou refusé, après son accord sur une carte ;
+ *  - carnet.noter : ce qu'il dit d'une personne (elle a laissé un avis, elle ne veut plus de messages) et le lien de ses avis Google ;
  *  - prix.garder : un calcul de prix gardé dans ses marges.
  * Aucune IA, aucun coût, rien n'est envoyé à personne.
  */
@@ -15,6 +16,10 @@ import { preparerUnDocument, voirLeDocument, vueDuDocument, type DocumentDit, ty
 import { action, bilan, modes, suivi, type Gestion } from "../../gestion/modele";
 import { lecture, modifier } from "../../gestion/store";
 import { appUrl } from "../../settings";
+import { leBonMoment, raisonDe, type Occasion } from "../../suivi/bon-moment";
+import { defautDuLienDAvis, ecarter, garderLeLienDAvis, leverLeRefus, lienDAvis, marquerAvisRecu, refuse } from "../../suivi/carnet";
+import { histoireParId } from "../../suivi/histoire";
+import { enPlat, entendu } from "../cerveau/paroles";
 import { hypotheseDe, prixJuste, type DonneesDePrix } from "../prix-juste";
 import { gestesQuiSuivent } from "../cerveau/gestes";
 import type { AgentTool } from "../types";
@@ -29,7 +34,7 @@ const e = (centimes: number) => Math.round(centimes) / 100;
 const lienDuDocument = (pid: string, id: string) => `/studio/${pid}/gestion?vue=documents&document=${id}`;
 
 /** Ses lignes : le montant dit s'il est hors taxes, sinon elle annoncerait un prix que le client ne reconnaît pas. */
-const lesLignesDites = (v: DocumentVu) => v.lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite, [v.sansTva ? "montant" : "montantHorsTaxe"]: e(l.montant) }));
+const lesLignesDites = (v: DocumentVu) => v.lignes.map((l) => ({ libelle: l.libelle, quantite: l.quantite, ...(l.prixManquant ? { prix: "pas donné : à lui demander" } : { [v.sansTva ? "montant" : "montantHorsTaxe"]: e(l.montant) }), ...(l.offert ? { offert: true } : {}) }));
 /** Un document, écrit court : ce qui sert à en parler et à agir. */
 const court = (v: DocumentVu, jour: string) => ({
   id: v.id, ...(v.numero ? { numero: v.numero } : {}), etat: v.etat, client: v.client, objet: v.objet, total: e(v.total),
@@ -73,7 +78,8 @@ const gestionLire: AgentTool<z.infer<typeof lireArgs>> = {
       const c = g.clients.find((x) => x.id === a.id);
       if (!c) return { ok: false, summary: L("Introuvable dans Gestion.", "Not found in Business.") };
       const docs = g.documents.filter((d) => d.valeur.clientId === c.id).map((d) => court(vueDuDocument(d, g.jour), g.jour));
-      return { ok: true, summary: c.valeur.nom, data: { client: leClient(c), documents: docs.slice(0, 30) } };
+      const histoire = histoireParId(p.id, c.id) ?? [];
+      return { ok: true, summary: c.valeur.nom, data: { client: leClient(c), histoire: histoire.slice(0, 40).map((h) => ({ le: `${jourFr(h.jour)}${h.heure ? ` ${h.heure}` : ""}`, quoi: h.texte, ...(h.etat ? { etat: h.etat } : {}) })), ...(histoire.length > 40 ? { faitsPlusAnciens: histoire.length - 40 } : {}), documents: docs.slice(0, 30), lien: `/studio/${p.id}/gestion?vue=clients&client=${c.id}` }, ...gestesQuiSuivent(ctx, ["message.preparer", "carnet.noter"]) };
     }
     const vues = g.documents.map((d) => vueDuDocument(d, g.jour));
     if (a.quoi === "clients") return { ok: true, summary: L(`${g.clients.length} personne${g.clients.length > 1 ? "s" : ""} dans le carnet.`, `${g.clients.length} contact(s).`), data: { clients: g.clients.slice(0, 80).map(leClient), ...(g.clients.length > 80 ? { reste: g.clients.length - 80 } : {}) } };
@@ -81,18 +87,21 @@ const gestionLire: AgentTool<z.infer<typeof lireArgs>> = {
       const l = vues.filter(a.etat ? GARDE[a.etat] : () => true);
       return { ok: true, summary: l.length ? L(`${l.length} document${l.length > 1 ? "s" : ""}.`, `${l.length} document(s).`) : L("Aucun document de ce genre.", "No such document."), data: { documents: l.slice(0, 40).map((v) => court(v, g.jour)), ...(l.length > 40 ? { reste: l.length - 40 } : {}) } };
     }
+    const { avis, relances } = leBonMoment(p.id), aEcrire = (l: Occasion[]) => l.slice(0, 8).map((o) => ({ id: o.ficheId, nom: o.nom, pourquoi: raisonDe(o) })), lienAvis = lienDAvis(p.id);
     const b = bilan(g.documents, g.jour), fiche = manqueDansLaFiche(g), un = (k: string, n = 6) => vues.filter(GARDE[k]).slice(0, n).map((v) => court(v, g.jour));
     const attente = { enRetard: un("en_retard"), devisSansReponse: un("devis_ouverts"), devisAcceptesAFacturer: un("devis_acceptes"), brouillons: un("brouillons") };
     return {
       ok: true,
       summary: g.documents.length ? L(`${euros(b.reste)} à encaisser${b.retard ? `, dont ${euros(b.retard)} en retard` : ""}.`, `${euros(b.reste, "en")} outstanding${b.retard ? `, ${euros(b.retard, "en")} overdue` : ""}.`) : L("Aucun devis ni facture pour l'instant.", "No quotes or invoices yet."),
-      data: { ...lesMois(g), aEncaisser: e(b.reste), dontEnRetard: e(b.retard), ...(b.aRendre ? { aRembourser: e(b.aRendre) } : {}), ...Object.fromEntries(Object.entries(attente).filter(([, v]) => v.length)), ...(fiche.length ? { ficheEntrepriseIncomplete: fiche } : {}), clients: g.clients.length, prixCalcules: g.simulations.slice(0, 12).map((s) => s.valeur.nom) },
-      ...gestesQuiSuivent(ctx, ["gestion.preparer", "gestion.noter", "message.preparer"]),
+      data: { ...lesMois(g), aEncaisser: e(b.reste), dontEnRetard: e(b.retard), ...(b.aRendre ? { aRembourser: e(b.aRendre) } : {}), ...Object.fromEntries(Object.entries(attente).filter(([, v]) => v.length)), ...(fiche.length ? { ficheEntrepriseIncomplete: fiche } : {}), clients: g.clients.length, ...(avis.length ? { avisADemander: aEcrire(avis), lienOuLaisserUnAvis: lienAvis ?? "pas encore donné : demande-le-lui avant (sur sa fiche Google, « Voir les avis », « Partager », « Copier »), puis carnet.noter" } : {}), ...(relances.length ? { aReecrireUnAnApres: aEcrire(relances) } : {}), prixCalcules: g.simulations.slice(0, 12).map((s) => s.valeur.nom) },
+      ...gestesQuiSuivent(ctx, ["gestion.preparer", "gestion.noter", "message.preparer", ...(avis.length || relances.length ? ["carnet.noter"] : [])]),
       hint: "Seuls les règlements notés dans Gestion sont comptés : dis-le si ça change ce qu'il va décider. Un impayé se relance avec message.preparer (pour:\"facture\", id du document).",
     };
   },
 };
-const leClient = (c: Gestion["clients"][number]) => ({ id: c.id, nom: c.valeur.nom, ...(c.valeur.email ? { email: c.valeur.email } : {}), ...(c.valeur.telephone ? { telephone: c.valeur.telephone } : {}), ...(c.valeur.adresse ? { adresse: c.valeur.adresse } : {}), ...(c.valeur.pro ? { professionnel: true } : {}), offres: c.refus ? "refuse d'être contacté" : (["courriel", "sms", "telephone"] as const).filter((m) => c.valeur.offres[m]).join(", ") || "pas d'accord écrit pour recevoir des offres" });
+/** D'où elle vient, dit à SINA : « a écrit depuis le site » n'est pas encore un client. */
+const VIENT: Record<Gestion["clients"][number]["origine"], string> = { demande: "a écrit, pas encore client", ajout: "ajoutée à la main", reservation: "a réservé", "devis-signe": "a accepté un devis", achat: "a acheté", chantier: "travail fait et réglé" };
+const leClient = (c: Gestion["clients"][number]) => ({ id: c.id, nom: c.valeur.nom, origine: VIENT[c.origine], dernierContact: jourFr(c.dernier), ...(c.avisRecu ? { avis: `laissé (noté le ${jourFr(c.avisRecu)})` } : c.avisDemande ? { avis: `demandé le ${jourFr(c.avisDemande)}` } : {}), ...(c.valeur.email ? { email: c.valeur.email } : {}), ...(c.valeur.telephone ? { telephone: c.valeur.telephone } : {}), ...(c.valeur.adresse ? { adresse: c.valeur.adresse } : {}), ...(c.valeur.pro ? { professionnel: true } : {}), offres: c.refus ? "refuse d'être contacté" : (["courriel", "sms", "telephone"] as const).filter((m) => c.valeur.offres[m]).join(", ") || "pas d'accord écrit pour recevoir des offres" });
 
 // ------------------------------------------------------------------------------------------------ préparer un brouillon
 const preparerArgs = z.object({
@@ -110,14 +119,15 @@ const gestionPreparer: AgentTool<DocumentDit> = {
   args: preparerArgs,
   run: (ctx, a) => {
     const p = project(ctx), v = preparerUnDocument(p.id, a), g = lecture(p.id), tva = g.entreprise.valeur.factureTva;
-    const nom = v.type === "devis" ? L("devis", "quote") : L("facture", "invoice");
+    const nom = v.type === "devis" ? L("devis", "quote") : L("facture", "invoice"), sans = v.lignes.filter((l) => l.prixManquant).map((l) => l.libelle);
     return {
       ok: true,
-      summary: L(`Brouillon de ${nom} pour ${v.client} : ${euros(v.total)}.`, `Draft ${nom} for ${v.client}: ${euros(v.total, "en")}.`),
+      // Un prix qui manque se dit d'abord : un total à moitié compté tromperait.
+      summary: sans.length ? L(`Brouillon de ${nom} pour ${v.client} : il manque le prix de ${sans.map((x) => `« ${x} »`).join(", ")}.`, `Draft ${nom} for ${v.client}: the price of ${sans.map((x) => `“${x}”`).join(", ")} is missing.`) : L(`Brouillon de ${nom} pour ${v.client} : ${euros(v.total)}.`, `Draft ${nom} for ${v.client}: ${euros(v.total, "en")}.`),
       data: { ...court(v, g.jour), lignes: lesLignesDites(v), aSavoir: v.conseils, documentPret: { id: v.id } },
       changes: [{ module: "gestion", object: `${nom} · ${v.client}`, summary: L("brouillon enregistré", "draft saved"), after: v.id, verified: true }],
       ...(v.manque.length ? gestesQuiSuivent(ctx, ["gestion.fiche"]) : {}),
-      hint: `Le brouillon s'affiche sous ta réponse : ne recopie pas ses lignes. ${v.manque.length ? "Pour qu'il puisse l'émettre, demande-lui en une fois ce qui manque, en mots simples ; ce qu'il répond sur son entreprise se note avec gestion.fiche, une fois pour toutes." : "Il peut l'émettre d'ici, dans Gestion."}${tva === null ? " Il n'a pas encore dit s'il facture la TVA : c'est la première chose à savoir, elle change tous les prix (le brouillon compte 20 % en attendant)." : ""}`,
+      hint: `Le brouillon s'affiche sous ta réponse : ne recopie pas ses lignes. ${sans.length ? "Demande-lui le prix qui manque, tu ne le devines jamais ; prix:0 veut dire qu'il l'offre. " : ""}${v.manque.length ? "Pour qu'il puisse l'émettre, demande-lui en une fois ce qui manque, en mots simples ; ce qu'il répond sur son entreprise se note avec gestion.fiche, une fois pour toutes." : "Il peut l'émettre d'ici, dans Gestion."}${tva === null ? " Il n'a pas encore dit s'il facture la TVA : c'est la première chose à savoir, elle change tous les prix (le brouillon compte 20 % en attendant)." : ""}`,
     };
   },
 };
@@ -171,6 +181,32 @@ const gestionNoter: AgentTool<Note> = {
   },
 };
 
+// ------------------------------------------------------------------------------------------------ ce qu'il dit d'une personne
+const carnetArgs = z.object({ id: cle.optional(), avisRecu: z.boolean().optional(), nePlusContacter: z.boolean().optional(), pasCetteFois: z.enum(["avis", "relance"]).optional(), lienAvis: mot(600).optional() }).strict()
+  .refine((a) => a.lienAvis || (a.id && (a.avisRecu !== undefined || a.nePlusContacter !== undefined || a.pasCetteFois)), "Il faut l'id d'une personne et ce qu'il en dit, ou le lien de ses avis.");
+const carnetNoter: AgentTool<z.infer<typeof carnetArgs>> = {
+  name: "carnet.noter", module: "gestion", kind: "write", needsProject: true, natif: true,
+  description: "Note dans son carnet ce qu'il dit d'une personne : elle a laissé un avis, elle ne veut plus de messages, ne pas lui écrire cette fois. Garde aussi le lien où l'on laisse un avis sur sa fiche Google. Se reprend.",
+  args: carnetArgs,
+  run: (ctx, a) => {
+    const p = project(ctx), dit: string[] = [];
+    if (a.lienAvis) {
+      // Un lien d'avis inventé enverrait ses clients chez un autre : il vient de lui, à la lettre.
+      if (!entendu(ctx.conversationId)?.texte.includes(enPlat(a.lienAvis.replace(/^https?:\/\//i, "").trim()))) return { ok: false, internal: true, summary: "Ce lien n'est pas écrit dans ses messages : il vient de lui, jamais de toi.", hint: "Demande-le-lui : sur sa fiche Google, « Voir les avis », « Partager », « Copier », puis il le colle ici." };
+      const defaut = defautDuLienDAvis(a.lienAvis);
+      if (defaut) return { ok: false, internal: true, summary: `Lien refusé : ${defaut}`, hint: "Dis-lui en une phrase où trouver le bon." };
+      garderLeLienDAvis(p.id, a.lienAvis);
+      dit.push(L("Le lien où l'on te laisse un avis est gardé.", "The link to leave you a review is saved."));
+    }
+    const c = a.id ? lecture(p.id).clients.find((x) => x.id === a.id) : undefined;
+    if (a.id && !c) return { ok: false, summary: L("Cette personne n'est pas dans ton carnet.", "This person isn't in your contacts."), hint: "Relis gestion.lire (quoi:\"clients\") pour avoir le bon identifiant." };
+    if (c && a.avisRecu !== undefined) { marquerAvisRecu(p.id, c.id, a.avisRecu); dit.push(a.avisRecu ? L(`${c.valeur.nom} a laissé un avis : noté.`, `${c.valeur.nom} left a review: noted.`) : L(`${c.valeur.nom} : avis pas encore reçu.`, `${c.valeur.nom}: review not received yet.`)); }
+    if (c && a.nePlusContacter !== undefined) { (a.nePlusContacter ? refuse : leverLeRefus)(p.id, c.id); dit.push(a.nePlusContacter ? L(`${c.valeur.nom} ne recevra plus de messages.`, `${c.valeur.nom} won't be contacted any more.`) : L(`On peut de nouveau écrire à ${c.valeur.nom}.`, `${c.valeur.nom} can be contacted again.`)); }
+    if (c && a.pasCetteFois) { ecarter(p.id, c.id, a.pasCetteFois); dit.push(L(`${c.valeur.nom} : pas cette fois.`, `${c.valeur.nom}: not this time.`)); }
+    return { ok: true, summary: dit.join(" "), data: { ...(c ? { client: leClient(lecture(p.id).clients.find((x) => x.id === c.id)!) } : {}), ...(a.lienAvis ? { lienAvis: lienDAvis(p.id) } : {}) }, changes: [{ module: "gestion", object: c?.valeur.nom ?? L("tes avis Google", "your Google reviews"), summary: dit.join(" "), verified: true }] };
+  },
+};
+
 // ------------------------------------------------------------------------------------------------ garder un calcul de prix
 const prixGarder: AgentTool<DonneesDePrix> = {
   name: "prix.garder", module: "gestion", kind: "write", needsProject: true, natif: true,
@@ -185,5 +221,5 @@ const prixGarder: AgentTool<DonneesDePrix> = {
   },
 };
 
-export const gestionTools: AgentTool[] = [gestionLire, gestionPreparer, gestionFiche as AgentTool, gestionNoter, prixGarder];
+export const gestionTools: AgentTool[] = [gestionLire, gestionPreparer, gestionFiche as AgentTool, gestionNoter, carnetNoter as AgentTool, prixGarder];
 export { lienDuDocument };
