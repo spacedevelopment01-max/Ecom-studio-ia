@@ -41,7 +41,8 @@ Exemple complet : `exemples/styles/lepourquoi.tsx`.
 
 ## Le début
 
-- **Image 0** : le visage **vit déjà la chose** (l'œil qui saute, la main fripée), avec l'objet ou la scène à côté ; le titre fixe pose la question en 4 à 9 mots.
+- **Image 0** : le visage **vit déjà la chose** (l'œil qui saute, la main fripée), avec l'objet ou la scène à côté ; le titre fixe pose la question en 4 à 9 mots : pas d'autre gros texte, il la redirait.
+- **Quand le sujet est un objet, on le voit en grand dès l'image 0 et pendant toute la première phrase** ; le décor d'époque, l'inventeur ou le chantier viennent après (vu en vrai : trois secondes de mine en 1870 avant de voir la poche du jean).
 - **Première phrase** : la question au spectateur, tutoyé, sur ce qu'il a vécu (« Pourquoi ta paupière se met à trembler toute seule ? »).
 - **Juste après** : ce que tout le monde croit, barré (« Tu crois que c'est la fatigue ? Pas seulement. »), ou « Ça a un nom. ».
 - **Leviers** : `toi`, `curiosite`, `renversement`, `alerte` (jamais sur le corps : seulement les objets et la maison). **Le piège** : une définition savante, ou une réponse évidente.
@@ -83,6 +84,7 @@ visage. Un plan par partie (3 à 5 s), jamais le même plan plus de 5 s.
 ## Pièges
 
 - Une hypothèse dite comme un fait, une explication « qu'on lit partout » mais fausse : vérifie dans deux sources sérieuses.
+- Une phrase sur ce que font les gens (« presque plus personne n'en porte ») sans enquête : c'est un chiffre inventé, déguisé. Dis ce que le spectateur voit chez lui.
 - Un conseil de santé, un remède, un « ce n'est pas grave » sur un symptôme : interdit.
 - Un sujet que personne ne vit (une maladie rare, un objet de collection) : ce n'est pas ce style.
 - Le visage partout et rien d'autre : il ouvre et il ferme la vidéo ; au milieu, ce sont les icônes et la chaîne des causes
