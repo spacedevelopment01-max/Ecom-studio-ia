@@ -128,14 +128,16 @@ export async function fausseIA(nom: string, metier: { phrase: string; court: str
   })) as never;
 
   // ---- les esquisses et les logos finis
-  let tour = 0, fini = 0, courant = nom;
+  // Le nom dessiné est celui de la vraie demande envoyée : un nom abandonné qui traînerait dans une demande se verrait sur le logo.
+  let tour = 0, fini = 0, courant = nom, dessine = nom;
+  const nomDemande = (t: unknown) => /Le nom « ([^»]+) » reste/.exec(String(t))?.[1] ?? /logo contemporain pour ([^,.]+?)[,.]/.exec(String(t))?.[1] ?? courant;
   G.graphistesDeps.ai = () => ({
     metier: async () => { noter("logo:metier"); return { metier: metier.phrase, court: metier.court, piste: "savoir-faire" } as never; },
     planche: async (modele, prompt) => { noter("logo:planche"); courant = /recherche graphique pour ([^,.:\n]+?)(?:,|\.|:|\n| une )/.exec(prompt)?.[1]?.trim() ?? courant; return { png: await planchesDEsquisses(courant, tour++), recu: { endpoint: "POST /v1/images/generations", modele, texteEnvoye: prompt, reglages: {}, requestId: `req_${tour}`, usage: null, coutMicro: 1, dureeMs: 1 } as never }; },
     relireEsquisses: async (images) => { noter("logo:relecture"); return { esquisses: images.map((_b, i) => ({ numero: i + 1, entiere: true, morceauDeVoisine: false, nomLu: courant, arche: false, ok: true, pourquoi: "", piste: `piste ${tour}-${i + 1}` })) } as never; },
-    rediger: async () => { noter("logo:texte"); return { idee_centrale: "une niche où l'on se pose", texte: `Transforme cette esquisse en véritable logo contemporain pour ${courant}, ${metier.phrase}. Fais évoluer l'idée vers une identité plus aboutie. style vectoriel, fond blanc uni, pas de maquette, pas d'ombre, pas d'effet 3D, pas de texture réaliste, pas de dégradé excessif` }; },
-    finaliser: async (_e, texte) => { noter("logo:final"); return { png: await logoFini(courant, fini++), recu: { endpoint: "POST /v1/images/edits (multipart, image[])", modele: "essai", texteEnvoye: texte, reglages: {}, requestId: "req_fin", usage: null, coutMicro: 1, dureeMs: 1 } as never }; },
-    relireLogo: async () => { noter("logo:juge"); return { nomLu: courant, ideeConservee: true, arche: false, phrase: "", phraseDitLeMetier: false, note: 9, pourquoi: "" } as never; },
+    rediger: async (consigne: string) => { noter("logo:texte"); const pour = /Le client (.+?) \(/.exec(consigne)?.[1] ?? courant; return { idee_centrale: "une niche où l'on se pose", texte: `Transforme cette esquisse en véritable logo contemporain pour ${pour}, ${metier.phrase}. Fais évoluer l'idée vers une identité plus aboutie. style vectoriel, fond blanc uni, pas de maquette, pas d'ombre, pas d'effet 3D, pas de texture réaliste, pas de dégradé excessif` }; },
+    finaliser: async (_e, texte) => { noter("logo:final"); dessine = nomDemande(texte); return { png: await logoFini(dessine, fini++), recu: { endpoint: "POST /v1/images/edits (multipart, image[])", modele: "essai", texteEnvoye: texte, reglages: {}, requestId: "req_fin", usage: null, coutMicro: 1, dureeMs: 1 } as never }; },
+    relireLogo: async () => { noter("logo:juge"); return { nomLu: dessine, ideeConservee: true, arche: false, phrase: "", phraseDitLeMetier: false, note: 9, pourquoi: "" } as never; },
   });
 
   // ---- les planches de marque
@@ -149,9 +151,9 @@ export async function fausseIA(nom: string, metier: { phrase: string; court: str
 
   // ---- la planche en vrai : chaque case refaite, relue face à son aperçu
   V.plancheEnVraiDeps.ai = () => ({
-    inventaire: async (images) => { noter("en vrai:inventaire"); return { cases: images.filter((i) => i.label !== "logo").map((i) => ({ case: i.label.replace(/ .*/, ""), logo: false, logoVu: null, textes: [], produit: false, personne: false, comprehensible: true, description: "un fauteuil dans une pièce calme" })), polices: { titres: { nom: "Instrument Serif", genre: "serif" }, textes: { nom: "Karla", genre: "sans" } }, couleurs: [], grandsTitres: "serif", icone: "la niche", favicon: "la niche", iconeReprendLeLogo: true } as never; },
+    inventaire: async (images) => { noter("en vrai:inventaire"); return { cases: images.filter((i) => i.label !== "logo").map((i) => ({ case: i.label.replace(/ .*/, ""), logo: false, logoVu: null, textes: [], produit: i.label.startsWith("produit"), personne: false, comprehensible: true, description: "un fauteuil dans une pièce calme" })), polices: { titres: { nom: "Instrument Serif", genre: "serif" }, textes: { nom: "Karla", genre: "sans" } }, couleurs: [], grandsTitres: "serif", icone: "la niche", favicon: "la niche", iconeReprendLeLogo: true } as never; },
     refaire: async (d) => { noter(`en vrai:${d.element}`); const [w, h] = (/^(\d+)x(\d+)$/.exec(d.taille) ?? ["", "1088", "1088"]).slice(1).map(Number); return { png: await sharp(await photoUnie("#E7D6BB", w, h)).composite([{ input: await photoUnie("#B4532C", Math.round(w / 3), Math.round(h / 3)), gravity: "center" }]).png().toBuffer(), recu: null }; },
-    relire: async (images) => { noter("en vrai:juge"); return { images: [...new Set(images.map((i) => i.label.split(" ")[0]))].map((c) => ({ case: c, identique: true, textesLus: [], logoPresent: false, personne: false, logoFonceSurFondSombre: false, produitFidele: null, texteCoupe: false, note: 9, pourquoi: "Fidèle.", inventes: [], aussiSurLApercu: [] })) } as never; },
+    relire: async (images) => { noter("en vrai:juge"); return { images: [...new Set(images.map((i) => i.label.split(" ")[0]))].map((c) => ({ case: c, identique: true, textesLus: [], logoPresent: false, personne: false, logoFonceSurFondSombre: false, produitFidele: c.startsWith("produit") ? true : null, texteCoupe: false, note: 9, pourquoi: "Fidèle.", inventes: [], aussiSurLApercu: [] })) } as never; },
   });
   V.logosEnHdDeps.ai = undefined; void PV;
 
@@ -239,7 +241,7 @@ export async function fauxSiteDessine(plan: import("@/lib/syna-agent/dessin/meth
 // ------------------------------------------------------------------------------------------------ ses publications
 
 /** La stratège des contenus et son juge, joués : trois publications pour ce fauteuil. Le plan, ses contrôles et ses images passent par le vrai code. */
-export async function fauxPlanDePublications(produit: string, prix: string) {
+export async function fauxPlanDePublications(produit: string, prix: string, o: { /** Une deuxième série : d'autres titres, d'autres premières phrases. */ autres?: { title: string; caption: string }[] } = {}) {
   const P = await import("@/lib/syna-agent/posts-plan"), demandes: string[] = [];
   const concept = (idea: string) => ({ idea, composition: "Le fauteuil à droite, le mur calme à gauche pour le titre", framing: "Plan moyen, à hauteur d'assise", setting: "Un coin de salon, près d'une fenêtre", light: "Lumière dorée de fin d'après-midi", materials: "Tissu terracotta épais, bois clair, mur à la chaux", typography: "Les polices de la marque", effects: "aucun", rationale: "On voit l'usage tout de suite.", diversity: "Aucune image proche dans la série.", ctaStyle: "none" as const });
   const visuel = "Photographie d'ambiance : le fauteuil en tissu terracotta posé près d'une fenêtre, un plaid clair sur l'accoudoir, un livre ouvert sur l'assise, le mur de gauche reste calme pour le titre.";
@@ -250,7 +252,7 @@ export async function fauxPlanDePublications(produit: string, prix: string) {
       g({ subject: "produit", title: "Un fauteuil qui te garde au chaud", points: [`${produit}, ${prix}`, "Tissu terracotta épais", "Des bords qui remontent autour de toi"], caption: `Le soir, la maison se tait enfin. Tu t'assois, et les bords remontent autour de toi. ${produit}, un fauteuil en tissu terracotta, ${prix}, pour avoir un coin à soi même en appartement.`, concept: concept("Le fauteuil comme une niche où l'on se pose") }),
       g({ subject: "conseil", title: "Un coin lecture dans un petit salon", points: ["Une fenêtre sur le côté", "Une lampe basse", "Un mur laissé vide"], caption: "Pas besoin d'une pièce en plus. Une fenêtre sur le côté, une lampe basse, un mur laissé vide : le coin est déjà là, il attend seulement qu'on s'y pose.", visual: visuel.replace("un livre ouvert", "une tasse"), look: "Plan large, lumière du matin.", cta: "Ton coin à toi, il est où ?", concept: concept("Le petit salon qui trouve sa place calme") }),
       g({ subject: "coulisses", title: "Dans l'atelier, le tissu d'abord", points: ["Le tissu se choisit à la main", "La couture suit l'arrondi", "Les pieds se vissent en dernier"], caption: "Tout commence par le tissu : on le touche, on le plie, on regarde comment il prend la lumière. Ensuite seulement vient la forme, celle qui entoure.", visual: visuel.replace("un livre ouvert", "un carnet de croquis"), look: "Gros plan de matière, lumière de côté.", cta: "Quelle couleur ensuite, à ton avis ?", concept: concept("Le tissu avant la forme") }),
-    ] };
+    ].map((x, i) => ({ ...x, ...(o.autres?.[i] ?? {}) })) };
   };
   P.postsPlanDeps.judge = async () => ({ groups: [1, 2, 3].map((groupe) => ({ groupe, verdict: "garde", why: "Elle se comprend seule.", fixes: [] })), overall: "Trois publications nettes." });
   return { demandes, remettre: () => { for (const k of ["plan", "judge", "fix"] as const) delete P.postsPlanDeps[k]; } };

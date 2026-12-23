@@ -277,9 +277,11 @@ const validateTool: AgentTool<Record<string, never>> = {
     // défaut reste « à corriger », avec sa raison : ni SINA, ni « Ta journée » ne la disent prête.
     const { approved, refused } = approve(p, ready.filter((x) => x.status !== "published").map((x) => x.id), ctx.user.id, { regarde: true });
     const aCorriger = refused.map((r) => ({ postId: r.id, titre: ready.find((x) => x.id === r.id)?.title ?? "", raison: r.reason }));
+    const bonnes = approved.length + ready.filter((x) => x.status === "published").length, pretes = bonnes + videos, raisons = aCorriger.map((x) => `« ${x.titre} » (${x.raison})`).join(" ; ");
+    // Aucune n'est prête : rien n'est validé, et l'étape reste ouverte (elle disait « validées, 0 avec image »).
+    if (!pretes) return { ok: false, internal: true, summary: `Aucune n'est validée : ${aCorriger.length > 1 ? "elles sont" : "elle est"} à corriger d'abord. ${raisons}.`, data: { validees: [], aCorriger }, hint: "Propose-lui la correction de ce qui est dans aCorriger (texte ou image), applique-la avec son accord, puis valide de nouveau." };
     updateJourney(ctx.conversationId, (x) => { setStep(x, 9, "done"); });
-    const bonnes = approved.length + ready.filter((x) => x.status === "published").length;
-    const summary = L(`Publications validées · ${bonnes} avec image, ${videos} vidéo(s). Tu peux continuer avec ou sans publicité.`, `Approved · ${bonnes} image post(s), ${videos} video(s). Ads are optional.`)
+    const summary = L(`${pretes > 1 ? `${pretes} publications validées` : "Ta publication est validée"}${videos ? `, dont ${videos} en vidéo` : ""}.`, `${pretes} post${pretes > 1 ? "s" : ""} approved${videos ? `, including ${videos} video${videos > 1 ? "s" : ""}` : ""}.`)
       + (aCorriger.length ? L(` ${aCorriger.length} (reste|restent) à corriger avant de partir : ${aCorriger.map((x) => `« ${x.titre} » (${x.raison})`).join(" ; ")}.`, ` ${aCorriger.length} still (needs|need) fixing before posting: ${aCorriger.map((x) => `“${x.titre}” (${x.raison})`).join("; ")}.`) : "");
     return { ok: true, summary, data: { validees: approved, aCorriger }, ...(aCorriger.length ? { hint: "Propose-lui la correction de ce qui est dans aCorriger (texte ou image), applique-la avec son accord, puis valide de nouveau." } : {}), changes: [{ module: "publications", object: L("publications du plan", "plan posts"), summary, verified: true }] };
   },

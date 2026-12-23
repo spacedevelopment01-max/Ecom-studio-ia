@@ -57,6 +57,25 @@ describe("une étape déjà faite ne recule jamais", async () => {
     expect(etats(cid)).toBe("done done done done done done done");
   });
 
+  it("une image refaite ne lance aucune alerte « site à vérifier » ; un vrai changement de logo, si", async () => {
+    const { noteImpact, checks } = await import("@/lib/syna-agent/impact");
+    const { pid, cid, ctx } = await siteAValider(), comptes = { marque: 1, angles: 3, offre: 1, site: 5, publications: 0, publicites: 0, videos: 0, calendrier: 0, fichiers: 9 };
+    // Son site existe : c'est lui qui recevrait l'alerte.
+    run("INSERT INTO theme_versions(id,project_id,number,spec,author,created_at) VALUES(?,?,1,'{}','ai',?)", `tv-${cid}`, pid, now());
+    run("UPDATE projects SET current_theme_version_id=? WHERE id=?", `tv-${cid}`, pid);
+    const memes = await call("brand.kit_validate", ctx, {});
+    expect(memes.data).toEqual({ memeMarque: true });
+    expect(noteImpact(pid, cid, "brand.kit_validate", memes)).toBe("");
+    expect(noteImpact(pid, cid, "activity.validate", { ok: true, summary: "", changes: [{ module: "activité", object: "", summary: "", verified: true }] })).toBe("");
+    expect(checks(pid, comptes)).toEqual([]);
+    // Un nouveau logo a remis sa marque à finir : là, son site se relit.
+    J.updateJourney(cid, (j) => J.setStep(j, 3, "review"));
+    const change = await call("brand.kit_validate", ctx, {});
+    expect(change.data).toBeUndefined();
+    expect(noteImpact(pid, cid, "brand.kit_validate", change)).toMatch(/^À contrôler si pertinent/);
+    expect(checks(pid, comptes).map((x) => x.zone)).toContain("site");
+  });
+
   it("la première fois, la validation ouvre bien l'étape suivante", async () => {
     const { cid, ctx } = await siteAValider();
     J.updateJourney(cid, (j) => { J.setStep(j, 3, "review"); for (const n of [4, 5, 6]) J.setStep(j, n, "todo"); j.angleChoice = undefined; });

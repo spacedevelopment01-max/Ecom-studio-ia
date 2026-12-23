@@ -110,7 +110,9 @@ export function apresValidation(cid: string, tool: string, res: ToolResult): Par
 export function refusVerrou(cid: string, tool: string, neRefaitRien = false): ToolResult | null {
   const parts = REFONT[tool];
   if (!parts || neRefaitRien) return null;
-  const r = registreOf(cid), closed = parts.filter((p) => ferme(r, p));
+  // Un verrou ne garde que ce qui est encore validé : un logo qu'il vient de changer a remis sa marque à finir, rien ne la retient plus.
+  const j = (() => { try { return journeyOf(cid); } catch { return null; } })();
+  const r = registreOf(cid), closed = parts.filter((p) => ferme(r, p) && (!j || CONFIRME[p](j)));
   if (!closed.length) return null;
   const what = closed.map((p) => PARTIE_LABEL[p].fr).join(" et "), e = closed.length > 1 ? "es" : ACCORD[closed[0]];
   return {

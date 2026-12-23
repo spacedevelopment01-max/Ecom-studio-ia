@@ -198,6 +198,8 @@ const autreTool: AgentTool<{ esquisse: number; planche?: (typeof ROUTE_KEYS)[num
     }
     const job = lancer(ctx, { phase: "finalisation", numeros: [a.esquisse], capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, ...(planche && j.identities?.list.length ? { planche } : {}), ...(refaite ? { plancheMicro: refaite.maxMicro, plancheStudioMicro: refaite.studioMaxMicro } : {}) }, L("Un autre logo (SINA)", "Another logo (SINA)"), `autre:${a.esquisse}:${planche ?? ""}`);
     if (!job) return DEJA;
+    // Un logo amélioré est déjà fini : il se pose, il ne se refait pas.
+    if (a.phrase == null && dejaFini(etat.logos?.find((l) => l.numero === a.esquisse), phraseVoulue(etat.phrases?.[String(a.esquisse)]))) return { ok: true, jobs: [job.id], summary: L(`Je pose le logo ${a.esquisse} sur ta marque${refaite ? ", puis je refais ta planche avec lui" : ""}.`, `Putting logo ${a.esquisse} on your brand${refaite ? ", then redoing your board with it" : ""}.`) };
     return { ok: true, jobs: [job.id], summary: L(`Je fais ton logo à partir de l'esquisse ${a.esquisse}, puis je le relis.`, "Making your logo from that sketch.") };
   },
 };

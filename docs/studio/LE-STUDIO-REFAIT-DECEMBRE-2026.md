@@ -126,6 +126,15 @@ La place d'un onglet n'est pas celle de l'écran : SINA à côté sur un ordinat
 l'onglet (`@container`, `@xl:`…), jamais sur l'écran (`lg:`, `xl:`), et une fenêtre se pose dans la page (`Modal`, `Portail` dans `ui.tsx`) : les
 iPhone d'avant avril 2025 retenaient les fenêtres dans un onglet qui se mesure.
 
+**Changer d'avis quand tout est validé** (`tests/parcours-entier.test.ts`, joué dans la vraie boucle : verrous, cartes, tâches).
+Une image de la planche refaite, un logo affiné puis posé, un autre angle, un nouveau plan et trois publications de plus : ce qui
+était validé reste validé. Règle gardée par `tests/une-etape-ne-recule-jamais.test.ts` : une étape commencée, à valider, finie ou
+passée ne redevient jamais « à faire ». Avant, valider de nouveau sa marque remettait ses angles « à faire » et bloquait la
+validation de son site.
+
+**Les accents** (`tests/accents-et-bords-de-mot.test.ts`) : en JavaScript, « \b » ne voit pas de bord de mot devant une lettre
+accentuée. Aucune règle du code ne peut plus poser l'un contre l'autre.
+
 ## Jamais essayé pour de vrai
 
 Tout ce qui demande l'IA depuis le nouveau cerveau : conversation, marque, dessins et code du site, images, vidéos, corrections d'images, articles.

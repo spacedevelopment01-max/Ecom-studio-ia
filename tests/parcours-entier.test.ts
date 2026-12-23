@@ -297,16 +297,65 @@ describe("le parcours entier d'un client", async () => {
     expect(textes()).toEqual(avant);
   }, 120_000);
 
+  it("devant son site, il change d'avis sur sa marque : une image, puis son logo ; ses angles, son activité et son site gardent leur place", async () => {
+    const pid = projetDuFil(cid)!, { checks } = await import("@/lib/syna-agent/impact"), avant = etapes(), planche = () => Object.fromEntries(j().plancheEnVrai!.elements.map((x: any) => [x.element, x.id])), a = planche();
+    // Une seule image de sa planche. Sa marque est validée : ses mots la rouvrent, dans le même tour.
+    const r = await dire("Refais la grande image de ma planche, plus lumineuse", [
+      [geste("cahier_ouvrir", { etape: "marque" })],
+      [geste("brand_finish", { redo: ["hero"], guidance: "plus lumineuse" })],
+      [dit("Je ne touche qu'à cette image."), geste("etape_rouvrir", { partie: "marque", mots: "Refais la grande image de ma planche" }), geste("brand_finish", { redo: ["hero"], guidance: "plus lumineuse" })],
+    ]);
+    expect(resultats(r.f)).toMatch(/verrouillée[\s\S]*etape[._]rouvrir/);
+    expect((await laCarte()).preview).toMatch(/à refaire sur ta planche ; le reste ne bouge pas/);
+    const c = await confirmer([[dit("Deux minutes.")], [dit("La voilà, bien plus claire. C'est ce que tu voulais ?")]]);
+    expect(c.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(Object.keys(a).filter((k) => planche()[k] !== a[k]).sort()).toEqual(["ouverture-planche", "ouverture-site"]);
+    await dire("Oui, parfait", [[geste("brand_kit_validate")], [dit("C'est gardé.")]]);
+    expect(etapes()).toBe(avant);
+    expect(checks(pid)).toEqual([]);
+
+    // Son logo, un peu plus fin : l'idée gardée, un nouveau numéro, puis sa planche refaite avec lui.
+    await dire("Et mon logo, je le voudrais un peu plus fin", [[dit("Je garde l'idée et j'affine le trait."), geste("logo_ameliorer", { demande: "un peu plus fin", versions: 1 })]]);
+    const l = await confirmer([[dit("Je le redessine.")], [dit("Voilà ton logo affiné. Je le pose sur ta marque ?")]]);
+    expect(l.faites.filter((x) => x.erreur)).toEqual([]);
+    const neuf = Math.max(...j().graphistes!.esquisses.map((x: any) => x.numero)), { loadProject } = await import("@/lib/projects"), logo = () => loadProject(pid).brand!.logo.assetId, ancien = logo();
+    // Rien n'est posé sans son oui : sa marque porte encore l'ancien.
+    expect(etapes()).toBe(avant);
+    await dire("Oui, pose-le", [[dit("Je le pose, et je refais ta planche avec lui."), geste("logo_autre", { esquisse: neuf })]]);
+    const p = await confirmer([[dit("C'est parti.")], [dit("Il est posé, je refais ta planche avec lui.")], [dit("Ta planche porte ton nouveau logo. Il me reste à le mettre sur tout ce qui le porte."), geste("brand_finish")]]);
+    expect(p.faites.filter((x) => x.erreur)).toEqual([]);
+    // Sa marque n'est plus « validée » : le verrou ne la retient pas, et rien d'autre n'a reculé.
+    expect(etapes()).toBe(avant.replace("3:done", "3:todo"));
+    const fin = await confirmer([[dit("Quelques minutes.")], [dit("Ta marque est finie avec ton nouveau logo. Elle te va ?")]]);
+    expect(fin.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(etapes()).toBe(avant.replace("3:done", "3:review"));
+    expect(logo()).not.toBe(ancien);
+    // Elle a donné les photos de son fauteuil depuis : sa planche montre le sien, on ne les lui redemande pas.
+    expect(j().brandFinish!.issues!.join(" ")).not.toMatch(/Quand tu m'envoies tes photos/);
+    // Son site attend, et c'est sa marque qui se dit d'abord ; validée, tout reprend sa place.
+    const { finishSiteJourney } = await import("@/lib/syna-agent/site-delivery");
+    await fr(() => expect(() => finishSiteJourney(j(), {} as never)).toThrow(/une étape attend encore : « Image de marque complète »/));
+    await dire("Elle me va, je la valide", [[geste("brand_kit_validate")], [dit("C'est gardé. Ton site porte déjà ton nouveau logo.")]]);
+    expect(etapes()).toBe(avant);
+    const S = await import("@/lib/syna-agent/custom-theme/theme"), R = await import("@/lib/syna-agent/custom-theme/render"), page = R.renderCustomTheme(loadProject(pid), S.loadCustomTheme(pid)!);
+    expect(page).toContain(logo()!);
+    expect(page).not.toContain(ancien!);
+    await tousSesOnglets("son logo changé après coup");
+  }, 300_000);
+
   it("ce qui manque : demandé en une fois, posé à sa place ; la liste suit le site, et il valide", async () => {
     const I = await import("@/lib/syna-agent/custom-theme/install"), pid = projetDuFil(cid)!, reste = () => I.resteMaintenant(pid)!;
     if (process.env.PARCOURS) console.log("RESTE\n" + reste().join("\n"));
     const refus = await dire("C'est bon, je valide mon site", [
+      [geste("cahier_ouvrir", { etape: "site" })],
       [geste("custom_choose")],
       [dit("Pas tout à fait : il me manque ton SIRET et la forme de ton entreprise. Tu me les donnes ?")],
     ]);
-    const lu = JSON.stringify(refus.f.appels[1].messages.at(-1));
+    const lu = JSON.stringify(refus.f.appels[2].messages.at(-1));
     expect(lu).toMatch(/Pas encore validé : \d+ points? à régler/);
     expect(lu).toMatch(/numéro SIRET/);
+    // Ce qui manque est dans sa fiche d'entreprise : le geste qui la remplit arrive avec la liste, sans avoir à le chercher.
+    expect(lu).toMatch(/activity_company/);
     expect(j().delivery).toBeUndefined();
     const avant = reste().length;
     await dire("SIRET 912 345 678 00012, entreprise individuelle. C'est moi, Claire, qui réponds.", [
@@ -483,6 +532,49 @@ describe("le parcours entier d'un client", async () => {
     // Tout est corrigé, mot pour mot : son tableau de bord ne lui demande pas de tout relire en plus.
     expect((await import("@/lib/syna-agent/impact")).checks(pid)).toEqual([]);
     await tousSesOnglets("son prix changé");
+  }, 300_000);
+
+  it("plus tard, il en redemande : un autre angle, un nouveau plan, d'autres publications ; ce qui était validé reste là", async () => {
+    const pid = projetDuFil(cid)!, avant = etapes(), siennes = () => all<any>("SELECT id,title,status,media FROM posts WHERE project_id=? ORDER BY rowid", pid), anciennes = siennes();
+    const { activeStrategy } = await import("@/lib/marketing-strategy"), { readCalendar } = await import("@/lib/syna-agent/calendar"), cases = () => readCalendar(pid)!.entries.map((x) => x.ref);
+    const rangees = cases(), versionLivree = j().delivery!.versionId;
+    // Son angle est validé : ses mots le rouvrent, et le nouveau devient le fil conducteur.
+    const angle = await dire("Finalement je veux parler à ceux qui ont mal au dos", [
+      [geste("cahier_ouvrir", { etape: "angles" })],
+      [geste("etape_rouvrir", { partie: "angle", mots: "je veux parler à ceux qui ont mal au dos" }), geste("angles_choose", { angleId: "strategie-3" })],
+      [dit("C'est changé : « Le corps au repos ». Tes trois publications parlent encore du refuge ; je te refais un plan pour eux ?")],
+    ]);
+    expect(resultats(angle.f)).toMatch(/Angle choisi : « Le corps au repos/);
+    expect(JSON.stringify(activeStrategy(pid))).toMatch(/corps au repos/i);
+    expect(etapes()).toBe(avant);
+    const plan = await fauxPlanDePublications("Alcôve terracotta", "720 €", { autres: [
+      { title: "Le dos se pose enfin", caption: "Après une journée debout, le dos réclame sa place. Alcôve terracotta le soutient du bas jusqu'aux épaules, à 720 €, et la soirée commence autrement." },
+      { title: "Bien s'asseoir, ça s'apprend", caption: "Les pieds à plat, les reins contre le fond, les bras posés : trois gestes, et la nuque se relâche déjà." },
+      { title: "Pourquoi l'assise est profonde", caption: "On a essayé dix hauteurs avant de garder celle-ci, parce que c'est elle qui laisse les jambes respirer." },
+    ] });
+    try {
+      const p0 = await dire("Oui, refais-moi un plan", [
+        [geste("cahier_ouvrir", { etape: "communication" })],
+        [geste("etape_rouvrir", { partie: "publications", mots: "refais-moi un plan" }), dit("Trois nouvelles, pour des dos fatigués."), geste("posts_plan", { redo: "Trois nouvelles publications pour ceux qui ont mal au dos" })],
+      ]);
+      if (process.env.PARCOURS) console.log(resultats(p0.f).slice(0, 2500));
+      const p = await confirmer([[dit("Ton nouveau plan est là. On fait les images ?")]]);
+      expect(p.faites.filter((x) => x.erreur)).toEqual([]);
+      await dire("Oui, fais-les", [[dit("Je les crée."), geste("posts_create", { networks: ["instagram"] })]]);
+      const c = await confirmer([[dit("Elles arrivent.")], [dit("Tes trois nouvelles publications sont là.")]]);
+      expect(c.faites.filter((x) => x.erreur)).toEqual([]);
+    } finally { plan.remettre(); }
+    // Les trois d'avant n'ont pas bougé, ni leurs jours ; les nouvelles attendent son avis.
+    expect(siennes().slice(0, anciennes.length)).toEqual(anciennes);
+    expect(siennes().slice(anciennes.length).map((x) => x.status)).toEqual(["review", "review", "review"]);
+    expect(cases()).toEqual(rangees);
+    if (process.env.PARCOURS) console.log("APRÈS", etapes());
+    await dire("Parfaites, je valide", [[geste("posts_validate")], [dit("C'est validé. Je les range à la suite des autres ?")]]);
+    expect(siennes().map((x) => x.status)).toEqual(Array(anciennes.length + 3).fill("approved"));
+    expect(etapes()).toBe(avant);
+    // Son site livré est resté le même : rien n'est reparti de zéro.
+    expect(j().delivery!.versionId).toBe(versionLivree);
+    await tousSesOnglets("un mois plus tard");
   }, 300_000);
   void one;
 });

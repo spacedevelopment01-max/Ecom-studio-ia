@@ -22,7 +22,9 @@ const validateTool: AgentTool<Record<string, never>> = {
     updateJourney(ctx.conversationId, (x) => { setStep(x, 3, "done"); ouvrirLaSuite(x, 4); });
     // Il l'avait déjà validée, puis en a changé une image : ses angles, son site et le reste gardent leur place.
     const deNouveau = !["todo", "doing"].includes(j.steps[4]?.status ?? "todo");
-    return { ok: true, summary: deNouveau ? L("Ta marque est validée, avec ce qui vient de changer. Le reste n'a pas bougé.", "Your brand is validated again; nothing else has moved.") : L("Ta marque est validée. Prochaine étape : les angles.", "Your brand is validated."), changes: [{ module: "marque", object: "marque", summary: "validée par le client", verified: true }] };
+    return { ok: true, summary: deNouveau ? L("Ta marque est validée, avec ce qui vient de changer. Le reste n'a pas bougé.", "Your brand is validated again; nothing else has moved.") : L("Ta marque est validée. Prochaine étape : les angles.", "Your brand is validated."), changes: [{ module: "marque", object: "marque", summary: "validée par le client", verified: true }],
+      // Restée validée tout du long : seules des images ont été refaites, son nom, son logo et ses couleurs sont les mêmes (`impact.ts`).
+      ...(j.steps[3]?.status === "done" ? { data: { memeMarque: true } } : {}) };
   },
 };
 

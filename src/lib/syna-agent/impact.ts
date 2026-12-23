@@ -85,6 +85,8 @@ export function noteImpact(pid: string, cid: string, tool: string, result: ToolR
   if (!result.ok || !result.changes?.some((x) => x.verified)) return "";
   // Il vient de valider son site, ou de le mettre en ligne : ses informations du jour y sont, le rappel « à vérifier » n'a plus lieu d'être.
   if (tool === "custom.choose" || tool === "site.enligne") return tx(() => { const s = state(pid); if (s.cid === cid && s.st.impact?.site) { delete s.st.impact.site; save(cid, s.st); } return ""; });
+  // Valider ne change rien : ce qui a bougé avant a déjà son rappel, et une image de sa planche refaite ne rend rien d'autre faux (23 décembre 2026).
+  if (tool === "activity.validate" || (tool === "brand.kit_validate" && (result.data as { memeMarque?: boolean } | undefined)?.memeMarque)) return "";
   // Les coordonnées de son entreprise : le Studio les change lui-même partout où elles se lisent, et dit au mot près ce qui resterait (partout.ts).
   if (tool === "activity.company") return "";
   if (tool === "studio.apply" && suiviALaLettre(result)) return tx(() => { const s = state(pid); if (s.cid === cid && s.st.impact) { for (const z of zones) if (s.st.impact[z]?.from === "offre") delete s.st.impact[z]; save(cid, s.st); } return ""; });

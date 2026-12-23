@@ -1371,7 +1371,9 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
         return { ...livre, ...gestesQuiSuivent(ctx, p.business === "services" ? ["site.enligne"] : ["custom.install", "shop.discounts_check"]) };
       } catch (e) {
         // Ce qui reste se règle tout de suite, gratuitement, dans la conversation : la liste entière, et comment.
-        if (e instanceof PasEncorePret) return { ok: false, internal: true, summary: `Pas encore validé : ${e.reste.length} point${e.reste.length > 1 ? "s" : ""} à régler d'abord sur son site. Rien n'est perdu.`, data: { aRegler: e.reste.slice(0, 30) }, hint: A_REGLER_AVANT };
+        if (e instanceof PasEncorePret) return { ok: false, internal: true, summary: `Pas encore validé : ${e.reste.length} point${e.reste.length > 1 ? "s" : ""} à régler d'abord sur son site. Rien n'est perdu.`, data: { aRegler: e.reste.slice(0, 30) }, hint: A_REGLER_AVANT,
+          // Sa fiche d'entreprise se remplit d'un geste, et ses mentions suivent partout : ce geste arrive avec la liste.
+          ...(e.reste.some((l) => /informations? légales?|mentions? légales?|SIRET|médiateur/i.test(l)) ? (await import("../cerveau/gestes")).gestesQuiSuivent(ctx, ["activity.company"]) : {}) };
         return { ok: false, internal: true, summary: L("Le site reste en brouillon. ", "Site kept as draft. ") + (e as Error).message.slice(0, 900), hint: A_REGLER_AVANT };
       }
     }
@@ -1391,7 +1393,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
 
 /** Ce qui reste à régler sur le site avant de le valider : la liste, page par page. */
 class PasEncorePret extends Error { constructor(readonly reste: string[]) { super(reste.slice(0, 4).join(" · ")); } }
-const A_REGLER_AVANT = "Dis-lui simplement ce qui manque, en une fois : les informations « à compléter » se demandent ensemble, puis se posent avec custom.edit. Un texte d'exemple ou une photo ratée, c'est ton travail : corrige-le toi-même (custom.edit, gratuit ; custom.photo a sa carte). Une page ou une partie qui manque se remet avec custom.structure. S'il ne peut pas donner une information, propose de la retirer de son site : custom.choose avec sansLesManques:true, seulement s'il est d'accord. Jamais un mot technique ni un nom de pièce.";
+const A_REGLER_AVANT = "Dis-lui simplement ce qui manque, en une fois : les informations « à compléter » se demandent ensemble. Celles de son entreprise (SIRET, forme, responsable, adresse, médiateur) se notent avec activity.company, qui les écrit partout où elles se lisent, ses factures comprises ; le reste se pose avec custom.edit. Un texte d'exemple ou une photo ratée, c'est ton travail : corrige-le toi-même (custom.edit, gratuit ; custom.photo a sa carte). Une page ou une partie qui manque se remet avec custom.structure. S'il ne peut pas donner une information, propose de la retirer de son site : custom.choose avec sansLesManques:true, seulement s'il est d'accord. Jamais un mot technique ni un nom de pièce.";
 
 /** Étape 7 : le thème sur mesure choisi devient un thème prêt pour la boutique du client. */
 const installTool: AgentTool<{ sansLesManques?: boolean }> = {
