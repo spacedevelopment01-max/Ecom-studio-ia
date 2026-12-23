@@ -68,7 +68,8 @@ export function Nombre({
 }) {
   const t = useT(),
     facteur = 10 ** dec;
-  const format = (n: number) => (n === 0 ? "" : String(n / facteur).replace(".", t(",", ".")));
+  // Un montant en euros s'écrit avec ses centimes entiers : 74,90 et non 74,9.
+  const format = (n: number) => (n === 0 ? "" : (unite === "€" && dec === 2 && n % 100 ? (n / 100).toFixed(2) : String(n / facteur)).replace(".", t(",", ".")));
   const [raw, setRaw] = useState(format(v));
   const parse = (s: string) => Math.round(Number(s.replace(",", ".")) * facteur);
   useEffect(() => {

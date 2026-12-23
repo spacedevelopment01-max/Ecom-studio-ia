@@ -53,6 +53,12 @@ const nettoyer = (n: string) => n.replace(EXTENSION, "").replace(/(?:-|_)m[a-z0-
 const majuscule = (t: string) => t.replace(/^./u, (c) => c.toUpperCase());
 const numero = (n: string) => n.replace(EXTENSION, "").match(/(?:^|-)(\d{1,3})(?:-(?:sans-fond|brut|image|couleurs|ameliore|planche))*$/)?.[1] ?? null;
 
+/** Un visuel ou une vidéo monté dans le Studio n'a pas de nom à lui : on dit ce que c'est et sa forme, jamais sa référence technique. */
+export function nomDuMontage(genre: "publicite" | "video", cle: string, forme: string | null | undefined, lang: Lang = "fr"): string {
+  if (genre === "video") return pick(lang, `Vidéo ${forme ?? ""}`, `Video ${forme ?? ""}`).trim();
+  return cle.startsWith("post:") ? pick(lang, "Visuel d'une publication", "Post design") : pick(lang, `Publicité ${forme ?? ""}`, `Ad ${forme ?? ""}`).trim();
+}
+
 /** Le client a-t-il choisi ce nom lui-même (fichier renommé) ? */
 const renomme = (meta: unknown): boolean => {
   if (!meta) return false;

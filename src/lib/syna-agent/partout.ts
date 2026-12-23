@@ -12,7 +12,8 @@
  */
 import { z } from "zod";
 import { all, json, one } from "../db";
-import { L } from "../i18n-server";
+import { L, uiLang } from "../i18n-server";
+import { nomDuMontage } from "../nom-de-fichier";
 import { listProducts, type StudioProduct } from "../products/catalog";
 import { currentTheme, loadProject, type Project } from "../projects";
 import type { AdDocument, Layer } from "../ad-doc/types";
@@ -398,7 +399,7 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     if (vus.length > libres.length) aSavoir.push(L("Un visuel l'écrit dans un calque verrouillé : à déverrouiller pour qu'il suive.", "A design shows it in a locked layer: unlock it so it follows."));
     if (!libres.length) continue;
     const quand = dates.find((e) => e.status === "a_publier" && (e.ref === d.doc_key || e.docs?.includes(d.doc_key)))?.ymd;
-    ajoute({ cle: `visuel:${d.doc_key}`, module: social ? "publications" : "publicités", nom: social ? L("Visuel d'une publication", "Post design") : L(`Publicité ${doc.format?.aspect ?? ""}`.trim(), `Ad ${doc.format?.aspect ?? ""}`.trim()), date: quand, lien: social ? "publications" : "publicites", extraits: libres.flatMap((x) => x.extraits), edit: { kind: "visual", docKey: d.doc_key, ops: libres.slice(0, 16).map((x) => ({ op: "text" as const, id: x.l.id, text: x.texte })) } }, doc.layers.map((l) => ("text" in l ? l.text : "")).join("\n"));
+    ajoute({ cle: `visuel:${d.doc_key}`, module: social ? "publications" : "publicités", nom: nomDuMontage("publicite", d.doc_key, doc.format?.aspect, uiLang()), date: quand, lien: social ? "publications" : "publicites", extraits: libres.flatMap((x) => x.extraits), edit: { kind: "visual", docKey: d.doc_key, ops: libres.slice(0, 16).map((x) => ({ op: "text" as const, id: x.l.id, text: x.texte })) } }, doc.layers.map((l) => ("text" in l ? l.text : "")).join("\n"));
   }
   for (const d of derniers("video_documents", "video")) {
     const doc = json<VideoDocument | null>(d.doc_json, null);
@@ -412,7 +413,7 @@ export function chercherPartout(pid: string, fait: Fait): Partout {
     for (const q of doc.subtitles?.cues ?? []) { tout.push(q.text); const a = r.appliquer(q.text); if (a.texte !== q.text) { ops.push({ op: "subtitle_text", cueId: q.id, text: a.texte }); extraits.push(...a.extraits); } }
     if ((doc.audio?.voice ?? []).some((v) => v.assetId && r.dans(v.text))) aSavoir.push(L("La voix d'une vidéo le dit encore : elle est à réenregistrer.", "A video's voice still says it: it needs re-recording."));
     if (!ops.length) continue;
-    ajoute({ cle: `video:${d.doc_key}`, module: "vidéos", nom: L(`Vidéo ${doc.aspect}`, `Video ${doc.aspect}`), lien: "videos", extraits, edit: { kind: "video", docKey: d.doc_key, ops: ops.slice(0, 16) } }, tout.join("\n"));
+    ajoute({ cle: `video:${d.doc_key}`, module: "vidéos", nom: nomDuMontage("video", d.doc_key, doc.aspect, uiLang()), lien: "videos", extraits, edit: { kind: "video", docKey: d.doc_key, ops: ops.slice(0, 16) } }, tout.join("\n"));
   }
 
   // Les images dont le texte est gravé : le Studio sait ce qu'elles disent, il ne peut pas l'effacer.

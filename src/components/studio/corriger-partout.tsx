@@ -11,6 +11,7 @@ import { Check, ChevronDown, Undo2 } from "lucide-react";
 import type { PartoutVu } from "@/app/api/projects/[id]/partout/route";
 import { api, Button, cx, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
+import { insecables } from "@/lib/typographie";
 
 const MODULES: Record<string, [string, string]> = { site: ["Site", "Site"], catalogue: ["Fiche", "Product page"], publications: ["Publication", "Post"], "publicités": ["Publicité", "Ad"], "vidéos": ["Vidéo", "Video"], blog: ["Article", "Article"] };
 
@@ -75,7 +76,7 @@ function Fait({ projectId, x, onFait, onRelire }: { projectId: string; x: Partou
     <section className="rounded-2xl border border-line bg-card text-sm" data-partout-fait>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5">
         <div className="min-w-0 flex-1 basis-72">
-          <p className="font-medium [overflow-wrap:anywhere]">{t("Vous avez changé", "You changed")} {x.sujet}</p>
+          <p className="font-medium [overflow-wrap:anywhere]">{t("Vous avez changé", "You changed")} {insecables(x.sujet)}</p>
           <p className="mt-0.5 text-muted">{t(n > 1 ? `L'ancien se lit encore à ${n} endroits.` : "L'ancien se lit encore à un endroit.", n > 1 ? `The old value still shows in ${n} places.` : "The old value still shows in one place.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -91,7 +92,7 @@ function Fait({ projectId, x, onFait, onRelire }: { projectId: string; x: Partou
               <input type="checkbox" className="mt-1 size-4 accent-blue-600" checked={!!choix[e.cle]} onChange={(ev) => setChoix({ ...choix, [e.cle]: ev.target.checked })} aria-label={e.nom} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2 [overflow-wrap:anywhere]"><Link href={e.lien} className="font-medium underline-offset-2 hover:underline">{t(...(MODULES[e.module] ?? [e.module, e.module]))} · {e.nom}</Link>{(e.etat || e.date) && <span className="text-xs text-muted">{[e.etat, e.date && new Date(`${e.date}T12:00:00`).toLocaleDateString(t("fr-FR", "en-GB"), { day: "numeric", month: "long" })].filter(Boolean).join(" · ")}</span>}</p>
-                {e.extraits.slice(0, 3).map((y, i) => <p key={i} className="mt-1 text-muted [overflow-wrap:anywhere]"><span className="line-through decoration-ink/30">{y.avant}</span> <span aria-hidden>→</span> <span className="text-ink">{y.apres}</span></p>)}
+                {e.extraits.slice(0, 3).map((y, i) => <p key={i} className="mt-1 text-muted [overflow-wrap:anywhere]"><span className="line-through decoration-ink/30">{insecables(y.avant)}</span> <span aria-hidden>→</span> <span className="text-ink">{insecables(y.apres)}</span></p>)}
                 {e.doute && <p className="mt-1 text-xs text-warn">{t("À regarder :", "To check:")} {e.doute}.</p>}
               </div>
             </li>

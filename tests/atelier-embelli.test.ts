@@ -94,6 +94,8 @@ describe("l'atelier embelli : seule la présentation change", () => {
     const html = rendu(scene({ ...e, creations: [], photosProduit: e.photosProduit.filter((p) => p.id === vraie) }));
     expect(html).toContain('data-atelier-scene-images="photo"');
     expect([...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1])).toEqual([`/api/files/${vraie}`]);
+    // Son produit se voit en entier, jamais coupé par la forme de la case.
+    expect(html).toMatch(/data-photo-entiere[\s\S]*?<img[^>]+object-contain/);
     // Toutes les images de la scène sont des photos du client (aucune autre adresse).
     const toutes = rendu(scene({ ...e, creations: [] }));
     for (const m of toutes.matchAll(/<img[^>]+src="([^"]+)"/g)) expect(ids.map((x) => `/api/files/${x}`)).toContain(m[1]);

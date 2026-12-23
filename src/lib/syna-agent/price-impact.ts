@@ -1,12 +1,13 @@
 import { uiLang } from "../i18n-server";
-import { nomMontre } from "../nom-de-fichier";
+import { nomDuMontage, nomMontre } from "../nom-de-fichier";
 import { all, json } from "../db";
-import { currentTheme } from "../projects";
+import { currentTheme, loadProject, type Project } from "../projects";
 import { listProducts, type StudioProduct } from "../products/catalog";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
 import { loadCustomTheme } from "./custom-theme/theme";
 import { readCalendar } from "./calendar";
 import { loadShopOffers } from "./product-features";
+import { regleDuFait } from "./partout";
 
 type Location = {
   area: "site" | "blog" | "publications" | "publicites" | "videos" | "fichiers";
@@ -110,10 +111,9 @@ function locations(pid: string): Location[] {
       pid,
     );
     for (const d of docs) {
-      const doc = json<{ title?: unknown; name?: unknown }>(d.doc_json, {});
-      const label = [doc?.title, doc?.name].find((s) => typeof s === "string") as string | undefined;
+      const doc = json<{ aspect?: string; format?: { aspect?: string } }>(d.doc_json, {});
       const date = schedule.find((e) => e.kind === "publicite" && (e.ref === d.doc_key || e.docs?.includes(d.doc_key)))?.ymd;
-      rows.push({ area, id: d.doc_key, label: (label || d.doc_key).slice(0, 100), date, text: words(doc) });
+      rows.push({ area, id: d.doc_key, label: nomDuMontage(area === "videos" ? "video" : "publicite", d.doc_key, doc?.format?.aspect ?? doc?.aspect, uiLang()), date, text: words(doc) });
     }
   }
   const pages = loadCustomTheme(pid)?.pages;
@@ -130,18 +130,27 @@ function locations(pid: string): Location[] {
     rows.push({ area: "fichiers", id: f.id, label: nomMontre(f, uiLang()).slice(0, 100), text: f.name });
   return rows;
 }
-function hits(rows: Location[], product: StudioProduct, previous: number, current: number): PriceHit[] {
+/**
+ * Reconnaître un prix suit la même règle que « Corriger partout » (`regleDuFait`) : « le tapis » suffit à désigner « Tapis de
+ * yoga rose poudré » quand rien d'autre ne s'appelle ainsi. `sansExpres` : un ancien prix écrit volontairement (« au lieu de 69 € »)
+ * n'est pas une erreur à signaler.
+ */
+function hits(projet: Project, produits: StudioProduct[], rows: Location[], product: StudioProduct, previous: number, current: number, sansExpres = false): PriceHit[] {
   const { title, currency } = product.data;
+  const regle = regleDuFait(projet, { quoi: "prix", produit: product.id, ancien: previous / 100, nouveau: current / 100 }, produits);
   const pattern = pricePattern(previous, currency);
   const titlePattern = new RegExp(
     "(?<![\\p{L}\\d])" + title.trim().replace(/[.*+?^\x24{}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\d])",
     "iu",
   );
-  return rows.flatMap(({ text, product: target, ...location }) => {
-    if ((target && target !== product.handle) || !pattern.test(text)) return [];
-    const linked = target === product.handle || (title.trim().length >= 3 && titlePattern.test(text));
-    return [{ ...location, linked, productId: product.id, previous, current, currency, title }];
-  });
+  const nommes: PriceHit[] = [], autres: PriceHit[] = [];
+  for (const { text, product: target, ...location } of rows) {
+    if ((target && target !== product.handle) || !pattern.test(text)) continue;
+    if (sansExpres && !regle.appliquer(text).extraits.length) continue;
+    const nomme = target === product.handle || (title.trim().length >= 3 && titlePattern.test(text));
+    (nomme ? nommes : autres).push({ ...location, linked: nomme || !regle.doute(text, target), productId: product.id, previous, current, currency, title });
+  }
+  return [...nommes, ...autres];
 }
 
 export function simulatePrice(pid: string, product: StudioProduct, cents: number) {
@@ -175,20 +184,20 @@ export function simulatePrice(pid: string, product: StudioProduct, cents: number
         savings: p.quantite * cents - total(cents),
       };
     }),
-    mentions: before === cents ? [] : hits(locations(pid), product, before, cents).slice(0, 30),
+    mentions: before === cents ? [] : hits(loadProject(pid), listProducts(pid), locations(pid), product, before, cents).slice(0, 30),
     scope:
       "Simulation en centimes. Tarifs de base et packs configurés. Contrôler variantes et coûts avant de parler de marge. Textes et noms de fichiers seulement, sans lecture des pixels ni du son. Vérifier le contexte, notamment les anciens prix barrés.",
   };
 }
 
-/** Aucune copie des textes. Les alertes disparaissent quand le support est corrigé ou le tarif rétabli. */
+/** Aucune copie des textes. Les alertes disparaissent quand le support est corrigé, le tarif rétabli, ou quand le client a dit « laisser comme ça ». */
 export function priceAlerts(pid: string): PriceHit[] {
   const changes = all<{ product_id: string; previous: number; price: number; currency: string }>(
-    "SELECT product_id,previous,price,currency FROM syna_price_changes WHERE project_id=? ORDER BY changed_at DESC, version DESC LIMIT 60",
+    "SELECT product_id,previous,price,currency FROM syna_price_changes WHERE project_id=? AND ignore_le IS NULL ORDER BY changed_at DESC, version DESC LIMIT 60",
     pid,
   );
   if (!changes.length) return [];
-  const products = new Map(listProducts(pid).map((p) => [p.id, p]));
+  const projet = loadProject(pid), produits = listProducts(pid), products = new Map(produits.map((p) => [p.id, p]));
   const rows = locations(pid),
     seen = new Set<string>(),
     alerts: PriceHit[] = [];
@@ -197,7 +206,7 @@ export function priceAlerts(pid: string): PriceHit[] {
     const key = c.product_id + ":" + c.previous;
     if (!p || p.data.price == null || p.data.price === c.previous || p.data.currency !== c.currency || seen.has(key)) continue;
     seen.add(key);
-    alerts.push(...hits(rows, p, c.previous, p.data.price).filter((h) => h.status !== "published"));
+    alerts.push(...hits(projet, produits, rows, p, c.previous, p.data.price, true).filter((h) => h.status !== "published"));
     if (alerts.length >= 30) break;
   }
   return alerts.sort((a, b) => Number(b.linked) - Number(a.linked)).slice(0, 30);

@@ -76,6 +76,20 @@ export function AssetThumb({ a, className }: { a: AssetView; className?: string 
   );
 }
 
+/**
+ * Une photo montrée EN ENTIER, quelle que soit la forme de sa case : un produit n'est jamais coupé. Ce qui reste autour
+ * est rempli par la même photo, agrandie et floue, au lieu d'une bande vide.
+ */
+export const FondDeLImage = ({ src }: { src: string | null | undefined }) => (src ? <span aria-hidden className="absolute -inset-8 bg-cover bg-center blur-xl" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} /> : null);
+export function PhotoEntiere({ src, alt }: { src: string; alt: string }) {
+  return (
+    <span className="relative block size-full overflow-hidden" data-photo-entiere>
+      <FondDeLImage src={src} />
+      <img src={src} alt={alt} className="relative size-full object-contain" />
+    </span>
+  );
+}
+
 /** Sélecteur de médias de la bibliothèque, utilisable depuis tous les espaces. */
 /** Ce qu'il cherche d'abord : ses photos, puis les images créées pour lui, puis ses vidéos ; les fichiers de sa marque ferment la marche. */
 export type FamilleDeFichier = "photos" | "creees" | "videos" | "marque";

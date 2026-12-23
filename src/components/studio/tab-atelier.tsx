@@ -15,7 +15,7 @@ import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, Info, Lo
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
-import { MediaPicker, type AssetView } from "./common";
+import { FondDeLImage, MediaPicker, PhotoEntiere, type AssetView } from "./common";
 import { useCostConfirm } from "./cost-confirm";
 import { PlanRequired, useCreationLocked } from "../billing-client";
 import { avertissement, type Mode } from "@/lib/atelier/conseil";
@@ -268,8 +268,8 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
             {images.map((im, k) => (
               <div key={im.id} className={cx("relative overflow-hidden rounded-2xl bg-white/5 shadow-[0_20px_50px_rgba(0,0,0,.45)]", k === 0 ? (images.length > 1 ? "row-span-2 h-56 @xl:h-72 @4xl:h-[352px]" : "h-56 @xl:h-72 @4xl:h-[352px]") : "h-[106px] @xl:h-[136px] @4xl:h-[170px]", images.length === 2 && k === 1 && "row-span-2 h-56 @xl:h-72 @4xl:h-[352px]")}>
                 {im.kind === "video"
-                  ? <video src={im.url} poster={im.poster ?? undefined} muted loop playsInline autoPlay={!reduit} preload="metadata" className="h-full w-full object-cover" aria-label={t("Votre vidéo", "Your video")} />
-                  : <img src={im.poster && k > 0 ? im.poster : im.url} alt={im.creation ? t("Une de vos créations", "One of your creations") : t("Votre photo de produit", "Your product photo")} className="h-full w-full object-cover" />}
+                  ? <><FondDeLImage src={im.poster} /><video src={im.url} poster={im.poster ?? undefined} muted loop playsInline autoPlay={!reduit} preload="metadata" className="relative h-full w-full object-contain" aria-label={t("Votre vidéo", "Your video")} /></>
+                  : <PhotoEntiere src={im.poster && k > 0 ? im.poster : im.url} alt={im.creation ? t("Une de vos créations", "One of your creations") : t("Votre photo de produit", "Your product photo")} />}
                 {im.kind === "video" && k === 0 && <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white backdrop-blur"><Play className="size-3 fill-current" aria-hidden />{t("Vidéo", "Video")}</span>}
               </div>
             ))}

@@ -127,7 +127,8 @@ export function AiUsageBar({ billing, variant = "compact", className }: { billin
           <UsageMeter reste used={plan.used} label={t("IA du forfait", "Plan AI")} thin />
           {credits && <UsageMeter reste used={credits.used} label={t("Crédits achetés", "Purchased credits")} thin />}
         </span>
-        <span className="whitespace-nowrap tabular-nums">{pending ? t("Génération en cours", "Generation in progress") : paused ? t("En pause", "Paused") : plan.used >= 100 && credits ? t(`Crédits : reste ${left(credits.used)} %`, `Credits: ${left(credits.used)}% left`) : t(`Reste ${left(plan.used)} %`, `${left(plan.used)}% left`)}</span>
+        <span className="ss-jauge-long whitespace-nowrap tabular-nums">{pending ? t("Génération en cours", "Generation in progress") : paused ? t("En pause", "Paused") : plan.used >= 100 && credits ? t(`Crédits : reste ${left(credits.used)} %`, `Credits: ${left(credits.used)}% left`) : t(`Reste ${left(plan.used)} %`, `${left(plan.used)}% left`)}</span>
+        <span className="ss-jauge-court hidden whitespace-nowrap tabular-nums" aria-hidden>{left(plan.used >= 100 && credits ? credits.used : plan.used)} %</span>
       </Link>
     );
   }

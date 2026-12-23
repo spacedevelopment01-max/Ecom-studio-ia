@@ -214,6 +214,21 @@ describe("Tout est relié", async () => {
     expect(P.aCorriger(s.pid)).toEqual([]);
   });
 
+  it("la constellation dit la même chose que la carte : le vrai nom de chaque support, le même produit reconnu, et le même « laisser comme ça »", async () => {
+    const { priceAlerts } = await import("@/lib/syna-agent/price-impact");
+    const s = await setup(), x = createProduct(s.pid, { title: "Tapis de yoga rose poudré", price: 6900, status: "active" });
+    createProduct(s.pid, { title: "Brique en liège", price: 2400, status: "active" });
+    const cle = await s.visuel(["Le tapis Souple, 69 €"]);
+    s.publication({ titre: "Offre", texte: "Le tapis passe à 49 € au lieu de 69 €" });
+    updateProduct(s.pid, x.id, { price: 7490 });
+    const vues = await fr(() => priceAlerts(s.pid));
+    // Ni référence technique à l'écran, ni question inutile quand « le tapis » ne peut être que lui, ni ancien prix écrit exprès.
+    expect(vues).toMatchObject([{ area: "publicites", id: cle, label: "Publicité 1:1", linked: true, previous: 6900, current: 7490 }]);
+    expect((await fr(() => P.aCorriger(s.pid)))[0].endroits.map((e) => [e.nom, e.sur])).toEqual([["Publicité 1:1", true]]);
+    P.laisserCommeCa(s.pid, P.aCorriger(s.pid)[0].changements);
+    expect(priceAlerts(s.pid)).toEqual([]);
+  });
+
   it("une prestation, une marque, un e-mail et un numéro : la même chose pour un métier de service", async () => {
     const s = await setup("services");
     saveServices(s.pid, { ...loadProject(s.pid).services, services: [{ name: "Révision complète", price: "90 €", duration: "1 h", description: "Freins, vitesses et roues." }] } as never);

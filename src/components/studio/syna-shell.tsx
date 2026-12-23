@@ -30,7 +30,7 @@ import "./syna-focus.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ChevronDown, LayoutGrid, ListChecks, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Settings, Shield, SlidersHorizontal, Store, Sun, X } from "lucide-react";
+import { ChevronDown, LayoutGrid, ListChecks, LogOut, Maximize2, Moon, PanelLeftClose, PanelLeftOpen, PanelRight, Settings, Shield, SlidersHorizontal, Store, Sun, X } from "lucide-react";
 import { api, Badge, cx, Logo, useApi } from "../ui";
 import { LangSwitch, useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -156,8 +156,8 @@ function ModeSwitch() {
   const key = isMac ? "⌘ Maj M" : "Ctrl Maj M";
   return (
     <div className="ss-modeswitch" role="group" aria-label={t(`Mode d'affichage (${key})`, `Display mode (${key.replace("Maj", "Shift")})`)}>
-      <button type="button" aria-pressed={p.resolved.mode === "encre"} onClick={() => p.update({ mode: "encre" })} title={t("SINA à côté : la conversation à côté de votre travail", "SINA alongside: the conversation next to your work")}>{t("SINA à côté", "SINA alongside")}</button>
-      <button type="button" aria-pressed={p.resolved.mode === "plein"} onClick={() => p.update({ mode: "plein" })} title={t("Grand écran : votre travail prend toute la place, SINA en barre en bas", "Full screen: your work takes all the room, SINA in a bar at the bottom")}>{t("Grand écran", "Full screen")}</button>
+      <button type="button" aria-pressed={p.resolved.mode === "encre"} onClick={() => p.update({ mode: "encre" })} title={t("SINA à côté : la conversation à côté de votre travail", "SINA alongside: the conversation next to your work")} aria-label={t("SINA à côté", "SINA alongside")}><PanelRight className="ss-mode-dessin size-4" aria-hidden /><span className="ss-mode-mots">{t("SINA à côté", "SINA alongside")}</span></button>
+      <button type="button" aria-pressed={p.resolved.mode === "plein"} onClick={() => p.update({ mode: "plein" })} title={t("Grand écran : votre travail prend toute la place, SINA en barre en bas", "Full screen: your work takes all the room, SINA in a bar at the bottom")} aria-label={t("Grand écran", "Full screen")}><Maximize2 className="ss-mode-dessin size-4" aria-hidden /><span className="ss-mode-mots">{t("Grand écran", "Full screen")}</span></button>
     </div>
   );
 }
@@ -469,7 +469,7 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
               </p>
               <div className="ss-title-row">
                 <h1 className="ss-h1">{court !== currentLabel ? <><span className="sm:hidden">{court}</span><span className="hidden sm:inline">{currentLabel}</span></> : currentLabel}</h1>
-                {building ? null : status ? <span className="ss-title-status hidden sm:inline-flex"><Badge tone={status.tone} dot>{lang === "en" ? status.labelEn : status.label}</Badge></span> : <span className="skeleton hidden h-6 w-24 rounded-full sm:inline-flex" aria-hidden />}
+                {building ? null : status ? <span className="ss-title-status hidden sm:inline-flex"><Badge tone={status.tone} dot>{lang === "en" ? status.labelEn : status.label}</Badge></span> : <span className="ss-title-status skeleton hidden h-6 w-24 rounded-full sm:inline-flex" aria-hidden />}
                 {!focus && <span className="ss-title-mode hidden md:inline-flex"><ModeSwitch /></span>}
               </div>
             </div>

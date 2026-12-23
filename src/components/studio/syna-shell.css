@@ -103,12 +103,12 @@
   .syna-ui .ss-tools { flex: none; }
   .syna-ui .ss-crumb { flex-wrap: nowrap; }
 }
-@container (max-width: 1200px) {
+@container (max-width: 1300px) {
   .syna-ui .ss-title-status, .syna-ui .ss-tool-plan > a:first-child { display: none; }
   .syna-ui .ss-tool-mots { display: none; }
   .syna-ui .ss-tool-nombre { display: inline; }
 }
-@container (max-width: 940px) {
+@container (max-width: 1010px) {
   .syna-ui .ss-tools .tuto-bouton > span { display: none; }
   .syna-ui .ss-modeswitch button[aria-pressed="true"] { display: none; }
   .syna-ui .ss-tools { gap: 6px; }
@@ -116,6 +116,28 @@
 /* SINA ouverte à côté : le chiffre du budget suffit, la petite barre laisse la place au titre entier. */
 @container (max-width: 800px) {
   .syna-ui .ss-tools a[href="/studio/compte#ia"] > .grid { display: none; }
+}
+/*
+ * Petit ordinateur avec SINA à côté, tablette debout : le bouton d'affichage devient un dessin et le budget un seul chiffre,
+ * pour que le titre de la page se lise toujours en entier.
+ */
+.syna-ui .ss-mode-dessin { display: none; }
+@container (max-width: 745px) {
+  .syna-ui .ss-mode-dessin { display: block; }
+  .syna-ui .ss-mode-mots, .syna-ui .ss-jauge-long { display: none; }
+  .syna-ui .ss-jauge-court { display: inline; }
+  .syna-ui .ss-modeswitch button { padding: 0 9px; }
+}
+@media (min-width: 1024px) {
+  @container (max-width: 745px) { .syna-ui .ss-h1 { font-size: 22px; } .syna-ui .ss-title-row { gap: 8px; } }
+  @container (max-width: 640px) { .syna-ui .ss-h1 { font-size: 20px; } .syna-ui .ss-head { padding-inline: 16px; column-gap: 8px; } .syna-ui .ss-crumb-g { display: none; } }
+}
+@media (max-width: 1023px) {
+  @container (max-width: 900px) {
+    .syna-ui .ss-mode-dessin { display: block; }
+    .syna-ui .ss-mode-mots { display: none; }
+    .syna-ui .ss-modeswitch button { padding: 0 9px; }
+  }
 }
 
 /* ——— SYNA : onglet signature et colonne ——— */
