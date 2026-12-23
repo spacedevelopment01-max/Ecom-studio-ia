@@ -2,12 +2,13 @@
  * DES FICHIERS QU'ON RECONNAÎT (22 décembre 2026) : « planche-A-markDark.png » se lit « Planche A, symbole pour fond sombre », partout
  * pareil (écran, recherche, téléchargement, SINA) ; un fichier du client, ou renommé par lui, garde son nom mot pour mot.
  */
+import fs from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 const jar = vi.hoisted(() => ({ token: "" }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "ecs_session" ? { value: jar.token } : undefined), set: () => {}, delete: () => {} }) }));
 import { now, run } from "@/lib/db";
-import { nomAuTelechargement, nomMontre } from "@/lib/nom-de-fichier";
+import { nomAuTelechargement, nomDuRole, nomMontre } from "@/lib/nom-de-fichier";
 import { sha256 } from "@/lib/secrets";
 import { account, project } from "./conversation209-fixtures";
 
@@ -41,6 +42,17 @@ describe("le nom montré", () => {
       expect(cree(n, r), n).not.toMatch(/maquette|brute?\b|hero|\.png|\.mp4|-|_|mxyv|\bia\b/i);
   });
 
+  it("chaque sorte de fichier créée par le Studio a son nom en français : aucune n'est oubliée", () => {
+    // Lu dans le code : chaque fichier que le Studio enregistre porte un rôle, et ce rôle un nom (« publication-etape-native » se lisait dans la banque).
+    const roles = new Set<string>();
+    const lire = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const c = `${d}/${e.name}`; if (e.isDirectory()) lire(c); else if (/\.tsx?$/.test(e.name)) for (const m of fs.readFileSync(c, "utf8").matchAll(/saveAsset\(\{([\s\S]{0,900}?)\}\)/g)) { const r = /\brole:\s*([^,\n]+)/.exec(m[1])?.[1] ?? ""; for (const x of r.matchAll(/"([a-z0-9-]+)"/g)) roles.add(x[1]); } } };
+    lire("src");
+    // Le client dépose ceux-là : ils gardent le nom de son fichier. La planche de marque se nomme d'après sa lettre.
+    for (const r of ["original", "image", "import", "brand-board"]) roles.delete(r);
+    expect(roles.size).toBeGreaterThan(40);
+    expect([...roles].filter((r) => !nomDuRole(r))).toEqual([]);
+    expect(nomMontre({ name: "publication-etape-native.png", role: "social-trial", origin: "generated" })).toBe("Publication, premier essai");
+  });
   it("un fichier du client garde son nom ; le téléchargement a toujours son extension", () => {
     expect(nomMontre({ name: "planche-A-logo.png", role: "logo", origin: "upload" })).toBe("planche-A-logo.png");
     expect(nomMontre({ name: "planche-A-logo.png", role: "brand-board", origin: "generated", meta: '{"nomDuClient":true}' })).toBe("planche-A-logo.png");

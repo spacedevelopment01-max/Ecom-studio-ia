@@ -28,6 +28,8 @@ const ROLES: Record<string, Deux> = {
   voice: ["Voix", "Voice"], music: ["Musique", "Music"], icon: ["Pictogramme", "Icon"], "direction-preview": ["Aperçu d'une direction", "Direction preview"], "product-ref": ["Photo du produit", "Product photo"], "theme-export": ["Fichiers du site", "Website files"],
   cutout: ["Photo détourée", "Cut-out photo"], "catalog-cutout": ["Photo détourée", "Cut-out photo"], "variant-cutout": ["Photo détourée", "Cut-out photo"],
   packshot: ["Photo sur fond uni", "Plain background photo"], "catalog-packshot": ["Photo sur fond uni", "Plain background photo"], "variant-packshot": ["Photo sur fond uni", "Plain background photo"],
+  "catalog-original": ["Photo du produit", "Product photo"], "variant-original": ["Photo du produit", "Product photo"], "produit-essai": ["Image d'essai du produit", "Product trial image"],
+  creation: ["Image créée avec SINA", "Image made with SINA"], "social-trial": ["Publication, premier essai", "Post, first try"], "social-kit": ["Image pour les réseaux", "Social media image"], "planche-refusee": ["Planche écartée", "Rejected board"], "theme-import": ["Thème importé", "Imported theme"],
   scene: ["Scène", "Scene"], banner: ["Bannière", "Banner"], detail: ["Détail", "Detail"], lifestyle: ["Photo d'ambiance", "Lifestyle photo"], ambiance: ["Photo d'ambiance", "Lifestyle photo"],
 };
 
