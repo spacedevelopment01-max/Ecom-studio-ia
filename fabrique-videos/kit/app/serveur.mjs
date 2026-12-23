@@ -1528,7 +1528,12 @@ ${avant.length ? `C'EST UN CONTRÔLE APRÈS CORRECTION. Au contrôle précédent
 "ok" vaut true seulement s'il n'y a aucun problème « bloquant ». Puis arrête-toi.`;
 }
 /** 3.25 : la voix de la vidéo a été fabriquée gratuitement sur l'ordinateur (voix_libre.json, écrit par outils/voix_libre.py) */
-export function voixGratuiteFaite(dv) { return fs.existsSync(path.join(dv, 'voix_libre.json')); }
+export function voixGratuiteFaite(dv) {
+	if (!fs.existsSync(path.join(dv, 'voix_libre.json'))) return false;
+	// 3.33 : le client a pu la remplacer depuis par une voix ElevenLabs. Le fichier de l'ancienne voix gratuite restait là : une
+	// correction aurait demandé de « refaire la voix gratuite », et c'est la voix payante qui serait repartie, sans son accord
+	try { const x = JSON.parse(fs.readFileSync(path.join(dv, 'reglages.json'), 'utf8')).voix; return !(x?.id && x.moteur !== 'qwen'); } catch { return true; }
+}
 /** 3.25 : ce problème ne se corrige qu'en changeant les mots dits (donc avec une nouvelle voix) */
 export function demandeVoix(p) {
 	if (p.source === 'relecteur') return p.nouvelle_voix === true;
@@ -1689,7 +1694,7 @@ async function controler({c, v, s, partiel}, poste) {
 		if (!aCorriger.length) return maj({...base, statut: 'bloquee', tours, resume: resumeNouvelleVoix(aVoix)});
 		if (tours >= TOURS_MAX) return maj({...base, statut: 'bloquee', tours});
 		const message = `Le contrôleur a trouvé ${aCorriger.length} problème(s) dans cette vidéo. Corrige-les tous :\n` + aCorriger.map((p, i) => `${i + 1}. ${p.moment ? '[' + p.moment + '] ' : ''}${p.quoi}${p.correction ? ' → ' + p.correction : ''}`).join('\n')
-			+ (gratuite && aVoix.length ? `\nLa voix de cette vidéo est gratuite : pour un problème qui demande d'autres mots, réécris texte.txt et texte_joue.txt (même accroche, mêmes règles d'écriture, outils/ecriture.py), range voix.mp3, voix_finale.wav et minutage.json dans ancien-<date>/, refais la voix gratuite (« ${PYN} outils/voix.py <dossier> --oui »), puis outils/prepare.py et le rendu.` : '')
+			+ (gratuite && aVoix.length ? `\nLa voix de cette vidéo est gratuite : pour un problème qui demande d'autres mots, réécris texte.txt et texte_joue.txt (même accroche, mêmes règles d'écriture, outils/ecriture.py), range voix.mp3, voix_finale.wav et minutage.json dans ancien-<date>/, refais la voix gratuite (« ${PYN} outils/voix.py <dossier> --oui » : seules les phrases changées sont relues), puis outils/prepare.py et le rendu.` : '')
 			+ (!gratuite && aVoix.length ? `\nNe touche pas aux mots dits : ${aVoix.length} autre(s) problème(s) demandent une nouvelle voix payante, le client décidera.` : '')
 			+ (aCorriger.every((p) => p.source === 'auto' && p.textes === true)
 				? `\nCes problèmes ne touchent que les textes de publication : corrige-les dans « publication » (outils/etat.py), sans refaire le rendu ni la voix, puis relance « ${PYN} outils/verifier.py --compte ${c} --video ${v.id} ». Ne touche ni à « diffusion » ni à « publier ».`
@@ -2915,7 +2920,7 @@ routes['POST /api/voix-video'] = async (req, res) => {
 // 2.93 « Changer de voix » (« On ne peux pas demander à changer la voix une fois la vidéo montée ») : une vidéo montée, pas
 // encore partie, prend une autre voix de la troupe. Rien n'est effacé : l'ancienne voix, l'ancienne vidéo et ce qui en dépend
 // (minutage, contrôle) vont dans ancien-<date>/ ; la nouvelle voix (gratuite) part aussitôt, puis le montage et le contrôle.
-const FICHIERS_VOIX = ['voix.mp3', 'voix_finale.wav', 'minutage.json', 'minutage_transcrit.json', 'controle.txt', 'verification.json', 'relecture.json', 'controle'];
+const FICHIERS_VOIX = ['voix.mp3', 'voix_libre.json', 'voix_finale.wav', 'minutage.json', 'minutage_transcrit.json', 'controle.txt', 'verification.json', 'relecture.json', 'controle'];
 function changerVoix(c, video, voix, modal = false) {
 	const e = lire(c), v = e.videos?.[video];
 	if (!v || !idSur(video)) return {erreur: 'Vidéo introuvable.'};

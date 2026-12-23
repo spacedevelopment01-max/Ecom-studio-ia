@@ -62,7 +62,7 @@ describe("Clap 3.28 : le début pas jugé ne fait jamais attendre le client", ()
     expect(a.indexOf("bloqueeSurDebut(k)")).toBeLessThan(a.indexOf("k.statut !== 'a_refaire' && k.sig_video"));   // avant le « rien n'a changé, on attend »
   });
   it("VERSION et la note pour le client", () => {
-    expect(lire("VERSION").trim()).toBe("3.32");
+    expect(lire("VERSION").trim()).toBe("3.33");
     expect(lire("vendeur/notes.txt")).toMatch(/^3\.28 — Une vidéo ne t’attend plus jamais parce que son début n’a pas été jugé.*Si tu étais avant la 3\.27 : Une vidéo ne s’arrête plus/m);
     expect(lire("vendeur/notes.txt")).not.toMatch(/^3\.28 —.*clique « Recontrôler »/m);
   });

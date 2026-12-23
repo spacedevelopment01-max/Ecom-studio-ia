@@ -4,6 +4,7 @@ en est une (son dossier voix/<id>/voix.json dit « qwen ») : même commande, pr
 
   python3 outils/voix.py donnees/comptes/<compte>/videos/<id>  -> affiche seulement le prix estimé, ne dépense rien
   python3 outils/voix.py donnees/comptes/<compte>/videos/<id> --oui -> fabrique la voix (payant)
+  python3 outils/voix.py <dossier> --oui --phrases 5,9 -> voix gratuite seulement : relit ces phrases-là, garde les autres telles quelles
   python3 outils/voix.py <dossier> --oui --pilote      -> pilote automatique : refuse si le plafond du mois est dépassé
   python3 outils/voix.py --credits                      -> lit les crédits ElevenLabs restants et les écrit dans donnees/credits.json (gratuit)
   python3 outils/voix.py --voix-du-compte [--json]      -> liste les voix de sa bibliothèque ElevenLabs, avec leur langue et
@@ -225,6 +226,10 @@ def garde_fous(dossier, gratuite=False):
             print("Cet extrait est déjà payé (voix.mp3) : je ne le repaie pas. Rien n'a été dépensé. Sers-toi de cet extrait.")
             sys.exit(6)
         return
+    if gratuite and (dossier / 'voix.mp3').exists() and (dossier / 'voix.mp3').stat().st_size > 1000:
+        print("Cette vidéo a déjà sa voix (voix.mp3). Monte-la avec elle (outils/prepare.py puis outils/rendu.py), ou, pour la refaire, range "
+              "d'abord l'ancienne dans ancien-<date>/ : seules les phrases changées dans texte_joue.txt seront relues.")
+        sys.exit(6)
     if (dossier / 'voix.mp3').exists() and (dossier / 'voix.mp3').stat().st_size > 1000:
         print("Cette vidéo a déjà sa voix payée (voix.mp3) : je ne la repaie pas. Rien n'a été dépensé. Monte-la avec cette voix "
               "(outils/prepare.py puis outils/rendu.py). Pour une nouvelle voix accordée, range d'abord l'ancienne dans ancien-<date>/.")
@@ -247,6 +252,8 @@ def enregistrer(f, audio):
     f = pathlib.Path(f); tmp = f.with_name(f.stem + '.partiel' + f.suffix)
     try:
         tmp.write_bytes(audio); systeme.remplacer(tmp, f)
+        # 3.33 : la vidéo a maintenant une voix payée : plus rien ne doit la faire prendre pour la voix gratuite d'avant
+        (f.parent / 'voix_libre.json').unlink(missing_ok=True); shutil.rmtree(f.parent / 'prises', ignore_errors=True)
     except OSError as x:
         try: tmp.unlink(missing_ok=True)
         except OSError: pass
@@ -429,8 +436,9 @@ def voix_gratuite(dossier, voix, args):
     elif not voix_libre.prete():
         print("La voix gratuite n'est pas installée sur cet ordinateur : Coulisses › Tes vidéos › La voix › « Installer la voix gratuite ». "
               "Rien n'a été fabriqué."); sys.exit(7)
+    relire = [n for n in ' '.join(args[args.index('--phrases') + 1:][:1]).replace(',', ' ').split() if n.isdigit()] if '--phrases' in args else []   # 3.33 : ces phrases-là seulement
     garde_fous(dossier, gratuite=True)
-    voix_libre.fabriquer(dossier, voix)
+    voix_libre.fabriquer(dossier, voix) if not relire else voix_libre.fabriquer(dossier, voix, relire)
 
 # ——— 3.21 : les voix de la bibliothèque publique d'ElevenLabs, à écouter et à choisir pour une vidéo (« je veux les voix
 # elevenlabs à écouter et choisir par le client s'il veut passer par elevenlabs », 12 décembre 2026). Lire la liste et écouter
@@ -594,6 +602,7 @@ def main():
     dialogue = dossier / 'dialogue.json'
     if gratuite(dossier, voix):
         voix_gratuite(dossier, voix, args); return
+    if '--phrases' in args: print("Relire quelques phrases seulement ne marche qu'avec une voix gratuite. Rien n'a été dépensé."); sys.exit(1)
     if dialogue.exists():
         L = json.loads(dialogue.read_text(encoding='utf-8')); n = sum(len(x['texte']) for x in L); prix = n / 1000 * tarif
         print(f"Dialogue : {len(L)} répliques, {n} caractères, en {(len(L) + 6) // 7} morceaux. Prix estimé : environ {prix:.2f} €.")

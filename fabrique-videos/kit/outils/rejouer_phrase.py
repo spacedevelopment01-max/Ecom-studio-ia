@@ -109,6 +109,7 @@ def restaurer(d):
     s = d / SAUVE
     if not s.exists(): print('Il n’y a pas de voix d’avant à remettre.'); sys.exit(3)
     shutil.copyfile(s, d / 'voix.mp3')
+    import voix_libre; voix_libre.Prises(d).remise()   # 3.33 : la phrase d'avant, pour une correction plus tard
     subprocess.run([systeme.python(), str(RACINE / 'outils' / 'prepare.py'), str(d)], check=True, cwd=str(RACINE), timeout=1800)
     r = {}
     try: r = json.loads(systeme.lire_texte(d / 'rejeu.json'))
@@ -165,7 +166,8 @@ def rejouer(d):
     for a, b in silences(ancien, sr)[:6]:
         if a / sr < 0.5: continue
         t = V.entendu(ancien[:a], sr, code)
-        if t is not None and V.note_morceau(premiere[1], t) >= 0.75:
+        # 3.33 : « ils collent » entendu « il colle » est bien la même phrase
+        if t is not None and max(V.note_morceau(premiere[1], t), V.note_morceau(premiere[1], t, code=code)) >= 0.75:
             fin_parole, coupe = a, (a + b) // 2; break
     if coupe is None:
         print('Je n’ai pas retrouvé la fin de la première phrase dans la voix : elle reste telle quelle.'); sys.exit(4)
@@ -230,6 +232,7 @@ def rejouer(d):
         systeme.ecrire_json(d / 'rejeu.json', res)
         print('La nouvelle prise décalait la suite de la vidéo : je garde la voix telle quelle.'); sys.exit(6)
     garde.unlink()
+    V.Prises(d).rejouee(tout[:max(fin_parole, avant_s + len(neuve))], sr, note)   # 3.33 : corriger un autre mot plus tard garde cette prise
     systeme.ecrire_json(d / 'rejeu.json', res)
     print(f"Première phrase rejouée ({lec}, prise {len(prises)}, note {res['note']}, durée x{res['etirement']}, "
           f"suite décalée de {res['decalage_s']} s).")

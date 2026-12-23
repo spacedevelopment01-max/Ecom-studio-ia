@@ -15,7 +15,8 @@ describe("la vitesse réelle de lecture (2.89, gardée en 2.90)", () => {
   it("notée après chaque voix de 5 secondes ou plus, et oubliée à chaque installation", () => {
     const V = lire("outils/voix_libre.py");
     // 2.95 : celle de la voix qui joue le texte est notée à part (clé « cosy »)
-    expect(V).toContain("v = round(info['calcul_s'] / info['duree'], 1)");
+    // 3.33 : par seconde de voix vraiment lue (les phrases gardées d'une lecture d'avant n'ont rien coûté ; joué dans clap-333-prises)
+    expect(V).toContain("v = round(info['calcul_s'] / lue, 1)");
     expect(V).toContain("if lecteur == 'cosy': ecrire_cosy(vitesse_lecture=m, vitesses_lecture=L)");
     expect(V).toContain("else: ecrire_etat(vitesse_lecture=m, vitesses_lecture=L)");
     expect(V).toContain("vitesse=None, vitesse_lecture=None, vitesses_lecture=None");

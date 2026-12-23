@@ -40,7 +40,7 @@ décembre 2026 : « le résultat est très bien et ça garde le ton de voix »).
 transcription (gratuite) et refait s'il manque des mots. Une seule voix gratuite se fabrique à la fois sur l'ordinateur.
 Dans les fichiers, une voix gratuite porte « moteur: qwen ».
 """
-import json, os, re, sys, time, pathlib, subprocess, shutil, unicodedata, difflib
+import hashlib, json, os, re, sys, time, pathlib, subprocess, shutil, unicodedata, difflib
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / 'outils'))
@@ -1727,7 +1727,41 @@ def _doubles(L):
     return sum(1 for i in range(1, len(L)) if L[i] == L[i - 1])
 
 
-def note_morceau(texte, transcrit, duree=None, langue=None):
+def ou_pour_u(a, b):
+    """3.33 (« papier boule » pour « papier bulle », deux fois dans une vidéo sur le papier bulle) : combien de mots s'entendent avec
+    « ou » là où le texte a « u », ou l'inverse. En français ce n'est jamais le même mot (dessus, dessous), et un mot faux sur onze
+    laissait passer le morceau. « ui » et « oui » (lui, Louis) ne se comparent pas : à l'écoute, ils se confondent trop facilement."""
+    lisse = lambda m: re.sub(r'(.)\1', r'\1', m).rstrip('estx')
+    u = lambda m: re.sub(r'ou(?!i)', 'u', m)
+    return sum(1 for o, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if o == 'replace' and i2 - i1 == j2 - j1
+               for x, y in zip(a[i1:i2], b[j1:j2]) if lisse(x) != lisse(y) and lisse(u(x)) == lisse(u(y)))
+
+
+def mots_compares(texte, transcrit, code=None):
+    """les mots du texte et les mots entendus, prêts à être comparés (sans les nombres, que la transcription écrit en chiffres)"""
+    if code == 'fr':
+        # 3.33 : ce qui sonne pareil est juste (« ils collent » entendu « il colle ») : une phrase sur quatre était relue pour rien
+        try:
+            import sons_francais as sf
+            A, B = ([m for m in sf.mots(t) if sans_nombres([sf.sans_accent(m)])] for t in (texte, transcrit))
+            return [sf.sans_accent(m) for m in A], sf.accorder(A, B)
+        except Exception: pass
+    return sans_nombres(mots(texte)), sans_nombres(mots(transcrit))
+
+
+def mal_dits(texte, transcrit, code=None):
+    """les mots qu'on n'entend pas comme ils sont écrits, en clair : « bulle » s'entend « boule »"""
+    if not transcrit: return []
+    a, b = mots_compares(texte, transcrit, code); D = []
+    for o, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        x, y = ' '.join(a[i1:i2]), ' '.join(b[j1:j2])
+        if o == 'replace': D.append(f"« {x} » s'entend « {y} »")
+        elif o == 'delete': D.append(f"« {x} » ne s'entend pas")
+        elif o == 'insert': D.append(f"« {y} » en trop")
+    return D
+
+
+def note_morceau(texte, transcrit, duree=None, langue=None, code=None):
     """3.09 : la réécoute stricte d'un morceau, sur 1 : tous les mots là ; un mot dit deux fois de suite (bégaiement) coûte ; un
     morceau bien trop long pour son texte (bruits, blancs ajoutés) coûte ; une phrase assez longue doit sonner dans sa langue
     (l'accent : `langue` = sa probabilité à l'oreille de la transcription) ; le rire demandé ([laughter]) n'est pas une faute,
@@ -1735,7 +1769,7 @@ def note_morceau(texte, transcrit, duree=None, langue=None):
     prise gardée était celle sans rire, et un ton crié qui finissait avec un accent anglais passait."""
     if transcrit is None: return 1.0
     rit = '[laughter]' in str(texte)
-    a0, b0 = sans_nombres(mots(texte)), sans_nombres(mots(transcrit))
+    a0, b0 = mots_compares(texte, transcrit, code)
     a, b = ([m for m in L if not (rit and RIRE.match(m))] for L in (a0, b0))
     n = difflib.SequenceMatcher(None, a, b).ratio()
     beg = _doubles(b) - _doubles(a)
@@ -1746,6 +1780,7 @@ def note_morceau(texte, transcrit, duree=None, langue=None):
         import mots_dits
         n -= 0.15 * len(mots_dits.absents(a, b))
     except Exception: pass
+    if code == 'fr': n -= 0.15 * ou_pour_u(a, b)
     if duree:
         attendu = len(nettoyer(texte)) / 15 + 1.2 * str(texte).count('[laughter]')
         if duree > 1.4 * attendu + 1: n -= 0.2
@@ -1769,10 +1804,14 @@ def genre_de_voix(fiche, reference=None):
         return None
 
 
+_entendu_garde = None   # 3.33 : ce qu'on entend dans la prise gardée par bon_morceau
+
+
 def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None, profil=None):
     """fabrique un morceau, le réécoute, le refait (jusqu'à 3 fois en tout) s'il manque des mots, s'il bégaie, si l'accent glisse,
     si sa durée est anormale ou (3.29, avec `profil`) s'il ne sonne plus comme la voix elle-même ; garde le meilleur (à note
     égale, le plus ressemblant). Rend (audio, frequence, note sur 1, numéro de l'essai gardé)."""
+    global _entendu_garde
     meilleur, k = None, -1
     while k + 1 < essais:
         k += 1
@@ -1780,17 +1819,18 @@ def bon_morceau(fabriquer, texte, code_langue, essais=3, seuil=0.88, genre=None,
         w = rogner(w, sr); d = len(w) / sr
         vitesse = len(nettoyer(texte)) / max(d, 0.1)
         t = entendu(w, sr, code_langue)
-        note = note_morceau(texte, t, d, _langue_entendue)
+        note = note_morceau(texte, t, d, _langue_entendue, code_langue)
         if not 6 <= vitesse <= 32: note = min(note, 0.5)   # trop lent (blancs, bégaiements) ou trop rapide (mots avalés)
         # une voix d'homme qui sonne comme une femme, ou l'inverse (pas sur un morceau trop court pour en juger)
         if genre and d >= 1.5 and not bon_genre(genre, w, sr): note = min(note, 0.3)
         proche = None
         if profil and d >= 1.5:
             plafond, proche = note_voix(profil, w, sr); note = min(note, plafond)
-        if meilleur is None or (note, proche or 0) > (meilleur[2], meilleur[4] or 0): meilleur = (w, sr, note, k + 1, proche)
+        if meilleur is None or (note, proche or 0) > (meilleur[2], meilleur[4] or 0): meilleur = (w, sr, note, k + 1, proche, t)
         if note >= seuil: break
         # encore une autre voix après les essais prévus : deux essais de plus (sans ton), plutôt qu'une voix qui change en route
         if k == essais - 1 and (genre or profil) and meilleur[2] <= 0.3 and essais < 5: essais = 5
+    _entendu_garde = meilleur[5]
     return meilleur[:4]
 
 
@@ -2260,26 +2300,114 @@ def preparer_voix(compte, v, autre=False):
     return False
 
 
-def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None, vitesses=None):
+# ——— 3.33 : les phrases déjà lues se gardent ———
+class Prises:
+    """Une voix gratuite se lit phrase par phrase. Avant, une coupure (ordinateur éteint, Clap fermé) perdait toutes celles déjà
+    lues, et corriger un seul mot relisait toute la voix : dix minutes ici, des heures sur un ordinateur lent. Chaque phrase lue est
+    rangée dans <vidéo>/prises/ et resservie telle quelle tant que rien de ce qui la fait n'a changé (ses mots, sa voix, son ton,
+    ses réglages, le modèle qui lit). Une voix finie qu'on refait sans rien changer au texte est relue en entier : c'est une autre
+    prise que l'on veut. `relire` : les numéros des phrases à relire quand même (« --phrases 5,9 »)."""
+    def __init__(self, dossier, relire=()):
+        self.d = pathlib.Path(dossier) / 'prises'; self.f = self.d / 'liste.json'; self.relire = {int(n) for n in relire}
+        try: self.avant = json.loads(self.f.read_text(encoding='utf-8'))
+        except Exception: self.avant = {}
+        self.cles = []; self.gardees = {}; self.mal = {}   # mal : {numéro à partir de 1 : ce qui s'entend mal}
+
+    def cles_de(self, lecteur, lignes, refs, fiches, code, vitesses=None):
+        modele = 'chatterbox' if lecteur == 'secours' else COSY_MODELE if lecteur in ('cosy', 'modal') else modele_de('copie')
+        voix, deja, C = {}, {}, []
+        for v, (r, rt) in refs.items():
+            try: s = hashlib.sha1(pathlib.Path(r).read_bytes()).hexdigest() if r else ''
+            except OSError: s = str(r)
+            voix[v] = [v, s, rt, reglages_de(fiches.get(v))['souffle'], round((vitesses or {}).get(v) or 1, 3)]
+        for v, t, _, ton in lignes:
+            # Modal ou l'ordinateur, c'est le même CosyVoice : une phrase déjà lue là-bas ne se relit pas ici
+            k = hashlib.sha1(json.dumps([{'modal': 'cosy'}.get(lecteur, lecteur), modele, code, voix[v], t, ton], ensure_ascii=False).encode()).hexdigest()[:20]
+            deja[k] = deja.get(k, 0) + 1; C.append(f'{k}-{deja[k]}')   # la même phrase dite deux fois a deux prises
+        return C
+
+    def ouvrir(self, *a, **k):
+        """les phrases que ce lecteur n'aura pas à relire ({numéro à partir de 0 : (son, fréquence, note, ton joué, mal dit)}) ; à appeler avant de lire"""
+        self.cles = self.cles_de(*a, **k); refaite = self.avant.get('finie') and self.avant.get('cles') == self.cles and not self.relire
+        self.gardees = {} if refaite else {i: p for i, c in enumerate(self.cles) if i + 1 not in self.relire and (p := self._lire(c))}
+        self.mal = {i + 1: p[4] for i, p in self.gardees.items() if p[4]}
+        try:
+            self.d.mkdir(parents=True, exist_ok=True); bons = {self.cles[i] for i in self.gardees}
+            for f in [*self.d.glob('*.npz'), *self.d.glob('*.tmp'), self.d / 'avant-rejeu.npy']:
+                if f.stem not in bons: f.unlink(missing_ok=True)
+            self._noter(False)
+        except OSError: pass
+        return self.gardees
+
+    def _noter(self, finie):
+        self.avant = {'finie': finie, 'cles': self.cles}; systeme.ecrire_json(self.f, self.avant, indent=None)
+
+    def _lire(self, cle):
+        import numpy as np
+        try:
+            with np.load(self.d / f'{cle}.npz') as x: p = x['w'].astype('float32') * (float(x['pic']) / 32767), int(x['sr']), float(x['note']), bool(x['ton']), json.loads(str(x['mal']))
+            return p if len(p[0]) and p[1] else None
+        except Exception: return None   # absente, ou coupée pendant l'écriture : elle est relue
+
+    def garder(self, i, w, sr, note, ton, mal=()):
+        """une prise se range d'un seul geste ; sans place sur le disque, la voix se fait quand même"""
+        import numpy as np
+        f = self.d / f'{self.cles[i]}.npz'; g = self.d / f'{self.cles[i]}.tmp'; self.mal.pop(i + 1, None)
+        if mal: self.mal[i + 1] = list(mal)
+        try:
+            w = np.asarray(w, dtype='float32'); pic = max(1.0, float(np.max(np.abs(w))) if len(w) else 1.0)   # en 16 bits : deux fois moins de place
+            with open(g, 'wb') as o: np.savez(o, w=np.round(w / pic * 32767).astype('int16'), pic=pic, sr=sr, note=note, ton=bool(ton), mal=json.dumps(list(mal), ensure_ascii=False))
+            systeme.remplacer(g, f)
+        except Exception:
+            try: g.unlink(missing_ok=True)
+            except OSError: pass
+
+    def finir(self):
+        try: self._noter(True)
+        except OSError: pass
+
+    # la première phrase rejouée par le client (outils/rejouer_phrase.py) : c'est elle qu'une correction d'un autre mot doit garder
+    def rejouee(self, w, sr, note):
+        if not self.avant.get('cles'): return
+        self.cles = self.avant['cles']; f = self.d / f'{self.cles[0]}.npz'; g = self.d / 'avant-rejeu.npy'
+        try:
+            if f.exists() and not g.exists(): shutil.copyfile(f, g)
+        except OSError: pass
+        self.garder(0, w, sr, note, False)
+
+    def remise(self):
+        g = self.d / 'avant-rejeu.npy'
+        try:
+            if self.avant.get('cles') and g.exists(): os.replace(g, self.d / f"{self.avant['cles'][0]}.npz")
+        except OSError: pass
+
+
+def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None, vitesses=None, prises=None):
     """lit chaque ligne (voix, texte, pause, ton) avec « cosy » (la voix qui joue le texte), « qwen » ou « secours » ; chaque
     morceau est réécouté et refait s'il manque des mots (avec Cosy, le dernier essai se lit sans ton : la phrase passe avant le
-    jeu). Rend (morceaux et pauses, notes, reprises, fréquence, tons joués, temps de calcul)."""
+    jeu). `prises` : les phrases déjà lues ne se relisent pas. Rend (morceaux et pauses, notes, reprises, fréquence, tons joués, temps de calcul)."""
     import numpy as np
-    parts, notes, reprises, sr0, tons = [], [], 0, None, 0
-    S = Secours() if lecteur == 'secours' else Cosy() if lecteur == 'cosy' else CosyModal() if lecteur == 'modal' else None
-    if graine is not None and lecteur == 'cosy': S.graine = int(graine)
+    parts, notes, reprises, sr0, tons, lus = [], [], 0, None, 0, 0
+    reste = [i for i in range(len(lignes)) if not (prises and i in prises.gardees)]   # rien à relire : aucun modèle ne se charge
+    S = None if not reste else Secours() if lecteur == 'secours' else Cosy() if lecteur == 'cosy' else CosyModal() if lecteur == 'modal' else None
+    if graine is not None and lecteur == 'cosy' and S: S.graine = int(graine)
     t0 = time.time()
     # 3.09 : chaque morceau est aussi réécouté pour le genre de sa voix (« la voix de l'homme se transforme en femme en plein milieu
     # et revient à la voix d'homme », première voix lue chez Modal) : un morceau qui sonne de l'autre genre est refait, le dernier
     # essai sans ton (le ton joué est ce qui fait le plus glisser la voix)
-    genres = {v: genre_de_voix(fiches.get(v), refs[v][0]) for v in refs}
+    genres = {v: genre_de_voix(fiches.get(v), refs[v][0]) for v in refs} if reste else {}
     # 3.29 : et à sa voix elle-même (empreinte et hauteur de sa référence) : une voix d'homme qui monte et s'amincit en route
     # restait « un homme » pour le contrôle du genre
     profils = {v: profil_voix(refs[v][0]) if refs[v][0] else None for v in refs}
+    if not reste: profils = {}
     try:
-        if lecteur in ('cosy', 'modal'): S.preparer(sorted({refs[v] for v in refs if refs[v][0]}))
+        if S and lecteur in ('cosy', 'modal'): S.preparer(sorted({refs[v] for v in refs if refs[v][0]}))
         t0 = time.time()
-        for v, t, pause, ton in lignes:
+        for i, (v, t, pause, ton) in enumerate(lignes):
+            if i not in reste:
+                w, sr, note, joue = prises.gardees[i][:4]; sr0 = sr0 or sr; notes.append(round(note, 2)); tons += bool(joue)
+                parts += [np.asarray(w, dtype='float32'), np.zeros(int(sr0 * pause), dtype='float32')]
+                print(f'Morceau {len(notes)}/{len(lignes)} : déjà lu', flush=True); continue
             r, rt = refs[v]
             if lecteur not in ('cosy', 'modal'): t = re.sub(r'\s*\[laughter\]\s*', ' ', t).strip() or t   # seule la voix qui joue le texte sait rire
             if lecteur == 'secours':
@@ -2294,10 +2422,11 @@ def lire_morceaux(lecteur, lignes, refs, fiches, code, avance=None, graine=None,
             w, sr, note, n = bon_morceau(un, t, code, genre=genres.get(v), profil=profils.get(v))
             if reglages_de(fiches.get(v))['souffle']: w = baisser_souffles(w, sr, code)
             sr0 = sr0 or sr; reprises += n - 1; notes.append(round(note, 2))
-            if lecteur in ('cosy', 'modal') and ton and n < 3: tons += 1
-            parts += [fondu(np.asarray(w, dtype='float32'), sr), np.zeros(int(sr0 * pause), dtype='float32')]
+            joue = bool(lecteur in ('cosy', 'modal') and ton and n < 3); tons += joue; lus += 1
+            w = fondu(np.asarray(w, dtype='float32'), sr); parts += [w, np.zeros(int(sr0 * pause), dtype='float32')]
+            if prises: prises.garder(i, w, sr, note, joue, mal_dits(nettoyer(t), _entendu_garde, code) if note < 0.88 else ())
             print(f'Morceau {len(notes)}/{len(lignes)} : fait' + (f' (refait {n - 1} fois)' if n > 1 else ''), flush=True)
-            if avance: avance(len(notes))
+            if avance: avance(lus)
     finally:
         if S: S.fermer()
     return parts, notes, reprises, sr0, tons, time.time() - t0
@@ -2353,10 +2482,11 @@ def ton_de_la_video(dossier):
 
 
 # ——— la voix d'une vidéo ———
-def fabriquer(dossier, voix_id):
+def fabriquer(dossier, voix_id, relire=()):
     """voix.mp3 d'une vidéo (narration : texte_joue.txt ; sketch : dialogue.json), avec la voix gratuite voix_id. La voix qui
     joue le texte (CosyVoice) lit quand elle est installée et parle la langue, avec les tons des indications de jeu ; si elle
-    s'arrête en route, Qwen relit toute la voix (sans les tons)."""
+    s'arrête en route, Qwen relit toute la voix (sans les tons). Les phrases déjà lues qui n'ont pas changé ne se relisent pas (Prises) ;
+    `relire` : les numéros de celles à relire quand même."""
     import numpy as np
     dossier = pathlib.Path(dossier).resolve(); compte = dossier.parent.parent.name
     code = langue_de(dossier); langue_qwen(code); autre = code in SECOURS
@@ -2378,11 +2508,12 @@ def fabriquer(dossier, voix_id):
     AV.unlink(missing_ok=True)   # celui d'une voix arrêtée en route ferait croire qu'elle avance pendant qu'elle attend son tour
     systeme.tour('voix', str(dossier))
     debut = time.time()
-    car_total = sum(len(x[1]) for x in lignes)
+    prises = Prises(dossier, relire) if dossier.parent.name == 'videos' else None   # pas pour l'extrait d'une voix
+    reste = list(lignes)   # ce qui reste vraiment à lire : le temps annoncé ne compte que ça
     premier, courant = {}, [lecteur]
     def avance(fait):   # écrit à côté puis remplacé d'un coup : le serveur ne lit jamais un fichier à moitié écrit
         # 3.09 : qui lit en ce moment (modal, cosy, qwen) : le temps restant se calcule à sa vitesse, et la page dit « avec Modal »
-        x = {'fait': fait, 'total': len(lignes), 'car_fait': sum(len(x[1]) for x in lignes[:fait]), 'car_total': car_total,
+        x = {'fait': fait, 'total': max(1, len(reste)), 'car_fait': sum(len(x[1]) for x in reste[:fait]), 'car_total': max(1, sum(len(x[1]) for x in reste)),
              'debut': debut, 'dernier': time.time(), 'lecteur': courant[0]}
         # 3.06 : la fin du premier morceau (il compte le chargement du modèle, souvent plusieurs minutes) : le serveur calcule le
         # temps restant sur les morceaux suivants seulement (« 468 minutes pour enregistrer une voix » chez une cliente)
@@ -2403,11 +2534,14 @@ def fabriquer(dossier, voix_id):
     # jamais bloquée
     ordre = [lecteur] + (['cosy'] if lecteur == 'modal' and lit_avec_cosy(code) else []) + (['qwen'] if lecteur in ('modal', 'cosy') else [])
     for k, lec in enumerate(ordre):
+        vit = vitesses if lec == 'cosy' else None
+        if prises:
+            gardees = prises.ouvrir(lec, lignes, refs, fiches, code, vit); reste[:] = [x for i, x in enumerate(lignes) if i not in gardees]
+            if gardees and not k: avance(0)
         courant[0] = lec
         if k: avance(0)
         try:
-            parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lec, lignes, refs, fiches, code, avance,
-                                                                     vitesses=vitesses if lec == 'cosy' else None); lecteur = lec; break
+            parts, notes, reprises, sr0, tons, calcul = lire_morceaux(lec, lignes, refs, fiches, code, avance, vitesses=vit, prises=prises); lecteur = lec; break
         except CosyErreur as e:
             if k == len(ordre) - 1: raise
             suivant = ordre[k + 1]
@@ -2420,6 +2554,10 @@ def fabriquer(dossier, voix_id):
     tout = tout * min(1.0, 0.95 / pic)
     ecrire_wav(dossier / 'voix_libre.wav', tout, sr0)
     vers_mp3(dossier / 'voix_libre.wav', dossier / 'voix.mp3'); (dossier / 'voix_libre.wav').unlink()
+    if prises: prises.finir()
+    # la voix est neuve : « Remettre la voix d'avant » remettrait celle d'un ancien texte, sur les nouvelles images
+    for f in ('voix-avant-rejeu.mp3', 'rejeu.json'): (dossier / f).unlink(missing_ok=True)
+    lue = sum(len(parts[2 * i]) for i in range(len(lignes)) if not (prises and i in prises.gardees)) / sr0   # les secondes de voix vraiment lues cette fois
     E = lire_etat()
     # le vrai nom du modèle qui a lu (en 2.89, « moteur: qwen » trompait : c'était VoxCPM2)
     info = {'moteur': 'qwen', 'voix': voix_id, 'lecteur': lecteur,
@@ -2427,18 +2565,19 @@ def fabriquer(dossier, voix_id):
             'appareil': E.get('appareil'), 'version': None if lecteur != 'qwen' else E.get('version'),
             'duree': round(len(tout) / sr0, 1), 'calcul_s': round(time.time() - debut), 'morceaux': len(notes), 'reprises': reprises,
             'tons_joues': tons, 'ton_video': ton_video, 'reglages': {v: reglages_de(f) for v, f in fiches.items() if (f or {}).get('reglages')} or None,
-            'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88],
+            'notes': notes, 'faible': [i + 1 for i, x in enumerate(notes) if x < 0.88], 'phrases': [f'{i + 1}. {x[1]}' for i, x in enumerate(lignes)],
+            **({'deja_lues': len(prises.gardees)} if prises and prises.gardees else {}), **({'mal_dits': prises.mal} if prises and prises.mal else {}),
             # 3.29 : les morceaux partis sans réécoute (elle a échoué sur eux, ou la transcription ne se charge pas)
             **({'reecoutes_ratees': _reecoutes_ratees} if _reecoutes_ratees else {}), **({'sans_reecoute': True} if _whisper is False else {}),
             'vitesses': {v: x for v, x in vitesses.items() if x and abs(x - 1) > 0.01} if lecteur == 'cosy' else None}
     (dossier / 'voix_libre.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf-8')
     # la vitesse réelle de lecture sur cet ordinateur (2.89) : le temps prévu des prochaines voix la suit (le serveur) ; celle de
     # la voix qui joue le texte à part (2.95)
-    if info['duree'] >= 5 and not autre:
+    if lue >= 5 and not autre:
         try:
             # 3.06 : la médiane des 5 dernières voix, pas la dernière seule (une voix ralentie une fois, ordinateur en veille ou
             # plein, faisait annoncer des heures pour toutes les suivantes)
-            v = round(info['calcul_s'] / info['duree'], 1)
+            v = round(info['calcul_s'] / lue, 1)
             X = (lire_etat().get(lecteur) or {}) if lecteur in ('cosy', 'modal') else lire_etat()
             L = [x for x in (X.get('vitesses_lecture') or []) if isinstance(x, (int, float)) and x > 0][-4:] + [v]
             m = sorted(L)[len(L) // 2]
@@ -2450,7 +2589,11 @@ def fabriquer(dossier, voix_id):
     try: AV.unlink()
     except OSError: pass
     print(f"Voix gratuite enregistrée : {dossier / 'voix.mp3'} ({info['duree']} s, fabriquée en {info['calcul_s']} s)."
-          + (f" Morceaux à réécouter : {info['faible']}." if info['faible'] else ''))
+          + (f" Phrases gardées, parce qu'elles n'avaient pas changé : {len(prises.gardees)} sur {len(lignes)}." if prises and prises.gardees else '')
+          + (f" Morceaux à réécouter : {info['faible']}." if info['faible'] else '')
+          + (' Mots mal dits : ' + ' ; '.join(f"phrase {n}, {', '.join(L)}" for n, L in sorted(prises.mal.items())) + '. Écris-les comme ils se disent, dans texte_joue.txt '
+             "seulement (recettes/prononciation.md), range voix.mp3 dans ancien-<date>/ et relance une fois : seules ces phrases seront relues. Un nom propre que "
+             "l'écoute écrit à sa façon n'est pas une faute." if prises and prises.mal else ''))
     return info
 
 

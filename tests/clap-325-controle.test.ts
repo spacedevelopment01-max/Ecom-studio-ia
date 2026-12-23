@@ -28,6 +28,17 @@ describe("Clap 3.25 : le contrôleur ne demande plus une correction impossible",
     expect(C.voixGratuiteFaite(d)).toBe(false);
     fs.writeFileSync(path.join(d, "voix_libre.json"), "{}");
     expect(C.voixGratuiteFaite(d)).toBe(true);
+    // 3.33 : une voix ElevenLabs choisie depuis se paie : la correction ne doit jamais la refaire comme une voix gratuite
+    fs.writeFileSync(path.join(d, "reglages.json"), JSON.stringify({ voix: { id: "q-pince", nom: "Pince", moteur: "qwen" } }));
+    expect(C.voixGratuiteFaite(d)).toBe(true);
+    fs.writeFileSync(path.join(d, "reglages.json"), JSON.stringify({ voix: { id: "MBIQRZjHPU6xEjGuB3b8", nom: "Paul" } }));
+    expect(C.voixGratuiteFaite(d)).toBe(false);
+  });
+  it("une voix payée qui arrive efface la trace de la voix gratuite d'avant", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-ctl-"));
+    fs.mkdirSync(path.join(d, "prises")); fs.writeFileSync(path.join(d, "voix_libre.json"), "{}"); fs.writeFileSync(path.join(d, "prises", "a.npz"), "x");
+    PY(`import voix; voix.enregistrer(${JSON.stringify(path.join(d, "voix.mp3"))}, b'son')`);
+    expect(fs.readdirSync(d)).toEqual(["voix.mp3"]);
   });
   it("le message au client dit pourquoi la vidéo attend, et ce qu'il peut faire", () => {
     const r = C.resumeNouvelleVoix([{ quoi: "la date du naufrage est fausse" }]);
