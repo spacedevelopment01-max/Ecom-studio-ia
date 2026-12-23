@@ -15,6 +15,7 @@ import { loadProject } from "@/lib/projects";
 import { raisonPourLeClient } from "@/lib/ai/phrase-pour-le-client";
 import { cutoutDeps } from "@/lib/syna-agent/custom-theme/cutout-photo";
 import { runDetourerImage } from "@/lib/media/retouche-gratuite";
+import { docMontageFini } from "@/lib/video-v2/montage-fini";
 import { docMontage, imagesDuMontage, remplitLeCadre } from "@/lib/video-v2/montage-photos";
 import { avecMentionObligatoire, needsDisclosure } from "@/lib/video-v2/ops";
 import { agrandir, plusGrandCadre } from "@/components/studio/recadrer";
@@ -129,6 +130,49 @@ describe("vidéo gratuite avec ses images", () => {
     }
     expect(doc.audio.music).toMatchObject({ style: "calm" });
     expect(doc.disclosure).toBeNull();
+  });
+
+  it("la finition : la phrase sur la partie calme, une photo entière sur les couleurs de ses bords, la marque à la fin", async () => {
+    const f = await fixture(), p = loadProject(f.pid);
+    // Un haut clair et uni, un bas chargé : la phrase va en haut, foncée, sans voile.
+    const raye = await sharp({ create: { width: 1080, height: 1900, channels: 3, background: "#f2e9dc" } }).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="900">${Array.from({ length: 60 }, (_, i) => `<rect x="${i * 18}" width="9" height="900" fill="#222"/>`).join("")}</svg>`), top: 1000, left: 0 }]).jpeg().toBuffer();
+    const scene = await saveAsset({ userId: f.u.id, projectId: f.pid, data: raye, name: "scene.jpg", mime: "image/jpeg", role: "scene", origin: "generated", status: "ready" }), carree = await f.image(1200, 1200);
+    const d = { images: [{ assetId: scene.id, titre: "Un matin calme" }, { assetId: carree.id, titre: "Tout tient dans la main" }], aspect: "9:16" as const, secondes: 12, musique: "calm" as const, fin: "À bientôt" };
+    const doc = await docMontageFini(p, d, imagesDuMontage(f.pid, d.images.map((x) => x.assetId)));
+    expect(doc.clips.map((c) => c.id)).toEqual(["scene-1", "scene-2", "end-card"]);
+    const mot = doc.clips[0].overlays.find((l) => l.kind === "text") as any;
+    expect(mot.y).toBe(doc.safe.top);
+    expect(mot.color).not.toBe("#FFFFFF");
+    expect(doc.clips[0].overlays.some((l) => l.id === "voile-mots")).toBe(false);
+    // La carrée : entière (forme gardée), la phrase au-dessus d'elle, jamais dessus.
+    const photo = (doc.clips[1].source as any).doc.layers.find((l: any) => l.assetId === carree.id), phrase = doc.clips[1].overlays.find((l) => l.kind === "text") as any;
+    expect(photo.w / photo.h).toBeCloseTo(1, 1);
+    expect(phrase.y + phrase.h).toBeLessThanOrEqual(photo.y);
+    expect((doc.clips[1].source as any).doc.background).toMatch(/^#c[a-d]b[a-c]a[9-b]$/i);
+    // La durée demandée est tenue, image de fin comprise ; la phrase de fin y est.
+    expect(doc.clips.reduce((n, c) => n + c.durationS, 0)).toBeCloseTo(12, 0);
+    expect(JSON.stringify(doc.clips[2])).toContain("À bientôt");
+  });
+
+  it("une publication vidéo gratuite prend ses vraies images, jamais un fond uni ; sans images, elle le dit avant", async () => {
+    const f = await fixture(), p = loadProject(f.pid);
+    const { demandeDuMontage, imagesPourLaVideo, phrasesALEcran } = await import("@/lib/social-v2/montage-gratuit");
+    const { creativeContract } = await import("@/lib/social-v2/creative-contract");
+    const propre = await f.image(1000, 1700, { role: "site" }), petite = await f.image(300, 300, { role: "site" }), libre = await f.image(1000, 1700, { role: "lifestyle", meta: { stock: { license: "x" } } }), photo = await f.image(1200, 1200);
+    const images = await imagesPourLaVideo(p, null, "9:16", "p1");
+    expect(images[0].id).toBe(propre.id); // celle qui remplit l'écran ouvre la vidéo
+    expect(images.map((a) => a.id)).toContain(photo.id);
+    expect(images.map((a) => a.id)).not.toContain(libre.id); // jamais une photo libre de droits
+    if (images.some((a) => a.id === petite.id)) expect(images[images.length - 1].id).toBe(petite.id);
+    const texte = creativeContract({ title: "Le geste", headline: "Le geste", caption: "Le geste du matin.\nUne assise profonde, des bras qui entourent, un tissu qu'on a envie de toucher.\n#soin https://exemple.fr", network: "instagram", format: "reel", pillar: null, objective: null } as never, "organic");
+    const phrases = phrasesALEcran(texte as never);
+    expect(phrases.join(" ")).not.toMatch(/#|https/);
+    expect(phrases.every((x) => x.length <= 60)).toBe(true);
+    const d = demandeDuMontage(images, phrases, "9:16", "calm")!;
+    expect(d.images.length).toBeGreaterThanOrEqual(2);
+    expect(d.images[0].titre).toBe(phrases[0]);
+    expect(d.secondes).toBeLessThanOrEqual(30);
+    expect(demandeDuMontage(images.slice(0, 1), phrases, "9:16", null)).toBeNull();
   });
 
   it("une image qui montre une personne créée fait porter la mention à la vidéo ; elle ne se retire pas", async () => {

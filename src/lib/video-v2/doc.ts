@@ -120,7 +120,7 @@ export function buttonLayer(id: string, b: { x: number; y: number; w: number; h:
   return { ...base(id, "Bouton", "cta", b), kind: "button", text, font: { family: o.family, weight: 600, size: o.size, italic: false }, fill: o.fill, color: o.color, radius: b.h / 2, stroke: null, shadow: null };
 }
 
-function frame(w: number, h: number, pal: Palette, typo: Typo, brand: string, layers: Layer[], background: string): AdDocument {
+export function frame(w: number, h: number, pal: Palette, typo: Typo, brand: string, layers: Layer[], background: string): AdDocument {
   return { version: DOC_VERSION, width: w, height: h, background, safe: { top: 0, bottom: 0, side: 0 }, format: { platform: null, aspect: `${w}x${h}` }, layers, brand: { palette: { ...pal }, fonts: { heading: typo.heading, body: typo.body }, name: brand }, meta: { conceptId: null, source: "engine", createdFrom: null } };
 }
 

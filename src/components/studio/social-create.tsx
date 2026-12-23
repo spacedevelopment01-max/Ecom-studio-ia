@@ -36,7 +36,7 @@ const VIDEO_FORMATS = new Set(["video", "reel", "short"]);
 export function VideoChoice({ value, onChange, ai, price }: { value: VideoMode; onChange: (m: VideoMode) => void; ai: boolean; price?: string }) {
   const t = useT();
   const options: [VideoMode, string, string, string][] = [
-    ["free", t("Montage gratuit du Studio", "Free Studio edit"), t("Les images et les plans de la banque, montés en vidéo verticale aux couleurs de la marque, avec titres animés et sous-titres.", "Your bank images and clips, edited into a vertical video in your colours, with animated titles and captions."), t("Gratuit", "Free")],
+    ["free", t("Montage gratuit du Studio", "Free Studio edit"), t("Vos photos et celles de votre site, avec votre texte, une musique et votre logo à la fin.", "Your photos and those of your site, with your text, music and your logo at the end."), t("Gratuit", "Free")],
     ["ai_video", t("Plans filmés par l'IA", "AI-filmed shots"), t("L'IA filme des plans de l'activité ou du produit (sans personne inventée), puis le Studio monte la vidéo.", "AI films shots of your business or product (no made-up people), then the studio edits the video."), price ?? t("Payant · prix affiché avant", "Paid · price shown first")],
   ];
   return (

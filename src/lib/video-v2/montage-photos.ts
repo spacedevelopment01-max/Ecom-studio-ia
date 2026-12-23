@@ -125,14 +125,21 @@ export const cleDuMontage = (d: DemandeMontage) => `montage:${crypto.createHash(
 
 export async function runMontagePhotos(ctx: JobContext): Promise<{ videoAssetId: string; docKey: string }> {
   const { projectId, demande } = ctx.payload as { projectId: string; demande: DemandeMontage };
-  const p = loadProject(projectId);
-  const doc = docMontage(p, demande, imagesDuMontage(projectId, demande.images.map((x) => x.assetId)));
+  const r = await monterLesImages(loadProject(projectId), ctx.job.user_id, demande, (x, m) => ctx.progress(x, m));
+  ctx.progress(1, L("Votre vidéo est prête.", "Your video is ready."));
+  return r;
+}
+
+/** Le montage lui-même, partagé par l'onglet Vidéos et par les publications : une seule façon de monter ses images. */
+export async function monterLesImages(p: Project, userId: string, demande: DemandeMontage, avance: (x: number, message: string) => void = () => undefined): Promise<{ videoAssetId: string; docKey: string }> {
+  const projectId = p.id;
+  const { docMontageFini } = await import("./montage-fini");
+  const doc = await docMontageFini(p, demande, imagesDuMontage(projectId, demande.images.map((x) => x.assetId)));
   const { renderVideoFile, saveRendered, saveVideoVersion } = await import("./store");
   const docKey = cleDuMontage(demande);
-  ctx.progress(0.15, L("Montage de vos images…", "Editing your images…"));
-  const ex = await renderVideoFile(projectId, doc, { onProgress: (x) => ctx.progress(0.15 + x * 0.75, L(`Montage ${Math.round(x * 100)} %`, `Editing ${Math.round(x * 100)}%`)) });
-  const saved = await saveRendered(projectId, ctx.job.user_id, docKey, doc, ex, { montage: { images: demande.images.map((x) => x.assetId), secondes: demande.secondes, musique: demande.musique } });
+  avance(0.15, L("Montage de vos images…", "Editing your images…"));
+  const ex = await renderVideoFile(projectId, doc, { onProgress: (x) => avance(0.15 + x * 0.75, L(`Montage ${Math.round(x * 100)} %`, `Editing ${Math.round(x * 100)}%`)) });
+  const saved = await saveRendered(projectId, userId, docKey, doc, ex, { montage: { images: demande.images.map((x) => x.assetId), secondes: demande.secondes, musique: demande.musique } });
   saveVideoVersion(projectId, docKey, doc, { note: C("Montage gratuit de vos images", "Free edit of your images"), renderedAssetId: saved.videoId });
-  ctx.progress(1, L("Votre vidéo est prête.", "Your video is ready."));
   return { videoAssetId: saved.videoId, docKey };
 }

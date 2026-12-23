@@ -13,7 +13,8 @@ import { assertAdvertising } from "../../job-entitlements";
 import { L, uiLang } from "../../i18n-server";
 import { nomMontre } from "../../nom-de-fichier";
 import { ouSertLeFichier } from "../../fichiers-utilises";
-import { docMontage, imagesDuMontage } from "../../video-v2/montage-photos";
+import { docMontageFini } from "../../video-v2/montage-fini";
+import { imagesDuMontage } from "../../video-v2/montage-photos";
 import type { SongStyle } from "../../media/song-styles";
 import type { AgentTool } from "../types";
 import { project, short } from "./common";
@@ -77,7 +78,7 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
   name: "video.montage", module: "vidéos", kind: "write", needsProject: true,
   description: "Montage LOCAL gratuit des images du projet, 1 à 6 scènes et musique synthétique. rhythmFromAttachmentId reprend les durées des plans dans l’ordre (0,8–60 s). MP4 en arrière-plan dans Vidéos, aucune prise filmée générée.",
   args: z.object({ purpose: z.enum(["ad", "organic"]), aspect: z.enum(["9:16", "16:9", "1:1", "4:5"]), scenes: z.array(Scene).min(1).max(6), line: z.string().max(70).default(""), cta: z.string().max(80).default(""), music: z.enum(["none", "calm", "warm", "pulse"]).default("pulse"), rhythmFromAttachmentId: z.string().max(40).optional() }).strict(),
-  run: (ctx, a) => {
+  run: async (ctx, a) => {
     const p = project(ctx);
     if (a.purpose === "ad") assertAdvertising(p.id);
     let scenes = a.scenes;
@@ -93,7 +94,7 @@ const montageTool: AgentTool<{ purpose: "ad" | "organic"; aspect: "9:16" | "16:9
     const plan: any = { tool: "videos.motion", aspect: a.aspect, purpose: a.purpose, scenes: scenes.map((s) => ({ durationS: s.durationS, camera: s.camera, title: s.title, titleColor: s.titleColor, place: s.place })), line: a.line, cta: a.cta, music: a.music };
     // Sans vidéo de référence, le même montage que l'onglet Vidéos : le produit entier, des mots toujours lisibles, la marque à la fin.
     const doc = ctx.natif && !rhythm
-      ? docMontage(p, { images: scenes.map((s) => ({ assetId: s.assetId, titre: s.title })), aspect: a.aspect, secondes: Math.min(30, Math.max(3 * scenes.length, Math.round(scenes.reduce((n, s) => n + s.durationS, 0)))), musique: MUSIQUES[a.music], fin: a.line, appel: a.cta, publicite: a.purpose === "ad" }, imagesDuMontage(p.id, scenes.map((s) => s.assetId)))
+      ? await docMontageFini(p, { images: scenes.map((s) => ({ assetId: s.assetId, titre: s.title })), aspect: a.aspect, secondes: Math.min(30, Math.max(3 * scenes.length, Math.round(scenes.reduce((n, s) => n + s.durationS, 0)))), musique: MUSIQUES[a.music], fin: a.line, appel: a.cta, publicite: a.purpose === "ad" }, imagesDuMontage(p.id, scenes.map((s) => s.assetId)))
       : conversationMotionDocument(p, plan, scenes.map((s) => s.assetId));
     const docKey = `vid:${newId()}`;
     const v = saveVideoVersion(p.id, docKey, doc, { note: rhythm ? `montage SINA au rythme de la vidéo de référence (${rhythm.join(" / ")} s)` : "montage SINA" } as any);

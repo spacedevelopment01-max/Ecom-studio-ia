@@ -256,6 +256,11 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       // Sujet vérifié contre le projet (jamais un produit ou service d'un autre projet).
       const subject = b.subject ? resolveSubject(p, b.subject) : null;
       if (b.subject && (!subject || subject.kind !== b.subject.kind || subject.key !== (b.subject.kind === "service" ? b.subject.name.trim() : b.subject.key))) throw new HttpError(400, L("Produit ou service introuvable dans ce projet.", "Product or service not found in this project."));
+      // Le montage gratuit se fait avec ses images : sans elles, il le dit avant de créer quoi que ce soit.
+      if (b.kind === "video" && b.mode === "free") {
+        const [{ imagesPourMonter }, { projectInventory }] = await Promise.all([import("@/lib/social-v2/montage-gratuit"), import("@/lib/video-v2/deps")]);
+        if ((await imagesPourMonter(p)) < 2 && !projectInventory(p).videos.length) throw new HttpError(409, L("Le montage gratuit a besoin d'au moins deux images : ajoutez vos photos dans l'onglet Images, ou choisissez les plans filmés par l'IA.", "The free edit needs at least two images: add your photos in the Images tab, or choose AI-filmed shots."));
+      }
       const one = createOnePost(p, { kind: b.kind, date: b.date, time: b.time, timezone: b.timezone, platforms: b.platforms, pillar: b.pillar, headline: b.headline, lang: p.settings.language === "en" ? "en" : "fr", subject: b.subject ?? null, request: b.request ?? null,caption:b.caption,editorial:b.editorial, legendeParIA: b.mode !== "free" && b.kind !== "video" });
       const params = produceParams(b.kind, b.mode);
       if (params.allowPaid) {

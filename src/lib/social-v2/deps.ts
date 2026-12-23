@@ -252,6 +252,15 @@ export function realSocialDeps(ctx: JobContext | null, p: Project, aiActive: boo
       return this.aiPost!(pp, post, o);
     },
     async video(pp, post, o) {
+      // Gratuit : le montage du Studio avec ses vraies images (montage-gratuit.ts), jamais un fond uni avec des mots.
+      if (!o.allowPaid) {
+        const { demandeDuMontage, imagesPourLaVideo, phrasesALEcran } = await import("./montage-gratuit"), { monterLesImages } = await import("../video-v2/montage-photos"), { songStyleFor } = await import("../media/song"), { sujetDesArticles } = await import("../creative-subject");
+        const a = postVisualAspect(post), aspect = (a === "2:3" ? "9:16" : a) as "9:16" | "4:5" | "1:1" | "16:9";
+        const demande = demandeDuMontage(await imagesPourLaVideo(pp, post.subject ?? sujetDesArticles(pp, post.editorialData?.items), aspect, post.id), phrasesALEcran(creativeContract(post, "organic")), aspect, songStyleFor(pp));
+        if (demande) return { assetId: (await monterLesImages(pp, pp.userId, demande, (x, m) => ctx?.progress(x, m))).videoAssetId, costMicro: 0, by: "video_v2" };
+        const { projectInventory } = await import("../video-v2/deps");
+        if (!projectInventory(pp).videos.length) return { assetId: null, costMicro: 0, by: "video_v2", note: C("Le montage gratuit a besoin d'au moins deux images : ajoutez vos photos dans l'onglet Images, ou choisissez les plans filmés par l'IA.", "The free edit needs at least two images: add your photos in the Images tab, or choose AI-filmed shots.") };
+      }
       const { runVideoEngineV2 } = await import("../video-v2/engine");
       const { aLaMesureDeLaVideo } = await import("../video-v2/editorial");
       // Gratuit, le montage prend le temps du texte (30 s au plus) ; payé, il garde la durée du prix annoncé.

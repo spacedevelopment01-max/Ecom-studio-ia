@@ -86,7 +86,9 @@ export function projectInventory(p: Project): Inventory {
   const cut = services ? undefined : validCutouts(p.id)[0];
   const logoId = p.brand?.logo?.assetId;
   const logo = logoId ? getAsset(logoId) : undefined;
-  const photos: Asset[] = services ? [...realActivityPhotos(p.id), ...activityPhotos(p.id)] : [...usableByRole(p.id, "lifestyle", 6), ...usableByRole(p.id, "scene", 4), ...usableByRole(p.id, "detail", 3)];
+  // Un projet fait avec SINA n'a que ses photos et celles de son site (23 décembre 2026) : sans elles, la vidéo ne montrait rien de lui.
+  const duSite = usableByRole(p.id, "site", 6), siennes = usableByRole(p.id, "original", 6).filter((a) => a.origin === "upload");
+  const photos: Asset[] = services ? [...realActivityPhotos(p.id), ...activityPhotos(p.id), ...duSite] : [...usableByRole(p.id, "lifestyle", 6), ...usableByRole(p.id, "scene", 4), ...usableByRole(p.id, "detail", 3), ...siennes, ...duSite];
   const seen = new Set<string>();
   const videos = all<Asset>("SELECT * FROM assets WHERE project_id = ? AND kind = 'video' AND role IN ('clip','video-source') AND deleted_at IS NULL AND status != 'rejected' ORDER BY created_at DESC LIMIT 12", p.id).filter(isAutoUsable);
   const screens = all<Asset>("SELECT * FROM assets WHERE project_id = ? AND role IN ('screenshot','screen') AND deleted_at IS NULL AND status != 'rejected' ORDER BY created_at DESC LIMIT 6", p.id);
