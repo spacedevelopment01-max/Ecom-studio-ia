@@ -1,7 +1,7 @@
 /**
  * Theme Check (outil officiel de Shopify) sur le ZIP réellement téléchargé par le client (exportThemeZip),
  * et pas seulement sur les fichiers compilés : thèmes de démonstration (dont un thème avec une section sur mesure)
- * ou, avec --db, le thème actuel de chaque projet de la base locale.
+ * ou, avec --db, le thème actuel de chaque projet de la base locale, et le site que SINA y a dessiné puis codé, tel qu'il partirait en boutique.
  *
  * Usage : tsx scripts/theme-check-zip.ts [dossier] [--db]
  * Code de sortie 1 si une erreur Theme Check est trouvée dans un thème du studio (les thèmes importés
@@ -45,10 +45,11 @@ async function themes(): Promise<{ name: string; spec: ThemeSpec; load: AssetLoa
     const { all } = await import("../src/lib/db");
     const { currentTheme } = await import("../src/lib/projects");
     const { libraryLoader } = await import("../src/lib/theme/loader");
-    return all<{ id: string; name: string }>("SELECT id, name FROM projects ORDER BY created_at DESC")
-      .map((p) => ({ p, v: currentTheme(p.id) }))
-      .filter((x) => x.v)
-      .map(({ p, v }) => ({ name: `${p.id} ${p.name}`, spec: v!.spec as ThemeSpec, load: libraryLoader }));
+    const { loadCustomTheme } = await import("../src/lib/syna-agent/custom-theme/theme"), { customThemeExport } = await import("../src/lib/syna-agent/custom-theme/install");
+    return all<{ id: string; name: string }>("SELECT id, name FROM projects ORDER BY created_at DESC").flatMap((p) => {
+      const v = currentTheme(p.id), sien = loadCustomTheme(p.id);
+      return [...(v ? [{ name: `${p.id} ${p.name}`, spec: v.spec as ThemeSpec, load: libraryLoader }] : []), ...(sien?.methode === "dessin" ? [{ name: `${p.id} ${p.name}, site de SINA`, spec: customThemeExport(p.id).spec, load: libraryLoader }] : [])];
+    });
   }
   const noFiles: AssetLoader = () => null;
   const out = ["atelier", "gourmand", "flux"].map((d) => ({ name: `démo ${d}`, spec: demoSpec(d), load: noFiles }));

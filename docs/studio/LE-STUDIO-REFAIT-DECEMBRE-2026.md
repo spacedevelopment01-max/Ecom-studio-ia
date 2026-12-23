@@ -49,7 +49,7 @@ dont elle parle ; les écrans se mettent à jour seuls.
 
 | Travail | Fabricant |
 |---|---|
-| Parler, comprendre, décider, choisir ses gestes ; écrire la marque et les textes ; juger et relire | Anthropic, le modèle le plus fort, réflexion élevée pour tout ce qui juge |
+| Parler, comprendre, décider, choisir ses gestes ; écrire la marque et les textes ; juger et relire | Anthropic, le modèle le plus fort ; réflexion élevée pour relire ce que SINA crée (une retouche de l'Atelier passe par un contrôle plus léger) |
 | Trier, classer, lire en premier | Anthropic, les modèles rapides |
 | Toutes les images (logos, planches, dessins et photos du site, publications, Atelier) ; les angles ; le code du site ; la voix des vidéos ; le contrôle gratuit des photos envoyées | OpenAI |
 | Les vraies vidéos | Google, dès qu'une clé est saisie ; sans clé, une photo animée gratuite |
@@ -93,7 +93,10 @@ Chacun a été relu contre ce qui est écrit dans la référence (partie 14), pu
   sur téléphone, puis sur petit ordinateur, tablette, grand écran, téléphone étroit et en mode sombre.
 - La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée) : 172 demandes des deux parcours entiers, 172
   acceptées le 23 décembre.
-- Le thème des boutiques contrôlé en entier avec l'outil de Shopify (`scripts/verify-theme.sh`) : 205 cas, aucune erreur, le 23 décembre.
+- Le thème des boutiques contrôlé avec l'outil de Shopify, le 23 décembre, sans aucune erreur : les 205 cas des thèmes d'avant (`scripts/verify-theme.sh`) et
+  un site dessiné puis codé, tel qu'il part en boutique (`scripts/theme-check-zip.ts <dossier> --db`).
+- Les pièces du site ouvertes au navigateur (`CHROMIUM=… npx vitest run tests/theme-unique-achat.test.ts tests/tour-des-sections.test.ts`).
+- La forme de réponse demandée à chaque spécialiste (relecteurs, juges, rédacteurs), 47 formes acceptées sur 47 par le vrai service, sans frais.
 
 Ce que ces contrôles ont trouvé et qui est réparé, pour ne pas le refaire : une carte d'accord ouverte derrière la fenêtre qui l'appelle ; un numéro qui en
 écrase un autre entre l'écran et le serveur (« Revenir à celle-ci ») ; un compte différent dans le menu et dans la page ; un bouton qui remontre toujours la
