@@ -121,8 +121,10 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
     was.current = running;
   }, [running, reload]);
   useEffect(()=>{if(!scenario?.scenarioJobId || scenario.scenario)return;const ready=data?.scenarios?.find(s=>s.scenarioJobId===scenario.scenarioJobId);if(ready)setScenario(ready);},[data?.scenarios,scenario?.scenarioJobId,scenario?.scenario]);
+  // Le scénario s'écrit en tâche de fond : le clic se voit tout de suite, jusqu'au scénario ou à la raison de l'échec.
+  const ecrit = !!scenario?.scenarioJobId && !scenario.scenario && data?.ecritureRatee?.id !== scenario.scenarioJobId;
   const create = async () => {
-    if (!quote?.allowed) return;
+    if (!quote?.allowed || ecrit) return;
     setBusy(true);
     try {
       if(!scenario?.approvalToken) {setScenario(await api<Quote>(`/api/projects/${id}/creative/video`,{body:{scenarioJobId:scenario?.scenarioJobId,approvedScriptMicro:quote.scriptMicro??0,draftPlan:scenario?.scenario,action:"plan",angleId,generation,purpose:initialSlot?"site":undefined,initialSlot,as,subject,request:request.trim()||undefined,aspect,totalS,scenes,music,sceneImages,...modeleBody}}));return;}
@@ -223,9 +225,10 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
           {quote?.allowed&&quote.planSur&&<p className="text-sm" data-video-plan-sur>{quote.planSur}</p>}
           {/* Le coût probable seul (26 novembre 2026) : la borne haute d'une reprise de plan reste en coulisses. */}
           {quote?.allowed&&quote.capMicro!=null&&quote.capMicro>quote.estimateMicro&&<p className="text-sm" data-video-cap>{t("Rien n’est refait sans votre demande.","Nothing is redone without your request.")}</p>}
+          {ecrit&&<p role="status" className="text-sm text-muted" data-scenario-en-cours>{t("Il s’affichera ici dans un instant. Rien n’est filmé avant votre accord.","It will show here in a moment. Nothing is filmed before you approve.")}</p>}
           {generation==="reference"&&scenario?.approvalToken&&<label className="flex items-start gap-2 text-sm" data-video-rights><input type="checkbox" className="mt-1" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>{t("J'ai les droits sur cette photo (je l'ai prise, ou j'ai l'accord de son auteur et des personnes qu'elle montre).","I own the rights to this photo (I took it, or I have the consent of its author and of the people shown).")}</span></label>}
-          <Button className="min-w-0 max-w-full py-2 text-center [&>svg]:shrink-0" style={{whiteSpace:"normal",height:"auto"}} onClick={create} loading={busy} disabled={busy || running || !quote?.allowed || !subjects.length || (generation==="reference"&&!!scenario?.approvalToken&&!rights)} icon={<Wand2 className="size-4" />} data-guided-video-submit>
-            <span className="min-w-0">{scenario?.approvalToken?t("Valider et créer la vidéo","Approve and create video"):t("Préparer le scénario","Prepare scenario")}{!scenario?.approvalToken && (quote?.scriptMicro??0)>0?` (${t("écriture","writing")} : ${prixTexte(quote!.scriptMicro!, budget.base, lang==="en"?"en":"fr").replace(/ de votre budget du mois$| of your monthly budget$/,"")})`:""}
+          <Button className="min-w-0 max-w-full py-2 text-center [&>svg]:shrink-0" style={{whiteSpace:"normal",height:"auto"}} onClick={create} loading={busy || ecrit} disabled={busy || ecrit || running || !quote?.allowed || !subjects.length || (generation==="reference"&&!!scenario?.approvalToken&&!rights)} icon={<Wand2 className="size-4" />} data-guided-video-submit>
+            <span className="min-w-0">{ecrit?t("Le scénario s’écrit…","Writing the scenario…"):scenario?.approvalToken?t("Valider et créer la vidéo","Approve and create video"):t("Préparer le scénario","Prepare scenario")}{!ecrit && !scenario?.approvalToken && (quote?.scriptMicro??0)>0?` (${t("écriture","writing")} : ${prixTexte(quote!.scriptMicro!, budget.base, lang==="en"?"en":"fr").replace(/ de votre budget du mois$| of your monthly budget$/,"")})`:""}
             {scenario?.approvalToken && quote?.allowed && quote.estimateMicro > 0 ? ` : ${prixTexte(quote.estimateMicro, budget.base, lang==="en"?"en":"fr")}` : ""}</span>
           </Button>
         </div>

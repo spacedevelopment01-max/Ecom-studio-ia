@@ -46,7 +46,7 @@ function phrase(texte: string, o: { W: number; H: number; safe: VideoDocument["s
   const court = Math.min(o.W, o.H), px = taille(texte, o.ouverture, court), largeur = o.W - o.safe.side * 2;
   const parLigne = Math.max(8, Math.floor(largeur / (px * 0.47))), lignes = Math.min(3, Math.max(1, Math.ceil(texte.length / parLigne))), h = Math.round(lignes * px * 1.1 + px * 0.25);
   const y = o.y === "haut" ? o.safe.top : o.y === "bas" ? o.H - o.safe.bottom - h : o.y;
-  return { h, calques: overlayText({ w: o.W, h: o.H, safe: o.safe, typo: o.typo, text: texte, place: "top", px, lineHeight: 1.06, color: o.couleur, anim: { in: "rise", delay: 0.2, dur: 0.5 } }).map((l) => ({ ...l, y, h })) };
+  return { h, calques: overlayText({ w: o.W, h: o.H, safe: o.safe, typo: o.typo, text: texte, place: "top", px, lineHeight: 1.06, color: o.couleur, anim: { in: "rise", delay: 0.2, dur: 0.5 } }).map((l) => ({ ...l, y, h, ...(l.kind === "text" ? { balance: true } : {}) })) };
 }
 
 export async function docMontageFini(p: Project, d: DemandeMontage, images: Asset[]): Promise<VideoDocument> {

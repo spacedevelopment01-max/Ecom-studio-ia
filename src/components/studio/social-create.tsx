@@ -13,6 +13,7 @@ import { useProject } from "./project-context";
 import { JobProgress, useActive, type AssetView } from "./common";
 import { AiWait } from "../wait-time";
 import { IaEnPause } from "./ia-en-pause";
+import { Dot } from "./publications-commun";
 import { VisualChoice } from "./visual-choice";
 import { useBudgetPct } from "../billing-client";
 import { visualParams, type VisualMode } from "@/lib/social-v2/visual-mode";
@@ -22,14 +23,6 @@ import { SubjectPicker, subjectChoice } from "./subject-picker";
 
 type Kind = "image" | "video";
 type VideoMode = "free" | "ai_video";
-const NETS: Record<string, { label: string; color: string }> = {
-  instagram: { label: "Instagram", color: "#E1306C" },
-  facebook: { label: "Facebook", color: "#1877F2" },
-  tiktok: { label: "TikTok", color: "#111111" },
-  youtube: { label: "YouTube", color: "#FF0000" },
-  pinterest: { label: "Pinterest", color: "#E60023" },
-  linkedin: { label: "LinkedIn", color: "#0A66C2" },
-};
 const VIDEO_FORMATS = new Set(["video", "reel", "short"]);
 
 /** Choix de la vidéo : montage gratuit du studio, ou plans filmés par l'IA (payant, prix affiché avant). */
@@ -162,7 +155,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
             const on = nets.includes(pl.id);
             return (
               <button key={pl.id} type="button" aria-pressed={on} data-net={pl.id} onClick={() => setNets(on ? nets.filter((n) => n !== pl.id) : [...nets, pl.id])} className={cx("inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm", on ? "border-ink bg-ink text-paper" : "border-line")}>
-                <span className="size-2.5 rounded-full" style={{ background: NETS[pl.id]?.color ?? "#999" }} aria-hidden /> {pl.label}
+                <Dot n={pl.id} /> {pl.label}
               </button>
             );
           })}

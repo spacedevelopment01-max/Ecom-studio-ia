@@ -118,7 +118,7 @@ export default function TabVideos() {
             {t("Importez vos vidéos, cherchez des plans libres de droits ou faites filmer un plan par l'IA à partir d'une de vos images.", "Upload your videos, search royalty-free clips or have the AI film a clip from one of your images.")}
           </Empty>
         ) : (
-          <div className="grid grid-cols-2 content-start gap-4 @[44rem]:grid-cols-3 @[64rem]:grid-cols-4" data-video-gallery>
+          <div className="grid grid-cols-2 content-start gap-4 @[38rem]:grid-cols-3 @[56rem]:grid-cols-4 @[74rem]:grid-cols-5" data-video-gallery>
             {shown.map((v) => {
               const tall = (v.height ?? 0) > (v.width ?? 0);
               return (
