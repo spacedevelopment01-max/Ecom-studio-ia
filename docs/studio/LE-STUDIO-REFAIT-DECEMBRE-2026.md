@@ -16,8 +16,12 @@ attendent l'accord écrit du propriétaire. La page qui le lui montre en images 
 
 **La marque** : planche en vrai comme suite normale d'une identité choisie ; esquisses, noms et planches refaits à la demande ; un logo compris par ses mots.
 
-**Le site** : l'onglet dit à quelle étape SINA le crée et mène à elle ; trois versions choisies en le disant ; un clic sur l'aperçu pour changer un texte, une photo, un bouton ; pages, menu et sections à la main ;
-départ vers Shopify, WooCommerce ou PrestaShop, dossier complet pour Wix et Squarespace ; un site de services hébergé par le Studio, à jour d'un geste.
+**Le site** : **aucun thème préfait pour un nouveau client**. SINA dessine son accueil, puis toutes ses autres pages, il les regarde, puis elle les code et les
+pose dans l'onglet Boutique (ou Site, pour un métier de services). Trois accords, trois prix annoncés (`src/lib/syna-agent/dessin/`). Chaque page est ensuite
+affichée sur téléphone, tablette et ordinateur, et ce qui dépasse, se coupe ou se lit mal est corrigé. Un clic sur l'aperçu pour changer un texte, une photo, un
+bouton ; pages, menu et sections à la main ; départ vers Shopify, WooCommerce ou PrestaShop, dossier complet pour Wix et Squarespace ; un site de services
+hébergé par le Studio, à jour d'un geste. Les projets d'avant gardent leur thème et leurs outils. L'accueil public et la page des démonstrations montrent
+encore les quinze anciens thèmes : à remplacer avec le propriétaire, quand il choisira les démonstrations.
 Aucun bouton ne ramène à l'accueil par oubli ; ce qui manque avant la mise en ligne porte son nom, et SINA pose elle-même les questions.
 
 **La communication** : écrire, corriger, valider, publier d'un geste ; vidéo gratuite faite avec les vraies photos ; vidéo scène par scène ; publicités réunies en campagne ; articles et mots
@@ -31,6 +35,31 @@ Un jour férié arrive et l'agenda est ouvert : le Studio demande au client s'il
 **Partout** : chaque refus se lit en français simple ; un seul compte des créations, le même pour SINA, le ciel et les onglets ; une notification mène à ce
 dont elle parle ; les écrans se mettent à jour seuls.
 
+## Les dix-sept engagements, relus à froid le 23 décembre
+
+Chacun a été relu contre ce qui est écrit dans la référence (partie 14), puis corrigé (`tests/promesses-relues.test.ts`). « Fait » veut dire : tout ce qui est
+écrit marche dans le Studio d'essai, avec la doublure à la place de l'IA. Aucun n'a encore été réussi par SINA avec la vraie IA.
+
+| Engagement | Où il en est |
+|---|---|
+| 1. Le point du mois | Fait, sans IA. Chiffres lus, ou « non disponible » avec la raison ; trois actions, relues chaque jour (une chose réglée n'y est plus demandée). L'e-mail part si l'envoi est réglé sur le serveur. Les vues des réseaux sont celles qu'il note. |
+| 2. Envoie une photo | Fait : la fiche, une publication par réseau, la story, puis un clic. Shopify se relie une seule fois, dans Connexions, et reçoit aussi le produit. |
+| 3. Les grands moments | Fait : le plan trois semaines avant, ses dates à lui, l'offre, le site, l'affiche à imprimer, la publicité si son forfait la comprend. |
+| 4. Fiche Google et avis | Fait à la main, sans branchement (décision du propriétaire) : textes à coller, réponse à chaque avis dans le ton de la marque. L'alerte d'un mauvais avis vient de Google, le guide montre comment l'allumer. |
+| 5. Le site qui s'améliore | Fait : liens, photos, textes, Google, affichage de chaque page au téléphone, visites ; une amélioration proposée, vue dans l'aperçu avant la mise en ligne. |
+| 6. Ta journée | Fait : publications du jour, demandes, commandes, visites, idée du jour. |
+| 7. La boîte des demandes | Fait. L'assistante du site est construite et **éteinte** : `suivi.assistante` dans Administration, puis un interrupteur chez chaque client. |
+| 8. Le studio photo de poche | Fait : retouche avec la vraie photo, relecture, formats des réseaux, de l'affiche et de l'étal. |
+| 9. Les devis | Fait, à l'écrit ou à la voix (la dictée est celle du navigateur, sans frais). |
+| 10. Les vrais chiffres | Fait pour Shopify et WooCommerce, avec sa propre clé. Jamais essayé avec une vraie boutique. |
+| 11. Le carnet de clients | Fait. |
+| 12. Les avis | Fait. Jamais proposé à un métier de santé qui a un ordre : le code de déontologie l'interdit. |
+| 13. Gagner autrement | Fait pour les services : contrat d'entretien et carte cadeau, avec leur page et une photo à lui. Pour une boutique, le Studio dit ce que sa plateforme sait faire et ne promet rien d'autre. |
+| 14. Code à scanner et affiches | Fait : carte, étiquette, affiche, affichette, véhicule, et le compte des passages. |
+| 15. L'objectif du mois | Fait. |
+| 16. Ce que ses clients demandent | Fait. |
+| 17. Le bras droit | Fait : pages officielles ouvertes et datées ; chaque question de droit, d'impôts ou de comptes a son professionnel. |
+
 ## Comment c'est vérifié
 
 - Environ 8 000 essais automatiques (`npx vitest run`, en deux moitiés sur une petite machine), dont les épreuves scellées, jamais modifiées.
@@ -40,8 +69,8 @@ dont elle parle ; les écrans se mettent à jour seuls.
   `captures.mjs` : chaque écran, ordinateur et téléphone ; `largeurs.mjs` : chaque onglet, chacune de ses parties et ses fenêtres à toutes les tailles,
   et ce qui est coupé, serré en colonne ou superposé). Le 23 décembre, les vingt et un onglets de dix clients ont été regardés un par un, sur ordinateur et
   sur téléphone, puis sur petit ordinateur, tablette, grand écran, téléphone étroit et en mode sombre.
-- La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée) : 103 demandes des deux parcours, 103 acceptées
-  le 23 décembre.
+- La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée) : 172 demandes des deux parcours entiers, 172
+  acceptées le 23 décembre.
 - Le thème des boutiques contrôlé en entier avec l'outil de Shopify (`scripts/verify-theme.sh`) : 205 cas, aucune erreur, le 23 décembre.
 
 Ce que ces contrôles ont trouvé et qui est réparé, pour ne pas le refaire : une carte d'accord ouverte derrière la fenêtre qui l'appelle ; un numéro qui en
@@ -56,7 +85,8 @@ iPhone d'avant avril 2025 retenaient les fenêtres dans un onglet qui se mesure.
 ## Jamais essayé pour de vrai
 
 Tout ce qui demande l'IA depuis le nouveau cerveau : conversation, marque, dessins et code du site, images, vidéos, corrections d'images, articles.
-L'installation dans une vraie boutique Shopify, WooCommerce ou PrestaShop. L'envoi d'e-mails. Les paiements sur le nouvel écran.
+L'installation dans une vraie boutique Shopify, WooCommerce ou PrestaShop. L'envoi d'e-mails. Les paiements sur le nouvel écran. Aucune page officielle de
+Shopify ne dit si un thème accepte le format WebP : les photos y partent donc en JPEG ou en PNG (`exportThemeZip`).
 
 ## Ce que lui seul peut décider
 
@@ -69,5 +99,5 @@ L'installation dans une vraie boutique Shopify, WooCommerce ou PrestaShop. L'env
 
 ## Ce qui reste éteint
 
-L'assistante des sites, le mot de SINA dans le point du mois, SINA qui parle la première au retour, la méthode des publications de la planche,
+L'assistante des sites (voir plus haut), le mot de SINA dans le point du mois, SINA qui parle la première au retour, la méthode des publications de la planche,
 la transmission des factures, les branchements aux réseaux (mis de côté par le propriétaire).

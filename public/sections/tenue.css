@@ -482,7 +482,7 @@ html[data-po-barre="1"] .ctw:has(.tb-pg:not([hidden]) .tn-barre) .tn-pied{paddin
 /* ══ Bande de photo « encadrée » : plus haute, dans le cadre de la marque, avec des marges ══ */
 .ctw .tn-bande[data-tn-c="encadree"]{height:auto;padding:44px 20px 0}
 .ctw .tn-bande[data-tn-c="encadree"] .tn-ph{height:250px;border-radius:var(--tn-arrondi,0)}
-.ctw .tn-bande-haute[data-tn-c="encadree"] .tn-ph{height:auto;aspect-ratio:3/2} /* la photo d'une prestation (carte cadeau, contrat d'entretien) se voit presque entière, au téléphone comme sur grand écran */
+.ctw .tn.tn-bande-haute[data-tn-c="encadree"] .tn-ph{width:100%;height:auto;max-height:none;aspect-ratio:3/2} /* la photo d'une prestation (carte cadeau, contrat d'entretien) se voit presque entière, au téléphone comme sur grand écran */
 .ctw[data-tn-cadre="niche"] .tn-bande[data-tn-c="encadree"] .tn-ph{border-radius:999px 999px 0 0}
 .ctw[data-tn-cadre="penche"] .tn-bande[data-tn-c="encadree"]{overflow-x:clip}
 .ctw[data-tn-cadre="penche"] .tn-bande[data-tn-c="encadree"] .tn-ph{border:3px solid var(--tn-encre);border-radius:18px;box-shadow:6px 7px 0 var(--tn-encre);transform:rotate(-1.2deg)}

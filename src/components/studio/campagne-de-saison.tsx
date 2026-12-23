@@ -15,6 +15,7 @@ import { useLang, useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { jourEnMots } from "./suivi-du-projet";
 import type { CampagneDeSaison as Campagne, PublicationPrevue, SaisonDuProjet } from "@/lib/saison/campagnes";
+import { insecables } from "@/lib/typographie";
 
 const petit = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium hover:border-ink disabled:opacity-50";
 type Envoi = (geste: Record<string, unknown>) => Promise<boolean>;
@@ -75,7 +76,7 @@ function Plan({ c, projectId, envoyer, occupe, idPlan }: { c: Campagne; projectI
             <Rond q={q} />
             <div className="min-w-0 flex-1">
               <p className="text-sm"><span className="font-medium">{q.titre}</span>{etats[q.etat] && <span className={cx("ml-2 text-xs font-medium", FAITE.has(q.etat) ? "text-ok" : q.etat === "a_corriger" ? "text-warn" : "text-signal")}>{etats[q.etat]}</span>}</p>
-              <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">{q.post?.titre ? <>« {q.post.titre} »</> : q.quoi}</p>
+              <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">{insecables(q.post?.titre ? `« ${q.post.titre} »` : q.quoi)}</p>
               {q.raison && <p className="mt-0.5 text-xs text-warn first-letter:uppercase">{q.raison}</p>}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <ChangerLeJour q={q} envoyer={envoyer} occupe={occupe} />
@@ -90,7 +91,7 @@ function Plan({ c, projectId, envoyer, occupe, idPlan }: { c: Campagne; projectI
 
       <div className={bloc} data-plan-site>
         <p className={titre}><Store className="size-4 text-muted" aria-hidden />{t("Sur ton site", "On your site")}</p>
-        <p className="mt-1 text-sm text-ink-2">{c.site.quoi}</p>
+        <p className="mt-1 text-sm text-ink-2">{insecables(c.site.quoi)}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {c.site.etat === "a_faire" && agentUi && <button type="button" className={petit} onClick={() => offer({ projectId, text: c.site.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
           <button type="button" className={petit} disabled={occupe} aria-pressed={c.site.etat === "fait"} onClick={() => void envoyer({ geste: "site", etat: c.site.etat === "fait" ? null : "fait" })}><Check className={cx("size-3.5", c.site.etat === "fait" && "text-ok")} aria-hidden />{c.site.etat === "fait" ? t("C'est fait", "Done") : t("Je l'ai fait", "I've done it")}</button>
@@ -151,7 +152,7 @@ function Carte({ c, projectId, onSaison, onRefusee }: { c: Campagne; projectId: 
         <Jour c={c} />
         <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
           <div className="min-w-0 flex-1 basis-48">
-            <h2 className="font-display text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{c.titre}</h2>
+            <h2 className="font-display text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{insecables(c.titre)}</h2>
             <p className="mt-0.5 text-sm text-muted first-letter:uppercase">{quand}</p>
           </div>
           <Badge tone={c.etat === "prete" ? "ok" : c.etat === "en_preparation" ? "signal" : "neutral"}>{c.etat === "prete" ? t("Prête", "Ready") : c.etat === "en_preparation" ? t(`En préparation, ${faites} sur 3`, `In progress, ${faites} of 3`) : passee ? t("Terminée", "Over") : t("À préparer", "To prepare")}</Badge>
@@ -159,7 +160,7 @@ function Carte({ c, projectId, onSaison, onRefusee }: { c: Campagne; projectId: 
       </div>
       <p className="mt-3 text-sm">{passee ? t(`L'accueil de ton site met encore ${c.leMoment} en avant : on le remet comme avant ?`, `Your home page still highlights ${c.nom}: shall we put it back as before?`)
         : c.etat === "prete" ? <>{t("Tes trois publications sont prêtes et datées.", "Your three posts are ready and dated.")}{suivante && ` ${t(`La prochaine : ${jourEnMots(suivante.jour, "fr")}.`, `Next one: ${jourEnMots(suivante.jour, "en")}.`)}`}{c.site.etat === "a_faire" && ` ${t("Il reste ton site à mettre à jour.", "Your site still needs updating.")}`}</>
-        : c.pourquoi}</p>
+        : insecables(c.pourquoi)}</p>
       {c.etat === "proposee" && !ouvert && <p className="mt-3 text-xs text-muted">{t("Le plan que je te propose :", "The plan I suggest:")}</p>}
 
       {!passee && (ouvert ? <Plan c={c} projectId={projectId} envoyer={envoyer} occupe={occupe} idPlan={idPlan} /> : (

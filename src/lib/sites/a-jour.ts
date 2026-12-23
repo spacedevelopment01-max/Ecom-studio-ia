@@ -13,8 +13,9 @@ export type EtatEnLigne = { /** Des visiteurs peuvent le voir. */ enLigne: boole
 export function siteEnLigneAJour(projectId: string): EtatEnLigne {
   if (!livePublication(projectId)) return { enLigne: false, aJour: true, retouches: false };
   const f = siteFreshness(projectId), prep = versionPreparee(projectId), sien = !!loadCustomTheme(projectId);
-  // Un site monté par SINA n'est à jour que si la version préparée dit vrai ET si c'est elle qui est en ligne.
-  return { enLigne: true, aJour: f.upToDate && (!sien || !!prep?.aJour), retouches: f.themeChanged || !!prep?.retouche || (sien && !prep) };
+  // Un site monté par SINA n'est à jour que si la version préparée dit vrai ET si c'est elle qui est en ligne. Une amélioration du Studio seul ne
+  // lui est pas dite comme un changement à lui : la relecture du mois la lui propose (sites/relecture.ts).
+  return { enLigne: true, aJour: f.upToDate && (!sien || !!prep?.aJour || !!prep?.duStudio), retouches: f.themeChanged || !!prep?.retouche || (sien && !prep) };
 }
 
 /** Ce que voient ses visiteurs : l'adresse, et si elle montre tout ce qu'il a changé. null : rien n'est en ligne (ou sa boutique est chez une plateforme). */

@@ -13,6 +13,7 @@ import { runWithLang } from "@/lib/i18n-server";
 import { assetUrl, saveAsset } from "@/lib/library";
 import { loadProject, saveServices } from "@/lib/projects";
 import { mettreLeSiteEnLigne, siteEnLigneAJour } from "@/lib/sites/a-jour";
+import { relectureDeps, relectureDuMois } from "@/lib/sites/relecture";
 import { serveSite } from "@/lib/sites/serve";
 import { studioAddress } from "@/lib/sites/store";
 import { siteDepasse } from "@/lib/syna-agent/cerveau/etat";
@@ -117,3 +118,23 @@ it("pas encore en ligne : rien ne s'affiche dans les onglets, et le geste renvoi
   const r = await route.POST(new Request("http://x/", { method: "POST", body: "{}" }), { params: Promise.resolve({ id: pid }) } as never);
   expect(r.status).toBe(409);
 }, 120_000);
+
+it("le Studio améliore l'affichage commun : aucun de SES changements n'attend ; c'est proposé à part, et un geste l'emporte", async () => {
+  const { u, pid } = await siteDeSina();
+  expect(await fr(() => mettreLeSiteEnLigne(pid, u.id))).toEqual([]);
+  const avant = fr(() => E.versionPreparee(pid))!; expect(avant).toMatchObject({ aJour: true, duStudio: false });
+  // La feuille du Studio a changé depuis : l'empreinte entière n'est plus la même, la sienne si.
+  const ancienne = () => { const r = one<{ id: string; value: string }>("SELECT id, value FROM memory WHERE project_id=? AND value LIKE '%\"empreinte\"%' AND state='active'", pid)!; run("UPDATE memory SET value=? WHERE id=?", JSON.stringify({ ...JSON.parse(r.value), empreinte: "une feuille d'avant" }), r.id); };
+  ancienne();
+  expect(fr(() => E.versionPreparee(pid))).toMatchObject({ aJour: false, retouche: false, duStudio: true });
+  expect(fr(() => siteEnLigneAJour(pid))).toMatchObject({ enLigne: true, aJour: true });
+  relectureDeps.controler = async () => null;
+  const r = (await fr(() => relectureDuMois(loadProject(pid), { refaire: true })))!; delete relectureDeps.controler;
+  expect(r.aCorriger.map((x) => x.cle)).not.toContain("en-ligne"); expect(r.idees.concat(r.aCorriger).some((x) => x.cle === "idee:studio") || r.idees.length === 3).toBe(true);
+  // Son prix, lui, est bien à lui : le site se dit à mettre à jour.
+  saveServices(pid, { ...loadProject(pid).services, phone: "04 65 71 99 99" } as never);
+  expect(fr(() => E.versionPreparee(pid))).toMatchObject({ aJour: false, duStudio: false }); expect(fr(() => siteEnLigneAJour(pid)).aJour).toBe(false);
+  // Remettre en ligne repart avec la feuille d'aujourd'hui, même quand elle seule a changé.
+  expect(await fr(() => mettreLeSiteEnLigne(pid, u.id))).toEqual([]); ancienne(); const numero = fr(() => E.versionPreparee(pid))!.numero;
+  expect(await fr(() => mettreLeSiteEnLigne(pid, u.id))).toEqual([]); expect(fr(() => E.versionPreparee(pid))).toMatchObject({ aJour: true, numero: numero + 1 });
+}, 60_000);

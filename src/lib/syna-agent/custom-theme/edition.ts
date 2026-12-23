@@ -388,17 +388,25 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
  * légales, agenda ouvert…). La version préparée fige tout cela : un numéro changé dans « Activité » la rend dépassée, même quand le site
  * lui-même n'a pas été retouché. Sans cette empreinte, la mise en ligne repartait avec l'ancienne information.
  */
-export function empreinteDuSite(projectId: string): string {
-  const { spec: x } = customThemeExport(projectId);
-  return createHash("sha256").update(JSON.stringify([x.groups, x.templates, x.customSections, x.settings, x.store.pages, (x.store as { collections?: unknown }).collections ?? null])).digest("hex");
+export function empreintesDuSite(projectId: string): { empreinte: string; sienne: string } {
+  const { spec: x } = customThemeExport(projectId), b = loadProject(projectId).brand, sha = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
+  const autour = [x.groups, x.templates, x.settings, x.store.pages, (x.store as { collections?: unknown }).collections ?? null];
+  // `sienne` : ce qui vient de lui seul (ses mots, ses photos, ses prix, ses couleurs). La feuille et les gestes communs, que le Studio améliore de
+  // son côté, n'y sont pas : sinon chaque amélioration du Studio lui dirait « tes changements attendent », alors qu'il n'a rien changé.
+  const sections = Object.entries(x.customSections).map(([cle, s]) => [cle, s.liquid.replace(FEUILLE_ET_GESTES, "")]);
+  return { empreinte: sha([autour, x.customSections]), sienne: sha([autour, sections, b?.palette ?? null, b?.fonts ?? null, b?.logo?.assetId ?? null]) };
 }
-type Prepare = { rev: number; versionId: string; numero: number; empreinte?: string };
-/** La version préparée dit-elle encore vrai ? `retouche` : le site a été retouché depuis ; sinon, c'est une information du projet qui a changé. */
-export function versionPreparee(projectId: string): (Prepare & { aJour: boolean; retouche: boolean }) | null {
+const FEUILLE_ET_GESTES = /\{%-?\s*(stylesheet|javascript)\s*-?%\}[\s\S]*?\{%-?\s*end\1\s*-?%\}|<(style|script)\b[^>]*>[\s\S]*?<\/\2>/g;
+type Prepare = { rev: number; versionId: string; numero: number; empreinte?: string; sienne?: string };
+/**
+ * La version préparée dit-elle encore vrai ? `retouche` : le site a été retouché depuis ; sinon, c'est une information du projet qui a changé. Ou
+ * `duStudio` : rien n'a changé chez lui, seul l'affichage commun a été amélioré ; il en profitera à sa prochaine mise en ligne.
+ */
+export function versionPreparee(projectId: string): (Prepare & { aJour: boolean; retouche: boolean; duStudio: boolean }) | null {
   const t = loadCustomTheme(projectId), prepare = t && garde<Prepare>(projectId, PREPARE);
   if (!t || !prepare) return null;
-  const retouche = prepare.rev !== t.rev;
-  return { ...prepare, retouche, aJour: !retouche && prepare.empreinte === empreinteDuSite(projectId) };
+  const retouche = prepare.rev !== t.rev, ici = retouche ? null : empreintesDuSite(projectId), aJour = !!ici && prepare.empreinte === ici.empreinte;
+  return { ...prepare, retouche, aJour, duStudio: !aJour && !!ici && !!prepare.sienne && prepare.sienne === ici.sienne };
 }
 
 export function etatDuSite(projectId: string) {
@@ -433,6 +441,6 @@ export function preparerLaMiseEnLigne(projectId: string, rev: number, o: { /** A
   const r = installCustomTheme(projectId, { activate: true, dropMissing: o.sansLesManques });
   if (!r.ok) return { ok: false as const, bloquants: [...new Set(r.blocking)] };
   // Relue après l'installation : le site prêt sert alors de base, comme il servira de base à la prochaine lecture.
-  noter(projectId, PREPARE, { rev: t.rev, versionId: r.versionId, numero: r.number, empreinte: empreinteDuSite(projectId) } satisfies Prepare);
+  noter(projectId, PREPARE, { rev: t.rev, versionId: r.versionId, numero: r.number, ...empreintesDuSite(projectId) } satisfies Prepare);
   return { ok: true as const, versionId: r.versionId, numero: r.number, aSavoir: r.notes };
 }
