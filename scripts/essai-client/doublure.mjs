@@ -55,6 +55,8 @@ function selon(s, nom = "", racine = s, n = 0) {
   return t;
 }
 const lire = async (init, input) => { const b = init?.body ?? (input instanceof Request ? await input.clone().text() : ""); if (b instanceof FormData) return Object.fromEntries([...b.entries()].map(([k, v]) => [k, typeof v === "string" ? v : `<fichier ${v.size}>`])); try { return JSON.parse(typeof b === "string" ? b : Buffer.from(b).toString("utf8")); } catch { return {}; } };
+/** Les jetons d'une demande, comme les compte un fournisseur : un pour quatre signes, et une photo pour ce qu'elle est (environ 1 600 au plus), jamais les signes de son codage. */
+const jetonsDe = (corps) => { let photos = 0; const texte = JSON.stringify(corps, (k, v) => typeof v === "string" && (v.startsWith("data:image/") || (k === "data" && v.length > 1000)) ? (photos++, "") : v); return Math.max(10, Math.ceil(texte.length / 4) + photos * 1600); };
 
 // ---------------------------------------------------------------- textes
 const TEXTE = process.env.DOUBLURE_TEXTE ?? "Je m'en occupe. (Réponse d'essai : aucune IA n'a été appelée.)";
@@ -81,7 +83,7 @@ function fluxAnthropic(m) {
 }
 const lots = new Map();
 async function anthropic(url, methode, corps) {
-  if (url.pathname.endsWith("/count_tokens")) return json({ input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
+  if (url.pathname.endsWith("/count_tokens")) return json({ input_tokens: jetonsDe(corps) });
   if (/\/batches/.test(url.pathname)) {
     const id = url.pathname.split("/")[4];
     if (!id) { const n = `msgbatch_${Date.now().toString(36)}`; lots.set(n, corps.requests); return json({ id: n, type: "message_batch", processing_status: "ended", results_url: `https://api.anthropic.com/v1/messages/batches/${n}/results`, request_counts: {} }); }
@@ -109,7 +111,7 @@ function reponseOpenAI(p) {
 const modelesConnus = (id) => { const c = fs.readFileSync("src/lib/ai/price-catalogue.ts", "utf8"); return [...new Set([...c.matchAll(new RegExp(`"${id}:([\\w.-]+)"`, "g"))].map((m) => m[1]).concat(id === "openai" ? ["omni-moderation-latest", fs.readFileSync("src/lib/ai/astra.ts", "utf8").match(/ASTRA_MODEL = "([^"]+)"/)[1]] : []))].map((x) => ({ id: x, object: "model" })); };
 async function openai(url, methode, corps) {
   if (url.pathname.endsWith("/models")) return json({ object: "list", data: modelesConnus("openai"), has_more: false });
-  if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
+  if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: jetonsDe(corps) });
   const une = url.pathname.match(/\/responses\/([^/]+)$/)?.[1];
   if (une) return methode === "DELETE" ? json({ id: une, deleted: true }) : json(reponses.get(une) ?? { id: une, status: "failed", error: { message: "inconnue" } });
   // La voix des vidéos : le texte reçu, dit tel quel, avec sa transcription (la voix d'une phrase est vérifiée mot pour mot).

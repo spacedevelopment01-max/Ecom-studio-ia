@@ -28,7 +28,7 @@ export function imageCreationQuote(p:Project,input:ImageCreationInput){
 }
 /** Même calcul pour les requêtes natives : leurs formats, références et compositions ne sont pas remodelés. */
 export function boundedImageRequestsQuote(p:Project,requests:ImageRequestV2[],input:unknown,native=false,ignoreReuse=false){
- let capMicro=0,estimateMicro=0,maximumCalls=0,reused=0,routeReason=L("Ces images sont déjà faites : elles sont reprises sans rien dépenser.","These images are already done: they're reused at no cost.");const briefHashes:string[]=[];
+ let capMicro=0,estimateMicro=0,auPlusReel=0,maximumCalls=0,reused=0,routeReason=L("Ces images sont déjà faites : elles sont reprises sans rien dépenser.","These images are already done: they're reused at no cost.");const briefHashes:string[]=[];
  for(const request of requests){
   // Le moteur natif non édité transmet seulement la première référence à la génération/au contrôle ; toutes restent dans le brief et le devis signé.
   const resolved=request.binding?resolveImageBinding(p,request.binding):{project:p,references:(request.references??[]).slice(0,1),referenceRoles:(request.references??[]).slice(0,1).map(()=>PRODUCT_KINDS.includes(request.kind)?'product' as const:'style' as const),nativeEdit:undefined};
@@ -54,16 +54,17 @@ export function boundedImageRequestsQuote(p:Project,requests:ImageRequestV2[],in
   const call=ignoreReuse&&request.quotedReviewEnvelope?{...baseCall,...request.quotedReviewEnvelope}:baseCall,review=routeLlm(call);
   if(review.mode!=='llm'||!activeProviderKey(review.provider as Parameters<typeof activeProviderKey>[0]))throw new HttpError(409,L('Le contrôle visuel requis est indisponible. Rien ne sera généré.','Required visual review is unavailable. Nothing will be generated.'));
   // Le contrôle réduit le candidat à1024px et la référence à768px avant envoi. Borne conservative par image.
-  const tokens=strictTextQuoteInput({...call,images:undefined},edit?BoundedEditImageReviewSchema:BoundedImageReviewSchema),reviewMax=callCostBoundMicro(review.provider,review.model,tokens.maximumTokens+images.length*3400,call.maxTokens??IMAGE_REVIEW_OUTPUT_TOKENS,review.effort??null),reviewEstimate=estimateCallMicro(review.provider,review.model,tokens.typicalTokens+images.length*1600,IMAGE_REVIEW_UNITS.output);
+  const tokens=strictTextQuoteInput({...call,images:undefined},edit?BoundedEditImageReviewSchema:BoundedImageReviewSchema),borne=(jetons:number)=>callCostBoundMicro(review.provider,review.model,jetons,call.maxTokens??IMAGE_REVIEW_OUTPUT_TOKENS,review.effort??null),reviewMax=borne(tokens.maximumTokens+images.length*3400),reviewEstimate=estimateCallMicro(review.provider,review.model,tokens.typicalTokens+images.length*1600,IMAGE_REVIEW_UNITS.output);
   if(!Number.isSafeInteger(imageMax)||imageMax<=0||reviewMax==null||reviewEstimate==null||reviewMax<=0)throw new HttpError(409,L('Tarif ou plafond inconnu. Aucun appel autorisé.','Unknown price or bound. No request authorized.'));
-  capMicro+=imageMax+reviewMax;estimateMicro+=imageProbable+reviewEstimate;
+  capMicro+=imageMax+reviewMax;estimateMicro+=imageProbable+reviewEstimate;auPlusReel+=imageMax+(borne(Math.ceil(tokens.typicalTokens*1.5)+images.length*1600)??reviewMax);
   maximumCalls+=2;
   request.quotedRoutes={image:{provider:imageRoute.provider,model:imageRoute.model},review:{provider:review.provider,model:review.model,...(review.effort?{effort:review.effort}:{})} satisfies NonNullable<LlmCall['expectedRoute']>};
   request.quotedReviewEnvelope={context:call.context,volatile:call.volatile,reference:call.reference};
  }
- // Le coût montré est aussi la dépense annoncée de la tâche : elle s'arrête avant d'en dépasser le double, et ce contrôle compte l'appel suivant
- // à son maximum. Depuis que la relecture est au niveau élevé (plus de place pour réfléchir), l'image payée puis sa relecture dépassaient ce
- // double : chaque scène s'arrêtait entre les deux, déjà payée (vu à l'écran le 23 décembre 2026). Le coût annoncé couvre donc tout le travail.
- estimateMicro=Math.max(estimateMicro,Math.ceil(capMicro/SEUIL_DE_L_ANNONCE));
+ // Le coût montré est aussi la dépense annoncée : la tâche s'arrête avant d'en dépasser le double, et ce contrôle compte l'appel suivant à son
+ // maximum (ses jetons, au compte le plus serré vu en réel, un pour un peu plus de deux signes, et toute la place de réflexion du niveau élevé).
+ // L'image la plus chère puis sa relecture doivent y tenir : sinon la scène s'arrêterait entre les deux, déjà payée. L'écart avec le coût
+ // probable est de quelques pour cent.
+ estimateMicro=Math.max(estimateMicro,Math.ceil(auPlusReel/SEUIL_DE_L_ANNONCE));
  return{capMicro,estimateMicro,maximumCalls,reused,requests,briefHashes,routeReason,fingerprint:imageBindingHash({input,requests,briefHashes,capMicro,estimateMicro,routeReason})};
 }

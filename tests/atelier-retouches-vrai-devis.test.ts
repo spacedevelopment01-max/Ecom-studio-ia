@@ -171,9 +171,9 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
     }
   });
 
-  it("une scène va jusqu'au bout : l'image payée à son vrai prix, puis sa relecture, sans jamais s'arrêter entre les deux pour demander un accord de plus", async () => {
-    // Vu à l'écran : la relecture au niveau élevé, comptée à son maximum, dépassait le double du prix annoncé. L'image était payée, puis la tâche
-    // s'arrêtait et demandait au client s'il voulait continuer, à chaque fois.
+  it("une scène va jusqu'au bout : l'image payée, puis sa relecture, sans jamais s'arrêter entre les deux pour demander un accord de plus", async () => {
+    // La tâche s'arrête avant de dépasser le double de l'annonce, et la relecture au niveau élevé y compte à son maximum : pour un métier de
+    // services, l'image la plus chère suivie de sa relecture n'y tenait plus.
     facture = { input_tokens: 3500, output_tokens: 1500, total_tokens: 5000, input_tokens_details: { text_tokens: 1500, image_tokens: 2000 } };
     for (const [metier, kind] of [["cosmetic", "usage_scene"], ["artisan", "trade_photo"]] as const) {
       const c = await client(metier); if (metier === "cosmetic") await c.photo(1000, 1250);
@@ -185,10 +185,10 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
       expect(appels.map((a) => [a.task, a.status]), metier).toEqual([["image_generation", "ok"], ["quality_control", "ok"]]);
       expect(appels[0].cost, metier).toBeGreaterThan(50_000);
       expect(mesCreations(c.pid).map((x) => x.status), metier).toEqual(["ok"]);
-      // Même au pire (chaque appel à son maximum), le tout tient dans le double de ce que le client a lu : le prix montré est la dépense annoncée.
+      // Même au pire (les deux appels réservés à leur maximum), le tout tient dans le double de ce que le client a lu, et dans la borne signée.
       const p = JSON.parse(getJob(l.jobId)!.payload), reserve = one<{ m: number }>("SELECT SUM(amount) m FROM ai_reservations WHERE job_id=?", l.jobId)!.m;
       expect(p.annonceMicro, metier).toBe(q.estimateMicro);
-      expect(q.maximumMicro, metier).toBeLessThanOrEqual(2 * q.estimateMicro); expect(reserve, metier).toBeLessThanOrEqual(q.maximumMicro);
+      expect(reserve, metier).toBeLessThanOrEqual(2 * p.annonceMicro); expect(reserve, metier).toBeLessThanOrEqual(q.maximumMicro);
     }
   });
 
