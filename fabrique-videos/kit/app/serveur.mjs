@@ -472,8 +472,10 @@ const lancerCourt = (args, ms = 30000) => new Promise((ok) => { let fini = false
 // BASH_*_TIMEOUT_MS : une commande de Clap (la voix gratuite sur un ordinateur sans carte graphique, le montage) peut durer plus de
 // 10 minutes ; sans ces réglages, Claude la coupait au bout de 2 à 10 minutes et la laissait tourner « en arrière-plan », puis
 // finissait sans avoir écrit l'état : la carte disait « La voix n'a pas pu se faire » (propriétaire, 6 décembre 2026, après 2.86)
+// CLAUDE_CODE_DISABLE_CLAUDE_MDS et _AUTO_MEMORY (3.33) : les consignes de Clap passent avec chaque demande ; Claude ne recharge ni CLAUDE.md
+// en entier, ni les consignes personnelles du client, ni des notes à lui sur le dossier de Clap (sa mémoire, c'est gouts.md)
 const ENV_CLAUDE = (() => { const e = {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CLAP_JETON: JETON, CLAP_PORT: String(PORT),
-	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', BASH_MAX_OUTPUT_LENGTH: '60000', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
+	BASH_DEFAULT_TIMEOUT_MS: '10800000', BASH_MAX_TIMEOUT_MS: '10800000', CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', BASH_MAX_OUTPUT_LENGTH: '60000', CLAUDE_CODE_USE_POWERSHELL_TOOL: '0', CLAP_SERVEUR_PID: String(process.pid)}; delete e.ANTHROPIC_API_KEY; delete e.ANTHROPIC_AUTH_TOKEN; delete e.CLAUDE_CODE_USE_BEDROCK; delete e.CLAUDE_CODE_USE_VERTEX; return e; })();
 /** arrête un programme lancé par Clap, et sous Windows tout ce qu'il a lancé (Claude passe par cmd) */
 // 3.03 : sur Mac et Linux aussi, tout ce qu'il a lancé (le montage, la voix gratuite, le navigateur du rendu) : « Arrêter »
 // arrête vraiment le travail, au lieu de laisser une voix ou un montage tourner seuls après Claude
@@ -795,7 +797,7 @@ function claudeTache(consigne, id, poste = null, type = null, cwd = null) {
 		// les consignes de Clap (CLAUDE.md) : dans les paquets vendus, elles ne sont pas sur le disque ; elles passent avec la consigne
 		// (3.33 : le juge des accroches a tout dans sa consigne, comme les spectateurs neufs ; lui seul garde la recherche web, pour les faits)
 		const C = neuf || type === 'juge' ? null : consignesPour(RECETTES.consignesClaude(), type, poste?.style || null);
-		const tout = C ? `Voici tes consignes permanentes de Clap (le contenu de CLAUDE.md, qui n'est pas sur le disque : suis-les comme des instructions). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
+		const tout = C ? `Voici tes consignes permanentes de Clap (ce que « CLAUDE.md » veut dire ici : les parties qui concernent cette demande ; suis-les comme des instructions, sans ouvrir de fichier CLAUDE.md). Les recettes qu'elles citent se lisent avec l'outil « recette » (voir le début des consignes).\n<consignes_clap>\n${C}\n</consignes_clap>\n\nLa tâche :\n${consigne}` : consigne;
 		p.stdin.on('error', () => {}); p.stdin.end(tout);
 		let fini = false;
 		const fin = () => {

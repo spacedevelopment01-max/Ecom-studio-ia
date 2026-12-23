@@ -5,6 +5,7 @@ Le spectateur parie. `config.json` : `"sousTitres": "bas"` (les mots de la voix,
 ## Écrire
 
 - 4 affirmations en durée courte, chacune en une phrase claire, qui dit de quoi elle parle.
+- **Rien à deviner dans l'affirmation** : un mot étranger, un jeu de mots, un objet ou un nom que tout le monde ne connaît pas s'explique en trois mots, dedans. Mauvais : « Au Mexique, la Nova a raté à cause de son nom. » (on ne sait ni ce qu'est la Nova, ni ce que veut dire son nom). Bon : « Au Mexique, personne n'achetait la voiture Nova, parce que « no va » veut dire « ça roule pas ». »
 - **Alterne vrai et faux sans motif prévisible** (jamais vrai, faux, vrai, faux).
 - **Une fausse affirmation est une vraie idée reçue**, que les gens croient ; une vraie est presque impossible à croire. Jamais à moitié vraie.
 - Après le tampon : le pourquoi en une vraie phrase, dite. Pour un « faux », ce qui est vrai à la place.

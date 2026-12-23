@@ -579,7 +579,7 @@ describe("3.29 : un CLAUDE.md apparu dans le dossier de Clap ne ferme plus les r
     const v = neuf("clap-329-coffre-");                                 // la copie du vendeur : CLAUDE.md et recettes/ en clair, pas de coffre
     fs.writeFileSync(path.join(v, "CLAUDE.md"), "# consignes"); fs.mkdirSync(path.join(v, "recettes")); fs.writeFileSync(path.join(v, "recettes", "tons.md"), "# Tons en clair");
     const V = creerRecettes({ RACINE: v, cle: () => null, modules: () => [], cleModule: () => null });
-    expect(V.etat()).toBe("clair"); expect(V.texte("tons")).toBe("# Tons en clair"); expect(V.consignesClaude()).toBeNull();
+    expect(V.etat()).toBe("clair"); expect(V.texte("tons")).toBe("# Tons en clair"); expect(V.consignesClaude()).toBe("# consignes");   // 3.33 : passées aussi (à la carte) dans la copie du vendeur
   });
 });
 

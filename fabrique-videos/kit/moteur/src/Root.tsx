@@ -18,11 +18,15 @@ const Apercu: React.FC = () => {
 	}, [h]);
 	return <APERCU />;
 };
+// 3.33 : plusieurs aperçus d'un coup, un par image (outils/apercu.py) : le moteur ne se prépare qu'une fois
+type TailleApercus = {l: number; h: number; n: number};
+const Apercus: React.FC<TailleApercus> = () => <Apercu />;
 const compilVide: CompilProps = {videos: [], format: 'horizontal'};
 export const Root: React.FC = () => (
 	<>
 		<Composition id="Video" component={Film} durationInFrames={DUREE} fps={30} width={1080} height={1920} />
 		<Still id="Apercu" component={Apercu} width={1080} height={1920} />
+		<Composition id="Apercus" component={Apercus} defaultProps={{l: 1080, h: 1920, n: 1} as TailleApercus} calculateMetadata={({props}) => ({width: props.l, height: props.h, durationInFrames: props.n})} durationInFrames={1} fps={30} width={1080} height={1920} />
 		{/* les images des réseaux (2.42) : photo de profil (carrée) et bannière YouTube (zone toujours visible : 1546 × 423 au centre) */}
 		<Still id="Profil" component={Apercu} width={800} height={800} />
 		<Still id="Banniere" component={Apercu} width={2560} height={1440} />

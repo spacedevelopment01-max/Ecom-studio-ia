@@ -135,9 +135,9 @@ export function creerRecettes({RACINE, cle, modules, cleModule}) {
 	}
 	/** 'clair' (copie du vendeur), 'ok' (ouvertes avec la licence), 'fermees' (pas de licence active, ou licence à revérifier) ou 'absentes' */
 	function etat() { if (enClair()) return 'clair'; if (!fs.existsSync(F)) return 'absentes'; return chiffrees() ? 'ok' : 'fermees'; }
-	/** CLAUDE.md, à passer à Claude avec chaque consigne quand il n'est pas sur le disque (sinon Claude le lit tout seul) */
-	// 3.29 : hors de la copie du vendeur, les vraies consignes sont toujours passées, même si un CLAUDE.md traîne sur le disque
-	const consignesClaude = () => (enClair() && fs.existsSync(path.join(RACINE, 'CLAUDE.md')) ? null : texte('CLAUDE.md'));
+	/** CLAUDE.md, passé à Claude avec chaque demande, à la carte (consignesPour, app/serveur.mjs). 3.33 : aussi dans la copie du vendeur ; avant,
+	 *  Claude y rouvrait lui-même le fichier entier (85 000 signes, gardés à chaque tour : un quart de la consommation d'une vidéo) */
+	const consignesClaude = () => texte('CLAUDE.md');
 	return {texte, noms, etat, consignesClaude};
 }
 

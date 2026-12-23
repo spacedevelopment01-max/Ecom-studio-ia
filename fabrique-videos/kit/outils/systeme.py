@@ -188,6 +188,17 @@ def verifier_dessins(M, journal=au_journal):
           'ce dessin-ci n’a aucune erreur, je continue.')
     if journal: journal('vérification des dessins : erreurs dans des fichiers de Clap, rendu continué', ' '.join(clap[:4]), '|', sortie.strip().splitlines()[0][:300] if sortie.strip() else '')
     return True
+APERCU_VIDE = ("// Remplacé par outils/apercu.py le temps d'une image d'aperçu (mascotte, style d'une chaîne). Ne pas modifier.\n"
+               "import React from 'react';\nimport {AbsoluteFill} from 'remotion';\nexport const APERCU: React.FC = () => <AbsoluteFill style={{background: '#1a2342'}} />;\n")
+def vider_apercus(M=None):
+    """3.33 : les dessins d'aperçu laissés dans l'atelier du moteur par une image coupée en route (« Arrêter », ordinateur éteint). Ils
+    importaient les dessins d'une autre chaîne : chaque montage suivant s'arrêtait sur « Les dessins de la vidéo ont des erreurs ».
+    Chaque outil les retire en prenant son tour dans l'atelier."""
+    C = pathlib.Path(M or RACINE / 'moteur') / 'src' / 'courante'
+    if not C.is_dir(): return
+    for f in C.glob('apercu-*.tsx'): f.unlink(missing_ok=True)
+    f = C / 'apercu.tsx'
+    if not f.exists() or f.read_text(encoding='utf-8', errors='replace') != APERCU_VIDE: f.write_text(APERCU_VIDE, encoding='utf-8')
 def _erreur_tsc_inconnue(sortie, journal):
     """TypeScript a échoué sans dire sur quel fichier (il ne s'est pas lancé) : ce n'est pas la faute du dessin, on continue"""
     print('⚠️ La vérification des dessins n’a pas pu se faire sur cet ordinateur ; je continue sans elle.')
@@ -447,6 +458,9 @@ def tour(quoi, qui=''):
     ATTENTE += _time.time() - attente_debut
     os.environ[VAR] = jeton
     if quoi == 'lourd': priorite_basse()
+    if quoi == 'moteur':
+        try: vider_apercus()
+        except OSError: pass
 
     def rendre():
         try:
