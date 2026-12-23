@@ -50,6 +50,8 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
   const L = langPack(lang);
   const clusters: KeywordCluster[] = [];
   const opportunities: string[] = [];
+  // L'ordre dans lequel on tape : « prix plombier », « precio fontanero », mais « plumber price ».
+  const prix = (x: string) => (lang === "en" ? `${x} ${L.modifiers.price}` : `${L.modifiers.price} ${x}`);
   const pageOf = (kind: PageRef["kind"], title?: string) => pages.find((x) => x.kind === kind && (!title || fold(x.title) === fold(title))) ?? pages.find((x) => x.kind === kind) ?? null;
 
   if (p.business === "services") {
@@ -65,7 +67,7 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
       id: `trade-${id(label)}`,
       theme: label,
       primary: kw(loc(label.toLowerCase()), city ? "local" : "commercial", "métier + ville de la zone saisie"),
-      variants: [kw(loc(`${label} ${L.modifiers.price}`), "transactional", "métier + prix"), ...(city ? [kw(`${label} ${L.modifiers.review} ${city}`, "commercial", "avis locaux")] : [])],
+      variants: [kw(loc(prix(label)), "transactional", "métier + prix"), ...(city ? [kw(`${label} ${L.modifiers.review} ${city}`, "commercial", "avis locaux")] : [])],
       questions: [L.questions.choose(label.toLowerCase()), L.questions.price(label.toLowerCase())],
       page: pageOf("home"),
     });
@@ -99,12 +101,12 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
       id: `product-${id(name)}`,
       theme: name,
       primary: kw(base, "commercial", "catégorie du produit"),
-      variants: [kw(`${base} ${L.modifiers.buy}`, "transactional", "achat"), kw(`${base} ${L.modifiers.price}`, "transactional", "prix"), kw(name, "navigational", "nom du produit (recherche de marque)")],
+      variants: [kw(`${L.modifiers.buy} ${base}`, "transactional", "achat"), kw(prix(base), "transactional", "prix"), kw(name, "navigational", "nom du produit (recherche de marque)")],
       questions: [...p.product.questions.filter((q) => q.answer).map((q) => q.question.trim().replace(/\s*\?\s*$/, "").toLowerCase()), L.questions.how(subject.toLowerCase())].slice(0, 5),
       page: pageOf("product", name),
     });
     const cats = [...new Set(p.catalog.map((c) => c.category.trim()).filter(Boolean))];
-    for (const c of cats) clusters.push({ id: `cat-${id(c)}`, theme: c, primary: kw(c, "commercial", "collection du catalogue"), variants: [kw(`${c} ${L.modifiers.buy}`, "transactional", "achat"), kw(L.questions.choose(c.toLowerCase()), "informational", "critères de choix")], questions: [L.questions.which(c.toLowerCase())], page: pageOf("collection", c) });
+    for (const c of cats) clusters.push({ id: `cat-${id(c)}`, theme: c, primary: kw(c, "commercial", "collection du catalogue"), variants: [kw(`${L.modifiers.buy} ${c}`, "transactional", "achat"), kw(L.questions.choose(c.toLowerCase()), "informational", "critères de choix")], questions: [L.questions.which(c.toLowerCase())], page: pageOf("collection", c) });
     // Information (blog) : choisir, utiliser, entretenir — la page produit garde l'achat (pas de cannibalisation).
     clusters.push({ id: `guide-${id(base)}`, theme: `${L.headings.criteria} — ${base}`, primary: kw(L.questions.choose(base.toLowerCase()), "informational", "guide de choix"), variants: [kw(L.questions.which(base.toLowerCase()), "informational", "choix")], questions: [L.questions.why(subject.toLowerCase())], page: null });
     clusters.push({ id: `usage-${id(base)}`, theme: `${L.headings.usage} — ${base}`, primary: kw(L.questions.how(subject.toLowerCase()), "informational", "usage"), variants: [kw(L.questions.maintain(base.toLowerCase()), "informational", "entretien")], questions: [], page: null });

@@ -23,6 +23,20 @@ const enPhrase = (t: string | null | undefined) => {
   const s = (t ?? "").replace(/\s+/g, " ").trim().replace(/[.·]+$/, "");
   return /\p{Ll}/u.test(s) ? s.replace(/^./u, (c) => c.toUpperCase()) : "";
 };
+/** « Je suis plombier chauffagiste à Lyon », « Je suis Marie, coiffeuse à domicile » : le métier qu'il se donne, sans son prénom ni sa ville. */
+const seDit = (offre: string) => {
+  const m = /^(?:bonjour|salut|bonsoir|hello)?[\s,!.]*(?:moi,?\s+)?(?:je suis|nous sommes|on est|i am|i['’]m|we are)\s+(.+)/isu.exec(offre.trim());
+  if (!m) return "";
+  for (const bout of m[1].split(/[,.;:!?\n(]/).slice(0, 2)) {
+    const t = bout.trim().replace(/^(?:et\s+)?(?:je suis\s+)?(?:une?|des|an?)\s+/iu, "").split(/\s+(?:à (?!domicile)|au(?:x)? |en (?!bâtiment|ligne|droit)|sur |dans |depuis |près |et (?:je|j['’]|nous|on) |qui |in |at |since |who |and i )/iu)[0].trim();
+    // Un prénom commence par une majuscule : le métier vient juste après (« Marie, coiffeuse »).
+    if (t.length < 3 || t.split(/\s+/).length > 5 || /^\p{Lu}/u.test(t)) continue;
+    // « Je suis installé à Nantes », « je suis en train de… » : une situation, pas un métier.
+    if (/^(?:je|j['’]|nous|on|mon|ma|mes|notre|nos|i|we|my|our|installée?s?|basée?s?|située?s?|en|à|très|passionnée?s?|spécialisée?s?|seule?s?|nouve(?:au|lle)s?|ravie?s?|based|located)(?!\p{L})/iu.test(t)) continue;
+    return t.replace(/^./u, (c) => c.toUpperCase());
+  }
+  return "";
+};
 /** Sa première phrase, si elle nomme ce qu'il fait (« Coach sportif à Lyon ») ; une phrase en « je » n'est pas un intitulé. */
 const intitule = (offre: string) => {
   const t = offre.split(/[.;:!?\n(]/)[0].replace(/\s+/g, " ").trim();
@@ -46,7 +60,7 @@ export function relierLActivite(projectId: string, conversationId: string): stri
   poser("sector", next.sector ?? "", offre ? guessSector(offre, p.business) : null, (v) => { next.sector = v; });
   // L'intitulé ne vaut que pour une activité : le nom d'un produit vient du catalogue, jamais d'une phrase.
   // Ses mots passent avant le descriptif de sa marque, qui n'est qu'une proposition.
-  const sien = intitule(offre), nom = (sien || descripteur).slice(0, 160).trim();
+  const sien = seDit(offre) || intitule(offre), nom = (sien || descripteur).slice(0, 160).trim();
   if (p.business === "services") poser("name", next.name.trim(), nom, (v) => { next.name = v; next.nameStatus = sien ? "provided" : "proposed"; });
   poser("category", next.category.trim(), nom.split(/,| · | – | — /)[0].trim().slice(0, 120), (v) => { next.category = v; });
   const deja = next.facts.find((f) => f.key === CLE);

@@ -29,6 +29,22 @@ it("un métier dit en « je » : ses mots en présentation, son secteur ; jamais
   expect(c.relie()).toEqual([]);
 });
 
+it("« je suis… » : le métier qu'il se donne devient son intitulé, sans son prénom ni sa ville", async () => {
+  for (const [offre, attendu] of [
+    ["Je suis plombier chauffagiste à Lyon. Dépannage et installation.", "Plombier chauffagiste"],
+    ["Bonjour, je suis Marie, coiffeuse à domicile à Nantes", "Coiffeuse à domicile"],
+    ["Je suis une photographe de mariage et je me déplace partout", "Photographe de mariage"],
+    ["Nous sommes traiteurs dans le Var", "Traiteurs"],
+    ["Je suis installé à Nantes, je répare des vélos", ""],
+    ["Je suis en train de monter mon activité", ""],
+  ] as const) {
+    const c = await commence("services");
+    c.dire({ business: "services", offer: offre });
+    c.relie();
+    expect(c.fiche().name, offre).toBe(attendu);
+  }
+});
+
 it("il se corrige en parlant à SINA : son onglet suit, sans rien doubler", async () => {
   const c = await commence("services");
   c.dire({ business: "services", offer: "Plombier à Tours. Dépannage et installation.", difference: "Devis gratuit" });

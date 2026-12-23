@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { fluxDuFichier } from "@/lib/flux-fichier";
 import { verifyMedia } from "@/lib/public-url";
 import { getAsset } from "@/lib/library";
 import { storagePath } from "@/lib/storage";
@@ -17,7 +18,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
   // Seuls les images matricielles, vidéos et sons sont servis tels quels ; tout autre type (SVG, document…) est
   // téléchargé comme fichier brut. Jamais de script exécuté sur le domaine du studio (nosniff + bac à sable).
   const inline = /^(image\/(png|jpeg|webp|gif|avif)|video\/[\w.+-]+|audio\/[\w.+-]+)$/.test(a.mime);
-  return new Response(fs.createReadStream(file) as any, {
+  return new Response(fluxDuFichier(file), {
     headers: {
       "Content-Type": inline ? a.mime : "application/octet-stream",
       ...(inline ? {} : { "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(a.name)}` }),

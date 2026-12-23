@@ -1,4 +1,5 @@
 import {changeFileMetadata,restoreFileMetadata} from '@/lib/library-local-change';
+import { fluxDuFichier } from "@/lib/flux-fichier";
 import fs from "node:fs";
 import { recordMediaRejection } from "@/lib/brain/rejections";
 import { z } from "zod";
@@ -53,10 +54,9 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ fid: str
   if (range === "unsatisfiable") return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${stat.size}` } });
   if (range) {
     const { start, end } = range;
-    const stream = fs.createReadStream(file, { start, end });
-    return new Response(stream as any, { status: 206, headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${stat.size}`, "Content-Length": String(end - start + 1) } });
+    return new Response(fluxDuFichier(file, { start, end }), { status: 206, headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${stat.size}`, "Content-Length": String(end - start + 1) } });
   }
-  return new Response(fs.createReadStream(file) as any, { headers: { ...headers, "Content-Length": String(stat.size) } });
+  return new Response(fluxDuFichier(file), { headers: { ...headers, "Content-Length": String(stat.size) } });
 });
 
 export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ fid: string }> }) => {

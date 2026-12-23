@@ -500,7 +500,8 @@ export function tradeOf(p: AMetier): TradeProfile {
 const GESTE = /^(?:reparations?|poses?|entretiens?|installations?|creations?|depannages?|nettoyages?|renovations?|recherches?|fabrications?|travaux|services?|prestations?|soins?)\b/;
 /** Ce que ses clients tapent : son intitulé s'il est court (« Onglerie », « Barbier »), sinon le nom du métier reconnu. */
 export function metierCherche(p: AMetier, lang: "fr" | "en" | "es" = "fr"): string {
-  const dit = (p.product.category ?? "").trim(), t = tradeOf(p);
+  // La ville se cherche à part : « Plombier à Tours » donnait « plombier à tours tours ».
+  const dit = (p.product.category ?? "").trim().replace(/\s+(?:à|au|aux|en|sur|dans|in|near)\s+(?:l[ae]s?\s+)?\p{Lu}.*$/u, ""), t = tradeOf(p);
   if (lang === "fr" && dit && dit.split(/\s+/).length <= 3 && !(reconnu(t) && GESTE.test(norm(dit)))) return dit;
   return (reconnu(t) ? (lang === "en" ? t.labels.en : t.labels.fr) : dit || t.labels.fr).trim();
 }

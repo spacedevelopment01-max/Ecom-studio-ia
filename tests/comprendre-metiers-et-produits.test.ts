@@ -75,6 +75,8 @@ describe("comprendre un métier et un produit", () => {
     expect(de("", "Plombier à Lyon")).toBe("plombier");
     const cherche = (category: string) => metierCherche({ product: { category } });
     expect([cherche("Onglerie"), cherche("Barbier"), cherche("Réparation de fuites"), cherche("Pose de parquet")]).toEqual(["Onglerie", "Barbier", "plombier", "Pose de parquet"]);
+    // La ville se cherche à part, une seule fois.
+    expect([cherche("Plombier à Tours"), cherche("Fleuriste de mariage à Nantes"), cherche("Coach sportif à domicile")]).toEqual(["Plombier", "Fleuriste de mariage", "coach sportif"]);
   });
   it("chaque produit va dans sa famille", () => {
     for (const [famille, textes] of Object.entries(PRODUITS)) for (const x of textes) expect(resolveProductCategory({ name: x }).id, x).toBe(famille);

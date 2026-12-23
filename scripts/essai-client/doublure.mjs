@@ -95,6 +95,7 @@ async function openai(url, methode, corps) {
   if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
   const une = url.pathname.match(/\/responses\/([^/]+)$/)?.[1];
   if (une) return methode === "DELETE" ? json({ id: une, deleted: true }) : json(reponses.get(une) ?? { id: une, status: "failed", error: { message: "inconnue" } });
+  if (url.pathname.endsWith("/moderations")) return json({ id: "modr_doublure", model: corps.model, results: [{ flagged: false, categories: {}, category_scores: {}, category_applied_input_types: {} }] });
   if (url.pathname.endsWith("/responses")) { const r = reponseOpenAI(corps); reponses.set(r.id, r); return corps.stream ? flux([["response.completed", { type: "response.completed", response: r }]]) : json(r); }
   if (/\/images\/(generations|edits)$/.test(url.pathname)) {
     const n = Number(corps.n ?? 1), b64 = await Promise.all(Array.from({ length: n }, () => image(corps.size))), usage = { input_tokens: 400, output_tokens: 1500, total_tokens: 1900, input_tokens_details: { text_tokens: 200, image_tokens: 200 } }, dit = { quality: corps.quality ?? "high", size: corps.size ?? "1024x1024", background: corps.background ?? "opaque", output_format: "png" };
