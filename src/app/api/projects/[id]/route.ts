@@ -23,6 +23,7 @@ import { accountKeyFor } from "@/lib/project-billing";
 import { contactModesOf, sectorLabel } from "@/lib/project-types";
 import { FactSchema } from "@/lib/project-schemas";
 import { previewSandbox } from "@/lib/theme/preview-access";
+import { publicationsAFaire } from "@/lib/social-v2/a-faire";
 import { HttpError } from "@/lib/auth";
 import { L, uiLang } from "@/lib/i18n-server";
 
@@ -56,6 +57,8 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
     derniereFin: one<{ f: number | null }>("SELECT MAX(finished_at) f FROM jobs WHERE project_id = ?", p.id)?.f ?? 0,
     counts,
     posts,
+    /** Le même compte que l'onglet Publications : à relire, à corriger, à compléter. */
+    publicationsAFaire: publicationsAFaire(p),
     theme: theme ? { versionId: theme.version.id, number: theme.version.number, direction: theme.spec.direction, summary: theme.version.summary, updatedAt: theme.version.created_at } : null,
     /** Le site fait par SINA (null : aucun), et l'étape où elle en est quand elle crée encore le projet. */
     siteDeSina: siteDeSina(p.id),

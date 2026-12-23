@@ -23,6 +23,8 @@ export type Overview = {
   derniereFin?: number;
   counts: Record<string, number>;
   posts: Record<string, number>;
+  /** Publications qui attendent le client : le même compte que l'onglet. */
+  publicationsAFaire: number;
   theme: { versionId: string; number: number; direction: string; summary: string; updatedAt: number } | null;
   /** Le site fait par SINA ; `valide` : le client l'a gardé. */
   siteDeSina?: { valide: boolean } | null;

@@ -27,6 +27,7 @@ import { checkPost, varietyReport } from "@/lib/social-v2/quality";
 import { socialStats } from "@/lib/social-v2/analytics";
 import { AUTOMATION_KINDS, createAutomation, listAutomations, setAutomationStatus } from "@/lib/social-v2/automations";
 import { publicationsHorsAngle } from "@/lib/marketing-strategy";
+import { PERIODE_DES_PUBLICATIONS } from "@/lib/social-v2/a-faire";
 import { creerSoiMeme, elleConvient } from "@/lib/social-v2/soi-meme";
 import { postViewV2 } from "@/lib/social-v2/view";
 import { createOnePost, produceParams, quoteOne } from "@/lib/social-v2/single";
@@ -39,8 +40,8 @@ export const runtime = "nodejs";
 export const GET = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   const u = new URL(req.url).searchParams;
-  const from = Number(u.get("from") ?? now() - 7 * 86_400_000);
-  const to = Number(u.get("to") ?? now() + 62 * 86_400_000);
+  const from = Number(u.get("from") ?? now() - PERIODE_DES_PUBLICATIONS.avant);
+  const to = Number(u.get("to") ?? now() + PERIODE_DES_PUBLICATIONS.apres);
   const rows = all<any>(`SELECT p.*, c.name AS connection_name FROM posts p LEFT JOIN connections c ON c.id = p.connection_id WHERE p.project_id = ? AND ${strategyVisibilitySql(p.id,"post","p.id")} AND p.status != 'cancelled' AND ((p.scheduled_at >= ? AND p.scheduled_at < ?) OR p.scheduled_at IS NULL) ORDER BY COALESCE(p.scheduled_at, p.created_at) LIMIT 800`, p.id, from, to);
   const plans = all<{ id: string; params: string; status: string; engine: string; paused: number; created_at: number }>(`SELECT id, params, status, engine, paused, created_at FROM content_plans WHERE status NOT IN ('archived','cancelled') AND project_id = ? AND ${strategyVisibilitySql(p.id,"calendar","content_plans.id")} ORDER BY created_at DESC LIMIT 20`, p.id);
   const latest = plans.find((x) => x.engine === "v2");

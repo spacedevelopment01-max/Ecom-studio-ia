@@ -375,7 +375,7 @@ export function SpaceGuide({ tab }: { projectId: string; tab: TabId }) {
 export function spaceBadge(data: ReturnType<typeof useProject>["data"], id: TabId): string | number | null {
   if (!data) return null;
   if (id === "produit") return (data.business === "services" ? missingActivity(data.services).length : 0) + data.product.questions.filter((q) => !q.answer).length || null;
-  if (id === "publications") return data.posts.review || null;
+  if (id === "publications") return data.publicationsAFaire || null;
   if (id === "pilote" && data.project.status === "awaiting_validation") return "!";
   return null;
 }

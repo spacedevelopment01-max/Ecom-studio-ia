@@ -8,13 +8,12 @@ import { api, Badge, Button, Card, cx, Empty, Input, Toggle, useToast } from "..
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { AssetThumb } from "./common";
-import { Dot, estRelie, ETATS, etatDe, FORMATS, NET, type Etat } from "./publications-commun";
+import { aFaire, Dot, estRelie, ETATS, etatDe, FORMATS, NET, type Etat } from "./publications-commun";
 import type { Data, PostV } from "./social-studio";
 import { contient } from "@/lib/recherche";
 
 const JOUR = 86_400_000;
 type Gestes = { onOpen: (id: string) => void; onPublier: (id: string) => void; onGo: (s: string) => void };
-const A_FAIRE = new Set<string>([ETATS.relire.cle, ETATS.corriger.cle, ETATS.confirmer.cle, ETATS.completer.cle, ETATS.brouillon.cle, ETATS.idee.cle, ETATS.echec.cle, ETATS.verifier.cle, ETATS.visuel.cle]);
 
 function Rangee({ p, e, tz, onOpen, onPublier, coche }: { p: PostV; e: Etat; tz: string; onOpen: (id: string) => void; onPublier: (id: string) => void; coche?: React.ReactNode }) {
   const t = useT(); const { lang } = useLang();
@@ -45,9 +44,9 @@ export function SocialOverview({ data, onOpen, onPublier, onGo }: { data: Data }
   const t = useT(); const relie = estRelie(data.accounts), tz = data.timezone || "Europe/Paris";
   const vus = useMemo(() => data.posts.map((p) => ({ p, e: etatDe(p, relie) })), [data.posts, relie]);
   const aPublier = vus.filter((x) => x.e.cle === "publier").sort((a, b) => a.p.scheduledAt! - b.p.scheduledAt!);
-  const aRelire = vus.filter((x) => A_FAIRE.has(x.e.cle)).sort((a, b) => (a.p.scheduledAt ?? 9e15) - (b.p.scheduledAt ?? 9e15));
+  const aRelire = vus.filter((x) => aFaire(x.e)).sort((a, b) => (a.p.scheduledAt ?? 9e15) - (b.p.scheduledAt ?? 9e15));
   // Celles qu'il doit relire sont déjà au-dessus : ici, seulement ce qui est prêt à partir.
-  const aVenir = vus.filter((x) => !A_FAIRE.has(x.e.cle) && x.p.scheduledAt && x.p.scheduledAt > Date.now() && x.p.scheduledAt < Date.now() + 7 * JOUR && x.p.status !== "published").sort((a, b) => a.p.scheduledAt! - b.p.scheduledAt!);
+  const aVenir = vus.filter((x) => !aFaire(x.e) && x.p.scheduledAt && x.p.scheduledAt > Date.now() && x.p.scheduledAt < Date.now() + 7 * JOUR && x.p.status !== "published").sort((a, b) => a.p.scheduledAt! - b.p.scheduledAt!);
   const publiees = data.stats.counts.published ?? 0;
   if (!vus.length) return (
     <Empty icon={<Pencil className="size-5" />} title={t("Votre première publication commence ici", "Your first post starts here")} action={<div className="flex flex-wrap justify-center gap-2"><Button onClick={() => onGo("soi")} data-premiere>{t("Écrire ma publication", "Write my post")}</Button><Button variant="secondary" icon={<Sparkles className="size-4" />} onClick={() => onGo("planifier")}>{t("En préparer plusieurs", "Prepare several")}</Button></div>}>{t("Une photo, quelques mots, un réseau. Le Studio garde tout prêt, et vous publiez d'un geste.", "A photo, a few words, a network. The Studio keeps it all ready, and you post in one tap.")}</Empty>
@@ -89,7 +88,7 @@ export function PostsPanel({ data, reload, onOpen, onPublier, onGo }: { data: Da
   const relie = estRelie(data.accounts), tz = data.timezone || "Europe/Paris";
   const vus = useMemo(() => data.posts.map((p) => ({ p, e: etatDe(p, relie) })), [data.posts, relie]);
   const onglets = [
-    ["relire", t("À relire", "To review"), (x: Etat) => A_FAIRE.has(x.cle)],
+    ["relire", t("À relire", "To review"), (x: Etat) => aFaire(x)],
     ["publier", t("À publier", "To post"), (x: Etat) => x.cle === "publier"],
     ["pretes", t("Prêtes", "Ready"), (x: Etat) => ["prete", "programmee", "pause", "envoi"].includes(x.cle)],
     ["publiees", t("Publiées", "Posted"), (x: Etat) => x.cle === "publiee"],
