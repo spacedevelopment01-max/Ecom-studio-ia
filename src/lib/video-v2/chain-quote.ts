@@ -79,7 +79,8 @@ export function v2ChainQuote(result:import("./types").VideoRunResult, p?:Project
  const generated=result.shots.filter(s=>s.source.kind === "generate");
  // Plans relus par le modèle le plus fort, au niveau élevé (VIDEO_REVIEW_MODEL), comme dans la vidéo guidée.
  const clipReviews=strongReviewMicro(VIDEO_REVIEW_UNITS.clip);
- const finalReview=estimateTaskMicro("quality_control",{input:12000,output:2500});
+ // La vidéo montée est relue par le même modèle, sur ses images clés.
+ const finalReview=strongReviewMicro(VIDEO_REVIEW_UNITS.montage);
  const images=result.intent.generation?0:generated.filter(s=>!s.source.assetId && !s.reference.assetId).length;
  // Images de départ : prix probable (la borne haute de la réservation reste `imageCapMicro`).
  const imageCap=aiPostMaxMicro(1,true);

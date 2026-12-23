@@ -12,7 +12,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { estimateTaskMicro } from "../ai/estimate";
+import { estimateTaskMicro, strongReviewMicro } from "../ai/estimate";
 import type { TaskId } from "../ai/config";
 import { brandKnowledgeDir } from "./brand-knowledge";
 import { forModel } from "./custom-theme/knowledge";
@@ -233,7 +233,9 @@ export const MODELS_TOKENS_MAX = Math.ceil((MAX_MODELS_CHARS + MAX_REAL_POSTS_CH
 /** Coût probable (micro-euros) des cahiers et des modèles sur `calls` appels : le premier au plein tarif, les suivants relus en mémoire. */
 export function postsKnowledgeTypicalMicro(who: PostsSpecialist, task: TaskId, calls = 1): number {
   if (calls <= 0) return 0;
-  return Math.round(estimateTaskMicro(task, { input: postsKnowledgeTokens(who) }) * (1 + 0.1 * (calls - 1)) + estimateTaskMicro(task, { input: MODELS_TOKENS_MAX }) * calls);
+  return Math.round(lire(who, task, postsKnowledgeTokens(who)) * (1 + 0.1 * (calls - 1)) + lire(who, task, MODELS_TOKENS_MAX) * calls);
 }
+/** Ce que coûte la lecture de ces jetons : le juge est toujours le modèle le plus fort, jamais au prix de la tâche « contrôle ». */
+const lire = (who: PostsSpecialist, task: TaskId, input: number) => (who === "juge" ? strongReviewMicro({ input, output: 0 }) : estimateTaskMicro(task, { input }));
 /** Coût au plus (micro-euros) d'UN appel : cahiers au tarif d'écriture en mémoire et modèles du secteur, avec une marge de change. */
-export const postsKnowledgeCapMicro = (who: PostsSpecialist, task: TaskId) => Math.round(estimateTaskMicro(task, { input: postsKnowledgeTokens(who) + MODELS_TOKENS_MAX }) * 1.25 * 1.1);
+export const postsKnowledgeCapMicro = (who: PostsSpecialist, task: TaskId) => Math.round(lire(who, task, postsKnowledgeTokens(who) + MODELS_TOKENS_MAX) * 1.25 * 1.1);

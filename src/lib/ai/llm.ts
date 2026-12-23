@@ -757,10 +757,10 @@ export function jetonsAuPlus(demande: unknown): number {
  * appel après le contrôle du plafond (refusé ou non) et rend la réponse à sa place : rien n'est réservé ni envoyé.
  * Jamais réglé en production.
  */
-export type AppelMesure = { tache: string; promptKey: string | null; detail: DetailDuCoutMax; plafondDeLAppel: number | null; refus: CostCapReached | null };
+export type AppelMesure = { tache: string; promptKey: string | null; detail: DetailDuCoutMax; plafondDeLAppel: number | null; refus: CostCapReached | null; /** Le modèle et le niveau de réflexion qui seraient envoyés. */ modele?: string; effort?: string | null };
 export const mesureDesAppels: { compter?: (demande: unknown) => number; repondre?: (m: AppelMesure) => unknown } = {};
-function reponseDeMesure(call: LlmCall, detail: DetailDuCoutMax, model: string): RawResult {
-  const r = mesureDesAppels.repondre!({ tache: call.task, promptKey: call.promptKey ?? null, detail, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: null });
+function reponseDeMesure(call: LlmCall, detail: DetailDuCoutMax, model: string, effort: string | null): RawResult {
+  const r = mesureDesAppels.repondre!({ tache: call.task, promptKey: call.promptKey ?? null, detail, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: null, modele: model, effort });
   return { text: typeof r === "string" ? r : JSON.stringify(r), stop: "end_turn", model };
 }
 
@@ -823,7 +823,7 @@ async function rawCall(call: LlmCall, messages: Anthropic.Beta.BetaMessageParam[
   const detail = await maxCostDetail(route.model, params, format, mesureDesAppels.compter ? async (d) => mesureDesAppels.compter!(d) : undefined);
   const maxMicro = detail.totalMicro;
   sousLePlafond(call, detail, reprisDuStudio);
-  if (mesureDesAppels.repondre) return reponseDeMesure(call, detail, route.model);
+  if (mesureDesAppels.repondre) return reponseDeMesure(call, detail, route.model, effort);
   if (call.projectId && !reasoningOnly(call)) assertStrategyInputsCurrent(call.projectId);
   // Une réponse coupée ou mal formée redemandée (callTry > 0) : une reprise du Studio, jamais débitée au client.
   const reservation = reprise?.reservation ?? reserve(call.userId, maxMicro, { ...operation, provider: "anthropic", model: route.model, jobId: call.jobId, studio: reprisDuStudio });
@@ -1053,7 +1053,7 @@ async function otherCall(call: LlmCall, decision: RouteDecision, messages: Anthr
     throw new PermanentError(L("Session SINA sans budget ou format valide.", "Missing budget or invalid SINA session format."));
   const maxMicro = detail.totalMicro;
   sousLePlafond(call, detail, reprisDuStudio);
-  if (mesureDesAppels.repondre) return reponseDeMesure(call, detail, model);
+  if (mesureDesAppels.repondre) return reponseDeMesure(call, detail, model, effort ?? null);
   if (call.projectId && !reasoningOnly(call)) assertStrategyInputsCurrent(call.projectId);
   const reservation = reserve(call.userId, maxMicro, { ...operation, provider, model, jobId: call.jobId, studio: reprisDuStudio });
   const started = Date.now(), sortie = suiviDeSortie(call, format);

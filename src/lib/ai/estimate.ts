@@ -87,13 +87,15 @@ export const aiPostImageProbableMicro = (): number => toMicro(usd("image_generat
 export type VideoChoice = "ai" | "edited" | "none";
 export function estimateMicro(action: CostAction, opts: { beats?: number; videos?: VideoChoice } = {}): number {
   const qc = (n: number) => n * usd("quality_control", { input: 4000, output: 600 });
+  // Une image créée est relue par le modèle le plus fort, au niveau élevé (l'image et la photo du vrai produit jointes).
+  const relue = (n: number) => n * reviewUsd({ input: 8000, output: IMAGE_REVIEW_UNITS.output });
   // Brief photo (directeur artistique) : une passe.
   const brief = (n: number) => n * usd("art_direction", { input: 5000, output: 900 });
-  const images = (n: number) => usd("image_generation", { images: n }) + brief(n) + qc(n);
+  const images = (n: number) => usd("image_generation", { images: n }) + brief(n) + relue(n);
   // Plan vidéo généré : 8 s chez Google (Veo), 5 s chez fal (Kling).
   const clip = () => usd("video_generation", { seconds: routeOf("video_generation").provider === "fal" ? 5 : 8 });
   // Découpage vidéo ou script UGC : réalisateur + relecture notée du directeur de création (une passe).
-  const direction = (output: number) => usd("video_direction", { input: 9000, output }) + usd("quality_control", { input: 9000, output: 1200 });
+  const direction = (output: number) => usd("video_direction", { input: 9000, output }) + reviewUsd({ input: 9000, output: 3500 });
   // Composition de l'accueil puis relecture visuelle sur captures : les deux passent par la tâche « theme_design »
   // (aiReviewHome), donc par le même modèle que la composition — l'estimation suit le modèle réellement appelé.
   const theme = usd("theme_design", { input: 60000, output: 16000 }) + usd("theme_design", { input: 20000, output: 2000 });
@@ -123,7 +125,7 @@ export function estimateMicro(action: CostAction, opts: { beats?: number; videos
       break;
     case "blog":
       // Rédaction et relecture qualité (une passe).
-      total = usd("blog_writing", { input: 16000, output: 7000 }) + usd("quality_control", { input: 14000, output: 2000 });
+      total = usd("blog_writing", { input: 16000, output: 7000 }) + reviewUsd({ input: 14000, output: 4500 });
       break;
     case "pipeline":
       total =
@@ -131,7 +133,7 @@ export function estimateMicro(action: CostAction, opts: { beats?: number; videos
         // Marque et plateforme (persona, preuves, objections).
         usd("strategy", { input: 20000, output: 8000 }) +
         // Textes de la boutique : une passe forte relue par le directeur de création.
-        usd("copywriting", { input: 34000, output: 12000 }) + usd("quality_control", { input: 26000, output: 2500 }) +
+        usd("copywriting", { input: 34000, output: 12000 }) + reviewUsd({ input: 26000, output: 5000 }) +
         theme +
         images(5) +
         // Calendrier : plan et relecture « directeur de création » notée.
@@ -150,6 +152,9 @@ const toMicro = (totalUsd: number) => Math.round(totalUsd * usdToEur() * getJson
 export function estimateTaskMicro(task: TaskId, units: { input?: number; output?: number; images?: number; seconds?: number }, times = 1, usage?: MediaUsage): number {
   return toMicro(times * usd(task, units, usage));
 }
+
+/** Une seule publication réécrite : un petit texte, sans relecture (compté jusque-là au vingtième d'un article relu). */
+export const rewriteProbableMicro = (): number => toMicro(usd("social_copy", { input: 2500, output: 250 }));
 
 /** Plafond d'une tâche (micro-euros) : voir `CAP_FACTOR`. Jamais débité en lui-même, jamais montré comme prix. */
 export const capMicro = (probableMicro: number) => Math.round(probableMicro * CAP_FACTOR);

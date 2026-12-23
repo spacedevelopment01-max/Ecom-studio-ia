@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { llmJson } from "../ai/llm";
+import { IMAGE_REVIEW_OUTPUT_TOKENS, IMAGE_REVIEW_ROUTING } from "../orchestrator/policy";
 import { brainContext } from "../brain/facade";
 import { assetData, getAsset, saveAsset, type Asset } from "../library";
 import { tmpDir } from "../storage";
@@ -37,9 +38,9 @@ export async function reviewPlacement(p: Project, ctx: JobContext, c: Contents, 
   if (slot.source === "ai") for (const id of originalIds.slice(0, 6)) { const ref = getAsset(id); if (ref?.project_id === p.id) images.push({ data: assetData(ref), label: "Référence originale du produit : vérifier fidélité, aucune face inventée" }); }
   const previous = c.slots.filter(s => s.assetId && s.assetId !== a.id && s.kind === "image").slice(-3);
   for (const old of previous) { const prior = getAsset(old.assetId!); if (prior) images.push({ data: assetData(prior), label: "Scène déjà retenue : rejeter quasi-doublon de composition" }); }
-  const result = await ctx.step(`alignment:${slot.key}:${a.id}`, () => llmJson({ task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: key, promptKey: "preparation.media-alignment", routing: { difficulty: "complex" }, context: brainContext(p, "qc"), images,
+  const result = await ctx.step(`alignment:${slot.key}:${a.id}`, () => llmJson({ task: "quality_control", userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: key, promptKey: "preparation.media-alignment", routing: IMAGE_REVIEW_ROUTING, context: brainContext(p, "qc"), images,
     system: "Contrôle visuel exigeant : sujet, gestes du métier, produit fidèle aux références, cadre, netteté, artefacts, marques externes, filigranes, humain non autorisé, diversité réelle. Vérifie le TEXTE ADJACENT face au résultat. Un décor ne prouve aucun bénéfice, matière, origine ou résultat commercial. Stock = illustration déclarée, jamais les locaux, personnes ou réalisations réels, jamais le modèle exact. Hero vidéo : composition avec zone de texte lisible, responsive et poster possible. Rédige légende et alt uniquement d'après ce qui est visible. Un doute sur une caractéristique réelle = refus, demander le complément. Réponds strictement au schéma.",
-    prompt: JSON.stringify({ slot, adjacent: c.editorial?.filter(b => b.pageKey === slot.pageKey && b.sectionKey === slot.sectionKey), facts: p.product.facts.filter(f => f.status === "confirmed"), peopleAllowed: slot.peopleConsent === "this_slot", business: p.business }), maxTokens: 2000,
+    prompt: JSON.stringify({ slot, adjacent: c.editorial?.filter(b => b.pageKey === slot.pageKey && b.sectionKey === slot.sectionKey), facts: p.product.facts.filter(f => f.status === "confirmed"), peopleAllowed: slot.peopleConsent === "this_slot", business: p.business }), maxTokens: IMAGE_REVIEW_OUTPUT_TOKENS,
   }, schema));
   const accepted = !lintClaims({ caption: result.caption, alt: result.alt }, p).length && result.pertinent && result.textSupported && result.diverseFromPrior && !result.externalBrand && !result.watermark && !result.artifact && (!result.personVisible || slot.peopleConsent === "this_slot") && (slot.source !== "ai" || p.business==="services" || result.exactProduct) && (slot.sectionKey !== "hero" || result.heroSuitable);
   let posterId = slot.posterId;

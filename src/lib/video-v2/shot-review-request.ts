@@ -18,7 +18,7 @@ export const VIDEO_REVIEW_ROUTING={difficulty:'complex' as const,deliverable:'vi
 /** Place de sortie de la relecture (sa réflexion au niveau élevé comprise). */
 export const VIDEO_REVIEW_OUTPUT_TOKENS=IMAGE_REVIEW_OUTPUT_TOKENS;
 /** Jetons d'une relecture au déroulé habituel : l'image de départ (une image et la vraie photo), un plan (trois images). */
-export const VIDEO_REVIEW_UNITS={image:{input:6000,output:IMAGE_REVIEW_UNITS.output},clip:{input:9000,output:IMAGE_REVIEW_UNITS.output}} as const;
+export const VIDEO_REVIEW_UNITS={image:{input:6000,output:IMAGE_REVIEW_UNITS.output},clip:{input:9000,output:IMAGE_REVIEW_UNITS.output},montage:{input:12000,output:4000}} as const;
 export async function videoShotReviewImages(frames:Buffer[],refs:{product:Buffer|null;character:Buffer|null;scene?:Buffer|null}){
  const small=(data:Buffer)=>sharp(data).resize(768,768,{fit:'inside'}).jpeg({quality:82}).toBuffer();
  const images:LlmImage[]=(await Promise.all(frames.map(small))).map((data,k)=>({data,label:L(`image ${k+1} du plan`,`shot frame ${k+1}`)}));
