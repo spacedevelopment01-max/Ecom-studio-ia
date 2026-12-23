@@ -99,6 +99,39 @@ describe.skipIf(!navigateur)("3.33 : une seule fenêtre à la fois", () => {
   }, 40000);
 });
 
+describe.skipIf(!navigateur)("3.33 : sur un téléphone, rien n'est coupé ni ne dépasse", () => {
+  // vu en photographiant chaque écran : « Inventio » et « inventio » à la place du nom et du pseudo à copier, « Automatique » hors de sa carte
+  it("le nom et le pseudo à copier se lisent en entier, les trois apparences tiennent dans leur carte", async () => {
+    const o = await ouvrir(avec([prete("v1")], [], (e) => { e.chaine = { nom: "Les inventions loupées", pseudo: "lesinventionsloupees" }; }), "coulisses/diffusion", { tel: true });
+    for (const id of ["#rx_nom", "#rx_pseudo"]) { const c = o.p.locator(id); expect(await c.inputValue()).toMatch(/inventions ?loupees|inventions loupées/); expect(await c.evaluate((e: any) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1); }
+    await o.p.evaluate(() => { location.hash = "#coulisses/aide"; }); await o.p.locator(".apparence-choix").first().waitFor();
+    const depasse = await o.p.locator(".apparence-choix").evaluateAll((L: any[]) => L.map((c) => { const g = document.createRange(); g.selectNodeContents(c.querySelector("b")); return g.getBoundingClientRect().right - c.getBoundingClientRect().right; }));
+    expect(depasse).toHaveLength(3); expect(Math.max(...depasse)).toBeLessThan(0);
+    expect(o.erreurs).toEqual([]); await o.fermer();
+  }, 40000);
+});
+
+describe("3.33 : chaque texte se lit, de nuit comme de jour", () => {
+  // mesuré sur 9 000 textes : dans Clap de jour, tous les petits textes gris étaient trop pâles, et les initiales de la chaîne blanches sur jaune
+  const page = fs.readFileSync(path.join(APP, "page.html"), "utf8"), bloc = (t: string) => Object.fromEntries([...page.slice(page.indexOf(t), page.indexOf("}", page.indexOf(t))).matchAll(/--([a-z0-9-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
+  const nuit = bloc(":root {"), jour = { ...nuit, ...bloc(':root[data-theme="clair"] {') };
+  const lum = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const contraste = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const melange = (a: string, b: string, p: number) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, "0")).join("");
+  it.each([["de nuit", nuit, ["texte", "doux", "pale", "rose", "cobalt", "vert", "craie"]], ["de jour", jour, ["texte", "doux", "pale", "rose", "cobalt", "vert", "craie-texte"]]] as [string, any, string[]][])("Clap %s : chaque couleur de texte se détache d'au moins 4,5 de chaque fond, et d'une case choisie", (_n, C, textes) => {
+    const fonds = { nuit: C.nuit, "nuit-2": C["nuit-2"], surface: C.surface, "surface-2": C["surface-2"], choisie: melange(C.craie, C["nuit-2"], 0.12) };
+    const faibles = textes.flatMap((t) => Object.entries(fonds).filter(([, f]) => contraste(C[t], f as string) < 4.5).map(([f, v]) => `${t} sur ${f} : ${contraste(C[t], v as string).toFixed(2)}`));
+    expect(faibles).toEqual([]);
+  });
+  it("les initiales d'une chaîne se lisent sur chacune de ses couleurs", () => {
+    const encre = page.match(/\.pastille-ch \{[^}]*[^-]color: (#[0-9a-f]{6})/)![1], couleurs = [...page.match(/const COULEURS = \[([^\]]+)\]/)![1].matchAll(/#[0-9a-f]{6}/g)].map((m) => m[0]);
+    expect(couleurs.length).toBeGreaterThan(5); for (const c of couleurs) expect(contraste(encre, c)).toBeGreaterThan(4.5);
+  });
+  it("un sujet qui ne va avec aucun style s'efface, mais la phrase qui dit pourquoi reste lisible", () => {
+    expect(page).not.toMatch(/\.(sujet|pris)\.estompe(\[[^\]]*\])? \{ opacity/); expect(page).not.toMatch(/\.puces button\.estompe \{ opacity/);
+  });
+});
+
 describe.skipIf(!navigateur)("3.33 : la salle de montage ouverte par le menu", () => {
   it("elle retient la vidéo qu'elle montre, avec tous ses réglages, et n'en change pas toute seule", async () => {
     const o = await ouvrir(avec([prete("v2", { publiee: new Date().toISOString() }), prete("v1"), prete("v3")]), "plateau");
