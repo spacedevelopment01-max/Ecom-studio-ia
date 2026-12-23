@@ -275,8 +275,9 @@ describe("IA — travail en différé, à moitié prix, avec une attente bornée
     const src = fs.readFileSync("worker/handlers.ts", "utf8");
     for (const t of ["syna.angles", "syna.site", "syna.posts.plan"]) expect(src, t).toMatch(new RegExp(`"${t.replace(/\./g, "\\.")}": async \\(ctx\\) => differe\\(`));
     expect(src).toContain("return deferredOn() ? enDiffere(fn) : fn();");
-    // « Dessiner puis coder » n'est pas touché (consigne du propriétaire).
-    expect(src).toMatch(/"syna\.dessin": async \(ctx\) => \(await import/);
+    // Ses dessins : il les attend devant l'écran, ils partent en direct. Le vrai site qui suit prend le relais de « syna.site » (23 décembre 2026).
+    expect(src).toMatch(/"syna\.dessin": async \(ctx\) => \{[^\n]*phase === "site" \? differe\(lancer\) : lancer\(\); \}/);
+    expect((await import("../worker/handlers")).TACHES_EN_DIFFERE).toContain("syna.dessin (site)");
     expect(fs.readFileSync("src/lib/syna-agent/brand-chain.ts", "utf8")).toContain("const deferred = deferredOn() && !direct;");
   });
 });

@@ -10,6 +10,7 @@ import type { Project } from "../projects";
 import { approvalValid } from "./approval";
 import { checkPost } from "./quality";
 import { platformSpec } from "./platforms";
+import { chiffresDe } from "./ce-qui-marche";
 
 export function postViewV2(p: Project, r: any, o: { gate?: boolean; horsAngle?: Map<string, HorsAngle> } = {}) {
   const base = postView(r);
@@ -37,6 +38,8 @@ export function postViewV2(p: Project, r: any, o: { gate?: boolean; horsAngle?: 
     horsAngle: o.horsAngle?.get(r.id) ?? null,
     /** Publiée par le client lui-même : le geste se reprend. */
     parLeClient: r.status === "published" && !r.remote_id,
+    /** Ce qu'elle a fait sur le réseau, noté par lui (jamais estimé). */
+    chiffres: r.status === "published" ? chiffresDe(r.id) : null,
     level: platformSpec(r.network).level,
   };
 }

@@ -37,8 +37,6 @@ import { produitsDessinesALEssai } from "../dessin/essai";
 const tenueFiles = (kind: "css" | "js") => TENUE_FILES[kind].filter((f) => { try { return fs.statSync(path.join(LIBRARY_DIR(), f)).size > 0; } catch { return false; } });
 import { all } from "../../db";
 
-const read = (f: string) => { try { return fs.readFileSync(path.join(LIBRARY_DIR(), f), "utf8"); } catch { return ""; } };
-let templates: string | null = null;
 
 /** Couleurs et polices de la marque reportées sur les variables des sections des deux familles. */
 export function brandCss(p: Pick<Project, "brand">): string {
@@ -515,8 +513,8 @@ export function tenueSite(p: Pick<Project, "id"> & { services?: Project["service
   const families = shop ? names.map((name) => { const inside = products.filter((x) => (x.families ?? []).includes(name)); return { name, to: `${shop}:${name}`, image: inside.find((x) => x.image)?.image ?? null, products: inside.map((x) => x.title) }; }) : [];
   // Articles du journal : ceux qui sont prêts ou publiés (un brouillon n'est pas montré), nettoyés à la lecture.
   const articles = (() => { try { return all<{ title: string; excerpt: string; tags: string; cover_asset_id: string | null; body_html: string }>("SELECT title, excerpt, tags, cover_asset_id, body_html FROM blog_articles WHERE project_id = ? AND deleted_at IS NULL AND status != 'draft' ORDER BY updated_at DESC LIMIT 12", p.id).map((r) => ({ title: r.title, excerpt: r.excerpt, tag: ((() => { try { return (JSON.parse(r.tags || "[]") as string[])[0]; } catch { return null; } })()) ?? null, image: r.cover_asset_id ? assetUrl({ id: r.cover_asset_id }) : null, bodyHtml: sanitizeBlogHtml(r.body_html) })); } catch { return []; } })();
-  const legal = (() => { try { return ficheLegale(p.id); } catch { return null; } })(), nom = (() => { try { const q = loadProject(p.id); return q.brand?.name || q.name; } catch { return null; } })();
-  return { legal, nom, phone: sv?.phone || co.phone || null, email: co.email || null, address: co.addressDiscreet === true ? null : sv?.address || co.address || null, addressDiscreet: co.addressDiscreet === true, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
+  const legal = (() => { try { return ficheLegale(p.id); } catch { return null; } })(), projet = (() => { try { return loadProject(p.id); } catch { return null; } })(), nom = projet ? projet.brand?.name || projet.name : null;
+  return { legal, nom, paiementShopify: projet?.business !== "services" && projet?.platform === "shopify", phone: sv?.phone || co.phone || null, email: co.email || null, address: co.addressDiscreet === true ? null : sv?.address || co.address || null, addressDiscreet: co.addressDiscreet === true, hours: sv?.hours || null, area: sv?.area || null, shipping: co.shipping ?? null, returns: co.returns ?? null, families, prestations, products, articles, freeFrom: freeShippingFrom(co.shipping), ...tenueMetiers(p.id), vitrine: tenueVitrine(p.id) };
 }
 /** Le catalogue vu par le menu : repère, nom et familles de chaque produit. */
 export const menuProducts = (projectId: string): MenuProduct[] => { try { return listProducts(projectId).map((p) => ({ handle: p.handle, title: p.data.title, categories: p.data.categories })); } catch { return []; } };
@@ -584,7 +582,6 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   // Une information donnée depuis la création (sa livraison, ses horaires) se montre à la place de son « À compléter ».
   try { t = avecLesFaitsConnus(loadProject(p.id), t).t; } catch { /* un projet d'essai sans fiche : le site se montre tel quel */ }
   const lib = sectionLibrary();
-  templates ??= read("templates.html");
   const name = p.brand?.name || p.name || "";
   const roleOf = (place: string) => (place === "en-tête" ? "header" : place === "pied de page" ? "footer" : place === "recherche" ? "search" : "page");
   // Un site dessiné (dessinees.ts) : le socle de ses parties, leur style commun, puis celui de chacune.
@@ -653,7 +650,6 @@ ${own}</style></head><body>
 <div class="tb-wrap ctw ctw-${t.family} ctw-${t.style}"${t.pages[0] && hasCoque(t.pages[0]) ? " data-coque" : ""}${tenueAttrs(t.tenue, p.brand?.fonts?.heading, t.famille)}><div class="frame">${gestes(boutonsVersAgenda(withTextesLongs(sansVide(`${extras("bandeau")}${shell(t.header, "en-tête")}${shell(t.search, "recherche")}
 ${body}
 ${avecRendezVous(shell(t.footer, "pied de page"), agenda)}${windows ? `<div class="tn-fixes">${windows}</div>` : ""}`)), agenda))}</div></div>
-${gestes(clean(withBrandName(templates, name)))}
 <script${n} src="/sections/library.js"></script>
 ${tenueFiles("js").map((f) => `<script${n} src="/sections/${f}"></script>`).join("\n")}
 ${o.nonce ? gestes(articlesEnAttente(site.articles ?? [])) : ""}<script${n}>${GESTES_JS}</script><script${n}>${NAV_JS}</script><script${n}>${CART_JS}</script><script${n}>${SETTINGS_JS}</script>

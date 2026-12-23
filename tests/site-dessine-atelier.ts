@@ -40,7 +40,7 @@ export const PLAN_SERVICES: PlanPage = {
   morceaux: [[1, 2, 3], [4, 5], [6, 7, 8]], entete: "services", pied: "services", allure: { titres: "gras", bouton: "droit", cadre: "droit" }, google: { titre: "Élagueuse : taille douce et soin des arbres", description: "Taille douce, soin et abattage d'arbres, avec un devis après une visite sur place." },
 };
 
-const PAR_PAGE: Record<string, SectionDuPlan[]> = {
+export const PAR_PAGE_ESSAI: Record<string, SectionDuPlan[]> = {
   shop: [S("Toute la vaisselle", "grand titre à gauche, une phrase à droite", "doux", ["Toute la vaisselle", "Des pièces qui vont ensemble sans se ressembler."]), S("Bien choisir", "trois lignes de texte entre deux filets", "clair", ["Une assiette plate pour le quotidien.", "Une creuse pour l'hiver.", "Un bol pour tout le reste."]), S("Une question ?", "bandeau de texte centré avec un bouton", "couleur de la marque", ["Tu hésites entre deux pièces ?", "Nous écrire"])],
   product: [
     S("En main", "photo haute à gauche, texte à droite", "clair", ["Elle tient toute seule dans la main.", "Le bord est épais, il garde la trace des doigts."], { photo: "L'assiette plate posée sur une table de bois, une fourchette à côté.", produit: "Assiette plate", format: "portrait", propre: true }),
@@ -58,7 +58,7 @@ const PAR_PAGE: Record<string, SectionDuPlan[]> = {
   reservation: [S("Prendre rendez-vous", "grand titre à gauche, une phrase à droite", "doux", ["Dites-moi quand.", "Je vous rappelle pour fixer l'heure."])],
 };
 /** Le plan des autres pages, d'après la vraie liste donnée par le Studio. */
-export const planDesPages = (prompt: string, parPage: Record<string, SectionDuPlan[]> = PAR_PAGE) => ({ pages: [...prompt.matchAll(/cle « ([\w-]+) », page « ([^»]+) »/g)].map(([, cle, nom]) => ({ cle, idee: `La page « ${nom} », claire dès le premier écran.`, facon: /façons possibles \(facon\) : ([\w-]+:[\w-]+)/.exec(prompt.slice(prompt.indexOf(`cle « ${cle} »`)))?.[1] ?? null, sections: parPage[cle] ?? parPage.aide, google: { titre: `${nom}, tout ce qu'il faut savoir`, description: `Tout ce que vous cherchez sur la page ${nom}, dit simplement et sans détour.` } })) });
+export const planDesPages = (prompt: string, parPage: Record<string, SectionDuPlan[]> = PAR_PAGE_ESSAI) => ({ pages: [...prompt.matchAll(/cle « ([\w-]+) », page « ([^»]+) »/g)].map(([, cle, nom]) => ({ cle, idee: `La page « ${nom} », claire dès le premier écran.`, facon: /façons possibles \(facon\) : ([\w-]+:[\w-]+)/.exec(prompt.slice(prompt.indexOf(`cle « ${cle} »`)))?.[1] ?? null, sections: parPage[cle] ?? parPage.aide, google: { titre: `${nom}, tout ce qu'il faut savoir`, description: `Tout ce que vous cherchez sur la page ${nom}, dit simplement et sans détour.` } })) });
 
 // ---------------------------------------------------------------- le « modèle de code »
 export const FEUILLE_ESSAI = `:root{--marge:clamp(20px,5vw,72px);--espace:clamp(60px,9vw,128px)}

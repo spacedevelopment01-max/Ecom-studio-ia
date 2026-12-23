@@ -17,6 +17,7 @@ import { allSections, newUid, type CtPage, type CtSection, type CustomTheme } fr
 import type { Tenue } from "../custom-theme/tenue";
 import { insecables, type SectionDuPlan, type Vivants } from "./methode";
 import { QUOI_FAIT, type PagePrete } from "./pages";
+import { piedDuSite } from "./pied";
 
 // ---------------------------------------------------------------- ce que rend le modèle de code
 
@@ -262,9 +263,11 @@ export function monterLeSite(o: { pages: readonly PageMontee[]; pretes: readonly
     ...o.pages.map((p): CtPage => { const sections = [...p.parties]; if (p.piece) sections.splice(Math.min(p.piece.apres, sections.length), 0, piece(p.piece.id, p.piece.construction, { phrase: p.phrase, sousOuverture: p.piece.apres > 0 })); return { key: p.cle, label: p.nom, sections, journey: p.idee, ...(p.google ? { seo: { title: p.google.titre, description: p.google.description } } : {}), ...(p.produit ? { product: p.produit } : {}) }; }),
     ...o.pretes.map((p): CtPage => ({ key: p.cle, label: p.nom, sections: p.pieces.filter((id) => libSection(id)).map((id) => piece(id)) })),
   ];
+  // Ses liens : les pages de CE site, avec leur nom.
+  const pied = (): CtSection => { const s = piece(o.coque.pied.piece, o.coque.pied.construction), html = libSection(o.coque.pied.piece)?.html; return html ? { ...s, html: piedDuSite(html, pages, o.boutique) } : s; };
   const t: CustomTheme = {
     version: 1, methode: "dessin", dessin: { feuille: rangerFeuille(o.feuille, ".dz").css, pages: o.dessins, tache: o.tache, ...(o.imagesDEssai && Object.keys(o.imagesDEssai).length ? { imagesDEssai: o.imagesDEssai } : {}) }, family: "classique", style: "dessin",
-    header: piece(o.coque.entete.piece, o.coque.entete.construction), footer: piece(o.coque.pied.piece, o.coque.pied.construction), search: o.boutique && o.recherche !== false ? piece("tn-recherche", "panneau") : null,
+    header: piece(o.coque.entete.piece, o.coque.entete.construction), footer: pied(), search: o.boutique && o.recherche !== false ? piece("tn-recherche", "panneau") : null,
     pages, tenue: o.tenue, rev: 0, at: Date.now(), chosen: false, ...(o.metier ? { metier: o.metier } : {}), ...(o.concept ? { concept: o.concept.slice(0, 400) } : {}),
   };
   const { menu } = validMenu(t, proposeMenu(t, o.produits, o.boutique ? "products" : "services"));

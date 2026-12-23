@@ -485,12 +485,12 @@ function Boutique() {
 
   // Thème sur mesure monté par SINA (étape 6) : montré ici en grand, avec la désignation d'un élément (consigne du
   // propriétaire du 9 novembre 2026) ; la boutique actuelle reste à un clic.
-  const { data: ctInfo } = useApi<CustomThemeInfo>(`/api/projects/${id}/custom-theme/info`);
+  const { data: ctInfo, reload: relireSite } = useApi<CustomThemeInfo>(`/api/projects/${id}/custom-theme/info`);
   const [storeView, setStoreView] = useState(false);
   // Son site se dessine d'abord, page par page, puis se construit (23 décembre 2026) : tant qu'il n'est pas construit, l'onglet montre ses dessins.
   const { data: dessins, reload: relireDessins, loading: chargeDessins } = useApi<EtatDesDessins | null>(`/api/projects/${id}/dessins`), [auxDessins, setAuxDessins] = useState(false);
   const [dessinEnCours] = useActive("syna.dessin"), dessinait = useRef(false);
-  useEffect(() => { if (dessinait.current && !dessinEnCours) { relireDessins(); reload(); } dessinait.current = !!dessinEnCours; }, [dessinEnCours, relireDessins, reload]);
+  useEffect(() => { if (dessinait.current && !dessinEnCours) { relireDessins(); relireSite(); reload(); } dessinait.current = !!dessinEnCours; }, [dessinEnCours, relireDessins, relireSite, reload]);
   if (ctInfo && !storeView && !auxDessins) return <CustomThemeBoutique projectId={id} onShowStore={theme?.current ? () => setStoreView(true) : undefined} dessins={dessins || dessinEnCours ? { ouvrir: () => setAuxDessins(true), neufs: !!dessins && dessins.temps !== "fini" } : null} />;
   if ((ctInfo && auxDessins) || (!ctInfo && !theme?.current && (dessins || dessinEnCours))) return <SiteEnDessins onFermer={ctInfo ? () => setAuxDessins(false) : undefined} />;
   if (!theme || (!theme.current && chargeDessins)) return <div className="grid place-items-center py-24"><Spinner /></div>;

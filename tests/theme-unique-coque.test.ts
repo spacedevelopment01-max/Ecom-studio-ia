@@ -413,11 +413,11 @@ describe("la coque : dans l'aperçu, avec un vrai catalogue d'essai (quatre fami
     expect(h2.match(/<div class="tn-e-rayon">/g)).toHaveLength(4);
     expect(h2).toMatch(/<a class="tn-e-carte" href="#" onclick="return false" data-go="product"><i class="tn-ph" style="background-image:url\(\/api\/files\/[\w-]+\)"><\/i><b>Chemise en lin<\/b><span>89 €<\/span><\/a>/);
     expect(h2).toContain("<b>Sac demi-lune noir</b><span>145 €</span>");
-    // le pied de réassurance : la livraison et les retours du client ; le paiement reste à compléter (jamais inventé)
+    // le pied de réassurance : la livraison et les retours du client ; le paiement, c'est la boutique Shopify qui l'affiche (rien à lui demander)
     const footer = /<footer data-ct="[^"]+" data-ct-role="footer"[^>]*>[\s\S]*?<\/footer>/.exec(page)![0];
     expect(footer).toContain("<b>Livraison</b><span>Colissimo, 48 h, 4,90 €</span>");
     expect(footer).toContain("<b>Retours</b><span>30 jours pour changer d'avis</span>");
-    expect(footer).toContain('<span data-tn-paiements><mark class="tn-manque">À compléter : moyens de paiement acceptés</mark></span>');
+    expect(footer).toMatch(/<span data-tn-paiements title="[^"]+">Sécurisé, au moment de commander<\/span>/);
 
     const sv = await chantier(ALLURES[1], "services");
     const st = await themeOf({ ...sv, business: "services", tenue: ALLURES[1].tenue, header: { id: "tn-entete-services", construction: "services" }, footer: { id: "tn-pied-services", construction: null } });

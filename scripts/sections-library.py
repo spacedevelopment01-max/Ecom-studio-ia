@@ -5,7 +5,7 @@ Usage : python3 -I scripts/sections-library.py <catalogue/index.html> <catalogue
 
 Écrit dans public/sections/ :
   - library.json : une entrée par section (titre, famille, style, rôle, ce qu'elle fait, son HTML) ;
-  - library.css, library.js, templates.html : feuille, scripts et gabarits communs à toutes les sections ;
+  - library.css, library.js : feuille et scripts communs à toutes les sections ;
   - photos/ : photos de démonstration utilisées par les sections (créées par IA, jamais montrées comme celles d'un client).
 Les cartes d'e-mails ne sont pas des sections de site : elles sont écartées.
 """
@@ -210,7 +210,6 @@ os.makedirs(os.path.join(OUT, 'photos'), exist_ok=True)
 head = src[:src.index('</style>')]
 css = '\n'.join(re.findall(r'<style[^>]*>(.*?)(?:</style>|$)', head + '</style>', re.S))
 scripts = [x for x in re.findall(r'<script>(.*?)</script>', src, re.S)]
-templates = re.findall(r'<template id="tpl-[^"]+">.*?</template>', src, re.S)
 # Mouvement réduit (réglage du visiteur) : les animations finissent tout de suite au lieu d'être coupées ; coupées, les textes
 # qui apparaissent en fondu (titre de l'ouverture…) restaient invisibles (vu sur les captures du 10 novembre 2026).
 css = css.replace('@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}', '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}')
@@ -239,7 +238,6 @@ from sections_revue import apply_sections as revue_sections, apply_js as revue_j
 js = revue_js(js)
 revue_sections(sections)
 open(os.path.join(OUT, 'library.js'), 'w', encoding='utf-8').write(js + '\n;' + EXTRA_JS)
-open(os.path.join(OUT, 'templates.html'), 'w', encoding='utf-8').write('\n'.join(templates))
 json.dump({'version': 1, 'fonts': fonts, 'sections': sections}, open(os.path.join(OUT, 'library.json'), 'w', encoding='utf-8'), ensure_ascii=False)
 
 # Photos utilisées (citées dans le HTML, les scripts ou la feuille), avec ou sans le dossier.

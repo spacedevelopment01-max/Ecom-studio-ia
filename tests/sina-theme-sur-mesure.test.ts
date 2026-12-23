@@ -53,7 +53,7 @@ describe("thème sur mesure : bibliothèque", () => {
     for (const f of SECTION_FAMILIES.filter((x) => x.id === "moderne")) for (const titles of Object.values(f.roles)) for (const t of titles) expect(sectionByRef(t), t).toBeTruthy();
     // Les démonstrations en fausse fenêtre ne sont jamais proposées.
     expect(familySections("classique").some((s) => s.demoFrame)).toBe(false);
-    for (const f of ["library.css", "library.js", "templates.html"]) expect(fs.existsSync(path.join(process.cwd(), "public", "sections", f)), f).toBe(true);
+    for (const f of ["library.css", "library.js"]) expect(fs.existsSync(path.join(process.cwd(), "public", "sections", f)), f).toBe(true);
     const photos = new Set(fs.readdirSync(path.join(process.cwd(), "public", "sections", "photos")));
     for (const s of moderne) for (const ph of [...s.html.matchAll(/photos\/([\w-]+\.(?:webp|png|jpg))/g)].map((m) => m[1])) expect(photos.has(ph), `${s.title} → ${ph}`).toBe(true);
   });

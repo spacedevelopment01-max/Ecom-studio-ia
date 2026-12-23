@@ -30,7 +30,7 @@ export type PageADessiner = {
 /** Une page pratique, faite par le Studio : ses pièces, sans dessin. */
 export type PagePrete = { cle: string; nom: string; pieces: readonly string[] };
 /** Ce qui décide des pages : le métier, et ce que le client a vraiment. */
-export type Metier = { boutique: boolean; produits: number; biens: number; plats: number; realisations: number; /** Ses clients prennent rendez-vous (sinon ils demandent un devis). */ rendezVous: boolean };
+export type Metier = { boutique: boolean; produits: number; /** Le nom du produit, quand il n'en vend qu'un : c'est lui que dit le menu, jamais « Fiche produit ». */ produitSeul?: string | null; biens: number; plats: number; realisations: number; /** Ses clients prennent rendez-vous (sinon ils demandent un devis). */ rendezVous: boolean };
 
 /** À partir de ce nombre de vraies réalisations en photo, elles ont leur page. */
 export const REALISATIONS_MIN = 3;
@@ -45,7 +45,7 @@ export function pagesDuSite(m: Metier): { dessinees: PageADessiner[]; pretes: Pa
   if (m.boutique) return {
     dessinees: [
       ...(m.produits > 1 ? [page("shop", "La boutique", "Voir tout ce qui se vend d'un coup d'œil, trouver vite le bon produit, comprendre lequel est fait pour lui.", [2, 3], 1, 1, { ids: ["tn-catalogue"], apres: 1 })] : []),
-      page("product", "Fiche produit", "Se décider : à quoi ressemble vraiment CE produit, ce qu'il change, sa taille, sa matière, comment il s'utilise et s'entretient, ce qui rassure avant de payer.", [6, 8], 2, 3, { ids: ["tn-achat"], apres: 0 }),
+      page("product", m.produitSeul ? (m.produitSeul.length <= 26 ? m.produitSeul : "Le produit") : "Fiche produit", "Se décider : à quoi ressemble vraiment CE produit, ce qu'il change, sa taille, sa matière, comment il s'utilise et s'entretient, ce qui rassure avant de payer.", [6, 8], 2, 3, { ids: ["tn-achat"], apres: 0 }),
       about, contact, aide("la commande, la livraison, les retours, le paiement, l'usage et l'entretien"),
     ],
     pretes: [{ cle: "cart", nom: "Panier", pieces: ["tn-panier"] }, { cle: "compte", nom: "Mon compte", pieces: ["tn-compte"] }, ...pratiques],

@@ -49,6 +49,7 @@ export const SOCLE = `.ctw .dz{position:relative;box-sizing:border-box;isolation
 .ctw .dz :where(*),.ctw .dz ::before,.ctw .dz ::after{box-sizing:border-box}
 .ctw .dz :where(h1,h2,h3,h4,p,figure,ul,ol,li,dl,dt,dd,blockquote,fieldset,legend,table){margin:0;padding:0;border:0}
 .ctw .dz :where(h1,h2,h3,h4){font-family:var(--f-title);font-weight:var(--tn-poids,400);line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+.ctw .dz :where(p,li,blockquote,dd,figcaption){text-wrap:pretty}
 .ctw .dz :where(ul,ol){list-style:none}
 .ctw .dz :where(a){color:inherit;text-decoration:none}
 .ctw .dz :where(img){display:block;max-width:100%;height:auto}

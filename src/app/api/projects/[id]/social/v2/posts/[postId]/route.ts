@@ -14,6 +14,7 @@ import { attemptsOf, confirmUncertain, schedulePosts, unschedule } from "@/lib/s
 import { checkPost } from "@/lib/social-v2/quality";
 import { annulerPubliee, copierPourReseau, marquerPubliee, poserLaMention, prixRelu, remettrePublication, remplacerProduit, retirerPublication } from "@/lib/social-v2/soi-meme";
 import { publicationsHorsAngle } from "@/lib/marketing-strategy";
+import { noterChiffres } from "@/lib/social-v2/ce-qui-marche";
 import { postViewV2 } from "@/lib/social-v2/view";
 
 export const runtime = "nodejs";
@@ -50,7 +51,7 @@ export const PATCH = handle(async (req: Request, ctx: PostCtx) => {
 export const POST = handle(async (req: Request, ctx: PostCtx) => {
   const { user, project: p } = await projectFromCtx(ctx as Ctx);
   const { postId } = await ctx.params;
-  const b = await body(req, z.object({ action: z.enum(["approve", "schedule", "unschedule", "duplicate", "duplicate_format", "delete", "publish_now", "confirm_uncertain", "publiee", "annuler_publiee", "copier_reseau", "prix_relu", "remplacer_produit", "mention", "retirer", "remettre"]), network: z.enum(PLATFORMS).optional(), lien: z.string().trim().max(500).optional(), ancien: z.string().max(160).optional(), par: z.string().max(160).nullable().optional(), aspect: z.enum(["1:1", "4:5", "9:16", "16:9"]).optional(), published: z.boolean().optional(), url: z.string().url().max(500).optional() }));
+  const b = await body(req, z.object({ action: z.enum(["approve", "schedule", "unschedule", "duplicate", "duplicate_format", "delete", "publish_now", "confirm_uncertain", "publiee", "annuler_publiee", "copier_reseau", "prix_relu", "remplacer_produit", "mention", "retirer", "remettre", "chiffres"]), vues: z.number().nullable().optional(), reactions: z.number().nullable().optional(), clics: z.number().nullable().optional(), network: z.enum(PLATFORMS).optional(), lien: z.string().trim().max(500).optional(), ancien: z.string().max(160).optional(), par: z.string().max(160).nullable().optional(), aspect: z.enum(["1:1", "4:5", "9:16", "16:9"]).optional(), published: z.boolean().optional(), url: z.string().url().max(500).optional() }));
   if (!one("SELECT 1 FROM posts WHERE id = ? AND project_id = ?", postId, p.id)) throw new HttpError(404, L("Publication introuvable.", "Post not found."));
   try {
     switch (b.action) {
@@ -84,6 +85,10 @@ export const POST = handle(async (req: Request, ctx: PostCtx) => {
       }
       case "annuler_publiee":
         annulerPubliee(p, postId);
+        break;
+      // Ce qu'elle a fait sur le réseau : lu par lui dans l'application, noté ici (ce-qui-marche.ts).
+      case "chiffres":
+        noterChiffres(p, postId, { vues: b.vues, reactions: b.reactions, clics: b.clics });
         break;
       case "copier_reseau":
         if (!b.network) throw new HttpError(400, L("Choisissez le réseau.", "Choose the network."));

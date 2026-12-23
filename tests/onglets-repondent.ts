@@ -16,7 +16,7 @@ const LUES: { onglet: string; pour?: "services" | "produits"; adresses: string[]
   { onglet: "Activité", adresses: ["/prestations", "/site-publication/a-jour", "/product/variant-photo"] },
   { onglet: "Stratégie", adresses: ["/angles", "/marketing-strategy"] },
   { onglet: "Marque", adresses: ["/brand/sheet", "/brand/impact", "/brand/logo", "/files?role=lifestyle", "/wording"] },
-  { onglet: "Boutique", adresses: ["/custom-theme/info", "/custom-theme/edit", "/custom-theme/edit?quoi=sections", "/theme", "/theme/pages", "/theme/custom", "/theme/export/status?platform=shopify&k=0", "/site-publication", "/site-publication/a-jour"] },
+  { onglet: "Boutique", adresses: ["/dessins", "/custom-theme/info", "/custom-theme/edit", "/custom-theme/edit?quoi=sections", "/theme", "/theme/pages", "/theme/custom", "/theme/export/status?platform=shopify&k=0", "/site-publication", "/site-publication/a-jour"] },
   { onglet: "Catalogue", pour: "produits", adresses: ["/products", "/products?archives=1", "/products/stores", "/products/liste", "/catalog"] },
   { onglet: "Contenus", adresses: ["/contenus"] },
   { onglet: "Carte", pour: "services", adresses: ["/carte", "/carte?archives=1"] },

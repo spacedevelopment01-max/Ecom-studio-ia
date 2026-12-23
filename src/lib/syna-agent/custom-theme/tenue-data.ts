@@ -47,6 +47,8 @@ export type TenueSite = {
   /** Adresse discrète (fiche de l'entreprise) : elle ne s'écrit que dans les informations légales ; ici, ni adresse, ni carte, ni itinéraire. */
   addressDiscreet?: boolean;
   shipping?: string | null; returns?: string | null;
+  /** Boutique Shopify : elle affiche elle-même ses moyens de paiement, le client n'a pas à les écrire. */
+  paiementShopify?: boolean;
   families?: TenueFamily[]; prestations?: TenuePrestation[]; products?: TenueProduct[]; articles?: TenueArticle[];
   /** Métiers : les biens visibles de la rubrique Biens, la carte publiée du restaurant, l'équipe donnée par le client. */
   biens?: TenueBien[]; carte?: TenueRubrique[]; equipe?: TenueMembre[];
@@ -393,7 +395,7 @@ export function withTenueCart(html: string, d: TenueSite): string {
     }
     // Sa livraison, déjà donnée avec ses coordonnées : jamais redemandée au moment de valider son site.
     const shipping = clean(d.shipping, 200);
-    if (shipping) out = out.replace(/(<p\b[^>]*>)Livraison(?:&nbsp;|\s)?:\s*\[À compléter[^\]]*\]\s*(<\/p>)/, (_m, a: string, b: string) => `${a}${esc(repere("Livraison", shipping))}${b}`);
+    if (shipping) out = out.replace(/(<p\b[^>]*>)Livraison(?:&nbsp;|\s)?:\s*(?:\[À compléter[^\]]*\]|<mark class="tn-manque">À compléter[^<]*<\/mark>)\s*(<\/p>)/, (_m, a: string, b: string) => `${a}${esc(repere("Livraison", shipping))}${b}`);
   }
   if (drawer) {
     if (lines) out = out.replace(/(<div class="tn-lignes" data-tn-lignes>)[\s\S]*?(<\/div>)(?=<div class="tn-vide">)/, `$1${lines}$2`);
@@ -407,6 +409,16 @@ export function withTenueCart(html: string, d: TenueSite): string {
     else if ((d.products ?? []).length) out = out.replace(block, "");
   }
   return markMissing(out);
+}
+
+/**
+ * Les moyens de paiement du pied de page : sur Shopify, la boutique affiche elle-même les siens (to-shopify.ts). Le client n'a donc
+ * rien à remplir : son aperçu le dit en deux mots, au lieu de réclamer une information qu'il n'a pas à donner. Ailleurs, rien n'est
+ * supposé : le manque reste dit.
+ */
+export function withTenuePaiements(html: string, d: Pick<TenueSite, "paiementShopify">): string {
+  if (!d.paiementShopify) return html;
+  return html.replace(/<span data-tn-paiements>(Paiement(?:&nbsp;|\s)?:\s*)?(?:\[À compléter[^\]]*\]|<mark class="tn-manque">À compléter[^<]*<\/mark>)<\/span>/g, (_m, seul: string | undefined) => `<span data-tn-paiements title="Les logos des moyens de paiement de ta boutique s'affichent ici">${seul ? "Paiement sécurisé" : "Sécurisé, au moment de commander"}</span>`);
 }
 
 /**
@@ -1021,11 +1033,14 @@ export function withTenueSite(html: string, d: TenueSite, built?: string | null)
   out = withTenueGuarantees(out, d);
   out = withTenueReviews(out);
   out = withTenueBienFiche(withTenueBiens(out, d.biens ?? []), d.biens ?? []);
+  // Une agence qui n'a rien écrit du quartier n'a pas de partie « quartier » : ni exemple, ni cadre vide. Elle revient dès qu'il l'écrit (onglet Biens).
+  if (d.biens?.length && /\sdata-tn-bien="quartier"/.test(out) && /(?:\[|<mark class="tn-manque">)À compléter : le quartier/.test(out)) return "";
   out = withTenueCarte(out, d.carte ?? []);
   out = withTenueRetrait(out, d.carte ?? []);
   out = withTenueRealisations(out, d.realisations ?? []);
   out = withTenueRdvSteps(out, d.prestations ?? [], d.equipe ?? []);
   out = withTenueCart(out, d);
+  out = withTenuePaiements(out, d);
   out = withTenue404(out, d, built);
   if (d.legal) out = markMissing(avecPhraseDesFormulaires(avecTextesLegauxCt(out, d.legal), d.legal, d.nom));
   out = withTenueLegal(out, built);

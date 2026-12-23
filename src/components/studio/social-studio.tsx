@@ -40,7 +40,7 @@ export type PostV = {
   editorial?:Editorial|null;
   id: string; network: string; format: string; status: string; scheduledAt: number | null; timezone: string; title: string; caption: string; hashtags: string; link: string | null;
   media: AssetView[]; connectionId: string | null; connectionName: string | null; planId: string | null; error: string | null; remoteUrl: string | null; publishedAt: number | null;
-  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string; codes?: string[]; aRegarder?: number; produits?: { key: string; name: string }[]; parLeClient?: boolean; horsAngle?: { depuis: string | null; angleARevoir: boolean } | null;
+  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string; codes?: string[]; aRegarder?: number; produits?: { key: string; name: string }[]; parLeClient?: boolean; chiffres?: { vues: number | null; reactions: number | null; clics: number | null } | null; horsAngle?: { depuis: string | null; angleARevoir: boolean } | null;
 };
 type Pillar = { id: string; title: string; objective: string; share: number; idea: string; formats: string[] };
 import type { SubjectView } from "./subject-picker";

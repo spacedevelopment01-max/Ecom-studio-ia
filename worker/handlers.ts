@@ -61,7 +61,7 @@ const differe = async <T>(fn: () => Promise<T>): Promise<T> => {
   return deferredOn() ? enDiffere(fn) : fn();
 };
 /** Les tâches de fond servies en différé (lu par les essais). */
-export const TACHES_EN_DIFFERE = ["syna.brand", "syna.angles", "syna.site", "syna.posts.plan"] as const;
+export const TACHES_EN_DIFFERE = ["syna.brand", "syna.angles", "syna.site", "syna.dessin (site)", "syna.posts.plan"] as const;
 /**
  * Les visuels du pilote des publications (« Ma communication automatique ») : personne ne les attend devant l'écran,
  * ils servent dans un à trois jours. Leur concept et leurs relectures partent en différé, à moitié prix (audit du

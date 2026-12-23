@@ -762,6 +762,8 @@
   .ctw .tn-pied-complet[data-tn-c="centre"] .tn-cols{gap:0 30px;margin-top:36px}
   .ctw .tn-pied-complet[data-tn-c="centre"] .tn-fin{margin-top:26px}
 }
+/* Les liens obligatoires du pied (« Renoncer au contrat ici ») suivent la façon centrée. */
+.ctw .tn-pied-complet[data-tn-c="centre"] .tn-retractation{text-align:center}
 
 /* ══ Ouverture aux formes rondes (14 novembre 2026) : trois formes pleines, la photo découpée dans la plus grande ══ */
 .ctw .tn-ouverture-formes{padding:26px 0 40px;overflow:hidden}

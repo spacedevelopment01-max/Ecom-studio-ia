@@ -26,6 +26,7 @@ import { lignePrixUnite, manquePourVendre, UNITES } from "../../products/infos-o
 import { essayerListe, rentrerListe, type Projet } from "../../products/liste";
 import type { Project } from "../../projects";
 import { approve } from "../../social-v2/engine";
+import { CHIFFRE_MAX, ceQuiMarche, noterChiffres } from "../../social-v2/ce-qui-marche";
 import { platformSpec, PLATFORMS } from "../../social-v2/platforms";
 import { atZoned } from "../../social-v2/planner";
 import { annulerPubliee, copierPourReseau, creerSoiMeme, elleConvient, marquerPubliee, remettrePublication, retirerPublication } from "../../social-v2/soi-meme";
@@ -41,7 +42,9 @@ const pl = (n: number, un: string, plusieurs = `${un}s`) => `${n} ${n > 1 ? plus
 
 // ------------------------------------------------------------------------------------------------ ses publications
 const publicationsArgs = z.object({
-  action: z.enum(["valider", "publiee", "pas_publiee", "ecrire", "copier", "supprimer", "remettre", "convient"]),
+  action: z.enum(["valider", "publiee", "pas_publiee", "ecrire", "copier", "supprimer", "remettre", "convient", "chiffres"]),
+  /** « chiffres » : ce qu'il a lu dans l'application du réseau. */
+  vues: z.number().int().min(0).max(CHIFFRE_MAX).optional(), reactions: z.number().int().min(0).max(CHIFFRE_MAX).optional(), clics: z.number().int().min(0).max(CHIFFRE_MAX).optional(),
   ids: z.array(cle).min(1).max(60).optional(),
   lien: z.string().trim().max(500).regex(/^https?:\/\/\S+\.\S+$/i).optional(),
   reseaux: z.array(z.enum(PLATFORMS)).min(1).max(6).optional(),
@@ -72,7 +75,7 @@ async function ecrire(ctx: ToolContext, p: Project, a: Publications): Promise<To
 
 const publicationsGerer: AgentTool<Publications> = {
   name: "publications.gerer", module: "publications", kind: "write", needsProject: true, natif: true,
-  description: "Les gestes de tous les jours sur ses publications (ids : posts.list) : valider (il les trouve bonnes ; sans ids : toutes celles qui attendent), publiee (il l'a postée lui-même), pas_publiee, ecrire (avec ses mots et ses photos à lui, sans rien réécrire), copier (vers d'autres réseaux), supprimer, remettre, convient (elle va toujours après un changement d'angle ; sans ids : toutes).",
+  description: "Les gestes de tous les jours sur ses publications (ids : posts.list) : valider (il les trouve bonnes ; sans ids : toutes celles qui attendent), publiee (il l'a postée lui-même), pas_publiee, ecrire (avec ses mots et ses photos à lui, sans rien réécrire), copier (vers d'autres réseaux), supprimer, remettre, convient (elle va toujours après un changement d'angle ; sans ids : toutes), chiffres (ce qu'il a lu dans l'application du réseau sur une publication en ligne : vues, reactions, clics ; jamais estimé).",
   args: publicationsArgs,
   run: async (ctx, a) => {
     const p = project(ctx);
@@ -97,6 +100,11 @@ const publicationsGerer: AgentTool<Publications> = {
       return { ok: !!r.confirmees.length || !r.refusees.length, summary: L(`${pl(r.confirmees.length, "publication confirmée", "publications confirmées")}${r.refusees.length ? `, ${r.refusees.length} à revoir : ${[...new Set(r.refusees.map((x) => x.raison))].join(" ")}` : ""}.`, `${r.confirmees.length} confirmed.`), data: r, changes: r.confirmees.map((id): Change => ({ module: "publications", object: nomDe(p, id), summary: L("convient toujours", "still fine"), verified: true })) };
     }
     if (!a.ids?.length) return { ok: false, internal: true, summary: "Il faut ids : les identifiants donnés par posts.list (ou calendar.read, sourcePostId)." };
+    if (a.action === "chiffres") {
+      if (a.vues == null && a.reactions == null && a.clics == null) return { ok: false, internal: true, summary: "Il faut au moins un chiffre qu'il a lu : vues, reactions ou clics." };
+      const id = a.ids[0], c = noterChiffres(p, id, { vues: a.vues, reactions: a.reactions, clics: a.clics }), m = ceQuiMarche(p.id, Date.now() - 60 * 86_400_000, Date.now() + 1), dit = [c.vues != null ? `${c.vues} vues` : "", c.reactions != null ? `${c.reactions} réactions` : "", c.clics != null ? `${c.clics} clics ou messages` : ""].filter(Boolean).join(", ");
+      return { ok: true, summary: L(`Noté pour ${nomDe(p, id)} : ${dit}.`, `Noted for ${nomDe(p, id)}: ${dit}.`), data: { chiffres: c, surDeuxMois: m }, changes: [{ module: "publications", object: nomDe(p, id), summary: L("chiffres notés", "figures noted"), after: dit, verified: true }], hint: m.meilleure?.fois ? `Sa meilleure en deux mois : « ${m.meilleure.titre} » (${m.meilleure.reseau}), ${m.meilleure.fois} fois la moyenne des autres. Dis-lui ce que tu en retiens (le sujet, l'image, le moment) et ce que tu referais.` : "Trop peu de publications ont leurs chiffres pour comparer : dis-le simplement, et propose de noter les suivantes." };
+    }
     if (a.action === "copier" && !a.reseaux?.length) return { ok: false, internal: true, summary: "Il faut reseaux : où la copier." };
     const faits: { id: string; nom: string; aFaire?: string }[] = [], refus: string[] = [];
     for (const id of a.ids) try {

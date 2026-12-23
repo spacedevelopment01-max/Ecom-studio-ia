@@ -233,7 +233,8 @@ describe("ce que le client n'a pas : les preuves réelles du dossier", () => {
     const J = await import("@/lib/syna-agent/journey");
     const guide = J.STEP_GUIDES[6]!;
     expect(guide).toContain(PR.QUESTION_DES_PREUVES);
-    expect(guide.indexOf(PR.QUESTION_DES_PREUVES)).toBeLessThan(guide.indexOf("2) LA CRÉATION"));
+    // Avant le premier dessin payé (23 décembre 2026 : le site se dessine d'abord).
+    expect(guide.indexOf("2) TROIS TEMPS (site.dessiner")).toBeGreaterThan(guide.indexOf(PR.QUESTION_DES_PREUVES));
     expect(PR.QUESTION_DES_PREUVES).toMatch(/les avis déjà reçus[^]*les réalisations[^]*son assurance, ses diplômes[^]*depuis quand il exerce[^]*ses chiffres vrais/);
     expect(PR.QUESTION_DES_PREUVES).toMatch(/start\.note/);
     expect(PR.QUESTION_DES_PREUVES).toMatch(/n'en invente jamais/);

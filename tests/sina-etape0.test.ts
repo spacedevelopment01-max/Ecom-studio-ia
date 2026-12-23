@@ -221,9 +221,17 @@ describe("SINA — étape 0 : questions de départ, existant, refonte", async ()
     expect(() => withAccessScope({ kind: "worker" }, () => laisserFinirSina(pid))).not.toThrow();
     run("UPDATE jobs SET status='done' WHERE id=?", job.id);
     expect(http("PATCH")).not.toThrow();
+    // Ses dessins se font sans toucher à son site : il peut encore le retoucher. Le vrai site se construit : lui seul attend.
+    for (const [phase, attend] of [["dessins", false], ["pages", false], ["site", true]] as const) {
+      const t = enqueue({ userId: user.id, projectId: pid, type: "syna.dessin", label: "Site", payload: { projectId: pid, phase } });
+      if (attend) expect(http("POST", `/api/projects/${pid}/custom-theme/edit`), phase).toThrow(/SINA travaille sur votre site en ce moment/);
+      else expect(http("POST", `/api/projects/${pid}/custom-theme/edit`), phase).not.toThrow();
+      expect(http("PATCH"), phase).not.toThrow();
+      run("UPDATE jobs SET status='done' WHERE id=?", t.id);
+    }
     // Les noms des tâches sont ceux du Studio.
     const { SINA_BRAND_JOB } = await import("@/lib/syna-agent/brand-chain"), { LOGO_GRAPHISTES_JOB } = await import("@/lib/syna-agent/logo-graphistes-tache"), { CUSTOM_BRAND_JOB } = await import("@/lib/syna-agent/custom-theme/brand"), { SINA_SITE_JOB } = await import("@/lib/syna-agent/custom-theme/site-job"), { MOCKUP_CODE_JOB } = await import("@/lib/syna-agent/mockup-code/job");
-    expect(EN_TRAIN_DE_SE_FAIRE.map((x) => x.taches)).toEqual([[SINA_BRAND_JOB, LOGO_GRAPHISTES_JOB, CUSTOM_BRAND_JOB], [SINA_SITE_JOB, MOCKUP_CODE_JOB]]);
+    expect(EN_TRAIN_DE_SE_FAIRE.map((x) => x.taches)).toEqual([[SINA_BRAND_JOB, LOGO_GRAPHISTES_JOB, CUSTOM_BRAND_JOB], [SINA_SITE_JOB, MOCKUP_CODE_JOB, (await import("@/lib/syna-agent/dessin/job")).SINA_DESSIN_JOB]]);
     // Son site validé, la vie de tous les jours commence : ce n'est plus un chantier, même si des étapes restent à faire avec elle.
     J.updateJourney(cid, (j) => { for (let n = 0; n <= 5; n++) J.setStep(j, n, "done"); });
     expect(underConstruction(pid)).toBe(true);

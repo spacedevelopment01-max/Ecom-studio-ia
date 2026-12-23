@@ -133,6 +133,7 @@ export function siteKind(ctx: ToolContext): SiteKind {
     business: p.business === "services" ? "services" : "products", products: list.length || 1, platform: p.platform || "shopify", genre,
     productPhotos: list.flatMap((x) => (x.data.images ?? []).map((im) => im.assetId).filter((id): id is string => !!id)),
     clientImages: (() => { try { return clientImages(p.id).length; } catch { return 0; } })(),
+    biensEnPhoto: (() => { try { return p.business === "services" ? (tenueMetiers(p.id).biens ?? []).filter((b) => b.photos.length).length : 0; } catch { return 0; } })(),
   };
 }
 /** Genre de site pour le classement des photos (produits ou services, vraies photos de produits ou non). */

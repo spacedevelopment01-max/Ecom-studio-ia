@@ -276,6 +276,8 @@ describe("le parcours entier d'un client", async () => {
       expect(t.methode).toBe("dessin");
       expect(t.pages.map((x) => x.key)).toEqual(expect.arrayContaining(["home", "product", "about", "contact", "aide", "cart", "compte", "legal", "404"]));
       expect(JSON.stringify(t.pages[0].sections)).toContain("Ta place à toi, même en appartement.");
+      // Un seul produit : le menu dit son nom, jamais « Fiche produit ».
+      expect(t.pages.find((x) => x.key === "product")!.label).toBe("Alcôve terracotta");
       // Un site dessiné est unique : le Studio n'en propose pas trois versions.
       expect((await vue()).parcours.comparison ?? null).toBeNull();
     } finally { site.remettre(); }

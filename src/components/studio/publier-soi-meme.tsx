@@ -33,7 +33,7 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
   const [fichiers, setFichiers] = useState<File[] | null>(null);
   const [fait, setFait] = useState<{ copie?: boolean; image?: boolean; ouvert?: boolean }>({});
   const [occupe, setOccupe] = useState<string | null>(null);
-  const [lien, setLien] = useState("");
+  const [lien, setLien] = useState(""), [chiffres, setChiffres] = useState<Record<string, string>>({});
   const texte = useMemo(() => (p ? texteAColler(p) : ""), [p]);
   const ou = useMemo(() => ouPublier(p?.network ?? "", { video: !!p && estVideo(p), story: p?.format === "story", sansMedia: !p?.media.length }), [p]);
   const medias = p?.media ?? [];
@@ -63,6 +63,12 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
     for (const m of medias) { const a = document.createElement("a"); a.href = m.downloadUrl; a.download = nomDe(m); document.body.appendChild(a); a.click(); a.remove(); await new Promise((r) => setTimeout(r, 350)); }
     setFait((f) => ({ ...f, image: true }));
   };
+  const noter = async () => {
+    const lu = Object.fromEntries(Object.entries(chiffres).map(([k, v]) => [k, v.trim() ? Number(v.replace(/\D/g, "")) : null]));
+    setOccupe("chiffres");
+    try { await api(base, { body: { action: "chiffres", ...lu } }); setChiffres({}); await reload(); onChanged(); toast("ok", t("Noté. SINA s'en servira pour savoir quoi refaire.", "Noted. SINA will use it to know what to repeat.")); }
+    catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(null); }
+  };
   const dire = async (action: "publiee" | "annuler_publiee", corps: Record<string, unknown> = {}) => {
     if (occupe) return;
     setOccupe(action);
@@ -77,6 +83,14 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
         <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void dire("publiee", { lien: lien.trim() }); }}>
           <label htmlFor="lien-publication" className="text-sm font-medium">{t("Son lien, pour la retrouver (facultatif)", "Its link, to find it again (optional)")}</label>
           <div className="flex gap-2"><Input id="lien-publication" type="url" inputMode="url" value={lien || p.remoteUrl || ""} onChange={(e) => setLien(e.target.value)} placeholder="https://" /><Button type="submit" variant="secondary" loading={occupe === "publiee"} disabled={!lien.trim()}>{t("Garder", "Keep")}</Button></div>
+        </form>
+        <form className="grid gap-2 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); void noter(); }} data-ses-chiffres>
+          <p className="text-sm font-medium">{t("Comment a-t-elle marché ? (facultatif)", "How did it do? (optional)")}</p>
+          <p className="text-sm text-muted">{t(`Ces chiffres se lisent dans ${reseau}, sous la publication, un ou deux jours après. SINA s'en sert pour savoir ce qui plaît.`, `You'll find these figures in ${reseau}, under the post, a day or two later. SINA uses them to see what people like.`)}</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([["vues", t("Vues", "Views")], ["reactions", t("J'aime et commentaires", "Likes and comments")], ["clics", t("Clics ou messages", "Clicks or messages")]] as const).map(([k, nom]) => <label key={k} className="grid content-between gap-1 text-sm">{nom}<Input inputMode="numeric" pattern="[0-9\s.,]*" value={chiffres[k] ?? (p.chiffres?.[k] != null ? String(p.chiffres[k]) : "")} onChange={(e) => setChiffres((x) => ({ ...x, [k]: e.target.value }))} data-chiffre={k} /></label>)}
+          </div>
+          <div><Button type="submit" variant="secondary" loading={occupe === "chiffres"} disabled={!Object.keys(chiffres).length}>{t("Garder ces chiffres", "Keep these figures")}</Button></div>
         </form>
         <div className="flex flex-wrap justify-between gap-2"><Button variant="ghost" loading={occupe === "annuler_publiee"} onClick={() => dire("annuler_publiee")} data-action="annuler-publiee">{t("Annuler, je ne l'ai pas publiée", "Undo, I haven't posted it")}</Button><Button onClick={onClose}>{t("Terminé", "Done")}</Button></div>
       </div>

@@ -95,7 +95,7 @@ describe("dessiner puis coder : la méthode", async () => {
     // Essai réel du 19 novembre 2026 : un plafond de dessin sous la réserve du Studio (0,186 €) a arrêté la tâche.
     expect(J.imageMaxMicro()).toBeGreaterThanOrEqual(J.DESSIN_COUTS.image.max);
     expect(J.DESSIN_COUTS.image.max).toBeGreaterThanOrEqual(186_047);
-    expect(lire("outils-de-tache")).toContain("const plafond = plafondDuDessin(texte, c.refs.map((r) => r.role), c.aspect);");
+    expect(lire("outils-de-tache")).toMatch(/const plafond = plafondDuDessin\(texte, c\.refs\.map\(\(r\) => r\.role\), c\.aspect\)[,;]/);
     // Jamais sous la réserve ordinaire d'un dessin, et au moins la réserve de sa vraie demande.
     expect(J.plafondDuDessin("x", ["logo"])).toBe(J.imageMaxMicro());
     expect(J.plafondDuDessin("é".repeat(40_000), ["logo", "style", "style", "scene", "scene", "scene", "scene"])).toBeGreaterThan(J.imageMaxMicro());

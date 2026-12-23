@@ -39,7 +39,7 @@ export function matiereDuSite(p: Project, t: CustomTheme | null = null): Matiere
   const familles = [...new Set(produits.flatMap((x) => x.familles))];
   const s = f.site;
   return {
-    metier: { boutique, produits: produits.length, biens: s.biens?.length ?? 0, plats: (s.carte ?? []).reduce((n, r) => n + r.items.length, 0), realisations: (s.realisations ?? []).filter((x) => x.photo).length, rendezVous: contactModesOf(p.services).includes("booking") },
+    metier: { boutique, produits: produits.length, produitSeul: produits.length === 1 ? produits[0].titre : null, biens: s.biens?.length ?? 0, plats: (s.carte ?? []).reduce((n, r) => n + r.items.length, 0), realisations: (s.realisations ?? []).filter((x) => x.photo).length, rendezVous: contactModesOf(p.services).includes("booking") },
     donnees, vivants: lignesVivantes(donnees), valeurs: valeursVivantes(donnees), infos: infosConnues(donnees), produits, familles,
     coque: { boutique, familles: familles.length, produits: produits.length, garanties: !!company.shipping?.trim() && !!company.returns?.trim(), pris: coquesPrises(p.id) },
   };

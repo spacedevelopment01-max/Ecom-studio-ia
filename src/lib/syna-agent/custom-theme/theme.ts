@@ -382,6 +382,8 @@ export type SiteKind = {
   /** Images envoyées par le client (hors photos des fiches produits) : seules à pouvoir remplir une section de photos
    *  impossibles à inventer (photos de ses clients, ses biens). */
   clientImages?: number;
+  /** Ses biens visibles qui ont leur photo (onglet Biens) : les pièces d'une agence les montrent elles-mêmes, avec leurs photos. */
+  biensEnPhoto?: number;
 };
 /** Pages que la plateforme tient elle-même (Shopify : paiement et confirmation de commande), jamais dans le thème. */
 export const platformOwnedPages = (k: SiteKind) => (k.platform ?? "shopify") === "shopify" ? [{ keys: ["commande", "checkout"], label: "Commande" }, { keys: ["merci", "confirmation"], label: "Commande confirmée" }] : [];
@@ -467,7 +469,8 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
     // Photos impossibles à inventer honnêtement (photos de ses clients, ses biens) : jamais posée sans ses vraies photos
     // (décision du 10 novembre 2026 : aucune image ne reste vide ni avec la photo de démonstration).
     const authentic = site ? authenticSection(l.id, site.business) : null;
-    if (site && authentic && (site.clientImages ?? 0) < sectionPhotos(l.html).length) bad(`« ${l.title} » demande ${authentic} (photos impossibles à inventer) : jamais posée sans ses vraies photos`);
+    const sesBiens = authentic === "tes biens" && (site?.biensEnPhoto ?? 0) > 0;
+    if (site && authentic && !sesBiens && (site.clientImages ?? 0) < sectionPhotos(l.html).length) bad(`« ${l.title} » demande ${authentic} (photos impossibles à inventer) : jamais posée sans ses vraies photos`);
   }
   const shell = (s: CtSection | null, role: string, label: string, required: boolean) => {
     if (!s) { if (required) bad(`il manque ${label}`); return; }
@@ -539,6 +542,8 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
     else if (RETIRED_SECTIONS[l.id]) bad(`« ${l.title} » sur « ${page.label} » : retirée de la banque, ${RETIRED_SECTIONS[l.id]}`);
     // Une section à tenue s'écrit pour chaque page (ses textes, ses photos, sa construction) : elle peut servir sur
     // plusieurs pages ; seul un contenu écrit identique sur deux pages est refusé.
+    // Un site dessiné : ses parties portent les textes ; les pièces du Studio, elles, fonctionnent (demander une visite se fait de la fiche d'un bien comme de sa page).
+    if (t.methode === "dessin" && l.id !== PARTIE) continue;
     if (isTenueSection(l)) {
       // La fiche de chaque produit reprend les parties vraies pour toute la marque (la fabrication, la livraison) : c'est voulu.
       const key = sec.html && !/^product/.test(page.key) ? `${l.id}\n${sec.html}` : null;

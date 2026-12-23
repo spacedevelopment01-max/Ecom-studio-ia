@@ -85,7 +85,7 @@ async function unDessin(prompt: string, w: number, h: number): Promise<Buffer> {
     y += ph;
   }
   if (avecEntete) {
-    const menu = [...(/EN-TÊTE[^\n]*?le menu ([^;]*)/.exec(prompt)?.[1] ?? "").matchAll(/« ([^»]+) »/g)].map((m) => m[1]);
+    const menu = [...(/EN-TÊTE[^\n]*?le menu (« [^;]*)/.exec(prompt)?.[1] ?? "").matchAll(/« ([^»]+) »/g)].map((m) => m[1]);
     dessins.push(`<rect x="0" y="0" width="${w}" height="${haut}" fill="${papier}"/>`, tel ? `<g stroke="${encre}" stroke-width="5">${[56, 74, 92].map((k) => `<line x1="60" x2="112" y1="${k}" y2="${k}"/>`).join("")}</g><text x="${w / 2}" y="94" text-anchor="middle" font-family="DejaVu Serif" font-size="58" fill="${accent}">${marque}</text>`
       : `<text x="64" y="54" font-family="DejaVu Serif" font-size="34" fill="${accent}">${marque}</text>${menu.slice(0, 5).map((m, k) => `<text x="${w - 64 - (Math.min(5, menu.length) - 1 - k) * 128}" y="50" text-anchor="end" font-family="Inter" font-size="17" fill="${encre}">${esc(m)}</text>`).join("")}`);
   }

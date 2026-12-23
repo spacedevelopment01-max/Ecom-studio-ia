@@ -13,6 +13,8 @@ import type { Data, PostV } from "./social-studio";
 import { contient } from "@/lib/recherche";
 
 const JOUR = 86_400_000;
+/** Les chiffres qu'il a notés sous une publication en ligne ; null quand il n'en a noté aucun. */
+const chiffresLus = (p: PostV) => { const c = p.chiffres, l = ([[c?.vues, "vues", "views"], [c?.reactions, "réactions", "reactions"], [c?.clics, "clics ou messages", "clicks or messages"]] as [number | null | undefined, string, string][]).filter((x): x is [number, string, string] => x[0] != null); return l.length ? l : null; };
 type Gestes = { onOpen: (id: string) => void; onPublier: (id: string) => void; onGo: (s: string) => void };
 
 function Rangee({ p, e, tz, onOpen, onPublier, coche }: { p: PostV; e: Etat; tz: string; onOpen: (id: string) => void; onPublier: (id: string) => void; coche?: React.ReactNode }) {
@@ -26,11 +28,13 @@ function Rangee({ p, e, tz, onOpen, onPublier, coche }: { p: PostV; e: Etat; tz:
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="line-clamp-2 break-words text-sm font-medium sm:line-clamp-1">{p.title || p.caption.slice(0, 110) || t("Sans texte", "No text")}</span>
           <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted"><Dot n={p.network} />{NET[p.network]?.label} · {t(...(FORMATS[p.format] ?? [p.format, p.format]))}{quand ? <span className="tabular-nums"> · {formatInTimeZone(quand, tz, lang === "en" ? "EEE, MMM d, HH:mm" : "EEE d MMM à HH:mm", { locale: lang === "en" ? enUS : fr })}</span> : <span> · {t("sans date", "no date")}</span>}</span>
+          {p.status === "published" && chiffresLus(p) && <span className="text-xs font-medium tabular-nums" data-chiffres>{chiffresLus(p)!.map(([n, fr, en]) => `${n.toLocaleString(lang === "en" ? "en-GB" : "fr-FR")} ${t(fr, en)}`).join(" · ")}</span>}
           {p.blocking.length > 0 && p.status !== "published" && <span className="line-clamp-2 text-xs text-warn first-letter:uppercase">{p.blocking[0]}</span>}
           {["uncertain", "failed"].includes(p.status) && p.error && <span className="line-clamp-2 text-xs text-bad">{p.error}</span>}
         </span>
       </button>
       <span className="hidden shrink-0 sm:block"><Badge tone={e.ton}>{t(e.fr, e.en)}</Badge></span>
+      {p.status === "published" && !chiffresLus(p) && <Button size="sm" variant="ghost" className="min-h-11 shrink-0 sm:min-h-0" onClick={() => onPublier(p.id)} data-noter-chiffres>{t("Ses chiffres", "Its figures")}</Button>}
       {p.status === "published" ? p.remoteUrl && <a href={p.remoteUrl} target="_blank" rel="noreferrer" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Voir sur le réseau", "View on the network")}><ExternalLink className="size-4" /></a>
         : (e.cle === "publier" || e.cle === "prete") && <Button size="sm" className="min-h-11 shrink-0 sm:min-h-0" variant={e.cle === "publier" ? "signal" : "secondary"} icon={<Send className="size-4" />} onClick={() => onPublier(p.id)}>{t("Publier", "Post")}</Button>}
     </div>
