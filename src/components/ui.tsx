@@ -287,7 +287,9 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>("input,textarea,select,button")?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
+    // La touche ne ferme que la fenêtre du dessus : le panneau ouvert à côté la voit déjà servie et reste en place.
+    const auDessus = () => { const f = document.querySelectorAll('[role="dialog"][aria-modal="true"]'); return !f.length || f[f.length - 1] === ref.current; };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && auDessus()) { e.preventDefault(); closeRef.current(); } };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {

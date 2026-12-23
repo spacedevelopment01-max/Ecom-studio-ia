@@ -179,7 +179,7 @@ function SearchClips({ services, peopleAllowed, onStarted }: { services: boolean
       <p className="text-sm text-muted">{t("Le studio cherche des plans libres de droits sur votre sujet (ou, sans sujet, sur votre activité) et vérifie leurs mots-clés. Gratuit, aucune IA de vidéo.", "The studio searches royalty-free clips on your subject (or, without one, on your business) and checks their keywords. Free, no AI video.")}</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="vs-topic"><Input id="vs-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. atelier, mains sur l'établi", "E.g. workshop, hands on the bench") : t("Ex. café du matin, cuisine lumineuse", "E.g. morning coffee, bright kitchen")} /></Field>
-        <Field label="Format" htmlFor="vs-aspect"><Select id="vs-aspect" value={f.aspect} onChange={(e) => setF({ ...f, aspect: e.target.value })}><option value="9:16">{t("9:16 · vertical (reels, TikTok)", "9:16 · vertical (reels, TikTok)")}</option><option value="16:9">{t("16:9 · paysage (site, YouTube)", "16:9 · landscape (website, YouTube)")}</option></Select></Field>
+        <Field label="Format" htmlFor="vs-aspect"><Select id="vs-aspect" value={f.aspect} onChange={(e) => setF({ ...f, aspect: e.target.value })}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
         <Field label={t("Nombre", "Count")} htmlFor="vs-count"><Select id="vs-count" value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })}>{[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
       </div>
       <label className="flex items-start gap-2 text-sm">
@@ -233,7 +233,7 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
   return (
     <div className="grid gap-4" data-bank-ai-dialog>
       {preparation&&<p className="rounded-xl border border-line p-3 text-sm" data-theme-video-preparation>{preparation.request.request}</p>}
-      <p className="text-sm text-muted">{t("Choisissez une image de votre banque : l'IA la fait vivre en un court plan (mouvement de caméra, lumière), sans texte et sans personne ajoutée. Le plan arrive « à vérifier » dans votre banque.", "Pick an image from your bank: the AI brings it to life as a short clip (camera move, light), no text and no added people. The clip lands \"to check\" in your bank.")}</p>
+      <p className="text-sm text-muted">{t("Choisissez une image de votre banque : l'IA la fait vivre en un court plan (mouvement de caméra, lumière), sans texte et sans personne ajoutée. Le plan arrive « à valider » dans votre banque.", "Pick an image from your bank: the AI brings it to life as a short clip (camera move, light), no text and no added people. The clip lands \"to approve\" in your bank.")}</p>
       {images.length ? (
         <div className="grid max-h-56 grid-cols-4 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-8" role="radiogroup" aria-label={t("Image de départ", "Starting image")}>
           {images.map((a) => (
@@ -247,7 +247,7 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Mouvement souhaité (facultatif)", "Desired motion (optional)")} htmlFor="va-prompt"><Input id="va-prompt" value={prompt} maxLength={300} onChange={(e) => setPrompt(e.target.value)} placeholder={t("Ex. lent travelling avant, lumière du matin", "E.g. slow push-in, morning light")} /></Field>
-        <Field label="Format" htmlFor="va-aspect"><Select id="va-aspect" value={aspect} onChange={(e) => setAspect(e.target.value)}><option value="9:16">9:16</option><option value="16:9">16:9</option></Select></Field>
+        <Field label="Format" htmlFor="va-aspect"><Select id="va-aspect" value={aspect} onChange={(e) => setAspect(e.target.value)}><option value="9:16">{t("Vertical (story, reel)", "Vertical (story, reel)")}</option><option value="16:9">{t("Paysage (site, YouTube)", "Landscape (website, YouTube)")}</option></Select></Field>
       </div>
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. Nothing starts without your click.</>) : t("Calcul du prix…", "Calculating the price…")}</p>

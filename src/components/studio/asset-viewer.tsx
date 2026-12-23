@@ -43,7 +43,7 @@ import { useProject } from "./project-context";
 import { AssetThumb, ROLE_LABEL, StatusBadge, type AssetView } from "./common";
 import { ChoixDossier, type FolderView } from "./tab-fichiers";
 import { FichierUtilise, genreDuFichier, mettreALaCorbeille, OuIlSertListe, type Sert } from "./fichier-utilise";
-import { useT } from "../i18n";
+import { useLang, useT } from "../i18n";
 
 type Info = {
   asset: AssetView;
@@ -52,6 +52,17 @@ type Info = {
   derived: AssetView[];
   source: AssetView | null;
 };
+
+type Lie = { id: string; name: string; kind: string } & Parameters<typeof AssetThumb>[0]["a"];
+/** L'image d'un plan vidéo n'est pas « une autre version » de lui : c'est son départ. Et une image dit les vidéos nées d'elle. */
+export function familles<V extends Lie>(a: { id: string; kind: string }, d: { source?: V | null; versions: V[]; derived: V[] }): { titre: [string, string]; liste: V[] }[] {
+  const memes = [...(d.source ? [d.source] : []), ...d.versions.filter((v) => v.id !== a.id), ...d.derived].filter((v) => v.kind === a.kind);
+  return ([
+    { titre: ["Image de départ", "Starting image"], liste: d.source && d.source.kind !== a.kind ? [d.source] : [] },
+    { titre: ["Autres versions", "Other versions"], liste: memes },
+    { titre: a.kind === "image" ? ["Vidéos créées avec elle", "Videos made from it"] : ["Créé à partir de lui", "Made from it"], liste: d.derived.filter((v) => v.kind !== a.kind) },
+  ] as { titre: [string, string]; liste: V[] }[]).filter((f) => f.liste.length > 0);
+}
 
 export function AssetViewer({
   asset,
@@ -71,7 +82,7 @@ export function AssetViewer({
   const router = useRouter();
   const { id: projectId, reload } = useProject();
   const toast = useToast();
-  const t = useT();
+  const t = useT(), { lang } = useLang();
   // Après un changement de modèle ou une modification dans l'éditeur, le studio rend une NOUVELLE image : la fiche
   // passe alors sur cette dernière version (l'ancienne reste dans les versions et restaurable dans l'éditeur).
   const [swap, setSwap] = useState<string | null>(null);
@@ -314,7 +325,7 @@ export function AssetViewer({
             {a.duration && (
               <div>
                 <dt className="text-muted">{t("Durée", "Duration")}</dt>
-                <dd>{a.duration.toFixed(1)} s</dd>
+                <dd>{a.duration.toLocaleString(lang === "en" ? "en" : "fr", { maximumFractionDigits: 1 })} s</dd>
               </div>
             )}
             <div>
@@ -323,11 +334,11 @@ export function AssetViewer({
                 {a.origin === "upload"
                   ? t("Importé", "Uploaded")
                   : a.origin === "generated"
-                    ? t("Créé par le studio", "Created by the studio")
+                    ? t("Créé par le Studio", "Created by the Studio")
                     : a.origin === "site"
                       ? t("Repris de votre site", "Taken from your website")
                       : a.origin === "import" || a.meta?.stock
-                        ? t("Photo libre de droits", "Royalty-free photo")
+                        ? a.kind === "video" ? t("Plan libre de droits", "Royalty-free clip") : t("Photo libre de droits", "Royalty-free photo")
                         : t("Ajouté au projet", "Added to the project")}
               </dd>
             </div>
@@ -418,6 +429,7 @@ export function AssetViewer({
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
+              className="min-h-11"
               loading={occupe === "status"}
               disabled={!!busy}
               variant={a.status === "approved" ? "primary" : "secondary"}
@@ -431,11 +443,11 @@ export function AssetViewer({
                 : t("Valider", "Approve")}
             </Button>
             {a.status === "rejected" ? (
-              <Button size="sm" variant="secondary" disabled={!!busy} icon={<RotateCcw className="size-4" />} onClick={() => status("ready")} data-remettre>
+              <Button size="sm" className="min-h-11" variant="secondary" disabled={!!busy} icon={<RotateCcw className="size-4" />} onClick={() => status("ready")} data-remettre>
                 {t("Remettre", "Put back")}
               </Button>
             ) : (
-              <Button size="sm" variant="ghost" disabled={!!busy} icon={<X className="size-4" />} onClick={() => status("rejected")} data-ecarter>
+              <Button size="sm" className="min-h-11" variant="ghost" disabled={!!busy} icon={<X className="size-4" />} onClick={() => status("rejected")} data-ecarter>
                 {t("Écarter", "Reject")}
               </Button>
             )}
@@ -629,19 +641,13 @@ export function AssetViewer({
             </div>
           )}
           {data &&
-            (data.versions.length > 1 ||
-              data.derived.length > 0 ||
-              data.source) && (
-              <div>
+            familles(a, data).map((f) => (
+              <div key={f.titre[0]} data-famille={f.titre[0]}>
                 <p className="text-xs font-medium text-muted">
-                  {t("Autres versions", "Other versions")}
+                  {t(...f.titre)}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {[
-                    ...(data.source ? [data.source] : []),
-                    ...data.versions.filter((v) => v.id !== a.id),
-                    ...data.derived,
-                  ]
+                  {f.liste
                     .slice(0, 10)
                     .map((v) => (
                       <button
@@ -657,7 +663,7 @@ export function AssetViewer({
                     ))}
                 </div>
               </div>
-            )}
+            ))}
         </div>
       </div>
       )}

@@ -69,7 +69,8 @@ function useDialogFocus(open: boolean, box: RefObject<HTMLElement | null>, close
     const previous = document.body.style.overflow;
     if (modal) document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); closeRef.current(); return; }
+      // Une fenêtre ouverte par-dessus prend la touche pour elle : le panneau posé à côté ne se ferme pas avec elle.
+      if (e.key === "Escape") { if (e.defaultPrevented || (!modal && document.querySelector('[role="dialog"][aria-modal="true"]'))) return; e.preventDefault(); e.stopPropagation(); closeRef.current(); return; }
       if (e.key !== "Tab" || !modal) return;
       const items = Array.from(box.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),summary,[tabindex="0"]') ?? []).filter((el) => el.getClientRects().length);
       const first = items[0], last = items.at(-1);
