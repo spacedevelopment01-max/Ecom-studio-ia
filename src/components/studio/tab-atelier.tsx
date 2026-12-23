@@ -264,9 +264,10 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
           </div>
         </div>
         {images.length > 0 && (
-          <div className={cx("grid gap-3", images.length === 1 ? "grid-cols-1" : "grid-cols-[1.6fr_1fr] @4xl:grid-cols-[250px_150px]")} data-atelier-scene-images={images.map((i) => (i.creation ? "creation" : "photo")).join(",")}>
+          /* Des cases carrées, comme les photos de produit : la grande tient la hauteur des deux petites, rien n'est coupé. */
+          <div className={cx("grid w-full max-w-[460px] items-start gap-3 @4xl:max-w-none", images.length === 1 ? "@4xl:max-w-[352px] @4xl:justify-self-end" : images.length === 2 ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)_calc((100%-24px)/3)]")} data-atelier-scene-images={images.map((i) => (i.creation ? "creation" : "photo")).join(",")}>
             {images.map((im, k) => (
-              <div key={im.id} className={cx("relative overflow-hidden rounded-2xl bg-white/5 shadow-[0_20px_50px_rgba(0,0,0,.45)]", k === 0 ? (images.length > 1 ? "row-span-2 h-56 @xl:h-72 @4xl:h-[352px]" : "h-56 @xl:h-72 @4xl:h-[352px]") : "h-[106px] @xl:h-[136px] @4xl:h-[170px]", images.length === 2 && k === 1 && "row-span-2 h-56 @xl:h-72 @4xl:h-[352px]")}>
+              <div key={im.id} className={cx("relative aspect-square overflow-hidden rounded-2xl bg-white/5 shadow-[0_20px_50px_rgba(0,0,0,.45)]", images.length === 3 && k === 0 && "row-span-2")}>
                 {im.kind === "video"
                   ? <><FondDeLImage src={im.poster} /><video src={im.url} poster={im.poster ?? undefined} muted loop playsInline autoPlay={!reduit} preload="metadata" className="relative h-full w-full object-contain" aria-label={t("Votre vidéo", "Your video")} /></>
                   : <PhotoEntiere src={im.poster && k > 0 ? im.poster : im.url} alt={im.creation ? t("Une de vos créations", "One of your creations") : t("Votre photo de produit", "Your product photo")} />}
