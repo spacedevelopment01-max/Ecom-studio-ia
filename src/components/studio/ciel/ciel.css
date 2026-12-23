@@ -208,10 +208,12 @@
 .ciel-une > span { font-size: 12.5px; line-height: 1.4; color: var(--doux); }
 .ciel-une a { padding: 5px 0 3px; font: 600 13px var(--font-sans); color: var(--texte); text-decoration: underline; text-underline-offset: 4px; }
 .ciel[data-leger] .ciel-une { background: rgba(13, 20, 50, .94); }
-.ciel[data-etroit] .ciel-une { left: 16px; right: 16px; top: 92px; max-width: none; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 9px 14px 10px; }
-.ciel[data-etroit] .ciel-une p { grid-column: 1 / -1; }
-.ciel[data-etroit] .ciel-une-nom { font-size: 19px; }
-.ciel[data-etroit][data-une] .ciel-moment { top: 172px; }
+/* Sur téléphone, une seule ligne : le ciel garde sa place. Sous la ligne de la grande constellation du mois quand il y en a une. */
+.ciel[data-etroit] .ciel-une { left: 16px; right: 16px; top: 92px; max-width: none; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 4px 14px; border-radius: 16px; }
+.ciel[data-etroit] .ciel-une-nom { font-size: 18px; min-height: 34px; }
+.ciel[data-etroit][data-une] .ciel-moment { top: 146px; }
+.ciel[data-etroit][data-avec-grande] .ciel-une { top: 152px; }
+.ciel[data-etroit][data-avec-grande][data-une] .ciel-moment { top: 206px; }
 /* Sur téléphone, un mot plus court : les boutons gardent leurs trois lignes, le ciel sa place. */
 .ciel-court, .ciel[data-etroit] .ciel-long { display: none; }
 .ciel[data-etroit] .ciel-court { display: inline; }

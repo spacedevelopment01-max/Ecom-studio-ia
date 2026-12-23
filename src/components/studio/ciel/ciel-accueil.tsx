@@ -220,7 +220,7 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
 
       {une && !planetarium && arret === null && !ici && (
         <aside className="ciel-une" data-a-la-une={une.aMoi ? "moi" : "autre"}>
-          <p><Sparkles aria-hidden />{t("À la une cette semaine", "Featured this week")}</p>
+          <p><Sparkles aria-hidden /><span className="ciel-long">{t("À la une cette semaine", "Featured this week")}</span><span className="ciel-court">{t("À la une", "Featured")}</span></p>
           <button type="button" className="ciel-une-nom" onClick={() => volerVers(une.aMoi ?? une.cle)} title={t("La voir dans le ciel", "See it in the sky")}>{une.nom}</button>
           {une.aMoi ? <span><span className="ciel-long">{t("C'est ta constellation : les autres clients peuvent la visiter.", "It's your constellation: other customers can visit it.")}</span><span className="ciel-court">{t("C'est la tienne", "It's yours")}</span></span> : <Link href={`/studio/ciel/${une.cle}`}>{t("Visiter", "Visit")}</Link>}
         </aside>
