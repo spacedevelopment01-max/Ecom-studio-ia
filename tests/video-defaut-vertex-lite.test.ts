@@ -176,7 +176,7 @@ describe("le prix d'une vidéo", () => {
     const travail = modeleVideo("vraie-vie", true)!, prix = () => prixModeleVideo(u.id, loadProject(pid), travail);
     expect(prix().raison).toMatch(/votre travail ou de votre lieu/);
     expect(prix().raison).not.toMatch(/produit/);
-    const photo = async (nom: string, meta: object = {}) => (await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1200, height: 900, channels: 3, background: nom === "a" ? "#335577" : "#775533" } }).png().toBuffer(), name: `${nom}.png`, mime: "image/png", role: "original", origin: "upload", status: "approved", meta })).id;
+    const photo = async (nom: string, meta: Record<string, unknown> = {}) => (await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1200, height: 900, channels: 3, background: nom === "a" ? "#335577" : "#775533" } }).png().toBuffer(), name: `${nom}.png`, mime: "image/png", role: "original", origin: "upload", status: "approved", meta })).id;
     // Une personne sans son accord écrit n'apparaît jamais dans une vidéo.
     await photo("a", { hasPerson: true });
     expect(prix().raison).toMatch(/votre travail/);
