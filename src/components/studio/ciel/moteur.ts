@@ -627,12 +627,13 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     placer(vues, Vm);
   }
 
-  /** La place du titre et de l'annonce du moment, relue une fois par seconde : l'annonce arrive et repart. */
+  /** La place du titre, de l'annonce du moment et des boutons, relue une fois par seconde : l'annonce arrive et repart. */
   let dernierReperes = -9, lesReperes: { el: HTMLElement; x0: number; x1: number; y: number; h: number }[] = [];
   const reperes = () => {
     if (temps - dernierReperes >= 1 || temps < dernierReperes) {
       dernierReperes = temps;
-      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment")].filter((el) => el.offsetWidth > 0).map((el) => ({ el, x0: el.offsetLeft, x1: el.offsetLeft + el.offsetWidth, y: el.offsetTop, h: el.offsetHeight }));
+      const b = racine.getBoundingClientRect();
+      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment, .ciel-vue > *, .ciel-dit, .ciel-visite")].map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0).map(({ el, r }) => ({ el, x0: r.left - b.left, x1: r.right - b.left, y: r.top - b.top, h: r.height }));
     }
     return lesReperes;
   };
@@ -648,11 +649,13 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     };
     const taille = (el: HTMLElement) => { let z = tailles.get(el); if (!z || !z.w) { z = { w: el.offsetWidth, h: el.offsetHeight }; tailles.set(el, z); } return z; };
     const boites: (Boite & { el: HTMLElement })[] = [], ecarts = ecartsDuNom(etroit);
-    const duProjet = carteProjet && etapes ? (noms().find((el) => el.dataset.astre === moi()?.id)?.firstElementChild as HTMLElement | null | undefined) : null;
+    // La carte du projet et l'accueil d'un nouveau client : chaque nom cherche sa meilleure place autour de son étoile, loin du titre et des boutons.
+    const carte = carteProjet || racine.dataset.accueil === "nouveau";
+    const duProjet = carte && etapes ? (noms().find((el) => el.dataset.astre === moi()?.id)?.firstElementChild as HTMLElement | null | undefined) : null;
     const zn = duProjet ? taille(duProjet) : { w: 0, h: 0 };
-    const reserves = carteProjet && Vm && etapes
+    const reserves = carte && Vm && etapes
       ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)),
-        zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h)]
+        zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h), ...(carteProjet ? [] : reperes().map((r) => ({ x: r.x0, y: r.y, w: r.x1 - r.x0, h: r.h })))]
       : null;
     boutons.forEach((b, i) => {
       if (!Vm || !etapes) { pose(b, { x: 0, y: 0 }, true); return; }
@@ -682,9 +685,9 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       sp.style.setProperty("--dx", `${Math.round(dx)}px`);
     });
     // Le nom écrit sous le cœur (« Nouveau projet ») compte aussi : les noms des étoiles lui laissent sa place.
-    const sousCoeur = !carteProjet && Vm && etapes ? noms().find((el) => el.dataset.astre === moi()?.id && el.dataset.type !== "moi") : null;
+    const sousCoeur = !carte && Vm && etapes ? noms().find((el) => el.dataset.astre === moi()?.id && el.dataset.type !== "moi") : null;
     if (sousCoeur && Vm) { const z = taille(sousCoeur.firstElementChild as HTMLElement); boites.push({ el: sousCoeur, x0: Vm.C.x - z.w / 2, x1: Vm.C.x + z.w / 2, y: Vm.C.y + Vm.rc + 2, h: z.h + 22, fixe: true }); }
-    // Le titre du ciel et l'annonce du moment tiennent le haut de l'écran : aucun nom ne s'écrit dessus.
+    // Le titre du ciel, l'annonce du moment et les boutons gardent leur place : aucun nom ne s'écrit dessus.
     if (boites.length) for (const r of reperes()) boites.push({ ...r, fixe: true });
     const dy = descentes(boites);
     boites.forEach((B, i) => { if (B.fixe) return; const val = `${Math.round(dy[i])}px`; if (B.el.style.getPropertyValue("--dy") !== val) B.el.style.setProperty("--dy", val); });

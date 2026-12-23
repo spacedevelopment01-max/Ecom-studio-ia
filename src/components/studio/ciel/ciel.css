@@ -212,8 +212,8 @@
 /* ——— La constellation du projet, dans le tableau de bord ——— */
 .ciel.ciel-projet { position: absolute; inset: 0; height: auto; min-height: 0; z-index: 0; }
 .cs-panorama:has(> .ciel-projet)::before { display: none; }
-/* Le moteur place les libellés depuis le centre exact du bouton de 48 px, quelle que soit sa direction. */
-.ciel.ciel-projet .ciel-etoile[data-cote] > span {
+/* Le moteur place les libellés depuis le centre exact du bouton de 48 px, quelle que soit sa direction : la carte du projet, et l'accueil d'un nouveau client. */
+.ciel.ciel-projet .ciel-etoile[data-cote] > span, .ciel.ciel-accueil[data-accueil="nouveau"] .ciel-etoile[data-cote] > span {
   inset: 50% auto auto 50%; width: max-content; transform: translate(var(--dx), var(--dy));
 }
 .ciel-projet .ciel-etoile[aria-pressed="true"] b { color: #fff; }
