@@ -195,7 +195,7 @@ describe("Clap 3.29 : une panne de Claude ou d'Internet ne fait plus tomber les 
 
 describe("Clap 3.29 : un contrôle coupé ne compte pas, et n'enferme plus la vidéo", () => {
   it("un contrôle resté « en cours » sans personne n'occupe plus la vidéo", () => {
-    const videoOccupee = (e: any, postes = new Map()) => new Function("musiquesEnCours", "chef", "lire", entre(S, "function videoOccupee(c, id) {", "// ——— 2.98 : l'avancement réel") + "\nreturn videoOccupee;")(new Set(), { postes }, () => e);
+    const videoOccupee = (e: any, postes = new Map()) => new Function("musiquesEnCours", "chef", "lire", entre(S, "function videoOccupee(c, id, e = null) {", "// ——— 2.98 : l'avancement réel") + "\nreturn videoOccupee;")(new Set(), { postes }, () => e);
     expect(videoOccupee({ demandes: [], videos: { v1: { controle: { statut: "en_cours" } } } })("c", "v1")).toBe(false);
     expect(videoOccupee({ demandes: [{ video: "v1", statut: "en_cours" }], videos: {} })("c", "v1")).toBe(true);
     expect(videoOccupee({ demandes: [], videos: {} }, new Map([["c/video/v1", {}]]))("c", "v1")).toBe(true);   // un vrai contrôle a son poste

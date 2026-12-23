@@ -161,6 +161,20 @@ function Machine($f) {
   return ""
 }
 function Pour64($f) { $m = Machine $f; return ($m -eq "x64" -or $m -eq "") }
+# 3.33 : arrête un programme et ceux qu'il a lancés. « taskkill /T » suit les numéros, que Windows redonne à d'autres programmes :
+# il pouvait arrêter un Clap ouvert, ou un autre logiciel. Un programme né avant son « parent » n'est pas son enfant.
+function ArreterArbre([int]$id) {
+  try {
+    $tous = @(Get-CimInstance Win32_Process -ErrorAction Stop | Select-Object ProcessId, ParentProcessId, CreationDate)
+    $file = @($tous | Where-Object { $_.ProcessId -eq $id }); $L = @()
+    while ($file.Count) {
+      $x = $file[0]; $file = @($file | Select-Object -Skip 1); $L += [int]$x.ProcessId
+      $file += @($tous | Where-Object { $_.ParentProcessId -eq $x.ProcessId -and $_.ProcessId -ne $id -and $L -notcontains [int]$_.ProcessId -and $_.CreationDate -and $_.CreationDate -ge $x.CreationDate })
+    }
+    foreach ($n in $L) { Stop-Process -Id $n -Force -ErrorAction SilentlyContinue }
+  } catch {}
+  Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+}
 # lance un programme sans rien afficher, avec un temps limite : rend son code (0 = il marche), -1 s'il ne se lance pas,
 # -2 s'il n'a pas répondu à temps (il est alors arrêté, avec tout ce qu'il a lancé)
 function Essai([string]$exe, [string]$arguments, [int]$secondes) {
@@ -168,7 +182,7 @@ function Essai([string]$exe, [string]$arguments, [int]$secondes) {
   try {
     $p = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -ErrorAction Stop
     $null = $p.Handle   # sans cela, Windows PowerShell oublie le code de sortie
-    if (-not $p.WaitForExit($secondes * 1000)) { try { & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null } catch {}; return -2 }
+    if (-not $p.WaitForExit($secondes * 1000)) { ArreterArbre $p.Id; return -2 }
     return [int]$p.ExitCode
   } catch { return -1 }
 }

@@ -367,7 +367,7 @@ print(json.dumps([moteur.essai_python(), moteur.essai_python((('faux_bon', 'calc
   }, 120000);
 
   it("un outil arrêté à sa limite de temps n'en laisse aucun autre derrière lui", () => {
-    expect(M).toMatch(/subprocess\.run\(\['taskkill', '\/F', '\/T', '\/PID', str\(p\.pid\)\]/);   // Windows : lui et tout ce qu'il a lancé
+    expect(M).toMatch(/if WIN: [^\n]*import arreter; arreter\.arreter_arbre\(p\.pid\)/);   // Windows : lui et tout ce qu'il a lancé (outils/arreter.py, essayé dans clap-333-arret)
     expect(M).toMatch(/tuer_arbre\(p\); p\.wait\(\); noter\(f'   arrêté après \{minutes\} min'\)/);
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-329-arbre-"));
     try {

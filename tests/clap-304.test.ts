@@ -17,7 +17,7 @@ function page(compteDepart: string) {
   const fabrique: any = new Function(
     "fetch", "afficher", "$", "location", "setTimeout", "AbortSignal", "document",
     `let E = null, compteChoisi = ${JSON.stringify(compteDepart)}, quitte = false, erreurAffichage = '', versionVue = '';
-     const proposerMaj = () => {}, proposerGuide = () => {}, h = (x) => x;
+     const proposerMaj = () => {}, proposerGuide = () => {}, h = (x) => x, route = () => ({vue: 'plateau', arg: null});
      ${code}
      return { charger, choisir: (c) => { compteChoisi = c; }, etat: () => ({ E, compteChoisi }) };`,
   );

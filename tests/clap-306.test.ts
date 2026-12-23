@@ -103,13 +103,13 @@ describe("3.06 : bibliothèque ElevenLabs pleine", () => {
     ecrire("comptes/a/videos/v1/reglages.json", { voix: { id: "VIDEOaaaa11" } });   // pas encore lue : elle sert
     ecrire("comptes/a/videos/v2/reglages.json", { voix: { id: "LUEaaaaaa11" } });   // déjà lue : elle ne sert plus
     const routes: any = {}, res: any = {}, appels: string[][] = [], executees: any[] = [];
-    const f = new Function("routes", "liste", "lire", "nomDe", "dossier", "json", "path", "voixSurDisque", "execFileSync", "PY", "RACINE", "corpsJson", "compteDe", "envoyer", "journal", "modifier", "executer",
+    const f = new Function("routes", "liste", "lire", "nomDe", "dossier", "json", "path", "voixSurDisque", "attendreOutil", "PY", "RACINE", "corpsJson", "compteDe", "envoyer", "journal", "modifier", "executer",
       S.slice(i0, i1) + "return {voixElevenUtilisees};")(
       routes, () => ({ comptes: [{ id: "a", nom: "a" }, { id: "b", nom: "b" }] }), (c: string) => etats[c],
       (x: any, e: any) => e.chaine?.nom || x.nom, (c: string) => path.join(d, "comptes", c),
       (f: string, x: any) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return x; } }, path,
       (_c: string, v: string) => (v === "v2" ? "voix.mp3" : null),
-      (_py: string, args: string[]) => { appels.push(args.slice(1)); if (args[1] === "--mes-voix") return JSON.stringify([{ id: "CHAINEaaaa1", nom: "Ma chaîne" }, { id: "LIBREbbbb22", nom: "Vieille voix" }]); return '{"retiree":"x"}'; },
+      async (_py: string, args: string[]) => { appels.push(args.slice(1)); if (args[1] === "--mes-voix") return JSON.stringify([{ id: "CHAINEaaaa1", nom: "Ma chaîne" }, { id: "LIBREbbbb22", nom: "Vieille voix" }]); return '{"retiree":"x"}'; },
       "python", "/r", async (r: any) => r.corps, (c: string) => c, (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
       () => {}, (c: string, fn: any) => fn(etats[c]), (c: string, x: any) => { executees.push([c, x]); return { statut: "faite", reponse: "« X » est dans ta bibliothèque ElevenLabs." }; });
     return { d, f, routes, res, appels, executees, etats };

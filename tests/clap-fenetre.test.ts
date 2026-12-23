@@ -57,7 +57,7 @@ describe("la page ne reste jamais sur « Clap s'ouvre… »", () => {
     expect(garde).toMatch(/location\.reload\(\)/);
   });
   it("la demande de l'état a un délai, et la page se recharge quand une autre version répond", () => {
-    expect(p).toMatch(/fetch\('\/api\/etat'[^\n]*AbortSignal\.timeout/);
+    expect(p).toMatch(/fetch\('\/api\/etat\?video='[^\n]*AbortSignal\.timeout/);
     expect(p).toMatch(/E\.version !== versionVue\) \{ location\.reload\(\)/);
   });
 });

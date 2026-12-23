@@ -920,7 +920,7 @@ class Cosy:
             def couper():   # le programme et ses enfants (sous Windows, le python d'un environnement en lance un second)
                 self.trop_long = True
                 try:
-                    if os.name == 'nt': subprocess.run(['taskkill', '/pid', str(self.p.pid), '/T', '/F'], capture_output=True, timeout=60)
+                    if os.name == 'nt': import arreter; arreter.arreter_arbre(self.p.pid)
                     else: os.killpg(self.p.pid, 9)
                 except Exception: pass
                 try: self.p.kill()
@@ -1225,7 +1225,7 @@ def msg_essai_lent(ram=None):
 def _couper(p):
     """arrête un programme lancé ici et ceux qu'il a lancés (sous Windows, le python d'un environnement en lance un second)"""
     try:
-        if WIN: subprocess.run(['taskkill', '/pid', str(p.pid), '/T', '/F'], capture_output=True, timeout=60)
+        if WIN: import arreter; arreter.arreter_arbre(p.pid)
         else: os.killpg(p.pid, 9)
     except Exception: pass
     try: p.kill()

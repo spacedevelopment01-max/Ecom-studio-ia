@@ -151,7 +151,7 @@ def tuer_arbre(p):
     """3.29 : arrête un programme ET ceux qu'il a lancés. p.kill() n'arrêtait que lui : le navigateur de rendu ou FFmpeg qu'il
     avait lancés continuaient seuls (sous Windows surtout), gardaient le processeur et les fichiers du moteur."""
     try:
-        if WIN: subprocess.run(['taskkill', '/F', '/T', '/PID', str(p.pid)], capture_output=True, timeout=30, stdin=subprocess.DEVNULL)
+        if WIN: sys.path.insert(0, str(RACINE / 'outils')); import arreter; arreter.arreter_arbre(p.pid)   # 3.33 : jamais « taskkill /T » (voir arreter.py)
         else:
             suite = descendants(p.pid)   # relevés avant d'arrêter leur parent
             p.kill()

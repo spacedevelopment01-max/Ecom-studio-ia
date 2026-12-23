@@ -1067,15 +1067,24 @@ let erreurAffichage = '', versionVue = '';
 // récente) arrivait après lui et remettait l'ancienne chaîne (« quand je clique sur une chaîne ça saute entre les autres »).
 // Une réponse s'affiche seulement si elle est pour la chaîne encore choisie et plus récente que celle déjà affichée (jamais
 // « seulement la dernière » : sur un ordinateur lent, chaque réponse arrive après le départ de la suivante).
-let tourCharge = 0, tourAffiche = 0, echecsCharge = 0;
+let tourCharge = 0, tourAffiche = 0, echecsCharge = 0, lecturesEnVol = 0;   // 3.33 : la page ne redemande pas l'état tant que sa lecture d'avant n'est pas revenue
 /** 3.29 : Clap ne répond plus (fermé, planté, ordinateur en veille, Wi-Fi coupé) : avant, la page restait figée sur son dernier
  *  état, sans un mot, et chaque clic semblait ne rien faire. Un bandeau le dit après deux essais ratés, et s'en va tout seul. */
+// 3.33 : « lent » n'est pas « arrêté ». Un ordinateur très occupé (une voix, un montage) répond en plus de 15 secondes : la page disait aussi
+// « Clap ne répond plus », et la fenêtre voulait relancer un Clap en plein travail. Elle le dit maintenant tel quel, sans rien relancer.
 function horsLigne(oui) {
 	let b = document.getElementById('hors_ligne');
 	if (!oui) { if (b) b.remove(); return; }
-	if (b) return;
-	b = document.createElement('div'); b.id = 'hors_ligne'; b.setAttribute('role', 'alert');
-	b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;padding:10px 16px;background:#b3261e;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-align:center';
+	const lent = oui === 'lent';
+	if (b) { if (!!b.lent === lent) return; b.remove(); }
+	b = document.createElement('div'); b.id = 'hors_ligne'; b.lent = lent; b.setAttribute('role', lent ? 'status' : 'alert');
+	b.style.cssText = `position:fixed;left:0;right:0;top:0;z-index:9999;padding:10px 16px;background:${lent ? '#3a3f6b' : '#b3261e'};color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-align:center`;
+	if (lent) {
+		const mot = `${E?.ici === 'telephone' ? 'L’ordinateur' : 'Ton ordinateur'} est très occupé : Clap met du temps à répondre. Rien n’est perdu, et cette page reprend toute seule.`;
+		b.textContent = mot; document.body.appendChild(b);
+		setTimeout(() => { if (document.getElementById('hors_ligne') === b) b.textContent = mot + ' S’il ne répond toujours pas dans quelques minutes, redémarre l’ordinateur : Clap reprendra où il en était.'; }, 240000);
+		return;
+	}
 	// 3.32 : dans la fenêtre de Clap (sur l'ordinateur), Clap se relance tout seul s'il ne répond toujours pas au bout de 40 secondes
 	// (10 minutes pendant une mise à jour, qui le redémarre elle-même) : la fenêtre sait le redémarrer (« Rouvrir Clap »). Avant,
 	// il fallait que le client retrouve l'icône.
@@ -1110,9 +1119,10 @@ function normaliser(e) {
 }
 async function charger() {
 	if (quitte) { $('#contenu').innerHTML = '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>'; return; }
+	lecturesEnVol++;
 	try {
 		const tour = ++tourCharge, demande = compteChoisi;
-		const r = await fetch('/api/etat' + (compteChoisi ? '?compte=' + encodeURIComponent(compteChoisi) : ''), {signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
+		const ici = route(), r = await fetch('/api/etat?video=' + (ici.vue === 'montage' && ici.arg ? encodeURIComponent(ici.arg) : '') + (compteChoisi ? '&compte=' + encodeURIComponent(compteChoisi) : ''), {signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
 		if (tour < tourAffiche || demande !== compteChoisi) return;
 		if (r.status === 403) { $('#contenu').innerHTML = `<div class="env vue"><div class="message err">${h((await r.json().catch(() => ({}))).erreur || 'Accès refusé.')}</div></div>`; return; }
 		// 3.29 : une réponse en erreur (Clap redémarre, état illisible un instant) n'est pas l'état : avant, elle effaçait l'écran et
@@ -1130,7 +1140,8 @@ async function charger() {
 			if (detail !== erreurAffichage) { erreurAffichage = detail; fetch('/api/journal-page', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({erreur: detail, page: location.hash})}).catch(() => {}); }
 			$('#contenu').innerHTML = `<div class="env vue"><div class="panneau" style="max-width:640px;display:grid;gap:10px"><h2>Clap n’arrive pas à afficher cette page</h2><p class="sous">Tes chaînes et tes vidéos ne sont pas touchées. Envoie une photo de ce cadre à <a href=\"mailto:shortsclap@gmail.com\">shortsclap@gmail.com</a> : l’erreur ci-dessous dit exactement ce qui bloque.</p><pre style="white-space:pre-wrap;font-size:12px;max-height:280px;overflow:auto">${h(detail)}</pre><button type="button" class="btn btn-craie" style="justify-self:start" onclick="location.hash='#plateau';location.reload()">Réessayer</button></div></div>`;
 		}
-	} catch { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; if (E && !quitte && ++echecsCharge >= 2) horsLigne(true); if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : (location.port === '4317' || /localhost$/.test(location.hostname) ? '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi.</div></div>'); }
+	} catch (x) { const s = $('#chat_etat'); if (s) s.textContent = 'page déconnectée'; const lent = ['TimeoutError', 'AbortError'].includes(x?.name); if (E && !quitte && ++echecsCharge >= 2) { if (!lent) horsLigne(true); else horsLigne('lent'); } if (!E || quitte) $('#contenu').innerHTML = quitte ? '<div class="env vue"><div class="panneau" style="max-width:560px"><h2>Clap est fermé</h2><p class="sous">Tu peux fermer cette fenêtre. Pour le rouvrir : l’icône Clap (Bureau, menu Démarrer ou Applications).</p></div></div>' : lent ? '<div class="env vue"><div class="message craie">Clap s’ouvre… L’ordinateur est très occupé : encore un peu de patience, tes vidéos ne risquent rien.</div></div>' : (location.port === '4317' || /localhost$/.test(location.hostname) ? '<div class="env vue"><div class="message err">Clap ne répond pas. Rouvre-le avec son icône (Bureau, menu Démarrer ou Applications) : il se répare tout seul s’il le faut.</div></div>' : '<div class="env vue"><div class="message err">Clap ne répond pas. Vérifie que l’ordinateur est allumé, que Clap y est ouvert, et que ton téléphone est sur le même Wi-Fi.</div></div>'); }
+	finally { lecturesEnVol--; }
 }
 /** envoie une demande à Clap ; renvoie la demande rangée dans l'état (ou {erreur}) */
 const enVol = new Map();
@@ -1386,7 +1397,8 @@ const choixAccroche = (v) => (Number.isInteger(v.accroche_choisie) ? v.accroche_
 const VUES = ['plateau', 'montage', 'programme', 'bobines', 'coulisses', 'apublier'];
 function route() { const [v, arg] = location.hash.slice(1).split('/'); return {vue: VUES.includes(v) ? v : 'plateau', arg: arg ? decodeURIComponent(arg) : null}; }
 function aller(vue, arg) { const hh = '#' + vue + (arg ? '/' + encodeURIComponent(arg) : ''); if (location.hash === hh) afficher(true); else location.hash = hh; }
-addEventListener('hashchange', () => { afficher(true); scrollTo(0, 0); });
+// 3.33 : la salle de montage demande tout de suite les détails de sa vidéo (sa musique, son début, sa voix à écouter)
+addEventListener('hashchange', () => { afficher(true); scrollTo(0, 0); if (route().vue === 'montage') charger(); });
 
 // ——— les actions des boutons (data-a="nom", et data-… pour les valeurs) ———
 const A = {
@@ -2938,7 +2950,7 @@ function salleTournage(v, titre) {
 	// 3.29 : montée, pas encore relue, et le contrôleur ne peut pas travailler tout de suite : le client peut la prendre telle quelle
 	if (telleQuelle)
 		s += `<div class="message craie">Le contrôleur ne peut pas la relire pour l’instant. Tu peux l’attendre, ou la prendre telle quelle : dans ce cas, le contrôleur ne l’aura pas relue.</div><div class="rangee"><button type="button" class="btn btn-ligne" data-a="accepterSansControle" data-id="${h(v.id)}">Elle me va comme ça</button></div>`;
-	const voix = !(v.voix?.fichier || v.voix_disque) ? '' : `<div class="bloc"><h2>La voix</h2>${v.voix_lecture ? `<audio controls preload="metadata" src="${fichier(v.voix_lecture.fichier)}?v=${h(v.voix_lecture.v)}"></audio>` : '<p class="note">Le fichier de la voix est en cours de préparation.</p>'}${v.voix?.controle ? `<p class="note">${h(v.voix.controle)}</p>` : ''}</div>`;
+	const voix = !(v.voix?.fichier || v.voix_disque) ? '' : `<div class="bloc"><h2>La voix</h2>${v.voix_lecture ? `<audio controls preload="metadata" src="${fichier(v.voix_lecture.fichier)}?v=${h(v.voix_lecture.v)}"></audio>` : E.salle != null && E.salle !== v.id ? '' : '<p class="note">Le fichier de la voix est en cours de préparation.</p>'}${v.voix?.controle ? `<p class="note">${h(v.voix.controle)}</p>` : ''}</div>`;
 	if (enControle(v)) s += `<div class="rangee"><button type="button" class="btn btn-ligne" data-a="arreterControle" data-id="${h(v.id)}">Arrêter le contrôle : elle me va comme ça</button></div>`;
 	if (clapMontee(v) && v.controle?.statut === 'correction') s += `<div class="controle attend"><span class="tampon2">EN COURS</span><ul>${(v.controle.problemes || []).filter((p) => p.gravite !== 'a_regarder').map((p) => `<li class="pb">${p.moment ? h(p.moment) + ' · ' : ''}${h(p.quoi)}</li>`).join('')}</ul></div>`;
 	const aide = 'Je l’applique à cette vidéo, et je le retiens pour les suivantes si tu coches la case.';
@@ -4288,7 +4300,7 @@ addEventListener('resize', () => $$('#contenu textarea.champ').forEach(grandir))
 setTimeout(() => { if (E && !(E.licence?.requise && E.licence.etat !== 'ok')) chargerNouveautes(); }, 4000);
 // l'état se recharge toutes les 2,5 s (la discussion, les barres d'avancement suivent même pendant qu'il écrit) ; pas quand Clap
 // n'est pas à l'écran (batterie et données du téléphone), et tout de suite quand il y revient
-charger(); setInterval(() => { if (!document.hidden) charger(); }, 2500);
+charger(); setInterval(() => { if (!document.hidden && !lecturesEnVol) charger(); }, 2500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
 </script>
 <script src="/modules.js"></script>

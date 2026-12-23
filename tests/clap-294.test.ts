@@ -194,7 +194,7 @@ describe("un double clic ne lance jamais deux fois le même travail (2.94)", () 
 
 describe("la page reste vivante et garde ce qu'il a ouvert ou tapé (2.94)", () => {
   it("l'état se recharge même quand il écrit (la réponse de Clap arrive), jamais quand la page est cachée", () => {
-    expect(P).toContain("setInterval(() => { if (!document.hidden) charger(); }, 2500);");
+    expect(P).toContain("setInterval(() => { if (!document.hidden && !lecturesEnVol) charger(); }, 2500);");
     expect(P).toContain("addEventListener('visibilitychange'");
     // 3.29 : seulement tant qu'il s'en sert (avant, une liste restée sélectionnée après un clic figeait la page pour de bon)
     expect(P).toContain("if (!force && a?.closest?.('#contenu') && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) {");

@@ -690,8 +690,8 @@ def lancer_borne(cmd, limite=None, check=False, **k):
     try: code = p.wait(timeout=LIMITE_SUITE if limite is None else limite)
     except subprocess.TimeoutExpired:
         if WIN:
-            try: subprocess.run(['taskkill', '/PID', str(p.pid), '/T', '/F'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30, creationflags=0x08000000)
-            except (OSError, subprocess.SubprocessError): pass
+            try: sys.path.insert(0, str(RACINE / 'outils')); import arreter; arreter.arreter_arbre(p.pid)   # 3.33 : jamais « taskkill /T » (voir arreter.py)
+            except Exception: pass
         try: p.kill()
         except OSError: pass
         try: p.wait(timeout=30)

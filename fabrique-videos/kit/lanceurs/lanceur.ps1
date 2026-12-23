@@ -269,6 +269,20 @@ $node = Join-Path $S "node\node.exe"
 if (-not (Test-Path $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
 if (-not $node) { if ($Cache) { Visible @() }; & (Join-Path $CLAP "installer.ps1"); exit $LASTEXITCODE }
 $a = @("app\serveur.mjs", "--chef"); if ($Fond -or $SansFenetre) { $a += "--sans-fenetre" }
+# 3.33 : arrête un programme et ceux qu'il a lancés. « taskkill /T » suit les numéros, que Windows redonne à d'autres programmes :
+# il pouvait arrêter un Clap ouvert, ou un autre logiciel. Un programme né avant son « parent » n'est pas son enfant.
+function ArreterArbre([int]$id) {
+  try {
+    $tous = @(Get-CimInstance Win32_Process -ErrorAction Stop | Select-Object ProcessId, ParentProcessId, CreationDate)
+    $file = @($tous | Where-Object { $_.ProcessId -eq $id }); $L = @()
+    while ($file.Count) {
+      $x = $file[0]; $file = @($file | Select-Object -Skip 1); $L += [int]$x.ProcessId
+      $file += @($tous | Where-Object { $_.ParentProcessId -eq $x.ProcessId -and $_.ProcessId -ne $id -and $L -notcontains [int]$_.ProcessId -and $_.CreationDate -and $_.CreationDate -ge $x.CreationDate })
+    }
+    foreach ($n in $L) { Stop-Process -Id $n -Force -ErrorAction SilentlyContinue }
+  } catch {}
+  Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+}
 # 3.29 : une mise à jour coupée en route (ordinateur éteint pendant la copie), ou dont la nouvelle version ne démarre pas, ne
 # laisse plus Clap fermé pour toujours : avant de démarrer, la version d'avant est remise si besoin (quelques secondes ; rien
 # à faire quand aucune mise à jour n'est en suspens). Quoi qu'il réponde, Clap démarre ensuite.
@@ -281,7 +295,7 @@ function SecoursMaj([string]$mode, [int]$secondes = 120) {
     if (-not (Test-Path -LiteralPath $pySecours)) { return 0 }
     $p = Start-Process -FilePath $pySecours -ArgumentList @("outils\mise_a_jour.py", $mode) -WorkingDirectory $CLAP -WindowStyle Hidden -PassThru
     $null = $p.Handle   # sans cela, Windows PowerShell oublie le code de sortie
-    if (-not $p.WaitForExit($secondes * 1000)) { try { & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null } catch {}; return 0 }
+    if (-not $p.WaitForExit($secondes * 1000)) { ArreterArbre $p.Id; return 0 }
     return [int]$p.ExitCode
   } catch { return 0 }
 }

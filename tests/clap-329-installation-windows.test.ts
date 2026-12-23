@@ -1123,9 +1123,9 @@ if (-not $surWindows) {
   $faux = Join-Path (Dossier (Join-Path $S "python/Scripts")) "python.exe"
   Set-Content -LiteralPath $faux -Value @("#!/bin/sh", 'echo "$@" > vu.txt', 'case "$2" in --lent) exec sleep 60;; --dix) exit 10;; esac', "exit 0"); chmod +x $faux
   Invoke-Expression $fonctionsL["SecoursMaj"].Replace(" -WindowStyle Hidden", "")
-  $script:tues = @(); function taskkill.exe { $script:tues += ($args -join " "); Stop-Process -Id ([int]$args[1]) -Force -ErrorAction SilentlyContinue }
+  $script:tues = @(); function ArreterArbre([int]$id) { $script:tues += $id; Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
   $t0 = Get-Date; $c = SecoursMaj "--lent" 1; $dt = ((Get-Date) - $t0).TotalSeconds
-  Verif "un secours qui ne rend pas la main : arrêté après le délai ($c, $dt s, $($script:tues))" ($c -eq 0 -and $dt -lt 20 -and $script:tues.Count -eq 1 -and $script:tues[0] -match '^/PID \d+ /T /F$')
+  Verif "un secours qui ne rend pas la main : arrêté après le délai ($c, $dt s, $($script:tues))" ($c -eq 0 -and $dt -lt 20 -and $script:tues.Count -eq 1 -and $script:tues[0] -gt 0)
   Verif "le code du secours est rendu" ((SecoursMaj "--dix") -eq 10 -and (SecoursMaj "--secours") -eq 0 -and $script:tues.Count -eq 1)
   Verif "lancé dans le dossier de Clap, avec ses arguments" ("$(Get-Content -LiteralPath (Join-Path $CLAP "vu.txt") -Raw)".Trim() -eq 'outils\mise_a_jour.py --secours')
   Remove-Item -LiteralPath $faux; Verif "sans Python : 0" ((SecoursMaj "--secours") -eq 0)
@@ -1326,7 +1326,7 @@ describe("lanceur.ps1 : une mise à jour coupée ou qui ne démarre pas ne laiss
     const sm = fonction(L, "SecoursMaj");
     expect(sm).toMatch(/^function SecoursMaj\(\[string\]\$mode, \[int\]\$secondes = 120\) \{[\s\S]{0,400}python\\Scripts\\python\.exe[\s\S]{0,300}-PassThru\n/);
     expect(sm).not.toMatch(/-Wait\b/);
-    expect(sm).toMatch(/if \(-not \$p\.WaitForExit\(\$secondes \* 1000\)\) \{ try \{ & taskkill\.exe \/PID \$p\.Id \/T \/F[^\n]*return 0 \}\s*\n\s*return \[int\]\$p\.ExitCode\s*\n\s*\} catch \{ return 0 \}/);
+    expect(sm).toMatch(/if \(-not \$p\.WaitForExit\(\$secondes \* 1000\)\) \{ ArreterArbre \$p\.Id; return 0 \}\s*\n\s*return \[int\]\$p\.ExitCode\s*\n\s*\} catch \{ return 0 \}/);
   });
   it("le retour immédiat ne se fait que si la nouvelle version s'est arrêtée sans répondre, une seule fois, jamais sur une lenteur", () => {
     const bloc = L.slice(L.indexOf('if ($serveur -and (Test-Path -LiteralPath (Join-Path $secoursMaj "fini")))'), L.lastIndexOf("exit 0"));

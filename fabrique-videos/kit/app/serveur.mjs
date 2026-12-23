@@ -10,7 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import net from 'node:net';
-import {execFileSync, spawn, spawnSync} from 'node:child_process';
+import zlib from 'node:zlib';
+import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {creerLicence, raisonEchec} from './licence.mjs';
 import {acheteurValide, pageFacture} from './facture.mjs';
@@ -30,6 +31,9 @@ const P = new Function(fs.readFileSync(path.join(ICI, 'plateau.js'), 'utf8') + '
 const CH = new Function(fs.readFileSync(path.join(ICI, 'choix.js'), 'utf8') + '\nreturn {CLAP_SUJETS, CLAP_FAMILLES, CLAP_STYLES, CLAP_SANS_SUJET, CLAP_COMPAT, CLAP_REGLES_SUJET, CLAP_SUJETS_MAX, CLAP_LIBRES_MAX, clapSansSujet, clapEstLibre, clapNettoyerLibre, clapVaAvec, clapIncoherences};')();
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const comptesPy = (...a) => execFileSync(PY, [path.join(RACINE, 'outils', 'comptes.py'), ...a], {encoding: 'utf8'}).trim().split('\n').pop();
+/** 3.33 : un outil de Clap attendu sans bloquer le serveur : rend ce qu'il a écrit ; l'erreur porte stdout et stderr. Avant (execFileSync),
+ *  Clap ne répondait à rien tant que l'outil n'avait pas fini, jusqu'à 90 secondes : la page disait « Clap ne répond plus ». */
+const attendreOutil = (cmd, args, o = {}) => new Promise((ok, ko) => { execFile(cmd, args, {cwd: RACINE, encoding: 'utf8', windowsHide: true, maxBuffer: 20e6, ...o}, (err, stdout, stderr) => { if (err) ko(Object.assign(err, {stdout, stderr})); else ok(stdout); }); });
 const CHEF = process.argv.includes('--chef'), WIN = process.platform === 'win32', SANS_FENETRE = process.argv.includes('--sans-fenetre') || !!process.env.CLAP_SANS_FENETRE;
 // l'adresse de Clap : un nom à lui (les navigateurs récents envoient *.localhost vers l'ordinateur lui-même), et le secours
 const ADRESSE = `http://clap.localhost:${PORT}`, SECOURS = `http://localhost:${PORT}`;
@@ -268,6 +272,18 @@ const TYPES = {'.ttf': 'font/ttf', '.html': 'text/html; charset=utf-8', '.js': '
 const manifeste = (base, nom, depart = base) => JSON.stringify({name: nom, short_name: 'Clap', id: base, start_url: depart, scope: base, display: 'standalone', orientation: 'any',
 	background_color: '#0b0d1c', theme_color: '#0b0d1c', lang: 'fr', icons: [48, 64, 96, 128, 192, 256, 512].map((t) => ({src: `${base}images/clap-${t}.png?v=3`, sizes: `${t}x${t}`, type: 'image/png', purpose: 'any'}))});
 const envoyer = (res, code, contenu, type = 'application/json', plus = {}) => { res.writeHead(code, {'Content-Type': type, 'Cache-Control': 'no-store', ...plus}); res.end(contenu); };
+/** 3.33 : l'état de la page, demandé toutes les 2,5 secondes. Rien n'a changé : la réponse tient en une ligne (304, le navigateur garde
+ *  la précédente). Vers le téléphone, il part comprimé. Avant, il partait en entier à chaque fois : 1,4 Mo pour une chaîne de 150 vidéos,
+ *  deux gigaoctets par heure sur la connexion mobile du client. */
+async function envoyerEtat(req, res, texte) {
+	const cle = '"' + crypto.createHash('sha1').update(texte).digest('base64url') + '"', tetes = {'Cache-Control': 'private, no-cache', ETag: cle, Vary: 'Accept-Encoding'};
+	if (String(req.headers['if-none-match'] || '').split(',').some((x) => x.trim().replace(/^W\//, '') === cle)) { res.writeHead(304, tetes); return res.end(); }
+	if (req.ici === 'telephone' && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) try {
+		const petit = await new Promise((ok, ko) => zlib.gzip(texte, {level: 5}, (e, b) => e ? ko(e) : ok(b)));
+		return envoyer(res, 200, petit, 'application/json', {...tetes, 'Content-Encoding': 'gzip'});
+	} catch {}
+	envoyer(res, 200, texte, 'application/json', tetes);
+}
 function servirFichier(req, res, base, morceaux, cache = 'no-cache') {
 	const p = path.normalize(path.join(base, ...morceaux));
 	if (!p.startsWith(base + path.sep) || !fs.existsSync(p) || !fs.statSync(p).isFile()) return envoyer(res, 404, 'introuvable', 'text/plain');
@@ -469,7 +485,11 @@ function descendants(pid, table) {
 	return L;
 }
 const tuer = (p) => { try {
-	if (WIN && p?.pid) { spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {}); return; }
+	if (p && (p.exitCode != null || p.signalCode)) return;   // 3.33 : déjà fini : son numéro est peut-être celui d'un autre programme
+	// 3.33 : sous Windows, plus jamais « taskkill /T » : il suit les numéros de programme, que Windows redonne ; arrêter un outil pouvait
+	// arrêter le serveur lui-même ou un logiciel du client. outils/arreter.py ne suit que les vrais enfants ; sans Python, lui seul est arrêté.
+	if (WIN && p?.pid) { const seul = () => spawn('taskkill', ['/pid', String(p.pid), '/F'], {windowsHide: true, stdio: 'ignore'}).on('error', () => {});
+		spawn(PY, [path.join(RACINE, 'outils', 'arreter.py'), String(p.pid)], {windowsHide: true, stdio: 'ignore'}).on('error', seul).on('exit', (c) => { if (c) seul(); }); return; }
 	let L = []; if (p?.pid) try { L = descendants(p.pid, execFileSync('ps', ['-A', '-o', 'pid=,ppid='], {encoding: 'utf8', timeout: 5000})); } catch {}
 	p?.kill(); for (const x of L) try { process.kill(x, 'SIGTERM'); } catch {}
 } catch {} };
@@ -2072,9 +2092,7 @@ const EXECUTEES = {
 		const id = String(d.voix || '');
 		if (!/^d-\d{14}-\d$/.test(id) || !(lire(c).voix_dessinees || []).some((x) => x.id === id)) throw new Error('Cette voix sur mesure n’est plus là : crée-en d’autres.');
 		const nom = String(d.nom || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Ma voix sur mesure';
-		let sortie;
-		try { sortie = execFileSync(PY, [path.join(RACINE, 'outils', 'voix.py'), '--garder', c, '--id', id, '--nom', nom], {cwd: RACINE, encoding: 'utf8', timeout: 90000}); }
-		catch (err) { throw new Error(String(err.stdout || '').trim().split('\n').filter((l) => !/^Ne pas relancer/.test(l)).pop() || 'ElevenLabs n’a pas pu garder cette voix. Réessaie dans un moment.'); }
+		return attendreOutil(PY, [path.join(RACINE, 'outils', 'voix.py'), '--garder', c, '--id', id, '--nom', nom], {timeout: 90000}).catch((err) => { throw new Error(String(err.stdout || '').trim().split('\n').filter((l) => !/^Ne pas relancer/.test(l)).pop() || 'ElevenLabs n’a pas pu garder cette voix. Réessaie dans un moment.'); }).then((sortie) => {
 		const f = JSON.parse(sortie.trim().split('\n').pop());
 		return modifier(c, (e) => {
 			const lot = id.split('-')[1];
@@ -2083,6 +2101,7 @@ const EXECUTEES = {
 			if (d.video) return null;
 			return `« ${f.nom} » est dans ta bibliothèque ElevenLabs. Clique « Prendre » pour qu’elle raconte tes vidéos.`;
 		}) ?? voixGardeePourVideo(c, String(d.video), f);
+		});
 	},
 	/** une autre voix pour la chaîne, prise parmi celles proposées (bibliothèque ElevenLabs de l'utilisateur) */
 	choisir_voix(c, d) {
@@ -2109,9 +2128,9 @@ const ficheVoix = (vx) => ({id: vx.id, nom: vx.nom, description: vx.description 
 /** 3.04 : ces demandes changent la voix de la chaîne : les vidéos pas encore lues la suivent */
 const VOIX_CHANGEE = new Set(['choisir_voix', 'garder_voix', 'tourner_chaine']);
 /** fait une demande du serveur et la range dans l'état, faite ou en erreur */
-function executer(c, d) {
+async function executer(c, d) {
 	let reponse, statut = 'faite';
-	try { reponse = EXECUTEES[d.type](c, d); } catch (err) { statut = 'erreur'; reponse = String(err.message || err); }
+	try { reponse = EXECUTEES[d.type](c, d); if (reponse?.then) reponse = await reponse; } catch (err) { statut = 'erreur'; reponse = String(err.message || err); }
 	const r = modifier(c, (e) => { const x = {...d, id: nouvelId(), statut, reponse, quand: new Date().toISOString(), compte: c}; e.demandes.push(x); return x; });
 	if (statut === 'faite' && VOIX_CHANGEE.has(d.type)) { try { realignerVoix(c); } catch (x) { journal('voix des vidéos :', String(x)); } }   // 3.04
 	return r;
@@ -2139,6 +2158,10 @@ const routes = {
 	async 'GET /api/etat'(req, res, u) {
 		const c = compteDe(u.searchParams.get('compte')), e = lire(c), l = liste();
 		e.compte = c;
+		// 3.33 : la voix à écouter, la musique, le début, la phrase refaite et les vidéos regardées ne servent qu'à la salle de montage : ils sont
+		// lus pour la vidéo qui y est ouverte (« video » : aucune sur les autres écrans). Avant, une vingtaine de fichiers par vidéo de la
+		// chaîne étaient relus toutes les 2,5 secondes. Une page d'avant 3.33 ne le dit pas : elle les reçoit tous, comme avant.
+		const salle = u.searchParams.get('video'), enSalle = (id) => salle == null || salle === id; e.salle = salle;
 		e.comptes = l.comptes.map((x) => { const ex = x.id === c ? e : lire(x.id); return {id: x.id, nom: nomDe(x, ex), videos: (ex.ordre_videos || []).length, en_cours: (ex.demandes || []).filter((d) => P.clapPendante(d)).length}; });
 		e.chaines_de_cote = chainesDeCote();
 		e.depenses = json(path.join(dossier(c), 'depenses.json'), []);
@@ -2167,7 +2190,7 @@ const routes = {
 		e.chef = {actif: chef.actif, connecte: chef.connecte, pause_jusqua: chef.pauseJusqua || null, credits_epuises: !!(chef.pauseJusqua && chef.pauseCredits), panne: !!(chef.pauseJusqua && chef.pausePanne), claude_absent: !chef.connecte && !!chef.claudeAbsent, claude_reparation: reparationClaude?.etat || null, blocage: chef.blocage && Date.now() - chef.blocage.vu < 90000 ? chef.blocage.raison : null, coupe: !!chef.coupe, postes, postes_max: POSTES_MAX, travail: postes[0]?.travail || null, derniere: postes[0]?.derniere || '', depuis: postes[0]?.depuis || null};
 		// une vidéo validée puis modifiée doit être recontrôlée : la page l'affiche « en attente du contrôle »
 		for (const v of Object.values(e.videos || {})) if (v.controle) v.controle.valide = controleOk(c, v);
-		for (const [id, v] of Object.entries(e.videos || {})) if (v && typeof v === 'object') { try { const r = regardees(c, id, v); if (r) v.regardees = r; } catch { /* rien à montrer */ } }
+		for (const [id, v] of Object.entries(e.videos || {})) if (enSalle(id) && v && typeof v === 'object') { try { const r = regardees(c, id, v); if (r) v.regardees = r; } catch { /* rien à montrer */ } }
 		e.depense_mois = P.clapEngage({demandes: []}, e.depenses);
 		e.cle_postforme = {enregistree: !!AUTO?.clePFM()};
 		e.licence = LIC.etat(); e.offre = e.licence.etat === 'ok' ? e.licence.offre : null; e.auto = !!AUTO; e.maj = etatMaj();
@@ -2196,8 +2219,8 @@ const routes = {
 			// prix de sa voix » pour toujours).
 			else if (idSur(v.id) && (v.texte || []).length && !v.voix && !v.voix_disque && !v.video && !v.publiee && !v.arretee && v.prix_voix == null && !v.prix_voix_erreur && !P.clapSansVoix(v)
 				&& !P.clapDemandesVideo(e, v.id).length && !texteADire(c, v.id) && !(ecrit ??= ecritureEnRoute(c))) v.ecriture_a_finir = true;
-			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = lectureVoix(c, v);
-			if (v.video?.fichier) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; const db = debutDe(c, v); if (db) v.debut_lecture = db; const ph = phraseDe(c, v); if (ph) v.phrase_lecture = ph; }
+			if (v.voix?.fichier || v.voix_disque) v.voix_lecture = enSalle(v.id) ? lectureVoix(c, v) : undefined;
+			if (v.video?.fichier && enSalle(v.id)) { const m = musiqueDe(c, v); if (m) v.musique_lecture = m; const db = debutDe(c, v, e); if (db) v.debut_lecture = db; const ph = phraseDe(c, v, e); if (ph) v.phrase_lecture = ph; }
 		}
 		e.ambiances = ambiances();
 		e.personnage = json(path.join(dossier(c), 'personnage.json'), null);
@@ -2206,7 +2229,7 @@ const routes = {
 		if (e.voix_atelier?.etat === 'en_cours') e.voix_atelier.avancement = avancementAtelier(c, e.voix_atelier);
 		e.atelier_prevu_s = Math.round(dureeAtelierVoix());
 		try { e.version = fs.readFileSync(path.join(RACINE, 'VERSION'), 'utf8').trim(); } catch {}
-		envoyer(res, 200, JSON.stringify(e));
+		await envoyerEtat(req, res, JSON.stringify(e));
 	},
 	async 'POST /api/demande'(req, res) {
 		const d = await corpsJson(req); const c = compteDe(d.compte);
@@ -2246,7 +2269,7 @@ const routes = {
 			if (!fs.existsSync(path.join(D, 'cle-elevenlabs.txt')) && !process.env.ELEVENLABS_API_KEY) return envoyer(res, 400, JSON.stringify({erreur: 'Colle d’abord ta clé ElevenLabs : Coulisses › Argent et clés.'}));
 		}
 		// des heures écrites autrement que « 18h30 » (« midi et le soir ») : Claude les comprend
-		if (EXECUTEES[d.type] && !(d.type === 'horaires' && !heuresDe(d.heures))) { const x = executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
+		if (EXECUTEES[d.type] && !(d.type === 'horaires' && !heuresDe(d.heures))) { const x = await executer(c, d); return envoyer(res, x.statut === 'faite' ? 200 : 400, JSON.stringify(x.statut === 'faite' ? x : {...x, erreur: x.reponse})); }
 		// « Je paie la voix » sur une vidéo dont la voix est déjà payée (fichier présent) : jamais de second paiement, on monte
 		if (d.type === 'payer_voix' && voixSurDisque(c, d.video)) {
 			const deja = (lire(c).demandes || []).find((y) => y.type === 'monter' && y.video === d.video && P.clapPendante(y)); if (deja) return envoyer(res, 200, JSON.stringify({...deja, message: VOIX_DEJA_PAYEE}));
@@ -2298,7 +2321,7 @@ const routes = {
 	},
 	async 'POST /api/compte'(req, res) {
 		const {action, id, nom} = await corpsJson(req);
-		if (action === 'creer') { const n = String(nom || '').trim().slice(0, 60); if (!n) return envoyer(res, 400, JSON.stringify({erreur: 'Donne un nom au compte.'})); return envoyer(res, 200, JSON.stringify({id: comptesPy('creer', n)})); }
+		if (action === 'creer') { const n = String(nom || '').trim().slice(0, 60); if (!n) return envoyer(res, 400, JSON.stringify({erreur: 'Donne un nom au compte.'})); return envoyer(res, 200, JSON.stringify({id: (await attendreOutil(PY, [path.join(RACINE, 'outils', 'comptes.py'), 'creer', n], {timeout: 60000})).trim().split('\n').pop()})); }
 		if (action === 'choisir') { const l = liste(); if (!l.comptes.some((x) => x.id === id)) return envoyer(res, 404, '{}'); l.actif = id; ecrireJson(path.join(D, 'comptes.json'), l); return envoyer(res, 200, JSON.stringify({id})); }
 		envoyer(res, 400, '{}');
 	},
@@ -2513,7 +2536,7 @@ const routes = {
 	},
 	async 'POST /api/modal/delier'(req, res) {
 		if (relierModal) { try { relierModal.kill(); } catch {} relierModal = null; }
-		try { execFileSync(PY, [VOIX_LIBRE, '--delier-modal'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, stdio: 'ignore', timeout: 30000}); } catch {}
+		await attendreOutil(PY, [VOIX_LIBRE, '--delier-modal'], {env: ENV_CLAUDE, timeout: 30000}).catch(() => {});
 		try { fs.unlinkSync(FICHIER_MODAL); } catch {}
 		envoyer(res, 200, JSON.stringify({ok: true}));
 	},
@@ -2569,7 +2592,7 @@ const routes = {
 	// 3.21 « Restaurer » (salle de montage, Le début) : remet un montage gardé, sans Claude, gratuit ; le contrôleur le relit
 	async 'POST /api/restaurer-debut'(req, res) {
 		const {compte, video, n} = await corpsJson(req).catch(() => ({}));
-		const x = restaurerDebut(compteDe(compte), String(video || ''), n);
+		const x = await restaurerDebut(compteDe(compte), String(video || ''), n);
 		envoyer(res, x.erreur ? 400 : 200, JSON.stringify(x));
 	},
 	async 'POST /api/regler-son'(req, res) {
@@ -2859,12 +2882,12 @@ function voixElevenUtilisees() {
 	}
 	return U;
 }
-function voixPy(args) {
-	try { return {ok: true, sortie: execFileSync(PY, [path.join(RACINE, 'outils', 'voix.py'), ...args], {cwd: RACINE, encoding: 'utf8', timeout: 90000})}; }
+async function voixPy(args) {
+	try { return {ok: true, sortie: await attendreOutil(PY, [path.join(RACINE, 'outils', 'voix.py'), ...args], {timeout: 90000})}; }
 	catch (err) { return {ok: false, erreur: String(err.stdout || '').trim().split('\n').filter((l) => !/^Ne pas relancer/.test(l)).pop() || 'ElevenLabs ne répond pas. Réessaie dans un moment.'}; }
 }
 routes['POST /api/voix-eleven'] = async (req, res) => {
-	const r = voixPy(['--mes-voix']);
+	const r = await voixPy(['--mes-voix']);
 	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
 	const U = voixElevenUtilisees();
 	const L = JSON.parse(r.sortie.trim().split('\n').pop()).map((v) => ({...v, chaines: U.get(v.id) || []}));
@@ -2875,14 +2898,14 @@ routes['POST /api/voix-eleven/retirer'] = async (req, res) => {
 	if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return envoyer(res, 400, JSON.stringify({erreur: 'Voix inconnue.'}));
 	const sert = voixElevenUtilisees().get(id);
 	if (sert) return envoyer(res, 400, JSON.stringify({erreur: `Cette voix sert à ${sert.join(', ')} : je ne la retire pas.`}));
-	const r = voixPy(['--retirer', id]);
+	const r = await voixPy(['--retirer', id]);
 	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
 	journal('voix ElevenLabs retirée à la demande du client', c, id);
 	for (const x of liste().comptes) modifier(x.id, (e) => { if ((e.voix_proposees || []).some((y) => y.id === id)) e.voix_proposees = e.voix_proposees.filter((y) => y.id !== id); });
 	// puis la voix sur mesure qu'il voulait garder (gratuit)
 	const g = d.garder || {};
 	if (/^d-\d{14}-\d$/.test(String(g.voix || ''))) {
-		const x = executer(c, {type: 'garder_voix', voix: String(g.voix), nom: String(g.nom || ''), ...(g.video ? {video: String(g.video)} : {})});
+		const x = await executer(c, {type: 'garder_voix', voix: String(g.voix), nom: String(g.nom || ''), ...(g.video ? {video: String(g.video)} : {})});
 		return envoyer(res, 200, JSON.stringify({ok: true, ...(x.statut === 'erreur' ? {erreur: x.reponse} : {message: x.reponse || 'C’est fait : ta nouvelle voix est gardée.'})}));
 	}
 	envoyer(res, 200, JSON.stringify({ok: true, message: 'Cette voix est retirée de ta bibliothèque ElevenLabs.'}));
@@ -2896,7 +2919,7 @@ routes['POST /api/voix-elevenlabs'] = async (req, res) => {
 	if (['femme', 'homme'].includes(d.genre)) a.push('--genre', d.genre);
 	if (/^[a-z]{3,20}$/.test(String(d.usage || ''))) a.push('--usage', String(d.usage));
 	if (Number.isInteger(d.depuis) && d.depuis > 0) a.push('--depuis', String(d.depuis));
-	const r = voixPy(a);
+	const r = await voixPy(a);
 	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur}));
 	try { envoyer(res, 200, r.sortie.trim().split('\n').pop()); } catch { envoyer(res, 400, JSON.stringify({erreur: 'ElevenLabs n’a pas donné sa liste. Réessaie dans un moment.'})); }
 };
@@ -2905,7 +2928,7 @@ routes['POST /api/voix-elevenlabs/prendre'] = async (req, res) => {
 	if (!/^[A-Za-z0-9]{8,40}$/.test(id)) return envoyer(res, 400, JSON.stringify({erreur: 'Voix inconnue.'}));
 	const v = lire(c).videos?.[video];
 	if (!v || !idSur(video)) return envoyer(res, 404, JSON.stringify({erreur: 'Vidéo introuvable.'}));
-	const r = voixPy(['--ajouter-bibliotheque', c, '--voix', id, ...(d.nom ? ['--nom', String(d.nom).slice(0, 60)] : [])]);
+	const r = await voixPy(['--ajouter-bibliotheque', c, '--voix', id, ...(d.nom ? ['--nom', String(d.nom).slice(0, 60)] : [])]);
 	if (!r.ok) return envoyer(res, 400, JSON.stringify({erreur: r.erreur, pleine: /bibliothèque ElevenLabs est pleine/.test(r.erreur)}));
 	let f; try { f = JSON.parse(r.sortie.trim().split('\n').pop()); } catch { return envoyer(res, 400, JSON.stringify({erreur: 'ElevenLabs n’a pas ajouté la voix. Réessaie dans un moment.'})); }
 	// elle rejoint les voix de la chaîne (voix_proposees : la salle de montage la montre ensuite avec les autres), puis cette vidéo
@@ -3042,13 +3065,27 @@ const MUSIQUE = path.join(RACINE, 'outils', 'musique.py');
 const STYLES_SON_MELE = new Set(['echappe', 'course', 'illusion', 'decoupe', 'pixels']);   // leur musique est mêlée au son calculé : elle ne se change pas
 const maVoixEnCours = new Map(); const maVoixArretee = new Set();   // compte -> processus de « Ma propre voix » (2.94 : « en_cours » sans processus = coupé)
 const musiquesEnCours = new Map();   // `${compte}/${video}` -> {depuis, ambiance}
-let AMBIANCES = null;
-function ambiances() {
-	if (AMBIANCES) return AMBIANCES;
-	try { AMBIANCES = JSON.parse(spawnSync(PY, [MUSIQUE, '--liste'], {cwd: RACINE, windowsHide: true, env: ENV_CLAUDE, encoding: 'utf8', timeout: 20000}).stdout); }
-	catch { AMBIANCES = []; }
-	return AMBIANCES;
-}
+// 3.33 : les ambiances des musiques composées, les mêmes que outils/musique.py --liste (un test le vérifie). Avant, la première page affichée
+// attendait Python et numpy (20 secondes au plus), Clap ne répondant à rien pendant ce temps.
+const AMBIANCES = [
+	['mystere', 'Mystère', 'Énigmes, histoires étranges, enquêtes'],
+	['peur', 'Peur', 'Histoires qui font peur, légendes sombres'],
+	['suspense', 'Suspense', 'Comptes à rebours, catastrophes évitées, « et si… »'],
+	['epique', 'Épique', 'Batailles, exploits, records, rois et empires'],
+	['aventure', 'Aventure', 'Voyages, explorations, découvertes lointaines'],
+	['histoire', 'Histoire', 'Le passé, les rois, l’Antiquité, les vieilles légendes'],
+	['joyeuse', 'Joyeuse', 'Anecdotes drôles, « pourquoi… » du quotidien'],
+	['comique', 'Comique', 'Gags, absurde, personnages ridicules'],
+	['energique', 'Énergique', 'Sport, défis, records, choses qui vont vite'],
+	['jeu', 'Jeu', 'Quiz, devinettes, défis, jeux rétro'],
+	['science', 'Science', 'Découvertes, espace, futur, technologie'],
+	['reveuse', 'Rêveuse', 'Merveilleux, nature, magie, belles images'],
+	['douce', 'Douce', 'Moments tendres, belles histoires, fins émouvantes'],
+	['nostalgie', 'Nostalgie', 'Souvenirs, enfance, années passées'],
+	['triste', 'Grave', 'Sujets graves, drames, hommages'],
+	['detente', 'Détente', 'Astuces, conseils, petits plaisirs du quotidien'],
+].map(([id, nom, pour]) => ({id, nom, pour}));
+const ambiances = () => AMBIANCES;
 /** la musique d'une vidéo pour la page : à écouter, son ambiance, et si on peut en demander une autre */
 function musiqueDe(c, v) {
 	if (!idSur(v.id)) return null;
@@ -3070,7 +3107,7 @@ function musiqueDe(c, v) {
 }
 /** 3.21 (audit, salle de montage) : « Le début » : ce que le juge aveugle a retenu du vrai début, la correction qu'il donne,
  *  et les montages gardés (outils/juge_debut.py, versions/), chacun restaurable. Lecture seule, sans Claude. */
-function debutDe(c, v) {
+function debutDe(c, v, e) {
 	const dv = path.join(dossier(c), 'videos', v.id), j = json(path.join(dv, 'debut-jugement.json'), null);
 	if (!j || typeof j !== 'object') return null;
 	let ancien = false; try { ancien = fs.statSync(path.join(dv, 'video.mp4')).mtimeMs > fs.statSync(path.join(dv, 'debut-jugement.json')).mtimeMs + 5000; } catch {}
@@ -3081,15 +3118,17 @@ function debutDe(c, v) {
 	const ici = ancien ? null : j.restaure ? versions.find((x) => x.n === j.restaure) : [...versions].reverse().find((x) => x.emp && x.emp === j.empreinte);
 	if (ici) ici.actuelle = true; for (const x of versions) delete x.emp;
 	const sp = j.spectateurs || {};
-	return {note: j.note ?? null, valide: !!j.valide, ancien, vu_muet: sp.muet?.vu || null, vu_son: sp.son?.vu || null, correction: j.mieux || j.defaut || null, versions, partie: !!(v.publiee || v.diffusion), occupee: videoOccupee(c, v.id)};
+	return {note: j.note ?? null, valide: !!j.valide, ancien, vu_muet: sp.muet?.vu || null, vu_son: sp.son?.vu || null, correction: j.mieux || j.defaut || null, versions, partie: !!(v.publiee || v.diffusion), occupee: videoOccupee(c, v.id, e)};
 }
-function restaurerDebut(c, id, n) {
+async function restaurerDebut(c, id, n) {
 	const v = lire(c).videos?.[id];
 	if (!v || !idSur(id) || !/^\d{1,4}$/.test(String(n))) return {erreur: 'Montage introuvable.'};
 	if (v.publiee || v.diffusion) return {erreur: 'Cette vidéo est déjà partie : son montage ne change plus.'};
 	if (videoOccupee(c, id)) return {erreur: 'Clap travaille sur cette vidéo en ce moment : attends qu’il ait fini.'};
-	try { execFileSync(PY, [path.join(RACINE, 'outils', 'juge_debut.py'), '--compte', c, '--video', id, '--restaurer', '--n', String(n)], {cwd: RACINE, encoding: 'utf8', timeout: 60000, windowsHide: true}); }
+	const cle = `${c}/${id}`; musiquesEnCours.set(cle, {depuis: new Date().toISOString(), quoi: 'debut'});   // la vidéo est occupée tant que ses fichiers se remettent
+	try { await attendreOutil(PY, [path.join(RACINE, 'outils', 'juge_debut.py'), '--compte', c, '--video', id, '--restaurer', '--n', String(n)], {timeout: 60000}); }
 	catch (x) { return {erreur: String(x.stderr || x.stdout || '').trim().split('\n').pop() || 'Je n’ai pas pu remettre ce montage.'}; }
+	finally { musiquesEnCours.delete(cle); }
 	journal('début restauré', c, id, n);
 	return {ok: true, message: `Le montage ${n} est revenu. Le contrôleur va le relire avant qu’il parte.`};
 }
@@ -3177,12 +3216,12 @@ const EFFET_VOIX_IMPOSSIBLE = 'La vidéo est remontée, mais l’effet sur la vo
 /** 3.21 « Rejouer la première phrase » (audit, salle de montage) : la voix gratuite relit seulement la première phrase et la
  *  recolle dans le silence qui la suit, à la même force et à la même durée (outils/rejouer_phrase.py) ; la vidéo est remontée,
  *  sans Claude, gratuit. Jamais avec une voix ElevenLabs (ce serait payant). « Remettre la voix d'avant » la fait revenir. */
-function phraseDe(c, v) {
+function phraseDe(c, v, e) {
 	if (!idSur(v.id) || !v.video?.fichier) return null;
 	const dv = path.join(dossier(c), 'videos', v.id), info = json(path.join(dv, 'voix_libre.json'), null);
 	if (!info || info.moteur !== 'qwen' || info.lecteur === 'secours' || fs.existsSync(path.join(dv, 'dialogue.json'))
 		|| !fs.existsSync(path.join(dv, 'voix.mp3')) || !fs.existsSync(path.join(dv, 'texte_joue.txt'))) return null;
-	const x = {partie: !!(v.publiee || v.diffusion), occupee: videoOccupee(c, v.id), avant: fs.existsSync(path.join(dv, 'voix-avant-rejeu.mp3'))};
+	const x = {partie: !!(v.publiee || v.diffusion), occupee: videoOccupee(c, v.id, e), avant: fs.existsSync(path.join(dv, 'voix-avant-rejeu.mp3'))};
 	const r = json(path.join(dv, 'rejeu.json'), null); if (r && !r.restauree) x.dernier = {date: r.date, refusee: r.refusee || null};
 	const t = musiquesEnCours.get(`${c}/${v.id}`); if (t?.quoi === 'phrase') x.travail = avancementTemps(t.depuis, dureePrevue('rejouer_phrase'));
 	if (v.phrase_erreur) x.erreur = v.phrase_erreur;
@@ -3499,9 +3538,12 @@ const MAJ_FIGEE = 60 * 60000;
 const MAJ_FIGEE_MOT = 'La mise à jour ne répond plus. Clique « Quitter Clap », puis rouvre Clap avec son icône : il se remet d’aplomb tout seul, et tes vidéos ne risquent rien.';
 const MAJ_OCCUPE = 'Clap se met à jour : attends une minute qu’il ait redémarré, puis réessaie.';
 // 2.94 : une vidéo sur laquelle Clap travaille déjà (demande, contrôle, autre musique) ne se remonte ni ne se supprime en même temps
-function videoOccupee(c, id) {
+/** un travail est-il en route sur cette vidéo ? 3.33 : `e` = l'état de la chaîne quand il est déjà lu. Avant, la page le faisait relire en
+ *  entier pour CHAQUE vidéo montée, toutes les 2,5 secondes : avec 150 vidéos, 0,8 s de calcul à chaque fois sur un ordinateur rapide,
+ *  bien plus sur un petit, et Clap « ne répondait plus ». */
+function videoOccupee(c, id, e = null) {
 	if (musiquesEnCours.has(`${c}/${id}`) || chef.postes.has(`${c}/video/${id}`)) return true;
-	const e = lire(c);
+	e ??= lire(c);
 	// 3.29 : un contrôle resté « en cours » sans poste (Clap fermé pendant la relecture) n'occupe plus la vidéo : un vrai contrôle a
 	// toujours son poste (ligne du dessus). Avant, une vidéo dans ce cas dont le fichier manquait n'était ni remontée ni signalée.
 	return (e.demandes || []).some((d) => d.video === id && d.statut === 'en_cours');
@@ -4390,7 +4432,7 @@ function rapportSupport() {
 }
 function etatDemarrage() { const d = json(FDEM, {}); return {actif: existe(entreeDemarrage()), voulu: demarrageVoulu(), choisi: !!d.choisi}; }
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-function ecrireDemarrage(oui) {
+async function ecrireDemarrage(oui) {
 	const f = entreeDemarrage();
 	if (!oui) { try { fs.rmSync(f, {force: true}); } catch {} return; }
 	fs.mkdirSync(path.dirname(f), {recursive: true});
@@ -4398,18 +4440,18 @@ function ecrireDemarrage(oui) {
 		// un raccourci Windows (.lnk) qui lance Clap caché (PowerShell sans fenêtre, réduit) : fait par PowerShell, les chemins
 		// passent par l'environnement (espaces, accents)
 		const ps = '$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:CLAP_LNK);$s.TargetPath=(Join-Path $env:SystemRoot "System32\\WindowsPowerShell\\v1.0\\powershell.exe");$s.Arguments=\'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "\'+$env:CLAP_PS1+\'" -Cache -Fond\';$s.WorkingDirectory=$env:CLAP_RACINE;$s.IconLocation=$env:CLAP_ICONE;$s.WindowStyle=7;$s.Description="Clap";$s.Save()';
-		execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], {windowsHide: true, timeout: 30000, stdio: 'ignore',
+		await attendreOutil('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], {timeout: 60000,
 			env: {...process.env, CLAP_LNK: f, CLAP_PS1: LANCEUR_PS1, CLAP_RACINE: RACINE, CLAP_ICONE: path.join(ICI, 'images', 'clap.ico')}});
 	} else if (process.platform === 'darwin') {
 		fs.writeFileSync(f, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n<key>Label</key><string>local.clap.atelier</string>\n<key>ProgramArguments</key><array><string>/bin/bash</string><string>${xml(LANCEUR_SH)}</string><string>--fond</string></array>\n<key>RunAtLoad</key><true/>\n<key>AbandonProcessGroup</key><true/>\n<key>ProcessType</key><string>Interactive</string>\n</dict></plist>\n`);
 	} else fs.writeFileSync(f, `[Desktop Entry]\nType=Application\nName=Clap\nExec=/bin/bash "${LANCEUR_SH}" --fond\nIcon=${path.join(ICI, 'images', 'clap-192.png')}\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n`);
 }
 /** au démarrage du serveur, et quand la licence change : l'entrée suit le choix (ou le défaut de l'offre) */
-function appliquerDemarrage() {
-	try { const v = demarrageVoulu(); if (v !== existe(entreeDemarrage())) { ecrireDemarrage(v); journal('démarrage avec l’ordinateur :', v ? 'oui' : 'non'); }
+async function appliquerDemarrage() {
+	try { const v = demarrageVoulu(); if (v !== existe(entreeDemarrage())) { await ecrireDemarrage(v); journal('démarrage avec l’ordinateur :', v ? 'oui' : 'non'); }
 		// 3.29 (Mac) : l'ancienne entrée lançait Clap comme un travail de fond, que macOS bride (cœurs lents, disque ralenti) : les
 		// montages et la voix gratuite duraient bien plus longtemps quand Clap démarrait avec l'ordinateur. Elle est réécrite une fois.
-		else if (v && process.platform === 'darwin' && /<key>ProcessType<\/key><string>Background<\/string>/.test(fs.readFileSync(entreeDemarrage(), 'utf8'))) { ecrireDemarrage(true); journal('démarrage avec l’ordinateur : entrée remise à jour'); } }
+		else if (v && process.platform === 'darwin' && /<key>ProcessType<\/key><string>Background<\/string>/.test(fs.readFileSync(entreeDemarrage(), 'utf8'))) { await ecrireDemarrage(true); journal('démarrage avec l’ordinateur : entrée remise à jour'); } }
 	catch (e) { journal('démarrage avec l’ordinateur impossible :', String(e)); }
 }
 
@@ -4454,7 +4496,7 @@ Object.assign(routes, {
 	async 'POST /api/quitter'(req, res) { envoyer(res, 200, JSON.stringify({ok: true, travail: chef.postes.size > 0})); setTimeout(quitter, 200); },
 	async 'POST /api/demarrage'(req, res) {
 		const {actif} = await corpsJson(req);
-		try { ecrireJson(FDEM, {choisi: true, actif: !!actif}); ecrireDemarrage(!!actif); } catch (e) { return envoyer(res, 400, JSON.stringify({erreur: 'Je n’ai pas pu régler le démarrage : ' + String(e.message || e).slice(0, 200)})); }
+		try { ecrireJson(FDEM, {choisi: true, actif: !!actif}); await ecrireDemarrage(!!actif); } catch (e) { return envoyer(res, 400, JSON.stringify({erreur: 'Je n’ai pas pu régler le démarrage : ' + String(e.message || e).slice(0, 200)})); }
 		envoyer(res, 200, JSON.stringify(etatDemarrage()));
 	},
 	async 'POST /api/claude/connexion'(req, res) { lancerConnexion(); setTimeout(() => envoyer(res, 200, JSON.stringify(etatConnexion())), 1500); },
