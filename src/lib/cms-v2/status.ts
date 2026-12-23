@@ -10,6 +10,10 @@ import type { CmsPlatform } from "./types";
 
 export type ExportRecord = { id: string; name: string; createdAt: number; themeVersion: number | null; verdict: string | null; scope: string | null; message: string | null; issues: string[] };
 
+/** Site monté par SINA : ses textes et ses photos se changent dans le Studio (la boutique l'affiche, elle ne les règle pas un par un). */
+export const siteDeSina = (spec: Pick<ThemeSpec, "customSections">) => Object.keys(spec.customSections ?? {}).some((k) => k.startsWith("es-custom-"));
+const TEXTES_DANS_LE_STUDIO = { fr: "Textes et photos : ils se changent ici, dans votre Studio, puis vous installez le nouveau fichier.", en: "Text and photos: they are changed here, in your Studio, then you install the new file." };
+
 /** Informations encore à compléter dans la boutique (jamais inventées par le studio). */
 export function missingInfo(spec: ThemeSpec): string[] {
   const found = new Set<string>();
@@ -37,7 +41,7 @@ export function exportStatus(projectId: string, spec: ThemeSpec, platform: CmsPl
     target: pick(e.target),
     capabilities: order
       .filter((k) => !(services && ["products", "cart", "checkout"].includes(k)))
-      .map((k) => ({ key: k, status: e.capabilities[k].status, verified: e.capabilities[k].verified, note: pick(e.capabilities[k].note) })),
+      .map((k) => ({ key: k, status: e.capabilities[k].status, verified: e.capabilities[k].verified, note: pick(k === "native_editing" && e.delivery === "theme" && siteDeSina(spec) ? TEXTES_DANS_LE_STUDIO : e.capabilities[k].note) })),
     limits: e.limits.map(pick),
     missing: missingInfo(spec),
     exports: exportsOf(projectId, platform),

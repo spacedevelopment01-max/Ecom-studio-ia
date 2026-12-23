@@ -317,7 +317,7 @@ export function avecModele<P extends { scenes: Scene[] }>(plan: P, req: Pick<Thr
 /** Consigne du mouvement (Wan) : le décor bouge, le produit reste identique. */
 export function motionPrompt(scene: Scene, o: { services?: boolean } = {}): string {
   // À l'écran, le geste porte son nom (« Travelling latéral ») ; le modèle vidéo, lui, reçoit sa consigne exacte.
-  const g = gesteDit(scene.motion), mouvement = g ? `${g.consigne}; no hands, no people` : scene.motion;
+  const g = gesteDit(scene.motion), mouvement = g ? `${g.consigne}; no hands, no people` : scene.motion || "slow push-in";
   const prompt = `${mouvement}. Only the camera and the light move${scene.moves ? `, and ${scene.moves}` : ""}: nothing else in the scene moves (no flowing water, no leaves, no clouds, no smoke, no liquid). Maintain the documented reference viewpoint; no orbit and no view of an undocumented back or hidden part. The product stays perfectly still and exactly identical (same shape, colours, details, printed text). Photorealistic, smooth, slow, elegant motion. Single continuous shot, no cuts. No text, no logo, no brand, no people, no hands.`;
   return o.services ? prompt.replace(/\b(t|T)he product\b/g, "$1he subject") : prompt;
 }

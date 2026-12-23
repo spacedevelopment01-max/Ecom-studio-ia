@@ -304,10 +304,10 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     const done = I.installCustomTheme(pid, { dropMissing: true });
     expect(done.ok, JSON.stringify(done).slice(0, 600)).toBe(true);
     if (!done.ok) return;
-    expect(done.notes.join("\n")).toMatch(/retiré faute d'information/);
+    expect(done.notes.join("\n")).toMatch(/(?:une ligne attend cette information|des lignes attendent ces informations) : /);
     // Une section qui n'avait que des informations manquantes ne garde pas un titre seul.
-    expect(done.notes.join("\n")).toMatch(/section retirée, il ne restait que son titre/);
-    expect(done.notes.join("\n")).toMatch(/Mon compte[^\n]*compte client est une page de Shopify/);
+    expect(done.notes.join("\n")).toMatch(/Mesures en schéma : toute la section attend : largeur, hauteur/);
+    expect(done.notes.join("\n")).toMatch(/Mon compte[^\n]*la page de compte de Shopify/);
     const spec = themeVersion(pid, done.versionId)!.spec;
     expect(Object.keys(spec.templates)).toEqual(expect.arrayContaining(["index", "product", "cart", "404", "page.contact", "page.a-propos", "page.aide", "page.informations-legales", "collection", "search", "page", "list-collections"]));
     expect(spec.store.pages.map((x) => [x.handle, x.template_suffix])).toEqual(expect.arrayContaining([["contact", "contact"], ["a-propos", "a-propos"], ["informations-legales", "informations-legales"]]));
@@ -330,9 +330,9 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     expect(spec.customSections[type("404", 0)].liquid).toMatch(/<form class="tn-champ" action="\{\{ routes\.search_url \}\}"[^]*name="q"/);
     const home = spec.templates.index.order.map((id) => spec.customSections[spec.templates.index.sections[id].type].liquid).join("\n");
     expect(home).toMatch(/<div class="tn-cartes">\{%- for product in collections\.all\.products limit: 8 -%\}<a class="tn-carte-p[^"]*" href="\{\{ product\.url \}\}">/);
-    // Le rédacteur simulé n'a pas dit où mène ce bouton : il mène à l'accueil, et c'est dit (jamais un lien mort).
-    expect(home).toContain(`<a class="tn-bt" href="{{ routes.root_url }}">M'y installer</a>`);
-    expect(done.notes.join("\n")).toMatch(/le lien « M'y installer » n'a pas de destination/);
+    // Le rédacteur simulé n'a pas dit où mène ce bouton : ses mots mènent au produit, jamais à l'accueil par oubli.
+    expect(home).toContain(`<a class="tn-bt" href="{{ routes.root_url }}products/fauteuil-alcove-terracotta">M'y installer</a>`);
+    expect(done.notes.join("\n")).not.toMatch(/n'a pas de destination/);
     // Un lien dont la destination est connue mène à la vraie page.
     expect(spec.customSections[type("404", 0)].liquid).toContain('<a class="tn-bt" href="{{ routes.root_url }}">Revenir à l\'accueil</a>');
     expect(spec.customSections[spec.groups.footer.sections[spec.groups.footer.order[0]].type].liquid).toContain('href="{{ routes.root_url }}pages/informations-legales">Mentions légales</a>');

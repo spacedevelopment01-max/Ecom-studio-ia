@@ -174,7 +174,7 @@ comptes sur les réseaux, les mesures d'un bien) ne se montre pas sans lui :
 
 - dans son HTML, chaque élément qui porte un tel fait est marqué **`data-tn-fait`** et l'écrit « [À compléter : …] » ;
 - au rendu (`withTenueFaits`, `tenue-data.ts`), un élément marqué encore à compléter est **retiré** ; quand il n'en reste
-  aucun, **la pièce entière ne rend rien** (aperçu), et elle n'est pas envoyée en boutique (« section non envoyée ») ;
+  aucun, **la pièce entière ne rend rien** (aperçu), et elle n'est pas envoyée en boutique (« toute la section attend tes informations ») ;
 - à la conception, sa ligne de `tenue-ordre.ts` dit le fait qu'elle demande (`offre-visite`, `delais`, `annulation`,
   `privatisation`, `reseaux`, `horaires`, `adresse`, `acces`) : le contrôle de l'ordre la refuse quand le dossier ne
   l'a pas (`preuves.ts` : `FAITS`, lus dans les notes du client ; horaires, adresse et réseaux constatés dans le Studio).

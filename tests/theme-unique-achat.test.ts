@@ -252,7 +252,7 @@ describe("pièces nouvelles de la fiche produit", () => {
     expect(all).not.toMatch(/À compléter|photos\/|href="#"|onclick=/);
     const notes = out.problems.map((x) => x.text).join("\n");
     // Les pièces dont tout l'exemple était « à compléter » sont retirées, et c'est dit ; aucune ne part avec ses seuls en-têtes.
-    for (const t of ["Le problème, puis la réponse", "Nous et les autres", "Le mur d'avis", "Les avantages, un par un"]) expect(notes, t).toContain(`${t} : section retirée, il ne restait que son titre`);
+    for (const t of ["Le problème, puis la réponse", "Nous et les autres", "Le mur d'avis", "Les avantages, un par un"]) expect(notes, t).toContain(`${t} : toute la section attend`);
     expect(all).not.toMatch(/Aujourd'hui<\/small>|Ce produit<\/b>/);
     // L'appel : le produit de la page, ou le premier du catalogue sur l'accueil ; un vrai formulaire.
     const home = out.spec.customSections["es-custom-home1"].liquid;
@@ -731,7 +731,7 @@ describe("achat, suite, en boutique Shopify (Liquid contrôlé par le Studio ; p
     const om = out.spec.customSections["es-custom-om"].liquid;
     expect(om).toMatch(/data-tn-fin="\d{13}"\{% assign tn_now = 'now' \| date: '%s' \| plus: 0 %\}\{% if tn_now >= \d{10} %\} hidden\{% endif %\}/);
     expect(om).toContain("Les jours Museau");
-    expect(out.problems.map((x) => x.text).join("\n")).toMatch(/Remises : le thème affiche les prix de tes offres mais n'en calcule aucune.*Tu as confirmé avoir créé : remise automatique par quantité : 2 articles achetés, −10 % ; remise automatique par quantité : 3 articles achetés, −15 % \(pack « Le trio »\) ; remise automatique « achetez 3, recevez 1 » : le produit « laisse-museau » offert à 100 %/);
+    expect(out.problems.map((x) => x.text).join("\n")).toMatch(/Remises : le site affiche les prix de tes offres, c'est ta boutique qui les applique.*Tu as confirmé avoir créé : remise automatique par quantité : 2 articles achetés, −10 % ; remise automatique par quantité : 3 articles achetés, −15 % \(pack « Le trio »\) ; remise automatique « achetez 3, recevez 1 » : le produit « laisse-museau » offert à 100 %/);
   });
 
   it("sans « remisesConfirmees », lots et packs ne partent pas avec un prix remisé, et la note dit quoi créer", async () => {
@@ -740,8 +740,8 @@ describe("achat, suite, en boutique Shopify (Liquid contrôlé par le Studio ; p
     expect(out.spec.customSections["es-custom-lots"]).toBeUndefined();
     expect(out.spec.customSections["es-custom-packs"]).toBeUndefined();
     const notes = out.problems.map((x) => x.text).join("\n");
-    expect(notes).toMatch(/Offres par quantité : section non envoyée : le thème ne calcule aucune remise\. Crée d'abord dans ta boutique : remise automatique par quantité : 2 articles achetés, −10 %/);
-    expect(notes).toMatch(/Les packs : section non envoyée : le thème ne calcule aucune remise\. Crée d'abord dans ta boutique : .*« achetez 3, recevez 1 »/);
+    expect(notes).toMatch(/Offres par quantité : la section reste cachée : c'est ta boutique qui applique les remises, pas le site\. Crée d'abord dans ta boutique : remise automatique par quantité : 2 articles achetés, −10 %/);
+    expect(notes).toMatch(/Les packs : la section reste cachée : c'est ta boutique qui applique les remises, pas le site\. Crée d'abord dans ta boutique : .*« achetez 3, recevez 1 »/);
     expect(notes).toContain("À créer dans ta boutique (Réductions › Réduction automatique)");
     expect(Object.values(out.spec.customSections).map((c) => c.liquid).join("\n")).not.toMatch(/times: 90|times: 85|<ul class="tn-pack-liste"/);
     // Des packs sans remise ni cadeau partent sans confirmation : aucun prix remisé n'est affiché.
@@ -758,7 +758,7 @@ describe("achat, suite, en boutique Shopify (Liquid contrôlé par le Studio ; p
     const { validateCustomSection } = await import("@/lib/theme/ops");
     const sans = customThemeSpec(theme([sec("tn-fenetre-offre", "fo")]), input(await offres({ fenetreOffre: null })));
     expect(sans.spec.customSections["es-custom-fo"]).toBeUndefined();
-    expect(sans.problems.map((x) => x.text).join("\n")).toContain("fenêtre non envoyée (aucune offre donnée avec son code de réduction)");
+    expect(sans.problems.map((x) => x.text).join("\n")).toContain("la fenêtre reste cachée : aucune offre avec son code de réduction n'est notée");
     const avec = customThemeSpec(theme([sec("tn-fenetre-offre", "fo", "carte-en-bas")]), input(await offres()));
     const fo = avec.spec.customSections["es-custom-fo"].liquid;
     expect(validateCustomSection(fo)).toBeNull();

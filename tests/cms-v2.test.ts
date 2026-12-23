@@ -65,13 +65,13 @@ describe("CMS Engine V2", async () => {
     expect(verdictMessage("shopify", r, "fr")).toMatch(/reste à vérifier/);
   });
 
-  it("Quality Gate : installé localement, tout mesuré ≥ 8, aucun défaut → FINAL limité à « validation locale installée »", () => {
+  it("Quality Gate : installé localement, tout mesuré ≥ 8, aucun défaut → FINAL, dit « installé sur un site d'essai »", () => {
     const r = gateCmsExport({ platform: "woocommerce", services: false, measures: ALL_MEASURED("installed_local"), codes: [], issues: [] });
     expect(r.decision.verdict).toBe("FINAL");
     expect(r.scope).toBe("installed_local");
     expect(r.unmeasured).toEqual([]);
     const msg = verdictMessage("woocommerce", r, "fr");
-    expect(msg).toMatch(/validation locale installée/);
+    expect(msg).toMatch(/installé sur un site d'essai/);
     expect(msg).toMatch(/reste à vérifier/);
     expect(msg).not.toMatch(/prête à vendre/i);
   });
@@ -99,15 +99,15 @@ describe("CMS Engine V2", async () => {
     expect(mandatoryCriteria(false)).toContain("ecommerce");
   });
 
-  it("kits Wix / Squarespace : présentés comme un kit de reconstruction, jamais comme un thème installable", async () => {
+  it("Wix / Squarespace : présentés comme un dossier pour refaire le site, jamais comme un site prêt à installer", async () => {
     const exp = await fr(() => cmsExport("wix", shop, libraryLoader, { projectId: ids.cosmetic }));
     expect(exp.kind).toBe("kit");
     const c = await fr(() => checkCmsExport("wix", exp, shop, { projectId: ids.cosmetic }));
     expect(c.gate.decision.verdict).not.toBe("FINAL");
     const msg = verdictMessage("wix", c.gate, "fr");
-    expect(msg).toMatch(/[Kk]it de reconstruction/);
-    expect(msg).toMatch(/n'accepte pas l'import d'un thème/);
-    expect(verdictMessage("squarespace", c.gate, "en")).toMatch(/rebuild kit/);
+    expect(msg).toMatch(/dossier pour Wix/);
+    expect(msg).toMatch(/n'accepte pas l'import d'un site : il se refait à la main/);
+    expect(verdictMessage("squarespace", c.gate, "en")).toMatch(/folder is ready/);
   }, 60_000);
 
   it("Shopify : thème OS 2.0 conforme (Theme Check sans erreur), PROVISOIRE — installation réelle non vérifiée", async () => {

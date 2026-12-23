@@ -34,7 +34,7 @@ export const GESTES_CAMERA: GesteCamera[] = [
 ];
 export const gesteCamera = (id: string) => GESTES_CAMERA.find((g) => g.id === id) ?? null;
 /** Le geste dont voici le nom, tel qu'il se lit à l'écran (« Travelling latéral ») : sa consigne pour le modèle vidéo se retrouve au moment de filmer. */
-export const gesteDit = (dit: string) => { const n = dit.trim().toLowerCase(); return GESTES_CAMERA.find((g) => g.nom.some((x) => x.toLowerCase() === n)) ?? null; };
+export const gesteDit = (dit: string | null | undefined) => { const n = (dit ?? "").trim().toLowerCase(); return GESTES_CAMERA.find((g) => g.nom.some((x) => x.toLowerCase() === n)) ?? null; };
 
 export type ModeleVideoId = "tourne" | "cadeau" | "deballage" | "vraie-vie" | "details" | "avant-apres" | "offre" | "pub-15";
 

@@ -63,6 +63,23 @@ export function validateCatalog(spec: ThemeSpec, maxAxes = Infinity) {
   }
 }
 
+/** Pourquoi un catalogue ne peut pas partir, dit au client avec le nom de son produit ; `null` : ce n'est pas un défaut du catalogue. */
+export function defautDuCatalogue(erreur: unknown, spec: ThemeSpec, lang: "fr" | "en"): string | null {
+  const m = erreur instanceof Error ? /^(catalog_[a-z_]+): (.+)$/.exec(erreur.message) : null;
+  if (!m) return null;
+  const t = (fr: string, en: string) => (lang === "en" ? en : fr), cle = m[2].replace(/ \(\d+ > .*\)$/, "");
+  const nom = storeProducts(spec).find((p) => p.handle === cle)?.title ?? cle;
+  const quoi: Record<string, string> = {
+    catalog_options_limit: t(`« ${nom} » a trop d'options : cette plateforme en accepte trois au plus (couleur, taille, matière par exemple). Réunissez-en deux, puis recommencez.`, `“${nom}” has too many options: this platform accepts three at most (colour, size, material for example). Merge two of them, then try again.`),
+    catalog_sku_collision: t(`Deux produits ou deux variantes portent la même référence (« ${cle} »). Donnez une référence différente à chacun, puis recommencez.`, `Two products or variants share the same reference (“${cle}”). Give each one its own, then try again.`),
+    catalog_incomplete_variant: t(`Une variante de « ${nom} » n'est pas complète : il lui manque une de ses options. Complétez-la, puis recommencez.`, `A variant of “${nom}” isn't complete: one of its options is missing. Complete it, then try again.`),
+    catalog_duplicate_combination: t(`« ${nom} » a deux fois la même variante. Supprimez celle en trop, puis recommencez.`, `“${nom}” has the same variant twice. Delete the extra one, then try again.`),
+    catalog_attribute_collision: t(`Deux options de « ${nom} » portent presque le même nom, WordPress les confondrait. Renommez-en une, puis recommencez.`, `Two options of “${nom}” have nearly the same name, WordPress would mix them up. Rename one, then try again.`),
+    catalog_csv_value_collision_use_local_import: t(`Deux variantes de « ${nom} » portent presque le même nom, ce fichier les confondrait. Installez plutôt le site : ses produits s'importent depuis WordPress sans être confondus.`, `Two variants of “${nom}” have nearly the same name, this file would mix them up. Install the site instead: its products import from WordPress without being mixed up.`),
+  };
+  return quoi[m[1]] ?? null;
+}
+
 export function shopifyProductsCsv(spec: ThemeSpec, options: CatalogImageOptions = {}): string {
   validateCatalog(spec, 3); // Shopify : trois axes natifs, jamais de troncature silencieuse.
   const head = ["Handle", "Title", "Body (HTML)", "Vendor", "Type", "Tags", "Published", ...[1,2,3].flatMap(i => [`Option${i} Name`, `Option${i} Value`]), "Variant SKU", "Variant Price", "Variant Compare-at Price", "Variant Requires Shipping", "Variant Taxable", "Variant Inventory Tracker", "Variant Inventory Qty", "Variant Inventory Policy", "Variant Fulfillment Service", "Variant Image", "Image Src", "Image Position", "Image Alt Text", "SEO Title", "SEO Description", "Status"];

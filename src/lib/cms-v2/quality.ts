@@ -90,18 +90,22 @@ export function gateCmsExport(input: CmsCheckInput): CmsGateResult {
   return { decision, scope, scopeLabel: scope ? SCOPE_LABEL[scope] : { fr: "aucune vérification", en: "no verification" }, dimensions: dims, unmeasured, score };
 }
 
+const PLATEFORME: Record<CmsPlatform, string> = { shopify: "Shopify", woocommerce: "WordPress", prestashop: "PrestaShop", wix: "Wix", squarespace: "Squarespace" };
+/** « à corriger : une image refusée… » : la raison seule, sans son préfixe. */
+const raisonSeule = (r: string) => r.replace(/^(?:à corriger|à ne pas garder|to fix|not to be kept)\s*:\s*/i, "");
+
 /** Message clair pour le client (jamais « boutique prête à vendre » sans preuve). */
 export function verdictMessage(platform: CmsPlatform, r: CmsGateResult, lang: "fr" | "en"): string {
   const t = (fr: string, en: string) => (lang === "en" ? en : fr);
-  const label = { shopify: "Shopify", woocommerce: "WordPress / WooCommerce", prestashop: "PrestaShop", wix: "Wix", squarespace: "Squarespace" }[platform];
-  const v = r.decision.verdict;
-  // Wix et Squarespace : un kit de reconstruction, jamais présenté comme un thème installable.
+  const label = PLATEFORME[platform], v = r.decision.verdict, pourquoi = raisonSeule(r.decision.reason);
+  // Wix et Squarespace : un dossier pour refaire le site, jamais présenté comme un site prêt à installer.
   if (platform === "wix" || platform === "squarespace") {
-    if (v === "REJECTED") return t(`Kit ${label} non utilisable en l'état : ${r.decision.reason}.`, `${label} kit not usable as is: ${r.decision.reason}.`);
-    return t(`Kit de reconstruction ${label} généré (textes, médias, couleurs, typographies, plan des pages). ${label} n'accepte pas l'import d'un thème : le site se reconstruit à la main dans son éditeur, en suivant le kit.`, `${label} rebuild kit generated (texts, media, colours, fonts, page plan). ${label} does not accept theme imports: the site is rebuilt by hand in its editor, following the kit.`);
+    if (v === "REJECTED") return t(`Le dossier pour ${label} n'est pas prêt : ${pourquoi}.`, `The ${label} folder isn't ready: ${pourquoi}.`);
+    return t(`Votre dossier pour ${label} est prêt : textes, photos, couleurs, polices et plan des pages. ${label} n'accepte pas l'import d'un site : il se refait à la main dans son éditeur, en suivant le guide.`, `Your ${label} folder is ready: text, photos, colours, fonts and page plan. ${label} doesn't accept imported sites: it's rebuilt by hand in its editor, following the guide.`);
   }
-  if (v === "REJECTED") return t(`Export ${label} non utilisable en l'état : ${r.decision.reason}. Il n'est pas proposé comme thème prêt à installer.`, `${label} export not usable as is: ${r.decision.reason}. It is not offered as a ready-to-install theme.`);
-  if (v === "RETRY") return t(`Export ${label} : un défaut précis est à corriger (${r.decision.reason}).`, `${label} export: a specific defect must be fixed (${r.decision.reason}).`);
-  if (v === "FINAL") return t(`Export ${label} contrôlé (${r.scopeLabel.fr}). Une installation sur votre propre boutique reste à vérifier.`, `${label} export checked (${r.scopeLabel.en}). Installation on your own store remains to be verified.`);
-  return t(`Votre thème ${label} est généré et a passé les vérifications disponibles (${r.scopeLabel.fr}). Son installation sur une boutique réelle reste à vérifier.`, `Your ${label} theme is generated and passed the available checks (${r.scopeLabel.en}). Installation on a real store remains to be verified.`);
+  if (v === "REJECTED") return t(`Le fichier pour ${label} n'est pas prêt : ${pourquoi}. Il ne vous est pas donné tel quel.`, `The ${label} file isn't ready: ${pourquoi}. It isn't handed to you as is.`);
+  if (v === "RETRY") return t(`Le fichier pour ${label} est fait, mais un défaut reste à corriger : ${pourquoi}. Attendez la correction avant de l'installer.`, `The ${label} file is made, but one flaw still needs fixing: ${pourquoi}. Wait for the fix before installing it.`);
+  const regardez = t("Une fois installé, regardez chaque page avant de la publier : l'affichage chez vous reste à vérifier.", "Once installed, look at every page before publishing: how it displays on your side remains to be verified.");
+  if (v === "FINAL") return t(`Votre site pour ${label} est prêt : le Studio l'a contrôlé et installé sur un site d'essai. ${regardez}`, `Your site for ${label} is ready: the Studio checked it and installed it on a trial site. ${regardez}`);
+  return t(`Votre site pour ${label} est prêt à installer : le Studio a contrôlé ses fichiers. ${regardez}`, `Your site for ${label} is ready to install: the Studio checked its files. ${regardez}`);
 }

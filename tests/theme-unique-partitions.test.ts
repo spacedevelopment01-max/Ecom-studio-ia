@@ -414,7 +414,7 @@ describe("thème unique, partitions : la mise en boutique (Shopify)", async () =
     for (const id of SANS_DONNEE_RIEN) {
       const out = customThemeSpec(theme([sec(id, "s1")]), input({ site: {} }));
       expect(liquidOf(out, id), id).toBeNull();
-      expect(out.problems.map((x) => x.text).join("\n"), id).toMatch(new RegExp(`${tenueSection(id)!.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} : section non envoyée \\(elle ne se montre qu'avec l'information du client, qui manque\\)`));
+      expect(out.problems.map((x) => x.text).join("\n"), id).toMatch(new RegExp(`${tenueSection(id)!.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} : toute la section attend tes informations`));
       expect(out.problems.filter((x) => x.level === "bloquant" && x.text.includes(tenueSection(id)!.title))).toEqual([]);
     }
   });

@@ -35,8 +35,8 @@ function platformText(id: PlatformId, business: BusinessType, t: T) {
         short: "Shopify",
         kind: "theme" as const,
         text: svc
-          ? t("Thème complet installable (ZIP). Convient aussi à une activité de services : pages, prestations, contact — avec un abonnement Shopify.", "Complete installable theme (ZIP). Also works for a services business: pages, services, contact — with a Shopify plan.")
-          : t("Thème Online Store 2.0 complet, installable en ZIP ou envoyé directement si votre boutique est connectée.", "Complete Online Store 2.0 theme, installable as a ZIP or sent directly if your store is connected."),
+          ? t("Votre site entier, à installer dans Shopify. Convient aussi à une activité de services, avec un abonnement Shopify.", "Your whole site, to install in Shopify. Also works for a services business, with a Shopify plan.")
+          : t("Votre site entier, à installer dans Shopify avec un fichier, ou envoyé directement si votre boutique est connectée.", "Your whole site, to install in Shopify with a file, or sent directly if your store is connected."),
       };
     case "woocommerce":
       return {
@@ -44,8 +44,8 @@ function platformText(id: PlatformId, business: BusinessType, t: T) {
         short: "WordPress",
         kind: "theme" as const,
         text: svc
-          ? t("Thème de blocs WordPress installable (Apparence › Thèmes › Téléverser) : le site de votre activité, sans boutique — WooCommerce n'est pas nécessaire.", "Installable WordPress block theme (Appearance › Themes › Upload): your business website, no store — WooCommerce isn't needed.")
-          : t("Thème de blocs WordPress installable (Apparence › Thèmes › Téléverser), prêt pour WooCommerce, plus un CSV de vos produits.", "Installable WordPress block theme (Appearance › Themes › Upload), WooCommerce-ready, plus a CSV of your products."),
+          ? t("Votre site entier, à installer dans WordPress avec un fichier. Pas besoin de WooCommerce : votre site ne vend pas en ligne.", "Your whole site, to install in WordPress with a file. WooCommerce isn't needed: your site doesn't sell online.")
+          : t("Votre site entier, à installer dans WordPress avec un fichier, plus la liste de vos produits pour WooCommerce.", "Your whole site, to install in WordPress with a file, plus your product list for WooCommerce."),
       };
     case "prestashop":
       return {
@@ -53,22 +53,22 @@ function platformText(id: PlatformId, business: BusinessType, t: T) {
         short: "PrestaShop",
         kind: "theme" as const,
         text: svc
-          ? t("Thème enfant du thème Classic, installable. PrestaShop est pensé pour la vente en ligne : peu adapté à un site de services.", "Installable child theme of the Classic theme. PrestaShop is built for selling online: not a great fit for a services website.")
-          : t("Thème enfant du thème Classic (PrestaShop 1.7 / 8), installable depuis Apparence › Thème et logo.", "Child theme of the Classic theme (PrestaShop 1.7 / 8), installable from Design › Theme & Logo."),
+          ? t("Votre site entier, à installer dans PrestaShop. PrestaShop est pensé pour vendre en ligne : peu adapté à une activité de services.", "Your whole site, to install in PrestaShop. PrestaShop is built for selling online: not a great fit for a services business.")
+          : t("Votre site entier, à installer dans PrestaShop 8 avec un fichier.", "Your whole site, to install in PrestaShop 8 with a file."),
       };
     case "wix":
       return {
         name: "Wix",
         short: "Wix",
         kind: "kit" as const,
-        text: t("Wix n'accepte pas l'import d'un thème : vous recevez un kit de reprise (médias, charte, polices, textes de chaque page, guide) pour reconstruire le site dans Wix.", "Wix doesn't accept imported themes: you get a rebuild kit (media, brand guide, fonts, the text of every page, a guide) to rebuild the site in Wix."),
+        text: t("Wix n'accepte pas l'import d'un site : vous recevez un dossier (photos, couleurs, polices, textes de chaque page, guide) pour le refaire dans Wix.", "Wix doesn't accept imported sites: you get a folder (photos, colours, fonts, the text of every page, a guide) to rebuild it in Wix."),
       };
     case "squarespace":
       return {
         name: "Squarespace",
         short: "Squarespace",
         kind: "kit" as const,
-        text: t("Squarespace n'accepte pas l'import d'un thème : vous recevez un kit de reprise (médias, charte, polices, textes de chaque page, guide) pour reconstruire le site.", "Squarespace doesn't accept imported themes: you get a rebuild kit (media, brand guide, fonts, the text of every page, a guide) to rebuild the site."),
+        text: t("Squarespace n'accepte pas l'import d'un site : vous recevez un dossier (photos, couleurs, polices, textes de chaque page, guide) pour le refaire dans Squarespace.", "Squarespace doesn't accept imported sites: you get a folder (photos, colours, fonts, the text of every page, a guide) to rebuild it in Squarespace."),
       };
   }
 }

@@ -220,7 +220,7 @@ function photos(c: Ctx, html: string, where: string): string {
     const file = `tn-${id}.${ext}`; c.files[file] = id;
     return `{{ '${file}' | asset_url }}`;
   });
-  if (/photos\/[\w.-]+\.(?:webp|png|jpe?g)/.test(out)) { c.problems.push({ level: "bloquant", text: `${where} : il reste une photo d'exemple (aucune ne part en boutique)` }); out = withoutExamplePhotos(out, c.input.palette); }
+  if (/photos\/[\w.-]+\.(?:webp|png|jpe?g)/.test(out)) { c.problems.push({ level: "bloquant", text: `${where} : il reste une photo d'exemple, à remplacer par une vraie` }); out = withoutExamplePhotos(out, c.input.palette); }
   return out;
 }
 
@@ -235,19 +235,42 @@ function links(c: Ctx, html: string, where: string): string {
   });
 }
 
-/** Les informations encore « [À compléter] » dans une pièce. */
-const trousDe = (html: string) => [...html.matchAll(/\[À compléter(?:\s*:\s*([^\]<]{1,80}))?\]/g)].map((m) => (m[1] ?? "une information").trim());
+const JOUR = /^(?:lun|mar|mercre|jeu|vendre|same|diman)di$|^samedi$|^dimanche$/i;
+const SANS_NOM = "une information";
+/** Le nom d'une information que la pièce n'a pas nommée, lu dans les mots qui l'annoncent : « Livraison : … », « Largeur … », la tête de sa colonne. */
+function annonceDuTrou(html: string, debut: number, fin: number): string | null {
+  const avant = html.slice(Math.max(0, debut - 260), debut), apres = html.slice(fin, fin + 160);
+  const mots = (x: string | undefined) => { const v = strip(x ?? "").replace(/\s+/g, " ").replace(/[\s:.,]+$/, "").trim(); return v.length >= 2 && v.length <= 48 && !v.includes("[") ? (JOUR.test(v) ? "horaires" : v.charAt(0).toLowerCase() + v.slice(1)) : null; };
+  const phrase = /(?:^|>|[.!?]\s)([^<>.!?]{2,48}?)\s*:\s*$/.exec(avant);
+  if (phrase) return mots(phrase[1]);
+  // Dans un tableau : la tête de la colonne, sinon celle de la ligne.
+  const ligne = html.lastIndexOf("<tr", debut), table = html.lastIndexOf("<table", debut);
+  if (table >= 0 && ligne > table && html.lastIndexOf("</tr>", debut) < ligne) {
+    const rang = (html.slice(ligne, debut).match(/<t[dh]\b/g) ?? []).length - 1, tetes = [...(/<thead>[\s\S]*?<\/thead>/.exec(html.slice(table))?.[0] ?? "").matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1]);
+    // Un repère du dessin (« A », « B ») n'est pas un nom.
+    const premiere = /<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/.exec(html.slice(ligne, debut))?.[1]?.replace(/<b>\w<\/b>/g, "");
+    return mots(tetes[rang]) ?? mots(premiere) ?? (/class="tn tn-tarifs/.test(html) ? "tarifs" : null);
+  }
+  const titre = /<(dt|b|small|em|span|strong)\b[^>]*>([^<]{2,48})<\/\1>\s*(?:<\/?[a-z]+\b[^>]*>\s*)*$/.exec(avant);
+  if (titre) return mots(titre[2]);
+  return mots(/^\s*<\/(?:b|em|strong|span|i)>\s*<(small|span|em)\b[^>]*>([^<]{2,48})<\/\1>/.exec(apres)?.[2]);
+}
+/** Les informations encore « [À compléter] » dans une pièce, chacune par son nom. */
+const trous = (html: string) => [...html.matchAll(/\[À compléter(?:\s*:\s*([^\]<]{1,80}))?\]/g)].map((m) => ({ nom: (m[1] ?? annonceDuTrou(html, m.index!, m.index! + m[0].length) ?? SANS_NOM).trim(), sansNom: !m[1] }));
+export const trousDe = (html: string) => trous(html).map((x) => x.nom);
+/** Ce qui attend une information, dit au client : une ligne, plusieurs, ou toute la section. */
+const attend = (noms: string[]) => { const l = [...new Set(noms)]; return `${l.length > 1 ? "des lignes attendent ces informations" : "une ligne attend cette information"} : ${l.join(", ")}`; };
 /** Informations encore « [À compléter] » : listées (elles bloquent), ou retirées avec l'accord du client. */
 function missing(c: Ctx, html: string, where: string): string {
-  const tous = trousDe(html), found = tous.filter((x) => x !== HEBERGEUR_DU_STUDIO);
+  const tous = trous(html), ouverts = tous.filter((x) => x.nom !== HEBERGEUR_DU_STUDIO), found = ouverts.map((x) => x.nom);
   // L'hébergeur d'un site de services est le Studio : le client n'y peut rien, il valide son site sans l'attendre (la mise en ligne, elle, l'attend).
   if (found.length < tous.length) c.problems.push({ level: "à savoir", text: `${where} : l'hébergeur du site s'y ajoute tout seul, le Studio s'en charge avant la mise en ligne` });
   if (!found.length) return html;
   // Une mention légale ne se retire jamais faute d'information : elle attend le client (écart 4).
-  const accepte = c.input.manquesRetires?.[c.uid] ?? [], neufs = c.input.dropMissing ? [] : found.filter((x) => !accepte.includes(x)), legal = /class="tn tn-legal/.test(html);
+  const accepte = c.input.manquesRetires?.[c.uid] ?? [], neufs = c.input.dropMissing ? [] : ouverts.filter((x) => !accepte.includes(x.nom) && !(x.sansNom && accepte.includes(SANS_NOM))).map((x) => x.nom), legal = /class="tn tn-legal/.test(html);
   if (!c.retirer || legal || neufs.length) { c.problems.push({ level: "bloquant", text: `${where} : à compléter : ${[...new Set(legal || !neufs.length ? found : neufs)].join(", ")}` }); return html; }
   c.retires[c.uid] = [...new Set([...(c.retires[c.uid] ?? []), ...found])];
-  c.problems.push({ level: "à savoir", text: `${where} : retiré faute d'information : ${[...new Set(found)].join(", ")}` });
+  c.problems.push({ level: "à savoir", text: `${where} : ${attend(found)}` });
   // D'abord la seule ligne qui porte l'information (entre deux retours à la ligne) : la phrase d'à côté reste.
   let out = html.replace(/<br\s*\/?>[^<]*\[À compléter[^\]]*\][^<]*/g, "").replace(/(>)[^<>]*\[À compléter[^\]]*\][^<]*<br\s*\/?>/g, "$1");
   const has = (x: string) => /\[À compléter/.test(x);
@@ -560,8 +583,8 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
   let out = html;
   if (root === "tn-lots") {
     const q = o?.quantity;
-    if (!q) return note("section non envoyée (aucune offre par quantité saisie)");
-    if (!o.remisesConfirmees) return note(`section non envoyée : le thème ne calcule aucune remise. Crée d'abord dans ta boutique : ${attendues.filter((x) => !/pack «/.test(x)).join(" ; ")}. Puis confirme-le à SINA`);
+    if (!q) return note("la section reste cachée : aucune offre par quantité n'est notée");
+    if (!o.remisesConfirmees) return note(`la section reste cachée : c'est ta boutique qui applique les remises, pas le site. Crée d'abord dans ta boutique : ${attendues.filter((x) => !/pack «/.test(x)).join(" ; ")}. Puis dis-le à SINA`);
     const p = "product.selected_or_first_available_variant.price";
     const line = (n: number, prix: string, tag: string, on: boolean) => `<li data-tn-quantite="${n}"><label><input type="radio" name="tn-lot"${on ? " checked" : ""}><b>${n} {% if ${n} > 1 %}articles{% else %}article{% endif %}</b><span>{{ ${prix} | money }}</span>${n > 1 ? `<i>soit {{ ${prix} | divided_by: ${n} | money }} l'unité</i>` : ""}${tag ? `<em>${tag}</em>` : ""}</label></li>`;
     const rows = q.kind === "lots" ? q.tiers.slice(0, 4).map((t) => line(t.qty, `${p} | times: ${t.qty} | times: ${100 - t.pct} | divided_by: 100.0 | round`, `−${pctTxt(t.pct)} %`, false)) : [line(q.buy + q.free, `${p} | times: ${q.buy}`, `${q.free} offert${q.free > 1 ? "s" : ""}`, false)];
@@ -569,8 +592,8 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
   }
   if (root === "tn-packs") {
     const packs = o?.packs ?? [];
-    if (!packs.length) return note("section non envoyée (aucun pack saisi)");
-    if (!o!.remisesConfirmees && packs.some(packRemise)) return note(`section non envoyée : le thème ne calcule aucune remise. Crée d'abord dans ta boutique : ${attendues.filter((x) => /pack «/.test(x)).join(" ; ")}. Puis confirme-le à SINA`);
+    if (!packs.length) return note("la section reste cachée : aucun pack n'est noté");
+    if (!o!.remisesConfirmees && packs.some(packRemise)) return note(`la section reste cachée : c'est ta boutique qui applique les remises, pas le site. Crée d'abord dans ta boutique : ${attendues.filter((x) => /pack «/.test(x)).join(" ; ")}. Puis dis-le à SINA`);
     const first = Math.max(0, packs.findIndex((k) => k.populaire));
     const one = (k: ShopOffers["packs"][number], i: number) => {
       const prix = k.prixCentimes != null ? String(k.prixCentimes) : `tn_v.price | times: ${k.quantite} | times: ${100 - (k.remisePct ?? 0)} | divided_by: 100.0 | round`;
@@ -595,9 +618,9 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
   }
   if (root === "tn-offre-moment") {
     const p = o?.promo && o.promo.endsAt > Date.now() ? o.promo : null;
-    if (!p) return note("section non envoyée (aucune promotion saisie avec sa date de fin, ou date passée)");
+    if (!p) return note("la section reste cachée : aucune promotion en cours avec sa date de fin");
     // Règle des 30 jours : la pièce parle pour toute la boutique, elle ne part que si le prix du jour est le plus bas des 30 derniers.
-    if (!p.prixStable30) return note("section non envoyée (promotion sans la réponse sur le prix le plus bas des 30 derniers jours)");
+    if (!p.prixStable30) return note("la section reste cachée : il manque ta réponse sur le prix le plus bas des 30 derniers jours");
     const fin = new Date(p.endsAt), jour = `${fin.getFullYear()}-${String(fin.getMonth() + 1).padStart(2, "0")}-${String(fin.getDate()).padStart(2, "0")}`;
     // La date passée, la pièce se cache d'elle-même (la boutique, puis le script) ; le décompte vise cette seule date.
     out = out.replace(/(<section\b[^>]*\sdata-tn-offre-moment\b)/, `$1 data-tn-fin="${p.endsAt}"{% assign tn_now = 'now' | date: '%s' | plus: 0 %}{% if tn_now >= ${Math.floor(p.endsAt / 1000)} %} hidden{% endif %}`)
@@ -606,11 +629,11 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
       .replace(/<div class="tn-om-cadeau">[\s\S]*?<\/div>/, p.cadeauHandle ? CADEAU(p.cadeauHandle, "tn-om-cadeau") : "")
       .replace(/(<p class="tn-om-fin"[^>]*>)[\s\S]*?(<\/p>)/, `$1{%- assign tn_jour = 'now' | date: '%Y-%m-%d' -%}{%- if tn_jour == '${jour}' -%}Aujourd'hui seulement{%- else -%}Jusqu'au ${fin.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}{%- endif -%}$2`)
       .replace(/<\/section>\s*$/, `${SCRIPT_COMMUN}</section>`);
-    c.problems.push({ level: "à savoir", text: `${where} : la remise de −${pctTxt(p.pct)} % doit exister dans ta boutique jusqu'à la même date (prix de comparaison ou remise automatique) ; le thème ne change aucun prix, et la date passée, la pièce disparaît` });
+    c.problems.push({ level: "à savoir", text: `${where} : la remise de −${pctTxt(p.pct)} % doit exister dans ta boutique jusqu'à la même date (prix de comparaison ou remise automatique) : le site l'annonce, il ne change aucun prix. La date passée, la section disparaît` });
   }
   if (root === "tn-fenetre-offre") {
     const f = o?.fenetreOffre;
-    if (!f) return note("fenêtre non envoyée (aucune offre donnée avec son code de réduction)");
+    if (!f) return note("la fenêtre reste cachée : aucune offre avec son code de réduction n'est notée");
     out = out.replace(/(<h2 id="tn-fo-titre">)[\s\S]*?(<\/h2>)/, (_m, a: string, b: string) => `${a}${literal(attr(f.titre))}${b}`)
       .replace(/(<p class="tn-fo-texte">)[\s\S]*?(<\/p>)/, (_m, a: string, b: string) => `${a}${literal(attr(f.texte))}${b}`)
       // L'e-mail part dans la liste de clients de la boutique (formulaire d'inscription de Shopify) ; le code n'est écrit dans la page qu'après l'inscription.
@@ -624,7 +647,7 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
 function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce de la coque propre à une page : traitée comme un en-tête ou un pied, sans la feuille du site. */ coque?: "header" | "footer"; /** Le signe de la marque se pose dans son grand titre (signatures.ts). */ signe?: boolean } = {}): string | null {
   const l = libSection(s.id);
   const where = `${c.page?.label ?? (o.header ? "En-tête" : "Site")} › ${l?.title ?? s.id}`;
-  if (!isTenueSection(l)) { c.problems.push({ level: "bloquant", text: `${where} : cette section n'est pas à la tenue de la marque, elle ne part pas encore en boutique` }); return null; }
+  if (!isTenueSection(l)) { c.problems.push({ level: "bloquant", text: `${where} : cette section ne peut pas partir en boutique : remplace-la ou retire-la` }); return null; }
   const built = validConstruction(s.id, s.construction);
   let html = literal(sectionHtml(s));
   const root = rootOf(html);
@@ -635,9 +658,9 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
   html = withTenueSite(withTenuePrestations(html, c.input.prestations ?? []), { ...(c.input.site ?? {}), shipping: c.input.company?.shipping ?? null, returns: c.input.company?.returns ?? null, prestations: c.input.prestations ?? [], live: true }, built).replace(/<mark class="tn-manque">([\s\S]*?)<\/mark>/g, "[$1]");
   // Une pièce qui ne vaut que par un fait du client (offre de première visite, délais, réseaux, horaires, adresse, fiche
   // d'un bien…) ne rend rien sans lui (tenue-data.ts) : elle n'est pas envoyée, et c'est dit.
-  if (!html.trim()) { c.problems.push({ level: "à savoir", text: `${where} : section non envoyée (elle ne se montre qu'avec l'information du client, qui manque)` }); return null; }
+  if (!html.trim()) { c.problems.push({ level: "à savoir", text: `${where} : toute la section attend tes informations` }); return null; }
   // Les avis : sans application d'avis dans la boutique, rien ne peut en recevoir ; la section n'est envoyée que si de vrais avis y sont écrits.
-  if (root === "tn-avis" && !/<ul data-tn-avis>\s*<li>/.test(html)) { c.problems.push({ level: "à savoir", text: `${where} : section non envoyée (aucun avis réel ; dans Shopify, les avis demandent une application d'avis)` }); return null; }
+  if (root === "tn-avis" && !/<ul data-tn-avis>\s*<li>/.test(html)) { c.problems.push({ level: "à savoir", text: `${where} : la section reste cachée tant que tu n'as pas de vrais avis${c.input.business === "services" ? "" : " ; dans Shopify, ils se recueillent avec une application d'avis"}` }); return null; }
   // « Retire ce qui manque », dit une fois, vaut pour ces informations-là : la mise en ligne ne les lui redemande pas. Une nouvelle, si (`missing`).
   c.uid = s.uid; c.retirer = !!c.input.dropMissing || !!c.input.manquesRetires?.[s.uid]?.length;
   html = live(c, html, root);
@@ -653,7 +676,12 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
     const text = (h: string) => strip(h.replace(/<svg[\s\S]*?<\/svg>/g, " "));
     const titles = [...html.matchAll(/<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/g)].map((m) => strip(m[1])).join(" ");
     // (Une phrase entière écrite en titre, une citation par exemple, est un contenu : elle reste.)
-    if (text(html).length - titles.length < 12 && titles.length < 40 && !/tn-ph|<form|\{%-? form/.test(html)) { c.problems.push({ level: "à savoir", text: `${where} : section retirée, il ne restait que son titre` }); return null; }
+    if (text(html).length - titles.length < 12 && titles.length < 40 && !/tn-ph|<form|\{%-? form/.test(html)) {
+      // Une seule phrase pour la section : elle attend en entier ce que ses lignes attendaient.
+      const manque = c.retires[s.uid] ?? [], deja = c.problems.findIndex((x) => x.text === `${where} : ${attend(manque)}`);
+      if (deja >= 0) c.problems.splice(deja, 1);
+      c.problems.push({ level: "à savoir", text: `${where} : toute la section attend ${manque.length ? `: ${manque.join(", ")}` : "tes informations"}` }); return null;
+    }
   }
   html = forms(html, root, c.input.business === "services");
   html = links(c, photos(c, html, where), where);
@@ -723,7 +751,7 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
   if (drawer) roots.add("tn-panier-cote");
   // La fenêtre d'offre part avec le pied de page (elle est sur toutes les pages), seulement si le client a donné son offre.
   const offre = (t.extras ?? []).find((s) => rootOf(sectionHtml(s)) === "tn-fenetre-offre") ?? null;
-  for (const s of (t.extras ?? []).filter((x) => !bands.includes(x) && x !== drawer && x !== offre)) problems.push({ level: "à savoir", text: `« ${libSection(s.id)?.title ?? s.id} » n'est pas envoyée : Shopify a sa propre fenêtre pour cela (cookies, âge), à régler dans la boutique` });
+  for (const s of (t.extras ?? []).filter((x) => !bands.includes(x) && x !== drawer && x !== offre)) problems.push({ level: "à savoir", text: `« ${libSection(s.id)?.title ?? s.id} » : dans ta boutique, c'est la fenêtre de Shopify qui s'affiche ; elle se règle là-bas` });
   // L'en-tête porte le socle de la feuille (couleurs, polices, formes) : il est sur toutes les pages.
   const header = group([...bands.map((s) => add(ctx(null, null), s)), t.header ? add(ctx(null, null), t.header, { header: true }) : null, search ? add(ctx(null, null), { ...search, construction: undefined }) : null], "header", "En-tête");
   const footer = group([t.footer ? add(ctx(null, null), t.footer) : null, drawer ? add(ctx(null, null), drawer) : null, offre ? add(ctx(null, null), offre) : null], "footer", "Pied de page");
@@ -737,17 +765,17 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
   });
   // Remises : le thème n'en calcule aucune. La liste exacte de ce que la boutique doit porter, dite au client.
   const attendues = remisesAttendues(input.offres);
-  if (attendues.length && allSections(t).some((x) => ["tn-lots", "tn-packs"].includes(rootOf(sectionHtml(x.s)) ?? ""))) problems.push({ level: "à savoir", text: `Remises : le thème affiche les prix de tes offres mais n'en calcule aucune ; le prix payé est celui de ta boutique. ${input.offres?.remisesConfirmees ? "Tu as confirmé avoir créé" : "À créer dans ta boutique (Réductions › Réduction automatique)"} : ${attendues.join(" ; ")}` });
-  if (search && search.construction && search.construction !== validConstruction(search.id, null)) problems.push({ level: "à savoir", text: "La recherche est posée en barre sous l'en-tête : sans script, le panneau qui s'ouvre par la loupe ne part pas en boutique" });
+  if (attendues.length && allSections(t).some((x) => ["tn-lots", "tn-packs"].includes(rootOf(sectionHtml(x.s)) ?? ""))) problems.push({ level: "à savoir", text: `Remises : le site affiche les prix de tes offres, c'est ta boutique qui les applique. ${input.offres?.remisesConfirmees ? "Tu as confirmé avoir créé" : "À créer dans ta boutique (Réductions › Réduction automatique)"} : ${attendues.join(" ; ")}` });
+  if (search && search.construction && search.construction !== validConstruction(search.id, null)) problems.push({ level: "à savoir", text: "Recherche : dans ta boutique, elle s'affiche en barre sous l'en-tête au lieu de s'ouvrir avec la loupe" });
   if (drawer && footer.order.some((k) => footer.sections[k].type === `es-custom-${drawer.uid}`)) {
     // Le panier de l'en-tête ouvre le tiroir (sauf sur la page panier elle-même) ; sans script, il ne s'ouvre pas tout seul après un ajout.
     for (const x of Object.values(header.sections)) customSections[x.type].liquid = customSections[x.type].liquid.replace(/href="\{\{ routes\.cart_url \}\}"/g, `href="{% if template.name == 'cart' %}{{ routes.cart_url }}{% else %}#tn-panier-cote{% endif %}"`);
-    problems.push({ level: "à savoir", text: "Tiroir de panier : dans Shopify, il s'ouvre au clic sur le panier de l'en-tête ; après un ajout au panier, la boutique montre la page panier (aucun script ne part)" });
+    problems.push({ level: "à savoir", text: "Panier : dans ta boutique, le panneau s'ouvre en cliquant sur le panier ; après un ajout, c'est la page du panier qui s'affiche" });
   }
   const coques: { key: string; label: string }[] = [];
   for (const [i, pg] of t.pages.entries()) {
     const key = templateOf(pg, i === 0);
-    if (!key) { problems.push({ level: "à savoir", text: `« ${pg.label} » n'est pas envoyée : dans Shopify, le compte client est une page de Shopify` }); continue; }
+    if (!key) { problems.push({ level: "à savoir", text: `« ${pg.label} » : dans ta boutique, c'est la page de compte de Shopify qui s'affiche` }); continue; }
     // Coque propre à la page : SON en-tête est la première section du modèle, SON pied la dernière.
     // Les réglages de chaque pièce (fond, alignement : signatures.ts) et les places du signe de la marque, comme dans l'aperçu.
     const regles = reglagesDePage(t.famille, pg.key, pg.sections), places = new Set(placesDuSigne(pg.key, regles.map((s) => sectionHtml(s))));
@@ -755,7 +783,7 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
     if (hasCoque(pg)) coques.push({ key, label: pg.label });
     templates[key] = { sections: Object.fromEntries(types.map((x) => [x.replace(/^es-custom-/, "tn-"), { type: x, settings: {} }])), order: types.map((x) => x.replace(/^es-custom-/, "tn-")), ...(key === "password" ? { layout: "password" } : {}) };
     if (key.startsWith("product.") && pg.product) productSuffixes[pg.product] = key.slice(8);
-    if (templates[key] && ["blog", "article", "search"].includes(key)) problems.push({ level: "à savoir", text: `« ${pg.label} » : dans Shopify, cette page est remplie par la boutique (articles du journal, résultats de la recherche)` });
+    if (templates[key] && ["blog", "article", "search"].includes(key)) problems.push({ level: "à savoir", text: `« ${pg.label} » : dans ta boutique, cette page se remplit toute seule (articles du journal, résultats de la recherche)` });
     if (key.startsWith("page.")) pages.push({ handle: pageName(pg.key), title: pg.label, template_suffix: key.slice(5), body_html: "", ...(pg.seo ? { seo: pg.seo } : {}) });
     // Une fiche produit vend : elle garde un vrai formulaire d'achat.
     if (/^product/.test(key) && !types.some((x) => /\{%-?\s*form 'product'/.test(customSections[x].liquid))) problems.push({ level: "bloquant", text: `« ${pg.label} » n'a pas de bloc d'achat : une fiche produit doit permettre d'acheter` });
@@ -770,7 +798,7 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
     // là, c'est la feuille du site qui les retire des pages qui portent leur coque (chaque section y garde son repère « data-es-type »).
     const duSite = [header, footer].flatMap((g) => Object.values(g.sections).filter((x) => !x.type.startsWith(FEUILLE_TYPE)).map((x) => `[data-es-type="${x.type}"]`));
     if (t.header && customSections[`es-custom-${t.header.uid}`] && duSite.length) customSections[`es-custom-${t.header.uid}`].liquid = customSections[`es-custom-${t.header.uid}`].liquid.replace(/\n\{% endstylesheet %\}/, () => `\nhtml body:has([data-tn-coque]) :is(${duSite.join(",")}){display:none!important}\n{% endstylesheet %}`);
-    problems.push({ level: "à savoir", text: `${coques.map((x) => `« ${x.label} »`).join(", ")} : cette page a son propre en-tête et son propre pied ; l'en-tête, le pied et les fenêtres du site ne s'y affichent pas` });
+    problems.push({ level: "à savoir", text: `${coques.map((x) => `« ${x.label} »`).join(", ")} : cette page a son propre haut et son propre bas de page ; ceux du site ne s'y affichent pas` });
   }
   for (const [k, v] of Object.entries(BASE_TEMPLATES)) templates[k] ??= structuredClone(v);
   // Un site de services ne dessine pas de fiche produit : Shopify en exige une, c'est celle du thème de base.
@@ -781,7 +809,7 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
   // Une famille dont SINA a dessiné la page de collection reçoit SON modèle (« collection.<famille> ») ; les autres gardent
   // le modèle commun. Un modèle de collection sans famille au catalogue est dit au client : il ne serait relié à rien.
   const collections: StoreCollection[] = families.map((f) => ({ handle: slug(f), title: f, description: "", products: input.products.filter((p) => p.categories.includes(f)).map((p) => p.handle), ...(templates[`collection.${slug(f)}`] ? { template_suffix: slug(f) } : {}) }));
-  for (const k of Object.keys(templates)) if (k.startsWith("collection.") && !families.some((f) => slug(f) === k.slice(11))) problems.push({ level: "à savoir", text: `Le modèle de collection « ${k.slice(11)} » ne correspond à aucune famille de ton catalogue : il part dans le thème, mais aucune collection ne l'utilise` });
+  for (const k of Object.keys(templates)) if (k.startsWith("collection.") && !families.some((f) => slug(f) === k.slice(11))) problems.push({ level: "à savoir", text: `Famille « ${k.slice(11)} » : ton catalogue n'a aucun produit dans cette famille, sa page ne s'affichera nulle part` });
   const base = input.base;
   const font = (id: string | null | undefined, fallback: string, weight?: number | null) => (id ? (/_[ni]\d$/.test(id) && !weight ? id : `${id.replace(/_[ni]\d$/, "")}_n${weight ? Math.round(weight / 100) : 4}`) : fallback);
   const spec: ThemeSpec = {

@@ -8,6 +8,7 @@ import {stableHash} from '../brain/hash';
 import { themeFingerprint } from "../theme/compile";
 import { libraryLoader } from "../theme/loader";
 import { saveAsset } from "../library";
+import { logError } from "../db";
 import type { ThemeSpec } from "../theme/spec";
 import { gateMeta, saveCheck } from "../quality/store";
 import { checkCmsExport, cmsExport } from "./export";
@@ -38,12 +39,13 @@ export async function exportAndRecord(
   const exp = await cmsExport(platform, v.spec, libraryLoader, { projectId: p.id });
   const check = await checkCmsExport(platform, exp, v.spec, { projectId: p.id });
   const checkId = saveCheck(check.gate.decision, { userId: p.userId, projectId: p.id, jobId: o.jobId ?? undefined, candidateId: `${platform}:v${v.number}` });
-  if(exp.issues.some(i=>i.code==='client_media_unavailable'))throw new HttpError(422,lang==='fr'?'Export interrompu : un fichier client a disparu ou ne se décode plus. Reprenez l’adaptation ; vos médias et versions précédentes sont conservés.':'Export stopped: a client file is missing or cannot be decoded. Resume adaptation; acquired media and previous versions are retained.');
+  if(exp.issues.some(i=>i.code==='client_media_unavailable'))throw new HttpError(422,lang==='fr'?"Une de vos photos n'existe plus ou ne s'ouvre plus : remplacez-la dans votre site, puis préparez-le de nouveau. Vos autres photos et vos versions précédentes sont gardées.":"One of your photos is missing or no longer opens: replace it in your site, then prepare it again. Your other photos and previous versions are kept.");
   const message = verdictMessage(platform, check.gate, lang);
   const fingerprint = themeFingerprint(v.spec);
   const name = exp.name.replace(/\.zip$/, `-v${v.number}.zip`);
   const base: RecordedExport = { platform, name, zip: exp.zip, verdict: check.gate.decision.verdict, scope: check.gate.scope, message, checkId, assetId: null, issues: check.static.issues.slice(0, 20), fingerprint };
-  if (check.gate.decision.verdict === "REJECTED") return base;
+  // Le détail technique va au journal ; le client, lui, lit une phrase claire.
+  if (check.gate.decision.verdict === "REJECTED") { logError("cms-export", new Error(`${platform} v${v.number} : ${check.gate.decision.reason}`), { userId: p.userId, projectId: p.id, details: { codes: [...check.gate.decision.fatalCodes, ...check.gate.decision.blockingCodes], issues: base.issues } }); return base; }
   const asset = await saveAsset({
     projectId: p.id,
     userId: p.userId,

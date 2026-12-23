@@ -107,7 +107,7 @@ describe("thème unique, intégration : une coque propre à une page", () => {
     expect(mien).toContain("{%- assign vedette = all_products['gourde-essai'] -%}");
     expect(mien).toContain("<span data-tn-produit-nom>{{ vedette.title }}</span>");
     expect(spec.customSections[`es-custom-${pg.coque!.footer!.uid}`].liquid).toMatch(/<footer data-tn-c="ligne" data-tn-coque class="tn tn-pied-arrivee"/);
-    expect(out.problems.some((x) => x.level === "à savoir" && /« Page d'arrivée » : cette page a son propre en-tête/.test(x.text))).toBe(true);
+    expect(out.problems.some((x) => x.level === "à savoir" && /« Page d'arrivée » : cette page a son propre haut et son propre bas de page/.test(x.text))).toBe(true);
     // Rendu Liquid du Studio : sur la page d'arrivée, ni l'en-tête ni le pied du site, ni le bandeau, ni le panier de côté.
     const arrivee = (await renderPage({ spec, base: "", cart: [] }, "/pages/arrivee", new URLSearchParams()));
     expect(arrivee.status).toBe(200);

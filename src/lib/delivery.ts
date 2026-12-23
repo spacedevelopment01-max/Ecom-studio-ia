@@ -26,8 +26,8 @@ export function deliveryMode(platform: DeliveryPlatform, connected = false): Del
   return s.installable ? "export" : "kit";
 }
 
-/** Libellé du mode de livraison : Connecté (envoi direct), Export (fichier à installer), Kit (reprise manuelle). */
+/** Libellé du mode de livraison : connecté (envoi direct), fichier à installer, ou dossier pour refaire le site à la main. */
 export function deliveryLabel(mode: DeliveryMode, t: (fr: string, en: string) => string): string {
-  return mode === "connected" ? t("Connecté · envoi direct", "Connected · direct send") : mode === "export" ? t("Export · thème installable", "Export · installable theme") : t("Kit de reprise", "Rebuild kit");
+  return mode === "connected" ? t("Connecté · envoi direct", "Connected · direct send") : mode === "export" ? t("Fichier à installer", "File to install") : t("À refaire avec un guide", "To rebuild with a guide");
 }
 export const deliveryTone = (mode: DeliveryMode) => (mode === "kit" ? ("warn" as const) : ("ok" as const));

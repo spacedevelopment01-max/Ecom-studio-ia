@@ -1,3 +1,4 @@
+import { destinationProbable, liensSansAdresse } from "./destination-probable";
 import { avecLesPolicesDeLaMarque } from "../polices-du-projet";
 /**
  * Rendu d'un THÈME SUR MESURE en une page vivante (toutes les pages, ordinateur et téléphone) : sections de la
@@ -155,6 +156,9 @@ export function linkMap(t: CustomTheme): Record<string, string> {
   for (const p of t.pages) out[p.label] = p.key;
   // Liens écrits pour la marque (rédacteur) : chaque bouton mène à la page prévue, quel que soit son texte.
   for (const x of allSections(t)) for (const [text, to] of Object.entries(x.s.links ?? {})) if (keys.has(to.split(":")[0])) out[text.replace(/[→↗]/g, "").replace(/\s+/g, " ").trim()] = to;
+  // Un bouton oublié par le rédacteur mène là où ses mots l'annoncent, sinon là où l'on achète ou demande : jamais à l'accueil par défaut.
+  const pages = [...keys];
+  for (const x of allSections(t)) for (const texte of liensSansAdresse(sectionHtml(x.s))) if (!(texte in out)) { const to = destinationProbable(texte, pages); if (to) out[texte] = to; }
   return out;
 }
 

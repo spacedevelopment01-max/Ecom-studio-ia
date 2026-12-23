@@ -272,7 +272,7 @@ describe("thème unique, pages : aucune page de commande dans le thème, et la m
       expect(validateCustomSection(l)).toBeNull();
       // Le panier de l'en-tête ouvre le tiroir, sauf sur la page panier.
       expect(liquid(out, "tn-entete")).toContain(`href="{% if template.name == 'cart' %}{{ routes.cart_url }}{% else %}#tn-panier-cote{% endif %}"`);
-      expect(out.problems.map((x) => x.text).join("\n")).toMatch(/après un ajout au panier, la boutique montre la page panier/);
+      expect(out.problems.map((x) => x.text).join("\n")).toMatch(/après un ajout, c'est la page du panier qui s'affiche/);
       // Sa feuille part avec l'en-tête, forme sans script comprise.
       expect(liquid(out, "tn-entete")).toContain(".ctw .tn-panier-cote:target .tn-panneau{transform:none}");
     }
@@ -310,7 +310,7 @@ describe("thème unique, pages : aucune page de commande dans le thème, et la m
     expect(search).toContain('<form class="tn-form" action="{{ routes.search_url }}" method="get" role="search"><label class="tn-cherche"><input type="search" name="q" value="{{ search.terms | escape }}"');
     expect(search).toContain('<a class="tn-mot" href="{{ routes.collections_url }}/la-gamme">La gamme</a>');
     expect(search).toContain("{%- for product in collections.all.products limit: 6 -%}");
-    expect(out.problems.map((x) => x.text).join("\n")).toMatch(/La recherche est posée en barre sous l'en-tête/);
+    expect(out.problems.map((x) => x.text).join("\n")).toMatch(/Recherche : dans ta boutique, elle s'affiche en barre sous l'en-tête/);
     // Boutique fermée : la page « mot de passe » de la boutique, l'inscription à la lettre, l'entrée par mot de passe.
     expect(templateOf({ key: "ouverture", sections: [{ id: "tn-fermee" }] }, false)).toBe("password");
     expect(out.spec.templates.password.layout).toBe("password");

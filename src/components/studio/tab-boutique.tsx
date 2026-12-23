@@ -777,7 +777,7 @@ function Boutique() {
           ) : (
             <>
             {isServices && <button onClick={() => setPublishOpen(true)} className="grid size-9 place-items-center rounded-full border border-line bg-card" title={t("Publier votre site", "Publish your site")} data-open-site-publication><Globe className="size-4" aria-hidden /><span className="sr-only">{t("Publier votre site", "Publish your site")}</span></button>}
-            <button onClick={() => setExportOpen(true)} className="grid size-9 place-items-center rounded-full border border-line bg-card" title={data && isPlatform(data.project.platform) ? t(`Exporter pour ${platformInfo(data.project.platform, data.business, t).short}`, `Export for ${platformInfo(data.project.platform, data.business, t).short}`) : t("Exporter", "Export")}><Download className="size-4" aria-hidden /><span className="sr-only">{t("Exporter et installer", "Export and install")}</span></button>
+            <button onClick={() => setExportOpen(true)} className="grid size-9 place-items-center rounded-full border border-line bg-card" title={data && isPlatform(data.project.platform) ? t(`Installer sur ${platformInfo(data.project.platform, data.business, t).short}`, `Install on ${platformInfo(data.project.platform, data.business, t).short}`) : t("Installer votre site", "Install your site")}><Download className="size-4" aria-hidden /><span className="sr-only">{t("Installer votre site", "Install your site")}</span></button>
             </>
           )}
           {src && !discovery && <a href={src} target="_blank" rel="noreferrer" className="grid size-9 place-items-center rounded-full border border-line bg-card" title={t("Ouvrir dans un onglet", "Open in a new tab")}><ExternalLink className="size-4" /></a>}
