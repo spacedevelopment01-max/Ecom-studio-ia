@@ -2,7 +2,7 @@
 
 État du travail commandé le 22 décembre 2026 (demande mot pour mot : `MISSION-TOUT-FINIR.md`). Branche
 `claude/chef-orchestre-sina`. Aucune dépense d'IA, rien en ligne, rien fusionné : l'essai avec la vraie IA et la mise en ligne
-attendent l'accord écrit du propriétaire.
+attendent l'accord écrit du propriétaire. La page qui le lui montre en images : https://claude.ai/artifact/L1QxS2SsmfhL8fk1bBpPTB
 
 ## Ce qui a changé pour un client
 
