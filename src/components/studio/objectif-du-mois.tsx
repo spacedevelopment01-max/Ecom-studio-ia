@@ -152,7 +152,7 @@ function LesMoisDAvant({ o }: { o: ObjectifVue }) {
 export function ObjectifDuMois({ o, projectId }: { o: ObjectifVue; projectId: string }) {
   const t = useT(), [ouvert, setOuvert] = useState(false), f = o.fixe;
   return (
-    <section id="objectif-du-mois" tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-line bg-card px-4 py-4 outline-none sm:px-5" data-objectif={o.etat} data-rythme={f?.rythme}>
+    <section id="objectif-du-mois" tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-line bg-card px-4 py-4 outline-none focus:border-signal sm:px-5" data-objectif={o.etat} data-rythme={f?.rythme}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="font-display text-lg font-semibold">{t("Ton objectif du mois", "Your goal this month")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{o.mois}</span></h2>
         {f && !ouvert && <button type="button" className={cx(lien, "-my-2")} onClick={() => setOuvert(true)}>{f.rythme === "atteint" ? t("Viser plus haut", "Aim higher") : t("Changer", "Change")}</button>}

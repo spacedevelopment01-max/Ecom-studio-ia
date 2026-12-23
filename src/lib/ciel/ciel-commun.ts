@@ -6,6 +6,9 @@
  * et s'il dort. Jamais son nom, ses couleurs, son avancement, son métier précis ni son vrai numéro : sa clé est une
  * empreinte. « Une étape finie quelque part » ne sort que sous la forme d'un éclat, sans date ni étape.
  *
+ * La grande constellation du mois (23 décembre 2026) ne sort que sous la forme d'un nombre : combien de clients ont atteint leur
+ * objectif ce mois-ci, et si celui qui regarde en est. Jamais lesquels, ni quand, ni quel objectif.
+ *
  * Un projet ouvert aux visites montre en plus son nom, ses couleurs et l'état de ses étoiles ; sa visite montre sa marque
  * et l'adresse de son site. On regarde, on ne modifie rien. Ce que le client a dit à SINA ne sort jamais.
  */
@@ -18,6 +21,7 @@ import { formeDuProjet } from "./constellations";
 import type { Forme } from "./forme";
 import { familleDe, type Famille } from "./familles";
 import { soleilDe, type Couleurs, type EtatEtoile } from "./vue";
+import { moisDe } from "../suivi/mois";
 
 /** Au-delà, les plus anciens ne sont pas envoyés : le ciel reste fluide. */
 export const AUTRES_MAX = 200;
@@ -79,7 +83,17 @@ export type CielCommun = {
   eclats: string[];
   /** Les visites reçues par mes projets ouverts depuis `depuis`. */
   regards: { projectId: string; at: number }[];
+  /** Les clients qui ont atteint leur objectif ce mois-ci (null : personne encore, rien ne se montre). */
+  grande: GrandeDuMois | null;
 };
+
+export type GrandeDuMois = { month: string; /** Combien de clients. */ n: number; /** Celui qui regarde en fait partie. */ moi: boolean };
+/** Un client compte une fois, quel que soit le nombre de ses projets. Le mois est celui de Paris, le même pour tout le ciel. */
+export function grandeDuMois(userId: string, at = now()): GrandeDuMois | null {
+  const month = moisDe(at, "Europe/Paris");
+  const l = all<{ user_id: string }>("SELECT DISTINCT p.user_id FROM objectifs_du_mois o JOIN projects p ON p.id=o.project_id WHERE o.month=? AND o.atteint_at IS NOT NULL AND o.arrete_at IS NULL AND p.archived=0 AND p.hidden=0", month);
+  return l.length ? { month, n: l.length, moi: l.some((x) => x.user_id === userId) } : null;
+}
 
 /** Les projets des autres, tels que ce compte peut les voir, et les visites reçues par ses projets ouverts depuis `depuis`. */
 export function cielCommun(userId: string, depuis = 0, at = now()): CielCommun {
@@ -88,7 +102,7 @@ export function cielCommun(userId: string, depuis = 0, at = now()): CielCommun {
   const regards = all<{ project_id: string; at: number }>("SELECT r.project_id, r.at FROM ciel_regards r JOIN projects p ON p.id=r.project_id WHERE p.user_id=? AND r.at>? ORDER BY r.at DESC LIMIT 20", userId, depuis);
   const seuil = Math.max(depuis, at - ECLAT_FENETRE);
   const eclats = lignes.filter((l) => derniereEtape(l.id) > seuil).map((l) => cleDuProjet(l.id));
-  return { autres: lignes.map(astreVu), total, eclats, regards: regards.map((r) => ({ projectId: r.project_id, at: r.at })) };
+  return { autres: lignes.map(astreVu), total, eclats, regards: regards.map((r) => ({ projectId: r.project_id, at: r.at })), grande: grandeDuMois(userId, at) };
 }
 
 /** Le propriétaire ouvre ou referme son projet aux visites. */

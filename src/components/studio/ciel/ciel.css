@@ -172,6 +172,15 @@
 .ciel-amas { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; display: none; }
 .ciel[data-loin] .ciel-amas { display: block; }
 .ciel-amas { font: italic 400 20px/1.1 var(--font-serif); color: var(--texte); text-shadow: 0 0 16px rgba(5, 8, 24, .95); white-space: nowrap; text-align: center; margin-left: -120px; width: 240px; }
+.ciel-titre-lien { display: block; margin: 2px 0 0; min-height: 32px; padding: 0; background: none; border: 0; text-align: left; font: 500 13px/1.35 var(--font-sans); color: #FFE7B4; text-shadow: 0 0 12px rgba(5, 8, 24, .95); cursor: pointer; pointer-events: auto; }
+.ciel-titre-lien:hover { color: #fff; }
+/* Sur téléphone, l'annonce du moment laisse sa place à cette ligne, et passe dessous. */
+.ciel[data-etroit][data-avec-grande] .ciel-moment { top: 158px; }
+/* La grande constellation du mois : son nom se lit de près comme de loin, et un appui y emmène. */
+button.ciel-grande { display: block; background: none; border: 0; padding: 0; margin-left: -160px; width: 320px; pointer-events: auto; cursor: pointer; font-size: 22px; color: #FFF1CC; white-space: normal; }
+button.ciel-grande small { font-size: 12.5px; line-height: 1.35; color: #EAD9AE; }
+button.ciel-grande[hidden] { display: none; }
+.ciel[data-etroit] button.ciel-grande { margin-left: -120px; width: 240px; font-size: 19px; }
 .ciel-amas small { display: block; margin-top: 3px; font: 500 11.5px/1.2 var(--font-sans); color: var(--doux); }
 .ciel-cherche { height: 40px; max-width: 220px; border-radius: 999px; background: var(--verre); border: 1px solid var(--trait); color: var(--texte); font: 500 12px var(--font-sans); padding: 0 12px; cursor: pointer; }
 .ciel-cherche option { background: #0E1533; color: #E9EDFF; }
@@ -231,6 +240,14 @@
 .ciel-sat:is(:hover, :focus-visible) > span { opacity: 1; }
 .ciel-sat > i { position: absolute; left: 18px; top: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #B9F0CF; color: #06281A; font: 700 10.5px/16px var(--font-sans); font-style: normal; text-align: center; }
 /* De près, on entre dans l'étoile choisie. */
+/* La lune de l'objectif du mois : un vrai bouton posé sur la lune dessinée, son nom toujours lisible dessous. */
+.ciel-lune { position: absolute; left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; pointer-events: auto; will-change: transform; }
+.ciel-lune > span { position: absolute; top: calc(50% + var(--r, 18px) + 5px); left: 50%; transform: translateX(-50%); display: grid; gap: 1px; text-align: center; white-space: nowrap; padding: 3px 10px 4px; border-radius: 12px; background: rgba(5, 8, 24, .66); }
+.ciel-lune b { font: 560 13px/1.2 var(--font-sans); color: #FFF1CC; }
+.ciel-lune small { font: 400 12px/1.25 var(--font-sans); color: #EAD9AE; }
+.ciel-lune:is(:hover, :focus-visible) > span { background: rgba(5, 8, 24, .9); }
+.ciel[data-etroit] .ciel-lune b { font-size: 12.5px; }
+.ciel[data-etroit] .ciel-lune small { font-size: 11.5px; }
 .ciel-interieur { position: absolute; left: 0; top: 0; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%; display: none; place-items: center; text-align: center; padding: 18px; pointer-events: auto; border: 1px solid rgba(157, 180, 255, .45); background: radial-gradient(closest-side, rgba(11, 24, 56, .95) 70%, rgba(11, 24, 56, 0)); color: #EEF3FF; z-index: 3; will-change: transform; cursor: pointer; }
 .ciel[data-pres] .ciel-interieur:not([hidden]) { display: grid; }
 .ciel-interieur > span { display: grid; gap: 5px; justify-items: center; max-width: 122px; }

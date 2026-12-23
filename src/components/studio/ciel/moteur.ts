@@ -14,6 +14,7 @@ import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
 import { descentes, ecartsDuNom, placerNom, zoneAutour, zoneDuNom, type Boite } from "./etiquettes";
 import { dessinerAmbiance, SANS_AMBIANCE, type Ambiance } from "./decors";
+import { dessinerLune, placeDeLaLune, type LuneDuCiel } from "./lune";
 
 export type Astre = {
   id: string;
@@ -39,6 +40,8 @@ export type DonneesCiel = {
   sina: number | null;
   /** Ce qui vit autour de la constellation principale (le projet ouvert), tiré de vraies données seulement. */
   vie?: VieDuCiel;
+  /** La grande constellation du mois, dans le ciel partagé (lib/ciel/grande.ts) : une étoile par objectif atteint, sans nom. */
+  grande?: { x: number; y: number; rayon: number; etoiles: { x: number; y: number; de: number | null }[]; /** La première est la mienne. */ moi: boolean } | null;
 };
 export type VieDuCiel = {
   /** L'étoile choisie (0 à 8) : elle brille plus, et de près on entre dedans (élément [data-interieur]). */
@@ -52,6 +55,8 @@ export type VieDuCiel = {
   anneauVif?: boolean;
   /** L'éclat du site (1 : normal ; plus : plus visité que d'habitude). */
   eclat?: number;
+  /** La lune de l'objectif du mois (lune.ts), avec son bouton [data-lune] ; absente tant qu'il n'y a pas d'objectif. */
+  lune?: LuneDuCiel | null;
 };
 export type OptionsCiel = {
   leger?: boolean | "auto"; calme?: boolean; surLeger?: (leger: boolean) => void; /** On arrive de loin : le ciel s'approche tout seul. */ arrivee?: boolean;
@@ -302,6 +307,8 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
   let filante: { t0: number; x: number; y: number; vx: number; vy: number } | null = null, prochaine = 3;
   let scint: { x: number; y: number; col: string; s: number; v: number; p: number }[] = [];
   const tailles = new Map<HTMLElement, { w: number; h: number }>();
+  /** La lune : sa place dans le ciel (cherchée une fois par taille d'écran), ce qu'on en voit déjà, et où elle est à l'écran. */
+  let lunePlace: P2 | null = null, lunePart = 0, luneEclat = 0, luneT = 0, luneVue: (P2 & { r: number }) | null = null;
   const eclats = new Map<string, number>(), cometes = new Map<string, number>();
   const GRIS: Couleurs = ["#DDE2F2", "#8A94B8", "#3A4366"];
   let fondToile: HTMLCanvasElement | null = null, fondCle = "";
@@ -342,6 +349,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     // « Mon projet » centre la constellation entière (elle n'est jamais symétrique : son milieu n'est pas son cœur).
     if (m) { const g = geo(m, 0), xs = [g.cx, ...g.pts.map((p) => p.x)], ys = [g.cy, ...g.pts.map((p) => p.y)]; maison = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }; }
     else maison = { x: 0, y: 0 };
+    lunePlace = null;
     const n = (etroit ? 18 : 34) * (leger ? 0.5 : 1);
     scint = Array.from({ length: Math.round(n) }, (_, k) => ({ x: fr(k + 700) * U.T, y: fr(k + 800) * U.T, col: U.COUL[Math.floor(fr(k + 900) * U.COUL.length)], s: 16 + fr(k + 950) * 22, v: 0.4 + fr(k + 990) * 1.4, p: fr(k + 999) * 6 }));
     tailles.clear();
@@ -350,7 +358,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
   /** Le cadrage de départ : la constellation principale, ou tout le ciel quand il n'y en a pas. */
   function depart(): Cam {
     if (moi() || D.astres.length === 0) return { x: maison.x, y: maison.y, k: 1, r: 0 };
-    const xs = D.astres.map((a) => a.x), ys = D.astres.map((a) => a.y), l = Math.max(...xs) - Math.min(...xs) + 3.4 * R, h = Math.max(...ys) - Math.min(...ys) + 3.2 * R;
+    const G = D.grande, xs = [...D.astres.map((a) => a.x), ...(G ? [G.x - G.rayon, G.x + G.rayon] : [])], ys = [...D.astres.map((a) => a.y), ...(G ? [G.y - G.rayon, G.y + G.rayon] : [])], l = Math.max(...xs) - Math.min(...xs) + 3.4 * R, h = Math.max(...ys) - Math.min(...ys) + 3.2 * R;
     return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - (etroit ? 0 : 10) / 1, k: borne(Math.min((W - (etroit ? 40 : 160)) / l, (H - (etroit ? 200 : 140)) / h), K_MIN, 1), r: 0 };
   }
   const K_MIN = 0.1, K_MAX = 2.6;
@@ -436,13 +444,19 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const v = D.vie!;
     x.save(); x.globalCompositeOperation = "lighter";
     // L'anneau d'anniversaire (une vraie année pleine seulement) : un fin collier de poussière d'étoiles, en lumière.
-    for (let i = 0; i < (v.anneaux ?? 0); i++) {
-      const r = g.R * (1.25 + i * 0.22) * cam.k, nb = 120, vifA = v.anneauVif ? 1 : 0.6;
-      for (let k = 0; k < nb; k++) {
-        const ang = (k / nb) * Math.PI * 2 + i * 0.3 + (calme ? 0 : t * 0.01), sc = 0.6 + 0.4 * Math.sin(k * 2.7 + i);
-        x.globalAlpha = (0.18 + 0.32 * fr(k * 3.3 + i)) * vifA * (calme ? 1 : 0.75 + 0.25 * Math.sin(t * 1.3 + k));
-        x.fillStyle = "rgb(255,236,214)";
-        x.beginPath(); x.arc(C.x + Math.cos(ang) * r * rx, C.y + Math.sin(ang) * r * ry, 0.7 * sc + 0.2, 0, 7); x.fill();
+    // Il se voit en entier : au plus large, il s'arrête au bord du cadre de départ (avant, il en sortait presque toujours).
+    const nbA = Math.min(6, v.anneaux ?? 0);
+    if (nbA) {
+      const c0 = { x: a.x - maison.x + S0.x, y: a.y - maison.y + S0.y }, large = Math.min(c0.x - 10, W - 10 - c0.x) / rx, haut = Math.min(c0.y - 58, H - (etroit ? 94 : 100) - c0.y) / ry, grand = Math.min(g.R * 1.25, Math.max(g.R * 0.55, Math.min(large, haut)));
+      for (let i = 0; i < nbA; i++) {
+        const r = grand * (1 - (nbA - 1 - i) * 0.09) * cam.k, nb = 150, vifA = v.anneauVif ? 1 : 0.6;
+        x.globalAlpha = 0.3 * vifA; x.strokeStyle = "rgb(255,226,180)"; x.lineWidth = 0.9; x.beginPath(); x.ellipse(C.x, C.y, r * rx, r * ry, 0, 0, 7); x.stroke();
+        for (let k = 0; k < nb; k++) {
+          const ang = (k / nb) * Math.PI * 2 + i * 0.3 + (calme ? 0 : t * 0.01), sc = 0.6 + 0.4 * Math.sin(k * 2.7 + i), e = 1 + (fr(k * 9.7 + i) - 0.5) * 0.03;
+          x.globalAlpha = (0.3 + 0.6 * fr(k * 3.3 + i)) * vifA * (calme ? 1 : 0.75 + 0.25 * Math.sin(t * 1.3 + k));
+          x.fillStyle = "rgb(255,238,212)";
+          x.beginPath(); x.arc(C.x + Math.cos(ang) * r * rx * e, C.y + Math.sin(ang) * r * ry * e, 0.9 * sc + 0.45, 0, 7); x.fill();
+        }
       }
     }
     x.globalAlpha = 1;
@@ -467,6 +481,47 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       const s3 = (sat.teinte === "demandes" ? 26 : 20) * Math.max(0.6, Math.sqrt(cam.k)) * (calme ? 1 : 0.9 + 0.1 * Math.sin(t * 1.7 + k));
       x.drawImage(U.SP[sat.teinte === "demandes" ? "236,240,255" : "255,214,170"], q.x - s3 / 2, q.y - s3 / 2, s3, s3);
     }
+    x.restore();
+  }
+
+  /** La lune de l'objectif du mois : elle se remplit sous les yeux à l'arrivée, puis suit le vrai avancement. */
+  function laLune(t: number) {
+    const l = D.vie?.lune, m = moi(), dt = borne(t - luneT, 0, 0.1); luneT = t; luneVue = null;
+    if (!l || !m) { lunePart = luneEclat = 0; return; }
+    const r0 = borne(R * 0.105, etroit ? 14 : 17, 26), bouton = racine.querySelector<HTMLElement>("[data-lune]");
+    if (!lunePlace) {
+      // Cherchée dans le cadrage de départ, puis gardée dans le ciel : elle se promène avec le reste.
+      const g = geo(m, 0), ici = (p: P2) => ({ x: p.x - maison.x + S0.x, y: p.y - maison.y + S0.y }), nom = bouton?.firstElementChild as HTMLElement | null, projet = noms().find((el) => el.dataset.astre === m.id)?.firstElementChild as HTMLElement | null | undefined, l0 = boutons.map((b) => (b.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0).filter(Boolean);
+      const q = placeDeLaLune({ coeur: ici({ x: g.cx, y: g.cy }), soleil: R * 0.24, etoiles: g.pts.map(ici), rayon: { x: R * rx, y: R * ry }, r: r0, nom: { w: nom?.offsetWidth || 120, h: nom?.offsetHeight || 38 }, noms: { w: l0.length ? l0.reduce((s, x) => s + x, 0) / l0.length : 110, h: 36 }, projet: { w: projet?.offsetWidth ?? 0, h: projet?.offsetHeight ?? 0 }, cadre: { x0: 14, x1: W - 14, y0: 58, y1: H - (etroit ? 94 : 104) } });
+      lunePlace = { x: q.x - S0.x + maison.x, y: q.y - S0.y + maison.y };
+    }
+    const direct = calme || leger;
+    lunePart = direct ? l.part : lunePart + (l.part - lunePart) * (1 - Math.exp(-dt * 1.7));
+    luneEclat = direct ? Number(l.atteinte) : luneEclat + (Number(l.atteinte && lunePart > 0.97) - luneEclat) * (1 - Math.exp(-dt * 1.5));
+    const p = ecran(lunePlace.x + (calme ? 0 : Math.sin(t * 0.28) * 3), lunePlace.y + (calme ? 0 : Math.cos(t * 0.23) * 3)), r = r0 * borne(Math.sqrt(cam.k), 0.45, 1.9) * (bouton?.matches(":hover, :focus-visible") ? 1.1 : 1);
+    if (p.x < -90 || p.x > W + 90 || p.y < -90 || p.y > H + 90) return;
+    dessinerLune(x, p, r, { part: lunePart, eclat: luneEclat }, t, { calme, leger });
+    luneVue = { ...p, r };
+  }
+
+  /** La grande constellation du mois : ses étoiles s'allument l'une après l'autre à l'arrivée ; une nouvelle, quand quelqu'un réussit. */
+  const nees: number[] = [];
+  function laGrande(t: number) {
+    const g = D.grande; if (!g) return;
+    const C = ecran(g.x, g.y), ray = g.rayon * cam.k;
+    if (C.x < -ray - 90 || C.x > W + ray + 90 || C.y < -ray - 90 || C.y > H + ray + 90) return;
+    g.etoiles.forEach((_, i) => { nees[i] ??= t + (i < 60 ? i * 0.07 : 4.2); });
+    const P = g.etoiles.map((e) => ecran(e.x, e.y)), vu = (i: number) => (calme ? 1 : borne((t - nees[i]) / 1.4, 0, 1)), s0 = borne(76 * Math.sqrt(cam.k), 24, 84);
+    x.save(); x.globalCompositeOperation = "lighter";
+    x.globalAlpha = 0.2; const lueur = (ray + 60) * 2.6; x.drawImage(U.SP["255,214,170doux"], C.x - lueur / 2, C.y - lueur / 2, lueur, lueur);
+    x.strokeStyle = "rgb(255,218,160)"; x.lineWidth = borne(cam.k * 2.6, 0.9, 1.8);
+    g.etoiles.forEach((e, i) => { if (e.de === null) return; const k = vu(i), a = P[e.de], b = P[i]; x.globalAlpha = 0.6 * k; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k); x.stroke(); });
+    P.forEach((p, i) => {
+      const mienne = g.moi && i === 0, k = vu(i), s = s0 * (0.78 + 0.4 * fr(i * 5.1 + 3)) * (mienne ? 1.75 : 1) * (calme ? 1 : 0.9 + 0.1 * Math.sin(t * (1 + fr(i)) + i));
+      x.globalAlpha = 0.5 * k; x.drawImage(U.SP["255,190,140doux"], p.x - s * 0.8, p.y - s * 0.8, s * 1.6, s * 1.6);
+      x.globalAlpha = k; x.drawImage(U.SP["255,214,170"], p.x - s / 2, p.y - s / 2, s, s);
+      if (mienne) { const o = calme ? 0.4 : phaseLumineuse(t * 0.3); x.globalAlpha = 0.5 * (1 - o) * k; x.strokeStyle = "rgb(255,240,214)"; x.lineWidth = 1; x.beginPath(); x.arc(p.x, p.y, s * (0.28 + o * 0.4), 0, 7); x.stroke(); }
+    });
     x.restore();
   }
 
@@ -536,7 +591,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     x.drawImage(U.soleil(verrou ? GRIS : a.couleurs ?? BLEU), -sz / 2, -sz / 2, sz, sz);
     x.restore();
     x.restore(); x.globalAlpha = 1;
-    if (princ && D.vie) vieAutour(a, g, C, P, rc, t);
+    if (princ && D.vie) { vieAutour(a, g, C, P, rc, t); laLune(t); }
     // Une étape vient d'être finie ici : une étoile s'allume, puis l'onde s'efface.
     { const e0 = eclats.get(a.id); if (e0 !== undefined) { const k = (t - e0) / 3.2; if (k > 1) eclats.delete(a.id); else { const p = P[Math.abs(Math.round(a.x * 7 + e0 * 13)) % P.length], sz = (70 * (1 - k) + 20) * Math.max(0.5, Math.sqrt(cam.k)); x.save(); x.globalCompositeOperation = "lighter"; x.globalAlpha = 1 - k; x.drawImage(U.SP["255,248,240"], p.x - sz / 2, p.y - sz / 2, sz, sz); x.restore(); x.strokeStyle = `rgba(255,240,220,${0.6 * (1 - k)})`; x.lineWidth = 1.2; x.beginPath(); x.arc(p.x, p.y, 6 + k * 46, 0, 7); x.stroke(); } } }
     // Quelqu'un regarde ce projet : une comète le frôle.
@@ -601,6 +656,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     dessinerAmbiance(x, W, H, t, amb, { calme, leger });
     x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
     const vues: Record<string, Vue | null> = {};
+    laGrande(t);
     for (const a of D.astres) {
       const op = a.opacite ?? 1;
       if (op >= 0.999) { vues[a.id] = dessinerAstre(a, t, voyage); continue; }
@@ -653,8 +709,11 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     const carte = carteProjet || racine.dataset.accueil === "nouveau";
     const duProjet = carte && etapes ? (noms().find((el) => el.dataset.astre === moi()?.id)?.firstElementChild as HTMLElement | null | undefined) : null;
     const zn = duProjet ? taille(duProjet) : { w: 0, h: 0 };
+    const lune = racine.querySelector<HTMLElement>("[data-lune]"), zl = lune && luneVue ? taille(lune.firstElementChild as HTMLElement) : null;
+    if (lune) { pose(lune, luneVue ?? { x: 0, y: 0 }, !luneVue || !etapes); if (luneVue) lune.style.setProperty("--r", `${Math.round(luneVue.r)}px`); }
     const reserves = carte && Vm && etapes
       ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)),
+        ...(luneVue && zl ? [zoneAutour(luneVue, luneVue.r + 7), { x: luneVue.x - zl.w / 2, y: luneVue.y + luneVue.r + 5, w: zl.w, h: zl.h }] : []),
         zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h), ...(carteProjet ? [] : reperes().map((r) => ({ x: r.x0, y: r.y, w: r.x1 - r.x0, h: r.h })))]
       : null;
     boutons.forEach((b, i) => {
