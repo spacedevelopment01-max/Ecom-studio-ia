@@ -6,7 +6,7 @@
  *  - « Je fais moi-même » : le client fait le geste lui-même dans l'atelier ; SINA lui dit où et quoi, sans rien lancer.
  *
  * Une seule façon de faire : ces outils appellent le MÊME cœur que l'écran (`lib/atelier/coeur.ts` et `service.ts`) :
- * mêmes garde-fous (conditions acceptées, demande et photo vérifiées, personnes seulement avec leur accord écrit),
+ * mêmes garde-fous (conditions acceptées, demande et photo vérifiées, une personne seulement avec l'accord du client),
  * même devis en part du budget du mois sur la carte d'accord, même plafond de vidéos, même « Mes créations ». Aucune
  * dépense sans la carte : le Studio la montre avant chaque création payante, et le client la confirme.
  */
@@ -93,7 +93,7 @@ async function devisDuGeste(ctx: ToolContext, a: CreerArgs): Promise<Devis[]> {
 
 const creerTool: AgentTool<CreerArgs> = {
   name: "atelier.creer", module: "atelier", kind: "generate", needsProject: true,
-  description: "PAYANT (prix sur la carte d'accord, en part de son budget du mois ; rien ne part sans sa confirmation) : fait un geste de l'atelier, par le même chemin que l'écran. geste : scene (son vrai produit dans un décor, toujours fait par OpenAI et relu par le juge qui lit l'étiquette), fond (change le fond), retirer (retire un objet), story, carre, lot (le même fond pour toutes ses photos de produit, 30 au plus). mode : sina (« je m'en occupe » : outil OpenAI) ou ensemble (« on le fait ensemble » : l'outil qu'IL a choisi dans atelier.etat). assetId : la photo à retoucher (files.list), sauf scene et lot. mots : SES mots tels quels (décor, fond, objet à retirer) ; inutiles pour story et carre. aspect : format de la scène. Jamais de personne sans sa photo et son accord écrit. Le résultat arrive dans « Mes créations » ; une image ratée ou dont le produit a changé lui est dite telle quelle.",
+  description: "PAYANT (prix sur la carte d'accord, en part de son budget du mois ; rien ne part sans sa confirmation) : fait un geste de l'atelier, par le même chemin que l'écran. geste : scene (son vrai produit dans un décor, toujours fait par OpenAI et relu par le juge qui lit l'étiquette), fond (change le fond), retirer (retire un objet), story, carre, lot (le même fond pour toutes ses photos de produit, 30 au plus). mode : sina (« je m'en occupe » : outil OpenAI) ou ensemble (« on le fait ensemble » : l'outil qu'IL a choisi dans atelier.etat). assetId : la photo à retoucher (files.list), sauf scene et lot. mots : SES mots tels quels (décor, fond, objet à retirer) ; inutiles pour story et carre. aspect : format de la scène. Jamais de personne sans sa photo et son accord écrit, ou « Autoriser des personnes » allumé par lui (onglet Images). Le résultat arrive dans « Mes créations » ; une image ratée ou dont le produit a changé lui est dite telle quelle.",
   args: z.object({
     geste: z.enum(["scene", "fond", "story", "carre", "retirer", "lot"]),
     mode: z.enum(["sina", "ensemble"]),

@@ -22,7 +22,8 @@ import { loadProject } from "../../projects";
 import { routeDesImagesDeSina } from "../../ai/media-routing";
 import { aiImageDemandee, photoRequestMaxMicro, withQuotedImageRoute } from "../../ai/media-providers";
 import { withTrace } from "../../ai/trace";
-import { controlePersonnes, modererEntree } from "../../atelier/garde-fous";
+import { controlePersonnes, modererEntree, parleDUnePersonne } from "../../atelier/garde-fous";
+import { mentionsPour } from "../../atelier/mentions";
 import { moderation } from "../../atelier/moderation";
 import { photoAvecAccord } from "../../atelier/service";
 import { peopleAllowed } from "../../people-policy";
@@ -203,7 +204,9 @@ export async function runSinaImageJob(ctx: JobContext) {
     }, (x) => { publications = prendreSaPlace(p.id, ancien, x, a.corrections!); return undefined; });
     return { assetId: neuf.id, href: assetUrl({ id: neuf.id }), label: nomDUneImage(neuf), publications, notice: L("Ton image est corrigée.", "Your image is corrected.") };
   }
+  // Une personne qu'il a demandée (avec son accord) et qui n'est pas la sienne : la mention de la loi suit l'image, comme dans l'atelier.
+  const mentions = mentionsPour({ personneCreee: parleDUnePersonne(a.demande) && !a.images.some((d) => assetMeta<{ hasPerson?: boolean }>(getAsset(d.assetId)!).hasPerson) });
   const nom = a.images.length ? `${a.images[0].nom}, d'après ta demande` : "Une image, d'après ta demande";
-  const asset = await saveAsset({ ...who, data, name: `${nom.replace(/[«»"/\\]/g, "").slice(0, 70)}.png`, mime: "image/png", role: "creation", origin: "generated", status: "ready", ...(a.images[0] ? { sourceAssetId: a.images[0].assetId } : {}), meta: { synaImage: { demande: a.demande, de: a.images.map((d) => d.assetId) } } });
+  const asset = await saveAsset({ ...who, data, name: `${nom.replace(/[«»"/\\]/g, "").slice(0, 70)}.png`, mime: "image/png", role: "creation", origin: "generated", status: "ready", ...(a.images[0] ? { sourceAssetId: a.images[0].assetId } : {}), meta: { synaImage: { demande: a.demande, de: a.images.map((d) => d.assetId) }, ...(mentions.length ? { mentions } : {}) } });
   return { assetId: asset.id, href: assetUrl({ id: asset.id }), label: nom, notice: L("Ton image est prête.", "Your image is ready.") };
 }

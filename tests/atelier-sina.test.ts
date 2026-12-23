@@ -123,7 +123,7 @@ describe("SINA et l'atelier dans sa conversation", () => {
     expect(tok.route).toEqual({ provider: "bfl", model: "flux-kontext-pro" });
     remplacerModeration(async () => ({ results: [{ flagged: true, categories: { violence: true } }] }));
     await expect(t.estimate!(f.ctx as any, { geste: "retirer", mode: "sina", assetId: f.a.id, mots: "le câble" })).rejects.toThrow(/vérification a trouvé violence/);
-    await expect(t.estimate!(f.ctx as any, { geste: "scene", mode: "sina", mots: "ma cliente qui tient le flacon" })).rejects.toThrow(/sans sa photo et son accord écrit/);
+    await expect(t.estimate!(f.ctx as any, { geste: "scene", mode: "sina", mots: "ma cliente qui tient le flacon" })).rejects.toThrow(/^Jamais de personne dans une image sans accord écrit/);
     expect(all("SELECT id FROM jobs WHERE project_id=?", f.pid)).toHaveLength(1);
   });
 

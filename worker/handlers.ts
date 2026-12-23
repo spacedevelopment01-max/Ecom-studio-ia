@@ -158,25 +158,26 @@ export const handlers: Record<string, Handler> = {
     const stockOnly=ctx.payload.request?.allowGenerate===false;
     const execute=()=>ctx.payload.nativeImageQuote?import('../src/lib/image-v2/native-approval').then(m=>m.runNativeImageGeneration(ctx)):runImageEngineV2(ctx,ctx.payload.projectId,ctx.payload.request);
     const r = stockOnly?await withAiDisabled('recherche gratuite de photos libres, sans devis IA accepté',execute):await execute();
-    // Reprise payée (1re image refusée par le contrôle) : annoncée au client, en % du budget IA.
-    const { retryNotice } = await import("../src/lib/ai/budget-pct");
     const p = loadProject(ctx.payload.projectId);
-    const delivery=await imageDelivery(p.id,r.outcomes.map(o=>o.assetId),{expected:ctx.payload.request?.count??1,reasons:r.outcomes.map(o=>o.reason)});
-    if(stockOnly)delivery.message+=' '+L('Recherche gratuite : vérifications locales et de licence, sans contrôle visuel IA.','Free search: local and licence checks, without AI visual review.');
-    const tries = Math.max(1, ...r.outcomes.filter((o) => o.assetId).map((o) => o.attempts ?? 1));
-    const notice = retryNotice(p.userId, p.id, tries, r.costMicro);
-    // « Mets mon produit dans une scène » depuis l'atelier : chaque image inscrite dans « Mes créations » (une image
-    // refusée par le contrôle y est dite ratée).
+    // « Mets mon produit dans une scène » depuis l'atelier : chaque image inscrite dans « Mes créations ». AVANT le contrôle
+    // de livraison, qui arrête la tâche quand aucune image n'est passée : une image refusée y est dite ratée, avec ce qu'elle a pris.
     if (ctx.payload.request?.atelier && !stockOnly) {
       const { inscrireCreation } = await import("../src/lib/atelier/journal");
       const { getAsset, assetMeta } = await import("../src/lib/library");
+      const { mentionsDe } = await import("../src/lib/atelier/mentions");
       const n = Math.max(1, r.outcomes.length);
       for (const o of r.outcomes) {
         const a = o.assetId ? getAsset(o.assetId) : null;
         const [provider, ...model] = String(a ? assetMeta<{ imageV2?: { provider?: string } }>(a).imageV2?.provider ?? "openai" : "openai").split(":");
-        inscrireCreation({ projectId: p.id, userId: p.userId, assetId: o.assetId ?? null, geste: "scene", mode: ctx.payload.request.atelier.mode ?? "ensemble", kind: "image", provider, model: model.join(":") || "image", costMicro: Math.round((r.costMicro ?? 0) / n), status: o.assetId ? "ok" : "rate" });
+        inscrireCreation({ projectId: p.id, userId: p.userId, assetId: o.assetId ?? null, geste: "scene", mode: ctx.payload.request.atelier.mode ?? "ensemble", kind: "image", provider, model: model.join(":") || "image", costMicro: Math.round((r.costMicro ?? 0) / n), status: o.assetId ? "ok" : "rate", mentions: a ? mentionsDe(assetMeta(a)) : [] });
       }
     }
+    // Reprise payée (1re image refusée par le contrôle) : annoncée au client, en % du budget IA.
+    const { retryNotice } = await import("../src/lib/ai/budget-pct");
+    const delivery=await imageDelivery(p.id,r.outcomes.map(o=>o.assetId),{expected:ctx.payload.request?.count??1,reasons:r.outcomes.map(o=>o.reason)});
+    if(stockOnly)delivery.message+=' '+L('Recherche gratuite : vérifications locales et de licence, sans contrôle visuel IA.','Free search: local and licence checks, without AI visual review.');
+    const tries = Math.max(1, ...r.outcomes.filter((o) => o.assetId).map((o) => o.attempts ?? 1));
+    const notice = retryNotice(p.userId, p.id, tries, r.costMicro);
     return { outcomes: r.outcomes.map((o) => ({ verdict: o.verdict, assetId: o.assetId, origin: o.origin, score: o.score })), stoppedByCostCap: r.stoppedByCostCap, stats: r.stats, delivery, ...(notice ? { notice } : {}) };
   },
 

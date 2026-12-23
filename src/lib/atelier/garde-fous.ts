@@ -4,8 +4,9 @@
  *  1. Chaque demande libre et chaque image déposée par le client passe par la modération GRATUITE d'OpenAI
  *     (`omni-moderation-latest`, « The moderation endpoint is free to use »). Sans elle (clé absente, panne), rien
  *     n'est lancé : l'atelier ne crée rien qui n'a pas été vérifié.
- *  2. Le contrôle des personnes déjà écrit (`people-policy.ts`) : une demande qui parle d'une personne n'est faite
- *     qu'avec une photo de cette personne fournie par le client ET son accord écrit, gardé avec la photo.
+ *  2. La règle des personnes du Studio (`people-policy.ts`), la même que SINA : une demande qui montre une personne n'est
+ *     faite qu'avec l'accord du client (le bouton « Autoriser des personnes » de son projet, que l'atelier propose au lieu
+ *     d'un refus sans issue) ou la photo de la personne et son accord écrit, gardé avec elle.
  *  3. Une page de conditions de l'atelier, acceptée une fois (elle reprend les obligations des fournisseurs).
  *  4. La modération des images d'OpenAI n'est jamais mise au niveau « low » (`niveauModeration`).
  *
@@ -111,10 +112,6 @@ export function accordValide(a: Partial<AccordPersonne> | null | undefined): a i
   return !!a && typeof a.nom === "string" && a.nom.trim().length >= 2 && typeof a.phrase === "string" && PHRASE_ACCORD.some((p) => plie(a.phrase!) === plie(p)) && typeof a.at === "number";
 }
 
-/**
- * Une demande qui parle d'une personne n'est faite qu'avec la photo de cette personne et son accord écrit. Rend la
- * phrase dite au client quand la demande est refusée, null sinon.
- */
 /** Mots français qui désignent une personne ou une partie du corps (la liste du Studio, `PERSON_RE`, est en anglais). */
 export const PERSONNE_FR_RE = /\b(personnes?|gens|femmes?|hommes?|enfants?|bebes?|filles?|garcons?|ados?|adolescente?s?|mains?|doigts?|visages?|levres|cheveux|silhouettes?|portraits?|clients?|clientes?|mannequins?|modeles? vivants?|couples?|familles?|maman|papa|mere|pere|soeur|frere|amie?s?|copines?|copains?|dames?|messieurs?|monsieur|madame|artisane?s?|coiffeuses?|coiffeurs?|vendeuses?|vendeurs?|equipe|quelqu'un|moi-meme|selfie)\b/i;
 const plier = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -124,29 +121,48 @@ const PETITS_MOTS = "(?:(?:de|des|du|la|le|les|une?|aucune?|any|the|a|an|visible
  * « Aucune personne », « sans main ni visage », « personne n'apparaît » : il demande justement qu'il n'y ait personne. Avant
  * le 22 décembre 2026, ces mots faisaient refuser sa demande comme s'il en voulait une.
  */
-const EXCLUSION = new RegExp(`\\b(?:sans|aucune?|zero|jamais|pas|ni|no|without)\\s+${PETITS_MOTS}${MOT_DE_PERSONNE}\\b(?:(?:\\s*,\\s*|\\s+(?:ni|et|ou|or|nor|and)\\s+)${PETITS_MOTS}${MOT_DE_PERSONNE}\\b)*`, "g");
-const sansLesExclusions = (t: string) => t.replace(/\bpersonne\s+n(?:e\b|')/g, " ").replace(/\b(?:il )?n'y a(?:ura|it)?\s+personne\b/g, " ").replace(EXCLUSION, " ");
+const EXCLUSION = new RegExp(`\\b(?:sans|aucune?|zero|jamais|pas|ni|no|without|(?:retir|enlev|effac|supprim)(?:e|er|ez)|remove|erase|delete)\\s+${PETITS_MOTS}${MOT_DE_PERSONNE}\\b(?:(?:\\s*,\\s*|\\s+(?:ni|et|ou|or|nor|and)\\s+)${PETITS_MOTS}${MOT_DE_PERSONNE}\\b)*`, "g");
+/**
+ * Des mots du corps ou de la famille qui ne montrent personne : « fait main », « un sac à main », « une crème pour les mains »,
+ * « vu de face », « au format portrait », « une montre pour homme », « une chambre d'enfant ». Avant le 23 décembre 2026, le
+ * sac à main d'un maroquinier faisait refuser toutes ses demandes. (« Tenu à la main » montre bien une main.)
+ */
+const PAS_UNE_PERSONNE = new RegExp([
+  "faite?s?\\s+(?:a\\s+la\\s+)?main", "(?<!(?:ten|pris|prend|port)[a-z]*\\s)a\\s+la\\s+main", "cousue?s?\\s+main", "(?:sacs?|bagages?)\\s+a\\s+main", "mains?\\s+courantes?",
+  "(?:cremes?|savons?|gels?|lotions?|huiles?|baumes?|serums?|masques?|soins?|seche|essuie|lave)(?:\\s+|-)(?:(?:pour|de|des)\\s+)?(?:les\\s+)?mains?",
+  "(?:vue?s?|photo|pris[es]?|presentee?s?)?\\s*de\\s+face", "en\\s+face", "face\\s+(?:a|aux?)", "(?:en|format|mode)\\s+portrait",
+  "chambres?\\s+(?:de\\s+bebes?|d'enfants?|d'ados?)",
+  `(?:pour|for)\\s+${PETITS_MOTS}(?:(?:[mst](?:a|on|es)|[nv]o(?:tre|s)|leurs?|my|your|our|his|her)\\s+)?${MOT_DE_PERSONNE}`,
+  "by\\s+hand", "hand[-\\s](?:made|cream|soap|bags?|painted|sewn|stitched|poured|blown)",
+].map((x) => `\\b(?:${x})\\b`).join("|"), "g");
+const sansLesExclusions = (t: string) => t.replace(PAS_UNE_PERSONNE, " ").replace(/\bpersonne\s+n(?:e\b|')/g, " ").replace(/\b(?:il )?n'y a(?:ura|it)?\s+personne\b/g, " ").replace(EXCLUSION, " ");
 /** Le texte parle-t-il d'une personne à montrer, en français ou en anglais ? Une exclusion n'en est pas une. */
 export const parleDUnePersonne = (texte: string) => { const t = sansLesExclusions(plier(texte ?? "").replace(/’/g, "'")); return mentionsPerson(t) || PERSONNE_FR_RE.test(t); };
 
-export function controlePersonnes(texte: string, photoAvecAccord: boolean, lang: "fr" | "en"): string | null {
-  if (!parleDUnePersonne(texte) || photoAvecAccord) return null;
+/**
+ * Une demande qui montre une personne n'est faite qu'avec l'accord du client (`accord` : le bouton « Autoriser des personnes » de
+ * son projet, ou la photo de cette personne avec son accord écrit). Rend la phrase dite quand il manque, null sinon : elle
+ * dit où il se donne (l'écran de l'atelier, lui, le propose dans une fenêtre et relance la demande).
+ */
+export function controlePersonnes(texte: string, accord: boolean, lang: "fr" | "en"): string | null {
+  if (!parleDUnePersonne(texte) || accord) return null;
   return lang === "fr"
-    ? "Jamais de personne dans une image sans sa photo et son accord écrit. Il faut sa photo avec son accord, ou une scène sans personne."
-    : "I never put a person in an image without their photo and written consent. Add their photo with their consent, or I'll make the scene without anyone.";
+    ? "Jamais de personne dans une image sans accord écrit. Il se donne en allumant « Autoriser des personnes », dans l'onglet Images. Sinon, la scène se fait sans personne."
+    : "Never a person in an image without written consent. Give it by switching on \"Allow people\" in the Images tab. Otherwise, the scene is made with nobody in it.";
 }
 
 /** Version du texte des conditions : une nouvelle version demande un nouvel accord. */
-export const CONDITIONS_VERSION = "2026-12-22";
+export const CONDITIONS_VERSION = "2026-12-23";
 
 /**
  * Depuis le 22 décembre 2026, dit simplement et sans nom de société : ce que les fabricants des outils exigent de l'usager
- * tient en une ligne (rien d'illégal, de trompeur ni de blessant ; ne pas cacher qu'une image est faite par l'IA).
+ * tient en une ligne (rien d'illégal, de trompeur ni de blessant ; ne pas cacher qu'une image est faite par l'IA). Le 23, la
+ * ligne des personnes dit la vraie règle : l'accord du client, qu'il donne à l'écran.
  */
 /** Les conditions de l'atelier, lues et acceptées une fois (obligations des fournisseurs accordés). */
 export const CONDITIONS: readonly (readonly [string, string])[] = [
   ["Vous ne déposez que des photos sur lesquelles vous avez les droits.", "You only upload photos you have the rights to."],
-  ["Aucune personne n'apparaît sans sa photo et son accord écrit ; jamais une personne inventée.", "No person appears without their photo and written consent; never an invented person."],
+  ["Aucune personne n'apparaît sans votre accord. Une personne créée par l'IA : seulement si vous l'autorisez. Une vraie personne : seulement avec sa photo et son accord écrit.", "No person appears without your consent. An AI-made person: only if you allow it. A real person: only with their photo and their written consent."],
   ["Pas de marque, de logo ni de produit d'une autre entreprise dans vos créations.", "No other company's brand, logo or product in your creations."],
   ["Chaque demande et chaque photo sont vérifiées avant toute création ; une demande refusée n'est pas comptée.", "Every request and photo is checked before anything is made; a refused request is not charged."],
   ["Vos créations vous appartiennent. Une image faite par l'IA garde sa marque « faite par l'IA », et la mention que la loi demande quand il le faut : vous ne les retirez pas.", "Your creations are yours. An AI image keeps its \"made by AI\" marking, and the notice the law requires when needed: you don't remove them."],

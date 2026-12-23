@@ -11,7 +11,7 @@
  * mur d'images. Rien d'autre ne change : mêmes devis, mêmes prix, mêmes relectures, mêmes garde-fous.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, Info, Lock, Megaphone, Monitor, Pin, Play, ShieldCheck, Sparkles, Square, Video, Wallpaper, Wand2, Layers } from "lucide-react";
+import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, Info, Lock, Megaphone, Monitor, Pin, Play, ShieldCheck, Sparkles, Square, UserRound, Video, Wallpaper, Wand2, Layers } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -197,6 +197,60 @@ export function imagesDeLaScene(creations: Pick<Creation, "id" | "url" | "thumbU
   return [...faites, ...vraies].slice(0, 3);
 }
 
+/**
+ * SA DEMANDE NOMME UNE PERSONNE (23 décembre 2026) : au lieu d'un refus sans issue, il choisit ici. « Sans personne » : la même
+ * demande, et personne n'est montré. « Autoriser » : le bouton de son projet s'allume (le même que dans l'onglet Images) et sa
+ * demande repart toute seule vers son prix. null : il referme et change ses mots.
+ */
+export type ChoixPersonne = "sans" | "avec" | null;
+export function useAccordPersonnes() {
+  const { id, reload } = useProject();
+  const t = useT();
+  const toast = useToast();
+  const [attente, setAttente] = useState<{ resolve: (c: ChoixPersonne) => void } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const demander = useCallback(() => new Promise<ChoixPersonne>((resolve) => setAttente({ resolve })), []);
+  const fermer = (c: ChoixPersonne) => { attente?.resolve(c); setAttente(null); };
+  const autoriser = async () => {
+    setBusy(true);
+    try {
+      await api(`/api/projects/${id}`, { method: "PATCH", body: { settings: { peopleAllowed: true } } });
+      await reload();
+      fermer("avec");
+    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+  };
+  const dialog = (
+    <Modal open={!!attente} onClose={() => fermer(null)} title={t("Montrer une personne ?", "Show a person?")}>
+      <ChoixPersonnes busy={busy} onSans={() => fermer("sans")} onAutoriser={autoriser} onModifier={() => fermer(null)} />
+    </Modal>
+  );
+  return { demander, dialog };
+}
+
+export function ChoixPersonnes({ busy, onSans, onAutoriser, onModifier }: { busy: boolean; onSans: () => void; onAutoriser: () => void; onModifier: () => void }) {
+  const t = useT();
+  const carte = "grid w-full gap-1 rounded-2xl border p-4 text-left transition disabled:opacity-55";
+  return (
+    <div className="grid gap-3 text-sm" data-atelier-personne>
+      <p className="text-ink-2">{t("Votre demande parle d'une personne. Le Studio n'en montre jamais sans votre accord.", "Your request mentions a person. The Studio never shows one without your consent.")}</p>
+      <button type="button" disabled={busy} onClick={onSans} className={cx(carte, "border-line bg-card hover:border-ink")} data-atelier-sans-personne>
+        <span className="flex items-center gap-2 font-semibold"><ImageIcon className="size-4 shrink-0" aria-hidden />{t("Faire sans personne", "Make it without anyone")}</span>
+        <span className="text-ink-2">{t("La même demande, et personne n'apparaît sur l'image.", "The same request, and nobody appears in the image.")}</span>
+      </button>
+      <button type="button" disabled={busy} onClick={onAutoriser} className={cx(carte, "border-line bg-card hover:border-ink")} aria-busy={busy || undefined} data-atelier-autoriser-personnes>
+        <span className="flex items-center gap-2 font-semibold"><UserRound className="size-4 shrink-0" aria-hidden />{t("Autoriser des personnes", "Allow people")}</span>
+        <span className="text-ink-2">{t("Pour tout ce projet : images, vidéos et publicités. La personne est créée par l'IA : ce n'est ni vous, ni un de vos clients. Vos publications porteront la mention que la loi demande.", "For this whole project: images, videos and ads. The person is made by AI: it is neither you nor one of your customers. Your posts will carry the notice the law requires.")}</span>
+      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 basis-56 text-xs text-muted">{t("Vous retirez cet accord quand vous voulez, dans l'onglet Images.", "You can withdraw this consent whenever you like, in the Images tab.")}</p>
+        <Button variant="ghost" disabled={busy} onClick={onModifier}>{t("Changer ma demande", "Change my request")}</Button>
+      </div>
+    </div>
+  );
+}
+/** Le refus « il manque l'accord pour montrer une personne », dit par le serveur avant tout devis. */
+const manqueLAccord = (e: unknown) => (e as { code?: string } | null)?.code === "atelier_personne";
+
 /** La grande barre « Que voulez-vous créer ? » : un bouton qui ne se coupe jamais (il passe à la ligne et grandit). */
 const BOUTON_BARRE = "!h-auto min-h-11 !whitespace-normal py-2.5 text-center leading-tight";
 
@@ -206,6 +260,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
   const { lang } = useLang();
   const toast = useToast();
   const cost = useCostConfirm();
+  const personnes = useAccordPersonnes();
   const reduit = useMouvementReduit();
   const geste = etat.gestes.find((g) => g.id === "scene")!;
   const outilScene = geste.outils.find((o) => o.conseille) ?? null;
@@ -221,17 +276,21 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
     } catch (e) { toast("bad", (e as Error).message); }
   };
   const demande = [decor.trim(), ...ajouts].filter(Boolean).join(lang === "en" ? "; " : " ; ").slice(0, 200);
-  const go = async () => {
+  const go = async (sansPersonne = false): Promise<void> => {
     setBusy(true);
     try {
       const operationId = operation.current ?? (operation.current = crypto.randomUUID());
-      const request = { kind: "usage_scene", aspect, topic: demande || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode } };
+      const request = { kind: "usage_scene", aspect, topic: demande || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode, ...(sansPersonne ? { sansPersonne: true } : {}) } };
       const quote = await api<{ jobId?: string; approvalToken: string; maximumMicro: number; estimatePct: number; maximumPct: number; maximumCalls: number }>(`/api/projects/${id}/images/v2`, { body: { action: "quote", operationId, request } });
       if (quote.jobId) return onStarted(quote.jobId);
       if (quote.maximumMicro > 0 && !(await cost.confirm("image", { quote }))) return;
       const r = await api<{ jobId?: string }>(`/api/projects/${id}/images/v2`, { body: { action: "generate", operationId, request, approvalToken: quote.approvalToken, confirmation: true } });
       onStarted(r.jobId);
-    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+    } catch (e) {
+      if (!manqueLAccord(e)) return toast("bad", (e as Error).message);
+      const choix = await personnes.demander();
+      if (choix) await go(choix === "sans");
+    } finally { setBusy(false); }
   };
   const risque = avertissement({ outil: outilScene as unknown as OutilMontre, produitATexte: true, vraisPixels: etat.vraisPixels }, lang === "en" ? "en" : "fr");
   const images = imagesDeLaScene(etat.creations, etat.photosProduit);
@@ -244,6 +303,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
   return (
     <section className="atelier-scene overflow-hidden rounded-3xl ring-1 ring-white/5 px-4 pb-5 pt-5 @xl:px-9 @xl:pb-7 @xl:pt-8" data-atelier-scene aria-labelledby="atelier-titre">
       {cost.dialog}
+      {personnes.dialog}
       <div className={cx("flex flex-col-reverse gap-6", images.length > 0 && "@4xl:grid @4xl:grid-cols-[minmax(0,1fr)_412px] @4xl:items-start @4xl:gap-8")}>
         <div>
           <h2 id="atelier-titre" className="max-w-xl font-display text-[30px] font-semibold leading-[1.08] @xl:text-[44px]" data-atelier-titre>
@@ -290,7 +350,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
               </label>
               {mode !== "moi" && <Button variant="secondary" className={cx(BOUTON_BARRE, "flex-1 @xl:flex-none")} icon={<Wand2 className="size-4" aria-hidden />} onClick={ameliorer} disabled={disabled} data-atelier-ameliorer>{t("Améliorer avec SINA (gratuit)", "Improve with SINA (free)")}</Button>}
             </div>
-            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene} onClick={go} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer", "Create")} : ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
+            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene} onClick={() => go()} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer", "Create")} : ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
               <Sparkles className={cx("size-4", busy && "animate-pulse")} aria-hidden />
               {outilScene && prixScene ? <span>{t("Créer", "Create")} <span className="font-medium opacity-80">· {prixScene}</span></span> : t("Pas encore ouvert", "Not open yet")}
             </button>
@@ -501,6 +561,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   const { lang } = useLang();
   const toast = useToast();
   const cost = useCostConfirm();
+  const personnes = useAccordPersonnes();
   const [photo, setPhoto] = useState<AssetView | null>(null);
   const [picker, setPicker] = useState(false);
   const [mots, setMots] = useState("");
@@ -508,11 +569,11 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   const [busy, setBusy] = useState(false);
   const geste = etat.gestes.find((g) => g.id === ouvert?.geste) ?? null;
   useEffect(() => { setOutil(geste?.outils.find((o) => o.conseille)?.id ?? null); setMots(""); }, [ouvert?.geste]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lancer = async (assetIds: string[]) => {
+  const lancer = async (assetIds: string[], sansPersonne = false): Promise<void> => {
     if (!geste) return;
     setBusy(true);
     try {
-      const corps = (assetId: string) => ({ assetId, instruction: mots.trim(), geste: geste.id, mode, ...(mode !== "sina" && outil ? { outil } : {}) });
+      const corps = (assetId: string) => ({ assetId, instruction: mots.trim(), geste: geste.id, mode, ...(mode !== "sina" && outil ? { outil } : {}), ...(sansPersonne ? { sansPersonne: true } : {}) });
       const devis: { assetId: string; operationId: string; approvalToken: string; maximumMicro: number; estimatePct: number; maximumPct: number; maximumCalls: number }[] = [];
       for (const assetId of assetIds) {
         const operationId = crypto.randomUUID();
@@ -526,7 +587,11 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
         onStarted(r.jobId);
       }
       setOuvert(null);
-    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+    } catch (e) {
+      if (!manqueLAccord(e)) return toast("bad", (e as Error).message);
+      const choix = await personnes.demander();
+      if (choix) await lancer(assetIds, choix === "sans");
+    } finally { setBusy(false); }
   };
   const go = async () => {
     if (geste?.id === "lot") {
@@ -547,6 +612,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   return (
     <>
       {cost.dialog}
+      {personnes.dialog}
       <Modal open={!!geste} onClose={() => setOuvert(null)} title={titre} wide>
         {geste && (
           <div className="grid gap-4" data-atelier-geste-dialog={geste.id}>
@@ -716,7 +782,7 @@ export function MurCreations({ etat, projectId, onNouvelle }: { etat: Etat; proj
       )}
       {ratees.length > 0 && (
         <ul className="mt-3 grid gap-1 text-xs text-muted" data-atelier-ratees>
-          {ratees.map((c) => <li key={c.id} className="flex items-center gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="size-1.5 rounded-full bg-bad" aria-hidden />{t("Ratée le", "Failed on")} {date(c.at)} : {t("une panne de l'outil ne vous est jamais comptée.", "I'm telling you. A tool failure is never charged to you.")}</li>)}
+          {ratees.map((c) => <li key={c.id} className="flex items-center gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="size-1.5 rounded-full bg-bad" aria-hidden /><span>{t("Ratée le", "Failed on")} {date(c.at)} : {c.costMicro > 0 ? <>{t("elle n'a pas passé la relecture, elle n'est pas montrée", "it didn't pass the check, so it isn't shown")} ({c.cout}).</> : t("rien ne vous a été compté.", "nothing was charged to you.")}</span></li>)}
         </ul>
       )}
     </section>

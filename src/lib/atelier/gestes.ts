@@ -66,14 +66,15 @@ const borne = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 300);
 
 /**
  * La consigne de retouche d'un geste, en français (même consigne au devis et à la création). Les mots du client sont
- * gardés tels quels. Le produit reste le même : forme, proportions, couleurs, étiquette et inscriptions.
+ * gardés tels quels. Le produit reste le même : forme, proportions, couleurs, étiquette et inscriptions. `sansPersonne` : ses
+ * mots nomment une personne (« une montre pour un homme pressé »), et il a choisi de n'en montrer aucune.
  */
-export function consigneGeste(geste: GesteId, mots: string): string {
+export function consigneGeste(geste: GesteId, mots: string, sansPersonne = false): string {
   const m = borne(mots);
   switch (geste) {
     case "fond":
     case "lot":
-      return `Remplacer seulement le fond de la photo par : ${m}. Le produit ne bouge pas et ne change pas : même place, même taille, même angle, mêmes couleurs, même étiquette et mêmes inscriptions, lettre pour lettre. La lumière et l'ombre de contact s'accordent au nouveau fond.`;
+      return `Remplacer seulement le fond de la photo par : ${m}. Le produit ne bouge pas et ne change pas : même place, même taille, même angle, mêmes couleurs, même étiquette et mêmes inscriptions, lettre pour lettre. La lumière et l'ombre de contact s'accordent au nouveau fond.${sansPersonne ? " Aucune personne, aucune main, aucun visage n'est ajouté à la photo." : ""}`;
     case "retirer":
       return `Retirer seulement ceci de la photo : ${m}. Rien d'autre ne change : le produit, son étiquette, le cadrage, la lumière et le reste du décor restent exactement les mêmes. La place libérée est remplie par la suite naturelle du décor.`;
     case "story":

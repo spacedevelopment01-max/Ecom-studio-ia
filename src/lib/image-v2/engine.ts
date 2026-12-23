@@ -38,6 +38,7 @@ import { loadWordingRules } from "../client-wording";
 import { rejectedDirections } from "./direction";
 import { frameTo } from "./formats";
 import { PRODUCT_KINDS, stagesFor } from "./intent";
+import { mentionsPour } from "../atelier/mentions";
 import { gateImage, localImageCheck,dHash } from "./quality";
 import { candidateKey, searchCandidates, shortlist, type SearchStats, type TypedSearch } from "./search";
 import { typedQueries, typedWords } from "../stock/typed-search";
@@ -392,6 +393,8 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
       service: req.service?.name ?? null,
       sourceAssetId: brief.references[0] ?? null,
       versionOf:brief.nativeEdit?(getAsset(brief.nativeEdit.sourceAssetId)?.version_of??brief.nativeEdit.sourceAssetId):null,
+      // Une personne que la relecture a vue sur une image créée : permise par le client, elle porte la mention de la loi.
+      mentions: mentionsPour({ personneCreee: !brief.nativeEdit && brief.people !== false && review?.personVisible === true }),
     });
     if (req.preserveOriginal) {
       const format = (await sharp(gen.img).metadata()).format;

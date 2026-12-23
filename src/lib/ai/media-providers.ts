@@ -20,7 +20,7 @@ import { LOGO_MODELS, modelePermisPour, PERMISSION_DE_LA_PLANCHE, PERMISSION_DE_
 import { AsyncLocalStorage } from "node:async_hooks";
 import OpenAI, { toFile } from "openai";
 import { emitMediaProgress, messageAvecCause, openaiBackground, openaiClient, openaiImage, openaiImageSansFlux, openaiStreams, OPENAI_PARTIAL_IMAGES, OPENAI_PARTIAL_TOKENS } from "./openai-images";
-import {photoEditRequest,type PhotoEditInput} from "../image-v2/edit-request";
+import {COTE_DE_LA_PHOTO_RETOUCHEE,photoEditRequest,type PhotoEditInput} from "../image-v2/edit-request";
 export {photoEditRequest,editPhotoPrompt,type PhotoEditInput} from "../image-v2/edit-request";
 import sharp from "sharp";
 import { claimOperationRecovery, cleDeRelance, EUR, existingOperation, operationReceipt, finishOperationRecovery, operationPending, recordUsage, reconcileReservation, release, requestHash, reserve, saveOperationResult, saveProviderReceipt, settleUncertain } from "../billing";
@@ -738,7 +738,8 @@ async function productPlateImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1"
 async function productSceneImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; reference: Buffer; textZone?: string | null; usage?: MediaUsage }) {
   const text = productScenePrompt(input);
   const reference = await sharp(input.reference).rotate().flatten({ background: "#FFFFFF" }).jpeg({ quality: 90 }).toBuffer();
-  return generateImageImpl(ctx, { text, aspect: input.aspect, reference, quality: "high", usage: input.usage ?? "product_image" });
+  // La vraie photo part à 1536 px, comme pour une retouche : à 768, l'étiquette perdait ses petits mots.
+  return generateImageImpl(ctx, { text, aspect: input.aspect, reference, refMax: COTE_DE_LA_PHOTO_RETOUCHEE, quality: "high", usage: input.usage ?? "product_image" });
 }
 
 /** Consigne d'une photographie publicitaire du produit réel (référence jointe à la demande). */
@@ -752,7 +753,7 @@ Si la photo de référence montre le produit porté, tenu ou dans une scène plu
 Ne jamais écrire sur le produit un nom de marque, un mot ou un logo absent de la référence.
 Le produit est posé naturellement dans la scène, à sa taille réelle, net, éclairé par la même lumière que la scène, avec une vraie ombre de contact sur la surface où il repose ; faible profondeur de champ derrière lui, jamais un aspect découpé et collé.
 Garder un espace dégagé et calme (surface unie) ${input.textZone ? `${input.textZone}` : "d'un côté"}.
-Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/présence humaine/.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.`;
+Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/présence humaine/i.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.`;
 }
 
 /**
@@ -1226,7 +1227,7 @@ export function ambiancePrompt(input: { prompt: string; aspect: string; referenc
   if (/Aucun objet supplémentaire\.$/.test(input.prompt.trim())) return input.prompt.trim();
   const closed = /liste fermée/.test(input.prompt);
   return `${input.prompt}
-${closed ? "Photographie réaliste et haut de gamme." : "Photographie éditoriale réaliste et haut de gamme, lumière naturelle : le lieu, les objets, les matériaux et la lumière racontent l'histoire."} Image purement photographique : objets et surfaces vierges, rien n'est écrit sur l'image.${/présence humaine/.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.${input.reference ? " La photo de référence montre la vraie activité : s'en servir seulement pour l'ambiance, les couleurs et le genre de lieu." : ""}`;
+${closed ? "Photographie réaliste et haut de gamme." : "Photographie éditoriale réaliste et haut de gamme, lumière naturelle : le lieu, les objets, les matériaux et la lumière racontent l'histoire."} Image purement photographique : objets et surfaces vierges, rien n'est écrit sur l'image.${/présence humaine/i.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.${input.reference ? " La photo de référence montre la vraie activité : s'en servir seulement pour l'ambiance, les couleurs et le genre de lieu." : ""}`;
 }
 
 export async function ambianceImage(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; reference?: Buffer | null; usage?: MediaUsage; /** Exclusions propres à la scène (négatif technique : le produit lui-même). */ negative?: string }) {

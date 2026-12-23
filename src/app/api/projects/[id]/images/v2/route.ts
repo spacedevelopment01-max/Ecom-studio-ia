@@ -56,7 +56,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
 
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
-  const b = await body(req, z.object({ operationId:z.string().min(8).max(100).optional(), action: z.enum(["quote", "generate", "quote_edit", "edit", "reject", "reject_direction"]), confirmation:z.boolean().optional(),approvalToken:z.string().max(1000000).optional(),assetId: z.string().max(40).optional(), instruction: z.string().max(400).optional(), geste: z.enum(["fond", "retirer", "story", "carre", "lot"]).optional(), outil: z.string().max(80).optional(), mode: z.enum(["sina", "ensemble", "moi"]).optional(), direction: z.enum(ART_DIRECTIONS).optional(), request: NativeImageRequestSchema.optional() }));
+  const b = await body(req, z.object({ operationId:z.string().min(8).max(100).optional(), action: z.enum(["quote", "generate", "quote_edit", "edit", "reject", "reject_direction"]), confirmation:z.boolean().optional(),approvalToken:z.string().max(1000000).optional(),assetId: z.string().max(40).optional(), instruction: z.string().max(400).optional(), geste: z.enum(["fond", "retirer", "story", "carre", "lot"]).optional(), outil: z.string().max(80).optional(), mode: z.enum(["sina", "ensemble", "moi"]).optional(), sansPersonne: z.literal(true).optional(), direction: z.enum(ART_DIRECTIONS).optional(), request: NativeImageRequestSchema.optional() }));
   if (b.action === "reject") {
     // Image refusée par le client : jamais réutilisée automatiquement (statut refusé, choix humain mémorisé).
     const a = one<{ meta: string }>("SELECT meta FROM assets WHERE id = ? AND project_id = ? AND json_extract(meta, '$.imageV2') IS NOT NULL", b.assetId ?? "", p.id);
@@ -75,7 +75,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (b.action === "edit" || b.action === "quote_edit") {
     // Retouche par l'IA d'une photo livrée (accord sur le coût demandé dans le studio avant l'appel). Le même cœur sert
     // l'écran de l'atelier et SINA dans sa conversation (`lib/atelier/coeur.ts`).
-    const demande = { assetId: b.assetId ?? "", instruction: b.instruction, geste: b.geste, outil: b.outil, mode: b.mode };
+    const demande = { assetId: b.assetId ?? "", instruction: b.instruction, geste: b.geste, outil: b.outil, mode: b.mode, sansPersonne: b.sansPersonne };
     requeteRetouche(p.id, demande);
     if(!b.operationId)throw new HttpError(409,L("Regardez le coût de cette retouche et confirmez-le avant de la lancer.", "Look at the cost of this edit and confirm it before starting."),'image_consent_required');
     if(b.action==='quote_edit')return ok(await devisRetouche(user,p.id,b.operationId,demande));

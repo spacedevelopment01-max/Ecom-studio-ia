@@ -114,11 +114,11 @@ describe("les garde-fous d'entrée (point 2)", () => {
   });
 
   it("une personne seulement avec sa photo et son accord écrit ; l'accord porte le nom et la phrase recopiée", () => {
-    expect(controlePersonnes("ma cliente qui tient le flacon", false, "fr")).toMatch(/sans sa photo et son accord écrit/);
+    expect(controlePersonnes("ma cliente qui tient le flacon", false, "fr")).toMatch(/^Jamais de personne dans une image sans accord écrit\..*« Autoriser des personnes », dans l'onglet Images/);
     expect(controlePersonnes("ma cliente qui tient le flacon", true, "fr")).toBeNull();
     expect(controlePersonnes("un flacon sur du marbre", false, "fr")).toBeNull();
     expect(controlePersonnes("des mains qui ouvrent la boîte", false, "fr")).not.toBeNull();
-    expect(controlePersonnes("a woman holding the bottle", false, "en")).toMatch(/written consent/);
+    expect(controlePersonnes("a woman holding the bottle", false, "en")).toMatch(/without written consent.*"Allow people" in the Images tab/);
     expect(accordValide({ nom: "Jeanne", phrase: PHRASE_ACCORD[0], par: "u", at: 1 })).toBe(true);
     expect(accordValide({ nom: "Jeanne", phrase: "oui", par: "u", at: 1 })).toBe(false);
     expect(accordValide({ nom: "", phrase: PHRASE_ACCORD[0], par: "u", at: 1 })).toBe(false);
@@ -380,7 +380,7 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
     const erreurs = ["placer.ts", "avant-apres.ts", "retouche.ts"].map((f) => fs.readFileSync(`src/lib/atelier/${f}`, "utf8")).join("\n");
     expect([...erreurs.matchAll(/\bL\(\s*"((?:\\.|[^"\\])*)"/g)].map((m) => m[1]).join("\n")).not.toMatch(/(?<![\p{L}-])(tu|toi|ton|ta|tes|te|vous|votre|vos)(?![\p{L}-])/iu);
     expect(CONDITIONS.map((c) => c[0]).join("\n")).toMatch(/Vous ne déposez que des photos/);
-    expect(CONDITIONS_VERSION).toBe("2026-12-22");
+    expect(CONDITIONS_VERSION).toBe("2026-12-23");
   });
 
   it("la phrase sur ce qui dort", () => {

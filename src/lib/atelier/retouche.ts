@@ -18,6 +18,7 @@ import { dimensionsDroites, ecartDeProportion } from "../image-v2/formats";
 import { pngSansPerte } from "../media/signature-ia";
 import { consigneGeste } from "./gestes";
 import { coutDeLaTache, inscrireCreation } from "./journal";
+import { mentionsPour } from "./mentions";
 import type { GesteId } from "./outils";
 
 export type GesteRetouche = Extract<GesteId, "fond" | "retirer" | "story" | "carre" | "lot">;
@@ -99,13 +100,14 @@ export async function enregistrer(ctx: JobContext, projectId: string, src: NonNu
 }
 
 /** Inscrit une retouche faite par la retouche native (fond, retirer, lot) dans « Mes créations », avec son contrôle. */
-export async function apresRetouche(ctx: JobContext, projectId: string, r: { assetId: string; sourceAssetId: string }, o: { geste: GesteRetouche; route: { provider: string; model: string }; mode?: string }) {
+export async function apresRetouche(ctx: JobContext, projectId: string, r: { assetId: string; sourceAssetId: string }, o: { geste: GesteRetouche; route: { provider: string; model: string }; mode?: string; /** Une personne a été demandée dans le nouveau fond (avec son accord) : la mention de la loi suit l'image. */ personneAjoutee?: boolean }) {
   const src = getAsset(r.sourceAssetId), made = getAsset(r.assetId);
   if (!src || !made) return;
   const { fideliteLocale } = await import("../image-v2/deps");
   const fidelite = o.geste === "retirer" ? null : await fideliteLocale(assetData(src), assetData(made)).catch(() => null);
   const modifie = fidelite ? !fidelite.fidele : false;
-  const meta = { ...json<Record<string, unknown>>(made.meta, {}), aiGenerated: true, atelier: { geste: o.geste, outil: `${o.route.provider}:${o.route.model}`, produitModifie: modifie, ecarts: fidelite?.ecarts ?? [] } };
+  const mentions = mentionsPour({ personneCreee: o.personneAjoutee });
+  const meta = { ...json<Record<string, unknown>>(made.meta, {}), aiGenerated: true, ...(mentions.length ? { mentions } : {}), atelier: { geste: o.geste, outil: `${o.route.provider}:${o.route.model}`, produitModifie: modifie, ecarts: fidelite?.ecarts ?? [] } };
   run("UPDATE assets SET meta = ?, status = ? WHERE id = ?", JSON.stringify(meta), "review", made.id);
-  inscrireCreation({ projectId, userId: ctx.job.user_id, assetId: made.id, sourceAssetId: src.id, geste: o.geste, mode: o.mode ?? "moi", kind: "image", provider: o.route.provider, model: o.route.model, costMicro: coutDeLaTache(ctx.job.id), status: modifie ? "produit_modifie" : "ok" });
+  inscrireCreation({ projectId, userId: ctx.job.user_id, assetId: made.id, sourceAssetId: src.id, geste: o.geste, mode: o.mode ?? "moi", kind: "image", provider: o.route.provider, model: o.route.model, costMicro: coutDeLaTache(ctx.job.id), status: modifie ? "produit_modifie" : "ok", mentions });
 }

@@ -29,6 +29,7 @@ import { GESTES_CAMERA, gesteAuMontage, gesteDuModele, modelesVideosPour, reglag
 import { safeCamera } from "../video-v2/melange";
 import { mesCreations, nonServies, phraseNonServies } from "./journal";
 import { plafondDuProjet } from "../videos-du-mois";
+import { peopleAllowed } from "../people-policy";
 import { vraisPixelsActifs } from "./scene";
 import { getSetting } from "../settings";
 import { raisonPourLeClient } from "../ai/phrase-pour-le-client";
@@ -143,11 +144,13 @@ export { appelModeration, remplacerModeration } from "./moderation";
 
 /**
  * Les garde-fous d'entrée, avant tout devis de l'atelier : conditions acceptées, demande et photo vérifiées par la
- * modération, personnes seulement avec la photo et l'accord écrit. Lève une erreur claire quand c'est refusé.
+ * modération, une personne seulement avec l'accord du client. Lève une erreur claire quand c'est refusé.
+ * `personneExclue` : rien ne sera montré de la personne nommée (elle est à retirer, ou il a choisi « Faire sans personne »).
  */
-export async function gardeFousAtelier(userId: string, projectId: string, o: { texte?: string | null; assetId?: string | null; personneAssetId?: string | null }) {
+export async function gardeFousAtelier(userId: string, projectId: string, o: { texte?: string | null; assetId?: string | null; personneAssetId?: string | null; personneExclue?: boolean }) {
   if (!conditionsAcceptees(userId)) throw new HttpError(409, L("Lisez et acceptez d'abord les règles de l'atelier, une seule fois.", "First read and accept the workshop rules, just once."), "atelier_conditions");
-  const personnes = controlePersonnes(o.texte ?? "", photoAvecAccord(projectId, o.personneAssetId ?? null), lang());
+  // La règle du projet, la même que SINA (`people-policy.ts`) : le bouton « Autoriser des personnes », ou une photo de la personne.
+  const personnes = o.personneExclue ? null : controlePersonnes(o.texte ?? "", peopleAllowed(projectId) || photoAvecAccord(projectId, o.personneAssetId ?? o.assetId ?? null), lang());
   if (personnes) throw new HttpError(400, personnes, "atelier_personne");
   const images: { mime: string; base64: string }[] = [];
   const a = o.assetId ? getAsset(o.assetId) : null;

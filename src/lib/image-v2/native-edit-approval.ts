@@ -19,12 +19,13 @@ import {mediaRouteFor,photoRequestMaxMicro,photoRequestProbableMicro,imageRefere
 import {mediaModel} from '../ai/media-models';
 import {mediaStatus} from '../ai/media-routing';
 import {consigneGeste} from '../atelier/gestes';
+import {parleDUnePersonne} from '../atelier/garde-fous';
 import {OUTIL_DE_SINA,outil as outilAtelier,outilPermis} from '../atelier/outils';
 import {avecLOutilDuClient} from '../ai/social-image-policy';
 import {agrandirCadre,apresRetouche,dejaCeFormat,demandeDuCadre,estCadre,type GesteRetouche} from '../atelier/retouche';
 /** `geste`, `outil`, `mode` : un geste de l'atelier (rapport 10, point 5), l'outil choisi par le client parmi ceux
  * accordés, et la façon de faire ; absents : la retouche libre d'avant, inchangée. */
-type Request={assetId:string;instruction:string;geste?:GesteRetouche;outil?:string;mode?:'sina'|'ensemble'|'moi'};
+type Request={assetId:string;instruction:string;geste?:GesteRetouche;outil?:string;mode?:'sina'|'ensemble'|'moi';/** Il a choisi « Faire sans personne ». */sansPersonne?:true};
 /** `capMicro` : la borne signée (en coulisses) ; `estimateMicro` : ce que la retouche coûte d'habitude, le seul prix montré. */
 type Approval={schema:1;userId:string;projectId:string;operationId:string;requestHash:string;scope:string;pricing:string;route:{provider:string;model:string};capMicro:number;estimateMicro:number;expiresAt:number};
 type Photo={w:number;h:number};
@@ -39,14 +40,16 @@ async function inputFor(userId:string,pid:string,r:Request){
  if(estCadre(r.geste)&&dejaCeFormat(r.geste,photo))throw new HttpError(409,r.geste==='story'?L("Cette photo est déjà au format vertical : il n'y a rien à agrandir. Rien n'est lancé.", "This photo is already vertical: there is nothing to extend. Nothing was started."):L("Cette photo est déjà carrée : il n'y a rien à agrandir. Rien n'est lancé.", "This photo is already square: there is nothing to extend. Nothing was started."),'atelier_cadre_deja');
  return{photo,scope:imageBindingHash({pin,meta:a.meta,photo,r,userId,pid})};
 }
+/** Les mots envoyés à l'outil : la consigne du geste de l'atelier, ou la demande libre telle quelle. */
+const consigneDe=(r:Pick<Request,'geste'|'instruction'|'sansPersonne'>)=>r.geste?consigneGeste(r.geste,r.instruction,!!r.sansPersonne):r.instruction;
 /**
  * CE QUI PART À L'OUTIL POUR CETTE RETOUCHE, CHIFFRÉ : la même demande au bouton de l'atelier, au devis et à l'envoi (même
  * texte, même taille, même qualité, mêmes images jointes). Avant, le devis comptait une qualité moyenne et l'envoi demandait
  * la haute : « Agrandir le cadre » dépassait son propre plafond et ne partait jamais (23 décembre 2026).
  */
-export function demandeChiffree(r:Pick<Request,'geste'|'instruction'>,photo:Photo,route:Route){
+export function demandeChiffree(r:Pick<Request,'geste'|'instruction'|'sansPersonne'>,photo:Photo,route:Route){
  if(estCadre(r.geste)&&route.provider==='openai'){const c=demandeDuCadre(r.geste,photo);return{prompt:c.prompt,references:c.references,aspect:c.cible as string,taille:c.taille,quality:c.quality};}
- const aspect=rapportLePlusProche(photo.w,photo.h),q=photoEditRequest({image:Buffer.alloc(0),instruction:r.geste?consigneGeste(r.geste,r.instruction):r.instruction,aspect,taille:tailleLibre(photo.w,photo.h),usage:'ad_visual'});
+ const aspect=rapportLePlusProche(photo.w,photo.h),q=photoEditRequest({image:Buffer.alloc(0),instruction:consigneDe(r),aspect,taille:tailleLibre(photo.w,photo.h),usage:'ad_visual'});
  return{prompt:imageReferencePrompt(q.text,q.references.map(x=>x.role)),references:q.references.length,aspect:q.aspect as string,taille:q.taille,quality:q.quality};
 }
 /** Le prix de cette demande : la borne signée et ce qu'elle coûte d'habitude (null : aucun prix connu). */
@@ -85,7 +88,7 @@ export async function checkedNativePhotoEdit(user:User,pid:string,operationId:st
 export async function runNativePhotoEdit(ctx:JobContext){
  const data=ctx.payload.nativeEditQuote as{operationId:string;token:string}|undefined;
  if(!data||!ctx.job.user_id||!ctx.job.project_id||ctx.job.type!=='image.edit'||ctx.payload.projectId!==ctx.job.project_id)throw new HttpError(409,L("Le prix de cette retouche n'a pas été accepté. Rien n'est lancé.", "This edit's price wasn't accepted. Nothing was started."),'image_consent_required');
- const user={id:ctx.job.user_id}as User,r:Request={assetId:ctx.payload.assetId,instruction:ctx.payload.instruction,...(ctx.payload.geste?{geste:ctx.payload.geste,...(ctx.payload.outil?{outil:ctx.payload.outil}:{}),...(ctx.payload.mode?{mode:ctx.payload.mode}:{})}:{})},a=await checkedNativePhotoEdit(user,ctx.job.project_id,data.operationId,r,data.token,Object.hasOwn(ctx.checkpoint,'native-photo-edit'));
+ const user={id:ctx.job.user_id}as User,r:Request={assetId:ctx.payload.assetId,instruction:ctx.payload.instruction,...(ctx.payload.geste?{geste:ctx.payload.geste,...(ctx.payload.outil?{outil:ctx.payload.outil}:{}),...(ctx.payload.mode?{mode:ctx.payload.mode}:{}),...(ctx.payload.sansPersonne?{sansPersonne:true as const}:{})}:{})},a=await checkedNativePhotoEdit(user,ctx.job.project_id,data.operationId,r,data.token,Object.hasOwn(ctx.checkpoint,'native-photo-edit'));
  if(ctx.job.created_at>a.expiresAt||ctx.payload.costCapMicro!==a.capMicro)throw new HttpError(409,L("Cette retouche ne correspond plus au prix accepté. Rien n'est lancé : il faut revoir le prix.", "This edit no longer matches the accepted price. Nothing was started: the price must be reviewed."),'image_quote_stale');
  const pid=ctx.job.project_id;
  // L'outil choisi par le client lui-même dans l'atelier (« On le fait ensemble », « Je fais moi-même ») : le seul cas où
@@ -96,7 +99,7 @@ export async function runNativePhotoEdit(ctx:JobContext){
 }
 async function runEdit(ctx:JobContext,pid:string,r:Request,a:Approval){
  if(estCadre(r.geste))return withTrace({costCapMicro:a.capMicro},()=>ctx.step('native-photo-edit',()=>withQuotedImageRoute(a.route,()=>agrandirCadre(ctx,pid,r.assetId,r.geste as 'story'|'carre',a.route))));
- const out=await withTrace({costCapMicro:a.capMicro},()=>ctx.step('native-photo-edit',()=>withQuotedImageRoute(a.route,()=>editProjectPhoto(ctx,pid,r.assetId,r.geste?consigneGeste(r.geste,r.instruction):r.instruction))));
- if(r.geste)await ctx.step('atelier-inscription',()=>apresRetouche(ctx,pid,out,{geste:r.geste!,route:a.route,mode:r.mode}).then(()=>true));
+ const out=await withTrace({costCapMicro:a.capMicro},()=>ctx.step('native-photo-edit',()=>withQuotedImageRoute(a.route,()=>editProjectPhoto(ctx,pid,r.assetId,consigneDe(r)))));
+ if(r.geste)await ctx.step('atelier-inscription',()=>apresRetouche(ctx,pid,out,{geste:r.geste!,route:a.route,mode:r.mode,personneAjoutee:r.geste!=='retirer'&&!r.sansPersonne&&parleDUnePersonne(r.instruction)}).then(()=>true));
  return out;
 }

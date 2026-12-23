@@ -6,6 +6,7 @@
  */
 import { all, json, now, one, run } from "../db";
 import { saveAsset, type Asset } from "../library";
+import type { Mention } from "../atelier/mentions";
 import { isAutoUsable } from "../quality/usable";
 import type { GateMeta } from "../quality/store";
 import type { LicenseInfo, VisualBrief, VisualKind } from "./types";
@@ -69,6 +70,8 @@ export async function saveImageV2(o: {
   service?: string | null;
   sourceAssetId?: string | null;
   versionOf?:string|null;
+  /** Une personne créée par l'IA apparaît sur l'image (avec l'accord du client) : la mention que la loi demande la suit partout. */
+  mentions?: Mention[];
 }): Promise<Asset> {
   const { role, folderKey } = roleFor(o.brief.kind, o.business);
   return saveAsset({
@@ -92,6 +95,7 @@ export async function saveImageV2(o: {
       ...(o.slot ? { slot: o.slot } : {}),
       ...(o.service ? { service: o.service } : {}),
       ...(o.business === "services" ? { business: "services" } : {}),
+      ...(o.mentions?.length ? { mentions: o.mentions } : {}),
       ...o.gate.meta,
     },
   });

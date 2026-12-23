@@ -26,6 +26,8 @@ import {loadWordingRules} from '../client-wording';
 import {productReferences,runImageEngineV2,type ImageRunResult,type ImageRequestV2} from './engine';
 import type {ImageV2Deps} from './deps';
 import {briefHash,buildBrief} from './brief';
+import {peopleAllowedFor} from '../people-policy';
+import {parleDUnePersonne} from '../atelier/garde-fous';
 import {brainSnapshot} from '../brain/snapshot';
 import {rejectedDirections} from './direction';
 export const NativeImageRequestSchema=z.object({
@@ -35,7 +37,7 @@ export const NativeImageRequestSchema=z.object({
  aspect:z.enum(['1:1','4:5','2:3','3:2','9:16','16:9','3:1','4:1']).optional(),count:z.number().int().min(1).max(4).optional(),
  topic:z.string().max(200).optional(),allowGenerate:z.boolean().optional(),noStock:z.boolean().optional(),broad:z.boolean().optional(),silhouettes:z.boolean().optional(),
  /** « Mets mon produit dans une scène » lancé depuis l'atelier (rapport 10, point 3) : inscrit dans « Mes créations ». */
- atelier:z.object({mode:z.enum(['sina','ensemble','moi'])}).optional(),
+ atelier:z.object({mode:z.enum(['sina','ensemble','moi']),/** Sa demande nomme une personne, et il a choisi « Faire sans personne » : personne n'est montré. */sansPersonne:z.literal(true).optional()}).optional(),
  /** La même demande, encore : une autre image, différente de celles déjà faites (jamais la même rendue une seconde fois). */
  autre:z.number().int().min(1).max(40).optional(),
 });
@@ -51,8 +53,11 @@ async function inputFor(userId:string,pid:string,request:NativeImageRequest){
  const intent=request.kind?{kind:request.kind,support:request.support}:visualIntent(request.text??'',p.business);
  const kind=placement?(placement.request.role==='packshot'?'packshot':placement.request.role==='detail'?'product_image':p.business==='services'?'trade_photo':'usage_scene'):intent.kind;
  const support=request.support??intent.support??'site',refs=placement?placement.request.referenceAssetIds:PRODUCT_KINDS.includes(kind)&&p.business==='products'?productReferences(pid,request.topic??request.text??""):[];
+ // Une personne nommée dans sa demande, et son accord donné (le bouton « Autoriser des personnes ») : l'image et sa relecture la
+ // permettent. Sans ce mot, une photo de produit reste sans personne ; « Faire sans personne » l'interdit quoi qu'en disent ses mots.
+ const mots=request.topic??request.text??'',personne=request.atelier?.sansPersonne?{peopleAllowed:false}:parleDUnePersonne(mots)&&peopleAllowedFor(p)?{peopleAllowed:true}:{};
  const pins=refs.map(aid=>{const a=getAsset(aid);if(!a)throw new HttpError(409,L("La photo de départ n'est plus là. Il en faut une autre.", "The starting photo is gone. Another one is needed."));return pinImageAsset(userId,pid,aid,a.version);}),count=request.count??1;
- const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:request.autre?request.autre*5+index:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
+ const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:request.autre?request.autre*5+index:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...personne,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
  assertJobEntitlements('image.v2',pid,{request:requests[0]});
  const scope=imageBindingHash({projectId:pid,userId,request,pins,strategy:strategyStamp(pid),product:p.product,services:p.services,brand:p.brand,settings:p.settings,wording:loadWordingRules(pid)});
  return{p,requests,scope};
