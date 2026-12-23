@@ -2,9 +2,9 @@ import { z } from "zod";
 import { HttpError, ownedProject, type User } from "../auth";
 import { all, one, tx } from "../db";
 import { L } from "../i18n-server";
-import { pendingJob } from "../jobs";
 import { requirePlan } from "../plan-gates";
 import { PISTES, readPiste, versionApresRetour, versionDuSite, type Piste } from "./custom-theme/pistes";
+import { siteSeFait } from "./construction";
 import { loadCustomTheme, saveCustomTheme, type CustomTheme } from "./custom-theme/theme";
 import { currentStep, horsDuChemin, journeyOf, setStep, updateJourney, type Journey } from "./journey";
 import { activeRun, addMessage } from "./store";
@@ -47,7 +47,7 @@ export function decideParcours(user: User, cid: string, input: ParcoursDecision)
     if (!pid) throw new HttpError(404, L("Conversation introuvable.", "Conversation not found."));
     ownedProject(user, pid);
     requirePlan(user, pid);
-    if (activeRun(cid) || pendingJob(pid, "syna.site"))
+    if (activeRun(cid) || siteSeFait(pid))
       throw new HttpError(409, L("Attends la fin de la tâche en cours.", "Wait for the current task to finish."));
     const j = journeyOf(cid);
     if (input.action === "pick") {

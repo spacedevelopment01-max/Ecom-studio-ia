@@ -37,6 +37,7 @@ import { FenetreEntreprise } from "./fenetre-entreprise";
 import { CustomThemeBoutique, type CustomThemeInfo } from "./custom-theme-boutique";
 import { ExportModal } from "./export-modal";
 import { SitePasEncore } from "./site-pas-encore";
+import { SiteEnDessins, type EtatDesDessins } from "./dessins-du-site";
 
 import { ThemeAdaptationPanel } from "./theme-adaptation";
 
@@ -227,7 +228,8 @@ function Boutique() {
   const [importOpen, setImportOpen] = useState<null | "upload" | "report">(null);
   const [libTarget, setLibTarget] = useState<{ template: string; index?: number; label: string; replace?: string } | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
-  // Lien direct « …/boutique?themes » : ouvre la galerie.
+  // Lien direct « …/boutique?themes » : ouvre la galerie. Seulement pour un site déjà monté avec un thème du Studio, qui continue ainsi ; un nouveau
+  // site se dessine puis se construit pour lui (23 décembre 2026 : « tous les nouveaux thèmes des clients seront montés grâce aux images et au codage »).
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.has("themes")) setGalleryOpen(true);
@@ -485,8 +487,13 @@ function Boutique() {
   // propriétaire du 9 novembre 2026) ; la boutique actuelle reste à un clic.
   const { data: ctInfo } = useApi<CustomThemeInfo>(`/api/projects/${id}/custom-theme/info`);
   const [storeView, setStoreView] = useState(false);
-  if (ctInfo && !storeView) return <CustomThemeBoutique projectId={id} onShowStore={theme?.current ? () => setStoreView(true) : undefined} />;
-  if (!theme) return <div className="grid place-items-center py-24"><Spinner /></div>;
+  // Son site se dessine d'abord, page par page, puis se construit (23 décembre 2026) : tant qu'il n'est pas construit, l'onglet montre ses dessins.
+  const { data: dessins, reload: relireDessins, loading: chargeDessins } = useApi<EtatDesDessins | null>(`/api/projects/${id}/dessins`), [auxDessins, setAuxDessins] = useState(false);
+  const [dessinEnCours] = useActive("syna.dessin"), dessinait = useRef(false);
+  useEffect(() => { if (dessinait.current && !dessinEnCours) { relireDessins(); reload(); } dessinait.current = !!dessinEnCours; }, [dessinEnCours, relireDessins, reload]);
+  if (ctInfo && !storeView && !auxDessins) return <CustomThemeBoutique projectId={id} onShowStore={theme?.current ? () => setStoreView(true) : undefined} dessins={dessins || dessinEnCours ? { ouvrir: () => setAuxDessins(true), neufs: !!dessins && dessins.temps !== "fini" } : null} />;
+  if ((ctInfo && auxDessins) || (!ctInfo && !theme?.current && (dessins || dessinEnCours))) return <SiteEnDessins onFermer={ctInfo ? () => setAuxDessins(false) : undefined} />;
+  if (!theme || (!theme.current && chargeDessins)) return <div className="grid place-items-center py-24"><Spinner /></div>;
   // « J'ai déjà mon site et mon logo » : site en cours de lecture, conservé tel quel, ou reproduit.
   const site = data?.settings.existingSite;
   if (site && site.status !== "read" && !theme.current) return <div className="mx-auto max-w-3xl"><SiteReading site={site} /></div>;
@@ -499,8 +506,7 @@ function Boutique() {
         <ThemeImportModal open={!!importOpen} onClose={() => setImportOpen(null)} projectId={id} onImported={() => { reload(); reloadProject(); }} />
         {chatJobs[0] && <JobProgress job={chatJobs[0]} className="mb-6" />}
         {!!theme.versions.length && <Card className="mb-6 p-5"><p className="font-semibold">{t("Tentatives conservées, à corriger avant utilisation", "Saved attempts, correction needed before use")}</p><p className="mt-2 text-sm text-muted">{t("Aucun thème n'est encore utilisé. Vos brouillons restent visibles ; complétez vos informations, puis relancez la mise en page.", "No theme is in use yet. Your drafts stay visible; complete your information, then restart the layout.")}</p><ul className="mt-3 grid gap-2">{theme.versions.map((v) => <li key={v.id}><a className="underline" href={`/preview/${id}/v/${v.id}`} target="_blank" rel="noreferrer">{t(`Consulter la tentative ${v.number}`, `View attempt ${v.number}`)}</a><p className="text-xs text-muted">{v.summary}</p></li>)}</ul></Card>}
-        <SitePasEncore themes={() => setGalleryOpen(true)} importer={() => setImportOpen("upload")} langue={<ContentLangPicker {...cl} compact />} />
-        <ThemeGallery recommendation={theme.recommendation} onKindChanged={()=>reload()} services={isServices} sandbox={theme.sandbox} open={galleryOpen} onClose={()=>setGalleryOpen(false)} projectId={id} directions={theme.directions} current={null} canApply={!!data?.brand&&!discovery} onApplied={()=>{reload();reloadProject();}} />
+        <SitePasEncore importer={() => setImportOpen("upload")} langue={<ContentLangPicker {...cl} compact />} />
       </div>
     );
 

@@ -72,6 +72,7 @@ const TRAVAIL: Record<string, { fr: string; en: string }> = {
   "brand.finish": { fr: "La marque finie", en: "Finished brand" },
   "angles.propose": { fr: "Les trois angles", en: "The three angles" },
   "site.create": { fr: "Le site", en: "The site" },
+  "site.dessiner": { fr: "Le site, dessiné puis construit", en: "The site, drawn then built" },
   "gallery.create": { fr: "La galerie d'un produit", en: "Product gallery" },
   "custom.photo": { fr: "Une photo du site", en: "A site photo" },
   "posts.plan": { fr: "Le plan des publications", en: "Posts plan" },

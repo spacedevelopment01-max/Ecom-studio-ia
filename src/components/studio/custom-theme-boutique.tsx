@@ -11,7 +11,7 @@ import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import { useApercu } from "./apercu-qui-arrive";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Building2, Crosshair, ExternalLink, FileText, Layers, Menu as MenuIcon, Monitor, Redo2, Rocket, Smartphone, Store, Tablet, Undo2, History, X } from "lucide-react";
+import { Building2, Crosshair, ExternalLink, FileText, Layers, Menu as MenuIcon, Monitor, PencilLine, Redo2, Rocket, Smartphone, Store, Tablet, Undo2, History, X } from "lucide-react";
 import { api, Badge, Button, cx, Select, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useAgentPanel } from "./agent-ui-context";
@@ -30,7 +30,7 @@ export function designationMessage(p: Pick<Designe, "uid" | "page" | "kind" | "p
   return `[Élément désigné · ${where}] ${ask.trim()}`;
 }
 
-export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: string; onShowStore?: () => void }) {
+export function CustomThemeBoutique({ projectId, onShowStore, dessins }: { projectId: string; onShowStore?: () => void; /** Les dessins de ce site ; `neufs` : dessinés depuis, ils attendent sa réponse. */ dessins?: { ouvrir: () => void; neufs: boolean } | null }) {
   const t = useT(), toast = useToast();
   const { data: info, reload: relireInfo } = useApi<CustomThemeInfo>(`/api/projects/${projectId}/custom-theme/info`);
   const { data: etat, reload: relireEtat, error: erreurEtat } = useApi<EtatDuSite | null>(`/api/projects/${projectId}/custom-theme/edit`);
@@ -178,6 +178,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
         <div className="inline-flex rounded-full border border-line bg-card p-0.5 text-xs" role="group" aria-label={t("Ce que fait le clic", "What a click does")}>
           {([[true, t("Modifier", "Edit")], [false, t("Naviguer", "Browse")]] as const).map(([on, nom]) => <button key={nom} type="button" aria-pressed={picking === on} className={cx("inline-flex h-8 items-center gap-1.5 rounded-full px-3", picking === on ? "bg-ink text-paper" : "text-muted hover:text-ink")} onClick={() => { setPicking(on); if (!on) setDesigne(null); post({ type: "pick", on }); }} data-ct-pick={on ? "modifier" : "naviguer"}>{on && <Crosshair className="size-3.5" />}{nom}</button>)}
         </div>
+        {dessins && <Button size="sm" variant={dessins.neufs ? "primary" : "ghost"} icon={<PencilLine className="size-3.5" />} onClick={dessins.ouvrir} data-ct-dessins>{dessins.neufs ? t("Vos nouveaux dessins", "Your new drawings") : t("Les dessins", "The drawings")}</Button>}
         {onShowStore && <Button size="sm" variant="ghost" icon={<Store className="size-3.5" />} onClick={onShowStore}>{t("Version prête", "Ready version")}</Button>}
       </div>
       {info.sampleTexts && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">{t("Des textes et des photos d'exemple restent dans ce site : cliquez dessus pour mettre les vôtres, ou demandez-le à SINA.", "Some sample text and photos remain: click them to add yours, or ask SINA.")}</p>}

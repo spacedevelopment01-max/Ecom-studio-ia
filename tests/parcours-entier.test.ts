@@ -6,7 +6,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { dit, fournisseur, geste, type Script } from "./sina-cerveau-fournisseur";
-import { fausseIA, fauxPlanDePublications, fauxSite, fr, projetDuFil, travailler } from "./parcours-client";
+import { fausseIA, fauxPlanDePublications, fauxSiteDessine, fr, projetDuFil, travailler } from "./parcours-client";
+import { PAGES_FAUTEUIL, PLAN_FAUTEUIL } from "./site-dessine-marques";
 import { campaignCopy, campaignVerdict } from "./publication-fixtures";
 import { ongletsEnPanne, ouvrirSaSession } from "./onglets-repondent";
 
@@ -17,6 +18,12 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n 
 /** Le rédacteur de ses articles, joué (`fauxBlog`) ; tout autre appel suit son chemin ordinaire. */
 const redacteur = vi.hoisted(() => ({ json: null as null | ((c: { task: string; prompt?: string }) => Promise<unknown>) }));
 vi.mock("@/lib/ai/llm", async (vrai) => { const m = await vrai<{ llmConfigured: () => boolean; llmJson: (...a: unknown[]) => Promise<unknown> }>(); return { ...m, llmConfigured: () => !!redacteur.json || m.llmConfigured(), llmJson: async (c: { task: string; prompt?: string }, ...reste: unknown[]) => (await redacteur.json?.(c)) ?? m.llmJson(c, ...reste) }; });
+/** Les dessins de son site et ses photos : le dessinateur et le photographe, joués. */
+vi.mock("@/lib/ai/media-providers", async (vrai) => {
+  const image = async (w: number, h: number, i: number) => { const sharp = (await import("sharp")).default, l = 96, k = Math.round((l * h) / w), b = Buffer.alloc(l * k * 3); for (let n = 0; n < b.length; n++) b[n] = (n * (31 + i) + ((n * n) % (241 - (i % 90)))) % 255; return sharp(b, { raw: { width: l, height: k, channels: 3 } }).resize(w, h).png().toBuffer(); };
+  let n = 0;
+  return { ...(await vrai<object>()), aiSitePageMockup: async () => image(256, 384, ++n), aiSitePhoto: async (_c: unknown, x: { aspect: string }) => image(x.aspect === "2:3" ? 512 : 768, x.aspect === "3:2" ? 512 : 768, ++n) };
+});
 /** Les images de ses publications : le photographe et son relecteur, joués ; la conception, le montage et les contrôles sont le vrai code. */
 vi.mock("@/lib/social-v2/ai-post", async (vrai) => ({
   ...(await vrai<object>()),
@@ -217,72 +224,97 @@ describe("le parcours entier d'un client", async () => {
     await tousSesOnglets("son activité remplie");
   }, 300_000);
 
-  it("son site : conçu, monté, regardé et comparé en une fois, sur une seule carte", async () => {
-    const site = await fauxSite("Alcôve terracotta");
+  it("son accueil dessiné, sur une carte ; il change une phrase avec ses mots, et seul le dessin concerné est refait", async () => {
+    const site = await fauxSiteDessine(PLAN_FAUTEUIL, { pages: PAGES_FAUTEUIL, retouche: { compris: "Tu veux « ta place » dans le titre du deuxième morceau : je l'écris.", changements: [{ page: "home", section: 2, nouvelle: { ...PLAN_FAUTEUIL.sections[1], textes: ["Ta place à toi, même en appartement.", PLAN_FAUTEUIL.sections[1].textes[1]] } }], dessins: [] } });
     try {
-      await dire("Le calme du soir, quand on se pose enfin. Pas encore d'avis, je débute.", [
+      const demande = await dire("Le calme du soir, quand on se pose enfin. Pas encore d'avis, je débute.", [
         [geste("fiche_noter", { notes: [{ sujet: "envie du site", value: "Le calme du soir, quand on se pose enfin", portee: "site" }, { sujet: "preuves", value: "Pas encore d'avis, je débute", portee: "site" }] })],
-        [dit("Le calme du soir : ce sera le fil de ton site. Je le crée en entier."), geste("site_create", { consigne: "Le calme du soir, quand on se pose enfin." })],
+        [dit("Le calme du soir : ce sera le fil de ton site. Je dessine d'abord ton accueil."), geste("site_dessiner", { temps: "accueil", consigne: "Le calme du soir, quand on se pose enfin." })],
       ]);
-      const c = await confirmer([[dit("C'est parti pour ton site. Vingt à quarante minutes ; je reviens avec.")], [dit("Ton site est là. Regarde-le d'abord sur ton téléphone.")]]);
-      if (process.env.PARCOURS) console.log(site.appels.join(" "), site.inconnues, JSON.stringify(j().site?.report, null, 1));
+      // Ce qu'elle sait faire pour un site : le dessiner. L'ancienne création en une fois ne lui est plus proposée.
+      expect(JSON.stringify(demande.f.appels[0].tools)).toContain("site_dessiner");
+      expect(JSON.stringify(demande.f.appels[0].tools)).not.toContain("site_create");
+      expect((await laCarte()).preview).toMatch(/^Les dessins de ton accueil[\s\S]*Coût probable/);
+      const c = await confirmer([[dit("Je dessine ton accueil, dix minutes à peu près. En attendant : tu livres aussi en Belgique ?")], [dit("Ton accueil est dessiné. Le reste du téléphone, je le vérifie sur le vrai site. Il te plaît ?\n\n<boutons>\nIl me plaît\nJe veux changer quelque chose\n</boutons>")]]);
+      expect(c.faites.filter((x) => x.erreur)).toEqual([]);
+      expect(site.cles()).toEqual(["plan", "juge", "relecture", "relecture", "relecture", "relecture"]);
+      expect(j().steps[6]).toMatchObject({ status: "doing" });
+      const { siteDessine } = await import("@/lib/syna-agent/dessin/etat"), avant = siteDessine(projetDuFil(cid)!)!;
+      await tousSesOnglets("son accueil dessiné");
+      await dire("J'aime beaucoup ! Dis plutôt « ta place à toi » dans le titre du milieu.", [[dit("Je change ce titre, et seulement ce dessin-là."), geste("site_dessiner", { retouches: "Dis plutôt « ta place à toi » dans le titre du milieu." })]]);
+      expect((await laCarte()).preview).toMatch(/^Ton changement sur tes dessins : je refais seulement ceux qu'il touche/);
+      const d = await confirmer([[dit("Deux minutes.")], [dit("C'est changé : « Ta place à toi ». On passe à tes autres pages ?\n\n<boutons>\nOui, mes autres pages\n</boutons>")]]);
+      expect(d.faites.filter((x) => x.erreur)).toEqual([]);
+      const apres = siteDessine(projetDuFil(cid)!)!;
+      expect(apres.accueil.plan.sections[1].textes[0]).toBe("Ta place à toi, même en appartement.");
+      expect(apres.accueil.dessins.map((x, i) => x.image === avant.accueil.dessins[i].image)).toEqual([false, true, true, true]);
+      expect(apres.retouches.at(-1)).toMatchObject({ mots: "Dis plutôt « ta place à toi » dans le titre du milieu." });
+    } finally { site.remettre(); }
+  }, 300_000);
+
+  it("toutes ses autres pages dessinées, puis son vrai site : une carte à chaque temps, rien sans sa réponse", async () => {
+    const site = await fauxSiteDessine(PLAN_FAUTEUIL, { pages: PAGES_FAUTEUIL, mot: "Ta place, le soir." }), pid = projetDuFil(cid)!;
+    const { siteDessine } = await import("@/lib/syna-agent/dessin/etat"), S = await import("@/lib/syna-agent/custom-theme/theme");
+    try {
+      const oui = await dire("Oui, mes autres pages", [[dit("Je les pense ensemble, puis je les dessine."), geste("site_dessiner", { temps: "pages" })]]);
+      // À chaque message, elle sait où en sont ses dessins et ce qu'il a déjà fait changer.
+      expect(JSON.stringify(oui.f.appels[0].messages)).toMatch(/ta place à toi/);
+      const p = await confirmer([[dit("C'est parti pour toutes tes autres pages.")], [dit("Tes pages sont dessinées : la fiche de ton fauteuil, À propos, Contact et les questions. Elles te vont ?")]]);
+      expect(p.faites.filter((x) => x.erreur)).toEqual([]);
+      // Un seul produit : pas de page « boutique » à un seul article.
+      expect(siteDessine(pid)!.pages!.liste.map((x) => x.cle)).toEqual(["product", "about", "contact", "aide"]);
+      expect(S.loadCustomTheme(pid)).toBeNull();
+      await tousSesOnglets("ses pages dessinées");
+      await dire("Elles sont parfaites, construis-le", [[dit("Je construis ton vrai site d'après tes dessins."), geste("site_dessiner", { temps: "site" })]]);
+      expect((await laCarte()).preview).toMatch(/^Ton vrai site, d'après les dessins que tu as validés[\s\S]*Personne ne le voit tant que tu ne le mets pas en ligne/);
+      site.cles();
+      const c = await confirmer([[dit("Vingt à trente minutes ; je reviens avec.")], [dit("Ton site est là. Regarde-le d'abord sur ton téléphone.")]]);
+      if (process.env.PARCOURS) console.log(site.cles().join(" "), JSON.stringify(j().site?.report, null, 1));
       expect(c.faites.filter((x) => x.erreur)).toEqual([]);
       expect(j().steps[6]).toMatchObject({ status: "review" });
+      const t = S.loadCustomTheme(pid)!;
+      expect(t.methode).toBe("dessin");
+      expect(t.pages.map((x) => x.key)).toEqual(expect.arrayContaining(["home", "product", "about", "contact", "aide", "cart", "compte", "legal", "404"]));
+      expect(JSON.stringify(t.pages[0].sections)).toContain("Ta place à toi, même en appartement.");
+      // Un site dessiné est unique : le Studio n'en propose pas trois versions.
+      expect((await vue()).parcours.comparison ?? null).toBeNull();
     } finally { site.remettre(); }
     await tousSesOnglets("son site devant elle");
   }, 300_000);
 
-  it("trois versions du même site : il en garde une en le disant, change d'avis, et ses textes restent", async () => {
-    const S = await import("@/lib/syna-agent/custom-theme/theme"), pid = projetDuFil(cid)!;
-    const textes = () => S.allSections(S.loadCustomTheme(pid)!).map((x) => [x.s.uid, S.sectionHtml(x.s)]), allure = () => { const t = S.loadCustomTheme(pid)!; return JSON.stringify([t.famille, t.tenue, t.pages.map((pg) => pg.sections.map((s) => [s.construction, s.reglages]))]); };
-    const original = allure(), ecrits = textes();
-    expect((await vue()).parcours.comparison).toMatchObject({ pages: expect.arrayContaining([expect.objectContaining({ key: "home" })]) });
-    const b = await dire("J'aime bien la version épurée, on garde celle-là", [
-      [geste("site_version", { version: "B" })],
-      [dit("C'est noté, on garde l'épurée. Il me manque encore quelques informations pour finir.")],
+  it("il change une phrase de son vrai site, revient en arrière, et rien d'autre ne bouge", async () => {
+    const S = await import("@/lib/syna-agent/custom-theme/theme"), pid = projetDuFil(cid)!, textes = () => S.allSections(S.loadCustomTheme(pid)!).map((x) => [x.s.uid, S.sectionHtml(x.s)] as const), avant = textes();
+    const uid = avant.find(([, h]) => h.includes("Le tissu, de tout près."))![0];
+    await dire("Dans « Le tissu, de tout près. », mets plutôt « Le tissu, du bout des doigts. »", [
+      [geste("custom_edit", { uid, edits: [{ find: "Le tissu, de tout près.", replace: "Le tissu, du bout des doigts." }] })],
+      [dit("C'est changé.")],
     ]);
-    // Elle savait, avant qu'il parle, que trois versions attendaient son choix ; le geste lui montre le site choisi.
-    expect(JSON.stringify(b.f.appels[0].messages)).toMatch(/Trois versions de son site s'affichent sous la conversation : A l'originale/);
-    expect(j().site!.choix).toBe("B");
-    expect(allure()).not.toBe(original);
-    expect((await vue()).parcours).toMatchObject({ comparison: null, choice: "B" });
-    const a = await dire("Non en fait la première était mieux", [[geste("site_version", { version: "A" })], [dit("On revient à l'originale. Tes textes et tes photos n'ont pas bougé.")]]);
-    expect(JSON.stringify(a.f.appels[0].messages)).toMatch(/il garde la B \(épurée\) ; il peut encore en changer/);
-    expect(j().site!.choix).toBe("A");
-    expect(allure()).toBe(original);
-    expect(textes()).toEqual(ecrits);
-    // Il hésite encore et dit « annule » : la version d'avant revient, et le parcours le sait.
-    await dire("Annule", [[geste("custom_undo")], [dit("L'épurée est revenue.")]]);
-    expect(j().site!.choix).toBe("B");
-    await dire("Allez, l'originale, c'est la bonne", [[geste("site_version", { version: "A" })], [dit("L'originale, c'est décidé.")]]);
-    expect([j().site!.choix, allure()]).toEqual(["A", original]);
+    expect(textes().filter(([u, h], i) => u !== avant[i][0] || h !== avant[i][1]).map(([u]) => u)).toEqual([uid]);
+    expect(textes().find(([u]) => u === uid)![1]).toContain("Le tissu, du bout des doigts.");
+    await dire("Annule", [[geste("custom_undo")], [dit("L'ancienne phrase est revenue.")]]);
+    expect(textes()).toEqual(avant);
   }, 120_000);
 
   it("ce qui manque : demandé en une fois, posé à sa place ; la liste suit le site, et il valide", async () => {
-    const S = await import("@/lib/syna-agent/custom-theme/theme"), I = await import("@/lib/syna-agent/custom-theme/install"), pid = projetDuFil(cid)!;
-    const uidDe = (page: string, id: string) => S.loadCustomTheme(pid)!.pages.find((x) => x.key === page)!.sections.find((s) => s.id === id)!.uid;
-    const reste = () => I.resteMaintenant(pid)!;
-    expect(reste().join("\n")).toMatch(/Accueil › Les engagements de la marque : à compléter : qui répond/);
+    const I = await import("@/lib/syna-agent/custom-theme/install"), pid = projetDuFil(cid)!, reste = () => I.resteMaintenant(pid)!;
+    if (process.env.PARCOURS) console.log("RESTE\n" + reste().join("\n"));
     const refus = await dire("C'est bon, je valide mon site", [
       [geste("custom_choose")],
-      [dit("Pas tout à fait : il me manque ton SIRET, la forme de ton entreprise, qui répond à tes clientes, les dimensions du fauteuil et son entretien. Tu me les donnes ?")],
+      [dit("Pas tout à fait : il me manque ton SIRET et la forme de ton entreprise. Tu me les donnes ?")],
     ]);
     const lu = JSON.stringify(refus.f.appels[1].messages.at(-1));
-    expect(lu).toMatch(/Pas encore validé : \d+ points à régler/);
+    expect(lu).toMatch(/Pas encore validé : \d+ points? à régler/);
     expect(lu).toMatch(/numéro SIRET/);
     expect(j().delivery).toBeUndefined();
     const avant = reste().length;
-    await dire("SIRET 912 345 678 00012, entreprise individuelle. C'est moi, Claire, qui réponds sous 24 heures. 82 cm de large, 90 de profondeur, 78 de haut. Les pieds se vissent en cinq minutes, il s'aspire et se détache à l'eau.", [
-      () => [
-        geste("activity_company", { fields: { siret: "912 345 678 00012", forme: "Entreprise individuelle", directeur: "Claire Vasseur" } }),
-        geste("custom_edit", { uid: uidDe("home", "tn-engagements"), edits: [{ find: "[À compléter : qui répond]", replace: "Claire te répond elle-même, sous 24 heures" }] }),
-      ],
-      [dit("C'est posé. Il reste qui a dit la phrase en grand, et quelques détails : tu les as, ou je retire ces lignes ?\n\n<boutons>\nRetire ce qui manque\n</boutons>")],
+    await dire("SIRET 912 345 678 00012, entreprise individuelle. C'est moi, Claire, qui réponds.", [
+      [geste("activity_company", { fields: { siret: "912 345 678 00012", forme: "Entreprise individuelle", directeur: "Claire Vasseur" } })],
+      [dit("C'est posé.\n\n<boutons>\nJe valide mon site\n</boutons>")],
     ]);
-    // La fiche a rempli ses mentions légales toute seule, la retouche a rempli son accueil : la liste a suivi, sans rien repayer.
+    // La fiche a rempli ses mentions légales toute seule : la liste a suivi, sans rien repayer.
     expect(reste().length).toBeLessThan(avant);
-    expect(reste().join("\n")).not.toMatch(/SIRET|qui répond/);
-    const fin = await dire("Retire ce qui manque et valide mon site", [
+    expect(reste().join("\n")).not.toMatch(/SIRET/);
+    const fin = await dire("Je valide mon site, retire ce qui manque encore", [
       [geste("custom_choose", { sansLesManques: true })],
       [dit("Ton site est validé, et ton thème est prêt à télécharger. Rien n'est en ligne tant que tu ne l'as pas installé.")],
     ]);

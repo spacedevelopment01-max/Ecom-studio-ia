@@ -11,6 +11,7 @@ import { balance } from "../../billing";
 import { pctBaseFor } from "../../ai/budget-pct";
 import { planOfProject } from "../../plan-gates";
 import { loadProject } from "../../projects";
+import { pendingJob } from "../../jobs";
 import { PLANS, type PlanId } from "../../plans";
 import { attachmentsOf, describeAttachment, verificationActuelle } from "../attachments";
 import { budgetState } from "../budget";
@@ -23,6 +24,7 @@ import { propositionOuverte, repriseEnCours } from "../devants";
 import { groupesCrees, POST_SUBJECT_LABEL, produitsDuPlan, type PostGroup } from "../posts-plan";
 import { produitDuGroupe } from "../tools/posts";
 import { resteMaintenant } from "../custom-theme/install";
+import { dessinsPourSina, siteDessine } from "../dessin/etat";
 import { projectSnapshot } from "../snapshot";
 import { lastMessages, type SynaRun } from "../store";
 import type { ToolContext } from "../types";
@@ -108,6 +110,13 @@ export function siteDepasse(pid: string): string {
   return e.enLigne && !e.aJour ? `- Son site en ligne ne montre pas encore ses derniers changements${e.retouches ? " (dont des retouches du site lui-même)" : ""}. Propose de le mettre à jour (site_enligne, publier) quand c'est le bon moment.` : "";
 }
 
+/** Les dessins de son site : ce qui se fait en ce moment, ou ce qui attend sa réponse. */
+const CE_QUI_SE_FAIT: Record<string, string> = { dessins: "Son accueil est en train de se dessiner.", pages: "Toutes ses autres pages sont en train de se dessiner.", site: "Son vrai site est en train de se construire, d'après les dessins qu'il a validés." };
+function sesDessins(pid: string): { enCours: string | null; lignes: string[] } {
+  const t = pendingJob(pid, "syna.dessin"), a = (() => { try { return JSON.parse(t?.payload || "{}") as { phase?: string; change?: boolean }; } catch { return {}; } })();
+  return { enCours: !t ? null : a.change ? "Ses dessins sont en train d'être refaits avec le changement qu'il a demandé." : CE_QUI_SE_FAIT[a.phase ?? "dessins"] ?? CE_QUI_SE_FAIT.dessins, lignes: dessinsPourSina(siteDessine(pid)) };
+}
+
 export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; j: Journey }): Promise<Partial<Record<Rubrique, string>>> {
   const { user, run: r, ctx, j } = o, cid = r.conversation_id, pid = r.project_id;
   const p = pid ? loadProject(pid) : null;
@@ -120,7 +129,7 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
     jour: [new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), depuisQuand(avant)].filter(Boolean).join("\n"),
     client: [prenom ? `Son prénom : ${prenom}.` : "Son prénom n'est pas connu.", plan ? leForfait(plan) : "", leBudgetDuMois(user.id, pid)].filter(Boolean).join(" "),
     moment: enNatif(leMoment({ cid, pid, j, depuis: avant })),
-    parcours: enNatif(ouEnEtesVous(j, { ...(plan ? { identites: routeCountFor(plan) } : {}), ...(faits ? { faits } : {}), notes: ficheOf(cid).notes, refusDeFinir: propositionOuverte(cid, pid)?.ouverte === false && !repriseEnCours(cid, pid), reporte: p ? ((p.settings as { companyLater?: string[] }).companyLater ?? []) : [], ...(pid && j.site && j.steps[6]?.status === "review" ? { resteDuSite: resteMaintenant(pid) } : {}) })),
+    parcours: enNatif(ouEnEtesVous(j, { ...(plan ? { identites: routeCountFor(plan) } : {}), ...(faits ? { faits } : {}), notes: ficheOf(cid).notes, refusDeFinir: propositionOuverte(cid, pid)?.ouverte === false && !repriseEnCours(cid, pid), reporte: p ? ((p.settings as { companyLater?: string[] }).companyLater ?? []) : [], ...(pid && j.site && j.steps[6]?.status === "review" ? { resteDuSite: resteMaintenant(pid) } : {}), ...(pid ? { dessins: sesDessins(pid) } : {}) })),
     fiche: ficheDuFil(cid, pid),
     // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».
     projet: pid ? enNatif(await projectSnapshot(ctx)).split("\n").filter((l) => l.trim() && !/^Tâches en cours : |^Offre : \? /.test(l)).join("\n").replace(/ — boutique \((?:mono|multi|niche)\)/, " — boutique") : "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche.",

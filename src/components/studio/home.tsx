@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Phone, Briefcase, Palette, Plus, Settings, Shield, Sparkles, Store } from "lucide-react";
+import { ArrowRight, Phone, Briefcase, Plus, Settings, Shield, Sparkles, Store } from "lucide-react";
 import { api, Badge, Button, Card, formatDate, Logo, Select, ThemeToggle, useApi, useToast } from "../ui";
 import type { BusinessType } from "@/lib/project-types";
 import { LangSwitch, useLang, useT } from "../i18n";
@@ -97,7 +97,6 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             {me?.user.role === "admin" && <Link href="/admin" className="hidden h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm sm:inline-flex"><Shield className="size-4" /> {t("Administration", "Admin")}</Link>}
             <Link href="/studio/rendez-vous" aria-label={t("Rendez-vous", "Appointments")} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-card px-3 text-sm sm:px-4"><Phone className="size-4" /> <span className="hidden lg:inline">{t("Rendez-vous", "Appointments")}</span></Link>
-            <Link href="/studio/themes" aria-label={t("Thèmes", "Themes")} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-card px-3 text-sm sm:px-4"><Palette className="size-4" /> <span className="hidden sm:inline">{t("Thèmes", "Themes")}</span></Link>
             <Link href="/studio/compte" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-card px-3 text-sm sm:px-4" aria-label={t("Mon compte", "My account")}><Settings className="size-4" /> <span className="hidden sm:inline">{t("Mon compte", "My account")}</span></Link>
             <LangSwitch />
             <ThemeToggle />

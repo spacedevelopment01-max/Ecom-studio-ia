@@ -30,7 +30,7 @@ const poser = (pid: string, valeur: unknown) => {
   remember(pid, { kind: "artifact", key: CLE_DU_SITE, value: typeof valeur === "string" ? valeur : JSON.stringify(valeur), source: "local", origin: "system" });
 };
 const vide = { product: { name: "", questions: [] }, brand: null, theme: null, counts: {}, posts: {} };
-const ecran = (data: any) => { state.data = data; return renderToStaticMarkup(h(SitePasEncore, { themes: () => {}, importer: () => {}, langue: null })); };
+const ecran = (data: any) => { state.data = data; return renderToStaticMarkup(h(SitePasEncore, { importer: () => {}, langue: null })); };
 
 let user: any, pid = "", cid = "";
 beforeEach(async () => { user = await account(); state.user = { ...user, role: "client" }; pid = project(user, "products") as string; cid = threadFor(user, pid); });
@@ -69,12 +69,12 @@ describe("ce que l'onglet demande", () => {
     expect(action({ siteDeSina: { valide: true } })).toBeNull();
     expect(action({ theme: { versionId: "v" } })).toBeNull();
   });
-  it("en pleine création de la marque, l'écran dit l'étape et mène à SINA ; les thèmes restent à côté, jamais en premier", () => {
+  it("en pleine création de la marque, l'écran dit l'étape et mène à SINA ; plus aucun thème préfait n'y est proposé (23 décembre 2026)", () => {
     const html = ecran({ business: "products", brand: { name: "Marque inventée" }, creation: { n: 2, sur: 5, nom: ["La marque", "The brand"] } });
     expect(html).toContain("SINA crée votre boutique à l&#x27;étape 5");
     expect(html).toContain("étape 2 sur 5");
     expect(html.indexOf("Continuer avec SINA")).toBeGreaterThan(-1);
-    expect(html.indexOf("Continuer avec SINA")).toBeLessThan(html.indexOf("Voir les thèmes du Studio"));
+    expect(html).not.toMatch(/thèmes? du Studio/);
     expect(html).toContain("Importer mon thème Shopify");
   });
   it("au moment du site, et pour un projet déjà lancé : le bouton le demande à SINA ; sans marque, on commence par elle", () => {

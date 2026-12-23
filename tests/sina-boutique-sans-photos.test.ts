@@ -282,7 +282,8 @@ describe("boutique sans photos du client", async () => {
     // La consigne de l'étape le dit à SINA, et l'outil pour poser les photos est sous sa main à cette étape.
     expect(J.STEP_GUIDES[6]).toContain(P.QUESTION_DES_PHOTOS);
     expect(P.QUESTION_DES_PHOTOS).toMatch(/tu ne bloques jamais le client[^]*AVANT de lancer[^]*catalogue\.photos avant de lancer[^]*APRÈS la création[^]*sans refaire le site[^]*avec le prix de la carte d'accord, de créer les scènes avec son vrai produit/);
-    expect(J.STEP_GUIDES[6]).toMatch(/photosProduitsAImporter/);
+    // Le site d'avant (créé en une fois) garde sa ligne dans ce qu'elle lit de l'étape.
+    expect(J.resteDuSite({ photosProduitsAImporter: P.lignePhotosAImporter(["Lampe Lune"]) } as never)).toHaveProperty("photosProduitsAImporter");
     expect(toolInFocus("catalogue.photos", 6)).toBe(true);
     expect(P.photosProduitsRepondu([{ title: "Photos de mes produits", value: "plus tard" }])).toBe(true);
     expect(P.photosProduitsRepondu([{ title: "photos", value: "j'en ai de mon atelier" }, { title: "produits", value: "deux" }])).toBe(false);

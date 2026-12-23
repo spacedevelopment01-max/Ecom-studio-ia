@@ -70,7 +70,7 @@ const inspectTool: AgentTool<z.infer<typeof inspect>> = {
                     proofs: angle.angle.proofs,
                   }
                 : null,
-              locked: ["identity.choose", "brand.save", "angles.choose", "site.create", "posts.edit"].filter((name) =>
+              locked: ["identity.choose", "brand.save", "angles.choose", "site.dessiner", "posts.edit"].filter((name) =>
                 refusVerrou(ctx.conversationId, name),
               ),
               journeyStepsAvailable: [9, 10, 11, 12, 13].filter((n) => stepReady(n)),

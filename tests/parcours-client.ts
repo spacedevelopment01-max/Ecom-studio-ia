@@ -222,6 +222,20 @@ export async function fauxSite(produit: string) {
   return { appels, inconnues, remettre: () => { delete T.customDesignDeps.call; delete B.customBrandDeps.plan; delete B.customBrandDeps.write; delete B.customBrandDeps.photo; delete B.customBrandDeps.review; delete B.customBrandDeps.photoReview; delete B.customBrandDeps.look; delete S.shotDeps.shoot; delete G.galleryDeps.check; delete X.siteJobDeps.image; delete T.customPhotoDeps.unit; } };
 }
 
+/**
+ * Les trois temps du site dessiné (son accueil dessiné, toutes ses pages dessinées, puis le vrai site) : le concepteur, son juge, le
+ * dessinateur, le photographe, celui qui code et celui qui regarde, joués (`site-dessine-atelier.ts`). Le plan, le code posé, les contrôles,
+ * la mise en boutique et la mise en ligne sont le vrai code. Les images viennent du `vi.mock` de chaque fichier d'essai.
+ */
+export async function fauxSiteDessine(plan: import("@/lib/syna-agent/dessin/methode").PlanPage, surprises: Parameters<typeof import("./site-dessine-atelier").repondre>[1]) {
+  const { repondre } = await import("./site-dessine-atelier"), { sansDefaut } = await import("./site-dessine-client"), llm = await import("@/lib/ai/llm"), X = await import("@/lib/syna-agent/dessin/site"), { setSetting } = await import("@/lib/settings");
+  const a = repondre(plan, surprises);
+  setSetting("provider.anthropic.apiKey", "sk-ant-faux-pour-les-tests", true);
+  llm.mesureDesAppels.compter = () => 4_000; llm.mesureDesAppels.repondre = a.reponse;
+  X.siteDessineDeps.controler = sansDefaut as never;
+  return { appels: a.appels, cles: () => a.appels.splice(0).map((x) => x.cle.replace(/^syna-dessin-/, "").replace(/-1$/, "")), remettre: () => { delete llm.mesureDesAppels.compter; delete llm.mesureDesAppels.repondre; setSetting("provider.anthropic.apiKey", "", true); } };
+}
+
 // ------------------------------------------------------------------------------------------------ ses publications
 
 /** La stratège des contenus et son juge, joués : trois publications pour ce fauteuil. Le plan, ses contrôles et ses images passent par le vrai code. */

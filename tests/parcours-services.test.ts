@@ -6,13 +6,20 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { dit, fournisseur, geste, type Script } from "./sina-cerveau-fournisseur";
-import { fausseIA, fauxSiteServices, fr, projetDuFil, travailler } from "./parcours-client";
+import { fausseIA, fauxSiteDessine, fr, projetDuFil, travailler } from "./parcours-client";
+import { PAGES_PLOMBIER, PLAN_PLOMBIER } from "./site-dessine-marques";
 import { ongletsEnPanne, ouvrirSaSession } from "./onglets-repondent";
 
 process.env.STUDIO_SYNA_AGENT = "1";
 /** Son navigateur : sa session ouverte, pour que chaque onglet se lise comme chez lui. */
 const jeton = vi.hoisted(() => ({ token: "" }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "ecs_session" && jeton.token ? { value: jeton.token } : undefined), set: () => undefined, delete: () => undefined }), headers: async () => new Headers({ host: "studio.test" }) }));
+/** Les dessins de son site et ses photos : le dessinateur et le photographe, joués. */
+vi.mock("@/lib/ai/media-providers", async (vrai) => {
+  const image = async (w: number, h: number, i: number) => { const sharp = (await import("sharp")).default, l = 96, k = Math.round((l * h) / w), b = Buffer.alloc(l * k * 3); for (let n = 0; n < b.length; n++) b[n] = (n * (31 + i) + ((n * n) % (241 - (i % 90)))) % 255; return sharp(b, { raw: { width: l, height: k, channels: 3 } }).resize(w, h).png().toBuffer(); };
+  let n = 0;
+  return { ...(await vrai<object>()), aiSitePageMockup: async () => image(256, 384, ++n), aiSitePhoto: async (_c: unknown, x: { aspect: string }) => image(x.aspect === "2:3" ? 512 : 768, x.aspect === "3:2" ? 512 : 768, ++n) };
+});
 
 describe("le parcours entier d'une entreprise de services", async () => {
   const { all, one } = await import("@/lib/db");
@@ -82,24 +89,31 @@ describe("le parcours entier d'une entreprise de services", async () => {
     await tousSesOnglets("son activité remplie");
   }, 300_000);
 
-  it("son site : créé, une version gardée, ses informations légales données, et validé", async () => {
-    const site = await fauxSiteServices("Une fuite, une salle de bain");
+  it("son site : l'accueil dessiné, puis toutes ses pages, puis le vrai site ; ses informations légales données, et validé", async () => {
+    const site = await fauxSiteDessine(PLAN_PLOMBIER, { pages: PAGES_PLOMBIER, mot: "Un prix dit avant." });
     try {
       await dire("Qu'on soit rassuré tout de suite. Assurance décennale MAAF, contrat 0000. Pas encore d'avis ni de photos de chantier.", [
         [geste("fiche_noter", { notes: [{ sujet: "envie du site", value: "Qu'on soit rassuré tout de suite", portee: "site" }, { sujet: "preuves", value: "Assurance décennale MAAF, contrat 0000 ; pas encore d'avis ni de photos de chantier", portee: "site" }] })],
-        [dit("Rassuré tout de suite : ce sera le fil de ton site."), geste("site_create", { consigne: "Qu'on soit rassuré tout de suite." })],
+        [dit("Rassuré tout de suite : ce sera le fil de ton site. Je dessine ton accueil."), geste("site_dessiner", { temps: "accueil", consigne: "Qu'on soit rassuré tout de suite." })],
       ]);
+      await confirmer([[dit("Je dessine ton accueil.")], [dit("Ton accueil est dessiné. Il te va ?")]]);
+      await dire("Oui, parfait", [[dit("Je dessine toutes tes autres pages."), geste("site_dessiner", { temps: "pages" })]]);
+      await confirmer([[dit("C'est parti.")], [dit("Tes pages sont là. Elles te vont ?")]]);
+      const { siteDessine } = await import("@/lib/syna-agent/dessin/etat");
+      expect(siteDessine(pid())!.pages!.liste.map((x) => x.cle)).toEqual(["prestations", "devis", "about", "contact", "aide"]);
+      await dire("Oui, construis-le", [[dit("Je construis ton vrai site."), geste("site_dessiner", { temps: "site" })]]);
       await confirmer([[dit("Je crée ton site.")], [dit("Ton site est là.")]]);
+      if (process.env.PARCOURS) console.log(site.cles().join(" "), "\n", JSON.stringify(j().site?.report, null, 1).slice(0, 4000));
     } finally { site.remettre(); }
-    if (process.env.PARCOURS) console.log(site.appels.join(" "), "\n", site.ecrites.join(" ; "), "\n", JSON.stringify(j().site?.report, null, 1).slice(0, 4000));
     expect(j().steps[6]).toMatchObject({ status: "review" });
-    // Le concepteur avait oublié la page « Demander un devis », obligatoire : le Studio l'a posée, sans perdre la conception déjà payée.
-    const S = await import("@/lib/syna-agent/custom-theme/theme"), devis = S.loadCustomTheme(pid())!.pages.find((x) => x.key === "devis")!;
-    expect(devis.sections.map((x) => x.id)).toEqual(["tn-presentation", "tn-devis", "tn-delai-reponse"]);
+    // La demande de devis est une pièce qui fonctionne, posée après l'ouverture dessinée de sa page.
+    const S = await import("@/lib/syna-agent/custom-theme/theme"), t = S.loadCustomTheme(pid())!, devis = t.pages.find((x) => x.key === "devis")!;
+    expect(t.methode).toBe("dessin");
+    expect(devis.sections.map((x) => x.id)).toEqual(["dz-partie", "tn-devis"]);
     const I = await import("@/lib/syna-agent/custom-theme/install");
     if (process.env.PARCOURS) console.log("RESTE", I.resteMaintenant(pid())!.join("\n"));
-    await dire("J'aime bien l'originale. SIRET 912 345 678 00012, entreprise individuelle.", [
-      [geste("site_version", { version: "A" }), geste("activity_company", { fields: { siret: "912 345 678 00012", forme: "Entreprise individuelle", directeur: "Marc Delaunay" } })],
+    await dire("J'aime beaucoup. SIRET 912 345 678 00012, entreprise individuelle.", [
+      [geste("activity_company", { fields: { siret: "912 345 678 00012", forme: "Entreprise individuelle", directeur: "Marc Delaunay" } })],
       [dit("C'est noté.")],
     ]);
     if (process.env.PARCOURS) console.log("RESTE APRÈS", I.resteMaintenant(pid())!.join("\n"));
@@ -111,7 +125,7 @@ describe("le parcours entier d'une entreprise de services", async () => {
     expect(checks(pid()).map((x) => x.zone)).not.toContain("site");
     await tousSesOnglets("son site validé");
   }, 300_000);
-  const page = async (chemin = "/") => { const { studioAddress } = await import("@/lib/sites/store"), { serveSite } = await import("@/lib/sites/serve"), host = studioAddress(pid())!.hostname; return withAccessScope({ kind: "http" }, async () => (await serveSite(new Request(`https://${host}${chemin}`, { headers: { host } }), host, chemin)).text()); };
+  const page = async (chemin = "/") => { const { studioAddress } = await import("@/lib/sites/store"), { serveSite } = await import("@/lib/sites/serve"), host = studioAddress(pid())!.hostname; return withAccessScope({ kind: "http" }, async () => (await (await serveSite(new Request(`https://${host}${chemin}`, { headers: { host } }), host, chemin)).text()).replace(/&nbsp;|[\u00a0\u202f]/g, " ")); };
 
   it("en ligne : ce que seul le Studio peut donner est dit comme tel ; une fois là, tout le monde voit son site", async () => {
     await dire("Mets mon site en ligne", [[geste("site_enligne", { action: "voir" })], [dit("Tout est prêt de ton côté. On publie ?")]]);
@@ -174,13 +188,16 @@ describe("le parcours entier d'une entreprise de services", async () => {
   }, 300_000);
 
   it("son prix change : sa prestation, son site et tout ce qui le cite ; ses visiteurs le voient dès qu'il republie", async () => {
-    const services = loadProject(pid()).services.services as any[], fuite = services.find((x) => /fuite/.test(x.name));
+    const services = loadProject(pid()).services.services as any[], fuite = services.find((x) => /fuite/.test(x.name)), prestation = fuite.key ?? fuite.id ?? fuite.name, fait = { quoi: "prix" as const, prestation, ancien: 90, nouveau: 110 };
+    const { chercherPartout } = await import("@/lib/syna-agent/partout"), trouve = await fr(() => chercherPartout(pid(), fait));
+    // La phrase de son accueil dit le montant sans nommer la prestation : montrée à SINA, qui la lit avant de la choisir.
+    expect(trouve.endroits.map((x) => [x.module, x.sur])).toEqual([["site", false]]);
     const r = await dire("Le déplacement passe à 110 €", [
-      [geste("partout_chercher", { prestation: fuite.key ?? fuite.id ?? fuite.name, prix: 110 })],
-      () => [dit("Je change ta prestation et tout ce qui cite 90 €."), geste("studio_apply", { edits: [{ kind: "service", serviceId: fuite.key ?? fuite.id ?? fuite.name, price: "110 €" }] })],
+      [geste("partout_chercher", { prestation, prix: 110 })],
+      () => [dit("Je change ta prestation et la phrase de ton accueil qui cite 90 €."), geste("studio_apply", { edits: [{ kind: "service", serviceId: prestation, price: "110 €" }, { kind: "partout", fait, endroits: trouve.endroits.map((x) => x.cle) }] })],
     ]);
-    expect(lus(r.f)).toMatch(/1 devis déjà fait garde l'ancien prix/);
-    expect((await laCarte()).items).toMatchObject([{ label: "Recherche et réparation de fuite", detail: "Prix · 90 € → 110 €" }]);
+    expect(JSON.stringify(r.f.appels.at(-1)!.messages.at(-1))).toMatch(/1 devis déjà fait garde l'ancien prix/);
+    expect((await laCarte()).items).toMatchObject([{ label: "Recherche et réparation de fuite", detail: "Prix · 90 € → 110 €" }, { module: "site", detail: expect.stringMatching(/sont à 90\s€\. → [^→]*sont à 110\s€\./) }]);
     const c = await confirmer([[dit("C'est changé. Tes visiteurs voient encore 90 € : je mets ton site à jour ?")]]);
     if (process.env.PARCOURS) console.log(lus(c.f));
     // Ce qui est en ligne ne change jamais tout seul : SINA le sait, et le propose.

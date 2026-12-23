@@ -75,12 +75,12 @@ describe("SINA — le site, deuxième essai réel", async () => {
       expect(PR.preuvesDemandees([{ title: "avis", value: "aucun pour l'instant" }])).toBe(true);
       expect(PR.preuvesDemandees([{ title: "preuves", value: "aucune pour l'instant" }])).toBe(true);
       expect(PR.preuvesDemandees([{ title: "ce qu'il a dit", value: "Aucune preuve à montrer pour le moment" }])).toBe(true);
-      expect(PR.refusSansPreuves({ preuves: 0, repondu: false })).toMatch(/Demande-lui d'abord ses vraies preuves[^]*les avis déjà reçus[^]*depuis quand il exerce[^]*start\.note[^]*« preuves »[^]*relance site\.create/);
+      expect(PR.refusSansPreuves({ preuves: 0, repondu: false })).toMatch(/Demande-lui d'abord ses vraies preuves[^]*les avis déjà reçus[^]*depuis quand il exerce[^]*start\.note[^]*« preuves »[^]*relance site\.dessiner/);
       expect(PR.refusSansPreuves({ preuves: 1, repondu: false })).toBeNull();
       expect(PR.refusSansPreuves({ preuves: 0, repondu: true })).toBeNull();
       // La consigne de l'étape dit la même règle, sans exemple de métier.
       expect(J.STEP_GUIDES[6]).toContain(PR.QUESTION_DES_PREUVES);
-      expect(PR.QUESTION_DES_PREUVES).toMatch(/site\.create refuse de se lancer/);
+      expect(PR.QUESTION_DES_PREUVES).toMatch(/site\.dessiner refuse de se lancer/);
     });
 
     it("sans preuve et sans réponse : refus AVANT la carte de dépense (au devis) et au lancement, y compris pour tout refaire ; rien n'est lancé", async () => {

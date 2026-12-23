@@ -44,11 +44,11 @@ describe("SINA — étape 6 : un de nos thèmes", async () => {
     expect(J.READY_STEPS).toContain(6);
     expect(J.currentStep(J.journeyOf(cid))).toBe(6);
     expect(modelFor(6)?.model).toBe(DEFAULT_MODELS.strong.model);
-    // Lot 4 (16 novembre 2026) : une seule façon de faire le site. SINA le crée elle-même, en une fois (site.create) ;
-    // le client compare les mises en page une fois le site créé, sans catalogue ni second achat.
+    // Une seule façon de faire le site (23 décembre 2026) : SINA le dessine page par page, il le regarde, elle le construit d'après ses
+    // dessins ; une carte à chaque temps, sans catalogue. Les trois versions ne concernent plus qu'un site fait avant.
     const ctx0 = J.journeyContext(J.journeyOf(cid));
-    expect(ctx0).toMatch(/Étape 6, LE SITE[^]*bon du premier coup[^]*trois versions[^]*choisir lui-même A, B ou C[^]*brouillon modifiable, sans publication[^]*UNE carte d'accord[^]*site\.create[^]*HONNÊTEMENT[^]*EN CLIQUANT[^]*\[Élément désigné[^]*custom\.section[^]*custom\.edit[^]*custom\.choose/);
-    expect(ctx0).not.toMatch(/theme\.propose|theme\.family|custom\.concepts|site\.mode|Un thème du Studio/);
+    expect(ctx0).toMatch(/Étape 6, LE SITE[^]*tu le dessines page par page[^]*bon du premier coup[^]*trois versions[^]*un site fait avant[^]*choisir lui-même A, B ou C[^]*TROIS TEMPS \(site\.dessiner, payant : une carte d'accord à chaque temps, rien ne part sans sa réponse\)[^]*temps accueil[^]*temps pages[^]*temps site[^]*seuls les dessins concernés sont refaits[^]*HONNÊTEMENT[^]*EN CLIQUANT[^]*\[Élément désigné[^]*custom\.section[^]*custom\.edit[^]*custom\.choose/);
+    expect(ctx0).not.toMatch(/theme\.propose|theme\.family|custom\.concepts|site\.mode|site\.create|Un thème du Studio/);
     // Aucun exemple tiré d'un projet d'essai dans la consigne.
     expect(J.STEP_GUIDES[6]).not.toMatch(/\bthés?\b|infusion|toilett|\bsac\b|bougie|yoga/i);
     const r = await call("theme.propose", ctx, { all: false });

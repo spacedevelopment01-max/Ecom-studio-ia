@@ -213,19 +213,21 @@ function resteSurLeSite(r: NonNullable<Journey["site"]>["report"], maintenant?: 
   const noms: Record<string, string> = { siteNonRegarde: "tu n'as pas pu le regarder en image", ressemblance: "ressemblance avec un autre site", aCompleter: maintenant ? "avant qu'il puisse le valider" : "informations « À compléter »", photosPagesLimitees: "photos manquantes dans des pages", photosProduitsAImporter: "photos de produits", aRevoir: "à revoir" };
   return Object.entries(noms).filter(([k]) => x[k] != null).map(([k, nom]) => `${nom} : ${dit(x[k])}`).join(" | ");
 }
-function site(j: Journey, maintenant?: string[] | null): string[] {
-  const st = j.steps[6]?.status ?? "todo", reste = j.site ? resteSurLeSite(j.site.report, maintenant) : "";
+function site(j: Journey, maintenant?: string[] | null, d?: Reperes["dessins"]): string[] {
+  const st = j.steps[6]?.status ?? "todo", reste = j.site ? resteSurLeSite(j.site.report, maintenant) : "", l = d?.lignes ?? [];
+  // Entre deux temps de son site, c'est lui qu'on attend : ses dessins sont faits, rien ne se crée tant qu'il n'a pas répondu.
+  if (l.length && !d?.enCours) return [...l, j.site ? "Son site d'avant existe toujours : ces dessins sont ceux du nouveau." : ""];
   return [
-    st === "doing" ? "Son site est en train de se créer." : st === "review" ? "Son site est créé, il peut le voir et le modifier ; il ne l'a pas encore validé." : "Son site n'est pas encore créé.",
+    st === "doing" ? d?.enCours ?? "Son site est en train de se créer." : st === "review" ? "Son site est créé, il peut le voir et le modifier ; il ne l'a pas encore validé." : "Son site n'est pas encore créé.",
     st === "review" && j.site?.comparaison ? (j.site.choix
       ? `Des trois versions de son site, il garde la ${j.site.choix} (${VERSIONS[j.site.choix]}) ; il peut encore en changer (site.version).`
       : "Trois versions de son site s'affichent sous la conversation : A l'originale, celle que tu as conçue et regardée ; B, épurée ; C, contrastée. Mêmes textes, mêmes photos. Il n'a pas encore dit laquelle il garde (un bouton, ou site.version quand il te le dit).") : "",
     st !== "doing" && reste ? `Ce qui reste à régler dessus : ${reste}.` : "",
     st === "review" && j.site?.report.photoDuClientADemander ? `La partie qui le présente : ${j.site.report.photoDuClientADemander}.` : "",
     // La vérification exigée avant la livraison n'est pas passée : le site existe, il reste un brouillon.
-    j.siteReviewPending && st === "review" ? `${j.siteReviewPending} C'est encore un brouillon : le vérifier passe par site.create avec relancer:true (un nouvel accord), sans le recréer.` : "",
+    j.siteReviewPending && st === "review" ? `${j.siteReviewPending} C'est encore un brouillon : le vérifier passe par ${j.site?.dessine ? "site.dessiner" : "site.create"} avec relancer:true (un nouvel accord), sans le recréer.` : "",
     // Une création arrêtée avant d'avoir rien enregistré : il n'y a pas de brouillon, donc rien à vérifier.
-    j.siteReviewPending && st === "todo" && !j.site ? `La dernière création s'est arrêtée avant la fin : ${j.siteReviewPending} Rien n'a été enregistré. Dis-le-lui simplement, avec ce que ça change pour lui, puis repropose de le créer (site.create, une nouvelle carte).` : "",
+    j.siteReviewPending && st === "todo" && !j.site ? `La dernière création s'est arrêtée avant la fin : ${j.siteReviewPending} Rien n'a été enregistré. Dis-le-lui simplement, avec ce que ça change pour lui, puis repropose de le faire (site.dessiner, une nouvelle carte).` : "",
   ];
 }
 
@@ -252,10 +254,10 @@ function apres(j: Journey, etape: number): string[] {
 
 // ---------------------------------------------------------------- l'ensemble
 
-export type Reperes = { identites?: number; faits?: FaitsDeLaFiche; notes?: Notes; /** Il a dit non pour l'instant à finir ses planches incomplètes. */ refusDeFinir?: boolean; /** Les coordonnées obligatoires qu'il a remises à plus tard (`reportees`). */ reporte?: string[]; /** Ce qui empêche encore son site de partir, relu maintenant. */ resteDuSite?: string[] | null };
+export type Reperes = { identites?: number; faits?: FaitsDeLaFiche; notes?: Notes; /** Il a dit non pour l'instant à finir ses planches incomplètes. */ refusDeFinir?: boolean; /** Les coordonnées obligatoires qu'il a remises à plus tard (`reportees`). */ reporte?: string[]; /** Ce qui empêche encore son site de partir, relu maintenant. */ resteDuSite?: string[] | null; /** Les dessins de son site : ce qui se fait en ce moment, sinon ce qui attend sa réponse. */ dessins?: { enCours: string | null; lignes: string[] } | null };
 
 const faitsDeLEtape = (j: Journey, cur: number, o: Reperes): string[] =>
-  cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j, o.reporte) : cur === 6 || cur === 8 ? site(j, o.resteDuSite) : apres(j, cur);
+  cur === 0 ? connaissance(j, o) : cur === 1 ? marque(j, o.identites, o.refusDeFinir) : cur <= 3 ? finDeMarque(j) : cur === 4 ? angles(j) : cur === 5 ? activite(j, o.reporte) : cur === 6 || cur === 8 ? site(j, o.resteDuSite, o.dessins) : apres(j, cur);
 
 /** Le chemin, avec les mots du client, puis les faits de l'étape en cours, et ce qui est ouvert ailleurs. */
 export function ouEnEtesVous(j: Journey, o: Reperes = {}): string {

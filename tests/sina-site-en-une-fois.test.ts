@@ -179,11 +179,11 @@ describe("SINA — le site créé en une fois (lot 4)", async () => {
       expect(j.steps[6].status).toBe("review");
       expect(j.site!.report.concept).toMatch(/niche/);
       expect(j.site!.report.signe).toBe(F.FAUTEUIL_TENUE.signe);
-      // Le compte rendu garde la famille en coulisses, et la consigne interdit à SINA d'en dire le nom.
+      // Le compte rendu garde la famille en coulisses : SINA ne la lit pas parmi ce qui reste à régler.
       expect(j.site!.report.controleImage).toMatch(/^comparé en image à 1 site\(s\) du Studio : différent/);
       expect("ressemblance" in j.site!.report).toBe(false);
       expect(j.site!.report.styleEnCoulisses).toEqual({ famille: "maison-chaleureuse", pourquoi: "Les tons chauds de la planche et sa police de titre fine." });
-      expect(J.STEP_GUIDES[6]).toMatch(/le nom de la famille est un mot de coulisses, tu ne le dis JAMAIS/);
+      expect(J.resteDuSite(j.site!.report)).not.toHaveProperty("styleEnCoulisses");
       expect(j.site!.report.montage).toMatchObject({ sections: 9, photosMade: 2, photosFailed: 1, problems: ["photo de l'accueil : aucun visuel validé"] });
       // Rien d'exemple ne part : le montage simulé a laissé les textes et les photos d'exemple, le site n'est donc PAS
       // devenu la version du moteur, et ce qui manque est listé.

@@ -172,7 +172,9 @@ describe("SINA — la conversation : aiguilleuse, moments qui comptent, relectri
     const { calls } = await unhappy({}, () => fixed);
     expect(String(calls[0].reference)).toMatch(/^# Outils du Studio \(ceux de l'étape en entier, les autres en liste\)/);
     // Fil sans projet, à l'étape de la marque : exactement le catalogue aiguillé de cette étape (les outils qui demandent un projet attendent).
-    expect(String(calls[0].reference)).toBe(`# Outils du Studio (ceux de l'étape en entier, les autres en liste)\n\n${C.routedCatalog(true, scope, 1)}`); // la même liste avant et après la création du projet (22 novembre 2026)
+    expect(String(calls[0].reference)).toBe(`# Outils du Studio (ceux de l'étape en entier, les autres en liste)\n\n${C.routedCatalog(true, { ...scope, ancienSite: false }, 1)}`); // la même liste avant et après la création du projet (22 novembre 2026)
+    // Aucun site commencé avec l'ancienne façon : la création en une fois n'existe pas pour elle, elle dessine.
+    expect(String(calls[0].reference)).toContain("- site.dessiner — site, payant"); expect(String(calls[0].reference)).not.toMatch(/site\.create —/);
     expect(C.routedCatalog(false, scope, 0)).toMatch(/### start\.answer — module parcours/);
     expect(String(calls[0].reference)).toMatch(/### tools\.open — module outils/);
   });

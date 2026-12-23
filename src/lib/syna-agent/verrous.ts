@@ -50,7 +50,7 @@ export const REFONT: Record<string, Partie[]> = {
   "identity.propose": ["identite", "marque"], "identity.choose": ["identite", "marque"], "identity.images": ["identite", "marque"],
   "brand.finish": ["marque"], "brand.save": ["marque"], "posts.edit": ["publications"],
   "angles.propose": ["angle"], "angles.choose": ["angle"],
-  "site.create": ["site"], "site.mode": ["site"], "custom.compose": ["site"], "custom.design": ["site"], "custom.concepts": ["site"], "custom.concept": ["site"], "custom.build": ["site"],
+  "site.dessiner": ["site"], "site.create": ["site"], "site.mode": ["site"], "custom.compose": ["site"], "custom.design": ["site"], "custom.concepts": ["site"], "custom.concept": ["site"], "custom.build": ["site"],
   "theme.choose": ["site"], "theme.brand": ["site"],
   "posts.profiles": ["publications"], "posts.plan": ["publications"], "posts.create": ["publications"],
 };

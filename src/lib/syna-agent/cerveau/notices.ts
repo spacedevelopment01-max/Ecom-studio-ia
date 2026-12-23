@@ -69,9 +69,9 @@ export const NOTICES: Record<string, string> = {
   "bookings.online": "Ouvre ou ferme la réservation en ligne : sur son site, ou sur la page de réservation du Studio s'il n'en a pas. Il faut d'abord une prestation avec sa durée et ses horaires (bookings.configure).",
 
   // ---------------------------------------------------------------- le site
-  "site.create": "Crée son site entier en une fois (20 à 40 minutes) : pages, textes, photos, menu, contrôle sur téléphone. consigne : l'envie qu'il a pour son site, avec ses mots. relancer:true reprend une création arrêtée, sans repayer ce qui est fait. refaire:true recommence avec une autre direction, au même prix : note d'abord ce qui lui a déplu.",
-  "site.dessiner": "Dessine d'abord son accueil, pour qu'il le voie et le corrige avant que ce soit construit. Premier temps : la page est pensée, relue, dessinée (ordinateur et téléphone), puis ça s'arrête et tu attends son avis. Second temps, suite:true : photos et code, sans repayer les dessins ; retouches : ses mots, pris en compte dans le code (le dessin, lui, n'est pas refait). Seul l'accueil est fait ainsi, et son site actuel n'est pas touché. relancer:true reprend une création arrêtée.",
-  "site.dessin.voir": "Remontre le dernier accueil dessiné, puis codé, avec ses contrôles.",
+  "site.create": "Seulement pour un site commencé avec l'ancienne façon : reprend une création arrêtée ou vérifie son brouillon (relancer:true), sans repayer ce qui est fait.",
+  "site.dessiner": "Fait son site en trois temps, une carte à chaque temps. temps:accueil : son accueil est pensé, relu, dessiné (ordinateur et premier écran du téléphone), puis ça s'arrête et tu attends son avis. temps:pages : toutes ses autres pages, dans la même allure, puis ça s'arrête encore. temps:site : photos, construction de chaque page d'après ses dessins, vérification, et le vrai site dans son onglet Boutique. Sans temps, la suite logique. retouches : ses mots, tels quels, sur des dessins qu'il a vus (seuls les dessins concernés sont refaits) ou, avec temps:site, sa dernière remarque. consigne : l'envie qu'il a pour son site, avec ses mots. relancer:true reprend un temps arrêté en route, sans repayer ce qui est fait. Pour refaire un site : note d'abord ce qui lui déplaît, puis temps:accueil.",
+  "site.dessin.voir": "Remontre les dessins de son site, page par page, ou dit où en est le vrai site.",
   "custom.show": "Affiche son site dans la conversation et te donne sa composition : l'identifiant (uid) de chaque section, ce qui vient de lui, ce qui reste à compléter.",
   "custom.section": "Lit une section de son site avant de la modifier : son code exact et ses règles d'allure.",
   "custom.edit": "Modifie une section, et elle seule. edits : chaque passage exact à remplacer (recopié de custom.section) et son remplacement. css : des règles limitées à :scope. hide, show : ce qu'on cache ou remontre. image : remplace une photo par un de ses fichiers (find, l'adresse actuelle ; assetId). Un fait qui manque s'écrit « [À compléter] ». clientTexts:true si tous les textes sont les siens. Pour une nouvelle photo : custom.photo.",
@@ -220,8 +220,8 @@ export const MOTS: Record<string, string> = {
   "shop.buy_features": "bouton achat options variantes panier",
   "shop.discounts_check": "remise code promo vérifier boutique",
   "shop.offers": "promotion promo remise réduction lot pack abonnement cadeau soldes noël offre livraison offerte fidélité pourcentage",
-  "site.create": "créer faire site internet boutique",
-  "site.dessiner": "dessiner accueil dessin voir avant",
+  "site.create": "reprendre ancienne création site arrêtée brouillon vérifier",
+  "site.dessiner": "créer faire refaire site internet boutique dessiner dessin accueil pages construire coder",
   "studio.apply": "tout changer coup groupé augmenter baisser prix partout pourcentage plusieurs",
   "studio.guide": "comment faire où trouver cliquer bouton onglet guide aide expliquer menu perdu écran",
   "studio.inspect": "état projet droits comptes forfait détail",

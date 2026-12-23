@@ -52,6 +52,7 @@ import { routeCountFor } from "./brand-routes";
 import { authorizedBudget, addMessage, createRun, debutDuFil, FIL_MAX, filDeConversation, messagesDepuis, messagesDuClientAvant, getRun, lastMessages, pendingOf, recordChanges, runByRequest, activeRun, updateRun, type PendingAction, type SynaRun, type SynaMessage } from "./store";
 import { budgetState, draftSubscriptionKey, jobSpentMicro, prolongerLesReponses, replyAllowanceMicro, reprendLe, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
 import { attachmentsOf, attachmentImages, describeAttachment, journeyImages } from "./attachments";
+import { ancienSiteEnRoute } from "./custom-theme/site-job";
 import { inventoryModel, simpleInventory } from "./inventory-reply";
 import { noteImpact } from "./impact";
 import { recall } from "./recall";
@@ -288,8 +289,10 @@ const backgroundCreation = (r: SynaRun) => !!one("SELECT 1 FROM syna_runs WHERE 
  * 2026 : elle se fiait à une vieille notice, a d'abord dit la reprise impossible, puis « je ne sais pas où ça s'est
  * arrêté », alors que c'était noté).
  */
-/** Ce que SINA fait quand les dessins de l'accueil sont prêts : les montrer, puis attendre la réponse du client. */
-export const AVANT_LA_SUITE_DES_DESSINS = "Les dessins de son accueil sont prêts, et le Studio t'a déjà joint juste après ce que rend site.dessin.voir (les dessins, affichés au client, leurs données et la consigne) : n'appelle pas l'outil, réponds directement. Dis franchement ce qui est réussi et ce qui ne l'est pas ; si un seul écran du téléphone est dessiné, dis-lui en une phrase que le reste du téléphone sera vérifié sur le vrai site, une fois codé. Puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien n'est codé : seulement après sa réponse, site.dessiner avec suite:true (une nouvelle carte : les photos et le code, sans repayer le plan ni les dessins), et retouches avec ses mots s'il demande des changements (le code les prend ; le dessin n'est pas redessiné).";
+/** Ce que SINA fait quand des dessins de son site sont prêts : les montrer, puis attendre la réponse du client. */
+export const AVANT_LA_SUITE_DES_DESSINS = "Ses dessins sont prêts, et le Studio t'a déjà joint juste après ce que rend site.dessin.voir (les dessins, affichés au client, leurs données et la consigne) : n'appelle pas l'outil, réponds directement. Dis franchement ce qui est réussi et ce qui ne l'est pas ; si un seul écran du téléphone est dessiné, dis-lui en une phrase que le reste du téléphone sera vérifié sur le vrai site, une fois codé. Puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien ne part sans sa réponse : un changement, c'est site.dessiner avec retouches et ses mots (seuls les dessins concernés sont refaits) ; d'accord, c'est le temps suivant (temps:\"pages\" après l'accueil, temps:\"site\" après les pages), sur une nouvelle carte.";
+/** Ce que SINA fait quand le vrai site est fait : le montrer, en dire ce qu'elle en pense, demander ce qui manque. */
+export const LE_SITE_EST_FAIT = "Son site est fait, d'après ses dessins. Le Studio t'a déjà joint juste après ce que rend site.dessin.voir (où il en est, ce que tu en as pensé en le regardant, ce qui reste à régler). Montre-le-lui avec custom.show, dis franchement ce que tu en penses, puis demande-lui en une fois ce qui manque encore. Il peut tout modifier en cliquant dessus dans son onglet Boutique.";
 function repriseAccueil(projectId: string | null, results: { status?: string; type?: string }[]): string {
   if (!projectId) return "";
   // La marque arrêtée en route (21 novembre 2026, reprise d'Aplomb : 2,04 € payés, rien de gardé) : même façon de reprendre.
@@ -297,7 +300,7 @@ function repriseAccueil(projectId: string | null, results: { status?: string; ty
   const ligneMarque = marque ? ` Sa marque s'est arrêtée en route (${marqueOuArretee(marque.etapes)}) : pour la reprendre là, sans repayer ce qui est fait, ${marque.payload.finish ? "brand.finish" : "identity.propose"} avec relancer:true (une carte affiche le prix de ce qui reste). Ne dis jamais que la reprise est impossible.` : "";
   if (!results.some((x) => x.status === "failed" && x.type === SINA_DESSIN_JOB)) return ligneMarque;
   const c = dessinCoupe(projectId);
-  return (c ? ` Son accueil s'est arrêté en route (${ouArrete(c.etapes)}) : pour le reprendre là, sans repayer ce qui est fait, site.dessiner avec relancer:true (une carte affiche le prix de ce qui reste). Ne dis jamais que la reprise est impossible ni que tu ne sais pas où il s'est arrêté.` : "") + ligneMarque;
+  return (c ? ` Son site s'est arrêté en route (${ouArrete(c.etapes)}) : pour le reprendre là, sans repayer ce qui est fait, site.dessiner avec relancer:true (une carte affiche le prix de ce qui reste). Ne dis jamais que la reprise est impossible ni que tu ne sais pas où il s'est arrêté.` : "") + ligneMarque;
 }
 
 const BACKGROUND_NOTE = "# Une création est en cours en arrière-plan\nTu as lancé une création pour lui : elle tourne en arrière-plan, et tu lui montreras le résultat dès qu'il sera prêt. Tu n'as rien à relancer : n'appelle AUCUN outil de création, et ne présente jamais un résultat que tu n'as pas encore. Il peut te parler pendant ce temps : réponds d'abord à ce qu'il dit. Puis profite de l'attente pour avancer sur la suite, UNE question à la fois, seulement sur ce qu'il n'a pas déjà dit et que lui seul sait : ce que ses angles, son activité et son site demanderont (ses produits ou ses prestations avec leurs prix, ses coordonnées, sa livraison ou sa zone, ses retours, ses horaires, ses preuves, ses réseaux). Note chaque réponse avec start.note, avec ses mots. S'il n'a pas envie de répondre maintenant, n'insiste pas : dis-lui simplement que tu le préviens dès que c'est prêt.\n\n";
@@ -453,8 +456,8 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         failedSpent.length ? `Dis au client ce coût réel ; ne dis jamais que rien n'a été débité.${results.some((x) => x.status === "failed" && x.type === "syna.site") ? " Pour relancer la création de son site là où elle s'est arrêtée, sans repayer ce qui était fait : site.create avec relancer:true (une carte affiche le prix de ce qui reste)." : ""}${repriseAccueil(r.project_id, results)}` : "",
         results.some((x) => x.aMaCharge) && results.every((x) => !x.coutReelMicro) ? "Ce travail était à ta charge : rien n'est compté pour le client, ne lui donne aucun coût." : "",
         aPresenter.length ? `Présente d'elle-même, dans ton prochain message, CHACUNE de ces planches finies, sans attendre qu'il la demande : ${aPresenter.map((x) => `${x.key} « ${x.name} »`).join(", ")} (son nom, puis ce que tu en penses : la note et les mots de la relecture).` : "",
-        // Les dessins de l'accueil (premier temps, 29 novembre 2026) : montrés, puis la réponse du client avant toute suite.
-        waited.some((jid) => { const j = getJob(jid); return j?.type === SINA_DESSIN_JOB && j.status === "done" && json<{ etape?: string } | null>(j.result, null)?.etape === "dessins"; }) ? AVANT_LA_SUITE_DES_DESSINS : "",
+        // Ses dessins (l'accueil, puis toutes ses pages) : montrés, puis la réponse du client avant toute suite ; son site fait : montré.
+        ...waited.map((jid) => { const j = getJob(jid), etape = j?.type === SINA_DESSIN_JOB && j.status === "done" ? json<{ etape?: string } | null>(j.result, null)?.etape : null; return etape === "dessins" || etape === "pages" ? AVANT_LA_SUITE_DES_DESSINS : etape === "site" ? LE_SITE_EST_FAIT : ""; }),
         // Les noms de la marque comparés à rien sur le web (26 novembre 2026) : jamais dits « vérifiés », et SINA le dit au client.
         ...waited.map((jid) => { const j = getJob(jid); if (j?.type !== SINA_BRAND_JOB || j.status !== "done") return ""; const res = json<{ aDireAuClient?: unknown } | null>(j.result, null); return typeof res?.aDireAuClient === "string" ? `Ces noms ne sont pas vérifiés : ne dis jamais qu'ils sont vérifiés ni libres. Quand tu les lui montres, dis-lui, mot pour mot : « ${res.aDireAuClient} »` : ""; }),
       ].filter(Boolean).join(" ");
@@ -1204,7 +1207,7 @@ function toolScope(r: SynaRun): ToolScope {
   const legacy = r.project_id ? (() => { try { return !!loadMockupSet(r.project_id!); } catch { return false; } })() : false;
   // Conversation aiguillée : seulement pendant le parcours, à une étape qui a sa liste d'outils (voir conversation.ts).
   const discussion = discussionSeule(r);
-  return { discussion, inJourney: !horsDuChemin(j) && !j.delivery, legacyMockups: legacy, routed: !discussion && !horsDuChemin(j) && !j.delivery && conversationSettings().aiguillage && routedStep(currentStep(j)) };
+  return { discussion, inJourney: !horsDuChemin(j) && !j.delivery, legacyMockups: legacy, routed: !discussion && !horsDuChemin(j) && !j.delivery && conversationSettings().aiguillage && routedStep(currentStep(j)), ancienSite: ancienSiteEnRoute(r.project_id, j) };
 }
 
 /**

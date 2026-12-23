@@ -21,6 +21,7 @@ import type { Initiative } from "@/lib/syna-agent/initiatives";
 import { MissionCard, InitiativeCard } from "./sina-mission";
 import { StudioReview } from "./sina-review";
 import { AngleCards, type Angles } from "./angle-cards";
+import { DessinsDuSite, type DessinVu } from "./dessins-du-site";
 import { MessagePretCarte } from "./message-pret";
 import { DocumentPretCarte } from "./document-pret";
 import type { DocumentVu } from "@/lib/gestion/brouillon";
@@ -1051,6 +1052,7 @@ function ToolResult({ m, projectId, onChoose, busy, natif = false, parle = false
   if (c.discret) return <p className="text-xs text-muted" data-syna-read={c.tool}>🔎 {c.summary}{((c.pages ?? []) as { titre: string; url: string }[]).map((p, i) => <span key={p.url}>{i ? ", " : " — "}<a className="underline" href={p.url} target="_blank" rel="noreferrer nofollow">{p.titre}</a></span>)}</p>;
   if (READ_TOOLS.test(c.tool) && c.ok) return <p className="text-xs text-muted" data-syna-read={c.tool}>🔎 {c.summary}</p>;
   const mockups: any[] | undefined = c.data?.mockups;
+  const dessins = (c.data?.etape === "dessins" || c.data?.etape === "pages") && Array.isArray(c.data?.images) && c.data.images.length > 0;
   const changes: any[] = c.changes ?? [];
   // Prise de connaissance : ce que SINA note dans la fiche du client se dit en une ligne discrète (le détail est sur
   // son tableau de bord), sans vocabulaire interne.
@@ -1079,69 +1081,15 @@ function ToolResult({ m, projectId, onChoose, busy, natif = false, parle = false
             <span className="flex items-center gap-2"><a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir en grand", "Open full size")}</a>{c.data?.complete !== false && <Button size="sm" variant="secondary" disabled={busy} onClick={() => onChoose(x.n)}>{t("Choisir", "Choose")}</Button>}</span>
           </figcaption>
         </figure>))}</div>}
-      {/* Premier temps de « dessiner puis coder » : les cinq dessins de l'accueil, entiers et en grand, à agrandir. */}
-      {c.data?.etape === "dessins" && Array.isArray(c.data?.images) && c.data.images.length > 0 && <DessinsDeLAccueil images={c.data.images} />}
-      {/* Méthode « dessiner puis coder » : les dessins de la page, puis le code affiché sur chaque écran, en grand. */}
-      {c.data?.etape !== "dessins" && Array.isArray(c.data?.images) && c.data.images.length > 0 && <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2" data-syna-dessin>{(c.data.images as { href: string; label: string }[]).map((x) => (
+      {/* Les dessins de son site (l'accueil, puis toutes ses pages), entiers, une page à la fois, à agrandir. */}
+      {dessins && <div className="mt-2" data-syna-dessin><DessinsDuSite images={c.data!.images as DessinVu[]} /></div>}
+      {!dessins && Array.isArray(c.data?.images) && c.data.images.length > 0 && <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2" data-syna-dessin>{(c.data.images as { href: string; label: string }[]).map((x) => (
         <figure key={x.href} className="overflow-hidden rounded-xl border border-line bg-card">
           <a href={x.href} target="_blank" rel="noreferrer" title={t("Ouvrir en grand", "Open full size")}><img src={x.href} alt={x.label} className="max-h-[520px] w-full object-cover object-top" loading="lazy" /></a>
           <figcaption className="px-3 py-2 text-xs">{x.label} · <a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir en grand", "Open full size")}</a></figcaption>
         </figure>))}</div>}
       {c.data?.preview && !mockups && <a className="mt-1 inline-block text-xs underline" href={c.data.preview} target="_blank" rel="noreferrer">{t("Voir l'aperçu", "Open preview")}</a>}
       {c.data?.href && <a className={natif ? "inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-line bg-card px-4 py-1.5 font-medium transition hover:border-ink" : "mt-1 inline-block text-xs underline"} href={c.data.href} data-syna-download>{natif && <Download className="size-4 shrink-0" aria-hidden />}<span className="min-w-0 [overflow-wrap:anywhere]">{t("Télécharger", "Download")} {natif && c.data.name ? `« ${c.data.name} »` : c.data.name ?? ""}</span></a>}
-    </div>
-  );
-}
-
-/**
- * Les dessins de l'accueil (premier temps, 29 novembre 2026) : les trois de l'ordinateur l'un sous l'autre ; depuis le 30
- * novembre 2026, le seul écran du téléphone (le premier) dans son cadre, à côté d'eux, avec une ligne qui dit que le reste
- * du téléphone est vérifié sur le vrai site ; une tâche plus ancienne garde ses écrans côte à côte, dans l'ordre. Chaque
- * dessin entier (jamais rogné), et un toucher l'agrandit à l'écran.
- */
-function DessinsDeLAccueil({ images }: { images: { href: string; label: string; appareil?: "ordinateur" | "telephone" }[] }) {
-  const t = useT();
-  const [grand, setGrand] = useState<{ href: string; label: string; appareil?: "ordinateur" | "telephone" } | null>(null);
-  useEffect(() => {
-    if (!grand) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setGrand(null); };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [grand]);
-  const groupe = (appareil: "ordinateur" | "telephone") => images.filter((x) => (x.appareil ?? "ordinateur") === appareil);
-  const vignette = (x: { href: string; label: string }) => (
-    <figure key={x.href} className="overflow-hidden rounded-xl border border-line bg-card">
-      <button type="button" className="block w-full cursor-zoom-in" onClick={() => setGrand(x)} title={t("Agrandir", "Enlarge")} aria-label={`${t("Agrandir", "Enlarge")} : ${x.label}`}><img src={x.href} alt={x.label} className="h-auto w-full" loading="lazy" /></button>
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"><span>{x.label}</span><span className="flex gap-3"><button type="button" className="underline" onClick={() => setGrand(x)}>{t("Agrandir", "Enlarge")}</button><a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir dans un onglet", "Open in a tab")}</a></span></figcaption>
-    </figure>
-  );
-  // Un écran du téléphone, posé dans un cadre de téléphone (le dessin est l'écran seul, à sa taille réelle : 29 novembre
-  // 2026, « On est loin d'un rendu téléphone »), assez large pour lire ses textes ; il s'agrandit toujours.
-  const ecran = (x: { href: string; label: string; appareil?: "ordinateur" | "telephone" }, i: number, tous: unknown[]) => (
-    <figure key={x.href} className="w-[260px] shrink-0 snap-start sm:w-[280px]" data-syna-ecran-telephone>
-      <button type="button" className="block w-full cursor-zoom-in rounded-[2.2rem] border-[10px] border-neutral-900 bg-neutral-900 shadow-lg" onClick={() => setGrand(x)} title={t("Agrandir", "Enlarge")} aria-label={`${t("Agrandir", "Enlarge")} : ${x.label}`}>
-        <span className="mx-auto mb-1 block h-1.5 w-16 rounded-full bg-neutral-700" aria-hidden />
-        <img src={x.href} alt={x.label} className="block h-auto w-full rounded-[1.4rem]" loading="lazy" />
-      </button>
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 px-1 py-2 text-xs"><span>{tous.length === 1 ? t("Le premier écran", "The first screen") : t(`Écran ${i + 1} sur ${tous.length}`, `Screen ${i + 1} of ${tous.length}`)}</span><span className="flex gap-3"><button type="button" className="underline" onClick={() => setGrand(x)}>{t("Agrandir", "Enlarge")}</button><a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir dans un onglet", "Open in a tab")}</a></span></figcaption>
-    </figure>
-  );
-  return (
-    <div className="mt-2 space-y-3" data-syna-dessin data-syna-dessins-accueil>
-      <p className="text-sm font-semibold">{t("Les dessins de ton accueil", "Your home page drawings")}</p>
-      {groupe("telephone").length === 1 ? <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_280px] sm:items-start" data-syna-dessins-cote-a-cote>
-        <div className="min-w-0 space-y-3" data-syna-dessins-ordinateur><p className="text-xs text-muted">{t("Sur ordinateur, de haut en bas", "On desktop, top to bottom")}</p>{groupe("ordinateur").map(vignette)}</div>
-        <div className="space-y-3 sm:sticky sm:top-4" data-syna-dessins-telephone><p className="text-xs text-muted">{t("Sur téléphone, le premier écran", "On phone, the first screen")}</p>{groupe("telephone").map(ecran)}<p className="text-xs text-muted" data-syna-telephone-verifie>{t("Le reste du téléphone est vérifié sur le vrai site, une fois codé.", "The rest of the phone is checked on the real site, once coded.")}</p></div>
-      </div> : <>
-      {groupe("ordinateur").length > 0 && <div className="space-y-3" data-syna-dessins-ordinateur><p className="text-xs text-muted">{t("Sur ordinateur, de haut en bas", "On desktop, top to bottom")}</p>{groupe("ordinateur").map(vignette)}</div>}
-      {groupe("telephone").length > 0 && <div className="space-y-3" data-syna-dessins-telephone><p className="text-xs text-muted">{t("Sur téléphone, écran par écran, dans l'ordre", "On phone, screen by screen, in order")}</p><div className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 sm:snap-none sm:flex-wrap sm:overflow-visible" data-syna-ecrans-telephone>{groupe("telephone").map(ecran)}</div></div>}
-      </>}
-      {grand && <Portail><div role="dialog" aria-modal="true" aria-label={grand.label} className="fixed inset-0 z-50 overflow-auto bg-black/85 p-4" onClick={() => setGrand(null)} data-syna-dessin-agrandi>
-        <div className={grand.appareil === "telephone" ? "mx-auto max-w-[460px]" : "mx-auto max-w-[1600px]"}>
-          <div className="mb-2 flex items-center justify-between gap-2 text-sm text-white"><span>{grand.label}</span><button type="button" className="rounded-lg border border-white/40 px-3 py-1" onClick={() => setGrand(null)}>{t("Fermer", "Close")}</button></div>
-          <img src={grand.href} alt={grand.label} className="h-auto w-full rounded-lg" onClick={(e) => e.stopPropagation()} />
-        </div>
-      </div></Portail>}
     </div>
   );
 }

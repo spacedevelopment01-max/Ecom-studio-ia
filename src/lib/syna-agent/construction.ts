@@ -47,10 +47,13 @@ export function siteDeSina(projectId: string): { valide: boolean } | null {
 /** Le site validé : la mise en ligne, les publications et le suivi viennent après, quand il veut. */
 const DERNIERE_ETAPE_DE_CREATION = 6;
 
+/** Son site est-il en train de s'écrire (une création, ou la construction d'après ses dessins) ? Rien d'autre n'y écrit alors. */
+export const siteSeFait = (projectId: string): boolean => !!one("SELECT 1 FROM jobs WHERE project_id=? AND (type='syna.site' OR (type='syna.dessin' AND json_valid(payload) AND json_extract(payload,'$.phase')='site')) AND status IN ('queued','running','paused','blocked') LIMIT 1", projectId);
+
 /** Ce que SINA fabrique, et les pages du Studio qui le changeraient au même moment (les noms de ses tâches sont vérifiés par un essai). */
-export const EN_TRAIN_DE_SE_FAIRE: { chemin: RegExp; taches: readonly string[]; quoi: () => string }[] = [
+export const EN_TRAIN_DE_SE_FAIRE: { chemin: RegExp; taches: readonly string[]; /** Seulement pendant ce temps-là de la tâche : dessiner ne touche pas au site, le construire oui. */ phase?: Record<string, string>; quoi: () => string }[] = [
   { chemin: /^\/api\/projects\/[^/]+\/brand(\/|$)/, taches: ["syna.brand", "syna.logo.graphistes", "syna.custom.brand"], quoi: () => L("SINA travaille sur votre marque en ce moment", "SINA is working on your brand right now") },
-  { chemin: /^\/api\/projects\/[^/]+\/(custom-theme|theme)(\/|$)/, taches: ["syna.site", "syna.mockup.code"], quoi: () => L("SINA travaille sur votre site en ce moment", "SINA is working on your site right now") },
+  { chemin: /^\/api\/projects\/[^/]+\/(custom-theme|theme)(\/|$)/, taches: ["syna.site", "syna.mockup.code", "syna.dessin"], phase: { "syna.dessin": "site" }, quoi: () => L("SINA travaille sur votre site en ce moment", "SINA is working on your site right now") },
 ];
 
 /** Deux mains ne changent jamais la même chose au même instant : la page attend la fin de la tâche en cours, et seulement celle-là. */
@@ -58,6 +61,8 @@ export function laisserFinirSina(projectId: string) {
   const s = accessScope();
   if (s?.kind !== "http" || !s.method || ["GET", "HEAD", "OPTIONS"].includes(s.method.toUpperCase())) return;
   const x = EN_TRAIN_DE_SE_FAIRE.find((y) => y.chemin.test(s.path ?? ""));
-  if (!x || !one(`SELECT 1 FROM jobs WHERE project_id=? AND type IN (${x.taches.map(() => "?").join(",")}) AND status IN ('queued','running') LIMIT 1`, projectId, ...x.taches)) return;
+  if (!x) return;
+  const lignes = all<{ type: string; phase: string | null }>(`SELECT type, CASE WHEN json_valid(payload) THEN json_extract(payload,'$.phase') END AS phase FROM jobs WHERE project_id=? AND type IN (${x.taches.map(() => "?").join(",")}) AND status IN ('queued','running')`, projectId, ...x.taches);
+  if (!lignes.some((l) => !x.phase?.[l.type] || l.phase === x.phase[l.type])) return;
   throw new HttpError(423, `${x.quoi()} : ${L("vous pourrez changer ceci dès qu'elle aura fini, ou le lui demander dans la conversation.", "you can change this as soon as she is done, or ask her in the conversation.")}`, "sina_travaille");
 }

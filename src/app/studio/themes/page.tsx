@@ -12,7 +12,7 @@ export async function generateMetadata() {
   return { title: pick(lang, "Thèmes", "Themes") };
 }
 
-/** Galerie des thèmes proposés, consultable sans projet (forfait qui ouvre chacun). */
+/** Les thèmes du Studio, pour les boutiques qui en utilisent déjà un (plus aucun lien n'y mène depuis le 23 décembre 2026 : un nouveau site se dessine). */
 export default async function ThemesPage() {
   const lang = await serverLang();
   const t = (fr: string, en: string) => pick(lang, fr, en);
@@ -33,8 +33,8 @@ export default async function ThemesPage() {
         <h1 className="mt-4 font-display text-4xl font-semibold sm:text-5xl">{t(`Les ${themes.length} thèmes`, `The ${themes.length} themes`)}</h1>
         <p className="mt-3 max-w-2xl text-lg text-ink-2">
           {t(
-            "Chaque thème a sa propre mise en page, ses polices, ses animations, son en-tête et son pied de page. Tout reste modifiable ensuite, ici comme dans Shopify. Le studio en choisit un selon votre produit ; vous en changez quand vous voulez depuis l'onglet Boutique (bouton « Thèmes »).",
-            "Each theme has its own layout, fonts, animations, header and footer. Everything stays editable afterwards, here and in Shopify. The studio picks one based on your product; you can switch whenever you like from the Store tab (“Themes” button).",
+            "Un nouveau site n'est plus monté sur un thème tout fait : SINA le dessine page par page pour votre marque, vous le montre, puis le construit. Ces thèmes restent là pour les boutiques qui en utilisent déjà un ; elles en changent depuis l'onglet Boutique (bouton « Thèmes »).",
+            "New sites no longer start from a ready-made theme: SINA draws each page for your brand, shows it to you, then builds it. These themes remain for stores already using one; they can switch from the Store tab (“Themes” button).",
           )}
         </p>
         <p className="mt-2 text-sm text-muted">{t("Aperçus réalisés sur un produit de démonstration fictif. Chaque thème indique le forfait qui l'ouvre.", "Previews built on a fictional demo product. Each theme shows the plan that opens it.")}</p>
