@@ -31,8 +31,8 @@ import { mesCreations, nonServies, phraseNonServies } from "./journal";
 import { plafondDuProjet } from "../videos-du-mois";
 import { peopleAllowed } from "../people-policy";
 import { vraisPixelsActifs } from "./scene";
-import { photoQuiManqueALAtelier, photosDuCatalogue, photosDuProduit, produitsMontrables, vueDePhoto } from "./produits";
-import { photoQuiManque, photosDuMetier } from "../video-v2/three-scenes";
+import { photoQuiManqueALAtelier, photosDuCatalogue, photosDuMetier, photosDuProduit, produitsMontrables, vueDePhoto } from "./produits";
+import { photoQuiManque } from "../video-v2/three-scenes";
 import { getSetting } from "../settings";
 import { raisonPourLeClient } from "../ai/phrase-pour-le-client";
 import { ELEVENLABS_BRANCHE, ELEVENLABS_RAISON, musiqueAtelier, nomMusique } from "./musique";
@@ -176,7 +176,7 @@ export async function gardeFousAtelier(userId: string, projectId: string, o: { t
 export function etatAtelier(userId: string, p: Project) {
   const lg = lang();
   const base = pctBaseFor(userId, p.id);
-  const montrables = produitsMontrables(p), lot = photosDuCatalogue(p.id).length;
+  const montrables = produitsMontrables(p), lot = photosDuCatalogue(p).length;
   const gestes = (Object.keys(GESTES) as GesteId[]).map((g) => {
     const montres = outilsDuGeste(g), outils = montres.map((o) => {
       // « Tout mon catalogue » : le prix de toutes ses photos, pas celui d'une seule.

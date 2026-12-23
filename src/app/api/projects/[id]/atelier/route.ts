@@ -56,7 +56,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     const ton = p.brand?.personality?.[0] ?? null;
     return ok(ameliorerDemande(b.texte, { couleurs: [pal.primary, pal.accent], ton, aspect: b.aspect ?? null, geste: b.geste, services: p.business === "services" }, L("fr", "en") as "fr" | "en"));
   }
-  if (b.action === "catalogue") return ok({ photos: photosDuCatalogue(p.id) });
+  if (b.action === "catalogue") return ok({ photos: photosDuCatalogue(p) });
   // L'avant et l'après, et poser une création : gratuits, mais réservés aux comptes abonnés.
   requirePlan(user, p.id);
   if (b.action === "poser") {

@@ -190,5 +190,21 @@ describe("l'écran", async () => {
     expect(section(e)).not.toMatch(/par photo/);
     const vide = section({ ...e, lotPhotos: 0 });
     expect(vide).toContain("ajoutez d'abord vos photos dans l'onglet Images"); expect(vide).not.toMatch(/pour vos 0/);
+    // Une photo refusée à la vérification n'arrête plus tout le lot : elle n'en fait pas partie.
+    const refusee = await b.deposer("#2c3e9e"); expect((await b.etat()).lotPhotos).toBe(3);
+    run("UPDATE assets SET meta=json_set(COALESCE(meta,'{}'),'$.verification',json(?)) WHERE id=?", JSON.stringify({ etat: "refusee", at: Date.now() }), refusee.id);
+    expect((await b.etat()).lotPhotos).toBe(2);
+  });
+
+  it("un métier : « Toutes mes photos » part de ses photos de travail et de lieu, jamais « ajoutez d'abord vos photos » quand il en a", async () => {
+    const u = await createUser(`metier-${crypto.randomUUID()}@essai.test`, "Essai-invente-1", "Client inventé"); session.user = u;
+    const pid = seedImageFixture(u.id, "artisan"); grantProjectPlan(pid, "dominer"); accepterConditions(u.id);
+    run("UPDATE assets SET deleted_at=? WHERE project_id=? AND kind='image'", Date.now(), pid);
+    const ctx = { params: Promise.resolve({ id: pid }) }, etat = async () => (await atelier.GET(new Request("http://localhost", { headers: { "accept-language": "fr" } }), ctx)).json();
+    expect((await etat()).lotPhotos).toBe(0);
+    const ids: string[] = []; for (const role of ["lifestyle", "realisation", "scene"]) ids.push((await saveAsset({ userId: u.id, projectId: pid, data: await jpeg("#8a6f52"), name: "chantier.jpg", mime: "image/jpeg", role, origin: "upload" })).id);
+    expect((await etat()).lotPhotos).toBe(3);
+    const lot = await (await atelier.POST(new Request("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "catalogue" }) }), ctx)).json();
+    expect(lot.photos.sort()).toEqual(ids.sort());
   });
 });

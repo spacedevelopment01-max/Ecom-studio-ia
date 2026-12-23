@@ -21,7 +21,7 @@ import { isAutoUsable } from "../quality/usable";
 import { clipFrames } from "./engine";
 import type { ShotReview } from "./types";
 import { all } from "../db";
-import { verificationDe } from "../atelier/verification-photos";
+import { photosDuMetier } from "../atelier/produits";
 import { assetData, assetMeta, getAsset, saveAsset } from "../library";
 import { loadProject, type Project } from "../projects";
 import { applyWordingDeep, loadWordingRules } from "../client-wording";
@@ -214,13 +214,6 @@ export const phraseDuPlanSur = (p: Pick<Project, "business">, s?: SubjectOption 
 export const photoQuiManque = (p: Pick<Project, "business">, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service"
   ? L("Il manque une photo de votre travail ou de votre lieu : la vidéo part de vos vraies photos, l'IA n'en invente pas. Ajoutez-la dans Images.", "A photo of your work or your place is missing: the video starts from your real photos, the AI never invents any. Add it in Images.")
   : L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
-/** Les vraies photos d'un métier : importées par le client ou venues de son site, assez grandes, jamais une personne sans son accord écrit. */
-export function photosDuMetier(projectId: string, max = 6): string[] {
-  return all<{ id: string; meta: string | null }>(
-    "SELECT id, meta FROM assets WHERE project_id = ? AND kind = 'image' AND deleted_at IS NULL AND status != 'rejected' AND origin IN ('upload','site') AND COALESCE(role,'original') IN ('original','lifestyle','scene','realisation','site','packshot') AND MIN(COALESCE(width,0), COALESCE(height,0)) >= 600 ORDER BY created_at DESC LIMIT 40", projectId)
-    .filter((a) => { let m: Record<string, any> = {}; try { m = JSON.parse(a.meta || "{}"); } catch { /* photo sans fiche */ } return !m.logo && !((m.hasPerson === true || m.triage?.hasPerson === true) && m.peopleConsent !== true) && verificationDe(m)?.etat !== "refusee"; })
-    .slice(0, max).map((a) => a.id);
-}
 /** Ce que montre le plan sûr : le produit détouré (validé), sinon sa vraie photo ; pour un métier de services, une de ses vraies photos (`k` : le plan). */
 export function safeShotSource(p: Project, s: SubjectOption | null, k = 0): { kind: "cutout" | "photo"; assetId: string } | null {
   if (p.business === "services" || s?.kind === "service") { const photos = photosDuMetier(p.id); return photos.length ? { kind: "photo", assetId: photos[k % photos.length] } : null; }

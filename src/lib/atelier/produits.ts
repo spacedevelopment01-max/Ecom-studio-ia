@@ -19,18 +19,29 @@ import { verificationDe } from "./verification-photos";
 /** Les photos de produit que le client a données : dans la conversation, dans ses Fichiers, au Catalogue, ou reprises de sa boutique. */
 const SES_PHOTOS = "project_id = ? AND deleted_at IS NULL AND kind = 'image' AND origin IN ('upload','site','import') AND role IN ('original','packshot','product','catalog-original','variant-original')";
 type Photo = { id: string; url: string; thumbUrl: string | null };
+/** Jamais une photo refusée à la vérification : une seule arrêtait tout le lot. */
+const sesPhotos = (projectId: string, max: number) => all<{ id: string; thumb_key: string | null; meta: string | null }>(`SELECT id, thumb_key, meta FROM assets WHERE ${SES_PHOTOS} ORDER BY created_at LIMIT ?`, projectId, max * 2)
+  .filter((r) => { try { return verificationDe(JSON.parse(r.meta || "{}"))?.etat !== "refusee"; } catch { return true; } }).slice(0, max);
 
-/** Les photos de produit du client, les premières déposées d'abord ; jamais une photo refusée. */
-export function photosDuProduit(projectId: string, max = 8): Photo[] {
-  return all<{ id: string; thumb_key: string | null; meta: string | null }>(`SELECT id, thumb_key, meta FROM assets WHERE ${SES_PHOTOS} ORDER BY created_at LIMIT ?`, projectId, max * 2)
-    .filter((r) => { try { return verificationDe(JSON.parse(r.meta || "{}"))?.etat !== "refusee"; } catch { return true; } }).slice(0, max).map(vueDePhoto);
-}
+/** Les photos de produit du client, les premières déposées d'abord. */
+export const photosDuProduit = (projectId: string, max = 8): Photo[] => sesPhotos(projectId, max).map(vueDePhoto);
 /** Une photo telle que l'écran la montre. */
 export const vueDePhoto = (a: { id: string; thumb_key: string | null }): Photo => ({ id: a.id, url: `/api/files/${a.id}`, thumbUrl: a.thumb_key ? `/api/files/${a.id}?thumb=1` : null });
 
-/** Les photos du client pour le lot « tout mon catalogue » (au plus `LOT_MAX`). */
-export function photosDuCatalogue(projectId: string): string[] {
-  return all<{ id: string }>(`SELECT id FROM assets WHERE ${SES_PHOTOS} ORDER BY created_at LIMIT ?`, projectId, LOT_MAX).map((r) => r.id);
+/** Les vraies photos d'un métier : importées par le client ou venues de son site, assez grandes, jamais une personne sans son accord écrit. */
+export function photosDuMetier(projectId: string, max = 6): string[] {
+  return all<{ id: string; meta: string | null }>(
+    "SELECT id, meta FROM assets WHERE project_id = ? AND kind = 'image' AND deleted_at IS NULL AND status != 'rejected' AND origin IN ('upload','site') AND COALESCE(role,'original') IN ('original','lifestyle','scene','realisation','site','packshot') AND MIN(COALESCE(width,0), COALESCE(height,0)) >= 600 ORDER BY created_at DESC LIMIT 40", projectId)
+    .filter((a) => { let m: Record<string, any> = {}; try { m = JSON.parse(a.meta || "{}"); } catch { /* photo sans fiche */ } return !m.logo && !((m.hasPerson === true || m.triage?.hasPerson === true) && m.peopleConsent !== true) && verificationDe(m)?.etat !== "refusee"; })
+    .slice(0, max).map((a) => a.id);
+}
+
+/**
+ * Les photos du lot « le même fond pour toutes mes photos » (au plus `LOT_MAX`) : celles de ses produits ; pour un métier, celles de son
+ * travail et de son lieu (un salon de cinquante-sept photos y lisait « ajoutez d'abord vos photos »).
+ */
+export function photosDuCatalogue(p: Pick<Project, "id" | "business">): string[] {
+  return p.business === "services" ? photosDuMetier(p.id, LOT_MAX) : sesPhotos(p.id, LOT_MAX).map((r) => r.id);
 }
 
 export type ProduitMontrable = { key: string; nom: string; photoId: string };

@@ -80,7 +80,7 @@ async function devisDuGeste(ctx: ToolContext, a: CreerArgs): Promise<Devis[]> {
     if ("jobId" in q) throw new Error(L("Cette création est déjà lancée.", "This creation has already started."));
     return [{ kind: "scene", operationId, request, token: q.approvalToken, maxMicro: q.maximumMicro, probableMicro: q.estimateMicro }];
   }
-  const photos = a.geste === "lot" ? photosDuCatalogue(p.id) : a.assetId ? [a.assetId] : [];
+  const photos = a.geste === "lot" ? photosDuCatalogue(p) : a.assetId ? [a.assetId] : [];
   if (!photos.length) throw Object.assign(new Error(a.geste === "lot" ? L("Aucune photo de produit à lui dans ce projet.", "No product photo of theirs in this project.") : "assetId manquant : la photo à retoucher (files.list)."), { internal: a.geste !== "lot" });
   const out: Devis[] = [];
   for (const assetId of photos) {
