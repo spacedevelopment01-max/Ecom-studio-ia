@@ -24,7 +24,7 @@ import { versionDefaite } from "../parcours-actions";
 import { menuProducts } from "./render";
 import { SECTION_GROUPS, sectionGroup } from "./section-groups";
 import { constructionsOf, TENUE_SECTIONS } from "./tenue";
-import { allSections, applyStructure, customThemeHistory, findSection, loadCustomTheme, newUid, requiredPages, saveCustomTheme, sectionHtml, undoCustomTheme, type CtSection, type CustomTheme, type MenuItem } from "./theme";
+import { allSections, applyStructure, customThemeHistory, findSection, loadCustomTheme, newUid, requiredPages, saveCustomTheme, sectionHtml, titreDe, undoCustomTheme, type CtSection, type CustomTheme, type MenuItem } from "./theme";
 
 // ---------------------------------------------------------------- lire le HTML d'une section, sans jamais le réécrire
 
@@ -125,7 +125,7 @@ export function sectionVue(t: CustomTheme, uid: string): SectionVue | null {
   const s = x.s, h = sectionHtml(s), top = trouver(h, {});
   const cs = constructionsOf(s.id);
   return {
-    uid, titre: libSection(s.id)?.title.replace(/ à la tenue de la marque/i, "") ?? s.id, page: x.page?.key ?? null, place: placeEnClair(t, x), cachee: !!s.cachee,
+    uid, titre: titreDe(s), page: x.page?.key ?? null, place: placeEnClair(t, x), cachee: !!s.cachee,
     fixe: !x.page || x.index < 0, constructions: cs.length > 1 ? dispositionsNommees(cs) : [], construction: s.construction ?? cs[0]?.key ?? null,
     masques: [...(s.css ?? "").matchAll(/([^{}]+)\{display:none!important\}/g)].map((m) => m[1].trim().replace(`[data-ct="${uid}"] > `, "")).filter((p) => CHEMIN.test(p)),
     photos: top ? [...new Set([top, ...parcours(top)].map(image).filter((i): i is string => !!i))] : [], fond: regleDe(s.css, regle(uid, null)).background ?? null,

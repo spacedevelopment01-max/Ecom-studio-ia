@@ -22,6 +22,7 @@ const VIEWS = [
   { key: "ordinateur", width: 1280, height: 900, maxHeight: 3200 },
   { key: "téléphone", width: 390, height: 844, maxHeight: 3600 },
 ] as const;
+type Vue = { key: string; width: number; height: number; maxHeight: number };
 
 export type ThemeShot = { view: string; data: Buffer };
 
@@ -120,12 +121,98 @@ export async function shootPages(html: string, keys: string[], o: { view: "ordin
     for (const key of keys) {
       await page.evaluate((k) => { const go = (window as unknown as { ctGo?: (key: string) => void }).ctGo; if (go) go(k); scrollTo(0, 0); }, key);
       await page.waitForTimeout(180);
+      await photosChargees(page);
       const m = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, w: document.documentElement.scrollWidth, vw: innerWidth }));
       const data = await page.screenshot({ type: "jpeg", quality: o.quality ?? 80, fullPage: true, clip: { x: 0, y: 0, width: v.width, height: Math.min(m.h, o.maxHeight ?? v.maxHeight) } });
       out.push({ key, data, overflow: Math.max(0, m.w - m.vw) });
     }
     return out;
   } finally { await browser.close().catch(() => {}); }
+}
+
+/** Une photo plus bas que l'écran ne se charge qu'au défilement : ici, toutes arrivent avant la capture. */
+async function photosChargees(page: import("playwright").Page) {
+  await page.evaluate(async () => {
+    for (const i of document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) i.loading = "eager";
+    const attendues = [...document.images].filter((i) => !i.complete && i.offsetParent !== null).map((i) => new Promise((r) => { i.addEventListener("load", r); i.addEventListener("error", r); }));
+    await Promise.race([Promise.all(attendues), new Promise((r) => setTimeout(r, 4000))]);
+  });
+}
+
+/** Un défaut vu par le Studio sur une page affichée : où, sur quel écran, dans quelle partie, et quoi corriger. */
+export type DefautAffiche = { page: string; ecran: "téléphone" | "tablette" | "ordinateur"; uid: string | null; quoi: string };
+export type PageAffichee = { page: string; ecran: DefautAffiche["ecran"]; image: Buffer; parties: { uid: string; haut: number; hauteur: number }[] };
+/**
+ * L'ŒIL DU STUDIO SUR LES PAGES D'UN SITE DESSINÉ (23 décembre 2026), sans IA : chaque page est affichée sur téléphone, tablette et
+ * ordinateur, et ce qui se mesure est mesuré : un élément qui sort de l'écran ou s'y coupe, deux textes l'un sur l'autre, un texte
+ * trop petit ou trop pâle, un bouton trop bas pour un doigt, une photo absente, un grand vide. Le goût, lui, se juge en image.
+ * Sans navigateur : null, jamais un faux « tout va bien ».
+ */
+export async function controlerPages(html: string, pages: readonly string[], o: { images?: boolean } = {}): Promise<{ defauts: DefautAffiche[]; vues: PageAffichee[] } | null> {
+  const defauts: DefautAffiche[] = [], vues: PageAffichee[] = [];
+  for (const v of [{ key: "téléphone", width: 390, height: 844, maxHeight: 9000 }, { key: "tablette", width: 820, height: 1180, maxHeight: 9000 }, { key: "ordinateur", width: 1280, height: 860, maxHeight: 9000 }] as const) {
+    const opened = await open(html, v);
+    if (!opened) return null;
+    const { browser, page } = opened;
+    try {
+      // Le code qui part dans le navigateur ne connaît pas l'aide « __name » de l'outil de compilation.
+      await page.evaluate("window.__name=(f)=>f");
+      await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}.tn-barre{display:none!important}" });
+      for (const cle of pages) {
+        await page.evaluate((k) => { const go = (window as unknown as { ctGo?: (key: string) => void }).ctGo; if (go) go(k); scrollTo(0, 0); }, cle);
+        await page.waitForTimeout(150);
+        await photosChargees(page);
+        const vu = await page.evaluate(({ doigt }) => {
+          const W = document.documentElement.clientWidth, out: { uid: string; quoi: string }[] = [], parties: { uid: string; haut: number; hauteur: number }[] = [];
+          const lum = (c: number[]) => { const f = c.map((x) => { const y = x / 255; return y <= 0.03928 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+          const rgba = (s: string) => { const m = s.match(/[\d.]+/g)?.map(Number) ?? []; return /^color\(srgb/.test(s) ? [m[0] * 255, m[1] * 255, m[2] * 255, m[3] ?? 1] : [m[0] ?? 0, m[1] ?? 0, m[2] ?? 0, m[3] ?? 1]; };
+          const dit = (e: Element) => `« ${(e.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 46)} »`;
+          for (const partie of document.querySelectorAll<HTMLElement>("main.tb-pg:not([hidden]) > .dz[data-ct]")) {
+            const uid = partie.dataset.ct!, cadre = partie.getBoundingClientRect();
+            if (cadre.height < 8) continue;
+            parties.push({ uid, haut: Math.round(cadre.top + scrollY), hauteur: Math.round(cadre.height) });
+            const visibles = [...partie.querySelectorAll<HTMLElement>("*")].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && Number(s.opacity) > 0.05 && !e.closest("details:not([open]) > :not(summary)"); });
+            const defile = (e: HTMLElement) => { for (let x = e.parentElement; x && x !== partie.parentElement; x = x.parentElement) if (/(auto|scroll)/.test(getComputedStyle(x).overflowX) && x.scrollWidth > x.clientWidth + 2) return true; return false; };
+            const textes = visibles.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim().length > 1));
+            for (const e of new Set([...textes, ...visibles.filter((x) => x.matches("a,button,input,select,textarea"))])) {
+              const r = e.getBoundingClientRect();
+              if ((r.right > W + 2 || r.left < -2) && !defile(e)) out.push({ uid, quoi: `${dit(e)} sort de l'écran` });
+              const s = getComputedStyle(e);
+              if (/(hidden|clip)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 3 && s.textOverflow !== "ellipsis") out.push({ uid, quoi: `${dit(e)} est coupé dans sa boîte` });
+            }
+            for (const e of textes) {
+              const s = getComputedStyle(e), px = parseFloat(s.fontSize);
+              if (px < 12.5) out.push({ uid, quoi: `${dit(e)} est écrit trop petit (${Math.round(px)} px)` });
+              // Sur un fond uni seulement : posé sur une photo, le texte se juge en image.
+              const r = e.getBoundingClientRect(), dessus = [...partie.querySelectorAll("img")].some((i) => { const q = i.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; });
+              if (dessus) continue;
+              let fond: number[] | null = null;
+              for (let x: HTMLElement | null = e; x && !fond; x = x.parentElement) { const st = getComputedStyle(x); if (st.backgroundImage !== "none") break; const c = rgba(st.backgroundColor); if (c[3] > 0.9) fond = c; }
+              if (!fond) continue;
+              const c = rgba(s.color), melee = [0, 1, 2].map((k) => c[k] * c[3] + fond![k] * (1 - c[3])), a = lum(melee), b = lum(fond), contraste = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+              if (contraste < (px >= 24 ? 2.6 : 3.6)) out.push({ uid, quoi: `${dit(e)} se lit mal sur son fond (contraste ${contraste.toFixed(1)})` });
+            }
+            // Deux textes l'un sur l'autre.
+            const boites = textes.filter((e) => !e.querySelector("p,h1,h2,h3,h4,li,a,span")).map((e) => ({ e, r: e.getBoundingClientRect() }));
+            for (let i = 0; i < boites.length; i++) for (let j = i + 1; j < boites.length; j++) { const a = boites[i], b = boites[j]; if (a.e.contains(b.e) || b.e.contains(a.e)) continue; const l = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (l > 6 && h > 6) { out.push({ uid, quoi: `${dit(a.e)} et ${dit(b.e)} se superposent` }); break; } }
+            if (doigt) for (const e of visibles.filter((x) => x.matches("a,button"))) { const s = getComputedStyle(e), r = e.getBoundingClientRect(), bouton = rgba(s.backgroundColor)[3] > 0.5 || parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; if (bouton && r.height < 40 && (e.textContent ?? "").trim()) out.push({ uid, quoi: `le bouton ${dit(e)} est trop bas pour un doigt (${Math.round(r.height)} px)` }); }
+            for (const i of partie.querySelectorAll("img")) if (i.complete && !i.naturalWidth) out.push({ uid, quoi: `une photo ne s'affiche pas (« ${i.alt.slice(0, 40)} »)` });
+            // Un grand vide : une longue bande de la partie où rien ne se voit.
+            const plein = visibles.filter((e) => e.matches("img,input,textarea,select,button") || textes.includes(e)).map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.bottom]).sort((a, b) => a[0] - b[0]);
+            let bas = cadre.top, vide = 0;
+            for (const [h, b] of [...plein, [cadre.bottom, cadre.bottom]]) { vide = Math.max(vide, h - bas); bas = Math.max(bas, b); }
+            if (vide > (doigt ? 300 : 380)) out.push({ uid, quoi: `un grand vide de ${Math.round(vide)} px` });
+          }
+          return { out, parties, hauteur: document.documentElement.scrollHeight, deborde: document.documentElement.scrollWidth - W };
+        }, { doigt: v.key === "téléphone" });
+        const deja = new Set<string>();
+        for (const d of vu.out) { const k = `${d.uid}|${d.quoi}`; if (!deja.has(k)) { deja.add(k); defauts.push({ page: cle, ecran: v.key, uid: d.uid, quoi: d.quoi }); } }
+        if (vu.deborde > 1) defauts.push({ page: cle, ecran: v.key, uid: null, quoi: `la page dépasse l'écran de ${vu.deborde} px` });
+        if (o.images && v.key !== "tablette") vues.push({ page: cle, ecran: v.key, parties: vu.parties, image: await page.screenshot({ type: "jpeg", quality: 78, fullPage: true, clip: { x: 0, y: 0, width: v.width, height: Math.min(vu.hauteur, v.maxHeight) } }) });
+      }
+    } finally { await browser.close().catch(() => {}); }
+  }
+  return { defauts, vues };
 }
 
 /**
@@ -179,7 +266,7 @@ export async function shootAccueil(html: string, view: "ordinateur" | "télépho
 }
 
 /** Ouvre le thème dans un Chromium local ; tout est servi par le Studio lui-même. */
-async function open(html: string, v: (typeof VIEWS)[number], scale?: number) {
+async function open(html: string, v: Vue, scale?: number) {
   const executablePath = chromiumPath();
   if (!executablePath) return null;
   const { chromium } = await import("playwright");

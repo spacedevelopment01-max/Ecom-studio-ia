@@ -35,7 +35,7 @@ import { hdAspect } from "../mockup-code/prompts";
 import { imageReferences, mockupImageRoute } from "../mockup-code/tools";
 import { cutoutPhoto, FOND_A_DETOURER } from "./cutout-photo";
 import { authenticSection, isCutoutPhoto, familySections, libSection, onlyFor, sectionByRef, isCardSection } from "./library";
-import { allSections, applyStructure, BUY_OPTIONS, checkCustomTheme, findSection, loadConcepts, loadCustomTheme, replaceOnce, requiredPages, saveConcepts, saveCustomTheme, scopedCss, sectionHtml, THEME_KEY, MAX_PRODUCT_PAGES, undoCustomTheme, type CustomTheme, type MenuItem, type SiteKind, type StructureOp } from "./theme";
+import { allSections, applyStructure, BUY_OPTIONS, checkCustomTheme, findSection, loadConcepts, loadCustomTheme, replaceOnce, requiredPages, saveConcepts, saveCustomTheme, scopedCss, sectionHtml, THEME_KEY, titreDe, MAX_PRODUCT_PAGES, undoCustomTheme, type CtSection, type CustomTheme, type MenuItem, type SiteKind, type StructureOp } from "./theme";
 import { listProducts } from "../../products/catalog";
 import { activityPlan, companyOf } from "../activity";
 import { brandBrief, remplacerLePassage, siteCopyModel } from "./brand";
@@ -90,14 +90,14 @@ export function carteDuFil(projectId: string, t: CustomTheme) {
 }
 
 export function themeCard(projectId: string, t: CustomTheme) {
-  const desc = (uid: string, id: string) => { const l = libSection(id); return { uid, titre: l?.title ?? id, role: l?.role ?? "?" }; };
+  const desc = (s: CtSection) => ({ uid: s.uid, titre: titreDe(s), role: libSection(s.id)?.role ?? "?" });
   return {
     href: `/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${t.rev}`,
     boutique: `/studio/${projectId}/boutique`,
     open: `/api/projects/${projectId}/custom-theme?rev=${t.rev}`,
     rev: t.rev, famille: t.family, style: t.style, choisi: !!t.chosen,
-    enTete: t.header ? desc(t.header.uid, t.header.id) : null, piedDePage: t.footer ? desc(t.footer.uid, t.footer.id) : null, recherche: t.search ? desc(t.search.uid, t.search.id) : null,
-    pages: t.pages.map((p) => ({ key: p.key, label: p.label, sections: p.sections.map((s) => ({ ...desc(s.uid, s.id), textesClient: !!s.clientTexts, retouchee: !!(s.html || s.css) })) })),
+    enTete: t.header ? desc(t.header) : null, piedDePage: t.footer ? desc(t.footer) : null, recherche: t.search ? desc(t.search) : null,
+    pages: t.pages.map((p) => ({ key: p.key, label: p.label, sections: p.sections.map((s) => ({ ...desc(s), textesClient: !!s.clientTexts, retouchee: !!(s.html || s.css) })) })),
     aRevoir: checkCustomTheme(t).map((x) => `${x.level} : ${x.text}`),
     // Photos d'exemple encore à remplacer (essai du 9 novembre : SINA les devinait au nom des fichiers, à tort).
     photosExemple: photoSlots(t).slice(0, 60).map((x) => `${x.place} › ${x.section}`),
@@ -1041,13 +1041,13 @@ const readTool: AgentTool<{ uid: string }> = {
     // Coordonnées déjà enregistrées : jamais redemandées au client (essai Heure Dorée : l'adresse était redemandée).
     const co = (() => { try { return companyOf(p.id); } catch { return {}; } })() as Record<string, string | undefined>;
     const coordonnees = Object.fromEntries(["legalName", "address", "email", "phone"].filter((k) => co[k]).map((k) => [k, co[k]]));
-    return { ok: true, summary: L(`Section « ${l?.title} » (${x.place}) lue.`, "Section read."), data: { uid: a.uid, titre: l?.title, role: l?.role, place: x.place, fait: l?.does, textesClient: !!x.s.clientTexts, ...(Object.keys(coordonnees).length ? { coordonneesEnregistrees: coordonnees } : {}), css: x.s.css ?? "", html: sansNomDExemple(html.length > 30000 ? html.slice(0, 30000) + "…[coupé]" : html).texte } };
+    return { ok: true, summary: L(`Section « ${titreDe(x.s)} » (${x.place}) lue.`, "Section read."), data: { uid: a.uid, titre: titreDe(x.s), role: l?.role, place: x.place, fait: l?.does, textesClient: !!x.s.clientTexts, ...(Object.keys(coordonnees).length ? { coordonneesEnregistrees: coordonnees } : {}), css: x.s.css ?? "", html: sansNomDExemple(html.length > 30000 ? html.slice(0, 30000) + "…[coupé]" : html).texte } };
   },
 };
 
 /** L'endroit touché, comme il le lit : sa page, et le titre de la partie dans l'onglet de son site. */
 const ouSurLeSite = (t: CustomTheme, x: NonNullable<ReturnType<typeof findSection>>) => {
-  const titre = libSection(x.s.id)?.title.replace(/ à la tenue de la marque/i, "");
+  const titre = titreDe(x.s);
   return `${x.page ? `page « ${x.page.label} »` : x.place === "en-tête" || x.s === t.header ? "en haut de toutes les pages" : x.s === t.footer ? "en bas de toutes les pages" : "sur toutes les pages"}${titre ? `, partie « ${titre} »` : ""}`;
 };
 /** Un geste sur la composition, dit au client. */
@@ -1148,7 +1148,7 @@ const editTool: AgentTool<EditArgs> = {
       if (css.trim() !== (x.s.css ?? "").trim()) x.s.css = css.trim() || undefined;
       if (a.clientTexts !== undefined) x.s.clientTexts = a.clientTexts;
       if (!done.length && a.clientTexts === undefined) return { ok: false, summary: L("Aucune modification demandée.", "Nothing to change."), internal: true };
-      return saved(ctx, next, `: section « ${libSection(x.s.id)?.title} » (${x.place}) modifiée — ${done.join(" ; ") || "textes marqués comme ceux du client"}`, { retouche: true, dit: { quoi: `Ton site a changé, ${ouSurLeSite(t, x)}`, detail: done.join(" ; ") || "ces textes sont les tiens" } });
+      return saved(ctx, next, `: section « ${titreDe(x.s)} » (${x.place}) modifiée — ${done.join(" ; ") || "textes marqués comme ceux du client"}`, { retouche: true, dit: { quoi: `Ton site a changé, ${ouSurLeSite(t, x)}`, detail: done.join(" ; ") || "ces textes sont les tiens" } });
     } catch (e) { return { ok: false, summary: L(`Rien n'est modifié : ${(e as Error).message}.`, "Nothing changed."), hint: "Relis la section (custom.section) et recopie le passage exact ; ne dis pas au client que c'est fait." }; }
   },
 };

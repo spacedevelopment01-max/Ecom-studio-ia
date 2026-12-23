@@ -30,6 +30,7 @@ import { articlesEnAttente, tenueMetiers, tenueVitrine, withTenueSite, withVente
 import { factLine } from "../activity";
 import { avecLesFaitsConnus } from "./site-facts";
 import { reglagesAttrs, reglagesDePage, signeDe, signeSurPage } from "./signatures";
+import { estDessinee, marquerLesManques, remplirPartie, SOCLE } from "./dessinees";
 
 /** Feuilles ou scripts des sections à tenue réellement présents dans public/sections (un module sans script n'en charge pas). */
 const tenueFiles = (kind: "css" | "js") => TENUE_FILES[kind].filter((f) => { try { return fs.statSync(path.join(LIBRARY_DIR(), f)).size > 0; } catch { return false; } });
@@ -467,7 +468,7 @@ export function tenueProducts(projectId: string, t?: CustomTheme): TenueProduct[
   // Un produit sans photo au catalogue, sur un site créé AVANT le 17 novembre 2026 : ses cartes reprennent la photo que SINA
   // avait créée pour le bloc d'achat de SA fiche. Un site créé depuis n'a plus de telle photo (un produit ne s'invente
   // pas) : sa carte montre « Ta photo ici » jusqu'à ce que le client importe sa photo.
-  return listProducts(projectId).map((p, i) => ({ title: p.data.title, image: p.data.images[0]?.assetId ? assetUrl({ id: p.data.images[0].assetId }) : fiches.get(p.handle) ?? (i === 0 ? fiches.get("") ?? null : null), price: priceText(p), go: t ? productPageKey(t, p.handle) : null, soldOut: soldOut(p), families: p.data.categories.map((c) => c.trim()).filter(Boolean), cents: p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null }));
+  return listProducts(projectId).map((p, i) => ({ title: p.data.title, image: p.data.images[0]?.assetId ? assetUrl({ id: p.data.images[0].assetId }) : fiches.get(p.handle) ?? (i === 0 ? fiches.get("") ?? null : null), price: priceText(p), go: t ? productPageKey(t, p.handle) : null, soldOut: soldOut(p), families: p.data.categories.map((c) => c.trim()).filter(Boolean), cents: p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null, text: enUneLigne((p.data.description_html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")) }));
 }
 /**
  * Repère des photos du catalogue (une suite courte qui change dès qu'un produit reçoit, perd ou change de photo) : l'aperçu
@@ -582,7 +583,8 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   templates ??= read("templates.html");
   const name = p.brand?.name || p.name || "";
   const roleOf = (place: string) => (place === "en-tête" ? "header" : place === "pied de page" ? "footer" : place === "recherche" ? "search" : "page");
-  const own = allSections(t).filter((x) => x.s.css).map((x) => x.s.css!).join("\n");
+  // Un site dessiné (dessinees.ts) : le socle de ses parties, leur style commun, puis celui de chacune.
+  const own = [...(allSections(t).some((x) => estDessinee(x.s)) ? [SOCLE, t.dessin?.feuille ?? ""] : []), ...allSections(t).filter((x) => x.s.css).map((x) => x.s.css!)].join("\n");
   const sampleTexts = allSections(t).some((x) => !x.s.clientTexts);
   const flags = siteFlags(buyFlags(featuresOf(p.id)), t.settings, (() => { try { return freeShippingFrom(companyOf(p.id).shipping); } catch { return null; } })());
   // Tiroir de panier à tenue : c'est lui qui s'ouvre (l'ancien tiroir, qui déplaçait la page panier, ne s'en mêle pas).
@@ -608,11 +610,13 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   // le téléphone de l'en-tête de services est celui du client. En-tête d'une page d'arrivée : le nom du vrai produit.
   const clesDesPages = t.pages.map((pg) => pg.key), marque = (s: CtSection, role: string, business?: "products" | "services") => { const h = sectionMarkup(s, name, role, business); return role === "header" ? h : sansLiensMorts(h, clesDesPages); };
   const shell = (s: CtSection | null | undefined, place: string) => (s ? (place === "en-tête" ? withVenteArrivee(withTenueSite(withMenu(marque(s, roleOf(place)), t.menu, { boutique: flags.hdCart !== "0" || p.business !== "services", families: site.families, products: tnProducts }), { phone: site.phone }), site) : withTenueSite(marque(s, roleOf(place)), site)) : "");
+  /** Une partie dessinée se remplit avec les vraies données, à ses propres repères ; vide de ce qui la fait vivre, elle ne se montre pas. */
+  const dessinee = (s: CtSection, page: string) => { const h = remplirPartie(sectionHtml(s), { site, marque: name, pages: clesDesPages, page }); return h === null ? "" : marque({ ...s, html: marquerLesManques(h) }, "page"); };
   // Une page qui porte sa propre coque (page d'arrivée d'une publicité) : SON en-tête ouvre la page, SON pied la ferme ;
   // quand elle est affichée, rien du site ne se pose autour (règle « data-coque » de la feuille, posée par la navigation).
   // Le signe de la marque (signatures.ts) : sur l'ouverture, un moment du milieu et la fin de l'accueil, la fin des autres pages importantes.
   const signe = signeDe(t.tenue);
-  const body = t.pages.map((pg, i) => `<main class="tb-pg" data-pg="${esc(pg.key)}"${hasCoque(pg) ? " data-coque" : ""}${pg.seo ? ` data-seo-title="${esc(pg.seo.title)}" data-seo-desc="${esc(pg.seo.description)}"` : ""}${i ? " hidden" : ""}>${hasCoque(pg) ? `${shell(pg.coque!.header, "en-tête")}\n` : ""}${signeSurPage(pg.key, reglagesDePage(t.famille, pg.key, pg.sections).map((s) => withTenueAchat(realMap(withTenueSite(withTenuePrestations(withTenueProducts(withTenueBuyBlock(withRealBuyBlock(marque(s, "page", p.business === "services" ? "services" : "products"), buy), buyOf(pg)), listedProducts(tnProducts, pg.key)), tnPrestations), site), address), p.id, pg.product, { selecteur: !pg.sections.some((x) => x.id === "tn-versions"), fiches })), signe).join("\n")}${hasCoque(pg) ? `\n${shell(pg.coque!.footer, "pied de page")}` : ""}</main>`).join("\n");
+  const body = t.pages.map((pg, i) => `<main class="tb-pg" data-pg="${esc(pg.key)}"${hasCoque(pg) ? " data-coque" : ""}${pg.seo ? ` data-seo-title="${esc(pg.seo.title)}" data-seo-desc="${esc(pg.seo.description)}"` : ""}${i ? " hidden" : ""}>${hasCoque(pg) ? `${shell(pg.coque!.header, "en-tête")}\n` : ""}${signeSurPage(pg.key, reglagesDePage(t.famille, pg.key, pg.sections).map((s) => estDessinee(s) ? dessinee(s, pg.key) : withTenueAchat(realMap(withTenueSite(withTenuePrestations(withTenueProducts(withTenueBuyBlock(withRealBuyBlock(marque(s, "page", p.business === "services" ? "services" : "products"), buy), buyOf(pg)), listedProducts(tnProducts, pg.key)), tnPrestations), site), address), p.id, pg.product, { selecteur: !pg.sections.some((x) => x.id === "tn-versions"), fiches })), signe).join("\n")}${hasCoque(pg) ? `\n${shell(pg.coque!.footer, "pied de page")}` : ""}</main>`).join("\n");
   // Sections de tout le site : le bandeau au-dessus de l'en-tête ; les fenêtres (cookies, âge, discussion) posées en bas de l'écran.
   const extras = (group: "bandeau" | "partout") => [...(t.extras ?? []), ...(drawer && !(t.extras ?? []).includes(drawer) ? [drawer] : [])].filter((s) => (tenueSection(s.id)?.group ?? "partout") === group).map((s) => withTenueAchat(withTenueSite(marque(s, "page"), site), p.id)).join("\n");
   const windows = extras("partout"), agenda = p.business === "services" ? lienRdv(p.id) : null;

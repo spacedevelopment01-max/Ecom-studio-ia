@@ -10,6 +10,17 @@ import type { OrdrePiece } from "./tenue-ordre";
 
 export const TENUE_TAG = "tenue";
 
+/**
+ * La partie codée d'après un dessin (dessinees.ts) : son nom, ses mots et son style sont écrits dans la section elle-même ; la
+ * bibliothèque n'en connaît que le genre. Jamais proposée dans une liste de pièces : elle naît d'un dessin validé par le client.
+ */
+export const PARTIE = "dz-partie";
+export const PIECE_DESSINEE: LibSection = {
+  id: PARTIE, title: "Partie dessinée pour la marque", kind: "Dessin · toutes les pages", role: "dessinée",
+  does: "Une partie de page dessinée pour cette marque, validée par le client, puis codée d'après son dessin.", anim: "Aucune animation : la page reste calme.",
+  family: "classique", style: null, tags: [TENUE_TAG, "dessinee"], demoFrame: false, html: `<section class="dz"></section>`,
+};
+
 export type Construction = { key: string; label: string };
 export type TenueSection = LibSection & {
   /** Les façons de bâtir la section (attribut data-tn-c) ; vide : une seule. La première est celle par défaut. */

@@ -32,7 +32,9 @@ import { avecSigne, placesDuSigne, reglagesAttrs, reglagesDePage, signeDe } from
 import { TENUE_FILES, TENUE_SECTIONS, coupe, isTenueSection, repere, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenuePrestations, type TenuePrestation } from "./tenue";
 import { isHeaderRoot, withMenu } from "./menu";
 import { venteBoutique, withAchatId, withAchatOptions, withTenueComparison, withTenueFamilies, withTenueSite, type TenueSite } from "./tenue-data";
-import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme } from "./theme";
+import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, titreDe, type CtPage, type CtSection, type CustomTheme } from "./theme";
+import { estDessinee, remplirPartie, SOCLE } from "./dessinees";
+import { retouchesAuDepart } from "./retouches-au-depart";
 import { freeShippingFrom, type ShopOffers } from "../product-features";
 
 export type ExportProblem = { level: "bloquant" | "à savoir"; text: string };
@@ -655,10 +657,13 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
 /** Une section du thème → sa section Shopify (HTML en Liquid, sa part de la feuille, un schéma). */
 function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce de la coque propre à une page : traitée comme un en-tête ou un pied, sans la feuille du site. */ coque?: "header" | "footer"; /** Le signe de la marque se pose dans son grand titre (signatures.ts). */ signe?: boolean } = {}): string | null {
   const l = libSection(s.id);
-  const where = `${c.page?.label ?? (o.header ? "En-tête" : "Site")} › ${(l?.title ?? s.id).replace(/ à la tenue de la marque/i, "")}`;
+  const where = `${c.page?.label ?? (o.header ? "En-tête" : "Site")} › ${titreDe(s)}`;
+  if (estDessinee(s)) return partieEnBoutique(c, s, where);
   if (!isTenueSection(l)) { c.problems.push({ level: "bloquant", text: `${where} : cette section ne peut pas partir en boutique : remplace-la ou retire-la` }); return null; }
   const built = validConstruction(s.id, s.construction);
-  let html = literal(o.header || o.coque === "header" ? sectionHtml(s) : sansLiensMorts(sectionHtml(s), c.t.pages.map((pg) => pg.key)));
+  // Ce que le client a masqué ou recoloré de sa main part avec la pièce.
+  const change = retouchesAuDepart(sectionHtml(s), s.css, s.uid);
+  let html = literal(o.header || o.coque === "header" ? change.html : sansLiensMorts(change.html, c.t.pages.map((pg) => pg.key)));
   const root = rootOf(html);
   // En-têtes du thème unique : le menu prend la forme de la construction ; photos des familles et produits mis en avant
   // sont lus dans la boutique (collections), jamais figés dans le thème.
@@ -696,7 +701,7 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
   html = links(c, photos(c, html, where), where);
   const signe = o.signe ? signeDe(c.t.tenue) : null;
   if (signe) html = avecSigne(html, signe) ?? html;
-  html = html.replace(/\sonclick="return false"/g, "").replace(/^<(section|footer|aside|div)\b/, `<$1${built ? ` data-tn-c="${built}"` : ""}${o.coque ? " data-tn-coque" : ""}${reglagesAttrs(s.id, built, s.reglages)}`);
+  html = html.replace(/\sonclick="return false"/g, "").replace(/^<(section|footer|aside|div)\b/, `<$1${change.css ? ` data-ct="${s.uid}"` : ""}${built ? ` data-tn-c="${built}"` : ""}${o.coque ? " data-tn-coque" : ""}${reglagesAttrs(s.id, built, s.reglages)}`);
   // Toute la feuille part avec l'en-tête (il est sur toutes les pages), dans l'ordre d'origine : couleurs et polices
   // de la marque, fond de page, socle, règles des sections utilisées, puis les règles propres à la boutique.
   const fond = c.input.palette?.light ?? "#F6F1E7";
@@ -711,9 +716,31 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
     const parts = themeCssParts(c.roots, FEUILLE_MAX - tete.length - html.length - SHOP_CSS.length, FEUILLE_MAX - SHOP_CSS.length);
     css = [tete, parts[0], ...(parts.length === 1 ? [SHOP_CSS] : [])].join("\n");
     c.suite.push(...parts.slice(1).map((x, i, all) => (i === all.length - 1 ? `${x}\n${SHOP_CSS}` : x)));
+    // Le site dessiné : le socle de ses parties et leur style commun, sur toutes les pages, dans leur propre feuille.
+    if (allSections(c.t).some((x) => estDessinee(x.s))) c.suite.push(`${SOCLE}\n${c.t.dessin?.feuille ?? ""}`);
   }
-  const name = nomCourt((l?.title ?? s.id).replace(/ à la tenue de la marque/, ""));
+  if (change.css) css = [css, change.css].filter(Boolean).join("\n");
+  const name = nomCourt(titreDe(s));
   return `{%- comment -%} E-COM STUDIO IA : section du thème sur mesure (${s.id}). {%- endcomment -%}\n<div class="ctw ctw-${c.t.family}"${tenueAttrs(c.t.tenue, c.input.fonts?.heading, c.t.famille)}>${html}</div>\n${css ? `{% stylesheet %}\n${css}\n{% endstylesheet %}\n` : ""}{% schema %}\n${JSON.stringify({ name, settings: [] })}\n{% endschema %}\n`;
+}
+
+/**
+ * Une partie dessinée → sa section de boutique : ses produits et leurs prix lus en direct, ses vraies coordonnées écrites, ses liens
+ * vers les vraies pages, ses formulaires branchés, son style avec elle.
+ */
+function partieEnBoutique(c: Ctx, s: CtSection, where: string): string | null {
+  const pages = c.t.pages.map((pg) => pg.key), change = retouchesAuDepart(sectionHtml(s), s.css, s.uid), co = c.input.company ?? {};
+  const familles = [...new Set(c.input.products.flatMap((p) => p.categories.map((x) => x.trim()).filter(Boolean)))];
+  const rempli = remplirPartie(literal(sansLiensMorts(change.html, pages)), { marque: c.input.name, pages, page: c.page?.key ?? null, site: {
+    ...(c.input.site ?? {}), shipping: co.shipping ?? null, returns: co.returns ?? null, prestations: c.input.prestations ?? [],
+    products: c.input.products.map((p) => ({ title: p.title, image: null, price: null, go: `p:${p.handle}`, families: p.categories })),
+    families: familles.map((name) => ({ name, to: `shop:${name}`, image: null, products: [] })) } }, { boutique: c.input.business === "products" });
+  if (rempli === null) { c.problems.push({ level: "à savoir", text: `${where} : cette partie attend tes informations, elle se montrera dès qu'elles seront là` }); return null; }
+  c.uid = s.uid; c.retirer = !!c.input.dropMissing || !!c.input.manquesRetires?.[s.uid]?.length;
+  let html = missing(c, rempli, where);
+  html = links(c, photos(c, forms(html, /data-formulaire="lettre"/.test(html) ? "tn-infolettre" : null, c.input.business === "services"), where), where);
+  html = html.replace(/\sonclick="return false"/g, "").replace(/^<section\b/, `<section data-ct="${s.uid}"`);
+  return `{%- comment -%} E-COM STUDIO IA : partie dessinée pour la marque. {%- endcomment -%}\n<div class="ctw ctw-${c.t.family}"${tenueAttrs(c.t.tenue, c.input.fonts?.heading, c.t.famille)}>${html}</div>\n${change.css ? `{% stylesheet %}\n${change.css}\n{% endstylesheet %}\n` : ""}{% schema %}\n${JSON.stringify({ name: nomCourt(titreDe(s)), settings: [] })}\n{% endschema %}\n`;
 }
 
 /** Type des sections de suite de la feuille du site (« es-custom-feuille-1 »…). */
@@ -746,7 +773,7 @@ export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExpo
   t = sansLesCachees(t);
   const problems: ExportProblem[] = [], files: Record<string, string> = {};
   const customSections: ThemeSpec["customSections"] = {}, templates: Record<string, TemplateJson> = {}, pages: StorePage[] = [], productSuffixes: Record<string, string> = {};
-  const add = (c: Ctx, s: CtSection, o: { header?: boolean; coque?: "header" | "footer"; signe?: boolean } = {}): string | null => { const liquid = sectionLiquid(c, s, o); if (!liquid) return null; const type = `es-custom-${s.uid}`; customSections[type] = { name: nomCourt((libSection(s.id)?.title ?? s.id).replace(/ à la tenue de la marque/, "")), liquid }; return type; };
+  const add = (c: Ctx, s: CtSection, o: { header?: boolean; coque?: "header" | "footer"; signe?: boolean } = {}): string | null => { const liquid = sectionLiquid(c, s, o); if (!liquid) return null; const type = `es-custom-${s.uid}`; customSections[type] = { name: nomCourt(titreDe(s)), liquid }; return type; };
   const group = (list: (string | null)[], type: "header" | "footer", name: string) => { const ok = list.filter((x): x is string => !!x); return { type, name, sections: Object.fromEntries(ok.map((x) => [x.replace(/^es-custom-/, "tn-"), { type: x, settings: {} }])), order: ok.map((x) => x.replace(/^es-custom-/, "tn-")) }; };
   const roots = new Set(allSections(t).map((x) => rootOf(sectionHtml(x.s))).filter((x): x is string => !!x));
   const suite: string[] = [];

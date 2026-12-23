@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { FamilyId } from "../section-families";
 import { TENUE_SECTIONS, TENUE_TAG, tenueTraits } from "./tenue";
+import { PARTIE, PIECE_DESSINEE } from "./tenue-base";
 
 export type LibSection = {
   id: string;
@@ -75,7 +76,8 @@ export function inlineBackgrounds(html: string): string {
   }
   return out;
 }
-export const libSection = (id: string): LibSection | null => sectionLibrary().sections.find((s) => s.id === id) ?? null;
+/** La partie dessinée n'est pas dans la banque (personne ne la choisit dans une liste) : elle se connaît seulement par son nom. */
+export const libSection = (id: string): LibSection | null => (id === PARTIE ? PIECE_DESSINEE : sectionLibrary().sections.find((s) => s.id === id) ?? null);
 /**
  * Sections dont le contenu AFFICHÉ est fabriqué par le script de démonstration (produits, questions ou prestations de
  * la démo : thés, électricien, restaurant) : le rédacteur ne voit pas ces textes et ne peut pas les réécrire pour la

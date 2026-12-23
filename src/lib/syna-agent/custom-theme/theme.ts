@@ -18,6 +18,8 @@ export type CtSection = {
   uid: string;
   /** Section de la bibliothèque. */
   id: string;
+  /** Le nom de cette partie, quand elle a été dessinée pour lui (dessinees.ts) : « L'atelier », « Les pièces de saison ». */
+  nom?: string;
   /** HTML retouché (textes du client, photos, mise en page) ; absent : celui de la bibliothèque. */
   html?: string;
   /** Règles CSS propres à cette section (toutes préfixées par [data-ct="uid"]). */
@@ -99,6 +101,10 @@ export type CustomTheme = {
   /** La partition choisie pour chaque page importante (clé de page → identifiant de partitions.ts), gardée pour les sites suivants. */
   partitions?: Record<string, string>;
   version: 1;
+  /** Comment ce site est né : dessiné page par page puis codé (dessinees.ts) ; absent, monté avec les pièces du Studio. */
+  methode?: "dessin";
+  /** Le site dessiné : le style commun à toutes ses parties, et les dessins validés dont chaque page est tirée. */
+  dessin?: { feuille: string; pages: Record<string, { idee: string; dessins: string[] }>; tache: string };
   family: FamilyId;
   style: string;
   header: CtSection | null;
@@ -134,6 +140,8 @@ const HISTORY_KEY = "syna.custom_theme.history";
 const HISTORY_MAX = 15;
 
 export const newUid = () => "s" + crypto.randomBytes(4).toString("hex");
+/** Le nom d'une section, tel qu'on le dit au client : celui de sa partie dessinée, sinon celui de la bibliothèque. */
+export const titreDe = (s: Pick<CtSection, "id" | "nom">): string => s.nom?.trim() || (libSection(s.id)?.title ?? s.id).replace(/ à la tenue de la marque/i, "");
 export const sectionHtml = (s: CtSection): string => { const h = avecIllustrations(s.id, withSectionLinks(inlineBackgrounds(s.html ?? libSection(s.id)?.html ?? ""), s.links)); return s.id === "scene-achetable" ? sceneGrid(h) : h; };
 
 /**
@@ -190,7 +198,7 @@ export function deadLinks(t: CustomTheme): { uid: string; place: string; title: 
     if (x.place === "en-tête" || x.place === "recherche") continue;
     for (const m of sectionHtml(x.s).matchAll(/<(a|button)\b[^>]*\sdata-go="([^"]*)"[^>]*>([\s\S]*?)<\/\1>/g)) {
       const text = linkText(m[3]);
-      if (text && !/\[À compléter/.test(text) && !alive(m[2]) && !out.some((o) => o.uid === x.s.uid && o.text === text)) out.push({ uid: x.s.uid, place: x.page?.label ?? x.place, title: libSection(x.s.id)?.title ?? x.s.id, text: text.slice(0, 60), to: m[2] });
+      if (text && !/\[À compléter/.test(text) && !alive(m[2]) && !out.some((o) => o.uid === x.s.uid && o.text === text)) out.push({ uid: x.s.uid, place: x.page?.label ?? x.place, title: titreDe(x.s), text: text.slice(0, 60), to: m[2] });
     }
   }
   return out;

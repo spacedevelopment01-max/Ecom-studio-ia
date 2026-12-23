@@ -455,7 +455,7 @@ export function withTenueBuyBlock(html: string, d: TenueBuy | null): string {
 }
 
 /** Vrais produits du catalogue pour les cartes et le panier à tenue. */
-export type TenueProduct = { title: string; image: string | null; price: string | null; /** Page de sa fiche (clé de page) ; absente : la fiche commune. */ go?: string | null; /** Plus de stock sur aucune variante, et pas de commande permise. */ soldOut?: boolean; /** Ses familles (filtre de la page boutique). */ families?: string[]; /** Son prix en centimes (tri de la page boutique). */ cents?: number | null };
+export type TenueProduct = { title: string; image: string | null; price: string | null; /** Page de sa fiche (clé de page) ; absente : la fiche commune. */ go?: string | null; /** Plus de stock sur aucune variante, et pas de commande permise. */ soldOut?: boolean; /** Ses familles (filtre de la page boutique). */ families?: string[]; /** Son prix en centimes (tri de la page boutique). */ cents?: number | null; /** Sa description, en une phrase. */ text?: string | null };
 /**
  * Pose les vrais produits dans les cartes à tenue (huit au plus) et dans la ligne du panier (le premier produit). Sans
  * produit au catalogue, la section garde ses exemples, annoncés comme tels.
