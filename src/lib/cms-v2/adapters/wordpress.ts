@@ -49,6 +49,22 @@ const part = (slugName: string) => `<!-- wp:template-part {"slug":"${slugName}",
 const main = (inner: string, cls = "es-main") => `<!-- wp:group {"tagName":"main","className":"${cls}","layout":{"type":"default"}} -->\n<main class="wp-block-group ${cls}" id="MainContent">${inner}</main>\n<!-- /wp:group -->`;
 const page = (inner: string, cls = "es-main") => `${part("header")}\n${main(inner, cls)}\n${part("footer")}\n`;
 
+/**
+ * Ce que la loi demande sur chaque page : « Renoncer au contrat ici », « Résilier votre contrat », la phrase sur l'alcool
+ * (extrait « liens-obligatoires » du thème). Shopify le pose par sa mise en page, sous le pied de page ; WordPress n'a pas
+ * cette mise en page : sans ce bloc, la boutique exportée partait sans ces liens. Mêmes réglages, mêmes mots, mêmes styles.
+ * Un site dessiné par SINA les porte déjà dans son propre pied de page (ses réglages sont alors vides, rien en double).
+ */
+function blocDesLiensObligatoires(spec: ThemeSpec, files: ReadonlyMap<string, string>): string {
+  const reglages = spec.settings as Record<string, unknown>;
+  const lu = (cle: string) => String(reglages[cle] ?? "").trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const renoncer = lu("withdrawal_url"), resilier = lu("cancel_url"), alcool = lu("alcohol_notice");
+  if (!renoncer && !resilier && !alcool) return "";
+  const mots = (JSON.parse(files.get(`locales/${themeLang(spec) === "en" ? "en" : "fr"}.default.json`) ?? files.get("locales/fr.default.json") ?? files.get("locales/en.default.json") ?? "{}") as { legal_links?: Record<string, string> }).legal_links ?? {};
+  const fond = "line-height:1.5;background:var(--c-bg);color:var(--c-text)", lien = (href: string, mot: string) => href ? `<a href="${href}" rel="nofollow" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${mot}</a>` : "";
+  return `<!-- wp:html -->\n${alcool ? `<p class="es-lois" style="margin:0;text-align:center;padding:14px 16px 0;font-size:14px;${fond}">${alcool}</p>` : ""}${renoncer || resilier ? `<nav class="es-lois" aria-label="${mots.label ?? ""}" style="display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center;padding:14px 16px;font-size:14px;${fond}">${lien(renoncer, mots.withdrawal ?? "Renoncer au contrat ici")}${lien(resilier, mots.cancel ?? "Résilier votre contrat")}</nav>` : ""}\n<!-- /wp:html -->`;
+}
+
 export async function exportWordPress(spec: ThemeSpec, load: AssetLoader, o: { offre?: OffreBoutique | null } = {}): Promise<PlatformExport> {
   const lang = themeLang(spec);
   const t = (fr: string, en: string) => pick(lang, fr, en);
@@ -126,7 +142,7 @@ export async function exportWordPress(spec: ThemeSpec, load: AssetLoader, o: { o
   }
 
   put("parts/header.html", render(spec.groups.header, "en-tête"));
-  put("parts/footer.html", render(spec.groups.footer, "pied de page"));
+  put("parts/footer.html", [render(spec.groups.footer, "pied de page"), blocDesLiensObligatoires(spec, files)].filter(Boolean).join("\n"));
   put("templates/front-page.html", page(render(spec.templates.index, "accueil")));
   // Brouillons du studio : pas créés dans WordPress (ils n'apparaissent pas sur le site publié).
   const drafts = spec.store.pages.filter((p) => p.status === "draft");

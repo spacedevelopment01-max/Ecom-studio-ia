@@ -158,6 +158,24 @@ describe("Titres PHASE : couleurs reportées d'une ligne à l'autre", () => {
 });
 
 describe("Adaptation de PHASE à un autre artisan", () => {
+  it("au téléphone, son pied de page ne déborde pas : un téléphone et un e-mail passent à la ligne, son nom a sa propre ligne", async () => {
+    const pied = async (reglages: Record<string, unknown>) => {
+      const spec = serviceSpec("phase" as never, "fr", undefined, { rich: true });
+      for (const x of Object.values(spec.groups.footer.sections)) if (x.type === "ph-footer") Object.assign(x.settings, reglages);
+      const html = (await renderPage({ spec, base: "", files: compileTheme(spec), cart: [] }, "/", new URLSearchParams())).html;
+      return html.slice(html.indexOf('<footer class="ph-footer"'), html.indexOf("</footer>", html.indexOf('<footer class="ph-footer"')));
+    };
+    const client = await pied({ coords_title: "04 72 00 00 00 · contact@menuiserie-des-trois-chenes.fr", brand: "Menuiserie des Trois Chênes", rights: "Tous droits réservés" });
+    expect(client).toMatch(/ph-footer__coords-title is-long/);
+    expect(client).toMatch(/ph-footer__rights is-long/);
+    // La démonstration (avec son monogramme) garde exactement ses lignes.
+    const demo = await pied({ coords_title: "Coordonnées à renseigner", brand: "PHASE ÉLECTRICITÉ", rights: "Tous droits réservés", monogram: true });
+    expect(demo).not.toContain("is-long");
+    const css = fs.readFileSync(path.join("theme-base", "assets", "phase.css"), "utf8");
+    expect(css).toMatch(/\.ph-footer \.ph-footer__coords-title\.is-long[^}]*white-space: normal/);
+    expect(css).toMatch(/\.ph-footer__logo:where\(:has\(\.ph-logo:not\(\.has-mark\)\)\) \{[^}]*grid-column: 1 \/ -1/);
+  });
+
   it("reprend les contenus du client et n'emprunte rien à la démonstration", async () => {
     const spec = serviceSpec("phase" as never, "fr", undefined, { rich: true });
     const json = JSON.stringify([spec.templates, spec.groups, spec.store]);

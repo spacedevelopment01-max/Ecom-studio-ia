@@ -993,7 +993,7 @@ body.ph-menu-open { overflow: hidden; }
   /* Pied de page : disposition propre à la planche de la page (Réglages de la page) */
   .ph-footer { background: var(--ph-navy); color: #fff; container-type: inline-size; --m: calc(min(100cqw, 540px) / 390); --u: var(--m); }
   .ph-footer__in { margin: 0 auto; }
-  .ph-footer__in { height: auto; max-width: 540px; display: grid; grid-template-columns: calc(125 * var(--m)) calc(103 * var(--m)) 1fr; align-items: start; padding: calc(26 * var(--m)) calc(26 * var(--m)) calc(14 * var(--m)) calc(26 * var(--m)); }
+  .ph-footer__in { height: auto; max-width: 540px; display: grid; grid-template-columns: calc(125 * var(--m)) calc(103 * var(--m)) minmax(0, 1fr); align-items: start; padding: calc(26 * var(--m)) calc(26 * var(--m)) calc(14 * var(--m)) calc(26 * var(--m)); }
   .ph-footer__logo, .ph-footer__menu, .ph-footer__coords, .ph-footer__legal, .ph-footer__bottom { position: static; width: auto; }
   .ph-footer__logo { grid-column: 1; grid-row: 1 / span 2; }
   .ph-footer .ph-logo { --lh: 30; }
@@ -1009,6 +1009,17 @@ body.ph-menu-open { overflow: hidden; }
   .ph-footer__brand { display: block; }
   .ph-footer__dot { margin: 0 calc(4 * var(--m)) 0 0; }
   .ph-footer__rights .ph-footer__dot { display: inline; }
+  /* Le nom d'un client écrit en lettres (sans le monogramme de la démonstration) a sa propre ligne, au-dessus du menu : à
+     côté, il le recouvrait. Un e-mail ou un téléphone long passe à la ligne au lieu de sortir de la page. */
+  .ph-footer .ph-logo:not(.has-mark) .ph-logo__name, .ph-footer .ph-logo:not(.has-mark) .ph-logo__tag { white-space: normal; line-height: 1.05; }
+  .ph-footer__in:where(:has(.ph-logo:not(.has-mark))) { grid-template-columns: calc(85 * var(--m)) calc(85 * var(--m)) minmax(0, 1fr); }
+  .ph-footer__logo:where(:has(.ph-logo:not(.has-mark))) { min-width: 0; grid-column: 1 / -1; grid-row: 1; padding-bottom: calc(16 * var(--m)); }
+  :where(.ph-footer__logo:has(.ph-logo:not(.has-mark))) ~ .ph-footer__menu { grid-column: 1 / span 2; grid-row: 2 / span 2; }
+  :where(.ph-footer__logo:has(.ph-logo:not(.has-mark))) ~ .ph-footer__coords { grid-row: 2; }
+  :where(.ph-footer__logo:has(.ph-logo:not(.has-mark))) ~ .ph-footer__legal { grid-row: 3; }
+  .ph-footer__coords, .ph-footer__menu, .ph-footer__legal { min-width: 0; overflow-wrap: anywhere; }
+  .ph-footer .ph-footer__coords-title.is-long, .ph-footer .ph-footer__rights.is-long { white-space: normal; overflow-wrap: anywhere; }
+  .ph-footer .ph-footer__bottom:has(.is-long) { margin-left: 0; }
 
   /* Menu ouvert : liens, sous-pages, appel ; Échap et la croix ferment */
   .ph-menu .ph-logo { --lh: 32; --u: 1px; }

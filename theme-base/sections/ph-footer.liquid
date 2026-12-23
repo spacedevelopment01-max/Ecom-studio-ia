@@ -9,6 +9,7 @@
   assign legal = linklists[s.menu_legal]
   assign brand = s.wordmark | default: shop.name
   assign hs = section.settings
+  assign droits = s.brand | append: s.rights
 -%}
 <footer class="ph-footer" data-ph-footer>
   <div class="ph-footer__in">
@@ -28,9 +29,9 @@
     {%- endif -%}
     <div class="ph-footer__coords">
       {%- if s.coords_link != blank -%}
-        <a class="ph-footer__coords-title" href="{{ s.coords_link }}"><span>{{ s.coords_title }}</span>{% render 'ph-icon', name: 'fleche-droite', stroke: 2 %}</a>
+        <a class="ph-footer__coords-title{% if s.coords_title.size > 26 %} is-long{% endif %}" href="{{ s.coords_link }}"><span>{{ s.coords_title }}</span>{% render 'ph-icon', name: 'fleche-droite', stroke: 2 %}</a>
       {%- else -%}
-        <p class="ph-footer__coords-title">{{ s.coords_title }}</p>
+        <p class="ph-footer__coords-title{% if s.coords_title.size > 26 %} is-long{% endif %}">{{ s.coords_title }}</p>
       {%- endif -%}
       {%- if s.coords_text != blank -%}<p class="ph-footer__coords-text">{{ s.coords_text }}</p>{%- endif -%}
     </div>
@@ -39,7 +40,7 @@
     {%- endif -%}
     <div class="ph-footer__bottom">
       {%- if s.bottom_left != blank -%}<p class="ph-footer__left">{{ s.bottom_left }}</p>{%- endif -%}
-      <p class="ph-footer__rights">{%- if s.brand != blank -%}<span class="ph-footer__brand">{{ s.brand }}</span><span class="ph-footer__dot" aria-hidden="true"> • </span>{%- endif -%}<span>{{ s.rights }}</span></p>
+      <p class="ph-footer__rights{% if droits.size > 27 and s.monogram != true %} is-long{% endif %}">{%- if s.brand != blank -%}<span class="ph-footer__brand">{{ s.brand }}</span><span class="ph-footer__dot" aria-hidden="true"> • </span>{%- endif -%}<span>{{ s.rights }}</span></p>
     </div>
   </div>
 </footer>

@@ -157,6 +157,19 @@ describe("CMS Engine V2", async () => {
     expect(JSON.parse(a.replace(/\\u003c/g, "<").replace(/\\u003e/g, ">").replace(/\\u0026/g, "&").replace(/\\u002d/g, "-")).settings.heading).toBe('Titre <b>"gras"</b> -- & --> fin');
   });
 
+  it("les liens que la loi demande suivent la boutique : même adresse et mêmes mots sur WordPress et sur PrestaShop, rien sur un site de services", async () => {
+    // Shopify les pose par sa mise en page, sous le pied de page : l'export vers WordPress, qui ne reprend que le pied de page, les perdait.
+    const avec = { ...shop, settings: { ...shop.settings, withdrawal_url: "https://studio.test/retractation?p=1&l=fr", cancel_url: "https://studio.test/resilier", alcohol_notice: "L'abus d'alcool est dangereux pour la santé, à consommer avec modération." } } as typeof shop;
+    const w = files((await fr(() => cmsExport("woocommerce", avec, libraryLoader))).zip), p = files((await fr(() => cmsExport("prestashop", avec, libraryLoader))).zip);
+    const lire = (html: string) => ({ liens: [...html.matchAll(/<a href="(https:\/\/studio\.test[^"]*)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1].replace(/&amp;/g, "&"), m[2]]), alcool: html.includes("à consommer avec modération") });
+    const surWordPress = lire(strFromU8(w[Object.keys(w).find((f) => f.endsWith("/parts/footer.html"))!])), surPrestaShop = lire(strFromU8(p["templates/es/footer.tpl"]));
+    expect(surWordPress).toEqual({ liens: [["https://studio.test/retractation?p=1&l=fr", "Renoncer au contrat ici"], ["https://studio.test/resilier", "Résilier votre contrat"]], alcool: true });
+    expect(surPrestaShop).toEqual(surWordPress);
+    // Sans adresse : aucun bloc vide.
+    const sans = files((await fr(() => cmsExport("woocommerce", services, libraryLoader))).zip);
+    expect(strFromU8(sans[Object.keys(sans).find((f) => f.endsWith("/parts/footer.html"))!])).not.toContain("es-lois");
+  }, 120_000);
+
   it("PrestaShop : thème enfant de Classic valide, module compagnon, fichiers préfixés, aucun faux moyen de paiement", async () => {
     const exp = await fr(() => cmsExport("prestashop", shop, libraryLoader, { projectId: ids.cosmetic }));
     const z = files(exp.zip);
