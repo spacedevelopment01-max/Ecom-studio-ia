@@ -29,7 +29,7 @@ export default async function ({ r, t }: SceneCtx) {
   await r.step(3, async () => {
     await r.point(modal.getByLabel(t("Audience", "Audience"), { exact: true }));
     await r.wait(1200);
-    await r.point(modal.getByLabel(t("Indicateurs suivis", "Tracked metrics"), { exact: true }));
+    await r.point(modal.getByLabel(t("Ce qu'on regardera pour savoir si elle marche", "What we'll look at to know if it works"), { exact: true }));
   });
   await r.step(4, async () => {
     const btn = modal.getByRole("button", { name: t("Proposer les annonces dans cette langue", "Draft ads in this language") });

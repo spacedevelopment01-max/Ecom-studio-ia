@@ -199,7 +199,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-display text-xl font-semibold">{c.name}</p>
-                  <p className="text-sm text-muted">{t(c.objective, objectiveIn(c.objective, "en"))} · {c.networks.map((n) => NETWORKS[n]?.label).join(", ")} · {langOf(c).toUpperCase()}</p>
+                  <p className="text-sm text-muted">{[t(c.objective, objectiveIn(c.objective, "en")), c.networks.map((n) => NETWORKS[n]?.label).filter(Boolean).join(", ") || t("réseaux à choisir", "networks to choose"), langOf(c).toUpperCase()].filter(Boolean).join(" · ")}</p>
                 </div>
                 <Badge tone={c.status === "ready" ? "ok" : "neutral"}>{c.status === "ready" ? t("Prête", "Ready") : c.status === "archived" ? t("Rangée", "Archived") : t("Brouillon", "Draft")}</Badge>
               </div>
@@ -223,7 +223,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
           <div className="grid gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t("Nom", "Name")} htmlFor="cname"><Input id="cname" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-              <Field label={t("Objectif", "Objective")} htmlFor="cobj"><Select id="cobj" value={edit.objective} onChange={(e) => setEdit({ ...edit, objective: e.target.value })}>{(objectives.some(([fr]) => fr === edit.objective) ? objectives : [[edit.objective, edit.objective] as [string, string], ...objectives]).map(([fr, en]) => <option key={fr} value={fr}>{t(fr, en)}</option>)}</Select></Field>
+              <Field label={t("Objectif", "Objective")} htmlFor="cobj"><Select id="cobj" value={edit.objective} onChange={(e) => setEdit({ ...edit, objective: e.target.value })}>{(objectives.some(([fr]) => fr === edit.objective) ? objectives : [[edit.objective, edit.objective] as [string, string], ...objectives]).map(([fr, en]) => <option key={fr} value={fr}>{fr ? t(fr, en) : t("À choisir", "To choose")}</option>)}</Select></Field>
             </div>
             <div className="flex flex-wrap gap-3">
               {Object.keys(NETWORKS).map((n) => (
@@ -231,8 +231,8 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
               ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t("Audience", "Audience")} htmlFor="caud"><Textarea id="caud" rows={2} value={edit.brief.audience ?? ""} onChange={(e) => setEdit({ ...edit, brief: { ...edit.brief, audience: e.target.value } })} /></Field>
-              <Field label={t("Indicateurs suivis", "Tracked metrics")} htmlFor="ckpi"><Textarea id="ckpi" rows={2} value={edit.brief.kpis ?? ""} onChange={(e) => setEdit({ ...edit, brief: { ...edit.brief, kpis: e.target.value } })} /></Field>
+              <Field label={t("À qui elle parle", "Who it speaks to")} htmlFor="caud"><Textarea id="caud" rows={2} value={edit.brief.audience ?? ""} onChange={(e) => setEdit({ ...edit, brief: { ...edit.brief, audience: e.target.value } })} /></Field>
+              <Field label={t("Ce qu'on regardera pour savoir si elle marche", "What we'll look at to know if it works")} htmlFor="ckpi"><Textarea id="ckpi" rows={2} value={edit.brief.kpis ?? ""} onChange={(e) => setEdit({ ...edit, brief: { ...edit.brief, kpis: e.target.value } })} /></Field>
             </div>
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-paper-2 p-3">
               <ContentLangPicker lang={editLang} setLang={(l) => setLanguage(edit, l)} projectLang={projectLang} />
@@ -246,12 +246,12 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
             {(edit.plan.ads ?? []).map((ad, i) => (
               <Card key={i} className="grid gap-3 p-4 sm:grid-cols-[1fr_200px]">
                 <div className="grid gap-2" lang={editLang}>
-                  <Input value={ad.angle} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, angle: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Angle", "Angle")} aria-label={t("Angle", "Angle")} />
-                  <Input value={ad.hook ?? ""} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, hook: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Accroche des 3 premières secondes (10 mots au plus)", "Hook for the first 3 seconds (10 words max)")} aria-label={t("Accroche", "Hook")} />
-                  <Textarea rows={3} value={ad.primary} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, primary: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Texte principal (faits confirmés uniquement)", "Primary text (confirmed facts only)")} aria-label={t("Texte principal", "Primary text")} />
-                  <div className="grid gap-2 sm:grid-cols-[1fr_1fr_160px]">
+                  <Input value={ad.angle} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, angle: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Angle : à qui parle cette annonce, et pourquoi", "Angle: who this ad speaks to, and why")} aria-label={t("Angle", "Angle")} />
+                  <Input value={ad.hook ?? ""} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, hook: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Première phrase, celle qui arrête le regard (10 mots)", "First sentence, the one that stops the scroll (10 words)")} aria-label={t("Accroche", "Hook")} />
+                  <Textarea rows={3} value={ad.primary} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, primary: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Texte de l'annonce : seulement ce qui est vrai", "Ad text: only what is true")} aria-label={t("Texte principal", "Primary text")} />
+                  <div className="grid gap-2 sm:grid-cols-2 [&>:last-child]:sm:col-span-2">
                     <Input value={ad.headline} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, headline: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Titre", "Headline")} aria-label={t("Titre", "Headline")} />
-                    <Input value={ad.description ?? ""} maxLength={60} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, description: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Description (30 caractères)", "Description (30 characters)")} aria-label={t("Description", "Description")} />
+                    <Input value={ad.description ?? ""} maxLength={60} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, description: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} placeholder={t("Petite ligne dessous", "Small line below")} aria-label={t("Description", "Description")} />
                     <Select value={ad.cta} onChange={(e) => { const ads = [...edit.plan.ads!]; ads[i] = { ...ad, cta: e.target.value }; setEdit({ ...edit, plan: { ...edit.plan, ads } }); }} aria-label={t("Bouton", "Call to action")}>{ctaOptions(ad.cta).map((c) => <option key={c}>{c}</option>)}</Select>
                   </div>
                   {ad.visual && <p className="text-xs text-muted">{t("Création conseillée : ", "Suggested creative: ")}{ad.visual}</p>}
