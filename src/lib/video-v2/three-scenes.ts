@@ -20,6 +20,7 @@ import { isAutoUsable } from "../quality/usable";
 import { clipFrames } from "./engine";
 import type { ShotReview } from "./types";
 import { all } from "../db";
+import { verificationDe } from "../atelier/verification-photos";
 import { assetData, assetMeta, getAsset, saveAsset } from "../library";
 import { loadProject, type Project } from "../projects";
 import { applyWordingDeep, loadWordingRules } from "../client-wording";
@@ -198,9 +199,26 @@ export const planSurPhrase = () => L(
   "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre la vraie photo du produit, détourée, sur les couleurs de la marque, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
   "For now, shots aren't animated by AI: each one shows the real photo of your product, cut out, on your brand colors, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
 );
-/** Ce que montre le plan sûr : le produit détouré (validé), sinon sa vraie photo ; null pour un service ou sans photo. */
-export function safeShotSource(p: Project, s: SubjectOption | null): { kind: "cutout" | "photo"; assetId: string } | null {
-  if (p.business === "services" || s?.kind === "service") return null;
+/** Pour un métier de services : ses vraies photos, en plein cadre. */
+export const planSurMetier = () => L(
+  "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre une de vos vraies photos, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
+  "For now, shots aren't animated by AI: each one shows one of your real photos, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
+);
+export const phraseDuPlanSur = (p: Pick<Project, "business">, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service" ? planSurMetier() : planSurPhrase());
+/** Ce qui manque pour le plan sûr, avec les mots de chacun : une photo ajoutée doit vraiment l'ouvrir. */
+export const photoQuiManque = (p: Pick<Project, "business">, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service"
+  ? L("Il manque une photo de votre travail ou de votre lieu : la vidéo part de vos vraies photos, l'IA n'en invente pas. Ajoutez-la dans Images.", "A photo of your work or your place is missing: the video starts from your real photos, the AI never invents any. Add it in Images.")
+  : L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
+/** Les vraies photos d'un métier : importées par le client ou venues de son site, assez grandes, jamais une personne sans son accord écrit. */
+export function photosDuMetier(projectId: string, max = 6): string[] {
+  return all<{ id: string; meta: string | null }>(
+    "SELECT id, meta FROM assets WHERE project_id = ? AND kind = 'image' AND deleted_at IS NULL AND status != 'rejected' AND origin IN ('upload','site') AND COALESCE(role,'original') IN ('original','lifestyle','scene','realisation','site','packshot') AND MIN(COALESCE(width,0), COALESCE(height,0)) >= 600 ORDER BY created_at DESC LIMIT 40", projectId)
+    .filter((a) => { let m: Record<string, any> = {}; try { m = JSON.parse(a.meta || "{}"); } catch { /* photo sans fiche */ } return !m.logo && !((m.hasPerson === true || m.triage?.hasPerson === true) && m.peopleConsent !== true) && verificationDe(m)?.etat !== "refusee"; })
+    .slice(0, max).map((a) => a.id);
+}
+/** Ce que montre le plan sûr : le produit détouré (validé), sinon sa vraie photo ; pour un métier de services, une de ses vraies photos (`k` : le plan). */
+export function safeShotSource(p: Project, s: SubjectOption | null, k = 0): { kind: "cutout" | "photo"; assetId: string } | null {
+  if (p.business === "services" || s?.kind === "service") { const photos = photosDuMetier(p.id); return photos.length ? { kind: "photo", assetId: photos[k % photos.length] } : null; }
   if (s?.referenceAssetId && s.key !== "main" && s.name !== p.product.name) return { kind: "photo", assetId: s.referenceAssetId };
   const cut = validCutouts(p.id)[0];
   if (cut) return { kind: "cutout", assetId: cut.id };
@@ -601,12 +619,11 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
       }
     }else if(req.generation==="staged"&&deps.animated&&!deps.animated(timing.clipS,aspect)){
       // Plan sûr à la place du plan animé (aucun modèle vidéo utilisable) : vrai produit, aucune IA d'image ni de vidéo.
-      const source=safeShotSource(p0,s);
-      if(!source)throw new UserFacingError(L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.","Add a photo of this product first: the video starts from your real product, the AI never invents it."));
+      if(!safeShotSource(p0,s))throw new UserFacingError(photoQuiManque(p0,s));
       const m=req.modele?modeleVideo(req.modele):null;
       const camera=safeCamera(m?gesteDuModele(m,{photoDuDos:false}).camera:"push_in");
-      notes.push(planSurPhrase());
-      for(const k of plan.scenes.keys()){clips.push({assetId:source.assetId,durationS:timing.showS,generated:false,safe:{kind:source.kind,camera}});kept.push(k);}
+      notes.push(phraseDuPlanSur(p0,s));
+      for(const k of plan.scenes.keys()){const source=safeShotSource(p0,s,k)!;clips.push({assetId:source.assetId,durationS:timing.showS,generated:false,safe:{kind:source.kind,camera}});kept.push(k);}
     }else for (const [k, scene] of plan.scenes.entries()) {
       const selected=req.sceneImages?.[k];
       const photo=selected?getAsset(selected.assetId):null;

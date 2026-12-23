@@ -18,14 +18,14 @@ import { pctBaseFor } from "../ai/budget-pct";
 import { formatPctShort, pctOfBudget } from "../budget-pct";
 import { palette } from "../engine/images";
 import type { Project } from "../projects";
-import { GESTES, LOT_MAX } from "./gestes";
+import { GESTES, LOT_MAX, gestePour } from "./gestes";
 import { OUTILS, outil, outilsPour, type GesteId } from "./outils";
 import { chaineGeste, plafondTexte, plafondVideos, prixTexte, SOUS_LE_PRIX, type PlafondVideos } from "./prix";
 import { devisVideoGuidee } from "../video-v2/guided-quote";
 import { accordValide, CONDITIONS, CONDITIONS_VERSION, controlePersonnes, modererEntree, PHRASE_ACCORD, type AccordPersonne } from "./garde-fous";
 import { MODES, conseilOutil } from "./conseil";
-import { modelesPour } from "./modeles-images";
-import { GESTES_CAMERA, MODELES_VIDEOS, reglagesDuModele, type ModeleVideo } from "./modeles-videos";
+import { modelesPour, pourUnMetier } from "./modeles-images";
+import { GESTES_CAMERA, modelesVideosPour, reglagesDuModele, type ModeleVideo } from "./modeles-videos";
 import { mesCreations, nonServies, phraseNonServies } from "./journal";
 import { videosFaitesDuMois } from "../videos-du-mois";
 import { vraisPixelsActifs } from "./scene";
@@ -143,7 +143,7 @@ export { appelModeration, remplacerModeration } from "./moderation";
  * modération, personnes seulement avec la photo et l'accord écrit. Lève une erreur claire quand c'est refusé.
  */
 export async function gardeFousAtelier(userId: string, projectId: string, o: { texte?: string | null; assetId?: string | null; personneAssetId?: string | null }) {
-  if (!conditionsAcceptees(userId)) throw new HttpError(409, L("Lis et accepte d'abord les conditions de l'atelier (une seule fois).", "First read and accept the workshop terms (just once)."), "atelier_conditions");
+  if (!conditionsAcceptees(userId)) throw new HttpError(409, L("Lisez et acceptez d'abord les règles de l'atelier, une seule fois.", "First read and accept the workshop rules, just once."), "atelier_conditions");
   const personnes = controlePersonnes(o.texte ?? "", photoAvecAccord(projectId, o.personneAssetId ?? null), lang());
   if (personnes) throw new HttpError(400, personnes, "atelier_personne");
   const images: { mime: string; base64: string }[] = [];
@@ -171,7 +171,8 @@ export function etatAtelier(userId: string, p: Project) {
       const prix = o.disponible ? prixDuGeste(userId, p.id, g, o.id, { nombre: g === "lot" ? 1 : undefined, secondes: g === "video" ? 8 : undefined }) : null;
       return { id: o.id, nom: o.nom, mieux: o.mieux, disponible: o.disponible, conseille: o.conseille, redessine: o.redessine, secours: !!o.secours, prixMicro: prix?.totalMicro ?? null, prix: prix?.texte ?? null, prixCourt: prix ? prixCourt(prix.totalMicro, base, lg) : null };
     });
-    return { id: g, nom: GESTES[g].nom, aide: GESTES[g].aide, kind: GESTES[g].kind, demande: GESTES[g].demande ?? null, outils, conseil: conseilOutil(g, outilsPour(g, outilOuvert), lg) };
+    const services = p.business === "services", x = gestePour(g, services);
+    return { id: g, nom: x.nom, aide: x.aide, kind: x.kind, demande: x.demande ?? null, outils, conseil: conseilOutil(g, outilsPour(g, outilOuvert), lg, services) };
   });
   const creations = mesCreations(p.id);
   const dorment = nonServies(creations);
@@ -187,8 +188,8 @@ export function etatAtelier(userId: string, p: Project) {
     gestes,
     lotMax: LOT_MAX,
     plafondVideos: { ...plafond, phrase: plafondTexte(plafond, lg) },
-    modelesImages: modelesPour(new Date(), { offreSaisie: false }).map(({ date: _d, mois: _m, ...m }) => m),
-    modelesVideos: MODELES_VIDEOS.map((m) => {
+    modelesImages: (p.business === "services" ? pourUnMetier : <T,>(x: T) => x)(modelesPour(new Date(), { offreSaisie: false }).map(({ date: _d, mois: _m, ...m }) => m)),
+    modelesVideos: modelesVideosPour(p.business === "services").map((m) => {
       const d = prixModeleVideo(userId, p, m);
       return { ...m, dureeAffichee: d.dureeS, secondesFilmees: d.secondesFilmees, outil: d.outil, gratuit: !!m.sansIa, prix: d.prix, prixCourt: m.sansIa ? d.prix : d.prix && d.estimateMicro > 0 ? prixCourt(d.estimateMicro, base, lg) : d.prix, auPlus: d.auPlus, raison: d.raison, planSur: d.planSur, estimateMicro: d.estimateMicro, capMicro: d.capMicro };
     }),
@@ -215,10 +216,15 @@ export function prixCourt(micro: number, baseMicro: number | null | undefined, l
   return pct == null ? null : formatPctShort(pct, lg);
 }
 
-/** Le nom du produit tel que le client l'a donné ou validé (jamais un nom seulement deviné). */
-function nomDuProduit(p: Project): string | null {
-  const n = (p.product?.name ?? "").trim();
-  return n && p.product?.nameStatus !== "unknown" ? n.slice(0, 60) : null;
+/** Le nom montré en grand : la marque d'un métier de services, le produit d'une boutique tel que le client l'a donné ou validé. Un nom long garde sa tête, jamais un mot coupé. */
+export function nomDuProduit(p: Pick<Project, "product" | "brand" | "business">): string | null {
+  if (p.business === "services") return p.brand?.name?.trim() || null;
+  const n = (p.product?.name ?? "").replace(/\s+/g, " ").trim();
+  if (!n || p.product?.nameStatus === "unknown") return null;
+  if (n.length <= 48) return n;
+  const tete = n.split(/\s*[,:;(|·–—]\s*/)[0].trim();
+  if (tete.length >= 4 && tete.length <= 48) return tete;
+  return tete.slice(0, 49).replace(/\s+\S*$/, "").replace(/(?:\s+(?:de|du|des|d'|la|le|les|l'|et|ou|à|au|aux|en|pour|avec|sans|sur))+$/i, "") || null;
 }
 
 const lireMeta = (m: string | null): unknown => { try { return JSON.parse(m || "{}"); } catch { return {}; } };

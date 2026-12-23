@@ -56,7 +56,8 @@ export function atomsFor(pillar: Pillar, archetype: Archetype, f: VerifiedFacts,
   const buy: Atom[] = [f.price ? { key: "price", a: f.price, kind: "price" as const } : null, { key: "offer", a: f.offerName, kind: "offer" as const }].filter((x): x is NonNullable<typeof x> => !!x);
   switch (pillar.id) {
     case "savoir-faire":
-      return [...topics, ...svc];
+      // Ce que le client a déjà raconté passe avant ce qui demanderait une réponse.
+      return [...svc.filter((x) => x.b), ...topics, ...svc.filter((x) => !x.b)];
     case "conseils":
     case "questions":
       return [...answers, ...qs];

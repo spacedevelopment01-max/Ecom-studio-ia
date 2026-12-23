@@ -464,8 +464,8 @@ export function RetouchesSection({ etat, disabled, onGeste, onScene, onAvantApre
         ))}
       </div>
       <button type="button" onClick={() => onGeste("lot")} disabled={disabled} data-atelier-geste="lot" className="mt-3 inline-flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-line bg-card px-4 py-2 text-left text-sm leading-tight hover:border-ink disabled:opacity-55">
-        <Layers className="size-4" aria-hidden /><span className="font-medium">{t("Tout mon catalogue", "My whole catalogue")}</span>
-        <span className="text-muted">{t(`le même fond pour vos photos de produit, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your product photos, up to ${etat.lotMax} at once`)}{lot ? ` · ${lot} ${t("par photo", "per photo")}` : ""}</span>
+        <Layers className="size-4" aria-hidden /><span className="font-medium">{etat.produit.services ? t("Toutes mes photos", "All my photos") : t("Tout mon catalogue", "My whole catalogue")}</span>
+        <span className="text-muted">{etat.produit.services ? t(`le même fond pour vos photos, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your photos, up to ${etat.lotMax} at once`) : t(`le même fond pour vos photos de produit, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your product photos, up to ${etat.lotMax} at once`)}{lot ? ` · ${lot} ${t("par photo", "per photo")}` : ""}</span>
       </button>
     </section>
   );

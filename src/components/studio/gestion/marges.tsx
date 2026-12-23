@@ -91,7 +91,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
             ))}
           </Select>
         </label>
-        <Button variant="secondary" icon={<Plus size={16} />} onClick={() => ouvrir("")}>
+        <Button variant="secondary" icon={<Plus size={16} />} onClick={() => { ouvrir(""); requestAnimationFrame(() => { const x = document.querySelector<HTMLInputElement>("[data-marge-saisie] input:not([type=range])"); x?.focus(); x?.select(); }); }}>
           {t("Nouveau", "New")}
         </Button>
         {!nouvelle && (
@@ -117,6 +117,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
       </div>
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[1.12fr_1fr]">
         <form
+          data-marge-saisie
           className="grid min-w-0 gap-4"
           onSubmit={(e) => {
             e.preventDefault();

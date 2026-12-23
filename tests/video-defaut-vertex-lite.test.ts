@@ -18,6 +18,7 @@ import { createUser } from "@/lib/auth";
 import { grantProjectPlan } from "@/lib/project-subscriptions";
 import { getJsonSetting, setJsonSetting, setSetting } from "@/lib/settings";
 import { loadProject } from "@/lib/projects";
+import { saveAsset } from "@/lib/library";
 import { MEDIA_MODELS, mediaModel, DEFAULT_VIDEO_MODEL } from "@/lib/ai/media-models";
 import { mediaRouteFor, aiPostMaxMicro } from "@/lib/ai/media-providers";
 import { rankMedia, usageNeed } from "@/lib/ai/media-routing";
@@ -26,12 +27,12 @@ import { aiPostImageProbableMicro, estimateTaskMicro, strongReviewMicro } from "
 import { routeLlm } from "@/lib/ai/llm";
 import { sceneGenerationRoute } from "@/lib/video-v2/scene-generation";
 import { devisVideoGuidee } from "@/lib/video-v2/guided-quote";
-import { runThreeScenes, planSurPhrase, sceneTiming, type ScenePlan } from "@/lib/video-v2/three-scenes";
+import { runThreeScenes, planSurPhrase, planSurMetier, safeShotSource, sceneTiming, type ScenePlan } from "@/lib/video-v2/three-scenes";
 import { approveVideoScenario, sceneApprovalRequest } from "@/lib/video-v2/approval";
 import { videoShotReviewRequest, VIDEO_REVIEW_MODEL, VIDEO_REVIEW_UNITS } from "@/lib/video-v2/shot-review-request";
 import { PHOTO_REVIEW_MODEL } from "@/lib/syna-agent/custom-theme/gallery";
 import { TEXT_MODEL_BY_TIER } from "@/lib/orchestrator/policy";
-import { MODELES_VIDEOS, modeleVideo, reglagesDuModele } from "@/lib/atelier/modeles-videos";
+import { MODELES_VIDEOS, modeleVideo, modelesVideosPour, reglagesDuModele } from "@/lib/atelier/modeles-videos";
 import { prixModeleVideo } from "@/lib/atelier/service";
 import { seedCutout, seedImageFixture } from "./image-v2-fixtures";
 
@@ -166,6 +167,24 @@ describe("le prix d'une vidéo", () => {
     // L'atelier dit la même phrase sous le prix du modèle.
     expect(prixModeleVideo(p.userId, p, modeleVideo("cadeau")!)).toMatchObject({ planSur: planSurPhrase(), raison: null });
     for (const m of MODELES_VIDEOS.filter((x) => !x.sansIa)) expect(devisDuModele(p, m.id).safePlan, m.id).toBe(true);
+  });
+
+  it("un métier de services : sans photo, la raison parle de son travail ; avec une vraie photo, ses vidéos s'ouvrent vraiment, chaque plan sur une photo différente", async () => {
+    const u = await createUser(`video-metier-${crypto.randomUUID()}@example.invalid`, "synthetic-test-only", "Test"), pid = seedImageFixture(u.id, "artisan");
+    grantProjectPlan(pid, "dominer");
+    keys.off.add("vertex");
+    const travail = modeleVideo("vraie-vie", true)!, prix = () => prixModeleVideo(u.id, loadProject(pid), travail);
+    expect(prix().raison).toMatch(/votre travail ou de votre lieu/);
+    expect(prix().raison).not.toMatch(/produit/);
+    const photo = async (nom: string, meta: object = {}) => (await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1200, height: 900, channels: 3, background: nom === "a" ? "#335577" : "#775533" } }).png().toBuffer(), name: `${nom}.png`, mime: "image/png", role: "original", origin: "upload", status: "approved", meta })).id;
+    // Une personne sans son accord écrit n'apparaît jamais dans une vidéo.
+    await photo("a", { hasPerson: true });
+    expect(prix().raison).toMatch(/votre travail/);
+    const a = await photo("a"), b = await photo("b");
+    expect(prix()).toMatchObject({ raison: null, planSur: planSurMetier() });
+    expect(new Set([0, 1].map((k) => safeShotSource(loadProject(pid), null, k)?.assetId))).toEqual(new Set([a, b]));
+    for (const m of modelesVideosPour(true)) { expect([...m.nom, ...m.quoi, ...m.garde, m.scene].join(" "), m.id).not.toMatch(/produit|product|emball|étiquette/i); if (!m.sansIa) expect(prixModeleVideo(u.id, loadProject(pid), m).raison, m.id).toBeNull(); }
+    expect(modeleVideo("deballage", true)).toBeNull();
   });
 
   it("une durée trop longue pour le modèle n'est jamais remplacée par le plan sûr : sa raison est dite", async () => {

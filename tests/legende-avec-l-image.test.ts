@@ -28,6 +28,15 @@ async function plombier() {
 const rang = (id: string) => one<{ title: string; caption: string; brief: string; status: string }>("SELECT title, caption, brief, status FROM posts WHERE id = ?", id)!;
 const demande = (extra: object = {}) => ({ kind: "image" as const, date: DATE, time: "11:30", timezone: "Europe/Paris", platforms: [{ platform: "instagram" as const }, { platform: "facebook" as const }], subject: { kind: "service" as const, name: FUITE }, ...extra });
 
+describe("le jour proposé pour une nouvelle publication", () => {
+  it("est le premier jour sans publication, jamais un jour déjà pris", async () => {
+    const { prochainJourLibre } = await import("@/lib/social-v2/jour-libre"), la = new Date(2026, 11, 23, 10), au = (j: number) => new Date(2026, 11, j, 11, 30).getTime();
+    expect(prochainJourLibre([], la)).toBe("2026-12-24");
+    expect(prochainJourLibre([{ status: "review", scheduledAt: au(24) }, { status: "approved", scheduledAt: au(25) }, { status: "cancelled", scheduledAt: au(26) }], la)).toBe("2026-12-26");
+    expect(prochainJourLibre(Array.from({ length: 70 }, (_, k) => ({ status: "review", scheduledAt: au(24 + k) })), la)).toBe("2026-12-24");
+  });
+});
+
 describe("une publication payée a son texte", () => {
   it("le texte parle du service choisi, sans trou, même à la cinquième publication sur le même sujet", async () => {
     const p = await plombier();

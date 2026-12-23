@@ -92,3 +92,18 @@ export function demandeIncomplete(geste: GesteId, mots: string, lang: "fr" | "en
   if (!g.demande || borne(mots).length >= g.demande.min) return null;
   return lang === "fr" ? `Il manque ${g.demande.label[0].toLowerCase()} (par exemple : « ${g.demande.exemple[0]} »).` : `Tell me ${g.demande.label[1].toLowerCase()} (for example: "${g.demande.exemple[1]}").`;
 }
+
+/** Un métier de services n'a pas de « produit » : les mêmes gestes, avec ses mots à lui. */
+const POUR_UN_METIER: Partial<Record<GesteId, Pick<Geste, "nom" | "aide"> & { demande?: Geste["demande"] }>> = {
+  scene: {
+    nom: ["Montrer mon métier en situation", "Show my trade in action"],
+    aide: ["Votre métier ou votre lieu dans une belle lumière, à l'image de la marque. Une image ratée est dite ratée.", "Your trade or your place in beautiful light, in keeping with your brand. A failed image is reported as failed."],
+    demande: { label: ["La scène voulue", "The scene you want"], exemple: ["mon lieu de travail au petit matin, lumière douce", "my workplace early in the morning, soft light"], min: 0 },
+  },
+  fond: { nom: ["Changer le fond", "Change the background"], aide: ["Seul le fond change ; le reste de la photo ne bouge pas.", "Only the background changes; the rest of the photo stays the same."] },
+  lot: {
+    nom: ["Toutes mes photos", "All my photos"],
+    aide: ["Le même fond pour toutes vos photos, d'un coup.", "The same background for all your photos, in one go."],
+  },
+};
+export const gestePour = (g: GesteId, services: boolean): Geste => (services && POUR_UN_METIER[g] ? { ...GESTES[g], ...POUR_UN_METIER[g] } : GESTES[g]);

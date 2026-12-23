@@ -112,9 +112,16 @@ function GestionProjet({ id }: { id: string }) {
           size="sm"
           disabled={busy}
           aria-label={t("Actualiser", "Refresh")}
-          onClick={() => {
+          title={t("Actualiser", "Refresh")}
+          onClick={async () => {
             alerte("");
-            void reload();
+            try {
+              await api(url);
+              await reload();
+              toast("ok", t("Tout est à jour.", "Everything is up to date."));
+            } catch (e) {
+              alerte((e as Error).message);
+            }
           }}
           icon={<RefreshCw size={15} />}
         />

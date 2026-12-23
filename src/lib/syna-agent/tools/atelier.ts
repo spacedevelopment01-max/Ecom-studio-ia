@@ -16,11 +16,11 @@ import { L } from "../../i18n-server";
 import { imageBindingHash } from "../../image-v2/request-binding";
 import { devisRetouche, devisScene, lancerRetouche, lancerScene, type GesteRetoucheId } from "../../atelier/coeur";
 import { conditionsAcceptees, outilOuvert, photosDuCatalogue, plafondDuProjet, prixDuGeste, prixModeleVideo } from "../../atelier/service";
-import { GESTES } from "../../atelier/gestes";
+import { GESTES, gestePour } from "../../atelier/gestes";
 import { OUTIL_DE_SINA, outilsPour, type GesteId } from "../../atelier/outils";
 import { conseilOutil } from "../../atelier/conseil";
 import { modelesPour } from "../../atelier/modeles-images";
-import { lienVideoGuidee, MODELES_VIDEOS, modeleVideo, type ModeleVideoId } from "../../atelier/modeles-videos";
+import { lienVideoGuidee, modelesVideosPour, modeleVideo, type ModeleVideoId } from "../../atelier/modeles-videos";
 import { mesCreations, nonServies } from "../../atelier/journal";
 import { plafondTexte } from "../../atelier/prix";
 import type { AgentTool, ToolContext } from "../types";
@@ -43,7 +43,7 @@ const etatTool: AgentTool<Record<string, never>> = {
       // Une vidéo n'a pas de prix par outil : son prix est celui du devis de la vidéo guidée, par modèle (videos.modeles),
       // le même que l'écran de l'atelier et la page de réglage (une seule façon de calculer).
       const prix = conseille && g !== "video" ? prixDuGeste(ctx.user.id, p.id, g, conseille.id, { nombre: g === "lot" ? 1 : undefined }) : null;
-      return { geste: g, nom: nom(GESTES[g].nom), conseil: conseilOutil(g, outils, lg), prixParCreation: g === "video" ? L("selon le modèle : voir videos.modeles", "per template: see videos.modeles") : prix?.texte ?? null, outils: outils.map((o) => ({ outil: o.id, nom: nom(o.nom), mieux: nom(o.mieux), ouvert: o.disponible, conseille: o.conseille, redessineLeProduit: o.redessine })) };
+      return { geste: g, nom: nom(gestePour(g, p.business === "services").nom), conseil: conseilOutil(g, outils, lg, p.business === "services"), prixParCreation: g === "video" ? L("selon le modèle : voir videos.modeles", "per template: see videos.modeles") : prix?.texte ?? null, outils: outils.map((o) => ({ outil: o.id, nom: nom(o.nom), mieux: nom(o.mieux), ouvert: o.disponible, conseille: o.conseille, redessineLeProduit: o.redessine })) };
     });
     const plafond = plafondDuProjet(ctx.user.id, p.id), dorment = nonServies(mesCreations(p.id));
     return {
@@ -51,7 +51,7 @@ const etatTool: AgentTool<Record<string, never>> = {
       summary: L(`Atelier : ${dorment.length} création(s) pas encore servie(s) ; vidéos du mois : ${plafond.faites}/${plafond.inclus}.`, `Workshop: ${dorment.length} unused creation(s).`),
       data: {
         lien: lienAtelier(p.id), conditionsAcceptees: conditionsAcceptees(ctx.user.id), gestes,
-        videos: { ...plafond, phrase: plafondTexte(plafond, lg), modeles: MODELES_VIDEOS.map((m) => { const d = prixModeleVideo(ctx.user.id, p, m); return { modele: m.id, nom: nom(m.nom), quoi: nom(m.quoi), gratuit: !!m.sansIa, demandeUneOffre: !!m.offre, prix: d.prix, auPlus: d.auPlus, planSur: d.planSur, raison: d.raison }; }) },
+        videos: { ...plafond, phrase: plafondTexte(plafond, lg), modeles: modelesVideosPour(p.business === "services").map((m) => { const d = prixModeleVideo(ctx.user.id, p, m); return { modele: m.id, nom: nom(m.nom), quoi: nom(m.quoi), gratuit: !!m.sansIa, demandeUneOffre: !!m.offre, prix: d.prix, auPlus: d.auPlus, planSur: d.planSur, raison: d.raison }; }) },
         modelesEpingles: modelesPour(new Date(), { offreSaisie: false }).filter((m) => m.epingle).map((m) => ({ nom: nom(m.nom), idee: nom(m.idee), dansJours: m.dansJours })),
         creationsQuiDorment: dorment.slice(0, 12).map((c) => ({ creationId: c.id, assetId: c.assetId, geste: c.geste, at: c.at })),
       },
@@ -115,7 +115,7 @@ const creerTool: AgentTool<CreerArgs> = {
     const n = devis.length;
     // La carte montre le prix probable (le même que le bouton de l'atelier) ; la borne signée reste en coulisses.
     const probableMicro = devis.every((d) => d.probableMicro != null) ? devis.reduce((s, d) => s + (d.probableMicro ?? 0), 0) : undefined;
-    return { maxMicro, ...(probableMicro ? { probableMicro } : {}), label: L(`${nom(GESTES[a.geste].nom)}${n > 1 ? ` (${n} photos)` : ""}, dans l'atelier`, `${nom(GESTES[a.geste].nom)}${n > 1 ? ` (${n} photos)` : ""}, in the workshop`) };
+    return { maxMicro, ...(probableMicro ? { probableMicro } : {}), label: L(`${nom(gestePour(a.geste, project(ctx).business === "services").nom)}${n > 1 ? ` (${n} photos)` : ""}, dans l'atelier`, `${nom(gestePour(a.geste, project(ctx).business === "services").nom)}${n > 1 ? ` (${n} photos)` : ""}, in the workshop`) };
   },
   run: async (ctx, a) => {
     const p = project(ctx), key = cleDevis(ctx, a);
@@ -127,7 +127,7 @@ const creerTool: AgentTool<CreerArgs> = {
       if (d.kind === "scene") jobs.push((await lancerScene(ctx.user, p.id, d.operationId, d.request, d.token)).jobId);
       else jobs.push((await lancerRetouche(ctx.user, p.id, d.operationId, d.demande, d.token)).jobId);
     }
-    return { ok: true, jobs, summary: L(`${nom(GESTES[a.geste].nom)} lancé${jobs.length > 1 ? ` sur ${jobs.length} photos` : ""} ; le résultat arrivera dans « Mes créations ».`, "Started; the result will be in My creations."), hint: "À la fin : regarde le résultat avant d'en parler ; une image ratée ou « produit modifié » se dit telle quelle. Propose ensuite où la poser (une publication, une publicité, son site) ; atelier.placer seulement s'il le veut." };
+    return { ok: true, jobs, summary: L(`${nom(gestePour(a.geste, project(ctx).business === "services").nom)} lancé${jobs.length > 1 ? ` sur ${jobs.length} photos` : ""} ; le résultat arrivera dans « Mes créations ».`, "Started; the result will be in My creations."), hint: "À la fin : regarde le résultat avant d'en parler ; une image ratée ou « produit modifié » se dit telle quelle. Propose ensuite où la poser (une publication, une publicité, son site) ; atelier.placer seulement s'il le veut." };
   },
 };
 
@@ -136,7 +136,8 @@ const videoTool: AgentTool<{ modele: ModeleVideoId }> = {
   description: "Gratuit : prépare une vidéo pour vendre d'après un modèle de l'atelier (tourne, cadeau, deballage, vraie-vie, details, avant-apres, offre, pub-15) et rend l'adresse de la vidéo guidée déjà remplie, où le client voit le prix et confirme (même devis, même accord, même plafond de vidéos du mois que l'écran). Vérifie d'abord le plafond de son forfait. avant-apres : gratuit, deux de ses vraies photos montées par le Studio ; offre : seulement avec son offre écrite, jamais inventée.",
   args: z.object({ modele: z.enum(["tourne", "cadeau", "deballage", "vraie-vie", "details", "avant-apres", "offre", "pub-15"]) }).strict(),
   run: (ctx, a) => {
-    const p = project(ctx), lg = lang(), m = modeleVideo(a.modele)!;
+    const p = project(ctx), lg = lang(), m = modeleVideo(a.modele, p.business === "services");
+    if (!m) return { ok: false, internal: true, summary: "Ce modèle montre un produit emballé ou sur un socle : son métier n'en vend pas. Propose vraie-vie, details, avant-apres, offre ou pub-15." };
     if (m.sansIa) return { ok: true, summary: L("L'avant et l'après se fait dans l'atelier, gratuitement, avec deux de tes vraies photos.", "Before and after is made in the workshop, for free, from two real photos."), data: { lien: lienAtelier(p.id) }, hint: "Dis-lui de choisir ses deux vraies photos, l'avant puis l'après ; tu n'inventes jamais l'après." };
     const plafond = plafondDuProjet(ctx.user.id, p.id), raison = plafondTexte(plafond, lg);
     if (raison) return { ok: false, summary: raison };

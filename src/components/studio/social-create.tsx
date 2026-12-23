@@ -5,7 +5,7 @@ import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from ".
  * publications déjà planifiées. Le prix s'affiche avant tout lancement payant ; rien ne part sans validation.
  */
 import { useEffect, useMemo, useState } from "react";
-import { addDays, format } from "date-fns";
+import { prochainJourLibre } from "@/lib/social-v2/jour-libre";
 import { Clapperboard, ImageIcon, Sparkles, Wand2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Field, Input, Select, Textarea, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
@@ -72,7 +72,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
   const [videoMode, setVideoMode] = useState<VideoMode>("free");
   const mode = kind === "image" ? imageMode : videoMode;
   const [nets, setNets] = useState<string[]>(kind === "video" ? ["instagram", "tiktok"] : ["instagram", "facebook"]);
-  const [date, setDate] = useState(format(addDays(new Date(), 1), "yyyy-MM-dd"));
+  const [date, setDate] = useState(() => prochainJourLibre(data.posts, new Date(), Math.min(60, data.limits?.calendarDays ?? 60)));
   const [time, setTime] = useState("11:30");
   const [pillar, setPillar] = useState("");
   const [headline, setHeadline] = useState("");
