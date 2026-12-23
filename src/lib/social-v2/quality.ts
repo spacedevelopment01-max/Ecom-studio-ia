@@ -54,7 +54,7 @@ export function checkPost(p: Project, postId: string, o: { regarde?: boolean } =
   const hasAuthorizedReview=testimonial?.verified===true && testimonial.authorized===true && typeof testimonial.source==="string" && !!testimonial.source.trim() && typeof testimonial.quote==="string" && !!testimonial.quote.trim();
   // A supplied review is evidence for that quotation, never for an aggregate rating or a new claim outside it.
   const outsideQuote=hasAuthorizedReview?text.split(testimonial!.quote).join(""):text;
-  const inventedReviewOutside=/\b\d+\s+(?:avis|reviews?|clients?)\b|[★☆]|\bétoiles?\b|\bstars?\b|clients?\s+satisfaits?|satisfied customers?|happy customers?/i.test(outsideQuote);
+  const inventedReviewOutside=/\b\d+\s+(?:avis|reviews?|clients?)\b|[★☆]|(?<!\p{L})étoiles?(?!\p{L})|\bstars?\b|clients?\s+satisfaits?|satisfied customers?|happy customers?/iu.test(outsideQuote);
   // Ses mentions vraies (faits à montrer, 27 novembre 2026) sont des faits confirmés ; ce qu'il ne veut pas montrer, jamais.
   for (const c of lintClaims(text, p, { ...extraDesFaits(p.id), ...limitesDuProjet(p.id) })) {
     const reviewTerm=/^(?:avis|reviews?|★|étoiles?|stars?|clients? satisfaits?|satisfied customers?|happy customers?)$/i.test(c.term);

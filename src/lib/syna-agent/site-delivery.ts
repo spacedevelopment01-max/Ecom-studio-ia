@@ -2,9 +2,13 @@ import { one, tx } from "../db";
 import { L } from "../i18n-server";
 import { deliveryBlocker } from "./site-checks";
 import { sortProjectFiles } from "../library";
-import { currentStep, journeyOf, setStep, updateJourney, type Journey } from "./journey";
+import { currentStep, journeyOf, JOURNEY_STEPS, setStep, updateJourney, type Journey } from "./journey";
 
 export function finishSiteJourney(j: Journey, delivery: NonNullable<Journey["delivery"]>) {
+  // Une étape d'avant attend encore (une image de sa marque refaite après coup, par exemple) : c'est elle qui se dit, pas le site.
+  const reste = JOURNEY_STEPS.find((s) => s.n === currentStep(j));
+  if (j.siteFirst && !j.outside && !j.delivery && j.steps[6]?.status === "review" && reste && reste.n < 6)
+    throw new Error(L(`Avant de valider son site, une étape attend encore : « ${reste.fr} »${j.steps[reste.n]?.status === "review" ? ", à lui montrer et à valider avec lui" : ""}.`, `Before approving the site, one step is still open: "${reste.en}".`));
   if (!j.siteFirst || j.outside || j.delivery || j.siteReviewPending || currentStep(j) !== 6 ||
       j.steps[6]?.status !== "review" || !j.site || (j.site.comparaison && !j.site.choix)) {
     throw new Error(L("Relis la version actuelle du site avant de la valider.", "Review the current site before approving it."));

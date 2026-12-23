@@ -30,6 +30,9 @@ const JETONS: Record<string, number> = { "syna-dessin-ajout-1": 5_000, "syna-des
 export const jetons = (cles: string[]): number => JETONS[QUI.find(([, f]) => f(new Set(cles)))?.[0] ?? ""] ?? 600;
 /** La réponse d'un spécialiste du site ; undefined : cette demande n'est pas pour lui. */
 export function reponse(cles: string[], prompt: string): unknown {
+  // Le relecteur des images de sa planche : chaque case nommée dans sa demande, jugée bonne.
+  const cases = cles.length === 1 && cles[0] === "images" ? /^Cases : (.+)\.$/m.exec(prompt)?.[1] : null;
+  if (cases) return { images: cases.split(", ").map((c) => ({ case: c.replace(/ \(.*$/, ""), identique: true, textesLus: [], logoPresent: false, personne: false, logoFonceSurFondSombre: false, produitFidele: /photo du produit/.test(c) ? true : null, texteCoupe: false, note: 9, pourquoi: "Fidèle, avec la lumière demandée.", inventes: [], aussiSurLApercu: [] })) };
   const qui = QUI.find(([, f]) => f(new Set(cles)))?.[0];
   if (!qui) return undefined;
   if (qui === "syna-dessin-retouche-1") {
@@ -120,7 +123,13 @@ export function conversation(messages: { role: string; content: unknown }[], out
   const lumiere = { name: "brand_finish", input: { redo: ["hero"], guidance: "plus lumineuse, comme un matin d'été", mot_au_client: "Une lumière du matin ira très bien à ta grande image. Je la refais, et le reste de ta planche ne bouge pas." } };
   if (/refais la grande image/i.test(mots)) return { texte: "Je regarde ta planche, puis je la refais dans une lumière du matin.", gestes: [{ name: "cahier_ouvrir", input: { etape: "marque" } }] };
   if (/images? de ta planche (?:est|sont) refaites?|est refaite ; le reste/.test(studio)) return { texte: `Voilà. La lumière entre maintenant par la gauche et ton fauteuil se détache mieux ; ton nom se lit toujours d'un coup d'œil.\n\nC'est la lumière que tu voulais ?${boutons("Oui, c'est ça", "Encore plus claire")}`, gestes: [] };
-  if (un && /cahier_ouvrir|La marque/.test(studio) && !/brand_finish/.test(studio) && !/site_dessin/.test(studio)) return { texte: "", gestes: [lumiere] };
+  // Son dernier geste était l'ouverture du cahier : c'est ce geste qui le dit, pas les mots du cahier (il parle de tous les gestes).
+  const dernierGeste = (messages.filter((m) => m.role === "assistant").at(-1)?.content as (Bloc & { name?: string; input?: { etape?: string } })[] | undefined)?.filter?.((b) => b.type === "tool_use").at(-1);
+  // Sa marque est validée, donc verrouillée : ses mots exacts la rouvrent, dans le même tour que le geste qui la change.
+  const demande = messages.filter((m) => m.role === "user").flatMap((m) => textes(m.content)).filter((x) => /^refais la grande image/i.test(x.trim())).at(-1)?.trim();
+  if (un && demande && dernierGeste?.name === "cahier_ouvrir" && dernierGeste.input?.etape === "marque") return { texte: "", gestes: [{ name: "etape_rouvrir", input: { partie: "marque", mots: demande } }, lumiere] };
+  if (/^Oui, c'est ça$/.test(mots.trim())) return { texte: "", gestes: [{ name: "brand_kit_validate", input: {} }] };
+  if (un && dernierGeste?.name === "brand_kit_validate") return { texte: "C'est gardé : c'est cette image qui servira partout, à commencer par ton site et tes publications.", gestes: [] };
   if (/site_dessin_voir — Fait/.test(studio)) {
     if (/Le dessin de ta (?:page|nouvelle partie)|Ton dessin est à jour/.test(studio)) return { texte: `Voilà le dessin. Je l'ai pensé avec ton site sous les yeux, pour qu'il ne redise rien et qu'il soit de la même main.\n\nIl te va, ou tu veux changer quelque chose ?${boutons("Il me va, ajoute-la à mon site", "Je veux changer quelque chose")}`, gestes: [] };
     if (/L(?:a|es) fiches? de .* (?:est|sont) écrites?/.test(studio)) return { texte: `C'est fait : ses mots à elle, relus contre sa fiche, dans la mise en page que tu aimes. Rien d'autre n'a bougé.\n\nTu me dis si quelque chose manque ? Une matière, une taille, un usage : je l'ajoute.`, gestes: [] };

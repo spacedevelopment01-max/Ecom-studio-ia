@@ -17,7 +17,7 @@ import type { AgentTool, ToolContext } from "../types";
 import { attachmentsOf } from "../attachments";
 import {
   AVANT_LA_MARQUE, FIELD_LABEL, JOURNEY_STEPS, KEEPABLE, REQUIRED_FIELDS, START_FIELDS, currentStep, journeyOf, missingFields,
-  TOPICS, setStep, updateJourney, type FieldAnswer, type Journey, type StartField,
+  TOPICS, ouvrirLaSuite, setStep, updateJourney, type FieldAnswer, type Journey, type StartField,
 } from "../journey";
 import { short } from "./common";
 import { companyFromText, saveCompany } from "../activity";
@@ -507,10 +507,10 @@ const confirmTool: AgentTool<{}> = {
     const logoId = j0.keep.includes("logo") ? await keepLogo(ctx, j0) : null;
     remember(pid, { kind: "decision", key: "syna.depart", value: `Étape 0 validée par le client. ${j0.mode === "refonte" ? `Refonte : garder tel quel ${j0.keep.join(", ")}.` : "Création complète."}`, source: "user" } as any);
     if (j0.keep.length) remember(pid, { kind: "decision", key: "syna.garder", value: j0.keep.join(", "), source: "user" } as any);
-    const j = updateJourney(ctx.conversationId, (j) => { setStep(j, 0, "done"); setStep(j, 1, "todo"); });
+    const j = updateJourney(ctx.conversationId, (j) => { setStep(j, 0, "done"); ouvrirLaSuite(j, 1); });
     return {
       ok: true,
-      summary: L(`Ta fiche est validée : tout ce que tu as dit est reporté dans ton projet${j0.keep.length ? ` ; gardé tel quel : ${j0.keep.join(", ")}${j0.keep.includes("logo") ? (logoId ? " (logo rangé)" : " (logo introuvable : envoie-moi le fichier)") : ""}` : ""}. Prochaine étape : tes identités de marque.`, "Step 0 validated."),
+      summary: L(`Ta fiche est validée : tout ce que tu as dit est reporté dans ton projet${j0.keep.length ? ` ; gardé tel quel : ${j0.keep.join(", ")}${j0.keep.includes("logo") ? (logoId ? " (logo rangé)" : " (logo introuvable : envoie-moi le fichier)") : ""}` : ""}.${["todo", "doing"].includes(j0.steps[1]?.status ?? "todo") ? " Prochaine étape : tes identités de marque." : " Ce qui est déjà fait garde sa place."}`, "Step 0 validated."),
       data: { etapeEnCours: currentStep(j), photos: photoIds.length, liens: urls, logo: logoId },
       changes: [{ module: "parcours", object: "étape 0", summary: "validée par le client", before: "doing", after: "done", verified: true }],
     };

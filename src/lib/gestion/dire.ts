@@ -10,7 +10,7 @@ export function quantiteDite(quantite: number, unite: string, langue: "fr" | "en
 /** Il n'a pas dit l'unité : son mot la donne souvent (« Heure de travail », « Main d'œuvre »). Deux forfaits, personne ne facture ça. */
 export function uniteDevinee(libelle: string, quantite: number, services: boolean): string {
   if (/\bheures?\b/i.test(libelle) || (quantite !== 1 && /main[\s-]+d['’]\s*(?:œ|oe)uvre/i.test(libelle))) return "heure";
-  if (/\b(?:jours?|journées?)\b/i.test(libelle) && !/\bà la journée\b/i.test(libelle)) return "jour";
+  if (/\b(?:jours?|journées?)\b/i.test(libelle)) return "jour";
   return services && quantite === 1 ? "forfait" : "unité";
 }
 

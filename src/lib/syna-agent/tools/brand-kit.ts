@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
-import { journeyOf, setStep, updateJourney } from "../journey";
+import { journeyOf, ouvrirLaSuite, setStep, updateJourney } from "../journey";
 import { project } from "./common";
 
 const validateTool: AgentTool<Record<string, never>> = {
@@ -19,8 +19,10 @@ const validateTool: AgentTool<Record<string, never>> = {
     if (!j.brandKit) return { ok: false, summary: L("Ta marque n'est pas encore finie.", "Your brand is not finished yet."), hint: "Lance d'abord brand.finish (sans argument)." };
     // Jamais une image de marque faite avec un ANCIEN logo (le client a changé de logo depuis).
     if (j.logoChoice && j.brandKit.at < j.logoChoice.at) return { ok: false, summary: L("L'image de marque a été faite avec l'ancien logo : je la refais d'abord avec le nouveau.", "The brand kit uses the old logo."), hint: "Relance brand.finish (sans argument, gratuit quand aucune image ne manque), montre-la, puis demande sa validation." };
-    updateJourney(ctx.conversationId, (x) => { setStep(x, 3, "done"); setStep(x, 4, "todo"); });
-    return { ok: true, summary: L("Ta marque est validée. Prochaine étape : les angles.", "Your brand is validated."), changes: [{ module: "marque", object: "marque", summary: "validée par le client", verified: true }] };
+    updateJourney(ctx.conversationId, (x) => { setStep(x, 3, "done"); ouvrirLaSuite(x, 4); });
+    // Il l'avait déjà validée, puis en a changé une image : ses angles, son site et le reste gardent leur place.
+    const deNouveau = !["todo", "doing"].includes(j.steps[4]?.status ?? "todo");
+    return { ok: true, summary: deNouveau ? L("Ta marque est validée, avec ce qui vient de changer. Le reste n'a pas bougé.", "Your brand is validated again; nothing else has moved.") : L("Ta marque est validée. Prochaine étape : les angles.", "Your brand is validated."), changes: [{ module: "marque", object: "marque", summary: "validée par le client", verified: true }] };
   },
 };
 

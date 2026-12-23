@@ -7,7 +7,7 @@ import { z } from "zod";
 import { enqueue, pendingJob } from "../../jobs";
 import { L } from "../../i18n-server";
 import type { AgentTool, ToolContext } from "../types";
-import { acquis, journeyOf, setStep, updateJourney } from "../journey";
+import { acquis, journeyOf, ouvrirLaSuite, setStep, updateJourney } from "../journey";
 import { brandStudyOf, chooseAngle, type SinaAngles } from "../angles";
 import { ANGLE_ROLE_LABEL, roleOf, shownAngles } from "../angle-roles";
 import { MIN_QUOTES, SINA_ANGLES_JOB, anglesQuote } from "../angles-chain";
@@ -134,7 +134,7 @@ const skipTool: AgentTool<{ mots: string }> = {
       if (!r.ok) return { ok: false, internal: true, summary: r.raison };
       retirerLAngle(p.id);
     }
-    updateJourney(ctx.conversationId, (x) => { x.sansAngle = { at: Date.now(), mots: a.mots.trim() }; x.angleChoice = undefined; setStep(x, 4, "skipped"); if (x.steps[5]?.status !== "done") setStep(x, 5, "todo"); });
+    updateJourney(ctx.conversationId, (x) => { x.sansAngle = { at: Date.now(), mots: a.mots.trim() }; x.angleChoice = undefined; setStep(x, 4, "skipped"); ouvrirLaSuite(x, 5); });
     if (avant) return {
       ok: true, summary: L(`C'est noté : plus d'angle marketing. « ${avant} » n'est plus suivi ; je continue avec ta marque seule.`, "Noted: no marketing angle any more."),
       hint: (() => { const f = dejaFaitPourEux(p.id, journeyOf(ctx.conversationId)); return `Ce qui est déjà fait (${f.liste.join(", ") || "son site, ses publications"}) garde les mots écrits pour cette clientèle : dis-le-lui en une phrase et propose de relire ce qui s'adressait à elle.${f.suite ? ` ${f.suite}` : ""} Ses stratégies restent gardées : il peut en reprendre une quand il veut.`; })(),
@@ -195,7 +195,7 @@ const chooseTool: AgentTool<{ angleId: string }> = {
     const avant = (() => { try { return activeStrategy(p.id)?.angle.title ?? null; } catch { return null; } })();
     const dejaLoin = ["done", "skipped"].includes(j.steps[5]?.status ?? "");
     const r = chooseAngle(p.id, j, angle.id, `syna-${ctx.runId}-angle-${j.angles?.round ?? 1}-${angle.id}`);
-    if (r.ok) updateJourney(ctx.conversationId, (x) => { x.angleChoice = { id: angle.id, ids: [angle.id], at: Date.now() }; setStep(x, 4, "done"); if (x.steps[5]?.status !== "done") setStep(x, 5, "todo"); });
+    if (r.ok) updateJourney(ctx.conversationId, (x) => { x.angleChoice = { id: angle.id, ids: [angle.id], at: Date.now() }; setStep(x, 4, "done"); ouvrirLaSuite(x, 5); });
     return {
       ok: r.ok,
       summary: r.ok

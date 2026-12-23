@@ -28,6 +28,8 @@ export const PARTIE_LABEL: Record<Partie, { fr: string; en: string }> = {
   angle: { fr: "son angle", en: "the angle" }, site: { fr: "son site", en: "the site" }, publications: { fr: "ses publications", en: "the posts" },
 };
 
+/** La même partie, dite au client. */
+const A_TOI: Record<Partie, [string, string]> = { identite: ["ton identité", "your identity"], marque: ["ta marque", "your brand"], angle: ["ton angle", "your angle"], site: ["ton site", "your site"], publications: ["tes publications", "your posts"] };
 const ACCORD: Record<Partie, string> = { identite: "e", marque: "e", angle: "", site: "", publications: "es" };
 
 /** L'outil qui valide chaque partie (avec l'accord écrit du client), et ce que le parcours relu doit confirmer. */
@@ -153,7 +155,7 @@ export const rouvrirTool: AgentTool<{ partie: Partie; mots: string }> = {
   run: (ctx, a) => {
     const r = rouvrir(ctx.conversationId, a.partie, a.mots);
     if (!r.ok) return { ok: false, internal: true, summary: r.raison };
-    if (!r.parties.length) return { ok: true, summary: L(`${PARTIE_LABEL[a.partie].fr} n'${a.partie === "publications" ? "étaient" : "était"} pas verrouillé${ACCORD[a.partie]}.`, "Not locked.") };
-    return { ok: true, summary: L(`Rouvert à sa demande : ${r.parties.map((p) => PARTIE_LABEL[p].fr).join(", ")}.`, "Reopened."), changes: r.parties.map((p) => ({ module: "parcours", object: `verrou · ${p}`, summary: `rouvert à la demande du client : « ${a.mots.slice(0, 160)} »`, verified: true })) };
+    if (!r.parties.length) return { ok: true, internal: true, summary: `${PARTIE_LABEL[a.partie].fr} n'${a.partie === "publications" ? "étaient" : "était"} pas verrouillé${ACCORD[a.partie]} : tu peux y toucher.` };
+    return { ok: true, summary: L(`Comme tu me l'as demandé, je rouvre ${r.parties.map((p) => A_TOI[p][0]).join(" et ")}.`, `As you asked, I'm reopening ${r.parties.map((p) => A_TOI[p][1]).join(" and ")}.`), changes: r.parties.map((p) => ({ module: "parcours", object: `verrou · ${p}`, summary: `rouvert à la demande du client : « ${a.mots.slice(0, 160)} »`, verified: true })) };
   },
 };

@@ -45,7 +45,7 @@ const PLACEHOLDER = /\[(?:À compléter|To complete)\s*:[^\]]*\]/gi;
 const URL = /https?:\/\/\S+/gi;
 
 /** Accroche faible : ouverture générique qui ne dit rien (« Découvrez… », « Voici… », « Nouveau ! »). */
-const WEAK_OPENER = /^(découvrez|voici|voilà|nouveau|nouveauté|on vous présente|présentation|bonjour|coucou|hello|salut|discover|introducing|meet our|check out|here is|here's|say hello|new in|we're excited|nous sommes (ravis|heureux|fiers))\b/i;
+const WEAK_OPENER = /^(découvrez|voici|voilà|nouveau|nouveauté|on vous présente|présentation|bonjour|coucou|hello|salut|discover|introducing|meet our|check out|here is|here's|say hello|new in|we're excited|nous sommes (ravis|heureux|fiers))(?!\p{L})/iu;
 
 /** Appel à l'interaction : question, invitation, commentaire, enregistrement, partage, lien (un ordre en fin de légende est retiré à part, `fin-de-legende.ts`). */
 const CTA = /\?|t'attend|vous attend|à garder|à retrouver|tout est|it's all|worth keeping|one worth|plairait|en commentaire|commentez|dites[- ]?(le|nous)|racontez|répondez|votez|enregistre|sauvegarde|partage|envoyez|identifiez|taguez|lien en bio|lien dans la bio|bio\b|à découvrir|sur la boutique|prenez rendez-vous|réservez|appelez|écrivez-nous|demandez|tell us|let us know|comment below|drop a comment|vote|save (this|it|for)|share (this|it|with)|send (this|it) to|tag (a|someone|your)|link in bio|take a look|see more|shop (now|the)|book (now|your|an)|call us|write to us|request a quote|in the comments/i;

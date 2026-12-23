@@ -90,7 +90,7 @@ export const SECTOR_DIRECTION: Record<SectorId, DirectionId> = {
 /** Outil ou lieu de fabrication juste avant une matière : la matière est la sienne, pas celle du produit vendu. */
 // « cuites AU chaudron en cuivre », « élevé EN fût de chêne », « DANS une cuve inox » : l'outil sert à fabriquer ; « Bassine à
 // confiture en cuivre » (le produit vendu est la bassine) garde sa matière.
-const TOOL_BEFORE = /\b(?:au|aux|à la|à l'|dans (?:le|la|les|un|une|des)|en|sur (?:le|la|un|une))\s+(chaudrons?|bassines?|marmites?|casseroles?|cocottes?|moules?|fours?|cuves?|fûts?|tonneaux?|alambics?|presses?|machines?|outils?|ustensiles?|fourneaux?)\b[^.,;]{0,25}$/i;
+const TOOL_BEFORE = /(?<![\p{L}\d])(?:(?:au|aux|à la|dans (?:le|la|les|un|une|des)|en|sur (?:le|la|un|une))\s+|à l['’]\s*)(chaudrons?|bassines?|marmites?|casseroles?|cocottes?|moules?|fours?|cuves?|fûts?|tonneaux?|alambics?|presses?|machines?|outils?|ustensiles?|fourneaux?)\b[^.,;]{0,25}$/iu;
 
 const MATERIAL_WORDS: RegExp[] = [
   "acier inoxydable", "acier inox", "cuir véritable", "cuir pleine fleur", "plaqué or", "argent 925", "argent massif", "or 18 carats", "coton bio(?:logique)?", "verre trempé", "verre saphir",

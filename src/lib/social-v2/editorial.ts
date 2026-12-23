@@ -55,7 +55,7 @@ const nm = (x: Atom) => (x.kind === "item" || x.kind === "offer" ? strip(x.a) : 
 const de = (s: string) => (/^[aeiouyhéèêàâîôûœ]/i.test(s.trim()) ? `d'${s.trim()}` : `de ${s.trim()}`);
 const val = (x: Atom) => strip(x.b ?? x.a);
 /** Vraie question (matière « q ») : mise en forme avec un seul point d'interrogation. */
-const isQ = (x: Atom) => x.kind === "q" || /\?\s*$/.test(x.a) || /^(comment|pourquoi|quel|quelle|quels|quelles|combien|où|quand|faut-il|peut-on|how|why|what|which|when)\b/i.test(x.a.trim()) || /:\s*(comment|pourquoi|quel(le)?s?|combien)\b/i.test(x.a);
+const isQ = (x: Atom) => x.kind === "q" || /\?\s*$/.test(x.a) || /^(comment|pourquoi|quel|quelle|quels|quelles|combien|où|quand|faut-il|peut-on|how|why|what|which|when)(?!\p{L})/iu.test(x.a.trim()) || /:\s*(comment|pourquoi|quel(le)?s?|combien)\b/i.test(x.a);
 const q = (x: Atom) => `${cap(strip(x.a))} ?`;
 const body = (x: Atom, fr: string, en: string, lang: "fr" | "en") => (x.b ? `${cap(strip(x.b))}.` : lang === "en" ? `[To complete: ${en}]` : `[À compléter : ${fr}]`);
 

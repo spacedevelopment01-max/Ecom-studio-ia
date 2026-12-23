@@ -541,6 +541,9 @@ function ActivityCard({ a, busy, onValidate }: { a: Activity; busy: boolean; onV
   );
 }
 
+/** Une tâche de la marque vient de finir, et quelque chose y a changé. Un changement d'images qui n'a pas réussi laisse la planche où elle était dans le fil. */
+const marqueRefaite = (data: unknown): boolean => (Array.isArray(data) ? data : []).some((x: { type?: string; result?: { refaites?: unknown[] } | null }) => x?.type === "syna.brand" && !(Array.isArray(x.result?.refaites) && !x.result.refaites.length));
+
 type Kit = { validated: boolean; notes: string[]; items: { key: string; label: string; href: string; dark?: boolean; downloadHref?: string }[]; board: string | null; book: string | null; pages: string[] };
 
 /** Étape 3 : l'image de marque complète (planche, déclinaisons du logo, charte PDF), puis la validation du client. */
@@ -826,7 +829,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   const lastEsquisses = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.ok && ((m.content?.tool === "jobs.wait" && JSON.stringify(m.content?.data ?? "").includes("syna.logo.graphistes")) || m.content?.tool === "logo.choisir" || m.content?.data?.remis === "esquisses"))?.id, [v?.messages]);
   const lastThemes = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.tool === "theme.propose" && m.content?.ok)?.id, [v?.messages]);
   // Identités : sous la fin de la tâche de fond de la chaîne (ou sous une proposition déjà rangée dans le fil).
-  const lastIdentity = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.ok && ((m.content?.tool === "identity.propose" && !m.content?.jobs?.length) || m.content?.data?.remis === "planches" || (m.content?.tool === "jobs.wait" && JSON.stringify(m.content?.data ?? "").includes("syna.brand"))))?.id, [v?.messages]);
+  const lastIdentity = useMemo(() => [...(v?.messages ?? [])].reverse().find((m) => m.role === "tool" && m.content?.ok && ((m.content?.tool === "identity.propose" && !m.content?.jobs?.length) || m.content?.data?.remis === "planches" || (m.content?.tool === "jobs.wait" && marqueRefaite(m.content?.data))))?.id, [v?.messages]);
   if (!v) return <div className="p-4 text-sm text-muted">{error || t("Ouverture du fil SINA…", "Opening SINA thread…")}</div>;
   const pending = v.run?.status === "waiting_confirmation" ? v.run.pending : null;
   // Une question à laquelle il a répondu ne garde pas ses boutons ; ce qui n'a pas marché ne s'affiche que si SINA ne l'a pas dit.

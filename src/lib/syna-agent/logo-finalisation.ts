@@ -98,7 +98,7 @@ const plat = (t: string) => t.normalize("NFC").replace(/[’ʼ]/g, "'").replace(
 /** Les phrases d'un texte (un point, un point d'exclamation ou d'interrogation suivi d'une espace ou de la fin). */
 export const phrasesDe = (t: string): string[] => plat(t).split(/(?<=[.!?])\s+(?=\p{Lu}|«|\p{N})/u).map((p) => p.trim()).filter((p) => /\p{L}/u.test(p));
 /** L'évolution demandée dans le texte (« fais évoluer », « fais-la évoluer », « évolution »…). */
-const EVOLUTION = /\b(fais|faire|fait)[- ](?:\p{L}+[- ])?évoluer\b|\bévolu(er|e|tion)\b|\bplus aboutie?\b/iu;
+const EVOLUTION = /\b(fais|faire|fait)[- ](?:\p{L}+[- ])?évoluer\b|(?<!\p{L})évolu(er|e|tion)\b|\bplus aboutie?\b/iu;
 
 /**
  * Le contrôle gratuit du texte écrit par le rédacteur. Une liste vide : bon. Avec la phrase choisie par le client : elle

@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
-import { etapeDesAnglesPassee, journeyOf, setStep, updateJourney } from "../journey";
+import { etapeDesAnglesPassee, journeyOf, ouvrirLaSuite, setStep, updateJourney } from "../journey";
 import { activityGaps, activityPlan, companyLater, companyNone, saveCompany, COMPANY_FIELDS } from "../activity";
 import { project } from "./common";
 
@@ -67,8 +67,8 @@ const validateTool: AgentTool<Record<string, never>> = {
     const plan = activityPlan(p.id, j);
     const gaps = activityGaps(plan);
     if (gaps.length) return { ok: false, summary: L(`Impossible de valider : ${gaps.join(" ; ")}.`, "Cannot validate yet.") };
-    updateJourney(ctx.conversationId, (x) => { x.activity = plan; setStep(x, 5, "done"); setStep(x, 6, "todo"); });
-    return { ok: true, summary: L("Activité complète validée. Étape 5 terminée. Prochaine étape : ton site.", "Activity validated."), changes: [{ module: "activité", object: L("plan de l'activité", "activity plan"), summary: L("validé par le client", "validated"), verified: true }] };
+    updateJourney(ctx.conversationId, (x) => { x.activity = plan; setStep(x, 5, "done"); ouvrirLaSuite(x, 6); });
+    return { ok: true, summary: ["todo", "doing"].includes(j.steps[6]?.status ?? "todo") ? L("Activité complète validée. Étape 5 terminée. Prochaine étape : ton site.", "Activity validated.") : L("Ton activité est validée, avec ce qui vient de changer. Ton site garde sa place.", "Activity validated again; your site has not moved."), changes: [{ module: "activité", object: L("plan de l'activité", "activity plan"), summary: L("validé par le client", "validated"), verified: true }] };
   },
 };
 

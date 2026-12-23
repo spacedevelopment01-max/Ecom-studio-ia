@@ -483,7 +483,7 @@ const SEASON_RE = /\b(spring|summer|autumn|fall|winter|timeless|season|morning|a
 const FORBIDDEN_RE = /\b(redesign|new (colou?r|logo|label)|change the product|logo on|brand name|lettering on|written|caption|watermark|competitor|another brand|second product|duplicate product)\b/i;
 /** Formulations courantes des clichés (le modèle ne reprend pas toujours les mots exacts de la liste). */
 const CLICHE_RE = /rose petals|eucalyptus|marble[^.]{0,20}gold|gold[^.]{0,20}marble|latte art|fairy lights|heart bokeh|(liquid|water|juice) splash|splash of|lens flare|sparkles|glitter|dramatic smoke|macarons?|cylinder podium|neon glow|holograms?|circuit board|flying (fruit|slices)|exploding|champagne|pastel balloons|smiling model|looking at the camera/i;
-const FRENCH_RE = /\b(avec|dans|lumière|produit|fond|sur une|posé|douce)\b/i;
+const FRENCH_RE = /(?<!\p{L})(avec|dans|lumière|produit|fond|sur une|posé|douce)(?!\p{L})/iu;
 
 /**
  * Grille du directeur artistique (10 critères mesurables, 1 point chacun) :

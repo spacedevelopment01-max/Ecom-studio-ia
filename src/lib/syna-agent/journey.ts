@@ -323,7 +323,7 @@ export function journeyOf(cid: string): Journey {
   const j = st.parcours as Journey | undefined;
   if (!j || j.version !== 1) return st.siteFirstDraft && row.project_created == null
     ? { ...emptyJourney(), siteFirst: true } : emptyJourney();
-  return { ...emptyJourney(), ...j, steps: { ...emptyJourney().steps, ...j.steps } };
+  return choixDejaFaits({ ...emptyJourney(), ...j, steps: { ...emptyJourney().steps, ...j.steps } });
 }
 
 /** Mise à jour atomique du parcours (relu, modifié, réécrit dans la même transaction). */
@@ -348,6 +348,21 @@ export function updateJourney(cid: string, change: (j: Journey) => void): Journe
 
 export function setStep(j: Journey, n: number, status: StepStatus, note?: string) {
   j.steps[n] = { status, at: now(), ...(note ? { note } : {}) };
+}
+/**
+ * Ouvre l'étape qui suit une validation, SANS JAMAIS LA FAIRE RECULER : déjà commencée, à valider, finie ou passée, elle garde son état
+ * (23 décembre 2026 : valider de nouveau sa marque après une seule image refaite remettait ses angles « à faire », et son site, qui
+ * attendait sa validation, ne pouvait plus être validé).
+ */
+export function ouvrirLaSuite(j: Journey, n: number) {
+  if ((j.steps[n]?.status ?? "todo") === "todo") setStep(j, n, "todo");
+}
+/** Un choix enregistré vaut étape faite : les parcours d'avant cette règle peuvent garder un choix dont l'étape est repartie « à faire ». */
+function choixDejaFaits(j: Journey): Journey {
+  const fait = (n: number, status: StepStatus) => { if (j.steps[n]?.status === "todo") j.steps[n] = { ...j.steps[n], status }; };
+  if (j.angleChoice) fait(4, "done"); else if (j.sansAngle) fait(4, "skipped");
+  if (j.delivery) fait(6, "done");
+  return j;
 }
 
 /**

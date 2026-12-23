@@ -38,7 +38,7 @@ export const short = (s: string, n = 40) => {
   return t.replace(/\s+(de|des|du|la|le|les|d'|l'|et|à|au|aux|en|pour|of|the|and|to)$/i, "").replace(/[\s,;:–·•|-]+$/, "");
 };
 /** Vraie question (« Comment l'entretenir », « Quel prix prévoir ») et non un nom ou une prestation. */
-export const isQuestion = (s: string) => /\?\s*$/.test(s.trim()) || /:\s*(comment|pourquoi|quel(le)?s?|combien|où|quand|how|why|what|which|when)\b/i.test(s) || /^(comment|pourquoi|quel(le)?s?|combien|où|quand|faut-il|peut-on|est-ce|qui|que|qu['’]|à quoi|de quoi|how|why|what|which|when|where|who|can|do|does|is|are|should)\b/i.test(s.trim());
+export const isQuestion = (s: string) => /\?\s*$/.test(s.trim()) || /:\s*(comment|pourquoi|quel(le)?s?|combien|où|quand|how|why|what|which|when)(?!\p{L})/iu.test(s) || /^(?:(?:comment|pourquoi|quel(le)?s?|combien|où|quand|faut-il|peut-on|est-ce|qui|que|à quoi|de quoi|how|why|what|which|when|where|who|can|do|does|is|are|should)(?!\p{L})|qu['’])/iu.test(s.trim());
 /** Titre tiré d'une question : garde son point d'interrogation (« En quelle matière ? ») ; jamais de « ? » ajouté à
  * un nom ou à une prestation (« Création de jardin ? », « Fleuriste artisan · atelier floral · ? »). */
 export const qmark = (s: string, sep = " ") => (/[?…!.]$/.test(s.trim()) || !isQuestion(s) ? s.trim().replace(/[\s·•|,;:–-]+$/, "") : `${s.trim()}${sep}?`);

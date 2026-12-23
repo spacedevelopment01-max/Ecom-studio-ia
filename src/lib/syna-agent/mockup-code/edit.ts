@@ -107,7 +107,7 @@ export async function blackShare(image: Buffer, b: Box): Promise<number> {
 /** Textes que la demande RETIRE (« retire le bouton « X » ») : les seuls qui peuvent disparaître d'une zone. */
 export function removedTexts(change: string, texts: string[]): string[] {
   const c = norm(change);
-  return texts.filter((t) => { const i = c.indexOf(norm(t)); return i >= 0 && /\b(retir|supprim|enl[eè]v|ôt|efface)\w*[^.;]*$/.test(c.slice(0, i)); });
+  return texts.filter((t) => { const i = c.indexOf(norm(t)); return i >= 0 && /(?<!\p{L})(retir|supprim|enl[eè]v|ôt|efface)\p{L}*[^.;]*$/u.test(c.slice(0, i)); });
 }
 
 /**
@@ -239,7 +239,7 @@ export async function composeEdit(original: Buffer, edited: Buffer, boxes: Box[]
 }
 
 /** Demande de RETRAIT pur (« retire / supprime / enlève … ») : faite sans IA quand c'est possible (removeBand). */
-export const isRemoval = (change: string) => /^\s*(?:retir|supprim|enl[eè]v|efface|ôte)\w*\b/i.test(change) || /\b(?:retirer|supprimer|enlever|effacer|ôter)\s+(?:ce|cette|ces|le|la|les|l')\b/i.test(change);
+export const isRemoval = (change: string) => /^\s*(?:retir|supprim|enl[eè]v|efface|ôte)\w*\b/i.test(change) || /(?<!\p{L})(?:retirer|supprimer|enlever|effacer|ôter)\s+(?:ce|cette|ces|le|la|les|l')\b/iu.test(change);
 
 /**
  * Retrait d'un élément SANS IA (essai réel du 8 novembre : retirer le bandeau « La vraie pause » du contact ; la

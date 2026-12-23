@@ -30,24 +30,27 @@ export function parseOpeningHours(text: string | null | undefined): OpeningHours
   if (/[;\n]/.test(s)) return null;
 
   // Jours : mots reconnus dans l'ordre du texte.
-  const tokens = s.match(/[a-zàâçéèêëîïôûùüÿœ]+\.?/g) ?? [];
-  const found: { n: number; i: number }[] = [];
-  tokens.forEach((w, i) => { const n = dayOf(w); if (n != null) found.push({ n, i }); });
+  const found = [...s.matchAll(/[a-zàâçéèêëîïôûùüÿœ]+\.?/g)].flatMap((m) => { const n = dayOf(m[0]); return n == null ? [] : [{ n, at: m.index }]; });
+  // « Sauf le mercredi », « fermé le lundi » : les jours cités après sont ses jours fermés, jamais des jours ouverts.
+  const except = /(?<!\p{L})(?:sauf|hormis|except|closed|ferm[ée]e?s?)(?!\p{L})/u.exec(s);
+  const ouverts = found.filter((f) => !except || f.at < except.index), fermes = found.filter((f) => except && f.at > except.index).map((f) => f.n);
   // « Tous les jours », « 7j/7 », « every day » : la semaine entière, moins les jours fermés (« sauf le lundi »).
   const every = /(tous les jours|7\s*j(?:ours)?\s*(?:\/|sur)\s*7|\b7\/7\b|every ?day|daily|7 days a week)/.exec(s);
   if (!found.length && !every) return null;
   let days: number[];
-  const isRange = found.length === 2 && /(\bau\b|\bà\b|\bto\b|\bthrough\b|-)/.test(s.slice(s.indexOf(tokens[found[0].i]), s.lastIndexOf(tokens[found[1].i])));
+  // « Du lundi au vendredi », « lundi à vendredi », « lun-ven » : tous les jours entre les deux.
+  const isRange = ouverts.length === 2 && /(?<!\p{L})(?:au|à|to|through)(?!\p{L})|-/u.test(s.slice(ouverts[0].at, ouverts[1].at));
   if (every) {
-    const except = /(sauf|except|closed on|ferm[ée]e? le)/.exec(s);
-    const off = except ? found.filter((f) => s.indexOf(tokens[f.i], except.index) >= except.index).map((f) => f.n) : found.length ? null : [];
     // Jours cités sans « sauf » à côté de « tous les jours » : lecture ambiguë, rien n'est deviné.
-    if (off == null) return null;
-    days = [1, 2, 3, 4, 5, 6, 0].filter((d) => !off.includes(d));
+    if (ouverts.length) return null;
+    days = [1, 2, 3, 4, 5, 6, 0];
   } else if (isRange) {
     days = [];
-    for (let d = found[0].n, k = 0; k < 7; k++, d = (d + 1) % 7) { days.push(d); if (d === found[1].n) break; }
-  } else days = [...new Set(found.map((f) => f.n))];
+    for (let d = ouverts[0].n, k = 0; k < 7; k++, d = (d + 1) % 7) { days.push(d); if (d === ouverts[1].n) break; }
+  } else days = [...new Set(ouverts.map((f) => f.n))];
+  days = days.filter((d) => !fermes.includes(d));
+  // Il n'a dit que ses jours fermés : les autres ne se devinent pas.
+  if (!days.length) return null;
 
   // Heures : « 9 h », « 9h30 », « 09:00 », « 9am », « 6.30pm ».
   const times: number[] = [];

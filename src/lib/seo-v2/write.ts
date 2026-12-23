@@ -91,7 +91,7 @@ function writer(): W {
 /** Titre interrogatif : ponctuation de la langue (« ? » insécable en français, « ¿…? » en espagnol). */
 const asQuestion = (s: string, lang: ContentLang) => {
   const t = s.replace(/\s*\?$/, "").replace(/^¿/, "");
-  if (!/\b(comment|pourquoi|quel|quelle|quels|quelles|combien|que choisir|est-ce|par ou|how|why|which|what|cómo|por qué|qué|cuánto|cuál)\b/i.test(fold(t)) && !/(cómo|qué|cuánto|cuál)/i.test(t)) return t;
+  if (!/\b(comment|pourquoi|quel|quelle|quels|quelles|combien|que choisir|est-ce|par ou|how|why|which|what)\b/i.test(fold(t)) && !/(cómo|qué|cuánto|cuál)/i.test(t)) return t;
   return lang === "fr" ? `${t} ?` : lang === "es" ? `¿${t}?` : `${t}?`;
 };
 

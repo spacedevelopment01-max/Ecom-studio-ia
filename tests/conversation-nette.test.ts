@@ -19,7 +19,7 @@ it("une panne du Studio ne montre jamais le texte de la machine", () => {
 });
 
 it("une phrase d'outil écrite pour SINA ne s'affiche pas au client ; une phrase pour lui, si", () => {
-  for (const x of ["Aucun plan encore : il se fait d'abord (posts.plan).", "Cherche le bon avec outils_chercher.", "Demande-lui d'abord ses images.", "Le client garde son nom tel quel.", "Textes à écrire avec lui."]) expect(pourSinaSeule(x), x).toBe(true);
+  for (const x of ["Aucun plan encore : il se fait d'abord (posts.plan).", "Cherche le bon avec outils_chercher.", "Demande-lui d'abord ses images.", "Le client garde son nom tel quel.", "Textes à écrire avec lui.", "Rouvert à sa demande : sa marque complète.", "À sa demande, c'est retiré."]) expect(pourSinaSeule(x), x).toBe(true);
   for (const x of ["Image recadrée ; l'original est gardé.", "Ta vidéo se prépare : 3 plans, 9 secondes.", "Ton site est en ligne : https://site.exemple.fr", "Le dossier Instagram et Facebook de « Le tapis du matin » est prêt.", "", null]) expect(pourSinaSeule(x), String(x)).toBe(false);
 });
 
@@ -32,7 +32,9 @@ it("l'écran : les boutons d'une question répondue disparaissent, un échec dé
 /** Ce que les outils disent au client se dit à lui : « ta liste », jamais « sa liste ». */
 it("aucun résultat réussi ne parle du client à la troisième personne", () => {
   const fautes: string[] = [];
-  for (const f of fs.readdirSync("src/lib/syna-agent/tools")) for (const [i, l] of fs.readFileSync(`src/lib/syna-agent/tools/${f}`, "utf8").split("\n").entries())
-    for (const m of l.matchAll(/ok: true, summary: L\((?:[^"`]*\? )?["`]([^"`]+)/g)) if (/^(?:Sa|Son|Ses)\b|\b(?:avec lui|de ses|sur son site|dans son)\b/.test(m[1])) fautes.push(`${f}:${i + 1} ${m[1]}`);
+  const tous = (fs.readdirSync("src/lib/syna-agent", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
+  expect(tous.length).toBeGreaterThan(150);
+  for (const f of tous) for (const [i, l] of fs.readFileSync(`src/lib/syna-agent/${f}`, "utf8").split("\n").entries())
+    for (const m of l.matchAll(/ok: true, summary: L\((?:[^"`]*\? )?["`]([^"`]+)/g)) if (/^(?:Sa|Son|Ses)\b|\b(?:avec lui|de ses|sur son site|dans son|sa demande|sa marque|son angle|sa planche|son logo)\b/.test(m[1])) fautes.push(`${f}:${i + 1} ${m[1]}`);
   expect(fautes).toEqual([]);
 });
