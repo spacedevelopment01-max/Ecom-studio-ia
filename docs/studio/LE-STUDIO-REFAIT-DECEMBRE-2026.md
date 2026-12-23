@@ -32,6 +32,9 @@ hébergé par le Studio, à jour d'un geste. Les projets d'avant gardent leur th
 encore les quinze anciens thèmes : à remplacer avec le propriétaire, quand il choisira les démonstrations.
 Aucun bouton ne ramène à l'accueil par oubli ; ce qui manque avant la mise en ligne porte son nom, et SINA pose elle-même les questions.
 
+**Les angles** : il peut en changer quand il veut, ou y renoncer. SINA lui dit alors ce qui parle encore aux clients d'avant (site, plan de publications, publications prêtes,
+publicités) et propose par quoi commencer ; un plan écrit pour les autres se réécrit ou se reprend phrase par phrase (`tests/changer-d-angle.test.ts`).
+
 **La communication** : écrire, corriger, valider, publier d'un geste ; vidéo gratuite faite avec les vraies photos ; vidéo scène par scène ; publicités réunies en campagne ; articles et mots
 cherchés sur Google en langage simple.
 

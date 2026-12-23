@@ -20,9 +20,12 @@ import { ficheDesAngles } from "../angles-v2/consignes";
 import { explicationDesAngles } from "../angles-v2/explication";
 import { coutProbableTu } from "../../ai/budget-pct";
 import { loadProject } from "../../projects";
-import { retirerLAngle } from "../../marketing-strategy";
+import { activeStrategy, publicationsHorsAngle, retirerLAngle } from "../../marketing-strategy";
 import { rouvrir } from "../verrous";
 import { marquePrete } from "../construction";
+import { siteDuClient } from "../custom-theme/site-du-client";
+import { siteDessine } from "../dessin/etat";
+import { groupesCrees } from "../posts-plan";
 
 /**
  * Ce que SINA dit de ses angles après leur relecture : un angle dont elle doute est montré avec son doute, à la
@@ -104,6 +107,18 @@ const explainTool: AgentTool<Record<string, never>> = {
   },
 };
 
+/**
+ * CE QUI PARLE ENCORE À SES CLIENTS D'AVANT (23 décembre 2026) : il change d'angle, ou y renonce, et son site, ses publications et ses
+ * publicités restent écrits pour les autres. SINA le lui dit et propose par quoi commencer ; rien ne se refait sans son accord.
+ */
+function dejaFaitPourEux(projectId: string, j: ReturnType<typeof journeyOf>): { liste: string[]; suite: string } {
+  const site = !!siteDuClient(projectId), dessins = !site && !!siteDessine(projectId), reste = (j.posts?.groups.length ?? 0) - groupesCrees(j.posts).length;
+  const pretes = (() => { try { return publicationsHorsAngle(projectId).size; } catch { return 0; } })();
+  const liste = [site ? "son site" : dessins ? "les dessins de son site" : "", reste > 0 ? "son plan de publications" : "", pretes ? `${pretes > 1 ? `${pretes} publications déjà prêtes, qui attendront` : "une publication déjà prête, qui attendra"} qu'il les relise avant de partir` : "", j.ads?.count ? "ses publicités préparées" : ""].filter(Boolean);
+  const suite = [reste > 0 ? "Son plan de publications se réécrit (posts.plan) ou se reprend, gratuitement (posts.corriger)." : "", site ? "Sur son site, commence par le haut de l'accueil et les titres." : dessins ? "Ses dessins se retouchent (site.dessiner, retouches)." : ""].filter(Boolean).join(" ");
+  return { liste, suite };
+}
+
 const skipTool: AgentTool<{ mots: string }> = {
   name: "angles.passer", module: "stratégie", kind: "write", needsProject: true,
   description: "Angles (gratuit) : il ne veut pas d'angle, ou plus de celui choisi. Enregistre son choix (mots = ses mots exacts) ; tu continues avec sa marque seule ; il pourra les demander plus tard. Jamais à sa place.",
@@ -122,7 +137,7 @@ const skipTool: AgentTool<{ mots: string }> = {
     updateJourney(ctx.conversationId, (x) => { x.sansAngle = { at: Date.now(), mots: a.mots.trim() }; x.angleChoice = undefined; setStep(x, 4, "skipped"); if (x.steps[5]?.status !== "done") setStep(x, 5, "todo"); });
     if (avant) return {
       ok: true, summary: L(`C'est noté : plus d'angle marketing. « ${avant} » n'est plus suivi ; je continue avec ta marque seule.`, "Noted: no marketing angle any more."),
-      hint: "Ce qui est déjà fait (son site, ses publications) garde les mots écrits pour cette clientèle : dis-le-lui en une phrase et propose de relire ce qui s'adressait à elle. Ses stratégies restent gardées : il peut en reprendre une quand il veut.",
+      hint: (() => { const f = dejaFaitPourEux(p.id, journeyOf(ctx.conversationId)); return `Ce qui est déjà fait (${f.liste.join(", ") || "son site, ses publications"}) garde les mots écrits pour cette clientèle : dis-le-lui en une phrase et propose de relire ce qui s'adressait à elle.${f.suite ? ` ${f.suite}` : ""} Ses stratégies restent gardées : il peut en reprendre une quand il veut.`; })(),
       changes: [{ module: "stratégie", object: L("angle marketing", "marketing angle"), summary: L(`« ${avant} » retiré, à la demande du client`, "removed, at the client's request"), before: avant, after: { sansAngle: true }, verified: !journeyOf(ctx.conversationId).angleChoice }],
     };
     return {
@@ -176,14 +191,22 @@ const chooseTool: AgentTool<{ angleId: string }> = {
     const choosable = j.angles ? shownAngles(j.angles) : [];
     const angle = choosable.find((x) => x.id === a.angleId);
     if (!angle) return { ok: false, summary: L(`Angle inconnu : ${a.angleId} ; choisis parmi ${choosable.map((x) => x.id).join(", ") || "(aucun angle encore)"}.`, "Unknown angle.") };
+    // L'angle suivi jusqu'ici (une nouvelle proposition efface son choix du parcours, jamais la stratégie en service).
+    const avant = (() => { try { return activeStrategy(p.id)?.angle.title ?? null; } catch { return null; } })();
+    const dejaLoin = ["done", "skipped"].includes(j.steps[5]?.status ?? "");
     const r = chooseAngle(p.id, j, angle.id, `syna-${ctx.runId}-angle-${j.angles?.round ?? 1}-${angle.id}`);
     if (r.ok) updateJourney(ctx.conversationId, (x) => { x.angleChoice = { id: angle.id, ids: [angle.id], at: Date.now() }; setStep(x, 4, "done"); if (x.steps[5]?.status !== "done") setStep(x, 5, "todo"); });
     return {
       ok: r.ok,
       summary: r.ok
-        ? L(`Angle choisi : « ${angle.title} ». L'étape des angles est validée. Prochaine étape : l'activité.`, "Angle chosen.")
+        ? L(`Angle choisi : « ${angle.title} ».${dejaLoin ? "" : " L'étape des angles est validée. Prochaine étape : l'activité."}`, "Angle chosen.")
         : L(`L'angle n'a pas pu être enregistré${r.error ? ` (${r.error})` : ""}.`, "The angle could not be saved."),
-      ...(r.ok && angle.proofsToConfirm.length ? { hint: `Cet angle a des informations à confirmer : ${angle.proofsToConfirm.join(" ; ")}. Demande-les au client quand tu en auras besoin (une à la fois) ; rien de cela n'est écrit sans sa réponse.` } : {}),
+      ...((): { hint?: string } => {
+        const f = r.ok && avant !== angle.title ? dejaFaitPourEux(p.id, journeyOf(ctx.conversationId)) : null, dits = [
+          f?.liste.length ? `Ce qui est déjà fait ne parle pas encore à ces clients-là${avant ? ` (il visait « ${avant} »)` : ""} : ${f.liste.join(", ")}. Dis-le-lui en une phrase et propose par quoi commencer ; rien ne se refait sans son accord.${f.suite ? ` ${f.suite}` : ""}` : "",
+          r.ok && angle.proofsToConfirm.length ? `Cet angle a des informations à confirmer : ${angle.proofsToConfirm.join(" ; ")}. Demande-les au client quand tu en auras besoin (une à la fois) ; rien de cela n'est écrit sans sa réponse.` : ""].filter(Boolean);
+        return dits.length ? { hint: dits.join(" ") } : {};
+      })(),
       changes: [{ module: "stratégie", object: L("angle marketing", "marketing angle"), summary: angle.title, after: [angle.id], verified: r.ok }],
     };
   },

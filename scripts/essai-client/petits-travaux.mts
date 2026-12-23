@@ -67,6 +67,8 @@ for (const nom of voulus) for (const args of GESTES[nom] ?? []) {
     // Des arguments mal formés seraient un défaut du banc, jamais du Studio : dits tout de suite, comme SINA les verrait refusés.
     const lus = (t as unknown as { args: { safeParse: (a: unknown) => { success: boolean; data?: unknown; error?: { issues: { path: unknown[]; message: string }[] } } } }).args.safeParse(args);
     if (!lus.success) { rapport.push(`banc   ${titre} : arguments mal formés (${lus.error!.issues.slice(0, 3).map((i) => `${i.path.join(".")} ${i.message}`).join(" ; ")})`); console.log(rapport.at(-1)); continue; }
+    // La doublure invente des noms de produits dans le plan des publications : le vrai (ou aucun, pour des services) prend leur place.
+    if (nom === "posts.create") updateJourney(cid, (x) => { if (x.posts) x.posts.groups = x.posts.groups.map((g) => ({ ...g, product: produit })) as never; });
     const ctx = passage(nom, args), q = (await fr(() => t.estimate?.(ctx, args as never))) as { probableMicro?: number; maxMicro: number } | undefined;
     const r = await fr(() => avecLaDepenseAnnoncee(q?.probableMicro ?? q?.maxMicro ?? null, () => t.run(ctx, args as never))) as { ok: boolean; summary: string; jobs?: string[] };
     await travailler(faites);

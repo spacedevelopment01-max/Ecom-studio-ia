@@ -207,8 +207,11 @@ export function depuisLesNumeros<T extends { groupe: number }>(v: { groups: T[] 
 /** Ce que le parcours garde du plan : les trois groupes, le doute éventuel sur chacun, l'avis d'ensemble. */
 export type SinaPosts = {
   round: number;
-  /** doubt : le doute de la DERNIÈRE lecture de ce groupe, jamais celui d'une lecture faite avant sa réécriture. */
-  groups: (PostGroup & { doubt?: string })[];
+  /**
+   * doubt : le doute de la DERNIÈRE lecture de ce groupe, jamais celui d'une lecture faite avant sa réécriture. pour : le nom de l'angle pour
+   * lequel il est écrit (`angleDAvant` : il peut en changer avant que l'image soit créée).
+   */
+  groups: (PostGroup & { doubt?: string; pour?: string })[];
   judged: "juges" | "non_juges";
   /**
    * Les groupes (index) que personne n'a lus dans leur état actuel (29 novembre 2026 : la reprise de Havane, jamais relue,
@@ -391,6 +394,7 @@ export function planIssues(p: Project, groups: PostGroup[], o: { angleIds: strin
 /** Les angles choisis par le client (le premier est le principal), tels que la stratège les lit. */
 /** L'identifiant des publications d'un client qui n'a pas voulu d'angle marketing (méthode retenue, 28 novembre 2026). */
 export const SANS_ANGLE_ID = "marque";
+const SANS_ANGLE_TITRE = "Sa marque, sans angle marketing";
 /** Les publications du plan (numérotées dès 1) dont l'image a déjà été demandée. */
 /** Son plan est fait en entier (chaque publication créée) : en demander un autre, c'est demander la suite, pas le refuser. */
 export const planTermine = (j: Pick<Journey, "posts">): boolean => !!j.posts?.groups.length && groupesCrees(j.posts).length >= j.posts.groups.length;
@@ -403,8 +407,33 @@ export function groupesCrees(p: Pick<SinaPosts, "groups" | "created"> | undefine
 export function chosenAngles(j: Journey): { id: string; title: string; emotion: string; message: string; audience: string; story: string; main: boolean; sansAngle?: boolean }[] {
   const ids = j.angleChoice?.ids ?? (j.angleChoice ? [j.angleChoice.id] : []);
   // Pas d'angle (son choix) : ses publications parlent de sa marque et de sa fiche, sans clientèle visée ni accroche d'angle.
-  if (!ids.length && j.sansAngle) return [{ id: SANS_ANGLE_ID, title: "Sa marque, sans angle marketing", emotion: "", message: "", audience: "", story: "", main: true, sansAngle: true }];
+  if (!ids.length && j.sansAngle) return [{ id: SANS_ANGLE_ID, title: SANS_ANGLE_TITRE, emotion: "", message: "", audience: "", story: "", main: true, sansAngle: true }];
   return ids.map((id, i) => { const a = j.angles?.list.find((x) => x.id === id); return a ? { id, title: a.title, emotion: a.emotion, message: a.strategie ? accrocheSansOrdre(a.strategie) : a.message, audience: a.audience, story: a.story, main: i === 0 } : null; }).filter((x): x is NonNullable<typeof x> => !!x);
+}
+
+type AnglesChoisis = ReturnType<typeof chosenAngles>;
+/**
+ * L'ANGLE D'UNE PUBLICATION, ramené par le code à un angle choisi (23 décembre 2026) : un identifiant n'est pas une question de goût. Écrit de
+ * travers (le nom de l'angle à la place), il faisait payer une reprise entière ; deux fois de travers, l'image ne pouvait plus être créée.
+ */
+export const lAngleDuPlan = (id: string, angles: AnglesChoisis): string =>
+  (angles.find((a) => a.id === id) ?? angles.find((a) => plat(a.title) === plat(id)) ?? angles.find((a) => a.main) ?? angles[0])?.id ?? id;
+/**
+ * Cette publication est écrite pour des clients qu'il ne vise plus (23 décembre 2026) : il a changé d'angle, y a renoncé, ou en a choisi un
+ * depuis le plan. Rend le nom de l'angle d'avant, ou null. La création la refusait sans issue (« recharger la page ») ; SINA le lui dit
+ * maintenant, et la reprend ou réécrit le plan. Un plan d'avant ce champ se compare par l'identifiant de l'angle.
+ */
+export function angleDAvant(g: SinaPosts["groups"][number], j: Journey): string | null {
+  const choisis = chosenAngles(j);
+  if (!choisis.length) return null;
+  if (g.pour !== undefined) return choisis.some((a) => a.title === g.pour) ? null : g.pour;
+  if (choisis.some((a) => a.id === g.angleId)) return null;
+  return g.angleId === SANS_ANGLE_ID ? SANS_ANGLE_TITRE : j.angles?.list.find((a) => a.id === g.angleId)?.title ?? null;
+}
+/** Les publications du plan qui restent à créer et qui parlent aux clients d'avant ; null s'il n'y en a pas. */
+export function planDAvant(j: Journey): { avant: string; numeros: number[]; maintenant: string } | null {
+  const faits = groupesCrees(j.posts), l = (j.posts?.groups ?? []).flatMap((g, i) => { const avant = faits.includes(i + 1) ? null : angleDAvant(g, j); return avant ? [{ avant, n: i + 1 }] : []; });
+  return l.length ? { avant: l[0].avant, numeros: l.map((x) => x.n), maintenant: chosenAngles(j)[0].title } : null;
 }
 
 export function postsPlanPrompt(brief: string, angles: ReturnType<typeof chosenAngles>, products: string[], o: { look?: string | null; people: boolean; guidance?: string | null; orientation?: string | null; previous?: PostGroup[]; /** Une nouvelle série, plus tard : les titres de ce qu'il a déjà. */ deja?: string[]; models?: string | null; sansPhoto?: string[]; /** Le jour, et les dates qui arrivent : un plan se lit dans les jours qui viennent. */ moment?: string | null }): string {
@@ -513,7 +542,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
     return schema.parse(await withTrace({ jobId: ctx.job.id, projectId: p.id, step: `syna-posts-${step}`, costCapMicro: Math.max(0, Math.min(a.capMicro - o.reserve, deja + plafond)) }, () => llmJson(call, schema, { strict: true })));
   });
 
-  const notes: string[] = [];
+  const notes: string[] = [], aSonAngle = (g: PostGroup): PostGroup => ({ ...g, angleId: lAngleDuPlan(g.angleId, angles) });
   let groups: PostGroup[], base = "";
   const relecture = !!(a.relire && j.posts?.nonRelu?.length);
   if (relecture) groups = j.posts!.groups.map(({ doubt: _d, ...g }) => g);
@@ -525,7 +554,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
     // Toutes créées : ce n'est pas un plan refusé, c'est la série d'après. Elle connaît tout ce qu'il a déjà, sur trois mois.
     const suite = planTermine(j), deja = suite ? all<{ title: string }>("SELECT DISTINCT title FROM posts WHERE project_id=? AND engine='v2' AND status!='cancelled' AND title!='' AND created_at>=? ORDER BY created_at DESC LIMIT 30", p.id, Date.now() - 90 * 86_400_000).map((x) => x.title) : [];
     base = postsPlanPrompt(brief, angles, products, { moment, look: boardLook(j), people, guidance: a.guidance, orientation: a.orientation, ...(suite ? { deja: [...new Set([...deja, ...j.posts!.groups.map((g) => g.title)])] } : { previous: j.posts?.groups }), models: models.forPlanner, sansPhoto });
-    groups = (await ask("plan", planSystem, base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", out: 7000, reserve: lectureMax })).groups;
+    groups = (await ask("plan", planSystem, base, PostsPlanSchema, postsPlanDeps.plan, { task: "strategy", out: 7000, reserve: lectureMax })).groups.map(aSonAngle);
   }
 
   // 2) et 3) Contrôles du Studio, puis le juge lit le plan entier.
@@ -570,7 +599,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
     } catch (e) { if (arretDeLaTache(e, ctx.job.id)) throw e; notes.push(`reprise non faite (${(e as Error).message})`); }
     const redone = fixed ? refused.map((r) => r.index).filter((i) => fixed!.groups.some((x) => x.index === i)) : [];
     if (redone.length) {
-      groups = groups.map((g, i) => fixed!.groups.find((x) => x.index === i && redone.includes(i))?.group ?? g);
+      groups = groups.map((g, i) => { const x = fixed!.groups.find((y) => y.index === i && redone.includes(i))?.group; return x ? aSonAngle(x) : g; });
       let second: Lecture | null = null;
       if (judged === "juges") {
         try { second = await judge(2, redone); overall = second.overall || overall; }
@@ -585,7 +614,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
 
   const plan: SinaPosts = {
     round: relecture ? j.posts!.round : (j.posts?.round ?? 0) + 1,
-    groups: groups.map((g, i) => { const r = refused.find((x) => x.index === i); return { ...finDeLegende(g, notes, i), ...(r ? { doubt: r.why } : {}) }; }),
+    groups: groups.map((g, i) => { const r = refused.find((x) => x.index === i); return { ...finDeLegende(g, notes, i), pour: relecture ? (g as SinaPosts["groups"][number]).pour : angles.find((a) => a.id === g.angleId)?.title, ...(r ? { doubt: r.why } : {}) }; }),
     judged, overall, notes, ...(nonRelu.length ? { nonRelu } : {}), at: Date.now(),
   };
   // Un plan que personne n'a relu en entier n'est pas montré comme fini : l'étape reste en cours, et SINA le dit.

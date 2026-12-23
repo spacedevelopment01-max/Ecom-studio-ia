@@ -140,7 +140,7 @@ export function assertStrategyChosen(projectId: string) {
   if (!serviceStrategyProject(projectId) && !activeStrategy(projectId) && !sansAngleChoisi(projectId))
     throw new HttpError(
       409,
-      "Choisissez explicitement un angle marketing avant de construire votre thème. La recherche sourcée et les démonstrations restent consultables sans activation.",
+      L("Choisissez d'abord votre angle marketing, ou dites à SINA que vous n'en voulez pas : votre site se construit ensuite.", "First choose your marketing angle, or tell SINA you don't want one: your site is built next."),
       "strategy_choice_required",
     );
 }
@@ -148,7 +148,7 @@ function canonicalAngle(value: string): AngleId {
   if (!(ANGLE_IDS as readonly string[]).includes(value) && !(SINA_ANGLE_IDS as readonly string[]).includes(value))
     throw new HttpError(
       400,
-      "Cet angle ne fait pas partie des cinq propositions du projet.",
+      L("Cet angle ne fait pas partie de ceux proposés pour ce projet.", "This angle isn't one of those proposed for this project."),
       "strategy_angle_unknown",
     );
   return value as AngleId;

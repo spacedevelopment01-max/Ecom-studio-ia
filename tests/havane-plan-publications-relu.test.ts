@@ -272,7 +272,8 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     expect(await fr(() => getTool("posts.validate")!.run(ctx, {}))).toMatchObject({ ok: false, summary: expect.stringMatching(/photos des groupes 2/) });
     const b = await saveAsset({ projectId: t.pid, userId: t.user.id, data: photo, name: "portefeuille.jpg", mime: "image/jpeg", role: "original", origin: "upload" });
     createProduct(t.pid, { title: "Portefeuille", images: [{ assetId: b.id }] } as any);
-    expect(await fr(() => create.run(ctx, create.args.parse({ networks: ["tiktok"] })))).toMatchObject({ ok: false });
+    // Un autre réseau pour celle-ci : c'est son choix, au prix de sa carte (la limite « mêmes réseaux » est retirée depuis le 23 décembre 2026).
+    expect(await fr(() => create.estimate!(ctx, create.args.parse({ networks: ["tiktok"] })))).toMatchObject({ label: expect.stringMatching(/^la publication 2 créée pour tiktok/) });
     expect(await fr(() => create.estimate!(ctx, args))).toMatchObject({ label: expect.stringMatching(/^la publication 2 créée pour instagram, facebook \(1 image/) });
     const reprise: any = await fr(() => create.run(ctx, args));
     expect(reprise.ok, reprise.summary).toBe(true);

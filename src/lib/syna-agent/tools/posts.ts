@@ -24,7 +24,7 @@ import { reviewServiceCommunication, type AngleId } from "../../marketing-strate
 import type { AgentTool } from "../types";
 import { acquis, journeyOf, setStep, stepAvailable, updateJourney } from "../journey";
 import { RefusInterne } from "../custom-theme/site-job";
-import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, groupesCrees, planIssues, chosenAngles, SANS_ANGLE_ID, planTermine, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
+import { POST_SUBJECT_LABEL, POSTS_PLAN_JOB, LONGUEURS_DU_GROUPE, groupesCrees, planIssues, chosenAngles, SANS_ANGLE_ID, angleDAvant, lAngleDuPlan, planDAvant, planTermine, postsPlanMaxMicro, postsPlanTypicalMicro, postsRelectureMaxMicro, postsRelectureTypicalMicro, produitDesigne, produitsDuPlan, produitsMontres, type PostGroup, type ProduitDuPlan } from "../posts-plan";
 import { project } from "./common";
 import { peopleAllowed } from "../../people-policy";
 import { bornerMotsDiese, estUnOrdre } from "../../social-v2/fin-de-legende";
@@ -60,7 +60,7 @@ const planTool: AgentTool<{ redo?: string; orientation?: string }> = {
       updateJourney(ctx.conversationId, (x) => setStep(x, 9, "doing"));
       return { ok: true, jobs: [job.id], summary: L("Relecture du plan des publications en cours (quelques minutes).", "Reviewing the posts plan.") };
     }
-    if (j.posts && !a.redo && !planTermine(j)) return { ok: true, summary: L(`Le plan est déjà prêt et affiché dans le fil : ${j.posts.groups.map((g) => `« ${g.title} »`).join(" ; ")}.`, "The plan is ready."), hint: "Un autre plan ne se refait que si le client le demande (redo = ses mots, payant, annoncé avant)." };
+    if (j.posts && !a.redo && !planTermine(j) && !planDAvant(j)) return { ok: true, summary: L(`Le plan est déjà prêt et affiché dans le fil : ${j.posts.groups.map((g) => `« ${g.title} »`).join(" ; ")}.`, "The plan is ready."), hint: "Un autre plan ne se refait que si le client le demande (redo = ses mots, payant, annoncé avant)." };
     if (pendingJob(p.id, POSTS_PLAN_JOB)) return { ok: true, summary: L("Le plan est déjà en cours d'écriture ; je reprends dès qu'il est prêt.", "The plan is being written.") };
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: POSTS_PLAN_JOB, label: L("Plan des publications (SINA)", "Posts plan (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: postsPlanMaxMicro(), guidance: a.redo?.trim() || null, ...(a.orientation?.trim() ? { orientation: a.orientation.trim() } : {}) }, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:posts-plan:${j.posts?.round ?? 0}` });
     updateJourney(ctx.conversationId, (x) => setStep(x, 9, "doing"));
@@ -69,7 +69,9 @@ const planTool: AgentTool<{ redo?: string; orientation?: string }> = {
 };
 
 /** Un plan dont des groupes n'ont pas été relus se relit d'abord (sans redo : le client ne demande pas un autre plan). */
-const aRelire = (j: ReturnType<typeof journeyOf>, a: { redo?: string }) => !a.redo && !!j.posts?.nonRelu?.length && !j.posts.created;
+const aRelire = (j: ReturnType<typeof journeyOf>, a: { redo?: string }) => !a.redo && !!j.posts?.nonRelu?.length && !j.posts.created && !planDAvant(j);
+/** Un plan écrit pour des clients qu'il ne vise plus (23 décembre 2026) : ce que SINA lui dit, et ses deux façons d'avancer. */
+const PLAN_DAVANT = (x: NonNullable<ReturnType<typeof planDAvant>>) => `${x.numeros.length > 1 ? `Les publications ${x.numeros.join(", ")} de ce plan sont écrites` : `La publication ${x.numeros[0]} de ce plan est écrite`} pour « ${x.avant} » ; depuis, c'est « ${x.maintenant} ». Dis-le-lui en une phrase. Tu peux lui écrire un nouveau plan (posts.plan : une carte donne le prix), ou les reprendre toi-même, gratuitement (posts.corriger ; garder:true pour celle qui convient telle quelle), puis créer leurs images.`;
 
 const texteCourt = (min: number, max: number) => z.string().trim().min(min).max(max);
 const Scene = z.object({ scene: texteCourt(60, LONGUEURS_DU_GROUPE.visual), idee: texteCourt(12, LONGUEURS_DU_GROUPE.concept.idea), composition: texteCourt(12, LONGUEURS_DU_GROUPE.concept.composition), decor: texteCourt(8, LONGUEURS_DU_GROUPE.concept.setting), lumiere: texteCourt(8, LONGUEURS_DU_GROUPE.concept.light), matieres: texteCourt(8, LONGUEURS_DU_GROUPE.concept.materials), produit: z.string().max(LONGUEURS_DU_GROUPE.product).nullable().optional() }).strict();
@@ -92,8 +94,10 @@ const corrigerTool: AgentTool<CorrigerArgs> = {
     const { groupe: _g, garder, ...change } = a;
     if (!garder && !Object.values(change).some((v) => v !== undefined)) return { ok: false, internal: true, summary: "Dis ce que tu changes (titre, points, appel, texte, motsDiese, photo), ou garder:true." };
     const { doubt: _doute, ...nu } = avant;
-    const apres: PostGroup = {
-      ...nu, ...(a.titre ? { title: a.titre } : {}), ...(a.points ? { points: a.points } : {}), ...(a.appel ? { cta: a.appel } : {}), ...(a.texte ? { caption: a.texte } : {}), ...(a.motsDiese ? { hashtags: a.motsDiese } : {}),
+    // Reprise ou gardée, elle est lue pour les clients qu'il vise maintenant : elle porte leur angle.
+    const angles = chosenAngles(j), angle = angles.find((x) => x.id === lAngleDuPlan(avant.angleId, angles)), dAujourdhui = angle && angleDAvant(avant, j) ? angles.find((x) => x.main) ?? angle : angle;
+    const apres: PostGroup & { pour?: string } = {
+      ...nu, ...(dAujourdhui ? { angleId: dAujourdhui.id, pour: dAujourdhui.title } : {}), ...(a.titre ? { title: a.titre } : {}), ...(a.points ? { points: a.points } : {}), ...(a.appel ? { cta: a.appel } : {}), ...(a.texte ? { caption: a.texte } : {}), ...(a.motsDiese ? { hashtags: a.motsDiese } : {}),
       ...(a.photo ? { visual: a.photo.scene, ...(a.photo.produit !== undefined ? { product: a.photo.produit } : {}), ...(nu.concept ? { concept: { ...nu.concept, idea: a.photo.idee, composition: a.photo.composition, setting: a.photo.decor, light: a.photo.lumiere, materials: a.photo.matieres } } : {}) } : {}),
     };
     const groupes = j.posts.groups.map((g, k) => { if (k === i) return apres; const { doubt: _d, ...x } = g; return x; });
@@ -156,16 +160,18 @@ function createQuote(ctx: Parameters<NonNullable<AgentTool["estimate"]>>[0], a: 
     try { return { ...x, ...produitDuGroupe(p, x.g, produits) }; } catch (e) { return { ...x, binding: null, attente: (e as Error).message, produit: null }; }
   });
   const aCreer = choisis.filter((x) => !x.attente), enAttente = choisis.filter((x) => x.attente);
+  const ancien = planDAvant(j), numeros = ancien?.numeros.filter((k) => choisis.some((x) => x.i + 1 === k)) ?? [];
   const n = aCreer.length, networks = [...new Set(a.networks)], images = imagesParGroupe(networks);
-  return { p, j, n, aCreer, enAttente, networks, images: n * images, probable: n * quoteOne("image", "ai_post", images, (k) => probableOf(deps, k)), cap: n * quoteOne("image", "ai_post", images, deps.estimate) };
+  return { p, j, n, aCreer, enAttente, dAvant: ancien && numeros.length ? { ...ancien, numeros } : null, networks, images: n * images, probable: n * quoteOne("image", "ai_post", images, (k) => probableOf(deps, k)), cap: n * quoteOne("image", "ai_post", images, deps.estimate) };
 }
 
 const createTool: AgentTool<CreateArgs> = {
   name: "posts.create", module: "publications", kind: "generate", needsProject: true,
-  description: "Étape 9 (PAYANT : le Studio montre le devis sur la carte d'accord), seulement quand le plan convient au client : crée les publications du plan, chacune dans le format de chacun de SES réseaux (networks = les réseaux qu'il t'a donnés, jamais devinés). Chaque image est créée puis contrôlée par le Studio avant d'être montrée. groups = les numéros des groupes à créer (1 à 3) s'il n'en veut qu'une partie. Si des groupes attendent des photos, une nouvelle demande sur les mêmes réseaux crée seulement ceux qui manquent, après accord sur leur coût.",
+  description: "Étape 9 (PAYANT : le Studio montre le devis sur la carte d'accord), seulement quand le plan convient au client : crée les publications du plan, chacune dans le format de chacun de SES réseaux (networks = les réseaux qu'il t'a donnés, jamais devinés). Chaque image est créée puis contrôlée par le Studio avant d'être montrée. groups = les numéros des groupes à créer (1 à 3) s'il n'en veut qu'une partie. Si des groupes attendent des photos, une nouvelle demande crée seulement ceux qui manquent, après accord sur leur coût.",
   args: z.object({ networks: z.array(z.enum(PLATFORMS)).min(1).max(6), groups: z.array(z.number().int().min(1).max(3)).min(1).max(3).optional() }).strict(),
   estimate: (ctx, a) => {
     const q = createQuote(ctx, a), qui = q.aCreer.map((x) => x.i + 1);
+    if (q.dAvant) throw new RefusInterne(PLAN_DAVANT(q.dAvant));
     // Rien à créer n'est jamais « gratuit » ni « déjà fait » (22 décembre 2026) : la raison, publication par publication.
     if (!q.n && q.j.posts) throw new RefusInterne(q.enAttente.length ? `Rien à créer pour l'instant : ${q.enAttente.map((x) => `publication ${x.i + 1}, ${x.attente}`).join(" ; ")}.` : `${(a.groups ?? [1, 2, 3]).length > 1 ? "Ces publications ont" : "Cette publication a"} déjà leur image demandée : posts.list les montre, posts.edit les retouche.`);
     return { maxMicro: q.cap, probableMicro: q.probable, label: L(`${q.n === 3 ? "les 3 publications créées" : q.n > 1 ? `les publications ${qui.join(" et ")} créées` : `la publication ${qui[0]} créée`} pour ${q.networks.join(", ")} (${q.images} image${q.images > 1 ? "s" : ""}${q.images < q.n * q.networks.length ? ", la même pour les réseaux au même format" : ""}), chacune contrôlée avant de t'être montrée${q.enAttente.length ? ` ; ${q.enAttente.map((x) => x.i + 1).join(" et ")} attend${q.enAttente.length > 1 ? "ent" : ""} la photo de ton produit` : ""}`, "posts created for your networks") };
@@ -174,10 +180,9 @@ const createTool: AgentTool<CreateArgs> = {
     const q = createQuote(ctx, a), { p, j } = q;
     if (!stepAvailable(j, 9)) return closed();
     if (!j.posts) return { ok: false, summary: L("Aucun plan de publications encore : il se fait d'abord (posts.plan).", "No posts plan yet.") };
+    if (q.dAvant) return { ok: false, internal: true, summary: PLAN_DAVANT(q.dAvant) };
     if (j.posts.nonRelu?.length) return { ok: false, summary: L("Le plan n'a pas encore été relu en entier : il se relit d'abord (posts.plan) ; rien ne se crée d'un plan non relu.", "The plan has not been fully reviewed yet.") };
     const prior = j.posts.created, faits = groupesCrees(j.posts), complet = faits.length >= j.posts.groups.length;
-    if (prior && !complet && (prior.networks.length !== q.networks.length || q.networks.some((net) => !prior.networks.includes(net))))
-      return { ok: false, summary: L("Reprends les mêmes réseaux pour compléter le plan.", "Use the same networks to complete the plan.") };
     if (prior && complet) return { ok: false, summary: L("Les publications de ce plan ont déjà été créées : regarde le rapport de la tâche, ou demande un autre plan.", "Posts already created for this plan.") };
     if (!aiActiveFor(p.userId, p.id)) return { ok: false, summary: L("L'IA n'est pas active pour ce projet (budget IA épuisé ou service d'IA arrêté) : aucune image ne peut être créée.", "AI isn't active for this project (AI budget used up or AI service off): no image can be created.") };
     try { assertPerDayRequest(p.id, 1); } catch (e) { return { ok: false, summary: (e as Error).message }; }
@@ -185,12 +190,14 @@ const createTool: AgentTool<CreateArgs> = {
     const ids: string[] = [];
     if (prior && !q.n && !q.enAttente.length) return { ok: false, summary: L("Ces groupes ne sont pas en attente.", "These groups are not pending.") };
     if (!q.aCreer.length) return { ok: false, summary: L(`Aucune publication à créer pour l'instant : ${q.enAttente.map((x) => `groupe ${x.i + 1}, ${x.attente}`).join(" ; ")}.`, "Nothing to create yet: the products are waiting for their photos.") };
+    const angles = chosenAngles(j);
     for (const { g, i, binding } of q.aCreer) {
+      const sonAngle = lAngleDuPlan(g.angleId, angles);
       // Une date par groupe (le calendrier de l'étape 11 les replacera) : jamais deux publications le même jour.
       const date = new Date(Date.now() + (i + 1) * 86_400_000).toISOString().slice(0, 10);
       const one = createOnePost(p, {
         // Sans angle (son choix) : aucune stratégie d'angle n'est posée sur la publication.
-        angleId: g.angleId === SANS_ANGLE_ID ? undefined : g.angleId as AngleId, kind: "image", date, time: "11:30", timezone, lang,
+        angleId: sonAngle === SANS_ANGLE_ID ? undefined : sonAngle as AngleId, kind: "image", date, time: "11:30", timezone, lang,
         platforms: q.networks.map((platform) => ({ platform })),
         headline: g.title, caption: g.caption, request: g.visual,
         // Le produit passe par sa liaison (photo épinglée, plus bas), jamais par une clé que le moteur ne connaît pas.
@@ -208,7 +215,7 @@ const createTool: AgentTool<CreateArgs> = {
       if (binding) run("UPDATE posts SET brief=json_set(COALESCE(brief,'{}'),'$.nativeBinding',json(?)) WHERE plan_id=?", JSON.stringify(binding), one.planId);
       // Le client a accepté ce plan : ses publications, complétées ici, sont relues pour son angle. Sans cela, le Studio les croyait
       // modifiées depuis leur création et refusait leur image (22 décembre 2026).
-      for (const postId of one.ids) reviewServiceCommunication(p.id, "post", postId, g.angleId === SANS_ANGLE_ID ? undefined : g.angleId);
+      for (const postId of one.ids) reviewServiceCommunication(p.id, "post", postId, sonAngle === SANS_ANGLE_ID ? undefined : sonAngle);
       ids.push(...one.ids);
     }
     if (!ids.length) return { ok: false, summary: L("Aucune publication à créer.", "Nothing to create.") };
@@ -222,7 +229,8 @@ const createTool: AgentTool<CreateArgs> = {
       if (x.posts) x.posts.created = {
         postIds: [...(prior?.postIds ?? []), ...ids],
         jobId: job.id,
-        networks: q.networks,
+        // Chaque publication peut avoir ses réseaux : la première pour Instagram, les suivantes pour Instagram et Facebook.
+        networks: [...new Set([...(prior?.networks ?? []), ...q.networks])],
         at: Date.now(),
         groupes,
         ...(waitingGroups.length ? { waitingGroups } : {}),
