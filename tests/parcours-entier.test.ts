@@ -693,7 +693,7 @@ describe("le parcours entier d'un client", async () => {
     await dire("Passe mon fauteuil à 750 €", [[dit("Je change ta fiche."), geste("studio_apply", { edits: [{ kind: "price", productId: produit.id, price: 750 }] })]]);
     await fr(() => updateProduct(pid, produit.id, { price: 71_000 }));
     const c = await confirmer([[dit("Ton prix vient de passer à 710 € dans ton onglet. Je le mets quand même à 750 € ?")]]), lu = resultats(c.f, true);
-    expect(lu).toMatch(/Il a cliqué « Confirmer » sur la carte qui disait : [\s\S]*750 €[\s\S]*Pas fait : Cette information a changé depuis ta demande/);
+    expect(lu).toMatch(/Il a cliqué « Confirmer » sur la carte qui disait : [\s\S]*750\s€[\s\S]*Pas fait : Cette information a changé depuis ta demande/);
     expect(lu).not.toMatch(/Il a cliqué « Refuser »|« undefined »/);
     expect(listProducts(pid)[0].data.price).toBe(71_000);
   }, 120_000);
