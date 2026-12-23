@@ -843,7 +843,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         {items.map((it, rang) => it.kind === "user"
           ? <div key={it.m.id} className={cx("w-fit max-w-[85%] rounded-2xl bg-ink text-paper", compact ? "ml-auto px-3 py-2" : "ml-auto px-4 py-2.5")} data-syna-user>
               {it.m.content.discussion && <span className="block text-xs font-medium opacity-80">{t("Discussion seule", "Discussion only")}</span>}
-              <p className="whitespace-pre-wrap">{insecables(it.m.content.text ?? "")}</p>
+              <MotDuClient texte={insecables(it.m.content.text ?? "")} />
               {!!it.m.content.attachments?.length && <p className="mt-1 text-xs opacity-80">📎 {it.m.content.attachments.map((aid: string) => v.attachments.find((a) => a.id === aid)?.name ?? aid).join(", ")}</p>}
             </div>
           : it.kind === "assistant"
@@ -971,6 +971,14 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
  * Les boutons d'une question de SINA. Un bouton qui choisit une planche incomplète est grisé, sans effet, avec la phrase de
  * SINA dessous ; il redevient actif tout seul dès que la planche est complète (la liste est relue avec le fil).
  */
+/** Son message, entier s'il est court ; long (une liste, un texte collé), il se replie : la réponse de SINA reste sous les yeux. */
+export function MotDuClient({ texte }: { texte: string }) {
+  const t = useT(), [entier, setEntier] = useState(false), long = texte.length > 480 || texte.split("\n").length > 9;
+  return <>
+    <p className={cx("whitespace-pre-wrap [overflow-wrap:anywhere]", long && !entier && "line-clamp-6")}>{texte}</p>
+    {long && <button type="button" className="mt-1 min-h-7 text-xs font-medium underline underline-offset-4 opacity-85 hover:opacity-100" aria-expanded={entier} onClick={() => setEntier((v) => !v)}>{entier ? t("Replier", "Fold") : t("Lire tout le message", "Read the whole message")}</button>}
+  </>;
+}
 export function ChoixDeLaQuestion({ choices, incompletes, disabled, onSend }: { choices: string[]; incompletes: { key: string; name: string }[]; disabled: boolean; onSend: (c: string) => void }) {
   const t = useT();
   return <div className="mt-2 flex flex-wrap items-start gap-2">{choices.map((c) => {
