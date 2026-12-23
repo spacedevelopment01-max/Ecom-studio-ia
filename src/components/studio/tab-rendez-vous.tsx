@@ -17,17 +17,19 @@ import { fermetureDite, fermetures, heureDite } from "@/lib/contenus/horaires-di
 import { nouveauClient } from "@/lib/gestion/modele";
 import { useConfirmation } from "./gestion/champs";
 import { premierDuMois } from "@/lib/i18n";
+import { ferieDit, type JourFerie } from "@/lib/jours-feries";
 
 type Booking = { number: string; status: "confirmed" | "canceled"; date: string; start: string; end: string | null; service: string; staff: string | null; party: number | null; modality: string | null; client: { name: string; email: string; phone: string | null }; note: string | null };
 type Rules = { timezone: string; hours: Record<string, [number, number][]>; closures: string[]; step: number | null; horizonDays: number; leadMinutes: number; cancelHours: number | null; services: { id: string; name: string; duration: number | null; price: number | null; slots?: string[] }[]; staff: { id: string; name: string; days: number[] | null }[]; capacity: number | null; workshops: { id: string; title: string; date: string; time: string; capacity: number | null }[] };
 type View =
   | { kind: null; reason: string }
-  | { kind: "salon" | "cabinet" | "restaurant"; origine: "site" | "studio"; page: string | null; courriel: boolean; rappels: { rdv: string; date: string; etat: string }[]; section: { template: string; id: string; type: string }; mode: "demo" | "live"; serviceUrl: string; expectedServiceUrl: string | null; linked: boolean; publicStudio: boolean; notifyEmail: string; rules: Rules; bookings: Booking[] };
+  | { kind: "salon" | "cabinet" | "restaurant"; origine: "site" | "studio"; page: string | null; courriel: boolean; rappels: { rdv: string; date: string; etat: string }[]; ferie?: (JourFerie & { reserves: number }) | null; section: { template: string; id: string; type: string }; mode: "demo" | "live"; serviceUrl: string; expectedServiceUrl: string | null; linked: boolean; publicStudio: boolean; notifyEmail: string; rules: Rules; bookings: Booking[] };
 
 const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const jourLong = (d: string, lang: string) => premierDuMois(new Date(`${d}T12:00:00`).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+const majuscule = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export default function TabRendezVous() {
   const { id, data: projet } = useProject();
@@ -131,6 +133,17 @@ export default function TabRendezVous() {
         {data.mode === "live" && <p className="mt-3 text-sm text-muted">{data.courriel ? t("La confirmation part par e-mail tout de suite, et un rappel la veille.", "Confirmation is emailed right away, with a reminder the day before.") : t("L'envoi d'e-mails n'est pas réglé sur ce Studio : ni confirmation ni rappel ne partent. Prévenez vos clients vous-même.", "Email sending isn't set up on this Studio: no confirmation or reminder is sent. Let your customers know yourself.")}</p>}
         {data.mode === "live" && !data.notifyEmail && <p className="mt-2 text-sm text-muted">{t("Aucune adresse e-mail de notification n'est réglée : les nouvelles réservations restent visibles ici.", "No notification e-mail is set: new bookings remain visible here.")}</p>}
       </Card>
+
+      {data.ferie && (
+        <div className="rounded-2xl bg-warn-soft p-4 text-sm" data-rdv-ferie={data.ferie.ymd}>
+          <p className="font-semibold">{t(`${majuscule(ferieDit(data.ferie, "fr"))} est férié, et vos clients peuvent réserver ce jour-là.`, `${ferieDit(data.ferie, "en")} is a public holiday, and customers can still book that day.`)}</p>
+          {data.ferie.reserves > 0 && <p className="mt-1">{t(data.ferie.reserves > 1 ? `${data.ferie.reserves} rendez-vous sont déjà pris ce jour-là. Si vous fermez, ils restent : prévenez ces clients ou déplacez-les.` : "Un rendez-vous est déjà pris ce jour-là. Si vous fermez, il reste : prévenez ce client ou déplacez-le.", `${data.ferie.reserves} already booked that day. If you close, they stay: tell those customers or move them.`)}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" loading={busy === "ferie-non"} onClick={() => act("ferie-non", { action: "ferie", date: data.ferie!.ymd, travaille: false }, t("C'est fermé ce jour-là : plus personne ne peut réserver.", "Closed that day: nobody can book anymore."))}>{t("Fermer ce jour-là", "Close that day")}</Button>
+            <Button size="sm" variant="secondary" loading={busy === "ferie-oui"} onClick={() => act("ferie-oui", { action: "ferie", date: data.ferie!.ymd, travaille: true }, t("C'est noté : les réservations restent ouvertes.", "Noted: bookings stay open."))}>{t("Je travaille ce jour-là", "I'm working that day")}</Button>
+          </div>
+        </div>
+      )}
 
       <Card className="p-5" data-rdv-rules>
         <h3 className="font-semibold">{t("Ce qui est réglé", "Current settings")}</h3>

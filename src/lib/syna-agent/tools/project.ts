@@ -1,4 +1,5 @@
 /** Projet, mémoire, pièces jointes, tâches. Les outils du Pilote et des cinq angles ont été retirés au lot 3 (16 novembre 2026). */
+import { motsDesChamps } from "./mots-des-champs";
 import { z } from "zod";
 import fs from "node:fs";
 import { HttpError } from "../../auth";
@@ -86,7 +87,7 @@ const profileTool: AgentTool<any> = {
       try { updateOfferFacts(p.id, applyFacts); }
       catch (e: any) { return { ok: false, summary: short(e?.message, 300) }; }
       const read = loadProject(p.id).product;
-      return { ok: true, summary: L("Faits de l'offre enregistrés dans la fiche et le Pilote ; angle et étapes validées conservés.", "Offer facts saved; angle kept."), data: { name: read.name, price: read.price }, changes: [{ module: "projet", object: "faits de l'offre", summary: Object.keys(a).join(", "), before: { price: before.price, summary: short(before.summary, 120) }, after: { price: read.price, summary: short(read.summary, 120) }, verified: read.price?.amount === (a.price ? cents(a.price.amount) : read.price?.amount) }] };
+      return { ok: true, summary: L("Faits de l'offre enregistrés dans la fiche et le Pilote ; angle et étapes validées conservés.", "Offer facts saved; angle kept."), data: { name: read.name, price: read.price }, changes: [{ module: "projet", object: "faits de l'offre", summary: motsDesChamps(a), before: { price: before.price, summary: short(before.summary, 120) }, after: { price: read.price, summary: short(read.summary, 120) }, verified: read.price?.amount === (a.price ? cents(a.price.amount) : read.price?.amount) }] };
     }
     const next: ProductProfile = structuredClone(before);
     if (a.name) { next.name = a.name; next.nameStatus = a.nameStatus ?? "proposed"; }
@@ -100,7 +101,7 @@ const profileTool: AgentTool<any> = {
     for (const aid of a.sourceAttachmentIds ?? []) { const at = ctx.attachment(aid); if (at && !next.sources.some((s) => s.ref === (at.assetId ?? at.id))) next.sources.push({ type: "photo", ref: at.assetId ?? at.id, summary: short(a.visualDescription ?? at.name, 200) }); }
     saveProduct(p.id, next);
     const read = loadProject(p.id).product;
-    return { ok: true, summary: L("Fiche de l'offre enregistrée et relue.", "Offer profile saved."), data: { name: read.name, category: read.category, sector: read.sector }, changes: [{ module: "projet", object: "fiche de l'offre", summary: Object.keys(a).join(", "), before: { name: before.name, category: before.category, price: before.price }, after: { name: read.name, category: read.category, price: read.price }, verified: true }] };
+    return { ok: true, summary: L("Fiche de l'offre enregistrée et relue.", "Offer profile saved."), data: { name: read.name, category: read.category, sector: read.sector }, changes: [{ module: "projet", object: "fiche de l'offre", summary: motsDesChamps(a), before: { name: before.name, category: before.category, price: before.price }, after: { name: read.name, category: read.category, price: read.price }, verified: true }] };
   },
 };
 
@@ -122,7 +123,7 @@ const servicesTool: AgentTool<any> = {
     saveServices(p.id, next, p.servicesVersion);
     const after = loadProject(p.id), read = after.services;
     saveProfilePoint(ctx, p, after, "services");
-    return { ok: true, summary: L("Profil de services enregistré et relu.", "Services profile saved."), data: read, changes: [{ module: "services", object: "profil de l'activité", summary: Object.keys(a).join(", "), before, after: read, verified: true }] };
+    return { ok: true, summary: L("Profil de services enregistré et relu.", "Services profile saved."), data: read, changes: [{ module: "services", object: "profil de l'activité", summary: motsDesChamps(a), before, after: read, verified: true }] };
   },
 };
 

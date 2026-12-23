@@ -22,6 +22,8 @@ import { messagesPrets } from "../../suivi/messages";
 import { lArgentQuiDort } from "../../gestion/brouillon";
 import { suiviAllume } from "../../suivi/reglages";
 import { premierResultat } from "../rendez-vous";
+import { ferieADecider } from "../../rendez-vous";
+import { ferieDit } from "../../jours-feries";
 import { filDeConversation } from "../store";
 import { lignesDesRappels } from "./rappels";
 
@@ -92,6 +94,8 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
     const recentes = depuis ? demandes.filter((r) => r.created_at >= depuis).length : 0;
     out.push(`${n(demandes.length, "demande reçue par son site attend une réponse", "demandes reçues par son site attendent une réponse")}${recentes ? `, dont ${recentes} depuis son message d'avant` : ""}. ${pressee.sorte === "urgence" ? "Une urgence" : "La dernière"} : ${q.qui}, « ${q.quoi.slice(0, 140)} ». Tout se lit avec demandes.lire.`);
   }
+  const ferie = essayer(() => ferieADecider(pid, at), null);
+  if (ferie) out.push(`Le ${ferieDit(ferie)} est férié et ses clients peuvent encore réserver ce jour-là${ferie.reserves ? ` (${n(ferie.reserves, "rendez-vous déjà pris", "rendez-vous déjà pris")})` : ""} : demande-lui s'il travaille. bookings.configure ferme ce jour, ou note qu'il travaille.`);
   const prets = essayer(() => messagesPrets(pid).filter((m) => !m.envoyeLe && at - m.creeLe > JOUR && at - m.creeLe < 21 * JOUR), []);
   if (prets.length) out.push(`${n(prets.length, "message que tu lui as préparé n'est pas encore noté comme envoyé", "messages que tu lui as préparés ne sont pas encore notés comme envoyés")} (${prets.slice(0, 3).map((m) => m.nom || m.objet).join(", ")}) : peut-être parti sans le dire, peut-être oublié.`);
   out.push(...essayer(() => lArgentQuiDort(pid, formatInTimeZone(at, "Europe/Paris", "yyyy-MM-dd")), []));

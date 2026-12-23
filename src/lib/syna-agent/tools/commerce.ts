@@ -10,8 +10,10 @@ import { applyOps as applyDocOps, type DocOp } from "../../ad-doc/ops";
 import { createManualPost, ManualPostInputSchema } from "../../social-v2/manual";
 import { exportAndRecord } from "../../cms-v2/record";
 import { readPrestations, savePrestations, prestationsInput } from "../../contenus/prestations";
+import { fermetureDite } from "../../contenus/horaires-dits";
+import { gesteFait, motsDesChamps } from "./mots-des-champs";
 import { prevenirLeClient } from "../../rdv-messages";
-import { ouvrirAgenda, rdvOverview, rdvSource, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
+import { noterJoursTravailles, ouvrirAgenda, rdvOverview, rdvSource, setRdvLive, proMove, proCancel, proCreate, type RdvKind } from "../../rendez-vous";
 import { assetUrl, getAsset } from "../../library";
 import { campagneDuPack } from "../../campaigns/pack";
 import { annoncesLibres } from "../../campaigns/reunir";
@@ -192,14 +194,19 @@ const prestRead: AgentTool<{}> = {
 const prestSave: AgentTool<any> = {
   name: "bookings.configure", module: "rendez-vous", kind: "write", needsProject: true,
   description: "Rendez-vous. Prestations complètes ou servicePatch ciblé. Réservations existantes protégées.",
-  args: prestationsInput,
-  run: (ctx, a) => {
+  args: prestationsInput.safeExtend({ joursTravailles: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(11).optional() }),
+  run: (ctx, { joursTravailles, ...a }) => {
     const p = project(ctx);
     if (p.business === "services" && !rdvSource(p.id)) ouvrirAgenda(p.id);
+    if (joursTravailles?.length) {
+      noterJoursTravailles(p.id, joursTravailles);
+      const dits = joursTravailles.map((d: string) => fermetureDite({ du: d, au: d })).join(", ");
+      if (!Object.keys(a).length) return { ok: true, summary: L(`C'est noté : tu travailles le ${dits}.`, `Noted: you're working on ${joursTravailles.join(", ")}.`), changes: [{ module: "rendez-vous", object: L("jours fériés", "public holidays"), summary: dits, after: joursTravailles, verified: true }] };
+    }
     const before = (() => { try { return readPrestations(p.id); } catch { return null; } })();
     savePrestations(p.id, a);
     const after = readPrestations(p.id);
-    return { ok: true, summary: L("Rendez-vous configurés et relus.", "Bookings configured."), data: after, changes: [{ module: "rendez-vous", object: L("configuration", "configuration"), summary: Object.keys(a).join(", "), before, after, verified: !same(before, after) || true }] };
+    return { ok: true, summary: L("Rendez-vous configurés et relus.", "Bookings configured."), data: after, changes: [{ module: "rendez-vous", object: L("réglages", "settings"), summary: motsDesChamps(a), before, after, verified: !same(before, after) || true }] };
   },
 };
 
@@ -231,7 +238,7 @@ const rdvAct: AgentTool<any> = {
     const p = project(ctx);
     const r: any = a.action === "create" ? proCreate(p.id, a.kind as RdvKind, a.booking) : a.action === "move" ? proMove(p.id, a.kind, a.number, { date: a.date, time: a.time, staff: a.staff }) : proCancel(p.id, a.kind, a.number);
     const prevenu = a.action === "create" ? undefined : await prevenirLeClient(p.id, a.kind, a.number, a.action === "cancel" ? "annule" : "deplace");
-    return { ok: true, summary: L(`Rendez-vous : ${a.action} effectué.`, `Booking ${a.action} done.`), data: prevenu ? { rendezVous: r, prevenu } : r, changes: [{ module: "rendez-vous", object: a.number ?? `${a.booking?.date} ${a.booking?.time}`, summary: a.action, after: r, verified: true }] };
+    return { ok: true, summary: L(`Rendez-vous ${gesteFait(a.action)}.`, `Booking ${gesteFait(a.action)}.`), data: prevenu ? { rendezVous: r, prevenu } : r, changes: [{ module: "rendez-vous", object: a.number ?? `${a.booking?.date} ${a.booking?.time}`, summary: gesteFait(a.action), after: r, verified: true }] };
   },
 };
 

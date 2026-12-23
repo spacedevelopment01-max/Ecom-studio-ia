@@ -1,3 +1,4 @@
+import { gesteFait } from "./mots-des-champs";
 import { policesDuProjet } from "../polices-du-projet";
 /** Site et thème : mêmes moteurs que l'onglet Site (opérations natives, versions, galerie de thèmes, constructeur). */
 import { z } from "zod";
@@ -163,10 +164,11 @@ const pagesTool: AgentTool<any> = {
     spec = (spec as any).spec ?? spec;
     const problems = validateSpec(spec);
     if (problems.length) return { ok: false, summary: problems.slice(0, 3).join(" ; ") };
-    const v = saveThemeVersion(p.id, spec, `Page ${a.handle} : ${a.action} (SINA)`, "user", undefined, cur.version.id);
+    const nom = String(before?.title || a.handle);
+    const v = saveThemeVersion(p.id, spec, `Page « ${nom} » : ${gesteFait(a.action)} (SINA)`, "user", undefined, cur.version.id);
     const read = currentTheme(p.id)!, after = a.action === "remove" ? null : page(read.spec);
     const ok = read.version.id === v.id && (a.action === "remove" ? !page(read.spec) : true);
-    return { ok, summary: L(`Page ${a.handle} : ${a.action} enregistré (version ${v.number}).`, `Page ${a.handle}: ${a.action} saved.`), data: { versionId: v.id }, changes: [{ module: "site", object: `page ${a.handle}`, summary: `${a.action}`, before, after, verified: ok }] };
+    return { ok, summary: L(`Page « ${nom} » ${gesteFait(a.action)}.`, `Page “${nom}” ${gesteFait(a.action)}.`), data: { versionId: v.id }, changes: [{ module: "site", object: L(`page « ${nom} »`, `page “${nom}”`), summary: gesteFait(a.action), before, after, verified: ok }] };
   },
 };
 

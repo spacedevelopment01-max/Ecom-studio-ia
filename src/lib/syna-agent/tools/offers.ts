@@ -5,6 +5,7 @@
  * cadeaux par paliers, choix dans la gamme, livraison estimée, points de fidélité) : des fonctions du bloc d'achat,
  * jamais des sections à part. Gratuits, sans IA.
  */
+import { motsDesChamps } from "./mots-des-champs";
 import { z } from "zod";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
@@ -52,7 +53,7 @@ const offersTool: AgentTool<Partial<ShopOffers>> = {
   name: "shop.offers", module: "commerce", kind: "write", needsProject: true,
   description: "Enregistre gratuitement les offres QUE LE CLIENT A DONNÉES, SEULEMENT ce qu'il donne. null retire. N'invente JAMAIS une offre, un pourcentage ou une date, demande-les. bundle utilise les titres exacts de Produits, gifts.at en euros, promo.endsAt réel en ms ; AVANT toute promo demande le prix le plus bas de ses 30 derniers jours : prixStable30:true si c'est le prix du jour, sinon plusBas30 {id produit: centimes}, sans quoi rien ne s'affiche ; aliments : 34 % au plus, cadeauHandle du catalogue. Packs directs avec remisePct ou prixCentimes et populaire choisi par lui. seuilStock exige le stock suivi, stockDepart sert à la jauge. delaiLivraison dans ses mots. fenetreOffre.code créé en boutique. remisesConfirmees (true seulement quand il confirme les remises automatiques existantes). delivery en jours ouvrés si délai encore inconnu, cutoffHour limite ou null. loyalty seulement pour un vrai programme de fidélité. range:false masque le choix. La livraison offerte déclarée s'ajoute d'elle-même aux paliers.",
   args: shopOffersSchema.partial().strict(),
-  preview: (ctx, a) => `Offres enregistrées : ${Object.keys(a).join(", ") || "aucune modification"}.`,
+  preview: (ctx, a) => `Offres enregistrées : ${Object.keys(a).length ? motsDesChamps(a) : "aucune modification"}.`,
   run: (ctx, a) => {
     const p = project(ctx);
     const refus = offresRefusees(a, (() => { try { return listProducts(p.id); } catch { return []; } })());

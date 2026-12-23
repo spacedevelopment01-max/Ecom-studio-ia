@@ -28,6 +28,13 @@ import { rappelsDe } from "./rappels-rdv";
 import { mailConfigured } from "./mail";
 import { L } from "./i18n-server";
 import { HttpError } from "./auth";
+import { formatInTimeZone } from "date-fns-tz";
+import { fermetures } from "./contenus/horaires-dits";
+import { json, one } from "./db";
+import { joursFeries, type JourFerie } from "./jours-feries";
+import { loadProject, remember } from "./projects";
+import { journeyOfProject } from "./syna-agent/construction";
+import { paysDuProjet, paysNomme } from "./syna-agent/pays-du-projet";
 
 export type RdvKind = "salon" | "cabinet" | "restaurant";
 const SECTION_TYPE: Record<RdvKind, string> = { salon: "an-salon", cabinet: "pa-cabinet", restaurant: "ts-restaurant" };
@@ -89,6 +96,31 @@ export function rdvRules(projectId: string, kind: RdvKind) {
   return { timezone: c.timezone, hours: Object.fromEntries(c.openDays.map((d) => [d, []])), closures: c.closures, step: null, horizonDays: c.horizonDays, leadMinutes: c.leadMinutes, cancelHours: null, services: c.services.map((s) => ({ id: s.id, name: s.label, duration: null, price: null, slots: s.slots })), staff: [] as { id: string; name: string; days: number[] | null; skills: string[] }[], capacity: c.capacity, workshops: [] as { id: string; title: string; date: string; time: string; capacity: number | null }[] };
 }
 
+/** Les jours fériés où il a dit qu'il travaille : on ne le lui redemande pas. */
+const CLE_JOURS_TRAVAILLES = "rdv.jours_travailles";
+export const joursTravailles = (projectId: string): string[] => json<string[]>(one<{ value: string }>("SELECT value FROM memory WHERE project_id=? AND kind='artifact' AND key=? LIMIT 1", projectId, CLE_JOURS_TRAVAILLES)?.value ?? "[]", []);
+export function noterJoursTravailles(projectId: string, jours: readonly string[]): string[] {
+  const tous = [...new Set([...joursTravailles(projectId), ...jours.filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x))])].sort().slice(-40);
+  remember(projectId, { kind: "artifact", key: CLE_JOURS_TRAVAILLES, value: JSON.stringify(tous), source: "local", origin: "system" });
+  return tous;
+}
+/**
+ * Le prochain jour férié où l'on peut encore réserver chez lui, tant qu'il n'a pas dit s'il travaille : l'écran, le tableau de bord et SINA le lui
+ * demandent. Trois semaines avant, pas plus. Un projet hors de France : ses jours fériés ne sont pas ceux-là, on ne dit rien.
+ */
+export function ferieADecider(projectId: string, at = Date.now(), jours = 21): (JourFerie & { reserves: number }) | null {
+  const src = rdvSource(projectId);
+  if (!src || src.section.settings?.booking_mode !== "live") return null;
+  const s = loadProject(projectId).services, j = journeyOfProject(projectId);
+  if ((paysNomme(`${s.address} ${s.area}`) ?? (j ? paysDuProjet(j) : "FR")) !== "FR") return null;
+  const r = rdvRules(projectId, src.kind), fuseau = r.timezone || "Europe/Paris", jour = (t: number) => formatInTimeZone(t, fuseau, "yyyy-MM-dd");
+  const auj = jour(at), fin = jour(at + jours * 86_400_000), an = Number(auj.slice(0, 4)), clos = fermetures(r.closures), travailles = joursTravailles(projectId);
+  const horaires = r.hours as Record<number, unknown[] | undefined>;
+  const ouvert = (ymd: string) => { const h = horaires[new Date(`${ymd}T00:00:00Z`).getUTCDay()]; return src.kind === "restaurant" ? h !== undefined : !!h?.length; };
+  const f = [...joursFeries(an), ...joursFeries(an + 1)].find((x) => x.ymd > auj && x.ymd <= fin && ouvert(x.ymd) && !clos.some((c) => x.ymd >= c.du && x.ymd <= c.au) && !travailles.includes(x.ymd));
+  return f ? { ...f, reserves: listBookings(projectId, src.kind, f.ymd, f.ymd).filter((b) => b.status === "confirmed").length } : null;
+}
+
 /** Adresse du service réel que les boutons du thème appellent (studio public HTTPS), ou null si le studio n'en a pas. */
 export const serviceUrlFor = (projectId: string, kind: RdvKind) => (isPublicAppUrl() ? `${appUrl()}/api/public/${kind}/${projectId}` : null);
 
@@ -114,6 +146,7 @@ export function rdvOverview(projectId: string, from: string, to: string) {
     notifyEmail: String(s.notify_email ?? ""),
     rules: rdvRules(projectId, sec.kind),
     bookings: listBookings(projectId, sec.kind, from, to),
+    ferie: ferieADecider(projectId),
   };
 }
 

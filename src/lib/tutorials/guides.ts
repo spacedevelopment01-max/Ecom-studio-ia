@@ -164,7 +164,7 @@ export const carte: TutorialDef = {
   steps: [
     b("Commencez par vos rubriques : entrées, plats, desserts. « Ajouter la rubrique » en crée une.", "Start with your categories: starters, mains, desserts. \"Add category\" creates one."),
     b("« Ajouter un plat » : son nom, ce qu'il y a dedans, son prix, et ses allergènes à cocher.", "\"Add a dish\": its name, what's in it, its price, and its allergens to tick."),
-    b("« Plus disponible » le retire de la commande sans l'effacer. « De nouveau disponible » le remet.", "\"Sold out\" takes it off ordering without deleting it. \"Available again\" puts it back."),
+    b("« C'est épuisé » le retire de la commande sans l'effacer. « De nouveau disponible » le remet.", "\"Sold out\" takes it off ordering without deleting it. \"Available again\" puts it back."),
     b("« Mettre en avant sur le site » montre un plat en grand, avec sa photo.", "\"Feature on the site\" shows a dish large, with its photo."),
     b("Votre site est déjà en ligne ? « Mettre mon site à jour » montre la nouvelle carte à vos clients.", "Is your site already live? \"Update my live site\" shows the new menu to your customers."),
   ],
@@ -199,6 +199,7 @@ export const rendezvous: TutorialDef = {
     b("« Ajouter un rendez-vous » note celui qu'on vous a demandé au téléphone.", "\"Add an appointment\" records one requested by phone."),
     b("« Déplacer » change le jour ou l'heure. Si votre client a laissé son e-mail, un message le prévient.", "\"Move\" changes the day or time. If your customer left an email, a message tells them."),
     b("« Fermetures exceptionnelles » : vos vacances, un jour férié. Personne ne peut réserver ces jours-là.", "\"Exceptional closures\": your holidays, a public holiday. Nobody can book on those days."),
+    b("Un jour férié arrive et vos réservations sont ouvertes : le Studio vous demande si vous travaillez. Il ne ferme jamais à votre place.", "A public holiday is coming and your bookings are open: the Studio asks whether you're working. It never closes for you."),
   ],
   faq: [
     q(b("Mon site ne montre pas encore le bouton pour réserver.", "My website doesn't show the booking button yet."), b("S'il est déjà en ligne, touchez « Mettre mon site à jour » après avoir ouvert les réservations.", "If it's already live, tap \"Update my live site\" after opening bookings.")),

@@ -14,6 +14,8 @@ import { manquePourVendre } from "../products/infos-obligatoires";
 import { currentTheme, type Project } from "../projects";
 import { declarationsARegler } from "../sites/declarations";
 import { siteRequests } from "../sites/requests";
+import { ferieADecider } from "../rendez-vous";
+import { ferieDit } from "../jours-feries";
 import { livePublication } from "../sites/store";
 import { carnet, VRAIS_CLIENTS } from "../suivi/carnet";
 import { trierDemande } from "../suivi/demandes";
@@ -62,6 +64,11 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
   if (ancien) pose("ancien", null,
     L(`${ancien.sujet} : l'ancienne information se lit encore sur ${resumeDesEndroits(ancien.endroits)}.`, `${ancien.sujet}: the old information still shows on ${resumeDesEndroits(ancien.endroits)}.`),
     L(`L'ancienne information est encore écrite (${ancien.sujet}) : montre-moi où, et corrige-la partout.`, `The old information is still written (${ancien.sujet}): show me where and fix it everywhere.`));
+
+  const ferie = sans(() => ferieADecider(p.id, at), null);
+  if (ferie) pose("ferie", "rendez-vous",
+    L(`Le ${ferieDit(ferie)} est férié, et on peut encore réserver chez toi ce jour-là : tu travailles ?`, `${ferieDit(ferie, "en")} is a public holiday, and people can still book with you that day: are you working?`),
+    L(`Le ${ferieDit(ferie)}, je ne travaille pas : ferme les réservations ce jour-là.`, `I'm not working on ${ferieDit(ferie, "en")}: close bookings that day.`));
 
   if (du.dort.length) pose("dort", "gestion?vue=documents",
     des(du.dort.length, [`Un devis attend une réponse depuis une semaine ou plus : ${enJeu(du.dort)} en jeu.`, `A quote has been waiting for an answer for a week or more: ${enJeu(du.dort)} at stake.`], [`${du.dort.length} devis attendent une réponse depuis une semaine ou plus : ${enJeu(du.dort)} en jeu.`, `${du.dort.length} quotes have been waiting for an answer for a week or more: ${enJeu(du.dort)} at stake.`]),
