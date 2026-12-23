@@ -1,5 +1,5 @@
 "use client";
-import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-angle";
+import {CommunicationAngleSelector,useAngleAbsent,useCommunicationAngle} from "./communication-angle";
 /**
  * Vidéo guidée (Publications › Publication vidéo, Publicités › Publicité vidéo) : le client choisit le produit ou le
  * service, décrit son idée (avec les idées de prompts), puis le format, la durée totale et le nombre de scènes.
@@ -65,7 +65,8 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   const subjects = data?.subjects ?? [];
   const [subjectKey, setSubjectKey] = useState("");
   const [request, setRequest] = useState(initialSlot?"Préparer une vidéo d’ambiance pour ce projet, à partir de son activité et de son identité validées. Illustration, sans voix ni texte commercial.":"");
-  const [angleId,setAngleId]=useCommunicationAngle();
+  // Sans angle choisi, le serveur refuse : le bouton le dit avant le clic, comme sur les autres formulaires (le bandeau du haut y mène).
+  const [angleId,setAngleId]=useCommunicationAngle(),angleAbsent=useAngleAbsent(),sansAngle=!initialSlot&&!!angleAbsent;
   const [generation,setGeneration]=useState<Facon>("direct");
   const [aspect, setAspect] = useState<(typeof ASPECTS)[number]["v"]>(initialSlot?"16:9":"9:16");
   const [totalS, setTotalS] = useState(15);
@@ -133,7 +134,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   // Le scénario s'écrit en tâche de fond : le clic se voit tout de suite, jusqu'au scénario ou à la raison de l'échec.
   const ecrit = !!scenario?.scenarioJobId && !scenario.scenario && data?.ecritureRatee?.id !== scenario.scenarioJobId;
   const create = async () => {
-    if (!quote?.allowed || ecrit || sansOffre) return;
+    if (!quote?.allowed || ecrit || sansOffre || sansAngle) return;
     setBusy(true);
     try {
       if(!scenario?.approvalToken) {setScenario(await api<Quote>(`/api/projects/${id}/creative/video`,{body:{scenarioJobId:scenario?.scenarioJobId,approvedScriptMicro:quote.scriptMicro??0,draftPlan:scenario?.scenario,action:"plan",angleId,generation,purpose:initialSlot?"site":undefined,initialSlot,as,subject,request:request.trim()||undefined,aspect,totalS,scenes,music,sceneImages,...modeleBody}}));return;}
@@ -173,7 +174,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
         {jobs[0] && <JobProgress job={jobs[0]} />}
         {modele&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-signal bg-signal-soft px-3 py-2 text-sm" data-video-atelier-modele={modele.id}><span>{t(`Modèle de l'atelier : ${modele.nom}. Aucune main, aucune personne${quote?.safePlan?"":" ; une image fixe est faite et relue, puis filmée"}.`,`Workshop template: ${modele.nom}. No hands, no people${quote?.safePlan?"":"; a still is made and checked, then filmed"}.`)}</span><button type="button" className="underline" onClick={()=>setModele(null)}>{t("Retirer le modèle","Remove the template")}</button></div>}
         {avecOffre&&<div className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-2" data-video-offre>
-          <Field label={t("Votre offre, écrite en grand","Your offer, written large")} hint={t("Avec vos mots : elle n'est jamais inventée.","In your own words: it is never made up.")}><Input value={offre.texte} maxLength={OFFRE_MAX} placeholder={t("−20 % sur votre première commande","20% off your first order")} onChange={e=>setOffre({...offre,texte:e.target.value})} data-video-offre-texte /></Field>
+          <Field label={t("Votre offre, écrite en grand","Your offer, written large")} hint={t("Avec vos mots : elle n'est jamais inventée.","In your own words: it is never made up.")}><Input value={offre.texte} maxLength={OFFRE_MAX} placeholder={t("−20 % sur tout","20% off everything")} onChange={e=>setOffre({...offre,texte:e.target.value})} data-video-offre-texte /></Field>
           <Field label={t("Jusqu'à quand ?","Until when?")} hint={t("Facultatif : écrite à la fin de la vidéo.","Optional: written at the end of the video.")}><Input value={offre.fin} maxLength={70} placeholder={t("Jusqu'au 31 décembre","Until 31 December")} onChange={e=>setOffre({...offre,fin:e.target.value})} data-video-offre-fin /></Field>
         </div>}
         <SubjectPicker subjects={subjects} value={subjectKey} onChange={setSubjectKey} request={request} onRequest={setRequest} idPrefix={`video-${as}`} video photoOptional surface={as === "ad" ? "ad_video" : "post_video"} />
@@ -244,9 +245,9 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
           {sansOffre&&quote?.allowed&&<p className="text-sm text-warn" data-video-offre-manque>{sansOffre}</p>}
           {ecrit&&<p role="status" className="text-sm text-muted" data-scenario-en-cours>{t("Il s’affichera ici dans un instant. Rien n’est filmé avant votre accord.","It will show here in a moment. Nothing is filmed before you approve.")}</p>}
           {generation==="reference"&&scenario?.approvalToken&&<label className="flex items-start gap-2 text-sm" data-video-rights><input type="checkbox" className="mt-1" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>{t("J'ai les droits sur cette photo (je l'ai prise, ou j'ai l'accord de son auteur et des personnes qu'elle montre).","I own the rights to this photo (I took it, or I have the consent of its author and of the people shown).")}</span></label>}
-          <Button className="min-w-0 max-w-full py-2 text-center [&>svg]:shrink-0" style={{whiteSpace:"normal",height:"auto"}} onClick={create} loading={busy || ecrit} disabled={busy || ecrit || running || !!sansOffre || !quote?.allowed || !subjects.length || (generation==="reference"&&!!scenario?.approvalToken&&!rights)} icon={<Wand2 className="size-4" />} data-guided-video-submit>
-            <span className="min-w-0">{ecrit?t("Le scénario s’écrit…","Writing the scenario…"):scenario?.approvalToken?t("Valider et créer la vidéo","Approve and create video"):t("Préparer le scénario","Prepare scenario")}{!ecrit && !scenario?.approvalToken && (quote?.scriptMicro??0)>0?` (${t("écriture","writing")} : ${prixTexte(quote!.scriptMicro!, budget.base, lang==="en"?"en":"fr").replace(/ de votre budget du mois$| of your monthly budget$/,"")})`:""}
-            {scenario?.approvalToken && quote?.allowed && quote.estimateMicro > 0 ? ` : ${prixTexte(quote.estimateMicro, budget.base, lang==="en"?"en":"fr")}` : ""}</span>
+          <Button className="min-w-0 max-w-full py-2 text-center [&>svg]:shrink-0" style={{whiteSpace:"normal",height:"auto"}} onClick={create} loading={busy || ecrit} disabled={busy || ecrit || running || sansAngle || !!sansOffre || !quote?.allowed || !subjects.length || (generation==="reference"&&!!scenario?.approvalToken&&!rights)} icon={<Wand2 className="size-4" />} data-guided-video-submit>
+            <span className="min-w-0">{sansAngle?t("Choisissez d'abord votre angle","Choose your angle first"):ecrit?t("Le scénario s’écrit…","Writing the scenario…"):scenario?.approvalToken?t("Valider et créer la vidéo","Approve and create video"):t("Préparer le scénario","Prepare scenario")}{!sansAngle && !ecrit && !scenario?.approvalToken && (quote?.scriptMicro??0)>0?` (${t("écriture","writing")} : ${prixTexte(quote!.scriptMicro!, budget.base, lang==="en"?"en":"fr").replace(/ de votre budget du mois$| of your monthly budget$/,"")})`:""}
+            {!sansAngle && scenario?.approvalToken && quote?.allowed && quote.estimateMicro > 0 ? ` : ${prixTexte(quote.estimateMicro, budget.base, lang==="en"?"en":"fr")}` : ""}</span>
           </Button>
         </div>
       </Card>
