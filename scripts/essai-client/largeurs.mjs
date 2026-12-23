@@ -29,7 +29,7 @@ for (const taille of lu("ecran") ?? ["1280x720"]) {
     console.log(`${cle} ${taille} ${ou} [${image}] : ${neufs.join(" | ")}`);
   };
   const ouvrir = async (onglet) => {
-    const o = await ouvrirOnglet(ctx, e, client, onglet); await o.page.setViewportSize({ width: Number(l), height: Number(h) }); await o.page.waitForTimeout(350);
+    const o = await ouvrirOnglet(ctx, e, client, onglet, { width: Number(l), height: Number(h) });
     if (replie) { const f = o.page.getByRole("button", { name: "Replier SINA" }).locator("visible=true").first(); if (await f.count()) { await f.click().catch(() => {}); await o.page.waitForTimeout(500); } }
     return o;
   };

@@ -199,19 +199,21 @@ export default function TabBlog() {
           {list.map((a) => (
             <Card key={a.id} className="flex items-stretch overflow-hidden">
               <button type="button" disabled={showTrash} onClick={() => setOpenId(a.id)} className="flex min-w-0 flex-1 items-center gap-4 p-3 text-left enabled:hover:bg-paper-2">
-                <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper-2 text-muted">
+                {/* Sur un téléphone, la place va au titre : pas de case vide sans image, l'état passe dessous. */}
+                <span className={cx("size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper-2 text-muted", a.cover ? "grid" : "hidden sm:grid")}>
                   {a.cover ? <img src={a.cover.thumbUrl} alt="" className="size-full object-cover" /> : <Newspaper className="size-5" aria-hidden />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 block font-medium">{a.title}</span>
+                  <span className="line-clamp-3 font-medium [overflow-wrap:anywhere]">{a.title}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                    <span className="sm:hidden"><Badge tone={STATUS[a.status].tone}>{t(STATUS[a.status].fr, STATUS[a.status].en)}</Badge></span>
                     <span>{formatDate(a.updatedAt, { day: "numeric", month: "short", year: "numeric" })}</span>
                     <span>· {t(`${a.words} mots`, `${a.words} words`)}</span>
                     <span className="uppercase">· {a.language}</span>
                     {a.placeholders > 0 && <span className="text-warn">· {t(`${a.placeholders} à compléter`, `${a.placeholders} to complete`)}</span>}
                   </span>
                 </span>
-                <Badge tone={STATUS[a.status].tone}>{t(STATUS[a.status].fr, STATUS[a.status].en)}</Badge>
+                <span className="hidden shrink-0 sm:inline-flex"><Badge tone={STATUS[a.status].tone}>{t(STATUS[a.status].fr, STATUS[a.status].en)}</Badge></span>
               </button>
               {showTrash && (
                 <div className="grid place-items-center border-l border-line px-3">

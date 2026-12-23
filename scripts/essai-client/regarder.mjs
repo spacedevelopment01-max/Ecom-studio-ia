@@ -1,5 +1,5 @@
 /** Ce que `fenetres.mjs`, `dedans.mjs` et `largeurs.mjs` partagent : ouvrir un onglet et noter ce qui se passe, dire si quelque chose a changé à l'écran, attendre le calme. */
-export async function ouvrirOnglet(ctx, e, client, onglet) {
+export async function ouvrirOnglet(ctx, e, client, onglet, taille) {
   const page = await ctx.newPage(), vu = { erreurs: [], appels: [], enCours: 0, demandes: 0, fichier: false, ailleurs: false, question: false };
   const api = (q) => q.url().includes("/api/");
   page.on("request", (q) => { if (api(q)) { vu.enCours++; vu.demandes++; } }); page.on("requestfinished", (q) => { if (api(q)) vu.enCours--; }); page.on("requestfailed", (q) => { if (api(q)) vu.enCours--; });
@@ -7,6 +7,8 @@ export async function ouvrirOnglet(ctx, e, client, onglet) {
   page.on("response", (r) => { const m = r.request().method(); if (r.url().includes("/api/") && (m !== "GET" || r.status() >= 400)) vu.appels.push(`${m} ${r.url().replace(e.origine, "").replace(client.projet, "…").slice(0, 90)} ${r.status()}`); });
   page.on("filechooser", () => { vu.fichier = true; }); page.on("download", () => { vu.fichier = true; });
   page.on("dialog", (d) => { vu.question = true; d.dismiss().catch(() => {}); }); page.on("popup", (p) => { vu.ailleurs = true; p.close().catch(() => {}); });
+  // La taille avant la page : ouverte en grand puis rétrécie, SINA resterait ouverte par-dessus, ce qu'un vrai téléphone ne fait pas.
+  if (taille) await page.setViewportSize(taille);
   await page.goto(`${e.origine}/studio/${client.projet}/${onglet}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction(() => { const m = document.querySelector("main"); return m && m.innerText.trim().length > 40 && !m.querySelector(".animate-spin"); }, null, { timeout: 9000 }).catch(() => {});
   // La page se lit avant que ses boutons ne répondent : on attend qu'ils soient branchés, sinon le premier clic se perd (machine chargée).
