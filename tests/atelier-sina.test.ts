@@ -115,7 +115,7 @@ describe("SINA et l'atelier dans sa conversation", () => {
     const f = await fixture();
     accepterConditions(f.u.id);
     const t = getTool("atelier.creer")!;
-    await expect(t.estimate!(f.ctx as any, { geste: "fond", mode: "ensemble", assetId: f.a.id, mots: "un fond blanc doux", outil: "fal:fal-ai/nano-banana-2/edit" })).rejects.toThrow(/pas ouvert pour ce geste/);
+    await expect(t.estimate!(f.ctx as any, { geste: "fond", mode: "ensemble", assetId: f.a.id, mots: "un fond blanc doux", outil: "fal:fal-ai/nano-banana-2/edit" })).rejects.toThrow(/ne sait pas faire cette retouche/);
     const est = await t.estimate!(f.ctx as any, { geste: "fond", mode: "ensemble", assetId: f.a.id, mots: "un fond blanc doux", outil: "bfl:flux-kontext-pro" });
     expect(est.maxMicro).toBeGreaterThan(0);
     const res = await t.run(f.ctx as any, { geste: "fond", mode: "ensemble", assetId: f.a.id, mots: "un fond blanc doux", outil: "bfl:flux-kontext-pro" });
