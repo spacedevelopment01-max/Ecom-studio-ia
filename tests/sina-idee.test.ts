@@ -5,7 +5,7 @@ import { createSubscription } from "@/lib/project-subscriptions";
 import { projectIdea, visitorIdea, clearIdea, readIdea, saveIdea } from "@/lib/syna-agent/idee";
 import { openThread } from "@/lib/syna-agent/thread";
 import { submitMessage } from "@/lib/syna-agent/loop";
-import { placerNom, zoneAutour, zoneDuNom } from "@/components/studio/ciel/etiquettes";
+import { descentes, ecartsDuNom, placerNom, zoneAutour, zoneDuNom } from "@/components/studio/ciel/etiquettes";
 
 const compte = () => createUser("idee-" + id() + "@example.test", "recette-fictive", "Atelier");
 
@@ -80,4 +80,23 @@ it("un nom de projet long a sa vraie place : l'état d'une étoile ne passe plus
   const obstacles = [zoneAutour(centre, 26), zone];
   const poses = [{ x: 270, y: 212 }, { x: 287, y: 250 }, { x: 232, y: 300 }].map((p) => { const q = placerNom(p, centre, 80, 40, 358, 500, obstacles); obstacles.push(q); return q; });
   for (const q of poses) expect(q.x < zone.x + zone.w && zone.x < q.x + q.w && q.y < zone.y + zone.h && zone.y < q.y + q.h).toBe(false);
+});
+
+it("l'accueil du ciel : les noms se séparent d'après leur vraie place, sans jamais passer sur le titre ni sur le nom du projet", async () => {
+  // La place calculée est celle que la feuille de style donne : le bouton de l'étoile fait 48 points, son nom part du bord opposé.
+  const css = (await import("node:fs")).readFileSync("src/components/studio/ciel/ciel.css", "utf8");
+  const lu = (etroit: boolean, cote: string, propriete: string) => Number(new RegExp(`${etroit ? "\\.ciel\\[data-etroit\\] " : "\\n"}\\.ciel-etoile\\[data-cote="${cote}"\\] > span \\{ ${propriete}: (\\d+)px`).exec(css)?.[1]) - 24;
+  for (const etroit of [false, true]) {
+    const e = ecartsDuNom(etroit);
+    expect([lu(etroit, "droite", "left"), lu(etroit, "gauche", "right"), lu(etroit, "dessus", "bottom")]).toEqual([e.cote, e.cote, e.haut]);
+  }
+  // Le cas vu le 23 décembre 2026 sur téléphone : « La communication », repoussée sous le nom du projet, tombait sur « Dans la durée ».
+  const boites = [
+    { x0: 189, x1: 257, y: 96, h: 36 }, // « Le site », sous le titre
+    { x0: 242, x1: 352, y: 467, h: 36 }, { x0: 170, x1: 252, y: 548, h: 36 },
+    { x0: 108, x1: 268, y: 470, h: 68, fixe: true }, { x0: 16, x1: 236, y: 14, h: 98, fixe: true },
+  ];
+  const d = descentes(boites), poses = boites.map((b, i) => ({ ...b, y: b.y + d[i] }));
+  expect(d.slice(3)).toEqual([0, 0]);
+  for (let i = 0; i < poses.length; i++) for (let j = 0; j < i; j++) { const A = poses[i], B = poses[j]; expect(A.x0 < B.x1 && B.x0 < A.x1 && A.y < B.y + B.h && B.y < A.y + A.h).toBe(false); }
 });

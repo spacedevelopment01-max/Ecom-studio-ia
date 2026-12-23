@@ -12,7 +12,7 @@
  */
 import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
-import { placerNom, zoneAutour, zoneDuNom } from "./etiquettes";
+import { descentes, ecartsDuNom, placerNom, zoneAutour, zoneDuNom, type Boite } from "./etiquettes";
 import { dessinerAmbiance, SANS_AMBIANCE, type Ambiance } from "./decors";
 
 export type Astre = {
@@ -627,6 +627,15 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     placer(vues, Vm);
   }
 
+  /** La place du titre et de l'annonce du moment, relue une fois par seconde : l'annonce arrive et repart. */
+  let dernierReperes = -9, lesReperes: { el: HTMLElement; x0: number; x1: number; y: number; h: number }[] = [];
+  const reperes = () => {
+    if (temps - dernierReperes >= 1 || temps < dernierReperes) {
+      dernierReperes = temps;
+      lesReperes = [...racine.querySelectorAll<HTMLElement>(".ciel-titre, .ciel-moment")].filter((el) => el.offsetWidth > 0).map((el) => ({ el, x0: el.offsetLeft, x1: el.offsetLeft + el.offsetWidth, y: el.offsetTop, h: el.offsetHeight }));
+    }
+    return lesReperes;
+  };
   /** Les noms : ceux des étapes de près, ceux des constellations de loin. Du vrai texte, posé sur le dessin. */
   function placer(vues: Record<string, Vue | null>, Vm: Vue | null) {
     const etapes = cam.k > 0.55;
@@ -638,7 +647,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       if (el.style.transform !== tr) el.style.transform = tr;
     };
     const taille = (el: HTMLElement) => { let z = tailles.get(el); if (!z || !z.w) { z = { w: el.offsetWidth, h: el.offsetHeight }; tailles.set(el, z); } return z; };
-    const boites: { el: HTMLElement; x0: number; x1: number; y: number; h: number }[] = [];
+    const boites: (Boite & { el: HTMLElement })[] = [], ecarts = ecartsDuNom(etroit);
     const duProjet = carteProjet && etapes ? (noms().find((el) => el.dataset.astre === moi()?.id)?.firstElementChild as HTMLElement | null | undefined) : null;
     const zn = duProjet ? taille(duProjet) : { w: 0, h: 0 };
     const reserves = carteProjet && Vm && etapes
@@ -649,7 +658,7 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       if (!Vm || !etapes) { pose(b, { x: 0, y: 0 }, true); return; }
       const p = Vm.P[i], C = Vm.C, a = Math.atan2(p.y - C.y, p.x - C.x), c = Math.cos(a), s = Math.sin(a), lim = etroit ? 0.6 : 0.3;
       pose(b, p, false);
-      const sp = b.firstElementChild as HTMLElement, z = taille(sp), ec = etroit ? 30 : 40;
+      const sp = b.firstElementChild as HTMLElement, z = taille(sp), ec = ecarts.cote;
       const op = ouvert !== null && ouvert !== i ? "0.14" : String(borne((cam.k - 0.55) * 5, 0, 1));
       if (b.style.opacity !== op) b.style.opacity = op;
       if (reserves) {
@@ -668,21 +677,17 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
       const dx = centre ? Math.max(6 - (p.x - z.w / 2), Math.min(0, W - 6 - (p.x + z.w / 2))) : 0;
       if (b.dataset.cote !== cote) b.dataset.cote = cote;
       const x0 = centre ? p.x - z.w / 2 + dx : cote === "droite" ? p.x + ec : p.x - ec - z.w;
-      const y = cote === "dessus" ? p.y - ec + 6 - z.h : cote === "dessous" ? p.y + ec - 6 : p.y - z.h / 2;
+      const y = cote === "dessus" ? p.y - ecarts.haut - z.h : cote === "dessous" ? p.y + ecarts.haut : p.y - z.h / 2;
       boites.push({ el: sp, x0, x1: x0 + z.w, y, h: z.h });
       sp.style.setProperty("--dx", `${Math.round(dx)}px`);
     });
     // Le nom écrit sous le cœur (« Nouveau projet ») compte aussi : les noms des étoiles lui laissent sa place.
     const sousCoeur = !carteProjet && Vm && etapes ? noms().find((el) => el.dataset.astre === moi()?.id && el.dataset.type !== "moi") : null;
-    if (sousCoeur && Vm) { const z = taille(sousCoeur.firstElementChild as HTMLElement); boites.push({ el: sousCoeur, x0: Vm.C.x - z.w / 2, x1: Vm.C.x + z.w / 2, y: Vm.C.y + Vm.rc + 2, h: z.h + 22 }); }
-    // Deux noms ne se recouvrent jamais : celui du dessous descend un peu.
-    boites.sort((a, b) => (a.el === sousCoeur ? -1 : b.el === sousCoeur ? 1 : a.y - b.y));
-    const dy = new Map<HTMLElement, number>();
-    for (let passe = 0; passe < 3; passe++) for (let i = 0; i < boites.length; i++) for (let j = 0; j < i; j++) {
-      const A = boites[j], B = boites[i];
-      if (A.x0 < B.x1 + 6 && B.x0 < A.x1 + 6 && B.y < A.y + A.h + 3 && B.y + B.h > A.y - 3) { const pousse = A.y + A.h + 3 - B.y; B.y += pousse; dy.set(B.el, (dy.get(B.el) ?? 0) + pousse); }
-    }
-    for (const B of boites) { if (B.el === sousCoeur) continue; const val = `${Math.round(dy.get(B.el) ?? 0)}px`; if (B.el.style.getPropertyValue("--dy") !== val) B.el.style.setProperty("--dy", val); }
+    if (sousCoeur && Vm) { const z = taille(sousCoeur.firstElementChild as HTMLElement); boites.push({ el: sousCoeur, x0: Vm.C.x - z.w / 2, x1: Vm.C.x + z.w / 2, y: Vm.C.y + Vm.rc + 2, h: z.h + 22, fixe: true }); }
+    // Le titre du ciel et l'annonce du moment tiennent le haut de l'écran : aucun nom ne s'écrit dessus.
+    if (boites.length) for (const r of reperes()) boites.push({ ...r, fixe: true });
+    const dy = descentes(boites);
+    boites.forEach((B, i) => { if (B.fixe) return; const val = `${Math.round(dy[i])}px`; if (B.el.style.getPropertyValue("--dy") !== val) B.el.style.setProperty("--dy", val); });
     // Les repères posés dans le ciel (le nom des amas) : visibles de loin.
     for (const el of racine.querySelectorAll<HTMLElement>("[data-monde]")) { const p = ecran(Number(el.dataset.x), Number(el.dataset.y)); pose(el, p, p.x < -200 || p.x > W + 200 || p.y < -80 || p.y > H + 80); }
     // Un bouton invisible sur le cœur de chaque constellation qui en demande un : on clique sur le soleil lui-même.
@@ -725,6 +730,8 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
   if (leger) { racine.setAttribute("data-leger", ""); options.surLeger?.(true); }
   dessiner(0);
   relancer();
+  // Les polices du Studio arrivent parfois après le ciel : les largeurs mesurées avant elles ne valent plus rien.
+  void document.fonts?.ready?.then(() => { tailles.clear(); if (!boucle) dessiner(temps); });
   // Le mode d'emploi s'efface seul au bout de quelques secondes, ou au premier geste.
   const aideVue = window.setTimeout(() => racine.setAttribute("data-vu", ""), 9000);
 

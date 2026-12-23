@@ -44,3 +44,18 @@ export function placerNom(p: Point, centre: Point, w: number, h: number, largeur
   }
   return meilleur;
 }
+
+/** Du centre d'une étoile au bord de son nom, comme ciel.css le pose : à côté, puis au-dessus ou en dessous. Un essai compare les deux. */
+export const ecartsDuNom = (etroit: boolean) => (etroit ? { cote: 8, haut: 8 } : { cote: 18, haut: 16 });
+export type Boite = { x0: number; x1: number; y: number; h: number; /** Le titre du ciel, le nom du projet : ils gardent leur place. */ fixe?: boolean };
+/** Deux noms ne se recouvrent jamais : celui du dessous descend un peu. Rend la descente de chacun, dans l'ordre reçu. */
+export function descentes(boites: readonly Boite[]): number[] {
+  const l = boites.map((b, i) => ({ ...b, i, y0: b.y })).sort((a, b) => Number(!!b.fixe) - Number(!!a.fixe) || a.y - b.y);
+  for (let passe = 0; passe < 4; passe++) for (let i = 0; i < l.length; i++) if (!l[i].fixe) for (let j = 0; j < i; j++) {
+    const A = l[j], B = l[i];
+    if (A.x0 < B.x1 + 6 && B.x0 < A.x1 + 6 && B.y < A.y + A.h + 3 && B.y + B.h > A.y - 3) B.y = A.y + A.h + 3;
+  }
+  const out = boites.map(() => 0);
+  for (const b of l) out[b.i] = b.y - b.y0;
+  return out;
+}
