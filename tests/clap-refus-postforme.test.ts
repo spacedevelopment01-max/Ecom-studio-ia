@@ -27,7 +27,7 @@ async function monter(etat: any, refus: any = null, {pendantEnvoi}: {pendantEnvo
     return new Response("{}");
   }));
   const m = await import(path.join(KIT, "app", "auto.mjs") + "?t=" + Math.random());
-  const A = m.installer({fs, path, D, RACINE: KIT, PY: "python3", ENV_CLAUDE: {}, execFileSync: () => "", json: (_f: string, d: any) => d,
+  const A = m.installer({fs, path, D, RACINE: KIT, PY: "python3", ENV_CLAUDE: {}, attendreOutil: async () => "", json: (_f: string, d: any) => d,
     lire: () => etat, modifier: (_c: string, f: any) => f(etat), liste: () => ({actif: "a", comptes: [{id: "a"}]}), dossier: () => D, compteDe: () => "a",
     journal: () => {}, nouvelId: () => "x", corpsJson: async (req: any) => req.corps, envoyer: () => {}, controleOk: () => true, routes: {}, P: {}, executer: () => ({})});
   return {A, envois};

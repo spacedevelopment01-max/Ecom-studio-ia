@@ -186,7 +186,8 @@ describe("Après les vidéos d'essai jugées", () => {
     const c = lire("CLAUDE.md");
     expect(c).toContain("qui **efface ce fichier** une fois");
     expect(c).toContain("une idée de `bande_annonce.premieres`, venue de « Tourner ma chaîne », n'a rien à marquer");
-    expect(c).toContain("(une chaîne qui n'a pas encore d'`horaires` : n'écris pas `publier`)");
+    // 3.33 : l'heure d'une vidéo montée se pose sur le serveur (poserCreneaux : seulement si la chaîne a ses heures)
+    expect(c).toContain("ne cherche pas son heure de publication : Clap la pose lui-même");
     expect(lire("recettes/dessin.md")).toContain("un texte qui compte commence à y ≥ 190");
     expect(lire("outils/voix.py")).not.toContain("rien n'a été envoyé à ElevenLabs");
   });

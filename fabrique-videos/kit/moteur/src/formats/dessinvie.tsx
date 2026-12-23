@@ -375,11 +375,11 @@ export const SousTitresDv: React.FC<{y?: number; taille?: number}> = ({y = 1500,
 	const i = GROUPES_DV.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_DV[k + 1] ? Math.min(GROUPES_DV[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
 	const g = GROUPES_DV[i];
-	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.15);
+	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.15);   // 3.33 : plein dès sa première image (jamais en fondu)
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
 			{/* essai « frites » (juge : sous-titres gris sur beige, illisibles) : une plaque sous les mots, et les mots à venir bien visibles */}
-			<div style={{maxWidth: 960, textAlign: 'center', lineHeight: 1.12, opacity: k0, transform: `translateY(${(1 - k0) * 10}px)`, background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)', borderRadius: 26, padding: '10px 26px'}}>
+			<div style={{maxWidth: 960, textAlign: 'center', lineHeight: 1.12, transform: `translateY(${(1 - k0) * 10}px)`, background: pap.nuit ? 'rgba(6,10,20,.62)' : 'rgba(255,252,244,.82)', borderRadius: 26, padding: '10px 26px'}}>
 				{g.map((m, k) => {
 					const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05, vu = tv >= m.s - 0.04;
 					return (

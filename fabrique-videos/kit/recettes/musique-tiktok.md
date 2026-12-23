@@ -8,10 +8,11 @@ un son, et prépare une version de la vidéo **sans sa musique** sur laquelle on
 
 - **Oui, presque toujours** : les vidéos sans voix ou presque (conversation SMS à lire, simulations, illusions, toute vidéo
   où la musique porte tout).
-- **Parfois** : une vidéo racontée dont l'ambiance colle à un son du moment (un son mystérieux pour un mystère, un son
-  comique pour une chute absurde). Le son reste alors bas, sous la voix (indique un volume de 10 à 20 %).
-- **Non** : un sujet triste ou grave, une vidéo dont la musique est celle choisie par l'utilisateur (`perso/…`) et qu'il
-  aime, ou quand rien ne colle vraiment. Mieux vaut aucun conseil qu'un son plaqué.
+- **Une vidéo racontée : non, sauf si l'utilisateur le demande.** La voix porte tout, et un son conseillé l'oblige à l'ajouter
+  lui-même dans TikTok : la vidéo ne peut plus partir toute seule. S'il le demande : un son qui colle à l'ambiance, bas, sous la
+  voix (indique un volume de 10 à 20 %).
+- **Jamais** : un sujet triste ou grave, une vidéo dont la musique est celle choisie par l'utilisateur (`perso/…`), ou quand rien
+  ne colle vraiment. Mieux vaut aucun conseil qu'un son plaqué.
 
 ## Trouver le son
 

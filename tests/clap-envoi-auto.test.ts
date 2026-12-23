@@ -17,7 +17,7 @@ async function monter(etat: any, controle = true) {
   const m = await import(path.join(KIT, "app", "auto.mjs") + "?t=" + Math.random());
   const res: any = {};
   const creneauDe = () => ({jour: 3, heure: "18h30", t: new Date(Date.now() + 26 * 3600e3)});
-  const A = m.installer({fs, path, D, RACINE: KIT, PY: "python3", ENV_CLAUDE: {}, execFileSync: () => "", json: (_f: string, d: any) => d,
+  const A = m.installer({fs, path, D, RACINE: KIT, PY: "python3", ENV_CLAUDE: {}, attendreOutil: async () => "", json: (_f: string, d: any) => d,
     lire: () => etat, modifier: (_c: string, f: any) => f(etat), liste: () => ({actif: "a", comptes: [{id: "a"}]}), dossier: () => D, compteDe: () => "a",
     journal: () => {}, nouvelId: () => "x", corpsJson: async (req: any) => req.corps, envoyer: (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); },
     controleOk: () => controle, routes, P: {}, executer: () => ({}), creneauDe, localIso: (d: Date) => d.toISOString().slice(0, 19), quandTxt: String});

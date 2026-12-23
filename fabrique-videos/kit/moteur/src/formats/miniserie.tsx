@@ -287,10 +287,10 @@ export const SousTitresSerie: React.FC<{y?: number}> = ({y = 1450}) => {
 	const i = GROUPES_S.findIndex((g, k) => tv >= g.mots[0].s - 0.05 && tv < (GROUPES_S[k + 1] ? Math.min(GROUPES_S[k + 1].mots[0].s - 0.05, g.mots[g.mots.length - 1].e + 0.6) : g.mots[g.mots.length - 1].e + 0.6));
 	if (i < 0) return null;
 	const g = GROUPES_S[i], qui = quiParle(g.mots[0].s + 0.01), f = qui ? EP.acteurs[qui] : undefined;
-	const k = entreA(tv, g.mots[0].s - 0.05, g.mots[0].s + 0.08, 0, 1);
+	const k = entreA(tv, g.mots[0].s - 0.05, g.mots[0].s + 0.08, 0, 1);   // 3.33 : plein dès sa première image (jamais en fondu)
 	const recit = !f;
 	return (
-		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, pointerEvents: 'none', opacity: k}}>
+		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, pointerEvents: 'none', transform: `translateY(${(1 - k) * 8}px)`}}>
 			{f && <span style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 40, letterSpacing: 2, textTransform: 'uppercase', color: '#fff', background: f.couleur, padding: '6px 22px', borderRadius: 14, boxShadow: '0 6px 0 rgba(0,0,0,.35)'}}>{f.nom}</span>}
 			<div style={{maxWidth: 960, textAlign: 'center', lineHeight: 1.08}}>
 				{g.mots.map((m, j) => { const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;

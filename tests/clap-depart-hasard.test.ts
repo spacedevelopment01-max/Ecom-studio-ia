@@ -45,7 +45,7 @@ describe("le départ tiré au hasard autour de l'heure de la chaîne", () => {
   });
 
   it("« Je publie » et le déplacement dans la grille s'en servent, le programme garde l'heure, la page le dit", () => {
-    expect(S).toContain("v.publier = {jour: k.jour, heure: k.heure}; k0 = k.t; t = departAuHasard(e, v, k.t);");
+    expect(S).toContain("k0 = placerVideo(e, v).t; t = departAuHasard(e, v, k0);");   // 3.33 : la vidéo finie passe avant les idées du programme
     expect(S).toContain("...(d.moment === 'maintenant' ? {} : {creneau: localIso(k0)})");
     expect(S).toContain("v.diffusion.prevue = localIso(departAuHasard(e, v, k)); v.diffusion.creneau = localIso(k);");
     expect(S).toContain("`Elle partira toute seule ${plageTxt(k0)}, sur ${ou}.`");

@@ -170,10 +170,10 @@ export const SousTitresA: React.FC<{y?: number; police?: string; poids?: number;
 	const i = GROUPES_A.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_A[k + 1] ? Math.min(GROUPES_A[k + 1][0].s - 0.05, g[g.length - 1].e + 0.7) : g[g.length - 1].e + 0.7));
 	if (i < 0) return null;
 	const g = GROUPES_A[i];
-	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.1);
+	const k0 = entreA(tv, g[0].s - 0.05, g[0].s + 0.1);   // 3.33 : il grandit à peine, et reste plein dès sa première image (un fondu à chaque groupe de mots le rendait pâle, puis illisible au changement de phrase)
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center', pointerEvents: 'none'}}>
-			<div style={{maxWidth: 980, textAlign: 'center', lineHeight: 1.1, ...(fond ? {background: fond, borderRadius: 26, padding: '10px 26px', boxShadow: '0 10px 30px rgba(0,0,0,.18)', opacity: k0, transform: `scale(${0.94 + 0.06 * k0})`} : {})}}>
+			<div style={{maxWidth: 980, textAlign: 'center', lineHeight: 1.1, ...(fond ? {background: fond, borderRadius: 26, padding: '10px 26px', boxShadow: '0 10px 30px rgba(0,0,0,.18)', transform: `scale(${0.94 + 0.06 * k0})`} : {})}}>
 				{g.map((m, k) => {
 					const vu = !unParUn || tv >= m.s - 0.04, dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
 					const kk = unParUn ? entreA(tv, m.s - 0.04, m.s + 0.1, 0, 1, Easing.out(Easing.back(2))) : 1;

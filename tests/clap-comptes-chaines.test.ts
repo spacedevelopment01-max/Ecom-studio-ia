@@ -21,7 +21,7 @@ async function monter(etats: Record<string, any>, comptesPFM: any[]) {
   const m = await import(path.join(KIT, "app", "auto.mjs") + "?t=" + Math.random());
   const res: any = {};
   const envoyer = (_r: any, code: number, corps: string) => { res.code = code; res.corps = JSON.parse(corps); };
-  const A = m.installer({fs, path, D, RACINE: KIT, PY: "python3", ENV_CLAUDE: {}, execFileSync: () => "", json: (_f: string, d: any) => d,
+  const A = m.installer({fs, path, D, RACINE: KIT, PY: "python3", ENV_CLAUDE: {}, attendreOutil: async () => "", json: (_f: string, d: any) => d,
     lire: (c: string) => etats[c], modifier: (c: string, f: any) => f(etats[c]), liste, dossier: () => D, compteDe: (c: string) => (etats[c] ? c : "a"),
     journal: () => {}, nouvelId: () => "x", corpsJson: async (req: any) => req.corps, envoyer, controleOk: () => true, routes, P: {}, executer: () => ({})});
   return {routes, res, appels, A};

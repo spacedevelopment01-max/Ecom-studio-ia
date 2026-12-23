@@ -78,13 +78,13 @@ const SousTitres: React.FC = () => {
 		);
 	}
 	if (PETIT) {
-		// petits sous-titres en bas (style « explication en 3D ») : blanc, le mot dit passe en jaune
+		// petits sous-titres en bas (style « explication en 3D ») : blanc, le mot dit passe en jaune ; pleins dès leur première image (3.33)
 		const o = interpolate(t, [gr[0].s - 0.05, gr[0].s + 0.08], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 		return (
 			// 3.17 (essai « eau-titanic ») : comme les grands, jamais sous 1510 px (la légende des applications est dessous)
 			<AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 1920 - 1510}}>
 				{/* 3.17 (essai « eau-titanic ») : sur un fond clair, le blanc se lisait gris ; une bande sombre derrière le rend lisible partout */}
-				<div style={{opacity: o, textAlign: 'center', maxWidth: 900, lineHeight: 1.15, background: 'rgba(8,12,24,.62)', borderRadius: 22, padding: '10px 18px'}}>
+				<div style={{transform: `scale(${0.95 + 0.05 * o})`, textAlign: 'center', maxWidth: 900, lineHeight: 1.15, background: 'rgba(8,12,24,.62)', borderRadius: 22, padding: '10px 18px'}}>
 					{gr.map((m, i) => (
 						<span key={i} style={{fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 54, color: t >= m.s - 0.03 ? '#FFD23F' : '#ffffff', margin: '0 8px', display: 'inline-block', textShadow: '0 3px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.45)'}}>
 							{m.w.replace(/\s*[,:;]$/, '')}

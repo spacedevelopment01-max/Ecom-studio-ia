@@ -41,6 +41,32 @@ describe("3.33 : chaque demande reçoit seulement les consignes utiles, dans tou
   });
 });
 
+describe("3.33 : le montage ne perd plus de temps à chercher l'heure de publication ni un son pour TikTok", () => {
+  const nom = (f: string) => { const i = S.indexOf(`function ${f}(`); expect(i, f).toBeGreaterThan(0); return S.slice(i, S.indexOf("\n}\n", i) + 2); };
+  const poser = (e: any, d: string, depuis: number) => { const j: unknown[] = [];
+    new Function("fs", "path", "lire", "modifier", "dossier", "journal", "placerVideo", nom("poserCreneaux") + "\nreturn poserCreneaux;")(
+      fs, path, () => e, (_c: string, f: (x: unknown) => void) => f(e), () => d, (...x: unknown[]) => j.push(x), (_e: unknown, v: any) => { v.publier = { jour: 9, heure: "19h30" }; })("ma-chaine", depuis);
+    return j; };
+  const video = (o = {}) => ({ id: "v", video: { fichier: "videos/v/video.mp4" }, ...o });
+  it("une vidéo montée par ce travail reçoit son heure ; une ancienne, une publiée, une décidée ou une chaîne sans heures : rien", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-333-heure-")); fs.mkdirSync(path.join(d, "videos/v"), { recursive: true }); fs.writeFileSync(path.join(d, "videos/v/video.mp4"), "x");
+    const avant = Date.now() - 60000, H = { heures: ["19h30"] };
+    const essai = (v: object, horaires: unknown = H, depuis = avant) => { const e: any = { horaires, videos: { v } }; expect(poser(e, d, depuis)).toEqual([]); return e.videos.v.publier ?? null; };
+    expect(essai(video())).toEqual({ jour: 9, heure: "19h30" });
+    expect(essai(video(), H, Date.now() + 60000)).toBeNull();          // montée avant ce travail : on n'y touche pas
+    expect(essai(video({ publiee: "2026-12-20" }))).toBeNull(); expect(essai(video({ diffusion: { quand: "x" } }))).toBeNull();
+    expect(essai(video({ publier: { jour: 3, heure: "12h00" } }))).toEqual({ jour: 3, heure: "12h00" });
+    expect(essai(video(), null)).toBeNull(); expect(essai({ id: "v" })).toBeNull();
+    expect(S).toMatch(/noterVoixCreee\(poste[^\n]*\n\tposerCreneaux\(d\.compte, debut\);/);
+  });
+  it("un son TikTok n'est conseillé que pour une vidéo sans voix : sur une vidéo racontée, il l'empêchait de partir toute seule", () => {
+    const monter = C.split("\n").find((l) => l.startsWith("| `monter`")) as string;
+    expect(monter).toContain("**seulement pour une vidéo sans voix** : conseille un son TikTok"); expect(monter).toContain("Clap la pose lui-même");
+    expect(lire("recettes/musique-tiktok.md")).toContain("**Une vidéo racontée : non, sauf si l'utilisateur le demande.**");
+    expect(lire("app/auto.mjs")).toContain("!(v.son_tiktok && !manuel && !brouillonTT && /^tiktok/.test(a.platform))");   // la raison : un son conseillé attend le client
+  });
+});
+
 /** un faux Clap : le vrai apercu.py, avec un moteur factice qui note chaque commande et fabrique des images reconnaissables */
 function atelier(panne = "") {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "clap-333-apercus-"));
@@ -105,6 +131,16 @@ describe("3.33 : plusieurs aperçus en une seule commande", () => {
     expect(apercu(d, "w/rien.tsx", "a.png")).toMatchObject({ code: 1, sortie: expect.stringContaining("Dessin introuvable") });
     expect(apercu(d, "w/c.tsx").code).toBe(1);
     expect(fs.existsSync(path.join(d, "journal.txt"))).toBe(false);
+  });
+});
+
+describe("3.33 : les sous-titres sont pleins dès leur première image", () => {
+  it("aucun groupe de mots n'arrive en fondu (le juge du début les voyait pâles, et illisibles à chaque changement de phrase)", () => {
+    const bloc = (f: string, nom: string) => { const s = lire(`moteur/src/${f}`), i = s.indexOf(`const ${nom}: React.FC`); expect(i, nom).toBeGreaterThan(0); return s.slice(i, s.indexOf("\n};\n", i)); };
+    const trait = bloc("formats/trait.tsx", "SousTitresA"), dv = bloc("formats/dessinvie.tsx", "SousTitresDv"), serie = bloc("formats/miniserie.tsx", "SousTitresSerie"), film = bloc("Film.tsx", "SousTitres");
+    expect(trait).not.toContain("opacity: k0"); expect(dv).not.toContain("opacity: k0"); expect(serie).not.toMatch(/opacity: k\b/); expect(film).not.toMatch(/opacity/);
+    expect(bloc("formats/presentateur.tsx", "Bulle")).not.toMatch(/opacity/);   // la bulle du présentateur clignotait à chaque groupe de mots
+    expect(trait).toContain("opacity: vu ? 1 : 0");   // les mots un par un (la peur) : visibles quand ils sont dits
   });
 });
 

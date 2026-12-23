@@ -915,6 +915,7 @@ ${contexteDemande(d, styleD)}${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE 
 	if (ctx.limite) mettreEnPause(ctx);
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
 	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
+	poserCreneaux(d.compte, debut);
 	if (['troupe_voix', 'voix_gratuites', 'dessiner_voix', 'tourner_chaine'].includes(d.type)) { try { realignerVoix(d.compte); } catch {} }   // 3.04
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		// 3.29 : « déconnecté » sans l'être (Clap voit le compte connecté, mais Claude refuse le travail) : la demande repartait
@@ -1913,20 +1914,54 @@ function repetition(e, v, t) {
 	return repete(avant, moi) ? avant : repete(apres, moi) ? apres : null;
 }
 const titreDe = (y) => y?.w?.titre || y?.x?.titre || 'la vidéo d’avant';
-/** le créneau d'une vidéo : le sien s'il est encore à venir, sinon le prochain créneau libre des heures de la chaîne */
+/** 3.33 : une idée du programme que rien ne retient à son heure : ni tournée, ni en tournage, ni posée par le client, ni la suite d'une série commencée */
+const ideeSouple = (e, x, i) => !x.faite && !x.supprimee && x.par !== 'toi'
+	&& !(e.demandes || []).some((d) => d.type === 'nouvelle_video' && Number.isInteger(d.plan) && d.plan === i && ['en_attente', 'en_cours', 'attente_moteur'].includes(d.statut))
+	&& !(Number(x.serie?.partie) > 1 && (e.plan || []).some((y) => y.serie?.id === x.serie.id && y.faite));
+const heuresChaine = (e) => [...new Set((e.horaires?.heures || ['18h30']).map(minutesDe).filter((x) => x !== null))].sort((a, b) => a - b);
+/** ce créneau est tenu par une autre vidéo, ou par une idée du programme qui ne bouge pas */
+const creneauTenu = (e, v, jour, heure) => (e.plan || []).some((x, i) => !x.supprimee && Number(x.jour) === jour && memeHeure(x.heure, heure) && x.faite !== v.id && !ideeSouple(e, x, i))
+	|| Object.values(e.videos || {}).some((w) => w.id !== v.id && !w.publiee && w.publier && Number(w.publier.jour) === jour && memeHeure(w.publier.heure, heure));
+/** le créneau d'une vidéo : le sien s'il est encore à venir, sinon la prochaine heure de la chaîne. 3.33 : une idée pas encore tournée n'y
+ *  retient pas une vidéo finie (voir placerVideo). Avant, le programme de 30 jours prenait toutes les heures : la première vidéo d'une
+ *  nouvelle chaîne, prête le jour même, ne sortait qu'un mois plus tard. */
 function creneauDe(e, v) {
 	if (!e.plan_debut) e.plan_debut = jourIso(new Date());
 	if (v.publier?.jour && v.publier.heure) { const t = moment(e, v.publier.jour, v.publier.heure); if (t.getTime() > Date.now() - 10 * 60000) return {jour: Number(v.publier.jour), heure: v.publier.heure, t}; }
-	const H = [...new Set((e.horaires?.heures || ['18h30']).map(minutesDe).filter((x) => x !== null))].sort((a, b) => a - b);
-	const pris = (jour, heure) => (e.plan || []).some((x) => !x.supprimee && Number(x.jour) === jour && memeHeure(x.heure, heure) && x.faite !== v.id)
-		|| Object.values(e.videos || {}).some((w) => w.id !== v.id && !w.publiee && w.publier && Number(w.publier.jour) === jour && memeHeure(w.publier.heure, heure));
-	const j0 = jourAujourdhui(e);
+	const H = heuresChaine(e), j0 = Math.max(1, jourAujourdhui(e));   // 3.33 : un programme qui commence demain n'a pas de jour 0 (la page ne le montrait pas)
 	for (let k = 0; k < 120; k++) for (const mn of H) {
 		const jour = j0 + k, heure = heureTxt(mn), t = moment(e, jour, heure);
-		if (t.getTime() < Date.now() + 5 * 60000 || pris(jour, heure)) continue;
+		if (t.getTime() < Date.now() + 5 * 60000 || creneauTenu(e, v, jour, heure)) continue;
 		return {jour, heure, t};
 	}
 	const t = new Date(Date.now() + 3600e3); return {jour: j0, heure: heureTxt(t.getHours() * 60 + t.getMinutes()), t};
+}
+/** 3.33 : pose une vidéo finie à son créneau. S'il y avait une idée pas encore tournée, elle passe à l'heure suivante de la chaîne, celle
+ *  d'après aussi, et ainsi de suite jusqu'à la première case libre : l'ordre du programme ne change pas. Rend le créneau, et combien
+ *  d'idées ont bougé. */
+function placerVideo(e, v) {
+	const k = creneauDe(e, v), H = heuresChaine(e); let bouge = 0;
+	v.publier = {jour: k.jour, heure: k.heure};
+	const souples = (e.plan || []).filter((x, i) => ideeSouple(e, x, i)), a = (jour, heure) => souples.filter((x) => Number(x.jour) === jour && memeHeure(x.heure, heure));
+	let jour = k.jour, mn = minutesDe(k.heure), ici = a(jour, k.heure);
+	for (let n = 0; ici.length && H.length && n < 2000; n++) {
+		const apres = H.find((x) => x > mn); if (apres === undefined) { jour++; mn = H[0]; } else mn = apres;
+		const heure = heureTxt(mn); if (creneauTenu(e, v, jour, heure)) continue;
+		const la = a(jour, heure); for (const x of ici) { x.jour = jour; x.heure = heure; bouge++; }
+		ici = la;
+	}
+	return {...k, bouge};
+}
+/** 3.33 : l'heure d'une vidéo qui vient d'être montée se pose ici, avec la même règle que « Je publie ». Avant, c'était à Claude de la
+ *  chercher dans le programme : du temps perdu à chaque vidéo, et parfois un mauvais jour. Seulement les vidéos montées depuis
+ *  `depuis` (le début du travail), et seulement pour une chaîne qui a ses heures. */
+function poserCreneaux(c, depuis) {
+	try {
+		const e = lire(c); if (!e.horaires?.heures?.length) return;
+		const recente = (f) => { try { return fs.statSync(path.join(dossier(c), f)).mtimeMs >= depuis; } catch { return false; } };
+		const L = Object.values(e.videos || {}).filter((v) => v.video?.fichier && !v.publier && !v.publiee && !v.diffusion && recente(v.video.fichier)).map((v) => v.id);
+		if (L.length) modifier(c, (x) => { for (const id of L) { const v = x.videos?.[id]; if (v && !v.publier) placerVideo(x, v); } });
+	} catch (x) { journal('heure d’une vidéo montée :', c, String(x?.message || x)); }
 }
 /** 3.21 (demande du propriétaire, 12 décembre 2026 : « garder une plage horaire sur l'horaire de base et publier aléatoirement
  *  dans cette plage ») : une vidéo ne part jamais pile à l'heure de la chaîne. Son départ est tiré au hasard jusqu'à PLAGE_MN
@@ -1976,7 +2011,7 @@ const EXECUTEES = {
 			if (!reseaux.length) throw new Error('Coche au moins un réseau.');
 			let t, k0;
 			if (d.moment === 'maintenant') t = new Date();
-			else { const k = creneauDe(e, v); v.publier = {jour: k.jour, heure: k.heure}; k0 = k.t; t = departAuHasard(e, v, k.t); }
+			else { k0 = placerVideo(e, v).t; t = departAuHasard(e, v, k0); }
 			if (d.source !== 'pilote') delete v.pas_par_pilote;
 			v.diffusion = {quand: d.moment === 'maintenant' ? 'maintenant' : 'creneau', prevue: localIso(t), ...(d.moment === 'maintenant' ? {} : {creneau: localIso(k0)}), reseaux, mode: auto ? 'auto' : 'telephone', par: d.source === 'pilote' ? 'pilote' : 'toi', decide: new Date().toISOString()};
 			const ou = reseaux.map((r) => NOM_RESEAU_[r] || r).join(', ');
@@ -3947,7 +3982,7 @@ async function chargerAuto() {
 	const l = LIC.etat();
 	if (AUTO && !(l.etat === 'ok' && l.offre === 'pilote')) { AUTO.arreter(); AUTO = null; return; }
 	if (AUTO || l.etat !== 'ok' || l.offre !== 'pilote' || !fs.existsSync(path.join(ICI, 'auto.mjs'))) return;
-	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire, modalRelie, style3dImpossible});
+	AUTO = (await import('./auto.mjs')).installer({fs, path, D, RACINE, PY, ENV_CLAUDE, attendreOutil, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer, moteurPret, lancerReparation, voixPayee, pilotePret, voixGratuite, erreurClaire, modalRelie, style3dImpossible});
 }
 // les alertes sur le téléphone (ntfy), pour les deux offres
 const ALERTES = installerAlertes({fs, path, D, RACINE, PY, json, lire, liste, dossier, journal, corpsJson, envoyer, controleOk, routes, spawn, crypto, ecrireJson, P, lienTel});

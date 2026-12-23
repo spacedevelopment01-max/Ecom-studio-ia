@@ -98,12 +98,12 @@ const Bulle: React.FC<{gauche: number; largeur: number; haut: number; versX: num
 	const tv = useTempsVideo();
 	const i = GROUPES_A.findIndex((g, k) => tv >= g[0].s - 0.05 && tv < (GROUPES_A[k + 1] ? Math.min(GROUPES_A[k + 1][0].s - 0.05, g[g.length - 1].e + 0.8) : g[g.length - 1].e + 0.8));
 	if (i < 0) return null;
-	const g = GROUPES_A[i], k = entreA(tv, g[0].s - 0.05, g[0].s + 0.12, 0, 1, Easing.out(Easing.back(1.6)));
+	const g = GROUPES_A[i], k = entreA(tv, g[0].s - 0.05, g[0].s + 0.12, 0, 1, Easing.out(Easing.back(1.6)));   // 3.33 : pleine dès sa première image (jamais en fondu)
 	const queueX = versX > gauche + largeur / 2 ? gauche + largeur - 70 : gauche + 70;
 	return (
 		<div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, pointerEvents: 'none'}}>
-			<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><path d={`M ${queueX - 34} ${haut + 10} L ${versX} ${versY} L ${queueX + 34} ${haut + 10} Z`} fill="#fff" stroke="#221c2e" strokeWidth={7} strokeLinejoin="round" opacity={k} /></svg>
-			<div style={{position: 'absolute', left: gauche, top: haut, width: largeur, minHeight: 150, padding: '26px 34px', boxSizing: 'border-box', background: '#fff', border: '7px solid #221c2e', borderRadius: 46, boxShadow: '0 14px 0 rgba(34,28,46,.25)', transform: `scale(${0.85 + 0.15 * k})`, opacity: Math.min(1, k * 1.5), display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', textAlign: 'center'}}>
+			<svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}><path d={`M ${queueX - 34} ${haut + 10} L ${versX} ${versY} L ${queueX + 34} ${haut + 10} Z`} fill="#fff" stroke="#221c2e" strokeWidth={7} strokeLinejoin="round" /></svg>
+			<div style={{position: 'absolute', left: gauche, top: haut, width: largeur, minHeight: 150, padding: '26px 34px', boxSizing: 'border-box', background: '#fff', border: '7px solid #221c2e', borderRadius: 46, boxShadow: '0 14px 0 rgba(34,28,46,.25)', transform: `scale(${0.94 + 0.06 * k})`, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', textAlign: 'center'}}>
 				{g.map((m, j) => { const dit = tv >= m.s - 0.04 && tv <= m.e + 0.05;
 					return <span key={j} style={{fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 64, lineHeight: 1.05, letterSpacing: -1, margin: '0 10px', color: dit ? '#e8423f' : '#221c2e', transform: `scale(${dit ? 1.08 : 1})`, display: 'inline-block'}}>{m.w.replace(/[.,:;]$/, '')}</span>; })}
 			</div>

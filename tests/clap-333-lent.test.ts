@@ -86,6 +86,19 @@ describe("les outils ne bloquent plus Clap", () => {
     expect(L.map((l) => l.trim().slice(0, 24))).toEqual(["const comptesPy = (...a) ", "let L = []; if (p?.pid) t"].map((x) => x.slice(0, 24)));
     expect(S.match(/comptesPy\(/g)!.length).toBe(1);   // « preparer », avant que Clap ne réponde
   });
+  it("« Revenir aux anciennes heures » attend l'outil sans bloquer le serveur, et rend son refus en clair (3.33)", async () => {
+    const A = fs.readFileSync(path.join(KIT, "app/auto.mjs"), "utf8"); expect(A).not.toMatch(/\b(execFileSync|spawnSync|execSync)\b/);
+    const { installer } = await import(/* @vite-ignore */ path.join(KIT, "app", "auto.mjs"));
+    let finir: (x?: Error) => void = () => {}; const routes: Record<string, (a: unknown, b: unknown) => Promise<void>> = {}, rep: [number, string][] = [], lance: string[][] = [];
+    installer({ fs, path, D: "/x", RACINE: "/clap", PY: "python3", ENV_CLAUDE: { A: "1" }, attendreOutil: (_c: string, a: string[], o: { env: object }) => { lance.push(a); expect(o.env).toEqual({ A: "1" }); return new Promise((ok, ko) => { finir = (e) => e ? ko(e) : ok(""); }); },
+      json: (_f: string, d: unknown) => d, lire: () => ({}), modifier: () => {}, liste: () => ({ actif: "a", comptes: [] }), dossier: () => "/x", compteDe: () => "a", journal: () => {}, nouvelId: () => "x", corpsJson: async () => ({ compte: "a" }),
+      envoyer: (_r: unknown, code: number, t: string) => { rep.push([code, t]); }, controleOk: () => true, routes, P: {}, executer: () => ({}) });
+    const un = routes["POST /api/horaires/revenir"]({}, {}); await new Promise((r) => setTimeout(r, 5));
+    expect(rep).toEqual([]);   // le serveur est libre pendant que l'outil travaille
+    finir(); await un; expect(rep).toEqual([[200, "{}"]]); expect(lance[0]).toEqual(["/clap/outils/horaires.py", "--compte", "a", "revenir", "--client"]);
+    const deux = routes["POST /api/horaires/revenir"]({}, {}); await new Promise((r) => setTimeout(r, 5)); finir(Object.assign(new Error("x"), { stderr: "Pas d’anciennes heures.\n" })); await deux;
+    expect(rep[1]).toEqual([400, JSON.stringify({ erreur: "Pas d’anciennes heures." })]);
+  });
   it("« Restaurer » un montage : la vidéo est occupée tant que ses fichiers se remettent, et se libère même après un échec", async () => {
     const M = new Map(); let pendant = false, refuse = false;
     const f = new Function("lire", "idSur", "videoOccupee", "musiquesEnCours", "attendreOutil", "PY", "path", "RACINE", "journal", fonction("async function restaurerDebut(") + "\nreturn restaurerDebut;")(

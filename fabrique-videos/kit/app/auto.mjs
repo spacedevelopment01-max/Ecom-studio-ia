@@ -1,7 +1,7 @@
 // La partie automatique de Clap (offre Clap Pilote) : publication par Post for Me, lecture des vues, Pilote (les deux décisions
 // prises à la place de l'utilisateur, dans son plafond) et heures ajustées. Ce fichier n'est pas dans le paquet Clap Créateur ; le serveur le charge seulement si la licence est « pilote ».
 export function installer(ctx) {
-	const {fs, path, D, RACINE, PY, ENV_CLAUDE, execFileSync, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer} = ctx;
+	const {fs, path, D, RACINE, PY, ENV_CLAUDE, attendreOutil, json, lire, modifier, liste, dossier, compteDe, journal, nouvelId, corpsJson, envoyer, controleOk, routes, P, executer} = ctx;
 	const moteurPret = ctx.moteurPret || (() => false), lancerReparation = ctx.lancerReparation || (() => {}), voixPayee = ctx.voixPayee || (() => false);
 	const minuteries = [];
 	const setInterval_ = (f, ms) => minuteries.push(setInterval(f, ms)), setTimeout_ = (f, ms) => minuteries.push(setTimeout(f, ms));
@@ -452,7 +452,7 @@ export function installer(ctx) {
 	},
 	async 'POST /api/horaires/revenir'(req, res) {
 		const {compte} = await corpsJson(req);
-		try { execFileSync(PY, [path.join(RACINE, 'outils', 'horaires.py'), '--compte', compteDe(compte), 'revenir', '--client'], {cwd: RACINE, encoding: 'utf8', env: ENV_CLAUDE}); envoyer(res, 200, '{}'); }
+		try { await attendreOutil(PY, [path.join(RACINE, 'outils', 'horaires.py'), '--compte', compteDe(compte), 'revenir', '--client'], {env: ENV_CLAUDE}); envoyer(res, 200, '{}'); }
 		catch (e) { envoyer(res, 400, JSON.stringify({erreur: (ctx.erreurClaire || ((x) => String(x.stderr || x.message).trim().split('\n').pop()))(e)})); }
 	},
 	// Les comptes de réseaux que l'utilisateur a reliés chez Post for Me, chacun avec la chaîne à laquelle il appartient
