@@ -66,7 +66,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     if (!b.uid || !b.src) throw new HttpError(400, L("Cliquez d'abord sur la photo de votre site à remplacer.", "First click the photo on your site to replace."));
     return ok(poserSurLeSite(p, b.creationId, { uid: b.uid, src: b.src }));
   }
-  if (!conditionsAcceptees(user.id)) throw new HttpError(409, L("Lis et accepte d'abord les conditions de l'atelier (une seule fois).", "First read and accept the workshop terms (just once)."), "atelier_conditions");
+  if (!conditionsAcceptees(user.id)) throw new HttpError(409, L("Lisez et acceptez d'abord les conditions de l'atelier (une seule fois).", "First read and accept the workshop terms (just once)."), "atelier_conditions");
   if (!vraiePhoto(p.id, b.avant) || !vraiePhoto(p.id, b.apres) || b.avant === b.apres) throw new HttpError(400, L("Choisissez deux de vos vraies photos, différentes : l'avant et l'après. L'après n'est jamais inventé.", "Choose two of your real photos, different ones: before and after. I never invent the after."));
   const job = enqueue({ userId: user.id, projectId: p.id, type: "atelier.avant-apres", label: L("Avant et après", "Before and after"), payload: { projectId: p.id, avant: b.avant, apres: b.apres, aspect: b.aspect, costCapMicro: 0 } });
   return ok({ jobId: job.id });

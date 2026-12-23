@@ -7,6 +7,7 @@ import { cloneElement, createContext, isValidElement, useCallback, useContext, u
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useT } from "./i18n";
 import { insecables } from "@/lib/typographie";
+import { celleDuDessus, hauteurDuRang, prendreRang } from "./fenetres";
 import { CONTENT_LANG_HEADER, intlLocale, premierDuMois, type Lang } from "@/lib/i18n";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -287,12 +288,20 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
   // version dans une ref pour que l'ouverture (focus, défilement) ne soit faite qu'une fois.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  // La dernière ouverte est devant (fenetres.ts) : une carte d'accord ne s'ouvre jamais derrière la fenêtre qui l'appelle.
+  const [rang, setRang] = useState(1);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = prendreRang();
+    setRang(place.rang);
+    return place.fermer;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>("input,textarea,select,button")?.focus({ preventScroll: true });
     // La touche ne ferme que la fenêtre du dessus : le panneau ouvert à côté la voit déjà servie et reste en place.
-    const auDessus = () => { const f = document.querySelectorAll('[role="dialog"][aria-modal="true"]'); return !f.length || f[f.length - 1] === ref.current; };
+    const auDessus = () => { const l = [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')].map((el) => ({ el, rang: el.dataset.rang ? Number(el.dataset.rang) : null, z: Number(getComputedStyle(el).zIndex) || 0 })); return (celleDuDessus(l)?.el ?? ref.current) === ref.current; };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && auDessus()) { e.preventDefault(); closeRef.current(); } };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -304,8 +313,8 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && closeRef.current()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={cx("max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card p-5 shadow-soft sm:rounded-3xl sm:p-7", xl ? "sm:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
+    <div style={{ zIndex: hauteurDuRang(rang) }} className="fixed inset-0 flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && closeRef.current()}>
+      <div ref={ref} role="dialog" aria-modal="true" data-rang={rang} aria-label={title} className={cx("max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card p-5 shadow-soft sm:rounded-3xl sm:p-7", xl ? "sm:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="font-display text-2xl">{title}</h2>
           <button type="button" onClick={() => closeRef.current()} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Fermer", "Close")}>
