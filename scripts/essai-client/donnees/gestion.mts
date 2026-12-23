@@ -14,7 +14,8 @@ export async function remplir(c: Contexte): Promise<void> {
   await c.fr(() => {
     for (const nom of ["electricien", "velo", "boutique"]) {
       const x = c.clients[nom];
-      if (!x || lecture(x.pid).clients.length) continue;
+      // Déjà rempli ici (`dossiers.mts` a pu ranger des clients avant).
+      if (!x || lecture(x.pid).clients.some((k) => k.valeur.email === "nadia@client.example")) continue;
       const faire = (a: import("../../../src/lib/gestion/modele").Action) => modifier(x.pid, M.action.parse(a));
       const v = (id: string) => lecture(x.pid).documents.find((d) => d.id === id)!.version;
       const e = lecture(x.pid).entreprise;
@@ -65,6 +66,13 @@ export async function remplir(c: Contexte): Promise<void> {
       const date = jour.toISOString().slice(0, 10), service = readPrestations(velo.pid)!.services[0].id;
       R.proCreate(velo.pid, "salon", { service, date, time: "09:30", firstName: "Hugo", lastName: "Lemaire", email: "hugo@client.example", phone: "06 00 00 02 02", note: "Le frein arrière grince." });
       R.proCreate(velo.pid, "salon", { service, date, time: "14:00", firstName: "Mireille", lastName: "", email: "", phone: "06 00 00 03 03" });
+    }
+    // Deux qui sont déjà venus : pris comme les autres, puis reculés dans le passé.
+    if (velo && R.rdvSource(velo.pid) && !c.db.one("SELECT 1 FROM salon_appointments WHERE project_id=? AND email='aurelie@client.example'", velo.pid)) {
+      const jour = new Date(c.jours(9)); while (jour.getUTCDay() !== 5) jour.setUTCDate(jour.getUTCDate() + 1);
+      const date = jour.toISOString().slice(0, 10), service = readPrestations(velo.pid)!.services[0].id;
+      for (const [time, firstName, lastName, email, il] of [["09:30", "Aurélie", "Blanc", "aurelie@client.example", 3], ["14:00", "Karim", "Saïdi", "karim.saidi@client.example", 8]] as const)
+        c.db.run("UPDATE salon_appointments SET date=? WHERE project_id=? AND number=?", M.jour(c.jours(-il)), velo.pid, R.proCreate(velo.pid, "salon", { service, date, time, firstName, lastName, email, phone: "", note: "" }));
     }
   });
 }
