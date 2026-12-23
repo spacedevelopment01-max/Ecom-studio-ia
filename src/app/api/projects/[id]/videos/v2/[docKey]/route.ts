@@ -109,9 +109,9 @@ export const POST = handle(async (req: Request, ctx: DocCtx) => {
       // Copie dans un autre format (l'original reste intact), puis rendu : gratuit, sans IA.
       if (!b.aspect) throw new HttpError(400, L("Format manquant.", "Missing format."));
       if (busy()) throw new HttpError(409, L("Une vidéo est déjà en préparation.", "A video is already being prepared."));
-      const { reformatVideoDoc } = await import("@/lib/video-v2/reformat");
+      const { dansUnAutreFormat } = await import("@/lib/video-v2/montage-fini");
       const copy = duplicateVideo(p.id, docKey).docKey;
-      save(p, copy, reformatVideoDoc(cur.doc, b.aspect), `format ${b.aspect}`);
+      save(p, copy, await dansUnAutreFormat(p, cur.doc, b.aspect), `format ${b.aspect}`);
       const job = enqueue({ userId: user.id, projectId: p.id, type: "video.v2.render", label: L(`Vidéo : format ${b.aspect}`, `Video: ${b.aspect} format`), payload: { projectId: p.id, docKey: copy } });
       return ok({ ...view(p, copy), jobId: job.id });
     }

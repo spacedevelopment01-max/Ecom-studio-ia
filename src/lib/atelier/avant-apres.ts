@@ -34,7 +34,8 @@ export async function runAvantApres(ctx: JobContext): Promise<{ videoAssetId: st
   if (!vraiePhoto(projectId, avant) || !vraiePhoto(projectId, apres) || avant === apres) throw new UserFacingError(L("Il faut deux vraies photos, différentes : l'avant et l'après.", "I need two of your real photos, different ones: before and after."));
   const p = loadProject(projectId);
   const { renderVideoFile, saveRendered, saveVideoVersion } = await import("../video-v2/store");
-  const doc = docAvantApres(p, avant, apres, aspect ?? "9:16");
+  // Les deux photos entières : on compare ce qu'elles montrent, rien n'est coupé.
+  const doc = await (await import("../video-v2/montage-fini")).photosEntieres(p, docAvantApres(p, avant, apres, aspect ?? "9:16"));
   const docKey = `atelier-avant-apres:${crypto.createHash("sha256").update(`${avant}:${apres}:${aspect}`).digest("hex").slice(0, 16)}`;
   ctx.progress(0.3, L("Montage des deux photos…", "Putting your two photos together…"));
   const ex = await renderVideoFile(projectId, doc, { onProgress: (x) => ctx.progress(0.3 + x * 0.6, L(`Montage ${Math.round(x * 100)} %`, `Editing ${Math.round(x * 100)}%`)) });

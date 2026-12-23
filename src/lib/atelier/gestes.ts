@@ -4,7 +4,7 @@
  *  - « Mets mon produit dans une scène » : la scène est créée par OpenAI avec la vraie photo en référence, puis
  *    contrôlée (forme, proportions, couleur comparées au détourage ; le juge lit l'étiquette mot à mot) ;
  *  - « Change le fond », « Retire un objet » : une seule chose change, le reste ne bouge pas ;
- *  - « Format vertical » (la story des réseaux ; jamais un mot anglais pour le client), « Version carrée » : le cadre est agrandi autour de la photo intacte ;
+ *  - « Format vertical » (la story des réseaux ; jamais un mot anglais pour le client), « Version carrée » : le décor est prolongé autour de la photo, gardée entière ;
  *  - « Tout mon catalogue » : le même geste sur toutes les photos de produit, d'un coup.
  *
  * Les consignes envoyées à l'outil sont écrites ici, une seule fois (la même pour le devis et pour la création). Les
@@ -37,11 +37,11 @@ export const GESTES: Record<GesteId, Geste> = {
   },
   story: {
     id: "story", kind: "image", cible: "9:16", nom: ["Format vertical", "Story version"],
-    aide: ["Le cadre s'agrandit en hauteur autour de la photo, qui ne change pas.", "The frame grows taller around your photo, which doesn't change."],
+    aide: ["Le décor se prolonge autour de la photo, gardée entière, pour remplir un écran de téléphone.", "The setting extends around your photo, kept whole, to fill a phone screen."],
   },
   carre: {
     id: "carre", kind: "image", cible: "1:1", nom: ["Version carrée", "Square version"],
-    aide: ["Le cadre s'agrandit pour faire un carré autour de la photo, qui ne change pas.", "The frame grows into a square around your photo, which doesn't change."],
+    aide: ["Le décor se prolonge autour de la photo, gardée entière, pour faire un carré.", "The setting extends around your photo, kept whole, to make a square."],
   },
   retirer: {
     id: "retirer", kind: "image", nom: ["Retirer un objet", "Remove an object"],
@@ -55,7 +55,7 @@ export const GESTES: Record<GesteId, Geste> = {
   },
   video: {
     id: "video", kind: "video", nom: ["Une vidéo pour vendre", "A video that sells"],
-    aide: ["Une image validée d'abord, puis le mouvement ; chaque image de la vidéo est relue.", "An approved still first, then the motion; every frame of the video is reviewed."],
+    aide: ["Une image fixe d'abord, puis le mouvement ; chaque plan filmé est relu avant d'être montré.", "A still first, then the motion; every filmed shot is reviewed before it is shown."],
   },
 };
 
@@ -66,19 +66,20 @@ const borne = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 300);
 
 /**
  * La consigne de retouche d'un geste, en français (même consigne au devis et à la création). Les mots du client sont
- * gardés tels quels. Le produit reste le même : forme, proportions, couleurs, étiquette et inscriptions.
+ * gardés tels quels. Le produit reste le même : forme, proportions, couleurs, étiquette et inscriptions. `sansPersonne` : ses
+ * mots nomment une personne (« une montre pour un homme pressé »), et il a choisi de n'en montrer aucune.
  */
-export function consigneGeste(geste: GesteId, mots: string): string {
+export function consigneGeste(geste: GesteId, mots: string, sansPersonne = false): string {
   const m = borne(mots);
   switch (geste) {
     case "fond":
     case "lot":
-      return `Remplacer seulement le fond de la photo par : ${m}. Le produit ne bouge pas et ne change pas : même place, même taille, même angle, mêmes couleurs, même étiquette et mêmes inscriptions, lettre pour lettre. La lumière et l'ombre de contact s'accordent au nouveau fond.`;
+      return `Remplacer seulement le fond de la photo par : ${m}. Le produit ne bouge pas et ne change pas : même place, même taille, même angle, mêmes couleurs, même étiquette et mêmes inscriptions, lettre pour lettre. La lumière et l'ombre de contact s'accordent au nouveau fond.${sansPersonne ? " Aucune personne, aucune main, aucun visage n'est ajouté à la photo." : ""}`;
     case "retirer":
       return `Retirer seulement ceci de la photo : ${m}. Rien d'autre ne change : le produit, son étiquette, le cadrage, la lumière et le reste du décor restent exactement les mêmes. La place libérée est remplie par la suite naturelle du décor.`;
     case "story":
     case "carre":
-      return `Prolonger le décor de la photo au-delà de ses bords, dans la même lumière et la même matière, sans rien ajouter de nouveau : aucun objet, aucun texte, aucune personne. La photo d'origine reste intacte au centre.`;
+      return `Prolonger le décor de la photo au-delà de ses bords, dans la même lumière et la même matière, jusqu'aux bords de l'image, sans rien ajouter de nouveau : aucun objet, aucun texte, aucune personne. La photo d'origine reste intacte au centre : tout ce qu'elle montre garde sa place, sa taille, sa forme, ses couleurs et ses inscriptions, lettre pour lettre. Le raccord ne se voit pas : aucun cadre, aucune bordure, aucune bande unie.`;
     case "scene":
       return m ? `Le décor voulu par le client : ${m}.` : "";
     default:

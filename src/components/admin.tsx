@@ -21,6 +21,7 @@ const CallsAdmin = dynamic(() => import("./admin-plans").then((m) => m.CallsAdmi
 const AccountingView = dynamic(() => import("./admin-accounting").then((m) => m.AccountingView), { ssr: false });
 const JugesAdmin = dynamic(() => import("./admin-juges").then((m) => m.JugesAdmin), { ssr: false });
 const ContratsAdmin = dynamic(() => import("./admin-contrats").then((m) => m.ContratsAdmin), { ssr: false });
+const ReglagesSinaAdmin = dynamic(() => import("./admin-reglages-sina").then((m) => m.ReglagesSinaAdmin), { ssr: false });
 const FonctionsAdmin = dynamic(() => import("./admin-fonctions").then((m) => m.FonctionsAdmin), { ssr: false });
 const WaitlistAdmin = dynamic(() => import("./admin-waitlist").then((m) => m.WaitlistAdmin), { ssr: false });
 import { TextRoutingPanel, type TextRoutingData } from "./admin-text-routing";
@@ -73,6 +74,7 @@ const SECTIONS = [
   ["rdv", "Rendez-vous", "Appointments"],
   ["compta", "Comptabilité", "Accounting"],
   ["fonctions", "Fonctions", "Features"],
+  ["sina", "Réglages de SINA", "SINA's settings"],
   ["entreprise", "Votre entreprise", "Your business"],
   ["ia", "Fournisseurs IA", "AI providers"],
   ["routes", "Modèles et tarifs", "Models and pricing"],
@@ -196,6 +198,7 @@ export function AdminConsole() {
             {tab === "clients" && (dash ? <Clients d={dash} reload={() => { reload(); reloadDash(); }} /> : <div className="skeleton h-72 rounded-3xl" />)}
             {tab === "attente" && <WaitlistAdmin />}
             {tab === "fonctions" && <FonctionsAdmin />}
+            {tab === "sina" && <ReglagesSinaAdmin />}
             {tab === "entreprise" && <EntrepriseAdmin />}
             {tab === "juges" && <JugesAdmin />}
             {tab === "compta" && <AccountingView />}
@@ -241,7 +244,7 @@ function PlafondDeCreation({ actuel, enregistrer }: { actuel: number | null; enr
   </div>;
 }
 
-function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch, onPlafond }: {
+export function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch, onPlafond }: {
   onPlafond: (euros: number | null) => Promise<void>;
   onSwitch: (agents: boolean) => Promise<void>;
   data: Overview; dashboard: boolean; onProviders: () => void; onPrices: () => void;
@@ -260,6 +263,9 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch, onPl
   if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Vérifiez que le modèle de conversation est pris en charge et activé.", "Check whether the conversation model is supported and enabled."));
   if (!s.validPrice) issues.push(t("Le tarif de ce modèle manque ou n'est pas correct.", "This model's price is missing or isn't correct."));
   if (!s.pricesFresh) issues.push(t("Les tarifs doivent être vérifiés.", "Pricing must be verified."));
+  // Sans OpenAI, SINA parle mais ne crée presque rien : le dire ici, pas seulement au client devant un bouton qui échoue.
+  const openai = data.providers.find((p) => p.id === "openai"), sansOpenAI = !s.agents && !!openai && (!openai.configured || openai.disabled);
+  if (sansOpenAI) issues.push(openai!.configured ? t("OpenAI est désactivé : SINA ne peut créer ni logo, ni planche, ni angles, ni site, ni image de publication.", "OpenAI is disabled: SINA can't create any logo, board, angle, website or post image.") : t("La clé OpenAI manque : sans elle, SINA ne peut créer ni logo, ni planche, ni angles, ni site, ni image de publication.", "The OpenAI key is missing: without it, SINA can't create any logo, board, angle, website or post image."));
   if (!data.worker?.alive) issues.push(t("Aucun signe d’activité du service de traitement depuis une minute.", "No worker heartbeat in the last minute."));
   if (dashboard && !issues.length) return null;
   return (
@@ -295,7 +301,7 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch, onPl
         : <p className="mt-2">{t("Les réglages locaux sont en place.", "Local settings are in place.")}</p>}
       <p className="mt-2 text-xs text-ink-2">{t("Ce contrôle gratuit vérifie les réglages. Seul un essai réel confirme que SINA répond.", "This free check covers settings. A live test is still needed to confirm that SINA replies.")}</p>
       <div className="flex flex-wrap gap-2">
-        {dashboard && (s.access === "missing" || s.access === "disabled") && <Button size="sm" variant="secondary" className="mt-3" onClick={onProviders}>{t("Fournisseurs IA", "AI providers")}</Button>}
+        {dashboard && (s.access === "missing" || s.access === "disabled" || sansOpenAI) && <Button size="sm" variant="secondary" className="mt-3" onClick={onProviders}>{t("Fournisseurs IA", "AI providers")}</Button>}
         {(!s.validPrice || !s.pricesFresh) && <Button size="sm" variant="secondary" className="mt-3" onClick={onPrices}>{t("Modèles et tarifs", "Models and pricing")}</Button>}
       </div>
     </section>
@@ -437,7 +443,7 @@ function UrlRow({ initial, onSave }: { initial: string; onSave: (v: string) => v
   );
 }
 
-/** Rentabilité : tarif manquant (génération refusée) et tarifs à revérifier. */
+/** Rentabilité : tarif manquant, parmi tous les modèles dont le Studio se sert (génération refusée), et tarifs à revérifier. */
 function PricingAlert({ data, post, onOpen }: { data: Overview; post: (b: Record<string, unknown>, msg?: string) => Promise<void>; onOpen: () => void }) {
   const t = useT();
   const { checkedAt, reviewDays, missing } = data.pricing;

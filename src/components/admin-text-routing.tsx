@@ -57,8 +57,8 @@ export function TextRoutingPanel({ data, post }: { data: TextRoutingData; post: 
             <p className="font-display text-lg font-semibold">{t("Choix des modèles de texte", "Text model selection")}</p>
             <p className="text-sm text-ink-2">
               {t(
-                "Manuel : chaque tâche utilise le modèle choisi ci-dessous. Automatique : le Studio prend, pour chaque tâche, le modèle le moins cher du niveau de qualité demandé, parmi ceux qui sont confirmés et activés, en regardant les résultats passés, la rapidité et le budget qui reste au client. Jamais un niveau inférieur à celui de la tâche.",
-                "Manual: each task uses the model chosen below. Automatic: for each task, the Studio takes the cheapest model at the required quality level, among those confirmed and enabled, looking at past results, speed and the client's remaining budget. Never a level below the task's.",
+                "Ces choix valent pour les articles, les publicités, les publications et les textes courants. La conversation de SINA, la marque, les angles, le site et les relectures gardent leur propre modèle : voir Réglages de SINA. Manuel : chaque tâche utilise le modèle choisi ci-dessous. Automatique : le Studio prend, pour chaque tâche, le modèle le moins cher du niveau de qualité demandé, parmi ceux qui sont confirmés et activés, en regardant les résultats passés, la rapidité et le budget qui reste au client. Jamais un niveau inférieur à celui de la tâche.",
+                "These choices apply to articles, ads, posts and everyday copy. SINA's conversation, the brand, the angles, the website and the checks keep their own model: see SINA's settings. Manual: each task uses the model chosen below. Automatic: for each task, the Studio takes the cheapest model at the required quality level, among those confirmed and enabled, looking at past results, speed and the client's remaining budget. Never a level below the task's.",
               )}
             </p>
           </div>

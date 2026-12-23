@@ -12,12 +12,13 @@ import { mediaModel } from "@/lib/ai/media-models";
 import { incompatibility, MEDIA_USAGES, mediaPrimary, mediaStatus, priceUnitFits, USAGE_INFO, usageNeed, usagePrimary, usageSettings, type UsageSetting } from "@/lib/ai/media-routing";
 import { L } from "@/lib/i18n-server";
 import { ALIBABA_ENDPOINT_RE } from "@/lib/ai/alibaba";
+import { REQUIRED_SOCIAL_IMAGE_PROVIDER } from "@/lib/ai/social-image-policy";
 import { REGLAGE_PLAFOND_DE_CREATION } from "@/lib/ai/site-cap";
 
 const pos = z.number().positive().finite();
 /** Un tarif incomplet serait compté 0 € : chaque champ de coût doit être un nombre positif. */
 const PriceSchema = z.discriminatedUnion("unit", [
-  z.object({ unit: z.literal("tokens"), inputPerM: pos, outputPerM: pos, imageInputPerM: pos.optional(), imageOutputPerM: pos.optional(), cachedInputPerM: pos.optional() }),
+  z.object({ unit: z.literal("tokens"), inputPerM: pos, outputPerM: pos, imageInputPerM: pos.optional(), imageOutputPerM: pos.optional(), cachedInputPerM: pos.optional(), audioInputPerM: pos.optional(), audioOutputPerM: pos.optional() }),
   z.object({ unit: z.literal("image"), perImage: pos, perImage2K: pos.optional(), perInputImage: pos.optional(), perReferenceMP: pos.optional(), inputPerM: pos.optional(), imageInputPerM: pos.optional(), outputPerM: pos.optional() }),
   z.object({ unit: z.literal("video_second"), perSecond: pos, outputPerM: pos.optional(), draftPerSecond: pos.optional() }),
   z.object({ unit: z.literal("call"), perCall: pos }),
@@ -156,13 +157,15 @@ export const POST = handle(async (req: Request) => {
     if (!m || (kind && m.kind !== kind)) throw new HttpError(400, L("Modèle image ou vidéo inconnu du catalogue.", "Image or video model not in the catalog."));
     return m;
   };
+  /** Un modèle qui servira vraiment : une image choisie ailleurs que chez OpenAI ne serait jamais suivie (`routeMedia`). */
+  const servira = (m: ReturnType<typeof mediaOf>) => { if (m.kind === "image" && m.provider !== REQUIRED_SOCIAL_IMAGE_PROVIDER) throw new HttpError(400, L(`Toutes les images de SINA sont faites par OpenAI : ${m.label} n'y servirait jamais. Rien n'a changé.`, `All of SINA's images are made by OpenAI: ${m.label} would never be used. Nothing changed.`)); return m; };
   if (b.mediaMode) {
     const modes = getJsonSetting<Record<string, string>>("ai.media.mode", {});
     modes[b.mediaMode.kind] = b.mediaMode.mode;
     setJsonSetting("ai.media.mode", modes);
   }
   if (b.mediaPrimary) {
-    const m = mediaOf(b.mediaPrimary.key, b.mediaPrimary.kind);
+    const m = servira(mediaOf(b.mediaPrimary.key, b.mediaPrimary.kind));
     // Un principal doit être appelable : adaptateur réel, tarif connu et informations confirmées (coût borné).
     const st = mediaStatus(m);
     if (!m.adapter || !st.confirmed || st.reasons.some((r) => /tarif|price/i.test(r))) throw new HttpError(400, L(`${m.label} ne peut pas être principal : ${st.reasons.join(", ")}.`, `${m.label} can't be primary: ${st.reasons.join(", ")}.`));
@@ -174,7 +177,7 @@ export const POST = handle(async (req: Request) => {
     const backups = getJsonSetting<Record<string, string | null>>("ai.media.backup", {});
     if (b.mediaBackup.key === null) delete backups[b.mediaBackup.kind];
     else {
-      const m = mediaOf(b.mediaBackup.key, b.mediaBackup.kind);
+      const m = servira(mediaOf(b.mediaBackup.key, b.mediaBackup.kind));
       const st = mediaStatus(m);
       const p = mediaPrimary(b.mediaBackup.kind);
       if (`${p.provider}:${p.model}` === b.mediaBackup.key) throw new HttpError(400, L("Le secours doit être différent du principal.", "The backup must differ from the primary."));
@@ -192,7 +195,7 @@ export const POST = handle(async (req: Request) => {
     const cur: UsageSetting = { ...(settings[u] ?? {}) };
     // Modèle appelable pour CET usage : adaptateur réel, tarif connu et confirmé, capacités suffisantes.
     const callable = (key: string, role: string) => {
-      const m = mediaOf(key, info.kind);
+      const m = servira(mediaOf(key, info.kind));
       const st = mediaStatus(m);
       if (!m.adapter || !st.confirmed || st.reasons.some((r) => /tarif|price/i.test(r))) throw new HttpError(400, L(`${m.label} ne peut pas être ${role} : ${st.reasons.join(", ")}.`, `${m.label} can't be ${role}: ${st.reasons.join(", ")}.`));
       const why = incompatibility(m, usageNeed(u));

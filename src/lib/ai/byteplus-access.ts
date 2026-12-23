@@ -14,10 +14,10 @@ export async function checkBytePlusAccess(): Promise<Access> {
     if (getSetting("provider.byteplus.disabled") === "1") {
       return failure("BytePlus est désactivé. Réactive-le avant le test.", "BytePlus is disabled. Re-enable it before testing.");
     }
-    return failure("Enregistre ta clé API BytePlus ModelArk avant le test.", "Save your BytePlus ModelArk API key before testing.");
+    return failure("Enregistrez votre clé API BytePlus ModelArk avant le test.", "Save your BytePlus ModelArk API key before testing.");
   }
   if (/[^\x21-\x7e]/.test(key)) {
-    return failure("Colle uniquement la clé API ModelArk, sans espaces ni préfixe Bearer.", "Paste only the ModelArk API key, without spaces or a Bearer prefix.");
+    return failure("Collez uniquement la clé API ModelArk, sans espaces ni préfixe Bearer.", "Paste only the ModelArk API key, without spaces or a Bearer prefix.");
   }
 
   let response: Response;
@@ -37,13 +37,13 @@ export async function checkBytePlusAccess(): Promise<Access> {
     await response.body?.cancel().catch(() => undefined);
     switch (response.status) {
       case 401:
-        return failure("BytePlus a refusé la clé (401). Vérifie qu’elle vient de ModelArk, région Asie du Sud-Est, et qu’elle est encore active.", "BytePlus rejected the key (401). Check that it is an active ModelArk API key for Southeast Asia.");
+        return failure("BytePlus a refusé la clé (401). Vérifiez qu’elle vient de ModelArk, région Asie du Sud-Est, et qu’elle est encore active.", "BytePlus rejected the key (401). Check that it is an active ModelArk API key for Southeast Asia.");
       case 403:
-        return failure("BytePlus refuse la lecture des tâches vidéo (403). Vérifie les droits du projet dans ModelArk.", "BytePlus denied access to video tasks (403). Check project permissions in ModelArk.");
+        return failure("BytePlus refuse la lecture des tâches vidéo (403). Vérifiez les droits du projet dans ModelArk.", "BytePlus denied access to video tasks (403). Check project permissions in ModelArk.");
       case 429:
-        return failure("BytePlus limite les requêtes (429). Réessaie dans quelques minutes.", "BytePlus is rate limiting requests (429). Try again in a few minutes.");
+        return failure("BytePlus limite les requêtes (429). Réessayez dans quelques minutes.", "BytePlus is rate limiting requests (429). Try again in a few minutes.");
       default:
-        return failure(`Vérification impossible pour le moment (BytePlus ${response.status}). Réessaie plus tard.`, `Unable to verify access right now (BytePlus ${response.status}). Try again later.`);
+        return failure(`Vérification impossible pour le moment (BytePlus ${response.status}). Réessayez plus tard.`, `Unable to verify access right now (BytePlus ${response.status}). Try again later.`);
     }
   }
 

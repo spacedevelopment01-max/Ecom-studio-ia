@@ -27,6 +27,7 @@ import { L } from "../i18n-server";
 import { UserFacingError, type JobContext } from "../jobs";
 import { loadProject, type Project } from "../projects";
 import { llmJson, plafondDuPremierAppel, type LlmCall } from "../ai/llm";
+import { IMAGE_REVIEW_OUTPUT_TOKENS, JUGE_ROUTING } from "../orchestrator/policy";
 import { lintClaims } from "../ai/tasks";
 import { extraDesFaits, faitsDuFil, nomsDonnes, plat } from "./faits-a-montrer";
 import { accrocheSansOrdre, limitesDuProjet, recopieDeLaStrategie, recopieEnClair, RECOPIE_LABEL, REGLE_DE_LA_RECOPIE, strategieChoisie, strategieDuProjet } from "./angles-v2/communication";
@@ -44,11 +45,14 @@ import { CONSIGNE_FIN_DE_LEGENDE, MOTS_DIESE_MAX, bornerMotsDiese, estUnOrdre, o
 import { postsEducated, postsKnowledgeCapMicro, postsKnowledgeReady, postsKnowledgeTypicalMicro, publicationModelsFor } from "./posts-knowledge";
 
 export const POSTS_PLAN_JOB = "syna.posts.plan";
-/** Plafonds par appel (stratège, juge, reprise, seconde lecture) et coût habituel du plan entier, hors savoir de métier. */
+/**
+ * Plafonds par appel (stratège, juge, reprise, seconde lecture) et coût habituel du plan entier, hors savoir de métier. Le juge lit au
+ * niveau élevé depuis le 23 décembre 2026 : environ 2 500 jetons de réflexion de plus par lecture, 0,043 € au change des essais.
+ */
 export const POSTS_PLAN_CAP_MICRO = 300_000;
-export const POSTS_JUDGE_CAP_MICRO = 150_000;
+export const POSTS_JUDGE_CAP_MICRO = 250_000;
 export const POSTS_PLAN_MAX_MICRO = POSTS_PLAN_CAP_MICRO * 2 + POSTS_JUDGE_CAP_MICRO * 2;
-export const POSTS_PLAN_TYPICAL_MICRO = 220_000;
+export const POSTS_PLAN_TYPICAL_MICRO = 263_000;
 /** Plafond d'UN appel, lecture de ses cahiers et des modèles du secteur comprise. */
 export const postsPlanCallCapMicro = () => POSTS_PLAN_CAP_MICRO + postsKnowledgeCapMicro("stratege", "strategy");
 export const postsJudgeCallCapMicro = () => POSTS_JUDGE_CAP_MICRO + postsKnowledgeCapMicro("juge", "quality_control");
@@ -59,9 +63,10 @@ export const postsPlanTypicalMicro = () => Math.round(auChangeEnVigueur(POSTS_PL
 
 /**
  * La relecture seule d'un plan montré « non relu » (29 novembre 2026) : une lecture du juge. Probable : la lecture du plan
- * de Havane sans écriture en mémoire (0,0573 €, calculée sur ses jetons réels) ; plafond : deux lectures au plafond fixe.
+ * de Havane sans écriture en mémoire (0,0573 €, calculée sur ses jetons réels), et sa réflexion au niveau élevé ; plafond : deux
+ * lectures au plafond fixe.
  */
-export const POSTS_RELECTURE_TYPICAL_MICRO = 60_000;
+export const POSTS_RELECTURE_TYPICAL_MICRO = 103_000;
 export const postsRelectureTypicalMicro = () => Math.round(auChangeEnVigueur(POSTS_RELECTURE_TYPICAL_MICRO));
 export const postsRelectureMaxMicro = () => postsJudgeCallCapMicro() * 2;
 
@@ -478,7 +483,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   const judgeSystem = postsEducated(POSTS_JUDGE_SYSTEM, "juge"), planSystem = postsEducated(POSTS_PLAN_SYSTEM, "stratege");
   const judgePrompt = (shown: PostGroup[], only?: number[]) => `${brief}${models.forJudge ? `\n\n${models.forJudge}` : ""}\n\nANGLES CHOISIS : ${angles.map((x) => `${x.id} = « ${x.title} » (émotion : ${x.emotion})`).join(" ; ")}\n\n${products.length ? `PRODUITS DU CLIENT (nom exact attendu dans « produit » dès que la photo en montre un) : ${products.map((n) => `« ${n} »${sansPhoto.includes(n) ? " (sans photo : jamais dessiné)" : ""}`).join(" ; ")}` : "AUCUN PRODUIT DU CLIENT CONNU : aucune photo ne doit en montrer un."}\n\nPLAN À JUGER${only ? (only.length === 1 ? ` (le groupe ${only[0] + 1} vient d'être réécrit : juge-le, les autres sont déjà gardés)` : ` (les groupes ${only.map((i) => i + 1).join(" et ")} viennent d'être réécrits : juge-les, les autres sont déjà gardés)`) : ""} :\n${JSON.stringify(shown.map(showGroup))}`;
   const appel = (step: string, system: string, prompt: string, o: { task: "strategy" | "quality_control"; out: number }): LlmCall => ({
-    task: o.task, userId: p.userId, projectId: p.id, jobId: ctx.job.id, system, promptKey: `syna-posts-${step.replace(/:\d+$/, "")}-1`, prompt, maxTokens: o.out, maxOutputTokens: o.out * 2, usageKey: `${ctx.job.id}:${step}`, routing: { difficulty: "complex" },
+    task: o.task, userId: p.userId, projectId: p.id, jobId: ctx.job.id, system, promptKey: `syna-posts-${step.replace(/:\d+$/, "")}-1`, prompt, maxTokens: o.out, maxOutputTokens: o.out * 2, usageKey: `${ctx.job.id}:${step}`, routing: o.task === "quality_control" ? JUGE_ROUTING : { difficulty: "complex" },
     /**
      * Aucune écriture en mémoire (29 novembre 2026, mesure de Havane) : la stratège, le juge et la reprise écrivaient
      * chacun 23 000 à 30 000 jetons en mémoire d'une heure, au double du prix d'entrée, jamais relus (consignes et schémas
@@ -493,7 +498,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
    * stratège et la reprise partent sous le plafond de la tâche MOINS cette réserve, les lectures sous le plafond entier.
    * Ainsi, après la stratège, la première lecture peut toujours partir ; après la reprise, la seconde aussi.
    */
-  const lectureMax = postsPlanDeps.judge ? 0 : (await plafondDuPremierAppel(appel("judge:2", judgeSystem, judgePrompt(groupesAuPlusLong(angles[0].id), [0, 1, 2]), { task: "quality_control", out: 3000 }), PostsJudgeSchema, { strict: true })).totalMicro;
+  const lectureMax = postsPlanDeps.judge ? 0 : (await plafondDuPremierAppel(appel("judge:2", judgeSystem, judgePrompt(groupesAuPlusLong(angles[0].id), [0, 1, 2]), { task: "quality_control", out: IMAGE_REVIEW_OUTPUT_TOKENS }), PostsJudgeSchema, { strict: true })).totalMicro;
   /**
    * Le plafond de chaque appel : ce que la tâche a déjà engagé plus le coût maximal de SA vraie demande
    * (`plafondDuPremierAppel`), sous le plafond de la tâche moins la réserve de lecture qu'il doit laisser. Avant
@@ -526,7 +531,7 @@ export async function runPostsPlanJob(ctx: JobContext) {
   // 2) et 3) Contrôles du Studio, puis le juge lit le plan entier.
   // Le juge rend les numéros que le client voit (1, 2, 3) : ramenés ici à l'index du plan.
   type Lecture = { groups: (Omit<z.infer<typeof PostsJudgeSchema>["groups"][number], "groupe"> & { index: number })[]; overall: string };
-  const judge = async (round: number, only?: number[]): Promise<Lecture> => { const v = await ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: 3000, reserve: 0 });
+  const judge = async (round: number, only?: number[]): Promise<Lecture> => { const v = await ask(`judge:${round}`, judgeSystem, judgePrompt(groups, only), PostsJudgeSchema, postsPlanDeps.judge, { task: "quality_control", out: IMAGE_REVIEW_OUTPUT_TOKENS, reserve: 0 });
     // Trop long : montré entier, sans appel de plus ; le dépassement est écrit dans les notes du plan.
     const longs = tropLongsDuJuge(v);
     if (longs.length) notes.push(`avis du juge plus long que permis, montré entier : ${longs.map((x) => `${x.champ} fait ${x.signes} signes pour ${x.limite} au plus`).join(" ; ")}`);

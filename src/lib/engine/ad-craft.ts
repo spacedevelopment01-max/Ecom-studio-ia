@@ -9,6 +9,7 @@ import type { Lang } from "../i18n";
 import { pick } from "../i18n";
 import { contentLang, L } from "../i18n-server";
 import { llmJson } from "../ai/llm";
+import { IMAGE_REVIEW_OUTPUT_TOKENS, JUGE_ROUTING } from "../orchestrator/policy";
 import { brainView } from "../ai/context";
 import { langName } from "../ai/prompts";
 import type { Project } from "../projects";
@@ -117,6 +118,7 @@ export async function aiCraftReview(b: Base, p: Project, kind: CraftKind, conten
   return llmJson(
     {
       task: "quality_control",
+      routing: JUGE_ROUTING,
       userId: b.userId,
       projectId: b.projectId,
       jobId: b.jobId,
@@ -130,7 +132,7 @@ ${Object.entries(rubric).map(([k, v]) => `- ${k} : ${v}`).join("\n")}
 Langue : « fixes » et « strengths » en ${ui}.`,
       context: `${view.stable}\n${brandCraftBrief(p, view.kept)}`,
       prompt: `${extra ? `${extra}\n` : ""}Proposition à relire (langue des contenus : ${langName(contentLang())}) :\n<proposition>\n${JSON.stringify(content, null, 1).slice(0, 20000)}\n</proposition>\nRéponds { "scores": { ${Object.keys(rubric).map((k) => `"${k}": 0`).join(", ")} }, "strengths": ["…"], "fixes": ["…"] }.`,
-      maxTokens: 3000,
+      maxTokens: IMAGE_REVIEW_OUTPUT_TOKENS,
     },
     CraftReviewSchema,
   );

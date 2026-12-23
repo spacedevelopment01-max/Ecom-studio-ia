@@ -24,12 +24,14 @@ describe("le plan des publications de Havane : le premier appel part sous son pl
   it("les plafonds et le devis sont bien ceux relevés dans la base réelle", async () => {
     await chargerHavane();
     const r = HAVANE.reservesRelevees;
-    // Relevés le 29 novembre 2026 : recalculés au change de ce jour-là (0,86).
+    // Relevés le 29 novembre 2026 : recalculés au change de ce jour-là (0,86). La stratège n'a pas changé ; le juge lit au niveau
+    // élevé depuis le 23 décembre 2026, et ses cahiers se comptent au prix de son modèle : son plafond et le coût probable montent.
     await auChangeDuJourDeLEssai(() => {
       expect(PP.postsPlanCallCapMicro()).toBe(r.postsPlanCallCapMicro);
-      expect(PP.postsJudgeCallCapMicro()).toBe(r.postsJudgeCallCapMicro);
-      expect(PP.postsPlanMaxMicro()).toBe(r.postsPlanMaxMicro);
-      expect(PP.postsPlanTypicalMicro()).toBe(r.postsPlanTypicalMicro);
+      expect(PP.postsJudgeCallCapMicro()).toBeGreaterThan(r.postsJudgeCallCapMicro + 100_000);
+      expect(PP.postsPlanMaxMicro()).toBe(2 * (PP.postsPlanCallCapMicro() + PP.postsJudgeCallCapMicro()));
+      expect(PP.postsPlanTypicalMicro()).toBeGreaterThan(r.postsPlanTypicalMicro + 43_000);
+      expect(PP.postsPlanTypicalMicro()).toBeLessThan(r.postsPlanTypicalMicro + 100_000);
     });
     expect(HAVANE.tachesDuPlan[0].payload).toMatchObject({ capMicro: r.postsPlanMaxMicro, annonceMicro: r.postsPlanTypicalMicro });
     expect(HAVANE.tachesDuPlan.map((x: any) => x.error)).toEqual([expect.stringContaining("C'est le plafond de CETTE création"), expect.stringContaining("C'est le plafond de CETTE création")]);

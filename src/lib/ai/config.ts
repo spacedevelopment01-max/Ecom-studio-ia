@@ -47,14 +47,14 @@ export const PROVIDERS: Record<ProviderId, { readonly name: string; readonly rol
     "https://platform.claude.com/",
   ),
   openai: provider(
-    { fr: "OpenAI (texte et images)", en: "OpenAI (text and images)" },
-    { fr: "Texte avec GPT-6.3 Astra et Sol, génération et retouche d’images", en: "Text with GPT-6.3 Astra and Sol, image generation and editing" },
+    { fr: "OpenAI (images et textes)", en: "OpenAI (images and text)" },
+    { fr: "Toutes les images du Studio (logos, planches, sites, publications, atelier), la recherche et la création des angles, le code des sites, la voix des vidéos, la vérification gratuite des photos", en: "All the Studio's images (logos, boards, websites, posts, workshop), the research and creation of the angles, the website code, the videos' voice, the free photo check" },
     { fr: "Clé API OpenAI (sk-…) pour les modèles de texte et d’image", en: "OpenAI API key (sk-…) for text and image models" },
     "https://platform.openai.com/docs/guides/image-generation",
   ),
   google: provider(
-    { fr: "Google Gemini API (images et vidéo Veo)", en: "Google Gemini API (images and Veo video)" },
-    { fr: "Images de scène et plans vidéo générés à partir d'une image", en: "Scene images and video shots generated from an image" },
+    { fr: "Google Gemini API (retouche de l'atelier)", en: "Google Gemini API (workshop edits)" },
+    { fr: "Un outil de retouche que le client peut choisir lui-même dans l'atelier. Les vidéos Veo passent par Google Vertex AI.", en: "An editing tool the customer can pick in the workshop. Veo videos go through Google Vertex AI." },
     { fr: "Clé Gemini API (Google AI Studio)", en: "Gemini API key (Google AI Studio)" },
     "https://ai.google.dev/gemini-api/docs/video",
   ),
@@ -65,8 +65,8 @@ export const PROVIDERS: Record<ProviderId, { readonly name: string; readonly rol
     "https://fal.ai/models",
   ),
   alibaba: provider(
-    { fr: "Alibaba Cloud — Images & Vidéos (Model Studio)", en: "Alibaba Cloud — Images & Videos (Model Studio)" },
-    { fr: "Images Qwen-Image et vidéos Wan uniquement (aucun texte, aucun SEO)", en: "Qwen-Image images and Wan videos only (no text, no SEO)" },
+    { fr: "Alibaba Cloud (vidéos Wan, Model Studio)", en: "Alibaba Cloud (Wan videos, Model Studio)" },
+    { fr: "Vidéos Wan. Ses images Qwen ne servent pas : celles du Studio sont toutes faites par OpenAI.", en: "Wan videos. Its Qwen images aren't used: the Studio's are all made by OpenAI." },
     { fr: "Clé API Model Studio (DashScope, sk-…) de la région choisie ci-dessous", en: "Model Studio (DashScope) API key (sk-…) for the region chosen below" },
     "https://www.alibabacloud.com/help/en/model-studio/",
   ),
@@ -234,7 +234,7 @@ export function priceValid(p: Price): boolean {
   const pos = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0;
   const optional = (n: unknown) => n === undefined || pos(n);
   if (!p || typeof p !== "object") return false;
-  if (p.unit === "tokens") return pos(p.inputPerM) && pos(p.outputPerM) && optional(p.imageInputPerM) && optional(p.imageOutputPerM) && optional(p.cachedInputPerM);
+  if (p.unit === "tokens") return pos(p.inputPerM) && pos(p.outputPerM) && optional(p.imageInputPerM) && optional(p.imageOutputPerM) && optional(p.cachedInputPerM) && optional(p.audioInputPerM) && optional(p.audioOutputPerM);
   if (p.unit === "image") return pos(p.perImage) && optional(p.perImage2K) && optional(p.perInputImage) && optional(p.perReferenceMP) && optional(p.inputPerM) && optional(p.imageInputPerM) && optional(p.outputPerM);
   if (p.unit === "video_second") return pos(p.perSecond) && optional(p.outputPerM) && optional(p.draftPerSecond);
   if (p.unit === "call") return pos(p.perCall);
@@ -293,9 +293,11 @@ export function activeProviderKey(p: ProviderId): string | null {
 /** Le moteur local fonctionne sans fournisseur : il ne remplace pas l'IA, il l'outille. */
 export function aiAvailability() {
   const llm = providerEnabled("anthropic");
-  const image = providerEnabled("openai") || providerEnabled("google") || providerEnabled("alibaba");
-  const video = providerEnabled("google") || providerEnabled("fal") || providerEnabled("alibaba") || providerEnabled("vertex") || providerEnabled("kling") || providerEnabled("byteplus") || providerEnabled("runware");
-  // Vidéo UGC : une personne générée (images) puis animée (vidéo) ; la voix vient de Veo 3 (Google).
+  // Toutes les images sont faites par OpenAI ; Veo passe par Vertex, plus par l'API Gemini (23 novembre 2026). Avant, une clé
+  // Google ou Alibaba seule annonçait des créations qui ne pouvaient pas partir.
+  const image = providerEnabled("openai");
+  const video = providerEnabled("fal") || providerEnabled("alibaba") || providerEnabled("vertex") || providerEnabled("kling") || providerEnabled("byteplus") || providerEnabled("runware");
+  // Vidéo UGC : une personne générée (images) puis animée (vidéo) ; sa voix venait de Veo 3 par l'API Google.
   const ugc = image && video;
   const ugcVoice = ugc && providerEnabled("google");
   return { llm, image, video, ugc, ugcVoice };

@@ -2,7 +2,8 @@
  * SINA donne le même prix que l'atelier (accord du propriétaire du 23 novembre 2026 : « je t'autorise à mettre le même
  * prix dans le code de SINA (atelier.ts) que dans l'atelier »). Le client ne voit jamais deux prix pour la même chose :
  *  - une vidéo : SINA (atelier.etat, atelier.video) lit le devis de la vidéo guidée, le même que l'écran ;
- *  - une image : la carte d'accord de SINA montre le prix probable du bouton de l'atelier, et « au plus » la borne signée.
+ *  - une image : la carte d'accord de SINA et celle de l'écran sortent du même devis ; le bouton donne le même prix, sur sa
+ *    première photo de produit, avant qu'il ait choisi.
  * Essais simulés : aucune clé, aucun appel.
  */
 vi.mock("@/lib/public-download", () => import("./public-download-double"));
@@ -22,6 +23,7 @@ import { loadProject } from "@/lib/projects";
 import { accepterConditions, etatAtelier, prixDuGeste, remplacerModeration } from "@/lib/atelier/service";
 import { OUTIL_DE_SINA } from "@/lib/atelier/outils";
 import { getTool } from "@/lib/syna-agent/registry";
+import { devisRetouche, devisScene } from "@/lib/atelier/coeur";
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => { throw Error("HTTP provider forbidden"); }));
@@ -66,15 +68,32 @@ describe("SINA donne le même prix que l'atelier", () => {
     expect(etat.data.gestes.find((g: any) => g.geste === "video").prixParCreation).toMatch(/selon le modèle/);
   });
 
-  it("une image : la carte d'accord montre le prix probable du bouton de l'atelier, et « au plus » la borne signée", async () => {
+  it("une image : la carte de SINA donne le coût probable du même devis que l'écran, et le bouton l'annonçait déjà", async () => {
     const f = await fixture();
     accepterConditions(f.u.id);
-    const t = getTool("atelier.creer")!;
-    const scene = await t.estimate!(f.ctx as any, { geste: "scene", mode: "sina", mots: "sur une table en bois, lumière du matin" });
-    const bouton = prixDuGeste(f.u.id, f.pid, "scene", OUTIL_DE_SINA)!;
-    expect(scene.probableMicro).toBe(Math.min(bouton.totalMicro, scene.maxMicro));
-    expect(scene.probableMicro!).toBeLessThanOrEqual(scene.maxMicro);
-    const fond = await t.estimate!(f.ctx as any, { geste: "fond", mode: "sina", assetId: f.a.id, mots: "un fond blanc doux" });
-    expect(fond.probableMicro).toBe(Math.min(prixDuGeste(f.u.id, f.pid, "fond", OUTIL_DE_SINA)!.totalMicro, fond.maxMicro));
+    const t = getTool("atelier.creer")!, proche = (a: number, b: number) => expect(Math.abs(a - b) / b).toBeLessThan(0.1);
+    const mots = "sur une table en bois, lumière du matin";
+    const scene = await t.estimate!(f.ctx as any, { geste: "scene", mode: "sina", mots });
+    const ecranScene = await devisScene(state.user, f.pid, crypto.randomUUID(), { kind: "usage_scene", aspect: "4:5", topic: mots, count: 1, allowGenerate: true, noStock: true, atelier: { mode: "sina" } });
+    if ("jobId" in ecranScene) throw new Error("devis attendu");
+    expect([scene.probableMicro, scene.maxMicro]).toEqual([ecranScene.estimateMicro, ecranScene.maximumMicro]);
+    expect(scene.probableMicro!).toBeLessThan(scene.maxMicro);
+    proche(prixDuGeste(f.u.id, f.pid, "scene", OUTIL_DE_SINA)!.totalMicro, scene.probableMicro!);
+    for (const [geste, mots] of [["fond", "un fond blanc doux"], ["retirer", "le câble à gauche"], ["story", ""], ["carre", ""]] as const) {
+      const sina = await t.estimate!(f.ctx as any, { geste, mode: "sina", assetId: f.a.id, ...(mots ? { mots } : {}) });
+      const ecran = await devisRetouche(state.user, f.pid, crypto.randomUUID(), { assetId: f.a.id, instruction: mots, geste, mode: "ensemble" });
+      if ("jobId" in ecran) throw new Error("devis attendu");
+      expect([sina.probableMicro, sina.maxMicro], geste).toEqual([ecran.estimateMicro, ecran.maximumMicro]);
+      proche(prixDuGeste(f.u.id, f.pid, geste, OUTIL_DE_SINA)!.totalMicro, sina.probableMicro!);
+    }
+  });
+
+  it("l'outil que le client a choisi lui-même est nommé sur la carte ; l'outil habituel ne l'est pas", async () => {
+    const f = await fixture();
+    accepterConditions(f.u.id);
+    const t = getTool("atelier.creer")!, base = { geste: "fond", assetId: f.a.id, mots: "un fond blanc doux" };
+    expect((await t.estimate!(f.ctx as any, { ...base, mode: "ensemble", outil: "bfl:flux-kontext-pro" })).label).toBe("Changer le fond, dans l'atelier, avec « La retouche précise »");
+    expect((await t.estimate!(f.ctx as any, { ...base, mode: "ensemble", outil: OUTIL_DE_SINA })).label).toBe("Changer le fond, dans l'atelier");
+    expect((await t.estimate!(f.ctx as any, { ...base, mode: "sina", outil: "bfl:flux-kontext-pro" })).label).toBe("Changer le fond, dans l'atelier");
   });
 });

@@ -32,7 +32,7 @@ import { projectVoice, voiceAvailable, synthLine } from "./voice";
 import { acquiredVoice, isOpenAIVoice } from "./openai-voice";
 import { loadCreativeMemory } from "./creative-memory";
 import { mixAnimatedModel } from "./melange";
-import {videoShotReviewImages,videoShotReviewRequest} from "./shot-review-request";
+import {videoShotReviewImages,videoShotReviewRequest,VIDEO_REVIEW_OUTPUT_TOKENS,VIDEO_REVIEW_ROUTING} from "./shot-review-request";
 import type { ShotReview, VideoReview } from "./types";
 
 export type ClipRequest = { provider: string; model: string; image: Buffer|null; prompt: string; aspect: "16:9" | "9:16"; seconds: number; people: boolean };
@@ -129,7 +129,7 @@ export function realVideoDeps(ctx: JobContext | null, p: Project, aiActive: bool
     },
     async reviewVideo(frames, text, key) {
       const images = (await Promise.all(frames.map(small))).map((data, k) => ({ data, label: L(`image clé ${k + 1}`, `key frame ${k + 1}`) }));
-      const review = (await llmJson({ task: "quality_control", ...base, usageKey: key, promptKey: "video-v2-review", routing: { difficulty: "complex", deliverable: "video_v2" }, system: VIDEO_REVIEW_SYSTEM, context: brainView(p, "video").stable, images, prompt: `${text}\n${personCheckFr(peopleAllowedFor(p))}\nRéponds { "criteria": { "relevance": 0, "narrative": 0, "visual": 0, "continuity": 0, "product_fidelity": 0, "brand": 0, "realism": 0, "motion": 0, "editing": 0, "audio": 0, "sync": 0, "subtitles": 0, "commercial": 0 }, "issues": [], "personVisible": false, "fix": { "target": "shot|audio|subtitles|editing|script|none", "shotId": null, "instruction": "…" } }.`, maxTokens: 2500 }, VideoReviewSchema)) as VideoReview;
+      const review = (await llmJson({ task: "quality_control", ...base, usageKey: key, promptKey: "video-v2-review", routing: { ...VIDEO_REVIEW_ROUTING, deliverable: "video_v2" }, system: VIDEO_REVIEW_SYSTEM, context: brainView(p, "video").stable, images, prompt: `${text}\n${personCheckFr(peopleAllowedFor(p))}\nRéponds { "criteria": { "relevance": 0, "narrative": 0, "visual": 0, "continuity": 0, "product_fidelity": 0, "brand": 0, "realism": 0, "motion": 0, "editing": 0, "audio": 0, "sync": 0, "subtitles": 0, "commercial": 0 }, "issues": [], "personVisible": false, "fix": { "target": "shot|audio|subtitles|editing|script|none", "shotId": null, "instruction": "…" } }.`, maxTokens: VIDEO_REVIEW_OUTPUT_TOKENS }, VideoReviewSchema)) as VideoReview;
       return {...review,unchecked:["continuous_motion","audio_naturalness","word_alignment"]};
     },
     async image(req) {

@@ -590,7 +590,7 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
     expect(() => openaiImageMax("gpt-image-1", { prompt: "x", images: 0, size: "2048x2048", quality: "high" })).toThrow(/sans borne de coût/);
   });
 
-  it("GPT Image 2.6 : compté à ses jetons réels (30 $ le million en sortie), la carte réserve la formule officielle ; 16:9 et 9:16 natifs", () => {
+  it("GPT Image 2.6 : compté à ses jetons réels (30 $ le million en sortie), la carte réserve la formule officielle ; 16:9, 9:16 et 4:5 natifs", () => {
     // Le 22 novembre 2026 : une image coûtait 0,12 $ au forfait ; comptée à ses jetons, elle coûte ce qu'OpenAI facture.
     const reel = coutMedia("openai", "gpt-image-2.6-sunburst", { input: 400, imageIn: 1000, imageOut: 3000 });
     expect(reel.estimated).toBe(false);
@@ -604,7 +604,8 @@ describe("plafond fournisseur : coût maximal réellement borné", async () => {
     expect(borne).toBeLessThanOrEqual(Math.round(((3000 * 8 + 1454 * 30) / 1e6) * usdToEur() * EUR) + 1);
     expect(openaiSize("gpt-image-2.6-sunburst", "16:9")).toBe("1824x1024");
     expect(openaiSize("gpt-image-2.6-flare", "9:16")).toBe("1152x2048");
-    expect(openaiSize("gpt-image-2.6-flare", "4:5")).toBe("1024x1536");
+    // Le 4:5 aussi depuis le 23 décembre 2026 : dessiné en 2:3, il perdait un sixième de sa hauteur au recadrage.
+    expect(openaiSize("gpt-image-2.6-flare", "4:5")).toBe("1088x1360");
     expect(openaiSize("gpt-image-2.5-sunburst", "16:9")).toBe("1536x1024");
   });
 

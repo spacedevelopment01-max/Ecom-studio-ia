@@ -138,7 +138,8 @@ describe("consigne de la photo publicitaire (produit réel en référence)", () 
     expect(p).toContain("Scène sans aucune présence humaine");
     // Aucune mention d'un texte à ajouter (essai réel : elle faisait écrire un faux texte).
     expect(p).not.toMatch(/titre|texte ajouté/);
-    expect(p).toContain("Format 4:5");
+    // Le format demandé est celui de l'image : une épingle 2:3 était dessinée en 4:5, puis coupée (23 décembre 2026).
+    expect(p).toContain("Format 2:3");
     // Photo du client portée par une personne : seul le produit est repris.
     expect(p).toContain("ne reprendre que le produit lui-même");
     expect(p).toContain("Ne jamais écrire sur le produit un nom de marque");

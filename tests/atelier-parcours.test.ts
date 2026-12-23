@@ -26,7 +26,8 @@ import { JobContext, getJob } from "@/lib/jobs";
 import { handlers } from "../worker/handlers";
 import { setJsonSetting } from "@/lib/settings";
 import { MEDIA_MODELS } from "@/lib/ai/media-models";
-import { remplacerModeration, assertVideoAtelier, plafondDuProjet } from "@/lib/atelier/service";
+import { remplacerModeration } from "@/lib/atelier/service";
+import { plafondDuProjet, plusDeVideoFilmee } from "@/lib/videos-du-mois";
 import { inscrireCreation, mesCreations } from "@/lib/atelier/journal";
 import { PHRASE_ACCORD } from "@/lib/atelier/garde-fous";
 
@@ -96,7 +97,7 @@ describe("l'atelier, essais simulés", () => {
     expect(c[0]).toMatchObject({ geste: "fond", kind: "image", assetId: out.assetId, servie: false });
   });
 
-  it("« Version carrée » : le cadre agrandi autour de la photo intacte (OpenAI par masque), sans mots du client", async () => {
+  it("« Version carrée » : le décor prolongé autour de la photo entière (OpenAI par masque), sans mots du client", async () => {
     const f = await fixture();
     await f.atelier({ action: "accepter_conditions" });
     const op = crypto.randomUUID(), b = { assetId: f.a.id, instruction: "", geste: "carre", mode: "ensemble" };
@@ -106,7 +107,7 @@ describe("l'atelier, essais simulés", () => {
     const out: any = await handlers["image.edit"](new JobContext(getJob((await r.json()).jobId)!));
     expect(state.scenes).toHaveLength(1);
     const m = await sharp(state.scenes[0].input.composite).metadata();
-    expect([m.width, m.height]).toEqual([1024, 1024]);
+    expect([m.width, m.height]).toEqual([1088, 1088]);
     expect(state.scenes[0].input.prompt).toMatch(/La photo d'origine reste intacte au centre/);
     expect(assetMeta<any>(getAsset(out.assetId)!).atelier.geste).toBe("carre");
     expect(mesCreations(f.pid)[0].geste).toBe("carre");
@@ -157,16 +158,16 @@ describe("l'atelier, essais simulés", () => {
 
   it("le plafond des vidéos du mois : 3 au forfait Développer ; le montage gratuit de deux vraies photos ne compte pas", async () => {
     const f = await fixture("vendre");
-    expect(plafondDuProjet(f.u.id, f.pid)).toMatchObject({ inclus: 3, restantes: 3 });
+    expect(plafondDuProjet(f.pid)).toMatchObject({ inclus: 3, restantes: 3 });
     for (let k = 0; k < 2; k++) inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });
     inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "avant-apres", mode: "moi", kind: "video", provider: "studio", model: "montage", costMicro: 0 });
     inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1, status: "rate" });
-    expect(plafondDuProjet(f.u.id, f.pid).restantes).toBe(1);
-    expect(() => assertVideoAtelier(f.u.id, f.pid)).not.toThrow();
+    expect(plafondDuProjet(f.pid).restantes).toBe(1);
+    expect(plusDeVideoFilmee(f.pid, "fr")).toBeNull();
     inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });
-    expect(() => assertVideoAtelier(f.u.id, f.pid)).toThrow(/Les 3 vidéos du mois sont faites/);
+    expect(plusDeVideoFilmee(f.pid, "fr")).toMatch(/Les 3 vidéos du mois sont faites/);
     const c = await fixture("creer");
-    expect(() => assertVideoAtelier(c.u.id, c.pid)).toThrow(/ne comprend pas de vidéo/);
+    expect(plusDeVideoFilmee(c.pid, "fr")).toMatch(/ne comprend pas de vidéo/);
   });
 
   it("l'avant-après : seulement deux vraies photos du client, différentes ; jamais une image créée", async () => {

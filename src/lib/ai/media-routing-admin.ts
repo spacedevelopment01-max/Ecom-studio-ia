@@ -8,10 +8,10 @@ import { L } from "../i18n-server";
 import { getJsonSetting, getSetting } from "../settings";
 import { priceFor, providerEnabled, providerKey } from "./config";
 import { ALIBABA_REGIONS, alibabaBase, alibabaRegion } from "./alibaba";
-import { MEDIA_MODELS, type MediaKind, type MediaModel } from "./media-models";
+import { mediaModel, MEDIA_MODELS, type MediaKind, type MediaModel } from "./media-models";
 import { REQUIRED_LOGO_MODEL, REQUIRED_LOGO_PROVIDER } from "./logo-policy";
 import { REQUIRED_SOCIAL_IMAGE_PROVIDER } from "./social-image-policy";
-import { incompatibility, MEDIA_USAGES, mediaBackup, mediaMode, usageMode, mediaPrimary, mediaStats, mediaStatus, rankMedia, selectMedia, shutDown, typicalCostMicro, USAGE_INFO, usageBackup, usageExplicit, usageNeed, usageOff, usagePrimary, usageSettings } from "./media-routing";
+import { incompatibility, MEDIA_USAGES, mediaBackup, mediaMode, usageMode, mediaPrimary, mediaStats, mediaStatus, rankMedia, routeDesImagesDeSina, selectMedia, shutDown, typicalCostMicro, USAGE_INFO, usageBackup, usageExplicit, usageNeed, usageOff, usagePrimary, usageSettings, type MediaNeed } from "./media-routing";
 
 const eur = (micro: number | null) => (micro == null ? null : Math.round((micro / EUR) * 1000) / 1000);
 
@@ -30,6 +30,12 @@ function capsOf(m: MediaModel): string[] {
   ].filter(Boolean) as string[];
 }
 
+/** Le modèle qui fait les images de SINA aujourd'hui (null : il n'est pas utilisable). */
+function imageDeSina(need?: MediaNeed): string | null {
+  const r = routeDesImagesDeSina(), m = mediaModel(r.provider, r.model);
+  return m && mediaStatus(m).usable && !(need && incompatibility(m, need)) ? `${r.provider}:${r.model}` : null;
+}
+
 export function mediaRoutingOverview() {
   const kinds: MediaKind[] = ["image", "video"];
   return kinds.map((kind) => {
@@ -37,8 +43,8 @@ export function mediaRoutingOverview() {
     const backup = mediaBackup(kind);
     const stats = mediaStats(kind);
     const ranking = rankMedia(kind === "image" ? { kind } : { kind, imageToVideo: true });
-    // Modèle du studio (images : Qwen-Image 3.0 Pro, choix du propriétaire) : s'il n'est pas utilisable et que rien
-    // n'a été choisi ici, un autre modèle (souvent plus cher) le remplace — l'administration le voit et sait pourquoi.
+    // Modèle vidéo du studio : s'il n'est pas utilisable et que rien n'a été choisi ici, un autre peut le remplacer,
+    // l'administration le voit et sait pourquoi. Une image n'a pas ce cas : elles sont toutes faites par OpenAI.
     const own = getJsonSetting<Partial<Record<string, { provider: string; model: string }>>>("ai.routes", {})[kind === "image" ? "image_generation" : "video_generation"];
     const dm = MEDIA_MODELS.find((m) => m.kind === kind && m.defaultFor === "primary" && (m.defaultRank ?? 0) > 0);
     const dst = dm ? mediaStatus(dm) : null;
@@ -46,6 +52,8 @@ export function mediaRoutingOverview() {
     return {
       kind,
       studioDefault,
+      // Une image choisie ailleurs que chez OpenAI n'est jamais suivie (règle du propriétaire) : l'écran le dit.
+      nonSuivi: kind === "image" && primary.provider !== REQUIRED_SOCIAL_IMAGE_PROVIDER ? { choisi: `${primary.provider}:${primary.model}`, appele: imageDeSina() } : null,
       mode: mediaMode(kind),
       primary: `${primary.provider}:${primary.model}`,
       backup: backup ? `${backup.provider}:${backup.model}` : null,
@@ -76,6 +84,8 @@ export function mediaRoutingOverview() {
           reasons: st.reasons,
           verified: m.verified,
           adminConfirm: !!m.adminConfirm,
+          // Peut-il servir une image de SINA ? Sinon il ne se choisit ni en principal ni en secours (les outils de l'atelier gardent leur réglage).
+          deSina: m.kind !== "image" || m.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER,
           adapter: !!m.adapter,
           source: m.source,
           use: L(m.use.fr, m.use.en),
@@ -101,8 +111,12 @@ export function mediaUsageOverview() {
     const backup = usageBackup(u);
     const need = usageNeed(u);
     const off = usageOff(u);
-    const pick = off ? null : selectMedia(need);
     const key = (r: { provider: string; model: string } | null) => (r ? `${r.provider}:${r.model}` : null);
+    const choisi = off ? null : selectMedia(need), image = info.kind === "image" && u !== "logo";
+    // Ce que le code appelle vraiment : une image choisie ailleurs que chez OpenAI est faite par le modèle des images de SINA.
+    const horsRegle = image && !off && (choisi ? choisi.provider : primary.provider) !== REQUIRED_SOCIAL_IMAGE_PROVIDER;
+    const sina = horsRegle ? imageDeSina(need) : null;
+    const current = horsRegle ? (sina ? { key: sina, role: "primary" as const } : null) : choisi ? { key: key(choisi)!, role: choisi.role } : null;
     const pm = MEDIA_MODELS.find((m) => `${m.provider}:${m.model}` === key(primary));
     return {
       usage: u,
@@ -119,9 +133,10 @@ export function mediaUsageOverview() {
       backupInherited: u !== "logo" && !("backup" in own),
       off,
       canBeOff: !!info.canBeOff,
-      current: pick ? { key: `${pick.provider}:${pick.model}`, role: pick.role } : null,
+      current,
+      nonSuivi: horsRegle,
       explicit: usageExplicit(u),
-      options: MEDIA_MODELS.filter((m) => m.kind === info.kind && (u !== "logo" || (m.provider === REQUIRED_LOGO_PROVIDER && m.model === REQUIRED_LOGO_MODEL)) && (u !== "social_image" || m.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER)).map((m) => {
+      options: MEDIA_MODELS.filter((m) => m.kind === info.kind && (u !== "logo" || (m.provider === REQUIRED_LOGO_PROVIDER && m.model === REQUIRED_LOGO_MODEL)) && (info.kind !== "image" || m.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER || key(m) === key(primary) || key(m) === key(backup))).map((m) => {
         const st = mediaStatus(m);
         const priced = !st.reasons.some((r) => /tarif|price/i.test(r));
         return { key: st.key, label: m.label, incompatible: incompatibility(m, need), canBePrimary: !!m.adapter && st.confirmed && priced, canBeBackup: u !== "logo" && st.usable };

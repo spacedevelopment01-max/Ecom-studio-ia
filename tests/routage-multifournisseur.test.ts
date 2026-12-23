@@ -104,11 +104,15 @@ describe("adaptateurs OpenAI et Gemini (réponses simulées)", async () => {
 
   it("le test de la clé distingue Astra 6.3 d’une ancienne version sans lancer de génération", async () => {
     const { pingProvider } = await import("@/lib/ai/media-providers");
-    const get = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ data: [{ id: "gpt-6.3-astra" }] }));
+    // Depuis le 23 décembre 2026, tous les modèles dont le Studio se sert sont cherchés, pas seulement Astra.
+    const { modelesDuStudio } = await import("@/lib/ai/modeles-du-studio");
+    const ids = (await modelesDuStudio()).filter((m) => m.provider === "openai").map((m) => m.model), liste = (l: string[]) => Response.json({ data: l.map((id) => ({ id })) });
+    const get = vi.fn(async (_url: string, _init?: RequestInit) => liste(ids));
     vi.stubGlobal("fetch", get);
     try {
-      await expect(pingProvider("openai")).resolves.toContain("gpt-6.3-astra");
-      get.mockResolvedValueOnce(Response.json({ data: [{ id: "gpt-6.2-astra" }] }));
+      expect(ids).toContain("gpt-6.3-astra");
+      await expect(pingProvider("openai")).resolves.toContain(`Les ${ids.length} modèles dont le Studio se sert`);
+      get.mockResolvedValueOnce(liste(ids.map((x) => x.replace("6.3-astra", "6.2-astra"))));
       await expect(pingProvider("openai")).rejects.toThrow("gpt-6.3-astra");
       get.mockResolvedValueOnce(new Response("", { status: 401 }));
       await expect(pingProvider("openai")).rejects.toThrow("401");

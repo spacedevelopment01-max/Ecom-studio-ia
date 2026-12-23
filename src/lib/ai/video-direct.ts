@@ -32,7 +32,7 @@ export type DirectClipInput = {
   model: string;
   prompt: string;
   image: string | null;
-  /** Image de fin (la même photo, ou la vraie photo sous un autre angle) : garde le produit intact à l'arrivée. */
+  /** Image de fin (la même photo, ou la vraie photo sous un autre angle), seulement quand le plan revient à elle : le produit exact à l'arrivée. */
   lastImage?: string | null;
   aspect: "16:9" | "9:16";
   seconds: number;
@@ -57,8 +57,8 @@ export type DirectPoll =
 export const hashedEndUser = (userId: string) => crypto.createHash("sha256").update(`ecom-studio:${userId}`).digest("hex").slice(0, 32);
 
 const NO_PEOPLE = "No people, no faces, no hands in frame.";
-const KEEP_PRODUCT = "Slow camera; the product does not move and stays exactly identical (shape, label, colours, printed text); no new text anywhere in the image.";
-/** Consigne envoyée à tous : la même règle du produit intact, et aucune personne sans accord. */
+const KEEP_PRODUCT = "The product stays exactly identical throughout (shape, label, colours, printed text); no new text anywhere in the image.";
+/** Consigne envoyée à tous : la même règle du produit intact, et aucune personne sans accord. Ce qui bouge se dit dans la demande elle-même, jamais ici. */
 export const directPrompt = (i: Pick<DirectClipInput, "prompt" | "people">) => [i.prompt, KEEP_PRODUCT, i.people ? "" : NO_PEOPLE].filter(Boolean).join(" ");
 
 // --------------------------------------------------------------------------------------------- Vertex (Veo)

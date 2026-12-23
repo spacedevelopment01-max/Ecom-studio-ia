@@ -101,6 +101,8 @@ export type VisualBrief = {
    * Absent (anciens briefs) : autorisées.
    */
   people?: boolean;
+  /** L'accord du client est explicite (cette demande ou le bouton de son projet) : la consigne du modèle d'images le dit. */
+  peopleAsked?: true;
   /** Prise de vue imposée par une direction artistique de publicité (empreinte : image propre à ce concept). */
   shotKey?: string;
   /** Version française du sujet, du geste, du décor et des interdits pour la consigne du modèle d'images (règle :

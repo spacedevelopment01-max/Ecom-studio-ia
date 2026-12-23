@@ -5,7 +5,7 @@ import {z} from 'zod';
 import {HttpError,type User} from '../auth';
 import {derivedKey} from '../secrets';
 import {getAsset} from '../library';
-import {loadProject} from '../projects';
+import {loadProject,type Project} from '../projects';
 import {now,one} from '../db';
 import {strategyStamp} from '../strategy-consumption';
 import {requireCreationPlan} from '../plan-gates';
@@ -26,6 +26,10 @@ import {loadWordingRules} from '../client-wording';
 import {productReferences,runImageEngineV2,type ImageRunResult,type ImageRequestV2} from './engine';
 import type {ImageV2Deps} from './deps';
 import {briefHash,buildBrief} from './brief';
+import {peopleAllowedFor} from '../people-policy';
+import {parleDUnePersonne} from '../atelier/garde-fous';
+import {produitDeLaDemande,produitsMontrables,projetDuProduit} from '../atelier/produits';
+import {MAIN_PRODUCT} from '../creative-subject';
 import {brainSnapshot} from '../brain/snapshot';
 import {rejectedDirections} from './direction';
 export const NativeImageRequestSchema=z.object({
@@ -35,7 +39,7 @@ export const NativeImageRequestSchema=z.object({
  aspect:z.enum(['1:1','4:5','2:3','3:2','9:16','16:9','3:1','4:1']).optional(),count:z.number().int().min(1).max(4).optional(),
  topic:z.string().max(200).optional(),allowGenerate:z.boolean().optional(),noStock:z.boolean().optional(),broad:z.boolean().optional(),silhouettes:z.boolean().optional(),
  /** « Mets mon produit dans une scène » lancé depuis l'atelier (rapport 10, point 3) : inscrit dans « Mes créations ». */
- atelier:z.object({mode:z.enum(['sina','ensemble','moi'])}).optional(),
+ atelier:z.object({mode:z.enum(['sina','ensemble','moi']),/** Sa demande nomme une personne, et il a choisi « Faire sans personne » : personne n'est montré. */sansPersonne:z.literal(true).optional(),/** Le produit à montrer, parmi ceux qui ont leur photo (`produitsMontrables`) : sa clé, ou son nom. */produit:z.string().max(200).optional()}).optional(),
  /** La même demande, encore : une autre image, différente de celles déjà faites (jamais la même rendue une seconde fois). */
  autre:z.number().int().min(1).max(40).optional(),
 });
@@ -45,17 +49,34 @@ type Approval={schema:1;userId:string;projectId:string;operationId:string;reques
 const signature=(payload:string)=>crypto.createHmac('sha256',derivedKey('native-image-generation')).update(payload).digest('base64url');
 export function nativeImageJobKey(userId:string,projectId:string,operationId:string,request:NativeImageRequest){return 'native-image:'+imageBindingHash({userId,projectId,operationId,request});}
 async function inputFor(userId:string,pid:string,request:NativeImageRequest){
- const p=loadProject(pid),placement=request.themePlacement?await checkedPlacementRequest(pid,request.themePlacement):null;
+ const racine=loadProject(pid),placement=request.themePlacement?await checkedPlacementRequest(pid,request.themePlacement):null;
  if(request.allowGenerate===false)throw new HttpError(400,L("Chercher une photo est gratuit : il n'y a pas de prix à accepter.", "Searching for a photo is free: there is no price to accept."));
  if(placement&&placement.request.kind!=='image')throw new HttpError(400,L("Cet emplacement attend une vidéo : elle se crée dans l'onglet Vidéos.", "This spot expects a video: create it in the Videos tab."));
- const intent=request.kind?{kind:request.kind,support:request.support}:visualIntent(request.text??'',p.business);
- const kind=placement?(placement.request.role==='packshot'?'packshot':placement.request.role==='detail'?'product_image':p.business==='services'?'trade_photo':'usage_scene'):intent.kind;
- const support=request.support??intent.support??'site',refs=placement?placement.request.referenceAssetIds:PRODUCT_KINDS.includes(kind)&&p.business==='products'?productReferences(pid,request.topic??request.text??""):[];
+ const intent=request.kind?{kind:request.kind,support:request.support}:visualIntent(request.text??'',racine.business);
+ const kind=placement?(placement.request.role==='packshot'?'packshot':placement.request.role==='detail'?'product_image':racine.business==='services'?'trade_photo':'usage_scene'):intent.kind;
+ const mots=request.topic??request.text??'',duProduit=!placement&&PRODUCT_KINDS.includes(kind)&&racine.business==='products';
+ // Le produit montré et sa photo, avant tout prix : sans elle, le moteur refusait après l'accord (« le Studio ne l'invente jamais »).
+ // L'atelier dit lequel ; l'onglet Images garde d'abord la photo propre du produit que ses mots nomment.
+ const propres=duProduit&&!request.atelier?productReferences(pid,mots):[],choisi=duProduit&&!propres.length?produitDeLaDemande(racine,{produit:request.atelier?.produit,mots}):null;
+ const p=await projetDuProduit(racine,choisi?.key),support=request.support??intent.support??'site',refs=placement?placement.request.referenceAssetIds:choisi?[choisi.photoId]:propres;
+ // Une personne nommée dans sa demande, et son accord donné (le bouton « Autoriser des personnes ») : l'image et sa relecture la
+ // permettent. Sans ce mot, une photo de produit reste sans personne ; « Faire sans personne » l'interdit quoi qu'en disent ses mots.
+ const personne=request.atelier?.sansPersonne?{peopleAllowed:false}:parleDUnePersonne(mots)&&peopleAllowedFor(p)?{peopleAllowed:true}:{};
  const pins=refs.map(aid=>{const a=getAsset(aid);if(!a)throw new HttpError(409,L("La photo de départ n'est plus là. Il en faut une autre.", "The starting photo is gone. Another one is needed."));return pinImageAsset(userId,pid,aid,a.version);}),count=request.count??1;
- const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:request.autre?request.autre*5+index:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
+ const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,...(choisi&&choisi.key!==MAIN_PRODUCT?{productKey:choisi.key}:{}),aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:request.autre?request.autre*5+index:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...personne,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
  assertJobEntitlements('image.v2',pid,{request:requests[0]});
  const scope=imageBindingHash({projectId:pid,userId,request,pins,strategy:strategyStamp(pid),product:p.product,services:p.services,brand:p.brand,settings:p.settings,wording:loadWordingRules(pid)});
  return{p,requests,scope};
+}
+/**
+ * Le prix d'une scène de l'atelier sur son bouton, avant que le client ait écrit son décor : le même calcul que le devis
+ * (même consigne, même format, même relecture). null : aucun prix à donner pour l'instant (la vraie raison vient au devis).
+ */
+export function prixDUneScene(p:Project):{estimateMicro:number;capMicro:number}|null{
+ try{
+  const request:ImageRequestV2={kind:'usage_scene',support:'site',aspect:'4:5',topic:null,count:1,variant:null,references:produitsMontrables(p).slice(0,1).map(x=>x.photoId),noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true};
+  const q=boundedImageRequestsQuote(p,[request],'atelier-bouton',true,true);return{estimateMicro:q.estimateMicro,capMicro:q.capMicro};
+ }catch{return null;}
 }
 export async function quoteNativeImageGeneration(user:User,pid:string,operationId:string,request:NativeImageRequest){
  requireCreationPlan(user,pid,'images');const{p,requests,scope}=await inputFor(user.id,pid,request),cost=boundedImageRequestsQuote(p,requests,{request,scope},true);
@@ -88,7 +109,7 @@ export async function runNativeImageGeneration(ctx:JobContext,injected?:ImageV2D
   const request=approval.cost.requests[i];
   const result=await ctx.step(`native-image-${i}`,async()=>{
    await checkedNativeImageApproval(user,ctx.job.project_id!,data.operationId,ctx.payload.request,data.token,false,request.reuseOnly===true);
-   if(!request.reuseOnly){const pricing=requestPricing(loadProject(ctx.job.project_id!),request);if(pricing.fingerprint!==approval.pricingStamps?.[i])throw new HttpError(409,L("Le coût ou les réglages de l'IA ont changé depuis votre accord. Rien n'a été lancé : regardez la nouvelle estimation.", "The cost or the AI settings changed since you agreed. Nothing was started: look at the new estimate."),'image_quote_stale');assertAiAllowed(user.id,ctx.job.project_id!);assertCanSpend(user.id,pricing.capMicro,ctx.job.project_id!);}
+   if(!request.reuseOnly){const pricing=requestPricing(await projetDuProduit(loadProject(ctx.job.project_id!),request.productKey),request);if(pricing.fingerprint!==approval.pricingStamps?.[i])throw new HttpError(409,L("Le coût ou les réglages de l'IA ont changé depuis votre accord. Rien n'a été lancé : regardez la nouvelle estimation.", "The cost or the AI settings changed since you agreed. Nothing was started: look at the new estimate."),'image_quote_stale');assertAiAllowed(user.id,ctx.job.project_id!);assertCanSpend(user.id,pricing.capMicro,ctx.job.project_id!);}
    return runImageEngineV2(ctx,ctx.job.project_id!,{...request,maxCostEur:approval.cost.capMicro/1e6},injected);
   });results.push(result);if(result.stoppedByCostCap)break;
  }});

@@ -53,6 +53,12 @@ export const IMAGE_REVIEW_ROUTING = { difficulty: "complex" as const, deliverabl
 export const IMAGE_REVIEW_OUTPUT_TOKENS = 8000;
 /** Jetons d'une relecture d'image de publication au déroulé habituel (images allégées le 22 novembre 2026). */
 export const IMAGE_REVIEW_UNITS = { input: 20000, output: 3000 };
+/**
+ * Les autres juges du Studio (plan des publications, campagne, article, vidéo montée, photo posée sur le site) : le même relecteur,
+ * le plus fort, au niveau élevé (23 décembre 2026 : ils étaient restés au niveau faible, alors que le Studio promet partout le plus
+ * fort). Leur prix se calcule avec `strongReviewMicro` (`ai/estimate.ts`), jamais au prix de la tâche « contrôle ».
+ */
+export const JUGE_ROUTING = { difficulty: "complex" as const, prefer: IMAGE_REVIEW_MODEL };
 
 const TEXT: Capability[] = ["text", "structured_output"];
 

@@ -19,6 +19,7 @@ import { assetData, saveAsset, type Asset } from "../library";
 import { loadProject, notify, type Project } from "../projects";
 import { detailCrops } from "../media/cutout";
 import { ensureCutouts } from "./cutouts";
+import { generationAspect, nearestAspect } from "../image-v2/formats";
 import { FORMATS, renderCreative, renderPackshot, renderScene, renderBanner, type FormatId, type Layout, type SceneStyle, type Typo } from "../media/compose";
 import { canvasFamily } from "../media/fonts";
 import { aiImageBrief, aiQcImage, qcScore, qcTier, type QcTier } from "../ai/tasks";
@@ -156,7 +157,8 @@ const PROVIDER_NAME: Record<string, string> = { openai: "OpenAI", google: "Gemin
  */
 async function aiBackground(ictx: ImgCtx, project: Project, cut: Buffer, style: string, formatId: FormatId, key: string, lifestyle?: string, given?: Brief): Promise<{ image: Buffer; provider: "scene"; providerLabel: string; lightFrom?: "left" | "right"; brief: Brief; stock?: { source: string; id: string; page: string; author: string; license: string; credit: string } } | null> {
   const f = FORMATS[formatId];
-  const aspect = f.w > f.h * 1.5 ? "16:9" : f.h > f.w * 1.5 ? "9:16" : f.h > f.w * 1.1 ? "4:5" : "1:1";
+  // Le rapport demandé est celui du visuel (l'épingle est un 2:3, pas un 4:5) : le produit n'est pas coupé ensuite.
+  const aspect = generationAspect(nearestAspect(f.w, f.h));
   const route = productImagePath("product_image");
   if (!route) return null;
   const brief = given ?? (await imageBrief(ictx, project, style, formatId, key, lifestyle));

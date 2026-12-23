@@ -5,6 +5,7 @@ import { assertStrategyInputsCurrent } from "../strategy-consumption";
 import { falVideoRequest } from "./fal-video-request";
 import { createHash } from "node:crypto";
 import type { AspectId } from "../image-v2/types";
+import { dimensionsDroites, tailleLibrePermise, type RapportCommun } from "../image-v2/formats";
 import { LOGO_MODELS, modelePermisPour, PERMISSION_DE_LA_PLANCHE, PERMISSION_DE_LA_PLANCHE_EN_VRAI, PERMISSION_DES_PUBLICATIONS, permisPourLaPlanche, permisPourLaPlancheEnVrai, permisPourLesPublications, REQUIRED_LOGO_MODEL, REQUIRED_LOGO_PROVIDER } from "./logo-policy";
 /**
  * Fournisseurs de génération d'images et de vidéo.
@@ -19,7 +20,7 @@ import { LOGO_MODELS, modelePermisPour, PERMISSION_DE_LA_PLANCHE, PERMISSION_DE_
 import { AsyncLocalStorage } from "node:async_hooks";
 import OpenAI, { toFile } from "openai";
 import { emitMediaProgress, messageAvecCause, openaiBackground, openaiClient, openaiImage, openaiImageSansFlux, openaiStreams, OPENAI_PARTIAL_IMAGES, OPENAI_PARTIAL_TOKENS } from "./openai-images";
-import {photoEditRequest,type PhotoEditInput} from "../image-v2/edit-request";
+import {COTE_DE_LA_PHOTO_RETOUCHEE,photoEditRequest,type PhotoEditInput} from "../image-v2/edit-request";
 export {photoEditRequest,editPhotoPrompt,type PhotoEditInput} from "../image-v2/edit-request";
 import sharp from "sharp";
 import { claimOperationRecovery, cleDeRelance, EUR, existingOperation, operationReceipt, finishOperationRecovery, operationPending, recordUsage, reconcileReservation, release, requestHash, reserve, saveOperationResult, saveProviderReceipt, settleUncertain } from "../billing";
@@ -28,7 +29,6 @@ import { assertQuota, consumeQuota, refundQuota, userPlan } from "../quotas";
 import { all, logError } from "../db";
 import { PLANS } from "../plans";
 import { PermanentError, UserFacingError } from "../jobs";
-import { noteImageModel } from "./media-alerts";
 import { activeProviderKey, bearer, falAuth, FX_SAFETY, requirePrice, routeFor, usdToEur } from "./config";
 import { assertUnderCostCap, chargeDuStudio, recordCall, redact } from "./trace";
 import { L } from "../i18n-server";
@@ -36,7 +36,7 @@ import { getJsonSetting, getSetting, setSetting } from "../settings";
 import { fileExists, putFile, readFile } from "../storage";
 import { route, type InputType, type RouteDecision } from "../orchestrator/router";
 import { balance } from "../billing";
-import { incompatibility, mediaBackup, mediaStatus, shutDown, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
+import { incompatibility, mediaBackup, mediaPrimary, mediaStatus, shutDown, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, usagePrimary, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
 import { outilChoisiParLeClient, REQUIRED_SOCIAL_IMAGE_PROVIDER } from "./social-image-policy";
 import { mediaModel, type MediaKind } from "./media-models";
 import { alibabaBase, alibabaError, alibabaHeaders, qwenImageBody, qwenSize, qwenImageUrl, wanTask, wanVideoBody } from "./alibaba";
@@ -283,10 +283,6 @@ function gate(ctx: Ctx, micro: number, media: "image" | "video", provider: strin
   t.reservation = reserve(ctx.userId, max, { task: t.task, provider, model, jobId: ctx.jobId, projectId: ctx.projectId, usageKey: ctx.usageKey, requestHash: t.requestHash });
   const priced = requirePrice(provider, model);
   Object.assign(t, { provider, model, unit: media === "video" ? "video_second" : priced.unit === "tokens" ? "tokens" : "image", started: Date.now() });
-  // Qwen-Image 3.0 Pro inutilisable et image créée ailleurs (souvent OpenAI, plus cher) : administrateur alerté vite.
-  // Une image de SINA faite par OpenAI est la règle du propriétaire, jamais un incident de Qwen (essai de Nadia : une
-  // alerte « Qwen inutilisable » levée à chaque image de planche).
-  if (media === "image" && (provider !== REQUIRED_SOCIAL_IMAGE_PROVIDER || outilChoisiParLeClient())) noteImageModel({ provider, model, projectId: ctx.projectId ?? null, usage: t.usage ?? null, excluded: mediaExclude.getStore()?.exclude });
 }
 
 /** La demande part chez le fournisseur (à partir d'ici, un échec sans réponse d'erreur est incertain). */
@@ -387,14 +383,17 @@ export const VEO_MIN_BILLED_SECONDS = 8;
 const bytes = (t: string) => Buffer.byteLength(t, "utf8");
 
 /**
- * La taille demandée à OpenAI. Pour GPT Image 2.6, le 16:9 et le 9:16 se dessinent directement en 1824 × 1024 et
- * 1152 × 2048 (22 novembre 2026, guide officiel : même prix ou moins, image plus nette, aucun recadrage) ; sinon la
- * taille 3:2 ou 2:3 la plus proche, recadrée ensuite.
+ * La taille demandée à OpenAI. Pour GPT Image 2.6, le 16:9, le 9:16 et le 4:5 se dessinent directement en 1824 × 1024,
+ * 1152 × 2048 et 1088 × 1360 (22 novembre 2026, guide officiel : image plus nette, aucun recadrage ; le 4:5 le 23 décembre
+ * 2026, il revenait en 2:3 et perdait un sixième de sa hauteur) ; sinon la taille 3:2 ou 2:3 la plus proche, recadrée
+ * ensuite. `taille` : la taille libre d'une photo retouchée (`tailleLibre`), pour les modèles qui les acceptent.
  */
-export function openaiSize(model: string, aspect: string): string {
+export function openaiSize(model: string, aspect: string, taille?: string | null): string {
+  if (taille && /^gpt-image-2\.(5|6)/.test(model) && tailleLibrePermise(taille)) return taille;
   const [aw, ah] = aspect.split(":").map(Number);
   if (/^gpt-image-2\.6/.test(model) && aspect === "16:9") return "1824x1024";
   if (/^gpt-image-2\.6/.test(model) && aspect === "9:16") return "1152x2048";
+  if (/^gpt-image-2\.6/.test(model) && aspect === "4:5") return "1088x1360";
   return aw > ah ? "1536x1024" : aw === ah ? "1024x1024" : "1024x1536";
 }
 
@@ -467,7 +466,7 @@ export function falBilledSeconds(model: string, requested?: number) {
  * masque, vidéo). La barrière de qualité reste la même. La décision est attachée à la trace de la génération.
  */
 export function routeMedia(task: "image_generation" | "video_generation", inputType?: InputType, need?: Partial<MediaNeed>): RouteDecision | null {
-  const d = routeMediaChoisi(task, inputType, need);
+  const d = routeMediaChoisi(task, inputType, need) ?? (task === "image_generation" ? autreFournisseurRegle(need?.usage) : null);
   // Images de SINA : OpenAI seulement (règle du propriétaire : « Images créées par OpenAI pour tout ce que fait SINA »).
   // Seul un outil choisi par le client lui-même dans l'atelier échappe à la règle.
   if (!d || task !== "image_generation" || d.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER || outilChoisiParLeClient()) return d;
@@ -481,6 +480,16 @@ export function routeMedia(task: "image_generation" | "video_generation", inputT
   const t = mediaTrace.getStore();
   if (t) { t.choice = { provider: m.provider, model: m.model, role: "primary", reason }; t.routing = { reason, fallback: false, escalation: false }; }
   return { mode: "image", provider: m.provider, model: m.model, tier: "strong", reason, fallback: false, escalation: false, qualityTarget: null };
+}
+/**
+ * Une image dont le réglage vise un autre fournisseur qu'OpenAI, même incapable de la faire : il est de toute façon remplacé
+ * (`routeMedia`), il n'empêche donc pas l'image. Avec une clé Alibaba active, une retouche à trois photos jointes était refusée
+ * (Qwen-Image n'en prend que deux) alors qu'OpenAI sait la faire. Un modèle d'OpenAI réglé et inutilisable reste respecté : null.
+ */
+function autreFournisseurRegle(usage?: MediaUsage): RouteDecision | null {
+  if (!mediaAllowed() || outilChoisiParLeClient() || usage === "logo" || (usage && usageOff(usage))) return null;
+  const { provider, model } = usage ? usagePrimary(usage) : mediaPrimary("image");
+  return provider === REQUIRED_SOCIAL_IMAGE_PROVIDER ? null : { mode: "image", provider, model, tier: "strong", reason: "réglage d'un autre fournisseur", fallback: false, escalation: false, qualityTarget: null };
 }
 function routeMediaChoisi(task: "image_generation" | "video_generation", inputType?: InputType, need?: Partial<MediaNeed>): RouteDecision | null {
   const recovering = mediaTrace.getStore()?.previous;
@@ -564,7 +573,7 @@ export function imageUnavailableReason(usage?: MediaUsage): string | null {
   const u = currentAiUser();
   if (u && !userPlan(u)) return L("aucun forfait actif : les images IA sont réservées aux forfaits", "no active plan: AI images come with the plans");
   if (usage && usageExplicit(usage)) return L(`le modèle choisi pour « ${USAGE_INFO[usage].label.fr} » (et son secours) n'est pas utilisable : clé, tarif, confirmation ou capacité — voir Administration › Images & Vidéos`, `the model chosen for "${USAGE_INFO[usage].label.en}" (and its backup) is not usable: key, price, confirmation or capability — see Admin › Images & videos`);
-  return L("aucun modèle d'images utilisable : clé Alibaba (Qwen-Image 3.0 Pro, modèle du studio) absente ou désactivée, et aucun autre modèle compatible dans l'administration", "no usable image model: Alibaba key (Qwen-Image 3.0 Pro, the studio's model) missing or disabled, and no other compatible model in the admin settings");
+  return L("aucun modèle d'images utilisable : la clé OpenAI, qui fait toutes les images du Studio, est absente ou désactivée, ou son tarif manque (Administration › Fournisseurs IA)", "no usable image model: the OpenAI key, which makes all the Studio's images, is missing or disabled, or its price is missing (Admin › AI providers)");
 }
 
 /**
@@ -598,13 +607,25 @@ export function withQuotedVideoRoute<T>(route:{provider:string;model:string},fn:
   return mediaExclude.run({exclude:[],only:`${route.provider}:${route.model}`,quoted:true},fn);
 }
 
-/** Borne d'UNE photographie, mêmes formules que sa réservation native. Aucune grille de prix parallèle. */
-export function photoRequestMaxMicro(route:{provider:string;model:string},input:{prompt:string;references:number;aspect:string;quality?:"medium"|"high"}):number{
-  const size=openaiSize(route.model,input.aspect);
+type DemandeDePhoto={prompt:string;references:number;aspect:string;quality?:"medium"|"high";/** Taille libre (retouche, cadre agrandi) : la même au devis et à l'envoi. */taille?:string|null};
+/** Le prix d'une photographie avant toute marge : la formule de sa réservation, avec le nombre de jetons du texte donné. */
+function photoMicro(route:{provider:string;model:string},input:DemandeDePhoto,jetonsTexte:number):number{
   // Qwen (Alibaba) se paie selon la taille demandée et le nombre d'images jointes : comme dans `alibabaImage`, jamais moins.
   const qwen=route.provider==='alibaba'?{pixels:qwenSize(input.aspect).split('*').map(Number).reduce((w,h)=>w*h),references:input.references}:{};
-  const micro=route.provider==='openai'?openaiImageMax(route.model,{prompt:input.prompt,images:input.references,size,quality:input.quality??'high'}):route.provider==='google'?geminiImageMax(route.model,{prompt:input.prompt,images:input.references}):cost(route.provider,route.model,{images:1,input:Buffer.byteLength(input.prompt,'utf8'),...qwen}).micro;
-  return mediaReservationMaxMicro(micro);
+  const texte='x'.repeat(Math.max(0,Math.round(jetonsTexte)));
+  return route.provider==='openai'?openaiImageMax(route.model,{prompt:texte,images:input.references,size:openaiSize(route.model,input.aspect,input.taille),quality:input.quality??'high'}):route.provider==='google'?geminiImageMax(route.model,{prompt:texte,images:input.references}):cost(route.provider,route.model,{images:1,input:texte.length,...qwen}).micro;
+}
+/** Borne d'UNE photographie, mêmes formules que sa réservation native. Aucune grille de prix parallèle. */
+export function photoRequestMaxMicro(route:{provider:string;model:string},input:DemandeDePhoto):number{
+  return mediaReservationMaxMicro(photoMicro(route,input,Buffer.byteLength(input.prompt,'utf8')));
+}
+/**
+ * Ce que coûte VRAIMENT cette photographie, d'habitude (le « coût probable » montré au client) : la même formule, avec le
+ * texte compté en jetons (environ un pour quatre lettres) et sans la marge de la réservation, le coefficient de
+ * l'administration compris comme au débit réel. Jamais plus que la borne.
+ */
+export function photoRequestProbableMicro(route:{provider:string;model:string},input:DemandeDePhoto):number{
+  return Math.min(photoRequestMaxMicro(route,input),Math.ceil(photoMicro(route,input,Buffer.byteLength(input.prompt,'utf8')/4)*getJsonSetting<number>("billing.markup",1)));
 }
 
 /** Texte d'acheminement réellement ajouté à chaque demande ; inclus aussi dans sa borne de coût. */
@@ -624,16 +645,18 @@ export function videoProviderAvailable(usage?: MediaUsage): "google" | "fal" | "
 /**
  * Décor peint autour du produit (OpenAI, retouche par masque).
  * `composite` : image PNG du cadre avec le produit déjà placé ;
- * `productMask` : PNG de même taille, opaque là où se trouve le produit.
+ * `productMask` : PNG de même taille, opaque là où se trouve le produit ;
+ * `consigneEntiere` : la consigne part telle quelle (agrandir le cadre d'une photo), sans la phrase d'un produit posé
+ * dans un décor, qui la contredisait (« le produit repose sur la surface… » pour une photo d'intérieur).
  */
-async function openaiSceneImpl(ctx: Ctx, input: { composite: Buffer; productMask: Buffer; prompt: string; size: "1024x1024" | "1024x1536" | "1536x1024"; usage?: MediaUsage }) {
+async function openaiSceneImpl(ctx: Ctx, input: { composite: Buffer; productMask: Buffer; prompt: string; size: string; usage?: MediaUsage; consigneEntiere?: boolean }) {
   const key = activeProviderKey("openai");
   if (!key) throw new UserFacingError(L("Aucune clé OpenAI configurée pour la génération d'images.", "No OpenAI key configured for image generation."));
   // Router V2 : capacité vérifiée pour l'usage (retouches produit, publicités), décision tracée avec la génération.
   const d = routeMedia("image_generation", "mask", { usage: input.usage ?? "product_edit" });
   if (mediaExclude.getStore() && d?.provider !== "openai") throw new PermanentError(L("Aucun secours capable de retoucher par masque.", "No backup able to do mask editing."));
   const model = pickModel("openai", "image");
-  const scenePrompt = `${input.prompt} Keep the existing product exactly as it is (shape, colours, label, proportions); only paint the surrounding environment, surface and lighting. The product stands on the surface with a natural contact shadow, the camera height and perspective match the product photo. No text, no extra products.`;
+  const scenePrompt = input.consigneEntiere ? input.prompt : `${input.prompt} Keep the existing product exactly as it is (shape, colours, label, proportions); only paint the surrounding environment, surface and lighting. The product stands on the surface with a natural contact shadow, the camera height and perspective match the product photo. No text, no extra products.`;
   gate(ctx, openaiImageMax(model, { prompt: scenePrompt, images: 2, size: input.size, quality: "high" }), "image", "openai", model);
   // Le masque OpenAI : zones transparentes = zones à peindre. On rend donc
   // transparent tout ce qui n'est pas le produit.
@@ -707,10 +730,9 @@ export function mockupMaskEditMaxMicro(model: string): number {
  * réel est composé ensuite par le studio. Aucune image du produit n'est envoyée : les modèles d'image la redessinent
  * presque toujours dans le décor, ce qui donnerait un second produit (réinventé) à côté du vrai.
  */
-async function productPlateImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3"; usage?: MediaUsage }) {
+async function productPlateImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; usage?: MediaUsage }) {
   const text = `Photographie d'un décor de prise de vue produit vide, ${input.prompt}. Le centre du premier plan reste vide, plat et dégagé, vu à hauteur d'œil légèrement en plongée (un vrai produit y sera posé plus tard, debout sur cette surface). Format ${input.aspect}. Aucun texte, aucune lettre, aucun logo, aucun produit, aucun emballage, aucune bouteille, aucun appareil, aucune personne, aucune main.`;
-  const aspect = input.aspect === "2:3" ? "4:5" : input.aspect;
-  return generateImageImpl(ctx, { text, aspect, reference: null, quality: "high", usage: input.usage ?? "product_image" });
+  return generateImageImpl(ctx, { text, aspect: input.aspect, reference: null, quality: "high", usage: input.usage ?? "product_image" });
 }
 
 /**
@@ -718,11 +740,11 @@ async function productPlateImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1"
  * l'identique, intégré à la scène décrite, avec un espace libre pour le titre (ajouté ensuite par le studio).
  * `reference` : photo du produit (détourage posé sur fond blanc, ou packshot).
  */
-async function productSceneImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3"; reference: Buffer; textZone?: string | null; usage?: MediaUsage }) {
+async function productSceneImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; reference: Buffer; textZone?: string | null; usage?: MediaUsage }) {
   const text = productScenePrompt(input);
-  const aspect = input.aspect === "2:3" ? "4:5" : input.aspect;
   const reference = await sharp(input.reference).rotate().flatten({ background: "#FFFFFF" }).jpeg({ quality: 90 }).toBuffer();
-  return generateImageImpl(ctx, { text, aspect, reference, quality: "high", usage: input.usage ?? "product_image" });
+  // La vraie photo part à 1536 px, comme pour une retouche : à 768, l'étiquette perdait ses petits mots.
+  return generateImageImpl(ctx, { text, aspect: input.aspect, reference, refMax: COTE_DE_LA_PHOTO_RETOUCHEE, quality: "high", usage: input.usage ?? "product_image" });
 }
 
 /** Consigne d'une photographie publicitaire du produit réel (référence jointe à la demande). */
@@ -736,7 +758,7 @@ Si la photo de référence montre le produit porté, tenu ou dans une scène plu
 Ne jamais écrire sur le produit un nom de marque, un mot ou un logo absent de la référence.
 Le produit est posé naturellement dans la scène, à sa taille réelle, net, éclairé par la même lumière que la scène, avec une vraie ombre de contact sur la surface où il repose ; faible profondeur de champ derrière lui, jamais un aspect découpé et collé.
 Garder un espace dégagé et calme (surface unie) ${input.textZone ? `${input.textZone}` : "d'un côté"}.
-Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/présence humaine/.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect === "2:3" ? "4:5" : input.aspect}.`;
+Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/présence humaine/i.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.`;
 }
 
 /**
@@ -745,7 +767,7 @@ Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/pré
  * sont donnés mot pour mot (vérifiés ensuite par le contrôle) ; `reference` : photo du vrai produit (fidélité).
  */
 /**
- * Étape 2 des publications et publicités (choix du propriétaire) : sur la PHOTO déjà créée sans texte (Qwen-Image),
+ * Étape 2 des publications et publicités (choix du propriétaire) : sur la PHOTO déjà créée sans texte,
  * l'IA de l'usage « Texte et logo » (seulement s'il est réglé) pose les textes exacts, le bouton et le vrai logo.
  * La photo est envoyée en grand (1536 px) pour que le produit ne perde rien ; le logo suit en seconde image.
  */
@@ -799,8 +821,8 @@ export async function aiSitePhoto(ctx: Ctx, input: { prompt: string; references:
  * d'OpenAI, elle a juste à lui demander […] qu'il va le faire »). Ses mots partent sans rien d'ajouté, avec les images dont
  * il parle, chacune annoncée par son nom. Route des images de SINA (OpenAI), imposée par l'appelant.
  */
-export async function aiImageDemandee(ctx: Ctx, input: { demande: string; images: { nom: string; data: Buffer }[]; aspect: AspectId }) {
-  return generateImage(ctx, { text: input.demande, aspect: input.aspect, reference: null, refMax: 1536, references: input.images.map((im) => ({ role: `depart:${im.nom.replace(/[\r\n;]+/g, " ").slice(0, 80)}` as const, data: im.data, essential: true })), quality: "high", strictQuality: true, usage: "scene", need: { ...(input.images.length ? { references: input.images.length } : {}) } });
+export async function aiImageDemandee(ctx: Ctx, input: { demande: string; images: { nom: string; data: Buffer }[]; aspect: AspectId; /** La vraie proportion de l'image de départ. */ taille?: string }) {
+  return generateImage(ctx, { text: input.demande, aspect: input.aspect, ...(input.taille ? { taille: input.taille } : {}), reference: null, refMax: 1536, references: input.images.map((im) => ({ role: `depart:${im.nom.replace(/[\r\n;]+/g, " ").slice(0, 80)}` as const, data: im.data, essential: true })), quality: "high", strictQuality: true, usage: "scene", need: { ...(input.images.length ? { references: input.images.length } : {}) } });
 }
 
 /**
@@ -1164,7 +1186,7 @@ function publicationPrompt(prompt: string) {
 }
 
 export async function aiPostImage(ctx: Ctx, input: { prompt: string; aspect: AspectId; reference: Buffer | null; logo?: Buffer | null; previous?: Buffer | null; people?:boolean; photoOnly?:boolean }) {
-  // Logo de la marque transmis en seconde image de référence (Qwen-Image, OpenAI) : l'IA le reproduit au lieu de l'inventer.
+  // Logo de la marque transmis en seconde image de référence : l'IA le reproduit au lieu de l'inventer.
   let receipt:ImageRequestReceipt|undefined;
   const result=await generateImage(ctx, { onRequest:r=>{receipt=r;}, text: publicationPrompt(input.prompt), aspect: input.aspect, reference: null, references: [...(input.reference ? [{role:"product" as const,data:input.reference,essential:true}]:[]),...(input.logo?[{role:"logo" as const,data:input.logo,essential:true}]:[]),...(input.previous?[{role:"style" as const,data:input.previous,essential:true}]:[])], quality: "high", strictQuality: true, usage: "social_image", need: { text: !input.photoOnly,people:!!input.people } });
   if (receipt) imageReceipts.set(result,receipt);
@@ -1210,10 +1232,10 @@ export function ambiancePrompt(input: { prompt: string; aspect: string; referenc
   if (/Aucun objet supplémentaire\.$/.test(input.prompt.trim())) return input.prompt.trim();
   const closed = /liste fermée/.test(input.prompt);
   return `${input.prompt}
-${closed ? "Photographie réaliste et haut de gamme." : "Photographie éditoriale réaliste et haut de gamme, lumière naturelle : le lieu, les objets, les matériaux et la lumière racontent l'histoire."} Image purement photographique : objets et surfaces vierges, rien n'est écrit sur l'image.${/présence humaine/.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.${input.reference ? " La photo de référence montre la vraie activité : s'en servir seulement pour l'ambiance, les couleurs et le genre de lieu." : ""}`;
+${closed ? "Photographie réaliste et haut de gamme." : "Photographie éditoriale réaliste et haut de gamme, lumière naturelle : le lieu, les objets, les matériaux et la lumière racontent l'histoire."} Image purement photographique : objets et surfaces vierges, rien n'est écrit sur l'image.${/présence humaine/i.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.${input.reference ? " La photo de référence montre la vraie activité : s'en servir seulement pour l'ambiance, les couleurs et le genre de lieu." : ""}`;
 }
 
-export async function ambianceImage(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9"; reference?: Buffer | null; usage?: MediaUsage; /** Exclusions propres à la scène (négatif technique : le produit lui-même). */ negative?: string }) {
+export async function ambianceImage(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; reference?: Buffer | null; usage?: MediaUsage; /** Exclusions propres à la scène (négatif technique : le produit lui-même). */ negative?: string }) {
   const text = ambiancePrompt({ prompt: input.prompt, aspect: input.aspect, reference: !!input.reference });
   return generateImage(ctx, { text, aspect: input.aspect, reference: input.reference ?? null,...(input.reference?{references:[{role:'style' as const,data:input.reference,essential:true}]}:{}), quality: "high", usage: input.usage ?? "scene", ...(input.negative ? { negative: input.negative } : {}) });
 }
@@ -1259,12 +1281,7 @@ export async function logoArtworkImage(ctx: Ctx, input: { prompt: string }) {
   return generateImage(ctx, { text: clampBytes(input.prompt, LOGO_PROMPT_MAX_BYTES), aspect: "1:1", reference: null, quality: logoQuality(), strictQuality: true, usage: "logo", need: { text: true } });
 }
 
-/**
- * RELAIS DE QUALITÉ DES LOGOS (règle du propriétaire) : quand le contrôle juge insuffisant un logo dessiné par le
- * modèle principal (Qwen-Image 3.0 Pro), le même logo est redessiné par le modèle d'images d'OpenAI (ChatGPT). Modèle :
- * le secours de l'usage « Logos » s'il est chez OpenAI, sinon OpenAI GPT Image 1 — seulement s'il est utilisable (clé
- * active, tarif connu) et différent du principal. null : aucun relais possible (la raison est dite au client).
- */
+/** L'ancien relais de qualité des logos : toujours vide depuis que leurs modèles sont imposés (`logo-policy.ts`). */
 export function logoQualityRelay(): { provider: string; model: string } | null {
   return null; // Aucun autre modèle autorisé pour le dessin du logo.
 
@@ -1345,7 +1362,7 @@ export function imageQuality(usage: MediaUsage | undefined, asked: "medium" | "h
   return v === "medium" || v === "high" ? v : asked;
 }
 
-async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples" | "suite" | "allure" | "accueil" | `depart:${string}`; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
+async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId | RapportCommun; /** Taille libre demandée à OpenAI (la vraie proportion d'une photo retouchée) ; un autre outil reçoit `aspect`. */ taille?: string | null; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples" | "suite" | "allure" | "accueil" | `depart:${string}`; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
   const input = { ...input0, quality: input0.strictQuality ? input0.quality : imageQuality(input0.usage, input0.quality) };
   const typed = input.references ?? [...(input.reference ? [{ role: "product" as const, data: input.reference, essential: true }] : []), ...(input.extraRefs ?? []).map(data => ({ role: "logo" as const, data, essential: true }))];
   // Every supplied reference is required. Routing may reject a model, never silently discard a client's logo.
@@ -1360,7 +1377,7 @@ async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: Aspec
   const max = mediaModel(provider, selected)?.caps.references ?? 0;
   if (refs.length > max) throw new UserFacingError(`Le modèle ${selected} ne peut pas recevoir les ${refs.length} références essentielles. Aucune référence supprimée.`);
   const [aw, ah] = input.aspect.split(":").map(Number);
-  const nativeSize=provider==="openai"?openaiSize(pickModel("openai","image"),input.aspect):provider==="alibaba"?qwenSize(input.aspect):null;
+  const nativeSize=provider==="openai"?openaiSize(pickModel("openai","image"),input.aspect,input.taille):provider==="alibaba"?qwenSize(input.aspect):null;
   input.onRequest?.({provider,requestedModel:selected,aspect:input.aspect,quality:input.quality,nativeSize,prompt:text,references:refs.map((b,i)=>({role:typed[i].role,sha256:createHash("sha256").update(b).digest("hex"),bytes:b.length}))});
   if (provider === "fal") return falImage(ctx, selected, text, refs, input.aspect);
   if (provider === "bfl") return bflImage(ctx, selected, text, refs, input.aspect);
@@ -1389,7 +1406,7 @@ async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: Aspec
   }
   const key = activeProviderKey("openai")!;
   const model = pickModel("openai", "image");
-  const size = openaiSize(model, input.aspect);
+  const size = openaiSize(model, input.aspect, input.taille);
   const oaExtras = ref ? extras : [];
   gate(ctx, openaiImageMax(model, { prompt: text, images: ref ? 1 + oaExtras.length : 0, size, quality: input.quality }), "image", "openai", model);
   const client = openaiClient(key);
@@ -1725,9 +1742,10 @@ async function bflExpandImpl(ctx: Ctx, input: { image: Buffer; cible: "9:16" | "
   const modele = mediaModel("bfl", "flux-pro-1.0-expand");
   const etat = modele ? mediaStatus(modele) : null;
   if (!etat?.usable || !etat.enabled) throw new UserFacingError(L("Flux Agrandir n'est pas encore ouvert (clé ou accord de l'administration manquant). Rien n'a été lancé.", "Flux Expand is not open yet (key or admin approval missing). Nothing was started."));
-  const m = await sharp(input.image).metadata();
-  const marges = margesPour(m.width ?? 1024, m.height ?? 1024, input.cible);
-  const png = await sharp(input.image).png().toBuffer();
+  // Droite et à une taille raisonnable : les marges de Flux s'arrêtent à 2 048 px de chaque côté.
+  const png = await sharp(input.image, { failOn: "none" }).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
+  const { w, h } = await dimensionsDroites(png);
+  const marges = margesPour(w, h, input.cible);
   return bflRun(ctx, "flux-pro-1.0-expand", (key) => bflExpandRequest(key, { image: png.toString("base64"), ...marges, prompt: input.prompt }));
 }
 
@@ -1946,11 +1964,12 @@ export function directDraftTask(userId: string, projectId: string, usageKey: str
 
 /**
  * Plan vidéo IA chez le fournisseur choisi, avec relais vers le secours compatible si le principal échoue sans coût.
- * `provider` : celui annoncé à l'appelant (videoProviderAvailable / Video Engine V2).
+ * `provider` : celui annoncé à l'appelant (videoProviderAvailable / Video Engine V2). `lastImage` : l'image d'arrivée, seulement
+ * pour un plan qui revient à son point de départ ; envoyée d'office, elle obligeait une boîte ouverte à se refermer.
  */
 export async function aiClip(provider: string, ctx: Ctx, input: { image: Buffer; lastImage?: Buffer | null; prompt: string; aspect: "16:9" | "9:16"; seconds?: number; people?: boolean; model?: string; usage?: MediaUsage }, onWait?: (msg: string) => void): Promise<Buffer> {
   const usage: MediaUsage = input.usage ?? (input.people ? "ugc_video" : "product_video");
-  const run = (p: string, model?: string) => (isDirectVideoProvider(p) ? directClip(ctx, { provider: p, image: input.image, lastImage: input.lastImage ?? input.image, prompt: input.prompt, aspect: input.aspect, seconds: input.seconds, people: input.people, model: model ?? pickModel(p, "video"), usage }, onWait) : p === "google" ? veoClip(ctx, { ...input, usage, model }, onWait) : p === "alibaba" ? wanClip(ctx, { ...input, usage, model }, onWait) : falClip(ctx, { image: input.image, prompt: input.prompt, seconds: input.seconds, usage, model }, onWait));
+  const run = (p: string, model?: string) => (isDirectVideoProvider(p) ? directClip(ctx, { provider: p, image: input.image, lastImage: input.lastImage ?? null, prompt: input.prompt, aspect: input.aspect, seconds: input.seconds, people: input.people, model: model ?? pickModel(p, "video"), usage }, onWait) : p === "google" ? veoClip(ctx, { ...input, usage, model }, onWait) : p === "alibaba" ? wanClip(ctx, { ...input, usage, model }, onWait) : falClip(ctx, { image: input.image, prompt: input.prompt, seconds: input.seconds, usage, model }, onWait));
   try {
     return await run(provider, input.model);
   } catch (e) {

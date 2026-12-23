@@ -9,6 +9,8 @@ import { useT } from "./i18n";
 type MediaModelRow = {
   key: string;
   adminConfirm?: boolean;
+  /** Peut servir une image de SINA (toujours vrai pour une vidéo) ; sinon il ne se choisit ni en principal ni en secours. */
+  deSina: boolean;
   provider: string;
   model: string;
   label: string;
@@ -36,9 +38,9 @@ type MediaModelRow = {
   observed: { calls: number; failures: number; avgCostEur: number | null; avgLatencyMs: number | null; avgScore: number | null } | null;
 };
 
-/** Modèle du studio (images : Qwen-Image 3.0 Pro) ; `replacedBy` : modèle appelé à sa place faute d'être utilisable. */
+/** Modèle vidéo du studio ; `replacedBy` : modèle appelé à sa place faute d'être utilisable. */
 export type StudioDefault = { key: string; label: string; usable: boolean; reasons: string[]; replacedBy: string | null };
-export type MediaRoutingData = { kind: "image" | "video"; mode: "manual" | "auto"; primary: string; backup: string | null; autoPick: string | null; studioDefault?: StudioDefault | null; models: MediaModelRow[] }[];
+export type MediaRoutingData = { kind: "image" | "video"; mode: "manual" | "auto"; primary: string; backup: string | null; autoPick: string | null; studioDefault?: StudioDefault | null; /** Une image choisie ailleurs que chez OpenAI n'est pas suivie. */ nonSuivi?: { choisi: string; appele: string | null } | null; models: MediaModelRow[] }[];
 
 type Post = (b: Record<string, unknown>, msg?: string) => Promise<void>;
 
@@ -94,9 +96,16 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
           {k.studioDefault?.replacedBy && (
             <p className="rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn" data-studio-default-warning>
               {t(
-                `${k.studioDefault.label}, le modèle du studio, n'est pas utilisable (${k.studioDefault.reasons.join(", ")}) : les images passent par ${k.studioDefault.replacedBy} à la place, qui peut coûter plus cher. Pour revenir au modèle du studio : clé Alibaba dans Fournisseurs IA, et tarif dans Modèles et tarifs.`,
-                `${k.studioDefault.label}, the studio's model, is not usable (${k.studioDefault.reasons.join(", ")}): images go through ${k.studioDefault.replacedBy} instead, which may cost more. To return to the studio's model: Alibaba key in AI providers, and price in Models and pricing.`,
+                `${k.studioDefault.label}, le modèle du studio, n'est pas utilisable (${k.studioDefault.reasons.join(", ")}) : ${k.studioDefault.replacedBy} le remplace, et peut coûter plus cher. Pour y revenir : sa clé dans Fournisseurs IA, et son tarif dans Modèles et tarifs.`,
+                `${k.studioDefault.label}, the studio's model, is not usable (${k.studioDefault.reasons.join(", ")}): ${k.studioDefault.replacedBy} replaces it, and may cost more. To return to it: its key in AI providers, and its price in Models and pricing.`,
               )}
+            </p>
+          )}
+          {k.kind === "image" && (
+            <p className={cx("rounded-xl px-3 py-2 text-sm", k.nonSuivi ? "border border-warn/30 bg-warn-soft text-warn" : "bg-paper-2 text-ink-2")} data-images-par-openai={k.nonSuivi ? "non-suivi" : "ok"}>
+              {k.nonSuivi
+                ? t(`${k.nonSuivi.choisi} est choisi ici, mais ce choix n'est pas suivi : toutes les images de SINA sont faites par OpenAI. ${k.nonSuivi.appele ? `C'est ${k.nonSuivi.appele} qui sert.` : "Et OpenAI n'est pas prêt : sa clé ou son tarif manque, aucune image ne se crée."}`, `${k.nonSuivi.choisi} is chosen here, but this choice isn't followed: all of SINA's images are made by OpenAI. ${k.nonSuivi.appele ? `${k.nonSuivi.appele} is the one used.` : "And OpenAI isn't ready: its key or price is missing, no image can be created."}`)
+                : t("Toutes les images de SINA sont faites par OpenAI. Les autres modèles ne servent qu'aux outils que le client choisit lui-même dans l'atelier.", "All of SINA's images are made by OpenAI. The other models only serve the tools the customer picks in the workshop.")}
             </p>
           )}
           <table className="w-full min-w-[980px] text-sm">
@@ -147,10 +156,10 @@ export function MediaRoutingPanel({ data, post }: { data: MediaRoutingData; post
                     </td>
                     <td className="whitespace-nowrap">
                       <div className="flex flex-col gap-1.5">
-                        {!isPrimary && <Button size="sm" variant="secondary" disabled={!m.confirmed || !m.price || !m.adapter} onClick={() => post({ mediaPrimary: { kind: k.kind, key: m.key } }, t("Principal enregistré.", "Primary saved."))}>{t("Choisir comme principal", "Set as primary")}</Button>}
+                        {!isPrimary && m.deSina && <Button size="sm" variant="secondary" disabled={!m.confirmed || !m.price || !m.adapter} onClick={() => post({ mediaPrimary: { kind: k.kind, key: m.key } }, t("Principal enregistré.", "Primary saved."))}>{t("Choisir comme principal", "Set as primary")}</Button>}
                         {!isPrimary && (isBackup ? (
                           <Button size="sm" variant="ghost" onClick={() => post({ mediaBackup: { kind: k.kind, key: null } }, t("Secours retiré.", "Backup removed."))}>{t("Retirer le secours", "Remove backup")}</Button>
-                        ) : (
+                        ) : m.deSina && (
                           <Button size="sm" variant="ghost" disabled={!m.usable} onClick={() => post({ mediaBackup: { kind: k.kind, key: m.key } }, t("Secours enregistré.", "Backup saved."))}>{t("Choisir comme secours", "Set as backup")}</Button>
                         ))}
                         {(!(m.verified.id && m.verified.price) || m.adminConfirm) && (m.confirmed ? (

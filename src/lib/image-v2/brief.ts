@@ -8,7 +8,7 @@ import type { Project } from "../projects";
 import { resolveTrade, tradeOf, tradeText, GLOBAL_NEGATIVES, type TradeProfile } from "../brain/trade";
 import { tradeStock } from "../stock/trade-queries";
 import { POLICIES } from "../quality/policies";
-import { mentionsPerson, NO_PEOPLE_FR, peopleAllowedFor, peopleFreeQueries } from "../people-policy";
+import { accordExplicite, mentionsPerson, NO_PEOPLE_FR, PEOPLE_FR, peopleAllowedFor, peopleFreeQueries } from "../people-policy";
 import { productIdentity, resolveProductCategory, type ProductCategoryProfile } from "./categories";
 import { chooseDirection, DIRECTIONS } from "./direction";
 import { defaultAspect, FORMATS } from "./formats";
@@ -74,6 +74,10 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
   // Photo du produit réel générée d'après sa photo (référence) : jamais de personne (la consigne du modèle l'interdit ;
   // un brief qui en demanderait une se contredirait, et la personne d'une photo du client ne se reproduit pas).
   const people = req.peopleAllowed ?? (req.references?.length ? false : undefined) ?? opts.peopleAllowed ?? peopleAllowedFor(p);
+  // L'accord explicite (celui de cette demande, ou le bouton du projet) est dit au modèle d'images.
+  const peopleAsked = people && (req.peopleAllowed === true || accordExplicite(p));
+  // Ses mots décrivent la scène : le décor automatique ne sert plus que de repli, avec ou sans personne.
+  const demandeEcrite = !req.shot && !!(req.topic?.trim() || req.instructions?.trim());
   const angles = people ? ANGLES : ANGLES_NO_PEOPLE;
   const intents = people ? INTENTS : INTENTS_NO_PEOPLE;
   const noPerson = (xs: string[]) => (people ? xs : xs.filter((x) => !mentionsPerson(x)));
@@ -151,7 +155,7 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
       action = req.kind === "usage_scene" || req.kind === "lifestyle" ? (people ? (category.usage[v % category.usage.length] ?? null) : "the product ready to use in its real everyday setting, nobody in frame") : null;
       // Sans guillemets : seuls les textes à écrire dans l'image en ont (ici, aucun).
       // Photo du vrai produit (référence jointe, sans personne) : surface et fond de la nature morte de sa famille.
-      if (req.references?.length && !people) {
+      if (req.references?.length && (!people || demandeEcrite)) {
         const sc = stillLifeFor(category.id, `${p.product.name ?? ""} ${p.product.category ?? ""} ${p.product.summary ?? ""}`, v);
         productSceneFr = { view: sc.view, setting: sc.setting, clearSurface: sc.clearSurface };
       }
@@ -174,7 +178,7 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
       // matière, couleur et place, lumière, cadrage — liste fermée.
       const scene = stillLifeFor(category.id, `${p.product.name ?? ""} ${p.product.category ?? ""} ${p.product.summary ?? ""}`, v);
       actionFr = people ? toFr(category.usage[v % category.usage.length] ?? "") || null : null;
-      if (!people) {
+      if (!people || demandeEcrite) {
         // Sans la RegExp de choix de variante (brief enregistré avec l'image).
         const { match: _m, ...rest } = scene;
         void _m;
@@ -239,6 +243,7 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
     variant: vIndex == null ? null : { index: vIndex, angle: angles[v % angles.length], setting: environment ?? "", light: LIGHTS[v % LIGHTS.length], intent: intents[v % intents.length] },
     understanding,
     people,
+    ...(peopleAsked ? { peopleAsked: true as const } : {}),
     ...(req.shot ? { shotKey: crypto.createHash("sha256").update(JSON.stringify(req.shot)).digest("hex").slice(0, 12) } : {}),
     fr: { subject: subjectFr || subject, action: actionFr, environment: req.shot?.environment ?? environmentFr, negative: negative.map((n) => toFr(tradeFr(n))), ...(sceneFr ? { scene: sceneFr } : {}), ...(sceneExclude ? { sceneExclude } : {}), ...(productSceneFr ? { productScene: productSceneFr } : {}) },
   };
@@ -254,7 +259,7 @@ export function generationRequestPrompt(b:VisualBrief,rules:WordingRule[],correc
 export function briefHash(b: VisualBrief): string {
   // Sans personne : clé distincte (une image faite quand les personnes étaient permises n'est pas réutilisée).
   const replacesFallback=!b.nativeEdit&&!b.shotKey&&!!(b.fr?.scene||b.fr?.productScene)&&!!(b.requestedTopic?.trim()||b.instructions?.trim());
-  const key = { v: b.version, ...(b.bindingDigest?{binding:b.bindingDigest}:{}), ...(replacesFallback&&b.requestedTopic?{topic:b.requestedTopic}:{}), ...(b.instructions?{ins:b.instructions}:{}), k: b.kind, s: b.support, sub: b.subject, a: b.action, e: b.environment, d: b.artDirection, f: b.format.aspect, var: b.variant?.index ?? null, ref: b.references, fid: b.productFidelity, ...(b.shotKey ? { sh: b.shotKey } : {}), ...(b.people === false ? { np: 1 } : {}), ...(b.format.textZone !== FORMATS[b.format.aspect].textZone ? { tz: b.format.textZone } : {}) };
+  const key = { v: b.version, ...(b.bindingDigest?{binding:b.bindingDigest}:{}), ...(replacesFallback&&b.requestedTopic?{topic:b.requestedTopic}:{}), ...(b.instructions?{ins:b.instructions}:{}), k: b.kind, s: b.support, sub: b.subject, a: b.action, e: b.environment, d: b.artDirection, f: b.format.aspect, var: b.variant?.index ?? null, ref: b.references, fid: b.productFidelity, ...(b.shotKey ? { sh: b.shotKey } : {}), ...(b.people === false ? { np: 1 } : {}), ...(b.peopleAsked ? { pa: 1 } : {}), ...(b.format.textZone !== FORMATS[b.format.aspect].textZone ? { tz: b.format.textZone } : {}) };
   return crypto.createHash("sha256").update(JSON.stringify(key)).digest("hex").slice(0, 16);
 }
 
@@ -298,7 +303,7 @@ export function generationPrompt(b: VisualBrief, extra?: string | null): string 
     // Positif seulement : nommer les interdits (« faux logos de luxe »…) les fait apparaître ; ils restent dans le
     // brief pour la recherche et le contrôle, et le négatif du modèle exclut texte, logo et personnes.
     b.productFidelity ? "Photographie sans inscription, lettre, marque ni logo supplémentaire : conserver exactement ceux présents sur le produit de référence." : "Objets sans marque visible ; image purement photographique, rien n'est écrit sur l'image.",
-    b.people === false ? NO_PEOPLE_FR : "",
+    b.people === false ? NO_PEOPLE_FR : b.peopleAsked ? PEOPLE_FR : "",
     b.instructions ? `Consignes du client : ${b.instructions}. Ces consignes décrivent la composition, elles ne sont pas du texte à inscrire. Les restrictions de fidélité et de personnes ci-dessus restent obligatoires.` : "",
     extra ? `Correction pour cet essai : ${extra}` : "",
   ]

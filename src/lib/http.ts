@@ -4,6 +4,7 @@ import type { ZodType } from "zod";
 import { HttpError } from "./auth";
 import { UserFacingError } from "./jobs";
 import { logError } from "./db";
+import { defautDuService, phraseDuDefaut } from "./ai/phrase-pour-le-client";
 import { redact } from "./redact";
 import { saisieEnClair, soucisDeSaisie } from "./saisie-en-clair";
 import { L, langFromRequest, runWithLang } from "./i18n-server";
@@ -26,9 +27,9 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
   return async (...args: A): Promise<Response> => {
     const req = args[0] instanceof Request ? args[0] : null;
     const path = (() => { try { return req ? new URL(req.url).pathname : undefined; } catch { return undefined; } })();
-    return withAccessScope({kind:"http", method: req?.method, path}, () => runWithLang(req ? langFromRequest(req) : {}, () => run(...args)));
+    return withAccessScope({kind:"http", method: req?.method, path}, () => runWithLang(req ? langFromRequest(req) : {}, () => run(path, ...args)));
   };
-  async function run(...args: A): Promise<Response> {
+  async function run(path: string | undefined, ...args: A): Promise<Response> {
     try {
       const req = args[0] instanceof Request ? args[0] : null;
       if (req && !(req.headers.get("origin") === "null" && options?.allowOpaqueOrigin?.(req))) assertMutationOrigin(req);
@@ -36,6 +37,10 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       try { response.headers.set("Cache-Control", "private, no-store");return response; }
       catch { const headers=new Headers(response.headers);headers.set("Cache-Control","private, no-store");return new Response(response.body,{status:response.status,statusText:response.statusText,headers}); }
     } catch (e) {
+      // Une clé refusée, un modèle introuvable, une demande que le service d'IA a refusée : le client lit une phrase simple, le détail va au
+      // journal ; les écrans d'administration, eux, montrent le détail (c'est là qu'il se corrige).
+      const defaut = (e instanceof HttpError || e instanceof UserFacingError) && !path?.startsWith("/api/admin") ? defautDuService(e) : null;
+      if (defaut) { logError("api:service-ia", e); return fail(e instanceof HttpError ? e.status : 422, phraseDuDefaut(defaut), (e as { code?: string }).code); }
       if (e instanceof HttpError) return fail(e.status, e.message, e.code);
       // Refus clair d'une fonction du studio (limite atteinte, IA indisponible…) : son message est montré tel quel,
       // jamais remplacé par « Une erreur inattendue » (ce n'est pas une panne).

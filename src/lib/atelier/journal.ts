@@ -6,6 +6,7 @@
  * la moitié des créations ne sert jamais). Le même journal compte les vidéos du mois pour le plafond du forfait.
  */
 import { all, id, json, now, one, run } from "../db";
+import { noterVideoDeSina } from "../videos-du-mois";
 import type { Mention } from "./mentions";
 
 export type CreationAtelier = {
@@ -24,12 +25,19 @@ export function inscrireCreation(o: { projectId: string; userId: string; assetId
 }
 
 /**
- * Vidéos de l'atelier faites par l'IA depuis le début de la période du budget (refusées par le contrôle : non comptées ;
- * le montage gratuit de deux vraies photos, fait par le Studio, non plus).
+ * Une vidéo guidée finie (23 décembre 2026). Celle d'un modèle de l'atelier entre dans « Mes créations » ; elle ne prend une des
+ * vidéos du mois que si l'IA a filmé au moins un plan : des photos animées par le Studio n'en prennent aucune. Celle faite sans
+ * modèle compte de la même façon dès que l'IA l'a filmée (retirer le modèle ne contourne plus le compteur). Une reprise ne part que
+ * d'une vidéo qui n'avait pas abouti, donc jamais comptée : elle s'inscrit ici comme une autre. `taches` : tout ce qu'elle a fait
+ * payer (scénario, première tentative, vidéo), pour ne jamais écrire « gratuit » sur une vidéo dont le scénario a été payé.
  */
-export function videosDuMois(projectId: string, depuis: number): number {
-  return one<{ n: number }>("SELECT COUNT(*) n FROM atelier_creations WHERE project_id = ? AND kind = 'video' AND status = 'ok' AND provider <> 'studio' AND created_at >= ?", projectId, depuis)?.n ?? 0;
+export function inscrireVideoGuidee(p: { id: string; userId: string }, o: { modele?: string | null; assetId: string; docKey: string; filmes: number; taches: (string | null | undefined)[] }) {
+  if (o.modele) inscrireCreation({ projectId: p.id, userId: p.userId, assetId: o.assetId, geste: `video:${o.modele}`, mode: "ensemble", kind: "video", provider: o.filmes > 0 ? "studio-video" : "studio", model: o.filmes > 0 ? "ai" : "photo-animee", costMicro: [...new Set(o.taches)].reduce((s, t) => s + (t ? coutDeLaTache(t) : 0), 0) });
+  else if (o.filmes > 0) noterVideoDeSina(p.id, o.docKey);
 }
+
+/** Ce qu'une tâche a coûté pour de vrai, lu dans le journal des appels. */
+export const coutDeLaTache = (jobId: string) => one<{ c: number }>("SELECT COALESCE(SUM(cost),0) c FROM ai_calls WHERE job_id = ?", jobId)?.c ?? 0;
 
 export type MaCreation = {
   id: string; assetId: string | null; url: string | null; thumbUrl: string | null; geste: string; mode: string; kind: "image" | "video";

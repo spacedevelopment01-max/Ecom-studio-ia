@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { OUTILS, OUTILS_ECARTES, OUTILS_MAX, OUTIL_DE_SINA, outilPermis, outilsPour } from "@/lib/atelier/outils";
-import { chaineGeste, plafondTexte, plafondVideos, prixBouton, prixTexte, RELECTURE_IMAGE_MICRO, SOUS_LE_PRIX, VIDEOS_ATELIER_PAR_MOIS } from "@/lib/atelier/prix";
+import { plafondTexte, plafondVideos, prixTexte, SOUS_LE_PRIX, VIDEOS_ATELIER_PAR_MOIS } from "@/lib/atelier/prix";
 import { PHRASE_A_VERIFIER, phraseRefusee } from "@/lib/atelier/verification-photos";
 import { accordValide, CONDITIONS, CONDITIONS_VERSION, controlePersonnes, demandeModeration, lireModeration, modererEntree, MODERATION_INDISPONIBLE, niveauModeration, PHRASE_ACCORD } from "@/lib/atelier/garde-fous";
 import { BFL_BASE, BFL_SAFETY, bflExpandRequest, bflImageRequest, bflPoll, bflSize, bflSubmitted, margesPour } from "@/lib/ai/bfl";
@@ -16,13 +16,13 @@ import { consigneGeste, demandeIncomplete, GESTES } from "@/lib/atelier/gestes";
 import { boiteProduit, JUGE_ETIQUETTE, REGLAGE_VRAIS_PIXELS, reposerVraisPixels, vraisPixelsActifs } from "@/lib/atelier/scene";
 import { legendeAvecMentions, mentionsDe, mentionsPour } from "@/lib/atelier/mentions";
 import { feteDesMeres, modelesPour, paques } from "@/lib/atelier/modeles-images";
-import { demandeDuModele, GESTES_CAMERA, gesteDuModele, MODELES_VIDEOS, modeleVideo } from "@/lib/atelier/modeles-videos";
+import { GESTES_CAMERA, gesteDuModele, MODELES_VIDEOS, modeleVideo, modelesVideosPour, offreQuiManque } from "@/lib/atelier/modeles-videos";
 import { ameliorerDemande, avertissement, conseilOutil, MODES } from "@/lib/atelier/conseil";
 import { manifesteStudio, signatureActive, signerImage } from "@/lib/atelier/c2pa";
 import { ELEVENLABS_BRANCHE } from "@/lib/atelier/musique";
 import { phraseNonServies } from "@/lib/atelier/journal";
 import { adaptForPlatform } from "@/lib/social-v2/platforms";
-import { avecModele, motionPrompt } from "@/lib/video-v2/three-scenes";
+import { avecModele, motionPrompt, revientAuDepart, type Scene } from "@/lib/video-v2/three-scenes";
 import { SPACES } from "@/lib/studio-nav";
 
 const tous = () => true;
@@ -30,12 +30,19 @@ const aucun = () => false;
 
 describe("les outils de l'atelier (point 8)", () => {
   it("seulement les fournisseurs accordés ; jamais fal, Higgsfield, Bria, Ideogram, MiniMax ni Imagen Product Recontext", () => {
-    const accordes = new Set(["openai", "google", "vertex", "kling", "byteplus", "bfl", "alibaba", "runware"]);
+    const accordes = new Set(["openai", "google", "bfl"]);
     for (const o of OUTILS) expect(accordes.has(o.provider)).toBe(true);
     expect(OUTILS.some((o) => /fal|higgs|bria|ideogram|minimax|recontext/i.test(o.id))).toBe(false);
     for (const k of ["fal", "bria", "ideogram", "minimax", "imagen-product-recontext"]) expect(OUTILS_ECARTES[k]).toBeTruthy();
-    // Vertex : Veo 3.1 Fast et Lite seulement.
-    expect(OUTILS.filter((o) => o.provider === "vertex").map((o) => o.model).sort()).toEqual(["veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001"]);
+  });
+
+  it("aucun outil de vidéo annoncé : il ne se choisit nulle part ; et un outil que rien ne peut ouvrir (aucun tarif) n'est pas montré", () => {
+    expect(OUTILS.every((o) => o.kind === "image" && !o.gestes.includes("video"))).toBe(true);
+    expect(outilsPour("video", tous)).toEqual([]);
+    const sansAgrandisseur = outilsPour("story", tous, { ouvrable: (id) => id !== "bfl:flux-pro-1.0-expand" });
+    expect(sansAgrandisseur.map((o) => o.id)).toEqual([OUTIL_DE_SINA]);
+    // Rien ne se dit « bon marché » ni « le moins cher » : l'outil habituel l'est.
+    expect(OUTILS.map((o) => o.mieux.join(" ")).join(" ")).not.toMatch(/bon marché|moins cher|petit prix|low-cost|lowest-cost/i);
   });
 
   it("quatre ou cinq outils au plus, le premier ouvert marqué « conseillé », chacun avec sa ligne « ce qu'il fait de mieux »", () => {
@@ -51,11 +58,6 @@ describe("les outils de l'atelier (point 8)", () => {
     expect(outilsPour("fond", aucun).some((o) => o.conseille)).toBe(false);
   });
 
-  it("Runware n'apparaît qu'en secours, quand aucun fabricant n'est ouvert", () => {
-    expect(outilsPour("video", tous).some((o) => o.provider === "runware")).toBe(false);
-    expect(outilsPour("video", (id) => id.startsWith("runware:")).find((o) => o.conseille)?.provider).toBe("runware");
-  });
-
   it("mode « SINA s'en occupe » : OpenAI seulement pour les images ; la scène reste faite par OpenAI dans tous les modes", () => {
     expect(outilsPour("fond", tous, { mode: "sina" }).map((o) => o.id)).toEqual([OUTIL_DE_SINA]);
     expect(outilsPour("scene", tous).map((o) => o.id)).toEqual([OUTIL_DE_SINA]);
@@ -67,27 +69,17 @@ describe("les outils de l'atelier (point 8)", () => {
 });
 
 describe("le compteur de l'atelier (point 1)", () => {
-  it("chaîne entière : création, relecture du juge quand il relit, une reprise probable", () => {
-    const img = chaineGeste({ kind: "image", unitMicro: 100_000 });
-    expect(img.relectureMicro).toBe(RELECTURE_IMAGE_MICRO);
-    expect(img.repriseMicro).toBe(Math.round((100_000 + RELECTURE_IMAGE_MICRO) * 0.25));
-    expect(img.totalMicro).toBe(img.creationMicro + img.relectureMicro + img.repriseMicro);
-    const video = chaineGeste({ kind: "video", unitMicro: 364_000 });
-    expect(video.repriseMicro).toBe(Math.round((364_000 + 3 * RELECTURE_IMAGE_MICRO) * 0.5));
-    expect(chaineGeste({ kind: "image", unitMicro: 50_000, relu: false }).relectureMicro).toBe(0);
-    expect(chaineGeste({ kind: "image", unitMicro: 50_000, nombre: 12 }).creationMicro).toBe(600_000);
-  });
-
   it("le prix dit en pourcentage du budget du mois, jamais en euros", () => {
-    // Forfait à 69 € : 23 € de budget le mois courant ; une vidéo de 8 s Veo 3.1 Lite (0,364 €) + relecture + reprise.
-    const total = chaineGeste({ kind: "video", unitMicro: 364_000 }).totalMicro;
-    const t = prixBouton("Vidéo de 8 secondes", total, 23_000_000, "fr");
-    expect(t).toMatch(/^Vidéo de 8 secondes : environ \d+(,\d)? % du budget du mois$/);
+    // Forfait à 69 € : 23 € de budget le mois courant.
+    const t = prixTexte(364_000, 23_000_000, "fr");
+    expect(t).toMatch(/^environ \d+(,\d)?\s% du budget du mois$/);
     expect(t).not.toMatch(/€|eur|illimit/i);
     expect(prixTexte(1_000, 23_000_000, "fr")).toBe("moins de 0,1 % du budget du mois");
     expect(prixTexte(1_000, 23_000_000, "en")).toBe("less than 0.1% of your monthly budget");
     expect(prixTexte(1_000, null, "fr")).toBe("pris sur le budget du mois");
-    expect(SOUS_LE_PRIX[0]).toMatch(/jamais compté/);
+    // Ce qui est dit est vrai : aucune reprise n'est lancée ni comptée d'avance ; une panne de l'outil ne l'est jamais.
+    expect(SOUS_LE_PRIX[0]).toMatch(/compté une seule fois\. Une panne de l'outil n'est jamais comptée/);
+    expect(SOUS_LE_PRIX[0]).not.toMatch(/reprise/);
   });
 
   it("le plafond des vidéos par forfait : 0, 3 et 6 par mois (forfaits validés), dit en clair", () => {
@@ -122,11 +114,11 @@ describe("les garde-fous d'entrée (point 2)", () => {
   });
 
   it("une personne seulement avec sa photo et son accord écrit ; l'accord porte le nom et la phrase recopiée", () => {
-    expect(controlePersonnes("ma cliente qui tient le flacon", false, "fr")).toMatch(/sans sa photo et son accord écrit/);
+    expect(controlePersonnes("ma cliente qui tient le flacon", false, "fr")).toMatch(/^Jamais de personne dans une image sans accord écrit\..*« Autoriser des personnes », dans l'onglet Images/);
     expect(controlePersonnes("ma cliente qui tient le flacon", true, "fr")).toBeNull();
     expect(controlePersonnes("un flacon sur du marbre", false, "fr")).toBeNull();
     expect(controlePersonnes("des mains qui ouvrent la boîte", false, "fr")).not.toBeNull();
-    expect(controlePersonnes("a woman holding the bottle", false, "en")).toMatch(/written consent/);
+    expect(controlePersonnes("a woman holding the bottle", false, "en")).toMatch(/without written consent.*"Allow people" in the Images tab/);
     expect(accordValide({ nom: "Jeanne", phrase: PHRASE_ACCORD[0], par: "u", at: 1 })).toBe(true);
     expect(accordValide({ nom: "Jeanne", phrase: "oui", par: "u", at: 1 })).toBe(false);
     expect(accordValide({ nom: "", phrase: PHRASE_ACCORD[0], par: "u", at: 1 })).toBe(false);
@@ -275,34 +267,77 @@ describe("les vidéos pour vendre (point 10)", () => {
     for (const g of GESTES_CAMERA) expect(g.nom[0]).not.toBe(g.nom[1].toLowerCase());
   });
 
-  it("« Le déballage » se fait SANS MAINS : la boîte s'ouvre seule, jamais une personne", () => {
+  it("« Le déballage » se fait SANS MAINS : la boîte s'ouvre seule, le vrai produit s'y voit déjà au départ, et rien ne la referme", () => {
     const m = modeleVideo("deballage")!;
     expect(m.garde[0]).toMatch(/Sans mains/);
-    const d = demandeDuModele(m, { photoDuDos: false }, "fr");
-    expect(d.ok).toBe(true);
-    if (d.ok) { expect(d.demande.request).toMatch(/aucune main/i); expect(d.demande.motion).toMatch(/no hands, no people/); expect(d.demande.motion).toMatch(/opens? by itself|open by itself/); }
-    const plan = avecModele({ scenes: [{ still: "boîte", motion: "camera push-in", title: "" }] }, { modele: "deballage" });
+    // L'image de départ montre le produit : il se compare au vrai, et le modèle vidéo n'a pas à l'inventer.
+    expect(m.scene).toMatch(/couvercle entrouvert : le produit se voit déjà/);
+    expect(m.scene).toMatch(/aucune main, aucune personne/);
+    const plan = avecModele({ scenes: [{ still: "boîte", motion: "camera push-in", title: "" }] as Scene[] }, { modele: "deballage" });
     // À l'écran, le geste porte son nom français ; le modèle vidéo reçoit sa consigne exacte.
     expect(plan.scenes[0].motion).toBe(gesteDuModele(m, { photoDuDos: false }).nom[0]);
-    expect(motionPrompt(plan.scenes[0])).toMatch(/^[a-z -]+.*; no hands, no people\. Only the camera/);
-    expect(motionPrompt({ still: "", title: "", motion: "Travelling latéral" }, { services: true })).toMatch(/^slow lateral tracking shot past the subject;/);
-    expect(motionPrompt({ still: "", title: "", motion: "Travelling latéral" }, { services: true })).not.toMatch(/product/i);
-    expect(motionPrompt({ still: "", title: "", motion: "La caméra monte vers la fenêtre" })).toMatch(/^La caméra monte vers la fenêtre\. Only the camera/);
-    expect(motionPrompt(plan.scenes[0])).toMatch(/Only the camera and the light move, and the lid of the box, lifting open by itself:/);
-    expect(motionPrompt(plan.scenes[0])).toMatch(/no people, no hands/);
+    const consigne = motionPrompt(plan.scenes[0]);
+    expect(consigne).toMatch(/^Camera: high-angle shot looking down on the product/);
+    expect(consigne).toMatch(/One thing moves by itself: the lid of the box lifts fully open by itself and uncovers the whole product inside\. Everything else in the scene stays still\./);
+    expect(consigne).toMatch(/No people, no hands/);
+    // Jamais deux ordres contraires : le produit ne « reste pas immobile » pendant que sa boîte s'ouvre, ni « seulement ce qui se voit déjà ».
+    expect(consigne).not.toMatch(/perfectly still|does not move|already visible/i);
+    expect(revientAuDepart(plan.scenes[0])).toBe(false);
+    // Le scénario accepté tient dans ses limites (le contrat refuse 121 signes).
+    expect(plan.scenes[0].moves!.length).toBeLessThanOrEqual(120);
     // Aucun modèle ne montre une main ou une personne : ces mots n'apparaissent que dans « aucune main, aucune personne ».
     for (const x of MODELES_VIDEOS) expect(x.scene.replace(/aucune (main|personne)/gi, "")).not.toMatch(/\b(mains?|personnes?|client|cliente)\b/i);
   });
 
-  it("l'avant-après n'invente jamais l'après ; l'offre n'est jamais inventée ; le tour complet seulement avec une photo du dos", () => {
-    expect(demandeDuModele(modeleVideo("avant-apres")!, { photoDuDos: false }, "fr")).toMatchObject({ ok: false });
+  it("aucun geste ne demande une chose puis son contraire, et l'image de fin ne sert qu'à un geste qui revient au départ", () => {
+    for (const g of GESTES_CAMERA) {
+      const scene = { still: "", title: "", motion: g.nom[0] }, consigne = motionPrompt(scene);
+      expect(consigne, g.id).not.toMatch(/no orbit|perfectly still|past the/i);
+      if (/arc|orbit/.test(consigne)) expect(consigne, g.id).toMatch(/in front of the product/);
+      expect(consigne, g.id).toMatch(/never its back or a hidden part/);
+      expect(consigne, g.id).toMatch(/keeps exactly the same shape, proportions, colours, details and printed text/);
+      expect(revientAuDepart(scene), g.id).toBe(["fixe", "main-legere"].includes(g.id));
+    }
+    // Le tour complet choisi à la main montrerait un dos que personne n'a photographié : la caméra reste devant.
+    expect(motionPrompt({ still: "", title: "", motion: "Tour autour du produit" })).toBe(motionPrompt({ still: "", title: "", motion: "Demi-tour" }));
+    // Un métier de services : le même geste, avec « le sujet ».
+    expect(motionPrompt({ still: "", title: "", motion: "Travelling latéral" }, { services: true })).toMatch(/^Camera: slow lateral tracking shot, the subject staying fully in frame\./);
+    expect(motionPrompt({ still: "", title: "", motion: "Travelling latéral" }, { services: true })).not.toMatch(/product/i);
+    // Un mouvement écrit avec ses mots : ce qu'il décrit bouge, le reste non (la vapeur demandée n'est plus interdite juste après).
+    const ecrit = motionPrompt({ still: "", title: "", motion: "La vapeur monte de la tasse pendant que la caméra avance." });
+    expect(ecrit).toMatch(/^La vapeur monte de la tasse pendant que la caméra avance\. Only what this sentence describes moves; everything else in the scene stays still\./);
+    expect(ecrit).not.toMatch(/no smoke|no liquid/);
+    expect(revientAuDepart({ motion: "La vapeur monte de la tasse." })).toBe(false);
+    expect(motionPrompt({ still: "", title: "", motion: "" })).toMatch(/^Camera: slow push-in towards the product\./);
+  });
+
+  it("l'avant-après n'invente jamais l'après ; l'offre s'écrit avec les mots du client, mot pour mot ; le tour complet seulement avec une photo du dos", () => {
     expect(modeleVideo("avant-apres")!.sansIa).toBe(true);
-    expect(demandeDuModele(modeleVideo("offre")!, { photoDuDos: false, offre: "" }, "fr")).toMatchObject({ ok: false });
-    const o = demandeDuModele(modeleVideo("offre")!, { photoDuDos: false, offre: "-20 % jusqu'au 30 novembre" }, "fr");
-    expect(o.ok && o.demande.request).toMatch(/« -20 % jusqu'au 30 novembre »/);
+    expect(offreQuiManque(modeleVideo("offre"), "  ", "fr")).toMatch(/jamais inventée/);
+    expect(offreQuiManque(modeleVideo("offre", true), undefined, "en")).toMatch(/never made up/);
+    expect(offreQuiManque(modeleVideo("offre"), "−20 % sur tout", "fr")).toBeNull();
+    expect(offreQuiManque(modeleVideo("cadeau"), "", "fr")).toBeNull();
+    const plan = avecModele({ scenes: [{ still: "x", motion: "m", title: "Titre de l'IA" }, { still: "y", motion: "m", title: "Suite" }], line: "La signature" }, { modele: "offre", offre: "−20 % sur tout", offreFin: "Jusqu'au 31 décembre" });
+    expect(plan.scenes.map((s) => s.title)).toEqual(["−20 % sur tout", "Suite"]);
+    expect(plan.scenes[0]).toMatchObject({ titleSize: "large" });
+    expect(plan.line).toBe("Jusqu'au 31 décembre");
+    // Sans date de fin, rien n'en parle ; et une offre donnée à un autre modèle n'écrit rien.
+    expect(avecModele({ scenes: [{ still: "x", motion: "m", title: "" }], line: "La signature" }, { modele: "offre", offre: "−20 % sur tout" }).line).toBe("La signature");
+    expect(avecModele({ scenes: [{ still: "x", motion: "m", title: "Titre" }] }, { modele: "cadeau", offre: "−20 %" }).scenes[0].title).toBe("Titre");
     expect(gesteDuModele(modeleVideo("tourne")!, { photoDuDos: false }).id).toBe("demi-tour");
     expect(gesteDuModele(modeleVideo("tourne")!, { photoDuDos: true }).id).toBe("tour");
     expect(avecModele({ scenes: [{ still: "x", motion: "m", title: "" }] }, {}).scenes[0].motion).toBe("m");
+  });
+
+  it("sans modèle vidéo, chaque modèle a sa phrase vraie : ce qui ne se fait pas encore est dit, jamais promis", () => {
+    for (const services of [false, true]) for (const m of modelesVideosPour(services).filter((x) => !x.sansIa)) {
+      expect(m.pourLInstant, m.id).toHaveLength(2);
+      expect(m.pourLInstant![0], m.id).toMatch(/vraies? photos?\b/);
+      expect(`${m.garde[0]} ${m.quoi[0]}`, m.id).not.toMatch(/chaque image est relue/);
+      if (services) expect(m.pourLInstant!.join(" "), m.id).not.toMatch(/produit|product|emball/i);
+    }
+    expect(modeleVideo("tourne")!.pourLInstant![0]).toMatch(/ne tourne pas encore/);
+    expect(modeleVideo("deballage")!.pourLInstant![0]).toMatch(/Aucune boîte ne s'ouvre encore/);
   });
 
   it("la musique vient du compositeur du Studio ; ElevenLabs n'est pas branché (point 11)", () => {
@@ -335,7 +370,7 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
   it("les phrases que l'écran et SINA partagent ne tutoient ni ne vouvoient ; les règles, à l'écran seulement, vouvoient sans être redemandées", () => {
     const partagees = [
       ...Object.values(GESTES).flatMap((g) => [g.nom[0], g.aide[0], g.demande?.label[0] ?? ""]),
-      ...MODELES_VIDEOS.flatMap((m) => [m.nom[0], m.quoi[0], m.garde[0]]), ...modelesPour(new Date("2026-05-01"), { offreSaisie: true }).flatMap((m) => [m.nom[0], m.idee[0]]),
+      ...[...MODELES_VIDEOS, ...modelesVideosPour(true)].flatMap((m) => [m.nom[0], m.quoi[0], m.garde[0], m.pourLInstant?.[0] ?? ""]), offreQuiManque({ offre: true }, "", "fr")!, ...modelesPour(new Date("2026-05-01"), { offreSaisie: true }).flatMap((m) => [m.nom[0], m.idee[0]]),
       ...OUTILS.flatMap((o) => [o.nom[0], o.mieux[0]]), SOUS_LE_PRIX[0], MODERATION_INDISPONIBLE[0], PHRASE_A_VERIFIER[0], phraseRefusee(["violence"], "fr"),
       prixTexte(500_000, 23_000_000, "fr"), prixTexte(1, null, "fr"), plafondTexte(plafondVideos("vendre", 3), "fr")!, plafondTexte(plafondVideos("creer", 0), "fr")!, phraseNonServies(1, "fr")!, phraseNonServies(3, "fr")!,
       controlePersonnes("des mains qui ouvrent la boîte", false, "fr")!, demandeIncomplete("fond", "", "fr")!,
@@ -345,7 +380,7 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
     const erreurs = ["placer.ts", "avant-apres.ts", "retouche.ts"].map((f) => fs.readFileSync(`src/lib/atelier/${f}`, "utf8")).join("\n");
     expect([...erreurs.matchAll(/\bL\(\s*"((?:\\.|[^"\\])*)"/g)].map((m) => m[1]).join("\n")).not.toMatch(/(?<![\p{L}-])(tu|toi|ton|ta|tes|te|vous|votre|vos)(?![\p{L}-])/iu);
     expect(CONDITIONS.map((c) => c[0]).join("\n")).toMatch(/Vous ne déposez que des photos/);
-    expect(CONDITIONS_VERSION).toBe("2026-12-22");
+    expect(CONDITIONS_VERSION).toBe("2026-12-23");
   });
 
   it("la phrase sur ce qui dort", () => {

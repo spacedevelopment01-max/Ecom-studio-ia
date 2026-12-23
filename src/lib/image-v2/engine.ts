@@ -38,6 +38,7 @@ import { loadWordingRules } from "../client-wording";
 import { rejectedDirections } from "./direction";
 import { frameTo } from "./formats";
 import { PRODUCT_KINDS, stagesFor } from "./intent";
+import { mentionsPour } from "../atelier/mentions";
 import { gateImage, localImageCheck,dHash } from "./quality";
 import { candidateKey, searchCandidates, shortlist, type SearchStats, type TypedSearch } from "./search";
 import { typedQueries, typedWords } from "../stock/typed-search";
@@ -53,6 +54,8 @@ import {withQuotedImageRoute} from '../ai/media-providers';
 export const IMAGE_V2_VERSION = "5a.1";
 
 export type ImageRequestV2 = BriefRequest & {
+  /** Le produit du Catalogue à montrer (clé de `subjectOptions`) ; absent : le produit principal du projet. */
+  productKey?: string;
   /** Raccordement versionné ; absent : comportement historique conservé. */
   binding?: ImageBinding;
   /** Un accord peut autoriser moins de reprises que la politique générale, jamais davantage. */
@@ -141,7 +144,7 @@ export async function runImageEngineV2(ctx: JobContext | null, projectId: string
   const loaded = loadProject(projectId);
   const resolved=req.binding?resolveImageBinding(loaded,req.binding):null;
   if(resolved)for(const reference of resolved.pins){try{await sharp(assetData(getAsset(reference.assetId)!),{failOn:'error'}).stats();}catch{throw new UserFacingError(L('La photo de référence est illisible. Aucun appel de génération lancé.','Reference photo is unreadable. No generation request started.'),'image_reference_unreadable');}}
-  const p=resolved?.project??loaded;
+  const p=resolved?.project??(req.productKey?await (await import("../atelier/produits")).projetDuProduit(loaded,req.productKey):loaded);
   if(resolved)req={...req,references:resolved.references,peopleAllowed:false,bindingDigest:resolved.digest,...(resolved.binding.product?{productFidelity:true}:{}),...(resolved.service?{service:resolved.service}:{}),...(resolved.nativeEdit?{nativeEdit:resolved.nativeEdit,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,noStock:true}:{} )};
   brainView(p, "image"); // Précontrôle avant tout appel, même si un adaptateur lit ensuite un brief local.
   const jobId = ctx?.job.id ?? null;
@@ -392,6 +395,8 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
       service: req.service?.name ?? null,
       sourceAssetId: brief.references[0] ?? null,
       versionOf:brief.nativeEdit?(getAsset(brief.nativeEdit.sourceAssetId)?.version_of??brief.nativeEdit.sourceAssetId):null,
+      // Une personne que la relecture a vue sur une image créée : permise par le client, elle porte la mention de la loi.
+      mentions: mentionsPour({ personneCreee: !brief.nativeEdit && brief.people !== false && review?.personVisible === true }),
     });
     if (req.preserveOriginal) {
       const format = (await sharp(gen.img).metadata()).format;

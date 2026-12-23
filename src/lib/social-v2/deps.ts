@@ -20,7 +20,7 @@ import { validCutouts } from "../engine/cutouts";
 import { isAutoUsable } from "../quality/usable";
 import { publishPost, alreadyPublished, type Connection, type PostRow, type PublishResult } from "../social/publish";
 import { platformSpec } from "./platforms";
-import { aiPostProbableMicro, estimateTaskMicro, publicationReviewMicro, capMicro, estimateMicro } from "../ai/estimate";
+import { aiPostProbableMicro, estimateTaskMicro, publicationReviewMicro, capMicro, estimateMicro, rewriteProbableMicro } from "../ai/estimate";
 import { aiPostMaxMicro, textLayoutMaxMicro } from "../ai/media-providers";
 import type { CreativeSubject } from "../creative-subject";
 import { creativeContract, type Editorial } from "./creative-contract";
@@ -294,7 +294,7 @@ export function realSocialDeps(ctx: JobContext | null, p: Project, aiActive: boo
       return { ...r, costMicro: c };
     },
     // Estimations du studio (tarifs de l'administration, marge de sécurité comprise).
-    estimate: (kind) => (kind === "video" ? capMicro(estimateMicro("video-clip")) : kind === "rewrite" ? capMicro(Math.round(estimateMicro("blog") / 20)) : kind === "ai_post" ? aiPostEstimate() : capMicro(estimateMicro("image"))),
-    probable: (kind) => (kind === "video" ? estimateMicro("video-clip") : kind === "rewrite" ? Math.round(estimateMicro("blog") / 20) : kind === "ai_post" ? aiPostProbableMicro() : estimateMicro("image")),
+    estimate: (kind) => (kind === "video" ? capMicro(estimateMicro("video-clip")) : kind === "rewrite" ? capMicro(rewriteProbableMicro()) : kind === "ai_post" ? aiPostEstimate() : capMicro(estimateMicro("image"))),
+    probable: (kind) => (kind === "video" ? estimateMicro("video-clip") : kind === "rewrite" ? rewriteProbableMicro() : kind === "ai_post" ? aiPostProbableMicro() : estimateMicro("image")),
   };
 }

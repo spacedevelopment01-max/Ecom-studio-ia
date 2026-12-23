@@ -11,7 +11,8 @@
  * mur d'images. Rien d'autre ne change : mêmes devis, mêmes prix, mêmes relectures, mêmes garde-fous.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, Info, Lock, Megaphone, Monitor, Pin, Play, Printer, ShieldCheck, Sparkles, Square, Video, Wallpaper, Wand2, Layers } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, ImagePlus, Info, Lock, Megaphone, Monitor, Pin, Play, Printer, ShieldCheck, Sparkles, Square, UserRound, Video, Wallpaper, Wand2, Layers } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -24,13 +25,14 @@ import type { OutilMontre } from "@/lib/atelier/outils";
 import { lienVideoGuidee, type ModeleVideo } from "@/lib/atelier/modeles-videos";
 
 type T2 = readonly [string, string];
-type OutilVue = { id: string; nom: T2; mieux: T2; disponible: boolean; conseille: boolean; redessine: boolean; secours: boolean; prixMicro: number | null; prix: string | null; prixCourt: string | null };
+type OutilVue = { id: string; nom: T2; mieux: T2; disponible: boolean; conseille: boolean; redessine: boolean; prixMicro: number | null; prix: string | null; prixCourt: string | null };
 type GesteVue = { id: string; nom: T2; aide: T2; kind: "image" | "video"; demande: { label: T2; exemple: T2; min: number } | null; outils: OutilVue[]; conseil: string | null };
 type ModeleImageVue = { id: string; nom: T2; idee: T2; offre?: boolean; format: string; epingle: boolean; dansJours: number | null };
-export type ModeleVideoVue = { id: string; nom: T2; quoi: T2; geste: string; dureeS: number; /** La durée du devis : ce qui est vraiment fait et compté. */ dureeAffichee: number; secondesFilmees: number; plans: number; garde: T2; as: "post" | "ad"; scene: string; sansIa?: boolean; offre?: boolean; outil: string | null; gratuit: boolean; prix: string | null; prixCourt: string | null; auPlus: string | null; raison: string | null; planSur?: string | null };
+export type ModeleVideoVue = { id: string; nom: T2; quoi: T2; geste: string; dureeS: number; /** La durée du devis : ce qui est vraiment fait et compté. */ dureeAffichee: number; secondesFilmees: number; plans: number; garde: T2; /** Ce qu'il reçoit vraiment tant que rien n'est filmé par l'IA (`planSur`). */ pourLInstant?: T2; as: "post" | "ad"; scene: string; sansIa?: boolean; offre?: boolean; outil: string | null; gratuit: boolean; prix: string | null; prixCourt: string | null; auPlus: string | null; raison: string | null; /** Fermé faute de photo du produit : le geste qui l'ajoute remplace le bouton. */ photoManque?: boolean; planSur?: string | null };
 type Creation = { id: string; assetId: string | null; url: string | null; thumbUrl: string | null; geste: string; mode: string; kind: "image" | "video"; outil: string; cout: string; costMicro: number; status: "ok" | "rate" | "produit_modifie"; at: number; servie: boolean; usages: string[] };
 type PhotoProduit = { id: string; url: string; thumbUrl: string | null };
-type EnCours = { id: string; kind: "image" | "video"; progress: number | null; sourceUrl: string | null };
+type ProduitVue = PhotoProduit & { key: string; nom: string };
+type EnCours = { id: string; kind: "image" | "video"; /** Le scénario d'une vidéo s'écrit : rien n'est encore filmé. */ scenario?: true; progress: number | null; sourceUrl: string | null };
 export type Etat = {
   modes: { id: Mode; nom: T2; aide: T2 }[];
   conditions: { acceptees: boolean; texte: T2[] };
@@ -38,6 +40,8 @@ export type Etat = {
   sousLePrix: T2;
   gestes: GesteVue[];
   lotMax: number;
+  /** Combien de photos « tout mon catalogue » traiterait : son prix est celui de toutes. */
+  lotPhotos: number;
   plafondVideos: { inclus: number; faites: number; restantes: number; phrase: string | null };
   modelesImages: ModeleImageVue[];
   modelesVideos: ModeleVideoVue[];
@@ -49,6 +53,10 @@ export type Etat = {
   nonServies: { n: number; phrase: string | null };
   produit: { nom: string | null; services: boolean };
   photosProduit: PhotoProduit[];
+  /** Les produits que l'atelier peut montrer, chacun avec sa vraie photo ; vide pour un métier de services. */
+  produits: ProduitVue[];
+  /** Aucun produit n'a sa photo : dit avant tout prix, avec l'endroit où l'ajouter. */
+  photoManquante: { phrase: string; ou: "ici" | "catalogue" } | null;
   enCours: EnCours[];
 };
 
@@ -90,7 +98,7 @@ function useSuivi(onDone: () => unknown) {
       try {
         const { job } = await api<{ job: { status: string; error: string | null; message?: string | null } }>(`/api/jobs/${jobId}`);
         if (job.status === "done") { await onDone(); toast("ok", t("C'est prêt : regardez dans « Mes créations ».", "It's ready: look in \"My creations\".")); return; }
-        if (["failed", "cancelled", "blocked"].includes(job.status)) { await onDone(); toast("bad", job.error || job.message || t("La création a échoué : rien ne vous est compté pour un essai raté par l'outil.", "Creation failed: a try the tool got wrong is never charged to you.")); return; }
+        if (["failed", "cancelled", "blocked"].includes(job.status)) { await onDone(); toast("bad", job.error || job.message || t("La création n'a pas abouti. Une panne de l'outil ne vous est jamais comptée.", "The creation didn't go through. A tool failure is never charged to you.")); return; }
       } catch { /* on réessaie */ }
       if (Date.now() - start < 20 * 60_000) timers.current.push(setTimeout(tick, Date.now() - start < 60_000 ? 1500 : 5000));
     };
@@ -120,7 +128,8 @@ export default function TabAtelier() {
   const toast = useToast();
   const locked = useCreationLocked();
   const [poll, setPoll] = useState<number | undefined>(undefined);
-  const { data, reload } = useApi<Etat>(`/api/projects/${id}/atelier`, { poll });
+  // La langue est dans l'adresse : les prix et les conseils écrits par le serveur changent avec elle, sans recharger la page.
+  const { data, reload } = useApi<Etat>(`/api/projects/${id}/atelier?lang=${lang}`, { poll });
   const [mode, setMode] = useState<Mode>("ensemble");
   const [type, setType] = useState<"image" | "video">("image");
   const [decor, setDecor] = useState("");
@@ -129,6 +138,7 @@ export default function TabAtelier() {
   const [modele, setModele] = useState<ModeleVideoVue | null>(null);
   const [avantApres, setAvantApres] = useState(false);
   const [papier, setPapier] = useState<AssetView | "choisir" | null>(null);
+  const [produitKey, setProduitKey] = useState<string | null>(null);
   const suivre = useSuivi(reload);
   const sceneRef = useRef<HTMLDivElement>(null);
   const decorRef = useRef<HTMLInputElement>(null);
@@ -151,6 +161,8 @@ export default function TabAtelier() {
     versLaScene();
   };
   const ferme = locked || !data.conditions.acceptees;
+  // Le produit montré par ses images et ses vidéos : le sien s'il l'a choisi, sinon le premier qui a sa photo.
+  const produit = data.produits.find((x) => x.key === produitKey) ?? data.produits[0] ?? null;
   return (
     <div className="@container mx-auto grid max-w-7xl grid-cols-1 gap-8" data-atelier>
       {locked && <PlanRequired what="images" />}
@@ -163,7 +175,7 @@ export default function TabAtelier() {
       )}
 
       <div ref={sceneRef} className="scroll-mt-4">
-        <Scene etat={data} mode={mode} setMode={setMode} type={type} setType={setType} decor={decor} setDecor={setDecor} ajouts={ajouts} setAjouts={setAjouts} onStarted={onStarted} disabled={ferme} decorRef={decorRef} onModele={setModele} />
+        <Scene etat={data} mode={mode} setMode={setMode} type={type} setType={setType} decor={decor} setDecor={setDecor} ajouts={ajouts} setAjouts={setAjouts} onStarted={onStarted} disabled={ferme} decorRef={decorRef} onModele={setModele} produit={produit} onProduit={setProduitKey} onPhoto={reload} />
       </div>
       <VideosSection etat={data} onChoisir={setModele} />
       <RetouchesSection etat={data} disabled={ferme} onGeste={(g) => setGeste({ geste: g })} onScene={versLaScene} onAvantApres={() => setAvantApres(true)} onPapier={() => setPapier("choisir")} />
@@ -176,7 +188,7 @@ export default function TabAtelier() {
             <button key={m.id} type="button" onClick={() => remplir(m)} data-atelier-modele-image={m.id} className={cx("flex h-full flex-col items-start justify-start rounded-2xl border p-3 text-left", m.epingle ? "border-[var(--or-2)] bg-[var(--or-soft)]" : "border-line bg-card hover:border-ink")}>
               <span className="flex items-center gap-1.5 font-medium">{m.epingle && <Pin className="size-3.5 text-[var(--or-texte)]" aria-label={t("Épinglé par SINA", "Pinned by SINA")} />}{pick(m.nom, lang)}</span>
               <span className="mt-1 block text-xs text-muted">{pick(m.idee, lang)}</span>
-              {m.offre && <span className="mt-1 block text-xs text-warn">{t("Écrivez votre offre dans la demande : elle n'est jamais inventée.", "Write your offer in the request: I don't invent it.")}</span>}
+              {m.offre && <span className="mt-1 block text-xs text-warn">{t("L'image laisse la place de votre offre : vous l'écrivez ensuite dans la publication.", "The image leaves room for your offer: you write it afterwards in the post.")}</span>}
               {m.dansJours != null && m.dansJours <= 21 && <span className="mt-1 block text-xs">{m.dansJours === 0 ? t("C'est aujourd'hui", "It's today") : t(`Dans ${m.dansJours} jours`, `In ${m.dansJours} days`)}</span>}
             </button>
           ))}
@@ -188,8 +200,8 @@ export default function TabAtelier() {
       <MediaPicker open={papier === "choisir"} onClose={() => setPapier((x) => (x === "choisir" ? null : x))} kinds={["image"]} title={t("Choisir la photo à imprimer", "Choose the photo to print")} onPick={([a]) => setPapier(a ?? null)} />
       <Modal open={!!papier && papier !== "choisir"} onClose={() => setPapier(null)} title={t("Pour l'affiche et l'étal", "For posters and the stall")} wide>{papier && papier !== "choisir" && <Recadrer projectId={id} a={papier} depart="affiche" onDone={() => { setPapier(null); void reload(); }} onCancel={() => setPapier(null)} />}</Modal>
       <GesteDialog etat={data} ouvert={geste} setOuvert={setGeste} mode={mode} onStarted={onStarted} disabled={ferme} />
-      <ModeleDialog etat={data} modele={modele} onClose={() => setModele(null)} projectId={id} onAvantApres={() => { setModele(null); setAvantApres(true); }} />
-      <AvantApres open={avantApres} onClose={() => setAvantApres(false)} />
+      <ModeleDialog etat={data} modele={modele} onClose={() => setModele(null)} projectId={id} produit={produit} onProduit={setProduitKey} onPhoto={reload} onAvantApres={() => { setModele(null); setAvantApres(true); }} />
+      <AvantApres open={avantApres} onClose={() => setAvantApres(false)} onStarted={onStarted} />
     </div>
   );
 }
@@ -201,15 +213,118 @@ export function imagesDeLaScene(creations: Pick<Creation, "id" | "url" | "thumbU
   return [...faites, ...vraies].slice(0, 3);
 }
 
+/**
+ * SA DEMANDE NOMME UNE PERSONNE (23 décembre 2026) : au lieu d'un refus sans issue, il choisit ici. « Sans personne » : la même
+ * demande, et personne n'est montré. « Autoriser » : le bouton de son projet s'allume (le même que dans l'onglet Images) et sa
+ * demande repart toute seule vers son prix. null : il referme et change ses mots.
+ */
+export type ChoixPersonne = "sans" | "avec" | null;
+export function useAccordPersonnes() {
+  const { id, reload } = useProject();
+  const t = useT();
+  const toast = useToast();
+  const [attente, setAttente] = useState<{ resolve: (c: ChoixPersonne) => void } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const demander = useCallback(() => new Promise<ChoixPersonne>((resolve) => setAttente({ resolve })), []);
+  const fermer = (c: ChoixPersonne) => { attente?.resolve(c); setAttente(null); };
+  const autoriser = async () => {
+    setBusy(true);
+    try {
+      await api(`/api/projects/${id}`, { method: "PATCH", body: { settings: { peopleAllowed: true } } });
+      await reload();
+      fermer("avec");
+    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+  };
+  const dialog = (
+    <Modal open={!!attente} onClose={() => fermer(null)} title={t("Montrer une personne ?", "Show a person?")}>
+      <ChoixPersonnes busy={busy} onSans={() => fermer("sans")} onAutoriser={autoriser} onModifier={() => fermer(null)} />
+    </Modal>
+  );
+  return { demander, dialog };
+}
+
+export function ChoixPersonnes({ busy, onSans, onAutoriser, onModifier }: { busy: boolean; onSans: () => void; onAutoriser: () => void; onModifier: () => void }) {
+  const t = useT();
+  const carte = "grid w-full gap-1 rounded-2xl border p-4 text-left transition disabled:opacity-55";
+  return (
+    <div className="grid gap-3 text-sm" data-atelier-personne>
+      <p className="text-ink-2">{t("Votre demande parle d'une personne. Le Studio n'en montre jamais sans votre accord.", "Your request mentions a person. The Studio never shows one without your consent.")}</p>
+      <button type="button" disabled={busy} onClick={onSans} className={cx(carte, "border-line bg-card hover:border-ink")} data-atelier-sans-personne>
+        <span className="flex items-center gap-2 font-semibold"><ImageIcon className="size-4 shrink-0" aria-hidden />{t("Faire sans personne", "Make it without anyone")}</span>
+        <span className="text-ink-2">{t("La même demande, et personne n'apparaît sur l'image.", "The same request, and nobody appears in the image.")}</span>
+      </button>
+      <button type="button" disabled={busy} onClick={onAutoriser} className={cx(carte, "border-line bg-card hover:border-ink")} aria-busy={busy || undefined} data-atelier-autoriser-personnes>
+        <span className="flex items-center gap-2 font-semibold"><UserRound className="size-4 shrink-0" aria-hidden />{t("Autoriser des personnes", "Allow people")}</span>
+        <span className="text-ink-2">{t("Pour tout ce projet : images, vidéos et publicités. La personne est créée par l'IA : ce n'est ni vous, ni un de vos clients. Vos publications porteront la mention que la loi demande.", "For this whole project: images, videos and ads. The person is made by AI: it is neither you nor one of your customers. Your posts will carry the notice the law requires.")}</span>
+      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 basis-56 text-xs text-muted">{t("Vous retirez cet accord quand vous voulez, dans l'onglet Images.", "You can withdraw this consent whenever you like, in the Images tab.")}</p>
+        <Button variant="ghost" disabled={busy} onClick={onModifier}>{t("Changer ma demande", "Change my request")}</Button>
+      </div>
+    </div>
+  );
+}
+/** Le refus « il manque l'accord pour montrer une personne », dit par le serveur avant tout devis. */
+const manqueLAccord = (e: unknown) => (e as { code?: string } | null)?.code === "atelier_personne";
+
+/** Avec quel produit ? Une boutique qui en vend plusieurs le dit ici, pour ses images comme pour ses vidéos ; un seul produit : rien à choisir. */
+export function ChoixProduit({ produits, produit, onChange, className }: { produits: ProduitVue[]; produit: ProduitVue | null; onChange: (key: string) => void; className?: string }) {
+  const t = useT();
+  if (!produit || produits.length < 2) return null;
+  return (
+    <label className={cx("flex min-w-0 items-center gap-2.5 text-sm", className)} data-atelier-produit={produit.key}>
+      <img src={produit.thumbUrl ?? produit.url} alt="" className="size-11 shrink-0 rounded-xl object-cover" />
+      <span className="hidden shrink-0 text-muted min-[480px]:inline">{t("Avec", "With")}</span>
+      <select aria-label={t("Avec quel produit ?", "With which product?")} value={produit.key} onChange={(e) => onChange(e.target.value)} className="min-h-11 min-w-0 flex-1 text-ellipsis rounded-xl border border-line bg-card px-3 text-[15px] font-medium">
+        {produits.map((x) => <option key={x.key} value={x.key}>{x.nom}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Aucun produit n'a sa photo : ce qui manque, et le geste qui l'ajoute, ici même ou dans la fiche du produit. Avant, le prix s'acceptait puis la création échouait. */
+export function PhotoManquante({ manque, projectId, onPhoto, className }: { manque: NonNullable<Etat["photoManquante"]>; projectId: string; onPhoto: () => unknown; className?: string }) {
+  const t = useT();
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const envoyer = async (files: FileList | null) => {
+    if (!files?.length || busy) return;
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      Array.from(files).slice(0, 10).forEach((x) => fd.append("files", x));
+      fd.append("role", "original");
+      const { avertissements } = await api<{ avertissements?: string[] }>(`/api/projects/${projectId}/files`, { form: fd });
+      await onPhoto();
+      // Une photo gardée de côté (pas encore vérifiée, ou refusée) le dit avec sa phrase.
+      if (avertissements?.length) toast("bad", avertissements[0]);
+      else toast("ok", t("Votre photo est là : l'atelier part d'elle.", "Your photo is in: the workshop starts from it."));
+    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <div className={cx("flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 text-sm", className)} data-atelier-photo-manque={manque.ou}>
+      <p className="min-w-0 flex-1 basis-60">{manque.phrase}</p>
+      {manque.ou === "ici" ? (
+        <>
+          <Button variant="secondary" className={BOUTON_BARRE} loading={busy} icon={<ImagePlus className="size-4" aria-hidden />} onClick={() => input.current?.click()} data-atelier-ajouter-photo>{t("Ajouter une photo", "Add a photo")}</Button>
+          <input ref={input} type="file" accept="image/*" multiple className="hidden" aria-label={t("Photos de votre produit", "Photos of your product")} onChange={(e) => { void envoyer(e.target.files); e.target.value = ""; }} />
+        </>
+      ) : <Link href={`/studio/${projectId}/catalogue`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-center text-sm font-medium leading-tight text-ink hover:border-ink" data-atelier-ouvrir-catalogue>{t("Ouvrir mon Catalogue", "Open my Catalog")}<ArrowRight className="size-4" aria-hidden /></Link>}
+    </div>
+  );
+}
+
 /** La grande barre « Que voulez-vous créer ? » : un bouton qui ne se coupe jamais (il passe à la ligne et grandit). */
 const BOUTON_BARRE = "!h-auto min-h-11 !whitespace-normal py-2.5 text-center leading-tight";
 
-export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajouts, setAjouts, onStarted, disabled, decorRef, onModele }: { etat: Etat; mode: Mode; setMode: (m: Mode) => void; type: "image" | "video"; setType: (t: "image" | "video") => void; decor: string; setDecor: (s: string) => void; ajouts: string[]; setAjouts: (a: string[]) => void; onStarted: (jobId?: string) => void; disabled: boolean; decorRef: React.RefObject<HTMLInputElement | null>; onModele: (m: ModeleVideoVue) => void }) {
+export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajouts, setAjouts, onStarted, disabled, decorRef, onModele, produit, onProduit, onPhoto }: { etat: Etat; mode: Mode; setMode: (m: Mode) => void; type: "image" | "video"; setType: (t: "image" | "video") => void; decor: string; setDecor: (s: string) => void; ajouts: string[]; setAjouts: (a: string[]) => void; onStarted: (jobId?: string) => void; disabled: boolean; decorRef: React.RefObject<HTMLInputElement | null>; onModele: (m: ModeleVideoVue) => void; produit: ProduitVue | null; onProduit: (key: string) => void; onPhoto: () => unknown }) {
   const { id } = useProject();
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
   const cost = useCostConfirm();
+  const personnes = useAccordPersonnes();
   const reduit = useMouvementReduit();
   const geste = etat.gestes.find((g) => g.id === "scene")!;
   const outilScene = geste.outils.find((o) => o.conseille) ?? null;
@@ -217,7 +332,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
   const [busy, setBusy] = useState(false);
   const [modeleId, setModeleId] = useState<string>(etat.modelesVideos.find((m) => !m.gratuit && m.prix)?.id ?? etat.modelesVideos[0]?.id ?? "");
   const operation = useRef<string | null>(null);
-  useEffect(() => { operation.current = null; }, [decor, ajouts, aspect]);
+  useEffect(() => { operation.current = null; }, [decor, ajouts, aspect, produit?.key]);
   const ameliorer = async () => {
     try {
       const r = await api<{ texte: string; ajouts: string[] }>(`/api/projects/${id}/atelier`, { body: { action: "ameliorer", texte: decor, geste: "scene", aspect } });
@@ -225,17 +340,21 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
     } catch (e) { toast("bad", (e as Error).message); }
   };
   const demande = [decor.trim(), ...ajouts].filter(Boolean).join(lang === "en" ? "; " : " ; ").slice(0, 200);
-  const go = async () => {
+  const go = async (sansPersonne = false): Promise<void> => {
     setBusy(true);
     try {
       const operationId = operation.current ?? (operation.current = crypto.randomUUID());
-      const request = { kind: "usage_scene", aspect, topic: demande || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode } };
+      const request = { kind: "usage_scene", aspect, topic: demande || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode, ...(produit ? { produit: produit.key } : {}), ...(sansPersonne ? { sansPersonne: true } : {}) } };
       const quote = await api<{ jobId?: string; approvalToken: string; maximumMicro: number; estimatePct: number; maximumPct: number; maximumCalls: number }>(`/api/projects/${id}/images/v2`, { body: { action: "quote", operationId, request } });
       if (quote.jobId) return onStarted(quote.jobId);
       if (quote.maximumMicro > 0 && !(await cost.confirm("image", { quote }))) return;
       const r = await api<{ jobId?: string }>(`/api/projects/${id}/images/v2`, { body: { action: "generate", operationId, request, approvalToken: quote.approvalToken, confirmation: true } });
       onStarted(r.jobId);
-    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+    } catch (e) {
+      if (!manqueLAccord(e)) return toast("bad", (e as Error).message);
+      const choix = await personnes.demander();
+      if (choix) await go(choix === "sans");
+    } finally { setBusy(false); }
   };
   const risque = avertissement({ outil: outilScene as unknown as OutilMontre, produitATexte: true, vraisPixels: etat.vraisPixels }, lang === "en" ? "en" : "fr");
   const images = imagesDeLaScene(etat.creations, etat.photosProduit);
@@ -248,6 +367,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
   return (
     <section className="atelier-scene overflow-hidden rounded-3xl ring-1 ring-white/5 px-4 pb-5 pt-5 @xl:px-9 @xl:pb-7 @xl:pt-8" data-atelier-scene aria-labelledby="atelier-titre">
       {cost.dialog}
+      {personnes.dialog}
       <div className={cx("flex flex-col-reverse gap-6", images.length > 0 && "@4xl:grid @4xl:grid-cols-[minmax(0,1fr)_412px] @4xl:items-start @4xl:gap-8")}>
         <div>
           <h2 id="atelier-titre" className="max-w-xl font-display text-[30px] font-semibold leading-[1.08] @xl:text-[44px]" data-atelier-titre>
@@ -285,6 +405,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
       <div className="mt-6 flex flex-wrap items-center gap-2 rounded-[20px] bg-card p-2.5 text-ink shadow-[0_18px_40px_rgba(0,0,0,.35)] @xl:pl-5" data-atelier-barre={type}>
         {type === "image" ? (
           <>
+            <ChoixProduit produits={etat.produits} produit={produit} onChange={onProduit} className="basis-full border-b border-line pb-2.5 @xl:-ml-2.5 @xl:basis-[calc(100%+0.625rem)]" />
             <label htmlFor="atelier-decor" className="sr-only">{t("Que voulez-vous créer ?", "What do you want to create?")}</label>
             <input id="atelier-decor" ref={decorRef} value={decor} maxLength={200} onChange={(e) => setDecor(e.target.value)} placeholder={t("Que voulez-vous créer ?", "What do you want to create?")} title={geste.demande ? `${t("Par exemple", "For example")} : ${pick(geste.demande.exemple, lang)}` : undefined} className="min-h-11 min-w-0 grow basis-full rounded-xl bg-transparent px-3 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--or-2)] @xl:px-0 @6xl:basis-0" data-atelier-decor />
             <div className="flex grow flex-nowrap gap-2 @6xl:grow-0">
@@ -294,7 +415,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
               </label>
               {mode !== "moi" && <Button variant="secondary" className={cx(BOUTON_BARRE, "flex-1 @xl:flex-none")} icon={<Wand2 className="size-4" aria-hidden />} onClick={ameliorer} disabled={disabled} data-atelier-ameliorer>{t("Améliorer avec SINA (gratuit)", "Improve with SINA (free)")}</Button>}
             </div>
-            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene} onClick={go} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer", "Create")} : ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
+            <button type="button" className={cx("atelier-or inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[15px] font-semibold leading-tight shadow-[0_6px_18px_rgba(196,154,90,.35)] transition hover:brightness-105 disabled:opacity-55", "w-full @xl:w-auto")} disabled={disabled || busy || !outilScene || !!etat.photoManquante} onClick={() => go()} data-atelier-scene-go aria-label={outilScene?.prix ? `${t("Créer", "Create")} : ${outilScene.prix}` : undefined} title={outilScene?.prix ?? undefined} aria-busy={busy || undefined}>
               <Sparkles className={cx("size-4", busy && "animate-pulse")} aria-hidden />
               {outilScene && prixScene ? <span>{t("Créer", "Create")} <span className="font-medium opacity-80">· {prixScene}</span></span> : t("Pas encore ouvert", "Not open yet")}
             </button>
@@ -313,6 +434,8 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
         )}
       </div>
 
+      {etat.photoManquante && <PhotoManquante manque={etat.photoManquante} projectId={id} onPhoto={onPhoto} className="mt-3 border border-white/20 bg-white/[.08] text-white" />}
+
       {type === "image" && ajouts.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5" data-atelier-ajouts>
           <span className="text-xs text-white/70">{t("Ce que SINA ajoute :", "What SINA adds:")}</span>
@@ -327,6 +450,7 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
       </div>
       <div className="mt-2 grid max-w-3xl gap-1 text-xs leading-relaxed text-white/65">
         {modeCourant && <p>{pick(modeCourant.aide, lang)}</p>}
+        {type === "video" && modeleChoisi?.planSur && modeleChoisi.pourLInstant && <p className="text-[#F3C98B]" data-atelier-photo-animee-barre={modeleChoisi.id}>{t("Photo animée pour l'instant.", "Animated photo for now.")} {pick(modeleChoisi.pourLInstant, lang)}</p>}
         {type === "image" && geste.conseil && <p data-atelier-conseil>{geste.conseil}</p>}
         {type === "image" && risque && <p className="text-[#F3C98B]">{risque}</p>}
         <p>{pick(etat.sousLePrix, lang)}</p>
@@ -344,13 +468,17 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
   const [demo, setDemo] = useState<ModeleVideoVue | null>(null);
   const [demoError, setDemoError] = useState(false);
   const photos = etat.photosProduit;
-  const plafond = etat.plafondVideos.phrase ?? t(`Il vous reste ${etat.plafondVideos.restantes} vidéo${etat.plafondVideos.restantes > 1 ? "s" : ""} ce mois-ci, sur ${etat.plafondVideos.inclus}.`, `You have ${etat.plafondVideos.restantes} video${etat.plafondVideos.restantes > 1 ? "s" : ""} left this month, out of ${etat.plafondVideos.inclus}.`);
+  // Rien n'est filmé tant qu'aucun modèle vidéo n'est branché : l'écran le dit, et ces vidéos ne prennent aucune des vidéos du mois.
+  const photosAnimees = etat.modelesVideos.some((m) => m.planSur);
+  const plafond = photosAnimees ? t(`Une photo animée ne compte pas dans vos ${etat.plafondVideos.inclus} vidéos du mois.`, `An animated photo doesn't count towards your ${etat.plafondVideos.inclus} videos of the month.`) : etat.plafondVideos.phrase ?? t(`Il vous reste ${etat.plafondVideos.restantes} vidéo${etat.plafondVideos.restantes > 1 ? "s" : ""} ce mois-ci, sur ${etat.plafondVideos.inclus}.`, `You have ${etat.plafondVideos.restantes} video${etat.plafondVideos.restantes > 1 ? "s" : ""} left this month, out of ${etat.plafondVideos.inclus}.`);
   return (
     <section data-atelier-videos aria-labelledby="atelier-videos">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-2xl">
           <h3 id="atelier-videos" className="font-display text-xl font-semibold">{t("Des vidéos pour vendre", "Videos that sell")}</h3>
-          <p className="mt-1 text-sm text-muted">{t(`Une image validée d'abord, puis le mouvement ; chaque image est relue. La musique, dans un style ${etat.musique.nom}, est composée par le Studio, sans droits à payer.`, `An approved still first, then the motion; every frame is reviewed. The music, in ${etat.musique.nom} style, is composed by the Studio, with no rights to pay.`)}</p>
+          <p className="mt-1 text-sm text-muted">{photosAnimees
+            ? t("Pour l'instant, vos vidéos animent vos vraies photos : la caméra bouge, rien n'est inventé.", "For now, your videos animate your real photos: the camera moves, nothing is invented.")
+            : t("Une image fixe d'abord, puis le mouvement ; chaque plan filmé est relu avant de vous être montré.", "A still first, then the motion; every filmed shot is reviewed before you see it.")}{" "}{t(`La musique, dans un style ${etat.musique.nom}, est composée par le Studio, sans droits à payer.`, `The music, in ${etat.musique.nom} style, is composed by the Studio, with no rights to pay.`)}</p>
         </div>
         <span className="rounded-full border border-line bg-card px-3 py-1.5 text-[13px]" data-atelier-plafond>{plafond}</span>
       </div>
@@ -358,8 +486,6 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
         {etat.modelesVideos.map((m, k) => {
           const photo = photos.length ? photos[k % photos.length] : null;
           const mv = MOUVEMENT_APERCU[m.geste] ?? MOUVEMENT_APERCU.fixe;
-          const ferme = !m.gratuit && etat.plafondVideos.restantes <= 0;
-          const verrou = !m.gratuit && (m.raison || ferme);
           const prix = etiquette(m);
           return (
             <article key={m.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card" data-atelier-modele-video={m.id}>
@@ -380,8 +506,9 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
               </div>
               <div className="flex flex-1 flex-col p-3 @xl:p-4">
                 <h4 className="text-[15px] font-semibold leading-snug @xl:text-base">{pick(m.nom, lang)}</h4>
-                <p className="mt-1 text-[13px] leading-snug text-muted @xl:text-[13.5px]">{pick(m.quoi, lang)}</p>
-                {verrou && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.raison ?? etat.plafondVideos.phrase}</p>}
+                {m.planSur && <p className="mt-1.5 w-fit rounded-lg bg-warn-soft px-2 py-1 text-[11.5px] font-semibold leading-tight text-warn" data-atelier-photo-animee={m.id}>{t("Photo animée pour l'instant", "Animated photo for now")}</p>}
+                <p className="mt-1 text-[13px] leading-snug text-muted @xl:text-[13.5px]">{pick(m.planSur && m.pourLInstant ? m.pourLInstant : m.quoi, lang)}</p>
+                {m.raison && <p className="mt-2 flex items-start gap-1.5 text-xs text-muted" data-atelier-verrou={m.id}><Lock className="mt-0.5 size-3 shrink-0" aria-label={t("Réservé", "Locked")} />{m.photoManque && etat.photoManquante ? t("Il manque une photo de votre produit.", "A photo of your product is missing.") : m.raison}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                   {prix ? <span className={cx("rounded-full px-2.5 py-1 text-xs font-semibold", m.gratuit ? "bg-ok-soft text-ok" : "bg-[var(--or-soft)] text-[var(--or-texte)]")} data-atelier-video-prix={m.id} title={m.prix ?? undefined}>{prix}</span> : <span className="text-xs text-muted" data-atelier-video-prix={m.id}>{m.raison ? t("Fermée pour l'instant", "Closed for now") : t("Pas encore ouvert", "Not open yet")}</span>}
                   <button type="button" onClick={() => onChoisir(m)} className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 py-1.5 text-[13.5px] font-semibold leading-tight hover:bg-paper-2" data-atelier-video-choisir={m.id} aria-label={`${t("Choisir", "Choose")} : ${pick(m.nom, lang)}`}>{t("Choisir", "Choose")}<ArrowRight className="size-3.5" aria-hidden /></button>
@@ -401,7 +528,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
                 src={`/atelier-demos/${demo.id}.mp4`} aria-label={pick(demo.quoi, lang)} onError={() => setDemoError(true)} />}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setDemo(null)}>{t("Fermer", "Close")}</Button>
-            {!demo.raison && (demo.gratuit || etat.plafondVideos.restantes > 0) &&
+            {!demo.raison &&
               <Button onClick={() => { setDemo(null); onChoisir(demo); }}>{t("Voir le modèle", "View template")}</Button>}
           </div>
         </div>
@@ -411,30 +538,33 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
 }
 
 /** Le choix d'un modèle de vidéo : ses mises en garde et son « au plus » se lisent AVANT de partir vers la vidéo guidée. */
-export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres }: { etat: Etat; modele: ModeleVideoVue | null; onClose: () => void; projectId: string; onAvantApres: () => void }) {
+export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres, produit = null, onProduit, onPhoto }: { etat: Etat; modele: ModeleVideoVue | null; onClose: () => void; projectId: string; onAvantApres: () => void; produit?: ProduitVue | null; onProduit?: (key: string) => void; onPhoto?: () => unknown }) {
   const t = useT();
   const { lang } = useLang();
   const geste = m ? etat.gestesCamera.find((g) => g.id === m.geste) : null;
-  const ferme = !!m && !m.gratuit && etat.plafondVideos.restantes <= 0;
   return (
     <Modal open={!!m} onClose={onClose} title={m ? pick(m.nom, lang) : ""} wide>
       {m && (
         <div className="grid gap-4" data-atelier-modele-choix={m.id}>
-          <p className="text-sm">{pick(m.quoi, lang)}</p>
+          {/* Une photo animée pour l'instant : sa vraie promesse est dite plus bas, jamais « le produit tourne » juste au-dessus. */}
+          {!(m.planSur && m.pourLInstant) && <p className="text-sm">{pick(m.quoi, lang)}</p>}
           <p className="text-sm text-muted" data-atelier-duree-choix={m.id}>{t(`${m.dureeAffichee} secondes`, `${m.dureeAffichee} seconds`)}{m.plans > 1 && m.secondesFilmees > 0 ? t(`, ${m.plans} plans filmés`, `, ${m.plans} filmed shots`) : ""}{geste ? ` · ${pick(geste.nom, lang)}` : ""}</p>
-          <p className="flex items-start gap-2 rounded-2xl bg-warn-soft p-3 text-sm text-warn" data-atelier-garde={m.id}><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />{pick(m.garde, lang)}</p>
-          {m.offre && <p className="text-sm text-warn">{t("Écrivez votre offre dans la demande : elle n'est jamais inventée.", "Write your offer in the request: I don't invent it.")}</p>}
+          {!m.sansIa && onProduit && <ChoixProduit produits={etat.produits} produit={produit} onChange={onProduit} />}
+          {m.planSur
+            ? <div className="grid gap-1 rounded-2xl bg-warn-soft p-3 text-sm text-warn" data-atelier-photo-animee-choix={m.id}><p className="font-semibold">{t("Photo animée pour l'instant", "Animated photo for now")}</p>{m.pourLInstant && <p>{pick(m.pourLInstant, lang)}</p>}</div>
+            : <p className="flex items-start gap-2 rounded-2xl bg-warn-soft p-3 text-sm text-warn" data-atelier-garde={m.id}><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />{pick(m.garde, lang)}</p>}
+          {m.offre && <p className="text-sm">{t("Vous écrivez votre offre à l'étape suivante, avec vos mots : elle n'est jamais inventée.", "You write your offer in the next step, in your own words: it is never made up.")}</p>}
           {etat.produit.services && <p className="text-xs text-muted">{t("Pour une entreprise de services, les vidéos montrent votre métier et vos réalisations, jamais une personne inventée.", "For a service business, videos show your trade and your work, never an invented person.")}</p>}
-          <div className="grid gap-1 rounded-2xl border border-line p-3 text-sm">
+          {m.photoManque && etat.photoManquante ? <PhotoManquante manque={etat.photoManquante} projectId={projectId} onPhoto={onPhoto ?? (() => {})} className="bg-warn-soft text-warn" /> : <div className="grid gap-1 rounded-2xl border border-line p-3 text-sm">
             {m.prix ? <span className="font-medium" data-atelier-modele-prix>{m.gratuit ? m.prix : `${t("Prix probable", "Likely price")} : ${m.prix}`}</span> : m.raison ? <span className="text-warn" data-atelier-raison>{m.raison}</span> : <span className="text-muted">{t("Pas encore ouvert", "Not open yet")}</span>}
             {m.planSur && <span className="text-muted" data-atelier-plan-sur={m.id}>{m.planSur}</span>}
-            {ferme && etat.plafondVideos.phrase && <span className="text-warn">{etat.plafondVideos.phrase}</span>}
             {!m.gratuit && <span className="text-xs text-muted">{pick(etat.sousLePrix, lang)} {t("Le prix exact vous est redonné sur la carte d'accord, avant toute création.", "The exact price is given again on the approval card, before anything is created.")}</span>}
-          </div>
+          </div>}
           <div className="flex justify-end">
             {m.gratuit ? <Button className={BOUTON_BARRE} onClick={onAvantApres} data-atelier-avant-apres>{t("Choisir mes deux photos", "Choose my two photos")}</Button>
-              : ferme || !m.prix ? <Button variant="secondary" className={BOUTON_BARRE} disabled>{t("Utiliser ce modèle", "Use this template")}</Button>
-              : <a className="atelier-or inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-sm font-semibold leading-tight" href={lienVideoGuidee(projectId, m as unknown as ModeleVideo, lang === "en" ? "en" : "fr")} data-atelier-video-go={m.id}>{t("Régler ma vidéo et la créer", "Set up and create my video")}<ArrowRight className="size-4" aria-hidden /></a>}
+              : m.photoManque && etat.photoManquante ? null
+              : m.raison || !m.prix ? <Button variant="secondary" className={BOUTON_BARRE} disabled>{t("Utiliser ce modèle", "Use this template")}</Button>
+              : <a className="atelier-or inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-sm font-semibold leading-tight" href={lienVideoGuidee(projectId, m as unknown as ModeleVideo, lang === "en" ? "en" : "fr", produit?.key)} data-atelier-video-go={m.id}>{t("Régler ma vidéo et la créer", "Set up and create my video")}<ArrowRight className="size-4" aria-hidden /></a>}
           </div>
         </div>
       )}
@@ -469,9 +599,9 @@ export function RetouchesSection({ etat, disabled, onGeste, onScene, onAvantApre
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => onGeste("lot")} disabled={disabled} data-atelier-geste="lot" className="mt-3 inline-flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-line bg-card px-4 py-2 text-left text-sm leading-tight hover:border-ink disabled:opacity-55">
+      <button type="button" onClick={() => onGeste("lot")} disabled={disabled || !etat.lotPhotos} data-atelier-geste="lot" className="mt-3 inline-flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-line bg-card px-4 py-2 text-left text-sm leading-tight hover:border-ink disabled:opacity-55">
         <Layers className="size-4" aria-hidden /><span className="font-medium">{etat.produit.services ? t("Toutes mes photos", "All my photos") : t("Tout mon catalogue", "My whole catalogue")}</span>
-        <span className="text-muted">{etat.produit.services ? t(`le même fond pour vos photos, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your photos, up to ${etat.lotMax} at once`) : t(`le même fond pour vos photos de produit, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your product photos, up to ${etat.lotMax} at once`)}{lot ? ` · ${lot} ${t("par photo", "per photo")}` : ""}</span>
+        <span className="text-muted">{etat.produit.services ? t(`le même fond pour vos photos, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your photos, up to ${etat.lotMax} at once`) : t(`le même fond pour vos photos de produit, jusqu'à ${etat.lotMax} d'un coup`, `the same background for your product photos, up to ${etat.lotMax} at once`)}{!etat.lotPhotos ? ` · ${t("ajoutez d'abord vos photos dans l'onglet Images", "first add your photos in the Images tab")}` : lot ? ` · ${lot} ${etat.lotPhotos > 1 ? etat.lotPhotos < etat.lotMax ? t(`pour vos ${etat.lotPhotos} photos`, `for your ${etat.lotPhotos} photos`) : t(`pour ${etat.lotPhotos} photos`, `for ${etat.lotPhotos} photos`) : t("pour votre photo", "for your photo")}` : ""}</span>
       </button>
     </section>
   );
@@ -486,7 +616,7 @@ function Outils({ geste, choisi, onChoix, mode }: { geste: GesteVue; choisi: str
     <div className="grid gap-2" role="radiogroup" aria-label={t("Outil", "Tool")}>
       {liste.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={choisi === o.id} disabled={!o.disponible || mode === "sina"} onClick={() => onChoix(o.id)} data-atelier-outil={o.id} className={cx("rounded-xl border p-2.5 text-left text-sm disabled:opacity-60", choisi === o.id ? "border-ink bg-paper-2" : "border-line bg-card")}>
-          <span className="flex flex-wrap items-center gap-2 font-medium">{pick(o.nom, lang)}{o.conseille && <Badge tone="ok">{t("Conseillé par SINA", "Recommended by SINA")}</Badge>}{o.secours && <Badge>{t("Secours", "Backup")}</Badge>}</span>
+          <span className="flex flex-wrap items-center gap-2 font-medium">{pick(o.nom, lang)}{o.conseille && <Badge tone="ok">{t("Conseillé par SINA", "Recommended by SINA")}</Badge>}</span>
           <span className="block text-xs text-muted">{pick(o.mieux, lang)}</span>
           <span className="block text-xs">{o.disponible ? o.prix ?? t("Prix à confirmer", "Price to confirm") : t("Pas encore ouvert", "Not open yet")}</span>
         </button>
@@ -502,6 +632,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   const { lang } = useLang();
   const toast = useToast();
   const cost = useCostConfirm();
+  const personnes = useAccordPersonnes();
   const [photo, setPhoto] = useState<AssetView | null>(null);
   const [picker, setPicker] = useState(false);
   const [mots, setMots] = useState("");
@@ -509,11 +640,11 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   const [busy, setBusy] = useState(false);
   const geste = etat.gestes.find((g) => g.id === ouvert?.geste) ?? null;
   useEffect(() => { setOutil(geste?.outils.find((o) => o.conseille)?.id ?? null); setMots(""); }, [ouvert?.geste]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lancer = async (assetIds: string[]) => {
+  const lancer = async (assetIds: string[], sansPersonne = false): Promise<void> => {
     if (!geste) return;
     setBusy(true);
     try {
-      const corps = (assetId: string) => ({ assetId, instruction: mots.trim(), geste: geste.id, mode, ...(mode !== "sina" && outil ? { outil } : {}) });
+      const corps = (assetId: string) => ({ assetId, instruction: mots.trim(), geste: geste.id, mode, ...(mode !== "sina" && outil ? { outil } : {}), ...(sansPersonne ? { sansPersonne: true } : {}) });
       const devis: { assetId: string; operationId: string; approvalToken: string; maximumMicro: number; estimatePct: number; maximumPct: number; maximumCalls: number }[] = [];
       for (const assetId of assetIds) {
         const operationId = crypto.randomUUID();
@@ -527,7 +658,11 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
         onStarted(r.jobId);
       }
       setOuvert(null);
-    } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+    } catch (e) {
+      if (!manqueLAccord(e)) return toast("bad", (e as Error).message);
+      const choix = await personnes.demander();
+      if (choix) await lancer(assetIds, choix === "sans");
+    } finally { setBusy(false); }
   };
   const go = async () => {
     if (geste?.id === "lot") {
@@ -548,6 +683,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   return (
     <>
       {cost.dialog}
+      {personnes.dialog}
       <Modal open={!!geste} onClose={() => setOuvert(null)} title={titre} wide>
         {geste && (
           <div className="grid gap-4" data-atelier-geste-dialog={geste.id}>
@@ -577,7 +713,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
   );
 }
 
-function AvantApres({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AvantApres({ open, onClose, onStarted }: { open: boolean; onClose: () => void; onStarted: (jobId?: string) => void }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
@@ -589,7 +725,8 @@ function AvantApres({ open, onClose }: { open: boolean; onClose: () => void }) {
     if (!avant || !apres) return;
     setBusy(true);
     try {
-      await api(`/api/projects/${id}/atelier`, { body: { action: "avant_apres", avant: avant.id, apres: apres.id } });
+      const r = await api<{ jobId?: string }>(`/api/projects/${id}/atelier`, { body: { action: "avant_apres", avant: avant.id, apres: apres.id } });
+      onStarted(r.jobId);
       toast("ok", t("Vos deux photos sont en montage : la vidéo arrive dans « Mes créations ».", "Putting your two photos together: the video lands in \"My creations\"."));
       onClose();
     } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
@@ -673,7 +810,7 @@ export function MurCreations({ etat, projectId, onNouvelle }: { etat: Etat; proj
               <figure key={e.id} className={cx("relative overflow-hidden rounded-2xl bg-[#14130F]", grand)} data-atelier-en-cours={e.id}>
                 {e.sourceUrl && <img src={e.sourceUrl} alt="" className="atelier-flou h-full w-full object-cover" />}
                 <figcaption className="absolute inset-0 grid place-items-center bg-black/45 p-3 text-center text-[13.5px] font-medium text-white [text-shadow:0_1px_8px_rgba(0,0,0,.5)]">
-                  <div>{e.kind === "video" ? t("Votre vidéo se monte…", "Your video is being put together…") : t("Votre création apparaît…", "Your creation is appearing…")}<BarreCreation progress={e.progress} label={t("Avancement de la création", "Creation progress")} /></div>
+                  <div>{e.scenario ? t("Le scénario de votre vidéo s'écrit…", "Your video's scenario is being written…") : e.kind === "video" ? t("Votre vidéo se monte…", "Your video is being put together…") : t("Votre création apparaît…", "Your creation is appearing…")}<BarreCreation progress={e.progress} label={t("Avancement de la création", "Creation progress")} /></div>
                 </figcaption>
               </figure>
             );
@@ -716,7 +853,7 @@ export function MurCreations({ etat, projectId, onNouvelle }: { etat: Etat; proj
       )}
       {ratees.length > 0 && (
         <ul className="mt-3 grid gap-1 text-xs text-muted" data-atelier-ratees>
-          {ratees.map((c) => <li key={c.id} className="flex items-center gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="size-1.5 rounded-full bg-bad" aria-hidden />{t("Ratée le", "Failed on")} {date(c.at)} : {t("une panne de l'outil ne vous est jamais comptée.", "I'm telling you. A tool failure is never charged to you.")}</li>)}
+          {ratees.map((c) => <li key={c.id} className="flex items-start gap-1.5" data-atelier-creation={c.id} data-atelier-etat="rate"><span className="mt-[5px] size-1.5 shrink-0 rounded-full bg-bad" aria-hidden /><span>{t("Ratée le", "Failed on")} {date(c.at)} : {c.costMicro > 0 ? <>{t("elle n'a pas passé la relecture, elle n'est pas montrée", "it didn't pass the check, so it isn't shown")} ({c.cout}).</> : t("rien ne vous a été compté.", "nothing was charged to you.")}</span></li>)}
         </ul>
       )}
     </section>

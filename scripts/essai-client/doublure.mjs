@@ -56,6 +56,7 @@ function selon(s, nom = "", racine = s, n = 0) {
   return t;
 }
 const lire = async (init, input) => { const b = init?.body ?? (input instanceof Request ? await input.clone().text() : ""); if (b instanceof FormData) return Object.fromEntries([...b.entries()].map(([k, v]) => [k, typeof v === "string" ? v : `<fichier ${v.size}>`])); try { return JSON.parse(typeof b === "string" ? b : Buffer.from(b).toString("utf8")); } catch { return {}; } };
+/** Les jetons d'une demande, comme les compte un fournisseur : un pour quatre signes, et une photo pour ce qu'elle est (environ 1 600 au plus), jamais les signes de son codage. */
 
 // ---------------------------------------------------------------- le site dessiné, du premier dessin au vrai site
 /** Ses spécialistes et la SINA de ce chemin-là (`atelier-du-site.mts`), chargés par la tâche de fond seulement. DOUBLURE_SITE les appelle. */
@@ -101,7 +102,7 @@ async function anthropic(url, methode, corps) {
     return json({ id, type: "message_batch", processing_status: "ended", results_url: `https://api.anthropic.com/v1/messages/batches/${id}/results`, request_counts: {} });
   }
   if (url.pathname.endsWith("/messages") && methode === "POST") { const m = await messageAnthropic(corps); return corps.stream ? fluxAnthropic(m) : json(m); }
-  if (url.pathname.includes("/models")) return json({ data: [], has_more: false });
+  if (url.pathname.endsWith("/models")) return json({ data: modelesConnus("anthropic"), has_more: false });
   return json({ type: "error", error: { type: "not_found_error", message: "doublure : adresse inconnue" } }, 404);
 }
 
@@ -119,11 +120,18 @@ async function reponseOpenAI(p) {
   const texte = ecrit ? JSON.stringify(ecrit) : schema ? JSON.stringify(selon(schema)) : p.tools?.length ? TEXTE : phrase();
   return { id: `resp_${Date.now().toString(36)}${tour++}`, object: "response", status: "completed", model: p.model, output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: texte, annotations: [] }] }], usage: { input_tokens: ecrit ? jetonsLus(p) : 1200, output_tokens: ecrit ? (await duSite()).jetons(clesDe(schema)) : 240, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } };
 }
+/** La liste gratuite des modèles d'un fournisseur : ceux du catalogue des prix, comme un compte qui a tout. */
+const modelesConnus = (id) => { const c = fs.readFileSync("src/lib/ai/price-catalogue.ts", "utf8"); return [...new Set([...c.matchAll(new RegExp(`"${id}:([\\w.-]+)"`, "g"))].map((m) => m[1]).concat(id === "openai" ? ["omni-moderation-latest", fs.readFileSync("src/lib/ai/astra.ts", "utf8").match(/ASTRA_MODEL = "([^"]+)"/)[1]] : []))].map((x) => ({ id: x, object: "model" })); };
 async function openai(url, methode, corps) {
+  if (url.pathname.endsWith("/models")) return json({ object: "list", data: modelesConnus("openai"), has_more: false });
   if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, jetonsLus(corps)) });
   const une = url.pathname.match(/\/responses\/([^/]+)$/)?.[1];
   if (une) return methode === "DELETE" ? json({ id: une, deleted: true }) : json(reponses.get(une) ?? { id: une, status: "failed", error: { message: "inconnue" } });
-  if (url.pathname.endsWith("/audio/speech")) return new Response(voix(String(corps.input ?? "")), { headers: { "content-type": "audio/wav", "x-request-id": "doublure" } });
+  // La voix des vidéos : le texte reçu, dit tel quel, avec sa transcription (la voix d'une phrase est vérifiée mot pour mot).
+  if (url.pathname.endsWith("/chat/completions") && corps.modalities?.includes("audio")) {
+    const texte = String(corps.messages?.at(-1)?.content ?? ""), son = voix(texte), jetons = Math.ceil((son.length - 44) / 48000 * 20), ecrits = Math.ceil(texte.length / 3);
+    return json({ id: `chatcmpl_${Date.now().toString(36)}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model: corps.model, choices: [{ index: 0, finish_reason: "stop", logprobs: null, message: { role: "assistant", content: null, refusal: null, audio: { id: "audio_doublure", data: son.toString("base64"), expires_at: Math.floor(Date.now() / 1000) + 3600, transcript: texte } } }], usage: { prompt_tokens: 160, completion_tokens: jetons + ecrits, total_tokens: 160 + jetons + ecrits, prompt_tokens_details: { text_tokens: 160, audio_tokens: 0, cached_tokens: 0 }, completion_tokens_details: { audio_tokens: jetons, text_tokens: ecrits, reasoning_tokens: 0 } } });
+  }
   if (url.pathname.endsWith("/moderations")) return json({ id: "modr_doublure", model: corps.model, results: [{ flagged: false, categories: {}, category_scores: {}, category_applied_input_types: {} }] });
   if (url.pathname.endsWith("/responses")) { const r = await reponseOpenAI(corps); reponses.set(r.id, r); return corps.stream ? flux([["response.completed", { type: "response.completed", response: r }]]) : json(r); }
   if (/\/images\/(generations|edits)$/.test(url.pathname)) {

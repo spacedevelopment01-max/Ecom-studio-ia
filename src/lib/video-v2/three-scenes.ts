@@ -3,8 +3,9 @@ import { assertAdvertising, assertJobEntitlements } from "../job-entitlements";
 /**
  * Vidéo en scènes — publication ou publicité. À la création du projet : 3 scènes, 15 s, vertical. Ensuite, le client
  * choisit le format, la durée totale et le nombre de scènes. Création guidée et création du projet :
- *  - PRODUIT (forfaits avec vidéos IA) : 3 images de départ créées par l'IA d'images (Qwen) avec le VRAI produit en
- *    référence, puis 3 plans animés par Wan 2.6 (sans son, la musique est celle du studio) ;
+ *  - PRODUIT (forfaits avec vidéos IA) : 3 images de départ créées par OpenAI avec le VRAI produit en référence, puis
+ *    3 plans filmés par le modèle vidéo de l'administration (`scene-generation.ts`, sans son : la musique est celle du
+ *    studio) ; sans modèle vidéo utilisable, le Studio anime les vraies photos et le dit (plan sûr) ;
  *  - SERVICE : 3 plans libres de droits (Pixabay) en rapport direct avec le métier, montés par le studio (gratuit).
  * Le montage est un document vidéo à calques (titres, carte de fin avec le vrai logo, bouton, couleurs de la marque) :
  * modifiable ensuite, et remis à jour quand la marque change. Aucun personnage généré ; coût maximal annoncé avant.
@@ -20,7 +21,7 @@ import { isAutoUsable } from "../quality/usable";
 import { clipFrames } from "./engine";
 import type { ShotReview } from "./types";
 import { all } from "../db";
-import { verificationDe } from "../atelier/verification-photos";
+import { photosDuMetier } from "../atelier/produits";
 import { assetData, assetMeta, getAsset, saveAsset } from "../library";
 import { loadProject, type Project } from "../projects";
 import { applyWordingDeep, loadWordingRules } from "../client-wording";
@@ -34,7 +35,7 @@ import { SIZES, VIDEO_DOC_VERSION, defaultSubtitleStyle, endCardDoc, overlayText
 import { safeCamera } from "./melange";
 import { validCutouts } from "../engine/cutouts";
 import { songStyleFor } from "../media/song";
-import { gesteDit, gesteDuModele, modeleVideo } from "../atelier/modeles-videos";
+import { gesteCamera, gesteDit, gesteDuModele, modeleVideo } from "../atelier/modeles-videos";
 import { latestVideo, renderVideoFile, saveRendered, saveVideoVersion, videoUserOwned } from "./store";
 import type { CameraMove, Clip, VideoDocument, VideoPlatform } from "./types";
 import fs from "node:fs";
@@ -48,7 +49,7 @@ import { allowedBrands, brandIssuesInTexts } from "./brand-guard";
 import { loadCreativeMemory, productReferences, rememberDirection, rememberMedia } from "./creative-memory";
 import { execTool } from "../exec-tool";
 import { requireCreationPlan } from "../plan-gates";
-import { acquiredVoice, isOpenAIVoice } from "./openai-voice";
+import { acquiredVoice, isOpenAIVoice, voixRemplacee } from "./openai-voice";
 import { countWords, subtitleChunks, synthLine, voiceAvailable, wordBudget, measuredCues, projectVoice, voicePauses } from "./voice";
 import { brainView } from "../brain/facade";
 import { storagePath, tmpDir } from "../storage";
@@ -82,7 +83,7 @@ export function sceneTimingIssue(scenes = SCENES, totalS = DEFAULT_TOTAL_S): str
     ? L("Cette durée demande plus de scènes (15 secondes au plus par plan). Il faut ajouter des scènes ou raccourcir la vidéo.", "This length requires more scenes (at most 15 seconds per shot). Add scenes or shorten the video.")
     : null;
 }
-/** Modèle des plans IA (choix du propriétaire : Wan 2.6, bien moins cher que 3.0). */
+/** Modèle des plans des anciennes demandes, sans façon de filmer choisie. La vidéo guidée suit la route de `scene-generation.ts`. */
 export const SCENE_VIDEO_MODEL = "wan2.6-i2v-flash";
 
 export type ThreeScenesRequest = {
@@ -117,6 +118,9 @@ export type ThreeScenesRequest = {
   music?: boolean;
   /** Modèle prêt de l'atelier (rapport 10, point 10) : son geste de caméra remplace le mouvement par défaut. */
   modele?: import("../atelier/modeles-videos").ModeleVideoId;
+  /** « L'offre du moment » : l'offre et sa date de fin, avec les mots du client ; posées telles quelles par le Studio. */
+  offre?: string;
+  offreFin?: string;
 };
 
 /**
@@ -145,7 +149,7 @@ export type Scene = {
 export type ScenePlan = { scenes: Scene[]; line: string; cta: string; endCard?: "standard" | "large"; /** Voix de la carte de fin. */ voiceEnd?: string };
 
 export {ScenePlanSchema,ApprovedScenePlanSchema}from './scene-contract';
-import {ScenePlanSchema,ApprovedScenePlanSchema}from './scene-contract';
+import {ApprovedScenePlanSchema,WrittenScenePlanSchema}from './scene-contract';
 
 /** Frontière commune devis/accord/worker : aucun scénario accepté n'est complété ou assaini en silence.
  * Le schéma historique demeure compatible ; une proposition approuvée doit déjà être représentable entièrement.
@@ -173,7 +177,8 @@ export type ThreeScenesDeps = {
   writePlan?: (p: Project, s: SubjectOption | null, req: ThreeScenesRequest, key: string, ctx?: PlanContext) => Promise<ScenePlan | null>;
   keyframe: (prompt: string, aspect: SceneAspect, reference: Buffer | null, key: string) => Promise<Buffer>;
   directClip?: (image:Buffer|null,prompt:string,aspect:SceneAspect,seconds:number,key:string,generation:SceneGeneration)=>Promise<Buffer>;
-  clip: (image: Buffer, prompt: string, aspect: SceneAspect, seconds: number, key: string,generation?:SceneGeneration) => Promise<Buffer>;
+  /** `fin` : l'image d'arrivée du plan, seulement pour un geste qui revient à son point de départ (`revientAuDepart`). */
+  clip: (image: Buffer, prompt: string, aspect: SceneAspect, seconds: number, key: string,generation?:SceneGeneration,fin?:Buffer|null) => Promise<Buffer>;
   stock: (p: Project, index: number, topic: string, aspect: SceneAspect, seconds: number, exclude: Set<string>, key: string, step?: { queries: string[]; must: string[] }) => Promise<{ assetId: string; durationS: number } | null>;
   spentMicro: (keyPrefix: string) => number;
   /** Les plans libres sont-ils regardés par l'IA (contrôle visuel) ? Faux : seuls leurs mots-clés sont connus. */
@@ -199,31 +204,30 @@ export const planSurPhrase = () => L(
   "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre la vraie photo du produit, détourée, sur les couleurs de la marque, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
   "For now, shots aren't animated by AI: each one shows the real photo of your product, cut out, on your brand colors, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
 );
+/** Sans détourage (un produit du Catalogue, une photo à peine déposée) : la photo telle qu'elle est, entière. */
+export const planSurPhoto = () => L(
+  "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre la vraie photo du produit, entière, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
+  "For now, shots aren't animated by AI: each one shows the real photo of the product, whole, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
+);
 /** Pour un métier de services : ses vraies photos, en plein cadre. */
 export const planSurMetier = () => L(
-  "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre une de vos vraies photos, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
-  "For now, shots aren't animated by AI: each one shows one of your real photos, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
+  "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre une vraie photo du métier, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
+  "For now, shots aren't animated by AI: each one shows a real photo of the trade, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
 );
-export const phraseDuPlanSur = (p: Pick<Project, "business">, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service" ? planSurMetier() : planSurPhrase());
+export const phraseDuPlanSur = (p: Project, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service" ? planSurMetier() : safeShotSource(p, s ?? null)?.kind === "photo" ? planSurPhoto() : planSurPhrase());
 /** Ce qui manque pour le plan sûr, avec les mots de chacun : une photo ajoutée doit vraiment l'ouvrir. */
 export const photoQuiManque = (p: Pick<Project, "business">, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service"
   ? L("Il manque une photo de votre travail ou de votre lieu : la vidéo part de vos vraies photos, l'IA n'en invente pas. Ajoutez-la dans Images.", "A photo of your work or your place is missing: the video starts from your real photos, the AI never invents any. Add it in Images.")
   : L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
-/** Les vraies photos d'un métier : importées par le client ou venues de son site, assez grandes, jamais une personne sans son accord écrit. */
-export function photosDuMetier(projectId: string, max = 6): string[] {
-  return all<{ id: string; meta: string | null }>(
-    "SELECT id, meta FROM assets WHERE project_id = ? AND kind = 'image' AND deleted_at IS NULL AND status != 'rejected' AND origin IN ('upload','site') AND COALESCE(role,'original') IN ('original','lifestyle','scene','realisation','site','packshot') AND MIN(COALESCE(width,0), COALESCE(height,0)) >= 600 ORDER BY created_at DESC LIMIT 40", projectId)
-    .filter((a) => { let m: Record<string, any> = {}; try { m = JSON.parse(a.meta || "{}"); } catch { /* photo sans fiche */ } return !m.logo && !((m.hasPerson === true || m.triage?.hasPerson === true) && m.peopleConsent !== true) && verificationDe(m)?.etat !== "refusee"; })
-    .slice(0, max).map((a) => a.id);
-}
 /** Ce que montre le plan sûr : le produit détouré (validé), sinon sa vraie photo ; pour un métier de services, une de ses vraies photos (`k` : le plan). */
 export function safeShotSource(p: Project, s: SubjectOption | null, k = 0): { kind: "cutout" | "photo"; assetId: string } | null {
   if (p.business === "services" || s?.kind === "service") { const photos = photosDuMetier(p.id); return photos.length ? { kind: "photo", assetId: photos[k % photos.length] } : null; }
-  if (s?.referenceAssetId && s.key !== "main" && s.name !== p.product.name) return { kind: "photo", assetId: s.referenceAssetId };
+  // Un produit du Catalogue : sa photo, jamais celle d'un autre à sa place.
+  if (s && s.key !== "main" && s.name !== p.product.name) return s.referenceAssetId ? { kind: "photo", assetId: s.referenceAssetId } : null;
   const cut = validCutouts(p.id)[0];
   if (cut) return { kind: "cutout", assetId: cut.id };
-  const ref = productReferences(p.id)[0];
-  return ref ? { kind: "photo", assetId: ref.assetId } : null;
+  const ref = productReferences(p.id)[0]?.assetId ?? s?.referenceAssetId;
+  return ref ? { kind: "photo", assetId: ref } : null;
 }
 
 /** Mode par défaut : plans IA pour un produit, plans libres de droits pour un service. */
@@ -266,11 +270,11 @@ export function localScenePlan(p: Project, s: SubjectOption | null, req: ThreeSc
     const idea = ideas[k % Math.max(1, ideas.length)]?.prompt ?? name;
     const base = req.generation?C(`${shot?.intent??idea}. Sujet : ${name}. ${subject?.summary||p.product.summary||""}. ${p.business==="services"?"Illustration imaginée du métier, pas une réalisation du client.":"Montrer uniquement les caractéristiques confirmées du produit."} Aucune personne ni texte généré.`,` ${shot?.intent??idea}. Subject: ${name}. ${subject?.summary||p.product.summary||""}. Illustrative scene, no invented facts, people or generated text.`):shot?.still ?? shot?.intent ?? idea;
     const still = k === 0 && req.request?.trim() ? `${req.request.trim()} — ${base}` : base;
-    const modele = req.modele ? modeleVideo(req.modele) : null;
-    const geste = modele ? gesteDuModele(modele, { photoDuDos: false }) : null;
-    return { still: modele && k === 0 ? `${modele.scene} — ${still}` : still, motion: geste ? C(geste.nom[0], geste.nom[1]) : req.generation?moves[k % moves.length]:shot?.motion ?? moves[k % moves.length], ...(modele?.id === "deballage" ? { moves: "the lid of the box, lifting open by itself" } : {}), title: (shot?.title ?? (k === 0 ? name : "")).slice(0, 40), role: shot?.role, intent: shot?.intent, stock: shot?.stock, voice: localVoiceLine(p, name, shot?.role ?? "", shot?.title ?? "", shot?.intent ?? "", k) };
+    const modele = req.modele ? modeleVideo(req.modele, p.business === "services") : null;
+    // Le scénario ouvert par un modèle porte déjà sa scène dans la demande du client : elle n'est pas écrite deux fois.
+    return { still: modele && k === 0 && !still.includes(modele.scene) ? `${modele.scene} — ${still}` : still, motion: req.generation?moves[k % moves.length]:shot?.motion ?? moves[k % moves.length], title: (shot?.title ?? (k === 0 ? name : "")).slice(0, 40), role: shot?.role, intent: shot?.intent, stock: shot?.stock, voice: localVoiceLine(p, name, shot?.role ?? "", shot?.title ?? "", shot?.intent ?? "", k) };
   });
-  return { scenes, line: usable(p.brand?.tagline) ? p.brand!.tagline.slice(0, 70) : "", cta: ctaOf(p, req.as), voiceEnd: localVoiceEnd(p, req) };
+  return avecModele({ scenes, line: usable(p.brand?.tagline) ? p.brand!.tagline.slice(0, 70) : "", cta: ctaOf(p, req.as), voiceEnd: localVoiceEnd(p, req) }, req);
 }
 
 /**
@@ -292,33 +296,67 @@ function localVoiceEnd(p: Project, req: ThreeScenesRequest): string {
 
 }
 
-/** Consigne de l'image de départ d'une scène : la scène seule, aucun texte, le vrai produit identique. */
-export function keyframePrompt(p: Project, s: SubjectOption | null, scene: Scene, aspect: SceneAspect, hasReference: boolean): string {
+/**
+ * Consigne de l'image de départ d'une scène : la scène seule, aucun texte, le vrai produit identique. `rendu` : le format de la
+ * vidéo montée quand le plan se filme dans un autre (`formatFilme`) ; le produit reste alors entier dans la partie gardée.
+ */
+export function keyframePrompt(p: Project, s: SubjectOption | null, scene: Scene, aspect: SceneAspect, hasReference: boolean, rendu: SceneAspect = aspect): string {
   const pal = palette(p);
   // Sans le nom de la marque : donné à l'IA d'images, il finissait imprimé sur le produit ou sur une enseigne (le
   // titre, le logo et le bouton sont posés ensuite par le montage du studio).
   return `Cinematic photorealistic still for a premium ${p.business === "services" ? "service" : "product"} film, ${aspect === "16:9" ? "horizontal" : aspect === "1:1" ? "square" : "vertical"} frame (${aspect}), full-bleed (no borders, no black bars).
 Scene: ${scene.still}
 ${hasReference ? "The product in the reference image is the hero: reproduce it EXACTLY (same shape, proportions, materials, colours, details, printed text), seen from the same angle; never redesign it, never add a second copy.\n" : ""}Light and colour mood consistent with the brand colours ${[pal.dark, pal.primary, pal.accent].join(", ")}. Real light, depth of field, rich materials, top advertising campaign quality.
-No text, no letters, no brand name, no logo, no watermark anywhere: nothing written on the product (unless printed on the reference), on signs, walls or objects. No people, no hands, no faces, no body parts. Keep calm empty space at the top and bottom.`;
+No text, no letters, no brand name, no logo, no watermark anywhere: nothing written on the product (unless printed on the reference), on signs, walls or objects. No people, no hands, no faces, no body parts. Keep calm empty space at the top and bottom.${rendu === aspect ? "" : `
+The film is then cropped to ${rendu} around its centre: keep the whole product inside that central area.`}`;
+}
+/**
+ * Le format dans lequel le plan se filme vraiment : hors Alibaba, qui suit l'image de départ, les modèles vidéo ne font que du 9:16
+ * et du 16:9. Un carré ou un 4:5 part donc d'une image créée en 9:16, le produit au centre, et le montage n'en coupe que le vide.
+ */
+export function formatFilme(generation: SceneGeneration | undefined, aspect: SceneAspect, seconds: number): SceneAspect {
+  if (generation !== "staged" || aspect === "16:9" || aspect === "9:16") return aspect;
+  const r = sceneGenerationRoute("staged", seconds, "9:16");
+  return r.allowed && r.provider !== "alibaba" ? "9:16" : aspect;
 }
 
 /**
- * Le modèle prêt de l'atelier s'impose au scénario, même écrit par l'IA : son geste de caméra pour chaque plan, et pour
- * « Le déballage », le couvercle qui s'ouvre seul (jamais une main). Sans modèle : le scénario reste tel quel.
+ * Le modèle prêt de l'atelier s'impose au scénario, même écrit par l'IA : son geste de caméra pour chaque plan ; pour « Le
+ * déballage », le couvercle qui s'ouvre seul (jamais une main) ; pour « L'offre du moment », l'offre du client en grand sur le
+ * premier plan et sa date de fin à la fin, mot pour mot. Sans modèle : le scénario reste tel quel.
  */
-export function avecModele<P extends { scenes: Scene[] }>(plan: P, req: Pick<ThreeScenesRequest, "modele">): P {
+export function avecModele<P extends { scenes: Scene[]; line?: string }>(plan: P, req: Pick<ThreeScenesRequest, "modele" | "offre" | "offreFin">): P {
   const modele = req.modele ? modeleVideo(req.modele) : null;
   if (!modele) return plan;
-  const geste = gesteDuModele(modele, { photoDuDos: false });
-  return { ...plan, scenes: plan.scenes.map((sc) => ({ ...sc, motion: C(geste.nom[0], geste.nom[1]), ...(modele.id === "deballage" ? { moves: "the lid of the box, lifting open by itself" } : {}) })) };
+  const geste = gesteDuModele(modele, { photoDuDos: false }), offre = modele.offre ? req.offre?.trim() : "", fin = modele.offre ? req.offreFin?.trim() : "";
+  return {
+    ...plan, ...(fin ? { line: fin } : {}),
+    scenes: plan.scenes.map((sc, k) => ({ ...sc, motion: C(geste.nom[0], geste.nom[1]), ...(modele.bouge ? { moves: modele.bouge } : {}), ...(offre && k === 0 ? { title: offre, titleSize: "large" as const } : {}) })),
+  };
 }
 
-/** Consigne du mouvement (Wan) : le décor bouge, le produit reste identique. */
+/** Le geste réellement filmé : le tour complet montrerait un dos que personne n'a photographié (seule l'image de départ part au modèle). */
+const gesteFilme = (scene: Pick<Scene, "motion">) => { const g = gesteDit(scene.motion); return g?.id === "tour" ? gesteCamera("demi-tour")! : g; };
+/** Le plan revient-il à son point de départ ? Alors seulement l'image de départ sert d'image de fin ; jamais quand quelque chose s'ouvre. */
+export const revientAuDepart = (scene: Pick<Scene, "motion" | "moves">) => !scene.moves && !!gesteFilme(scene)?.revient;
+
+/**
+ * Consigne du mouvement pour le modèle vidéo, sans deux ordres contraires (23 décembre 2026 : « demi-tour » puis « aucun tour »,
+ * « le produit ne bouge pas » pendant que la boîte s'ouvre) : ce que fait la caméra, la seule chose qui bouge en plus, ce qui se
+ * voit, et ce que le produit garde du début à la fin.
+ */
 export function motionPrompt(scene: Scene, o: { services?: boolean } = {}): string {
   // À l'écran, le geste porte son nom (« Travelling latéral ») ; le modèle vidéo, lui, reçoit sa consigne exacte.
-  const g = gesteDit(scene.motion), mouvement = g ? `${g.consigne}; no hands, no people` : scene.motion || "slow push-in";
-  const prompt = `${mouvement}. Only the camera and the light move${scene.moves ? `, and ${scene.moves}` : ""}: nothing else in the scene moves (no flowing water, no leaves, no clouds, no smoke, no liquid). Maintain the documented reference viewpoint; no orbit and no view of an undocumented back or hidden part. The product stays perfectly still and exactly identical (same shape, colours, details, printed text). Photorealistic, smooth, slow, elegant motion. Single continuous shot, no cuts. No text, no logo, no brand, no people, no hands.`;
+  const g = gesteFilme(scene), dit = scene.motion?.trim().replace(/[.\s]+$/, "");
+  const prompt = [
+    g ? `Camera: ${g.consigne}.` : dit ? `${dit}.` : "Camera: slow push-in towards the product.",
+    scene.moves ? `One thing moves by itself: ${scene.moves}. Everything else in the scene stays still.`
+      : g || !dit ? "Only the camera and the light move; everything in the scene stays still (no flowing water, no leaves, no clouds, no smoke, no liquid)."
+      : "Only what this sentence describes moves; everything else in the scene stays still.",
+    scene.moves ? "Never show the back of the product." : "Show only the sides of the product already visible in the first frame, never its back or a hidden part.",
+    "From the first frame to the last, the product keeps exactly the same shape, proportions, colours, details and printed text.",
+    "Photorealistic, smooth, slow, elegant. One continuous shot, no cuts. No people, no hands, no added text, logo or brand.",
+  ].join(" ");
   return o.services ? prompt.replace(/\b(t|T)he product\b/g, "$1he subject") : prompt;
 }
 
@@ -406,7 +444,7 @@ export function buildSceneDoc(p: Project, clips: { assetId: string; durationS: n
 export type SceneQuote = { mode: "ai" | "stock"; allowed: boolean; reason: string | null; estimateMicro: number; scenes: number; totalS: number; clipS: number };
 
 /**
- * Prix AVANT lancement : plans IA = une image (Qwen) + un plan Wan 2.6 par scène, et le plan écrit par l'IA de texte ;
+ * Prix AVANT lancement : plans IA = une image (OpenAI) + un plan du modèle vidéo réglé par scène, et le scénario écrit par l'IA ;
  * plans libres de droits = gratuits (seul un léger contrôle IA de chaque plan). Vidéos IA réservées aux forfaits qui
  * les incluent (Développer, Dominer) : sinon montage de plans libres ou refus clair.
  */
@@ -428,6 +466,8 @@ export type ThreeScenesResult = {
   videoAssetId: string | null;
   costMicro: number;
   mode: "ai" | "stock";
+  /** Plans filmés par l'IA dans cette vidéo : 0 quand le Studio a seulement animé de vraies photos ou monté des plans libres. */
+  filmes: number;
   notes: string[];
   /** Fiche créative et storyboard réellement utilisés (montrés dans l'aperçu de validation). */
   brief?: CreativeBrief;
@@ -474,6 +514,19 @@ async function sceneClipDuration(data:Buffer){
 /** Primitive commune aux scènes et aux reprises : même reçu durable, contrôle obligatoire, aucun secours. */
 import { rendreAuClient } from "../billing";
 import { journalCreation } from "./journal";
+/** Le modèle qui a vraiment filmé ce plan, lu dans le journal des appels (un secours a pu servir) ; à défaut, celui de la route. */
+function filmePar(usageKey:string,generation:SceneGeneration|undefined,seconds:number,aspect:SceneAspect):string{
+ const appel=all<{provider:string;requested_model:string}>("SELECT provider,requested_model FROM ai_calls WHERE usage_key=? AND task='video_generation' AND status='ok' ORDER BY created_at DESC LIMIT 1",usageKey)[0];
+ if(appel)return `${appel.provider}:${appel.requested_model}`;
+ if(!generation)return `alibaba:${SCENE_VIDEO_MODEL}`;
+ const r=sceneGenerationRoute(generation,seconds,aspect==="16:9"?"16:9":"9:16");
+ return r.allowed?`${r.provider}:${r.model}`:"inconnu:inconnu";
+}
+/** Chaque plan créé par l'IA est inscrit (qui, quoi, quel modèle), quelle que soit la façon de le filmer. */
+function inscrirePlan(p:Pick<Project,"id"|"userId">,assetId:string,sourceAssetId:string|null,film:string,prompt:string){
+ const [provider,...model]=film.split(":");
+ journalCreation({projectId:p.id,userId:p.userId,assetId,sourceAssetId,provider,model:model.join(":"),prompt});
+}
 export async function acquireDirectScene(p:Project,o:{ctx:JobContext|null;index:number;key:string;rootKey:string;as:"post"|"ad";aspect:SceneAspect;generation:"direct"|"reference";scene:Scene;reference:Buffer|null;referenceAssetId:string|null;clipS:number;minimumDurationS:number;progress?:number;request?:string|null;folderKey:string;prior:import("../library").Asset|null;beforeAcquire:()=>void},deps:ThreeScenesDeps):Promise<string>{
  const {ctx,index:k,reference,prior}=o,projectId=p.id;
  if(!deps.directClip)throw new UserFacingError(L("La création directe de vidéos n'est pas disponible. Rien d'autre n'est mis à la place.", "Direct video creation isn't available. Nothing else is put in its place."));
@@ -482,8 +535,8 @@ export async function acquireDirectScene(p:Project,o:{ctx:JobContext|null;index:
  o.beforeAcquire();ctx?.progress(o.progress??.1,`Scène ${k+1} : clip IA, sans image intermédiaire`);
  const text=directScenePrompt(p,o.scene,!!reference,o.request),clipKey=`${o.key}:direct:${k}`,reviewKey=`${o.key}:direct-qc:${k}`;
  const mp4=prior?assetData(prior):await videoReceipt(projectId,clipKey,()=>deps.directClip!(reference,text,o.aspect,o.clipS,clipKey,o.generation),{readOnlyRecovery:true});
- const asset=prior??await saveAsset({projectId,userId:p.userId,data:mp4,name:`scene-${k+1}.mp4`,mime:"video/mp4",role:"clip",folderKey:o.folderKey,origin:"generated",status:"review",sourceAssetId:o.referenceAssetId,meta:{scenes:{key:o.key,rootKey:o.rootKey,index:k,as:o.as,generation:o.generation},illustration:p.business==="services",gate:{verdict:"PROVISIONAL",checked:false}}});
- if(!prior){const r=sceneGenerationRoute(o.generation,o.clipS,o.aspect==="16:9"?"16:9":"9:16");journalCreation({projectId,userId:p.userId,assetId:asset.id,sourceAssetId:o.referenceAssetId,provider:r.allowed?r.provider:"inconnu",model:r.allowed?r.model:"inconnu",prompt:text});}
+ const asset=prior??await saveAsset({projectId,userId:p.userId,data:mp4,name:`scene-${k+1}.mp4`,mime:"video/mp4",role:"clip",folderKey:o.folderKey,origin:"generated",status:"review",sourceAssetId:o.referenceAssetId,meta:{scenes:{key:o.key,rootKey:o.rootKey,index:k,as:o.as,generation:o.generation,model:filmePar(clipKey,o.generation,o.clipS,o.aspect)},illustration:p.business==="services",gate:{verdict:"PROVISIONAL",checked:false}}});
+ if(!prior)inscrirePlan(p,asset.id,o.referenceAssetId,filmePar(clipKey,o.generation,o.clipS,o.aspect),text);
  const duration=await(deps.duration??sceneClipDuration)(mp4);
  if(duration+.05<o.minimumDurationS)throw new UserFacingError(L(`Le plan de la scène ${k+1} est trop court. Il est gardé ; rien n'est refait sans accord.`, `The shot for scene ${k+1} is too short. It is kept; nothing is redone without approval.`));
  const {run}=await import("../db");run("UPDATE assets SET duration=?,meta=json_set(meta,'$.durationS',?) WHERE id=?",duration,duration,asset.id);
@@ -602,13 +655,13 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   if (mode === "ai") {
     // 3. Produit : jamais de substitut ; la référence STABLE du produit (reconstruction validée, détourage valide,
     // photo du client) sert à toutes les scènes pour garder la même forme, les mêmes couleurs et matières.
-    const mainProduct = !s || s.kind !== "service" && (!s.referenceAssetId || s.key === "main" || s.name === p0.product.name);
+    const mainProduct = !s || s.kind !== "service" && (s.key === "main" || s.name === p0.product.name);
     const stable = !req.binding && mainProduct ? productReferences(projectId)[0] ?? null : null;
     const refId = stable?.assetId ?? s?.referenceAssetId ?? null;
     if (stable?.reconstructed) notes.push(C("Produit reconstruit (la partie qui manque est complétée à partir des photos) : ce n'est pas une copie exacte, à vérifier dans l'aperçu.", "Product reconstructed (missing part completed from your photos): a plausible reconstruction, not an exactly recovered shape — check it in the preview."));
     const ref = refId ? getAsset(refId) : null;
     const refBuf = ref && ref.project_id===projectId&&ref.kind==="image"&&!ref.deleted_at ? assetData(ref) : null;
-    if (!refBuf && (!req.generation || (req.generation==="reference"&&Array.from({length:n},(_,k)=>req.sceneImages?.[k]).some(photo=>!photo)))) throw new UserFacingError(L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
+    if (!refBuf && (!req.generation || ((req.generation==="reference"||(req.modele&&s?.kind!=="service"&&p0.business!=="services"))&&Array.from({length:n},(_,k)=>req.sceneImages?.[k]).some(photo=>!photo)))) throw new UserFacingError(L("Il manque une photo de ce produit : la vidéo part du vrai produit, l'IA ne l'invente pas.", "Add a photo of this product first: the video starts from your real product, the AI never invents it."));
     const direct=req.generation && req.generation!=="staged";
     if(direct){
       if(!deps.directClip)throw new UserFacingError(L("La création directe de vidéos n'est pas disponible. Rien d'autre n'est mis à la place.", "Direct video creation isn't available. Nothing else is put in its place."));
@@ -625,11 +678,11 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
     }else if(req.generation==="staged"&&deps.animated&&!deps.animated(timing.clipS,aspect)){
       // Plan sûr à la place du plan animé (aucun modèle vidéo utilisable) : vrai produit, aucune IA d'image ni de vidéo.
       if(!safeShotSource(p0,s))throw new UserFacingError(photoQuiManque(p0,s));
-      const m=req.modele?modeleVideo(req.modele):null;
-      const camera=safeCamera(m?gesteDuModele(m,{photoDuDos:false}).camera:"push_in");
       notes.push(phraseDuPlanSur(p0,s));
-      for(const k of plan.scenes.keys()){const source=safeShotSource(p0,s,k)!;clips.push({assetId:source.assetId,durationS:timing.showS,generated:false,safe:{kind:source.kind,camera}});kept.push(k);}
+      // Le mouvement est celui du scénario que le client a validé ; écrit autrement, les plans ne bougent pas tous pareil.
+      for(const [k,scene] of plan.scenes.entries()){const source=safeShotSource(p0,s,k)!,camera=safeCamera(gesteDit(scene.motion)?.camera??(["push_in","pan_right","pull_out"] as const)[k%3]);clips.push({assetId:source.assetId,durationS:timing.showS,generated:false,safe:{kind:source.kind,camera}});kept.push(k);}
     }else for (const [k, scene] of plan.scenes.entries()) {
+      const filme=formatFilme(req.generation,aspect,timing.clipS);
       const selected=req.sceneImages?.[k];
       const photo=selected?getAsset(selected.assetId):null;
       if(selected && (!photo || photo.project_id!==projectId || photo.deleted_at || photo.kind!=="image" || assetMeta<any>(photo).gate?.fatal)) throw new UserFacingError(L("La photo choisie pour cette scène n'est plus disponible, ou elle a été refusée au contrôle. Il en faut une autre.", "The photo chosen for this scene is no longer available, or it failed its check. Another one is needed."));
@@ -639,7 +692,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
         const stillId = await step(`${key}:still-${k}`, async () => {
           const prior=savedScene(k,"scene");if(prior) return prior.id;
           preserveClientVersion();ctx?.progress(.1+k*.65/n);
-          const still = selected?.use==="reuse" && photo ? assetData(photo) : await videoReceipt(projectId,`${assetKey(k,"image")}:still:${k}`,()=>deps.keyframe(keyframePrompt(p, s, scene, aspect, !!sceneReference), aspect, sceneReference, `${assetKey(k,"image")}:still:${k}`));
+          const still = selected?.use==="reuse" && photo ? assetData(photo) : await videoReceipt(projectId,`${assetKey(k,"image")}:still:${k}`,()=>deps.keyframe(keyframePrompt(p, s, scene, filme, !!sceneReference, aspect), filme, sceneReference, `${assetKey(k,"image")}:still:${k}`));
           return (await saveAsset({ projectId, userId: p.userId, data: still, name: `scene-${k + 1}-image.png`, mime: "image/png", role: "scene", folderKey, origin: "generated", status: "review", sourceAssetId: photo?.id??refId, meta: { gate:{verdict:"PROVISIONAL",checked:false,fatal:false,reason:"Image à contrôler",provisional:{use:"manual"}}, scenes: { key:assetKey(k,"image"),rootKey:key, index: k, as: req.as, prompt: scene.still, role: scene.role ?? null }, recipe: "Image de départ d'une scène vidéo (IA d'images, produit réel en référence)" } })).id;
         });
         const stillAsset = getAsset(stillId);
@@ -658,7 +711,11 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
           const gate = gateSave({userId:p.userId,projectId,jobId:ctx?.job.id??null,assetId:asset.id},checked);
           const { run } = await import("../db");
           run("UPDATE assets SET status = ?, meta = ? WHERE id = ?",statusFor(checked),JSON.stringify({...assetMeta(asset),...gate.meta}),asset.id);
-          if(checked.verdict !== "FINAL") throw new UserFacingError(phraseDuControle(k+1,kind==="image",checked));
+          if(checked.verdict !== "FINAL") {
+            // Rapport 09, point 10 : le plan filmé puis refusé passe à la charge du Studio, comme quand l'IA filme directement.
+            if(kind==="clip")rendreAuClient(p.userId,{task:"video_generation",projectId,usageKey:`${assetKey(k,"clip")}:clip:${k}`},`scène ${k+1} refusée au contrôle`);
+            throw new UserFacingError(phraseDuControle(k+1,kind==="image",checked));
+          }
         };
         ctx?.progress(0.1 + (k * 0.65) / n);
         const still = assetData(stillAsset);
@@ -666,8 +723,11 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
         const savedClipId = await step(`${key}:clip-asset-${k}`, async()=>{
         const prior=savedScene(k,"clip");if(prior) return prior.id;
         preserveClientVersion();ctx?.progress(.1+k*.65/n);
-        const mp4 = await videoReceipt(projectId,`${assetKey(k,"clip")}:clip:${k}`,()=>deps.clip(still, motionPrompt(scene, { services: p.business === "services" }), aspect, timing.clipS, `${assetKey(k,"clip")}:clip:${k}`,req.generation),{readOnlyRecovery:true});
-        const a = await saveAsset({ projectId, userId: p.userId, data: mp4, name: `scene-${k + 1}.mp4`, mime: "video/mp4", role: "clip", folderKey, origin: "generated", status: "review", sourceAssetId: stillAsset.id, meta: { gate:{verdict:"PROVISIONAL",checked:false,fatal:false,reason:"Plan à contrôler",provisional:{use:"manual"}}, scenes: { key:assetKey(k,"clip"),rootKey:key, index: k, as: req.as, motion: scene.motion, model: SCENE_VIDEO_MODEL } } });
+        const clipKey=`${assetKey(k,"clip")}:clip:${k}`,consigne=motionPrompt(scene, { services: p.business === "services" });
+        const mp4 = await videoReceipt(projectId,clipKey,()=>deps.clip(still, consigne, filme, timing.clipS, clipKey,req.generation,revientAuDepart(scene)?still:null),{readOnlyRecovery:true});
+        const film=filmePar(clipKey,req.generation,timing.clipS,aspect);
+        const a = await saveAsset({ projectId, userId: p.userId, data: mp4, name: `scene-${k + 1}.mp4`, mime: "video/mp4", role: "clip", folderKey, origin: "generated", status: "review", sourceAssetId: stillAsset.id, meta: { gate:{verdict:"PROVISIONAL",checked:false,fatal:false,reason:"Plan à contrôler",provisional:{use:"manual"}}, scenes: { key:assetKey(k,"clip"),rootKey:key, index: k, as: req.as, motion: scene.motion, model: film } } });
+        inscrirePlan(p,a.id,stillAsset.id,film,consigne);
         return a.id;
         });
         const savedClip = getAsset(savedClipId)!;
@@ -724,7 +784,9 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   }
 
   ctx?.progress(0.86, L("Montage : titres, logo, voix, musique", "Editing: titles, logo, voice, music"));
-  const doc = applyWordingDeep(buildSceneDoc(req.binding?p:p0, clips, plan, aspect, req.as, timing, req.music !== false, brief), wording);
+  const monte = applyWordingDeep(buildSceneDoc(req.binding?p:p0, clips, plan, aspect, req.as, timing, req.music !== false, brief), wording);
+  // Photo animée d'un produit : montré entier, et jamais un mot sur lui. Un métier de services garde sa photo en plein cadre.
+  const doc = p0.business!=="services"&&clips.some(c=>c.safe) ? await (await import("./montage-fini")).photosEntieres(req.binding?p:p0,monte) : monte;
 
   doc.meta.retakeCount=req.repair?1:0;
   if(req.approval) doc.meta.retakeBudgetMicro=req.quotedGeneration?0:req.approval.retakeMicro??Math.floor(req.approval.capMicro/(n+1));
@@ -740,7 +802,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
       const {voiceQuote}=await import("./openai-voice");
       if(!quoted||quoted.id!==chosenVoice||quoted.speed!==brief.voice.speed||quoted.lang!==(p.settings?.language==='en'?'en':'fr')||!isDeepStrictEqual(quoted.lines,lines)||(isOpenAIVoice(chosenVoice)&&lines.filter(Boolean).reduce((n,text)=>n+voiceQuote(text).capMicro,0)>quoted.capMicro))throw new UserFacingError(L("La voix ou son texte a changé depuis l'accord. Ce qui est fait est gardé ; le prix de la voix est à revoir.", "The voice or its text changed since the approval. What's done is kept; the voice price must be reviewed."));
     }
-    await addVoice(projectId,p0.userId,doc,plan,brief,key,guide.script.wordsPer30s,synthLine,preserveClientVersion);
+    notes.push(...await addVoice(projectId,p0.userId,doc,plan,brief,key,guide.script.wordsPer30s,synthLine,preserveClientVersion));
     notes.push(C("Voix synthétique choisie pour le projet. Sous-titres mot à mot sur la voix mesurée (fins de phrase calées sur les silences) ; minutage estimé, pas une transcription.","Project-selected synthetic voice. Word-by-word subtitles on the measured voice (sentence ends snapped to silences); estimated timing, not a transcript."));
   } else {
     doc.subtitles.cues=doc.clips.flatMap((clip,k)=>{
@@ -769,23 +831,23 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
     for (const c of clips) {
       if (c.safe) continue;
       const a = getAsset(c.assetId);
-      const st = a ? assetMeta<{ stock?: { source: string; id: string | number; page?: string; license?: string } }>(a).stock ?? null : null;
-      rememberMedia(projectId, { assetId: c.assetId, source: st ? st.source : "generated", ref: st ? String(st.page ?? st.id) : SCENE_VIDEO_MODEL, license: st?.license ?? (c.generated ? "généré pour le projet" : ""), role: "clip" });
+      const fiche = a ? assetMeta<{ stock?: { source: string; id: string | number; page?: string; license?: string }; scenes?: { model?: string } }>(a) : {}, st = fiche.stock ?? null;
+      rememberMedia(projectId, { assetId: c.assetId, source: st ? st.source : "generated", ref: st ? String(st.page ?? st.id) : fiche.scenes?.model ?? `alibaba:${SCENE_VIDEO_MODEL}`, license: st?.license ?? (c.generated ? "généré pour le projet" : ""), role: "clip" });
     }
   } catch {
     // La mémoire est un confort : son échec ne bloque jamais la vidéo.
   }
-  return { docKey, videoAssetId, costMicro: deps.spentMicro(key), mode, notes, brief, storyboard };
+  return { docKey, videoAssetId, costMicro: deps.spentMicro(key), mode, filmes: clips.filter((c) => c.generated).length, notes, brief, storyboard };
   });
 }
 
-/** Voix off par scène + phrase de fin ; durée mesurée ; sous-titres découpés par groupes de sens (2 lignes). */
-export async function addVoice(projectId: string, userId: string, doc: VideoDocument, plan: ScenePlan, brief: CreativeBrief, key: string, words30: [number, number], synth = synthLine,beforeEach?:()=>void,revision?:{language:"fr"|"en";exactLines:readonly string[]}) {
+/** Voix off par scène + phrase de fin ; durée mesurée ; sous-titres découpés par groupes de sens (2 lignes). Rend ce que le client doit savoir de sa voix. */
+export async function addVoice(projectId: string, userId: string, doc: VideoDocument, plan: ScenePlan, brief: CreativeBrief, key: string, words30: [number, number], synth = synthLine,beforeEach?:()=>void,revision?:{language:"fr"|"en";exactLines:readonly string[]}):Promise<string[]> {
   const lang: "fr" | "en" = revision?.language ?? (loadProject(projectId).settings?.language === "en" ? "en" : "fr");
   if(revision&&revision.exactLines.length!==doc.clips.length)throw new UserFacingError(L("Les phrases ne correspondent pas aux plans. Aucun texte transformé.","The phrases do not match the shots. No text transformed."));
   const texts=revision?.exactLines??sceneVoiceLines(plan,doc.clips.length),lines=doc.clips.map((clip,k)=>({clip,text:texts[k]}));
   const dir=tmpDir("voice");
-  const pending:VideoDocument["audio"]["voice"]=[];
+  const pending:VideoDocument["audio"]["voice"]=[],dit=new Set<string>();
   const cues:VideoDocument["subtitles"]["cues"]=[];
   try {
     for(const [k,l] of lines.entries()) {
@@ -794,7 +856,7 @@ export async function addVoice(projectId: string, userId: string, doc: VideoDocu
       const wav=path.join(dir,`v-${k}.wav`);
       const options={voice:brief.voice.kokoroVoice,speed:brief.voice.speed,lang};
       const acquired=synth===synthLine&&isOpenAIVoice(options.voice)?await acquiredVoice({projectId,userId},l.text,options):null;
-      if(acquired)fs.writeFileSync(wav,assetData(acquired));
+      if(acquired){fs.writeFileSync(wav,assetData(acquired));const r=voixRemplacee(acquired);if(r)dit.add(r);}
       const durationS=acquired?Number((await execTool("ffprobe",["-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",wav])).stdout.trim()):await synth(l.text,wav,options);
       if(!Number.isFinite(durationS)||durationS<=0||durationS>l.clip.durationS-.3) throw new UserFacingError(L(`Voix de la scène ${k+1} : phrase entière de ${durationS.toFixed(2)} s pour un plan de ${l.clip.durationS} s. Raccourcissez le texte ou allongez le plan ; aucune phrase n'est supprimée.`, `Voice of scene ${k+1}: a full sentence of ${durationS.toFixed(2)} s for a ${l.clip.durationS} s shot. Shorten the text or lengthen the shot; no sentence is removed.`));
       const a=acquired??await saveAsset({projectId,userId,data:fs.readFileSync(wav),name:`voix-${k+1}.wav`,mime:"audio/wav",role:"voice",folderKey:doc.meta.intent==="video_ad"?"videos.ads":"videos.social",origin:"generated",status:"ready",meta:{voice:{engine:"kokoro",id:brief.voice.kokoroVoice,consent:"synthetic",key,text:l.text,speed:brief.voice.speed,lang,measuredDurationS:durationS,alignment:"measured_phrase_proportional_chunks"}}});
@@ -803,18 +865,19 @@ export async function addVoice(projectId: string, userId: string, doc: VideoDocu
     }
     doc.audio.voice=pending;doc.subtitles.cues=cues;doc.audio.voiceId=isOpenAIVoice(brief.voice.kokoroVoice)?brief.voice.kokoroVoice:`kokoro:${brief.voice.kokoroVoice}`;doc.audio.duckingDb=-12;
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
+  return [...dit];
 }
 
 /** Ce que le contrôle a dit d'une scène : refusée, avec la raison ; ou pas contrôlée, ce qui n'est pas la même chose. */
 function phraseDuControle(n:number,image:boolean,c:{checked:boolean;reason:string}):string{
  const r=raisonNue(c.reason);
- if(!c.checked)return image?L(`Scène ${n} : l'image n'a pas pu être contrôlée (${r}). Elle est gardée, à vérifier ; rien n'est refait sans accord.`,`Scene ${n}: the image couldn't be checked (${r}). It is kept, to be checked; nothing is redone without approval.`):L(`Scène ${n} : le plan filmé n'a pas pu être contrôlé (${r}). Il est gardé, à vérifier ; rien n'est refait sans accord.`,`Scene ${n}: the shot couldn't be checked (${r}). It is kept, to be checked; nothing is redone without approval.`);
- return image?L(`Scène ${n} : l'image n'a pas passé le contrôle (${r}). Elle est gardée ; rien n'est refait sans accord.`,`Scene ${n}: the image failed its check (${r}). It is kept; nothing is redone without approval.`):L(`Scène ${n} : le plan filmé n'a pas passé le contrôle (${r}). Il est gardé ; rien n'est refait sans accord.`,`Scene ${n}: the shot failed its check (${r}). It is kept; nothing is redone without approval.`);
+ if(!c.checked)return image?L(`Scène ${n} : l'image n'a pas pu être contrôlée (${r}). Elle est gardée, à vérifier ; rien n'est refait sans accord.`,`Scene ${n}: the image couldn't be checked (${r}). It is kept, to be checked; nothing is redone without approval.`):L(`Scène ${n} : le plan filmé n'a pas pu être contrôlé (${r}). Il est gardé, à vérifier ; il ne vous est pas compté et rien n'est refait sans accord.`,`Scene ${n}: the shot couldn't be checked (${r}). It is kept, to be checked; it isn't charged to you and nothing is redone without approval.`);
+ return image?L(`Scène ${n} : l'image n'a pas passé le contrôle (${r}). Elle est gardée ; rien n'est refait sans accord.`,`Scene ${n}: the image failed its check (${r}). It is kept; nothing is redone without approval.`):L(`Scène ${n} : le plan filmé n'a pas passé le contrôle (${r}). Il est gardé ; il ne vous est pas compté et rien n'est refait sans accord.`,`Scene ${n}: the shot failed its check (${r}). It is kept; it isn't charged to you and nothing is redone without approval.`);
 }
 /** « à ne pas garder : du texte apparaît dans l'image » se glisse entre parenthèses sans son verdict. */
 const raisonNue=(r:string)=>r.replace(/^(?:à ne pas garder|not to be kept) ?: /,"").replace(/\.$/,"");
 
-/** Branchement réel : Qwen (images), Wan 2.6 (plans), Pixabay (plans libres), rendu du studio, coûts du journal. */
+/** Branchement réel : OpenAI (images de départ), le modèle vidéo de l'administration (plans), Pixabay (plans libres), rendu du studio, coûts du journal. */
 export function realThreeScenesDeps(ctx: JobContext | null, base: { userId: string; projectId: string }, o: { aiText: boolean;request?:ThreeScenesRequest }): ThreeScenesDeps {
   const jobId = ctx?.job.id ?? null;
   return {
@@ -832,7 +895,7 @@ export function realThreeScenesDeps(ctx: JobContext | null, base: { userId: stri
               routing: { difficulty: "standard", deliverable: "video_v2" },
               system: `${videoEditorialInstruction(req.editorial)}\nPurpose: ${req.as === "post" ? "useful organic editorial content, no forced commercial CTA" : "commercial advertising"}. You are the director of a creative agency writing a ${req.totalS ?? DEFAULT_TOTAL_S}-second film in ${req.scenes ?? SCENES} scenes. Answer with JSON only.${pc?.brain ? `\n\nPROJECT BRAIN (facts you may use; never invent anything else):\n${pc.brain}` : ""}`,
               prompt: `Brand "${p.brand?.name ?? ""}" (personality: ${(p.brand?.personality ?? []).join(", ")}). ${s?.kind === "service" ? "Service" : "Product"}: ${s?.name ?? p.product.name} — ${(s?.summary || p.product.summary || "")}.
-${req.generation ? `Generation mode: ${req.generation}. A reference photo is optional in direct mode. Full existing project context (use confirmed facts only): ${JSON.stringify({business:p.business,product:p.product,services:p.services,brand:p.brand,strategy:p.strategy})}. No humans, body parts or fictional client work.\n` : ""}${req.request ? `Client's brief (follow it): ${req.request}\n` : ""}${pc ? `Creative sheet: concept "${pc.brief.concept}", treatment ${pc.brief.family}, goal ${pc.brief.goal}, rhythm ${pc.brief.rhythm}, voice ${pc.brief.voice.tone}.${pc.brief.audience ? ` Audience: ${pc.brief.audience}.` : ""}${pc.brief.benefit ? ` Main benefit: ${pc.brief.benefit}.` : ""}${pc.brief.proofs.length ? ` Available proofs: ${pc.brief.proofs.join("; ")}.` : " No proof available: claim nothing."}${pc.brief.objections.length ? ` Objections to answer: ${pc.brief.objections.slice(0, 3).join("; ")}.` : ""}
+${req.generation ? `Generation mode: ${req.generation}. A reference photo is optional in direct mode. Full existing project context (use confirmed facts only): ${JSON.stringify({business:p.business,product:p.product,services:p.services,brand:p.brand,strategy:p.strategy})}. No humans, body parts or fictional client work.\n` : ""}${req.request ? `Client's brief (follow it): ${req.request}\n` : ""}${req.offre ? `The client's current offer, in their exact words, already placed on screen by the Studio: « ${req.offre} »${req.offreFin ? `, end date « ${req.offreFin} »` : ""}. The voice may repeat it word for word; never change it, never add a price, a discount, a date or urgency.\n` : ""}${pc ? `Creative sheet: concept "${pc.brief.concept}", treatment ${pc.brief.family}, goal ${pc.brief.goal}, rhythm ${pc.brief.rhythm}, voice ${pc.brief.voice.tone}.${pc.brief.audience ? ` Audience: ${pc.brief.audience}.` : ""}${pc.brief.benefit ? ` Main benefit: ${pc.brief.benefit}.` : ""}${pc.brief.proofs.length ? ` Available proofs: ${pc.brief.proofs.join("; ")}.` : " No proof available: claim nothing."}${pc.brief.objections.length ? ` Objections to answer: ${pc.brief.objections.slice(0, 3).join("; ")}.` : ""}
 STORYBOARD starting proposal: adapt it to the exact client content and purpose, preserving trade relevance and coherent progression. One distinct shot per scene (each shot brings a different information): ${pc.storyboard.shots.map((x, k) => `${k + 1}. ${x.role} — ${x.intent}${x.still ? ` (${x.still})` : ""}`).join(" | ")}.
 ${pc.storyboard.route === "products" ? "PRODUCT: use only confirmed project characteristics; in reference mode preserve the supplied real product faithfully. Direct mode has no reference image: describe an illustrative product shot, never claim verified identity. Choose meaningful safe motion without inventing hidden features." : "SERVICE: each scene shows one real step or benefit of the service (imagined illustrative footage), never presented as the client's own work."}
 ONLY the brand "${p.brand?.name ?? ""}" may appear or be spoken: never any other brand, logo or trademark anywhere (text, voice, objects, clothes, screens).
@@ -844,7 +907,7 @@ Optional per scene: "place": "lower" when the product fills the top of the frame
 Reply { "scenes": [{ "still": "", "motion": "", "title": "" }, ...${req.scenes ?? SCENES}], "line": "", "cta": "" }.`,
               maxTokens: 4000,
             },
-            ScenePlanSchema,
+            WrittenScenePlanSchema,
           );
         }
       : undefined,
@@ -889,8 +952,8 @@ Reply { "scenes": [{ "still": "", "motion": "", "title": "" }, ...${req.scenes ?
       const { aiPostImage } = await import("../ai/media-providers");
       return aiPostImage({ ...base, jobId, usageKey: key }, { prompt, aspect, reference, logo: null,photoOnly:true });
     },
-    async clip(image, prompt, aspect, seconds, key, generation) {
-      if(generation==="staged"){const route=sceneGenerationRoute("staged",seconds,aspect==="16:9"?"16:9":"9:16");if(!route.allowed)throw new UserFacingError(route.reason);{const {aiClip}=await import("../ai/media-providers");return aiClip(route.provider,{...base,jobId,usageKey:key},{image,prompt,aspect:aspect==="16:9"?"16:9":"9:16",seconds:route.seconds,model:route.model,usage:"product_video",people:false},m=>ctx?.progress(.5,m));}}
+    async clip(image, prompt, aspect, seconds, key, generation, fin) {
+      if(generation==="staged"){const route=sceneGenerationRoute("staged",seconds,aspect==="16:9"?"16:9":"9:16");if(!route.allowed)throw new UserFacingError(route.reason);{const {aiClip}=await import("../ai/media-providers");return aiClip(route.provider,{...base,jobId,usageKey:key},{image,lastImage:fin??null,prompt,aspect:aspect==="16:9"?"16:9":"9:16",seconds:route.seconds,model:route.model,usage:"product_video",people:false},m=>ctx?.progress(.5,m));}}
       const { aiClip } = await import("../ai/media-providers");
       // Wan suit les proportions de l'image de départ (carré et 4:5 compris) ; ce paramètre ne sert qu'aux autres modèles.
       return aiClip("alibaba", { ...base, jobId, usageKey: key }, { image, prompt, aspect: aspect === "16:9" ? "16:9" : "9:16", seconds, model: SCENE_VIDEO_MODEL, usage: "product_video" }, (m) => ctx?.progress(0.5, m));
@@ -965,7 +1028,7 @@ async function runSceneScenarioInScope(ctx:JobContext|null,projectId:string,req:
  const key=`scenario:${projectId}:${scope}:${ctx?.job.id??"direct"}`;
  ctx?.progress(.1,"Rédaction du scénario, avant les médias");
  const raw=await videoReceipt(projectId,key,async()=>Buffer.from(JSON.stringify(await writer(p,subject,req,key,{storyboard,brief,brain:brainView(req.binding?p:root,"video").stable}))));
- const scenario=ScenePlanSchema.parse(JSON.parse(raw.toString()));
+ const scenario:ScenePlan=WrittenScenePlanSchema.parse(JSON.parse(raw.toString()));
  if(scenario.scenes.length!==(req.scenes??3)) throw new UserFacingError(L("Le scénario reçu n'a pas le bon nombre de scènes. Rien n'est lancé.", "The scenario received doesn't have the right number of scenes. Nothing was started."));
  if(videoScope(loadProject(projectId),sceneApprovalRequest(req))!==scope) throw new UserFacingError(L("Le projet a changé pendant l'écriture du scénario : il est gardé, mais à relire.", "The project changed while the scenario was being written: it is kept, but must be reviewed."));
  return {scope,request:sceneApprovalRequest(req),scenario:avecModele(applyWordingDeep(scenario,loadWordingRules(projectId)),req)};

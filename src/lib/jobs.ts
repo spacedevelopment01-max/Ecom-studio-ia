@@ -20,7 +20,7 @@ import { jobEstimate } from "./job-estimate";
 import { contentLang, hasLangContext, L, userLang } from "./i18n-server";
 import { pick } from "./i18n";
 import { detailOutilManquant, friendlyToolError, outilManquant } from "./tool-errors";
-import { erreurTechniqueDeLIA, panneDuStudio, phraseDeNouvelleTentative, phraseDeSinaApresUnePanne, phraseDuPlafond, type NatureDeLAppel } from "./ai/phrase-pour-le-client";
+import { defautDuService, erreurTechniqueDeLIA, panneDuStudio, phraseDeNouvelleTentative, phraseDeSinaApresUnePanne, phraseDuDefaut, phraseDuPlafond, type NatureDeLAppel } from "./ai/phrase-pour-le-client";
 import { ouVoirLaTache } from "./suivi-taches";
 import { messageAvecCause } from "./ai/erreur-reseau";
 import { arreteeParLAnnonce, CostCapReached, withTrace } from "./ai/trace";
@@ -335,11 +335,13 @@ export function failJob(job: Job, err: unknown, opts: { permanent?: boolean } = 
   // Outil du Studio manquant (ffmpeg) : la marche à suivre pour l'installer reste au Studio ; le client lit une phrase simple.
   const outil = !technique && outilManquant(brut);
   // Une panne du Studio lui-même, ou le plafond de sécurité d'une création : le texte de la machine reste au Studio, lui aussi.
-  const panne = !technique && !outil && !(err instanceof ErreurAuDetailDuStudio) && panneDuStudio(err), plafond = err instanceof CostCapReached && !(err instanceof PlafondDeLEssaiAtteint);
-  const detail = technique || panne ? redact(messageAvecCause(err)) : outil ? detailOutilManquant(brut) : null;
+  // Même chose pour une clé refusée, un modèle introuvable ou une demande que le service d'IA a refusée.
+  const defaut = technique || outil || err instanceof ErreurAuDetailDuStudio || err instanceof CostCapReached ? null : defautDuService(err);
+  const panne = !technique && !outil && !defaut && !(err instanceof ErreurAuDetailDuStudio) && panneDuStudio(err), plafond = err instanceof CostCapReached && !(err instanceof PlafondDeLEssaiAtteint);
+  const detail = technique || panne || defaut ? redact(messageAvecCause(err)) : outil ? detailOutilManquant(brut) : null;
   const message = detail ?? brut;
   const code=err instanceof UserFacingError && typeof err.code==="string" && /^[A-Z_]{3,80}$/.test(err.code)?err.code:technique?CODE_APPEL_INCERTAIN:outil?CODE_OUTIL_MANQUANT:null;
-  const phrase = err instanceof ErreurAuDetailDuStudio ? err.auClient : outil ? friendlyToolError(brut) : plafond ? phraseDuPlafond() : panne ? phraseDeSinaApresUnePanne({ nature: "texte", reseau: false }) : message;
+  const phrase = err instanceof ErreurAuDetailDuStudio ? err.auClient : outil ? friendlyToolError(brut) : defaut ? phraseDuDefaut(defaut) : plafond ? phraseDuPlafond() : panne ? phraseDeSinaApresUnePanne({ nature: "texte", reseau: false }) : message;
   const permanent = opts.permanent || (err as any)?.permanent === true || job.attempts >= job.max_attempts;
   // Seule une tâche encore tenue (ni annulée, ni mise en pause entre-temps) change d'état : une tâche annulée
   // pendant un appel puis interrompue par une erreur ne revient jamais en file.
@@ -369,7 +371,7 @@ export function failJob(job: Job, err: unknown, opts: { permanent?: boolean } = 
         job.user_id,
         job.project_id,
         "error",
-        technique || panne || plafond ? L(`Pas tout à fait fini : ${name}`, `Not quite finished: ${name}`).slice(0, 200) : L(`Échec : ${name}`, `Failed: ${name}`).slice(0, 200),
+        technique || panne || plafond || defaut ? L(`Pas tout à fait fini : ${name}`, `Not quite finished: ${name}`).slice(0, 200) : L(`Échec : ${name}`, `Failed: ${name}`).slice(0, 200),
         auClient.slice(0, 600),
         ouVoirLaTache(job.type),
         now(),
@@ -381,7 +383,7 @@ export function failJob(job: Job, err: unknown, opts: { permanent?: boolean } = 
     run(
       `UPDATE jobs SET status='queued', error=?, message=?, run_at=?, locked_by=NULL, locked_until=NULL, updated_at=? WHERE id=? AND ${held}`,
       message.slice(0, 4000),
-      technique ? phraseDeNouvelleTentative(Math.round(delay / 1000)) : L(`Nouvelle tentative dans ${Math.round(delay / 1000)} s : ${phrase.slice(0, 200)}`, `Retrying in ${Math.round(delay / 1000)} s: ${phrase.slice(0, 200)}`),
+      technique ? phraseDeNouvelleTentative(Math.round(delay / 1000)) : defaut ? L(`Nouvelle tentative dans ${Math.round(delay / 1000)} s, après un problème passager.`, `Retrying in ${Math.round(delay / 1000)} s, after a temporary problem.`) : L(`Nouvelle tentative dans ${Math.round(delay / 1000)} s : ${phrase.slice(0, 200)}`, `Retrying in ${Math.round(delay / 1000)} s: ${phrase.slice(0, 200)}`),
       now() + delay,
       now(),
       job.id,
@@ -553,7 +555,7 @@ export function publicJob(j: Job) {
     message: j.message,
     // Le texte technique d'un appel à l'IA reste au Studio : le client lit la phrase de SINA (le message de la tâche).
     // Même chose pour une tâche coupée en route ou un outil du Studio manquant (reconnus par leur code).
-    error: j.status === "failed" ? (erreurTechniqueDeLIA(j.error) || (typeof failureCode === "string" && CODES_DETAIL_AU_STUDIO.has(failureCode)) || outilManquant(j.error ?? "") ? j.message : j.error) : null,
+    error: j.status === "failed" ? (erreurTechniqueDeLIA(j.error) || defautDuService(j.error) || (typeof failureCode === "string" && CODES_DETAIL_AU_STUDIO.has(failureCode)) || outilManquant(j.error ?? "") ? j.message : j.error) : null,
     ...(typeof failureCode==="string" && /^[A-Z_]{3,80}$/.test(failureCode)?{failureCode}:{}),
     attempts: j.attempts,
     parentId: j.parent_id,

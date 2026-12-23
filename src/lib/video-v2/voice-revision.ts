@@ -10,7 +10,7 @@ import {loadCreativeMemory}from './creative-memory';
 import {buildCreativeBrief}from './creative-brief';
 import {voiceAvailable,projectVoice,countWords,measuredCues,synthLine}from './voice';
 import {addVoice,type ScenePlan}from './three-scenes';
-import {isOpenAIVoice,voiceAcquisitionInfo,voiceOperation,voiceQuote}from './openai-voice';
+import {isOpenAIVoice,memeVoix,voiceAcquisitionInfo,voiceQuote}from './openai-voice';
 import {timeline}from './doc';
 import type {VideoDocument}from './types';
 import {L}from '../i18n-server';
@@ -33,7 +33,7 @@ export function documentVoiceProfile(pid:string,docKey:string,doc:VideoDocument)
  for(const row of rows){const q=json<{cost?:{voice?:unknown};request?:{key?:string}}>(row.value,{}),raw=q.cost?.voice as {id?:unknown;speed?:unknown;lang?:unknown}|null,parsed=VoiceProfileSchema.safeParse(raw?{id:raw.id,speed:raw.speed,lang:raw.lang}:null);if(parsed.success)candidates.push({profile:parsed.data,nativeKey:q.request?.key});}
  for(const candidate of candidates){const profile=candidate.profile;
   if(voices.every(v=>{const a=getAsset(v.assetId!);if(!a||a.user_id!==p.userId||a.project_id!==pid||a.deleted_at||a.status==='rejected')return false;const m=assetMeta<{voice?:{operation?:string;id?:string;key?:string;text?:string;speed?:number;lang?:string}}>(a).voice;
-   return isOpenAIVoice(profile.id)?m?.operation===voiceOperation(v.text,{voice:profile.id,speed:profile.speed,lang:profile.lang}):m?.id===profile.id&&m.text===v.text&&(m.speed===profile.speed&&m.lang===profile.lang||!!candidate.nativeKey&&m.key===candidate.nativeKey);
+   return isOpenAIVoice(profile.id)?memeVoix(m?.operation,v.text,{voice:profile.id,speed:profile.speed,lang:profile.lang}):m?.id===profile.id&&m.text===v.text&&(m.speed===profile.speed&&m.lang===profile.lang||!!candidate.nativeKey&&m.key===candidate.nativeKey);
   }))return profile;
  }
  return null;

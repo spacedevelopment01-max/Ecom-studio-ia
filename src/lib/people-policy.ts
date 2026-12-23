@@ -47,6 +47,9 @@ export function peopleAllowedFor(p: { id: string; settings?: unknown }): boolean
   return clientImageWithPerson(p.id);
 }
 
+/** L'accord EXPLICITE du client : le bouton « Autoriser des personnes » de son projet (une photo à lui avec une personne ne suffit pas ici). */
+export const accordExplicite = (p: { settings?: unknown }): boolean => (p.settings as PeopleSettings | undefined)?.peopleAllowed === true;
+
 /**
  * LA règle des personnes, en une phrase (règle du propriétaire, CLAUDE.md : « Jamais de personne dans une image sans photo
  * fournie par le client ou accord écrit ») : seule source, reprise par SINA, ses créations et leurs relecteurs.
@@ -60,6 +63,12 @@ export const NO_PEOPLE_EN = "No people: no person, no face, no hands, no body pa
 // Formulation POSITIVE (essai réel du 16/10 : énumérer visage, mains, corps, silhouette… a fait apparaître une
 // personne). Les exclusions détaillées passent par le négatif du modèle (Qwen-Image : NO_PEOPLE_NEGATIVE).
 export const NO_PEOPLE_FR = "Scène sans aucune présence humaine : seulement des lieux, des objets, des outils, des matériaux et des résultats.";
+
+/**
+ * L'accord donné, dit au modèle d'images (23 décembre 2026). Sans cette phrase, la consigne finale se terminait par « Scène sans
+ * aucune présence humaine » même quand le client avait autorisé des personnes : la demande se contredisait.
+ */
+export const PEOPLE_FR = "Présence humaine permise par le client, seulement si la scène la demande : une personne ordinaire, naturelle et crédible, visage et mains justes, qui ne ressemble à aucune personne connue.";
 
 /** Mots qui désignent une personne (ou une partie du corps) dans une description de banque d'images ou une consigne. */
 export const PERSON_RE =

@@ -1,11 +1,13 @@
 /**
  * L'ATELIER DE CRÉATION : les outils que le client peut choisir (rapport 10 du 22 novembre 2026, point 8).
  *
- * Seulement les fournisseurs accordés par le propriétaire (référence, partie 16) : OpenAI, Google (API Gemini), Vertex
- * (Veo 3.1 Fast et Lite seulement), Kling en direct, BytePlus (Seedance), Black Forest Labs (Flux), Alibaba (Qwen,
- * Wan), et Runware comme seul intermédiaire de secours. fal ne sert que pendant la transition : aucun outil de
- * l'atelier ne passe par lui. Bria, Ideogram, MiniMax et Imagen Product Recontext ne sont pas accordés :
- * ils ne sont jamais proposés (`OUTILS_ECARTES`).
+ * Seulement les fournisseurs accordés par le propriétaire (référence, partie 16) : OpenAI, Google (API Gemini) et Black
+ * Forest Labs (Flux) pour les images. fal ne sert que pendant la transition : aucun outil de l'atelier ne passe par lui.
+ * Bria, Ideogram, MiniMax et Imagen Product Recontext ne sont pas accordés : ils ne sont jamais proposés (`OUTILS_ECARTES`).
+ *
+ * Aucun outil de VIDÉO ici : le client choisit un modèle de vidéo (`modeles-videos.ts`), jamais l'outil qui la filme ; celui-là
+ * se règle dans Administration › Images & Vidéos. Six « caméras » étaient annoncées sans pouvoir être choisies nulle part, l'une
+ * avec une durée que la vidéo guidée ne permet pas (retirées le 23 décembre 2026).
  *
  * Toutes les images de SINA sont faites par OpenAI : les autres outils ne servent qu'au choix du client (mode « Je
  * fais moi-même »). « Mets mon produit dans une scène » reste fait par OpenAI dans tous les modes : c'est le seul
@@ -21,18 +23,16 @@ export type GesteId = "scene" | "fond" | "story" | "carre" | "retirer" | "lot" |
 export type Outil = {
   /** « fournisseur:modèle », la même clé que le catalogue des modèles (`media-models.ts`). */
   id: string;
-  provider: "openai" | "google" | "vertex" | "kling" | "byteplus" | "bfl" | "alibaba" | "runware";
+  provider: "openai" | "google" | "bfl";
   model: string;
   /** Le nom lu par le client : ce que l'outil fait, jamais sa société ni son modèle (22 décembre 2026). `id` garde le vrai nom. */
   nom: T2;
-  kind: "image" | "video";
+  kind: "image";
   /** Ce qu'il fait de mieux, en une ligne (montré au client). */
   mieux: T2;
   gestes: GesteId[];
   /** L'outil redessine le produit (l'étiquette peut changer) : SINA prévient avant. */
   redessine: boolean;
-  /** Seul intermédiaire accordé : proposé seulement quand le fabricant est indisponible. */
-  secours?: boolean;
   /** Ordre de conseil par geste (le plus petit est conseillé d'abord). */
   rang: Partial<Record<GesteId, number>>;
 };
@@ -48,7 +48,7 @@ export const OUTILS: Outil[] = [
   {
     id: "google:gemini-3.1-flash-image", provider: "google", model: "gemini-3.1-flash-image", kind: "image",
     nom: ["La retouche rapide", "The quick edit"],
-    mieux: ["Retouche rapide et bon marché avec la photo du produit.", "Fast, low-cost edits from your product photo."],
+    mieux: ["Une retouche rapide avec la photo du produit.", "A quick edit from your product photo."],
     gestes: ["fond", "retirer"], redessine: true,
     rang: { fond: 2, retirer: 3 },
   },
@@ -65,42 +65,6 @@ export const OUTILS: Outil[] = [
     mieux: ["Agrandit le cadre pour faire le format vertical ou le carré, sans toucher à la photo.", "Extends the frame to make the story or the square, without touching your photo."],
     gestes: ["story", "carre"], redessine: false,
     rang: { story: 2, carre: 2 },
-  },
-  {
-    id: "vertex:veo-3.1-lite-generate-001", provider: "vertex", model: "veo-3.1-lite-generate-001", kind: "video",
-    nom: ["La caméra légère", "The light camera"],
-    mieux: ["La vidéo la moins chère, parfaite pour un premier essai.", "The lowest-cost video, perfect for a first try."],
-    gestes: ["video"], redessine: true, rang: { video: 1 },
-  },
-  {
-    id: "kling:kling-4.0", provider: "kling", model: "kling-4.0", kind: "video",
-    nom: ["La caméra des grands mouvements", "The big-motion camera"],
-    mieux: ["Les mouvements les plus beaux, image de début et de fin.", "The most beautiful motion, with start and end frames."],
-    gestes: ["video"], redessine: true, rang: { video: 2 },
-  },
-  {
-    id: "vertex:veo-3.1-fast-generate-001", provider: "vertex", model: "veo-3.1-fast-generate-001", kind: "video",
-    nom: ["La caméra fine", "The fine camera"],
-    mieux: ["Une vidéo plus fine quand la qualité compte.", "A finer video when quality matters."],
-    gestes: ["video"], redessine: true, rang: { video: 3 },
-  },
-  {
-    id: "byteplus:dreamina-seedance-2-0-mini-260615", provider: "byteplus", model: "dreamina-seedance-2-0-mini-260615", kind: "video",
-    nom: ["La caméra vivante", "The lively camera"],
-    mieux: ["Des plans vivants à petit prix ; seules les vidéos réussies sont payées.", "Lively shots at a low price; you only pay for successful videos."],
-    gestes: ["video"], redessine: true, rang: { video: 4 },
-  },
-  {
-    id: "alibaba:wan3.0-video", provider: "alibaba", model: "wan3.0-video", kind: "video",
-    nom: ["La caméra des plans longs", "The long-shot camera"],
-    mieux: ["Des vidéos jusqu'à 30 secondes en un seul plan.", "Videos up to 30 seconds in a single shot."],
-    gestes: ["video"], redessine: true, rang: { video: 5 },
-  },
-  {
-    id: "runware:google:veo@3.1-lite", provider: "runware", model: "google:veo@3.1-lite", kind: "video", secours: true,
-    nom: ["La caméra de secours", "The backup camera"],
-    mieux: ["Prend le relais quand les autres sont en panne.", "Takes over when the others are down."],
-    gestes: ["video"], redessine: true, rang: { video: 9 },
   },
 ];
 
@@ -124,18 +88,14 @@ export const outil = (id: string): Outil | null => OUTILS.find((o) => o.id === i
 export type OutilMontre = Outil & { disponible: boolean; conseille: boolean };
 
 /**
- * Les outils proposés pour ce geste, dans l'ordre du conseil : seulement ceux qui ont leur clé et leur accord
- * d'administration ; Runware n'apparaît qu'en secours (aucun fabricant disponible pour ce geste). Le premier
- * disponible est marqué « conseillé ». En mode « SINA seule », seul l'outil de SINA (OpenAI) pour les images.
+ * Les outils proposés pour ce geste, dans l'ordre du conseil ; ceux qui n'ont pas encore leur clé ou leur accord
+ * d'administration sont montrés fermés. Le premier disponible est marqué « conseillé ». En mode « SINA seule », seul
+ * l'outil de SINA (OpenAI). `ouvrable` : un outil que rien ne peut ouvrir (aucun tarif connu) n'est pas montré.
  */
-export function outilsPour(geste: GesteId, disponible: (id: string) => boolean, o: { mode?: "sina" | "ensemble" | "moi" } = {}): OutilMontre[] {
-  const rangOf = (x: Outil) => x.rang[geste] ?? 99;
-  let liste = OUTILS.filter((x) => x.gestes.includes(geste)).sort((a, b) => rangOf(a) - rangOf(b));
-  if (o.mode === "sina" && geste !== "video") liste = liste.filter((x) => x.id === OUTIL_DE_SINA);
-  const fabricants = liste.filter((x) => !x.secours);
-  const unFabricant = fabricants.some((x) => disponible(x.id));
-  // Aucun fabricant ouvert : le secours passe devant (il est le seul à pouvoir servir).
-  liste = unFabricant ? fabricants : [...liste.filter((x) => x.secours), ...fabricants];
+export function outilsPour(geste: GesteId, disponible: (id: string) => boolean, o: { mode?: "sina" | "ensemble" | "moi"; ouvrable?: (id: string) => boolean } = {}): OutilMontre[] {
+  const rangOf = (x: Outil) => x.rang[geste] ?? 99, ouvrable = o.ouvrable ?? (() => true);
+  let liste = OUTILS.filter((x) => x.gestes.includes(geste) && ouvrable(x.id)).sort((a, b) => rangOf(a) - rangOf(b));
+  if (o.mode === "sina") liste = liste.filter((x) => x.id === OUTIL_DE_SINA);
   const montres = liste.slice(0, OUTILS_MAX).map((x) => ({ ...x, disponible: disponible(x.id), conseille: false }));
   const premier = montres.find((x) => x.disponible);
   if (premier) premier.conseille = true;

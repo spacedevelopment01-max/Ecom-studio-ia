@@ -31,6 +31,7 @@ import type { VideoSpec } from "../media/video";
 import { brainContext, brainView } from "./context";
 import { brainTraceOf, type BrainTrace } from "../brain/facade";
 import { llmJson, type LlmImage } from "./llm";
+import { JUGE_ROUTING } from "../orchestrator/policy";
 import { charter, DIRECTION_LIST, FONT_LIST, globalSettingsCatalog, placeholder, sectionCatalog, systemPrompts } from "./prompts";
 import { contentLang, L } from "../i18n-server";
 import { JobCancelled, JobPaused, UserFacingError } from "../jobs";
@@ -574,6 +575,7 @@ export async function aiCopyReview(b: Base, p: Project, label: string, content: 
   return llmJson(
     {
       task: "quality_control",
+      routing: JUGE_ROUTING,
       userId: b.userId,
       projectId: b.projectId,
       jobId: b.jobId,

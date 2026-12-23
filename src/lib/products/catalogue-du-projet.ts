@@ -37,6 +37,8 @@ const plat = (s: string | null | undefined) => (s ?? "").normalize("NFD").replac
 /** La clé d'une fiche dans l'ancienne liste : son repère, sinon le même nom ; sinon elle garde son propre identifiant. */
 const cleDe = (f: Fiche, ancienne: CatalogItem[]) => (f.cible?.startsWith(REPERE) ? f.cible.slice(REPERE.length) : ancienne.find((x) => x.key === f.id || plat(x.name) === plat(f.titre))?.key ?? f.id);
 const estLePrincipal = (f: Fiche, produit: Pick<ProductProfile, "name">) => f.cible === "product:main" || (!!plat(produit.name) && plat(f.titre) === plat(produit.name));
+/** La photo de la fiche du produit principal, quand il en a une (il n'est pas répété dans `catalog`). */
+export const photoDuPrincipal = (projectId: string, produit: Pick<ProductProfile, "name">): string | null => fichesDuCatalogue(projectId).find((f) => f.status === "active" && estLePrincipal(f, produit))?.photo ?? null;
 
 export function catalogueDuProjet(projectId: string, ancienne: CatalogItem[], produit: Pick<ProductProfile, "name">): { catalog: CatalogItem[]; principal: boolean } {
   const fiches = fichesDuCatalogue(projectId);
