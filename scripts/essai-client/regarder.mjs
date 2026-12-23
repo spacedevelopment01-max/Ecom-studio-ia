@@ -14,9 +14,9 @@ export async function ouvrirOnglet(ctx, e, client, onglet) {
   await page.waitForTimeout(450);
   return { page, vu };
 }
-/** Tout ce qui se voit dans la page : les mots, ce qui est écrit dans les champs, ce qui est coché ou choisi, l'ordre des lignes. Une ligne retirée compte. */
+/** Tout ce qui se voit dans la page : les mots, ce qui est écrit dans les champs, ce qui est coché ou choisi, l'ordre des lignes et des photos. Une ligne retirée compte. */
 export const etat = (page) => page.evaluate(() => [location.href, document.body.innerText, ...[...document.querySelectorAll("input, textarea, select")].map((c) => `${c.type}:${c.type === "checkbox" || c.type === "radio" ? c.checked : c.value}`),
   ...[...document.querySelectorAll("[aria-checked],[aria-pressed],[aria-selected],[aria-expanded],[aria-label]")].map((c) => ["aria-label", "aria-checked", "aria-pressed", "aria-selected", "aria-expanded"].map((a) => c.getAttribute(a) ?? "").join("/")),
-  ...[...document.querySelectorAll("main [style]")].slice(0, 400).map((c) => c.getAttribute("style")), String(document.querySelectorAll("img").length), String(document.querySelectorAll("details[open]").length)].join("\n"));
+  ...[...document.querySelectorAll("main [style]")].slice(0, 400).map((c) => c.getAttribute("style")), [...document.querySelectorAll("img")].slice(0, 90).map((i) => (i.currentSrc || i.src).slice(-70)).join(" "), String(document.querySelectorAll("details[open]").length)].join("\n"));
 export const calme = async (page, vu, ms = 6000) => { const t0 = Date.now(); await page.waitForTimeout(500); while (vu.enCours > 0 && Date.now() - t0 < ms) await page.waitForTimeout(200); await page.waitForTimeout(300); };
 export const nomDe = (b) => (b.innerText || b.getAttribute("aria-label") || b.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 80);
