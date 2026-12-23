@@ -1,4 +1,4 @@
-import { assertVideoAtelier } from "@/lib/atelier/service";
+import { modeleVideo, offreQuiManque, OFFRE_MAX } from "@/lib/atelier/modeles-videos";
 import {strategyStamp} from "@/lib/strategy-consumption";
 import { withCommunicationRequest } from "@/lib/marketing-strategy/communication-route";
 import { strategyVisibilitySql } from "@/lib/marketing-strategy/visibility";
@@ -50,6 +50,9 @@ const Req = z.object({
   music: z.boolean().default(true),
   /** Modèle prêt de l'atelier (« Le déballage »…) : il fixe le geste de caméra, jamais de main ni de personne. */
   modele: z.enum(["tourne", "cadeau", "deballage", "vraie-vie", "details", "offre", "pub-15"]).optional(),
+  /** « L'offre du moment » : l'offre et sa date de fin, écrites par le client ; le Studio les pose mot pour mot. */
+  offre: z.string().trim().max(OFFRE_MAX).optional(),
+  offreFin: z.string().trim().max(70).optional(),
 });
 
 /**
@@ -123,7 +126,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
 
   if(b.generation==="direct"&&b.sceneImages?.some(Boolean))throw new HttpError(400,L("Choisissez « Animer une de vos photos » pour donner une photo, ou retirez-la.", "Choose \"Animate one of your photos\" to give a photo, or remove it."));
   for(const image of b.sceneImages??[]) {if(!image)continue;const a=getAsset(image.assetId);if(!a||a.project_id!==p.id||a.deleted_at||a.kind!=="image"||assetMeta<any>(a).gate?.fatal)throw new HttpError(400,L("Une photo choisie n'est plus disponible, ou elle a été refusée au contrôle. Il en faut une autre.", "A chosen photo is no longer available, or it failed its check. Another one is needed."));}
-  const r: ThreeScenesRequest = { angleId:strategyStamp(p.id)?.angleId,mode:b.mode,generation:b.generation,purpose:b.purpose,initialSlot:b.initialSlot, sceneImages:b.sceneImages,editorial:b.editorial, as: b.as, subject: b.subject ?? null, request: b.request?.trim() || null, aspect: b.aspect, scenes: b.scenes, totalS: b.totalS, music: b.music, ...(b.modele ? { modele: b.modele } : {}) };
+  const r: ThreeScenesRequest = { angleId:strategyStamp(p.id)?.angleId,mode:b.mode,generation:b.generation,purpose:b.purpose,initialSlot:b.initialSlot, sceneImages:b.sceneImages,editorial:b.editorial, as: b.as, subject: b.subject ?? null, request: b.request?.trim() || null, aspect: b.aspect, scenes: b.scenes, totalS: b.totalS, music: b.music, ...(b.modele ? { modele: b.modele } : {}), ...(b.offre ? { offre: b.offre, ...(b.offreFin ? { offreFin: b.offreFin } : {}) } : {}) };
   if(r.purpose==="site"){
     const {stateOf}=await import("@/lib/preparation/store");const state=stateOf(p.id);
     if(state?.stages.brand?.status!=="approved")throw new HttpError(409,L("Validez d'abord la marque de votre projet.", "Approve your project's brand first."));
@@ -131,10 +134,15 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     if(!r.initialSlot||!state.stages.media?.data.slots.some(s=>s.key===r.initialSlot&&s.kind==="video"))throw new HttpError(400,L("Cet endroit du site n'attend pas de vidéo.", "This spot on the site doesn't expect a video."));
   }
   const q = quote(p, r);
+  // Aucune offre inventée : sans elle, ce modèle montre son prix mais ne part pas, ni pour le scénario ni pour la vidéo.
+  const sansOffre = b.action === "quote" ? null : offreQuiManque(b.modele ? modeleVideo(b.modele) : null, b.offre, L("fr", "en") as "fr" | "en");
+  if (sansOffre) throw new HttpError(400, sansOffre, "atelier_offre");
   if (b.action === "quote") return ok({...q,suggestedScenario:r.purpose==="site"?localScenePlan(p,resolveSubject(p,r.subject??null),r):undefined});
   if(b.action === "plan") {
     if(q.scriptMicro>0 && !b.draftPlan) {
       requirePlan(user,p.id);
+      // Une vidéo qui ne peut pas se faire (vidéos du mois faites, photo manquante…) ne fait pas payer son scénario.
+      if(!q.allowed) throw new HttpError(402,q.reason??L("Vidéo impossible pour ce projet.", "Video not possible for this project."));
       if((b.approvedScriptMicro??-1)<q.scriptMicro) throw new HttpError(409,L("Le prix de l'écriture du scénario est à accepter d'abord (il a pu changer).", "The price of writing the scenario must be accepted first (it may have changed)."));
       if(one("SELECT 1 FROM jobs WHERE project_id=? AND type='video.scenario' AND status IN ('queued','running','paused')",p.id)) throw new HttpError(409,L("Un scénario est déjà en train de s'écrire.", "A scenario is already being written."));
       const plafond=Math.max(q.scriptMicro,q.scriptCapMicro??0);assertCanSpend(user.id,plafond,p.id);
@@ -149,6 +157,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   // Le montage gratuit ne dispense pas du forfait actif nécessaire à toute création.
   requirePlan(user, p.id);
   if (!p.brand) throw new HttpError(409, L("La marque n'est pas encore créée.", "The brand has not been created yet."));
+  // Le devis dit aussi quand les vidéos filmées du forfait (0, 3 ou 6 par mois) sont faites, avec ou sans modèle de l'atelier.
   if (!q.allowed) throw new HttpError(402, q.reason ?? L("Vidéo impossible pour ce projet.", "Video not possible for this project."));
   if (q.estimateMicro > 0 && (b.approvedEstimateMicro == null || b.approvedEstimateMicro < q.estimateMicro)) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));
   // Rapport 09, point 11 : une photo n'est animée qu'après « j'ai les droits sur cette photo », coché pour cette création.
@@ -160,8 +169,6 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   approvedScenePlan(p,r,approval.scenario);
   if((approval.quoteTotalMicro??approval.capMicro)!==q.capMicro) throw new HttpError(409,L("Le prix a changé depuis l'accord : il faut préparer de nouveau le scénario.", "The price changed since the approval: the scenario must be prepared again."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'video.scenes' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Une vidéo est déjà en préparation.", "A video is already being prepared."));
-  // Modèle prêt de l'atelier (rapport 10, point 1) : au plus les vidéos du forfait ce mois-ci (0, 3 ou 6).
-  if (r.modele) assertVideoAtelier(user.id, p.id);
   const docKey=`vid:${crypto.createHash("sha256").update(guidedRunKey(p,{...r,approval})).digest("hex").slice(0,20)}`;
   const existing=latestVideo(p.id,docKey);if(existing?.version.renderedAssetId)return ok({...q,reused:true,docKey,videoAssetId:existing.version.renderedAssetId});
   assertCanSpend(user.id,approval.capMicro,p.id);

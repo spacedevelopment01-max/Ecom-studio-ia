@@ -8,7 +8,7 @@ import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Clapperboard, Download, Pencil, Send, Wand2 } from "lucide-react";
-import { api, Button, Card, cx, useApi, useToast } from "../ui";
+import { api, Button, Card, cx, Field, Input, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { JobProgress, SectionTitle, useActive,MediaPicker } from "./common";
@@ -18,11 +18,12 @@ import { SubjectPicker, subjectChoice, type SubjectView } from "./subject-picker
 import { MusicChoice } from "./music-choice";
 import { ScenarioVideo } from "./scenario-video";
 import type { ThreeScenesRequest } from "@/lib/video-v2/three-scenes";
+import { modeleVideo, offreQuiManque, OFFRE_MAX } from "@/lib/atelier/modeles-videos";
 import { VideoDocModal } from "./video-v2-panel";
 
 type Quote = { safePlan?:boolean; planSur?:string|null; suggestedScenario?:NonNullable<Quote["scenario"]>; capMicro?:number;initialImagesRequired?:boolean;generation?:"direct"|"reference"|"staged"; request?:ThreeScenesRequest; steps?:{id:string;count:number}[]; scriptMicro?:number;scenarioJobId?:string; approvalToken?:string;scenario?:{scenes:{title:string;voice?:string;intent?:string;still:string;motion:string}[];line?:string;voiceEnd?:string;cta:string}; mode: "ai" | "stock"; allowed: boolean; reason: string | null; estimateMicro: number; scenes: number; totalS: number; clipS: number };
 type Facon = "direct" | "reference" | "staged";
-const FACONS: [Facon, string, string][] = [["direct", "L’IA filme directement chaque plan", "The AI films each shot directly"], ["reference", "Animer une de vos photos", "Animate one of your photos"], ["staged", "D’abord une image fixe, que vous validez", "A still first, for you to approve"]];
+const FACONS: [Facon, string, string][] = [["direct", "L’IA filme directement chaque plan", "The AI films each shot directly"], ["reference", "Animer une de vos photos", "Animate one of your photos"], ["staged", "D’abord une image fixe, relue, puis filmée", "A still first, checked, then filmed"]];
 type VideoItem = { id: string; docKey: string | null; url: string; affiche?: string | null; aspect: string | null; durationS: number | null; as: "post" | "ad"; mode: string | null; subject: string | null; request: string | null; reviewRequired: boolean; warnings: string[]; at: number };
 type Data = { ecritureRatee?:{id:string;raison:string}|null; scenarios:Quote[]; drafts:{purpose?:string;initialSlot?:string;generation?:string;id:string;docKey?:string|null;error:string;scenes:number;as:"ad"|"post";used:boolean;repairBlocked?:boolean;retakeMicro:number}[]; voiceAvailable:boolean; voice:{voice?:"on"|"off";voiceId?:string;voiceConsent?:string}; videos: VideoItem[]; ai: boolean; facons?: Record<Facon, boolean>; subjects: SubjectView[]; limits: { scenes: [number, number]; totalS: [number, number] } };
 const ASPECTS = [
@@ -32,6 +33,7 @@ const ASPECTS = [
   { v: "16:9", fr: "Paysage 16:9 (YouTube, site)", en: "Landscape 16:9 (YouTube, website)" },
 ] as const;
 const DURATIONS = [10, 15, 20, 30, 45, 60];
+const SANS_OFFRE = { texte: "", fin: "" };
 const majuscule = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 /** Ce que le prix comprend, en mots simples : « 1 image fixe et 1 plan filmé par l'IA ». */
@@ -82,25 +84,31 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   }, [subjects, subjectKey]);
   const subject = subjectChoice(subjects.find((s) => s.key === subjectKey) ?? subjects[0]);
   const quoteContext=useRef("");
+  const [modele,setModele]=useState<{id:string;nom:string}|null>(null);
+  // « L'offre du moment » : l'offre et sa date de fin, avec les mots du client (jamais inventées).
+  const [offre,setOffre]=useState(SANS_OFFRE);
   const draftKey=`ecs-video-draft:${id}:${initialSlot??as}`;
   const hydrated=useRef(false);
-  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(draftKey)??"null");if(saved){setGeneration(saved.generation);setSubjectKey(saved.subjectKey);setAspect(saved.aspect);setTotalS(saved.totalS);setScenes(saved.scenes);setRequest(saved.request);setMusic(saved.music);setSceneImages(saved.sceneImages??[]);quoteContext.current=saved.context;setScenario(saved.scenario);}}catch{}hydrated.current=true;},[draftKey]);
-  useEffect(()=>{if(!hydrated.current)return;localStorage.setItem(draftKey,JSON.stringify({generation,subjectKey,aspect,totalS,scenes,request,music,sceneImages,context:quoteContext.current,scenario}));},[draftKey,generation,subjectKey,aspect,totalS,scenes,request,music,sceneImages,scenario]);
+  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(draftKey)??"null");if(saved){setGeneration(saved.generation);setSubjectKey(saved.subjectKey);setAspect(saved.aspect);setTotalS(saved.totalS);setScenes(saved.scenes);setRequest(saved.request);setMusic(saved.music);setSceneImages(saved.sceneImages??[]);setModele(saved.modele??null);setOffre(saved.offre??SANS_OFFRE);quoteContext.current=saved.context;setScenario(saved.scenario);}}catch{}hydrated.current=true;},[draftKey]);
+  useEffect(()=>{if(!hydrated.current)return;localStorage.setItem(draftKey,JSON.stringify({generation,subjectKey,aspect,totalS,scenes,request,music,sceneImages,modele,offre,context:quoteContext.current,scenario}));},[draftKey,generation,subjectKey,aspect,totalS,scenes,request,music,sceneImages,modele,offre,scenario]);
   // Modèle prêt de l'atelier (rapport 10, point 10) : un clic dans l'atelier remplit la demande ; le client la voit et
   // peut la changer. Le modèle fixe le geste de caméra côté serveur (jamais de main ni de personne). Comme l'atelier
-  // l'annonce (« image fixe validée d'abord »), la vidéo part en « créer d'abord des images ».
-  const [modele,setModele]=useState<{id:string;nom:string}|null>(null);
+  // l'annonce (« une image fixe d'abord, puis le mouvement »), la vidéo part en « créer d'abord des images ».
   useEffect(()=>{if(initialSlot)return;const q=new URLSearchParams(window.location.search),m=q.get("atelierModele");if(!m||(q.get("atelierAs")??"post")!==as)return;setModele({id:m,nom:q.get("atelierNom")??m});setGeneration("staged");setRequest(q.get("atelierDemande")??"");setScenes(Math.max(1,Math.min(6,Number(q.get("atelierPlans"))||1)));setTotalS(Math.max(6,Math.min(60,Number(q.get("atelierDuree"))||8)));},[as,initialSlot]);
-  const modeleBody=modele?{modele:modele.id}:{};
+  const avecOffre=!!modele&&!!modeleVideo(modele.id)?.offre;
+  const sansOffre=modele?offreQuiManque(modeleVideo(modele.id),offre.texte,lang==="en"?"en":"fr"):null;
+  const modeleBody=modele?{modele:modele.id,...(avecOffre&&offre.texte.trim()?{offre:offre.texte.trim(),offreFin:offre.fin.trim()||undefined}:{})}:{};
   // Une façon que le Studio ne sait pas faire en ce moment n'est ni proposée ni gardée : on passe à celle qui marche.
   const facons=FACONS.filter(([x])=>data?.facons?.[x]!==false);
   useEffect(()=>{if(data?.facons&&!data.facons[generation])setGeneration("staged");},[data?.facons,generation]);
+  // Tous les réglages dont dépend un scénario, écrits d'une seule façon : reprendre un scénario gardé l'effaçait, sa liste n'était pas la même.
+  const reglages=(r:{generation:Facon;subjectKey:string;aspect:string;totalS:number;scenes:number;request:string;music:boolean;sceneImages:unknown;modele?:string;offre:typeof SANS_OFFRE})=>JSON.stringify([angleId,id,as,r.generation,initialSlot,r.subjectKey,r.aspect,r.totalS,r.scenes,r.request,r.music,data?.voice.voiceId,data?.voice.voice,r.modele??null,r.offre,r.sceneImages]);
   // Prix recalculé à chaque réglage (format, durée, scènes, produit ou service).
   useEffect(() => {
     if (!subjects.length) return;
     let off = false;
     setQuote(null);
-    const context=JSON.stringify([angleId,id,as,generation,initialSlot,subjectKey,aspect,totalS,scenes,request,music,data?.voice.voiceId,data?.voice.voice,sceneImages]);
+    const context=reglages({generation,subjectKey,aspect,totalS,scenes,request,music,sceneImages,modele:modele?.id,offre});
     if(quoteContext.current!==context) {
       const previous=(()=>{try{return JSON.parse(quoteContext.current)}catch{return []}})();
       if(JSON.stringify(previous.slice(0,-1))===JSON.stringify(JSON.parse(context).slice(0,-1)))setScenario(old=>old?{...old,approvalToken:undefined}:old);else setScenario(null);
@@ -113,7 +121,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
     return () => {
       off = true;
     };
-  }, [angleId,id, as,generation,initialSlot, subjectKey, aspect, totalS, scenes, subjects.length,request,music,data?.voice.voiceId,data?.voice.voice,JSON.stringify(sceneImages),modele?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [angleId,id, as,generation,initialSlot, subjectKey, aspect, totalS, scenes, subjects.length,request,music,data?.voice.voiceId,data?.voice.voice,JSON.stringify(sceneImages),JSON.stringify(modeleBody)]); // eslint-disable-line react-hooks/exhaustive-deps
   const running = jobs.length > 0;
   const was = useRef(running);
   useEffect(() => {
@@ -124,7 +132,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   // Le scénario s'écrit en tâche de fond : le clic se voit tout de suite, jusqu'au scénario ou à la raison de l'échec.
   const ecrit = !!scenario?.scenarioJobId && !scenario.scenario && data?.ecritureRatee?.id !== scenario.scenarioJobId;
   const create = async () => {
-    if (!quote?.allowed || ecrit) return;
+    if (!quote?.allowed || ecrit || sansOffre) return;
     setBusy(true);
     try {
       if(!scenario?.approvalToken) {setScenario(await api<Quote>(`/api/projects/${id}/creative/video`,{body:{scenarioJobId:scenario?.scenarioJobId,approvedScriptMicro:quote.scriptMicro??0,draftPlan:scenario?.scenario,action:"plan",angleId,generation,purpose:initialSlot?"site":undefined,initialSlot,as,subject,request:request.trim()||undefined,aspect,totalS,scenes,music,sceneImages,...modeleBody}}));return;}
@@ -144,22 +152,29 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
       {!initialSlot&&<CommunicationAngleSelector value={angleId} onChange={setAngleId}/>}
       <MediaPicker open={imageScene!==null} onClose={()=>setImageScene(null)} kinds={["image"]} onPick={assets=>{if(imageScene===null||!assets[0])return;const index=imageScene;setSceneImages(old=>Array.from({length:scenes},(_,k)=>index===-1||k===index?{assetId:assets[0].id,use:"reuse"}:old[k]??null));setImageScene(null);}} />
       <SectionTitle title={initialSlot?t("Vidéo d’ambiance du projet","Project mood video"):as === "ad" ? t("Publicité vidéo guidée", "Guided video ad") : t("Publication vidéo guidée", "Guided video post")}>
-        {t("Choisissez le produit ou le service, décrivez votre idée, puis le format, la durée et le nombre de scènes. L'IA filme chaque plan ; vous pouvez lui donner une de vos photos pour partir. Les scènes imaginées restent des illustrations.", "Pick the product or service, describe your idea, then the format, length and number of scenes. The AI films each shot; you can give it one of your photos to start from. Imagined scenes remain illustrations.")}
+        {data?.facons?.reference===false
+          ? t("Choisissez le produit ou le service, décrivez votre idée, puis le format, la durée et le nombre de scènes. Pour l'instant, le Studio anime vos vraies photos : la caméra bouge, rien n'est inventé.", "Pick the product or service, describe your idea, then the format, length and number of scenes. For now, the Studio animates your real photos: the camera moves, nothing is invented.")
+          : t("Choisissez le produit ou le service, décrivez votre idée, puis le format, la durée et le nombre de scènes. L'IA filme chaque plan ; vous pouvez lui donner une de vos photos pour partir. Les scènes imaginées restent des illustrations.", "Pick the product or service, describe your idea, then the format, length and number of scenes. The AI films each shot; you can give it one of your photos to start from. Imagined scenes remain illustrations.")}
       </SectionTitle>
       {(data?.drafts??[]).filter(d=>d.as===as&&(initialSlot?d.initialSlot===initialSlot:!d.purpose)).map(d=><Card key={d.id} className="mb-4 grid min-w-0 grid-cols-1 gap-3 p-4" data-video-incomplete><p className="font-medium">{t("Vidéo pas terminée — ce qui est fait est gardé","Unfinished video — what's done is kept")}</p><p className="min-w-0 break-words text-sm">{d.error}</p>{d.docKey?<Button variant="secondary" className="!h-auto min-h-11 max-w-full !whitespace-normal py-2 text-left" disabled={running} data-video-resume-render={d.docKey} onClick={()=>setEditing(d.docKey!)}>{t("Reprendre le montage gardé (gratuit)","Resume the saved edit (free)")}</Button>:d.repairBlocked?<p className="text-sm">{t("Vos fichiers sont gardés. Refaire seulement ces plans n’est pas encore possible ici.","Your files are kept. Targeted repair of these clips is not available here yet.")}</p>:!d.used&&<div className="flex min-w-0 flex-wrap gap-3"><select aria-label={t("Scène à reprendre","Scene to repair")} value={repairScene[d.id]??0} onChange={e=>setRepairScene(old=>({...old,[d.id]:Number(e.target.value)}))}>{Array.from({length:d.scenes},(_,k)=><option value={k} key={k}>{t("Scène","Scene")} {k+1}</option>)}</select><Button variant="secondary" className="!h-auto min-h-11 max-w-full !whitespace-normal py-2 text-left" onClick={async()=>{try {await api(`/api/projects/${id}/creative/video`,{body:{action:"repair",jobId:d.id,index:repairScene[d.id]??0,kind:d.generation&&d.generation!=="staged"?"clip":"image"}});reload();}catch(e){toast("bad",(e as Error).message);}}}>{t("Refaire seulement cette scène","Redo only this scene")} : {prixTexte(d.retakeMicro, budget.base, lang==="en"?"en":"fr")}</Button></div>}</Card>)}
       {!scenario && (data?.scenarios??[]).filter(s=>s.request?.as===as&&(initialSlot?s.request?.initialSlot===initialSlot:!s.request?.purpose)).map(saved=><Card key={saved.approvalToken} className="mb-3 flex flex-wrap items-center justify-between gap-3 p-4" data-video-saved-scenario>
         <p className="text-sm">{saved.request?.request || saved.scenario?.scenes[0]?.title || t("Scénario préparé", "Prepared scenario")}</p>
         <Button variant="secondary" className="h-auto max-w-full whitespace-normal text-left" onClick={()=>{
           const r=saved.request!;const key=r.subject?.kind==="service"?r.subject.name:r.subject?.key??subjectKey;
-          quoteContext.current=JSON.stringify([id,as,r.generation??"staged",initialSlot,key,r.aspect??"9:16",r.totalS??15,r.scenes??3,r.request??"",r.music!==false,data?.voice.voiceId,data?.voice.voice,r.sceneImages??[]]);
-          setGeneration(r.generation??"staged");setSubjectKey(key);setRequest(r.request??"");setAspect(r.aspect??"9:16");setTotalS(r.totalS??15);setScenes(r.scenes??3);setMusic(r.music!==false);setSceneImages(r.sceneImages??[]);setScenario(saved);
+          const m=r.modele?{id:r.modele,nom:modeleVideo(r.modele)?.nom[lang==="en"?1:0]??r.modele}:null,o={texte:r.offre??"",fin:r.offreFin??""};
+          quoteContext.current=reglages({generation:r.generation??"staged",subjectKey:key,aspect:r.aspect??"9:16",totalS:r.totalS??15,scenes:r.scenes??3,request:r.request??"",music:r.music!==false,sceneImages:r.sceneImages??[],modele:m?.id,offre:o});
+          setModele(m);setOffre(o);setGeneration(r.generation??"staged");setSubjectKey(key);setRequest(r.request??"");setAspect(r.aspect??"9:16");setTotalS(r.totalS??15);setScenes(r.scenes??3);setMusic(r.music!==false);setSceneImages(r.sceneImages??[]);setScenario(saved);
         }}>{t("Reprendre ce scénario sans nouvelle rédaction", "Resume scenario without rewriting")}</Button>
       </Card>)}
       <Card className="grid min-w-0 gap-5 p-5">
         {facons.length>1&&<label className="grid min-w-0 gap-2 text-sm">{t("Comment créer les plans ?","How should the shots be made?")}<select data-video-generation className="w-full min-w-0 max-w-full rounded-xl border border-line p-2" value={generation} onChange={e=>{setGeneration(e.target.value as Facon);if(e.target.value==="direct")setSceneImages([]);}}>{facons.map(([x,frl,enl])=><option key={x} value={x}>{t(frl,enl)}</option>)}</select></label>}
         {generation==="reference"&&<Button variant="secondary" className="min-w-0 max-w-full py-2 text-left" style={{height:"auto",whiteSpace:"normal"}} data-video-reference onClick={()=>setImageScene(-1)}>{t("Choisir une photo pour les scènes (modifiable par scène)","Choose a photo for the scenes (editable per scene)")}</Button>}
         {jobs[0] && <JobProgress job={jobs[0]} />}
-        {modele&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-signal bg-signal-soft px-3 py-2 text-sm" data-video-atelier-modele={modele.id}><span>{t(`Modèle de l'atelier : ${modele.nom}. Aucune main, aucune personne ; image fixe validée d'abord.`,`Workshop template: ${modele.nom}. No hands, no people; still image approved first.`)}</span><button type="button" className="underline" onClick={()=>setModele(null)}>{t("Retirer le modèle","Remove the template")}</button></div>}
+        {modele&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-signal bg-signal-soft px-3 py-2 text-sm" data-video-atelier-modele={modele.id}><span>{t(`Modèle de l'atelier : ${modele.nom}. Aucune main, aucune personne${quote?.safePlan?"":" ; une image fixe est faite et relue, puis filmée"}.`,`Workshop template: ${modele.nom}. No hands, no people${quote?.safePlan?"":"; a still is made and checked, then filmed"}.`)}</span><button type="button" className="underline" onClick={()=>setModele(null)}>{t("Retirer le modèle","Remove the template")}</button></div>}
+        {avecOffre&&<div className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-2" data-video-offre>
+          <Field label={t("Votre offre, écrite en grand","Your offer, written large")} hint={t("Avec vos mots : elle n'est jamais inventée.","In your own words: it is never made up.")}><Input value={offre.texte} maxLength={OFFRE_MAX} placeholder={t("−20 % sur votre première commande","20% off your first order")} onChange={e=>setOffre({...offre,texte:e.target.value})} data-video-offre-texte /></Field>
+          <Field label={t("Jusqu'à quand ?","Until when?")} hint={t("Facultatif : écrite à la fin de la vidéo.","Optional: written at the end of the video.")}><Input value={offre.fin} maxLength={70} placeholder={t("Jusqu'au 31 décembre","Until 31 December")} onChange={e=>setOffre({...offre,fin:e.target.value})} data-video-offre-fin /></Field>
+        </div>}
         <SubjectPicker subjects={subjects} value={subjectKey} onChange={setSubjectKey} request={request} onRequest={setRequest} idPrefix={`video-${as}`} video photoOptional surface={as === "ad" ? "ad_video" : "post_video"} />
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -225,9 +240,10 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
           {quote?.allowed&&quote.planSur&&<p className="text-sm" data-video-plan-sur>{quote.planSur}</p>}
           {/* Le coût probable seul (26 novembre 2026) : la borne haute d'une reprise de plan reste en coulisses. */}
           {quote?.allowed&&quote.capMicro!=null&&quote.capMicro>quote.estimateMicro&&<p className="text-sm" data-video-cap>{t("Rien n’est refait sans votre demande.","Nothing is redone without your request.")}</p>}
+          {sansOffre&&quote?.allowed&&<p className="text-sm text-warn" data-video-offre-manque>{sansOffre}</p>}
           {ecrit&&<p role="status" className="text-sm text-muted" data-scenario-en-cours>{t("Il s’affichera ici dans un instant. Rien n’est filmé avant votre accord.","It will show here in a moment. Nothing is filmed before you approve.")}</p>}
           {generation==="reference"&&scenario?.approvalToken&&<label className="flex items-start gap-2 text-sm" data-video-rights><input type="checkbox" className="mt-1" checked={rights} onChange={e=>setRights(e.target.checked)}/><span>{t("J'ai les droits sur cette photo (je l'ai prise, ou j'ai l'accord de son auteur et des personnes qu'elle montre).","I own the rights to this photo (I took it, or I have the consent of its author and of the people shown).")}</span></label>}
-          <Button className="min-w-0 max-w-full py-2 text-center [&>svg]:shrink-0" style={{whiteSpace:"normal",height:"auto"}} onClick={create} loading={busy || ecrit} disabled={busy || ecrit || running || !quote?.allowed || !subjects.length || (generation==="reference"&&!!scenario?.approvalToken&&!rights)} icon={<Wand2 className="size-4" />} data-guided-video-submit>
+          <Button className="min-w-0 max-w-full py-2 text-center [&>svg]:shrink-0" style={{whiteSpace:"normal",height:"auto"}} onClick={create} loading={busy || ecrit} disabled={busy || ecrit || running || !!sansOffre || !quote?.allowed || !subjects.length || (generation==="reference"&&!!scenario?.approvalToken&&!rights)} icon={<Wand2 className="size-4" />} data-guided-video-submit>
             <span className="min-w-0">{ecrit?t("Le scénario s’écrit…","Writing the scenario…"):scenario?.approvalToken?t("Valider et créer la vidéo","Approve and create video"):t("Préparer le scénario","Prepare scenario")}{!ecrit && !scenario?.approvalToken && (quote?.scriptMicro??0)>0?` (${t("écriture","writing")} : ${prixTexte(quote!.scriptMicro!, budget.base, lang==="en"?"en":"fr").replace(/ de votre budget du mois$| of your monthly budget$/,"")})`:""}
             {scenario?.approvalToken && quote?.allowed && quote.estimateMicro > 0 ? ` : ${prixTexte(quote.estimateMicro, budget.base, lang==="en"?"en":"fr")}` : ""}</span>
           </Button>

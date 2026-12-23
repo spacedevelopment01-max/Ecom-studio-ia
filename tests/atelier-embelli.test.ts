@@ -145,7 +145,7 @@ describe("l'atelier embelli : seule la présentation change", () => {
       expect(html, m.id).toContain(`data-atelier-garde="${m.id}"`);
       expect(texte(html), m.id).toContain(m.garde[0].split(" ").slice(0, 3).join(" "));
       if (m.auPlus) expect(html, m.id).toContain("data-atelier-au-plus");
-      if (m.offre) expect(texte(html)).toContain("elle n'est jamais inventée");
+      if (m.offre) expect(texte(html)).toContain("Vous écrivez votre offre à l'étape suivante");
       if (m.prix && !m.gratuit && !m.raison) {
         // La garde et le « au plus » sont écrits AVANT le lien vers la vidéo guidée.
         const go = html.indexOf("data-atelier-video-go");
@@ -154,7 +154,7 @@ describe("l'atelier embelli : seule la présentation change", () => {
       }
     }
     const tourne = e.modelesVideos.find((m) => m.id === "tourne")!, deballage = e.modelesVideos.find((m) => m.id === "deballage")!, cadeau = e.modelesVideos.find((m) => m.id === "cadeau")!;
-    expect(texte(rendu(h(ModeleDialog, { etat: e, modele: tourne, onClose: () => {}, projectId: pid, onAvantApres: () => {} })))).toContain("un demi-tour seulement");
+    expect(texte(rendu(h(ModeleDialog, { etat: e, modele: tourne, onClose: () => {}, projectId: pid, onAvantApres: () => {} })))).toContain("la caméra reste devant, rien n'est inventé");
     expect(texte(rendu(h(ModeleDialog, { etat: e, modele: deballage, onClose: () => {}, projectId: pid, onAvantApres: () => {} })))).toContain("Sans mains");
     expect(texte(rendu(h(ModeleDialog, { etat: e, modele: cadeau, onClose: () => {}, projectId: pid, onAvantApres: () => {} })))).toContain("posé par le Studio");
     // Le modèle publicitaire, fermé à Créer (la publicité ouvre dès Développer, 15 décembre 2026), garde sa phrase et

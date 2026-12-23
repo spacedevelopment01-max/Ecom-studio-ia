@@ -10,14 +10,14 @@
  */
 import sharp from "sharp";
 import { assetData, getAsset, saveAsset } from "../library";
-import { all } from "../db";
+import { json, run } from "../db";
 import { L } from "../i18n-server";
 import { UserFacingError, type JobContext } from "../jobs";
 import { bflExpand, openaiScene } from "../ai/media-providers";
 import { dimensionsDroites, ecartDeProportion } from "../image-v2/formats";
 import { pngSansPerte } from "../media/signature-ia";
 import { consigneGeste } from "./gestes";
-import { inscrireCreation } from "./journal";
+import { coutDeLaTache, inscrireCreation } from "./journal";
 import type { GesteId } from "./outils";
 
 export type GesteRetouche = Extract<GesteId, "fond" | "retirer" | "story" | "carre" | "lot">;
@@ -64,8 +64,6 @@ export async function toileAgrandie(image: Buffer, cible: "9:16" | "1:1"): Promi
   return { composite, masque, place: { left, top, w, h } };
 }
 
-const coutDeLaTache = (jobId: string) => all<{ c: number }>("SELECT COALESCE(SUM(cost),0) c FROM ai_calls WHERE job_id = ?", jobId)[0]?.c ?? 0;
-
 /** Agrandit le cadre d'une photo du projet (outil de la route acceptée : OpenAI par masque, ou Flux Agrandir). */
 export async function agrandirCadre(ctx: JobContext, projectId: string, assetId: string, geste: "story" | "carre", route: { provider: string; model: string }): Promise<{ assetId: string; sourceAssetId: string }> {
   const src = getAsset(assetId);
@@ -107,7 +105,6 @@ export async function apresRetouche(ctx: JobContext, projectId: string, r: { ass
   const { fideliteLocale } = await import("../image-v2/deps");
   const fidelite = o.geste === "retirer" ? null : await fideliteLocale(assetData(src), assetData(made)).catch(() => null);
   const modifie = fidelite ? !fidelite.fidele : false;
-  const { run, json } = await import("../db");
   const meta = { ...json<Record<string, unknown>>(made.meta, {}), aiGenerated: true, atelier: { geste: o.geste, outil: `${o.route.provider}:${o.route.model}`, produitModifie: modifie, ecarts: fidelite?.ecarts ?? [] } };
   run("UPDATE assets SET meta = ?, status = ? WHERE id = ?", JSON.stringify(meta), "review", made.id);
   inscrireCreation({ projectId, userId: ctx.job.user_id, assetId: made.id, sourceAssetId: src.id, geste: o.geste, mode: o.mode ?? "moi", kind: "image", provider: o.route.provider, model: o.route.model, costMicro: coutDeLaTache(ctx.job.id), status: modifie ? "produit_modifie" : "ok" });

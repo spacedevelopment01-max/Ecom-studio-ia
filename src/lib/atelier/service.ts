@@ -6,9 +6,6 @@
 import { HttpError } from "../auth";
 import { all, logError, now, one, run } from "../db";
 import { L } from "../i18n-server";
-import { currentPeriod } from "../billing";
-import { accountKeyFor } from "../project-billing";
-import { userPlan } from "../quotas";
 import { assetData, assetMeta, getAsset } from "../library";
 import { moderation } from "./moderation";
 import { marquerVerifiee, PhotoDeCoteError, verificationDe } from "./verification-photos";
@@ -21,16 +18,17 @@ import { palette } from "../engine/images";
 import { loadProject, type Project } from "../projects";
 import { GESTES, LOT_MAX, gestePour } from "./gestes";
 import { outil, outilsPour, type GesteId } from "./outils";
-import { plafondTexte, plafondVideos, prixTexte, SOUS_LE_PRIX, type PlafondVideos } from "./prix";
+import { plafondTexte, prixTexte, SOUS_LE_PRIX } from "./prix";
 import { demandeChiffree, prixDeLaDemande } from "../image-v2/native-edit-approval";
 import { prixDUneScene } from "../image-v2/native-approval";
 import { devisVideoGuidee } from "../video-v2/guided-quote";
 import { accordValide, CONDITIONS, CONDITIONS_VERSION, controlePersonnes, modererEntree, PHRASE_ACCORD, type AccordPersonne } from "./garde-fous";
 import { MODES, conseilOutil } from "./conseil";
 import { modelesPour, pourUnMetier } from "./modeles-images";
-import { GESTES_CAMERA, modelesVideosPour, reglagesDuModele, type ModeleVideo } from "./modeles-videos";
+import { GESTES_CAMERA, gesteAuMontage, gesteDuModele, modelesVideosPour, reglagesDuModele, type ModeleVideo } from "./modeles-videos";
+import { safeCamera } from "../video-v2/melange";
 import { mesCreations, nonServies, phraseNonServies } from "./journal";
-import { videosFaitesDuMois } from "../videos-du-mois";
+import { plafondDuProjet } from "../videos-du-mois";
 import { vraisPixelsActifs } from "./scene";
 import { getSetting } from "../settings";
 import { raisonPourLeClient } from "../ai/phrase-pour-le-client";
@@ -116,22 +114,6 @@ export function prixModeleVideo(userId: string, p: Project, m: ModeleVideo): { e
   return { estimateMicro: q.estimateMicro, capMicro: q.capMicro, prix: q.estimateMicro > 0 ? prixTexte(q.estimateMicro, base, lg) : lg === "fr" ? "Gratuit" : "Free", auPlus: null, outil: route ? `${route.provider}:${route.model}` : null, raison: null, planSur: q.planSur ?? null, dureeS, secondesFilmees };
 }
 
-/** Le plafond des vidéos de l'atelier ce mois-ci, pour ce projet. */
-export function plafondDuProjet(userId: string, projectId: string): PlafondVideos {
-  const plan = userPlan(userId, projectId);
-  let depuis = 0;
-  try { depuis = currentPeriod(accountKeyFor(userId, projectId)).start; } catch { depuis = now() - 31 * 86400_000; }
-  // Un seul compteur par mois : les vidéos de l'Atelier et celles de SINA (15 décembre 2026).
-  return plafondVideos(plan, videosFaitesDuMois(projectId, depuis));
-}
-
-/** Refuse une vidéo de l'atelier au-delà du plafond du forfait (rien n'est lancé, rien n'est compté). */
-export function assertVideoAtelier(userId: string, projectId: string) {
-  const p = plafondDuProjet(userId, projectId);
-  const raison = plafondTexte(p, lang());
-  if (raison) throw new HttpError(402, raison, "atelier_video_cap");
-}
-
 export const conditionsAcceptees = (userId: string) => !!one("SELECT 1 FROM atelier_conditions WHERE user_id = ? AND version = ?", userId, CONDITIONS_VERSION);
 export function accepterConditions(userId: string) {
   run("INSERT OR IGNORE INTO atelier_conditions (user_id, version, accepted_at) VALUES (?,?,?)", userId, CONDITIONS_VERSION, now());
@@ -198,7 +180,7 @@ export function etatAtelier(userId: string, p: Project) {
   });
   const creations = mesCreations(p.id);
   const dorment = nonServies(creations);
-  const plafond = plafondDuProjet(userId, p.id);
+  const plafond = plafondDuProjet(p.id);
   const pal = palette(p);
   const musique = musiqueAtelier(p as never);
   return {
@@ -212,8 +194,9 @@ export function etatAtelier(userId: string, p: Project) {
     plafondVideos: { ...plafond, phrase: plafondTexte(plafond, lg) },
     modelesImages: (p.business === "services" ? pourUnMetier : <T,>(x: T) => x)(modelesPour(new Date(), { offreSaisie: false }).map(({ date: _d, mois: _m, ...m }) => m)),
     modelesVideos: modelesVideosPour(p.business === "services").map((m) => {
-      const d = prixModeleVideo(userId, p, m);
-      return { ...m, dureeAffichee: d.dureeS, secondesFilmees: d.secondesFilmees, outil: d.outil, gratuit: !!m.sansIa, prix: d.prix, prixCourt: m.sansIa ? d.prix : d.prix && d.estimateMicro > 0 ? prixCourt(d.estimateMicro, base, lg) : d.prix, auPlus: d.auPlus, raison: d.raison, planSur: d.planSur, estimateMicro: d.estimateMicro, capMicro: d.capMicro };
+      const d = prixModeleVideo(userId, p, m), camera = gesteDuModele(m, { photoDuDos: false });
+      // Le mouvement montré est celui que la vidéo aura : rien de filmé, c'est celui que le Studio donne à la photo.
+      return { ...m, geste: d.planSur ? gesteAuMontage(safeCamera(camera.camera)) : camera.id, dureeAffichee: d.dureeS, secondesFilmees: d.secondesFilmees, outil: d.outil, gratuit: !!m.sansIa, prix: d.prix, prixCourt: m.sansIa ? d.prix : d.prix && d.estimateMicro > 0 ? prixCourt(d.estimateMicro, base, lg) : d.prix, auPlus: d.auPlus, raison: d.raison, planSur: d.planSur, estimateMicro: d.estimateMicro, capMicro: d.capMicro };
     }),
     gestesCamera: GESTES_CAMERA.map(({ id, nom }) => ({ id, nom })),
     musique: { style: musique.style, nom: nomMusique(musique.style, lg), elevenlabs: ELEVENLABS_BRANCHE, raison: ELEVENLABS_RAISON },
@@ -260,25 +243,28 @@ export function photosDuProduit(projectId: string, max = 8): { id: string; url: 
 }
 
 /**
- * Les créations de l'atelier en cours (retouches, scènes, avant-après) : l'avancement est celui de la tâche, jamais un
- * chiffre inventé ; `progress` est null tant que la tâche n'en a donné aucun.
+ * Les créations de l'atelier en cours (retouches, scènes, avant-après, vidéos et leur scénario) : l'avancement est celui de la
+ * tâche, jamais un chiffre inventé ; `progress` est null tant que la tâche n'en a donné aucun. Une vidéo de la vidéo guidée n'est
+ * de l'atelier que si elle vient d'un de ses modèles.
  */
-export function creationsEnCours(projectId: string): { id: string; kind: "image" | "video"; progress: number | null; sourceUrl: string | null }[] {
-  const rows = all<{ id: string; type: string; progress: number; payload: string }>("SELECT id, type, progress, payload FROM jobs WHERE project_id = ? AND status IN ('queued','running') AND type IN ('image.edit','image.v2','atelier.avant-apres') ORDER BY created_at DESC LIMIT 6", projectId);
+export function creationsEnCours(projectId: string): { id: string; kind: "image" | "video"; scenario?: true; progress: number | null; sourceUrl: string | null }[] {
+  const rows = all<{ id: string; type: string; progress: number; payload: string }>("SELECT id, type, progress, payload FROM jobs WHERE project_id = ? AND status IN ('queued','running') AND type IN ('image.edit','image.v2','atelier.avant-apres','video.scenes','video.scenario') ORDER BY created_at DESC LIMIT 12", projectId);
   return rows.flatMap((r) => {
-    let pl: { assetId?: string; avant?: string; request?: { atelier?: unknown } } = {};
+    let pl: { assetId?: string; avant?: string; request?: { atelier?: unknown; modele?: string; sceneImages?: ({ assetId?: string } | null)[] } } = {};
     try { pl = JSON.parse(r.payload || "{}"); } catch { /* charge illisible : on garde la tâche sans image */ }
-    if (r.type === "image.v2" && !pl.request?.atelier) return [];
-    const src = r.type === "atelier.avant-apres" ? pl.avant : pl.assetId;
+    const video = r.type.startsWith("video."), kind = video || r.type === "atelier.avant-apres" ? "video" as const : "image" as const;
+    if ((r.type === "image.v2" && !pl.request?.atelier) || (video && !pl.request?.modele)) return [];
+    const src = r.type === "atelier.avant-apres" ? pl.avant : video ? pl.request?.sceneImages?.find((x) => x?.assetId)?.assetId ?? photosDuProduit(projectId, 1)[0]?.id : pl.assetId;
     const a = src ? getAsset(src) : null;
-    return [{ id: r.id, kind: r.type === "atelier.avant-apres" ? "video" as const : "image" as const, progress: r.progress > 0 && r.progress < 1 ? r.progress : null, sourceUrl: a && a.project_id === projectId && !a.deleted_at ? `/api/files/${a.id}` : null }];
-  });
+    return [{ id: r.id, kind, ...(r.type === "video.scenario" ? { scenario: true as const } : {}), progress: r.progress > 0 && r.progress < 1 ? r.progress : null, sourceUrl: a && a.project_id === projectId && !a.deleted_at ? `/api/files/${a.id}` : null }];
+  }).slice(0, 6);
 }
 
 /** Le nom de l'outil montré au client (jamais l'identifiant technique). */
 export function nomOutil(id: string, lg: "fr" | "en"): string {
   const o = outil(id);
   if (o) return o.nom[lg === "fr" ? 0 : 1];
+  if (id === "studio:photo-animee") return lg === "fr" ? "Photo animée par le Studio" : "Photo animated by the Studio";
   const provider = id.split(":")[0];
   const noms: Record<string, [string, string]> = { studio: ["Le Studio (montage gratuit)", "The Studio (free edit)"], "studio-video": ["Vidéo guidée du Studio", "Studio guided video"], openai: ["Mon outil habituel", "My usual tool"] };
   // Un outil hors de la liste (ancienne création) : un mot simple, jamais le nom d'une société.

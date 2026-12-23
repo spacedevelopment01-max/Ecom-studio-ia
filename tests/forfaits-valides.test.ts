@@ -74,20 +74,18 @@ describe("le lot des forfaits validés", () => {
   });
 
   it("5. vidéos : 0, 3 et 6 par mois, un seul compteur pour l'Atelier et SINA", async () => {
-    const { noterVideoDeSina, videosFaitesDuMois } = await import("@/lib/videos-du-mois");
-    const { plafondDuProjet } = await import("@/lib/atelier/service");
+    const { noterVideoDeSina, plafondDuProjet, plusDeVideoFilmee, videosFaitesDuMois } = await import("@/lib/videos-du-mois");
     const { VIDEOS_ATELIER_PAR_MOIS } = await import("@/lib/atelier/prix");
     expect(PLAN_IDS.map((p) => PLANS[p].videosParMois)).toEqual([0, 3, 6]);
     expect(VIDEOS_ATELIER_PAR_MOIS).toEqual({ creer: 0, vendre: 3, dominer: 6 });
     const v = await fixture("vendre");
-    expect(plafondDuProjet(v.user.id, v.pid)).toMatchObject({ inclus: 3, faites: 0, restantes: 3 });
+    expect(plafondDuProjet(v.pid)).toMatchObject({ inclus: 3, faites: 0, restantes: 3 });
     noterVideoDeSina(v.pid, "run-1"); noterVideoDeSina(v.pid, "run-1"); noterVideoDeSina(v.pid, "run-2");
     expect(videosFaitesDuMois(v.pid, 0)).toBe(2);
     // Les vidéos de SINA comptent dans l'Atelier, et inversement : une seule limite.
-    expect(plafondDuProjet(v.user.id, v.pid)).toMatchObject({ inclus: 3, faites: 2, restantes: 1 });
+    expect(plafondDuProjet(v.pid)).toMatchObject({ inclus: 3, faites: 2, restantes: 1 });
     noterVideoDeSina(v.pid, "run-3");
-    const { assertVideoAtelier } = await import("@/lib/atelier/service");
-    expect(() => assertVideoAtelier(v.user.id, v.pid)).toThrow(/3 vidéos du mois/);
+    expect(plusDeVideoFilmee(v.pid, "fr")).toMatch(/3 vidéos du mois/);
     // SINA vérifie le même compteur avant de filmer, et compte une vidéo au premier plan filmé par l'IA.
     const engine = fs.readFileSync("src/lib/video-v2/engine.ts", "utf8");
     expect(engine).toContain("videosRestantes(plan, faites) <= 0");

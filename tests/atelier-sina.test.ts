@@ -136,10 +136,19 @@ describe("SINA et l'atelier dans sa conversation", () => {
     const aa: any = await t.run(f.ctx as any, { modele: "avant-apres" });
     expect(aa.data.lien).toBe(`/studio/${f.pid}/atelier`);
     for (let k = 0; k < 3; k++) inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });
+    // Aucun modèle vidéo branché ici : la photo animée ne prend aucune des trois vidéos, et SINA sait ce qu'il recevra vraiment.
+    const anime: any = await t.run(f.ctx as any, { modele: "deballage" });
+    expect(anime.ok).toBe(true);
+    expect(anime.data.ceQuIlRecoit).toBe(modeleVideo("deballage")!.pourLInstant![0]);
+    expect(anime.data.garde).toBeUndefined();
+    expect(anime.hint).toMatch(/Rien n'est filmé par l'IA pour l'instant/);
+    expect(anime.summary).not.toMatch(/vidéos du mois/);
+    // Un modèle vidéo branché : le même compteur que l'écran, et la vidéo de trop s'arrête avant tout.
+    setJsonSetting("ai.media.models", Object.fromEntries(MEDIA_MODELS.map((m) => [`${m.provider}:${m.model}`, { enabled: true, confirmedAt: Date.now() }])));
     const non = await t.run(f.ctx as any, { modele: "cadeau" });
     expect(non.ok).toBe(false);
     expect(non.summary).toMatch(/Les 3 vidéos du mois sont faites/);
     const c = await fixture("creer");
-    expect((await t.run(c.ctx as any, { modele: "pub-15" })).summary).toMatch(/ne comprend pas de vidéo/);
+    expect((await t.run(c.ctx as any, { modele: "pub-15" })).summary).toMatch(/Développer ou Dominer/);
   });
 });

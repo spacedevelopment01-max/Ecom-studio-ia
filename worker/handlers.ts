@@ -208,7 +208,7 @@ export const handlers: Record<string, Handler> = {
     }else delivery=await videoDelivery(ctx.payload.projectId,r.videoAssetId);
     return { docKey: r.docKey, videoAssetId: r.videoAssetId, verdict: r.verdict, codes: r.codes, estimateMicro: r.estimateMicro, stoppedByCostCap: r.stoppedByCostCap, stats: r.stats, notes: r.notes.slice(0, 20),delivery };
   },
-  /** Vidéo en scènes (création guidée) : images Qwen + plans Wan 2.6 (produit) ou plans libres (service), montage du studio. */
+  /** Vidéo en scènes (création guidée) : image de départ puis plan filmé par le modèle vidéo de l'administration, vraies photos animées sans lui, ou plans libres ; montage du studio. */
   "video.scenario": async(ctx)=>{
     const {runSceneScenario}=await import("../src/lib/video-v2/three-scenes");
     return runSceneScenario(ctx,ctx.payload.projectId,ctx.payload.request);
@@ -220,11 +220,7 @@ export const handlers: Record<string, Handler> = {
     const { aiActiveFor } = await import("../src/lib/ai/access");
     // Plan des scènes écrit par l'IA seulement si l'IA est active pour ce projet (compte sans abonnement ou budget IA épuisé : aucun appel).
     const r = await runThreeScenes(ctx, p.id, ctx.payload.request, realThreeScenesDeps(ctx, { userId: p.userId, projectId: p.id }, { aiText: aiActiveFor(p.userId, p.id) && llmConfigured(),request:ctx.payload.request }));
-    // Vidéo d'un modèle prêt de l'atelier : inscrite dans « Mes créations » et comptée dans le plafond du mois.
-    if (ctx.payload.request?.modele && r.videoAssetId && !ctx.payload.request?.repair) {
-      const { inscrireCreation } = await import("../src/lib/atelier/journal");
-      inscrireCreation({ projectId: p.id, userId: p.userId, assetId: r.videoAssetId, geste: `video:${ctx.payload.request.modele}`, mode: "ensemble", kind: "video", provider: "studio-video", model: r.mode ?? "ai", costMicro: r.costMicro ?? 0 });
-    }
+    if (r.videoAssetId) (await import("../src/lib/atelier/journal")).inscrireVideoGuidee(p, { modele: ctx.payload.request?.modele, assetId: r.videoAssetId, docKey: r.docKey, filmes: r.filmes, taches: [ctx.job.id, ctx.payload.request?.approval?.scenarioJobId, ctx.payload.request?.repair?.rootJobId] });
     return { docKey: r.docKey, videoAssetId: r.videoAssetId, costMicro: r.costMicro, mode: r.mode, notes: r.notes,delivery:await videoDelivery(p.id,r.videoAssetId) };
   },
   /** Atelier : l'avant et l'après, deux vraies photos montées par le Studio (gratuit, aucune IA). */

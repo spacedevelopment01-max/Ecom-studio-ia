@@ -55,7 +55,7 @@ export const GESTES: Record<GesteId, Geste> = {
   },
   video: {
     id: "video", kind: "video", nom: ["Une vidéo pour vendre", "A video that sells"],
-    aide: ["Une image validée d'abord, puis le mouvement ; chaque image de la vidéo est relue.", "An approved still first, then the motion; every frame of the video is reviewed."],
+    aide: ["Une image fixe d'abord, puis le mouvement ; chaque plan filmé est relu avant d'être montré.", "A still first, then the motion; every filmed shot is reviewed before it is shown."],
   },
 };
 

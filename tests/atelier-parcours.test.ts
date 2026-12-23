@@ -26,7 +26,8 @@ import { JobContext, getJob } from "@/lib/jobs";
 import { handlers } from "../worker/handlers";
 import { setJsonSetting } from "@/lib/settings";
 import { MEDIA_MODELS } from "@/lib/ai/media-models";
-import { remplacerModeration, assertVideoAtelier, plafondDuProjet } from "@/lib/atelier/service";
+import { remplacerModeration } from "@/lib/atelier/service";
+import { plafondDuProjet, plusDeVideoFilmee } from "@/lib/videos-du-mois";
 import { inscrireCreation, mesCreations } from "@/lib/atelier/journal";
 import { PHRASE_ACCORD } from "@/lib/atelier/garde-fous";
 
@@ -157,16 +158,16 @@ describe("l'atelier, essais simulés", () => {
 
   it("le plafond des vidéos du mois : 3 au forfait Développer ; le montage gratuit de deux vraies photos ne compte pas", async () => {
     const f = await fixture("vendre");
-    expect(plafondDuProjet(f.u.id, f.pid)).toMatchObject({ inclus: 3, restantes: 3 });
+    expect(plafondDuProjet(f.pid)).toMatchObject({ inclus: 3, restantes: 3 });
     for (let k = 0; k < 2; k++) inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });
     inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "avant-apres", mode: "moi", kind: "video", provider: "studio", model: "montage", costMicro: 0 });
     inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1, status: "rate" });
-    expect(plafondDuProjet(f.u.id, f.pid).restantes).toBe(1);
-    expect(() => assertVideoAtelier(f.u.id, f.pid)).not.toThrow();
+    expect(plafondDuProjet(f.pid).restantes).toBe(1);
+    expect(plusDeVideoFilmee(f.pid, "fr")).toBeNull();
     inscrireCreation({ projectId: f.pid, userId: f.u.id, assetId: null, geste: "video:cadeau", mode: "ensemble", kind: "video", provider: "studio-video", model: "ai", costMicro: 1 });
-    expect(() => assertVideoAtelier(f.u.id, f.pid)).toThrow(/Les 3 vidéos du mois sont faites/);
+    expect(plusDeVideoFilmee(f.pid, "fr")).toMatch(/Les 3 vidéos du mois sont faites/);
     const c = await fixture("creer");
-    expect(() => assertVideoAtelier(c.u.id, c.pid)).toThrow(/ne comprend pas de vidéo/);
+    expect(plusDeVideoFilmee(c.pid, "fr")).toMatch(/ne comprend pas de vidéo/);
   });
 
   it("l'avant-après : seulement deux vraies photos du client, différentes ; jamais une image créée", async () => {

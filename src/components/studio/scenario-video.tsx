@@ -38,7 +38,8 @@ export function ScenarioVideo({ scenario, ambiance, onChange, corriger, photo }:
         </Field>
         <Button variant="secondary" className="h-11 justify-self-start" loading={occupe} disabled={!demande.trim()} onClick={() => void envoyer()}>{t("Appliquer (gratuit)", "Apply (free)")}</Button>
       </div>
-      <datalist id={liste}>{GESTES_CAMERA.map((g) => <option key={g.id} value={t(g.nom[0], g.nom[1])} />)}</datalist>
+      {/* Le tour complet n'est pas proposé : il montrerait un dos que personne n'a photographié. */}
+      <datalist id={liste}>{GESTES_CAMERA.filter((g) => g.id !== "tour").map((g) => <option key={g.id} value={t(g.nom[0], g.nom[1])} />)}</datalist>
       <ol className="grid gap-3">
         {scenario.scenes.map((s, k) => (
           <li key={k} className="grid gap-3 rounded-2xl bg-paper-2 p-3 sm:p-4" data-video-scene={k}>

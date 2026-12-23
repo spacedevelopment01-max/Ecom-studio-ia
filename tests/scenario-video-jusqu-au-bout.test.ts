@@ -19,6 +19,8 @@ describe("le scénario d'une vidéo guidée", async () => {
   const { seedImageFixture } = await import("./image-v2-fixtures");
   const { grantProjectPlan } = await import("./communication-choice-fixture");
   const { setSetting } = await import("@/lib/settings");
+  const { saveAsset } = await import("@/lib/library");
+  const sharp = (await import("sharp")).default;
   const { JobContext, claimNext, completeJob, failJob, getJob } = await import("@/lib/jobs");
   const { runForUser } = await import("@/lib/ai/access");
   const { runWithLang } = await import("@/lib/i18n-server");
@@ -27,9 +29,11 @@ describe("le scénario d'une vidéo guidée", async () => {
   const route = await import("@/app/api/projects/[id]/creative/video/route");
   setSetting("ai.prices.checkedAt", String(Date.now()));
 
-  async function client() {
+  async function client(photo = true) {
     const u = await createUser(`scenario-${crypto.randomUUID()}@essai.test`, "Essai-invente-1", "Client inventé"); session.user = u;
     const pid = seedImageFixture(u.id, "restaurant"); grantProjectPlan(pid, "dominer");
+    // La vidéo part de ses vraies photos : sans elles, le devis dit non et l'écriture ne se paie pas.
+    if (photo) await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1200, height: 900, channels: 3, background: "#775533" } }).png().toBuffer(), name: "salle.png", mime: "image/png", role: "original", origin: "upload", status: "approved", meta: {} });
     const ctx = { params: Promise.resolve({ id: pid }) }, demande = { as: "post", generation: "staged", scenes: 3, totalS: 15 };
     const envoyer = async (b: object) => { const r = await route.POST(new Request("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...demande, ...b }) }), ctx); return { statut: r.status, ...(await r.json()) }; };
     const lire = async () => (await route.GET(new Request("http://localhost"), ctx)).json();
@@ -54,6 +58,15 @@ describe("le scénario d'une vidéo guidée", async () => {
     const filmee = id(), film = (status: string) => run("INSERT OR REPLACE INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at) VALUES(?,?,?,'video.scenes','Vidéo',?,?,?,?,?)", filmee, session.user.id, c.pid, JSON.stringify({ request: { approval: { scenario: lu.scenarios[0].scenario, scenarioJobId: p.scenarioJobId } } }), status, Date.now(), Date.now(), Date.now());
     film("done"); expect((await c.lire()).scenarios).toEqual([]);
     film("failed"); expect((await c.lire()).scenarios).toHaveLength(1);
+  });
+
+  it("une vidéo qui ne peut pas se faire ne fait jamais payer son scénario : la raison est dite, rien ne part", async () => {
+    const c = await client(false), q = await c.envoyer({ action: "quote" });
+    expect(q.allowed).toBe(false);
+    const p = await c.envoyer({ action: "plan", approvedScriptMicro: q.scriptMicro });
+    expect(p.statut).toBe(402);
+    expect(p.error).toBe(q.reason);
+    expect(one<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE project_id=?", c.pid)!.n).toBe(0);
   });
 
   it("une écriture qui échoue se dit à l'écran, en mots simples, et peut se redemander", async () => {

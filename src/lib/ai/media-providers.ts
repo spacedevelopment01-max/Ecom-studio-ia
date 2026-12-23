@@ -1963,11 +1963,12 @@ export function directDraftTask(userId: string, projectId: string, usageKey: str
 
 /**
  * Plan vidéo IA chez le fournisseur choisi, avec relais vers le secours compatible si le principal échoue sans coût.
- * `provider` : celui annoncé à l'appelant (videoProviderAvailable / Video Engine V2).
+ * `provider` : celui annoncé à l'appelant (videoProviderAvailable / Video Engine V2). `lastImage` : l'image d'arrivée, seulement
+ * pour un plan qui revient à son point de départ ; envoyée d'office, elle obligeait une boîte ouverte à se refermer.
  */
 export async function aiClip(provider: string, ctx: Ctx, input: { image: Buffer; lastImage?: Buffer | null; prompt: string; aspect: "16:9" | "9:16"; seconds?: number; people?: boolean; model?: string; usage?: MediaUsage }, onWait?: (msg: string) => void): Promise<Buffer> {
   const usage: MediaUsage = input.usage ?? (input.people ? "ugc_video" : "product_video");
-  const run = (p: string, model?: string) => (isDirectVideoProvider(p) ? directClip(ctx, { provider: p, image: input.image, lastImage: input.lastImage ?? input.image, prompt: input.prompt, aspect: input.aspect, seconds: input.seconds, people: input.people, model: model ?? pickModel(p, "video"), usage }, onWait) : p === "google" ? veoClip(ctx, { ...input, usage, model }, onWait) : p === "alibaba" ? wanClip(ctx, { ...input, usage, model }, onWait) : falClip(ctx, { image: input.image, prompt: input.prompt, seconds: input.seconds, usage, model }, onWait));
+  const run = (p: string, model?: string) => (isDirectVideoProvider(p) ? directClip(ctx, { provider: p, image: input.image, lastImage: input.lastImage ?? null, prompt: input.prompt, aspect: input.aspect, seconds: input.seconds, people: input.people, model: model ?? pickModel(p, "video"), usage }, onWait) : p === "google" ? veoClip(ctx, { ...input, usage, model }, onWait) : p === "alibaba" ? wanClip(ctx, { ...input, usage, model }, onWait) : falClip(ctx, { image: input.image, prompt: input.prompt, seconds: input.seconds, usage, model }, onWait));
   try {
     return await run(provider, input.model);
   } catch (e) {
