@@ -6,8 +6,10 @@
 import fs from "node:fs";
 import sharp from "sharp";
 import { json, one } from "../../db";
-import { L } from "../../i18n-server";
+import { L, uiLang } from "../../i18n-server";
 import { assetData, getAsset, type Asset } from "../../library";
+import { textesDeLImage } from "../../media/textes-graves";
+import { nomMontre } from "../../nom-de-fichier";
 import { verificationDe } from "../../atelier/verification-photos";
 import { attachmentsOf, journeyImages, photoDeCote } from "../attachments";
 import { planchesCachees, type Journey } from "../journey";
@@ -16,6 +18,12 @@ import { garderUneVue, type ImageVue } from "./fil";
 
 /** `assetId` : le fichier du projet d'où vient l'image, quand il y en a un (pour en faire une nouvelle à partir d'elle). */
 export type AVoir = { data: Buffer; label: string; assetId?: string };
+
+/** Il reconnaît une image à ce qui est écrit dessus ; sinon au nom qu'il lit partout dans le Studio, jamais au nom du fichier. */
+export function nomDUneImage(a: Pick<Asset, "name" | "meta" | "role" | "kind" | "origin">): string {
+  const lu = textesDeLImage(json(a.meta, {})).find((x) => x.trim())?.trim().slice(0, 70);
+  return `« ${lu || nomMontre(a, uiLang())} »`;
+}
 
 /** L'image d'un fichier du projet, si le client et la vérification le permettent ; sinon la raison. */
 export function imageDuProjet(assetId: string, projectId: string | null): Asset | string {
@@ -139,6 +147,6 @@ export async function trouverUneImage(ref: string, o: { cid: string; projectId: 
     return images.length ? images.map((f) => ({ data: fs.readFileSync(f.file), label: `Sa vidéo « ${piece.name} », à ${f.t} s` })) : L(`${ref} : rien à regarder dans ce document, lis-le avec attachment.read`, `${ref}: nothing to look at in this document`);
   }
   const a = getAsset(ref.trim());
-  if (a) return un(a.id, `« ${a.name} »`);
+  if (a) return un(a.id, nomDUneImage(a));
   return L(`« ${ref} » ne désigne aucune image. Tu peux regarder : ${POUR_REGARDER}.`, `"${ref}" is not an image. You can look at: ${POUR_REGARDER}.`);
 }

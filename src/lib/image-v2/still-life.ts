@@ -130,6 +130,111 @@ export const STILL_LIFE: Record<string, StillLifeScene[]> = {
       exclude: "packaged food, jar with label, bottle with label, packaging",
     },
   ],
+  furniture: [
+    {
+      view: VIEW,
+      setting: "La scène se déroule sur un parquet en chêne clair, lisse et mat, vu au ras du sol. Un mur enduit blanc cassé uni occupe le tiers supérieur de l’image, légèrement flou.",
+      objects: [
+        { name: "le plaid", text: "Au centre, un plaid en laine bouclée écrue est plié en quatre et posé à plat sur le parquet. Ses franges courtes sont bien visibles." },
+        { name: "le vase", text: "À gauche du plaid, un vase en grès brun mat, lisse et sans décor, contient deux branches sèches et fines." },
+        { name: "le panier", text: "À l’arrière-plan à droite, un panier rond en osier tressé naturel, vide, est posé contre le mur." },
+      ],
+      clearSurface: "de parquet clair",
+      main: "le plaid",
+      light: "Lumière naturelle de fin de journée venant d’une fenêtre à gauche. Ombres longues et douces vers la droite, maille de la laine et veinage du bois réalistes. Mise au point précise sur le plaid, arrière-plan légèrement adouci. Ambiance calme et chaleureuse, rendu photographique naturel.",
+      exclude: "armchair, sofa, chair, table, bed, shelf, furniture",
+    },
+  ],
+  baby: [
+    {
+      view: VIEW,
+      setting: "La scène se déroule sur une tablette en bois peint blanc cassé, lisse et mate. Un mur vert sauge très pâle uni occupe le tiers supérieur de l’image, légèrement flou.",
+      objects: [
+        { name: "la couverture", text: "Au centre, une petite couverture en coton tricoté crème est pliée en carré, ses mailles bien visibles. Elle ne comporte ni broderie ni étiquette." },
+        { name: "les cubes", text: "À droite de la couverture, trois cubes en bois naturel aux arêtes arrondies sont empilés. Leurs faces sont unies, sans aucune inscription." },
+        { name: "le vase", text: "À l’arrière-plan à gauche, un petit vase en céramique blanche mate contient deux brins de coton séché." },
+      ],
+      clearSurface: "de bois blanc",
+      main: "la couverture",
+      light: "Lumière naturelle du matin, douce et diffuse, venant de la gauche. Ombres très légères vers la droite, maille du coton et grain du bois réalistes. Mise au point précise sur la couverture, arrière-plan légèrement adouci. Ambiance tendre et paisible, rendu photographique naturel.",
+      exclude: "baby, child, stroller, baby bottle, pacifier, crib, stuffed animal",
+    },
+  ],
+  plants: [
+    {
+      view: VIEW,
+      setting: "La scène se déroule sur une table de rempotage en bois brut, patinée par le temps. Un mur enduit à la chaux blanche occupe le tiers supérieur de l’image, légèrement flou.",
+      objects: [
+        { name: "les pots", text: "Au centre, trois pots en terre cuite, vides, sont emboîtés et couchés sur le côté, leur bord légèrement poudré." },
+        { name: "la ficelle", text: "À droite des pots, une pelote de ficelle en jute beige est posée sur le bois." },
+        { name: "l’arrosoir", text: "À l’arrière-plan à gauche, un petit arrosoir en zinc mat, sans décor, est posé debout." },
+      ],
+      clearSurface: "de bois brut",
+      main: "les pots",
+      light: "Lumière du matin venant de la droite, claire et naturelle. Ombres douces vers la gauche, grain de la terre cuite et du bois réalistes. Mise au point précise sur les pots, arrière-plan légèrement adouci. Ambiance simple et vivante, rendu photographique naturel.",
+      exclude: "potted plant, flower bouquet, seed packet, packaging",
+    },
+  ],
+  appliances: [
+    {
+      view: VIEW,
+      setting: "La scène se déroule sur un plan de travail en pierre gris clair, lisse et mate. Un mur en faïence blanche unie occupe le tiers supérieur de l’image, légèrement flou.",
+      objects: [
+        { name: "la tasse", text: "Au centre, une tasse en grès blanc mat, vide, est posée sur sa soucoupe assortie." },
+        { name: "le torchon", text: "À droite de la tasse, un torchon en lin gris clair est plié en trois, sans broderie ni étiquette." },
+        { name: "le basilic", text: "À l’arrière-plan à gauche, un petit pot en céramique blanche contient un plant de basilic aux feuilles vert vif." },
+      ],
+      clearSurface: "de pierre claire",
+      main: "la tasse",
+      light: "Lumière du jour venant d’une fenêtre à gauche, nette et douce. Ombres courtes vers la droite, grain du grès et du lin réalistes. Mise au point précise sur la tasse, arrière-plan légèrement adouci. Ambiance claire, propre et accueillante, rendu photographique naturel.",
+      exclude: "home appliance, vacuum cleaner, coffee machine, toaster, blender, oven, screen",
+    },
+  ],
+  books: [
+    {
+      view: VIEW,
+      setting: "La scène se déroule sur une table en noyer, au bois satiné. Un mur couleur crème uni occupe le tiers supérieur de l’image, très flou.",
+      objects: [
+        { name: "les lunettes", text: "Au centre, une paire de lunettes fines à monture dorée est posée repliée sur le bois." },
+        { name: "la tasse", text: "À droite des lunettes, une tasse en céramique bleu nuit remplie de thé est posée sur la table." },
+        { name: "le ruban", text: "À gauche des lunettes, un ruban de velours bordeaux est posé en légère courbe, sans aucune inscription." },
+      ],
+      clearSurface: "de noyer",
+      main: "les lunettes",
+      light: "Lumière chaude de fin d’après-midi venant de la gauche. Ombres longues et douces vers la droite, reflets fins sur la monture et veinage du bois réalistes. Mise au point précise sur les lunettes, arrière-plan adouci. Ambiance calme, propice à la lecture, rendu photographique naturel.",
+      exclude: "book, open book, magazine, newspaper, printed page, lettering",
+    },
+  ],
+  music: [
+    {
+      view: VIEW,
+      setting: "La scène se déroule sur un plancher de bois sombre, lisse et ciré. Un rideau de velours bordeaux uni occupe le tiers supérieur de l’image, très flou.",
+      objects: [
+        { name: "le diapason", text: "Au centre, un diapason en acier brossé est posé à plat sur un carré de feutre gris." },
+        { name: "le chiffon", text: "À droite du diapason, un chiffon de coton crème est plié en deux, ses bords nets." },
+        { name: "la lampe", text: "À l’arrière-plan à gauche, une petite lampe en laiton mat, sans décor, est allumée." },
+      ],
+      clearSurface: "de bois sombre",
+      main: "le diapason",
+      light: "Lumière chaude et basse venant de la gauche. Ombres douces vers la droite, éclat de l’acier et velours du rideau réalistes. Mise au point précise sur le diapason, arrière-plan adouci. Ambiance feutrée, juste avant les premières notes, rendu photographique naturel.",
+      exclude: "guitar, piano, violin, drum, musical instrument, sheet music",
+    },
+  ],
+  auto: [
+    {
+      view: VIEW,
+      setting: "La scène se déroule sur un établi en métal gris brossé, propre et mat. Un mur de garage en béton lisse gris clair occupe le tiers supérieur de l’image, très flou.",
+      objects: [
+        { name: "le chiffon", text: "Au centre, un chiffon en microfibre gris anthracite est plié en carré, ses bords cousus bien nets." },
+        { name: "les clés", text: "À droite du chiffon, trois clés plates en acier poli sont alignées de la plus grande à la plus petite, sans aucune inscription." },
+        { name: "les gants", text: "À l’arrière-plan à gauche, une paire de gants d’atelier en cuir souple fauve, vides, est posée à plat." },
+      ],
+      clearSurface: "de métal brossé",
+      main: "le chiffon",
+      light: "Lumière froide et nette venant de la droite. Ombres franches et douces vers la gauche, reflets de l’acier et grain du cuir réalistes. Mise au point précise sur le chiffon, arrière-plan adouci. Ambiance précise et soignée, rendu photographique naturel.",
+      exclude: "car, motorcycle, car part, tire, wheel, license plate",
+    },
+  ],
   fashion: [
     {
       view: VIEW,

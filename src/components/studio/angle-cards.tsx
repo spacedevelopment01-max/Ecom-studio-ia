@@ -75,6 +75,8 @@ const policeSure =(f?: { family: string; file: string } | null) => !!f && /^[\w 
  */
 function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; busy: boolean; onChoose: (title: string) => void; onChange?: (title: string) => void }) {
   const t = useT();
+  // Dans la conversation, SINA tutoie ; dans l'onglet « Angles » (où l'on peut en changer), le Studio vouvoie comme partout.
+  const ecran = !!onChange;
   const k = couleursDeLaCarte(angles.marque);
   const titres = angles.marque?.titres, textes = angles.marque?.textes;
   const faces = [titres, textes].filter(policeSure) as { family: string; file: string; weight: number }[];
@@ -84,7 +86,11 @@ function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; b
   return (
     <div className="@container mt-2 space-y-3" data-syna-angles data-angles-methode="v2">
       {!!css && <style>{css}</style>}
-      <p className="max-w-3xl text-sm leading-relaxed text-ink/80">{t("Trois façons de vendre ta marque, chacune à une clientèle différente. Ta marque et ton offre restent les mêmes. Choisis celle que tu veux suivre : ton site, tes publications et tes publicités se construiront autour.", "Three ways to sell your brand, each to a different group of customers. Your brand and your offer stay the same. Pick the one you want to follow: your site, your posts and your ads will be built around it.")}</p>
+      <p className="max-w-3xl text-sm leading-relaxed text-ink/80">{angles.chosen
+        ? ecran ? t("Votre site, vos publications et vos publicités se construisent autour de l'angle que vous avez choisi. Les autres restent en réserve.", "Your website, your posts and your ads are built around the angle you picked. The others stay in reserve.")
+          : t("Ton site, tes publications et tes publicités se construisent autour de l'angle que tu as choisi. Les autres restent en réserve.", "Your website, your posts and your ads are built around the angle you picked. The others stay in reserve.")
+        : ecran ? t("Trois façons de vendre votre marque, chacune à une clientèle différente. Votre marque et votre offre restent les mêmes. Choisissez celle que vous voulez suivre : votre site, vos publications et vos publicités se construiront autour.", "Three ways to sell your brand, each to a different group of customers. Your brand and your offer stay the same. Pick the one you want to follow: your website, your posts and your ads will be built around it.")
+          : t("Trois façons de vendre ta marque, chacune à une clientèle différente. Ta marque et ton offre restent les mêmes. Choisis celle que tu veux suivre : ton site, tes publications et tes publicités se construiront autour.", "Three ways to sell your brand, each to a different group of customers. Your brand and your offer stay the same. Pick the one you want to follow: your website, your posts and your ads will be built around it.")}</p>
       <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-3 @4xl:gap-5" data-angles-grille>
         {angles.list.map((a) => {
           const s = a.strategie, mine = angles.chosen === a.id;
@@ -126,7 +132,7 @@ function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; b
                   </summary>
                   <div className="mt-3 space-y-5 border-t pt-4" style={{ borderColor: k.bord }}>
                     {DETAIL.map(({ cle, fr, en }) => s[cle] ? <section key={cle}>
-                      <h5 className="text-[0.875rem] font-semibold" style={{ fontFamily: policeTitres }}>{t(fr, en)}</h5>
+                      <h5 className="text-[0.875rem] font-semibold" style={{ fontFamily: policeTitres }}>{t(ecran ? fr.replace("ta marque", "votre marque") : fr, en)}</h5>
                       <p className="mt-1.5 text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere]">{insecables(sansMarques(s[cle]))}</p>
                     </section> : null)}
                   </div>
@@ -134,7 +140,7 @@ function StrategyCards({ angles, busy, onChoose, onChange }: { angles: Angles; b
                 {/* Le bouton : hauteur libre, retour à la ligne, dans un cadre qui ne rogne rien (jamais un bouton coupé). */}
                 <div className="mt-auto pt-1" data-angle-pied>
                   {angles.chosen
-                    ? (mine && <p className="flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: k.icone }}><Check className="size-5" aria-hidden />{t("Ton angle", "Your angle")}</p>)
+                    ? (mine && <p className="flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: k.icone }}><Check className="size-5" aria-hidden />{ecran ? t("Votre angle", "Your angle") : t("Ton angle", "Your angle")}</p>)
                       || (!mine && onChange && <button type="button" disabled={busy} onClick={() => onChange(s.titre)} data-angle-changer={a.id} className={BOUTON_CHOISIR} style={{ background: "transparent", color: k.encre, boxShadow: `inset 0 0 0 1.5px ${k.encre}` }}>{t("Prendre plutôt celui-ci", "Take this one instead")}</button>)
                     : <button type="button" disabled={busy} onClick={() => onChoose(s.titre)} data-angle-pick={a.id}
                       className={BOUTON_CHOISIR} style={{ background: k.bouton, color: k.texteDuBouton, fontFamily: policeTitres, boxShadow: `0 6px 16px -8px ${k.bouton}` }}>{t("Choisir cet angle", "Pick this angle")}</button>}

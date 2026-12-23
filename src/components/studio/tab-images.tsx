@@ -18,7 +18,7 @@ import { AssetViewer } from "./asset-viewer";
 import { useCostConfirm } from "./cost-confirm";
 import { useT } from "../i18n";
 import { PlanRequired, useBudgetPct, useCreationLocked } from "../billing-client";
-import { BANK_IMAGE_ROLES } from "@/lib/media/bank";
+import { BANK_IMAGE_ROLES, isBankImage } from "@/lib/media/bank";
 type ThemeImagePreparation={request:{request:string};themePlacement:{versionId:string;slotKey:string;contextHash:string};kind:string;topic:string;aspect:string};
 import { CopyFailureHistory } from "./copy-correction";
 
@@ -176,11 +176,12 @@ function PeopleConsent() {
 }
 
 /** Provenance d'une image de la banque (badge et filtre). */
-export type Source = "mine" | "stock" | "ai" | "studio";
+export type Source = "mine" | "stock" | "ai" | "site" | "studio";
 export function sourceOf(a: Pick<AssetView, "origin" | "role" | "meta">): Source {
   if (a.origin === "upload" || a.origin === "site" || a.origin === "link") return a.role === "cutout" ? "studio" : "mine";
   // Une retouche gratuite d'une photo du client (recadrée, sans fond) reste sa photo.
   if (a.meta?.retouche?.deVous) return "mine";
+  if (a.role === "site") return "site";
   if (a.origin === "import" || a.meta?.stock) return "stock";
   if (a.meta?.aiGenerated || (a.origin === "generated" && a.role === "lifestyle")) return "ai";
   return "studio";
@@ -189,10 +190,11 @@ const SOURCES: [Source | "", string, string][] = [
   ["", "Toutes", "All"],
   ["mine", "Vos photos", "Your photos"],
   ["stock", "Photos libres", "Royalty-free"],
+  ["site", "Photos de votre site", "Your website photos"],
   ["ai", "Créées par l'IA", "Created by AI"],
   ["studio", "Studio (détourages, mises en scène)", "Studio (cutouts, staged)"],
 ];
-const SOURCE_BADGE: Record<Source, [string, string]> = { mine: ["À vous", "Yours"], stock: ["Libre", "Free"], ai: ["IA", "AI"], studio: ["Studio", "Studio"] };
+const SOURCE_BADGE: Record<Source, [string, string]> = { mine: ["À vous", "Yours"], stock: ["Libre", "Free"], ai: ["IA", "AI"], site: ["Site", "Website"], studio: ["Studio", "Studio"] };
 
 const PRODUCT_AI_KINDS: [string, string, string][] = [
   ["usage_scene", "Produit en situation", "Product in a real setting"],
@@ -269,7 +271,7 @@ export default function TabImages() {
       if (fileRef.current) fileRef.current.value = "";
     }
   };
-  const all = (list?.assets ?? []).filter((a) => a.kind === "image");
+  const all = (list?.assets ?? []).filter(isBankImage);
   // « Toutes » : les images utilisables. Une image écartée ne se mélange plus aux autres, elle attend dans « Écartées ».
   const visibles = status ? all : all.filter((a) => a.status !== "rejected");
   const ecartees = status ? 0 : all.length - visibles.length;

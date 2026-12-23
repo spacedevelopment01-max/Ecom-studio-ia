@@ -19,47 +19,38 @@ import { ACTIVE_DIRECTIONS, DIRECTIONS, type DirectionId } from "../theme/direct
 import type { ThemeOp } from "../theme/ops";
 import type { ThemeSpec } from "../theme/spec";
 import { parseBrief } from "../activity-brief";
+import { secteurDuProduit } from "../image-v2/categories";
+import { auDebut } from "../mots";
 import { availableSectionTypes, containerOf, sectionLabel, sectionSchema } from "../theme/spec";
 import { canvasFamily } from "../media/fonts";
 import { C, L, uiLang } from "../i18n-server";
 
-const SECTOR_WORDS: [ProductSectorId, RegExp][] = [
-  // Mots français puis anglais : la description peut être rédigée dans l'une ou l'autre langue.
-  ["beaute", /sérum|serum|crème|creme|soin|visage|peau|cosm|parfum|maquill|shampo|lotion|baume|huile|skin ?care|\bskin\b|\bface\b|moisturi[sz]|\bcream\b|beauty|make-?up|perfume|fragrance|\bbalm\b/i],
-  ["bijoux", /bijou|bague|collier|bracelet|boucle|montre|pendentif|or |argent|jewel|\brings?\b|necklace|earring|\bwatch(es)?\b|pendant|\bgold\b|\bsilver\b/i],
-  ["mode", /t-?shirt|robe|pantalon|veste|sac|chaussure|basket|casquette|écharpe|vêtement|sweat|jean|\bdress(es)?\b|trousers|\bpants\b|jacket|\bbags?\b|\bshoes?\b|sneaker|\bcaps?\b|scarf|clothing|apparel|hoodie/i],
-  ["hightech", /drone|caméra|camera|projecteur|gps|écouteur|casque|chargeur|câble|enceinte|bluetooth|usb|smart|clavier|souris|batterie|led|projector|earbud|headphone|charger|\bcables?\b|speaker|keyboard|\bmouse\b|battery|gadget/i],
-  ["sport", /gourde|yoga|fitness|sport|randonn|vélo|running|musculation|isotherme|camping|water bottle|hiking|\bbikes?\b|bicycle|cycling|workout|\bgym\b|insulated|outdoor/i],
-  ["alimentation", /café|thé|chocolat|miel|épice|confiture|huile d'olive|vin|bière|biscuit|sauce|infusion|coffee|\bteas?\b|chocolate|honey|\bspices?\b|\bjam\b|olive oil|\bwine\b|\bbeer\b|cookie|snack/i],
-  ["enfants", /bébé|enfant|jouet|doudou|biberon|poussette|naissance|\bbaby\b|\bkids?\b|child|\btoys?\b|stroller|pacifier|newborn/i],
-  ["animaux", /chien|\bchats?\b|animal|croquette|laisse|litière|collier pour|\bdogs?\b|\bcats?\b|\bpets?\b|kibble|leash|\blitter\b|\bcollar\b/i],
-  ["maison", /bougie|tasse|mug|vase|coussin|oreiller|couette|linge de lit|lampe|déco|plaid|vaisselle|assiette|cuisine|carafe|candle|\bcups?\b|cushion|pillow|duvet|bedding|\blamps?\b|decor|\bthrow\b|tableware|\bplates?\b|kitchen/i],
-  ["artisanat", /carnet|papeterie|céramique|fait main|artisan|tissage|bois tourné|poterie|notebook|stationery|ceramic|hand-?made|handcrafted|weaving|pottery/i],
-];
-
-/** Métiers des entreprises de services (français puis anglais). */
+/** Métiers des entreprises de services (français puis anglais), reconnus au début d'un mot (`mots.ts`) : « information » n'est pas « formation ». */
 const SERVICE_SECTOR_WORDS: [ServiceSectorId, RegExp][] = [
-  ["batiment", /plomb|électricien|electricien|électricité|chauffag|chaudière|maçon|maconn|menuis|charpent|couvreur|toiture|carreleur|carrelage|peintre en bâtiment|peinture (intérieure|extérieure)|rénovation|serrurier|serrurerie|vitrier|paysagiste|élagage|terrassement|plâtrier|plaquiste|isolation|climatisation|dépannage|artisan du bâtiment|travaux|plumb|electrician|heating|boiler|\bhvac\b|carpenter|joiner|roofer|roofing|\btiler\b|tiling|bricklay|\bmason|locksmith|handyman|renovation|remodel|landscap|contractor|builder|glazier/i],
+  ["batiment", /plomb|électricien|electricien|électricité|chauffag|chaudière|maçon|maconn|menuis|charpent|couvreur|toiture|carreleur|carrelage|peintre en bâtiment|peinture (intérieure|extérieure)|rénovation|serrurier|serrurerie|vitrier|paysagiste|élagage|terrassement|plâtrier|plaquiste|isolation|climatisation|dépannage(?! informatique)|artisan du bâtiment|travaux|architecte|décorat(?:eur|rice) d'intérieur|cuisiniste|pisciniste|piscines?|ramon(?:eur|age)|géomètre|débouchage|fuites? d'eau|réparation de fuites?|plumb|electrician|heating|boiler|\bhvac\b|carpenter|joiner|roofer|roofing|\btiler\b|tiling|bricklay|\bmason|locksmith|handyman|renovation|remodel|landscap|contractor|builder|glazier/i],
   ["bienetre", /coiff|barbier|esthéticienne|esthétique|institut de beauté|onglerie|manucure|prothésiste ongulaire|massage|\bspa\b|maquilleuse|épilation|soins? du visage|extension de cils|réhaussement|salon de beauté|hair ?salon|hairdress|hairstylist|barber|\bnails?\b|manicure|pedicure|beautician|beauty salon|beauty therapist|lash|\bbrows?\b|waxing|facials?\b/i],
   ["sante", /kiné|ostéo|infirmi|orthophon|podolog|pédicure-podologue|diététic|nutritionn|psycholog|psychothérap|sage-femme|dentiste|médecin|cabinet médical|ergothérap|psychomotric|sophrolog|naturopath|physio|osteopath|\bnurse|speech therap|podiatr|dietitian|nutritionist|psychotherap|counsell?or|dentist|doctor|chiropract|midwife|occupational therap|acupunct/i],
   ["coaching", /coach|préparat(eur|rice) physique|salle de sport|cours de (yoga|pilates|boxe|fitness)|professeur de (yoga|pilates)|yoga|pilates|fitness|crossfit|remise en forme|musculation|entraîneur|personal trainer|\btrainer\b|\bgym\b|boxing|bootcamp/i],
   ["conseil", /avocat|notaire|expert-comptable|expert comptable|comptab|juriste|consultant|cabinet de conseil|conseil en|conseill(er|ère) en|fiscal|gestion de patrimoine|courtier|assurance|lawyer|attorney|solicitor|notary|accountant|accounting|bookkeep|tax advis|consulting|financial advis|\bbroker|insurance/i],
-  ["restauration", /restaurant|bistro|brasserie|traiteur|pizzeria|crêperie|food ?truck|chef à domicile|table d'hôtes?|salon de thé|\bbar à|caterer|catering|eatery|\bdiner\b|private chef|tea ?room|\bcafé-restaurant/i],
+  ["restauration", /restaurant|bistro|brasserie|traiteur|pizzeria|crêperie|boulang(?:er|ère|erie)|pâtiss(?:ier|ière|erie)|glacier|food ?truck|chef à domicile|table d'hôtes?|salon de thé|\bbar à|caterer|catering|eatery|\bdiner\b|private chef|tea ?room|\bcafé-restaurant/i],
   ["immobilier", /immobili|mandataire|gestion locative|location saisonnière|syndic|diagnostiqueur|diagnostic immobilier|home staging|real estate|realtor|estate agent|property manag|letting agent|conveyanc/i],
   ["formation", /formation|formateur|formatrice|cours particuliers|soutien scolaire|professeur|prof de|enseign|auto-école|école de (musique|danse|langues?|dessin|cuisine)|cours de (musique|langues?|piano|guitare|dessin|cuisine|chant|danse|anglais|français|maths)|tutor|tutoring|teacher|lessons|training course|driving school|language school/i],
   ["evenementiel", /photograph|vidéaste|videaste|mariage|événementiel|evenementiel|organisat(eur|rice|ion) d'événements|\bdj\b|animat(eur|rice|ion) (de soirée|d'événements)|décorat(eur|rice) (événementiel|de mariage)|wedding|event planner|event planning|videographer|events? (company|agency)/i],
-  ["domicile", /aide à domicile|ménage|repassage|garde d'enfants|baby-?sitt|nounou|aide aux seniors|auxiliaire de vie|jardinage à domicile|pet-?sitt|promeneur de chiens|conciergerie|déménag|services à la personne|cleaning|cleaner|housekeep|childcare|\bnanny|babysit|elderly care|caregiver|home care|dog walk|concierge|\bmovers?\b|removals/i],
-  ["agence", /agence (web|digitale|de communication|marketing|créative|de design)|développeur|developpeur|web ?design|graphiste|community manager|rédact(eur|rice) web|traduct(eur|rice)|référencement|\bseo\b|marketing digital|web agency|digital agency|creative agency|\bdeveloper|graphic designer|copywriter|translator|social media manager|branding agency|marketing agency/i],
+  ["domicile", /aide à domicile|ménage|repassage|garde d'enfants|baby-?sitt|nounou|aide aux seniors|auxiliaire de vie|jardinage à domicile|pet-?sitt|promeneur de chiens|conciergerie|déménag|aide aux personnes âgées|toilett(?:eur|euse|age)|éducat(?:eur|rice) canin|pension pour (?:chiens|chats|animaux)|services à la personne|cleaning|cleaner|housekeep|childcare|\bnanny|babysit|elderly care|caregiver|home care|dog walk|concierge|\bmovers?\b|removals/i],
+  ["agence", /agence (web|digitale|de communication|marketing|créative|de design)|informatique|dépannage informatique|réparation d'ordinateurs?|développeur|developpeur|web ?design|graphiste|community manager|rédact(eur|rice) web|traduct(eur|rice)|référencement|\bseo\b|marketing digital|web agency|digital agency|creative agency|\bdeveloper|graphic designer|copywriter|translator|social media manager|branding agency|marketing agency/i],
 ];
+
+const SERVICES_LUS = SERVICE_SECTOR_WORDS.map(([s, re]) => [s, auDebut(re)] as const);
 
 /**
  * Secteur probable : le mot-clé cité en premier l'emporte (« bougie parfumée » → maison).
  * `business` : « services » cherche parmi les métiers de services ; par défaut, parmi les secteurs de produits.
  */
 export function guessSector(text: string, business: BusinessType = "products"): SectorId | null {
+  // Un produit : ses familles sont déjà connues des images (`image-v2/categories.ts`) ; une seule liste pour tout le Studio.
+  if (business !== "services") return secteurDuProduit(text);
   let best: { s: SectorId; at: number; len: number } | null = null;
-  const words: [SectorId, RegExp][] = business === "services" ? SERVICE_SECTOR_WORDS : SECTOR_WORDS;
-  for (const [s, re] of words) {
+  for (const [s, re] of SERVICES_LUS) {
     const m = re.exec(text);
     if (m && (!best || m.index < best.at || (m.index === best.at && m[0].length > best.len))) best = { s, at: m.index, len: m[0].length };
   }

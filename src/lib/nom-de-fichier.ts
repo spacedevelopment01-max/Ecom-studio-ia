@@ -31,6 +31,9 @@ const ROLES: Record<string, Deux> = {
   scene: ["Scène", "Scene"], banner: ["Bannière", "Banner"], detail: ["Détail", "Detail"], lifestyle: ["Photo d'ambiance", "Lifestyle photo"], ambiance: ["Photo d'ambiance", "Lifestyle photo"],
 };
 
+/** Le genre d'un média, dit comme partout ailleurs (undefined si on ne le connaît pas). */
+export const nomDuRole = (role: string | null | undefined, lang: Lang = "fr"): string | undefined => { const r = ROLES[role ?? ""]; return r && pick(lang, r[0], r[1]); };
+
 /** Les morceaux d'une planche de marque, tels que le Studio les nomme (planche-A-markDark.png). */
 const MORCEAUX: Record<string, Deux> = {
   logo: ["logo", "logo"], mark: ["symbole", "symbol"], markDark: ["symbole pour fond sombre", "symbol for dark backgrounds"], hero: ["grande scène", "main scene"], object: ["objet de la marque", "brand object"],

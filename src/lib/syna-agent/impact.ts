@@ -22,9 +22,11 @@ const downstream: Zone[] = ["site", "publications", "publicites", "videos", "cal
 const links: Record<Zone, Zone[]> = {
   // Ses fichiers ne se « vérifient » pas en bloc : ce qui porte encore un ancien logo est montré, image par image, dans l'onglet Marque.
   marque: ["angles", ...downstream], angles: downstream, offre: ["angles", ...downstream],
-  site: ["publications", "publicites", "calendrier"], publications: ["calendrier"], publicites: ["calendrier"],
-  videos: ["site", "publications", "publicites", "calendrier"], calendrier: [], fichiers: [],
+  // Retoucher une phrase du site, une publication ou une vidéo ne rend rien d'autre faux : un rappel après chaque retouche ne se lirait plus.
+  site: [], publications: [], publicites: [], videos: [], calendrier: [], fichiers: [],
 };
+/** Le changement de fond n'est qu'un prix ou un nom : le Studio vient de corriger tout ce qui les cite, mot pour mot, et sait dire ce qui resterait (`partout.ts`). */
+const suiviALaLettre = (r: ToolResult): boolean => { const fond = (r.changes ?? []).filter((x) => x.module === "catalogue" || x.module === "services"); return fond.length > 0 && fond.every((x) => x.summary.split("\n").filter((l) => l.trim()).every((l) => /^(?:Prix|Nom|Price|Name)(?![\p{L}])[^·]*· /u.test(l.trim()))); };
 
 export function inventory(pid: string): Record<Zone, number> {
   const p = loadProject(pid), cal = readCalendar(pid);
@@ -86,6 +88,7 @@ export function noteImpact(pid: string, cid: string, tool: string, result: ToolR
   if (tool === "custom.choose" || tool === "site.enligne") return tx(() => { const s = state(pid); if (s.cid === cid && s.st.impact?.site) { delete s.st.impact.site; save(cid, s.st); } return ""; });
   // Les coordonnées de son entreprise : le Studio les change lui-même partout où elles se lisent, et dit au mot près ce qui resterait (partout.ts).
   if (tool === "activity.company") return "";
+  if (tool === "studio.apply" && suiviALaLettre(result)) return tx(() => { const s = state(pid); if (s.cid === cid && s.st.impact) { for (const z of zones) if (s.st.impact[z]?.from === "offre") delete s.st.impact[z]; save(cid, s.st); } return ""; });
   if (tool === "project.undo") tool = (result.data as { restoredTool: string }).restoredTool;
   const sources = tool === "studio.apply" || tool === "studio.undo" ? (result.data as {sources:string[]}).sources : [tool];
   const origins = new Set(sources.map(affected).filter((z): z is Zone => !!z));

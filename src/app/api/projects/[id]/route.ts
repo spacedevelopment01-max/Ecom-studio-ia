@@ -59,6 +59,8 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
     posts,
     theme: theme ? { versionId: theme.version.id, number: theme.version.number, direction: theme.spec.direction, summary: theme.version.summary, updatedAt: theme.version.created_at } : null,
     contenus: contenusDuProjet(p, theme?.spec.direction ?? null),
+    // Produits en vente au Catalogue : une boutique montée avec SINA n'a pas toujours de « produit principal ».
+    enVente: p.business === "services" ? 0 : p.catalog.length + Number(!!p.principalAuCatalogue),
     logoUrl: logo ? `/api/files/${logo.id}` : null,
     coverUrl: cover ? `/api/files/${cover.id}?thumb=1` : null,
     cutoutUrl: cutout ? `/api/files/${cutout.id}?thumb=1` : null,

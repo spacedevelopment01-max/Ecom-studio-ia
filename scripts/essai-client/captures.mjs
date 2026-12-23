@@ -21,7 +21,7 @@ export async function contexte(browser, dir, email, { telephone = false, echelle
   const e = lireEssai(dir), f = path.join(dir, `session-${email.replace(/[^a-z0-9]/gi, "_")}.json`);
   const o = telephone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: echelle, isMobile: true, hasTouch: true, locale: "fr-FR" } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: echelle, locale: "fr-FR" };
   // L'animation d'arrivée et la bulle des tutoriels, déjà vues : on regarde l'onglet (PREMIERE_VISITE=1 pour les revoir).
-  const dejaVenu = async (c) => { if (!process.env.PREMIERE_VISITE) await c.addInitScript(() => { try { sessionStorage.setItem("ecsSeen", "1"); const lire = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /tuto/i.test(String(k)) ? "1" : lire.call(this, k); }; } catch { /* rien */ } }); return c; };
+  const dejaVenu = async (c) => { if (!process.env.PREMIERE_VISITE) await c.addInitScript(() => { try { sessionStorage.setItem("ecsSeen", "1"); const lire = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /tuto|guides?-vus?|premiere/i.test(String(k)) ? "1" : lire.call(this, k); }; } catch { /* rien */ } }); return c; };
   if (fs.existsSync(f)) { const c = await dejaVenu(await browser.newContext({ ...o, storageState: f })); const r = await c.request.get(`${e.origine}/api/projects`).catch(() => null); if (r && r.status() < 400) return c; await c.close(); }
   const c = await dejaVenu(await browser.newContext(o));
   const r = await c.request.post(`${e.origine}/api/auth/login`, { data: { email, password: e.motDePasse }, headers: { origin: e.origine } });

@@ -11,6 +11,9 @@ import { blogTopicsV2 } from "@/lib/seo-v2/blog";
 import { cmsTargets } from "@/lib/seo-v2/cms";
 import { latestContent, listContents } from "@/lib/seo-v2/store";
 import { technicalAudit } from "@/lib/seo-v2/tech";
+import { etreTrouve } from "@/lib/seo-v2/etre-trouve";
+import { loadCustomTheme } from "@/lib/syna-agent/custom-theme/theme";
+import { uiLang } from "@/lib/i18n-server";
 import { CONTENT_TYPES, LANGS } from "@/lib/seo-v2/types";
 
 export const runtime = "nodejs";
@@ -30,6 +33,10 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   return ok({
     lang,
     strategy,
+    // Ce que le client lit : ses recherches, ce qui lui manque, la phrase à dire à SINA.
+    trouver: etreTrouve(strategy, uiLang()),
+    // Le site monté par SINA porte ses propres textes : ils se changent dessus, jamais dans un document à part.
+    siteDeSina: !!loadCustomTheme(p.id),
     strategyGate: { verdict: gateStrategy(strategy, research.provider).verdict },
     cannibalization: research.cannibalization,
     opportunities: research.opportunities,

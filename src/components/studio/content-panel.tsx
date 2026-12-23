@@ -1,20 +1,22 @@
 "use client";
 /**
- * Panneau « SEO & textes » (phase 8A), réutilisé dans les onglets Produit / Activité et Blog :
- * stratégie SEO (hypothèses sémantiques, pages prioritaires, calendrier, maillage, audit local), rédaction d'un
- * contenu, éditeur de blocs (titres, paragraphes, listes, questions, liens, gras, italique), métadonnées avec
- * compteurs, indicateurs SEO, versions et restauration, aperçu, export et retouches en conversation.
- * Les modifications manuelles n'appellent jamais l'IA.
+ * LES TEXTES DES PAGES, pour être trouvé sur Google (Produit, Activité, et brouillons gratuits d'un compte sans blog). Un site monté par
+ * SINA porte ses propres textes : ils se changent dessus, ce panneau montre alors comment on le trouve (`etre-trouve.tsx`) et garde
+ * les textes déjà écrits ici. Avec un ancien thème, écrire passe par SINA (elle dit son prix avant) ; sans IA, un brouillon gratuit.
+ * L'éditeur : titres, paragraphes, listes, questions, liens, gras, italique, versions, aperçu. Changer à la main n'appelle jamais l'IA.
  */
 import {useSearchParams} from "next/navigation";
 import { startPolling } from "@/lib/poll";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Bold, Download, Eye, FileText, Italic, Link2, MessageSquare, Plus, RotateCcw, Save, Search, Sparkles, Trash2 } from "lucide-react";
-import { api, Badge, Button, Card, cx, Field, Input, Select, Spinner, Textarea, useApi, useToast } from "../ui";
+import { ArrowDown, ArrowUp, Bold, Download, Eye, FileText, Italic, Link2, MessageCircle, MessageSquare, Plus, RotateCcw, Save, Sparkles, Trash2 } from "lucide-react";
+import { api, Badge, Button, Card, cx, Field, formatDate, Input, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { JobProgress } from "./common";
 import { AiWait } from "../wait-time";
+import { useAgentPanel, useAgentUi } from "./agent-ui-context";
+import { EtreTrouve } from "./etre-trouve";
+import { enMotsSimples } from "@/lib/seo-v2/mots-simples";
 
 type Lang = "fr" | "en" | "es";
 type PageRef = { key: string; title: string; url: string | null; kind: string; status: "existing" | "planned" };
@@ -25,27 +27,14 @@ type Block =
   | { id: string; kind: "cta"; text: string; url: string | null };
 type Doc = { version: number; type: string; lang: Lang; page: PageRef; primaryKeyword: string | null; meta: { seoTitle: string; metaDescription: string; slug: string; canonical: string | null; robots: string }; blocks: Block[]; schema: Record<string, unknown>[]; links: PageRef[]; meta2: { source: string; by: string; runId: string | null; createdFrom: string | null; contract?: { request: string; target: string; contextHash: string; checks: { checked: string[]; issues: string[]; unchecked: string[] } } } };
 type Version = { version: number; source: string; verdict: string | null; note: string; createdAt: number; title: string; type: string; docKey: string; lang: string };
-type TechItem = { check: string; status: "ok" | "issue" | "needs_crawl"; detail: string; page?: string };
 type Overview = {
   lang: Lang;
   ai: boolean;
-  strategy: {
-    objectives: string[];
-    audience: string;
-    priorityPages: (PageRef & { why: string; primaryKeyword: string | null })[];
-    clusters: { id: string; theme: string; primary: { term: string; intent: string }; variants: { term: string }[]; questions: string[] }[];
-    linking: { from: string; to: string; anchor: string; status: string }[];
-    local: { area: string | null; opportunities: string[]; schema: string[] } | null;
-    calendar: { week: number; title: string; keyword: string }[];
-    hreflang: { recommended: boolean; note: string };
-    dataNote: string;
-    gaps: string[];
-  };
+  trouver: import("@/lib/seo-v2/etre-trouve").EtreTrouve;
+  siteDeSina: boolean;
   pages: PageRef[];
   contents: Version[];
   topics: { title: string; keyword: string; covered: boolean }[];
-  cms: { platform: string; mode: string; note: string; verified: boolean }[];
-  audit: { local: TechItem[]; needsCrawl: TechItem[]; note: string };
 };
 type DocView = { docKey: string; doc: Doc; version: Version; versions: Version[]; html: string; indicators: { codes: string[]; issues: string[]; measures: Record<string, number | string | null>; links: { to: PageRef; note: string }[] }; edit?: { applied: boolean; summary: string; needsAi: boolean } };
 
@@ -55,10 +44,10 @@ const TYPE_LABEL: Record<string, [string, string]> = {
   service_page: ["Page de prestation", "Service page"],
   home_page: ["Page d'accueil", "Home page"],
   brand_page: ["Page « À propos »", "About page"],
-  local_page: ["Page locale (zone)", "Local page (area)"],
+  local_page: ["Page pour votre zone", "Page for your area"],
   blog_article: ["Article de blog", "Blog post"],
-  faq: ["FAQ", "FAQ"],
-  metadata: ["Titre et méta-description", "Title and meta description"],
+  faq: ["Questions et réponses", "Questions and answers"],
+  metadata: ["Titre et résumé pour Google", "Title and summary for Google"],
 };
 const KIND_FOR: Record<string, string[]> = { product_page: ["product"], category_page: ["collection"], service_page: ["service"], home_page: ["home"], brand_page: ["brand"], local_page: ["local"] };
 /** Petits menus de la barre d'outils d'un bloc (compacts, sur une ligne). */
@@ -84,7 +73,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   const [open, setOpen] = useState<string | null>(null);
   const search=useSearchParams(),openedLink=useRef<string|null>(null),requestedContent=search.get('content');
   useEffect(()=>{if(!requestedContent||!data?.contents.some(c=>c.docKey===requestedContent&&types.includes(c.type)))return;const key=id+':'+requestedContent;if(openedLink.current===key)return;openedLink.current=key;setOpen(requestedContent);},[id,data,requestedContent,types]);
-  const [showStrategy, setShowStrategy] = useState(false);
+  const sina = useAgentUi(), { offer } = useAgentPanel();
 
   useEffect(() => {
     if (!job) return;
@@ -107,6 +96,15 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   if (!data) return <Card className="grid place-items-center p-10 text-muted"><Spinner className="size-5" /></Card>;
   const pages = data.pages.filter((p) => (KIND_FOR[type] ?? []).includes(p.kind));
   const list = data.contents.filter((c) => types.includes(c.type));
+  const blog = types.includes("blog_article");
+  // Écrire ici ne sert qu'à un ancien thème, ou au brouillon gratuit d'un compte sans blog ; ailleurs, les textes vivent sur le site.
+  const generateur = blog || (!data.siteDeSina && !!projectData?.theme);
+  // Avec l'IA, c'est SINA qui écrit : elle dit son prix, il l'accepte, elle s'en occupe.
+  const parSina = data.ai && !blog && sina;
+  const demander = () => {
+    const page = pages.find((x) => x.key === pageKey)?.title ?? (pages.length === 1 ? pages[0].title : ""), quoi = t(TYPE_LABEL[type]?.[0] ?? "", TYPE_LABEL[type]?.[1] ?? "");
+    offer({ projectId: id, text: t(`Écris les textes de ma page « ${page || quoi} » pour qu'on la trouve sur Google.${ask.trim() ? ` ${ask.trim()}` : ""}`, `Write the copy for my "${page || quoi}" page so people find it on Google.${ask.trim() ? ` ${ask.trim()}` : ""}`) });
+  };
 
   const generate = async () => {
     setBusy(true);
@@ -126,32 +124,35 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
   };
 
   return (
+    <div className="grid min-w-0 gap-6">
+    {!blog && <EtreTrouve vue={data.trouver} siteDeSina={data.siteDeSina} />}
+    {(generateur || list.length > 0) && (
     <Card className="min-w-0 p-5 sm:p-7" data-content-panel>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-xl font-semibold">{title ?? t("Vos textes, faciles à trouver sur Google", "Your copy, easy to find on Google")}</h3>
-          <p className="mt-1 text-sm text-muted">{t("Textes écrits à partir de vos seules informations : rien n'est inventé, ce qui manque est marqué « À compléter ». Vos modifications ne sont jamais écrasées.", "Copy written from your information only: nothing is made up, anything missing is marked “To complete”. Your edits are never overwritten.")}</p>
+          <h3 className="font-display text-xl font-semibold">{title ?? (generateur ? t("Les textes de vos pages", "Your page copy") : t("Textes gardés ici", "Copy kept here"))}</h3>
+          <p className="mt-1 text-sm text-muted">{generateur
+            ? t("Écrits avec vos seules informations : rien n'est inventé, ce qui manque est marqué « À compléter ». Ce que vous changez n'est jamais écrasé.", "Written from your information only: nothing is made up, anything missing is marked “To complete”. Your edits are never overwritten.")
+            : t("Ils ont été écrits à part de votre site et ne s'y affichent pas. Copiez ce qui vous sert.", "They were written apart from your website and don't appear on it. Copy whatever is useful.")}</p>
         </div>
-        <div className="flex items-center gap-2">
+        {generateur && !parSina && (
           <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t("Langue du contenu", "Content language")} className="h-9 w-auto text-sm">
             <option value="fr">Français</option>
             <option value="en">English</option>
             <option value="es">Español</option>
           </Select>
-          <Button size="sm" variant="secondary" icon={<Search className="size-4" />} onClick={() => setShowStrategy((v) => !v)}>{showStrategy ? t("Masquer la stratégie", "Hide strategy") : t("Stratégie SEO", "SEO strategy")}</Button>
-        </div>
+        )}
       </div>
 
-      {showStrategy && <StrategyView data={data} blog={types.includes("blog_article")} onTopic={(k) => (setType("blog_article"), setPageKey(k))} />}
-
+      {generateur && (
       <div className="mt-5 grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Field label={t("Contenu à rédiger", "Content to write")} htmlFor="cnt-type">
+        <Field label={t("Texte à écrire", "Copy to write")} htmlFor="cnt-type">
           <Select id="cnt-type" value={type} onChange={(e) => (setType(e.target.value), setPageKey(""))}>
             {types.map((x) => <option key={x} value={x}>{t(TYPE_LABEL[x]?.[0] ?? x, TYPE_LABEL[x]?.[1] ?? x)}</option>)}
           </Select>
         </Field>
         {type === "blog_article" ? (
-          <Field label={t("Sujet (calendrier de la stratégie)", "Topic (strategy calendar)")} htmlFor="cnt-topic">
+          <Field label={t("Sujet", "Topic")} htmlFor="cnt-topic">
             <Select id="cnt-topic" value={pageKey} onChange={(e) => setPageKey(e.target.value)}>
               <option value="">{t("Premier sujet proposé", "First suggested topic")}</option>
               {data.topics.map((x) => <option key={x.keyword} value={x.keyword}>{x.title}{x.covered ? t(" (déjà traité)", " (already covered)") : ""}</option>)}
@@ -168,9 +169,12 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
           <Input id="cnt-ask" value={ask} maxLength={600} onChange={(e) => setAsk(e.target.value)} placeholder={t("Ex. rassurer sur l'entretien", "E.g. reassure about care")} />
         </Field>
         <div className="flex items-end">
-          <Button variant="signal" icon={<Sparkles className="size-4" />} loading={busy || !!job} onClick={generate}>{data.ai ? t("Rédiger", "Write") : t("Rédiger (sans IA, gratuit)", "Write (no AI, free)")}</Button>
+          {parSina
+            ? <Button variant="signal" icon={<MessageCircle className="size-4" />} onClick={demander} data-texte-sina>{t("Demander à SINA", "Ask SINA")}</Button>
+            : <Button variant="signal" icon={<Sparkles className="size-4" />} loading={busy || !!job} onClick={generate}>{t("Préparer un brouillon (gratuit)", "Prepare a draft (free)")}</Button>}
         </div>
       </div>
+      )}
       {(() => {
         // Rédaction en cours : avancement et temps de la tâche (IA), sinon temps de la rédaction directe.
         const running = job ? projectData?.active.find((x) => x.id === job) : null;
@@ -185,7 +189,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
                 <FileText className="size-4 shrink-0 text-muted" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{c.title}</span>
-                  <span className="text-xs text-muted">{t(TYPE_LABEL[c.type]?.[0] ?? c.type, TYPE_LABEL[c.type]?.[1] ?? c.type)} · v{c.version} · {c.lang.toUpperCase()}{c.source !== "engine" ? t(" · modifié par vous", " · edited by you") : ""}</span>
+                  <span className="text-xs text-muted">{t(TYPE_LABEL[c.type]?.[0] ?? c.type, TYPE_LABEL[c.type]?.[1] ?? c.type)} · {t(`version ${c.version}`, `version ${c.version}`)}{c.lang !== "fr" ? ` · ${c.lang.toUpperCase()}` : ""}{c.source !== "engine" ? t(" · modifié par vous", " · edited by you") : ""}</span>
                 </span>
                 {c.verdict && VERDICT[c.verdict] && <Badge tone={VERDICT[c.verdict][0]}>{t(VERDICT[c.verdict][1], VERDICT[c.verdict][2])}</Badge>}
               </button>
@@ -196,65 +200,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
 
       {open && <DocEditor key={open} projectId={id} docKey={open} onSaved={reload} />}
     </Card>
-  );
-}
-
-function StrategyView({ data, blog, onTopic }: { data: Overview; blog: boolean; onTopic: (k: string) => void }) {
-  const t = useT();
-  const s = data.strategy;
-  return (
-    <div className="mt-5 grid gap-4 rounded-2xl bg-paper-2 p-4 text-sm" data-seo-strategy>
-      <p className="rounded-xl border border-info/30 bg-info-soft px-3 py-2 text-info">{s.dataNote}</p>
-      <div>
-        <p className="font-semibold">{t("Objectifs", "Goals")}</p>
-        <ul className="mt-1 list-disc pl-5">{s.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
-      </div>
-      <div>
-        <p className="font-semibold">{t("Pages prioritaires", "Priority pages")}</p>
-        <ul className="mt-1 grid gap-1">
-          {s.priorityPages.map((p) => (
-            <li key={p.key} className="flex flex-wrap items-center gap-2">
-              <Badge tone={p.status === "existing" ? "ok" : "neutral"}>{p.status === "existing" ? t("existante", "existing") : t("prévue", "planned")}</Badge>
-              <span className="font-medium">{p.title}</span>
-              {p.primaryKeyword && <span className="text-muted">— « {p.primaryKeyword} »</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-      {blog && s.calendar.length > 0 && (
-        <div>
-          <p className="font-semibold">{t("Calendrier éditorial (une idée toutes les deux semaines)", "Editorial calendar (one idea every two weeks)")}</p>
-          <ul className="mt-1 grid gap-1">{s.calendar.map((c) => <li key={c.keyword}><button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => onTopic(c.keyword)}>{t(`Semaine ${c.week}`, `Week ${c.week}`)} : {c.title}</button></li>)}</ul>
-        </div>
-      )}
-      {s.local && (
-        <div>
-          <p className="font-semibold">{t("Référencement local", "Local SEO")}</p>
-          <ul className="mt-1 list-disc pl-5">{[...s.local.opportunities, ...s.local.schema].map((x) => <li key={x}>{x}</li>)}</ul>
-        </div>
-      )}
-      {s.linking.length > 0 && (
-        <div>
-          <p className="font-semibold">{t("Maillage interne", "Internal linking")}</p>
-          <ul className="mt-1 grid gap-1">{s.linking.slice(0, 8).map((l) => <li key={`${l.from}-${l.to}`}>{l.from} → {l.to} <span className="text-muted">({l.status === "existing" ? t("pages en ligne", "live pages") : t("à lier quand la page existera", "to link once the page exists")})</span></li>)}</ul>
-        </div>
-      )}
-      {s.gaps.length > 0 && (
-        <div>
-          <p className="font-semibold">{t("À compléter ou confirmer", "To complete or confirm")}</p>
-          <ul className="mt-1 list-disc pl-5 text-warn">{s.gaps.slice(0, 8).map((g) => <li key={g}>{g}</li>)}</ul>
-        </div>
-      )}
-      <p className="text-muted">{s.hreflang.note}</p>
-      <div>
-        <p className="font-semibold">{t("Plateformes", "Platforms")}</p>
-        <ul className="mt-1 grid gap-1">{data.cms.map((c) => <li key={c.platform}><span className="font-medium capitalize">{c.platform}</span> — {c.note}</li>)}</ul>
-      </div>
-      <div>
-        <p className="font-semibold">{t("Audit technique", "Technical audit")}</p>
-        <p className="text-muted">{data.audit.note}</p>
-        <ul className="mt-1 grid gap-1">{data.audit.local.filter((x) => x.status === "issue").slice(0, 8).map((x, i) => <li key={i} className="text-warn">{x.page ? `${x.page} — ` : ""}{x.check} : {x.detail}</li>)}</ul>
-      </div>
+    )}
     </div>
   );
 }
@@ -270,6 +216,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
   const [selected, setSelected] = useState<string[]>([]);
   const [chat, setChat] = useState("");
   const [busy, setBusy] = useState(false);
+  const { offer } = useAgentPanel(), sina = useAgentUi();
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -339,6 +286,8 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
     setBusy(true);
     try {
       const r = await api<DocView>(base, { body: { action: "edit", request: chat, selected } });
+      // Une vraie réécriture : SINA s'en charge, avec son prix avant. Sa demande part telle qu'il l'a écrite.
+      if (r.edit?.needsAi && sina) { offer({ projectId, text: t(`Dans mon texte « ${doc.page.title} » : ${chat.trim()}`, `In my text "${doc.page.title}": ${chat.trim()}`) }); setChat(""); return; }
       setChat("");
       setDirty(false);
       await reload();
@@ -373,33 +322,32 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="signal" icon={<Save className="size-4" />} loading={busy} disabled={!dirty} onClick={save}>{t("Enregistrer", "Save")}</Button>
         <Button size="sm" variant="secondary" icon={<Eye className="size-4" />} onClick={() => setPreview((v) => !v)}>{preview ? t("Modifier", "Edit") : t("Aperçu", "Preview")}</Button>
-        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=html`}><Download className="size-3.5" /> HTML</a>
-        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=md`}><Download className="size-3.5" /> Markdown</a>
-        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=json`}><Download className="size-3.5" /> JSON + JSON-LD</a>
+        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=html`}><Download className="size-3.5" /> {t("Page web", "Web page")}</a>
+        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=md`}><Download className="size-3.5" /> {t("Texte seul", "Text only")}</a>
+        <a className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink" href={`${base}?export=json`}><Download className="size-3.5" /> {t("Pour un développeur", "For a developer")}</a>
         {dirty && <span className="text-xs text-warn">{t("Modifications non enregistrées", "Unsaved changes")}</span>}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("Titre SEO", "SEO title")} htmlFor="seo-title" hint={count(doc.meta.seoTitle.length, 60)}>
+        <Field label={t("Titre affiché par Google", "Title shown by Google")} htmlFor="seo-title" hint={count(doc.meta.seoTitle.length, 60)}>
           <Input id="seo-title" value={doc.meta.seoTitle} onChange={(e) => update((d) => ({ ...d, meta: { ...d.meta, seoTitle: e.target.value } }))} />
         </Field>
-        <Field label={t("Adresse (slug)", "Address (slug)")} htmlFor="seo-slug">
+        <Field label={t("Fin de l'adresse de la page", "End of the page address")} htmlFor="seo-slug">
           <Input id="seo-slug" value={doc.meta.slug} onChange={(e) => update((d) => ({ ...d, meta: { ...d.meta, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") } }))} />
         </Field>
         <div className="sm:col-span-2">
-          <Field label={t("Méta-description", "Meta description")} htmlFor="seo-desc" hint={count(doc.meta.metaDescription.length, 155)}>
+          <Field label={t("Résumé affiché par Google", "Summary shown by Google")} htmlFor="seo-desc" hint={count(doc.meta.metaDescription.length, 155)}>
             <Textarea id="seo-desc" rows={2} value={doc.meta.metaDescription} onChange={(e) => update((d) => ({ ...d, meta: { ...d.meta, metaDescription: e.target.value } }))} />
           </Field>
         </div>
-        <p className="text-xs text-muted sm:col-span-2">{t("60 et 155 caractères sont des repères éditoriaux, pas une garantie d'affichage par Google.", "60 and 155 characters are editorial targets, not a guarantee of how Google displays them.")}{doc.primaryKeyword ? t(` Requête visée (hypothèse) : « ${doc.primaryKeyword} ».`, ` Target query (hypothesis): “${doc.primaryKeyword}”.`) : ""}</p>
+        <p className="text-xs text-muted sm:col-span-2">{t("60 et 155 signes sont des repères : Google affiche ce qu'il veut.", "60 and 155 characters are guides: Google shows what it wants.")}{doc.primaryKeyword ? t(` Recherche visée : « ${doc.primaryKeyword} ».`, ` Target search: “${doc.primaryKeyword}”.`) : ""}</p>
       </div>
 
-      {doc.meta2.contract && <div className="rounded-xl border border-line p-3 text-sm">
-        <p className="font-medium">{t("Consignes et contrôles", "Instructions and checks")}</p>
+      {doc.meta2.contract && (doc.meta2.contract.request || doc.meta2.contract.checks.checked.length > 0) && <div className="rounded-xl border border-line p-3 text-sm">
+        <p className="font-medium">{t("Votre demande", "Your request")}</p>
         {doc.meta2.contract.request && <p className="mt-1 whitespace-pre-wrap">{doc.meta2.contract.request}</p>}
-        <p className="mt-1 text-xs text-muted">{doc.meta2.contract.target} · {t("Contexte", "Context")} {doc.meta2.contract.contextHash.slice(0, 12)}</p>
         {!!doc.meta2.contract.checks.checked.length && <p className="mt-2">{t("Vérifié : ", "Checked: ")}{doc.meta2.contract.checks.checked.join(" ; ")}</p>}
-        {[...doc.meta2.contract.checks.issues, ...doc.meta2.contract.checks.unchecked].map((text, i) => <p key={i} className="mt-1 text-muted">{text}</p>)}
+        {[...doc.meta2.contract.checks.issues, ...doc.meta2.contract.checks.unchecked].map((text, i) => <p key={i} className="mt-1 text-muted">{enMotsSimples(text)}</p>)}
       </div>}
 
       {preview ? (
@@ -411,13 +359,13 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 <label className="mr-1 inline-flex items-center gap-1 text-xs text-muted">
                   <input type="checkbox" checked={selected.includes(b.id)} onChange={(e) => setSelected((s) => (e.target.checked ? [...s, b.id] : s.filter((x) => x !== b.id)))} />
-                  {t("cibler", "target")}
+                  {t("choisir", "pick")}
                 </label>
                 {"text" in b && b.kind !== "cta" ? (
-                  <select value={b.kind} onChange={(e) => setBlock(b.id, { kind: e.target.value as "p" })} className={MINI} aria-label={t("Nature du bloc", "Block type")}>
-                    <option value="h1">{t("Titre H1", "H1 title")}</option>
-                    <option value="h2">{t("Intertitre H2", "H2 heading")}</option>
-                    <option value="h3">{t("Intertitre H3", "H3 heading")}</option>
+                  <select value={b.kind} onChange={(e) => setBlock(b.id, { kind: e.target.value as "p" })} className={MINI} aria-label={t("Genre du passage", "Passage type")}>
+                    <option value="h1">{t("Grand titre", "Main title")}</option>
+                    <option value="h2">{t("Titre", "Heading")}</option>
+                    <option value="h3">{t("Petit titre", "Small heading")}</option>
                     <option value="p">{t("Paragraphe", "Paragraph")}</option>
                   </select>
                 ) : (
@@ -433,10 +381,10 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
                 <span className="flex-1" />
                 <button type="button" className="rounded-lg p-1 hover:bg-paper-2" title={t("Monter", "Move up")} onClick={() => move(i, -1)}><ArrowUp className="size-3.5" /></button>
                 <button type="button" className="rounded-lg p-1 hover:bg-paper-2" title={t("Descendre", "Move down")} onClick={() => move(i, 1)}><ArrowDown className="size-3.5" /></button>
-                <select value="" onChange={(e) => e.target.value && add(i, e.target.value as Block["kind"])} className={MINI} aria-label={t("Ajouter un bloc après", "Add a block after")}>
-                  <option value="">{t("+ bloc", "+ block")}</option>
+                <select value="" onChange={(e) => e.target.value && add(i, e.target.value as Block["kind"])} className={MINI} aria-label={t("Ajouter un passage après", "Add a passage after")}>
+                  <option value="">{t("+ ajouter", "+ add")}</option>
                   <option value="p">{t("Paragraphe", "Paragraph")}</option>
-                  <option value="h2">{t("Intertitre", "Heading")}</option>
+                  <option value="h2">{t("Titre", "Heading")}</option>
                   <option value="ul">{t("Liste", "List")}</option>
                   <option value="faq">{t("Question", "Question")}</option>
                 </select>
@@ -460,9 +408,9 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
 
       <div className="grid gap-2 rounded-2xl border border-line p-4" data-content-chat>
         <p className="flex items-center gap-2 font-semibold"><MessageSquare className="size-4" /> {t("Demander une retouche", "Ask for an edit")}</p>
-        <p className="text-xs text-muted">{t("Ex. « Raccourcis ce paragraphe », « Ajoute une FAQ », « Optimise ce titre SEO » (gratuit, sans IA) ; « Rends ce texte plus premium », « Change le ton » (IA, seulement les blocs ciblés).", "E.g. “Shorten this paragraph”, “Add a FAQ”, “Optimize this SEO title” (free, no AI); “Make this more premium”, “Change the tone” (AI, targeted blocks only).")}</p>
+        <p className="text-xs text-muted">{t("Gratuit et tout de suite : « Raccourcis ce paragraphe », « Ajoute des questions », « Remplace “bleu” par “bleu nuit” ». Pour réécrire, SINA s'en charge et vous dit son prix avant.", "Free and instant: “Shorten this paragraph”, “Add a FAQ”, “Replace “blue” with “navy””. To rewrite, SINA takes care of it and tells you the price first.")}</p>
         <div className="flex gap-2">
-          <Input value={chat} onChange={(e) => setChat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={selected.length ? t(`${selected.length} bloc(s) ciblé(s)`, `${selected.length} block(s) targeted`) : t("Votre demande", "Your request")} />
+          <Input value={chat} onChange={(e) => setChat(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={selected.length ? t(`${selected.length} passage(s) choisi(s)`, `${selected.length} passage(s) picked`) : t("Votre demande", "Your request")} />
           <Button loading={busy} onClick={send}>{t("Envoyer", "Send")}</Button>
         </div>
         <AiWait busy={busy} label={t("Retouche du texte…", "Editing the text…")} waitKey="content-edit" expectedMs={15000} />
@@ -470,12 +418,12 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl bg-paper-2 p-4 text-sm" data-seo-indicators>
-          <p className="font-semibold">{t("Indicateurs SEO (contrôles locaux)", "SEO indicators (local checks)")}</p>
-          <p className="mt-1 text-muted">{t(`${ind.measures.words ?? 0} mots · ${ind.measures.h1 ?? 0} H1 · ${ind.measures.placeholders ?? 0} à compléter`, `${ind.measures.words ?? 0} words · ${ind.measures.h1 ?? 0} H1 · ${ind.measures.placeholders ?? 0} to complete`)}</p>
-          {ind.issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{ind.issues.slice(0, 10).map((x) => <li key={x}>{x}</li>)}</ul> : <p className="mt-2 text-ok">{t("Aucun défaut trouvé.", "No problem found.")}</p>}
+          <p className="font-semibold">{t("Ce que Google regarde", "What Google looks at")}</p>
+          <p className="mt-1 text-muted">{t(`${ind.measures.words ?? 0} mots`, `${ind.measures.words ?? 0} words`)}{ind.measures.placeholders ? t(` · ${ind.measures.placeholders} à compléter`, ` · ${ind.measures.placeholders} to complete`) : ""}</p>
+          {ind.issues.length ? <ul className="mt-2 list-disc pl-5 text-warn">{ind.issues.slice(0, 10).map((x) => <li key={x}>{enMotsSimples(x)}</li>)}</ul> : <p className="mt-2 text-ok">{t("Aucun défaut trouvé.", "No problem found.")}</p>}
           {ind.links.length > 0 && (
             <>
-              <p className="mt-3 font-semibold">{t("Liens internes suggérés", "Suggested internal links")}</p>
+              <p className="mt-3 font-semibold">{t("Liens utiles vers vos autres pages", "Useful links to your other pages")}</p>
               <ul className="mt-1 list-disc pl-5">{ind.links.map((l) => <li key={l.to.key}>{l.to.title} — <span className="text-muted">{l.note}</span></li>)}</ul>
             </>
           )}
@@ -485,7 +433,7 @@ function DocEditor({ projectId, docKey, onSaved }: { projectId: string; docKey: 
           <ul className="mt-2 grid max-h-56 gap-1.5 overflow-auto">
             {data.versions.map((v) => (
               <li key={v.version} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate">v{v.version} · {v.note || v.source}</span>
+                <span className="min-w-0 flex-1 truncate">{t(`Version ${v.version}`, `Version ${v.version}`)} · {formatDate(v.createdAt, { day: "numeric", month: "short" })} · {v.source === "engine" ? t("écrite par le Studio", "written by the Studio") : t("changée par vous", "changed by you")}</span>
                 {v.version !== data.version.version && <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" />} onClick={() => restore(v.version)}>{t("Restaurer", "Restore")}</Button>}
               </li>
             ))}

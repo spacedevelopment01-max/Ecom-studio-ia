@@ -34,6 +34,9 @@ export function existingPages(projectId: string): PageRef[] {
   return out;
 }
 
+/** La page qui raconte la marque, telle que SINA la nomme sur les sites qu'elle monte : elle existe, elle n'est plus « prévue ». */
+const PAGES_D_HISTOIRE = ["À propos", "Notre histoire", "Qui sommes-nous", "Notre maison", "L'atelier", "About", "Our story"].map((n) => key("page", n));
+
 /** Pages prévues par type de projet (jamais d'URL inventée : `url` reste null jusqu'à leur création). */
 export function plannedPages(p: Project): PageRef[] {
   const planned: PageRef[] = [{ key: "home:accueil", title: p.brand?.name ?? p.name, url: null, kind: "home", status: "planned" }];
@@ -48,7 +51,7 @@ export function plannedPages(p: Project): PageRef[] {
       for (const cat of [...new Set(p.catalog.map((c) => c.category.trim()).filter(Boolean))]) planned.push({ key: key("collection", cat), title: cat, url: null, kind: "collection", status: "planned" });
     }
   }
-  planned.push({ key: "brand:a-propos", title: p.brand?.name ?? p.name, url: null, kind: "brand", status: "planned" });
+  planned.push({ key: "brand:a-propos", aliases: PAGES_D_HISTOIRE, title: p.brand?.name ?? p.name, url: null, kind: "brand", status: "planned" });
   planned.push({ key: "contact", title: "Contact", url: null, kind: "page", status: "planned" });
   return planned;
 }
@@ -93,7 +96,8 @@ export function sitePages(p: Project): PageRef[] {
   const canonical = planned.map((page) => {
     const hit = matches.get(page.key);
     if (!hit) return page;
-    return { ...page, contentTarget: page.key, url: hit.url, status: hit.status };
+    // La page d'histoire porte le nom que le client lit dans son menu, pas celui de la marque (déjà celui de l'accueil).
+    return { ...page, ...(page.kind === "brand" ? { title: hit.title } : {}), contentTarget: page.key, url: hit.url, status: hit.status };
   });
   return [...canonical, ...existing.filter((e) => !used.has(e)).map((e) => ({ ...e, aliases: [e.key], key: e.url ? `page:${e.url}`.slice(0, 120) : e.key }))];
 }

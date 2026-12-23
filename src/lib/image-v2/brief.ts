@@ -5,7 +5,7 @@
  */
 import crypto from "node:crypto";
 import type { Project } from "../projects";
-import { resolveTrade, tradeText, GLOBAL_NEGATIVES, type TradeProfile } from "../brain/trade";
+import { resolveTrade, tradeOf, tradeText, GLOBAL_NEGATIVES, type TradeProfile } from "../brain/trade";
 import { tradeStock } from "../stock/trade-queries";
 import { POLICIES } from "../quality/policies";
 import { mentionsPerson, NO_PEOPLE_FR, peopleAllowedFor, peopleFreeQueries } from "../people-policy";
@@ -104,7 +104,7 @@ export function buildBrief(p: Project, req: BriefRequest, opts: { rejectedDirect
 
   if (services) {
     // Métier du projet, puis celui de la prestation demandée quand elle est reconnue (« carrelage » ≠ « peinture »).
-    const base = resolveTrade(tradeText(p), p.product.sector ?? null);
+    const base = tradeOf(p);
     const own = req.service ? resolveTrade(`${req.service.name} ${req.service.description ?? ""}`, p.product.sector ?? null) : null;
     trade = own && (own.source === "core" || own.source === "combo") ? own : base;
     const ts = tradeStock(`${req.service?.name ?? ""} ${tradeText(p)}`) ?? tradeStock(tradeText(p));

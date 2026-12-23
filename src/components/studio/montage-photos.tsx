@@ -2,7 +2,7 @@
 /** Monter une vidéo gratuite avec ses images : on choisit, on ordonne, on écrit un mot si on veut, on prend une musique. */
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Film, Trash2 } from "lucide-react";
-import { BANK_IMAGE_ROLES } from "@/lib/media/bank";
+import { BANK_IMAGE_ROLES, isBankImage } from "@/lib/media/bank";
 import { SONG_STYLE_LABELS, SONG_STYLES, type SongStyle } from "@/lib/media/song-styles";
 import { api, Button, cx, Field, Input, Select, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
@@ -23,7 +23,7 @@ export function MontagePhotos({ onStarted }: { onStarted: (jobId?: string) => vo
   const { lang } = useLang();
   const toast = useToast();
   const { data, error } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=${BANK_IMAGE_ROLES.join(",")}&latest=1`);
-  const images = (data?.assets ?? []).filter((a) => a.kind === "image" && a.status !== "rejected" && (a.meta?.verification as { etat?: string } | undefined)?.etat !== "refusee");
+  const images = (data?.assets ?? []).filter((a) => isBankImage(a) && a.status !== "rejected" && (a.meta?.verification as { etat?: string } | undefined)?.etat !== "refusee");
   const [choix, setChoix] = useState<{ a: AssetView; titre: string }[]>([]);
   const [f, setF] = useState({ aspect: "9:16", secondes: 12, musique: "" as SongStyle | "" | "sans", fin: "" });
   const [busy, setBusy] = useState(false);

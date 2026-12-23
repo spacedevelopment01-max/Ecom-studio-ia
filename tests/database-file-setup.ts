@@ -23,6 +23,8 @@ process.once('exit',()=>fs.rmSync(dir,{recursive:true,force:true}));
 afterAll(()=>{
  const globals=globalThis as typeof globalThis&{__ecomDb?:{close:()=>void}};
  try{globals.__ecomDb?.close();}catch{/* A test may already have closed its own connection. */}
+ // Pour ouvrir ensuite le Studio sur ce qu'un parcours entier a créé (`scripts/essai-client/parcours.mts`) : une copie, hors du dépôt.
+ if(process.env.GARDER_LA_BASE)fs.cpSync(dir,process.env.GARDER_LA_BASE,{recursive:true});
  delete globals.__ecomDb;
  process.env.DATA_DIR=root;
 });

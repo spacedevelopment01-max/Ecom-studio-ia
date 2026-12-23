@@ -14,7 +14,7 @@ import { all, json } from "../db";
 import { strategySelection } from "../strategy-consumption";
 import { strategyContextFor } from "../marketing-strategy";
 import { loadProject, type Project } from "../projects";
-import { resolveTrade, tradeText, type TradeProfile } from "./trade";
+import { tradeOf, type TradeProfile } from "./trade";
 import { resolveProductCategory, type ProductCategoryProfile } from "../image-v2/categories";
 
 export const QUALITY_WINDOW_MS = 90 * 86400_000;
@@ -100,7 +100,7 @@ export function brainSnapshot(projectOrId: string | Project): BrainSnapshot {
     projectId: pid,
     marketingStrategy: strategyContextFor(selectedStrategy),
     project,
-    trade: resolveTrade(tradeText(project), project.product.sector ?? null),
+    trade: tradeOf(project),
     category: project.business === "services" ? null : resolveProductCategory(project.product),
     memory,
     lu: luDuProjet(project),

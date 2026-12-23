@@ -103,7 +103,10 @@ describe("Publications, banques et stratégie", async () => {
   }, 60_000);
 
   it("banques : seulement des médias neutres, sans texte ; écrans sans création de publication", () => {
-    for (const role of ["original", "cutout", "packshot", "scene", "lifestyle", "ambiance", "detail"]) expect(isBankImage({ kind: "image", role })).toBe(true);
+    for (const role of ["original", "cutout", "packshot", "scene", "lifestyle", "ambiance", "detail", "site"]) expect(isBankImage({ kind: "image", role })).toBe(true);
+    // Les photos créées pour son site sont à lui : il les retrouve ici. Une image de sa fiche avec des mots dessus reste sur le site.
+    expect(isBankImage({ kind: "image", role: "site", meta: { synaGallery: { kind: "seul", texts: [] } } })).toBe(true);
+    expect(isBankImage({ kind: "image", role: "site", meta: { synaGallery: { kind: "fleches", texts: ["Titre"] } } })).toBe(false);
     for (const role of ["social", "ad", "banner", "post-photo", "logo"]) expect(isBankImage({ kind: "image", role })).toBe(false);
     expect(isBankVideo({ kind: "video", role: "clip" })).toBe(true);
     expect(isBankVideo({ kind: "video", role: "video" })).toBe(false);

@@ -9,7 +9,7 @@
 import { faitsConfirmes } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { resolveProductCategory } from "../image-v2/categories";
-import { resolveTrade, tradeText } from "../brain/trade";
+import { metierCherche, tradeOf } from "../brain/trade";
 import { fold, langPack } from "./lang";
 import { tradeTopics, topicLabel } from "./trade-topics";
 import type { ContentLang, Keyword, KeywordCluster, KeywordMetrics, KeywordResearch, PageRef, SearchIntent } from "./types";
@@ -53,9 +53,9 @@ export function researchKeywords(p: Project, lang: ContentLang, pages: PageRef[]
   const pageOf = (kind: PageRef["kind"], title?: string) => pages.find((x) => x.kind === kind && (!title || fold(x.title) === fold(title))) ?? pages.find((x) => x.kind === kind) ?? null;
 
   if (p.business === "services") {
-    const trade = resolveTrade(tradeText(p), p.product.sector ?? null);
+    const trade = tradeOf(p);
     const parts = trade.parts.length ? trade.parts : p.product.sector === "restauration" ? ["caterer"] : [];
-    const label = (lang === "en" ? trade.labels.en : trade.labels.fr) || p.product.category;
+    const label = metierCherche(p, lang) || p.product.category;
     const city = mainCity(p.services.area);
     const loc = (x: string) => (city ? `${x} ${L.modifiers.near(city)}` : x);
     const declaredText = [p.product.summary, p.product.category, ...p.services.services.map((s) => `${s.name} ${s.description ?? ""}`)].join(" ");

@@ -10,7 +10,7 @@ import { useProject } from "./project-context";
 import { missingActivity } from "./services-editor";
 import { TutorialButton, TutorialsMenuLink } from "./tutorial";
 import { AiUsageBar, PlanLink, QuotaBanner, useBilling } from "../billing-client";
-import type { BillingView } from "@/lib/plans";
+import { PLANS, type BillingView, type PlanId } from "@/lib/plans";
 import { DeleteProjectButton } from "./delete-project";
 import type { ContenusDuMetier } from "@/lib/metier-contenus";
 import { advancedOpen, navSpace, space, spacePurpose, spaceVisible, SPACE_GROUPS, type SpaceGroup, type SpaceId } from "@/lib/studio-nav";
@@ -354,7 +354,7 @@ export function SpaceGuide({ tab }: { projectId: string; tab: TabId }) {
   if (!data || tab === "pilote" || hidden) return null;
   const purpose = spacePurpose(tab, lang, data.business);
   if (!purpose) return null;
-  const ici = etapeDeLEspace(projectProgress({ business: data.business, product: data.product, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, counts: data.counts, posts: data.posts }), tab);
+  const ici = etapeDeLEspace(projectProgress({ business: data.business, product: data.product, enVente: data.enVente, videosDuForfait: data.plan ? PLANS[data.plan as PlanId]?.videosParMois : undefined, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, counts: data.counts, posts: data.posts }), tab);
   const hide = () => {
     setHidden(true);
     try {

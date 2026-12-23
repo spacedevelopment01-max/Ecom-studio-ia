@@ -17,6 +17,8 @@ import { UserFacingError, type JobContext } from "../jobs";
 import { L, contentLang } from "../i18n-server";
 import { pick, type Lang } from "../i18n";
 import { faitsConfirmes, nomDeLOffre } from "../faits-du-projet";
+import { metierCherche } from "../brain/trade";
+import { mainCity } from "../seo-v2/keywords";
 import { currentTheme, loadProject, type Project } from "../projects";
 import { storeProducts } from "../theme/spec";
 import { brainContext } from "../ai/context";
@@ -199,15 +201,16 @@ export function localTopics(p: Project, lang: Lang = contentLang()): BlogTopic[]
   const kw = (x: string) => x.toLowerCase().replace(/[?!.:«»"]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
   for (const q of p.product.questions.filter((x) => x.answer).slice(0, 2)) out.push({ title: q.question.trim(), kind: "question", why: t("Une question que vos clients se posent, avec votre réponse.", "A question your customers ask, with your answer."), keyword: kw(q.question), intent: "informationnelle" });
   if (services) {
-    const area = p.services.area?.trim();
+    // Ce que tape quelqu'un du coin : le métier et la ville, jamais la phrase entière de l'activité.
+    const area = mainCity(p.services.area) ?? "", chez = p.brand?.name || p.name, m = metierCherche(p, lang).toLowerCase() || t("prestation", "service"), M = m.replace(/^./u, (c) => c.toUpperCase());
     const local = (x: string) => kw(area ? `${x} ${area}` : x);
-    out.push({ title: t(`Comment se déroule ${cat} avec ${name}`, `What to expect from ${cat} with ${name}`), kind: "guide", why: t("Rassure avant la prise de contact.", "Reassures people before they get in touch."), keyword: local(cat), intent: "commerciale" });
+    out.push({ title: t(`${M}${area ? ` (${area})` : ""} : comment ça se passe avec ${chez}`, `${M}${area ? ` (${area})` : ""}: what to expect with ${chez}`), kind: "guide", why: t("Rassure avant la prise de contact.", "Reassures people before they get in touch."), keyword: local(m), intent: "commerciale" });
     for (const s of p.services.services.slice(0, 2)) out.push({ title: t(`${s.name} : pour qui et comment ça se passe`, `${s.name}: who it's for and how it works`), kind: "usage", why: t("Présente une prestation précise.", "Presents one specific service."), keyword: local(s.name), intent: "commerciale" });
-    out.push({ title: t(`Les questions à poser avant de choisir ${cat}`, `Questions to ask before choosing ${cat}`), kind: "question", why: t("Aide à choisir, sans dénigrer personne.", "Helps people choose, without running anyone down."), keyword: kw(t(`choisir ${cat}`, `choosing ${cat}`)), intent: "informationnelle" });
+    out.push({ title: t(`${M} : les questions à poser avant de choisir`, `${M}: questions to ask before choosing`), kind: "question", why: t("Aide à choisir, sans dénigrer personne.", "Helps people choose, without running anyone down."), keyword: kw(t(`choisir ${m}`, `choosing ${m}`)), intent: "informationnelle" });
   } else {
     // Requêtes génériques de la catégorie (ce que tape un acheteur qui ne connaît pas encore la marque), sinon le nom.
     const topic = p.product.category ? cat : name;
-    out.push({ title: t(`Comment utiliser ${name} au quotidien`, `How to use ${name} day to day`), kind: "usage", why: t("Montre l'usage concret du produit.", "Shows how the product is actually used."), keyword: kw(t(`utiliser ${topic}`, `how to use ${topic}`)), intent: "informationnelle" });
+    out.push({ title: t(`${name} au quotidien : où et comment en profiter`, `How to use ${name} day to day`), kind: "usage", why: t("Montre l'usage concret du produit.", "Shows how the product is actually used."), keyword: kw(t(`utiliser ${topic}`, `how to use ${topic}`)), intent: "informationnelle" });
     out.push({ title: p.product.category ? t(`Guide d'achat : ${cat}, les critères pour bien choisir`, `How to choose ${cat}: a buying guide`) : t(`Bien choisir ${name} : le guide`, `How to choose ${name}: a guide`), kind: "guide", why: t("Répond à une recherche fréquente avant l'achat.", "Answers a common pre-purchase search."), keyword: kw(t(`choisir ${topic}`, `how to choose ${topic}`)), intent: "commerciale" });
     out.push({ title: t(`${name} : les questions à se poser avant d'acheter`, `${name}: what to ask yourself before buying`), kind: "question", why: t("Lève les doutes des acheteurs.", "Clears up buyers' doubts."), keyword: kw(t(`acheter ${topic}`, `buy ${topic}`)), intent: "commerciale" });
     out.push({ title: t(`Comparatif ${cat} : les critères qui comptent`, `Comparing ${cat} options honestly`), kind: "comparison", why: t("Compare des critères, jamais des concurrents nommés.", "Compares criteria, never named competitors."), keyword: kw(t(`comparatif ${topic}`, `${topic} comparison`)), intent: "commerciale" });

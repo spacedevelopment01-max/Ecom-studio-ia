@@ -5,7 +5,7 @@
 export { brainSnapshot, currentLogoOf, type BrainSnapshot, type CurrentLogo } from "./snapshot";
 export { BUDGETS, SCOPES, brainItems, contextFor, type BrainItem, type ContextView, type Level, type Scope } from "./views";
 export { BRAIN_VERSION, canonicalJSON, stableHash } from "./hash";
-export { GLOBAL_NEGATIVES, resolveTrade, tradeText, type TradeProfile } from "./trade";
+export { GLOBAL_NEGATIVES, resolveTrade, tradeOf, tradeText, type TradeProfile } from "./trade";
 
 import { brainSnapshot } from "./snapshot";
 import { contextFor, SCOPES, type ContextView, type Scope } from "./views";

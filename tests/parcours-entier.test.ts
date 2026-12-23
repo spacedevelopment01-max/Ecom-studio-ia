@@ -446,6 +446,8 @@ describe("le parcours entier d'un client", async () => {
     expect(post().status).toBe("approved");
     const { readCalendar } = await import("@/lib/syna-agent/calendar");
     expect(readCalendar(pid)!.entries.find((x) => x.ref === post().id)!.assetIds).toEqual([neuve]);
+    // Tout est corrigé, mot pour mot : son tableau de bord ne lui demande pas de tout relire en plus.
+    expect((await import("@/lib/syna-agent/impact")).checks(pid)).toEqual([]);
     await tousSesOnglets("son prix changé");
   }, 300_000);
   void one;

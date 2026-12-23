@@ -8,7 +8,7 @@ import { customerVoice } from "../copy-voice";
 import { faitsConfirmes, nomDeLOffre } from "../faits-du-projet";
 import type { Project } from "../projects";
 import { resolveProductCategory } from "../image-v2/categories";
-import { resolveTrade, tradeText } from "../brain/trade";
+import { tradeOf } from "../brain/trade";
 import type { AdInsight } from "./types";
 import { contentLang } from "../i18n-server";
 
@@ -27,7 +27,7 @@ export function adInsight(p: Project, opts: { audience?: string | null; offer?: 
   const objections = (pf?.objections ?? []).filter((o) => o.objection.trim() && !ph(o.answer)).map((o) => ({ objection: o.objection.trim(), answer: o.answer.trim() }));
   const proofs = (pf?.proofs ?? []).filter((x) => x.status === "available" && x.claim.trim()).map((x) => x.claim.trim());
   const cat = services ? null : resolveProductCategory(p.product);
-  const trade = services ? resolveTrade(tradeText(p), p.product.sector ?? null) : null;
+  const trade = services ? tradeOf(p) : null;
   const svc = services ? (p.services?.services ?? []).filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), description: (s.description ?? "").trim() })) : [];
   const declared = clean(angle?.audience) ?? clean(opts.audience) ?? clean(p.brand?.audience);
   const gaps: string[] = [];

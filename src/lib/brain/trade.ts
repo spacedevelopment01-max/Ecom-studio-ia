@@ -13,6 +13,7 @@
  * ils ne sont pas collés tels quels dans chaque requête.
  */
 import type { SymbolKind } from "../media/logo";
+import { auDebut, motsNus } from "../mots";
 import { SECTORS, type SectorId } from "../project-types";
 
 export type TradeSource = "core" | "combo" | "sector" | "generic";
@@ -47,6 +48,8 @@ type CoreTrade = {
    * « Mâcon » : sans accents, les deux s'écrivent « macon »). Remplace alors `match`.
    */
   matchAccented?: RegExp;
+  /** Ce que le mot veut dire d'autre : « artiste peintre » n'est pas un peintre en bâtiment (texte sans accents). */
+  sauf?: RegExp;
   actions: string[];
   positive: string[];
   negative?: string[];
@@ -94,7 +97,8 @@ const CORE: CoreTrade[] = [
     fr: "peintre en bâtiment",
     en: "interior painter",
     sector: "batiment",
-    match: /peintre|peinture|painter|\bdecorateur peintre/,
+    match: /peintre|peinture|painter|decorateur peintre/,
+    sauf: /artistes? peintre|peintre (?:portrait|paysag|aquarell|animalier|d.art|sur )|peintures? (?:a l.huile|acrylique|artistique|sur (?:toile|porcelaine|soie|verre))|aquarell|(?:cours|ateliers?|stages?) (?:de |d.)(?:dessin|peinture|arts?)|portraitiste|painting (?:class|lesson)|fine art|oil paint|face paint|maquillage/,
     actions: ["painting", "wall preparation", "filling", "masking", "finishing"],
     positive: ["painter rolling paint on an interior wall", "decorator preparing a wall before painting", "freshly painted living room", "clean renovation work"],
     negative: ["art painting", "canvas painting", "isolated paint can", "graffiti", "brick wall", "artist", "canvas", "acrylic", "abstract", "fluid art", "palette knife", "easel", "watercolor", "model", "miniature", "airplane", "aircraft", "hobby", "toy", "figure"],
@@ -121,7 +125,7 @@ const CORE: CoreTrade[] = [
     fr: "électricien",
     en: "electrician",
     sector: "batiment",
-    match: /electric/,
+    match: /electricien|electricite|electrician|electrical/,
     actions: ["wiring", "electrical panel installation", "lighting installation"],
     positive: ["electrician working on an electrical panel", "electrician installing lighting in a home"],
     negative: ["lightning storm", "power lines landscape"],
@@ -134,7 +138,8 @@ const CORE: CoreTrade[] = [
     fr: "plombier",
     en: "plumber",
     sector: "batiment",
-    match: /plomb|chauffagist|sanitaire|plumb/,
+    // Un plombier raconte souvent ce qu'il répare sans écrire « plombier » ; une fuite de toiture reste au couvreur.
+    match: /plombier|plomberie|chauffagist|sanitaire|plumb|fuites? d.?eau|\b(?:reparation|recherche|detection|depannage) (?:et (?:reparation|recherche|detection) )?(?:de |des |d.)?fuites?\b(?! (?:de |du |en |sur )?(?:la )?toit)|debouchage|chauffe.?eau|chaudiere|robinetterie/,
     actions: ["pipe fitting", "boiler repair", "bathroom installation"],
     positive: ["plumber repairing pipes under a sink", "heating engineer servicing a boiler"],
     negative: ["water drop macro", "swimming pool"],
@@ -173,7 +178,7 @@ const CORE: CoreTrade[] = [
     fr: "couvreur",
     en: "roofer",
     sector: "batiment",
-    match: /couvr|toitur|zingu|roofer|roofing/,
+    match: /couvreu|toitur|zingu|roofer|roofing/,
     actions: ["roofing", "tile replacement", "gutter repair"],
     positive: ["roofer working on a tiled roof"],
     queries: ["roofer repairing tiled roof", "roofer installing roof tiles"],
@@ -185,7 +190,7 @@ const CORE: CoreTrade[] = [
     fr: "paysagiste",
     en: "landscape gardener",
     sector: "batiment",
-    match: /paysag|jardin|elagu|gardener|landscap/,
+    match: /paysagis|(?:amenagements?|architectes?) paysag|jardinier|jardinage|(?:entretien|creation|amenagement|conception|tonte)s? (?:et (?:entretien|creation|amenagement) )?(?:de |du |des |d.)?(?:vos |votre |la |le )?(?:jardins?|espaces? verts?|pelouses?|gazon|terrains?)|jardins? et |espaces? verts?|elagu|taille de haies|gardener|gardening|landscap/,
     actions: ["garden design", "hedge trimming", "lawn care", "planting"],
     positive: ["landscape gardener trimming a hedge", "gardener planting in a garden"],
     queries: ["landscape gardener trimming hedge", "gardener planting flowers in garden"],
@@ -197,7 +202,7 @@ const CORE: CoreTrade[] = [
     fr: "coiffeur",
     en: "hairdresser",
     sector: "bienetre",
-    match: /coiff|barbier|hairdress|barber|hair salon/,
+    match: /coiffeu|coiffure|barbier|hairdress|barber|hair salon/,
     actions: ["haircut", "hair colouring", "styling"],
     positive: ["hairdresser cutting a client's hair in a salon"],
     negative: ["wig on mannequin"],
@@ -210,7 +215,8 @@ const CORE: CoreTrade[] = [
     fr: "esthéticienne",
     en: "beautician",
     sector: "bienetre",
-    match: /esthetic|institut|beautician|nail|ongl|manucur|massage|spa\b/,
+    match: /estheticien|soins? esthetiques?|instituts? de (?:beaute|soins?|bien.?etre)|beautician|beauty salon|nails?\b|ongles?\b|onglerie|manucur|massage|spa\b|epilation|soins? du visage/,
+    sauf: /chirurg|medecine esthetique|massages? (?:canins?|equins?|cardiaque)|esthetique (?:auto|canin)/,
     actions: ["facial treatment", "massage", "manicure"],
     positive: ["beautician giving a facial treatment", "therapist giving a massage"],
     queries: ["beautician giving facial treatment in spa", "therapist giving relaxing massage"],
@@ -222,7 +228,7 @@ const CORE: CoreTrade[] = [
     fr: "kinésithérapeute",
     en: "physiotherapist",
     sector: "sante",
-    match: /kine|physio|osteo/,
+    match: /kinesither|kine\b|physio|physical therap/,
     actions: ["physiotherapy session", "rehabilitation exercises", "manual therapy"],
     positive: ["physiotherapist treating a patient's shoulder"],
     negative: ["hospital corridor", "pills"],
@@ -231,11 +237,25 @@ const CORE: CoreTrade[] = [
     symbol: "wave",
   },
   {
+    id: "osteopath",
+    fr: "ostéopathe",
+    en: "osteopath",
+    sector: "sante",
+    match: /osteopath/,
+    actions: ["manual therapy"],
+    positive: ["osteopath treating a patient's back"],
+    negative: ["hospital corridor", "pills"],
+    queries: ["osteopath treating patient back", "manual therapy session with patient"],
+    icons: ["stretching", "heartbeat"],
+    symbol: "wave",
+  },
+  {
     id: "coach",
     fr: "coach sportif",
     en: "personal trainer",
     sector: "coaching",
-    match: /coach|personal trainer|preparat.*physique|fitness/,
+    // « Coach de vie », « coach scolaire » : ses mots à lui, jamais une salle de sport.
+    match: /coach(?:ing)?s? (?:sportif|sportive|sport|fitness|running|minceur|musculation)|personal trainer|preparat\w* physique|fitness|musculation|remise en forme|crossfit/,
     actions: ["personal training", "workout coaching"],
     positive: ["personal trainer coaching a client"],
     queries: ["personal trainer coaching client workout", "fitness coach training client outdoors"],
@@ -260,7 +280,7 @@ const CORE: CoreTrade[] = [
     fr: "restaurant",
     en: "restaurant",
     sector: "restauration",
-    match: /restaura|bistrot|brasserie|cantine|\bcuisine (de|du|v[ée]g)/,
+    match: /restaurants?\b|restaurat(?:eur|rice)s?\b(?! (?:et \w+ )?(?:de |d.|du |des |en ))|restauration\b(?: (?:rapide|traditionnelle|gastronomique|collective|de (?:rue|nuit))| ?$|(?! (?:et \w+ )?(?:de |d.|du |des |en )))|bistro|brasserie|cantine|cuisine (?:du (?:marche|monde|terroir|jour)|de (?:saison|marche|rue|bistrot)|vegeta|vegan|traditionnelle|gastronomique|maison\b)/,
     actions: ["cooking", "plating", "serving guests"],
     positive: ["chef plating dishes in a restaurant kitchen", "guests enjoying a meal in a restaurant"],
     queries: ["chef plating dishes in restaurant kitchen", "people enjoying a meal in a cosy restaurant"],
@@ -273,7 +293,7 @@ const CORE: CoreTrade[] = [
     fr: "traiteur",
     en: "caterer",
     sector: "restauration",
-    match: /traiteur|cuisinier|chef cuisinier|caterer|catering/,
+    match: /traiteur|cuisinier\b|chef (?:cuisinier|a domicile)|caterer|catering|private chef/,
     actions: ["cooking", "plating", "catering service"],
     positive: ["chef plating dishes in a kitchen", "caterer serving a buffet"],
     queries: ["chef plating dishes in professional kitchen", "caterer serving buffet at event"],
@@ -285,11 +305,38 @@ const CORE: CoreTrade[] = [
     fr: "expert-comptable",
     en: "accountant",
     sector: "conseil",
-    match: /compta|accountant|fiscal|avocat|juris|notair|lawyer/,
+    match: /comptab|accountant|bookkeep/,
     actions: ["client meeting", "advisory", "document review"],
     positive: ["advisor meeting a client in an office"],
     queries: ["advisor meeting client in office", "accountant reviewing documents with client"],
     icons: ["calculator", "briefcase"],
+    symbol: "key",
+  },
+  {
+    id: "lawyer",
+    fr: "avocat",
+    en: "lawyer",
+    sector: "conseil",
+    match: /avocate?s?\b|cabinet juridique|lawyer|attorney|solicitor/,
+    sauf: /avocats? (?:bio|frais|murs?|toast)/,
+    actions: ["client meeting", "advisory", "document review"],
+    positive: ["advisor meeting a client in an office"],
+    negative: ["gavel"],
+    queries: ["lawyer meeting client in office", "lawyer reviewing documents at desk"],
+    icons: ["scale", "briefcase"],
+    symbol: "key",
+  },
+  {
+    id: "notary",
+    fr: "notaire",
+    en: "notary",
+    sector: "conseil",
+    match: /notair|notary/,
+    actions: ["client meeting", "advisory", "document review"],
+    positive: ["advisor meeting a client in an office"],
+    negative: ["gavel"],
+    queries: ["notary signing documents with client", "advisor meeting client in office"],
+    icons: ["scale", "briefcase"],
     symbol: "key",
   },
   {
@@ -298,6 +345,7 @@ const CORE: CoreTrade[] = [
     en: "real estate agent",
     sector: "immobilier",
     match: /immobili|real estate|realtor/,
+    sauf: /diagnosti\w* (?:immobili|technique)|photograph\w* immobili|travaux immobili|home staging/,
     actions: ["property visit", "handing over keys"],
     positive: ["real estate agent showing a home to buyers"],
     queries: ["real estate agent showing house to couple", "agent handing keys to new homeowners"],
@@ -309,7 +357,8 @@ const CORE: CoreTrade[] = [
     fr: "mécanicien",
     en: "car mechanic",
     sector: "domicile",
-    match: /\bgarag|\bmecanicien|\bmecanique auto|carross|mechanic|auto repair|body shop/,
+    match: /garag|mecanicien|mecanique auto|carross|mechanic|auto repair|body shop/,
+    sauf: /portes? (?:de |du |sectionnelles? de )?garage|garage a velos?|mecanicien\w* (?:velo|cycle|bateau|marine|agricole)/,
     actions: ["car repair", "bodywork", "car painting"],
     positive: ["mechanic repairing a car engine in a garage"],
     queries: ["mechanic repairing car engine in garage", "body shop technician painting car"],
@@ -321,7 +370,8 @@ const CORE: CoreTrade[] = [
     fr: "agent d'entretien",
     en: "cleaning service",
     sector: "domicile",
-    match: /\bmenage\b|\bnettoyage|cleaning|cleaner/,
+    match: /menages?\b|nettoyage|cleaning|cleaner/,
+    sauf: /nettoyage (?:et \w+ )?(?:de |des |du |d.)?(?:la |vos |votre |l.)?(?:interieur |exterieur )?(?:toit|facade|terrasse|auto|voiture|vehicul|canape|tapis|matelas|gouttiere|panneau)|dry cleaning|car clean/,
     actions: ["home cleaning", "office cleaning"],
     positive: ["cleaner cleaning a bright living room"],
     queries: ["professional cleaner cleaning living room", "cleaning service team in office"],
@@ -348,14 +398,15 @@ const SECTOR_FALLBACK: Partial<Record<SectorId, { actions: string[]; positive: s
   agence: { actions: ["client workshop", "design work"], positive: ["team working with a client"], queries: ["agency team working with client"], icons: ["device-laptop"], symbol: "orbit" },
 };
 
-export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+export const norm = motsNus;
 const uniq = <T,>(a: T[]) => [...new Set(a)];
+const LUS = CORE.map((c) => ({ c, sans: auDebut(c.match), avec: c.matchAccented ? auDebut(c.matchAccented) : null }));
 
 /** Métiers canoniques présents dans le texte, dans l'ordre d'apparition. */
 function coreMatches(text: string): CoreTrade[] {
   const t = norm(text);
   const raw = text.toLowerCase();
-  return CORE.map((c) => ({ c, i: c.matchAccented ? raw.search(c.matchAccented) : t.search(c.match) }))
+  return LUS.map(({ c, sans, avec }) => ({ c, i: c.sauf?.test(t) ? -1 : avec ? raw.search(avec) : t.search(sans) }))
     .filter((x) => x.i >= 0)
     .sort((a, b) => a.i - b.i)
     .map((x) => x.c);
@@ -387,7 +438,8 @@ export function resolveTrade(text: string, sector?: SectorId | null): TradeProfi
       symbol: found[0].symbol,
     };
   }
-  const label = text.trim().split(/[,.;\n]/)[0]?.trim().slice(0, 80) ?? "";
+  // Le métier tel qu'il l'écrit : la première des lignes jointes par `tradeText`, jamais coupée au milieu d'un mot.
+  const label = (text.trim().split(/[,.;\n]| · /)[0]?.trim() ?? "").replace(/^(.{0,80})(?:\s.*)?$/su, "$1").slice(0, 80);
   const fb = sector ? SECTOR_FALLBACK[sector] : undefined;
   if (fb) {
     const s = SECTORS.find((x) => x.id === sector)!;
@@ -422,6 +474,35 @@ export function resolveTrade(text: string, sector?: SectorId | null): TradeProfi
 /** Texte métier d'un projet : catégorie, nom de l'activité et prestations (même base que les tables actuelles). */
 export function tradeText(p: { product: { category?: string; name?: string; summary?: string }; services?: { services?: { name: string }[] } }): string {
   return [p.product.category, p.product.name, p.product.summary, ...(p.services?.services ?? []).map((s) => s.name)].filter(Boolean).join(" · ");
+}
+
+type AMetier = { product: { category?: string; name?: string; summary?: string; sector?: SectorId | null }; services?: { services?: { name: string }[] } };
+/** Un intitulé qui ne nomme aucun métier (« Artisan », « Travaux ») : ses prestations disent alors ce qu'il fait. */
+const VAGUE = /^(?:artisan\w*|entreprise|societe|prestataire|independant\w*|auto-?entrepreneu\w*|(?:multi-?)?services?|travaux|batiment|renovation|bricol\w*|depannage|entretien|reparations?)(?: (?:du batiment|a domicile|generale?|divers|tous? \w+|et .*|de .*))?$/;
+const reconnu = (t: TradeProfile) => t.source === "core" || t.source === "combo";
+/**
+ * Le métier d'un projet. Ce qu'il écrit en titre décide ; ses prestations, seulement si le titre ne nomme aucun métier ; sa présentation,
+ * en dernier : « fleuriste pour les restaurants » n'est pas un restaurant.
+ */
+export function tradeOf(p: AMetier): TradeProfile {
+  const sector = p.product.sector ?? null, titre = [p.product.category, p.product.name].filter((x) => x?.trim()).join(" · "), prestations = (p.services?.services ?? []).map((s) => s.name).filter(Boolean).join(" · ");
+  const t = resolveTrade(titre, sector);
+  if (reconnu(t)) return t;
+  if (!titre || VAGUE.test(norm(titre.split(" · ")[0].trim()))) {
+    const s = resolveTrade(prestations, sector);
+    if (reconnu(s)) return s;
+    if (!titre) return resolveTrade(p.product.summary ?? "", sector);
+  }
+  return t;
+}
+
+/** Un geste (« Réparation de fuites ») se cherche au nom de celui qui le fait. */
+const GESTE = /^(?:reparations?|poses?|entretiens?|installations?|creations?|depannages?|nettoyages?|renovations?|recherches?|fabrications?|travaux|services?|prestations?|soins?)\b/;
+/** Ce que ses clients tapent : son intitulé s'il est court (« Onglerie », « Barbier »), sinon le nom du métier reconnu. */
+export function metierCherche(p: AMetier, lang: "fr" | "en" | "es" = "fr"): string {
+  const dit = (p.product.category ?? "").trim(), t = tradeOf(p);
+  if (lang === "fr" && dit && dit.split(/\s+/).length <= 3 && !(reconnu(t) && GESTE.test(norm(dit)))) return dit;
+  return (reconnu(t) ? (lang === "en" ? t.labels.en : t.labels.fr) : dit || t.labels.fr).trim();
 }
 
 export const coreTradeIds = () => CORE.map((c) => c.id);

@@ -1,11 +1,15 @@
 /**
  * Où en est le projet ? Étapes concrètes (informations, logo, boutique ou site, visuels, vidéo, publications
- * relues, publications programmées) calculées à partir de ce que le studio a déjà, et la PROCHAINE étape conseillée,
+ * relues, publications prévues) calculées à partir de ce que le studio a déjà, et la PROCHAINE étape conseillée,
  * avec l'onglet où la faire. Aucune donnée inventée : une étape est faite seulement si son résultat existe.
  */
 export type ProgressInput = {
   business?: "products" | "services";
   product: { name?: string; questions?: { required?: boolean; answer?: string }[] };
+  /** Produits en vente au Catalogue : une boutique montée avec SINA n'a pas de « produit principal », ses fiches suffisent. */
+  enVente?: number;
+  /** Vidéos comprises dans son forfait (0 : on ne lui en réclame pas une). Absent : on ne sait pas, on la propose. */
+  videosDuForfait?: number;
   /** Nombre d'éléments manquants dans la fiche d'activité (services). */
   missingActivity?: number;
   brand: { logo?: { assetId?: string | null; status?: string; provisional?: boolean } } | null;
@@ -30,7 +34,7 @@ export function projectProgress(d: ProgressInput): { steps: ProgressStep[]; done
       label: svc ? ["Activité renseignée", "Business details"] : ["Produit renseigné", "Product details"],
       hint: svc ? ["Prestations, zone, contact et horaires.", "Services, area, contact and hours."] : ["Nom du produit et réponses aux questions importantes.", "Product name and answers to the key questions."],
       tab: "produit",
-      done: svc ? (d.missingActivity ?? 0) === 0 : !!d.product.name?.trim() && required === 0,
+      done: svc ? (d.missingActivity ?? 0) === 0 : (!!d.product.name?.trim() || (d.enVente ?? 0) > 0) && required === 0,
     },
     {
       id: "logo",
@@ -56,14 +60,19 @@ export function projectProgress(d: ProgressInput): { steps: ProgressStep[]; done
       tab: "images",
       done: visuals >= 3,
     },
-    {
-      id: "video",
-      action: ["Créer une vidéo", "Create a video"],
-      label: ["Vidéo créée", "Video created"],
-      hint: ["Une première vidéo pour les réseaux sociaux.", "A first video for social media."],
-      tab: "videos",
-      done: n("video") > 0,
-    },
+    // Son forfait n'a pas de vidéo : on ne lui réclame pas ce qu'il ne peut pas créer.
+    ...(d.videosDuForfait === 0 && !n("video")
+      ? []
+      : [
+          {
+            id: "video",
+            action: ["Créer une vidéo", "Create a video"],
+            label: ["Vidéo créée", "Video created"],
+            hint: ["Une première vidéo pour les réseaux sociaux.", "A first video for social media."],
+            tab: "videos",
+            done: n("video") > 0,
+          } satisfies ProgressStep,
+        ]),
     {
       id: "review",
       action: ["Relire les publications", "Review the posts"],
@@ -73,12 +82,13 @@ export function projectProgress(d: ProgressInput): { steps: ProgressStep[]; done
       done: posts > 0 && p("review") + p("planned") + p("draft") === 0,
     },
     {
+      // Une publication validée attend son jour au calendrier : c'est lui qui la publie, d'un geste.
       id: "scheduled",
-      action: ["Programmer les publications", "Schedule the posts"],
-      label: ["Publications programmées", "Posts scheduled"],
-      hint: ["Connectez vos comptes et programmez les publications approuvées.", "Connect your accounts and schedule the approved posts."],
+      action: ["Prévoir les prochaines publications", "Plan the next posts"],
+      label: ["Publications prévues", "Posts planned"],
+      hint: ["Chaque publication validée attend son jour : vous la publiez d'un geste.", "Each approved post waits for its day: you publish it in one tap."],
       tab: "calendrier",
-      done: p("scheduled") + p("published") > 0,
+      done: p("approved") + p("scheduled") + p("published") > 0,
     },
   ];
   const done = steps.filter((s) => s.done).length;

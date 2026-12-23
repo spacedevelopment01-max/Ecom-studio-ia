@@ -207,6 +207,9 @@ export const TRADE_FR: Record<string, string> = {
   "isolated object": "objet isolé",
   "generic handshake": "poignée de main générique",
   "office stock photo": "photo de bureau de banque d'images",
+  // Ostéopathe, avocat, notaire
+  "osteopath treating a patient's back": "ostéopathe qui soigne le dos d'un patient",
+  gavel: "marteau de juge",
 };
 
 /** Expressions composées à partir du libellé saisi par le client (replis secteur et générique de `resolveTrade`). */

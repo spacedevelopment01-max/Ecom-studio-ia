@@ -7,6 +7,7 @@
  * Boutique : l'univers du produit (lieu, matière, usage), jamais le produit lui-même — le vrai produit est montré
  * par les plans de photos du projet, intercalés. Gratuit (aucune génération) ; le contrôle IA est léger.
  */
+import { auDebut, motsNus } from "../mots";
 import fs from "node:fs";
 import path from "node:path";
 import { all } from "../db";
@@ -130,21 +131,22 @@ const GENERIC_WORDS = new Set(["consumer", "products", "product", "goods", "item
 
 /** Produits courants : mot français → nom anglais des banques (le produit lui-même, pas sa catégorie). */
 const PRODUCT_NOUNS: [RegExp, string][] = [
-  [/casque|ecouteur/, "headphones"], [/enceinte|haut-parleur/, "speaker"], [/montre/, "watch"], [/smartphone|telephone/, "smartphone"],
-  [/ordinateur|portable pc|laptop/, "laptop"], [/tablette/, "tablet"], [/camera|appareil photo/, "camera"], [/drone/, "drone"], [/console|manette/, "gaming"],
-  [/sac a dos/, "backpack"], [/sac/, "bag"], [/chaussure|basket|sneaker/, "sneakers"], [/lunette/, "sunglasses"], [/bijou|collier|bague|bracelet/, "jewelry"],
-  [/robe/, "dress"], [/t-shirt|tee-shirt/, "t-shirt"], [/veste|manteau/, "jacket"], [/lampe|luminaire/, "lamp"], [/bougie/, "candle"], [/canape/, "sofa"],
-  [/serum/, "serum"], [/creme/, "cream"], [/parfum/, "perfume"], [/savon/, "soap"], [/shampo/, "shampoo"], [/maquillage|rouge a levres/, "makeup"],
+  [/casques?(?! (?:de |a )?(?:velo|moto|ski|chantier|equitation))|ecouteur/, "headphones"], [/enceinte|haut-parleur/, "speaker"], [/montre/, "watch"], [/smartphone|telephone/, "smartphone"],
+  [/ordinateur|portable pc|laptop/, "laptop"], [/tablettes?(?! de chocolat)/, "tablet"], [/camera|appareil photo/, "camera"], [/drone/, "drone"], [/console|manette/, "gaming"],
+  [/sacs? a dos/, "backpack"], [/sacs?\b(?! a dos)|sacoche|cabas/, "bag"], [/chaussure|basket|sneaker/, "sneakers"], [/lunette/, "sunglasses"], [/bijou|collier|bague|bracelet/, "jewelry"],
+  [/robes?\b/, "dress"], [/t-shirt|tee-shirt/, "t-shirt"], [/veste|manteau/, "jacket"], [/lampe|luminaire/, "lamp"], [/bougie/, "candle"], [/canape|sofa/, "sofa"], [/fauteuil/, "armchair"], [/chaise/, "chair"], [/table\b/, "table"], [/chapeau|bonnet|casquette/, "hat"], [/guitare/, "guitar"], [/livre/, "book"],
+  [/serum/, "serum"], [/creme/, "cream"], [/parfums?\b/, "perfume"], [/savon/, "soap"], [/shampo/, "shampoo"], [/maquillage|rouge a levres/, "makeup"],
   [/cafe/, "coffee"], [/the\b|infusion/, "tea"], [/chocolat/, "chocolate"], [/vin\b/, "wine"], [/biere/, "beer"], [/miel/, "honey"],
-  [/velo/, "bicycle"], [/trottinette/, "scooter"], [/tapis de yoga|yoga/, "yoga"], [/jouet|peluche/, "toys"], [/croquette|chien/, "dog"], [/chat\b/, "cat"],
+  [/velos?\b/, "bicycle"], [/trottinette/, "scooter"], [/tapis de yoga|yoga/, "yoga"], [/jouet|peluche/, "toys"], [/croquette|chien/, "dog"], [/chat\b/, "cat"],
   [/plante/, "plants"], [/gourde|bouteille isotherme/, "water bottle"], [/valise/, "suitcase"], [/poussette/, "stroller"],
 ];
 /** Contexte d'usage du produit pour varier les plans (« music headphones », « wearing headphones »). */
 const NOUN_CONTEXT: Record<string, string[]> = { headphones: ["music", "wearing"], speaker: ["music"], watch: ["wrist"], sneakers: ["running"], coffee: ["cafe"], perfume: ["luxury"], bicycle: ["city"] };
 
+const NOMS_LUS = PRODUCT_NOUNS.map(([re, n]) => [auDebut(re), n] as const);
 export function productNouns(text: string): string[] {
-  const t = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  return [...new Set(PRODUCT_NOUNS.filter(([re]) => re.test(t)).map(([, n]) => n))].slice(0, 2);
+  const t = motsNus(text);
+  return [...new Set(NOMS_LUS.filter(([re]) => re.test(t)).map(([, n]) => n))].slice(0, 2);
 }
 
 /** Mots-clés courts d'un métier (les expressions d'abord, puis trois mots simples). */

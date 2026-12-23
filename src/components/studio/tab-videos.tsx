@@ -15,7 +15,7 @@ import { AssetViewer } from "./asset-viewer";
 import { MontagePhotos } from "./montage-photos";
 import { useLang, useT } from "../i18n";
 import { PlanRequired, useBudgetPct, useCreationLocked } from "../billing-client";
-import { BANK_IMAGE_ROLES, BANK_VIDEO_ROLES } from "@/lib/media/bank";
+import { BANK_IMAGE_ROLES, BANK_VIDEO_ROLES, isBankImage } from "@/lib/media/bank";
 import type {ThemePlacement} from '@/lib/theme/placement-request';
 type ThemeVideoPreparation={request:{kind:'image'|'video';request:string;referenceAssetIds:string[];aspect:string};themePlacement:ThemePlacement};
 
@@ -208,7 +208,7 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
   const toast = useToast();
   const { data: q } = useApi<{ ai: boolean; clipEstimateMicro: number }>(`/api/projects/${id}/videos/bank`);
   const { data: bank } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=${BANK_IMAGE_ROLES.join(",")}`);
-  const images = (bank?.assets ?? []).filter((a) => a.kind === "image" && a.status !== "rejected"&&(!preparation||preparation.request.referenceAssetIds.includes(a.id))).slice(0, 40);
+  const images = (bank?.assets ?? []).filter((a) => isBankImage(a) && a.status !== "rejected"&&(!preparation||preparation.request.referenceAssetIds.includes(a.id))).slice(0, 40);
   const [imageId, setImageId] = useState(preparation?.request.referenceAssetIds[0]??"");
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState(preparation?.request.aspect==='16:9'?'16:9':"9:16");

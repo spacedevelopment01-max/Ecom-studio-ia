@@ -1,10 +1,10 @@
 /**
  * « Où en est votre projet ? » : chaque étape n'est cochée que si son résultat existe vraiment (produit renseigné,
- * logo choisi, boutique composée, visuels, vidéo, publications relues, programmées), et la prochaine étape mène au
+ * logo choisi, boutique composée, visuels, vidéo, publications relues, prévues), et la prochaine étape mène au
  * bon onglet.
  */
 import { describe, expect, it } from "vitest";
-import { projectProgress } from "@/lib/project-progress";
+import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 
 const empty = { product: { name: "", questions: [] }, brand: null, theme: null, counts: {}, posts: {} };
 
@@ -34,6 +34,27 @@ describe("Progression du projet", () => {
     expect(r.next?.id).toBe("review");
     expect(r.next?.tab).toBe("publications");
     expect(r.done).toBe(5);
+  });
+
+  it("boutique montée avec SINA : pas de produit principal, mais des fiches en vente au Catalogue ; l'onglet Produit ne réclame rien", () => {
+    const r = projectProgress({ ...empty, enVente: 1 });
+    expect(r.steps.find((s) => s.id === "info")!.done).toBe(true);
+    expect(etapeDeLEspace(r, "produit")).toBeNull();
+    // Une question obligatoire sans réponse reste demandée.
+    expect(etapeDeLEspace(projectProgress({ ...empty, enVente: 1, product: { name: "", questions: [{ required: true }] } }), "produit")?.id).toBe("info");
+  });
+
+  it("une publication validée attend son jour : le Calendrier ne réclame plus rien, et ne parle plus de comptes à connecter", () => {
+    const r = projectProgress({ ...empty, posts: { approved: 14 } });
+    expect(etapeDeLEspace(r, "calendrier")).toBeNull();
+    const s = projectProgress(empty).steps.find((x) => x.id === "scheduled")!;
+    expect([...s.action, ...s.hint, ...s.label].join(" ")).not.toMatch(/programm|connect|schedul/i);
+  });
+
+  it("un forfait sans vidéo : on ne réclame pas une vidéo ; une vidéo déjà faite reste comptée", () => {
+    expect(etapeDeLEspace(projectProgress({ ...empty, videosDuForfait: 0 }), "videos")).toBeNull();
+    expect(etapeDeLEspace(projectProgress({ ...empty, videosDuForfait: 3 }), "videos")?.id).toBe("video");
+    expect(projectProgress({ ...empty, videosDuForfait: 0, counts: { video: 1 } }).steps.find((s) => s.id === "video")?.done).toBe(true);
   });
 
   it("services : la fiche d'activité incomplète garde l'étape « Activité » ouverte ; tout fait → plus de prochaine étape", () => {

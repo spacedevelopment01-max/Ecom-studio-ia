@@ -8,6 +8,7 @@ import { currentLang, useLang, useT } from "../i18n";
 import { useBilling } from "../billing-client";
 import { TimeInfo } from "../wait-time";
 import { pick, type Lang } from "@/lib/i18n";
+import { nomDuRole } from "@/lib/nom-de-fichier";
 
 export type AssetView = {
   id: string;
@@ -36,49 +37,11 @@ export type AssetView = {
   usages?: { target_type: string; target_id: string; label: string }[];
 };
 
-const ROLE_LABELS: Record<string, [string, string]> = {
-  original: ["Photo originale", "Original photo"],
-  cutout: ["Détourage", "Cutout"],
-  packshot: ["Packshot", "Packshot"],
-  ambiance: ["Univers (photo libre)", "World (free photo)"],
-  "post-photo": ["Image de publication", "Post image"],
-  detail: ["Détail", "Detail"],
-  scene: ["Scène", "Scene"],
-  banner: ["Bannière", "Banner"],
-  social: ["Visuel social", "Social visual"],
-  ad: ["Publicité", "Ad"],
-  logo: ["Logo", "Logo"],
-  "logo-light": ["Logo clair", "Light logo"],
-  "logo-mark": ["Symbole seul", "Symbol only"],
-  "logo-webp": ["Logo WebP", "WebP logo"],
-  "logo-light-webp": ["Logo clair WebP", "Light logo WebP"],
-  "logo-mark-webp": ["Symbole WebP", "Symbol WebP"],
-  "logo-mono": ["Logo noir", "Black logo"],
-  "logo-white": ["Logo blanc", "White logo"],
-  "brand-board": ["Planche d'identité", "Identity board"],
-  "logo-svg": ["Logo SVG", "SVG logo"],
-  favicon: ["Favicon", "Favicon"],
-  video: ["Vidéo", "Video"],
-  "video-poster": ["Affiche vidéo", "Video poster"],
-  clip: ["Plan généré", "Generated shot"],
-  subtitles: ["Sous-titres", "Subtitles"],
-  "brand-guide": ["Charte", "Brand guide"],
-  "theme-export": ["Export de thème", "Theme export"],
-};
+/** Libellé d'un rôle de média, dit comme dans Fichiers (`nom-de-fichier.ts`) ; une photo du client reste « Photo originale ». */
+export const roleLabel = (role: string | null | undefined, lang: Lang = currentLang()) => (role === "original" ? pick(lang, "Photo originale", "Original photo") : nomDuRole(role, lang));
 
-/** Libellé d'un rôle de média dans la langue demandée (undefined si rôle inconnu). */
-export const roleLabel = (role: string | null | undefined, lang: Lang = currentLang()) => {
-  const l = ROLE_LABELS[role ?? ""];
-  return l ? pick(lang, l[0], l[1]) : undefined;
-};
-
-/** Libellés des rôles de médias, lus dans la langue courante de l'interface (`ROLE_LABEL[role]`). */
-export const ROLE_LABEL: Record<string, string> = new Proxy({} as Record<string, string>, {
-  get: (_, k) => (typeof k === "string" ? roleLabel(k) : undefined),
-  has: (_, k) => typeof k === "string" && k in ROLE_LABELS,
-  ownKeys: () => Object.keys(ROLE_LABELS),
-  getOwnPropertyDescriptor: (_, k) => (typeof k === "string" && k in ROLE_LABELS ? { enumerable: true, configurable: true, value: roleLabel(k) } : undefined),
-});
+/** Les mêmes libellés, lus dans la langue courante de l'interface (`ROLE_LABEL[role]`). */
+export const ROLE_LABEL: Record<string, string> = new Proxy({} as Record<string, string>, { get: (_, k) => (typeof k === "string" ? roleLabel(k) : undefined) });
 
 export const ASSET_STATUS: Record<string, { label: string; labelEn: string; tone: any }> = {
   ready: { label: "Prêt", labelEn: "Ready", tone: "neutral" },

@@ -30,7 +30,7 @@ import { remplacerDansLeCalendrier } from "../calendar";
 import { journeyOf } from "../journey";
 import type { AgentTool, ToolContext } from "../types";
 import { project } from "../tools/common";
-import { imageDuProjet, trouverUneImage } from "./regards";
+import { imageDuProjet, nomDUneImage, trouverUneImage } from "./regards";
 
 export const SINA_IMAGE_JOB = "syna.image";
 export const FORMATS = ["1:1", "4:5", "2:3", "3:2", "9:16", "16:9"] as const;
@@ -201,7 +201,7 @@ export async function runSinaImageJob(ctx: JobContext) {
       ...who, data, name: ancien.name, mime: "image/png", role: ancien.role ?? undefined, folderId: ancien.folder_id, origin: "generated", status: "ready", sourceAssetId: ancien.id, versionOf: ancien.version_of ?? ancien.id,
       meta: { ...corrigerTextes(avant, a.corrections), synaImage: { demande: a.demande, de: [ancien.id], corrections: a.corrections } },
     }, (x) => { publications = prendreSaPlace(p.id, ancien, x, a.corrections!); return undefined; });
-    return { assetId: neuf.id, href: assetUrl({ id: neuf.id }), label: a.images[0].nom, publications, notice: L("Ton image est corrigée.", "Your image is corrected.") };
+    return { assetId: neuf.id, href: assetUrl({ id: neuf.id }), label: nomDUneImage(neuf), publications, notice: L("Ton image est corrigée.", "Your image is corrected.") };
   }
   const nom = a.images.length ? `${a.images[0].nom}, d'après ta demande` : "Une image, d'après ta demande";
   const asset = await saveAsset({ ...who, data, name: `${nom.replace(/[«»"/\\]/g, "").slice(0, 70)}.png`, mime: "image/png", role: "creation", origin: "generated", status: "ready", ...(a.images[0] ? { sourceAssetId: a.images[0].assetId } : {}), meta: { synaImage: { demande: a.demande, de: a.images.map((d) => d.assetId) } } });

@@ -34,14 +34,15 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   });
 });
 
-/** Écrire soi-même : un brouillon vide, gratuit, sans IA. Un brouillon encore vide est rouvert au lieu d'en créer un second (double clic compris). */
-export const PUT = handle(async (_req: Request, ctx: Ctx) => {
+/** Écrire soi-même : un brouillon vide, gratuit, sans IA (avec le titre d'une idée, s'il en a choisi une). Encore vide, il est rouvert au lieu d'en créer un second (double clic compris). */
+export const PUT = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   gateBlogPlan(user.id, p.id);
+  const { titre = SANS_TITRE() } = z.object({ titre: z.string().trim().min(1).max(200).optional() }).catch({}).parse(await req.json().catch(() => ({})));
   const article = tx(() => {
-    const vide = one<{ id: string }>("SELECT id FROM blog_articles WHERE project_id=? AND deleted_at IS NULL AND status='draft' AND body_html='' AND excerpt='' AND cover_asset_id IS NULL AND title=? ORDER BY created_at DESC LIMIT 1", p.id, SANS_TITRE());
+    const vide = one<{ id: string }>("SELECT id FROM blog_articles WHERE project_id=? AND deleted_at IS NULL AND status='draft' AND body_html='' AND excerpt='' AND cover_asset_id IS NULL AND title=? ORDER BY created_at DESC LIMIT 1", p.id, titre);
     const aid = vide?.id ?? id();
-    if (!vide) run("INSERT INTO blog_articles (id, project_id, user_id, title, slug, excerpt, body_html, tags, language, status, created_at, updated_at) VALUES (?,?,?,?,?,'','','[]',?,'draft',?,?)", aid, p.id, user.id, SANS_TITRE(), uniqueSlug(p.id, SANS_TITRE()), contentLang(), now(), now());
+    if (!vide) run("INSERT INTO blog_articles (id, project_id, user_id, title, slug, excerpt, body_html, tags, language, status, created_at, updated_at) VALUES (?,?,?,?,?,'','','[]',?,'draft',?,?)", aid, p.id, user.id, titre, uniqueSlug(p.id, titre), contentLang(), now(), now());
     return getArticle(p.id, aid)!;
   });
   return ok({ article: articleView(article) });

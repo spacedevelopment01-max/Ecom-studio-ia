@@ -15,7 +15,7 @@ import { AiWait } from "../wait-time";
 import { VisualChoice } from "./visual-choice";
 import { useBudgetPct } from "../billing-client";
 import { visualParams, type VisualMode } from "@/lib/social-v2/visual-mode";
-import { BANK_IMAGE_ROLES } from "@/lib/media/bank";
+import { BANK_IMAGE_ROLES, isBankImage } from "@/lib/media/bank";
 import type { Data } from "./social-studio";
 import { SubjectPicker, subjectChoice } from "./subject-picker";
 
@@ -95,7 +95,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
   const budget = useBudgetPct();
   const jobs = useActive(["social.v2"]);
   const { data: bank } = useApi<{ assets: AssetView[] }>(kind === "image" ? `/api/projects/${id}/files?role=${BANK_IMAGE_ROLES.join(",")}` : null);
-  const images = (bank?.assets ?? []).filter((a) => a.kind === "image" && a.status !== "rejected").slice(0, 36);
+  const images = (bank?.assets ?? []).filter((a) => isBankImage(a) && a.status !== "rejected").slice(0, 36);
   const usable = data.platforms.filter((pl) => (kind === "video" ? pl.formats.some((f) => VIDEO_FORMATS.has(f)) : pl.formats.some((f) => carousel ? f === "carousel" : f === "image" || f === "carousel" || f === "pin")));
   // Prix demandé au studio dès qu'un choix payant est fait (une production par réseau choisi).
   useEffect(() => {

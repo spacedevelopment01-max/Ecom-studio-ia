@@ -5,7 +5,7 @@
  * les mêmes gestes et dit en clair ce qui manque. Un prix absent se demande, il ne se devine pas. Aucune IA.
  */
 import { HttpError } from "../auth";
-import { tradeText } from "../brain/trade";
+import { tradeOf, tradeText } from "../brain/trade";
 import { id as nouvelId, tx } from "../db";
 import { L } from "../i18n-server";
 import { loadProject } from "../projects";
@@ -59,9 +59,14 @@ export function voirLeDocument(pid: string, id: string, g: Gestion = lecture(pid
 export function travailDuProjet(pid: string): Metier {
   const p = loadProject(pid);
   if (p.business !== "services") return "autre";
+  // Le métier reconnu d'abord (un artiste peintre n'a pas de déchets de chantier, un photographe de paysages ne taille pas de haies).
+  const metiers = tradeOf(p).parts, a = (...ids: string[]) => metiers.some((m) => ids.includes(m));
+  if (a("gardener")) return "jardinage";
+  if (a("plasterer", "painter", "mason", "carpenter", "tiler", "roofer")) return "batiment";
+  if (a("plumber", "electrician")) return "depannage";
   const t = ` ${tradeText(p).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()} `;
-  if (/paysag|jardin|elagag|elagu|espaces? verts?/.test(t)) return "jardinage";
-  if (/\bmacon|peintre|peinture|platr|carrel|menuis|charpent|couvreur|toiture|renovation|batiment|terrass|isolation|facade|piscin/.test(t)) return "batiment";
+  if (/paysagis|jardin(?:ier|age)|elagag|elagu|espaces? verts?/.test(t)) return "jardinage";
+  if (/\bmacon|platr|carrel|menuis|charpent|couvreur|toiture|\brenovation|\bbatiment|terrassement|isolation|ravalement|facade|piscin/.test(t)) return "batiment";
   if (/plomb|electric|serrur|chauffag|depann|vitrier|climati|reparation|reparateur/.test(t)) return "depannage";
   if (/menage a domicile|garde d.enfants?|aide a domicile|soutien scolaire|services? a la personne/.test(t)) return "services-personne";
   return "autre";

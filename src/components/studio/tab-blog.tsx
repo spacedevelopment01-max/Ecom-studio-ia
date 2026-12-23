@@ -99,6 +99,8 @@ export default function TabBlog() {
   const [showTrash, setShowTrash] = useState(false);
   const { data, reload, error } = useApi<BlogData>(`/api/projects/${id}/blog${showTrash ? "?trash=1" : ""}`,{poll:active.length?2000:15000});
   const [writeOpen, setWriteOpen] = useState(false);
+  /** L'idée choisie dans la liste : la fenêtre de SINA s'ouvre avec elle. */
+  const [idee, setIdee] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   useEffect(()=>{if(!data||!requestedArticle)return;const key=id+":"+requestedArticle;if(handledArticle.current===key)return;handledArticle.current=key;if(data.articles.some(a=>a.id===requestedArticle))setOpenId(requestedArticle);else toast("bad", t("Article demandé absent ou retiré.","Requested article is missing or removed."));},[data,id,requestedArticle,t,toast]);
@@ -130,10 +132,10 @@ export default function TabBlog() {
 
   // Écrire soi-même : gratuit, sans IA, toujours possible (même pendant que SINA écrit).
   const [creation, setCreation] = useState(false);
-  const ecrire = async () => {
+  const ecrire = async (titre?: string) => {
     if (creation) return;
     setCreation(true);
-    try { const r = await api<{ article: Article }>(`/api/projects/${id}/blog`, { method: "PUT" }); await reload(); setShowTrash(false); setOpenId(r.article.id); }
+    try { const r = await api<{ article: Article }>(`/api/projects/${id}/blog`, { method: "PUT", ...(titre ? { body: { titre } } : {}) }); await reload(); setShowTrash(false); setOpenId(r.article.id); }
     catch (e) { toast("bad", (e as Error).message); } finally { setCreation(false); }
   };
 
@@ -170,7 +172,7 @@ export default function TabBlog() {
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button icon={<Pencil className="size-4" />} loading={creation} onClick={() => void ecrire()} data-blog-ecrire>{t("Écrire moi-même", "Write it myself")}</Button>
-          <Button variant="signal" icon={<Sparkles className="size-4" />} disabled={!canWrite} onClick={() => setWriteOpen(true)} title={why ?? undefined} data-blog-sina>{t("Demander à SINA", "Ask SINA")}</Button>
+          <Button variant="signal" icon={<Sparkles className="size-4" />} disabled={!canWrite} onClick={() => { setIdee(""); setWriteOpen(true); }} title={why ?? undefined} data-blog-sina>{t("Demander à SINA", "Ask SINA")}</Button>
         </div>
       </Card>
       {why && !busy && <p className="-mt-3 rounded-2xl border border-info/30 bg-info-soft px-4 py-3 text-sm text-info">{why}</p>}
@@ -217,11 +219,38 @@ export default function TabBlog() {
         </div>
       )}
 
-      <WriteDialog open={writeOpen} onClose={() => setWriteOpen(false)} admin={access.admin} confirm={cost.confirm} onStarted={(j) => { setWriteOpen(false); startJob(j); }} />
+      {!showTrash && <IdeesDArticles titres={data.articles.map((a) => a.title)} sina={canWrite} occupe={creation} onSina={(titre) => { setIdee(titre); setWriteOpen(true); }} onMoi={(titre) => void ecrire(titre)} />}
+      <WriteDialog open={writeOpen} idee={idee} onClose={() => setWriteOpen(false)} admin={access.admin} confirm={cost.confirm} onStarted={(j) => { setWriteOpen(false); startJob(j); }} />
       {current && <ArticleEditor key={current.id} article={current} data={data} busy={busy} confirm={cost.confirm} onClose={() => setOpenId(null)} onChanged={reload} onStarted={(j) => { setOpenId(null); startJob(j); }} />}
-      <ContentPanel types={["blog_article"]} title={t("Idées de sujets et brouillons", "Topic ideas and drafts")} />
       {cost.dialog}
     </div>
+  );
+}
+
+/** Des sujets tirés de son projet (gratuit, sans IA) : SINA l'écrit, ou lui. Un sujet déjà traité n'est plus proposé. */
+function IdeesDArticles({ titres, sina, occupe, onSina, onMoi }: { titres: string[]; sina: boolean; occupe: boolean; onSina: (titre: string) => void; onMoi: (titre: string) => void }) {
+  const { id } = useProject();
+  const t = useT();
+  const { data } = useApi<{ topics: Topic[] }>(`/api/projects/${id}/blog/topics`);
+  const plat = (x: string) => x.trim().toLowerCase();
+  const idees = (data?.topics ?? []).filter((x) => !titres.some((y) => plat(y) === plat(x.title))).slice(0, 5);
+  if (!idees.length) return null;
+  return (
+    <Card className="p-5 sm:p-7" data-idees-articles>
+      <h2 className="font-display text-xl font-semibold">{t("Des idées d'articles", "Post ideas")}</h2>
+      <p className="mt-1 text-sm text-muted">{t("Ce que vos clients cherchent avant de vous choisir. Un article qui leur répond vous fait connaître.", "What your customers look up before choosing you. A post that answers them gets you known.")}</p>
+      <ul className="mt-4 grid gap-2">
+        {idees.map((x) => (
+          <li key={x.title} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-line p-4">
+            <span className="min-w-0 flex-1 basis-64"><span className="block font-medium">{x.title}</span>{x.why && <span className="mt-0.5 block text-xs text-muted">{x.why}</span>}</span>
+            <span className="flex shrink-0 flex-wrap gap-2">
+              <Button size="sm" variant="secondary" icon={<Pencil className="size-3.5" />} disabled={occupe} onClick={() => onMoi(x.title)}>{t("L'écrire", "Write it")}</Button>
+              <Button size="sm" variant="signal" icon={<Sparkles className="size-3.5" />} disabled={!sina} onClick={() => onSina(x.title)}>{t("Demander à SINA", "Ask SINA")}</Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -256,7 +285,7 @@ function BlogPresentation({ reason }: { reason: string | null }) {
           </div>
         </div>
       </Card>
-      <ContentPanel types={["blog_article"]} title={t("Brouillons d'articles (gratuit)", "Post drafts without AI (free)")} />
+      <ContentPanel types={["blog_article"]} title={t("Un brouillon d'article, gratuit", "A free post draft")} />
     </div>
   );
 }
@@ -264,7 +293,7 @@ function BlogPresentation({ reason }: { reason: string | null }) {
 type Confirm = ReturnType<typeof useCostConfirm>["confirm"];
 
 /** Choix du sujet : proposé par l'IA (gratuit) ou libre, puis lancement (1 article). */
-function WriteDialog({ open, onClose, onStarted, confirm }: { open: boolean; onClose: () => void; onStarted: (jobId: string) => void; admin: boolean; confirm: Confirm }) {
+function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolean; /** Le sujet déjà choisi dans la liste des idées. */ idee: string; onClose: () => void; onStarted: (jobId: string) => void; admin: boolean; confirm: Confirm }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
@@ -292,6 +321,7 @@ function WriteDialog({ open, onClose, onStarted, confirm }: { open: boolean; onC
   useEffect(() => {
     if (open && !topics && !loading) void load();
   }, [open, topics, loading, load]);
+  useEffect(() => { if (open) { setChosen(idee); setFree(""); } }, [open, idee]);
   useEffect(() => {
     if (!open) return;
     setTopics(null);
