@@ -103,7 +103,7 @@ const COLOR_WORDS = {
   en: { white: "white", black: "black", offWhite: "off-white", lightGray: "light gray", gray: "gray", charcoal: "charcoal", brown: "brown", pale: (b: string) => `pale ${b}`, deep: (b: string) => `deep ${b}`,
     hues: ["red", "orange", "amber", "yellow", "lime green", "green", "turquoise", "blue", "purple", "magenta", "pink", "red"] },
 };
-const HUE_MAX = [15, 40, 55, 70, 100, 160, 195, 240, 275, 320, 345, 361];
+const HUE_MAX = [15, 40, 55, 70, 100, 165, 195, 240, 275, 320, 345, 361];
 
 /** Nom approximatif de la couleur (français par défaut, ou anglais), pour les textes et l'accessibilité. */
 export function colorName(hex: string, lang: "fr" | "en" = "fr"): string {

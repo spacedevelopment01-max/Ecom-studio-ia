@@ -324,7 +324,7 @@ describe("SINA en direct dans l'atelier (point 7) et « Mes créations » (point
     expect(a.texte.startsWith("sur une table en chêne ; ")).toBe(true);
     expect(a.ajouts.length).toBeGreaterThanOrEqual(3);
     for (const x of a.ajouts) expect(a.texte).toContain(x);
-    expect(a.ajouts.join(" ")).toContain("#123456");
+    expect(a.ajouts.join(" ")).toContain("bleu profond"); // le mot, jamais le code
   });
 
   it("les phrases que l'écran et SINA partagent ne tutoient ni ne vouvoient ; les règles, à l'écran seulement, vouvoient sans être redemandées", () => {

@@ -11,6 +11,7 @@
  * marque (couleurs, ton, format), jamais un fait inventé ; les mots du client restent tels quels, en tête. Module pur.
  */
 import { gestePour } from "./gestes";
+import { colorName } from "../color";
 import type { GesteId, OutilMontre, T2 } from "./outils";
 
 export type Mode = "sina" | "ensemble" | "moi";
@@ -52,7 +53,9 @@ export function ameliorerDemande(mots: string, o: { couleurs: string[]; ton?: st
   const base = mots.replace(/\s+/g, " ").trim();
   const ajouts: string[] = [];
   if (o.geste === "scene" || o.geste === "fond" || o.geste === "lot") {
-    if (o.couleurs.length) ajouts.push(lang === "fr" ? `les couleurs de la marque dans la lumière (${o.couleurs.slice(0, 3).join(", ")})` : `your brand colours in the light (${o.couleurs.slice(0, 3).join(", ")})`);
+    // Une couleur se dit avec un mot, jamais avec son code.
+    const teintes = [...new Set(o.couleurs.slice(0, 3).map((c) => colorName(c, lang)))].join(", ");
+    if (teintes) ajouts.push(lang === "fr" ? `les couleurs de la marque dans la lumière (${teintes})` : `your brand colours in the light (${teintes})`);
     if (o.ton) ajouts.push(lang === "fr" ? `une ambiance ${o.ton}` : `a ${o.ton} mood`);
     ajouts.push(o.services ? (lang === "fr" ? "une seule lumière douce venue du côté, de vraies ombres" : "one soft side light, real shadows") : lang === "fr" ? "une seule lumière douce venue du côté, une vraie ombre sous le produit" : "one soft side light, a real shadow under your product");
     ajouts.push(o.services ? (lang === "fr" ? "un lieu net et rangé, rien de coupé, une place calme pour un texte" : "a clean, tidy place, nothing cut off, a calm area for text") : lang === "fr" ? "le produit entier, rien de coupé, une place calme pour un texte" : "your whole product, nothing cut off, a calm area for text");

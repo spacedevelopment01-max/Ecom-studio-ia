@@ -93,7 +93,7 @@ export function modelesPour(date: Date, o: { offreSaisie: boolean }): ModeleEpin
 
 /** Les deux idées qui parlent d'un produit, dites pour un métier de services. */
 const POUR_UN_METIER: Record<string, Pick<ModeleImage, "idee">> = {
-  offre: { idee: ["votre lieu ou votre travail fini, une grande zone calme pour l'offre", "your place or your finished work, a large calm area for the offer"] },
-  nouveaute: { idee: ["ce que vous proposez de nouveau, dans une belle lumière, une place libre pour l'annoncer", "what you're newly offering, in beautiful light, free space to announce it"] },
+  offre: { idee: ["le lieu ou le travail fini, une grande zone calme pour l'offre", "your place or your finished work, a large calm area for the offer"] },
+  nouveaute: { idee: ["ce qui est nouveau, dans une belle lumière, une place libre pour l'annoncer", "what you're newly offering, in beautiful light, free space to announce it"] },
 };
 export const pourUnMetier = <T extends { id: string; idee: ModeleImage["idee"] }>(modeles: T[]): T[] => modeles.map((m) => (POUR_UN_METIER[m.id] ? { ...m, ...POUR_UN_METIER[m.id] } : m));

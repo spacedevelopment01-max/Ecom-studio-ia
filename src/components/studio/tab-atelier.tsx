@@ -345,7 +345,7 @@ export function VideosSection({ etat, onChoisir }: { etat: Etat; onChoisir: (m: 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-2xl">
           <h3 id="atelier-videos" className="font-display text-xl font-semibold">{t("Des vidéos pour vendre", "Videos that sell")}</h3>
-          <p className="mt-1 text-sm text-muted">{t(`Une image validée d'abord, puis le mouvement ; chaque image est relue. Votre musique « ${etat.musique.nom} » est composée par le Studio, sans droits à payer.`, `An approved still first, then the motion; every frame is reviewed. Your "${etat.musique.nom}" music is composed by the Studio, with no rights to pay.`)}</p>
+          <p className="mt-1 text-sm text-muted">{t(`Une image validée d'abord, puis le mouvement ; chaque image est relue. La musique, dans un style ${etat.musique.nom}, est composée par le Studio, sans droits à payer.`, `An approved still first, then the motion; every frame is reviewed. The music, in ${etat.musique.nom} style, is composed by the Studio, with no rights to pay.`)}</p>
         </div>
         <span className="rounded-full border border-line bg-card px-3 py-1.5 text-[13px]" data-atelier-plafond>{plafond}</span>
       </div>
