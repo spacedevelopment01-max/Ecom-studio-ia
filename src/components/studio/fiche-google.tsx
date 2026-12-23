@@ -73,7 +73,8 @@ export function FicheGoogle() {
 
 function UnMorceau({ m, projet, faire, occupe }: { m: Morceau; projet: string; faire: Faire; occupe: boolean }) {
   const t = useT(), [ecrire, setEcrire] = useState(false), [texte, setTexte] = useState(""), [long, setLong] = useState(false);
-  const lignes = m.lignes ?? [], vues = long ? lignes : lignes.slice(0, 4);
+  // Une seule de plus se montre avec les autres : « voir l'autre » ferait un geste pour rien.
+  const lignes = m.lignes ?? [], court = lignes.length > 5 ? 4 : 5, vues = long ? lignes : lignes.slice(0, court);
   return <Card className={cx("min-w-0 p-4 @xl:p-5", m.etat === "change" && "border-warn/60")} data-morceau={m.cle} data-etat={m.etat}>
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2"><h4 className="font-semibold">{m.nom}</h4>
@@ -91,7 +92,7 @@ function UnMorceau({ m, projet, faire, occupe }: { m: Morceau; projet: string; f
       : lignes.length ? <><ul className="mt-3 divide-y divide-line">{vues.map((l, i) => <li key={i} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
           <div className="min-w-0 flex-1 basis-56 text-sm"><p className="font-medium">{l.nom}{l.prix && <span className="font-normal text-muted"> · {l.prix}</span>}</p>{l.texte && <p className="mt-0.5 line-clamp-2 text-muted">{l.texte}</p>}</div>
           <div className="flex flex-wrap gap-1.5"><Copier petit texte={l.nom} nom={t("Nom", "Name")} />{l.prix && <Copier petit texte={l.prix.replace(/[^\d,.]/g, "")} nom={t("Prix", "Price")} />}{l.texte && <Copier petit texte={l.texte} nom={t("Texte", "Text")} />}</div>
-        </li>)}</ul>{lignes.length > 4 && <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-medium" aria-expanded={long} onClick={() => setLong((x) => !x)}>{long ? t("Montrer moins", "Show less") : t(`Voir les ${lignes.length - 4} autres`, `See the other ${lignes.length - 4}`)}<ChevronDown className={cx("size-4 transition", long && "rotate-180")} aria-hidden /></button>}</>
+        </li>)}</ul>{lignes.length > court && <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-1 text-sm font-medium" aria-expanded={long} onClick={() => setLong((x) => !x)}>{long ? t("Montrer moins", "Show less") : t(`Voir les ${lignes.length - court} autres`, `See the other ${lignes.length - court}`)}<ChevronDown className={cx("size-4 transition", long && "rotate-180")} aria-hidden /></button>}</>
         : <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]" data-texte-google>{m.texte}</p>}
     {m.avant && <details className="mt-2 text-sm text-muted"><summary className="cursor-pointer">{t("Ce qui est encore sur Google", "What's still on Google")}</summary><p className="mt-1 whitespace-pre-line line-through decoration-1">{m.avant}</p></details>}
     {(m.aide || m.aLui) && !ecrire && !m.manque && <p className="mt-2 text-xs text-muted">{m.aide}{m.aLui && <>{m.max ? `${m.texte.length} / ${m.max} ${t("signes", "characters")}. ` : ""}<button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => { setTexte(m.texte); setEcrire(true); }}>{t("L'écrire à ma façon", "Write it my way")}</button></>}</p>}

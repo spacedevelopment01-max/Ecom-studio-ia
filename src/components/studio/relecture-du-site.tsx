@@ -65,7 +65,7 @@ export function RelectureDuSite({ projectId }: { projectId: string }) {
 }
 
 function Contenu({ v, projectId, tout, setTout, ouvrirGoogle }: { v: Lue; projectId: string; tout: boolean; setTout: (x: boolean) => void; ouvrirGoogle: () => void }) {
-  const t = useT(), VUS = 4, montres = tout ? v.aCorriger : v.aCorriger.slice(0, VUS), [idee, ...autres] = v.idees;
+  const t = useT(), VUS = v.aCorriger.length > 5 ? 4 : 5, montres = tout ? v.aCorriger : v.aCorriger.slice(0, VUS), [idee, ...autres] = v.idees;
   return <>
     {v.change && <p className="mt-2 rounded-xl bg-paper-2 px-3 py-2 text-sm" data-relecture-ancienne>{t("Ton site a changé depuis : relis-le pour voir ce qui est réglé.", "Your site has changed since: read it again to see what's fixed.")}</p>}
     {v.regle.length > 0 && <details className="group mt-2 text-sm"><summary className="flex min-h-9 w-fit cursor-pointer items-center gap-1.5 text-ok"><Check className="size-4" aria-hidden />{v.regle.length > 1 ? t(`${v.regle.length} choses réglées depuis la dernière fois`, `${v.regle.length} things fixed since last time`) : t("Une chose réglée depuis la dernière fois", "One thing fixed since last time")}<Fleche /></summary><ul className="space-y-1 pl-5.5 text-muted">{v.regle.map((x) => <li key={x} className="line-through decoration-1">{insecables(x)}</li>)}</ul></details>}
@@ -113,7 +113,7 @@ function Visites({ v }: { v: Lue }) {
 const TITRE = 60, PHRASE = 155;
 /** Ce que Google montre de ses pages : d'aujourd'hui à demain, page par page, repris de ses propres phrases. Il corrige, il enregistre ; rien ne part. */
 function TextesGoogle({ v, fermer, enregistrer, occupe, erreur }: { v: Lue; fermer: () => void; enregistrer: (textes: { cle: string; titre: string; description: string }[]) => Promise<boolean>; occupe: boolean; erreur: string }) {
-  const t = useT(), PAR = 6, [textes, setTextes] = useState(() => v.google.map((x) => ({ cle: x.cle, titre: x.propose.titre, description: x.propose.description }))), [nb, setNb] = useState(PAR);
+  const t = useT(), PAR = v.google.length > 7 ? 6 : 7, [textes, setTextes] = useState(() => v.google.map((x) => ({ cle: x.cle, titre: x.propose.titre, description: x.propose.description }))), [nb, setNb] = useState(PAR);
   const pret = (x: { titre: string; description: string }) => x.titre.trim().length >= 3 && x.titre.trim().length <= 70 && x.description.trim().length >= 20 && x.description.trim().length <= 170, prets = textes.filter(pret), change = (i: number, y: Partial<{ titre: string; description: string }>) => setTextes((l) => l.map((x, k) => (k === i ? { ...x, ...y } : x)));
   return <Modal open onClose={fermer} wide title={t("Ce que Google montre de tes pages", "What Google shows of your pages")}>
     <p className="text-sm text-muted">{t("Un titre, une phrase : c'est tout ce qu'on lit avant de cliquer. J'ai repris tes propres phrases, page par page. Corrige ce que tu veux.", "One title, one sentence: that's all people read before clicking. I used your own sentences, page by page. Change whatever you like.")}{v.vue === "boutique" && ` ${t("Ta plateforme garde ces textes chez elle : enregistre-les ici, puis copie-les dans les réglages de référencement de chaque page.", "Your platform keeps these texts on its side: save them here, then copy them into each page's search engine settings.")}`}</p>
