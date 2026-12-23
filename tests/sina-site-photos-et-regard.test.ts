@@ -200,7 +200,7 @@ describe("photos du site : jamais de personne sans accord, jamais de photo d'exe
     expect(Lib.withoutExamplePhotos('<img src="photos/be-salon.jpg"><div style="background-image:url(./photos/hero.jpg)"></div><img src="/api/files/abc">', null)).toBe(`<img src="${Lib.neutralFrame(null)}"><div style="background-image:url(${Lib.neutralFrame(null)})"></div><img src="/api/files/abc">`);
     // Mise en boutique : la photo d'exemple ne part pas non plus (cadre neutre), et le contrôle le dit.
     const src = fs.readFileSync(path.join(process.cwd(), "src/lib/syna-agent/custom-theme/to-shopify.ts"), "utf8");
-    expect(src).toMatch(/il reste une photo d'exemple \(aucune ne part en boutique\)[^\n]*withoutExamplePhotos\(out, c\.input\.palette\)/);
+    expect(src).toMatch(/il reste une photo d'exemple, à remplacer par une vraie[^\n]*withoutExamplePhotos\(out, c\.input\.palette\)/);
   });
 
   it("une pièce sans aucun texte (bande de photo) n'est plus signalée « aucun texte réécrit » ; une pièce à textes non réécrite l'est toujours", async () => {

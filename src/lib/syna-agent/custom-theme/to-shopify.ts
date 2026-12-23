@@ -655,7 +655,7 @@ function vente(c: Ctx, html: string, root: string | null, where: string): string
 /** Une section du thème → sa section Shopify (HTML en Liquid, sa part de la feuille, un schéma). */
 function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce de la coque propre à une page : traitée comme un en-tête ou un pied, sans la feuille du site. */ coque?: "header" | "footer"; /** Le signe de la marque se pose dans son grand titre (signatures.ts). */ signe?: boolean } = {}): string | null {
   const l = libSection(s.id);
-  const where = `${c.page?.label ?? (o.header ? "En-tête" : "Site")} › ${l?.title ?? s.id}`;
+  const where = `${c.page?.label ?? (o.header ? "En-tête" : "Site")} › ${(l?.title ?? s.id).replace(/ à la tenue de la marque/i, "")}`;
   if (!isTenueSection(l)) { c.problems.push({ level: "bloquant", text: `${where} : cette section ne peut pas partir en boutique : remplace-la ou retire-la` }); return null; }
   const built = validConstruction(s.id, s.construction);
   let html = literal(o.header || o.coque === "header" ? sectionHtml(s) : sansLiensMorts(sectionHtml(s), c.t.pages.map((pg) => pg.key)));
