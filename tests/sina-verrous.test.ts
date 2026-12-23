@@ -50,6 +50,17 @@ describe("SINA — les étapes verrouillées", async () => {
     for (const t of [...Object.keys(V.REFONT), ...Object.keys(V.VALIDATION)]) expect(getTool(t), t).toBeTruthy();
   });
 
+  it("un verrou tient dans le doute, et s'efface devant ce qui se refait déjà : un nouveau logo posé, sa marque à finir", async () => {
+    const { cid } = await angleChoisi();
+    V.apresValidation(cid, "brand.kit_validate", { ok: true, summary: "ok" });
+    const refuse = () => !!V.refusVerrou(cid, "brand.finish");
+    expect(refuse()).toBe(true);
+    for (const s of ["doing", "review", "todo"] as const) { J.updateJourney(cid, (j) => J.setStep(j, 3, s)); expect(refuse(), s).toBe(false); }
+    // Une étape jamais commencée dans ce fil (un projet rempli autrement) ne prouve rien : le verrou tient.
+    J.updateJourney(cid, (j) => { j.steps[3] = { status: "todo" }; });
+    expect(refuse()).toBe(true);
+  });
+
   it("SINA ne rouvre qu'avec les mots que le client vient d'écrire ; rouvrir l'identité rouvre sa marque ; la validation suivante reverrouille", async () => {
     const { user, projectId, cid } = await angleChoisi();
     J.updateJourney(cid, (j) => { j.identityChoice = { key: "A", mix: {}, at: 1 }; });

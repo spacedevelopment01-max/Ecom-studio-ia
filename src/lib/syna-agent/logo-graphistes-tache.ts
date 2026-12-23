@@ -18,7 +18,7 @@ import sharp from "sharp";
 import { assetData, getAsset, saveAsset } from "../library";
 import { lightLogo, logoDetoure, manqueDeLaPlanche } from "./brand-images";
 import { nameKindsFor } from "./identities";
-import { journeyOf, updateJourney } from "./journey";
+import { journeyOf, setStep, updateJourney } from "./journey";
 import { planOfProject } from "../plan-gates";
 import { retoucherLesCouleurs } from "./logo-finalisation";
 import { couleursDuLogo } from "./couleurs-du-logo";
@@ -232,7 +232,7 @@ export async function poserSurLaPlanche(who: { userId: string; projectId: string
     if (c && (c.mix?.logo ?? c.key) === key) {
       if (y.brandFinish?.images) y.brandFinish.images = { ...y.brandFinish.images, ...images };
       if (y.brandFinish?.manque?.includes("logo")) { delete y.brandFinish.manque; y.brandFinish.studio = true; }
-      if (y.steps[3]?.status === "done" || y.steps[3]?.status === "review") y.steps[3] = { status: "todo" };
+      if (y.steps[3]?.status === "done" || y.steps[3]?.status === "review") setStep(y, 3, "todo"); // datée : son verrou ne la retient plus (verrous.ts)
     }
   });
   return x.name;

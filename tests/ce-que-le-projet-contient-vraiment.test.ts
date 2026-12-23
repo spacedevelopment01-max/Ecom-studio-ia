@@ -57,4 +57,14 @@ describe("ce que le projet contient vraiment", async () => {
     // Une étape finie ou en cours garde son état.
     setStep(j, 7, "doing"); expect(statutDeLEtoile(pid, j, ph(6))).toBe("doing");
   });
+
+  it("« Dans la durée » ne finit pas le jour où son site est validé : elle est en cours, et ne se compte validée qu'avec toutes les autres", async () => {
+    const u = await account(), pid = project(u) as string, j = { ...emptyJourney(), siteFirst: true, delivery: { versionId: "v", runId: "r", at: now(), sorted: 0 } };
+    const duree = () => statutDeLEtoile(pid, j, PHASES.find((x) => x.n === 9)!), comptees = () => PHASES.filter((x) => statutDeLEtoile(pid, j, x) === "done").length;
+    fr(() => { for (const n of [0, 1, 2, 3, 4, 5, 6, 13]) setStep(j, n, "done"); setStep(j, 7, "skipped", "Ton site reste privé."); setStep(j, 8, "skipped"); for (const n of [9, 10, 11, 12]) setStep(j, n, "skipped", "À la demande"); });
+    expect([duree(), comptees()]).toEqual(["doing", 5]);
+    // Son site en ligne, ses publications et sa publicité faites : tout brille.
+    fr(() => { for (const n of [7, 9, 10, 11, 12]) setStep(j, n, "done"); });
+    expect([duree(), comptees()]).toEqual(["done", 9]);
+  });
 });

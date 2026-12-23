@@ -44,6 +44,9 @@ const CONFIRME: Record<Partie, (j: Journey) => boolean> = {
   site: (j) => j.steps[6]?.status === "done" || j.steps[8]?.status === "done",
   publications: (j) => j.steps[9]?.status === "done",
 };
+/** L'étape d'une partie. « En cours », « à valider », ou remise « à faire » (elle porte alors sa date) : la partie se refait, elle n'est plus validée. */
+const ETAPE_DE: Record<Partie, number> = { identite: 1, marque: 3, angle: 4, site: 6, publications: 9 };
+const seRefait = (j: Journey, p: Partie) => { const s = j.steps[ETAPE_DE[p]]; return !!s && (/^(?:doing|review)$/.test(s.status) || (s.status === "todo" && !!s.at)); };
 
 /**
  * Les outils qui REFONT une partie (ils sont refusés quand elle est verrouillée). Les retouches que le client demande en
@@ -110,9 +113,10 @@ export function apresValidation(cid: string, tool: string, res: ToolResult): Par
 export function refusVerrou(cid: string, tool: string, neRefaitRien = false): ToolResult | null {
   const parts = REFONT[tool];
   if (!parts || neRefaitRien) return null;
-  // Un verrou ne garde que ce qui est encore validé : un logo qu'il vient de changer a remis sa marque à finir, rien ne la retient plus.
+  // Un verrou ne garde pas ce qui se refait déjà : un logo qu'il vient de changer a remis sa marque à finir, rien ne la retient plus. Dans le
+  // doute (une étape jamais commencée ici), il tient.
   const j = (() => { try { return journeyOf(cid); } catch { return null; } })();
-  const r = registreOf(cid), closed = parts.filter((p) => ferme(r, p) && (!j || CONFIRME[p](j)));
+  const r = registreOf(cid), closed = parts.filter((p) => ferme(r, p) && !(j && seRefait(j, p)));
   if (!closed.length) return null;
   const what = closed.map((p) => PARTIE_LABEL[p].fr).join(" et "), e = closed.length > 1 ? "es" : ACCORD[closed[0]];
   return {
