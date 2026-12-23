@@ -127,7 +127,8 @@ export default function TabAtelier() {
   const toast = useToast();
   const locked = useCreationLocked();
   const [poll, setPoll] = useState<number | undefined>(undefined);
-  const { data, reload } = useApi<Etat>(`/api/projects/${id}/atelier`, { poll });
+  // La langue est dans l'adresse : les prix et les conseils écrits par le serveur changent avec elle, sans recharger la page.
+  const { data, reload } = useApi<Etat>(`/api/projects/${id}/atelier?lang=${lang}`, { poll });
   const [mode, setMode] = useState<Mode>("ensemble");
   const [type, setType] = useState<"image" | "video">("image");
   const [decor, setDecor] = useState("");
