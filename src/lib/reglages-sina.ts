@@ -56,7 +56,10 @@ const DE_LA_CONVERSATION = TEXT_MODELS.filter((m) => m.provider === "anthropic" 
 const DES_IMAGES = MEDIA_MODELS.filter((m) => m.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER && /^gpt-image-2\.6/.test(m.model)).map(cle);
 
 export const nomDuModele = (v: string): string => { const m = deCle(v); return textModel(m.provider, m.model)?.label ?? mediaModel(m.provider, m.model)?.label ?? v; };
-const neSertPas = (v: string, fr: string, en: string): Mots => [`« ${v} » est écrit, mais ne sert pas (modèle inconnu ici, clé ou tarif manquant) : ${fr}`, `"${v}" is written but isn't used (unknown model here, missing key or price): ${en}`];
+/** Un modèle qui ne servirait pas aujourd'hui. Un choix écrit est dit comme tel ; le réglage du Studio, lui, n'attend que sa clé ou son tarif. */
+const neSertPas = (v: string, ecrit: boolean, fr: string, en: string): Mots => ecrit
+  ? [`« ${nomDuModele(v)} » est écrit, mais ne sert pas (modèle inconnu ici, clé ou tarif manquant) : ${fr}`, `"${nomDuModele(v)}" is written but isn't used (unknown model here, missing key or price): ${en}`]
+  : [`${nomDuModele(v)} ne peut pas servir aujourd'hui (sa clé ou son tarif manque) : ${fr}`, `${nomDuModele(v)} can't be used today (its key or price is missing): ${en}`];
 
 const partDeLaMarque = (part: "strong" | "craft"): Omit<Reglage, "id" | "nom" | "aide"> => ({
   lire: () => { const m = sinaModels()[part]; return { modele: cle(m), reflexion: m.effort }; },
@@ -69,7 +72,7 @@ const partDeLaMarque = (part: "strong" | "craft"): Omit<Reglage, "id" | "nom" | 
   },
   // L'autre moitié du réglage (et le nombre d'équipes) reste comme elle est.
   revenir: () => { const { [part]: _retiree, ...reste } = objet(CHAINE); if (Object.keys(reste).length) setJsonSetting(CHAINE, reste); else setSetting(CHAINE, null); },
-  souci: () => { const v = cle(sinaModels()[part]); return texteSuivi(v) ? null : neSertPas(v, "le Studio prend le modèle habituel de chaque tâche.", "the Studio uses each task's usual model."); },
+  souci: () => { const v = cle(sinaModels()[part]); return texteSuivi(v) ? null : neSertPas(v, !!objet(CHAINE)[part], "le Studio prend le modèle habituel de chaque tâche.", "the Studio uses each task's usual model."); },
 });
 
 export const REGLAGES: readonly Reglage[] = [
@@ -113,7 +116,7 @@ export const REGLAGES: readonly Reglage[] = [
     ecrit: () => getSetting(TEXTES) != null,
     regler: (_champ, valeur) => setSetting(TEXTES, valeur),
     revenir: () => setSetting(TEXTES, null),
-    souci: () => { const v = getSetting(TEXTES)?.trim(); return !v || (v === cle(siteCopyModel()) && texteSuivi(v)) ? null : neSertPas(v, "le Studio prend le modèle habituel des textes.", "the Studio uses the usual copy model."); },
+    souci: () => { const v = getSetting(TEXTES)?.trim(); return !v || (v === cle(siteCopyModel()) && texteSuivi(v)) ? null : neSertPas(v, true, "le Studio prend le modèle habituel des textes.", "the Studio uses the usual copy model."); },
   },
   {
     id: "code-site", nom: ["Le code du site", "The website's code"],
@@ -122,7 +125,7 @@ export const REGLAGES: readonly Reglage[] = [
     ecrit: () => getSetting(CODE) != null || getSetting(NIVEAU_DU_CODE) != null,
     regler: (champ, valeur) => setSetting(champ === "modele" ? CODE : NIVEAU_DU_CODE, valeur),
     revenir: () => { setSetting(CODE, null); setSetting(NIVEAU_DU_CODE, null); },
-    souci: () => { const v = cle(codeModel()); return texteSuivi(v) ? null : neSertPas(v, "le Studio prend le modèle le plus fort d'Anthropic.", "the Studio uses Anthropic's strongest model."); },
+    souci: () => { const v = cle(codeModel()); return texteSuivi(v) ? null : neSertPas(v, getSetting(CODE) != null, "le Studio prend le modèle le plus fort d'Anthropic.", "the Studio uses Anthropic's strongest model."); },
   },
   {
     id: "images", nom: ["Les images de SINA", "SINA's images"],
@@ -131,7 +134,7 @@ export const REGLAGES: readonly Reglage[] = [
     ecrit: () => getSetting(IMAGES) != null,
     regler: (_champ, valeur) => setJsonSetting(IMAGES, valeur),
     revenir: () => setSetting(IMAGES, null),
-    souci: () => { const v = getJsonSetting<unknown>(IMAGES, null); return typeof v !== "string" || (v === cle(routeDesImagesDeSina()) && imageSuivie(v)) ? null : neSertPas(v, `le Studio prend ${nomDuModele(cle(routeDesImagesDeSina()))}, s'il a sa clé.`, `the Studio uses ${nomDuModele(cle(routeDesImagesDeSina()))}, if its key is set.`); },
+    souci: () => { const v = getJsonSetting<unknown>(IMAGES, null); return typeof v !== "string" || (v === cle(routeDesImagesDeSina()) && imageSuivie(v)) ? null : neSertPas(v, true, `le Studio prend ${nomDuModele(cle(routeDesImagesDeSina()))}, s'il a sa clé.`, `the Studio uses ${nomDuModele(cle(routeDesImagesDeSina()))}, if its key is set.`); },
   },
 ];
 

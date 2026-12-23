@@ -86,7 +86,7 @@ describe("les réglages de SINA", () => {
   it("un réglage écrit à la main qui ne sert pas est dit, avec ce qui sert à la place", () => {
     setSetting("site.copy_model", "openai:modele-disparu"); setJsonSetting("syna.mockup.image_route", "alibaba:qwen-image-3.0-pro"); setJsonSetting("sina.brand_chain", { strong: { model: "claude-opus-5-6" } });
     expect(ligne("textes-site").souci![0]).toMatch(/« openai:modele-disparu » est écrit, mais ne sert pas/);
-    expect(ligne("images").souci![0]).toMatch(/alibaba:qwen-image-3\.0-pro.*le Studio prend OpenAI GPT Image 2\.6 Flare/);
+    expect(ligne("images").souci![0]).toMatch(/« Qwen-Image 3\.0 Pro \(Alibaba\) » est écrit, mais ne sert pas.*le Studio prend OpenAI GPT Image 2\.6 Flare/);
     expect(champ("images", "modele").valeur).toBe("openai:gpt-image-2.6-flare");
     expect(ligne("marque-fort").souci![0]).toMatch(/ne sert pas/);
     setJsonSetting("sina.cerveau", { mode: "formulaire" });
@@ -105,5 +105,11 @@ describe("les réglages de SINA", () => {
     for (const x of ["Claude Opus 5.6", "GPT-6.2 Sol", "OpenAI GPT Image 2.6 Flare", "La méthode retenue", "Niveau de réflexion", "vaut pour tous les clients"]) expect(texte(fr)).toContain(x);
     for (const x of ["SINA's conversation", "Reasoning level", "Back to the Studio setting", "Studio setting : Medium"]) expect(en).toContain(x);
     expect(en).not.toMatch(/Réglage|réflexion|clients/);
+    // Sans clé, le réglage du Studio n'est pas « écrit » par quelqu'un : il attend sa clé. Le nom du modèle se lit en entier dans son champ, la raison dessous.
+    await envoyer({ id: "marque-fort", revenir: true }); session.cle = false;
+    const code = reglagesDeSina().find((x) => x.id === "code-site")!, sansCle = page("fr");
+    expect(code.souci![0]).toBe("GPT-6.2 Sol ne peut pas servir aujourd'hui (sa clé ou son tarif manque) : le Studio prend le modèle le plus fort d'Anthropic.");
+    expect(sansCle).toMatch(/<option value="openai:gpt-6\.2-sol" selected="">GPT-6\.2 Sol<\/option>/);
+    expect(texte(sansCle)).toContain("Clé absente ou service désactivé.");
   });
 });

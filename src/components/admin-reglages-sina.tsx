@@ -26,15 +26,20 @@ export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { regla
                   {r.souci && <p className="mt-1.5 max-w-3xl rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn" data-reglage-souci>{dit(r.souci)}</p>}
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
-                  {r.champs.map((c) => (
+                  {r.champs.map((c) => {
+                    // Le nom du modèle se lit en entier dans son champ ; pourquoi il ne servirait pas aujourd'hui se lit dessous.
+                    const ferme = c.options.find((o) => o.valeur === c.valeur)?.ferme;
+                    const sous = [ferme && `${ferme.charAt(0).toUpperCase()}${ferme.slice(1)}.`, c.valeur !== c.depart && `${t("Réglage du Studio", "Studio setting")} : ${dit(c.nomDuDepart)}`].filter(Boolean).join(" ");
+                    return (
                     <div key={c.champ} className="min-w-0 flex-1 basis-60 sm:max-w-xs">
-                      <Field label={NOM_DU_CHAMP[c.champ]} htmlFor={`reglage-${r.id}-${c.champ}`} hint={c.valeur !== c.depart ? `${t("Réglage du Studio", "Studio setting")} : ${dit(c.nomDuDepart)}` : undefined}>
+                      <Field label={NOM_DU_CHAMP[c.champ]} htmlFor={`reglage-${r.id}-${c.champ}`} hint={sous || undefined}>
                         <Select id={`reglage-${r.id}-${c.champ}`} value={c.valeur} disabled={!!busy} onChange={(e) => onChoisir(r, c, e.target.value)}>
-                          {c.options.map((o) => <option key={o.valeur} value={o.valeur} disabled={!!o.ferme && o.valeur !== c.valeur}>{dit(o.nom)}{o.ferme ? ` (${o.ferme})` : ""}</option>)}
+                          {c.options.map((o) => <option key={o.valeur} value={o.valeur} disabled={!!o.ferme && o.valeur !== c.valeur}>{dit(o.nom)}{o.ferme && o.valeur !== c.valeur ? ` (${o.ferme})` : ""}</option>)}
                         </Select>
                       </Field>
                     </div>
-                  ))}
+                    );
+                  })}
                   {r.ecrit && <Button size="sm" variant="ghost" loading={busy === r.id} disabled={!!busy} onClick={() => onRevenir(r)} data-reglage-revenir={r.id}>{t("Revenir au réglage du Studio", "Back to the Studio setting")}</Button>}
                 </div>
               </li>
