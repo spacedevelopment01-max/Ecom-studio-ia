@@ -41,7 +41,7 @@ describe("SINA — les étapes verrouillées", async () => {
   it("une partie verrouillée : l'outil qui la referait est refusé ; les retouches que le client demande en cliquant restent permises", async () => {
     const { cid } = await angleChoisi();
     V.apresValidation(cid, "angles.choose", { ok: true, summary: "ok" });
-    expect(V.refusVerrou(cid, "angles.propose")).toMatchObject({ ok: false, internal: true, summary: expect.stringMatching(/son angle est validée par le client et verrouillée/) });
+    expect(V.refusVerrou(cid, "angles.propose")).toMatchObject({ ok: false, internal: true, summary: expect.stringMatching(/son angle est validé par le client et verrouillé\./) });
     expect(V.refusVerrou(cid, "angles.choose")?.hint).toMatch(/etape\.rouvrir/);
     expect(V.refusVerrou(cid, "site.create")).toBeNull();
     // Le site validé : refaire le site est refusé, changer un élément désigné ne l'est pas.
@@ -77,7 +77,7 @@ describe("SINA — les étapes verrouillées", async () => {
     const r1 = submitMessage(user, cid, { requestId: `req-${Math.random()}`, text: "Tu peux me redire mon angle ?" });
     let n = 0;
     await fr(() => runAgent(r1.id, r1.job_id!, { reason: async () => (++n === 1 ? { message: "", actions: [{ tool: "angles.propose", args: {}, why: "refaire" }], question: null, done: false } : { message: "Ton angle reste « Le dimanche sans fuite ».", actions: [], question: null, done: true }) }));
-    expect(toolMessages(cid).at(-1)).toMatchObject({ tool: "angles.propose", ok: false, internal: true, summary: expect.stringMatching(/verrouillée/) });
+    expect(toolMessages(cid).at(-1)).toMatchObject({ tool: "angles.propose", ok: false, internal: true, summary: expect.stringMatching(/verrouillé/) });
     // Ni tâche d'angles, ni carte d'accord : rien n'est lancé ni proposé au paiement.
     expect(all<{ type: string }>("SELECT type FROM jobs").filter((x) => /angle/i.test(x.type))).toEqual([]);
     expect(all<{ content_json: string }>("SELECT content_json FROM syna_messages WHERE conversation_id=? AND role='event'", cid).map((x) => x.content_json).join(" ")).not.toMatch(/confirm|decision/i);
@@ -88,7 +88,7 @@ describe("SINA — les étapes verrouillées", async () => {
     const after = toolMessages(cid).slice(1);
     expect(after[0]).toMatchObject({ tool: "etape.rouvrir", ok: true });
     // angles.propose n'est plus refusé par le verrou : il passe à la suite normale (devis et carte d'accord du client).
-    expect(after.filter((x) => x.tool === "angles.propose" && /verrouillée/.test(String(x.summary)))).toEqual([]);
+    expect(after.filter((x) => x.tool === "angles.propose" && /verrouillé/.test(String(x.summary)))).toEqual([]);
     expect(V.registreOf(cid).angle!.ouvert).toMatchObject({ mots: "Je veux changer d'angle" });
   });
 });

@@ -10,7 +10,7 @@ import { achatVivant } from "../custom-theme/achat-vivant";
 import { INFOS, LISTES, PARTIE, partieDuSite, rangerFeuille, rangerPartie, repereDe, SOCLE_DIT, textesAbsents, textesDe, type Liste } from "../custom-theme/dessinees";
 import { libSection, withBrandName } from "../custom-theme/library";
 import { ENTETE_SERVICES } from "../custom-theme/familles";
-import { proposeMenu, validMenu, type MenuProduct } from "../custom-theme/menu";
+import { menuAvecLaPage, proposeMenu, validMenu, type MenuProduct } from "../custom-theme/menu";
 import { constructionsOf } from "../custom-theme/tenue";
 import { CONSIGNES } from "../custom-theme/tenue-base";
 import { auVous, avecSesPagesALui, pageDeDemande } from "./voix";
@@ -19,7 +19,7 @@ import { allSections, newUid, type CtPage, type CtSection, type CustomTheme } fr
 import type { Tenue } from "../custom-theme/tenue";
 import { insecables, type SectionDuPlan, type Vivants } from "./methode";
 import { QUOI_FAIT, type PagePrete } from "./pages";
-import { piedDuSite } from "./pied";
+import { piedAvecLaPage, piedDuSite } from "./pied";
 
 // ---------------------------------------------------------------- ce que rend le modèle de code
 
@@ -82,12 +82,13 @@ export function demandeDeCode(o: {
   /** La pièce qui fonctionne sur cette page, et où elle est posée. */ piece?: { id: string; apres: number } | null;
   /** Le style commun du site (pages autres que l'accueil). */ feuille?: string | null;
   /** Le titre de la page est déjà porté par la pièce (la fiche d'un produit). */ titrePris?: boolean;
+  /** Une seule partie, à ajouter à une page déjà construite. */ partie?: boolean;
   images: string; retouches?: string | null;
 }): string {
   const ici = o.photos.filter((x) => x.page === o.page.cle), listes = [...new Set(o.sections.flatMap((s) => (s.vit && !s.retiree ? [s.vit] : [])))] as Liste[];
   return [
     ...(o.retouches?.trim() ? [`CE QUE LE CLIENT A DEMANDÉ EN VALIDANT SES DESSINS (ses mots, prioritaires pour ce qu'ils touchent) : « ${o.retouches.trim()} »`] : []),
-    `PAGE « ${o.page.nom} » (idée : ${o.page.idee})${o.titrePris ? ". Son h1 est déjà porté par la pièce qui fonctionne : tes titres commencent à h2." : ""}`,
+    `PAGE « ${o.page.nom} » (idée : ${o.page.idee})${o.partie ? ". Cette page est déjà construite et en place : tu écris seulement la partie que le client y ajoute. Le h1 de la page existe déjà : son titre à elle est un h2." : o.titrePris ? ". Son h1 est déjà porté par la pièce qui fonctionne : tes titres commencent à h2." : ""}`,
     `PARTIES À ÉCRIRE :`,
     ...o.ids.map((n) => { const s = o.sections[n - 1], p = ici.filter((x) => x.section === n); return `${n}. « ${s.nom} » — disposition : ${s.disposition} — fond : ${s.fond} — textes, dans l'ordre : ${s.textes.map((t) => `« ${t} »`).join(" ")}${s.vit ? ` — montre la liste « ${s.vit} » (data-liste="${s.vit}")` : ""}${p.length ? ` — photo${p.length > 1 ? "s" : ""} : ${p.map((x) => `P${x.n}`).join(", ")}` : " — sans photo"}`; }),
     ...(o.piece ? [`PIÈCE QUI FONCTIONNE (déjà faite, tu ne l'écris pas) : « ${QUOI_FAIT[o.piece.id] ?? "agir"} », posée ${o.piece.apres ? `entre la partie ${o.piece.apres} et la suivante` : "en haut de la page, avant la partie 1"}.`] : []),
@@ -254,7 +255,7 @@ export function partiePourUnAutre(html: string, textes: readonly TexteDePartie[]
 
 // ---------------------------------------------------------------- le site monté
 
-export type PageMontee = { cle: string; nom: string; idee: string; google?: { titre: string; description: string } | null; produit?: string | null; /** La phrase sous le nom et le prix (fiche d'un produit). */ phrase?: string | null; parties: CtSection[]; piece?: { id: string; construction: string | null; apres: number } | null };
+export type PageMontee = { cle: string; nom: string; idee: string; google?: { titre: string; description: string } | null; produit?: string | null; /** La phrase sous le nom et le prix (fiche d'un produit). */ phrase?: string | null; parties: CtSection[]; piece?: { id: string; construction: string | null; apres: number } | null; /** Une page qu'il a demandée en plus : la page du menu sous laquelle elle se range. */ enPlus?: { sous?: string | null } | null };
 /** Sous l'ouverture dessinée d'une page, une liste ne redit pas le titre de la page : elle commence tout de suite. */
 const LISTES_SANS_TITRE = new Set(["tn-catalogue", "tn-carte", "tn-biens", "tn-recherche-biens"]);
 export const sansSonTitre = (html: string): string => html.replace(/^(\s*<section\b[^>]*>)\s*<h[12]\b[^>]*>[\s\S]*?<\/h[12]>(?:\s*<p\b[^>]*>[\s\S]*?<\/p>)?/, "$1");
@@ -266,7 +267,8 @@ export function monterLeSite(o: { pages: readonly PageMontee[]; pretes: readonly
     ...o.pretes.map((p): CtPage => ({ key: p.cle, label: p.nom, sections: p.pieces.filter((id) => libSection(id)).map((id) => piece(id)) })),
   ];
   // Ses liens : les pages de CE site, avec leur nom.
-  const pied = (): CtSection => { const s = piece(o.coque.pied.piece, o.coque.pied.construction), html = libSection(o.coque.pied.piece)?.html; return html ? { ...s, html: piedDuSite(html, pages, o.boutique) } : s; };
+  const enPlus = o.pages.filter((p) => p.enPlus).map((p) => ({ cle: p.cle, nom: p.nom, sous: p.enPlus?.sous ?? null }));
+  const pied = (): CtSection => { const s = piece(o.coque.pied.piece, o.coque.pied.construction), html = libSection(o.coque.pied.piece)?.html; return html ? { ...s, html: enPlus.reduce(piedAvecLaPage, piedDuSite(html, pages, o.boutique)) } : s; };
   const t: CustomTheme = {
     version: 1, methode: "dessin", dessin: { feuille: rangerFeuille(o.feuille, ".dz").css, pages: o.dessins, tache: o.tache, ...(o.imagesDEssai && Object.keys(o.imagesDEssai).length ? { imagesDEssai: o.imagesDEssai } : {}) }, family: "classique", style: "dessin",
     header: piece(o.coque.entete.piece, o.coque.entete.construction), footer: pied(), search: o.boutique && o.recherche !== false ? piece("tn-recherche", "panneau") : null,
@@ -277,7 +279,7 @@ export function monterLeSite(o: { pages: readonly PageMontee[]; pretes: readonly
     const html = s && s.id !== PARTIE ? s.html ?? libSection(s.id)?.html : null, juste = html ? avecSesPagesALui(s!.id, o.vous ? auVous(html) : html, pages, o.boutique) : null;
     if (juste && juste !== html) s!.html = juste;
   }
-  const { menu } = validMenu(t, proposeMenu(t, o.produits, o.boutique ? "products" : "services"));
+  const { menu } = validMenu(t, enPlus.reduce((l, p) => menuAvecLaPage(l, p).menu, proposeMenu(t, o.produits, o.boutique ? "products" : "services")));
   // La page que porte déjà le bouton de l'en-tête n'est pas redite dans le menu.
   const sans = t.header?.id === ENTETE_SERVICES ? menu.filter((x) => x.to !== pageDeDemande(pages).key) : menu, garde = sans.length >= 2 ? sans : menu;
   return garde.length ? { ...t, menu: garde } : t;

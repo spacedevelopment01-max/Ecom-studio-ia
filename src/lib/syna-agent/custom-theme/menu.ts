@@ -57,6 +57,21 @@ export function proposeMenu(t: CustomTheme, products: MenuProduct[], business: "
   return out;
 }
 
+/** Au-delà de tant d'entrées, le menu ne tient plus sur une ligne : une page de plus se trouve alors dans le pied de page. */
+export const ENTREES_DU_MENU = 7;
+/**
+ * Le menu avec une page de plus, sans rien changer aux mots ni à l'ordre du client : sous la page où elle se range (la page d'une
+ * prestation sous les prestations), sinon avant ce qui parle de lui (son histoire, ses questions, son contact).
+ */
+export function menuAvecLaPage(menu: SiteMenu, p: { cle: string; nom: string; sous?: string | null }): { menu: SiteMenu; dansLeMenu: boolean } {
+  if (menu.some((m) => m.to === p.cle || m.children?.some((c) => c.to === p.cle))) return { menu, dansLeMenu: true };
+  const lien = { label: p.nom, to: p.cle }, sous = p.sous ? menu.findIndex((m) => m.to === p.sous) : -1;
+  if (sous >= 0 && (menu[sous].children?.length ?? 0) < 12) return { menu: menu.map((m, i) => (i === sous ? { ...m, children: [...(m.children?.length ? m.children : [{ label: "Tout voir", to: m.to }]), lien] } : m)), dansLeMenu: true };
+  if (menu.length >= ENTREES_DU_MENU) return { menu, dansLeMenu: false };
+  const ou = menu.findIndex((m) => ["about", "journal", "aide", "contact"].includes(m.to)), i = ou < 0 ? menu.length : ou;
+  return { menu: [...menu.slice(0, i), lien, ...menu.slice(i)], dansLeMenu: true };
+}
+
 /** Un menu enregistré ne garde que les liens qui mènent quelque part ; un sous-menu vidé disparaît. */
 export function validMenu(t: CustomTheme, menu: SiteMenu): { menu: SiteMenu; dropped: string[] } {
   const keys = new Set(t.pages.map((p) => p.key)), ok = (to: string) => keys.has(to.split(":")[0]);

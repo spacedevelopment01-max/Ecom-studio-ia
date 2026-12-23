@@ -1091,7 +1091,7 @@ function ToolResult({ m, projectId, onChoose, busy, natif = false, parle = false
       {!dessins && Array.isArray(c.data?.images) && c.data.images.length > 0 && <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2" data-syna-dessin>{(c.data.images as { href: string; label: string }[]).map((x) => (
         <figure key={x.href} className="overflow-hidden rounded-xl border border-line bg-card">
           <a href={x.href} target="_blank" rel="noreferrer" title={t("Ouvrir en grand", "Open full size")}><img src={x.href} alt={x.label} className="max-h-[520px] w-full object-cover object-top" loading="lazy" /></a>
-          <figcaption className="px-3 py-2 text-xs">{x.label} · <a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir en grand", "Open full size")}</a></figcaption>
+          <figcaption className="px-3 py-2 text-xs"><span className="block">{x.label}</span><a className="underline" href={x.href} target="_blank" rel="noreferrer">{t("Ouvrir en grand", "Open full size")}</a></figcaption>
         </figure>))}</div>}
       {c.data?.preview && !mockups && <a className="mt-1 inline-block text-xs underline" href={c.data.preview} target="_blank" rel="noreferrer">{t("Voir l'aperçu", "Open preview")}</a>}
       {c.data?.href && <a className={natif ? "inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-line bg-card px-4 py-1.5 font-medium transition hover:border-ink" : "mt-1 inline-block text-xs underline"} href={c.data.href} data-syna-download>{natif && <Download className="size-4 shrink-0" aria-hidden />}<span className="min-w-0 [overflow-wrap:anywhere]">{t("Télécharger", "Download")} {natif && c.data.name ? `« ${c.data.name} »` : c.data.name ?? ""}</span></a>}

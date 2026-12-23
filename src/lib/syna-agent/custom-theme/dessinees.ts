@@ -36,6 +36,12 @@ const vider = (n: Balise, html: string) => { n.children = []; for (const x of de
 export { PARTIE } from "./tenue-base";
 export const estDessinee = (s: { id: string } | null | undefined): boolean => s?.id === PARTIE;
 export const siteDessine = (t: Pick<CustomTheme, "methode"> | null | undefined): boolean => t?.methode === "dessin";
+/**
+ * Sur un site dessiné, ce qui reste une pièce du Studio : ce qui agit (acheter, réserver, envoyer, chercher) ou vit seulement des données du
+ * client (ses avis, ses dates, sa carte). Tout le reste se dessine, une page ou une partie de plus comprise (`dessin/ajout.ts`).
+ */
+const QUI_FONCTIONNE = /^tn-(?:entete|pied|recherche|annonce|cookies|pays|age|discussion|fenetre-offre|achat|catalogue|panier|compte|suivi|resultats|lots|packs|offre-moment|versions|guide-tailles|rappel-achat|rdv|devis|disponibilites|inscription|reserver-table|agenda|planning|retrait|vitrine|carte|biens?|vendus|realisations|contact|infolettre|journal|article|legal|404|avis|mur-avis)(?:-|$)/;
+export const pieceQuiFonctionne = (id: string): boolean => QUI_FONCTIONNE.test(id);
 
 // ---------------------------------------------------------------- le socle commun
 

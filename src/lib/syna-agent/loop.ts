@@ -292,7 +292,9 @@ const backgroundCreation = (r: SynaRun) => !!one("SELECT 1 FROM syna_runs WHERE 
  * arrêté », alors que c'était noté).
  */
 /** Ce que SINA fait quand des dessins de son site sont prêts : les montrer, puis attendre la réponse du client. */
-export const AVANT_LA_SUITE_DES_DESSINS = "Ses dessins sont prêts, et le Studio t'a déjà joint juste après ce que rend site.dessin.voir (les dessins, affichés au client, leurs données et la consigne) : n'appelle pas l'outil, réponds directement. Dis franchement ce qui est réussi et ce qui ne l'est pas ; si un seul écran du téléphone est dessiné, dis-lui en une phrase que le reste du téléphone sera vérifié sur le vrai site, une fois codé. Puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien ne part sans sa réponse : un changement, c'est site.dessiner avec retouches et ses mots (seuls les dessins concernés sont refaits) ; d'accord, c'est le temps suivant (temps:\"pages\" après l'accueil, temps:\"site\" après les pages), sur une nouvelle carte.";
+export const AVANT_LA_SUITE_DES_DESSINS = "Ses dessins sont prêts, et le Studio t'a déjà joint juste après ce que rend site.dessin.voir (les dessins, affichés au client, leurs données et la consigne) : n'appelle pas l'outil, réponds directement. Dis franchement ce qui est réussi et ce qui ne l'est pas ; si un seul écran du téléphone est dessiné, dis-lui en une phrase que le reste du téléphone sera vérifié sur le vrai site, une fois codé. Puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien ne part sans sa réponse : un changement, c'est site.dessiner avec retouches et ses mots (seuls les dessins concernés sont refaits) ; d'accord, c'est le temps suivant (temps:\"pages\" après l'accueil, temps:\"site\" après les pages, ou après une page ou une partie de plus), sur une nouvelle carte.";
+/** Ce que SINA fait quand une page ou une partie de plus est posée dans son site. */
+export const L_AJOUT_EST_POSE = "Ce qu'il a demandé est posé dans son site ; le reste n'a pas bougé. Le Studio t'a déjà joint juste après ce que rend site.dessin.voir (ce qui est posé, ce que tu en as pensé en la regardant, ce qui reste à régler). Montre-le-lui avec custom.show et dis franchement ce que tu en penses. Si son site est en ligne, propose de le mettre à jour : ses visiteurs ne la voient pas encore.";
 /** Ce que SINA fait quand le vrai site est fait : le montrer, en dire ce qu'elle en pense, demander ce qui manque. */
 export const LE_SITE_EST_FAIT = "Son site est fait, d'après ses dessins. Le Studio t'a déjà joint juste après ce que rend site.dessin.voir (où il en est, ce que tu en as pensé en le regardant, ce qui reste à régler). Montre-le-lui avec custom.show, dis franchement ce que tu en penses, puis demande-lui en une fois ce qui manque encore. Il peut tout modifier en cliquant dessus, dans son onglet Boutique (« Site » pour des services).";
 function repriseAccueil(projectId: string | null, results: { status?: string; type?: string }[]): string {
@@ -459,7 +461,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         results.some((x) => x.aMaCharge) && results.every((x) => !x.coutReelMicro) ? "Ce travail était à ta charge : rien n'est compté pour le client, ne lui donne aucun coût." : "",
         aPresenter.length ? `Présente d'elle-même, dans ton prochain message, CHACUNE de ces planches finies, sans attendre qu'il la demande : ${aPresenter.map((x) => `${x.key} « ${x.name} »`).join(", ")} (son nom, puis ce que tu en penses : la note et les mots de la relecture).` : "",
         // Ses dessins (l'accueil, puis toutes ses pages) : montrés, puis la réponse du client avant toute suite ; son site fait : montré.
-        ...waited.map((jid) => { const j = getJob(jid), etape = j?.type === SINA_DESSIN_JOB && j.status === "done" ? json<{ etape?: string } | null>(j.result, null)?.etape : null; return etape === "dessins" || etape === "pages" ? AVANT_LA_SUITE_DES_DESSINS : etape === "site" ? LE_SITE_EST_FAIT : ""; }),
+        ...waited.map((jid) => { const j = getJob(jid), fini = j?.type === SINA_DESSIN_JOB && j.status === "done" ? json<{ etape?: string; ajout?: unknown } | null>(j.result, null) : null, etape = fini?.etape; return etape === "dessins" || etape === "pages" || etape === "ajout" ? AVANT_LA_SUITE_DES_DESSINS : etape === "site" ? (fini?.ajout ? L_AJOUT_EST_POSE : LE_SITE_EST_FAIT) : ""; }),
         // Les noms de la marque comparés à rien sur le web (26 novembre 2026) : jamais dits « vérifiés », et SINA le dit au client.
         ...waited.map((jid) => { const j = getJob(jid); if (j?.type !== SINA_BRAND_JOB || j.status !== "done") return ""; const res = json<{ aDireAuClient?: unknown } | null>(j.result, null); return typeof res?.aDireAuClient === "string" ? `Ces noms ne sont pas vérifiés : ne dis jamais qu'ils sont vérifiés ni libres. Quand tu les lui montres, dis-lui, mot pour mot : « ${res.aDireAuClient} »` : ""; }),
       ].filter(Boolean).join(" ");
@@ -713,7 +715,7 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         if (!parsed.success) { stepFailed = true; addMessage(r.conversation_id, "tool", { key, tool: a.tool, ok: false, internal: true, summary: argumentsInvalides(parsed.error.issues) + (toolScope(r).routed ? `\nNotice de l'outil :\n${toolEntry(t)}` : "") }, r.id); continue; }
         if (t.needsProject && !r.project_id) { stepFailed = true; addMessage(r.conversation_id, "tool", { key, tool: a.tool, ok: false, internal: true, summary: L("Aucun projet n'est encore rattaché : il sera créé dès que l'activité et l'offre sont connues.", "No project yet: it is created once the business and offer are known.") }, r.id); continue; }
         // Partie validée par le client : refusée AVANT le devis et la carte d'accord (aucune carte de dépense pour la refaire).
-        const lock = refusVerrou(r.conversation_id, t.name);
+        const lock = refusVerrou(r.conversation_id, t.name, t.neRefaitRien?.(tctx, parsed.data));
         if (lock) { addMessage(r.conversation_id, "tool", { key, tool: a.tool, args: parsed.data, ...lock }, r.id); stepFailed = true; continue; }
         // Accord explicite : actions sensibles, et dépenses au-delà du budget autorisé.
         if (isSensitive(t, parsed.data, tctx)) {
@@ -883,7 +885,7 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
   // Une partie validée par le client est verrouillée : l'outil qui la referait est refusé avant de s'exécuter (le socle).
   const locked = discussionSeule(r) && !toolVisible(t.name, toolScope(r))
     ? { ok: false, summary: L("Discussion seule. Action bloquée.", "Discussion only. Action blocked.") }
-    : refusVerrou(r.conversation_id, t.name);
+    : refusVerrou(r.conversation_id, t.name, t.neRefaitRien?.(ctx, args));
   if (locked) res = locked;
   else try {
     // La carte, les données, le journal et les rappels de la constellation forment un même engagement.

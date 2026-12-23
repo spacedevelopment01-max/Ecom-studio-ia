@@ -6,8 +6,9 @@
  *     téléphone, chacun relu. Le client les regarde (ce fichier) ;
  *  2) `pages` : toutes les autres pages, dans l'allure de l'accueil validé. Le client les regarde (site.ts) ;
  *  3) `site` : les photos, le code de chaque page, les contrôles, et le vrai site posé dans son onglet Boutique (site.ts).
- * À tout moment des deux premiers temps, un changement demandé avec ses mots ne refait que les dessins concernés (`change`). Chaque étape
- * a son point de reprise : rien de fait n'est repayé.
+ * À tout moment des deux premiers temps, un changement demandé avec ses mots ne refait que les dessins concernés (`change`). Une fois son
+ * site construit, une page ou une partie de plus suit le même chemin, seule : son dessin (`ajout`), sa réponse, puis `site` avec
+ * `ajoutSeul` (ajout-tache.ts). Chaque étape a son point de reprise : rien de fait n'est repayé.
  */
 import { L } from "../../i18n-server";
 import type { JobContext } from "../../jobs";
@@ -26,19 +27,23 @@ import { garderSiteDessine, type DessinFait } from "./etat";
 import { dejaVus, matiereDuSite, sesPhotos, sesPhotosDites, sesPhotosEnPetit } from "./matiere";
 import { appliquerJugement, consignesDessins, coqueDuPlan, coquesDites, coquesPossibles, demandeDeRelecture, JUGE_SYSTEM, JugementSchema, nettoyerPlan, PLAN_SYSTEM, PlanSchema, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, type PlanPage } from "./methode";
 import { demander, dessinRelu, logoDuProjet, logoSurFondSombre, type ReferenceDeDessin, type Tache } from "./outils-de-tache";
-import { demandeDuMenu, menuDessine, pagesDuSite } from "./pages";
+import type { AjoutDemande } from "./ajout";
+import { demandeDuMenu, menuDessine, pagesDuSite, type PageVoulue } from "./pages";
 
 export * from "./couts";
 export * from "./dossier";
 export { logoClair, logoSurFondSombre } from "./outils-de-tache";
 
 export const SINA_DESSIN_JOB = "syna.dessin";
-export type DessinPhase = "dessins" | "pages" | "site" | /** Le vrai site est posé ; il reste à le regarder. */ "regard";
+export type DessinPhase = "dessins" | "pages" | "site" | /** Une page ou une partie de plus, dessinée. */ "ajout" | /** Le vrai site est posé ; il reste à le regarder. */ "regard";
 export type DessinPayload = {
   projectId: string; userId: string; conversationId: string; runId: string; capMicro: number; consigne?: string | null;
   /** Numéro de la relance d'une création coupée (le Studio renvoie alors, une fois, l'appel coupé). */ relance?: number;
   phase?: DessinPhase;
   /** Il a vu les dessins de ce temps et veut changer quelque chose : seuls les dessins concernés sont refaits. */ change?: boolean;
+  /** Phase « ajout » : ce qu'il veut ajouter à son site. */ ajout?: AjoutDemande;
+  /** Phase « site » : son site est déjà construit, seule la page ou la partie dessinée s'y ajoute. */ ajoutSeul?: boolean;
+  /** Phase « pages » : les pages qu'il a demandées en plus de celles de son métier. */ enPlus?: PageVoulue[];
   /** Ses mots : ce qu'il veut changer (`change`), ou ce qu'il a ajouté en validant ses dessins (phase « site »). */ retouches?: string | null;
   /** La borne du Studio : 0 depuis le 30 novembre 2026 (les dessins refaits sont comptés au client) ; une tâche plus ancienne garde la sienne. */ studioCapMicro?: number;
 };
@@ -46,6 +51,7 @@ export type DessinPayload = {
 export async function runDessinJob(ctx: JobContext) {
   const a = ctx.payload as DessinPayload, p = loadProject(a.projectId);
   const { runChangement, runPages, runRegard, runSite } = await import("./site");
+  if (!a.change && (a.phase === "ajout" || a.ajoutSeul)) { const { runAjout, runAjoutSite } = await import("./ajout-tache"); return a.ajoutSeul ? runAjoutSite(ctx, a, p) : runAjout(ctx, a, p); }
   return a.phase === "regard" ? runRegard(ctx, a, p) : a.change ? runChangement(ctx, a, p) : a.phase === "pages" ? runPages(ctx, a, p) : a.phase === "site" ? runSite(ctx, a, p) : runAccueil(ctx, a, p);
 }
 

@@ -92,7 +92,7 @@ export type ReferenceDeDessin = Parameters<typeof aiSitePageMockup>[1]["referenc
  * fois, il est montré tel quel et son défaut est dit au client : jamais un troisième dessin. Le dessin refait et sa seconde relecture
  * sont comptés au client comme le premier essai (30 novembre 2026, « c'est sur le compte des clients ») ; la carte les compte.
  */
-export async function dessinRelu(t: Tache, c: { nom: string; prompt: string; refs: ReferenceDeDessin[]; aspect: "2:3" | "9:16"; appareil: DessinFait["appareil"]; sections: number[]; fichier: string; logo: Buffer; relecture: string; reprise?: Parameters<typeof consigneCorrigee>[2]; ensemble?: boolean }): Promise<DessinFait & { refait: boolean }> {
+export async function dessinRelu(t: Tache, c: { nom: string; prompt: string; refs: ReferenceDeDessin[]; /** Une page en hauteur ; un écran de téléphone ; une partie seule, en largeur. */ aspect: "2:3" | "9:16" | "3:2"; appareil: DessinFait["appareil"]; sections: number[]; fichier: string; logo: Buffer; relecture: string; reprise?: Parameters<typeof consigneCorrigee>[2]; ensemble?: boolean }): Promise<DessinFait & { refait: boolean }> {
   const { ctx, p } = t, fort = sinaModels().strong;
   const dessiner = (cle: string, texte: string) => ctx.step(cle, async () => {
     const plafond = plafondDuDessin(texte, c.refs.map((r) => r.role), c.aspect), partir = () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePageMockup({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${cle}` }, { prompt: texte, references: c.refs, aspect: c.aspect }));

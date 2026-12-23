@@ -312,15 +312,15 @@ export const DESSINS_POUR_SINA = 8;
 export async function accueilDessineImages(projectId: string): Promise<LlmImage[]> {
   const { one } = await import("../db");
   const { getAsset, assetData } = await import("../library");
-  const { dessinsMontres, siteDessine } = await import("./dessin/etat");
+  const { dessinsDuTemps, siteDessine } = await import("./dessin/etat");
   const sharp = (await import("sharp")).default;
   const job = one<{ result: string | null; finished_at: number | null }>("SELECT result, finished_at FROM jobs WHERE project_id = ? AND type = 'syna.dessin' AND status = 'done' ORDER BY created_at DESC LIMIT 1", projectId);
   if (!job?.result || !job.finished_at || Date.now() - job.finished_at > ACCUEIL_DESSINE_FENETRE_MS) return [];
-  const r = JSON.parse(job.result) as { etape?: string; change?: boolean; refaits?: string[]; captures?: { page: string; appareil: string; assetId: string }[] }, s = siteDessine(projectId), out: LlmImage[] = [];
+  const r = JSON.parse(job.result) as { etape?: string; change?: boolean; refaits?: string[]; ajout?: { genre: string }; captures?: { page: string; appareil: string; assetId: string }[] }, s = siteDessine(projectId), out: LlmImage[] = [];
   const data = (id: string) => { const a = getAsset(id); return a && !a.deleted_at ? assetData(a) : null; };
-  if (r.etape === "site") { for (const c of r.captures ?? []) { const d = data(c.assetId); if (d) out.push({ data: d, label: `Le vrai site — page « ${c.page} » sur ${c.appareil}, découpée en colonnes à lire de haut en bas puis de gauche à droite, telle que le client la voit : regarde-la toi-même avant d'en parler` }); } return out; }
+  if (r.etape === "site") { for (const c of r.captures ?? []) { const d = data(c.assetId); if (d) out.push({ data: d, label: `Le vrai site — page « ${c.page} » sur ${c.appareil}, découpée en colonnes à lire de haut en bas puis de gauche à droite, telle que le client la voit${r.ajout?.genre === "partie" ? " (la pastille rouge marque la partie neuve : ses visiteurs ne la voient pas)" : ""} : regarde-la toi-même avant d'en parler` }); } return out; }
   if (!s) return [];
-  const montres = dessinsMontres(s, r.change ? undefined : r.etape === "pages" ? "pages" : "accueil").filter((x) => !r.change || r.refaits?.includes(x.dessin)).slice(0, DESSINS_POUR_SINA);
+  const montres = dessinsDuTemps(s, r).slice(0, DESSINS_POUR_SINA);
   for (const x of montres) {
     const d = data(/\/([\w-]+)$/.exec(x.href)?.[1] ?? ""), cote = x.appareil === "telephone" ? ECRAN_DU_TELEPHONE_POUR_SINA : 1024;
     if (d) out.push({ data: await sharp(d).resize(cote, cote, { fit: "inside" }).png().toBuffer(), label: x.appareil === "telephone" ? "Dessin de son site — accueil, le premier écran du téléphone seul (l'allure ; le reste du téléphone est vérifié sur le site codé), montré au client" : `Dessin de son site — ${x.label}, sur ordinateur (l'allure ; les textes du vrai site viennent du plan relu), montré au client, rien n'est encore codé` });

@@ -488,10 +488,18 @@ function Boutique() {
   const { data: ctInfo, reload: relireSite } = useApi<CustomThemeInfo>(`/api/projects/${id}/custom-theme/info`);
   const [storeView, setStoreView] = useState(false);
   // Son site se dessine d'abord, page par page, puis se construit (23 décembre 2026) : tant qu'il n'est pas construit, l'onglet montre ses dessins.
-  const { data: dessins, reload: relireDessins, loading: chargeDessins } = useApi<EtatDesDessins | null>(`/api/projects/${id}/dessins`), [auxDessins, setAuxDessins] = useState(false);
+  const [attendu, setAttendu] = useState<string | null>(null), [pageVoulue, setPageVoulue] = useState<string | null>(null), [auxDessins, setAuxDessins] = useState(false);
+  const { data: dessins, reload: relireDessins, loading: chargeDessins } = useApi<EtatDesDessins | null>(`/api/projects/${id}/dessins`, { poll: attendu ? 6000 : undefined });
   const [dessinEnCours] = useActive("syna.dessin"), dessinait = useRef(false);
   useEffect(() => { if (dessinait.current && !dessinEnCours) { relireDessins(); relireSite(); reload(); } dessinait.current = !!dessinEnCours; }, [dessinEnCours, relireDessins, relireSite, reload]);
-  if (ctInfo && !storeView && !auxDessins) return <CustomThemeBoutique projectId={id} onShowStore={theme?.current ? () => setStoreView(true) : undefined} dessins={dessins || dessinEnCours ? { ouvrir: () => setAuxDessins(true), neufs: !!dessins && dessins.temps !== "fini" } : null} />;
+  // La page ou la partie qu'il regardait en dessin est construite, ou laissée de côté : il retrouve son site, ouvert à cet endroit.
+  useEffect(() => {
+    if (dessins?.ajout) return setAttendu(dessins.ajout.cle);
+    if (!dessins || !attendu) return;
+    if (auxDessins) { setPageVoulue(attendu); setAuxDessins(false); }
+    setAttendu(null);
+  }, [dessins, attendu, auxDessins]);
+  if (ctInfo && !storeView && !auxDessins) return <CustomThemeBoutique projectId={id} pageVoulue={pageVoulue} onShowStore={theme?.current ? () => setStoreView(true) : undefined} dessins={dessins || dessinEnCours ? { ouvrir: () => setAuxDessins(true), neufs: !!dessins && dessins.temps !== "fini" } : null} />;
   if ((ctInfo && auxDessins) || (!ctInfo && !theme?.current && (dessins || dessinEnCours))) return <SiteEnDessins onFermer={ctInfo ? () => setAuxDessins(false) : undefined} />;
   if (!theme || (!theme.current && chargeDessins)) return <div className="grid place-items-center py-24"><Spinner /></div>;
   // « J'ai déjà mon site et mon logo » : site en cours de lecture, conservé tel quel, ou reproduit.

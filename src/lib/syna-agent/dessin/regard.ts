@@ -92,8 +92,9 @@ Tu juges avec l'œil d'un client difficile. Est-ce le site qu'on lui a promis ? 
 - sur téléphone : ce qui est tassé, trop petit, trop long, côte à côte au lieu d'être empilé.
 Un détail qu'un visiteur ne verrait pas ne compte pas. Les dessins ont des fautes de texte : le texte de la vraie page a raison. L'en-tête, le pied de page et la pièce qui fonctionne sont faits par le Studio : ne les juge pas. « Ta photo ici » et « À compléter » attendent le client : ce ne sont pas des défauts.
 Les plus graves d'abord, dix au plus. Pour chacun : partie (le numéro rouge, ou 0 pour toute la page), ecran, quoi (ce qui ne va pas), corriger (ce qu'il faut faire, précisément). Réponds en JSON : note (sur 10), defauts, avis (une phrase).`;
-export const demandeDuRegard = (o: { nom: string; idee: string; dessins: number; parties: readonly { n: number; nom: string; disposition: string; fond: string }[]; mesures: readonly string[] }): string => [
+export const demandeDuRegard = (o: { nom: string; idee: string; dessins: number; parties: readonly { n: number; nom: string; disposition: string; fond: string }[]; mesures: readonly string[]; /** Une partie ajoutée à une page déjà en place. */ partie?: boolean }): string => [
   `PAGE « ${o.nom} » : ${o.idee}`,
+  ...(o.partie ? ["Cette page est déjà en place et le client l'aime. Une seule partie est NEUVE : celle qui porte la pastille rouge ; le dessin validé ne montre qu'elle. Tu juges cette partie et son accord avec ses deux voisines (le rythme, les fonds, l'espace) ; le reste de la page ne se juge pas."] : []),
   `IMAGES : 1${o.dessins > 1 ? ` à ${o.dessins}` : ""} = ${o.dessins > 1 ? "ses dessins validés, de haut en bas" : "son dessin validé"} ; ${o.dessins + 1} = la vraie page sur ordinateur ; ${o.dessins + 2} = la vraie page sur téléphone.`,
   `SES PARTIES :\n${o.parties.map((x) => `${x.n}. « ${x.nom} » : ${x.disposition} ; fond : ${x.fond}`).join("\n")}`,
   o.mesures.length ? `DÉJÀ MESURÉ PAR LE STUDIO (inutile de le redire) :\n${o.mesures.slice(0, 12).map((x) => `- ${x}`).join("\n")}` : "Le Studio n'a mesuré aucun défaut (rien ne sort de l'écran, rien de coupé).",

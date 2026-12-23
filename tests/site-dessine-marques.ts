@@ -55,3 +55,33 @@ export const PAGES_PLOMBIER: Record<string, SectionDuPlan[]> = {
   contact: [S("Appeler", "titre et coordonnées à gauche, formulaire à droite", "clair", ["Le plus rapide, c'est d'appeler.", "Sinon, laissez-moi un mot.", "Votre nom", "Votre e-mail", "Votre message", "Envoyer"]), S("Quand", "grand titre à gauche, une phrase à droite", "doux", ["Du lundi au vendredi.", "De 8 h à 18 h."])],
   aide: [S("Les questions", "questions en volets, une colonne étroite", "clair", ["Ce qu'on me demande souvent", "Vous venez jusqu'où ?", "À Lyon et dans ses environs.", "Vous êtes assuré ?", "Oui, assurance décennale MAAF, contrat 0000."]), S("Pas trouvé ?", "bandeau de texte centré avec un bouton", "doux", ["Votre question n'est pas là ?", "Demander un devis"])],
 };
+
+/** Ce qu'ils ajoutent à leur site une fois construit : une page, ou une partie d'une page qui existe (la demande du Studio dit laquelle). */
+const page = (o: object) => ({ sous: null, apres: null, google: null, ...o });
+export const ajoutPlombier = (prompt: string) => (/À PENSER : UNE PAGE DE PLUS/.test(prompt) ? page({
+  compris: "J'ajoute une page sur la recherche de fuite : comment je la trouve, combien ça coûte, et comment me joindre.", nom: "Recherche de fuite", idee: "Une fuite se trouve avant de se réparer.", sous: "prestations",
+  sections: [
+    S("Une fuite se cherche", "ouverture en grande photo pleine, le titre en bas à gauche", "photo", ["Une fuite, ça se cherche.", "L'eau sort rarement là où le tuyau est percé.", "Demander un devis"], { photo: "Un tuyau de cuivre dégagé dans un mur, une lampe de travail posée à côté.", format: "paysage" }),
+    S("Comment je la trouve", "photo haute à gauche, texte à droite", "clair", ["Je coupe l'eau, puis je remonte jusqu'à elle.", "Je vous montre l'endroit avant d'ouvrir quoi que ce soit."], { photo: "Une clé et un joint neuf posés sur un chiffon propre.", format: "portrait" }),
+    S("Le prix", "grand texte centré, sans photo", "couleur de la marque", ["90 €, déplacement compris.", "C'est le prix du déplacement et de la première heure."]),
+    S("Avant d'appeler", "questions en volets, une colonne étroite", "doux", ["Avant d'appeler", "Que faire en attendant ?", "Fermez l'arrivée d'eau, puis ouvrez un robinet en bas.", "Vous venez jusqu'où ?", "À Lyon et dans ses environs."]),
+    S("Appeler", "bandeau de texte centré avec un bouton", "sombre", ["De l'eau là où il n'en faut pas ?", "Demander un devis"]),
+  ],
+  google: { titre: "Recherche de fuite à Lyon, un prix dit avant de commencer", description: "Une fuite se cherche avant de se réparer. Déplacement et première heure à 90 €, à Lyon et dans ses environs, avec un prix dit avant." },
+}) : page({
+  compris: "J'ajoute une partie sur la façon dont se passe un chantier, juste avant les questions.", nom: "Un chantier avec moi", idee: "Savoir à quoi s'attendre.", apres: 6,
+  sections: [S("Un chantier avec moi", "texte à gauche, photo carrée à droite", "doux", ["Vous savez toujours où on en est.", "Un plan, un devis, puis les travaux. Rien ne commence sans votre accord.", "Demander un devis"], { photo: "Un plan de salle de bain déroulé sur un carrelage clair, un mètre posé dessus.", format: "carre" })],
+}));
+export const ajoutFauteuil = (prompt: string) => (/À PENSER : UNE PAGE DE PLUS/.test(prompt) ? page({
+  compris: "J'ajoute une page sur la livraison : quand il arrive, comment, et ce qui se passe s'il ne te va pas.", nom: "La livraison", idee: "Il arrive chez toi, sans surprise.",
+  sections: [
+    S("Jusque chez toi", "grand titre à gauche, une phrase à droite", "doux", ["Il arrive jusque chez toi.", "À domicile, en 3 semaines, pour 49 €."]),
+    S("Le voyage", "photo haute à gauche, texte à droite", "clair", ["Il voyage entier.", "Tu n'as rien à monter, juste une place à lui faire."], { photo: "Une entrée claire, un tapis roulé contre le mur, la porte ouverte.", format: "portrait" }),
+    S("Et s'il ne va pas", "questions en volets, une colonne étroite", "doux", ["Et s'il ne te va pas ?", "Je peux le rendre ?", "Oui, pendant 14 jours."]),
+    S("Le choisir", "bandeau de texte centré avec un bouton", "couleur de la marque", ["Tu lui as trouvé une place ?", "Voir le fauteuil"]),
+  ],
+  google: { titre: "Livraison du fauteuil Alcôve : à domicile, en 3 semaines", description: "Ton fauteuil arrive entier, à domicile, en 3 semaines, pour 49 €. Et tu as 14 jours pour le rendre s'il ne te va pas." },
+}) : page({
+  compris: "J'ajoute une partie sur la livraison, là où on se la demande.", nom: "La livraison", idee: "Savoir quand il arrive.", apres: 5,
+  sections: [S("La livraison", "texte à gauche, photo carrée à droite", "doux", ["Trois semaines, et il est à toi.", "Livré à domicile, pour 49 €."], { photo: "Une entrée claire, une couverture pliée sur un banc, la porte ouverte.", format: "carre" })],
+}));

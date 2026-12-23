@@ -30,14 +30,14 @@ export function designationMessage(p: Pick<Designe, "uid" | "page" | "kind" | "p
   return `[Élément désigné · ${where}] ${ask.trim()}`;
 }
 
-export function CustomThemeBoutique({ projectId, onShowStore, dessins }: { projectId: string; onShowStore?: () => void; /** Les dessins de ce site ; `neufs` : dessinés depuis, ils attendent sa réponse. */ dessins?: { ouvrir: () => void; neufs: boolean } | null }) {
+export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulue }: { projectId: string; onShowStore?: () => void; /** La page à montrer d'abord (celle qui vient d'être posée). */ pageVoulue?: string | null; /** Les dessins de ce site ; `neufs` : dessinés depuis, ils attendent sa réponse. */ dessins?: { ouvrir: () => void; neufs: boolean } | null }) {
   const t = useT(), toast = useToast();
   const { data: info, reload: relireInfo } = useApi<CustomThemeInfo>(`/api/projects/${projectId}/custom-theme/info`);
   const { data: etat, reload: relireEtat, error: erreurEtat } = useApi<EtatDuSite | null>(`/api/projects/${projectId}/custom-theme/edit`);
   const { setOpen: openSina } = useAgentPanel();
   const cadre = useRef<HTMLIFrameElement>(null), boite = useRef<HTMLDivElement>(null), zone = useRef<HTMLDivElement>(null), defile = useRef(0), aRevoir = useRef<string | null>(null);
   // Lot 4 : le clic désigne tout de suite (« le client clique sur n'importe quel élément ») ; « Naviguer » rend les liens.
-  const [page, setPage] = useState<string | null>(null), [appareil, setAppareil] = useState<Appareil>("ordinateur"), [picking, setPicking] = useState(true);
+  const [page, setPage] = useState<string | null>(pageVoulue ?? null), [appareil, setAppareil] = useState<Appareil>("ordinateur"), [picking, setPicking] = useState(true);
   useALEcran("page", page ?? "accueil");
   const [designe, setDesigne] = useState<Designe | null>(null), [sent, setSent] = useState(""), [occupe, setOccupe] = useState<string | null>(null);
   const [volet, setVolet] = useState<"sections" | null>(null), [fenetre, setFenetre] = useState<"pages" | "menu" | "versions" | "ligne" | null>(null);
@@ -178,7 +178,7 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins }: { proje
         <div className="inline-flex rounded-full border border-line bg-card p-0.5 text-xs" role="group" aria-label={t("Ce que fait le clic", "What a click does")}>
           {([[true, t("Modifier", "Edit")], [false, t("Naviguer", "Browse")]] as const).map(([on, nom]) => <button key={nom} type="button" aria-pressed={picking === on} className={cx("inline-flex h-8 items-center gap-1.5 rounded-full px-3", picking === on ? "bg-ink text-paper" : "text-muted hover:text-ink")} onClick={() => { setPicking(on); if (!on) setDesigne(null); post({ type: "pick", on }); }} data-ct-pick={on ? "modifier" : "naviguer"}>{on && <Crosshair className="size-3.5" />}{nom}</button>)}
         </div>
-        {dessins && <Button size="sm" variant={dessins.neufs ? "primary" : "ghost"} icon={<PencilLine className="size-3.5" />} onClick={dessins.ouvrir} data-ct-dessins>{dessins.neufs ? t("Vos nouveaux dessins", "Your new drawings") : t("Les dessins", "The drawings")}</Button>}
+        {dessins && <Button size="sm" variant={dessins.neufs ? "primary" : "ghost"} icon={<PencilLine className="size-3.5" />} onClick={dessins.ouvrir} data-ct-dessins>{dessins.neufs ? t("Un dessin vous attend", "A drawing is waiting") : t("Les dessins", "The drawings")}</Button>}
         {onShowStore && <Button size="sm" variant="ghost" icon={<Store className="size-3.5" />} onClick={onShowStore}>{t("Version prête", "Ready version")}</Button>}
       </div>
       {info.sampleTexts && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">{t("Des textes et des photos d'exemple restent dans ce site : cliquez dessus pour mettre les vôtres, ou demandez-le à SINA.", "Some sample text and photos remain: click them to add yours, or ask SINA.")}</p>}
@@ -199,7 +199,7 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins }: { proje
         <FenetrePages open={fenetre === "pages"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} aller={allerA} />
         <FenetreMenu key={`menu-${etat.rev}`} open={fenetre === "menu"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} />
         <FenetreVersions open={fenetre === "versions"} onClose={() => setFenetre(null)} etat={etat} agir={agir} occupe={!!occupe} />
-        <FenetreAjouter open={!!ajout} onClose={() => setAjout(null)} projectId={projectId} rev={etat.rev} ou={label(current)} occupe={!!occupe} ajouter={async (section) => { const r = await agir("ajouter", { page: current, section, apres: ajout?.apres ?? null }); if (r) { setAjout(null); setVolet("sections"); } }} />
+        <FenetreAjouter open={!!ajout} onClose={() => setAjout(null)} projectId={projectId} rev={etat.rev} ou={label(current)} dessine={etat.dessine} apres={etat.pages.find((p) => p.key === current)?.sections.find((x) => x.uid === ajout?.apres)?.titre ?? null} occupe={!!occupe} ajouter={async (section) => { const r = await agir("ajouter", { page: current, section, apres: ajout?.apres ?? null }); if (r) { setAjout(null); setVolet("sections"); } }} />
         <FenetreEnLigne open={fenetre === "ligne"} onClose={() => setFenetre(null)} projectId={projectId} etat={etat} aller={allerA} relire={() => { relireEtat(); relireInfo(); }} />
       </>}
     </div>

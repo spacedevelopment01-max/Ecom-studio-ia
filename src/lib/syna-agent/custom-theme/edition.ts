@@ -19,6 +19,7 @@ import { listProducts } from "../../products/catalog";
 import { companyOf } from "../activity";
 import { authenticSection, FEATURED_ROLE, libSection, SHELL_ROLES } from "./library";
 import { customThemeExport, installCustomTheme } from "./install";
+import { siteDessine } from "./dessinees";
 import { proposeMenu, validMenu } from "./menu";
 import { versionDefaite } from "../parcours-actions";
 import { menuProducts } from "./render";
@@ -414,7 +415,7 @@ export function etatDuSite(projectId: string) {
   if (!t) return null;
   const p = loadProject(projectId), prepare = versionPreparee(projectId), hist = customThemeHistory(projectId);
   return {
-    rev: t.rev, services: p.business === "services",
+    rev: t.rev, services: p.business === "services", dessine: siteDessine(t),
     pages: t.pages.map((pg) => ({ key: pg.key, label: pg.label, obligatoire: pageObligatoire(t, projectId, pg.key), sections: pg.sections.map((s) => sectionVue(t, s.uid)!) })),
     autour: allSections(t).filter((x) => !x.page).map((x) => sectionVue(t, x.s.uid)!),
     menu: t.menu ?? [], destinations: destinations(t, projectId),

@@ -63,6 +63,19 @@ export function pagesDuSite(m: Metier): { dessinees: PageADessiner[]; pretes: Pa
     pretes: [...(m.biens ? [{ cle: "bien", nom: "Un bien", pieces: ["tn-bien-galerie", "tn-bien-caracteristiques", "tn-bien-description", "tn-bien-energie", "tn-bien-quartier", "tn-bien-frais", "tn-bien-visite"] }] : []), ...pratiques],
   };
 }
+/** Une page de plus, que le client demande : son nom au menu, ses mots, et la page du menu sous laquelle elle se range. */
+export type PageVoulue = { cle: string; nom: string; quoi: string; sous?: string | null };
+/** Les clés que le Studio garde pour ses propres pages : une page de plus n'en prend jamais une. */
+const CLES_DU_STUDIO = /^(?:home|shop|product.*|cart|compte|legal|404|about|contact|aide|prestations|realisations|carte|biens?|reservation|devis|visite|journal|article|recherche|resultats|commande|merci|arrivee.*)$/;
+/** La clé d'une page de plus, tirée de son nom, jamais déjà prise. */
+export function cleDUnePage(nom: string, prises: readonly string[]): string {
+  const base = nom.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/, "") || "page";
+  let cle = CLES_DU_STUDIO.test(base) ? `page-${base}` : base;
+  for (let i = 2; prises.includes(cle); i++) cle = `${CLES_DU_STUDIO.test(base) ? "page-" : ""}${base}-${i}`;
+  return cle;
+}
+/** Une page de plus, pensée et dessinée comme les autres. `parties` : ce que son plan a gardé, une fois pensé. */
+export const pageEnPlus = (v: PageVoulue, parties?: number): PageADessiner => page(v.cle, v.nom, `Ce que le client a demandé, avec ses mots : « ${v.quoi.replace(/\s+/g, " ").trim().slice(0, 900)} ». Son visiteur y trouve toute la réponse, et de quoi aller plus loin.`, [3, 7], (parties ?? 5) > 3 ? 2 : 1, 3);
 /** Les pages où l'on demande quelque chose (une table, un rendez-vous, un devis, une visite) : leur nom est aussi celui du bouton de l'en-tête. */
 export const PAGES_DE_DEMANDE = ["reservation", "devis", "visite"] as const;
 export const demandeDuMenu = (pages: readonly PageADessiner[], boutique: boolean): string | null => (boutique ? null : pages.find((p) => (PAGES_DE_DEMANDE as readonly string[]).includes(p.cle))?.nom ?? null);
@@ -82,15 +95,22 @@ export const PlanDUnePageSchema = z.object({
 export type PlanDUnePage = z.infer<typeof PlanDUnePageSchema>;
 export const PlanDesPagesSchema = z.object({ pages: z.array(PlanDUnePageSchema).min(1).max(10) });
 
+/** Ce qui vaut pour toute page que SINA pense, une page de plus comprise (`ajout.ts`). */
+export const REGLES_DU_PLAN = {
+  vit: `CE QUI VIT : une partie qui montre une liste (produits, prestations, plats, biens, réalisations, horaires, villes, avis, réseaux) le dit dans vit. Le Studio la remplit lui-même avec ses vraies données : tu n'écris dans textes que son titre et les phrases autour, jamais les lignes, les noms ni les prix de la liste.`,
+  textes: `LES TEXTES sont en français, clairs à la première lecture pour quelqu'un qui ne connaît ni la marque ni le métier ; ils font ressentir une scène ; aucune phrase vide. Le nom d'une prestation ou d'un produit et son prix s'écrivent tels que le dossier les donne. Rien d'inventé : aucun avis, aucun chiffre, aucun délai, aucune garantie, aucun service, aucun détail absent du dossier. Jamais « [À compléter] » ni un blanc à remplir : ce que le dossier ne dit pas ne se promet pas et ne s'écrit pas. Un formulaire donne ses étiquettes de champ et son bouton dans textes.`,
+  photos: `LES PHOTOS sont créées pour leur partie, toutes différentes entre elles et de celles de l'accueil (décor, surface, cadrage, distance, moment de la journée) ; pas plus que le nombre permis par page ; aucune personne ; un produit n'apparaît que s'il a sa vraie photo (son nom exact dans produit). Si des photos sont jointes (C1, C2… : envoyées par le client ; M1, M2… : déjà créées pour sa marque), elles passent d'abord, telles quelles, là où elles disent vrai (lui, son équipe, son lieu, son travail) : sienne porte alors leur numéro et photo reste null ; une photo déjà prise par l'accueil ne revient pas. Beaucoup de parties vivent très bien sans photo : un grand texte, une liste, un tableau, des volets.`,
+  jamais: "Aucun pictogramme dessiné, aucune photo dans une arche.",
+} as const;
 export const PLAN_PAGES_SYSTEM = `Tu es le directeur artistique et le concepteur-rédacteur d'une petite agence qui fait les meilleurs sites. Le client a validé les dessins de son accueil. Tu fais maintenant le PLAN DE TOUTES LES AUTRES PAGES de son site, d'après le dossier du projet, le plan de l'accueil et la liste des pages, et rien d'autre, en suivant la méthode de ton cahier « Dessiner puis coder une page ».
 MÊME SITE : la voix, le tutoiement ou le vouvoiement et l'allure sont ceux de l'accueil. Mais aucune page ne recopie l'accueil ni une autre page : un fait, une phrase, une scène ou une disposition ne revient pas d'une page à l'autre (seuls reviennent un nom, un prix, une coordonnée).
 CHAQUE PAGE donne à son visiteur ce qu'il vient y chercher (dit dans la liste), dès le premier écran. C'est TOI qui choisis ses parties, pour CE métier et CE client, entre le minimum et le maximum donnés : la première porte le titre de la page, la dernière fait avancer (acheter, réserver, écrire) ; jamais deux dispositions pareilles à la suite ; une partie vraie vaut mieux que deux parties de remplissage.
 CE QUI FONCTIONNE TOUT SEUL : certaines pages ont une pièce déjà faite par le Studio (acheter, filtrer la boutique, réserver, demander un devis…). Tu ne l'écris pas et tu ne la comptes pas parmi tes parties : tu choisis la pièce et sa façon dans la liste donnée (facon), et tu conçois autour d'elle. Tes parties ne redisent pas ce qu'elle montre déjà.
-CE QUI VIT : une partie qui montre une liste (produits, prestations, plats, biens, réalisations, horaires, villes, avis, réseaux) le dit dans vit. Le Studio la remplit lui-même avec ses vraies données : tu n'écris dans textes que son titre et les phrases autour, jamais les lignes, les noms ni les prix de la liste.
-LES TEXTES sont en français, clairs à la première lecture pour quelqu'un qui ne connaît ni la marque ni le métier ; ils font ressentir une scène ; aucune phrase vide. Le nom d'une prestation ou d'un produit et son prix s'écrivent tels que le dossier les donne. Rien d'inventé : aucun avis, aucun chiffre, aucun délai, aucune garantie, aucun service, aucun détail absent du dossier. Jamais « [À compléter] » ni un blanc à remplir : ce que le dossier ne dit pas ne se promet pas et ne s'écrit pas. Un formulaire donne ses étiquettes de champ et son bouton dans textes.
+${REGLES_DU_PLAN.vit}
+${REGLES_DU_PLAN.textes}
 LA FICHE PRODUIT est écrite pour le produit nommé dans la liste ; chacune de ses parties dit dans propre si elle ne vaut que pour lui (true) ou pour tous les produits de la marque (false : la fabrication, la livraison, les questions générales).
-LES PHOTOS sont créées pour leur partie, toutes différentes entre elles et de celles de l'accueil (décor, surface, cadrage, distance, moment de la journée) ; pas plus que le nombre permis par page ; aucune personne ; un produit n'apparaît que s'il a sa vraie photo (son nom exact dans produit). Si des photos sont jointes (C1, C2… : envoyées par le client ; M1, M2… : déjà créées pour sa marque), elles passent d'abord, telles quelles, là où elles disent vrai (lui, son équipe, son lieu, son travail) : sienne porte alors leur numéro et photo reste null ; une photo déjà prise par l'accueil ne revient pas. Beaucoup de parties vivent très bien sans photo : un grand texte, une liste, un tableau, des volets.
-Aucun pictogramme dessiné, aucune photo dans une arche.
+${REGLES_DU_PLAN.photos}
+${REGLES_DU_PLAN.jamais}
 Réponds en JSON : pages (une par page de la liste, dans l'ordre : cle ; idee (la page en une phrase) ; facon (« pièce:façon » choisie dans la liste, ou null si la page n'a pas de pièce) ; sections (dans l'ordre : nom, pourquoi (la question du visiteur), disposition (précise), fond (clair, doux, couleur de la marque, sombre ou photo), textes (TOUS les textes exacts dans l'ordre de lecture), vit (la liste montrée, ou null), photo (la photo à créer, en une ou deux phrases, ou null), produit (le nom exact d'un produit qui a sa vraie photo, si la photo le met en scène ; sinon null), format (paysage, portrait ou carre), sienne (« C2 » ou null), propre (fiche produit seulement)) ; google (titre de 50 à 60 signes, description de 130 à 155 signes)).`;
 
 /** Une façon de la pièce, dite au concepteur : « tn-achat:portrait : une grande photo en hauteur… ». */
@@ -156,7 +176,14 @@ export function blocsDe(p: PageADessiner, plan: PlanDUnePage): Bloc[] {
   return l;
 }
 /** La page en un ou deux dessins, à peu près de même hauteur (une pièce qui fonctionne et une grande photo prennent de la place). */
-export function dessinsDeLaPage(p: PageADessiner, plan: PlanDUnePage): Bloc[][] {
+export function dessinsDeLaPage(p: PageADessiner, plan: PlanDUnePage, /** Les parties de chaque dessin déjà fait : elles y restent, une partie de plus rejoint sa voisine. */ deja?: readonly (readonly number[])[] | null): Bloc[][] {
+  if (deja?.length) {
+    const out: Bloc[][] = deja.map(() => []);
+    let ici = 0;
+    // La pièce qui fonctionne suit la partie qui la précède.
+    for (const b of blocsDe(p, plan)) { if ("partie" in b) ici = Math.max(0, deja.findIndex((l) => l.includes(b.partie))); out[ici].push(b); }
+    return out;
+  }
   const blocs = blocsDe(p, plan), poids = (b: Bloc) => ("piece" in b ? 9 : 4 + Math.min(8, plan.sections[b.partie - 1].textes.length / 2) + (plan.sections[b.partie - 1].photo || plan.sections[b.partie - 1].sienne ? 2 : 0) + (plan.sections[b.partie - 1].vit ? 3 : 0));
   if (p.dessins === 1 || blocs.length < 4) return [blocs];
   const total = blocs.reduce((n, b) => n + poids(b), 0);
@@ -173,15 +200,15 @@ const regles = (essai: boolean) => (essai ? `${REGLES_DES_PAGES} ; un produit de
  * Les consignes des dessins d'une page. Images jointes, dans l'ordre : le logo, le haut de son accueil validé (l'allure de tout le
  * site), le dessin d'avant de la même page quand il y en a un ; puis les vraies photos des produits, ajoutées par la tâche.
  */
-export function consignesDeLaPage(p: PageADessiner, plan: PlanDUnePage, id: Identite, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean; vivants?: Vivants; /** Ce que montre la pièce qui fonctionne, avec ses vraies données. */ montre?: string | null; ligneDuLogo?: readonly string[] } = {}): ConsigneDePage[] {
-  const groupes = dessinsDeLaPage(p, plan), piece = pieceDe(p, plan.facon), sansPhoto = blocSansPhoto(o.produits ?? [], !!o.essai);
+export function consignesDeLaPage(p: PageADessiner, plan: PlanDUnePage, id: Identite, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean; vivants?: Vivants; /** Ce que montre la pièce qui fonctionne, avec ses vraies données. */ montre?: string | null; ligneDuLogo?: readonly string[]; /** Ses dessins d'avant, quand il fait changer quelque chose : les parties de chacun. */ dejaDessines?: readonly (readonly number[])[] | null } = {}): ConsigneDePage[] {
+  const tous = dessinsDeLaPage(p, plan, o.dejaDessines).map((g, k) => ({ g, nom: nomDuDessin(p.cle, k + 1) })), pleins = tous.filter((x) => x.g.length), groupes = pleins.map((x) => x.g), piece = pieceDe(p, plan.facon), sansPhoto = blocSansPhoto(o.produits ?? [], !!o.essai);
   const parties = (g: Bloc[]) => g.flatMap((b) => ("partie" in b ? [b.partie] : [])), noms = (ids: number[]) => ids.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(", ");
   const ligne = o.ligneDuLogo?.map((x) => x.trim()).filter(Boolean) ?? [];
   return groupes.map((g, k): ConsigneDePage => {
     const ids = parties(g), avant = groupes.slice(0, k).flatMap(parties), apres = groupes.slice(k + 1).flatMap(parties), premier = k === 0;
     const decrire = g.map((b) => ("piece" in b ? `BLOC QUI FONCTIONNE « ${QUOI_FAIT[piece?.id ?? ""] ?? "agir"} » : ${piece?.dit || "sobre et clair"}${o.montre ? ` ; il montre : ${o.montre}` : ""}. Il a les boutons, les titres et les cadres de l'accueil.` : decrireSections(plan, [b.partie], o))).join("\n");
     return {
-      nom: nomDuDessin(p.cle, k + 1), cle: p.cle, titre: p.nom, sections: ids, piece: g.some((b) => "piece" in b), entete: premier, deja: avant, ailleurs: [...avant, ...apres], suite: premier ? null : nomDuDessin(p.cle, k),
+      nom: pleins[k].nom, cle: p.cle, titre: p.nom, sections: ids, piece: g.some((b) => "piece" in b), entete: premier, deja: avant, ailleurs: [...avant, ...apres], suite: premier ? null : pleins[k - 1].nom,
       prompt: [
         `MAQUETTE DE SITE INTERNET de la marque « ${id.marque} ». Rendu d'une capture d'écran nette et plate, SANS navigateur, sans écran, sans appareil autour, sans perspective. Niveau des meilleurs sites.`,
         `IDENTITÉ : ${id.couleurs}. ${id.polices}. ${premier ? `Le LOGO fourni (image 1) est posé tel quel dans l'en-tête, en ENTIER, avec TOUTES ses lignes${ligne.length ? ` (${ligne.map((x) => `« ${x} »`).join(" puis ")})` : ""}, sans aucun mot ajouté, retiré ou changé.` : "AUCUN logo ni en-tête dans ce dessin (le logo, image 1, est joint seulement pour ses couleurs)."}`,
@@ -227,30 +254,53 @@ export function demandeDeRelectureDePage(p: PageADessiner, plan: PlanDUnePage, c
 export const RetoucheSchema = z.object({
   compris: z.string().min(5).max(400),
   changements: z.array(z.object({ page: z.string().max(40), section: z.number().int().min(1).max(12), nouvelle: SectionSchema.nullable() })).max(12),
+  /** Une partie de plus : la page, le numéro de la partie après laquelle elle se pose, et la partie entière. */
+  ajouts: z.array(z.object({ page: z.string().max(40), apres: z.number().int().min(0).max(12), nouvelle: SectionSchema })).max(3).nullable().optional().catch(null),
   dessins: z.array(z.string().max(40)).max(14),
 });
 export type Retouche = z.infer<typeof RetoucheSchema>;
 export const RETOUCHE_SYSTEM = `Tu es le directeur artistique et le concepteur-rédacteur d'une petite agence. Le client a vu les dessins de son site et te dit, avec ses mots, ce qu'il veut changer. Tu as sous les yeux ses dessins et leur plan. Tu comprends ce qu'il veut VRAIMENT, même dit vite, mal écrit ou en parlant d'un seul détail, et tu le fais : ni moins, ni autre chose.
 - Un changement de texte, de photo, de disposition ou de fond : réécris la section concernée en entier dans changements (page, section : son numéro à partir de 1, nouvelle : tous ses champs, avec ce qui change et tout ce qui ne change pas, mot pour mot). nouvelle à null : la section est retirée.
+- Une partie de plus (« ajoute mes horaires », « il manque la livraison ») : ajouts (page ; apres : le numéro de la partie après laquelle elle se pose, là où le visiteur se pose la question, jamais avant l'ouverture ni après la dernière ; nouvelle : tous ses champs, dans la même voix, avec une disposition et un fond qui ne sont ceux d'aucune de ses deux voisines). Les numéros des autres parties restent ceux de la liste. Rien à ajouter : ajouts à null.
 - Un changement d'allure (plus sombre, plus aéré, des titres plus grands, une autre ambiance de photos) : mets-le dans la disposition et le fond de chaque section touchée.
 - dessins : le nom exact de chaque dessin à refaire, parmi ceux de la liste ; seulement ceux où le changement se voit. S'il parle de tout le site ou de toute la page, tous ceux de la page.
 Rien d'inventé : aucun fait absent du dossier ou de ses mots. Une demande qui sort du dessin (son logo, ses prix, ses produits) ne se fait pas ici : dis-le dans compris et ne change rien pour elle.
-Réponds en JSON : compris (en une phrase simple, ce qu'il veut et ce que tu changes), changements, dessins.`;
+Réponds en JSON : compris (en une phrase simple, ce qu'il veut et ce que tu changes), changements, ajouts, dessins.`;
 /** La demande de la retouche : son plan, ses dessins, ses mots. */
 export const demandeDeRetouche = (o: { dossier: string; mots: string; pages: readonly { cle: string; nom: string; plan: PlanDesSections; dessins: readonly { nom: string; sections: readonly number[] }[] }[] }): string => [
   `DOSSIER DU PROJET :\n${o.dossier}`,
   ...o.pages.map((p) => `PAGE « ${p.cle} » (${p.nom}) :\n${p.plan.sections.map((s, i) => `${i + 1}. ${JSON.stringify(s)}`).join("\n")}\nSES DESSINS : ${p.dessins.map((d) => `${d.nom} (sections ${d.sections.join(", ") || "aucune : la pièce qui fonctionne"})`).join(" ; ")}`),
   `CE QUE LE CLIENT VEUT CHANGER (ses mots) : « ${o.mots} »`,
 ].join("\n\n");
-/** Le plan corrigé d'une page et ses dessins à refaire (sans IA) : ceux que le concepteur nomme, et tous ceux d'une section changée. */
-export function appliquerRetouche<P extends PlanDesSections>(cle: string, plan: P, r: Retouche, dessins: readonly { nom: string; sections: readonly number[] }[], minimum: number): { plan: P; refaire: string[]; /** Retraits refusés : la page n'aurait plus assez de parties. */ gardees: string[] } {
-  const miens = r.changements.filter((c) => c.page.trim().toLowerCase() === cle && c.section <= plan.sections.length);
+/** Au plus tant de parties sur une page, les retirées comprises : le modèle de code les numérote jusque-là. */
+export const PARTIES_MAX = 12;
+type DessinDeLaPage = { nom: string; sections: number[]; appareil?: "ordinateur" | "telephone" };
+/**
+ * Le plan corrigé d'une page et ses dessins à refaire (sans IA) : ceux que le concepteur nomme, et tous ceux d'une section changée. Une
+ * partie de plus rejoint le dessin de sa voisine : lui seul est refait, les autres gardent leur image (leurs numéros suivent).
+ */
+export function appliquerRetouche<P extends PlanDesSections, D extends DessinDeLaPage>(cle: string, plan: P, r: Retouche, dessins: readonly D[], minimum: number, /** 0 : la pièce qui fonctionne est en haut, une partie peut venir juste après elle. */ premiere: 0 | 1 = 1): { plan: P; dessins: D[]; refaire: string[]; /** Retraits refusés : la page n'aurait plus assez de parties. */ gardees: string[]; ajoutees: string[]; /** Parties de plus refusées : la page est pleine. */ pleines: string[] } {
+  const ici = (x: { page: string }) => x.page.trim().toLowerCase() === cle, miens = r.changements.filter((c) => ici(c) && c.section <= plan.sections.length);
   const retirees = miens.filter((c) => !c.nouvelle).map((c) => c.section), garde = plan.sections.length - retirees.length >= minimum;
-  const sections: SectionDuPlan[] = plan.sections.map((s, i) => miens.find((c) => c.section === i + 1)?.nouvelle ?? s);
-  const touches = new Set([...miens.filter((c) => c.nouvelle || garde).map((c) => c.section)]);
-  const refaire = dessins.filter((d) => r.dessins.includes(d.nom) || d.sections.some((n) => touches.has(n))).map((d) => d.nom);
+  let sections: SectionDuPlan[] = plan.sections.map((s, i) => miens.find((c) => c.section === i + 1)?.nouvelle ?? s);
   // Une section retirée garde son numéro (ses dessins le portent) ; elle ne se dessine ni ne se code plus.
-  return { plan: { ...plan, sections: garde ? sections.map((s, i) => (retirees.includes(i + 1) ? { ...s, retiree: true } : s)) : sections }, refaire, gardees: garde ? [] : retirees.map((n) => plan.sections[n - 1].nom) };
+  if (garde) sections = sections.map((s, i) => (retirees.includes(i + 1) ? { ...s, retiree: true } : s));
+  const touches = new Set([...miens.filter((c) => c.nouvelle || garde).map((c) => c.section)]);
+  const refaire = new Set(dessins.filter((d) => r.dessins.includes(d.nom) || d.sections.some((n) => touches.has(n))).map((d) => d.nom));
+  let ds: D[] = dessins.map((d) => ({ ...d, sections: [...d.sections] })), morceaux = (plan as { morceaux?: number[][] }).morceaux?.map((m) => [...m]);
+  const ajoutees: string[] = [], pleines: string[] = [];
+  // De la fin vers le début : une partie posée ne déplace jamais la place des autres.
+  for (const a of (r.ajouts ?? []).filter(ici).map((x, i) => ({ x, i, apres: Math.max(premiere, Math.min(x.apres, plan.sections.length)) })).sort((x, y) => y.apres - x.apres || y.i - x.i)) {
+    if (sections.length >= PARTIES_MAX) { pleines.push(a.x.nouvelle.nom); continue; }
+    const { retiree: _r, ...neuve } = a.x.nouvelle, voisine = Math.max(1, a.apres);
+    const suivre = (l: readonly number[], avec: boolean) => { const l2 = l.map((n) => (n > a.apres ? n + 1 : n)); return avec && l.includes(voisine) ? [...l2, a.apres + 1].sort((x, y) => x - y) : l2; };
+    for (const d of ds) if (d.appareil !== "telephone" && d.sections.includes(voisine)) refaire.add(d.nom);
+    ds = ds.map((d) => ({ ...d, sections: suivre(d.sections, d.appareil !== "telephone") }));
+    morceaux = morceaux?.map((m) => suivre(m, true));
+    sections = [...sections.slice(0, a.apres), neuve, ...sections.slice(a.apres)];
+    ajoutees.unshift(neuve.nom);
+  }
+  return { plan: { ...plan, sections, ...(morceaux ? { morceaux } : {}) }, dessins: ds, refaire: ds.filter((d) => refaire.has(d.nom)).map((d) => d.nom), gardees: garde ? [] : retirees.map((n) => plan.sections[n - 1].nom), ajoutees, pleines };
 }
 /** La consigne d'un dessin que le client fait changer : son dessin d'avant est joint, tout ce qu'il n'a pas demandé reste. */
 export const consigneDeRetouche = (prompt: string, o: { mots: string; compris: string; image: number }): string => `LE CLIENT A VU CE DESSIN ET DEMANDE UN CHANGEMENT. L'image ${o.image} est le dessin qu'il a vu. Refais-le en entier avec ce changement et rien d'autre : tout ce qu'il ne demande pas reste comme sur l'image ${o.image} (mise en page, photos, couleurs, textes). Ses mots : « ${o.mots.trim().slice(0, 900)} ». Ce qu'il faut faire : ${o.compris.trim()}\n${prompt}`;

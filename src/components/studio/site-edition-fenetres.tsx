@@ -2,8 +2,8 @@
 /** Les fenêtres de « Votre site » : pages, menu, versions, ajout d'une section, mise en ligne. */
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowDown, ArrowUp, Check, Eye, Pencil, Plus, RotateCcw, Trash2, Wand2 } from "lucide-react";
-import { api, Badge, Button, cx, formatDate, Input, Modal, Select, Spinner, useApi, useToast } from "../ui";
+import { ArrowDown, ArrowUp, Check, Eye, Pencil, PencilLine, Plus, RotateCcw, Trash2, Wand2 } from "lucide-react";
+import { api, Badge, Button, cx, formatDate, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { useProject } from "./project-context";
 import { vouvoyer } from "./vouvoyer";
@@ -15,12 +15,30 @@ import type { Agir, EtatDuSite, LienMenu } from "./site-edition-types";
 const SitePublication = dynamic(() => import("./site-publication").then((m) => m.SitePublication), { ssr: false });
 const petit = "grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2 disabled:opacity-30";
 
+/**
+ * SINA LA DESSINE POUR LUI (23 décembre 2026) : sur un site dessiné, une page ou une partie de plus se demande avec ses mots. Elle est
+ * dessinée dans l'allure de son site, montrée, puis ajoutée ; le prix s'affiche dans la conversation avant tout.
+ */
+function LaFaireDessiner({ titre, exemple, envoyer, onFait }: { titre: string; exemple: string; envoyer: (mots: string) => string; onFait: () => void }) {
+  const t = useT(), { dire, busy, error } = useDireASina(), [mots, setMots] = useState("");
+  return (
+    <form className="grid gap-2 rounded-xl border border-ink p-3" data-ct-dessiner onSubmit={async (e) => { e.preventDefault(); if (mots.trim().length > 2 && await dire(envoyer(mots.trim()))) { setMots(""); onFait(); } }}>
+      <p className="font-semibold">{titre}</p>
+      <p className="text-sm text-muted">{t("Dites ce qu'elle doit raconter. SINA la dessine dans l'allure de votre site, vous la montre, puis l'ajoute. Le reste de votre site ne bouge pas.", "Say what it should tell. SINA draws it in the style of your site, shows it to you, then adds it. The rest of your site doesn't change.")}</p>
+      <Textarea rows={2} maxLength={1200} value={mots} onChange={(e) => setMots(e.target.value)} placeholder={exemple} aria-label={titre} />
+      <div className="flex flex-wrap items-center gap-2"><Button type="submit" loading={busy} disabled={mots.trim().length < 3} icon={<PencilLine className="size-4" />}>{t("Demander à SINA", "Ask SINA")}</Button><p className="min-w-0 flex-1 basis-48 text-xs text-muted">{t("Le prix s'affiche avant de commencer.", "The price is shown before anything starts.")}</p></div>
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+    </form>
+  );
+}
+
 export function FenetrePages({ open, onClose, etat, agir, occupe, aller }: { open: boolean; onClose: () => void; etat: EtatDuSite; agir: Agir; occupe: boolean; aller: (k: string) => void }) {
   const t = useT();
   const [nouvelle, setNouvelle] = useState(""), [renomme, setRenomme] = useState<{ key: string; label: string } | null>(null), [sur, setSur] = useState<string | null>(null);
   return (
     <Modal open={open} onClose={onClose} title={t("Les pages de votre site", "Your site's pages")} wide>
       <div className="grid gap-4">
+        {etat.dessine && <LaFaireDessiner titre={t("Une page de plus, dessinée pour vous", "One more page, drawn for you")} exemple={t("Une page pour mes ateliers du samedi : ce qu'on y fait, le prix, comment s'inscrire", "A page for my Saturday workshops: what we do, the price, how to sign up")} envoyer={(m) => t(`Ajoute une page à mon site : ${m}`, `Add a page to my site: ${m}`)} onFait={onClose} />}
         <ul className="grid gap-2" data-ct-pages-liste>
           {etat.pages.map((p) => <li key={p.key} className="rounded-xl border border-line px-3 py-1.5">
             {renomme?.key === p.key ? <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (await agir("page-renommer", { page: p.key, label: renomme.label })) setRenomme(null); }}>
@@ -36,6 +54,7 @@ export function FenetrePages({ open, onClose, etat, agir, occupe, aller }: { ope
           </li>)}
         </ul>
         <form className="grid gap-2 rounded-xl bg-paper-2 p-3 sm:grid-cols-[1fr_auto]" onSubmit={async (e) => { e.preventDefault(); if (await agir("page-ajouter", { label: nouvelle.trim() })) { setNouvelle(""); onClose(); } }}>
+          {etat.dessine && <p className="text-sm text-muted sm:col-span-2">{t("Ou une page simple, tout de suite et gratuitement : vous écrivez ses textes et posez sa photo vous-même.", "Or a simple page, right away and free: you write its text and add its photo yourself.")}</p>}
           <Input value={nouvelle} maxLength={40} onChange={(e) => setNouvelle(e.target.value)} placeholder={t("Le nom de la nouvelle page, par exemple « Nos ateliers »", "New page name, e.g. “Our workshops”")} aria-label={t("Nom de la nouvelle page", "New page name")} data-ct-nouvelle-page />
           <Button type="submit" loading={occupe} disabled={nouvelle.trim().length < 2} icon={<Plus className="size-4" />}>{t("Ajouter la page", "Add page")}</Button>
         </form>
@@ -94,7 +113,7 @@ export function FenetreVersions({ open, onClose, etat, agir, occupe }: { open: b
   );
 }
 
-export function FenetreAjouter({ open, onClose, projectId, rev, ou, ajouter, occupe }: { open: boolean; onClose: () => void; projectId: string; rev: number; ou: string; ajouter: (id: string) => Promise<void>; occupe: boolean }) {
+export function FenetreAjouter({ open, onClose, projectId, rev, ou, apres, dessine, ajouter, occupe }: { open: boolean; onClose: () => void; projectId: string; rev: number; ou: string; /** Le nom de la section après laquelle elle se pose. */ apres?: string | null; dessine?: boolean; ajouter: (id: string) => Promise<void>; occupe: boolean }) {
   const t = useT();
   const { data, error, reload } = useApi<{ sections: { id: string; titre: string; famille: string; quoi: string }[] }>(open ? `/api/projects/${projectId}/custom-theme/edit?quoi=sections` : null);
   const [famille, setFamille] = useState<string | null>(null), [choix, setChoix] = useState<string | null>(null);
@@ -103,6 +122,10 @@ export function FenetreAjouter({ open, onClose, projectId, rev, ou, ajouter, occ
   return (
     <Modal open={open} onClose={onClose} title={t(`Ajouter une section à « ${ou} »`, `Add a section to “${ou}”`)} xl>
       {error ? <p role="alert" className="text-sm">{error} <Button size="sm" variant="secondary" onClick={() => reload()}>{t("Réessayer", "Retry")}</Button></p> : !data ? <Spinner /> : <div className="grid gap-4" data-ct-ajout>
+        {dessine && <>
+          <LaFaireDessiner titre={t("Une section dessinée pour vous", "A section drawn for you")} exemple={t("Ma livraison : où je livre, combien ça coûte, quand on reçoit", "My delivery: where I deliver, what it costs, when it arrives")} envoyer={(m) => t(`Ajoute une partie à ma page « ${ou} »${apres ? `, juste après « ${apres} »` : ""} : ${m}`, `Add a section to my “${ou}” page${apres ? `, right after “${apres}”` : ""}: ${m}`)} onFait={onClose} />
+          <p className="text-sm text-muted">{t("Ou posez vous-même une section toute prête, gratuitement :", "Or place a ready-made section yourself, free:")}</p>
+        </>}
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label={t("Familles de sections", "Section families")}>{familles.map((x) => <button key={x} type="button" role="tab" aria-selected={x === f} onClick={() => setFamille(x)} className={cx("h-9 shrink-0 rounded-full border px-3 text-sm", x === f ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}>{x}</button>)}</div>
         <div className="grid gap-4 md:grid-cols-[260px_1fr]">
           <ul className="grid max-h-[46dvh] content-start gap-1.5 overflow-y-auto pr-1">{liste.map((s) => <li key={s.id}><button type="button" onClick={() => setChoix(s.id)} aria-pressed={s.id === choix} className={cx("w-full rounded-xl border p-3 text-left text-sm font-medium", s.id === choix ? "border-signal bg-signal-soft/40" : "border-line hover:border-ink")}>{s.titre}</button></li>)}</ul>

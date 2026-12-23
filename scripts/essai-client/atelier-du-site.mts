@@ -10,22 +10,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { repondre } from "../../tests/site-dessine-atelier";
-import { PAGES_FAUTEUIL, PAGES_PLOMBIER, PLAN_FAUTEUIL, PLAN_PLOMBIER } from "../../tests/site-dessine-marques";
+import { ajoutFauteuil, ajoutPlombier, PAGES_FAUTEUIL, PAGES_PLOMBIER, PLAN_FAUTEUIL, PLAN_PLOMBIER } from "../../tests/site-dessine-marques";
 import { SCENES } from "../../tests/tenue-fauteuil-fixtures";
 
 const sharp = createRequire(path.join(process.cwd(), "package.json"))("sharp") as typeof import("sharp");
 const services = process.env.DOUBLURE_SITE === "plombier", PLAN = services ? PLAN_PLOMBIER : PLAN_FAUTEUIL;
-const atelier = repondre(PLAN, { pages: services ? PAGES_PLOMBIER : PAGES_FAUTEUIL, mot: services ? "Un prix dit avant de commencer." : "Ta place, le soir." });
+const atelier = repondre(PLAN, { pages: services ? PAGES_PLOMBIER : PAGES_FAUTEUIL, mot: services ? "Un prix dit avant de commencer." : "Ta place, le soir.", ajout: services ? ajoutPlombier : ajoutFauteuil });
 
 /** Le spécialiste demandé, reconnu à la forme de sa réponse. */
 const QUI: [string, (k: Set<string>) => boolean][] = [
+  ["syna-dessin-ajout-1", (k) => k.has("compris") && k.has("sous")],
   ["syna-dessin-plan-1", (k) => k.has("morceaux") && k.has("sections")], ["syna-dessin-plan-pages-1", (k) => k.has("pages") && k.size === 1], ["syna-dessin-retouche-1", (k) => k.has("changements")],
   ["syna-dessin-juge-1", (k) => k.has("corrections") && k.has("avis")], ["syna-dessin-planche-1", (k) => k.has("refus") && k.has("avis")], ["syna-dessin-fidele-1", (k) => k.has("fidele")],
   ["syna-dessin-code-accueil-1", (k) => k.has("feuille")], ["syna-dessin-code-page-1", (k) => k.has("parties") && k.has("notes")], ["syna-dessin-mots-1", (k) => k.has("mots") && k.size === 1],
   ["syna-dessin-fiches-1", (k) => k.has("fiches")], ["syna-dessin-regard-1", (k) => k.has("note") && k.has("defauts")], ["syna-dessin-relecture-1", (k) => k.has("defauts") && k.has("avis")],
 ];
 /** Les jetons que le vrai spécialiste écrirait (réflexion comprise), d'après les coûts mesurés ou attendus (`dessin/couts.ts`) : la dépense jouée ressemble à la vraie. */
-const JETONS: Record<string, number> = { "syna-dessin-plan-1": 5_000, "syna-dessin-juge-1": 1_600, "syna-dessin-relecture-1": 800, "syna-dessin-plan-pages-1": 11_000, "syna-dessin-retouche-1": 2_200, "syna-dessin-planche-1": 1_000, "syna-dessin-fidele-1": 400, "syna-dessin-code-accueil-1": 24_000, "syna-dessin-code-page-1": 11_000, "syna-dessin-mots-1": 3_500, "syna-dessin-fiches-1": 4_000, "syna-dessin-regard-1": 2_200 };
+const JETONS: Record<string, number> = { "syna-dessin-ajout-1": 5_000, "syna-dessin-plan-1": 5_000, "syna-dessin-juge-1": 1_600, "syna-dessin-relecture-1": 800, "syna-dessin-plan-pages-1": 11_000, "syna-dessin-retouche-1": 2_200, "syna-dessin-planche-1": 1_000, "syna-dessin-fidele-1": 400, "syna-dessin-code-accueil-1": 24_000, "syna-dessin-code-page-1": 11_000, "syna-dessin-mots-1": 3_500, "syna-dessin-fiches-1": 4_000, "syna-dessin-regard-1": 2_200 };
 export const jetons = (cles: string[]): number => JETONS[QUI.find(([, f]) => f(new Set(cles)))?.[0] ?? ""] ?? 600;
 /** La réponse d'un spécialiste du site ; undefined : cette demande n'est pas pour lui. */
 export function reponse(cles: string[], prompt: string): unknown {
@@ -33,8 +34,13 @@ export function reponse(cles: string[], prompt: string): unknown {
   if (!qui) return undefined;
   if (qui === "syna-dessin-retouche-1") {
     // Ses mots entre guillemets deviennent le titre de la deuxième partie de la page dont il parle.
-    const dit = [...prompt.matchAll(/« ([^»]{3,90}) »/g)].map((m) => m[1]), page = /page « Accueil »/.test(prompt) ? "home" : "home", s = PLAN.sections[1], titre = dit.filter((x) => !/^(Accueil|Contact|Questions|À propos)$/.test(x) && prompt.split(x).length < 4).at(-1) ?? "Ta place à toi, même en appartement.";
-    return { compris: `Un autre titre pour « ${s.nom} » : je l'écris.`, changements: [{ page, section: 2, nouvelle: { ...s, textes: [titre.charAt(0).toUpperCase() + titre.slice(1), ...s.textes.slice(1)] } }], dessins: [] };
+    // La page ou la partie qu'il ajoute, seule sous ses yeux : son titre change.
+    const seule = /^PAGE « ([\w-]+) » \(([^)]*)\) :\n1\. (\{.*\})$/m.exec(prompt), mots = /CE QUE LE CLIENT VEUT CHANGER \(ses mots\) : « ([\s\S]*) »$/.exec(prompt)?.[1] ?? "";
+    if (seule && seule[1] !== "home" && !/^PAGE « home »/m.test(prompt)) { const s = JSON.parse(seule[3]) as { nom: string; textes: string[] }, titre = [...mots.matchAll(/« ([^»]{3,90}) »/g)].map((m) => m[1]).at(-1) ?? s.textes[0]; return { compris: `Un autre titre pour « ${s.nom} » : je l'écris.`, changements: [{ page: seule[1], section: 1, nouvelle: { ...s, textes: [titre, ...s.textes.slice(1)] } }], ajouts: null, dessins: [] }; }
+    // Avant que son site soit construit, une partie de plus se pose sur le dessin de sa voisine.
+    if (/^Ajoute une partie/.test(mots)) return { compris: "J'ajoute cette partie juste avant les questions.", changements: [], ajouts: [{ page: "home", apres: 5, nouvelle: (services ? ajoutPlombier : ajoutFauteuil)("").sections[0] }], dessins: [] };
+    const dit = [...prompt.matchAll(/« ([^»]{3,90}) »/g)].map((m) => m[1]), page = "home", s = PLAN.sections[1], titre = dit.filter((x) => !/^(Accueil|Contact|Questions|À propos)$/.test(x) && prompt.split(x).length < 4).at(-1) ?? "Ta place à toi, même en appartement.";
+    return { compris: `Un autre titre pour « ${s.nom} » : je l'écris.`, changements: [{ page, section: 2, nouvelle: { ...s, textes: [titre.charAt(0).toUpperCase() + titre.slice(1), ...s.textes.slice(1)] } }], ajouts: null, dessins: [] };
   }
   return atelier.reponse({ tache: "strategy", promptKey: qui, prompt, detail: null as never, plafondDeLAppel: null, refus: null } as never);
 }
@@ -111,12 +117,19 @@ export function conversation(messages: { role: string; content: unknown }[], out
   if (!outils.includes("site_dessiner")) return undefined;
   const dernier = messages.filter((m) => m.role === "user").at(-1), tous = textes(dernier?.content), studio = tous.filter((x) => x.includes("<studio>") || /^Fait|^Pas fait|^Il a cliqué/.test(x)).join("\n"), mots = tous.filter((x) => !x.includes("<studio>") && !/^Fait|^Pas fait|^Il a cliqué/.test(x)).join("\n"), un = Array.isArray(dernier?.content) && (dernier!.content as Bloc[]).some((b) => b.type === "tool_result");
   if (/site_dessin_voir — Fait/.test(studio)) {
+    if (/Le dessin de ta (?:page|nouvelle partie)|Ton dessin est à jour/.test(studio)) return { texte: `Voilà le dessin. Je l'ai pensé avec ton site sous les yeux, pour qu'il ne redise rien et qu'il soit de la même main.\n\nIl te va, ou tu veux changer quelque chose ?${boutons("Il me va, ajoute-la à mon site", "Je veux changer quelque chose")}`, gestes: [] };
+    if (/est sur (?:ton site|ta page)/.test(studio)) return { texte: `C'est fait : elle est sur ton site, et rien d'autre n'a bougé. Regarde-la d'abord sur ton téléphone.\n\nTes visiteurs la verront quand on mettra ton site à jour. On le fait maintenant ?${boutons("Oui, mets mon site à jour", "Pas encore")}`, gestes: [] };
     if (/Ton site est fait/.test(studio)) return { texte: `Ton site est là, construit d'après tes dessins. Ouvre-le d'abord sur ton téléphone : c'est là que tes clients le verront.\n\nIl te manque encore tes informations légales. Tu me donnes ton numéro SIRET et la forme de ton entreprise ?`, gestes: [] };
     if (/tes autres pages/.test(studio)) return { texte: `Toutes tes pages sont dessinées, dans la même allure que l'accueil. Prends le temps de les ouvrir une par une.\n\nElles te vont, ou tu veux changer quelque chose ?${boutons("Elles me vont, construis le vrai site", "Je veux changer quelque chose")}`, gestes: [] };
     return { texte: `Voilà ton accueil. Je l'ai pensé autour d'une seule idée : ${PLAN.idee.charAt(0).toLowerCase()}${PLAN.idee.slice(1)}\n\nSur téléphone, je t'ai dessiné le premier écran ; le reste, je le vérifie sur le vrai site.\n\nIl te plaît, ou tu veux changer quelque chose ?${boutons("Il me plaît, fais les autres pages", "Je veux changer quelque chose")}`, gestes: [] };
   }
   if (un && /Il a cliqué « Confirmer »/.test(studio)) return { texte: "C'est parti. Je te montre tout dès que c'est prêt, et rien d'autre ne part sans ta réponse.", gestes: [] };
   if (un && /Noté/.test(studio)) return { texte: "C'est noté : ce sera le fil de ton site. Je commence par dessiner ton accueil, pour que tu le voies avant que je construise quoi que ce soit.", gestes: [{ name: "site_dessiner", input: { temps: "accueil", consigne: mots.slice(0, 300) || PLAN.idee } }] };
+  // Une page ou une partie de plus, sur un site déjà construit.
+  const nouvellePage = /^(?:Ajoute une page à mon site : |Crée une page pour ma prestation )([\s\S]+)$/.exec(mots.trim()), nouvellePartie = /^Ajoute une partie à ma page « ([^»]+) »[^:]*: ([\s\S]+)$/.exec(mots.trim());
+  if (/me va[.,]? (?:A|a)joute-la/.test(mots)) return { texte: "Je la construis d'après ce dessin, je la regarde sur téléphone et sur ordinateur, puis je la pose dans ton site. Le reste ne bouge pas.", gestes: [{ name: "site_dessiner", input: { temps: "site" } }] };
+  if (nouvellePage) return { texte: "Bonne idée : quelqu'un qui cherche exactement ça tombera sur sa réponse. Je la pense avec ton site sous les yeux, puis je te la dessine.", gestes: [{ name: "site_dessiner", input: { ajout: { quoi: nouvellePage[1].slice(0, 600), nom: services ? "Recherche de fuite" : "La livraison" } } }] };
+  if (nouvellePartie) return { texte: "Je l'écris pour cette page-là, sans redire ce qu'elle dit déjà, et je te la dessine d'abord.", gestes: [{ name: "site_dessiner", input: { ajout: { quoi: nouvellePartie[2].slice(0, 600), page: nouvellePartie[1] } } }] };
   if (/construi|vrai site|vraie boutique/i.test(mots)) return { texte: "Je construis ton vrai site d'après tes dessins : les photos, chaque page, puis je le vérifie sur téléphone et sur ordinateur.", gestes: [{ name: "site_dessiner", input: { temps: "site" } }] };
   if (/^Sur les dessins, page|change|plutôt/i.test(mots)) return { texte: "Je change ça, et je ne touche à rien d'autre.", gestes: [{ name: "site_dessiner", input: { retouches: mots.slice(0, 600) } }] };
   if (/autres pages/i.test(mots)) return { texte: "Je pense toutes tes autres pages ensemble, pour qu'elles ne se répètent pas, puis je les dessine.", gestes: [{ name: "site_dessiner", input: { temps: "pages" } }] };

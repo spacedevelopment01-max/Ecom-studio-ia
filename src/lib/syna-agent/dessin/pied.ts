@@ -34,3 +34,16 @@ export function piedDuSite(html: string, pages: readonly PageDuPied[], boutique:
   // Un métier de services n'encaisse pas sur son site : aucune ligne de paiement à remplir.
   return boutique ? out : out.replace(/<li data-tn-cle="paiement">[\s\S]*?<\/li>/, "").replace(/<span data-tn-paiements>[\s\S]*?<\/span>/, "");
 }
+
+/** Le même pied avec une page de plus : son lien rejoint ce que le site propose, avant l'aide et les mentions. Ses mots à lui ne bougent pas. */
+export function piedAvecLaPage(html: string, p: { cle: string; nom: string }): string {
+  if (html.includes(`data-go="${p.cle}"`)) return html;
+  // Un pied en colonnes : la première est celle de ce qu'il propose.
+  const colonnes = html.replace(/(<nav class="tn-cols"[^>]*>\s*<div\b[^>]*>)([\s\S]*?)(<\/div>)/, (_m, a: string, dedans: string, b: string) => `${a}${dedans}${lien([p.nom, p.cle], "tn-l")}${b}`);
+  if (colonnes !== html) return colonnes;
+  // Un pied sur une ligne : juste avant l'aide, le contact ou les mentions.
+  return html.replace(/(<nav class="tn-p-liens"[^>]*>)([\s\S]*?)(<\/nav>)/, (_m, a: string, dedans: string, b: string) => {
+    const i = dedans.search(/<a\b[^>]*data-go="(?:aide|contact|legal)\b/), ou = i < 0 ? dedans.length : i;
+    return `${a}${dedans.slice(0, ou)}${lien([p.nom, p.cle])}${dedans.slice(ou)}${b}`;
+  });
+}

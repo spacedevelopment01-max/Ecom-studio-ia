@@ -60,6 +60,24 @@ export const PAR_PAGE_ESSAI: Record<string, SectionDuPlan[]> = {
 /** Le plan des autres pages, d'après la vraie liste donnée par le Studio. */
 export const planDesPages = (prompt: string, parPage: Record<string, SectionDuPlan[]> = PAR_PAGE_ESSAI) => ({ pages: [...prompt.matchAll(/cle « ([\w-]+) », page « ([^»]+) »/g)].map(([, cle, nom]) => ({ cle, idee: `La page « ${nom} », claire dès le premier écran.`, facon: /façons possibles \(facon\) : ([\w-]+:[\w-]+)/.exec(prompt.slice(prompt.indexOf(`cle « ${cle} »`)))?.[1] ?? null, sections: parPage[cle] ?? parPage.aide, google: { titre: `${nom}, tout ce qu'il faut savoir`, description: `Tout ce que vous cherchez sur la page ${nom}, dit simplement et sans détour.` } })) });
 
+/** Ce qu'il ajoute à son site, pensé d'après la vraie demande du Studio : une page de quatre parties, ou une seule partie. */
+export const planDeLAjout = (prompt: string, o: { sous?: string | null; apres?: number | null } = {}) => {
+  const page = /À PENSER : UNE PAGE DE PLUS/.test(prompt), nom = /qu'il appelle « ([^»]+) »/.exec(prompt)?.[1] ?? (page ? "Les ateliers" : "La livraison");
+  return page ? {
+    compris: `J'ajoute une page « ${nom} » : ce qu'on y fait, et comment venir.`, nom, idee: "Venir mettre les mains dans la terre.", sous: o.sous ?? null, apres: null,
+    sections: [
+      S("Le samedi matin", "grand titre à gauche, une phrase à droite", "doux", ["Le samedi, l'atelier est ouvert.", "Trois heures pour tourner sa première tasse."]),
+      S("Ce qu'on y fait", "photo haute à gauche, texte à droite", "clair", ["On commence par une boule de terre.", "Puis le tour, puis l'eau."], { photo: "Une boule de terre sur un tour, des bols crus derrière.", format: "portrait" }),
+      S("Avant de venir", "questions en volets, une colonne étroite", "doux", ["Avant de venir", "Faut-il savoir tourner ?", "Non, tout se montre sur place."]),
+      S("Venir", "bandeau de texte centré avec un bouton", "couleur de la marque", ["Une place samedi ?", "Écrire à l'atelier"]),
+    ],
+    google: { titre: "Atelier poterie du samedi matin, tournez votre tasse", description: "Trois heures à l'atelier, le samedi matin : une boule de terre, un tour, et votre première tasse." },
+  } : {
+    compris: "J'ajoute une partie sur la livraison, là où on se la demande.", nom, idee: "Savoir quand ça arrive.", sous: null, apres: o.apres ?? null,
+    sections: [S("La livraison", "texte à gauche, photo carrée à droite", "clair", ["Ça part de l'atelier.", "Chaque pièce voyage calée dans du papier."], { photo: "Un carton ouvert, des bols calés dans du papier froissé.", format: "carre" })], google: null,
+  };
+};
+
 // ---------------------------------------------------------------- le « modèle de code »
 export const FEUILLE_ESSAI = `:root{--marge:clamp(20px,5vw,72px);--espace:clamp(60px,9vw,128px)}
 .partie{padding:var(--espace) var(--marge)}
@@ -96,7 +114,7 @@ export function codeDeLaPage(prompt: string, o: { h1?: boolean; oublier?: number
 }
 
 /** Répond à la place de tous les spécialistes. `surprises` : ce qu'un essai veut voir arriver (un refus, un oubli, une phrase inventée). */
-export function repondre(plan: PlanPage, surprises: { dessinRefuse?: string; photoRefusee?: string; oublier?: [string, number]; inventer?: [string, string]; regard?: (page: string) => { partie: number; quoi: string; corriger: string }[]; pagesOubliees?: string[]; retouche?: unknown; /** Les autres pages de CETTE marque inventée (sinon celles de la vaisselle et de l'élagueuse). */ pages?: Record<string, SectionDuPlan[]>; /** Ce que le rédacteur met dans les pièces qui fonctionnent. */ mot?: string } = {}) {
+export function repondre(plan: PlanPage, surprises: { dessinRefuse?: string; photoRefusee?: string; oublier?: [string, number]; inventer?: [string, string]; regard?: (page: string) => { partie: number; quoi: string; corriger: string }[]; pagesOubliees?: string[]; retouche?: unknown; /** Ce que le concepteur pense d'un ajout. */ ajout?: unknown; /** Les autres pages de CETTE marque inventée (sinon celles de la vaisselle et de l'élagueuse). */ pages?: Record<string, SectionDuPlan[]>; /** Ce que le rédacteur met dans les pièces qui fonctionnent. */ mot?: string } = {}) {
   const appels: { cle: string; prompt: string }[] = [], vus = new Set<string>(), pageDe = (p: string) => /^PAGE « ([^»]+) »/m.exec(p)?.[1] ?? "";
   const reponse = (m: AppelMesure): unknown => {
     const cle = m.promptKey ?? "", prompt = m.prompt ?? "", une = (k: string) => { if (vus.has(k)) return false; vus.add(k); return true; };
@@ -114,6 +132,7 @@ export function repondre(plan: PlanPage, surprises: { dessinRefuse?: string; pho
     if (cle === "syna-dessin-regard-1") return { note: 8, defauts: (surprises.regard?.(pageDe(prompt)) ?? []).map((d) => ({ ecran: "les deux", ...d })), avis: "Fidèle aux dessins." };
     if (cle === "syna-dessin-fiches-1") return { fiches: [...prompt.matchAll(/^- handle « ([^»]+) », « ([^»]+) »/gm)].map(([, handle, titre]) => ({ handle, textes: [...prompt.matchAll(/^ {2}(\d+\.\d+) : (.*)$/gm)].filter(([, , t]) => /toute seule|Four, micro/.test(t)).map(([, id]) => ({ id, texte: `${titre} : à prendre en main.` })), retirer: [2], google: { titre: `${titre} en grès, tourné à la main`, description: `${titre} en grès tourné à la main, fait pour servir tous les jours, dans l'atelier.` } })) };
     if (cle === "syna-dessin-retouche-1") return surprises.retouche;
+    if (cle === "syna-dessin-ajout-1") return typeof surprises.ajout === "function" ? surprises.ajout(prompt) : surprises.ajout ?? planDeLAjout(prompt);
     throw new Error(`appel inattendu : ${cle}`);
   };
   return { appels, reponse };

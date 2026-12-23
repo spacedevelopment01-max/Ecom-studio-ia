@@ -275,7 +275,7 @@ export function delivered(r: RunRef, tool: string, ids: string[]): Proof {
       if (result.etape === "site") { if (!loadCustomTheme(r.project_id!)?.pages.length) return missing(); continue; }
       if (result.change) return { ok: true, review: true, note: L("Regarde tes dessins à jour.", "Review your updated drawings.") };
       if (
-        !["dessins", "pages"].includes(result.etape) ||
+        !["dessins", "pages", "ajout"].includes(result.etape) ||
         !result.dessins?.length ||
         !result.dessins.every((id: string) => asset(r, id, "image"))
       )

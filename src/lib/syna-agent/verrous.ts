@@ -28,6 +28,8 @@ export const PARTIE_LABEL: Record<Partie, { fr: string; en: string }> = {
   angle: { fr: "son angle", en: "the angle" }, site: { fr: "son site", en: "the site" }, publications: { fr: "ses publications", en: "the posts" },
 };
 
+const ACCORD: Record<Partie, string> = { identite: "e", marque: "e", angle: "", site: "", publications: "es" };
+
 /** L'outil qui valide chaque partie (avec l'accord écrit du client), et ce que le parcours relu doit confirmer. */
 export const VALIDATION: Record<string, Partie> = {
   "identity.choose": "identite", "brand.kit_validate": "marque", "angles.choose": "angle",
@@ -99,16 +101,19 @@ export function apresValidation(cid: string, tool: string, res: ToolResult): Par
   return p;
 }
 
-/** Refus d'un outil qui referait une partie verrouillée (avant toute exécution : rien n'est payé). null : permis. */
-export function refusVerrou(cid: string, tool: string): ToolResult | null {
+/**
+ * Refus d'un outil qui referait une partie verrouillée (avant toute exécution : rien n'est payé). null : permis. `neRefaitRien` : ce que
+ * l'outil dit de cet appel-là (`AgentTool.neRefaitRien`) ; ajouter une page à un site validé n'y refait rien (23 décembre 2026).
+ */
+export function refusVerrou(cid: string, tool: string, neRefaitRien = false): ToolResult | null {
   const parts = REFONT[tool];
-  if (!parts) return null;
+  if (!parts || neRefaitRien) return null;
   const r = registreOf(cid), closed = parts.filter((p) => ferme(r, p));
   if (!closed.length) return null;
-  const what = closed.map((p) => PARTIE_LABEL[p].fr).join(" et ");
+  const what = closed.map((p) => PARTIE_LABEL[p].fr).join(" et "), e = closed.length > 1 ? "es" : ACCORD[closed[0]];
   return {
     ok: false, internal: true,
-    summary: L(`Refusé : ${what} ${closed.length > 1 ? "sont validées" : "est validée"} par le client et ${closed.length > 1 ? "verrouillées" : "verrouillée"}. Rien n'est refait sans qu'il le demande lui-même.`, `Refused: ${closed.join(", ")} approved by the client and locked.`),
+    summary: L(`Refusé : ${what} ${e.endsWith("s") ? "sont" : "est"} validé${e} par le client et verrouillé${e}. Rien n'est refait sans qu'il le demande lui-même.`, `Refused: ${closed.join(", ")} approved by the client and locked.`),
     hint: `Si le client vient de te demander par écrit de changer ${what}, appelle d'abord etape.rouvrir (partie « ${closed[0]} », ses mots exacts), puis relance. Sinon, ne la touche pas.`,
   };
 }
@@ -148,7 +153,7 @@ export const rouvrirTool: AgentTool<{ partie: Partie; mots: string }> = {
   run: (ctx, a) => {
     const r = rouvrir(ctx.conversationId, a.partie, a.mots);
     if (!r.ok) return { ok: false, internal: true, summary: r.raison };
-    if (!r.parties.length) return { ok: true, summary: L(`${PARTIE_LABEL[a.partie].fr} n'était pas verrouillée.`, "Not locked.") };
+    if (!r.parties.length) return { ok: true, summary: L(`${PARTIE_LABEL[a.partie].fr} n'${a.partie === "publications" ? "étaient" : "était"} pas verrouillé${ACCORD[a.partie]}.`, "Not locked.") };
     return { ok: true, summary: L(`Rouvert à sa demande : ${r.parties.map((p) => PARTIE_LABEL[p].fr).join(", ")}.`, "Reopened."), changes: r.parties.map((p) => ({ module: "parcours", object: `verrou · ${p}`, summary: `rouvert à la demande du client : « ${a.mots.slice(0, 160)} »`, verified: true })) };
   },
 };

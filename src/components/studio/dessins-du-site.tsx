@@ -14,7 +14,7 @@ import { useDireASina } from "./contenus-commun";
 import { useProject } from "./project-context";
 
 export type DessinVu = { href: string; label: string; appareil?: "ordinateur" | "telephone"; page?: string; defauts?: string[] };
-export type EtatDesDessins = { temps: "accueil" | "pages" | "site" | "fini"; at: number; images: DessinVu[]; changements: string[] };
+export type EtatDesDessins = { temps: "accueil" | "pages" | "site" | "fini"; at: number; images: DessinVu[]; changements: string[]; /** Son site est construit : la page ou la partie de plus, dessinée, qui attend sa réponse. */ ajout?: { genre: "page" | "partie"; /** La page où elle va. */ cle: string; nom: string; page: string } | null };
 
 /** Les pages montrées, dans l'ordre du menu. */
 const pagesDe = (l: readonly DessinVu[], accueil: string) => [...new Set(l.map((x) => x.page ?? accueil))];
@@ -71,7 +71,7 @@ export function DessinsDuSite({ images, onPage }: { images: readonly DessinVu[];
 
 const ETAPES = ["accueil", "pages", "site"] as const;
 /**
- * Dans l'onglet Boutique, tant que le vrai site n'est pas construit : où il en est, ses dessins en grand, et ses deux réponses possibles
+ * Dans l'onglet Boutique, tant que le vrai site n'est pas construit (ou qu'une page de plus, dessinée, attend sa réponse) : où il en est, ses dessins en grand, et ses deux réponses possibles
  * (valider, ou dire ce qu'il veut changer). La réponse part à SINA ; le prix de la suite s'affiche dans la conversation, avant tout.
  */
 export function SiteEnDessins({ onFermer }: { /** Ouvert à côté d'un site déjà construit : de quoi y revenir. */ onFermer?: () => void }) {
@@ -84,33 +84,35 @@ export function SiteEnDessins({ onFermer }: { /** Ouvert à côté d'un site dé
   if (!data && !job) return null;
   const services = projet?.business === "services", temps = data?.temps ?? "accueil", rang = temps === "fini" ? 3 : ETAPES.indexOf(temps);
   const noms = [t("Les dessins de votre accueil", "Your home page drawings"), t("Les dessins de toutes vos pages", "The drawings of all your pages"), services ? t("Votre vrai site", "Your real website") : t("Votre vraie boutique", "Your real store")];
+  // Son site est construit : ce qui l'attend est la page ou la partie qu'il a demandée, et elle seule.
+  const plus = data?.ajout ?? null;
   const parti = async (texte: string) => { if (await dire(texte)) { setMots(null); setEnvoye(true); } };
-  const valider = () => parti(temps === "pages" ? t("L'accueil me va. On passe aux autres pages.", "The home page works for me. Let's do the other pages.") : t("Les dessins me vont. On construit le vrai site.", "The drawings work for me. Let's build the real site."));
+  const valider = () => parti(plus ? plus.genre === "page" ? t(`Le dessin de la page « ${plus.nom} » me va. Ajoute-la à mon site.`, `The drawing of the “${plus.nom}” page works for me. Add it to my site.`) : t(`Le dessin de « ${plus.nom} » me va. Ajoute-la à ma page « ${plus.page} ».`, `The drawing of “${plus.nom}” works for me. Add it to my “${plus.page}” page.`) : temps === "pages" ? t("L'accueil me va. On passe aux autres pages.", "The home page works for me. Let's do the other pages.") : t("Les dessins me vont. On construit le vrai site.", "The drawings work for me. Let's build the real site."));
   return (
     <section className="@container mx-auto w-full max-w-5xl space-y-5" data-site-en-dessins={temps}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0"><h2 className="font-display text-2xl font-semibold">{job ? t("SINA travaille sur votre site", "SINA is working on your site") : temps === "pages" ? t("Votre accueil est dessiné", "Your home page is drawn") : temps === "site" ? t("Toutes vos pages sont dessinées", "All your pages are drawn") : t("Les dessins de votre site", "Your site drawings")}</h2>
-          {!job && temps !== "fini" && <p className="mt-1 max-w-2xl text-sm text-muted">{t("Regardez chaque page tranquillement. Rien n'est encore construit : tout se change, avec vos mots.", "Take your time with each page. Nothing is built yet: everything can change, in your own words.")}</p>}</div>
+        <div className="min-w-0"><h2 className="font-display text-2xl font-semibold">{job ? t("SINA travaille sur votre site", "SINA is working on your site") : plus ? plus.genre === "page" ? t(`Votre page « ${plus.nom} » est dessinée`, `Your “${plus.nom}” page is drawn`) : t(`Votre nouvelle partie est dessinée, pour la page « ${plus.page} »`, `Your new section is drawn, for the “${plus.page}” page`) : temps === "pages" ? t("Votre accueil est dessiné", "Your home page is drawn") : temps === "site" ? t("Toutes vos pages sont dessinées", "All your pages are drawn") : t("Les dessins de votre site", "Your site drawings")}</h2>
+          {!job && temps !== "fini" && <p className="mt-1 max-w-2xl text-sm text-muted">{plus ? t("Elle n'est pas encore sur votre site : tout se change, avec vos mots. Le reste de votre site ne bougera pas.", "It isn't on your site yet: everything can change, in your own words. The rest of your site won't change.") : t("Regardez chaque page tranquillement. Rien n'est encore construit : tout se change, avec vos mots.", "Take your time with each page. Nothing is built yet: everything can change, in your own words.")}</p>}</div>
         {onFermer && <Button variant="secondary" size="sm" onClick={onFermer}>{services ? t("Revenir à votre site", "Back to your site") : t("Revenir à votre boutique", "Back to your store")}</Button>}
       </div>
-      <ol className="grid gap-2 @xl:grid-cols-3" data-etapes-du-site>
+      {!plus && <ol className="grid gap-2 @xl:grid-cols-3" data-etapes-du-site>
         {noms.map((nom, k) => { const fait = k < rang, ici = k === rang; return (
           <li key={nom} aria-current={ici ? "step" : undefined} className={cx("flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm", fait ? "border-line bg-card" : ici ? "border-ink bg-card font-medium" : "border-line/60 text-muted")}>
             <span className={cx("grid size-6 shrink-0 place-items-center rounded-full text-xs", fait ? "bg-ink text-paper" : "border border-current")}>{fait ? <Check className="size-3.5" aria-label={t("fait", "done")} /> : k + 1}</span><span className="min-w-0">{nom}</span>
           </li>); })}
-      </ol>
+      </ol>}
       {job && <JobProgress job={job} />}
       {!!data?.images.length && <DessinsDuSite images={data.images} onPage={setPage} />}
       {!!data && !job && temps !== "fini" && (
         <div className="sticky bottom-3 z-10 rounded-2xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur" data-dessins-reponse>
           {envoye ? <p className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>✓ {t("C'est envoyé à SINA. Elle vous répond dans la conversation.", "Sent to SINA. She replies in the conversation.")}</span><Button size="sm" variant="secondary" icon={<MessageCircle className="size-4" />} onClick={() => setOpen(true)}>{t("Ouvrir la conversation", "Open the conversation")}</Button></p>
           : mots === null ? <div className="flex flex-wrap items-center gap-2">
-            <Button loading={busy} icon={<Check className="size-4" />} onClick={() => void valider()} data-dessins-valider>{temps === "pages" ? t("L'accueil me va, on continue", "The home page works, let's continue") : services ? t("Construire mon vrai site", "Build my real site") : t("Construire ma vraie boutique", "Build my real store")}</Button>
+            <Button loading={busy} icon={<Check className="size-4" />} onClick={() => void valider()} data-dessins-valider>{plus ? plus.genre === "page" ? t("L'ajouter à mon site", "Add it to my site") : t("L'ajouter à ma page", "Add it to my page") : temps === "pages" ? t("L'accueil me va, on continue", "The home page works, let's continue") : services ? t("Construire mon vrai site", "Build my real site") : t("Construire ma vraie boutique", "Build my real store")}</Button>
             <Button variant="secondary" icon={<PencilLine className="size-4" />} onClick={() => setMots("")} data-dessins-changer>{t("Changer quelque chose", "Change something")}</Button>
             <p className="min-w-0 flex-1 basis-56 text-xs text-muted">{t("Le prix de la suite s'affiche avant de commencer.", "The price of the next step is shown before anything starts.")}</p>
           </div>
-          : <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (mots.trim()) void parti(t(`Sur les dessins, page « ${page ?? "Accueil"} » : ${mots.trim()}`, `On the drawings, page "${page ?? "Home"}": ${mots.trim()}`)); }}>
-            <label className="block text-sm font-medium" htmlFor="dessins-mots">{t(`Que voulez-vous changer sur la page « ${page ?? "Accueil"} » ?`, `What would you like to change on the “${page ?? "Home"}” page?`)}</label>
+          : <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (mots.trim()) void parti(plus ? t(`Sur le dessin de « ${plus.nom} » : ${mots.trim()}`, `On the drawing of “${plus.nom}”: ${mots.trim()}`) : t(`Sur les dessins, page « ${page ?? "Accueil"} » : ${mots.trim()}`, `On the drawings, page "${page ?? "Home"}": ${mots.trim()}`)); }}>
+            <label className="block text-sm font-medium" htmlFor="dessins-mots">{plus ? t("Que voulez-vous changer sur ce dessin ?", "What would you like to change on this drawing?") : t(`Que voulez-vous changer sur la page « ${page ?? "Accueil"} » ?`, `What would you like to change on the “${page ?? "Home"}” page?`)}</label>
             <Textarea id="dessins-mots" autoFocus rows={3} value={mots} onChange={(e) => setMots(e.target.value)} placeholder={t("Le titre plus court, une photo plus claire, retirer cette partie…", "A shorter headline, a lighter photo, remove this part…")} />
             <div className="flex flex-wrap gap-2"><Button type="submit" loading={busy} disabled={!mots.trim()}>{t("Envoyer à SINA", "Send to SINA")}</Button><Button type="button" variant="ghost" onClick={() => setMots(null)}>{t("Annuler", "Cancel")}</Button></div>
           </form>}

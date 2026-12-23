@@ -353,7 +353,7 @@ async function faireLesGestes(o: { m: Moment; gestes: Geste[]; step: number; lig
     if (!lu.success) { ecritureRatee ||= t.kind !== "read" && !SANS_SUITE.test(t.name); rendre(g, i, { ok: false, internal: true, summary: argumentsInvalides(lu.error.issues) }); continue; }
     if (t.needsProject && !r.project_id) { rendre(g, i, { ok: false, internal: true, summary: "Son projet n'est pas encore créé : il se crée tout seul dès que son activité et son offre sont notées dans sa fiche." }); continue; }
     if (ecritureRatee && DEPEND_DU_RESTE.test(t.name)) { rendre(g, i, { ok: false, internal: true, summary: "Pas lancé : un geste d'avant, dans ce même tour, n'a pas abouti. Règle-le d'abord, puis relance celui-ci si c'est toujours utile." }); continue; }
-    const verrou = refusVerrou(cid, t.name);
+    const verrou = refusVerrou(cid, t.name, t.neRefaitRien?.(ctx, lu.data));
     if (verrou) { ecritureRatee = true; rendre(g, i, verrou, lu.data); continue; }
     if (isSensitive(t, lu.data, ctx)) { cartes.push({ i, c: { geste: g, t, args: lu.data, raison: "sensitive" } }); continue; }
     if (t.estimate) { cartes.push({ i, c: { geste: g, t, args: lu.data, raison: "cost" } }); continue; }

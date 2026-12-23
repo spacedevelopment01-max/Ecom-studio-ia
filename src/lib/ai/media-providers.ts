@@ -802,7 +802,7 @@ export async function aiSiteMockup(ctx: Ctx, input: { prompt: string; logo?: Buf
  * coder », essai du 19 novembre 2026, d'après le thème que le propriétaire a fait faire à ChatGPT) : le logo, les
  * photos du site et les morceaux déjà dessinés de la page sont joints en références. Même circuit que les autres images.
  */
-export async function aiSitePageMockup(ctx: Ctx, input: { prompt: string; references: { role: "logo" | "scene" | "style" | "suite" | "allure" | "accueil" | `depart:${string}`; data: Buffer }[]; /** L'ordinateur en 2:3 ; le téléphone en portrait étroit (9:16, 29 novembre 2026). */ aspect?: "2:3" | "9:16" }) {
+export async function aiSitePageMockup(ctx: Ctx, input: { prompt: string; references: { role: "logo" | "scene" | "style" | "suite" | "allure" | "accueil" | `depart:${string}`; data: Buffer }[]; /** L'ordinateur en 2:3 ; le téléphone en portrait étroit (9:16, 29 novembre 2026) ; une seule partie d'une page, en largeur (3:2). */ aspect?: "2:3" | "9:16" | "3:2" }) {
   return generateImage(ctx, { text: input.prompt, aspect: input.aspect ?? "2:3", reference: null, refMax: 1024, references: input.references.map((r) => ({ ...r, essential: true })), quality: "high", strictQuality: true, usage: "text_layout", need: { text: true, references: input.references.length } });
 }
 

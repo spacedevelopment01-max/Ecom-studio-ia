@@ -82,6 +82,8 @@ export type AgentTool<A = any> = {
   sensitive?: boolean | ((args: A, ctx: ToolContext) => boolean);
   /** Projet requis (la plupart des outils). */
   needsProject?: boolean;
+  /** Pour un outil qui peut refaire une partie validée (verrous.ts) : appelé ainsi, il n'y refait rien, il y ajoute (une page de plus à son site). Absent : l'appel la referait. */
+  neRefaitRien?: (ctx: ToolContext, args: A) => boolean;
   /** Geste du nouveau cerveau seulement (22 décembre 2026) : absent du catalogue de l'ancien (registry.ts, `toolVisible`). */
   natif?: boolean;
   /** Coût maximal d'un outil payant, AVANT exécution (devis natif). */

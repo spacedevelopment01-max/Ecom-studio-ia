@@ -57,6 +57,7 @@ import { dataGaps, tenueMetiers, tenueReseaux, tenueVitrine } from "./tenue-data
 import { achatFacts } from "./buy-block";
 import { installCustomTheme } from "./install";
 import { preparerLaMiseEnLigne } from "./edition";
+import { pieceQuiFonctionne, siteDessine as siteEstDessine } from "./dessinees";
 import { menuProducts } from "./render";
 import { ORIGINALITY_CALLS_MAX, ORIGINALITY_CAP_MICRO, ORIGINALITY_SYSTEM, ORIGINALITY_TYPICAL_MICRO, OriginalitySchema, originalityNote, originalityPrompt, type Originality, type OriginalityOutcome } from "./originality";
 import { LOOK_CAP_MICRO, LOOK_PAGES_MAX, LOOK_TYPICAL_MICRO } from "./looks";
@@ -195,7 +196,7 @@ const sectionsTool: AgentTool<{ role?: string; query?: string }> = {
     let f;
     try { f = familyOrError(p.id); } catch (e) { return { ok: false, summary: (e as Error).message, hint: "Montre d'abord les familles au client (theme.families)." }; }
     const q = a.query?.toLowerCase();
-    const list = familySections(f.family).filter((s) => (!a.role || s.role === a.role.toLowerCase()) && (!q || `${s.title} ${s.does} ${s.kind}`.toLowerCase().includes(q)));
+    const dessine = siteEstDessine(loadCustomTheme(p.id)), list = familySections(f.family).filter((s) => (!dessine || pieceQuiFonctionne(s.id)) && (!a.role || s.role === a.role.toLowerCase()) && (!q || `${s.title} ${s.does} ${s.kind}`.toLowerCase().includes(q)));
     const byRole: Record<string, { id: string; titre: string; place: string; fait: string; cartes?: true; seulementPour?: string; aTenue?: true; constructions?: string[] }[]> = {};
     for (const s of list) (byRole[s.role] ??= []).push({ id: s.id, titre: s.title, place: s.kind, fait: s.does.slice(0, 260), ...(isCardSection(s) ? { cartes: true as const } : {}), ...(onlyFor(s.tags) ? { seulementPour: onlyFor(s.tags)! } : {}),
       // Section à tenue : elle prend l'allure de la marque ; ses constructions se choisissent (custom.structure, op « construction »).
@@ -203,7 +204,7 @@ const sectionsTool: AgentTool<{ role?: string; query?: string }> = {
     return {
       ok: true,
       summary: L(`${list.length} section(s) de la famille ${f.family}${a.role ? ` (rôle ${a.role})` : ""}.`, `${list.length} sections.`),
-      hint: "Pour monter le site, utilise custom.design (conception complète par le Studio, payante, prix annoncé). Cette liste sert à comprendre la bibliothèque et à choisir une section précise pour une retouche (custom.structure). Monte le site de A à Z avec les MEILLEURES sections pour SON produit ou SON service (jamais une section pour prendre une section ; « seulementPour » : jamais ailleurs, ex. tailles, tenues et looks seulement pour des vêtements). Pages obligatoires (clés) : " + requiredPages(siteKind(ctx)).map((r) => `${r.keys[0]} (${r.label})`).join(", ") + ". Règles : l'accueil a AU MOINS 8 sections et la fiche produit AU MOINS 7 (hors en-tête et pied de page), chacune avec son rôle dans l'histoire de la page, jamais une section pour en ajouter une : pas d'offre en section à part (les offres sont dans « Produit vedette »), jamais la même section sur deux pages, et une section de preuves (presse, photos de clients, avis, chiffres) seulement si le client a ces preuves (sinon elle ne montrerait que du faux ou des « [À compléter] ») ; une seule section de cartes (cartes:true) par page ; « Produit vedette » seulement en haut de la fiche produit ou une fois sur l'accueil ; jamais la même section deux fois de suite ; chaque section a un rôle dans l'histoire de la page ; ouverture de l'accueil = grande photo pleine avec le titre dessus.",
+      hint: dessine ? "Son site est dessiné pour lui : seules les pièces qui fonctionnent se posent d'ici (custom.structure). Une page ou une partie neuve se dessine : site.dessiner avec ajout." : "Pour monter le site, utilise custom.design (conception complète par le Studio, payante, prix annoncé). Cette liste sert à comprendre la bibliothèque et à choisir une section précise pour une retouche (custom.structure). Monte le site de A à Z avec les MEILLEURES sections pour SON produit ou SON service (jamais une section pour prendre une section ; « seulementPour » : jamais ailleurs, ex. tailles, tenues et looks seulement pour des vêtements). Pages obligatoires (clés) : " + requiredPages(siteKind(ctx)).map((r) => `${r.keys[0]} (${r.label})`).join(", ") + ". Règles : l'accueil a AU MOINS 8 sections et la fiche produit AU MOINS 7 (hors en-tête et pied de page), chacune avec son rôle dans l'histoire de la page, jamais une section pour en ajouter une : pas d'offre en section à part (les offres sont dans « Produit vedette »), jamais la même section sur deux pages, et une section de preuves (presse, photos de clients, avis, chiffres) seulement si le client a ces preuves (sinon elle ne montrerait que du faux ou des « [À compléter] ») ; une seule section de cartes (cartes:true) par page ; « Produit vedette » seulement en haut de la fiche produit ou une fois sur l'accueil ; jamais la même section deux fois de suite ; chaque section a un rôle dans l'histoire de la page ; ouverture de l'accueil = grande photo pleine avec le titre dessus.",
       data: { famille: f.family, style: f.style, roles: byRole },
     };
   },
@@ -1061,6 +1062,15 @@ const GESTE_EN_CLAIR: Record<StructureOp["op"], string> = {
   page: "une page ajoutée", drop_page: "une page retirée", product_pages: "une page par produit", rename_page: "le nom d'une page", settings: "les réglages de l'achat et du panier", menu: "le menu",
 };
 type Geste = Exclude<StructureOp, { op: "tenue" }> | { op: "tenue"; tenue: Partial<typeof DEFAULT_TENUE> };
+/** Sur un site dessiné, ce qui se dessinerait ne se prend pas dans la bibliothèque : la partie ou la page refusée, sinon null. */
+function aDessinerPlutot(t: CustomTheme, ops: readonly StructureOp[]): string | null {
+  if (!siteEstDessine(t)) return null;
+  for (const o of ops) {
+    if ((o.op === "add" || o.op === "replace") && !pieceQuiFonctionne(o.section)) return `« ${libSection(o.section)?.title ?? o.section} »`;
+    if (o.op === "page" && !ops.some((x) => x.op === "add" && x.page === o.key)) return `la page « ${o.label} »`;
+  }
+  return null;
+}
 const structureTool: AgentTool<{ ops: Geste[] }> = {
   name: "custom.structure", module: "site", kind: "write", needsProject: true,
   description: "Étape 6 gratuite. Modifie la composition dans l’ordre des ops. Identifiants, titres et clés de construction via custom.sections. replace conserve le rôle. shell règle le site, page_shell remplace en-tête ou pied sur la seule page indiquée. construction change la variante d’une section à tenue. tenue modifie tout le site uniquement sur demande. Le client choisit layout et coche settings lui-même. buy concerne le Produit vedette, barre fixe l’achat, seules les options réelles s’affichent. header règle les boutons. cart drawer ouvre le panier latéral. Propose tout retrait de section ou page visible avant d’agir, attends l’accord. Règles du propriétaire contrôlées.",
@@ -1088,6 +1098,8 @@ const structureTool: AgentTool<{ ops: Geste[] }> = {
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     try {
       const ops = a.ops.map((o) => ("section" in o && o.section ? { ...o, section: ref(o.section) } : o.op === "tenue" ? { ...o, tenue: { ...DEFAULT_TENUE, ...(t.tenue ?? {}), ...o.tenue } } : o)) as StructureOp[];
+      const dessiner = aDessinerPlutot(t, ops);
+      if (dessiner) return { ok: false, internal: true, summary: `Rien n'est changé. Son site est dessiné pour lui : ${dessiner} ne vient pas d'une bibliothèque, elle se dessine dans l'allure de son site (site.dessiner avec ajout : quoi, et page pour une partie). Ici se posent seulement les pièces qui fonctionnent (acheter, réserver, écrire, ses avis, sa carte). Un mot, une question ou un bouton de plus dans une partie qui existe : custom.edit, gratuit.` };
       const gestes = [...new Set(a.ops.map((o) => GESTE_EN_CLAIR[o.op]))];
       return saved(ctx, applyStructure(t, ops), `modifié (${a.ops.map((o) => o.op).join(", ")})`, { retouche: true, dit: { quoi: `Ton site a changé : ${gestes.join(", ")}`, detail: gestes.join(", ") } });
     } catch (e) { return { ok: false, summary: (e as Error).message, internal: true }; }

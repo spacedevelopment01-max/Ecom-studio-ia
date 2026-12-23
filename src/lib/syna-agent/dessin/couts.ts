@@ -64,6 +64,8 @@ export const DESSIN_COUTS = {
   // CE QUI SUIT N'A PAS ENCORE ÉTÉ MESURÉ (23 décembre 2026, les autres pages et le vrai site) : calculé sur les prix du catalogue et la
   // longueur des demandes et des réponses attendues ; à remplacer par les mesures du premier essai réel.
   planPages: { probable: 320_000, max: 1_100_000 },
+  /** Une page ou une partie de plus, pensée avec tout son site sous les yeux. */
+  planAjout: { probable: 170_000, max: 600_000 },
   jugePages: { probable: 170_000, max: 650_000 },
   /** Le code d'une autre page que l'accueil (son style commun est déjà écrit). */
   codePage: { probable: 140_000, max: 650_000 },
@@ -97,7 +99,7 @@ export function imageMaxMicro(): number {
  * Plafond d'UN dessin, sur sa vraie demande (29 novembre 2026, règle « le premier appel normal part toujours ») : la
  * réserve que le Studio prend pour ce texte et ces images jointes, jamais moins que le plafond ordinaire d'un dessin.
  */
-export function plafondDuDessin(prompt: string, roles: readonly string[], aspect: "2:3" | "9:16" = "2:3"): number {
+export function plafondDuDessin(prompt: string, roles: readonly string[], aspect: "2:3" | "9:16" | "3:2" = "2:3"): number {
   try { return Math.max(imageMaxMicro(), photoRequestMaxMicro(mockupImageRoute(), { prompt: imageReferencePrompt(prompt, roles), references: roles.length, aspect, quality: "high" })); } catch { return imageMaxMicro(); }
 }
 /** Nombre de photos voulues sur un accueil (essai : 9 sections, 8 photos). */
@@ -213,6 +215,21 @@ export function siteCodeQuote(t: TailleDuSite): CostEstimate {
 export function regardQuote(pages: number): CostEstimate {
   const n = Math.max(1, pages), p = coutsProbables();
   return { probableMicro: Math.round(n * p.regard), maxMicro: Math.round(n * p.regard * 1.6) + DESSIN_COUTS.regard.max, studioMaxMicro: 0, studioProbableMicro: 0, label: L("la vérification de ton site, page par page, tel qu'il est aujourd'hui : rien n'est recréé", "checking your site, page by page, as it is today: nothing is rebuilt") };
+}
+/** UNE PAGE OU UNE PARTIE DE PLUS, DESSINÉE : pensée, relue par le juge, dessinée (deux dessins pour une page, un seul pour une partie). */
+export function ajoutQuote(genre: "page" | "partie"): CostEstimate {
+  const p = coutsProbables(), c = DESSIN_COUTS, w = piresCouts(), n = genre === "page" ? 2 : 1, un = p.dessin + p.relecture;
+  const probable = Math.round(p.planAjout + p.juge + n * un * (1 + TAUX_DES_REPRISES.imageDEssai.taux));
+  return { probableMicro: probable, maxMicro: Math.max(c.planAjout.max + c.juge.max + 2 * n * (w.dessin + w.relecture) + c.relecture.max, Math.round(MULTIPLE_DU_PLAFOND_DES_DESSINS * probable)), studioMaxMicro: 0, studioProbableMicro: 0,
+    label: genre === "page" ? L("ta nouvelle page, dessinée dans l'allure de ton site après relecture de chaque fait", "your new page, drawn in the style of your site") : L("ta nouvelle partie, dessinée dans l'allure de ton site après relecture de chaque fait", "your new section, drawn in the style of your site") };
+}
+/** ELLE SEULE CONSTRUITE d'après son dessin : ses photos, son code, le contrôle et une reprise. Le reste de son site ne se refait pas. */
+export function ajoutSiteQuote(photos: number, genre: "page" | "partie"): CostEstimate {
+  const p = coutsProbables(), c = DESSIN_COUTS, une = p.image + p.relecturePhoto, planche = photos > 1 ? p.planchePhotos : 0;
+  const probable = Math.round(photos * une * (1 + PART_DES_PHOTOS_REFAITES) + planche + p.codePage + p.regard + PART_DES_PAGES_REPRISES * p.corriger);
+  const pire = Math.round(2.4 * photos * une + 1.5 * planche + 1.8 * p.codePage + 1.5 * p.regard + 1.5 * p.corriger) + Math.max(c.codePage.max, imageMaxMicro());
+  return { probableMicro: probable, maxMicro: Math.max(pire, Math.round(MULTIPLE_DU_PLAFOND_DES_DESSINS * probable)), studioMaxMicro: 0, studioProbableMicro: 0,
+    label: genre === "page" ? L("ta nouvelle page, construite d'après son dessin et posée dans ton site : ses photos, son code, puis la vérification sur téléphone, tablette et ordinateur", "your new page, built from its drawing and added to your site") : L("ta nouvelle partie, construite d'après son dessin et posée dans ta page : sa photo, son code, puis la vérification sur téléphone, tablette et ordinateur", "your new section, built from its drawing and added to your page") };
 }
 /** UN CHANGEMENT SUR SES DESSINS : le comprendre, corriger le plan, refaire les dessins concernés (un ou deux d'ordinaire). */
 export function retoucheQuote(dessins: number): CostEstimate {
