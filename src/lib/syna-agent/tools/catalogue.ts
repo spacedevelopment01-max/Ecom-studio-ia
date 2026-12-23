@@ -6,6 +6,7 @@ import { createProduct, getProduct, listProducts, setVariantStock, updateProduct
 import { L } from "../../i18n-server";
 import { prixLu } from "../../faits-du-projet";
 import { assetData, getAsset } from "../../library";
+import { estSaPhoto } from "../../quality/usable";
 import { suiviAllume } from "../../suivi/reglages";
 import type { AgentTool, Change } from "../types";
 import { cents, euros, project, same } from "./common";
@@ -157,7 +158,7 @@ const photosTool: AgentTool<{ product: string; photos: string[]; replace?: boole
       const id = ctx.attachment(raw)?.assetId ?? raw;
       const asset = getAsset(id);
       if (!asset || asset.project_id !== p.id || asset.deleted_at || asset.kind !== "image") { refused.push(`${raw} : image introuvable dans ce projet`); continue; }
-      if (asset.origin !== "upload") { refused.push(`${raw} : ce n'est pas une photo envoyée par le client (une image créée ne se pose jamais comme photo de son produit)`); continue; }
+      if (!estSaPhoto(asset)) { refused.push(`${raw} : ce n'est pas une photo envoyée par le client (une image créée ne se pose jamais comme photo de son produit)`); continue; }
       if (!ids.includes(id)) ids.push(id);
     }
     if (!ids.length) return { ok: false, internal: true, summary: `Aucune photo posée : ${refused.join(" ; ")}.`, hint: "Les identifiants des photos envoyées sont dans la ligne de contexte de chaque pièce jointe (« asset … »), ou dans files.list." };

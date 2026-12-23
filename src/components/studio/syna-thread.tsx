@@ -24,6 +24,8 @@ import { AngleCards, type Angles } from "./angle-cards";
 import { DessinsDuSite, type DessinVu } from "./dessins-du-site";
 import { MessagePretCarte } from "./message-pret";
 import { DocumentPretCarte } from "./document-pret";
+import { PhotoPreteCarte } from "./photo-prete";
+import type { DossierVu } from "@/lib/suivi/photo-prete";
 import type { DocumentVu } from "@/lib/gestion/brouillon";
 import type { MessagePret } from "@/lib/suivi/messages";
 import { useOptionalProject } from "./project-context";
@@ -59,7 +61,7 @@ type View = {
   /** SINA prend les devants (planches incomplètes) : ses boutons ne se montrent que tant que la proposition tient. */
   devants?: { empreinte: string; ouverte: boolean } | null;
   /** Les messages et les documents qu'elle a préparés, dans leur état du moment (envoyés, émis ou non). */
-  prets?: { messages: Record<string, MessagePret>; documents?: Record<string, DocumentVu>; envoiGeste: boolean } | null;
+  prets?: { messages: Record<string, MessagePret>; documents?: Record<string, DocumentVu>; photos?: Record<string, DossierVu>; envoiGeste: boolean } | null;
   journey?: { libre?: boolean; current: number; mode: "creation" | "refonte"; keep: string[]; steps: { n: number; fr: string; en: string; status: "todo" | "doing" | "review" | "done" | "skipped"; ready?: boolean }[]; identities?: Identities | null; brandKit?: Kit | null; angles?: Angles | null; posts?: PostsPlan | null; activity?: Activity | null; themes?: Themes | null; families?: Families | null; esquisses?: Esquisses | null; siteCopy?: { pages: Record<string, CopyPage> } | null };
 };
 type Face = { family: string; file: string; weight: number } | null;
@@ -1005,8 +1007,8 @@ function groupThread(ms: Msg[]): Item[] {
     // Un message ou un devis prêt se pose sous le mot de SINA qui le présente (sa réponse suivante, dans la même demande).
     if (m.role === "tool" && estPret(m)) {
       // Le même brouillon corrigé plusieurs fois ne se montre qu'à son dernier état, là où elle en parle en dernier.
-      const doc = m.content.data.documentPret?.id;
-      if (doc && ms.slice(i + 1).some((x) => x.role === "tool" && x.content?.data?.documentPret?.id === doc)) continue;
+      const quoi = m.content.data.documentPret ? "documentPret" : "photoPrete", doc = m.content.data[quoi]?.id;
+      if (doc && ms.slice(i + 1).some((x) => x.role === "tool" && x.content?.data?.[quoi]?.id === doc)) continue;
       const suite = ms.slice(i + 1).find((x) => x.role === "assistant" && x.runId === m.runId && x.content?.message);
       if (suite) { const deja = prets.get(suite.id) ?? []; prets.set(suite.id, [...deja, m]); continue; }
     }
@@ -1035,12 +1037,14 @@ function SesNotes({ outils }: { outils: Msg[] }) {
 
 const READ_TOOLS = /^(site\.outline|site\.versions|catalogue\.list|ads\.list|posts\.list|brand\.read|files\.(list|folders)|videos\.list|bookings\.(services|list)|calendar\.read|pilot\.state|strategy\.read|jobs\.status|attachment\.read|contenus\.lire|demandes\.lire|prix\.(calculer|demander)|gestion\.lire|studio\.(inspect|performance)|partout\.chercher|project\.(impact|history)|custom\.sections?)$/;
 
-/** Ce qu'elle a préparé pour lui : un message à envoyer, un devis ou une facture à relire. */
-function estPret(m: Msg): boolean { return !!(m.content?.data?.messagePret || m.content?.data?.documentPret); }
+/** Ce qu'elle a préparé pour lui : un message à envoyer, un devis ou une facture à relire, tout ce qui sort d'une photo. */
+function estPret(m: Msg): boolean { return !!(m.content?.data?.messagePret || m.content?.data?.documentPret || m.content?.data?.photoPrete); }
 /** À sa place sous la réponse de SINA ; effacé depuis, il ne laisse rien derrière lui. */
 function PretSousSonMot({ v, m }: { v: View; m: Msg }) {
   const message = v.prets?.messages[m.content.data.messagePret?.id], doc = v.prets?.documents?.[m.content.data.documentPret?.id];
+  const photo = v.prets?.photos?.[m.content.data.photoPrete?.id];
   if (!v.projectId) return null;
+  if (photo) return <PhotoPreteCarte projectId={v.projectId} d={photo} />;
   return doc ? <DocumentPretCarte projectId={v.projectId} d={doc} /> : message ? <MessagePretCarte projectId={v.projectId} message={message} envoiGeste={!!v.prets?.envoiGeste} /> : null;
 }
 

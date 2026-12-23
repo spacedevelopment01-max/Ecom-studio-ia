@@ -65,7 +65,9 @@ export function brandTypo(p0: Project): Typo {
   // Piste de logo retenue : visuels et publications reprennent ses typographies (même voix que le logo et le kit).
   const route = p.brand?.logo.route;
   if (route) return { heading: route.heading, body: route.body, headingWeight: Math.min(800, Math.max(500, route.headingWeight)), uppercase: d.id === "brut" || d.id === "elan" };
-  return { heading, body, headingWeight: heavy ? 800 : 500, uppercase: d.id === "brut" || d.id === "elan" };
+  // La graisse que la marque a choisie pour ses titres (« fraunces_n8 » : très gras) ; à défaut, celle de la direction.
+  const choisie = Number(/_[ni](\d)$/.exec(p.brand?.fonts.heading ?? "")?.[1] ?? 0) * 100;
+  return { heading, body, headingWeight: choisie || (heavy ? 800 : 500), uppercase: d.id === "brut" || d.id === "elan" };
 }
 
 /** Palette des visuels : celle de la piste de logo retenue (voir route-palette.ts), sinon celle de la marque. */

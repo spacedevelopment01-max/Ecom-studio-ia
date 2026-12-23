@@ -28,7 +28,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); personne = null; })
 const page = async (pid: string, chemin = "/") => { const host = studioAddress(pid)!.hostname; return withAccessScope({ kind: "http" }, async () => (await serveSite(new Request(`https://${host}${chemin}`, { headers: { host } }), host, chemin)).text()); };
 
 /** Un site complet, comme SINA le livre : ses sections, ses textes écrits, ses photos à lui. */
-async function siteDeSina() {
+async function siteDeSina(o: { travaux?: boolean } = {}) {
   const u = await payingUser("ajour"), { pid } = await fr(() => servicesSite(u.id, "aplat"));
   personne = { ...u, role: "client" };
   const reglages = JSON.parse(one<{ s: string }>("SELECT settings_json s FROM projects WHERE id=?", pid)!.s);
@@ -40,6 +40,7 @@ async function siteDeSina() {
   t = S.applyStructure(t, [
     { op: "page", key: "home", label: "Accueil" }, { op: "add", page: "home", section: "tn-ouverture-metier", construction: "appel" }, { op: "add", page: "home", section: "tn-prestations", construction: "liste" },
     { op: "page", key: "about", label: "Notre histoire" }, { op: "add", page: "about", section: "tn-presentation" },
+    ...(o.travaux ? [{ op: "page", key: "travaux", label: "Nos travaux" }, { op: "add", page: "travaux", section: "tn-realisations" }] : []),
     { op: "page", key: "contact", label: "Contact" }, { op: "add", page: "contact", section: "tn-acces", construction: "horaires" },
     { op: "shell", slot: "header", section: "tn-entete" }, { op: "shell", slot: "footer", section: "tn-pied" },
   ] as never);
@@ -90,6 +91,23 @@ it("ses retouches du site partiraient avec : c'est dit ; ce qui manque est nomm�
   const manque = await fr(() => mettreLeSiteEnLigne(pid, u.id));
   expect(manque.join(" ")).toContain("à compléter : ton histoire");
   expect(await page(pid)).toContain("04 65 71 00 12");
+}, 120_000);
+
+it("une photo de chantier : un seul clic, et ses visiteurs la voient sur son site (engagement 2)", async () => {
+  const { u, pid, rev } = await siteDeSina({ travaux: true }), P = await import("@/lib/suivi/photo-prete"), { default: sharp } = await import("sharp");
+  const pret = fr(() => E.preparerLaMiseEnLigne(pid, rev)) as { ok: boolean; bloquants?: string[] };
+  expect(pret, JSON.stringify(pret.bloquants)).toMatchObject({ ok: true });
+  expect(await fr(() => mettreLeSiteEnLigne(pid, u.id))).toEqual([]);
+  const photo = await saveAsset({ projectId: pid, userId: u.id, data: await sharp({ create: { width: 1200, height: 900, channels: 3, background: "#cc7755" } }).jpeg().toBuffer(), name: "douche.jpg", mime: "image/jpeg", role: "original", kind: "image", origin: "upload", status: "ready", meta: { verification: { etat: "verifiee", le: 1 } } });
+  const { id } = await fr(() => P.preparerPhoto(loadProject(pid), u.id, { photos: [photo.id], nom: "Une douche à la place de la baignoire", genre: "realisations", texte: "Dépose, plomberie et carrelage en une semaine.", legende: "La baignoire est partie, la douche est là.", reseaux: ["facebook"] }));
+  // Avant son clic, personne ne la voit, et le site en ligne n'est pas dit dépassé.
+  expect(await page(pid, "/pages/travaux")).not.toContain("Une douche à la place de la baignoire");
+  expect(fr(() => siteEnLigneAJour(pid)).aJour).toBe(true);
+  const r = await fr(() => P.mettreEnLigne(pid, u.id, id));
+  expect(r.faits.join(" ")).toContain("La fiche est en ligne sur ton site.");
+  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: true, retouches: false });
+  expect(await page(pid, "/pages/travaux")).toContain("Une douche à la place de la baignoire");
+  expect(one("SELECT 1 FROM ai_calls WHERE project_id=?", pid)).toBeUndefined();
 }, 120_000);
 
 it("pas encore en ligne : rien ne s'affiche dans les onglets, et le geste renvoie à l'onglet Site", async () => {

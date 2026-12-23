@@ -99,6 +99,7 @@ import { garderUneVue } from "./cerveau/fil";
 import { imageDuProjet } from "./cerveau/regards";
 import { messagesDuFil } from "../suivi/messages";
 import { documentsDuFil } from "../gestion/brouillon";
+import { photosDuFil } from "../suivi/photo-prete";
 import { suiviAllume } from "../suivi/reglages";
 
 export const MAX_STEPS = 12;
@@ -1588,7 +1589,7 @@ export function threadView(user: User, cid: string) {
     ligne: lignes.at(-1)?.seq ?? 0,
     messages: pourLEcran(lignes),
     /** Les messages, les devis et les factures préparés dans ce fil, dans leur état du moment, et les gestes d'envoi ouverts dans les réglages. */
-    prets: c.project_id ? { messages: messagesDuFil(c.project_id, lignes), documents: documentsDuFil(c.project_id, lignes), envoiGeste: suiviAllume("envoiGeste") } : null,
+    prets: c.project_id ? { messages: messagesDuFil(c.project_id, lignes), documents: documentsDuFil(c.project_id, lignes), photos: photosDuFil(c.project_id, lignes), envoiGeste: suiviAllume("envoiGeste") } : null,
     run: r ? { id: r.id, status: r.status, step: r.step, pending: pendingOf(r), error: r.error, ...(live && r.status !== "waiting_confirmation" && cerveauChoisi() === "natif" ? { fait: ceQuElleFait(lignes, r.id) } : {}) } : null,
     background: !!waiting && !live,
     mission: r ? missionView(r) : null,

@@ -9,18 +9,18 @@ import { L } from "../i18n-server";
 import { UserFacingError, type JobContext } from "../jobs";
 import { assetData, getAsset, saveAsset, type Asset } from "../library";
 import { assurerPhotoVerifiee, deCote } from "../atelier/verification-photos";
+import { estSaPhoto } from "../quality/usable";
 
 export type Cadre = { x: number; y: number; w: number; h: number };
 /** Sous cette taille, une image recadrée serait floue partout où elle sert. */
 export const COTE_MINIMUM = 200;
 
 /** Ce que la retouche garde de l'image de départ : d'où elle vient, ses mentions obligatoires, sa licence. */
-export function metaDeLaRetouche(src: Pick<Asset, "id" | "meta" | "origin">, geste: "recadrage" | "detourage"): Record<string, unknown> {
+export function metaDeLaRetouche(src: Pick<Asset, "id" | "meta" | "origin">, geste: "recadrage" | "detourage" | "mise-en-page"): Record<string, unknown> {
   const m = json<Record<string, unknown>>(src.meta, {});
   const garde: Record<string, unknown> = {};
   for (const k of ["mentions", "aiGenerated", "stock", "personneCreee"]) if (m[k] !== undefined) garde[k] = m[k];
-  const deVous = ["upload", "site", "link"].includes(src.origin) || (m.retouche as { deVous?: boolean } | undefined)?.deVous === true;
-  return { ...garde, retouche: { geste, de: src.id, deVous } };
+  return { ...garde, retouche: { geste, de: src.id, deVous: estSaPhoto(src) } };
 }
 
 /** Une photo du client gardée de côté est d'abord revérifiée (gratuit) : vérifiée, elle sert ; sinon la phrase claire est dite. */

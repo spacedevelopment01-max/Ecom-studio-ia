@@ -121,11 +121,13 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
 }
 
 /** La rubrique entière, en français. */
-export function leMoment(o: { cid: string; pid: string | null; j: Journey; depuis: number | null; at?: number }): string {
+export function leMoment(o: { cid: string; pid: string | null; j: Journey; depuis: number | null; /** Son dernier message porte une photo. */ photo?: boolean; at?: number }): string {
   const at = o.at ?? Date.now(), projet = essayer(() => (o.pid ? loadProject(o.pid) : null), null), fuseau = projet?.settings.timezone || "Europe/Paris";
   const dates = datesQuiArrivent(at, { france: paysDuProjet(o.j) === "FR", fuseau }), metier = essayer(() => calendrierDuMetier(projet, o.j, Number(formatInTimeZone(at, fuseau, "M"))), []);
   const rappels = lignesDesRappels(o.cid, at), idee = projet && o.pid && (!!o.j.delivery || currentStep(o.j) >= 9) ? essayer(() => ideeDuJour(projet, at), null) : null;
   return [
+    // Une fois sa marque et son activité en place, une photo est souvent une nouveauté à montrer (engagement 2).
+    o.photo && o.pid && (!!o.j.delivery || !!o.j.outside || currentStep(o.j) >= 6) ? "Il vient d'envoyer une photo. Si c'est quelque chose à montrer ou à vendre (un produit, un plat, un chantier, un bien, un moment), photo.preparer fait la fiche, les publications et la story d'un coup ; fais-le venir avec outils.chercher s'il n'est pas là. Si elle sert à autre chose, fais ce qu'il demande." : "",
     rappels ? `Ta liste (ce que tu lui as promis ou que tu suis pour lui ; rappel.noter raye ce qui est réglé) :\n${rappels}` : "",
     ...ceQuiBouge(o.cid, o.pid, o.depuis, at),
     // Sous ses yeux dans « Ta journée » une fois son projet monté : « on fait ton idée » se comprend sans qu'il la recopie.

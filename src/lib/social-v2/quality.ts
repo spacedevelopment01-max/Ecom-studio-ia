@@ -10,7 +10,7 @@ import { L } from "@/lib/i18n-server";
 import type { Project } from "../projects";
 import { all, json, one } from "../db";
 import { getAsset } from "../library";
-import { aRegarder, isAutoUsable } from "../quality/usable";
+import { aRegarder, estCreee, isAutoUsable } from "../quality/usable";
 import { lintClaims, lintHollow } from "../ai/tasks";
 import { extraDesFaits } from "../syna-agent/faits-a-montrer";
 import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
@@ -101,7 +101,7 @@ export function checkPost(p: Project, postId: string, o: { regarde?: boolean } =
   }
   // Les règles françaises : le mot « soldes », les aliments, une image créée qui se dit preuve, la personne créée.
   const aliments = resolveProductCategory({ category: p.product.category, name: p.product.name, summary: p.product.summary, sector: p.product.sector }).id === "food";
-  for (const m of reglesFrancaises({ texte: text, at: r.scheduled_at, tz: p.settings.timezone, aliments, imageCreee: assets.some((a) => a?.origin === "generated") })) add(m.code, m.texte, true);
+  for (const m of reglesFrancaises({ texte: text, at: r.scheduled_at, tz: p.settings.timezone, aliments, imageCreee: assets.some((a) => !!a && estCreee(a)) })) add(m.code, m.texte, true);
   if (assets.some((a) => a && mentionsDe(json(a.meta, {})).includes("images_virtuelles")) && !/images? virtuelles?|personne (?:créée|générée) par|AI-generated person/i.test(r.caption)) add("mention_personne", L("Une personne créée par l'IA apparaît sur l'image : le texte doit le dire", "An AI-made person appears in the image: the text must say so"), true);
   if (spec.needsMedia && !media.length) add("media_required", L(`${spec.label} demande une photo ou une vidéo`, `${spec.label} needs a photo or a video`), true);
   const videoFormat = ["video", "reel", "short"].includes(r.format) || (r.format === "pin" && assets[0]?.kind === "video");

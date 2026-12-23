@@ -26,7 +26,7 @@ import { produitDuGroupe } from "../tools/posts";
 import { resteMaintenant } from "../custom-theme/install";
 import { dessinsPourSina, siteDessine } from "../dessin/etat";
 import { projectSnapshot } from "../snapshot";
-import { lastMessages, type SynaRun } from "../store";
+import { filDeConversation, lastMessages, type SynaRun } from "../store";
 import type { ToolContext } from "../types";
 import { cahierDuMoment } from "./cahiers";
 import { restesEnArriere } from "../partout";
@@ -123,12 +123,12 @@ export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; 
   const plan = pid ? (() => { try { return planOfProject(pid); } catch { return null; } })() : null;
   const prenom = prenomDuClient({ nomDuCompte: user.name, messagesDuClient: lastMessages(cid, 400).filter((m) => m.role === "user").map((m) => String(m.content?.text ?? "")), nomsDeLEntreprise: [p?.name, p?.brand?.name] })?.prenom;
   const faits = currentStep(j) <= 6 && !j.outside && !j.delivery ? (() => { try { return lignesDesFaits(j, faitsDuFil(cid)); } catch { return undefined; } })() : undefined;
-  const pieces = attachmentsOf(cid), avant = messageDAvant(cid, r.id);
+  const pieces = attachmentsOf(cid), avant = messageDAvant(cid, r.id), jointes = (filDeConversation(cid).filter((m) => m.role === "user" && m.runId === r.id).at(-1)?.content?.attachments ?? []) as string[];
   const travaux = pid ? all<{ label: string | null; type: string; status: string; id: string }>("SELECT id,label,type,status FROM jobs WHERE project_id=? AND status IN ('queued','running','blocked','paused') AND type<>'syna.agent' ORDER BY created_at DESC LIMIT 8", pid) : [];
   const out: Partial<Record<Rubrique, string>> = {
     jour: [new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), depuisQuand(avant)].filter(Boolean).join("\n"),
     client: [prenom ? `Son prénom : ${prenom}.` : "Son prénom n'est pas connu.", plan ? leForfait(plan) : "", leBudgetDuMois(user.id, pid)].filter(Boolean).join(" "),
-    moment: enNatif(leMoment({ cid, pid, j, depuis: avant })),
+    moment: enNatif(leMoment({ cid, pid, j, depuis: avant, photo: jointes.some((x) => pieces.some((a) => a.id === x && a.kind === "image")) })),
     parcours: enNatif(ouEnEtesVous(j, { ...(plan ? { identites: routeCountFor(plan) } : {}), ...(faits ? { faits } : {}), notes: ficheOf(cid).notes, refusDeFinir: propositionOuverte(cid, pid)?.ouverte === false && !repriseEnCours(cid, pid), reporte: p ? ((p.settings as { companyLater?: string[] }).companyLater ?? []) : [], ...(pid && j.site && j.steps[6]?.status === "review" ? { resteDuSite: resteMaintenant(pid) } : {}), ...(pid ? { dessins: sesDessins(pid) } : {}) })),
     fiche: ficheDuFil(cid, pid),
     // Ses travaux en cours ont leur rubrique ; une offre que le Studio ne connaît pas encore ne s'écrit pas « ? ».

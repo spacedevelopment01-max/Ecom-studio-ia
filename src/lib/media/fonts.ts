@@ -61,6 +61,48 @@ export const CANVAS_FONTS: Record<string, { file: Record<number, string>; italic
   "Gloock": { file: { 400: "Gloock-400.ttf" }, kind: "serif" },
   "Italiana": { file: { 400: "Italiana-400.ttf" }, kind: "display" },
   "Nothing You Could Do": { file: { 400: "NothingYouCouldDo-400.ttf" }, kind: "script" },
+  // Les autres polices que SINA peut donner à une marque (les mêmes fichiers que son site, `FONT_FILES` du thème) : sans elles, une image
+  // composée par le Studio sortait dans une autre police que celle de la marque (23 décembre 2026).
+  "Newsreader": { file: { 400: "Newsreader-400.ttf" }, kind: "serif" },
+  "Cormorant Garamond": { file: { 400: "CormorantGaramond-400.ttf", 500: "CormorantGaramond-500.ttf", 600: "CormorantGaramond-600.ttf" }, kind: "serif" },
+  "Bodoni Moda": { file: { 400: "BodoniModa-400.ttf", 600: "BodoniModa-600.ttf", 800: "BodoniModa-800.ttf" }, kind: "serif" },
+  "DM Serif Display": { file: { 400: "DMSerifDisplay-400.ttf" }, kind: "serif" },
+  "Prata": { file: { 400: "Prata-400.ttf" }, kind: "serif" },
+  "Merriweather": { file: { 400: "Merriweather-400.ttf", 700: "Merriweather-700.ttf" }, kind: "serif" },
+  "Fraunces": { file: { 400: "Fraunces-400.ttf", 600: "Fraunces-600.ttf", 800: "Fraunces-800.ttf" }, kind: "serif" },
+  "Abril Fatface": { file: { 400: "AbrilFatface-400.ttf" }, kind: "serif" },
+  "Yeseva One": { file: { 400: "YesevaOne-400.ttf" }, kind: "serif" },
+  "Alfa Slab One": { file: { 400: "AlfaSlabOne-400.ttf" }, kind: "display" },
+  "Archivo Black": { file: { 400: "ArchivoBlack-400.ttf" }, kind: "display" },
+  "Unbounded": { file: { 400: "Unbounded-400.ttf", 600: "Unbounded-600.ttf", 800: "Unbounded-800.ttf" }, kind: "display" },
+  "Syne": { file: { 400: "Syne-400.ttf", 600: "Syne-600.ttf", 800: "Syne-800.ttf" }, kind: "display" },
+  "Righteous": { file: { 400: "Righteous-400.ttf" }, kind: "display" },
+  "Nunito": { file: { 400: "Nunito-400.ttf", 700: "Nunito-700.ttf", 800: "Nunito-800.ttf", 900: "Nunito-900.ttf" }, kind: "sans" },
+  "Lato": { file: { 300: "Lato-300.ttf", 400: "Lato-400.ttf", 700: "Lato-700.ttf", 900: "Lato-900.ttf" }, kind: "sans" },
+  "Poppins": { file: { 400: "Poppins-400.ttf", 500: "Poppins-500.ttf", 600: "Poppins-600.ttf", 700: "Poppins-700.ttf", 800: "Poppins-800.ttf" }, kind: "sans" },
+  "Manrope": { file: { 400: "Manrope-400.ttf", 600: "Manrope-600.ttf", 800: "Manrope-800.ttf" }, kind: "sans" },
+  "Plus Jakarta Sans": { file: { 400: "PlusJakartaSans-400.ttf", 600: "PlusJakartaSans-600.ttf", 800: "PlusJakartaSans-800.ttf" }, kind: "sans" },
+  "Outfit": { file: { 400: "Outfit-400.ttf", 600: "Outfit-600.ttf", 800: "Outfit-800.ttf" }, kind: "sans" },
+  "Sora": { file: { 400: "Sora-400.ttf", 600: "Sora-600.ttf", 800: "Sora-800.ttf" }, kind: "sans" },
+  "Urbanist": { file: { 400: "Urbanist-400.ttf", 600: "Urbanist-600.ttf", 800: "Urbanist-800.ttf" }, kind: "sans" },
+  "Figtree": { file: { 400: "Figtree-400.ttf", 600: "Figtree-600.ttf", 800: "Figtree-800.ttf" }, kind: "sans" },
+  "Geist": { file: { 400: "Geist-400.ttf", 600: "Geist-600.ttf", 800: "Geist-800.ttf" }, kind: "sans" },
+  "Raleway": { file: { 400: "Raleway-400.ttf", 600: "Raleway-600.ttf", 800: "Raleway-800.ttf" }, kind: "sans" },
+  "Nunito Sans": { file: { 400: "NunitoSans-400.ttf", 600: "NunitoSans-600.ttf", 800: "NunitoSans-800.ttf" }, kind: "sans" },
+  "Open Sans": { file: { 400: "OpenSans-400.ttf", 600: "OpenSans-600.ttf", 700: "OpenSans-700.ttf" }, kind: "sans" },
+  "Source Sans 3": { file: { 400: "SourceSans3-400.ttf", 600: "SourceSans3-600.ttf", 700: "SourceSans3-700.ttf" }, kind: "sans" },
+  "Rubik": { file: { 400: "Rubik-400.ttf", 500: "Rubik-500.ttf", 700: "Rubik-700.ttf" }, kind: "sans" },
+  "Barlow": { file: { 400: "Barlow-400.ttf", 600: "Barlow-600.ttf", 800: "Barlow-800.ttf" }, kind: "sans" },
+  "Space Mono": { file: { 400: "SpaceMono-400.ttf", 700: "SpaceMono-700.ttf" }, kind: "sans" },
+  "IBM Plex Mono": { file: { 400: "IBMPlexMono-400.ttf", 700: "IBMPlexMono-700.ttf" }, kind: "sans" },
+  "JetBrains Mono": { file: { 400: "JetBrainsMono-400.ttf", 700: "JetBrainsMono-700.ttf" }, kind: "sans" },
+  "Roboto Mono": { file: { 400: "RobotoMono-400.ttf", 700: "RobotoMono-700.ttf" }, kind: "sans" },
+  "Caveat": { file: { 400: "Caveat-400.ttf", 700: "Caveat-700.ttf" }, kind: "script" },
+  "Dancing Script": { file: { 400: "DancingScript-400.ttf", 700: "DancingScript-700.ttf" }, kind: "script" },
+  "Pacifico": { file: { 400: "Pacifico-400.ttf" }, kind: "script" },
+  "Sacramento": { file: { 400: "Sacramento-400.ttf" }, kind: "script" },
+  "Satisfy": { file: { 400: "Satisfy-400.ttf" }, kind: "script" },
+  "Allura": { file: { 400: "Allura-400.ttf" }, kind: "script" },
 };
 
 /** Correspondance entre les polices Shopify des directions et les familles locales. */
@@ -79,10 +121,15 @@ export const SHOPIFY_TO_CANVAS: Record<string, string> = {
   playfair_display: "Playfair Display",
 };
 
+/** Nom d'une famille en identifiant de police (« Plus Jakarta Sans » → « plus_jakarta_sans »). */
+const enIdentifiant = (famille: string) => famille.toLowerCase().replace(/ /g, "_");
+const PAR_IDENTIFIANT: Record<string, string> = Object.fromEntries(Object.keys(CANVAS_FONTS).map((f) => [enIdentifiant(f), f]));
+
+/** La famille à mettre dans une image pour une police de la marque : toutes celles que SINA peut choisir, jamais une voisine. */
 export function canvasFamily(shopifyHandle: string | undefined, fallback = "Inter"): string {
   if (!shopifyHandle) return fallback;
   const key = shopifyHandle.replace(/_[ni]\d$/, "");
-  return SHOPIFY_TO_CANVAS[key] ?? fallback;
+  return SHOPIFY_TO_CANVAS[key] ?? PAR_IDENTIFIANT[key] ?? fallback;
 }
 
 let registered = false;

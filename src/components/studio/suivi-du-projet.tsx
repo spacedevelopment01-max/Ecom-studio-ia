@@ -35,9 +35,9 @@ const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border bord
  * Une publication du jour, à finir d'ici. Sur un téléphone, un seul geste : le réseau s'ouvre avec ses images, le texte est déjà copié.
  * Sur un ordinateur : prendre les images, copier le texte, ouvrir le réseau. Puis « C'est publié ».
  */
-function Publication({ x, projectId }: { x: JourneePrete["aPublier"][number]; projectId: string }) {
+export function PublicationAEnvoyer({ x, projectId, deja = false }: { x: JourneePrete["aPublier"][number]; projectId: string; /** Déjà notée « publiée ». */ deja?: boolean }) {
   const t = useT(), router = useRouter();
-  const [etat, setEtat] = useState<"" | "envoi" | "publie">(""), [copie, setCopie] = useState(false), [parti, setParti] = useState(false), [erreur, setErreur] = useState("");
+  const [etat, setEtat] = useState<"" | "envoi" | "publie">(deja ? "publie" : ""), [copie, setCopie] = useState(false), [parti, setParti] = useState(false), [erreur, setErreur] = useState("");
   const post = x.kind === "publication", image = x.files[0], video = image?.kind === "video";
   const envoi = useEnvoi(post ? x.files.map((f) => ({ cle: f.href, url: f.href, nom: f.fileName })) : []);
   const ou = ouPublier(x.network, { video, story: x.format === "story", sansMedia: !x.files.length });
@@ -62,7 +62,7 @@ function Publication({ x, projectId }: { x: JourneePrete["aPublier"][number]; pr
     <li className="flex gap-3 py-3" data-a-publier>
       {image && <img src={image.thumb} alt="" className="size-20 shrink-0 rounded-xl bg-paper-2 object-cover" />}
       <div className="min-w-0 flex-1">
-        <p className="text-sm"><span className="font-medium">{x.time.replace(":", " h ")}</span> · {x.networkLabel}</p>
+        <p className="text-sm">{x.time ? <><span className="font-medium">{x.time.replace(":", " h ")}</span> · {x.networkLabel}</> : <span className="font-medium">{x.networkLabel}</span>}</p>
         {x.title && <p className="mt-0.5 text-sm text-ink-2 [overflow-wrap:anywhere]">{x.title}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           {envoi.pret && !parti && <button type="button" onClick={envoyer} className={cx(geste, "border-ink bg-ink text-paper")} data-envoyer><Share2 className="size-3.5" aria-hidden />{t(`Envoyer vers ${x.networkLabel}`, `Send to ${x.networkLabel}`)}</button>}
@@ -205,7 +205,7 @@ export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue;
       {j && <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-journee>
         <h2 className="font-display text-lg font-semibold">{t("Ta journée", "Your day")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{jourEnMots(j.ymd, lang)}</span></h2>
         <p className="mt-1.5 text-sm">{j.message}</p>
-        {j.aPublier.length > 0 && <ul className="mt-2 divide-y divide-line border-y border-line">{j.aPublier.map((x) => <Publication key={x.entryId} x={x} projectId={projectId} />)}</ul>}
+        {j.aPublier.length > 0 && <ul className="mt-2 divide-y divide-line border-y border-line">{j.aPublier.map((x) => <PublicationAEnvoyer key={x.entryId} x={x} projectId={projectId} />)}</ul>}
         {(j.aCorriger?.length ?? 0) > 0 && <ul className="mt-2 grid gap-2" data-a-corriger>{j.aCorriger.map((x) => (
           <li key={x.postId} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-warn-soft px-3 py-2.5 text-sm">
             <span className="min-w-0 flex-1 basis-52"><b className="font-medium">{x.networkLabel}, {x.time.replace(":", " h ")}</b>{x.title ? ` · ${x.title}` : ""}<span className="block text-xs text-warn first-letter:uppercase">{x.raison}</span></span>

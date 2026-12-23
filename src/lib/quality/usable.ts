@@ -11,6 +11,12 @@ import { all, json } from "../db";
 import type { Asset } from "../library";
 import type { GateMeta } from "./store";
 
+const deVous = (a: Pick<Asset, "meta">) => json<{ retouche?: { deVous?: boolean } }>(a.meta as any, {}).retouche?.deVous === true;
+/** Une image faite par l'IA. Une photo du client recadrée ou mise en page par le Studio n'en est pas une. */
+export const estCreee = (a: Pick<Asset, "origin" | "meta">): boolean => a.origin === "generated" && !deVous(a);
+/** Sa vraie photo, telle quelle ou recadrée : la seule qui montre son produit, son plat ou son chantier. */
+export const estSaPhoto = (a: Pick<Asset, "origin" | "meta">): boolean => ["upload", "site", "link"].includes(a.origin) || deVous(a);
+
 const gateOf = (a: Pick<Asset, "meta">): Partial<GateMeta> | null => json<{ gate?: Partial<GateMeta> }>(a.meta as any, {}).gate ?? null;
 
 export function isAutoUsable(a: Pick<Asset, "meta" | "status"> & { deleted_at?: number | null; id?:string; project_id?:string }): boolean {
