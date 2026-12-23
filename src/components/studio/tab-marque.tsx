@@ -136,7 +136,7 @@ export default function TabMarque() {
       openSina(true); window.dispatchEvent(new CustomEvent("syna:refresh")); setSent(text);
     } catch (e) { setError((e as Error).message); } finally { setSending(false); }
   }
-  const esquisses = s.esquisses ? <Card className="p-4" data-brand-esquisses><SectionTitle title={t("Les pistes de votre logo", "Your logo directions")} /><EsquissesCards esquisses={s.esquisses} busy={sending} onChoose={choisir} />{sent && <p className="mt-2 text-xs text-muted">{t("Envoyé à SINA :", "Sent to SINA:")} {sent}</p>}{error && <p className="mt-2 text-xs text-red-700">{error}</p>}</Card> : null;
+  const esquisses = s.esquisses ? <Card className="p-4" data-brand-esquisses><SectionTitle title={t("Les pistes de votre logo", "Your logo directions")} /><EsquissesCards esquisses={s.esquisses} busy={sending} onChoose={choisir} />{sent && <p className="mt-2 text-xs text-muted">{t("Envoyé à SINA :", "Sent to SINA:")} {sent}</p>}{error && <p className="mt-2 text-xs text-bad">{error}</p>}</Card> : null;
   if (esquisses && (s.stage === "none" || s.stage === "proposed")) return <div className="space-y-6">{esquisses}</div>;
   // Les planches de marque (nouveaux projets) : chacune seule, en entier, sans rien posé dessus ; la case du domaine dessous.
   const planches = s.planches?.length ? <section data-brand-planches>
@@ -151,7 +151,7 @@ export default function TabMarque() {
         </figcaption>
       </figure>)}
     </div>
-    {sent && <p className="mt-2 text-xs text-muted">{t("Envoyé à SINA :", "Sent to SINA:")} {sent}</p>}{error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+    {sent && <p className="mt-2 text-xs text-muted">{t("Envoyé à SINA :", "Sent to SINA:")} {sent}</p>}{error && <p className="mt-2 text-xs text-bad">{error}</p>}
   </section> : null;
   if (planches && s.stage === "proposed") return <div className="@container space-y-6">{planches}</div>;
 
@@ -266,7 +266,7 @@ export default function TabMarque() {
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={send} loading={sending} disabled={!ask.trim()} icon={<MessageCircle className="size-4" />}>{t("Demander à SINA", "Ask SINA")}</Button>
             {sent && <p className="text-xs text-muted">{t("Envoyé à SINA : elle vous répond dans la conversation.", "Sent to SINA: she answers in the conversation.")}</p>}
-            {error && <p className="text-xs text-red-600">{error}</p>}
+            {error && <p className="text-xs text-bad">{error}</p>}
           </div>
         </Card>
       </section>

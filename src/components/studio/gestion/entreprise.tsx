@@ -194,7 +194,8 @@ export default function FicheEntreprise({ g, enregistrer, busy }: Props) {
           exemple: t("Le nom de celle que vous avez choisie", "The one you chose"),
         })}
       </section>
-      <div className="sticky bottom-3 z-10 flex justify-end">
+      {/* Une vraie barre, au-dessus du menu du téléphone : le bouton seul se posait sur les mots, et sous le menu. */}
+      <div className="sticky bottom-[var(--ss-bas,12px)] z-10 flex justify-end rounded-3xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur">
         <Button disabled={busy || !e.nom.trim()} icon={<Save size={16} />} className="shadow-soft">
           {t("Enregistrer mon entreprise", "Save my business")}
         </Button>

@@ -142,7 +142,7 @@ function CalendarCard({ projectId, refreshKey }: { projectId: string; refreshKey
     try { const r = await api<{ view: CalView }>(`/api/projects/${projectId}/calendrier`, { body: { entryIds: [i.entryId], done: i.status !== "publie" } }); setV(r.view); } catch (e: any) { setErr(e.message); }
   }
   async function copy(i: CalItem) { try { await navigator.clipboard.writeText(i.copyText); setCopied(i.entryId); setTimeout(() => setCopied(""), 1500); } catch { /* presse-papiers refusé */ } }
-  if (err) return <p className="mt-2 text-xs text-red-600">{err}</p>;
+  if (err) return <p className="mt-2 text-xs text-bad">{err}</p>;
   if (!v) return null;
   const days = v.days.filter((d) => d.items.length);
   const shown = all ? days : days.slice(0, 7);
@@ -345,7 +345,7 @@ function ThemeCards({ themes, busy, onChoose, onAll, onMockup }: { themes: Theme
               <div className="space-y-1 px-3 py-2">
                 <h4 className="text-sm font-bold">{th.name} <span className="font-normal text-muted">· {th.tagline}</span></h4>
                 <p>{th.why}</p>
-                {!th.allowed && <p className="text-amber-700">{th.blocked ?? t("Non inclus dans ton forfait.", "Not included in your plan.")}</p>}
+                {!th.allowed && <p className="text-warn">{th.blocked ?? t("Non inclus dans ton forfait.", "Not included in your plan.")}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2">
                 {demos[th.id]?.ready
@@ -520,13 +520,13 @@ function ActivityCard({ a, busy, onValidate }: { a: Activity; busy: boolean; onV
   return (
     <div className="mt-2 space-y-3 rounded-xl border border-line bg-card p-4 text-xs" data-syna-activity>
       <h4 className="text-base font-semibold">{t("Ton activité", "Your business")}</h4>
-      {block(t("L'entreprise", "The company"), <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">{COMPANY_LABELS.map(([k, label]) => <div key={k}><dt className="inline font-semibold">{label} : </dt><dd className={cx("inline", !a.company[k] && a.missing.some((m) => m.key === k) && "text-amber-700", !a.company[k] && !a.missing.some((m) => m.key === k) && "text-muted")}>{a.company[k] || (a.missing.some((m) => m.key === k) ? t("à compléter", "to complete") : (a.none ?? []).includes(k) ? t("pas sur le site", "not on the site") : t("plus tard", "later"))}</dd></div>)}</dl>)}
+      {block(t("L'entreprise", "The company"), <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">{COMPANY_LABELS.map(([k, label]) => <div key={k}><dt className="inline font-semibold">{label} : </dt><dd className={cx("inline", !a.company[k] && a.missing.some((m) => m.key === k) && "text-warn", !a.company[k] && !a.missing.some((m) => m.key === k) && "text-muted")}>{a.company[k] || (a.missing.some((m) => m.key === k) ? t("à compléter", "to complete") : (a.none ?? []).includes(k) ? t("pas sur le site", "not on the site") : t("plus tard", "later"))}</dd></div>)}</dl>)}
       {a.angle && block(t("Angle principal", "Main angle"), <div><p className="text-sm font-semibold">{a.angle.title}{a.angle.goal ? <span className="font-normal text-muted"> — {a.angle.goal}</span> : null}</p>{!!a.angle.message && <p className="italic">« {a.angle.message} »</p>}{!!a.angle.cta && <p>{t("Appel à l'action", "Call to action")} : {a.angle.cta}</p>}{!!a.angle.others.length && <p className="text-muted">{t("Aussi retenus", "Also selected")} : {a.angle.others.join(", ")}</p>}</div>)}
       {!!a.keyMessages.length && block(t("Messages clés", "Key messages"), <ul className="list-disc pl-4">{a.keyMessages.map((m) => <li key={m}>{m}</li>)}</ul>)}
       {!!a.objections.length && block(t("Objections et réponses", "Objections and answers"), <ul className="space-y-1">{a.objections.map((o) => <li key={o.objection}><span className="font-semibold">« {o.objection} »</span> — {o.answer}</li>)}</ul>)}
       {block(t("L'offre", "The offer"), <div>{a.offer.price && <p>{t("Prix confirmé", "Confirmed price")} : {a.offer.price}</p>}{!!a.offer.facts.length && <ul className="list-disc pl-4">{a.offer.facts.map((f) => <li key={f}>{f}</li>)}</ul>}</div>)}
-      {a.services ? block(t("Prestations", "Services"), a.services.length ? <ul className="space-y-0.5">{a.services.map((x, i) => <li key={i} className="flex justify-between gap-2"><span>{x.name}{x.duration ? ` · ${x.duration}` : ""}</span><span className={x.price ? "" : "text-amber-700"}>{x.price ?? t("prix à compléter", "price missing")}</span></li>)}</ul> : <p className="text-amber-700">{t("Aucune prestation pour l'instant.", "No service yet.")}</p>) : block(t("Produits (onglet Produits)", "Products"), a.products.length ? <ul className="space-y-0.5">{a.products.map((x) => <li key={x.id} className="flex justify-between gap-2"><span>{x.title}</span><span className={x.price == null ? "text-amber-700" : ""}>{x.price == null ? t("prix à compléter", "price missing") : `${String(x.price.toFixed(2)).replace(".", ",")} €`}</span></li>)}</ul> : <p className="text-amber-700">{t("Aucun produit pour l'instant.", "No product yet.")}</p>)}
-      {a.validated ? <p className="font-semibold">✓ {t("Activité validée", "Business validated")}</p> : a.gaps.length ? <p className="text-amber-700" data-activity-gaps>{t("Encore à compléter", "Still to complete")} : {a.gaps.join(" ; ")}</p> : <Button size="sm" disabled={busy} onClick={onValidate}>{t("Je valide mon activité", "I validate my business")}</Button>}
+      {a.services ? block(t("Prestations", "Services"), a.services.length ? <ul className="space-y-0.5">{a.services.map((x, i) => <li key={i} className="flex justify-between gap-2"><span>{x.name}{x.duration ? ` · ${x.duration}` : ""}</span><span className={x.price ? "" : "text-warn"}>{x.price ?? t("prix à compléter", "price missing")}</span></li>)}</ul> : <p className="text-warn">{t("Aucune prestation pour l'instant.", "No service yet.")}</p>) : block(t("Produits (onglet Produits)", "Products"), a.products.length ? <ul className="space-y-0.5">{a.products.map((x) => <li key={x.id} className="flex justify-between gap-2"><span>{x.title}</span><span className={x.price == null ? "text-warn" : ""}>{x.price == null ? t("prix à compléter", "price missing") : `${String(x.price.toFixed(2)).replace(".", ",")} €`}</span></li>)}</ul> : <p className="text-warn">{t("Aucun produit pour l'instant.", "No product yet.")}</p>)}
+      {a.validated ? <p className="font-semibold">✓ {t("Activité validée", "Business validated")}</p> : a.gaps.length ? <p className="text-warn" data-activity-gaps>{t("Encore à compléter", "Still to complete")} : {a.gaps.join(" ; ")}</p> : <Button size="sm" disabled={busy} onClick={onValidate}>{t("Je valide mon activité", "I validate my business")}</Button>}
     </div>
   );
 }
@@ -553,7 +553,7 @@ function BrandKitCard({ kit, darkBg, busy, onValidate }: { kit: Kit; darkBg: str
         {kit.book && <a className="underline" href={kit.book} target="_blank" rel="noreferrer" data-kit-book>{t(`Ouvrir la charte de marque (PDF, ${kit.pages.length} pages)`, `Open the brand book (PDF, ${kit.pages.length} pages)`)}</a>}
         {kit.items.filter((x) => x.downloadHref).map((x) => <a key={x.key} className="underline" href={x.downloadHref} data-kit-download={x.key}>{t("Télécharger", "Download")} : {x.label}</a>)}
       </div>
-      {!!kit.notes.length && <ul className="list-disc pl-4 text-xs text-amber-700" data-kit-notes>{kit.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      {!!kit.notes.length && <ul className="list-disc pl-4 text-xs text-warn" data-kit-notes>{kit.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       {kit.validated ? <p className="text-xs font-semibold">✓ {t("Marque validée", "Brand validated")}</p> : <Button size="sm" disabled={busy} onClick={onValidate}>{t("Je valide ma marque", "I validate my brand")}</Button>}
     </div>
   );
@@ -904,7 +904,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         {background && !v.natif && <p className="text-xs text-muted" data-syna-background>{v.mission?t("SINA reprendra après la création. Une nouvelle demande interrompra la suite du plan.","SINA will resume after creation. A new request will pause the remaining work."):t("Ta création avance en arrière-plan. Tu peux continuer à me parler : je te montre le résultat dès qu'il est prêt.", "Your creation is running in the background. You can keep talking to me: I will show you the result as soon as it is ready.")}</p>}
         {working && v.natif && <SinaEnDirect fait={direct?.fait ?? v.run?.fait} ecrit={direct?.ecrit} rendre={(x) => <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={x} /></div>} />}
         {working && !v.natif && <p className="text-xs text-muted" data-syna-working>{v.run?.status === "waiting_jobs" ? t("SINA attend la fin d'une création (images, vidéo ou site) puis reprend seule…", "SINA is waiting for a creation to finish…") : v.run?.fait ?? t("SINA travaille…", "SINA is working…")}</p>}
-        {v.run?.status === "failed" && !(projectId && v.messages.some(m=>m.role==="event" && m.content?.kind==="error" && m.runId===v.run?.id)) && <p className="text-xs text-red-600">{t("Je n'ai pas pu aller au bout : ", "I couldn't finish: ")}{v.run.error}</p>}
+        {v.run?.status === "failed" && !(projectId && v.messages.some(m=>m.role==="event" && m.content?.kind==="error" && m.runId===v.run?.id)) && <p className="text-xs text-bad">{t("Je n'ai pas pu aller au bout : ", "I couldn't finish: ")}{v.run.error}</p>}
         <div ref={end} />
       </div></div>
 
@@ -961,7 +961,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
           <Button size="sm" onClick={() => send()} disabled={busy || working || !text.trim()}>{v.mission?.resumable&&!discussion?t("Nouvelle demande","New request"):t("Envoyer", "Send")}</Button>
         </div>
         </>}
-        {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
+        {error && <p className="mt-2 text-xs text-bad" role="alert">{error}</p>}
       </div></div>
     </div>
   );
@@ -1060,7 +1060,7 @@ function ToolResult({ m, projectId, onChoose, busy, natif = false, parle = false
     <div className={natif ? "space-y-2 text-sm" : cx("rounded-xl border px-3 py-2 text-sm", c.ok ? "border-line bg-paper-2" : "border-red-300 bg-red-50 dark:bg-red-950/30")} data-syna-tool={c.tool} data-syna-ok={c.ok ? "1" : "0"}>
       {natif
         ? !pourSinaSeule(c.summary) && <p className="flex items-start gap-1.5 text-[13px] leading-snug text-muted">{c.ok && <Check className="mt-0.5 size-3.5 shrink-0 text-signal" aria-hidden />}<span className="min-w-0 [overflow-wrap:anywhere]">{c.summary}</span></p>
-        : <p className={cx("text-xs font-medium", c.ok ? "text-muted" : "text-red-700")}>{c.ok ? "✓" : "✕"} {c.summary}</p>}
+        : <p className={cx("text-xs font-medium", c.ok ? "text-muted" : "text-bad")}>{c.ok ? "✓" : "✕"} {c.summary}</p>}
       {detail && <details className="text-[13px] text-muted" data-syna-changements><summary className="w-fit cursor-pointer underline underline-offset-2 hover:text-ink">{t(changes.length > 1 ? `Voir les ${changes.length} changements` : "Voir le changement", changes.length > 1 ? `See the ${changes.length} changes` : "See the change")}</summary>
         <ul className="mt-2 space-y-1.5">{changes.map((x, i) => <li key={i} data-syna-change={x.module} className="[overflow-wrap:anywhere]"><b className="font-medium text-ink">{x.object}</b> : {x.summary}{x.verified ? "" : ` (${t("pas encore vérifié", "not checked yet")})`}</li>)}</ul></details>}
       {!natif && !!changes.length && <ul className="mt-1 space-y-0.5 text-xs">{changes.map((x, i) => <li key={i} data-syna-change={x.module}><b className="font-semibold">{x.module}</b> · {x.object} — {x.summary}{x.verified ? " ✓" : ` (${t("non vérifié", "not verified")})`}</li>)}</ul>}
@@ -1148,7 +1148,7 @@ function DessinsDeLAccueil({ images }: { images: { href: string; label: string; 
 
 function EventLine({ m }: { m: Msg }) {
   const t = useT(), c = m.content;
-  if (c.kind === "error") return <p className="text-xs text-red-600">{t("Je me suis arrêtée : ", "I had to stop: ")}{c.message}</p>;
+  if (c.kind === "error") return <p className="text-xs text-bad">{t("Je me suis arrêtée : ", "I had to stop: ")}{c.message}</p>;
   if (c.kind === "stopped") return <p className="text-xs text-muted">{t("Arrêté à ta demande.", "Stopped.")}{c.running ? ` ${t("Une création déjà commencée se termine (son coût est engagé) ; SINA ne reprendra pas seule.", "A creation already started will finish (its cost is committed); SINA won't resume on her own.")}` : ""}</p>;
   if (c.kind === "waiting_jobs") return <p className="text-xs text-muted">⏳ {t("Tâche lancée en arrière-plan ; je reprends dès qu'elle est finie.", "Task running in the background; I'll resume when it's done.")}</p>;
   return null;

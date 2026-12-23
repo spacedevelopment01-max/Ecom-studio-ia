@@ -37,8 +37,9 @@ dont elle parle ; les écrans se mettent à jour seuls.
 - Le Studio joué comme un client, IA remplacée par une doublure qui ne coûte rien : `scripts/essai-client/` (`parcours.mts` : deux clients créés de bout
   en bout par SINA ; `studio.mts` : une douzaine de clients inventés ; `boutons.mjs` : appuie sur chaque bouton de chaque onglet ; `fenetres.mjs` : entre dans
   chaque fenêtre, la remplit et appuie sur chacun de ses boutons ; `dedans.mjs` : la même chose dans les écrans profonds, éditeurs, sections du site, devis ;
-  `captures.mjs` : chaque écran, ordinateur et téléphone). Le 23 décembre, les vingt et un
-  onglets de dix clients ont été regardés un par un, sur ordinateur et sur téléphone.
+  `captures.mjs` : chaque écran, ordinateur et téléphone ; `largeurs.mjs` : chaque onglet, chacune de ses parties et ses fenêtres à toutes les tailles,
+  et ce qui est coupé, serré en colonne ou superposé). Le 23 décembre, les vingt et un onglets de dix clients ont été regardés un par un, sur ordinateur et
+  sur téléphone, puis sur petit ordinateur, tablette, grand écran, téléphone étroit et en mode sombre.
 - La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée) : 103 demandes des deux parcours, 103 acceptées
   le 23 décembre.
 - Le thème des boutiques contrôlé en entier avec l'outil de Shopify (`scripts/verify-theme.sh`) : 205 cas, aucune erreur, le 23 décembre.
@@ -47,6 +48,10 @@ Ce que ces contrôles ont trouvé et qui est réparé, pour ne pas le refaire : 
 écrase un autre entre l'écran et le serveur (« Revenir à celle-ci ») ; un compte différent dans le menu et dans la page ; un bouton qui remontre toujours la
 même chose (« Autres idées ») ; une version de SINA perdue après quinze retouches. Un essai qui appelle la fonction directement ne voit aucun de ces
 défauts : il faut passer par l'adresse que l'écran appelle, ou par l'écran.
+
+La place d'un onglet n'est pas celle de l'écran : SINA à côté sur un ordinateur de 1280 px ne lui laisse que 590 px. Une mise en page se règle donc sur
+l'onglet (`@container`, `@xl:`…), jamais sur l'écran (`lg:`, `xl:`), et une fenêtre se pose dans la page (`Modal`, `Portail` dans `ui.tsx`) : les
+iPhone d'avant avril 2025 retenaient les fenêtres dans un onglet qui se mesure.
 
 ## Jamais essayé pour de vrai
 

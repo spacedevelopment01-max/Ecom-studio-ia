@@ -210,7 +210,7 @@ function Line({ projectId, label, value, tag, muted, corrected, edit, note }: { 
             <button type="button" disabled={busy || !text.trim()} onClick={save} className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper disabled:opacity-50">{t("Enregistrer", "Save")}</button>
             <button type="button" disabled={busy} onClick={() => { setEditing(false); setText(edit?.value ?? ""); if (edit?.type === "note") setDomain(edit.domaine); }} className="rounded-full border border-line px-3.5 py-1.5 text-xs">{t("Annuler", "Cancel")}</button>
           </div>
-          {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+          {err && <p className="mt-1 text-xs text-bad">{err}</p>}
         </dd>
       ) : (
         <dd className="mt-0.5 flex items-start gap-3">
