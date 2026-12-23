@@ -105,6 +105,9 @@ def revenir(e, raison):
 def verifier(e):
     a = e.get('horaires_auto') or {}; d = a.get('dernier'); t = date((d or {}).get('date'))
     if not d or d.get('evalue') or not t: return 'Aucun changement à évaluer.'
+    # 3.33 : le client a choisi d'autres heures depuis : elles priment, il n'y a plus rien à évaluer ni à défaire
+    if sorted(map(minutes, (e.get('horaires') or {}).get('heures') or [])) != sorted(map(minutes, d.get('apres') or [])):
+        d['evalue'] = True; d['remplace'] = True; return 'Les heures ont changé depuis (choix du client) : rien à évaluer.'
     if (maintenant() - t).days < JOURS_ENTRE: return f'Trop tôt : changement fait il y a {(maintenant() - t).days} jours.'
     A = analysees(e)
     avant = [x['vues'] for x in A if t - datetime.timedelta(days=JOURS_ENTRE) <= x['publiee'] < t]

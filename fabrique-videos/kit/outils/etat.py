@@ -12,6 +12,7 @@ Ajoute --compte <id> (celui de la demande) à chaque commande ; sans lui, c'est 
   python3 outils/etat.py travail <id_demande>              -> marque une demande « en cours » (la page affiche « Claude travaille… »)
   python3 outils/etat.py erreur <id_demande> "explication" -> la demande a échoué ; la page affiche l'explication en rouge
   python3 outils/etat.py gout "phrase" [--tous]            -> retient un goût pour ce compte, ou pour tous ses comptes (--tous)
+  python3 outils/etat.py langue <en|es|…>                  -> la langue de la chaîne (Clap Pilote) : sa voix, ses sous-titres et ses contrôles la suivent
 """
 import json, sys, pathlib, time, os, re, unicodedata
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -78,11 +79,18 @@ def _items(v):
         for x in v: out += _items(x)
     return out
 def _texte(x): return ' '.join(str(x.get(k) or '') for k in ('titre', 'accroche', 'sujet'))
-def propositions_prises(chemin, v):
+def deja_la(chemin, e):
+    """3.33 : les titres déjà rangés à cet endroit. Écrire de nouveau tout le programme (le prolonger, changer ses heures) n'en refait pas
+    des propositions : sans cela, une case remplie par le client lui-même (sans preuve, ou au singulier) faisait refuser l'ensemble."""
+    racine = chemin.split('.')[0]
+    L = (e.get('bande_annonce') or {}).get('premieres') if racine == 'bande_annonce' else e.get(racine) if racine in ('idees', 'plan') else None
+    return {_norm(x['titre']) for x in _items(L or [])}
+def propositions_prises(chemin, v, e=None):
     """les propositions de Clap (idées, programme, premières idées de la mise en route) qui refont une démonstration de Clap"""
     if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
+    deja = deja_la(chemin, e or {})
     # une vidéo déjà faite, une idée déjà tournée ou une entrée supprimée n'est plus une proposition : elle reste telle quelle
-    return [(x['titre'], s) for x in _items(v) if not (x.get('faite') or x.get('utilisee') or x.get('supprimee'))
+    return [(x['titre'], s) for x in _items(v) if not (x.get('faite') or x.get('utilisee') or x.get('supprimee') or _norm(x['titre']) in deja)
             for s in [sujet_pris(_texte(x), x.get('style'))] if s]
 
 # 3.17 : la règle absolue du propriétaire : Clap ne propose QUE des sujets qui ont déjà cartonné. Chaque idée, entrée du
@@ -90,7 +98,34 @@ def propositions_prises(chemin, v):
 # (demande.json, faite par outils/demande.py) : preuve = {"sujet": "<le sujet tel qu'il est dans la carte>",
 # "liens": ["<vidéo à succès>", …] (une vidéo à 100 000 vues lues, ou YouTube mesuré : demande.a_une_preuve),
 # "pourquoi": "<une phrase : ce qui prouve que ça plaît>", "angle": "<l'angle de cette idée, que les autres n'ont pas pris>"}.
-def _cle(x): return (_norm(x.get('titre')), str(x.get('jour') or ''), str(x.get('heure') or ''))
+# 3.33 : Claude écrit le programme et les idées en entier, d'après une copie lue quelques minutes plus tôt. Entre-temps, le client a pu
+# déplacer, ajouter ou retirer une vidéo, et un autre travail en commencer une (« faite ») : son écriture effaçait tout cela. La liste
+# d'aujourd'hui reste donc la base, chaque entrée garde son rang (les demandes la désignent par son rang), et rien ne se perd.
+def travail_en_cours(e, *types):
+    ici = os.environ.get('CLAP_DEMANDE')
+    return any(d.get('type') in types and d.get('statut') == 'en_cours' and (not ici or d.get('id') == ici) for d in e.get('demandes') or [])
+def meme_titre(x, y): return bool(_norm(x.get('titre')).strip()) and _norm(x.get('titre')) == _norm(y.get('titre'))
+def rejoindre_plan(P, v, ajout):
+    """(le programme à écrire, le nombre d'entrées que Claude avait oubliées et qui sont gardées). `ajout` : il ne fait que le prolonger"""
+    if not P or not isinstance(v, list) or not all(isinstance(x, dict) for x in list(P) + v): return v, 0
+    libres, paires = dict(enumerate(v)), {}
+    for test in (lambda i, x, j, y: i == j and _norm(x.get('titre')) == _norm(y.get('titre')), lambda i, x, j, y: meme_titre(x, y),
+                 lambda i, x, j, y: i == j and [str(x.get(k)) for k in ('jour', 'heure')] == [str(y.get(k)) for k in ('jour', 'heure')]):
+        for i, x in enumerate(P):
+            if i in paires: continue
+            j = next((j for j, y in libres.items() if test(i, x, j, y)), None)
+            if j is not None: paires[i] = libres.pop(j)
+    garde = lambda x, y: x if y is None or ajout or x.get('faite') else {**y, **{k: x[k] for k in ('supprimee', 'par') if k in x}}
+    oubliees = 0 if ajout else sum(1 for i, x in enumerate(P) if i not in paires and not x.get('supprimee'))
+    return [garde(x, paires.get(i)) for i, x in enumerate(P)] + [y for y in libres.values() if str(y.get('titre') or '').strip()], oubliees
+def rejoindre_idees(L, v, effacees):
+    """6 idées de plus : celles d'aujourd'hui restent telles quelles, une idée effacée entre-temps ne revient pas"""
+    if not isinstance(v, list) or not all(isinstance(x, dict) for x in list(L) + v): return v
+    non = {_norm(t) for t in effacees or []}
+    return list(L) + [y for y in v if not any((y.get('id') and x.get('id') == y.get('id')) or meme_titre(x, y) for x in L) and _norm(y.get('titre')) not in non]
+def demande_du_client(e):
+    """3.33 : le travail en cours est un message du client (« ajoute une idée sur ma grand-mère ») : le sujet peut être le sien"""
+    return travail_en_cours(e, 'message')
 def sans_preuve(chemin, v, e, dossier):
     """les nouvelles propositions de Clap sans preuve valable dans la carte de la demande : [(titre, raison)]"""
     racine = chemin.split('.')[0]
@@ -99,15 +134,15 @@ def sans_preuve(chemin, v, e, dossier):
         if 'premieres' in chemin.split('.'): cible = v
         elif isinstance(v, dict) and 'premieres' in v: cible = v['premieres']
         else: return []
-        deja = (e.get('bande_annonce') or {}).get('premieres') or []
-    else: cible, deja = v, e.get(racine) or []
-    anciens = {_cle(x) for x in _items(deja)}
+    else: cible = v
+    anciens = deja_la(chemin, e)
     try:
         import demande
     except Exception: return []   # l'outil manque (installation abîmée) : on n'empêche pas le travail
     out = []
     for x in _items(cible):
-        if x.get('utilisee') or x.get('faite') or x.get('supprimee') or _cle(x) in anciens: continue
+        if x.get('utilisee') or x.get('faite') or x.get('supprimee') or _norm(x['titre']) in anciens: continue
+        if x.get('par') == 'toi' and demande_du_client(e): continue   # le sujet que le client vient de demander lui-même
         p = x.get('preuve')
         if not isinstance(p, dict) or not str(p.get('sujet') or '').strip():
             out.append((x['titre'], 'pas de preuve (champ « preuve » avec le sujet de la carte de la demande)')); continue
@@ -135,13 +170,13 @@ MSG_PREUVE = ('Rien n’est écrit : {liste}. Règle du propriétaire : Clap ne 
 # pluriel (« Les desserts de Noël de chaque pays », jamais « Le dessert… »), et son accroche cite, sans date ni histoire.
 RACONTE = re.compile(r"(?i)\b(1[0-9]{3}|20[0-9]{2})\b|\bdepuis\b|\bsi[eè]cles?\b|\bhivers\b|\bil\s+y\s+a\s+\d|\bautrefois\b|\bjadis\b|"
                      r"\bl[ée]gende\b|\b(serait|seraient|aurait|auraient)\b|\b(invent[ée]e?s?|n[ée]e?s?)\s+(en|par|au|à|a)\b")
-def pays_mal_proposes(chemin, v):
+def pays_mal_proposes(chemin, v, e=None):
     """les idées « De chaque pays » au singulier, ou dont l'accroche raconte : [(titre, raison)]"""
     if chemin.split('.')[0] not in ('idees', 'plan', 'bande_annonce'): return []
-    out = []
+    out, deja = [], deja_la(chemin, e or {})
     def voir(x):
         if isinstance(x, dict):
-            if x.get('faite') or x.get('utilisee') or x.get('supprimee'): return   # déjà tournée ou retirée : plus une proposition
+            if x.get('faite') or x.get('utilisee') or x.get('supprimee') or _norm(x.get('titre')) in deja: return   # déjà tournée, retirée ou déjà là : plus une proposition
             if x.get('style') == 'chaquepays' and isinstance(x.get('titre'), str):
                 t = x['titre'].strip()
                 if not re.match(r"(?i)^(les|des)\s", t):
@@ -182,7 +217,7 @@ def _main():
         m = re.fullmatch(r'videos\.([^.]+)\.accroches', a[1])
         sans = accroches_sans_image(m.group(1), v, e['videos'].get(m.group(1))) if m else []
         if sans: print(MSG_SANS_IMAGE.format(n=', '.join(map(str, sans)), vid=m.group(1))); sys.exit(2)
-        pris = propositions_prises(a[1], v)
+        pris = propositions_prises(a[1], v, e)
         if pris:
             print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » refait « {s} », une démonstration de Clap dans le même style (recettes/sujets-pris.json)' for ti, s in pris)
                   + '. Garde le sujet s’il est prouvé, mais dans un autre style, ou prends un autre sujet de la carte, puis recommence.'); sys.exit(2)
@@ -192,18 +227,27 @@ def _main():
         if sc:
             print('Rien n’est écrit : ' + ' ; '.join(f'« {t} » n’a pas sa couverture (couverture = idees/<id>/couverture.png, faite avec outils/apercu.py)' for t in sc)
                   + '. Fais-la, regarde-la, puis recommence.'); sys.exit(2)
-        mal = pays_mal_proposes(a[1], v)
+        mal = pays_mal_proposes(a[1], v, e)
         if mal:
             print('Rien n’est écrit : ' + ' ; '.join(f'« {ti} » (De chaque pays) : {r}' for ti, r in mal)
                   + ' (recettes/styles/chaquepays.md). Corrige, puis recommence.'); sys.exit(2)
-        poser(e, a[1], v); ecrire(e); print('ok')
+        oubliees = 0
+        if a[1] == 'plan': v, oubliees = rejoindre_plan(e.get('plan') or [], v, travail_en_cours(e, 'prolonger_programme'))
+        elif a[1] == 'idees' and travail_en_cours(e, 'autres_idees', 'tendances'): v = rejoindre_idees(e.get('idees') or [], v, e.get('idees_effacees'))
+        poser(e, a[1], v); ecrire(e)
+        print('ok' + (f' ({oubliees} vidéos du programme manquaient dans ta liste : je les ai gardées. Pour en retirer une, laisse-la dans la liste avec "supprimee": true)' if oubliees else ''))
         if FICHIER_VALEUR: FICHIER_VALEUR.unlink(missing_ok=True)
     elif a[0] == 'video':
         nouveau = json.loads(a[2])
         # une vidéo dont Clap a choisi le sujet (sans sujet donné, ou venue du programme) : jamais un sujet déjà pris par Clap
         ici = os.environ.get('CLAP_DEMANDE')
         d0 = next((d for d in e['demandes'] if d.get('statut') == 'en_cours' and d.get('type') == 'nouvelle_video' and (not ici or d.get('id') == ici)), None)
-        if a[1] not in e['videos'] and d0 and (d0.get('choisi_par_clap') or d0.get('plan') is not None) and isinstance(nouveau, dict):
+        # la case du programme d'où vient la vidéo. 3.33 : un sujet que le client y a écrit lui-même est son choix, comme dans « Nouvelle
+        # prise » : ni preuve, ni refus (avant, « pas de preuve » l'arrêtait à chaque fois)
+        P0, i0 = e.get('plan') or [], (d0 or {}).get('plan')
+        case = P0[i0] if isinstance(i0, int) and 0 <= i0 < len(P0) and isinstance(P0[i0], dict) else {}
+        du_client = case.get('par') == 'toi' and str(case.get('titre') or '').strip()
+        if a[1] not in e['videos'] and d0 and not du_client and (d0.get('choisi_par_clap') or i0 is not None) and isinstance(nouveau, dict):
             s = sujet_pris(' '.join(str(nouveau.get(k) or '') for k in ('titre', 'accroche')), nouveau.get('style'))
             if s:
                 print(f'Rien n’est écrit : ce sujet dans ce style refait « {s} », une démonstration de Clap que tous ses acheteurs ont '
@@ -216,6 +260,10 @@ def _main():
         if a[1] not in e['videos'] and not comptes.id_valide(a[1]):
             print(f'Rien n’est écrit : « {a[1]} » ne peut pas servir de nom de dossier (lettres minuscules sans accent, chiffres, tirets, '
                   '60 signes au plus, jamais con, nul, aux, prn, com1… que Windows refuse). Choisis un autre id court, ex. cochon-falaise.'); sys.exit(2)
+        # 3.33 : une vidéo du programme garde l'heure de sa case d'aujourd'hui, pas celle de la demande : la case a pu être déplacée
+        # (par le client, ou pour laisser passer une vidéo finie) entre la demande et l'écriture
+        if isinstance(nouveau, dict) and 'publier' in nouveau and case.get('faite') in (None, '', a[1]) and case.get('jour') and case.get('heure'):
+            nouveau['publier'] = {'jour': case['jour'], 'heure': case['heure']}
         v = e['videos'].setdefault(a[1], {'id': a[1], 'cree': time.strftime('%Y-%m-%d')})
         v.update(nouveau)
         # la demande nouvelle_video en cours porte désormais sur cette vidéo : sa carte montre « J'écris… » sur le plateau
@@ -251,6 +299,15 @@ def _main():
         txt = comptes.lire_texte(g) if g.exists() else ("# Les goûts de l'utilisateur, pour tous ses comptes" if TOUS else "# Les goûts de l'utilisateur pour ce compte") + " (Claude les relit avant chaque tâche)\n\n"
         if ('- ' + a[1]) not in txt: g.write_text(txt.rstrip('\n') + '\n- ' + a[1] + '\n', encoding='utf-8')
         print('ok')
+    elif a[0] == 'langue':   # 3.33 : rien ne rangeait la langue d'une chaîne : une chaîne en anglais était lue et relue comme du français
+        l = (a[1] if len(a) > 1 else '').strip().lower()
+        if not re.fullmatch(r'[a-z]{2}', l): print('La langue s’écrit en 2 lettres : fr, en, es, pt, de, it…'); sys.exit(1)
+        if l != 'fr' and not (comptes.D.parent / 'app' / 'auto.mjs').exists(): print('Les chaînes dans une autre langue font partie de Clap Pilote : garde le français.'); sys.exit(1)
+        f = F.parent / 'reglages.json'; r = {}
+        for g in (comptes.D / 'reglages.json', f):
+            try: r = {**r, **json.loads(comptes.lire_texte(g))}
+            except Exception: pass
+        comptes.ecrire_json(f, {**r, 'langue': l}); print('ok')
     else: print(__doc__)
 
 

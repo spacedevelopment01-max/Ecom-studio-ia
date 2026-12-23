@@ -2037,11 +2037,11 @@ def avancer(etape, **k):
     except Exception: pass
 
 
-def creer(compte, vid, nom, description, phrase, genre=None):
+def creer(compte, vid, nom, description, phrase, genre=None, langue=None):
     verifier_pret()
     if not re.fullmatch(r'q-[a-z0-9-]{2,40}', vid): print('Identifiant de voix gratuite : « q- » suivi de lettres, chiffres ou tirets.'); sys.exit(1)
     if not (D / 'comptes' / compte).is_dir(): print('Compte inconnu :', compte); sys.exit(1)
-    code = langue_de(compte=compte)
+    code = langue or langue_de(compte=compte)   # 3.33 : --langue, pour une vidéo traduite rangée sur une chaîne en français
     if not langue_qwen(code):
         print(f'Le créateur de voix ne parle pas cette langue ({code}) : prends la voix de base, ou ta propre voix.'); sys.exit(8)
     phrase = nettoyer(phrase)
@@ -2470,7 +2470,7 @@ def main():
     if a[0] == '--liste': print(json.dumps(catalogue(), ensure_ascii=False, indent=1)); return
     if a[0] == '--catalogue': print(json.dumps(ranger_catalogue(a[1], arg(a, '--id')), ensure_ascii=False)); return
     if a[0] == '--creer':
-        creer(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--description', ''), arg(a, '--phrase', ''), arg(a, '--genre')); return
+        creer(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--description', ''), arg(a, '--phrase', ''), arg(a, '--genre'), arg(a, '--langue')); return
     if a[0] == '--ma-voix':
         ma_voix(a[1], arg(a, '--id'), arg(a, '--nom', 'Ma voix'), arg(a, '--fichier'), arg(a, '--phrase')); return
     d = pathlib.Path(a[0])

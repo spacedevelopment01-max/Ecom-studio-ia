@@ -1620,7 +1620,10 @@ const A = {
 	resultats: (b) => { const id = b.dataset.id; demander('resultats', {video: id, vues: val('r_vues_' + id, ''), reste: val('r_reste_' + id, ''), fin: val('r_fin_' + id, ''), depart: val('r_depart_' + id, ''), heure: val('r_heure_' + id, '')}); },
 	traduire: (b) => demander('traduire', {video: b.dataset.id, langue: val('tr_langue', 'en'), vers_compte: val('tr_compte', E.compte)}),
 	// le programme
-	prolonger: () => demander('prolonger_programme', {par_jour: Number(val('par_jour', E.horaires?.par_jour || 1)) || 1}),
+	prolonger: () => demander('prolonger_programme', {par_jour: (E.plan || []).length ? parJourActuel() : Number(val('par_jour', parJourActuel())) || 1}),
+	// 3.33 : le programme déjà prêt se resserre ou s'étale tout de suite (avant, « Par jour » n'agissait que sur le mois d'après)
+	rythme: async (b) => { const j = await demander('rythme', {par_jour: Number(b.dataset.n)}); if (!j.erreur) { delete G.par_jour; afficher(true); } },
+	garderRythme: () => { delete G.par_jour; afficher(true); },
 	semaine: (b) => { G.semaine = (G.semaine || 0) + Number(b.dataset.d); G.choisie = null; afficher(true); },
 	retirerProg: async (b) => { const cible = JSON.parse(b.dataset.c);
 		if (!(await confirmer({titre: `Retirer « ${b.dataset.t} » du programme ?`, texte: cible.video ? 'La vidéo reste dans Clap (Bobines) : tu pourras la remettre au programme ou la publier quand tu veux.' : 'Elle ne sera pas tournée, et je ne la referai pas.', oui: 'Oui, je la retire', non: 'Non'}))) return;
@@ -3036,11 +3039,13 @@ V.programme = () => {
 	const heures = [...new Set([...(H.heures || []), ...ici.map((x) => x.heure)].map(minutes).filter((x) => x !== null))].sort((a, b) => a - b);
 	if (!heures.length) heures.push(18 * 60 + 30);
 	const fmt = (d) => d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
-	const parJour = Number(val('par_jour', H.par_jour || 1)) || 1;
+	const parJour = Number(val('par_jour', parJourActuel())) || 1, changeRythme = (E.plan || []).length > 0 && parJour !== parJourActuel(), parJourTxt = (n) => n > 1 ? n + ' vidéos' : '1 vidéo';
 	let s = `<section class="env vue">` + tete('Programme', 'La grille des programmes', `Du ${fmt(dateDuJour(debut))} au ${fmt(dateDuJour(debut + 6))}. ${surTel() ? 'Pour déplacer une vidéo, touche-la, puis touche sa nouvelle place.' : 'Pour déplacer une vidéo, glisse-la vers une autre case (ou clique dessus, puis sur sa nouvelle place).'}`,
 		`<div class="prog-tete"><button type="button" class="btn btn-ligne btn-petit" data-a="semaine" data-d="-1" ${G.semaine > -4 ? '' : 'disabled'} aria-label="Semaine précédente">‹</button><button type="button" class="btn btn-ligne btn-petit" data-a="semaine" data-d="1" aria-label="Semaine suivante">›</button>
 		<label class="ch" style="grid-auto-flow:column;align-items:center">Par jour<select class="champ" data-g="par_jour" data-redessine style="width:auto;padding:7px 10px">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${n === parJour ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-		<button type="button" class="btn btn-ligne btn-petit" data-a="prolonger">${(E.plan || []).length ? 'Prolonger d’un mois' : 'Préparer mon programme'}</button></div>`);
+		${changeRythme ? '' : `<button type="button" class="btn btn-ligne btn-petit" data-a="prolonger">${(E.plan || []).length ? 'Prolonger d’un mois' : 'Préparer mon programme'}</button>`}</div>`);
+	if (changeRythme) s += `<div class="message craie"><b>Passer à ${parJourTxt(parJour)} par jour ?</b> Ton programme ${parJour > parJourActuel() ? 'se resserre' : 's’étale'} tout de suite, dans le même ordre : aucune idée n’est perdue, et ce qui est déjà en tournage ou posé par toi ne bouge pas.
+		<div class="rangee" style="margin-top:10px"><button type="button" class="btn btn-craie btn-petit" data-a="rythme" data-n="${parJour}">Passer à ${parJourTxt(parJour)} par jour</button><button type="button" class="btn btn-discret btn-petit" data-a="garderRythme">Garder ${parJourTxt(parJourActuel())} par jour</button></div></div>`;
 	s += attente('prolonger_programme');
 	// 3.17 : une chaîne d'avant la règle « seulement des sujets qui ont déjà cartonné » : son programme est refait une fois
 	s += attente('refaire_programme').replace(/<div class="message ok">.*?<\/div>/, '');
@@ -3114,9 +3119,12 @@ function panneauCaseVide() {
 		</div>
 		<div class="rangee"><button type="button" class="btn btn-craie btn-petit" data-a="ajouterCase">${C.remplacer ? 'La remplacer' : 'L’ajouter à ce créneau'}</button>${'<button type="button" class="btn btn-ligne btn-petit" data-a="fermerCase">Annuler</button>'}</div></div>`;
 }
+/** le nombre de vidéos par jour de la chaîne aujourd'hui */
+function parJourActuel() { const H = E.horaires || {}; return Number(H.par_jour) || (H.heures || []).length || 1; }
 function carteHeuresAuto() {
 	if (E.offre !== 'pilote') return '';
-	const Au = E.horaires_auto || {}, d = Au.dernier, permis = 'actif' in Au ? Au.actif : (E.horaires || {}).source !== 'tes heures';
+	// 3.33 : un changement que le client a remplacé depuis par ses propres heures n'est plus montré (« Je vérifie dans 2 semaines », « Revenir »)
+	const Au = E.horaires_auto || {}, memes = (a, b) => [...(a || [])].map(minutes).sort().join() === [...(b || [])].map(minutes).sort().join(), d = Au.dernier && (Au.dernier.annule || memes(Au.dernier.apres, (E.horaires || {}).heures)) ? Au.dernier : null, permis = 'actif' in Au ? Au.actif : (E.horaires || {}).source !== 'tes heures';
 	return `<label class="bascule" style="font-weight:500;font-size:14px;margin-top:8px">Laisser Clap ajuster mes heures d’après mes vues (au plus toutes les 2 semaines, 2 h au plus, entre 7 h et 23 h, et retour en arrière si les vues baissent)<input type="checkbox" data-a="heuresAuto" ${permis ? 'checked' : ''}></label>
 		${d ? `<div class="message">${d.annule ? `Le ${dateCourte(d.annule.date)} : retour aux heures ${h(d.avant.join(', '))}. ${h(d.annule.raison)}` : `Le ${dateCourte(d.date)}, j’ai changé tes heures : ${h(d.avant.join(', '))} → <b>${h(d.apres.join(', '))}</b>. ${h(d.raison)}${d.resultat ? ` Résultat : ${h(d.resultat.vues_apres)} vues en moyenne, contre ${h(d.resultat.vues_avant)} avant.` : ' Je vérifie dans 2 semaines si c’est mieux.'}
 			<div class="rangee" style="margin-top:8px"><button type="button" class="btn btn-ligne btn-petit" data-a="revenirHeures" data-h="${h(d.avant.join(', '))}">Revenir aux anciennes heures</button></div>`}</div>` : ''}`;

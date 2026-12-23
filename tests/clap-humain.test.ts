@@ -48,7 +48,7 @@ describe("Clap 3.15 : écrire comme on parle", () => {
   });
   it("le contrôle est branché dans controler()", () => {
     const s = readFileSync(join(KIT, "outils", "ecriture.py"), "utf8");
-    expect(s).toContain("P.extend(humain(F, style))");
+    expect(s).toContain("P.extend(humain(F, style, fr))");
   });
   it("les recettes le disent", () => {
     const pays = readFileSync(join(KIT, "recettes", "styles", "chaquepays.md"), "utf8");

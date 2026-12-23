@@ -693,7 +693,7 @@ const A_LA_CARTE = {
 	bande_annonce: [...IDEES, 'moteur', 'proposer', 'voixchaine'], autres_idees: IDEES, tendances: IDEES, prolonger_programme: [...IDEES, 'auto'], refaire_programme: [...IDEES, 'auto'],
 	autres_voix: ['proposer', 'voixchaine'], voix_gratuites: ['proposer', 'gratuite'], troupe_voix: ['proposer', 'gratuite', 'categories', 'themes'], extrait_voix: ['voixchaine'], dessiner_voix: ['voixchaine'],
 	images_reseaux: ['moteur'], creer_style: ['moteur'], creer_personnage: [], garder_style: ['styles'], compilation: ['moteur', 'fabriquer'],
-	traduire: [...ECRITURE, ...MONTAGE, 'proposer', 'voixchaine'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
+	traduire: [...ECRITURE, ...MONTAGE, 'gratuite', 'proposer', 'voixchaine'], verifier_kit: ['moteur', 'gratuite'], gout: [], horaires: ['auto'],
 	ajuster_horaires: ['auto'], bilan_stats: ['auto', 'categories', 'themes', 'styles', 'ecrire'], resultats: ['ecrire'], lire_resultats: ['ecrire', 'auto'],
 	controle: ['controleur', 'ecrire', 'styles', 'categories', 'themes', 'fabriquer', 'sons', 'sms', 'sketchs', 'nouveautes'],
 };
@@ -916,6 +916,7 @@ ${contexteDemande(d, styleD)}${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE 
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
 	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
 	poserCreneaux(d.compte, debut);
+	if (['prolonger_programme', 'refaire_programme', 'ajuster_horaires', 'horaires', 'message'].includes(d.type)) { try { modifier(d.compte, (e) => { casesUniques(e); }); } catch {} }
 	if (['troupe_voix', 'voix_gratuites', 'dessiner_voix', 'tourner_chaine'].includes(d.type)) { try { realignerVoix(d.compte); } catch {} }   // 3.04
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		// 3.29 : « déconnecté » sans l'être (Clap voit le compte connecté, mais Claude refuse le travail) : la demande repartait
@@ -1916,11 +1917,11 @@ function repetition(e, v, t) {
 const titreDe = (y) => y?.w?.titre || y?.x?.titre || 'la vidéo d’avant';
 /** 3.33 : une idée du programme que rien ne retient à son heure : ni tournée, ni en tournage, ni posée par le client, ni la suite d'une série commencée */
 const ideeSouple = (e, x, i) => !x.faite && !x.supprimee && x.par !== 'toi'
-	&& !(e.demandes || []).some((d) => d.type === 'nouvelle_video' && Number.isInteger(d.plan) && d.plan === i && ['en_attente', 'en_cours', 'attente_moteur'].includes(d.statut))
+	&& !(e.demandes || []).some((d) => d.type === 'nouvelle_video' && d.plan !== null && d.plan !== undefined && Number(d.plan) === i && ['en_attente', 'en_cours', 'attente_moteur'].includes(d.statut))
 	&& !(Number(x.serie?.partie) > 1 && (e.plan || []).some((y) => y.serie?.id === x.serie.id && y.faite));
 const heuresChaine = (e) => [...new Set((e.horaires?.heures || ['18h30']).map(minutesDe).filter((x) => x !== null))].sort((a, b) => a - b);
 /** ce créneau est tenu par une autre vidéo, ou par une idée du programme qui ne bouge pas */
-const creneauTenu = (e, v, jour, heure) => (e.plan || []).some((x, i) => !x.supprimee && Number(x.jour) === jour && memeHeure(x.heure, heure) && x.faite !== v.id && !ideeSouple(e, x, i))
+const creneauTenu = (e, v, jour, heure) => (e.plan || []).some((x, i) => !x.supprimee && Number(x.jour) === jour && memeHeure(x.heure, heure) && !(v.id && x.faite === v.id) && !ideeSouple(e, x, i))
 	|| Object.values(e.videos || {}).some((w) => w.id !== v.id && !w.publiee && w.publier && Number(w.publier.jour) === jour && memeHeure(w.publier.heure, heure));
 /** le créneau d'une vidéo : le sien s'il est encore à venir, sinon la prochaine heure de la chaîne. 3.33 : une idée pas encore tournée n'y
  *  retient pas une vidéo finie (voir placerVideo). Avant, le programme de 30 jours prenait toutes les heures : la première vidéo d'une
@@ -1928,7 +1929,10 @@ const creneauTenu = (e, v, jour, heure) => (e.plan || []).some((x, i) => !x.supp
 function creneauDe(e, v) {
 	if (!e.plan_debut) e.plan_debut = jourIso(new Date());
 	if (v.publier?.jour && v.publier.heure) { const t = moment(e, v.publier.jour, v.publier.heure); if (t.getTime() > Date.now() - 10 * 60000) return {jour: Number(v.publier.jour), heure: v.publier.heure, t}; }
-	const H = heuresChaine(e), j0 = Math.max(1, jourAujourdhui(e));   // 3.33 : un programme qui commence demain n'a pas de jour 0 (la page ne le montrait pas)
+	let H = heuresChaine(e), j0 = Math.max(1, jourAujourdhui(e));   // 3.33 : un programme qui commence demain n'a pas de jour 0 (la page ne le montrait pas)
+	// la partie d'une série : le lendemain de la précédente, à la même heure (recettes/series.md)
+	const avant = v.serie?.id && Object.values(e.videos || {}).find((w) => w.serie?.id === v.serie.id && Number(w.serie.partie) === Number(v.serie.partie) - 1 && w.publier?.jour && w.publier.heure);
+	if (avant) { const mn = minutesDe(avant.publier.heure); j0 = Math.max(j0, Number(avant.publier.jour) + 1); if (H.includes(mn)) H = [mn]; }
 	for (let k = 0; k < 120; k++) for (const mn of H) {
 		const jour = j0 + k, heure = heureTxt(mn), t = moment(e, jour, heure);
 		if (t.getTime() < Date.now() + 5 * 60000 || creneauTenu(e, v, jour, heure)) continue;
@@ -1940,6 +1944,15 @@ function creneauDe(e, v) {
  *  d'après aussi, et ainsi de suite jusqu'à la première case libre : l'ordre du programme ne change pas. Rend le créneau, et combien
  *  d'idées ont bougé. */
 function placerVideo(e, v) {
+	// une série : la partie 2 montée avant la partie 1 avait pris son heure ; les suites pas encore décidées se rangent derrière elle
+	const sien = v.publier?.jour && v.publier.heure && e.plan_debut && moment(e, v.publier.jour, v.publier.heure).getTime() > Date.now() - 10 * 60000;
+	const suites = v.serie?.id && !sien ? Object.values(e.videos || {}).filter((w) => w.serie?.id === v.serie.id && Number(w.serie.partie) > Number(v.serie.partie) && w.publier && !w.publiee && !w.diffusion)
+		.sort((a, b) => a.serie.partie - b.serie.partie) : [];
+	for (const w of suites) delete w.publier;
+	const k = prendreCreneau(e, v); for (const w of suites) prendreCreneau(e, w);
+	return k;
+}
+function prendreCreneau(e, v) {
 	const k = creneauDe(e, v), H = heuresChaine(e); let bouge = 0;
 	v.publier = {jour: k.jour, heure: k.heure};
 	const souples = (e.plan || []).filter((x, i) => ideeSouple(e, x, i)), a = (jour, heure) => souples.filter((x) => Number(x.jour) === jour && memeHeure(x.heure, heure));
@@ -1952,6 +1965,64 @@ function placerVideo(e, v) {
 	}
 	return {...k, bouge};
 }
+// 3.33 : les heures de départ selon le nombre de vidéos par jour (les mêmes que dans recettes/horaires.md)
+const HEURES_DEPART = {1: ['19h30'], 2: ['12h30', '19h30'], 3: ['12h30', '17h30', '21h'], 4: ['8h', '12h30', '17h30', '21h'], 5: ['8h', '11h30', '14h30', '18h', '21h'], 6: ['7h', '10h', '13h', '16h', '19h', '22h']};
+/** les heures de la chaîne pour `n` vidéos par jour, en partant des siennes : en moins, on garde celles qui sont le plus près des meilleurs
+ *  moments (le soir d'abord) ; en plus, on ajoute des moments à 3 heures au moins des autres */
+function heuresPour(siennes, n) {
+	const T = HEURES_DEPART[n].map(minutesDe), out = [];
+	if (!siennes.length) return T;
+	if (siennes.length >= n) {
+		const R = [...siennes];
+		for (const t of [...T].reverse()) { R.sort((a, b) => Math.abs(a - t) - Math.abs(b - t) || b - a); out.push(R.shift()); }
+		return out.sort((a, b) => a - b);
+	}
+	out.push(...siennes); const loin = (x) => Math.min(...out.map((y) => Math.abs(x - y)));
+	while (out.length < n) out.push(T.find((x) => loin(x) >= 180) ?? Array.from({length: 31}, (_, i) => 420 + 30 * i).sort((a, b) => loin(b) - loin(a))[0]);
+	return out.sort((a, b) => a - b);
+}
+/** range les idées pas encore tournées sur les heures `H`, à partir de la prochaine : dans le même ordre, sans rien perdre. Ne bougent pas :
+ *  ce qui est tourné ou en tournage, et ce que le client a posé lui-même. Les parties d'une série restent un jour après l'autre, à la même heure. */
+function rangerProgramme(e, H) {
+	if (!e.plan_debut || !H.length) return 0;
+	const t = (x) => moment(e, x.jour, x.heure).getTime(), L = (e.plan || []).filter((x, i) => ideeSouple(e, x, i) && t(x) > Date.now()).sort((a, b) => t(a) - t(b)), n = L.length;
+	const avant = (x) => Number(x.serie?.partie) > 1 ? (e.plan || []).find((y) => !y.supprimee && y.serie?.id === x.serie.id && Number(y.serie.partie) === Number(x.serie.partie) - 1) : null;
+	const permis = (x, jour, mn) => { const p = avant(x); return !p || (!L.includes(p) && jour > Number(p.jour) && (minutesDe(p.heure) === mn || !H.includes(minutesDe(p.heure)))); };
+	let jour = Math.max(1, jourAujourdhui(e));
+	for (let k = 0; L.length && k < 4000; k++, jour++) for (const mn of H) {
+		const heure = heureTxt(mn); if (moment(e, jour, heure).getTime() < Date.now() + 5 * 60000 || creneauTenu(e, {}, jour, heure)) continue;
+		const i = L.findIndex((x) => permis(x, jour, mn)); if (i < 0) continue;
+		const [x] = L.splice(i, 1); x.jour = jour; x.heure = heure;
+	}
+	return n;
+}
+/** 3.33 : jamais deux vidéos dans la même case du programme. Pendant que Clap en écrit la suite (quelques minutes), une vidéo montée ou
+ *  déplacée peut prendre la case qu'il avait choisie : l'idée en trop passe à la case libre suivante, jamais une vidéo ni un choix du client */
+function casesUniques(e) {
+	if (!e.plan_debut || !e.horaires?.heures?.length) return 0;
+	const cle = (x) => `${Number(x.jour)}|${minutesDe(x.heure)}`, H = heuresChaine(e), vues = new Set(); let n = 0;
+	const L = (e.plan || []).filter((x, i) => ideeSouple(e, x, i) && moment(e, x.jour, x.heure).getTime() > Date.now()), prises = new Set(L.map(cle));
+	for (const x of L) {
+		const jour = Number(x.jour), mn = minutesDe(x.heure);
+		for (let j = jour; j < jour + 400 && (vues.has(cle(x)) || creneauTenu(e, {}, Number(x.jour), x.heure)); j++) {
+			const m = H.find((y) => (j > jour || y > mn) && !prises.has(`${j}|${y}`) && !creneauTenu(e, {}, j, heureTxt(y)));
+			if (m !== undefined) { x.jour = j; x.heure = heureTxt(m); prises.add(cle(x)); n++; }
+		}
+		vues.add(cle(x));
+	}
+	return n;
+}
+/** 3.33 : Clap écrit la suite du programme avec les heures d'avant : les changer en même temps mélangerait les deux */
+function programmeLibre(e, quoi) {
+	if ((e.demandes || []).some((d) => ['prolonger_programme', 'refaire_programme', 'ajuster_horaires'].includes(d.type) && d.statut === 'en_cours')) throw new Error(`J’écris ton programme en ce moment : ${quoi} dès que c’est fini (quelques minutes).`);
+}
+/** la suite du programme demandée mais pas commencée prend le nouveau nombre de vidéos par jour, et part de la nouvelle fin */
+function suiteAuRythme(e) {
+	const fin = Math.max(0, ...(e.plan || []).filter((x) => !x.supprimee).map((x) => Number(x.jour) || 0));
+	for (const d of e.demandes || []) if (d.type === 'prolonger_programme' && d.statut === 'en_attente') { d.par_jour = e.horaires.par_jour; if (d.de) { d.de = fin + 1; d.a = fin + 30; } }
+}
+/** le jour de la dernière publication prévue, en mots (« mercredi 20 janvier ») */
+const finProgramme = (e) => { const J = (e.plan || []).filter((x) => !x.supprimee).map((x) => Number(x.jour)).filter(Boolean); return J.length && e.plan_debut ? moment(e, Math.max(...J), '12h').toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}) : null; };
 /** 3.33 : l'heure d'une vidéo qui vient d'être montée se pose ici, avec la même règle que « Je publie ». Avant, c'était à Claude de la
  *  chercher dans le programme : du temps perdu à chaque vidéo, et parfois un mauvais jour. Seulement les vidéos montées depuis
  *  `depuis` (le début du travail), et seulement pour une chaîne qui a ses heures. */
@@ -2114,13 +2185,37 @@ const EXECUTEES = {
 	horaires(c, d) {
 		const H = heuresDe(d.heures); if (!H) throw new Error('Écris tes heures comme ceci : 12h30, 18h, 21h.');
 		return modifier(c, (e) => {
-			e.horaires = {...(e.horaires || {}), heures: H.map(heureTxt), par_jour: H.length, source: 'tes heures'};
-			// les vidéos du programme pas encore faites prennent ces heures, dans l'ordre de la journée
-			const parJour = {};
-			for (const x of e.plan || []) if (!x.faite && !x.supprimee) (parJour[x.jour] = parJour[x.jour] || []).push(x);
-			for (const L of Object.values(parJour)) L.sort((a, b) => (minutesDe(a.heure) ?? 0) - (minutesDe(b.heure) ?? 0)).forEach((x, i) => { x.heure = heureTxt(H[i % H.length]); });
+			programmeLibre(e, 'change tes heures');
+			const avant = e.horaires?.heures?.length ? heuresChaine(e) : [];
+			e.horaires = {...(e.horaires || {}), heures: H.map(heureTxt), par_jour: H.length, source: 'tes heures', pourquoi: 'Ce sont les heures que tu as choisies.'};
+			// les vidéos du programme pas encore faites prennent ces heures. 3.33 : la 1re heure devient la 1re, la 2e la 2e ; une vidéo que le
+			// client a ajoutée à une autre heure y reste. Avec plus ou moins d'heures qu'avant, le programme se resserre ou s'étale (avant, passer
+			// de 2 heures à 1 mettait deux vidéos dans la même case)
+			if (avant.length && avant.length !== H.length) { rangerProgramme(e, H); suiteAuRythme(e); }
+			else {
+				const parJour = {};
+				for (const x of e.plan || []) if (!x.faite && !x.supprimee) (parJour[x.jour] = parJour[x.jour] || []).push(x);
+				for (const L of Object.values(parJour)) {
+					const pris = new Set(), reste = [];
+					for (const x of L.sort((a, b) => (minutesDe(a.heure) ?? 0) - (minutesDe(b.heure) ?? 0))) { const i = avant.indexOf(minutesDe(x.heure)); if (i >= 0 && !pris.has(i)) { pris.add(i); x.heure = heureTxt(H[i]); } else reste.push(x); }
+					if (L.length <= H.length) for (const x of reste) { const i = H.findIndex((_, k) => !pris.has(k)); pris.add(i); x.heure = heureTxt(H[i]); }
+				}
+			}
 			const serres = H.slice(1).some((m, i) => m - H[i] < 180);
 			return `Tes heures sont ${H.map((m) => heureTxt(m).replace('h', ' h ')).join(', ').replace(/ $/, '')} ; ton programme suit.` + (serres ? ' Attention : deux vidéos à moins de 3 heures d’écart se font souvent de l’ombre ; je les garde quand même si tu le veux.' : '');
+		});
+	},
+	/** 3.33 : « Passer à 2 vidéos par jour » : le programme déjà prêt se resserre (ou s'étale) tout de suite, dans le même ordre, sans Claude. Avant,
+	 *  « Par jour » ne comptait que pour le mois d'après : passer de 1 à 2 vidéos par jour ne changeait rien pendant 30 jours. */
+	rythme(c, d) {
+		const n = Number(d.par_jour); if (!HEURES_DEPART[n]) throw new Error('Choisis de 1 à 6 vidéos par jour.');
+		return modifier(c, (e) => {
+			programmeLibre(e, 'change le nombre de vidéos par jour');
+			const H = heuresPour(e.horaires?.heures?.length ? heuresChaine(e) : [], n), siennes = e.horaires?.source === 'tes heures';
+			e.horaires = {...(e.horaires || {}), heures: H.map(heureTxt), par_jour: n, source: siennes ? 'tes heures' : 'point de départ',
+				pourquoi: siennes ? 'J’ai gardé les heures que tu avais choisies, et complété à 3 heures d’écart au moins quand c’était possible.' : 'Des moments où les gens ont leur téléphone en main. Ce sont des points de départ, à remplacer par les heures où tes abonnés sont là.'};
+			const bouge = rangerProgramme(e, H); suiteAuRythme(e); const fin = finProgramme(e), L = H.map((m) => `${Math.floor(m / 60)} h${m % 60 ? ' ' + pad2(m % 60) : ''}`);
+			return `C’est fait : ${n > 1 ? n + ' vidéos' : '1 vidéo'} par jour, à ${L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : L[0]}.${bouge && fin ? ` Ton programme garde le même ordre et va maintenant jusqu’au ${fin}.` : ''}`;
 		});
 	},
 	/** 3.01 : la voix sur mesure qu'il garde (parmi les 3 créées d'après sa description) entre dans sa bibliothèque ElevenLabs
@@ -3018,6 +3113,7 @@ function realignerVoix(c) {
 	for (const v of Object.values(e.videos || {})) {
 		if (!idSur(v.id) || !(v.texte || []).length || v.voix || v.video || v.publiee || P.clapSansVoix(v) || occupees.has(v.id) || voixSurDisque(c, v.id)) continue;   // pas encore écrite (Clap l'écrit) : rien
 		const fr = path.join(dossier(c), 'videos', v.id, 'reglages.json'), rg = json(fr, null), ici = rg?.voix?.id;
+		if (rg?.langue && rg.langue !== (reglagesDe(c).langue || 'fr')) continue;   // 3.33 : une vidéo traduite garde la voix de sa langue (la troupe parle celle de la chaîne)
 		// choisie à la main pour cette vidéo (salle de montage), et toujours parmi les voix de la chaîne : elle reste
 		if (v.voix_a_la_main && v.voix_a_la_main === v.voix_video && possibles.has(v.voix_video)) continue;
 		const voulue = voixAttendue(e, v, gratuite);

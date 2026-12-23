@@ -11,8 +11,8 @@ atteint**. Tu n'as rien de spécial à faire : tout arrive par les demandes habi
   vidéos du **lendemain** du programme : une demande `nouvelle_video` par entrée (`plan`, `jour`, `heure`, `source` =
   "pilote"), **une à la fois** (la suivante arrive quand la précédente est écrite), **et seulement celles du lendemain**
   (règle du propriétaire : ni celles du jour pas encore faites, ni un jour manqué). Fais-la comme toujours, **avec le même
-  soin qu'à la main**, et garde-lui **sa date et son heure** (`publier` = {jour, heure} de l'entrée, `plan[<plan>].faite`) :
-  une vidéo retenue par le contrôleur garde ce créneau ; l'utilisateur la valide et elle part à l'heure prévue.
+  soin qu'à la main** ; sa date et son heure se rangent toutes seules. Une vidéo retenue par le contrôleur garde son
+  créneau : l'utilisateur la valide et elle part à l'heure prévue.
 - **« Je paie la voix »** : le serveur (`app/auto.mjs`) envoie `payer_voix` {video, accroche: celle que tu as conseillée,
   prix, source: "pilote"} seulement si la voix entre dans le plafond (voix payées ce mois-ci + voix accordées pas encore
   faites). Ajoute `--pilote` à `outils/voix.py … --oui` : l'outil refuse tout seul au-delà. Au-dessus du plafond, la carte

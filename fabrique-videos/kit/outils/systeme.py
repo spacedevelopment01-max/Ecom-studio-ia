@@ -262,6 +262,16 @@ def lire_texte(p):
 # se gêner. ———
 import contextlib, json as _json, time as _time, atexit as _atexit
 
+def langue(d):
+    """la langue d'une vidéo (2 lettres) : celle de son dossier (une traduction), sinon celle de sa chaîne, sinon le français"""
+    d = pathlib.Path(d)
+    for p in (d / 'reglages.json', d.parent.parent / 'reglages.json', RACINE / 'donnees' / 'reglages.json'):
+        try: l = _json.loads(lire_texte(p)).get('langue')
+        except Exception: continue
+        if isinstance(l, str) and len(l) == 2 and l.isalpha(): return l.lower()
+    return 'fr'
+
+
 
 @contextlib.contextmanager
 def verrou(fichier, attente=10.0):

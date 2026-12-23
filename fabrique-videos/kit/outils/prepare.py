@@ -21,13 +21,6 @@ import systeme
 PY = systeme.python()
 FF = systeme.ffmpeg()
 def run(*a): subprocess.run([FF if x == 'ffmpeg' else PY if x == 'python3' else x for x in a], check=True)
-def langue(d):
-    # la vidéo (reglages.json dans son dossier, ex. une traduction) passe avant le compte, puis le kit
-    for p in (d / 'reglages.json', d.parent.parent / 'reglages.json', OUT.parent / 'donnees' / 'reglages.json'):
-        if p.exists():
-            l = json.loads(p.read_text(encoding='utf-8')).get('langue')
-            if l: return l
-    return 'fr'
 
 def temps_des_mots(A, B, Bn):
     """le temps de chaque mot du texte (A, déjà simplifiés) d'après les mots entendus (B, avec leurs temps ; Bn simplifiés).
@@ -215,7 +208,7 @@ def main():
     d = pathlib.Path(sys.argv[1]); args = sys.argv[2:]
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix.mp3'), '-ar', '44100', '-ac', '1', str(d / 'voix.wav'))
     run('ffmpeg', '-v', 'error', '-y', '-i', str(d / 'voix.mp3'), '-ar', '16000', '-ac', '1', str(d / 'v16.wav'))
-    run('python3', str(OUT / 'mots.py'), str(d / 'v16.wav'), str(d / 'mots.json'), langue(d))
+    run('python3', str(OUT / 'mots.py'), str(d / 'v16.wav'), str(d / 'mots.json'), systeme.langue(d))
     rapport = subprocess.run([PY, str(OUT / 'controle.py'), str(d / 'texte.txt'), str(d / 'mots.json')], capture_output=True, text=True).stdout
     (d / 'controle.txt').write_text(rapport, encoding='utf-8'); print(rapport)
     K, R = vitesse(d, args)

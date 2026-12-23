@@ -31,7 +31,7 @@ describe("1. De chaque pays : des idées au pluriel, qui citent", () => {
       { titre: "Le jour où tout a basculé", style: "dessin", accroche: "En 1912, un paquebot…" }])).toEqual([]);
   });
   it("l'écriture dans l'état refuse, et les consignes le disent", () => {
-    expect(lire("outils/etat.py")).toContain("mal = pays_mal_proposes(a[1], v)");
+    expect(lire("outils/etat.py")).toContain("mal = pays_mal_proposes(a[1], v, e)");
     const r = lire("recettes/styles/chaquepays.md");
     expect(r).toContain("Le titre d'une idée est toujours au pluriel");
     expect(r).toContain("2, 3 ou plus");

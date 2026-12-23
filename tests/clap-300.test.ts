@@ -95,7 +95,7 @@ import textwrap
 bloc = textwrap.dedent(src[src.rindex('\\n', 0, i) + 1:j])
 P = []; v = {'serie': {'partie': 1, 'total': 3}}; style = ${JSON.stringify(style)}
 F = ["Et là, Mamie ferme la porte de la cave.", "Elle sourit."]
-exec(bloc, {**vars(ecriture), 'v': v, 'style': style, 'F': F, 'P': P, 're': re})
+exec(bloc, {**vars(ecriture), 'v': v, 'style': style, 'F': F, 'P': P, 're': re, 'fr': True})
 print(json.dumps(P))`));
       expect(essai("miniserie")).toEqual([]);
       expect(essai("dessin").map((p: { quoi: string }) => p.quoi).join()).toContain("Abonne-toi pour voir la partie 2");

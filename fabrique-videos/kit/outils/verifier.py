@@ -56,7 +56,7 @@ def reecoute(d, nombre, contexte, debut, fin):
         a = np.frombuffer(brut, dtype=np.int16).astype(np.float32) / 32768
         try: m = WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True)
         except Exception: m = WhisperModel('small', device='cpu', compute_type='int8')
-        t = ' '.join(x.text for x in m.transcribe(a, language='fr', initial_prompt=' '.join(contexte))[0])
+        t = ' '.join(x.text for x in m.transcribe(a, language=systeme.langue(d), initial_prompt=' '.join(contexte))[0])
         return nombre in re.sub(r'[  .]', '', t)
     except Exception: return False
 
@@ -111,7 +111,7 @@ def reecoute_mots(d, debut, fin, modele=[]):
             try: modele.append(WhisperModel('small', device='cpu', compute_type='int8', local_files_only=True))
             except Exception: modele.append(WhisperModel('small', device='cpu', compute_type='int8'))
         n = lambda w: re.sub(r"[^a-zàâçéèêëîïôûùüÿœ0-9]", '', w.lower())
-        return [n(w) for x in modele[0].transcribe(a, language='fr', condition_on_previous_text=False)[0] for w in x.text.replace("'", ' ').split() if n(w)]
+        return [n(w) for x in modele[0].transcribe(a, language=systeme.langue(d), condition_on_previous_text=False)[0] for w in x.text.replace("'", ' ').split() if n(w)]
     except Exception: return None
 
 def manque_a_sa_place(A, k, entendus):
@@ -367,9 +367,17 @@ def verifier_debut(V, d, v, style, P):
     elif style in SANS_VOIX and not j.get('meilleures'):
         P.append({'gravite': 'a_corriger', 'quoi': f'accroche : aucune accroche notée {JA.NOTE_MIN} ou plus par le juge'})
 
-def verifier_son(V, pauses, P):
+def son_coupe(d):
+    """3.33 : le client a coupé la musique et les bruitages (salle de montage, « Le son » : la vidéo, sinon la chaîne). Sans voix, la
+    vidéo est alors muette, et c'est voulu (il pose son propre son dans TikTok) : avant, elle était « presque muette », donc bloquée."""
+    L = [(lire_json(f, {}) or {}).get('niveaux') for f in (d.parent.parent / 'reglages.json', d / 'config.json')]; nv = {'musique': 1, 'bruitages': 1}
+    for n in L: nv.update({k: x for k, x in (n if isinstance(n, dict) else {}).items() if k in nv and isinstance(x, (int, float))})
+    return not any(x > 0 for x in nv.values())
+
+def verifier_son(V, pauses, P, muette=False):
     x, db = niveaux(systeme.pcm16(['-i', V], 16000))
     if not len(db): P.append({'gravite': 'bloquant', 'quoi': 'la vidéo n’a pas de son'}); return
+    if muette: P.append({'gravite': 'a_regarder', 'quoi': 'le client a coupé la musique et les bruitages de cette vidéo sans voix : elle est muette, c’est son choix'}); return
     if np.median(db) < -45: P.append({'gravite': 'bloquant', 'quoi': 'le son est presque muet'})
     dans_pause = lambda t: any(p['t'] - 0.3 <= t <= p['t'] + p['duree'] + 0.3 for p in pauses)
     calme = db < -50; i = 0
@@ -407,7 +415,8 @@ def _verifier_textes(v, P, duree_video=None):
         else: P.append({'gravite': 'a_regarder', 'quoi': 'les textes de publication ne sont pas encore écrits (le titre, la description, le texte TikTok, le commentaire épinglé) : écris-les dans « publication » juste après « video » ; une vidéo montée ne passe pas le contrôle sans eux'})
         return
     tout = ' '.join(str(pub.get(k, '')) for k in ('titre', 'description', 'tiktok', 'commentaire'))
-    if re.search(r'(?i)\b(todo|lorem|à compléter|a completer|xxx)\b|\[\s*à', tout): P.append({'gravite': 'bloquant', 'quoi': 'un texte de publication contient un passage à compléter'})
+    # 3.33 : « todo » est un mot courant en espagnol et en portugais (« todo el mundo ») : seul « TODO : » ou « [todo » est un oubli
+    if re.search(r'(?i)\b(lorem|à compléter|a completer|xxx)\b|\[\s*(à|todo)|\btodo\s?:', tout): P.append({'gravite': 'bloquant', 'quoi': 'un texte de publication contient un passage à compléter'})
     if len(str(pub.get('titre', ''))) > 100: P.append({'gravite': 'a_corriger', 'quoi': f"le titre fait {len(pub['titre'])} caractères (100 au plus sur YouTube)"})
     for k in ('tiktok', 'description'):
         if len(re.findall(r'#\w+', str(pub.get(k, '')))) > 5: P.append({'gravite': 'a_corriger', 'quoi': f'plus de 5 hashtags dans « {k} »'})
@@ -1038,7 +1047,8 @@ def main():
     essayer(P, 'l’image', verifier_image, V, P, sombre=(style == 'illusion'), premiere_sombre=(style in PREMIERE_SOMBRE), figee=6 if (style in RYTHME_SANS or v.get('sans_voix')) else FIGEE_MAX, pauses=calmes)
     if not v.get('sans_voix'): essayer(P, 'le rythme de l’image', verifier_rythme, V, style, lire_json(d / 'config.json', {}) or {}, calmes, P)
     essayer(P, 'le début', verifier_debut, V, d, v, style, P)
-    essayer(P, 'le son', verifier_son, V, pauses, P)
+    # 3.33 : le temps voulu après le dernier mot (1,5 à 2,5 s) n'est pas un trou : quand le client coupe la musique, il est silencieux
+    essayer(P, 'le son', verifier_son, V, calmes, P, muette=bool(v.get('sans_voix')) and style not in SANS_VOIX and son_coupe(d))
     essayer(P, 'les textes de publication', verifier_textes, v, P, duree)
     essayer(P, 'la série', verifier_serie, v, d, P)
     if style in ('quiz', 'vraifaux') and (d / 'plans.tsx').exists() and 'IntroQuiz' not in comptes.lire_texte(d / 'plans.tsx'):

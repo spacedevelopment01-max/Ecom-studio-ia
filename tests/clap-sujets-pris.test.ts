@@ -36,7 +36,7 @@ print(len(etat.propositions_prises('chaine.noms', [{'titre': 'knocker'}])))`);
     expect(r).toEqual(["1", "0", "1", "1", "0"]);
     const e = lire("outils/etat.py");
     expect(e).toContain("une démonstration de Clap dans le même style (recettes/sujets-pris.json)");
-    expect(e).toContain("(d0.get('choisi_par_clap') or d0.get('plan') is not None)");
+    expect(e).toContain("not du_client and (d0.get('choisi_par_clap') or i0 is not None)");
   });
   it("la page retire une idée de ce genre en tenant compte de son style, et la consigne parle de la carte de la demande", () => {
     const s = lire("app/serveur.mjs"), c = lire("CLAUDE.md");

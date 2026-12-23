@@ -21,7 +21,7 @@ import juge_clarte as JC
 import rythme as RY
 import decortiquer as DC
 DATE_DECORTIQUE = '2026-12-10'   # les vidéos écrites depuis la règle « Décortiquer les 5 meilleures »
-from systeme import lire_texte
+from systeme import lire_texte, langue
 
 # 18 caractères lus par seconde : mesuré sur 8 vraies voix (eleven_v4, après prepare.py, pauses ajoutées retirées : 15 à 21)
 PAR_SECONDE = 18
@@ -54,6 +54,7 @@ STAT_PUBLIC = re.compile(r"(?i)(\d+(,\d+)?\s*(%|pour ?cent)|presque personne|la 
                          r"(une?|1) (personne|fran[çc]ais\w*|gens) sur \d+)")
 NOMBRE_MOT = re.compile(r"(?i)^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|vingt|trente|cent|cents|mille|million\w*|milliard\w*)$")
 APPEL = re.compile(r"(?i)\b(abonne[- ]?toi|abonnez|like|liker|partage[sz]? (la|cette)|clique|lien en bio|active la cloche)\b")
+APPEL_AUTRE = re.compile(r"(?i)\b(subscribe|follow me|hit like|suscr[íi]be\w*|inscreve\w*|inscreva\w*|abonnier\w*|iscrivit\w*)\b")   # 3.33 : dans les autres langues (« like » y est un mot de tous les jours)
 FIN_ANNONCEE = re.compile(r"(?i)^\W*(pour finir|en conclusion|pour conclure|voil[àa]|et c'est tout|fin de l'histoire)\b")
 # Les règles propres à certaines thématiques (recettes/categories.md, « Les règles, sujet par sujet ») : ce qui se voit dans le texte.
 # Une phrase qui conseille (santé, argent, psychologie) ou qui glorifie la violence est « bloquante » avant la voix.
@@ -169,17 +170,35 @@ def idee_du_client(v, A, i, note):
     elle peut ouvrir la vidéo sous 8, mais jamais à 0 (pas claire, pas vraie, ou rien ressenti : recettes/accroche.md, « L'idée du client »)"""
     return bool(v.get('idee_accroche')) and 0 <= i < len(A) and isinstance(A[i], dict) and A[i].get('client') is True and note > 0
 
+def ouverture_du_client(v, d, F):
+    """3.33 : le texte s'ouvre sur l'idée d'accroche du client (la meilleure de ses 5 versions, notée au-dessus de 0). Sa forme lui
+    appartient : ce qui en est dit devient une remarque. Avant, « Savais-tu que… » écrit par lui était « interdit » et bloquait sa vidéo."""
+    if not v.get('idee_accroche') or not F: return False
+    try:
+        A, j = JA.lire_accroches(d)[1], JA.jugement_valable(d)[0]; notes = {x.get('n'): x for x in (j or {}).get('notes') or []}
+        r, i = max((max(ressemble(' '.join(F[:n]), x.get('texte', '')) for n in (1, 2, 3)), k) for k, x in enumerate(A))
+        return r >= 0.85 and idee_du_client(v, A, i, (notes.get(i) or {}).get('note', 0))
+    except Exception: return False
+
+def veut_abonnement(compte):
+    """3.33 : les goûts du client demandent de finir sur « Abonne-toi » (ou un « like ») : c'est lui qui décide"""
+    for f in (comptes.D / 'gouts.md', comptes.dossier(compte) / 'gouts.md'):
+        try: L = lire_texte(f).splitlines()
+        except Exception: continue
+        if any(re.search(r'(?i)\babonn|\blik', l) and not re.search(r"(?i)\b(pas|jamais|sans|aucun\w*|ni|arr[êe]te\w*|[ée]vite\w*|retire\w*|enl[èe]ve\w*|plus de|stop)\b", l) for l in L): return True
+    return False
+
 def accroche(compte, v, d, F, style, apres_voix):
     """3.12 : l'accroche des 3 premières secondes (recettes/accroche.md). Avant la voix, le texte doit commencer par une accroche
     jugée 8 ou plus par le juge (outils/juge_accroches.py) ; après, ce ne sont plus que des remarques."""
     P = []
-    p1, deux = F[0], ' '.join(F[:2])
-    if DATE_DEBUT.search(p1): P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche commence par une date ou une époque (« {p1[:40]} ») : le plus étonnant d’abord, la date ensuite, à l’écran'})
-    if IL_ETAIT.search(p1) and v.get('categorie') != 'contes': P.append({'gravite': 'a_corriger', 'quoi': '« Il était une fois » est une mise en place : commence par la pépite'})
+    p1, deux = F[0], ' '.join(F[:2]); forme = 'a_regarder' if ouverture_du_client(v, d, F) else 'a_corriger'
+    if DATE_DEBUT.search(p1): P.append({'gravite': forme, 'quoi': f'l’accroche commence par une date ou une époque (« {p1[:40]} ») : le plus étonnant d’abord, la date ensuite, à l’écran'})
+    if IL_ETAIT.search(p1) and v.get('categorie') != 'contes': P.append({'gravite': forme, 'quoi': '« Il était une fois » est une mise en place : commence par la pépite'})
     m = CLICHES.search(deux)
-    if m: P.append({'gravite': 'a_corriger', 'quoi': f'formule usée au début (« {m.group(0)} ») : le spectateur l’a entendue mille fois (recettes/accroche.md, point 5)'})
+    if m: P.append({'gravite': forme, 'quoi': f'formule usée au début (« {m.group(0)} ») : le spectateur l’a entendue mille fois (recettes/accroche.md, point 5)'})
     if VAGUE.search(p1) and not concret(p1):
-        P.append({'gravite': 'a_corriger', 'quoi': f'l’accroche dit « {VAGUE.search(p1).group(0)} » sans rien de concret (un nom, un chiffre, un lieu, un objet) : le fait doit faire le travail, pas l’adjectif'})
+        P.append({'gravite': forme, 'quoi': f'l’accroche dit « {VAGUE.search(p1).group(0)} » sans rien de concret (un nom, un chiffre, un lieu, un objet) : le fait doit faire le travail, pas l’adjectif'})
     elif not concret(p1) and style not in ('preferes', 'sms', 'miniserie') and not juge_haut(v):
         P.append({'gravite': 'a_regarder', 'quoi': 'l’accroche n’a ni chiffre ni nom : vérifie qu’elle porte un élément concret'})
     s = STAT_PUBLIC.search(re.sub(r"(?i)\d+(,\d+)?\s*(%|pour ?cent) de chances?", '', deux))   # la vraie chance au hasard d'un jeu est permise (verifier.py la recalcule)
@@ -249,14 +268,14 @@ def etiquette(p):
 HISTOIRE = re.compile(r"(?i)\b(1[0-9]{3}|20[0-9]{2})\b|\bdepuis\b|\bsi[eè]cles?\b|\bhivers\b|\bans\s+d[’']histoire\b|"
                       r"\b(invent[ée]e?s?|cr[ée]{2}e?s?|n[ée]e?s?)\s+(en|par|au|à|il\s+y\s+a)\b|\bil\s+y\s+a\s+\d|\bautrefois\b|\bjadis\b|\bl[ée]gende\b")
 
-def humain(F, style):
+def humain(F, style, fr=True):
     P = []
     c = collections.Counter(norm(p) for p in F if len(norm(p).split()) >= 2)
     for p, n in c.items():
         if n >= 3:
             P.append({'gravite': 'a_regarder' if style in JEUX else 'bloquant',
                       'quoi': f'« {p} » revient {n} fois : on dirait un robot. Écris comme on parle, jamais deux fois la même phrase'})
-    if style in RACONTES + ('miniserie',):   # une histoire racontée ou des personnages qui se parlent ; pas une liste ni un jeu
+    if fr and style in RACONTES + ('miniserie',):   # une histoire racontée ou des personnages qui se parlent ; pas une liste ni un jeu
         E = [p for p in F if etiquette(p)]
         if E: P.append({'gravite': 'a_corriger', 'quoi': f'« {E[0][:50]} » : un mot posé devant deux points n’est pas une phrase qu’on dit à quelqu’un. Explique-le en entier, comme on parle (« Les médecins : c’est… » → « Les médecins disent que c’est… » ; « Strasbourg, été 1518 : » → « À Strasbourg, en plein été 1518, »)'})
     if style in LISTES:
@@ -300,17 +319,20 @@ def controler(compte, vid, P=None, apres_voix=False):
     style, duree = v.get('style') or 'dessin', v.get('duree') or e.get('duree_videos') or 'courte'
     if style in SANS_VOIX: return P   # echappe, course, illusion, decoupe : aucune voix, la recette du style dit quoi vérifier
     if not F: P.append({'gravite': 'bloquant', 'quoi': 'pas de texte à relire (texte.txt vide)'}); return P
+    # 3.33 : dans une autre langue, les règles qui cherchent des mots français (le tutoiement, « ou », « N sur N », « abonne-toi »…) ne valent
+    # rien : elles demandaient de « corriger » un texte juste. Une traduction garde l'accroche, le calque et la clarté déjà jugés de l'original
+    fr, traduite = langue(d) == 'fr', bool(v.get('traduction_de'))
     # 1. l'accroche
-    p1 = F[0]; n = len(mots(p1))
-    if INTERDIT_DEBUT.search(p1): P.append({'gravite': 'bloquant', 'quoi': f'l’accroche commence par une formule interdite : « {p1[:60]} » (recettes/accroche.md, point 5)'})
-    if n > 14: P.append({'gravite': 'a_corriger', 'quoi': f'la première phrase fait {n} mots : 6 à 12 pour accrocher en 2 secondes'})
+    p1 = F[0]; n = len(mots(p1)); la_sienne = ouverture_du_client(v, d, F)
+    if INTERDIT_DEBUT.search(p1): P.append({'gravite': 'a_regarder' if la_sienne else 'bloquant', 'quoi': f'l’accroche commence par une formule interdite : « {p1[:60]} » (recettes/accroche.md, point 5)'})
+    if n > 14: P.append({'gravite': 'a_regarder' if la_sienne else 'a_corriger', 'quoi': f'la première phrase fait {n} mots : 6 à 12 pour accrocher en 2 secondes'})
     if n < 3: P.append({'gravite': 'a_regarder', 'quoi': 'la première phrase est très courte : vérifie qu’elle dit déjà l’étonnant'})
-    P.extend(accroche(compte, v, d, F, style, apres_voix))
+    if not traduite: P.extend(accroche(compte, v, d, F, style, apres_voix))
     # 1 bis. 3.17, recettes/calque.md : la construction de la vidéo qui a déjà marché sur ce sujet, décortiquée et reprise
     # partout où la nôtre serait plus lente, plus prévisible ou plus sage. Exigé pour un sujet choisi par Clap (avec sa
     # preuve) ; conseillé pour un sujet imposé ; une partie de série après la première reprend le calque de la première.
     se0 = v.get('serie') or {}
-    if not apres_voix and style not in SANS_CALQUE and not (isinstance(se0.get('partie'), int) and se0['partie'] > 1):
+    if not apres_voix and not traduite and style not in SANS_CALQUE and not (isinstance(se0.get('partie'), int) and se0['partie'] > 1):
         C = CQ.verifier(d)
         # 3.17 « Décortiquer les 5 meilleures » (règle du propriétaire) : les 5 Shorts les plus vus de l'histoire, regardés et notés
         decortique = str(v.get('cree') or '') >= DATE_DECORTIQUE and v.get('style') not in SANS_VOIX
@@ -348,19 +370,19 @@ def controler(compte, vid, P=None, apres_voix=False):
             P.append({'gravite': 'a_corriger', 'quoi': f'{nc} caractères à lire : pour {NOM_DUREE[duree]}, vise {a} à {b}'
                       + (f' (au plus {int(maxi)}, sinon la vidéo montée dépasserait {hi} s)' if nc > maxi else '')})
     # 3. l'ouverture des quiz (et des devinettes en émojis)
-    if style in ('quiz', 'vraifaux', 'emojis') and not DEFI.search(' '.join(F[:2])):
+    if fr and style in ('quiz', 'vraifaux', 'emojis') and not DEFI.search(' '.join(F[:2])):
         P.append({'gravite': 'a_corriger', 'quoi': 'le quiz ne s’ouvre pas sur le défi « Tu fais N sur N ? » dans la première phrase'})
     # 3 bis. ce que demande chaque style (recettes/styles/<style>.md)
     tout = ' '.join(F)
     if style == 'preferes':
-        if not re.search(r'(?i)\bou\b', ' '.join(F[:2])):
+        if fr and not re.search(r'(?i)\bou\b', ' '.join(F[:2])):
             P.append({'gravite': 'a_corriger', 'quoi': 'le premier dilemme (« … ou … ? ») doit être dit dès la première phrase'})
         if re.search(r'\d+\s*(%|pour ?cent)', t):
             P.append({'gravite': 'bloquant', 'quoi': 'un pourcentage de votes : personne ne sait ce que les gens choisissent, retire-le'})
     if style == 'sms' and not v.get('sans_voix'): P += sms_lue(compte, d)
     if style == 'duel' and nb_sources(v.get('faits')) < 2:
         P.append({'gravite': 'a_corriger', 'quoi': 'un duel affiche des chiffres : écris au moins deux sources dans « faits » (recettes/styles/duel.md)'})
-    if style == 'astuce':
+    if fr and style == 'astuce':
         if not re.search(r"(?i)\bpourquoi\b|\bparce que?\b|\bgr[aâ]ce [àa]\b|\bc[’']est\b.*\bqui\b", tout):
             P.append({'gravite': 'a_regarder', 'quoi': 'astuce : dis pourquoi elle marche (c’est ce qui la rend crédible)'})
         if DANGER.search(tout):
@@ -369,10 +391,10 @@ def controler(compte, vid, P=None, apres_voix=False):
         if re.search(r'(?i)\b(fant[ôo]mes?|esprits?|maudite?s?|mal[ée]dictions?|hant[ée]e?s?)\b', tout) and not re.search(r"(?i)l[ée]gende|r[ée]cits|on raconte|selon|para[iî]t-il", tout):
             P.append({'gravite': 'a_corriger', 'quoi': 'peur : un fait surnaturel est raconté comme vrai ; écris « d’après la légende » ou « d’après les récits »'})
     P.extend(regles_sujet(v.get('categorie'), tout, v.get('affaire')))
-    P.extend(humain(F, style))
-    P.extend(raconte(F, v, style, apres_voix))
+    P.extend(humain(F, style, fr))
+    if fr: P.extend(raconte(F, v, style, apres_voix))
     # 3.17 « Clair d'abord » (« j'ai rien compris à l'histoire ») : un spectateur qui ne la connaît pas la comprend du premier coup
-    if not apres_voix and len(F) >= 4 and JC.exigee(v, style):
+    if not apres_voix and not traduite and len(F) >= 4 and JC.exigee(v, style):
         jc, err = JC.jugement_valable(d, t)
         if err: P.append({'gravite': 'a_corriger', 'quoi': err})
         else:
@@ -381,18 +403,18 @@ def controler(compte, vid, P=None, apres_voix=False):
             # ne se corrige qu'avec une nouvelle voix) ; une épreuve acceptée ainsi par une version d'avant se refait
             if jc.get('reste'): P.append({'gravite': 'a_corriger', 'quoi': 'clarté : ' + '; '.join(jc['reste'][:4]) + ' → ' + JC.SIMPLIFIER})
             if jc.get('arret'): P.append({'gravite': 'bloquant', 'quoi': f'clarté : {JC.ARRET} épreuves sans que l’histoire soit comprise : la vidéo s’arrête avant la voix (outils/etat.py erreur, rien n’est payé)'})
-    if style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
+    if fr and style == 'etsi' and not re.search(r'(?i)^\W*et si\b', p1):
         P.append({'gravite': 'a_regarder', 'quoi': 'Et si… : la première phrase pose la question (« Et si… ? »)'})
     # 4. la fin (une partie de série qui n'est pas la dernière : suspense, puis « Abonne-toi pour voir la partie N »)
     se = v.get('serie') or {}
     suite = isinstance(se.get('partie'), int) and isinstance(se.get('total'), int) and se['total'] > 1 and se['partie'] < se['total']
     if suite and style == 'miniserie': pass   # la mini-série coupe net : « Abonne-toi » est écrit sur sa carte « À suivre… », jamais dit
     elif suite:
-        if not any(re.search(r'(?i)abonn', p) for p in F[-2:]):
+        if fr and not any(re.search(r'(?i)abonn', p) for p in F[-2:]):
             P.append({'gravite': 'a_corriger', 'quoi': f"partie {se['partie']}/{se['total']} : finis sur le suspense, puis « Abonne-toi pour voir la partie {se['partie'] + 1} » (recettes/series.md)"})
     else:
         for p in F[-2:]:
-            if APPEL.search(p): P.append({'gravite': 'a_corriger', 'quoi': f'la fin demande de s’abonner ou de liker : « {p[:60]} » (on coupe sur la chute)'}); break
+            if (APPEL if fr else APPEL_AUTRE).search(p): P.append({'gravite': 'a_regarder' if veut_abonnement(compte) else 'a_corriger', 'quoi': f'la fin demande de s’abonner ou de liker : « {p[:60]} » (on coupe sur la chute)'}); break
     for p in F[-2:]:
         if FIN_ANNONCEE.search(p): P.append({'gravite': 'a_regarder', 'quoi': f'la fin s’annonce (« {p[:30]} ») : le spectateur part dès qu’il la sent'}); break
     # 5. une autre vidéo de cet ordinateur : même accroche ou même histoire

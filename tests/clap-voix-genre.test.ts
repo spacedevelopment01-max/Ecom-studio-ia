@@ -11,7 +11,7 @@ const v = lire("outils/voix_libre.py"), c = (lire("CLAUDE.md") + lire("recettes/
 
 describe("le genre des voix gratuites", () => {
   it("le genre demandé passe par --genre et se dit en premier au modèle", () => {
-    expect(v).toMatch(/arg\(a, '--genre'\)\); return/);
+    expect(v).toMatch(/arg\(a, '--genre'\), arg\(a, '--langue'\)\); return/);
     expect(v).toMatch(/g = genre if genre in \('homme', 'femme'\) else genre_de\(description\)/);
     expect(v).toMatch(/generer_design\(phrase, consigne\(description, g\), code\)/);
     expect(v).toMatch(/Voix de femme \(female voice, a woman speaking\)\. /);

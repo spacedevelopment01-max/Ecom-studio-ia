@@ -221,6 +221,13 @@ class Partition:
     def x(self, t, kit, son, f):
         self.frappes.append((t, kit, son, max(0.05, min(1.0, f))))
 
+    def vivant(self, rng):
+        """Comme joué par des gens : quelques millièmes de seconde et un rien de force d'écart, jamais tout pile (la première note, si)."""
+        peu = lambda t, e: 0.0 if t < 0.02 else max(0.0, t + max(-2 * e, min(2 * e, rng.gauss(0, e))))
+        fort = lambda f: max(0.05, min(1.0, f * (1 + max(-0.12, min(0.12, rng.gauss(0, 0.05))))))
+        self.notes = [(peu(t, 0.007), d, p, h, fort(f)) for (t, d, p, h, f) in self.notes]
+        self.frappes = [(peu(t, 0.003), k, s, fort(f)) for (t, k, s, f) in self.frappes]
+
 
 def jouer(P, banque, duree, kits_reverb=0.18):
     n = int((duree + 0.5) * R)
@@ -259,7 +266,7 @@ def reverb(x, rt=2.2, pre=0.025):
 # ——— le compositeur ———
 def composer(amb_id, duree, graine, fort=None, calmes=()):
     A = AMBIANCES[amb_id]; rng = random.Random(graine)
-    mode = MODES[A['mode']]; tonique = rng.randrange(12)
+    tonique = rng.randrange(12)
     mesure = rng.choice(A['mesure'])
     queue = 2.2 if duree > 12 else 1.4          # l'accord final résonne jusqu'au bout
     fin = max(4.0, duree - queue)
@@ -270,7 +277,7 @@ def composer(amb_id, duree, graine, fort=None, calmes=()):
     tempo = 60 / tb
     grille = list(rng.choice(A['grilles']))
     if rng.random() < 0.35: grille = grille[2:] + grille[:2]
-    grille2 = list(rng.choice(A['grilles']))    # le sommet change parfois de grille
+    grille2 = list(rng.choice([g for g in A['grilles'] if ('I' in g) == ('I' in grille)]))    # le sommet change parfois de grille (jamais de majeur à mineur)
     sept = A.get('septiemes', False)
     P = Partition()
     def autre(liste, *pris):   # un instrument différent de ceux déjà pris, quand c'est possible
@@ -289,11 +296,12 @@ def composer(amb_id, duree, graine, fort=None, calmes=()):
     intro = max(1, round(N * 0.12)) if N > 6 else 1
     def niveau(m):
         if m < intro: return 1
-        if m >= N - 1: return 2
+        if m >= N - 1: return 3   # la dernière mesure amène l'accord final (avant : un trou de 8 dB juste avant la fin)
         if m >= m_fort: return 4
         if m >= m_fort - 2: return 3
         return 2
-    def grille_de(m): return (grille2 if m >= m_fort and rng_g else grille)[m % len(grille)]
+    def grille_de_m(m): return grille2 if m >= m_fort and rng_g else grille
+    def grille_de(m): return grille_de_m(m)[m % len(grille)]
     rng_g = rng.random() < 0.4
     bas_basse = 28 + rng.randrange(0, 5)
     for m in range(N):
@@ -302,21 +310,20 @@ def composer(amb_id, duree, graine, fort=None, calmes=()):
         # la nappe : l'accord tenu
         if L >= 1 and not (perc == 'peur' and L == 1 and m % 2):
             for h in voicing(r, iv, 52 + rng.choice([0, 2])): P.n('nappe', t, tm * 0.98, h, f * 0.8)
-        # la basse
-        if L >= 2 or (L == 1 and m > 0):
-            b = voicing(r, [0], bas_basse)[0] + (12 if basse in ('violoncelle', 'pizzicato', 'trombone', 'piano') and bas_basse < 36 else 0)
-            q = voicing(r, [7], b)[0] - 12 if voicing(r, [7], b)[0] - 12 > b - 6 else voicing(r, [7], b)[0]
-            if bstyle == 'tenue': P.n('basse', t, tm * 0.98, b, f)
-            elif bstyle == 'rondes': P.n('basse', t, tm / 2 * 0.95, b, f); P.n('basse', t + tm / 2, tm / 2 * 0.9, b if rng.random() < 0.5 else q, f * 0.9)
-            elif bstyle == 'pulse':
-                for k in range(mesure * 2): P.n('basse', t + k * tb / 2, tb / 2 * 0.7, b, f * (1 if k % 2 == 0 else 0.8))
-            elif bstyle == 'pop':
-                for (x, d) in ((0, 1.2), (1.5, 0.5), (2, 1)) if mesure == 4 else ((0, 1), (2, 1)): P.n('basse', t + x * tb, d * tb * 0.9, b, f)
-            elif bstyle == 'marche':
-                for k in range(mesure): P.n('basse', t + k * tb, tb * 0.5, b if k % 2 == 0 else q, f * (1 if k == 0 else 0.85))
-            elif bstyle == 'marchee':  # basse qui marche (détente)
-                ech = [b, b + iv[1], b + iv[2] % 12 + (0 if b + iv[2] % 12 > b else 12), b + 10]
-                for k in range(mesure): P.n('basse', t + k * tb, tb * 0.85, ech[k % len(ech)], f * 0.9)
+        # la basse, dès la première seconde (une note tenue : la musique est là tout de suite, au lieu d'une nappe qui met du temps à venir)
+        b = voicing(r, [0], bas_basse)[0] + (12 if basse in ('violoncelle', 'pizzicato', 'trombone', 'piano') and bas_basse < 36 else 0)
+        q = voicing(r, [7], b)[0] - 12 if voicing(r, [7], b)[0] - 12 > b - 6 else voicing(r, [7], b)[0]
+        if bstyle == 'tenue' or m == 0: P.n('basse', t, tm * 0.98, b, f * (1.15 if m == 0 else 1))
+        elif bstyle == 'rondes': P.n('basse', t, tm / 2 * 0.95, b, f); P.n('basse', t + tm / 2, tm / 2 * 0.9, b if rng.random() < 0.5 else q, f * 0.9)
+        elif bstyle == 'pulse':
+            for k in range(mesure * 2): P.n('basse', t + k * tb / 2, tb / 2 * 0.7, b, f * (1 if k % 2 == 0 else 0.8))
+        elif bstyle == 'pop':
+            for (x, d) in ((0, 1.2), (1.5, 0.5), (2, 1)) if mesure == 4 else ((0, 1), (2, 1)): P.n('basse', t + x * tb, d * tb * 0.9, b, f)
+        elif bstyle == 'marche':
+            for k in range(mesure): P.n('basse', t + k * tb, tb * 0.5, b if k % 2 == 0 else q, f * (1 if k == 0 else 0.85))
+        elif bstyle == 'marchee':  # basse qui marche (détente)
+            ech = [b, b + iv[1], b + iv[2] % 12 + (0 if b + iv[2] % 12 > b else 12), b + 10]
+            for k in range(mesure): P.n('basse', t + k * tb, tb * 0.85, ech[k % len(ech)], f * 0.9)
         # l'accompagnement
         v = voicing(r, iv, 55 if accomp not in ('boite_a_musique', 'celesta', 'glockenspiel', 'kalimba') else 67)
         if L >= 1 and not (L == 1 and astyle in ('pompe', 'piques', 'ostinato16') and m == 0 and N > 6):
@@ -353,49 +360,98 @@ def composer(amb_id, duree, graine, fort=None, calmes=()):
                     if rng.random() < 0.45: P.n('accomp', t + k * tb + rng.choice([0, tb / 2]), tb * 2, rng.choice(v) + 12, fa * 0.8)
         # les percussions
         percussions(P, perc, m, t, tb, mesure, L, N, m_fort, rng)
-    # la mélodie : discrète pendant l'histoire, plus vive au sommet ; le contre-chant n'arrive qu'au sommet
+    # la mélodie (3.33) : un petit air de deux mesures, qu'on retient ; il est redit sur chaque accord, se pose toutes les quatre
+    # mesures, et revient au sommet, plus haut et plus fourni. (Avant : une promenade au hasard, qui ne revenait jamais.)
+    air = petit_air(rng, A['rythmes'], mesure); tenue = {}
+    def notes_de(m, bas, haut, inst):   # les notes de la gamme et celles de l'accord, là où cet instrument sonne bien
+        r, iv = accord(grille_de(m), tonique); tons = {(r + i) % 12 for i in iv}
+        pcs = {(tonique + g) % 12 for g in MODES[mode_de(A['mode'], grille_de_m(m))]}
+        for pc in tons:
+            if pc not in pcs: pcs -= {(pc - 1) % 12, (pc + 1) % 12}; pcs.add(pc)
+        bas, haut = dans_sa_tessiture(inst, bas, haut)
+        gamme = [x for x in range(bas, haut + 1) if x % 12 in pcs]
+        return gamme, [x for x in gamme if x % 12 in tons]
     lo, hi = A['registre']
-    def phrase(piste, de, a, densite, force, legato):
-        rythmes = A['rythmes']
-        echelle_mode = [(tonique + g) % 12 for g in mode]
-        motifs = [faire_rythme(rng, rng.choice(rythmes), mesure) for _ in range(2)]
-        cur = None
+    def chanter(de, a, densite, force, legato, centre):
+        ancre, avant = {}, None
         for m in range(de, a):
-            r, iv = accord(grille_de(m), tonique)
-            tons = {(r + i) % 12 for i in iv}
-            pcs = set(echelle_mode)
-            for pc in tons:
-                if pc not in pcs: pcs -= {(pc - 1) % 12, (pc + 1) % 12}; pcs.add(pc)
-            ech = [x for x in range(lo, hi + 1) if x % 12 in pcs]
-            if cur is None: cur = min((x for x in ech if x % 12 in tons), key=lambda x: abs(x - (lo + hi) // 2))
-            ry = motifs[(m - de) % 2] if (m - de) % 4 < 2 or rng.random() < 0.5 else faire_rythme(rng, rng.choice(rythmes), mesure)
-            x = 0.0
-            for k, d in enumerate(ry):
-                fortt = abs(x - round(x)) < 1e-6 and int(round(x)) % 2 == 0
-                if k > 0 and not fortt and rng.random() > densite: x += d; continue
-                i = min(range(len(ech)), key=lambda j: abs(ech[j] - cur))
-                pas = rng.choice([-2, -1, -1, 1, 1, 2, 0, 3, -3])
-                h = ech[max(0, min(len(ech) - 1, i + pas))]
-                if fortt or k == len(ry) - 1: h = min((y for y in ech if y % 12 in tons), key=lambda y: abs(y - h))
-                cur = h
-                P.n(piste, m * tm + x * tb, d * tb * legato, h, force * (1.0 if fortt else 0.85))
-                x += d
-    phrase('melodie', intro, m_fort, 0.55, 0.6, 1.05)
-    phrase('melodie', m_fort, N - 1, 0.85, 0.8, 1.0)
-    if N - 1 - m_fort >= 2: phrase('contre', m_fort, N - 1, 0.5, 0.55, 1.1)
+            k = (m - intro) % 4; b = k % 2; gamme, tons = notes_de(m, lo, hi, melo)
+            base = min(tons, key=lambda y: (abs(y - (ancre.get(b, centre) + centre) / 2), y)); ancre[b] = base
+            fin_de_phrase = k == 3 or m == N - 1
+            for (x, d, pas, u) in air[b]:
+                temps_fort = x == 0 or (mesure == 4 and x == 2)
+                if not temps_fort and u > densite: continue
+                h = gamme[max(0, min(len(gamme) - 1, gamme.index(base) + pas))]
+                pose = fin_de_phrase and x >= mesure / 2 - 1e-6
+                if pose:   # la phrase se pose : ouverte la première fois, sur la tonique la seconde
+                    repos = [y for y in tons if y % 12 == tonique] if (m - intro) // 4 % 2 or m == N - 1 else [y for y in tons if y % 12 != tonique]
+                    h = min(repos or tons, key=lambda y: (abs(y - h), y)); d = (mesure - x) * 0.85
+                elif temps_fort or d > 0.99: h = min(tons, key=lambda y: (abs(y - h), y))   # une note qui dure est une note de l'accord
+                if avant is not None and abs(h - avant) > 9 and (h - 12 if h > avant else h + 12) in gamme: h += -12 if h > avant else 12   # jamais un grand saut
+                avant = h
+                P.n('melodie', m * tm + x * tb, d * tb * legato, h, force * (1.0 if temps_fort else 0.85))
+                if temps_fort: tenue[m, x] = h % 12
+                if pose: break
+    milieu = (lo + hi) // 2
+    chanter(intro, m_fort, 0.55, 0.6, 1.05, milieu - 2)
+    chanter(m_fort, N, 0.85, 0.8, 1.0, min(milieu + 4, hi - 4))
+    # le contre-chant : au sommet seulement, des notes longues qui passent d'un accord à l'autre au plus près, sous la mélodie
+    if N - 1 - m_fort >= 2:
+        cur = milieu - 9
+        for m in range(m_fort, N):
+            _, tons = notes_de(m, lo - 14, hi - 7, contre)
+            for x in ((0, 2) if mesure == 4 else (0,)):
+                libres = [y for y in tons if y % 12 != tenue.get((m, x))] or tons
+                cur = min(libres, key=lambda y: (abs(y - cur) + (3 if x and y == cur else 0), y))
+                P.n('contre', (m * tm) + x * tb, (2 if mesure == 4 else mesure) * tb * 1.05, cur, 0.55 if x == 0 else 0.48)
     # l'accord final, posé sur la fin et tenu jusqu'au bout
-    r, iv = accord(grille[0] if grille[0] in ('I', 'i') else ('i' if mode[2] == 3 else 'I'), tonique)
+    r, iv = accord('i' if MODES[mode_de(A['mode'], grille)][2] == 3 else 'I', tonique)
     tf = N * tm; d = duree - tf + 0.3
     for h in voicing(r, iv, 52): P.n('nappe', tf, d, h, 0.75)
     for h in voicing(r, iv, 64): P.n('accomp', tf, d, h, 0.65)
     P.n('basse', tf, d, voicing(r, [0], bas_basse)[0], 0.8)
-    P.n('melodie', tf, d, min((x for x in range(lo, hi + 1) if x % 12 == r), key=lambda x: abs(x - (lo + hi) // 2)), 0.6)
+    bas, haut = dans_sa_tessiture(melo, lo, hi)
+    P.n('melodie', tf, d, min((x for x in range(bas, haut + 1) if x % 12 == r), key=lambda x: abs(x - (lo + hi) // 2)), 0.6)
+    P.vivant(random.Random(graine ^ 0x5EED))
     if perc not in ('aucune', 'peur', 'doux', 'balais'): P.x(tf, 'standard', 'cymbale', 0.75)
     if perc in ('epique', 'timbales', 'orchestre'): P.x(tf, 'orchestre', 'grosse_caisse', 0.9)
     infos = dict(ambiance=amb_id, graine=graine, duree=round(duree, 2), tempo=round(tempo, 1), mesure=mesure, tonique=tonique,
                  mode=A['mode'], instruments=[nappe, basse, accomp, melo, contre], percussions=perc, fort=round(m_fort * tm, 2),
                  grille=grille)
     return P, infos
+
+
+def mode_de(mode, grille):
+    """La gamme qui va avec ces accords : une grille en majeur (« I ») d'une ambiance en mineur se joue en majeur, et l'inverse."""
+    if 'I' in grille and MODES[mode][2] == 3: return 'majeur'
+    if 'i' in grille and MODES[mode][2] == 4: return 'mineur'
+    return mode
+
+
+def petit_air(rng, rythmes, mesure):
+    """Deux mesures qu'on retient : [(temps, durée, pas dans la gamme depuis la note de départ, sa rareté)…] pour chacune."""
+    air = []
+    for _ in range(2):
+        x, pas, sens, notes = 0.0, 0, rng.choice((1, -1)), []
+        for d in faire_rythme(rng, rng.choice(rythmes), mesure):
+            notes.append((round(x, 3), d, pas, rng.random())); x += d
+            pas = max(-4, min(5, pas + (sens if rng.random() < 0.7 else -sens) * rng.choice((1, 1, 2))))
+        air.append(notes)
+    return air
+
+
+TESSITURES = {}
+
+
+def dans_sa_tessiture(inst, bas, haut):
+    """La hauteur demandée, ramenée par octaves là où l'instrument sonne vrai (un violoncelle ne joue pas comme une flûte)."""
+    if not TESSITURES:
+        for k, v in json.loads((INSTR / 'index.json').read_text(encoding='utf-8'))['instruments'].items(): TESSITURES[k] = (min(v['notes']) - 2, max(v['notes']) + 2)
+    mini, maxi = TESSITURES.get(inst, (0, 127))
+    while haut > maxi and bas - 12 >= mini: bas -= 12; haut -= 12
+    while bas < mini and haut + 12 <= maxi: bas += 12; haut += 12
+    bas, haut = max(bas, mini), min(haut, maxi)
+    return (bas, haut) if haut - bas >= 12 else (max(mini, haut - 12), haut) if haut - 12 >= mini else (mini, mini + 12)
 
 
 def faire_rythme(rng, choix, mesure):
@@ -494,6 +550,32 @@ def percussions(P, style, m, t, tb, mesure, L, N, m_fort, rng):
         return
 
 
+def au_volume(son, cible=-15.0):
+    """Le volume final (3.33) : UN SEUL réglage pour toute la musique, pour qu'elle monte vraiment jusqu'au moment fort (le réglage
+    d'avant remontait sans cesse les passages doux et écrasait la montée). Les graves qu'un téléphone ne sait pas jouer sont allégés, la
+    force est mesurée comme l'oreille l'entend (BS.1770), et rien ne sature."""
+    n = son.shape[1]; N = 1 << max(1, (n + R - 1)).bit_length(); f = np.fft.rfftfreq(N, 1 / R); s = 2j * np.pi * f
+    clair = (f / 32) ** 4 / (1 + (f / 32) ** 4) * (1 - 0.3 / (1 + (f / 130) ** 4))
+    w, vh, q = 2 * np.pi * 1681.97, 10 ** (3.99984 / 20), 0.7071752
+    w2, q2 = 2 * np.pi * 38.13547, 0.5003270
+    oreille = np.abs((vh * s ** 2 + vh ** 0.49967 * w / q * s + w ** 2) / (s ** 2 + w / q * s + w ** 2)) * np.abs(s ** 2 / (s ** 2 + w2 / q2 * s + w2 ** 2))
+    sortie, force = np.zeros_like(son), 0.0
+    bloc, pas = int(0.4 * R), int(0.1 * R)
+    for c in range(son.shape[0]):   # un côté à la fois : une longue vidéo ne remplit pas la mémoire
+        F = np.fft.rfft(son[c], N) * clair
+        sortie[c] = np.fft.irfft(F, N)[:n]
+        k = np.concatenate([[0.0], np.cumsum(np.fft.irfft(F * oreille, N)[:n] ** 2)])
+        debuts = np.arange(0, max(1, n - bloc), pas); force = force + (k[np.minimum(debuts + bloc, n)] - k[debuts]) / bloc
+    db = lambda x: -0.691 + 10 * np.log10(np.maximum(x, 1e-12))
+    garde = force[db(force) > -70]
+    if len(garde): garde = garde[db(garde) > db(garde.mean()) - 10]
+    if not len(garde): return sortie
+    sortie *= 10 ** ((cible - float(db(garde.mean()))) / 20)
+    fort = np.abs(sortie) > 0.7   # au-dessus, les crêtes s'arrondissent au lieu de saturer
+    sortie[fort] = np.sign(sortie[fort]) * (0.7 + 0.15 * np.tanh((np.abs(sortie[fort]) - 0.7) / 0.15))
+    return sortie.astype(np.float32)
+
+
 # ——— fabriquer le fichier ———
 def fabriquer(amb_id, duree, graine, sortie, fort=None, calmes=()):
     if amb_id in ALIAS: amb_id = ALIAS[amb_id]
@@ -514,16 +596,15 @@ def fabriquer(amb_id, duree, graine, sortie, fort=None, calmes=()):
             k = min(len(g), i1 + int(0.6 * R)); g[i1:k] = np.minimum(g[i1:k], np.linspace(BAS, 1, max(0, k - i1)))
         son *= g
         infos['calmes'] = [[round(a, 2), round(d, 2)] for a, d in calmes]; infos['calmes_niveau'] = BAS
-    pic = float(np.max(np.abs(son))) or 1.0
-    son = np.tanh(son / pic * 1.3) / np.tanh(1.3) * 0.9
+    son = au_volume(son)
     n0 = min(son.shape[1], int(0.05 * R)); son[:, :n0] *= np.linspace(0, 1, n0, dtype=son.dtype)   # l'attaque adoucie (le filtre afade manque)
     import systeme
     ff = systeme.ffmpeg()
     tmp = str(sortie) + '.raw'
     son.T.astype(np.float32).tofile(tmp)
     try:
-        subprocess.run([ff, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', tmp, '-af',
-                        'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', str(R), '-b:a', '160k', str(sortie)], check=True)
+        subprocess.run([ff, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', tmp,
+                        '-b:a', '160k', str(sortie)], check=True)
     finally:
         try: os.remove(tmp)
         except OSError: pass
