@@ -9,6 +9,7 @@ import path from "node:path";
 import os from "node:os";
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const requis = createRequire(path.join(process.cwd(), "package.json"));
 const vrai = globalThis.fetch;
@@ -56,17 +57,28 @@ function selon(s, nom = "", racine = s, n = 0) {
 }
 const lire = async (init, input) => { const b = init?.body ?? (input instanceof Request ? await input.clone().text() : ""); if (b instanceof FormData) return Object.fromEntries([...b.entries()].map(([k, v]) => [k, typeof v === "string" ? v : `<fichier ${v.size}>`])); try { return JSON.parse(typeof b === "string" ? b : Buffer.from(b).toString("utf8")); } catch { return {}; } };
 
+// ---------------------------------------------------------------- le site dessiné, du premier dessin au vrai site
+/** Ses spécialistes et la SINA de ce chemin-là (`atelier-du-site.mts`), chargés par la tâche de fond seulement. DOUBLURE_SITE les appelle. */
+let atelierDuSite = null;
+const duSite = async () => (process.env.DOUBLURE_SITE ? (atelierDuSite ??= import(pathToFileURL(path.join(process.cwd(), "scripts/essai-client/atelier-du-site.mts")).href).catch((e) => { journal(`atelier du site illisible : ${String(e?.stack ?? e).slice(0, 600)}`); return null; })) : null);
+/** Ce que le service compterait en entrée : les mots, et chaque image à son prix, jamais ses octets. */
+const jetonsLus = (p) => { let images = 0; const texte = JSON.stringify(p, (_k, v) => (typeof v === "string" && v.length > 4000 && !/\s/.test(v.slice(0, 3000)) ? (images++, "") : v)); return Math.ceil(texte.length / 3.6) + 1500 * images; };
+const motsDe = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((b) => b.text ?? "").join("\n") : "");
+const clesDe = (s) => Object.keys((s?.$ref ? String(s.$ref).replace(/^#\//, "").split("/").reduce((o, k) => o?.[k], s) : s)?.properties ?? {});
+
 // ---------------------------------------------------------------- textes
 const TEXTE = process.env.DOUBLURE_TEXTE ?? "Je m'en occupe. (Réponse d'essai : aucune IA n'a été appelée.)";
-function messageAnthropic(p) {
+async function messageAnthropic(p) {
   aLire = textesAttendus(p);
   // Un scénario rend le nombre de scènes demandé par la consigne.
   scenes = Number(JSON.stringify(p.messages ?? "").match(/Write (\d) different scenes/)?.[1] ?? 0);
   const schema = p.output_config?.format?.schema ?? p.output_format?.schema;
-  const force = (p.tools ?? []).find((t) => p.tool_choice?.name === t.name);
-  const content = force ? [{ type: "tool_use", id: `toolu_${Date.now().toString(36)}`, name: force.name, input: selon(force.input_schema) }]
+  const force = (p.tools ?? []).find((t) => p.tool_choice?.name === t.name), site = await duSite();
+  const ecrit = schema && site?.reponse(clesDe(schema), (p.messages ?? []).map((m) => motsDe(m.content)).join("\n")), dit = !schema && !force && p.tools?.length ? site?.conversation(p.messages, p.tools.map((t) => t.name)) : null;
+  if (ecrit !== undefined && ecrit !== false && ecrit !== null) journal(`   site dessiné : ${clesDe(schema).join(", ")}`);
+  const content = ecrit ? [{ type: "text", text: JSON.stringify(ecrit) }] : dit ? [...(dit.texte ? [{ type: "text", text: dit.texte }] : []), ...dit.gestes.map((g, i) => ({ type: "tool_use", id: `toolu_${Date.now().toString(36)}${i}`, ...g }))] : force ? [{ type: "tool_use", id: `toolu_${Date.now().toString(36)}`, name: force.name, input: selon(force.input_schema) }]
     : [{ type: "text", text: schema ? JSON.stringify(selon(schema)) : (p.tools?.length ? TEXTE : /json/i.test(JSON.stringify(p.messages?.at(-1) ?? "").slice(-900)) ? "{}" : phrase()) }];
-  return { id: `msg_${Date.now().toString(36)}`, type: "message", role: "assistant", model: p.model, content, stop_reason: force ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 1200, output_tokens: 240, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
+  return { id: `msg_${Date.now().toString(36)}`, type: "message", role: "assistant", model: p.model, content, stop_reason: content.some((x) => x.type === "tool_use") ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: ecrit ? jetonsLus(p) : 1200, output_tokens: ecrit ? site.jetons(clesDe(schema)) : 240, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
 }
 function fluxAnthropic(m) {
   const ev = [["message_start", { type: "message_start", message: { ...m, content: [], stop_reason: null, usage: { ...m.usage, output_tokens: 1 } } }]];
@@ -81,14 +93,14 @@ function fluxAnthropic(m) {
 }
 const lots = new Map();
 async function anthropic(url, methode, corps) {
-  if (url.pathname.endsWith("/count_tokens")) return json({ input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
+  if (url.pathname.endsWith("/count_tokens")) return json({ input_tokens: Math.max(10, jetonsLus(corps)) });
   if (/\/batches/.test(url.pathname)) {
     const id = url.pathname.split("/")[4];
     if (!id) { const n = `msgbatch_${Date.now().toString(36)}`; lots.set(n, corps.requests); return json({ id: n, type: "message_batch", processing_status: "ended", results_url: `https://api.anthropic.com/v1/messages/batches/${n}/results`, request_counts: {} }); }
-    if (url.pathname.endsWith("/results")) return new Response((lots.get(id) ?? []).map((r) => JSON.stringify({ custom_id: r.custom_id, result: { type: "succeeded", message: messageAnthropic(r.params) } })).join("\n"), { headers: { "content-type": "application/x-jsonl" } });
+    if (url.pathname.endsWith("/results")) return new Response((await Promise.all((lots.get(id) ?? []).map(async (r) => JSON.stringify({ custom_id: r.custom_id, result: { type: "succeeded", message: await messageAnthropic(r.params) } })))).join("\n"), { headers: { "content-type": "application/x-jsonl" } });
     return json({ id, type: "message_batch", processing_status: "ended", results_url: `https://api.anthropic.com/v1/messages/batches/${id}/results`, request_counts: {} });
   }
-  if (url.pathname.endsWith("/messages") && methode === "POST") { const m = messageAnthropic(corps); return corps.stream ? fluxAnthropic(m) : json(m); }
+  if (url.pathname.endsWith("/messages") && methode === "POST") { const m = await messageAnthropic(corps); return corps.stream ? fluxAnthropic(m) : json(m); }
   if (url.pathname.includes("/models")) return json({ data: [], has_more: false });
   return json({ type: "error", error: { type: "not_found_error", message: "doublure : adresse inconnue" } }, 404);
 }
@@ -101,19 +113,21 @@ async function image(taille) {
   return (await sharp(Buffer.from(svg)).png().toBuffer()).toString("base64");
 }
 const reponses = new Map();
-function reponseOpenAI(p) {
-  const schema = p.text?.format?.schema, texte = schema ? JSON.stringify(selon(schema)) : p.tools?.length ? TEXTE : phrase();
-  return { id: `resp_${Date.now().toString(36)}${tour++}`, object: "response", status: "completed", model: p.model, output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: texte, annotations: [] }] }], usage: { input_tokens: 1200, output_tokens: 240, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } };
+async function reponseOpenAI(p) {
+  const schema = p.text?.format?.schema, ecrit = schema && (await duSite())?.reponse(clesDe(schema), Array.isArray(p.input) ? p.input.map((m) => motsDe(m.content)).join("\n") : String(p.input ?? ""));
+  if (ecrit) journal(`   site dessiné : ${clesDe(schema).join(", ")}`);
+  const texte = ecrit ? JSON.stringify(ecrit) : schema ? JSON.stringify(selon(schema)) : p.tools?.length ? TEXTE : phrase();
+  return { id: `resp_${Date.now().toString(36)}${tour++}`, object: "response", status: "completed", model: p.model, output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: texte, annotations: [] }] }], usage: { input_tokens: ecrit ? jetonsLus(p) : 1200, output_tokens: ecrit ? (await duSite()).jetons(clesDe(schema)) : 240, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } };
 }
 async function openai(url, methode, corps) {
-  if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, Math.ceil(JSON.stringify(corps).length / 4)) });
+  if (url.pathname.endsWith("/input_tokens")) return json({ object: "response.input_tokens", input_tokens: Math.max(10, jetonsLus(corps)) });
   const une = url.pathname.match(/\/responses\/([^/]+)$/)?.[1];
   if (une) return methode === "DELETE" ? json({ id: une, deleted: true }) : json(reponses.get(une) ?? { id: une, status: "failed", error: { message: "inconnue" } });
   if (url.pathname.endsWith("/audio/speech")) return new Response(voix(String(corps.input ?? "")), { headers: { "content-type": "audio/wav", "x-request-id": "doublure" } });
   if (url.pathname.endsWith("/moderations")) return json({ id: "modr_doublure", model: corps.model, results: [{ flagged: false, categories: {}, category_scores: {}, category_applied_input_types: {} }] });
-  if (url.pathname.endsWith("/responses")) { const r = reponseOpenAI(corps); reponses.set(r.id, r); return corps.stream ? flux([["response.completed", { type: "response.completed", response: r }]]) : json(r); }
+  if (url.pathname.endsWith("/responses")) { const r = await reponseOpenAI(corps); reponses.set(r.id, r); return corps.stream ? flux([["response.completed", { type: "response.completed", response: r }]]) : json(r); }
   if (/\/images\/(generations|edits)$/.test(url.pathname)) {
-    const n = Number(corps.n ?? 1), b64 = await Promise.all(Array.from({ length: n }, () => image(corps.size))), usage = { input_tokens: 400, output_tokens: 1500, total_tokens: 1900, input_tokens_details: { text_tokens: 200, image_tokens: 200 } }, dit = { quality: corps.quality ?? "high", size: corps.size ?? "1024x1024", background: corps.background ?? "opaque", output_format: "png" };
+    const n = Number(corps.n ?? 1), site = await duSite(), b64 = await Promise.all(Array.from({ length: n }, async () => (await site?.image(String(corps.prompt ?? ""), corps.size)) ?? image(corps.size))), usage = { input_tokens: 400, output_tokens: 1500, total_tokens: 1900, input_tokens_details: { text_tokens: 200, image_tokens: 200 } }, dit = { quality: corps.quality ?? "high", size: corps.size ?? "1024x1024", background: corps.background ?? "opaque", output_format: "png" };
     await new Promise((r) => setTimeout(r, Number(process.env.DOUBLURE_IMAGE_MS ?? 700)));
     if (String(corps.stream) === "true") { const type = `${url.pathname.endsWith("edits") ? "image_edit" : "image_generation"}.completed`; return flux([[type, { type, b64_json: b64[0], usage, ...dit }]]); }
     return json({ created: Math.floor(Date.now() / 1000), data: b64.map((b64_json) => ({ b64_json })), usage, ...dit });
@@ -152,6 +166,8 @@ globalThis.fetch = async function doublure(input, init) {
   if (["localhost", "127.0.0.1", "0.0.0.0", "[::1]"].includes(url.hostname)) return vrai(input, init);
   const methode = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase(), corps = methode === "GET" || methode === "DELETE" ? {} : await lire(init, input);
   journal(`${methode} ${url.hostname}${url.pathname} ${corps.model ?? ""}${corps.size ? ` ${corps.size}` : ""}`);
+  // Un vrai service prend son temps : les appels partis ensemble se croisent, avec leurs réserves d'argent ouvertes en même temps.
+  if (methode === "POST" && /\/(messages|responses)$/.test(url.pathname)) await new Promise((r) => setTimeout(r, Number(process.env.DOUBLURE_TEXTE_MS ?? 0)));
   if (url.hostname === "api.anthropic.com") return anthropic(url, methode, corps);
   if (url.hostname === "api.openai.com") return openai(url, methode, corps);
   if (url.hostname.endsWith("aiplatform.googleapis.com")) return vertex(url, corps);

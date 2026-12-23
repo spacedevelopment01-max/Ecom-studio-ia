@@ -41,7 +41,8 @@ export const siteDessine = (t: Pick<CustomTheme, "methode"> | null | undefined):
 
 /**
  * Ce que toute partie dessinée a déjà avant son propre style : les polices et les couleurs de la marque, des marges à zéro, des
- * champs et des volets propres. Le modèle de code le sait (`SOCLE_DIT`) et n'a pas à le réécrire. Jamais d'animation pour qui
+ * champs et des volets propres. Le modèle de code le sait (`SOCLE_DIT`) et n'a pas à le réécrire. En défilant, les textes se posent
+ * doucement en entrant dans l'écran, sans script ; jamais d'animation (ni sur les captures du Studio) pour qui
  * n'en veut pas.
  */
 export const SOCLE = `.ctw .dz{position:relative;box-sizing:border-box;isolation:isolate;overflow:clip;background:var(--tn-fond);color:var(--tn-encre);font-family:var(--f-ui);font-size:16px;line-height:1.55;font-weight:400;letter-spacing:normal;overflow-wrap:break-word}
@@ -61,7 +62,9 @@ export const SOCLE = `.ctw .dz{position:relative;box-sizing:border-box;isolation
 .ctw .dz :where(.dz-sans-photo){display:grid;place-items:center;width:100%;height:100%;min-height:180px;padding:16px;text-align:center;background:color-mix(in srgb,currentColor 7%,transparent);font-size:15px}
 .ctw .dz .dz-manque{background:#f3c64b;color:#1b1a17;padding:1px 6px;border-radius:5px;font:600 min(1em,16px)/1.4 var(--f-ui);letter-spacing:0;text-transform:none}
 .ctw .dz .tn-ok{padding:12px 0;font-weight:600}
-@media (prefers-reduced-motion:reduce){.ctw .dz :where(*),.ctw .dz ::before,.ctw .dz ::after{animation:none!important;transition:none!important}}`;
+@media (prefers-reduced-motion:reduce){.ctw .dz :where(*),.ctw .dz ::before,.ctw .dz ::after{animation:none!important;transition:none!important}}
+@keyframes dz-vient{from{opacity:0;translate:0 20px}to{opacity:1;translate:0 0}}
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){.ctw .dz :where(h2,h3,p,li,figure,details,blockquote,dl,form){animation:dz-vient linear both;animation-timeline:view();animation-range:entry 0% entry 60%}}}`;
 
 /** Le socle dit au modèle de code, en quelques lignes : ce qu'il a déjà, donc ce qu'il ne réécrit pas. */
 export const SOCLE_DIT = `Déjà en place, à ne pas réécrire : toutes les marges et tous les retraits à zéro, listes sans puces, liens sans soulignement, photos en bloc à la largeur de leur boîte, champs de 48 px de haut avec un filet, volets sans triangle. Le texte est en 16 px dans la police du texte ; h1 à h4 sont dans la police des titres. Variables à utiliser (jamais une couleur ni une police écrites autrement pour ces rôles) : var(--tn-fond) fond clair de la marque, var(--tn-encre) son texte sombre, var(--tn-accent) sa couleur principale, var(--tn-sur-accent) le texte lisible posé dessus, var(--tn-doux) son fond doux, var(--tn-sourd) un texte discret, var(--f-title) la police des titres, var(--f-ui) la police du texte. Une teinte dérivée s'écrit avec color-mix() à partir de ces variables.`;

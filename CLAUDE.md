@@ -33,7 +33,7 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   16 novembre 2026 : SINA a créé seule la marque de trois clients inventés, anciennes façons retirées ; compte rendu
   et décisions de l'essai : `docs/studio/LOT-2-LA-MARQUE.md`. Lot 3 (les trois angles) fait le 16 novembre 2026 : SINA a créé
   seule les angles de deux clients repris du lot 2 (branche `essai-lot2-donnees`), le propriétaire les a validés
-  (« Parfait »), anciennes façons retirées ; compte rendu : `docs/studio/LOT-3-LES-TROIS-ANGLES.md`. Lot 4 (le site) en cours depuis le 16 novembre 2026, en cinq temps acceptés (« Oui ») : les temps 1 à 3 sont construits et vérifiés sans IA (SINA crée le site en une fois avec `site.create`, un seul accord ; clic sur l'aperçu pour modifier), l'essai réel reste à faire ; état exact : `docs/studio/LOT-4-LE-SITE.md`. En parallèle des lots, le ciel de SINA (la constellation du projet reliée à tout le Studio, le ciel partagé, et l'accueil avec le ciel sur une page à part, `/accueil-ciel`) est construit le 14 décembre 2026 sur la branche `claude/le-ciel`, pas encore fusionné, sans aucun appel à l'IA ; compte rendu : `docs/studio/le-ciel/COMPTE-RENDU.md`. Suite : 4 le site, 5 les publications automatiques, 6 les forfaits, 7 SINA prend les devants, 8 les
+  (« Parfait »), anciennes façons retirées ; compte rendu : `docs/studio/LOT-3-LES-TROIS-ANGLES.md`. Lot 4 (le site) en cours : depuis le 23 décembre 2026, le site d'un nouveau client se fait par dessins, page par page, puis par code (`site.dessiner`, trois temps, une carte à chaque temps) ; construit et vérifié sans IA, l'essai réel reste à faire ; état exact : `docs/studio/LOT-4-LE-SITE.md`, première partie. En parallèle des lots, le ciel de SINA (la constellation du projet reliée à tout le Studio, le ciel partagé, et l'accueil avec le ciel sur une page à part, `/accueil-ciel`) est construit le 14 décembre 2026 sur la branche `claude/le-ciel`, pas encore fusionné, sans aucun appel à l'IA ; compte rendu : `docs/studio/le-ciel/COMPTE-RENDU.md`. Suite : 4 le site, 5 les publications automatiques, 6 les forfaits, 7 SINA prend les devants, 8 les
   publicités, 9 les vidéos.
 - **Chantier « tout finir » (22 et 23 décembre 2026)**, à sa demande, qui passe devant l'ordre des lots : nouveau raisonnement de SINA
   (`src/lib/syna-agent/cerveau/`), les vingt et un onglets repris et reliés, sans appel payant ni mise en ligne. Ce qui a changé, ce qui est vérifié ou
@@ -352,13 +352,15 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   demande part à SINA (`custom-theme-boutique.tsx`).
 - **Pas de création gratuite** : l'idée « créer et voir gratuitement, payer pour publier » est refusée (« Pas envie
   de faire comme ça », 15 novembre 2026) ; la règle « aucun appel à l'IA sans abonnement » reste.
-- **Le thème unique du Studio** (15 novembre 2026, « Oui écris le ») : SINA monte chaque site avec un seul thème très riche
-  (8 en-têtes dont deux méga menus avec leur version téléphone, 6 pieds de page, 6 pages produit, 6 pages de services,
-  pages simples en 2 ou 3 mises en page, environ 60 sections, 6 familles en coulisses jamais montrées au client) ; douze
-  démonstrations, dont six à la sortie. Détail : référence, partie 15. À construire au lot 4.
-- Les 15 thèmes proposés (jusqu'à ce que le thème unique ait fait ses preuves) : fraise, onde, rive, sillon, noctil, traverse, heuren, museau-club, souple, table-saison,
-  atelier-nuance, parenthese, phase, maison-horizon, aplat. Leurs démonstrations sont des reproductions de maquettes
-  validées : ne pas les recomposer ni les simplifier.
+- **Le site d'un nouveau client est dessiné page par page, puis codé** (27 novembre 2026 : « créer des images du thème et toutes les pages
+  et une fois validé, les coder » ; 23 décembre 2026 : « tous les nouveaux thèmes des clients seront montés grâce aux images et au
+  codage »). Plus aucun thème préfait pour un nouveau client. Trois temps : l'accueil dessiné, il répond ; toutes ses autres pages
+  dessinées, il répond ; le vrai site codé d'après ses dessins, vérifié, posé dans son onglet. Ce qui doit fonctionner (menus, achat,
+  panier, devis, réservation, mentions) reste fait de pièces du Studio, celles du thème unique du 15 novembre 2026 (« Oui écris le »).
+- **Les démonstrations** (douze, dont six à la sortie ; images et vidéos de présentation : « nous reviendrons sur ce sujet », 23 décembre
+  2026) se font avec lui. En attendant, l'accueil public et la page de démonstration montrent encore les 15 thèmes : fraise, onde, rive,
+  sillon, noctil, traverse, heuren, museau-club, souple, table-saison, atelier-nuance, parenthese, phase, maison-horizon, aplat. Un site
+  déjà monté avec l'un d'eux continue de marcher ; ne pas les recomposer ni les simplifier.
 
 ## Travailler dans le dépôt
 

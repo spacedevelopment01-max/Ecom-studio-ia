@@ -6,6 +6,9 @@
  *   GARDER_LA_BASE=<dossier hors dépôt> npx vitest run tests/parcours-entier.test.ts
  *   ESSAI_DIR=<le même> ESSAI_PORT=3501 ESSAI_CLE=fauteuil npx tsx --tsconfig tsconfig.json scripts/essai-client/parcours.mts
  *
+ * DOUBLURE_SITE=fauteuil ou plombier (avec DOUBLURE=1) : le site dessiné se fait en entier, par la conversation et l'onglet Boutique, joué par
+ * `atelier-du-site.mts`. La base gardée s'arrête alors avant le site (npx vitest run … -t "il fait connaissance|…|son activité").
+ *
  * DOUBLURE=1 : le Studio d'un client abonné, IA allumée, mais jouée par `doublure.mjs` (aucun appel, aucune dépense), avec ses tâches de
  * fond. Chaque bouton payant se montre avec son prix, se lance et finit.
  */

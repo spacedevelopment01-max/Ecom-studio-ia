@@ -238,6 +238,9 @@ export async function controleParImage(projectId: string, site: SiteKind, o: { f
   let p = pire(mine, autres);
   const avant = p?.note ?? null;
   if (!p || p.note < SEUIL) { garderEmpreinte(projectId, mine, t0.rev); return fin({ statut: "passe", avant, note: avant, changements: [] }); }
+  // Un site dessiné (23 décembre 2026) : le client a validé ses dessins, le Studio n'en change rien derrière son dos. Il est comparé, et la
+  // ressemblance est dite à SINA, qui propose une autre ouverture ; le concepteur, lui, a reçu les derniers accueils avant de dessiner.
+  if (t0.methode === "dessin") { garderEmpreinte(projectId, mine, t0.rev); return fin({ statut: "trop-proche", avant, note: avant, changements: [], raison: `l'accueil ressemble à un site déjà monté par le Studio pour une autre marque (note ${p.note} sur 100, seuil ${SEUIL}) ; ses dessins ayant été validés par le client, rien n'a été changé` }); }
 
   // ── la correction sans IA
   o.progress?.("ton site ressemble trop à un autre site du Studio : je le rends différent");

@@ -4,6 +4,45 @@
 vraie IA, le site de plusieurs clients inventés. Ce document dit ce qui est construit, ce qui est vérifié, et ce qui ne
 l'est pas.
 
+## La façon de faire depuis le 23 décembre 2026 : toutes les pages dessinées, puis codées
+
+Ses mots. Le 27 novembre 2026, à propos du site monté en une fois avec des pièces : « Jamais de la vie, on avais commencé le fait de
+créer des images du thème et toutes les pages et une fois validé, les coder ». Le 23 décembre : « tous les nouveaux thèmes des clients
+seront montés grâce aux images et au codage ». **C'est maintenant la seule façon de faire le site d'un nouveau client.** Tout ce qui suit
+dans ce document (le site créé en une fois, les trois versions, l'accueil dessiné seul) est l'histoire du lot : cela ne sert plus qu'à un
+site commencé avant.
+
+**Trois temps, une carte de prix à chaque temps, rien sans sa réponse** (`site.dessiner`) :
+1. son accueil est pensé, relu contre son dossier, dessiné (ordinateur en trois morceaux, premier écran du téléphone) ; il le regarde ;
+2. toutes ses autres pages (fiche produit, boutique, à propos, contact, questions ; ou prestations, devis, rendez-vous, carte, biens…)
+   sont pensées ensemble, relues, dessinées dans la même allure ; il les regarde ;
+3. les photos sont créées et regardées ensemble, chaque page est codée d'après ses dessins, contrôlée dans un vrai navigateur sur
+   téléphone, tablette et ordinateur, regardée, reprise une fois, puis le vrai site est posé dans son onglet Boutique.
+
+**Un changement** demandé avec ses mots ne refait que les dessins qu'il touche, sur une petite carte. **Un contrôle manqué** se reprend
+seul (`relancer:true`), sans rien recréer. **Une coupure** reprend où elle s'est arrêtée, sans rien repayer.
+
+**Ce qui fonctionne n'est jamais recodé** : en-tête et menu, bloc d'achat, boutique filtrable, panier, compte, devis, rendez-vous,
+réservation de table, biens, mentions légales sont des pièces du Studio, posées à leur place et habillées par la marque. **Ce qui vit reste
+vivant** : prix, photos, listes, coordonnées et horaires viennent de ses données à chaque visite ; un prix qui change suit partout. Une
+fiche est écrite pour chaque produit, dans la mise en page validée pour le produit vedette.
+
+**Où c'est** : `src/lib/syna-agent/dessin/` (`pages.ts` quelles pages, `code.ts` le code rangé et contrôlé, `site.ts` les temps 2 et 3, `couts.ts`
+les prix, `etat.ts` ce qui est validé), `custom-theme/dessinees.ts` (les parties vivantes), l'écran `components/studio/dessins-du-site.tsx`
+(le même dans la conversation et l'onglet Boutique).
+
+**Prix probables, pas encore mesurés en vrai** : temps 1 environ 0,67 €, temps 2 environ 1,06 € (une boutique d'un produit) à 1,20 €, temps 3
+environ 3,50 € (un produit) à 4,20 €. Le client ne voit que des pourcentages. Des appels partis ensemble mettent de côté leur prix
+maximal : chacun attend son tour plutôt que d'arrêter le travail pour rien (`sonTour`) ; un vrai dépassement s'arrête toujours et demande.
+
+**Vérifié sans aucune dépense** : les deux parcours entiers, du premier mot au site en ligne (`tests/parcours-entier.test.ts`,
+`tests/parcours-services.test.ts`), les trois temps (`tests/site-dessine-parcours.test.ts`), les prix et les coupures
+(`tests/site-dessine-plafonds.test.ts`), et la répétition complète avec le vrai budget, les vraies tâches et le vrai navigateur
+(`scripts/syna-recette/repetition-dessin.mts`, à refaire avant tout essai payant). **Jamais essayé avec la vraie IA** : la beauté des
+dessins de toutes les pages, la fidélité du code aux dessins, les prix.
+
+**Encore montrés, à remplacer avec lui** quand on fera les démonstrations : les 15 thèmes sur l'accueil public et la page de démonstration.
+
 ## Le découpage accepté par le propriétaire (« Oui », 16 novembre 2026)
 
 1. Le premier tronçon du thème unique, sur le moteur des thèmes.

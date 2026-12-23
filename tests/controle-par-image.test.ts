@@ -146,6 +146,19 @@ describe("contrôle par l'image : la correction sans IA", async () => {
     expect(C.ligneControle(rb)).toMatch(/ressemble encore trop/);
   }, 60_000);
 
+  it("un site dessiné, validé par son client : comparé, jamais changé derrière son dos ; la ressemblance est dite", async () => {
+    studioVide();
+    C.controleDeps.capture = async (pid, t) => simule(pid, t);
+    const a = await projet("Echo");
+    premier = a.pid;
+    await C.controleParImage(a.pid, site);
+    const b = await projet("Fuji"), dessine = S.saveCustomTheme(b.pid, { ...S.loadCustomTheme(b.pid)!, methode: "dessin" } as never, { history: false });
+    const rb = await C.controleParImage(b.pid, site);
+    expect(rb).toMatchObject({ statut: "trop-proche", changements: [] });
+    expect(rb.raison).toMatch(/ses dessins ayant été validés par le client, rien n'a été changé/);
+    expect(S.loadCustomTheme(b.pid)!.rev).toBe(dessine.rev);
+  }, 60_000);
+
   it("sans navigateur de captures : « non-fait », et la raison est dite", async () => {
     process.env.ES_NO_CHROMIUM = "1";
     const a = await projet("Echo");
@@ -173,7 +186,7 @@ describe("contrôle par l'image : dans la création du site", async () => {
   const { getTool } = await import("@/lib/syna-agent/registry");
   const S = await import("@/lib/syna-agent/custom-theme/theme");
   const J = await import("@/lib/syna-agent/custom-theme/site-job");
-  const { journeyOf, STEP_GUIDES } = await import("@/lib/syna-agent/journey") as any;
+  const { journeyOf } = await import("@/lib/syna-agent/journey") as any;
   const fr = <T,>(fn: () => Promise<T> | T) => runWithLang({ ui: "fr", content: "fr" }, async () => fn());
   const call = async (name: string, ctx: any, args: unknown): Promise<any> => {
     ctx.projectId = one<{ project_id: string | null }>("SELECT project_id FROM agent_conversations WHERE id=?", ctx.conversationId)?.project_id ?? null;
@@ -226,7 +239,10 @@ describe("contrôle par l'image : dans la création du site", async () => {
     const corrige = await runSite(`j-${Date.now()}-corrige`, "corrige");
     expect("ressemblance" in corrige).toBe(false);
     expect(corrige.controleImage).toMatch(/il ressemblait trop à l'un d'eux \(71.5 sur 100\), corrigé sans IA \(tn-questions : disposition filets → cartes\)/);
-    expect(STEP_GUIDES[6]).toMatch(/« ressemblance »[^]*EN PREMIER[^]*tu ne le lui présentes PAS comme fini/);
+    // Tant que la ressemblance est là, le site reste un brouillon : le Studio refuse de le livrer.
+    const { deliveryBlocker } = await import("@/lib/syna-agent/site-checks"), fini = { montage: { relecture: {}, sections: 9, regards: { pages: ["home"] } } };
+    expect(deliveryBlocker(fini)).toBeNull();
+    expect(deliveryBlocker({ ...fini, ressemblance: "trop proche" })).toMatch(/contrôle visuel/);
   }, 60_000);
 });
 

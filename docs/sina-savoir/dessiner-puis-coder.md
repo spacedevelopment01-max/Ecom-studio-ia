@@ -166,9 +166,9 @@ est pour les humains.
   une création arrêtée par une panne du Studio ne se reprenait pas (elle se reprend dès qu'une étape est faite) ; SINA se
   fiait à une vieille notice et disait ne pas savoir où ça s'était arrêté (le Studio le lui dit à l'échec) ; le contrôle
   d'affichage plantait sur une fonction nommée envoyée au navigateur ; le juge laissait passer une citation inventée.
-- AVANT TOUT ESSAI PAYANT de cette méthode : la répétition gratuite (`scripts/syna-recette/repetition-dessin.mts`), qui
-  rejoue de bout en bout une création déjà payée sans aucun appel aux fournisseurs. Elle a été vérifiée sur une faute
-  réelle : avec l'ancien plafond du contrôle de fidélité, elle montre les quatre contrôles non faits.
+- AVANT TOUT ESSAI PAYANT de cette méthode : la répétition gratuite (`scripts/syna-recette/repetition-dessin.mts`), du premier dessin
+  au vrai site, avec les vraies tâches, le vrai budget et le vrai navigateur ; seuls les fournisseurs sont joués (depuis le 23
+  décembre 2026 ; avant, elle rejouait un accueil déjà payé).
 - Niveau de réflexion du code (20 novembre 2026, décision du propriétaire : « Coder tous les thèmes en élevé ») : Sol 6.2
   code au niveau ÉLEVÉ par défaut (réglage « site.code_effort »). Mesure sur l'accueil de Bécane, même plan, mêmes dessins,
   mêmes photos : 0,22 € au lieu de 0,17 €, 5 min 36 au lieu de 3 min 40, et plus aucun élément hors de l'écran (cinq sur

@@ -493,7 +493,14 @@ chiffres du site et de sa boutique. Les branchements reviendront quand il les au
   adaptable shopify woocommerce prestashop »). Chaque site est monté sur mesure par SINA pour son client, et le même
   site part vers Shopify, WooCommerce ou PrestaShop. L'ancien « sur mesure » sur un second moteur, qui ne part pas
   partout et ne publie pas les sites de services, est une ancienne façon à retirer.
-- **Le thème unique du Studio** (accord du propriétaire : « Oui écris le »). SINA n'a qu'un seul thème, très riche,
+- **Le site est dessiné page par page, puis codé** (le propriétaire, 27 novembre 2026 : « créer des images du thème et toutes
+  les pages et une fois validé, les coder » ; 23 décembre 2026 : « tous les nouveaux thèmes des clients seront montés grâce aux
+  images et au codage »). C'est la seule façon de faire le site d'un nouveau client : son accueil dessiné, il le regarde ; toutes
+  ses autres pages dessinées, il les regarde ; puis le vrai site, codé d'après ses dessins, vérifié et posé dans son onglet. Les
+  pièces du thème unique ci-dessous ne montent plus les pages : elles servent à ce qui doit fonctionner (menus, achat, panier,
+  devis, réservation, mentions). Détail : `LOT-4-LE-SITE.md`, première partie.
+- **Le thème unique du Studio** (accord du propriétaire : « Oui écris le », 15 novembre 2026 ; depuis le 23 décembre, ses pièces
+  seulement, voir au-dessus). SINA n'a qu'un seul thème, très riche,
   construit une fois au meilleur niveau, et elle **monte** chaque site avec : elle choisit les pièces utiles au métier,
   leur disposition et leur ordre, les habille avec la marque du client, écrit les textes, crée les images, juge le
   résultat en image et le corrige. Le client voit son site fini, jamais un modèle ni un catalogue, et retouche en
@@ -531,8 +538,9 @@ chiffres du site et de sa boutique. Les branchements reviendront quand il les au
     la déduit de la planche de marque, puis l'adapte au métier et au client. Leurs références réelles :
     https://claude.ai/artifact/Dz6bWpehndTytmXcuEhRkv. Explication en images du thème unique :
     https://claude.ai/artifact/MyKgXoDEedXDwqwYgKYGBa.
-  - **Les 15 thèmes actuels** restent tant que le thème unique n'a pas fait ses preuves au lot 4 ; leur sort se décide
-    ensuite avec le propriétaire.
+  - **Les 15 thèmes** ne sont plus proposés à aucun nouveau client (23 décembre 2026). Un site déjà monté avec l'un d'eux
+    continue de marcher. Ils se voient encore sur l'accueil public et la page de démonstration : à remplacer par de vrais sites
+    faits par SINA, quand on fera les démonstrations avec le propriétaire.
 - **Douze démonstrations**, de vrais sites complets faits par SINA, marqués « marque inventée pour la démonstration »,
   sans faux avis, montrés sur la page d'accueil publique et dans le compte Découverte. **Six à la sortie** : cosmétiques
   naturels, mode et accessoires, salon avec rendez-vous, agence immobilière, artisan du bâtiment, restaurant (les trois
