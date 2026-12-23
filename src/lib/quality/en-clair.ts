@@ -9,7 +9,7 @@ const DEFAUTS: Record<string, readonly [string, string]> = {
   // Une image, une vidéo
   off_topic: ["hors sujet", "off topic"], wrong_product: ["ce n'est pas le bon produit", "not the right product"], product_altered: ["le produit a été déformé", "the product was altered"],
   product_changed: ["le produit a changé", "the product changed"], source_altered: ["la photo de départ a été modifiée", "the original photo was altered"], edit_not_applied: ["le changement demandé ne se voit pas", "the requested change isn't visible"],
-  corrupt: ["fichier illisible", "unreadable file"], forbidden: ["contenu interdit", "forbidden content"], unauthorized_person: ["une personne apparaît sans accord", "a person appears without consent"],
+  corrupt: ["fichier illisible", "unreadable file"], forbidden: ["contenu interdit", "forbidden content"], foreign_brand: ["une autre marque apparaît", "another brand appears"], unauthorized_person: ["une personne apparaît sans accord", "a person appears without consent"],
   deformed: ["formes déformées", "distorted shapes"], text_in_image: ["du texte apparaît dans l'image", "text appears in the image"], artifacts: ["des défauts visibles", "visible flaws"], major_artifacts: ["de gros défauts visibles", "major visible flaws"],
   low_resolution: ["image trop petite ou floue", "image too small or blurry"], bad_crop: ["sujet mal cadré ou coupé", "subject badly framed or cut off"], weak_aesthetics: ["rendu pas assez beau", "not beautiful enough"],
   brand_mismatch: ["ne ressemble pas à la marque", "doesn't look like the brand"], brief_mismatch: ["ne correspond pas à la demande", "doesn't match the request"], duplicate: ["trop proche d'une image déjà faite", "too close to an existing image"],

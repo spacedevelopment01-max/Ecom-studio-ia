@@ -1,7 +1,8 @@
 "use client";
+import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Calculator, Inbox, UsersRound, Files, Building2, RefreshCw } from "lucide-react";
 import { Button, Spinner, useApi, api, useToast, cx } from "../ui";
 import { useProject } from "./project-context";
@@ -32,12 +33,13 @@ function GestionProjet({ id }: { id: string }) {
   const services = projet?.business === "services";
   const [choisi, choisir] = useState("");
   // Lu après l'affichage : le serveur ne connaît pas la rubrique demandée, et les deux dessins doivent être les mêmes.
-  useEffect(() => {
-    const u = new URLSearchParams(window.location.search), v = u.get("vue"), d = u.get("document");
-    if (v && RUBRIQUES.includes(v)) choisir(v);
-    // Un devis préparé par SINA s'ouvre directement.
+  useAdresse((u) => {
+    const v = u.get("vue"), d = u.get("document");
+    if (v && RUBRIQUES.includes(v)) choisir(v); else if (d) choisir("documents");
+    // Un devis préparé par SINA s'ouvre directement, même quand la Gestion est déjà devant lui.
     if (d) selectionner(d);
-  }, []);
+    return ["vue", "document"].filter((k) => u.has(k));
+  });
   const onglet = choisi || (services ? "documents" : "marges");
   const [vues, ouvrir] = useState<string[]>([]);
   const visites = vues.includes(onglet) ? vues : [...vues, onglet];

@@ -6,7 +6,8 @@ import {CommunicationAngleSelector,useCommunicationAngle} from "./communication-
  * Produit et service : clips IA directs ou référence facultative, étapes supplémentaires explicites. Montage du studio (titres, logo, musique). Prix affiché avant, rien ne part sans le clic du client.
  */
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Download, Pencil, Wand2 } from "lucide-react";
+import Link from "next/link";
+import { Clapperboard, Download, Pencil, Send, Wand2 } from "lucide-react";
 import { api, Button, Card, cx, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -21,7 +22,7 @@ import { VideoDocModal } from "./video-v2-panel";
 type Quote = { safePlan?:boolean; planSur?:string|null; suggestedScenario?:NonNullable<Quote["scenario"]>; capMicro?:number;initialImagesRequired?:boolean;generation?:"direct"|"reference"|"staged"; request?:ThreeScenesRequest; steps?:{id:string;count:number}[]; scriptMicro?:number;scenarioJobId?:string; approvalToken?:string;scenario?:{scenes:{title:string;voice?:string;intent?:string;still:string;motion:string}[];line?:string;voiceEnd?:string;cta:string}; mode: "ai" | "stock"; allowed: boolean; reason: string | null; estimateMicro: number; scenes: number; totalS: number; clipS: number };
 type Facon = "direct" | "reference" | "staged";
 const FACONS: [Facon, string, string][] = [["direct", "L’IA filme directement chaque plan", "The AI films each shot directly"], ["reference", "Animer une de vos photos", "Animate one of your photos"], ["staged", "D’abord une image fixe, que vous validez", "A still first, for you to approve"]];
-type VideoItem = { id: string; docKey: string | null; url: string; aspect: string | null; durationS: number | null; as: "post" | "ad"; mode: string | null; subject: string | null; request: string | null; reviewRequired: boolean; warnings: string[]; at: number };
+type VideoItem = { id: string; docKey: string | null; url: string; affiche?: string | null; aspect: string | null; durationS: number | null; as: "post" | "ad"; mode: string | null; subject: string | null; request: string | null; reviewRequired: boolean; warnings: string[]; at: number };
 type Data = { ecritureRatee?:{id:string;raison:string}|null; scenarios:Quote[]; drafts:{purpose?:string;initialSlot?:string;generation?:string;id:string;docKey?:string|null;error:string;scenes:number;as:"ad"|"post";used:boolean;repairBlocked?:boolean;retakeMicro:number}[]; voiceAvailable:boolean; voice:{voice?:"on"|"off";voiceId?:string;voiceConsent?:string}; videos: VideoItem[]; ai: boolean; facons?: Record<Facon, boolean>; subjects: SubjectView[]; limits: { scenes: [number, number]; totalS: [number, number] } };
 const ASPECTS = [
   { v: "9:16", fr: "Vertical 9:16 (Reels, TikTok, Stories)", en: "Vertical 9:16 (Reels, TikTok, Stories)" },
@@ -228,7 +229,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-guided-videos>
           {videos.map((v) => (
             <Card key={v.id} className="overflow-hidden p-0">
-              <video src={v.url} controls playsInline preload="metadata" className="w-full bg-ink" style={{ aspectRatio: (v.aspect ?? "9:16").replace(":", " / ") }} />
+              <video src={v.url} poster={v.affiche ?? undefined} controls playsInline preload="metadata" className="w-full bg-ink" style={{ aspectRatio: (v.aspect ?? "9:16").replace(":", " / ") }} />
               <div className="flex items-center justify-between gap-2 p-3">
                 <p className="truncate text-xs text-muted" title={v.request ?? ""}>
                   <Clapperboard className="mr-1 inline size-3.5" />
@@ -240,10 +241,15 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
               </div>
               {v.reviewRequired && (
                 <details className="border-t border-line px-3 py-2 text-xs text-muted" data-video-review>
-                  <summary className="cursor-pointer font-medium text-warn">{t("Vidéo rendue — à vérifier", "Video rendered — review required")}</summary>
+                  <summary className="cursor-pointer font-medium text-warn">{t("À regarder avant de vous en servir", "Watch it before you use it")}</summary>
                   <p className="mt-2">{t("Votre vidéo est prête. Regardez-la : elle peut ne pas suivre toutes vos demandes.", "Your video is ready. Watch it: it may not follow every request.")}</p>
                   {v.warnings.length > 0 && <ul className="mt-2 grid list-disc gap-1 pl-4">{v.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
                 </details>
+              )}
+              {as === "post" && !initialSlot && (
+                <div className="border-t border-line p-3">
+                  <Link href={`/studio/${id}/publications?photo=${v.id}#soi`} className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper" data-video-en-publication><Send className="size-4" aria-hidden />{t("En faire une publication", "Make it a post")}</Link>
+                </div>
               )}
               {v.docKey && (
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-3 py-2" data-guided-video-actions>

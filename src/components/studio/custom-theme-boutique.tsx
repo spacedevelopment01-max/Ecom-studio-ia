@@ -7,6 +7,7 @@
  * (ajouter, déplacer, cacher, copier, retirer), les pages, le menu, ses versions, et la mise en ligne. Tout est gratuit et
  * s'annule ; seule une demande à SINA passe par la conversation.
  */
+import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import { useApercu } from "./apercu-qui-arrive";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -44,7 +45,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
   const [boiteL, setBoiteL] = useState(0), [zoneL, setZoneL] = useState(0);
   // Venu de « Mes créations » › « Mon site » : le clic sur une photo du site y pose la création (atelier, placer.ts).
   const [poser, setPoser] = useState<string | null>(null), [posee, setPosee] = useState(false);
-  useEffect(() => { try { setPoser(new URLSearchParams(window.location.search).get("poser")); } catch { /* pas d'adresse lisible */ } }, []);
+  useAdresse((u) => { const p = u.get("poser"); if (p) { setPosee(false); setPoser(p); } });
   // L'ordinateur d'un site ne se lit pas sur un téléphone : l'aperçu y commence en vue téléphone.
   useEffect(() => { if (window.matchMedia("(max-width: 640px)").matches) setAppareil("telephone"); }, []);
   // Nouvelle version (SINA a modifié le thème) : relecture régulière, l'aperçu se recharge sur la page en cours.

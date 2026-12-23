@@ -5,6 +5,7 @@
  * les boutiques connectées (Shopify, WooCommerce, PrestaShop) : envoi, mise à jour sans doublon, import des produits
  * existants. Règles et contrôles côté serveur (src/lib/products/).
  */
+import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Archive, Boxes, Download, FileSpreadsheet, ImagePlus, Plug, Plus, RefreshCw, Tags, Trash2, Upload } from "lucide-react";
@@ -47,14 +48,13 @@ export default function TabCatalogue() {
   const [busy, setBusy] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   // Une étoile-produit du ciel (« …/catalogue?produit=… ») ouvre directement sa fiche, une seule fois.
-  const ouverte = useRef(false);
-  useEffect(() => {
-    if (!data || ouverte.current) return;
-    ouverte.current = true;
-    const voulu = new URLSearchParams(window.location.search).get("produit");
-    const p = voulu ? data.products.find((x) => x.id === voulu) : null;
+  useAdresse((u) => {
+    const voulu = u.get("produit");
+    if (!voulu || !data) return;
+    const p = data.products.find((x) => x.id === voulu);
     if (p) setEditing(p);
-  }, [data]);
+    return ["produit"];
+  }, !!data);
   if (!data) return error ? <Rate message={error} reessayer={reload} /> : <div className="grid place-items-center py-20"><Spinner /></div>;
   if (data.services) return <Card className="p-6"><Empty icon={<Boxes className="size-6" />} title={t("Vous vendez des prestations", "You sell services")}>{t("Elles s'écrivent dans « Activité », avec leur prix et leur durée.", "They are written in “Business”, with their price and duration.")}</Empty></Card>;
   const patch = async (b: Record<string, unknown>, done?: string) => { if (busy) return; setBusy(String(b.id)); try { await api(`/api/projects/${id}/products`, { method: "PATCH", body: b }); if (done) toast("ok", done); await reload(); } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(null); } };

@@ -23,7 +23,7 @@ let tour = 0, aLire = [], scenes = 0;
 const textesAttendus = (p) => { const t = JSON.stringify(p.messages ?? p.input ?? ""), m = t.match(/is allowed\): (.*?)\.\\+n/); return m ? [...m[1].replace(/\\+"/g, "¦").matchAll(/¦([^¦]+)¦/g)].map((x) => x[1]).filter((x) => x.trim() && x.trim() !== ",") : []; };
 const phrase = () => PHRASES[tour++ % PHRASES.length];
 const BON = /^(FINAL|ok|oui|yes|pass|passed|approved|valide|validee|bon|bonne|conforme|garder|keep|accept|good|aucun|none|fr)$/i;
-const NEGATIF = /defaut|probl|erreur|error|coup[ée]|invent|faux|fausse|manque|interdit|refus|reject|bloqu|personne|people|person|artifact|deform|illisible|unreadable|wrong|missing|suspect|risque|trop/i;
+const NEGATIF = /foreign|defaut|probl|erreur|error|coup[ée]|invent|faux|fausse|manque|interdit|refus|reject|bloqu|personne|people|person|artifact|deform|illisible|unreadable|wrong|missing|suspect|risque|trop/i;
 /** Ce qu'un relecteur coche quand quelque chose ne va pas : la doublure ne le coche jamais. */
 const DEFAUT_COCHE = /offtopic|textinimage|illegible|watermark|cliche|amateur|resembles|altered|extratext|silhouette|simplified|fonce|dupli|morceau|taken|redo|retry|refaire|relancer|rewrite|skip|later|cach[ée]e|claim|unsafe|violat|flag/i;
 /** Une valeur plausible pour un schéma : la première réponse favorable, un texte court en français, un nombre dans ses bornes. */

@@ -1,4 +1,5 @@
 "use client";
+import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { manquesDuPack, REGIES, regiesDe, tableauCsv, type CampagnePack } from "@/lib/campaigns/regies";
@@ -103,8 +104,7 @@ export function CampaignsPanel({ autoNew = false }: { autoNew?: boolean } = {}) 
   const setEdit = (e: Campaign | null | ((x: Campaign | null) => Campaign | null)) => { setModifie(true); setEditBrut(e); };
   const ouvrir = (c: Campaign | null) => { setModifie(false); setEditBrut(c && structuredClone(c)); };
   const fermer = () => { if (modifie && !window.confirm(t("Fermer sans enregistrer ? Vos changements seront perdus.", "Close without saving? Your changes will be lost."))) return; ouvrir(null); };
-  const openedCampaign=useRef<string|null>(null);
-  useEffect(()=>{const wanted=new URLSearchParams(window.location.search).get('campaignId');if(!wanted||openedCampaign.current===wanted)return;const existing=list?.campaigns.find(c=>c.id===wanted);if(existing){openedCampaign.current=wanted;ouvrir(existing);}},[list]);
+  useAdresse((u) => { const voulue = u.get("campaignId"), c = voulue ? list?.campaigns.find((x) => x.id === voulue) : null; if (!c) return; ouvrir(c); return ["campaignId"]; }, list);
   const [picker, setPicker] = useState<number | null>(null);
   const [drafting, setDrafting] = useState(false);
   const { data: prixAnnonces } = useApi<{ ai: boolean; estimatePct: number | null }>(edit ? `/api/projects/${id}/campaigns/draft` : null);

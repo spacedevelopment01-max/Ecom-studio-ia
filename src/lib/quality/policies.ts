@@ -238,7 +238,7 @@ export const POLICIES: Record<Deliverable, Policy> = {
     maxRetries: 1,
     finalCheckers: ["ai", "human"],
     minConfidence: 0.7,
-    fatal: ["product_altered", "wrong_product", "corrupt", "forbidden", "unauthorized_person"],
+    fatal: ["product_altered", "wrong_product", "corrupt", "forbidden", "foreign_brand", "unauthorized_person"],
     blocking: ["character_inconsistent", "off_topic", "major_artifacts"],
   },
   // SEO & Copywriting V2 (phase 8A) : une politique par type de contenu. Affirmation inventée, source inexistante,

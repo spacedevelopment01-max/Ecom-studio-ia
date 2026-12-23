@@ -1,224 +1,224 @@
 {
  "site-products": {
   "signes": {
-   "ficheAvant": 3636,
-   "ficheApres": 4520,
+   "ficheAvant": 3909,
+   "ficheApres": 4793,
    "consigne": 4472,
-   "contexteAvant": 6420,
-   "contexteApres": 11173,
-   "ajoutParAppel": 5637,
-   "ajoutSecondRegard": 5053
+   "contexteAvant": 5748,
+   "contexteApres": 10514,
+   "ajoutParAppel": 5650,
+   "ajoutSecondRegard": 5066
   },
-  "jetonsAjoutesParAppel": 1879,
+  "jetonsAjoutesParAppel": 1884,
   "devis": {
    "probable": 16.32479,
    "plafondAnnonce": 24.48719,
    "arretAuDouble": 32.64958
   },
   "ajoute": {
-   "probable": 0.70527,
-   "pire": 1.29884,
-   "probableApres": 17.03006,
+   "probable": 0.70708,
+   "pire": 1.30229,
+   "probableApres": 17.03187,
    "partDuProbable": 4.3
   },
-  "margeSousLArret": 15.02595,
-  "margeSousLePlafond": 7.45713,
+  "margeSousLArret": 15.0225,
+  "margeSousLePlafond": 7.45531,
   "reserves": [
    {
     "etape": "section",
     "part": 0.2,
     "mesureMax": 0.14,
-    "ajout": 0.00936,
-    "marge": 0.05064
+    "ajout": 0.00938,
+    "marge": 0.05062
    },
    {
     "etape": "plan",
     "part": 0.9,
     "mesureMax": 0.45,
-    "ajout": 0.00936,
-    "marge": 0.44064
+    "ajout": 0.00938,
+    "marge": 0.44062
    },
    {
     "etape": "relecture des textes",
     "part": 0.25,
     "mesureMax": 0.18,
-    "ajout": 0.00936,
-    "marge": 0.06064
+    "ajout": 0.00938,
+    "marge": 0.06062
    },
    {
     "etape": "relecture des photos",
     "part": 0.3,
     "mesureMax": 0.198,
-    "ajout": 0.00936,
-    "marge": 0.09264
+    "ajout": 0.00938,
+    "marge": 0.09262
    },
    {
     "etape": "conception",
     "part": 2.2,
     "mesureMax": 1,
-    "ajout": 0.00936,
-    "marge": 1.19064
+    "ajout": 0.00938,
+    "marge": 1.19062
    },
    {
     "etape": "second regard",
     "part": 0.39882,
     "mesureMax": 0.3468,
-    "ajout": 0.00839,
-    "marge": 0.04363
+    "ajout": 0.00841,
+    "marge": 0.04361
    }
   ]
  },
  "publications-products": {
   "signes": {
-   "avant": 72567,
-   "apres": 78204
+   "avant": 72168,
+   "apres": 77818
   },
   "jetons": {
-   "avant": 24189,
-   "apres": 26068
+   "avant": 24056,
+   "apres": 25940
   },
   "devis": {
-   "probable": 0.34419,
+   "probable": 0.36207,
    "partDeLAppel": 0.42144,
-   "arretAuDouble": 0.68838
+   "arretAuDouble": 0.72413
   },
   "reserveDeLAppel": {
-   "avant": 0.27917,
-   "apres": 0.28853,
-   "marge": 0.13291
+   "avant": 0.27851,
+   "apres": 0.28789,
+   "marge": 0.13355
   },
   "ajoute": {
-   "probable": 0.00699,
-   "pireTroisAppels": 0.02808
+   "probable": 0.00701,
+   "pireTroisAppels": 0.02813
   },
-  "margeSousLArret": 0.31611
+  "margeSousLArret": 0.33393
  },
  "publicites-products": {
   "signes": {
-   "contexteAvant": 6420,
-   "contexteApres": 11173
+   "contexteAvant": 5748,
+   "contexteApres": 10514
   },
-  "jetonsAjoutes": 1585,
+  "jetonsAjoutes": 1589,
   "devis": {
    "probable": 2.29484,
    "reserve": 10.42188,
    "arretAuDouble": 4.58968
   },
   "ajoute": {
-   "probable": 0.01769,
-   "pire": 0.02368
+   "probable": 0.01773,
+   "pire": 0.02374
   },
-  "margeSousLArret": 2.27116
+  "margeSousLArret": 2.2711
  },
  "site-services": {
   "signes": {
-   "ficheAvant": 3636,
-   "ficheApres": 4520,
+   "ficheAvant": 3732,
+   "ficheApres": 4616,
    "consigne": 4472,
    "contexteAvant": 0,
-   "contexteApres": 11173,
-   "ajoutParAppel": 12057,
-   "ajoutSecondRegard": 11473
+   "contexteApres": 10514,
+   "ajoutParAppel": 11398,
+   "ajoutSecondRegard": 10814
   },
-  "jetonsAjoutesParAppel": 4019,
+  "jetonsAjoutesParAppel": 3800,
   "devis": {
    "probable": 11.34644,
    "plafondAnnonce": 17.01966,
    "arretAuDouble": 22.69288
   },
   "ajoute": {
-   "probable": 0.79158,
-   "pire": 1.73946,
-   "probableApres": 12.13802,
-   "partDuProbable": 7
+   "probable": 0.74843,
+   "pire": 1.64428,
+   "probableApres": 12.09487,
+   "partDuProbable": 6.6
   },
-  "margeSousLArret": 9.60698,
-  "margeSousLePlafond": 4.88164,
+  "margeSousLArret": 9.70216,
+  "margeSousLePlafond": 4.92479,
   "reserves": [
    {
     "etape": "section",
     "part": 0.2,
     "mesureMax": 0.14,
-    "ajout": 0.02002,
-    "marge": 0.03998
+    "ajout": 0.01892,
+    "marge": 0.04108
    },
    {
     "etape": "plan",
     "part": 0.9,
     "mesureMax": 0.45,
-    "ajout": 0.02002,
-    "marge": 0.42999
+    "ajout": 0.01892,
+    "marge": 0.43108
    },
    {
     "etape": "relecture des textes",
     "part": 0.25,
     "mesureMax": 0.18,
-    "ajout": 0.02002,
-    "marge": 0.04998
+    "ajout": 0.01892,
+    "marge": 0.05108
    },
    {
     "etape": "relecture des photos",
     "part": 0.3,
     "mesureMax": 0.198,
-    "ajout": 0.02002,
-    "marge": 0.08198
+    "ajout": 0.01892,
+    "marge": 0.08308
    },
    {
     "etape": "conception",
     "part": 2.2,
     "mesureMax": 1,
-    "ajout": 0.02002,
-    "marge": 1.17998
+    "ajout": 0.01892,
+    "marge": 1.18108
    },
    {
     "etape": "second regard",
     "part": 0.39882,
     "mesureMax": 0.3468,
-    "ajout": 0.01905,
-    "marge": 0.03297
+    "ajout": 0.01796,
+    "marge": 0.03406
    }
   ]
  },
  "publications-services": {
   "signes": {
-   "avant": 66147,
-   "apres": 78204
+   "avant": 66243,
+   "apres": 77641
   },
   "jetons": {
-   "avant": 22049,
-   "apres": 26068
+   "avant": 22081,
+   "apres": 25881
   },
   "devis": {
-   "probable": 0.34419,
+   "probable": 0.36207,
    "partDeLAppel": 0.42144,
-   "arretAuDouble": 0.68838
+   "arretAuDouble": 0.72413
   },
   "reserveDeLAppel": {
-   "avant": 0.26852,
-   "apres": 0.28853,
-   "marge": 0.13291
+   "avant": 0.26868,
+   "apres": 0.2876,
+   "marge": 0.13384
   },
   "ajoute": {
-   "probable": 0.01495,
-   "pireTroisAppels": 0.06005
+   "probable": 0.01414,
+   "pireTroisAppels": 0.05677
   },
-  "margeSousLArret": 0.28414
+  "margeSousLArret": 0.3053
  },
  "publicites-services": {
   "signes": {
    "contexteAvant": 0,
-   "contexteApres": 11173
+   "contexteApres": 10514
   },
-  "jetonsAjoutes": 3725,
+  "jetonsAjoutes": 3505,
   "devis": {
    "probable": 2.9668,
    "reserve": 13.79765,
    "arretAuDouble": 5.9336
   },
   "ajoute": {
-   "probable": 0.04157,
-   "pire": 0.05565
+   "probable": 0.03911,
+   "pire": 0.05237
   },
-  "margeSousLArret": 2.91115
+  "margeSousLArret": 2.91443
  }
 }

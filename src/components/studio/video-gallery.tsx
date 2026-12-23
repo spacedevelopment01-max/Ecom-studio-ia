@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Download, Package, Play } from "lucide-react";
+import Link from "next/link";
+import { Download, Package, Play, Send } from "lucide-react";
 import { Badge, Button, Card, cx, Empty, useApi } from "../ui";
 import { useProject } from "./project-context";
 import { JobProgress, StatusBadge, useActive, type AssetView } from "./common";
@@ -71,6 +72,7 @@ export function EditedVideos() {
                   )}
                   <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
                     <Button size="sm" variant="secondary" onClick={() => setViewer(v)}>{t("Ouvrir", "Open")}</Button>
+                    {v.status !== "rejected" && <Link href={`/studio/${id}/publications?photo=${v.id}#soi`} className="grid size-8 place-items-center rounded-full border border-line hover:border-ink" title={t("En faire une publication", "Make it a post")} aria-label={t("En faire une publication", "Make it a post")} data-video-en-publication><Send className="size-3.5" /></Link>}
                     <a href={v.downloadUrl} className="grid size-8 place-items-center rounded-full border border-line hover:border-ink" title={t("Télécharger le MP4", "Download the MP4")} aria-label={t("Télécharger le MP4", "Download the MP4")}><Download className="size-3.5" /></a>
                     {srt && <a href={srt.downloadUrl} className="inline-flex h-8 items-center rounded-full border border-line px-2.5 text-[11px] hover:border-ink" title={t("Sous-titres SRT", "SRT subtitles")}>SRT</a>}
                     <a href={`/api/files/${v.id}/capcut`} className="grid size-8 place-items-center rounded-full border border-line hover:border-ink" title={t("Pack CapCut (prêt à importer)", "CapCut pack (ready to import)")} aria-label={t("Pack CapCut", "CapCut pack")}><Package className="size-3.5" /></a>

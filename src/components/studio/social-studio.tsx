@@ -28,6 +28,7 @@ import { PublierSoiMeme } from "./publier-soi-meme";
 import { AngleAConfirmer, ConvientToujours } from "./publications-angle";
 import { Dot, estRelie, etatDe, FORMATS, NET, useRelecture } from "./publications-commun";
 import { VisualChoice } from "./visual-choice";
+import { useAdresse } from "./adresse";
 import { BatchVisuals, CreateOnePanel } from "./social-create";
 import { EditedVideos } from "./video-gallery";
 import { GuidedVideo } from "./guided-video";
@@ -122,12 +123,12 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
   useRelecture(() => void reload(), /social|\/posts|partout|\/products|calendrier|content|tache-finie/);
   // Liens venus d'ailleurs : une publication à ouvrir, une photo choisie dans les fichiers.
   const [photo, setPhoto] = useState<string | null>(null);
-  useEffect(() => {
-    const u = new URLSearchParams(window.location.search), o = u.get("ouvrir") ?? u.get("post"), m = u.get("photo");
+  useAdresse((u, h) => {
+    const o = u.get("ouvrir") ?? u.get("post"), m = u.get("photo");
     if (o) setOpen(o);
-    if (m) { setPhoto(m); setSection("soi"); }
-    if (o || m) history.replaceState(null, "", window.location.pathname + (m ? "#soi" : window.location.hash));
-  }, []);
+    if (m) { setPhoto(m); setSection("soi"); } else if (o && SECTIONS.some((x) => x[0] === h)) setSection(h as Section);
+    return ["ouvrir", "post", "photo"].filter((k) => u.has(k));
+  });
   const { data: photoVue } = useApi<{ asset: AssetView }>(photo ? `/api/files/${photo}?info=1` : null);
   useEffect(() => { if (!retour) return; const h = setTimeout(() => setRetour((x) => (x?.n === retour.n ? null : x)), 9000); return () => clearTimeout(h); }, [retour?.n]);
   if (error && !data) return <Empty title={t("Vos publications ne se sont pas chargées", "Your posts didn't load")} action={<Button onClick={() => void reload()}>{t("Réessayer", "Try again")}</Button>}>{error}</Empty>;

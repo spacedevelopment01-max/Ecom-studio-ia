@@ -69,7 +69,7 @@ function list(projectId: string) {
     const issues = Array.isArray(m.finalCheck?.summary?.issues) ? m.finalCheck.summary.issues.map((i: any) => String(i.detail || i.label || "")) : [];
     const warnings = [...notes, ...issues, ...unchecked.map((s: string) => L(`Non vérifié : ${s}`, `Not checked: ${s}`))];
     if (!m.finalCheck?.summary) warnings.push(L("Contrôle du fichier final indisponible : résultat à vérifier.", "Final file check unavailable: review this result."));
-    return { id: r.id, url: `/api/files/${r.id}`, docKey: m.videoV2?.docKey ?? null, aspect: m.format ?? null, durationS: m.videoV2?.durationS ?? null, purpose:m.scenes?.purpose,initialSlot:m.scenes?.initialSlot,as: m.scenes?.as ?? "post", mode: m.scenes?.mode ?? null, subject: m.scenes?.subject?.name ?? null, request: m.scenes?.request ?? null, music: m.scenes?.music !== false, reviewRequired: true, warnings: [...new Set(warnings)], at: r.created_at };
+    return { id: r.id, url: `/api/files/${r.id}`, affiche: getAsset(r.id)?.thumb_key ? `/api/files/${r.id}?thumb=1` : null, docKey: m.videoV2?.docKey ?? null, aspect: m.format ?? null, durationS: m.videoV2?.durationS ?? null, purpose:m.scenes?.purpose,initialSlot:m.scenes?.initialSlot,as: m.scenes?.as ?? "post", mode: m.scenes?.mode ?? null, subject: m.scenes?.subject?.name ?? null, request: m.scenes?.request ?? null, music: m.scenes?.music !== false, reviewRequired: true, warnings: [...new Set(warnings)], at: r.created_at };
   }).filter((v) => !v.docKey || (!seen.has(v.docKey) && !!seen.add(v.docKey))); // dernier rendu de chaque vidéo seulement
 }
 

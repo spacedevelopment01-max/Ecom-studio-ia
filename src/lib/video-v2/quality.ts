@@ -54,7 +54,7 @@ export function shotCodes(r: ShotReview, o: { expectsProduct: boolean; expectsCh
   const codes: string[] = [];
   // Personne visible sans autorisation du client : plan refusé (défaut fatal), jamais monté.
   codes.push(...personCodes(r.personVisible, o.peopleAllowed === true));
-  if(r.foreignBrands?.length) codes.push("forbidden");
+  if(r.foreignBrands?.length) codes.push("foreign_brand");
   if(r.textCorrect===false || (o.expectsProduct && r.sameProduct==null)) codes.push("major_artifacts");
   if (o.expectsProduct && (r.productAltered || r.sameProduct === false)) codes.push(r.sameProduct === false ? "wrong_product" : "product_altered");
   if (o.expectsCharacter && r.characterConsistent === false) codes.push("character_inconsistent");

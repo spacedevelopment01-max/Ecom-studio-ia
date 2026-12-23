@@ -480,7 +480,7 @@ export async function acquireDirectScene(p:Project,o:{ctx:JobContext|null;index:
  const asset=prior??await saveAsset({projectId,userId:p.userId,data:mp4,name:`scene-${k+1}.mp4`,mime:"video/mp4",role:"clip",folderKey:o.folderKey,origin:"generated",status:"review",sourceAssetId:o.referenceAssetId,meta:{scenes:{key:o.key,rootKey:o.rootKey,index:k,as:o.as,generation:o.generation},illustration:p.business==="services",gate:{verdict:"PROVISIONAL",checked:false}}});
  if(!prior){const r=sceneGenerationRoute(o.generation,o.clipS,o.aspect==="16:9"?"16:9":"9:16");journalCreation({projectId,userId:p.userId,assetId:asset.id,sourceAssetId:o.referenceAssetId,provider:r.allowed?r.provider:"inconnu",model:r.allowed?r.model:"inconnu",prompt:text});}
  const duration=await(deps.duration??sceneClipDuration)(mp4);
- if(duration+.05<o.minimumDurationS)throw new UserFacingError(`Scène ${k+1} trop courte : ${duration} s reçues. Clip conservé, aucun remplacement ni nouvel envoi automatique.`);
+ if(duration+.05<o.minimumDurationS)throw new UserFacingError(L(`Le plan de la scène ${k+1} est trop court. Il est gardé ; rien n'est refait sans accord.`, `The shot for scene ${k+1} is too short. It is kept; nothing is redone without approval.`));
  const {run}=await import("../db");run("UPDATE assets SET duration=?,meta=json_set(meta,'$.durationS',?) WHERE id=?",duration,duration,asset.id);
  o.beforeAcquire();
  const frames=await(deps.frames??clipFrames)(mp4),expectsProduct=p.business!=="services"&&!!reference;
@@ -508,7 +508,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   const {subject:s,project:p,bindingDigest}=sceneSubjectContext(p0,req);
   if(req.quotedGeneration){
     const {assertBoundedSceneQuote}=await import("./bounded-quote");assertBoundedSceneQuote(req.quotedGeneration);
-    if(req.quotedGeneration.bindingDigest!==bindingDigest||req.generation!==req.quotedGeneration.generation||req.quotedGeneration.scenes.length!==(req.scenes??SCENES))throw new UserFacingError("Le devis ne correspond plus à cette offre ou au découpage. Aucun média lancé.");
+    if(req.quotedGeneration.bindingDigest!==bindingDigest||req.generation!==req.quotedGeneration.generation||req.quotedGeneration.scenes.length!==(req.scenes??SCENES))throw new UserFacingError(L("Le prix accepté ne correspond plus à cette vidéo : il est à revoir. Rien n'est lancé.", "The accepted price no longer matches this video: it must be reviewed. Nothing was started."));
   }
   const aspect = req.aspect ?? "9:16";
   const mode = sceneMode(p0, s, req);
@@ -588,9 +588,9 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   if (plan.voiceEnd && !usable(plan.voiceEnd)) plan.voiceEnd = "";
 
   const wantsSpeech=req.purpose!=="site"&&req.voice!=="none"&&memory.preferences.voice==="on"&&sceneVoiceLines(plan).some(Boolean);
-  if(wantsSpeech&&projectVoice(memory.preferences)) {const max=Math.floor((timing.showS-.3)*2.4);const long=plan.scenes.findIndex((s,k)=>countWords(`${s.voice??""} ${k===n-1?plan.voiceEnd??"":""}`)>max);if(long>=0) throw new UserFacingError(`Voix de la scène ${long+1} trop longue : adaptez le scénario ou la durée avant les médias. Aucun texte supprimé.`);}
-  if(wantsSpeech&&isOpenAIVoice(projectVoice(memory.preferences)??"")){requireCreationPlan(null,projectId,"videos");if(!req.approval)throw new UserFacingError("Voix payante : scénario et devis à valider avant lancement.");}
-  if(wantsSpeech&&(!projectVoice(memory.preferences)||!voiceAvailable(projectVoice(memory.preferences)))) throw new UserFacingError("La voix du projet est indisponible : aucun média payant lancé.");
+  if(wantsSpeech&&projectVoice(memory.preferences)) {const max=Math.floor((timing.showS-.3)*2.4);const long=plan.scenes.findIndex((s,k)=>countWords(`${s.voice??""} ${k===n-1?plan.voiceEnd??"":""}`)>max);if(long>=0) throw new UserFacingError(L(`La phrase dite dans la scène ${long+1} est trop longue pour sa durée. Il faut la raccourcir, ou allonger la vidéo ; aucun texte n'est supprimé.`, `The line spoken in scene ${long+1} is too long for its length. Shorten it, or lengthen the video; no text is removed.`));}
+  if(wantsSpeech&&isOpenAIVoice(projectVoice(memory.preferences)??"")){requireCreationPlan(null,projectId,"videos");if(!req.approval)throw new UserFacingError(L("La voix se paie : le scénario et son prix sont à valider d'abord.", "The voice is paid: the scenario and its price must be approved first."));}
+  if(wantsSpeech&&(!projectVoice(memory.preferences)||!voiceAvailable(projectVoice(memory.preferences)))) throw new UserFacingError(L("La voix choisie n'est pas disponible en ce moment. Rien n'est lancé ; la vidéo peut se faire sans voix.", "The chosen voice isn't available right now. Nothing was started; the video can be made without a voice."));
   const clips: { assetId: string; durationS: number; generated: boolean; safe?: { kind: "cutout" | "photo"; camera: CameraMove } }[] = [];
   // Scènes réellement obtenues (une étape sans plan est retirée AVEC son titre et sa voix : rien ne se décale).
   const kept: number[] = [];
@@ -609,7 +609,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
       if(!deps.directClip)throw new UserFacingError(L("La création directe de vidéos n'est pas disponible. Rien d'autre n'est mis à la place.", "Direct video creation isn't available. Nothing else is put in its place."));
       for(const [k,scene] of plan.scenes.entries()){
         const selected=req.sceneImages?.[k],photo=selected?getAsset(selected.assetId):null;
-        if(selected&&(!photo||photo.project_id!==projectId||photo.deleted_at||photo.kind!=="image"||assetMeta<any>(photo).gate?.fatal))throw new UserFacingError("Référence indisponible ou refusée.");
+        if(selected&&(!photo||photo.project_id!==projectId||photo.deleted_at||photo.kind!=="image"||assetMeta<any>(photo).gate?.fatal))throw new UserFacingError(L("La photo choisie n'est plus disponible, ou elle a été refusée au contrôle. Il en faut une autre.", "The chosen photo is no longer available, or it failed its check. Another one is needed."));
         const reference=req.generation==="reference"?(photo?assetData(photo):refBuf):null;
         if(req.generation==="reference"&&!reference)throw new UserFacingError(L("Il faut une vraie photo de ce produit ou de ce lieu, ou laisser l'IA filmer directement.", "Choose one of your photos of this product or place, or let AI film directly."));
         const clipId=await step(`${key}:direct-scene-${k}`,async()=>{
@@ -627,7 +627,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
     }else for (const [k, scene] of plan.scenes.entries()) {
       const selected=req.sceneImages?.[k];
       const photo=selected?getAsset(selected.assetId):null;
-      if(selected && (!photo || photo.project_id!==projectId || photo.deleted_at || photo.kind!=="image" || assetMeta<any>(photo).gate?.fatal)) throw new UserFacingError("Photo de scène indisponible ou refusée : choisissez une référence valide du projet.");
+      if(selected && (!photo || photo.project_id!==projectId || photo.deleted_at || photo.kind!=="image" || assetMeta<any>(photo).gate?.fatal)) throw new UserFacingError(L("La photo choisie pour cette scène n'est plus disponible, ou elle a été refusée au contrôle. Il en faut une autre.", "The photo chosen for this scene is no longer available, or it failed its check. Another one is needed."));
       const sceneReference=photo?assetData(photo):refBuf;
       ctx?.progress(0.1 + (k * 0.65) / n, L(`Scène ${k + 1} : image puis mouvement`, `Scene ${k + 1}: image then motion`));
       const clipId = await step(`${key}:scene-${k}`, async () => {
@@ -640,7 +640,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
         const stillAsset = getAsset(stillId);
         if (!stillAsset || stillAsset.project_id !== projectId || stillAsset.deleted_at) throw new UserFacingError(L("L'image de scène enregistrée n'est plus disponible : reprise bloquée, aucune régénération automatique.", "The saved scene image is unavailable: resume blocked, no automatic regeneration."));
         const reviewAsset = async (asset: NonNullable<ReturnType<typeof getAsset>>, frames:Buffer[], kind:string) => {
-          if(assetMeta<any>(asset).gate?.fatal) throw new UserFacingError("Média refusé pour défaut fatal : inspection seule ; demandez une reprise ciblée.");
+          if(assetMeta<any>(asset).gate?.fatal) throw new UserFacingError(L(`Scène ${k+1} : cette image n'a pas passé le contrôle, elle ne peut pas servir. La scène seule peut être refaite.`, `Scene ${k+1}: this image failed its check and can't be used. The scene alone can be redone.`));
           if(isAutoUsable(asset) && assetMeta<any>(asset).gate?.checked === true) return;
           const checked = await step(`${key}:review-${kind}-${k}`, async()=>{
             preserveClientVersion();ctx?.progress(.1+k*.65/n);
@@ -653,7 +653,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
           const gate = gateSave({userId:p.userId,projectId,jobId:ctx?.job.id??null,assetId:asset.id},checked);
           const { run } = await import("../db");
           run("UPDATE assets SET status = ?, meta = ? WHERE id = ?",statusFor(checked),JSON.stringify({...assetMeta(asset),...gate.meta}),asset.id);
-          if(checked.verdict !== "FINAL") throw new UserFacingError(`Scène ${k+1}, ${kind} à vérifier : ${checked.reason}. Version conservée, aucune relance payante automatique.`);
+          if(checked.verdict !== "FINAL") throw new UserFacingError(kind==="image"?L(`Scène ${k+1} : l'image n'a pas passé le contrôle (${raisonNue(checked.reason)}). Elle est gardée ; rien n'est refait sans accord.`, `Scene ${k+1}: the image failed its check (${raisonNue(checked.reason)}). It is kept; nothing is redone without approval.`):L(`Scène ${k+1} : le plan filmé n'a pas passé le contrôle (${raisonNue(checked.reason)}). Il est gardé ; rien n'est refait sans accord.`, `Scene ${k+1}: the shot failed its check (${raisonNue(checked.reason)}). It is kept; nothing is redone without approval.`));
         };
         ctx?.progress(0.1 + (k * 0.65) / n);
         const still = assetData(stillAsset);
@@ -733,7 +733,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
     if(req.quotedGeneration){
       const quoted=req.quotedGeneration.voice,lines=plan.scenes.map((s,k)=>[s.voice??'',k===doc.clips.length-1?plan.voiceEnd??'':''].filter(Boolean).join(' ').trim());
       const {voiceQuote}=await import("./openai-voice");
-      if(!quoted||quoted.id!==chosenVoice||quoted.speed!==brief.voice.speed||quoted.lang!==(p.settings?.language==='en'?'en':'fr')||!isDeepStrictEqual(quoted.lines,lines)||(isOpenAIVoice(chosenVoice)&&lines.filter(Boolean).reduce((n,text)=>n+voiceQuote(text).capMicro,0)>quoted.capMicro))throw new UserFacingError("Le texte, la voix, la vitesse, la langue ou le plafond vocal a changé. Clips et anciens audios conservés ; aucun nouvel envoi vocal.");
+      if(!quoted||quoted.id!==chosenVoice||quoted.speed!==brief.voice.speed||quoted.lang!==(p.settings?.language==='en'?'en':'fr')||!isDeepStrictEqual(quoted.lines,lines)||(isOpenAIVoice(chosenVoice)&&lines.filter(Boolean).reduce((n,text)=>n+voiceQuote(text).capMicro,0)>quoted.capMicro))throw new UserFacingError(L("La voix ou son texte a changé depuis l'accord. Ce qui est fait est gardé ; le prix de la voix est à revoir.", "The voice or its text changed since the approval. What's done is kept; the voice price must be reviewed."));
     }
     await addVoice(projectId,p0.userId,doc,plan,brief,key,guide.script.wordsPer30s,synthLine,preserveClientVersion);
     notes.push(C("Voix synthétique choisie pour le projet. Sous-titres mot à mot sur la voix mesurée (fins de phrase calées sur les silences) ; minutage estimé, pas une transcription.","Project-selected synthetic voice. Word-by-word subtitles on the measured voice (sentence ends snapped to silences); estimated timing, not a transcript."));
@@ -800,6 +800,9 @@ export async function addVoice(projectId: string, userId: string, doc: VideoDocu
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 }
 
+/** « à ne pas garder : du texte apparaît dans l'image » se glisse entre parenthèses sans son verdict. */
+const raisonNue=(r:string)=>r.replace(/^(?:à ne pas garder|not to be kept) ?: /,"").replace(/\.$/,"");
+
 /** Branchement réel : Qwen (images), Wan 2.6 (plans), Pixabay (plans libres), rendu du studio, coûts du journal. */
 export function realThreeScenesDeps(ctx: JobContext | null, base: { userId: string; projectId: string }, o: { aiText: boolean;request?:ThreeScenesRequest }): ThreeScenesDeps {
   const jobId = ctx?.job.id ?? null;
@@ -836,7 +839,7 @@ Reply { "scenes": [{ "still": "", "motion": "", "title": "" }, ...${req.scenes ?
       : undefined,
     reviewMedia: o.aiText ? async(frames, reference, text, key)=>{
       if(o.request?.binding){
-        if(!frames.length||frames.length>3)throw new UserFacingError("Le contrôle borné exige une à trois images du plan. Aucun appel de contrôle lancé.");
+        if(!frames.length||frames.length>3)throw new UserFacingError(L("Ce plan n'a pas pu être relu : ses images manquent. Rien n'est lancé.", "This shot couldn't be reviewed: its frames are missing. Nothing was started."));
         const {project}=sceneSubjectContext(loadProject(base.projectId),o.request);
         const {videoShotReviewImages,videoShotReviewRequest}=await import("./shot-review-request");
         const {BoundedShotReviewSchema}=await import("./quality");
@@ -846,11 +849,11 @@ Reply { "scenes": [{ "still": "", "motion": "", "title": "" }, ...${req.scenes ?
         if(o.request.quotedGeneration){
           const {assertBoundedSceneQuote}=await import("./bounded-quote");assertBoundedSceneQuote(o.request.quotedGeneration);
           const index=Number(key.match(/:direct-qc:(\d+)$/)?.[1]),quoted=o.request.quotedGeneration.scenes[index]?.review;
-          if(!quoted||images.length>quoted.maximumImages)throw new UserFacingError("Le contrôle ne correspond pas au devis accepté.");
+          if(!quoted||images.length>quoted.maximumImages)throw new UserFacingError(L("La relecture de ce plan ne correspond plus au prix accepté. Rien n'est lancé.", "The review of this shot no longer matches the accepted price. Nothing was started."));
           call={...call,...quoted.envelope,expectedRoute:quoted.route};
           const {strictTextQuoteInput,callCostBoundMicro,withSelectedStrategy}=await import("../ai/llm");call=withSelectedStrategy(call);
           const tokens=strictTextQuoteInput({...call,images:undefined},BoundedShotReviewSchema),cap=callCostBoundMicro(quoted.route.provider,quoted.route.model,tokens.maximumTokens+images.length*3400,call.maxTokens??1500,quoted.route.effort??null);
-          if(call.prompt!==quoted.prompt||cap==null||cap>quoted.capMicro)throw new UserFacingError("Le texte ou le tarif du contrôle a changé. Aucun nouvel appel de contrôle.");
+          if(call.prompt!==quoted.prompt||cap==null||cap>quoted.capMicro)throw new UserFacingError(L("Le prix de la relecture a changé depuis l'accord. Rien n'est lancé : il est à revoir.", "The review price changed since the approval. Nothing was started: it must be reviewed."));
         }
         return await llmJson(call,BoundedShotReviewSchema,{strict:true});
       }
@@ -947,12 +950,12 @@ async function runSceneScenarioInScope(ctx:JobContext|null,projectId:string,req:
  const brief=buildCreativeBrief(p,{request:req.request,durationS:req.totalS??15,width:size.w,height:size.h,platform:"reels",guide,memory:loadCreativeMemory(projectId,root)});
  const storyboard=buildStoryboard(p,req.scenes??3,{serviceName:subject?.kind==="service"?subject.name:null,productName:subject?.kind==="service"?null:subject?.name??p.product.name});
  const writer=injected??realThreeScenesDeps(ctx,{userId:root.userId,projectId},{aiText:true}).writePlan;
- if(!writer) throw new UserFacingError("Rédaction du scénario indisponible ; aucun média lancé.");
+ if(!writer) throw new UserFacingError(L("Le scénario ne peut pas être écrit en ce moment. Rien n'est lancé.", "The scenario can't be written right now. Nothing was started."));
  const key=`scenario:${projectId}:${scope}:${ctx?.job.id??"direct"}`;
  ctx?.progress(.1,"Rédaction du scénario, avant les médias");
  const raw=await videoReceipt(projectId,key,async()=>Buffer.from(JSON.stringify(await writer(p,subject,req,key,{storyboard,brief,brain:brainView(req.binding?p:root,"video").stable}))));
  const scenario=ScenePlanSchema.parse(JSON.parse(raw.toString()));
- if(scenario.scenes.length!==(req.scenes??3)) throw new UserFacingError("Scénario incomplet : nombre de scènes non respecté, aucun média lancé.");
- if(videoScope(loadProject(projectId),sceneApprovalRequest(req))!==scope) throw new UserFacingError("Projet modifié pendant la rédaction : scénario conservé, validation à reprendre.");
+ if(scenario.scenes.length!==(req.scenes??3)) throw new UserFacingError(L("Le scénario reçu n'a pas le bon nombre de scènes. Rien n'est lancé.", "The scenario received doesn't have the right number of scenes. Nothing was started."));
+ if(videoScope(loadProject(projectId),sceneApprovalRequest(req))!==scope) throw new UserFacingError(L("Le projet a changé pendant l'écriture du scénario : il est gardé, mais à relire.", "The project changed while the scenario was being written: it is kept, but must be reviewed."));
  return {scope,request:sceneApprovalRequest(req),scenario:avecModele(applyWordingDeep(scenario,loadWordingRules(projectId)),req)};
 }
