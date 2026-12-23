@@ -527,7 +527,7 @@ function GesteDialog({ etat, ouvert, setOuvert, mode, onStarted, disabled }: { e
     if (geste?.id === "lot") {
       try {
         const { photos } = await api<{ photos: string[] }>(`/api/projects/${id}/atelier`, { body: { action: "catalogue" } });
-        if (!photos.length) return toast("bad", t("Aucune de vos photos de produit n'est dans ce projet : importez-en une dans Images.", "I can't find any of your product photos in this project."));
+        if (!photos.length) return toast("bad", etat.produit.services ? t("Aucune de vos photos n'est encore dans ce projet : ajoutez-en dans l'onglet Images.", "None of your photos are in this project yet: add some in the Images tab.") : t("Aucune de vos photos de produit n'est encore dans ce projet : ajoutez-en dans l'onglet Images.", "None of your product photos are in this project yet: add some in the Images tab."));
         await lancer(photos);
       } catch (e) { toast("bad", (e as Error).message); }
       return;
