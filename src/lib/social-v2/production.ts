@@ -30,6 +30,7 @@ import { budgetPctText, retryNotice } from "../ai/budget-pct";
 import { creativeContract, publicationUnits, type Editorial } from "./creative-contract";
 import { stableHash } from "../brain/hash";
 import { causePourLeClient } from "../ai/phrase-pour-le-client";
+import { adaptForPlatform, PLATFORM_SPECS, type Platform } from "./platforms";
 
 export type ProduceMethod = "library" | "local" | "image_v2" | "ads_v2" | "video_v2" | "ai_post" | "none";
 /** Coût probable d'une production (devis montré au client) ; à défaut, le plafond. */
@@ -97,7 +98,10 @@ function matchesEditorial(a:Asset,r:PostBrief) {
 }
 
 /** Pourquoi une publication attend son visuel (affiché au client, jamais remplacé par un gabarit). */
-const WAITING_AI = "visuel en attente : les images des publications sont créées par l'IA (IA indisponible, estimation non acceptée ou budget atteint) — aucun gabarit à la place";
+const enAttente = (r: Row) => L(`${nomDe(r)} attend son image : l'IA n'est pas active, son prix n'a pas été accepté, ou le budget du mois est atteint.`, `${nomDe(r)} is waiting for its image: AI isn't active, its price wasn't accepted, or this month's budget is reached.`);
+const phrase = (s: string) => { const t = s.trim(); return `${t.charAt(0).toLowerCase()}${t.slice(1)}${/[.!?…]$/.test(t) ? "" : "."}`; };
+/** Une publication se nomme par son titre et son réseau, jamais par un numéro. */
+const nomDe = (r: Pick<Row, "title" | "network">) => `« ${r.title.trim() || L("Sans titre", "Untitled")} » (${PLATFORM_SPECS[r.network as Platform]?.label ?? r.network})`;
 
 const selectRows = (projectId: string, ids: string[]) =>
   ids.length
@@ -151,7 +155,7 @@ export function estimateProduction(p: Project, ids: string[], deps: Pick<SocialD
     return { postId: r.id, method: m.method, paid: m.paid, estimateMicro: m.paid ? units*probableOf(deps, kind) : 0, capMicro: m.paid ? units*deps.estimate(kind) : 0 };
   });
   const notes: string[] = [];
-  if (!deps.aiActive) notes.push("IA non disponible pour ce compte : aucune image de publication ne peut être créée (elles sont toutes faites par l'IA) ; seules les images IA déjà validées du projet peuvent être reprises");
+  if (!deps.aiActive) notes.push(L("L'IA n'est pas active pour ce projet : les images des publications attendent. Celles que vous avez déjà validées peuvent resservir.", "AI isn't active for this project: post images are waiting. Those you've already approved can be reused."));
   return { posts: lines.length, free: lines.filter((l) => !l.paid).length, paid: lines.filter((l) => l.paid).length, estimateMicro: lines.reduce((s, l) => s + l.estimateMicro, 0), capMicro: lines.reduce((s, l) => s + l.capMicro, 0), lines: lines.map(({ capMicro: _c, ...l }) => l), notes };
 }
 
@@ -177,7 +181,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
   const cap = Math.round(o.maxCostEur * EUR);
   const allowPaid = o.allowPaid && deps.aiActive && o.approvedEstimateMicro != null && o.approvedEstimateMicro <= cap;
   const notes: string[] = [];
-  if (o.allowPaid && !allowPaid) notes.push(deps.aiActive ? "estimation non acceptée ou au-delà du plafond : les images attendent leur création par l'IA" : "IA non disponible : les images attendent leur création par l'IA (vidéos de la bibliothèque seulement)");
+  if (o.allowPaid && !allowPaid) notes.push(deps.aiActive ? L("Le prix n'a pas été accepté : les images attendent.", "The price wasn't accepted: images are waiting.") : L("L'IA n'est pas active pour ce projet : les images attendent.", "AI isn't active for this project: images are waiting."));
   const selected=selectRows(p.id,ids),changed=new Set(o.expectedInputs?ids.filter(id=>{const row=selected.find(r=>r.id===id);if(!row||!o.expectedInputs![id])return true;try{return productionInputToken(p,row)!==o.expectedInputs![id];}catch{return true;}}):[]);
   const rows = selected.filter(r=>!changed.has(r.id)).filter((r) => PRODUCIBLE.has(r.status) && (o.replace || r.media === "[]") && (!o.replace || !o.replaceFrom || o.replaceFrom[r.id] === r.media)).slice(0, o.batchSize ?? 30);
   if (!o.publicationQuote && o.approvedEstimateMicro != null) assertProductionEstimate(p, rows.map(r => r.id), deps, o);
@@ -185,9 +189,9 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
   const used = new Map<string, number>();
   const aiIds = aiImageIds(rows, o.aiImages);
   /** Image déjà créée et gardée pour une adaptation du même groupe, au même format (`cleDePartage`). */
-  const partagees = new Map<string, string>();
+  const partagees = new Map<string, string>(), legendes = new Map<string, Pick<MediaResult, "legende" | "titre">>();
   const res: ProductionResult = { produced: 0, skipped: 0, failed: 0, spentMicro: 0, stoppedByCap: false, notes, byMethod: {} };
-  if(changed.size){res.failed=changed.size;notes.push('Un brouillon a changé ou disparu depuis la confirmation. Aucune acquisition pour cette ancienne version.');}
+  if(changed.size){res.failed=changed.size;notes.push(L("Une publication a changé depuis votre accord : rien n'a été créé pour son ancienne version.", "A post changed since you agreed: nothing was created for its old version."));}
   let done = 0;
   for (const r of rows) {
     let native:ReturnType<typeof nativeSocialSubject>=null;let forGeneration=false;
@@ -196,7 +200,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
     const own= p.business==='services'?contentStrategy(p.id,"post",r.id):null;
     const scopedPools=own?{image:pools.image.filter(a=>mediaAngleMatches(a,p.id,own)),video:pools.video.filter(a=>mediaAngleMatches(a,p.id,own))}:pools,ownPools={image:scopedPools.image.filter(a=>matchesNativeOffer(a,r,p)),video:scopedPools.video.filter(a=>matchesNativeOffer(a,r,p))};
     const exact=o.publicationQuote?.reused?o.publicationQuote.reuse:undefined;const m=exact?{method:"library" as const,paid:false}:pick(r, { allowPaid: allowPaid && (!o.aiImages || aiIds.has(r.id)), ai: aiIds.has(r.id), bg: o.aiBackground }, ownPools);
-    let out: MediaResult | null = null;
+    let out: MediaResult | null = null, dite = false;
     try {
       assertCurrent();
       if(o.publicationQuote&&o.publicationQuote.postId!==r.id)throw new Error('Le devis ne désigne pas ce brouillon.');
@@ -204,9 +208,9 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
       assertContentAlignment(p.id, "post", r.id);
       const cle = !exact && !o.publicationQuote && m.method === "ai_post" ? cleDePartage(r) : null, deja = cle ? partagees.get(cle) : undefined, dejaAsset = deja ? getAsset(deja) : null;
       if (dejaAsset && !dejaAsset.deleted_at && dejaAsset.status !== "rejected" && matchesPostAspect(dejaAsset, r)) {
-        out = { assetId: dejaAsset.id, costMicro: 0, by: "library" };
+        out = { assetId: dejaAsset.id, costMicro: 0, by: "library", ...legendes.get(cle!) };
       } else if (m.method === "none") {
-        out = { assetId: null, costMicro: 0, by: "local", note: r.editorialData?.initialCreative ? "Publication initiale : utilisez le suivi des vingt créations pour reprendre les seules créations manquantes, sans doublon." : `publication ${r.id.slice(0, 6)} : ${WAITING_AI}` };
+        out = { assetId: null, costMicro: 0, by: "local", note: r.editorialData?.initialCreative ? L("Cette publication fait partie de vos premières créations : elle se reprend avec elles, sans rien refaire en double.", "This post is one of your first creations: it resumes with them, nothing made twice.") : enAttente(r) };
       } else if (m.method === "library") {
         const pool = needsVideo(r) ? ownPools.video : ownPools.image.filter(a=>aiFinal(a)&&matchesEditorial(a,r));
         let a:Asset|undefined;if(exact){const pin=pinAcquiredSocialImage(loadProject(p.id),r,exact.assetId,o.publicationQuote!.instruction);if(imageBindingHash(pin)!==imageBindingHash(exact))throw new Error(L("Le fichier a changé entre-temps. Aucun autre n'est mis à sa place.", "The file changed in the meantime. No other is put in its place."));a=getAsset(pin.assetId);}else a=[...pool].sort((x, y) => (used.get(x.id) ?? 0) - (used.get(y.id) ?? 0))[0];
@@ -216,7 +220,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
         const est = m.paid ? o.publicationQuote?.capMicro??deps.estimate(kind)*publicationUnits(r) : 0;
         if (m.paid && res.spentMicro + est > cap) {
           res.stoppedByCap = true;
-          notes.push(`plafond atteint (${budgetPctText(p.userId, cap, p.id)}) : production arrêtée, les publications suivantes attendent leur visuel IA (aucun gabarit à la place)`);
+          notes.push(L(`Le montant que vous avez accepté est atteint (${budgetPctText(p.userId, cap, p.id)}) : les publications suivantes attendent leur image.`, `The amount you accepted is reached (${budgetPctText(p.userId, cap, p.id)}): the next posts are waiting for their image.`));
           out = null;
         } else {
           const opts = { allowPaid: m.paid, maxCostEur: Math.max(0, (cap - res.spentMicro) / EUR),assertCurrent,publicationQuote:o.publicationQuote };
@@ -225,35 +229,38 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
           // Rien d'exploitable : visuel IA refusé après ses essais (ou blocage). Ce qui a été payé reste compté ; la
           // publication attend son visuel, dit clairement — aucun gabarit ni rendu local à la place.
           if (!out?.assetId && m.method !== "video_v2") {
-            notes.push(`publication ${r.id.slice(0, 6)} : visuel IA non validé par le contrôle, à refaire (aucun gabarit à la place)`);
+            notes.push(out?.note ? L(`${nomDe(r)} attend son image : ${phrase(out.note)}`, `${nomDe(r)} is waiting for its image: ${phrase(out.note)}`) : L(`${nomDe(r)} attend son image : aucune n'a passé le contrôle.`, `${nomDe(r)} is waiting for its image: none passed the check.`));
+            dite = true;
           }
         }
       }
     } catch (e) {
       // Tâche annulée ou mise en pause par le client : on s'arrête là (jamais une création de plus après l'arrêt).
       if (e instanceof JobCancelled || e instanceof JobPaused) throw e;
-      notes.push(`publication ${r.id.slice(0, 6)} : ${(e as Error).message.slice(0, 120)}`);
+      notes.push(`${nomDe(r)} : ${phrase(causePourLeClient(e))}`);
       res.failed++;
       continue;
     }
     res.spentMicro += out?.costMicro ?? 0;
     if (!out?.assetId) {
       res.skipped++;
-      if (out?.note) notes.push(out.note);
+      if (out?.note && !dite) notes.push(out.note);
       continue;
     }
     used.set(out.assetId, (used.get(out.assetId) ?? 0) + 1);
-    { const cle = m.method === "ai_post" ? cleDePartage(r) : null; if (cle && !partagees.has(cle)) partagees.set(cle, out.assetId); }
+    { const cle = m.method === "ai_post" ? cleDePartage(r) : null; if (cle && !partagees.has(cle)) { partagees.set(cle, out.assetId); if (out.legende) legendes.set(cle, { legende: out.legende, titre: out.titre }); } }
     const media=out.assetIds??[out.assetId];
-    if(r.format==="carousel" && (media.length<2 || new Set(media).size!==media.length)){res.failed++;notes.push("Carrousel incomplet : plusieurs images distinctes et ordonnées sont requises.");continue;}
-    if(media.some(aid=>{const a=getAsset(aid);return !a||a.project_id!==p.id||a.deleted_at||a.status==="rejected";})){res.failed++;notes.push("Média indisponible : version précédente conservée.");continue;}
-    if(media.some(aid=>!matchesPostAspect(getAsset(aid)!,r))){res.failed++;notes.push("Le visuel acquis ne respecte pas le ratio confirmé. Fichier conservé, aucune attache ni nouvelle génération automatique.");continue;}
+    if(r.format==="carousel" && (media.length<2 || new Set(media).size!==media.length)){res.failed++;notes.push(L(`${nomDe(r)} : il manque des images à ce carrousel.`, `${nomDe(r)}: this carousel is missing images.`));continue;}
+    if(media.some(aid=>{const a=getAsset(aid);return !a||a.project_id!==p.id||a.deleted_at||a.status==="rejected";})){res.failed++;notes.push(L(`${nomDe(r)} : l'image n'est plus disponible, la version d'avant est gardée.`, `${nomDe(r)}: the image is no longer available, the previous version is kept.`));continue;}
+    if(media.some(aid=>!matchesPostAspect(getAsset(aid)!,r))){res.failed++;notes.push(L(`${nomDe(r)} : l'image n'a pas le bon format pour ce réseau. Elle est gardée dans vos fichiers ; rien d'autre n'est lancé.`, `${nomDe(r)}: the image isn't the right format for this network. It's kept in your files; nothing else starts.`));continue;}
     o.onAcquired?.(r.id,media); // Reçu du fichier complet avant une attache pouvant être refusée.
     try{tx(()=>{
       assertCurrent();
       const updated=run("UPDATE posts SET media = ?, production = ?, status = CASE WHEN status IN ('planned','draft','failed') THEN 'review' ELSE status END, updated_at = ? WHERE id = ? AND project_id=? AND (media = '[]' OR ?)", JSON.stringify(media), JSON.stringify({ by: out.by, costMicro: out.costMicro, at: now() }), now(), r.id,p.id, o.replace ? 1 : 0);
       if(updated.changes!==1)throw new Error(L("La publication n'a pas pu être mise à jour. L'image est gardée dans vos fichiers.", "The post couldn't be updated. The image is kept in your files."));
       for(const aid of media)addUsage(aid, "post", r.id, "Publication (Social V2)");
+      // La légende écrite avec l'image remplace le brouillon gratuit du Studio, jamais un texte du client.
+      if (out.legende && r.editorialData?.legendeAEcrire === true && !r.user_edited) run("UPDATE posts SET caption = ?, title = CASE WHEN ? != '' AND json_extract(brief,'$.titreDuClient') IS NULL THEN ? ELSE title END, brief = json_remove(json_set(COALESCE(brief,'{}'),'$.fullCaption',?),'$.legendeAEcrire') WHERE id = ? AND project_id = ?", adaptForPlatform(r.network as Platform, { caption: out.legende, title: out.titre ?? r.title, hashtags: [], link: null, format: r.format as never, mediaCount: media.length }).caption, out.titre ?? "", (out.titre ?? "").slice(0, 120), out.legende, r.id, p.id);
       afterEdit(r.id);
       run("UPDATE posts SET user_edited = ? WHERE id = ?", r.user_edited, r.id);
       strategyContent(p.id, "post", r.id,own?{stamp:own}:{});

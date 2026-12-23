@@ -248,7 +248,7 @@ describe("Phase 5A — Image & Search Engine V2", async () => {
     const r = await fr(() => runImageEngineV2(null, p.id, { kind: "trade_photo", aspect: "16:9", allowGenerate: true }, deps));
     expect(log.generations).toHaveLength(0);
     expect(r.outcomes[0].assetId).toBeNull();
-    expect(r.outcomes[0].reason).toMatch(/aucun contrôle IA/);
+    expect(r.outcomes[0].reason).toMatch(/rien n'a été créé ni compté/);
   });
 
   it("hors sujet au contrôle : refus retenu, jamais retéléchargé ni recontrôlé au passage suivant", async () => {
@@ -283,7 +283,7 @@ describe("Phase 5A — Image & Search Engine V2", async () => {
     const { deps: d2 } = mockDeps({ providers: [], canGenerate: false });
     const r2 = await fr(() => runImageEngineV2(null, p.id, { kind: "ambiance", aspect: "4:5", topic: "autre" }, d2));
     expect(r2.outcomes[0].verdict).toBe("REJECTED");
-    expect(r2.outcomes[0].reason).toMatch(/génération non disponible/);
+    expect(r2.outcomes[0].reason).toMatch(/la création par l'IA n'est pas disponible/);
     const odd = loadProject(seedImageFixture(u.id, "saas"));
     run("UPDATE projects SET product_json = json_set(product_json, '$.category', 'Objet mystère', '$.sector', NULL) WHERE id = ?", odd.id);
     expect(buildBrief(loadProject(odd.id), { kind: "ambiance" }).understanding).toMatchObject({ source: "generic", confidence: "low" });
@@ -294,7 +294,7 @@ describe("Phase 5A — Image & Search Engine V2", async () => {
     const { deps, log } = mockDeps({});
     const none = await fr(() => runImageEngineV2(null, p.id, { kind: "product_image", aspect: "1:1" }, deps));
     expect(none.outcomes[0].verdict).toBe("REJECTED");
-    expect(none.outcomes[0].reason).toMatch(/aucune image du produit sans photo de référence/);
+    expect(none.outcomes[0].reason).toMatch(/il faut une photo de votre produit/);
     expect(log.generations).toHaveLength(0);
     // Composition : le produit réel est posé tel quel (pixel central identique au détourage).
     const cut = await sharp({ create: { width: 200, height: 300, channels: 4, background: { r: 30, g: 31, b: 34, alpha: 1 } } }).png().toBuffer();
@@ -320,6 +320,30 @@ describe("Phase 5A — Image & Search Engine V2", async () => {
     expect(trial[0].status).toBe("rejected");
     expect(isAutoUsable(trial[0])).toBe(false);
     expect(json<any>(trial[0].meta, {}).imageV2.productRef).toBe(ref);
+  });
+
+  it("redemandée par le client après un refus : une vraie nouvelle image, avec ce qu'il faut réussir cette fois ; une tâche reprise ne repaie rien", async () => {
+    const p = fresh("restaurant"), demande = { kind: "trade_photo" as const, aspect: "4:5" as const, topic: "une table dressée près de la fenêtre", noStock: true, attemptLimit: 1 as const, allowDirectionChange: false };
+    const { deps, log } = mockDeps({ reviewFor: () => review(8, { offTopic: true }) });
+    const premiere = job(p.id);
+    expect((await fr(() => runImageEngineV2(premiere, p.id, demande, deps))).outcomes[0]).toMatchObject({ verdict: "REJECTED", reason: "à ne pas garder : hors sujet" });
+    // La même tâche, reprise après une coupure : rien n'est refait.
+    await fr(() => runImageEngineV2(premiere, p.id, demande, deps));
+    expect(log.generations).toHaveLength(1);
+    // Une nouvelle demande du client : elle part vraiment, et dit en positif ce qui manquait.
+    const seconde = job(p.id);
+    run("UPDATE jobs SET created_at = ? WHERE id = ?", now() + 1000, seconde.job.id);
+    await fr(() => runImageEngineV2(seconde, p.id, demande, deps));
+    expect(log.generations).toHaveLength(2);
+    expect(log.prompts[1]).toMatch(/le sujet demandé se voit en entier/);
+    expect(log.prompts[1]).not.toMatch(/hors sujet/);
+    // Une troisième : encore une autre consigne, jamais la même payée deux fois.
+    const troisieme = job(p.id);
+    run("UPDATE jobs SET created_at = ? WHERE id = ?", now() + 2000, troisieme.job.id);
+    run("UPDATE image_candidates SET created_at = created_at - 10 WHERE project_id = ?", p.id);
+    await fr(() => runImageEngineV2(troisieme, p.id, demande, deps));
+    expect(log.generations).toHaveLength(3);
+    expect(new Set(log.prompts).size).toBe(3);
   });
 
   it("produit ressemblant aux détails près : gardé « à vérifier », sans nouvelle génération payante", async () => {

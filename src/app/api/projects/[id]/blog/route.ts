@@ -57,7 +57,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   // dans le blog (relecture, couverture, publication). Le mot-clé donné reste une hypothèse, jamais un volume vérifié.
   const request = {
     type: "blog_article" as const,lang:contentLang(),
-    request: [b.topic, b.brief].filter(Boolean).join(" — ") || null,
+    request: [b.topic, b.brief].filter(Boolean).join(" — ") || null, titre: b.topic || null,
     keyword: b.keyword ? { term: b.keyword.toLowerCase(), intent: b.intent === "transactionnelle" ? ("transactional" as const) : b.intent === "commerciale" ? ("commercial" as const) : ("informational" as const), source: "semantic_hypothesis" as const, metrics: null, basis: "choisi par le client" } : null,
   };
   return tx(()=>{

@@ -48,7 +48,7 @@ export default function TabFichiers() {
   if (recu && garde.current.data !== recu) garde.current = { adresse, data: recu };
   const data = garde.current.data, charge = garde.current.adresse !== adresse;
   useEffect(() => { if (!active.length) void reload(); }, [active.length, reload]);
-  useRelecture(() => void reload(), /files|folders|classify/);
+  useRelecture(() => void reload(), /files|folders|classify|tache-finie/);
   useEffect(() => { if (!retour) return; const h = setTimeout(() => setRetour(null), 9000); return () => clearTimeout(h); }, [retour]);
   const folders = data?.folders ?? [], assets = charge ? [] : data?.assets ?? [];
   const children = (pid: string | null) => folders.filter((f) => f.parentId === pid);

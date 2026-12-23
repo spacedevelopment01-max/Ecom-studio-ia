@@ -98,7 +98,7 @@ describe("logo complet par l'IA d'images", () => {
     expect(out).toHaveLength(1);
     const meta = JSON.parse(out[0].meta as any);
     expect(meta.gate.verdict).toBe("RETRY");
-    expect(meta.qcWarning).toMatch(/contrôle en panne/);
+    expect(meta.qcWarning).toMatch(/le contrôle n'a pas pu se faire/);
   });
 
   it("activités du métier transmises ; slogan écrit dans le logo seulement s'il a été validé par le client", async () => {

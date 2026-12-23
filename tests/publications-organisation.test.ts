@@ -88,7 +88,7 @@ describe("Publications, banques et stratégie", async () => {
     const j = await r.json();
     expect(j.produced).toBe(0);
     expect(JSON.parse(one<{ media: string }>("SELECT media FROM posts WHERE id = ?", j.ids[0])!.media)).toEqual([]);
-    expect(j.notes.join(" ")).toMatch(/aucun gabarit/);
+    expect(j.notes.join(" ")).toMatch(/attend son image/);
     expect((await call(social, p.id, "social/v2", { action: "create_one", kind: "image", mode: "ai_post", date: tomorrow, time: "12:30", timezone: "Europe/Paris", platforms: [{ platform: "instagram" }], approvedEstimateMicro: 10_000_000 })).status).toBe(402);
     aiOn = true;
     expect((await call(social, p.id, "social/v2", { action: "create_one", kind: "image", mode: "ai_post", date: tomorrow, time: "13:30", timezone: "Europe/Paris", platforms: [{ platform: "instagram" }] })).status).toBe(409);

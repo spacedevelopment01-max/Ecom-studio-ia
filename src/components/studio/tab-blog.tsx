@@ -22,6 +22,7 @@ import { ContentLangPicker, useContentLang } from "./content-lang";
 import { type PlanId } from "@/lib/plans";
 import { countWords, sanitizeBlogHtml } from "@/lib/blog-html";
 import { ContentPanel } from "./content-panel";
+import { enMotsSimples } from "@/lib/seo-v2/mots-simples";
 import {startNativeBlog,type NativeBlogOperation} from "@/lib/native-blog-client";
 
 type Article = {
@@ -557,7 +558,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
           {a.qcNotes.length > 0 && (
             <div className="rounded-2xl border border-warn/30 bg-warn-soft p-3 text-sm text-warn">
               <p className="flex items-center gap-2 font-semibold"><TriangleAlert className="size-4" aria-hidden /> {t("À relire avant de publier", "Review before publishing")}</p>
-              <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-xs">{a.qcNotes.slice(0, 8).map((n, i) => <li key={i}>{n}</li>)}</ul>
+              <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-xs">{[...new Set(a.qcNotes.map(enMotsSimples))].slice(0, 8).map((n) => <li key={n}>{n.charAt(0).toUpperCase() + n.slice(1)}</li>)}</ul>
             </div>
           )}
           <Field label={t("Titre", "Title")} htmlFor="blog-title">

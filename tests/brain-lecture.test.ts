@@ -201,7 +201,7 @@ describe("Project Brain 2.0 — lecture seule", async () => {
     const s = brainSnapshot(pid);
     expect(s.technicalFailures).toBe(2);
     const img = contextFor(s, "image");
-    expect(img.stable).toMatch(/INDICATIONS[\s\S]*Défaut récurrent détecté par le contrôle qualité \(2×\) : scènes de mur vide hors sujet — indication sur le générateur, pas une préférence du client/);
+    expect(img.stable).toMatch(/INDICATIONS[\s\S]*Défaut récurrent détecté par le contrôle qualité \(2×\) : un mur vide, sans sujet — indication sur le générateur, pas une préférence du client/);
     expect(img.stable).not.toMatch(/REFUS du client|préférence client|Préférence/);
     expect(img.stable).not.toContain("hors sujet par rapport au métier");
     expect(hashes(pid)).toEqual(before);

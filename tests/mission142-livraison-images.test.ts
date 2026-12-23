@@ -60,5 +60,5 @@ it("une livraison partielle ou à vérifier reste explicite sans promouvoir le r
   expect(getAsset(a.id)!.status).toBe("review");
   await expect(imageDelivery(a.project_id,[a.id],{adGallery:true})).rejects.toThrow(/galerie/);
   run("UPDATE assets SET status='rejected' WHERE id=?",a.id);
-  await expect(imageDelivery(a.project_id,[a.id])).rejects.toThrow(/contrôles/);
+  await expect(imageDelivery(a.project_id,[a.id])).rejects.toThrow(/n'a pas passé le contrôle/);
 });

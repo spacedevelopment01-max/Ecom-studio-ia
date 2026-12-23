@@ -21,6 +21,9 @@ const MOTS: [RegExp, string][] = [
   [/^formule creuse : /i, "une formule toute faite, à remplacer : "],
   [/^lien vers une page inconnue : /i, "un lien qui ne mène nulle part : "],
   [/^bouton vers une page inconnue : /i, "un bouton qui ne mène nulle part : "],
+  [/^à compléter : preuves \(.*$/i, "vos preuves manquent (garanties, labels, certifications) : si vous en avez, dites-les à SINA"],
+  [/^à compléter : détails des prestations \(.*$/i, "vos prestations manquent de détails (matériaux, étapes, délais) : dites-les à SINA"],
+  [/^à compléter : caractéristiques confirmées du produit \(.*$/i, "les caractéristiques du produit manquent (dimensions, matières, contenance) : dites-les à SINA"],
 ];
 export function enMotsSimples(controle: string): string {
   for (const [si, dit] of MOTS) if (si.test(controle)) return controle.replace(si, dit);

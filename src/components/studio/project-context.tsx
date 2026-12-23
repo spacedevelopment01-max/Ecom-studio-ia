@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApi } from "../ui";
 import type { Brand, BusinessType, ProductProfile, ProjectSettings, ServiceProfile, Strategy } from "@/lib/project-types";
 
@@ -19,6 +19,8 @@ export type Overview = {
   strategy: Strategy | null;
   settings: ProjectSettings;
   active: JobView[];
+  /** L'heure de la dernière tâche finie. */
+  derniereFin?: number;
   counts: Record<string, number>;
   posts: Record<string, number>;
   theme: { versionId: string; number: number; direction: string; summary: string; updatedAt: number } | null;
@@ -47,6 +49,13 @@ export function ProjectProvider({ id, children }: { id: string; children: ReactN
   useEffect(() => {
     if (first.data) setBusy(first.data.active.length > 0);
   }, [first.data]);
+  // Une tâche vient de finir (image, publication, article, travail de SINA) : les écrans ouverts relisent ce qu'ils montrent, sans recharger la page.
+  const fin = useRef<number | null>(null), lue = first.data?.derniereFin;
+  useEffect(() => {
+    if (lue === undefined) return;
+    if (fin.current !== null && lue > fin.current) window.dispatchEvent(new CustomEvent("studio:ecrit", { detail: `/api/projects/${id}/tache-finie` }));
+    fin.current = lue;
+  }, [id, lue]);
   return <Ctx.Provider value={{ id, data: first.data, reload: first.reload, error: first.error }}>{children}</Ctx.Provider>;
 }
 

@@ -97,10 +97,12 @@ export { aiLeftPct } from "@/lib/ai-left";
 /** Couleur d'une barre d'utilisation : normale, proche de la fin (80 %), épuisée (100 %). */
 const usageTone = (pct: number) => (pct >= 100 ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-signal");
 
-export function UsageMeter({ used, label, thin }: { used: number; label: string; thin?: boolean }) {
+/** `reste` : la barre montre ce qu'il reste, quand le texte à côté dit « Reste 99 % » (une barre vide y disait le contraire). */
+export function UsageMeter({ used, label, thin, reste }: { used: number; label: string; thin?: boolean; reste?: boolean }) {
+  const part = reste ? Math.max(0, 100 - used) : used;
   return (
-    <div className={cx("w-full overflow-hidden rounded-full bg-line", thin ? "h-1.5" : "h-2.5")} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used} aria-label={label}>
-      <div className={cx("h-full rounded-full transition-[width] duration-500", usageTone(used))} style={{ width: `${used > 0 ? Math.max(used, 2) : 0}%` }} />
+    <div className={cx("w-full overflow-hidden rounded-full bg-line", thin ? "h-1.5" : "h-2.5")} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={part} aria-label={label}>
+      <div className={cx("h-full rounded-full transition-[width] duration-500", usageTone(used))} style={{ width: `${part > 0 ? Math.max(part, 2) : 0}%` }} />
     </div>
   );
 }
@@ -122,8 +124,8 @@ export function AiUsageBar({ billing, variant = "compact", className }: { billin
       <Link href="/studio/compte#ia" className={cx("hidden h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-card px-3 text-xs font-medium hover:border-ink md:inline-flex", paused ? "text-bad" : "text-ink-2", className)} title={title} aria-label={title}>
         <Gauge className="size-4 shrink-0" aria-hidden />
         <span className="grid w-16 gap-1">
-          <UsageMeter used={plan.used} label={t("IA du forfait", "Plan AI")} thin />
-          {credits && <UsageMeter used={credits.used} label={t("Crédits achetés", "Purchased credits")} thin />}
+          <UsageMeter reste used={plan.used} label={t("IA du forfait", "Plan AI")} thin />
+          {credits && <UsageMeter reste used={credits.used} label={t("Crédits achetés", "Purchased credits")} thin />}
         </span>
         <span className="whitespace-nowrap tabular-nums">{pending ? t("Génération en cours", "Generation in progress") : paused ? t("En pause", "Paused") : plan.used >= 100 && credits ? t(`Crédits : reste ${left(credits.used)} %`, `Credits: ${left(credits.used)}% left`) : t(`Reste ${left(plan.used)} %`, `${left(plan.used)}% left`)}</span>
       </Link>

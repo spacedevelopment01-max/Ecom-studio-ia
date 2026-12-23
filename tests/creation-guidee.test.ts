@@ -105,6 +105,6 @@ describe("Création guidée par produit ou service", async () => {
     expect(res.produced).toBe(0);
     expect(res.skipped).toBe(1);
     expect(res.spentMicro).toBe(120_000);
-    expect(res.notes.join(" ")).toMatch(/aucun gabarit/);
+    expect(res.notes.join(" ")).toMatch(/attend son image/);
   });
 });

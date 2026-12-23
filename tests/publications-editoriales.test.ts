@@ -117,7 +117,7 @@ describe('Publicité et organique : mêmes identité/sujet, intentions et struct
   const {p}=await setup('artisan');const post=createOnePost(p,{kind:'image',date:'2026-11-09',time:'12:00',timezone:'UTC',platforms:[{platform:'instagram'}],caption:'Conseil fourni'});
   const {enqueue,JobContext}=await import('@/lib/jobs');const {handlers}=await import('../worker/handlers');
   const j=enqueue({userId:p.userId,projectId:p.id,type:'social.v2.produce',payload:{projectId:p.id,ids:post.ids,allowPaid:false,maxCostEur:0}});run("UPDATE jobs SET status='running' WHERE id=?",j.id);
-  await expect(handlers['social.v2.produce'](new JobContext(one<any>('SELECT * FROM jobs WHERE id=?',j.id)!))).rejects.toThrow(/Aucune publication complète|No complete post/);
+  await expect(handlers['social.v2.produce'](new JobContext(one<any>('SELECT * FROM jobs WHERE id=?',j.id)!))).rejects.toThrow(/attend son image|waiting for its image/);
  });
  it('moteur publicitaire existant : insight, angle, direction, copie et plateforme atteignent finalAd',async()=>{
   const {p,ref}=await setup();const seen:any[]=[];

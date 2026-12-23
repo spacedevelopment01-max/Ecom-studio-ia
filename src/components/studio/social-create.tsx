@@ -201,7 +201,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
         </p>
         <Button className="h-auto min-h-11 w-full py-3 sm:w-auto" onClick={create} loading={busy} disabled={busy || sansAngle || !nets.length || (paid && quote == null)} icon={<Wand2 className="size-4" />} data-create-one-submit>
           <span className="min-w-0 whitespace-normal text-center">{kind === "image" ? t("Créer la publication", "Create the post") : t("Créer la vidéo", "Create the video")}
-          {paid && quote != null ? ` · ${budget.label(quote)}` : ""}</span>
+          {paid && quote != null ? ` · ${budget.short(quote)}` : ""}</span>
         </Button>
       </div>
     </Card>

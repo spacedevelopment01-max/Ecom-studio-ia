@@ -94,7 +94,7 @@ export function useCostConfirm() {
                   <span className="inline-flex items-center gap-1.5"><Gauge className="size-3.5" aria-hidden />{t("Budget IA du projet", "Project AI budget")}</span>
                   <strong className="tabular-nums text-ink">{t(`Reste ${left} %`, `${left}% left`)}</strong>
                 </p>
-                <div className="mt-1.5"><UsageMeter used={100 - left} label={t("Budget IA du projet", "Project AI budget")} /></div>
+                <div className="mt-1.5"><UsageMeter reste used={100 - left} label={t("Budget IA du projet", "Project AI budget")} /></div>
               </div>
             </div>
           ) : (

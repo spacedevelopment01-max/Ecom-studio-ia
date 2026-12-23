@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Archive, Boxes, Download, FileSpreadsheet, ImagePlus, Plug, Plus, RefreshCw, Tags, Trash2, Upload } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { useRelecture } from "./publications-commun";
 import { MediaPicker } from "./common";
 import { useT } from "../i18n";
 import { LigneContenu, lireNombre, nb, Rate, Vignette } from "./contenus-commun";
@@ -38,6 +39,7 @@ export default function TabCatalogue() {
   const toast = useToast();
   const [archives, setArchives] = useState(false);
   const { data, reload, error } = useApi<View>(`/api/projects/${id}/products${archives ? "?archives=1" : ""}`);
+  useRelecture(() => void reload(), /tache-finie/);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
   const [fenetre, setFenetre] = useState<"liste" | "prix" | "boutique" | null>(null);
   const [couper, setCouper] = useState<Store | null>(null);

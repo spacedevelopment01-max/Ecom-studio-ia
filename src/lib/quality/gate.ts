@@ -10,6 +10,7 @@
  *  - la note est un outil : critères faibles, confiance et provenance du contrôle comptent aussi.
  */
 import { L } from "../i18n-server";
+import { critereEnClair, defautEnClair, noteSurDix } from "./en-clair";
 import { DEFAULT_CONFIDENCE, POLICIES, POLICY_VERSION, type Checker, type Deliverable } from "./policies";
 
 export type Verdict = "FINAL" | "RETRY" | "PROVISIONAL" | "REJECTED";
@@ -52,6 +53,8 @@ export type GateDecision = {
   policyVersion: string;
 };
 
+const enClair = (codes: string[]) => codes.map((c) => defautEnClair(c)).join(", ");
+
 export function decide(deliverable: Deliverable, check: CheckInput, opts: { attempt?: number } = {}): GateDecision {
   const p = POLICIES[deliverable];
   const attempt = opts.attempt ?? 0;
@@ -65,7 +68,7 @@ export function decide(deliverable: Deliverable, check: CheckInput, opts: { atte
     .filter(([k, v]) => v < (p.criteriaFloors?.[k] ?? p.minCriterion ?? -Infinity))
     .map(([k]) => k);
   const canRetry = attempt < p.maxRetries;
-  const feedback = [...issues, ...weakCriteria.map((k) => L(`critère faible : ${k}`, `weak criterion: ${k}`))].join(L(" ; ", "; "));
+  const feedback = [...issues, ...weakCriteria.map((k) => L(`à renforcer : ${critereEnClair(k)}`, `to strengthen: ${critereEnClair(k)}`))].join(L(" ; ", "; "));
   const base = { deliverable, checker: check.checker, confidence, score, fatalCodes, blockingCodes, weakCriteria, attempt, policyVersion: POLICY_VERSION, feedback };
   const out = (verdict: Verdict, action: GateDecision["action"], reason: string, extra: Partial<GateDecision> = {}): GateDecision => ({ ...base, verdict, action, reason, fatal: false, checked: true, ...extra });
   const provisional = (reason: string): GateDecision | null =>
@@ -75,31 +78,31 @@ export function decide(deliverable: Deliverable, check: CheckInput, opts: { atte
 
   // 1. Contrôle impossible ou en panne : jamais FINAL ; on refait le contrôle, pas la génération.
   if (check.checker === "none" || check.error) {
-    return out("RETRY", "recheck", check.error ? L(`contrôle en panne : ${check.error}`, `check failed: ${check.error}`) : L("aucun contrôle possible", "no check available"), { checked: false, confidence: 0 });
+    return out("RETRY", "recheck", check.error ? L(`le contrôle n'a pas pu se faire : ${check.error}`, `the check couldn't run: ${check.error}`) : L("aucun contrôle possible", "no check available"), { checked: false, confidence: 0 });
   }
   // 2. Défaut fatal : direction abandonnée.
-  if (fatalCodes.length) return out("REJECTED", "none", L(`défaut rédhibitoire : ${fatalCodes.join(", ")}`, `fatal defect: ${fatalCodes.join(", ")}`), { fatal: true });
+  if (fatalCodes.length) return out("REJECTED", "none", L(`à ne pas garder : ${enClair(fatalCodes)}`, `not to be kept: ${enClair(fatalCodes)}`), { fatal: true });
   // 3. Défaut bloquant : jamais FINAL ; reprise ciblée si possible.
   if (blockingCodes.length) {
-    const why = L(`défaut bloquant : ${blockingCodes.join(", ")}`, `blocking defect: ${blockingCodes.join(", ")}`);
+    const why = L(`à corriger : ${enClair(blockingCodes)}`, `to fix: ${enClair(blockingCodes)}`);
     return canRetry ? out("RETRY", "regenerate", why) : out("REJECTED", "none", why);
   }
   // 4. Provenance qui ne peut pas conclure FINAL (ex. version locale d'un logo) : provisoire au mieux.
   if (!p.finalCheckers.includes(check.checker)) {
-    return provisional(L("contrôle insuffisant pour un résultat final : provisoire", "check not strong enough for a final result: provisional")) ?? out("REJECTED", "none", L("contrôle insuffisant pour ce livrable", "check not strong enough for this deliverable"));
+    return provisional(L("à vérifier par vous : le contrôle complet n'a pas eu lieu", "for you to check: the full check didn't run")) ?? out("REJECTED", "none", L("le contrôle complet n'a pas eu lieu", "the full check didn't run"));
   }
   // 5. Contrôle sans note exploitable : à refaire.
-  if (score == null) return out("RETRY", "recheck", L("contrôle sans note", "check returned no score"), { checked: false });
+  if (score == null) return out("RETRY", "recheck", L("le contrôle n'a rendu aucune note", "the check returned no score"), { checked: false });
 
   const strong = score >= p.final && !weakCriteria.length && confidence >= p.minConfidence;
-  if (strong) return out("FINAL", "none", L(`barrière franchie (${score.toFixed(1)}/10)`, `gate passed (${score.toFixed(1)}/10)`));
+  if (strong) return out("FINAL", "none", L(`contrôle réussi (${noteSurDix(score)})`, `check passed (${noteSurDix(score)})`));
 
   const why =
     score >= p.final
       ? weakCriteria.length
-        ? L(`note suffisante mais critère faible (${weakCriteria.join(", ")})`, `good score but weak criterion (${weakCriteria.join(", ")})`)
-        : L("note suffisante mais contrôle peu sûr", "good score but low-confidence check")
-      : L(`sous la barrière (${score.toFixed(1)}/10, attendu ${p.final})`, `below the gate (${score.toFixed(1)}/10, expected ${p.final})`);
+        ? L(`bonne note, mais un point à renforcer : ${weakCriteria.map(critereEnClair).join(", ")}`, `good score, but one point to strengthen: ${weakCriteria.map(critereEnClair).join(", ")}`)
+        : L("bonne note, mais le contrôle n'est pas assez sûr", "good score, but the check isn't certain enough")
+      : L(`note trop basse au contrôle (${noteSurDix(score)}, il faut ${p.final})`, `score too low at the check (${noteSurDix(score)}, ${p.final} needed)`);
   // 6. Proche ou au-dessus mais incomplet : reprise ciblée seulement avec un diagnostic.
   if (score >= p.retryFloor && canRetry && feedback) return out("RETRY", "regenerate", why);
   // 7. Pas de reprise possible : provisoire si la politique le permet, sinon refusé.

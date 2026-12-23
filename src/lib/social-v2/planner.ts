@@ -19,7 +19,7 @@ import { researchKeywords } from "../seo-v2/keywords";
 import { sitePages } from "../seo-v2/pages";
 import { adaptForPlatform, frequencyWarnings, nativeFormatFor, PLATFORM_SPECS, type Platform, type PostFormat } from "./platforms";
 import { socialStrategy, type Pillar, type SocialStrategy } from "./strategy";
-import { atomsFor, writeLocal, type Atom } from "./copy";
+import { DU_SUJET, atomsFor, writeLocal, type Atom } from "./copy";
 import { contentHash } from "./approval";
 import { BANKS, roleAsPillar, rolesFor, weekdayOf, weekIndex, type Goal, type Role } from "./editorial";
 import { remember as rememberUse, usedHooks, usesOf } from "./memory";
@@ -54,6 +54,8 @@ export type PlanRequest = {
   commercial?: 0 | 1 | 2;
   /** Produits ou prestations à mettre en avant en priorité (clés du catalogue ou noms). */
   focus?: string[];
+  /** Une seule publication sur UN sujet choisi : le texte ne parle que de lui (posé par le serveur, `single.ts`). */
+  matiere?: Atom[];
 };
 
 export const DEFAULT_SLOTS = ["11:30", "18:30", "08:30", "13:00", "21:00"];
@@ -263,7 +265,12 @@ function createPlanInScope(p:Project,req:PlanRequest,o:{planId?:string;appendFut
         } else {
           const n = nth.get(s.pillar.id) ?? 0;
           nth.set(s.pillar.id, n + 1);
-          d = writeLocal({ pillar: s.pillar, archetype: strategy.archetype, f: facts, questions, n, lang, cta: cta(s.pillar, n), used });
+          const mots = { pillar: s.pillar, archetype: strategy.archetype, f: facts, questions, n, lang, cta: cta(s.pillar, n) };
+          if (req.matiere?.length) {
+            d = writeLocal({ ...mots, used, atoms: req.matiere, tpls: DU_SUJET });
+            // Déjà plusieurs publications sur ce sujet : la tournure revient, le texte ne se vide jamais.
+            if (d.material === "missing") d = writeLocal({ ...mots, used: new Set(), atoms: req.matiere, tpls: DU_SUJET });
+          } else d = writeLocal({ ...mots, used });
         }
         if (s.groupId) groupDraft.set(s.groupId, d);
       }

@@ -250,7 +250,7 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
       </div>
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. Nothing starts without your click.</>) : t("Calcul du prix…", "Calculating the price…")}</p>
-        <Button icon={<Wand2 className="size-4" />} loading={busy} disabled={busy || !imageId || !price} onClick={go} data-bank-ai-go>{t(`Créer le plan · ${price ?? "…"}`, `Create the clip · ${price ?? "…"}`)}</Button>
+        <Button icon={<Wand2 className="size-4" />} loading={busy} disabled={busy || !imageId || !price} onClick={go} data-bank-ai-go>{t(`Créer le plan · ${price && q ? budget.short(q.clipEstimateMicro) : "…"}`, `Create the clip · ${price && q ? budget.short(q.clipEstimateMicro) : "…"}`)}</Button>
       </div>
     </div>
   );

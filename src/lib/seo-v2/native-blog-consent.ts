@@ -11,6 +11,7 @@ import {assertCanSpend} from '../billing';
 import {budgetPctOf} from '../ai/budget-pct';
 import {withTrace} from '../ai/trace';
 import {getJob,type JobContext} from '../jobs';
+import {estimateMicro} from '../ai/estimate';
 import {DEFAULT_SEO_CAP_EUR,runContentEngineV2,type ContentRequestV2} from './engine';
 import type {SeoV2Deps} from './deps';
 type Approval={schema:1;userId:string;projectId:string;operationId:string;requestHash:string;scope:string;articleId:string|null;capMicro:number;expiresAt:number};
@@ -23,9 +24,9 @@ export function quoteNativeBlog(user:User,pid:string,operationId:string,request:
  eligible(user.id,pid);const capMicro=aiActiveFor(user.id,pid)?Math.round(DEFAULT_SEO_CAP_EUR*1e6):0;
  if(capMicro){assertAiAllowed(user.id,pid);assertCanSpend(user.id,capMicro,pid);}
  const a:Approval={schema:1,userId:user.id,projectId:pid,operationId,requestHash:nativeBlogRequestHash(request),scope:scope(pid,articleId),articleId,capMicro,expiresAt:now()+15*60000};
- const payload=Buffer.from(JSON.stringify(a)).toString('base64url'),pct=budgetPctOf(user.id,capMicro,pid);
- if(pct==null)fail('Budget de ce projet indisponible.');
- return{approvalToken:payload+'.'+sign(payload),estimatePct:pct,maximumPct:pct,maximumMicro:capMicro,expiresAt:a.expiresAt,confirmationRequired:true,retriesIncluded:true};
+ const payload=Buffer.from(JSON.stringify(a)).toString('base64url'),maximumPct=budgetPctOf(user.id,capMicro,pid),estimatePct=budgetPctOf(user.id,capMicro?Math.min(capMicro,estimateMicro('blog')):0,pid);
+ if(maximumPct==null||estimatePct==null)fail('Budget de ce projet indisponible.');
+ return{approvalToken:payload+'.'+sign(payload),estimatePct,maximumPct,maximumMicro:capMicro,expiresAt:a.expiresAt,confirmationRequired:true,retriesIncluded:true};
 }
 export function signedNativeBlog(userId:string,pid:string,operationId:string,request:ContentRequestV2,token:string|undefined):Approval{
  try{const[payload,sig,...extra]=token?.split('.')??[];if(!payload||!sig||extra.length)throw Error();const expected=Buffer.from(sign(payload)),given=Buffer.from(sig);if(expected.length!==given.length||!crypto.timingSafeEqual(expected,given))throw Error();const a=JSON.parse(Buffer.from(payload,'base64url').toString())as Approval;if(a.schema!==1||a.userId!==userId||a.projectId!==pid||a.operationId!==operationId||a.requestHash!==nativeBlogRequestHash(request)||!Number.isSafeInteger(a.capMicro)||a.capMicro<0||a.capMicro>Math.round(DEFAULT_SEO_CAP_EUR*1e6))throw Error();return a;}catch{fail();}

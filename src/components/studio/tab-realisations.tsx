@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Plus, Save, Send, X } from "lucide-react";
 import { api, Badge, Button, Card, Empty, Input, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
+import { useRelecture } from "./publications-commun";
 import { SiteAJour } from "./site-a-jour";
 import { useT } from "../i18n";
 import { MediaPicker } from "./common";
@@ -30,6 +31,7 @@ export default function TabRealisations() {
   const { id, data: project } = useProject();
   const [archives, setArchives] = useState(false);
   const { data, reload, error } = useApi<{ realisations: Real[] }>(`/api/projects/${id}/realisations${archives ? "?archives=1" : ""}`);
+  useRelecture(() => void reload(), /tache-finie/);
   const [editing, setEditing] = useState<Partial<Real> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const versionId = project?.theme?.versionId ?? null, direction = project?.theme?.direction ?? "";

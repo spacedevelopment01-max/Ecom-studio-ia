@@ -106,12 +106,12 @@ export function ProjectSubscriptionDialog({ projectId, name, open, onClose, onCh
               {s.ai.pending && <p className="text-sm" role="status">{t("Une création en cours occupe une partie du budget. Attendez son résultat avant d'en lancer une autre ; les pourcentages montrent ce qui est déjà compté.", "A creation in progress uses part of the budget. Wait for its result before starting another; the percentages show what's already counted.")}</p>}
               <div>
                 <p className="flex justify-between text-sm"><span className="font-medium">{t("IA du forfait (ce projet)", "Plan AI (this project)")}</span><span className="tabular-nums">{t(`reste ${100 - s.ai.plan.used} %`, `${100 - s.ai.plan.used}% left`)}</span></p>
-                <div className="mt-1.5"><UsageMeter used={s.ai.plan.used} label={t("IA du forfait", "Plan AI")} /></div>
+                <div className="mt-1.5"><UsageMeter reste used={s.ai.plan.used} label={t("IA du forfait", "Plan AI")} /></div>
               </div>
               {s.ai.credits && (
                 <div>
                   <p className="flex justify-between text-sm"><span className="font-medium">{t("Recharges IA (ce projet)", "AI top-ups (this project)")}</span><span className="tabular-nums">{t(`reste ${100 - s.ai.credits.used} %`, `${100 - s.ai.credits.used}% left`)}</span></p>
-                  <div className="mt-1.5"><UsageMeter used={s.ai.credits.used} label={t("Recharges IA", "AI top-ups")} /></div>
+                  <div className="mt-1.5"><UsageMeter reste used={s.ai.credits.used} label={t("Recharges IA", "AI top-ups")} /></div>
                 </div>
               )}
               {paid && (

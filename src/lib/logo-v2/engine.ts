@@ -100,7 +100,7 @@ export async function developArtwork(ctx: JobContext, ai: LogoV2Ai, t: Territory
   if (await isPlaceholderShape(png)) {
     const d = decide("logo_artwork", { checker: "local", score: null, codes: ["placeholder_shape"] }, { attempt: POLICIES.logo_artwork.maxRetries });
     const checkId = saveCheck(d, { userId: loadProject(brief.projectId).userId, projectId: brief.projectId, jobId: ctx.job.id, candidateId: `logo-v2:${t.id}${tag}`, previousCheckId: null });
-    return { territory: t, candidate: cand, verdict: "REJECTED", score: null, reason: "symbole réduit à une forme géométrique de base (forme de remplissage, pas un logo travaillé) — aucune nouvelle image sans votre accord (bouton « Nouvelle version »)", codes: ["placeholder_shape"], attempts: 1, checkId, artworkReview: null };
+    return { territory: t, candidate: cand, verdict: "REJECTED", score: null, reason: L("le dessin n'est qu'une forme simple, pas un logo ; aucune nouvelle image sans votre accord", "the drawing is only a basic shape, not a logo; no new image without your agreement"), codes: ["placeholder_shape"], attempts: 1, checkId, artworkReview: null };
   }
   let previousCheckId: string | null = null;
   const userId = loadProject(brief.projectId).userId;
@@ -151,7 +151,7 @@ export async function developArtwork(ctx: JobContext, ai: LogoV2Ai, t: Territory
     const r = result.artworkReview;
     const d = r ? gateArtwork(r, t, expected, POLICIES.logo_artwork.maxRetries) : decide("logo_artwork", { checker: "ai", score: null, error: result.reason }, { attempt: POLICIES.logo_artwork.maxRetries });
     const verdict = d.verdict === "RETRY" ? "REJECTED" : d.verdict;
-    result = { ...result, verdict, reason: verdict === "FINAL" ? d.reason : `${d.reason} — aucune nouvelle image sans votre accord (bouton « Nouvelle version »)` };
+    result = { ...result, verdict, reason: verdict === "FINAL" ? d.reason : `${d.reason} ; ${L("aucune nouvelle image sans votre accord", "no new image without your agreement")}` };
   }
   return result;
 }

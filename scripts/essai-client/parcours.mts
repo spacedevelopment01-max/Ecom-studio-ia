@@ -26,7 +26,7 @@ p.forEach((x, i) => {
   clients[c] = { email, projet: x.id, nom: x.name, business: x.business_type === "services" ? "services" : "products" };
 });
 // Un Studio réglé : les prix des services ont été confirmés dans l'Administration (sans cela, toute création payante attend).
-if (process.env.DOUBLURE === "1") db.prepare("INSERT INTO settings(key,value) VALUES('ai.prices.checkedAt',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(Date.now()));
+if (process.env.DOUBLURE === "1") db.prepare("INSERT INTO settings(key,value,updated_at) VALUES('ai.prices.checkedAt',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").run(String(Date.now()), Date.now());
 db.close();
 fs.writeFileSync(path.join(dir, "essai.json"), JSON.stringify({ port, origine: `http://localhost:${port}`, motDePasse: MOT_DE_PASSE, clients }, null, 1));
 console.log(`Ouvert sur : ${Object.entries(clients).map(([k, v]) => `${k} (${v.nom})`).join(", ")}, http://localhost:${port}`);

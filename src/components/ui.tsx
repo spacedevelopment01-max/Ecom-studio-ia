@@ -141,7 +141,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "signal"; size?: "sm" | "md" | "lg"; loading?: boolean; icon?: ReactNode };
 
-const btnBase = "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 select-none whitespace-nowrap";
+const btnBase = "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 select-none whitespace-nowrap [&>svg]:shrink-0";
 const btnVariants = {
   primary: "bg-ink text-paper hover:-translate-y-0.5 hover:shadow-soft",
   signal: "bg-signal text-signal-ink hover:-translate-y-0.5 hover:shadow-soft",

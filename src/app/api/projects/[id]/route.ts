@@ -55,6 +55,8 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
     settings: p.settings,
     preparation: stateOf(p.id) ? {revision:stateOf(p.id)!.revision} : null,
     active: active.map(publicJob),
+    // La dernière tâche finie, même très courte : chaque écran relit ce qu'il montre (`project-context.tsx`).
+    derniereFin: one<{ f: number | null }>("SELECT MAX(finished_at) f FROM jobs WHERE project_id = ?", p.id)?.f ?? 0,
     counts,
     posts,
     theme: theme ? { versionId: theme.version.id, number: theme.version.number, direction: theme.spec.direction, summary: theme.version.summary, updatedAt: theme.version.created_at } : null,

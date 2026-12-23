@@ -23,7 +23,7 @@ import { isAutoUsable } from "../quality/usable";
 import { POLICIES } from "../quality/policies";
 import { saveAsset, type Asset } from "../library";
 import { loadProject, type Project } from "../projects";
-import { contentLang } from "../i18n-server";
+import { contentLang, L } from "../i18n-server";
 import { EUR } from "../billing";
 import { brandTypo, palette } from "../engine/images";
 import { localAdStrategy, type AdStrategy } from "../engine/ads";
@@ -421,7 +421,7 @@ async function oneFormat(o: OneInput): Promise<{ outcome: AdOutcome; review: AdR
     const d0 = gateAd({ local, review, reviewError, attempt, peopleAllowed: peopleAllowedFor(p) });
     // Essais épuisés sans défaut rédhibitoire et note correcte (≥ 6/10) : la création reste visible et modifiable,
     // marquée « à améliorer » (jamais jetée pour une accroche jugée banale ou un critère un peu faible).
-    const d = d0.verdict === "REJECTED" && !d0.fatal && d0.checked && (d0.score ?? 0) >= AD_KEEP_FLOOR ? { ...d0, verdict: "PROVISIONAL" as const, reason: `${d0.reason} — gardée, à améliorer` } : d0;
+    const d = d0.verdict === "REJECTED" && !d0.fatal && d0.checked && (d0.score ?? 0) >= AD_KEEP_FLOOR ? { ...d0, verdict: "PROVISIONAL" as const, reason: `${d0.reason} ; ${L("gardée, à améliorer", "kept, to improve")}` } : d0;
     const g = gateSave({ userId: p.userId, projectId: p.id, jobId, candidateId: `ads2:${concept.id}:${f.platform}:${f.aspect}` }, d);
     const asset = await saveAsset({
       projectId: p.id,
@@ -478,6 +478,6 @@ async function oneFormat(o: OneInput): Promise<{ outcome: AdOutcome; review: AdR
   }
   // Reprises arrêtées (rien de gratuit à tenter) : une création correcte sans défaut rédhibitoire reste « à améliorer ».
   if (last && last.outcome.verdict === "RETRY" && (last.outcome.score ?? 0) >= AD_KEEP_FLOOR && !last.outcome.codes.some((c) => POLICIES.ad_v2.fatal.includes(c)))
-    last = { ...last, outcome: { ...last.outcome, verdict: "PROVISIONAL", reason: `${last.outcome.reason} — gardée, à améliorer` } };
+    last = { ...last, outcome: { ...last.outcome, verdict: "PROVISIONAL", reason: `${last.outcome.reason} ; ${L("gardée, à améliorer", "kept, to improve")}` } };
   return last!;
 }

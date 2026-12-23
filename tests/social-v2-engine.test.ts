@@ -94,7 +94,7 @@ describe("Social V2 — parcours", async () => {
     expect(log.local).toBe(0);
     expect(free.produced).toBe(0);
     expect(free.skipped).toBe(4);
-    expect(free.notes.join(" ")).toMatch(/aucun gabarit/);
+    expect(free.notes.join(" ")).toMatch(/attend son image/);
     // Estimation acceptée : chaque image est une publication entièrement créée par l'IA, jamais une affiche montée.
     const made = await produceBatch(p, ids.slice(4, 6), deps, { allowPaid: true, maxCostEur: 5, approvedEstimateMicro: 200_000 });
     expect(made.produced).toBe(2);
@@ -119,7 +119,7 @@ describe("Social V2 — parcours", async () => {
     expect(reuse.byMethod.library ?? 0).toBe(0);
     // IA coupée : aucune dépense même si demandée.
     const off = mockSocialDeps({ aiActive: false });
-    expect(estimateProduction(p, ids, off.deps, { allowPaid: true }).notes.join(" ")).toMatch(/IA non disponible/);
+    expect(estimateProduction(p, ids, off.deps, { allowPaid: true }).notes.join(" ")).toMatch(/L'IA n'est pas active/);
   });
 
   it("barrière : affirmation inventée, information à compléter, média refusé, réel sans vidéo → approbation refusée ; contrôle local = PROVISOIRE", async () => {

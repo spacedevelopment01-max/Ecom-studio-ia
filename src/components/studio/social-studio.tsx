@@ -119,7 +119,7 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
   const [jour, setJour] = useState<string | undefined>();
   const [retour, setRetour] = useState<{ n: number; texte: string; annuler: () => Promise<void> } | null>(null);
   const toast = useToast();
-  useRelecture(() => void reload(), /social|\/posts|partout|\/products|calendrier|content/);
+  useRelecture(() => void reload(), /social|\/posts|partout|\/products|calendrier|content|tache-finie/);
   // Liens venus d'ailleurs : une publication à ouvrir, une photo choisie dans les fichiers.
   const [photo, setPhoto] = useState<string | null>(null);
   useEffect(() => {
@@ -610,7 +610,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
   // Le visuel créé en arrière-plan, ou une correction faite partout : relu tant que rien n'est en cours d'écriture ici.
   const empreinte = (x: Saisie | null) => (x ? JSON.stringify({ ...x, media: x.media.map((m) => m.id) }) : "");
   const modifie = !!f && !!depart && empreinte(f) !== empreinte(depart);
-  useRelecture(() => { if (!modifie && !busy) void reload().then(() => setF(null)); }, /partout|\/products|social\/v2$/);
+  useRelecture(() => { if (!modifie && !busy) void reload().then(() => setF(null)); }, /partout|\/products|social\/v2$|tache-finie/);
   if (!v || !f) return <Modal open onClose={onClose} title={t("Publication", "Post")}>{error && !v ? <p role="alert" className="text-sm text-bad">{error}</p> : <div className="grid place-items-center py-10"><Spinner /></div>}</Modal>;
   const p = v.post, etat = etatDe(p, relie);
   const locked = ["publishing", "published", "uncertain"].includes(p.status);

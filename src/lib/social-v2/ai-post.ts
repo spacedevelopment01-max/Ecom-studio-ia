@@ -3,6 +3,7 @@ import { authorizedPublicationTexts, copyNeedsEvidence, publicationCopyIssues } 
 import { acquiredCorrection, makeCopyReview } from "./publication-copy-recovery";
 import { creativeContract, creativeInstruction, editorialPages, commercialCta, EditorialBlockSchema, type CreativeContract, type EditorialBlock } from "./creative-contract";
 import { platformSpec } from "./platforms";
+import { CONSIGNE_FIN_DE_LEGENDE, sansOrdreEnFin } from "./fin-de-legende";
 import { publicationIdentity } from "../image-v2/publication-identity";
 import sharp from "sharp";
 import { brainView } from "../brain/facade";
@@ -93,6 +94,8 @@ export const AiPostCopySchema = z.object({
   headline: z.string().min(2).max(60),
   subline: z.string().max(60).default(""),
   cta: z.string().max(28),
+  /** Le texte publié sous l'image, quand le client a laissé l'IA écrire (`brief.legendeAEcrire`). */
+  legende: z.string().max(2200).optional(),
   scene: z.string().min(10).max(2000),
   concept: z
     .object({
@@ -306,6 +309,16 @@ export function planConceptOf(post: Pick<PostBrief, "editorialData">): AiPostCop
 
 const isPlanConcept = (post: Pick<PostBrief, "editorialData">) => !!planConceptOf(post);
 
+/** Le client a demandé une publication entière sans écrire son texte : la légende s'écrit avec l'image, dans le même appel. */
+export const legendeAEcrire = (post: Pick<PostBrief, "editorialData">) => post.editorialData?.legendeAEcrire === true;
+/** La légende écrite avec l'image n'est gardée que si tout y est confirmé, sans trou, sans mots-dièse et sans ordre en fin de texte. */
+export function legendeUtile(projets: Project[], brute: unknown, demande: string): string | null {
+  const nette = typeof brute === "string" ? sansOrdreEnFin(brute.replace(/(^|\s)#[\p{L}\p{N}_]+/gu, "$1").replace(/[ \t]+\n/g, "\n").trim()).caption.trim() : "";
+  if (nette.length < 40 || /\[(?:À|A) compléter|\[To complete/i.test(nette)) return null;
+  // Un prix confirmé peut être cité sans avoir été demandé ; un prix, un pourcentage ou une promesse que rien ne confirme, jamais.
+  return projets.some((p) => !publicationCopyIssues(p, { headline: nette, subline: "", cta: "" }, demande, []).some((x) => x.code !== "COMMERCIAL_NUMBER_NOT_REQUESTED")) ? nette : null;
+}
+
 export type AiPostDeps = {
   /** Relire la cible avant une nouvelle étape ; un acquis reste lisible sans appel. */
   beforeDispatch?:()=>void;
@@ -447,18 +460,20 @@ async function designPostInScope(p:Project,post:PostBrief,o:Parameters<typeof de
   let pages:ReturnType<typeof editorialPages>;
   try {pages=editorialPages(post); if(pages.length>platformSpec(post.network).carouselMax)throw new Error("Ce réseau ne permet pas ce nombre de pages de carrousel ; choisissez un réseau compatible.");}
   catch(e){return {assetId:null,costMicro:0,by:"image_v2",note:causePourLeClient(e)};}
-  const ids:string[]=[],group=stableHash("editorial-series-1",{project:p.id,post,aspect:o.aspect});let cost=0,attempts=0;let family:unknown;
+  const ids:string[]=[],group=stableHash("editorial-series-1",{project:p.id,post,aspect:o.aspect});let cost=0,attempts=0;let family:unknown,mots:Pick<MediaResult,"legende"|"titre">={};
   for(const [index,page] of pages.entries()) {
     const r=await designSinglePostWithAi(p,{...post,id:`${post.id}:page:${index+1}`,format:"image",headline:page.title,title:page.title,
+      // La légende d'un carrousel s'écrit une fois, avec sa première page.
+      ...(index&&legendeAEcrire(post)?{editorialData:{...post.editorialData,legendeAEcrire:false}}:{}),
       editorial:{...post.editorial,slides:undefined,steps:undefined,blocks:page.blocks},
       series:{id:group,index:index+1,total:pages.length,pages,family}}, {...o,maxCostEur:Math.max(0,o.maxCostEur-cost/1e6)},deps);
     cost+=r.costMicro;attempts+=r.attempts??0;
     if(!r.assetId)return {assetId:null,partialAssetIds:ids,costMicro:cost,attempts,by:"image_v2",note:`Carrousel incomplet, page ${index+1}/${pages.length} : ${r.note??"contrôle refusé"}. Pages utilisables conservées, aucune publication complète annoncée.`};
     ids.push(r.assetId);
-    if(index===0){const b=assetMeta<any>(getAsset(r.assetId)!).finalImage.brief;family={typography:b.typography,palette:b.palette,readingGrid:b.composition};}
+    if(index===0){if(r.legende)mots={legende:r.legende};const b=assetMeta<any>(getAsset(r.assetId)!).finalImage.brief;family={typography:b.typography,palette:b.palette,readingGrid:b.composition};}
   }
   for(const [index,aid] of ids.entries())run("UPDATE assets SET meta=json_set(meta,'$.carousel',json(?)) WHERE id=?",JSON.stringify({id:group,postId:post.id,index:index+1,total:ids.length,assetIds:ids}),aid);
-  return {assetId:ids[0],assetIds:ids,costMicro:cost,attempts,by:"image_v2"};
+  return {assetId:ids[0],assetIds:ids,costMicro:cost,attempts,by:"image_v2",...mots};
 }
 
 async function designSinglePostWithAi(
@@ -573,6 +588,11 @@ async function designSinglePostWithAi(
     by: "image_v2",
     note,
   });
+  /** La légende et le titre écrits avec l'image, à poser sur la publication (rien quand le client a écrit la sienne). */
+  const ecrite = (c: Pick<AiPostCopy, "legende"> | null | undefined, titre?: string): Pick<MediaResult, "legende" | "titre"> => {
+    const legende = legendeAEcrire(post) ? legendeUtile([p, p0], c?.legende, post.request ?? "") : null;
+    return legende ? { legende: applyWording(legende, rules), ...(titre?.trim() ? { titre: titre.trim() } : {}) } : {};
+  };
   const fits = (n: number) => spent() + n <= capMicro;
   const qcMax = deps.reviewMaxMicro?.() ?? 0;
   try {
@@ -583,7 +603,7 @@ async function designSinglePostWithAi(
       if(cached?.assetId){const a=getAsset(cached.assetId);if(!a||a.project_id!==p.id||a.deleted_at||!["ready","approved"].includes(a.status))return blocked("Version conservée indisponible : pas de nouvelle dépense automatique.");
         const texts=assetMeta<any>(a).aiPost?.texts,explicit=Object.values(deps.clientTexts??{}).filter((v):v is string=>typeof v==='string');
         if(!texts||!['headline','subline','cta'].every(field=>typeof texts[field]==='string')||publicationCopyIssues(p,texts,post.request??'',explicit,deps.confirmedCommercialTexts).length)return{...blocked("Le visuel acquis est conservé, mais ses affirmations commerciales doivent être relues. Aucun nouveau débit ni remplacement automatique."),code:'ACQUIRED_COPY_FACTS_REQUIRED',partialAssetIds:[a.id]};
-        return {assetId:a.id,costMicro:spent(),by:"image_v2",attempts:i+1};}
+        return {assetId:a.id,costMicro:spent(),by:"image_v2",attempts:i+1,...ecrite(publicationStageValue<AiPostCopy>(p.id,copyKey),texts.headline)};}
     }
     // Deterministic prerequisites BEFORE buying copy or claiming a pending receipt.
     if(mode==="two-step"&&!deps.layout)return {...blocked("Étape de mise en page demandée indisponible, aucun remplacement automatique."),code:"LAYOUT_STAGE_UNAVAILABLE"};
@@ -1036,13 +1056,14 @@ async function designSinglePostWithAi(
           costMicro: spent(),
           by: "image_v2",
           attempts: attempt + 1,
+          ...ecrite(acquired, t.headline),
         };
       }
       fix = result.fix;
       if (result.sceneFailed) sceneVersion++;
     }
     return blocked(
-      `Publication refusée après ${Math.min(AI_POST_ATTEMPTS,Math.max(1,o.maxAttempts??AI_POST_ATTEMPTS))} essai(s) : défauts et versions conservés, aucun remplacement local.`,
+      (n => n > 1 ? L(`${n} images essayées, aucune n'était assez réussie. Elles sont gardées dans vos images écartées.`, `${n} images tried, none was good enough. They're kept in your set-aside images.`) : L("L'image n'était pas assez réussie. Elle est gardée dans vos images écartées.", "The image wasn't good enough. It's kept in your set-aside images."))(Math.min(AI_POST_ATTEMPTS,Math.max(1,o.maxAttempts??AI_POST_ATTEMPTS))),
     );
   } catch (e) {
     return blocked(
@@ -1133,10 +1154,10 @@ Headline, image, light, physical materials, type and logo must be conceived toge
 If previousCreative is provided, preserve its exact texts and usable composition unless THIS client modification explicitly requests changing them. Do not treat a lighting retouch as a new campaign. Reformatting may recompose for the new ratio while preserving subject, logo and exact text.
 Use ALL five identity palette roles and validated heading/body families appropriately without recolouring the product. Deliberately vary concept, layout, lighting, location and scale from recent work; justify any wave, panel or special effect. Sharp detail or a documented closeup is allowed; never invent hidden faces. Explain the hierarchy, safe areas for ${context?.conceptAspects?.length ? `each of these formats: ${context.conceptAspects.join(", ")} (ONE common concept and scene serves all of them; say where the text sits in each format)` : context?.aspect}, logo placement, negative space and differentiation. No universal blur or luxury style. Text must be concise and useful.
 For organic content return blocks:[{kind:"paragraph|tip|step|question|answer|check|quote|source",title?:"...",text:"..."}]. Develop useful explanations, not just a slogan. Use confirmed facts and verified sources; missing knowledge is a reason to request material, not invent an answer. Preserve explicitly supplied blocks and authorized quotes verbatim. A photograph or community question may deliberately have no body blocks; advice, FAQ, checklist and tutorials need useful substance. A factual diagram needs documented data, never fabricated measurements. Ads may omit blocks.
-Return blocks, headline, subline (may be empty), cta (may be empty), scene (specific setting), concept:{idea,composition,framing,setting,light,materials,typography,effects,rationale,diversity,ctaStyle:"none"|"link"|"button"}.`,
-          maxTokens: 2000,
+${legendeAEcrire(post) ? `Also return legende: the text published UNDER the image on ${post.network}, in ${p.settings.language === "en" ? "English" : "French"}, 150 to 600 characters, two to five short sentences. First sentence: someone who has never heard of this brand stops and understands at once what it is about. Then one concrete, useful thing about THIS subject, and what is offered${p.business === "services" ? ", and where" : ""}, in everyday words. Only confirmed facts: no invented price, delay, figure, review or guarantee, no "[À compléter]". It completes the image and never repeats the headline word for word. Address the reader as the brand does in its own texts; without a sign, formal "vous". No hashtag. ${CONSIGNE_FIN_DE_LEGENDE}\n` : ""}Return blocks, headline, subline (may be empty), cta (may be empty), ${legendeAEcrire(post) ? "legende, " : ""}scene (specific setting), concept:{idea,composition,framing,setting,light,materials,typography,effects,rationale,diversity,ctaStyle:"none"|"link"|"button"}.`,
+          maxTokens: legendeAEcrire(post) ? 2500 : 2000,
         },
-        AiPostCopySchema.required({ concept: true,...(context?.creative?.purpose==="organic"?{blocks:true as const}:{}) }),
+        AiPostCopySchema.required({ concept: true,...(context?.creative?.purpose==="organic"?{blocks:true as const}:{}),...(legendeAEcrire(post)?{legende:true as const}:{}) }),
       );
     },
     async generate(prompt, aspect, reference, key, logo, options) {

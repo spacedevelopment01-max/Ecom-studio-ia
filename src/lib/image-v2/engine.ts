@@ -23,7 +23,7 @@ import { brainView } from "../brain/facade";
 import type { JobContext } from "../jobs";
 import { JobCancelled, JobPaused, UserFacingError } from "../jobs";
 import { aiActiveFor } from "../ai/access";
-import { all } from "../db";
+import { all, one as sqlOne } from "../db";
 import { CostCapReached, currentTrace, withCandidate, withTrace } from "../ai/trace";
 import { brainSnapshot } from "../brain/snapshot";
 import { gateSave, saveCheck } from "../quality/store";
@@ -106,7 +106,7 @@ type Plan = { action: "regenerate" | "change_direction" | "abandon" | "stop"; in
 export function targetedCorrection(d: GateDecision, r: ImageReview | null, brief: VisualBrief): Plan {
   const codes = [...d.fatalCodes, ...d.blockingCodes];
   if (brief.productFidelity && (codes.includes("product_altered") || codes.includes("wrong_product")))
-    return { action: "abandon", instruction: "produit transformé : la transformation est abandonnée, la photo d'origine (détourage) reste la référence" };
+    return { action: "abandon", instruction: L("le produit a été déformé : la transformation est abandonnée, votre photo reste la bonne", "the product was altered: the change is dropped, your photo stays the right one") };
   // Produit ressemblant aux détails près : pas de nouvelle génération payante pour un détail (gardée « à vérifier »).
   if (brief.productFidelity && r?.fix.target === "product") return { action: "stop", instruction: null };
   if (codes.includes("off_topic") || r?.fix.target === "direction") return { action: "change_direction", instruction: r?.fix.instruction || "scène hors sujet : changer de direction artistique" };
@@ -121,6 +121,15 @@ export function targetedCorrection(d: GateDecision, r: ImageReview | null, brief
   const instruction = [map[target], r?.fix.instruction, d.feedback].filter(Boolean).join(" — ");
   return instruction ? { action: "regenerate", instruction } : { action: "stop", instruction: null };
 }
+
+/** Ce qu'il faut réussir cette fois, dit en positif : nommer un défaut le fait revenir. */
+const CETTE_FOIS: Record<string, string> = {
+  off_topic: "le sujet demandé se voit en entier, net, au premier plan", brief_mismatch: "la demande du client est suivie à la lettre", bad_crop: "le sujet entier tient dans le cadre, avec de l'air autour", deformed: "chaque objet a une forme nette et réaliste",
+  text_in_image: "toutes les surfaces sont lisses et nues", artifacts: "un rendu net et propre jusque dans les détails", low_resolution: "une image nette et détaillée", weak_aesthetics: "une lumière travaillée, des matières riches, un seul point d'attention", brand_mismatch: "les couleurs et l'ambiance de la marque se reconnaissent",
+  unauthorized_person: "la scène ne contient que des lieux et des objets", product_altered: "le produit est exactement celui de la référence", product_changed: "le produit est exactement celui de la référence", wrong_product: "le produit est exactement celui de la référence", duplicate: "une scène nettement différente des images déjà faites",
+};
+const AUTREMENT = ["", "autre angle de vue", "autre lumière", "autre distance", "autre moment de la journée"];
+const apresUnRefus = (codes: string[], n: number) => [...new Set(codes.map((c) => CETTE_FOIS[c]).filter(Boolean)), ...(AUTREMENT[n] ? [AUTREMENT[n]] : codes.some((c) => CETTE_FOIS[c]) ? [] : ["une proposition nettement différente"])].join(" ; ");
 
 const hash = (s: string) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 16);
 
@@ -214,7 +223,7 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
   // Une correction volontairement proche de sa source/style n'est pas un doublon indésirable.
   // Les autres acquis gardent leur contrôle ; l'application de la demande et les changements hors périmètre sont relus.
   const projectH = projectHashes(p.id).filter(h=>!editReferenceHashes.includes(h));
-  let lastReason = "aucune image retenue";
+  let lastReason = L("aucune image retenue", "no image kept");
 
   // 2. Recherche (banques d'images). Recherche du client : son texte tel quel, élargie et silhouettes s'il les a cochées.
   const bank = req.bankSearch;
@@ -307,16 +316,17 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
   // photo du produit ; sinon rien n'est créé et la raison est dite (jamais de gabarit à la place).
   // 3. Génération (dernier recours pour le métier ; seul parcours pour le produit réel).
   if (!stages.includes("generate") || req.allowGenerate === false) return { outcome: none(lastReason), changeDirection: false };
-  if (!deps.canGenerate) return { outcome: none(`${lastReason} ; génération non disponible (forfait ou fournisseur)`), changeDirection: false };
+  if (!deps.canGenerate) return { outcome: none(L(`${lastReason} ; la création par l'IA n'est pas disponible pour l'instant`, `${lastReason}; AI creation isn't available right now`)), changeDirection: false };
   // Une image générée n'est utilisable qu'après son contrôle : sans contrôle IA possible, elle ne serait jamais
   // validée — elle serait payée pour rien. Aucune génération payante dans ce cas.
-  if (!deps.canReview) return { outcome: none(`${lastReason} ; génération non lancée : aucun contrôle IA disponible pour la valider (rien n'est payé)`), changeDirection: false };
+  if (!deps.canReview) return { outcome: none(L(`${lastReason} ; rien n'a été créé ni compté : le contrôle de l'image n'est pas disponible pour l'instant`, `${lastReason}; nothing was created or counted: the image check isn't available right now`)), changeDirection: false };
   const path = deps.path(brief);
-  if (path === "none") return { outcome: none(brief.productFidelity ? "aucune image du produit sans photo de référence détourée et un parcours fidèle (aucun produit inventé)" : "aucun fournisseur d'images disponible"), changeDirection: false };
+  if (path === "none") return { outcome: none(brief.productFidelity ? L("il faut une photo de votre produit : le Studio ne l'invente jamais", "a photo of your product is needed: the Studio never invents it") : L("la création d'images n'est pas disponible pour l'instant", "image creation isn't available right now")), changeDirection: false };
   const reference = brief.references[0] ? deps.reference(brief.references[0]) : null;
-  if (brief.productFidelity && !reference) return { outcome: none("photo de référence du produit introuvable"), changeDirection: false };
+  if (brief.productFidelity && !reference) return { outcome: none(L("la photo de votre produit est introuvable", "the photo of your product can't be found")), changeDirection: false };
 
   const maxAttempts = Math.min(POLICIES.image_v2.maxRetries + 1,req.attemptLimit??Infinity);
+  const commande = jobId ? sqlOne<{ t: number }>("SELECT created_at t FROM jobs WHERE id = ?", jobId)?.t ?? null : null;
   const wording = loadWordingRules(p.id);
   const prompts = new Set<string>();
   const corrections: string[] = [];
@@ -325,8 +335,11 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
   for (let attempt = 0;attempt < maxAttempts;attempt++) {
     if(req.binding&&resolveImageBinding(loadProject(p.id),req.binding).digest!==req.bindingDigest)throw new UserFacingError(L("Vos informations ont changé depuis cette demande. Vos images sont gardées ; relancez la demande quand vous voulez.","Your information changed since this request. Your images are kept; send the request again whenever you like."),'image_binding_changed');
     // Vocabulaire du client (ex. ARVEN : « montre », jamais « chronographe ») : appliqué à chaque consigne.
-    const prompt = generationRequestPrompt(brief,wording,correction);
-    const ph = hash(prompt);
+    let prompt = generationRequestPrompt(brief,wording,correction), ph = hash(prompt);
+    // Redemandée après un refus : elle repart de ce qui n'allait pas, jamais avec la même consigne. Une tâche reprise après une coupure, elle, ne repaie rien.
+    if (attempt === 0 && commande) for (let n = 0, m = memoOf(p.id, `gen:${ph}`, bh); n < 5 && m?.verdict === "REJECTED" && (m.created_at ?? Infinity) < commande; n++, m = memoOf(p.id, `gen:${ph}`, bh)) {
+      correction = apresUnRefus(m.codes, n); prompt = generationRequestPrompt(brief,wording,correction); ph = hash(prompt);
+    }
     // Jamais deux fois la même consigne (une reprise identique ne changerait rien, et se paierait).
     if (prompts.has(ph) || memoOf(p.id, `gen:${ph}`, bh)?.verdict === "REJECTED") break;
     prompts.add(ph);
@@ -394,7 +407,7 @@ async function one(ctx: JobContext | null, p: Project, req: ImageRequestV2, deps
       seriesHashes.push(local.hash);
       return { outcome: last, changeDirection: false };
     }
-    if (keep) return { outcome: { ...last, verdict: "PROVISIONAL", assetId: asset.id, reason: `${d.reason} — gardée, à vérifier` }, changeDirection: false };
+    if (keep) return { outcome: { ...last, verdict: "PROVISIONAL", assetId: asset.id, reason: `${d.reason} ; ${L("gardée, à vérifier", "kept, to check")}` }, changeDirection: false };
     if (plan.action === "abandon") return { outcome: { ...last, verdict: "REJECTED", reason: plan.instruction ?? d.reason }, changeDirection: false };
     if (plan.action === "change_direction") return { outcome: { ...last, verdict: "REJECTED" }, changeDirection: true };
     if (plan.action !== "regenerate" || !plan.instruction) break;

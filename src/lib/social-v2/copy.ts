@@ -227,6 +227,18 @@ const BUYBANK: { fr: Tpl[]; en: Tpl[] } = {
   ],
 };
 
+/** Le sujet choisi par le client pour UNE publication : son nom, ce qu'il en a dit, jamais un trou à remplir. */
+export const DU_SUJET: { fr: Tpl[]; en: Tpl[] } = {
+  fr: [
+    (x, c) => ({ hook: `${cap(strip(x.a))}${c.f.business === "services" && c.city ? ` à ${c.city}` : ""}.`, body: x.b ? `${cap(strip(x.b))}.` : "", headline: short(x.a) }),
+    (x, c) => ({ hook: c.f.business === "services" ? `${cap(strip(x.a))} : comment ça se passe ?` : `${cap(strip(x.a))}, vu de près.`, body: x.b ? `${cap(strip(x.b))}.` : "", headline: short(x.a) }),
+  ],
+  en: [
+    (x, c) => ({ hook: `${cap(strip(x.a))}${c.f.business === "services" && c.city ? ` in ${c.city}` : ""}.`, body: x.b ? `${cap(strip(x.b))}.` : "", headline: short(x.a) }),
+    (x, c) => ({ hook: c.f.business === "services" ? `${cap(strip(x.a))}: how does it work?` : `${cap(strip(x.a))}, up close.`, body: x.b ? `${cap(strip(x.b))}.` : "", headline: short(x.a) }),
+  ],
+};
+
 /** Pas de matière : une publication qui demande précisément ce qui manque (jamais d'invention). */
 function missing(pillar: Pillar, lang: string, n: number): { hook: string; body: string; headline: string } {
   // Rôle de la structure hebdomadaire : demande précise (« vos vraies étapes de fabrication… »).

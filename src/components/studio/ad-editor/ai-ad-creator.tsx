@@ -237,7 +237,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
               >
                 <span className="min-w-0 whitespace-normal text-center">
                   {t("Créer la publicité", "Create the ad")}
-                  {quote != null ? ` · ${budget.label(quote)}` : ""}
+                  {quote != null ? ` · ${budget.short(quote)}` : ""}
                 </span>
               </Button>
             </div>

@@ -185,8 +185,8 @@ export function AiImageActions({
               "AI can't redo this image for this project: only a temporary preview, with added borders, can be created.",
             )
           : t(
-              "Aperçu gratuit avec fond flou : il ne constitue pas une campagne recomposée ou validée. Nouvelle version : même produit ou service, coût probable indiqué sur le bouton (une reprise éventuelle est annoncée), l'originale est gardée.",
-              "Free blurred-background preview: this is not a recomposed or validated campaign. New version: same product or service, likely cost shown on the button (any redo is announced), the original is kept.",
+              "Aperçu gratuit : l'image d'aujourd'hui posée sur un fond flou, pour se faire une idée. Nouvelle version : même produit ou service, refaite par l'IA ; son prix est sur le bouton, et l'originale est gardée.",
+              "Free preview: today's image on a blurred background, to get an idea. New version: same product or service, redone by AI; its price is on the button, and the original is kept.",
             )}
       </p>
     </div>

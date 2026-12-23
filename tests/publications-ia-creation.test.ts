@@ -65,7 +65,7 @@ describe("Publications entièrement faites par l'IA (création du projet)", asyn
     expect(res.produced).toBe(0);
     expect(log.local).toBe(0);
     expect(res.spentMicro).toBe(227_000);
-    expect(res.notes.join(" ")).toMatch(/aucun gabarit/);
+    expect(res.notes.join(" ")).toMatch(/attend son image/);
   });
 
   it("les vidéos ne comptent pas parmi les publications en image", () => {

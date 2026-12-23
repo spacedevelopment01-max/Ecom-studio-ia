@@ -19,6 +19,7 @@ import { BRAIN_VERSION, stableHash } from "./hash";
 import { json } from "../db";
 import { enListe, lignesDesProduits, RIEN_DE_LU, type Dit } from "../faits-du-projet";
 import { indispensable } from "../syna-agent/fiche";
+import { defautEnClair } from "../quality/en-clair";
 import { seLit, sujetEnClair } from "./memory-norm";
 import type { BrainSnapshot } from "./snapshot";
 
@@ -108,23 +109,6 @@ const memoryScopes = (s: string): readonly Scope[] | "*" => MEMORY_SCOPE[s] ?? (
 /** Scope concerné par un constat du contrôle qualité, selon le livrable contrôlé. */
 const DELIVERABLE_SCOPE = (d: string): Scope[] =>
   d.startsWith("logo") ? ["logo"] : d.startsWith("stock") ? ["stock", "image"] : d.startsWith("image") || d === "cutout" || d === "ugc_frame" ? ["image"] : d.startsWith("video") || d === "ugc_clip" ? ["video"] : d === "copy_shop" ? ["shop_copy"] : d === "seo_meta" ? ["seo"] : d === "blog_article" ? ["blog"] : d.startsWith("social") ? ["social"] : d === "ad_copy" ? ["advertising"] : d.startsWith("theme") ? ["theme"] : [];
-
-/** Libellés des codes de défauts connus (sinon le code lui-même, lisible). */
-const CODE_LABEL: Record<string, string> = {
-  cliche: "symboles clichés",
-  claim: "affirmations non vérifiées",
-  small_sizes: "illisible en petite taille",
-  name_mismatch: "nom mal écrit",
-  extra_text: "texte en trop",
-  resembles_known_brand: "ressemblance avec une marque connue",
-  unreadable_letters: "lettres illisibles",
-  off_topic: "hors sujet par rapport au métier",
-  empty_wall: "scènes de mur vide hors sujet",
-  wrong_product: "mauvais produit",
-  deformed: "formes déformées",
-  text_in_image: "texte dans l'image",
-};
-const codeLabel = (c: string) => CODE_LABEL[c] ?? c.replace(/_/g, " ");
 
 const MODE_LABEL: Record<string, string> = { booking: "rendez-vous en ligne (lien de réservation)", quote: "demande de devis", call: "appel téléphonique", form: "formulaire de contact" };
 
@@ -347,7 +331,7 @@ export function brainItems(s: BrainSnapshot): BrainItem[] {
       stable: false,
       scopes: [...sc, "all"],
       source: "quality",
-      text: `Défaut récurrent détecté par le contrôle qualité (${a.count}×) : ${codeLabel(a.code)} — indication sur le générateur, pas une préférence du client.`,
+      text: `Défaut récurrent détecté par le contrôle qualité (${a.count}×) : ${defautEnClair(a.code, "fr")} — indication sur le générateur, pas une préférence du client.`,
       data: a,
     });
   }

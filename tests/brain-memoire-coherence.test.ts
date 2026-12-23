@@ -127,7 +127,7 @@ describe("Project Brain 2B — mémoire et cohérence", async () => {
       check("PROVISIONAL", 0, "none", ["cliche"]);
       expect(all("SELECT id FROM memory WHERE project_id = ?", pid)).toHaveLength(0);
       const logo = contextFor(brainSnapshot(pid), "logo").stable;
-      expect(logo).toMatch(/INDICATIONS[\s\S]*Défaut récurrent détecté par le contrôle qualité \(2×\) : symboles clichés/);
+      expect(logo).toMatch(/INDICATIONS[\s\S]*Défaut récurrent détecté par le contrôle qualité \(2×\) : symbole trop vu/);
       expect(logo).not.toMatch(/REFUS du client/);
       expect(hashes(pid)).toEqual(before);
     });

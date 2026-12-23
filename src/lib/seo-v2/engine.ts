@@ -64,6 +64,8 @@ export type ContentRequestV2 = {
   lang?: ContentLang;
   /** Demande en clair du client (intention). */
   request?: string | null;
+  /** Le sujet choisi par le client pour un article : son titre de travail, tant que l'article n'a pas le sien. */
+  titre?: string | null;
   keyword?: Keyword | null;
   /** Plafond de dépense RÉEL de la tâche (euros). */
   maxCostEur?: number;
@@ -90,7 +92,7 @@ const KIND_PAGE: Partial<Record<ContentType, PageRef["kind"][]>> = {
 };
 
 /** Page visée : la clé donnée, sinon la première du bon type ; un article sans page devient une page prévue. */
-export function targetPage(pages: PageRef[], type: ContentType, pageKey: string | null | undefined, strategy: SeoStrategy, keyword?: Keyword | null): PageRef {
+export function targetPage(pages: PageRef[], type: ContentType, pageKey: string | null | undefined, strategy: SeoStrategy, keyword?: Keyword | null, titre?: string | null): PageRef {
   const byKey = pageKey ? resolvePage(pages, pageKey) : null;
   if (byKey && (!KIND_PAGE[type] || KIND_PAGE[type]!.includes(byKey.kind))) return byKey;
   if (pageKey) throw new UserFacingError(L("La page visée est introuvable ou ne correspond pas à ce contenu. Sélectionnez sa cible à nouveau.", "The target page is missing or doesn't match this content. Select the target again."));
@@ -100,7 +102,7 @@ export function targetPage(pages: PageRef[], type: ContentType, pageKey: string 
   const title = keyword?.term ?? strategy.calendar[0]?.title ?? strategy.themes[0] ?? type;
   const home = pages.find((p) => p.kind === "home");
   if (type === "faq" || type === "metadata" || type === "ad_copy") return home ?? { key: `${type}:principal`, title, url: null, kind: "page", status: "planned" };
-  return { key: `article:${crypto.createHash("sha256").update(title).digest("hex").slice(0, 10)}`, title: title.charAt(0).toUpperCase() + title.slice(1), url: null, kind: "article", status: "planned" };
+  return { key: `article:${crypto.createHash("sha256").update(title).digest("hex").slice(0, 10)}`, title: titre?.trim() || title.charAt(0).toUpperCase() + title.slice(1), url: null, kind: "article", status: "planned" };
 }
 
 type RunResult = ContentRunResult & { strategy: SeoStrategy; stoppedByCostCap: boolean };
@@ -159,7 +161,7 @@ async function engine(ctx: JobContext | null, p: Project, req: ContentRequestV2,
   const pages = sitePages(p);
   const research = researchKeywords(p, lang, pages);
   const strategy = seoStrategy(p, lang, { pages, research });
-  const page = req.target?.page ?? targetPage(pages, req.type, req.pageKey, strategy, req.keyword);
+  const page = req.target?.page ?? targetPage(pages, req.type, req.pageKey, strategy, req.keyword, req.titre);
   const item = page.key.startsWith("product:catalog:") ? p.catalog.find((c) => `product:catalog:${c.key}` === page.key) ?? null : req.target&&req.type==="product_page"?p.catalog.find(c=>c.name.trim()===page.title.trim())??null:null;
   let facts = verifiedFacts(p, item, {confirmedCategoryOnly:!!req.nativeBinding});
   if (page.kind === "service") {

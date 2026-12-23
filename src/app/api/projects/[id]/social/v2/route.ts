@@ -250,7 +250,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       // Sujet vérifié contre le projet (jamais un produit ou service d'un autre projet).
       const subject = b.subject ? resolveSubject(p, b.subject) : null;
       if (b.subject && (!subject || subject.kind !== b.subject.kind || subject.key !== (b.subject.kind === "service" ? b.subject.name.trim() : b.subject.key))) throw new HttpError(400, L("Produit ou service introuvable dans ce projet.", "Product or service not found in this project."));
-      const one = createOnePost(p, { kind: b.kind, date: b.date, time: b.time, timezone: b.timezone, platforms: b.platforms, pillar: b.pillar, headline: b.headline, lang: p.settings.language === "en" ? "en" : "fr", subject: b.subject ?? null, request: b.request ?? null,caption:b.caption,editorial:b.editorial });
+      const one = createOnePost(p, { kind: b.kind, date: b.date, time: b.time, timezone: b.timezone, platforms: b.platforms, pillar: b.pillar, headline: b.headline, lang: p.settings.language === "en" ? "en" : "fr", subject: b.subject ?? null, request: b.request ?? null,caption:b.caption,editorial:b.editorial, legendeParIA: b.mode !== "free" && b.kind !== "video" });
       const params = produceParams(b.kind, b.mode);
       if (params.allowPaid) {
         const job = enqueue({ userId: user.id, projectId: p.id, type: "social.v2.produce", label: b.kind === "video" ? L("Publication vidéo", "Video post") : L("Publication image", "Image post"), payload: { projectId: p.id, ids: one.ids,expectedInputs:productionInputVersions(p.id,one.ids), allowPaid: true, maxCostEur: capOne / 1e6, approvedEstimateMicro: quote, aiImages: params.aiImages ?? null, aiBackground: !!params.aiBackground } });

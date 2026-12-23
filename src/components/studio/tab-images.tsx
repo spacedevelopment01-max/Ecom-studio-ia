@@ -412,7 +412,7 @@ function CreateImage({ services, q, onStarted,preparation }: { preparation?:Them
   // n'est décomptée que si elle a lieu, et elle est annoncée.
   const budget = useBudgetPct();
   const unit = q ? q.quote.ai_image : null;
-  const price = unit == null ? null : budget.label(Math.round(unit * 1e6 * f.count));
+  const price = unit == null ? null : budget.label(Math.round(unit * 1e6 * f.count)), court = unit == null ? null : budget.short(Math.round(unit * 1e6 * f.count));
   const operation=useRef<string|null>(null);
   const sending=useRef(false);
   useEffect(()=>{operation.current=null;},[f,id]);
@@ -456,7 +456,7 @@ function CreateImage({ services, q, onStarted,preparation }: { preparation?:Them
       <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm">{price ? t(<>Coût probable : <strong>{price}</strong>. Si le contrôle demande une 2e image, elle est comptée et vous êtes prévenu. Rien n'est lancé sans votre clic.</>, <>Likely cost: <strong>{price}</strong>. If the check needs a 2nd image, it is counted and you are told. Nothing starts without your click.</>) : t("Calcul du prix…", "Calculating the price…")}</p>
         <Button icon={<Wand2 className="size-4" />} loading={busy} disabled={busy || !ai || !price} onClick={go} data-bank-create-go>
-          {t(`Créer · ${price ?? "…"}`, `Create · ${price ?? "…"}`)}
+          {t(`Créer · ${court ?? "…"}`, `Create · ${court ?? "…"}`)}
         </Button>
       </div>
     </div>

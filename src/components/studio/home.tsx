@@ -255,7 +255,7 @@ function ProjectTile({ p, onManage, onDeleted }: { p: ProjectCard; onManage: () 
         {p.ai && (
           <div>
             <p className="flex justify-between text-xs text-ink-2"><span>{t("IA du forfait", "Plan AI")}</span><span className="tabular-nums">{p.ai.paused ? t("En pause", "Paused") : t(`reste ${100 - p.ai.plan.used} %`, `${100 - p.ai.plan.used}% left`)}</span></p>
-            <div className="mt-1"><UsageMeter used={p.ai.plan.used} label={t("IA du forfait", "Plan AI")} thin /></div>
+            <div className="mt-1"><UsageMeter reste used={p.ai.plan.used} label={t("IA du forfait", "Plan AI")} thin /></div>
           </div>
         )}
         <div className="mt-auto grid gap-2 pt-1">

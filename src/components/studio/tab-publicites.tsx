@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { BarChart3, Clapperboard, Download, FolderOpen, Gauge, ImageIcon, Megaphone, Target } from "lucide-react";
 import { Badge, Button, Card, cx, Empty, useApi } from "../ui";
 import { useProject } from "./project-context";
+import { useRelecture } from "./publications-commun";
 import { StatusBadge, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
 import { useT } from "../i18n";
@@ -55,6 +56,7 @@ export default function TabPublicites() {
   };
   const { data: files, reload } = useApi<{ assets: AssetView[] }>(`/api/projects/${id}/files?role=ad,video&latest=1`);
   const { data: camps,reload:reloadCampaigns } = useApi<{ campaigns: Campaign[] }>(`/api/projects/${id}/campaigns`);
+  useRelecture(() => { void reload(); void reloadCampaigns(); }, /tache-finie/);
   const adVisuals = (files?.assets ?? []).filter((a) => isAdVisual(a) && !(a.fileName ?? a.name).includes("refusee"));
   const counts = { images: adVisuals.filter((a) => a.kind === "image").length, videos: adVisuals.filter((a) => a.kind === "video").length, campaigns: camps?.campaigns.length ?? 0 };
   return (

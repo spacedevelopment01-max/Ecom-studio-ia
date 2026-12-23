@@ -11,7 +11,8 @@ import { createPlanV2 } from "./planner";
 import { postsOfPlan } from "./production";
 import type { SocialDeps } from "./deps";
 import type { Platform } from "./platforms";
-import type { CreativeSubject } from "../creative-subject";
+import { resolveSubject, type CreativeSubject } from "../creative-subject";
+import type { Atom } from "./copy";
 import { EditorialSchema, type Editorial } from "./creative-contract";
 import { platformSpec } from "./platforms";
 
@@ -37,7 +38,17 @@ export type OneRequest = {
   request?: string | null;
   caption?: string;
   editorial?: Editorial;
+  /** Publication entièrement par l'IA, sans texte du client : la légende s'écrit avec l'image, dans le même appel (`ai-post.ts`). */
+  legendeParIA?: boolean;
 };
+
+/** La matière d'un sujet choisi : son nom, ce que le client en a dit, son prix. */
+function matiereDuSujet(p: Project, s: CreativeSubject | null | undefined): Atom[] | undefined {
+  if (!s) return undefined;
+  const x = resolveSubject(p, s); if (!x) return undefined;
+  const premiere = (t: string) => (t.split(/(?<=[.!?])\s/)[0] ?? "").trim(), service = x.kind === "service" ? p.services.services.find((v) => v.name.trim() === x.key) : null;
+  return [{ key: `sujet:${x.key}`.slice(0, 80), a: x.name, b: premiere(x.summary) || service?.price || "", kind: x.kind === "service" ? "svc" : "item" }];
+}
 
 /** Mode payant ? (gratuit : aucune dépense, jamais d'IA). */
 export const paidMode = (m: OneMode) => m !== "free";
@@ -75,16 +86,21 @@ function createOneInScope(p:Project,r:OneRequest):ReturnType<typeof createOnePos
     formatMix: r.kind === "video" ? { video: 100 } : r.kind==="carousel"?{carousel:100}:{ image: 100 },
     priority: r.pillar ? [r.pillar] : undefined,
     lang: r.lang,
+    ...(r.caption == null && r.subject ? { matiere: matiereDuSujet(p, r.subject) } : {}),
   });
   const ids = postsOfPlan(res.planId);
+  if (r.legendeParIA && r.caption == null && ids.length) run(`UPDATE posts SET brief = json_set(COALESCE(brief, '{}'), '$.legendeAEcrire', json('true')) WHERE plan_id = ?`, res.planId);
   const head = r.headline?.trim();
-  if (head && ids.length) run(`UPDATE posts SET title = ?, brief = json_set(COALESCE(brief, '{}'), '$.headline', ?) WHERE plan_id = ?`, head.slice(0, 120), head.slice(0, 120), res.planId);
+  if (head && ids.length) run(`UPDATE posts SET title = ?, brief = json_set(COALESCE(brief, '{}'), '$.headline', ?, '$.titreDuClient', json('true')) WHERE plan_id = ?`, head.slice(0, 120), head.slice(0, 120), res.planId);
   if (r.subject && ids.length) run(`UPDATE posts SET brief = json_set(COALESCE(brief, '{}'), '$.subject', json(?)) WHERE plan_id = ?`, JSON.stringify(r.subject), res.planId);
   const ask = r.request?.trim();
   if (ask && ids.length) run(`UPDATE posts SET brief = json_set(COALESCE(brief, '{}'), '$.request', ?) WHERE plan_id = ?`, ask, res.planId);
   if (r.caption!=null) run("UPDATE posts SET caption=? WHERE plan_id=?",r.caption,res.planId);
   if (r.editorial) run("UPDATE posts SET brief=json_set(COALESCE(brief,'{}'),'$.editorial',json(?)) WHERE plan_id=?",JSON.stringify(r.editorial),res.planId);
   if(r.pillar)run("UPDATE posts SET pillar=? WHERE plan_id=?",r.pillar,res.planId);
+  // Le sujet, la demande ou le thème posés après coup changent la publication : sans nouvelle trace, elle était refusée à la création de son
+  // image (« relève d'un ancien angle », 23 décembre 2026, en choisissant simplement un service).
+  if (!head && r.caption == null) for (const postId of ids) strategyContent(p.id, "post", postId, { stamp: strategyStamp(p.id) });
   if (head || r.caption != null) for (const postId of ids) {
     // The explicit creation request attaches this exact client copy to its chosen communication angle.
     // Keep it protected without erasing its provenance. Publishing still requires native approval.

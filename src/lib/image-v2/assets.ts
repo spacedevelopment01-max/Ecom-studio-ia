@@ -117,10 +117,10 @@ export function usedStockKeys(projectId: string): Set<string> {
 
 // ---------------------------------------------------------------- candidats déjà regardés
 
-export type CandidateMemo = { verdict: string; score: number | null; codes: string[]; check_id: string | null; asset_id: string | null; phash: string | null };
+export type CandidateMemo = { verdict: string; score: number | null; codes: string[]; check_id: string | null; asset_id: string | null; phash: string | null; created_at?: number };
 
 export function memoOf(projectId: string, candidateKey: string, briefHash: string): CandidateMemo | null {
-  const r = one<CandidateMemo & { codes_json: string }>("SELECT verdict, score, codes_json, check_id, asset_id, phash FROM image_candidates WHERE project_id = ? AND candidate_key = ? AND brief_hash IN (?, '*')", projectId, candidateKey, briefHash);
+  const r = one<CandidateMemo & { codes_json: string }>("SELECT verdict, score, codes_json, check_id, asset_id, phash, created_at FROM image_candidates WHERE project_id = ? AND candidate_key = ? AND brief_hash IN (?, '*')", projectId, candidateKey, briefHash);
   return r ? { ...r, codes: json<string[]>(r.codes_json, []) } : null;
 }
 
