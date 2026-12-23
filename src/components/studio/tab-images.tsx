@@ -12,6 +12,7 @@ import { aspectLabel } from "@/lib/aspect-label";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Search, Upload, Wand2 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, Select, Toggle, useApi, useToast } from "../ui";
+import { IaEnPause } from "./ia-en-pause";
 import { useProject } from "./project-context";
 import { JobProgress, ROLE_LABEL, StatusBadge, useActive, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
@@ -226,7 +227,7 @@ export function ImageAiNotice({ reason }: { reason?: string | null }) {
   return (
     <div className="rounded-2xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn" data-image-ai-notice>
       <strong>{t("Création d'images par l'IA indisponible pour l'instant.", "AI image creation is unavailable for now.")}</strong>{" "}
-      {reason ? `${majuscule(reason)}${/[.!?]$/.test(reason) ? "" : "."}` : t("Budget IA du mois utilisé, ou IA momentanément indisponible.", "This month's AI budget is used up, or AI is temporarily unavailable.")}{" "}
+      {reason ? `${majuscule(reason)}${/[.!?]$/.test(reason) ? "" : "."}` : <IaEnPause className="inline text-inherit" />}{" "}
       {t("Aucune image n'est fabriquée à la place : vous pouvez ajouter vos photos ou chercher des photos libres.", "No image is made instead: you can upload your photos or search royalty-free photos.")}
     </div>
   );
@@ -447,7 +448,7 @@ function CreateImage({ services, q, onStarted,preparation }: { preparation?:Them
         <span className="block text-xs text-muted">{services ? t("Une image de votre métier ou de votre activité, contrôlée avant d'arriver dans la banque.", "An image of your trade or business, checked before it reaches the bank.") : t("Une scène autour de votre vrai produit, contrôlée avant d'arriver dans la banque.", "A scene around your real product, checked before it reaches the bank.")}</span>
         <span className="mt-1 inline-block rounded-full bg-signal-soft px-2 py-0.5 text-[11px] font-semibold text-signal">{badge}</span>
       </div>
-      {q && !ai && <p className="text-xs text-warn" data-bank-create-unavailable>{q.reason ? `${majuscule(q.reason)}${/[.!?]$/.test(q.reason) ? "" : "."}` : t("Création par l'IA indisponible pour ce projet : budget IA du mois utilisé, ou IA momentanément indisponible.", "AI creation unavailable for this project: this month's AI budget is used up, or AI is temporarily unavailable.")} {t("Aucune autre image n'est mise à la place.", "No other image is put in its place.")}</p>}
+      {q && !ai && <div data-bank-create-unavailable>{q.reason ? <p className="text-xs text-warn">{`${majuscule(q.reason)}${/[.!?]$/.test(q.reason) ? "" : "."}`} {t("Aucune autre image n'est mise à la place.", "No other image is put in its place.")}</p> : <IaEnPause className="text-xs">{t("Aucune autre image n'est mise à la place.", "No other image is put in its place.")}</IaEnPause>}</div>}
       {(
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Sujet (facultatif)", "Subject (optional)")} htmlFor="bc-topic"><Input id="bc-topic" value={f.topic} maxLength={200} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={services ? t("Ex. atelier lumineux, matériaux posés", "E.g. bright workshop, materials laid out") : t("Ex. sur une table en bois, lumière du matin", "E.g. on a wooden table, morning light")} /></Field>

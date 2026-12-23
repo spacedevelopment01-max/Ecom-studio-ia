@@ -13,6 +13,7 @@ import {PLANS,type PlanId} from '@/lib/plans';
 import { JobProgress, StatusBadge, useActive, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
 import { MontagePhotos } from "./montage-photos";
+import { IaEnPause } from "./ia-en-pause";
 import { useLang, useT } from "../i18n";
 import { PlanRequired, useBudgetPct, useCreationLocked } from "../billing-client";
 import { BANK_IMAGE_ROLES, BANK_VIDEO_ROLES, isBankImage } from "@/lib/media/bank";
@@ -228,7 +229,7 @@ function AiClip({ onStarted,preparation }: { onStarted: (jobId?: string) => void
       setBusy(false);
     }
   };
-  if (q && !q.ai) return <p className="text-sm text-muted" data-bank-ai-off>{t("La création de plans par l'IA n'est pas disponible pour ce projet (compte sans abonnement, budget IA du mois utilisé ou IA momentanément indisponible). Cherchez plutôt des plans libres de droits (gratuit) ou ajoutez vos vidéos.", "AI clip creation isn't available for this project (account without a subscription, this month's AI budget used up or AI temporarily unavailable). Search royalty-free clips instead (free) or upload your videos.")}</p>;
+  if (q && !q.ai) return <div data-bank-ai-off><IaEnPause>{t("En attendant, vous pouvez chercher des plans libres de droits (gratuit) ou ajouter vos vidéos.", "Meanwhile, you can search royalty-free clips (free) or upload your videos.")}</IaEnPause></div>;
   return (
     <div className="grid gap-4" data-bank-ai-dialog>
       {preparation&&<p className="rounded-xl border border-line p-3 text-sm" data-theme-video-preparation>{preparation.request.request}</p>}

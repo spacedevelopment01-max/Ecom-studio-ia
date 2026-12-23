@@ -6,6 +6,7 @@
  */
 import { cx } from "../ui";
 import { useT } from "../i18n";
+import { IaEnPause } from "./ia-en-pause";
 import type { VisualMode } from "@/lib/social-v2/visual-mode";
 
 export function VisualChoice({ value: raw, onChange, ai, name, help, prices, legend }: { value: VisualMode; onChange: (m: VisualMode) => void; ai: boolean; name: string; help?: Partial<Record<VisualMode, string>>; prices?: Partial<Record<VisualMode, string>>; legend?: string }) {
@@ -40,7 +41,7 @@ export function VisualChoice({ value: raw, onChange, ai, name, help, prices, leg
           );
         })}
       </div>
-      {!ai && <p className="text-xs text-muted">{t("Les choix avec l'IA ne sont pas disponibles pour ce projet (compte sans abonnement, budget IA du mois utilisé ou IA momentanément indisponible).", "AI choices aren't available for this project (account without a subscription, this month's AI budget used up or AI temporarily unavailable).")}</p>}
+      {!ai && <IaEnPause className="text-xs" />}
     </fieldset>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { IaEnPause } from "../ia-en-pause";
 import {CommunicationAngleSelector,useCommunicationAngle} from "../communication-angle";
 /**
  * Publicités › Publicité image : création guidée entièrement par l'IA d'images (Qwen). Le client choisit le produit ou
@@ -164,12 +165,7 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
           </p>
         )}
         {data && !data.ai ? (
-          <p className="text-sm text-muted">
-            {t(
-              "L'IA n'est pas active pour ce projet (compte sans abonnement, budget IA du mois utilisé ou IA momentanément indisponible) : la création attend que l'IA revienne, sans rien fabriquer à la place.",
-              "AI isn't active for this project (account without a subscription, this month's AI budget used up or AI temporarily unavailable): creation waits for AI to come back, without making anything else instead.",
-            )}
-          </p>
+          <IaEnPause>{t("Aucune publicité n'est fabriquée à la place.", "No ad is made instead.")}</IaEnPause>
         ) : (
           <>
             <SubjectPicker

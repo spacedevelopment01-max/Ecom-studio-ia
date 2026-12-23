@@ -12,6 +12,7 @@ import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { JobProgress, useActive, type AssetView } from "./common";
 import { AiWait } from "../wait-time";
+import { IaEnPause } from "./ia-en-pause";
 import { VisualChoice } from "./visual-choice";
 import { useBudgetPct } from "../billing-client";
 import { visualParams, type VisualMode } from "@/lib/social-v2/visual-mode";
@@ -56,7 +57,7 @@ export function VideoChoice({ value, onChange, ai, price }: { value: VideoMode; 
           );
         })}
       </div>
-      {!ai && <p className="text-xs text-muted">{t("Les plans filmés par l'IA ne sont pas disponibles pour ce projet (compte sans abonnement, budget IA du mois utilisé ou IA momentanément indisponible).", "AI-filmed shots aren't available for this project (account without a subscription, this month's AI budget used up or AI temporarily unavailable).")}</p>}
+      {!ai && <IaEnPause className="text-xs" />}
     </fieldset>
   );
 }
