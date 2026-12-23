@@ -123,7 +123,7 @@ describe("SINA — ses nouveaux gestes", async () => {
     const { r } = await parler(user, cid, "J'aime bien le logo 3 et 6 mais améliore-les", [[g]]);
     expect(r.status).toBe("waiting_confirmation");
     const p = threadView(user, cid).run!.pending!;
-    expect(p.preview).toMatch(/Améliorer les logos 6, 3 en gardant leurs idées\.\nCoût probable : environ/);
+    expect(p.preview).toMatch(/Améliorer les logos 6 et 3 en gardant leurs idées\.\nCoût probable : environ/);
     const f = fournisseur([[dit("Je les pousse plus loin. Pendant ce temps : ton fournisseur de cire est français ?")], [dit("Le 13 est plus net que ton 3, et le 14 garde toute la chaleur du 6. Je prendrais le 14.")]]);
     await fr(async () => {
       const x = decidePending(user, cid, { pendingId: p.id, approve: true });

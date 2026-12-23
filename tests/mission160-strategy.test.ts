@@ -162,7 +162,7 @@ it("129 cinq identités seulement et un seul actif", async () => {
   ])
     activate(f.pid, a);
   expect(getStrategyState(f.pid).usedAngleIds).toHaveLength(5);
-  expect(() => activate(f.pid, "generalist-copy")).toThrow(/cinq/);
+  expect(() => activate(f.pid, "generalist-copy")).toThrow(/ne fait pas partie de ceux proposés/);
   expect(
     all("SELECT * FROM marketing_strategy_active WHERE project_id=?", f.pid),
   ).toHaveLength(1);

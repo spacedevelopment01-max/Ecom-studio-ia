@@ -241,7 +241,7 @@ describe("dessiner puis coder : corrections du second essai sur Atelier Vasco (1
   it("SINA ne promet jamais ce que son outil ne fait pas", async () => {
     const { SYNA_SYSTEM } = await import("@/lib/syna-agent/prompt");
     expect(SYNA_SYSTEM).toMatch(/Tu ne lui promets jamais une étape que l'outil ne fait pas/);
-    expect(lire("tools")).toContain("Cet outil ne change ni son logo, ni ses prix, ni ses produits.");
+    expect(lire("tools")).toContain("Ne change ni logo, ni prix, ni produits.");
   });
 });
 
@@ -339,7 +339,7 @@ describe("dessiner puis coder : un accueil coupé se reprend sans repayer (essai
     expect(q.probableMicro).toBe(800_000);
     expect(q.maxMicro).toBe(2_200_000);
     expect(T.repriseDessinQuote({ probableMicro: 2_000_000, maxMicro: 3_400_000, label: "x" }, 1_950_000).probableMicro).toBe(400_000);
-    expect(T.dessinTool.description).toMatch(/relancer:true quand un temps s'est arrêté en route : il reprend là où il en était, ce qui est fait n'est pas repayé/);
+    expect(T.dessinTool.description).toMatch(/relancer:true : un temps arrêté en route reprend où il en était, ce qui est fait n'est pas repayé/);
   });
 });
 
