@@ -1,3 +1,4 @@
+import { couvertureSql } from "@/lib/media/couverture";
 import { underConstruction } from "@/lib/syna-agent/construction";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
@@ -22,7 +23,7 @@ export const GET = handle(async () => {
   const user = await requireUser();
   const rows = all<any>(
     `SELECT p.id, p.name, p.status, p.platform, p.sector, p.brand_json, p.business_type, p.hidden, p.ciel_ouvert, p.updated_at, p.created_at,
-       (SELECT id FROM assets a WHERE a.project_id = p.id AND a.role IN ('scene','packshot','lifestyle','banner','cutout','original') AND a.deleted_at IS NULL AND a.status != 'rejected' ORDER BY CASE a.role WHEN 'scene' THEN 0 WHEN 'packshot' THEN 1 WHEN 'lifestyle' THEN 2 WHEN 'banner' THEN 3 WHEN 'cutout' THEN 4 ELSE 5 END, a.created_at DESC LIMIT 1) AS cover
+       (${couvertureSql("a.project_id = p.id")}) AS cover
      FROM projects p WHERE p.user_id = ? AND p.archived = 0 ORDER BY p.updated_at DESC`,
     user.id,
   );

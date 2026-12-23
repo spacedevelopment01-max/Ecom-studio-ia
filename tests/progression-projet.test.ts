@@ -51,6 +51,12 @@ describe("Progression du projet", () => {
     expect([...s.action, ...s.hint, ...s.label].join(" ")).not.toMatch(/programm|connect|schedul/i);
   });
 
+  it("sans aucune publication, l'onglet propose d'en préparer une ; il ne demande pas de relire ce qui n'existe pas", () => {
+    expect(etapeDeLEspace(projectProgress(empty), "publications")?.action[0]).toBe("Préparer la première publication");
+    expect(etapeDeLEspace(projectProgress({ ...empty, posts: { review: 1 } }), "publications")?.action[0]).toBe("Relire les publications");
+    expect(etapeDeLEspace(projectProgress({ ...empty, posts: { approved: 2 } }), "publications")).toBeNull();
+  });
+
   it("un forfait sans vidéo : on ne réclame pas une vidéo ; une vidéo déjà faite reste comptée", () => {
     expect(etapeDeLEspace(projectProgress({ ...empty, videosDuForfait: 0 }), "videos")).toBeNull();
     expect(etapeDeLEspace(projectProgress({ ...empty, videosDuForfait: 3 }), "videos")?.id).toBe("video");

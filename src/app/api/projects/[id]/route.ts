@@ -1,3 +1,4 @@
+import { couvertureSql } from "@/lib/media/couverture";
 import { subscriptionOfProject } from "@/lib/project-billing";
 import { notifyAdmins, stripeKeys } from "@/lib/payments";
 import { setProjectCancellation } from "@/lib/payments-v2";
@@ -30,13 +31,7 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const posts = Object.fromEntries(all<{ status: string; n: number }>("SELECT status, COUNT(*) n FROM posts WHERE project_id = ? GROUP BY status", p.id).map((r) => [r.status, r.n]));
   const theme = currentTheme(p.id);
   const logo = one<{ id: string }>("SELECT id FROM assets WHERE project_id = ? AND user_id=? AND role = 'logo' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1", p.id,p.userId);
-  // Services : la photo d'ouverture est une photo de l'activité (réalisations, équipe, lieu) ou un visuel créé.
-  const cover = one<{ id: string }>(
-    p.business === "services"
-      ? "SELECT id FROM assets WHERE project_id = ? AND user_id=? AND role IN ('lifestyle','scene','banner','social') AND deleted_at IS NULL AND status != 'rejected' ORDER BY (role = 'lifestyle') DESC, (origin = 'upload') DESC, created_at DESC LIMIT 1"
-      : "SELECT id FROM assets WHERE project_id = ? AND user_id=? AND role IN ('scene','packshot') AND deleted_at IS NULL AND status != 'rejected' ORDER BY created_at DESC LIMIT 1",
-    p.id,p.userId,
-  );
+  const cover = one<{ id: string }>(couvertureSql("a.project_id = ? AND a.user_id = ?"), p.id, p.userId);
   const cutout = one<{ id: string }>("SELECT id FROM assets WHERE project_id = ? AND user_id=? AND role = 'cutout' AND deleted_at IS NULL AND status != 'rejected' ORDER BY created_at LIMIT 1", p.id,p.userId);
   const b = balance(user.id, p.id);
   return ok({

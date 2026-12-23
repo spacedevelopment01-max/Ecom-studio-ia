@@ -75,9 +75,12 @@ export function projectProgress(d: ProgressInput): { steps: ProgressStep[]; done
         ]),
     {
       id: "review",
-      action: ["Relire les publications", "Review the posts"],
+      // Rien à relire tant que rien n'est écrit : on ne demande pas de relire des publications qui n'existent pas (vu le 23 décembre 2026).
+      action: posts ? ["Relire les publications", "Review the posts"] : ["Préparer la première publication", "Prepare the first post"],
       label: ["Publications relues", "Posts reviewed"],
-      hint: ["Rien n'est publié sans votre accord : relisez et approuvez.", "Nothing is posted without your approval: review and approve."],
+      hint: posts
+        ? ["Rien n'est publié sans votre accord : relisez et approuvez.", "Nothing is posted without your approval: review and approve."]
+        : ["Dites à SINA ce que vous voulez annoncer : rien n'est publié sans votre accord.", "Tell SINA what you want to announce: nothing is posted without your approval."],
       tab: "publications",
       done: posts > 0 && p("review") + p("planned") + p("draft") === 0,
     },
