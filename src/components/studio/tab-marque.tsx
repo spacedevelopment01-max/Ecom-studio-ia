@@ -23,8 +23,8 @@ const ROLE: Record<string, { fr: string; en: string }> = {
  * Les couleurs remplissent toujours leur ligne, d'après la place de l'onglet et non de l'écran : toutes côte à côte quand elles tiennent, trois puis
  * deux sinon, deux par deux sur un téléphone. Jamais une case vide, jamais un bouton « Copier » coupé au bord.
  */
-const grilleDesCouleurs = (n: number) => cx("grid grid-cols-2 gap-3 @md:grid-cols-6", n > 6 ? "@2xl:grid-cols-4" : "@2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none");
-const caseDeCouleur = (i: number, n: number) => cx("overflow-hidden rounded-2xl border border-line @2xl:col-span-1", n % 2 === 1 && i === n - 1 && "col-span-2", n === 2 || n === 4 || (n === 5 && i > 2) ? "@md:col-span-3" : "@md:col-span-2");
+export const grilleDesCouleurs = (n: number) => cx("grid grid-cols-2 gap-3 @md:grid-cols-6", n > 6 ? "@2xl:grid-cols-4" : "@2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none");
+export const caseDeCouleur = (i: number, n: number) => cx("overflow-hidden rounded-2xl border border-line @2xl:col-span-1", n % 2 === 1 && i === n - 1 && "col-span-2", n === 2 || n === 4 || (n === 5 && i > 2) ? "@md:col-span-3" : "@md:col-span-2");
 /** Deux polices côte à côte si elles ont la place d'un vrai titre, l'une sous l'autre sinon. */
 const POLICES = "grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]";
 /** Le bouton « Copier » d'un code (couleur, nom de police) : le texte part dans le presse-papiers, tel quel. */
