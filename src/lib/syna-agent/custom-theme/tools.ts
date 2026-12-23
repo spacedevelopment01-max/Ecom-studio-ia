@@ -1332,7 +1332,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
       const d = journey.delivery;
       return { ok: true, summary: p.business === "services" ? L("Ton site est déjà validé.", "Your site is already approved.") : L("Ton site est déjà validé, prêt à partir dans ta boutique.", "Your site is already approved, ready for your store."),
         data: { pret: true, versionId: d.versionId, sorted: d.sorted,
-          export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` } };
+          export: `/api/projects/${p.id}/theme/export?version=du-jour&platform=shopify` } };
     }
     if (!journey.outside && journey.steps[6]?.status==="review" && journey.site?.comparaison && !journey.site.choix)
       return {ok:false, internal:true, summary:L("Pas encore validé : il n'a pas dit laquelle des trois versions de son site il garde.", "Not approved yet: the client has not picked one of the three versions."), hint:"S'il a déjà retouché son site, ou parle de celui qu'il voit dans son onglet, c'est l'originale : site.version avec A, puis valide dans la foulée. Sinon demande-lui simplement laquelle il garde, A, B ou C."};
@@ -1341,7 +1341,8 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
     if (left.length) return { ok: false, internal: true, summary: `Pas encore validé : il manque ${left.length} photo${left.length > 1 ? "s" : ""} d'exemple à remplacer sur son site (${[...new Set(left.map((x) => `${x.place} › ${x.section}`))].join(" ; ")}).`,
       data: { photos: left.slice(0, 12).map((x) => ({ uid: x.uid, find: sansNomDExemple(`photos/${x.file}`).texte, partie: x.section, page: x.place })) },
       hint: "Un cadre vide tient sa place pour l'instant. Propose-lui, simplement : une photo créée pour cet endroit (custom.photo avec cet uid et ce find, sa carte donne le prix), une photo à lui, ou retirer cette partie (custom.structure, gratuit)." };
-    if (journey.siteFirst && !journey.delivery) {
+    // Un site refait après la livraison se valide comme la première fois, et prend sa place.
+    if (journey.siteFirst && (!journey.delivery || (!t.chosen && journey.steps[6]?.status === "review"))) {
       if (journey.siteReviewPending || !journey.site || journey.steps[6]?.status !== "review") {
         return { ok: false, summary: journey.siteReviewPending || L("La vérification du site doit être terminée avant le choix.", "Finish reviewing this site before approval.") };
       }
@@ -1362,7 +1363,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
             summary: p.business === "services" ? L("Ton site est validé, et tes fichiers sont rangés. Personne ne le voit encore : il part en ligne quand tu le décides.", "Your site is approved and your files are sorted. Nobody sees it yet: it goes online when you decide.")
               : L("Ton site est validé, prêt à partir dans ta boutique, et tes fichiers sont rangés. Personne ne le voit encore : il part quand tu le décides.", "Your site is approved, ready for your store, and your files are sorted. Nobody sees it yet: it goes out when you decide."),
             data: { ...selected.data, pret: true, versionId: d.versionId, sorted: d.sorted, aSavoir: ins.aSavoir,
-              export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` },
+              export: `/api/projects/${p.id}/theme/export?version=du-jour&platform=shopify` },
             hint: p.business === "services" ? "La création est finie. Propose-lui la mise en ligne, que le Studio fait lui-même (site.enligne : voir dit s'il manque quelque chose, publier demande son accord). Ne parle ni de thème, ni de fichier à télécharger."
               : "La création est finie. Propose-lui la suite : installer son site dans sa boutique Shopify, avec toi, geste par geste (custom.install lui donne le fichier) ; s'il n'a pas encore de boutique, préparer déjà ses premières publications. Dis-lui aussi les notes utiles. Rien ne part tout seul." };
         });
@@ -1406,15 +1407,16 @@ const installTool: AgentTool<{ sansLesManques?: boolean }> = {
     const guided = journeyOf(ctx.conversationId);
     if (guided.siteFirst && !guided.delivery) return { ok: false, summary: L("Valide d'abord ton site : il se prépare ensuite pour ta boutique.", "Approve your site first; it is then prepared for your store.") };
     if (!t.chosen) return { ok: false, summary: L("Le client n'a pas encore choisi son thème : la mise en boutique vient après son choix (custom.choose, quand il dit que le thème lui plaît).", "Theme not chosen yet."), hint: "Ne choisis jamais à sa place." };
-    let r: ReturnType<typeof installCustomTheme>;
-    try { r = installCustomTheme(p.id, { dropMissing: a.sansLesManques }); } catch (e) { return { ok: false, summary: (e as Error).message, internal: true }; }
-    if (!r.ok) return { ok: false, summary: L(`Mise en boutique pas encore possible : ${r.blocking.length} point(s) à régler d'abord. Rien n'est créé.`, "Not ready for the store yet."), data: { aRegler: r.blocking, aSavoir: r.notes },
+    // Le même geste que « Ce site me va : le préparer » dans l'onglet : la version prête est celle du jour, partout dans le Studio.
+    let r: ReturnType<typeof preparerLaMiseEnLigne>;
+    try { r = preparerLaMiseEnLigne(p.id, t.rev, { sansLesManques: a.sansLesManques }); } catch (e) { return { ok: false, summary: (e as Error).message, internal: true }; }
+    if (!r.ok) return { ok: false, summary: L(`Mise en boutique pas encore possible : ${r.bloquants.length} point(s) à régler d'abord. Rien n'est créé.`, "Not ready for the store yet."), data: { aRegler: r.bloquants, aSavoir: r.aSavoir },
       hint: "Donne au client la liste (aRegler), page par page, en mots simples. Pour chaque information « à compléter », demande-la-lui et pose-la avec custom.edit ; une photo d'exemple se remplace (custom.build ou ses images). S'il préfère retirer du site ce qu'il ne peut pas donner, relance avec sansLesManques:true, seulement avec son accord écrit. N'invente jamais une information pour débloquer." };
     try { updateJourneyConv(ctx.conversationId, (x) => { setJourneyStep(x, 7, "done", L("site prêt pour la boutique", "site ready for the store")); }); } catch { /* fil sans parcours */ }
-    return { ok: true, summary: L(`Ton site est prêt pour ta boutique (version ${r.number}) : ${r.sections} sections, ${r.templates.length} modèles de page.`, "Custom theme ready for the store."),
-      data: { version: r.number, versionId: r.versionId, export: `/api/projects/${p.id}/theme/export?version=${r.versionId}&platform=shopify`, aSavoir: r.notes },
+    return { ok: true, summary: L(`Ton site est prêt pour ta boutique (version ${r.numero}).`, "Your site is ready for the store."),
+      data: { version: r.numero, versionId: r.versionId, export: `/api/projects/${p.id}/theme/export?version=${r.versionId}&platform=shopify`, aSavoir: r.aSavoir },
       hint: `Dis au client que son thème est prêt à être installé, donne-lui le lien de téléchargement (export) et le chemin dans Shopify : Boutique en ligne › Thèmes › Ajouter un thème › Importer le fichier. Dis-lui aussi, simplement, chaque point de « aSavoir » (ce qui a été retiré, ce que Shopify tient lui-même : le compte client, la fenêtre des cookies). Ses produits partent par l'onglet Catalogue (envoi vers Shopify). Ne dis jamais que sa boutique est en ligne ni que tu l'as publiée.`,
-      changes: [{ module: "site", object: L("site", "site"), summary: L("prêt pour la boutique", "ready for the store"), after: { version: r.number }, verified: true }] };
+      changes: [{ module: "site", object: L("site", "site"), summary: L("prêt pour la boutique", "ready for the store"), after: { version: r.numero }, verified: true }] };
   },
 };
 

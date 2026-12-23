@@ -79,6 +79,17 @@ describe("le parcours entier d'un client", async () => {
     return { f, r: fin, faites, carte: p };
   }
 
+  /** Il clique « Télécharger pour Shopify » dans la conversation : ce que contient le fichier. */
+  const sonFichier = async () => {
+    const { GET } = await import("@/app/api/projects/[id]/theme/export/route"), { strFromU8, unzipSync } = await import("fflate"), pid = projetDuFil(cid)!;
+    jeton.token = ouvrirSaSession(user.id);
+    try {
+      const r = await fr(() => GET(new Request(`https://studio.test/api/projects/${pid}/theme/export?version=du-jour&platform=shopify`), { params: Promise.resolve({ id: pid }) } as never));
+      if (r.status !== 200) return `REFUSÉ ${r.status} ${(await r.text()).slice(0, 600)}`;
+      const z = unzipSync(new Uint8Array(await r.arrayBuffer()));
+      return Object.keys(z).filter((n) => /\.(liquid|json)$/.test(n)).map((n) => strFromU8(z[n])).join("\n");
+    } finally { jeton.token = ""; }
+  };
   /** Il ouvre tous ses onglets, l'un après l'autre : chacun répond, à cette étape de sa création. */
   const tousSesOnglets = async (quand: string) => { jeton.token ||= ouvrirSaSession(user.id); try { expect(await fr(() => ongletsEnPanne(projetDuFil(cid)!, "products")), quand).toEqual([]); } finally { jeton.token = ""; } };
   beforeAll(async () => { ia = await fausseIA("Alcôve"); user = await account(true); cid = ((await fr(() => openThread(user, null))) as any).conversationId; });
@@ -531,6 +542,11 @@ describe("le parcours entier d'un client", async () => {
     expect(readCalendar(pid)!.entries.find((x) => x.ref === post().id)!.assetIds).toEqual([neuve]);
     // Tout est corrigé, mot pour mot : son tableau de bord ne lui demande pas de tout relire en plus.
     expect((await import("@/lib/syna-agent/impact")).checks(pid)).toEqual([]);
+    // Le fichier qu'il télécharge depuis la conversation est celui du jour : le nouveau prix, plus l'ancien.
+    const fichier = await sonFichier();
+    expect(fichier).not.toMatch(/^REFUSÉ/);
+    expect(fichier).toMatch(/\b720(?:[.,]00)?\b|\b72000\b/);
+    expect(fichier).not.toMatch(/\b690(?:[.,]00)?\s?€|\b69000\b/);
     await tousSesOnglets("son prix changé");
   }, 300_000);
 
@@ -575,6 +591,47 @@ describe("le parcours entier d'un client", async () => {
     // Son site livré est resté le même : rien n'est reparti de zéro.
     expect(j().delivery!.versionId).toBe(versionLivree);
     await tousSesOnglets("un mois plus tard");
+  }, 300_000);
+
+  it("il veut un tout autre site, alors que le sien est livré : il dit ce qui ne va plus, tout se redessine, et l'ancien reste en service jusqu'à son oui", async () => {
+    const pid = projetDuFil(cid)!, S = await import("@/lib/syna-agent/custom-theme/theme"), { siteDessine } = await import("@/lib/syna-agent/dessin/etat"), { currentTheme } = await import("@/lib/projects");
+    const avant = etapes(), livree = j().delivery!.versionId, enService = () => currentTheme(pid)!.version.id, service = enService(), ancien = S.loadCustomTheme(pid)!;
+    const site = await fauxSiteDessine(PLAN_FAUTEUIL, { pages: PAGES_FAUTEUIL, mot: "Un autre soir." });
+    try {
+      const d = await dire("Je n'aime plus mon site, il est trop sage. Refais-le entièrement, plus sombre.", [
+        [geste("cahier_ouvrir", { etape: "site" })],
+        [geste("etape_rouvrir", { partie: "site", mots: "Refais-le entièrement, plus sombre" }), geste("fiche_noter", { notes: [{ sujet: "Site à changer", value: "Il est trop sage, plus sombre", portee: "site" }] })],
+        [dit("Trop sage : je repars de l'accueil, plus sombre."), geste("site_dessiner", { temps: "accueil", consigne: "Plus sombre, moins sage." })],
+      ]);
+      void d;
+      const c1 = await confirmer([[dit("Je redessine ton accueil.")], [dit("Voilà ton nouvel accueil. Il te plaît ?")]]);
+      expect(c1.faites.filter((x) => x.erreur)).toEqual([]);
+      // Des dessins, rien que des dessins : son site d'aujourd'hui n'a pas bougé.
+      expect(S.loadCustomTheme(pid)!.rev).toBe(ancien.rev);
+      expect(siteDessine(pid)!.site ?? null).toBeNull();
+      expect(etapes()).toBe(avant);
+      await dire("Oui, continue", [[dit("Je dessine les autres pages."), geste("site_dessiner", { temps: "pages" })]]);
+      const c2 = await confirmer([[dit("C'est parti.")], [dit("Tes pages sont là.")]]);
+      expect(c2.faites.filter((x) => x.erreur)).toEqual([]);
+      await dire("Parfait, construis-le", [[dit("Je construis ton nouveau site."), geste("site_dessiner", { temps: "site" })]]);
+      const c3 = await confirmer([[dit("Vingt minutes.")], [dit("Ton nouveau site est là.")]]);
+      expect(c3.faites.filter((x) => x.erreur)).toEqual([]);
+      // Le nouveau attend son avis ; l'ancien reste en service, et c'est lui qui se télécharge.
+      expect(etapes()).toBe(avant.replace("6:done", "6:review"));
+      expect(S.loadCustomTheme(pid)!.chosen).toBeFalsy();
+      expect([enService(), j().delivery!.versionId]).toEqual([service, livree]);
+      expect(await sonFichier()).toMatch(/Ta place à toi, même en appartement/);
+    } finally { site.remettre(); }
+    const v = await dire("Il est beaucoup mieux, je le valide", [[geste("custom_choose", { sansLesManques: true })], [dit("Ton nouveau site est validé.")]]);
+    expect(resultats(v.f)).toMatch(/Ton site est validé, prêt à partir dans ta boutique/);
+    expect(etapes()).toBe(avant);
+    // Il prend la place de l'ancien partout : la livraison, la version en service, le fichier à télécharger.
+    expect(j().delivery!.versionId).not.toBe(livree);
+    expect(enService()).toBe(j().delivery!.versionId);
+    const fichier = await sonFichier();
+    expect(fichier).not.toMatch(/^REFUSÉ|Ta place à toi, même en appartement/);
+    expect((await vue()).parcours.delivery).toMatchObject({ versionId: enService() });
+    await tousSesOnglets("son site entièrement refait");
   }, 300_000);
   void one;
 });

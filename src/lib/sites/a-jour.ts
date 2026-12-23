@@ -24,6 +24,18 @@ export function siteVuEnLigne(projectId: string): { adresse: string | null; aJou
   return e.enLigne ? { adresse: adressePubliqueDuSite(projectId), aJour: e.aJour } : null;
 }
 
+/**
+ * LE FICHIER DE SON SITE, TEL QU'IL EST AUJOURD'HUI (23 décembre 2026). Dans la conversation, « Télécharger pour Shopify » redonnait la toute
+ * première version livrée, avec ses anciens prix. S'il a changé depuis, il se prépare ici ; un site refait qu'il n'a pas encore validé ne part
+ * pas : c'est l'ancien qui se télécharge. Rend la version, ou ce qui manque pour qu'il puisse partir.
+ */
+export function siteATelecharger(projectId: string): { versionId: string | null; manque: string[] } {
+  const sien = loadCustomTheme(projectId), prep = versionPreparee(projectId);
+  if (!sien?.chosen || prep?.aJour) return { versionId: prep?.versionId ?? null, manque: [] };
+  const r = preparerLaMiseEnLigne(projectId, sien.rev);
+  return r.ok ? { versionId: r.versionId, manque: [] } : { versionId: null, manque: r.bloquants };
+}
+
 /** Met en ligne son site tel qu'il est aujourd'hui. Rend ce qui l'empêche ; vide : c'est en ligne. */
 export async function mettreLeSiteEnLigne(projectId: string, userId: string): Promise<string[]> {
   const sien = loadCustomTheme(projectId);

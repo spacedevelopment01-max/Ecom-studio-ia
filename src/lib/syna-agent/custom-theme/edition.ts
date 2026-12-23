@@ -442,7 +442,7 @@ export function preparerLaMiseEnLigne(projectId: string, rev: number, o: { /** A
   if (!t) throw new HttpError(404, L("Aucun site à préparer.", "No site to prepare."));
   if (t.rev !== rev) throw new HttpError(409, L("Votre site vient de changer. Regardez l'aperçu, puis recommencez.", "Your site just changed. Check the preview, then try again."), "site_change");
   const r = installCustomTheme(projectId, { activate: true, dropMissing: o.sansLesManques });
-  if (!r.ok) return { ok: false as const, bloquants: [...new Set(r.blocking)] };
+  if (!r.ok) return { ok: false as const, bloquants: [...new Set(r.blocking)], aSavoir: r.notes };
   // Relue après l'installation : le site prêt sert alors de base, comme il servira de base à la prochaine lecture.
   noter(projectId, PREPARE, { rev: t.rev, versionId: r.versionId, numero: r.number, ...empreintesDuSite(projectId) } satisfies Prepare);
   return { ok: true as const, versionId: r.versionId, numero: r.number, aSavoir: r.notes };

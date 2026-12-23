@@ -5,6 +5,7 @@ import type { ParcoursDecision } from "@/lib/syna-agent/parcours-actions";
 import type { Piste } from "@/lib/syna-agent/custom-theme/pistes";
 import { useT } from "../i18n";
 import { Button, cx } from "../ui";
+import { ExportDownload } from "./export-platform";
 
 type Props = { projectId: string; view: ParcoursView; disabled: boolean; /** Conversation refaite : seulement ce qui se décide ou se récupère ici ; où on en est se lit au-dessus, les chiffres sur le tableau de bord. */ sobre?: boolean; onDecision: (d: ParcoursDecision) => void };
 
@@ -193,7 +194,8 @@ export function SinaParcours(props: Props) {
             : t("Il part dans ta boutique quand tu le décides. Tes fichiers sont rangés.", "It goes to your store when you decide. Your files are sorted.")}</p>
           <div className="flex flex-wrap gap-3 font-medium underline">
             <a href={`/studio/${projectId}/boutique`}>{v.delivery.services && !v.delivery.enLigne ? t("Voir et mettre en ligne", "View and publish") : t("Voir mon site", "View my site")}</a>
-            {!v.delivery.services && <a href={`/api/projects/${projectId}/theme/export?version=${encodeURIComponent(v.delivery.versionId)}&platform=shopify`}>{t("Télécharger pour Shopify", "Download for Shopify")}</a>}
+            {/* Le site du jour, jamais la première version livrée : un prix changé depuis y est. */}
+            {!v.delivery.services && <ExportDownload url={`/api/projects/${projectId}/theme/export?version=du-jour&platform=shopify`} label={t("Télécharger pour Shopify", "Download for Shopify")} className="inline-flex items-center gap-2 underline disabled:opacity-60" />}
             <a href={`/studio/${projectId}/fichiers`}>{t("Fichiers", "Files")}</a>
           </div>
         </section>

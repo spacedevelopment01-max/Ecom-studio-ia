@@ -7,9 +7,10 @@ import { currentStep, journeyOf, JOURNEY_STEPS, setStep, updateJourney, type Jou
 export function finishSiteJourney(j: Journey, delivery: NonNullable<Journey["delivery"]>) {
   // Une étape d'avant attend encore (une image de sa marque refaite après coup, par exemple) : c'est elle qui se dit, pas le site.
   const reste = JOURNEY_STEPS.find((s) => s.n === currentStep(j));
-  if (j.siteFirst && !j.outside && !j.delivery && j.steps[6]?.status === "review" && reste && reste.n < 6)
+  if (j.siteFirst && !j.outside && j.steps[6]?.status === "review" && reste && reste.n < 6)
     throw new Error(L(`Avant de valider son site, une étape attend encore : « ${reste.fr} »${j.steps[reste.n]?.status === "review" ? ", à lui montrer et à valider avec lui" : ""}.`, `Before approving the site, one step is still open: "${reste.en}".`));
-  if (!j.siteFirst || j.outside || j.delivery || j.siteReviewPending || currentStep(j) !== 6 ||
+  // Déjà livré une fois et refait depuis : il attend sa validation, comme la première fois.
+  if (!j.siteFirst || j.outside || j.siteReviewPending || currentStep(j) !== 6 ||
       j.steps[6]?.status !== "review" || !j.site || (j.site.comparaison && !j.site.choix)) {
     throw new Error(L("Relis la version actuelle du site avant de la valider.", "Review the current site before approving it."));
   }
@@ -31,8 +32,8 @@ export function recordDelivery(cid: string, pid: string, uid: string, versionId:
   return tx(() => {
     if (!one("SELECT 1 FROM agent_conversations WHERE id=? AND project_id=? AND user_id=?", cid, pid, uid))
       throw new Error(L("Projet introuvable.", "Project not found."));
-    const existing = journeyOf(cid).delivery;
-    if (existing) {
+    const j0 = journeyOf(cid), existing = j0.delivery;
+    if (existing && j0.steps[6]?.status !== "review") {
       if (existing.versionId !== versionId) throw new Error(L("Un autre thème vient d’être validé.", "Another theme was just approved."));
       return existing;
     }

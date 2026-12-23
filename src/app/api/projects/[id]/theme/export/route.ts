@@ -12,6 +12,7 @@ import type { CmsPlatform } from "@/lib/cms-v2/types";
 import { forbiddenMedia } from "@/lib/cms-v2/checks";
 import { withContenus } from "@/lib/contenus";
 import { withStudioProducts } from "@/lib/products/catalog";
+import { siteATelecharger } from "@/lib/sites/a-jour";
 
 export const runtime = "nodejs";
 
@@ -19,13 +20,16 @@ export const runtime = "nodejs";
  * Export de la version affichée (CMS Engine V2) — mêmes gabarits que l'aperçu. Chaque export est contrôlé (Quality
  * Gate « cms_export_v2 », verdict enregistré), rangé dans « Exports de thèmes » avec son numéro de version (une
  * nouvelle génération n'écrase jamais la précédente). Un export REFUSÉ n'est pas proposé au téléchargement.
+ * `version=du-jour` : son site tel qu'il est aujourd'hui, avec ses prix du jour (le lien de la conversation ne garde pas un vieux numéro).
  */
 export const GET = handle(async (req: Request, ctx: Ctx) => {
   const { user, project: p } = await projectFromCtx(ctx);
   requirePlan(user, p.id);
   const u = new URL(req.url).searchParams;
   const platform = u.get("platform") ?? "shopify";
-  const saved = u.get("version") ? themeVersion(p.id, u.get("version")!) : currentTheme(p.id);
+  const jour = u.get("version") === "du-jour" ? siteATelecharger(p.id) : null, version = jour ? jour.versionId : u.get("version");
+  if (jour?.manque.length) throw new HttpError(422, L(`Ton site a changé, et il lui manque encore : ${jour.manque.slice(0, 3).join(" ; ")}. Ouvre-le dans son onglet : tout ce qui manque y est listé.`, `Your site has changed and still needs: ${jour.manque.slice(0, 3).join("; ")}. Open it in its tab: everything missing is listed there.`));
+  const saved = version ? themeVersion(p.id, version) : currentTheme(p.id);
   if (!saved) throw new HttpError(404, L("Aucune boutique à exporter.", "No store to export."));
   // Biens immobiliers (onglet « Biens ») et produits du Studio (onglet « Catalogue ») : joints à l'export avec leurs
   // photos ; le thème enregistré reste inchangé.

@@ -600,7 +600,7 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
     ...((): { photoDuClientADemander?: string } => { const l = lignephotoDuClient({ imagesDuClient: clientImages(p.id).length, posees: [] }); return l ? { photoDuClientADemander: l } : {}; })(),
   };
   const blocage = deliveryBlocker(report);
-  try { updateJourney(a.conversationId, (x) => { if (x.siteFirst && !x.delivery) x.siteReviewPending = blocage ?? undefined; x.site = { report, at: Date.now(), comparaison: false, jobId: ctx.job.id, dessine: true }; if (!horsDuChemin(x) || x.steps[6]) setStep(x, 6, "review", L("site créé d'après ses dessins, à regarder avec le client", "site built from the drawings")); }); } catch { /* fil supprimé */ }
+  try { updateJourney(a.conversationId, (x) => { if (x.siteFirst) x.siteReviewPending = blocage ?? undefined; x.site = { report, at: Date.now(), comparaison: false, jobId: ctx.job.id, dessine: true }; if (!horsDuChemin(x) || x.steps[6]) setStep(x, 6, "review", L("site créé d'après ses dessins, à regarder avec le client", "site built from the drawings")); }); } catch { /* fil supprimé */ }
   await ctx.step("garde", async () => { const s = siteDessine(p.id); if (s) garderSiteDessine(p.id, { ...s, site: { tache: ctx.job.id, at: Date.now(), feuille: code0.feuille } }); return true; });
   notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L(`Je te le montre dans la conversation et dans ${ongletDuSite(p.business === "services")}.`, `I show it to you in the conversation and in ${ongletDuSite(p.business === "services")}.`), blocage ? "warning" : "success", "boutique");
   ctx.progress(1, L("Ton site est prêt à regarder", "Your site is ready to look at"));
