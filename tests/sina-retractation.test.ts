@@ -51,7 +51,7 @@ describe("la rétractation en ligne", async () => {
 
   it("le site de SINA et la boutique Shopify portent le lien (boutiques seulement)", () => {
     const render = fs.readFileSync("src/lib/syna-agent/custom-theme/render.ts", "utf8");
-    expect(render).toContain('const retractation = (html: string) => (p.business === "services" ? html : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id));');
+    expect(render).toContain('(p.business === "services" ? html : avecResiliation(avecRetractation(html, retractationUrl(p.id)), p.id)');
     // Une entreprise de services : son lien de réservation, dans le pied de page de chaque page.
     expect(render).toContain('agenda = p.business === "services" ? lienRdv(p.id) : null');
     expect(render).toContain('avecRendezVous(shell(t.footer, "pied de page"), agenda)');

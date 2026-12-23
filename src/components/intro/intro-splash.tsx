@@ -14,7 +14,7 @@ export const INTRO_EN = { label: "ECOM STUDIO IA, the all-in-one e-commerce plat
  * Une fois par visite : déjà vue (sessionStorage « ecsSeen »), rien n'est inséré (le script de l'intro ferait de même).
  */
 const inject = `(function(){var d=document,b=d.getElementById('ecs-intro');if(!b||window.__ecsIntro||d.getElementById('ecs-splash'))return;window.__ecsIntro=1;
-/* Résilier ou renoncer s'ouvre tout de suite, sans animation à passer. */if(/\\/(resilier|renoncer)$/.test(location.pathname))return;try{if(sessionStorage.getItem('ecsSeen'))return}catch(e){}
+/* Résilier ou renoncer s'ouvre tout de suite, sans animation à passer. */if(/\\/(resilier|renoncer)$/.test(location.pathname))return;/* Une constellation atteinte depuis le site d'un client aussi. */if(location.pathname.indexOf('/ciel/')===0)return;try{if(sessionStorage.getItem('ecsSeen'))return}catch(e){}
 var t=d.createElement('template');t.innerHTML=${JSON.stringify(INTRO_HTML).replace(/</g, "\\u003c")};
 t.content.querySelectorAll('script').forEach(function(s){var n=d.createElement('script');n.text=s.text;s.parentNode.replaceChild(n,s)});
 if(d.documentElement.lang==='en'){var c=t.content,q=function(x){return c.querySelector(x)},e=q('#ecs-splash'),u=q('.ecs-sub'),k=q('.ecs-skip');if(e)e.setAttribute('aria-label',${JSON.stringify(INTRO_EN.label)});if(u)u.textContent=${JSON.stringify(INTRO_EN.sub)};if(k)k.textContent=${JSON.stringify(INTRO_EN.skip)}}

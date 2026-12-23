@@ -24,6 +24,7 @@ import { suiviAllume } from "../../suivi/reglages";
 import { premierResultat } from "../rendez-vous";
 import { ferieADecider } from "../../rendez-vous";
 import { ferieDit } from "../../jours-feries";
+import { campagnesEnClair } from "../../saison/campagnes";
 import { filDeConversation } from "../store";
 import { lignesDesRappels } from "./rappels";
 
@@ -101,6 +102,8 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
   out.push(...essayer(() => lArgentQuiDort(pid, formatInTimeZone(at, "Europe/Paris", "yyyy-MM-dd")), []));
   const premier = essayer(() => premierResultat(pid, at), null);
   if (premier) out.push(premier);
+  // Le grand moment de son métier qui approche : le plan est prêt, il attend sa réponse ou la suite (engagement 3).
+  out.push(...essayer(() => campagnesEnClair(loadProject(pid), at), []));
   // Le constat que le Studio sait faire seul : un contenu à revoir, deux publications comparées.
   const vu = essayer(() => candidate(pid, cid), undefined)?.card;
   // Un prix ou un nom resté à l'ancienne façon a déjà sa rubrique, plus complète (etat.ts, « suivre »).

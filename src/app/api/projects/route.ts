@@ -11,6 +11,8 @@ import { familleDe } from "@/lib/ciel/familles";
 import { journeyOfProject } from "@/lib/syna-agent/construction";
 import { PHASES } from "@/lib/syna-agent/journey";
 import { etoileDe } from "@/lib/syna-agent/etoiles";
+import { saisonDuProjet } from "@/lib/saison/campagnes";
+import { loadProject } from "@/lib/projects";
 
 export const runtime = "nodejs";
 
@@ -26,6 +28,8 @@ export const GET = handle(async () => {
      FROM projects p WHERE p.user_id = ? AND p.archived = 0 ORDER BY p.updated_at DESC`,
     user.id,
   );
+  // Où en est la campagne du grand moment de chaque projet : le ciel la dit pendant le décor de ce moment.
+  const campagnes = (id: string) => { try { return (saisonDuProjet(loadProject(id))?.campagnes ?? []).flatMap((c) => (c.ciel ? [c.ciel] : [])); } catch { return []; } };
   const card = (r: any) => {
     const b = r.brand_json ? JSON.parse(r.brand_json) : {};
     const sub = subscriptionOfProject(r.id);
@@ -45,7 +49,7 @@ export const GET = handle(async () => {
       subscription: sub ? { id: sub.user_id, plan: sub.plan ?? "creer", status: sub.status, billing: sub.billing, priceCents: sub.price_cents, periodEnd: sub.current_period_end, cancelAtPeriodEnd: !!sub.cancel_at_period_end } : null,
       ai: sub ? aiUsage(user.id, r.id) : null,
       // Sa constellation dans le ciel de l'accueil : sa forme, l'état de ses neuf étoiles, s'il est ouvert ou endormi.
-      ciel: ((j) => ({ forme: formeDuProjet(r.id), etats: PHASES.map((ph) => (j ? etoileDe(r.id, j, ph) : "avenir")), famille: familleDe(r.sector), ouvert: !!r.ciel_ouvert, endormi: r.status === "paused", dernier: derniereEtape(r.id) }))(journeyOfProject(r.id)),
+      ciel: ((j) => ({ forme: formeDuProjet(r.id), etats: PHASES.map((ph) => (j ? etoileDe(r.id, j, ph) : "avenir")), famille: familleDe(r.sector), ouvert: !!r.ciel_ouvert, endormi: r.status === "paused", dernier: derniereEtape(r.id), campagnes: campagnes(r.id) }))(journeyOfProject(r.id)),
     };
   };
   return ok({

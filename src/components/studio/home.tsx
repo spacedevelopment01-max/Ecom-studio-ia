@@ -18,7 +18,7 @@ import type { Forme } from "@/lib/ciel/forme";
 import type { EtatEtoile } from "@/lib/ciel/vue";
 import type { Famille } from "@/lib/ciel/familles";
 
-type ProjectCard = { id: string; name: string; status: string; sector: string | null; platform: string; business: BusinessType; updatedAt: number; cover: string | null; palette: Record<string, string> | null; brand: string | null; logo: string | null; subscription: { id: string; plan: PlanId; status: string; billing: Billing | null; periodEnd: number | null; cancelAtPeriodEnd: boolean } | null; ai: { plan: { used: number }; credits: { used: number } | null; paused: boolean } | null; ciel?: { forme: Forme; etats: EtatEtoile[]; famille: Famille; ouvert?: boolean; endormi?: boolean; dernier?: number } };
+type ProjectCard = { id: string; name: string; status: string; sector: string | null; platform: string; business: BusinessType; updatedAt: number; cover: string | null; palette: Record<string, string> | null; brand: string | null; logo: string | null; subscription: { id: string; plan: PlanId; status: string; billing: Billing | null; periodEnd: number | null; cancelAtPeriodEnd: boolean } | null; ai: { plan: { used: number }; credits: { used: number } | null; paused: boolean } | null; ciel?: { forme: Forme; etats: EtatEtoile[]; famille: Famille; ouvert?: boolean; endormi?: boolean; dernier?: number; campagnes?: ProjetDuCiel["campagnes"] } };
 
 const STATUS: Record<string, { label: string; labelEn: string; tone: any }> = {
   queued: { label: "En file", labelEn: "Queued", tone: "neutral" },
@@ -74,7 +74,7 @@ export function StudioHome({agentEnabled=false}:{agentEnabled?:boolean}) {
   const freeSub = pending.find((s) => s.id === useSub) ?? pending[0] ?? null;
   const discovery = !!data && data.subscriptions === 0 && projects.length === 0;
   // Le ciel de l'accueil : mes constellations autour de « Nouveau projet », et toute la voie lactée.
-  const constellations: ProjetDuCiel[] = projects.filter((p) => p.ciel).map((p) => ({ id: p.id, nom: p.brand ?? p.name, palette: Object.values(p.palette ?? {}).filter((c): c is string => typeof c === "string"), forme: p.ciel!.forme, etats: p.ciel!.etats, famille: p.ciel!.famille, ouvert: p.ciel!.ouvert, endormi: p.ciel!.endormi, dernier: p.ciel!.dernier }));
+  const constellations: ProjetDuCiel[] = projects.filter((p) => p.ciel).map((p) => ({ id: p.id, nom: p.brand ?? p.name, palette: Object.values(p.palette ?? {}).filter((c): c is string => typeof c === "string"), forme: p.ciel!.forme, etats: p.ciel!.etats, famille: p.ciel!.famille, ouvert: p.ciel!.ouvert, endormi: p.ciel!.endormi, dernier: p.ciel!.dernier, campagnes: p.ciel!.campagnes }));
   const showNew = creating || (!!data && projects.length === 0 && pending.length > 0);
   const startNew = () => {
     setCreating(true);

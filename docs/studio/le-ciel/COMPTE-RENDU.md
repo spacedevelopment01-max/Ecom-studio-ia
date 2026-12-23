@@ -113,18 +113,79 @@ avant était très bien avec les animations au Scroll ???????? »)
   Comparé écran par écran avec l'ébauche, à 1 440 px et sur téléphone.
 - L'accueil actuel n'est pas remplacé : le choix revient au propriétaire après l'essai.
 
+## Ajouté le 23 décembre 2026 : ce qui manquait encore
+
+Demande du propriétaire : que tout ce qui avait été prévu avec la constellation soit monté. Aucun appel à l'IA, aucun service
+extérieur, aucun prix. Rien ne change sur l'accueil public.
+
+**La campagne de saison, prête à lancer** (engagement 3 de la référence, partie 14)
+- Le Studio choisit deux à cinq moments par métier, jamais tous pour tous : un plombier a les premiers froids et les départs en
+  vacances, pas la Saint-Valentin ; un fleuriste a la Saint-Valentin, la fête des mères, la Toussaint et Noël. La règle est écrite
+  en tête de `src/lib/saison/moments.ts` : le métier vient des mots de son activité, puis de son secteur ; un moment qui demande
+  quelque chose (une terrasse, la climatisation) ne se propose que s'il l'a dit ; les dates de France seulement en France ; deux
+  campagnes qui se mélangeraient, une seule. La santé, le droit et le funéraire n'ont jamais de campagne. Un service que le Studio
+  ne reconnaît pas n'a rien ; une boutique garde Noël et le vendredi noir.
+- Vingt et un jours avant (à la date de son fuseau), le plan entier l'attend sur son tableau de bord, sous « Ta journée » : le moment
+  et sa date, pourquoi il compte pour son métier, trois publications avec leur jour et leur rôle, la mise en avant sur son site, la
+  question de l'offre, la publicité si son forfait la comprend (sinon, c'est dit). Il l'accepte, change un jour, écrit son offre, ou
+  la refuse pour l'année. Une seule notification, jamais de relance.
+- « Prépare-la avec moi » garde le plan et met la phrase dans la conversation : SINA montre sa carte de prix avant de créer.
+- « Prête » et « passée » ne s'enregistrent pas : elles se lisent dans ses vraies publications (créées, validées, datées, et que
+  l'onglet Publications ne retient pas). Changer le jour d'une publication déjà datée la déplace pour de vrai. Quand son calendrier
+  s'arrête avant (sept jours avec Créer), elle attend sans date et se pose toute seule le jour où c'est permis.
+- Sa région, c'est lui qui la connaît : sous ses campagnes, son calendrier montre les prochains grands moments de son métier et le jour
+  où SINA les présentera ; il y ajoute ses dates à lui (le marché du village, la braderie, l'anniversaire de sa boutique), une fois ou
+  chaque année. Leur campagne se prépare comme celle d'une fête, y compris pour un métier que le Studio ne reconnaît pas.
+- Le moment passé, si l'accueil de son site porte encore la fête, SINA le rappelle pendant trois semaines.
+- Le ciel le dit pendant le décor du moment, sous la constellation et sur l'accueil du Studio : « Saint-Valentin : ta campagne est
+  prête », « se prépare » ou « est à préparer ».
+- SINA la connaît : l'outil `saison.campagne` (voir, préparer, refuser, reprendre, jour, offre, site, relier, ajouter ou retirer une
+  date), sa notice, les cahiers « La communication » et « Dans la durée », et une ligne dans ce qui bouge. Le Studio lui écrit
+  l'orientation du plan de publications.
+
+**Le badge « Fait avec E-COM STUDIO IA »**
+- Éteint par défaut, allumé par le client à côté de « Ouvrir aux visites », avec le vrai badge montré sur fond clair et sur fond
+  sombre avant qu'il décide. Une petite pastille à son propre fond, dans la page, à la fin du pied de page : elle ne flotte pas, elle
+  ne recouvre rien. Le dessin est la vraie forme de son projet, sans script ni image à charger.
+- Partout : l'aperçu, les sites de services hébergés (à leur prochaine mise à jour, avec le geste posé juste sous le bouton du badge),
+  les fichiers pour Shopify, WooCommerce et PrestaShop. Jamais écrit dans le thème enregistré : éteint, il disparaît du prochain envoi.
+- Il mène à `/ciel/<clé>`, une page publique qui décide au moment du clic : sa constellation si son projet est ouvert et le badge
+  allumé, sinon l'accueil du Studio. Elle s'ouvre tout de suite, sans l'animation d'arrivée du Studio. Ce que cela montre aux visiteurs
+  de son site est écrit en clair dans les deux volets.
+
+**La constellation à la une**
+- Une par semaine, choisie le lundi (heure de Paris) parmi les projets ouverts : d'abord celles qui n'y sont jamais passées, puis
+  celle qui attend depuis le plus longtemps ; jamais deux semaines de suite la même s'il y en a une autre. Refermée, elle quitte la
+  une tout de suite et une autre la remplace. Son propriétaire est prévenu. Aucun projet ouvert : rien n'apparaît.
+
+**Les ponts de lumière entre partenaires**
+- L'un crée un code de huit signes (il marche une fois, pendant trois jours) et le donne lui-même à son partenaire, qui l'écrit depuis
+  son projet. Chacun défait le pont quand il veut, et l'autre l'apprend. Un code inconnu, périmé, déjà servi, à soi-même ou entre deux
+  projets déjà reliés est refusé avec une phrase claire ; dix essais par heure.
+- Décidé par le serveur : chaque partenaire voit le nom de l'autre après l'accord, rien de plus. Les autres ne voient le pont, sans
+  aucun mot dessus, que si les **deux** projets sont ouverts aux visites : un projet fermé a la promesse de n'être « qu'une
+  constellation sans nom », et un pont dirait avec qui il travaille. L'écran le dit avant de créer ou d'écrire un code.
+
+**Les exemples du Studio et leur visite guidée**
+- L'administrateur marque un de ses projets « Exemple du Studio », avec une phrase. Tout le monde les voit alors dans leur propre amas,
+  les visite sans rien modifier, et la visite guidée vole de l'un à l'autre avec sa phrase. Aucun exemple : rien n'apparaît.
+- Aucun exemple n'est marqué aujourd'hui, et aucun n'est inventé : les vrais sites de démonstration restent à créer avec l'IA.
+
+Essais : `tests/campagne-de-saison.test.ts`, `tests/badge-studio.test.ts`, `tests/ciel-a-la-une.test.ts`, `tests/ciel-ponts.test.ts`,
+`tests/ciel-exemples.test.ts`. Captures : `docs/studio/le-ciel/captures-23-decembre/`, prises dans le Studio d'essai rempli de clients
+inventés (`scripts/essai-client/studio.mts`) ; `ESSAI_JOUR=2027-02-10` devant sa commande le fait vivre ce jour-là, pour voir n'importe
+quel moment de l'année.
+
+Corrigé au passage : dans un projet ouvert, une étape qui attend l'avis de son propriétaire se lisait « Attend ton avis » chez les
+visiteurs ; ils lisent maintenant « En cours ». Le fichier que Shopify venait chercher pendant l'envoi direct était la version enregistrée brute, sans « Renoncer
+au contrat ici » ni les textes obligatoires ; il est maintenant le même que celui qui est contrôlé juste avant.
+
 ## Ce qui attend une fonction (place prête, éteinte)
 
-- **Les exemples du Studio dans le ciel**, la visite guidée d'un exemple à l'autre, la promenade parmi les exemples sur
-  l'accueil public : les douze démonstrations du lot 4 n'existent pas encore ; aucun exemple n'est inventé.
-- **La constellation à la une** chaque semaine : il faut des projets ouverts aux visites.
+- **La promenade parmi les exemples sur l'accueil public** : l'accueil public ne change pas sans le propriétaire, et les vrais sites
+  de démonstration n'existent pas encore.
 - **La lune de l'objectif du mois** et **la grande constellation du mois** : l'objectif du mois n'existe pas encore.
-- **La campagne de saison déjà prête par SINA** avec les décors : le décor est là, la campagne préparée d'avance n'existe
-  pas encore.
-- **Le badge « Fait avec E-COM STUDIO IA »** sur le site du client : il touche au moteur des sites, pas fait.
 - **Le bilan de l'année** avec l'anneau : l'anneau est là, le bilan a besoin des points du mois d'une année entière.
-- **Les ponts de lumière entre partenaires** : rien dans le Studio ne permet à deux clients de déclarer qu'ils
-  travaillent ensemble ; rien n'est construit.
 
 ## Les forfaits au style du ciel (15 décembre 2026)
 

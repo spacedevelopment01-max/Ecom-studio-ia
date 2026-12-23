@@ -14,12 +14,14 @@ import { useT } from "../i18n";
 import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/memory-domains";
 import { ProjectConstellation, type VieVue } from "./project-constellation";
 import { SuiviDuProjet } from "./suivi-du-projet";
+import { CampagneDeSaison } from "./campagne-de-saison";
 import { branches } from "./constellation-state";
 import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
 import type { SuiviVue } from "@/lib/syna-agent/rendez-vous";
+import type { SaisonDuProjet } from "@/lib/saison/campagnes";
 
-export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }: { data: DashboardData; suivi?: SuiviVue | null; vie?: VieVue | null; /** Les nouveautés déjà vues par ce compte ; sans elles, aucune ne s'affiche. */ nouveautes?: string[] }) {
+export function ProjectDashboard({ data, suivi = null, saison = null, vie = null, nouveautes }: { data: DashboardData; suivi?: SuiviVue | null; saison?: SaisonDuProjet | null; vie?: VieVue | null; /** Les nouveautés déjà vues par ce compte ; sans elles, aucune ne s'affiche. */ nouveautes?: string[] }) {
   const t = useT(), router = useRouter();
   // En direct : la page se relit seule pendant la construction (et à la fin de chaque réponse de SINA, par le fil).
   useEffect(() => {
@@ -39,9 +41,10 @@ export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }:
       {steps.map((s, i) => <Step key={s.n} s={s} data={data} last={i === steps.length - 1} rempli={rempli.has(s.n)} />)}
     </ol>
   );
+  const campagne = saison && <CampagneDeSaison saison={saison} projectId={data.projectId} />;
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
-      <ProjectConstellation key={data.projectId} data={data} vie={vie} nouveautes={nouveautes} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
+      <ProjectConstellation key={data.projectId} data={data} vie={vie} saison={saison} nouveautes={nouveautes} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
       <div className="mx-auto mt-6 w-full max-w-3xl">
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">
@@ -62,7 +65,7 @@ export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }:
         </div>
       </header>
 
-      {suivi && <SuiviDuProjet suivi={suivi} projectId={data.projectId} />}
+      {suivi ? <SuiviDuProjet suivi={suivi} projectId={data.projectId}>{campagne}</SuiviDuProjet> : campagne && <div className="mt-6">{campagne}</div>}
 
       {fini ? (
         <details className="group mt-6 rounded-2xl border border-line bg-card px-4 sm:px-5" data-etapes-finies>

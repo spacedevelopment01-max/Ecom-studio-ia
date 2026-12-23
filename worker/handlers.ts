@@ -1,5 +1,6 @@
 import { jobStrategy, withStrategyScope, strategyStamp } from "../src/lib/strategy-consumption";
 import { avecTextesDuProjet } from "../src/lib/sites/fiche-legale";
+import { withContenus } from "../src/lib/contenus";
 import { HttpError } from "../src/lib/auth";
 import { assertRepairableConversation } from "../src/lib/theme/plan-access";
 import { assertJobEntitlements } from "../src/lib/job-entitlements";
@@ -548,7 +549,7 @@ export const handlers: Record<string, Handler> = {
     // n'est jamais envoyé vers la boutique réelle.
     const checked = await ctx.step("cms-v2-check", async () => {
       const { exportAndRecord } = await import("../src/lib/cms-v2/record");
-      const r = await exportAndRecord({ id: projectId, userId: ctx.job.user_id }, { spec: withStudioProducts(avecTextesDuProjet(projectId, cur.spec), projectId), number: cur.version.number, id: cur.version.id }, "shopify", contentLang() === "en" ? "en" : "fr", { jobId: ctx.job.id });
+      const r = await exportAndRecord({ id: projectId, userId: ctx.job.user_id }, { spec: withStudioProducts(withContenus(cur.spec, projectId), projectId), number: cur.version.number, id: cur.version.id }, "shopify", contentLang() === "en" ? "en" : "fr", { jobId: ctx.job.id });
       return { verdict: r.verdict, message: r.message, issues: r.issues };
     });
     if (checked.verdict === "REJECTED") throw new PermanentError(`${L("Envoi bloqué par le contrôle de l'export Shopify : ", "Sending blocked by the Shopify export check: ")}${checked.message}`);

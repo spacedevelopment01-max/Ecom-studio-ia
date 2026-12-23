@@ -113,8 +113,13 @@ describe("SINA — tableau de bord du projet", async () => {
     const fs = await import("node:fs"), path = await import("node:path");
     const page = fs.readFileSync(path.resolve(import.meta.dirname, "../src/app/studio/[projectId]/[tab]/page.tsx"), "utf8");
     expect(page).toContain('if (tab === "pilote")');
-    // Depuis le 22 novembre 2026, la page passe aussi « ta journée » et « le point du mois » (engagements 6 et 1, allumés).
-    expect(page).toContain("<ProjectDashboard data={data} suivi={suivi} vie={vie} nouveautes={nouveautesVues(user!.id)} />");
+    // Depuis le 22 novembre 2026, la page passe aussi « ta journée » et « le point du mois » (engagements 6 et 1, allumés) ; depuis le
+    // 23 décembre, la campagne du grand moment qui approche (engagement 3).
+    const tableau = /<ProjectDashboard [^\n]*/.exec(page)![0];
+    for (const x of ["data={data}", "suivi={suivi}", "saison={saison}", "vie={vie}", "nouveautes={nouveautesVues(user!.id)}"]) expect(tableau).toContain(x);
+    // Ces phrases viennent du serveur : dans la langue de son écran, jamais en français devant un client anglais.
+    expect(page).toContain("dansSaLangue(() => suiviDuProjet(projectId))");
+    expect(page).toContain("dansSaLangue(() => saisonDuProjet(loadProject(projectId)))");
     expect(page).not.toMatch(/ChantierView|underConstruction/);
     expect(dashboardOf("projet-inconnu")).toBeNull();
   });

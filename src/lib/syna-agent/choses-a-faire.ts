@@ -20,6 +20,7 @@ import { livePublication } from "../sites/store";
 import { carnet, VRAIS_CLIENTS } from "../suivi/carnet";
 import { trierDemande } from "../suivi/demandes";
 import { suiviAllume } from "../suivi/reglages";
+import { saisonDuProjet } from "../saison/campagnes";
 import { publicationsDatees, readCalendar } from "./calendar";
 import { datesQuiArrivent } from "./cerveau/moment";
 import { aCorriger, resumeDesEndroits } from "./partout";
@@ -101,7 +102,9 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
     L("Prépare une demande d'avis pour mes derniers clients.", "Prepare a review request for my latest customers."));
 
   if (!construit) return out.slice(0, max);
-  const date = sans(() => datesQuiArrivent(at, { france: true, fuseau, jours: 45 })[0], undefined);
+  // Les moments de son métier ont leur propre carte et leur calendrier (saison/campagnes.ts) : la date de tout le monde ne se dit
+  // qu'à celui dont le Studio ne reconnaît pas le métier, et qui n'a pas encore donné ses dates.
+  const saison = sans(() => saisonDuProjet(p, at), null), date = saison && (saison.metier !== "inconnu" || saison.campagnes.length || saison.calendrier.length) ? undefined : sans(() => datesQuiArrivent(at, { france: true, fuseau, jours: 45 })[0], undefined);
   if (date && out.length < max) pose("date", "publications",
     L(`Bientôt : ${date.replace(/ ; .*$/, "").replace(/\)?$/, ")").replace(/\)\)$/, ")")}. Si cette date compte pour ton activité, c'est le bon moment pour la préparer.`, `Coming soon: ${date.replace(/ ; .*$/, "")}. If this date matters for your business, now is the time to prepare it.`),
     L("Qu'est-ce qu'on peut préparer pour la prochaine date qui compte dans mon métier ?", "What can we prepare for the next date that matters in my trade?"));

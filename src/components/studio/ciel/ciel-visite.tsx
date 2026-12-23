@@ -16,7 +16,7 @@ import { monterCiel, type Ciel, type DonneesCiel } from "./moteur";
 import { useAmbiance } from "./ambiance";
 import { useHauteurCiel } from "./hauteur";
 
-export function CielVisite({ visite }: { visite: Visite }) {
+export function CielVisite({ visite, dehors = false }: { visite: Visite; /** Arrivé du site du client par son badge, sans compte : la suite est l'accueil du Studio, pas un ciel qu'il n'a pas. */ dehors?: boolean }) {
   const t = useT(), ambiance = useAmbiance();
   const racine = useRef<HTMLElement>(null), moteur = useRef<Ciel | null>(null);
   const [leger, setLeger] = useState(false);
@@ -35,7 +35,7 @@ export function CielVisite({ visite }: { visite: Visite }) {
     <section ref={racine} className="ciel" data-ciel data-leger={leger ? "" : undefined} data-visite-projet aria-label={t("En visite", "Visiting")}>
       <canvas aria-hidden="true" />
       <header className="ciel-titre">
-        <p>{t("En visite · on regarde, on ne modifie rien", "Visiting · look, don't change")}</p>
+        <p>{visite.exemple ? t("Exemple du Studio · on regarde, on ne modifie rien", "Studio example · look, don't change") : t("En visite · on regarde, on ne modifie rien", "Visiting · look, don't change")}</p>
         <h2>{visite.nom}</h2>
       </header>
       <ol className="ciel-etoiles" aria-label={t("Les neuf étoiles de ce projet", "The nine stars of this project")}>
@@ -53,10 +53,11 @@ export function CielVisite({ visite }: { visite: Visite }) {
       <aside className="ciel-visite-carte">
         {visite.marque?.nom && <p className="ciel-mot">{visite.marque.nom}</p>}
         {visite.marque?.phrase && <p>{visite.marque.phrase}</p>}
+        {visite.exemple && <p data-phrase-exemple>{visite.exemple}</p>}
         {!!visite.marque?.couleurs.length && <div className="ciel-nuancier" role="img" aria-label={t("Ses couleurs", "Its colours")}>{visite.marque.couleurs.map((c, i) => <i key={i} style={{ background: c }} />)}</div>}
         <div className="ciel-visite-actions">
           {visite.site && <a className="ciel-bouton" href={visite.site} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden />{t("Voir son site", "See its site")}</a>}
-          <Link className="ciel-fermer" href="/studio"><ArrowLeft aria-hidden />{t("Retour à mon ciel", "Back to my sky")}</Link>
+          {dehors ? <Link className="ciel-fermer" href="/">{t("Découvrir le Studio", "Discover the Studio")}</Link> : <Link className="ciel-fermer" href="/studio"><ArrowLeft aria-hidden />{t("Retour à mon ciel", "Back to my sky")}</Link>}
         </div>
       </aside>
     </section>

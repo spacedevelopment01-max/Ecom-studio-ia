@@ -87,7 +87,7 @@ function NonDisponibles({ chiffres }: { chiffres: { cle: string; libelle: string
   );
 }
 
-export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId: string }) {
+export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue; projectId: string; /** Ce qui vient juste après sa journée (la campagne de saison). */ children?: ReactNode }) {
   const t = useT(), { lang } = useLang();
   const { journee: j, point: p } = suivi;
   const bloc: Record<string, ReactNode> = p ? {
@@ -117,6 +117,7 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
         </div>
         <NonDisponibles chiffres={j.chiffres} />
       </div>}
+      {children}
       {p && (
         <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-point-du-mois data-etat={p.etat?.etat ?? ""}>
           <h2 className="font-display text-lg font-semibold">{t("Le point du mois", "Monthly report")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{moisEnMots(p.month, lang)}</span></h2>

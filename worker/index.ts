@@ -180,6 +180,10 @@ async function tick() {
       try { await (await import("../src/lib/rappels-rdv")).envoyerLesRappels(); } catch (e) { logError("worker:rappels-rdv", e); }
       // Le point du mois (engagement 1) : chaque début de mois, une tâche par projet abonné, pour le mois écoulé.
       try { (await import("../src/lib/syna-agent/rendez-vous")).planifierPointsDuMois(); } catch (e) { logError("worker:point-du-mois", e); }
+      // La constellation à la une du ciel : choisie chaque lundi, son propriétaire prévenu.
+      try { (await import("../src/lib/ciel/a-la-une")).aLaUne(); } catch (e) { logError("worker:a-la-une", e); }
+      // La campagne du prochain grand moment de chaque métier (engagement 3) : son plan, fait par le code, trois semaines avant.
+      try { (await import("../src/lib/saison/campagnes")).preparerLesCampagnes(); } catch (e) { logError("worker:campagnes-de-saison", e); }
       // Les tarifs d'IA bientôt à vérifier : le propriétaire est prévenu avant que les créations de ses clients s'arrêtent.
       try { (await import("../src/lib/ai/tarifs-a-verifier")).prevenirDesTarifs(); } catch (e) { logError("worker:tarifs", e); }
     }
