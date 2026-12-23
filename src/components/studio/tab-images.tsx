@@ -66,7 +66,7 @@ function TrashGrid({ assets, onRestored }: { assets: AssetView[]; onRestored: ()
   };
   if (!assets.length) return <Empty title={t("Aucune image supprimée", "No deleted images")} icon={<ImagePlus className="size-5" />}>{t("Les images que vous supprimez arrivent ici : vous pouvez les restaurer à tout moment.", "Images you delete land here: you can restore them at any time.")}</Empty>;
   return (
-    <div className="columns-2 gap-4 sm:columns-3 xl:columns-4">
+    <div className="columns-2 gap-4 @lg:columns-3 @2xl:columns-4">
       {assets.map((a) => (
         <div key={a.id} className="mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-line bg-card">
           <img src={a.thumbUrl ?? a.url} alt={a.name} className="w-full opacity-70" loading="lazy" style={{ aspectRatio: a.width && a.height ? `${a.width}/${a.height}` : undefined }} />
@@ -297,7 +297,7 @@ export default function TabImages() {
         {locked && <div className="mt-4"><PlanRequired what="images" /></div>}
       </Card>
       {active.map((j) => <JobProgress key={j.id} job={j} />)}
-      <div>
+      <div className="@container">
         <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">
           {SOURCES.map(([v, fr, en]) => (
             <button key={v} role="tab" aria-selected={source === v} onClick={() => setSource(v)} className={cx("shrink-0 rounded-full border px-3.5 py-1.5 text-sm", source === v ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{t(fr, en)}</button>
@@ -312,7 +312,7 @@ export default function TabImages() {
             {t("Ajoutez vos photos, cherchez des photos libres de droits ou créez une image : elle arrive ici, sans texte.", "Upload your photos, search royalty-free photos or create an image: it lands here, with no text.")}
           </Empty>
         ) : (
-          <div className="columns-2 gap-4 sm:columns-3 xl:columns-4">
+          <div className="columns-2 gap-4 @lg:columns-3 @2xl:columns-4">
             {shown.map((a) => {
               const src = sourceOf(a);
               return (

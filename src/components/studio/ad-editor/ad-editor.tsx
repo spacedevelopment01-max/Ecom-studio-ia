@@ -13,7 +13,7 @@ import { useALEcran } from "../a-l-ecran";
 import { coutProbableVous as coutProbableTexte } from "@/lib/budget-pct";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, Circle, Download, Hand, History as HistoryIcon, ImagePlus, Layers, Maximize2, Minus, MoreHorizontal, Plus, Redo2, Save, Send, SlidersHorizontal, Square, Type, Undo2, X, Copy, Ratio, PenLine, Play, Sparkles } from "lucide-react";
-import { api, Button, cx, Modal, Spinner, useToast } from "../../ui";
+import { api, Button, cx, Modal, Portail, Spinner, useToast } from "../../ui";
 import { useT } from "../../i18n";
 import { JobProgress, MediaPicker } from "../common";
 import { AiWait } from "../../wait-time";
@@ -244,9 +244,9 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
 
   if (!view || !doc) {
     return (
-      <div className="fixed inset-0 z-[95] grid place-items-center bg-paper">
+      <Portail><div className="fixed inset-0 z-[95] grid place-items-center bg-paper">
         <Spinner />
-      </div>
+      </div></Portail>
     );
   }
   const layer = selected ? doc.layers.find((l) => l.id === selected) ?? null : null;
@@ -554,7 +554,7 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
   );
 
   return (
-    <div className="fixed inset-0 z-[95] flex flex-col bg-paper text-ink" data-testid="ad-editor" data-ready={env ? "1" : "0"}>
+    <Portail><div className="fixed inset-0 z-[95] flex flex-col bg-paper text-ink" data-testid="ad-editor" data-ready={env ? "1" : "0"}>
       {/* Barre supérieure */}
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-card px-2 sm:gap-2 sm:px-3">
         <IconBtn label={t("Fermer l'éditeur", "Close the editor")} onClick={close} testId="close-editor"><ChevronLeft className="size-5" /></IconBtn>
@@ -715,6 +715,6 @@ export function AdEditor({ projectId, docKey: initialKey, onClose }: { projectId
         }}
       />
       {cost.dialog}
-    </div>
+    </div></Portail>
   );
 }

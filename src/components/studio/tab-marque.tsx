@@ -19,6 +19,14 @@ const ROLE: Record<string, { fr: string; en: string }> = {
   light: { fr: "Fond", en: "Background" }, dark: { fr: "Texte", en: "Text" }, primary: { fr: "Bouton", en: "Button" },
   secondary: { fr: "Surface", en: "Surface" }, accent: { fr: "Accent", en: "Accent" },
 };
+/**
+ * Les couleurs remplissent toujours leur ligne, d'après la place de l'onglet et non de l'écran : toutes côte à côte quand elles tiennent, trois puis
+ * deux sinon, deux par deux sur un téléphone. Jamais une case vide, jamais un bouton « Copier » coupé au bord.
+ */
+const grilleDesCouleurs = (n: number) => cx("grid grid-cols-2 gap-3 @md:grid-cols-6", n > 6 ? "@2xl:grid-cols-4" : "@2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none");
+const caseDeCouleur = (i: number, n: number) => cx("overflow-hidden rounded-2xl border border-line @2xl:col-span-1", n % 2 === 1 && i === n - 1 && "col-span-2", n === 2 || n === 4 || (n === 5 && i > 2) ? "@md:col-span-3" : "@md:col-span-2");
+/** Deux polices côte à côte si elles ont la place d'un vrai titre, l'une sous l'autre sinon. */
+const POLICES = "grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]";
 /** Le bouton « Copier » d'un code (couleur, nom de police) : le texte part dans le presse-papiers, tel quel. */
 export function BoutonCopier({ texte }: { texte: string }) {
   const t = useT();
@@ -48,7 +56,7 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
     {!!v.sansFichier.length && <p className="text-xs text-muted">{t("Sans fichier en haute définition pour l'instant (l'aperçu de votre planche choisie garde leur case) :", "No high-definition file yet (the preview keeps their slot):")} {v.sansFichier.join(", ")}.</p>}
     <div>
       <SectionTitle title={t("Vos logos", "Your logos")}>{t("En PNG haute définition, sur fond transparent.", "High-definition PNG, transparent background.")}</SectionTitle>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-brand-envrai-logos>
+      <div className="grid grid-cols-2 gap-3 @lg:grid-cols-4" data-brand-envrai-logos>
         {v.logos.map((l) => <figure key={l.version} className="overflow-hidden rounded-2xl border border-line">
           <div className="flex h-28 items-center justify-center bg-[repeating-conic-gradient(#f1f1f1_0%_25%,#ffffff_0%_50%)] bg-[length:16px_16px] p-3"><img src={l.url} alt={l.label} className="max-h-full max-w-full object-contain" loading="lazy" /></div>
           <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{l.label}</span><a href={l.download} className="underline" aria-label={`${t("Télécharger", "Download")} : ${l.label}`}><Download className="size-3.5" /></a></figcaption>
@@ -57,16 +65,16 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
     </div>
     {!!v.couleurs.length && <div>
       <SectionTitle title={t("Vos couleurs", "Your colours")}>{t("Mesurées sur votre planche choisie : copiez chaque code tel quel.", "Measured on your chosen board: copy each code as is.")}</SectionTitle>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-brand-envrai-couleurs>
-        {v.couleurs.map((c) => <div key={c.hex} className="overflow-hidden rounded-2xl border border-line">
+      <div className="@container"><div className={grilleDesCouleurs(v.couleurs.length)} data-brand-envrai-couleurs>
+        {v.couleurs.map((c, i) => <div key={c.hex} className={caseDeCouleur(i, v.couleurs.length)}>
           <div className="h-20" style={{ background: c.hex }} />
           <div className="flex flex-wrap items-center justify-between gap-2 bg-card px-3 py-2 text-xs"><span><b>{c.nom}</b> <span className="font-mono">{c.hex}</span>{!!c.roles?.length && <span className="block text-muted" data-couleur-role>{c.roles.map((r) => t(ROLE[r].fr, ROLE[r].en)).join(" · ")}</span>}</span><BoutonCopier texte={c.hex} /></div>
         </div>)}
-      </div>
+      </div></div>
     </div>}
     {!!v.polices.length && <div>
       <SectionTitle title={t("Vos polices", "Your fonts")} />
-      <div className="grid gap-3 sm:grid-cols-2" data-brand-envrai-polices>
+      <div className={POLICES} data-brand-envrai-polices>
         {v.polices.map((f) => <Card key={f.role} className="space-y-2 p-5">
           <p className="text-xs text-muted">{f.role === "titres" ? t("Pour vos titres", "For your headings") : t("Pour vos textes", "For your texts")}</p>
           <p className="text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: `"SINA ${f.famille}"` }}>{f.famille}</p>
@@ -75,7 +83,8 @@ export function PlancheEnVrai({ v, charte }: { v: VueEnVrai; charte?: { book: st
         </Card>)}
       </div>
     </div>}
-    {!!v.images.length && <div>
+    {/* Le nombre de colonnes suit la place de l'onglet : SINA à côté sur un petit ordinateur, trois grandes images valent mieux que quatre timbres. */}
+    {!!v.images.length && <div className="@max-2xl:[&>[data-brand-envrai-images]]:columns-3 @max-lg:[&>[data-brand-envrai-images]]:columns-2">
       <SectionTitle title={t("Vos images en haute définition", "Your high-definition images")} />
       {/* Chaque vignette montre l'image entière, à sa vraie proportion (sa hauteur suit sa largeur) : rien n'est rogné, aucun
           cadre vide autour (26 novembre 2026, onglet Marque d'Écume). Les images se rangent en colonnes. */}
@@ -132,7 +141,7 @@ export default function TabMarque() {
   // Les planches de marque (nouveaux projets) : chacune seule, en entier, sans rien posé dessus ; la case du domaine dessous.
   const planches = s.planches?.length ? <section data-brand-planches>
     <SectionTitle title={s.stage === "proposed" ? t("Vos planches de marque", "Your brand boards") : t("Votre planche de marque", "Your brand board")}>{t("Chaque planche est une présentation de votre identité : votre marque finie et votre site garderont vos vraies informations.", "Each board is a presentation of your identity: your finished brand and your site will keep your real information.")}</SectionTitle>
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 @2xl:grid-cols-2">
       {s.planches.map((x) => <figure key={x.key} className="overflow-hidden rounded-2xl border border-line bg-card" data-brand-planche={x.key}>
         <a href={x.url} target="_blank" rel="noreferrer" className="block cursor-zoom-in" aria-label={t(`Agrandir la planche ${x.name}`, `Enlarge the ${x.name} board`)}><img src={x.url} width={x.w} height={x.h} alt={t(`Planche de marque ${x.name}`, `${x.name} brand board`)} className="block h-auto w-full" loading="lazy" /></a>
         <figcaption className="space-y-2 border-t border-line px-3 py-2 text-xs">
@@ -144,7 +153,7 @@ export default function TabMarque() {
     </div>
     {sent && <p className="mt-2 text-xs text-muted">{t("Envoyé à SINA :", "Sent to SINA:")} {sent}</p>}{error && <p className="mt-2 text-xs text-red-700">{error}</p>}
   </section> : null;
-  if (planches && s.stage === "proposed") return <div className="space-y-6">{planches}</div>;
+  if (planches && s.stage === "proposed") return <div className="@container space-y-6">{planches}</div>;
 
   if (s.stage === "none") return <Empty title={t("Votre marque se crée avec SINA", "Your brand is created with SINA")} action={talk}>{t("Elle étudie votre marché, cherche l'idée et le nom, puis vous montre vos identités en planches de marque. Vous choisissez, elle finit votre marque : votre logo, vos couleurs, vos polices, votre charte.", "She studies your market, looks for the idea and the name, then shows you your identities as brand boards. You choose, she finishes your brand: logo, colours, fonts, guidelines.")}</Empty>;
   if (s.stage === "proposed") return <Empty title={t("Vos identités vous attendent", "Your identities are waiting")} action={talk}>{t("SINA vous a montré vos identités en planches de marque. Choisissez celle que vous préférez dans la conversation : elle finit votre marque juste après.", "SINA showed you your identities as brand boards. Choose your favourite in the conversation: she finishes your brand right after.")}</Empty>;
@@ -156,12 +165,12 @@ export default function TabMarque() {
   const shots = [s.images.object, s.images.signs, ...s.images.posts].filter((x): x is NonNullable<typeof x> => !!x);
 
   return (
-    <div className="space-y-6" data-brand-sheet={s.stage}>
+    <div className="@container space-y-6" data-brand-sheet={s.stage}>
       <style>{css}</style>
       {s.stage === "existing" && esquisses}
       {/* La marque, sur ses propres couleurs : son logo, sa signature, sa grande scène. */}
       <section className="overflow-hidden rounded-3xl border border-line" style={{ background: light, color: dark }} data-brand-head>
-        <div className={cx("grid items-stretch gap-0", s.images.hero && "md:grid-cols-2")}>
+        <div className={cx("grid items-stretch gap-0", s.images.hero && "@2xl:grid-cols-2")}>
           <div className="flex flex-col justify-center gap-3 p-6 sm:p-10">
             {s.logo
               ? <span className="inline-flex w-fit max-w-full rounded-2xl bg-white p-4"><img src={s.logo} alt={s.name ?? t("Votre logo", "Your logo")} className="max-h-36 w-auto max-w-full object-contain" data-brand-logo /></span>
@@ -177,7 +186,7 @@ export default function TabMarque() {
               : s.stage === "chosen" ? <p className="text-xs opacity-75">{t("SINA finit votre marque : votre logo, l'objet qui le porte, vos signes, vos premières publications et votre charte arrivent ici.", "SINA is finishing your brand: your logo, the object carrying it, your signs, your first posts and your guidelines will appear here.")}</p>
                 : <p className="text-xs opacity-75">{t("Votre marque est prête : regardez-la, puis validez-la avec SINA.", "Your brand is ready: have a look, then validate it with SINA.")}</p>}
           </div>
-          {s.images.hero && <div className="min-h-56 md:min-h-0"><img src={s.images.hero.url} alt={t("La scène de votre marque", "Your brand's scene")} className="h-full w-full object-cover" data-brand-hero /></div>}
+          {s.images.hero && <div className="min-h-56 @2xl:min-h-0"><img src={s.images.hero.url} alt={t("La scène de votre marque", "Your brand's scene")} className="h-full w-full object-cover" data-brand-hero /></div>}
         </div>
       </section>
 
@@ -194,17 +203,17 @@ export default function TabMarque() {
 
       {!s.enVrai && !!s.colors.length && <section>
         <SectionTitle title={t("Vos couleurs", "Your colours")} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-brand-colors>
-          {s.colors.map((c) => <div key={c.role} className="overflow-hidden rounded-2xl border border-line">
+        <div className="@container"><div className={grilleDesCouleurs(s.colors.length)} data-brand-colors>
+          {s.colors.map((c, i) => <div key={c.role} className={caseDeCouleur(i, s.colors.length)}>
             <div className="flex h-24 items-end p-3 text-sm font-semibold" style={{ background: c.hex, color: inkOn(c.hex) }}>{t(ROLE[c.role].fr, ROLE[c.role].en)}</div>
             <p className="flex flex-wrap items-center justify-between gap-2 bg-card px-3 py-2 font-mono text-xs uppercase">{c.hex}<BoutonCopier texte={c.hex} /></p>
           </div>)}
-        </div>
+        </div></div>
       </section>}
 
       {!s.enVrai && (s.fonts.heading || s.fonts.body) && <section>
         <SectionTitle title={t("Vos polices", "Your fonts")} />
-        <div className="grid gap-3 sm:grid-cols-2" data-brand-fonts>
+        <div className={POLICES} data-brand-fonts>
           {s.fonts.heading && <Card className="p-5"><p className="text-xs text-muted">{t("Pour vos titres", "For your headings")} · {s.fonts.heading.family}</p><p className="mt-2 text-3xl leading-tight [overflow-wrap:anywhere]" style={{ fontFamily: head, fontWeight: s.fonts.heading.weight }}>{s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.heading} /></Card>}
           {s.fonts.body && <Card className="p-5"><p className="text-xs text-muted">{t("Pour vos textes", "For your texts")} · {s.fonts.body.family}</p><p className="mt-2 text-base leading-relaxed" style={{ fontFamily: body }}>{s.promise ?? s.slogan ?? s.name}</p><LigneDePolice f={s.fonts.body} /></Card>}
         </div>
@@ -222,14 +231,14 @@ export default function TabMarque() {
 
       {!!shots.length && <section>
         <SectionTitle title={t("Votre marque en situation", "Your brand in real life")} />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3" data-brand-shots>
+        <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3" data-brand-shots>
           {shots.map((x, i) => <a key={i} href={x.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl border border-line"><img src={x.url} alt="" className="h-full w-full object-cover" loading="lazy" /></a>)}
         </div>
       </section>}
 
       {!s.enVrai && s.kit && <section>
         <SectionTitle title={t("Votre charte et vos fichiers", "Your guidelines and files")} action={s.kit.book ? <a href={s.kit.book} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-paper" data-brand-book><Download className="size-4" />{t(`Votre charte (PDF, ${s.kit.pages} pages)`, `Your guidelines (PDF, ${s.kit.pages} pages)`)}</a> : undefined} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-brand-kit>
+        <div className="grid grid-cols-2 gap-3 @xl:grid-cols-4" data-brand-kit>
           {s.kit.items.map((x) => <figure key={x.key} className="overflow-hidden rounded-2xl border border-line">
             <div className="flex h-28 items-center justify-center p-3" style={{ background: x.dark ? dark : "#FFFFFF" }}>{x.downloadHref && x.key !== "svg" && !/\.(png|jpe?g|webp|svg)/i.test(x.href) ? <Download className="size-6 opacity-50" /> : <img src={x.href} alt={x.label} className="max-h-full max-w-full object-contain" loading="lazy" />}</div>
             <figcaption className="flex items-center justify-between gap-2 border-t border-line bg-card px-3 py-2 text-xs"><span>{x.label}</span><a href={x.downloadHref ?? x.href} target="_blank" rel="noreferrer" className="underline" aria-label={`${t("Télécharger", "Download")} : ${x.label}`}><Download className="size-3.5" /></a></figcaption>

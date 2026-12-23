@@ -115,7 +115,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
           />
         )}
       </div>
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[1.12fr_1fr]">
+      <div className="grid min-w-0 items-start gap-4 @2xl:grid-cols-[1.12fr_1fr]">
         <form
           data-marge-saisie
           className="grid min-w-0 gap-4"
@@ -287,7 +287,7 @@ export default function Marges({ g, enregistrer, busy }: Props) {
             </p>
           </section>
         </form>
-        <div className="grid min-w-0 gap-4 xl:sticky xl:top-4">
+        <div className="grid min-w-0 gap-4 @2xl:sticky @2xl:top-4">
           <div className="rounded-3xl bg-ink p-5 text-paper">
             <p className="text-sm opacity-80">{t("Il vous resterait à la fin du mois", "You would keep at month end")}</p>
             <strong className="mt-2 block text-3xl tracking-tight tabular-nums">{valide ? eur(r.apresCharges) : "—"}</strong>

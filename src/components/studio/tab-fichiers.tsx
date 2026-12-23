@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArchiveRestore, Check, ChevronRight, Folder, FolderOpen, FolderPlus, Grid2x2, List, MoveRight, Pencil, Search, Star, Trash2, Upload, Wand2, X } from "lucide-react";
-import { api, Button, Card, cx, Empty, Field, formatBytes, formatDate, Input, Modal, Spinner, useApi, useToast } from "../ui";
+import { api, Button, Card, cx, Empty, Field, formatBytes, formatDate, Input, Modal, Portail, Spinner, useApi, useToast } from "../ui";
 import { useProject } from "./project-context";
 import { AssetThumb, JobProgress, ROLE_LABEL, useActive, type AssetView } from "./common";
 import { AssetViewer } from "./asset-viewer";
@@ -211,7 +211,7 @@ export default function TabFichiers() {
         </div>
       </div>
 
-      {retour && <div role="status" className="fixed inset-x-4 bottom-24 z-[85] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft lg:bottom-8" data-retour><span className="flex-1">{retour.ids.length > 1 ? t(`${retour.ids.length} fichiers à la corbeille.`, `${retour.ids.length} files in the trash.`) : t("Fichier à la corbeille.", "File in the trash.")}</span><button type="button" className="min-h-11 rounded-xl px-3 font-semibold underline underline-offset-4" onClick={() => remettre(retour.ids)}>{t("Annuler", "Undo")}</button></div>}
+      {retour && <Portail><div role="status" className="fixed inset-x-4 bottom-24 z-[85] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft lg:bottom-8" data-retour><span className="flex-1">{retour.ids.length > 1 ? t(`${retour.ids.length} fichiers à la corbeille.`, `${retour.ids.length} files in the trash.`) : t("Fichier à la corbeille.", "File in the trash.")}</span><button type="button" className="min-h-11 rounded-xl px-3 font-semibold underline underline-offset-4" onClick={() => remettre(retour.ids)}>{t("Annuler", "Undo")}</button></div></Portail>}
       <AssetViewer asset={viewer} onClose={() => setViewer(null)} onChanged={() => void reload()} onRetire={(x) => { setViewer(null); setRetour({ ids: [x] }); void reload(); }} dossiers={folders} />
       {prevenir && <FichierUtilise sert={prevenir.sert} nombre={prevenir.ids.length} busy={busy === "supprimer"} onClose={() => setPrevenir(null)} onConfirme={() => supprimer(prevenir.ids, true)} />}
       <Modal open={!!nommer} onClose={() => setNommer(null)} title={nommer?.dossier ? t("Renommer le dossier", "Rename the folder") : t("Nouveau dossier", "New folder")}>

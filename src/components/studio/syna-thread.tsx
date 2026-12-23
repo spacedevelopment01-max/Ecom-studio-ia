@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, Download } from "lucide-react";
-import { api, Button, cx, Textarea, useApi } from "../ui";
+import { api, Button, cx, Portail, Textarea, useApi } from "../ui";
 import { ThemeDemoViewer } from "./theme-demo-viewer";
 import { BrandBoards, type BoardSet } from "./brand-boards";
 import type { ThemeDemoStatus } from "@/lib/theme/theme-demos";
@@ -1136,12 +1136,12 @@ function DessinsDeLAccueil({ images }: { images: { href: string; label: string; 
       {groupe("ordinateur").length > 0 && <div className="space-y-3" data-syna-dessins-ordinateur><p className="text-xs text-muted">{t("Sur ordinateur, de haut en bas", "On desktop, top to bottom")}</p>{groupe("ordinateur").map(vignette)}</div>}
       {groupe("telephone").length > 0 && <div className="space-y-3" data-syna-dessins-telephone><p className="text-xs text-muted">{t("Sur téléphone, écran par écran, dans l'ordre", "On phone, screen by screen, in order")}</p><div className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 sm:snap-none sm:flex-wrap sm:overflow-visible" data-syna-ecrans-telephone>{groupe("telephone").map(ecran)}</div></div>}
       </>}
-      {grand && <div role="dialog" aria-modal="true" aria-label={grand.label} className="fixed inset-0 z-50 overflow-auto bg-black/85 p-4" onClick={() => setGrand(null)} data-syna-dessin-agrandi>
+      {grand && <Portail><div role="dialog" aria-modal="true" aria-label={grand.label} className="fixed inset-0 z-50 overflow-auto bg-black/85 p-4" onClick={() => setGrand(null)} data-syna-dessin-agrandi>
         <div className={grand.appareil === "telephone" ? "mx-auto max-w-[460px]" : "mx-auto max-w-[1600px]"}>
           <div className="mb-2 flex items-center justify-between gap-2 text-sm text-white"><span>{grand.label}</span><button type="button" className="rounded-lg border border-white/40 px-3 py-1" onClick={() => setGrand(null)}>{t("Fermer", "Close")}</button></div>
           <img src={grand.href} alt={grand.label} className="h-auto w-full rounded-lg" onClick={(e) => e.stopPropagation()} />
         </div>
-      </div>}
+      </div></Portail>}
     </div>
   );
 }

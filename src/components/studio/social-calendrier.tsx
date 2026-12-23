@@ -9,7 +9,7 @@ import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameMonth, parse, 
 import { enUS, fr } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { CalendarPlus, ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, Send, Sparkles, Type } from "lucide-react";
-import { api, Badge, Button, cx, Empty, useToast } from "../ui";
+import { api, Badge, Button, cx, Empty, Portail, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
 import { AssetThumb } from "./common";
@@ -162,7 +162,7 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
         </>
       )}
       {children}
-      {vol && enVol && <div className="pointer-events-none fixed z-[95] rounded-2xl border border-signal bg-card p-2 shadow-soft" style={{ left: Math.min(vol.x + 10, window.innerWidth - vol.largeur - 8), top: vol.y + 10, width: vol.largeur }} data-en-vol><div className="flex items-center gap-2">{vignette(enVol, "size-9")}<span className="line-clamp-2 min-w-0 text-xs">{enVol.title || enVol.caption.slice(0, 60)}</span></div></div>}
+      {vol && enVol && <Portail><div className="pointer-events-none fixed z-[95] rounded-2xl border border-signal bg-card p-2 shadow-soft" style={{ left: Math.min(vol.x + 10, window.innerWidth - vol.largeur - 8), top: vol.y + 10, width: vol.largeur }} data-en-vol><div className="flex items-center gap-2">{vignette(enVol, "size-9")}<span className="line-clamp-2 min-w-0 text-xs">{enVol.title || enVol.caption.slice(0, 60)}</span></div></div></Portail>}
     </div>
   );
 }

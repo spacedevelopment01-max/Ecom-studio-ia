@@ -3,7 +3,8 @@ import { studioFetch } from "@/lib/studio-fetch";
 /** Composants d'interface du studio (accessibles, clair/sombre). */
 import { startPolling } from "@/lib/poll";
 import Link from "next/link";
-import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Moon, Sun, X, Loader2, Check, AlertTriangle, Info } from "lucide-react";
 import { currentLang, useT } from "./i18n";
 import { insecables } from "@/lib/typographie";
@@ -281,6 +282,16 @@ export function Empty({ icon, title, children, action }: { icon?: ReactNode; tit
   );
 }
 
+const rienASuivre = () => () => {};
+/**
+ * Pose son contenu directement dans la page, hors de l'onglet. Un onglet qui mesure sa propre place (`@container`) retenait ses fenêtres sur les iPhone
+ * d'avant avril 2025 : elles s'ouvraient au milieu de l'onglet, hors de l'écran. Sur le serveur et au tout premier affichage, le contenu reste en place.
+ */
+export function Portail({ children }: { children: ReactNode }) {
+  const dansLaPage = useSyncExternalStore(rienASuivre, () => true, () => false);
+  return dansLaPage ? createPortal(children, document.body) : <>{children}</>;
+}
+
 export function Modal({ open, onClose, title, children, wide, xl }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; xl?: boolean }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
@@ -313,8 +324,9 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
   }, [open]);
   if (!open) return null;
   return (
+    <Portail>
     <div style={{ zIndex: hauteurDuRang(rang) }} className="fixed inset-0 flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && closeRef.current()}>
-      <div ref={ref} role="dialog" aria-modal="true" data-rang={rang} aria-label={title} className={cx("max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card p-5 shadow-soft sm:rounded-3xl sm:p-7", xl ? "sm:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
+      <div ref={ref} role="dialog" aria-modal="true" data-rang={rang} aria-label={title} className={cx("@container max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card p-5 shadow-soft sm:rounded-3xl sm:p-7", xl ? "sm:max-w-6xl" : wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="font-display text-2xl">{title}</h2>
           <button type="button" onClick={() => closeRef.current()} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t("Fermer", "Close")}>
@@ -324,6 +336,7 @@ export function Modal({ open, onClose, title, children, wide, xl }: { open: bool
         {children}
       </div>
     </div>
+    </Portail>
   );
 }
 

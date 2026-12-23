@@ -92,7 +92,7 @@ function GestionProjet({ id }: { id: string }) {
   }
   const props = g ? { g, enregistrer, busy } : null;
   return (
-    <div className="mx-auto grid w-full min-w-0 max-w-6xl gap-5 pb-12 text-ink [overflow-wrap:anywhere]">
+    <div className="@container mx-auto grid w-full min-w-0 max-w-6xl gap-5 pb-12 text-ink [overflow-wrap:anywhere]">
       <nav aria-label={t("Gestion", "Business")} className="flex flex-wrap items-center gap-1.5">
         {tabs.map(({ id, nom, icone: Icon }) => (
           <button

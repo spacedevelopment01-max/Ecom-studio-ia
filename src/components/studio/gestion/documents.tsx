@@ -85,7 +85,7 @@ export default function Documents(
           </div>
         </div>
       )}
-      <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-2 @xl:grid-cols-4">
         <Indicateur nom={t("Encaissé", "Received")}>{eur(b.encaisse)}</Indicateur>
         <Indicateur nom={t("À encaisser", "Outstanding")}>{eur(b.reste)}</Indicateur>
         <Indicateur nom={t("Dont en retard", "Of which overdue")} bad={b.retard > 0}>

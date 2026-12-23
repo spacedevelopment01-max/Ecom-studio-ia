@@ -47,7 +47,7 @@ export default function Contacts({ g, enregistrer, busy, devisPour }: Props & { 
   const pieces = f ? g.documents.filter((d) => d.valeur.clientId === f.id) : [];
   const chiffres = bilan(pieces, g.jour);
   return (
-    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
+    <div className="grid min-w-0 items-start gap-4 @2xl:grid-cols-[1.3fr_1fr]">
       {fenetre}
       <form
         id="fiche-gestion"

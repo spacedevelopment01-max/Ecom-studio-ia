@@ -14,7 +14,7 @@
  * par des variables posées par React, jamais par du texte collé dans la feuille).
  */
 import { createElement, useId, useState, type CSSProperties, type ReactNode } from "react";
-import { Button, cx } from "../ui";
+import { Button, cx, Portail } from "../ui";
 import { useT } from "../i18n";
 import { sontLesPublicationsDeLaMethode } from "@/lib/media/bande-publications";
 
@@ -616,10 +616,10 @@ function PlancheDeMarque({ x, pl, canChoose, busy, onChoose }: { x: BoardCard; p
         </div>
       </div>
       {grand && (
-        <div className="fixed inset-0 z-50 overflow-auto bg-black/85 p-3" role="dialog" aria-modal="true" onClick={() => setGrand(false)} data-planche-agrandie>
+        <Portail><div className="fixed inset-0 z-50 overflow-auto bg-black/85 p-3" role="dialog" aria-modal="true" onClick={() => setGrand(false)} data-planche-agrandie>
           <button type="button" className="sticky top-0 ml-auto block rounded-full bg-white px-3 py-1 text-xs text-black" onClick={() => setGrand(false)}>{t("Fermer", "Close")}</button>
           <img src={pl.url} alt={t(`Planche de marque ${x.name}`, `${x.name} brand board`)} className="mx-auto mt-2 block h-auto w-full max-w-[1536px]" />
-        </div>
+        </div></Portail>
       )}
     </section>
   );

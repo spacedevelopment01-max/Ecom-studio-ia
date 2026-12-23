@@ -236,10 +236,12 @@ function Boutique() {
   // L'aperçu s'arrête au bas de l'écran, quoi qu'il y ait au-dessus (guide, bandeaux) : la carte de l'élément choisi se voit toujours.
   const grille = useRef<HTMLDivElement>(null);
   const [dessus, setDessus] = useState(0);
+  // SINA à côté sur un petit ordinateur : l'aperçu et les parties de la page n'ont plus la place d'être côte à côte (le dernier bouton était caché). L'un ou l'autre, comme sur téléphone.
+  const [etroit, setEtroit] = useState(false);
   const monte = !!theme?.current;
   useEffect(() => {
     if (!agentUi || !monte) return;
-    const mesurer = () => { const g = grille.current; if (g) setDessus(Math.round(g.getBoundingClientRect().top + window.scrollY)); };
+    const mesurer = () => { const g = grille.current; if (g) { setDessus(Math.round(g.getBoundingClientRect().top + window.scrollY)); setEtroit(g.clientWidth < 700); } };
     mesurer();
     const ro = new ResizeObserver(mesurer);
     ro.observe(document.body);
@@ -833,9 +835,9 @@ function Boutique() {
         ))}
       </div>
       {/* Hauteur du bandeau des photos libres déduite : la zone de saisie reste visible (téléphone compris). */}
-      <div ref={grille} className={cx('grid grid-cols-1',agentUi&&dessus?'h-[max(26rem,calc(100dvh-var(--dessus)-4.75rem))] lg:h-[max(30rem,calc(100dvh-var(--dessus)))]':'h-[calc(100dvh-9.5rem-var(--stock-h,0px))] lg:h-[calc(100dvh-4rem-var(--stock-h,0px))]',agentUi?(view==='structure'?'lg:grid-cols-[minmax(0,1fr)_320px]':'lg:grid-cols-1'):'lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)_320px]')} style={{ "--stock-h": `${theme.stock?.photos.length ? stockH : 0}px`, "--dessus": `${dessus}px` } as React.CSSProperties}>
+      <div ref={grille} className={cx('grid grid-cols-1',agentUi&&dessus?'h-[max(26rem,calc(100dvh-var(--dessus)-4.75rem))] lg:h-[max(30rem,calc(100dvh-var(--dessus)))]':'h-[calc(100dvh-9.5rem-var(--stock-h,0px))] lg:h-[calc(100dvh-4rem-var(--stock-h,0px))]',agentUi?(view==='structure'&&!etroit?'lg:grid-cols-[minmax(0,1fr)_320px]':'lg:grid-cols-1'):'lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)_320px]')} style={{ "--stock-h": `${theme.stock?.photos.length ? stockH : 0}px`, "--dessus": `${dessus}px` } as React.CSSProperties}>
         {!agentUi && <section className={cx("min-h-0 border-r border-line bg-paper", view !== "chat" && "hidden lg:block")} aria-label={t("Discussion", "Chat")}>{Chat}</section>}
-        <section className={cx("min-h-0", full ? "fixed inset-0 z-[80] bg-paper" : view !== "preview" && "hidden lg:block")} aria-label={t("Aperçu", "Preview")} aria-modal={full || undefined} role={full ? "dialog" : undefined}>{Preview}</section>
+        <section className={cx("min-h-0", full ? "fixed inset-0 z-[80] bg-paper" : view !== "preview" && (etroit ? "hidden" : "hidden lg:block"))} aria-label={t("Aperçu", "Preview")} aria-modal={full || undefined} role={full ? "dialog" : undefined}>{Preview}</section>
         <section className={cx("min-h-0 border-l border-line bg-paper", view !== "structure" ? agentUi?'hidden':"hidden xl:block" : "")} aria-label={t("Structure", "Structure")}>{Structure}</section>
       </div>
       <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" aria-label={t("Importer une image", "Upload an image")}

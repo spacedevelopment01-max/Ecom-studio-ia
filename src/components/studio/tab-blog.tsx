@@ -163,8 +163,9 @@ export default function TabBlog() {
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6">
       {active.map((j) => <JobProgress key={j.id} job={j} />)}
-      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
+      {/* Les boutons passent dessous dès que la place manque (SINA à côté sur un petit ordinateur) : jamais le texte en colonne. */}
+      <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="flex min-w-0 flex-1 basis-80 items-start gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-signal-soft text-signal"><Newspaper className="size-5" aria-hidden /></span>
           <div className="min-w-0">
             <p className="font-display text-xl font-semibold" data-blog-counter>

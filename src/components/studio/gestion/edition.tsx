@@ -278,7 +278,7 @@ export default function Edition({
             max={360}
             requis
           />
-          <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="grid min-w-0 grid-cols-2 gap-3 @2xl:grid-cols-5">
             <Nombre
               nom={t("Quantité", "Quantity")}
               min={1}
