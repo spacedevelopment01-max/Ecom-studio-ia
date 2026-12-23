@@ -1830,7 +1830,7 @@ const A = {
 		await A.voixPilote(x.id); if (relancer) { G.dialogue = 'pilote'; dessinerDialogue(); } },
 	voixPilote: async (id) => { const j = await demander('choisir_voix', {voix: id}); if (j?.erreur) return;
 		if (G.dialogue === 'pilote') dessinerDialogue(); else afficher(true); },
-	modalPilote: (b) => { G.pilote_modal = b.dataset.v === '1'; for (const x of b.parentElement.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); },   // sans redessiner : le plafond et l’heure tapés restent
+	modalPilote: (b) => { G.pilote_modal = b.dataset.v === '1'; for (const x of b.parentElement.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); majResumePilote(); },   // sans redessiner : le plafond et l’heure tapés restent
 	allumerPilote: async () => {
 		if (!E.pilote_pret?.pret) return dire('Il manque encore : ' + (E.pilote_pret?.manque || []).join(' ; ') + '.', true);
 		const modal = typeof G.pilote_modal === 'boolean' ? G.pilote_modal : E.pilote?.modal;
@@ -2585,8 +2585,8 @@ function salleVoix(v, titre) {
 		g += accroches(v, true) + storyboard(v) + blocVoixVideo(v, false) + commentFaite(v, '', 'Comment je l’ai écrite');
 		const mo = modalRelie(), tm = tempsModal(sec), avecModal = confirme && mo && G.confirme_modal === true;
 		g += changement(v, 'Avant la voix, changer un mot ne prend que le temps de la refaire.');
-		g += `<div class="decision colle"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>${mo ? `Sur ton ordinateur${t ? ` : ${t}` : ''} ; avec Modal${tm ? ` : ${tm}` : ''}, sur ton crédit Modal offert${Number.isFinite(E.voix_libre?.modal?.credit?.reste) ? ` (il reste ${dollars(E.voix_libre.modal.credit.reste)} ce mois-ci)` : ''}.` : `Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.`}</p>${mo ? `<p class="note">${PAS_PRESSE}</p>` : ''}</div>
-			<div class="boutons">${manque || pas3d ? '' : confirme ? '' : mo ? `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Sur mon ordinateur · gratuit</button><button type="button" class="btn btn-ligne" data-a="payer" data-modal="1" data-id="${h(v.id)}">Avec Modal · plus rapide</button>` : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
+		g += `<div class="decision colle"><div><div class="prix">Gratuit</div><p class="det">${v.caracteres ? fr(v.caracteres) + ' caractères · ' : ''}${v.duree ? h(dureeTxt(v)) + ' · ' : ''}voix de ${h(nomVoix)}<br>${mo ? `Sur ton ordinateur${t ? ` : ${t}` : ''} ; avec Modal${tm ? ` : ${tm}` : ''}, sur ton crédit Modal offert${Number.isFinite(E.voix_libre?.modal?.credit?.reste) ? ` (il reste ${dollars(E.voix_libre.modal.credit.reste)} ce mois-ci)` : ''}.` : `Fabriquée sur ton ordinateur${t ? `, ${t}` : ''}.`}</p>${voixLente(sec) ? `<p class="note">${motVoixLente(sec)}</p>` : `${mo ? `<p class="note">${PAS_PRESSE}</p>` : ''}`}</div>
+			<div class="boutons">${manque || pas3d ? '' : confirme ? '' : mo && voixLente(sec) ? `<button type="button" class="btn btn-craie" data-a="payer" data-modal="1" data-id="${h(v.id)}">Avec Modal · quelques minutes</button><button type="button" class="btn btn-ligne" data-a="payer" data-id="${h(v.id)}">Sur mon ordinateur · gratuit</button>` : mo ? `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Sur mon ordinateur · gratuit</button><button type="button" class="btn btn-ligne" data-a="payer" data-modal="1" data-id="${h(v.id)}">Avec Modal · plus rapide</button>` : `<button type="button" class="btn btn-craie" data-a="payer" data-id="${h(v.id)}">Je fabrique la voix · gratuit</button>`}${v.style === 'sms' ? `<button type="button" class="btn btn-ligne btn-petit" data-a="plutotALire" data-id="${h(v.id)}">Plutôt à lire, sans voix</button>` : ''}</div>
 			${confirme && !manque && !pas3d ? `<div class="confirme"><p><b>Fabriquer la voix de « ${h(v.titre || v.id)} » ?</b> Je la fabrique ${avecModal ? 'avec Modal, sur ton crédit Modal offert' : 'sur ton ordinateur, gratuitement'}, puis je monte et je fais contrôler la vidéo, sans rien te demander.</p><button type="button" class="btn btn-craie btn-petit" id="payer_oui" data-a="payerOui" data-id="${h(v.id)}">Oui, vas-y</button><button type="button" class="btn btn-ligne btn-petit" data-a="payerNon">Non, pas encore</button></div>` : ''}</div>`;
 		// 3.29 : une chaîne dans une langue « de secours » regarde SA voix gratuite (avant : le bouton « Je fabrique la voix » s'offrait
 		// alors que la voix de cette langue n'était pas installée)
@@ -3456,8 +3456,16 @@ function blocModal(V) {
 /** le temps que prendra une voix gratuite de « sec » secondes sur cet ordinateur, en mots */
 function tempsVoix(sec) {
 	const v = Number(E.voix_libre?.vitesse) || 0; if (!v) return '';
-	const s = sec * v; return s < 90 ? 'environ une minute' : `environ ${Math.round(s / 60)} minutes`;
+	const s = sec * v; if (s < 90) return 'environ une minute';
+	if (s < 5100) return `environ ${s < 1200 ? Math.round(s / 60) : Math.round(s / 300) * 5} minutes`;
+	const d = Math.round(s / 1800), H = Math.floor(d / 2);   // 3.33 : « environ 123 minutes » chez une cliente : en heures
+	return `environ ${H} heure${H > 1 ? 's' : ''}${d % 2 ? ' et demie' : ''}`;
 }
+/** 3.33 : un ordinateur qui met plus de trois quarts d'heure pour cette voix (une cliente : 2 heures pour 30 secondes) : Clap le dit
+ *  franchement et conseille Modal ; avant, il disait « rien ne presse » et mettait son ordinateur en premier */
+const voixLente = (sec) => sec * (Number(E.voix_libre?.vitesse) || 0) > 2700;
+const motVoixLente = (sec) => modalRelie() ? `Ton ordinateur est lent pour les voix : il mettrait ${tempsVoix(sec)}, et il serait ralenti pendant ce temps. Modal la fait en quelques minutes : c’est ce que je te conseille.`
+	: `Ton ordinateur est lent pour les voix : compte ${tempsVoix(sec)}, et il sera ralenti pendant ce temps. Lance-la quand tu n’en as pas besoin, et laisse-le allumé. Pour l’avoir en quelques minutes, <a href="#coulisses/videos">relie Modal</a>, dans Coulisses › Tes vidéos : c’est gratuit, dans la limite du crédit qu’il offre chaque mois.`;
 const NOMS_LANGUES = {ar: 'arabe', da: 'danois', el: 'grec', fi: 'finnois', he: 'hébreu', hi: 'hindi', ms: 'malais', nl: 'néerlandais', no: 'norvégien', pl: 'polonais', sv: 'suédois', sw: 'swahili', tr: 'turc'};
 /** une chaîne dans une langue que la voix gratuite principale ne parle pas : la voix gratuite de secours */
 function blocSecours(court) {
@@ -3750,8 +3758,11 @@ function resumePilote(plafond, heure) {
 	s += `<span>Chaque jour dès <b>${h(heure || '7h00')}</b>, je prépare <b>${c.n === 1 ? 'la vidéo' : `les ${c.n} vidéos`} du lendemain</b>, une à la fois : je trouve l’idée, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte et je vérifie.</span>`;
 	s += c.reseaux.length ? `<span>Elles partent à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b> sur <b>${h(reseauxFr(c.reseaux))}</b>.</span>`
 		: `<span>Elles sont prêtes à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b>. Tes réseaux ne sont pas reliés : <b>c’est toi qui publies</b>, je te préviens à l’heure avec la vidéo.</span>`;
-	if (E.voix_gratuite) { const t = tempsVoix(dureeRetenue()[3]);
-		return s + `<span>Ta voix est <b>gratuite</b> : rien à payer, pas de plafond${t ? `. Chaque voix se fabrique sur ton ordinateur en ${t}` : ''}.</span></div>`; }
+	if (E.voix_gratuite) { const sec = dureeRetenue()[3], modal = besoinChoixModalPilote() && (typeof G.pilote_modal === 'boolean' ? G.pilote_modal : E.pilote?.modal === true), t = modal ? tempsModal(sec) : tempsVoix(sec);
+		s += `<span>Ta voix est <b>gratuite</b> : rien à payer, pas de plafond${t ? `. Chaque voix se fabrique ${modal ? 'avec Modal' : 'sur ton ordinateur'} en ${t}` : ''}.</span>`;
+		// 3.33 : la voix de toutes les vidéos du jour doit tenir dans la journée (elles se préparent la veille, une à la fois)
+		if (!modal && c.n * sec * (Number(E.voix_libre?.vitesse) || 0) > 10 * 3600) s += `<span><b>Ton ordinateur est trop lent pour ce rythme</b> : les voix du jour lui prendraient plus de 10 heures. ${modalRelie() ? 'Choisis « Avec Modal » plus haut' : 'Relie Modal (Coulisses › Tes vidéos)'}, ou fais moins de vidéos par jour.</span>`;
+		return s + '</div>'; }
 	s += `<span>Environ <b>${euros(c.prixVideo)} par vidéo</b>, soit environ <b>${euros(c.mois)} par mois</b>. ${plafond > 0 ? (court ? `Ton plafond de ${euros(plafond)} couvre environ <b>${c.joursPlafond} jour${c.joursPlafond > 1 ? 's' : ''}</b> : au-delà, les vidéos t’attendront.` : `Ton plafond de ${euros(plafond)} les couvre.`) : 'Choisis un plafond.'}</span>`;
 	if (c.joursCredits !== null && c.joursCredits < 30) s += `<span>Tes crédits ElevenLabs couvrent environ <b>${c.joursCredits} jour${c.joursCredits > 1 ? 's' : ''}</b> : pense à les recharger sur elevenlabs.io.</span>`;
 	return s + '</div>';
@@ -4172,7 +4183,7 @@ function choixModalPilote() {
 	return `<div style="display:grid;gap:8px;margin:6px 0 4px"><b>Où Pilote fabrique les voix</b><div class="puces cartes">
 		<button type="button" data-a="modalPilote" data-v="0" aria-pressed="${m === false}"><span>Sur mon ordinateur</span><small>Gratuit, sans limite.${tempsVoix(40) ? ` Une voix de 40 secondes : ${h(tempsVoix(40))}.` : ''}</small></button>
 		<button type="button" data-a="modalPilote" data-v="1" aria-pressed="${m === true}"><span>Avec Modal</span><small>Plus rapide${tempsModal(40) ? ` (${h(tempsModal(40))})` : ''}, sur ton crédit Modal offert du mois.</small></button></div>
-		<p class="note">${PAS_PRESSE} Pilote prépare tes vidéos dès le matin : sur ton ordinateur, elles sont prêtes bien avant leur heure.</p></div>`;
+		${voixLente(40) ? `<p class="note">Ton ordinateur est lent pour les voix. Avec Modal, tes vidéos sont prêtes à l’heure : c’est ce que je te conseille.</p>` : `<p class="note">${PAS_PRESSE} Pilote prépare tes vidéos dès le matin : sur ton ordinateur, elles sont prêtes bien avant leur heure.</p>`}</div>`;
 }
 /** la fenêtre de Pilote reste ouverte pendant que le client règle ce qui manque : la liste et le bouton se mettent à jour */
 function majResumePilote() {

@@ -240,8 +240,9 @@ A_REDIRE = []
 
 def voix_au_niveau(D, sortie):
     """la voix de la vidéo, toujours au même niveau (-26 LUFS) avant le mixage, quelle que soit la voix (gratuite ou
-    ElevenLabs) : les bruitages et la musique sont réglés par rapport à ce niveau (moteur/src/Film.tsx). Un seul gain pour toute
-    la voix (deux passes) : ses nuances restent. Le mixage est ensuite remonté d'un bloc à -14 LUFS (niveau_final)."""
+    ElevenLabs) : les bruitages et la musique sont réglés par rapport à ce niveau (moteur/src/Film.tsx). D'abord les phrases à une
+    force voisine (3.33, outils/egaliser.py), puis un seul gain pour toute la voix (deux passes) : ses nuances restent. Le mixage
+    est ensuite remonté d'un bloc à -14 LUFS (niveau_final)."""
     ff = systeme.ffmpeg(); src = D / 'voix_finale.wav'
     # 3.29 : l'effet sur la voix choisi par le client (radio léger, moyen ou marqué : outils/effet_voix.py), sur une copie
     import effet_voix
@@ -254,6 +255,14 @@ def voix_au_niveau(D, sortie):
             A_REDIRE.append(f'⚠️ Effet sur la voix impossible ({str(x).strip()[:200] or type(x).__name__}) : la voix de cette vidéo est restée sans l’effet '
                             f'« {effet_voix.NOMS[effet]} » que l’utilisateur a choisi. Dis-le-lui dans le mot de fin (le plus souvent, la mémoire de l’ordinateur manque : '
                             'fermer les autres programmes, puis remonter la vidéo).')
+    # 3.33 : une phrase restée 8 dB sous les autres se perdait (vraie vidéo « papier-bulle »)
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    try:
+        import egaliser
+        e = egaliser.fichier(src, tmp / 'voix-egale.wav', json.loads((D / 'minutage.json').read_text(encoding='utf-8')).get('mots'))
+        if e: print(f'Voix : les phrases remises à une force voisine ({e[0]:.0f} dB d’écart, {e[1]:.0f} maintenant).')
+    except Exception as x: e = None; print(f'La force des phrases n’a pas pu être réglée ({type(x).__name__}) : la voix reste telle quelle.')
+    de, src = src, tmp / 'voix-egale.wav' if e else src
     r = subprocess.run([ff, '-hide_banner', '-i', str(src), '-af', 'loudnorm=I=-26:TP=-8:LRA=20:print_format=json', '-f', 'null', '-'], capture_output=True, text=True)
     try:
         m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
@@ -263,7 +272,8 @@ def voix_au_niveau(D, sortie):
         subprocess.run([ff, '-v', 'error', '-y', '-i', str(src), '-af', f, '-ar', '44100', str(sortie)], check=True)
     except Exception:
         shutil.copy(src, sortie)
-    if src.name == 'voix-effet.wav': shutil.rmtree(src.parent, ignore_errors=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    if de.name == 'voix-effet.wav': shutil.rmtree(de.parent, ignore_errors=True)
 
 
 def niveau_final(ffmpeg, entree, cible=-14.0):

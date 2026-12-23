@@ -4,7 +4,9 @@ rangée par SITUATIONS (« une porte qui claque », « des pièces qui tombent �
 d'écoute, et n'est relié à une situation que s'ils sont d'accord (vendeur/situations.py) : on ne choisit jamais un son au
 hasard dans une catégorie.
 
-  python3 outils/bruitages.py --situations            -> les situations qui ont des sons : id, ce qu'on voit, type, nombre de sons
+  python3 outils/bruitages.py --proposer <dossier> [--compte <compte>]
+        -> lit ce qu'on voit dans chaque image du texte de la vidéo et propose les bruits, chacun à son moment ; puis la liste de
+           toutes les situations, rangées par lieu (sans le dossier : la liste seule, comme --situations)
   python3 outils/bruitages.py --pour "<ce qu'on voit>" -> les situations les plus proches de ces mots (pour trouver l'id)
   python3 outils/bruitages.py --placer <dossier> [--compte <compte>]
         -> lit <dossier>/bruitages.json, la liste des moments où l'on VOIT quelque chose qui fait du bruit :
@@ -139,7 +141,9 @@ def arg(a, nom, defaut=None):
 
 
 def simple(t):
-    t = unicodedata.normalize('NFKD', str(t)).encode('ascii', 'ignore').decode().lower()
+    # l'apostrophe courbe sépare aussi deux mots (« s’envole » devenait « senvole », et « l’eau » « leau »)
+    t = str(t).replace('œ', 'oe').replace('Œ', 'Oe').replace('æ', 'ae').replace('’', ' ')
+    t = unicodedata.normalize('NFKD', t).encode('ascii', 'ignore').decode().lower()
     return re.findall(r'[a-z0-9]+', t)
 
 
@@ -147,13 +151,81 @@ VIDES = {'un', 'une', 'des', 'de', 'du', 'la', 'le', 'les', 'qui', 'que', 'on', 
 
 
 def proches(texte, S, n=5):
-    """les situations dont les mots ressemblent le plus à ce texte"""
+    """les situations auxquelles ce texte fait penser, puis celles dont les mots lui ressemblent le plus"""
+    try: D = devines(texte)
+    except ImportError: D = []
     m = [w for w in simple(texte) if w not in VIDES]
     def note(s):
         cible = [w for w in simple(s['fr'] + ' ' + s['id'].replace('-', ' ')) if w not in VIDES]
         if not m or not cible: return 0
         return sum(max(difflib.SequenceMatcher(None, w, c).ratio() for c in cible) for w in m) / len(m)
-    return sorted(S, key=lambda s: -note(s))[:n]
+    return sorted(S, key=lambda s: (D.index(s['id']) if s['id'] in D else 99, -note(s)))[:n]
+
+
+_MOTIFS = None
+def devines(texte):
+    """les situations auxquelles ce texte fait penser (outils/bruitages_mots.py), la plus précise d'abord : [id]"""
+    global _MOTIFS
+    if _MOTIFS is None:
+        from bruitages_mots import FAMILLES
+        motif = lambda m: re.compile(r'\b' + re.escape(m.strip().rstrip('*')) + (r'\w*' if m.strip().endswith('*') else r'(?:s|x|es)?') + r'\b')
+        _MOTIFS = [(i.strip(), [[motif(m) for m in a.split('+')] for a in L.split('|') if a.strip()])
+                   for t in FAMILLES.values() for i, _, L in (l.partition(':') for l in t.strip().splitlines())]
+    t, R = ' '.join(simple(texte)), []
+    for i, A in _MOTIFS:
+        P = [(len(a), -min(m.start() for m in v)) for a in A for v in [[x.search(t) for x in a]] if all(v)]
+        if P: R.append((max(P), i))
+    return [i for _, i in sorted(R, key=lambda x: x[0], reverse=True)]
+
+
+def debuts_phrases(T, mots):
+    """le moment où commence chaque phrase du texte dans la voix (None si elle ne s'y retrouve pas)"""
+    M = [(s, float(w['s'])) for w in mots if 's' in w for s in simple(w.get('w', ''))]; i, R = 0, []
+    for p in T:
+        m = simple(p)[:5]
+        def juste(j): return sum(j + k < len(M) and difflib.SequenceMatcher(None, M[j + k][0], c).ratio() >= 0.75 for k, c in enumerate(m)) >= max(1, len(m) - 1)
+        j = next((j for j in range(i, len(M)) if juste(j)), None) if m else None
+        R.append(None if j is None else M[j][1]); i = i if j is None else j + 1
+    return R
+
+
+def etat_video(d, compte=None):
+    etat = lire(d.parent.parent / 'etat.json' if compte is None else RACINE / 'donnees' / 'comptes' / compte / 'etat.json', {})
+    return (etat.get('videos') or {}).get(d.name) or {}
+
+
+def liste_situations():
+    """toutes les situations qui ont un son, une ligne par lieu (3.33 : 6 fois plus court qu'une par une) ; ce qu'on voit n'est
+    écrit que lorsque l'id ne suffit pas"""
+    from bruitages_mots import FAMILLES
+    S = {s['id']: s['fr'] for s in situations() if s['sons']}; vus = set()
+    def dit(i):
+        connus = [m[:4] for m in simple(i)]; reste = [m for m in simple(S[i]) if m not in VIDES and m not in ('quelqu', 'chose', 'quelque', 'tout', 'fait') and m[:4] not in connus]
+        return f'{i} ({S[i]})' if len(reste) > 1 else i
+    for nom, t in FAMILLES.items():
+        L = [i for i in (l.split(':')[0].strip() for l in t.strip().splitlines()) if i in S]; vus |= set(L)
+        if L: print(f'- {nom} : ' + ', '.join(dit(i) for i in L))
+    if set(S) - vus: print('- autres : ' + ', '.join(dit(i) for i in S if i not in vus))
+
+
+def proposer(d, compte=None):
+    """3.33 : une montre à gousset en gros plan restait sans son tic-tac. Clap lit ce qu'on voit dans chaque image et propose les
+    bruits, au moment où la phrase commence : Claude garde ceux qu'on voit vraiment faire ce bruit, et les cale sur l'image."""
+    d = pathlib.Path(d); T = [t for t in etat_video(d, compte).get('texte') or [] if isinstance(t, dict)]
+    S = {s['id']: s for s in situations() if s['sons']}; mots = (lire(d / 'minutage.json', {}) or {}).get('mots') or []
+    D, n, V = debuts_phrases([t.get('phrase') or '' for t in T], mots), 0, [[i for i in devines(t.get('image') or '') if i in S][:3] for t in T]
+    for k, (t, deb) in enumerate(zip(T, D)):
+        vu = [i for i in V[k] if not k or i not in V[k - 1]]; dit = [i for i in devines(t.get('phrase') or '') if i in S and i not in V[k]][:2]
+        if not vu and not dit: continue
+        if not n: print('Ce qui fait du bruit dans tes images. Garde ce qu’on voit vraiment faire ce bruit, cale « t » sur l’image, ajoute ce qui manque :')
+        n += 1; quand = f'"t": {round(deb, 2)}' if deb is not None else f'"sur": {json.dumps(" ".join((t.get("phrase") or "").split()[:4]), ensure_ascii=False)}'
+        print(f"« {(t.get('phrase') or '').strip()} »")
+        for i in vu:
+            n2 = next((m for m in range(1, len(T) - k) if i not in V[k + m]), len(T) - k)   # encore là à l'image d'après : un seul son, qui dure
+            print(f'   {{"situation": "{i}", {quand}' + (f', "plans": {n2}' if n2 > 1 else '') + f'}}   {S[i]["fr"]}')
+        if dit: print('   seulement dit (à garder si on le voit) : ' + ', '.join(f'{i} ({S[i]["fr"]})' for i in dit))
+    if T and not n: print('Rien dans tes images ne fait penser à un bruit : regarde quand même la liste.')
+    print('\nToutes les situations, par lieu :'); liste_situations()
 
 
 def bornes_plans(d):
@@ -228,8 +300,7 @@ def placer(d, compte=None):
     cfg = lire(d / 'config.json', {}) or {}
     plans = bornes_plans(d)
     if not plans: print('Attention : je ne trouve pas les temps des plans dans plans.tsx ; les sons ne seront pas coupés à la fin de leur image.', file=sys.stderr)
-    etat = lire(d.parent.parent / 'etat.json', {}) if compte is None else lire(RACINE / 'donnees' / 'comptes' / compte / 'etat.json', {})
-    style = ((etat.get('videos') or {}).get(d.name) or {}).get('style') or ''
+    style = etat_video(d, compte).get('style') or ''
     compte = compte or d.parent.parent.name
     FU = RACINE / 'donnees' / 'comptes' / compte / 'bruitages.json'
     U = lire(FU, {})
@@ -330,8 +401,8 @@ def main():
     a = sys.argv[1:]
     S = situations()
     if not a: print(__doc__); sys.exit(1)
-    if a[0] in ('--situations', '--liste'):
-        print(json.dumps([{'id': s['id'], 'on_voit': s['fr'], 'type': s['type'], 'sons': len(s['sons'])} for s in S if s['sons']], ensure_ascii=False, indent=0)); return
+    if a[0] == '--proposer' and len(a) > 1 and not a[1].startswith('--'): proposer(a[1], arg(a, '--compte')); return
+    if a[0] in ('--situations', '--liste', '--proposer'): liste_situations(); return
     if a[0] == '--pour':
         print(json.dumps([{'id': s['id'], 'on_voit': s['fr'], 'sons': len(s['sons'])} for s in proches(' '.join(a[1:]), S)], ensure_ascii=False, indent=0)); return
     if a[0] == '--placer': placer(a[1], arg(a, '--compte')); return

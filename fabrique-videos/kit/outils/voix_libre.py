@@ -7,7 +7,7 @@ graphique, voir plus bas). Les langues que Qwen ne parle pas ont la voix de seco
   python3 outils/voix_libre.py --installer  -> installe la voix gratuite (une seule fois, environ 3 Go) ; l'avancement est écrit
                                                dans donnees/voix-libre.json ; finit par un essai qui mesure la vitesse, puis retire
                                                VoxCPM2 (2.81 à 2.89) s'il était là
-  python3 outils/voix_libre.py --creer <compte> --id <id> --nom "<nom>" --genre femme|homme --description "<la voix, en mots>" --phrase "<phrase>"
+  python3 outils/voix_libre.py --creer <compte> --id <id> --nom "<nom>" --genre femme|homme [--langue <code>] --description "<la voix, en mots>" --phrase "<phrase>"
         -> crée une voix d'après sa description (timbre, âge, ton, rythme…) : donnees/comptes/<compte>/voix/<id>/reference.wav
            (la voix de référence), extrait.mp3 (son extrait, gratuit) et voix.json. Affiche la voix en JSON. Le créateur de voix
            (environ 4,3 Go) se télécharge la première fois qu'on s'en sert.

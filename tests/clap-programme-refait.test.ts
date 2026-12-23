@@ -64,6 +64,12 @@ describe("Seules les vidéos du programme pas encore fabriquées sont remplacée
   it("passées, faites, lancées et supprimées restent ; aujourd'hui et après sont à refaire", () => {
     expect(PY(`print(json.dumps([i for i, x in programme.a_refaire(json.loads((D / 'etat.json').read_text()))]))`)).toEqual([4, 7]);
   });
+  it("3.33 : ce que le client a posé lui-même dans son programme n'est jamais remplacé, et rester dans le programme ne bloque pas le reste", () => {
+    const r = PY(`e = json.loads((D / 'etat.json').read_text()); e['plan'][4]['par'] = 'toi'; (D / 'etat.json').write_text(json.dumps(e)); carte()
+L = [i for i, x in programme.a_refaire(e)]; programme.refaire('c', [entree(7, 'Atlantide')]); f = json.loads((D / 'etat.json').read_text())['plan']
+print(json.dumps({'L': L, 'sien': f[4], 'autre': f[7]['titre']}))`);
+    expect(r.L).toEqual([7]); expect(r.sien).toMatchObject({ titre: "Ancien sujet 5", par: "toi", jour: 5 }); expect(r.autre).toBe("Atlantide vu autrement");
+  });
   it("refuse sans carte prouvée, sans les résultats des vidéos notées, avec une entrée oubliée ou un sujet sans preuve", () => {
     const r = PY(String.raw`
 A = essai(lambda: programme.refaire('c', BONNES))
