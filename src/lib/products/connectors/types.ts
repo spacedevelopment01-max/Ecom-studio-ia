@@ -5,6 +5,7 @@
 import net from "node:net";
 import dns from "node:dns/promises";
 import { isPrivate } from "../../engine/import-link";
+import { HttpError } from "../../auth";
 import { L } from "../../i18n-server";
 
 export type Platform = "shopify" | "woocommerce" | "prestashop";
@@ -60,17 +61,19 @@ const allowLocal = () => process.env.STORE_CONNECT_ALLOW_LOCAL === "1" && proces
 
 /**
  * Adresse d'une boutique saisie par le client : HTTPS et hôte public exigés (anti-SSRF). Boutiques de test locales
- * acceptées seulement avec le drapeau explicite STORE_CONNECT_ALLOW_LOCAL=1, hors production.
+ * acceptées seulement avec le drapeau explicite STORE_CONNECT_ALLOW_LOCAL=1, hors production. « maboutique.fr » vaut « https://maboutique.fr ».
+ * Un refus est une saisie à corriger (400), jamais une panne.
  */
 export async function assertStoreUrl(raw: string): Promise<URL> {
+  const tape = raw.trim(), refus = (fr: string, en: string) => new HttpError(400, L(fr, en));
   let u: URL;
-  try { u = new URL(raw.trim()); } catch { throw new Error(L("L'adresse de la boutique n'est pas correcte.", "The shop address isn't correct.")); }
-  if (u.username || u.password) throw new Error(L("L'adresse ne doit contenir ni nom d'utilisateur ni mot de passe.", "The address must not contain a user name or password."));
+  try { u = new URL(/^[a-z][a-z\d+.-]*:/i.test(tape) ? tape : `https://${tape}`); } catch { throw refus("L'adresse de la boutique n'est pas correcte (exemple : https://maboutique.fr).", "The shop address isn't correct (example: https://myshop.com)."); }
+  if (u.username || u.password) throw refus("L'adresse ne doit contenir ni nom d'utilisateur ni mot de passe.", "The address must not contain a user name or password.");
   if (allowLocal() && /^https?:$/.test(u.protocol)) return u;
-  if (u.protocol !== "https:") throw new Error(L("L'adresse de la boutique doit commencer par https://.", "The store address must start with https://."));
+  if (u.protocol !== "https:") throw refus("L'adresse de la boutique doit commencer par https://.", "The store address must start with https://.");
   const host = u.hostname.replace(/^\[|\]$/g, "");
   const addrs = net.isIP(host) ? [host] : (await dns.lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
-  if (!addrs.length || addrs.some(isPrivate)) throw new Error(L("Cette adresse ne pointe pas vers une boutique publique.", "This address does not point to a public store."));
+  if (!addrs.length || addrs.some(isPrivate)) throw refus("Cette adresse ne mène à aucune boutique publique. Vérifier qu'elle s'ouvre bien dans un navigateur.", "This address doesn't lead to a public store. Check that it opens in a browser.");
   return u;
 }
 

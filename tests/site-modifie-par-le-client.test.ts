@@ -117,7 +117,7 @@ describe("le client modifie son site lui-même", () => {
     expect(accueil().sections.length).toBe(n - 1);
     expect(etat().retablir).toBe(false);
     const v = etat().versions[0], total = etat().versions.length;
-    geste({ action: "restaurer", rev: v.rev });
+    geste({ action: "restaurer", version: v.rev });
     expect(accueil().sections.length).toBe(n);
     expect(etat().versions.length).toBeGreaterThanOrEqual(Math.min(total, 15));
   });

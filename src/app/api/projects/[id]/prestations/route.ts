@@ -20,15 +20,10 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
 export const PUT = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
   const raw = await req.json().catch(() => { throw new HttpError(400, L("Certaines informations ne sont pas correctes. Vérifiez-les, puis recommencez.", "Some information isn't correct. Check it, then try again.")); });
-  try {
-    return tx(() => {
-      const version = readPrestations(p.id)?.versionId;
-      if (!raw || typeof raw.ifVersion !== "string" || raw.ifVersion !== version) throw new HttpError(409, L("Les prestations ont changé ou leur version manque. Rechargez avant d’enregistrer.", "Services changed or their version is missing. Reload before saving."), "version_conflict");
-      const { ifVersion: _version, ...input } = raw;
-      return ok(savePrestations(p.id, input));
-    });
-  } catch (e) {
-    if (e && typeof e === "object" && "issues" in e) throw new HttpError(400, (e as { issues: { message: string; path: (string | number)[] }[] }).issues.map((i) => `${i.path.join(".")} : ${i.message}`).join(" ; "));
-    throw e;
-  }
+  return tx(() => {
+    const version = readPrestations(p.id)?.versionId;
+    if (!raw || typeof raw.ifVersion !== "string" || raw.ifVersion !== version) throw new HttpError(409, L("Les prestations ont changé ou leur version manque. Rechargez avant d’enregistrer.", "Services changed or their version is missing. Reload before saving."), "version_conflict");
+    const { ifVersion: _version, ...input } = raw;
+    return ok(savePrestations(p.id, input));
+  });
 });

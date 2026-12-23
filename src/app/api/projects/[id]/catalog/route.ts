@@ -20,7 +20,7 @@ const cents = (s: unknown) => {
   const t = String(s ?? "").replace(/\s|€/g, "").replace(",", ".");
   if (!t) return null;
   const n = Math.round(Number(t) * 100);
-  if (!Number.isFinite(n) || n < 0) throw new HttpError(400, L("Prix illisible.", "Unreadable price."));
+  if (!Number.isFinite(n) || n < 0) throw new HttpError(400, L("Prix illisible : écrivez par exemple 24,90.", "Unreadable price: write for example 24.90."));
   return n;
 };
 

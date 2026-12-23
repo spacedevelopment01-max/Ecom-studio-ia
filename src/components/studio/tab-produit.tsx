@@ -52,7 +52,7 @@ function TabProduit() {
     setBusy(true);
     try {
       const amount = price.trim() ? Math.round(Number(price.replace(/\s|€/g, "").replace(",", ".")) * 100) : null;
-      if (price.trim() && !Number.isFinite(amount)) throw new Error(t("Prix illisible.", "Unreadable price."));
+      if (price.trim() && !Number.isFinite(amount)) throw new Error(t("Prix illisible : écrivez par exemple 24,90.", "Unreadable price: write for example 24.90."));
       await api(`/api/projects/${id}/product`, { method: "PATCH", body: { ...(fiche ? {} : { name, price: amount }), facts: facts.filter((f) => f.label.trim()) } });
       toast("ok", t("Enregistré. SINA s'en sert pour tout ce qu'elle crée.", "Saved. SINA uses it for everything she creates."));
       setDirty(false);

@@ -5,8 +5,6 @@
  */
 import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
-import { L } from "@/lib/i18n-server";
-import { HttpError } from "@/lib/auth";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { addCategory, createItem, deleteCategory, ITEM_STATUSES, listCarte, renameCategory, reorderCategories, reorderItems, setItemStatus, updateItem } from "@/lib/contenus/carte";
 
@@ -29,18 +27,13 @@ const Schema = z.discriminatedUnion("action", [
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
   const b = await body(req, Schema);
-  try {
-    if (b.action === "category-add") return ok({ category: addCategory(p.id, b.title), ...listCarte(p.id) });
-    if (b.action === "category-rename") renameCategory(p.id, b.id, b.title);
-    if (b.action === "category-delete") deleteCategory(p.id, b.id);
-    if (b.action === "category-order") reorderCategories(p.id, b.ids);
-    if (b.action === "item-create") return ok({ item: createItem(p.id, b.item), ...listCarte(p.id) });
-    if (b.action === "item-update") return ok({ item: updateItem(p.id, b.id, b.item), ...listCarte(p.id) });
-    if (b.action === "item-status") return ok({ item: setItemStatus(p.id, b.id, b.status), ...listCarte(p.id) });
-    if (b.action === "item-order") reorderItems(p.id, b.ids);
-  } catch (e) {
-    if (e && typeof e === "object" && "issues" in e) throw new HttpError(400, (e as { issues: { message: string; path: (string | number)[] }[] }).issues.map((i) => `${i.path.join(".")} : ${i.message}`).join(" ; ") || L("Certaines informations ne sont pas correctes. Vérifiez-les, puis recommencez.", "Some information isn't correct. Check it, then try again."));
-    throw e;
-  }
+  if (b.action === "category-add") return ok({ category: addCategory(p.id, b.title), ...listCarte(p.id) });
+  if (b.action === "category-rename") renameCategory(p.id, b.id, b.title);
+  if (b.action === "category-delete") deleteCategory(p.id, b.id);
+  if (b.action === "category-order") reorderCategories(p.id, b.ids);
+  if (b.action === "item-create") return ok({ item: createItem(p.id, b.item), ...listCarte(p.id) });
+  if (b.action === "item-update") return ok({ item: updateItem(p.id, b.id, b.item), ...listCarte(p.id) });
+  if (b.action === "item-status") return ok({ item: setItemStatus(p.id, b.id, b.status), ...listCarte(p.id) });
+  if (b.action === "item-order") reorderItems(p.id, b.ids);
   return ok(listCarte(p.id));
 });

@@ -5,8 +5,6 @@
  */
 import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
-import { L } from "@/lib/i18n-server";
-import { HttpError } from "@/lib/auth";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { createRealisation, listRealisations, REALISATION_STATUSES, reorderRealisations, setRealisationStatus, updateRealisation } from "@/lib/contenus/realisations";
 
@@ -25,14 +23,9 @@ const Schema = z.discriminatedUnion("action", [
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { project: p } = await projectFromCtx(ctx);
   const b = await body(req, Schema);
-  try {
-    if (b.action === "create") return ok({ realisation: createRealisation(p.id, b.realisation), realisations: listRealisations(p.id) });
-    if (b.action === "update") return ok({ realisation: updateRealisation(p.id, b.id, b.realisation), realisations: listRealisations(p.id) });
-    if (b.action === "status") return ok({ realisation: setRealisationStatus(p.id, b.id, b.status), realisations: listRealisations(p.id) });
-    if (b.action === "order") reorderRealisations(p.id, b.ids);
-  } catch (e) {
-    if (e && typeof e === "object" && "issues" in e) throw new HttpError(400, (e as { issues: { message: string; path: (string | number)[] }[] }).issues.map((i) => `${i.path.join(".")} : ${i.message}`).join(" ; ") || L("Certaines informations ne sont pas correctes. Vérifiez-les, puis recommencez.", "Some information isn't correct. Check it, then try again."));
-    throw e;
-  }
+  if (b.action === "create") return ok({ realisation: createRealisation(p.id, b.realisation), realisations: listRealisations(p.id) });
+  if (b.action === "update") return ok({ realisation: updateRealisation(p.id, b.id, b.realisation), realisations: listRealisations(p.id) });
+  if (b.action === "status") return ok({ realisation: setRealisationStatus(p.id, b.id, b.status), realisations: listRealisations(p.id) });
+  if (b.action === "order") reorderRealisations(p.id, b.ids);
   return ok({ realisations: listRealisations(p.id) });
 });

@@ -28,15 +28,19 @@ const dessus = (page) => page.evaluate(() => {
     boutons: [...haut.querySelectorAll("button, summary, [role=tab]")].map((b, i) => ({ i, nom: (b.innerText || b.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 80), vu: b.getBoundingClientRect().width > 0, eteint: b.disabled || b.getAttribute("aria-disabled") === "true", choisi: ["aria-checked", "aria-pressed", "aria-selected", "aria-current"].some((k) => ["true", "page"].includes(b.getAttribute(k) ?? "")) })) };
 });
 const HAUT = "[data-essai-dessus='1']";
+/** Tout ce qui se voit dans la page : les mots, ce qui est écrit dans les champs, ce qui est coché ou choisi, l'ordre des lignes. Une ligne retirée compte. */
+const etat = (page) => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("input, textarea, select")].map((c) => `${c.type}:${c.type === "checkbox" || c.type === "radio" ? c.checked : c.value}`),
+  ...[...document.querySelectorAll("[aria-checked],[aria-pressed],[aria-selected],[aria-expanded],[aria-label]")].map((c) => ["aria-label", "aria-checked", "aria-pressed", "aria-selected", "aria-expanded"].map((a) => c.getAttribute(a) ?? "").join("/")), String(document.querySelectorAll("img").length)].join("\n"));
 
 const browser = await chromium.launch(), ctx = await contexte(browser, dir, client.email, { telephone }), rapport = [], vues = new Set();
 const note = (x) => { rapport.push(x); fs.writeFileSync(sortie, JSON.stringify(rapport, null, 1)); };
 
 async function ouvrir(onglet) {
-  const page = await ctx.newPage(), vu = { erreurs: [], appels: [], enCours: 0 };
-  page.on("request", (q) => { if (q.url().includes("/api/")) vu.enCours++; }); page.on("requestfinished", (q) => { if (q.url().includes("/api/")) vu.enCours--; }); page.on("requestfailed", (q) => { if (q.url().includes("/api/")) vu.enCours--; });
+  const page = await ctx.newPage(), vu = { erreurs: [], appels: [], enCours: 0, demandes: 0 };
+  page.on("request", (q) => { if (q.url().includes("/api/")) { vu.enCours++; vu.demandes++; } }); page.on("requestfinished", (q) => { if (q.url().includes("/api/")) vu.enCours--; }); page.on("requestfailed", (q) => { if (q.url().includes("/api/")) vu.enCours--; });
   page.on("pageerror", (x) => vu.erreurs.push(String(x.message).slice(0, 220)));
   page.on("response", (r) => { const m = r.request().method(); if (r.url().includes("/api/") && (m !== "GET" || r.status() >= 400)) vu.appels.push(`${m} ${r.url().replace(e.origine, "").replace(client.projet, "…").slice(0, 90)} ${r.status()}`); });
+  page.on("filechooser", () => { vu.fichier = true; });
   page.on("dialog", (d) => d.dismiss().catch(() => {})); page.on("popup", (p) => p.close().catch(() => {}));
   await page.goto(`${e.origine}/studio/${client.projet}/${onglet}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction(() => { const m = document.querySelector("main"); return m && m.innerText.trim().length > 40 && !m.querySelector(".animate-spin"); }, null, { timeout: 9000 }).catch(() => {});
@@ -62,11 +66,14 @@ async function remplir(page) {
   }
 }
 /** Ouvre la fenêtre : le bouton de l'onglet, puis (s'il y en a) celui qui mène plus loin. */
-async function entrer(onglet, porte) {
+async function entrer(onglet, porte, encore = 2) {
   const o = await ouvrir(onglet), b = o.page.locator(CIBLES), i = await b.evaluateAll((l, voulu) => l.findIndex((x) => (x.innerText || x.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 80) === voulu && x.getBoundingClientRect().width > 0), porte);
   if (i < 0) { await o.page.close(); return null; }
   await b.nth(i).click({ timeout: 5000 }); await calme(o.page, o.vu, 4000);
-  return { ...o, f: await dessus(o.page) };
+  const f = await dessus(o.page);
+  // Machine chargée : la page se lisait déjà, ses boutons ne répondaient pas encore. On recommence avant de dire que la fenêtre manque.
+  if (!f && encore > 1) { await o.page.waitForTimeout(1500); const g = await dessus(o.page); if (g) return { ...o, f: g }; if (o.page.url().includes(`/${onglet}`)) { await o.page.close(); return entrer(onglet, porte, encore - 1); } }
+  return { ...o, f };
 }
 
 for (const onglet of lu("onglet")?.split(",") ?? ONGLETS) {
@@ -76,7 +83,7 @@ for (const onglet of lu("onglet")?.split(",") ?? ONGLETS) {
   await premiere.page.close();
   let fenetres = 0, gestes = 0; const avant = rapport.length;
   for (const porte of portes) {
-    let x; try { x = await entrer(onglet, porte); } catch { continue; }
+    let x; try { x = await entrer(onglet, porte, 1); } catch { continue; }
     if (!x) continue;
     if (!x.f || !x.f.titre) { await x.page.close(); continue; }
     const cleF = `${onglet}|${x.f.titre}|${x.f.boutons.length}`;
@@ -97,7 +104,7 @@ for (const onglet of lu("onglet")?.split(",") ?? ONGLETS) {
         const cible = page.locator(`${HAUT} button, ${HAUT} summary, ${HAUT} [role=tab]`), i = d0.boutons.findIndex((q) => q.nom === b.nom && q.vu);
         if (i < 0) { note({ onglet, porte, fenetre: f.titre, bouton: b.nom, effet: "disparu" }); await page.close(); continue; }
         if (d0.boutons[i].eteint) { note({ onglet, porte, fenetre: f.titre, bouton: b.nom, effet: "éteint" }); await page.close(); continue; }
-        const texte0 = await page.evaluate(() => document.body.innerText); vu.appels.length = 0; vu.erreurs.length = 0;
+        const texte0 = await page.evaluate(() => document.body.innerText), etat0 = await etat(page); vu.appels.length = 0; vu.fichier = false; vu.erreurs.length = 0;
         await cible.nth(i).click({ timeout: 5000 }); await calme(page, vu, 9000);
         let d = await dessus(page), effet = !d ? "fermée" : d.titre !== d0.titre || d.n !== d0.n ? `fenêtre « ${d.titre.slice(0, 60)} »` : "";
         if (d?.cachee) effet = `CACHÉE : ${d.titre}`;
@@ -107,9 +114,10 @@ for (const onglet of lu("onglet")?.split(",") ?? ONGLETS) {
           if (ouiI >= 0) { vu.appels.length = 0; await page.locator(`${HAUT} button, ${HAUT} summary, ${HAUT} [role=tab]`).nth(ouiI).click({ timeout: 5000 }); await calme(page, vu, 12000); await page.waitForTimeout(1500); d = await dessus(page); effet += ` puis accord : ${vu.appels.length ? "envoyé" : "RIEN N'EST PARTI"}${d?.cachee ? " ; CACHÉE" : ""}`; }
         }
         const neuf = (await page.evaluate(() => document.body.innerText)).split("\n").map((q) => q.trim()).filter((q) => q && !texte0.includes(q));
-        // Un bouton qui tourne encore sans qu'aucune demande soit en route : personne ne le finira.
-        if (vu.enCours <= 0 && await page.locator(`${HAUT} [aria-busy=true]`).count().catch(() => 0)) { await page.waitForTimeout(6000); if (vu.enCours <= 0 && await page.locator(`${HAUT} [aria-busy=true]`).count().catch(() => 0)) effet = `TOURNE SANS FIN ${effet}`; }
-        note({ onglet, porte, fenetre: f.titre, bouton: b.nom, effet: effet || (neuf.length ? "contenu" : vu.appels.length ? "envoi" : "RIEN"), lu: neuf.slice(0, 6).join(" | ").slice(0, 320), appels: [...new Set(vu.appels)].slice(0, 6), erreurs: vu.erreurs.slice(0, 3) });
+        // Un bouton qui tourne encore sans plus rien demander au Studio : personne ne le finira. (Un travail long, lui, demande régulièrement où il en est.)
+        const tourne = () => page.locator(`${HAUT} [aria-busy=true]`).count().catch(() => 0);
+        if (vu.enCours <= 0 && await tourne()) { const n0 = vu.demandes; await page.waitForTimeout(6000); if (vu.enCours <= 0 && vu.demandes === n0 && await tourne()) effet = `TOURNE SANS FIN ${effet}`; }
+        note({ onglet, porte, fenetre: f.titre, bouton: b.nom, effet: effet || (neuf.length ? "contenu" : vu.fichier ? "choix d'un fichier" : await etat(page) !== etat0 ? "change" : vu.appels.length ? "envoi" : "RIEN"), lu: neuf.slice(0, 6).join(" | ").slice(0, 320), appels: [...new Set(vu.appels)].slice(0, 6), erreurs: vu.erreurs.slice(0, 3) });
       } catch (x2) { note({ onglet, porte, fenetre: f.titre, bouton: b.nom, effet: `IMPOSSIBLE : ${String(x2.message).split("\n")[0].slice(0, 160)}` }); }
       await page.close().catch(() => {});
     }

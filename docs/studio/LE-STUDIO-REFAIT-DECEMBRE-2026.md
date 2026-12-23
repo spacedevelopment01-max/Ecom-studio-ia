@@ -16,14 +16,17 @@ attendent l'accord écrit du propriétaire.
 
 **La marque** : planche en vrai comme suite normale d'une identité choisie ; esquisses, noms et planches refaits à la demande ; un logo compris par ses mots.
 
-**Le site** : trois versions choisies en le disant ; un clic sur l'aperçu pour changer un texte, une photo, un bouton ; pages, menu et sections à la main ;
-départ vers Shopify, WooCommerce ou PrestaShop ; un site de services hébergé par le Studio, à jour d'un geste.
+**Le site** : l'onglet dit à quelle étape SINA le crée et mène à elle ; trois versions choisies en le disant ; un clic sur l'aperçu pour changer un texte, une photo, un bouton ; pages, menu et sections à la main ;
+départ vers Shopify, WooCommerce ou PrestaShop, dossier complet pour Wix et Squarespace ; un site de services hébergé par le Studio, à jour d'un geste.
+Aucun bouton ne ramène à l'accueil par oubli ; ce qui manque avant la mise en ligne porte son nom, et SINA pose elle-même les questions.
 
-**La communication** : écrire, corriger, valider, publier d'un geste ; vidéo scène par scène ; publicités réunies en campagne ; articles et mots
+**La communication** : écrire, corriger, valider, publier d'un geste ; vidéo gratuite faite avec les vraies photos ; vidéo scène par scène ; publicités réunies en campagne ; articles et mots
 cherchés sur Google en langage simple.
 
 **La gestion** (tout ce que Codex a construit est gardé) : marges, demandes, clients, devis, factures avec données au format légal, règlements, avoirs, registre.
 Depuis le 23 décembre, une commande annulée ou un abonnement arrêté y reste jusqu'à ce qu'il soit réglé, avec la date limite de remboursement.
+
+Un jour férié arrive et l'agenda est ouvert : le Studio demande au client s'il travaille, sur l'onglet Rendez-vous, au tableau de bord et par SINA.
 
 **Partout** : chaque refus se lit en français simple ; un seul compte des créations, le même pour SINA, le ciel et les onglets ; une notification mène à ce
 dont elle parle ; les écrans se mettent à jour seuls.
@@ -32,8 +35,9 @@ dont elle parle ; les écrans se mettent à jour seuls.
 
 - Environ 8 000 essais automatiques (`npx vitest run`, en deux moitiés sur une petite machine), dont les épreuves scellées, jamais modifiées.
 - Le Studio joué comme un client, IA remplacée par une doublure qui ne coûte rien : `scripts/essai-client/` (`parcours.mts` : deux clients créés de bout
-  en bout par SINA ; `studio.mts` : une douzaine de clients inventés ; `boutons.mjs` : appuie sur chaque bouton de chaque onglet ; `captures.mjs` :
-  chaque écran, ordinateur et téléphone).
+  en bout par SINA ; `studio.mts` : une douzaine de clients inventés ; `boutons.mjs` : appuie sur chaque bouton de chaque onglet ; `fenetres.mjs` : entre dans
+  chaque fenêtre, la remplit et appuie sur chacun de ses boutons ; `captures.mjs` : chaque écran, ordinateur et téléphone). Le 23 décembre, les vingt et un
+  onglets de dix clients ont été regardés un par un, sur ordinateur et sur téléphone.
 - La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée).
 
 ## Jamais essayé pour de vrai

@@ -1,10 +1,11 @@
 /** Aides pour les routes API : erreurs utiles, JSON, validation. */
 import { NextResponse } from "next/server";
-import { ZodError, type ZodType } from "zod";
+import type { ZodType } from "zod";
 import { HttpError } from "./auth";
 import { UserFacingError } from "./jobs";
 import { logError } from "./db";
 import { redact } from "./redact";
+import { saisieEnClair, soucisDeSaisie } from "./saisie-en-clair";
 import { L, langFromRequest, runWithLang } from "./i18n-server";
 import { withAccessScope } from "./access-scope";
 import { studioCodespaceUrl } from "./codespace";
@@ -39,10 +40,8 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       // Refus clair d'une fonction du studio (limite atteinte, IA indisponible…) : son message est montré tel quel,
       // jamais remplacé par « Une erreur inattendue » (ce n'est pas une panne).
       if (e instanceof UserFacingError) return fail(422, e.message, e.code);
-      if (e instanceof ZodError) {
-        const first = e.issues[0];
-        return fail(400, L(`Une information n'est pas correcte : ${first?.path.join(".") || "demande"} (${first?.message})`, `Some information isn't correct: ${first?.path.join(".") || "request"} (${first?.message})`));
-      }
+      const soucis = soucisDeSaisie(e);
+      if (soucis) return fail(400, saisieEnClair(soucis));
       logError("api", e);
       // Journal du serveur : jamais de clé d'API ni de jeton (message et pile passés au caviardage).
       console.error(redact(e instanceof Error ? (e.stack ?? e.message) : String(e)));

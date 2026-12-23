@@ -87,7 +87,7 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
     if (occupe || !etat) return null;
     setOccupe(action);
     try {
-      const r = await api<{ rev: number; dit: string; uid?: string; page?: string }>(`/api/projects/${projectId}/custom-theme/edit`, { body: { action, rev: etat.rev, ...extra } });
+      const r = await api<{ rev: number; dit: string; uid?: string; page?: string }>(`/api/projects/${projectId}/custom-theme/edit`, { body: { ...extra, action, rev: etat.rev } });
       toast("ok", r.dit);
       if (r.uid) { aRevoir.current = r.uid; setChoisie(r.uid); }
       if (r.page) { setPage(r.page); if (!r.uid) defile.current = 0; }

@@ -214,7 +214,8 @@ export const GESTE = z.discriminatedUnion("action", [
   z.object({ action: z.literal("menu"), menu: z.array(lienMenu.extend({ grand: z.boolean().optional(), children: z.array(lienMenu.extend({ items: z.array(lienMenu).max(20).optional() })).max(20).optional() })).max(12) }),
   z.object({ action: z.literal("menu-calcule") }),
   z.object({ action: z.literal("annuler") }), z.object({ action: z.literal("retablir") }),
-  z.object({ action: z.literal("restaurer"), rev: z.number().int() }),
+  // `rev` est, pour tous les gestes, la version affichée à l'écran : la version à remettre porte un autre nom (sinon le geste était toujours refusé).
+  z.object({ action: z.literal("restaurer"), version: z.number().int() }),
 ]);
 export type Geste = z.infer<typeof GESTE>;
 
@@ -256,7 +257,7 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
     return { rev: s.rev, dit: L("Changement rétabli.", "Change restored.") };
   }
   if (g.action === "restaurer") {
-    const v = customThemeHistory(projectId).find((x) => x.rev === g.rev);
+    const v = customThemeHistory(projectId).find((x) => x.rev === g.version);
     if (!v) throw new HttpError(404, L("Cette version n'est plus gardée.", "This version is no longer kept."));
     const s = saveCustomTheme(projectId, v, { motif: L("Retour à une version d'avant", "Back to an earlier version") });
     versionDefaite(projectId, avant, s);
