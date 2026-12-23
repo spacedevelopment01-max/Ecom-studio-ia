@@ -1677,7 +1677,7 @@ const A = {
 	relierModal: async () => { const j = await poster('/api/modal', {}); if (!j.erreur) dire('Modal s’ouvre dans ton navigateur : connecte-toi, puis accepte.'); },
 	relierModalLigne: async () => {
 		const ligne = String($('#modal_ligne')?.value || '').trim(); if (!ligne) { dire('Colle d’abord ici la ligne de Modal, ou clique simplement sur « Relier Modal ».', true); return $('#modal_ligne')?.focus(); }
-		const j = await poster('/api/modal', {ligne}); if (!j.erreur) { $('#modal_ligne').value = ''; dire('C’est parti : je relie ton compte Modal.'); } },
+		const j = await poster('/api/modal', {ligne}); if (!j.erreur) { vider('modal_ligne'); dire('C’est parti : je relie ton compte Modal.'); } },
 	creditModal: async () => { await poster('/api/modal/credit', {}); },
 	relierModalEncore: async () => { const j = await poster('/api/modal/relier', {}); if (!j.erreur) dire('C’est reparti : je relie ton compte Modal.'); },
 	delierModal: async () => {
@@ -1766,7 +1766,7 @@ const A = {
 		const r = await fetch('/api/conditions', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({accord: E.licence?.conditions_version})}); const j = await r.json().catch(() => ({}));
 		messageLicence = r.ok ? '' : (j.erreur || 'Ça n’a pas marché.'); if (r.ok) dire('Merci, c’est noté.'); await charger(); },
 	connexionClaude: async () => { await poster('/api/claude/connexion', {}); },
-	codeClaude: async () => { const v = ($('#code_claude')?.value || '').trim(); if (!v) return dire('Colle le code affiché par Claude.', true); const j = await poster('/api/claude/code', {code: v}); if (!j.erreur && $('#code_claude')) $('#code_claude').value = ''; },
+	codeClaude: async () => { const v = ($('#code_claude')?.value || '').trim(); if (!v) return dire('Colle le code affiché par Claude.', true); const j = await poster('/api/claude/code', {code: v}); if (!j.erreur) vider('code_claude'); },
 	// 3.29 : refusé (réseau coupé, ou à faire sur l'ordinateur) : la case revient où elle était, et rien ne dit « c'est fait »
 	demarrage: async (b) => { const voulu = b.checked, j = await poster('/api/demarrage', {actif: voulu}); if (j.erreur) { b.checked = !voulu; const c = $('[data-a="demarrage"]'); if (c && c !== b) c.checked = !voulu; return; } dire(voulu ? 'Clap démarrera avec l’ordinateur, en arrière-plan.' : 'Clap ne démarrera plus avec l’ordinateur.'); },
 	theme: (b) => { appliquerTheme(b.dataset.v); afficher(); },
@@ -1899,10 +1899,12 @@ function lireSon(src, b) {
 const onde = () => `<div class="onde" aria-hidden="true">${Array.from({length: 46}, (_, i) => `<i style="--h:${Math.round(25 + 70 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .45)))};--k:${i}"></i>`).join('')}</div>`;
 
 // ——— les clés, la licence, les nouveautés, la publication automatique ———
+/** vide un champ, s'il est encore à l'écran (3.33 : changer d'onglet pendant qu'une clé s'enregistrait cachait la réponse) */
+const vider = (id) => { const x = $('#' + id); if (x) x.value = ''; };
 async function enregistrerCle(service, champ) {
 	const v = String($('#' + champ)?.value || '').trim(); if (!v) return $('#' + champ)?.focus();
 	const r = await fetch('/api/cle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cle: v, service: service || undefined})}); const j = await r.json().catch(() => ({}));
-	$('#' + champ).value = '';
+	vider(champ);
 	if (r.ok) dire(service === 'pixabay' ? 'Clé Pixabay enregistrée.' : service === 'postforme' ? 'Clé Post for Me enregistrée.' : j.verifiee === false ? 'Clé enregistrée, mais ElevenLabs n’a pas pu la vérifier maintenant.' : 'Clé ElevenLabs enregistrée et vérifiée.');
 	else dire(j.erreur || 'Impossible d’enregistrer la clé.', true);
 	if (service === 'postforme') { comptesF = null; } await charger();
@@ -3002,7 +3004,7 @@ function salleDiffusee(v, titre) {
 		${!v.publiee && (pa?.statut === 'programmee' || pa?.statut === 'erreur') ? `<button type="button" class="btn btn-ligne btn-petit" data-a="nePlusPublier" data-id="${h(v.id)}">Ne plus la publier</button>` : ''}
 		${!v.publiee && !pa ? `<button type="button" class="btn btn-craie" data-a="publiee" data-id="${h(v.id)}">Je l’ai publiée</button><button type="button" class="btn btn-ligne btn-petit" data-a="publiee" data-v="non" data-id="${h(v.id)}">Annuler la décision</button>` : ''}
 		${v.publiee && !pa ? `<button type="button" class="btn btn-ligne btn-petit" data-a="publiee" data-v="non" data-id="${h(v.id)}">Je ne l’ai pas encore publiée</button>` : ''}
-		<a class="btn btn-ligne btn-petit" download="${nomDuFichier(v)}" href="${fichier(v.video.fichier)}">Télécharger la vidéo</a></div>`;
+		${v.video?.fichier ? `<a class="btn btn-ligne btn-petit" download="${nomDuFichier(v)}" href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>` : ''}</div>`;
 	if (!v.publiee) s += `<div class="bloc"><h2>Les textes de publication</h2>${textesPub(v, !pa)}${sonTiktok(v)}</div>`;
 	if (v.publiee) s += resultats(v);
 	if (v.publiee) s += `<div class="bloc"><h2>La publication</h2>${textesPub(v, false)}</div>`;

@@ -196,6 +196,40 @@ describe.skipIf(!navigateur)("3.33 : le regard sur les textes, dans un vrai navi
     expect(await voir(bloc(200, 600, "Vrai ou faux") + `<div style="position:absolute;left:250px;top:560px;width:260px;height:160px;background:#fff;transform:rotate(-12deg)"></div>`)).toEqual([]);
     expect(await voir(bloc(200, 600, "Presque parti", "opacity:.4") + bloc(230, 620, "Arrivé"))).toEqual([]);
   });
+  it("la scène d'avant s'éteint sous un voile sombre, la suite s'écrit par-dessus : rien à signaler ; sous un voile léger, si", async () => {
+    const suite = (a: number) => bloc(200, 600, "Fermé") + `<div style="position:absolute;inset:0;background:rgba(0,0,0,${a})"></div>` + bloc(230, 620, "Aujourd'hui");
+    expect(await voir(suite(0.7))).toEqual([]); expect((await voir(suite(0.2))).map((x: any) => x.q)).toEqual(["texte"]);
+    const carte = (a: number) => bloc(200, 600, "La réponse") + `<div style="position:absolute;inset:0;background:rgba(0,0,0,${a})"></div><div style="position:absolute;left:200px;top:580px;width:230px;height:140px;background:#e33"></div>`;
+    expect(await voir(carte(0.7))).toEqual([]); expect((await voir(carte(0.2))).map((x: any) => x.q)).toEqual(["dessin"]);
+  });
+  // trouvé en relisant, sur de vrais montages : « PIÈCE À CONVICTION », penchée de 4 degrés avec sa carte, « recouverte par un dessin »
+  const carte = (a: number, dedans: string) => `<div style="position:absolute;left:240px;top:600px;width:600px;height:300px;background:#f4e8c8;transform:rotate(${a}deg)"></div><div style="position:absolute;left:240px;top:600px;width:600px;height:300px;transform:rotate(${a}deg)">${dedans}</div>`;
+  const svg = (a: number, dedans: string) => `<svg width="1080" height="1920" style="position:absolute;left:0;top:0"><g transform="translate(540 900) rotate(${a})"><rect x="-300" y="-150" width="600" height="300" fill="#f4e8c8"/>${dedans}</g></svg>`;
+  const ligne = (y: number, t: string, plus = "") => `<div style="position:absolute;left:40px;top:${y}px;font:900 56px sans-serif;color:#111;white-space:nowrap;${plus}">${t}</div>`, dit = (y: number, t: string) => `<text y="${y}" text-anchor="middle" font-size="56" font-weight="900" font-family="sans-serif" fill="#111">${t}</text>`;
+  it("une étiquette penchée avec sa carte n'est pas « recouverte », deux lignes penchées ne sont pas l'une sur l'autre", async () => {
+    for (const a of [-12, -8, -5, -4, -2, 0, 3, 4, 6, 9, 14, 30, 90]) {
+      expect(await voir(carte(a, ligne(60, "Pièce à conviction") + ligne(125, "Trouvée en 1987"))), `HTML ${a}`).toEqual([]);
+      expect(await voir(svg(a, dit(-20, "Pièce à conviction") + dit(45, "Trouvée en 1987"))), `SVG ${a}`).toEqual([]);
+    }
+  });
+  it("un mot barré exprès n'est pas recouvert, que le trait soit droit ou de travers", async () => {
+    for (const a of [0, -4, 3]) for (const e of [8, 14]) {
+      expect(await voir(bloc(200, 600, "Impossible") + `<div style="position:absolute;left:190px;top:${648 - e / 2}px;width:460px;height:${e}px;background:#e33;transform:rotate(${a}deg)"></div>`), `${a} ${e}`).toEqual([]);
+      expect(await voir(bloc(200, 600, "Impossible") + `<svg width="1080" height="1920" style="position:absolute;left:0;top:0"><line x1="190" y1="${650 - 20 * Math.sign(a)}" x2="650" y2="${650 + 20 * Math.sign(a)}" stroke="#e33" stroke-width="${e}"/></svg>`), `SVG ${a} ${e}`).toEqual([]);
+    }
+  });
+  it("un mot barré d'une croix (deux traits) n'est pas recouvert ; un aplat dessiné, avec ou sans contour, si", async () => {
+    const croix = (balise: (a: string) => string) => bloc(200, 600, "LAIT") + `<svg width="1080" height="1920" style="position:absolute;left:0;top:0">${balise("190,600 420,700")}${balise("420,600 190,700")}</svg>`;
+    expect(await voir(croix((a) => `<path d="M${a.replace(" ", " L")}" stroke="#e33" stroke-width="16"/>`))).toEqual([]);   // sans « fill=none » : le navigateur le croit plein
+    expect(await voir(croix((a) => { const [p, q] = a.split(" ").map((v) => v.split(",")); return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#e33" stroke-width="18"/>`; }))).toEqual([]);
+    for (const c of ['', ' stroke="#111" stroke-width="6"']) expect((await voir(bloc(200, 600, "La réponse") + `<svg width="1080" height="1920" style="position:absolute;left:0;top:0"><path d="M190 580 L430 580 L430 720 L190 720 Z" fill="#e33"${c}/></svg>`)).map((x: any) => x.q)).toEqual(["dessin"]);
+  });
+  it("un vrai dessin posé sur le texte se voit toujours : le bas des lettres, le milieu, et sur une étiquette penchée", async () => {
+    const pose = (x: number, y: number, w: number, h: number, a = 0) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#e33;transform:rotate(${a}deg)"></div>`;
+    for (const c of [pose(150, 645, 700, 120), pose(330, 560, 200, 200), pose(150, 540, 700, 105)]) expect((await voir(bloc(200, 600, "La réponse est là") + c)).map((x: any) => x.q)).toEqual(["dessin"]);
+    for (const a of [-8, 6]) expect((await voir(carte(a, ligne(100, "Pièce à conviction")) + `<div style="position:absolute;left:240px;top:600px;width:600px;height:300px;transform:rotate(${a}deg)">${`<div style="position:absolute;left:20px;top:80px;width:240px;height:120px;background:#e33"></div>`}</div>`)).map((x: any) => x.q), String(a)).toEqual(["dessin"]);
+    for (const a of [-8, 0, 6]) expect((await voir(carte(a, ligne(100, "Pièce à conviction") + ligne(112, "Trouvée en 1987")))).map((x: any) => x.q), String(a)).toEqual(["texte"]);
+  });
   it("la typographie se corrige sur l'image, et de nouveau quand le texte change", async () => {
     expect(await p.evaluate(() => (window as any).typo(["Tu fais 4 sur 4 ?", "Passe-le !", "Passe-le !", "5 000 km"]))).toEqual(["Tu fais 4 sur 4\u00a0?", "Passe-\u2060le\u00a0!", "Passe-\u2060le\u00a0!", "5\u00a0000\u00a0km"]);
   });

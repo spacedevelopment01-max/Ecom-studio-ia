@@ -38,6 +38,25 @@ describe("3.33 : une phrase se coupe au mieux", () => {
     expect(coupe("Et mon deuxième métier, il a pas marché non plus.")).toEqual(["Et mon deuxième métier,", "il a pas marché", "non plus."]);
     expect(coupe("Exactement pareille depuis soixante ans, personne ne comprend pourquoi.")).toEqual(["Exactement pareille", "depuis soixante ans,", "personne ne comprend pourquoi."]);
   });
+  // trouvé en relisant : la pause qu'il pose avant une chute (0,8 à 1,2 s) ne coupait plus ; « Nager devient impossible. » s'écrivait en entier une seconde trop tôt
+  it("une pause voulue avant la chute : le dernier mot ne s'écrit jamais avant que la voix le dise", () => {
+    const voix = (t: string, k: number, blanc: number): Mot[] => { let s = 0; return t.split(" ").map((w, i) => { if (i === k) s += blanc; const d = 0.12 + w.length * 0.045, m = { w, s: +s.toFixed(2), e: +(s + d).toFixed(2) }; s += d + 0.03; return m; }); };
+    const P: [string, number][] = [["Nager devient impossible.", 2], ["La réponse est Paris.", 3], ["Il ouvre la porte et là personne.", 6], ["Et le voleur c'était lui.", 4], ["Il en reste un seul.", 3], ["Personne.", 0], ["Son assassin était son propre frère.", 4]];
+    for (const [t, k] of P) for (const s of [0.8, 1, 1.2, 3]) for (const mode of ["bas", "centre"]) for (const n of [3, 4]) {
+      const G = grouperMots(motsEcrits(voix(t, k, s)), mode, n), mot = t.split(" ")[k];
+      expect(G.some((g) => g[0].w === mot), `${t} ${s} s ${mode} ${n} : ${G.map((g) => g.map((m) => m.w).join(" ")).join(" | ")}`).toBe(true);
+    }
+    // une respiration ordinaire ne hache rien
+    expect(grouperMots(motsEcrits(voix("Nager devient impossible.", 2, 0.2)), "bas", 3).map((g) => g.map((m) => m.w).join(" "))).toEqual(["Nager devient impossible."]);
+  });
+  it("une seconde de silence n'importe où dans une phrase : rien n'est écrit pendant, sauf au milieu d'un nombre", () => {
+    const M = "le chien de la voisine ouvre une grande boîte et trouve dedans son vieux jouet perdu depuis des années il court partout avec une joie folle".split(" "); let g = 7; const r = () => (g = (g * 48271) % 2147483647) / 2147483647;
+    for (let i = 0; i < 600; i++) {
+      const n = 4 + Math.floor(r() * 9), k = 1 + Math.floor(r() * (n - 1)); let s = 0; const L: Mot[] = [];
+      for (let j = 0; j < n; j++) { if (j === k) s += 1; const w = M[Math.floor(r() * M.length)] + (j === n - 1 ? "." : r() < 0.1 && j !== k - 1 ? "," : ""), d = 0.12 + w.length * 0.045; L.push({ w, s, e: s + d }); s += d + 0.03 + (/,$/.test(w) ? 0.3 : 0); }
+      for (const mode of ["bas", "centre"]) for (const G of grouperMots(L, mode, 3)) for (let q = 1; q < G.length; q++) expect(G[q].s - G[q - 1].e, L.map((m) => m.w).join(" ")).toBeLessThan(0.8);
+    }
+  });
   it("tous les mots y sont, dans l'ordre, quelle que soit la phrase", () => {
     const T = "Une phrase sans fin qui continue encore et encore sans la moindre ponctuation pendant très longtemps jusqu'à 3 200 mètres d'altitude, là où plus rien ne pousse : ni arbre, ni fleur, ni herbe… et pourtant !";
     for (const n of [3, 4]) for (const ideal of [18, 24]) expect(grouperMots(motsEcrits(dite(T)), "bas", n, ideal).flat().map((m) => m.w)).toEqual(motsEcrits(dite(T)).map((m) => m.w));

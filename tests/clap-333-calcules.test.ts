@@ -89,6 +89,26 @@ describe("3.33 : les vrais calculs d'une course et d'une balle", () => {
     for (let i = 1; i < v.length; i++) expect(v[i]).toBeGreaterThanOrEqual(v[i - 1]);
     expect(v[v.length - 1]).toBeGreaterThan(v[0] * 1.2);
   });
+  // mesuré : « naissance » n'a aucune partie de 42 à 70 s pour 6 graines sur 24 ; la vidéo faisait alors 32 s au lieu de 40 à 80
+  it("aucune partie de la durée voulue avec la règle tirée au sort : Clap en prend une autre ; une règle demandée ne change jamais", () => {
+    const r = py(`import echappe as E
+vus = []
+def joue(fins):
+    def chercher(g, regle, a, b, essais=40): vus.append(regle); f = fins.get(regle); return None if f is None else (0, {}, None, f, 'evadee')
+    E.chercher = chercher; vus.clear()
+dit = lambda x: [x[0], x[1] and x[1][3], list(vus)]
+S = {}
+joue({'naissance': 50, 'grossit': 50}); S['dedans'] = dit(E.partie(7, 'naissance', False, 42, 70))
+joue({'naissance': 28.7, 'grossit': 60, 'accelere': 60, 'couches': 60}); S['autre'] = [dit(E.partie(g, 'naissance', False, 42, 70)) for g in range(6)][-1]
+joue({'naissance': 28.7, 'grossit': 60}); S['imposee'] = dit(E.partie(7, 'naissance', True, 42, 70))
+joue({'naissance': 28.7, 'grossit': 39, 'accelere': 20}); S['aucune'] = dit(E.partie(7, 'naissance', False, 42, 70))
+joue({}); S['rien'] = dit(E.partie(7, 'couches', False, 42, 70))
+print(json.dumps(S))`);
+    expect(r.dedans).toEqual(["naissance", 50, ["naissance"]]); expect(r.imposee).toEqual(["naissance", 28.7, ["naissance"]]);
+    expect(r.autre[1]).toBe(60); expect(r.autre[0]).not.toBe("naissance");
+    expect(r.aucune.slice(0, 2)).toEqual(["grossit", 39]); expect(r.aucune[2].filter((x: string) => x === "naissance")).toHaveLength(1);   // la plus proche, et jamais deux fois la même règle
+    expect(r.rien.slice(0, 2)).toEqual(["couches", null]); expect(new Set(r.rien[2]).size).toBe(r.rien[2].length);
+  });
   it("une règle inconnue est refusée avec les règles possibles, jamais remplacée en silence", async () => {
     const d = path.join(D, "refus"); fs.mkdirSync(d, { recursive: true });
     const r = await outil(path.join(KIT, "outils/physique/echappe.py"), d, "--regle", "tourbillon", "--graine", "3");

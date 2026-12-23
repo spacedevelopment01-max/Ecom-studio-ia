@@ -417,7 +417,7 @@ def composer(amb_id, duree, graine, fort=None, calmes=()):
     if perc in ('epique', 'timbales', 'orchestre'): P.x(tf, 'orchestre', 'grosse_caisse', 0.9)
     infos = dict(ambiance=amb_id, graine=graine, duree=round(duree, 2), tempo=round(tempo, 1), mesure=mesure, tonique=tonique,
                  mode=A['mode'], instruments=[nappe, basse, accomp, melo, contre], percussions=perc, fort=round(m_fort * tm, 2),
-                 grille=grille)
+                 intro=round(intro * tm, 2), grille=grille)
     return P, infos
 
 
@@ -550,10 +550,15 @@ def percussions(P, style, m, t, tb, mesure, L, N, m_fort, rng):
         return
 
 
-def au_volume(son, cible=-16.0):
+ENTREE = 3.5   # l'entrée (une ou deux mesures, peu d'instruments) : jamais plus de 3,5 dB sous la force de toute la musique
+
+
+def au_volume(son, cible=-16.0, intro=0.0):
     """Le volume final (3.33) : UN SEUL réglage pour toute la musique, pour qu'elle monte vraiment jusqu'au moment fort (le réglage
     d'avant remontait sans cesse les passages doux et écrasait la montée). Les graves qu'un téléphone ne sait pas jouer sont allégés, la
-    force est mesurée comme l'oreille l'entend (BS.1770), et rien ne sature."""
+    force est mesurée comme l'oreille l'entend (BS.1770), et rien ne sature.
+    intro : la durée de l'entrée. Dans une vidéo sans voix, c'est elle qu'on entend en premier : « Jeu » commençait 10 dB sous le reste,
+    presque du silence. Sa douceur reste, à 3,5 dB, et le volume rejoint la suite au moment où les autres instruments entrent."""
     n = son.shape[1]; N = 1 << max(1, (n + R - 1)).bit_length(); f = np.fft.rfftfreq(N, 1 / R); s = 2j * np.pi * f
     clair = (f / 32) ** 4 / (1 + (f / 32) ** 4) * (1 - 0.3 / (1 + (f / 130) ** 4))
     w, vh, q = 2 * np.pi * 1681.97, 10 ** (3.99984 / 20), 0.7071752
@@ -567,9 +572,16 @@ def au_volume(son, cible=-16.0):
         k = np.concatenate([[0.0], np.cumsum(np.fft.irfft(F * oreille, N)[:n] ** 2)])
         debuts = np.arange(0, max(1, n - bloc), pas); force = force + (k[np.minimum(debuts + bloc, n)] - k[debuts]) / bloc
     db = lambda x: -0.691 + 10 * np.log10(np.maximum(x, 1e-12))
-    garde = force[db(force) > -70]
-    if len(garde): garde = garde[db(garde) > db(garde.mean()) - 10]
+    def utile(x):
+        x = x[db(x) > -70]
+        return x[db(x) > db(x.mean()) - 10] if len(x) else x
+    garde = utile(force)
     if not len(garde): return sortie
+    if intro >= 0.8:
+        plus = min(8.0, max(0.0, float(db(garde.mean()) - db(force[:int((intro - 0.4) / 0.1) + 1].mean())) - ENTREE))
+        courbe = lambda t: 10 ** (np.interp(t, [intro - 0.5, intro + 0.5], [plus, 0.0]) / 20)
+        m = min(n, int((intro + 0.5) * R)); sortie[:, :m] *= courbe(np.arange(m) / R).astype(sortie.dtype)
+        garde = utile(force * courbe(debuts / R + 0.2) ** 2)
     sortie *= 10 ** ((cible - float(db(garde.mean()))) / 20)
     fort = np.abs(sortie) > 0.7   # au-dessus, les crêtes s'arrondissent au lieu de saturer
     sortie[fort] = np.sign(sortie[fort]) * (0.7 + 0.15 * np.tanh((np.abs(sortie[fort]) - 0.7) / 0.15))
@@ -596,7 +608,7 @@ def fabriquer(amb_id, duree, graine, sortie, fort=None, calmes=()):
             k = min(len(g), i1 + int(0.6 * R)); g[i1:k] = np.minimum(g[i1:k], np.linspace(BAS, 1, max(0, k - i1)))
         son *= g
         infos['calmes'] = [[round(a, 2), round(d, 2)] for a, d in calmes]; infos['calmes_niveau'] = BAS
-    son = au_volume(son)
+    son = au_volume(son, intro=infos['intro'])
     n0 = min(son.shape[1], int(0.05 * R)); son[:, :n0] *= np.linspace(0, 1, n0, dtype=son.dtype)   # l'attaque adoucie (le filtre afade manque)
     import systeme
     ff = systeme.ffmpeg()

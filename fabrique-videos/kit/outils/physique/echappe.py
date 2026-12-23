@@ -102,6 +102,18 @@ def chercher(graine, regle, tmin, tmax, essais=40):
     return meilleur
 
 
+def partie(graine, regle, imposee, tmin, tmax):
+    """(règle, partie). 3.33 : la règle tirée n'a aucune partie de la durée voulue (« naissance », une fois sur quatre pour une vidéo
+    de 40 à 80 s) : une autre règle, au lieu d'une vidéo trop courte que le contrôleur renvoie. Une règle demandée ne change jamais."""
+    reste = [x for x in REGLES if x not in (regle, 'naissance')]; k = graine % len(reste); secours = None
+    ecart = lambda m: abs(m[3] - (tmin + tmax) / 2)
+    for r in [regle] + ([] if imposee else reste[k:] + reste[:k]):
+        m = chercher(graine, r, tmin, tmax)
+        if m and tmin <= m[3] <= tmax: return r, m
+        if m and (secours is None or ecart(m) < ecart(secours[1])): secours = (r, m)
+    return secours or (regle, None)
+
+
 def vitesses_affichees(M, g, n):
     """3.33 : combien de fois la balle va plus vite qu'au départ, rebond après rebond. On la mesure toujours à la même hauteur
     (celle du centre) : lue sur place, la pesanteur la faisait baisser en haut du cercle (« ×1,5 » puis « ×0,6 »), alors que
@@ -125,7 +137,7 @@ def main():
     # « naissance » finit presque toujours avant 50 s : jamais tirée pour une vidéo qui doit dépasser la minute
     regle = a.get('regle') or str(r0.choice([x for x in REGLES if x != 'naissance' or tmin < 50]))
     if regle not in REGLES: sys.exit(f'Règle inconnue « {regle} ». Possibles : {", ".join(REGLES)}')
-    t0 = time.time(); meilleur = chercher(graine, regle, tmin, tmax)
+    t0 = time.time(); regle, meilleur = partie(graine, regle, bool(a.get('regle')), tmin, tmax)
     if meilleur is None: sys.exit('Aucune partie ne finit dans la durée voulue : essaie une autre graine ou une autre règle.')
     essai, P, M, fin, issue = meilleur
     calcul = round(time.time() - t0, 1)

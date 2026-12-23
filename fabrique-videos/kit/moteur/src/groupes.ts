@@ -45,13 +45,16 @@ export const lieAuSuivant = (m?: Mot, suiv?: Mot, apres?: Mot, avant?: Mot): boo
 /** les petits mots qui attendent la suite : un groupe ne finit jamais dessus (« sortent de » / « leur tente ») */
 const PETITS_MOTS = /^(de|du|des|d'|d’|la|le|les|l'|l’|un|une|à|au|aux|en|et|ou|leur|leurs|son|sa|ses|sur|dans|par|pour|avec|sans|qui|que|qu'|qu’|ce|cette|ces|mon|ma|mes|ton|ta|tes|ne|n'|n’|se|s'|s’|me|te|lui|y|il|elle|ils|elles|on|je|tu|nous|vous|plus|très|si|mais|car|comme|est|sont|a|ont|était|étaient|avait|avaient|c'est|c’est|fait|même|quand|dont|où|chaque|tout|tous|toute|toutes|deux|trois|pendant|vers|chez|entre|sous|depuis|contre|après|jusqu'à|jusqu’à|jusqu'au|jusqu’au|leurs|aucun|aucune|cet)$/i;
 const petit = (m: Mot) => PETITS_MOTS.test(m.w.replace(/[«»"]/g, ''));
+/** le silence de la voix entre deux mots, en secondes */
+const blanc = (m: Mot, suiv?: Mot) => (suiv ? suiv.s - m.e : 0);
 
 /**
  * 3.33 : une phrase, coupée au mieux. Avant, les mots s'ajoutaient jusqu'à trois et on coupait là : « Il a parcouru 5 | 000 kilomètres »,
  * « Elle coûte 12 | € », « exactement pareille depuis » (trop long pour une ligne). Ici, chaque façon de couper la phrase a un prix, et
  * la moins chère gagne : un nombre reste avec ce qu'il compte ; un groupe ne finit pas sur un petit mot qui attend la suite ; il tient
  * sur une ligne (`ideal` = les signes qui tiennent à la taille normale) ; il reste assez longtemps pour être lu ; un mot n'est pas seul ;
- * une virgule ou un silence de la voix coupent.
+ * une virgule ou un silence de la voix coupent. Plus le silence est long, plus il coupe : la pause posée avant une chute (« Nager devient…
+ * impossible. ») écrivait le dernier mot une seconde avant que la voix le dise.
  */
 export function couperPhrase(L: Mot[], parGroupe: number, ideal: number): Mot[][] {
 	const n = L.length, meilleur: number[] = [0], depuis: number[] = [0];
@@ -63,7 +66,7 @@ export function couperPhrase(L: Mot[], parGroupe: number, ideal: number): Mot[][
 			p += c <= ideal ? 0 : c <= ideal + 4 ? 0.8 : c <= ideal + 6 ? 3 : c <= ideal + 12 ? 7 : 20 + (c - ideal) * 2;
 			p += g.length === 1 ? (c >= 12 ? 3 : 8) : g.length > parGroupe + 1 ? 1.5 * (g.length - parGroupe - 1) : 0;
 			if (t < 0.5) p += (0.5 - t) * 16;
-			for (let k = i; k < j - 1; k++) { if (/[,:;]$/.test(L[k].w)) p += /,$/.test(L[k].w) ? 12 : 15; if (L[k + 1].s - L[k].e > 0.35) p += 8; }
+			for (let k = i; k < j - 1; k++) { if (/[,:;]$/.test(L[k].w)) p += /,$/.test(L[k].w) ? 12 : 15; const s = blanc(L[k], L[k + 1]); if (s > 0.35) p += 8 + Math.max(0, s - 0.5) * 90; }
 			if (j < n) { if (lieAuSuivant(L[j - 1], L[j], L[j + 1], L[j - 2])) p += 40; else if (petit(L[j - 1])) p += 6; else if (/^(pas|jamais|rien|presque|juste|trop|bien|encore|toujours)$/i.test(L[j - 1].w)) p += 1.5; }
 			if (p < meilleur[j]) { meilleur[j] = p; depuis[j] = i; }
 		}
@@ -92,8 +95,10 @@ export function grouperMots(MOTS: Mot[], MODE: string, PAR_GROUPE: number, IDEAL
 		const avant = GROUPES[GROUPES.length - 1], dernier = avant?.[avant.length - 1];
 		if (/[,:;]$/.test(m.w) && g.length < 3 && dernier && !/[.!?…]$/.test(dernier.w)
 			&& g[0].s - dernier.e < 0.35 && avant.length + g.length <= PAR_GROUPE + 1) { avant.push(...g); g = []; return; }
-		const pause = MOTS[i + 1] && MOTS[i + 1].s - m.e > 0.35;
-		if (/[.!?…]$/.test(m.w) || (g.length >= 3 && (/[,:;]$/.test(m.w) || pause))) { GROUPES.push(g); g = []; }
+		const pause = blanc(m, MOTS[i + 1]) > 0.35;
+		// 3.33 : la voix s'arrête exprès : la suite attend. Une virgule respire toute seule (« En 2021, ») : il en faut un peu plus
+		const arret = blanc(m, MOTS[i + 1]) >= (/[,:;]$/.test(m.w) ? 0.8 : 0.6);
+		if (/[.!?…]$/.test(m.w) || arret || (g.length >= 3 && (/[,:;]$/.test(m.w) || pause))) { GROUPES.push(g); g = []; }
 		else if (g.length >= PAR_GROUPE) {
 			let k = g.length;
 			while (k > 3 && (petit(g[k - 1]) || lie(i - g.length + k))) k--;   // 3.33 : ni au milieu d'un nombre

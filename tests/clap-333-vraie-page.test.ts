@@ -26,7 +26,7 @@ async function ouvrir(etat: any, hash: string, { tel = false, reponses = {} as R
     }
     if (u.pathname.startsWith("/api/")) {
       const corps = r.request().postDataJSON?.() ?? null; if (r.request().method() === "POST") envois.push([u.pathname, corps]);
-      const j = typeof reponses[u.pathname] === "function" ? reponses[u.pathname](corps) : reponses[u.pathname] || { ok: true };
+      const j = typeof reponses[u.pathname] === "function" ? await reponses[u.pathname](corps) : reponses[u.pathname] || { ok: true };
       return r.fulfill({ status: j.erreur ? 400 : 200, contentType: "application/json", body: JSON.stringify(j) });
     }
     if (/\.(js|html)$/.test(f) && fs.existsSync(f)) return r.fulfill({ contentType: f.endsWith("js") ? "text/javascript" : "text/html; charset=utf-8", body: fs.readFileSync(f) });
@@ -58,6 +58,11 @@ describe.skipIf(!navigateur)("3.33 : ce que le client coche, tape ou choisit ne 
     expect(await o.p.locator("#cle_px").inputValue()).toBe("ma-cle"); await o.p.locator('[data-a="enregistrerCle"][data-champ="cle_px"]').click(); await o.p.waitForTimeout(200);
     expect(o.envois.find(([u]) => u === "/api/cle")?.[1]).toMatchObject({ cle: "ma-cle", service: "pixabay" }); await o.clap((e) => { e.depenses_tous = 4; }); expect(await o.p.locator("#cle_px").inputValue()).toBe("");
     expect(o.erreurs).toEqual([]); await o.fermer();
+  }, 40000);
+  it("il change d'onglet pendant que sa clé s'enregistre : la réponse s'affiche quand même", async () => {
+    const e0 = avec([prete("v1")], [], (e) => { e.cle_pixabay.enregistree = false; }), o = await ouvrir(e0, "coulisses/argent", { reponses: { "/api/cle": async () => { await new Promise((k) => setTimeout(k, 400)); return { ok: true }; } } });
+    await o.p.locator("#cle_px").fill("ma-cle"); await o.p.locator('[data-a="enregistrerCle"][data-champ="cle_px"]').click(); await o.p.evaluate(() => { location.hash = "#coulisses/aide"; }); expect(await o.p.locator("#cle_px").count()).toBe(0);
+    await o.p.waitForFunction(() => document.body.innerText.includes("Clé Pixabay enregistrée."), null, { timeout: 5000 }); expect(o.erreurs).toEqual([]); await o.fermer();
   }, 40000);
   it("la fenêtre de Pilote : le plafond tapé reste quand il change de voix, l'accord se redonne", async () => {
     const P = { id: "MBIQRZjHPU6xEjGuB3b8", nom: "Paul" }, e0 = base((e) => { e.offre = "pilote"; e.licence.offre = "pilote"; e.pilote = { actif: false }; e.pilote_pret = { pret: true, manque: [], points: [] }; e.voix_gratuite = false; e.voix_chaine = P; e.voix_proposees = [{ id: "el-2", nom: "Alice" }]; });

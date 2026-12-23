@@ -25,6 +25,16 @@ const CACHES: [string, Boite][] = [['en haut', {x: 0, y: 0, x2: L, y2: 176}], ['
 const aire = (b: Boite) => Math.max(0, b.x2 - b.x) * Math.max(0, b.y2 - b.y);
 const croise = (a: Boite, b: Boite): Boite => ({x: Math.max(a.x, b.x), y: Math.max(a.y, b.y), x2: Math.min(a.x2, b.x2), y2: Math.min(a.y2, b.y2)});
 
+/** un point tourné de `deg` degrés autour de l'origine */
+const tourner = (x: number, y: number, deg: number): [number, number] => { const t = deg * Math.PI / 180; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)]; };
+/** la vraie boîte d'un texte penché, dans le repère penché comme lui. Celle que donne le navigateur est toujours droite : elle déborde
+ *  des lettres, et ce qui est autour (la carte de l'étiquette, la ligne d'à côté) avait l'air posé dessus. Vers 45 degrés, on ne sait pas : null */
+const redresser = (b: Boite, deg: number): Boite | null => {
+	const t = deg * Math.PI / 180, c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t)), d = c * c - s * s; if (Math.abs(d) < 0.2) return null;
+	const w = ((b.x2 - b.x) * c - (b.y2 - b.y) * s) / d, h = ((b.y2 - b.y) * c - (b.x2 - b.x) * s) / d, [x, y] = tourner((b.x + b.x2) / 2, (b.y + b.y2) / 2, -deg);
+	return w > 0 && h > 0 ? {x: x - w / 2, y: y - h / 2, x2: x + w / 2, y2: y + h / 2} : null;
+};
+
 export function regarder(racine: Element): Defaut[] {
 	// beaucoup de dessins sont « pointer-events: none » : sans cette règle (retirée aussitôt), le navigateur ne dirait pas qu'ils sont là
 	const regle = document.createElement('style'); regle.textContent = '[data-film] * { pointer-events: auto !important; }'; document.head.appendChild(regle);
@@ -73,12 +83,21 @@ function chercher(racine: Element): Defaut[] {
 		if (/url\(/.test(s.backgroundImage)) return null;
 		return s.backgroundImage !== 'none' && !/rgba|transparent/.test(s.backgroundImage);
 	};
-	/** de combien un texte est tourné, en degrés (un tampon posé de travers sur un texte est voulu) */
-	const angle = (e: Element): number => {
-		if (e instanceof SVGGraphicsElement) { const m = e.getScreenCTM(); return m ? Math.abs(Math.atan2(m.b, m.a) * 180 / Math.PI) : 0; }
-		let a = 0; for (let n: Element | null = e; n && n !== racine.parentElement; n = n.parentElement) { const t = style(n).transform; if (t !== 'none') { const m = new DOMMatrix(t); a += Math.atan2(m.b, m.a) * 180 / Math.PI; } }
-		return Math.abs(a);
+	/** un voile qui éteint ce qui est dessous (la scène d'avant s'assombrit, la suite s'écrit par-dessus) : le texte éteint n'est plus à lire */
+	const voile = (e: Element): boolean => { const c = style(e).backgroundColor.match(/^rgba\([^)]*,\s*([\d.]+)\)$/); return !!c && Number(c[1]) * opacite(e) >= 0.5; };
+	/** à cet endroit, l'élément n'est qu'un trait plus fin que le mot (une rature, une croix, une flèche) : posé exprès, il ne le recouvre pas */
+	const trait = (e: Element, x: number, y: number, haut: number): boolean => {
+		const m = e instanceof SVGGeometryElement ? e.getScreenCTM() : null; if (!m) return false;
+		return !(e as SVGGeometryElement).isPointInFill(new DOMPoint(x, y).matrixTransform(m.inverse())) && parseFloat(style(e).strokeWidth) * Math.hypot(m.a, m.b) < haut * 0.5;
 	};
+	/** de combien un élément est tourné, en degrés, et dans quel sens */
+	const penche = (e: Element): number => {
+		if (e instanceof SVGGraphicsElement) { const m = e.getScreenCTM(); return m ? Math.atan2(m.b, m.a) * 180 / Math.PI : 0; }
+		let a = 0; for (let n: Element | null = e; n && n !== racine.parentElement; n = n.parentElement) { const t = style(n).transform; if (t !== 'none') { const m = new DOMMatrix(t); a += Math.atan2(m.b, m.a) * 180 / Math.PI; } }
+		return a;
+	};
+	/** (un tampon posé de travers sur un texte est voulu) */
+	const angle = (e: Element) => Math.abs(penche(e));
 	/** l'encre d'un texte : ses lettres, sans l'espace que la police garde au-dessus et au-dessous (deux lignes d'un même texte se touchent par là) */
 	const encre = (b: Boite): Boite => ({x: b.x, x2: b.x2, y: b.y + (b.y2 - b.y) * 0.2, y2: b.y2 - (b.y2 - b.y) * 0.18});
 	/** les mots entiers autour d'un bout de texte, pour que le message se comprenne */
@@ -116,13 +135,15 @@ function chercher(racine: Element): Defaut[] {
 	// 2. un texte sur un autre (les sous-titres en premier) : les deux se voient, l'un sur l'autre
 	for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
 		const a = T[i], b = T[j]; if (a.t === b.t || (a.st && b.st) || a.e.contains(b.e) || b.e.contains(a.e)) continue;
-		const A = encre(a.b), B = encre(b.b), c = croise(A, B), s = aire(c); if (s <= 0 || c.x2 - c.x < 8 || c.y2 - c.y < 6 || s < 0.15 * Math.min(aire(A), aire(B))) continue;
+		// deux lignes penchées pareil (une carte de travers) : leurs boîtes droites se touchent toujours, leurs vraies boîtes seulement si l'une est écrite sur l'autre
+		const pe = aire(croise(a.b, b.b)) > 0 ? penche(a.e) : 0, inclinees = Math.abs(pe) >= 1.5 && Math.abs(pe - penche(b.e)) < 4, ra = inclinees ? redresser(a.b, pe) : a.b, rb = inclinees ? redresser(b.b, pe) : b.b; if (!ra || !rb) continue;
+		const A = encre(ra), B = encre(rb), c = croise(A, B), s = aire(c); if (s <= 0 || c.x2 - c.x < 8 || c.y2 - c.y < 6 || s < 0.15 * Math.min(aire(A), aire(B))) continue;
 		const pa = phrase(a.e), pb = phrase(b.e); if (pa === pb) continue;   // deux bouts de la même phrase
-		const P = document.elementsFromPoint((c.x + c.x2) / 2, (c.y + c.y2) / 2), rang = (e: Element) => P.findIndex((p) => p === e || e.contains(p) || p.contains(e));
+		const mx = (c.x + c.x2) / 2, my = (c.y + c.y2) / 2, P = document.elementsFromPoint(...(inclinees ? tourner(mx, my, pe) : [mx, my] as [number, number])), rang = (e: Element) => P.findIndex((p) => p === e || e.contains(p) || p.contains(e));
 		const ia = rang(a.e), ib = rang(b.e);
 		if (ia < 0 || ib < 0) continue;
 		const entre = P.slice(Math.min(ia, ib), Math.max(ia, ib)).filter((p) => p !== a.e && p !== b.e && !p.contains(a.e) && !p.contains(b.e));
-		if (entre.some((p) => opaque(p) !== false)) continue;   // une carte les sépare : celui du dessous est caché exprès
+		if (entre.some((p) => opaque(p) !== false || voile(p))) continue;   // une carte ou un voile les sépare : celui du dessous est caché exprès
 		if (!a.st && !b.st && angle(ia < ib ? a.e : b.e) >= 4 && Math.abs(angle(a.e) - angle(b.e)) >= 4) continue;   // un tampon
 		const [dessous, dessus] = a.st || ia < ib ? [b, a] : [a, b];
 		const cache = a.st ? b : b.st ? a : dessous, par = a.st ? a : b.st ? b : dessus;
@@ -131,15 +152,21 @@ function chercher(racine: Element): Defaut[] {
 	// 3. un texte recouvert en partie par un dessin ou une image posé par-dessus (recouvert en entier : c'est voulu)
 	for (const x of T) {
 		if (x.st) continue;
-		const {b} = x; let caches = 0, vus = 0, par = '';
-		for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const fy of [0.25, 0.5, 0.75]) {
-			const px = b.x + (b.x2 - b.x) * fx, py = b.y + (b.y2 - b.y) * fy; if (px < 0 || py < 0 || px >= L || py >= H) continue;
-			const P = document.elementsFromPoint(px, py), k = P.findIndex((p) => p === x.e || p.contains(x.e)); if (k < 0) continue;
-			vus++;
-			const dessus = P.slice(0, k).find((p) => !x.e.contains(p) && opaque(p) === true && Math.abs(angle(p) - angle(x.e)) < 4);   // posé de travers : un tampon, voulu
-			if (dessus) { caches++; par = dessus instanceof HTMLImageElement ? `l'image ${decodeURIComponent((dessus.currentSrc || dessus.src).split('/').pop() || '')}` : par || `${dessus.tagName.toLowerCase()} ${(dessus.textContent || '').trim().slice(0, 30)}`.trim(); }
+		const a = penche(x.e), b = redresser(x.b, a); let caches = 0, vus = 0, par = ''; if (!b) continue;
+		for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+			const colonne = [0.2, 0.35, 0.5, 0.65, 0.8].map((fy) => {
+				const [px, py] = tourner(b.x + (b.x2 - b.x) * fx, b.y + (b.y2 - b.y) * fy, a); if (px < 0 || py < 0 || px >= L || py >= H) return null;
+				const P = document.elementsFromPoint(px, py), k = P.indexOf(x.e); if (k < 0) return null;   // à côté des lettres : ce qu'on y voit n'est pas posé sur le texte
+				const sur = P.slice(0, k), v = sur.findIndex(voile);
+				return (v < 0 ? sur : sur.slice(v + 1)).find((p) => !x.e.contains(p) && opaque(p) === true && Math.abs(angle(p) - Math.abs(a)) < 4 && !trait(p, px, py, b.y2 - b.y)) || false;   // posé de travers : un tampon, voulu
+			});
+			const la = colonne.filter((p) => p !== null), pris = la.filter(Boolean) as Element[]; vus += la.length;
+			// un mot barré d'une bande fine : elle traverse les lettres, le haut et le bas se voient toujours
+			if (pris.length < 2 || !(la[0] || la[la.length - 1])) continue;
+			caches += pris.length; const dessus = pris[pris.length - 1];
+			par = dessus instanceof HTMLImageElement ? `l'image ${decodeURIComponent((dessus.currentSrc || dessus.src).split('/').pop() || '')}` : par || `${dessus.tagName.toLowerCase()} ${(dessus.textContent || '').trim().slice(0, 30)}`.trim();
 		}
-		if (vus >= 9 && caches >= 0.25 * vus && caches <= 0.9 * vus) noter({q: 'dessin', t: phrase(x.e), par, y: b.y});
+		if (vus >= 13 && caches >= 0.25 * vus && caches <= 0.9 * vus) noter({q: 'dessin', t: phrase(x.e), par, y: x.b.y});
 	}
 	return D;
 }

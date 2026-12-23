@@ -37,6 +37,27 @@ print(json.dumps(R))`);
     expect(Object.keys(R)).toHaveLength(16);
     for (const [a, [air, hors, faux]] of Object.entries(R) as [string, number[]][]) { expect(air, a).toBeGreaterThan(0.9); expect(hors, a).toBe(0); expect(faux, a).toBe(0); }
   }, 120000);
+  // une vidéo sans voix (un SMS à lire) : la musique est la première chose qu'on entend. Mesuré avant : 6 dB sous le reste en moyenne, 10 pour « Jeu »
+  it("l'entrée est plus douce que la suite, jamais presque muette, et la montée jusqu'au moment fort reste", () => {
+    const R = py(`
+import numpy as np
+from concurrent.futures import ThreadPoolExecutor
+B = M.Banque(); R = {}
+db = lambda x: 10 * np.log10(np.mean(np.asarray(x, dtype=float) ** 2) + 1e-12)
+def grave_ote(s): f = np.fft.rfft(s); f[np.fft.rfftfreq(len(s), 1 / M.R) < 150] = 0; return np.fft.irfft(f, len(s))
+for a, g in (('jeu', 101), ('energique', 138), ('douce', 101), ('mystere', 4), ('science', 2)):
+    P, I = M.composer(a, 26, g); s = M.jouer(P, B, 26)[:, :26 * M.R]
+    for nom, y in (('sans', M.au_volume(s.copy())), ('avec', M.au_volume(s.copy(), intro=I['intro']))):
+        o = grave_ote(y.mean(axis=0)); i, f = int(max(1, I['intro'] - 0.6) * M.R), int(I['fort'] * M.R); k = int((I['intro'] + 1) * M.R)
+        R.setdefault(a, {})[nom] = [db(o[:i]) - db(o), db(o[k:f]) - db(o), db(o[f:f + 4 * M.R]) - db(o), float(np.abs(y).max()), db(y)]
+print(json.dumps(R))`);
+    expect(R.jeu.sans[0]).toBeLessThan(-7);
+    for (const [a, x] of Object.entries(R) as [string, any][]) {
+      expect(x.avec[0], a).toBeGreaterThan(-5.5); expect(x.avec[0], a).toBeLessThan(0.5);
+      expect(x.avec[2], a).toBeGreaterThan(x.avec[1] + 0.5);   // le moment fort dépasse toujours ce qui le précède
+      expect(x.avec[3], a).toBeLessThanOrEqual(0.85); expect(Math.abs(x.avec[4] - x.sans[4]), a).toBeLessThan(0.6);   // rien ne sature, la force d'ensemble ne bouge pas
+    }
+  });
   it("« Détente » joue en majeur avec des accords majeurs, en dorien avec les autres, et finit dans la même gamme", () => {
     const R = py(`
 R = []
