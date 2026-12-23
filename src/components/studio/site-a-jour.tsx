@@ -2,6 +2,7 @@
 /**
  * « Votre site en ligne ne montre pas encore ce que vous venez de changer » (22 décembre 2026) : la même ligne dans tous les onglets dont
  * le site se sert, avec le geste qui règle la question sur place. Rien ne s'affiche quand le site est à jour, ou pas encore en ligne.
+ * Un site refait qui attend son avis se regarde d'abord : la ligne y mène, elle ne le met pas en ligne à sa place.
  */
 import { useEffect, useRef, useState } from "react";
 import { Button, api, useApi, useToast } from "../ui";
@@ -18,7 +19,11 @@ export function SiteAJour({ suit, tu = false }: { suit?: unknown; tu?: boolean }
   const [busy, setBusy] = useState(false), [manque, setManque] = useState<string[]>([]);
   const vu = useRef(suit);
   useEffect(() => { if (vu.current === suit) return; vu.current = suit; setManque([]); void reload(); }, [suit, reload]);
-  if (!data?.enLigne || data.aJour) return null;
+  if (!data?.enLigne || (data.aJour && !data.aValider)) return null;
+  if (data.aValider) return <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-warn-soft px-4 py-3 text-sm" role="status" data-site-a-valider>
+    <p className="min-w-0 flex-1 basis-64">{t(tu ? "Ton nouveau site attend ton avis. Tes visiteurs voient toujours l'ancien." : "Votre nouveau site attend votre avis. Vos visiteurs voient toujours l'ancien.", "Your new site is waiting for your approval. Your visitors still see the previous one.")}</p>
+    <a className="inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-sm font-medium text-paper" href={`/studio/${id}/boutique`}>{t("Le regarder", "Have a look")}</a>
+  </div>;
   const mettre = async () => {
     setBusy(true);
     try {

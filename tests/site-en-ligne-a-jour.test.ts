@@ -58,13 +58,13 @@ it("un numéro changé après la préparation : le site se dit à mettre à jour
   expect(pret, JSON.stringify(pret.bloquants)).toMatchObject({ ok: true });
   expect(fr(() => E.etatDuSite(pid))!.prepare).toMatchObject({ aJour: true, retouche: false });
   expect(await fr(() => mettreLeSiteEnLigne(pid, u.id))).toEqual([]);
-  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: true, retouches: false });
+  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: true, retouches: false, aValider: false });
   expect(await page(pid)).toContain("04 65 71 00 12");
 
   saveServices(pid, { ...loadProject(pid).services, phone: "04 99 88 77 66" } as never);
   // Le site n'a pas été retouché, mais ce qu'il dit n'est plus vrai.
   expect(fr(() => E.etatDuSite(pid))!.prepare).toMatchObject({ aJour: false, retouche: false });
-  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: false, retouches: false });
+  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: false, retouches: false, aValider: false });
   expect(await page(pid)).toContain("04 65 71 00 12");
   expect(fr(() => siteDepasse(pid))).toMatch(/ne montre pas encore ses derniers changements\. Propose de le mettre à jour/);
 
@@ -84,7 +84,7 @@ it("ses retouches du site partiraient avec : c'est dit ; ce qui manque est nomm�
   fr(() => E.preparerLaMiseEnLigne(pid, rev)); await fr(() => mettreLeSiteEnLigne(pid, u.id));
   const uid = S.loadCustomTheme(pid)!.pages[0].sections[1].uid;
   fr(() => E.modifierSonSite(pid, E.GESTE.parse({ action: "cacher", uid, cachee: true }), S.loadCustomTheme(pid)!.rev));
-  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: false, retouches: true });
+  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: false, retouches: true, aValider: false });
   // Une information encore à compléter : la mise à jour s'arrête, le public garde le site d'avant.
   const t = S.loadCustomTheme(pid)!, histoire = t.pages[1].sections[0];
   histoire.html = S.sectionHtml(histoire).replace(/<\/section>\s*$/, "<p>[À compléter : ton histoire]</p></section>");
@@ -106,14 +106,14 @@ it("une photo de chantier : un seul clic, et ses visiteurs la voient sur son sit
   expect(fr(() => siteEnLigneAJour(pid)).aJour).toBe(true);
   const r = await fr(() => P.mettreEnLigne(pid, u.id, id));
   expect(r.faits.join(" ")).toContain("La fiche est en ligne sur ton site.");
-  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: true, retouches: false });
+  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: true, aJour: true, retouches: false, aValider: false });
   expect(await page(pid, "/pages/travaux")).toContain("Une douche à la place de la baignoire");
   expect(one("SELECT 1 FROM ai_calls WHERE project_id=?", pid)).toBeUndefined();
 }, 120_000);
 
 it("pas encore en ligne : rien ne s'affiche dans les onglets, et le geste renvoie à l'onglet Site", async () => {
   const { pid } = await siteDeSina();
-  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: false, aJour: true, retouches: false });
+  expect(fr(() => siteEnLigneAJour(pid))).toEqual({ enLigne: false, aJour: true, retouches: false, aValider: false });
   const route = await import("@/app/api/projects/[id]/site-publication/a-jour/route");
   const r = await route.POST(new Request("http://x/", { method: "POST", body: "{}" }), { params: Promise.resolve({ id: pid }) } as never);
   expect(r.status).toBe(409);

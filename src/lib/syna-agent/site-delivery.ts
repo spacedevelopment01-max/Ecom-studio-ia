@@ -1,6 +1,10 @@
 import { one, tx } from "../db";
 import { L } from "../i18n-server";
 import { deliveryBlocker } from "./site-checks";
+import { preparerLaMiseEnLigne } from "./custom-theme/edition";
+import { loadCustomTheme, saveCustomTheme } from "./custom-theme/theme";
+import { journeyDuProjet } from "./fiche";
+import { apresValidation } from "./verrous";
 import { sortProjectFiles } from "../library";
 import { currentStep, journeyOf, JOURNEY_STEPS, setStep, updateJourney, type Journey } from "./journey";
 
@@ -44,4 +48,26 @@ export function recordDelivery(cid: string, pid: string, uid: string, versionId:
     updateJourney(cid, (j) => finishSiteJourney(j, delivery));
     return delivery;
   });
+}
+
+/**
+ * « CE SITE ME VA : LE PRÉPARER », dans son onglet (23 décembre 2026). C'est sa validation, comme s'il l'avait dit à SINA : sans ce lien, son site
+ * pouvait être en ligne et SINA lui demandait encore de le valider, et sa constellation gardait « à valider ». Ce qui empêche son parcours de la
+ * noter (une vérification pas finie, sa marque à valider d'abord) se règle avec elle ; son site, lui, est préparé.
+ */
+export function ceSiteMeVa(projectId: string, uid: string, rev: number): ReturnType<typeof preparerLaMiseEnLigne> {
+  const refus = { r: null as ReturnType<typeof preparerLaMiseEnLigne> | null };
+  try {
+    return tx(() => {
+      const t = loadCustomTheme(projectId), garde = t && t.rev === rev && !t.chosen ? saveCustomTheme(projectId, { ...t, chosen: true }, { history: false }) : null;
+      const r = preparerLaMiseEnLigne(projectId, garde?.rev ?? rev);
+      // Il manque encore quelque chose : rien n'est validé à sa place.
+      if (!r.ok) { refus.r = r; throw new Error("pas prêt"); }
+      const fil = journeyDuProjet(projectId);
+      if (fil?.j.siteFirst && fil.j.steps[6]?.status === "review") {
+        try { recordDelivery(fil.cid, projectId, uid, r.versionId, "onglet"); apresValidation(fil.cid, "custom.choose", { ok: true, summary: L("Validé par le client dans l'onglet de son site.", "Approved by the client in the site tab.") }); } catch { /* à régler avec SINA */ }
+      }
+      return r;
+    });
+  } catch (e) { if (refus.r) return refus.r; throw e; }
 }

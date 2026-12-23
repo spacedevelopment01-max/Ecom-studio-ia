@@ -223,5 +223,57 @@ describe("le parcours entier d'une entreprise de services", async () => {
     const r = await dire("Que dois-je faire aujourd'hui ?", [[geste("demandes_lire"), geste("gestion_lire")], [dit("Réponds à Camille, puis émets son devis.")]]);
     expect(lus(r.f)).toMatch(/1 demande à traiter[\s\S]*préparée, pas encore envoyée[\s\S]*brouillon, pas encore émis/);
   }, 120_000);
+
+  it("il refait tout son site : ses visiteurs gardent l'ancien jusqu'à « Ce site me va », cliqué dans son onglet ; SINA le sait aussitôt", async () => {
+    const S = await import("@/lib/syna-agent/custom-theme/theme"), { mettreLeSiteEnLigne, siteEnLigneAJour } = await import("@/lib/sites/a-jour"), { siteDepasse } = await import("@/lib/syna-agent/cerveau/etat");
+    const avant = etapes(), enLigne = await page(), livree = j().delivery!.versionId;
+    const site = await fauxSiteDessine(PLAN_PLOMBIER, { pages: PAGES_PLOMBIER, mot: "Un autre départ." });
+    try {
+      await dire("Mon site ne me plaît plus, il est trop froid. Refais-le entièrement.", [
+        [geste("cahier_ouvrir", { etape: "site" })],
+        [geste("etape_rouvrir", { partie: "site", mots: "Refais-le entièrement" }), geste("fiche_noter", { notes: [{ sujet: "Site à changer", value: "Il est trop froid", portee: "site" }] })],
+        [dit("Trop froid : je repars de l'accueil."), geste("site_dessiner", { temps: "accueil", consigne: "Plus chaleureux." })],
+      ]);
+      await confirmer([[dit("Je redessine ton accueil.")], [dit("Voilà ton nouvel accueil. Il te plaît ?")]]);
+      await dire("Oui, continue", [[dit("Je dessine les autres pages."), geste("site_dessiner", { temps: "pages" })]]);
+      await confirmer([[dit("C'est parti.")], [dit("Tes pages sont là.")]]);
+      await dire("Parfait, construis-le", [[dit("Je construis ton nouveau site."), geste("site_dessiner", { temps: "site" })]]);
+      await confirmer([[dit("Vingt minutes.")], [dit("Ton nouveau site est là. Il te va ?")]]);
+    } finally { site.remettre(); }
+    expect(etapes()).toBe(avant.replace("6:done", "6:review"));
+    // Un autre onglet lui propose de « mettre à jour » son site : le nouveau ne part jamais à sa place, et SINA sait qu'il attend son avis.
+    expect(siteEnLigneAJour(pid())).toMatchObject({ enLigne: true, aValider: true });
+    expect(await fr(() => siteDepasse(pid()))).toMatch(/nouveau site attend sa validation ; ses visiteurs voient toujours l'ancien/);
+    expect(await fr(() => mettreLeSiteEnLigne(pid(), user.id))).toEqual([expect.stringMatching(/attend ton avis : tes visiteurs voient toujours l'ancien/)]);
+    expect(await page()).toBe(enLigne);
+    const { POST } = await import("@/app/api/projects/[id]/custom-theme/edit/route");
+    const ceSiteMeVa = async () => {
+      jeton.token = ouvrirSaSession(user.id);
+      try { return (await fr(() => POST(new Request(`https://studio.test/api/projects/${pid()}/custom-theme/edit`, { method: "POST", headers: { "content-type": "application/json", origin: "https://studio.test" }, body: JSON.stringify({ action: "preparer", rev: S.loadCustomTheme(pid())!.rev }) }), { params: Promise.resolve({ id: pid() }) } as never))).json(); } finally { jeton.token = ""; }
+    };
+    // Une question de ce nouveau site n'a pas sa réponse : la liste lui est rendue, et rien n'est validé à sa place.
+    expect(await ceSiteMeVa()).toMatchObject({ ok: false, bloquants: [expect.stringMatching(/Demande de devis : à compléter : gratuit ou payant, délai de réponse/)] });
+    expect(S.loadCustomTheme(pid())!.chosen).toBe(false);
+    expect(etapes()).toBe(avant.replace("6:done", "6:review"));
+    const devis = S.loadCustomTheme(pid())!.pages.find((x) => x.key === "devis")!.sections.find((x) => x.id === "tn-devis")!.uid;
+    await dire("Le devis est gratuit, et je réponds sous deux jours.", [
+      [geste("custom_edit", { uid: devis, edits: [{ find: "Le devis : [À compléter : gratuit ou payant, délai de réponse]", replace: "Le devis est gratuit. Vous le recevez sous deux jours." }] })],
+      [dit("C'est écrit sous ton formulaire. Ton nouveau site te va ?")],
+    ]);
+    // Son clic vaut son oui : son parcours, sa constellation et SINA le savent, sans qu'elle le redemande.
+    const pret = await ceSiteMeVa();
+    expect(pret, JSON.stringify(pret)).toMatchObject({ ok: true });
+    expect(etapes()).toBe(avant);
+    expect(S.loadCustomTheme(pid())!.chosen).toBe(true);
+    expect(j().delivery!.versionId).not.toBe(livree);
+    expect(siteEnLigneAJour(pid())).toMatchObject({ enLigne: true, aJour: false, aValider: false });
+    // SINA l'apprend sans qu'il le dise : son état du moment lui parle de le mettre en ligne, plus de le valider.
+    expect(await fr(() => siteDepasse(pid()))).toMatch(/ne montre pas encore ses derniers changements[\s\S]*site_enligne/);
+    await dire("C'est bon ?", [[geste("outils_chercher", { mots: "site_enligne" })], [dit("Ton nouveau site est validé. Je le mets en ligne ?"), geste("site_enligne", { action: "publier" })]]);
+    await confirmer([[dit("Tes visiteurs voient ton nouveau site.")]]);
+    expect(await page()).not.toBe(enLigne);
+    expect(siteEnLigneAJour(pid())).toMatchObject({ enLigne: true, aJour: true, aValider: false });
+    await tousSesOnglets("son site entièrement refait");
+  }, 300_000);
   void all; void one;
 });

@@ -132,6 +132,11 @@ Une image de la planche refaite, un logo affiné puis posé, un autre angle, un 
 passée ne redevient jamais « à faire ». Avant, valider de nouveau sa marque remettait ses angles « à faire » et bloquait la
 validation de son site.
 
+**Un site entièrement refait** (`tests/parcours-services.test.ts`, `tests/parcours-entier.test.ts`). Ses visiteurs gardent l'ancien
+jusqu'à son oui : aucun onglet, aucun geste de SINA ne met le nouveau en ligne à sa place. Son oui se dit à SINA ou se clique dans son
+onglet (« Ce site me va : le préparer », `ceSiteMeVa`) : c'est la même validation, et chacun sait ce que l'autre a fait. Le fichier à
+télécharger est toujours celui du jour, avec ses prix d'aujourd'hui (`siteATelecharger`).
+
 **Les accents** (`tests/accents-et-bords-de-mot.test.ts`) : en JavaScript, « \b » ne voit pas de bord de mot devant une lettre
 accentuée. Aucune règle du code ne peut plus poser l'un contre l'autre.
 

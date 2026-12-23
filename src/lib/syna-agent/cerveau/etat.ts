@@ -107,6 +107,7 @@ function budget(b: ReturnType<typeof budgetState>): string {
 /** Ce qui est en ligne est figé : un plat retiré, un horaire changé ne s'y voient qu'après une mise en ligne, avec son accord. */
 export function siteDepasse(pid: string): string {
   const e = siteEnLigneAJour(pid);
+  if (e.aValider) return "- Son nouveau site attend sa validation ; ses visiteurs voient toujours l'ancien. Rien ne part en ligne avant son oui.";
   return e.enLigne && !e.aJour ? `- Son site en ligne ne montre pas encore ses derniers changements${e.retouches ? " (dont des retouches du site lui-même)" : ""}. Propose de le mettre à jour (site_enligne, publier) quand c'est le bon moment.` : "";
 }
 

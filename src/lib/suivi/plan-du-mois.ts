@@ -187,7 +187,8 @@ const ACTIONS: Action[] = [
   },
   {
     cle: "a-jour", sert: { demandes: 6, "rendez-vous": 6 },
-    trouver: (c) => (c.enLigne() && !sans(() => siteEnLigneAJour(c.p.id).aJour, true) ? {} : null),
+    // Un site refait qui attend son avis ne se « met pas à jour » : il se valide d'abord.
+    trouver: (c) => (c.enLigne() && sans(() => { const e = siteEnLigneAJour(c.p.id); return !e.aJour && !e.aValider; }, false) ? {} : null),
     dire: () => ({ texte: L("Mets tes derniers changements en ligne : tes visiteurs voient encore l'ancienne version de ton site.", "Put your latest changes online: your visitors still see the old version of your site."), court: L("les derniers changements mis en ligne", "putting the latest changes online"), onglet: "boutique", demande: L("Mets mon site en ligne à jour.", "Update my live site.") }),
     lire: (c) => ({ etat: sans(() => siteEnLigneAJour(c.p.id).aJour, false) ? "fait" : "a_faire" }),
   },

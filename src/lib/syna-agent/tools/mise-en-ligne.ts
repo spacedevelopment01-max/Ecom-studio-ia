@@ -44,11 +44,12 @@ async function etat(p: Project): Promise<ToolResult> {
   return {
     ok: true,
     summary: live
-      ? f.aJour ? L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, à jour.`, `Your site is online${adresse ? `: ${adresse}` : ""}, up to date.`) : L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, mais le public ne voit pas encore tes derniers changements.`, `Your site is online${adresse ? `: ${adresse}` : ""}, but the public doesn't see your latest changes yet.`)
+      ? f.aValider ? L(`Ton site d'avant est toujours en ligne${adresse ? ` : ${adresse}` : ""}. Le nouveau attend ton avis.`, `Your previous site is still online${adresse ? `: ${adresse}` : ""}. The new one is waiting for your approval.`)
+      : f.aJour ? L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, à jour.`, `Your site is online${adresse ? `: ${adresse}` : ""}, up to date.`) : L(`Ton site est en ligne${adresse ? ` : ${adresse}` : ""}, mais le public ne voit pas encore tes derniers changements.`, `Your site is online${adresse ? `: ${adresse}` : ""}, but the public doesn't see your latest changes yet.`)
       : m.length ? L(`Ton site n'est pas encore en ligne : ${m.length} chose(s) (manque|manquent) avant.`, `Your site isn't online yet: ${m.length} thing(s) (is|are) missing first.`) : L("Ton site n'est pas encore en ligne, et rien ne manque.", "Your site isn't online yet, and nothing is missing."),
     data: { ...(ouvert ? {} : { adresseDesSites: "pas encore ouverte" }), ...(m.length ? { manque: m.slice(0, 40) } : {}), ...(versions.length ? { versions } : {}) },
     hint: [
-      m.length ? RESOUDRE : live && f.aJour ? "" : ouvert ? "Propose-lui de le publier maintenant ; il décide (action:\"publier\", une carte lui demande son accord)." : "",
+      f.aValider ? "Demande-lui si son nouveau site lui va : à son oui, custom.choose, puis action:\"publier\". Ses visiteurs gardent l'ancien d'ici là." : m.length ? RESOUDRE : live && f.aJour ? "" : ouvert ? "Propose-lui de le publier maintenant ; il décide (action:\"publier\", une carte lui demande son accord)." : "",
       ouvert ? "" : "L'adresse publique des sites n'est pas encore ouverte dans ce Studio : dis-le simplement, son site est gardé et partira dès qu'elle l'est.",
     ].filter(Boolean).join(" "),
   };
