@@ -12,10 +12,11 @@ vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<any>()), requireUser: as
 vi.mock("next/navigation", () => ({ usePathname: () => "/studio/p1/boutique", useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }) }));
 vi.mock("@/components/studio/project-context", () => ({ useProject: () => ({ id: "p1", data: state.data, reload: async () => {} }), useOptionalProject: () => ({ id: "p1", data: state.data, reload: async () => {} }) }));
 
+import { run } from "@/lib/db";
 import { remember } from "@/lib/projects";
 import { etapeDeLEspace, projectProgress } from "@/lib/project-progress";
 import { SitePasEncore } from "@/components/studio/site-pas-encore";
-import { CLE_DU_SITE, creationEnCours, siteDeSina, underConstruction } from "@/lib/syna-agent/construction";
+import { CLE_DU_SITE, creationEnCours, marquePrete, siteDeSina, underConstruction } from "@/lib/syna-agent/construction";
 import { THEME_KEY } from "@/lib/syna-agent/custom-theme/theme";
 import * as J from "@/lib/syna-agent/journey";
 import { threadFor } from "@/lib/syna-agent/thread";
@@ -89,4 +90,21 @@ it("étape des angles passée sans angle : l'écran Angles dit la même chose qu
   expect((await lire(angles, pid)).sansAngle).toBe(false);
   J.updateJourney(cid, (j) => { J.setStep(j, 4, "skipped"); });
   expect((await lire(angles, pid)).sansAngle).toBe(true);
+});
+
+it("un projet d'avant SINA qui a sa marque peut demander ses angles tout de suite ; sans marque, on commence par elle", async () => {
+  const autre = await account(), seul = project(autre, "services") as string;
+  state.user = { ...autre, role: "client" };
+  run("UPDATE projects SET brand_json='{}' WHERE id=?", seul);
+  expect(marquePrete(seul, null)).toBe(false);
+  run("UPDATE projects SET brand_json=? WHERE id=?", JSON.stringify({ name: "Marque inventée" }), seul);
+  expect(marquePrete(seul, null)).toBe(true);
+  expect((await lire(angles, seul)).marquePrete).toBe(true);
+  // Dans un parcours avec SINA, c'est la validation du client qui compte.
+  state.user = { ...user, role: "client" };
+  run("UPDATE projects SET brand_json=? WHERE id=?", JSON.stringify({ name: "Marque inventée" }), pid);
+  J.updateJourney(cid, (j) => { for (const n of [0, 1, 2]) J.setStep(j, n, "done"); J.setStep(j, 3, "review"); });
+  expect((await lire(angles, pid)).marquePrete).toBe(false);
+  J.updateJourney(cid, (j) => { J.setStep(j, 3, "done"); });
+  expect((await lire(angles, pid)).marquePrete).toBe(true);
 });

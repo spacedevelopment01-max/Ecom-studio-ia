@@ -22,9 +22,7 @@ import { coutProbableTu } from "../../ai/budget-pct";
 import { loadProject } from "../../projects";
 import { retirerLAngle } from "../../marketing-strategy";
 import { rouvrir } from "../verrous";
-
-/** Sa marque est prête : validée avec SINA, ou déjà là dans un projet qui existait avant elle. */
-const marquePrete = (projectId: string | null, j: ReturnType<typeof journeyOf>): boolean => j.steps[3]?.status === "done" || (acquis(j, 3) && !!projectId && !!loadProject(projectId).brand?.name);
+import { marquePrete } from "../construction";
 
 /**
  * Ce que SINA dit de ses angles après leur relecture : un angle dont elle doute est montré avec son doute, à la

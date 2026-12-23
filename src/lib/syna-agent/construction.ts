@@ -8,7 +8,7 @@ import { HttpError } from "../auth";
 import { all, json, one } from "../db";
 import { L } from "../i18n-server";
 import { accessScope } from "../access-scope";
-import { currentStep, horsDuChemin, journeyOf, phaseOf, stepAvailable, visiblePhases, type Journey } from "./journey";
+import { acquis, currentStep, horsDuChemin, journeyOf, phaseOf, stepAvailable, visiblePhases, type Journey } from "./journey";
 
 export function journeyOfProject(projectId: string): Journey | null {
   const rows = all<{ id: string; state_json: string | null }>("SELECT id, state_json FROM agent_conversations WHERE project_id=?", projectId);
@@ -30,6 +30,12 @@ export function creationEnCours(projectId: string): { n: number; sur: number; no
   if (cur > DERNIERE_ETAPE_DE_CREATION || !stepAvailable(j, cur)) return null;
   const p = phaseOf(cur);
   return { n: p.n, sur: visiblePhases(j).length, nom: [p.fr, p.en] };
+}
+/** La marque est prête pour la suite : validée avec SINA, ou déjà là dans un projet d'avant elle. La même réponse pour elle, pour l'écran Angles et pour les demandes prêtes. */
+export function marquePrete(projectId: string | null, j: Journey | null): boolean {
+  if (j?.steps[3]?.status === "done") return true;
+  if (!projectId || (j && !acquis(j, 3))) return false;
+  return !!one("SELECT 1 FROM projects WHERE id=? AND json_valid(brand_json) AND COALESCE(json_extract(brand_json, '$.name'), '')<>''", projectId);
 }
 /** Le nom sous lequel le site est gardé (`THEME_KEY` de custom-theme/theme.ts) : écrit ici pour ne pas charger toute la bibliothèque à chaque page. */
 export const CLE_DU_SITE = "syna.custom_theme";

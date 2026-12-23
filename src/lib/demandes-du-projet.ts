@@ -10,7 +10,7 @@ import { currentTheme, type Project } from "./projects";
 import { promptVars } from "./prompt-vars";
 import { fillPrompt, libraryPrompts } from "./prompts-library";
 import { spaceVisible } from "./studio-nav";
-import { journeyOfProject } from "./syna-agent/construction";
+import { journeyOfProject, marquePrete } from "./syna-agent/construction";
 import { loadCustomTheme } from "./syna-agent/custom-theme/theme";
 
 export type DemandeAffichee = Omit<Demande, "groupe"> & { groupe: GroupeDeDemandes | "mes"; mienne?: boolean };
@@ -26,7 +26,7 @@ export function demandesDuProjet(user: Pick<User, "id">, p: Project): { demandes
   const siennes = demandesPour({
     business: p.business, marque: p.brand?.name || p.name, vedette: vedetteDe(p), ...contenus,
     agenda: spaceVisible("rendez-vous", { business: p.business, direction, contactModes: contactModesOf(p.services), contenus }),
-    marquePrete: !!p.brand && (!j || j.steps[3]?.status === "done"), sitePret: !!loadCustomTheme(p.id) || !!theme,
+    marquePrete: marquePrete(p.id, j), sitePret: !!loadCustomTheme(p.id) || !!theme,
   }, lang);
   const favorites = all<{ prompt_id: string }>("SELECT prompt_id FROM prompt_favorites WHERE user_id = ?", user.id).map((r) => r.prompt_id);
   // Ce qu'il a enregistré, et ses favorites de l'ancienne bibliothèque : rien de ce qu'il a gardé ne disparaît.
