@@ -20,7 +20,7 @@ import { assetData, assetUrl, getAsset } from "../../library";
 import { campagneDuPack } from "../../campaigns/pack";
 import { manquesDuPack, regiesDe, REGIE_IDS, REGIES } from "../../campaigns/regies";
 import { publicationsHorsAngle } from "../../marketing-strategy";
-import { imageARetoucher, recadrerImage, verifierAvantDeServir, type Cadre } from "../../media/retouche-gratuite";
+import { imageARetoucher, pourImprimer, recadrerImage, recadrerPourImprimer, verifierAvantDeServir, type Cadre } from "../../media/retouche-gratuite";
 import { listProducts, updateProduct, type StudioProduct } from "../../products/catalog";
 import { lignePrixUnite, manquePourVendre, UNITES } from "../../products/infos-obligatoires";
 import { essayerListe, rentrerListe, type Projet } from "../../products/liste";
@@ -131,7 +131,7 @@ const FORMATS = { carre: 1, portrait: 4 / 5, story: 9 / 16, epingle: 2 / 3, pays
 const part = z.number().min(0).max(1);
 const retoucherArgs = z.object({
   image: z.string().trim().min(1).max(80), geste: z.enum(["recadrer", "sans_fond"]),
-  format: z.enum(Object.keys(FORMATS) as [keyof typeof FORMATS]).optional(), centre: z.object({ x: part, y: part }).strict().optional(),
+  format: z.enum([...(Object.keys(FORMATS) as [keyof typeof FORMATS]), "affiche", "etal"]).optional(), centre: z.object({ x: part, y: part }).strict().optional(),
   cadre: z.object({ x: part, y: part, w: part, h: part }).strict().optional(),
 }).strict();
 /** Le plus grand cadre de cette forme, autour du point qui compte, sans jamais sortir de l'image. */
@@ -141,7 +141,7 @@ export function cadreDeForme(largeur: number, hauteur: number, forme: number, ce
 }
 const imagesRetoucher: AgentTool<z.infer<typeof retoucherArgs>> = {
   name: "images.retoucher", module: "images", kind: "write", needsProject: true, natif: true,
-  description: "Recadre une image, ou retire son fond (gratuit) ; l'original est gardé. image : comme dans images.regarder. Recadrer : format, avec centre (ce qui doit rester au milieu, de 0 à 1 depuis la gauche et le haut), ou un cadre précis. Regarde l'image d'abord : rien d'important ne doit être coupé.",
+  description: "Recadre une image, ou retire son fond (gratuit) ; l'original est gardé. image : comme dans images.regarder. Recadrer : format, avec centre (ce qui doit rester au milieu, de 0 à 1 depuis la gauche et le haut), ou un cadre précis. Regarde l'image d'abord : rien d'important ne doit être coupé. affiche et etal : pour imprimer, produit entier, refusé si la photo est trop petite.",
   args: retoucherArgs,
   run: async (ctx, a) => {
     const p = project(ctx), v = await trouverUneImage(a.image, { cid: ctx.conversationId, projectId: p.id, j: journeyOf(ctx.conversationId) });
@@ -153,10 +153,15 @@ const imagesRetoucher: AgentTool<z.infer<typeof retoucherArgs>> = {
       const job = enCours?.id ?? enqueue({ userId: ctx.user.id, projectId: p.id, type: "image.detourer", label: L("Retrait du fond", "Background removal"), payload: { projectId: p.id, assetId: src.id, costCapMicro: 0 } }).id;
       return { ok: true, summary: L("Le fond se retire.", "Removing the background."), jobs: [job] };
     }
+    const papier = a.format === "affiche" || a.format === "etal" ? a.format : null;
+    if (papier) {
+      const x = await pourImprimer(p.id, src.id, papier);
+      if (x.refus) return { ok: false, summary: x.refus };
+    }
     const { info } = await sharp(assetData(src), { failOn: "none" }).rotate().toBuffer({ resolveWithObject: true });
-    const cadre = a.cadre ?? (a.format ? cadreDeForme(info.width, info.height, FORMATS[a.format], a.centre) : null);
-    if (!cadre) return { ok: false, internal: true, summary: "Il faut un format ou un cadre pour recadrer." };
-    const neuve = await recadrerImage(ctx.user, p.id, src.id, cadre), nom = nomMontre(src, uiLang()), label = L(`« ${nom} » recadrée`, `“${nom}” cropped`);
+    const cadre = a.cadre ?? (a.format && a.format in FORMATS ? cadreDeForme(info.width, info.height, FORMATS[a.format as keyof typeof FORMATS], a.centre) : null);
+    if (!cadre && !papier) return { ok: false, internal: true, summary: "Il faut un format ou un cadre pour recadrer." };
+    const neuve = papier ? await recadrerPourImprimer(ctx.user, p.id, src.id, papier) : await recadrerImage(ctx.user, p.id, src.id, cadre!), nom = nomMontre(src, uiLang()), label = L(`« ${nom} » recadrée`, `“${nom}” cropped`);
     return {
       ok: true, summary: L("Image recadrée ; l'original est gardé.", "Image cropped; the original is kept."),
       data: { assetId: neuve.id, images: [{ href: assetUrl({ id: neuve.id }), label }] },

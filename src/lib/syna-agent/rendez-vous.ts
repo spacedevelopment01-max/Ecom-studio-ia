@@ -40,6 +40,7 @@ import { ideeDuJour, type IdeeDuJour } from "../suivi/idee-du-jour";
 import { checkPost } from "../social-v2/quality";
 import { projectPlan } from "../project-billing";
 import { ensureSiteTables } from "../sites/store";
+import type { RelectureEnBref } from "../sites/relecture";
 import { enqueue } from "../jobs";
 import { euros } from "../gestion/marges";
 import { repartir, somme } from "../gestion/modele";
@@ -248,6 +249,8 @@ export const PointDuMoisSchema = z.object({
 });
 export type PointDuMois = {
   month: string; chiffres: Chiffre[]; empreinte: string; ecrit: z.infer<typeof PointDuMoisSchema> | null; appel: boolean; at: number;
+  /** Son site, relu en entier par le code ce mois-ci (engagement 5) : ce qui est à corriger, et l'amélioration proposée. */
+  relecture?: RelectureEnBref;
   /** Bon ou faible, dit par le code ; l'ordre d'affichage en découle ; les trois lignes et le travail sont écrits par le code. */
   etat?: EtatDuMois; ordre?: ReturnType<typeof ordreDuPoint>; lignes?: string[]; travail?: string[];
   /** Les choses les plus utiles à faire ce jour-là, trouvées par le code (sans texte de SINA, c'est ce que montre le point). */
@@ -289,6 +292,8 @@ export function pointEnregistre(projectId: string, month: string): PointDuMois |
   const r = one<{ point_json: string }>("SELECT point_json FROM syna_points_du_mois WHERE project_id=? AND month=?", projectId, month);
   return r ? json<PointDuMois | null>(r.point_json, null) : null;
 }
+/** La relecture de son site n'empêche jamais son point du mois : en panne, elle manque, et le reste arrive. */
+const siteRelu = async (p: Project, at?: number): Promise<RelectureEnBref | null> => { try { const r = await import("../sites/relecture"); return r.relectureEnBref(await r.relectureDuMois(p, { at })); } catch (e) { logError("point-du-mois:relecture", e, { projectId: p.id }); return null; } };
 
 /**
  * Le point du mois. `ia` faux : composé par le code seul, aucun appel. Sinon : aucun appel si l'empreinte des chiffres n'a pas
@@ -310,6 +315,8 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
   const aFaire = chosesAFaire(p, o.at ?? now());
   const parLeCode: PointDuMois = { month, chiffres, empreinte, ecrit: null, appel: false, at: o.at ?? now(), etat, ordre, lignes, travail, aFaire, objectif, revient, reussites, actions: actionsDuMois({ revient, reussites, aFaire }) };
   garderLePoint(p.id, parLeCode);
+  const relu = await siteRelu(p, o.at);
+  if (relu) { parLeCode.relecture = relu; garderLePoint(p.id, parLeCode); }
   if (o.ia === false) return parLeCode;
   const avant = precedent ? `\nMOIS D'AVANT (${moisAvant}) :\n${precedent.filter((c) => c.valeur != null).map((c) => `- ${c.libelle} : ${c.valeur}`).join("\n")}` : "";
   // Ce que le code a conclu de l'objectif et des demandes : SINA l'explique, elle ne le recompte pas. Jamais le texte des messages.

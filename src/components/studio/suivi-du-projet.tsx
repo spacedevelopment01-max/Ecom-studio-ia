@@ -24,6 +24,7 @@ import type { Reussite } from "@/lib/suivi/ce-qui-a-marche";
 import type { IdeeDuJour } from "@/lib/suivi/idee-du-jour";
 import { Lune, ObjectifDuMois } from "./objectif-du-mois";
 import { premierDuMois } from "@/lib/i18n";
+import { SiteDansLePoint } from "./relecture-du-site";
 
 /** « mardi 22 décembre » et « novembre 2026 » : jamais une date de machine. */
 export const jourEnMots = (ymd: string, lang: "fr" | "en") => premierDuMois(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`)));
@@ -229,6 +230,7 @@ export function SuiviDuProjet({ suivi, projectId, children }: { suivi: SuiviVue;
           {(p.ordre ?? ["lignes", "bilan", "mieux", "actions"]).map((k) => bloc[k])}
           {p.revient && <CeQuiRevient sujets={suivi.revient ?? []} lus={p.revient.lus} mois={p.revient.mois} projectId={projectId} />}
           <NonDisponibles chiffres={p.chiffres} />
+          {p.relecture && <SiteDansLePoint r={p.relecture} projectId={projectId} />}
         </div>
       )}
     </section>

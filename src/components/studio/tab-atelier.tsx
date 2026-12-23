@@ -11,10 +11,11 @@
  * mur d'images. Rien d'autre ne change : mêmes devis, mêmes prix, mêmes relectures, mêmes garde-fous.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, Info, Lock, Megaphone, Monitor, Pin, Play, ShieldCheck, Sparkles, Square, Video, Wallpaper, Wand2, Layers } from "lucide-react";
+import { ArrowRight, CalendarPlus, Columns2, Eraser, Expand, ImageIcon, Info, Lock, Megaphone, Monitor, Pin, Play, Printer, ShieldCheck, Sparkles, Square, Video, Wallpaper, Wand2, Layers } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, Input, Modal, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
+import { Recadrer } from "./recadrer";
 import { FondDeLImage, MediaPicker, PhotoEntiere, type AssetView } from "./common";
 import { useCostConfirm } from "./cost-confirm";
 import { PlanRequired, useCreationLocked } from "../billing-client";
@@ -127,6 +128,7 @@ export default function TabAtelier() {
   const [geste, setGeste] = useState<Ouvert>(null);
   const [modele, setModele] = useState<ModeleVideoVue | null>(null);
   const [avantApres, setAvantApres] = useState(false);
+  const [papier, setPapier] = useState<AssetView | "choisir" | null>(null);
   const suivre = useSuivi(reload);
   const sceneRef = useRef<HTMLDivElement>(null);
   const decorRef = useRef<HTMLInputElement>(null);
@@ -164,7 +166,7 @@ export default function TabAtelier() {
         <Scene etat={data} mode={mode} setMode={setMode} type={type} setType={setType} decor={decor} setDecor={setDecor} ajouts={ajouts} setAjouts={setAjouts} onStarted={onStarted} disabled={ferme} decorRef={decorRef} onModele={setModele} />
       </div>
       <VideosSection etat={data} onChoisir={setModele} />
-      <RetouchesSection etat={data} disabled={ferme} onGeste={(g) => setGeste({ geste: g })} onScene={versLaScene} onAvantApres={() => setAvantApres(true)} />
+      <RetouchesSection etat={data} disabled={ferme} onGeste={(g) => setGeste({ geste: g })} onScene={versLaScene} onAvantApres={() => setAvantApres(true)} onPapier={() => setPapier("choisir")} />
 
       <section data-atelier-modeles-images aria-labelledby="atelier-idees">
         <h3 id="atelier-idees" className="font-display text-xl font-semibold">{t("Des idées prêtes", "Ready-made ideas")}</h3>
@@ -183,6 +185,8 @@ export default function TabAtelier() {
 
       <MurCreations etat={data} projectId={id} onNouvelle={versLaScene} />
 
+      <MediaPicker open={papier === "choisir"} onClose={() => setPapier((x) => (x === "choisir" ? null : x))} kinds={["image"]} title={t("Choisir la photo à imprimer", "Choose the photo to print")} onPick={([a]) => setPapier(a ?? null)} />
+      <Modal open={!!papier && papier !== "choisir"} onClose={() => setPapier(null)} title={t("Pour l'affiche et l'étal", "For posters and the stall")} wide>{papier && papier !== "choisir" && <Recadrer projectId={id} a={papier} depart="affiche" onDone={() => { setPapier(null); void reload(); }} onCancel={() => setPapier(null)} />}</Modal>
       <GesteDialog etat={data} ouvert={geste} setOuvert={setGeste} mode={mode} onStarted={onStarted} disabled={ferme} />
       <ModeleDialog etat={data} modele={modele} onClose={() => setModele(null)} projectId={id} onAvantApres={() => { setModele(null); setAvantApres(true); }} />
       <AvantApres open={avantApres} onClose={() => setAvantApres(false)} />
@@ -438,8 +442,8 @@ export function ModeleDialog({ etat, modele: m, onClose, projectId, onAvantApres
   );
 }
 
-export function RetouchesSection({ etat, disabled, onGeste, onScene, onAvantApres }: { etat: Etat; disabled: boolean; onGeste: (g: "fond" | "retirer" | "story" | "lot") => void; onScene: () => void; onAvantApres: () => void }) {
-  const t = useT();
+export function RetouchesSection({ etat, disabled, onGeste, onScene, onAvantApres, onPapier }: { etat: Etat; disabled: boolean; onGeste: (g: "fond" | "retirer" | "story" | "lot") => void; onScene: () => void; onAvantApres: () => void; onPapier?: () => void }) {
+  const t = useT(), sansForfait = useCreationLocked();
   const prixDe = (g: string) => etiquette(etat.gestes.find((x) => x.id === g)?.outils.find((o) => o.conseille));
   const tuiles: { id: string; nom: string; icone: React.ReactNode; prix: string | null; gratuit?: boolean; go: () => void }[] = [
     { id: "fond", nom: t("Changer le fond", "Change the background"), icone: <Wallpaper className="size-5" aria-hidden />, prix: prixDe("fond"), go: () => onGeste("fond") },
@@ -447,15 +451,16 @@ export function RetouchesSection({ etat, disabled, onGeste, onScene, onAvantApre
     { id: "retirer", nom: t("Retirer un détail", "Remove a detail"), icone: <Eraser className="size-5" aria-hidden />, prix: prixDe("retirer"), go: () => onGeste("retirer") },
     { id: "agrandir", nom: t("Agrandir le cadre", "Widen the frame"), icone: <Expand className="size-5" aria-hidden />, prix: prixDe("story"), go: () => onGeste("story") },
     { id: "avant-apres", nom: t("L'avant et l'après", "Before and after"), icone: <Columns2 className="size-5" aria-hidden />, prix: t("Gratuit", "Free"), gratuit: true, go: onAvantApres },
+    ...(onPapier ? [{ id: "papier", nom: t("Pour l'affiche et l'étal", "For posters and the stall"), icone: <Printer className="size-5" aria-hidden />, prix: t("Gratuit", "Free"), gratuit: true, go: onPapier }] : []),
   ];
   const lot = prixDe("lot");
   return (
     <section data-atelier-gestes aria-labelledby="atelier-retouches">
       <h3 id="atelier-retouches" className="font-display text-xl font-semibold">{t("Retoucher une image", "Edit an image")}</h3>
       <p className="mt-1 text-sm text-muted">{t("Un geste, un résultat. Vous choisissez votre photo juste après.", "One action, one result. You pick your photo right after.")}</p>
-      <div className="mt-4 grid grid-cols-2 gap-3 @2xl:grid-cols-3 @5xl:grid-cols-5">
-        {tuiles.map((g, k) => (
-          <button key={g.id} type="button" onClick={g.go} disabled={disabled} data-atelier-geste={g.id} className={cx("flex items-center gap-3 rounded-2xl border border-line bg-card p-3.5 text-left transition-colors hover:border-ink disabled:opacity-55 @xl:p-4", k === 4 && "col-span-2 @2xl:col-span-2 @5xl:col-span-1")}>
+      <div className="mt-4 grid grid-cols-2 gap-3 @2xl:grid-cols-3">
+        {tuiles.map((g) => (
+          <button key={g.id} type="button" onClick={g.go} disabled={g.id === "papier" ? sansForfait : disabled} data-atelier-geste={g.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3.5 text-left transition-colors hover:border-ink disabled:opacity-55 @xl:p-4">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--or-soft)] text-[var(--or-texte)]">{g.icone}</span>
             <span className="min-w-0">
               <span className="block text-sm font-semibold leading-snug">{g.nom}</span>

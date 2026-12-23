@@ -16,6 +16,7 @@ import { declarationsARegler } from "../sites/declarations";
 import { siteRequests } from "../sites/requests";
 import { ferieADecider } from "../rendez-vous";
 import { ferieDit } from "../jours-feries";
+import { changementsGoogle } from "../suivi/ma-fiche-google";
 import { livePublication } from "../sites/store";
 import { leBonMoment } from "../suivi/bon-moment";
 import { trierDemande } from "../suivi/demandes";
@@ -66,6 +67,12 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
   if (ancien) pose("ancien", null,
     L(`${ancien.sujet} : l'ancienne information se lit encore sur ${resumeDesEndroits(ancien.endroits)}.`, `${ancien.sujet}: the old information still shows on ${resumeDesEndroits(ancien.endroits)}.`),
     L(`L'ancienne information est encore écrite (${ancien.sujet}) : montre-moi où, et corrige-la partout.`, `The old information is still written (${ancien.sujet}): show me where and fix it everywhere.`));
+
+  // Sa fiche Google, d'après ce qu'il a dit y avoir collé (engagement 4) : un horaire faux y fait venir quelqu'un pour rien.
+  const google = suiviAllume("ficheGoogle") ? sans(() => changementsGoogle(p), []) : [];
+  if (google.length) pose("google", "publications#google",
+    L(`Ta fiche Google n'est plus à jour : ${google.slice(0, 2).map((m) => m.nom.toLowerCase()).join(" et ")}${google.length > 2 ? " et d'autres choses" : ""}. Tout est prêt à recopier.`, `Your Google profile is out of date: ${google.slice(0, 2).map((m) => m.nom.toLowerCase()).join(" and ")}${google.length > 2 ? " and more" : ""}. Everything is ready to copy.`),
+    L("Qu'est-ce que je dois changer sur ma fiche Google ?", "What should I change on my Google profile?"));
 
   const ferie = sans(() => ferieADecider(p.id, at), null);
   if (ferie) pose("ferie", "rendez-vous",

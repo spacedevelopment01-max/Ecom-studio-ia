@@ -14,7 +14,8 @@ export function withArticles(spec: ThemeSpec, projectId: string, o: { /** Un art
   if (!rows.length) return spec;
   const files = { ...spec.files };
   const articles = rows.map((r) => {
-    const image = r.cover_asset_id ? `es-article-${r.cover_asset_id}.${r.mime === "image/png" ? "png" : r.mime === "image/webp" ? "webp" : "jpg"}` : null;
+    // Un PNG part en WebP : la même photo à l'œil, dix fois moins lourde pour qui la lit sur son téléphone.
+    const image = r.cover_asset_id ? `es-article-${r.cover_asset_id}.${r.mime === "image/png" || r.mime === "image/webp" ? "webp" : "jpg"}` : null;
     if (image) files[image] = r.cover_asset_id!;
     return { id: r.id, title: r.title, handle: r.slug, excerpt: r.excerpt, content: sanitizeBlogHtml(r.body_html), tags: json<string[]>(r.tags, []), image, publishedAt: r.created_at, seo: { title: r.meta_title, description: r.meta_description } };
   });

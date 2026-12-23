@@ -537,7 +537,7 @@ const SHOP_CSS = `.ctw .tn form.tn-enveloppe{display:contents}
 .ctw .tn-entete .tn-nom a{pointer-events:auto;display:inline-block}
 .ctw .tn-achat button.tn-bt,.ctw .tn-panier button.tn-bt{display:block;width:100%}
 .ctw .tn button.tn-bt[disabled]{opacity:.45;cursor:default}
-.ctw .tn .tn-choix{display:block;width:100%;margin-top:16px;padding:13px 14px;background:none;border:1.5px solid var(--tn-encre);border-radius:var(--tn-arrondi,0);font:inherit;color:inherit}
+.ctw .tn select.tn-choix{display:block;width:100%;margin-top:16px;padding:13px 14px;background:none;border:1.5px solid var(--tn-encre);border-radius:var(--tn-arrondi,0);font:inherit;color:inherit}
 .ctw .tn input.tn-champ-i,.ctw .tn textarea.tn-champ-i{display:block;width:100%;background:none;border:0;border-bottom:1.5px solid var(--tn-encre);border-radius:0;padding:15px 0 14px;font:inherit;color:inherit}
 .ctw .tn textarea.tn-champ-i{min-height:92px;resize:vertical}
 .ctw .tn input.tn-champ-i::placeholder,.ctw .tn textarea.tn-champ-i::placeholder{color:var(--tn-sourd);opacity:1}

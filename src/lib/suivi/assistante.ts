@@ -128,6 +128,7 @@ export function bulleAssistante(endpoint: string, accueil: string, badge: string
   const j = (s: string) => JSON.stringify(s).replace(/</g, "\\u003c");
   const mots = { panne: L("Je n'arrive pas à répondre pour l'instant : écrivez-nous par le formulaire de contact.", "I can't answer right now: please use the contact form."), attente: L("Je cherche la réponse…", "Looking for the answer…"), envoyer: L("Envoyer", "Send"), contact: L("Ouvrir le formulaire de contact", "Open the contact form"), question: L("Votre question", "Your question"), fermer: L("Fermer", "Close") };
   // Le formulaire s'ouvre d'un geste du visiteur, jamais tout seul : la réponse a le temps d'être lue.
+  // « #assistante » : la personne arrive d'un code imprimé (`app/q`) ; la conversation l'attend, sans ouvrir le clavier de son téléphone.
   return `<script data-assistante-ia>(function(){var E=${j(endpoint)},A=${j(accueil)},B=${j(badge)},M=${JSON.stringify(mots).replace(/</g, "\\u003c")};
 var d=document;function el(n,c){var x=d.createElement(n);if(c)x.style.cssText=c;return x;}
 var b=el("div","position:fixed;right:16px;bottom:16px;z-index:2147483000;font:15px/1.45 system-ui,sans-serif;display:grid;justify-items:end;gap:8px");
@@ -141,5 +142,6 @@ function voir(x){p.style.display=x?"block":"none";o.textContent=x?M.fermer:B;o.s
 m(A);f.appendChild(t);f.appendChild(i);f.appendChild(s);p.appendChild(l);p.appendChild(f);
 o.onclick=function(){voir(p.style.display==="none");};p.onkeydown=function(e){if(e.key==="Escape")voir(false);};
 f.onsubmit=function(e){e.preventDefault();var q=i.value.trim();if(!q||s.disabled)return;i.value="";s.disabled=true;m(q,1);var w=m(M.attente);fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})}).then(function(r){return r.json();}).then(function(r){w.textContent=r.reponse||M.panne;if(r.formulaire||!r.reponse)contact();}).catch(function(){w.textContent=M.panne;contact();}).then(function(){s.disabled=false;i.focus();});};
-b.appendChild(p);b.appendChild(o);d.body.appendChild(b);})();</script>`;
+b.appendChild(p);b.appendChild(o);d.body.appendChild(b);
+if(location.hash==="#assistante"){p.style.display="block";o.textContent=M.fermer;o.setAttribute("aria-expanded","true");}})();</script>`;
 }

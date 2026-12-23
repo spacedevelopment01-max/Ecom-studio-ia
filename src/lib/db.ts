@@ -877,6 +877,67 @@ CREATE TABLE IF NOT EXISTS visites (
   PRIMARY KEY (project_id, jour, page)
 );
 
+-- Le code à scanner de ses imprimés (23 décembre 2026) : une adresse courte du Studio qui ne change jamais, même quand celle du site
+-- change. La colonne adresse : celle qu'il a confirmée lui-même (sa boutique, un site ailleurs). Un passage est un simple compte par jour et par
+-- support : aucune adresse, aucun identifiant, aucun traceur ; effacé comme les visites, au bout de 25 mois.
+CREATE TABLE IF NOT EXISTS codes_a_scanner (
+  project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  code TEXT NOT NULL UNIQUE,
+  adresse TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS passages_du_code (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  jour TEXT NOT NULL,                  -- AAAA-MM-JJ
+  support TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (project_id, jour, support)
+);
+-- Ses imprimés tels qu'il les a réglés : mise en page, mots, photo.
+CREATE TABLE IF NOT EXISTS imprimes (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  support TEXT NOT NULL,
+  choix_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, support)
+);
+
+-- Sa fiche Google : ce qu'il a dit y avoir collé, morceau par morceau (et ses publications), et sa description à lui.
+CREATE TABLE IF NOT EXISTS fiche_google (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  cle TEXT NOT NULL,
+  sur_google TEXT,
+  colle_at INTEGER,
+  a_lui TEXT,
+  PRIMARY KEY (project_id, cle)
+);
+-- Les avis qu'il a collés, avec leur réponse (vide tant qu'il n'y en a pas) et le jour où il l'a publiée.
+CREATE TABLE IF NOT EXISTS fiche_google_reponses (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  auteur TEXT NOT NULL,
+  avis TEXT NOT NULL,
+  reponse TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+-- La relecture du site (engagement 5) : une par mois et par projet, avec ce qui était à corriger et ce qui était proposé.
+CREATE TABLE IF NOT EXISTS relectures_du_site (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  mois TEXT NOT NULL,
+  relue_at INTEGER NOT NULL,
+  relecture_json TEXT NOT NULL,
+  PRIMARY KEY (project_id, mois)
+);
+-- Ses réponses pour un contrat d'entretien ou une carte cadeau (engagement 13) : changer un prix ne lui fait jamais tout réécrire.
+CREATE TABLE IF NOT EXISTS prestations_en_plus (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  genre TEXT NOT NULL,
+  reponses_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, genre)
+);
+
 CREATE TABLE IF NOT EXISTS quality_checks (
   id TEXT PRIMARY KEY,
   created_at INTEGER NOT NULL,
@@ -1585,6 +1646,9 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   // Un acheteur a renoncé à sa commande ou mis fin à son abonnement : réglé (remboursé, arrêté) le…
   ["retractations", "regle_at", "INTEGER"],
   ["resiliations", "regle_at", "INTEGER"],
+  // Un avis Google collé : ses étoiles, et le jour où le client a publié sa réponse.
+  ["fiche_google_reponses", "note", "INTEGER"],
+  ["fiche_google_reponses", "repondu_at", "INTEGER"],
 ];
 
 function migrate(db: Database.Database) {

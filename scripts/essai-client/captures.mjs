@@ -14,7 +14,7 @@ const require = createRequire(process.cwd() + "/");
 const { chromium } = require("playwright");
 
 export const lireEssai = (dir) => JSON.parse(fs.readFileSync(path.join(dir, "essai.json"), "utf8"));
-export const ONGLETS = ["pilote", "gestion", "produit", "strategie", "marque", "boutique", "catalogue", "biens", "carte", "realisations", "rendez-vous", "atelier", "images", "videos", "publications", "calendrier", "publicites", "blog", "prompts", "fichiers", "connexions"];
+export const ONGLETS = ["pilote", "gestion", "produit", "strategie", "marque", "imprimes", "boutique", "catalogue", "biens", "carte", "realisations", "rendez-vous", "atelier", "images", "videos", "publications", "calendrier", "publicites", "blog", "prompts", "fichiers", "connexions"];
 
 /** Un contexte connecté : le témoin de connexion est gardé, une seule connexion par compte. */
 export async function contexte(browser, dir, email, { telephone = false, echelle = 1 } = {}) {

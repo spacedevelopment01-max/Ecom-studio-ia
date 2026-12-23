@@ -16,7 +16,7 @@ export const ecranSchema = z.object({
 export type Ecran = z.infer<typeof ecranSchema>;
 
 const ONGLETS: Record<string, string> = {
-  gestion: "Gestion (demandes, clients, devis, factures, marges)", produit: "Activité", strategie: "Angles", marque: "Marque", boutique: "son site, dans l'aperçu", catalogue: "Catalogue (ses produits)", biens: "Biens", carte: "Carte (ses plats)",
+  gestion: "Gestion (demandes, clients, devis, factures, marges)", produit: "Activité", strategie: "Angles", marque: "Marque", imprimes: "Imprimés (code à scanner, carte, étiquette, affiche, véhicule)", boutique: "son site, dans l'aperçu", catalogue: "Catalogue (ses produits)", biens: "Biens", carte: "Carte (ses plats)",
   realisations: "Réalisations", "rendez-vous": "Rendez-vous", atelier: "Atelier (images et vidéos)", images: "Images", videos: "Vidéos", publications: "Publications", calendrier: "Calendrier", publicites: "Publicités", blog: "Blog", prompts: "Demandes prêtes", fichiers: "Fichiers", connexions: "Connexions",
 };
 const GENRE: Record<GenreALEcran, [string, "ouvert" | "ouverte"]> = {

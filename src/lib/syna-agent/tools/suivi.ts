@@ -2,7 +2,7 @@
  * Les outils du suivi dans la durée (22 novembre 2026, recherche 08, points 7 et 11), allumés par décision du chef
  * d'orchestre au nom des engagements acceptés le 15 novembre (référence, partie 14). Chacun garde son interrupteur
  * (`suivi.ficheGoogle`, `suivi.brasDroit`) : « 0 » dans le réglage le ferme.
- *  - google.fiche : le guide de la fiche Google geste par geste et le paquet du mois (gratuit) ;
+ *  - google.fiche : ce qu'il a à coller sur sa fiche Google, ses publications à venir et le guide geste par geste (gratuit) ;
  *  - google.avis : la réponse propre à un avis, relue par le code (un appel, moins d'un centime estimé) ;
  *  - droit.informer : le bras droit, qui informe à partir des pages officielles ouvertes et datées, sans consulter.
  */
@@ -12,10 +12,10 @@ import { aiActiveFor } from "../../ai/access";
 import { jsonCallMaxMicro } from "../../ai/llm";
 import { TEXT_MODEL_BY_TIER } from "../../orchestrator/policy";
 import { suiviAllume } from "../../suivi/reglages";
-import { guideFicheGoogle, paquetDuMois, reponseAvis } from "../../suivi/fiche-google";
+import { avisInterdits } from "../../suivi/avis-interdits";
+import { guideFicheGoogle, reponseAvis } from "../../suivi/fiche-google";
+import { maFicheGoogle } from "../../suivi/ma-fiche-google";
 import { CONSIGNE_BRAS_DROIT, domaineDe, ouvrirPage, professionnelPour, sourceOfficielle, SOURCES_OFFICIELLES, verifierCitations, type PageOuverte } from "../../suivi/bras-droit";
-import { calendarView, readCalendar } from "../calendar";
-import type { Project } from "../../projects";
 import type { AgentTool } from "../types";
 import { project } from "./common";
 import { TAUX_DES_REPRISES } from "../reprises-comptees";
@@ -28,31 +28,21 @@ export const FORMULE_BRAS_DROIT = {
 
 const eteint = (quoi: string) => ({ ok: false, summary: L(`${quoi} est fermé dans les réglages du Studio.`, `${quoi} is turned off in the Studio settings.`), hint: "Dis-le simplement au client, sans rien proposer à la place." });
 
-/** Les publications du mois déjà acceptées dans son calendrier (une par texte, la première image), pour la fiche. */
-export function publicationsDuMois(p: Project, month: string): { ymd: string; copyText: string; image: string | null }[] {
-  const cal = readCalendar(p.id);
-  if (!cal) return [];
-  const vus = new Set<string>(), out: { ymd: string; copyText: string; image: string | null }[] = [];
-  try {
-    for (const d of calendarView(p, cal, { from: `${month}-01`, to: `${month}-31` }).days)
-      for (const i of d.items) if (i.kind === "publication" && i.status !== "introuvable" && i.copyText.trim() && !vus.has(i.copyText.trim())) { vus.add(i.copyText.trim()); out.push({ ymd: i.ymd, copyText: i.copyText, image: i.files[0]?.href ?? null }); }
-  } catch { return []; }
-  return out;
-}
-
-const ficheTool: AgentTool<{ mois?: string }> = {
+const ficheTool: AgentTool<Record<string, never>> = {
   name: "google.fiche", module: "fiche Google", kind: "read", needsProject: true,
-  description: "Sa fiche Google, tenue par lui et guidée par toi (gratuit) : le guide geste par geste (répondre à un avis, publier, programmer le mois, être prévenu des avis, lien pour demander un avis), chacun avec la page d'aide de Google, et le paquet du mois (4 publications, une par semaine, reprises de ses publications acceptées, sans téléphone ni mot-dièse). mois : AAAA-MM (ce mois par défaut). Aucun branchement à Google.",
-  args: z.object({ mois: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).strict(),
-  run: (ctx, a) => {
+  description: "Sa fiche Google, tenue par lui et guidée par toi (gratuit) : ce qu'il a à y coller, écrit d'après sa fiche (nom, description, horaires, prestations ou produits…), ce qui a changé depuis qu'il l'a collé, ses publications à venir (une par semaine, reprises de celles qu'il a acceptées, sans téléphone ni mot-dièse), ses avis sans réponse, et le guide geste par geste avec la page d'aide de Google. Aucun branchement à Google.",
+  args: z.object({}).strict(),
+  run: (ctx) => {
     if (!suiviAllume("ficheGoogle")) return eteint(L("Le guide de la fiche Google", "The Google profile guide"));
-    const p = project(ctx), mois = a.mois ?? new Date().toISOString().slice(0, 7);
-    const gestes = guideFicheGoogle(), paquet = paquetDuMois(publicationsDuMois(p, mois), mois);
+    const p = project(ctx), m = maFicheGoogle(p), gestes = guideFicheGoogle(false, !!avisInterdits(p.id)), changes = m.morceaux.filter((x) => x.etat === "change"), sansReponse = m.avis.filter((x) => !x.reponse);
     return {
       ok: true,
-      summary: L(`Guide de ta fiche Google (${gestes.length} gestes) ; paquet de ${mois} : ${paquet.length} publication(s) prête(s).`, `Google profile guide; ${mois} pack: ${paquet.length} post(s).`),
-      data: { gestes, paquet },
-      hint: `Montre-lui un geste à la fois, avec le chemin exact et la page de Google. ${paquet.length ? "Le paquet reprend ses publications acceptées, nettoyées pour la fiche : ne change pas leur texte." : "Aucune publication acceptée ce mois-ci : dis-le, n'en invente aucune."} Pour un avis, google.avis (il colle l'avis ou te transfère l'e-mail de Google).`,
+      summary: L(`Ta fiche Google : ${changes.length ? `${changes.length} chose(s) à mettre à jour` : m.jamaisCollee ? "tout est prêt à coller" : "à jour"} ; ${m.publications.length} publication(s) à venir${sansReponse.length ? ` ; ${sansReponse.length} avis sans réponse` : ""}.`, `Your Google profile: ${changes.length ? `${changes.length} thing(s) to update` : m.jamaisCollee ? "everything is ready to paste" : "up to date"}; ${m.publications.length} upcoming post(s)${sansReponse.length ? `; ${sansReponse.length} review(s) without a reply` : ""}.`),
+      data: {
+        ecran: `/studio/${p.id}/publications#google`, a_coller: m.morceaux.map((x) => ({ quoi: x.nom, texte: x.texte.slice(0, 900), ...(x.manque ? { manque: x.manque.dit } : {}), ...(x.etat === "change" ? { sur_google_maintenant: x.avant } : {}) })),
+        publications: m.publications.map((x) => ({ quand: `${x.jour}, ${x.heure}`, texte: x.texte, image: x.image, faite: x.faite })), avis_sans_reponse: sansReponse.map((x) => ({ auteur: x.auteur, note: x.note, texte: x.avis })), gestes,
+      },
+      hint: `Envoie-le sur l'écran : chaque morceau y a son bouton « Copier ». ${changes.length ? "Commence par ce qui a changé : un horaire faux sur Google, c'est quelqu'un qui vient pour rien. " : ""}Montre un geste à la fois, avec le chemin exact et la page de Google. ${m.publications.length ? "Les publications sont les siennes, à leur date : ne change pas leur texte." : "Aucune publication acceptée n'est à venir : dis-le, n'en invente aucune."} Pour un avis, google.avis (il colle l'avis ou te transfère l'e-mail de Google).`,
     };
   },
 };
