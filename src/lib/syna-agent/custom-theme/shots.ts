@@ -148,14 +148,16 @@ async function photosChargees(page: import("playwright").Page) {
 /** Un défaut vu par le Studio sur une page affichée : où, sur quel écran, dans quelle partie, et quoi corriger. */
 export type DefautAffiche = { page: string; ecran: "téléphone" | "tablette" | "ordinateur"; uid: string | null; quoi: string };
 export type PageAffichee = { page: string; ecran: DefautAffiche["ecran"]; image: Buffer; parties: { uid: string; haut: number; hauteur: number }[] };
+/** La couleur d'une partie, unie d'un bord à l'autre (sinon null), et si elle finit par un espace (dessinees.ts, `unSeulEspace`). */
+export type AirMesure = { page: string; ecran: DefautAffiche["ecran"]; uid: string; fond: string | null; fin: boolean };
 /**
  * L'ŒIL DU STUDIO SUR LES PAGES D'UN SITE DESSINÉ (23 décembre 2026), sans IA : chaque page est affichée sur téléphone, tablette et
  * ordinateur, et ce qui se mesure est mesuré : un élément qui sort de l'écran ou s'y coupe, deux textes l'un sur l'autre, un texte
  * trop petit ou trop pâle, un bouton trop bas pour un doigt, une photo absente, un grand vide. Le goût, lui, se juge en image.
  * Sans navigateur : null, jamais un faux « tout va bien ».
  */
-export async function controlerPages(html: string, pages: readonly string[], o: { images?: boolean; /** Les trois par défaut. */ ecrans?: readonly DefautAffiche["ecran"][] } = {}): Promise<{ defauts: DefautAffiche[]; vues: PageAffichee[] } | null> {
-  const defauts: DefautAffiche[] = [], vues: PageAffichee[] = [];
+export async function controlerPages(html: string, pages: readonly string[], o: { images?: boolean; /** Les trois par défaut. */ ecrans?: readonly DefautAffiche["ecran"][] } = {}): Promise<{ defauts: DefautAffiche[]; vues: PageAffichee[]; airs: AirMesure[] } | null> {
+  const defauts: DefautAffiche[] = [], vues: PageAffichee[] = [], airs: AirMesure[] = [];
   for (const v of [{ key: "téléphone", width: 390, height: 844, maxHeight: 9000 }, { key: "tablette", width: 820, height: 1180, maxHeight: 9000 }, { key: "ordinateur", width: 1280, height: 860, maxHeight: 9000 }] as const) {
     if (o.ecrans && !o.ecrans.includes(v.key)) continue;
     const opened = await open(html, v);
@@ -169,8 +171,8 @@ export async function controlerPages(html: string, pages: readonly string[], o: 
         await page.evaluate((k) => { const go = (window as unknown as { ctGo?: (key: string) => void }).ctGo; if (go) go(k); scrollTo(0, 0); }, cle);
         await page.waitForTimeout(150);
         await photosChargees(page);
-        const vu = await page.evaluate(({ doigt }) => {
-          const W = document.documentElement.clientWidth, out: { uid: string; quoi: string }[] = [], parties: { uid: string; haut: number; hauteur: number }[] = [];
+        const vu = await page.evaluate(({ doigt, trou }) => {
+          const W = document.documentElement.clientWidth, out: { uid: string; quoi: string }[] = [], parties: { uid: string; haut: number; hauteur: number }[] = [], airs: { uid: string; fond: string | null; fin: boolean; el: HTMLElement; avant: number; apres: number }[] = [];
           const lum = (c: number[]) => { const f = c.map((x) => { const y = x / 255; return y <= 0.03928 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
           const rgba = (s: string) => { const m = s.match(/[\d.]+/g)?.map(Number) ?? []; return /^color\(srgb/.test(s) ? [m[0] * 255, m[1] * 255, m[2] * 255, m[3] ?? 1] : [m[0] ?? 0, m[1] ?? 0, m[2] ?? 0, m[3] ?? 1]; };
           const dit = (e: Element) => `« ${(e.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 46)} »`;
@@ -225,17 +227,25 @@ export async function controlerPages(html: string, pages: readonly string[], o: 
             let bas = cadre.top, vide = 0;
             for (const [h, b] of [...plein, [cadre.bottom, cadre.bottom]]) { vide = Math.max(vide, h - bas); bas = Math.max(bas, b); }
             if (vide > (doigt ? 300 : 380)) out.push({ uid, quoi: `un grand vide de ${Math.round(vide)} px` });
+            // Sa couleur en haut et en bas (le dernier élément qui va d'un bord à l'autre), et l'espace laissé avant et après ce qui s'y voit.
+            const bord = (haut: boolean) => { let c: string | null = null; for (const e of [partie, ...visibles]) { const r = e.getBoundingClientRect(); if (r.left > 2 || r.right < W - 2 || (haut ? r.top > cadre.top + 2 : r.bottom < cadre.bottom - 2)) continue; const st = getComputedStyle(e), k = rgba(st.backgroundColor); if (e.matches("img,video,iframe") || st.backgroundImage !== "none") c = null; else if (k[3] > 0.98) c = k.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join(""); } return c; };
+            const trait = getComputedStyle(partie), lignes = parseFloat(trait.borderTopWidth) + parseFloat(trait.borderBottomWidth), fond = !lignes && bord(true) === bord(false) ? bord(true) : null;
+            const blocs = [...plein, ...visibles.filter((e) => { const st = getComputedStyle(e), k = rgba(st.backgroundColor), r = e.getBoundingClientRect(); return e.matches("hr,video,iframe") || st.backgroundImage !== "none" || ["Top", "Bottom"].some((b) => parseFloat(st.getPropertyValue(`border-${b.toLowerCase()}-width`)) > 0) || (k[3] > 0.5 && r.width < W - 4); }).map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; })];
+            if (blocs.length) { const apres = cadre.bottom - Math.max(...blocs.map((x) => x[1])); airs.push({ uid, fond, fin: apres >= (doigt ? 36 : 56), el: partie, avant: Math.min(...blocs.map((x) => x[0])) - cadre.top, apres }); }
           }
-          return { out, parties, hauteur: document.documentElement.scrollHeight, deborde: document.documentElement.scrollWidth - W };
-        }, { doigt: v.key === "téléphone" });
+          // Deux voisines de même couleur : au-delà d'un seul espace, c'est un trou.
+          for (let i = 1; i < airs.length; i++) { const a = airs[i - 1], b = airs[i], ecart = Math.round(a.apres + b.avant); if (a.fond && a.fond === b.fond && a.el.nextElementSibling === b.el && ecart > trou) out.push({ uid: b.uid, quoi: `un vide de ${ecart} px la sépare de la partie d'avant, de la même couleur : un seul espace suffit entre les deux` }); }
+          return { out, parties, airs: airs.map(({ uid, fond, fin }) => ({ uid, fond, fin })), hauteur: document.documentElement.scrollHeight, deborde: document.documentElement.scrollWidth - W };
+        }, { doigt: v.key === "téléphone", trou: v.key === "téléphone" ? 130 : v.key === "tablette" ? 180 : 220 });
         const deja = new Set<string>();
         for (const d of vu.out) { const k = `${d.uid}|${d.quoi}`; if (!deja.has(k)) { deja.add(k); defauts.push({ page: cle, ecran: v.key, uid: d.uid, quoi: d.quoi }); } }
         if (vu.deborde > 1) defauts.push({ page: cle, ecran: v.key, uid: null, quoi: `la page dépasse l'écran de ${vu.deborde} px` });
+        airs.push(...vu.airs.map((x) => ({ page: cle, ecran: v.key, ...x })));
         if (o.images && v.key !== "tablette") vues.push({ page: cle, ecran: v.key, parties: vu.parties, image: await page.screenshot({ type: "jpeg", quality: 78, fullPage: true, clip: { x: 0, y: 0, width: v.width, height: Math.min(vu.hauteur, v.maxHeight) } }) });
       }
     } finally { await browser.close().catch(() => {}); }
   }
-  return { defauts, vues };
+  return { defauts, vues, airs };
 }
 
 /**

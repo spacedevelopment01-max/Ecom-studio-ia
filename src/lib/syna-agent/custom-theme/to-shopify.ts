@@ -34,7 +34,7 @@ import { isHeaderRoot, withMenu } from "./menu";
 import { venteBoutique, withAchatId, withAchatOptions, withTenueComparison, withTenueFamilies, withTenueSite, type TenueSite } from "./tenue-data";
 import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, titreDe, type CtPage, type CtSection, type CustomTheme } from "./theme";
 import { achatEnBoutique } from "./achat-vivant";
-import { estDessinee, remplirPartie, SOCLE } from "./dessinees";
+import { airDe, estDessinee, remplirPartie, SOCLE, unSeulEspace } from "./dessinees";
 import { retouchesAuDepart } from "./retouches-au-depart";
 import { freeShippingFrom, type ShopOffers } from "../product-features";
 
@@ -720,7 +720,7 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
     css = [tete, parts[0], ...(parts.length === 1 ? [SHOP_CSS] : [])].join("\n");
     c.suite.push(...parts.slice(1).map((x, i, all) => (i === all.length - 1 ? `${x}\n${SHOP_CSS}` : x)));
     // Le site dessiné : le socle de ses parties et leur style commun, sur toutes les pages, dans leur propre feuille.
-    if (allSections(c.t).some((x) => estDessinee(x.s))) c.suite.push(`${SOCLE}\n${c.t.dessin?.feuille ?? ""}`);
+    if (allSections(c.t).some((x) => estDessinee(x.s))) c.suite.push(`${SOCLE}\n${c.t.dessin?.feuille ?? ""}\n${unSeulEspace(allSections(c.t).map((x) => x.s), true)}`);
   }
   if (change.css) css = [css, change.css].filter(Boolean).join("\n");
   const name = nomCourt(titreDe(s));
@@ -742,7 +742,7 @@ function partieEnBoutique(c: Ctx, s: CtSection, where: string): string | null {
   c.uid = s.uid; c.retirer = !!c.input.dropMissing || !!c.input.manquesRetires?.[s.uid]?.length;
   let html = missing(c, rempli, where);
   html = links(c, photos(c, forms(html, /data-formulaire="lettre"/.test(html) ? "tn-infolettre" : null, c.input.business === "services"), where), where);
-  html = html.replace(/\sonclick="return false"/g, "").replace(/^<section\b/, `<section data-ct="${s.uid}"`);
+  html = html.replace(/\sonclick="return false"/g, "").replace(/^<section\b/, `<section data-ct="${s.uid}"${airDe(s)}`);
   return `{%- comment -%} E-COM STUDIO IA : partie dessinée pour la marque. {%- endcomment -%}\n<div class="ctw ctw-${c.t.family}"${tenueAttrs(c.t.tenue, c.input.fonts?.heading, c.t.famille)}>${html}</div>\n${change.css ? `{% stylesheet %}\n${change.css}\n{% endstylesheet %}\n` : ""}{% schema %}\n${JSON.stringify({ name: nomCourt(titreDe(s)), settings: [] })}\n{% endschema %}\n`;
 }
 

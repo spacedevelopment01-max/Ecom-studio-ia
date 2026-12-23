@@ -82,13 +82,14 @@ describe("dessiner puis coder : la méthode", async () => {
   });
 
   it("le prix de chaque temps : ce qu'il y a à faire pour lui, au change en vigueur, jamais en euros pour le client ; un plafond qui laisse partir le dernier appel", () => {
-    // Le plan et le juge au probable mesuré dans le dernier essai réel de Havane (havane-3 : 0,1816 € et 0,0583 €).
+    // Le plan au probable mesuré dans le dernier essai réel de Havane (havane-3 : 0,1816 €) ; le juge, passé au niveau élevé, coûte plus que
+    // les 0,0583 € mesurés au niveau faible.
     expect(J.DESSIN_COUTS.plan.probable).toBe(182_000);
-    expect(J.DESSIN_COUTS.juge.probable).toBe(58_000);
-    const p = J.coutsProbables(), petit = J.siteCodeQuote({ pages: 5, photos: 0, mises: 0, autresProduits: 0 }), photos = J.siteCodeQuote({ pages: 5, photos: 9, mises: 3, autresProduits: 0 }), fiches = J.siteCodeQuote({ pages: 5, photos: 9, mises: 3, autresProduits: 40 });
-    expect(photos.probableMicro! - petit.probableMicro!).toBeGreaterThanOrEqual(9 * p.image + 3 * p.fidele + p.planchePhotos);
+    expect(J.DESSIN_COUTS.juge.probable).toBeGreaterThan(58_300);
+    const p = J.coutsProbables(), petit = J.siteCodeQuote({ pages: 5, photos: 0, autresProduits: 0 }), photos = J.siteCodeQuote({ pages: 5, photos: 9, autresProduits: 0 }), fiches = J.siteCodeQuote({ pages: 5, photos: 9, autresProduits: 40 });
+    expect(photos.probableMicro! - petit.probableMicro!).toBeGreaterThanOrEqual(9 * (p.image + p.relecturePhoto) + p.planchePhotos);
     // Au plus quatre fiches écrites, une photo chacune : quarante produits de plus ne coûtent pas dix fois plus.
-    expect(fiches.probableMicro! - photos.probableMicro!).toBeLessThan(2 * (4 * p.image + p.fiches));
+    expect(fiches.probableMicro! - photos.probableMicro!).toBeLessThan(2 * (4 * (p.image + p.relecturePhoto) + p.fiches));
     const pages = J.pagesQuote([{ dessins: 1 }, { dessins: 2 }, { dessins: 2 }]);
     expect(pages.probableMicro).toBe(p.planPages + p.jugePages + Math.round(5 * (p.dessin + p.relecture) * 1.25));
     for (const q of [J.dessinsQuote(), pages, petit, photos, fiches, J.retoucheQuote(4)]) { expect(q.maxMicro).toBeGreaterThan(q.probableMicro!); expect(q.studioMaxMicro).toBe(0); expect(q.label).not.toMatch(/€|maquette|plafond/i); }
@@ -254,12 +255,12 @@ describe("dessiner puis coder : une boutique a toujours le panier dans l'en-têt
     expect(enTete(true)).toMatch(/tn-pan/); expect(enTete(false)).not.toMatch(/tn-pan\b/);
     for (const e of M.coquesPossibles({ boutique: true, familles: 2, produits: 5 }).entetes) expect(libSection(e.piece)!.html, e.cle).toMatch(/tn-pan/);
   });
-  it("un produit mis en scène est comparé à sa vraie photo par un autre modèle ; refusée, la vraie photo prend sa place", () => {
-    const site = lire("site");
-    expect(M.FideleSchema.parse({ fidele: false, defaut: "silhouette changée" })).toEqual({ fidele: false, defaut: "silhouette changée" });
-    expect(M.FIDELE_SYSTEM).toMatch(/même forme générale, mêmes proportions, même couleur/);
-    expect(site).toContain('prefer: { provider: "anthropic", model: "claude-sonnet-5-5" }');
-    expect(site).toContain("if (r.refusee && produit) { posees.set(cleDe(v), { id: produit.photo,");
+  it("un produit mis en scène est comparé à sa vraie photo par celui qui relit, le modèle le plus fort ; refusé deux fois, sa vraie photo prend la place", async () => {
+    const R = await import("@/lib/syna-agent/dessin/regard"), site = lire("site");
+    expect(R.RELECTURE_PHOTO_SYSTEM).toMatch(/est-ce bien le MÊME \(forme, proportions, couleur, matière, chaque détail visible\), en UN seul exemplaire/);
+    expect(R.photoGardee({ note: 10, fidele: false, grave: false, defauts: ["silhouette changée"], avis: "" })).toBe(false);
+    expect(site).toMatch(/promptKey: "syna-dessin-photo-relecture-1"[^\n]*prefer: \{ provider: fort\.provider, model: fort\.model, effort: "high" \}/);
+    // Le tout, sur un vrai site d'essai : tests/photos-du-site-relues.test.ts.
   });
   it("jamais un bouton vide : interdit au code, mesuré sur chaque page affichée (essai réel : un bouton sans texte après une correction)", async () => {
     const C = await import("@/lib/syna-agent/dessin/code");
@@ -296,16 +297,16 @@ describe("dessiner puis coder : SINA l'a appris", async () => {
   });
 });
 
-describe("dessiner puis coder : le contrôle de fidélité peut partir", async () => {
+describe("dessiner puis coder : la relecture d'une photo peut partir", async () => {
   const J = await import("@/lib/syna-agent/dessin/job");
   const { maxCostMicro } = await import("@/lib/ai/llm");
-  const { FideleSchema } = await import("@/lib/syna-agent/dessin/methode");
+  const { RelecturePhotoSchema } = await import("@/lib/syna-agent/dessin/regard");
 
   it("son plafond couvre la réserve que le Studio prend avant l'envoi (essai réel Braise : 0,04 € bloquait les six contrôles)", async () => {
-    // Deux images de 768 px et la consigne : environ 2 500 jetons d'entrée ; la réserve compte 8 000 jetons de sortie au moins.
-    const reserve = await maxCostMicro("claude-sonnet-5-5", { system: [{ type: "text", text: "x" }], messages: [{ role: "user", content: "x" }], max_tokens: 8000 }, FideleSchema, async () => 2500);
-    expect(reserve).toBeGreaterThan(40_000);
-    expect(J.DESSIN_COUTS.fidele.max).toBeGreaterThanOrEqual(reserve);
+    // La photo en grand, celle du produit et la consigne : moins de 8 000 jetons d'entrée ; la réserve compte 8 000 jetons de sortie au moins.
+    const reserve = await maxCostMicro("claude-opus-5-6", { system: [{ type: "text", text: "x" }], messages: [{ role: "user", content: "x" }], max_tokens: 8000 }, RelecturePhotoSchema, async () => 8000);
+    expect(reserve).toBeGreaterThan(100_000);
+    expect(J.DESSIN_COUTS.relecturePhoto.max).toBeGreaterThanOrEqual(reserve);
   });
 });
 

@@ -1,11 +1,12 @@
 /**
- * SINA REGARDE CE QU'ELLE A FAIT AVANT DE LE MONTRER : les photos créées, ensemble sur une planche ; puis chaque page du site, telle que
- * ses visiteurs la verront, à côté des dessins que le client a validés. Celui qui regarde n'est jamais celui qui a fait. Ce fichier : les
+ * SINA REGARDE CE QU'ELLE A FAIT AVANT DE LE MONTRER : chaque photo créée, seule ; puis toutes ensemble sur une planche ; puis chaque page
+ * du site, telle que ses visiteurs la verront, à côté des dessins que le client a validés. Celui qui regarde n'est jamais celui qui a fait. Ce fichier : les
  * planches et les montages (sans IA), et les consignes données à celui qui regarde.
  */
 import sharp, { type OverlayOptions } from "sharp";
 import { z } from "zod";
 import type { PageAffichee } from "../custom-theme/shots";
+import { NOTE_DU_PROPRIETAIRE } from "../note-du-proprietaire";
 
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const etiquette = (texte: string, o: { taille: number; fond: string; encre?: string }) => { const w = Math.round(texte.length * o.taille * 0.62 + o.taille * 1.2), h = Math.round(o.taille * 1.7); return { w, h, svg: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${Math.round(h / 4)}" fill="${o.fond}"/><text x="${w / 2}" y="${h * 0.7}" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="${o.taille}" fill="${o.encre ?? "#fff"}" text-anchor="middle">${esc(texte)}</text></svg>`) }; };
@@ -34,18 +35,46 @@ export async function pageEnColonnes(v: PageAffichee, numero: (uid: string) => s
   return sharp({ create: { width: bord + cols * (largeur + bord), height: h + 2 * bord, channels: 3, background: "#777777" } }).composite(pose).jpeg({ quality: 82 }).toBuffer();
 }
 
-// ---------------------------------------------------------------- les photos, avant de les poser
+// ---------------------------------------------------------------- chaque photo, seule
 
-export const PlancheSchema = z.object({ refus: z.array(z.object({ photo: z.string().max(8), defaut: z.string().max(300), grave: z.boolean() })).max(20), avis: z.string().max(400) });
-export type VerdictPlanche = z.infer<typeof PlancheSchema>;
-export const PLANCHE_SYSTEM = `Tu es la directrice artistique la plus exigeante d'une petite agence ; ce n'est pas toi qui as créé ces photos. On te montre une planche de photos créées pour un site, chacune avec son numéro, et ce que chacune devait montrer. Tu refuses seulement celles qu'un client difficile n'accepterait pas :
-- une personne, un visage, une main ou une silhouette ;
+/**
+ * LA RELECTURE D'UNE PHOTO DU SITE : seule, en grand, par le modèle le plus fort au niveau élevé, qui n'en garde que ce qu'il note 8 sur 10
+ * ou plus (règle du propriétaire, 21 et 22 novembre 2026 : « chaque image relue par le modèle le plus fort »). Le produit mis en scène y est
+ * comparé à sa vraie photo, dans le même regard.
+ */
+export const RelecturePhotoSchema = z.object({ note: z.number().min(0).max(10), fidele: z.boolean(), grave: z.boolean(), defauts: z.array(z.string().max(300)).max(6), avis: z.string().max(400) });
+export type RelecturePhoto = z.infer<typeof RelecturePhotoSchema>;
+export const RELECTURE_PHOTO_SYSTEM = `Tu es la directrice artistique la plus exigeante d'une petite agence ; ce n'est pas toi qui as créé cette photo. On te montre UNE photo créée pour le site d'une marque (image 1), et ce qu'elle devait montrer. Regarde-la de près, coin par coin, puis note-la sur 10 à côté des plus belles campagnes de ce métier : à ${NOTE_DU_PROPRIETAIRE} ou plus elle est posée sur le site, en dessous elle est refaite. Ses visiteurs la verront en grand.
+Ce qui la fait passer sous ${NOTE_DU_PROPRIETAIRE} :
+- une personne, un visage, une main ou une silhouette, même de dos, floue ou en reflet ;
 - un texte, une lettre, un chiffre, un logo ou une étiquette lisible ;
-- un objet déformé, impossible, cassé ou en double sans raison ;
-- le sujet coupé, ou autre chose que ce qui était demandé ;
-- un produit de la marque montré alors qu'il ne le devait pas ;
-- deux photos presque pareilles (même décor, même cadrage, même lumière) : refuse la seconde.
-Une photo simplement sobre est bonne. Pour chaque refus : photo (son numéro, « P4 »), defaut (ce qu'il faut corriger, en une phrase), grave (true si la photo ne doit surtout pas être posée : une personne, un texte, un objet faux ; false si elle est seulement moins réussie). Aucun refus : liste vide. Réponds en JSON : refus, avis (une phrase).`;
+- un objet déformé, fondu, impossible, cassé ou en double sans raison ; un outil, un geste ou un montage que quelqu'un du métier trouverait faux ;
+- un produit de la marque alors qu'elle ne devait en montrer aucun ;
+- le sujet coupé sans que ce soit voulu, ou autre chose que ce qui était demandé ;
+- une lumière plate, un décor de catalogue, une image sans vie ni profondeur ;
+- quand un texte se pose dessus : aucune zone calme pour lui.
+Une photo sobre, juste et belle mérite ${NOTE_DU_PROPRIETAIRE} : ne cherche pas un défaut pour en trouver un.
+Quand une seconde image est jointe, c'est celle du produit que la photo met en scène : est-ce bien le MÊME (forme, proportions, couleur, matière, chaque détail visible), en UN seul exemplaire, entier ? Un autre angle, une autre lumière ou un autre décor ne comptent pas.
+Réponds en JSON : note ; fidele (false si le produit mis en scène n'est pas exactement le sien ; true quand aucune seconde image n'est jointe) ; grave (true si la photo ne doit surtout pas être posée telle quelle : une personne, un texte, un objet faux, un produit qui n'est pas le sien ; false si elle est seulement moins réussie) ; defauts (chacun en une phrase, avec ce qu'il faut corriger ; liste vide à ${NOTE_DU_PROPRIETAIRE} ou plus) ; avis (une phrase).`;
+export const demandeDeRelecturePhoto = (o: { page: string; partie: string; disposition: string; voulue: string; texteDessus: boolean; produit: { titre: string; essai?: boolean } | null }): string => [
+  `Page « ${o.page} », partie « ${o.partie} » : ${o.disposition}.`,
+  `CE QUE LA PHOTO DEVAIT MONTRER : ${o.voulue}`,
+  o.texteDessus ? "Le texte de cette partie se pose SUR la photo." : "Aucun texte ne se pose dessus.",
+  o.produit ? `Image 2 : ${o.produit.essai ? "l'image de référence" : "la VRAIE photo"} du produit « ${o.produit.titre} », que la photo met en scène.` : "Elle ne devait montrer aucun produit de la marque.",
+].join("\n");
+/** Posée sur le site telle quelle : rien de grave, le vrai produit, et la note du propriétaire. */
+export const photoGardee = (v: RelecturePhoto): boolean => !v.grave && v.fidele && v.note >= NOTE_DU_PROPRIETAIRE;
+/** Ce qui ne va pas, en une phrase : pour la refaire, et pour le dire. */
+export const defautsDeLaPhoto = (v: RelecturePhoto): string => (v.defauts.filter((x) => x.trim()).join(" ") || (v.fidele ? v.avis : "") || "Le produit n'est pas le sien.").replace(/\s+/g, " ").trim().slice(0, 500);
+
+// ---------------------------------------------------------------- toutes les photos ensemble
+
+export const PlancheSchema = z.object({ refus: z.array(z.object({ photo: z.string().max(8), defaut: z.string().max(300) })).max(20), avis: z.string().max(400) });
+export type VerdictPlanche = z.infer<typeof PlancheSchema>;
+export const PLANCHE_SYSTEM = `Tu es la directrice artistique la plus exigeante d'une petite agence ; ce n'est pas toi qui as créé ces photos. On te montre ENSEMBLE des photos créées pour un même site, chacune avec son numéro. Chacune a déjà été relue seule, et elle est bonne. Tu cherches seulement ce qu'une photo seule ne dit pas :
+- deux photos presque pareilles (le même décor ET le même cadrage, ou la même scène refaite) : refuse la moins belle des deux ;
+- une photo qui jure avec les autres au point qu'on la croirait d'un autre site (une autre saison, une lumière d'une autre nature, des couleurs qui n'ont rien à voir).
+Un même lieu vu autrement, de près puis de loin, n'est pas un défaut : c'est ce qui fait une série. Pour chaque refus : photo (son numéro, « P4 »), defaut (ce qu'il faut changer, en une phrase). Aucun refus : liste vide. Réponds en JSON : refus, avis (une phrase).`;
 export const demandeDeLaPlanche = (l: readonly { cle: string; voulue: string }[]): string => `CE QUE CHAQUE PHOTO DEVAIT MONTRER :\n${l.map((x) => `- ${x.cle} : ${x.voulue}`).join("\n")}`;
 
 // ---------------------------------------------------------------- chaque page, telle qu'on la verra

@@ -13,6 +13,7 @@ import { assetData, assetUrl, getAsset, saveAsset } from "../../library";
 import { aiSitePhoto, withQuotedImageRoute } from "../../ai/media-providers";
 import { causePourLeClient } from "../../ai/phrase-pour-le-client";
 import { CostCapReached, withTrace } from "../../ai/trace";
+import { JUGE_ROUTING } from "../../orchestrator/policy";
 import { recopieEnClair, strategieChoisie } from "../angles-v2/communication";
 import { enMemeTemps, siteCopyModel, clientImages } from "../custom-theme/brand";
 import { controleParImage, ligneControle } from "../custom-theme/controle-image";
@@ -21,14 +22,14 @@ import { educated } from "../custom-theme/knowledge";
 import { pageDeSecours } from "../custom-theme/pages-obligatoires";
 import { lignePhotosAImporter } from "../custom-theme/photos-produits";
 import { renderCustomTheme, menuProducts } from "../custom-theme/render";
-import { controlerPages, type DefautAffiche, type PageAffichee } from "../custom-theme/shots";
+import { controlerPages, type AirMesure, type DefautAffiche, type PageAffichee } from "../custom-theme/shots";
 import { lignephotoDuClient, produitsSansPhoto, type SiteReport } from "../custom-theme/site-job";
 import { asShown, siteFacts } from "../custom-theme/site-facts";
 import { remplirAchat } from "../custom-theme/achat-vivant";
 import { TenueSchema } from "../custom-theme/tenue";
 import { allSections, checkCustomTheme, loadCustomTheme, missingPages, newUid, saveCustomTheme, type CtSection, type CustomTheme } from "../custom-theme/theme";
 import { ordreContext, siteKind } from "../custom-theme/tools";
-import { estDessinee } from "../custom-theme/dessinees";
+import { avecSonAir, estDessinee } from "../custom-theme/dessinees";
 import { horsDuChemin, journeyOf, setStep, updateJourney, type Journey } from "../journey";
 import { sinaModels } from "../models";
 import { mockupImageRoute } from "../mockup-code/tools";
@@ -42,10 +43,10 @@ import { dossierDuDessin, identiteDe, plat, produitsDEssai, produitsDuDessin } f
 import { garderSiteDessine, ongletDuSite, siteDessine, type DessinFait, type PageDessinee, type SiteDessine } from "./etat";
 import { avecSesProduits, photosDesProduits, type DessinPayload } from "./job";
 import { matiereDuSite, montreDeLaPiece, sesPhotos, sesPhotosDites, sesPhotosEnPetit, type Matiere, type ProduitDuSite } from "./matiere";
-import { appliquerJugement, consignesDessins, coqueDuPlan, demandeDeRelecture, demandeImageDEssai, demandeImageDEssaiCorrigee, demandeRelectureImageDEssai, FIDELE_SYSTEM, FideleSchema, JUGE_SYSTEM, JugementSchema, nettoyerPlan, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, RELECTURE_IMAGE_D_ESSAI_SYSTEM, RelectureImageDEssaiSchema, ROLE_IMAGE_D_ESSAI, SECTIONS_ACCUEIL, slugMarque, type PlanPage, type RelectureImageDEssai, type SectionDuPlan } from "./methode";
+import { appliquerJugement, consignesDessins, coqueDuPlan, demandeDeRelecture, demandeImageDEssai, demandeImageDEssaiCorrigee, demandeRelectureImageDEssai, JUGE_SYSTEM, JugementSchema, nettoyerPlan, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, RELECTURE_IMAGE_D_ESSAI_SYSTEM, RelectureImageDEssaiSchema, ROLE_IMAGE_D_ESSAI, SECTIONS_ACCUEIL, slugMarque, type PlanPage, type RelectureImageDEssai, type SectionDuPlan } from "./methode";
 import { demander, dessinRelu, logoDuProjet, logoSurFondSombre, petit, sonTour, type ReferenceDeDessin, type Tache } from "./outils-de-tache";
 import { accorderLesPages, appliquerRetouche, boutABout, consigneDeRetouche, consignesDeLaPage, demandeDeRelectureDePage, demandeDuMenu, demandeDeRetouche, demandeDuPlanDesPages, menuDessine, pagesDuSite, pagesPourLeJuge, pieceDe, PLAN_PAGES_SYSTEM, PlanDesPagesSchema, RETOUCHE_SYSTEM, RetoucheSchema, type PageADessiner, type PlanDUnePage } from "./pages";
-import { demandeDeLaPlanche, demandeDuRegard, PLANCHE_SYSTEM, PlancheSchema, plancheDePhotos, pageEnColonnes, REGARD_SYSTEM, RegardSchema, type Regard } from "./regard";
+import { defautsDeLaPhoto, demandeDeLaPlanche, demandeDeRelecturePhoto, demandeDuRegard, PLANCHE_SYSTEM, PlancheSchema, plancheDePhotos, pageEnColonnes, photoGardee, REGARD_SYSTEM, RegardSchema, RELECTURE_PHOTO_SYSTEM, RelecturePhotoSchema, type Regard, type RelecturePhoto } from "./regard";
 
 /** Dessins, photos et pages faits en même temps (le prix ne change pas ; son site arrive plus tôt). */
 const ENSEMBLE = 3;
@@ -104,7 +105,7 @@ export async function runPages(ctx: JobContext, a: DessinPayload, p: Project) {
   ctx.progress(0.15, L("Je relis chaque texte contre ton dossier", "Checking every fact"));
   const { plan: bout, remettre } = boutABout(accord.pages);
   const jugement = await ctx.step("juge-pages", () => demander(t, "dessin-juge-pages", DESSIN_COUTS.jugePages.max, {
-    task: "quality_control", system: educated(JUGE_PAGES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-pages-1", maxTokens: 8_000, usageKey: `${ctx.job.id}:juge-pages`, routing: { difficulty: "complex" },
+    task: "quality_control", system: educated(JUGE_PAGES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-pages-1", maxTokens: 20_000, usageKey: `${ctx.job.id}:juge-pages`, routing: JUGE_ROUTING,
     prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE (une numérotation d'un bout à l'autre) :\n${pagesPourLeJuge(accord.pages)}${recopiesPourLeJuge(recopiesDuPlan(bout, strategie))}`,
   }, JugementSchema));
   const juge = appliquerJugement(bout, jugement), plans = remettre(nettoyerPlan(juge.plan).plan);
@@ -146,7 +147,7 @@ export async function runChangement(ctx: JobContext, a: DessinPayload, p: Projec
   // 2) Les textes neufs relus contre le dossier et ses mots (celui qui écrit n'est jamais celui qui juge).
   const neuves = r.changements.flatMap((c, k) => (c.nouvelle ? [{ k, section: c.nouvelle }] : []));
   if (neuves.length) {
-    const jugement = await ctx.step("juge-retouche", () => demander(t, "dessin-juge-retouche", DESSIN_COUTS.juge.max, { task: "quality_control", system: educated(JUGE_PAGES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-retouche-1", maxTokens: 6_000, usageKey: `${ctx.job.id}:juge-retouche`, routing: { difficulty: "complex" },
+    const jugement = await ctx.step("juge-retouche", () => demander(t, "dessin-juge-retouche", DESSIN_COUTS.juge.max, { task: "quality_control", system: educated(JUGE_PAGES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-retouche-1", maxTokens: 14_000, usageKey: `${ctx.job.id}:juge-retouche`, routing: JUGE_ROUTING,
       prompt: `DOSSIER DU PROJET :\n${dossier}\n\nCE QUE LE CLIENT VIENT DE DEMANDER (ses mots, vrais) : « ${mots} »\n\nSECTIONS RÉÉCRITES À RELIRE :\n${neuves.map((x, i) => `${i + 1}. « ${x.section.nom} » : ${x.section.textes.map((y) => `« ${y} »`).join(" ")}`).join("\n")}` }, JugementSchema));
     const net = nettoyerPlan(appliquerJugement({ sections: neuves.map((x) => x.section) }, jugement).plan).plan.sections;
     neuves.forEach((x, i) => { r.changements[x.k].nouvelle = net[i]; });
@@ -192,24 +193,54 @@ export async function runChangement(ctx: JobContext, a: DessinPayload, p: Projec
 type Voulue = { page: string; nomPage: string; section: number; s: SectionDuPlan; dessin: string | null };
 const cleDe = (v: Pick<Voulue, "page" | "section">) => `${v.page}:${v.section}`;
 type PhotoFaite = { id: string; description: string } | null;
-/** Une photo du site : créée pour sa partie, dans l'allure de son dessin ; un vrai produit mis en scène y est fidèle, ou sa vraie photo la remplace. */
-async function creerPhoto(t: Tache, v: Voulue, o: { marque: string; couleurs: string; autres: string[]; produit?: { titre: string; photo: string; essai?: boolean } | null; reprise?: string; suffixe?: string }): Promise<{ id: string; refusee?: string } | null> {
-  const { ctx, p } = t, cle = `photo:${cleDe(v)}${o.suffixe ?? ""}`;
+/** Ce qu'une photo du site doit savoir de sa marque : son nom, ses couleurs, les autres photos du site, et le vrai produit qu'elle met en scène. */
+type Commande = { marque: string; couleurs: string; autres: readonly string[]; produit: { titre: string; photo: string; essai?: boolean } | null };
+/** Le texte de la partie se pose sur sa photo : elle lui garde une zone calme. */
+const texteDessus = (v: Pick<Voulue, "page" | "section" | "s">) => /photo/i.test(v.s.fond) || (v.page === "home" && v.section === 1);
+/** Une photo du site : créée pour sa partie, dans l'allure de son dessin ; un vrai produit mis en scène y est fidèle. */
+async function creerPhoto(t: Tache, v: Voulue, o: Commande, reprise?: string): Promise<string> {
+  const { ctx, p } = t, cle = `photo:${cleDe(v)}${reprise ? ":reprise" : ""}`;
   return ctx.step(cle, async () => {
     const refs: Parameters<typeof aiSitePhoto>[1]["references"] = [...(o.produit ? [{ role: "product" as const, data: assetData(getAsset(o.produit.photo)!) }] : []), ...(v.dessin ? [{ role: "style" as const, data: assetData(getAsset(v.dessin)!) }] : [])];
     const aspect = (v.page === "home" && v.section === 1) || v.s.format === "paysage" || !v.s.format ? "3:2" : v.s.format === "portrait" ? "2:3" : "1:1";
-    const prompt = `${o.reprise ? `CETTE PHOTO EST REFAITE : le premier essai a été refusé (${o.reprise}). Ne refais pas ce défaut.\n` : ""}Photo de site pour la marque « ${o.marque} », page « ${v.nomPage} », section « ${v.s.nom} » : ${v.s.photo}. ${o.produit ? `Le produit « ${o.produit.titre} » est mis en scène : UN seul exemplaire, fidèle à ${o.produit.essai ? "son image jointe" : "sa vraie photo jointe"} (forme, matière, détails), dans EXACTEMENT la même couleur que sur sa photo (jamais une autre teinte), entier, jamais déformé.` : "Aucun produit de la marque n'apparaît dans cette photo (un produit ne s'invente jamais)."}${o.autres.length ? ` LES AUTRES PHOTOS DU SITE (la tienne est NETTEMENT différente : un autre décor, une autre surface, un autre cadrage ou une autre distance, une autre lumière du jour) :\n${o.autres.map((x) => `- ${x}`).join("\n")}\n` : ""} La photo suit l'allure de la page dessinée jointe (lumière, couleurs, ambiance) mais n'en recopie ni la mise en page ni les textes. Couleurs : ${o.couleurs}. Lumière naturelle travaillée, niveau d'une campagne haut de gamme. Aucune personne, aucun visage, aucune main. Aucun texte, aucune lettre, aucun chiffre, aucun logo.`;
+    const prompt = `${reprise ? `CETTE PHOTO EST REFAITE : le premier essai a été refusé (${reprise}). Ne refais pas ce défaut.\n` : ""}Photo de site pour la marque « ${o.marque} », page « ${v.nomPage} », section « ${v.s.nom} » : ${v.s.photo}. ${o.produit ? `Le produit « ${o.produit.titre} » est mis en scène : UN seul exemplaire, fidèle à ${o.produit.essai ? "son image jointe" : "sa vraie photo jointe"} (forme, matière, détails), dans EXACTEMENT la même couleur que sur sa photo (jamais une autre teinte), entier, jamais déformé.` : "Aucun produit de la marque n'apparaît dans cette photo (un produit ne s'invente jamais)."}${texteDessus(v) ? ` LE TEXTE DE CETTE SECTION SE POSE SUR LA PHOTO${v.dessin ? ", à l'endroit où la page dessinée jointe le montre" : ""} : cette zone reste calme et unie, sans objet ni contraste fort (un mur, un ciel, une ombre douce, un fond flou) ; le sujet est ailleurs dans l'image, entier et bien visible.` : ""}${o.autres.length ? ` LES AUTRES PHOTOS DU SITE (la tienne est NETTEMENT différente : un autre décor, une autre surface, un autre cadrage ou une autre distance, une autre lumière du jour) :\n${o.autres.map((x) => `- ${x}`).join("\n")}\n` : ""} La photo suit l'allure de la page dessinée jointe (lumière, couleurs, ambiance) mais n'en recopie ni la mise en page ni les textes. Couleurs : ${o.couleurs}. Lumière naturelle travaillée, niveau d'une campagne haut de gamme. Aucune personne, aucun visage, aucune main. Aucun texte, aucune lettre, aucun chiffre, aucun logo.`;
     const img = await withTrace({ jobId: ctx.job.id, projectId: p.id, step: `dessin-${cle}`, costCapMicro: t.capMicro }, () => sonTour(t, imageMaxMicro(), () => withQuotedImageRoute(mockupImageRoute(), () => aiSitePhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${cle}` }, { prompt, references: refs, aspect })))) as Buffer;
-    const asset = await saveAsset({ projectId: p.id, userId: p.userId, data: await sharp(img).webp({ quality: 88 }).toBuffer(), name: `${slugMarque(v.nomPage)}-${slugMarque(v.s.nom)}.webp`, mime: "image/webp", role: "site", origin: "generated", meta: { synaPhoto: { description: v.s.photo, ratio: aspect, product: !!o.produit }, dessin: { jobId: ctx.job.id, page: v.page, section: v.section, produit: o.produit?.titre ?? null } } });
-    if (!o.produit) return { id: asset.id };
-    // Le produit mis en scène est-il le vrai ? (essai réel du 19 novembre 2026 : une besace déformée en demi-lune.) Un autre modèle que
-    // celui qui a créé l'image compare les deux ; refusée ou non contrôlée, sa vraie photo prend la place.
-    try {
-      const deux = [{ data: await petit(assetData(getAsset(o.produit.photo)!), 768), label: "vraie photo" }, { data: await petit(img, 768), label: "photo créée" }];
-      const f = await demander(t, `dessin-fidele-${cleDe(v)}`, DESSIN_COUTS.fidele.max, { task: "quality_control", system: FIDELE_SYSTEM, promptKey: "syna-dessin-fidele-1", prompt: `Produit : « ${o.produit.titre} ». Image 1 : ${o.produit.essai ? "son image de référence (créée d'après sa fiche pour l'essai)" : "sa VRAIE photo"}. Image 2 : la photo créée pour le site, qui doit le mettre en scène.`, images: deux, maxTokens: 1_000, usageKey: `${ctx.job.id}:fidele:${cleDe(v)}${o.suffixe ?? ""}`, routing: { difficulty: "standard", prefer: { provider: "anthropic", model: "claude-sonnet-5-5" } } }, FideleSchema, { ensemble: true });
-      return f.fidele ? { id: asset.id } : { id: asset.id, refusee: f.defaut || "produit différent de sa vraie photo" };
-    } catch (e) { if (e instanceof CostCapReached) throw e; return { id: asset.id, refusee: `contrôle de fidélité non fait (${causePourLeClient(e).slice(0, 80)})` }; }
-  });
+    return (await saveAsset({ projectId: p.id, userId: p.userId, data: await sharp(img).webp({ quality: 88 }).toBuffer(), name: `${slugMarque(v.nomPage)}-${slugMarque(v.s.nom)}.webp`, mime: "image/webp", role: "site", origin: "generated", meta: { synaPhoto: { description: v.s.photo, ratio: aspect, product: !!o.produit }, dessin: { jobId: ctx.job.id, page: v.page, section: v.section, produit: o.produit?.titre ?? null } } })).id;
+  }) as Promise<string>;
+}
+/** Relue SEULE, en grand, par le modèle le plus fort ; null si la relecture n'a pas pu se faire. */
+async function relirePhoto(t: Tache, v: Voulue, o: Commande, id: string, reprise: boolean): Promise<RelecturePhoto | null> {
+  const { ctx } = t, cle = `relecture-photo:${cleDe(v)}${reprise ? ":reprise" : ""}`, fort = sinaModels().strong;
+  try {
+    return await ctx.step(cle, async () => demander(t, `dessin-${cle}`, DESSIN_COUTS.relecturePhoto.max, { task: "quality_control", system: RELECTURE_PHOTO_SYSTEM, promptKey: "syna-dessin-photo-relecture-1", maxTokens: 4_000, usageKey: `${ctx.job.id}:${cle}`, routing: { difficulty: "complex", prefer: { provider: fort.provider, model: fort.model, effort: "high" } },
+      prompt: demandeDeRelecturePhoto({ page: v.nomPage, partie: v.s.nom, disposition: v.s.disposition, voulue: v.s.photo ?? "", texteDessus: texteDessus(v), produit: o.produit }),
+      images: [{ data: await petit(assetData(getAsset(id)!), 1_400), label: "photo créée" }, ...(o.produit ? [{ data: await petit(assetData(getAsset(o.produit.photo)!), 1_024), label: "le produit" }] : [])] }, RelecturePhotoSchema, { ensemble: true })) as RelecturePhoto;
+  } catch (e) { if (e instanceof CostCapReached) throw e; return null; }
+}
+/** Une photo relue : celle qui est gardée (null : aucune des deux ne peut l'être), son avis, combien ont été créées, et ce qu'il faut en dire. */
+type PhotoRelue = { id: string | null; vu: RelecturePhoto | null; creees: number; aDire: string | null };
+/**
+ * UNE PHOTO DU SITE, créée, relue seule, refaite UNE fois si le relecteur ne la note pas 8 sur 10. Refusée deux fois : la meilleure des deux
+ * est posée et son défaut est dit ; jamais une photo grave (une personne, un texte, un objet faux, un produit qui n'est pas le sien).
+ */
+async function photoRelue(t: Tache, v: Voulue, o: Commande): Promise<PhotoRelue> {
+  const premiere = await creerPhoto(t, v, o), v1 = await relirePhoto(t, v, o, premiere, false);
+  // Sans relecture : un produit non comparé à sa vraie photo n'est jamais montré ; une autre photo sera vue avec sa page, et c'est dit.
+  if (!v1) return { id: o.produit ? null : premiere, vu: null, creees: 1, aDire: o.produit ? "je n'ai pas pu comparer le produit à sa vraie photo" : "je n'ai pas pu la relire seule" };
+  if (photoGardee(v1)) return { id: premiere, vu: v1, creees: 1, aDire: null };
+  return refaire(t, v, o, defautsDeLaPhoto(v1), { id: premiere, vu: v1 });
+}
+/** La seconde photo d'une partie, d'après ce qui n'allait pas dans la première. */
+async function refaire(t: Tache, v: Voulue, o: Commande, defaut: string, avant: { id: string; vu: RelecturePhoto }): Promise<PhotoRelue> {
+  let l = [avant], creees = 1;
+  try {
+    const id = await creerPhoto(t, v, o, defaut); creees = 2;
+    const vu = await relirePhoto(t, v, o, id, true);
+    if (vu && photoGardee(vu)) return { id, vu, creees, aDire: null };
+    if (vu) l = [{ id, vu }, avant];
+  } catch (e) { if (e instanceof CostCapReached) throw e; }
+  const reste = l.filter((x) => !x.vu.grave && x.vu.fidele).sort((a, b) => b.vu.note - a.vu.note)[0];
+  return { id: reste?.id ?? null, vu: reste?.vu ?? null, creees, aDire: defautsDeLaPhoto((reste ?? l[0]).vu) };
 }
 
 /**
@@ -244,7 +275,7 @@ async function imagesDEssai(t: Tache, produits: ReturnType<typeof produitsDuDess
  * sans rien de vrai à dire sur eux, ou sans leur photo, ne s'y montre pas. Les produits au-delà partagent une fiche commune : le bloc
  * d'achat et les parties vraies pour toute la marque.
  */
-async function fichesDesAutres(t: Tache, o: { fiche: Chantier; vedette: ProduitDuSite; phrase: string | null; m: Matiere; dossier: string; photos: readonly PhotoDuSite[]; aDire: string[]; creer: (v: Voulue, produit: { titre: string; photo: string }) => Promise<{ id: string; refusee?: string } | null> }): Promise<PageMontee[]> {
+async function fichesDesAutres(t: Tache, o: { fiche: Chantier; vedette: ProduitDuSite; phrase: string | null; m: Matiere; dossier: string; photos: readonly PhotoDuSite[]; aDire: string[]; creer: (v: Voulue, produit: { titre: string; photo: string }) => Promise<PhotoRelue> }): Promise<PageMontee[]> {
   const { ctx } = t, { fiche, vedette } = o, tous = o.m.produits.filter((x) => x.handle !== vedette.handle), autres = tous.slice(0, FICHES_ECRITES), neuve = (s: CtSection): CtSection => { const uid = newUid(); return { ...s, uid, ...(s.css ? { css: s.css.split(`data-ct="${s.uid}"`).join(`data-ct="${uid}"`) } : {}) }; };
   const parties = fiche.rangees.map((x) => ({ ...x, plan: fiche.sections[x.n - 1], textes: textesDUnePartie(x.n, x.section.html ?? "") }));
   let rendues: FicheEcrite[] = [];
@@ -265,7 +296,7 @@ async function fichesDesAutres(t: Tache, o: { fiche: Chantier; vedette: ProduitD
         let id = siennes.shift() ?? null;
         if (!id && x.photos[0] && r.plan.photo && creees < PHOTOS_PAR_FICHE) {
           creees++;
-          try { const c = await o.creer({ page: cleDeFiche(x.handle), nomPage: x.titre, section: r.n, s: { ...r.plan, produit: x.titre, photo: r.plan.photo.split(vedette.titre).join(x.titre) }, dessin: null }, { titre: x.titre, photo: x.photos[0] }); id = c && !c.refusee ? c.id : null; } catch (e) { if (e instanceof CostCapReached) throw e; }
+          try { const c = await o.creer({ page: cleDeFiche(x.handle), nomPage: x.titre, section: r.n, s: { ...r.plan, produit: x.titre, photo: r.plan.photo.split(vedette.titre).join(x.titre) }, dessin: null }, { titre: x.titre, photo: x.photos[0] }); id = c.id; if (c.id && c.aDire) o.aDire.push(`photo à regarder (${x.titre}, « ${r.plan.nom} ») : ${c.aDire}`); } catch (e) { if (e instanceof CostCapReached) throw e; }
         }
         const as = id ? getAsset(id) : null;
         if (!as) continue;
@@ -352,42 +383,43 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
   let accueil = 0;
   const aCreer = voulues.filter((v) => !posees.has(cleDe(v)) && v.s.photo && (v.page !== "home" || accueil++ < PHOTOS_ACCUEIL));
   const court = (x: string) => x.replace(/\s+/g, " ").slice(0, 130), autresQue = (v: Voulue) => aCreer.filter((x) => x !== v).map((x) => court(x.s.photo!)).slice(0, 14);
+  const commande = (v: Voulue): Commande => ({ marque: id.marque, couleurs: id.couleurs, autres: autresQue(v), produit: imageDe(v.s.produit) }), relues = new Map<string, PhotoRelue>();
+  const ouElleEst = (v: Voulue) => `${v.nomPage}, « ${v.s.nom} »`;
   let faites = 0;
-  const photographier = async (v: Voulue, reprise?: string) => {
-    const produit = imageDe(v.s.produit);
-    try {
-      const r = await creerPhoto(t, v, { marque: id.marque, couleurs: id.couleurs, autres: autresQue(v), produit, ...(reprise ? { reprise, suffixe: ":reprise" } : {}) });
-      if (!r) return;
-      if (r.refusee && produit) { posees.set(cleDe(v), { id: produit.photo, description: `la vraie photo de « ${produit.titre} »` }); compte.remplacees++; }
-      else posees.set(cleDe(v), { id: r.id, description: v.s.photo! });
-      if (reprise) compte.refaites++; else compte.creees++;
-    } catch (e) {
-      // Un plafond ou la dépense annoncée arrête la tâche (jamais en silence) ; une création ratée laisse la partie sans photo, et c'est dit.
-      if (e instanceof CostCapReached) throw e;
-      aDire.push(`une photo n'a pas pu être créée (${v.nomPage}, « ${v.s.nom} »)`);
-    }
-  };
   ctx.progress(0.05, L(`Je crée les photos de ton site (0 sur ${aCreer.length})`, `Creating your photos (0/${aCreer.length})`));
-  await enMemeTemps(aCreer, ENSEMBLE, async (_i, v) => { await photographier(v); faites++; ctx.progress(0.05 + 0.25 * (faites / Math.max(1, aCreer.length)), L(`Je crée les photos de ton site (${faites} sur ${aCreer.length})`, `Creating your photos (${faites}/${aCreer.length})`)); });
-  // Ensemble sur une planche : ce qu'une photo seule ne dit pas (deux fois la même, un ton qui jure), et ce qu'un client n'accepterait pas.
-  const regarder = async (l: Voulue[], suite: string) => {
-    const refus: { v: Voulue; defaut: string; grave: boolean }[] = [];
-    for (let k = 0; k < l.length; k += PHOTOS_PAR_PLANCHE) {
-      const lot = l.slice(k, k + PHOTOS_PAR_PLANCHE).filter((v) => posees.get(cleDe(v)));
-      if (!lot.length) continue;
-      const v = await ctx.step(`planche${suite}:${k / PHOTOS_PAR_PLANCHE + 1}`, async () => demander(t, `dessin-planche${suite}`, DESSIN_COUTS.planchePhotos.max, { task: "quality_control", system: PLANCHE_SYSTEM, promptKey: "syna-dessin-planche-1", maxTokens: 4_000, usageKey: `${ctx.job.id}:planche${suite}:${k}`, routing: { difficulty: "complex", prefer: { provider: fort.provider, model: fort.model, effort: "high" } },
-        prompt: demandeDeLaPlanche(lot.map((x, i) => ({ cle: `P${i + 1}`, voulue: `${court(x.s.photo ?? "")}${x.s.produit ? ` (avec « ${x.s.produit} »)` : " (aucun produit de la marque)"}` }))), images: [{ data: await plancheDePhotos(await Promise.all(lot.map(async (x, i) => ({ cle: `P${i + 1}`, data: await petit(assetData(getAsset(posees.get(cleDe(x))!.id)!), 640) })))), label: "planche" }] }, PlancheSchema));
-      for (const r of v.refus) { const x = lot[Number(/\d+/.exec(r.photo)?.[0] ?? 0) - 1]; if (x) refus.push({ v: x, defaut: r.defaut, grave: r.grave }); }
+  await enMemeTemps(aCreer, ENSEMBLE, async (_i, v) => {
+    // Un plafond ou la dépense annoncée arrête la tâche (jamais en silence) ; une création ratée laisse la partie sans photo, et c'est dit.
+    try { relues.set(cleDe(v), await photoRelue(t, v, commande(v))); }
+    catch (e) { if (e instanceof CostCapReached) throw e; aDire.push(`une photo n'a pas pu être créée (${ouElleEst(v)})`); }
+    faites++; ctx.progress(0.05 + 0.25 * (faites / Math.max(1, aCreer.length)), L(`Je crée les photos de ton site (${faites} sur ${aCreer.length})`, `Creating your photos (${faites}/${aCreer.length})`));
+  });
+  // Toutes ensemble : ce qu'une photo seule ne dit pas (deux fois la même, une qui jure). Une photo n'est jamais créée plus de deux fois.
+  const gardees = aCreer.filter((v) => relues.get(cleDe(v))?.id);
+  if (gardees.length > 1) {
+    const refus: { v: Voulue; defaut: string }[] = [];
+    for (let k = 0; k < gardees.length; k += PHOTOS_PAR_PLANCHE) {
+      const lot = gardees.slice(k, k + PHOTOS_PAR_PLANCHE);
+      if (lot.length < 2) continue;
+      const v = await ctx.step(`planche:${k / PHOTOS_PAR_PLANCHE + 1}`, async () => demander(t, "dessin-planche", DESSIN_COUTS.planchePhotos.max, { task: "quality_control", system: PLANCHE_SYSTEM, promptKey: "syna-dessin-planche-1", maxTokens: 4_000, usageKey: `${ctx.job.id}:planche:${k}`, routing: { difficulty: "complex", prefer: { provider: fort.provider, model: fort.model, effort: "high" } },
+        prompt: demandeDeLaPlanche(lot.map((x, i) => ({ cle: `P${i + 1}`, voulue: court(x.s.photo ?? "") }))), images: [{ data: await plancheDePhotos(await Promise.all(lot.map(async (x, i) => ({ cle: `P${i + 1}`, data: await petit(assetData(getAsset(relues.get(cleDe(x))!.id!)!), 640) })))), label: "planche" }] }, PlancheSchema));
+      for (const r of v.refus) { const x = lot[Number(/\d+/.exec(r.photo)?.[0] ?? 0) - 1]; if (x && !refus.some((y) => y.v === x)) refus.push({ v: x, defaut: r.defaut }); }
     }
-    return refus;
-  };
-  const creees = aCreer.filter((v) => posees.get(cleDe(v))?.description === v.s.photo);
-  const refus = creees.length > 1 ? await regarder(creees, "") : [];
-  if (refus.length) {
-    ctx.progress(0.32, L("Je refais les photos qui ne me plaisent pas", "Redoing the photos that fall short"));
-    await enMemeTemps(refus, ENSEMBLE, async (_i, r) => photographier(r.v, r.defaut));
-    // Refusée deux fois pour un défaut grave (une personne, un texte, un objet faux) : jamais posée ; la partie se compose sans elle.
-    for (const r of await regarder(refus.map((x) => x.v), ":reprise")) { if (r.grave) posees.set(cleDe(r.v), null); aDire.push(`${r.grave ? "photo retirée" : "photo à regarder"} (${r.v.nomPage}, « ${r.v.s.nom} ») : ${r.defaut}`); }
+    if (refus.length) ctx.progress(0.32, L("Je refais les photos qui se ressemblent trop", "Redoing the photos that look too alike"));
+    await enMemeTemps(refus, ENSEMBLE, async (_i, { v, defaut }) => {
+      const avant = relues.get(cleDe(v))!, garde = { ...avant, aDire: defaut };
+      if (avant.creees > 1 || !avant.vu) { relues.set(cleDe(v), garde); return; }
+      const r = await refaire(t, v, commande(v), defaut, { id: avant.id!, vu: avant.vu });
+      relues.set(cleDe(v), r.id && r.id !== avant.id ? r : { ...garde, creees: r.creees });
+    });
+  }
+  for (const v of aCreer) {
+    const r = relues.get(cleDe(v)), produit = imageDe(v.s.produit);
+    if (!r) continue;
+    compte.creees++; if (r.creees > 1) compte.refaites++;
+    if (r.id) { posees.set(cleDe(v), { id: r.id, description: v.s.photo! }); if (r.aDire) aDire.push(`photo à regarder (${ouElleEst(v)}) : ${r.aDire}`); }
+    // Aucune des deux ne peut être montrée : la vraie photo du produit prend la place, sinon la partie se compose sans photo.
+    else if (produit) { posees.set(cleDe(v), { id: produit.photo, description: `la vraie photo de « ${produit.titre} »` }); compte.remplacees++; }
+    else aDire.push(`photo retirée (${ouElleEst(v)}) : ${r.aDire}`);
   }
   // Studio d'essai : l'image gardée d'un produit tient aussi sa place sur sa carte et sur sa fiche, jamais parmi ses photos.
   const essaisPoses = Object.fromEntries(essais.filter((e) => e.gardee && e.id).flatMap((e) => { const x = m.produits.find((y) => plat(y.titre) === plat(e.titre)); return x && !x.photos.length ? [[x.handle, e.id!]] : []; }));
@@ -441,7 +473,10 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
 
   // 4) LE CONTRÔLE : ce qui se mesure (sans IA), puis un regard de directeur de création sur chaque page, et UNE reprise.
   ctx.progress(0.7, L("Je regarde ton site sur téléphone, tablette et ordinateur", "Checking your site on phone, tablet and desktop"));
-  const controler = async (l: readonly string[]) => { try { return await (siteDessineDeps.controler ?? controlerPages)(renderCustomTheme(p, monter()), l, { images: true }); } catch { return null; } };
+  const controler = async (l: readonly string[], o: Parameters<typeof controlerPages>[2] = { images: true }) => { try { return await (siteDessineDeps.controler ?? controlerPages)(renderCustomTheme(p, monter()), l, o); } catch { return null; } };
+  // D'abord la couleur et l'espace de chaque partie : deux voisines de même couleur n'en gardent qu'un (sans IA ; dessinees.ts, `unSeulEspace`).
+  const mesurerLAir = (airs: readonly AirMesure[] | undefined, l: readonly Chantier[]) => { for (const c of airs ? l : []) for (const x of c.rangees) { const a = airs!.filter((y) => y.page === c.cle && y.uid === x.section.uid), fond = a.length > 1 && a.every((y) => y.fond === a[0].fond) ? a[0].fond : null; x.section = avecSonAir(x.section, { fond, fin: a.every((y) => y.fin) }); } };
+  mesurerLAir((await controler(chantiers.map((c) => c.cle), { ecrans: ["téléphone", "ordinateur"] }))?.airs, chantiers);
   const vu = await controler(chantiers.map((c) => c.cle)), numeroDe = (c: Chantier) => (uid: string) => { const x = c.rangees.find((y) => y.section.uid === uid); return x ? String(x.n) : null; };
   const mesures = (l: readonly DefautAffiche[], c: Chantier) => mesuresDe(l, { cle: c.cle, numero: numeroDe(c) }), montage = (vues: readonly PageAffichee[], c: Chantier) => montageDe(vues, { cle: c.cle, numero: numeroDe(c) });
   const regards = vu ? await regarderLesPages(t, chantiers.map((c) => ({ ...c, numero: numeroDe(c) })), vu, { aDire, fait: (n) => ctx.progress(0.72 + 0.1 * (n / chantiers.length), L(`Je regarde chaque page (${n} sur ${chantiers.length})`, `Looking at each page (${n}/${chantiers.length})`)) }) : new Map<string, Regard>();
@@ -472,13 +507,14 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
     corrigees++; ctx.progress(0.83 + 0.08 * (corrigees / aCorriger.length), L(`Je corrige ce qui ne me plaît pas (${corrigees} sur ${aCorriger.length})`, `Fixing what falls short (${corrigees}/${aCorriger.length})`));
   });
   // Mesuré de nouveau : une page que la reprise a abîmée revient à sa version d'avant.
+  if (reprises.size) mesurerLAir((await controler([...reprises], { ecrans: ["téléphone", "ordinateur"] }))?.airs, chantiers.filter((c) => reprises.has(c.cle)));
   const apres = reprises.size ? await controler([...reprises]) : null;
   if (vu && apres) for (const c of chantiers.filter((x) => reprises.has(x.cle))) { const av = vu.defauts.filter((d) => d.page === c.cle).length, ap = apres.defauts.filter((d) => d.page === c.cle).length, w = (c as Chantier & { avant?: Pick<Chantier, "brut" | "rangees" | "absentes"> }).avant; if (w && ap > av + 1 && !w.absentes.length) { Object.assign(c, w); reprises.delete(c.cle); } }
   for (const c of chantiers) if (c.absentes.length) aDire.push(`il manque ${c.absentes.length} partie(s) sur la page « ${c.nom} » : ${c.absentes.map((n) => c.sections[n - 1].nom).join(", ")}`);
 
   // 5) UNE FICHE PAR PRODUIT, dans la mise en page validée pour le produit vedette.
   const fiche = chantiers.find((c) => c.cle === "product");
-  if (fiche && vedette && m.produits.length > 1) { ctx.progress(0.92, L("J'écris la fiche de tes autres produits", "Writing your other product pages")); fiches.push(...await fichesDesAutres(t, { fiche, vedette, phrase, m, dossier, photos, aDire, creer: (x, photo) => creerPhoto(t, x, { marque: id.marque, couleurs: id.couleurs, autres: aCreer.map((y) => court(y.s.photo!)).slice(0, 10), produit: photo }) })); }
+  if (fiche && vedette && m.produits.length > 1) { ctx.progress(0.92, L("J'écris la fiche de tes autres produits", "Writing your other product pages")); fiches.push(...await fichesDesAutres(t, { fiche, vedette, phrase, m, dossier, photos, aDire, creer: (x, produit) => photoRelue(t, x, { marque: id.marque, couleurs: id.couleurs, autres: aCreer.map((y) => court(y.s.photo!)).slice(0, 10), produit }) })); }
 
   // 6) LE SITE EST RANGÉ : il devient celui du client, à regarder ensemble. La version d'avant, s'il y en avait une, se retrouve dans l'historique.
   ctx.progress(0.97, L("Dernières vérifications", "Final checks"));

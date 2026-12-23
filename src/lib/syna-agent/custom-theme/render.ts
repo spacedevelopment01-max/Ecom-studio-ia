@@ -31,7 +31,7 @@ import { articlesEnAttente, tenueMetiers, tenueVitrine, withTenueSite, withVente
 import { factLine } from "../activity";
 import { avecLesFaitsConnus } from "./site-facts";
 import { reglagesAttrs, reglagesDePage, signeDe, signeSurPage } from "./signatures";
-import { estDessinee, marquerLesManques, remplirPartie, SOCLE } from "./dessinees";
+import { airDe, estDessinee, marquerLesManques, remplirPartie, SOCLE, unSeulEspace } from "./dessinees";
 import { produitsDessinesALEssai } from "../dessin/essai";
 
 /** Feuilles ou scripts des sections à tenue réellement présents dans public/sections (un module sans script n'en charge pas). */
@@ -197,7 +197,7 @@ export function sectionMarkup(s: CtSection, brandName: string, role: string, bus
   const tenue = /^\s*<(?:section|footer) class="tn /.test(html);
   const built = tenue ? validConstruction(s.id, s.construction) : null;
   if (tenue) html = markMissing(html);
-  const marked = html.replace(/^\s*<(section|footer)\b/, `<$1 data-ct="${s.uid}" data-ct-role="${role}"${s.clientTexts ? " data-ct-own" : ""}${layAttr}${built ? ` data-tn-c="${built}"` : ""}${tenue ? reglagesAttrs(s.id, built, s.reglages) : ""}`);
+  const marked = html.replace(/^\s*<(section|footer)\b/, `<$1 data-ct="${s.uid}" data-ct-role="${role}"${s.clientTexts ? " data-ct-own" : ""}${layAttr}${built ? ` data-tn-c="${built}"` : ""}${tenue ? reglagesAttrs(s.id, built, s.reglages) : ""}${airDe(s)}`);
   return marked;
 }
 
@@ -586,7 +586,7 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   const name = p.brand?.name || p.name || "";
   const roleOf = (place: string) => (place === "en-tête" ? "header" : place === "pied de page" ? "footer" : place === "recherche" ? "search" : "page");
   // Un site dessiné (dessinees.ts) : le socle de ses parties, leur style commun, puis celui de chacune.
-  const own = [...(allSections(t).some((x) => estDessinee(x.s)) ? [SOCLE, t.dessin?.feuille ?? ""] : []), ...allSections(t).filter((x) => x.s.css).map((x) => x.s.css!)].join("\n");
+  const own = [...(allSections(t).some((x) => estDessinee(x.s)) ? [SOCLE, t.dessin?.feuille ?? ""] : []), ...allSections(t).filter((x) => x.s.css).map((x) => x.s.css!), unSeulEspace(allSections(t).map((x) => x.s))].join("\n");
   const sampleTexts = allSections(t).some((x) => !x.s.clientTexts);
   const flags = siteFlags(buyFlags(featuresOf(p.id)), t.settings, (() => { try { return freeShippingFrom(companyOf(p.id).shipping); } catch { return null; } })());
   // Tiroir de panier à tenue : c'est lui qui s'ouvre (l'ancien tiroir, qui déplaçait la page panier, ne s'en mêle pas).

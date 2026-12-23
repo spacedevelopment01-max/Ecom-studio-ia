@@ -130,7 +130,7 @@ describe("le site relu au téléphone", () => {
     const relire = (l: "fr" | "en" = "fr") => (l === "fr" ? fr : en)(() => relectureDuMois(loadProject(pid), { refaire: true }));
     expect((await relire())!).not.toHaveProperty("telephone");
     const page = S.loadCustomTheme(pid)!.pages[0]; let vues: readonly string[] = [], ecrans: readonly string[] | undefined;
-    relectureDeps.controler = async (_h, l, o) => { vues = l; ecrans = o?.ecrans; return { vues: [], defauts: [
+    relectureDeps.controler = async (_h, l, o) => { vues = l; ecrans = o?.ecrans; return { vues: [], airs: [], defauts: [
       { page: page.key, ecran: "téléphone", uid: "x", quoi: "« Demander un devis » sort de l'écran" }, { page: page.key, ecran: "téléphone", uid: "x", quoi: "« Nos horaires » est écrit trop petit (11 px)" },
       { page: page.key, ecran: "téléphone", uid: "x", quoi: "un grand vide de 400 px" }, { page: page.key, ecran: "ordinateur", uid: "x", quoi: "« Autre » sort de l'écran" }] }; };
     const r = (await relire())!, x = r.aCorriger.filter((y) => y.genre === "telephone");
@@ -139,7 +139,7 @@ describe("le site relu au téléphone", () => {
     expect(x[0].dit).toBe(`Sur un téléphone, page « ${page.label} » : « Demander un devis » sort de l'écran ; « Nos horaires » est écrit trop petit.`);
     expect(x[0].demande).toContain("Corrige l'affichage au téléphone de ma page"); expect(x[0].dit).not.toMatch(/px|contraste/);
     expect((await relire("en"))!.aCorriger.find((y) => y.genre === "telephone")!.dit).toMatch(/^On a phone, page “.+”: “Demander un devis” runs off the screen; “Nos horaires” is too small to read\.$/);
-    await relire(); relectureDeps.controler = async () => ({ defauts: [], vues: [] });
+    await relire(); relectureDeps.controler = async () => ({ defauts: [], vues: [], airs: [] });
     expect((await relire())!.regle.join(" ")).toContain("Sur un téléphone"); expect(fr(() => vueDeLaRelecture(loadProject(pid)))).toMatchObject({ etat: "lue", telephone: vues.length });
   }, 60_000);
 });

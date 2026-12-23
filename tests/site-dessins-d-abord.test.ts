@@ -55,9 +55,9 @@ describe("le premier temps, son accueil dessiné : le devis, les consignes", asy
     // Un seul écran du téléphone dessiné (30 novembre 2026) ; la répartition en écrans reste pour lui.
     expect(M.ECRANS_DESSINES).toBe(1);
     expect(J.DESSINS_DE_L_ACCUEIL).toBe(4);
-    // Probable : les coûts réels du dernier essai (havane-3) : plan 0,1816 €, juge 0,0583 €, un dessin d'ordinateur
+    // Probable : les coûts réels du dernier essai (havane-3) : plan 0,1816 €, le juge calculé au niveau élevé (0,0583 € mesurés au niveau faible), un dessin d'ordinateur
     // 0,0479 €, le premier écran du téléphone 0,054 €, une relecture 0,0279 €.
-    expect([c.plan.probable, c.juge.probable, c.dessin.probable, c.ecran.probable, c.relecture.probable]).toEqual([182_000, 58_000, 48_000, 55_000, 28_000]);
+    expect([c.plan.probable, c.juge.probable, c.dessin.probable, c.ecran.probable, c.relecture.probable]).toEqual([182_000, 115_000, 48_000, 55_000, 28_000]);
     // Les reprises au compte du client, à leur part mesurée dans havane-3 : aucun dessin d'ordinateur refusé, cinq écrans
     // du téléphone sur six.
     expect(J.PART_DES_DESSINS_REFAITS).toEqual({ ordinateur: 0, telephone: 5 / 6 });
@@ -65,13 +65,13 @@ describe("le premier temps, son accueil dessiné : le devis, les consignes", asy
     expect(J.probableDesReprises()).toBe(Math.round((5 / 6) * tel));
     expect(d.probableMicro).toBe(p.plan + p.juge + ordi + tel + J.probableDesReprises());
     // Au change du jour de l'essai, le montant relevé ce jour-là ; au change en vigueur (0,929887), 8 % de plus, comme la facture.
-    expect(await auChangeDuJourDeLEssai(() => J.dessinsQuote().probableMicro)).toBe(620_167);
-    expect(d.probableMicro! / 620_167).toBeCloseTo(usdToEur() / 0.86, 4);
+    expect(await auChangeDuJourDeLEssai(() => J.dessinsQuote().probableMicro)).toBe(677_167);
+    expect(d.probableMicro! / 677_167).toBeCloseTo(usdToEur() / 0.86, 4);
     // Le plafond, en coulisses : toutes les reprises (chaque dessin refait et relu deux fois, chaque appel à son plus cher
     // mesuré), plus la réserve entière de la dernière relecture ; jamais moins que le double du probable.
     const w = J.piresCouts();
     expect(J.pireCasDesDessins()).toBe(w.plan + w.juge + 8 * w.dessin + 7 * w.relecture + c.relecture.max);
-    expect(await auChangeDuJourDeLEssai(() => [J.pireCasDesDessins(), J.dessinsQuote().maxMicro])).toEqual([1_489_483, 1_489_483]);
+    expect(await auChangeDuJourDeLEssai(() => [J.pireCasDesDessins(), J.dessinsQuote().maxMicro])).toEqual([1_579_111, 1_579_111]);
     expect(d.maxMicro).toBe(Math.max(J.pireCasDesDessins(), 2 * d.probableMicro!));
     // Rien à la charge du Studio.
     expect(d.studioMaxMicro).toBe(0);
@@ -159,7 +159,7 @@ describe("le premier temps : la tâche, sur la fiche enrichie de Havane (sans ap
     run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", jobId, t.user.id, t.pid, J.SINA_DESSIN_JOB, "Dessins", JSON.stringify(payload), "running", now(), now(), now());
     const appels: (import("@/lib/ai/llm").AppelMesure & { deja: number })[] = [];
     // Ce que chaque étape a coûté pour de vrai, inscrit après sa réponse (le déjà dépensé compte pour les suivantes) : le
-    // plus cher mesuré dans les essais réels des dessins de Havane (plan 0,2268 €, juge 0,0604 €, un dessin 0,0594 €, une
+    // plus cher mesuré dans les essais réels des dessins de Havane (plan 0,2268 €, le juge calculé au niveau élevé, un dessin 0,0594 €, une
     // relecture 0,0438 €).
     const W = J.PIRES_COUTS_MESURES;
     // `reserver` : le vrai circuit du budget (réservé puis réglé), au client ou au Studio selon la charge de l'appel.
@@ -226,7 +226,7 @@ describe("le premier temps : la tâche, sur la fiche enrichie de Havane (sans ap
     }
     const q = J.dessinsQuote();
     fs.writeFileSync("docs/studio/plafonds-des-dessins-de-l-accueil.json", `${JSON.stringify({
-      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (30 novembre 2026 : trois dessins d'ordinateur et le premier écran du téléphone, tout au compte du client), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré dans les essais réels des dessins de Havane (havane-2 et havane-3) pour les étapes d'avant (plan 0,2268 €, juge 0,0604 €, dessin 0,0594 €, relecture 0,0438 €). Dessins 1 à 3 : l'ordinateur ; 4 : le premier écran du téléphone. Devis du client : probable d'après l'essai réel havane-3 (plan 0,182 €, juge 0,058 €, un dessin d'ordinateur 0,048 €, l'écran du téléphone 0,055 €, une relecture 0,028 €), les quatre dessins et leur première relecture, plus les dessins refaits et leur seconde relecture à la part mesurée dans havane-3 (ordinateur : 0 sur 3 ; téléphone : 5 sur 6) ; maximum : chaque dessin refait et relu deux fois, chaque appel à son plus cher mesuré, plus la réserve entière de la dernière relecture (0,42 €), jamais moins que le double du probable. Rien n'est à la charge du Studio (borne 0). pireCas : chaque dessin refusé, le dernier appel de chaque scénario.",
+      note: "Mesuré sans appel par tests/site-dessins-d-abord.test.ts (30 novembre 2026 : trois dessins d'ordinateur et le premier écran du téléphone, tout au compte du client), fiche de Havane portée à la taille maximale, plan de dix sections au plus long, deux produits photographiés. Euros. coutMaxCalcule : la réserve que le Studio prend avant l'appel ; plafondRestant : ce que l'étape peut encore engager (son plafond, dans celui de la tâche) ; dejaDepense : le plus cher mesuré dans les essais réels des dessins de Havane (havane-2 et havane-3) pour les étapes d'avant (plan 0,2268 €, dessin 0,0594 €, relecture 0,0438 € ; le juge, passé au niveau élevé le 23 décembre 2026, est calculé : 0,15 €). Dessins 1 à 3 : l'ordinateur ; 4 : le premier écran du téléphone. Devis du client : probable d'après l'essai réel havane-3 (plan 0,182 €, juge calculé 0,115 €, un dessin d'ordinateur 0,048 €, l'écran du téléphone 0,055 €, une relecture 0,028 €), les quatre dessins et leur première relecture, plus les dessins refaits et leur seconde relecture à la part mesurée dans havane-3 (ordinateur : 0 sur 3 ; téléphone : 5 sur 6) ; maximum : chaque dessin refait et relu deux fois, chaque appel à son plus cher mesuré, plus la réserve entière de la dernière relecture (0,42 €), jamais moins que le double du probable. Rien n'est à la charge du Studio (borne 0). pireCas : chaque dessin refusé, le dernier appel de chaque scénario.",
       devisDesDessins: { probable: q.probableMicro! / 1e6, maximum: q.maxMicro / 1e6, arretAuDouble: (2 * q.probableMicro!) / 1e6, studioMaximum: q.studioMaxMicro! / 1e6, partDesDessinsRefaits: J.PART_DES_DESSINS_REFAITS, reprisesProbables: J.probableDesReprises() / 1e6 },
       appels: lignes,
     }, null, 1)}\n`);
@@ -326,15 +326,15 @@ describe("le premier temps : la tâche, sur la fiche enrichie de Havane (sans ap
       pire.push({ scenario: nom, comptage, derniereRelecture: { coutMaxCalcule: eur(derniere.detail.totalMicro), dejaDepense: eur(derniere.deja), plafondDeLaTache: eur(r.payload.capMicro), doubleDeLAnnonce: eur(2 * q.probableMicro!) }, pauseAuDoubleDeLAnnonce: arret ? { dejaDepense: eur(arret.avant), appelSuivant: eur(arret.appel) } : null });
       // Le scénario mesuré le plus courant (l'écran du téléphone refait, cinq fois sur six dans havane-3) ne s'arrête jamais.
       if (nom === "l'écran du téléphone refait") expect(arret, `${comptage}, ${nom}`).toBeNull();
-      // Au pire cas (les quatre dessins refusés, chaque appel à son plus cher mesuré), la tâche ne dépasse jamais en
-      // silence le double de l'annonce : elle s'arrête avant une relecture du téléphone (sept dessins faits) et SINA demande
-      // au client. À l'entrée comptée au plus (un jeton par octet), un dessin plus tôt depuis le 15 décembre 2026, avant la
-      // seconde relecture du troisième dessin d'ordinateur : le change (0,929887 au lieu de 0,86) porte sa réserve de 0,376 €
-      // à 0,407 €, l'annonce, mesurée en euros le 29 novembre, ne bouge pas (0,863 € déjà dépensés, arrêt à 1,240 €).
-      else {
-        const faits = comptage === "un jeton par octet" ? 6 : 7;
+      // Au pire cas (les quatre dessins refusés, chaque appel à son plus cher mesuré), la tâche ne dépasse jamais en silence le double de
+      // l'annonce. À la vraie longueur des demandes, elle va au bout sous ce double ; à l'entrée comptée au plus (un jeton par octet), elle
+      // s'arrête avant l'appel qui pourrait le franchir et SINA demande au client.
+      else if (comptage === "un jeton pour deux signes") {
+        expect(arret, `${comptage}, ${nom}`).toBeNull();
+        expect(W.plan + W.juge + n * (W.dessin + W.relecture)).toBeLessThanOrEqual(2 * q.probableMicro!);
+      } else {
         expect(arret, `${comptage}, ${nom}`).not.toBeNull();
-        expect(arret!.avant, `${comptage}, ${nom}`).toBeGreaterThanOrEqual(W.plan + W.juge + faits * W.dessin + (faits - 1) * W.relecture);
+        expect(arret!.avant, `${comptage}, ${nom}`).toBeGreaterThanOrEqual(W.plan + W.juge + 6 * W.dessin + 5 * W.relecture);
         expect(arret!.avant + arret!.appel).toBeGreaterThan(2 * q.probableMicro!);
       }
     }

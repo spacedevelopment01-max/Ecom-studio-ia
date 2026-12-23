@@ -30,13 +30,18 @@ export function codeModel(): { provider: "anthropic" | "openai" | "google"; mode
 export const CODE_OUTPUT_TOKENS = 48_000;
 /** Mesures de l'essai du 19 novembre 2026 (micro-euros), avec leur plafond. */
 export const DESSIN_COUTS = {
-  // Probable : le dernier essai réel de Havane (havane-3, 29 novembre 2026 au soir : plan 0,1816 € ; juge 0,0583 €). Les
-  // deux essais d'avant : plan 0,1648 € et 0,2268 € ; juge 0,0474 € et 0,0604 €.
+  // Probable : le dernier essai réel de Havane (havane-3, 29 novembre 2026 au soir : plan 0,1816 €). Les deux essais
+  // d'avant : 0,1648 € et 0,2268 €.
   plan: { probable: 182_000, max: 400_000 },
-  juge: { probable: 58_000, max: 300_000 },
-  // Réserve prise par le Studio avant chaque dessin : 0,186 € mesuré le 19 novembre 2026 (essai réel : un plafond de
-  // 0,16 € a arrêté la tâche avant le premier dessin). Le plafond suit la vraie réserve (imageMaxMicro).
-  image: { probable: 115_000, max: 200_000 },
+  // Le juge des faits, au niveau de réflexion élevé depuis le 23 décembre 2026 comme tous les autres juges du Studio (un fait inventé est ce
+  // qu'il y a de pire sur le site d'un client). Calculé ; les 0,0583 € mesurés l'étaient au niveau faible.
+  juge: { probable: 115_000, max: 450_000 },
+  /**
+   * UNE PHOTO DU SITE (1536 × 1024, son dessin et parfois son produit joints) : le même modèle, la même finesse et le même nombre de pixels
+   * qu'un dessin de l'ordinateur, mesuré de 0,0443 à 0,0594 € aux essais réels du 29 novembre 2026. Elle était comptée 0,115 € jusqu'au
+   * 23 décembre 2026, plus de deux fois son prix. Le plafond suit la vraie réserve (`imageMaxMicro`).
+   */
+  image: { probable: 52_000, max: 200_000 },
   /**
    * UN DESSIN DE L'ORDINATEUR : la moyenne des trois dessins de l'essai réel havane-3 (29 novembre 2026, 1024 × 1536 :
    * 0,0443 à 0,0521 €, moyenne 0,0479 €). Le plafond est celui d'une image (imageMaxMicro).
@@ -56,23 +61,19 @@ export const DESSIN_COUTS = {
    */
   relecture: { probable: 28_000, max: 420_000 },
   code: { probable: 300_000, max: 900_000 },
-  /**
-   * Contrôle de fidélité d'une photo qui met un produit en scène (deux images, une courte réponse). Plafond : la réserve
-   * que le Studio prend avant l'envoi, 8 000 jetons de sortie au moins, soit environ 0,08 € (essai réel du 19 novembre
-   * 2026 sur Braise : un plafond de 0,04 € a empêché les six contrôles de partir, et les vraies photos ont été posées).
-   */
-  fidele: { probable: 15_000, max: 120_000 },
   // CE QUI SUIT N'A PAS ENCORE ÉTÉ MESURÉ (23 décembre 2026, les autres pages et le vrai site) : calculé sur les prix du catalogue et la
   // longueur des demandes et des réponses attendues ; à remplacer par les mesures du premier essai réel.
   planPages: { probable: 320_000, max: 1_100_000 },
-  jugePages: { probable: 90_000, max: 450_000 },
+  jugePages: { probable: 170_000, max: 650_000 },
   /** Le code d'une autre page que l'accueil (son style commun est déjà écrit). */
   codePage: { probable: 140_000, max: 650_000 },
   /** Les mots des pièces qui fonctionnent, tout le site en un appel. */
   mots: { probable: 55_000, max: 350_000 },
   /** Les fiches des autres produits, tous en un appel. */
   fiches: { probable: 70_000, max: 450_000 },
-  /** Les photos d'une page regardées ensemble, sur une planche. */
+  /** Une photo du site relue seule, à côté de la vraie photo du produit qu'elle met en scène : le même relecteur et la même taille que pour un dessin. */
+  relecturePhoto: { probable: 28_000, max: 420_000 },
+  /** Les photos du site regardées ensemble, sur une planche. */
   planchePhotos: { probable: 45_000, max: 420_000 },
   /** Une page affichée, regardée à côté de ses dessins. */
   regard: { probable: 85_000, max: 420_000 },
@@ -121,10 +122,11 @@ export const DESSINS_DE_L_ACCUEIL = DESSINS_ORDINATEUR_N + ECRANS_AU_DEVIS;
 export const MULTIPLE_DU_PLAFOND_DES_DESSINS = 2;
 /**
  * Les appels les plus chers mesurés dans les essais réels des dessins de Havane (havane-2 et havane-3, 29 novembre 2026,
- * `appels.json`) : le plan 0,2268 €, le juge 0,0604 €, un dessin 0,0594 €, une relecture 0,0438 €. Ils servent au pire
- * cas du plafond de la tâche (chaque dessin refait et relu deux fois, chaque appel à son plus cher).
+ * `appels.json`) : le plan 0,2268 €, un dessin 0,0594 €, une relecture 0,0438 €. Le juge, lui, est calculé : 0,0604 € au
+ * plus cher au niveau faible, il réfléchit au niveau élevé depuis le 23 décembre 2026. Ils servent au pire cas du plafond
+ * de la tâche (chaque dessin refait et relu deux fois, chaque appel à son plus cher).
  */
-export const PIRES_COUTS_MESURES = { plan: 226_839, juge: 60_372, dessin: 59_445, relecture: 43_816 } as const;
+export const PIRES_COUTS_MESURES = { plan: 226_839, juge: 150_000, dessin: 59_445, relecture: 43_816 } as const;
 /** Les mêmes, au change en vigueur. */
 export function piresCouts(): Record<keyof typeof PIRES_COUTS_MESURES, number> {
   return Object.fromEntries(Object.entries(PIRES_COUTS_MESURES).map(([k, v]) => [k, Math.round(auChangeEnVigueur(v))])) as Record<keyof typeof PIRES_COUTS_MESURES, number>;
@@ -180,8 +182,8 @@ export function imagesDEssaiQuote(produits: number): { probableMicro: number; ma
 
 /** La part des dessins refaits sur une page (non mesurée : une sur quatre), et celle des pages reprises après le regard. */
 export const PART_DES_PAGES_REPRISES = 0.5;
-/** Photos créées en trop, refaites après la planche de contrôle (non mesuré). */
-export const PART_DES_PHOTOS_REFAITES = 0.15;
+/** Photos du site refaites après leur relecture : 7 refusées sur 25 à l'essai réel du 17 novembre 2026 (le relecteur d'alors ; à mesurer avec celui-ci). */
+export const PART_DES_PHOTOS_REFAITES = 7 / 25;
 /** Photos regardées ensemble sur une planche. */
 export const PHOTOS_PAR_PLANCHE = 9;
 const dessinsDes = (pages: readonly Pick<PageADessiner, "dessins">[]) => pages.reduce((n, p) => n + p.dessins, 0);
@@ -198,13 +200,13 @@ export function pagesQuote(pages: readonly Pick<PageADessiner, "dessins">[]): Co
 }
 
 /** Ce que le vrai site demande : ses pages à coder, ses photos à créer, les fiches des autres produits. */
-export type TailleDuSite = { pages: number; photos: number; /** Les photos qui mettent un vrai produit en scène (comparées à lui). */ mises: number; autresProduits: number; imagesDEssai?: number };
+export type TailleDuSite = { pages: number; photos: number; autresProduits: number; imagesDEssai?: number };
 /** LE TROISIÈME TEMPS : les photos, le code de chaque page, les contrôles et une reprise de ce qui n'est pas juste. */
 export function siteCodeQuote(t: TailleDuSite): CostEstimate {
-  const p = coutsProbables(), c = DESSIN_COUTS, fiches = Math.min(FICHES_ECRITES, t.autresProduits), photos = t.photos + fiches * PHOTOS_PAR_FICHE, planches = Math.ceil(photos / PHOTOS_PAR_PLANCHE), e = imagesDEssaiQuote(t.imagesDEssai ?? 0);
-  const probable = Math.round(photos * p.image * (1 + PART_DES_PHOTOS_REFAITES) + t.mises * p.fidele + planches * p.planchePhotos + p.code + t.pages * p.codePage + p.mots + (fiches ? p.fiches : 0) + (t.pages + 1) * (p.regard + PART_DES_PAGES_REPRISES * p.corriger));
-  // Au pire : chaque photo refaite une fois, chaque page reprise, et de quoi laisser partir le dernier appel (sa réserve entière).
-  const pire = Math.round(2 * photos * p.image + t.mises * p.fidele * 2 + 2 * planches * p.planchePhotos + 1.8 * p.code + t.pages * 1.8 * p.codePage + 2 * p.mots + (fiches ? 2 * p.fiches : 0) + (t.pages + 1) * (1.5 * p.regard + 1.5 * p.corriger)) + Math.max(c.code.max, imageMaxMicro());
+  const p = coutsProbables(), c = DESSIN_COUTS, fiches = Math.min(FICHES_ECRITES, t.autresProduits), photos = t.photos + fiches * PHOTOS_PAR_FICHE, une = p.image + p.relecturePhoto, planches = Math.ceil(t.photos / PHOTOS_PAR_PLANCHE), e = imagesDEssaiQuote(t.imagesDEssai ?? 0);
+  const probable = Math.round(photos * une * (1 + PART_DES_PHOTOS_REFAITES) + planches * p.planchePhotos + p.code + t.pages * p.codePage + p.mots + (fiches ? p.fiches : 0) + (t.pages + 1) * (p.regard + PART_DES_PAGES_REPRISES * p.corriger));
+  // Au pire : chaque photo refaite et relue une fois, un peu plus chères que prévu, chaque page reprise, et de quoi laisser partir le dernier appel (sa réserve entière).
+  const pire = Math.round(2.4 * photos * une + 1.5 * planches * p.planchePhotos + 1.8 * p.code + t.pages * 1.8 * p.codePage + 2 * p.mots + (fiches ? 2 * p.fiches : 0) + (t.pages + 1) * (1.5 * p.regard + 1.5 * p.corriger)) + Math.max(c.code.max, imageMaxMicro());
   return { probableMicro: probable + e.probableMicro, maxMicro: pire + e.maxMicro, studioMaxMicro: 0, studioProbableMicro: 0, label: L("ton vrai site, fait d'après tes dessins : les photos, le code de chaque page, puis la vérification sur téléphone, tablette et ordinateur", "your real site, built from your drawings: photos, code for every page, then checks on phone, tablet and desktop") };
 }
 /** REGARDER SEULEMENT le vrai site déjà posé, page par page (rien n'est recréé). */

@@ -43,6 +43,8 @@ export type CtSection = {
   reglages?: Reglages | null;
   /** Cachée par le client (edition.ts) : gardée dans son site, jamais montrée ni envoyée. */
   cachee?: boolean;
+  /** Partie dessinée, mesurée sur la page affichée : sa couleur, si elle finit par un espace, et l'allure mesurée (dessinees.ts, `unSeulEspace`). */
+  air?: { fond: string; fin: boolean; de: string };
 };
 /** Disposition d'une section : inverser texte et image, alignement du texte, cadre ou pleine largeur, fond. */
 export type SectionLayout = { flip?: boolean; align?: "left" | "center"; frame?: "frame" | "full"; bg?: "light" | "soft" | "dark" };

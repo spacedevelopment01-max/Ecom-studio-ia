@@ -68,7 +68,7 @@ describe("les images d'essai : la méthode et le devis (sans appel)", async () =
   it("le devis du vrai site compte les images d'essai : probable avec une reprise sur quatre (non mesurée), maximum avec chaque image refaite et relue ; aucune pour un vrai projet", () => {
     expect(R.TAUX_DES_REPRISES.imageDEssai).toMatchObject({ taux: 0.25, mesure: false });
     expect(R.TAUX_DES_REPRISES.imageDEssai.source).toMatch(/non mesuré/);
-    const p = J.coutsProbables(), une = { probable: p.image + p.relecture, max: J.imageMaxMicro() + J.DESSIN_COUTS.relecture.max }, taille = { pages: 5, photos: 6, mises: 2, autresProduits: 2 };
+    const p = J.coutsProbables(), une = { probable: p.image + p.relecture, max: J.imageMaxMicro() + J.DESSIN_COUTS.relecture.max }, taille = { pages: 5, photos: 6, autresProduits: 2 };
     expect(J.imagesDEssaiQuote(0)).toEqual({ probableMicro: 0, maxMicro: 0 });
     expect(J.imagesDEssaiQuote(3)).toEqual({ probableMicro: Math.ceil(3 * une.probable + 0.25 * une.probable), maxMicro: Math.ceil(3 * une.max + 3 * une.max) });
     const sans = J.siteCodeQuote(taille), avec = J.siteCodeQuote({ ...taille, imagesDEssai: 3 }), e = J.imagesDEssaiQuote(3);

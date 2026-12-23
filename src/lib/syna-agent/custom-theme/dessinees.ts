@@ -364,3 +364,20 @@ export function textesAbsents(html: string, attendus: readonly string[], vivants
 
 /** Une partie prête à entrer dans le site. */
 export const partieDuSite = (uid: string, nom: string, html: string, css: string, intent?: string): CtSection => ({ uid, id: PARTIE, nom, html, clientTexts: true, ...(css ? { css } : {}), ...(intent ? { intent } : {}) });
+
+// ---------------------------------------------------------------- un seul espace entre deux parties de même couleur
+
+/** Ce qui fait l'allure d'une partie : ses classes et son style, sans son repère (la même partie, sur la fiche d'un autre produit, en a un autre). */
+const allureDe = (s: Pick<CtSection, "uid" | "css" | "html">): string => { let h = 5381; for (const c of `${/^\s*<section\b[^>]*\bclass="([^"]*)"/.exec(s.html ?? "")?.[1] ?? ""}|${(s.css ?? "").split(s.uid).join("")}`) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+/** La partie, avec ce que le Studio a mesuré d'elle sur la page affichée (rien d'uni : aucune règle). */
+export const avecSonAir = (s: CtSection, m: { fond: string | null; fin: boolean } | null): CtSection => { const { air: _avant, ...reste } = s; return m?.fond && /^[0-9a-f]{6}$/.test(m.fond) ? { ...reste, air: { fond: m.fond, fin: m.fin, de: allureDe(s) } } : reste; };
+/**
+ * AUCUN TROU ENTRE DEUX PARTIES (23 décembre 2026). Chaque partie porte son espace en haut et en bas : deux voisines de même couleur en
+ * montraient donc le double, un grand vide au milieu de la page. La seconde ne remet pas le sien quand la première vient de finir par le
+ * sien. La règle est portée par la page, pas par la partie : elle suit les parties où que le client les déplace. Une partie réécrite ou
+ * recolorée depuis sa mesure n'y est plus soumise.
+ */
+export const airDe = (s: CtSection): string => (s.air && !s.layout?.bg && s.air.de === allureDe(s) ? ` data-dz-f="${s.air.fond}"${s.air.fin ? " data-dz-fin" : ""}` : "");
+export function unSeulEspace(l: readonly CtSection[], boutique = false): string {
+  return [...new Set(l.filter((s) => airDe(s)).map((s) => s.air!.fond))].map((f) => { const avant = `.dz[data-dz-f="${f}"][data-dz-fin]`, elle = `.dz[data-dz-f="${f}"]`; return `${boutique ? `.shopify-section:has(>.ctw>${avant})+.shopify-section>.ctw>${elle}` : `.ctw ${avant}+${elle}`}{padding-top:0}`; }).join("\n");
+}

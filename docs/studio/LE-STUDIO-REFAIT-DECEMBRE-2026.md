@@ -17,8 +17,10 @@ attendent l'accord écrit du propriétaire. La page qui le lui montre en images 
 **La marque** : planche en vrai comme suite normale d'une identité choisie ; esquisses, noms et planches refaits à la demande ; un logo compris par ses mots.
 
 **Le site** : **aucun thème préfait pour un nouveau client**. SINA dessine son accueil, puis toutes ses autres pages, il les regarde, puis elle les code et les
-pose dans l'onglet Boutique (ou Site, pour un métier de services). Trois accords, trois prix annoncés (`src/lib/syna-agent/dessin/`). Chaque page est ensuite
-affichée sur téléphone, tablette et ordinateur, et ce qui dépasse, se coupe ou se lit mal est corrigé. Un clic sur l'aperçu pour changer un texte, une photo, un
+pose dans l'onglet Boutique (ou Site, pour un métier de services). Trois accords, trois prix annoncés (`src/lib/syna-agent/dessin/`). Chaque dessin est relu, et chaque photo
+aussi : seule, en grand, gardée à 8 sur 10 ou plus, refaite une fois sinon, jamais posée si elle montre une personne, un texte ou un produit qui n'est pas le sien
+(`tests/photos-du-site-relues.test.ts`). Chaque page est ensuite affichée sur téléphone, tablette et ordinateur, et ce qui dépasse, se coupe ou se lit mal est corrigé.
+Deux parties voisines de même couleur ne gardent qu'un espace entre elles, même quand le client les déplace (`tests/un-seul-espace.test.ts`). Un clic sur l'aperçu pour changer un texte, une photo, un
 bouton ; pages, menu et sections à la main ; départ vers Shopify, WooCommerce ou PrestaShop, dossier complet pour Wix et Squarespace ; un site de services
 hébergé par le Studio, à jour d'un geste. Les projets d'avant gardent leur thème et leurs outils. L'accueil public et la page des démonstrations montrent
 encore les quinze anciens thèmes : à remplacer avec le propriétaire, quand il choisira les démonstrations.
@@ -27,6 +29,14 @@ Aucun bouton ne ramène à l'accueil par oubli ; ce qui manque avant la mise en 
 **La communication** : écrire, corriger, valider, publier d'un geste ; vidéo gratuite faite avec les vraies photos ; vidéo scène par scène ; publicités réunies en campagne ; articles et mots
 cherchés sur Google en langage simple.
 
+**L'Atelier** (images et vidéos, `tests/atelier-*.test.ts`) : agrandir le cadre d'une photo (ce bouton ne marchait pas), vrai format vertical sans couper le produit,
+retouches qui gardent l'image entière, produit choisi et photo vue avant le prix, refus et pannes dits simplement, coût probable seul. Sans clé de vidéo, le
+Studio fait une photo animée gratuite, et l'écran le dit avant le clic. Les vidéos parlées ont une nouvelle voix (l'ancienne s'arrête le 6 janvier 2027 chez son
+fabricant), chaque phrase dite est comparée au texte. Les images et les vidéos de démonstration restent à faire avec le propriétaire (« nous reviendrons sur
+ce sujet »).
+
+**L'administration** : une page « Réglages de SINA », la vérification gratuite des clés et des modèles, ce à quoi sert vraiment chaque réglage.
+
 **La gestion** (tout ce que Codex a construit est gardé) : marges, demandes, clients, devis, factures avec données au format légal, règlements, avoirs, registre.
 Depuis le 23 décembre, une commande annulée ou un abonnement arrêté y reste jusqu'à ce qu'il soit réglé, avec la date limite de remboursement.
 
@@ -34,6 +44,18 @@ Un jour férié arrive et l'agenda est ouvert : le Studio demande au client s'il
 
 **Partout** : chaque refus se lit en français simple ; un seul compte des créations, le même pour SINA, le ciel et les onglets ; une notification mène à ce
 dont elle parle ; les écrans se mettent à jour seuls.
+
+## Quelle IA fait quoi
+
+| Travail | Fabricant |
+|---|---|
+| Parler, comprendre, décider, choisir ses gestes ; écrire la marque et les textes ; juger et relire | Anthropic, le modèle le plus fort, réflexion élevée pour tout ce qui juge |
+| Trier, classer, lire en premier | Anthropic, les modèles rapides |
+| Toutes les images (logos, planches, dessins et photos du site, publications, Atelier) ; les angles ; le code du site ; la voix des vidéos ; le contrôle gratuit des photos envoyées | OpenAI |
+| Les vraies vidéos | Google, dès qu'une clé est saisie ; sans clé, une photo animée gratuite |
+
+Les onze modèles d'Anthropic et d'OpenAI dont le Studio se sert ont été retrouvés dans les listes officielles le 23 décembre (contrôle gratuit). Un modèle se change
+dans Administration, sans toucher au code. Deux clés suffisent pour ouvrir : Anthropic et OpenAI (Administration › Fournisseurs IA, puis « Vérifier toutes les clés »).
 
 ## Les dix-sept engagements, relus à froid le 23 décembre
 

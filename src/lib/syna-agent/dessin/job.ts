@@ -14,6 +14,7 @@ import type { JobContext } from "../../jobs";
 import { loadProject, remember, type Project } from "../../projects";
 import { listProducts } from "../../products/catalog";
 import { assetData, getAsset } from "../../library";
+import { JUGE_ROUTING } from "../../orchestrator/policy";
 import { recopieEnClair, strategieChoisie } from "../angles-v2/communication";
 import { siteCopyModel } from "../custom-theme/brand";
 import { educated } from "../custom-theme/knowledge";
@@ -66,7 +67,7 @@ async function runAccueil(ctx: JobContext, a: DessinPayload, p: Project) {
   // 2) Le juge des faits, avant le moindre dessin payé.
   ctx.progress(0.12, L("Je relis chaque texte contre ton dossier", "Checking every fact"));
   const jugement = await ctx.step("juge", () => demander(t, "dessin-juge", DESSIN_COUTS.juge.max, {
-    task: "quality_control", system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-1", maxTokens: 6_000, usageKey: `${ctx.job.id}:juge`, routing: { difficulty: "complex" },
+    task: "quality_control", system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-1", maxTokens: 14_000, usageKey: `${ctx.job.id}:juge`, routing: JUGE_ROUTING,
     prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE :\n${plan0.sections.map((s, i) => `${i + 1}. « ${s.nom} » : ${s.textes.map((x) => `« ${x} »`).join(" ")}`).join("\n")}${recopiesPourLeJuge(recopiesDuPlan(plan0, strategie))}`,
   }, JugementSchema));
   const juge = appliquerJugement(plan0, jugement), net = nettoyerPlan(juge.plan), choix = coqueDuPlan(net.plan, m.coque);

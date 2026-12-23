@@ -39,7 +39,7 @@ export function quoteDuTemps(p: Project, temps: Temps, o: { conversationId?: str
   const m = matiereDuSite(p);
   if (temps === "pages") return pagesQuote(pagesDuSite(m.metier).dessinees);
   const autres = s?.pages?.liste ?? [], sections = [...(s?.accueil.plan.sections ?? []).filter((x) => x.photo && !x.sienne && !x.retiree).slice(0, PHOTOS_ACCUEIL), ...autres.flatMap((x) => x.sections.filter((y) => y.photo && !y.sienne && !y.retiree))];
-  return siteCodeQuote({ pages: autres.length, photos: sections.length, mises: sections.filter((x) => x.produit).length, autresProduits: Math.max(0, m.produits.length - 1), imagesDEssai: imagesDEssaiACreer(p, o.conversationId) });
+  return siteCodeQuote({ pages: autres.length, photos: sections.length, autresProduits: Math.max(0, m.produits.length - 1), imagesDEssai: imagesDEssaiACreer(p, o.conversationId) });
 }
 const nombreDeDessins = (s: SiteDessine) => s.accueil.dessins.length + (s.pages?.liste ?? []).reduce((n, x) => n + x.dessins.length, 0);
 
