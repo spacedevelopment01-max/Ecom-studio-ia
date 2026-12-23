@@ -46,7 +46,8 @@ export function SocialOverview({ data, onOpen, onPublier, onGo }: { data: Data }
   const vus = useMemo(() => data.posts.map((p) => ({ p, e: etatDe(p, relie) })), [data.posts, relie]);
   const aPublier = vus.filter((x) => x.e.cle === "publier").sort((a, b) => a.p.scheduledAt! - b.p.scheduledAt!);
   const aRelire = vus.filter((x) => A_FAIRE.has(x.e.cle)).sort((a, b) => (a.p.scheduledAt ?? 9e15) - (b.p.scheduledAt ?? 9e15));
-  const aVenir = vus.filter((x) => x.p.scheduledAt && x.p.scheduledAt > Date.now() && x.p.scheduledAt < Date.now() + 7 * JOUR && x.p.status !== "published").sort((a, b) => a.p.scheduledAt! - b.p.scheduledAt!);
+  // Celles qu'il doit relire sont déjà au-dessus : ici, seulement ce qui est prêt à partir.
+  const aVenir = vus.filter((x) => !A_FAIRE.has(x.e.cle) && x.p.scheduledAt && x.p.scheduledAt > Date.now() && x.p.scheduledAt < Date.now() + 7 * JOUR && x.p.status !== "published").sort((a, b) => a.p.scheduledAt! - b.p.scheduledAt!);
   const publiees = data.stats.counts.published ?? 0;
   if (!vus.length) return (
     <Empty icon={<Pencil className="size-5" />} title={t("Votre première publication commence ici", "Your first post starts here")} action={<div className="flex flex-wrap justify-center gap-2"><Button onClick={() => onGo("soi")} data-premiere>{t("Écrire ma publication", "Write my post")}</Button><Button variant="secondary" icon={<Sparkles className="size-4" />} onClick={() => onGo("planifier")}>{t("En préparer plusieurs", "Prepare several")}</Button></div>}>{t("Une photo, quelques mots, un réseau. Le Studio garde tout prêt, et vous publiez d'un geste.", "A photo, a few words, a network. The Studio keeps it all ready, and you post in one tap.")}</Empty>
@@ -69,7 +70,8 @@ export function SocialOverview({ data, onOpen, onPublier, onGo }: { data: Data }
       </div>
       {aPublier.length > 0 && <Bloc titre={t("À publier", "To post")} liste={aPublier} plus={t("Tout voir", "See all")} vers="publications" />}
       {aRelire.length > 0 && <Bloc titre={t("À relire", "To review")} liste={aRelire} plus={t(`Tout voir (${aRelire.length})`, `See all (${aRelire.length})`)} vers="publications" />}
-      {aVenir.length > 0 && <Bloc titre={t("Les 7 prochains jours", "Next 7 days")} liste={aVenir} plus={t("Calendrier", "Calendar")} vers="calendrier" />}
+      {aVenir.length > 0 && <Bloc titre={t("Prêtes pour les 7 prochains jours", "Ready for the next 7 days")} liste={aVenir} plus={t("Calendrier", "Calendar")} vers="calendrier" />}
+      {!aVenir.length && <button type="button" onClick={() => onGo("calendrier")} className="inline-flex min-h-11 items-center gap-1 justify-self-start text-sm underline-offset-4 hover:underline">{t("Voir le calendrier", "See the calendar")}<ArrowRight className="size-4" aria-hidden /></button>}
       <p className="text-sm text-muted">{publiees ? t(`${publiees} publication${publiees > 1 ? "s" : ""} déjà en ligne.`, `${publiees} post${publiees > 1 ? "s" : ""} already out.`) : t("Aucune publication en ligne pour l'instant.", "No post out yet.")}</p>
     </div>
   );

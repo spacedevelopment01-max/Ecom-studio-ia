@@ -253,6 +253,8 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
       continue;
     }
     used.set(out.assetId, (used.get(out.assetId) ?? 0) + 1);
+    // Une vidéo qui ne reprend pas tout le texte le dit.
+    if (m.method === "video_v2" && out.note && !notes.includes(out.note)) notes.push(out.note);
     { const cle = m.method === "ai_post" || m.method === "video_v2" ? cleDePartage(r) : null; if (cle && !partagees.has(cle)) { partagees.set(cle, out.assetId); if (out.legende) legendes.set(cle, { legende: out.legende, titre: out.titre }); } }
     const media=out.assetIds??[out.assetId];
     if(r.format==="carousel" && (media.length<2 || new Set(media).size!==media.length)){res.failed++;notes.push(L(`${nomDe(r)} : il manque des images à ce carrousel.`, `${nomDe(r)}: this carousel is missing images.`));continue;}

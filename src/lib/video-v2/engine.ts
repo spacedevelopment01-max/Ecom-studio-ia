@@ -33,7 +33,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { JobContext } from "../jobs";
-import { JobCancelled, JobPaused } from "../jobs";
+import { JobCancelled, JobPaused, UserFacingError } from "../jobs";
 import { aiActiveFor } from "../ai/access";
 import { all, one } from "../db";
 import { CostCapReached, currentTrace, withCandidate, withTrace } from "../ai/trace";
@@ -51,7 +51,7 @@ import type { AdInsight } from "../ads-v2/types";
 import { tmpDir } from "../storage";
 import { videoIntent, type VideoAsk } from "./intent";
 import { videoStrategy } from "./strategy";
-import { fromDraft, localScript, scriptIssues, scriptPrompt, scriptSystem } from "./script";
+import { fromDraft, localScript, raisonsDuTexte, scriptIssues, scriptPrompt, scriptSystem } from "./script";
 import { buildStoryboard, storyboardIssues, type Inventory } from "./storyboard";
 import { planShots } from "./shots";
 import { chooseProvider, estimateMicro, shootDuration, VIDEO_CAPABILITIES } from "./providers";
@@ -159,7 +159,7 @@ async function engine(ctx: JobContext | null, p: Project, req: VideoRequestV2, d
   // 3. Script : local d'abord, IA ensuite (contrôlée, une reprise ciblée au plus).
   // Plan seul (estimation affichée avant accord) : script local, aucun appel d'IA.
   const script = req.approval?.scenario ?? await writeScript(p, deps, insight, strategy, intent, jobId, notes, !req.planOnly);
-  if (intent.editorial && script.issues.length) throw new Error(`Contenu vidéo à adapter avant les médias : ${script.issues.join(" ; ")}`);
+  if (intent.editorial && script.issues.length) throw new UserFacingError(raisonsDuTexte(script.issues, strategy.durationS));
   const ugc = intent.kind === "ugc";
   const persona: PersonaSheet | null = ugc ? personaSheet(p.id, insight) : null;
 

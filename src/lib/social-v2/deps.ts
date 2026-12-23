@@ -253,8 +253,11 @@ export function realSocialDeps(ctx: JobContext | null, p: Project, aiActive: boo
     },
     async video(pp, post, o) {
       const { runVideoEngineV2 } = await import("../video-v2/engine");
-      const r = await runVideoEngineV2(ctx, pp.id, { ask: { text: post.request ?? post.caption ?? post.title, kind: "social_content", editorial: creativeContract(post,"organic"), subject:post.subject ?? (await import("../creative-subject")).sujetDesArticles(pp, post.editorialData?.items) ?? undefined, platform: PLATFORM_VIDEO[post.network] ?? "reels", aspect: postVisualAspect(post)==="2:3" ? "9:16" : postVisualAspect(post) as "9:16"|"4:5"|"1:1"|"16:9", durationS: 15, allowGeneration: o.allowPaid }, approveGeneration: o.allowPaid, maxCostEur: o.maxCostEur });
-      return { assetId: r.videoAssetId, costMicro: r.costMicro, by: "video_v2", note: r.videoAssetId ? undefined : r.reason };
+      const { aLaMesureDeLaVideo } = await import("../video-v2/editorial");
+      // Gratuit, le montage prend le temps du texte (30 s au plus) ; payé, il garde la durée du prix annoncé.
+      const mesure = aLaMesureDeLaVideo(creativeContract(post, "organic"), { vise: 15, max: o.allowPaid ? 15 : 30 });
+      const r = await runVideoEngineV2(ctx, pp.id, { ask: { text: post.request ?? post.caption ?? post.title, kind: "social_content", editorial: mesure.editorial, subject:post.subject ?? (await import("../creative-subject")).sujetDesArticles(pp, post.editorialData?.items) ?? undefined, platform: PLATFORM_VIDEO[post.network] ?? "reels", aspect: postVisualAspect(post)==="2:3" ? "9:16" : postVisualAspect(post) as "9:16"|"4:5"|"1:1"|"16:9", durationS: mesure.durationS, allowGeneration: o.allowPaid }, approveGeneration: o.allowPaid, maxCostEur: o.maxCostEur });
+      return { assetId: r.videoAssetId, costMicro: r.costMicro, by: "video_v2", note: !r.videoAssetId ? r.reason : mesure.laissees ? C("La vidéo reprend l'essentiel du texte ; le texte entier reste sous la vidéo.", "The video uses the key lines; the full text stays below the video.") : undefined };
     },
     async ad(pp, post, o) {
       if (!o.allowPaid) return { assetId: null, costMicro: 0, by: "image_v2", note: C("image non créée : elle demande l'IA, et vous n'avez pas accepté cette dépense", "image not created: it needs AI, and you haven't accepted this cost") };

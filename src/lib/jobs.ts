@@ -24,7 +24,7 @@ import { erreurTechniqueDeLIA, panneDuStudio, phraseDeNouvelleTentative, phraseD
 import { ouVoirLaTache } from "./suivi-taches";
 import { messageAvecCause } from "./ai/erreur-reseau";
 import { arreteeParLAnnonce, CostCapReached, withTrace } from "./ai/trace";
-import { arreteeParLEssai } from "./ai/plafond-essai";
+import { arreteeParLEssai, PlafondDeLEssaiAtteint } from "./ai/plafond-essai";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { assertJobScope } from "./project-security";
 import { accessScope } from "./access-scope";
@@ -335,7 +335,7 @@ export function failJob(job: Job, err: unknown, opts: { permanent?: boolean } = 
   // Outil du Studio manquant (ffmpeg) : la marche à suivre pour l'installer reste au Studio ; le client lit une phrase simple.
   const outil = !technique && outilManquant(brut);
   // Une panne du Studio lui-même, ou le plafond de sécurité d'une création : le texte de la machine reste au Studio, lui aussi.
-  const panne = !technique && !outil && !(err instanceof ErreurAuDetailDuStudio) && panneDuStudio(err), plafond = err instanceof CostCapReached;
+  const panne = !technique && !outil && !(err instanceof ErreurAuDetailDuStudio) && panneDuStudio(err), plafond = err instanceof CostCapReached && !(err instanceof PlafondDeLEssaiAtteint);
   const detail = technique || panne ? redact(messageAvecCause(err)) : outil ? detailOutilManquant(brut) : null;
   const message = detail ?? brut;
   const code=err instanceof UserFacingError && typeof err.code==="string" && /^[A-Z_]{3,80}$/.test(err.code)?err.code:technique?CODE_APPEL_INCERTAIN:outil?CODE_OUTIL_MANQUANT:null;

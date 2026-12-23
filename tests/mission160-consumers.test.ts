@@ -122,7 +122,7 @@ it('un fait changé (présentation) garde l’angle ; une nouvelle offre exige u
  saveProduct(f.pid,{...f.project().product,category:'Bagagerie de week-end'});
  expect(()=>assertStrategyInputsCurrent(f.pid)).toThrow(/Revoyez l'angle/);
  expect(()=>withStrategyScope(f.pid,()=>null)).toThrow();
- expect(()=>activate(f.pid,'usage')).toThrow(/Aucun nouvel angle sourcé/);acquiredChoicesForTest(f.pid);
+ expect(()=>activate(f.pid,'usage')).toThrow(/n'a pas trouvé de nouvel angle/);acquiredChoicesForTest(f.pid);
  activate(f.pid,'usage');expect(()=>assertStrategyInputsCurrent(f.pid)).not.toThrow();expect(getStrategyState(f.pid).usedAngleIds).toEqual(['usage']);
  expect(one<{n:number}>('SELECT COUNT(*) n FROM ai_calls WHERE project_id=? AND id NOT GLOB \'fixture_research_*\'',f.pid)?.n).toBe(0);
 });
@@ -177,7 +177,7 @@ it('le brouillon Blog V2 porte sa stratégie ; une modification de son corps inv
 it('reprendre un ID de calendrier ne réétiquette pas son ancien angle et ne permet pas de remplir le calendrier d’un autre compte',async()=>{
  const f=await fixture();activate(f.pid,'usage');const request={startDate:new Date(Date.now()+86400000).toISOString().slice(0,10),days:1,perDay:1,timezone:'Europe/Paris',platforms:[{platform:'instagram' as const}],lang:'fr' as const};const plan=createPlanV2(f.project(),request);
  activate(f.pid,'expression');const stamp=one<any>("SELECT * FROM marketing_strategy_contents WHERE project_id=? AND module='calendar' AND content_id=?",f.pid,plan.planId);expect(()=>createPlanV2(f.project(),request,{planId:plan.planId})).toThrow();expect(one<any>("SELECT strategy_id FROM marketing_strategy_contents WHERE project_id=? AND module='calendar' AND content_id=?",f.pid,plan.planId)?.strategy_id).toBe(stamp.strategy_id);
- const other=await fixture();activate(other.pid,'usage');expect(()=>createPlanV2(other.project(),request,{planId:plan.planId})).toThrow('introuvable');expect(all('SELECT id FROM posts WHERE project_id=? AND plan_id=?',other.pid,plan.planId)).toHaveLength(0);
+ const other=await fixture();activate(other.pid,'usage');expect(()=>createPlanV2(other.project(),request,{planId:plan.planId})).toThrow("n'est plus là");expect(all('SELECT id FROM posts WHERE project_id=? AND plan_id=?',other.pid,plan.planId)).toHaveLength(0);
 });
 
 it('une modification après la revue ne reçoit pas sa nouvelle empreinte à l’activation sans relecture',async()=>{

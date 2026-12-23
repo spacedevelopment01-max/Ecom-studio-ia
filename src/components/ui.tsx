@@ -201,7 +201,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
   const seul = !htmlFor && isValidElement<{ id?: string }>(children) && [Input, Textarea, Select].includes(children.type as never) ? children : null;
   const cible = htmlFor ?? (seul ? seul.props.id ?? auto : undefined);
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className="grid min-w-0 content-start gap-1.5">
       <label htmlFor={cible} className="text-sm font-medium text-ink">
         {label}
       </label>

@@ -6,14 +6,15 @@
  * sont refusés (la version locale reprend la main). Une section « preuve » n'existe que s'il y a une preuve.
  */
 import { z } from "zod";
+import { L } from "../i18n-server";
 import { assertionText } from "../social-v2/publication-copy-policy";
-import { videoEditorialInstruction, organicVideo } from "./editorial";
+import { lignesDites, MOTS_PAR_SECONDE, organicVideo, tempsDesLignes, videoEditorialInstruction } from "./editorial";
 import type { AdInsight } from "../ads-v2/types";
 import { spokenUsage } from "./strategy";
 import type { CreativeStrategy, NarrativeStyle, ScriptPart, ScriptSection, VideoIntent, VideoScript } from "./types";
 
 /** Débit de parole naturel (mots par seconde) : la voix ne dépasse jamais la durée de sa section. */
-export const WORDS_PER_SECOND = 2.4;
+export const WORDS_PER_SECOND = MOTS_PAR_SECONDE;
 
 /** Répartition de la durée entre les parties (normalisée selon les parties présentes). */
 const SHARE: Record<ScriptPart, number> = { hook: 0.12, development: 0.24, demonstration: 0.26, proof: 0.13, conclusion: 0.1, cta: 0.15 };
@@ -68,6 +69,18 @@ export function scriptIssues(sections: ScriptSection[], material: { proofs: stri
   if (!sections.some((s) => s.part === "hook")) issues.push("pas d'accroche d'ouverture");
   if (material.ctaRequired !== false && !sections.some((s) => s.part === "cta" && (s.onScreen.trim() || s.voice.trim()))) issues.push("pas d'appel à l'action");
   return [...new Set(issues)];
+}
+
+/** Pourquoi une vidéo ne peut pas reprendre ce texte, dit au client : le passage en cause, et quoi en faire. Ni « tu » ni « vous ». */
+export function raisonsDuTexte(issues: readonly string[], secondes: number): string {
+  const cite = (x: string) => /« (.+) »/.exec(x)?.[1] ?? "";
+  const dites = issues.map((x) =>
+    /voix trop longue/.test(x) ? L(`Le texte est trop long pour une vidéo de ${Math.round(secondes)} s : il faut le raccourcir.`, `The text is too long for a ${Math.round(secondes)} s video: it needs shortening.`)
+    : /non confirmé/.test(x) ? L(`« ${cite(x)} » n'est confirmé nulle part dans le projet : à retirer, ou à prouver dans la fiche.`, `“${cite(x)}” isn't confirmed anywhere in the project: remove it, or prove it in the details.`)
+    : /formule creuse/.test(x) ? L(`« ${cite(x)} » ne dit rien de précis : un fait ferait mieux.`, `“${cite(x)}” says nothing precise: a fact would do better.`)
+    : /affirmation à éviter/.test(x) ? L(`« ${cite(x)} » fait partie des mots à éviter pour ce projet.`, `“${cite(x)}” is one of the words to avoid for this project.`)
+    : L("Il manque une première phrase qui donne envie, ou une fin.", "An inviting first line, or an ending, is missing."));
+  return `${L("La vidéo n'a pas été montée.", "The video wasn't made.")} ${[...new Set(dites)].join(" ")}`;
 }
 
 /** Coupe une phrase au nombre de mots que la durée permet (fin propre, sans couper un mot). */
@@ -127,11 +140,11 @@ import { gridDurations, gridFor, gridParts } from "./grilles";
 /** Script local (gratuit) : la base de toute vidéo, et le repli quand l'IA échoue au contrôle. */
 export function localScript(i: AdInsight, st: CreativeStrategy, intent: VideoIntent): VideoScript {
   if (intent.editorial) {
-    const e = intent.editorial;
-    const content = e.blocks.length ? e.blocks.map(b=>b.text) : [e.caption];
-    const lines = [e.title, ...content.filter(Boolean)];
-    const seconds = st.durationS / lines.length;
-    const sections:ScriptSection[] = lines.map((text,k)=>({part:k===0?"hook":e.blocks[k-1]?.kind==="cta"?"cta":"development",durationS:seconds,voice:text,onScreen:k===0?e.title:""}));
+    const e = intent.editorial, lines = lignesDites(e), decale = lines.length - e.blocks.length;
+    // Le temps se partage selon ce qu'il y a à lire ; ce qui reste revient à toutes les lignes.
+    const besoin = tempsDesLignes(lines), total = besoin.reduce((a, b) => a + b, 0), reste = (st.durationS - total) / lines.length;
+    const secondes = besoin.map((b) => (reste >= 0 ? b + reste : (b * st.durationS) / total));
+    const sections:ScriptSection[] = lines.map((text,k)=>({part:k===0?"hook":e.blocks[k-decale]?.kind==="cta"?"cta":"development",durationS:Math.round(secondes[k]*100)/100,voice:text,onScreen:k===0?e.title:""}));
     return {style:st.style.narrative,sections,by:"local",issues:scriptIssues(sections,{proofs:st.proofs,facts:i.facts,ctaRequired:e.purpose==="ad",names:[i.brand,i.offerName]})};
   }
   // Formats courts des réseaux : une des deux grilles (publication 9-15 s, publicité 21-30 s ; rapport 09, point 9).

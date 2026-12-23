@@ -54,9 +54,10 @@ export function AssetThumb({ a, className }: { a: AssetView; className?: string 
   const t = useT();
   if (a.kind === "video") {
     return (
-      <div className={cx("relative overflow-hidden bg-ink", className)}>
+      <div className={cx("@container relative overflow-hidden bg-ink", className)}>
         {a.thumbUrl ? <img src={a.thumbUrl} alt={a.name} className="size-full object-cover" loading="lazy" /> : <Film className="absolute inset-0 m-auto size-6 text-paper" />}
-        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white">{a.meta?.format ?? t("vidéo", "video")}{a.duration ? ` · ${a.duration.toFixed(0)} s` : ""}</span>
+        {/* Sur une petite vignette, le mot entier la cachait : un signe et la durée suffisent. */}
+        <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] text-white @min-[7rem]:bottom-1.5 @min-[7rem]:left-1.5 @min-[7rem]:px-2"><Film className="size-3 @min-[7rem]:hidden" aria-label={t("vidéo", "video")} /><span className="hidden @min-[7rem]:inline">{a.meta?.format ?? t("vidéo", "video")}{a.duration ? " · " : ""}</span>{a.duration ? `${a.duration.toFixed(0)} s` : ""}</span>
       </div>
     );
   }
