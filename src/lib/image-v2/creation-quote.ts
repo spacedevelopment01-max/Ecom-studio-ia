@@ -13,6 +13,7 @@ import type {Project} from '../projects';
 import type {ImageRequestV2} from './engine';
 import {L} from '../i18n-server';
 import {activeProviderKey} from '../ai/config';
+import {SEUIL_DE_L_ANNONCE} from '../ai/trace';
 import {IMAGE_REVIEW_OUTPUT_TOKENS,IMAGE_REVIEW_UNITS} from '../orchestrator/policy';
 import {brainSnapshot} from '../brain/snapshot';
 import {rejectedDirections} from './direction';
@@ -60,5 +61,9 @@ export function boundedImageRequestsQuote(p:Project,requests:ImageRequestV2[],in
   request.quotedRoutes={image:{provider:imageRoute.provider,model:imageRoute.model},review:{provider:review.provider,model:review.model,...(review.effort?{effort:review.effort}:{})} satisfies NonNullable<LlmCall['expectedRoute']>};
   request.quotedReviewEnvelope={context:call.context,volatile:call.volatile,reference:call.reference};
  }
+ // Le coût montré est aussi la dépense annoncée de la tâche : elle s'arrête avant d'en dépasser le double, et ce contrôle compte l'appel suivant
+ // à son maximum. Depuis que la relecture est au niveau élevé (plus de place pour réfléchir), l'image payée puis sa relecture dépassaient ce
+ // double : chaque scène s'arrêtait entre les deux, déjà payée (vu à l'écran le 23 décembre 2026). Le coût annoncé couvre donc tout le travail.
+ estimateMicro=Math.max(estimateMicro,Math.ceil(capMicro/SEUIL_DE_L_ANNONCE));
  return{capMicro,estimateMicro,maximumCalls,reused,requests,briefHashes,routeReason,fingerprint:imageBindingHash({input,requests,briefHashes,capMicro,estimateMicro,routeReason})};
 }

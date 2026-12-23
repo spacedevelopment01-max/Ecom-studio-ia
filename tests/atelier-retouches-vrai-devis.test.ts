@@ -19,12 +19,15 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
   await import("../scripts/essai-client/doublure.mjs");
   const doublure = globalThis.fetch;
   const envois: Envoi[] = [];
+  /** Les jetons facturés pour une image : ceux de la doublure (très peu), ou ceux d'une vraie image, posés par l'essai. */
+  let facture: { input_tokens: number; output_tokens: number; total_tokens: number; input_tokens_details: { text_tokens: number; image_tokens: number } } | null = null;
   const octets = async (v: FormDataEntryValue) => Buffer.from(await (v as File).arrayBuffer());
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input instanceof Request ? input.url : input));
     if (/\/images\/(edits|generations)$/.test(url.pathname)) {
       const f = init?.body instanceof FormData ? init.body : null, c = f ? Object.fromEntries([...f.entries()].filter(([, v]) => typeof v === "string")) : JSON.parse(String(init?.body));
       envois.push({ chemin: url.pathname, size: c.size, quality: c.quality, prompt: c.prompt, model: c.model, images: f ? await Promise.all([...f.entries()].filter(([k]) => /^image/.test(k)).map(([, v]) => octets(v))) : [], masque: f?.get("mask") ? await octets(f.get("mask")!) : null });
+      if (facture) { const r = await doublure(input, init); return new Response((await r.text()).replace(/"usage":\{[^{}]*\{[^{}]*\}[^{}]*\}/g, `"usage":${JSON.stringify(facture)}`), { status: r.status, headers: r.headers }); }
     }
     return doublure(input, init);
   };
@@ -47,11 +50,11 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
   setSetting("ai.prices.checkedAt", String(Date.now()));
   // Le contrôle local du produit (un modèle qui tourne sur la machine, gratuit) a ses propres essais : éteint ici, il prend dix secondes par image.
   setSetting("suivi.studioPhoto", "0");
-  beforeEach(() => { envois.length = 0; });
+  beforeEach(() => { envois.length = 0; facture = null; });
 
-  async function client() {
+  async function client(metier: "cosmetic" | "artisan" = "cosmetic") {
     const u = await createUser(`retouches-${crypto.randomUUID()}@essai.test`, "Essai-invente-1", "Client inventé"); session.user = u;
-    const pid = seedImageFixture(u.id, "cosmetic"); grantProjectPlan(pid, "dominer"); accepterConditions(u.id);
+    const pid = seedImageFixture(u.id, metier); grantProjectPlan(pid, "dominer"); accepterConditions(u.id);
     const poster = async (b: object) => { const r = await images.POST(new Request("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), { params: Promise.resolve({ id: pid }) }); return { statut: r.status, ...(await r.json()) }; };
     /** Une photo dont les quatre bords ont leur couleur : une coupe se voit aussitôt. `orientation` : celle qu'écrit un téléphone. */
     const photo = async (w: number, h: number, orientation?: number) => {
@@ -63,7 +66,7 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
     /** Comme la tâche de fond : au nom du client, sous le plafond et l'annonce écrits dans la tâche. */
     const jouer = async (jobId: string) => {
       const j = getJob(jobId)!, p = JSON.parse(j.payload);
-      try { return await runWithLang({ ui: "fr", content: "fr" }, () => runForUser(u.id, () => withTrace({ jobId, projectId: pid, costCapMicro: p.costCapMicro, annonceMicro: p.annonceMicro }, () => handlers["image.edit"](new JobContext(j))), "normal", pid)) as { assetId: string }; }
+      try { return await runWithLang({ ui: "fr", content: "fr" }, () => runForUser(u.id, () => withTrace({ jobId, projectId: pid, costCapMicro: p.costCapMicro, annonceMicro: p.annonceMicro }, () => handlers[j.type](new JobContext(j))), "normal", pid)) as { assetId: string }; }
       catch (e) { failJob({ ...j, attempts: 9 } as never, e); throw e; }
     };
     const retoucher = async (assetId: string, geste: string, instruction = "", o: object = {}) => {
@@ -74,7 +77,7 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
       expect(l.statut, l.error).toBe(200);
       return { q, fait: await jouer(l.jobId), jobId: l.jobId as string };
     };
-    return { u, pid, poster, photo, retoucher };
+    return { u, pid, poster, photo, retoucher, jouer };
   }
 
   it("« Format vertical » : envoyé du premier coup, en haute, en vrai 9:16 ; le plafond laisse passer le premier appel et reste sous le double du coût probable", async () => {
@@ -165,6 +168,27 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
       expect([envois[0].size, envois[0].quality]).toEqual([taille, "high"]);
       const m = await dimensionsDroites(assetData(getAsset(fait.assetId)!));
       expect(ecartDeProportion(m.w, m.h, w, h)).toBeLessThan(0.01);
+    }
+  });
+
+  it("une scène va jusqu'au bout : l'image payée à son vrai prix, puis sa relecture, sans jamais s'arrêter entre les deux pour demander un accord de plus", async () => {
+    // Vu à l'écran : la relecture au niveau élevé, comptée à son maximum, dépassait le double du prix annoncé. L'image était payée, puis la tâche
+    // s'arrêtait et demandait au client s'il voulait continuer, à chaque fois.
+    facture = { input_tokens: 3500, output_tokens: 1500, total_tokens: 5000, input_tokens_details: { text_tokens: 1500, image_tokens: 2000 } };
+    for (const [metier, kind] of [["cosmetic", "usage_scene"], ["artisan", "trade_photo"]] as const) {
+      const c = await client(metier); if (metier === "cosmetic") await c.photo(1000, 1250);
+      const operationId = crypto.randomUUID(), request = { kind, aspect: "4:5", topic: "près d'une fenêtre, lumière du matin", count: 1, allowGenerate: true, noStock: true, atelier: { mode: "ensemble" } };
+      const q = await c.poster({ action: "quote", operationId, request }); expect(q.statut, q.error).toBe(200);
+      const l = await c.poster({ action: "generate", operationId, request, approvalToken: q.approvalToken, confirmation: true }); expect(l.statut, l.error).toBe(200);
+      await c.jouer(l.jobId);
+      const appels = all<{ task: string; cost: number; status: string }>("SELECT task,cost,status FROM ai_calls WHERE job_id=? ORDER BY created_at", l.jobId);
+      expect(appels.map((a) => [a.task, a.status]), metier).toEqual([["image_generation", "ok"], ["quality_control", "ok"]]);
+      expect(appels[0].cost, metier).toBeGreaterThan(50_000);
+      expect(mesCreations(c.pid).map((x) => x.status), metier).toEqual(["ok"]);
+      // Même au pire (chaque appel à son maximum), le tout tient dans le double de ce que le client a lu : le prix montré est la dépense annoncée.
+      const p = JSON.parse(getJob(l.jobId)!.payload), reserve = one<{ m: number }>("SELECT SUM(amount) m FROM ai_reservations WHERE job_id=?", l.jobId)!.m;
+      expect(p.annonceMicro, metier).toBe(q.estimateMicro);
+      expect(q.maximumMicro, metier).toBeLessThanOrEqual(2 * q.estimateMicro); expect(reserve, metier).toBeLessThanOrEqual(q.maximumMicro);
     }
   });
 
