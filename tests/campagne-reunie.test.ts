@@ -49,6 +49,8 @@ describe("les publicités créées ensemble forment une campagne", async () => {
     expect(s.campagnes()).toBe(1);
     expect(s.plan(c.id).map((a) => [a.angle, a.hook, a.media.map((m) => m.meta.format)])).toEqual([[SOIR.nom, SOIR.accroche, ["4:5", "1:1"]], [CADEAU.nom, CADEAU.accroche, ["4:5", "1:1"]]]);
     const ligne = one<{ networks: string; brief: string; status: string }>("SELECT networks,brief,status FROM campaigns WHERE id=?", c.id)!;
+    // Les accroches à essayer sont celles de ses publicités, telles qu'écrites sur ses images.
+    expect(JSON.parse(one<{ plan: string }>("SELECT plan FROM campaigns WHERE id=?", c.id)!.plan).strategy.hooks.map((h: { text: string; lever: string }) => [h.text, h.lever])).toEqual([[SOIR.accroche, SOIR.nom], [CADEAU.accroche, CADEAU.nom]]);
     expect([JSON.parse(ligne.networks), ligne.status]).toEqual([["instagram", "facebook"], "draft"]);
     expect(JSON.parse(ligne.brief).audience).toBe(`${SOIR.nom} : chez lui, le soir\n${CADEAU.nom} : chez lui, le soir`);
     // Le dossier à déposer est complet : rien ne manque, sauf l'adresse de son site tant qu'il n'est pas en ligne.

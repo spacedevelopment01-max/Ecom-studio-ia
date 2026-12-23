@@ -66,6 +66,8 @@ export function remplacerDansLesCampagnes(pid: string, ancien: string, neuf: Ass
   }
   return touchees;
 }
+/** Les accroches à essayer sont celles de ses publicités, telles qu'elles sont écrites sur ses images : jamais un modèle à côté. */
+const accroches = (ads: Annonce[]) => ads.map((a) => ({ text: a.hook || a.headline, visual: "", lever: a.angle })).filter((h) => h.text);
 const visuel = (a: Asset) => ({ id: a.id, name: a.name, url: assetUrl(a), thumbUrl: a.thumb_key ? assetUrl(a, { thumb: true }) : assetUrl(a), kind: a.kind });
 
 /**
@@ -92,7 +94,7 @@ export function reunirEnCampagne(p: Project, r: Pick<AdRunResult, "concepts" | "
   const neuve: ManualCampaignInput = {
     name: nomDuJour(p), objective: objectifDe(p), networks: [...reseaux].slice(0, 6), status: "draft",
     brief: { audience: (public_ || r.insight.audience.declared || p.brand?.audience || "").slice(0, 600), budgetNote: "", kpis: chiffresDe(p), language: contentLang() },
-    plan: { ads, strategy: { ...r.strategy, by: r.concepts.some((c) => c.copyBy === "ai") ? "ai" : "local" } },
+    plan: { ads, strategy: { ...r.strategy, hooks: accroches(ads), by: r.concepts.some((c) => c.copyBy === "ai") ? "ai" : "local" } },
   };
   const usages = (id: string) => ads.forEach((a) => a.media.forEach((m) => addUsage(m.id, "campaign", id, L("Publicité", "Ad"))));
   return tx(() => {

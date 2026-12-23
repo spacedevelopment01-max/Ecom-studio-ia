@@ -246,7 +246,7 @@ export function localAdStrategy(p: Project, lang: Lang, opts: { count?: number; 
   const meta = nets.some((x) => x === "instagram" || x === "facebook");
   const tiktok = nets.includes("tiktok");
   const ads = localAds(p, lang, n);
-  const broad: AdStrategy["audiences"][number] = { name: t("Ciblage large", "Broad targeting"), who: kids ? t("Adultes de 18 ans et plus (parents, entourage), sans autre critère", "Adults 18+ (parents, family circle), no other criteria") : t("Adultes du pays de livraison, sans autre critère", "Adults in the shipping country, no other criteria"), signals: t("Advantage+ / ciblage automatique : l'algorithme cherche lui-même les acheteurs à partir de la création", "Advantage+ / automatic targeting: the algorithm finds buyers from the creative itself"), why: t("Un seul ensemble, ouvert : avec un petit budget, chaque annonce a le temps de se montrer, et la régie trouve elle-même qui répond à quelle annonce.", "One open ad set: with a small budget, every ad gets time to show, and the platform finds who responds to which ad.") };
+  const broad: AdStrategy["audiences"][number] = { name: t("Ciblage large", "Broad targeting"), who: kids ? t("Adultes de 18 ans et plus (parents, entourage), sans autre critère", "Adults 18+ (parents, family circle), no other criteria") : t("Adultes du pays de livraison, sans autre critère", "Adults in the shipping country, no other criteria"), signals: t(`Ciblage automatique (« Advantage+ » chez Meta) : la régie cherche elle-même, d'après l'image et le texte, qui a des chances ${services ? "de vous contacter" : "d'acheter"}`, `Automatic targeting ("Advantage+" at Meta): the platform works out, from the image and the copy, who is likely to ${services ? "contact you" : "buy"}`), why: t("Un seul ensemble, ouvert : avec un petit budget, chaque annonce a le temps de se montrer, et la régie trouve elle-même qui répond à quelle annonce.", "One open ad set: with a small budget, every ad gets time to show, and the platform finds who responds to which ad.") };
   if (services && p.services?.area?.trim()) broad.who = t(`Adultes dans la zone : ${p.services.area.trim()}`, `Adults in the area: ${p.services.area.trim()}`);
   // Une publicité par type de client (décision du 22 novembre 2026) : les types de clients sont ceux des angles, le
   // choisi d'abord ; ils disent à qui parle chaque annonce, sans découper le ciblage. Avant : deux audiences, deux ensembles.
@@ -260,7 +260,7 @@ export function localAdStrategy(p: Project, lang: Lang, opts: { count?: number; 
   const structure = [
     meta ? t(`Meta : une campagne « ${opts.objective || (services ? "Prospects" : "Ventes")} », un seul ensemble d'annonces, un seul budget pour l'essai`, `Meta: one "${opts.objective || (services ? "Leads" : "Sales")}" campaign, a single ad set, a single test budget`) : "",
     t(`Un seul ensemble d'annonces en ciblage large, avec les ${n} annonces dedans${types.length ? " (une par type de client)" : ""} : la régie trouve elle-même qui répond à quelle annonce`, `A single broad ad set holding the ${n} ads${types.length ? " (one per customer type)" : ""}: the platform finds who responds to which ad`),
-    t("Placements automatiques ; créations 9:16 pour Reels et Stories, 1:1 ou 4:5 pour le fil", "Automatic placements; 9:16 creatives for Reels and Stories, 1:1 or 4:5 for the feed"),
+    t("Emplacements automatiques ; images en hauteur (9:16) pour Reels et Stories, carrées (1:1) ou en portrait (4:5) pour le fil", "Automatic placements; tall images (9:16) for Reels and Stories, square (1:1) or portrait (4:5) for the feed"),
     tiktok ? t("TikTok : un groupe d'annonces en ciblage large, 3 vidéos en hauteur, dans le ton du réseau (pas d'image fixe)", "TikTok: one broad ad group, 3 native-style 9:16 videos (no static image)") : "",
     t("Après 7 jours sans toucher : on garde l'annonce qui apporte des demandes ou des ventes, on coupe le reste ; bilan à 14 jours. Monter le budget reste votre choix", "After 7 untouched days: keep the ad bringing requests or sales, pause the rest; review at 14 days. Raising the budget stays your call"),
   ].filter(Boolean);
@@ -281,6 +281,13 @@ export function localAdStrategy(p: Project, lang: Lang, opts: { count?: number; 
   };
 }
 
+/** Une accroche tient en dix mots, sans finir sur un petit mot qui attend la suite (« de », « et », « à »…). */
+const enDixMots = (t: string) => t.trim().split(/\s+/).slice(0, 10).join(" ").replace(/(?:[\s,;:·]+(?:d[eu]s?|la|les?|l'|un|une|et|ou|à|au|aux|en|pour|sur|avec|the|an?|of|and|or|for|in|to|with))*[\s,;:.!·]*$/iu, "").trim();
+/** « Recherche de fuite » se glisse dans une liste en minuscule ; un sigle (« WC », « PVC ») garde ses capitales. */
+const premiereEnBas = (t: string) => (/^\p{Lu}(?:\p{Lu}|\d)/u.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+/** Les premières prestations qui tiennent entières en dix mots ; aucune n'est coupée au milieu. */
+const plusieursNoms = (noms: string[]) => noms.reduce((a, n) => (!a ? enDixMots(n) : `${a} ${n}`.split(/\s+/).length > 10 ? a : `${a}, ${premiereEnBas(n)}`), "");
+
 /**
  * Annonces locales d'une entreprise de services : appel à prendre rendez-vous, demander un devis ou appeler.
  * Prestations, zone et horaires repris tels que saisis (traduits seulement s'ils l'ont été) ; sinon espaces réservés.
@@ -300,24 +307,26 @@ function localServiceAds(p: Project, lang: Lang, count: number): AdDraft[] {
   const noDot = (t?: string) => (t ?? "").trim().replace(/[.!]+$/, "");
   // Une annonce par prestation décrite (au plus count - 2), puis les modèles génériques.
   offer.filter((x) => x.description?.trim()).slice(0, Math.max(0, count - 2)).forEach((x, i) => {
-    out.push({ angle: x.name, primary: [`${noDot(x.description)}.`, where ? (en ? `Where: ${where}.` : `Où : ${where}.`) : "", book].filter(Boolean).join("\n\n"), headline: x.name.slice(0, META_HEADLINE_MAX), cta: i % 2 ? ctas[3] : main });
+    out.push({ angle: x.name, hook: enDixMots(x.name), primary: [`${noDot(x.description)}.`, where ? (en ? `Where: ${where}.` : `Où : ${where}.`) : "", book].filter(Boolean).join("\n\n"), headline: x.name.slice(0, META_HEADLINE_MAX), cta: i % 2 ? ctas[3] : main });
   });
   const svc = offer[0];
+  // L'accroche se lit seule, en grand, avant le texte : la prestation, l'offre ou l'endroit, jamais une phrase qui attend la suite.
+  const offre = enDixMots(svc?.name ?? tagline ?? "") || enDixMots(activity), noms = plusieursNoms(offer.map((x) => x.name.trim()));
   const lead = (sep: string) => {
     const who = brand && brand !== activity ? `${brand}${sep}${activity}` : activity;
     return `${who}${svc && svc.name !== activity ? `, ${svc.name.toLowerCase()}` : ""}${where && !areaMentioned(who, where) ? `, ${where}` : ""}.`;
   };
   const generic: AdDraft[] = en
     ? [
-        { angle: "Book an appointment", primary: `${lead(": ")}\n\n${book}`, headline: (tagline || (where ? `${activity}, ${where}` : activity)).slice(0, META_HEADLINE_MAX), cta: main },
-        { angle: "Our services", primary: offer.length ? `What we offer:\n${offer.slice(0, 4).map((x) => `• ${x.name}`).join("\n")}` : unknownText("liste des prestations", "list of services"), headline: brand ? `${brand}'s services`.slice(0, META_HEADLINE_MAX) : "Our services", cta: ctas[3] },
-        { angle: "Close to you", primary: `${where ? `We work in ${where}.` : unknownText("zone d'intervention", "service area")}${p.services?.hours?.trim() ? `\nHours: ${p.services.hours.trim()}.` : ""}\n\n${book}`, headline: where ? `In ${where}`.slice(0, META_HEADLINE_MAX) : `Near you`, cta: p.services?.phone?.trim() ? ctas[2] : main },
+        { angle: main, hook: offre, primary: `${lead(": ")}\n\n${book}`, headline: (tagline || (where ? `${activity}, ${where}` : activity)).slice(0, META_HEADLINE_MAX), cta: main },
+        { angle: "Our services", hook: noms || undefined, primary: offer.length ? `What we offer:\n${offer.slice(0, 4).map((x) => `• ${x.name}`).join("\n")}` : unknownText("liste des prestations", "list of services"), headline: brand ? `${brand}'s services`.slice(0, META_HEADLINE_MAX) : "Our services", cta: ctas[3] },
+        { angle: "Close to you", hook: where ? enDixMots(`We work in ${where}`) : undefined, primary: `${where ? `We work in ${where}.` : unknownText("zone d'intervention", "service area")}${p.services?.hours?.trim() ? `\nHours: ${p.services.hours.trim()}.` : ""}\n\n${book}`, headline: where ? `In ${where}`.slice(0, META_HEADLINE_MAX) : `Near you`, cta: p.services?.phone?.trim() ? ctas[2] : main },
         { angle: "Why choose us", primary: `${unknownText("ce qui vous distingue, confirmé", "what sets you apart, confirmed")}\n\n${book}`, headline: brand ? `Why ${brand}?`.slice(0, META_HEADLINE_MAX) : "Why choose us?", cta: ctas[1] },
       ]
     : [
-        { angle: "Prendre rendez-vous", primary: `${lead(" · ")}\n\n${book}`, headline: (tagline || (where ? `${activity}, ${where}` : activity)).slice(0, META_HEADLINE_MAX), cta: main },
-        { angle: "Nos prestations", primary: offer.length ? `Ce que nous proposons :\n${offer.slice(0, 4).map((x) => `• ${x.name}`).join("\n")}` : unknownText("liste des prestations", "list of services"), headline: brand ? `Les prestations ${brand}`.slice(0, META_HEADLINE_MAX) : "Nos prestations", cta: ctas[3] },
-        { angle: "Près de chez vous", primary: `${where ? `Nous intervenons : ${where}.` : unknownText("zone d'intervention", "service area")}${p.services?.hours?.trim() ? `\nHoraires : ${p.services.hours.trim()}.` : ""}\n\n${book}`, headline: where ? `${where}`.slice(0, META_HEADLINE_MAX) : "Près de chez vous", cta: p.services?.phone?.trim() ? ctas[2] : main },
+        { angle: main, hook: offre, primary: `${lead(" · ")}\n\n${book}`, headline: (tagline || (where ? `${activity}, ${where}` : activity)).slice(0, META_HEADLINE_MAX), cta: main },
+        { angle: "Nos prestations", hook: noms || undefined, primary: offer.length ? `Ce que nous proposons :\n${offer.slice(0, 4).map((x) => `• ${x.name}`).join("\n")}` : unknownText("liste des prestations", "list of services"), headline: brand ? `Les prestations ${brand}`.slice(0, META_HEADLINE_MAX) : "Nos prestations", cta: ctas[3] },
+        { angle: "Près de chez vous", hook: where ? enDixMots(`Nous intervenons : ${where}`) : undefined, primary: `${where ? `Nous intervenons : ${where}.` : unknownText("zone d'intervention", "service area")}${p.services?.hours?.trim() ? `\nHoraires : ${p.services.hours.trim()}.` : ""}\n\n${book}`, headline: where ? `${where}`.slice(0, META_HEADLINE_MAX) : "Près de chez vous", cta: p.services?.phone?.trim() ? ctas[2] : main },
         { angle: "Pourquoi nous choisir", primary: `${unknownText("ce qui vous distingue, confirmé", "what sets you apart, confirmed")}\n\n${book}`, headline: brand ? `Pourquoi ${brand} ?`.slice(0, META_HEADLINE_MAX) : "Pourquoi nous choisir ?", cta: ctas[1] },
       ];
   for (const g of generic) if (out.length < count) out.push(g);

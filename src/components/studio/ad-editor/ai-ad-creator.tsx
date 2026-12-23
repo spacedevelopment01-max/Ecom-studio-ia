@@ -232,13 +232,11 @@ function ProjectAdCreator({ onDone }: { onDone?: () => void }) {
                 loading={busy}
                 disabled={busy || running || quote == null || !subjects.length}
                 icon={<Wand2 className="size-4" />}
-                className="h-auto min-h-10 w-full py-2 sm:w-auto"
+                className="min-h-11 w-full shrink-0 sm:w-auto"
                 data-ai-ad-submit
               >
-                <span className="min-w-0 whitespace-normal text-center">
-                  {t("Créer la publicité", "Create the ad")}
-                  {quote != null ? ` · ${budget.short(quote)}` : ""}
-                </span>
+                {t("Créer la publicité", "Create the ad")}
+                {quote != null ? ` · ${budget.short(quote)}` : ""}
               </Button>
             </div>
           </>

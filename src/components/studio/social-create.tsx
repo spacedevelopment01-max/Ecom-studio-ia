@@ -199,9 +199,9 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
         <p className="text-sm">
           {!paid ? <span className="font-medium text-ok">{t("Gratuit : aucun budget IA utilisé.", "Free: no AI budget used.")}</span> : quote == null ? t("Calcul du prix…", "Calculating the price…") : t(<>Coût probable : <strong>{budget.label(quote)}</strong> pour {nets.length} réseau{nets.length > 1 ? "x" : ""}. Si le contrôle demande une seconde image, elle est décomptée et signalée. Rien n'est lancé sans un clic.</>, <>Likely cost: <strong>{budget.label(quote)}</strong> for {nets.length} network{nets.length > 1 ? "s" : ""}. If the check needs a 2nd image, it is counted and you are told. Nothing starts without your click.</>)}
         </p>
-        <Button className="h-auto min-h-11 w-full py-3 sm:w-auto" onClick={create} loading={busy} disabled={busy || sansAngle || !nets.length || (paid && quote == null)} icon={<Wand2 className="size-4" />} data-create-one-submit>
-          <span className="min-w-0 whitespace-normal text-center">{kind === "image" ? t("Créer la publication", "Create the post") : t("Créer la vidéo", "Create the video")}
-          {paid && quote != null ? ` · ${budget.short(quote)}` : ""}</span>
+        <Button className="min-h-11 w-full shrink-0 sm:w-auto" onClick={create} loading={busy} disabled={busy || sansAngle || !nets.length || (paid && quote == null)} icon={<Wand2 className="size-4" />} data-create-one-submit>
+          {kind === "image" ? t("Créer la publication", "Create the post") : t("Créer la vidéo", "Create the video")}
+          {paid && quote != null ? ` · ${budget.short(quote)}` : ""}
         </Button>
       </div>
     </Card>

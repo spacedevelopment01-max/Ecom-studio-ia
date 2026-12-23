@@ -309,7 +309,7 @@ function PackDeLancement({ campagne, contenu, onClose, onCsv, onEdit }: { campag
             ))}
           </ul>
         )}
-        {contenu.annonces.length > 0 && <button type="button" onClick={onCsv} className="justify-self-start text-sm text-muted underline underline-offset-4">{t("Seulement le tableau des annonces (CSV)", "Just the ads table (CSV)")}</button>}
+        {contenu.annonces.length > 0 && <button type="button" onClick={onCsv} className="justify-self-start text-sm text-muted underline underline-offset-4">{t("Seulement le tableau des annonces (pour un tableur)", "Just the ads table (for a spreadsheet)")}</button>}
       </div>
     </Modal>
   );
@@ -323,7 +323,7 @@ export function StrategyPanel({ s }: { s: AdStrategy }) {
       <summary className="cursor-pointer font-medium">
         {t("Plan de test de la campagne", "Campaign test plan")}
         {s.quality && s.quality.score > 0 && <span className="ml-2 text-xs text-muted">{t(`relu par le directeur de création : ${s.quality.score}/10`, `reviewed by the creative director: ${s.quality.score}/10`)}</span>}
-        {s.by === "local" && <span className="ml-2 text-xs text-muted">{t("version du studio", "studio version")}</span>}
+        {s.by === "local" && <span className="ml-2 text-xs text-muted">{t("version du Studio", "Studio version")}</span>}
       </summary>
       <div className="mt-3 grid gap-4 text-ink-2">
         {s.summary && <p>{s.summary}</p>}
