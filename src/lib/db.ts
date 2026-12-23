@@ -803,6 +803,31 @@ CREATE TABLE IF NOT EXISTS visites (
   PRIMARY KEY (project_id, jour, page)
 );
 
+-- Le code à scanner de ses imprimés (23 décembre 2026) : une adresse courte du Studio qui ne change jamais, même quand celle du site
+-- change. La colonne adresse : celle qu'il a confirmée lui-même (sa boutique, un site ailleurs). Un passage est un simple compte par jour et par
+-- support : aucune adresse, aucun identifiant, aucun traceur ; effacé comme les visites, au bout de 25 mois.
+CREATE TABLE IF NOT EXISTS codes_a_scanner (
+  project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  code TEXT NOT NULL UNIQUE,
+  adresse TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS passages_du_code (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  jour TEXT NOT NULL,                  -- AAAA-MM-JJ
+  support TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (project_id, jour, support)
+);
+-- Ses imprimés tels qu'il les a réglés : mise en page, mots, photo.
+CREATE TABLE IF NOT EXISTS imprimes (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  support TEXT NOT NULL,
+  choix_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, support)
+);
+
 CREATE TABLE IF NOT EXISTS quality_checks (
   id TEXT PRIMARY KEY,
   created_at INTEGER NOT NULL,

@@ -1,5 +1,5 @@
 import type { TutorialDef } from "./types";
-import { activite, atelier, biens, blog, boutique, calendrier, carte, catalogue, connexions, fichiers, gestion, images, marque, produit, prompts, publications, publicites, realisations, rendezvous, site, strategie, videos } from "./guides";
+import { activite, atelier, biens, blog, boutique, calendrier, carte, catalogue, connexions, fichiers, gestion, images, imprimes, marque, produit, prompts, publications, publicites, realisations, rendezvous, site, strategie, videos } from "./guides";
 
 export type { Bi, TutorialDef } from "./types";
 
@@ -8,7 +8,7 @@ export type { Bi, TutorialDef } from "./types";
  * bord n'en a pas : SINA y guide le client elle-même.
  */
 export const TUTORIALS = {
-  gestion, produit, activite, strategie, marque, boutique, site, catalogue, biens, carte, realisations, "rendez-vous": rendezvous,
+  gestion, produit, activite, strategie, marque, imprimes, boutique, site, catalogue, biens, carte, realisations, "rendez-vous": rendezvous,
   atelier, images, videos, publications, calendrier, publicites, blog, prompts, fichiers, connexions,
 } satisfies Record<string, TutorialDef>;
 export type TutorialId = keyof typeof TUTORIALS;

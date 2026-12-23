@@ -165,7 +165,7 @@ const COMMUNICATION: Cahier = {
   titre: "La communication",
   role: "publications, profils, calendrier, articles de blog",
   outils: ["posts.profiles", "posts.plan", "posts.corriger", "posts.create", "posts.validate", "posts.list", "posts.edit", "catalogue.photos", "calendar.plan", "calendar.read", "calendar.mark_done"],
-  aussi: ["publications.gerer", "images.corriger", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "blog.enligne", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
+  aussi: ["publications.gerer", "images.corriger", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "blog.enligne", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher", "imprimes.preparer"],
   texte: `Ce qu'il attend : des publications qu'il a envie de poster tout de suite, du niveau d'une très bonne agence.
 
 Une publication réussie se comprend seule, par quelqu'un qui ne connaît ni la marque ni le métier. Elle fait ressentir quelque chose (une scène, un moment, une sensation), elle dit une seule chose, elle porte le logo, et son image est vraie et belle. La première dit clairement ce qu'il vend. Elles sont très différentes les unes des autres. Pas de devinette, pas d'ordre donné au lecteur, pas de promesse ni de chiffre absents de sa fiche.
@@ -233,12 +233,13 @@ const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
   outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read", "site.enligne"],
-  aussi: ["images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  aussi: ["images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "imprimes.preparer", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
 
 - Sa fiche Google : google.fiche le guide geste par geste et prépare ses publications du mois ; google.avis écrit la réponse à un avis qu'il te colle, juste et personnelle.
+- Sa carte, une affiche, des étiquettes, son véhicule, le code à scanner qui mène à son site : imprimes.preparer, gratuit, à sa marque.
 - Une question de droit, d'impôts ou de comptabilité : droit.informer ouvre les pages officielles. Tu informes, avec la page et sa date ; tu ne tranches pas sur son cas, et tu dis quel professionnel voir.
 - Ses prix, ses clients, ses devis et ses impayés, son stock, ses rendez-vous, sa carte : le cahier « commerce » donne la façon de faire.
 - Ses chiffres : studio.performance rend ce qui est vraiment mesuré, comparé à la période d'avant. Sépare ce que tu observes de ce que tu supposes ; propose un essai simple plutôt qu'une certitude.

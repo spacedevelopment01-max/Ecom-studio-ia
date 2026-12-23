@@ -45,6 +45,7 @@ export function visitesDe(projectId: string, du: string, au: string): { vues: nu
 export function purgerVisites(now = Date.now()): void {
   const d = new Date(now); d.setUTCMonth(d.getUTCMonth() - GARDE_MOIS);
   run("DELETE FROM visites WHERE jour < ?", jourDe(d.getTime()));
+  run("DELETE FROM passages_du_code WHERE jour < ?", jourDe(d.getTime()));
 }
 
 /** La page « ne pas être compté » : un témoin de refus sur ce site seulement (13 mois), et l'explication. */

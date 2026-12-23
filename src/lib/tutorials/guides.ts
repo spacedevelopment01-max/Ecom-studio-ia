@@ -87,11 +87,29 @@ export const marque: TutorialDef = {
     b("Cet écran la réunit ensuite : votre logo, vos couleurs, vos polices, vos images et votre charte.", "This screen then brings it all together: your logo, colours, fonts, images and brand guide."),
     b("« Copier » prend le code d'une couleur. « Télécharger » garde un fichier sur votre appareil, pour votre imprimeur par exemple.", "\"Copy\" takes a colour's code. \"Download\" saves a file to your device, for your printer for example."),
     b("Pour changer quelque chose, un bouton par demande : « Changer une couleur », « Changer le logo », « Changer la police ». SINA vous répond dans la conversation, avec le prix si c'est payant.", "To change something, one button per request: \"Change a colour\", \"Change the logo\", \"Change the font\". SINA answers in the conversation, with the price if there is one."),
+    b("« Vos imprimés », en haut : votre carte, vos étiquettes, vos affiches et votre code à scanner, prêts pour l'imprimeur.", "\"Your prints\", at the top: your card, labels, posters and scan code, ready for the printer."),
     b("Un changement suit partout. S'il reste un endroit à l'ancienne façon, SINA vous le dit.", "A change follows everywhere. If one place still shows the old version, SINA tells you."),
   ],
   faq: [
     q(b("J'ai déjà un logo, je veux le garder.", "I already have a logo and want to keep it."), b("Joignez-le dans la conversation et dites-le à SINA : elle construit votre marque autour.", "Attach it in the conversation and tell SINA: she builds your brand around it.")),
     q(b("J'ai changé le nom, mais mon logo porte l'ancien.", "I changed the name, but my logo shows the old one."), b("Demandez à SINA de le refaire avec le nouveau nom. Elle refait aussi votre planche.", "Ask SINA to redo it with the new name. She redoes your board too.")),
+  ],
+};
+
+export const imprimes: TutorialDef = {
+  title: b("Imprimés", "Print"),
+  summary: b("Votre code à scanner et cinq supports à votre marque, prêts pour l'imprimeur.", "Your scan code and five prints in your brand, ready for the printer."),
+  steps: [
+    b("En haut, votre code à scanner : il mène à votre site, et vous voyez combien de fois il a servi. Si votre site change d'adresse, les codes déjà imprimés suivent.", "At the top, your scan code: it leads to your site, and you see how many times it was used. If your site changes address, printed codes follow."),
+    b("Dessous, votre carte, votre étiquette, votre affiche, votre affichette de comptoir et votre véhicule. Touchez-en un pour l'ouvrir.", "Below, your card, label, poster, counter sign and vehicle. Tap one to open it."),
+    b("« La mise en page » en propose deux ou trois. Les mots viennent de votre fiche : changez-les, l'aperçu suit.", "\"The layout\" offers two or three. The words come from your details: change them, the preview follows."),
+    b("« Changer la photo » ouvre vos photos. Touchez ensuite ce qui doit rester au milieu du cadre.", "\"Change the photo\" opens your photos. Then touch what should stay in the middle of the frame."),
+    b("« Le fichier de l'imprimeur » est à la vraie taille, prêt à envoyer. « Une image à envoyer » sert pour un message ou pour imprimer chez vous.", "\"The printer's file\" is at true size, ready to send. \"An image to send\" is for a message or for printing at home."),
+  ],
+  faq: [
+    q(b("Pourquoi n'y a-t-il pas de code sur mes imprimés ?", "Why is there no code on my prints?"), b("Votre site n'est pas encore en ligne : un code imprimé qui ne mène nulle part resterait faux pour toujours. Si votre site est ailleurs, donnez son adresse avec « Mon site est ailleurs ».", "Your site isn't online yet: a printed code leading nowhere would stay wrong forever. If your site is elsewhere, give its address with \"My site is elsewhere\".")),
+    q(b("Le bouton de l'imprimeur est grisé.", "The printer button is greyed out."), b("Un texte ne tient pas, ou la photo est trop petite et sortirait floue. La phrase sous l'aperçu dit quoi changer.", "A text doesn't fit, or the photo is too small and would print blurry. The sentence under the preview says what to change.")),
+    q(b("Est-ce que cela coûte quelque chose ?", "Does it cost anything?"), b("Non. Le Studio les compose lui-même. Vous ne payez que votre imprimeur.", "No. The Studio composes them itself. You only pay your printer.")),
   ],
 };
 

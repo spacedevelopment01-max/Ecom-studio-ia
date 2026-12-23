@@ -15,6 +15,7 @@ const IDEES: Record<string, readonly Deux[] | { produits: readonly Deux[]; servi
   produit: [["Relis ma présentation et rends-la plus claire", "Review my description and make it clearer"], ["Qu'est-ce qui me rend différent, d'après toi ?", "What makes me different, in your view?"]],
   strategie: [["Explique-moi les angles simplement", "Explain angles to me simply"], ["Quel angle choisirais-tu à ma place ?", "Which angle would you pick in my place?"]],
   marque: [["Mes couleurs parlent-elles à mes clients ?", "Do my colours speak to my customers?"], ["Je voudrais changer une couleur", "I'd like to change a colour"], ["Montre-moi d'autres logos", "Show me other logos"]],
+  imprimes: [["Prépare ma carte de visite", "Prepare my business card"], ["Trouve une phrase pour mon affiche", "Find a line for my poster"], ["Que mettre sur mon véhicule ?", "What should go on my vehicle?"]],
   boutique: {
     services: [["Que manque-t-il avant de mettre mon site en ligne ?", "What's missing before my site goes live?"], ["Rends la première phrase de mon site plus forte", "Make my site's first line stronger"], ["Change la photo du haut", "Change the top photo"]],
     produits: [["Que manque-t-il avant d'ouvrir ma boutique ?", "What's missing before my store opens?"], ["Rends la première phrase plus forte", "Make the first line stronger"], ["Change la photo du haut", "Change the top photo"]],

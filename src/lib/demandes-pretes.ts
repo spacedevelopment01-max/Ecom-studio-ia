@@ -130,6 +130,9 @@ export const LIGNES: readonly Ligne[] = [
   { id: "ouvrir-ma-boutique", groupe: "site", onglet: "boutique", pour: "products", faut: "site", gestes: ["custom.install"], titre: ["Ouvrir ma boutique", "Open my store"],
     texte: ["Qu'est-ce qui manque pour ouvrir ma boutique ? Dis-le-moi dans l'ordre, fais ce que tu peux faire toi-même, puis guide-moi pour l'installer.", "What's missing to open my store? Tell me in order, do what you can yourself, then guide me through installing it."] },
 
+  { id: "mes-imprimes", groupe: "marque", onglet: "imprimes", faut: "marque", gestes: ["imprimes.preparer"], titre: ["Ma carte de visite et mes affiches", "My business card and posters"],
+    texte: ["Prépare ma carte de visite et une affiche pour [ma vitrine, mon étal, un marché]. Je veux les envoyer à mon imprimeur.", "Prepare my business card and a poster for [my window, my stall, a market]. I want to send them to my printer."] },
+
   // ------------------------------------------------------------------ photos et vidéos
   { id: "mes-photos", groupe: "images", onglet: "images", gestes: ["files.list", "images.regarder"], titre: ["Mes photos sont-elles assez bonnes ?", "Are my photos good enough?"],
     texte: ["Regarde mes photos et dis-moi lesquelles sont assez belles pour mon site. Pour les autres, explique-moi comment les refaire avec mon téléphone.", "Look at my photos and tell me which ones are good enough for my website. For the others, explain how to redo them with my phone."] },
