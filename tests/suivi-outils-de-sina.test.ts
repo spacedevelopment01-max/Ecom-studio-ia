@@ -1,7 +1,7 @@
 /**
  * Les outils du suivi dans la conversation de SINA (allumés le 22 novembre 2026, décision du chef d'orchestre au nom des
  * engagements acceptés le 15 novembre), sans aucun appel payant ni réseau :
- *  - google.fiche : le guide geste par geste et le paquet du mois, repris des publications acceptées du calendrier ;
+ *  - google.fiche : ce qu'il a à coller, le guide geste par geste, et ses publications acceptées et à venir ;
  *  - google.avis : la réponse propre à un avis, relue par le code, avec sa carte de dépense ;
  *  - droit.informer : la formule mot pour mot, seulement des pages officielles ouvertes et datées, le professionnel ;
  *  - chacun se ferme par « 0 » dans son réglage ; aucun ne change les deux listes d'outils de l'étape du site.
@@ -67,23 +67,21 @@ describe("suivi : les outils de SINA (fiche Google, bras droit)", async () => {
     for (const site of [false, true]) for (const n of ["google.fiche", "google.avis", "droit.informer"]) expect(toolInFocus(n, 6, { site })).toBe(false);
   });
 
-  it("google.fiche : le guide avec la page de Google de chaque geste, le paquet du mois repris de ses publications acceptées", async () => {
+  it("google.fiche : ce qu'il a à coller, le guide avec la page de Google, ses publications acceptées et à venir", async () => {
     const s = await setup();
     const p = loadProject(s.pid);
     const C = await import("@/lib/syna-agent/calendar");
+    expect((await call("google.fiche", s.ctx, {})).hint).toMatch(/n'en invente aucune/);
     createManualPost(p, s.u.id, { network: "instagram", format: "image", title: "Soin", caption: "Le sérum se pose le soir, appelez le 06 12 34 56 78. #serum #soin", hashtags: "", media: [await seedCutout(s.u.id, s.pid)] }, { brief: { serie: 1 } });
-    const mois = new Date(Date.now() + 86_400_000).toISOString().slice(0, 7);
     await fr(() => C.planCalendar(p, { days: 7, perDay: 1, networks: ["instagram"] }));
-    const r = await call("google.fiche", s.ctx, { mois });
+    const r = await call("google.fiche", s.ctx, {});
     expect(r.ok).toBe(true);
+    expect(r.data.ecran).toBe(`/studio/${s.pid}/publications#google`);
+    expect(r.data.a_coller.map((x: any) => x.quoi)).toEqual(expect.arrayContaining(["Le nom", "La description", "Les horaires"]));
     expect(r.data.gestes.map((g: any) => g.cle)).toEqual(["avis", "publier", "programmer", "alertes", "lien-avis"]);
     for (const g of r.data.gestes) expect(g.source).toMatch(/^https:\/\/support\.google\.com\/business\//);
-    expect(r.data.paquet.length).toBe(1);
-    for (const x of r.data.paquet) { expect(x.texte).not.toMatch(/#|06 12/); expect(x.texte).toMatch(/Le sérum se pose le soir/); }
-    // Un mois sans publication acceptée : rien d'inventé.
-    const vide = await call("google.fiche", s.ctx, { mois: "2020-01" });
-    expect(vide.data.paquet).toEqual([]);
-    expect(vide.hint).toMatch(/n'en invente aucune/);
+    expect(r.data.publications.length).toBe(1);
+    for (const x of r.data.publications) { expect(x.texte).not.toMatch(/#|06 12/); expect(x.texte).toMatch(/Le sérum se pose le soir/); }
     setSetting("suivi.ficheGoogle", "0");
     expect((await call("google.fiche", s.ctx, {})).ok).toBe(false);
   });

@@ -1,6 +1,6 @@
 /**
  * La fiche Google tenue à la main (recherche 08, point 7), sans aucun appel réel : le guide geste par geste avec sa page
- * officielle, le paquet du mois repris des publications acceptées (sans téléphone ni mot-dièse), et la réponse à chaque
+ * officielle, les textes sans téléphone ni mot-dièse (ses publications à venir : ma-fiche-google.test.ts), et la réponse à chaque
  * avis relue par le code (prénom, détail, signature, aucune offre, jamais trop proche d'une réponse déjà donnée).
  */
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,16 +17,10 @@ describe("suivi : la fiche Google tenue à la main", async () => {
     for (const x of g) { expect(x.chemin.length).toBeGreaterThan(1); expect(x.source).toMatch(/^https:\/\/support\.google\.com\/business\/answer\/\d+/); }
   });
 
-  it("le paquet du mois : une publication par semaine, reprise du calendrier, sans téléphone ni mot-dièse ; rien sans publication", async () => {
-    const pubs = [
-      { ymd: "2026-12-01", copyText: "Nos tables en chêne sont arrivées. Appelez le 06 12 34 56 78 #bois #artisan" },
-      { ymd: "2026-12-09", copyText: "L'atelier ouvre ses portes samedi." },
-      { ymd: "2026-12-16", copyText: "Une huile qui nourrit le bois." },
-    ];
-    const pk = G.paquetDuMois(pubs, "2026-12");
-    expect(pk.map((p) => p.date)).toEqual(["2026-12-07", "2026-12-14", "2026-12-21"]);
-    for (const p of pk) expect(G.defautsPublicationFiche(p.texte)).toEqual([]);
-    expect(G.paquetDuMois([], "2026-12")).toEqual([]);
+  it("un texte pour la fiche : sans téléphone ni mot-dièse, et ses défauts sont dits", async () => {
+    const t = G.pourLaFiche("Nos tables en chêne sont arrivées. Appelez le 06 12 34 56 78 #bois #artisan");
+    expect(t).toBe("Nos tables en chêne sont arrivées. Appelez le");
+    expect(G.defautsPublicationFiche(t)).toEqual([]);
     expect(await fr(() => G.defautsPublicationFiche("Appelez le 06 12 34 56 78 #bois"))).toHaveLength(2);
   });
 

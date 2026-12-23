@@ -3,7 +3,7 @@
  * « Être trouvé sur Google » : ce que ses clients tapent, ce qui lui manque, et la phrase toute prête à dire à SINA (`seo-v2/etre-trouve.ts`).
  * Aucune IA ici ; un appui écrit la phrase dans la conversation, il la complète et l'envoie.
  */
-import { Eye, MessageCircle } from "lucide-react";
+import { Eye, MapPin, MessageCircle } from "lucide-react";
 import type { EtreTrouve as Vue } from "@/lib/seo-v2/etre-trouve";
 import { Button, Card, LinkButton } from "../ui";
 import { useT } from "../i18n";
@@ -50,6 +50,8 @@ export function EtreTrouve({ vue, siteDeSina }: { vue: Vue; siteDeSina: boolean 
             <p className="basis-full text-xs text-muted">{t("Dans votre site, cliquez sur n'importe quel texte pour le changer.", "On your website, click any text to change it.")}</p>
           </>
         ) : !aSite ? <p className="text-sm text-muted">{t("SINA écrit les textes de votre site avec ces mots quand elle le crée.", "SINA writes your website copy with these words when she builds it.")}</p> : null}
+        {/* La carte de Google se voit avant les sites : ce qu'il a à y coller est prêt à côté. */}
+        <LinkButton href={`/studio/${id}/publications#google`} variant="secondary" icon={<MapPin className="size-4" />}>{t("Ma fiche Google", "My Google profile")}</LinkButton>
       </div>
     </Card>
   );

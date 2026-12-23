@@ -120,7 +120,7 @@ export const NOTICES: Record<string, string> = {
   "videos.list": "Ses vidéos, leurs versions et leurs fichiers.",
 
   // ---------------------------------------------------------------- dans la durée
-  "google.fiche": "Le guide de sa fiche Google, geste par geste, et ses quatre publications du mois prêtes à copier. Le Studio n'y est pas relié : c'est lui qui la tient.",
+  "google.fiche": "Sa fiche Google, que lui tient (le Studio n'y est pas relié) : ce qu'il a à y coller, écrit d'après sa fiche, ce qui a changé depuis, ses publications à venir, ses avis sans réponse, et le guide geste par geste. Tout est aussi sur l'écran « Fiche Google » de Publications, avec un bouton pour copier.",
   "imprimes.preparer": "Ses imprimés à sa marque, gratuits : carte de visite, étiquette, affiche, affichette de comptoir ou d'étal, véhicule, et son code à scanner qui mène à son site. Sans support : où mène le code, combien de fois il a servi, les mises en page et les champs. Avec : change un mot, sa photo, la mise en page, et tu regardes la page finie. moment:true : une affiche d'un jour (une fête, un marché), sans toucher à celle de tous les jours. Il télécharge lui-même le fichier de l'imprimeur.",
   "google.avis": "Écrit la réponse à un avis qu'il t'a collé : auteur, texte et note recopiés à la lettre, signature : la sienne. Il la publie lui-même.",
   "droit.informer": "Ouvre les pages officielles qui répondent à une question de droit, d'impôts ou de comptabilité (ses obligations, une étiquette, une norme, une mention), avec leur date et le professionnel à voir. brouillon : ta réponse, vérifiée contre ces pages avant de l'envoyer.",

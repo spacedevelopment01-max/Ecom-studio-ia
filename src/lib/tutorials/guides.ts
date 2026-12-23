@@ -287,6 +287,7 @@ export const publications: TutorialDef = {
   faq: [
     q(b("Pourquoi une publication est-elle à corriger ?", "Why does a post need correcting?"), b("Ouvrez-la : la raison est écrite en haut, par exemple un prix qui a changé, avec le bouton pour la corriger.", "Open it: the reason is written at the top, for example a price that changed, with the button to correct it.")),
     q(b("J'ai supprimé une publication par erreur.", "I deleted a post by mistake."), b("Annulez dans la bande qui apparaît en bas de l'écran.", "Undo it in the bar that appears at the bottom of the screen.")),
+    q(b("Et sur ma fiche Google ?", "What about my Google profile?"), b("« Fiche Google » a tout prêt à coller : votre description, vos horaires, vos prestations, et vos publications à venir. Quand quelque chose change chez vous, elle le signale.", "\"Google profile\" has everything ready to paste: your description, hours, services, and upcoming posts. When something changes on your side, it tells you.")),
     q(b("Le Studio publie-t-il à ma place ?", "Does the Studio publish for me?"), b("Non : il prépare l'image et le texte, et vous publiez dans votre réseau.", "No: it prepares the image and the text, and you publish in your network.")),
   ],
 };

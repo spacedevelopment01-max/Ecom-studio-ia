@@ -828,6 +828,25 @@ CREATE TABLE IF NOT EXISTS imprimes (
   PRIMARY KEY (project_id, support)
 );
 
+-- Sa fiche Google : ce qu'il a dit y avoir collé, morceau par morceau (et ses publications), et sa description à lui.
+CREATE TABLE IF NOT EXISTS fiche_google (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  cle TEXT NOT NULL,
+  sur_google TEXT,
+  colle_at INTEGER,
+  a_lui TEXT,
+  PRIMARY KEY (project_id, cle)
+);
+-- Les avis qu'il a collés, avec leur réponse (vide tant qu'il n'y en a pas) et le jour où il l'a publiée.
+CREATE TABLE IF NOT EXISTS fiche_google_reponses (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  auteur TEXT NOT NULL,
+  avis TEXT NOT NULL,
+  reponse TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS quality_checks (
   id TEXT PRIMARY KEY,
   created_at INTEGER NOT NULL,
@@ -1532,6 +1551,9 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   // Un acheteur a renoncé à sa commande ou mis fin à son abonnement : réglé (remboursé, arrêté) le…
   ["retractations", "regle_at", "INTEGER"],
   ["resiliations", "regle_at", "INTEGER"],
+  // Un avis Google collé : ses étoiles, et le jour où le client a publié sa réponse.
+  ["fiche_google_reponses", "note", "INTEGER"],
+  ["fiche_google_reponses", "repondu_at", "INTEGER"],
 ];
 
 function migrate(db: Database.Database) {
