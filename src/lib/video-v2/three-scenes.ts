@@ -204,12 +204,17 @@ export const planSurPhrase = () => L(
   "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre la vraie photo du produit, détourée, sur les couleurs de la marque, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
   "For now, shots aren't animated by AI: each one shows the real photo of your product, cut out, on your brand colors, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
 );
+/** Sans détourage (un produit du Catalogue, une photo à peine déposée) : la photo telle qu'elle est, entière. */
+export const planSurPhoto = () => L(
+  "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre la vraie photo du produit, entière, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
+  "For now, shots aren't animated by AI: each one shows the real photo of the product, whole, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
+);
 /** Pour un métier de services : ses vraies photos, en plein cadre. */
 export const planSurMetier = () => L(
   "Pour l'instant, les plans ne sont pas animés par l'IA : chacun montre une vraie photo du métier, avec la caméra qui bouge doucement. Rien n'est inventé, et aucun plan animé n'est compté dans le prix.",
   "For now, shots aren't animated by AI: each one shows a real photo of the trade, with a gently moving camera. Nothing is invented, and no animated shot is counted in the price.",
 );
-export const phraseDuPlanSur = (p: Pick<Project, "business">, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service" ? planSurMetier() : planSurPhrase());
+export const phraseDuPlanSur = (p: Project, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service" ? planSurMetier() : safeShotSource(p, s ?? null)?.kind === "photo" ? planSurPhoto() : planSurPhrase());
 /** Ce qui manque pour le plan sûr, avec les mots de chacun : une photo ajoutée doit vraiment l'ouvrir. */
 export const photoQuiManque = (p: Pick<Project, "business">, s?: SubjectOption | null) => (p.business === "services" || s?.kind === "service"
   ? L("Il manque une photo de votre travail ou de votre lieu : la vidéo part de vos vraies photos, l'IA n'en invente pas. Ajoutez-la dans Images.", "A photo of your work or your place is missing: the video starts from your real photos, the AI never invents any. Add it in Images.")
@@ -779,7 +784,9 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   }
 
   ctx?.progress(0.86, L("Montage : titres, logo, voix, musique", "Editing: titles, logo, voice, music"));
-  const doc = applyWordingDeep(buildSceneDoc(req.binding?p:p0, clips, plan, aspect, req.as, timing, req.music !== false, brief), wording);
+  const monte = applyWordingDeep(buildSceneDoc(req.binding?p:p0, clips, plan, aspect, req.as, timing, req.music !== false, brief), wording);
+  // Photo animée d'un produit : montré entier, et jamais un mot sur lui. Un métier de services garde sa photo en plein cadre.
+  const doc = p0.business!=="services"&&clips.some(c=>c.safe) ? await (await import("./montage-fini")).photosEntieres(req.binding?p:p0,monte) : monte;
 
   doc.meta.retakeCount=req.repair?1:0;
   if(req.approval) doc.meta.retakeBudgetMicro=req.quotedGeneration?0:req.approval.retakeMicro??Math.floor(req.approval.capMicro/(n+1));

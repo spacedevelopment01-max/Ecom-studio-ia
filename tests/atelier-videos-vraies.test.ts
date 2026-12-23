@@ -117,6 +117,49 @@ describe("les vidéos de l'atelier", async () => {
     expect(film.modelesVideos.find((m) => m.id === "tourne")!.geste).toBe("demi-tour");
   });
 
+  it("une photo animée montre le produit entier, et jamais un mot sur lui : ni une photo carrée agrandie jusqu'à le couper, ni un titre ou un bouton posé dessus", async () => {
+    const { latestVideo, loadVideoSources } = await import("@/lib/video-v2/store"), { renderStill } = await import("@/lib/video-v2/render"), { tmpDir } = await import("@/lib/storage"), { dansUnAutreFormat, photosEntieres } = await import("@/lib/video-v2/montage-fini"), { docAvantApres } = await import("@/lib/atelier/avant-apres"), { buildSceneDoc, sceneTiming } = await import("@/lib/video-v2/three-scenes"), { buildCreativeBrief } = await import("@/lib/video-v2/creative-brief"), { SIZES } = await import("@/lib/video-v2/doc");
+    const c = await client(); run("UPDATE assets SET deleted_at=? WHERE project_id=? AND kind='image'", now(), c.pid);
+    /** Une photo dont les quatre bords ont leur couleur : une coupe se voit aussitôt. */
+    const photo = async (w: number, haut: number) => { const b = Math.round(Math.min(w, haut) * 0.08), r = (x: number, y: number, l: number, t: number, f: string) => `<rect x="${x}" y="${y}" width="${l}" height="${t}" fill="${f}"/>`; return saveAsset({ projectId: c.pid, userId: c.u.id, data: await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${haut}">${r(0, 0, w, haut, "#d8c8b4")}${r(0, 0, w, b, "#ff0000")}${r(0, haut - b, w, b, "#00ff00")}${r(0, 0, b, haut, "#0000ff")}${r(w - b, 0, b, haut, "#ffff00")}</svg>`)).jpeg({ quality: 95 }).toBuffer(), name: "photo.jpg", mime: "image/jpeg", role: "original", origin: "upload" }); };
+    const carree = await photo(1200, 1200);
+    const { q, resultat } = await c.filmer(c.demande("deballage"));
+    // La phrase dite avant le prix est la vraie : cette photo n'est pas détourée.
+    expect(q.planSur).toMatch(/la vraie photo du produit, entière/); expect(q.planSur).not.toMatch(/détourée/);
+    const doc = latestVideo(c.pid, resultat.docKey)!.doc;
+    /** Les couleurs des quatre bords trouvées dans l'image rendue, à l'instant demandé : une bande coupée n'a plus sa largeur. */
+    const bords = async (d: typeof doc, k: number, instant: number) => {
+      const seul = { ...d, clips: [{ ...d.clips[k], overlays: [], transitionIn: { kind: "cut" as const, durationS: 0 } }], subtitles: { ...d.subtitles, cues: [] } }, dir = tmpDir("essai-bords");
+      const { data, info } = await sharp(await renderStill(seul, await loadVideoSources(c.pid, seul, dir), instant, 0.5)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const teinte = (x: number, y: number) => { const i = (Math.round(y) * info.width + Math.round(x)) * info.channels; return [data[i], data[i + 1], data[i + 2]].map((v) => (v > 127 ? 1 : 0)).join(""); };
+      const milieu = Array.from({ length: info.width }, (_, x) => teinte(x, info.height * 0.52));
+      return { bleu: milieu.filter((x) => x === "001").length, jaune: milieu.filter((x) => x === "110").length, dedans: milieu.filter((x) => x === "111").length };
+    };
+    // Une photo carrée : 8 % de bleu à gauche, 8 % de jaune à droite, 84 % entre les deux, au début, au milieu et à la fin du mouvement.
+    const entier = async (d: typeof doc, k: number) => { for (const t of [0.05, d.clips[k].durationS / 2, d.clips[k].durationS - 0.05]) { const b = await bords(d, k, t); expect(b.bleu / b.dedans, `${k} à ${t}`).toBeCloseTo(b.jaune / b.dedans, 1); expect(Math.min(b.bleu, b.jaune) / b.dedans, `${k} à ${t}`).toBeGreaterThan(0.04); } };
+    await entier(doc, 0);
+    /** Le titre, puis la marque, sa phrase et le bouton : tout reste au-dessus de la photo ou du produit détouré. */
+    const horsDuProduit = (d: typeof doc, assetId: string) => { for (const x of d.clips) { const l = (x.source as unknown as { doc: { layers: { assetId?: string; y: number }[] } }).doc.layers.find((y) => y.assetId === assetId); if (!l) continue; expect(x.overlays.length).toBeGreaterThan(0); for (const m of x.overlays) expect(m.y + m.h, m.id).toBeLessThanOrEqual(l.y + 1); } };
+    horsDuProduit(doc, carree.id);
+    // Au moment où la marque arrive, le titre s'est effacé.
+    const mots = doc.clips.at(-1)!.overlays, voile = mots.find((m) => m.id === "fin-voile")!, marque = mots.find((m) => m.id.startsWith("closing-"))!;
+    expect(voile.anim!.delay).toBeLessThan(marque.anim!.delay); expect(mots.indexOf(voile)).toBeLessThan(mots.indexOf(marque));
+    const detoure = await saveAsset({ projectId: c.pid, userId: c.u.id, data: await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="700" height="1100"><rect x="120" y="60" width="460" height="980" rx="70" fill="#8a5a3c"/></svg>`)).png().toBuffer(), name: "produit.png", mime: "image/png", role: "cutout", origin: "generated", status: "ready" });
+    for (const forme of ["9:16", "4:5", "1:1", "16:9"] as const) for (const [kind, id] of [["cutout", detoure.id], ["photo", carree.id]] as const) {
+      const p = loadProject(c.pid), brut = buildSceneDoc(p, [{ assetId: id, durationS: 6, generated: false, safe: { kind, camera: "pan_right" } }], { scenes: [{ still: "x", motion: "x", title: "Le plaisir de rentrer chez soi", voice: "" }], line: "Un moment simple.", cta: "Découvrir", voiceEnd: "" } as never, forme, "post", sceneTiming(1, 6), true, buildCreativeBrief(p, { durationS: 6, width: SIZES[forme].w, height: SIZES[forme].h, platform: "reels" }));
+      const pose = await photosEntieres(p, brut);
+      // Déclinée dans un autre format : reposée pour lui, son fond sur tout l'écran (il restait en colonne au milieu).
+      for (const autre of (["1:1", "16:9"] as const).filter((x) => x !== forme)) { const d = await dansUnAutreFormat(p, pose, autre), fond = (d.clips[0].source as unknown as { doc: { layers: { id: string; x: number; y: number; w: number; h: number }[] } }).doc.layers.find((l) => l.id === "bg")!; horsDuProduit(d, id); expect([fond.x, fond.y, fond.w, fond.h]).toEqual([0, 0, SIZES[autre].w, SIZES[autre].h]); }
+      if (pose.clips[0].source.kind === "doc") horsDuProduit(pose, id); else expect([forme, kind]).toEqual(["1:1", "photo"]); // seule une photo de la même forme remplit l'écran
+    }
+    // L'avant et l'après : les deux photos entières, quelle que soit leur forme.
+    const large = await photo(1600, 1000), montage = await photosEntieres(loadProject(c.pid), docAvantApres(loadProject(c.pid), carree.id, large.id, "9:16"));
+    for (const k of [0, 1]) await entier(montage, k);
+    // Une photo déjà verticale remplit l'écran, comme avant.
+    const haute = await photo(1080, 1900);
+    expect((await photosEntieres(loadProject(c.pid), docAvantApres(loadProject(c.pid), haute.id, carree.id, "9:16"))).clips[0].source).toMatchObject({ kind: "image", assetId: haute.id });
+  });
+
   it("sans modèle vidéo : la vidéo se fait avec la vraie photo, arrive dans « Mes créations » et ne prend aucune des vidéos du mois", async () => {
     const c = await client("vendre");
     const { resultat } = await c.filmer(c.demande("deballage"));
