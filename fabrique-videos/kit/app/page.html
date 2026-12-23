@@ -4050,7 +4050,7 @@ function repondreConfirmation(reponse) { const c = confirmation; confirmation = 
  *  « Plus tard » la fait revenir le lendemain seulement */
 function proposerMaj() {
 	const M = E?.maj;
-	if (G.majVue || G.dialogue || surTel() || !M?.disponible || M.travail || (E.licence?.requise && E.licence.etat !== 'ok')) return;
+	if (G.majVue || G.dialogue || !$('#guide').hidden || surTel() || !M?.disponible || M.travail || (E.licence?.requise && E.licence.etat !== 'ok')) return;   // jamais derrière la vidéo d'aide : elle s'ouvre quand il la ferme
 	if (lu('clap_maj_plus_tard') === new Date().toISOString().slice(0, 10)) return;
 	G.majVue = true; G.dialogue = 'maj'; dessinerDialogue();
 }

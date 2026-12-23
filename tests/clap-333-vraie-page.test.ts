@@ -87,6 +87,18 @@ describe.skipIf(!navigateur)("3.33 : une erreur ne reste jamais dans un bloc rep
   }, 40000);
 });
 
+describe.skipIf(!navigateur)("3.33 : une seule fenêtre à la fois", () => {
+  // vu en rejouant la mise à jour d'un client : « Une nouvelle version de Clap est prête » s'ouvrait derrière la vidéo d'aide
+  it("la nouvelle version ne s'ouvre jamais derrière la vidéo d'aide : elle attend qu'il la ferme", async () => {
+    const o = await ouvrir(avec([prete("v1")]), "plateau"); await o.p.evaluate("ouvrirGuide(2, true)");
+    const maj = { disponible: true, derniere: "3.34", actuelle: "3.33", notes: "3.34 — Une nouveauté." };
+    await o.clap((e) => { e.maj = maj; }); expect(await o.p.locator("#mj_oui").count()).toBe(0); expect(await o.p.locator("#guide").isVisible()).toBe(true);
+    await o.p.locator("#guide .fermer").first().click(); await o.clap(() => {}); expect(await o.p.locator("#mj_oui").isVisible()).toBe(true);
+    await o.p.locator("#mj_oui").click(); await o.p.waitForTimeout(200); expect(o.envois.some(([u]) => u === "/api/maj")).toBe(true);
+    expect(o.erreurs).toEqual([]); await o.fermer();
+  }, 40000);
+});
+
 describe.skipIf(!navigateur)("3.33 : la salle de montage ouverte par le menu", () => {
   it("elle retient la vidéo qu'elle montre, avec tous ses réglages, et n'en change pas toute seule", async () => {
     const o = await ouvrir(avec([prete("v2", { publiee: new Date().toISOString() }), prete("v1"), prete("v3")]), "plateau");
