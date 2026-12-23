@@ -41,12 +41,55 @@ export const orientationOf = (a: AspectId): "landscape" | "portrait" | "square" 
   return f.width > f.height * 1.1 ? "landscape" : f.height > f.width * 1.1 ? "portrait" : "square";
 };
 
-/** Rapport accepté par la génération d'ambiance (le plus proche) : le cadrage est pensé avant de générer. */
-export function generationAspect(a: AspectId): "1:1" | "4:5" | "9:16" | "16:9" {
-  if (a === "1:1") return "1:1";
-  if (a === "4:5" || a === "2:3") return "4:5";
-  if (a === "9:16") return "9:16";
-  return "16:9";
+/** Rapport demandé à la génération (le même que le format voulu, sauf les bandeaux) : le cadrage est pensé avant de générer. */
+export function generationAspect(a: AspectId): "1:1" | "4:5" | "2:3" | "3:2" | "9:16" | "16:9" {
+  return a === "1:1" || a === "4:5" || a === "2:3" || a === "3:2" || a === "9:16" ? a : "16:9";
+}
+
+// ------------------------------------------------------------------ le vrai format d'une photo retouchée (23 décembre 2026)
+
+/** Largeur et hauteur telles qu'on VOIT la photo : l'orientation écrite par un téléphone est appliquée (sinon un portrait passe pour un paysage). */
+export async function dimensionsDroites(data: Buffer): Promise<{ w: number; h: number }> {
+  const m = await sharp(data, { failOn: "none" }).metadata(), w = m.width ?? 1, h = m.height ?? 1;
+  return (m.orientation ?? 1) >= 5 ? { w: h, h: w } : { w, h };
+}
+
+/**
+ * LES TAILLES LIBRES D'OPENAI (règles recopiées dans docs/sina-savoir/publications-images-par-ia.md, partie 2) : côtés
+ * multiples de 16, au plus 3 840 px, proportion entre 1:3 et 3:1, entre 655 360 et 8 294 400 points.
+ */
+export function tailleLibrePermise(taille: string): boolean {
+  const [w, h] = taille.split("x").map(Number);
+  return w > 0 && h > 0 && w % 16 === 0 && h % 16 === 0 && Math.max(w, h) <= 3840 && Math.max(w, h) <= 3 * Math.min(w, h) && w * h >= 655_360 && w * h <= 8_294_400;
+}
+
+/** Écart de deux proportions (0 : les mêmes). */
+export const ecartDeProportion = (w: number, h: number, w2: number, h2: number) => Math.abs(Math.log(w / Math.max(1, h) / (w2 / Math.max(1, h2))));
+
+/**
+ * La taille à demander pour une photo de `w` × `h` : sa vraie proportion d'abord, puis à peu près ses points, entre un carré
+ * de 1024 et la plus grande taille que le Studio demande déjà (1152 × 2048). Une retouche revient ainsi au format de la
+ * photo : rien n'est coupé au retour (avant, une photo 3:4 revenait en 2:3 et le produit perdait ses bords).
+ */
+export function tailleLibre(w: number, h: number): string {
+  const r = Math.min(3, Math.max(1 / 3, w / Math.max(1, h))), vise = Math.min(1152 * 2048, Math.max(1024 * 1024, w * h));
+  let choix = { taille: "1024x1024", ecart: Infinity, points: Infinity };
+  for (let l = 16; l <= 3840; l += 16) {
+    const t = Math.round(l / r / 16) * 16, taille = `${l}x${t}`, points = Math.abs(Math.log((l * t) / vise));
+    // Un écart de proportion de moins d'un demi pour cent est le même ; on garde alors le nombre de points le plus proche.
+    const ecart = Math.round(ecartDeProportion(l, t, r, 1) * 200);
+    if (!tailleLibrePermise(taille) || points > 0.16) continue;
+    if (ecart < choix.ecart || (ecart === choix.ecart && points < choix.points)) choix = { taille, ecart, points };
+  }
+  return choix.taille;
+}
+
+/** Les rapports que comprennent les autres outils d'images (Gemini, Flux) : le plus proche de la photo, jamais recadré ensuite. */
+export const RAPPORTS_COMMUNS = ["1:1", "4:5", "5:4", "3:4", "4:3", "2:3", "3:2", "9:16", "16:9"] as const;
+export type RapportCommun = (typeof RAPPORTS_COMMUNS)[number];
+export function rapportLePlusProche(w: number, h: number): RapportCommun {
+  const e = (x: RapportCommun) => { const [a, b] = x.split(":").map(Number); return ecartDeProportion(a, b, w, h); };
+  return [...RAPPORTS_COMMUNS].sort((a, b) => e(a) - e(b))[0];
 }
 
 /** Part de l'image source gardée par un recadrage au format visé (1 = rien de coupé). */

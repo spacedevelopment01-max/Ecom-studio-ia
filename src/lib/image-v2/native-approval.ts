@@ -5,7 +5,7 @@ import {z} from 'zod';
 import {HttpError,type User} from '../auth';
 import {derivedKey} from '../secrets';
 import {getAsset} from '../library';
-import {loadProject} from '../projects';
+import {loadProject,type Project} from '../projects';
 import {now,one} from '../db';
 import {strategyStamp} from '../strategy-consumption';
 import {requireCreationPlan} from '../plan-gates';
@@ -56,6 +56,16 @@ async function inputFor(userId:string,pid:string,request:NativeImageRequest){
  assertJobEntitlements('image.v2',pid,{request:requests[0]});
  const scope=imageBindingHash({projectId:pid,userId,request,pins,strategy:strategyStamp(pid),product:p.product,services:p.services,brand:p.brand,settings:p.settings,wording:loadWordingRules(pid)});
  return{p,requests,scope};
+}
+/**
+ * Le prix d'une scène de l'atelier sur son bouton, avant que le client ait écrit son décor : le même calcul que le devis
+ * (même consigne, même format, même relecture). null : aucun prix à donner pour l'instant (la vraie raison vient au devis).
+ */
+export function prixDUneScene(p:Project):{estimateMicro:number;capMicro:number}|null{
+ try{
+  const request:ImageRequestV2={kind:'usage_scene',support:'site',aspect:'4:5',topic:null,count:1,variant:null,references:p.business==='products'?productReferences(p.id):[],noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true};
+  const q=boundedImageRequestsQuote(p,[request],'atelier-bouton',true,true);return{estimateMicro:q.estimateMicro,capMicro:q.capMicro};
+ }catch{return null;}
 }
 export async function quoteNativeImageGeneration(user:User,pid:string,operationId:string,request:NativeImageRequest){
  requireCreationPlan(user,pid,'images');const{p,requests,scope}=await inputFor(user.id,pid,request),cost=boundedImageRequestsQuote(p,requests,{request,scope},true);

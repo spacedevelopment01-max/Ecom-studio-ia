@@ -23,7 +23,7 @@ import type { OutilMontre } from "@/lib/atelier/outils";
 import { lienVideoGuidee, type ModeleVideo } from "@/lib/atelier/modeles-videos";
 
 type T2 = readonly [string, string];
-type OutilVue = { id: string; nom: T2; mieux: T2; disponible: boolean; conseille: boolean; redessine: boolean; secours: boolean; prixMicro: number | null; prix: string | null; prixCourt: string | null };
+type OutilVue = { id: string; nom: T2; mieux: T2; disponible: boolean; conseille: boolean; redessine: boolean; prixMicro: number | null; prix: string | null; prixCourt: string | null };
 type GesteVue = { id: string; nom: T2; aide: T2; kind: "image" | "video"; demande: { label: T2; exemple: T2; min: number } | null; outils: OutilVue[]; conseil: string | null };
 type ModeleImageVue = { id: string; nom: T2; idee: T2; offre?: boolean; format: string; epingle: boolean; dansJours: number | null };
 export type ModeleVideoVue = { id: string; nom: T2; quoi: T2; geste: string; dureeS: number; /** La durée du devis : ce qui est vraiment fait et compté. */ dureeAffichee: number; secondesFilmees: number; plans: number; garde: T2; as: "post" | "ad"; scene: string; sansIa?: boolean; offre?: boolean; outil: string | null; gratuit: boolean; prix: string | null; prixCourt: string | null; auPlus: string | null; raison: string | null; planSur?: string | null };
@@ -481,7 +481,7 @@ function Outils({ geste, choisi, onChoix, mode }: { geste: GesteVue; choisi: str
     <div className="grid gap-2" role="radiogroup" aria-label={t("Outil", "Tool")}>
       {liste.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={choisi === o.id} disabled={!o.disponible || mode === "sina"} onClick={() => onChoix(o.id)} data-atelier-outil={o.id} className={cx("rounded-xl border p-2.5 text-left text-sm disabled:opacity-60", choisi === o.id ? "border-ink bg-paper-2" : "border-line bg-card")}>
-          <span className="flex flex-wrap items-center gap-2 font-medium">{pick(o.nom, lang)}{o.conseille && <Badge tone="ok">{t("Conseillé par SINA", "Recommended by SINA")}</Badge>}{o.secours && <Badge>{t("Secours", "Backup")}</Badge>}</span>
+          <span className="flex flex-wrap items-center gap-2 font-medium">{pick(o.nom, lang)}{o.conseille && <Badge tone="ok">{t("Conseillé par SINA", "Recommended by SINA")}</Badge>}</span>
           <span className="block text-xs text-muted">{pick(o.mieux, lang)}</span>
           <span className="block text-xs">{o.disponible ? o.prix ?? t("Prix à confirmer", "Price to confirm") : t("Pas encore ouvert", "Not open yet")}</span>
         </button>

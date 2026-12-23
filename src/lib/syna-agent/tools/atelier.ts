@@ -15,9 +15,9 @@ import { id as newId } from "../../db";
 import { L } from "../../i18n-server";
 import { imageBindingHash } from "../../image-v2/request-binding";
 import { devisRetouche, devisScene, lancerRetouche, lancerScene, type GesteRetoucheId } from "../../atelier/coeur";
-import { conditionsAcceptees, outilOuvert, photosDuCatalogue, plafondDuProjet, prixDuGeste, prixModeleVideo } from "../../atelier/service";
+import { conditionsAcceptees, outilsDuGeste, photosDuCatalogue, plafondDuProjet, prixDuGeste, prixModeleVideo } from "../../atelier/service";
 import { GESTES, gestePour } from "../../atelier/gestes";
-import { OUTIL_DE_SINA, outilsPour, type GesteId } from "../../atelier/outils";
+import { OUTIL_DE_SINA, outil, type GesteId } from "../../atelier/outils";
 import { conseilOutil } from "../../atelier/conseil";
 import { modelesPour } from "../../atelier/modeles-images";
 import { lienVideoGuidee, modelesVideosPour, modeleVideo, type ModeleVideoId } from "../../atelier/modeles-videos";
@@ -38,12 +38,12 @@ const etatTool: AgentTool<Record<string, never>> = {
   run: (ctx) => {
     const p = project(ctx), lg = lang();
     const gestes = (Object.keys(GESTES) as GesteId[]).map((g) => {
-      const outils = outilsPour(g, outilOuvert);
+      const outils = outilsDuGeste(g);
       const conseille = outils.find((o) => o.conseille) ?? null;
       // Une vidéo n'a pas de prix par outil : son prix est celui du devis de la vidéo guidée, par modèle (videos.modeles),
       // le même que l'écran de l'atelier et la page de réglage (une seule façon de calculer).
-      const prix = conseille && g !== "video" ? prixDuGeste(ctx.user.id, p.id, g, conseille.id, { nombre: g === "lot" ? 1 : undefined }) : null;
-      return { geste: g, nom: nom(gestePour(g, p.business === "services").nom), conseil: conseilOutil(g, outils, lg, p.business === "services"), prixParCreation: g === "video" ? L("selon le modèle : voir videos.modeles", "per template: see videos.modeles") : prix?.texte ?? null, outils: outils.map((o) => ({ outil: o.id, nom: nom(o.nom), mieux: nom(o.mieux), ouvert: o.disponible, conseille: o.conseille, redessineLeProduit: o.redessine })) };
+      const prix = conseille && g !== "video" ? prixDuGeste(ctx.user.id, p.id, g, conseille.id) : null;
+      return { geste: g, nom: nom(gestePour(g, p.business === "services").nom), conseil: g === "video" ? null : conseilOutil(g, outils, lg, p.business === "services"), prixParCreation: g === "video" ? L("selon le modèle : voir videos.modeles", "per template: see videos.modeles") : prix?.texte ?? null, outils: outils.map((o) => ({ outil: o.id, nom: nom(o.nom), mieux: nom(o.mieux), ouvert: o.disponible, conseille: o.conseille, redessineLeProduit: o.redessine })) };
     });
     const plafond = plafondDuProjet(ctx.user.id, p.id), dorment = nonServies(mesCreations(p.id));
     return {
@@ -61,15 +61,8 @@ const etatTool: AgentTool<Record<string, never>> = {
 };
 
 type CreerArgs = { geste: Exclude<GesteId, "video">; mode: "sina" | "ensemble"; assetId?: string; mots?: string; outil?: string; aspect?: "4:5" | "1:1" | "9:16" | "16:9" };
-/** maxMicro : la borne haute signée de l'accord ; probableMicro : le prix probable, le même que le bouton de l'atelier. */
-type Devis = { kind: "scene"; operationId: string; request: Parameters<typeof devisScene>[3]; token: string; maxMicro: number; probableMicro: number | null } | { kind: "retouche"; operationId: string; demande: Parameters<typeof devisRetouche>[3]; token: string; maxMicro: number; probableMicro: number | null };
-
-/** Le prix probable d'une création, calculé comme le bouton de l'atelier (`prixDuGeste`, chaîne entière), jamais au-dessus de la borne. */
-function probableDuGeste(ctx: ToolContext, projectId: string, a: CreerArgs, maxMicro: number): number | null {
-  const outil = a.geste === "scene" || a.mode === "sina" || !a.outil ? OUTIL_DE_SINA : a.outil;
-  const prix = prixDuGeste(ctx.user.id, projectId, a.geste, outil, { nombre: a.geste === "lot" ? 1 : undefined });
-  return prix ? Math.min(prix.totalMicro, maxMicro) : null;
-}
+/** maxMicro : la borne haute signée de l'accord, en coulisses ; probableMicro : le coût probable du même devis, celui que la carte de l'écran montre. */
+type Devis = { kind: "scene"; operationId: string; request: Parameters<typeof devisScene>[3]; token: string; maxMicro: number; probableMicro: number } | { kind: "retouche"; operationId: string; demande: Parameters<typeof devisRetouche>[3]; token: string; maxMicro: number; probableMicro: number };
 
 /** Devis gardés entre la carte d'accord et la création d'une même action (la carte montre exactement ce prix). */
 const devisGardes = new Map<string, Devis[]>();
@@ -82,7 +75,7 @@ async function devisDuGeste(ctx: ToolContext, a: CreerArgs): Promise<Devis[]> {
     const request = { kind: "usage_scene" as const, aspect: a.aspect ?? "4:5", topic: a.mots?.trim() || undefined, count: 1, allowGenerate: true, noStock: true, atelier: { mode: a.mode } };
     const operationId = `syna-atelier-${newId()}`, q = await devisScene(ctx.user, p.id, operationId, request);
     if ("jobId" in q) throw new Error(L("Cette création est déjà lancée.", "This creation has already started."));
-    return [{ kind: "scene", operationId, request, token: q.approvalToken, maxMicro: q.maximumMicro, probableMicro: probableDuGeste(ctx, p.id, a, q.maximumMicro) }];
+    return [{ kind: "scene", operationId, request, token: q.approvalToken, maxMicro: q.maximumMicro, probableMicro: q.estimateMicro }];
   }
   const photos = a.geste === "lot" ? photosDuCatalogue(p.id) : a.assetId ? [a.assetId] : [];
   if (!photos.length) throw Object.assign(new Error(a.geste === "lot" ? L("Aucune photo de produit à lui dans ce projet.", "No product photo of theirs in this project.") : "assetId manquant : la photo à retoucher (files.list)."), { internal: a.geste !== "lot" });
@@ -92,7 +85,7 @@ async function devisDuGeste(ctx: ToolContext, a: CreerArgs): Promise<Devis[]> {
     const demande = { assetId, instruction: a.mots ?? "", geste: a.geste as GesteRetoucheId, mode: a.mode, ...(a.mode === "ensemble" && a.outil ? { outil: a.outil } : {}) };
     const operationId = `syna-atelier-${newId()}`, q = await devisRetouche(ctx.user, p.id, operationId, demande);
     if ("jobId" in q) continue;
-    out.push({ kind: "retouche", operationId, demande, token: q.approvalToken, maxMicro: q.maximumMicro, probableMicro: probableDuGeste(ctx, p.id, a, q.maximumMicro) });
+    out.push({ kind: "retouche", operationId, demande, token: q.approvalToken, maxMicro: q.maximumMicro, probableMicro: q.estimateMicro });
   }
   return out;
 }
@@ -112,10 +105,12 @@ const creerTool: AgentTool<CreerArgs> = {
     const devis = await devisDuGeste(ctx, a);
     devisGardes.set(cleDevis(ctx, a), devis);
     const maxMicro = devis.reduce((s, d) => s + d.maxMicro, 0);
-    const n = devis.length;
-    // La carte montre le prix probable (le même que le bouton de l'atelier) ; la borne signée reste en coulisses.
-    const probableMicro = devis.every((d) => d.probableMicro != null) ? devis.reduce((s, d) => s + (d.probableMicro ?? 0), 0) : undefined;
-    return { maxMicro, ...(probableMicro ? { probableMicro } : {}), label: L(`${nom(gestePour(a.geste, project(ctx).business === "services").nom)}${n > 1 ? ` (${n} photos)` : ""}, dans l'atelier`, `${nom(gestePour(a.geste, project(ctx).business === "services").nom)}${n > 1 ? ` (${n} photos)` : ""}, in the workshop`) };
+    const n = devis.length, geste = nom(gestePour(a.geste, project(ctx).business === "services").nom), photos = n > 1 ? ` (${n} photos)` : "";
+    // La carte montre le coût probable du devis (le même que l'écran) ; la borne signée reste en coulisses.
+    const probableMicro = devis.reduce((s, d) => s + d.probableMicro, 0);
+    // L'outil qu'IL a choisi se lit sur la carte : l'image n'est pas faite par l'outil habituel, il doit le savoir avant.
+    const sien = a.mode === "ensemble" && a.geste !== "scene" && a.outil && a.outil !== OUTIL_DE_SINA ? outil(a.outil) : null;
+    return { maxMicro, ...(probableMicro ? { probableMicro } : {}), label: L(`${geste}${photos}, dans l'atelier${sien ? `, avec « ${nom(sien.nom)} »` : ""}`, `${geste}${photos}, in the workshop${sien ? `, with "${nom(sien.nom)}"` : ""}`) };
   },
   run: async (ctx, a) => {
     const p = project(ctx), key = cleDevis(ctx, a);
@@ -143,7 +138,7 @@ const videoTool: AgentTool<{ modele: ModeleVideoId }> = {
     if (raison) return { ok: false, summary: raison };
     const d = prixModeleVideo(ctx.user.id, p, m);
     if (d.raison) return { ok: false, summary: d.raison };
-    return { ok: true, summary: L(`Vidéo « ${nom(m.nom)} » prête à lancer dans la vidéo guidée (vidéos du mois : ${plafond.faites}/${plafond.inclus}).`, `Video "${nom(m.nom)}" ready in the guided video.`), data: { lien: lienVideoGuidee(p.id, m, lg), garde: nom(m.garde), dureeS: m.dureeS, plans: m.plans, prix: d.prix, auPlus: d.auPlus, planSur: d.planSur }, hint: "Donne-lui le prix tel quel (prix, puis « au plus » s'il est donné) : c'est le même que sur la page de la vidéo guidée. Si planSur est donné, dis-le-lui tel quel. Donne-lui le lien : il confirme lui-même ; l'image fixe est validée d'abord, puis le mouvement. Jamais de personne ni de main dans la vidéo." };
+    return { ok: true, summary: L(`Vidéo « ${nom(m.nom)} » prête à lancer dans la vidéo guidée (vidéos du mois : ${plafond.faites}/${plafond.inclus}).`, `Video "${nom(m.nom)}" ready in the guided video.`), data: { lien: lienVideoGuidee(p.id, m, lg), garde: nom(m.garde), dureeS: m.dureeS, plans: m.plans, prix: d.prix, auPlus: d.auPlus, planSur: d.planSur }, hint: "Donne-lui le prix tel quel : c'est le même que sur la page de la vidéo guidée. Si planSur est donné, dis-le-lui tel quel. Donne-lui le lien : il confirme lui-même ; l'image fixe est validée d'abord, puis le mouvement. Jamais de personne ni de main dans la vidéo." };
   },
 };
 

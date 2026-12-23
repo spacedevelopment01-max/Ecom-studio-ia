@@ -22,6 +22,7 @@ import { L } from "../i18n-server";
 import { JUGE_ETIQUETTE } from "../atelier/scene";
 import { personCheckEn } from "../people-policy";
 import { FORMATS, generationAspect } from "./formats";
+import { IMAGE_REVIEW_OUTPUT_TOKENS, IMAGE_REVIEW_ROUTING } from "../orchestrator/policy";
 import { ImageReviewSchema,BoundedImageReviewSchema,BoundedEditImageReviewSchema, REVIEW_SYSTEM } from "./quality";
 import { STOCK_PROVIDERS, type StockProvider } from "./sources";
 import type { ImageReview, StockCandidate, VisualBrief } from "./types";
@@ -85,10 +86,15 @@ ${personCheckEn(b.people !== false)}
 Answer { "criteria": { "relevance": 0, "fidelity": 0, "aesthetics": 0, "composition": 0, "realism": 0, "brand": 0, "brief": 0, "support": 0, "artifacts": 0, "commercial": 0 }, "shows": "…", "offTopic": false, "productAltered": false, "wrongProduct": false, "textInImage": false, "deformed": false, "artifacts": false, "personVisible": false, ${b.nativeEdit?'"sourceAltered": false, "requestedChangeApplied": false, ':''}"issues": [], "fix": { "target": "lighting|composition|background|crop|product|direction|none", "instruction": "…" } }.`;
 }
 
-/** Demande commune au contrôle et à son devis ; les images sont réduites avant l'appel réel. */
+/**
+ * Demande commune au contrôle et à son devis ; les images sont réduites avant l'appel réel. Une image CRÉÉE est relue par le
+ * modèle le plus fort, au niveau élevé (règle du propriétaire : `IMAGE_REVIEW_ROUTING`, la même que les publications et les
+ * vidéos ; avant le 23 décembre 2026, la scène de l'atelier et l'onglet Images étaient relus au niveau faible). Une photo
+ * trouvée dans une banque garde son contrôle simple.
+ */
 export function imageReviewRequest(p:Project,brief:VisualBrief,base:{userId:string;projectId:string;jobId:string|null;usageKey:string},images:NonNullable<LlmCall['images']>,origin:'stock'|'generated'='generated'):LlmCall{
  const view=brainView(p,'image');
- return{task:'quality_control',...base,promptKey:'image-v2-review',routing:{difficulty:brief.productFidelity?'complex':'standard',deliverable:origin==='stock'?'stock_v2':'image_v2'},system:REVIEW_SYSTEM,context:view.stable,volatile:view.volatile,images,prompt:reviewPrompt(brief),maxTokens:2500};
+ return{task:'quality_control',...base,promptKey:'image-v2-review',...(origin==='stock'?{routing:{difficulty:brief.productFidelity?'complex' as const:'standard' as const,deliverable:'stock_v2' as const},maxTokens:2500}:{routing:IMAGE_REVIEW_ROUTING,maxTokens:IMAGE_REVIEW_OUTPUT_TOKENS}),system:REVIEW_SYSTEM,context:view.stable,volatile:view.volatile,images,prompt:reviewPrompt(brief)};
 }
 
 /**

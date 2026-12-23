@@ -5,6 +5,7 @@ import { assertStrategyInputsCurrent } from "../strategy-consumption";
 import { falVideoRequest } from "./fal-video-request";
 import { createHash } from "node:crypto";
 import type { AspectId } from "../image-v2/types";
+import { dimensionsDroites, tailleLibrePermise, type RapportCommun } from "../image-v2/formats";
 import { LOGO_MODELS, modelePermisPour, PERMISSION_DE_LA_PLANCHE, PERMISSION_DE_LA_PLANCHE_EN_VRAI, PERMISSION_DES_PUBLICATIONS, permisPourLaPlanche, permisPourLaPlancheEnVrai, permisPourLesPublications, REQUIRED_LOGO_MODEL, REQUIRED_LOGO_PROVIDER } from "./logo-policy";
 /**
  * Fournisseurs de génération d'images et de vidéo.
@@ -387,14 +388,17 @@ export const VEO_MIN_BILLED_SECONDS = 8;
 const bytes = (t: string) => Buffer.byteLength(t, "utf8");
 
 /**
- * La taille demandée à OpenAI. Pour GPT Image 2.6, le 16:9 et le 9:16 se dessinent directement en 1824 × 1024 et
- * 1152 × 2048 (22 novembre 2026, guide officiel : même prix ou moins, image plus nette, aucun recadrage) ; sinon la
- * taille 3:2 ou 2:3 la plus proche, recadrée ensuite.
+ * La taille demandée à OpenAI. Pour GPT Image 2.6, le 16:9, le 9:16 et le 4:5 se dessinent directement en 1824 × 1024,
+ * 1152 × 2048 et 1088 × 1360 (22 novembre 2026, guide officiel : image plus nette, aucun recadrage ; le 4:5 le 23 décembre
+ * 2026, il revenait en 2:3 et perdait un sixième de sa hauteur) ; sinon la taille 3:2 ou 2:3 la plus proche, recadrée
+ * ensuite. `taille` : la taille libre d'une photo retouchée (`tailleLibre`), pour les modèles qui les acceptent.
  */
-export function openaiSize(model: string, aspect: string): string {
+export function openaiSize(model: string, aspect: string, taille?: string | null): string {
+  if (taille && /^gpt-image-2\.(5|6)/.test(model) && tailleLibrePermise(taille)) return taille;
   const [aw, ah] = aspect.split(":").map(Number);
   if (/^gpt-image-2\.6/.test(model) && aspect === "16:9") return "1824x1024";
   if (/^gpt-image-2\.6/.test(model) && aspect === "9:16") return "1152x2048";
+  if (/^gpt-image-2\.6/.test(model) && aspect === "4:5") return "1088x1360";
   return aw > ah ? "1536x1024" : aw === ah ? "1024x1024" : "1024x1536";
 }
 
@@ -598,13 +602,25 @@ export function withQuotedVideoRoute<T>(route:{provider:string;model:string},fn:
   return mediaExclude.run({exclude:[],only:`${route.provider}:${route.model}`,quoted:true},fn);
 }
 
-/** Borne d'UNE photographie, mêmes formules que sa réservation native. Aucune grille de prix parallèle. */
-export function photoRequestMaxMicro(route:{provider:string;model:string},input:{prompt:string;references:number;aspect:string;quality?:"medium"|"high"}):number{
-  const size=openaiSize(route.model,input.aspect);
+type DemandeDePhoto={prompt:string;references:number;aspect:string;quality?:"medium"|"high";/** Taille libre (retouche, cadre agrandi) : la même au devis et à l'envoi. */taille?:string|null};
+/** Le prix d'une photographie avant toute marge : la formule de sa réservation, avec le nombre de jetons du texte donné. */
+function photoMicro(route:{provider:string;model:string},input:DemandeDePhoto,jetonsTexte:number):number{
   // Qwen (Alibaba) se paie selon la taille demandée et le nombre d'images jointes : comme dans `alibabaImage`, jamais moins.
   const qwen=route.provider==='alibaba'?{pixels:qwenSize(input.aspect).split('*').map(Number).reduce((w,h)=>w*h),references:input.references}:{};
-  const micro=route.provider==='openai'?openaiImageMax(route.model,{prompt:input.prompt,images:input.references,size,quality:input.quality??'high'}):route.provider==='google'?geminiImageMax(route.model,{prompt:input.prompt,images:input.references}):cost(route.provider,route.model,{images:1,input:Buffer.byteLength(input.prompt,'utf8'),...qwen}).micro;
-  return mediaReservationMaxMicro(micro);
+  const texte='x'.repeat(Math.max(0,Math.round(jetonsTexte)));
+  return route.provider==='openai'?openaiImageMax(route.model,{prompt:texte,images:input.references,size:openaiSize(route.model,input.aspect,input.taille),quality:input.quality??'high'}):route.provider==='google'?geminiImageMax(route.model,{prompt:texte,images:input.references}):cost(route.provider,route.model,{images:1,input:texte.length,...qwen}).micro;
+}
+/** Borne d'UNE photographie, mêmes formules que sa réservation native. Aucune grille de prix parallèle. */
+export function photoRequestMaxMicro(route:{provider:string;model:string},input:DemandeDePhoto):number{
+  return mediaReservationMaxMicro(photoMicro(route,input,Buffer.byteLength(input.prompt,'utf8')));
+}
+/**
+ * Ce que coûte VRAIMENT cette photographie, d'habitude (le « coût probable » montré au client) : la même formule, avec le
+ * texte compté en jetons (environ un pour quatre lettres) et sans la marge de la réservation, le coefficient de
+ * l'administration compris comme au débit réel. Jamais plus que la borne.
+ */
+export function photoRequestProbableMicro(route:{provider:string;model:string},input:DemandeDePhoto):number{
+  return Math.min(photoRequestMaxMicro(route,input),Math.ceil(photoMicro(route,input,Buffer.byteLength(input.prompt,'utf8')/4)*getJsonSetting<number>("billing.markup",1)));
 }
 
 /** Texte d'acheminement réellement ajouté à chaque demande ; inclus aussi dans sa borne de coût. */
@@ -624,16 +640,18 @@ export function videoProviderAvailable(usage?: MediaUsage): "google" | "fal" | "
 /**
  * Décor peint autour du produit (OpenAI, retouche par masque).
  * `composite` : image PNG du cadre avec le produit déjà placé ;
- * `productMask` : PNG de même taille, opaque là où se trouve le produit.
+ * `productMask` : PNG de même taille, opaque là où se trouve le produit ;
+ * `consigneEntiere` : la consigne part telle quelle (agrandir le cadre d'une photo), sans la phrase d'un produit posé
+ * dans un décor, qui la contredisait (« le produit repose sur la surface… » pour une photo d'intérieur).
  */
-async function openaiSceneImpl(ctx: Ctx, input: { composite: Buffer; productMask: Buffer; prompt: string; size: "1024x1024" | "1024x1536" | "1536x1024"; usage?: MediaUsage }) {
+async function openaiSceneImpl(ctx: Ctx, input: { composite: Buffer; productMask: Buffer; prompt: string; size: string; usage?: MediaUsage; consigneEntiere?: boolean }) {
   const key = activeProviderKey("openai");
   if (!key) throw new UserFacingError(L("Aucune clé OpenAI configurée pour la génération d'images.", "No OpenAI key configured for image generation."));
   // Router V2 : capacité vérifiée pour l'usage (retouches produit, publicités), décision tracée avec la génération.
   const d = routeMedia("image_generation", "mask", { usage: input.usage ?? "product_edit" });
   if (mediaExclude.getStore() && d?.provider !== "openai") throw new PermanentError(L("Aucun secours capable de retoucher par masque.", "No backup able to do mask editing."));
   const model = pickModel("openai", "image");
-  const scenePrompt = `${input.prompt} Keep the existing product exactly as it is (shape, colours, label, proportions); only paint the surrounding environment, surface and lighting. The product stands on the surface with a natural contact shadow, the camera height and perspective match the product photo. No text, no extra products.`;
+  const scenePrompt = input.consigneEntiere ? input.prompt : `${input.prompt} Keep the existing product exactly as it is (shape, colours, label, proportions); only paint the surrounding environment, surface and lighting. The product stands on the surface with a natural contact shadow, the camera height and perspective match the product photo. No text, no extra products.`;
   gate(ctx, openaiImageMax(model, { prompt: scenePrompt, images: 2, size: input.size, quality: "high" }), "image", "openai", model);
   // Le masque OpenAI : zones transparentes = zones à peindre. On rend donc
   // transparent tout ce qui n'est pas le produit.
@@ -707,10 +725,9 @@ export function mockupMaskEditMaxMicro(model: string): number {
  * réel est composé ensuite par le studio. Aucune image du produit n'est envoyée : les modèles d'image la redessinent
  * presque toujours dans le décor, ce qui donnerait un second produit (réinventé) à côté du vrai.
  */
-async function productPlateImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3"; usage?: MediaUsage }) {
+async function productPlateImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; usage?: MediaUsage }) {
   const text = `Photographie d'un décor de prise de vue produit vide, ${input.prompt}. Le centre du premier plan reste vide, plat et dégagé, vu à hauteur d'œil légèrement en plongée (un vrai produit y sera posé plus tard, debout sur cette surface). Format ${input.aspect}. Aucun texte, aucune lettre, aucun logo, aucun produit, aucun emballage, aucune bouteille, aucun appareil, aucune personne, aucune main.`;
-  const aspect = input.aspect === "2:3" ? "4:5" : input.aspect;
-  return generateImageImpl(ctx, { text, aspect, reference: null, quality: "high", usage: input.usage ?? "product_image" });
+  return generateImageImpl(ctx, { text, aspect: input.aspect, reference: null, quality: "high", usage: input.usage ?? "product_image" });
 }
 
 /**
@@ -718,11 +735,10 @@ async function productPlateImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1"
  * l'identique, intégré à la scène décrite, avec un espace libre pour le titre (ajouté ensuite par le studio).
  * `reference` : photo du produit (détourage posé sur fond blanc, ou packshot).
  */
-async function productSceneImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3"; reference: Buffer; textZone?: string | null; usage?: MediaUsage }) {
+async function productSceneImpl(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; reference: Buffer; textZone?: string | null; usage?: MediaUsage }) {
   const text = productScenePrompt(input);
-  const aspect = input.aspect === "2:3" ? "4:5" : input.aspect;
   const reference = await sharp(input.reference).rotate().flatten({ background: "#FFFFFF" }).jpeg({ quality: 90 }).toBuffer();
-  return generateImageImpl(ctx, { text, aspect, reference, quality: "high", usage: input.usage ?? "product_image" });
+  return generateImageImpl(ctx, { text, aspect: input.aspect, reference, quality: "high", usage: input.usage ?? "product_image" });
 }
 
 /** Consigne d'une photographie publicitaire du produit réel (référence jointe à la demande). */
@@ -736,7 +752,7 @@ Si la photo de référence montre le produit porté, tenu ou dans une scène plu
 Ne jamais écrire sur le produit un nom de marque, un mot ou un logo absent de la référence.
 Le produit est posé naturellement dans la scène, à sa taille réelle, net, éclairé par la même lumière que la scène, avec une vraie ombre de contact sur la surface où il repose ; faible profondeur de champ derrière lui, jamais un aspect découpé et collé.
 Garder un espace dégagé et calme (surface unie) ${input.textZone ? `${input.textZone}` : "d'un côté"}.
-Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/présence humaine/.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect === "2:3" ? "4:5" : input.aspect}.`;
+Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/présence humaine/.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.`;
 }
 
 /**
@@ -799,8 +815,8 @@ export async function aiSitePhoto(ctx: Ctx, input: { prompt: string; references:
  * d'OpenAI, elle a juste à lui demander […] qu'il va le faire »). Ses mots partent sans rien d'ajouté, avec les images dont
  * il parle, chacune annoncée par son nom. Route des images de SINA (OpenAI), imposée par l'appelant.
  */
-export async function aiImageDemandee(ctx: Ctx, input: { demande: string; images: { nom: string; data: Buffer }[]; aspect: AspectId }) {
-  return generateImage(ctx, { text: input.demande, aspect: input.aspect, reference: null, refMax: 1536, references: input.images.map((im) => ({ role: `depart:${im.nom.replace(/[\r\n;]+/g, " ").slice(0, 80)}` as const, data: im.data, essential: true })), quality: "high", strictQuality: true, usage: "scene", need: { ...(input.images.length ? { references: input.images.length } : {}) } });
+export async function aiImageDemandee(ctx: Ctx, input: { demande: string; images: { nom: string; data: Buffer }[]; aspect: AspectId; /** La vraie proportion de l'image de départ. */ taille?: string }) {
+  return generateImage(ctx, { text: input.demande, aspect: input.aspect, ...(input.taille ? { taille: input.taille } : {}), reference: null, refMax: 1536, references: input.images.map((im) => ({ role: `depart:${im.nom.replace(/[\r\n;]+/g, " ").slice(0, 80)}` as const, data: im.data, essential: true })), quality: "high", strictQuality: true, usage: "scene", need: { ...(input.images.length ? { references: input.images.length } : {}) } });
 }
 
 /**
@@ -1213,7 +1229,7 @@ export function ambiancePrompt(input: { prompt: string; aspect: string; referenc
 ${closed ? "Photographie réaliste et haut de gamme." : "Photographie éditoriale réaliste et haut de gamme, lumière naturelle : le lieu, les objets, les matériaux et la lumière racontent l'histoire."} Image purement photographique : objets et surfaces vierges, rien n'est écrit sur l'image.${/présence humaine/.test(input.prompt) ? "" : " Scène sans aucune présence humaine."} Format ${input.aspect}.${input.reference ? " La photo de référence montre la vraie activité : s'en servir seulement pour l'ambiance, les couleurs et le genre de lieu." : ""}`;
 }
 
-export async function ambianceImage(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9"; reference?: Buffer | null; usage?: MediaUsage; /** Exclusions propres à la scène (négatif technique : le produit lui-même). */ negative?: string }) {
+export async function ambianceImage(ctx: Ctx, input: { prompt: string; aspect: "1:1" | "4:5" | "9:16" | "16:9" | "2:3" | "3:2"; reference?: Buffer | null; usage?: MediaUsage; /** Exclusions propres à la scène (négatif technique : le produit lui-même). */ negative?: string }) {
   const text = ambiancePrompt({ prompt: input.prompt, aspect: input.aspect, reference: !!input.reference });
   return generateImage(ctx, { text, aspect: input.aspect, reference: input.reference ?? null,...(input.reference?{references:[{role:'style' as const,data:input.reference,essential:true}]}:{}), quality: "high", usage: input.usage ?? "scene", ...(input.negative ? { negative: input.negative } : {}) });
 }
@@ -1345,7 +1361,7 @@ export function imageQuality(usage: MediaUsage | undefined, asked: "medium" | "h
   return v === "medium" || v === "high" ? v : asked;
 }
 
-async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples" | "suite" | "allure" | `depart:${string}`; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
+async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: AspectId | RapportCommun; /** Taille libre demandée à OpenAI (la vraie proportion d'une photo retouchée) ; un autre outil reçoit `aspect`. */ taille?: string | null; reference: Buffer | null; /** Taille maximale de la référence envoyée (768 px par défaut ; photo à mettre en page : plus grande). */ refMax?: number; /** Images de référence en plus (logo de la marque), pour les modèles qui en acceptent plusieurs. */ onRequest?: (receipt:ImageRequestReceipt)=>void; extraRefs?: Buffer[]; references?: { role: "product" | "logo" | "scene" | "style" | "avoid" | "examples" | "suite" | "allure" | `depart:${string}`; data: Buffer; essential: boolean }[]; quality: "medium" | "high"; transparent?: boolean; usage?: MediaUsage; need?: Partial<MediaNeed>; /** Qualité demandée gardée (publication complète conçue par l'IA : texte net). */ strictQuality?: boolean; /** Exclusions en plus pour le négatif du modèle (Qwen-Image). */ negative?: string }) {
   const input = { ...input0, quality: input0.strictQuality ? input0.quality : imageQuality(input0.usage, input0.quality) };
   const typed = input.references ?? [...(input.reference ? [{ role: "product" as const, data: input.reference, essential: true }] : []), ...(input.extraRefs ?? []).map(data => ({ role: "logo" as const, data, essential: true }))];
   // Every supplied reference is required. Routing may reject a model, never silently discard a client's logo.
@@ -1360,7 +1376,7 @@ async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: Aspec
   const max = mediaModel(provider, selected)?.caps.references ?? 0;
   if (refs.length > max) throw new UserFacingError(`Le modèle ${selected} ne peut pas recevoir les ${refs.length} références essentielles. Aucune référence supprimée.`);
   const [aw, ah] = input.aspect.split(":").map(Number);
-  const nativeSize=provider==="openai"?openaiSize(pickModel("openai","image"),input.aspect):provider==="alibaba"?qwenSize(input.aspect):null;
+  const nativeSize=provider==="openai"?openaiSize(pickModel("openai","image"),input.aspect,input.taille):provider==="alibaba"?qwenSize(input.aspect):null;
   input.onRequest?.({provider,requestedModel:selected,aspect:input.aspect,quality:input.quality,nativeSize,prompt:text,references:refs.map((b,i)=>({role:typed[i].role,sha256:createHash("sha256").update(b).digest("hex"),bytes:b.length}))});
   if (provider === "fal") return falImage(ctx, selected, text, refs, input.aspect);
   if (provider === "bfl") return bflImage(ctx, selected, text, refs, input.aspect);
@@ -1389,7 +1405,7 @@ async function generateImageImpl(ctx: Ctx, input0: { text: string; aspect: Aspec
   }
   const key = activeProviderKey("openai")!;
   const model = pickModel("openai", "image");
-  const size = openaiSize(model, input.aspect);
+  const size = openaiSize(model, input.aspect, input.taille);
   const oaExtras = ref ? extras : [];
   gate(ctx, openaiImageMax(model, { prompt: text, images: ref ? 1 + oaExtras.length : 0, size, quality: input.quality }), "image", "openai", model);
   const client = openaiClient(key);
@@ -1725,9 +1741,10 @@ async function bflExpandImpl(ctx: Ctx, input: { image: Buffer; cible: "9:16" | "
   const modele = mediaModel("bfl", "flux-pro-1.0-expand");
   const etat = modele ? mediaStatus(modele) : null;
   if (!etat?.usable || !etat.enabled) throw new UserFacingError(L("Flux Agrandir n'est pas encore ouvert (clé ou accord de l'administration manquant). Rien n'a été lancé.", "Flux Expand is not open yet (key or admin approval missing). Nothing was started."));
-  const m = await sharp(input.image).metadata();
-  const marges = margesPour(m.width ?? 1024, m.height ?? 1024, input.cible);
-  const png = await sharp(input.image).png().toBuffer();
+  // Droite et à une taille raisonnable : les marges de Flux s'arrêtent à 2 048 px de chaque côté.
+  const png = await sharp(input.image, { failOn: "none" }).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
+  const { w, h } = await dimensionsDroites(png);
+  const marges = margesPour(w, h, input.cible);
   return bflRun(ctx, "flux-pro-1.0-expand", (key) => bflExpandRequest(key, { image: png.toString("base64"), ...marges, prompt: input.prompt }));
 }
 

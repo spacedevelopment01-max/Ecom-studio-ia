@@ -96,7 +96,7 @@ describe("l'atelier, essais simulés", () => {
     expect(c[0]).toMatchObject({ geste: "fond", kind: "image", assetId: out.assetId, servie: false });
   });
 
-  it("« Version carrée » : le cadre agrandi autour de la photo intacte (OpenAI par masque), sans mots du client", async () => {
+  it("« Version carrée » : le décor prolongé autour de la photo entière (OpenAI par masque), sans mots du client", async () => {
     const f = await fixture();
     await f.atelier({ action: "accepter_conditions" });
     const op = crypto.randomUUID(), b = { assetId: f.a.id, instruction: "", geste: "carre", mode: "ensemble" };
@@ -106,7 +106,7 @@ describe("l'atelier, essais simulés", () => {
     const out: any = await handlers["image.edit"](new JobContext(getJob((await r.json()).jobId)!));
     expect(state.scenes).toHaveLength(1);
     const m = await sharp(state.scenes[0].input.composite).metadata();
-    expect([m.width, m.height]).toEqual([1024, 1024]);
+    expect([m.width, m.height]).toEqual([1088, 1088]);
     expect(state.scenes[0].input.prompt).toMatch(/La photo d'origine reste intacte au centre/);
     expect(assetMeta<any>(getAsset(out.assetId)!).atelier.geste).toBe("carre");
     expect(mesCreations(f.pid)[0].geste).toBe("carre");

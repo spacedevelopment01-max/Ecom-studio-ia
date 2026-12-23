@@ -9,15 +9,17 @@ import { assetData, assetMeta, getAsset, saveAsset } from "../library";
 import { editPhoto } from "../ai/media-providers";
 import { UserFacingError, type JobContext } from "../jobs";
 import { L } from "../i18n-server";
-import { estPng } from "../media/signature-ia";
+import { pngSansPerte } from "../media/signature-ia";
+import { dimensionsDroites, rapportLePlusProche, tailleLibre } from "./formats";
+import type { PhotoEditInput } from "./edit-request";
 
-/** Format de génération le plus proche de la photo d'origine (le cadrage de la création reste valable). */
-export function editAspect(width: number, height: number): "1:1" | "4:5" | "9:16" | "16:9" {
-  const r = width / height;
-  if (r > 1.2) return "16:9";
-  if (r < 0.72) return "9:16";
-  if (r < 0.9) return "4:5";
-  return "1:1";
+/**
+ * CE QUI PART À L'OUTIL POUR RETOUCHER CETTE PHOTO : la même demande au devis (`native-edit-approval.ts`) et à l'envoi. La
+ * taille demandée suit la vraie proportion de la photo, telle qu'on la voit (orientation du téléphone appliquée).
+ */
+export async function demandeDeRetouche(image: Buffer, instruction: string): Promise<PhotoEditInput> {
+  const { w, h } = await dimensionsDroites(image);
+  return { image, instruction, aspect: rapportLePlusProche(w, h), taille: tailleLibre(w, h), usage: "ad_visual" };
 }
 
 export async function editProjectPhoto(ctx: JobContext, projectId: string, assetId: string, instruction: string): Promise<{ assetId: string; sourceAssetId: string }> {
@@ -35,22 +37,18 @@ export async function editProjectPhoto(ctx: JobContext, projectId: string, asset
     const out=await generateAiPostImage(ctx,projectId,{...req,sourceAssetId:src.id});
     return {assetId:out.assetId,sourceAssetId:src.id};
   }
-  const data = assetData(src);
-  const meta = await sharp(data, { failOn: "none" }).metadata();
-  const aspect = editAspect(meta.width ?? 1, meta.height ?? 1);
+  const demande = await demandeDeRetouche(assetData(src), ask);
   ctx.progress(.2, L("Retouche de la photo par l'IA…", "AI is editing the photo…"));
-  const img = await editPhoto({ userId: ctx.job.user_id, projectId, jobId: ctx.job.id, usageKey: `photo-edit:${ctx.job.id}` }, { image: data, instruction: ask, aspect, usage: "ad_visual" });
-  // Même cadre que la photo d'origine (le recadrage enregistré dans la création reste juste). Déjà à la bonne taille et
-  // en PNG : l'image est gardée telle quelle, avec sa signature « fait par l'IA » (rapport 10, point 4).
-  const rendu = await sharp(img).metadata();
-  const telle = estPng(img) && rendu.width === meta.width && rendu.height === meta.height;
-  const out = telle ? img : await sharp(img).resize(meta.width ?? undefined, meta.height ?? undefined, { fit: "cover" }).jpeg({ quality: 92 }).toBuffer();
+  const img = await editPhoto({ userId: ctx.job.user_id, projectId, jobId: ctx.job.id, usageKey: `photo-edit:${ctx.job.id}` }, demande);
+  // L'image rendue est gardée TELLE QUELLE : elle a la proportion de la photo (le cadrage gardé dans une création, en parts
+  // de l'image, reste juste) et sa signature « fait par l'IA ». Avant, elle était recadrée aux dimensions de la photo, et
+  // le produit perdait ses bords ; un autre outil qui rend un autre format n'est pas recadré non plus.
   const a = await saveAsset({
     projectId,
     userId: ctx.job.user_id,
-    data: out,
-    name: `${(src.name || "photo").replace(/\.[a-z0-9]+$/i, "")}-retouche.${telle ? "png" : "jpg"}`,
-    mime: telle ? "image/png" : "image/jpeg",
+    data: await pngSansPerte(img),
+    name: `${(src.name || "photo").replace(/\.[a-z0-9]+$/i, "")}-retouche.png`,
+    mime: "image/png",
     role: src.role ?? "ad",
     folderKey: "images.ads",
     origin: "generated",

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { OUTILS, OUTILS_ECARTES, OUTILS_MAX, OUTIL_DE_SINA, outilPermis, outilsPour } from "@/lib/atelier/outils";
-import { chaineGeste, plafondTexte, plafondVideos, prixBouton, prixTexte, RELECTURE_IMAGE_MICRO, SOUS_LE_PRIX, VIDEOS_ATELIER_PAR_MOIS } from "@/lib/atelier/prix";
+import { plafondTexte, plafondVideos, prixTexte, SOUS_LE_PRIX, VIDEOS_ATELIER_PAR_MOIS } from "@/lib/atelier/prix";
 import { PHRASE_A_VERIFIER, phraseRefusee } from "@/lib/atelier/verification-photos";
 import { accordValide, CONDITIONS, CONDITIONS_VERSION, controlePersonnes, demandeModeration, lireModeration, modererEntree, MODERATION_INDISPONIBLE, niveauModeration, PHRASE_ACCORD } from "@/lib/atelier/garde-fous";
 import { BFL_BASE, BFL_SAFETY, bflExpandRequest, bflImageRequest, bflPoll, bflSize, bflSubmitted, margesPour } from "@/lib/ai/bfl";
@@ -30,12 +30,19 @@ const aucun = () => false;
 
 describe("les outils de l'atelier (point 8)", () => {
   it("seulement les fournisseurs accordés ; jamais fal, Higgsfield, Bria, Ideogram, MiniMax ni Imagen Product Recontext", () => {
-    const accordes = new Set(["openai", "google", "vertex", "kling", "byteplus", "bfl", "alibaba", "runware"]);
+    const accordes = new Set(["openai", "google", "bfl"]);
     for (const o of OUTILS) expect(accordes.has(o.provider)).toBe(true);
     expect(OUTILS.some((o) => /fal|higgs|bria|ideogram|minimax|recontext/i.test(o.id))).toBe(false);
     for (const k of ["fal", "bria", "ideogram", "minimax", "imagen-product-recontext"]) expect(OUTILS_ECARTES[k]).toBeTruthy();
-    // Vertex : Veo 3.1 Fast et Lite seulement.
-    expect(OUTILS.filter((o) => o.provider === "vertex").map((o) => o.model).sort()).toEqual(["veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001"]);
+  });
+
+  it("aucun outil de vidéo annoncé : il ne se choisit nulle part ; et un outil que rien ne peut ouvrir (aucun tarif) n'est pas montré", () => {
+    expect(OUTILS.every((o) => o.kind === "image" && !o.gestes.includes("video"))).toBe(true);
+    expect(outilsPour("video", tous)).toEqual([]);
+    const sansAgrandisseur = outilsPour("story", tous, { ouvrable: (id) => id !== "bfl:flux-pro-1.0-expand" });
+    expect(sansAgrandisseur.map((o) => o.id)).toEqual([OUTIL_DE_SINA]);
+    // Rien ne se dit « bon marché » ni « le moins cher » : l'outil habituel l'est.
+    expect(OUTILS.map((o) => o.mieux.join(" ")).join(" ")).not.toMatch(/bon marché|moins cher|petit prix|low-cost|lowest-cost/i);
   });
 
   it("quatre ou cinq outils au plus, le premier ouvert marqué « conseillé », chacun avec sa ligne « ce qu'il fait de mieux »", () => {
@@ -51,11 +58,6 @@ describe("les outils de l'atelier (point 8)", () => {
     expect(outilsPour("fond", aucun).some((o) => o.conseille)).toBe(false);
   });
 
-  it("Runware n'apparaît qu'en secours, quand aucun fabricant n'est ouvert", () => {
-    expect(outilsPour("video", tous).some((o) => o.provider === "runware")).toBe(false);
-    expect(outilsPour("video", (id) => id.startsWith("runware:")).find((o) => o.conseille)?.provider).toBe("runware");
-  });
-
   it("mode « SINA s'en occupe » : OpenAI seulement pour les images ; la scène reste faite par OpenAI dans tous les modes", () => {
     expect(outilsPour("fond", tous, { mode: "sina" }).map((o) => o.id)).toEqual([OUTIL_DE_SINA]);
     expect(outilsPour("scene", tous).map((o) => o.id)).toEqual([OUTIL_DE_SINA]);
@@ -67,27 +69,17 @@ describe("les outils de l'atelier (point 8)", () => {
 });
 
 describe("le compteur de l'atelier (point 1)", () => {
-  it("chaîne entière : création, relecture du juge quand il relit, une reprise probable", () => {
-    const img = chaineGeste({ kind: "image", unitMicro: 100_000 });
-    expect(img.relectureMicro).toBe(RELECTURE_IMAGE_MICRO);
-    expect(img.repriseMicro).toBe(Math.round((100_000 + RELECTURE_IMAGE_MICRO) * 0.25));
-    expect(img.totalMicro).toBe(img.creationMicro + img.relectureMicro + img.repriseMicro);
-    const video = chaineGeste({ kind: "video", unitMicro: 364_000 });
-    expect(video.repriseMicro).toBe(Math.round((364_000 + 3 * RELECTURE_IMAGE_MICRO) * 0.5));
-    expect(chaineGeste({ kind: "image", unitMicro: 50_000, relu: false }).relectureMicro).toBe(0);
-    expect(chaineGeste({ kind: "image", unitMicro: 50_000, nombre: 12 }).creationMicro).toBe(600_000);
-  });
-
   it("le prix dit en pourcentage du budget du mois, jamais en euros", () => {
-    // Forfait à 69 € : 23 € de budget le mois courant ; une vidéo de 8 s Veo 3.1 Lite (0,364 €) + relecture + reprise.
-    const total = chaineGeste({ kind: "video", unitMicro: 364_000 }).totalMicro;
-    const t = prixBouton("Vidéo de 8 secondes", total, 23_000_000, "fr");
-    expect(t).toMatch(/^Vidéo de 8 secondes : environ \d+(,\d)? % du budget du mois$/);
+    // Forfait à 69 € : 23 € de budget le mois courant.
+    const t = prixTexte(364_000, 23_000_000, "fr");
+    expect(t).toMatch(/^environ \d+(,\d)?\s% du budget du mois$/);
     expect(t).not.toMatch(/€|eur|illimit/i);
     expect(prixTexte(1_000, 23_000_000, "fr")).toBe("moins de 0,1 % du budget du mois");
     expect(prixTexte(1_000, 23_000_000, "en")).toBe("less than 0.1% of your monthly budget");
     expect(prixTexte(1_000, null, "fr")).toBe("pris sur le budget du mois");
-    expect(SOUS_LE_PRIX[0]).toMatch(/jamais compté/);
+    // Ce qui est dit est vrai : aucune reprise n'est lancée ni comptée d'avance ; une panne de l'outil ne l'est jamais.
+    expect(SOUS_LE_PRIX[0]).toMatch(/compté une seule fois\. Une panne de l'outil n'est jamais comptée/);
+    expect(SOUS_LE_PRIX[0]).not.toMatch(/reprise/);
   });
 
   it("le plafond des vidéos par forfait : 0, 3 et 6 par mois (forfaits validés), dit en clair", () => {

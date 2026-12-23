@@ -4,7 +4,7 @@
  * appliqués avant tout devis. Aucun appel payant ici : la modération d'OpenAI est gratuite, tout le reste est local.
  */
 import { HttpError } from "../auth";
-import { all, now, one, run } from "../db";
+import { all, logError, now, one, run } from "../db";
 import { L } from "../i18n-server";
 import { currentPeriod } from "../billing";
 import { accountKeyFor } from "../project-billing";
@@ -14,13 +14,16 @@ import { moderation } from "./moderation";
 import { marquerVerifiee, PhotoDeCoteError, verificationDe } from "./verification-photos";
 import { mediaModel } from "../ai/media-models";
 import { mediaStatus, typicalCostMicro } from "../ai/media-routing";
+import { priceFor, priceValid } from "../ai/config";
 import { pctBaseFor } from "../ai/budget-pct";
 import { formatPctShort, pctOfBudget } from "../budget-pct";
 import { palette } from "../engine/images";
-import type { Project } from "../projects";
+import { loadProject, type Project } from "../projects";
 import { GESTES, LOT_MAX, gestePour } from "./gestes";
-import { OUTILS, outil, outilsPour, type GesteId } from "./outils";
-import { chaineGeste, plafondTexte, plafondVideos, prixTexte, SOUS_LE_PRIX, type PlafondVideos } from "./prix";
+import { outil, outilsPour, type GesteId } from "./outils";
+import { plafondTexte, plafondVideos, prixTexte, SOUS_LE_PRIX, type PlafondVideos } from "./prix";
+import { demandeChiffree, prixDeLaDemande } from "../image-v2/native-edit-approval";
+import { prixDUneScene } from "../image-v2/native-approval";
 import { devisVideoGuidee } from "../video-v2/guided-quote";
 import { accordValide, CONDITIONS, CONDITIONS_VERSION, controlePersonnes, modererEntree, PHRASE_ACCORD, type AccordPersonne } from "./garde-fous";
 import { MODES, conseilOutil } from "./conseil";
@@ -47,22 +50,34 @@ export function outilOuvert(id: string): boolean {
   }
 }
 
-/** Coût typique d'UNE création par cet outil (une image, ou une vidéo de `secondes`), en micro-euros. */
-export function coutUnitaire(id: string, secondes?: number): number | null {
-  const o = outil(id), m = o ? mediaModel(o.provider, o.model) : null;
-  if (!m) return null;
-  return typicalCostMicro(secondes && m.kind === "video" ? { ...m, typical: { ...m.typical, seconds: secondes } } : m);
+/** Un outil sans tarif connu ne s'ouvrira jamais (aucun prix à annoncer) : l'atelier ne le montre pas. */
+const outilOuvrable = (id: string): boolean => { const o = outil(id), t = o ? priceFor(o.provider, o.model) : null; return !!t && priceValid(t); };
+/** Les outils d'un geste, comme l'écran et SINA les montrent. Une vidéo n'en a pas : le client choisit un modèle de vidéo. */
+export const outilsDuGeste = (geste: GesteId) => outilsPour(geste, outilOuvert, { ouvrable: outilOuvrable });
+
+/** La photo sur laquelle le bouton donne son prix : la première photo de produit du client, sinon un portrait. */
+function photoType(projectId: string): { w: number; h: number } {
+  const a = one<{ width: number | null; height: number | null }>("SELECT width, height FROM assets WHERE project_id = ? AND deleted_at IS NULL AND kind = 'image' AND origin IN ('upload','site') AND role IN ('original','packshot','product') AND width > 0 AND height > 0 ORDER BY created_at LIMIT 1", projectId);
+  return a?.width && a.height ? { w: a.width, h: a.height } : { w: 1080, h: 1350 };
 }
 
-/** Le juge relit-il ce geste ? La scène et la vidéo oui ; les retouches simples ont le contrôle local gratuit. */
-export const gesteRelu = (g: GesteId) => g === "scene" || g === "video";
-
-/** Le prix d'un geste par un outil, chaîne entière comptée, en micro-euros et en phrase (null : prix inconnu). */
-export function prixDuGeste(userId: string, projectId: string, geste: GesteId, outilId: string, o: { nombre?: number; secondes?: number } = {}) {
-  const unit = coutUnitaire(outilId, o.secondes);
+/**
+ * Le prix d'un geste sur son bouton, AVANT que le client ait choisi sa photo ou écrit son décor : le coût probable du devis
+ * lui-même (même demande, même taille, même relecture), jamais une grille à part. La carte d'accord redonne ensuite celui de
+ * sa photo. null : prix inconnu.
+ */
+export function prixDuGeste(userId: string, projectId: string, geste: GesteId, outilId: string, o: { nombre?: number } = {}): { totalMicro: number; texte: string } | null {
+  const x = outil(outilId), m = x ? mediaModel(x.provider, x.model) : null;
+  if (!x || !m || GESTES[geste].kind !== "image") return null;
+  const route = { provider: x.provider, model: x.model };
+  let unit: number | null = null;
+  try {
+    unit = (geste === "scene" ? prixDUneScene(loadProject(projectId)) : prixDeLaDemande(route, demandeChiffree({ geste: geste as Exclude<GesteId, "scene" | "video">, instruction: GESTES[geste].demande?.exemple[0] ?? "" }, photoType(projectId), route)))?.estimateMicro ?? null;
+  } catch { /* tarifs à reconfirmer : le devis le dira ; le bouton garde l'ordre de grandeur du catalogue */ }
+  unit ??= typicalCostMicro(m);
   if (unit == null) return null;
-  const chaine = chaineGeste({ kind: GESTES[geste].kind, unitMicro: unit, nombre: o.nombre, relu: gesteRelu(geste) });
-  return { ...chaine, texte: prixTexte(chaine.totalMicro, pctBaseFor(userId, projectId), lang()) };
+  const totalMicro = Math.round(unit * Math.max(1, Math.round(o.nombre ?? 1)));
+  return { totalMicro, texte: prixTexte(totalMicro, pctBaseFor(userId, projectId), lang()) };
 }
 
 /**
@@ -83,7 +98,13 @@ export function prixModeleVideo(userId: string, p: Project, m: ModeleVideo): { e
   const lg = lang();
   if (m.sansIa) return { estimateMicro: 0, capMicro: 0, prix: lg === "fr" ? "Gratuit" : "Free", auPlus: null, outil: null, raison: null, planSur: null, dureeS: m.dureeS, secondesFilmees: 0 };
   const reglages = reglagesDuModele(m);
-  const q = devisVideoGuidee(p, { ...reglages, subject: null, request: m.scene });
+  let q: ReturnType<typeof devisVideoGuidee>;
+  // Quoi qu'il arrive au devis de CETTE vidéo (un modèle arrêté, un tarif manquant), elle seule le dit : l'onglet reste ouvert.
+  try { q = devisVideoGuidee(p, { ...reglages, subject: null, request: m.scene }); }
+  catch (e) {
+    logError("atelier:devis-video", e as Error, { userId, projectId: p.id, details: { modele: m.id } });
+    return { estimateMicro: 0, capMicro: 0, prix: null, auPlus: null, outil: null, raison: raisonDeLAtelier((e as Error).message, userId, lg) ?? L("Le prix de cette vidéo ne se calcule pas pour l'instant : rien n'est lancé. Le reste de l'atelier reste ouvert.", "This video's price can't be worked out right now: nothing is started. The rest of the workshop stays open."), planSur: null, dureeS: reglages.totalS, secondesFilmees: 0 };
+  }
   // La durée montrée est celle du devis (ce qui est vraiment fait et compté), jamais le nombre écrit dans le modèle :
   // un seul plan filmé dure ce que l'outil filme (Veo 3.1 Lite : 6 s) ; plusieurs plans, ou le plan sûr sans modèle
   // vidéo (rien n'est filmé), durent ce que dure la vidéo montée.
@@ -167,12 +188,13 @@ export function etatAtelier(userId: string, p: Project) {
   const lg = lang();
   const base = pctBaseFor(userId, p.id);
   const gestes = (Object.keys(GESTES) as GesteId[]).map((g) => {
-    const outils = outilsPour(g, outilOuvert).map((o) => {
-      const prix = o.disponible ? prixDuGeste(userId, p.id, g, o.id, { nombre: g === "lot" ? 1 : undefined, secondes: g === "video" ? 8 : undefined }) : null;
-      return { id: o.id, nom: o.nom, mieux: o.mieux, disponible: o.disponible, conseille: o.conseille, redessine: o.redessine, secours: !!o.secours, prixMicro: prix?.totalMicro ?? null, prix: prix?.texte ?? null, prixCourt: prix ? prixCourt(prix.totalMicro, base, lg) : null };
+    const montres = outilsDuGeste(g), outils = montres.map((o) => {
+      // « Tout mon catalogue » : le prix de toutes ses photos, pas celui d'une seule.
+      const prix = o.disponible ? prixDuGeste(userId, p.id, g, o.id, { nombre: g === "lot" ? photosDuCatalogue(p.id).length : 1 }) : null;
+      return { id: o.id, nom: o.nom, mieux: o.mieux, disponible: o.disponible, conseille: o.conseille, redessine: o.redessine, prixMicro: prix?.totalMicro ?? null, prix: prix?.texte ?? null, prixCourt: prix ? prixCourt(prix.totalMicro, base, lg) : null };
     });
     const services = p.business === "services", x = gestePour(g, services);
-    return { id: g, nom: x.nom, aide: x.aide, kind: x.kind, demande: x.demande ?? null, outils, conseil: conseilOutil(g, outilsPour(g, outilOuvert), lg, services) };
+    return { id: g, nom: x.nom, aide: x.aide, kind: x.kind, demande: x.demande ?? null, outils, conseil: x.kind === "video" ? null : conseilOutil(g, montres, lg, services) };
   });
   const creations = mesCreations(p.id);
   const dorment = nonServies(creations);
@@ -199,7 +221,6 @@ export function etatAtelier(userId: string, p: Project) {
     vraisPixels: vraisPixelsActifs(getSetting),
     creations: creations.map((c) => ({ ...c, outil: nomOutil(c.outil, lg), cout: c.costMicro > 0 ? prixTexte(c.costMicro, base, lg) : lg === "fr" ? "gratuit" : "free" })),
     nonServies: { n: dorment.length, phrase: phraseNonServies(dorment.length, lg) },
-    outilsAccordes: OUTILS.length,
     // Pour la présentation seulement (aucun appel) : le nom du produit, ses vraies photos et les créations en cours.
     produit: { nom: nomDuProduit(p), services: p.business === "services" },
     photosProduit: photosDuProduit(p.id),

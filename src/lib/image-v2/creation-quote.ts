@@ -1,6 +1,6 @@
 /** Devis du parcours natif borné : une génération et un contrôle strict par composition, sans reprise cachée. */
 import {HttpError} from '../auth';
-import {mediaRouteFor,productImagePath,photoRequestMaxMicro,productScenePrompt,ambiancePrompt,withQuotedImageRoute,imageReferencePrompt} from '../ai/media-providers';
+import {mediaRouteFor,productImagePath,photoRequestMaxMicro,photoRequestProbableMicro,productScenePrompt,ambiancePrompt,withQuotedImageRoute,imageReferencePrompt} from '../ai/media-providers';
 import {callCostBoundMicro,estimateCallMicro,routeLlm,strictTextQuoteInput,withSelectedStrategy,type LlmCall} from '../ai/llm';
 import {buildBrief,briefHash,generationRequestPrompt} from './brief';
 import {PRODUCT_KINDS} from './intent';
@@ -13,6 +13,7 @@ import type {Project} from '../projects';
 import type {ImageRequestV2} from './engine';
 import {L} from '../i18n-server';
 import {activeProviderKey} from '../ai/config';
+import {IMAGE_REVIEW_OUTPUT_TOKENS,IMAGE_REVIEW_UNITS} from '../orchestrator/policy';
 import {brainSnapshot} from '../brain/snapshot';
 import {rejectedDirections} from './direction';
 import {loadWordingRules} from '../client-wording';
@@ -44,16 +45,17 @@ export function boundedImageRequestsQuote(p:Project,requests:ImageRequestV2[],in
   routeReason=imageRoute.reason;
   const textZone=brief.format.textZone&&brief.format.textZone!=='none'?`${{left:'à gauche',right:'à droite',top:'en haut',bottom:'en bas',center:'au centre'}[brief.format.textZone]} du cadre`:null;
   const actualPrompt=imageReferencePrompt(edit?prompt:fidelity?productScenePrompt({prompt,aspect,textZone}):ambiancePrompt({prompt,aspect,reference:resolved.references.length>0}),resolved.referenceRoles);
-  const imageMax=withQuotedImageRoute(imageRoute,()=>photoRequestMaxMicro(imageRoute,{prompt:actualPrompt,references:resolved.references.length,aspect}));
+  // La même demande est chiffrée deux fois : sa borne (signée, en coulisses) et ce qu'elle coûte d'habitude (montré).
+  const demande={prompt:actualPrompt,references:resolved.references.length,aspect},[imageMax,imageProbable]=withQuotedImageRoute(imageRoute,()=>[photoRequestMaxMicro(imageRoute,demande),photoRequestProbableMicro(imageRoute,demande)]);
   const images=[{data:Buffer.alloc(1),label:'image à juger'},...resolved.references.map((_,i)=>({data:Buffer.alloc(1),label:resolved.referenceRoles[i]}))];
   const baseCall=withSelectedStrategy(imageReviewRequest(project,brief,{userId:p.userId,projectId:p.id,jobId:null,usageKey:'quote'},images));
   // Le worker utilise cette enveloppe déjà devisée : les acquis d'une composition précédente ne la remplacent pas.
   const call=ignoreReuse&&request.quotedReviewEnvelope?{...baseCall,...request.quotedReviewEnvelope}:baseCall,review=routeLlm(call);
   if(review.mode!=='llm'||!activeProviderKey(review.provider as Parameters<typeof activeProviderKey>[0]))throw new HttpError(409,L('Le contrôle visuel requis est indisponible. Rien ne sera généré.','Required visual review is unavailable. Nothing will be generated.'));
   // Le contrôle réduit le candidat à1024px et la référence à768px avant envoi. Borne conservative par image.
-  const tokens=strictTextQuoteInput({...call,images:undefined},edit?BoundedEditImageReviewSchema:BoundedImageReviewSchema),reviewMax=callCostBoundMicro(review.provider,review.model,tokens.maximumTokens+images.length*3400,2500,review.effort??null),reviewEstimate=estimateCallMicro(review.provider,review.model,tokens.typicalTokens+images.length*1600,600);
+  const tokens=strictTextQuoteInput({...call,images:undefined},edit?BoundedEditImageReviewSchema:BoundedImageReviewSchema),reviewMax=callCostBoundMicro(review.provider,review.model,tokens.maximumTokens+images.length*3400,call.maxTokens??IMAGE_REVIEW_OUTPUT_TOKENS,review.effort??null),reviewEstimate=estimateCallMicro(review.provider,review.model,tokens.typicalTokens+images.length*1600,IMAGE_REVIEW_UNITS.output);
   if(!Number.isSafeInteger(imageMax)||imageMax<=0||reviewMax==null||reviewEstimate==null||reviewMax<=0)throw new HttpError(409,L('Tarif ou plafond inconnu. Aucun appel autorisé.','Unknown price or bound. No request authorized.'));
-  capMicro+=imageMax+reviewMax;estimateMicro+=imageMax+reviewEstimate;
+  capMicro+=imageMax+reviewMax;estimateMicro+=imageProbable+reviewEstimate;
   maximumCalls+=2;
   request.quotedRoutes={image:{provider:imageRoute.provider,model:imageRoute.model},review:{provider:review.provider,model:review.model,...(review.effort?{effort:review.effort}:{})} satisfies NonNullable<LlmCall['expectedRoute']>};
   request.quotedReviewEnvelope={context:call.context,volatile:call.volatile,reference:call.reference};

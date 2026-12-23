@@ -26,6 +26,7 @@ import { controlePersonnes, modererEntree } from "../../atelier/garde-fous";
 import { moderation } from "../../atelier/moderation";
 import { photoAvecAccord } from "../../atelier/service";
 import { peopleAllowed } from "../../people-policy";
+import { dimensionsDroites, tailleLibre } from "../../image-v2/formats";
 import { remplacerDansLeCalendrier } from "../calendar";
 import { journeyOf } from "../journey";
 import type { AgentTool, ToolContext } from "../types";
@@ -77,15 +78,14 @@ async function verifier(ctx: ToolContext, demande: string, depart: readonly Depa
   if (!v.ok) throw new Error(v.raison);
 }
 
-async function formatVoulu(a: Args, depart: readonly Depart[]): Promise<Format> {
-  if (a.format) return a.format;
-  const premiere = depart[0] ? getAsset(depart[0].assetId) : null;
-  if (!premiere) return "4:5";
-  const m = await sharp(assetData(premiere), { failOn: "none" }).metadata().catch(() => null);
-  return m?.width && m.height ? formatDe(m.width, m.height) : "4:5";
+type Cadre = { aspect: Format; /** La vraie proportion de l'image de départ (`tailleLibre`) : une retouche revient à son format, ni coupée ni recadrée. */ taille?: string };
+async function cadreVoulu(a: Args, depart: readonly Depart[]): Promise<Cadre> {
+  if (a.format) return { aspect: a.format };
+  const premiere = depart[0] ? getAsset(depart[0].assetId) : null, d = premiere ? await dimensionsDroites(assetData(premiere)).catch(() => null) : null;
+  return d && d.w > 1 && d.h > 1 ? { aspect: formatDe(d.w, d.h), taille: tailleLibre(d.w, d.h) } : { aspect: "4:5" };
 }
 
-const prixMax = (n: number, aspect: Format) => photoRequestMaxMicro(routeDesImagesDeSina(), { prompt: "x".repeat(OCTETS_MAX), references: n, aspect, quality: "high" });
+const prixMax = (n: number, cadre: Cadre) => photoRequestMaxMicro(routeDesImagesDeSina(), { prompt: "x".repeat(OCTETS_MAX), references: n, ...cadre, quality: "high" });
 
 export const demanderTool: AgentTool<Args> = {
   name: "images.demander", module: "images", kind: "generate", needsProject: true, natif: true,
@@ -95,7 +95,7 @@ export const demanderTool: AgentTool<Args> = {
     project(ctx);
     const depart = await images(ctx, a.images);
     await verifier(ctx, a.demande, depart);
-    const max = prixMax(depart.length, await formatVoulu(a, depart));
+    const max = prixMax(depart.length, await cadreVoulu(a, depart));
     return { maxMicro: max, probableMicro: Math.round(max * 0.8), label: L("une image, d'après ta demande", "one image, from your request") };
   },
   // Ce qui part à l'outil d'images est écrit pour lui, pas pour le client : la carte dit de quelle image on part, SINA explique le reste au-dessus.
@@ -107,9 +107,9 @@ export const demanderTool: AgentTool<Args> = {
   },
   run: async (ctx, a) => {
     const p = project(ctx), depart = await images(ctx, a.images);
-    const aspect = await formatVoulu(a, depart), capMicro = prixMax(depart.length, aspect);
-    const cle = createHash("sha256").update(JSON.stringify([a.demande, depart.map((d) => d.assetId), aspect])).digest("hex").slice(0, 16);
-    const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_IMAGE_JOB, label: L("Une image, d'après ta demande (SINA)", "An image, from your request (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, demande: a.demande, images: depart, aspect, capMicro }, maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:image:${cle}` });
+    const cadre = await cadreVoulu(a, depart), capMicro = prixMax(depart.length, cadre);
+    const cle = createHash("sha256").update(JSON.stringify([a.demande, depart.map((d) => d.assetId), cadre.aspect])).digest("hex").slice(0, 16);
+    const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_IMAGE_JOB, label: L("Une image, d'après ta demande (SINA)", "An image, from your request (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, demande: a.demande, images: depart, ...cadre, capMicro }, maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:image:${cle}` });
     return { ok: true, jobs: [job.id], summary: L("Ton image se prépare ; je la regarde avant de te la montrer.", "Your image is being made; I check it before showing it.") };
   },
 };
@@ -120,14 +120,14 @@ const mots = z.string().trim().min(1).max(200);
 type Corriger = { images: string[]; textes: Correction[] };
 const CORRIGEABLES = ["draft", "planned", "review", "approved", "scheduled", "paused", "failed"];
 /** Les images à corriger, avec ce qui change dans chacune ; une image qui ne porte pas l'ancien texte arrête tout, avant toute dépense. */
-async function aCorriger(ctx: ToolContext, a: Corriger): Promise<{ depart: Depart; aspect: Format; textes: Correction[] }[]> {
-  const out: { depart: Depart; aspect: Format; textes: Correction[] }[] = [];
+async function aCorriger(ctx: ToolContext, a: Corriger): Promise<{ depart: Depart; cadre: Cadre; textes: Correction[] }[]> {
+  const out: { depart: Depart; cadre: Cadre; textes: Correction[] }[] = [];
   for (const depart of await images(ctx, a.images, 8)) {
     const x = getAsset(depart.assetId)!, ecrits = textesDeLImage(assetMeta(x));
     // Le Studio sait ce qui est écrit dans une image qu'il a créée ; dans une photo du client, il fait confiance à SINA, qui l'a regardée.
     const textes = ecrits.length ? a.textes.filter((t) => estEcrit(ecrits, t.avant)) : a.textes;
     if (!textes.length) throw new Error(L(`${depart.nom} : ${a.textes.map((t) => `« ${t.avant} »`).join(", ")} n'y est pas écrit. Ce qui s'y lit : ${ecrits.map((t) => `« ${t} »`).join(" ; ").slice(0, 600)}`, `${depart.nom}: this text is not in the image.`));
-    out.push({ depart, textes, aspect: await formatVoulu({ demande: "" }, [depart]) });
+    out.push({ depart, textes, cadre: await cadreVoulu({ demande: "" }, [depart]) });
   }
   return out;
 }
@@ -147,7 +147,7 @@ export const corrigerImagesTool: AgentTool<Corriger> = {
   args: z.object({ images: z.array(z.string().min(1).max(80)).min(1).max(8), textes: z.array(z.object({ avant: mots, apres: mots }).strict()).min(1).max(12) }).strict(),
   estimate: async (ctx, a) => {
     project(ctx);
-    const l = await aCorriger(ctx, a), max = l.reduce((n, x) => n + prixMax(1, x.aspect), 0);
+    const l = await aCorriger(ctx, a), max = l.reduce((n, x) => n + prixMax(1, x.cadre), 0);
     return { maxMicro: max, probableMicro: Math.round(max * 0.8), label: L(l.length > 1 ? `${l.length} images corrigées` : "une image corrigée", `${l.length} corrected image(s)`) };
   },
   preview: async (ctx, a) => {
@@ -157,9 +157,9 @@ export const corrigerImagesTool: AgentTool<Corriger> = {
   },
   run: async (ctx, a) => {
     const p = project(ctx), l = await aCorriger(ctx, a);
-    const jobs = l.map(({ depart, textes, aspect }) => {
+    const jobs = l.map(({ depart, textes, cadre }) => {
       const demande = demandeDeCorrection(textes), cle = createHash("sha256").update(JSON.stringify([textes, depart.assetId])).digest("hex").slice(0, 16);
-      return enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_IMAGE_JOB, label: L("Une image corrigée (SINA)", "A corrected image (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, demande, images: [depart], aspect, capMicro: prixMax(1, aspect), corrections: textes }, maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:image-corrigee:${cle}` }).id;
+      return enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_IMAGE_JOB, label: L("Une image corrigée (SINA)", "A corrected image (SINA)"), payload: { projectId: p.id, conversationId: ctx.conversationId, demande, images: [depart], ...cadre, capMicro: prixMax(1, cadre), corrections: textes }, maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:image-corrigee:${cle}` }).id;
     });
     return { ok: true, jobs, summary: L(l.length > 1 ? `${l.length} images se corrigent ; je les regarde avant de te les montrer.` : "L'image se corrige ; je la regarde avant de te la montrer.", "Correcting the image(s); I check them before showing you.") };
   },
@@ -178,7 +178,7 @@ function prendreSaPlace(projectId: string, ancien: Asset, neuf: Asset, correctio
   return touchees;
 }
 
-const Payload = z.object({ projectId: z.string(), conversationId: z.string(), demande: z.string().min(1), images: z.array(z.object({ assetId: z.string(), nom: z.string() })).max(4), aspect: z.enum(FORMATS), capMicro: z.number().min(0), corrections: z.array(z.object({ avant: z.string(), apres: z.string() })).optional() });
+const Payload = z.object({ projectId: z.string(), conversationId: z.string(), demande: z.string().min(1), images: z.array(z.object({ assetId: z.string(), nom: z.string() })).max(4), aspect: z.enum(FORMATS), taille: z.string().max(12).optional(), capMicro: z.number().min(0), corrections: z.array(z.object({ avant: z.string(), apres: z.string() })).optional() });
 /** Remplaçable par les essais (aucun appel réel). */
 export const imagesDemandeesDeps: { creer?: typeof aiImageDemandee } = {};
 
@@ -192,7 +192,7 @@ export async function runSinaImageJob(ctx: JobContext) {
   });
   const who = { userId: p.userId, projectId: p.id };
   const data = await withTrace({ jobId: ctx.job.id, projectId: p.id, step: "syna-image", costCapMicro: a.capMicro }, () =>
-    withQuotedImageRoute(routeDesImagesDeSina(), () => (imagesDemandeesDeps.creer ?? aiImageDemandee)({ ...who, jobId: ctx.job.id, usageKey: `${ctx.job.id}:image` }, { demande: a.demande, images: depart, aspect: a.aspect })));
+    withQuotedImageRoute(routeDesImagesDeSina(), () => (imagesDemandeesDeps.creer ?? aiImageDemandee)({ ...who, jobId: ctx.job.id, usageKey: `${ctx.job.id}:image` }, { demande: a.demande, images: depart, aspect: a.aspect, ...(a.taille ? { taille: a.taille } : {}) })));
   if (a.corrections) {
     const ancien = getAsset(a.images[0].assetId)!, { gate: _g, ...avant } = assetMeta<Record<string, unknown>>(ancien);
     let publications: string[] = [];
