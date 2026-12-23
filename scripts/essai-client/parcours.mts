@@ -26,7 +26,12 @@ p.forEach((x, i) => {
   clients[c] = { email, projet: x.id, nom: x.name, business: x.business_type === "services" ? "services" : "products" };
 });
 // Un Studio réglé : les prix des services ont été confirmés dans l'Administration (sans cela, toute création payante attend).
-if (process.env.DOUBLURE === "1") db.prepare("INSERT INTO settings(key,value,updated_at) VALUES('ai.prices.checkedAt',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").run(String(Date.now()), Date.now());
+// Le modèle vidéo par défaut y est confirmé aussi : ses plans sont fabriqués par la doublure.
+const regler = db.prepare("INSERT INTO settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at");
+if (process.env.DOUBLURE === "1") {
+  regler.run("ai.prices.checkedAt", String(Date.now()), Date.now());
+  regler.run("ai.media.models", JSON.stringify({ "vertex:veo-3.1-lite-generate-001": { enabled: true, confirmedAt: Date.now() } }), Date.now());
+}
 db.close();
 fs.writeFileSync(path.join(dir, "essai.json"), JSON.stringify({ port, origine: `http://localhost:${port}`, motDePasse: MOT_DE_PASSE, clients }, null, 1));
 console.log(`Ouvert sur : ${Object.entries(clients).map(([k, v]) => `${k} (${v.nom})`).join(", ")}, http://localhost:${port}`);
