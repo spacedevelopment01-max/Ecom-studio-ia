@@ -46,7 +46,10 @@ export function installer(ctx) {
 
 	// ——— ce qui mérite une alerte : on regarde l'état toutes les minutes, et chaque événement n'est envoyé qu'une fois ———
 	function heurePrevue(e, v) {
-		if (v.diffusion?.prevue) { const d = new Date(v.diffusion.prevue); return isNaN(d) ? null : d; }
+		// 3.33 : celui qui publie lui-même est prévenu dix minutes avant l'heure de son programme (avant : la minute tirée au hasard pour les
+		// départs automatiques, jusqu'à 30 minutes trop tôt ou 10 minutes en retard sur l'heure que Clap lui avait donnée)
+		const quand = v.diffusion && (v.diffusion.mode !== 'auto' && v.diffusion.creneau || v.diffusion.prevue);
+		if (quand) { const d = new Date(quand); return isNaN(d) ? null : d; }
 		const p = v.publier; if (!p) return null;
 		const m = String(p.heure || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); if (!m) return null;
 		let d; if (p.jour && e.plan_debut) { d = new Date(e.plan_debut + 'T12:00:00'); d.setDate(d.getDate() + Number(p.jour) - 1); } else return null;

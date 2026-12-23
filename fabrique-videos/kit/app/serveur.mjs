@@ -916,7 +916,7 @@ ${contexteDemande(d, styleD)}${lancements > 1 && !d.reprise_de ? DEJA_COMMENCEE 
 	if ((lire(d.compte).demandes || []).find((z) => z.id === d.id)?.statut === 'faite') noterDuree(cleDuree(d), (Date.now() - debut) / 1000, tailleTravail(d));
 	if (poste.avVoix) noterVoixCreee(poste, json(poste.avVoix, null));
 	poserCreneaux(d.compte, debut);
-	if (['prolonger_programme', 'refaire_programme', 'ajuster_horaires', 'horaires', 'message'].includes(d.type)) { try { modifier(d.compte, (e) => { casesUniques(e); }); } catch {} }
+	if (['prolonger_programme', 'refaire_programme', 'ajuster_horaires', 'horaires', 'message', 'bilan_stats', 'resultats'].includes(d.type)) { try { modifier(d.compte, (e) => { casesUniques(e); }); } catch {} }
 	if (['troupe_voix', 'voix_gratuites', 'dessiner_voix', 'tourner_chaine'].includes(d.type)) { try { realignerVoix(d.compte); } catch {} }   // 3.04
 	modifier(d.compte, (e) => { const y = e.demandes.find((z) => z.id === d.id); if (!y || !(y.statut === 'en_cours' || y.statut === 'en_attente')) return;
 		// 3.29 : « déconnecté » sans l'être (Clap voit le compte connecté, mais Claude refuse le travail) : la demande repartait
@@ -1916,7 +1916,7 @@ function repetition(e, v, t) {
 }
 const titreDe = (y) => y?.w?.titre || y?.x?.titre || 'la vidéo d’avant';
 /** 3.33 : une idée du programme que rien ne retient à son heure : ni tournée, ni en tournage, ni posée par le client, ni la suite d'une série commencée */
-const ideeSouple = (e, x, i) => !x.faite && !x.supprimee && x.par !== 'toi'
+const ideeSouple = (e, x, i) => !x.faite && !x.supprimee && x.par !== 'toi' && x.place !== 'toi'
 	&& !(e.demandes || []).some((d) => d.type === 'nouvelle_video' && d.plan !== null && d.plan !== undefined && Number(d.plan) === i && ['en_attente', 'en_cours', 'attente_moteur'].includes(d.statut))
 	&& !(Number(x.serie?.partie) > 1 && (e.plan || []).some((y) => y.serie?.id === x.serie.id && y.faite));
 const heuresChaine = (e) => [...new Set((e.horaires?.heures || ['18h30']).map(minutesDe).filter((x) => x !== null))].sort((a, b) => a - b);
@@ -1963,7 +1963,24 @@ function prendreCreneau(e, v) {
 		const la = a(jour, heure); for (const x of ici) { x.jour = jour; x.heure = heure; bouge++; }
 		ici = la;
 	}
+	if (bouge) suiteDesSeries(e);
 	return {...k, bouge};
+}
+/** 3.33 : les parties d'une série sortent un jour après l'autre. Une idée décalée pouvait mettre la partie 2 le même jour que la partie 1 : elle
+ *  passe à la première place d'après (la même heure d'abord), vide, ou en échange d'une idée libre qui prend la sienne */
+function suiteDesSeries(e) {
+	const H = heuresChaine(e), P = (e.plan || []).filter((x, i) => Number(x.serie?.partie) > 1 && ideeSouple(e, x, i)).sort((a, b) => a.serie.partie - b.serie.partie); let n = 0;
+	for (const x of P) {
+		const p = e.plan.find((y) => !y.supprimee && y.serie?.id === x.serie.id && Number(y.serie.partie) === Number(x.serie.partie) - 1);
+		if (!p || Number(x.jour) > Number(p.jour)) continue;
+		const h0 = minutesDe(p.heure), heures = [...new Set([...(H.includes(h0) ? [h0] : []), ...H])], D = {jour: x.jour, heure: x.heure};
+		cherche: for (let j = Number(p.jour) + 1; j < Number(p.jour) + 60; j++) for (const mn of heures) {
+			const heure = heureTxt(mn); if (creneauTenu(e, {}, j, heure)) continue;
+			const la = e.plan.filter((y, i) => y !== x && ideeSouple(e, y, i) && Number(y.jour) === j && memeHeure(y.heure, heure)); if (la.some((y) => y.serie)) continue;
+			for (const y of la) Object.assign(y, D); x.jour = j; x.heure = heure; n++; break cherche;
+		}
+	}
+	return n;
 }
 // 3.33 : les heures de départ selon le nombre de vidéos par jour (les mêmes que dans recettes/horaires.md)
 const HEURES_DEPART = {1: ['19h30'], 2: ['12h30', '19h30'], 3: ['12h30', '17h30', '21h'], 4: ['8h', '12h30', '17h30', '21h'], 5: ['8h', '11h30', '14h30', '18h', '21h'], 6: ['7h', '10h', '13h', '16h', '19h', '22h']};
@@ -2010,6 +2027,7 @@ function casesUniques(e) {
 		}
 		vues.add(cle(x));
 	}
+	if (n) suiteDesSeries(e);
 	return n;
 }
 /** 3.33 : Clap écrit la suite du programme avec les heures d'avant : les changer en même temps mélangerait les deux */
@@ -2090,7 +2108,7 @@ const EXECUTEES = {
 			// 3.33 : sans la publication automatique, c'est le client qui la publie : jamais « elle part », et « je te préviens » seulement si les alertes sont allumées
 			if (d.moment === 'maintenant') return `C’est à toi de la publier, sur ${ou} : enregistre-la, colle ses textes, puis dis-moi quand elle est en ligne.`;
 			const alerte = (() => { try { const a = ALERTES.etat(); return !!a?.actif && a.quoi?.publier !== false; } catch { return false; } })();
-			return `C’est noté : tu la publies ${quandTxt(k0)}, sur ${ou}. ${alerte ? 'Je te préviens sur ton téléphone à ce moment-là.' : 'Elle t’attend ici, et dans « À publier » sur ton téléphone.'}`;
+			return `C’est noté : tu la publies ${quandTxt(k0)}, sur ${ou}. ${alerte ? 'Je te préviens sur ton téléphone 10 minutes avant.' : 'Elle t’attend ici, et dans « À publier » sur ton téléphone.'}`;
 		});
 	},
 	/** glisser une vidéo du programme vers un autre créneau (échange avec ce qui s'y trouve) */
@@ -2111,6 +2129,8 @@ const EXECUTEES = {
 			const poser = (it, s) => { it.plan.forEach((x) => { x.jour = s.jour; x.heure = s.heure; });
 				it.videos.forEach((v) => { v.publier = {jour: s.jour, heure: s.heure}; if (v.diffusion) { const k = moment(e, s.jour, s.heure); v.diffusion.prevue = localIso(departAuHasard(e, v, k)); v.diffusion.creneau = localIso(k); } }); };
 			poser(a, B); poser(b, A);
+			a.plan.forEach((x) => { if (!x.faite) x.place = 'toi'; });   // 3.33 : « ce que tu as posé toi-même ne bouge pas » vaut aussi pour une idée qu'il a déplacée (le sujet, lui, reste de Clap : pas « par »)
+			suiteDesSeries(e);
 			const titre = a.videos[0]?.titre || a.plan[0]?.titre || 'La vidéo';
 			// 3.13 : c'est son choix, mais il le sait (rien n'est bloqué)
 			const y = a.videos[0] || a.plan[0], r = y ? repetition(e, {id: a.videos[0]?.id, style: y.style, serie: y.serie}, moment(e, B.jour, B.heure)) : null;
@@ -2198,8 +2218,9 @@ const EXECUTEES = {
 				for (const L of Object.values(parJour)) {
 					const pris = new Set(), reste = [];
 					for (const x of L.sort((a, b) => (minutesDe(a.heure) ?? 0) - (minutesDe(b.heure) ?? 0))) { const i = avant.indexOf(minutesDe(x.heure)); if (i >= 0 && !pris.has(i)) { pris.add(i); x.heure = heureTxt(H[i]); } else reste.push(x); }
-					if (L.length <= H.length) for (const x of reste) { const i = H.findIndex((_, k) => !pris.has(k)); pris.add(i); x.heure = heureTxt(H[i]); }
+					if (L.length <= H.length) for (const x of reste) { if (x.par === 'toi' || x.place === 'toi') continue; const i = H.findIndex((_, k) => !pris.has(k)); pris.add(i); x.heure = heureTxt(H[i]); }
 				}
+				casesUniques(e);   // une idée arrivée à l'heure d'une vidéo posée par le client passe à la place libre suivante
 			}
 			const serres = H.slice(1).some((m, i) => m - H[i] < 180);
 			return `Tes heures sont ${H.map((m) => heureTxt(m).replace('h', ' h ')).join(', ').replace(/ $/, '')} ; ton programme suit.` + (serres ? ' Attention : deux vidéos à moins de 3 heures d’écart se font souvent de l’ombre ; je les garde quand même si tu le veux.' : '');
@@ -4518,7 +4539,7 @@ function pilotePret(c, e = lire(c)) {
 			: {id: 'voix', obligatoire: true, ok: cleEL, titre: 'Ta clé ElevenLabs est enregistrée', detail: 'Colle-la dans Coulisses › Argent et clés : c’est elle qui paie les voix. Ou prends une voix gratuite : Coulisses › Tes vidéos › La voix.', aller: 'coulisses/argent'},
 		{id: 'moteur', obligatoire: true, ok: moteurPret(), titre: 'Le moteur vidéo est prêt', detail: 'Coulisses › Aide › « Vérifier et réparer le moteur vidéo ».', aller: 'coulisses/aide'},
 		{id: 'programme', obligatoire: true, ok: heures.length > 0, titre: 'Tes heures de publication sont choisies', detail: 'Ouvre le Programme et clique « Préparer mon programme ».', aller: 'programme'},
-		{id: 'reseaux', obligatoire: false, ok: reseaux.length > 0, titre: 'Tes réseaux sont reliés', detail: 'Sans eux, je prépare et je paie, mais c’est toi qui publies (je te préviens à l’heure). Coulisses › Diffusion.', aller: 'coulisses/diffusion'},
+		{id: 'reseaux', obligatoire: false, ok: reseaux.length > 0, titre: 'Tes réseaux sont reliés', detail: 'Sans eux, je prépare tout, mais c’est toi qui publies. Coulisses › Diffusion.', aller: 'coulisses/diffusion'},
 		{id: 'alertes', obligatoire: false, ok: !!al.actif, titre: 'Les alertes arrivent sur ton téléphone', detail: 'Pour savoir tout de suite si quelque chose bloque. Coulisses › Diffusion.', aller: 'coulisses/diffusion'},
 		{id: 'demarrage', obligatoire: false, ok: !!dem.actif, titre: 'Clap démarre avec l’ordinateur', detail: 'Pilote ne travaille que si Clap est ouvert et l’ordinateur allumé. Coulisses › Aide.', aller: 'coulisses/aide'},
 	];

@@ -50,8 +50,8 @@ def a_refaire(e):
     if j0 is None: return []
     out = []
     for i, x in enumerate(e.get('plan') or []):
-        # 3.33 : ce que le client a posé lui-même dans son programme n'est jamais remplacé
-        if not isinstance(x, dict) or x.get('faite') or x.get('supprimee') or x.get('par') == 'toi' or i in L: continue
+        # 3.33 : ce que le client a posé (ou déplacé) lui-même dans son programme n'est jamais remplacé
+        if not isinstance(x, dict) or x.get('faite') or x.get('supprimee') or 'toi' in (x.get('par'), x.get('place')) or i in L: continue
         try: j = int(x.get('jour'))
         except Exception: continue
         if j >= j0: out.append((i, x))

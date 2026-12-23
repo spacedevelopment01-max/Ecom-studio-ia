@@ -168,6 +168,14 @@ describe("la mise en route : un écran, une chose à faire", () => {
     expect(nombre(h, /data-a="annuler"|data-a="arreter/g)).toBeLessThanOrEqual(1);
   });
 
+  it("une autre présentation demandée, puis ratée ou arrêtée : l'écran le dit au-dessus de la dernière chaîne, avec « Reprendre »", async () => {
+    const o = await ouvrir(neuve((e) => { e.bande_annonce = BA(); e.demandes = [demande({ statut: "erreur", reponse: "Je n’ai pas trouvé de sujet prouvé." })]; })), h = propre(o.html("plateau"));
+    expect(titre(o.html("plateau"))).toBe("Voici ta chaîne"); expect(h).toMatch(/Je n’ai pas trouvé de sujet prouvé\..*La chaîne présentée ici est la dernière que j’ai pu finir.*Son nom/);
+    const a = await ouvrir(neuve((e) => { e.bande_annonce = BA(); e.demandes = [demande({ statut: "arretee" })]; })); expect(a.html("plateau")).toMatch(/Arrêté par toi[\s\S]*data-a="reprendreTravail" data-id="d1"/);
+    // rien quand tout va bien, ni pour une petite retouche ratée (elle se dit dans son bloc)
+    for (const d of [{ statut: "faite", reponse: "Voilà ta chaîne." }, { statut: "erreur", partie: "noms", reponse: "Pas de nom." }]) { const x = await ouvrir(neuve((e) => { e.bande_annonce = BA(); e.demandes = [demande(d)]; })); expect(x.texte("plateau")).not.toContain("la dernière que j’ai pu finir"); }
+  });
+
   it("« Tourner ma chaîne » envoyé : l'écran le dit, sans rien redemander", async () => {
     const o = await ouvrir(neuve((e) => { e.bande_annonce = BA(); e.demandes = [demande({ type: "tourner_chaine" })]; }));
     expect(titre(o.html("plateau"))).toBe("C’est parti");
@@ -311,7 +319,7 @@ describe("le plateau : de vraies images, rien de coupé, une chose à faire à l
 describe("la salle de montage : la décision toujours à l'écran, les retouches et les détails à déplier", () => {
   const lect = { debut_lecture: { note: 8.5, valide: true, versions: [] }, musique_lecture: { nom: "Mystère", fichier: "m.mp3", possible: true, v: 1 }, phrase_lecture: {}, texte: TEXTE, faits: [{ fait: "La porte existe.", sources: [] }] };
   const avecVoix = (e: any) => { e.voix_possibles = [{ id: "q-a", nom: "Le copain", gratuite: true, extrait: "a.mp3" }, { id: "q-b", nom: "La copine", gratuite: true, extrait: "b.mp3" }]; };
-  const plis = (h: string) => Object.fromEntries([...h.matchAll(/<details class="pli" data-perso-partie="(\w+)"( open)?>([\s\S]*?)(?=<details class="pli"|<div class="decision colle"|<p class="supprimer-video"|$)/g)].map((m) => [m[1], { ouvert: !!m[2], dedans: m[3] }]));
+  const plis = (h: string) => Object.fromEntries([...h.matchAll(/<details class="pli" data-perso-partie="(\w+)"( open data-ouvre="[^"]+")?>([\s\S]*?)(?=<details class="pli"|<div class="decision colle"|<p class="supprimer-video"|$)/g)].map((m) => [m[1], { ouvert: !!m[2], dedans: m[3] }]));
 
   it("« Je publie » : la décision en dernier et collée en bas, les textes avant, les retouches et le déroulé pliés", async () => {
     const o = await ouvrir(avec([montee("v1", { ...lect, controle: { valide: true, statut: "ok", problemes: [{ gravite: "a_regarder", quoi: "Un peu long." }] } })], [], avecVoix));
@@ -323,7 +331,9 @@ describe("la salle de montage : la décision toujours à l'écran, les retouches
     for (const x of ["<h2>Le début", "<h2>La première phrase", "<h2>La musique", 'data-a="changerVoix"', "Dire quelque chose à Clap"]) expect(P.retouches.dedans).toContain(x);
     for (const x of ["<h2>Le déroulé", "<h2>Les faits vérifiés"]) expect(P.comment.dedans).toContain(x);
     expect(h).toMatch(/<summary>Sa remarque sans gravité<\/summary><ul><li class="leger">Un peu long\./);
-    expect(propre(h)).toContain("Elle part dans les 20 minutes autour");
+    expect(propre(h)).toContain("C’est toi qui la publies : elle t’attend ici, et dans « À publier » sur ton téléphone"); expect(propre(h)).not.toMatch(/Elle part|Je te préviens/);
+    const a = await ouvrir(avec([montee("v1", { controle: { valide: true, statut: "ok" } })], [], (e) => { e.offre = "pilote"; e.publication_auto = { actif: true, service: "postforme", comptes: [{ platform: "youtube" }] }; }));
+    expect(propre(salle(a, "v1"))).toMatch(/Elle part toute seule sur ces réseaux.*Elle part dans les 20 minutes autour/);
   });
 
   it("une retouche en route, ou qui n'a pas marché, ouvre son bloc toute seule", async () => {
@@ -571,9 +581,29 @@ describe("publier soi-même : jamais « elle part », le fichier porte le titre 
     expect(t).toMatch(/C’est toi qui la publies : .*, sur YouTube et TikTok\. Enregistre-la, colle ses textes/);
     expect(t).not.toContain("elle part entre"); expect(t).not.toContain("Je te préviens");
     const p = await ouvrir(avec([decidee()], [], (e) => { e.alertes = { actif: true, quoi: {} }; }));
-    expect(propre(salle(p, "v1"))).toContain("Je te préviens sur ton téléphone à ce moment-là.");
+    expect(propre(salle(p, "v1"))).toContain("Je te préviens sur ton téléphone 10 minutes avant.");
     const m = await ouvrir(avec([decidee({ quand: "maintenant" })]));
     expect(propre(salle(m, "v1"))).toContain("C’est toi qui la publies : dès maintenant, sur YouTube et TikTok");
+  });
+  it("la même heure partout, celle de son programme : la salle, le plateau, le téléphone ; jamais la minute tirée au hasard, jamais « elle part »", async () => {
+    const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(19, 30, 0, 0); const t47 = new Date(+d + 17 * 60e3);
+    const v = decidee({ prevue: t47.toISOString(), creneau: d.toISOString() }), o = await ouvrir(avec([v])), T = [propre(salle(o, "v1")), o.texte("plateau"), o.texte("apublier")];
+    for (const t of T) { expect(t).toContain("demain, 19 h 30"); expect(t).not.toMatch(/19 h 47|elle part entre|[Pp]art toute seule/); }
+    expect(T[1]).toContain("À publier par toi demain, 19 h 30"); expect(T[1]).toMatch(/Prochaine diffusion demain, 19 h 30.*à publier par toi/);
+    // Pilote et ses réseaux reliés : elle part vraiment, et c'est la plage qui est écrite, sur les trois écrans
+    const p = await ouvrir(avec([decidee({ mode: "auto", prevue: t47.toISOString(), creneau: d.toISOString() })], [], (e) => { e.offre = "pilote"; }));
+    for (const t of [propre(salle(p, "v1")), p.texte("plateau"), p.texte("apublier")]) { expect(t).toContain("demain, 19 h 30 (elle part entre 19 h 10 et 19 h 50)"); expect(t).not.toContain("19 h 47"); }
+  });
+  it("la fenêtre de Pilote sans réseaux reliés : « je te préviens » seulement si les alertes sont allumées", async () => {
+    const f = async (alertes: any) => { const o = await ouvrir(base((e) => { e.offre = "pilote"; e.licence.offre = "pilote"; e.pilote = { actif: false }; e.pilote_pret = { pret: true, manque: [], points: [] }; e.alertes = alertes; })); return propre(o.lire("resumePilote(0, '7h00')")); };
+    const t = await f({ actif: false }); expect(t).toContain("c’est toi qui publies : elles t’attendent ici, et dans « À publier » sur ton téléphone."); expect(t).not.toContain("je te préviens");
+    expect(await f({ actif: true, quoi: {} })).toContain("c’est toi qui publies, je te préviens 10 minutes avant, avec la vidéo."); expect(await f({ actif: true, quoi: { publier: false } })).not.toContain("je te préviens");
+  });
+  it("son téléphone le prévient dix minutes avant l'heure écrite ; un départ automatique garde sa vraie minute", () => {
+    const N = lire("app/notifier.mjs"), i = N.indexOf("	function heurePrevue(e, v) {"), f = new Function(N.slice(i, N.indexOf("\n	}\n", i) + 3) + "; return heurePrevue;")() as (e: any, v: any) => Date;
+    const c = "2027-01-04T19:30:00", p = "2027-01-04T19:47:00", h = (x: Date) => x.getHours() + "h" + x.getMinutes();
+    expect(h(f({}, { diffusion: { mode: "telephone", prevue: p, creneau: c } }))).toBe("19h30"); expect(h(f({}, { diffusion: { mode: "auto", prevue: p, creneau: c } }))).toBe("19h47");
+    expect(h(f({}, { diffusion: { mode: "telephone", quand: "maintenant", prevue: p } }))).toBe("19h47"); expect(h(f({ plan_debut: "2027-01-04" }, { publier: { jour: 1, heure: "18h30" } }))).toBe("18h30");
   });
   it("le fichier enregistré porte le titre, sans un caractère que Windows refuse ; les cartes se rangent côte à côte sur un ordinateur", async () => {
     const o = await ouvrir(avec([decidee()])), h = o.html("apublier");
@@ -598,7 +628,7 @@ describe("publier soi-même : jamais « elle part », le fichier porte le titre 
     const f = (moment: string, alertes: any) => new Function("d", "ou", "quandTxt", "k0", "ALERTES", code)({ moment }, "YouTube", () => "demain à 18 h", 0, alertes);
     expect(f("maintenant", null)).toBe("C’est à toi de la publier, sur YouTube : enregistre-la, colle ses textes, puis dis-moi quand elle est en ligne.");
     expect(f("creneau", null)).toBe("C’est noté : tu la publies demain à 18 h, sur YouTube. Elle t’attend ici, et dans « À publier » sur ton téléphone.");
-    expect(f("creneau", { etat: () => ({ actif: true, quoi: {} }) })).toContain("Je te préviens sur ton téléphone à ce moment-là.");
+    expect(f("creneau", { etat: () => ({ actif: true, quoi: {} }) })).toContain("Je te préviens sur ton téléphone 10 minutes avant.");
   });
   it("une seule vidéo d'aide proposée à la fois", async () => {
     const o = await ouvrir(avec([ecrite("v1")]), { stock: { "clap-guide-ouvert": "1" } } as any);

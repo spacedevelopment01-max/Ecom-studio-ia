@@ -21,7 +21,8 @@ describe("Préparer Pilote", () => {
     expect(p).toMatch(/function resumePilote\(plafond, heure\)/);
     expect(p).toMatch(/je prépare <b>\$\{c\.n === 1 \? 'la vidéo' : `les \$\{c\.n\} vidéos`\} du lendemain<\/b>, une à la fois/);
     expect(p).toMatch(/Elles partent à <b>/);
-    expect(p).toMatch(/c’est toi qui publies<\/b>, je te préviens à l’heure/);
+    // 3.33 : « je te préviens » seulement quand ses alertes sont allumées, et avec le vrai moment (dix minutes avant)
+    expect(p).toMatch(/c’est toi qui publies<\/b>\$\{previent\(\) \? ', je te préviens 10 minutes avant, avec la vidéo' : /);
     expect(p).toMatch(/couvre environ <b>\$\{c\.joursPlafond\} jour/);
     expect(p).toMatch(/id="pl_allumer" \$\{pp\.pret \? '' : 'disabled/);
   });

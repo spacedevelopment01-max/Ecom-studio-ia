@@ -995,7 +995,7 @@ audio { width: 100%; max-width: 420px; height: 38px }
 
 <script>
 // ——— l'état, les petits outils ———
-let E = null, dernierHtml = '', pauseFichier = 0, menuChaines = false;
+let E = null, dernierHtml = '', dernierMenu = '', pauseFichier = 0, menuChaines = false;
 let compteChoisi = (() => { try { return localStorage.getItem('clap_compte'); } catch { return null; } })();
 // un lien d'alerte ouvre la bonne chaîne et la bonne vidéo (?compte=…#montage/<id>) ; le reste de l'adresse est nettoyé
 (() => { const q = new URLSearchParams(location.search); const c = q.get('compte'); if (c) { compteChoisi = c; try { localStorage.setItem('clap_compte', c); } catch {} history.replaceState(null, '', location.pathname + location.hash); } try { sessionStorage.removeItem('clap_essai'); } catch {} })();
@@ -1331,6 +1331,10 @@ function quandDepart(v) {
 	const c = creneauDiffusion(v); if (!c) return quand(v?.diffusion?.prevue);
 	return `${quand(c.toISOString())} (elle part entre ${hmJoli(new Date(c - PLAGE_DEPART * 60000))} et ${hmJoli(new Date(+c + PLAGE_DEPART * 60000))})`;
 }
+/** 3.33 : pour le client qui publie lui-même : l'heure de son programme, et rien qui laisse croire que la vidéo part toute seule */
+const quandMain = (v) => { const c = creneauDiffusion(v); return quand(c ? c.toISOString() : v?.diffusion?.prevue); };
+/** Clap le prévient-il sur son téléphone quand c'est l'heure de publier ? (dix minutes avant : app/notifier.mjs) */
+const previent = () => !!E.alertes?.actif && E.alertes.quoi?.publier !== false;
 /** « YouTube, TikTok et Instagram » */
 const listeEt = (L) => L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : L.join('');
 const heureJolie = (x) => { const m = String(x || '').match(/(\d{1,2})\D*(\d{0,2})/); return m ? `${Number(m[1])} h ${String(m[2] || '0').padStart(2, '0')}` : String(x || ''); };
@@ -1363,7 +1367,7 @@ function etatTexte(v) {
 		const pa = v.publication_auto;
 		if (pa?.statut === 'erreur') return {txt: '⚠ ' + (pa.message || 'La publication a échoué'), cls: 'err'};
 		if (v.diffusion?.mode === 'auto') return {txt: 'Part toute seule ' + quandDepart(v), cls: 'ok'};
-		return {txt: 'À publier ' + quandDepart(v) + ', sur ton téléphone', cls: 'ok'};
+		return {txt: v.diffusion?.quand === 'maintenant' ? 'À publier par toi, dès maintenant' : 'À publier par toi ' + quandMain(v), cls: 'ok'};
 	}
 	if (c === 4) return sansTextes(v) ? {txt: '⚠ Il manque les textes de publication · ouvre-la', cls: 'err'} : {txt: 'Textes de publication à venir'};
 	if (c === 2) return {txt: 'Voix enregistrée'};
@@ -1762,7 +1766,7 @@ const A = {
 		const r = await fetch('/api/conditions', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({accord: E.licence?.conditions_version})}); const j = await r.json().catch(() => ({}));
 		messageLicence = r.ok ? '' : (j.erreur || 'Ça n’a pas marché.'); if (r.ok) dire('Merci, c’est noté.'); await charger(); },
 	connexionClaude: async () => { await poster('/api/claude/connexion', {}); },
-	codeClaude: async () => { const v = ($('#code_claude')?.value || '').trim(); if (!v) return dire('Colle le code affiché par Claude.', true); await poster('/api/claude/code', {code: v}); },
+	codeClaude: async () => { const v = ($('#code_claude')?.value || '').trim(); if (!v) return dire('Colle le code affiché par Claude.', true); const j = await poster('/api/claude/code', {code: v}); if (!j.erreur && $('#code_claude')) $('#code_claude').value = ''; },
 	// 3.29 : refusé (réseau coupé, ou à faire sur l'ordinateur) : la case revient où elle était, et rien ne dit « c'est fait »
 	demarrage: async (b) => { const voulu = b.checked, j = await poster('/api/demarrage', {actif: voulu}); if (j.erreur) { b.checked = !voulu; const c = $('[data-a="demarrage"]'); if (c && c !== b) c.checked = !voulu; return; } dire(voulu ? 'Clap démarrera avec l’ordinateur, en arrière-plan.' : 'Clap ne démarrera plus avec l’ordinateur.'); },
 	theme: (b) => { appliquerTheme(b.dataset.v); afficher(); },
@@ -1972,7 +1976,7 @@ async function envoyerMaVoix(blob, ext) {
 	if (blob.size > 18e6) return dire('L’enregistrement est trop long : 20 secondes suffisent.', true);
 	const audio = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
 	const j = await poster('/api/ma-voix', {audio, ext, accord: true, nom: String(val('mv_nom', 'Ma voix')).trim() || 'Ma voix'});
-	if (!j.erreur) dire('Reçu : je copie ta voix (quelques minutes).');
+	if (!j.erreur) { G.mv_accord = false; dire('Reçu : je copie ta voix (quelques minutes).'); }   // chaque voix redemande son accord
 }
 async function envoyerFichierVoix(input) {
 	pauseFichier = 0; const f = input.files[0]; input.value = ''; if (!f) return;
@@ -2234,7 +2238,7 @@ function semaine(L) {
 	const cr = E.credits, reste = cr?.limite ? Math.max(0, cr.limite - cr.utilises) : null;
 	const o = E.objectif, meilleur = o ? Math.max(0, ...Object.values(o.abonnes || {}).map(Number)) : 0;
 	return `<div class="panneau"><h2>Cette semaine</h2><div class="lignes">
-		<div class="ligne-k"><span>Prochaine diffusion</span><b>${venir ? `${h(quandDepart(venir))}<small>${h(venir.titre)}</small>` : prochainPlan ? `${h(quand(momentCreneau(prochainPlan.jour, prochainPlan.heure)))}<small>${h(prochainPlan.titre)} (prévue)</small>` : 'rien de prévu'}</b></div>
+		<div class="ligne-k"><span>Prochaine diffusion</span><b>${venir ? (venir.diffusion?.mode === 'auto' ? `${h(quandDepart(venir))}<small>${h(venir.titre)}</small>` : `${h(quandMain(venir))}<small>${h(venir.titre)} · à publier par toi</small>`) : prochainPlan ? `${h(quand(momentCreneau(prochainPlan.jour, prochainPlan.heure)))}<small>${h(prochainPlan.titre)} (prévue)</small>` : 'rien de prévu'}</b></div>
 		<div class="ligne-k"><span>Publiées cette semaine</span><b>${publiees} vidéo${publiees > 1 ? 's' : ''}</b></div>
 		<div class="ligne-k"><span>Pilote</span><b>${E.offre !== 'pilote' ? 'dans Clap Pilote' : p.actif ? '<span style="color:var(--vert)">en marche</span>' : 'arrêté, tu décides'}</b></div>
 		${reste !== null ? `<div class="ligne-k"><span>Crédits de voix ElevenLabs</span><b>${fr(reste)} caractères<small>environ ${Math.floor(reste / 500)} vidéos courtes</small></b></div>` : ''}
@@ -2286,7 +2290,12 @@ V.miseEnRoute = () => {
 		: ['Dis-moi ta chaîne', 'En une phrase, ou en cliquant sur ce qui te plaît. Je te présente ensuite ta chaîne : son nom, sa voix et ses 3 premières vidéos. C’est gratuit.'];
 	let s = `<section class="env vue mise-en-route">${etapesChaine(lance ? 3 : ba || enCoursBA ? 2 : 1)}<div class="tete-vue"><div><h1>${titre}</h1><p class="sous">${sous}</p></div></div>` + avantDeCommencer(k, kitOk);
 	if (enCoursBA) s += `<div class="annonce"><div class="prepare"><div class="mini-clap"></div><p>Je prépare la bande-annonce de ta chaîne : 3 noms, 3 voix à écouter, tes 3 premières vidéos et tes présentations…</p>${attente('bande_annonce')}</div></div>`;
-	else if (ba) s += annonce(ba);
+	else if (ba) {
+		// 3.33 : une autre présentation demandée, mais arrêtée ou ratée : avant, l'ancienne revenait sans un mot, ni bouton pour reprendre
+		const d = (E.demandes || []).filter((x) => x.type === 'bande_annonce' && !x.partie && x.statut !== 'annulee').pop();
+		const rate = d && (d.statut === 'erreur' || d.statut === 'arretee') ? attente('bande_annonce', null, (x) => !x.partie) : '';
+		s += (rate && rate + '<p class="note">La chaîne présentée ici est la dernière que j’ai pu finir : tu peux la garder, ou changer ta demande tout en bas.</p>') + annonce(ba);
+	}
 	// le formulaire au départ (ou quand il change sa demande) ; sinon sa demande, en résumé, SOUS la présentation
 	const depart = !(ba || enCoursBA);
 	s += depart || (G.themes_ouverts && !enCoursBA) ? formulaireChaine(ba, enCoursBA) : taDemande(ba, enCoursBA);
@@ -2499,7 +2508,7 @@ V.montage = (id) => {
 	const L = videos();
 	let s = `<section class="env vue"><div style="display:grid;gap:12px"><div class="sur">Salle de montage · <b>${h(nomChaine())}</b></div>`;
 	if (!L.length) return s + `</div><div class="vide">Aucune vidéo sur le plateau pour l’instant.<div class="rangee" style="justify-content:center;margin-top:12px"><button type="button" class="btn btn-craie" data-a="allerVue" data-vue="plateau">Aller au plateau</button></div></div></section>`;
-	const v = E.videos?.[id] || L.find((x) => aToi(x)) || L[0];
+	const v = videoDeLaSalle(id);
 	const ordre = [...L].sort((a, b) => (!!aToi(b) - !!aToi(a)) || (caseV(a) === 5) - (caseV(b) === 5)).slice(0, 40);
 	s += `<div class="bobine-choix" aria-label="Choisir la vidéo ouverte">${ordre.map((x) => { const i = imageDe(x); return `<button type="button" data-a="ouvrir" data-id="${h(x.id)}" aria-pressed="${x.id === v.id}"><span class="rond">${i ? `<img src="${fichier(i)}" alt="">` : imageAttente(x.style)}</span><span class="nom">${h(x.titre || x.id)}</span>${aToi(x) ? '<i class="pt" aria-label="À toi"></i>' : ''}</button>`; }).join('')}</div></div>`;
 	const c = caseV(v), a = aToi(v);
@@ -2646,9 +2655,9 @@ function sallePublier(v, titre) {
 	s += blocControle(v);
 	const sms = v.style === 'sms' && v.sans_voix && !surTel() ? `<div class="bloc"><h2>À lire, ou lue à deux voix ?</h2><p class="note">Cette conversation est à lire, sans voix. Je peux aussi la faire lire comme un petit sketch : une voix pour chaque personnage, choisie pour lui.${E.voix_gratuite ? ' Avec tes voix gratuites, rien à payer.' : ' La voix ElevenLabs se paie : je te donne le prix avant.'}</p><button type="button" class="btn btn-ligne btn-petit" data-a="plutotLue" data-id="${h(v.id)}" ${enCours().some((d) => d.type === 'message' && d.video === v.id) ? 'disabled' : ''}>Plutôt lue à deux voix</button></div>` : '';
 	s += `<div class="bloc"><h2>Les textes de publication <small>tu peux les retoucher ici${v.controle?.statut === 'ok' ? ' (le contrôleur les relira)' : ''}</small></h2>${textesPub(v, true)}${sonTiktok(v)}<div class="rangee"><a class="btn btn-ligne btn-petit" download="${nomDuFichier(v)}" href="${fichier(v.video.fichier)}">Télécharger la vidéo</a>${v.video.couverture ? `<a class="btn btn-ligne btn-petit" download="${nomDuFichier(v, extDe(v.video.couverture), ' (couverture)')}" href="${fichier(v.video.couverture)}">Télécharger la couverture</a>` : ''}</div></div>`;
-	s += `<div class="bloc"><h2>Où publier</h2><div class="reseaux" id="reseaux_${h(v.id)}">${R.L.map((r) => `<label><input type="checkbox" value="${r}" ${r === 'facebook' && !R.auto ? '' : 'checked'}>${h(nomReseau(r))}</label>`).join('')}</div>
-		<p class="note">${R.auto ? 'Elle part toute seule sur ces réseaux, par ton service de publication.' : 'Elle t’attendra sur ton téléphone, avec ses textes à copier, et je te préviens à l’heure.'}${R.auto && R.L.includes('tiktok') && E.publication_auto?.tiktok_brouillon ? ` Sur TikTok, elle arrive en brouillon dans ton application : tu la publies d’un geste${v.son_tiktok ? ', après avoir ajouté le son conseillé' : ''}.` : R.auto && v.son_tiktok ? ' Sur TikTok, je te laisse la publier toi-même avec le son conseillé si tu ne coches pas TikTok.' : ''}</p>
-		<p class="note">Son heure dans ton programme ne change pas. Elle part dans les 20 minutes autour, à une minute tirée au hasard (pour 18 h : entre 17 h 40 et 18 h 20) : jamais pile à la même heure chaque jour. ${ALTERNER} Tu restes libre de ton choix.</p></div>`;
+	s += `<div class="bloc"><h2>Où publier</h2><div class="reseaux" id="reseaux_${h(v.id)}">${R.L.map((r) => `<label><input type="checkbox" value="${r}" data-g="pub_${r}_${h(v.id)}" ${val('pub_' + r + '_' + v.id, !(r === 'facebook' && !R.auto)) ? 'checked' : ''}>${h(nomReseau(r))}</label>`).join('')}</div>
+		<p class="note">${R.auto ? 'Elle part toute seule sur ces réseaux, par ton service de publication.' : `C’est toi qui la publies : elle t’attend ici, et dans « À publier » sur ton téléphone, avec ses textes à copier.${previent() ? ' Je te préviens 10 minutes avant.' : ''}`}${R.auto && R.L.includes('tiktok') && E.publication_auto?.tiktok_brouillon ? ` Sur TikTok, elle arrive en brouillon dans ton application : tu la publies d’un geste${v.son_tiktok ? ', après avoir ajouté le son conseillé' : ''}.` : R.auto && v.son_tiktok ? ' Sur TikTok, je te laisse la publier toi-même avec le son conseillé si tu ne coches pas TikTok.' : ''}</p>
+		<p class="note">${R.auto ? 'Son heure dans ton programme ne change pas. Elle part dans les 20 minutes autour, à une minute tirée au hasard (pour 18 h : entre 17 h 40 et 18 h 20) : jamais pile à la même heure chaque jour.' : 'Vise l’heure de ton programme : quelques minutes avant ou après ne changent rien.'} ${ALTERNER} Tu restes libre de ton choix.</p></div>`;
 	const avant = memeStyleAvant(v);
 	if (avant) s += `<div class="message craie">Ta dernière vidéo, « ${h(avant.titre || avant.id)} », est du même style${nomStyle(v.style) ? ` (« ${h(nomStyle(v.style))} »)` : ''}. TikTok risque de montrer moins celle-ci : mieux vaut publier une vidéo d’un autre style entre les deux. C’est toi qui choisis.</div>`;
 	s += retouches(v, 'Si une nouvelle voix est nécessaire, je te donne son prix avant.', sms) + commentFaite(v, storyboard(v));
@@ -2665,7 +2674,7 @@ function blocSon(v) {
 	const m = v.musique_lecture; if (!m?.son_possible || m.travail) return '';
 	const choix = (k, nom) => `<label class="ch" style="min-width:150px">${nom}<select class="champ" data-g="son_${k}_${h(v.id)}">${NIVEAUX_SON.map(([x, f, m]) => `<option value="${x}" ${v_son(v.id, k) === x ? 'selected' : ''}>${k === 'bruitages' ? m : f}</option>`).join('')}</select></label>`;
 	const effet = `<label class="ch" style="min-width:150px">Effet sur la voix<select class="champ" data-g="son_effet_${h(v.id)}">${EFFETS_VOIX.map(([x, nom]) => `<option value="${x}" ${v_effet(v.id) === x ? 'selected' : ''}>${nom}</option>`).join('')}</select></label>`;
-	return `<h3 style="margin-top:14px">Le son sous la voix</h3><p class="note">La voix passe toujours devant. Règle la musique et les bruitages à ton oreille, et, si tu veux, un effet radio sur la voix (comme sortie d'un petit haut-parleur, tout près de l'oreille ; sa voix et ses mots ne changent pas) : je remonte la vidéo, gratuitement.</p>
+	return `<h3 style="margin-top:14px">Le son sous la voix</h3><p class="note">La voix passe toujours devant. Règle la musique et les bruitages à ton oreille, et, si tu veux, un effet radio sur la voix (comme sortie d’un petit haut-parleur, tout près de l’oreille ; sa voix et ses mots ne changent pas) : je remonte la vidéo, gratuitement.</p>
 		<div class="rangee" style="gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px">${choix('musique', 'Musique')}${choix('bruitages', 'Bruitages')}${effet}
 		<button type="button" class="btn btn-discret btn-petit" data-a="reglerSon" data-id="${h(v.id)}">Remonter avec ce son · gratuit</button></div>
 		<label class="rangee" style="font-size:13.5px;color:var(--doux);margin-top:6px"><input type="checkbox" data-g="son_tous_${h(v.id)}" ${val('son_tous_' + v.id, false) ? 'checked' : ''} style="accent-color:var(--craie)">Pour toutes mes prochaines vidéos aussi</label>`;
@@ -2684,6 +2693,7 @@ function blocDebut(v) {
 	if (!d.partie) s += `<div class="rangee" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn btn-discret btn-petit" data-a="refaireDebut" data-mode="image" data-id="${h(v.id)}" ${d.occupee ? 'disabled' : ''}>Refaire l’image du début · gratuit</button>
 		<button type="button" class="btn btn-discret btn-petit" data-a="refaireDebut" data-mode="comparer" data-id="${h(v.id)}" ${d.occupee ? 'disabled' : ''}>Comparer avec un autre début · gratuit</button></div>
 		<p class="note">La voix ne change jamais. Le meilleur montage reste gardé ; le contrôleur relit celui qui part.</p>`;
+	const da = derniere(v); if (da?.type === 'refaire_debut' && da.statut === 'arretee') s += arretee(da);   // 3.33 : arrêté en route, il se reprend d'ici
 	return s + '</div>';
 }
 /** 3.21 « La première phrase » : avec une voix gratuite, la relire seule (une autre prise, recollée sans que ça s'entende et sans
@@ -2714,12 +2724,14 @@ function blocMusique(v) {
 }
 /** 3.33 : la salle de montage montre d'abord ce que le client doit lire ou décider ; le reste se déplie, et le bouton de la décision
  *  reste toujours à l'écran (avant : tout était empilé, 3 000 points de haut, « Je publie » tout en bas) */
-const pli = (cle, titre, sous, dedans, ouvert = false) => !dedans ? '' : `<details class="pli" data-perso-partie="${cle}"${ouvert ? ' open' : ''}><summary><b>${titre}</b><small>${sous}</small></summary><div class="pli-in">${dedans}</div></details>`;
+const pli = (cle, titre, sous, dedans, ouvert = '') => !dedans ? '' : `<details class="pli" data-perso-partie="${cle}"${ouvert ? ` open data-ouvre="${h(ouvert)}"` : ''}><summary><b>${titre}</b><small>${sous}</small></summary><div class="pli-in">${dedans}</div></details>`;
 /** tout ce qui se retouche sur une vidéo montée ; ouvert tout seul quand une retouche est en route ou n'a pas marché */
 function retouches(v, aide, plus = '') {
-	const m = v.musique_lecture, p = v.phrase_lecture;
+	const m = v.musique_lecture, p = v.phrase_lecture, d = derniere(v), retouche = (x) => ['message', 'refaire_debut'].includes(x.type);
+	// 3.33 : ouvert pour une raison (un travail, une erreur, un arrêt à reprendre) ; une nouvelle raison le rouvre, même s'il l'avait refermé
+	const raison = [m?.travail && 'musique', m?.erreur, p?.travail && 'phrase', p?.erreur, clapDemandesVideo(E, v.id).some(retouche) && 'retouche', d && retouche(d) && (d.statut === 'erreur' || (d.statut === 'arretee' && typeof d.reprise !== 'string')) && d.id].filter(Boolean).join(' ');
 	return pli('retouches', 'Retoucher cette vidéo', 'le début, la musique, le son, la voix… tout est remonté ensuite', blocDebut(v) + blocPhrase(v) + blocMusique(v) + blocChangerVoix(v) + plus + (aide ? changement(v, aide) : ''),
-		!!(m?.travail || m?.erreur || p?.travail || p?.erreur || clapDemandesVideo(E, v.id).some((d) => ['message', 'refaire_debut'].includes(d.type))));
+		raison && v.id + ' ' + raison);
 }
 const commentFaite = (v, plus = '', titre = 'Comment je l’ai faite') => pli('comment', titre, [plus ? 'le déroulé' : (v.texte || []).length ? 'le texte complet' : '', (Array.isArray(v.faits) ? v.faits.length : v.faits) ? 'les faits vérifiés' : '', v.regardees ? 'les vidéos que j’ai regardées' : ''].filter(Boolean).join(', '), plus + faits(v) + regardees(v));
 /** 3.13 : Clap prévient (sans rien bloquer) quand deux vidéos du même style se suivraient. La dernière vidéo partie, si
@@ -2971,7 +2983,7 @@ function salleDiffusee(v, titre) {
 	else if (pa?.statut === 'envoyee') etat = 'En cours d’envoi sur tes réseaux…';
 	else if (d?.mode === 'auto') etat = `Elle partira toute seule ${h(quandDepart(v))}, sur ${h((d.reseaux || []).map(nomReseau).join(', '))}.`;
 	// 3.33 : sans la publication automatique, c'est le client qui la publie (avant : « elle part entre 17 h 40 et 18 h 20 », et rien ne partait)
-	else if (d) etat = `C’est toi qui la publies : ${d.quand === 'maintenant' ? 'dès maintenant' : h(quand((creneauDiffusion(v) || new Date(d.prevue)).toISOString()))}, sur ${h(listeEt((d.reseaux || []).map(nomReseau)))}. ${E.alertes?.actif && E.alertes.quoi?.publier !== false ? 'Je te préviens sur ton téléphone à ce moment-là.' : 'Enregistre-la, colle ses textes, puis dis-moi quand elle est en ligne.'}`;
+	else if (d) etat = `C’est toi qui la publies : ${d.quand === 'maintenant' ? 'dès maintenant' : h(quand((creneauDiffusion(v) || new Date(d.prevue)).toISOString()))}, sur ${h(listeEt((d.reseaux || []).map(nomReseau)))}. ${previent() && d.quand !== 'maintenant' ? 'Je te préviens sur ton téléphone 10 minutes avant.' : 'Enregistre-la, colle ses textes, puis dis-moi quand elle est en ligne.'}`;
 	let s = `<div class="decision-tete"><span class="sur">${v.publiee ? 'Diffusée' : envoiRate(v) ? 'Envoi raté' : 'Programmée'}</span>${titre}<p>${etat}${d?.par === 'pilote' ? ' Décidé par Pilote.' : ''}</p></div>`;
 	// ce qui la retient, et un créneau raté qui a été remplacé : jamais en silence
 	if (!v.publiee && !pa && v.attente_envoi) s += `<div class="message err"><b>Elle ne peut pas partir pour l’instant.</b> ${h(v.attente_envoi)}</div>`;
@@ -3075,7 +3087,7 @@ V.programme = () => {
 	if (G.caseVide) s += panneauCaseVide();
 	s += `<div class="coulisses"><div class="panneau"><h2>Pourquoi ces heures</h2>
 		${(H.heures || []).length ? `<div class="heures">${H.heures.map((x) => `<span>${h(heureJolie(x))}</span>`).join('')}${H.source ? `<span class="puce">${h(H.source)}</span>` : ''}</div>` : ''}
-		<p class="sous">${h(H.pourquoi || 'Je te donne tes heures en même temps que ton programme : des points de départ, à remplacer par les heures où tes abonnés sont là.')}</p><p class="note">Tes vidéos gardent ces heures. Chacune part dans les 20 minutes autour, à une minute tirée au hasard (pour 18 h : entre 17 h 40 et 18 h 20), pour ne jamais partir pile à la même heure chaque jour.</p>${carteHeuresAuto()}</div>
+		<p class="sous">${h(H.pourquoi || 'Je te donne tes heures en même temps que ton programme : des points de départ, à remplacer par les heures où tes abonnés sont là.')}</p><p class="note">${reseauxDispo().auto ? 'Tes vidéos gardent ces heures. Chacune part dans les 20 minutes autour, à une minute tirée au hasard (pour 18 h : entre 17 h 40 et 18 h 20), pour ne jamais partir pile à la même heure chaque jour.' : `C’est toi qui publies : vise ces heures-là, quelques minutes avant ou après ne changent rien.${previent() ? ' Je te préviens 10 minutes avant chaque vidéo que tu as validée.' : ''}`}</p>${carteHeuresAuto()}</div>
 		<div class="panneau"><h2>Tes heures à toi</h2><label class="ch">Choisis-les toi-même<input class="champ" data-g="mesheures" value="${h(val('mesheures', ''))}" placeholder="Par exemple : 7h30, 12h30, 19h"></label><button type="button" class="btn btn-discret btn-petit" data-a="mesHeures" style="justify-self:start">Garder mes heures</button>
 		<label class="ch">Ou dis-moi ce que disent tes statistiques<input class="champ" data-g="stats_txt" value="${h(val('stats_txt', ''))}" placeholder="Par exemple : mes spectateurs sont surtout là entre 19 h et 22 h"></label><div class="rangee"><button type="button" class="btn btn-discret btn-petit" data-a="ajusterHeures">Ajuste mes heures</button>${champCapture('', 'Envoyer une capture')}</div>${attente(['horaires', 'ajuster_horaires'])}</div>
 		<div class="panneau"><h2>Les rappels dans ton agenda</h2><p class="sous">Un rappel à l’heure de chaque vidéo du programme, même quand l’ordinateur est éteint.</p><a class="btn btn-ligne btn-petit" style="justify-self:start" href="/api/agenda.ics?compte=${encodeURIComponent(E.compte)}" download>Télécharger les rappels</a>
@@ -3088,7 +3100,7 @@ function emission(x) {
 	if (v) {
 		const c = caseV(v), a = aToi(v);
 		verrou = !!(v.publiee || ['programmee', 'envoyee', 'publiee'].includes(v.publication_auto?.statut));
-		if (v.publiee) { st = 'diffusée'; cls = 'ok'; } else if (v.diffusion && v.attente_envoi && !v.publication_auto) { st = 'programmée · bloquée'; cls = 'toi'; } else if (envoiRate(v)) { st = 'envoi raté'; cls = 'toi'; } else if (v.diffusion) { st = 'programmée'; cls = 'ok'; } else if (a) { st = a === 'revoir' ? 'à revoir' : 'à toi'; cls = 'toi'; } else if (c === 0 && !travail(v)) { st = 'idée'; cls = 'prevue'; } else st = 'en tournage';
+		if (v.publiee) { st = 'diffusée'; cls = 'ok'; } else if (v.diffusion && v.attente_envoi && !v.publication_auto) { st = 'programmée · bloquée'; cls = 'toi'; } else if (envoiRate(v)) { st = 'envoi raté'; cls = 'toi'; } else if (v.diffusion) { st = v.diffusion.mode === 'auto' || v.publication_auto ? 'programmée' : 'à publier'; cls = 'ok'; } else if (a) { st = a === 'revoir' ? 'à revoir' : 'à toi'; cls = 'toi'; } else if (c === 0 && !travail(v)) { st = 'idée'; cls = 'prevue'; } else st = 'en tournage';
 	} else if (planLance(x.plan)) st = 'en tournage';
 	else if (planPasTournee(x.plan)) { st = 'pas tournée'; cls = 'toi'; }
 	else { st = 'prévue · ' + (nomStyle(p?.style) || 'vidéo'); cls = 'prevue'; }
@@ -3232,8 +3244,8 @@ function carteAPublier(v) {
 	let etat;
 	if (v.publiee) etat = `<p class="quand-tel ok">Publiée le ${h(dateCourte(v.publiee))}${pa?.brouillon_tiktok ? '. Sur TikTok, elle t’attend en brouillon dans l’application : publie-la d’un geste' : ''}</p>`;
 	else if (pa?.statut === 'erreur') etat = '<p class="quand-tel rose">L’envoi automatique a échoué : publie-la à la main, ou réessaie depuis la salle de montage.</p>';
-	else if (auto) etat = `<p class="quand-tel ok">Part toute seule ${h(quand(q))} sur ${h(rs)}${pa?.brouillon_tiktok || (!pa && E.publication_auto?.tiktok_brouillon && (v.diffusion?.reseaux || []).includes('tiktok')) ? `. Sur TikTok, elle arrive en brouillon dans l’application : publie-la d’un geste${v.son_tiktok ? ', avec le son conseillé' : ''}` : v.son_tiktok ? '. Sur TikTok, publie-la toi-même avec le son conseillé' : ''}</p>`;
-	else if (v.diffusion) etat = `<p class="quand-tel">À publier ${h(quand(q))}, sur ${h(rs)}</p>`;
+	else if (auto) etat = `<p class="quand-tel ok">Part toute seule ${h(quandDepart(v))}, sur ${h(rs)}${pa?.brouillon_tiktok || (!pa && E.publication_auto?.tiktok_brouillon && (v.diffusion?.reseaux || []).includes('tiktok')) ? `. Sur TikTok, elle arrive en brouillon dans l’application : publie-la d’un geste${v.son_tiktok ? ', avec le son conseillé' : ''}` : v.son_tiktok ? '. Sur TikTok, publie-la toi-même avec le son conseillé' : ''}</p>`;
+	else if (v.diffusion) etat = `<p class="quand-tel">À publier ${v.diffusion.quand === 'maintenant' ? 'dès maintenant' : h(quandMain(v))}, sur ${h(rs)}</p>`;
 	else etat = `<p class="quand-tel">Prête : publie-la quand tu veux${q ? ' (son créneau : ' + h(quand(q)) + ')' : ''}</p>`;
 	const textes = NOMS_TEXTES.filter(([k]) => p[k]).map(([k, n]) => `<div class="texte-tel"><div class="h"><span>${n}</span><button type="button" class="btn btn-ligne btn-petit" data-a="copier" data-cible="tp_${h(v.id)}_${k}">Copier</button></div><span id="tp_${h(v.id)}_${k}">${h(p[k])}</span></div>`).join('');
 	const S = v.son_tiktok, deux = !!(S && v.video.tiktok);
@@ -3586,10 +3598,12 @@ function choixNombreVoix() {
 function blocMaVoix() {
 	const mv = E.ma_voix || {};
 	const lit = `Bonjour ! Je m’enregistre pour que Clap raconte mes histoires avec ma voix. Je parle normalement, comme si je racontais quelque chose à un ami, sans me presser.`;
-	return `<details class="texte"${enregistrement || mv.etat === 'en_cours' ? ' open' : ''}><summary>Ta propre voix</summary><div style="display:grid;gap:10px;margin-top:10px">
+	// 3.33 : ouvert aussi quand la copie vient de finir, de rater ou de s'arrêter (avant : la raison restait dans le bloc replié)
+	const ouvre = enregistrement ? 'micro' : mv.etat === 'en_cours' || (mv.etat && Date.now() - new Date(mv.quand).getTime() < 3600e3) ? mv.etat + ' ' + (mv.quand || '') : '';
+	return `<details class="texte"${ouvre ? ` open data-ouvre="${h(ouvre)}"` : ''}><summary>Ta propre voix</summary><div style="display:grid;gap:10px;margin-top:10px">
 			<p class="note">Enregistre-toi 15 à 20 secondes, au calme, près du micro, sans musique. Tu peux lire ceci : « ${h(lit)} »</p>
 			<label class="ch">Son nom<input class="champ" data-g="mv_nom" value="${h(val('mv_nom', 'Ma voix'))}"></label>
-			<label class="cases"><label><input type="checkbox" id="mv_accord">C’est ma voix, ou celle d’une personne qui m’a donné son accord par écrit.</label></label>
+			<label class="cases"><label><input type="checkbox" data-g="mv_accord" ${val('mv_accord', false) ? 'checked' : ''} id="mv_accord">C’est ma voix, ou celle d’une personne qui m’a donné son accord par écrit.</label></label>
 			${mv.etat === 'en_cours' ? `<div class="attente"><div class="spin"></div><span>Je copie ta voix…</span>${barreAv(mv.avancement)}<button type="button" class="btn btn-ligne btn-petit" data-a="arreterCreationVoix" data-v="ma_voix">Arrêter</button></div>`
 				: `<div class="rangee">${enregistrement ? `<button type="button" class="btn btn-craie btn-petit" data-a="arreterVoix">■ J’ai fini</button><span class="note">J’enregistre… parle normalement.</span>`
 					: `${!surTel() ? '<button type="button" class="btn btn-discret btn-petit" data-a="enregistrerVoix">● M’enregistrer</button>' : ''}<label class="btn btn-ligne btn-petit" style="cursor:pointer">Envoyer un enregistrement<input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden onclick="pauseFichier=Date.now()" onchange="envoyerFichierVoix(this)"></label>`}</div>`}
@@ -3764,7 +3778,7 @@ function resumePilote(plafond, heure) {
 	let s = `<div class="resume-pilote${court ? ' attention' : ''}" id="pl_resume">`;
 	s += `<span>Chaque jour dès <b>${h(heure || '7h00')}</b>, je prépare <b>${c.n === 1 ? 'la vidéo' : `les ${c.n} vidéos`} du lendemain</b>, une à la fois : je trouve l’idée, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte et je vérifie.</span>`;
 	s += c.reseaux.length ? `<span>Elles partent à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b> sur <b>${h(reseauxFr(c.reseaux))}</b>.</span>`
-		: `<span>Elles sont prêtes à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b>. Tes réseaux ne sont pas reliés : <b>c’est toi qui publies</b>, je te préviens à l’heure avec la vidéo.</span>`;
+		: `<span>Elles sont prêtes à <b>${h(heuresFr(c.heures)) || 'tes heures'}</b>. Tes réseaux ne sont pas reliés : <b>c’est toi qui publies</b>${previent() ? ', je te préviens 10 minutes avant, avec la vidéo' : ' : elles t’attendent ici, et dans « À publier » sur ton téléphone'}.</span>`;
 	if (E.voix_gratuite) { const sec = dureeRetenue()[3], modal = besoinChoixModalPilote() && (typeof G.pilote_modal === 'boolean' ? G.pilote_modal : E.pilote?.modal === true), t = modal ? tempsModal(sec) : tempsVoix(sec);
 		s += `<span>Ta voix est <b>gratuite</b> : rien à payer, pas de plafond${t ? `. Chaque voix se fabrique ${modal ? 'avec Modal' : 'sur ton ordinateur'} en ${t}` : ''}.</span>`;
 		// 3.33 : la voix de toutes les vidéos du jour doit tenir dans la journée (elles se préparent la veille, une à la fois)
@@ -4017,10 +4031,11 @@ function dessinerSelecteur() {
 	const L = E.comptes || [], i = Math.max(0, L.findIndex((c) => c.id === E.compte)), c = L[i] || {nom: 'Ma chaîne'};
 	const autres = L.filter((x) => x.id !== E.compte && x.en_cours).length;
 	const z = $('#selecteur'); if (z.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-	z.innerHTML = `<button type="button" data-a="menuChaines" aria-haspopup="true" aria-expanded="${menuChaines}"><span class="pastille-ch" style="background:${COULEURS[i % COULEURS.length]}">${h(initiales(c.nom))}</span><span class="nom">${h(c.nom)}</span>${autres ? '<span class="occupe" title="Clap travaille sur une autre chaîne"></span>' : ''}<svg width="12" height="12" viewBox="0 0 24 24" class="ic"><path d="M6 9l6 6 6-6"/></svg></button>
+	const html = `<button type="button" data-a="menuChaines" aria-haspopup="true" aria-expanded="${menuChaines}"><span class="pastille-ch" style="background:${COULEURS[i % COULEURS.length]}">${h(initiales(c.nom))}</span><span class="nom">${h(c.nom)}</span>${autres ? '<span class="occupe" title="Clap travaille sur une autre chaîne"></span>' : ''}<svg width="12" height="12" viewBox="0 0 24 24" class="ic"><path d="M6 9l6 6 6-6"/></svg></button>
 	${menuChaines ? `<div class="liste-ch">${L.map((x, j) => `<button type="button" data-a="changerChaine" data-id="${h(x.id)}" aria-current="${x.id === E.compte}"><span class="pastille-ch" style="background:${COULEURS[j % COULEURS.length]}">${h(initiales(x.nom))}</span><span style="min-width:0"><b>${h(x.nom)}</b><small>${x.videos} vidéo${x.videos > 1 ? 's' : ''}${x.en_cours ? ' · en tournage' : ''}${x.id === E.compte ? ' · ouverte' : ''}</small></span></button>`).join('')}
 		<button type="button" class="seul-etroit" data-a="ouvrirGuide"><span class="pastille-ch" style="background:var(--surface-2);color:var(--craie)" aria-hidden="true">▶</span><span style="min-width:0"><b>Bien démarrer</b><small>les vidéos qui expliquent Clap</small></span></button>
 		<hr><div class="ajout"><small>Ajouter une chaîne (chacune a ses vidéos, son programme, sa voix et ses goûts)</small><div class="rangee" style="flex-wrap:nowrap"><input class="champ" id="nouvelle_chaine" placeholder="Nom provisoire" style="padding:8px 10px" onkeydown="if(event.key==='Enter')A.creerChaine()"><button type="button" class="btn btn-craie btn-petit" data-a="creerChaine">Ajouter</button></div></div></div>` : ''}`;
+	if (html !== dernierMenu || !z.innerHTML) { dernierMenu = html; redessiner(z, html); }
 }
 /** une confirmation dans la page (« Oui / Non »), jamais une boîte du navigateur : rend une promesse vraie ou fausse */
 let confirmation = null;
@@ -4157,7 +4172,7 @@ function dessinerDialogue() {
 		return;
 	}
 	const plafond0 = Number(p.plafond_mois) || conseilPlafond();
-	z.innerHTML = `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Préparer Pilote</h2>
+	const garde = redessiner(z, `<div class="voile" onclick="if(event.target===this)A.fermerDialogue()"><div class="boite large" role="dialog" aria-modal="true" aria-labelledby="dl_titre"><h2 id="dl_titre">Préparer Pilote</h2>
 		<p class="sous">Avec Pilote, je fais tout seul : je trouve les idées, j’écris, ${E.voix_gratuite ? 'je fabrique la voix gratuite' : 'je paie la voix'}, je monte, je vérifie et je publie. Avant de l’allumer, je vérifie que tout est prêt.</p>
 		${choixVoixPilote()}
 		${choixModalPilote()}
@@ -4165,9 +4180,10 @@ function dessinerDialogue() {
 		<div class="formulaire" style="grid-template-columns:1fr 1fr">${E.voix_gratuite ? `<input type="hidden" id="dl_plafond" value="0">` : `<label class="ch">Plafond de voix par mois (€) <small class="note">conseillé : ${h(euros(conseilPlafond()))}</small><input class="champ" id="dl_plafond" inputmode="decimal" value="${h(plafond0)}" oninput="majResumePilote()"></label>`}<label class="ch">Je prépare les vidéos du lendemain dès<input class="champ" id="dl_heure" value="${h(p.heure || '7h00')}" oninput="majResumePilote()"></label></div>
 		<p class="note" data-budget-separe>${E.voix_gratuite ? 'Ta voix est gratuite : Pilote ne dépense rien chez ElevenLabs.' : 'Ce plafond compte seulement les voix ElevenLabs : Clap s’arrête avant de le dépasser.'} Ce qui se paie à part, chez eux, Clap ne peut pas l’arrêter : la publication automatique (Post for Me, environ 10 $ par mois), ton abonnement Claude, et Modal si tu l’as relié (crédit offert chaque mois, avec la limite que tu y as réglée).</p>
 		<div id="pl_zone_resume">${resumePilote(E.voix_gratuite ? 0 : plafond0, p.heure || '7h00')}</div>
-		<label class="cases"><label><input type="checkbox" id="pl_accord">${E.voix_gratuite ? 'J’autorise Clap à fabriquer seul la voix gratuite de mes vidéos et à les publier à leur créneau sur cette chaîne, sans me redemander.' : 'J’autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu’à ce plafond par mois sur cette chaîne, sans me redemander.'}</label></label>
+		<label class="cases"><label><input type="checkbox" id="pl_accord" data-accord>${E.voix_gratuite ? 'J’autorise Clap à fabriquer seul la voix gratuite de mes vidéos et à les publier à leur créneau sur cette chaîne, sans me redemander.' : 'J’autorise Clap à payer seul la voix de mes vidéos et à les publier à leur créneau, jusqu’à ce plafond par mois sur cette chaîne, sans me redemander.'}</label></label>
 		<div class="rangee"><button type="button" class="btn btn-craie" data-a="allumerPilote" id="pl_allumer" ${pp.pret ? '' : 'disabled title="Règle d’abord ce qui est en rouge"'}>Allumer Pilote</button><button type="button" class="btn btn-ligne" data-a="fermerDialogue">Pas maintenant</button></div>
-		${pp.pret ? '' : '<p class="note" id="pl_manque">Règle d’abord ce qui est en rouge : je te le redemande ici dès que c’est bon.</p>'}</div></div>`;
+		${pp.pret ? '' : '<p class="note" id="pl_manque">Règle d’abord ce qui est en rouge : je te le redemande ici dès que c’est bon.</p>'}</div></div>`);
+	if (garde) majResumePilote();   // le plafond ou l'heure qu'il avait tapés : le résumé les suit
 	setTimeout(() => $('#dl_plafond')?.focus(), 30);
 }
 /** Pilote : la voix gratuite (rien à payer, pas de plafond) ou une voix ElevenLabs (payante, dans le plafond), et laquelle */
@@ -4265,7 +4281,7 @@ function rappels() {
 	if (lu('clap_rappels') !== 'oui') return;
 	for (const v of videos()) {
 		if (!v.diffusion || v.publiee || v.diffusion.mode === 'auto') continue;
-		const ecart = (Date.now() - new Date(v.diffusion.prevue).getTime()) / 6e4, cle = E.compte + v.id;
+		const ecart = (Date.now() - (creneauDiffusion(v) || new Date(v.diffusion.prevue)).getTime()) / 6e4, cle = E.compte + v.id;   // 3.33 : à l'heure qu'il lit, pas à la minute tirée au hasard
 		if (ecart < 0 || ecart > 30 || dejaRappel.has(cle)) continue; dejaRappel.add(cle);
 		try { new Notification('C’est l’heure de publier', {body: v.titre}); } catch {}
 		dire(`C’est l’heure de publier « ${v.titre} ».`, false, ['Voir', () => aller('montage', v.id)]);
@@ -4276,10 +4292,29 @@ function rappels() {
 /** 3.33 : « ? », « ! », « : » et les guillemets ne se retrouvent jamais seuls en début de ligne (espace insécable, dans les textes
  *  affichés seulement : le contenu des champs à remplir reste tel quel) */
 const insecable = (s) => s.replace(/>([^<]+)(?=<(?!\/textarea))/g, (m, t) => '>' + t.replace(/ (?=[?!:;»€%])/g, '\u00a0').replace(/« /g, '«\u00a0'));
+/** 3.33 : remplace un morceau de la page sans perdre ce que le client y a tapé, coché ou choisi et qui n'est encore gardé nulle part (une
+ *  clé collée, une autre voix choisie dans la liste, un plafond). Avant, le premier changement à l'écran remettait la valeur de départ.
+ *  Jamais une case d'accord (« data-accord ») : ce qu'elle autorise a pu changer, elle se recoche. */
+function redessiner(zone, html) {
+	const coche = (x) => x.type === 'checkbox' || x.type === 'radio', liste = (x) => x.tagName === 'SELECT', depart = (x) => Math.max(0, [...x.options].findIndex((o) => o.defaultSelected));
+	const libre = (x) => x.id && !x.dataset.g && !x.readOnly && !x.hasAttribute('onchange') && !x.hasAttribute('data-accord') && !/^(file|hidden|button|submit)$/.test(x.type);
+	const champs = () => [...(zone.querySelectorAll?.('input, textarea, select') || [])].filter(libre);
+	const L = champs().filter((x) => coche(x) ? x.checked !== x.defaultChecked : liste(x) ? x.selectedIndex !== depart(x) : x.value !== x.defaultValue).map((x) => [x.id, coche(x) ? x.checked : x.value]);
+	zone.innerHTML = html;
+	if (!L.length) return 0;
+	const N = new Map(champs().map((x) => [x.id, x])); let n = 0;
+	for (const [id, v] of L) { const x = N.get(id); if (!x || (liste(x) && ![...x.options].some((o) => o.value === v))) continue; if (coche(x)) x.checked = v; else x.value = v; n++; }
+	return n;
+}
+/** la vidéo que montre la salle de montage : celle de l'adresse, sinon la première qui attend le client */
+const videoDeLaSalle = (id) => { const L = videos(); return E.videos?.[id] || L.find((x) => aToi(x)) || L[0] || null; };
 function afficher(force) {
 	if (!E) return;
 	const bloque = E.licence?.requise && E.licence.etat !== 'ok';
 	const r = route(), L = videos(), toi = L.filter((v) => aToi(v)).length, att = enCours();
+	// 3.33 : la salle ouverte par le menu, ou après une vidéo supprimée, retient la vidéo qu'elle montre : elle reçoit tous ses réglages (le début,
+	// la musique, la première phrase), et ne passe plus toute seule à une autre vidéo dès que celle-ci n'attend plus rien
+	if (!bloque && r.vue === 'montage' && !E.videos?.[r.arg]) { const v = videoDeLaSalle(r.arg); if (v) { r.arg = v.id; try { history.replaceState(null, '', '#montage/' + encodeURIComponent(v.id)); if (E.salle !== undefined && E.salle !== v.id) setTimeout(charger, 0); } catch {} } }
 	document.body.classList.toggle('travaille', !!(postes().length || att.length));
 	document.body.classList.toggle('tel', surTel());
 	const nPub = surTel() ? pretesAPublier().filter((v) => !v.publiee && !partSeule(v)).length : 0;
@@ -4314,9 +4349,10 @@ function afficher(force) {
 		const defil = [...document.querySelectorAll('#contenu .bande, #contenu .storyboard, #contenu .grille-cadre, #contenu .bobine-choix')].map((x) => x.scrollLeft);
 		// un bloc qu'il a ouvert (ou fermé) le reste quand la page se redessine
 		const cleDet = (d) => (d.dataset.persoPartie ? 'p:' + d.dataset.persoPartie : d.querySelector('summary')?.textContent.replace(/\(\d+\)/g, '').trim()) || '';
-		const ouverts = new Map([...document.querySelectorAll('#contenu details')].map((d) => [cleDet(d), d.open]));
-		$('#contenu').innerHTML = html; dernierHtml = html;
-		document.querySelectorAll('#contenu details').forEach((d) => { const k = cleDet(d); if (k && ouverts.has(k)) d.open = ouverts.get(k); });
+		const ouverts = new Map([...document.querySelectorAll('#contenu details')].map((d) => [cleDet(d), {ouvert: d.open, raison: d.dataset.ouvre}])); ouverts.delete('');
+		redessiner($('#contenu'), html); dernierHtml = html;
+		// 3.33 : un bloc que la page ouvre pour une nouvelle raison (une erreur, un arrêt : « data-ouvre ») s'ouvre, même s'il l'avait refermé
+		document.querySelectorAll('#contenu details').forEach((d) => { const a = ouverts.get(cleDet(d)), r = d.dataset.ouvre; if (a && !(r && r !== a.raison)) d.open = a.ouvert; });
 		$$('#contenu video, #contenu audio').forEach((m) => { const t = pos[m.getAttribute('src')]; if (t) m.currentTime = t; });
 		[...document.querySelectorAll('#contenu .bande, #contenu .storyboard, #contenu .grille-cadre, #contenu .bobine-choix')].forEach((x, k) => { if (defil[k]) x.scrollLeft = defil[k]; });
 		requestAnimationFrame(() => $$('#contenu textarea.champ').forEach(grandir));

@@ -115,7 +115,7 @@ def rejoindre_plan(P, v, ajout):
             if i in paires: continue
             j = next((j for j, y in libres.items() if test(i, x, j, y)), None)
             if j is not None: paires[i] = libres.pop(j)
-    garde = lambda x, y: x if y is None or ajout or x.get('faite') else {**y, **{k: x[k] for k in ('supprimee', 'par') if k in x}}
+    garde = lambda x, y: x if y is None or ajout or x.get('faite') else {**y, **{k: x[k] for k in ('supprimee', 'par', 'place') if k in x}}
     oubliees = 0 if ajout else sum(1 for i, x in enumerate(P) if i not in paires and not x.get('supprimee'))
     return [garde(x, paires.get(i)) for i, x in enumerate(P)] + [y for y in libres.values() if str(y.get('titre') or '').strip()], oubliees
 def rejoindre_idees(L, v, effacees):

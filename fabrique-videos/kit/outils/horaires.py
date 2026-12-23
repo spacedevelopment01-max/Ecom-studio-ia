@@ -50,15 +50,29 @@ def jour_du_plan(e):
     try: return (maintenant().date() - datetime.date.fromisoformat(e['plan_debut'])).days + 1
     except Exception: return None
 
-def recaler(e, nouvelles):
-    """Les jours du plan à venir (après aujourd'hui), pas encore faits, prennent les nouvelles heures, dans l'ordre de la journée."""
+def recaler(e, nouvelles, avant):
+    """Les idées à venir (après aujourd'hui) prennent les nouvelles heures : la première heure devient la première, la deuxième la deuxième
+    (la même règle que « Tes heures à toi » dans app/serveur.mjs). Ne bougent pas : une vidéo tournée, une case retirée, et ce que le client
+    a posé à une autre heure que celles de la chaîne (3.33 ; avant, sa vidéo de Noël à 15 h passait à l'heure de la chaîne)."""
     j0 = jour_du_plan(e) or 0; n = 0
+    A, N = (sorted(m for m in map(minutes, L or []) if m is not None) for L in (avant, nouvelles))
     par_jour = {}
     for x in e.get('plan') or []:
-        if int(x.get('jour', 0)) > j0 and not x.get('faite'): par_jour.setdefault(int(x['jour']), []).append(x)
-    for L in par_jour.values():
-        if len(L) != len(nouvelles): continue
-        for x, h in zip(sorted(L, key=lambda y: minutes(y.get('heure')) or 0), sorted(nouvelles, key=minutes)): x['heure'] = h; n += 1
+        if int(x.get('jour', 0)) > j0 and not x.get('faite') and not x.get('supprimee'): par_jour.setdefault(int(x['jour']), []).append(x)
+    for j, L in par_jour.items():
+        # jamais deux vidéos dans la même case : une heure déjà tenue ce jour-là (une vidéo prête, une idée posée par le client) n'est pas prise
+        tenues = {minutes(v['publier'].get('heure')) for v in (e.get('videos') or {}).values() if isinstance(v, dict) and isinstance(v.get('publier'), dict)
+                  and not v.get('publiee') and str(v['publier'].get('jour')) == str(j)}
+        tenues |= {minutes(x.get('heure')) for x in L if 'toi' in (x.get('par'), x.get('place')) and minutes(x.get('heure')) not in A}
+        pris, reste = set(), []
+        for x in sorted(L, key=lambda y: minutes(y.get('heure')) or 0):
+            m = minutes(x.get('heure')); i = A.index(m) if m in A else None
+            if i is not None and i < len(N) and i not in pris:
+                pris.add(i)
+                if N[i] not in tenues: x['heure'] = texte(N[i]); n += 1
+            elif 'toi' not in (x.get('par'), x.get('place')): reste.append(x)
+        libres = [i for i in range(len(N)) if i not in pris and N[i] not in tenues] if len(L) <= len(N) else []
+        for x, i in zip(reste, libres): x['heure'] = texte(N[i]); n += 1
     return n
 
 def bilan(e):
@@ -92,7 +106,7 @@ def changer(e, liste, raison, auto=True):
     a = e.setdefault('horaires_auto', {})
     a['dernier'] = {'date': maintenant().isoformat(timespec='seconds'), 'avant': avant, 'apres': h['heures'], 'raison': raison.strip(), 'evalue': False}
     a.setdefault('historique', []).append(dict(a['dernier']))
-    return recaler(e, h['heures'])
+    return recaler(e, h['heures'], avant)
 
 def revenir(e, raison):
     a = e.get('horaires_auto') or {}; d = a.get('dernier')
@@ -100,7 +114,7 @@ def revenir(e, raison):
     h = e.setdefault('horaires', {}); h['heures'] = d['avant']; h['pourquoi'] = raison
     d['annule'] = {'date': maintenant().isoformat(timespec='seconds'), 'raison': raison}; d['evalue'] = True
     a.setdefault('historique', []).append({'date': d['annule']['date'], 'avant': d['apres'], 'apres': d['avant'], 'raison': raison})
-    return recaler(e, h['heures'])
+    return recaler(e, h['heures'], d.get('apres'))
 
 def verifier(e):
     a = e.get('horaires_auto') or {}; d = a.get('dernier'); t = date((d or {}).get('date'))

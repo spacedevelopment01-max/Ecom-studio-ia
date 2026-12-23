@@ -62,12 +62,67 @@ describe("3.33 : changer le nombre de vidéos par jour change le programme tout 
     expect(F.casesUniques(e)).toBe(3); const c = cases(e), vivantes = [...c, "2 12h30"]; expect(new Set(vivantes).size).toBe(vivantes.length);
     expect(e.plan[7]).toMatchObject({ jour: 3, heure: "12h30" }); expect(c.slice(0, 2)).toEqual(["1 12h30", "1 19h30"]); expect(F.casesUniques(e)).toBe(0);
   });
+  it("une vidéo posée par le client à une heure spéciale (Noël, 15 h) y reste quand il change ses heures, même en enregistrant les mêmes", () => {
+    const e = chaine(["19h30"], 4); e.plan[1].supprimee = true; e.plan.push({ jour: 2, heure: "15h", titre: "Noël", par: "toi" });
+    F.horaires(e, { heures: "19h30" }); expect(e.plan[4].heure).toBe("15h"); F.horaires(e, { heures: "20h" }); expect(e.plan[4].heure).toBe("15h"); expect(e.plan[0].heure).toBe("20h00");
+    e.plan.push({ jour: 3, heure: "21h", titre: "à lui", par: "toi" }); F.horaires(e, { heures: "21h" });   // l'idée de Clap arrive sur une case tenue par le client : elle passe plus loin, la sienne ne bouge pas
+    expect(e.plan[5]).toMatchObject({ jour: 3, heure: "21h" }); expect(new Set(cases(e).filter((_: string, i: number) => !e.plan[i].supprimee).map((c: string) => c.replace("h00", "h"))).size).toBe(5);
+  });
   it("les mêmes heures de départ que la recette", () => {
     const R = fs.readFileSync(path.join(KIT, "recettes/horaires.md"), "utf8"), T = new Function(S.match(/const HEURES_DEPART = [^\n]+/)![0] + "\nreturn HEURES_DEPART;")();
     for (const n of [1, 2, 3, 4, 5, 6]) { const l = R.split("\n").find((x) => x.startsWith(`- ${n} par jour`))!; for (const h of T[n]) expect(l, `${n} par jour`).toContain(h); }
   });
 });
 
+// 3.33, trouvé en relisant : « ce qui est posé par toi ne bouge pas » valait pour une vidéo ajoutée, pas pour une idée déplacée ; et deux parties
+// d'une série pouvaient tomber le même jour. Les vraies fonctions du serveur, avec les vrais textes de réponse.
+const G = new Function(S.slice(S.indexOf("const pad2 = "), S.indexOf("const EXECUTEES = {")) + `\nconst modifier = (c, f) => f(c);\nreturn {placerVideo, casesUniques, moment, minutesDe, ...({${methode("deplacer")}${methode("horaires")}${methode("rythme")}})};`)() as any;
+describe("3.33 : une idée déplacée par le client reste où il l'a mise", () => {
+  it("déplacée au lundi, elle ne bouge plus : ni quand une autre vidéo est prête, ni quand il change le nombre par jour ou ses heures", () => {
+    const e = chaine(["19h30"], 10); G.deplacer(e, { de: { jour: 7, heure: "19h30" }, vers: { jour: 3, heure: "19h30" } });
+    expect(e.plan[6]).toMatchObject({ jour: 3, heure: "19h30", titre: "7.1", place: "toi" }); expect(e.plan[6].par).toBeUndefined(); expect(e.plan[2]).toMatchObject({ jour: 7, titre: "3.1" }); expect(e.plan[2].place).toBeUndefined();
+    e.videos.v = { id: "v" }; G.placerVideo(e, e.videos.v); expect(e.videos.v.publier.jour).toBe(1); expect(e.plan[6].jour).toBe(3); expect(e.plan[0].jour).toBe(2); expect(e.plan[1].jour).toBe(4);
+    G.rythme(e, { par_jour: 2 }); expect(e.plan[6]).toMatchObject({ jour: 3, heure: "19h30" }); G.horaires(e, { heures: "13h" }); expect(e.plan[6]).toMatchObject({ jour: 3, heure: "19h30" });
+    const t = cases(e).concat("1 " + e.videos.v.publier.heure); expect(new Set(t).size).toBe(t.length);
+  });
+  it("une suite réécrite par Clap garde sa place marquée, et « Refaire mon programme » ne la remplace pas (les vrais outils)", () => {
+    const P = "import sys; sys.path.insert(0, 'outils'); import etat, programme, datetime, json\n"
+      + "p = [{'jour': 3, 'heure': '19h30', 'titre': 'La sienne', 'place': 'toi'}, {'jour': 4, 'heure': '19h30', 'titre': 'Celle de Clap'}]\n"
+      + "print(json.dumps([etat.rejoindre_plan(p, [{k: v for k, v in x.items() if k != 'place'} for x in p] + [{'jour': 5, 'heure': '19h30', 'titre': 'La suite'}], True)[0], etat.rejoindre_plan(p, [{'jour': 3, 'heure': '19h30', 'titre': 'La sienne'}, {'jour': 4, 'heure': '19h30', 'titre': 'Celle de Clap'}], False)[0], [i for i, x in programme.a_refaire({'plan': p, 'plan_debut': datetime.date.today().isoformat(), 'demandes': []})]]))";
+    const r = spawnSync("python3", ["-c", P], { cwd: KIT, encoding: "utf8" }); expect(r.status, r.stderr).toBe(0); const [ajout, message, refaire] = JSON.parse(r.stdout.trim().split("\n").pop()!);
+    expect(ajout.map((x: any) => x.place)).toEqual(["toi", undefined, undefined]); expect(message[0].place).toBe("toi"); expect(refaire).toEqual([1]);
+  });
+  it("les heures changées d'après ses statistiques : la première devient la première, sa vidéo à une heure spéciale et une case déjà tenue ne bougent pas", () => {
+    const P = "import sys; sys.path.insert(0, 'outils'); import horaires, datetime, json\n"
+      + "x = lambda j, h, **k: {'jour': j, 'heure': h, **k}\n"
+      + "e = {'plan_debut': datetime.date.today().isoformat(), 'videos': {'v': {'publier': {'jour': 5, 'heure': '18h30'}}}, 'plan': [x(2, '12h30'), x(2, '19h30'), x(3, '15h', par='toi'), x(3, '19h30'), x(4, '19h30'), x(5, '12h30'), x(5, '19h30'), x(6, '18h30', place='toi'), x(6, '19h30'), x(7, '19h30', faite='z')]}\n"
+      + "horaires.recaler(e, ['12h30', '18h30'], ['12h30', '19h30']); print(json.dumps([str(y['jour']) + ' ' + y['heure'] for y in e['plan']]))";
+    const r = spawnSync("python3", ["-c", P], { cwd: KIT, encoding: "utf8" }); expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(r.stdout.trim().split("\n").pop()!)).toEqual(["2 12h30", "2 18h30", "3 15h", "3 18h30", "4 18h30", "5 12h30", "5 19h30", "6 18h30", "6 19h30", "7 19h30"]);
+  });
+});
+describe("3.33 : les parties d'une série ne tombent jamais le même jour", () => {
+  it("deux vidéos par jour, une vidéo prête décale le programme : la partie 2 reste le lendemain de la partie 1, à la même heure", () => {
+    const e = chaine(["12h30", "19h30"], 4); for (const [i, partie] of [[0, 1], [2, 2]]) e.plan[i].serie = { id: "s", partie };   // jours 1 et 2 à 12 h 30
+    e.videos.v = { id: "v" }; G.placerVideo(e, e.videos.v); const [p1, p2] = [e.plan[0], e.plan[2]];
+    expect([p1.jour, p1.heure]).toEqual([1, "19h30"]); expect([p2.jour, p2.heure]).toEqual([2, "19h30"]); expect(new Set(cases(e).concat("1 12h30")).size).toBe(9);
+  });
+  it("trois mille programmes et gestes tirés au hasard : aucune idée perdue, aucune case en double, aucune série à l'envers", () => {
+    let g = 11; const al = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; }, un = (L: any[]) => L[Math.floor(al() * L.length)];
+    for (let n = 0; n < 3000; n++) {
+      const H = un([["19h30"], ["12h30", "19h30"], ["12h30", "17h30", "21h00"]]), e = chaine(H, 8), titres = ordre(e).sort().join(), h = un(H), j0 = 2 + Math.floor(al() * 3);
+      for (let p = 1; p <= 3; p++) e.plan.find((x: any) => x.jour === j0 + p - 1 && x.heure === h).serie = { id: "s", partie: p };
+      for (let k = 0; k < 4; k++) {
+        const q = un(["video", "video", "rythme", "horaires", "deplacer"]);
+        if (q === "video") { e.videos["v" + k] = { id: "v" + k }; G.placerVideo(e, e.videos["v" + k]); } else if (q === "rythme") G.rythme(e, { par_jour: un([1, 2, 3]) }); else if (q === "horaires") G.horaires(e, { heures: un(["20h", "13h, 21h", "9h, 14h, 20h"]) });
+        else { const x = un(e.plan.filter((y: any) => !y.serie)); G.deplacer(e, { de: { jour: x.jour, heure: x.heure }, vers: { jour: 2 + Math.floor(al() * 8), heure: un(e.horaires.heures) } }); }
+        const S1 = e.plan.filter((x: any) => x.serie && !x.place).sort((a: any, b: any) => a.serie.partie - b.serie.partie);
+        for (let i = 1; i < S1.length; i++) if (S1[i].serie.partie === S1[i - 1].serie.partie + 1) expect(S1[i].jour, JSON.stringify(S1)).toBeGreaterThan(S1[i - 1].jour);
+        const T = [...e.plan, ...Object.values(e.videos).map((v: any) => v.publier)].map((x: any) => x.jour + " " + G.minutesDe(x.heure)); expect(new Set(T).size).toBe(T.length); expect(ordre(e).sort().join()).toBe(titres);
+      }
+    }
+  });
+});
 describe("3.33 : l'écran du programme", () => {
   const e = () => base((x: any) => { x.plan_debut = jour(1); x.horaires = { par_jour: 1, heures: ["19h30"] }; x.plan = [{ jour: 1, heure: "19h30", titre: "Une idée", style: "dessin" }]; });
   it("choisir 2 par jour propose de le faire tout de suite, dit ce qui se passe, et n'offre plus un mois de plus au mauvais rythme", async () => {
