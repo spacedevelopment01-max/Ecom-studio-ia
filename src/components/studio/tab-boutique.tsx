@@ -33,6 +33,7 @@ import type { BusinessType } from "@/lib/project-types";
 import { KeptSiteCard, ReproductionBanner, SiteReading } from "./existing-site";
 import { useBilling } from "../billing-client";
 import { CustomThemeButton, useCustomThemeStatus } from "./custom-theme";
+import { useRelecture } from "./publications-commun";
 import { FenetreEntreprise } from "./fenetre-entreprise";
 import { CustomThemeBoutique, type CustomThemeInfo } from "./custom-theme-boutique";
 import { ExportModal } from "./export-modal";
@@ -492,6 +493,8 @@ function Boutique() {
   const { data: dessins, reload: relireDessins, loading: chargeDessins } = useApi<EtatDesDessins | null>(`/api/projects/${id}/dessins`, { poll: attendu ? 6000 : undefined });
   const [dessinEnCours] = useActive("syna.dessin"), dessinait = useRef(false);
   useEffect(() => { if (dessinait.current && !dessinEnCours) { relireDessins(); relireSite(); reload(); } dessinait.current = !!dessinEnCours; }, [dessinEnCours, relireDessins, relireSite, reload]);
+  // SINA vient de finir quelque chose, même très vite : un dessin prêt s'annonce ici, un site construit s'ouvre.
+  useRelecture(() => { relireDessins(); relireSite(); }, /tache-finie/);
   // La page ou la partie qu'il regardait en dessin est construite, ou laissée de côté : il retrouve son site, ouvert à cet endroit.
   useEffect(() => {
     if (dessins?.ajout) return setAttendu(dessins.ajout.cle);

@@ -40,6 +40,7 @@ import { vouvoie } from "./voix";
 import { avecSesMots, avecSesPhotos, cleDeFiche, CODE_ACCUEIL_SYSTEM, CODE_PAGE_SYSTEM, CodeAccueilSchema, CodePageSchema, CORRIGER_SYSTEM, demandeDeCode, demandeDesFiches, demandeDesMots, destinations, FICHES_ECRITES, FICHES_SYSTEM, fichesJugees, FichesSchema, lignesDuJuge, monterLeSite, motsDuSite, MOTS_SYSTEM, MotsSchema, partiePourUnAutre, phraseDuBloc, PHOTOS_PAR_FICHE, rangerLaPage, type Destination, textesDUnePartie, voixDuPlan, type FicheEcrite, type Montrer, type PageMontee, type PartieCodee, type PartieRangeeDuSite, type PhotoDuSite } from "./code";
 import { CODE_OUTPUT_TOKENS, codeModel, DESSIN_COUTS, imageMaxMicro, PHOTOS_ACCUEIL, PHOTOS_PAR_PLANCHE } from "./couts";
 import { dossierDuDessin, identiteDe, plat, produitsDEssai, produitsDuDessin } from "./dossier";
+import { faitsDuJour, type FaitsDuJour } from "./faits-du-jour";
 import { garderSiteDessine, ongletDuSite, pagesVoulues, siteDessine, type DessinFait, type PageDessinee, type SiteDessine } from "./etat";
 import { avecSesProduits, photosDesProduits, type DessinPayload } from "./job";
 import { matiereDuSite, montreDeLaPiece, sesPhotos, sesPhotosDites, sesPhotosEnPetit, type Matiere, type ProduitDuSite } from "./matiere";
@@ -115,7 +116,7 @@ export async function runPages(ctx: JobContext, a: DessinPayload, p: Project) {
     task: "quality_control", system: educated(JUGE_PAGES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-pages-1", maxTokens: 20_000, usageKey: `${ctx.job.id}:juge-pages`, routing: JUGE_ROUTING,
     prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE (une numérotation d'un bout à l'autre) :\n${pagesPourLeJuge(accord.pages)}${recopiesPourLeJuge(recopiesDuPlan(bout, strategie))}`,
   }, JugementSchema));
-  const juge = appliquerJugement(bout, jugement), plans = remettre(nettoyerPlan(juge.plan).plan);
+  const juge = appliquerJugement(bout, jugement), jour = faitsDuJour(p, { dossier, mots: [a.consigne, ...enPlus.map((x) => x.quoi)] }), plans = remettre(nettoyerPlan(juge.plan).plan).map((x) => jour.plan(x));
   const recopies = recopiesDuPlan(boutABout(plans).plan, strategie).map((x) => `partie ${x.section} : ${x.recopies.map(recopieEnClair).join(" ; ")}`);
 
   // 3) Les dessins, plusieurs pages en même temps, chacun relu.
@@ -159,7 +160,7 @@ export async function runChangement(ctx: JobContext, a: DessinPayload, p: Projec
   if (neuves.length) {
     const jugement = await ctx.step("juge-retouche", () => demander(t, "dessin-juge-retouche", DESSIN_COUTS.juge.max, { task: "quality_control", system: educated(JUGE_PAGES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-retouche-1", maxTokens: 14_000, usageKey: `${ctx.job.id}:juge-retouche`, routing: JUGE_ROUTING,
       prompt: `DOSSIER DU PROJET :\n${dossier}\n\nCE QUE LE CLIENT VIENT DE DEMANDER (ses mots, vrais) : « ${mots} »\n\nSECTIONS RÉÉCRITES À RELIRE :\n${neuves.map((x, i) => `${i + 1}. « ${x.section.nom} » : ${x.section.textes.map((y) => `« ${y} »`).join(" ")}`).join("\n")}` }, JugementSchema));
-    const net = nettoyerPlan(appliquerJugement({ sections: neuves.map((x) => x.section) }, jugement).plan).plan.sections;
+    const net = nettoyerPlan(faitsDuJour(p, { dossier, mots: [mots] }).plan(appliquerJugement({ sections: neuves.map((x) => x.section) }, jugement).plan)).plan.sections;
     neuves.forEach((x, i) => { x.ou.nouvelle = net[i]; });
   }
 
@@ -405,7 +406,7 @@ async function fichesDesAutres(t: Tache, o: Omit<FicheValidee, "fiche" | "autres
 /** Une page au travail : son plan, ses dessins, ce que le modèle de code a rendu, et ses parties rangées. `partie` : seulement une partie, à ajouter à cette page. */
 export type Chantier = { partie?: boolean; cle: string; nom: string; idee: string; sections: SectionDuPlan[]; ids: number[]; dessins: DessinFait[]; piece: { id: string; construction: string | null; apres: number } | null; google?: { titre: string; description: string } | null; brut: PartieCodee[]; rangees: PartieRangeeDuSite[]; absentes: number[] };
 /** Ce que rend le site fini : ce que SINA relit, et ce que l'onglet montre. `ajout` : seule cette page, ou cette partie, vient d'être posée. */
-export type SiteFait = { etape: "site"; ajout?: { genre: "page" | "partie"; nom: string; page: string; dansLeMenu: boolean; /** Posée sur la fiche de tous ses produits. */ toutes?: boolean }; /** Seules ces fiches de produits viennent d'être écrites. */ fiches?: { cle: string; nom: string }[]; captures: { page: string; appareil: string; assetId: string }[]; pages: { nom: string; parties: number; note: number | null }[]; photos: { creees: number; refaites: number; dejaLa: number; remplacees: number }; regards: { page: string; note: number; avis: string; repris: boolean }[]; reste: string[]; pret: boolean };
+export type SiteFait = { etape: "site"; ajout?: { genre: "page" | "partie"; nom: string; page: string; dansLeMenu: boolean; /** Posée sur la fiche de tous ses produits. */ toutes?: boolean }; /** Seules ces fiches de produits viennent d'être écrites. */ fiches?: { cle: string; nom: string }[]; captures: { page: string; appareil: string; assetId: string }[]; pages: { nom: string; parties: number; note: number | null }[]; photos: { creees: number; refaites: number; dejaLa: number; remplacees: number }; regards: { page: string; note: number; avis: string; repris: boolean }[]; reste: string[]; /** Ce qui a changé entre le dessin et la construction : la valeur d'aujourd'hui est écrite. */ depuisLeDessin?: string[]; pret: boolean };
 
 /** Remplaçables par les tests (aucun navigateur, aucun envoi). */
 export const siteDessineDeps: { controler?: typeof controlerPages; image?: typeof controleParImage } = {};
@@ -458,14 +459,14 @@ export async function runRegard(ctx: JobContext, a: DessinPayload, p: Project): 
  * CODER UNE PAGE DE CE SITE d'après ses dessins : ce que le modèle de code reçoit, et ce que le Studio range de sa réponse. Partagé par le
  * site entier et par une page ou une partie de plus (`ajout-tache.ts`).
  */
-export function lesOutilsDuCode(t: Tache, o: { m: Matiere; photos: readonly PhotoDuSite[]; ouAller: readonly Destination[]; cles: readonly string[]; vivants: readonly string[]; retouches?: string | null }) {
+export function lesOutilsDuCode(t: Tache, o: { m: Matiere; photos: readonly PhotoDuSite[]; ouAller: readonly Destination[]; cles: readonly string[]; vivants: readonly string[]; retouches?: string | null; /** Un prix, un nom ou un numéro changé depuis le dessin : le nouveau, même recopié du dessin. */ jour: FaitsDuJour }) {
   const { ctx } = t, { m, photos, ouAller, cles, vivants } = o;
   const planche = async (cle: string) => { const l = photos.filter((x) => x.page === cle); return l.length ? [{ data: await plancheDePhotos(await Promise.all(l.map(async (x) => ({ cle: `P${x.n}`, data: await petit(assetData(getAsset(x.assetId)!), 640) })))), label: "photos" }] : []; };
   const dessinsDe = (c: Chantier) => c.dessins.map((d) => ({ data: assetData(getAsset(d.image)!), label: d.nom })), avecH1 = (c: Chantier) => !c.partie && !(c.piece && c.piece.apres === 0);
   const demande = (c: Chantier, ids: number[], images: string, feuille?: string | null) => demandeDeCode({ page: { cle: c.cle, nom: c.nom, idee: c.idee }, sections: c.sections, ids, photos, destinations: ouAller, vivants: m.vivants, produits: m.produits.map((x) => x.titre), infos: m.infos, piece: c.piece, feuille, titrePris: !avecH1(c), ...(c.partie ? { partie: true } : {}), images, retouches: o.retouches });
   const reglages = { task: "strategy" as const, arrierePlan: true, maxTokens: CODE_OUTPUT_TOKENS, routing: { difficulty: "complex" as const, prefer: codeModel() } };
   const legende = (c: Chantier) => { const o = c.dessins.filter((d) => d.appareil === "ordinateur").length, tel = c.dessins.length > o; return `${c.partie ? "1 = cette partie seule, sur ordinateur (ce dessin-ci est large de 1 536 pixels : ses mesures valent à peu près celles de l'écran)" : o > 1 ? `1 à ${o} = la page sur ordinateur, de haut en bas` : "1 = la page sur ordinateur"}${tel ? ` ; ${o + 1} = le premier écran sur téléphone (il donne l'allure et la taille des textes, tout le reste s'empile en une colonne)` : ""}${photos.some((x) => x.page === c.cle) ? ` ; la dernière = les photos de cette page, avec leurs numéros` : ""}.`; };
-  const ranger = (c: Chantier, brut: readonly PartieCodee[], uids?: Record<number, string>) => rangerLaPage(brut, { cle: c.cle, sections: c.sections, ids: c.ids, pages: cles, photos, h1: avecH1(c), enTete: !c.partie && (!c.piece || c.piece.apres > 0), vivants, uids });
+  const ranger = (c: Chantier, brut: readonly PartieCodee[], uids?: Record<number, string>) => rangerLaPage(brut.map((x) => ({ ...x, html: o.jour.html(x.html) })), { cle: c.cle, sections: c.sections, ids: c.ids, pages: cles, photos, h1: avecH1(c), enTete: !c.partie && (!c.piece || c.piece.apres > 0), vivants, uids });
   /** Le code d'une page autre que l'accueil, avec le style commun du site. */
   const ecrire = async (c: Chantier, feuille: string, haut: Buffer): Promise<PartieCodee[]> => (await ctx.step(`code:${c.cle}`, async () => demander(t, `dessin-code-${c.cle}`, DESSIN_COUTS.codePage.max, { ...reglages, system: educated(CODE_PAGE_SYSTEM, "codeur"), promptKey: "syna-dessin-code-page-1", usageKey: `${ctx.job.id}:code:${c.cle}`, prompt: demande(c, c.ids, `${legende(c)} L'avant-dernière ou la dernière image montre aussi le haut de l'accueil, pour l'allure.`, feuille), images: [...dessinsDe(c), ...await planche(c.cle), { data: haut, label: "accueil" }] }, CodePageSchema, { ensemble: true }))).parties;
   return { planche, dessinsDe, demande, legende, reglages, ranger, ecrire };
@@ -517,10 +518,13 @@ export async function controlerEtReprendre(t: Tache, o: { chantiers: Chantier[];
 }
 
 export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Promise<SiteFait> {
-  const t: Tache = { ctx, p, capMicro: a.capMicro }, j = journalDe(a.conversationId), dessine = siteDessine(p.id), user = one<User>("SELECT * FROM users WHERE id=?", a.userId);
-  if (!dessine?.pages || !user) throw new UserFacingError(L("Il faut d'abord les dessins de toutes tes pages : rien n'a été dépensé.", "The drawings of all your pages come first: nothing was spent."));
+  const t: Tache = { ctx, p, capMicro: a.capMicro }, j = journalDe(a.conversationId), valide = siteDessine(p.id), user = one<User>("SELECT * FROM users WHERE id=?", a.userId);
+  if (!valide?.pages || !user) throw new UserFacingError(L("Il faut d'abord les dessins de toutes tes pages : rien n'a été dépensé.", "The drawings of all your pages come first: nothing was spent."));
   const tc: ToolContext = { user, projectId: p.id, conversationId: a.conversationId, runId: a.runId, attachment: () => null };
-  const m = matiereDuSite(p), siennes = sesPhotos(p.id, j), dossier = dossierDuDessin(p, j, { consigne: a.consigne ?? dessine.accueil.consigne, retouches: a.retouches }), vedette = produitVedette(m, dessine.accueil.plan), fort = sinaModels().strong, { dessinees, pretes } = pagesDuSite(m.metier), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique), demandeDuMenu(dessinees, m.metier.boutique));
+  // Ses dessins validés, avec les prix, les noms et les numéros d'aujourd'hui : il a pu en changer depuis.
+  const dossier = dossierDuDessin(p, j, { consigne: a.consigne ?? valide.accueil.consigne, retouches: a.retouches }), jour = faitsDuJour(p, { dossier, mots: [a.consigne, a.retouches] });
+  const dessine = { ...valide, accueil: { ...valide.accueil, plan: jour.plan(valide.accueil.plan) }, pages: { ...valide.pages, liste: valide.pages.liste.map((x) => jour.plan(x)) } };
+  const m = matiereDuSite(p), siennes = sesPhotos(p.id, j), vedette = produitVedette(m, dessine.accueil.plan), fort = sinaModels().strong, { dessinees, pretes } = pagesDuSite(m.metier), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique), demandeDuMenu(dessinees, m.metier.boutique));
   const plans = [{ cle: "home", nom: "Accueil", idee: dessine.accueil.plan.idee, sections: dessine.accueil.plan.sections, facon: null as string | null, google: dessine.accueil.plan.google ?? null, dessins: dessine.accueil.dessins, enPlus: null as PageDessinee["enPlus"] | null }, ...dessine.pages.liste.map((x) => ({ cle: x.cle, nom: x.nom, idee: x.idee, sections: x.sections, facon: x.facon ?? null, google: x.google ?? null, dessins: x.dessins, enPlus: x.enPlus ?? null }))];
   const chantiers: Chantier[] = plans.map((x) => { const page = dessinees.find((y) => y.cle === x.cle), piece = page ? pieceDe(page, x.facon) : null; return { cle: x.cle, nom: x.nom, idee: x.idee, sections: x.sections, ids: x.sections.flatMap((s, i) => (s.retiree ? [] : [i + 1])), dessins: x.dessins, google: x.google, piece: piece ? { id: piece.id, construction: piece.construction, apres: page!.piece!.apres } : null, brut: [], rangees: [], absentes: [] }; });
 
@@ -532,7 +536,7 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
 
   // 2) LE CODE : l'accueil d'abord (il écrit aussi le style commun), puis toutes les autres pages en même temps.
   const familles = m.familles, toutes = [...plans.slice(1).map((x) => ({ cle: x.cle, nom: x.nom })), ...pretes.filter((x) => x.cle === "legal").map((x) => ({ cle: x.cle, nom: x.nom }))], ouAller = destinations(toutes, m.metier.boutique ? m.produits.map((x) => ({ handle: x.handle, title: x.titre })) : [], familles), cles = ["home", ...plans.slice(1).map((x) => x.cle), ...pretes.map((x) => x.cle)];
-  const vivants = [...m.valeurs, ...m.produits.flatMap((x) => [x.titre, x.prix ?? ""]).filter(Boolean)], codeur = lesOutilsDuCode(t, { m, photos, ouAller, cles, vivants, retouches: a.retouches });
+  const vivants = [...m.valeurs, ...m.produits.flatMap((x) => [x.titre, x.prix ?? ""]).filter(Boolean)], codeur = lesOutilsDuCode(t, { m, photos, ouAller, cles, vivants, retouches: a.retouches, jour });
   ctx.progress(0.38, L("J'écris le code de ton accueil", "Coding your home page"));
   const maison = chantiers[0];
   const code0 = await ctx.step("code:home", async () => demander(t, "dessin-code-accueil", DESSIN_COUTS.code.max, { ...codeur.reglages, system: educated(CODE_ACCUEIL_SYSTEM, "codeur"), promptKey: "syna-dessin-code-accueil-1", usageKey: `${ctx.job.id}:code:home`, prompt: codeur.demande(maison, maison.ids, codeur.legende(maison)), images: [...codeur.dessinsDe(maison), ...await codeur.planche("home")] }, CodeAccueilSchema));
@@ -556,7 +560,7 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
   for (const c of chantiers) Object.assign(c, codeur.ranger(c, c.brut));
 
   // 3) LE SITE MONTÉ, avec ses pièces, ses mots et ses vraies données.
-  const motsRendus = await mots, coque = coqueDuPlan(dessine.accueil.plan, m.coque), allure = dessine.accueil.plan.allure, tenue = TenueSchema.parse(allure ? { titres: allure.titres, bouton: allure.bouton, cadre: allure.cadre } : {});
+  const motsRendus = (await mots).map((x) => ({ ...x, texte: jour.texte(x.texte) })), coque = coqueDuPlan(dessine.accueil.plan, m.coque), allure = dessine.accueil.plan.allure, tenue = TenueSchema.parse(allure ? { titres: allure.titres, bouton: allure.bouton, cadre: allure.cadre } : {});
   const phrase = motsRendus.find((x) => x.id === phraseDuBloc("product"))?.texte.trim() || null;
   const metier = (() => { try { return ordreContext(tc, siteKind(tc), familles.length).metier; } catch { return null; } })();
   const dessinsRanges = Object.fromEntries(plans.map((x) => [x.cle, { idee: x.idee, dessins: x.dessins.map((d) => d.image) }])), fiches: PageMontee[] = [];
@@ -606,5 +610,5 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
     for (const c of chantiers.slice(0, 2)) for (const e of ["ordinateur", "téléphone"] as const) { const v = (reprises.has(c.cle) && apres ? apres : vu)?.vues.find((x) => x.page === c.cle && x.ecran === e); if (v) out.push({ page: c.nom, appareil: e, assetId: (await saveAsset({ projectId: p.id, userId: p.userId, data: await pageEnColonnes(v, () => null), name: `capture-${c.cle}-${slugMarque(e)}.jpg`, mime: "image/jpeg", role: "dessin-capture", origin: "generated", meta: { dessin: { jobId: ctx.job.id, page: c.cle, appareil: e } } })).id }); }
     return out;
   });
-  return { etape: "site", captures, pages: chantiers.map((c) => ({ nom: c.nom, parties: c.rangees.length, note: regards.get(c.cle)?.note ?? null })), photos: compte, regards: [...regards].map(([cle, r]) => ({ page: chantiers.find((c) => c.cle === cle)!.nom, note: r.note, avis: r.avis, repris: reprises.has(cle) })), reste: report.aCompleter, pret: report.pret };
+  return { etape: "site", captures, pages: chantiers.map((c) => ({ nom: c.nom, parties: c.rangees.length, note: regards.get(c.cle)?.note ?? null })), photos: compte, regards: [...regards].map(([cle, r]) => ({ page: chantiers.find((c) => c.cle === cle)!.nom, note: r.note, avis: r.avis, repris: reprises.has(cle) })), reste: report.aCompleter, ...(jour.dits().length ? { depuisLeDessin: jour.dits() } : {}), pret: report.pret };
 }

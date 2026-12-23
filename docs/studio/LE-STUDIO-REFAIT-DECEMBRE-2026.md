@@ -20,7 +20,12 @@ attendent l'accord écrit du propriétaire. La page qui le lui montre en images 
 pose dans l'onglet Boutique (ou Site, pour un métier de services). Trois accords, trois prix annoncés (`src/lib/syna-agent/dessin/`). Chaque dessin est relu, et chaque photo
 aussi : seule, en grand, gardée à 8 sur 10 ou plus, refaite une fois sinon, jamais posée si elle montre une personne, un texte ou un produit qui n'est pas le sien
 (`tests/photos-du-site-relues.test.ts`). Chaque page est ensuite affichée sur téléphone, tablette et ordinateur, et ce qui dépasse, se coupe ou se lit mal est corrigé.
-Deux parties voisines de même couleur ne gardent qu'un espace entre elles, même quand le client les déplace (`tests/un-seul-espace.test.ts`). Un clic sur l'aperçu pour changer un texte, une photo, un
+Deux parties voisines de même couleur ne gardent qu'un espace entre elles, même quand le client les déplace (`tests/un-seul-espace.test.ts`).
+Une page ou une partie de plus, après coup, se dessine elle aussi dans l'allure validée ; il la regarde, puis elle est codée et posée, et rien d'autre ne bouge
+(`tests/site-dessine-ajout.test.ts`). **Le site suit son catalogue** (`custom-theme/fiches-du-catalogue.ts`, `tests/site-dessine-catalogue.test.ts`) : un produit
+ajouté a sa fiche tout de suite et sans IA, avec son nom, ses photos, son prix et les seules parties vraies pour toute la marque ; SINA l'écrit pour lui sur
+demande, relue par un autre qu'elle ; un produit retiré n'en laisse aucune trace, et retrouve la sienne s'il revient ; un site fait pour un seul produit a sa page
+boutique, son menu et son pied de page dès le deuxième. Un clic sur l'aperçu pour changer un texte, une photo, un
 bouton ; pages, menu et sections à la main ; départ vers Shopify, WooCommerce ou PrestaShop, dossier complet pour Wix et Squarespace ; un site de services
 hébergé par le Studio, à jour d'un geste. Les projets d'avant gardent leur thème et leurs outils. L'accueil public et la page des démonstrations montrent
 encore les quinze anciens thèmes : à remplacer avec le propriétaire, quand il choisira les démonstrations.
@@ -96,11 +101,13 @@ Chacun a été relu contre ce qui est écrit dans la référence (partie 14), pu
 - Le thème des boutiques contrôlé avec l'outil de Shopify, le 23 décembre, sans aucune erreur : les 205 cas des thèmes d'avant (`scripts/verify-theme.sh`) et
   un site dessiné puis codé, tel qu'il part en boutique (`scripts/theme-check-zip.ts <dossier> --db`).
 - Les pièces du site ouvertes au navigateur (`CHROMIUM=… npx vitest run tests/theme-unique-achat.test.ts tests/tour-des-sections.test.ts`).
-- La forme de réponse demandée à chaque spécialiste (relecteurs, juges, rédacteurs), 47 formes acceptées sur 47 par le vrai service, sans frais.
+- La forme de réponse demandée à chaque spécialiste (relecteurs, juges, rédacteurs), 47 formes acceptées sur 47 par le vrai service, sans frais ; puis les 12
+  formes du site dessiné et les 190 gestes de SINA, tous acceptés, le 23 décembre.
 
 Ce que ces contrôles ont trouvé et qui est réparé, pour ne pas le refaire : une carte d'accord ouverte derrière la fenêtre qui l'appelle ; un numéro qui en
 écrase un autre entre l'écran et le serveur (« Revenir à celle-ci ») ; un compte différent dans le menu et dans la page ; un bouton qui remontre toujours la
-même chose (« Autres idées ») ; une version de SINA perdue après quinze retouches. Un essai qui appelle la fonction directement ne voit aucun de ces
+même chose (« Autres idées ») ; une version de SINA perdue après quinze retouches ; un produit ajouté après la construction du site qui montrait la fiche écrite
+pour un autre ; un bouton vers un produit qui ne menait nulle part dans l'aperçu ; une page de plus refusée parce que le site était validé. Un essai qui appelle la fonction directement ne voit aucun de ces
 défauts : il faut passer par l'adresse que l'écran appelle, ou par l'écran.
 
 La place d'un onglet n'est pas celle de l'écran : SINA à côté sur un ordinateur de 1280 px ne lui laisse que 590 px. Une mise en page se règle donc sur

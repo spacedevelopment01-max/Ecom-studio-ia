@@ -21,6 +21,7 @@ import { accorderLAjout, AJOUT_SYSTEM, demandeDeLAjout, feuilleDuSite, ficheDUnP
 import { destinations, FICHES_ECRITES, type PhotoDuSite } from "./code";
 import { DESSIN_COUTS } from "./couts";
 import { dossierDuDessin, identiteDe, produitsDuDessin } from "./dossier";
+import { faitsDuJour } from "./faits-du-jour";
 import { garderSiteDessine, nomDeLAjout, ongletDuSite, ouVaLAjout, siteDessine, type AjoutDessine, type PageDessinee } from "./etat";
 import { matiereDuSite, sesPhotos, sesPhotosDites, sesPhotosEnPetit } from "./matiere";
 import { appliquerJugement, JugementSchema, nettoyerPlan, recopiesDuPlan, recopiesPourLeJuge, slugMarque } from "./methode";
@@ -59,7 +60,7 @@ export async function runAjout(ctx: JobContext, a: DessinPayload, p: Project) {
   ctx.progress(0.2, L("Je relis chaque texte contre ton dossier", "Checking every fact"));
   const jugement = await ctx.step("juge-ajout", () => demander(t, "dessin-juge-ajout", DESSIN_COUTS.juge.max, { task: "quality_control", system: educated(JUGE_PAGES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-ajout-1", maxTokens: 14_000, usageKey: `${ctx.job.id}:juge-ajout`, routing: JUGE_ROUTING,
     prompt: `DOSSIER DU PROJET :\n${dossier}\n\nCE QUE LE CLIENT VIENT DE DEMANDER (ses mots, vrais) : « ${d.quoi.trim()} »${d.toutes ? "\n\nCETTE PARTIE ira sur la fiche de TOUS ses produits : une phrase qui n'est vraie que de l'un d'eux est un défaut." : ficheDe ? `\n\nCETTE PARTIE va sur la fiche de « ${ficheDe.titre} » : chaque phrase est vraie de ce produit-là.` : ""}\n\nPLAN À RELIRE :\n${accord.plan.sections.map((x, i) => `${i + 1}. « ${x.nom} » : ${x.textes.map((y) => `« ${y} »`).join(" ")}`).join("\n")}${recopiesPourLeJuge(recopiesDuPlan(accord.plan, strategie))}` }, JugementSchema));
-  const juge = appliquerJugement(accord.plan, jugement), plan = nettoyerPlan(juge.plan).plan;
+  const juge = appliquerJugement(accord.plan, jugement), plan = nettoyerPlan(faitsDuJour(p, { dossier, mots: [d.quoi] }).plan(juge.plan)).plan;
 
   // 3) Son dessin, relu, dans l'allure de son accueil.
   const sous = d.genre === "page" && rendu.sous && pages.some((x) => x.cle === rendu.sous) ? rendu.sous : null, enPlus = { cle, nom, quoi: d.quoi.trim(), sous };
@@ -90,8 +91,10 @@ export async function runAjout(ctx: JobContext, a: DessinPayload, p: Project) {
 export async function runAjoutSite(ctx: JobContext, a: DessinPayload, p: Project): Promise<SiteFait> {
   const t: Tache = { ctx, p, capMicro: a.capMicro }, j = journalDe(a.conversationId), s = siteDessine(p.id), avant = siteDuClient(p.id);
   // Gardé dès le départ : une tâche reprise après la pose retrouve ce qu'elle construisait, jamais un site à refaire.
-  const ajout = await ctx.step("ajout", async () => s?.site ? s.ajout ?? null : null) as AjoutDessine | null;
-  if (!s?.site || !ajout || !avant) throw new UserFacingError(L("Il faut d'abord le dessin de ce que tu veux ajouter : rien n'a été dépensé.", "The drawing of what you want to add comes first: nothing was spent."));
+  const dessine = await ctx.step("ajout", async () => s?.site ? s.ajout ?? null : null) as AjoutDessine | null;
+  if (!s?.site || !dessine || !avant) throw new UserFacingError(L("Il faut d'abord le dessin de ce que tu veux ajouter : rien n'a été dépensé.", "The drawing of what you want to add comes first: nothing was spent."));
+  // Son dessin validé, avec les prix, les noms et les numéros d'aujourd'hui.
+  const jour = faitsDuJour(p, { dossier: dossierDuDessin(p, j, { retouches: a.retouches }), mots: [a.retouches] }), ajout: AjoutDessine = { ...dessine, page: jour.plan(dessine.page) };
   const m = matiereDuSite(p, avant), id = identiteDe(p), partie = ajout.genre === "partie", nom = nomDeLAjout(ajout), aDire: string[] = [];
   const chantier: Chantier = { ...(partie ? { partie: true } : {}), cle: ajout.page.cle, nom: ajout.page.nom, idee: ajout.page.idee, sections: ajout.page.sections, ids: ajout.page.sections.flatMap((x, i) => (x.retiree ? [] : [i + 1])), dessins: ajout.page.dessins, google: ajout.page.google ?? null, piece: null, brut: [], rangees: [], absentes: [] };
 
@@ -101,7 +104,7 @@ export async function runAjoutSite(ctx: JobContext, a: DessinPayload, p: Project
 
   // 2) Son code, avec le style commun de son site.
   const cles = [...avant.pages.map((x) => x.key), ...(partie ? [] : [chantier.cle])], ouAller = destinations(avant.pages.filter((x) => !/^(?:home|404|cart|compte|article|bien)$|^product-/.test(x.key)).map((x) => ({ cle: x.key, nom: x.label })), m.metier.boutique ? m.produits.map((x) => ({ handle: x.handle, title: x.titre })) : [], m.familles);
-  const codeur = lesOutilsDuCode(t, { m, photos, ouAller, cles, vivants: [...m.valeurs, ...m.produits.flatMap((x) => [x.titre, x.prix ?? ""]).filter(Boolean)], retouches: a.retouches });
+  const codeur = lesOutilsDuCode(t, { m, photos, ouAller, cles, vivants: [...m.valeurs, ...m.produits.flatMap((x) => [x.titre, x.prix ?? ""]).filter(Boolean)], retouches: a.retouches, jour });
   ctx.progress(0.38, partie ? L("J'écris le code de ta nouvelle partie", "Coding your new section") : L(`J'écris le code de ta page « ${chantier.nom} »`, `Coding your "${chantier.nom}" page`));
   const feuille = feuilleDuSite(s, avant), haut = assetData(getAsset(dessinDe(s.accueil.dessins, "1-haut")!.image)!);
   chantier.brut = await codeur.ecrire(chantier, feuille, haut);
@@ -141,7 +144,7 @@ export async function runAjoutSite(ctx: JobContext, a: DessinPayload, p: Project
     return out;
   });
   const manque = (() => { try { return [...new Set(customThemeExport(p.id).problems.filter((x) => x.level === "bloquant").map((x) => x.text))]; } catch (e) { return [(e as Error).message.slice(0, 200)]; } })();
-  return { etape: "site", ajout: { genre: ajout.genre, nom: partie ? chantier.sections[0].nom : chantier.nom, page: ouVaLAjout(ajout), dansLeMenu: pose.dansLeMenu, ...(ajout.toutes ? { toutes: true } : {}) }, captures, pages: [{ nom, parties: chantier.rangees.length, note: regards.get(chantier.cle)?.note ?? null }], photos: compte, regards: [...regards].map(([, r]) => ({ page: nom, note: r.note, avis: r.avis, repris: reprises.has(chantier.cle) })), reste: [...new Set([...aDire.map((x) => x.slice(0, 260)), ...manque.map((x) => x.slice(0, 200))])].slice(0, 12), pret: !manque.length };
+  return { etape: "site", ajout: { genre: ajout.genre, nom: partie ? chantier.sections[0].nom : chantier.nom, page: ouVaLAjout(ajout), dansLeMenu: pose.dansLeMenu, ...(ajout.toutes ? { toutes: true } : {}) }, captures, pages: [{ nom, parties: chantier.rangees.length, note: regards.get(chantier.cle)?.note ?? null }], photos: compte, regards: [...regards].map(([, r]) => ({ page: nom, note: r.note, avis: r.avis, repris: reprises.has(chantier.cle) })), reste: [...new Set([...aDire.map((x) => x.slice(0, 260)), ...manque.map((x) => x.slice(0, 200))])].slice(0, 12), ...(jour.dits().length ? { depuisLeDessin: jour.dits() } : {}), pret: !manque.length };
 }
 
 /**

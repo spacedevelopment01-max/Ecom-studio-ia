@@ -23,6 +23,7 @@ import { educated } from "../custom-theme/knowledge";
 import { journeyOf } from "../journey";
 import { phraseDuLogoFini } from "../planche-de-marque";
 import { DESSIN_COUTS } from "./couts";
+import { faitsDuJour } from "./faits-du-jour";
 import { dossierDuDessin, identiteDe, plat, produitsDuDessin } from "./dossier";
 import { garderSiteDessine, pagesARetrouver, siteDessine, type DessinFait } from "./etat";
 import { dejaVus, matiereDuSite, sesPhotos, sesPhotosDites, sesPhotosEnPetit } from "./matiere";
@@ -79,7 +80,7 @@ async function runAccueil(ctx: JobContext, a: DessinPayload, p: Project) {
     task: "quality_control", system: educated(JUGE_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-1", maxTokens: 14_000, usageKey: `${ctx.job.id}:juge`, routing: JUGE_ROUTING,
     prompt: `DOSSIER DU PROJET :\n${dossier}\n\nPLAN À RELIRE :\n${plan0.sections.map((s, i) => `${i + 1}. « ${s.nom} » : ${s.textes.map((x) => `« ${x} »`).join(" ")}`).join("\n")}${recopiesPourLeJuge(recopiesDuPlan(plan0, strategie))}`,
   }, JugementSchema));
-  const juge = appliquerJugement(plan0, jugement), net = nettoyerPlan(juge.plan), choix = coqueDuPlan(net.plan, m.coque);
+  const juge = appliquerJugement(plan0, jugement), net = nettoyerPlan(faitsDuJour(p, { dossier, mots: [a.consigne] }).plan(juge.plan)), choix = coqueDuPlan(net.plan, m.coque);
   const plan: PlanPage = { ...net.plan, entete: choix.entete.cle, pied: choix.pied.cle };
   // La stratégie jamais recopiée : ce que le juge n'a pas réécrit est signalé dans le compte rendu, jamais laissé en silence.
   const recopies = recopiesDuPlan(plan, strategie).map((x) => `section ${x.section} : ${x.recopies.map(recopieEnClair).join(" ; ")}`);

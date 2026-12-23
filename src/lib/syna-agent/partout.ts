@@ -165,7 +165,7 @@ const enTete = (titre: string) => titre.match(/\p{L}{4,}/gu)?.find((x) => !MOTS_
 const motNu = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[sx]$/, "");
 const designe = (x: string) => new RegExp(`(?<![\\p{L}\\p{N}])${echappe(x.replace(/[sx]$/i, ""))}(?:s|x|es)?(?![\\p{L}\\p{N}])`, "iu");
 
-function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quoi: "prix" }>): Regle & { nom: string; handle?: string; /** Rien d'autre n'était à ce prix. */ unique: boolean } {
+function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quoi: "prix" }>): Regle & { nom: string; handle?: string; /** Rien d'autre n'était à ce prix. */ unique: boolean; /** Ce texte parle d'un autre de ses produits. */ dunAutre: (texte: string) => boolean } {
   const produit = produits.find((x) => x.id === f.produit), prestation = p.services.services.find((s) => s.key === f.prestation);
   const devise = produit?.data.currency ?? "EUR", avant = Math.round(f.ancien * 100), apres = Math.round(f.nouveau * 100);
   const motif = pricePattern(avant, devise), nom = produit?.data.title ?? prestation?.name ?? "";
@@ -183,6 +183,7 @@ function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quo
   };
   return {
     nom, handle: produit?.handle, unique: seul,
+    dunAutre: (t) => titres.some((x) => x.trim().length >= 3 && mot(x).test(t)) || voisins.some((v) => v.test(t)),
     appliquer: parMotif(motif, (lu) => ecrirePrix(lu, apres), EXPRES),
     dans: (t) => motif.test(t),
     doute(t, handle) {
@@ -196,7 +197,7 @@ function reglePrix(p: Project, produits: StudioProduct[], f: Extract<Fait, { quo
     },
   };
 }
-export function regleDuFait(p: Project, f: Fait, produits = listProducts(p.id)): Regle & { nom?: string; handle?: string; unique?: boolean } {
+export function regleDuFait(p: Project, f: Fait, produits = listProducts(p.id)): Regle & { nom?: string; handle?: string; unique?: boolean; dunAutre?: (texte: string) => boolean } {
   return f.quoi === "prix" ? reglePrix(p, produits, f) : regleTexte(f.ancien, f.nouveau);
 }
 
@@ -230,7 +231,8 @@ export function appliquerHtml(html: string, r: Regle): Applique {
 }
 const estHtml = (t: string) => /<[a-z/][^>]*>/i.test(t);
 const appliquerA = (t: string, r: Regle): Applique => (estHtml(t) ? appliquerHtml(t, r) : r.appliquer(t));
-const nu = (h: string) => lire(h.replace(/<(script|style|template|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " "));
+/** Ce qui se lit d'une page, sans son code. */
+export const nu = (h: string) => lire(h.replace(/<(script|style|template|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " "));
 
 /* ---------- Le thème du Studio ---------- */
 
