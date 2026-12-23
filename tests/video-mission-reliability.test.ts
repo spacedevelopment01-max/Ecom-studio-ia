@@ -126,7 +126,7 @@ describe("Mission vidéo : refus explicites et acquis conservés (fournisseurs s
     const approval=approveVideoScenario(p,sceneApprovalRequest(req),localScenePlan(p,null,req),5000000).approval;
     let reject=true;
     deps.reviewMedia=vi.fn(async(_f,_r,_t,key)=>({score:reject&&key.endsWith(":image:1")?1:9,sameProduct:!(reject&&key.endsWith(":image:1")),productAltered:false,characterConsistent:null,offTopic:false,artifacts:false,personVisible:false,issues:[]}));
-    await expect(runThreeScenes(null,p.id,{...req,approval},deps)).rejects.toThrow(/vérifier/);
+    await expect(runThreeScenes(null,p.id,{...req,approval},deps)).rejects.toThrow(/Scène 2 : l.image n.a pas passé le contrôle/);
     const firstClip=all<any>("SELECT * FROM assets WHERE project_id=? AND role='clip'",p.id)[0];
     const rejected=all<any>("SELECT * FROM assets WHERE project_id=? AND status='rejected'",p.id);
     expect(rejected.length).toBeGreaterThan(0);reject=false;

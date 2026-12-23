@@ -653,7 +653,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
           const gate = gateSave({userId:p.userId,projectId,jobId:ctx?.job.id??null,assetId:asset.id},checked);
           const { run } = await import("../db");
           run("UPDATE assets SET status = ?, meta = ? WHERE id = ?",statusFor(checked),JSON.stringify({...assetMeta(asset),...gate.meta}),asset.id);
-          if(checked.verdict !== "FINAL") throw new UserFacingError(kind==="image"?L(`Scène ${k+1} : l'image n'a pas passé le contrôle (${raisonNue(checked.reason)}). Elle est gardée ; rien n'est refait sans accord.`, `Scene ${k+1}: the image failed its check (${raisonNue(checked.reason)}). It is kept; nothing is redone without approval.`):L(`Scène ${k+1} : le plan filmé n'a pas passé le contrôle (${raisonNue(checked.reason)}). Il est gardé ; rien n'est refait sans accord.`, `Scene ${k+1}: the shot failed its check (${raisonNue(checked.reason)}). It is kept; nothing is redone without approval.`));
+          if(checked.verdict !== "FINAL") throw new UserFacingError(phraseDuControle(k+1,kind==="image",checked));
         };
         ctx?.progress(0.1 + (k * 0.65) / n);
         const still = assetData(stillAsset);
@@ -800,6 +800,12 @@ export async function addVoice(projectId: string, userId: string, doc: VideoDocu
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 }
 
+/** Ce que le contrôle a dit d'une scène : refusée, avec la raison ; ou pas contrôlée, ce qui n'est pas la même chose. */
+function phraseDuControle(n:number,image:boolean,c:{checked:boolean;reason:string}):string{
+ const r=raisonNue(c.reason);
+ if(!c.checked)return image?L(`Scène ${n} : l'image n'a pas pu être contrôlée (${r}). Elle est gardée, à vérifier ; rien n'est refait sans accord.`,`Scene ${n}: the image couldn't be checked (${r}). It is kept, to be checked; nothing is redone without approval.`):L(`Scène ${n} : le plan filmé n'a pas pu être contrôlé (${r}). Il est gardé, à vérifier ; rien n'est refait sans accord.`,`Scene ${n}: the shot couldn't be checked (${r}). It is kept, to be checked; nothing is redone without approval.`);
+ return image?L(`Scène ${n} : l'image n'a pas passé le contrôle (${r}). Elle est gardée ; rien n'est refait sans accord.`,`Scene ${n}: the image failed its check (${r}). It is kept; nothing is redone without approval.`):L(`Scène ${n} : le plan filmé n'a pas passé le contrôle (${r}). Il est gardé ; rien n'est refait sans accord.`,`Scene ${n}: the shot failed its check (${r}). It is kept; nothing is redone without approval.`);
+}
 /** « à ne pas garder : du texte apparaît dans l'image » se glisse entre parenthèses sans son verdict. */
 const raisonNue=(r:string)=>r.replace(/^(?:à ne pas garder|not to be kept) ?: /,"").replace(/\.$/,"");
 
