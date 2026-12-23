@@ -18,7 +18,7 @@ moteur/src/courante/style/ : plans.tsx les importe avec  import {Mascotte} from 
 Musique : config.json "musique": {"fichier": "musiques/mystere.wav"} (musiques du kit, moteur/public/musiques/)
 ou {"fichier": "perso/<nom>"} (musiques déposées par l'utilisateur dans donnees/musiques/).
 """
-import json, os, re, shutil, subprocess, sys, pathlib, tempfile
+import json, os, re, shutil, subprocess, sys, pathlib, tempfile, urllib.parse
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 M = RACINE / 'moteur'
 sys.path.insert(0, str(RACINE / 'outils'))
@@ -143,6 +143,7 @@ def rendre(*a, **k):
     """« run » pour le moteur vidéo : les lignes où il dit ce qu'il a vu des textes sont gardées (VUS), les autres s'affichent
     comme avant ; un rendu qui échoue s'arrête de la même façon"""
     p = subprocess.Popen([str(x) for x in a], stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace', **k)
+    absents = []   # 3.33 : un fichier cité dans plans.tsx et absent du dossier : le moteur le répétait dix fois en anglais
     garde = ''   # le moteur annonce d'abord l'onglet qui parle (« [Tab 1, …] »), sur une ligne à part : elle attend la suivante
     for l in p.stderr:
         m = re.search(r'\[clap-textes\] (\{.*\})', l)
@@ -151,12 +152,23 @@ def rendre(*a, **k):
             try: x = json.loads(m.group(1)); VUS[int(x['f'])] = [d for d in x['d'] if isinstance(d, dict) and d.get('t')]
             except Exception: pass
             continue
+        m = re.search(r'/public/courante/([^\]\s]+)\] Failed to load resource.*\b404\b', l)
+        if m:
+            garde = ''; f = urllib.parse.unquote(m.group(1).split('?')[0])
+            if f not in absents: absents.append(f)
+            continue
         if garde: sys.stderr.write(garde); garde = ''
         if re.match(r'(\x1b\[[\d;]*m|\s)*\[?\s*Tab \d+[^\]]*\]?(\x1b\[[\d;]*m|\s)*$', l): garde = l
         else: sys.stderr.write(l)
         sys.stderr.flush()
     if garde: sys.stderr.write(garde)
-    if p.wait(): raise subprocess.CalledProcessError(p.returncode, p.args)
+    code, un = p.wait(), len(absents) == 1
+    if absents:
+        mot = (('Fichier absent' if un else f'{len(absents)} fichiers absents') + ' du dossier de la vidéo, mais ' + ('demandé' if un else 'demandés') + ' par plans.tsx : ' + ', '.join(absents)
+               + '. ' + ('Ajoute-le, ou corrige son nom' if un else 'Ajoute-les, ou corrige leurs noms') + ', puis relance.')
+        if code: sys.exit(mot)
+        print('⚠️ ' + mot)
+    if code: raise subprocess.CalledProcessError(code, p.args)
 
 def temps_dit(t): return re.sub(',0$', '', f'{t:.1f}'.replace('.', ','))
 def retirer(L):
@@ -178,10 +190,13 @@ def textes_a_revoir(pas=PAS_VU):
                 if (d.get('px') or 0) > L[-1]['px']: L[-1].update(px=d['px'], t=d['t'])
             else: L.append({'de': f, 'a': f, 'px': d.get('px') or 0, 't': d['t'], 'q': d.get('q'), 'cote': d.get('cote'), 'par': d.get('par'), 'y': d.get('y')})
     R = []
-    for x in (x for L in suites.values() for x in L if x['a'] - x['de'] >= (30 if x['q'] == 'bord' else 1)):
+    for x in (x for L in suites.values() for x in L if x['a'] - x['de'] >= (30 if x['q'] in ('bord', 'application') else 1)):
         if x['q'] == 'bord':
             quoi = f"sort de l'écran {x['cote']} ({x['px'] - 20} pixels dehors) : rapproche-le du centre, ou écris-le plus petit" if x['px'] > 20 and x['cote'] in ('à gauche', 'à droite') \
                 else f"touche le bord de l'écran {x['cote']} : laisse-lui au moins 40 pixels" if x['cote'] in ('à gauche', 'à droite') else f"sort de l'écran {x['cote']}"
+        elif x['q'] == 'application':   # 3.33 : TikTok, Shorts et Reels écrivent par-dessus la vidéo
+            quoi = {'en haut': "est caché par les onglets des applications (« Pour toi ») : descends-le sous y = 190", 'en bas': "est caché par la légende des applications : remonte-le au-dessus de y = 1510"}.get(
+                x['cote'], "passe sous les boutons des applications (J'aime, commentaires) : arrête-le avant x = 950, ou remonte-le au-dessus de y = 900")
         elif x['q'] == 'sous-titres': quoi = "est caché par les sous-titres : remonte-le au-dessus de y = 1330"
         elif x['q'] == 'texte': quoi = f"et « {x['par']} » sont écrits l'un sur l'autre : écarte-les, ou fais partir le premier avant"
         else: quoi = f"est recouvert en partie par {x['par'] if str(x.get('par') or '').startswith("l'image ") else 'un dessin posé dessus'} : écarte-les"
@@ -242,6 +257,7 @@ def voix_au_niveau(D, sortie):
     r = subprocess.run([ff, '-hide_banner', '-i', str(src), '-af', 'loudnorm=I=-26:TP=-8:LRA=20:print_format=json', '-f', 'null', '-'], capture_output=True, text=True)
     try:
         m = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
+        if float(m['input_i']) < -69: raise ValueError('un silence')   # la voix muette d'un essai (outils/physique/voix_muette.py) : rien à régler
         f = (f"loudnorm=I=-26:TP=-8:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
              f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
         subprocess.run([ff, '-v', 'error', '-y', '-i', str(src), '-af', f, '-ar', '44100', str(sortie)], check=True)

@@ -91,8 +91,9 @@ const Portrait: React.FC<{c: Combattant; t: number}> = ({c, t}) => {
 /** le duel entier. suspense : le moment où « VAINQUEUR ? » arrive (pendant la pause de la voix « Alors, qui gagne ? »). */
 export const Duel: React.FC<{gauche: Combattant; droite: Combattant; criteres: CritereDuel[]; titre?: string; mot?: string; suspense?: number; verdict?: VerdictDuel}> = ({gauche, droite, criteres, titre, mot = 'contre', suspense, verdict}) => {
 	const t = useT(), G = gauche.couleurs || COULEURS_G, D = droite.couleurs || COULEURS_D;
-	const kp = ressort(t, -0.7, 140, 15), kg = ressort(t, -0.25, 180, 11), kd = ressort(t, -0.12, 180, 11), kv = ressort(t, 0.4, 260, 12), kt = ressort(t, -0.15);
-	const choc = t > 0.4 && t < 0.75 ? Math.sin(t * 90) * 14 * (0.75 - t) / 0.35 : 0;
+	const kp = ressort(t, -0.7, 140, 15), kg = ressort(t, -0.5, 180, 16), kd = ressort(t, -0.45, 180, 16), kv = ressort(t, -0.35, 260, 18), kt = ressort(t, -0.6);
+	// 3.33 : dès la première image, tout est là (les deux, le « VS », ce qui va être comparé) ; seul le choc bouge, pendant 0,4 s
+	const choc = t < 0.4 ? Math.sin(t * 90) * 14 * (0.4 - t) / 0.4 : 0;
 	const fini = verdict && t >= verdict.t, attente = suspense != null && t >= suspense && !fini;
 	const gagne = (cote: 'gauche' | 'droite') => fini && verdict!.gagnant === cote, perd = (cote: 'gauche' | 'droite') => fini && (verdict!.gagnant === 'gauche' || verdict!.gagnant === 'droite') && verdict!.gagnant !== cote;
 	// le côté qui vient de prendre un point saute
@@ -112,27 +113,28 @@ export const Duel: React.FC<{gauche: Combattant; droite: Combattant; criteres: C
 				<AbsoluteFill style={{background: 'repeating-linear-gradient(115deg, transparent 0 70px, rgba(0,0,0,.16) 70px 98px)', backgroundPosition: `${t * 30}px 0`}} />
 			</div>
 			<AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,.35), transparent 18%, transparent 40%, rgba(10,5,2,.88) 47%, rgba(10,5,2,.93) 100%)'}} />
-			<div style={{position: 'absolute', top: 140, left: 0, width: 1080, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: ft, letterSpacing: -3, lineHeight: 1, color: '#fff',
+			<div style={{position: 'absolute', top: 190, left: 0, width: 1080, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: ft, letterSpacing: -3, lineHeight: 1, color: '#fff',
 				textShadow: '0 6px 0 rgba(0,0,0,.35)', transform: `translateY(${(1 - kt) * -80}px)`, opacity: Math.min(1, kt * 2), whiteSpace: 'nowrap'}}>
 				{titre || <>{g}<span style={{fontSize: Math.round(ft * 0.48), letterSpacing: 0, fontWeight: 800, padding: '0 14px', verticalAlign: 'middle'}}>{mot.toUpperCase()}</span>{d}</>}
 			</div>
 			{([['gauche', gauche, 30, kg] as const, ['droite', droite, 525, kd] as const]).map(([cote, c, x, k]) => (
-				<div key={cote} style={{position: 'absolute', left: x, top: 340, width: 440, height: 440, display: 'grid', placeItems: 'center',
-					transform: `scale(${Math.max(0, k) * (1 + saut(cote) + (gagne(cote) ? 0.06 : 0)) * (1 + 0.015 * Math.sin(t * 2.5 + (cote === 'gauche' ? 0 : 2)))}) rotate(${(1 - k) * (cote === 'gauche' ? -30 : 30) + tremble}deg)`,
+				<div key={cote} style={{position: 'absolute', left: x, top: 356, width: 440, height: 440, display: 'grid', placeItems: 'center',
+					transform: `scale(${0.93 * Math.max(0, k) * (1 + saut(cote) + (gagne(cote) ? 0.06 : 0)) * (1 + 0.015 * Math.sin(t * 2.5 + (cote === 'gauche' ? 0 : 2)))}) rotate(${(1 - k) * (cote === 'gauche' ? -30 : 30) + tremble}deg)`,
 					filter: perd(cote) ? 'grayscale(.9) brightness(.6)' : undefined}}>
 					<Portrait c={c} t={t} />
-					{gagne(cote) && <div style={{position: 'absolute', top: -70, left: 120, transform: `translateY(${(1 - ressort(t, verdict!.t + 0.3, 200, 9)) * -300 + Math.sin(t * 4) * 6}px) rotate(${cote === 'gauche' ? -8 : 8}deg)`}}><Couronne /></div>}
+					{gagne(cote) && <div style={{position: 'absolute', top: -52, left: 120, transform: `translateY(${(1 - ressort(t, verdict!.t + 0.3, 200, 9)) * -300 + Math.sin(t * 4) * 6}px) rotate(${cote === 'gauche' ? -8 : 8}deg)`}}><Couronne /></div>}
 				</div>
 			))}
-			<div style={{position: 'absolute', left: 418, top: 470, width: 150, height: 150, borderRadius: 999, background: '#140b05', border: '7px solid #fff', display: 'grid', placeItems: 'center',
+			<div style={{position: 'absolute', left: 418, top: 492, width: 150, height: 150, borderRadius: 999, background: '#140b05', border: '7px solid #fff', display: 'grid', placeItems: 'center',
 				fontFamily: INTER, fontWeight: 900, fontStyle: 'italic', fontSize: 60, letterSpacing: -2, color: '#fff', boxShadow: '0 10px 40px rgba(0,0,0,.6)', transform: `scale(${1 + 2 * (1 - kv)}) rotate(${(1 - kv) * -30}deg)`, opacity: Math.min(1, kv * 3)}}>VS</div>
 			{([['gauche', gauche, 30] as const, ['droite', droite, 595] as const]).map(([cote, c, x]) => (
-				<div key={cote} style={{position: 'absolute', left: x, top: 800, width: 455, textAlign: 'center', fontFamily: INTER, color: '#fff', opacity: entre(t, 0.5, 0.9)}}>
+				<div key={cote} style={{position: 'absolute', left: x, top: 806, width: 455, textAlign: 'center', fontFamily: INTER, color: '#fff'}}>
 					<div style={{fontWeight: 900, fontSize: fn(c.nom), letterSpacing: 4, textTransform: 'uppercase', lineHeight: 1.1}}>{c.nom}</div>
 					{c.sous && <div style={{fontWeight: 600, fontSize: 28, opacity: 0.78, marginTop: 2}}>{c.sous}</div>}
 				</div>
 			))}
-			<div style={{position: 'absolute', top: 955, left: 70, width: 940}}>
+			{/* 3.33 : les valeurs de droite s'arrêtent avant les boutons des applications (x < 950) */}
+			<div style={{position: 'absolute', top: 955, left: 76, width: 870}}>
 				{criteres.map((c, i) => <LigneCritere key={i} c={c} t={t} G={G} D={D} haut={criteres.length > 3 ? 140 : 170} actif={t >= c.t && t < (criteres[i + 1]?.t ?? (suspense ?? 1e9))} />)}
 			</div>
 			{(attente || fini) && (
@@ -165,30 +167,30 @@ const LigneCritere: React.FC<{c: CritereDuel; t: number; G: [string, string, str
 	);
 	if (!vu) return (
 		// le critère qui va venir : déjà là, en attente (rien de vide, et on a envie de savoir)
-		<div style={{position: 'relative', height: haut, fontFamily: INTER, opacity: entre(t, 0.6, 1.2) * 0.5}}>
-			<div style={{position: 'absolute', top: 0, left: 0, width: 940, textAlign: 'center', fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', color: '#f2dcc4'}}>{c.nom}</div>
+		<div style={{position: 'relative', height: haut, fontFamily: INTER, opacity: 0.5}}>
+			<div style={{position: 'absolute', top: 0, left: 0, width: 870, textAlign: 'center', fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', color: '#f2dcc4'}}>{c.nom}</div>
 			<div style={{position: 'absolute', top: 44, left: 0, fontWeight: 900, fontSize: 46, color: '#fff', transform: `scale(${1 + 0.06 * Math.sin(t * 4)})`}}>?</div>
 			<div style={{position: 'absolute', top: 44, right: 0, fontWeight: 900, fontSize: 46, color: '#fff', transform: `scale(${1 + 0.06 * Math.sin(t * 4 + 1)})`}}>?</div>
-			<div style={{position: 'absolute', top: 110, left: 0, width: 455, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}} />
-			<div style={{position: 'absolute', top: 110, right: 0, width: 455, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}} />
+			<div style={{position: 'absolute', top: 110, left: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}} />
+			<div style={{position: 'absolute', top: 110, right: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}} />
 		</div>
 	);
 	return (
 		<div style={{position: 'relative', height: haut, opacity: Math.min(1, 0.5 + kl), transform: `translateY(${(1 - kl) * 12}px)`, fontFamily: INTER}}>
 			<div style={{position: 'absolute', inset: '-8px -24px 6px', borderRadius: 26, background: '#fff', opacity: actif ? 0.07 : 0}} />
-			<div style={{position: 'absolute', top: 0, left: 0, width: 940, textAlign: 'center', fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', color: '#f2dcc4'}}>{c.nom}</div>
+			<div style={{position: 'absolute', top: 0, left: 0, width: 870, textAlign: 'center', fontWeight: 700, fontSize: 32, letterSpacing: 3, textTransform: 'uppercase', color: '#f2dcc4'}}>{c.nom}</div>
 			{c.egal && !chiffres ? (
-				<div style={{position: 'absolute', top: 48, left: 0, width: 940, textAlign: 'center', fontWeight: 800, fontSize: 40, color: '#fff', opacity: entre(t, c.t + 0.3, c.t + 0.7)}}>{c.egal}</div>
+				<div style={{position: 'absolute', top: 48, left: 0, width: 870, textAlign: 'center', fontWeight: 800, fontSize: 40, color: '#fff', opacity: entre(t, c.t + 0.3, c.t + 0.7)}}>{c.egal}</div>
 			) : (<>
 				{valeur('gauche', c.gauche, c.texteGauche)}
 				{valeur('droite', c.droite, c.texteDroite)}
-				{chiffres && c.egal && <div style={{position: 'absolute', top: 52, left: 0, width: 940, textAlign: 'center', fontWeight: 800, fontSize: 32, color: '#fff', opacity: entre(t, c.t + 1.1, c.t + 1.4)}}>{c.egal}</div>}
+				{chiffres && c.egal && <div style={{position: 'absolute', top: 52, left: 0, width: 870, textAlign: 'center', fontWeight: 800, fontSize: 32, color: '#fff', opacity: entre(t, c.t + 1.1, c.t + 1.4)}}>{c.egal}</div>}
 			</>)}
 			{chiffres && <>
-				<div style={{position: 'absolute', top: 110, left: 0, width: 455, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}}>
+				<div style={{position: 'absolute', top: 110, left: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}}>
 					<div style={{position: 'absolute', right: 0, top: 0, height: 26, borderRadius: 13, width: `${(100 * c.gauche! * p) / max}%`, background: `linear-gradient(90deg, ${G[0]}, ${G[1]})`, boxShadow: point('gauche') ? `0 0 24px ${G[0]}` : undefined}} />
 				</div>
-				<div style={{position: 'absolute', top: 110, right: 0, width: 455, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}}>
+				<div style={{position: 'absolute', top: 110, right: 0, width: 420, height: 26, borderRadius: 13, background: 'rgba(255,255,255,.12)'}}>
 					<div style={{position: 'absolute', left: 0, top: 0, height: 26, borderRadius: 13, width: `${(100 * c.droite! * p) / max}%`, background: `linear-gradient(90deg, ${D[1]}, ${D[0]})`, boxShadow: point('droite') ? `0 0 24px ${D[0]}` : undefined}} />
 				</div>
 			</>}

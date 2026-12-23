@@ -53,7 +53,7 @@ const TitreBh: React.FC<{texte: string; surligne?: string; debut: number; th: Th
  * Le plan : papier, crayon vivant, caméra qui respire (et zoome si `zoom` est donné), titre fixe en haut.
  * Les enfants sont des éléments SVG (Bonhomme, Trace, Fleche, BulleBh, NoteBh, PictoBh…) en coordonnées 1080 × 1920.
  */
-export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne?: string; titreDebut?: number; titreY?: number; titreTaille?: number; zoom?: Anime; vers?: [number, number]; secousses?: number[]; deco?: boolean; children?: React.ReactNode}> = ({fond = 'papier', titre, surligne, titreDebut = 0, titreY = 140, titreTaille = 84, zoom, vers = [540, 820], secousses = [], deco = true, children}) => {
+export const PlanBh: React.FC<{fond?: string | ThemeBh; titre?: string; surligne?: string; titreDebut?: number; titreY?: number; titreTaille?: number; zoom?: Anime; vers?: [number, number]; secousses?: number[]; deco?: boolean; children?: React.ReactNode}> = ({fond = 'papier', titre, surligne, titreDebut = 0, titreY = 190, titreTaille = 84, zoom, vers = [540, 820], secousses = [], deco = true, children}) => {
 	usePolicesA();
 	const t = useTA();
 	const th = typeof fond === 'string' ? (PAPIERS_BH[fond] || PAPIERS_BH.papier) : fond;
@@ -472,8 +472,8 @@ export const MemeDeuxCases: React.FC<{haut: Case; bas: Case; revele?: number; fo
 	};
 	return (
 		<PlanBh fond={fond}>
-			{cas(haut, 150, 0, '#a8ecd0', 0)}
-			{cas(bas, 770, revele, '#ffd84d', 1)}
+			{cas(haut, 184, 0, '#a8ecd0', 0)}
+			{cas(bas, 784, revele, '#ffd84d', 1)}
 		</PlanBh>
 	);
 };
@@ -506,7 +506,7 @@ export const MemeReaction: React.FC<{haut: string; bas?: string; humeur?: Humeur
 	const t = useTA(), tv = useTempsVideo(), k = ressortA(t, 0, 260, 11), kb = ressortA(t, basDebut, 260, 12);
 	const texte = (s: string, y: number, kk: number) => (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{width: 980, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 78, lineHeight: 1.05, textTransform: 'uppercase', color: '#fff', WebkitTextStroke: '9px #111', paintOrder: 'stroke fill', letterSpacing: 1, transform: `scale(${0.8 + 0.2 * kk})`, opacity: Math.min(1, kk * 1.5)} as React.CSSProperties}>{insec(s)}</div>
+			<div style={{width: y > 800 ? 830 : 980, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 78, lineHeight: 1.05, textTransform: 'uppercase', color: '#fff', WebkitTextStroke: '9px #111', paintOrder: 'stroke fill', letterSpacing: 1, transform: `scale(${0.8 + 0.2 * kk})`, opacity: Math.min(1, kk * 1.5)} as React.CSSProperties}>{insec(s)}</div>
 		</AbsoluteFill>
 	);
 	return (
@@ -516,7 +516,7 @@ export const MemeReaction: React.FC<{haut: string; bas?: string; humeur?: Humeur
 					<TeteBh humeur={humeur} tenue={tenue} t={t} o={parle ? boucheA(tv) : 0} />
 				</g>
 			</PlanBh>
-			{texte(haut, 150, k)}
+			{texte(haut, 190, k)}
 			{bas && t >= basDebut && texte(bas, 1160, kb)}
 		</AbsoluteFill>
 	);

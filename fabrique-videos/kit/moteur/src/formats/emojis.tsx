@@ -96,10 +96,10 @@ const estLettre = (ch: string) => /[0-9A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(ch);
 const Cases: React.FC<{reponse: string; indice?: number | null; revele: number; encre: string}> = ({reponse, indice, revele, encre}) => {
 	const t = useT(), mots = reponse.toUpperCase().split(/\s+/).filter(Boolean);
 	const n = mots.reduce((s, m) => s + [...m].filter(estLettre).length, 0);
-	const largeur = Math.max(44, Math.min(64, Math.floor((960 - (mots.length - 1) * 34) / Math.max(1, n) - 10)));
+	const largeur = Math.max(44, Math.min(64, Math.floor((830 - (mots.length - 1) * 30) / Math.max(1, n) - 10)));
 	let rang = 0;
 	return (
-		<div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 34, rowGap: 16, width: 980}}>
+		<div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 30, rowGap: 16, width: 850}}>
 			{mots.map((m, i) => (
 				<div key={i} style={{display: 'flex', gap: 10, alignItems: 'flex-end'}}>
 					{[...m].map((ch, j) => {
@@ -163,7 +163,7 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 					<div style={{position: 'absolute', top: 805 + dy}}><Chrono debut={compteA} duree={reflexion} encre={encre} /></div>
 				) : (
 					<div style={{position: 'absolute', top: 835 + dy, width: 960, display: 'flex', justifyContent: 'center'}}>
-						<div style={{background: '#fff', borderRadius: 40, padding: '26px 46px', boxShadow: `0 14px 0 ${encre}`, transform: `rotate(${-3 + 3 * (1 - kr)}deg) scale(${0.4 + 0.6 * kr})`, maxWidth: 960, textAlign: 'center', position: 'relative'}}>
+						<div style={{background: '#fff', borderRadius: 40, padding: '26px 46px', boxShadow: `0 14px 0 ${encre}`, transform: `rotate(${-3 + 3 * (1 - kr)}deg) scale(${0.4 + 0.6 * kr})`, maxWidth: 880, textAlign: 'center', position: 'relative'}}>
 							<div style={{fontFamily: LILITA_E, fontSize: tailleRep, lineHeight: 1.02, color: encre}}>{reponse}</div>
 							<div style={{position: 'absolute', right: -26, top: -30, width: 74, height: 74, borderRadius: 999, background: '#22c55e', border: '6px solid #fff', display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 900, fontSize: 42, transform: `scale(${ressort(t, revele + 0.25, 260, 10)})`}}>✓</div>
 						</div>
@@ -171,7 +171,7 @@ export const Devinette: React.FC<{emojis: string[]; reponse: string; categorie: 
 				)}
 				{/* l'explication prend la place des cases, au-dessus des sous-titres (la voix la dit : en bas, les sous-titres la cachaient) */}
 				<div style={{position: 'absolute', top: 1095 + dy, opacity: explication ? 1 - entre(t, revele + 0.9, revele + 1.2) : 1}}><Cases reponse={reponse} indice={indice ? compteA + reflexion / 2 : null} revele={revele + 0.1} encre={encre} /></div>
-				{explication && apres && <div style={{position: 'absolute', top: 1080 + dy, width: 960, textAlign: 'center', opacity: entre(t, revele + 1.1, revele + 1.4)}}>
+				{explication && apres && <div style={{position: 'absolute', top: 1080 + dy, width: 830, textAlign: 'center', opacity: entre(t, revele + 1.1, revele + 1.4)}}>
 					<span style={{display: 'inline-block', color: '#fff', fontWeight: 800, fontSize: explication.length > 60 ? 38 : 44, lineHeight: 1.2, textShadow: `0 4px 0 ${encre}`, textWrap: 'balance'} as React.CSSProperties}>{explication}</span>
 				</div>}
 				<div style={{position: 'absolute', top: 1255 + dy, width: 960, textAlign: 'center'}}>
@@ -224,7 +224,7 @@ export const FinEmojis: React.FC<{manches?: {emojis: string[]; reponse: string}[
 				<div style={{marginTop: 28, display: 'inline-flex', alignItems: 'center', gap: 14, background: '#fff', color: encre, fontWeight: 900, fontSize: 50, padding: '14px 36px', borderRadius: 999, opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>
 					{sous} <EmojiCouleur e="👇" taille={52} style={{transform: `translateY(${Math.sin(t * 7) * 5}px)`}} />
 				</div>
-				<div style={{marginTop: 50, display: 'flex', flexDirection: 'column', gap: 18, width: 900}}>
+				<div style={{marginTop: 50, display: 'flex', flexDirection: 'column', gap: 18, width: 830}}>
 					{manches.map((m, i) => {
 						const km = ressort(t, 0.7 + i * 0.22);
 						return (

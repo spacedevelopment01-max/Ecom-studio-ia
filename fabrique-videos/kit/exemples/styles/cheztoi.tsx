@@ -1,8 +1,13 @@
-// Exemple complet du style « Et si c'était chez toi ? » (cheztoi) : « Tchernobyl posé sur Paris », la vidéo de démonstration
-// de Clap. Vraies vues satellite faites par outils/carte.py (EOX Sentinel-2 sans nuages, CC BY 4.0, pour l'Ukraine et
-// l'Europe ; IGN, Licence Ouverte, pour l'Île-de-France) : la zone de 30 km se dessine autour de la centrale, puis la caméra
-// la transporte jusqu'à Notre-Dame. Briques : moteur/src/formats/satellite.tsx. Les temps (T) et les couches (COUCHES)
-// sont écrits par un petit script (caler.py) d'après minutage.json et medias/carte/couches.json.
+// Exemple complet du style « Et si c'était chez toi ? » (cheztoi), d'après « Tchernobyl posé sur Paris », la vidéo de démonstration
+// de Clap ; le début a été refait en 3.33 : dès la première image, la zone est posée sur la ville que tout le monde connaît.
+// Vraies vues satellite faites par outils/carte.py (EOX Sentinel-2 sans nuages, CC BY 4.0, pour l'Ukraine et l'Europe ; IGN,
+// Licence Ouverte, pour l'Île-de-France). La caméra emmène le cercle de 30 km de Paris à la vraie centrale, puis le ramène.
+// Briques : moteur/src/formats/satellite.tsx. Les couches (COUCHES) viennent de medias/carte/couches.json ; les temps (T) sont écrits
+// par un petit script (caler.py) d'après minutage.json. La voix de cet exemple :
+//   « Si Tchernobyl était à Paris, tout ce cercle serait vidé. Versailles, évacué. Orly et Roissy, fermés. Et ce cercle existe pour de
+//   vrai, en Ukraine. Le 26 avril 1986, la centrale explose. On évacue tout, à trente kilomètres à la ronde. À Pripiat, juste à côté,
+//   quarante-neuf mille habitants partent en quelques heures. Et à Paris ? Disneyland est à trente et un kilomètres : sauvé, de justesse.
+//   Sauf que la zone a encore été agrandie. Quarante ans après, on n'a toujours pas le droit d'y habiter. Et toi, tu serais dans le cercle ? »
 // Ne recopie jamais ce sujet (recettes/sujets-pris.json) : c'est la manière qui sert d'exemple.
 import React from 'react';
 import {AbsoluteFill, Img} from 'remotion';
@@ -10,69 +15,56 @@ import {media, useT, ressort, entre} from '../formats/base';
 import {mxSat, mySat, kmSat, CamSat, cameraSat, ecranSat, FondSatellite, PastilleSat, TamponSat, EpingleSat, BandeauSat, AutocollantSat,
 	TitreSujetSat, usePolicesSat, ROUGE_SAT, JAUNE_SAT, NOIR_SAT} from '../formats/satellite';
 
-const COUCHES = {"europe": {"x0": 0.4375, "y0": 0.25, "x1": 0.65625, "y1": 0.40625, "l": 1792, "h": 1280}, "couloir": {"x0": 0.5, "y0": 0.3203125, "x1": 0.59375, "y1": 0.35546875, "l": 6144, "h": 2304}, "zone": {"x0": 0.58056640625, "y0": 0.3291015625, "x1": 0.58642578125, "y1": 0.3369140625, "l": 3072, "h": 4096}, "ukraine": {"x0": 0.58203125, "y0": 0.331298828125, "x1": 0.585205078125, "y1": 0.3349609375, "l": 3328, "h": 3840}, "idf": {"x0": 0.50146484375, "y0": 0.33935546875, "x1": 0.51171875, "y1": 0.34912109375, "l": 5376, "h": 5120}};
+const COUCHES = {"europe": {"x0": 0.4375, "y0": 0.25, "x1": 0.65625, "y1": 0.40625, "l": 1792, "h": 1280, "ton": 1}, "couloir": {"x0": 0.5, "y0": 0.3203125, "x1": 0.59375, "y1": 0.35546875, "l": 6144, "h": 2304, "ton": 1}, "zone": {"x0": 0.58056640625, "y0": 0.3291015625, "x1": 0.58642578125, "y1": 0.3369140625, "l": 3072, "h": 4096, "ton": 1}, "ukraine": {"x0": 0.58203125, "y0": 0.331298828125, "x1": 0.585205078125, "y1": 0.3349609375, "l": 3328, "h": 3840, "ton": 1}, "idf": {"x0": 0.50146484375, "y0": 0.33935546875, "x1": 0.51171875, "y1": 0.34912109375, "l": 5376, "h": 5120, "ton": 1}};
 // moments (en secondes) : remplis d'après minutage.json par caler.py
-const T: Record<string, number> = {"date": 0.1, "centrale": 2.24, "explose": 3.22, "etsi": 3.89, "paris": 5.6, "apres": 6.18, "vide": 7.44, "trente": 8.18, "posons": 10.26, "nd": 10.76, "tout": 11.6, "versailles": 13.09, "dixsept": 13.86, "evacue": 14.84, "orly": 15.64, "roissy": 16.2, "fermes": 16.76, "millions": 17.82, "labas": 19.49, "pripiat": 21.2, "h49": 22.86, "heures": 23.91, "disney": 24.86, "d31": 25.56, "sauve": 26.66, "sauf": 28.45, "agrandie": 30.64, "quarante": 31.4, "habiter": 33.93, "toi": 34.74, "fin_video": 37.87};
-
-// position normalisée (0..1) sur la carte de Mercator, et rayon d'un cercle de R kilomètres (formats/satellite)
-const mx = mxSat, my = mySat, rayon = kmSat;
+const T = {tout: 1.9, versailles: 4.0, dixsept: 4.4, evacue: 4.95, orly: 5.75, roissy: 6.25, fermes: 6.95, ukraine: 8.6, date: 11.1, centrale: 12.35, explose: 13.2, vide: 14.05,
+	trente: 15.9, pripiat: 17.5, h49: 19.5, heures: 21.6, retour: 23.2, disney: 24.7, d31: 25.9, sauve: 27.3, sauf: 29.0, agrandie: 30.7, quarante: 31.9, habiter: 34.2, toi: 36.1, fin_video: 39.2};
 
 const LIEUX = {
 	centrale: [30.0996, 51.3895], nd: [2.3499, 48.853], versailles: [2.1204, 48.8049], orly: [2.3652, 48.7262],
 	roissy: [2.5479, 49.0097], disney: [2.7758, 48.8722],
 } as const;
-const P = (k: keyof typeof LIEUX) => ({x: mx(LIEUX[k][0]), y: my(LIEUX[k][1])});
+const P = (k: keyof typeof LIEUX) => ({x: mxSat(LIEUX[k][0]), y: mySat(LIEUX[k][1])});
 
-type Cam = CamSat;
-const CY = 1000;
-const cam = (k: keyof typeof LIEUX, z: number, dlon = 0): Cam => ({x: mx(LIEUX[k][0] + dlon), y: my(LIEUX[k][1]), z});
-// la caméra : des positions clés ; entre deux, un glissement doux (le vol vers Paris prend de la hauteur au milieu)
-type Cle = {t: number; c: Cam; vol?: boolean};
-const CLES = (): Cle[] => [
-	{t: 0, c: cam('centrale', 1150000)},
-	{t: T.apres - 0.1, c: cam('centrale', 1300000)},
-	{t: T.vide - 0.1, c: cam('centrale', 345000)},
-	{t: T.posons - 0.15, c: cam('centrale', 365000)},
-	{t: T.posons + 1.45, c: cam('nd', 372000), vol: true},
-	{t: T.disney - 0.5, c: cam('nd', 392000)},
-	{t: T.disney + 0.5, c: cam('nd', 330000, 0.15)},
-	{t: T.sauf, c: cam('nd', 340000, 0.15)},
-	{t: T.agrandie + 0.4, c: cam('nd', 285000, 0.15)},
-	{t: T.toi, c: cam('nd', 300000, 0.15)},
-	{t: T.fin_video, c: cam('nd', 318000, 0.15)},
+const CY = 940;   // le milieu de la carte à l'écran : ce qui est posé dessus reste au-dessus des sous-titres
+const cam = (k: keyof typeof LIEUX, z: number, dlon = 0): CamSat => ({x: mxSat(LIEUX[k][0] + dlon), y: mySat(LIEUX[k][1]), z});
+// les deux vols : de Paris à la centrale, puis le retour ; pendant un vol, le cercle suit la caméra
+const VOLS = [[T.ukraine - 0.2, T.ukraine + 1.4], [T.retour, T.retour + 1.4]];
+// la caméra : des positions clés ; entre deux, un glissement doux (un vol prend de la hauteur au milieu : on voit tout le trajet)
+const CLES: {t: number; c: CamSat; vol?: boolean}[] = [
+	{t: 0, c: cam('nd', 345000)},
+	{t: VOLS[0][0], c: cam('nd', 374000)},
+	{t: VOLS[0][1], c: cam('centrale', 372000), vol: true},
+	{t: T.centrale - 0.2, c: cam('centrale', 460000)},
+	{t: T.explose - 0.1, c: cam('centrale', 900000)},
+	{t: T.vide + 0.9, c: cam('centrale', 356000)},
+	{t: VOLS[1][0], c: cam('centrale', 372000)},
+	{t: VOLS[1][1], c: cam('nd', 366000), vol: true},
+	{t: T.disney + 0.9, c: cam('nd', 312000, 0.15)},
+	{t: T.agrandie - 0.6, c: cam('nd', 318000, 0.15)},
+	{t: T.agrandie + 0.4, c: cam('nd', 270000, 0.15)},
+	{t: T.fin_video, c: cam('nd', 288000, 0.15)},
 ];
-const camera = (t: number): Cam => cameraSat(CLES(), t);
-const ecran = (c: Cam, x: number, y: number) => ecranSat(c, x, y, CY);
-
-// ---------- petits éléments ----------
-const ROUGE = ROUGE_SAT, JAUNE = JAUNE_SAT, NOIR = NOIR_SAT;
-const Pastille = PastilleSat, Tampon = TamponSat, Epingle = EpingleSat, Bandeau = BandeauSat, Vignette = AutocollantSat;
 
 const Film: React.FC = () => {
 	usePolicesSat();
-	const t = useT();
-	const c = camera(t);
-	const at = (k: keyof typeof LIEUX) => { const p = P(k); return ecran(c, p.x, p.y); };
+	const t = useT(), c = cameraSat(CLES, t);
+	const at = (k: keyof typeof LIEUX) => { const p = P(k); return ecranSat(c, p.x, p.y, CY); };
 
-	// le cercle : sur la centrale, transporté pendant le vol, puis posé sur Notre-Dame
-	const vol0 = T.posons - 0.15, vol1 = T.posons + 1.45;
-	const centre = t < vol0 ? P('centrale') : t > vol1 ? P('nd') : {x: c.x, y: c.y};
-	const [cx, cy] = ecran(c, centre.x, centre.y);
-	const r = rayon(30, centre.y) * c.z;
-	const trace = entre(t, T.vide, T.vide + 1.1);
-	const plein = 0.1 + 0.1 * entre(t, T.tout, T.tout + 0.6) + 0.08 * entre(t, T.millions, T.millions + 0.5) * (0.5 + 0.5 * Math.sin(t * 6));
-	const agrandi = entre(t, T.agrandie - 0.6, T.agrandie + 0.6);
+	// le cercle : posé sur Paris dès la première image, emmené jusqu'à la centrale, puis ramené
+	const enVol = VOLS.some(([a, b]) => t > a && t < b), aParis = t <= VOLS[0][0] || t >= VOLS[1][1], retour = t >= VOLS[1][1];
+	const centre = enVol ? {x: c.x, y: c.y} : P(aParis ? 'nd' : 'centrale');
+	const [cx, cy] = ecranSat(c, centre.x, centre.y, CY);
+	const r = kmSat(30, centre.y) * c.z;
+	const plein = 0.2 + 0.07 * Math.sin(t * 4), dedans = plein * Math.min(1, (430000 / c.z) ** 4);   // il bat doucement ; de très près, il ne rougit plus tout l'écran
+	const agrandi = entre(t, T.agrandie - 0.6, T.agrandie + 0.5);
 	// l'explosion : une lueur qui grandit et s'éteint sur la centrale
-	const boum = entre(t, T.explose, T.explose + 0.25) * (1 - entre(t, T.explose + 0.6, T.explose + 2.2));
-	const [ex, ey] = at('centrale');
-	const sombre = 0.78 * Math.max(entre(t, T.labas, T.labas + 0.4) * (1 - entre(t, T.disney - 0.35, T.disney - 0.05)), entre(t, T.quarante, T.quarante + 0.4) * (1 - entre(t, T.toi - 0.1, T.toi + 0.25)));
+	const boum = entre(t, T.explose, T.explose + 0.2) * (1 - entre(t, T.explose + 0.6, T.explose + 1.9));
+	const sombre = 0.78 * Math.max(entre(t, T.pripiat, T.pripiat + 0.4) * (1 - entre(t, T.retour - 0.4, T.retour)), entre(t, T.quarante, T.quarante + 0.4) * (1 - entre(t, T.toi - 0.2, T.toi + 0.1)));
 
-	const [nx, ny] = at('nd'), [vx, vy] = at('versailles'), [ox, oy] = at('orly'), [rx, ry] = at('roissy'), [dx, dy] = at('disney');
-	const kND = ressort(t, T.nd, 170, 13);
-	const kV = ressort(t, T.versailles, 170, 13), kO = ressort(t, T.orly, 170, 13), kR = ressort(t, T.roissy, 170, 13), kD = ressort(t, T.disney, 170, 13);
-	const ligneV = entre(t, T.dixsept - 0.1, T.dixsept + 0.4), ligneD = entre(t, T.d31 - 0.1, T.d31 + 0.4);
-	const apresParis = t > vol1;
-	const finLieux = T.fin_video + 9;
+	const [ex, ey] = at('centrale'), [nx, ny] = at('nd'), [vx, vy] = at('versailles'), [ox, oy] = at('orly'), [rx, ry] = at('roissy'), [dx, dy] = at('disney');
+	const kV = retour ? 1 : ressort(t, T.versailles, 170, 13), kO = retour ? 1 : ressort(t, T.orly, 170, 13), kR = retour ? 1 : ressort(t, T.roissy, 170, 13), kD = ressort(t, T.disney, 170, 13);
+	const ligneV = entre(t, T.dixsept - 0.1, T.dixsept + 0.4) * (1 - entre(t, T.orly, T.orly + 0.3)), ligneD = entre(t, T.d31 - 0.1, T.d31 + 0.4), rayon = entre(t, T.trente, T.trente + 0.4);
 
 	return (
 		<AbsoluteFill style={{background: '#16261c', overflow: 'hidden'}}>
@@ -85,83 +77,72 @@ const Film: React.FC = () => {
 						<stop offset="1" stopColor="#e3262f" stopOpacity="0" />
 					</radialGradient>
 				</defs>
-				{boum > 0 && <circle cx={ex} cy={ey} r={60 + 380 * boum} fill="url(#boum)" opacity={boum} />}
-				{trace > 0 && (
-					<>
-						<circle cx={cx} cy={cy} r={r} fill={ROUGE} fillOpacity={plein * trace} />
-						<circle cx={cx} cy={cy} r={r} fill="none" stroke={ROUGE} strokeWidth={10} strokeDasharray={`${2 * Math.PI * r * trace} 99999`} transform={`rotate(-90 ${cx} ${cy})`} />
-						<circle cx={cx} cy={cy} r={r} fill="none" stroke="#fff" strokeWidth={3} strokeOpacity={0.8 * trace} />
-					</>
-				)}
-				{agrandi > 0 && <><circle cx={cx} cy={cy} r={r * (1 + 0.32 * agrandi)} fill={ROUGE} fillOpacity={0.12 * agrandi} stroke="#fff" strokeWidth={16} strokeDasharray="34 22" opacity={agrandi} /><circle cx={cx} cy={cy} r={r * (1 + 0.32 * agrandi)} fill="none" stroke={ROUGE} strokeWidth={9} strokeDasharray="34 22" opacity={agrandi} /></>}
-				{ligneV > 0 && apresParis && <line x1={nx} y1={ny} x2={nx + (vx - nx) * ligneV} y2={ny + (vy - ny) * ligneV} stroke="#fff" strokeWidth={6} strokeDasharray="16 12" opacity={1 - entre(t, T.orly, T.orly + 0.3)} />}
+				{boum > 0 && <circle cx={ex} cy={ey} r={60 + 420 * boum} fill="url(#boum)" opacity={boum} />}
+				<circle cx={cx} cy={cy} r={r} fill={ROUGE_SAT} fillOpacity={dedans} stroke={ROUGE_SAT} strokeWidth={10} />
+				<circle cx={cx} cy={cy} r={r} fill="none" stroke="#fff" strokeWidth={3} strokeOpacity={0.8} />
+				{agrandi > 0 && <><circle cx={cx} cy={cy} r={r * (1 + 0.32 * agrandi)} fill={ROUGE_SAT} fillOpacity={0.12 * agrandi} stroke="#fff" strokeWidth={16} strokeDasharray="34 22" opacity={agrandi} /><circle cx={cx} cy={cy} r={r * (1 + 0.32 * agrandi)} fill="none" stroke={ROUGE_SAT} strokeWidth={9} strokeDasharray="34 22" opacity={agrandi} /></>}
+				{aParis && ligneV > 0 && <line x1={nx} y1={ny} x2={nx + (vx - nx) * ligneV} y2={ny + (vy - ny) * ligneV} stroke="#fff" strokeWidth={6} strokeDasharray="16 12" />}
 				{ligneD > 0 && <line x1={nx} y1={ny} x2={nx + (dx - nx) * ligneD} y2={ny + (dy - ny) * ligneD} stroke="#fff" strokeWidth={6} strokeDasharray="16 12" opacity={1 - entre(t, T.sauf, T.sauf + 0.3)} />}
 				{/* le rayon de 30 km, tracé depuis la centrale */}
-				{t < vol0 && entre(t, T.trente, T.trente + 0.4) > 0 && <line x1={cx} y1={cy} x2={cx + r * entre(t, T.trente, T.trente + 0.4)} y2={cy} stroke="#fff" strokeWidth={6} />}
+				{!aParis && !enVol && rayon > 0 && <line x1={cx} y1={cy} x2={cx + r * rayon} y2={cy} stroke="#fff" strokeWidth={6} />}
 			</svg>
-			{/* la centrale */}
-			{t < vol0 + 0.4 && <Epingle x={ex} y={ey} k={ressort(t, T.centrale, 170, 13)} couleur={JAUNE} />}
-			{t < T.apres && <Pastille x={ex} y={ey - 90} k={ressort(t, T.centrale, 170, 13) * (1 - entre(t, T.apres - 0.4, T.apres))} texte="CENTRALE DE TCHERNOBYL" />}
-			{t < vol0 && <Pastille x={cx + r / 2} y={cy - 46} k={ressort(t, T.trente, 170, 13) * (1 - entre(t, vol0 - 0.3, vol0))} texte="30 KM" fond={ROUGE} couleur="#fff" taille={56} />}
 
-			{/* à Paris */}
-			{apresParis && (
+			{/* à Paris : le monument que tout le monde connaît est là dès la première image */}
+			{aParis && (
 				<>
-					<Epingle x={nx} y={ny} k={kND} couleur={JAUNE} />
-					<div style={{position: 'absolute', left: nx - 190, top: ny - 400, width: 380, height: 380, transform: `scale(${kND})`, transformOrigin: '50% 100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center'}}>
+					<EpingleSat x={nx} y={ny} k={1} couleur={JAUNE_SAT} />
+					<div style={{position: 'absolute', left: nx - 235, top: ny - 330, width: 310, height: 310, display: 'flex', alignItems: 'flex-end', justifyContent: 'center'}}>
 						<Img src={media('medias/logos/notredame.png')} style={{maxWidth: '100%', maxHeight: '100%', objectFit: 'contain'}} />
 					</div>
-					{t > T.versailles - 0.1 && (
-						<>
-							<Epingle x={vx} y={vy} k={kV} />
-							<Pastille x={vx} y={vy - 72} k={kV} texte="VERSAILLES" />
-							<Pastille x={nx + (vx - nx) * 0.42} y={ny + (vy - ny) * 0.42 + 52} k={ressort(t, T.dixsept, 170, 13) * (1 - entre(t, T.orly, T.orly + 0.3))} texte="17 KM" fond={NOIR} couleur="#fff" taille={40} />
-							<Tampon x={vx} y={vy + 78} t={t} a={T.evacue} texte="ÉVACUÉ" couleur={ROUGE} taille={66} />
-						</>
-					)}
-					{t > T.orly - 0.1 && (
-						<>
-							<Epingle x={ox} y={oy} k={kO} />
-							<Pastille x={ox} y={oy + 66} k={kO} texte="ORLY" />
-							<Tampon x={ox + 10} y={oy + 150} t={t} a={T.fermes} texte="FERMÉ" couleur={ROUGE} taille={52} />
-						</>
-					)}
-					{t > T.roissy - 0.1 && (
-						<>
-							<Epingle x={rx} y={ry} k={kR} />
-							<Pastille x={rx} y={ry - 66} k={kR} texte="ROISSY" />
-							<Tampon x={rx} y={ry + 76} t={t} a={T.fermes + 0.12} texte="FERMÉ" couleur={ROUGE} taille={52} />
-						</>
-					)}
-					{t > T.disney - 0.1 && (
-						<>
-							<Epingle x={dx} y={dy} k={kD} />
-							<Pastille x={Math.min(dx, 1080 - 190)} y={dy - 72} k={kD} texte="DISNEYLAND" />
-							<Pastille x={nx + (dx - nx) * 0.4} y={ny + (dy - ny) * 0.4 + 52} k={ressort(t, T.d31, 170, 13) * (1 - entre(t, T.sauf, T.sauf + 0.3))} texte="31 KM" fond={NOIR} couleur="#fff" taille={40} />
-							<Tampon x={Math.min(dx, 1080 - 160)} y={dy + 82} t={t} a={T.sauve} fin={T.agrandie - 0.2} texte="SAUVÉ" couleur="#1f9d55" taille={56} />
-							<Tampon x={Math.min(dx, 1080 - 120)} y={dy + 82} t={t} a={T.agrandie + 0.1} texte="?" couleur={ROUGE} taille={110} />
-						</>
-					)}
+					{t > T.versailles - 0.1 && <EpingleSat x={vx} y={vy} k={kV} />}
+					{t > T.orly - 0.1 && <EpingleSat x={ox} y={oy} k={kO} />}
+					{t > T.roissy - 0.1 && <EpingleSat x={rx} y={ry} k={kR} />}
 				</>
 			)}
-			{t < finLieux && sombre > 0 && <AbsoluteFill style={{background: `rgba(0,0,0,${sombre})`}} />}
+			{aParis && !retour && (
+				<>
+					<PastilleSat x={vx} y={vy - 72} k={kV} texte="VERSAILLES" />
+					<PastilleSat x={nx + (vx - nx) * 0.42} y={ny + (vy - ny) * 0.42 + 58} k={ligneV} texte="17 KM" fond={NOIR_SAT} couleur="#fff" taille={40} />
+					<TamponSat x={vx + 6} y={vy + 84} t={t} a={T.evacue} texte="ÉVACUÉ" taille={62} />
+					<PastilleSat x={ox} y={oy + 66} k={kO} texte="ORLY" />
+					<TamponSat x={ox + 10} y={oy + 148} t={t} a={T.fermes} texte="FERMÉ" taille={52} />
+					<PastilleSat x={rx + 40} y={ry - 66} k={kR} texte="ROISSY" />
+					<TamponSat x={rx + 60} y={ry + 70} t={t} a={T.fermes + 0.12} texte="FERMÉ" taille={52} />
+				</>
+			)}
+			{/* la vraie centrale */}
+			{!aParis && !enVol && (
+				<>
+					<EpingleSat x={ex} y={ey} k={1} couleur={JAUNE_SAT} />
+					<PastilleSat x={ex} y={ey - 90} k={ressort(t, T.centrale, 170, 13) * (1 - entre(t, T.trente - 0.4, T.trente - 0.1))} texte="CENTRALE DE TCHERNOBYL" />
+					<PastilleSat x={cx + r / 2} y={cy - 46} k={ressort(t, T.trente, 170, 13)} texte="30 KM" fond={ROUGE_SAT} couleur="#fff" />
+				</>
+			)}
+			{/* le retour : juste à côté du cercle, puis dedans */}
+			{retour && t > T.disney - 0.1 && (
+				<>
+					<EpingleSat x={dx} y={dy} k={kD} />
+					<PastilleSat x={Math.min(dx, 730)} y={dy - 72} k={kD} texte="DISNEYLAND" />
+					<PastilleSat x={nx + (dx - nx) * 0.45} y={ny + (dy - ny) * 0.45 + 56} k={ressort(t, T.d31, 170, 13) * (1 - entre(t, T.sauf, T.sauf + 0.3))} texte="31 KM" fond={NOIR_SAT} couleur="#fff" taille={40} />
+					<TamponSat x={Math.min(dx, 770)} y={dy + 96} t={t} a={T.sauve} fin={T.agrandie - 0.2} texte="SAUVÉ" couleur="#1f9d55" taille={56} />
+					<TamponSat x={Math.min(dx, 800)} y={dy + 104} t={t} a={T.agrandie + 0.1} texte="?" taille={110} />
+				</>
+			)}
+			{sombre > 0 && <AbsoluteFill style={{background: `rgba(0,0,0,${sombre})`}} />}
 
-			{/* le sujet de la vidéo, toujours en haut (dès la première image, sans voix) */}
-			<TitreSujetSat t={t} lignes={[[['TCHERNOBYL', JAUNE], ['POSÉ SUR PARIS', '#fff']]]} fond={NOIR} bord={JAUNE} taille={50} fin={T.toi} />
-			{/* les textes du haut */}
-			<Bandeau t={t} a={T.date} b={T.etsi - 0.2} lignes={['26 AVRIL 1986']} fond={NOIR} couleur={JAUNE} />
-			<Bandeau t={t} a={T.etsi} b={T.vide - 0.25} lignes={T.etsi && t > T.paris - 0.05 ? ['ET SI C’ÉTAIT', 'À PARIS ?'] : ['ET SI C’ÉTAIT…']} />
-			<Bandeau t={t} a={T.vide} b={T.posons - 0.2} lignes={['ZONE ÉVACUÉE']} fond={ROUGE} couleur="#fff" />
-			<Bandeau t={t} a={T.tout} b={T.versailles - 0.15} lignes={['TOUT PARIS', 'EST DEDANS']} fond={ROUGE} couleur="#fff" />
-			<Bandeau t={t} a={T.millions} b={T.labas - 0.1} lignes={['DES MILLIONS', 'DE GENS À ÉVACUER']} fond={ROUGE} couleur="#fff" />
-			<Vignette t={t} a={T.labas + 0.4} b={T.disney - 0.35} image="pripiat" titre="PRIPIAT" y={720} l={820} />
-			<Bandeau t={t} a={T.h49} b={T.disney - 0.35} lignes={['49 000 HABITANTS']} y={250} fond={JAUNE} />
-			<Tampon x={540} y={1180} t={t} a={T.heures} fin={T.disney - 0.35} texte="VIDÉE EN QUELQUES HEURES" couleur={ROUGE} taille={54} />
-			<Bandeau t={t} a={T.sauf} b={T.quarante - 0.15} lignes={['LA ZONE', 'A ÉTÉ AGRANDIE']} fond={ROUGE} couleur="#fff" />
-			<Vignette t={t} a={T.quarante} b={T.toi - 0.1} image="arche" titre="TCHERNOBYL AUJOURD'HUI" y={760} l={900} />
-			<Bandeau t={t} a={T.quarante + 0.15} b={T.toi - 0.1} lignes={['40 ANS PLUS TARD']} fond={NOIR} couleur={JAUNE} />
-			<Tampon x={540} y={1250} t={t} a={T.quarante + 1.3} fin={T.toi - 0.1} texte="INTERDIT D'Y VIVRE" couleur={ROUGE} taille={68} />
-			<Bandeau t={t} a={T.toi} b={T.fin_video + 5} lignes={['ET TOI, TU SERAIS', 'DANS LE CERCLE ?']} fond={JAUNE} />
+			{/* le sujet de la vidéo, toujours en haut (dès la première image, sans voix) ; les bandeaux viennent dessous */}
+			<TitreSujetSat t={t} lignes={[[['TCHERNOBYL', JAUNE_SAT], ['POSÉ SUR PARIS', '#fff']]]} bord={JAUNE_SAT} taille={50} fin={T.toi} />
+			<BandeauSat t={t} a={T.tout} b={T.versailles - 0.15} lignes={['TOUT PARIS', 'EST DEDANS']} fond={ROUGE_SAT} couleur="#fff" />
+			<BandeauSat t={t} a={T.date} b={T.vide - 0.15} lignes={['26 AVRIL 1986']} fond={NOIR_SAT} couleur={JAUNE_SAT} />
+			<BandeauSat t={t} a={T.vide} b={T.pripiat - 0.2} lignes={['ZONE ÉVACUÉE']} fond={ROUGE_SAT} couleur="#fff" />
+			<AutocollantSat t={t} a={T.pripiat + 0.1} b={T.retour - 0.35} image="pripiat" titre="PRIPIAT" y={740} l={800} />
+			<BandeauSat t={t} a={T.h49} b={T.retour - 0.35} lignes={['49 000 HABITANTS']} />
+			<TamponSat x={515} y={1200} t={t} a={T.heures} fin={T.retour - 0.35} texte="VIDÉE EN QUELQUES HEURES" taille={54} />
+			<BandeauSat t={t} a={T.sauf} b={T.quarante - 0.15} lignes={['LA ZONE', 'A ÉTÉ AGRANDIE']} fond={ROUGE_SAT} couleur="#fff" />
+			<AutocollantSat t={t} a={T.quarante} b={T.toi - 0.2} image="arche" titre="TCHERNOBYL AUJOURD'HUI" y={760} l={860} />
+			<BandeauSat t={t} a={T.quarante + 0.15} b={T.toi - 0.2} lignes={['40 ANS PLUS TARD']} fond={NOIR_SAT} couleur={JAUNE_SAT} />
+			<TamponSat x={540} y={1260} t={t} a={T.habiter} fin={T.toi - 0.2} texte="INTERDIT D'Y VIVRE" taille={68} />
+			<BandeauSat t={t} a={T.toi} b={T.fin_video + 5} lignes={['ET TOI, TU SERAIS', 'DANS LE CERCLE ?']} y={200} />
 		</AbsoluteFill>
 	);
 };

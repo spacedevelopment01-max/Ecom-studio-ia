@@ -31,6 +31,7 @@ RACINE = systeme.RACINE; M = RACINE / 'moteur'
 DUREES = {'tres_courte': (12, 30), 'courte': (17, 40), 'moyenne': (40, 82), 'longue': (80, 185),
           'min3': (110, 190), 'min4': (170, 250), 'min5': (230, 310)}
 DUREES_AVANT_317 = {'courte': (25, 52)}
+DUREE_ILLUSION = (18, 55)   # 3.33 : une illusion dure ce que durent ses 5 à 7 phrases (environ 25 à 50 s), quelle que soit la durée choisie
 PREMIERE_SOMBRE = ('peur',)   # 3.21 : styles dont la première image peut être sombre (on doit y voir quelque chose)
 LONGUES = ('min4', 'min5')   # plus de 3 minutes, choisies par l'utilisateur : une vidéo normale sur YouTube, pas un Short
 SANS_VOIX = ('echappe', 'course', 'illusion', 'decoupe', 'pixels')   # styles toujours sans voix (rien à lire : pas de contrôle de voix ni d'écriture)
@@ -1025,9 +1026,13 @@ def main():
         P.append({'gravite': 'a_corriger', 'quoi': f"contrôle impossible (la durée de la vidéo) : {raison(x)}. La vidéo elle-même n’est pas en cause, "
                   "ne refais pas le rendu pour ça : lance outils/moteur.py --reparer, puis relance outils/verifier.py"})
         return ecrire_resultat(d, V, 0.0, P, [])
-    voulu = 'courte' if style == 'illusion' else (v.get('duree') or e.get('duree_videos'))   # une illusion fait toujours 35 à 50 s
-    if style in ('decoupe', 'pixels'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # la découpe : le palier du calcul (au plus « moyenne »)
+    voulu = v.get('duree') or e.get('duree_videos')
+    if style in ('decoupe', 'pixels', 'course', 'echappe'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # une vidéo calculée : le palier du calcul (au plus « moyenne »)
     bornes = DUREES_AVANT_317.get(voulu) if str(v.get('cree') or '') < DATE_317 and voulu in DUREES_AVANT_317 else DUREES.get(voulu)
+    if style == 'illusion':
+        bornes = None
+        if not DUREE_ILLUSION[0] <= duree <= DUREE_ILLUSION[1]:
+            P.append({'gravite': 'a_corriger', 'quoi': f'l’illusion dure {mmss(duree)} : 5 à 7 phrases, entre 25 et 50 s (outils/illusions/fabriquer.py)'})
     if bornes and not (bornes[0] <= duree <= bornes[1]):
         P.append({'gravite': 'a_corriger', 'quoi': f'la vidéo dure {mmss(duree)} alors que la durée choisie est {NOM_DUREE[voulu]}'})
     if duree > 310: P.append({'gravite': 'bloquant', 'quoi': f'la vidéo dure {mmss(duree)} : plus de 5 min, la durée la plus longue de Clap'})

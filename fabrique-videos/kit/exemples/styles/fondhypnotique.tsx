@@ -5,6 +5,7 @@
 //   2. python3 outils/physique/fond.py D --graine auto --compte <compte>    -> medias/fond.json, medias/fond.bin
 //   3. ce fichier en plans.tsx (les temps des plans viennent de phrases.txt), config.json avec "sousTitres": "aucun"
 //   4. python3 outils/rendu.py D
+// La place du haut : le titre va de 185 à 255 (322 sur deux lignes), les sous-titres de 760 à 850 : ce qui compte tient entre 340 et 740.
 // Ici, le haut est dessiné (des illustrations SVG simples, sans personne) ; avec de vraies images, chaque plan devient
 // <Haut><Media src="medias/….jpg" /></Haut>.
 import React from 'react';
@@ -85,7 +86,7 @@ const P2: React.FC = () => { const t = useT(); return (
 	<Haut><Svg zoom={1.02 + t * 0.008}><Ciel id="c2" haut="#5a4fc4" bas="#f4b38f" /><Ville couleur="#8f76bb" fenetres="#ffe6a8" t={t} /><Quai />
 		<Train x={1100 - 1250 * entre(t, 0.8, 4.0)} /><Panneau x={300} y={420} texte="SHIBUYA" />
 		<Chien x={640} y={694} s={0.85} t={t} queue={entre(t, 2.6, 3.4) * 14} />
-		<g opacity={entre(t, 0.2, 0.7)}><rect x={420} y={200} width={440} height={86} rx={43} fill="#ffd23f" /><text x={640} y={258} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={50} fill={SOMBRE}>Hachiko</text></g>
+		<g opacity={entre(t, 0.2, 0.7)}><rect x={420} y={296} width={440} height={86} rx={43} fill="#ffd23f" /><text x={640} y={354} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={50} fill={SOMBRE}>Hachiko</text></g>
 	</Svg></Haut>
 ); };
 // 3. « Un jour de mai 1925, le maître n'est pas rentré : il était mort au travail. »
@@ -94,7 +95,7 @@ const P3: React.FC = () => { const t = useT(); return (
 		{Array.from({length: 40}, (_, i) => <circle key={i} cx={(i * 263) % 1080} cy={(i * 97) % 420} r={2 + (i % 3)} fill="#fff" opacity={0.3 + 0.3 * Math.sin(t * 2 + i)} />)}
 		<Ville couleur="#2c2752" fenetres="#ffd27a" t={t} /><Quai couleur="#2f2850" /><Lueur x={200} y={560} r={180} c="#ffd27a" /><rect x={196} y={380} width={10} height={320} fill="#1b1733" />
 		<Train x={60 - 1300 * entre(t, 0.4, 3.6)} couleur="#7a3b52" /><Chien x={640} y={694} s={0.85} t={t} tete={6} />
-		<g transform={`translate(840 ${330 + (1 - entre(t, 0.1, 0.6)) * -40})`} opacity={entre(t, 0.1, 0.6)}><rect x={-110} y={-90} width={220} height={240} rx={16} fill="#fff8ea" /><rect x={-110} y={-90} width={220} height={60} rx={16} fill="#d84b4b" />
+		<g transform={`translate(850 ${430 + (1 - entre(t, 0.1, 0.6)) * -40})`} opacity={entre(t, 0.1, 0.6)}><rect x={-110} y={-90} width={220} height={240} rx={16} fill="#fff8ea" /><rect x={-110} y={-90} width={220} height={60} rx={16} fill="#d84b4b" />
 			<text x={0} y={-48} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={38} fill="#fff">MAI</text><text x={0} y={70} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={84} fill={SOMBRE}>1925</text></g>
 	</Svg></Haut>
 ); };
@@ -105,7 +106,7 @@ const P4: React.FC = () => { const t = useT(); const an = Math.min(1935, 1925 + 
 			{Array.from({length: 46}, (_, i) => { const y = ((i * 131 + t * (hiver ? 60 : 90)) % 1000) - 40, x = (i * 211 + Math.sin(t + i) * 30) % 1080;
 				return hiver ? <circle key={i} cx={x} cy={y} r={5 + (i % 3) * 2} fill="#fff" opacity={0.85} /> : <ellipse key={i} cx={x} cy={y} rx={12} ry={6} fill={i % 2 ? '#f08a3c' : '#d9502f'} transform={`rotate(${t * 80 + i * 40} ${x} ${y})`} />; })}
 			<Horloge x={250} y={420} h={6 + t * 0.6} /><Chien x={600} y={694} s={0.85} t={t} tete={-3} />
-			<g transform="translate(860 320)"><rect x={-120} y={-80} width={240} height={150} rx={20} fill="rgba(255,255,255,0.92)" /><text x={0} y={30} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={92} fill={SOMBRE}>{an}</text></g>
+			<g transform="translate(860 410)"><rect x={-120} y={-80} width={240} height={150} rx={20} fill="rgba(255,255,255,0.92)" /><text x={0} y={30} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={92} fill={SOMBRE}>{an}</text></g>
 		</Svg></Haut>
 	);
 };
@@ -113,7 +114,7 @@ const P4: React.FC = () => { const t = useT(); const an = Math.min(1935, 1925 + 
 const P5: React.FC = () => { const t = useT(), k = entre(t, 0, 0.6); return (
 	<Haut><Svg zoom={1.0 + t * 0.015}><Ciel id="c5j" haut="#3b3170" bas="#8a6fc4" />
 		{Array.from({length: 7}, (_, i) => <rect key={i} x={-60 + i * 170} y={-40 + ((i * 97 + t * 30) % 900)} width={150} height={110} rx={6} fill="#efe6d2" opacity={0.18} transform={`rotate(${i * 13 - 30})`} />)}
-		<g transform={`translate(540 ${540 + (1 - k) * 80}) rotate(${-4 + 2 * k}) scale(${0.78 + 0.08 * k})`} opacity={k}>
+		<g transform={`translate(540 ${548 + (1 - k) * 80}) rotate(${-4 + 2 * k}) scale(${0.6 + 0.08 * k})`} opacity={k}>
 			<rect x={-330} y={-330} width={660} height={640} rx={10} fill="#f6efdf" /><rect x={-300} y={-300} width={600} height={70} fill={SOMBRE} />
 			<text x={0} y={-250} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={52} fill="#f6efdf">1932</text>
 			<rect x={-300} y={-205} width={300} height={260} fill="#e4d8bd" /><g transform="translate(-150 40) scale(0.62)"><Chien x={0} y={0} t={t} /></g>
@@ -127,7 +128,7 @@ const P6: React.FC = () => { const t = useT(); return (
 	<Haut><Svg zoom={1.08 - t * 0.012}><Ciel id="c5" haut="#7fb3f0" bas="#fde2b8" /><Lueur x={860} y={260} r={260} c="#fff2b0" /><Ville couleur="#b7a3d8" t={t} />
 		<rect x={0} y={700} width={1080} height={260} fill="#a99bc9" />
 		<rect x={330} y={600} width={420} height={260} rx={12} fill="#7d6f9e" /><rect x={300} y={580} width={480} height={40} rx={10} fill="#6a5d8a" />
-		<rect x={410} y={680} width={260} height={84} rx={8} fill="#d4b26a" /><text x={540} y={738} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={44} fill="#3a2a10">HACHIKO</text>
+		<rect x={410} y={644} width={260} height={84} rx={8} fill="#d4b26a" /><text x={540} y={702} textAnchor="middle" fontFamily={INTER} fontWeight={900} fontSize={44} fill="#3a2a10">HACHIKO</text>
 		<Chien x={520} y={585} s={0.82} t={t} bronze />
 		{[0, 1, 2, 3, 4, 5].map((i) => <circle key={i} cx={300 + i * 96} cy={880} r={18} fill={['#ff6b8b', '#ffd23f', '#ff9f1c'][i % 3]} />)}
 	</Svg></Haut>

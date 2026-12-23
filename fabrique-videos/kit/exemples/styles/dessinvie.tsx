@@ -35,7 +35,7 @@ export const PLANS: [number, number, React.FC][] = [
 				<EcritDv x={430} y={1130} texte="Mexique" debut={1.6} />
 				<CheminDv d={route} debut={2} duree={2.6} />
 				{[0, 0.4, 0.8].map((d, i) => <VoyageDv key={i} d={route} debut={2.2 + d} duree={3.4}><PapillonVolDv s={0.12} phase={i * 0.3} /></VoyageDv>)}
-				<TamponDv x={750} y={960} taille={78} texte="≈ 5 000 km" debut={4.2} />
+				<TamponDv x={680} y={990} taille={78} texte="≈ 5 000 km" debut={4.2} />
 			</PageDv>
 		);
 	}],

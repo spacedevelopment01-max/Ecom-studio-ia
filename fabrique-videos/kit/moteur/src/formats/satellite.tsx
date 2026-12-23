@@ -41,21 +41,24 @@ export const cameraSat = (cles: CleSat[], t: number): CamSat => {
 export const ecranSat = (c: CamSat, x: number, y: number, cy = 1000): [number, number] => [540 + (x - c.x) * c.z, cy + (y - c.y) * c.z];
 export const lieuSat = (c: CamSat, lon: number, lat: number, cy = 1000) => ecranSat(c, mxSat(lon), mySat(lat), cy);
 
-export type CoucheSat = {x0: number; y0: number; x1: number; y1: number; l: number; h: number};
+export type CoucheSat = {x0: number; y0: number; x1: number; y1: number; l: number; h: number; ton?: number};
 /** le fond satellite : chaque couche (de la plus large à la plus fine, dans l'ordre de couches.json) se pose à sa place ;
- *  une couche fine n'apparaît que quand on est assez près pour qu'elle soit nette. `aerien` = les couches IGN (couleurs
- *  plus naturelles). */
+ *  une couche fine n'apparaît que quand on est assez près pour qu'elle soit nette ; une carte du monde entier se répète de l'autre
+ *  côté de la ligne de changement de date (jamais de bande vide). `ton` (écrit par outils/carte.py depuis 3.33) : la photo est
+ *  déjà éclaircie, rien à refaire ; sans lui (une carte d'avant), l'ancien réglage, où `aerien` = les couches IGN. */
 export const FondSatellite: React.FC<{couches: Record<string, CoucheSat>; cam: CamSat; cy?: number; fond?: string; aerien?: string[]}> = ({couches, cam, cy = 1000, fond = '#16261c', aerien = []}) => {
 	const L = Object.entries(couches);
 	return (
 		<AbsoluteFill style={{background: fond, overflow: 'hidden'}}>
 			{L.map(([nom, b], i) => {
 				if (i > 0 && cam.z < (b.l / (b.x1 - b.x0)) * 0.1) return null;
-				const [x, y] = ecranSat(cam, b.x0, b.y0, cy);
-				const l = (b.x1 - b.x0) * cam.z, h = (b.y1 - b.y0) * cam.z;
-				if (x > 1080 || y > 1920 || x + l < 0 || y + h < 0) return null;
-				return <Img key={nom} src={media(`medias/carte/${nom}.jpg`)} style={{position: 'absolute', left: x, top: y, width: l, height: h,
-					filter: aerien.includes(nom) ? 'saturate(1.12) contrast(1.06) brightness(1.04)' : 'saturate(1.25) brightness(1.3) contrast(1.05)'}} />;
+				return (b.x1 - b.x0 > 0.99 ? [-1, 0, 1] : [0]).map((tour) => {
+					const [x, y] = ecranSat(cam, b.x0 + tour, b.y0, cy);
+					const l = (b.x1 - b.x0) * cam.z, h = (b.y1 - b.y0) * cam.z;
+					if (x > 1080 || y > 1920 || x + l < 0 || y + h < 0) return null;
+					return <Img key={nom + tour} src={media(`medias/carte/${nom}.jpg`)} style={{position: 'absolute', left: x, top: y, width: l, height: h,
+						...(b.ton ? {} : {filter: aerien.includes(nom) ? 'saturate(1.12) contrast(1.06) brightness(1.04)' : 'saturate(1.25) brightness(1.3) contrast(1.05)'})}} />;
+				});
 			})}
 		</AbsoluteFill>
 	);
@@ -81,8 +84,8 @@ export const TamponSat: React.FC<{x: number; y: number; t: number; a: number; te
 			background: 'rgba(255,255,255,.88)', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: taille, lineHeight: 1, padding: '8px 22px 12px', borderRadius: 14, whiteSpace: 'nowrap', letterSpacing: 3}}>{texte}</div>
 	);
 };
-/** un grand bandeau de texte, de a à b (le chiffre ou la phrase qu'il faut lire) */
-export const BandeauSat: React.FC<{t: number; a: number; b: number; lignes: string[]; y?: number; fond?: string; couleur?: string; taille?: number}> = ({t, a, b, lignes, y = 250, fond = JAUNE_SAT, couleur = NOIR_SAT, taille = 84}) => {
+/** un grand bandeau de texte, de a à b (le chiffre ou la phrase qu'il faut lire), sous le titre permanent (il en cachait le bas jusqu'à 3.32) */
+export const BandeauSat: React.FC<{t: number; a: number; b: number; lignes: string[]; y?: number; fond?: string; couleur?: string; taille?: number}> = ({t, a, b, lignes, y = 306, fond = JAUNE_SAT, couleur = NOIR_SAT, taille = 84}) => {
 	const k = ressort(t, a, 170, 13) * (1 - entre(t, b, b + 0.25));
 	if (k <= 0.001) return null;
 	return (

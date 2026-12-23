@@ -47,7 +47,7 @@ const PageJeu: React.FC<{defi?: Defi; etiquette?: React.ReactNode; children: Rea
 	</div>
 );
 const Pourquoi: React.FC<{texte?: string; a: number}> = ({texte, a}) => (
-	<div style={{flex: 'none', width: 900, height: 112, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: (texte || '').length > 74 ? 36 : 42, fontWeight: 700, lineHeight: 1.25, color: '#fff', textShadow: '0 3px 12px rgba(0,0,0,.5)', opacity: entre(useT(), a, a + 0.4)}}>{texte}</div>
+	<div style={{flex: 'none', width: 830, height: 112, display: 'grid', placeItems: 'center', textWrap: 'balance', textAlign: 'center', fontSize: (texte || '').length > 74 ? 36 : 42, fontWeight: 700, lineHeight: 1.25, color: '#fff', textShadow: '0 3px 12px rgba(0,0,0,.5)', opacity: entre(useT(), a, a + 0.4)}}>{texte}</div>
 );
 
 const LETTRES = ['A', 'B', 'C', 'D'];
@@ -105,7 +105,7 @@ export const Quiz: React.FC<{question: string; choix: string[]; bonne: number; r
 				</div>
 				<div style={{marginTop: 56, height: 220}}>
 					{t < revele + 0.3 ? <CompteARebours debut={finChoix} duree={reflexion} /> : explication ? (
-						<div style={{width: 920, textAlign: 'center', fontSize: 46, fontWeight: 600, lineHeight: 1.3, color: 'rgba(255,255,255,.95)', opacity: entre(t, revele + 0.3, revele + 0.7)}}>{explication}</div>
+						<div style={{width: 830, textWrap: 'balance', textAlign: 'center', fontSize: 46, fontWeight: 600, lineHeight: 1.3, color: 'rgba(255,255,255,.95)', opacity: entre(t, revele + 0.3, revele + 0.7)}}>{explication}</div>
 					) : null}
 				</div>
 			</AbsoluteFill>
@@ -154,7 +154,7 @@ export const VraiFaux: React.FC<{affirmation: string; reponse: boolean; reflexio
 				</div>
 				<div style={{marginTop: 56, width: 930, display: 'flex', gap: 30}}>{bouton(true)}{bouton(false)}</div>
 				<div style={{marginTop: 56, height: 230, display: 'grid', placeItems: 'center'}}>
-					{!apres ? <CompteARebours debut={compteA} duree={reflexion} /> : explication ? <div style={{width: 920, textAlign: 'center', fontSize: 46, fontWeight: 600, lineHeight: 1.3, color: '#fff', opacity: entre(t, revele + 0.4, revele + 0.8)}}>{explication}</div> : null}
+					{!apres ? <CompteARebours debut={compteA} duree={reflexion} /> : explication ? <div style={{width: 830, textWrap: 'balance', textAlign: 'center', fontSize: 46, fontWeight: 600, lineHeight: 1.3, color: '#fff', opacity: entre(t, revele + 0.4, revele + 0.8)}}>{explication}</div> : null}
 				</div>
 			</AbsoluteFill>
 			{apres && (

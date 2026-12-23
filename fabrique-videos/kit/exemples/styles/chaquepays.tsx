@@ -4,15 +4,15 @@
 // les contours des pays de world-atlas, les vrais logos détourés d'outils/autocollant.py (medias/logos/<nom>.png), chacun
 // relié à son pays par un trait. Les temps (T) et les couches (COUCHES) sont écrits par un petit script (caler.py).
 // Ne recopie jamais ce sujet (recettes/sujets-pris.json) : c'est la manière qui sert d'exemple.
-// Attention : cette démo date d'avant la règle « 2, 3 choses ou plus par pays » ; plusieurs pays n'y en citent qu'une.
-// Une nouvelle vidéo en cite toujours 2 ou plus par pays (recettes/styles/chaquepays.md).
+// Attention : cette démo date d'avant la règle « 2, 3 choses ou plus par pays » (recettes/styles/chaquepays.md ; ici, plusieurs pays
+// n'en ont qu'une), et d'avant celle du premier pays : une nouvelle vidéo commence par celui dont la réponse surprend le plus.
 import React from 'react';
-import {AbsoluteFill, Img, Easing, interpolate} from 'remotion';
+import {AbsoluteFill, Img, Easing} from 'remotion';
 import {geoMercator, geoPath} from 'd3-geo';
 import {media, useT, ressort, entre, LILITA} from '../formats/base';
 import {PAYS_GEO} from '../formats/pays';   // contours des pays, la Crimée avec l'Ukraine
-import {mxSat, mySat, CamSat, TitreSujetSat, usePolicesSat} from '../formats/satellite';
-const COUCHES = {"monde": {"x0": 0.0, "y0": 0.0, "x1": 1.0, "y1": 1.0, "l": 4096, "h": 4096}, "europe": {"x0": 0.4609375, "y0": 0.28125, "x1": 0.5625, "y1": 0.40625, "l": 3328, "h": 4096}, "nord": {"x0": 0.5, "y0": 0.203125, "x1": 0.59375, "y1": 0.328125, "l": 1536, "h": 2048}, "turquie": {"x0": 0.5625, "y0": 0.359375, "x1": 0.640625, "y1": 0.40625, "l": 1280, "h": 768}, "usa": {"x0": 0.140625, "y0": 0.328125, "x1": 0.328125, "y1": 0.4375, "l": 3072, "h": 1792}, "japon": {"x0": 0.8359375, "y0": 0.3515625, "x1": 0.9140625, "y1": 0.421875, "l": 2560, "h": 2304}, "canada": {"x0": 0.09375, "y0": 0.1875, "x1": 0.375, "y1": 0.40625, "l": 2304, "h": 1792}, "mexique": {"x0": 0.171875, "y0": 0.390625, "x1": 0.265625, "y1": 0.46875, "l": 1536, "h": 1280}, "bresil": {"x0": 0.28125, "y0": 0.46875, "x1": 0.4375, "y1": 0.625, "l": 1280, "h": 1280}, "australie": {"x0": 0.796875, "y0": 0.515625, "x1": 0.9375, "y1": 0.65625, "l": 2304, "h": 2304}};
+import {mxSat, mySat, CamSat, FondSatellite, TitreSujetSat, usePolicesSat} from '../formats/satellite';
+const COUCHES = {"monde": {"x0": 0.0, "y0": 0.0, "x1": 1.0, "y1": 1.0, "l": 4096, "h": 4096, "ton": 1}, "europe": {"x0": 0.4609375, "y0": 0.28125, "x1": 0.5625, "y1": 0.40625, "l": 3328, "h": 4096, "ton": 1}, "nord": {"x0": 0.5, "y0": 0.203125, "x1": 0.59375, "y1": 0.328125, "l": 1536, "h": 2048, "ton": 1}, "turquie": {"x0": 0.5625, "y0": 0.359375, "x1": 0.640625, "y1": 0.40625, "l": 1280, "h": 768, "ton": 1}, "usa": {"x0": 0.140625, "y0": 0.328125, "x1": 0.328125, "y1": 0.4375, "l": 3072, "h": 1792, "ton": 1}, "japon": {"x0": 0.8359375, "y0": 0.3515625, "x1": 0.9140625, "y1": 0.421875, "l": 2560, "h": 2304, "ton": 1}, "canada": {"x0": 0.09375, "y0": 0.1875, "x1": 0.375, "y1": 0.40625, "l": 2304, "h": 1792, "ton": 1}, "mexique": {"x0": 0.171875, "y0": 0.390625, "x1": 0.265625, "y1": 0.46875, "l": 1536, "h": 1280, "ton": 1}, "bresil": {"x0": 0.28125, "y0": 0.46875, "x1": 0.4375, "y1": 0.625, "l": 1280, "h": 1280, "ton": 1}, "australie": {"x0": 0.796875, "y0": 0.515625, "x1": 0.9375, "y1": 0.65625, "l": 2304, "h": 2304, "ton": 1}};
 
 
 // moments (en secondes) : remplis d'après phrases.txt
@@ -101,7 +101,7 @@ const cameraLibre = (t: number): Cam => {
 	return {x: v.a.x + (v.b.x - v.a.x) * s, y: v.a.y + (v.b.y - v.a.y) * s, z: Math.exp(lz)};
 };
 
-const CY = 1060;
+const CY = 1060, HAUT = 385;   // HAUT : le bas du titre permanent, rien ne passe derrière lui
 const ecran = (c: Cam, x: number, y: number) => [540 + (x - c.x) * c.z, CY + (y - c.y) * c.z];
 
 // places des cartes au-dessus du pays (décalage en pixels, à l'échelle 1)
@@ -120,8 +120,8 @@ const Carte: React.FC<{e: Etape; b: Bonbon; j: number; c: Cam; t: number; tm: nu
 	const echelle = Math.max(0.22, Math.min(1, c.z / e.z));
 	const [dx, dy] = PLACES[n][j];
 	const Lp = (n === 1 ? 560 : n === 2 ? 440 : 330) * echelle;
-	// le logo reste toujours entier dans l'écran
-	const cx = Math.max(Lp / 2 + 24, Math.min(1080 - Lp / 2 - 24, px + dx * echelle)), cy = py + dy * echelle;
+	// le logo reste toujours entier dans l'écran, sous le titre
+	const cx = Math.max(Lp / 2 + 24, Math.min(1080 - Lp / 2 - 24, px + dx * echelle)), cy = Math.max(HAUT + Lp * 0.4, py + dy * echelle);
 	const L = Lp * k;
 	const trait = entre(t, tm, tm + 0.3) * k;
 	return (
@@ -157,22 +157,9 @@ const Voyage: React.FC = () => {
 	const c = camera(t);
 	const proj = geoMercator().scale(c.z / (2 * Math.PI)).translate([540 - (c.x - 0.5) * c.z, CY - (c.y - 0.5) * c.z]);
 	const chemin = geoPath(proj);
-	const couches = Object.entries(COUCHES as Record<string, {x0: number; y0: number; x1: number; y1: number; l: number}>);
 	return (
 		<AbsoluteFill style={{background: '#0a3d78', overflow: 'hidden'}}>
-			<AbsoluteFill style={{filter: 'saturate(1.55) brightness(1.28) contrast(1.06)'}}>
-				{couches.map(([nom, b]) => {
-					// une couche fine ne s'affiche que quand on est assez près (sinon la carte du monde suffit)
-					if (nom !== 'monde' && c.z < b.l / (b.x1 - b.x0) * 0.12) return null;
-					// la carte du monde se répète de l'autre côté de la ligne de changement de date (jamais de bande vide)
-					return (nom === 'monde' ? [-1, 0, 1] : [0]).map((tour) => {
-						const [x, y] = ecran(c, b.x0 + tour, b.y0);
-						const l = (b.x1 - b.x0) * c.z, h = (b.y1 - b.y0) * c.z;
-						if (x > 1080 || y > 1920 || x + l < 0 || y + h < 0) return null;
-						return <Img key={nom + tour} src={media(`medias/carte/${nom}.jpg`)} style={{position: 'absolute', left: x, top: y, width: l, height: h}} />;
-					});
-				})}
-			</AbsoluteFill>
+			<FondSatellite couches={COUCHES} cam={c} cy={CY} fond="#0a3d78" />
 			<svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0}}>
 				{ETAPES.map((e, i) => {
 					const f = PAYS_GEO.find((p) => p.properties?.name === e.geo);

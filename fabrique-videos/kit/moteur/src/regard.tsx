@@ -1,5 +1,6 @@
 // 3.33 : pendant le rendu, Clap regarde lui-même les textes de l'image, toutes les demi-secondes : un texte qui sort de l'écran,
-// caché par les sous-titres, écrit sur un autre texte ou recouvert en partie par un dessin. Avant, seul un œil sur des images
+// caché par les sous-titres, écrit sur un autre texte, recouvert en partie par un dessin, ou posé là où TikTok, Shorts et Reels
+// mettent leurs onglets, leurs boutons et leur légende. Avant, seul un œil sur des images
 // de 240 pixels de large pouvait le voir, et il en passait (même dans les exemples de Clap). Chaque image regardée écrit ce
 // qu'elle a trouvé dans le journal du rendu, sur une ligne que outils/rendu.py lit, range par moments et explique : un défaut ne
 // compte que s'il dure (au moins deux images de suite), jamais pendant l'entrée ou la sortie d'un élément.
@@ -12,12 +13,15 @@ export const MARQUE_REGARD = '[clap-textes]';
 const L = 1080, H = 1920;
 /** un texte à moins de 20 pixels du bord a l'air coupé */
 export const MARGE = 20;
-/** « bord » : hors de l'écran ou collé au bord ; « sous-titres » : dessous ; « texte » : sous un autre texte ; « dessin » : recouvert en partie */
-export type Defaut = {q: 'bord' | 'sous-titres' | 'texte' | 'dessin'; t: string; cote?: string; px?: number; par?: string; y: number};
+/** « bord » : hors de l'écran ou collé au bord ; « application » : sous les onglets, les boutons ou la légende des applications ;
+ *  « sous-titres » : dessous ; « texte » : sous un autre texte ; « dessin » : recouvert en partie */
+export type Defaut = {q: 'bord' | 'application' | 'sous-titres' | 'texte' | 'dessin'; t: string; cote?: string; px?: number; par?: string; y: number};
 type Boite = {x: number; y: number; x2: number; y2: number};
 type Texte = {e: Element; t: string; b: Boite; st: boolean};
 
 const LETTRE = /[\p{L}\p{N}]/u;
+/** ce que les applications posent sur la vidéo, en pixels de l'image */
+const CACHES: [string, Boite][] = [['en haut', {x: 0, y: 0, x2: L, y2: 176}], ['à droite', {x: 955, y: 900, x2: L, y2: 1650}], ['en bas', {x: 0, y: 1525, x2: L, y2: H}]];
 const aire = (b: Boite) => Math.max(0, b.x2 - b.x) * Math.max(0, b.y2 - b.y);
 const croise = (a: Boite, b: Boite): Boite => ({x: Math.max(a.x, b.x), y: Math.max(a.y, b.y), x2: Math.min(a.x2, b.x2), y2: Math.min(a.y2, b.y2)});
 
@@ -102,7 +106,12 @@ function chercher(racine: Element): Defaut[] {
 		// 1. hors de l'écran, ou collé au bord
 		const hors: [string, number][] = [['à gauche', MARGE - b.x], ['à droite', b.x2 - (L - MARGE)], ['en haut', -encre(b).y], ['en bas', encre(b).y2 - H]];
 		const pire = hors.sort((p, q) => q[1] - p[1])[0];
-		if (pire[1] > 0 && b.x < L && b.x2 > 0 && b.y < H && b.y2 > 0) noter({q: 'bord', t: phrase(x.e), cote: pire[0], px: Math.round(pire[1]), y: b.y});
+		if (x.e.closest('[data-gros-plan]')) continue;   // la caméra s'est approchée d'un visage : le tableau sort de l'écran exprès
+		if (pire[1] > 0 && b.x < L && b.x2 > 0 && b.y < H && b.y2 > 0) { noter({q: 'bord', t: phrase(x.e), cote: pire[0], px: Math.round(pire[1]), y: b.y}); continue; }
+		// sous l'interface des applications ; jamais un petit texte (une source) ni un détail d'un dessin (`data-decor`)
+		if (x.st || b.y2 - b.y < 40 || x.e.closest('[data-decor]')) continue;
+		const A = encre(b), cache = CACHES.find(([, z]) => { const c = croise(A, z); return c.x2 - c.x > 14 && c.y2 - c.y > 8 && aire(c) > 0.03 * aire(A); });
+		if (cache) noter({q: 'application', t: phrase(x.e), cote: cache[0], y: b.y});
 	}
 	// 2. un texte sur un autre (les sous-titres en premier) : les deux se voient, l'un sur l'autre
 	for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {

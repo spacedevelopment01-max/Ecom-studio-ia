@@ -13,14 +13,14 @@ const Coeur: React.FC<{x: number; y: number}> = ({x, y}) => {
 	const t = useTA(), th = useThemeBh(), k = 1 + 0.08 * Math.max(0, Math.sin(t * 7));
 	return (
 		<g transform={`translate(${x} ${y}) scale(${k * 2.2}) translate(-100 -100)`}>
-			<Trace d="M100 170 C 40 125 18 95 30 62 C 42 32 82 30 100 62 C 118 30 158 32 170 62 C 182 95 160 125 100 170 Z" remplir="#ff6b81" couleur={th.encre} filtre="crayon-bh" />
-			<g opacity={t > 0.6 ? 1 : 0} stroke={th.encre} strokeWidth={4} strokeLinecap="round"><circle cx={80} cy={88} r={7} fill="#fff" /><circle cx={120} cy={88} r={7} fill="#fff" /><circle cx={81} cy={89} r={3} fill={th.encre} /><circle cx={121} cy={89} r={3} fill={th.encre} /><path d="M 88 110 Q 100 120 112 110" fill="none" /></g>
+			<Trace d="M100 170 C 40 125 18 95 30 62 C 42 32 82 30 100 62 C 118 30 158 32 170 62 C 182 95 160 125 100 170 Z" remplir="#ff6b81" couleur={th.encre} filtre="crayon-bh" debut={-1} />
+			<g stroke={th.encre} strokeWidth={4} strokeLinecap="round"><circle cx={80} cy={88} r={7} fill="#fff" /><circle cx={120} cy={88} r={7} fill="#fff" /><circle cx={81} cy={89} r={3} fill={th.encre} /><circle cx={121} cy={89} r={3} fill={th.encre} /><path d="M 88 110 Q 100 120 112 110" fill="none" /></g>
 		</g>
 	);
 };
 
 export const PLANS: [number, number, React.FC][] = [
-	// l'accroche : titre visible dès l'image 0, le bonhomme réagit, une onomatopée claque
+	// l'accroche : dès l'image 0, le titre, le cœur déjà dessiné (debut={-1}) et le bonhomme qui réagit ; une onomatopée claque
 	[0, 5, () => (
 		<PlanBh titre={'Pourquoi ton cœur\nbat plus vite ?'} surligne="plus vite" titreDebut={-1}>
 			<Bonhomme x={330} y={1320} s={1.2} pose={[[0, 'choc'], [1.2, 'explique']]} humeur={[[0, 'peur'], [1.2, 'content']]} tenue={MOI} entree="aucune" />

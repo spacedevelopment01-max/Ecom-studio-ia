@@ -39,7 +39,7 @@ export const PLANS: [number, number, React.FC][] = [
 		<P debut={12}>
 			<Rubrique texte="Le détail fou" ton="alerte" />
 			<Tete x={300} y={1000} s={0.75} humeur="grimace" effet="eclairs" />
-			<LoupeQuotidien e="☝️" x={720} y={760} r={200} t0={0.3} vers={[420, 960]} legende="Nerf coupé : pas de rides" />
+			<LoupeQuotidien e="☝️" x={690} y={760} r={200} t0={0.3} vers={[420, 960]} legende="Nerf coupé : pas de rides" />
 		</P>
 	)],
 	// pourquoi ça existe : l'idée des chercheurs, avec ses mots justes

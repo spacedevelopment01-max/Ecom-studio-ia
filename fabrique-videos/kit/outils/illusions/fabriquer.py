@@ -140,13 +140,13 @@ def main():
     if famille == 'silhouette': R['taille'] = rayon_plein(scene, duree)
     meta = scene.ecrire(D, duree)
     fond, couleurs, texte = PALETTES[R['palette']]
-    centre_y = (haut + 1830) / 2
+    centre_y = (haut + FA.BAS) / 2
     S = {'version': 2, 'famille': famille, 'sujet': sujet, 'graine': graine, 'mode': 'silhouette' if famille == 'silhouette' else 'lueur',
          'accroche': accroche, 'defi': defi, 'texte': texte, 'couleurs': couleurs, 'taille': R['taille'], 'alpha': R['alpha'],
          'echelle': round(scene.echelle, 4), 'fond': {'cx': 540, 'cy': round(centre_y), 'r': 700, 'couleur': fond}, **meta}
     if famille == 'silhouette':
         lune = R['silhouette'] == 'lune'; c1 = couleurs[1]; c0 = couleurs[0]
-        rd = min(470, (1830 - haut) / 2)
+        rd = min(470, (FA.BAS - haut) / 2)
         S['silhouette'] = {'couleur': 'rgba(8,8,14,1)' if lune else c1,
                            'disque': {'cx': 540, 'cy': round(centre_y), 'r': round(rd), 'centre': c0.replace(',1)', ',0.95)'), 'bord': c1.replace(',1)', ',0.55)')} if lune else None}
         if not lune: S['silhouette'].pop('disque')

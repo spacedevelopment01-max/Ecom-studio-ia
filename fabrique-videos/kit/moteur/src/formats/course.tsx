@@ -9,9 +9,10 @@ import {INTER, ressort} from './base';
 import {ToilePhysique, useDonnees, useOctets, hasard, borne, typo, IPS} from './physique';
 
 type Equipe = {nom: string; sens: 'h' | 'v' | 'croix' | 'croix2' | 'plus' | 'disque'; bandes: string[]};
-type Bloc = {casse: number | null; coups: number[]; pv: number};
+// fissure = déjà abîmé au départ ; tombe = il cède tout seul (courses longues), après une seconde à trembler
+type Bloc = {casse: number | null; coups: number[]; pv: number; fissure?: boolean; tombe?: boolean};
 type SceneCourse = {accroche: string; centre: [number, number]; ra: number; ep: number; nbBlocs: number; angle0: number; omega: number; bumper: number; rayon: number;
-	hz: number; nbEch: number; equipes: Equipe[]; elim: (number | null)[]; vainqueur: number; tv: number; duree: number; blocs: Bloc[]; graine: number};
+	hz: number; nbEch: number; equipes: Equipe[]; elim: (number | null)[]; vainqueur: number; tv: number; duree: number; blocs: Bloc[]; chute?: number; graine: number};
 
 /* ---------- les drapeaux, dessinés simplement ---------- */
 export function dessinerDrapeau(c: CanvasRenderingContext2D, e: Equipe, x: number, y: number, r: number) {
@@ -58,7 +59,7 @@ const MiniDrapeau: React.FC<{e: Equipe; taille: number; eteint?: boolean}> = ({e
 	return <canvas ref={ref} width={taille * 2} height={taille * 2} style={{width: taille, height: taille, borderRadius: '50%', boxShadow: '0 0 0 2px rgba(255,255,255,0.25)', opacity: eteint ? 0.35 : 1, filter: eteint ? 'grayscale(0.7)' : 'none', flex: 'none'}} />;
 };
 
-export const Course: React.FC<{accroche?: string; accent?: number; regle?: string; graineVisible?: boolean}> = ({accroche, accent = 2, regle = 'Chaque choc abîme le mur. Par un trou, la bille est éliminée.', graineVisible = true}) => {
+export const Course: React.FC<{accroche?: string; accent?: number; regle?: string; graineVisible?: boolean}> = ({accroche, accent = 2, regle, graineVisible = true}) => {
 	const S = useDonnees<SceneCourse>('course.json');
 	const Bn = useOctets('course.bin');
 	const f = useCurrentFrame(), t = f / IPS;
@@ -106,16 +107,18 @@ export const Course: React.FC<{accroche?: string; accent?: number; regle?: strin
 				}
 				return;
 			}
-			const coups = b.coups.filter((x) => x <= t).length, abime = b.pv > 0 ? coups / b.pv : 0;
+			const coups = b.coups.filter((x) => x <= t).length, alerte = b.tombe && b.casse !== null ? borne((t - b.casse + 1.2) / 1.2) : 0;
+			const abime = Math.max(b.pv > 0 ? coups / b.pv : 0, b.fissure ? 0.8 : 0, alerte), traits = b.fissure || alerte > 0.3 ? 4 : Math.min(coups, 4);
+			const ecart = alerte ? 5 * alerte * Math.sin(t * 95) : 0;
 			const dernierCoup = b.coups.filter((x) => x <= t).pop() ?? -9, choc = Math.exp(-(t - dernierCoup) / 0.12);
-			c.beginPath(); c.arc(cx, cy, S.ra + S.ep, a0, a1); c.arc(cx, cy, S.ra, a1, a0, true); c.closePath();
+			c.beginPath(); c.arc(cx, cy, S.ra + S.ep + ecart, a0, a1); c.arc(cx, cy, S.ra + ecart, a1, a0, true); c.closePath();
 			const r0 = 236 - 30 * abime, g0 = 242 - 120 * abime, b0 = 244 - 130 * abime;
 			c.fillStyle = `rgb(${Math.round(r0 + 19 * choc)},${Math.round(g0 + 13 * choc)},${Math.round(b0 + 11 * choc)})`; c.fill();
 			c.strokeStyle = 'rgba(20,60,62,0.55)'; c.lineWidth = 3; c.stroke();
 			// les fissures (une de plus à chaque coup)
 			c.strokeStyle = 'rgba(60,40,40,0.65)'; c.lineWidth = 2.2;
-			for (let q = 0; q < Math.min(coups, 4); q++) {
-				const am = a0 + (a1 - a0) * (0.25 + 0.5 * hasard(k * 11 + q)), r1 = S.ra + 4, r2 = S.ra + S.ep * (0.45 + 0.5 * hasard(k * 5 + q));
+			for (let q = 0; q < traits; q++) {
+				const am = a0 + (a1 - a0) * (0.25 + 0.5 * hasard(k * 11 + q)), r1 = S.ra + 4 + ecart, r2 = S.ra + ecart + S.ep * (0.45 + 0.5 * hasard(k * 5 + q));
 				const dv = (hasard(k * 3 + q * 7) - 0.5) * 0.06;
 				c.beginPath(); c.moveTo(cx + Math.cos(am) * r1, cy + Math.sin(am) * r1);
 				c.lineTo(cx + Math.cos(am + dv) * (r1 + r2) / 2, cy + Math.sin(am + dv) * (r1 + r2) / 2);
@@ -171,7 +174,7 @@ export const Course: React.FC<{accroche?: string; accent?: number; regle?: strin
 		<AbsoluteFill>
 			<ToilePhysique dessin={dessin} />
 			<AbsoluteFill style={{alignItems: 'center', pointerEvents: 'none'}}>
-				<div style={{marginTop: 150, width: 960, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: titre.length > 36 ? 72 : 84, lineHeight: 1.08, color: '#fff', textShadow: '0 6px 0 rgba(0,0,0,0.3), 0 0 30px rgba(0,0,0,0.3)', textWrap: 'balance'} as React.CSSProperties}>
+				<div style={{marginTop: 190, width: 960, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: titre.length > 36 ? 72 : 84, lineHeight: 1.08, color: '#fff', textShadow: '0 6px 0 rgba(0,0,0,0.3), 0 0 30px rgba(0,0,0,0.3)', textWrap: 'balance'} as React.CSSProperties}>
 					{mots.slice(0, coupe).join(' ')}<br /><span style={{color: '#FFD23F'}}>{mots.slice(coupe).join(' ')}</span>
 				</div>
 			</AbsoluteFill>
@@ -195,7 +198,7 @@ export const Course: React.FC<{accroche?: string; accent?: number; regle?: strin
 							<MiniDrapeau e={S.equipes[iDernier]} taille={52} />{`Hors course : ${S.equipes[iDernier].nom}`}
 						</div>
 					) : (
-						<div style={{position: 'absolute', top: cy + S.ra + S.ep + 118, width: 900, textAlign: 'center', fontFamily: INTER, fontWeight: 700, fontSize: 38, lineHeight: 1.25, color: 'rgba(225,245,240,0.85)', textWrap: 'balance'} as React.CSSProperties}>{typo(regle)}</div>
+						<div style={{position: 'absolute', top: cy + S.ra + S.ep + 118, width: 900, textAlign: 'center', fontFamily: INTER, fontWeight: 700, fontSize: 38, lineHeight: 1.25, color: 'rgba(225,245,240,0.85)', textWrap: 'balance'} as React.CSSProperties}>{typo(regle || (S.chute ? `Par un trou, la bille est éliminée. Et toutes les ${Math.round(S.chute)} secondes, un bloc tombe tout seul.` : 'Chaque choc abîme le mur. Par un trou, la bille est éliminée.'))}</div>
 					)}
 				</AbsoluteFill>
 			)}

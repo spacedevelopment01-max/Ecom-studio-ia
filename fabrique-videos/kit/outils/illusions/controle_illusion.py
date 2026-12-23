@@ -70,7 +70,7 @@ def lignes(texte, taille, largeur=None):
 
 def bas_des_textes(n_accroche, n_defi):
     """Le bas (en pixels) du bloc de textes en haut de l'image (voir Accroche dans moteur/src/formats/illusion/commun.tsx)."""
-    return 170 + 12 + n_accroche * 72 * 1.12 + 22 + n_defi * round(72 * 0.74) * 1.1 * 1.12   # 1,12 : le petit rebond d'apparition
+    return 184 + 12 + n_accroche * 72 * 1.12 + 22 + n_defi * round(72 * 0.74) * 1.1 * 1.12   # 1,12 : le petit rebond d'apparition
 
 
 def lire(D):

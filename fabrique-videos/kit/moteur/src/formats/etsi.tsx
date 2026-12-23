@@ -71,7 +71,7 @@ const Constat: React.FC<{texte: string; fort?: string; y: number; debut: number;
 	const t = useTA(), k = ressortA(t, debut, 170, 14), kf = ressortA(t, debut + 0.35, 200, 12);
 	return (
 		<AbsoluteFill style={{alignItems: 'center', paddingTop: y, pointerEvents: 'none'}}>
-			<div style={{width: 900, textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: 56, lineHeight: 1.08, color: clair ? '#0b2544' : '#fff', textShadow: clair ? 'none' : '0 4px 18px #000', opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - k) * 30}px)`}}>
+			<div style={{width: 830, textWrap: 'balance', textAlign: 'center', fontFamily: BRICOLAGE, fontWeight: 800, fontSize: Math.max(texte.length, (fort || '').length) > 26 ? 50 : 56, lineHeight: 1.08, color: clair ? '#0b2544' : '#fff', textShadow: clair ? 'none' : '0 4px 18px #000', opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - k) * 30}px)`}}>
 				{insec(texte)}{fort && <><br /><span style={{color: clair ? '#d9480f' : ACCENT, display: 'inline-block', transform: `scale(${0.8 + 0.2 * kf})`, opacity: Math.min(1, kf * 1.5)}}>{insec(fort)}</span></>}
 			</div>
 		</AbsoluteFill>
@@ -95,7 +95,7 @@ export const PlanEtsi: React.FC<{fond?: FondEtsi; question?: string; accent?: st
 				<g transform={`translate(${vers[0]} ${vers[1]}) scale(${z}) translate(${-vers[0]} ${-vers[1]})`}>{children}</g>
 			</svg>
 			{question && <Question texte={question} accent={accent} kicker={kicker} debut={questionDebut} taille={questionTaille} clair={clair} />}
-			{temps && <Temps texte={temps} y={question ? 420 : 160} debut={tempsDebut} />}
+			{temps && <Temps texte={temps} y={question ? Math.max(420, Math.round(200 + (kicker ? 36 : 0) + question.split('\n').length * questionTaille * 0.98 + questionTaille * 0.14)) : 190} debut={tempsDebut} />}
 			{constat && <Constat texte={constat.texte} fort={constat.fort} y={constat.y ?? 1080} debut={constat.debut ?? 0.4} clair={clair} />}
 			{fl > 0 && <AbsoluteFill style={{background: '#fff', opacity: fl * 0.8}} />}
 		</AbsoluteFill>
@@ -266,7 +266,7 @@ export const CoupeSol: React.FC<{couches?: {nom: string; couleur: string; part: 
 	return (
 		<g>
 			<rect x={0} y={60} width={w} height={30} fill="#57c27a" />
-			{couches.map((c, i) => { const hh = c.part * H, y = y0; y0 += hh; const k = entreA(t, debut + i * 0.25, debut + 0.4 + i * 0.25); return <g key={i} opacity={k}><rect x={0} y={y} width={w} height={hh + 1} fill={c.couleur} /><text x={w - 30} y={y + hh / 2 + 11} textAnchor="end" fontFamily={INSTRUMENT} fontWeight={700} fontSize={30} fill="#1a1a1a" opacity={0.8}>{c.nom}</text></g>; })}
+			{couches.map((c, i) => { const hh = c.part * H, y = y0; y0 += hh; const k = entreA(t, debut + i * 0.25, debut + 0.4 + i * 0.25); return <g key={i} opacity={k}><rect x={0} y={y} width={w} height={hh + 1} fill={c.couleur} /><text x={w - 76} y={y + hh / 2 + 11} textAnchor="end" fontFamily={INSTRUMENT} fontWeight={700} fontSize={30} fill="#1a1a1a" opacity={0.8}>{c.nom}</text></g>; })}
 			{tr > 0 && <g><rect x={w * 0.3 - 20} y={60} width={40} height={tr * (H + 30)} fill="#111" /><path d={`M ${w * 0.3 - 30} ${60 + tr * (H + 30)} l 30 30 l 30 -30`} fill="#ffd23f" /></g>}
 		</g>
 	);

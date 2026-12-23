@@ -102,19 +102,21 @@ export const TamponDossier: React.FC<{t: number; a: number; texte: string; x?: n
 			fontFamily: SERRE_DOS, fontWeight: 700, fontSize: taille, lineHeight: 1, padding: '10px 26px 14px', letterSpacing: 4, whiteSpace: 'nowrap', background: 'rgba(239,227,200,.94)', boxShadow: '0 8px 20px rgba(0,0,0,.45)'}}>{texte}</div>
 	);
 };
-/** une gravure ou une photo ancienne (medias/gravures/<image>.jpg) punaisée : bord de papier, deux rubans, légende */
-export const GravureDossier: React.FC<{t: number; a: number; b: number; image: string; y?: number; l?: number; angle?: number; legende?: string}> = ({t, a, b, image, y = 470, l = 920, angle = -2.5, legende}) => {
+/** une gravure ou une photo ancienne (medias/gravures/<image>.jpg) punaisée : bord de papier, deux rubans, légende ; `x` = son milieu,
+ *  `l` = sa largeur (petite, elle se pose à côté du lieu, sur la carte de l'ouverture), `h` = sa hauteur au plus : une image tout
+ *  en hauteur ne descend jamais sur les sous-titres (entière sur du papier ; petite, on n'en voit que le haut) */
+export const GravureDossier: React.FC<{t: number; a: number; b: number; image: string; x?: number; y?: number; l?: number; h?: number; angle?: number; legende?: string}> = ({t, a, b, image, x = 540, y = 470, l = 920, h = l < 600 ? l * 0.72 : 1290 - y, angle = -2.5, legende}) => {
 	const k = ressort(t, a, 140, 15);
 	const o = 1 - entre(t, b, b + 0.35);
 	if (k <= 0.001 || o <= 0) return null;
 	const z = 1 + 0.04 * entre(t, a, b);
 	return (
-		<div style={{position: 'absolute', left: 540 - l / 2, top: y - 20, width: l, transform: `translateY(${(1 - k) * 120}px) rotate(${angle}deg) scale(${z})`, opacity: o * Math.min(1, k * 1.5),
+		<div style={{position: 'absolute', left: x - l / 2, top: y - 20, width: l, boxSizing: 'border-box', transform: `translateY(${(1 - k) * 120}px) rotate(${angle}deg) scale(${z})`, opacity: o * Math.min(1, k * 1.5),
 			background: PAPIER_DOS, padding: 18, boxShadow: '0 24px 50px rgba(0,0,0,.6)'}}>
-			<Img src={media(`medias/gravures/${image}.jpg`)} style={{width: '100%', display: 'block'}} />
-			<div style={{position: 'absolute', left: 60, top: -22, width: 170, height: 46, background: 'rgba(222,205,160,.82)', transform: 'rotate(-6deg)'}} />
-			<div style={{position: 'absolute', right: 60, top: -20, width: 170, height: 46, background: 'rgba(222,205,160,.82)', transform: 'rotate(5deg)'}} />
-			{legende && <div style={{fontFamily: MACHINE_DOS, fontSize: 30, color: ENCRE_DOS, marginTop: 12, textAlign: 'center'}}>{legende}</div>}
+			<Img src={media(`medias/gravures/${image}.jpg`)} style={{width: '100%', maxHeight: h, objectFit: l < 600 ? 'cover' : 'contain', objectPosition: 'top', display: 'block'}} />
+			<div style={{position: 'absolute', left: l * 0.065, top: -22, width: Math.min(170, l * 0.3), height: 46, background: 'rgba(222,205,160,.82)', transform: 'rotate(-6deg)'}} />
+			<div style={{position: 'absolute', right: l * 0.065, top: -20, width: Math.min(170, l * 0.3), height: 46, background: 'rgba(222,205,160,.82)', transform: 'rotate(5deg)'}} />
+			{legende && <div style={{fontFamily: MACHINE_DOS, fontSize: l < 600 ? 26 : 32, lineHeight: 1.15, color: ENCRE_DOS, marginTop: 12, textAlign: 'center'}}>{legende}</div>}
 		</div>
 	);
 };
@@ -143,11 +145,14 @@ export const RatureDossier: React.FC<{t: number; a: number; x: number; y: number
 	);
 };
 /** le titre permanent : « DOSSIER <numéro> » en rouge, puis le sujet sur papier ; toujours en haut */
-export const TitreDossier: React.FC<{numero: string; titre: string; y?: number}> = ({numero, titre, y = 190}) => (
+export const TitreDossier: React.FC<{numero: string; titre: string; y?: number}> = ({numero, titre, y = 190}) => {
+	const taille = Math.round(Math.max(38, Math.min(58, 812 / (8 + numero.length + titre.length) / 0.47 - 4)));   // 3.33 : aussi grand que la place le permet
+	return (
 	<AbsoluteFill style={{alignItems: 'center', paddingTop: y}}>
 		<div style={{display: 'flex', alignItems: 'stretch', boxShadow: '0 10px 26px rgba(0,0,0,.55)'}}>
-			<div style={{background: ROUGE_DOS, color: CREME_DOS, fontFamily: SERRE_DOS, fontWeight: 700, fontSize: 46, padding: '10px 20px 12px', letterSpacing: 2}}>DOSSIER {numero}</div>
-			<div style={{background: PAPIER_DOS, color: ENCRE_DOS, fontFamily: SERRE_DOS, fontWeight: 700, fontSize: 46, padding: '10px 24px 12px', letterSpacing: 2}}>{titre}</div>
+			<div style={{background: ROUGE_DOS, color: CREME_DOS, fontFamily: SERRE_DOS, fontWeight: 700, fontSize: taille, padding: '10px 20px 12px', letterSpacing: 2, whiteSpace: 'nowrap'}}>DOSSIER {numero}</div>
+			<div style={{background: PAPIER_DOS, color: ENCRE_DOS, fontFamily: SERRE_DOS, fontWeight: 700, fontSize: taille, padding: '10px 24px 12px', letterSpacing: 2}}>{titre}</div>
 		</div>
 	</AbsoluteFill>
-);
+	);
+};

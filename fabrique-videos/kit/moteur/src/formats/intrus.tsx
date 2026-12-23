@@ -381,7 +381,7 @@ export const FinIntrus: React.FC<{manches?: {titre: string; motif?: string; intr
 				<div style={{marginTop: 28, display: 'inline-flex', alignItems: 'center', gap: 14, background: '#fff', color: encre, fontWeight: 900, fontSize: 50, padding: '14px 36px', borderRadius: 999, opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>
 					{sous} <EmojiCouleur e="👇" taille={52} style={{transform: `translateY(${Math.sin(t * 7) * 5}px)`}} />
 				</div>
-				<div style={{marginTop: 50, display: 'flex', flexDirection: 'column', gap: 18, width: 900}}>
+				<div style={{marginTop: 50, display: 'flex', flexDirection: 'column', gap: 18, width: 830}}>
 					{manches.map((m, i) => {
 						const km = ressort(t, 0.7 + i * 0.22);
 						return (

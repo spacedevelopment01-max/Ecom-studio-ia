@@ -159,7 +159,7 @@ def calculer(D, a, noter=True):
     if not a.get('reponse'): sys.exit('Il faut --reponse "…" (ce qu’il faut deviner, écrit à la fin).')
     graine = commun.choisir_graine(a, 'pixels', D.name)
     rng = np.random.default_rng(graine)
-    palier = a.get('duree') if a.get('duree') in PALIERS else ('courte' if not a.get('duree') else 'moyenne')
+    palier = commun.duree_voulue(a, D)[0]
     duree = PALIERS[palier]
     centre = tuple(float(v) for v in str(a.get('centre') or '0.5,0.5').split(','))[:2]
     im = recadrer(a['image'], centre)

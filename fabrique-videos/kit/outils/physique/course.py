@@ -5,14 +5,17 @@ qui reste gagne. Gratuit, sans voix. CLAP NE CHOISIT JAMAIS LE VAINQUEUR : c'est
 
     python3 outils/physique/course.py <dossier_video> [--graine 48213 | --graine auto --compte <compte>]
             [--billes 12] [--equipes "France,Italie,Japon,…"] [--equipes-fichier equipes.json]
-            [--accroche "Quel pays restera le dernier ?"] [--duree-min 26] [--duree-max 52] [--son notes|kit:<fichier>]
+            [--accroche "Quel pays restera le dernier ?"] [--duree tres_courte|courte|moyenne] [--duree-min 17] [--duree-max 31]
+            [--son notes|kit:<fichier>]
 
 --equipes : des noms de la liste PAYS ci-dessous (sinon, tirés de la graine). --equipes-fichier : pour des clubs ou
 des équipes inventées, [{"nom": "Les Rouges", "bandes": ["#d62828", "#ffffff"], "sens": "v"}, …] — des couleurs et
 un nom seulement, jamais de logo ni d'écusson.
-La durée : avec la même graine, le calcul cherche une partie dont le vainqueur est connu entre --duree-min et
---duree-max secondes (en rendant le mur plus ou moins solide). Il ne regarde QUE la durée, jamais qui gagne ; les
-places de départ et les couleurs sont tirées avant. Même graine = même course, même vainqueur.
+La durée : celle de la vidéo (ou de la chaîne), sauf --duree ou --duree-min / --duree-max (le moment où le vainqueur est
+connu). Avec la même graine, le calcul cherche une partie de cette durée-là, où la première bille sort dans les premières
+secondes et où il se passe toujours quelque chose (en rendant le mur plus ou moins solide, avec quelques blocs déjà
+fissurés). Il ne regarde QUE ces moments, jamais qui gagne ; les places de départ et les couleurs sont tirées avant.
+Même graine = même course, même vainqueur.
 Écrit : medias/course.json et medias/course.bin (lus par <Course />), voix_finale.wav (nappe, pulsation, une note à
 chaque élimination, un arpège pour le vainqueur), son_tiktok.wav, minutage.json, phrases.txt, config.json,
 evenements.json, physique.json.
@@ -43,13 +46,15 @@ PAYS = {
 }
 ACCROCHES = ['Quel pays restera le dernier ?', 'Lequel sera le dernier dans l’arène ?', 'Qui va rester jusqu’au bout ?', 'Le dernier pays dans l’arène gagne. Lequel ?']
 
-CENTRE = (664, 1000)
+CENTRE = (664, 890)   # l'arène et la règle finissent au-dessus de la légende des applications (vers 1510)
 RA, EP = 330.0, 44.0          # rayon intérieur de l'arène, épaisseur du mur
 NB = 28                       # blocs du mur
-DT = 1 / 600
+PREMIERE, TEMPS_MORT, TEMPS_MORT_LONG = 4.5, 8.0, 12.0   # la première bille sort avant 4,5 s ; jamais plus de 8 s sans qu'une bille sorte (12 s dans une longue)
+PAS, DT = 4, 1 / 240          # 4 pas de calcul par image du mouvement (60 par seconde) : une bille avance de moins de 4 pixels par pas
+RETOUR = 0.03                 # la vitesse revient doucement vers la normale : 3 % de l'écart à chaque image (l'arène « vit » sans jamais s'arrêter)
 
 
-def simuler(graine, essai, n, rayon, pv, tmax, apres=4.5):
+def simuler(graine, essai, n, rayon, pv, tmax, apres=commun.APRES):
     """une course : renvoie un dict (ou None si personne n'a gagné avant tmax)"""
     rng = np.random.default_rng([graine, 31, essai])
     C = np.array(CENTRE, float)
@@ -64,61 +69,104 @@ def simuler(graine, essai, n, rayon, pv, tmax, apres=4.5):
     v = np.stack([np.cos(dirs), np.sin(dirs)], 1) * v0
     # chaque bloc a sa solidité (tirée de la graine) : le mur ne cède pas partout en même temps
     pv_blocs = np.maximum(1, np.round(pv['solidite'] * rng.uniform(0.35, 1.35, NB))).astype(int)
-    pv_depart = pv_blocs.copy(); casse = [None] * NB; coups = [[] for _ in range(NB)]
+    # 3.33 : un trou dès la première image (on comprend le danger tout de suite) et quelques blocs déjà fissurés : la première
+    # bille sort dans les premières secondes (avant, souvent après 9 s)
+    tires = [int(x) for x in rng.choice(NB, 1 + pv['fissures'], replace=False)]; trou, fissures = tires[0], tires[1:]; pv_blocs[fissures] = 1
+    pv_depart = pv_blocs.copy(); casse = [None] * NB; casse[trou] = 0.0; coups = [[] for _ in range(NB)]
+    # une course longue : le mur s'effrite aussi tout seul, un bloc toutes les `chute` secondes, dans un ordre tiré avant le départ
+    chute = float(pv.get('chute') or 0); a_tomber = [int(x) for x in rng.permutation(NB)] if chute else []; tombes = {}
     etat = np.zeros(n, int)       # 0 en course, 1 en train de sortir, 2 éliminée
-    elim = [None] * n; ech = []; t = 0.0; i = 0; vainqueur = None; tv = None
-    span = 2 * np.pi / NB; demi_angle = math.asin(rayon / RA) * 0.55
-    ech.append(p.copy())
+    elim = [None] * n; ech = [p.copy()]; i = 0; vainqueur = None; tv = None
+    span = 2 * np.pi / NB; demi_angle = math.asin(rayon / RA) * 0.55; TOUR = 2 * math.pi
+    # 3.33 : tout ce qui peut se calculer d'un coup l'est (une course d'une minute se cherchait pendant plusieurs minutes)
+    contact, bord, sortie = (2 * rayon) ** 2, (RA - rayon) ** 2, (RA + EP + rayon) ** 2; plot = (pv['bumper'] + rayon) ** 2 if pv['bumper'] else 0
+    def paires():
+        en = np.flatnonzero(etat == 0); x, y = np.triu_indices(len(en), 1); return en[x], en[y]
+    ia, ib = paires()
     while True:
-        t += DT; i += 1
+        i += 1; t = i * DT
         p += v * DT
-        en = np.where(etat == 0)[0]
         # chocs entre billes (masses égales : on échange les vitesses le long de la ligne des centres)
-        if len(en) > 1:
-            P = p[en]; dvec = P[:, None, :] - P[None, :, :]; dist = np.sqrt((dvec ** 2).sum(2)) + np.eye(len(en)) * 1e9
-            ii, jj = np.where(np.triu(dist < 2 * rayon, 1))
-            for a, b in zip(ii, jj):
-                A, Bb = en[a], en[b]; nrm = (p[A] - p[Bb]) / dist[a, b]
-                rel = float((v[A] - v[Bb]) @ nrm)
-                if rel < 0: v[A] -= rel * nrm; v[Bb] += rel * nrm
-                rec = (2 * rayon - dist[a, b]) / 2 + 0.05; p[A] += nrm * rec; p[Bb] -= nrm * rec
+        if len(ia):
+            ec = p[ia] - p[ib]; d2 = ec[:, 0] ** 2 + ec[:, 1] ** 2
+            if d2.min() < contact:
+                for q in np.flatnonzero(d2 < contact):
+                    A, B2 = ia[q], ib[q]; ecart = p[A] - p[B2]; d = math.hypot(ecart[0], ecart[1])
+                    if d >= 2 * rayon: continue
+                    nrm = ecart / d if d > 1e-6 else np.array([1.0, 0.0]); rel = float((v[A] - v[B2]) @ nrm)
+                    if rel < 0: v[A] -= rel * nrm; v[B2] += rel * nrm
+                    rec = (2 * rayon - d) / 2 + 0.05; p[A] += nrm * rec; p[B2] -= nrm * rec
+        dc = p - C; dd2 = dc[:, 0] ** 2 + dc[:, 1] ** 2
         # le plot central (s'il y en a un)
-        if pv['bumper']:
-            dc = p[en] - C; dd = np.sqrt((dc ** 2).sum(1))
-            for k in np.where(dd < pv['bumper'] + rayon)[0]:
-                A = en[k]; nrm = dc[k] / dd[k]; vn = float(v[A] @ nrm)
+        if plot and dd2.min() < plot:
+            for A in np.flatnonzero((dd2 < plot) & (etat == 0)):
+                d = max(1e-6, math.sqrt(dd2[A])); nrm = dc[A] / d; vn = float(v[A] @ nrm)
                 if vn < 0: v[A] -= 2 * vn * nrm
                 p[A] = C + nrm * (pv['bumper'] + rayon + 0.05)
         # le mur
-        dc = p - C; dd = np.sqrt((dc ** 2).sum(1)); phi = np.arctan2(dc[:, 1], dc[:, 0])
-        rot = pv['angle0'] + pv['omega'] * t
-        for A in np.where((etat == 0) & (dd + rayon >= RA))[0]:
-            rel = (phi[A] - rot) % (2 * np.pi)
-            b0 = int(((rel - demi_angle) % (2 * np.pi)) // span); b1 = int(((rel + demi_angle) % (2 * np.pi)) // span)
-            blocs = {b0, b1, int(rel // span) % NB}
-            if vainqueur is None and all(casse[b] is not None for b in blocs):
-                etat[A] = 1; continue
-            nrm = dc[A] / dd[A]; vn = float(v[A] @ nrm)
-            if vn > 0:
-                v[A] -= 2 * vn * nrm
-                b = int(rel // span) % NB
-                if casse[b] is None and vn > 0.25 * v0:
-                    pv_blocs[b] -= 1; coups[b].append(round(t, 4))
-                    if pv_blocs[b] <= 0: casse[b] = round(t, 4)
-            p[A] = C + nrm * (RA - rayon - 0.05)
-        # les billes qui sortent : éliminées quand elles ont passé le mur
-        for A in np.where((etat == 1) & (dd - rayon > RA + EP))[0]:
-            etat[A] = 2; elim[A] = round(t, 4)
-        # vitesse ramenée doucement vers v0 (l'arène « vit » sans jamais s'arrêter)
-        s = np.sqrt((v ** 2).sum(1)) + 1e-9; k = (etat == 0)
-        v[k] *= (1 + 0.003 * (v0 / s[k] - 1))[:, None]
-        if i % 10 == 0: ech.append(p.copy())
-        if vainqueur is None and (etat == 0).sum() == 1 and (etat == 1).sum() == 0:
-            vainqueur = int(np.where(etat == 0)[0][0]); tv = round(t, 4)
-        if vainqueur is not None and t > tv + apres: break
-        if vainqueur is None and t > tmax: return None
-        if (etat == 0).sum() == 0 and vainqueur is None: return None   # deux billes sorties ensemble : partie nulle, on en cherche une autre
-    return {'ech': np.array(ech, np.float32), 'pv': pv_depart.tolist(), 'elim': elim, 'casse': casse, 'coups': coups, 'vainqueur': vainqueur, 'tv': tv}
+        if dd2.max() >= bord:
+            rot = pv['angle0'] + pv['omega'] * t; partie = False
+            for A in np.flatnonzero((dd2 >= bord) & (etat == 0)):
+                rel = (math.atan2(dc[A][1], dc[A][0]) - rot) % TOUR
+                b = int(rel // span) % NB; blocs = {int(((rel - demi_angle) % TOUR) // span) % NB, int(((rel + demi_angle) % TOUR) // span) % NB, b}
+                if vainqueur is None and all(casse[x] is not None for x in blocs):
+                    etat[A] = 1; partie = True; continue
+                nrm = dc[A] / math.sqrt(dd2[A]); vn = float(v[A] @ nrm)
+                if vn > 0:
+                    v[A] -= 2 * vn * nrm
+                    if casse[b] is None and vn > 0.25 * v0:
+                        pv_blocs[b] -= 1; coups[b].append(round(t, 4))
+                        if pv_blocs[b] <= 0: casse[b] = round(t, 4)
+                p[A] = C + nrm * (RA - rayon - 0.05)
+            if partie: ia, ib = paires()
+            # les billes qui sortent : éliminées quand elles ont passé le mur
+            for A in np.flatnonzero((dd2 > sortie) & (etat == 1)):
+                etat[A] = 2; elim[A] = round(t, 4)
+        # le bloc qui tombe tout seul (jamais choisi d'après la place des billes)
+        if chute and vainqueur is None and t >= chute * (len(tombes) + 1):
+            b = next((x for x in a_tomber if casse[x] is None), None)
+            if b is None: chute = 0
+            else: casse[b] = round(t, 4); tombes[b] = round(t, 4)
+        if vainqueur is None:
+            reste = int((etat == 0).sum())
+            if reste == 1 and not (etat == 1).any(): vainqueur = int(np.flatnonzero(etat == 0)[0]); tv = round(t, 4)
+            elif reste == 0: return None                                # deux billes sorties ensemble : partie nulle, on en cherche une autre
+            elif t > tmax: return None
+        elif t > tv + apres: break
+        if i % PAS == 0:
+            v *= (1 + RETOUR * (v0 / (np.sqrt(v[:, 0] ** 2 + v[:, 1] ** 2) + 1e-9) - 1))[:, None]
+            ech.append(p.copy())
+    return {'ech': np.array(ech, np.float32), 'pv': pv_depart.tolist(), 'elim': elim, 'casse': casse, 'coups': coups, 'vainqueur': vainqueur, 'tv': tv,
+            'fissures': sorted(fissures), 'tombes': tombes}
+
+
+def defaut(x, tmin, tmax):
+    """ce qui manque à une partie (0, 0, 0 = rien) : la durée d'abord, puis la première sortie, puis les temps morts ; jamais qui gagne"""
+    s = sorted(t for t in x['elim'] if t is not None); mort = TEMPS_MORT if tmax <= 40 else TEMPS_MORT_LONG
+    return (round(max(0.0, tmin - x['tv'], x['tv'] - tmax), 2), round(max(0.0, s[0] - PREMIERE), 2), round(max(0.0, float(max(np.diff([0.0] + s))) - mort), 2))
+
+
+def chercher(graine, n, rayon, pv, tmin, tmax, essais=80):
+    """la première partie de cette graine qui a la bonne durée, une sortie dans les premières secondes et aucun temps mort ;
+    sinon, celle qui s'en approche le plus. `pv` (la solidité du mur, le nombre de blocs déjà fissurés) est réglé en route."""
+    meilleur, milieu, solide, longue = None, (tmin + tmax) / 2, float(pv['solidite']), tmin > 40
+    # une course d'une minute : un mur très solide, et un bloc qui tombe tout seul de temps en temps (sinon, la fin traîne)
+    if longue: pv.update({'solidite': 45, 'fissures': 0, 'chute': 14.0 if tmin < 50 else 17.0})
+    for essai in range(essais):
+        if not longue: pv['solidite'] = max(1, round(solide))
+        x = simuler(graine, essai, n, rayon, pv, tmax)
+        if x is None:                                                  # trop long (ou partie nulle)
+            if longue: pv['chute'] = max(8.0, pv['chute'] - 1)
+            else: solide = max(1.0, solide * 0.9)
+            continue
+        x.update({'essai': essai, 'solidite': pv['solidite'], 'chute': pv.get('chute', 0)}); m = defaut(x, tmin, tmax)
+        if meilleur is None or m < defaut(meilleur, tmin, tmax): meilleur = x
+        if m == (0, 0, 0): break
+        if x['tv'] < tmin:                                             # trop court
+            if longue: pv['chute'] = min(20.0, pv['chute'] + 1)
+            else: solide += max(1.0, solide * (min(milieu / x['tv'], 1.6) - 1) * 0.6)
+        if m[1] > 0 and not longue: pv['fissures'] = min(6, pv['fissures'] + 1)   # personne ne sort au début : un bloc fissuré de plus
+    return meilleur
 
 
 FAMILLES = {'rouge': (210, 35, 40), 'blanc': (250, 250, 250), 'bleu': (30, 70, 180), 'bleu clair': (110, 170, 225), 'vert': (20, 140, 70),
@@ -143,11 +191,11 @@ def bandes_de(e):
 
 
 def main():
-    a = commun.arguments(sys.argv[1:], {'graine': 'auto', 'duree_min': '26', 'duree_max': '52', 'son': 'notes'})
+    a = commun.arguments(sys.argv[1:], {'graine': 'auto', 'son': 'notes'})
     if not a['_']: print(__doc__); sys.exit(1)
     D = pathlib.Path(a['_'][0]); D.mkdir(parents=True, exist_ok=True)
     graine = commun.choisir_graine(a, 'course', D.name)
-    r0 = np.random.default_rng(graine)
+    r0 = np.random.default_rng(graine); tmin, tmax, palier = commun.bornes_issue(a, D)
     # les équipes (tirées AVANT la course, l'ordre des places de départ aussi)
     if a.get('equipes_fichier'):
         equipes = [bandes_de(e) for e in json.loads(pathlib.Path(a['equipes_fichier']).read_text(encoding='utf-8'))]
@@ -157,7 +205,7 @@ def main():
         if inconnus: sys.exit('Pays inconnus (utilise --equipes-fichier pour eux) : ' + ', '.join(inconnus))
         equipes = [bandes_de({'nom': x}) for x in noms]
     else:
-        n = int(a.get('billes') or r0.integers(8, 21))
+        n = int(a.get('billes') or r0.integers(14 if tmin > 40 else 8, 21))   # une longue course à 9 billes traîne : 20 s sans une sortie
         # jamais deux drapeaux qui se ressemblent (rouge et blanc, par exemple) : on doit reconnaître chaque bille
         equipes, vus = [], []
         for x in r0.permutation(sorted(PAYS)):
@@ -171,23 +219,16 @@ def main():
     n = len(equipes)
     if not 4 <= n <= 24: sys.exit('Il faut entre 4 et 24 équipes.')
     rayon = 34.0 if n <= 10 else 29.0 if n <= 14 else 25.0
-    pv = {'vitesse': float(r0.uniform(360, 460)), 'solidite': int(r0.integers(3, 6)), 'omega': float(r0.choice([-1, 1]) * r0.uniform(0.12, 0.3)),
-          'angle0': float(r0.uniform(0, 2 * np.pi)), 'bumper': float(r0.choice([0, 0, 46, 58]))}
-    tmin, tmax = float(a['duree_min']), float(a['duree_max'])
-    t0 = time.time(); res = None; meilleur = None
-    for essai in range(30):
-        x = simuler(graine, essai, n, rayon, pv, tmax)
-        if x is not None: x['essai'] = essai
-        if x is not None and tmin <= x['tv'] <= tmax: res = x; break
-        if x is None: pv['solidite'] = max(1, pv['solidite'] - 1)        # trop long : un mur moins solide
-        elif x['tv'] < tmin: pv['solidite'] += 1                         # trop court : plus solide
-        if x is not None and (meilleur is None or abs(x['tv'] - (tmin + tmax) / 2) < abs(meilleur['tv'] - (tmin + tmax) / 2)): meilleur = x
-    if res is None and meilleur is not None:
-        print(f'⚠️ Aucune course entre {tmin:g} et {tmax:g} s avec cette graine : la plus proche finit à {meilleur["tv"]:.1f} s.')
-    res = res or meilleur
+    # un tirage à part pour la course : elle ne dépend que de la graine et du nombre de billes, jamais des pays ni de la façon de les donner
+    rc = np.random.default_rng([graine, 7])
+    pv = {'vitesse': float(rc.uniform(360, 460)), 'solidite': int(rc.integers(3, 6)), 'omega': float(rc.choice([-1, 1]) * rc.uniform(0.12, 0.3)),
+          'angle0': float(rc.uniform(0, 2 * np.pi)), 'bumper': float(rc.choice([0, 0, 46, 58])), 'fissures': 2}
+    t0 = time.time(); res = chercher(graine, n, rayon, pv, tmin, tmax)
     if res is None: sys.exit('Aucune course ne finit dans la durée voulue : essaie une autre graine.')
+    if defaut(res, tmin, tmax)[0] > 0:
+        print(f'⚠️ Aucune course entre {tmin:g} et {tmax:g} s avec cette graine : la plus proche finit à {res["tv"]:.1f} s.')
     calcul = round(time.time() - t0, 1)
-    essai = res['essai']; tv = res['tv']; duree = round(tv + 4.5, 2); W = res['vainqueur']
+    essai = res['essai']; tv = res['tv']; duree = round(tv + commun.APRES, 2); W = res['vainqueur']
     ordre = sorted([k for k in range(n) if res['elim'][k] is not None], key=lambda k: res['elim'][k])
     print(f'Course, graine {graine}, essai {essai}, {n} billes : vainqueur {equipes[W]["nom"]} à {tv:.1f} s ; calcul {calcul} s')
 
@@ -197,8 +238,8 @@ def main():
     (D / 'medias' / 'course.bin').write_bytes(T.astype('<f4').tobytes())
     scene = {'format': 'course', 'graine': graine, 'essai': essai, 'accroche': accroche, 'centre': CENTRE, 'ra': RA, 'ep': EP, 'nbBlocs': NB,
              'angle0': pv['angle0'], 'omega': pv['omega'], 'bumper': pv['bumper'], 'rayon': rayon, 'hz': 60, 'nbEch': int(T.shape[0]),
-             'equipes': equipes, 'elim': res['elim'], 'vainqueur': W, 'tv': tv, 'duree': duree, 'solidite': pv['solidite'],
-             'blocs': [{'casse': res['casse'][b], 'coups': res['coups'][b], 'pv': res['pv'][b]} for b in range(NB)]}
+             'equipes': equipes, 'elim': res['elim'], 'vainqueur': W, 'tv': tv, 'duree': duree, 'solidite': res['solidite'], 'chute': res['chute'],
+             'blocs': [{'casse': res['casse'][b], 'coups': res['coups'][b], 'pv': res['pv'][b], 'fissure': b in res['fissures'], 'tombe': b in res['tombes']} for b in range(NB)]}
     commun.ecrire_json(D / 'medias' / 'course.json', scene)
 
     # ---------- le son ----------
@@ -237,7 +278,7 @@ def main():
     commun.ecrire_json(D / 'evenements.json', {'eliminations': [res['elim'][k] for k in ordre], 'murs': sorted(x for x in res['casse'] if x), 'vainqueur': tv})
     resume = f"{n} billes, vainqueur {equipes[W]['nom']} à {tv:.1f} s"
     commun.resume_physique(D, 'course', graine, essai, {'billes': n, 'vainqueur': equipes[W]['nom'], 'ordre_elimination': [equipes[k]['nom'] for k in ordre],
-                                                       'fin': tv, 'duree': duree, 'calcul_s': calcul, 'accroche': accroche, 'son': mode_son, 'lufs': lufs})
+                                                       'fin': tv, 'duree': duree, 'palier': palier, 'premiere_sortie': res['elim'][ordre[0]], 'calcul_s': calcul, 'accroche': accroche, 'son': mode_son, 'lufs': lufs})
     commun.noter_graine(a.get('compte'), 'course', graine, D.name, resume)
     print(f'Vidéo de {duree} s, son à {lufs} LUFS. Dans plans.tsx : <Course /> sur [0, {duree}].')
 

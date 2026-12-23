@@ -76,7 +76,8 @@ const Camera: React.FC<{t: number; b: number; saut?: number; secousse?: number}>
 		const c = camera as THREE.PerspectiveCamera, z = 1 - 0.1 * saut, tr = secousse * 0.06;
 		c.position.set(Math.sin(t * 0.22 + b) * 0.35 * z + Math.sin(t * 61) * tr, (8.6 + Math.sin(t * 0.35 + b) * 0.08) * z + Math.sin(t * 47) * tr, 5.6 * z + 0.25 * (1 - z));
 		c.fov = 38; c.near = 0.1; c.far = 100;
-		c.lookAt(0, 0, 0.25); c.updateProjectionMatrix(); c.updateMatrixWorld();
+		// 3.33 : l'image monte de 70 px : le compteur tient au-dessus de la légende des applications
+		c.lookAt(0, 0, 0.25); c.setViewOffset(L, H, 0, 70, L, H); c.updateProjectionMatrix(); c.updateMatrixWorld();
 	});
 	return null;
 };
@@ -177,11 +178,14 @@ export const Pixels: React.FC<{question?: string; reponse?: string; chute?: stri
 		{/* la question, en haut, sous les onglets des applications ; la réponse prend sa place à la fin */}
 		<div style={{position: 'absolute', top: 230, left: 60, width: L - 120, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 76, lineHeight: 1.08,
 			color: amb.texte, letterSpacing: 1, textShadow: ombre(amb), opacity: 1 - efface}}>{q}</div>
-		{r > 0 && <div style={{position: 'absolute', top: tf >= 124 ? 205 : 150, left: 40, width: L - 80, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: tf, lineHeight: 1.02,
+		{r > 0 && <div style={{position: 'absolute', top: tf >= 124 ? 205 : 192, left: 40, width: L - 80, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: tf, lineHeight: 1.02,
 			color: amb.mot, textShadow: ombre(amb, 1.3), transform: `scale(${0.4 + 0.6 * saut})`}}>{rep}</div>}
-		<div style={{position: 'absolute', top: 1440, width: L, textAlign: 'center', fontFamily: 'Inter, sans-serif', textShadow: ombre(amb)}}>
-			<div style={{fontWeight: 800, fontSize: 40, color: amb.texte, opacity: 0.85, letterSpacing: 6}}>{nb(e.coupes)} {e.coupes > 1 ? 'COUPES' : 'COUPE'}</div>
-			<div style={{fontWeight: 900, fontSize: 104, color: amb.texte, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums'}}>{nb(e.pixels)} <span style={{color: amb.mot}}>{e.pixels > 1 ? 'PIXELS' : 'PIXEL'}</span></div>
+		{/* 3.33 : le compteur au-dessus de 1500 (la légende de TikTok le cachait), sur un fond sombre : il se lit sur tous les bois */}
+		<div style={{position: 'absolute', top: 1296, width: L, display: 'flex', justifyContent: 'center', fontFamily: 'Inter, sans-serif'}}>
+			<div style={{padding: '16px 44px 12px', borderRadius: 34, background: 'rgba(16,12,9,0.74)', textAlign: 'center'}}>
+				<div style={{fontWeight: 800, fontSize: 40, color: '#fff', opacity: 0.9, letterSpacing: 6}}>{nb(e.coupes)} {e.coupes > 1 ? 'COUPES' : 'COUPE'}</div>
+				<div style={{fontWeight: 900, fontSize: 100, color: '#fff', lineHeight: 1.08, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'}}>{nb(e.pixels)} <span style={{color: '#ffbe5c'}}>{e.pixels > 1 ? 'PIXELS' : 'PIXEL'}</span></div>
+			</div>
 		</div>
 	</AbsoluteFill>;
 };

@@ -41,6 +41,39 @@ def dossier_compte(compte):
     return RACINE / 'donnees' / 'comptes' / compte
 
 
+# ---------------- la durée ----------------
+def duree_voulue(a, D):
+    """3.33 : la durée choisie par le client vaut aussi pour une vidéo calculée. Avant, une course ou une balle durait de 30 à 58 s
+    même pour « 20 à 35 s », et le contrôleur renvoyait la vidéo à corriger. Dans l'ordre : celle de la commande (--duree), celle
+    de la vidéo dans l'état, celle de la chaîne, « courte ». Plus long que « moyenne » devient « moyenne » (au-delà, on se lasse).
+    -> (palier, payee) ; payee = la chaîne veut être payée par TikTok : une « moyenne » ne fait alors jamais moins de 61 s."""
+    D = pathlib.Path(D).resolve(); e = {}
+    for f in ([dossier_compte(a['compte']) / 'etat.json'] if a.get('compte') else []) + [D.parent.parent / 'etat.json']:
+        try: e = json.loads(f.read_text(encoding='utf-8')); break
+        except Exception: continue
+    payee = e.get('objectif_chaine') == 'remuneration'
+    v = (e.get('videos') or {}).get(D.name) or {}
+    voulu = (a.get('duree') if isinstance(a.get('duree'), str) else None) or v.get('duree') or e.get('duree_videos') or ('moyenne' if payee else 'courte')
+    return (voulu if voulu in ('tres_courte', 'courte') else 'moyenne'), payee
+
+
+# entre quelles secondes doit tomber l'issue d'une partie (le vainqueur, l'évasion) ; la vidéo continue ensuite APRES secondes
+APRES = 3.4
+ISSUE = {'tres_courte': (12.5, 20.5), 'courte': (17.0, 31.0), 'moyenne': (42.0, 70.0)}
+
+
+def bornes_issue(a, D):
+    """(min, max, palier) : --duree-min et --duree-max s'ils sont donnés, sinon la durée voulue"""
+    palier, payee = duree_voulue(a, D); tmin, tmax = ISSUE[palier]
+    if payee and palier == 'moyenne': tmin = 61.5 - APRES
+    if a.get('duree_min'): tmin = float(a['duree_min'])
+    if a.get('duree_max'): tmax = float(a['duree_max'])
+    if a.get('duree_min') or a.get('duree_max'):   # une durée demandée exprès : le palier est celui qu'elle donne vraiment
+        if tmax <= tmin: tmin, tmax = (tmin, tmin + 14) if a.get('duree_min') and not a.get('duree_max') else (max(6.0, tmax - 14), tmax)
+        milieu = (tmin + tmax) / 2 + APRES; palier = 'tres_courte' if milieu < 21 else 'courte' if milieu < 40 else 'moyenne'
+    return tmin, tmax, palier
+
+
 def registre(compte):
     f = dossier_compte(compte) / 'physique-faites.json'
     if f.exists():

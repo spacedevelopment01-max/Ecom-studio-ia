@@ -50,7 +50,8 @@ archives. Composants : `moteur/src/formats/dossier.tsx`. Exemple complet : `exem
   police des titres et la carte), puis `<BureauDossier t>` en fond.
 - **`<CarteDossier geo vue t code="48" epingles fil>`** : `vue` = {lon, lat, s} (s ≈ 4 300 pour la France, 17 000 pour un
   département ; `melangeVue` pour zoomer), des épingles étiquetées, un fil rouge entre deux lieux (Versailles → l'affaire).
-- **`<GravureDossier image a b legende>`** : une image punaisée (une par grande étape) ; `<TapeDossier>` pour les dates et les
+- **`<GravureDossier image a b legende>`** : une image punaisée (une par grande étape), jamais coupée ; `l` = sa largeur, `x` = son
+  milieu, `y` = son haut, `h` = sa hauteur au plus (une petite, `l` sous 600, posée près d'un lieu de la carte, est recadrée) ; `<TapeDossier>` pour les dates et les
   notes (en haut : y ≈ 300 ; sous l'image : y ≈ 1170) ; `<FlecheDossier>` vers un détail de la gravure ;
   `<TamponDossier>` pour les tournants ; `<RatureDossier>` pour barrer un tampon démenti.
 - **Rien ne descend sous y ≈ 1350** : c'est la place des sous-titres.

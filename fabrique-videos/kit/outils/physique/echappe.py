@@ -2,7 +2,8 @@
 """« La balle va-t-elle s'échapper ? » (style echappe) : calcule toute la vidéo, son compris. Gratuit, sans voix.
 
     python3 outils/physique/echappe.py <dossier_video> [--graine 48213 | --graine auto --compte <compte>]
-            [--regle couches|grossit|naissance|accelere] [--accroche "…"] [--duree-min 27] [--duree-max 55]
+            [--regle couches|grossit|naissance|accelere] [--accroche "…"] [--duree tres_courte|courte|moyenne]
+            [--duree-min 17] [--duree-max 31]   (le moment de l'évasion ; sinon, la durée de la vidéo ou de la chaîne)
             [--son notes|kit:musiques/suspense.wav]
 
 Les règles (tirées de la graine si --regle est absent) :
@@ -10,7 +11,7 @@ Les règles (tirées de la graine si --regle est absent) :
   grossit    la balle grossit à chaque rebond (elle peut devenir trop grosse pour sortir : c'est la physique qui dit) ;
   naissance  une nouvelle balle naît à chaque rebond ; la vidéo finit quand la première sort ;
   accelere   la balle va plus vite à chaque rebond, l'ouverture est étroite.
-Le calcul cherche, avec la même graine, une partie qui dure entre --duree-min et --duree-max (il ne choisit jamais
+Le calcul cherche, avec la même graine, une partie de la durée voulue (il ne choisit jamais
 autre chose que la durée : ce qui arrive dedans, c'est la physique). Même graine = même vidéo.
 Le son (--son notes, par défaut) : une nappe d'accords et, à chaque rebond, la note suivante d'une mélodie douce prise
 dans l'accord du moment (jamais un bruit sec répété) ; une cloche quand un anneau casse ; un arpège à l'évasion.
@@ -23,7 +24,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import commun, musique, balles  # noqa: E402
 
-CENTRE = (540, 1080)
+CENTRE = (540, 1045)   # le cercle (rayon 455) finit à 1500 : au-dessus de la légende des applications
 REGLES = ['couches', 'grossit', 'naissance', 'accelere']
 ACCROCHES = {
     'couches': ['Elle va traverser les {n} anneaux ?', 'Elle passera les {n} anneaux ?', '{n} anneaux. Elle sortira ?'],
@@ -35,12 +36,12 @@ ACCROCHES = {
 SOUS = {
     'couches': 'Un anneau se brise quand elle passe',
     'grossit': 'Règle : elle grossit à chaque rebond',
-    'naissance': 'Règle : chaque rebond de la blanche fait naître une balle',
+    'naissance': 'Chaque rebond de la blanche ajoute une balle',
     'accelere': 'Règle : elle accélère à chaque rebond',
 }
 
 
-def parametres(graine, essai, regle, facteur):
+def parametres(graine, essai, regle, facteur, lent=1.0):
     r = np.random.default_rng([graine, 7, essai])
     P = {'regle': regle, 'facteur': facteur}
     if regle == 'couches':
@@ -56,13 +57,13 @@ def parametres(graine, essai, regle, facteur):
         P['anneaux'] = [{'R': 450.0, 'ouverture': float(min(2.4, ouv)), 'angle0': float(r.uniform(0, 2 * math.pi)), 'omega': float(r.choice([-1, 1]) * r.uniform(0.55, 1.4))}]
         P.update(gravite=float(r.uniform(1200, 1600)) if regle != 'accelere' or r.random() < 0.5 else 0.0, balles=1,
                  rayon={'grossit': 18.0, 'naissance': 15.0, 'accelere': 18.0}[regle], vitesse=float(r.uniform(900, 1150)))
-        P['croissance'] = float(r.uniform(1.0, 2.0)) if regle == 'grossit' else 0.0
+        P['croissance'] = float(r.uniform(1.0, 2.0)) * lent if regle == 'grossit' else 0.0
         P['max_balles'] = int(r.integers(40, 70)) if regle == 'naissance' else 1
         P['acceleration'] = float(r.uniform(1.012, 1.022)) if regle == 'accelere' else 1.0
     return P
 
 
-def simuler(graine, essai, P, tmax, apres=3.4):
+def simuler(graine, essai, P, tmax, apres=commun.APRES):
     """une partie : renvoie (monde, instant de l'issue, issue) ; s'arrête dès que tmax est dépassé"""
     rng = np.random.default_rng([graine, 11, essai])
     M = balles.Monde(rng, CENTRE, P['anneaux'], regle=P['regle'], gravite=P['gravite'], balles=P['balles'], rayon=P['rayon'],
@@ -83,34 +84,55 @@ def simuler(graine, essai, P, tmax, apres=3.4):
             return M, fin, issue
 
 
+def chercher(graine, regle, tmin, tmax, essais=40):
+    """la première partie de cette graine qui a la bonne durée ; sinon la plus proche -> (essai, P, monde, fin, issue) ou None"""
+    facteur, lent, meilleur, milieu = 1.0, 1.0, None, (tmin + tmax) / 2
+    sans_rien = 7.0 if tmax <= 31 else 10.0   # avec des anneaux, jamais plus longtemps sans qu'un anneau se brise
+    for essai in range(essais):
+        P = parametres(graine, essai, regle, facteur, lent)
+        M, fin, issue = simuler(graine, essai, P, tmax)
+        trou = max(np.diff([0.0] + [x[0] for x in M.passages])) if regle == 'couches' and M.passages else 0
+        if fin is None: facteur *= 1.12; continue            # trop long : l'ouverture s'élargit un peu
+        if tmin <= fin <= tmax and trou <= sans_rien: return essai, P, M, fin, issue
+        if meilleur is None or abs(fin - milieu) < abs(meilleur[3] - milieu): meilleur = (essai, P, M, fin, issue)
+        # trop court : une balle devenue trop grosse grossira moins vite (resserrer l'ouverture la coincerait encore plus tôt) ;
+        # sinon, l'ouverture se resserre
+        if fin < tmin and issue == 'coincee': lent *= max(0.5, fin / milieu)
+        elif fin < tmin: facteur *= 0.9
+    return meilleur
+
+
+def vitesses_affichees(M, g, n):
+    """3.33 : combien de fois la balle va plus vite qu'au départ, rebond après rebond. On la mesure toujours à la même hauteur
+    (celle du centre) : lue sur place, la pesanteur la faisait baisser en haut du cercle (« ×1,5 » puis « ×0,6 »), alors que
+    la règle dit qu'elle accélère. Un nombre qui ne redescend jamais."""
+    y = CENTRE[1]; r = M.rebonds[:n]; plus = 1.0; L = []
+    if not r: return L
+    p, q = M.ech[0][1][0], M.ech[1][1][0]; v0 = float(np.linalg.norm(q - p)) * 60
+    base = math.sqrt(max(1.0, v0 ** 2 - 2 * g * (float(p[1] + q[1]) / 2 - y)))
+    for x in r:
+        plus = max(plus, math.sqrt(max(0.0, x[4] ** 2 - 2 * g * (x[3] - y))) / base); L.append(round(plus, 2))
+    return L
+
+
 def main():
-    a = commun.arguments(sys.argv[1:], {'graine': 'auto', 'duree_min': '27', 'duree_max': '55', 'son': 'notes'})
+    a = commun.arguments(sys.argv[1:], {'graine': 'auto', 'son': 'notes'})
     if not a['_']: print(__doc__); sys.exit(1)
     D = pathlib.Path(a['_'][0]); D.mkdir(parents=True, exist_ok=True)
     graine = commun.choisir_graine(a, 'echappe', D.name)
     r0 = np.random.default_rng(graine)
-    regle = a.get('regle') or str(r0.choice(REGLES))
-    tmin, tmax = float(a['duree_min']), float(a['duree_max'])
-    t0 = time.time(); facteur = 1.0; meilleur = None
-    for essai in range(40):
-        P = parametres(graine, essai, regle, facteur)
-        M, fin, issue = simuler(graine, essai, P, tmax)
-        # le rythme : avec des anneaux, jamais plus de 10 s sans qu'un anneau se brise (une relance toutes les 8 à 12 s)
-        trou = max(np.diff([0.0] + [x[0] for x in M.passages])) if regle == 'couches' and M.passages else 0
-        if fin is not None and tmin <= fin <= tmax and trou <= 10.0:
-            meilleur = (essai, P, M, fin, issue); break
-        if fin is not None and tmin <= fin <= tmax: continue
-        if fin is None: facteur *= 1.12                     # trop long : l'ouverture s'élargit un peu
-        else: facteur *= 0.9 if fin < tmin else 1.0       # trop court : elle se resserre
-        if meilleur is None or (fin is not None and abs(fin - (tmin + tmax) / 2) < abs(meilleur[3] - (tmin + tmax) / 2)):
-            if fin is not None: meilleur = (essai, P, M, fin, issue)
+    tmin, tmax, palier = commun.bornes_issue(a, D)
+    # « naissance » finit presque toujours avant 50 s : jamais tirée pour une vidéo qui doit dépasser la minute
+    regle = a.get('regle') or str(r0.choice([x for x in REGLES if x != 'naissance' or tmin < 50]))
+    if regle not in REGLES: sys.exit(f'Règle inconnue « {regle} ». Possibles : {", ".join(REGLES)}')
+    t0 = time.time(); meilleur = chercher(graine, regle, tmin, tmax)
     if meilleur is None: sys.exit('Aucune partie ne finit dans la durée voulue : essaie une autre graine ou une autre règle.')
     essai, P, M, fin, issue = meilleur
     calcul = round(time.time() - t0, 1)
     if not tmin <= fin <= tmax:
         print(f'⚠️ Aucune partie entre {tmin:g} et {tmax:g} s avec cette graine : la plus proche finit à {fin:.1f} s '
               '(change de graine ou de règle ; « naissance » finit en général avant 45 s).')
-    duree = round(fin + 3.4, 2)
+    duree = round(fin + commun.APRES, 2)
     print(f'Règle {regle}, graine {graine}, essai {essai} : {issue} à {fin:.2f} s, {len(M.rebonds)} rebonds, {len(M.r)} balles, calcul {calcul} s')
 
     # ---------- l'image : données pour <Echappe /> ----------
@@ -131,6 +153,7 @@ def main():
         'rebonds': reb, 'evasions': M.evasions, 'rayon0': P['rayon'], 'croissance': P.get('croissance', 0),
         'acceleration': P.get('acceleration', 1), 'vitesse0': round(float(np.linalg.norm(M.ech[0][1][0] - M.ech[1][1][0]) * 60)),
     }
+    if regle == 'accelere': scene['vitesses'] = vitesses_affichees(M, P['gravite'], len(reb))
     commun.ecrire_json(D / 'medias' / 'echappe.json', scene)
 
     # ---------- le son ----------
@@ -178,7 +201,7 @@ def main():
         commun.ecrire_json(D / 'config.json', cfg, joli=True)
     commun.ecrire_json(D / 'evenements.json', {'rebonds': [x[0] for x in M.rebonds if x[0] <= fin], 'passages': [x[0] for x in M.passages], 'fin': fin})
     resume = f"{regle}, {issue} à {fin:.1f} s, {len([x for x in M.rebonds if x[0] <= fin])} rebonds"
-    commun.resume_physique(D, 'echappe', graine, essai, {'regle': regle, 'issue': issue, 'fin': fin, 'duree': duree, 'calcul_s': calcul,
+    commun.resume_physique(D, 'echappe', graine, essai, {'regle': regle, 'issue': issue, 'fin': fin, 'duree': duree, 'palier': palier, 'calcul_s': calcul,
                                                         'rebonds': len([x for x in M.rebonds if x[0] <= fin]), 'balles': int(T.shape[1]),
                                                         'accroche': accroche, 'son': mode_son, 'lufs': lufs})
     commun.noter_graine(a.get('compte'), 'echappe', graine, D.name, resume)

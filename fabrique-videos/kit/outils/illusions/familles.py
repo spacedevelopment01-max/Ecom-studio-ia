@@ -22,6 +22,7 @@ import sujets as SJ
 FPS = 30
 TAU = 2 * math.pi
 L, H = 1080, 1920
+BAS = 1570   # 3.33 : le sujet s'arrête au-dessus de la légende des applications (avant, 1830 : elle cachait le bas de l'illusion)
 
 FAMILLES = {
     'tourne': "L'objet qui tourne sur lui-même",
@@ -211,7 +212,7 @@ class Scene:
         V = aff(self.vue); return [V @ M for M in self.monde(t)]
 
     # ---------------- cadrage : rien ne sort de l'image, rien ne passe sous les textes ----------------
-    def cadrer(self, duree, haut, bas=1830, marge=60, largeur_max=0.9):
+    def cadrer(self, duree, haut, bas=BAS, marge=90, largeur_max=0.92):
         F = int(round(duree * FPS)); lo = np.array([1e9, 1e9]); hi = -lo
         Ph = np.hstack([self.P, np.ones((len(self.P), 1))])
         for f in range(0, F + 1, 2):
@@ -220,7 +221,7 @@ class Scene:
                 Q = Ph[self.part == k] @ C[k][:2].T
                 if len(Q): lo = np.minimum(lo, Q.min(0)); hi = np.maximum(hi, Q.max(0))
         w, h = hi - lo; place_x = (L - 2 * marge); place_y = bas - haut
-        r = self.R.get('remplir', 0.86)
+        r = max(0.95, self.R.get('remplir', 0.86))   # la place est déjà la bonne : le sujet la remplit
         s = min(place_x * min(r, largeur_max) / w, place_y * r / h)
         self.echelle = s; self.cx = L / 2 - s * (lo[0] + hi[0]) / 2
         self.cy = (haut + bas) / 2 + s * (lo[1] + hi[1]) / 2 + self.R.get('decalage_y', 0) * (place_y - s * h) / 2

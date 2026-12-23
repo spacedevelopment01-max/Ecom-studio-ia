@@ -2,7 +2,7 @@
 """Les cartes satellite des styles « De chaque pays » et « Et si c'était chez toi ? » (depuis 3.08), gratuites.
 
 Assemble des tuiles de photos vues du ciel en grandes images, une par « couche », dans <dossier>/medias/carte/ :
-<nom>.jpg et couches.json (la place de chaque couche en Mercator normalisé), que FondSatellite (moteur/src/formats/
+<nom>.jpg et couches.json (la place de chaque couche en Mercator normalisé ; « ton » : la photo est déjà éclaircie), que FondSatellite (moteur/src/formats/
 satellite.tsx) pose sous la caméra. La première couche est le fond toujours visible (la plus large) ; les suivantes,
 plus fines, n'apparaissent que quand la caméra s'en approche.
 
@@ -27,7 +27,7 @@ import pathlib
 import sys
 import urllib.request
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 KIT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = KIT / 'donnees' / 'cache-tuiles'
@@ -88,6 +88,17 @@ def verifier(nom, c):
     return src, z, x0, x1, y0, y1
 
 
+# 3.33 : la photo est éclaircie ici, une fois pour toutes, par une courbe qui relève les ombres sans brûler les parties claires.
+# Avant, le moteur multipliait toutes les couleurs à chaque image du film : les déserts et les plages devenaient des taches jaunes.
+TON = {'eox': (1.42, 1.25), 'ign': (1.1, 1.12)}
+
+
+def eclaircir(im, src):
+    force, couleur = TON[src]
+    courbe = [round(255 * (1 - (1 - v / 255) ** force)) for v in range(256)]
+    return ImageEnhance.Color(im.point(courbe * 3)).enhance(couleur)
+
+
 def construire(dossier, spec):
     sortie = pathlib.Path(dossier) / 'medias' / 'carte'
     sortie.mkdir(parents=True, exist_ok=True)
@@ -108,9 +119,9 @@ def construire(dossier, spec):
                 manque += 1
         if manque > len(cases) * 0.2:
             raise SystemExit(f'couche « {nom} » : {manque} tuiles sur {len(cases)} n’ont pas pu être téléchargées (réseau ?) ; rien n’est écrit')
-        im.save(sortie / f'{nom}.jpg', quality=87)
+        eclaircir(im, src).save(sortie / f'{nom}.jpg', quality=87)
         n = 2 ** z
-        info[nom] = {'x0': x0 / n, 'y0': y0 / n, 'x1': (x1 + 1) / n, 'y1': (y1 + 1) / n, 'l': im.size[0], 'h': im.size[1]}
+        info[nom] = {'x0': x0 / n, 'y0': y0 / n, 'x1': (x1 + 1) / n, 'y1': (y1 + 1) / n, 'l': im.size[0], 'h': im.size[1], 'ton': 1}
         sources.add(src)
         print(f'{nom} : {im.size[0]} × {im.size[1]} pixels' + (f', {manque} tuiles manquantes' if manque else ''))
     fichier.write_text(json.dumps(info, indent=1), encoding='utf-8')

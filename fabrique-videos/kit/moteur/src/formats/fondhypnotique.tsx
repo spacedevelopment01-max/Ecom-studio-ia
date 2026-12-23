@@ -18,6 +18,8 @@ import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {INTER} from './base';
 import {ToilePhysique, useDonnees, useOctets, teinte, halo, billeBrillante, billeHex, borne, compter, typo, IPS} from './physique';
 import {dessinerMotif} from './hypno';
+import {tailleLigne} from './trait';
+import {grouperMots, motsEcrits, LARGE} from '../groupes';
 
 const MI = 960;   // la ligne qui coupe l'écran en deux
 
@@ -33,24 +35,12 @@ type Mot = {w: string; s: number; e: number};
 /** les sous-titres mot par mot, en bas de la moitié haute (le mot dit passe en jaune), et le titre de l'histoire */
 export const SousTitresHaut: React.FC<{mots: Mot[]; titre?: string; partie?: string; y?: number; parGroupe?: number}> = ({mots, titre, partie, y = 760, parGroupe = 4}) => {
 	const t = useCurrentFrame() / IPS;
-	const groupes = useMemo(() => {
-		const G: Mot[][] = []; let g: Mot[] = [];
-		const M: Mot[] = [];
-		// la ponctuation seule (« : », « ? ») se colle au mot d'avant, comme dans les sous-titres du film
-		mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')})).filter((m) => m.w.trim()).forEach((m) => {
-			const p = M[M.length - 1];
-			if (p && /^[:;?!.,…]+$/.test(m.w)) { p.w = p.w + (/^[.,…]/.test(m.w) ? '' : '\u00a0') + m.w; p.e = m.e; } else M.push({...m});
-		});
-		M.forEach((m, i) => {
-			g.push(m);
-			if (/[.!?…,:;]$/.test(m.w) || g.length >= parGroupe || (M[i + 1] && M[i + 1].s - m.e > 0.35)) { G.push(g); g = []; }
-		});
-		if (g.length) G.push(g);
-		return G;
-	}, [mots, parGroupe]);
+	// 3.33 : la même coupe que les autres sous-titres (au sens, jamais au milieu d'un nombre), sur une seule ligne
+	const groupes = useMemo(() => grouperMots(motsEcrits(mots.map((m) => ({...m, w: m.w.replace(/[«»]/g, '')}))), 'bas', parGroupe, 20), [mots, parGroupe]);
 	const i = groupes.findIndex((gr, k) => t >= gr[0].s - 0.05 && t < (groupes[k + 1] ? Math.min(groupes[k + 1][0].s - 0.05, gr[gr.length - 1].e + 0.7) : gr[gr.length - 1].e + 0.7));
 	const gr = i >= 0 ? groupes[i] : null;
 	const k = gr ? borne((t - gr[0].s + 0.05) / 0.12) : 0;
+	const ecrits = gr ? gr.map((m) => m.w.replace(/[.,:;]$/, '')) : [], taille = tailleLigne(ecrits, INTER, 900, 76, 0.32, LARGE - 960);
 	return (
 		<AbsoluteFill style={{pointerEvents: 'none'}}>
 			{titre && (
@@ -61,9 +51,9 @@ export const SousTitresHaut: React.FC<{mots: Mot[]; titre?: string; partie?: str
 			)}
 			{gr && (
 				<div style={{position: 'absolute', left: 0, right: 0, top: y, display: 'flex', justifyContent: 'center'}}>
-					<div style={{maxWidth: 980, textAlign: 'center', lineHeight: 1.08, transform: `scale(${0.85 + 0.15 * k})`}}>
+					<div data-sous-titres style={{maxWidth: 980, textAlign: 'center', lineHeight: 1.08, transform: `scale(${0.94 + 0.06 * k})`}}>
 						{gr.map((m, j) => (
-							<span key={j} style={{display: 'inline-block', margin: '0 12px', fontFamily: INTER, fontWeight: 900, fontSize: 76, color: t >= m.s - 0.03 ? '#FFD23F' : '#fff', WebkitTextStroke: '14px #0c0a14', paintOrder: 'stroke fill', textShadow: '0 6px 0 rgba(0,0,0,0.35)'} as React.CSSProperties}>{m.w.replace(/[.,:]$/, '')}</span>
+							<span key={j} style={{display: 'inline-block', margin: `0 ${taille * 0.16}px`, fontFamily: INTER, fontWeight: 900, fontSize: taille, color: t >= m.s - 0.03 ? '#FFD23F' : '#fff', WebkitTextStroke: '14px #0c0a14', paintOrder: 'stroke fill', textShadow: '0 6px 0 rgba(0,0,0,0.35)'} as React.CSSProperties}>{ecrits[j]}</span>
 						))}
 					</div>
 				</div>

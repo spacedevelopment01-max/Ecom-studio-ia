@@ -112,7 +112,7 @@ const Illustration: React.FC<{choix: ChoixPreferes; t: number; debut: number; ta
 			</div>
 		);
 	}
-	if (d) return <svg width={taille} height={taille} viewBox="-230 -230 460 460" style={{overflow: 'visible', transform: tr, filter: 'drop-shadow(0 16px 18px rgba(0,0,0,.25))'}}>{typeof d === 'function' ? (d as (t: number) => React.ReactNode)(t) : d}</svg>;
+	if (d) return <svg data-decor="1" width={taille} height={taille} viewBox="-230 -230 460 460" style={{overflow: 'visible', transform: tr, filter: 'drop-shadow(0 16px 18px rgba(0,0,0,.25))'}}>{typeof d === 'function' ? (d as (t: number) => React.ReactNode)(t) : d}</svg>;
 	return <div style={{transform: tr}}><EmojiCouleur e={choix.emoji || '❓'} taille={taille * 0.52} /></div>;
 };
 
@@ -129,7 +129,8 @@ const tailleTexte = (s: string) => (s.length > 40 ? 66 : s.length > 28 ? 76 : 88
 export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?: number; total?: number; couleurs?: string; tHaut?: number; tBas?: number;
 	compteA?: number; reflexion?: number; titre?: string; appel?: string}> = ({haut, bas, numero, total, couleurs, tHaut = 0, tBas = 1.6, compteA = 3, reflexion = 3, titre = 'Tu préfères…', appel = 'Réponds en commentaire'}) => {
 	const t = useT(), P = paire(couleurs, numero), fin = compteA + reflexion, pendant = t >= compteA && t < fin;
-	const kt = ressort(t, -0.2, 200, 12), kh = ressort(t, tHaut, 170, 13), kb = ressort(t, tBas, 170, 13), ko = ressort(t, tBas - 0.35, 160, 9), ka = ressort(t, fin, 200, 11);
+	const haut0 = tHaut < 0.2 ? -0.8 : tHaut;   // 3.33 : un choix dit dès le début est déjà là à la première image (elle ne montrait qu'une moitié vide)
+	const kt = ressort(t, -0.2, 200, 12), kh = ressort(t, haut0, 170, 13), kb = ressort(t, tBas, 170, 13), ko = ressort(t, tBas - 0.35, 160, 9), ka = ressort(t, fin, 200, 11);
 	// le temps de choisir : la lumière passe d'un côté à l'autre, de plus en plus vite
 	const x = Math.max(0, t - compteA), ang = 2 * Math.PI * (0.9 * x + 0.45 * x * x), bal = pendant ? Math.sin(ang) : 0;
 	const ombreH = pendant ? 0.3 * (0.5 - 0.5 * bal) : 0, ombreB = pendant ? 0.3 * (0.5 + 0.5 * bal) : 0;
@@ -157,12 +158,13 @@ export const Dilemme: React.FC<{haut: ChoixPreferes; bas: ChoixPreferes; numero?
 					transform: `rotate(-2deg) scale(${kt})`, boxShadow: '0 10px 0 rgba(0,0,0,.18)'}}>{titre}</span>
 			</div>
 			{numero && total ? <div style={{position: 'absolute', top: 214, right: 40, fontFamily: INTER, fontWeight: 900, fontSize: 34, color: '#fff', background: 'rgba(0,0,0,.22)', borderRadius: 999, padding: '6px 20px', opacity: kt}}>{numero}/{total}</div> : null}
-			<div style={{position: 'absolute', top: 302, left: 345, width: 390, height: 390}}><Illustration taille={390} choix={haut} t={t} debut={tHaut + 0.1} mis={pendant && bal > 0 ? 1 + 0.05 * bal : 1} /></div>
-			<Mystere t={t} jusqua={tHaut} y={480} />
+			<div style={{position: 'absolute', top: 302, left: 345, width: 390, height: 390}}><Illustration taille={390} choix={haut} t={t} debut={haut0 + 0.1} mis={pendant && bal > 0 ? 1 + 0.05 * bal : 1} /></div>
+			<Mystere t={t} jusqua={haut0} y={480} />
 			<Mystere t={t} jusqua={tBas} y={1300} />
 			{texte(haut, kh, 700)}
 			{texte(bas, kb, 1052)}
-			<div style={{position: 'absolute', top: 1235, left: 330, width: 420, height: 420}}><Illustration choix={bas} t={t} debut={tBas + 0.1} mis={pendant && bal < 0 ? 1 - 0.05 * bal : 1} /></div>
+			{/* 3.33 : plus petite que celle du haut, pour finir avant la légende des applications (elle en cachait le tiers) */}
+			<div style={{position: 'absolute', top: 1212, left: 375, width: 330, height: 330}}><Illustration taille={330} choix={bas} t={t} debut={tBas + 0.1} mis={pendant && bal < 0 ? 1 - 0.05 * bal : 1} /></div>
 			<div style={{position: 'absolute', left: 540 - 105, top: 960 - 105, width: 210, height: 210, transform: `scale(${Math.max(0, ko) * battement * (1 - entre(t, fin - 0.1, fin + 0.15))}) rotate(${(1 - ko) * 200}deg)`}}>
 				<svg width={210} height={210} style={{position: 'absolute', inset: 0}}>
 					<circle cx={105} cy={105} r={r} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth={14} />
@@ -190,7 +192,7 @@ export const FinPreferes: React.FC<{dilemmes: {haut: string; bas: string; couleu
 			<AbsoluteFill style={{opacity: 0.12, backgroundImage: 'radial-gradient(#fff 2px, transparent 2.5px)', backgroundSize: '40px 40px', backgroundPosition: `0 ${t * 12}px`}} />
 			<div style={{fontWeight: 900, fontSize: 180, color: '#fff', letterSpacing: -4, transform: `scale(${k}) rotate(${(1 - k) * -6}deg)`}}>{texte}</div>
 			<div style={{marginTop: 10, fontWeight: 800, fontSize: 58, color: ACCENT, width: 980, textAlign: 'center', opacity: k2, transform: `translateY(${(1 - k2) * 30}px)`}}>{sous}</div>
-			<div style={{marginTop: 70, display: 'flex', flexDirection: 'column', gap: 34, width: 1000}}>
+			<div style={{marginTop: 70, display: 'flex', flexDirection: 'column', gap: 34, width: 870}}>
 				{dilemmes.map((d, i) => {
 					const P = paire(d.couleurs, i + 1), kd = ressort(t, 0.6 + i * 0.25);
 					return (

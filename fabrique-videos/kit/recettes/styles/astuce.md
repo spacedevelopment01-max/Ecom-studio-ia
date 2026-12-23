@@ -36,7 +36,7 @@ tout seul. Composants : `moteur/src/formats/astuce.tsx`. Exemple complet : `exem
 - **Zones** : place tes objets entre y = 470 et 1230 ; le format les resserre lui-même au-dessus de la carte, qui finit à 1384 (le chrono se pose sur son coin), et les sous-titres viennent dessous.
 - **Objets** (tous avec `x y s rot debut entree` ; `entree` = `pop`, `tombe` (tombe d'en haut et rebondit), `gauche`,
   `droite`, `aucune` ; `x`, `y`, `s`, `rot` acceptent des clés `[[temps, valeur], …]`) : `Bocal` (`eau`, `secoue`,
-  `ouvert`, les enfants vont dedans), `Oeuf` (`entier`, `fele`, `epluche`), `Coquilles`, `Avocat` (`mur` 0 à 1, `coupe`,
+  `ouvert`, les enfants vont dedans), `Oeuf` (`entier`, `fele`, `epluche`, `colle` : la coquille qui ne part pas), `Coquilles`, `Avocat` (`mur` 0 à 1, `coupe`,
   `dur`), `Banane` (`mur`), `PommeAstuce`, `Citron`, `VerreAstuce` (`niveau`, `bulles`, `glacons`), `Casserole` (`bout`),
   `SacPapier` (`ferme` 0 à 1, `transparent`, `plastique`, `gouttes` ; les enfants vont dedans et disparaissent quand il se
   ferme), `Cuillere`, `Saliere` (`verse`), `Bouteille` (sans marque).

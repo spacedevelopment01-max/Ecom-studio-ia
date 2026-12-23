@@ -18,7 +18,7 @@ const json = (r: ReturnType<typeof py>) => {
 
 describe("l'effet radio garde la voix et ses mots", () => {
   it("même longueur, même hauteur de voix, sans saturer ; plus le niveau monte, moins il reste de graves et d'aigus", () => {
-    const r = json(py(`import numpy as np, soundfile, librosa, effet_voix as E
+    const r = json(py(`import numpy as np, soundfile, effet_voix as E, voix_libre as V; librosa = V.calculs()
 w, sr = soundfile.read('voix-gratuites/q-enqueteur/reference.flac', dtype='float32')
 if w.ndim > 1: w = w.mean(1)
 def f0(x):

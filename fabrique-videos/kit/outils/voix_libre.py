@@ -48,6 +48,8 @@ import systeme
 
 # 3.29 : les téléchargements de la voix ont les mêmes réglages que celui de la transcription (pas de « xet », délais longs)
 for _k, _v in systeme.ENV_RESEAU.items(): os.environ.setdefault(_k, _v)
+# 3.33 : les calculs de librosa, compilés une fois puis relus, sont gardés chez Clap et préparés par un seul programme (calculs)
+RESERVE = pathlib.Path(os.environ.setdefault('NUMBA_CACHE_DIR', str(RACINE / 'donnees' / 'cache-calcul')))
 
 D = RACINE / 'donnees'
 FICHIER = D / 'voix-libre.json'
@@ -1526,10 +1528,44 @@ def mots_simples(t):
     return ' '.join(mots(t))
 
 
+def calculs():
+    """librosa, ses calculs prêts. 3.33 (panne refaite à volonté : 4 fois sur 4) : librosa les compile la première fois, puis les relit.
+    Deux programmes qui les compilaient au même instant (une voix se fabrique pendant que le client en règle une autre) laissaient
+    une réserve qui mélange les deux : ensuite le programme s'arrêtait net à chaque voix, sans une ligne d'erreur, pour toujours. Un
+    seul les prépare maintenant (10 à 40 s, une seule fois), les autres attendent qu'il ait fini."""
+    import librosa, llvmlite.binding, numba
+    pret = RESERVE / f'pret-{librosa.__version__}-{numba.__version__}-{llvmlite.binding.get_host_cpu_name()}'
+    if pret.exists(): return librosa
+    import numpy as np
+    verrou, moi, refus = RESERVE / 'preparation.verrou', False, 0
+    for _ in range(1200):   # 6 minutes au plus
+        try:
+            RESERVE.mkdir(parents=True, exist_ok=True)
+            fd = os.open(str(verrou), os.O_CREAT | os.O_EXCL | os.O_WRONLY); os.write(fd, str(os.getpid()).encode()); os.close(fd); moi = True; break
+        except OSError as x:
+            if pret.exists(): return librosa
+            if not isinstance(x, FileExistsError):   # dossier refusé : librosa garde ses calculs ailleurs, comme avant
+                refus += 1
+                if refus > 10: return librosa
+            else:
+                try:   # le programme qui préparait s'est arrêté en route
+                    if not systeme._tourne(verrou.read_text() or os.getpid()) or time.time() - verrou.stat().st_mtime > 300: verrou.unlink()
+                except OSError: pass
+            time.sleep(0.3)
+    if not moi: return librosa
+    try:
+        if not pret.exists():
+            y = np.random.default_rng(0).normal(0, 0.1, 16000).astype('float32')
+            librosa.pyin(y, fmin=60, fmax=400, sr=16000, frame_length=1024, hop_length=256); librosa.effects.pitch_shift(y, sr=16000, n_steps=2)
+            pret.write_text('')
+    finally: verrou.unlink(missing_ok=True)
+    return librosa
+
+
 def hauteur(w, sr):
     """la hauteur médiane de la voix, en hertz (environ 85 à 160 pour un homme, 165 à 280 pour une femme), ou None"""
     try:
-        import librosa, numpy as np
+        import numpy as np; librosa = calculs()
         y = w if sr == 16000 else librosa.resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
         f0, _, _ = librosa.pyin(np.asarray(y, dtype='float32'), fmin=60, fmax=400, sr=16000, frame_length=1024)
         m = float(np.nanmedian(f0)); return None if m != m else m
@@ -1605,7 +1641,7 @@ HAUTEUR_MAXI, HAUTEUR_MINI = 1.6, 0.65   # la hauteur d'un passage de 2,5 s par 
 def hauteurs(w, sr):
     """la hauteur de chaque instant (hertz, nan quand la voix ne chante pas), avec la durée d'un pas, ou (None, None)"""
     try:
-        import librosa, numpy as np
+        import numpy as np; librosa = calculs()
         y = np.asarray(w, dtype='float32') if sr == 16000 else librosa.resample(np.asarray(w, dtype='float32'), orig_sr=sr, target_sr=16000)
         f0, _, _ = librosa.pyin(y, fmin=60, fmax=400, sr=16000, frame_length=1024, hop_length=256)
         return f0, 256 / 16000
@@ -1882,7 +1918,7 @@ def reference_reglee(V, x):
     dst = V / f'reference-h{h:.2f}.wav'
     try:
         if dst.exists() and dst.stat().st_mtime >= r.stat().st_mtime: return dst
-        import librosa, math
+        import math; librosa = calculs()
         w, sr = lire_wav(r)
         ecrire_wav(dst, librosa.effects.pitch_shift(w, sr=sr, n_steps=12 * math.log2(h)), sr)
         return dst
@@ -2177,7 +2213,7 @@ def regler(compte, vid, hauteur=None, souffle=None, vite=False):
         h = reglages_de(x)['hauteur']
         if abs(h - 1) < 0.005: shutil.copyfile(base, V / 'extrait.mp3')
         else:
-            import librosa, math
+            import math; librosa = calculs()
             brut = V / 'extrait-base.wav'
             subprocess.run([systeme.ffmpeg(), '-v', 'error', '-y', '-i', str(base), '-ac', '1', '-ar', '24000', str(brut)], check=True, timeout=120)
             w, sr = lire_wav(brut); brut.unlink(missing_ok=True)

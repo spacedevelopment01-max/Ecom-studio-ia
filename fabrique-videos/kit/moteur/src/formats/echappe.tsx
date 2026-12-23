@@ -11,7 +11,7 @@ import {ToilePhysique, useDonnees, useOctets, teinte, halo, billeBrillante, hasa
 type Anneau = {R: number; ouverture: number; angle0: number; omega: number; casse: number | null};
 type SceneEchappe = {regle: 'couches' | 'grossit' | 'naissance' | 'accelere'; accroche: string; regleTexte: string; centre: [number, number]; epaisseur: number;
 	anneaux: Anneau[]; fin: number; issue: 'evadee' | 'coincee'; duree: number; hz: number; nbEch: number; nbBalles: number; teinte0: number; teintes: number[];
-	naissances: number[]; rebonds: [number, number, number, number, number][]; vitesse0: number; evasions: [number, number][]; rayon0: number; croissance: number; acceleration: number; graine: number};
+	naissances: number[]; rebonds: [number, number, number, number, number][]; vitesse0: number; vitesses?: number[]; evasions: [number, number][]; rayon0: number; croissance: number; acceleration: number; graine: number};
 
 const TRAINEE = 0.5;   // secondes de traînée
 
@@ -168,9 +168,9 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 	const pop = 1 + 0.18 * Math.exp(-Math.max(0, t - dernier) / 0.1);
 	let deuxieme: [string, string] = ['Balles', '1'];
 	if (S.regle === 'couches') deuxieme = ['Anneaux', String(S.anneaux.filter((a) => a.casse === null || a.casse > t).length)];
-	else if (S.regle === 'naissance') deuxieme = ['Balles', String(S.naissances.filter((x) => x <= t).length)];
+	else if (S.regle === 'naissance') deuxieme = ['Balles', String(S.naissances.filter((x) => x <= Math.min(t, S.fin)).length)];
 	else if (S.regle === 'grossit') { const q = position(Math.min(t, S.fin), 0); deuxieme = ['Taille', '×' + ((q ? q[2] : S.rayon0) / S.rayon0).toLocaleString('fr-FR', {maximumFractionDigits: 1, minimumFractionDigits: 1})]; }
-	else if (S.regle === 'accelere') deuxieme = ['Vitesse', '×' + (nbRebonds ? S.rebonds[nbRebonds - 1][4] / Math.max(1, S.vitesse0) : 1).toLocaleString('fr-FR', {maximumFractionDigits: 1, minimumFractionDigits: 1})];
+	else if (S.regle === 'accelere') deuxieme = ['Vitesse', '×' + (nbRebonds ? S.vitesses?.[nbRebonds - 1] ?? S.rebonds[nbRebonds - 1][4] / Math.max(1, S.vitesse0) : 1).toLocaleString('fr-FR', {maximumFractionDigits: 1, minimumFractionDigits: 1})];
 	const chrono = Math.min(t, S.fin);
 	const kFin = ressort(t, S.fin + 0.15, 170, 11);
 	const titre = typo(accroche || S.accroche);
@@ -185,15 +185,14 @@ export const Echappe: React.FC<{accroche?: string; regleTexte?: string; finTexte
 		<AbsoluteFill style={{background: '#070812'}}>
 			<ToilePhysique dessin={dessin} />
 			<AbsoluteFill style={{alignItems: 'center', pointerEvents: 'none'}}>
-				<div style={{marginTop: 150, width: 980, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: titre.length > 34 ? 70 : 84, lineHeight: 1.08, color: '#fff', letterSpacing: -1, textShadow: '0 0 30px rgba(140,160,255,0.55), 0 6px 0 rgba(0,0,0,0.4)', textWrap: 'balance'} as React.CSSProperties}>{titre}</div>
-				<div style={{marginTop: 34, display: 'flex', gap: 22}}>
+				<div style={{marginTop: 190, width: 980, textAlign: 'center', fontFamily: INTER, fontWeight: 900, fontSize: titre.length > 34 ? 70 : 84, lineHeight: 1.08, color: '#fff', letterSpacing: -1, textShadow: '0 0 30px rgba(140,160,255,0.55), 0 6px 0 rgba(0,0,0,0.4)', textWrap: 'balance'} as React.CSSProperties}>{titre}</div>
+				<div style={{marginTop: 26, display: 'flex', gap: 22}}>
 					{pilule('Rebonds', nbRebonds.toLocaleString('fr-FR'), pop)}
 					{pilule(deuxieme[0], deuxieme[1])}
 					{pilule('Temps', `${Math.floor(chrono / 60)}:${String(Math.floor(chrono % 60)).padStart(2, '0')}`)}
 				</div>
-			</AbsoluteFill>
-			<AbsoluteFill style={{alignItems: 'center', pointerEvents: 'none'}}>
-				<div style={{position: 'absolute', top: cy + 505, padding: '14px 30px', borderRadius: 22, background: 'rgba(255,255,255,0.07)', border: '2px solid rgba(255,255,255,0.12)', fontFamily: INTER, fontWeight: 700, fontSize: 40, color: 'rgba(235,238,255,0.92)', opacity: fini ? 0 : 1}}>{typo(regleTexte || S.regleTexte)}</div>
+				{/* 3.33 : la règle sous les compteurs (avant, sous le cercle : la légende des applications la cachait) */}
+				<div style={{marginTop: 18, maxWidth: 960, textAlign: 'center', textWrap: 'balance', fontFamily: INTER, fontWeight: 700, fontSize: 38, lineHeight: 1.15, color: 'rgba(235,238,255,0.92)', opacity: fini ? 0 : 1}}>{typo(regleTexte || S.regleTexte)}</div>
 			</AbsoluteFill>
 			{fini && (
 				<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', pointerEvents: 'none'}}>

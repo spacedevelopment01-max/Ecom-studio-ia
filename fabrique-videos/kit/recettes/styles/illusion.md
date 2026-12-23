@@ -129,7 +129,7 @@ pas pour une vidéo publiée.
 
 Comme la conversation SMS « à lire » : **aucune voix, rien à payer, montage direct**.
 - `nouvelle_video` : crée la vidéo (`style` = `illusion`, `sans_voix` = true, et `duree` = `courte` quelle que soit la durée
-  choisie par le compte : une illusion fait toujours 35 à 50 s), fais le premier passage de `fabriquer.py` (voir « Le sens »),
+  choisie par le compte : une illusion fait 25 à 50 s, selon son défi), fais le premier passage de `fabriquer.py` (voir « Le sens »),
   puis écris 3 accroches (`accroches` = [{texte, image, mecanisme, conseille}]) : trois couples accroche + défi différents
   (par exemple joueur, calme, mystérieux), tous justes pour ce sens, avec dans `image` ce qu'on verra (« Silhouette d'un renard
   sur une lune rose, qui tourne sur lui-même »). Aucun fait à vérifier, aucune recherche. Pour celle que tu conseilles

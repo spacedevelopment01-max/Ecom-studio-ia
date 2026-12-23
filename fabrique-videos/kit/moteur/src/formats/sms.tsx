@@ -1,6 +1,8 @@
 // Conversation SMS : les messages arrivent un par un, comme sur un téléphone (personnages toujours inventés).
 // messages : [{de: 'moi' | 'lui', texte, t}] — t = seconde (dans le plan) où le message apparaît. Avant chaque message
 // de « lui », trois petits points montrent qu'il écrit.
+// 3.33 : le nom du contact est sous les onglets des applications, et les bulles de droite s'arrêtent avant leurs boutons (avant,
+// « Maman » et la fin de chaque message envoyé ne se lisaient pas sur un téléphone).
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {INTER, useT, ressort, SonJeu} from './base';
@@ -17,16 +19,16 @@ export const Conversation: React.FC<{contact: string; avatar?: string; statut?: 
 	return (
 		<AbsoluteFill style={{background: S.fond, fontFamily: INTER}}>
 			{messages.map((m, i) => <SonJeu key={'son' + i} t={m.t} son={m.de === 'moi' ? 'bulleMoi' : 'bulleLui'} />)}
-			<div style={{position: 'absolute', top: 0, left: 0, right: 0, height: 250, background: S.entete, display: 'flex', alignItems: 'flex-end', padding: '0 40px 30px', gap: 26, boxShadow: '0 2px 0 rgba(255,255,255,.06)', zIndex: 2}}>
+			<div style={{position: 'absolute', top: 0, left: 0, right: 0, height: 326, background: S.entete, display: 'flex', alignItems: 'flex-end', padding: '0 40px 22px', gap: 26, boxShadow: '0 2px 0 rgba(255,255,255,.06)', zIndex: 2}}>
 				<div style={{fontSize: 58, color: '#3b82f6', fontWeight: 600}}>‹</div>
 				<div style={{width: 108, height: 108, borderRadius: '50%', background: 'linear-gradient(135deg,#a78bfa,#f472b6)', display: 'grid', placeItems: 'center', fontSize: 62}}>{avatar}</div>
 				<div><div style={{fontSize: 50, fontWeight: 800, color: S.texte}}>{contact}</div><div style={{fontSize: 32, color: ecrit ? '#22c55e' : S.doux}}>{ecrit ? 'écrit…' : statut}</div></div>
 			</div>
-			<div style={{position: 'absolute', top: 260, bottom: 470, left: 0, right: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 34px', gap: 18}}>
+			<div style={{position: 'absolute', top: 336, bottom: 420, left: 0, right: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 130px 0 34px', gap: 18}}>
 				{visibles.map((m, i) => {
 					const k = ressort(t, m.t, 220, 16), moi = m.de === 'moi';
 					return (
-						<div key={i} style={{alignSelf: moi ? 'flex-end' : 'flex-start', maxWidth: '78%', transform: `scale(${0.6 + 0.4 * k}) translateY(${(1 - k) * 30}px)`, transformOrigin: moi ? '100% 100%' : '0% 100%', opacity: Math.min(1, k * 1.6)}}>
+						<div key={i} style={{alignSelf: moi ? 'flex-end' : 'flex-start', maxWidth: '84%', transform: `scale(${0.6 + 0.4 * k}) translateY(${(1 - k) * 30}px)`, transformOrigin: moi ? '100% 100%' : '0% 100%', opacity: Math.min(1, k * 1.6)}}>
 							<div style={{background: moi ? S.moi : S.lui, color: moi ? '#fff' : S.texte, fontSize: 50, lineHeight: 1.25, padding: '24px 32px', borderRadius: 40, borderBottomRightRadius: moi ? 12 : 40, borderBottomLeftRadius: moi ? 40 : 12, boxShadow: '0 6px 18px rgba(0,0,0,.18)'}}>{m.texte}</div>
 							{moi && i === visibles.length - 1 && <div style={{textAlign: 'right', fontSize: 28, color: S.doux, marginTop: 8}}>Lu</div>}
 						</div>

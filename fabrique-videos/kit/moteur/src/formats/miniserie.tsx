@@ -128,7 +128,7 @@ const Decor: React.FC<{decor: DecorMs; t: number; porte?: string; tremble?: numb
 			<g transform="translate(150 520)"><rect x={-90} y={-110} width={180} height={220} fill="#f6efd9" stroke="#6b4a2a" strokeWidth={14} /><circle cx={0} cy={-20} r={44} fill="#e8a37a" /><path d="M -60 90 Q 0 20 60 90" fill="#7a4fb0" /><circle cx={0} cy={-46} r={50} fill="#f2f2ee" opacity={0.9} /></g>
 			<Porte x={600} y={760} w={360} h={840} texte={porte} tremble={tremble} t={t} ouverte={ouverte} cle={cle} />
 			<rect x={70} y={1300} width={190} height={20} fill="#5a3a24" /><rect x={90} y={1320} width={16} height={280} fill="#5a3a24" /><rect x={224} y={1320} width={16} height={280} fill="#5a3a24" />
-			<path d="M 120 1300 L 140 1180 L 190 1180 L 210 1300 Z" fill="#ffd96a" stroke="#3a2c26" strokeWidth={5} /><rect x={160} y={1180} width={10} height={-60} fill="#3a2c26" />
+			<path d="M 120 1300 L 140 1180 L 190 1180 L 210 1300 Z" fill="#ffd96a" stroke="#3a2c26" strokeWidth={5} /><rect x={160} y={1120} width={10} height={60} fill="#3a2c26" />
 			{nuit && <ellipse cx={165} cy={1240} rx={150} ry={110} fill="#ffd96a" opacity={L === 'lampe' ? 0 : 0.10} />}
 			<Plancher y={1600} c1="#9a6a44" c2="#7a4e2e" />
 		</>);

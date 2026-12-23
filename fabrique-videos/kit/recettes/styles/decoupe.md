@@ -4,7 +4,7 @@ Un objet en 3D (un oignon rouge, une pomme, une orange, un citron, une pastèque
 sur une planche en bois. Un couteau le coupe dans les trois sens, puis il s'effondre en petits cubes qui s'empilent.
 Manche après manche, il y a de plus en plus de coupes, donc de plus en plus de cubes : quelques gros morceaux au début,
 jusqu'à près de 120 000 à la fin. Aucune attente : le tas reste moins d'une demi-seconde, puis l'objet suivant
-tombe ; tout le reste du temps va aux coupes (de plus en plus rapides). Deux compteurs, en haut et en bas, comptent les coupes et les cubes ; ils sont justes,
+tombe ; tout le reste du temps va aux coupes (de plus en plus rapides). Deux compteurs, côte à côte en haut, comptent les coupes et les cubes ; ils sont justes,
 car ils viennent de la même grille que l'image. **Sans voix, rien à payer** : l'ordinateur calcule tout, l'image et le son
 (chaque coup de couteau et le bois de la planche, de vrais enregistrements ; la chute des dés est un seul vrai
 enregistrement de morceaux versés, choisi à l'écoute par le propriétaire, jamais des centaines de petits chocs).
@@ -44,7 +44,7 @@ La couverture d'une idée (mise en route, `autres_idees`) se fait de la même fa
 qui ne sait pas dessiner la 3D).
 
 ## Le début et la fin
-- **Image 0** : la lame est déjà dans l'objet, et l'accroche, de 4 à 12 mots, est écrite sous le compteur du haut.
+- **Image 0** : la lame est déjà dans l'objet, et l'accroche, de 4 à 12 mots, est écrite sous les compteurs.
   Elle pose une question sur le nombre final (« Jusqu'à 105 coups de couteau. Combien de cubes ? »,
   « À ton avis, combien de cubes dans une pastèque ? »).
 - Le nombre final de cubes ne s'écrit jamais avant la fin : ni dans l'accroche, ni dans le titre, ni dans le texte TikTok

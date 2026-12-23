@@ -9,11 +9,11 @@ const ETAPES = ['Cuire', 'Dans le bocal', 'Secouer'];
 const TITRE = 'Éplucher un œuf dur\nen quelques secondes';
 
 export const PLANS: [number, number, React.FC][] = [
-	// l'accroche : le titre et la promesse (vraie !) sont là dès l'image 0
+	// l'accroche : dès l'image 0, le problème que tout le monde connaît (la coquille qui colle), le titre et la promesse (vraie !)
 	[0, 4, () => (
 		<PlanAstuce titre={TITRE} accent="en quelques secondes" etapes={ETAPES} etape={0} carte={{etiquette: "L'astuce", texte: 'Un bocal et un peu d’eau suffisent.', debut: 1.5}}>
-			<Oeuf x={540} y={850} s={1.2} etat="entier" entree="aucune" rot={[[0, -8], [2, 8]]} />
-			<Repere x={540} y={560} texte="la coquille colle ?" vers={[540, 670]} debut={0.3} />
+			<Oeuf x={540} y={870} s={1.35} etat="colle" entree="aucune" rot={[[0, -8], [2, 8]]} />
+			<Repere x={540} y={540} texte="la coquille qui colle…" vers={[540, 650]} debut={-1} />
 		</PlanAstuce>
 	)],
 	// étape 1 : la casserole qui bout (les objets bougent tout seuls)

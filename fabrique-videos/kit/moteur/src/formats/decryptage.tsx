@@ -245,7 +245,7 @@ export const Hemicycle: React.FC<{total?: number; allumes: number; remplir?: [nu
 		<AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 50%, #17140e 0%, ${NUIT} 70%)`}}>
 			{haut && <div style={{position: 'absolute', left: 60, right: 60, top: 290, textAlign: 'center', fontFamily: SERRE, fontSize: 34, letterSpacing: 6, color: OR}}>{haut}</div>}
 			<svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0}}>
-				{S.L.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={S.r} fill={on.has(i) ? OR_VIF : 'rgba(239,230,210,.13)'} />)}
+				<g transform="translate(540 1000) scale(.92) translate(-540 -1000)">{S.L.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={S.r} fill={on.has(i) ? OR_VIF : 'rgba(239,230,210,.13)'} />)}</g>
 				{moitie > 0 && <line x1={540} y1={1010} x2={540} y2={1010 - 620 * moitie} stroke={CREME} strokeWidth={4} strokeDasharray="14 10" />}
 			</svg>
 			{titre && !compte && (

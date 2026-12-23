@@ -54,7 +54,7 @@ des engrenages, un spirographe, une spirale hypnotique, un tunnel infini… (`py
 
 ## Les pièges
 - Lance `fond.py` **après** `prepare.py` : sinon le fond n'a pas la bonne durée (refais-le si la voix change).
-- `SousTitresHaut` se pose vers y = 760 : place le sujet des images plus haut (un personnage debout sur un quai, pas assis
+- Le titre tient de y = 185 à 255 (322 sur deux lignes) et `SousTitresHaut` vers y = 760 : place ce qui compte entre 340 et 740 (un personnage debout sur un quai, pas assis
   sur le bord du cadre).
 - Les plans du haut se superposent dans l'ordre du tableau : le fond d'abord, les sous-titres en dernier, sinon ils
   disparaissent derrière les images.

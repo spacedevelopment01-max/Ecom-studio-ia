@@ -7,8 +7,8 @@ jusqu'au bout pour savoir s'il gagne.
 
 ## La règle d'or : Clap ne choisit jamais le vainqueur
 - Le hasard vient de la graine (places de départ, directions, solidité des blocs) ; ensuite, seule la physique décide.
-- Le calcul peut refaire la course avec la même graine pour qu'elle dure entre `--duree-min` et `--duree-max` : il ne
-  regarde QUE la durée, jamais qui gagne. Toi non plus : **ne relance jamais un calcul parce que le vainqueur ne te plaît
+- Le calcul peut refaire la course avec la même graine jusqu'à ce qu'elle ait la durée voulue, une première élimination
+  dans les premières secondes et aucun temps mort : il ne regarde QUE ces moments, jamais qui gagne. Toi non plus : **ne relance jamais un calcul parce que le vainqueur ne te plaît
   pas** (ni pour faire gagner la France, ni pour l'empêcher). Si l'utilisateur le demande, explique-lui en une phrase
   que la vidéo perdrait ce qui la rend crédible.
 - L'écran le dit (« décidé par la physique, sans trucage », « Course calculée par la physique · tirage n° … ») ; la
@@ -25,9 +25,10 @@ jusqu'au bout pour savoir s'il gagne.
    Options : `--billes 12` (8 à 20), `--equipes "France,Italie,Japon,…"` (noms de la liste `PAYS` de
    `outils/physique/course.py`), `--equipes-fichier equipes.json` (clubs ou équipes inventées :
    `[{"nom": "Les Rouges", "bandes": ["#d62828", "#ffffff"], "sens": "v"}, …]`), `--accroche "…"`,
-   `--duree-min 26 --duree-max 52`, `--son notes` (par défaut) ou `--son kit:musiques/epique.wav`.
+   `--duree tres_courte|courte|moyenne` (sinon : la durée de la vidéo, ou celle de la chaîne ; plus long devient `moyenne`),
+   `--son notes` (par défaut) ou `--son kit:musiques/epique.wav`.
    Les pays tirés au hasard n'ont jamais deux drapeaux qui se ressemblent (rouge et blanc, par exemple).
-2. `plans.tsx` = `exemples/styles/course.tsx`, avec la durée affichée par le calcul ; `config.json` : `"sousTitres": "aucun"`.
+2. `plans.tsx` = `exemples/styles/course.tsx`, tel quel (la durée vient de `config.json`) ; `config.json` : `"sousTitres": "aucun"`.
 3. `python3 outils/rendu.py D`, puis `python3 outils/physique/controle.py D` : regarde `planche-secondes.jpg` en entier.
 4. Dans l'état de la vidéo : `sans_voix` = true. `python3 outils/verifier.py …` comme pour toute vidéo.
 5. Version TikTok : `python3 outils/physique/tiktok.py D` → `video-tiktok.mp4` (pas `rendu.py --sans-musique`).
@@ -40,7 +41,8 @@ jusqu'au bout pour savoir s'il gagne.
 ## Le début
 
 - **Image 0** : les billes déjà lancées, et une question qui fait choisir son camp, 5 à 8 mots (les 2 derniers en jaune). Change-la avec `<Course accroche="…" />` sans rien recalculer.
-- **Juste après** : la première élimination.
+- **Juste après** : la première élimination (avant 4,5 s : un trou est déjà ouvert à l'image 0, et deux blocs sont déjà fissurés).
+- Dans une course `moyenne`, un bloc tremble puis tombe tout seul de temps en temps : l'écran l'annonce, et la fin ne traîne pas.
 - **Les 3 accroches proposées** = 3 listes d'équipes, chacune avec sa question.
 - **Leviers** : `camp`. Le texte TikTok invite à parier. **Le piège** : le vainqueur dans le titre ou la couverture.
 

@@ -28,13 +28,13 @@ export const FondQuotidien: React.FC<{palette?: string}> = ({palette}) => {
 	);
 };
 
-/** le titre fixe (la question de la vidéo), sous les onglets des applications, et la barre qui avance de la question à la réponse.
+/** le titre fixe (la question de la vidéo : c'est l'accroche à l'écran, en grand, sur deux lignes au plus), sous les onglets des applications, et la barre qui avance de la question à la réponse.
  *  debut = le début du plan en secondes de la vidéo (pour la barre). Toujours le même titre, sur tous les plans. */
 export const TitreQuotidien: React.FC<{texte: string; debut: number}> = ({texte, debut}) => {
 	const t = useT(), {durationInFrames} = useVideoConfig(), p = Math.min(1, Math.max(0, (debut + t) / (durationInFrames / FPS)));
 	return (
 		<div style={{position: 'absolute', top: 190, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
-			<div style={{background: 'rgba(10,6,24,.55)', border: '1.5px solid rgba(255,255,255,.14)', borderRadius: 999, padding: '12px 30px', color: '#fff', fontFamily: INTER, fontWeight: 800, fontSize: 30, letterSpacing: 1.2, textTransform: 'uppercase', boxShadow: '0 10px 30px rgba(0,0,0,.3)', maxWidth: 940, textAlign: 'center'}}>{texte}</div>
+			<div style={{background: 'rgba(10,6,24,.55)', border: '1.5px solid rgba(255,255,255,.14)', borderRadius: 34, padding: '9px 30px 12px', color: '#fff', fontFamily: INTER, fontWeight: 900, fontSize: texte.length <= 28 ? 56 : 46, lineHeight: 1.08, letterSpacing: -0.8, boxShadow: '0 10px 30px rgba(0,0,0,.3)', maxWidth: 940, textAlign: 'center', textWrap: 'balance'} as React.CSSProperties}>{texte}</div>
 			<div style={{width: 300, height: 10, borderRadius: 99, background: 'rgba(255,255,255,.14)', overflow: 'hidden'}}>
 				<div style={{width: `${p * 100}%`, height: '100%', borderRadius: 99, background: `linear-gradient(90deg, #2fd6a8, ${ACCENT})`, boxShadow: '0 0 14px rgba(47,214,168,.6)'}} />
 			</div>

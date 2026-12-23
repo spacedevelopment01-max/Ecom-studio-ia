@@ -131,7 +131,7 @@ export const PlanPresentateur: React.FC<{decor?: DecorPres; cote?: 'gauche' | 'd
 	return (
 		<TabCtx.Provider value={T}>
 			<AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-				<div style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${cx}px 1060px`}}>
+				<div data-gros-plan={z > 1.15 ? 1 : undefined} style={{position: 'absolute', inset: 0, transform: `scale(${z})`, transformOrigin: `${cx}px 1060px`}}>
 					<Fond decor={decor} t={t} />
 					{tableau && (
 						<div style={{position: 'absolute', left: tabX, top: tabY, width: tabW, height: tabH, borderRadius: T.ecran ? 30 : 16, background: T.fond, border: `${T.ecran ? 10 : 22}px solid ${T.bord}`, boxShadow: T.ecran ? `0 0 60px ${T.bord}66, 0 24px 0 rgba(0,0,0,.25)` : '0 24px 0 rgba(0,0,0,.18)', boxSizing: 'border-box', overflow: 'hidden', transform: `scale(${0.96 + 0.04 * kt})`}}>

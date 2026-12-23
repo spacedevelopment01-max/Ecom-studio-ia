@@ -181,7 +181,7 @@ def calculer(D, a, noter=True):
         objet = str(rng.choice(libres))
     if objet not in OBJETS: sys.exit(f'Objet inconnu « {objet} ». Possibles : {", ".join(OBJETS)}')
     obj = OBJETS[objet]
-    palier = a.get('duree') if a.get('duree') in PALIERS else ('courte' if not a.get('duree') else 'moyenne')
+    palier = commun.duree_voulue(a, D)[0]
     total_s, k = PALIERS[palier]
     suite = suite_manches(obj, k, rng, total_s)
     manches, debut = [], 0.0

@@ -210,12 +210,14 @@ function remplirCoupe(o: Objet, tex: THREE.DataTexture, x: number, teinte: strin
 }
 
 /* ---------- la caméra et la lumière, réglées avant chaque image ---------- */
+/** 3.33 : l'image de la planche descend un peu : l'accroche ne touche plus l'objet */
+const BAISSE = 80;
 const Camera: React.FC<{t: number; f: number; b: number}> = ({t, f, b}) => {
 	const {camera} = useThree();
 	useLayoutEffect(() => {
 		const c = camera as THREE.PerspectiveCamera;
 		c.position.set(Math.sin(t * 0.25 + b) * 0.35 * f, (3.3 + Math.sin(t * 0.4 + b) * 0.08) * f, 8.4 * f); c.fov = 33; c.near = 0.1; c.far = 100;
-		c.lookAt(0, 0.7 * f, 0); c.updateProjectionMatrix(); c.updateMatrixWorld();
+		c.lookAt(0, 0.7 * f, 0); c.setViewOffset(L, H, 0, -BAISSE, L, H); c.updateProjectionMatrix(); c.updateMatrixWorld();
 	});
 	return null;
 };
@@ -330,14 +332,16 @@ const Monde: React.FC<{S: SceneDecoupe; m: Manche; u: number; premiere: boolean}
 };
 
 /* ---------- les compteurs et l'accroche ---------- */
-const Nombre: React.FC<{v: number; mot: string; y: number; a: typeof AMBIANCES.noyer}> = ({v, mot, y, a}) => (
-	<div style={{position: 'absolute', top: y, width: L, textAlign: 'center', fontFamily: 'Inter, sans-serif'}}>
-		<div style={{fontWeight: 900, fontSize: 150, color: a.texte, lineHeight: 1, textShadow: a === AMBIANCES.lin ? '0 6px 24px rgba(255,255,255,0.6)' : '0 8px 30px rgba(0,0,0,0.55)', fontVariantNumeric: 'tabular-nums'}}>{v.toLocaleString('fr-FR')}</div>
-		<div style={{fontWeight: 800, fontSize: 46, color: a.mot, letterSpacing: 8, marginTop: 6}}>{mot}</div>
+/** 3.33 : les deux nombres côte à côte, en haut. Avant, celui des cubes (la réponse) était à 1460 px : la légende de TikTok le cachait.
+ *  La taille vient du plus grand nombre de la manche : elle ne change jamais pendant qu'il monte. */
+const Nombre: React.FC<{v: number; max: number; mot: string; x: number; a: typeof AMBIANCES.noyer}> = ({v, max, mot, x, a}) => (
+	<div style={{position: 'absolute', top: 192, left: x, width: 450, textAlign: 'center', fontFamily: 'Inter, sans-serif'}}>
+		<div style={{fontWeight: 900, height: 132, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontSize: Math.min(132, 440 / (0.655 * max.toLocaleString('fr-FR').length)), color: a.texte, lineHeight: 1, textShadow: a === AMBIANCES.lin ? '0 6px 24px rgba(255,255,255,0.6)' : '0 8px 30px rgba(0,0,0,0.55)', fontVariantNumeric: 'tabular-nums'}}>{v.toLocaleString('fr-FR')}</div>
+		<div style={{fontWeight: 800, fontSize: 44, color: a.mot, letterSpacing: 8, marginTop: 4}}>{mot}</div>
 	</div>
 );
 const Bandeau: React.FC<{texte: string; opacite: number; a: typeof AMBIANCES.noyer}> = ({texte, opacite, a}) => opacite <= 0 ? null : (
-	<div style={{position: 'absolute', top: 400, left: 60, width: L - 120, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 62, lineHeight: 1.15,
+	<div style={{position: 'absolute', top: 408, left: 70, width: L - 140, textAlign: 'center', fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 62, lineHeight: 1.12, textWrap: 'balance',
 		color: a.texte, opacity: opacite, textShadow: a === AMBIANCES.lin ? '0 4px 18px rgba(255,255,255,0.8)' : '0 6px 24px rgba(0,0,0,0.7)'}}>{texte}</div>
 );
 
@@ -367,7 +371,7 @@ const Compteurs: React.FC<{o: Objet; S: SceneDecoupe; m: Manche; u: number; a: t
 	const temps = useMemo(() => lesCubes(o, m, S.chute, S.teinte || TEINTES_SAVON[0]).map((c) => c.t), [o, m, S.chute, S.teinte]);
 	const nc = C_.filter((c) => u >= c.tc).length, nk = temps.filter((x) => u >= x).length;
 	return <>
-		<Nombre v={nc} mot={nc > 1 ? 'COUPES' : 'COUPE'} y={150} a={a} />
-		<Nombre v={nk} mot={nk > 1 ? 'CUBES' : 'CUBE'} y={1460} a={a} />
+		<Nombre v={nc} max={C_.length} mot={nc > 1 ? 'COUPES' : 'COUPE'} x={80} a={a} />
+		<Nombre v={nk} max={temps.length} mot={nk > 1 ? 'CUBES' : 'CUBE'} x={550} a={a} />
 	</>;
 };

@@ -15,7 +15,7 @@ export const Compteur: React.FC<{de?: number; a: number; unite?: string; legende
 				<div style={{fontWeight: 900, fontSize: Math.min(250, 1900 / Math.max(4, nombreFr(a, decimales).length + unite.length * 0.6)), color: fini ? couleur : '#fff', lineHeight: 1, transform: `scale(${fini ? 1 + 0.08 * (1 - Math.abs(k - 1)) : 1})`, textShadow: '0 12px 0 rgba(0,0,0,.3)', fontVariantNumeric: 'tabular-nums'}}>
 					{nombreFr(v, decimales)}{unite && <span style={{fontSize: '0.45em', marginLeft: 18}}>{unite}</span>}
 				</div>
-				{legende && <div style={{marginTop: 34, width: 940, fontWeight: 700, fontSize: 56, color: '#fff', lineHeight: 1.2, opacity: entre(t, debut + duree * 0.6, debut + duree + 0.3)}}>{legende}</div>}
+				{legende && <div style={{marginTop: 34, width: 830, textWrap: 'balance', fontWeight: 700, fontSize: 56, color: '#fff', lineHeight: 1.2, opacity: entre(t, debut + duree * 0.6, debut + duree + 0.3)}}>{legende}</div>}
 			</AbsoluteFill>
 		</AbsoluteFill>
 	);
@@ -29,7 +29,7 @@ export const Barres: React.FC<{titre?: string; elements: {nom: string; valeur: n
 			<Fond palette={palette} />
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 200, fontFamily: INTER}}>
 				{titre && <div style={{width: 940, textAlign: 'center', fontWeight: 900, fontSize: 70, color: '#fff', lineHeight: 1.1, opacity: kt}}>{titre}</div>}
-				<div style={{marginTop: 70, width: 940, display: 'flex', flexDirection: 'column', gap: 46}}>
+				<div style={{marginTop: 70, width: 830, display: 'flex', flexDirection: 'column', gap: 46}}>
 					{elements.map((e, i) => {
 						const p = interpolate(t, [0.5 + i * ecart, 1.4 + i * ecart], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
 						return (
@@ -59,7 +59,7 @@ export const Comparaison: React.FC<{gauche: {nom: string; emoji: string; taille:
 			<Fond palette={palette} />
 			<AbsoluteFill style={{alignItems: 'center', paddingTop: 220, fontFamily: INTER}}>
 				{titre && <div style={{width: 940, textAlign: 'center', fontWeight: 900, fontSize: 70, color: '#fff', lineHeight: 1.1, opacity: ressort(t, 0)}}>{titre}</div>}
-				<div style={{marginTop: 80, width: 960, display: 'flex', alignItems: 'flex-end', gap: 30}}>{bloc(gauche, kg)}{bloc(droite, kd)}</div>
+				<div style={{marginTop: 80, width: 850, display: 'flex', alignItems: 'flex-end', gap: 24}}>{bloc(gauche, kg)}{bloc(droite, kd)}</div>
 			</AbsoluteFill>
 		</AbsoluteFill>
 	);

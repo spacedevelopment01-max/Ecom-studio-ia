@@ -13,11 +13,12 @@ son. Ce n'est pas un dessin animé : c'est une vraie simulation, et c'est elle q
 ## La fabrication (dossier de la vidéo = D)
 1. `python3 outils/physique/echappe.py D --graine auto --compte <compte>` (moins de 30 s de calcul en général).
    Options : `--regle couches|grossit|naissance|accelere` (sinon la graine choisit), `--accroche "…"`,
-   `--duree-min 27 --duree-max 55` (le moment de l'évasion), `--son notes` (par défaut) ou `--son kit:musiques/suspense.wav`.
+   `--duree tres_courte|courte|moyenne` (sinon : la durée de la vidéo, ou celle de la chaîne ; plus long devient `moyenne`),
+   `--son notes` (par défaut) ou `--son kit:musiques/suspense.wav`.
    Il écrit tout : `medias/echappe.json` et `.bin`, `voix_finale.wav` (tout le son), `config.json` (`"sousTitres": "aucun"`,
    `"musique": null`), `minutage.json` sans mots, `phrases.txt`, `evenements.json`, `physique.json`, `son_tiktok.wav`, et
    note la graine dans le registre du compte.
-2. `plans.tsx` = `exemples/styles/echappe.tsx`, avec la durée affichée par le calcul (`duree` de `config.json`).
+2. `plans.tsx` = `exemples/styles/echappe.tsx`, tel quel (la durée vient de `config.json`).
 3. `python3 outils/rendu.py D`, puis `python3 outils/physique/controle.py D` : **regarde `planche-secondes.jpg` en entier**
    (une image par seconde), vérifie la sonie (-14 LUFS, à 1 près) et le calage du son (0 ms attendu).
 4. Dans l'état de la vidéo : `sans_voix` = true. `python3 outils/verifier.py …` comme pour toute vidéo.
@@ -31,7 +32,7 @@ son. Ce n'est pas un dessin animé : c'est une vraie simulation, et c'est elle q
 | `grossit` | la balle grossit à chaque rebond ; elle peut devenir trop grosse pour sortir (« Coincée ! ») | Rebonds, Taille |
 | `naissance` | chaque rebond de la balle blanche fait naître une balle ; la vidéo finit quand la première sort | Rebonds, Balles |
 | `accelere` | la balle va plus vite à chaque rebond, l'ouverture est étroite | Rebonds, Vitesse |
-Le chronomètre tourne en haut ; la règle est écrite en clair sous l'arène pendant toute la vidéo.
+Le chronomètre tourne en haut ; la règle est écrite en clair sous les compteurs pendant toute la vidéo.
 
 ## Le début
 

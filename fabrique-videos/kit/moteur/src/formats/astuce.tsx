@@ -169,16 +169,22 @@ export const Bocal: React.FC<Pos & {eau?: number; secoue?: boolean | [number, nu
 };
 
 /** un œuf dur : `etat` = 'entier' | 'fele' | 'epluche' */
-export const Oeuf: React.FC<Pos & {etat?: 'entier' | 'fele' | 'epluche'}> = ({etat = 'entier', ...pos}) => {
+export const Oeuf: React.FC<Pos & {etat?: 'entier' | 'fele' | 'epluche' | 'colle'}> = ({etat = 'entier', ...pos}) => {
 	const {X, Y, S, R, visible} = usePos(pos), p = usePaletteAstuce(), E = enc(p);
 	if (!visible) return null;
 	const forme = 'M 0 -165 C 85 -165 135 -55 135 25 C 135 105 75 160 0 160 C -75 160 -135 105 -135 25 C -135 -55 -85 -165 0 -165 Z';
 	return (
 		<g transform={`translate(${X} ${Y}) rotate(${R}) scale(${S})`}>
-			<path d={forme} fill={etat === 'epluche' ? '#fffdf6' : '#f2d3a6'} stroke={E} strokeWidth={8} />
+			<path d={forme} fill={etat === 'epluche' || etat === 'colle' ? '#fffdf6' : '#f2d3a6'} stroke={E} strokeWidth={8} />
+			{/* « colle » : la coquille qui ne part pas, un grand morceau en bas, deux éclats, et le blanc arraché par endroits */}
+			{etat === 'colle' && <>
+				<path d="M -135 25 C -135 105 -75 160 0 160 C 75 160 135 105 135 25 L 112 4 L 88 34 L 58 -10 L 26 28 L -2 -16 L -36 22 L -64 -22 L -96 14 L -119 -8 Z" fill="#f2d3a6" stroke={E} strokeWidth={6} strokeLinejoin="round" />
+				<path d="M 28 -124 L 62 -112 L 78 -74 L 46 -60 L 22 -86 Z M -96 -62 L -66 -80 L -46 -58 L -64 -38 L -94 -40 Z" fill="#f2d3a6" stroke={E} strokeWidth={5} strokeLinejoin="round" />
+				<path d="M -22 -64 C -8 -78 18 -72 18 -56 C 18 -42 -8 -36 -20 -46 Z M 88 -46 C 100 -50 112 -38 107 -26 C 100 -14 84 -22 82 -32 Z M -20 -126 C -10 -134 6 -128 4 -118 C 0 -108 -18 -110 -22 -118 Z" fill="#e2d8bb" />
+			</>}
 			{etat === 'fele' && <path d="M -120 -10 L -80 -40 L -50 0 L -10 -45 L 30 0 L 65 -40 L 95 -5 L 125 -30" stroke={E} strokeWidth={6} fill="none" strokeLinejoin="round" />}
 			{etat === 'fele' && <path d="M -135 25 C -135 105 -75 160 0 160 C 75 160 135 105 135 25 L 95 -5 L 65 -40 L 30 0 L -10 -45 L -50 0 L -80 -40 L -120 -10 Z" fill="#e8c08a" opacity={0.5} />}
-			<ellipse cx={-45} cy={-85} rx={22} ry={40} fill="#fff" opacity={0.85} transform="rotate(-20 -45 -85)" />
+			{etat !== 'colle' && <ellipse cx={-45} cy={-85} rx={22} ry={40} fill="#fff" opacity={0.85} transform="rotate(-20 -45 -85)" />}
 		</g>
 	);
 };
