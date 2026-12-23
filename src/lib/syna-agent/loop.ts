@@ -902,20 +902,20 @@ export async function execute(t: AgentTool, args: unknown, ctx: ToolContext, key
       return saved as ToolResult;
     }));
     // Pour ces écritures SQLite locales, un arrêt du worker ne doit jamais séparer l'effet de sa preuve.
-    if(["posts.draft","files.folder","video.montage","calendar.plan"].includes(t.name)&&missionOf(r))return tx(()=>{
+    if(["posts.draft","files.folder","video.montage","calendar.plan"].includes(t.name)&&missionOf(r)){const pret=await t.prepare?.(ctx,args);return tx(()=>{
       const latest=getRun(r.id);
       if(!latest||latest.status!=="running"||latest.job_id!==r.job_id)
         throw new HttpError(409,L("Je me suis arrêtée avant la fin.","I stopped before the end."));
       const previous=one<{content_json:string}>("SELECT content_json FROM syna_messages WHERE run_id=? AND role='tool' AND json_extract(content_json,'$.key')=? LIMIT 1",r.id,key);
       if(previous)return json<ToolResult>(previous.content_json,{ok:false,summary:""});
-      const result=t.run(ctx,args);
+      const result=t.run(ctx,args,pret);
       if(result instanceof Promise)throw new Error("Async tool in a local transaction");
       if(!result.ok||result.changes?.some(c=>!c.verified))
         throw new HttpError(409,result.summary||L("Résultat non vérifié.","Unverified result."));
       const saved=recordResult(t,args,key,r,result,false,ctx.toolUseId,ctx.carte);
       if(key.startsWith("pending:"))updateRun(r.id,{pending_json:null});
       return saved;
-    });
+    });}
     res = await t.run(ctx, args);
   } catch (e) {
     const msg = e instanceof HttpError || e instanceof Error ? e.message : String(e);

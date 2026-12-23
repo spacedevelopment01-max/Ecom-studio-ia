@@ -94,7 +94,9 @@ export type AgentTool<A = any> = {
   confirmationState?: (ctx: ToolContext, args: A) => string;
   /** Aperçu lisible d'une action à confirmer (ce qui va changer). */
   preview?: (ctx: ToolContext, args: A) => Promise<string> | string;
-  run: (ctx: ToolContext, args: A) => Promise<ToolResult> | ToolResult;
+  /** Ce qui se mesure avant d'écrire (regarder une image, par exemple) : fait hors de la transaction d'une mission, puis donné à `run`, qui écrit d'un seul trait. */
+  prepare?: (ctx: ToolContext, args: A) => Promise<unknown>;
+  run: (ctx: ToolContext, args: A, pret?: unknown) => Promise<ToolResult> | ToolResult;
   /**
    * Ce qui suit une écriture déjà enregistrée et prouvée (refaire un visuel, sur place et sans IA) : hors de la transaction,
    * un échec ici ne l'annule jamais. Rend le résultat complété, ou null quand il n'y a rien à ajouter.
