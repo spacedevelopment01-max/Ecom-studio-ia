@@ -137,6 +137,16 @@ jusqu'à son oui : aucun onglet, aucun geste de SINA ne met le nouveau en ligne 
 onglet (« Ce site me va : le préparer », `ceSiteMeVa`) : c'est la même validation, et chacun sait ce que l'autre a fait. Le fichier à
 télécharger est toujours celui du jour, avec ses prix d'aujourd'hui (`siteATelecharger`).
 
+**Changer le nom de sa marque, tout livré** (`tests/parcours-entier.test.ts`). Un nom validé se change sur une carte (« Alcôve devient
+Olivette ») ; ensuite ses textes suivent partout sur une seule carte, y compris le nom de ses pages, son menu et la description de ses
+photos ; son logo se redessine avec le nouveau nom en gardant son idée, puis sa planche ; les images où l'ancien nom est gravé sont
+listées une par une. Avant, le Studio refusait sans dire comment faire. Une carte confirmée alors que l'information vient de changer
+dit bien à SINA qu'il a répondu oui (elle lisait « Refuser »).
+
+**Le fichier d'un site créé par SINA ne contient que ce site** (`src/lib/theme/rien-que-son-site.ts`) : 185 fichiers au lieu de 530, sans
+les parties ni les noms des anciens thèmes dans l'éditeur de sa boutique ; chaque page s'affiche exactement pareil, et le contrôle
+officiel de Shopify n'y trouve aucune erreur.
+
 **Les accents** (`tests/accents-et-bords-de-mot.test.ts`) : en JavaScript, « \b » ne voit pas de bord de mot devant une lettre
 accentuée. Aucune règle du code ne peut plus poser l'un contre l'autre.
 

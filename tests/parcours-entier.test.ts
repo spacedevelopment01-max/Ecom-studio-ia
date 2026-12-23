@@ -407,6 +407,20 @@ describe("le parcours entier d'un client", async () => {
     } finally { jeton.token = ""; }
   }, 300_000);
 
+  it("ce fichier ne contient que son site : aucune partie d'un thème tout fait, et chaque page s'affiche exactement pareil", async () => {
+    const { currentTheme } = await import("@/lib/projects"), { compileTheme, tousLesFichiers } = await import("@/lib/theme/compile"), { renderPage } = await import("@/lib/theme/render");
+    const spec = currentTheme(projetDuFil(cid)!)!.spec, entier = tousLesFichiers(spec), sien = compileTheme(spec), sections = (f: Map<string, string>) => [...f.keys()].filter((p) => /^sections\/.+\.liquid$/.test(p));
+    // Ce qu'il lit dans l'éditeur de sa boutique : ses parties, celles que Shopify demande, et pas un nom d'ancien thème.
+    expect(sections(entier).length).toBeGreaterThan(300);
+    expect(sections(sien).filter((p) => !p.includes("/es-custom-")).map((p) => p.slice(9, -7)).sort()).toEqual(["apps", "cart-drawer", "main-article", "main-blog", "main-collection", "main-list-collections", "main-page", "main-password", "main-search"]);
+    expect(sien.get("config/settings_schema.json")!).not.toMatch(/\(référence\)|FRAISE|Joaillerie|Souple|Itinéraire/);
+    // Le même site, page par page.
+    const produit = spec.store.product.handle, pages = ["/", `/products/${produit}`, "/collections/all", "/collections", "/cart", "/search?q=fauteuil", "/blogs/journal", ...(spec.store.pages ?? []).map((x) => `/pages/${x.handle}`), "/account/login", "/account/register", "/password", "/adresse-inconnue"];
+    const lue = async (files: Map<string, string>, p: string) => { const u = new URL(p, "https://essai.test"), x = await fr(() => renderPage({ spec, base: "", files, cart: [] }, u.pathname, u.searchParams)); return `${x.status} ${x.html}`; };
+    for (const p of pages) expect(await lue(sien, p) === await lue(entier, p), p).toBe(true);
+    expect((await lue(sien, "/")).length).toBeGreaterThan(20_000);
+  }, 300_000);
+
   it("ses publications : le plan, les images sur une carte, puis le calendrier", async () => {
     const plan = await fauxPlanDePublications("Alcôve terracotta", "690 €"), pid = projetDuFil(cid)!;
     try {
@@ -633,5 +647,55 @@ describe("le parcours entier d'un client", async () => {
     expect((await vue()).parcours.delivery).toMatchObject({ versionId: enService() });
     await tousSesOnglets("son site entièrement refait");
   }, 300_000);
+
+  it("il change le nom de sa marque, alors que tout est livré : ses textes, son logo, sa planche, son site et son fichier suivent", async () => {
+    const pid = projetDuFil(cid)!, { loadProject } = await import("@/lib/projects"), avant = etapes(), marque = () => loadProject(pid).brand!, ancienLogo = marque().logo.assetId!, P = await import("@/lib/syna-agent/partout");
+    // Son nom est validé : ses mots rouvrent sa marque, et la carte lui montre le changement. Rien ne change avant son clic.
+    await dire("Finalement, ma marque va s'appeler Olivette.", [
+      [geste("cahier_ouvrir", { etape: "marque" }), geste("outils_chercher", { mots: "brand_save" })],
+      [geste("etape_rouvrir", { partie: "marque", mots: "ma marque va s'appeler Olivette" }), geste("brand_save", { name: "Olivette" })],
+    ]);
+    expect((await laCarte()).preview).toMatch(/nom — Alcôve devient Olivette/);
+    expect(marque().name).toBe("Alcôve");
+    // Dans la foulée : ce qui cite encore l'ancien nom, partout, sur une seule carte.
+    const oui = await confirmer([
+      [geste("partout_chercher")],
+      () => { const x = P.aCorriger(pid)[0]; return [dit("Olivette, c'est noté. Je corrige tous les textes qui disent encore Alcôve."), geste("studio_apply", { edits: [{ kind: "partout", fait: x.fait, endroits: x.endroits.map((e) => e.cle) }] })]; },
+    ]);
+    expect(marque().name).toBe("Olivette");
+    expect(resultats(oui.f, true)).toMatch(/Son logo est dessiné avec « Alcôve », et sa planche aussi[\s\S]*logo_ameliorer/);
+    const textes = await confirmer([[dit("C'est changé partout. Ton logo porte encore Alcôve : je le redessine avec Olivette, en gardant son idée ?")]]);
+    expect(textes.faites.filter((x) => x.erreur)).toEqual([]);
+    // Plus un texte ne dit l'ancien nom. Il reste des images où il est gravé : SINA les connaît une par une, avec la phrase à y changer.
+    expect(P.aCorriger(pid).flatMap((x) => x.endroits)).toEqual([]);
+    expect(P.aCorriger(pid).flatMap((x) => x.aRefaire.map((i) => i.nom)).length).toBeGreaterThan(0);
+    // Son logo : la même idée, le nouveau nom ; puis sa planche, puis tout ce qui le porte.
+    await dire("Oui, vas-y", [[dit("Je garde l'idée et j'écris Olivette."), geste("logo_ameliorer", { demande: "le même avec Olivette" })]]);
+    expect((await laCarte()).preview).toMatch(/refaire ton logo avec le nom « Olivette », en gardant son idée/i);
+    const l = await confirmer([[dit("Je le redessine.")], [dit("Voilà ton logo Olivette. Je le pose ?")]]);
+    expect(l.faites.filter((x) => x.erreur)).toEqual([]);
+    await dire("Oui, pose-le", [[dit("Je le pose."), geste("logo_autre", { esquisse: Math.max(...j().graphistes!.esquisses.map((x: any) => x.numero)) })]]);
+    const p = await confirmer([[dit("C'est parti.")], [dit("Il est posé, je refais ta planche avec lui.")], [dit("Ta planche dit Olivette."), geste("brand_finish")]]);
+    expect(p.faites.filter((x) => x.erreur)).toEqual([]);
+    expect(resultats(p.f, true)).toMatch(/Le logo de « Olivette » est fini et relu/);
+    const fin = await confirmer([[dit("Quelques minutes.")], [dit("Ta marque Olivette est finie. Elle te va ?")]]);
+    expect(fin.faites.filter((x) => x.erreur)).toEqual([]);
+    await dire("Elle me va, je valide", [[geste("brand_kit_validate")], [dit("C'est gardé.")]]);
+    expect(etapes()).toBe(avant);
+    expect(marque().logo.assetId).not.toBe(ancienLogo);
+    const S = await import("@/lib/syna-agent/custom-theme/theme"), R = await import("@/lib/syna-agent/custom-theme/render"), page = R.renderCustomTheme(loadProject(pid), S.loadCustomTheme(pid)!), fichier = await sonFichier();
+    for (const [ou, x] of [["son site", page], ["son fichier", fichier]] as const) { expect(x, ou).toContain("Olivette"); expect((x.match(/[^<>"\n]{0,60}Alcôve[^<>"\n]{0,60}/g) ?? []).filter((y) => !/\(référence\)/.test(y)).slice(0, 6), ou).toEqual([]); }
+    await tousSesOnglets("son nouveau nom");
+  }, 300_000);
+
+  it("une carte restée ouverte pendant qu'il change son prix dans l'onglet : rien n'est écrasé, et SINA sait qu'il avait dit oui", async () => {
+    const pid = projetDuFil(cid)!, { updateProduct } = await import("@/lib/products/catalog"), produit = listProducts(pid)[0];
+    await dire("Passe mon fauteuil à 750 €", [[dit("Je change ta fiche."), geste("studio_apply", { edits: [{ kind: "price", productId: produit.id, price: 750 }] })]]);
+    await fr(() => updateProduct(pid, produit.id, { price: 71_000 }));
+    const c = await confirmer([[dit("Ton prix vient de passer à 710 € dans ton onglet. Je le mets quand même à 750 € ?")]]), lu = resultats(c.f, true);
+    expect(lu).toMatch(/Il a cliqué « Confirmer » sur la carte qui disait : [\s\S]*750 €[\s\S]*Pas fait : Cette information a changé depuis ta demande/);
+    expect(lu).not.toMatch(/Il a cliqué « Refuser »|« undefined »/);
+    expect(listProducts(pid)[0].data.price).toBe(71_000);
+  }, 120_000);
   void one;
 });

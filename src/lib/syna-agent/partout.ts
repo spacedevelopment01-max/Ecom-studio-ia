@@ -306,11 +306,18 @@ const calques = (ls: Layer[], r: Regle) => ls.flatMap((l) => {
   return a.texte === l.text ? [] : [{ l, texte: a.texte, extraits: a.extraits }];
 });
 
-/** Ce qui se lit du site monté par SINA : chaque section, et ce que Google affiche de chaque page (son titre, sa description). */
+/** Tous les liens du menu, dans l'ordre où ils se lisent. */
+const liensDuMenu = (t: CustomTheme): { label: string }[] => (t.menu ?? []).flatMap((m) => [m, ...(m.children ?? []).flatMap((c) => [c, ...(c.items ?? [])])]);
+/**
+ * Ce qui se lit du site monté par SINA : chaque section, ce que Google affiche de chaque page (son titre, sa description), le nom de chaque
+ * page et son menu (23 décembre 2026 : une marque renommée gardait son ancien nom dans le menu, et rien ne le voyait).
+ */
 export type VueDuSite = { uid: string; page: string | null; produit?: string; ailleurs?: string; texte: string; suivre: (r: Regle) => Applique; poser: (v: string) => void };
 export const vuesDuSite = (t: CustomTheme): VueDuSite[] => [
   ...allSections(t).map(({ s, page, place }): VueDuSite => ({ uid: s.uid, page: page?.label ?? null, produit: page?.product, ailleurs: /pied|footer/i.test(place) ? L("Pied de page", "Footer") : L("En-tête", "Header"), texte: sectionHtml(s), suivre: (r) => appliquerHtml(sectionHtml(s), r), poser: (v) => { s.html = v; } })),
   ...t.pages.flatMap((pg): VueDuSite[] => (pg.seo ? [{ uid: `google:${pg.key}`, page: L(`${pg.label}, dans Google`, `${pg.label}, in Google`), produit: pg.product, texte: `${pg.seo.title}\n${pg.seo.description}`, suivre: (r) => r.appliquer(`${pg.seo!.title}\n${pg.seo!.description}`), poser: (v) => { const [title, ...reste] = v.split("\n"); pg.seo = { title, description: reste.join("\n") }; } }] : [])),
+  ...t.pages.map((pg): VueDuSite => ({ uid: `nom:${pg.key}`, page: L(`${pg.label}, le nom de la page`, `${pg.label}, page name`), produit: pg.product, texte: pg.label, suivre: (r) => r.appliquer(pg.label), poser: (v) => { pg.label = v; } })),
+  ...(t.menu?.length ? [((liens): VueDuSite => ({ uid: "menu", page: L("Menu", "Menu"), texte: liens.map((m) => m.label).join("\n"), suivre: (r) => r.appliquer(liens.map((m) => m.label).join("\n")), poser: (v) => { v.split("\n").forEach((x, i) => { if (liens[i]) liens[i].label = x; }); } }))(liensDuMenu(t))] : []),
 ];
 
 /** « Ouvert du mardi au samedi, de 9 h à 19 h » : un jour, puis une heure, dans la même phrase. */

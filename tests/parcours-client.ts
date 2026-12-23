@@ -130,7 +130,7 @@ export async function fausseIA(nom: string, metier: { phrase: string; court: str
   // ---- les esquisses et les logos finis
   // Le nom dessiné est celui de la vraie demande envoyée : un nom abandonné qui traînerait dans une demande se verrait sur le logo.
   let tour = 0, fini = 0, courant = nom, dessine = nom;
-  const nomDemande = (t: unknown) => /Le nom « ([^»]+) » reste/.exec(String(t))?.[1] ?? /logo contemporain pour ([^,.]+?)[,.]/.exec(String(t))?.[1] ?? courant;
+  const nomDemande = (t: unknown) => /Le nom « ([^»]+) » reste/.exec(String(t))?.[1] ?? /écris le nom « ([^»]+) » à la place/.exec(String(t))?.[1] ?? /logo contemporain pour ([^,.]+?)[,.]/.exec(String(t))?.[1] ?? courant;
   G.graphistesDeps.ai = () => ({
     metier: async () => { noter("logo:metier"); return { metier: metier.phrase, court: metier.court, piste: "savoir-faire" } as never; },
     planche: async (modele, prompt) => { noter("logo:planche"); courant = /recherche graphique pour ([^,.:\n]+?)(?:,|\.|:|\n| une )/.exec(prompt)?.[1]?.trim() ?? courant; return { png: await planchesDEsquisses(courant, tour++), recu: { endpoint: "POST /v1/images/generations", modele, texteEnvoye: prompt, reglages: {}, requestId: `req_${tour}`, usage: null, coutMicro: 1, dureeMs: 1 } as never }; },

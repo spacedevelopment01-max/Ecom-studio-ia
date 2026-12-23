@@ -222,6 +222,8 @@ export function updateProduct(projectId: string, productId: string, input: Produ
     const { handle, status, variants, version: _v, ...patch } = input;
     const data = productDataSchema.parse({ ...cur.data, ...patch });
     if (!data.title) throw new HttpError(400, L("Donnez un nom au produit.", "Give the product a name."));
+    // Une photo décrite par le seul nom du produit suit son nouveau nom : cette description part avec son site et sa boutique.
+    if (data.title !== cur.data.title) data.images = data.images.map((i) => (i.alt.trim() === cur.data.title.trim() ? { ...i, alt: data.title } : i));
     assertAssets(projectId, data.images.map((i) => i.assetId), new Set(cur.data.images.map((i) => i.assetId)));
     run("UPDATE studio_products SET handle = ?, status = ?, data_json = ?, version = version + 1, updated_at = ? WHERE id = ?", handle ? uniqueHandle(projectId, handle, productId) : cur.handle, status ?? cur.status, JSON.stringify(data), now(), productId);
     // Une version qui portait le même prix que son produit le suit : sinon la taille choisie se vendrait encore à l'ancien prix.

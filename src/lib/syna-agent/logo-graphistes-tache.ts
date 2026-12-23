@@ -24,7 +24,7 @@ import { retoucherLesCouleurs } from "./logo-finalisation";
 import { couleursDuLogo } from "./couleurs-du-logo";
 import { aLaChargeDuStudio } from "../billing";
 import { phraseVoulue } from "./phrase-sous-le-nom";
-import { plancheAuVieuxLogo, plancheDuLogo } from "./planche-qui-suit";
+import { nomPourLaPlanche, plancheAuVieuxLogo, plancheDuLogo } from "./planche-qui-suit";
 import { ameliorerLesLogos, dejaFini } from "./logo-ameliore";
 import { ESQUISSES_MONTREES, REMPLACEMENTS_MAX } from "./esquisses";
 import { ecrireLeMetier, esquissesAChoisir, graphistesDeps, phraseDuLogoNonConstruit, uneFinalisation, uneRecherche, vraisAppels, type EtatGraphistes, type GraphistesAi, type LogoFini } from "./logo-graphistes";
@@ -235,7 +235,8 @@ export async function poserSurLaPlanche(who: { userId: string; projectId: string
       if (y.steps[3]?.status === "done" || y.steps[3]?.status === "review") setStep(y, 3, "todo"); // datée : son verrou ne la retient plus (verrous.ts)
     }
   });
-  return x.name;
+  // Le nom d'aujourd'hui : sa marque a pu en changer depuis cette planche.
+  return nomPourLaPlanche(journeyOf(cid), key) ?? x.name;
 }
 
 /** Sa planche est une image : le logo posé, elle se refait avec lui sous la même carte. Jamais deux logos différents sur la même marque. */

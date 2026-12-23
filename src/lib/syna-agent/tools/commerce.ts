@@ -23,10 +23,11 @@ import { isAutoUsable } from "../../quality/usable";
 import { strategyContentVisible } from "../../marketing-strategy/visibility";
 import { calendarCoverage, readCalendar } from "../calendar";
 import { L } from "../../i18n-server";
-import type { AgentTool, Change } from "../types";
+import type { AgentTool, Change, ToolContext } from "../types";
 import { project, same, short } from "./common";
 import { journeyOf } from "../journey";
 import { DIRE_LE_VIEUX_LOGO, logoAuVieuxNom, suivreLeNom } from "../planche-qui-suit";
+import { gestesQuiSuivent } from "../cerveau/gestes";
 
 /* ---------- Marque ---------- */
 const brandRead: AgentTool<{}> = {
@@ -36,14 +37,24 @@ const brandRead: AgentTool<{}> = {
   run: (ctx) => { const b = project(ctx).brand; return { ok: true, summary: b ? `${b.name}` : L("Aucune marque.", "No brand."), data: b ? { name: b.name, nameStatus: b.nameStatus, tagline: b.tagline, palette: b.palette, fonts: b.fonts, logo: b.logo, direction: b.direction, validated: b.validated, tone: b.tone?.voice } : null }; },
 };
 
-const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<string, string>; fonts?: { heading: string; body: string }; validate?: string[]; applyToSite?: boolean }> = {
+type Marque = { name?: string; tagline?: string; palette?: Record<string, string>; fonts?: { heading: string; body: string }; validate?: string[]; applyToSite?: boolean };
+/**
+ * Ce qu'il a validé et que ce geste changerait. Sa carte le lui montre, et son clic vaut son accord (23 décembre 2026) : « ma marque va
+ * s'appeler Olivette » était refusé, même sa marque rouverte avec ses mots, et rien ne disait à SINA comment faire.
+ */
+const changeDuValide = (ctx: ToolContext, a: Marque) => {
+  const b = project(ctx).brand, valide = new Set(b?.validated ?? []);
+  return (["name", "tagline", "palette", "fonts"] as const).filter((k) => a[k] !== undefined && valide.has(k) && !(a.validate ?? []).includes(k) && !same(k === "palette" ? { ...b!.palette, ...a.palette } : a[k], b![k]));
+};
+const brandSave: AgentTool<Marque> = {
   name: "brand.save", module: "marque", kind: "write", needsProject: true,
-  sensitive: (a) => !!a.validate?.length || !!a.applyToSite,
-  preview: (_ctx, a) => {
+  sensitive: (a, ctx) => !!a.validate?.length || !!a.applyToSite || changeDuValide(ctx, a).length > 0,
+  preview: (ctx, a) => {
+    const avant = project(ctx).brand, devient = (x: string | undefined, y: string) => (x && x !== y ? L(`${x} devient ${y}`, `${x} becomes ${y}`) : y);
     const labels: Record<string, string> = { name: L("nom","name"), tagline: L("signature","tagline"), palette: L("couleurs","colours"), fonts: L("polices","fonts"), logo: "logo" };
     return [
       L("Confirmer ces choix de marque ?", "Confirm these brand choices?"),
-      a.name && `${labels.name} — ${a.name}`,
+      a.name && `${labels.name} — ${devient(avant?.name, a.name)}`,
       a.tagline !== undefined && `${labels.tagline} — ${a.tagline || L("effacer", "clear")}`,
       a.palette && `${labels.palette} — ${Object.entries(a.palette).map(([k, v]) => k + " " + v).join(", ")}`,
       a.fonts && `${labels.fonts} — ${a.fonts.heading} / ${a.fonts.body}`,
@@ -56,8 +67,7 @@ const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<s
   run: async (ctx, a) => {
     const p = project(ctx), before = p.brand;
     const base = before ? structuredClone(before) : localBrand(p.product, a.name, p as any).brand;
-    const locked = new Set(base.validated ?? []);
-    const refused = (["name", "tagline", "palette", "fonts"] as const).filter((k) => (a as any)[k] !== undefined && locked.has(k) && !(a.validate ?? []).includes(k));
+    const refused = ctx.carte ? [] : changeDuValide(ctx, a);
     if (refused.length) return { ok: false, summary: L(`Éléments validés par le client, non modifiés sans son accord explicite : ${refused.join(", ")}.`, `Validated elements kept: ${refused.join(", ")}.`) };
     if (a.name) { base.name = a.name; base.nameStatus = "provided"; }
     if (a.tagline !== undefined) base.tagline = a.tagline;
@@ -75,7 +85,9 @@ const brandSave: AgentTool<{ name?: string; tagline?: string; palette?: Record<s
     if (propagated) changes.push({ module: "site", object: "palette du site", summary: L("palette appliquée au site (nouvelle version)", "palette applied to site"), verified: true });
     const vieux = a.name ? logoAuVieuxNom(p.id, journeyOf(ctx.conversationId), read) : null;
     const hint = [vieux ? DIRE_LE_VIEUX_LOGO(vieux) : "", a.name && before?.name && before.name !== read.name ? "Ses textes (site, publications, publicités) : partout.chercher trouve où l'ancien nom est encore écrit. Personne n'a vérifié que le nouveau est libre : regarde (web.chercher) et dis-lui ce que tu trouves." : ""].filter(Boolean).join(" ");
-    return { ok: true, summary: L(`Marque « ${read.name} » enregistrée et relue.`, `Brand "${read.name}" saved.`), data: { name: read.name, logo: read.logo.assetId ?? null }, changes, ...(hint ? { hint } : {}) };
+    return { ok: true, summary: L(`Marque « ${read.name} » enregistrée et relue.`, `Brand "${read.name}" saved.`), data: { name: read.name, logo: read.logo.assetId ?? null }, changes, ...(hint ? { hint } : {}),
+      // Ce qui cite encore l'ancien nom se cherche et se corrige dans la foulée : ces gestes arrivent avec.
+      ...(a.name && before?.name && before.name !== read.name ? gestesQuiSuivent(ctx, ["partout.chercher", "studio.apply"]) : {}) };
   },
 };
 

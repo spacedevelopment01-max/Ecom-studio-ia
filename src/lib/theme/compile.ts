@@ -20,6 +20,7 @@ import { productTemplateAssignments, productTemplateManifest } from "./product-t
 import { assertSafeThemeContent } from "./content-security";
 import { assertStaticSvg } from "../upload-security";
 import { assertImportedExportAccess } from "./import-export-access";
+import { rienQueSonSite } from "./rien-que-son-site";
 
 export type ThemeFiles = Map<string, string>; // chemin → contenu texte (assets binaires exclus)
 
@@ -86,8 +87,11 @@ function cleanTemplate(t: { sections: Record<string, any>; order: string[]; layo
   return out;
 }
 
-/** Fichiers texte du thème (sans les médias binaires du dossier assets). */
-export function compileTheme(spec: ThemeSpec): ThemeFiles {
+/** Fichiers texte du thème (sans les médias binaires du dossier assets) ; un site créé par SINA part sans les parties des thèmes tout faits. */
+export const compileTheme = (spec: ThemeSpec): ThemeFiles => rienQueSonSite(spec, tousLesFichiers(spec), themeLang(spec));
+
+/** Le thème de base entier, avec ce que le site y met. */
+export function tousLesFichiers(spec: ThemeSpec): ThemeFiles {
   assertSafeThemeContent(spec);
   // Thème importé : ses propres fichiers servent de base (les gabarits JSON et réglages viennent du spec).
   const imp = spec.imported;

@@ -493,9 +493,9 @@ async function executeAgent(initial: SynaRun, jobId: string, deps: AgentDeps) {
         catch { current = false; } // Cible supprimée, verrouillée ou sortie du périmètre depuis la carte.
       }
       const approvedMission=natif?null:missionOf(r);
-      const appel = pending.toolUseId ? { toolUseId: pending.toolUseId, carte: String(pending.preview ?? "") } : {};
+      const disait = String(pending.preview ?? ""), appel = { carte: disait || "acceptée", ...(pending.toolUseId ? { toolUseId: pending.toolUseId } : {}) };
       if(approvedMission&&(approvedMission.invalid||approvedMission.stale||!approvedMission.steps.some(s=>s.tool===pending.tool&&s.status==="ready")||!toolVisible(pending.tool,toolScope(r))))current=false;
-      if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again."),...appel},r.id);
+      if (!current) addMessage(r.conversation_id,"tool",{key:"pending:"+pending.id,tool:pending.tool,ok:false,summary:L("Cette information a changé depuis ta demande. Relis la fiche avant de confirmer à nouveau.", "The record changed. Review it before confirming again."),...(pending.toolUseId?{toolUseId:pending.toolUseId,carte:{accord:true,disait:disait.slice(0,600)}}:{})},r.id);
       const out = !current ? null : await avecLaDepenseAnnoncee(pending.reason === "cost" ? pending.costProbableMicro : null, () => execute(t, pending.args, { ...tctx, approvedState: pending.stateHash, ...appel }, `pending:${pending.id}`, rApprouve));
       if (getRun(r.id)?.status === "cancelled") return {runId,cancelled:true};
       if (!t.review || !out?.ok) updateRun(r.id, { pending_json: null });
