@@ -129,7 +129,7 @@ export default function TabVideos() {
                   </div>
                   <div className="mt-auto grid gap-2 p-3">
                     <div className="flex flex-wrap items-center gap-1.5"><StatusBadge status={v.status} />{v.duration ? <span className="text-xs text-muted">{Math.round(v.duration)} s</span> : null}</div>
-                    <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                     {v.status === "rejected"
                       ? <Button size="sm" variant="secondary" icon={<RotateCcw className="size-3.5" />} onClick={() => remettre(v)} data-remettre>{t("Remettre", "Put back")}</Button>
                       : <Button size="sm" variant="secondary" onClick={() => setViewer(v)}>{t("Ouvrir", "Open")}</Button>}
