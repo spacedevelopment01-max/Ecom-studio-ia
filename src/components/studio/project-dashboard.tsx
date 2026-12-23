@@ -42,7 +42,9 @@ export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }:
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
       <ProjectConstellation key={data.projectId} data={data} vie={vie} nouveautes={nouveautes} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
-      <div className="mx-auto mt-6 w-full max-w-3xl">
+      {/* La journée et l'objectif du mois se posent côte à côte dès qu'il y a la place : l'onglet se règle sur la sienne, pas sur l'écran. */}
+      <div className="@container mt-6">
+      <div className={cx("mx-auto w-full max-w-3xl", !!suivi?.journee && !!suivi.objectif && "@4xl:max-w-5xl")}>
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">
           {data.building && <span className="relative flex size-2" aria-hidden><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal opacity-60 motion-reduce:hidden" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span>}
@@ -71,6 +73,7 @@ export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }:
         </details>
       ) : etapes}
       {data.building && <p className="mt-2 text-xs text-muted">{t("Pour changer quelque chose, demande-le à SINA dans la conversation.", "To change something, ask SINA in the conversation.")}</p>}
+      </div>
       </div>
     </div>
   );

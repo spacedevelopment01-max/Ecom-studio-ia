@@ -233,11 +233,12 @@ const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
   outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read", "site.enligne"],
-  aussi: ["images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  aussi: ["objectif.mois", "images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
 
+- Son objectif du mois (objectif.mois) : un seul, qu'il choisit. Tu proposes le nombre, tu l'aides à tenir son plan, tu dis franchement où il en est.
 - Sa fiche Google : google.fiche le guide geste par geste et prépare ses publications du mois ; google.avis écrit la réponse à un avis qu'il te colle, juste et personnelle.
 - Une question de droit, d'impôts ou de comptabilité : droit.informer ouvre les pages officielles. Tu informes, avec la page et sa date ; tu ne tranches pas sur son cas, et tu dis quel professionnel voir.
 - Ses prix, ses clients, ses devis et ses impayés, son stock, ses rendez-vous, sa carte : le cahier « commerce » donne la façon de faire.

@@ -19,6 +19,7 @@ import { declarationEnMots, declarationsARegler } from "../../sites/declarations
 import { siteRequests } from "../../sites/requests";
 import { resumerDemande, trierDemande } from "../../suivi/demandes";
 import { messagesPrets } from "../../suivi/messages";
+import { objectifAChoisir, objectifEnBref } from "../../suivi/objectif";
 import { lArgentQuiDort } from "../../gestion/brouillon";
 import { suiviAllume } from "../../suivi/reglages";
 import { premierResultat } from "../rendez-vous";
@@ -99,6 +100,9 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
   const prets = essayer(() => messagesPrets(pid).filter((m) => !m.envoyeLe && at - m.creeLe > JOUR && at - m.creeLe < 21 * JOUR), []);
   if (prets.length) out.push(`${n(prets.length, "message que tu lui as préparé n'est pas encore noté comme envoyé", "messages que tu lui as préparés ne sont pas encore notés comme envoyés")} (${prets.slice(0, 3).map((m) => m.nom || m.objet).join(", ")}) : peut-être parti sans le dire, peut-être oublié.`);
   out.push(...essayer(() => lArgentQuiDort(pid, formatInTimeZone(at, "Europe/Paris", "yyyy-MM-dd")), []));
+  // Son objectif du mois : où il en est, ou un mois qui commence sans.
+  const vise = essayer(() => { const p = loadProject(pid), o = objectifEnBref(p, at), sans = o ? null : objectifAChoisir(p, at); return o ? `Son objectif du mois : ${o.phrase} ${o.suite}` : sans ? `Il n'a pas encore d'objectif pour ${sans} : tu peux lui en proposer un (objectif.mois).` : ""; }, "");
+  if (vise) out.push(vise);
   const premier = essayer(() => premierResultat(pid, at), null);
   if (premier) out.push(premier);
   // Le constat que le Studio sait faire seul : un contenu à revoir, deux publications comparées.

@@ -16,6 +16,7 @@ import { realisationSchema } from "../../contenus/realisations";
 import { BIEN_TRANSACTIONS, bienDataSchema } from "../../biens";
 import { declarationEnMots, declarationsARegler, declarationsRecues, noterReglee } from "../../sites/declarations";
 import { markRequestHandled, siteRequests } from "../../sites/requests";
+import { ceQuiRevient } from "../../suivi/ce-qui-revient";
 import { resumerDemande, trierDemande } from "../../suivi/demandes";
 import { CIBLES, defautsDuMessage, destinataire, garderMessage, messagesPrets, type Cible } from "../../suivi/messages";
 import { suiviAllume } from "../../suivi/reglages";
@@ -112,11 +113,14 @@ const demandesLire: AgentTool<z.infer<typeof demandesArgs>> = {
       return { id: r.id, sorte: tri.case, recue: quand(r.created_at), traitee: !!r.handled_at, ...resumerDemande(r.fields), ...(a.id ? { message: r.fields, page: r.page } : {}), ...(rep ? { reponse: rep.envoyeLe ? `envoyée le ${quand(rep.envoyeLe)}` : "préparée, pas encore envoyée", ...(a.id ? { texteDeLaReponse: rep.texte } : {}) } : {}) };
     }).sort((x, y) => ORDRE.indexOf(x.sorte) - ORDRE.indexOf(y.sorte));
     const reste = toutes.filter((r) => !r.handled_at).length, declarees = a.id ? [] : declarationsARegler(p.id);
+    // Ce qui revient chez au moins deux personnes en trois mois (engagement 16) : compté par le code, jamais une impression.
+    const revient = a.id ? [] : ceQuiRevient(p, Date.now() - 90 * 86_400_000, Date.now() + 1).sujets;
     return {
       ok: true,
       summary: [reste ? L(`${reste} demande${reste > 1 ? "s" : ""} à traiter.`, `${reste} request(s) to answer.`) : L("Aucune demande en attente.", "No request waiting."), declarees.length ? L(`${declarees.length} commande(s) annulée(s) ou abonnement(s) arrêté(s) à régler.`, `${declarees.length} withdrawal(s) or cancellation(s) to settle.`) : ""].filter(Boolean).join(" "),
       data: {
         aTraiter: reste, demandes: lignes.slice(0, 25), ...(lignes.length > 25 ? { reste: lignes.length - 25 } : {}),
+        ...(revient.length ? { quiRevientDepuisTroisMois: revient.map((s) => ({ sujet: s.nom, personnes: s.personnes, ...(s.genre === "absent" ? { ilNeLeVendPas: true } : {}), idee: s.propose })) } : {}),
         // Un acheteur qui renonce à sa commande ou arrête son abonnement : le remboursement a une date limite.
         ...(declarees.length ? { commandesAnnuleesEtResiliations: declarees.map((d) => ({ id: d.id, dit: declarationEnMots(d), email: d.email, recue: quand(d.recueLe) })) } : {}),
       },

@@ -720,8 +720,11 @@ export async function remindDue(at = now()): Promise<number> {
     const dem = demandesRecues(r.project_id, at - 86_400_000 - Number(formatInTimeZone(at, tz, "H")) * 3_600_000, at);
     // Celle que l'onglet Publications retient n'est jamais annoncée comme prête à partir.
     const retenue = (e: { kind: EntryKind; ref: string }) => { try { return e.kind === "publication" && checkPost(loadProject(r.project_id), e.ref).blocking.length > 0; } catch { return false; } };
-    const body = due.map((e) => `${e.time} · ${networkLabel(e.network)}${e.kind === "publicite" ? L(" (publicité à lancer)", " (ad to launch)") : retenue(e) ? L(" (à corriger avant)", " (needs fixing first)") : ""}`).join("\n")
+    let body = due.map((e) => `${e.time} · ${networkLabel(e.network)}${e.kind === "publicite" ? L(" (publicité à lancer)", " (ad to launch)") : retenue(e) ? L(" (à corriger avant)", " (needs fixing first)") : ""}`).join("\n")
       + (dem ? L(`\n${dem} demande${dem > 1 ? "s" : ""} reçue${dem > 1 ? "s" : ""} par ton site depuis hier.`, `\n${dem} request${dem > 1 ? "s" : ""} received by your site since yesterday.`) : "");
+    // Où il en est de son objectif du mois, s'il en a un (engagement 15). Lu à la demande : l'objectif lit lui-même ce calendrier.
+    const vise = await (async () => { try { return (await import("../suivi/objectif")).objectifEnBref(loadProject(r.project_id), at); } catch { return null; } })();
+    if (vise) body += `\n${vise.dit}`;
     const units = new Set(due.map((e) => e.unit)).size;
     const title = L(`Aujourd'hui : ${units} publication(s) à faire${due.length !== units ? ` (${due.length} envois)` : ""}`, `Today: ${units} post(s) to do${due.length !== units ? ` (${due.length} sends)` : ""}`);
     notify(r.user_id, r.project_id, title, body, "info");

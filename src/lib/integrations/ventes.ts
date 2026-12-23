@@ -10,6 +10,8 @@
  */
 import { hmac } from "../secrets";
 import { appUrl } from "../settings";
+import { L } from "../i18n-server";
+import { jourEnClair } from "../suivi/mois";
 import { shopifyAppDeps } from "./shopify-app";
 import type { Connection } from "../social/publish";
 import { decrypt } from "../secrets";
@@ -19,6 +21,9 @@ export type Ventes = { commandes: number; total: number | null; devise: string |
 export type Visites = { visites: number | null; source: string };
 
 const f = () => shopifyAppDeps.fetch ?? fetch;
+/** « commandes de ta boutique Shopify, du 1er décembre au 31 décembre » : la source se lit en mots, dans sa langue. */
+const source = (quoi: [string, string], ou: string, du: string, au: string) => L(`${quoi[0]} de ta boutique ${ou}, du ${jourEnClair(du)} au ${jourEnClair(au)}`, `${quoi[1]} from your ${ou} store, ${jourEnClair(du)} to ${jourEnClair(au)}`);
+const COMMANDES: [string, string] = ["commandes", "orders"];
 
 async function gql(c0: Connection, query: string, variables: Record<string, unknown> = {}) {
   const c = await jetonFrais(c0 as Connection & { expires_at?: number | null; meta?: string | null });
@@ -40,7 +45,7 @@ export async function ventesShopify(c: Connection, du: string, au: string): Prom
     if (!d?.orders?.pageInfo?.hasNextPage) break;
     after = d.orders.pageInfo.endCursor;
   }
-  return { commandes, total: Math.round(total * 100) / 100, devise, source: `commandes de ta boutique Shopify, du ${du} au ${au}` };
+  return { commandes, total: Math.round(total * 100) / 100, devise, source: source(COMMANDES, "Shopify", du, au) };
 }
 
 /** Les visites de la boutique Shopify (tableau « sessions », visites humaines seulement). */
@@ -48,9 +53,9 @@ export async function visitesShopify(c: Connection, du: string, au: string): Pro
   const d: any = await gql(c, `query($q: String!){ shopifyqlQuery(query: $q){ tableData{ columns{ name } rows } parseErrors } }`, { q: `FROM sessions SHOW sessions WHERE human_or_bot_session = 'human' SINCE ${du} UNTIL ${au}` });
   const t = d?.shopifyqlQuery?.tableData, i = (t?.columns ?? []).findIndex((x: any) => x?.name === "sessions");
   const rows: any[] = Array.isArray(t?.rows) ? t.rows : [];
-  if (i < 0 || !rows.length) return { visites: null, source: "visites Shopify non disponibles" };
+  if (i < 0 || !rows.length) return { visites: null, source: L("visites Shopify non disponibles", "Shopify visits not available") };
   const n = rows.reduce((s, r) => s + Number(Array.isArray(r) ? r[i] : r?.sessions ?? 0), 0);
-  return { visites: Number.isFinite(n) ? n : null, source: `visites de ta boutique Shopify, du ${du} au ${au}` };
+  return { visites: Number.isFinite(n) ? n : null, source: source(["visites", "visits"], "Shopify", du, au) };
 }
 
 /** Les commandes WooCommerce entre deux dates (terminées ou en cours). */
@@ -64,7 +69,7 @@ export async function ventesWoo(creds: { url: string; key: string; secret: strin
     for (const o of list) { commandes++; total += Number(o.total ?? 0); devise ??= o.currency ?? null; }
     if (list.length < 100) break;
   }
-  return { commandes, total: Math.round(total * 100) / 100, devise, source: `commandes de ta boutique WooCommerce, du ${du} au ${au}` };
+  return { commandes, total: Math.round(total * 100) / 100, devise, source: source(COMMANDES, "WooCommerce", du, au) };
 }
 
 /**

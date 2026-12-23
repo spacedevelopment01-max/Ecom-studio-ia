@@ -4,16 +4,20 @@
  * les vrais chiffres et leur source ; un chiffre illisible est écrit « non disponible » avec sa raison. Un mois faible
  * s'affiche dans l'ordre décidé par le code : le chiffre honnête et la raison d'abord, le travail fait à la fin.
  * La journée se finit d'ici : prendre l'image, copier le texte, dire « c'est publié ».
+ * À côté, l'objectif du mois (engagement 15) ; dans le point, s'il est atteint et pourquoi, et ce que ses clients demandent
+ * (engagement 16), avec les messages d'origine.
  */
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Copy, Download, MessageCircle } from "lucide-react";
-import { api } from "../ui";
+import { api, cx } from "../ui";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useLang, useT } from "../i18n";
 import type { JourneePrete, SuiviVue } from "@/lib/syna-agent/rendez-vous";
 import type { ChoseAFaire } from "@/lib/syna-agent/choses-a-faire";
+import type { SujetVu } from "@/lib/suivi/ce-qui-revient";
+import { Lune, ObjectifDuMois } from "./objectif-du-mois";
 import { premierDuMois } from "@/lib/i18n";
 
 /** « mardi 22 décembre » et « novembre 2026 » : jamais une date de machine. */
@@ -87,9 +91,54 @@ function NonDisponibles({ chiffres }: { chiffres: { cle: string; libelle: string
   );
 }
 
+/** Ce qui revient dans les messages reçus : combien de personnes, ce que j'en ferais, et les messages eux-mêmes. */
+function CeQuiRevient({ sujets, lus, mois, projectId }: { sujets: SujetVu[]; lus: number; mois: 1 | 3; projectId: string }) {
+  const t = useT(), { lang } = useLang(), agentUi = useAgentUi(), { offer } = useAgentPanel();
+  const SORTE = { demande: t("message du site", "site message"), devis: t("devis", "quote"), avis: t("avis", "review") } as const;
+  if (!sujets.length) return null;
+  return (
+    <div className="mt-4 border-t border-line pt-3" data-ce-qui-revient>
+      <h3 className="text-sm font-medium">{t("Ce que tes clients demandent", "What your customers ask for")}</h3>
+      <p className="mt-0.5 text-xs text-muted">{mois === 3 ? t(`Relu dans ${lus} messages des trois derniers mois.`, `Read across ${lus} messages from the last three months.`) : t(`Relu dans ${lus} messages du mois.`, `Read across ${lus} messages this month.`)} {t("Ce qu'une seule personne a dit n'y est pas.", "What only one person said isn't here.")}</p>
+      <ul className="mt-1 divide-y divide-line">
+        {sujets.map((x) => (
+          <li key={x.cle} className="py-2.5 text-sm" data-sujet={x.cle}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="min-w-0 flex-1 basis-64">
+                <b className="block font-medium first-letter:uppercase">{x.nom}</b>
+                <span className={cx("text-xs", x.genre === "reproche" ? "text-warn" : "text-muted")}>{x.genre === "absent" ? t(`${x.personnes} personnes t'en demandent, et tu n'en proposes pas`, `${x.personnes} people ask you for it, and you don't offer it`) : t(`${x.personnes} personnes`, `${x.personnes} people`)}</span>
+                <span className="mt-0.5 block">{x.propose}</span>
+              </span>
+              {agentUi && <button type="button" className={geste} onClick={() => offer({ projectId, text: x.demande })}><MessageCircle className="size-3.5" aria-hidden />{t("Avec SINA", "With SINA")}</button>}
+            </div>
+            {x.messages.length > 0 && <details className="mt-0.5">
+              <summary className="w-fit cursor-pointer py-1.5 text-xs text-muted">{x.messages.length > 1 ? t(`Lire les ${x.messages.length} messages`, `Read the ${x.messages.length} messages`) : t("Lire le message", "Read the message")}</summary>
+              <ul className="mt-1 space-y-2">
+                {x.messages.map((m) => <li key={m.id} className="rounded-xl bg-paper-2 px-3 py-2"><p className="text-xs text-muted">{[m.qui, SORTE[m.genre], premierDuMois(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(m.at))].filter(Boolean).join(" · ")}</p><p className="mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">{m.texte}</p></li>)}
+              </ul>
+            </details>}
+            {x.effaces > 0 && <p className="mt-1 text-xs text-muted">{t(`${x.effaces} message(s) (a|ont) été effacé(s) depuis.`, `${x.effaces} message(s) (has|have) been deleted since.`)}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** L'objectif du mois écoulé, jugé par le code : atteint ou non, puis pourquoi, avec des faits comptés. */
+function ObjectifDuPoint({ b }: { b: NonNullable<NonNullable<SuiviVue["point"]>["objectif"]> }) {
+  const t = useT();
+  return (
+    <div className={cx("mt-3 rounded-xl px-3.5 py-3 text-sm", b.atteint ? "bg-ok-soft" : "bg-paper-2")} data-objectif-du-point={b.atteint ? "atteint" : "pas-atteint"}>
+      <div className="flex items-center gap-3"><Lune part={b.fait == null ? 0 : b.fait / b.cible} className="size-8 shrink-0" /><p className="min-w-0 font-medium">{b.phrase}</p></div>
+      {b.faits.length > 0 && <><p className="mt-2 text-xs text-muted">{t("Ce que disent les chiffres", "What the figures say")}</p><ul className="mt-1 space-y-0.5">{b.faits.map((x) => <li key={x}>{x}</li>)}</ul></>}
+    </div>
+  );
+}
+
 export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId: string }) {
   const t = useT(), { lang } = useLang();
-  const { journee: j, point: p } = suivi;
+  const { journee: j, point: p, objectif: o } = suivi;
   const bloc: Record<string, ReactNode> = p ? {
     lignes: p.lignes?.length ? <ul key="lignes" className="mt-3 space-y-1 text-sm">{p.lignes.map((l) => <li key={l} className="first-letter:uppercase">{l}</li>)}</ul> : null,
     raison: p.etat?.etat === "faible" ? <p key="raison" className="mt-3 text-sm text-ink-2 first-letter:uppercase">{p.etat.raison}</p> : null,
@@ -101,6 +150,7 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
   const demandes = j?.chiffres.find((c) => c.cle === "demandes")?.valeur ?? 0;
   return (
     <section className="mt-6 space-y-3" data-dashboard-suivi>
+      <div className={cx("grid items-start gap-3", j && o && "@4xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
       {j && <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-journee>
         <h2 className="font-display text-lg font-semibold">{t("Ta journée", "Your day")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{jourEnMots(j.ymd, lang)}</span></h2>
         <p className="mt-1.5 text-sm">{j.message}</p>
@@ -117,10 +167,14 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
         </div>
         <NonDisponibles chiffres={j.chiffres} />
       </div>}
+      {o && <ObjectifDuMois o={o} projectId={projectId} />}
+      </div>
       {p && (
         <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-point-du-mois data-etat={p.etat?.etat ?? ""}>
           <h2 className="font-display text-lg font-semibold">{t("Le point du mois", "Monthly report")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{moisEnMots(p.month, lang)}</span></h2>
+          {p.objectif && <ObjectifDuPoint b={p.objectif} />}
           {(p.ordre ?? ["lignes", "bilan", "mieux", "actions"]).map((k) => bloc[k])}
+          {p.revient && <CeQuiRevient sujets={suivi.revient ?? []} lus={p.revient.lus} mois={p.revient.mois} projectId={projectId} />}
           <NonDisponibles chiffres={p.chiffres} />
         </div>
       )}

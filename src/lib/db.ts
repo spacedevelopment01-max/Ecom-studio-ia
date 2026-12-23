@@ -418,6 +418,36 @@ CREATE TABLE IF NOT EXISTS syna_points_du_mois (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (project_id, month)
 );
+-- L'objectif du mois (engagement 15) : un seul par projet et par mois. La cible est un nombre, ou des centimes pour l'argent ;
+-- l'avancement n'est jamais saisi : il est compté par le code dans ses vraies données (src/lib/suivi/objectif.ts), et la
+-- dernière lecture est gardée avec son heure (une boutique qui ne répond pas n'efface pas ce qu'on savait).
+CREATE TABLE IF NOT EXISTS objectifs_du_mois (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,                 -- AAAA-MM, dans le fuseau du projet
+  but TEXT NOT NULL,                   -- demandes | commandes | argent | rendez-vous
+  cible INTEGER NOT NULL,
+  depart INTEGER NOT NULL DEFAULT 0,   -- ce qui était déjà compté quand il l'a fixé
+  plan_json TEXT NOT NULL DEFAULT '[]',
+  lu INTEGER,
+  lu_at INTEGER,
+  atteint_at INTEGER,                  -- le moment où la cible a été passée ; vide si le compte est redescendu dessous
+  dit_at INTEGER,                      -- « objectif atteint » lui a été dit : une seule fois
+  arrete_at INTEGER,                   -- il n'en veut pas (ou plus) ce mois-ci : on ne le lui repropose pas
+  clos_at INTEGER,                     -- le mois est fini et compté pour de bon
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, month)
+);
+CREATE INDEX IF NOT EXISTS objectifs_du_mois_mois ON objectifs_du_mois(month, atteint_at);
+-- Le bilan de chaque année du projet, compté une fois le jour de l'anniversaire puis gardé : les demandes de plus de douze mois
+-- sont effacées, un bilan recompté plus tard ne dirait plus vrai (src/lib/suivi/bilan-annee.ts).
+CREATE TABLE IF NOT EXISTS bilans_annee (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  annee INTEGER NOT NULL,              -- 1 : du premier jour au premier anniversaire
+  bilan_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, annee)
+);
 CREATE TABLE IF NOT EXISTS agent_request_bounds (
   id TEXT PRIMARY KEY,
   conversation_id TEXT NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,

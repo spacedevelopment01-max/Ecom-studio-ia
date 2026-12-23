@@ -47,6 +47,7 @@ const EN_TRAIN: [RegExp, string, string][] = [
   [/^gestion\.preparer$/, "SINA prépare ton document…", "SINA is preparing your document…"],
   [/^gestion\./, "SINA regarde tes comptes…", "SINA is checking your accounts…"],
   [/^demandes\./, "SINA lit tes demandes…", "SINA is reading your requests…"],
+  [/^objectif\./, "SINA fait le point sur ton objectif…", "SINA is checking your goal…"],
   [/^message\./, "SINA écrit ton message…", "SINA is writing your message…"],
   [/^(contenus|memory|files|attachment|brand\.read|posts\.list|calendar\.read|studio\.|project\.)/, "SINA relit ton projet…", "SINA is going over your project…"],
 ];
