@@ -25,6 +25,9 @@
  *  - Chaque envoi de stock est inscrit dans un journal durable avant l'appel : si la réponse se perd, la reprise
  *    ne rejoue jamais le réassort ; le stock de la boutique est repris et le rapport demande de le vérifier.
  *  - Une boutique n'est enregistrée qu'après un essai réussi de ses accès (aucune erreur réseau ou 5xx absorbée).
+ *
+ * UNE SEULE LIAISON (23 décembre 2026) : une boutique Shopify reliée dans Connexions sert aussi aux produits, sans seconde clé. Elle est
+ * listée ici avec les autres (`parConnexion`), son jeton est relu à chaque envoi, et elle se retire là où elle a été reliée.
  */
 import { createHash } from "node:crypto";
 import { all, id as newId, json, now, one, run, tx } from "../db";
@@ -36,6 +39,7 @@ import { isPublicAppUrl, publicMediaUrl } from "../public-url";
 import { createProduct, findByRemote, findLink, getProduct, linksOf, listProducts, productFileName, saveLink, setVariantStock, type StudioProduct } from "./catalog";
 import { descriptionComplete, sansBloc } from "./infos-obligatoires";
 import { avecPrixProuve, comparaison } from "./prix-prouve";
+import type { Connection } from "../social/publish";
 import { wooConnector } from "./connectors/woocommerce";
 import { prestaConnector } from "./connectors/prestashop";
 import { shopifyConnector } from "./connectors/shopify";
@@ -66,11 +70,23 @@ function ensureStoresTable() {
   ready = true;
 }
 type StoreRow = { id: string; project_id: string; user_id: string; platform: Platform; url: string; store: string; credentials: string; status: string; last_sync_at: number | null; last_report: string | null; created_at: number; updated_at: number };
-export type StoreView = { id: string; platform: Platform; url: string; store: string; status: string; lastSyncAt: number | null; lastReport: SyncReport | null; linked: number };
+export type StoreView = { id: string; platform: Platform; url: string; store: string; status: string; lastSyncAt: number | null; lastReport: SyncReport | null; linked: number; /** Reliée dans Connexions : elle s'y retire. */ parConnexion?: boolean };
+type Acces = { key?: string; secret?: string; token?: string; /** L'identifiant de la liaison faite dans Connexions : son jeton se lit là-bas, jamais recopié. */ connexion?: string };
+const accesDe = (r: Pick<StoreRow, "credentials">): Acces => json<Acces>(decrypt(r.credentials), {});
 
-const view = (r: StoreRow): StoreView => ({ id: r.id, platform: r.platform, url: r.url, store: r.store, status: r.status, lastSyncAt: r.last_sync_at, lastReport: json(r.last_report, null), linked: linksOf(r.project_id, r.platform, r.store).filter((l) => l.kind === "product").length });
+const view = (r: StoreRow): StoreView => ({ id: r.id, platform: r.platform, url: r.url, store: r.store, status: r.status, lastSyncAt: r.last_sync_at, lastReport: json(r.last_report, null), linked: linksOf(r.project_id, r.platform, r.store).filter((l) => l.kind === "product").length, ...(accesDe(r).connexion ? { parConnexion: true } : {}) });
+/** La boutique Shopify de CE projet reliée dans Connexions (même règle que `boutiqueDuProjet` : jamais celle d'un autre de ses projets). */
+const connexionShopify = (projectId: string): Connection | undefined => one<Connection>("SELECT c.* FROM connections c JOIN projects p ON p.id = ? AND p.user_id = c.user_id LEFT JOIN project_connections pc ON pc.connection_id = c.id AND pc.project_id = p.id WHERE c.provider = 'shopify' AND c.status = 'active' AND (pc.project_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM project_connections x WHERE x.connection_id = c.id)) ORDER BY pc.project_id IS NULL, c.updated_at DESC LIMIT 1", projectId);
+/** Reliée dans Connexions, une boutique Shopify reçoit aussi les produits ; débranchée là-bas, elle quitte la liste (ses correspondances restent). */
+function rattacherLaConnexion(projectId: string): void {
+  const c = connexionShopify(projectId), shop = c?.external_id?.trim().toLowerCase() ?? "", droits = new Set(String(c?.scopes ?? "").split(/[\s,]+/));
+  for (const r of all<StoreRow>("SELECT * FROM platform_stores WHERE project_id = ? AND platform = 'shopify'", projectId)) { const x = accesDe(r).connexion; if (x && (x !== c?.id || r.store !== shop)) run("DELETE FROM platform_stores WHERE id = ?", r.id); }
+  if (!c || !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop) || !droits.has("write_products")) return;
+  run("INSERT OR IGNORE INTO platform_stores (id, project_id, user_id, platform, url, store, credentials, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)", newId(), projectId, c.user_id, "shopify", `https://${shop}`, shop, encrypt(JSON.stringify({ connexion: c.id } satisfies Acces))!, now(), now());
+}
 export function listStores(projectId: string): StoreView[] {
   ensureStoresTable();
+  rattacherLaConnexion(projectId);
   return all<StoreRow>("SELECT * FROM platform_stores WHERE project_id = ? ORDER BY created_at", projectId).map(view);
 }
 function storeRow(projectId: string, storeId: string): StoreRow {
@@ -111,14 +127,17 @@ export async function connectStore(projectId: string, userId: string, c: StoreCr
   return listStores(projectId).find((s) => s.platform === c.platform && s.store === conn.store)!;
 }
 export function disconnectStore(projectId: string, storeId: string) {
-  storeRow(projectId, storeId);
+  if (accesDe(storeRow(projectId, storeId)).connexion) throw new HttpError(409, L("Cette boutique est reliée dans l'onglet Connexions : c'est là qu'elle se retire.", "This store is linked in the Connections tab: that's where to remove it."));
   // Les correspondances restent : reconnecter la même boutique ne recrée aucun produit.
   run("DELETE FROM platform_stores WHERE id = ?", storeId);
 }
 export async function connectorOf(projectId: string, storeId: string, fetcher: typeof fetch = storeFetch()): Promise<StoreConnector> {
-  const r = storeRow(projectId, storeId);
-  const creds = json<{ key: string; secret: string; token: string }>(decrypt(r.credentials), { key: "", secret: "", token: "" });
-  return makeConnector({ platform: r.platform, url: r.url, ...creds }, fetcher);
+  const r = storeRow(projectId, storeId), creds = accesDe(r);
+  if (!creds.connexion) return makeConnector({ platform: r.platform, url: r.url, ...creds }, fetcher);
+  const c = one<Connection>("SELECT * FROM connections WHERE id = ? AND status = 'active'", creds.connexion);
+  if (!c) throw new HttpError(409, L("Cette boutique n'est plus reliée : reliez-la de nouveau dans l'onglet Connexions.", "This store is no longer linked: link it again in the Connections tab."));
+  const { jetonFrais } = await import("../integrations/shopify-app"), frais = await jetonFrais(c as Connection & { expires_at?: number | null; meta?: string | null });
+  return makeConnector({ platform: "shopify", url: r.store, token: decrypt(frais.access_token) ?? "" }, fetcher);
 }
 
 // ─── Envoi ──────────────────────────────────────────────────────────────────────────────────────────────────────────

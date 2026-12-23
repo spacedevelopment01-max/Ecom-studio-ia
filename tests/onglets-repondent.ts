@@ -12,22 +12,23 @@ import { sha256 } from "@/lib/secrets";
 const RACINE = path.join(__dirname, "..", "src");
 /** Ce que chaque onglet lit en s'ouvrant. « services » ou « produits » : l'onglet n'existe que pour eux. */
 const LUES: { onglet: string; pour?: "services" | "produits"; adresses: string[] }[] = [
-  { onglet: "Tableau de bord", adresses: ["", "/fiche", "/entreprise", "/messages", "/jobs", "/subscription", "/marketing-strategy", "/partout", "/plans", "/memory"] },
-  { onglet: "Activité", adresses: ["/prestations", "/site-publication/a-jour", "/product/variant-photo"] },
+  { onglet: "Tableau de bord", adresses: ["", "/fiche", "/entreprise", "/messages", "/jobs", "/subscription", "/marketing-strategy", "/partout", "/plans", "/memory", "/campagne-de-saison", "/bilan-annee", "/bilan-annee?annee=1", "/declarations"] },
+  { onglet: "Activité", adresses: ["/prestations", "/prestations-en-plus", "/site-publication/a-jour", "/product/variant-photo"] },
   { onglet: "Stratégie", adresses: ["/angles", "/marketing-strategy"] },
   { onglet: "Marque", adresses: ["/brand/sheet", "/brand/impact", "/brand/logo", "/files?role=lifestyle", "/wording"] },
-  { onglet: "Boutique", adresses: ["/dessins", "/custom-theme/info", "/custom-theme/edit", "/custom-theme/edit?quoi=sections", "/theme", "/theme/pages", "/theme/custom", "/theme/export/status?platform=shopify&k=0", "/site-publication", "/site-publication/a-jour"] },
+  { onglet: "Boutique", adresses: ["/dessins", "/custom-theme/info", "/custom-theme/edit", "/custom-theme/edit?quoi=sections", "/theme", "/theme/pages", "/theme/custom", "/theme/export/status?platform=shopify&k=0", "/site-publication", "/site-publication/a-jour", "/assistante", "/relecture"] },
   { onglet: "Catalogue", pour: "produits", adresses: ["/products", "/products?archives=1", "/products/stores", "/products/liste", "/catalog"] },
   { onglet: "Contenus", adresses: ["/contenus"] },
   { onglet: "Carte", pour: "services", adresses: ["/carte", "/carte?archives=1"] },
   { onglet: "Biens", pour: "services", adresses: ["/biens", "/biens?archives=1"] },
   { onglet: "Réalisations", pour: "services", adresses: ["/realisations", "/realisations?archives=1"] },
   { onglet: "Rendez-vous", pour: "services", adresses: ["/rendez-vous?du=2027-01-04&au=2027-01-10"] },
-  { onglet: "Gestion", adresses: ["/gestion"] },
+  { onglet: "Gestion", adresses: ["/gestion", "/carnet", "/assistante"] },
+  { onglet: "Imprimés", adresses: ["/imprimes"] },
   { onglet: "Atelier", adresses: ["/atelier", "/files?role=&atelier=1"] },
   { onglet: "Images", adresses: ["/images", "/images/v2", "/images/art-direction", "/jobs?type=image.ai_post"] },
   { onglet: "Vidéos", adresses: ["/videos/v2", "/videos/bank", "/videos/journal", "/videos/creative-memory", "/creative/video", "/files?role=video&latest=1"] },
-  { onglet: "Publications", adresses: ["/social/v2", "/social/v2?from=0&to=4000000000000", "/social/v2/autopilot", "/social/v2/autopilot?preview=week&perDay=1&goal=convert&commercial=30&lang=fr", "/posts"] },
+  { onglet: "Publications", adresses: ["/social/v2", "/social/v2?from=0&to=4000000000000", "/social/v2/autopilot", "/social/v2/autopilot?preview=week&perDay=1&goal=convert&commercial=30&lang=fr", "/posts", "/fiche-google"] },
   { onglet: "Calendrier", adresses: ["/calendrier"] },
   { onglet: "Publicités", adresses: ["/campaigns", "/campaigns/draft", "/campaigns/v2", "/ads/docs"] },
   { onglet: "Blog", adresses: ["/blog", "/blog?trash=1", "/blog/topics", "/content/v2?lang=fr"] },
@@ -66,7 +67,7 @@ export async function ongletsEnPanne(projectId: string, business: "services" | "
       if (p && !PAS_ENCORE.some((x) => x.test(p))) pannes.push(`${o.onglet} › ${p}`);
     }
   }
-  for (const a of [...AUTOUR, `/api/connections?project=${projectId}`]) { const p = await lire(a, routeDe(a), {}).catch((e) => `${a} : ${String((e as Error)?.stack ?? e).slice(0, 400)}`); if (p) pannes.push(`Autour › ${p}`); }
+  for (const a of [...AUTOUR, `/api/connections?project=${projectId}`, `/api/ciel/projet?projet=${projectId}`]) { const p = await lire(a, routeDe(a), {}).catch((e) => `${a} : ${String((e as Error)?.stack ?? e).slice(0, 400)}`); if (p) pannes.push(`Autour › ${p}`); }
   return pannes;
 }
 
@@ -76,5 +77,5 @@ export function adressesOubliees(): string[] {
   const vues = new Set<string>();
   const visiter = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) visiter(p); else if (/\.tsx?$/.test(f.name)) for (const m of fs.readFileSync(p, "utf8").matchAll(/useApi(?:<[^;]*?>)?\(\s*(?:[^`"'\n]*\?\s*)?[`"]\/api\/([^`"?]*)/g)) vues.add(m[1]); } };
   visiter(dossier);
-  return [...vues].map((a) => (/^projects\/\$\{[^}]+\}/.test(a) ? a.replace(/^projects\/\$\{[^}]+\}/, "") : `@/${a}`)).filter((a) => !a.includes("${") && !lues.has(a) && !["@/connections"].includes(a)).sort();
+  return [...vues].map((a) => (/^projects\/\$\{[^}]+\}/.test(a) ? a.replace(/^projects\/\$\{[^}]+\}/, "") : `@/${a}`)).filter((a) => !a.includes("${") && !lues.has(a) && !["@/connections", "@/ciel/projet"].includes(a)).sort();
 }

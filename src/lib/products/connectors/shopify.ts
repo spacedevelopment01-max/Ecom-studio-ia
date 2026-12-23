@@ -69,6 +69,17 @@ export function shopifyConnector(c: ShopifyCredentials, fetcher: typeof fetch = 
     return { id: d.productSet.product.id, variants: p.variants.map((v) => ({ localId: v.localId, id: byKey.get(key(v.options)) ?? "" })).filter((x) => x.id), warnings };
   }
 
+  /** Le met sur la boutique en ligne ; rend ce qui l'en empêche, avec le geste qui le règle. Jamais rejoué : le client peut le cacher ensuite dans Shopify. */
+  async function montrer(id: string): Promise<string | null> {
+    const aFaire = L("Créé dans Shopify, mais pas encore visible dans la boutique : dans Shopify, sur sa fiche, il reste à cocher « Boutique en ligne » dans Publication.", "Created in Shopify, but not visible in the store yet: in Shopify, on its page, “Online Store” still needs ticking under Publishing.");
+    try {
+      const pub = (((await gql(`{ publications(first: 25){ nodes{ id name } } }`))?.publications?.nodes ?? []) as { id: string; name: string }[]).find((n) => /online store|boutique en ligne/i.test(n.name))?.id;
+      if (!pub) return aFaire;
+      const d = await gql(`mutation($id: ID!, $input: [PublicationInput!]!){ publishablePublish(id: $id, input: $input){ userErrors{ field message } } }`, { id, input: [{ publicationId: pub }] });
+      return d?.publishablePublish?.userErrors?.length ? aFaire : null;
+    } catch { return aFaire; }
+  }
+
   return {
     platform: "shopify",
     store: shop.toLowerCase(),
@@ -87,7 +98,12 @@ export function shopifyConnector(c: ShopifyCredentials, fetcher: typeof fetch = 
       const d = await gql(`query($id: ID!){ product(id: $id){ ${PRODUCT_FIELDS} } }`, { id });
       return d.product ? toRemote(d.product) : null;
     },
-    create: (p) => set(p),
+    async create(p) {
+      const r = await set(p);
+      // Un produit créé par une application n'est sur aucun canal de vente : sans ce geste, il existe dans Shopify et personne ne le voit.
+      const cache = await montrer(r.id);
+      return cache ? { ...r, warnings: [...r.warnings, cache] } : r;
+    },
     update: (id, p) => set(p, id),
     async probe() {
       await gql(`{ shop{ id } }`);

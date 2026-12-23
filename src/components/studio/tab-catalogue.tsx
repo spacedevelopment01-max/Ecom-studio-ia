@@ -5,6 +5,7 @@
  * les boutiques connectées (Shopify, WooCommerce, PrestaShop) : envoi, mise à jour sans doublon, import des produits
  * existants. Règles et contrôles côté serveur (src/lib/products/).
  */
+import Link from "next/link";
 import { useAdresse } from "./adresse";
 import { useALEcran } from "./a-l-ecran";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +25,7 @@ type Data = { title: string; description_html: string; vendor: string; productTy
 type Product = { id: string; handle: string; status: "active" | "draft" | "archived"; version: number; data: Data; variants: Variant[]; images: { assetId: string; url: string; alt: string }[]; links: { platform: string; store: string; remoteId: string; syncedAt: number }[]; /** Preuve du prix barré ; `vu` : le plus bas noté par le Studio ce mois-ci. */ barre: { prouve: boolean; plusBas: number | null; vu: number | null }; manque: string[]; aliment: boolean };
 type Line = { product: string; title: string; action: string; remoteId?: string; stock: { variant: string; studio: number | null; store: number | null; result: number | null; rule: string }[]; warnings: string[]; error?: string };
 type Report = { at: number; platform: string; store: string; lines: Line[]; counts: Record<string, number> };
-type Store = { id: string; platform: "shopify" | "woocommerce" | "prestashop"; url: string; store: string; lastSyncAt: number | null; lastReport: Report | null; linked: number };
+type Store = { id: string; platform: "shopify" | "woocommerce" | "prestashop"; url: string; store: string; lastSyncAt: number | null; lastReport: Report | null; linked: number; parConnexion?: boolean };
 type View = { services: boolean; apercu: boolean; products: Product[]; stores: Store[]; templates: string[] };
 
 const currencyLabel=(currency:string)=>currency==='EUR'?'€':currency;
@@ -147,7 +148,7 @@ export default function TabCatalogue() {
               <Button size="sm" icon={<RefreshCw className="size-4" />} loading={busy === `push:${s.id}`} disabled={!!busy} onClick={() => sync(s, "push")}>{t("Envoyer mes produits", "Send my products")}</Button>
               <Button size="sm" variant="secondary" icon={<Download className="size-4" />} loading={busy === `import:${s.id}`} disabled={!!busy} onClick={() => sync(s, "import")}>{t("Reprendre les siens", "Bring its own in")}</Button>
               {s.lastReport && <Button size="sm" variant="ghost" onClick={() => setReport(s.lastReport)}>{t("Dernier envoi", "Last send")}</Button>}
-              <Button size="sm" variant="ghost" onClick={() => setCouper(s)}>{t("Ne plus relier", "Unlink")}</Button>
+              {s.parConnexion ? <Link href={`/studio/${id}/connexions`} className="inline-flex min-h-8 items-center px-3 text-[13px] font-medium underline-offset-4 hover:underline">{t("Sa liaison", "Its link")}</Link> : <Button size="sm" variant="ghost" onClick={() => setCouper(s)}>{t("Ne plus relier", "Unlink")}</Button>}
             </>}>
               <p className="font-medium">{PLATFORM[s.platform]} · {s.store}</p>
               <p className="text-muted">{s.linked ? t(nb(s.linked, "produit relié", "produits reliés"), nb(s.linked, "linked product", "linked products")) : t("Aucun produit envoyé pour l'instant", "No product sent yet")}{s.lastSyncAt ? ` · ${t("dernier envoi le", "last send on")} ${new Date(s.lastSyncAt).toLocaleDateString(t("fr-FR", "en-GB"))}` : ""}</p>

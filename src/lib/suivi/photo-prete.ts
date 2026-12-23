@@ -309,7 +309,13 @@ export async function mettreEnLigne(pid: string, userId: string, id: string, o: 
   if (f && lue?.statut === "published" && !f.aEcrire) {
     const boutiques = f.genre === "produit" ? listStores(pid) : [];
     for (const b of boutiques) {
-      try { const mal = (await syncStore(pid, b.id, { productIds: [f.id] })).lines.find((l) => l.action === "error"); if (mal) throw new Error((mal as { error?: string }).error ?? ""); faits.push(L(`La fiche est dans ta boutique ${b.store}.`, `The page is in your ${b.store} store.`)); }
+      try {
+        const lignes = (await syncStore(pid, b.id, { productIds: [f.id] })).lines, mal = lignes.find((l) => l.action === "error");
+        if (mal) throw new Error((mal as { error?: string }).error ?? "");
+        faits.push(L(`La fiche est dans ta boutique ${b.store}.`, `The page is in your ${b.store} store.`));
+        // Une photo restée là, un produit que la boutique ne montre pas encore : il le sait, avec le geste qui le règle.
+        restes.push(...lignes.flatMap((l) => l.warnings));
+      }
       catch (e) { restes.push(L(`Ta boutique ${b.store} n'a pas pris la fiche${(e as Error).message ? ` : ${(e as Error).message}` : ""}.`, `Your ${b.store} store did not take the page.`).replace(/\.\.$/, ".")); }
     }
     const s = siteEnLigneAJour(pid);

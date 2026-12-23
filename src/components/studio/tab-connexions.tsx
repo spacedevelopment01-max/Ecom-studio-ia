@@ -17,7 +17,7 @@ import { useLang, useT } from "../i18n";
 type Provider = { key: string; label: string; networks: string[]; capabilities: string[]; configured: boolean };
 type Conn = { id: string; provider: string; name: string; avatar: string | null; status: string; statusMessage: string | null; expiresAt: number | null; updatedAt: number; linked: boolean; can: string[]; missing: string[]; boards: { id: string; name: string }[] | null; boardId: string | null; privacy: string | null };
 type Plateforme = "shopify" | "woocommerce" | "prestashop";
-type Reliee = { id: string; platform: Plateforme; url: string; store: string; status: string; lastSyncAt: number | null; linked: number };
+type Reliee = { id: string; platform: Plateforme; url: string; store: string; status: string; lastSyncAt: number | null; linked: number; parConnexion?: boolean };
 
 const STATUS: Record<string, { fr: string; en: string; tone: "ok" | "warn" | "bad" | "neutral" }> = {
   active: { fr: "Reliée", en: "Linked", tone: "ok" },
@@ -116,7 +116,7 @@ export default function TabConnexions() {
                   <div key={s.id} className="flex flex-wrap items-center gap-3 border-t border-line pt-4" data-magasin={s.id}>
                     <div className="min-w-0 flex-1 basis-52"><p className="break-all font-medium">{s.store}</p><p className="text-sm text-muted">{t(`${s.linked} produit${s.linked > 1 ? "s" : ""} relié${s.linked > 1 ? "s" : ""}`, `${s.linked} linked product${s.linked > 1 ? "s" : ""}`)}{s.lastSyncAt ? t(`, dernier échange le ${new Date(s.lastSyncAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`, `, last exchange ${new Date(s.lastSyncAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`) : ""}</p></div>
                     <Link href={`/studio/${id}/catalogue`} className="inline-flex min-h-11 items-center gap-1 text-sm underline-offset-4 hover:underline">{t("Envoyer mes produits", "Send my products")}<ArrowRight className="size-4" aria-hidden /></Link>
-                    <Button size="sm" className="min-h-11" variant="ghost" icon={<Unplug className="size-4" />} onClick={() => setQuitter({ nom: s.store, url: `/api/projects/${id}/products/stores?id=${s.id}`, fr: "Vos produits restent dans le Studio et dans votre boutique. Vous pourrez la relier de nouveau.", en: "Your products stay in the Studio and in your store. You can link it again." })}>{t("Ne plus relier", "Unlink")}</Button>
+                    {!s.parConnexion && <Button size="sm" className="min-h-11" variant="ghost" icon={<Unplug className="size-4" />} onClick={() => setQuitter({ nom: s.store, url: `/api/projects/${id}/products/stores?id=${s.id}`, fr: "Vos produits restent dans le Studio et dans votre boutique. Vous pourrez la relier de nouveau.", en: "Your products stay in the Studio and in your store. You can link it again." })}>{t("Ne plus relier", "Unlink")}</Button>}
                   </div>
                 ))}
               </Card>
