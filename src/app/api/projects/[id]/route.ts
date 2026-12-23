@@ -1,4 +1,6 @@
 import { couvertureSql } from "@/lib/media/couverture";
+import { creationEnCours, siteDeSina } from "@/lib/syna-agent/construction";
+import { synaAgentEnabled } from "@/lib/syna-agent/enabled";
 import { subscriptionOfProject } from "@/lib/project-billing";
 import { notifyAdmins, stripeKeys } from "@/lib/payments";
 import { setProjectCancellation } from "@/lib/payments-v2";
@@ -55,6 +57,9 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
     counts,
     posts,
     theme: theme ? { versionId: theme.version.id, number: theme.version.number, direction: theme.spec.direction, summary: theme.version.summary, updatedAt: theme.version.created_at } : null,
+    /** Le site fait par SINA (null : aucun), et l'étape où elle en est quand elle crée encore le projet. */
+    siteDeSina: siteDeSina(p.id),
+    creation: synaAgentEnabled() ? creationEnCours(p.id) : null,
     contenus: contenusDuProjet(p, theme?.spec.direction ?? null),
     // Produits en vente au Catalogue : une boutique montée avec SINA n'a pas toujours de « produit principal ».
     enVente: p.business === "services" ? 0 : p.catalog.length + Number(!!p.principalAuCatalogue),

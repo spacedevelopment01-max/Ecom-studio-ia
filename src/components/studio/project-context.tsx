@@ -24,6 +24,10 @@ export type Overview = {
   counts: Record<string, number>;
   posts: Record<string, number>;
   theme: { versionId: string; number: number; direction: string; summary: string; updatedAt: number } | null;
+  /** Le site fait par SINA ; `valide` : le client l'a gardé. */
+  siteDeSina?: { valide: boolean } | null;
+  /** SINA crée encore le projet : l'étape où en est le client. */
+  creation?: { n: number; sur: number; nom: [fr: string, en: string] } | null;
   /** Les onglets propres au métier : Biens, Carte, Réalisations. */
   contenus?: import("@/lib/metier-contenus").ContenusDuMetier;
   /** Produits en vente au Catalogue (boutique). */

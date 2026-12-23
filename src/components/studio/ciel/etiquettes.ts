@@ -3,6 +3,9 @@ import type { Point } from "@/lib/ciel/forme";
 type Zone = { x: number; y: number; w: number; h: number };
 export const zoneAutour = (p: Point, r: number): Zone => ({ x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 });
 
+/** La place du nom du projet, écrit sous le cœur : sa vraie largeur (avant, 90 points pour tous : « Maison & Horizon » cachait l'état d'une étoile). */
+export const zoneDuNom = (coeur: Point, rayon: number, w: number, h: number): Zone => ({ x: coeur.x - Math.max(w, 90) / 2, y: coeur.y + rayon, w: Math.max(w, 90), h: Math.max(h + 18, 42) });
+
 /** Place un nom près de son étoile, sans masquer les points de la carte. Toutes les mesures sont en pixels. */
 export function placerNom(p: Point, centre: Point, w: number, h: number, largeur: number, hauteur: number, obstacles: Zone[]) {
   const etroit = largeur < 720;

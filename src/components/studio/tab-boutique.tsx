@@ -36,6 +36,7 @@ import { CustomThemeButton, useCustomThemeStatus } from "./custom-theme";
 import { FenetreEntreprise } from "./fenetre-entreprise";
 import { CustomThemeBoutique, type CustomThemeInfo } from "./custom-theme-boutique";
 import { ExportModal } from "./export-modal";
+import { SitePasEncore } from "./site-pas-encore";
 
 import { ThemeAdaptationPanel } from "./theme-adaptation";
 
@@ -496,9 +497,7 @@ function Boutique() {
         <ThemeImportModal open={!!importOpen} onClose={() => setImportOpen(null)} projectId={id} onImported={() => { reload(); reloadProject(); }} />
         {chatJobs[0] && <JobProgress job={chatJobs[0]} className="mb-6" />}
         {!!theme.versions.length && <Card className="mb-6 p-5"><p className="font-semibold">{t("Tentatives conservées, à corriger avant utilisation", "Saved attempts, correction needed before use")}</p><p className="mt-2 text-sm text-muted">{t("Aucun thème n'est encore utilisé. Vos brouillons restent visibles ; complétez vos informations, puis relancez la mise en page.", "No theme is in use yet. Your drafts stay visible; complete your information, then restart the layout.")}</p><ul className="mt-3 grid gap-2">{theme.versions.map((v) => <li key={v.id}><a className="underline" href={`/preview/${id}/v/${v.id}`} target="_blank" rel="noreferrer">{t(`Consulter la tentative ${v.number}`, `View attempt ${v.number}`)}</a><p className="text-xs text-muted">{v.summary}</p></li>)}</ul></Card>}
-        <Empty title={isServices ? t("Le site n'est pas encore composé", "The website hasn't been built yet") : t("La boutique n'est pas encore composée", "The store hasn't been built yet")} icon={<Store className="size-5" />} action={<div className="flex flex-wrap items-center justify-center gap-2">{data?.brand && <><Button onClick={() => setGalleryOpen(true)} data-open-initial-gallery>{t("Voir les thèmes et choisir", "See the themes and choose")}</Button><ContentLangPicker {...cl} compact /></>}{!data?.brand && <><LinkButton href={`/studio/${id}/marque`}>{t("Créer ma marque", "Create my brand")}</LinkButton><Button variant="secondary" onClick={() => setGalleryOpen(true)}>{t("Voir les thèmes", "See the themes")}</Button></>}<Button variant="ghost" icon={<Upload className="size-4" />} onClick={() => setImportOpen("upload")}>{t("Importer mon thème Shopify", "Import my Shopify theme")}</Button></div>}>
-          {data?.brand ? t("Votre marque est prête. Parcourez les thèmes en entier, choisissez celui qui vous plaît : il prend vos couleurs, votre logo et vos produits.", "Your brand is ready. Browse the full themes and pick the one you like: it takes your colours, logo and products.") : t("Commencez par votre marque : le site prendra son nom, ses couleurs et son logo.", "Start with your brand: the site will use its name, colours and logo.")}
-        </Empty>
+        <SitePasEncore themes={() => setGalleryOpen(true)} importer={() => setImportOpen("upload")} langue={<ContentLangPicker {...cl} compact />} />
         <ThemeGallery recommendation={theme.recommendation} onKindChanged={()=>reload()} services={isServices} sandbox={theme.sandbox} open={galleryOpen} onClose={()=>setGalleryOpen(false)} projectId={id} directions={theme.directions} current={null} canApply={!!data?.brand&&!discovery} onApplied={()=>{reload();reloadProject();}} />
       </div>
     );

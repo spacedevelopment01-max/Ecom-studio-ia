@@ -12,7 +12,7 @@
  */
 import { graine, silhouette, type Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
-import { placerNom, zoneAutour } from "./etiquettes";
+import { placerNom, zoneAutour, zoneDuNom } from "./etiquettes";
 import { dessinerAmbiance, SANS_AMBIANCE, type Ambiance } from "./decors";
 
 export type Astre = {
@@ -639,9 +639,11 @@ export function monterCiel(racine: HTMLElement, donnees: DonneesCiel, options: O
     };
     const taille = (el: HTMLElement) => { let z = tailles.get(el); if (!z || !z.w) { z = { w: el.offsetWidth, h: el.offsetHeight }; tailles.set(el, z); } return z; };
     const boites: { el: HTMLElement; x0: number; x1: number; y: number; h: number }[] = [];
+    const duProjet = carteProjet && etapes ? (noms().find((el) => el.dataset.astre === moi()?.id)?.firstElementChild as HTMLElement | null | undefined) : null;
+    const zn = duProjet ? taille(duProjet) : { w: 0, h: 0 };
     const reserves = carteProjet && Vm && etapes
       ? [...Vm.P.map((p) => zoneAutour(p, 9)), ...Array.from(satPos.values(), (p) => zoneAutour(p, 6)),
-        zoneAutour(Vm.C, Math.max(16, Vm.rc)), { x: Vm.C.x - 45, y: Vm.C.y + Vm.rc, w: 90, h: 42 }]
+        zoneAutour(Vm.C, Math.max(16, Vm.rc)), zoneDuNom(Vm.C, Vm.rc, zn.w, zn.h)]
       : null;
     boutons.forEach((b, i) => {
       if (!Vm || !etapes) { pose(b, { x: 0, y: 0 }, true); return; }

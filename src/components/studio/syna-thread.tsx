@@ -29,6 +29,7 @@ import { useOptionalProject } from "./project-context";
 import { EtoileDeSina, SinaAccueil, SinaEnDirect, SinaEtapes, SinaIci, SinaSaisie } from "./sina-conversation";
 import { ideesPourLOnglet } from "@/lib/syna-agent/idees-par-onglet";
 import { RichText } from "./sina-texte";
+import { insecables } from "@/lib/typographie";
 import { useCommandeDAffichage, type SynaCommandFeedback } from "./syna-command";
 import { useAgentPanel } from "./agent-ui-context";
 import { stepLabel } from "./journey-labels";
@@ -839,7 +840,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
         {items.map((it, rang) => it.kind === "user"
           ? <div key={it.m.id} className={cx("w-fit max-w-[85%] rounded-2xl bg-ink text-paper", compact ? "ml-auto px-3 py-2" : "ml-auto px-4 py-2.5")} data-syna-user>
               {it.m.content.discussion && <span className="block text-xs font-medium opacity-80">{t("Discussion seule", "Discussion only")}</span>}
-              <p className="whitespace-pre-wrap">{it.m.content.text}</p>
+              <p className="whitespace-pre-wrap">{insecables(it.m.content.text ?? "")}</p>
               {!!it.m.content.attachments?.length && <p className="mt-1 text-xs opacity-80">📎 {it.m.content.attachments.map((aid: string) => v.attachments.find((a) => a.id === aid)?.name ?? aid).join(", ")}</p>}
             </div>
           : it.kind === "assistant"
@@ -847,7 +848,7 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
               {!!it.m.content.message && (v.natif ? <div className={cx("leading-relaxed", compact ? "text-[15px]" : "text-base")}><RichText text={it.m.content.message} /></div> : <div className={cx("rounded-2xl border border-line bg-card", compact ? "px-3 py-2" : "px-4 py-3")}><RichText text={it.m.content.message} /></div>)}
               {it.tools.filter(estPret).map((tm) => <PretSousSonMot key={tm.id} v={v} m={tm} />)}
               {it.m.content.question && <div className={v.natif ? "pt-0.5" : cx("rounded-2xl border border-signal/40 bg-signal-soft", compact ? "px-3 py-2" : "px-4 py-3")} data-syna-question>
-                {!!it.m.content.question.text && <p className={v.natif ? cx(/\?\s*$/.test(it.m.content.question.text) && "font-semibold", "leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{it.m.content.question.text}</p>}
+                {!!it.m.content.question.text && <p className={v.natif ? cx(/\?\s*$/.test(it.m.content.question.text) && "font-semibold", "leading-snug", compact ? "text-[15px]" : "text-base") : cx("font-medium", !compact && "text-[1.05em]")}>{insecables(it.m.content.question.text)}</p>}
                 {!!it.m.content.question.choices?.length && (!v.natif || rang > dernierMot) && <ChoixDeLaQuestion choices={it.m.content.question.choices} incompletes={v.journey?.identities?.incompletes ?? []} disabled={busy || working} onSend={(c) => it.m.id===resumeOn ? missionAction("resume",c) : send(c)} />}
               </div>}
               {/* SINA prend les devants : le message posé par le Studio quand des planches sont incomplètes. */}
@@ -973,10 +974,10 @@ export function ChoixDeLaQuestion({ choices, incompletes, disabled, onSend }: { 
     const incomplete = plancheDuBouton(c, incompletes);
     return incomplete
       ? <div key={c} className="flex max-w-full flex-col items-start gap-1" data-syna-choix-incomplet={incomplete}>
-          <Button size="sm" variant="secondary" disabled aria-disabled className={CHOIX_ENTIER}>{c}</Button>
+          <Button size="sm" variant="secondary" disabled aria-disabled className={CHOIX_ENTIER}>{insecables(c)}</Button>
           <p className="max-w-full text-xs text-muted sm:max-w-sm" data-syna-choix-phrase>{t(PHRASE_PLANCHE_INCOMPLETE.fr, PHRASE_PLANCHE_INCOMPLETE.en)}</p>
         </div>
-      : <Button key={c} size="sm" variant="secondary" className={CHOIX_ENTIER} disabled={disabled} onClick={() => onSend(c)} data-syna-choix>{c}</Button>;
+      : <Button key={c} size="sm" variant="secondary" className={CHOIX_ENTIER} disabled={disabled} onClick={() => onSend(c)} data-syna-choix>{insecables(c)}</Button>;
   })}</div>;
 }
 

@@ -8,7 +8,7 @@ import { HttpError } from "../auth";
 import { all, json, one } from "../db";
 import { L } from "../i18n-server";
 import { accessScope } from "../access-scope";
-import { currentStep, horsDuChemin, journeyOf, stepAvailable, type Journey } from "./journey";
+import { currentStep, horsDuChemin, journeyOf, phaseOf, stepAvailable, visiblePhases, type Journey } from "./journey";
 
 export function journeyOfProject(projectId: string): Journey | null {
   const rows = all<{ id: string; state_json: string | null }>("SELECT id, state_json FROM agent_conversations WHERE project_id=?", projectId);
@@ -20,11 +20,23 @@ export function journeyOfProject(projectId: string): Journey | null {
  * SINA crée-t-elle encore ce projet, étape par étape, jusqu'à son site ? L'écran lui donne alors la grande place sur le tableau de bord.
  * Après le site, le parcours continue au quotidien, à son rythme à lui : ce n'est plus un chantier. Un projet existant n'en est jamais un.
  */
-export function underConstruction(projectId: string): boolean {
+export const underConstruction = (projectId: string): boolean => creationEnCours(projectId) !== null;
+
+/** L'étape du client pendant la création (« La marque », 2 sur 5), ou null quand SINA ne crée plus ce projet. */
+export function creationEnCours(projectId: string): { n: number; sur: number; nom: [fr: string, en: string] } | null {
   const j = journeyOfProject(projectId);
-  if (!j || horsDuChemin(j)) return false;
+  if (!j || horsDuChemin(j)) return null;
   const cur = currentStep(j);
-  return cur <= DERNIERE_ETAPE_DE_CREATION && stepAvailable(j, cur);
+  if (cur > DERNIERE_ETAPE_DE_CREATION || !stepAvailable(j, cur)) return null;
+  const p = phaseOf(cur);
+  return { n: p.n, sur: visiblePhases(j).length, nom: [p.fr, p.en] };
+}
+/** Le nom sous lequel le site est gardé (`THEME_KEY` de custom-theme/theme.ts) : écrit ici pour ne pas charger toute la bibliothèque à chaque page. */
+export const CLE_DU_SITE = "syna.custom_theme";
+/** Le site que SINA a fait pour ce projet : null s'il n'y en a pas ; `valide` quand le client l'a gardé. Lu sans ouvrir tout le site. */
+export function siteDeSina(projectId: string): { valide: boolean } | null {
+  const r = one<{ garde: number | null }>("SELECT CASE WHEN json_valid(value) THEN json_extract(value, '$.chosen') END AS garde FROM memory WHERE project_id=? AND kind='artifact' AND key=? AND state='active' LIMIT 1", projectId, CLE_DU_SITE);
+  return r ? { valide: !!r.garde } : null;
 }
 /** Le site validé : la mise en ligne, les publications et le suivi viennent après, quand il veut. */
 const DERNIERE_ETAPE_DE_CREATION = 6;

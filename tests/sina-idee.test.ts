@@ -5,7 +5,7 @@ import { createSubscription } from "@/lib/project-subscriptions";
 import { projectIdea, visitorIdea, clearIdea, readIdea, saveIdea } from "@/lib/syna-agent/idee";
 import { openThread } from "@/lib/syna-agent/thread";
 import { submitMessage } from "@/lib/syna-agent/loop";
-import { placerNom, zoneAutour } from "@/components/studio/ciel/etiquettes";
+import { placerNom, zoneAutour, zoneDuNom } from "@/components/studio/ciel/etiquettes";
 
 const compte = () => createUser("idee-" + id() + "@example.test", "recette-fictive", "Atelier");
 
@@ -69,4 +69,15 @@ it("les noms se décalent quand une autre étoile est dans le passage sur télé
   expect(nom.x + nom.w).toBeLessThanOrEqual(306);
   expect(nom.y >= obstacle.y + obstacle.h || nom.y + nom.h <= obstacle.y ||
     nom.x >= obstacle.x + obstacle.w || nom.x + nom.w <= obstacle.x).toBe(true);
+});
+
+it("un nom de projet long a sa vraie place : l'état d'une étoile ne passe plus derrière lui (téléphone, 23 décembre 2026)", () => {
+  const centre = { x: 180, y: 245 }, rayon = 26, nom = { w: 147, h: 30 };
+  const zone = zoneDuNom(centre, rayon, nom.w, nom.h);
+  expect(zone.w).toBe(147);
+  expect(zoneDuNom(centre, rayon, 0, 0)).toMatchObject({ w: 90, h: 42 });
+  // Trois étoiles serrées à droite du cœur, comme sur la photo de l'écran.
+  const obstacles = [zoneAutour(centre, 26), zone];
+  const poses = [{ x: 270, y: 212 }, { x: 287, y: 250 }, { x: 232, y: 300 }].map((p) => { const q = placerNom(p, centre, 80, 40, 358, 500, obstacles); obstacles.push(q); return q; });
+  for (const q of poses) expect(q.x < zone.x + zone.w && zone.x < q.x + q.w && q.y < zone.y + zone.h && zone.y < q.y + q.h).toBe(false);
 });

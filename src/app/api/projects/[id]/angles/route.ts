@@ -15,6 +15,8 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const user = await requireUser();
   const { id } = await ctx.params;
   ownedProject(user, id);
-  const j = journeyOfProject(id);
-  return Response.json({ angles: j ? anglesViewOf(j, id) : null, sansAngle: !!j?.sansAngle && !j.angleChoice, marquePrete: j?.steps[3]?.status === "done", enCours: !!one("SELECT id FROM jobs WHERE project_id = ? AND type LIKE 'syna.angles%' AND status IN ('queued','running')", id) }, { headers: { "Cache-Control": "private, no-store" } });
+  const j = journeyOfProject(id), angles = j ? anglesViewOf(j, id) : null;
+  // Étape passée sans angle (choisi, ou sautée) : l'écran dit la même chose que l'étoile, au lieu de tout reproposer comme au premier jour.
+  const passee = ["done", "skipped"].includes(j?.steps[4]?.status ?? "");
+  return Response.json({ angles, sansAngle: !!j && !j.angleChoice && (!!j.sansAngle || (passee && !angles)), marquePrete: j?.steps[3]?.status === "done", enCours: !!one("SELECT id FROM jobs WHERE project_id = ? AND type LIKE 'syna.angles%' AND status IN ('queued','running')", id) }, { headers: { "Cache-Control": "private, no-store" } });
 });

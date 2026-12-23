@@ -354,7 +354,7 @@ export function SpaceGuide({ tab }: { projectId: string; tab: TabId }) {
   if (!data || tab === "pilote" || hidden) return null;
   const purpose = spacePurpose(tab, lang, data.business);
   if (!purpose) return null;
-  const ici = etapeDeLEspace(projectProgress({ business: data.business, product: data.product, enVente: data.enVente, videosDuForfait: data.plan ? PLANS[data.plan as PlanId]?.videosParMois : undefined, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, counts: data.counts, posts: data.posts }), tab);
+  const ici = etapeDeLEspace(projectProgress({ business: data.business, product: data.product, enVente: data.enVente, videosDuForfait: data.plan ? PLANS[data.plan as PlanId]?.videosParMois : undefined, missingActivity: data.business === "services" ? missingActivity(data.services).length : 0, brand: data.brand, theme: data.theme, siteDeSina: data.siteDeSina, counts: data.counts, posts: data.posts }), tab);
   const hide = () => {
     setHidden(true);
     try {

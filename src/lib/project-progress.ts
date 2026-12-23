@@ -14,6 +14,8 @@ export type ProgressInput = {
   missingActivity?: number;
   brand: { logo?: { assetId?: string | null; status?: string; provisional?: boolean } } | null;
   theme: unknown | null;
+  /** Le site fait par SINA : il existe avant d'être un thème installable. `valide` : le client l'a gardé. */
+  siteDeSina?: { valide: boolean } | null;
   counts: Record<string, number>;
   posts: Record<string, number>;
 };
@@ -46,11 +48,16 @@ export function projectProgress(d: ProgressInput): { steps: ProgressStep[]; done
     },
     {
       id: "site",
-      action: svc ? ["Composer le site", "Build the website"] : ["Composer la boutique", "Build the store"],
-      label: svc ? ["Site composé", "Website built"] : ["Boutique composée", "Store built"],
-      hint: svc ? ["Le studio compose votre site à partir de la marque.", "The studio builds your website from the brand."] : ["Le studio compose votre boutique à partir de la marque.", "The studio builds your store from the brand."],
+      // SINA l'a fait et il attend son avis : on ne lui demande pas de composer un site qu'il a sous les yeux (vu le 23 décembre 2026).
+      action: d.siteDeSina
+        ? svc ? ["Valider le site", "Approve the website"] : ["Valider la boutique", "Approve the store"]
+        : svc ? ["Créer le site avec SINA", "Build the website with SINA"] : ["Créer la boutique avec SINA", "Build the store with SINA"],
+      label: svc ? ["Site créé", "Website built"] : ["Boutique créée", "Store built"],
+      hint: d.siteDeSina
+        ? ["Regardez chaque page, changez ce que vous voulez, puis dites-lui que tout vous va.", "Look at each page, change what you want, then tell her you are happy with it."]
+        : svc ? ["SINA crée votre site à partir de votre marque.", "SINA builds your website from your brand."] : ["SINA crée votre boutique à partir de votre marque.", "SINA builds your store from your brand."],
       tab: "boutique",
-      done: !!d.theme,
+      done: !!d.theme || !!d.siteDeSina?.valide,
     },
     {
       id: "visuals",
