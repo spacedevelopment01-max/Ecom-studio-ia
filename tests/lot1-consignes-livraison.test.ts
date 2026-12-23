@@ -133,7 +133,7 @@ describe("Lot 1 — consignes et livraison", async () => {
       const doc = referenceDoc(pid, "service_page", "fr", key)!;
       return { key: doc.page.key, doc: structuredClone(doc) };
     });
-    await expect(fr(() => runContentEngineV2(null, pid, { type: "service_page", pageKey: "service:absent" }))).rejects.toMatchObject({ status: 409, message: expect.stringContaining("La prestation désignée manque") });
+    await expect(fr(() => runContentEngineV2(null, pid, { type: "service_page", pageKey: "service:absent" }))).rejects.toMatchObject({ status: 409, message: expect.stringContaining("La prestation dont parle ce texte") });
     expect(remote.calls).toHaveLength(callsBefore);
     for (const { key, doc } of acquired) expect(referenceDoc(pid, "service_page", "fr", key)).toEqual(doc);
   });

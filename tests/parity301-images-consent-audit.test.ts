@@ -74,7 +74,7 @@ it('confirme puis exécute le vrai handler avec fichiers acquis ; réemploi sans
 it('revérifie le forfait et le contexte au worker, avant toute génération',async()=>{
  const f=await fixture(),q=await f.quote();await f.confirm(q);const job=claimNext(['image.v2'])!,fake=mockDeps({generate:async()=>{throw Error('Aucun fournisseur permis');}});session.deps=fake.deps;
  run("UPDATE subscriptions SET status='cancelled' WHERE project_id=?",f.pid);await expect(runNativeImageGeneration(new JobContext(job),fake.deps)).rejects.toThrow('forfait');expect(fake.log.generations).toHaveLength(0);
- const g=await fixture(),r=await g.quote();await g.confirm(r);const next=claimNext(['image.v2'])!;run("UPDATE projects SET product_json=json_set(product_json,'$.name','Autre contexte') WHERE id=?",g.pid);await expect(runNativeImageGeneration(new JobContext(next),fake.deps)).rejects.toThrow('références');expect(fake.log.generations).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
+ const g=await fixture(),r=await g.quote();await g.confirm(r);const next=claimNext(['image.v2'])!;run("UPDATE projects SET product_json=json_set(product_json,'$.name','Autre contexte') WHERE id=?",g.pid);await expect(runNativeImageGeneration(new JobContext(next),fake.deps)).rejects.toThrow('ont changé depuis l\'accord');expect(fake.log.generations).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
 });
 it('le plafond signé reste actif même si le payload tente de l’augmenter ; aucune relance après arrêt',async()=>{
  const f=await fixture(),q=await f.quote();await f.confirm(q);const job=claimNext(['image.v2'])!,ctx=new JobContext({...job,payload:JSON.stringify({...JSON.parse(job.payload),costCapMicro:Number.MAX_SAFE_INTEGER})}),caps:number[]=[];
@@ -102,7 +102,7 @@ it.each(['confirm','worker'])('référence produit versionnée : changement refu
  const f=await fixture('hightech'),source=await seedCutout(f.u.id,f.pid);f.request.kind='packshot';f.request.aspect='1:1';const q=await f.quote(),a=JSON.parse(Buffer.from(q.approvalToken.split('.')[0],'base64url').toString());expect(a.cost.requests[0].references).toEqual([source]);
  if(step==='worker')expect((await f.confirm(q)).status).toBe(200);
  run('UPDATE assets SET version=version+1 WHERE id=?',source);
- if(step==='confirm'){expect((await f.confirm(q)).status).toBe(409);expect(all('SELECT id FROM jobs WHERE project_id=?',f.pid)).toHaveLength(0);}else{const job=claimNext(['image.v2'])!,fake=mockDeps({generate:async()=>{throw Error('Aucun achat permis');}});await expect(runNativeImageGeneration(new JobContext(job),fake.deps)).rejects.toThrow('références');expect(fake.log.generations).toHaveLength(0);}
+ if(step==='confirm'){expect((await f.confirm(q)).status).toBe(409);expect(all('SELECT id FROM jobs WHERE project_id=?',f.pid)).toHaveLength(0);}else{const job=claimNext(['image.v2'])!,fake=mockDeps({generate:async()=>{throw Error('Aucun achat permis');}});await expect(runNativeImageGeneration(new JobContext(job),fake.deps)).rejects.toThrow('ont changé depuis l\'accord');expect(fake.log.generations).toHaveLength(0);}
  expect(fetch).not.toHaveBeenCalled();
 });
 it('quatre variantes natives sont devisées et bornées séparément sans changer le nombre demandé',async()=>{
@@ -110,6 +110,6 @@ it('quatre variantes natives sont devisées et bornées séparément sans change
 });
 it('un autre type de tâche ou propriétaire ne peut utiliser le devis au worker',async()=>{
  const f=await fixture(),q=await f.quote();await f.confirm(q);const job=claimNext(['image.v2'])!,fake=mockDeps({generate:async()=>{throw Error('Aucun fournisseur permis');}});
- await expect(runNativeImageGeneration(new JobContext({...job,type:'content.v2'}),fake.deps)).rejects.toThrow('Accord image');
+ await expect(runNativeImageGeneration(new JobContext({...job,type:'content.v2'}),fake.deps)).rejects.toThrow('n\'a pas été accepté');
  const other=await createUser(`parity301-foreign-${crypto.randomUUID()}@example.invalid`,'test-fictif-seulement','Autre');await expect(runNativeImageGeneration(new JobContext({...job,user_id:other.id}),fake.deps)).rejects.toThrow('Regardez le coût de cette demande');expect(fake.log.generations).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
 });
