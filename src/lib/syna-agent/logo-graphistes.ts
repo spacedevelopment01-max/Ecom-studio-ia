@@ -149,8 +149,6 @@ export { messageDuChoix } from "./choix-esquisses";
 // ---------------------------------------------------------------- le devis et les deux plafonds
 
 /** Les appels de texte du parcours, en jetons (entrée habituelle, sortie habituelle, limite de sortie). */
-/** `juste` : la place donnée est prise telle quelle (`LlmCall.placeJuste`) ; `coupee` : la place d'une réponse coupée, redemandée à la charge du Studio. */
-type AppelDuLogo = { input: number; output: number; max: number; modele: "strong" | "astra"; effort: string; juste?: boolean; coupee?: number };
 const APPELS = {
   // Le métier : une phrase, une piste.
   metier: { input: 1_500, output: 1_200, max: 6_000, modele: "strong" as const, effort: "low" },
@@ -158,20 +156,30 @@ const APPELS = {
   esquisses: { input: 6_000, output: 3_500, max: 12_000, modele: "strong" as const, effort: "medium" },
   // Repère historique du rédacteur du texte de finalisation sur Reflet, avant le passage à 6.3 : 638 jetons en entrée, 298 en sortie.
   redaction: { input: 1_200, output: 600, max: 6_000, modele: "astra" as const, effort: "medium" },
-  // Le relecteur du logo fini : deux images de 1536 × 1024 et le texte envoyé, 5 450 jetons (compteur gratuit du fournisseur, 23 décembre
-  // 2026), écriture en mémoire comprise ici. Sa place est juste : les relectures d'un dessin en ont pris 1 200 au plus ; avec la place d'avant
-  // (10 000), améliorer UN logo s'arrêtait après sa reprise pour redemander un accord. Coupée, elle se redemande avec plus de place, à la
-  // charge du Studio.
-  logo: { input: 6_800, output: 1_500, max: 4_000, juste: true, coupee: 10_000, modele: "strong" as const, effort: "high" },
-} satisfies Record<string, AppelDuLogo>;
-const reglage = (a: keyof typeof APPELS): AppelDuLogo => APPELS[a];
+  // Le relecteur du logo fini : deux images, le texte envoyé.
+  logo: { input: 3_500, output: 1_500, max: 10_000, modele: "strong" as const, effort: "high" },
+};
+/**
+ * Ce qui a été MESURÉ depuis (compteur gratuit du fournisseur, 23 décembre 2026). Le relecteur du logo fini lit 5 450
+ * jetons, écriture en mémoire comprise ici, et ses relectures d'un dessin ont pris 1 200 jetons au plus : sa place est
+ * juste. Avec la limite de sortie du tableau, réservée d'avance à chaque appel, améliorer UN logo s'arrêtait après sa
+ * reprise pour redemander un accord. Une réponse coupée se redemande avec toute la limite du tableau, à la charge du
+ * Studio.
+ */
+const PLACES_MESUREES: Partial<Record<keyof typeof APPELS, { input: number; max: number }>> = { logo: { input: 6_800, max: 4_000 } };
+/** Un appel tel qu'il part et tel que le devis le compte. `juste` : sa place est prise telle quelle (`LlmCall.placeJuste`) ; `coupee` : celle d'une réponse coupée. */
+type AppelDuLogo = { input: number; output: number; max: number; juste: boolean; coupee: number };
+function reglage(a: keyof typeof APPELS): AppelDuLogo {
+  const { input, output, max } = APPELS[a], mesure = PLACES_MESUREES[a];
+  return { input: mesure?.input ?? input, output, max: mesure?.max ?? max, juste: !!mesure, coupee: max };
+}
 type Modele = { provider: "anthropic" | "openai"; model: string; effort: string };
 const ASTRA: Modele = { provider: "openai", model: ASTRA_MODEL, effort: "medium" };
 const modeleDe = (a: keyof typeof APPELS): Modele => APPELS[a].modele === "astra" ? ASTRA : { ...DEFAULT_MODELS.strong, effort: APPELS[a].effort ?? DEFAULT_MODELS.strong.effort };
 function appel(a: keyof typeof APPELS): { max: number; probable: number } {
-  const c = APPELS[a], m = modeleDe(a);
+  const c = reglage(a), m = modeleDe(a);
   const usual = estimateCallMicro(m.provider, m.model, c.input, c.output) ?? 0;
-  const bound = callCostBoundMicro(m.provider, m.model, c.input * 1.5, c.max, m.effort || null, reglage(a).juste) ?? usual * 4;
+  const bound = callCostBoundMicro(m.provider, m.model, c.input * 1.5, c.max, m.effort || null, c.juste) ?? usual * 4;
   return { max: bound, probable: usual };
 }
 /**
@@ -179,7 +187,7 @@ function appel(a: keyof typeof APPELS): { max: number; probable: number } {
  * supposés) : pour détailler un devis appel par appel (essais réels), sans un second jeu de chiffres.
  */
 export function devisDUnAppel(a: keyof typeof APPELS): { max: number; probable: number; modele: Modele; jetons: { input: number; output: number; max: number } } {
-  const c = APPELS[a];
+  const c = reglage(a);
   return { ...appel(a), modele: modeleDe(a), jetons: { input: c.input, output: c.output, max: c.max } };
 }
 /**
@@ -285,7 +293,7 @@ export function vraisAppels(o: { userId: string; projectId: string; jobId: strin
     const m = modeleDe(a);
     return withTrace(scope(`logo-${cle}`), () => llmJson({
       task: a === "metier" ? "strategy" : "quality_control", userId: o.userId, projectId: o.projectId, jobId: o.jobId, system, prompt, ...(images?.length ? { images } : {}),
-      promptKey: `syna-logo-${a}-1`, maxTokens: APPELS[a].max, maxOutputTokens: reglage(a).coupee ?? APPELS[a].max, ...(reglage(a).juste ? { placeJuste: true } : {}), usageKey: `${o.jobId}:logo:${cle}`, nouvelleSiChangee: true,
+      promptKey: `syna-logo-${a}-1`, maxTokens: reglage(a).max, maxOutputTokens: reglage(a).coupee, ...(reglage(a).juste ? { placeJuste: true } : {}), usageKey: `${o.jobId}:logo:${cle}`, nouvelleSiChangee: true,
       routing: { difficulty: "complex", prefer: { provider: m.provider as "anthropic" | "openai", model: m.model, ...(m.effort ? { effort: m.effort } : {}) } },
       // Le rédacteur est GPT-6.3 Astra, jamais un autre : sans lui (clé, tarif), l'appel est refusé avant tout envoi, pour
       // que celui qui écrit ne soit jamais celui qui relit.
