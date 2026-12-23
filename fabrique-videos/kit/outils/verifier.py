@@ -978,8 +978,8 @@ def verifier_lisible(V, d, P):
 
 def lecteur_sain():
     """3.33 : l'outil qui lit les vidéos sait-il lire un petit son livré avec Clap ? Sinon c'est lui qui est abîmé, pas la vidéo"""
-    f = M / 'public' / 'sons' / 'pop.wav'
-    try: return not f.exists() or systeme.duree(f) > 0
+    T = [f for f in (M / 'public' / 'sons' / 'pop.wav', M / 'instruments' / 'exemples' / 'mystere.mp3') if f.exists()]
+    try: return not T or any(systeme.duree(f) > 0 for f in T)
     except Exception: return False
 
 def raison(x):
