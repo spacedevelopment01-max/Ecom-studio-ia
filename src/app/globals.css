@@ -86,6 +86,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--signal); color: var(--signal-ink); }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 6px; }
+/* Écrire à SINA : c'est toute la boîte qui s'allume, jamais un second cadre dedans. */
+[data-sina-saisie] textarea:focus-visible { outline: none; }
 .font-display { font-variation-settings: "opsz" 96; letter-spacing: -0.035em; }
 .serif-i { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
 .scrollbar-none { scrollbar-width: none; } .scrollbar-none::-webkit-scrollbar { display: none; }

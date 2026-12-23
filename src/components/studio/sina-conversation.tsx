@@ -44,7 +44,7 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
   }, [value, compact]);
   const pret = !!value.trim() && !busy;
   return (
-    <div className="rounded-[1.6rem] border border-line bg-card px-3 pb-2 pt-3 transition focus-within:border-ink/50" data-sina-saisie>
+    <div className="rounded-[1.6rem] border border-line bg-card px-3 pb-2 pt-3 transition focus-within:border-signal has-[textarea:focus-visible]:shadow-[0_0_0_1px_var(--signal)]" data-sina-saisie>
       {children}
       {!!files.length && (
         <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={t("Fichiers joints", "Attached files")}>
