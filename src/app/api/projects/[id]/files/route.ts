@@ -10,6 +10,7 @@ import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { L, uiLang } from "@/lib/i18n-server";
 import { checkedUpload } from "@/lib/upload-security";
 import { rateTake } from "@/lib/rate-limit";
+import { jugerPhoto } from "@/lib/suivi/studio-photo";
 import { motsCherches } from "@/lib/recherche";
 
 export const runtime = "nodejs";
@@ -84,25 +85,29 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     const data = Buffer.from(await f.arrayBuffer());
     checked.push({ f, data, mime: await checkedUpload(data, f.name, f.type || mimeFromName(f.name)) });
   }
-  const out = [];
+  const out = [], conseils: { id: string; nom: string; conseil: string }[] = [];
   for (const { f, data, mime } of checked) {
     if (f.size > MAX) throw new HttpError(413, L(`« ${f.name} » dépasse 200 Mo.`, `"${f.name}" exceeds 200 MB.`));
     // Types exécutables par un navigateur ou un système : refusés (le SVG reste accepté, servi sans script).
     if (/html|javascript|ecmascript|x-msdownload|x-sh|x-httpd|xml(?!.*svg)/.test(mime) || /\.(html?|xhtml|xml|js|mjs|exe|sh|bat|cmd|php)$/i.test(f.name)) throw new HttpError(415, L(`Type de fichier refusé pour « ${f.name} ».`, `File type not allowed for "${f.name}".`));
+    const image = kindFromMime(mime) === "image", quoi = role ?? (image && !folderId ? "original" : null) ?? undefined;
+    // Sa photo, jugée dès l'import (taille, lumière, netteté), sans appel payant : un conseil pour la refaire, jamais un refus.
+    const conseil = image && !/svg/.test(mime) && (quoi === "original" || quoi === "lifestyle") ? await jugerPhoto(data).then((j) => j.conseil, () => null) : null;
     const a = await saveAsset({
       projectId: p.id,
       userId: user.id,
       data,
       name: f.name,
       mime,
-      role: role ?? (kindFromMime(mime) === "image" && !folderId ? "original" : null) ?? undefined,
+      role: quoi,
       // Photos en situation : rangées avec les scènes.
       ...(role === "lifestyle" && !folderId ? { folderKey: "images.scenes" } : { folderId }),
       origin: "upload",
-      meta: { uploadedAt: Date.now() },
+      meta: { uploadedAt: Date.now(), ...(conseil ? { conseilPhoto: conseil } : {}) },
     });
     out.push(publicAssetSummary(a));
+    if (conseil) conseils.push({ id: a.id, nom: f.name, conseil });
   }
   // Une photo gardée de côté (pas encore vérifiée, ou refusée) : la phrase claire, montrée au client.
-  return ok({ assets: out, avertissements: avertissementsDe(out.map((a) => a.meta)) });
+  return ok({ assets: out, avertissements: avertissementsDe(out.map((a) => a.meta)), conseils });
 });

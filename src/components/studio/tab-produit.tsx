@@ -243,6 +243,7 @@ function ProductPhotosCard() {
                   </div>
                 )}
               </div>
+              {typeof o.meta?.conseilPhoto === "string" && <p className="mt-2 rounded-lg bg-paper-2 px-2.5 py-2 text-xs" data-conseil-photo><span className="font-display text-sm text-signal">Sina</span> {o.meta.conseilPhoto as string}</p>}
               {st && (
                 <p className="mt-2 text-xs">
                   <Badge tone={st.tone}>{st.label}</Badge>

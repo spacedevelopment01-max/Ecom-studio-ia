@@ -105,7 +105,7 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
   const [sel, setSel] = useState<AssetView[]>([]);
   // Ajouter ses photos depuis cette fenêtre : sans quitter la fiche en cours ni passer par l'onglet Fichiers.
   const input = useRef<HTMLInputElement>(null);
-  const [sending, setSending] = useState(false), [error, setError] = useState("");
+  const [sending, setSending] = useState(false), [error, setError] = useState(""), [conseils, setConseils] = useState<{ id: string; nom: string; conseil: string }[]>([]);
   const accept = kinds && !kinds.includes("video") ? "image/*" : kinds && !kinds.includes("image") && !kinds.includes("logo") ? "video/*" : "image/*,video/*";
   const { data, loading, reload } = useApi<{ assets: AssetView[] }>(open ? `/api/projects/${id}/files?q=${encodeURIComponent(q)}` : null);
   const tous = (data?.assets ?? []).filter((a) => !kinds || kinds.includes(a.kind as any)).filter((a) => a.status !== "rejected");
@@ -117,12 +117,12 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
   const toggle = (a: AssetView) => (multiple ? setSel((s) => (s.some((x) => x.id === a.id) ? s.filter((x) => x.id !== a.id) : [...s, a])) : setSel([a]));
   const add = async (files: FileList | null) => {
     if (!files?.length || sending) return;
-    setSending(true); setError("");
+    setSending(true); setError(""); setConseils([]);
     try {
       const fd = new FormData();
       Array.from(files).slice(0, multiple ? 30 : 1).forEach((f) => fd.append("files", f));
-      const r = await api<{ assets: AssetView[] }>(`/api/projects/${id}/files`, { form: fd });
-      setQ("");
+      const r = await api<{ assets: AssetView[]; conseils?: { id: string; nom: string; conseil: string }[] }>(`/api/projects/${id}/files`, { form: fd });
+      setQ(""); setConseils(r.conseils ?? []);
       const ok = r.assets.filter((a) => !kinds || kinds.includes(a.kind as any));
       setSel((s) => (multiple ? [...s, ...ok] : ok.slice(0, 1)));
       await reload();
@@ -142,6 +142,7 @@ export function MediaPicker({ open, onClose, onPick, multiple, kinds, title }: {
         {[null, ...presentes].map((f) => <button key={f ?? "tout"} type="button" aria-pressed={choisie === f} onClick={() => setFamille(f)} className={cx("min-h-9 rounded-full border px-3.5 text-sm", choisie === f ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink")}>{f ? nomDe[f] : t("Tout", "All")}</button>)}
       </div>}
       {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
+      {conseils.length > 0 && <ul className="mb-3 space-y-1 rounded-xl bg-paper-2 px-3.5 py-2.5 text-sm" data-conseils-photo>{conseils.slice(0, 4).map((c) => <li key={c.id}><span className="font-display text-base text-signal">Sina</span> <b className="font-medium">{c.nom}</b> : {c.conseil}</li>)}</ul>}
       {loading && !data ? (
         <div className="grid place-items-center py-16"><Spinner /></div>
       ) : (
