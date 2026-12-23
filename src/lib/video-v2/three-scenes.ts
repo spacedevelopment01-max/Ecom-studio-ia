@@ -445,7 +445,7 @@ export function buildSceneDoc(p: Project, clips: { assetId: string; durationS: n
 export type SceneQuote = { mode: "ai" | "stock"; allowed: boolean; reason: string | null; estimateMicro: number; scenes: number; totalS: number; clipS: number };
 
 /**
- * Prix AVANT lancement : plans IA = une image (Qwen) + un plan Wan 2.6 par scène, et le plan écrit par l'IA de texte ;
+ * Prix AVANT lancement : plans IA = une image (OpenAI) + un plan du modèle vidéo réglé par scène, et le scénario écrit par l'IA ;
  * plans libres de droits = gratuits (seul un léger contrôle IA de chaque plan). Vidéos IA réservées aux forfaits qui
  * les incluent (Développer, Dominer) : sinon montage de plans libres ou refus clair.
  */

@@ -4,15 +4,15 @@ import { campaignVerdict, campaignConcept, campaignCopy } from "./publication-fi
  *  - toutes les publications conçues par l'IA visent un rendu digne des plus grandes campagnes ; AUCUNE mise en page
  *    imposée (logo, produit et textes placés librement, différemment à chaque fois), produit fidèle sous le même angle ;
  *  - le VRAI logo de la marque est transmis à l'IA d'images et contrôlé contre l'original (jamais réinventé) ;
- *  - Qwen-Image 3.0 Pro est le modèle d'images par défaut de tout le studio (choix du propriétaire, 16/10/2026),
- *    confirmé d'office ; un choix de l'administration reste prioritaire.
+ *  - le modèle d'images de tout le studio est celui d'OpenAI (décision du 23 novembre 2026, qui remplace Qwen-Image choisi le
+ *    16 octobre) ; ce que l'administration écrit pour un usage reste lu.
  */
 import { describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 
 vi.mock("@/lib/ai/config", async (orig) => ({ ...(await orig<object>()), activeProviderKey: () => "cle-de-test-1234567890abcdef" }));
 
-describe("Ligne « campagne » et Qwen-Image 3.0 Pro par défaut", async () => {
+describe("Ligne « campagne » et modèle d'images du Studio", async () => {
   const { createUser } = await import("@/lib/auth");
   const { loadProject, saveBrand } = await import("@/lib/projects");
   const { saveAsset } = await import("@/lib/library");
@@ -63,16 +63,15 @@ describe("Ligne « campagne » et Qwen-Image 3.0 Pro par défaut", async () => {
     expect(seen.expected).toEqual([post.headline]);
   });
 
-  it("Qwen-Image 3.0 Pro : modèle d'images de tout le studio par défaut, sans confirmation (choix du propriétaire)", () => {
+  it("le modèle d'images de tout le studio est celui d'OpenAI, même avec la clé d'un autre fournisseur", () => {
     for (const k of ["ai.routes", "ai.media.models", "ai.prices", "ai.media.usage"]) setJsonSetting(k, {});
-    expect(routing.mediaPrimary("image")).toEqual({ provider: "alibaba", model: "qwen-image-3.0-pro" });
+    expect(routing.mediaPrimary("image")).toEqual({ provider: "openai", model: "gpt-image-2.6-flare" });
     // Tous les usages d'images le suivent, texte et logo compris (aucune deuxième étape par une autre IA).
-    for (const u of ["product_image", "ad_visual", "scene", "text_layout"] as const) expect(routing.usagePrimary(u)).toMatchObject({ provider: "alibaba", model: "qwen-image-3.0-pro" });
-    // Sauf les publications : OpenAI obligatoire (décision du propriétaire du 14 novembre 2026).
+    for (const u of ["product_image", "ad_visual", "scene", "text_layout"] as const) expect(routing.usagePrimary(u)).toMatchObject({ provider: "openai", model: "gpt-image-2.6-flare" });
     expect(routing.usagePrimary("social_image")).toMatchObject({ provider: "openai", model: "gpt-image-2.6-flare" });
     expect(routing.usagePrimary("logo")).toMatchObject({ provider: "openai", model: "gpt-image-2.5-sunburst" });
     expect(routing.usageExplicit("text_layout")).toBe(false);
-    // Un choix de l'administration reste prioritaire.
+    // Un choix de l'administration reste lu (et `routeMedia` ne l'envoie que s'il est chez OpenAI).
     setJsonSetting("ai.routes", { image_generation: { provider: "google", model: "gemini-2.5-flash-image" } });
     expect(routing.mediaPrimary("image").provider).toBe("google");
     for (const k of ["ai.routes", "ai.media.models"]) setJsonSetting(k, {});

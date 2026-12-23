@@ -1,5 +1,6 @@
 /**
- * Routage des générations IMAGES et VIDÉOS entre fournisseurs spécialisés (OpenAI, Google, fal.ai).
+ * Routage des générations IMAGES et VIDÉOS entre fournisseurs spécialisés. Les images de SINA sont toujours faites par
+ * OpenAI (`routeMedia` le garantit) : ce qui est choisi ici pour une image ne compte que si c'est un modèle d'OpenAI.
  *
  * Manuel (défaut, routage actuel inchangé) : fournisseur et modèle PRINCIPAUX de l'administration (« ai.routes »,
  * tâches image_generation / video_generation), puis le SECOURS choisi par l'administration s'il est compatible avec
@@ -67,7 +68,7 @@ export const USAGE_INFO: Record<MediaUsage, { kind: MediaKind; need: Omit<MediaN
     kind: "image",
     need: { text: true, references: 2 },
     label: { fr: "Texte et logo sur les images", en: "Text and logo on images" },
-    detail: { fr: "Deuxième étape facultative des publications et publicités : sur la photo créée sans texte, l'IA choisie ici pose les textes exacts, le bouton et le vrai logo. Sans réglage propre, aucune deuxième étape : Qwen-Image 3.0 Pro crée l'image entière.", en: "Optional second step of posts and ads: on the photo created without text, the AI chosen here lays out the exact texts, the button and the real logo. Without its own setting, no second step: Qwen-Image 3.0 Pro creates the whole image." },
+    detail: { fr: "Deuxième étape facultative des publications et publicités : sur la photo créée sans texte, l'IA choisie ici pose les textes exacts, le bouton et le vrai logo. Sans réglage propre, aucune deuxième étape : OpenAI crée l'image entière.", en: "Optional second step of posts and ads: on the photo created without text, the AI chosen here lays out the exact texts, the button and the real logo. Without its own setting, no second step: OpenAI creates the whole image." },
   },
   scene: {
     kind: "image",
@@ -198,8 +199,11 @@ export const mediaMode = (kind: MediaKind): MediaMode => (getJsonSetting<Partial
 export function mediaPrimary(kind: MediaKind): { provider: string; model: string } {
   const r = getJsonSetting<Partial<Record<TaskId, { provider: string; model: string }>>>("ai.routes", {})[MEDIA_TASK[kind]];
   if (r?.provider && r.model && !quitte(`${r.provider}:${r.model}`)) return { provider: r.provider, model: r.model };
-  // Défaut du studio : le mieux classé qui est UTILISABLE (ex. Qwen-Image 3.0 Pro une fois confirmé par
-  // l'administration) ; sinon le défaut historique, pour qu'une génération ne reste jamais sans modèle.
+  // Une image, sans choix de l'administration : celle de SINA (un seul réglage pour toutes). Avant le 23 décembre 2026, une clé
+  // Alibaba active mettait Qwen-Image à cette place, que le code remplaçait ensuite par OpenAI.
+  if (kind === "image") return routeDesImagesDeSina();
+  // Défaut du studio : le mieux classé qui est UTILISABLE ; sinon le défaut historique, pour qu'une génération ne reste
+  // jamais sans modèle.
   const ds = MEDIA_MODELS.filter((m) => m.kind === kind && m.defaultFor === "primary").sort((a, b) => (b.defaultRank ?? 0) - (a.defaultRank ?? 0));
   const d = ds.find((m) => (m.defaultRank ?? 0) > 0 && mediaStatus(m).usable) ?? ds.find((m) => !m.defaultRank) ?? ds[0];
   return { provider: d!.provider, model: d!.model };

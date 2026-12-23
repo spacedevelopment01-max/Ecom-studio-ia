@@ -33,8 +33,8 @@ const ACTIONS: Record<CostAction, { fr: string; en: string }> = {
 };
 
 /**
- * Modèle qui sera réellement appelé : pour les images et les vidéos, celui du routage multimédia (ex. Qwen-Image
- * 3.0 Pro) ; sinon (ou si aucun modèle multimédia n'est utilisable) la route de la tâche.
+ * Modèle qui sera réellement appelé : pour les images et les vidéos, celui du routage multimédia (une image est toujours
+ * faite par OpenAI) ; sinon (ou si aucun modèle multimédia n'est utilisable) la route de la tâche.
  */
 function routeOf(task: TaskId, usage?: MediaUsage): { provider: string; model: string } {
   if (task === "image_generation" || task === "video_generation") {

@@ -13,8 +13,8 @@
  * les requêtes et les tailles), refaire-elements.py, assembler-planche.py (TUILES, POSTS, logos, palette, polices,
  * assemblage), boites.json, comparaison-demonstration-en-vrai.jpg.
  *
- * Derrière le réglage `sina.planche.envrai`, éteint par défaut ; seulement pour les nouveaux projets (ceux qui ont une
- * planche de marque). Ce module est pur (aucune base, aucun appel payant) : les cases fixes et leur recalage, la découpe
+ * Derrière le réglage `sina.planche.envrai`, allumé au départ (Administration › Fonctions) ; seulement pour les nouveaux
+ * projets (ceux qui ont une planche de marque). Ce module est pur (aucune base, aucun appel payant) : les cases fixes et leur recalage, la découpe
  * des aperçus, le texte envoyé, l'inventaire, la relecture et la reprise unique. Le code sans OpenAI est dans
  * planche-en-vrai-code.ts ; la tâche de fond dans planche-en-vrai-tache.ts ; l'appel d'image dans media-providers.ts
  * (`aiElementDeLaPlanche`).
@@ -34,7 +34,7 @@ import { RAISON_FAIT_NON_MONTRE, chiffresPermis, demandeDesMentionsVraies, inter
 // ---------------------------------------------------------------- 0. le réglage
 
 export const REGLAGE_PLANCHE_EN_VRAI = "sina.planche.envrai";
-/** La planche en vrai est-elle allumée ? Éteinte par défaut : rien ne change tant que le propriétaire ne l'a pas allumée. */
+/** La planche en vrai est-elle allumée ? Oui au départ : c'est la suite normale d'une planche choisie. L'écran Fonctions l'éteint. */
 export const plancheEnVraiActive = (): boolean => getJsonSetting<boolean>(REGLAGE_PLANCHE_EN_VRAI, true) === true;
 
 // ---------------------------------------------------------------- 1. les cases fixes

@@ -179,7 +179,7 @@ export const MEDIA_MODELS: MediaModel[] = [
     source: "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
     use: { fr: "Dessin obligatoire des nouveaux logos ; sans fournisseur ou coût borné, reste en attente.", en: "Required for new logo artwork; pending if provider or bounded cost is unavailable." },
   },
-  // Le modèle de repli remplace GPT Image 1, retiré par OpenAI.
+  // Le modèle d'images du Studio (site, marque, publications, atelier) : le réglage « Les images de SINA » le remplace au besoin.
   {
     provider: "openai", model: "gpt-image-2.6-flare", label: "OpenAI GPT Image 2.6 Flare",
     kind: "image", adapter: "openai_image", quality: 3,
@@ -191,7 +191,7 @@ export const MEDIA_MODELS: MediaModel[] = [
     priceNote: "Par million de jetons, 5 $ en entrée texte, 8 $ en entrée image et 30 $ en sortie image. Le coût varie selon la taille et la qualité.",
     status: "stable", verified: { id: true, price: true }, paramsVerified: false,
     source: "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare",
-    use: { fr: "Images et retouches avec ou sans masque. Modèle de repli du Studio.", en: "Image generation and masked edits. Studio fallback." },
+    use: { fr: "Le modèle d'images du Studio : site, marque, publications, atelier et retouches.", en: "The Studio's image model: website, brand, posts, workshop and edits." },
   },
   {
     provider: "openai", model: "gpt-image-2.6-sunburst", label: "OpenAI GPT Image 2.6 Sunburst",
@@ -203,7 +203,7 @@ export const MEDIA_MODELS: MediaModel[] = [
     priceNote: "Par million de jetons, 5 $ en entrée texte, 8 $ en entrée image et 30 $ en sortie image. Le coût varie selon la taille et la qualité.",
     status: "stable", verified: { id: true, price: true }, paramsVerified: false,
     source: "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
-    use: { fr: "Nouvelle génération OpenAI (suite du 2.5 Sunburst) : à comparer avant de l'utiliser.", en: "New OpenAI generation (after 2.5 Sunburst): compare before use." },
+    use: { fr: "Le logo fini, à partir de l'esquisse choisie.", en: "The finished logo, from the chosen sketch." },
   },
   // API Gemini, tarif 1K. La confirmation reste distincte du prix.
   {
@@ -506,7 +506,7 @@ const QWEN = (model: string, label: string, quality: 1 | 2 | 3, priceNote: strin
   verified: { id: true, price: true },
   adminConfirm: true,
   source: "https://www.alibabacloud.com/help/en/model-studio/qwen-image-api",
-  use: { fr: "Images (logos, produits, publicités, réseaux sociaux, ambiances) par Qwen-Image ; texte lisible dans l'image.", en: "Images (logos, products, ads, social posts, moods) by Qwen-Image; readable text in the image." },
+  use: { fr: "Aucune image du Studio ne passe par Qwen-Image : elles sont toutes faites par OpenAI.", en: "No Studio image goes through Qwen-Image: they are all made by OpenAI." },
   ...o,
 });
 const WAN_SECONDS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
@@ -531,9 +531,9 @@ const WAN = (model: string, label: string, quality: 1 | 2 | 3, caps: MediaModel[
   ...o,
 });
 MEDIA_MODELS.push(
-  // Modèle d'images de tout le studio, pour tous les comptes (choix et accord écrit du propriétaire, 16/10/2026 :
-  // meilleurs résultats aux essais réels ARVEN, produit entier et textes exacts) : confirmé d'office.
-  QWEN("qwen-image-3.0-pro", "Qwen-Image 3.0 Pro (Alibaba, le meilleur)", 3, "0,04 $ jusqu’à 2 250 000 pixels, 0,075 $ au-delà, plus 0,003 $ par image d’entrée.", { caps: { textInImage: true, people: true, references: 2 }, defaultFor: "primary", defaultRank: 1, legacyDefault: true, adminConfirm: false }),
+  // Il n'est plus le modèle d'images du Studio : depuis le 23 novembre 2026, toutes les images de SINA sont faites par OpenAI
+  // (`social-image-policy.ts`), et l'atelier ne le propose pas non plus. Il reste au catalogue, sans rien prendre par défaut.
+  QWEN("qwen-image-3.0-pro", "Qwen-Image 3.0 Pro (Alibaba)", 3, "0,04 $ jusqu’à 2 250 000 pixels, 0,075 $ au-delà, plus 0,003 $ par image d’entrée.", { caps: { textInImage: true, people: true, references: 2 }, legacyDefault: true, adminConfirm: false }),
   QWEN("qwen-image-3.0", "Qwen-Image 3.0 (Alibaba)", 3, "0,03 $ / image + 0,003 $ par image d'entrée (API officielle, 15/12/2026) ; borne 0,036 $", { caps: { textInImage: true, people: true, references: 2 } }),
   QWEN("qwen-image-2.1-turbo", "Qwen-Image 2.1 Turbo (Alibaba)", 2, "0,016 $ / image (API officielle, 15/12/2026)", { caps: { textInImage: true, people: true, references: 1 } }),
   QWEN("qwen-image-2.1-pro", "Qwen-Image 2.1 Pro (Alibaba)", 3, "0,04 $ / image (API officielle, 15/12/2026)", { caps: { textInImage: true, people: true, references: 1 } }),

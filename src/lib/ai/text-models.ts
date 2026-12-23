@@ -96,7 +96,7 @@ export const TEXT_MODELS: TextModel[] = [
     verified: true,
     enabledByDefault: false,
     source: "https://platform.claude.com/docs/en/about-claude/models/overview",
-    use: { fr: "Les recherches de SINA sur Internet pendant la conversation.", en: "SINA's web lookups during the conversation." },
+    use: { fr: "Le Studio ne s'en sert pas encore : à comparer à Sonnet 5.5 avant de le choisir.", en: "Not used by the Studio yet: compare it with Sonnet 5.5 before choosing it." },
   },
   {
     provider: "anthropic",
@@ -111,7 +111,7 @@ export const TEXT_MODELS: TextModel[] = [
     exactCount: true,
     verified: true,
     source: "https://platform.claude.com/docs/en/about-claude/models/overview",
-    use: { fr: "Rédaction, contrôles qualité à grille, articles : très bon rapport qualité / prix.", en: "Copywriting, grid-based quality checks, articles: very good value." },
+    use: { fr: "Rédaction, articles, études de marché et recherches de SINA sur Internet : très bon rapport qualité / prix.", en: "Copywriting, articles, market studies and SINA's web lookups: very good value." },
   },
   {
     provider: "anthropic",
@@ -142,7 +142,7 @@ export const TEXT_MODELS: TextModel[] = [
     exactCount: true,
     verified: true,
     source: "https://platform.claude.com/docs/en/about-claude/models/overview",
-    use: { fr: "Modèle léger actuel du routage manuel ; Haiku 5.5 est 10 fois moins cher.", en: "Current light model of manual routing; Haiku 5.5 is 10 times cheaper." },
+    use: { fr: "Ancien modèle léger, remplacé par Haiku 5.5, dix fois moins cher.", en: "Former light model, replaced by Haiku 5.5, ten times cheaper." },
   },
   ...(["5.2", "5.1"] as const).map((version): TextModel => ({
     provider: "anthropic",

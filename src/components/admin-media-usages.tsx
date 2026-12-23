@@ -23,6 +23,8 @@ export type MediaUsageData = {
   canBeOff: boolean;
   current: { key: string; role: "primary" | "backup" | "auto" } | null;
   explicit: boolean;
+  /** Une image choisie ailleurs que chez OpenAI : ce choix n'est pas suivi. */
+  nonSuivi: boolean;
   options: { key: string; label: string; incompatible: string | null; canBePrimary: boolean; canBeBackup: boolean }[];
 }[];
 
@@ -109,7 +111,8 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
                 </span>
                 {own && <Button size="sm" variant="ghost" onClick={() => send(u.usage, { reset: true }, t(`${u.label} : réglage général rétabli.`, `${u.label}: general setting restored.`))}>{t("Revenir au réglage général", "Back to general setting")}</Button>}
               </div>
-              {u.primaryProblem && <p className="text-xs text-warn">{t("Le principal ne convient pas à cet usage", "The primary doesn't fit this usage")} : {u.primaryProblem}. {u.explicit ? t("Le secours prend le relais s'il convient ; sinon rien n'est généré.", "The backup takes over if it fits; otherwise nothing is generated.") : t("Le secours, puis le réglage d'origine du Studio, prennent le relais.", "The backup, then the historical Router V2 fallback, take over.")}</p>}
+              {u.nonSuivi && <p className="text-xs text-warn" data-usage-non-suivi={u.usage}>{t(`${label(u, u.primary)} est choisi, mais toutes les images de SINA sont faites par OpenAI : ce choix n'est pas suivi.`, `${label(u, u.primary)} is chosen, but all of SINA's images are made by OpenAI: this choice isn't followed.`)}</p>}
+              {u.primaryProblem && !u.nonSuivi && <p className="text-xs text-warn">{t("Le principal ne convient pas à cet usage", "The primary doesn't fit this usage")} : {u.primaryProblem}. {u.explicit ? t("Le secours prend le relais s'il convient ; sinon rien n'est généré.", "The backup takes over if it fits; otherwise nothing is generated.") : t("Le secours, puis le réglage d'origine du Studio, prennent le relais.", "The backup, then the historical Router V2 fallback, take over.")}</p>}
             </section>
           );
         })}

@@ -29,7 +29,6 @@ import { assertQuota, consumeQuota, refundQuota, userPlan } from "../quotas";
 import { all, logError } from "../db";
 import { PLANS } from "../plans";
 import { PermanentError, UserFacingError } from "../jobs";
-import { noteImageModel } from "./media-alerts";
 import { activeProviderKey, bearer, falAuth, FX_SAFETY, requirePrice, routeFor, usdToEur } from "./config";
 import { assertUnderCostCap, chargeDuStudio, recordCall, redact } from "./trace";
 import { L } from "../i18n-server";
@@ -37,7 +36,7 @@ import { getJsonSetting, getSetting, setSetting } from "../settings";
 import { fileExists, putFile, readFile } from "../storage";
 import { route, type InputType, type RouteDecision } from "../orchestrator/router";
 import { balance } from "../billing";
-import { incompatibility, mediaBackup, mediaStatus, shutDown, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
+import { incompatibility, mediaBackup, mediaPrimary, mediaStatus, shutDown, modelForProvider, routeDesImagesDeSina, selectMedia, USAGE_INFO, usageBackup, usageExplicit, usageOff, usagePrimary, type MediaChoice, type MediaNeed, type MediaUsage } from "./media-routing";
 import { outilChoisiParLeClient, REQUIRED_SOCIAL_IMAGE_PROVIDER } from "./social-image-policy";
 import { mediaModel, type MediaKind } from "./media-models";
 import { alibabaBase, alibabaError, alibabaHeaders, qwenImageBody, qwenSize, qwenImageUrl, wanTask, wanVideoBody } from "./alibaba";
@@ -284,10 +283,6 @@ function gate(ctx: Ctx, micro: number, media: "image" | "video", provider: strin
   t.reservation = reserve(ctx.userId, max, { task: t.task, provider, model, jobId: ctx.jobId, projectId: ctx.projectId, usageKey: ctx.usageKey, requestHash: t.requestHash });
   const priced = requirePrice(provider, model);
   Object.assign(t, { provider, model, unit: media === "video" ? "video_second" : priced.unit === "tokens" ? "tokens" : "image", started: Date.now() });
-  // Qwen-Image 3.0 Pro inutilisable et image créée ailleurs (souvent OpenAI, plus cher) : administrateur alerté vite.
-  // Une image de SINA faite par OpenAI est la règle du propriétaire, jamais un incident de Qwen (essai de Nadia : une
-  // alerte « Qwen inutilisable » levée à chaque image de planche).
-  if (media === "image" && (provider !== REQUIRED_SOCIAL_IMAGE_PROVIDER || outilChoisiParLeClient())) noteImageModel({ provider, model, projectId: ctx.projectId ?? null, usage: t.usage ?? null, excluded: mediaExclude.getStore()?.exclude });
 }
 
 /** La demande part chez le fournisseur (à partir d'ici, un échec sans réponse d'erreur est incertain). */
@@ -474,11 +469,16 @@ export function routeMedia(task: "image_generation" | "video_generation", inputT
   const d = routeMediaChoisi(task, inputType, need);
   // Images de SINA : OpenAI seulement (règle du propriétaire : « Images créées par OpenAI pour tout ce que fait SINA »).
   // Seul un outil choisi par le client lui-même dans l'atelier échappe à la règle.
-  if (!d || task !== "image_generation" || d.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER || outilChoisiParLeClient()) return d;
+  if (task !== "image_generation" || d?.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER || outilChoisiParLeClient()) return d;
   // Une route confirmée par devis ou un secours désigné hors d'OpenAI : refusés, jamais remplacés en silence (leur prix
   // n'est pas celui d'OpenAI).
   if (mediaExclude.getStore()) return null;
-  const r = routeDesImagesDeSina(), m = mediaModel(r.provider, r.model), usage = need?.usage;
+  const usage = need?.usage;
+  // Rien ne répond : un modèle d'OpenAI réglé ici et inutilisable reste respecté (aucun autre à sa place). Mais un réglage d'un
+  // autre fournisseur, de toute façon remplacé, n'empêche pas l'image : avec une clé Alibaba active, une retouche à trois photos
+  // jointes était refusée (Qwen-Image n'en prend que deux) alors qu'OpenAI sait la faire.
+  if (!d && (!mediaAllowed() || usage === "logo" || (usage && usageOff(usage)) || (usage ? usagePrimary(usage) : mediaPrimary("image")).provider === REQUIRED_SOCIAL_IMAGE_PROVIDER)) return null;
+  const r = routeDesImagesDeSina(), m = mediaModel(r.provider, r.model);
   const n = { ...(usage ? USAGE_INFO[usage].need : {}), kind: "image", mask: inputType === "mask", ...need } as MediaNeed;
   if (!m || !m.adapter || !mediaStatus(m).usable || incompatibility(m, n)) return null;
   const reason = `images de SINA par OpenAI (règle du propriétaire)${usage ? ` [${usage}]` : ""}`;
@@ -568,7 +568,7 @@ export function imageUnavailableReason(usage?: MediaUsage): string | null {
   const u = currentAiUser();
   if (u && !userPlan(u)) return L("aucun forfait actif : les images IA sont réservées aux forfaits", "no active plan: AI images come with the plans");
   if (usage && usageExplicit(usage)) return L(`le modèle choisi pour « ${USAGE_INFO[usage].label.fr} » (et son secours) n'est pas utilisable : clé, tarif, confirmation ou capacité — voir Administration › Images & Vidéos`, `the model chosen for "${USAGE_INFO[usage].label.en}" (and its backup) is not usable: key, price, confirmation or capability — see Admin › Images & videos`);
-  return L("aucun modèle d'images utilisable : clé Alibaba (Qwen-Image 3.0 Pro, modèle du studio) absente ou désactivée, et aucun autre modèle compatible dans l'administration", "no usable image model: Alibaba key (Qwen-Image 3.0 Pro, the studio's model) missing or disabled, and no other compatible model in the admin settings");
+  return L("aucun modèle d'images utilisable : la clé OpenAI, qui fait toutes les images du Studio, est absente ou désactivée, ou son tarif manque (Administration › Fournisseurs IA)", "no usable image model: the OpenAI key, which makes all the Studio's images, is missing or disabled, or its price is missing (Admin › AI providers)");
 }
 
 /**
@@ -762,7 +762,7 @@ Image purement photographique : rien n'est écrit ni ajouté sur l'image.${/pré
  * sont donnés mot pour mot (vérifiés ensuite par le contrôle) ; `reference` : photo du vrai produit (fidélité).
  */
 /**
- * Étape 2 des publications et publicités (choix du propriétaire) : sur la PHOTO déjà créée sans texte (Qwen-Image),
+ * Étape 2 des publications et publicités (choix du propriétaire) : sur la PHOTO déjà créée sans texte,
  * l'IA de l'usage « Texte et logo » (seulement s'il est réglé) pose les textes exacts, le bouton et le vrai logo.
  * La photo est envoyée en grand (1536 px) pour que le produit ne perde rien ; le logo suit en seconde image.
  */
@@ -1181,7 +1181,7 @@ function publicationPrompt(prompt: string) {
 }
 
 export async function aiPostImage(ctx: Ctx, input: { prompt: string; aspect: AspectId; reference: Buffer | null; logo?: Buffer | null; previous?: Buffer | null; people?:boolean; photoOnly?:boolean }) {
-  // Logo de la marque transmis en seconde image de référence (Qwen-Image, OpenAI) : l'IA le reproduit au lieu de l'inventer.
+  // Logo de la marque transmis en seconde image de référence : l'IA le reproduit au lieu de l'inventer.
   let receipt:ImageRequestReceipt|undefined;
   const result=await generateImage(ctx, { onRequest:r=>{receipt=r;}, text: publicationPrompt(input.prompt), aspect: input.aspect, reference: null, references: [...(input.reference ? [{role:"product" as const,data:input.reference,essential:true}]:[]),...(input.logo?[{role:"logo" as const,data:input.logo,essential:true}]:[]),...(input.previous?[{role:"style" as const,data:input.previous,essential:true}]:[])], quality: "high", strictQuality: true, usage: "social_image", need: { text: !input.photoOnly,people:!!input.people } });
   if (receipt) imageReceipts.set(result,receipt);
@@ -1276,12 +1276,7 @@ export async function logoArtworkImage(ctx: Ctx, input: { prompt: string }) {
   return generateImage(ctx, { text: clampBytes(input.prompt, LOGO_PROMPT_MAX_BYTES), aspect: "1:1", reference: null, quality: logoQuality(), strictQuality: true, usage: "logo", need: { text: true } });
 }
 
-/**
- * RELAIS DE QUALITÉ DES LOGOS (règle du propriétaire) : quand le contrôle juge insuffisant un logo dessiné par le
- * modèle principal (Qwen-Image 3.0 Pro), le même logo est redessiné par le modèle d'images d'OpenAI (ChatGPT). Modèle :
- * le secours de l'usage « Logos » s'il est chez OpenAI, sinon OpenAI GPT Image 1 — seulement s'il est utilisable (clé
- * active, tarif connu) et différent du principal. null : aucun relais possible (la raison est dite au client).
- */
+/** L'ancien relais de qualité des logos : toujours vide depuis que leurs modèles sont imposés (`logo-policy.ts`). */
 export function logoQualityRelay(): { provider: string; model: string } | null {
   return null; // Aucun autre modèle autorisé pour le dessin du logo.
 

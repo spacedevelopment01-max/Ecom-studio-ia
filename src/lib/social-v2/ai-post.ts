@@ -366,8 +366,8 @@ export type AiPostDeps = {
   /** An explicit free correction must reuse this acquired copy, never silently pay for another one. */
   expectedCopyKey?: string;
   /**
-   * Étape 2 (choix du propriétaire) : sur la photo créée SANS texte (étape 1, Qwen-Image), l'IA « Texte et logo »
-   * (seulement si l'administration règle cet usage) pose les textes exacts, le bouton et le vrai logo. Absent (par défaut) : une seule étape, Qwen-Image 3.0 Pro.
+   * Étape 2 (choix du propriétaire) : sur la photo créée SANS texte (étape 1), l'IA « Texte et logo »
+   * (seulement si l'administration règle cet usage) pose les textes exacts, le bouton et le vrai logo. Absent (par défaut) : une seule étape, toute l'image par OpenAI.
    */
   layout?: (
     photo: Buffer,
@@ -1248,7 +1248,7 @@ Check the post.\n- transcribed: every piece of text of the DESIGN (headline, lin
       );
     },
     // Deuxième étape (texte et logo par une autre IA) seulement si l'administration a réglé l'usage « Texte et logo » :
-    // par défaut, Qwen-Image 3.0 Pro crée l'image entière en une fois (choix du propriétaire).
+    // par défaut, OpenAI crée l'image entière en une fois.
     ...(usageExplicit("text_layout")
       ? {
           async layout(

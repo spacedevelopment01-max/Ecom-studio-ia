@@ -78,20 +78,15 @@ describe("onglet Images — audit", async () => {
     expect(ok.reason).toBeNull();
   });
 
-  it("administration : Qwen-Image 3.0 Pro inutilisable et remplacé par un autre modèle → signalé", async () => {
-    keys = { openai: "sk-openai-test-123456" };
-    const img = (await fr(() => mediaRoutingOverview())).find((k) => k.kind === "image")!;
-    expect(img.studioDefault).toMatchObject({ key: "alibaba:qwen-image-3.0-pro", usable: false, replacedBy: "openai:gpt-image-2.6-flare" });
-    expect(img.studioDefault!.reasons.join(" ")).toMatch(/clé/);
-    keys = { openai: "sk-openai-test-123456", alibaba: "sk-alibaba-test-123456" };
-    const okImg = (await fr(() => mediaRoutingOverview())).find((k) => k.kind === "image")!;
-    expect(okImg.primary).toBe("alibaba:qwen-image-3.0-pro");
-    expect(okImg.studioDefault).toMatchObject({ usable: true, replacedBy: null });
-    // Choix fait par l'administration : prioritaire, aucun avertissement.
-    keys = { openai: "sk-openai-test-123456" };
-    setJsonSetting("ai.routes", { image_generation: { provider: "openai", model: "gpt-image-2.6-flare" } });
-    const own = (await fr(() => mediaRoutingOverview())).find((k) => k.kind === "image")!;
-    expect(own.studioDefault!.replacedBy).toBeNull();
+  it("administration : le modèle d'images du Studio est celui d'OpenAI, avec ou sans clé Alibaba ; un autre choix écrit est dit non suivi", async () => {
+    const image = async () => (await fr(() => mediaRoutingOverview())).find((k) => k.kind === "image")!;
+    for (const k of [{ openai: "sk-openai-test-123456" }, { openai: "sk-openai-test-123456", alibaba: "sk-alibaba-test-123456" }] as (typeof keys)[]) { keys = k; expect(await image()).toMatchObject({ primary: "openai:gpt-image-2.6-flare", studioDefault: null, nonSuivi: null }); }
+    setJsonSetting("ai.routes", { image_generation: { provider: "alibaba", model: "qwen-image-3.0-pro" } });
+    expect((await image()).nonSuivi).toEqual({ choisi: "alibaba:qwen-image-3.0-pro", appele: "openai:gpt-image-2.6-flare" });
+    // Et sans OpenAI, rien ne les fait : c'est dit aussi.
+    keys = { alibaba: "sk-alibaba-test-123456" };
+    expect((await image()).nonSuivi).toEqual({ choisi: "alibaba:qwen-image-3.0-pro", appele: null });
+    setJsonSetting("ai.routes", {});
   });
 
   it("photo du vrai produit : structure du propriétaire, en français, produit entier, sans contradiction", async () => {

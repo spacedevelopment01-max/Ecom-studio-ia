@@ -112,7 +112,7 @@ export const BRAND_CALLS = {
   recheck: { tier: "strong", input: 30_000, output: 4_000, reflexion: 5_000, reponse: 3_800, max: 12_000 },
   // Le lecteur qui ne sait rien : il ne lit que les phrases courtes des planches, six par route, 4 routes (225 jetons).
   reader: { tier: "strong", input: 2_500, output: 2_500, reflexion: 3_000, reponse: 5_400, max: 10_000 },
-  // Images de la planche (réglage `sina.brand_images`) : la direction artistique écrit les consignes (17 900 signes au plus).
+  // Images de la planche, toujours créées (`brandImagesOn`) : la direction artistique écrit les consignes (17 900 signes au plus).
   imagery: { tier: "strong", input: 7_000, output: 6_000, reflexion: 7_000, reponse: 5_200, max: 14_000 },
   // Le relecteur des images : le modèle le plus fort, effort élevé, une image à la fois (21 novembre 2026), avec les
   // images jointes pour comparer : 3 avis de 1 250 jetons au plus.
@@ -1033,7 +1033,7 @@ const Payload = z.object({
   names: z.array(z.string().min(1).max(40)).min(1).max(4).optional(),
   /** Aperçu des noms seuls : la tâche s'arrête après le juge des noms, sans vérification ni planche (rien n'est enregistré dans le parcours). */
   namesPreview: z.boolean().optional(),
-  /** Images de planche créées par le modèle d'images (par défaut : le réglage `sina.brand_images`). */
+  /** Images de planche créées par le modèle d'images (par défaut : oui, `brandImagesOn`). */
   images: z.boolean().optional(),
   /** Seulement les images, sur les planches déjà écrites (celles de `redo`, ou toutes) : rien d'autre n'est refait. */
   imagesOnly: z.boolean().optional(),

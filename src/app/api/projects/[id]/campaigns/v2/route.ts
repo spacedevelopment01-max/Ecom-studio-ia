@@ -79,7 +79,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     z.object({
       operationId:z.string().min(8).max(100).optional(),
       action: z.enum(["generate", "reject", "ai_quote", "ai_create", "campaign_quote"]),
-      /** Création guidée par l'IA (Qwen) : produit ou service, demande libre, format, prix accepté. */
+      /** Création guidée par l'IA : produit ou service, demande libre, format, prix accepté. */
       subject: z.discriminatedUnion("kind", [z.object({ kind: z.literal("product"), key: z.string().min(1).max(80) }), z.object({ kind: z.literal("service"), name: z.string().min(1).max(120) })]).optional(),
       request: z.string().max(600).optional(),
       aspect: z.enum(["1:1", "4:5", "2:3", "3:2", "9:16", "16:9", "1.91:1", "3:1", "4:1"]).optional(),
@@ -109,7 +109,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (b.action === "ai_create") {
     const readiness=await publicationReadiness(p);
     if (!readiness.ready) throw new HttpError(409,raisonPourLeClient(readiness.reason,user)!);
-    // Publicité entièrement conçue par l'IA d'images (Qwen) : jamais sans IA active ni prix accepté.
+    // Publicité entièrement conçue par l'IA d'images : jamais sans IA active ni prix accepté.
     if (!aiActiveFor(p.userId, p.id)) throw new HttpError(402, L("L'IA n'est pas active pour ce projet : pas de forfait, budget IA épuisé ou service d'IA arrêté.", "AI isn't active for this project: no plan, AI budget used up or AI service off."));
     const quote = aiPostProbableMicro();
     if (b.approvedEstimateMicro == null || b.approvedEstimateMicro < quote) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));

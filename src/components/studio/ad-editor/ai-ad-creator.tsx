@@ -2,7 +2,7 @@
 import { IaEnPause } from "../ia-en-pause";
 import {CommunicationAngleSelector,useCommunicationAngle} from "../communication-angle";
 /**
- * Publicités › Publicité image : création guidée entièrement par l'IA d'images (Qwen). Le client choisit le produit ou
+ * Publicités › Publicité image : création guidée entièrement par l'IA d'images (OpenAI). Le client choisit le produit ou
  * le service, décrit librement le visuel voulu et le format ; le prix s'affiche avant, rien ne part sans son clic.
  * Trois essais au plus (textes relus lettre par lettre) ; sinon le blocage est signalé sans remplacement.
  */

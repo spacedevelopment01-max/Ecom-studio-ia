@@ -376,10 +376,10 @@ describe("routage multimédia par usage", async () => {
     expect((await send({ usage: "logo", primary: "google:gemini-2.5-flash-image" })).status).toBe(400);
     expect((await send({ usage: "logo", backup: "google:gemini-2.5-flash-image" })).status).toBe(400);
     expect((await send({ usage: "logo", primary: "openai:gpt-image-2.5-sunburst" })).status).toBe(200);
-    // Retouches produit : Gemini refusé (pas de retouche par masque branchée).
+    // Un autre fournisseur pour une image : refusé, il ne servirait jamais (toutes les images de SINA par OpenAI).
     let res = await send({ usage: "product_edit", primary: "google:gemini-2.5-flash-image" });
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/masque/);
+    expect((await res.json()).error).toMatch(/Toutes les images de SINA sont faites par OpenAI/);
     // Nouveau modèle non confirmé : refusé ; une fois tarifé et confirmé : accepté pour les logos.
     res = await send({ usage: "ad_visual", primary: "openai:gpt-image-2" });
     expect(res.status).toBe(400);
@@ -388,10 +388,11 @@ describe("routage multimédia par usage", async () => {
     expect(res.status).toBe(200);
     // Secours identique au principal : refusé ; secours couvert : accepté ; vidéo pour une image : refusé.
     expect((await send({ usage: "ad_visual", backup: "openai:gpt-image-2" })).status).toBe(400);
-    expect((await send({ usage: "ad_visual", backup: "google:gemini-2.5-flash-image" })).status).toBe(200);
+    expect((await send({ usage: "ad_visual", backup: "google:gemini-2.5-flash-image" })).status).toBe(400);
+    expect((await send({ usage: "ad_visual", backup: "openai:gpt-image-2.6-flare" })).status).toBe(200);
     expect((await send({ usage: "ad_visual", primary: "google:veo-3.0-generate-001" })).status).toBe(400);
     expect((await send({ usage: "scene", off: true })).status).toBe(400);
-    expect(getJsonSetting<Record<string, unknown>>("ai.media.usage", {}).ad_visual).toEqual({ primary: "openai:gpt-image-2", backup: "google:gemini-2.5-flash-image" });
+    expect(getJsonSetting<Record<string, unknown>>("ai.media.usage", {}).ad_visual).toEqual({ primary: "openai:gpt-image-2", backup: "openai:gpt-image-2.6-flare" });
     // Les autres usages ne bougent pas.
     const o = fr(() => mediaUsageOverview());
     expect(o.find((u) => u.usage === "scene")).toMatchObject({ primary: "openai:gpt-image-2.6-flare", primaryInherited: true });
