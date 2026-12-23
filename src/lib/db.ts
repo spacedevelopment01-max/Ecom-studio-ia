@@ -92,6 +92,16 @@ CREATE TABLE IF NOT EXISTS ciel_regards (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ciel_regards_projet ON ciel_regards(project_id, at);
+-- La campagne de saison (saison/campagnes.ts) : ce qu'il en a décidé. Ce qui est prêt ou passé se lit dans ses publications.
+CREATE TABLE IF NOT EXISTS campagnes_de_saison (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  cle TEXT NOT NULL,                       -- « noel-2026 » : une fois par an
+  etat TEXT NOT NULL,                      -- proposee | acceptee | refusee
+  donnees TEXT NOT NULL DEFAULT '{}',      -- ses jours, son offre, ce qui est fait sur son site, ses publications reliées
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, cle)
+);
 CREATE TABLE IF NOT EXISTS privacy_requests (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

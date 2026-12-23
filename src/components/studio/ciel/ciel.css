@@ -192,6 +192,7 @@
 
 /* ——— Le moment de l'année, le planétarium ——— */
 .ciel-moment { position: absolute; z-index: 4; left: 24px; bottom: 24px; margin: 0; max-width: min(420px, calc(100% - 200px)); font-size: 12.5px; color: #F3E3C8; text-shadow: 0 0 12px rgba(5, 8, 24, .95); pointer-events: none; }
+.ciel-moment a { display: block; width: fit-content; margin-top: 3px; color: #FFF4DE; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
 .ciel[data-etroit] .ciel-moment { left: 16px; right: 16px; bottom: auto; top: 122px; max-width: none; }
 .ciel-vue button.ciel-vue-t { display: inline-flex; align-items: center; }
 .ciel:fullscreen { height: 100dvh; }

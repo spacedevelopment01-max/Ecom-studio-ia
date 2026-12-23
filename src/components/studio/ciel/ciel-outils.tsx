@@ -22,6 +22,8 @@ type Props = {
   projectId: string;
   dessin: Dessin;
   moments: Moment[];
+  /** Où en est sa campagne pendant le décor de ce moment : « Noël : ta campagne est prête ». */
+  campagne?: string | null;
   peutRejouer: boolean;
   rejoue: boolean;
   onRejouer: () => void;
@@ -66,6 +68,7 @@ export function CielOutils(p: Props) {
       {p.moments.length > 0 && (
         <p className="text-sm text-ink-2" data-moment={p.moments.join(" ")}>
           <span aria-hidden>✦ </span>{t("En ce moment dans ton ciel : ", "In your sky right now: ")}{p.moments.map((m) => t(MOMENTS[m].fr, MOMENTS[m].en)).join(" · ")}
+          {p.campagne && <>{". "}<a href="#campagne-de-saison" className="font-medium text-ink underline underline-offset-4" data-moment-campagne>{p.campagne}</a></>}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

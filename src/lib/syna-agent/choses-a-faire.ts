@@ -20,6 +20,7 @@ import { livePublication } from "../sites/store";
 import { carnet, VRAIS_CLIENTS } from "../suivi/carnet";
 import { trierDemande } from "../suivi/demandes";
 import { suiviAllume } from "../suivi/reglages";
+import { saisonDuProjet } from "../saison/campagnes";
 import { publicationsDatees, readCalendar } from "./calendar";
 import { datesQuiArrivent } from "./cerveau/moment";
 import { aCorriger, resumeDesEndroits } from "./partout";
@@ -101,7 +102,12 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
     L("Prépare une demande d'avis pour mes derniers clients.", "Prepare a review request for my latest customers."));
 
   if (!construit) return out.slice(0, max);
-  const date = sans(() => datesQuiArrivent(at, { france: true, fuseau, jours: 45 })[0], undefined);
+  // Les moments de son métier ont leur propre carte (saison/campagnes.ts) dès trois semaines avant : ici, seulement le prochain,
+  // quand il est encore loin. Un métier que le Studio ne reconnaît pas garde la date du calendrier de tout le monde.
+  const saison = sans(() => saisonDuProjet(p, at), null), date = saison ? undefined : sans(() => datesQuiArrivent(at, { france: true, fuseau, jours: 45 })[0], undefined);
+  if (saison?.prochaine && !saison.campagnes.length && out.length < max) pose("date", "publications",
+    L(`Ton prochain grand moment : ${saison.prochaine.leMoment}, ${saison.prochaine.quand}. Je t'en présente la campagne le ${leJour(Date.parse(`${saison.prochaine.presentee}T12:00:00Z`), "UTC")}.`, `Your next big moment: ${saison.prochaine.leMoment}, ${saison.prochaine.quand}. I'll present its campaign to you on ${leJour(Date.parse(`${saison.prochaine.presentee}T12:00:00Z`), "UTC", "en")}.`),
+    L(`Qu'est-ce qu'on peut déjà préparer pour ${saison.prochaine.leMoment} ?`, `What can we already prepare for ${saison.prochaine.leMoment}?`));
   if (date && out.length < max) pose("date", "publications",
     L(`Bientôt : ${date.replace(/ ; .*$/, "").replace(/\)?$/, ")").replace(/\)\)$/, ")")}. Si cette date compte pour ton activité, c'est le bon moment pour la préparer.`, `Coming soon: ${date.replace(/ ; .*$/, "")}. If this date matters for your business, now is the time to prepare it.`),
     L("Qu'est-ce qu'on peut préparer pour la prochaine date qui compte dans mon métier ?", "What can we prepare for the next date that matters in my trade?"));

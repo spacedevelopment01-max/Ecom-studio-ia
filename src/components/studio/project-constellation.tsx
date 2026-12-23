@@ -21,15 +21,16 @@ import { filmDeLaNaissance, DUREE_NAISSANCE } from "@/lib/ciel/naissance";
 import { nouveauteAMontrer, type Nouveaute } from "@/lib/ciel/nouveautes";
 import { soleilDe } from "@/lib/ciel/vue";
 import type { VieDuProjet } from "@/lib/ciel/vie";
+import type { SaisonDuProjet } from "@/lib/saison/campagnes";
 import "./project-constellation.css";
 
 /** La vie du projet telle que la page la passe : lue sur le serveur, plus l'éclat et l'anniversaire calculés. */
 export type VieVue = VieDuProjet & { eclat: number; annees: number; anniversaireCetteSemaine: boolean; prochainAnniversaire: number };
-type Props = { data: DashboardData; vie?: VieVue | null; journeePrete?: boolean; nouveautes?: string[] };
+type Props = { data: DashboardData; vie?: VieVue | null; saison?: SaisonDuProjet | null; journeePrete?: boolean; nouveautes?: string[] };
 
 const SEPT_JOURS = 7 * 86_400_000;
 
-export function ProjectConstellation({ data, vie = null, journeePrete = false, nouveautes }: Props) {
+export function ProjectConstellation({ data, vie = null, saison = null, journeePrete = false, nouveautes }: Props) {
   const router = useRouter(),
     t = useT(),
     id = useId();
@@ -396,6 +397,7 @@ export function ProjectConstellation({ data, vie = null, journeePrete = false, n
           projectId={data.projectId}
           dessin={{ nom: data.name, forme, couleurs, faites: data.steps.filter((x) => x.status === "done").map((x) => x.n), signature: "E-COM STUDIO IA" }}
           moments={ambiance.moments}
+          campagne={saison?.campagnes.find((c) => c.ciel && ambiance.moments.includes(c.ciel.decor))?.ciel?.texte ?? null}
           peutRejouer={!!film?.some((x) => x !== null)}
           rejoue={rejoue !== null}
           onRejouer={() => setRejoue(rejoue === null ? Date.now() : null)}

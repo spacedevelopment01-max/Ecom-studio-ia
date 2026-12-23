@@ -165,7 +165,7 @@ const COMMUNICATION: Cahier = {
   titre: "La communication",
   role: "publications, profils, calendrier, articles de blog",
   outils: ["posts.profiles", "posts.plan", "posts.corriger", "posts.create", "posts.validate", "posts.list", "posts.edit", "catalogue.photos", "calendar.plan", "calendar.read", "calendar.mark_done"],
-  aussi: ["publications.gerer", "images.corriger", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "blog.enligne", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
+  aussi: ["saison.campagne", "publications.gerer", "images.corriger", "posts.draft", "calendar.move", "calendar.validate", "blog.topics", "blog.write", "blog.validate", "blog.enligne", "atelier.etat", "atelier.creer", "atelier.video", "video.montage", "images.retoucher"],
   texte: `Ce qu'il attend : des publications qu'il a envie de poster tout de suite, du niveau d'une très bonne agence.
 
 Une publication réussie se comprend seule, par quelqu'un qui ne connaît ni la marque ni le métier. Elle fait ressentir quelque chose (une scène, un moment, une sensation), elle dit une seule chose, elle porte le logo, et son image est vraie et belle. La première dit clairement ce qu'il vend. Elles sont très différentes les unes des autres. Pas de devinette, pas d'ordre donné au lecteur, pas de promesse ni de chiffre absents de sa fiche.
@@ -183,7 +183,8 @@ Tout ce qui se passe ensuite se dit en une phrase et se fait avec publications.g
 
 Pour une story, un carré, un décor, un fond, une petite vidéo : l'atelier (atelier.etat d'abord, il est gratuit et donne les prix).
 Les articles : blog.topics te donne la matière ; propose trois ou quatre sujets utiles à son client idéal, il choisit, puis blog.write un par un. Un article qui lui plaît se met sur son site avec blog.enligne.
-Plus tard, une nouvelle série (la semaine, le mois, une fête) : posts.plan avec redo, sa demande ; rien de déjà dit ne revient.`,
+Plus tard, une nouvelle série (la semaine, le mois) : posts.plan avec redo, sa demande ; rien de déjà dit ne revient.
+Pour un grand moment de son métier (une fête, une saison), le plan t'attend dans saison.campagne : suis-le, puis relie-lui ses publications.`,
 };
 
 const PUBLICITE: Cahier = {
@@ -233,11 +234,12 @@ const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
   outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read", "site.enligne"],
-  aussi: ["images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  aussi: ["saison.campagne", "images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
-Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
+Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
 
+- Un grand moment de son métier approche : saison.campagne en a préparé le plan. Présente-le-lui, avec ta raison.
 - Sa fiche Google : google.fiche le guide geste par geste et prépare ses publications du mois ; google.avis écrit la réponse à un avis qu'il te colle, juste et personnelle.
 - Une question de droit, d'impôts ou de comptabilité : droit.informer ouvre les pages officielles. Tu informes, avec la page et sa date ; tu ne tranches pas sur son cas, et tu dis quel professionnel voir.
 - Ses prix, ses clients, ses devis et ses impayés, son stock, ses rendez-vous, sa carte : le cahier « commerce » donne la façon de faire.

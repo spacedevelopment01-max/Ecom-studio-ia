@@ -9,6 +9,7 @@
  *
  * ESSAI_SEULEMENT=1 : remplit la base puis s'arrête. ESSAI_NEXT=start : sert le site construit (npx next build d'abord).
  * ESSAI_WORKER=1 : lance aussi les tâches de fond. ESSAI_SANS_MARQUES=1 : ne va pas chercher les marques du lot 2.
+ * ESSAI_JOUR=2027-01-24 : le Studio vit ce jour-là (campagnes de saison, décors du ciel) ; voir horloge.cjs.
  * Les identifiants (comptes, mot de passe, projets) sont écrits dans <ESSAI_DIR>/essai.json.
  *
  * Chaque domaine ajoute ses données dans scripts/essai-client/donnees/<domaine>.mts :
@@ -128,7 +129,7 @@ console.log(`Studio d'essai prêt : ${Object.values(clients).map((c) => `${c.cle
 if (process.env.ESSAI_SEULEMENT) { void all; process.exit(0); }
 
 const commun = { ...process.env, APP_URL: `http://localhost:${port}`, NEXT_TELEMETRY_DISABLED: "1" } as Record<string, string>;
-const web = spawn(process.execPath, [path.join(REPO, "node_modules/next/dist/bin/next"), process.env.ESSAI_NEXT ?? "dev", "-p", String(port), "-H", process.env.SITES_DOMAIN ? "localhost" : "127.0.0.1"], { cwd: REPO, env: { ...commun, NODE_OPTIONS: "--max-old-space-size=4096" }, stdio: "inherit" });
+const web = spawn(process.execPath, [path.join(REPO, "node_modules/next/dist/bin/next"), process.env.ESSAI_NEXT ?? "dev", "-p", String(port), "-H", process.env.SITES_DOMAIN ? "localhost" : "127.0.0.1"], { cwd: REPO, env: { ...commun, NODE_OPTIONS: `${/max-old-space-size=\d+/.exec(process.env.NODE_OPTIONS ?? "")?.[0].replace(/^/, "--") ?? "--max-old-space-size=4096"}${process.env.ESSAI_JOUR ? ` --require ${path.join(REPO, "scripts/essai-client/horloge.cjs")}` : ""}` }, stdio: "inherit" });
 // Le travailleur de l'essai n'a aucune sortie vers Internet : aucune tâche ne peut coûter un centime.
 const worker = process.env.ESSAI_WORKER ? spawn(path.join(REPO, "node_modules/.bin/tsx"), ["worker/index.ts"], { cwd: REPO, env: { ...commun, WORKER_CONCURRENCY: "2", HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9", https_proxy: "http://127.0.0.1:9", http_proxy: "http://127.0.0.1:9" }, stdio: "inherit" }) : null;
 console.log(`http://localhost:${port} : aucune clé, aucun réseau, aucune dépense.`);

@@ -22,7 +22,7 @@ import { useT } from "../../i18n";
 import { useApi } from "../../ui";
 import type { CielCommun } from "@/lib/ciel/ciel-commun";
 import { FAMILLES, type Famille } from "@/lib/ciel/familles";
-import { MOMENTS } from "@/lib/ciel/moments";
+import { MOMENTS, type Moment } from "@/lib/ciel/moments";
 import { useAmbiance } from "./ambiance";
 import { chanter, endormir, musique, sonActif } from "./son";
 import { formeDe, type Forme } from "@/lib/ciel/forme";
@@ -31,7 +31,7 @@ import { monterCiel, type Astre, type Ciel, type DonneesCiel } from "./moteur";
 import { useHauteurCiel } from "./hauteur";
 import { ETOILES, VISITE } from "@/lib/ciel/visite";
 
-export type ProjetDuCiel = { id: string; nom: string; palette: string[]; forme: Forme; etats: EtatEtoile[]; famille?: Famille; ouvert?: boolean; endormi?: boolean; dernier?: number };
+export type ProjetDuCiel = { id: string; nom: string; palette: string[]; forme: Forme; etats: EtatEtoile[]; famille?: Famille; ouvert?: boolean; endormi?: boolean; dernier?: number; /** Où en est la campagne de ses grands moments, dite pendant leur décor. */ campagnes?: { decor: Moment; texte: string }[] };
 
 const CLE_VISITE = "ecs-ciel-visite";
 const NOUVEAU = "nouveau";
@@ -217,7 +217,8 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
 
       {planetarium && legende && <p className="ciel-dit ciel-planetarium" aria-live="polite"><em>Sina</em><span key={legende}>{legende}</span></p>}
       {!planetarium && ambiance.moments.length > 0 && arret === null && (
-        <p className="ciel-moment" data-moment={ambiance.moments.join(" ")}>✦ {ambiance.moments.map((m) => t(MOMENTS[m].fr, MOMENTS[m].en)).join(" · ")}</p>
+        <p className="ciel-moment" data-moment={ambiance.moments.join(" ")}>✦ {ambiance.moments.map((m) => t(MOMENTS[m].fr, MOMENTS[m].en)).join(" · ")}
+          {projets.flatMap((p) => { const c = p.campagnes?.find((x) => ambiance.moments.includes(x.decor)); return c ? [<Link key={p.id} href={`/studio/${p.id}/pilote#campagne-de-saison`} data-campagne={p.id}>{projets.length > 1 ? `${p.nom}, ` : ""}{c.texte}</Link>] : []; }).slice(0, 3)}</p>
       )}
       <div className="ciel-vue" role="group" aria-label={t("Vue du ciel", "Sky view")}>
         <button type="button" onClick={() => moteur.current?.zoom(1.4)} aria-label={t("Zoomer", "Zoom in")} title={t("Zoomer", "Zoom in")}><Plus aria-hidden /></button>
