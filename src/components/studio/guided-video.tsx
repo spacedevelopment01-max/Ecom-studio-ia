@@ -19,8 +19,10 @@ import type { ThreeScenesRequest } from "@/lib/video-v2/three-scenes";
 import { VideoDocModal } from "./video-v2-panel";
 
 type Quote = { safePlan?:boolean; planSur?:string|null; suggestedScenario?:NonNullable<Quote["scenario"]>; capMicro?:number;initialImagesRequired?:boolean;generation?:"direct"|"reference"|"staged"; request?:ThreeScenesRequest; steps?:{id:string;count:number}[]; scriptMicro?:number;scenarioJobId?:string; approvalToken?:string;scenario?:{scenes:{title:string;voice?:string;intent?:string;still:string;motion:string}[];line?:string;voiceEnd?:string;cta:string}; mode: "ai" | "stock"; allowed: boolean; reason: string | null; estimateMicro: number; scenes: number; totalS: number; clipS: number };
+type Facon = "direct" | "reference" | "staged";
+const FACONS: [Facon, string, string][] = [["direct", "L’IA filme directement chaque plan", "The AI films each shot directly"], ["reference", "Animer une de vos photos", "Animate one of your photos"], ["staged", "D’abord une image fixe, que vous validez", "A still first, for you to approve"]];
 type VideoItem = { id: string; docKey: string | null; url: string; aspect: string | null; durationS: number | null; as: "post" | "ad"; mode: string | null; subject: string | null; request: string | null; reviewRequired: boolean; warnings: string[]; at: number };
-type Data = { scenarios:Quote[]; drafts:{purpose?:string;initialSlot?:string;generation?:string;id:string;docKey?:string|null;error:string;scenes:number;as:"ad"|"post";used:boolean;repairBlocked?:boolean;retakeMicro:number}[]; voiceAvailable:boolean; voice:{voice?:"on"|"off";voiceId?:string;voiceConsent?:string}; videos: VideoItem[]; ai: boolean; subjects: SubjectView[]; limits: { scenes: [number, number]; totalS: [number, number] } };
+type Data = { scenarios:Quote[]; drafts:{purpose?:string;initialSlot?:string;generation?:string;id:string;docKey?:string|null;error:string;scenes:number;as:"ad"|"post";used:boolean;repairBlocked?:boolean;retakeMicro:number}[]; voiceAvailable:boolean; voice:{voice?:"on"|"off";voiceId?:string;voiceConsent?:string}; videos: VideoItem[]; ai: boolean; facons?: Record<Facon, boolean>; subjects: SubjectView[]; limits: { scenes: [number, number]; totalS: [number, number] } };
 const ASPECTS = [
   { v: "9:16", fr: "Vertical 9:16 (Reels, TikTok, Stories)", en: "Vertical 9:16 (Reels, TikTok, Stories)" },
   { v: "4:5", fr: "Portrait 4:5 (fil d'actualité)", en: "Portrait 4:5 (feed)" },
@@ -60,7 +62,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   const [subjectKey, setSubjectKey] = useState("");
   const [request, setRequest] = useState(initialSlot?"Préparer une vidéo d’ambiance pour ce projet, à partir de son activité et de son identité validées. Illustration, sans voix ni texte commercial.":"");
   const [angleId,setAngleId]=useCommunicationAngle();
-  const [generation,setGeneration]=useState<"direct"|"reference"|"staged">("direct");
+  const [generation,setGeneration]=useState<Facon>("direct");
   const [aspect, setAspect] = useState<(typeof ASPECTS)[number]["v"]>(initialSlot?"16:9":"9:16");
   const [totalS, setTotalS] = useState(15);
   const [scenes, setScenes] = useState(3);
@@ -89,6 +91,9 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
   const [modele,setModele]=useState<{id:string;nom:string}|null>(null);
   useEffect(()=>{if(initialSlot)return;const q=new URLSearchParams(window.location.search),m=q.get("atelierModele");if(!m||(q.get("atelierAs")??"post")!==as)return;setModele({id:m,nom:q.get("atelierNom")??m});setGeneration("staged");setRequest(q.get("atelierDemande")??"");setScenes(Math.max(1,Math.min(6,Number(q.get("atelierPlans"))||1)));setTotalS(Math.max(6,Math.min(60,Number(q.get("atelierDuree"))||8)));},[as,initialSlot]);
   const modeleBody=modele?{modele:modele.id}:{};
+  // Une façon que le Studio ne sait pas faire en ce moment n'est ni proposée ni gardée : on passe à celle qui marche.
+  const facons=FACONS.filter(([x])=>data?.facons?.[x]!==false);
+  useEffect(()=>{if(data?.facons&&!data.facons[generation])setGeneration("staged");},[data?.facons,generation]);
   // Prix recalculé à chaque réglage (format, durée, scènes, produit ou service).
   useEffect(() => {
     if (!subjects.length) return;
@@ -148,7 +153,7 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
         }}>{t("Reprendre ce scénario sans nouvelle rédaction", "Resume scenario without rewriting")}</Button>
       </Card>)}
       <Card className="grid min-w-0 gap-5 p-5">
-        <label className="grid min-w-0 gap-2 text-sm">{t("Comment créer les plans ?","How should the shots be made?")}<select data-video-generation className="w-full min-w-0 max-w-full rounded-xl border border-line p-2" value={generation} onChange={e=>{setGeneration(e.target.value as typeof generation);if(e.target.value==="direct")setSceneImages([]);}}><option value="direct">{t("L’IA filme directement chaque plan","The AI films each shot directly")}</option><option value="reference">{t("Animer une de vos photos","Animate one of your photos")}</option><option value="staged">{t("D’abord une image fixe, que vous validez","A still first, for you to approve")}</option></select></label>
+        {facons.length>1&&<label className="grid min-w-0 gap-2 text-sm">{t("Comment créer les plans ?","How should the shots be made?")}<select data-video-generation className="w-full min-w-0 max-w-full rounded-xl border border-line p-2" value={generation} onChange={e=>{setGeneration(e.target.value as Facon);if(e.target.value==="direct")setSceneImages([]);}}>{facons.map(([x,frl,enl])=><option key={x} value={x}>{t(frl,enl)}</option>)}</select></label>}
         {generation==="reference"&&<Button variant="secondary" className="min-w-0 max-w-full py-2 text-left" style={{height:"auto",whiteSpace:"normal"}} data-video-reference onClick={()=>setImageScene(-1)}>{t("Choisir une photo pour les scènes (modifiable par scène)","Choose a photo for the scenes (editable per scene)")}</Button>}
         {jobs[0] && <JobProgress job={jobs[0]} />}
         {modele&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-signal bg-signal-soft px-3 py-2 text-sm" data-video-atelier-modele={modele.id}><span>{t(`Modèle de l'atelier : ${modele.nom}. Aucune main, aucune personne ; image fixe validée d'abord.`,`Workshop template: ${modele.nom}. No hands, no people; still image approved first.`)}</span><button type="button" className="underline" onClick={()=>setModele(null)}>{t("Retirer le modèle","Remove the template")}</button></div>}

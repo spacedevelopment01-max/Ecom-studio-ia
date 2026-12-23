@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { formatInTimeZone } from "date-fns-tz";
 import { enUS, fr } from "date-fns/locale";
-import { ArrowRight, CalendarDays, Check, ExternalLink, Pencil, Search, Send, Sparkles, Type } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarPlus, Check, Clapperboard, ExternalLink, ImageIcon, Pencil, Search, Send, Sparkles, Type } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Input, Toggle, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useProject } from "./project-context";
@@ -38,6 +38,9 @@ function Rangee({ p, e, tz, onOpen, onPublier, coche }: { p: PostV; e: Etat; tz:
   );
 }
 
+/** SINA ouverte à côté, les rubriques tiennent dans une liste fermée : sans ces gestes, rien ne disait plus où créer une publication. */
+const CREER = [["image", "Avec une image", "With an image", ImageIcon], ["video", "En vidéo", "As a video", Clapperboard], ["soi", "Écrire la mienne", "Write my own", Pencil], ["planifier", "Plusieurs d'un coup", "Several at once", CalendarPlus]] as const;
+
 export function SocialOverview({ data, onOpen, onPublier, onGo }: { data: Data } & Gestes) {
   const t = useT(); const relie = estRelie(data.accounts), tz = data.timezone || "Europe/Paris";
   const vus = useMemo(() => data.posts.map((p) => ({ p, e: etatDe(p, relie) })), [data.posts, relie]);
@@ -57,6 +60,12 @@ export function SocialOverview({ data, onOpen, onPublier, onGo }: { data: Data }
         <div className="min-w-0"><h3 className="font-display text-2xl font-semibold" data-quoi-faire>{aPublier.length ? t(`${aPublier.length} publication${aPublier.length > 1 ? "s" : ""} à publier`, `${aPublier.length} post${aPublier.length > 1 ? "s" : ""} to publish`) : aRelire.length ? t(`${aRelire.length} publication${aRelire.length > 1 ? "s" : ""} à relire`, `${aRelire.length} post${aRelire.length > 1 ? "s" : ""} to review`) : aVenir.length ? t("Tout est prêt", "Everything is ready") : t("Rien de prévu cette semaine", "Nothing planned this week")}</h3>
           <p className="mt-1 text-sm text-muted">{aPublier.length ? (aPublier.length > 1 ? t("Leur moment est arrivé : les images et les textes sont prêts.", "Their time has come: the images and texts are ready.") : t("Son moment est arrivé : l'image et le texte sont prêts.", "Its time has come: the image and the text are ready.")) : aRelire.length ? (aRelire.length > 1 ? t("Un coup d'œil, et elles sont prêtes.", "One look, and they're ready.") : t("Un coup d'œil, et elle est prête.", "One look, and it's ready.")) : aVenir.length ? (aVenir.length > 1 ? t("Chaque publication attend son jour.", "Each post is waiting for its day.") : t("Elle attend son jour.", "It is waiting for its day.")) : t("Écrivez une publication, ou préparez-en plusieurs.", "Write a post, or prepare several.")}</p></div>
         {aPublier.length ? <Button variant="signal" icon={<Send className="size-4" />} onClick={() => onPublier(aPublier[0].p.id)}>{aPublier.length > 1 ? t("Publier la première", "Post the first one") : t("Publier", "Post")}</Button> : aRelire.length ? <Button onClick={() => onGo("publications")}>{t("Relire", "Review")}</Button> : <Button onClick={() => onGo("soi")} icon={<Pencil className="size-4" />}>{t("Écrire ma publication", "Write my post")}</Button>}
+      </div>
+      <div data-creer-publication>
+        <h3 className="mb-2 text-sm font-medium">{t("Créer une publication", "Create a post")}</h3>
+        <div className="flex flex-wrap gap-2">
+          {CREER.map(([vers, frl, enl, Icone]) => <Button key={vers} size="sm" variant="secondary" className="min-h-11" icon={<Icone className="size-4" />} onClick={() => onGo(vers)}>{t(frl, enl)}</Button>)}
+        </div>
       </div>
       {aPublier.length > 0 && <Bloc titre={t("À publier", "To post")} liste={aPublier} plus={t("Tout voir", "See all")} vers="publications" />}
       {aRelire.length > 0 && <Bloc titre={t("À relire", "To review")} liste={aRelire} plus={t(`Tout voir (${aRelire.length})`, `See all (${aRelire.length})`)} vers="publications" />}

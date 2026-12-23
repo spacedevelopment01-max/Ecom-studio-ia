@@ -9,6 +9,12 @@ export type SceneGeneration='direct'|'reference'|'staged';
  * prend alors le plan sûr. Une durée trop longue pour le modèle n'en est pas un : sa raison reste dite au client.
  */
 export const noAnimatedModel=(r:ReturnType<typeof sceneGenerationRoute>)=>!r.allowed&&r.code!=='duration';
+/**
+ * Les façons de créer les plans que ce Studio sait vraiment faire aujourd'hui (23 décembre 2026) : l'écran ne propose que celles-là. Avant,
+ * « L'IA filme directement chaque plan » s'ouvrait par défaut et répondait « pas disponible », alors que les deux autres marchaient.
+ * « D'abord une image fixe » marche toujours : sans modèle, le Studio monte les vraies photos.
+ */
+export const faconsDeFilmer=():Record<SceneGeneration,boolean>=>({direct:!noAnimatedModel(sceneGenerationRoute('direct',5)),reference:!noAnimatedModel(sceneGenerationRoute('reference',5)),staged:true});
 export function sceneGenerationRoute(kind:SceneGeneration,seconds:number,aspect:"16:9"|"9:16"="16:9"){
  const usage=kind==='direct'?'text_video':'product_video';
  const route=mediaRouteFor(usage,{imageToVideo:kind!=='direct',people:false});
