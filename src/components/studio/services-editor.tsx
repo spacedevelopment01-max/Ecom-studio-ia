@@ -1,6 +1,6 @@
 "use client";
 import { CalendarCheck, Check, FileText, MessageSquare, Phone, Plus, Trash2 } from "lucide-react";
-import { Button, cx, Input } from "../ui";
+import { Button, cx, Input, Ligne } from "../ui";
 import { useT } from "../i18n";
 import { contactModesOf, type ContactMode, type ServiceItem, type ServiceProfile } from "@/lib/project-types";
 
@@ -16,12 +16,12 @@ export function ServicesEditor({ value, onChange, idPrefix = "svc" }: { value: S
           <li key={i} className="grid gap-2 rounded-2xl border border-line bg-paper p-3">
             <div className="flex items-center gap-2">
               <span className="grid size-6 shrink-0 place-items-center rounded-full bg-paper-2 text-[11px] font-semibold text-muted" aria-hidden>{i + 1}</span>
-              <Input id={`${idPrefix}-name-${i}`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder={t("Prestation (ex. Dépannage d'urgence)", "Service (e.g. Emergency repair)")} aria-label={t(`Prestation ${i + 1} : nom`, `Service ${i + 1}: name`)} className="h-10 text-sm font-medium" maxLength={160} />
+              <Ligne id={`${idPrefix}-name-${i}`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder={t("Prestation (ex. Dépannage d'urgence)", "Service (e.g. Emergency repair)")} aria-label={t(`Prestation ${i + 1} : nom`, `Service ${i + 1}: name`)} className="text-sm font-medium" maxLength={160} />
               <button type="button" onClick={() => onChange(rows.filter((_, k) => k !== i))} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-paper-2" aria-label={t(`Retirer la prestation ${i + 1}`, `Remove service ${i + 1}`)}>
                 <Trash2 className="size-4 text-muted" />
               </button>
             </div>
-            <Input value={r.description} onChange={(e) => set(i, { description: e.target.value })} placeholder={t("Description courte (facultatif)", "Short description (optional)")} aria-label={t(`Prestation ${i + 1} : description`, `Service ${i + 1}: description`)} className="h-10 text-sm" maxLength={1000} />
+            <Ligne value={r.description} onChange={(e) => set(i, { description: e.target.value })} placeholder={t("Description courte (facultatif)", "Short description (optional)")} aria-label={t(`Prestation ${i + 1} : description`, `Service ${i + 1}: description`)} className="text-sm" maxLength={1000} />
             <div className="grid grid-cols-2 gap-2">
               <Input value={r.price ?? ""} onChange={(e) => set(i, { price: e.target.value })} placeholder={t("Prix (facultatif)", "Price (optional)")} aria-label={t(`Prestation ${i + 1} : prix`, `Service ${i + 1}: price`)} className="h-10 text-sm" maxLength={60} />
               <Input value={r.duration ?? ""} onChange={(e) => set(i, { duration: e.target.value })} placeholder={t("Durée (facultatif)", "Duration (optional)")} aria-label={t(`Prestation ${i + 1} : durée`, `Service ${i + 1}: duration`)} className="h-10 text-sm" maxLength={60} />

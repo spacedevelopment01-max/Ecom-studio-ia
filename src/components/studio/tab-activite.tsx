@@ -3,7 +3,7 @@ import { ContentPanel } from "./content-panel";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ImagePlus, Plus, Save, Store, Trash2 } from "lucide-react";
-import { api, Button, Card, Field, Input, Select, Spinner, Textarea, useApi, useToast } from "../ui";
+import { api, Button, Card, Field, Input, Select, Spinner, Textarea, useApi, useToast, Ligne } from "../ui";
 import { useProject } from "./project-context";
 import { SiteAJour } from "./site-a-jour";
 import { AssetThumb, EngineNotice, JobProgress, SectionTitle, useActive, type AssetView } from "./common";
@@ -93,8 +93,8 @@ export default function TabActivite() {
               {t("SINA s'en sert pour votre site, vos images et vos publications. Elle n'invente rien : ce qui manque reste « à compléter ».", "SINA uses it for your site, images and posts. She makes nothing up: anything missing stays “to complete”.")}
             </SectionTitle>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("Votre activité en quelques mots", "Your business in a few words")} htmlFor="act-name"><Input id="act-name" value={name} maxLength={160} onChange={(e) => (setName(e.target.value), setDirty(true))} placeholder={t("Ex. Plombier chauffagiste à Lyon", "E.g. Plumber and heating engineer in Leeds")} /></Field>
-              <Field label={t("Métier", "Trade")} htmlFor="act-cat"><Input id="act-cat" value={category} maxLength={120} onChange={(e) => (setCategory(e.target.value), setDirty(true))} placeholder={t("Ex. Plomberie et chauffage", "E.g. Plumbing and heating")} /></Field>
+              <Field label={t("Votre activité en quelques mots", "Your business in a few words")} htmlFor="act-name"><Ligne id="act-name" value={name} maxLength={160} onChange={(e) => (setName(e.target.value), setDirty(true))} placeholder={t("Ex. Plombier chauffagiste à Lyon", "E.g. Plumber and heating engineer in Leeds")} /></Field>
+              <Field label={t("Métier", "Trade")} htmlFor="act-cat"><Ligne id="act-cat" value={category} maxLength={120} onChange={(e) => (setCategory(e.target.value), setDirty(true))} placeholder={t("Ex. Plomberie et chauffage", "E.g. Plumbing and heating")} /></Field>
             </div>
             <div className="mt-4">
               <Field label={t("Présentation en une ou deux phrases", "One- or two-sentence introduction")} htmlFor="act-sum"><Textarea id="act-sum" rows={3} value={summary} maxLength={2000} onChange={(e) => (setSummary(e.target.value), setDirty(true))} /></Field>

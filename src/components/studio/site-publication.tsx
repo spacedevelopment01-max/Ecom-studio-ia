@@ -126,7 +126,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
     pending: t("E-mail en cours d'envoi", "Email being sent"),
     retrying: t("E-mail retardé : nouvel essai automatique", "Email delayed: automatic retry"),
     before_email: t("Reçue avant l'envoi par e-mail", "Received before email sending"),
-    smtp_not_configured: t("E-mail en attente : envoi non configuré", "Email waiting: sending not configured"),
+    smtp_not_configured: t("Visible ici, e-mail en attente", "Shown here, email waiting"),
     failed: t("E-mail non envoyé", "Email not sent"),
     partial: t("E-mail envoyé à une partie des adresses", "Email sent to some addresses"),
     no_recipient: t("Visible ici seulement, sans e-mail", "Shown here only, no email"),

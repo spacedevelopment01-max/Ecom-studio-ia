@@ -282,8 +282,8 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
           <>
             <label htmlFor="atelier-decor" className="sr-only">{t("Que voulez-vous créer ?", "What do you want to create?")}</label>
             <input id="atelier-decor" ref={decorRef} value={decor} maxLength={200} onChange={(e) => setDecor(e.target.value)} placeholder={t("Que voulez-vous créer ?", "What do you want to create?")} title={geste.demande ? `${t("Par exemple", "For example")} : ${pick(geste.demande.exemple, lang)}` : undefined} className="min-h-11 min-w-0 grow basis-full rounded-xl bg-transparent px-3 text-[15px] placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--or-2)] @xl:px-0 @6xl:basis-0" data-atelier-decor />
-            <div className="flex grow flex-wrap gap-2 @6xl:grow-0">
-              <label className="relative inline-flex min-h-11 flex-1 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[13px] @xl:flex-none">
+            <div className="flex grow flex-nowrap gap-2 @6xl:grow-0">
+              <label className="relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[13px]">
                 <Square className="size-3.5" aria-hidden /><span className="sr-only">{t("Format", "Format")}</span>
                 <select id="atelier-aspect" aria-label={t("Format", "Format")} className="bg-transparent pr-1 outline-none" value={aspect} onChange={(e) => setAspect(e.target.value)}>{["4:5", "1:1", "9:16", "16:9"].map((a) => <option key={a} value={a}>{a}</option>)}</select>
               </label>

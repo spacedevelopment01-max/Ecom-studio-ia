@@ -198,7 +198,7 @@ export function Badge({ tone = "neutral", children, className, dot }: { tone?: k
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode; htmlFor?: string }) {
   // Sans identifiant donné, le libellé se relie tout seul à sa case (clic sur le libellé, lecteurs d'écran).
   const auto = useId();
-  const seul = !htmlFor && isValidElement<{ id?: string }>(children) && [Input, Textarea, Select].includes(children.type as never) ? children : null;
+  const seul = !htmlFor && isValidElement<{ id?: string }>(children) && [Input, Textarea, Select, Ligne].includes(children.type as never) ? children : null;
   const cible = htmlFor ?? (seul ? seul.props.id ?? auto : undefined);
   return (
     <div className="grid min-w-0 content-start gap-1.5">
@@ -232,6 +232,10 @@ export function Textarea({ autoGrow, ...props }: React.TextareaHTMLAttributes<HT
     return () => ro.disconnect();
   }, [autoGrow, props.value]);
   return <textarea ref={ref} {...props} className={cx(inputCls, "h-auto py-3 leading-relaxed", autoGrow ? "min-h-0 resize-none overflow-hidden" : "min-h-24", props.className)} />;
+}
+/** Une seule phrase, lue en entier : la case s'agrandit au lieu de couper la fin (sur téléphone, un nom de prestation ne tenait pas). Entrée ne va pas à la ligne. */
+export function Ligne({ className, onKeyDown, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <Textarea autoGrow rows={1} {...props} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); onKeyDown?.(e); }} className={cx("!py-2.5 !leading-snug", className)} />;
 }
 export function Select({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
