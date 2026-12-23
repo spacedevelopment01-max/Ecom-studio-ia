@@ -8,6 +8,7 @@ import { useProject } from "./project-context";
 import { SiteAJour } from "./site-a-jour";
 import { AssetThumb, EngineNotice, JobProgress, SectionTitle, useActive, type AssetView } from "./common";
 import { FromSiteBadge } from "./existing-site";
+import { PrestationsEnPlus } from "./prestations-en-plus";
 import { BOOKING_HINT, cleanServices, ContactModePicker, missingActivity, ServicesEditor } from "./services-editor";
 import { contactModesOf, emptyServiceProfile, type Fact, type ServiceProfile } from "@/lib/project-types";
 import { useT } from "../i18n";
@@ -128,6 +129,7 @@ export default function TabActivite() {
             <SectionTitle title={t("Prestations", "Services")}>{t("Le prix et la durée ne s'affichent que si vous les indiquez.", "Price and duration are only shown if you enter them.")}</SectionTitle>
             <ServicesEditor value={offer.services} onChange={(v) => change("services", v)} idPrefix="act-svc" />
           </Card>
+          <PrestationsEnPlus projectId={id} enAttente={dirty} fait={reload} />
 
           <Card className="min-w-0 p-5 sm:p-7">
             <SectionTitle title={t("Zone, horaires et contact", "Area, hours and contact")}>{t("Écrits une seule fois ici ; votre site les reprend en haut, en bas et sur la page Contact.", "Written once here; your site uses them at the top, bottom and on the Contact page.")}</SectionTitle>

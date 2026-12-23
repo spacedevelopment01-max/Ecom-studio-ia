@@ -306,8 +306,10 @@ function brandAssets(projectId: string): { has: string[]; lacks: string[] } {
     // Adresse discrète (demande du client) : aucune pièce qui la mette en avant (accès, plan, itinéraire).
     if (c.address && c.addressDiscreet === true) lacks.push("adresse à montrer (le client la veut seulement dans les informations légales : aucune pièce d'accès, de plan ni d'itinéraire ; sa zone desservie à la place)"); else if (c.address) has.push(`adresse : ${c.address}`); } catch { /* fiche absente */ }
   const o = loadShopOffers(projectId);
-  const offers = [o.quantity ? "offre sur la quantité" : "", o.subscription ? "abonnement" : "", o.bundle ? "lot à compléter" : "", (o as { gifts?: unknown[] }).gifts?.length ? "cadeaux par paliers" : ""].filter(Boolean);
-  if (offers.length) has.push(`offres : ${offers.join(", ")} (fonctions du bloc d'achat)`); else lacks.push("offres (lots, quantités, abonnement, promotions)");
+  // Seulement ce qu'une pièce du site sait montrer : annoncer un abonnement, des points ou des cadeaux par paliers ferait écrire une promesse vide.
+  const offers = [o.quantity ? "offre sur la quantité (tn-lots)" : "", o.packs.length ? "packs (tn-packs)" : "", o.promo ? "promotion datée (tn-offre-moment)" : "", o.fenetreOffre ? "fenêtre d'offre (tn-fenetre-offre)" : ""].filter(Boolean);
+  if (offers.length) has.push(`offres : ${offers.join(", ")}`); else lacks.push("offres (lots, packs, promotions)");
+  lacks.push("abonnement, points de fidélité, cadeaux à partir d'un montant");
   return { has, lacks };
 }
 

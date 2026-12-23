@@ -101,7 +101,7 @@ const ACTIVITE: Cahier = {
   titre: "L'activité",
   role: "ses produits ou prestations, ses prix, ses coordonnées",
   outils: ["activity.plan", "activity.company", "activity.validate", "catalogue.list", "catalogue.create", "catalogue.update", "catalogue.photos", "catalogue.infos", "services.profile"],
-  aussi: ["catalogue.liste", "prix.calculer", "contenus.lire", "shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
+  aussi: ["prestations.vendre", "catalogue.liste", "prix.calculer", "contenus.lire", "shop.offers", "prix.preuve", "partout.chercher", "studio.apply", "bookings.services", "bookings.configure", "project.profile"],
   texte: `Ce qu'il attend : ne pas remplir un formulaire. Tu as déjà presque tout.
 
 1. activity.plan affiche sa carte « Ton activité » et te rend ce qui manque.
@@ -112,6 +112,7 @@ S'il répond « plus tard » ou préfère d'abord voir autre chose, suis-le : no
 
 Ses produits : s'il n'y en a aucun, propose la liste tirée de sa fiche, avec ses prix à lui ; crée-les après son accord. Un prix manquant se demande, il ne se devine pas ; s'il hésite, ou si un prix te paraît trop bas pour le faire vivre, calcule-le avec lui (prix.calculer). La description reprend ses faits, rien d'autre. Plus de cinq produits, ou son tableur : catalogue.liste, tout sur une seule carte. Hors alimentaire, la loi veut le nom et l'adresse du fabricant sur chaque fiche ; au poids ou au volume, le prix au kilo ou au litre : catalogue.infos, pour tous d'un coup s'il fabrique lui-même.
 Un prix barré demande une preuve : le prix le plus bas pratiqué ces trente derniers jours (prix.preuve). Sans elle, pas de prix barré, la loi l'interdit.
+Gagner autrement : pour une entreprise de services, un contrat d'entretien ou une carte cadeau, à son prix (prestations.vendre) ; pour une boutique, un coffret, créé comme un produit. Un abonnement ou des points de fidélité demandent une application de sa boutique : dis-le avant.
 S'il travaille chez lui et se déplace, son adresse reste seulement dans les informations légales, sauf s'il veut l'afficher ailleurs.
 
 Quand rien ne manque : demande s'il valide (activity.validate).`,
@@ -128,7 +129,7 @@ Avant de lancer, relis ce que tu sais et demande en une fois ce qui manque vraim
 - l'envie qu'il a pour son site : ce qu'on doit ressentir en arrivant. Ses mots deviennent ta consigne.
 - ses preuves, parce que son site n'en montrera que de vraies : avis reçus, réalisations, avant et après, assurance ou diplômes, depuis quand il exerce, chiffres qu'il peut prouver, presse, documents, équipe, clients qu'il a le droit de citer ; et, si ça a un sens pour son métier, ses délais, ses conditions d'annulation, ses réseaux, ses horaires, son accès. Note chaque réponse, même « aucun » (start.note, portée « site », la preuve comme sujet). Sans aucune preuve, note « preuves : aucune pour l'instant ». Ne lui en suggère pas.
 - les photos de ses produits, s'il vend des produits et qu'il en manque. Il peut les envoyer maintenant ou plus tard : son site se monte quand même, « Ta photo ici » tient leur place, et il ne part en boutique qu'avec elles.
-Le Studio refuse de lancer tant que les preuves et les photos n'ont pas eu de réponse. Ses offres (lots, abonnement, promotion avec sa date de fin) : shop.offers, seulement s'il en a.
+Le Studio refuse de lancer tant que les preuves et les photos n'ont pas eu de réponse. Ses offres (lots, packs, promotion avec sa date de fin) : shop.offers, seulement s'il en a.
 
 Deux façons de faire :
 - site.create fait le site entier en une fois, vingt à quarante minutes, un seul accord. C'est la façon normale.
@@ -208,7 +209,7 @@ const COMMERCE: Cahier = {
   titre: "Le commerce au quotidien",
   role: "ses prix, ses marges, ses clients et leurs demandes, stock, rendez-vous, carte, biens, chantiers",
   outils: ["prix.calculer", "demandes.lire", "message.preparer", "gestion.lire", "contenus.lire", "studio.apply", "partout.chercher", "bookings.list"],
-  aussi: ["images.corriger", "publications.gerer", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.liste", "catalogue.infos", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
+  aussi: ["images.corriger", "publications.gerer", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "prix.garder", "catalogue.list", "catalogue.liste", "catalogue.infos", "catalogue.stock", "bookings.configure", "bookings.services", "bookings.manage", "bookings.online", "shop.offers", "prestations.vendre", "prix.preuve", "catalogue.update", "services.profile", "droit.informer", "studio.performance"],
   texte: `Ce qu'il attend : quelqu'un qui tient la boutique avec lui, qui compte juste et qui sait parler à ses clients.
 
 Ses prix. Un prix, une remise, un budget de publicité ne se jugent pas à l'œil : prix.calculer. Il lui faut ce que coûte une vente (matières ou achat, emballage, envoi, commission, cotisations), le temps passé et ce que vaut son heure, puis ses charges du mois. Demande en une fois ce que tu ne sais pas ; celui qui fabrique ou se déplace oublie presque toujours son temps. Ensuite, dis-lui l'essentiel : ce qui lui reste vraiment, le prix à ne pas descendre, celui qui le ferait vivre. Un prix trop bas ne se corrige pas toujours en montant : un lot, un format plus grand, une version plus simple, une prestation plus courte, un port offert à partir d'un montant. Regarde aussi ce qui se vend ailleurs (web.chercher), sans jamais lui conseiller de s'aligner sur le moins cher.
