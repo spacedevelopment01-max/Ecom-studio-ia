@@ -65,7 +65,7 @@ export function clientNotesBrief(projectId: string, usage: "site" | "publication
 
 /** Un produit du catalogue, pour les faits que le Studio pose lui-même : son repère, son nom, son prix écrit, ses options. */
 export type CatalogueFact = { handle: string; title: string; price: string | null; options: { name: string; values: string[] }[] };
-export type SiteFacts = { site: TenueSite; prestations: TenuePrestation[]; products: TenueProduct[]; /** Le catalogue (options et prix de chaque produit) : des faits, jamais « à compléter ». */ catalogue?: CatalogueFact[]; notes: ClientNote[]; /** Adresse de la fiche (même discrète), pour la reconnaître dans un texte. */ address: string | null; discreet: boolean; /** E-mail de la fiche de l'entreprise. */ email?: string | null };
+export type SiteFacts = { site: TenueSite; prestations: TenuePrestation[]; products: TenueProduct[]; /** Le catalogue (options et prix de chaque produit) : des faits, jamais « à compléter ». */ catalogue?: CatalogueFact[]; notes: ClientNote[]; /** Adresse de la fiche (même discrète), pour la reconnaître dans un texte. */ address: string | null; discreet: boolean; /** E-mail de la fiche de l'entreprise. */ email?: string | null; /** Un métier de services qui ne vend rien en ligne : les mots de son dossier (un transporteur a le droit de dire « colis »). Absent ou null : une boutique, un restaurant qui prend des commandes. */ sansVente?: string | null };
 
 /** Tout ce que le Studio sait et posera lui-même dans les pièces (lu une fois par montage). */
 export function siteFacts(p: Project, t: CustomTheme): SiteFacts {
@@ -74,8 +74,15 @@ export function siteFacts(p: Project, t: CustomTheme): SiteFacts {
   const site = (() => { try { return tenueSite(p, t, products, prestations); } catch { return { products, prestations } as TenueSite; } })();
   const co = (() => { try { return companyOf(p.id); } catch { return {}; } })() as { address?: string; addressDiscreet?: boolean; email?: string };
   const catalogue: CatalogueFact[] = (() => { try { return listProducts(p.id).map((x) => { const c = x.data.price ?? x.variants.find((v) => v.price != null)?.price ?? null; return { handle: x.handle, title: x.data.title, price: c == null ? null : `${(Math.round(c) / 100).toFixed(2).replace(/[.,]00$/, "").replace(".", ",")} €`, options: x.data.options.filter((o) => o.name.trim() && o.values.length) }; }); } catch { return []; } })();
-  return { site, prestations, products, catalogue, notes: clientNotes(p.id), address: (p.services?.address || co.address || "").trim() || null, discreet: co.addressDiscreet === true, email: (co.email ?? "").trim() || null };
+  const notes = clientNotes(p.id), dossier = [p.product?.name, p.product?.category, p.product?.summary, ...(p.product?.facts ?? []).map((x) => `${x.label} ${x.value}`), ...(p.services?.services ?? []).map((x) => `${x.name} ${x.description}`), ...notes.map((n) => `${n.title} ${n.value}`)].filter(Boolean).join(" ");
+  const sansVente = p.business === "services" && !catalogue.length && !site.carte?.length ? fold(dossier) : null;
+  return { site, prestations, products, catalogue, notes, address: (p.services?.address || co.address || "").trim() || null, discreet: co.addressDiscreet === true, email: (co.email ?? "").trim() || null, sansVente };
 }
+/** Les mots d'une commande en ligne, lus sans accent : ils n'ont rien à faire sur le site d'un métier qui se déplace, reçoit ou conseille. */
+const MOTS_DE_COMMANDE: [RegExp, string][] = [
+  [/\bcolis\b/, "colis"], [/\bexpedi(?:e|ee|es|ees|tion|tions|ons|er)\b/, "expédition"], [/\bfrais (?:d['’]envoi|de port|de livraison)\b/, "frais d'envoi"], [/\bpays livres?\b/, "pays livrés"],
+  [/\b(?:au|dans le|dans ton|dans votre|ton|votre) panier\b/, "panier"], [/\bconditions de retour\b|\bretourner (?:le|un|ton|votre) (?:produit|article)\b/, "retours"],
+];
 
 export { listedProducts };
 /**
@@ -327,6 +334,11 @@ export function factFlags(html: string, f: SiteFacts, pageKey?: string | null): 
   if (f.discreet && f.address && pageKey !== "legal") {
     const street = fold(f.address).split(/[,\n]/)[0].replace(/\s+/g, " ").trim();
     if (street.length >= 6 && fold(strip(filled)).includes(street)) out.push(`l'adresse du client (« ${f.address.slice(0, 80)} ») est écrite ici alors qu'il la veut seulement dans les informations légales : retire-la (sa zone desservie suffit)`);
+  }
+  // 4) Un métier de services ne parle pas d'une commande en ligne : les questions d'exemple d'une boutique, restées telles quelles.
+  if (f.sansVente != null) {
+    const texte = fold(strip(filled)), dits = MOTS_DE_COMMANDE.filter(([re]) => re.test(texte) && !re.test(f.sansVente!)).map(([, mot]) => `« ${mot} »`);
+    if (dits.length) out.push(`cette section parle d'une commande en ligne (${dits.slice(0, 4).join(", ")}) alors que ce client vend une prestation : parle de la demande, du rendez-vous ou du devis, du déroulé et du règlement`);
   }
   return [...new Set(out)].slice(0, 6);
 }

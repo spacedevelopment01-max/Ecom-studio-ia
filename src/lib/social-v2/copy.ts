@@ -250,6 +250,7 @@ function missing(pillar: Pillar, lang: string, n: number): { hook: string; body:
   return { hook: list[n % list.length], body: "", headline: short(pillar.title) };
 }
 
+const MOTS_CREUX = /^(?:produits?|services?|offres?|marques?|activites?|prestations?|publications?|besoins?|preuves?|reponses?|questions?|nouveautes?|votre|notre|products?|brands?|offers?|needs?|proofs?|answers?|news|your|what|this)$/;
 export function hashtagsFor(f: VerifiedFacts, archetype: Archetype, pillar: Pillar, atom: Atom | null): string[] {
   const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !/^(pour|avec|dans|des|les|une|and|the|with)$/.test(w));
   const out = new Set<string>();
@@ -261,7 +262,8 @@ export function hashtagsFor(f: VerifiedFacts, archetype: Archetype, pillar: Pill
     const w = words(atom.a).slice(0, 2).join("");
     if (w && w.length <= 24) out.add(cleanTag(w));
   }
-  const pil = words(pillar.title)[0];
+  // « #produit » ou « #service » n'aident personne à le trouver : le nom d'une rubrique ne sert que s'il dit quelque chose.
+  const pil = words(pillar.title).find((w) => !MOTS_CREUX.test(w));
   if (pil) out.add(cleanTag(pil));
   out.add(cleanTag(fold(f.brand).replace(/[^a-z0-9]/g, "")));
   // De 0 à 3 mots-dièse par légende (décision du 22 novembre 2026 ; avant : 5).

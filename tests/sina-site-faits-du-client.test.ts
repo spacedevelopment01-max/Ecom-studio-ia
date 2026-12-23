@@ -191,6 +191,21 @@ describe("SINA — les faits du client dans son site", async () => {
     expect(F.factFlags('<section class="tn tn-recit"><h2>Deux mains, un métier.</h2></section>', FACTS())).toEqual([]);
   });
 
+  it("un métier de services ne parle pas d'une commande en ligne : les questions d'une boutique restées telles quelles sont relevées", async () => {
+    const questions = libSection("tn-questions-rubriques")!.html;
+    expect(F.factFlags(questions, FACTS({ sansVente: "" })).join(" ")).toMatch(/parle d'une commande en ligne \(« colis », « expédition », « frais d'envoi », « pays livrés »\) alors que ce client vend une prestation/);
+    // Une boutique, ou un restaurant qui prend des commandes : rien à redire.
+    expect(F.factFlags(questions, FACTS()).join(" ")).not.toMatch(/commande en ligne/);
+    // Un transporteur dit « colis » dans son dossier : ce mot est le sien.
+    const colis = '<section class="tn tn-recit"><h2>Ton colis part ce soir.</h2></section>';
+    expect(F.factFlags(colis, FACTS({ sansVente: "" }))).toHaveLength(1);
+    expect(F.factFlags(colis, FACTS({ sansVente: "transport de colis fragiles" }))).toEqual([]);
+    expect(F.factFlags('<section class="tn tn-recit"><h2>Un rendez-vous, un devis, un prix tenu.</h2></section>', FACTS({ sansVente: "" }))).toEqual([]);
+    // Lu dans son vrai projet.
+    const c = await client({ discreet: false });
+    expect(F.siteFacts(loadProject(c.pid), theme(c.pid)).sansVente).toEqual(expect.any(String));
+  });
+
   it("un « À compléter » encore visible pour un fait présent au dossier est signalé ; un emplacement rempli par le Studio ne l'est pas", () => {
     // Le pied de page : ses emplacements d'horaires, de zone et de téléphone sont remplis par le profil → rien à signaler.
     expect(F.factFlags(libSection("tn-pied-services")!.html, FACTS({ site: { ...FACTS().site, address: ADDRESS } }))).toEqual([]);
