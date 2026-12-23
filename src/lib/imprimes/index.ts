@@ -18,6 +18,7 @@ import { insecables } from "../typographie";
 import { adresseDuCode, adresseLue, etatDuCode, type EtatDuCode, type SupportDuCode } from "./code";
 import { contrast } from "../color";
 import { enImage, enSvg, finesse, Page, partQuiRemplit, type Op, type Photo } from "./dessin";
+import { lienAffiche, type Moment } from "./lien";
 import { marqueImprimee } from "./marque";
 import { SUPPORTS, SUPPORT_IDS, type Champ, type Modele, type Mots, type Support, type SupportId, type Taille } from "./modeles";
 import { enPdf } from "./pdf";
@@ -201,11 +202,10 @@ export const pourquoiPasDeCode = (code: EtatDuCode): string | null =>
  * UNE AFFICHE POUR UN MOMENT (fête, marché, saison) : un titre, une phrase, une date et une photo donnent une affiche à sa marque, prête pour
  * l'imprimeur. Rien n'est enregistré : ses affiches de tous les jours gardent leurs mots. `lien` ouvre la même affiche dans l'écran « Imprimés ».
  */
-export type Moment = { titre: string; phrase?: string; date?: string; photo?: string | null; format?: "A4" | "A3"; modele?: "photo" | "pleine" | "cadre" };
 export async function afficheDuMoment(projectId: string, x: Moment): Promise<{ composition: Composition; soucis: Souci[]; svg: string; pdf: () => Promise<Fichier>; image: () => Promise<Fichier>; lien: string }> {
   const composition = await composer(projectId, { support: "affiche", taille: x.format ?? "A4", ...(x.modele ? { modele: x.modele } : {}), mots: { titre: x.titre, phrase: x.phrase ?? "", date: x.date ?? "" }, photo: x.photo ?? null }, { oublier: true });
   return { composition, soucis: composition.soucis, svg: (await apercu(composition))[0].svg, pdf: () => fichierPourImprimer(projectId, composition), image: () => imageAEnvoyer(projectId, composition), lien: lienAffiche(projectId, x) };
 }
-export const lienAffiche = (projectId: string, x: Moment) => `/studio/${projectId}/imprimes?${new URLSearchParams({ support: "affiche", ...(x.format ? { taille: x.format } : {}), ...(x.modele ? { modele: x.modele } : {}), titre: x.titre, ...(x.phrase ? { phrase: x.phrase } : {}), ...(x.date ? { date: x.date } : {}), ...(x.photo ? { photo: x.photo } : {}) })}`;
+export { lienAffiche, type Moment } from "./lien";
 
 export { SUPPORTS, SUPPORT_IDS, type SupportId } from "./modeles";

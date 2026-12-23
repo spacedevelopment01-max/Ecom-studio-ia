@@ -33,6 +33,12 @@ function siteHeberge(projectId: string): boolean {
   try { return !!one("SELECT 1 FROM site_publications WHERE project_id=? LIMIT 1", projectId); } catch { return false; }
 }
 
+/** Une boutique vit sur sa plateforme : ses messages arrivent dans l'e-mail de la boutique, jamais dans le Studio. */
+export const estUneBoutique = (projectId: string): boolean => (one<{ b: string | null }>("SELECT business_type b FROM projects WHERE id=?", projectId)?.b ?? "") !== "services";
+/** Pourquoi aucune demande ne se compte ici : dit tel que c'est, une boutique n'attend pas une mise en ligne par le Studio. */
+export const pourquoiSansDemandes = (projectId: string): string =>
+  estUneBoutique(projectId) ? L("les messages de ta boutique arrivent dans son e-mail, pas dans le Studio", "your store's messages go to its email, not to the Studio") : L("ton site n'est pas en ligne", "your site isn't online");
+
 /** Les demandes reçues par le site entre deux instants (millisecondes). */
 export function demandesRecues(projectId: string, a: number, b: number): number | null {
   try { return one<{ n: number }>("SELECT COUNT(*) n FROM site_requests WHERE project_id=? AND created_at>=? AND created_at<?", projectId, a, b)?.n ?? 0; }
@@ -125,7 +131,7 @@ export async function mesuresDuProjet(p: { id: string; userId: string }, du: str
   const heberge = siteHeberge(p.id);
   const dem = heberge ? demandesRecues(p.id, a, b) : null;
   out.push(dem == null
-    ? { cle: "demandes", libelle: L("demandes reçues par ton site", "requests received by your site"), valeur: null, raison: nd(L("ton site n'est pas encore publié par le Studio", "your site isn't published by the Studio yet")) }
+    ? { cle: "demandes", libelle: L("demandes reçues par ton site", "requests received by your site"), valeur: null, raison: nd(pourquoiSansDemandes(p.id)) }
     : { cle: "demandes", libelle: L("demandes reçues par ton site", "requests received by your site"), valeur: dem, source: L("formulaires de ton site", "your site's forms") });
 
   // Les ventes : Shopify d'abord (son application), sinon WooCommerce.

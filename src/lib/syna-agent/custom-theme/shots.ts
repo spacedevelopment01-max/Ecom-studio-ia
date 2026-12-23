@@ -154,9 +154,10 @@ export type PageAffichee = { page: string; ecran: DefautAffiche["ecran"]; image:
  * trop petit ou trop pâle, un bouton trop bas pour un doigt, une photo absente, un grand vide. Le goût, lui, se juge en image.
  * Sans navigateur : null, jamais un faux « tout va bien ».
  */
-export async function controlerPages(html: string, pages: readonly string[], o: { images?: boolean } = {}): Promise<{ defauts: DefautAffiche[]; vues: PageAffichee[] } | null> {
+export async function controlerPages(html: string, pages: readonly string[], o: { images?: boolean; /** Les trois par défaut. */ ecrans?: readonly DefautAffiche["ecran"][] } = {}): Promise<{ defauts: DefautAffiche[]; vues: PageAffichee[] } | null> {
   const defauts: DefautAffiche[] = [], vues: PageAffichee[] = [];
   for (const v of [{ key: "téléphone", width: 390, height: 844, maxHeight: 9000 }, { key: "tablette", width: 820, height: 1180, maxHeight: 9000 }, { key: "ordinateur", width: 1280, height: 860, maxHeight: 9000 }] as const) {
+    if (o.ecrans && !o.ecrans.includes(v.key)) continue;
     const opened = await open(html, v);
     if (!opened) return null;
     const { browser, page } = opened;

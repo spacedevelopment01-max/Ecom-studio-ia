@@ -14,6 +14,7 @@ import { listProducts } from "../products/catalog";
 import { manquePourVendre } from "../products/infos-obligatoires";
 import { currentTheme, type Project } from "../projects";
 import { declarationsARegler } from "../sites/declarations";
+import { sitesDomain } from "../sites/host-match";
 import { siteRequests } from "../sites/requests";
 import { ferieADecider } from "../rendez-vous";
 import { ferieDit } from "../jours-feries";
@@ -91,7 +92,8 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
     L("Prépare une relance pour mes devis restés sans réponse.", "Prepare a reminder for my unanswered quotes."));
 
   // Une entreprise de services dont le Studio héberge le site : prêt, mais personne ne peut le voir.
-  if (construit && p.business === "services" && sans(() => !!currentTheme(p.id) && !livePublication(p.id), false)) pose("en-ligne", "boutique",
+  // Tant que l'hébergement des sites n'est pas ouvert sur le Studio, il ne pourrait pas : on ne le lui demande pas.
+  if (construit && p.business === "services" && sitesDomain() && sans(() => !!currentTheme(p.id) && !livePublication(p.id), false)) pose("en-ligne", "boutique",
     L("Ton site est prêt, mais personne ne peut encore le voir : il reste à le mettre en ligne.", "Your site is ready, but nobody can see it yet: it still needs to go live."),
     L("Aide-moi à mettre mon site en ligne.", "Help me put my site online."));
 

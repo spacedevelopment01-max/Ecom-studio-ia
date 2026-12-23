@@ -17,6 +17,7 @@ import { withContenus } from "@/lib/contenus";
 import type { ThemeSpec } from "@/lib/theme/spec";
 import { addCustomDomain, customDomains, dnsInstructions, removeCustomDomain, setCustomDomainEnabled, verifyCustomDomain } from "@/lib/sites/domains";
 import { deleteRequest, markRequestHandled, markRequestRead, siteRequests, type SiteRequest } from "@/lib/sites/requests";
+import { estUneBoutique } from "@/lib/suivi/mesures";
 import { suiviAllume } from "@/lib/suivi/reglages";
 import { resumerDemande, trierDemande } from "@/lib/suivi/demandes";
 import { messagesPrets } from "@/lib/suivi/messages";
@@ -40,6 +41,8 @@ function overview(projectId: string) {
   const live = livePublication(projectId);
   return {
     configured: !!sitesDomain(),
+    // Une boutique reçoit ses messages dans l'e-mail de sa plateforme : l'écran le dit au lieu d'en attendre ici.
+    boutique: estUneBoutique(projectId),
     sitesDomain: sitesDomain(),
     customDomainsServed: customDomainsEnabled(),
     live: live ? { id: live.id, number: live.number, origin: live.origin, createdAt: live.created_at, pages: live.pages } : null,

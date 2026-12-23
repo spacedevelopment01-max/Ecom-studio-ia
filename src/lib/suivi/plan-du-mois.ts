@@ -20,11 +20,14 @@ import { listProducts, type StudioProduct } from "../products/catalog";
 import { manquePourVendre } from "../products/infos-obligatoires";
 import { currentTheme, type Project } from "../projects";
 import { siteEnLigneAJour } from "../sites/a-jour";
+import { sitesDomain } from "../sites/host-match";
 import { siteRequests } from "../sites/requests";
 import { livePublication } from "../sites/store";
 import { publicationsDatees, readCalendar } from "../syna-agent/calendar";
 import { loadShopOffers } from "../syna-agent/product-features";
-import { carnet, peutRecevoir, VRAIS_CLIENTS } from "./carnet";
+import { avisInterdits } from "./avis-interdits";
+import { leBonMoment } from "./bon-moment";
+import { carnet, peutRecevoir } from "./carnet";
 import { messagesPrets } from "./messages";
 import { bornesDuMois, dernierJour, jourDe, jourEnClair, moisDe, JOUR } from "./mois";
 import type { But } from "./objectif";
@@ -49,6 +52,7 @@ function contexte(p: Project, at: number) {
     dort: une(() => sans(() => argentQuiDort(p.id, jourDe(at, tz)), { retard: [], dort: [], accepte: [] } as ReturnType<typeof argentQuiDort>)),
     demandes: une(() => (suiviAllume("demandes") ? sans(() => siteRequests(p.id), []) : [])),
     gens: une(() => sans(() => carnet(p.id), [])),
+    avis: une(() => sans(() => leBonMoment(p.id, at).avis, [])),
     produits: une(() => (p.business === "services" ? [] : sans(() => listProducts(p.id), []))),
     metier: une(() => sans(() => contenusDuProjet(p, sans(() => currentTheme(p.id)?.spec.direction ?? null, null)), { biens: false, carte: false, realisations: false })),
   };
@@ -95,7 +99,7 @@ export const parSemaine = (parues28: number, parJour: number) => Math.min(7 * Ma
 const ACTIONS: Action[] = [
   {
     cle: "en-ligne", sert: { demandes: 1, "rendez-vous": 1, argent: 5 },
-    trouver: (c) => (c.services && !c.enLigne() && sans(() => !!currentTheme(c.p.id), false) ? {} : null),
+    trouver: (c) => (c.services && sitesDomain() && !c.enLigne() && sans(() => !!currentTheme(c.p.id), false) ? {} : null),
     dire: () => ({ texte: L("Mets ton site en ligne : tant qu'il ne l'est pas, personne ne peut t'écrire ni réserver.", "Put your site online: until it is, nobody can write to you or book."), court: L("le site mis en ligne", "putting the site online"), onglet: "boutique", demande: L("Aide-moi à mettre mon site en ligne.", "Help me put my site online.") }),
     lire: (c) => ({ etat: c.enLigne() ? "fait" : "a_faire" }),
   },
@@ -170,9 +174,10 @@ const ACTIONS: Action[] = [
   },
   {
     cle: "avis", sert: { demandes: 5, commandes: 5, "rendez-vous": 5, argent: 8 },
-    trouver: (c) => { const l = c.gens().filter((f) => VRAIS_CLIENTS.includes(f.origine) && !f.avis_demande_at && !f.refus_at && c.at - f.dernier_contact_at < 60 * JOUR).slice(0, 5); return l.length ? { ids: l.map((f) => f.id) } : null; },
+    // Les mêmes personnes que dans son carnet : servies, pas encore sollicitées, jamais dans un métier où un avis ne se demande pas.
+    trouver: (c) => { const l = c.avis().slice(0, 5); return l.length ? { ids: l.map((o) => o.ficheId) } : null; },
     dire: (_c, a) => ({ texte: n(a) > 1 ? L(`Demande un avis à tes ${n(a)} derniers clients : les suivants les liront avant de te choisir.`, `Ask your last ${n(a)} customers for a review: the next ones will read them before choosing you.`) : L("Demande un avis à ton dernier client : les suivants le liront avant de te choisir.", "Ask your latest customer for a review: the next ones will read it before choosing you."), court: L("les avis demandés", "asking for reviews"), onglet: "gestion?vue=clients", demande: L("Prépare une demande d'avis pour mes derniers clients.", "Prepare a review request for my latest customers.") }),
-    lire: (c, a) => compte((a.ids ?? []).filter((x) => { const f = c.gens().find((y) => y.id === x); return !f || !!f.avis_demande_at || !!f.refus_at; }).length, n(a)),
+    lire: (c, a) => (avisInterdits(c.p.id) ? { etat: "passe" } : compte((a.ids ?? []).filter((x) => { const f = c.gens().find((y) => y.id === x); return !f || !!f.avis_demande_at || !!f.avis_recu_at || !!f.refus_at; }).length, n(a))),
   },
   {
     cle: "nouvelles", sert: { "rendez-vous": 4, commandes: 6, argent: 9, demandes: 8 },

@@ -1,0 +1,3 @@
+/** Une affiche pour un moment (fête, marché, saison) : ses mots, et l'adresse qui l'ouvre toute prête dans « Imprimés ». Rien d'autre : ce fichier se lit de partout. */
+export type Moment = { titre: string; phrase?: string; date?: string; photo?: string | null; format?: "A4" | "A3"; modele?: "photo" | "pleine" | "cadre" };
+export const lienAffiche = (projectId: string, x: Moment) => `/studio/${projectId}/imprimes?${new URLSearchParams({ support: "affiche", ...(x.format ? { taille: x.format } : {}), ...(x.modele ? { modele: x.modele } : {}), titre: x.titre, ...(x.phrase ? { phrase: x.phrase } : {}), ...(x.date ? { date: x.date } : {}), ...(x.photo ? { photo: x.photo } : {}) })}`;

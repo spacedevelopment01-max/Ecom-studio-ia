@@ -119,7 +119,7 @@ describe("photos du site : jamais de personne sans accord, jamais de photo d'exe
     } finally { clean(); }
   });
 
-  it("reprise refusée elle aussi : pas de troisième création, la photo est dite ratée, et un cadre neutre tient sa place dans l'aperçu", async () => {
+  it("reprise refusée elle aussi : pas de troisième création, la photo est dite ratée, et l'aperçu ne montre ni exemple ni cadre vide", async () => {
     const { pid } = await site();
     let made = 0;
     B.customBrandDeps.plan = async () => ({ promesse: "Fait pour durer.", voix: "Simple.", menu: [], sections: [] });
@@ -136,12 +136,12 @@ describe("photos du site : jamais de personne sans accord, jamais de photo d'exe
       // La photo d'exemple est encore dans le site enregistré…
       const t = S.loadCustomTheme(pid)!;
       expect(S.sectionHtml(t.pages[0].sections[0])).toContain("photos/hero.jpg");
-      // … mais elle n'est jamais montrée : un cadre neutre, à la couleur douce de la marque, sans aucun mot.
+      // … mais elle n'est jamais montrée : son cadre s'en va, et le titre du client prend la place.
       const p = loadProject(pid);
       const page = renderCustomTheme(p, t, { embed: true });
       const body = page.slice(page.indexOf('<div class="frame">'));
       expect(body).not.toMatch(/photos\/[\w.-]+\.(?:webp|png|jpe?g)/);
-      expect(body).toContain(Lib.neutralFrame(p.brand?.palette));
+      expect(body).toMatch(/data-ct="s0000000a"[^]*Fait pour durer\.[^]*/); expect(body).toContain("tn-ph-manque");
     } finally { clean(); }
   });
 
@@ -190,7 +190,9 @@ describe("photos du site : jamais de personne sans accord, jamais de photo d'exe
     t.pages[0].sections[0].clientTexts = true;
     const mounted = body(renderCustomTheme(p, t, { embed: true }));
     expect(mounted).not.toMatch(/photos\/[\w.-]+\.(?:webp|png|jpe?g)/);
-    expect(mounted.split(Lib.neutralFrame(p.brand?.palette)).length - 1).toBeGreaterThanOrEqual(2); // l'ouverture et la bande
+    // Aucun vide : le cadre de l'ouverture s'en va, son titre reste ; la bande, qui n'était que photo, ne se montre pas.
+    expect(mounted).toContain("tn-ph-manque");
+    expect(mounted).toContain('data-ct="s0000000a"'); expect(mounted).not.toContain('data-ct="s0000000b"');
     // Le cadre : une image unie à la couleur douce de la marque, sans aucun mot.
     const svg = Buffer.from(Lib.neutralFrame({ light: "#FAFAF9", primary: "#C2410C" }).split(",")[1], "base64").toString();
     expect(svg).toContain(`fill="${Lib.softBrandColor({ light: "#FAFAF9", primary: "#C2410C" })}"`);
@@ -345,7 +347,7 @@ describe("photos du site : jamais de personne sans accord, jamais de photo d'exe
     // Regard fait : la ligne n'existe pas.
     const seen = await runSite(`s-${Date.now()}-c`, { regards: { pages: [{ page: "Accueil", envie: 8, beau: 8, avis: "" }], problemes: 0 }, regardNonFait: null, problems: [] });
     expect("siteNonRegarde" in seen).toBe(false);
-    expect(STEP_GUIDES[6]).toMatch(/« siteNonRegarde »[^]*tu n'as PAS pu regarder le site en image[^]*dis-le-lui EN PREMIER[^]*ne dis jamais que tu l'as regardé/);
+    expect(STEP_GUIDES[6]).toMatch(/S'il n'a pas pu être regardé en image \(« siteNonRegarde »\), dis-le-lui EN PREMIER, et ne dis jamais que tu l'as regardé/);
   });
 });
 

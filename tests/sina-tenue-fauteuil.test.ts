@@ -336,7 +336,7 @@ describe("thème sur mesure à tenue : le fauteuil et le sac, montés par les ou
     // Un lien dont la destination est connue mène à la vraie page.
     expect(spec.customSections[type("404", 0)].liquid).toContain('<a class="tn-bt" href="{{ routes.root_url }}">Revenir à l\'accueil</a>');
     expect(spec.customSections[spec.groups.footer.sections[spec.groups.footer.order[0]].type].liquid).toContain('href="{{ routes.root_url }}pages/informations-legales">Mentions légales</a>');
-    expect(home).toMatch(/style="background-image:url\(\{\{ 'tn-[\w-]+\.(?:jpg|png)' \| asset_url \}\}\)"/);
+    expect(home).toMatch(/style="background-image:url\(\{\{ 'tn-[\w-]+\.(?:jpg|webp)' \| asset_url \}\}\)"/);
     // L'en-tête porte les couleurs, les polices et le socle de la feuille ; chaque section porte sa propre part.
     const header = spec.customSections[spec.groups.header.sections[spec.groups.header.order[0]].type].liquid;
     expect(header).toMatch(/<div class="ctw ctw-classique" data-tn-titres="fins" data-tn-bouton="pilule" data-tn-cadre="droit"/);

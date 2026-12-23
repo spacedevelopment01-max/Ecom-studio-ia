@@ -19,6 +19,8 @@ import { insecables } from "@/lib/typographie";
 
 type Overview = {
   configured: boolean;
+  /** Une boutique : ses messages arrivent dans l'e-mail de Shopify ou de WooCommerce, jamais ici. */
+  boutique?: boolean;
   sitesDomain: string | null;
   customDomainsServed: boolean;
   live: { id: string; number: number; origin: string; createdAt: number; pages: number } | null;
@@ -190,7 +192,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
         <h3 className="font-semibold">{t("Demandes reçues", "Requests received")} {fresh.length > 0 && <Badge tone="info">{t(`${fresh.length} nouvelle(s)`, `${fresh.length} new`)}</Badge>}</h3>
         {data.requests.length > fresh.length && <Button size="sm" variant="ghost" onClick={() => setShowHandled(!showHandled)}>{showHandled ? t("Masquer les traitées", "Hide handled") : t("Afficher aussi les traitées", "Show handled too")}</Button>}
       </div>
-      {!shown.length ? <p className="text-sm text-muted">{data.requests.length ? t("Aucune nouvelle demande.", "No new request.") : t("Aucune demande reçue pour l'instant.", "No requests received yet.")}</p> : (
+      {!shown.length ? <p className="text-sm text-muted">{data.requests.length ? t("Aucune nouvelle demande.", "No new request.") : data.boutique ? t("Les messages écrits depuis votre boutique arrivent dans l'e-mail de votre boutique, pas ici. Collez-en un dans la conversation : SINA vous prépare la réponse.", "Messages written from your store arrive in your store's email, not here. Paste one into the conversation: SINA prepares your answer.") : !data.live ? t("Les demandes de vos visiteurs arriveront ici dès que votre site sera en ligne.", "Your visitors' requests will arrive here as soon as your site is online.") : t("Aucune demande reçue pour l'instant.", "No requests received yet.")}</p> : (
         <ul className="grid gap-2" data-site-requests>
           {shown.map((r) => (
             <li key={r.id} className={`rounded-xl border p-3 text-sm ${r.id === focusRequest ? "border-signal" : "border-line"}`} data-site-request={r.id} data-request-kind={r.kind} data-notification={r.notification}>

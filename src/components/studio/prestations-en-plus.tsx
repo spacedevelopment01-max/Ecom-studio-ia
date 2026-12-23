@@ -6,12 +6,12 @@
  */
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Check, Gift, Wrench } from "lucide-react";
+import { ArrowRight, Check, Gift, Image as ImageIcon, Wrench } from "lucide-react";
 import type { VueEnPlus } from "@/lib/contenus/prestations-en-plus";
 import { insecables } from "@/lib/typographie";
 import { api, Button, Card, Field, Input, Modal, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
-import { SectionTitle } from "./common";
+import { MediaPicker, SectionTitle } from "./common";
 
 type Genre = VueEnPlus["genres"][number]["genre"];
 type Fait = { nom: string; prix: string; page: { nom: string; adresse: string } | null; nouvelle: boolean };
@@ -48,14 +48,14 @@ export function PrestationsEnPlus({ projectId, enAttente, fait }: { projectId: s
 
 /** `r` : ce qu'il a déjà répondu, remis en place ; changer un prix ne lui fait pas tout réécrire. */
 function Formulaire({ genre, deja, r, url, fermer, fini }: { genre: Genre; deja: boolean; r: VueEnPlus["genres"][number]["reponses"]; url: string; fermer: () => void; fini: (f: Fait) => void }) {
-  const t = useT(), toast = useToast(), e = genre === "entretien";
+  const t = useT(), toast = useToast(), e = genre === "entretien", [photo, setPhoto] = useState<string | null>(r.photo ?? null), [choix, setChoix] = useState(false);
   const [v, setV] = useState({ nom: r.nom ?? (e ? t("Contrat d'entretien", "Maintenance plan") : t("Carte cadeau", "Gift card")), prix: r.prix ?? "", montants: (r.montants ?? []).join("\n"), phrase: r.phrase ?? "", compris: (r.compris ?? []).join("\n"), duree: r.duree ?? "", fin: r.fin ?? "", validite: r.validite ?? "", reglement: r.reglement ?? "", remise: r.remise ?? "" }), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState("");
   const lignes = (x: string) => x.split("\n").map((y) => y.replace(/^[-•·\s]+/, "").trim()).filter(Boolean), pose = (k: keyof typeof v) => (x: { target: { value: string } }) => setV((y) => ({ ...y, [k]: x.target.value }));
   const manque = e ? !v.prix.trim() || !lignes(v.compris).length || !v.duree.trim() || !v.fin.trim() : !lignes(v.montants).length || !v.validite.trim() || !v.reglement.trim() || !v.remise.trim();
   const envoyer = async (x: FormEvent) => {
     x.preventDefault(); setOccupe(true); setErreur("");
     try {
-      const rep = await api<{ fait: Fait }>(url, { body: e ? { genre, nom: v.nom, prix: v.prix, phrase: v.phrase, compris: lignes(v.compris).slice(0, 8), duree: v.duree, fin: v.fin } : { genre, nom: v.nom, montants: lignes(v.montants).slice(0, 8), phrase: v.phrase, validite: v.validite, reglement: v.reglement, remise: v.remise } });
+      const rep = await api<{ fait: Fait }>(url, { body: e ? { genre, nom: v.nom, prix: v.prix, photo, phrase: v.phrase, compris: lignes(v.compris).slice(0, 8), duree: v.duree, fin: v.fin } : { genre, nom: v.nom, montants: lignes(v.montants).slice(0, 8), photo, phrase: v.phrase, validite: v.validite, reglement: v.reglement, remise: v.remise } });
       toast("ok", deja ? t("C'est à jour.", "Up to date.") : t("C'est ajouté à vos prestations.", "Added to your services.")); fini(rep.fait);
     } catch (y) { setErreur((y as Error).message); } finally { setOccupe(false); }
   };
@@ -77,9 +77,18 @@ function Formulaire({ genre, deja, r, url, fermer, fini }: { genre: Genre; deja:
         <Field label={t("Comment on vous la règle", "How people pay you for it")}><Input value={v.reglement} maxLength={200} required onChange={pose("reglement")} placeholder={t("Sur place, ou par téléphone", "On site, or by phone")} /></Field>
         <Field label={t("Comment on la reçoit", "How people get it")}><Input value={v.remise} maxLength={200} required onChange={pose("remise")} placeholder={t("À venir chercher, ou envoyée par la poste", "To collect, or sent by post")} /></Field>
       </>}
-      <p className="rounded-2xl bg-paper-2 px-4 py-3 text-sm text-ink-2" data-ce-que-le-studio-ne-fait-pas>{e ? t("Le Studio pose la page et reçoit les demandes. Il ne prélève rien et ne renouvelle rien : le contrat et la facture de chaque année se préparent dans Gestion.", "The Studio sets up the page and receives the requests. It doesn't charge or renew anything: prepare the plan and each year's invoice in Management.") : t("Le Studio pose la page et reçoit les demandes. Il n'encaisse pas la carte et n'en suit pas le solde : vous la remettez et vous la notez vous-même.", "The Studio sets up the page and receives the requests. It doesn't take payment for the card or track its balance: you hand it over and keep track of it yourself.")}</p>
+      <div className="flex flex-wrap items-center gap-3" data-photo-en-plus={photo ? "1" : "0"}>
+        {photo ? <img src={`/api/files/${photo}`} alt={t("La photo de la page", "The page's photo")} className="h-20 w-28 rounded-xl object-cover" /> : <span className="grid h-20 w-28 place-items-center rounded-xl bg-paper-2 text-muted"><ImageIcon className="size-6" aria-hidden /></span>}
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="text-sm font-medium">{t("Une photo à vous (facultatif)", "One of your photos (optional)")}</p>
+          <p className="text-sm text-muted">{t("En grand sous le titre de la page. Vos vraies photos seulement, jamais une image inventée.", "Large, under the page title. Your real photos only, never a made-up picture.")}</p>
+          <div className="mt-1.5 flex flex-wrap gap-2"><Button type="button" size="sm" variant="secondary" onClick={() => setChoix(true)}>{photo ? t("Changer la photo", "Change the photo") : t("Choisir une photo", "Choose a photo")}</Button>{photo && <Button type="button" size="sm" variant="ghost" onClick={() => setPhoto(null)}>{t("Sans photo", "No photo")}</Button>}</div>
+        </div>
+      </div>
+      <p className="rounded-2xl bg-paper-2 px-4 py-3 text-sm text-ink-2" data-ce-que-le-studio-ne-fait-pas>{e ? t("Le Studio pose la page et reçoit les demandes. Il ne prélève rien et ne renouvelle rien : le devis à signer et la facture de chaque année se préparent dans Gestion.", "The Studio sets up the page and receives the requests. It doesn't charge or renew anything: prepare the quote to sign and each year's invoice in Management.") : t("Le Studio pose la page et reçoit les demandes. Il n'encaisse pas la carte et n'en suit pas le solde : vous la remettez et vous la notez vous-même.", "The Studio sets up the page and receives the requests. It doesn't take payment for the card or track its balance: you hand it over and keep track of it yourself.")}</p>
       {erreur && <p role="alert" className="text-sm text-bad">{erreur}</p>}
       <div className="flex flex-wrap gap-2"><Button type="submit" loading={occupe} disabled={occupe || manque || !v.nom.trim()} icon={<ArrowRight className="size-4" />}>{deja ? t("Mettre à jour", "Update") : t("L'ajouter à mes prestations", "Add it to my services")}</Button><Button type="button" variant="ghost" onClick={fermer}>{t("Annuler", "Cancel")}</Button></div>
     </form>
+    <MediaPicker open={choix} onClose={() => setChoix(false)} kinds={["image"]} title={t("Choisir la photo de la page", "Choose the page's photo")} onPick={([a]) => { if (a) setPhoto(a.id); setChoix(false); }} />
   </Modal>;
 }

@@ -13,7 +13,7 @@ import { HttpError } from "../auth";
 import { withContenus } from "../contenus";
 import { withArticles } from "../contenus/articles";
 import { hasCarte } from "../contenus/carte";
-import { all, json, now, one, run } from "../db";
+import { all, json, logError, now, one, run } from "../db";
 import { L } from "../i18n-server";
 import { metierDit } from "../imprimes/textes";
 import { enqueue } from "../jobs";
@@ -22,6 +22,8 @@ import { currentTheme, loadProject, notify, saveThemeVersion, type Project } fro
 import { companyOf } from "../syna-agent/activity";
 import { versionPreparee } from "../syna-agent/custom-theme/edition";
 import { customThemeExport } from "../syna-agent/custom-theme/install";
+import { renderCustomTheme } from "../syna-agent/custom-theme/render";
+import type { controlerPages } from "../syna-agent/custom-theme/shots";
 import { loadCustomTheme, saveCustomTheme, type CustomTheme } from "../syna-agent/custom-theme/theme";
 import { pageName } from "../syna-agent/custom-theme/to-shopify";
 import { journeyDuProjet } from "../syna-agent/fiche";
@@ -41,7 +43,7 @@ export const LOURD = 1024 * 1024;
 export const TITRE_COUPE = 65, DESCRIPTION_COUPE = 165;
 const PAGES_MAX = 120, JOUR = 86_400_000;
 
-export type Genre = "lien" | "manque" | "page" | "photo" | "google" | "en-ligne" | "produit" | "idee";
+export type Genre = "telephone" | "lien" | "manque" | "page" | "photo" | "google" | "en-ligne" | "produit" | "idee";
 export type Point = { cle: string; genre: Genre; /** Dit par SINA, au tutoiement. */ dit: string; /** La demande prête à lui envoyer. */ demande: string; /** L'onglet où il le règle lui-même ; aucun quand c'est SINA qui s'en occupe. */ onglet: string | null };
 export type TexteGoogle = { cle: string; nom: string; titre: string; description: string; mal: ("titre-absent" | "titre-long" | "description-absente" | "description-commune" | "description-longue")[]; /** Repris de ses propres phrases, jamais inventé ; vide quand la page n'en a pas. */ propose: { titre: string; description: string } };
 export type Visites = { lues: false; pourquoi: string } | { lues: true; jours: number; vues: number; pages: { nom: string; vues: number }[]; jamais: string[] };
@@ -50,6 +52,8 @@ export type Relecture = {
   /** Ce que ses visiteurs voient, ce qui partira en ligne, ou ce qui part dans sa boutique. */
   vue: "en-ligne" | "a-mettre-en-ligne" | "boutique";
   pages: number; toutes: boolean; liens: number; dehors: number; photos: number; plusLourde: number;
+  /** Les pages affichées sur un écran de téléphone ; absent : elles n'ont pas pu l'être, et la carte le dit. */
+  telephone?: number;
   aCorriger: Point[]; idees: Point[]; google: TexteGoogle[]; /** Toutes les pages dont il choisit ce que Google montre. */ pagesGoogle: { cle: string; nom: string }[]; visites: Visites;
   /** Ce qui était à corriger à la relecture d'avant et ne l'est plus. */
   regle: string[];
@@ -382,10 +386,42 @@ function idees(p: Project, spec: ThemeSpec, pages: Map<string, PageLue>, nom: (c
   return [...out.filter((x) => !dejaDites.includes(x.cle)), ...out.filter((x) => dejaDites.includes(x.cle))].slice(0, 3);
 }
 
+// ---------------------------------------------------------------- ce qu'on voit sur un téléphone
+
+/** Remplaçable par les essais (aucun navigateur). */
+export const relectureDeps: { controler?: typeof controlerPages } = {};
+/** Ce qui se mesure sur une page affichée, dit pour lui : jamais un avis, et rien qu'un autre constat dit déjà (une photo absente, un grand vide se jugent ailleurs). */
+const VU_AU_TELEPHONE: [RegExp, (m: RegExpExecArray) => string][] = [
+  [/^« (.+) » sort de l'écran$/, (m) => L(`${g(m[1])} sort de l'écran`, `${g(m[1])} runs off the screen`)],
+  [/^« (.+) » est coupé dans sa boîte$/, (m) => L(`${g(m[1])} est coupé`, `${g(m[1])} is cut off`)],
+  [/^« (.+) » et « (.+) » se superposent$/, (m) => L(`${g(m[1])} et ${g(m[2])} se superposent`, `${g(m[1])} and ${g(m[2])} overlap`)],
+  [/^« (.+) » est écrit trop petit/, (m) => L(`${g(m[1])} est écrit trop petit`, `${g(m[1])} is too small to read`)],
+  [/^« (.+) » se lit mal sur son fond/, (m) => L(`${g(m[1])} se lit mal sur son fond`, `${g(m[1])} is hard to read on its background`)],
+  [/^le bouton « (.+) » est trop bas pour un doigt/, (m) => L(`le bouton ${g(m[1])} est trop petit pour un doigt`, `the ${g(m[1])} button is too small for a finger`)],
+  [/^la page dépasse l'écran/, () => L("la page est plus large que l'écran", "the page is wider than the screen")],
+];
+const PAGES_AU_TELEPHONE = 24;
+/** Ses pages, affichées une par une sur un écran de téléphone. `null` : aucun navigateur ici, ou un site d'un ancien thème ; c'est dit, jamais pris pour un « tout va bien ». */
+async function regarderAuTelephone(p: Project, sien: CustomTheme | null): Promise<{ pages: number; points: Point[] } | null> {
+  if (!sien) return null;
+  const pages = sien.pages.slice(0, PAGES_AU_TELEPHONE);
+  try {
+    const vu = await (relectureDeps.controler ?? (await import("../syna-agent/custom-theme/shots")).controlerPages)(renderCustomTheme(p, sien), pages.map((x) => x.key), { ecrans: ["téléphone"] });
+    if (!vu) return null;
+    return { pages: pages.length, points: pages.flatMap((pg): Point[] => {
+      const dits = [...new Set(vu.defauts.filter((d) => d.page === pg.key && d.ecran === "téléphone").flatMap((d) => { for (const [re, dire] of VU_AU_TELEPHONE) { const m = re.exec(d.quoi); if (m) return [dire(m)]; } return []; }))];
+      if (!dits.length) return [];
+      const montres = dits.slice(0, 3).join(L(" ; ", "; ")), reste = dits.length - 3, tous = reste > 0 ? L(`${montres} ; et ${reste} autre${reste > 1 ? "s" : ""} chose${reste > 1 ? "s" : ""}`, `${montres}; and ${reste} more thing${reste > 1 ? "s" : ""}`) : montres;
+      return [{ cle: `telephone:${pg.key}`, genre: "telephone", onglet: null, dit: L(`Sur un téléphone, page ${g(pg.label)} : ${tous}.`, `On a phone, page ${g(pg.label)}: ${tous}.`), demande: L(`Corrige l'affichage au téléphone de ma page ${g(pg.label)} : ${tous}.`, `Fix how my ${g(pg.label)} page looks on a phone: ${tous}.`) }];
+    }) };
+  } catch (e) { logError("relecture:telephone", e, { projectId: p.id }); return null; }
+}
+
 // ---------------------------------------------------------------- la relecture entière
 
 const garder = (projectId: string, r: Relecture) => run("INSERT INTO relectures_du_site(project_id,mois,relue_at,relecture_json) VALUES(?,?,?,?) ON CONFLICT(project_id,mois) DO UPDATE SET relue_at=excluded.relue_at, relecture_json=excluded.relecture_json", projectId, r.mois, r.le, JSON.stringify(r));
 const relectures = (projectId: string, n: number): Relecture[] => all<{ r: string }>("SELECT relecture_json r FROM relectures_du_site WHERE project_id=? ORDER BY mois DESC LIMIT ?", projectId, n).map((x) => json<Relecture | null>(x.r, null)).filter((x): x is Relecture => !!x);
+export const derniereRelecture = (projectId: string): Relecture | null => relectures(projectId, 1)[0] ?? null;
 const moisDe = (p: Project, at: number) => formatInTimeZone(at, p.settings.timezone || "Europe/Paris", "yyyy-MM");
 
 async function relire(p: Project, at: number): Promise<Relecture | null> {
@@ -407,6 +443,8 @@ async function relire(p: Project, at: number): Promise<Relecture | null> {
     const avant = Object.values(manifestOf(p.id, live.id)?.files ?? {}).filter((f) => f.type.startsWith("image/") && !f.type.includes("svg") && f.bytes > LOURD);
     aCorriger.push({ cle: "en-ligne", genre: "en-ligne", onglet: "boutique", dit: avant.length && !lourdes.length ? L(`Tes visiteurs voient encore ton site d'avant, avec ${avant.length > 1 ? `${avant.length} photos très lourdes` : "une photo très lourde"} (jusqu'à ${poidsDit(Math.max(...avant.map((f) => f.bytes)))}). Celui d'aujourd'hui est allégé : il reste à le mettre en ligne.`, `Your visitors still see your previous site, with ${avant.length > 1 ? `${avant.length} very heavy photos` : "one very heavy photo"} (up to ${poidsDit(Math.max(...avant.map((f) => f.bytes)))}). Today's version is lighter: it just needs to go online.`) : L("Tes visiteurs voient encore ton site d'avant : tes derniers changements attendent d'être mis en ligne.", "Your visitors still see your previous site: your latest changes are waiting to go online."), demande: L("Mets en ligne les derniers changements de mon site.", "Put the latest changes of my site online.") });
   }
+  const telephone = await regarderAuTelephone(p, s.sien);
+  aCorriger.push(...(telephone?.points ?? []));
   const utiles = pagesPourGoogle(p, s, pages, nom), google = textesGoogle(p, s, utiles, nom);
   aCorriger.push(...pointGoogle(google));
   if (boutique) for (const x of [s.spec.store.product, ...(s.spec.store.products ?? [])].filter((x) => x && pages.has(`/products/${x.handle}`) && net(x.description_html.replace(/<[^>]+>/g, " ")).length < 40).slice(0, 5)) aCorriger.push({ cle: `produit:${x.handle}`, genre: "produit", onglet: "catalogue", dit: L(`${g(x.title)} n'a presque pas de description : ni tes clients ni Google n'ont de quoi lire.`, `${g(x.title)} has almost no description: neither your customers nor Google have anything to read.`), demande: L(`Écris la description de ${g(x.title)}, avec ce que tu sais de lui.`, `Write the description of ${g(x.title)}, with what you know about it.`) });
@@ -416,7 +454,7 @@ async function relire(p: Project, at: number): Promise<Relecture | null> {
   const dits = anciennes.filter((x) => x.mois !== mois).slice(0, 2).flatMap((x) => x.idees.slice(0, 1).map((y) => y.cle)), { chemins: _c, seules: _s, ...vis } = visites;
   const r: Relecture = {
     mois, le: at, marque: ici, vue: boutique ? "boutique" : live ? "en-ligne" : "a-mettre-en-ligne", pages: pages.size, toutes, liens: new Set([...pages].flatMap(([c, x]) => x.liens.map((l) => `${l.zone === "page" ? c : l.zone}|${l.dit}|${l.href}`))).size, dehors: new Set(lues.flatMap((x) => x.liens.filter((l) => /^https?:/i.test(l.href)).map((l) => l.href))).size,
-    photos: new Set(photos.map((x) => x.nom)).size, plusLourde: Math.max(0, ...photos.map((x) => x.poids)), aCorriger, idees: idees(p, s.spec, pages, nom, visites, at, dits), google, pagesGoogle: utiles.map(([cle]) => ({ cle, nom: nom(cle) })), visites: vis as Visites, regle,
+    photos: new Set(photos.map((x) => x.nom)).size, plusLourde: Math.max(0, ...photos.map((x) => x.poids)), ...(telephone ? { telephone: telephone.pages } : {}), aCorriger, idees: idees(p, s.spec, pages, nom, visites, at, dits), google, pagesGoogle: utiles.map(([cle]) => ({ cle, nom: nom(cle) })), visites: vis as Visites, regle,
   };
   garder(p.id, r);
   return r;

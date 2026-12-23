@@ -89,7 +89,7 @@ describe("ses vrais chiffres", () => {
     const { u, pid, p } = await depart(), geste = (action: string, at: number) => run("INSERT INTO site_live_history (id, project_id, publication_id, action, user_id, at) VALUES (?,?,?,?,?,?)", id(), pid, action === "unpublish" ? null : all<{ id: string }>("SELECT id FROM site_publications WHERE project_id=? ORDER BY number LIMIT 1", pid)[0].id, action, u.id, at);
     const lire = async () => { run("DELETE FROM bilans_annee WHERE project_id=?", pid); return ligne((await fr(() => bilanDeLAnnee(p(), 1)))!, "pages")!; };
     enLigne(pid, u.id, NE + 20 * JOUR, 7); enLigne(pid, u.id, NE + 60 * JOUR, 12); geste("unpublish", NE + 300 * JOUR);
-    expect(await lire()).toMatchObject({ texte: null, raison: "ton site n'est pas en ligne par le Studio" });
+    expect(await lire()).toMatchObject({ texte: null, raison: "ton site n'est pas en ligne" });
     geste("restore", NE + 310 * JOUR); // la première version, celle de sept pages
     expect(await lire()).toMatchObject({ texte: "7", source: "ton site, mis en ligne 2 fois" });
     geste("unpublish", ANNIV + JOUR); // retiré après l'anniversaire : l'année, elle, ne change pas

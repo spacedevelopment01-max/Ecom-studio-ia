@@ -7,7 +7,7 @@ const read = (f: string) => fs.readFileSync(`src/components/studio/${f}`, "utf8"
 
 describe("SINA — l'écran « Marque »", () => {
   it("l'encadré des angles n'est pas affiché au-dessus de la marque", () => {
-    expect(read("tabs.tsx")).toContain('tab!=="strategie"&&tab!=="marque"&&tab!=="gestion"&&<StrategyStatus tab={tab}/>');
+    expect(read("tabs.tsx")).toContain('tab!=="strategie"&&tab!=="marque"&&tab!=="imprimes"&&tab!=="gestion"&&<StrategyStatus tab={tab}/>');
   });
   it("la bulle « Première visite ? » ne se pose pas sur la marque ; le bouton du tutoriel reste", () => {
     const s = read("tutorial.tsx");

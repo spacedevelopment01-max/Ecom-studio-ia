@@ -15,7 +15,7 @@ import { projectPlan } from "../project-billing";
 import { loadProject, notify, type Project } from "../projects";
 import { rdvSource, reservationsPrises } from "../rendez-vous";
 import { RETENTION_MS } from "../sites/requests";
-import { boutiqueLisible, demandesRecues, devisAcceptesEntre, encaisseEntre, ventesLues, visitesDuProjet } from "./mesures";
+import { boutiqueLisible, demandesRecues, devisAcceptesEntre, encaisseEntre, estUneBoutique, pourquoiSansDemandes, ventesLues, visitesDuProjet } from "./mesures";
 import { debutDuJour, dernierJour, jourDe, jourEnClair, moisDecale, JOUR } from "./mois";
 
 type Ventes = { commandes: number; montant: number | null; devise: string | null; boutique: string; partiel: boolean } | { raison: "muette" | "ancien"; boutique: string } | null;
@@ -100,7 +100,7 @@ async function compterLAnnee(p: Project, annee: number, at: number): Promise<Bru
 }
 
 /** Les phrases du bilan, composées à la lecture dans la langue de celui qui lit. */
-function dire(b: Brut): BilanAnnee {
+function dire(b: Brut, projectId: string): BilanAnnee {
   const n = (x: number) => new Intl.NumberFormat(L("fr-FR", "en-GB")).format(x), argent = (x: number, devise = "EUR") => new Intl.NumberFormat(L("fr-FR", "en-IE"), { style: "currency", currency: devise, minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(x);
   const auMoins = (partiel: boolean, x: string) => (partiel ? L(`au moins ${x}`, `at least ${x}`) : x), v = b.ventes, lues = v && !("raison" in v) ? v : null, deLaBoutique = lues ? L(`ta boutique ${lues.boutique}`, `your ${lues.boutique} store`) : "";
   const pasLues = !v ? L("aucune boutique reliée dont je puisse lire les commandes", "no linked store whose orders I can read") : "raison" in v ? (v.raison === "muette" ? L(`ta boutique ${v.boutique} n'a pas répondu ; je réessaie`, `your ${v.boutique} store didn't answer; I'll try again`) : L("Shopify ne laisse relire que les soixante derniers jours", "Shopify only lets me read the last sixty days")) : "";
@@ -108,7 +108,7 @@ function dire(b: Brut): BilanAnnee {
   const lignes: LigneDuBilan[] = [
     { cle: "publications", libelle: L("publications parues", "posts published"), texte: n(b.publications), source: L("tes publications dans le Studio", "your posts in the Studio") },
     b.demandes ? { cle: "demandes", libelle: L("demandes reçues", "requests received"), texte: auMoins(b.demandes.partiel, n(b.demandes.n)), source: L("les formulaires de ton site", "your site's forms") + (b.demandes.partiel ? L(` ; ${morceaux}, car elles s'effacent au bout de douze mois`, `; ${morceaux}, as they're deleted after twelve months`) : "") }
-      : { cle: "demandes", libelle: L("demandes reçues", "requests received"), texte: null, raison: L("ton site n'est pas en ligne par le Studio", "your site isn't published by the Studio") },
+      : { cle: "demandes", libelle: L("demandes reçues", "requests received"), texte: null, raison: pourquoiSansDemandes(projectId) },
     ...(lues ? [
       { cle: "commandes", libelle: L("commandes", "orders"), texte: auMoins(lues.partiel, n(lues.commandes)), source: deLaBoutique + (lues.partiel ? ` ; ${morceaux}` : "") },
       ...(lues.montant != null ? [{ cle: "montant", libelle: L("montant des commandes", "order total"), texte: auMoins(lues.partiel, argent(lues.montant, lues.devise ?? "EUR")), source: deLaBoutique + (lues.partiel ? ` ; ${morceaux}` : "") }] : []),
@@ -119,7 +119,7 @@ function dire(b: Brut): BilanAnnee {
     "n" in b.visites ? { cle: "visites", libelle: b.visites.boutique ? L("visites de ta boutique", "visits to your store") : L("pages vues sur ton site", "page views on your site"), texte: n(b.visites.n), source: b.visites.boutique ? L("ta boutique Shopify", "your Shopify store") : L("le compteur du Studio, sans suivre personne", "the Studio's counter, tracking no one") }
       : { cle: "visites", libelle: L("visites de ton site", "visits to your site"), texte: null, raison: b.visites.raison === "muette" ? L("ta boutique n'a pas répondu ; je réessaie", "your store didn't answer; I'll try again") : L("ton site n'est pas hébergé par le Studio, et aucune boutique ne donne ses visites", "your site isn't hosted by the Studio, and no store gives its visits") },
     { cle: "objectifs", libelle: L("objectifs du mois atteints", "monthly goals reached"), texte: b.objectifs.fixes ? L(`${b.objectifs.atteints} sur ${b.objectifs.fixes}`, `${b.objectifs.atteints} of ${b.objectifs.fixes}`) : null, ...(b.objectifs.fixes ? { source: L("tes objectifs, comptés dans tes données", "your goals, counted from your data") } : { raison: L("tu n'en as pas fixé cette année", "you didn't set any this year") }) },
-    b.pages == null ? { cle: "pages", libelle: L("pages de ton site", "pages on your site"), texte: null, raison: L("ton site n'est pas en ligne par le Studio", "your site isn't published by the Studio") } : { cle: "pages", libelle: L("pages sur ton site", "pages on your site"), texte: n(b.pages), source: b.misesEnLigne ? L(`ton site, mis en ligne ${b.misesEnLigne} fois`, `your site, put online ${b.misesEnLigne} time(s)`) : L("ton site en ligne", "your live site") },
+    b.pages == null ? { cle: "pages", libelle: L("pages de ton site", "pages on your site"), texte: null, raison: estUneBoutique(projectId) ? L("ta boutique est tenue par sa plateforme, qui seule compte ses pages", "your store is run by its platform, which alone counts its pages") : L("ton site n'est pas en ligne", "your site isn't online") } : { cle: "pages", libelle: L("pages sur ton site", "pages on your site"), texte: n(b.pages), source: b.misesEnLigne ? L(`ton site, mis en ligne ${b.misesEnLigne} fois`, `your site, put online ${b.misesEnLigne} time(s)`) : L("ton site en ligne", "your live site") },
     { cle: "changements", libelle: L("changements sur ton site", "changes to your site"), texte: n(b.changements), source: L("les versions enregistrées dans le Studio", "the versions saved in the Studio") },
   ];
   return { annee: b.annee, du: jourEnClair(b.du, true), au: jourEnClair(b.au, true), lignes, mois: b.mois, faitLe: jourEnClair(jourDe(b.faitLe, "Europe/Paris"), true) };
@@ -131,10 +131,10 @@ const aReprendre = (b: Brut, at: number) => at - b.faitLe > 3_600_000 && ((!!b.v
 export async function bilanDeLAnnee(p: Project, annee: number, at = now()): Promise<BilanAnnee | null> {
   if (annee < 1 || annee > anniversaire(p.row.created_at, at).annees) return null;
   const r = one<{ bilan_json: string }>("SELECT bilan_json FROM bilans_annee WHERE project_id=? AND annee=?", p.id, annee), garde = r ? json<Brut | null>(r.bilan_json, null) : null;
-  if (garde && !aReprendre(garde, at)) return dire(garde);
+  if (garde && !aReprendre(garde, at)) return dire(garde, p.id);
   const neuf = await compterLAnnee(p, annee, at), brut = garde ? { ...garde, ventes: neuf.ventes, visites: neuf.visites, faitLe: at } : neuf;
   run("INSERT INTO bilans_annee(project_id,annee,bilan_json,created_at) VALUES(?,?,?,?) ON CONFLICT(project_id,annee) DO UPDATE SET bilan_json=excluded.bilan_json", p.id, annee, JSON.stringify(brut), at);
-  return dire(brut);
+  return dire(brut, p.id);
 }
 
 /**

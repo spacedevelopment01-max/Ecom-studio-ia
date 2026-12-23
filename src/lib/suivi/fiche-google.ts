@@ -86,7 +86,7 @@ export function defautsReponse(rep: string, avis: Avis, signature: string, prece
 }
 
 export const ReponseAvisSchema = z.object({ reponse: z.string().min(20).max(1200) });
-export const REPONSE_AVIS_SYSTEM = `Tu écris, pour un professionnel, la réponse publique à UN avis Google, dans sa voix, en français simple. Tu t'adresses à l'auteur par son prénom et tu reprends un détail précis de son avis. Avis positif : un merci sincère et précis, sans formule toute faite. Avis négatif : tu reconnais ce qui est vrai, tu ne promets rien, tu proposes d'en parler directement (sans donner de numéro ni d'adresse e-mail), jamais de détail privé. Jamais d'offre, de remise, de cadeau ni de promotion. Tu termines par la signature donnée, telle quelle. Réponse : uniquement le JSON demandé.`;
+export const REPONSE_AVIS_SYSTEM = `Tu écris, pour un professionnel, la réponse publique à UN avis Google, dans sa voix, en français simple. Tu t'adresses à l'auteur par son prénom et tu reprends un détail précis de son avis. Avis positif : un merci sincère et précis, sans formule toute faite. Avis négatif : tu reconnais ce qui est vrai, tu ne promets rien, tu proposes d'en parler directement (sans donner de numéro ni d'adresse e-mail), jamais de détail privé. Jamais d'offre, de remise, de cadeau ni de promotion. Quand le TON DE SA MARQUE est donné, il se sent dans tes phrases sans jamais être nommé, et une réponse à un avis négatif reste toujours posée. Tu termines par la signature donnée, telle quelle. Réponse : uniquement le JSON demandé.`;
 
 /** Remplaçable par les essais (aucun appel réel). */
 export const ficheGoogleDeps: { ecrire?: (system: string, prompt: string, usageKey: string) => Promise<unknown> } = {};
@@ -113,13 +113,21 @@ export function changerAvis(projectId: string, cle: string, o: { reponse?: strin
   if (o.repondu !== undefined) run("UPDATE fiche_google_reponses SET repondu_at=? WHERE id=?", o.repondu ? at : null, cle);
 }
 
+/** Le ton de sa marque, avec ses mots et ceux qu'elle n'emploie jamais ; rien tant qu'elle n'est pas choisie. */
+async function tonDeSaMarque(projectId: string): Promise<string> {
+  try {
+    const s = (await import("../syna-agent/brand-sheet")).brandSheetOf(projectId);
+    return s.tone.length ? `TON DE SA MARQUE : ${s.tone.join(", ")}${s.houseWords.length ? ` ; ses mots : ${s.houseWords.join(", ")}` : ""}${s.bannedWords.length ? ` ; jamais : ${s.bannedWords.join(", ")}` : ""}\n` : "";
+  } catch { return ""; }
+}
+
 /** La réponse à un avis : un appel, puis la relecture par le code ; une seule reprise avec les défauts, sinon refusée. */
 export async function reponseAvis(p: { id: string; userId: string; name: string }, avis: Avis, signature: string): Promise<{ reponse: string; negatif: boolean }> {
   const precedentes = reponsesDonnees(p.id), secret = !!avisInterdits(p.id), system = secret ? `${REPONSE_AVIS_SYSTEM.replace(" et tu reprends un détail précis de son avis", "").replace("un merci sincère et précis", "un merci sincère")}\n${REGLE_DU_SECRET}` : REPONSE_AVIS_SYSTEM;
-  const negatif = (avis.note ?? 5) <= 3;
+  const negatif = (avis.note ?? 5) <= 3, voix = await tonDeSaMarque(p.id);
   let defauts: string[] = [];
   for (let essai = 0; essai < 2; essai++) {
-    const prompt = `PROFESSIONNEL : ${p.name}\nSIGNATURE : ${signature}\nAVIS DE ${avis.auteur}${avis.note ? ` (${avis.note} sur 5)` : ""} :\n${avis.texte}\n${precedentes.length ? `\nRÉPONSES DÉJÀ DONNÉES (ne pas les reprendre) :\n${precedentes.slice(0, 5).map((r) => `- ${r}`).join("\n")}\n` : ""}${defauts.length ? `\nÀ CORRIGER : ${defauts.join(" ; ")}\n` : ""}\nRéponds { "reponse": "…" }.`;
+    const prompt = `PROFESSIONNEL : ${p.name}\n${voix}SIGNATURE : ${signature}\nAVIS DE ${avis.auteur}${avis.note ? ` (${avis.note} sur 5)` : ""} :\n${avis.texte}\n${precedentes.length ? `\nRÉPONSES DÉJÀ DONNÉES (ne pas les reprendre) :\n${precedentes.slice(0, 5).map((r) => `- ${r}`).join("\n")}\n` : ""}${defauts.length ? `\nÀ CORRIGER : ${defauts.join(" ; ")}\n` : ""}\nRéponds { "reponse": "…" }.`;
     const usageKey = `fiche-google:avis:${p.id}:${id()}`;
     // Une réponse réécrite après la relecture du code est comptée au client, comme la première, dans le prix annoncé
     // (30 novembre 2026, `reprises-comptees.ts`).

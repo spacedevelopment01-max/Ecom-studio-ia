@@ -14,6 +14,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { all, id, json, logError, now, one, run } from "../db";
 import { HttpError } from "../auth";
 import { L, runWithLang, userLang } from "../i18n-server";
+import { lienAffiche } from "../imprimes/lien";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
 import { planOfProject } from "../plan-gates";
 import { PLANS } from "../plans";
@@ -54,6 +55,8 @@ export type CampagneDeSaison = {
   site: { quoi: string; etat: "a_faire" | "fait" | "a_remettre" | "remis"; demande: string };
   offre: { question: string; exemple: string; /** Ses mots ; `null` : il n'en veut pas ; absent : pas encore répondu. */ reponse?: string | null };
   publicite: { comprise: boolean; dit: string; demande: string };
+  /** Son affiche à imprimer, déjà à son moment, à sa date et à son offre : l'adresse qui l'ouvre dans « Imprimés ». */
+  affiche: string;
   /** Ce qu'il envoie à SINA d'un geste. */
   demande: string;
   /** Le mot du ciel pendant le décor de ce moment : « Noël : ta campagne est prête ». */
@@ -201,7 +204,7 @@ function construire(p: Project, x: Occasion, ligne: Ligne | undefined, unites: U
     publicite: forfait?.campaigns
       ? { comprise: true, dit: L("Une publicité préparée avec toi, si tu en veux une. C'est toi qui la lances, avec ton budget.", "An ad prepared with you, if you want one. You launch it yourself, with your own budget."), demande: demandePub }
       : { comprise: false, dit: L(`Ton forfait ${forfait?.name.fr ?? ""} ne comprend pas la publicité : cette campagne se fait sans.`, `Your ${forfait?.name.en ?? ""} plan doesn't include ads: this campaign works without.`), demande: demandePub },
-    fin,
+    fin, affiche: lienAffiche(p.id, { titre: nom, phrase: d.offre || undefined, date: majuscule(quand) }),
     demande: etat === "passee" ? L(`Remets l'accueil de mon site comme il était avant ${avecArticle(x.mo)}.`, `${nom} is over: put my home page back as it was.`)
       : etat === "en_preparation" || etat === "prete" ? L(`On continue ma campagne ${x.mo.de} (${quand}) ?`, `Shall we continue my ${nom} campaign (${quand})?`)
       : L(`Prépare avec moi ma campagne ${x.mo.de} (${quand}), comme sur ton plan.`, `Prepare my ${nom} campaign (${quand}) with me, following your plan.`),

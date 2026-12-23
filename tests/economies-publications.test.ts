@@ -126,7 +126,7 @@ describe("Économies des publications et des publicités", async () => {
       const r = await R();
       const { p } = await setup();
       let calls = 0;
-      r.pointDuMoisDeps.ecrire = async (prompt) => { calls++; expect(prompt).toMatch(/personnes touchées : non disponible/); return { bilan: "Ce mois-ci, ton calendrier n'avait encore aucune publication prévue : on commence le mois prochain.", mieux: "", actions: ["Préparer le calendrier du mois", "Valider les trois premières publications", "Choisir l'heure où tu publies"] }; };
+      r.pointDuMoisDeps.ecrire = async (prompt) => { calls++; expect(prompt).toMatch(/vues sur tes réseaux : non disponible/); return { bilan: "Ce mois-ci, ton calendrier n'avait encore aucune publication prévue : on commence le mois prochain.", mieux: "", actions: ["Préparer le calendrier du mois", "Valider les trois premières publications", "Choisir l'heure où tu publies"] }; };
       const first = await fr(() => r.pointDuMois(p, "2026-10"));
       expect(first.appel).toBe(true);
       expect(first.chiffres.find((c) => c.cle === "visites")).toMatchObject({ valeur: null });

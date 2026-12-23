@@ -9,7 +9,8 @@ export type Format = { l: number; h: number; fin: number; nom: T2 };
 export const FORMATS = {
   affiche: { l: 210, h: 297, fin: 110, nom: ["affiche A4", "A4 poster"] },
   grande: { l: 297, h: 420, fin: 78, nom: ["affiche A3", "A3 poster"] },
-  etal: { l: 210, h: 148, fin: 140, nom: ["affichette d'étal A5", "A5 stall sign"] },
+  // 130 : une photo de 1 080 points de large, la taille que donnent les réseaux et beaucoup de téléphones, suffit à cette distance.
+  etal: { l: 210, h: 148, fin: 130, nom: ["affichette d'étal A5", "A5 stall sign"] },
 } as const satisfies Record<string, Format>;
 export type FormatId = keyof typeof FORMATS;
 

@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, CalendarHeart, Check, ChevronDown, Megaphone, MessageCircle, Store, Tag, Undo2 } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarHeart, Check, ChevronDown, Megaphone, MessageCircle, Printer, Store, Tag, Undo2 } from "lucide-react";
 import { api, Badge, Button, cx, Input } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
@@ -116,6 +116,12 @@ function Plan({ c, projectId, envoyer, occupe, idPlan }: { c: Campagne; projectI
         )}
       </div>
 
+      <div className={bloc} data-plan-affiche>
+        <p className={titre}><Printer className="size-4 text-muted" aria-hidden />{t("Ton affiche", "Your poster")}</p>
+        <p className="mt-1 text-sm text-ink-2">{t("Pour ta vitrine, ton stand ou les commerces d'à côté : le moment, la date et ton offre y sont déjà, à ta marque. Elle est gratuite, il te reste à l'imprimer.", "For your window, your stand or the shops nearby: the occasion, the date and your offer are already on it, in your brand. It's free, you just have to print it.")}</p>
+        <Link href={c.affiche} className={cx(petit, "mt-2")}>{t("Voir mon affiche", "See my poster")}<ArrowRight className="size-3.5" aria-hidden /></Link>
+      </div>
+
       <div className={bloc} data-plan-publicite>
         <p className={titre}><Megaphone className="size-4 text-muted" aria-hidden />{t("La publicité", "Advertising")}</p>
         <p className="mt-1 text-sm text-ink-2">{c.publicite.dit}</p>
@@ -198,7 +204,7 @@ function MomentsAVenir({ saison, projectId, onSaison }: { saison: SaisonDuProjet
     <details className="group rounded-2xl border border-line bg-card px-4 text-sm sm:px-5" data-moments-a-venir>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
         <CalendarHeart className="size-4 shrink-0 text-muted" aria-hidden />
-        <span className="min-w-0 flex-1">{premier ? <>{t("Ton prochain grand moment : ", "Your next big moment: ")}<b className="font-medium">{premier.leMoment}, {premier.quand}</b></> : t("Un marché, une foire, un anniversaire ? Ajoute ta date : je prépare sa campagne trois semaines avant.", "A market, a fair, an anniversary? Add your date: I'll prepare its campaign three weeks before.")}</span>
+        <span className="min-w-0 flex-1">{premier ? <>{t("Ton prochain grand moment : ", "Your next big moment: ")}<b className="font-medium">{premier.leMoment}, {premier.quand}</b></> : t("Un marché, une foire, un anniversaire ? Ajoute ta date : trois semaines avant, je te présente le plan de sa campagne.", "A market, a fair, an anniversary? Add your date: three weeks before, I'll show you the plan for its campaign.")}</span>
         <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       <div className="grid gap-4 border-t border-line py-4">

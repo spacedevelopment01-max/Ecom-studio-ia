@@ -9,6 +9,7 @@ import { z } from "zod";
 import { HttpError } from "../auth";
 import { json, now, one, run } from "../db";
 import { L } from "../i18n-server";
+import { assetUrl, getAsset } from "../library";
 import { currentTheme, langueDesClients, loadProject, saveServices, saveThemeVersion, type Project } from "../projects";
 import { proposeMenu, validMenu } from "../syna-agent/custom-theme/menu";
 import { menuProducts } from "../syna-agent/custom-theme/render";
@@ -22,9 +23,11 @@ import type { ThemeSpec } from "../theme/spec";
 export const GENRES = ["entretien", "cadeau"] as const;
 export type Genre = (typeof GENRES)[number];
 const court = (max: number) => z.string().trim().min(2).max(max), prix = (max: number) => court(max).refine((x) => /\d/.test(x), { message: "Écrivez votre prix en chiffres : c'est vous qui le fixez." });
+/** Une photo à lui, de ses Fichiers, montrée en grand sur la page ; `null` : sans photo ; absente : celle d'avant reste. */
+const photo = z.string().trim().min(1).max(100).nullable().optional();
 export const EnPlusSchema = z.discriminatedUnion("genre", [
-  z.object({ genre: z.literal("entretien"), nom: court(60), prix: prix(40), phrase: z.string().trim().max(200).default(""), compris: z.array(court(120)).min(1).max(8), duree: court(160), fin: court(300) }).strict(),
-  z.object({ genre: z.literal("cadeau"), nom: court(60), montants: z.array(court(40)).min(1).max(8), phrase: z.string().trim().max(200).default(""), validite: court(120), reglement: court(200), remise: court(200) }).strict(),
+  z.object({ genre: z.literal("entretien"), nom: court(60), prix: prix(40), photo, phrase: z.string().trim().max(200).default(""), compris: z.array(court(120)).min(1).max(8), duree: court(160), fin: court(300) }).strict(),
+  z.object({ genre: z.literal("cadeau"), nom: court(60), montants: z.array(court(40)).min(1).max(8), photo, phrase: z.string().trim().max(200).default(""), validite: court(120), reglement: court(200), remise: court(200) }).strict(),
 ]);
 export type EnPlus = z.infer<typeof EnPlusSchema>;
 
@@ -70,12 +73,15 @@ const seo = (x: Textes, marque: string) => ({ title: `${x.titre} | ${marque}`.sl
 
 // ---------------------------------------------------------------- la page, dans son site monté par SINA
 
+/** Une image à lui, de ce projet, toujours là : sinon la page se fait sans. */
+const saPhoto = (projectId: string, id: string | null): string | null => { const a = id ? getAsset(id) : undefined; return a && a.project_id === projectId && a.kind === "image" && !a.deleted_at ? a.id : null; };
+
 /** Une adresse à elle : « carte-cadeau » passerait pour la carte d'un restaurant (clé « carte », theme.ts). */
 const PAGE: Record<Genre, string> = { entretien: "entretien", cadeau: "cadeau" };
 /** Son site vouvoie-t-il ? Lu dans ses propres textes : la page nouvelle parle comme les autres. */
 const vouvoie = (t: CustomTheme): boolean => { const h = allSections(t).map((x) => sectionHtml(x.s).replace(/<[^>]+>/g, " ")).join(" "), n = (r: RegExp) => h.match(r)?.length ?? 0; return n(/\b(?:vous|votre|vos)\b/gi) >= n(/\b(?:tu|ton|tes|toi)\b/gi); };
 
-function piecesDeLaPage(t: CustomTheme, x: Textes, fr: boolean, v: boolean): CtSection[] {
+function piecesDeLaPage(t: CustomTheme, x: Textes, fr: boolean, v: boolean, image: string | null): CtSection[] {
   // Chaque pièce garde la disposition que son site lui donne déjà ailleurs : la page a l'air d'avoir toujours été là. Ce qui est compris, lui, est
   // toujours une liste sur toute la largeur : ses lignes peuvent être longues, deux colonnes les couperaient sur un téléphone.
   const deja = (id: string, sinon: string) => allSections(t).find((y) => y.s.id === id)?.s.construction ?? sinon;
@@ -83,6 +89,8 @@ function piecesDeLaPage(t: CustomTheme, x: Textes, fr: boolean, v: boolean): CtS
   const champ = (dit: string, reste: string) => `<label><span>${esc(dit)}</span><input ${reste} required></label>`, d = x.demande;
   return [
     piece("tn-presentation", deja("tn-presentation", "centre"), `<section class="tn tn-presentation"><small>${esc(x.sous)}</small><h1>${esc(x.titre)}</h1>${x.phrase ? `<p>${esc(x.phrase)}</p>` : ""}</section>`),
+    // Sa photo, en grand sous le titre : la sienne, jamais une image inventée ; sans photo, la page se tient avec ses mots.
+    ...(image ? [piece("tn-bande", "encadree", `<section class="tn tn-bande tn-bande-haute"><div class="tn-ph" style="background-image:url(${assetUrl({ id: image })})"></div></section>`)] : []),
     ...(x.compris ? [piece("tn-engagements", "liste", `<section class="tn tn-engagements"><h2>${esc(x.compris.titre)}</h2><ul class="tn-promesses">${x.compris.lignes.map((l) => `<li><b>${esc(l)}</b></li>`).join("")}</ul></section>`)] : []),
     piece("tn-deroule", deja("tn-deroule", "chiffres"), `<section class="tn tn-deroule"><h2>${esc(x.etapes.titre)}</h2><ol class="tn-etapes">${x.etapes.lignes.map(([a, b]) => `<li><b>${esc(a)}</b><p>${esc(b)}</p></li>`).join("")}</ol></section>`),
     piece("tn-questions", deja("tn-questions", "filets"), `<section class="tn tn-volets"><h2>${esc(x.questions.titre)}</h2><div class="tn-liste">${x.questions.lignes.map(([q, r], i) => `<details${i ? "" : " open"}><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join("")}</div></section>`),
@@ -99,7 +107,7 @@ function dansLeMenu(t: CustomTheme, projectId: string, cle: string, label: strin
 }
 
 function dansLeSiteDeSina(p: Project, t0: CustomTheme, d: EnPlus): { nom: string; adresse: string; cle: string } {
-  const t = structuredClone(t0), cle = PAGE[d.genre], fr = langueDesClients(p.id) !== "en", v = vouvoie(t), x = textes(d, v, fr), page = { key: cle, label: d.nom, sections: piecesDeLaPage(t, x, fr, v), seo: seo(x, p.brand?.name || p.name) }, i = t.pages.findIndex((y) => y.key === cle);
+  const t = structuredClone(t0), cle = PAGE[d.genre], fr = langueDesClients(p.id) !== "en", v = vouvoie(t), x = textes(d, v, fr), page = { key: cle, label: d.nom, sections: piecesDeLaPage(t, x, fr, v, saPhoto(p.id, d.photo ?? null)), seo: seo(x, p.brand?.name || p.name) }, i = t.pages.findIndex((y) => y.key === cle);
   if (i >= 0) t.pages[i] = page; else { const fin = t.pages.findIndex((y) => ["legal", "404"].includes(y.key)); t.pages.splice(fin < 0 ? t.pages.length : fin, 0, page); }
   t.menu = validMenu(t, dansLeMenu(t, p.id, cle, d.nom, fr)).menu;
   saveCustomTheme(p.id, t, { motif: L(`Page « ${d.nom} »`, `“${d.nom}” page`) });
@@ -135,7 +143,7 @@ export function ajouterEnPlus(p: Project, brut: unknown): { nom: string; prix: s
   if (p.business !== "services") throw new HttpError(409, L("Ces deux prestations sont faites pour une entreprise de services. Dans une boutique, une carte cadeau se crée comme un produit, chez votre plateforme.", "These two are made for a service business. In a shop, a gift card is created as a product, on your platform."));
   const r = EnPlusSchema.safeParse(brut);
   if (!r.success) throw new HttpError(400, r.error.issues.some((x) => x.message.startsWith("Écrivez votre prix")) ? L("Écrivez votre prix en chiffres : c'est vous qui le fixez.", "Write your price in figures: you set it.") : L("Il manque une réponse : le nom, le prix, ce qui est compris et les conditions viennent de vous.", "An answer is missing: the name, price, what's included and the terms come from you."), "incomplet");
-  const d = r.data, fr = langueDesClients(p.id) !== "en", liste = p.services.services, i = liste.findIndex((x) => x.key === d.genre || plier(x.name) === plier(d.nom)), avant = i >= 0 ? liste[i] : null;
+  const { photo: dite, ...reste } = r.data, image = saPhoto(p.id, dite === undefined ? dejaRepondu(p, r.data.genre).photo ?? null : dite), d = { ...reste, ...(image ? { photo: image } : {}) } as EnPlus, fr = langueDesClients(p.id) !== "en", liste = p.services.services, i = liste.findIndex((x) => x.key === d.genre || plier(x.name) === plier(d.nom)), avant = i >= 0 ? liste[i] : null;
   if (i < 0 && liste.length >= 30) throw new HttpError(409, L("Votre liste de prestations est pleine : retirez-en une d'abord.", "Your list of services is full: remove one first."));
   const item = { ...avant, key: avant?.key ?? d.genre, name: d.nom, price: prixDit(d, fr), description: [phrase(d.phrase), d.genre === "entretien" ? phrase(`${fr ? "Compris" : "Included"} : ${d.compris.join(", ")}`) : valable(d.validite, fr)].filter(Boolean).join(" "), source: "client" as const };
   saveServices(p.id, { ...p.services, services: i >= 0 ? liste.map((x, k) => (k === i ? item : x)) : [...liste, item] }, p.servicesVersion);
@@ -147,7 +155,7 @@ export function ajouterEnPlus(p: Project, brut: unknown): { nom: string; prix: s
 
 /** Le contrat ou la carte déjà dans sa liste : posé d'ici, sinon écrit de sa main. */
 const laSienne = (p: Project, genre: Genre) => p.services.services.find((s) => s.key === genre) ?? p.services.services.find((s) => (genre === "entretien" ? /contrat d.entretien|maintenance plan/i : /carte cadeau|bon cadeau|gift card/i).test(s.name));
-export type Reponses = Partial<{ nom: string; prix: string; compris: string[]; duree: string; fin: string; montants: string[]; validite: string; reglement: string; remise: string; phrase: string }>;
+export type Reponses = Partial<{ nom: string; prix: string; photo: string | null; compris: string[]; duree: string; fin: string; montants: string[]; validite: string; reglement: string; remise: string; phrase: string }>;
 /** Ce qu'il a déjà répondu : jamais redemandé. Un nom ou un prix changé depuis dans sa liste l'emporte. */
 export function dejaRepondu(p: Project, genre: Genre): Reponses {
   const { genre: _genre, ...r } = json<Reponses & { genre?: string }>(one<{ r: string }>("SELECT reponses_json r FROM prestations_en_plus WHERE project_id=? AND genre=?", p.id, genre)?.r, {}), x = laSienne(p, genre), prix = x?.price?.trim();

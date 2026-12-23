@@ -22,7 +22,7 @@ import { fontOf, fontsCss } from "../mockup-code/code-mockup";
 import { decideBuyFeatures, deliveryFrom, freeShippingFrom, loadShopOffers, type BuyFeatures } from "../product-features";
 import { companyOf } from "../activity";
 import { buyBlockData, withRealBuyBlock, withTenueAchat } from "./buy-block";
-import { authenticSection, DEMO_BRANDS, LIBRARY_DIR, sectionLibrary, sectionTraits, withBrandName, withoutExamplePhotos, withoutMissingPhotos } from "./library";
+import { authenticSection, DEMO_BRANDS, LIBRARY_DIR, sectionLibrary, sectionTraits, withBrandName, withoutMissingPhotos } from "./library";
 import { allSections, drawerOf, hasCoque, loadCustomTheme, sansLesCachees, sectionHtml, type CtPage, type CtSection, type CustomTheme, type SiteSettings } from "./theme";
 import { contactModesOf } from "../../project-types";
 import { TENUE_FILES, listedProducts, markMissing, withoutExampleProducts, withTextesLongs, tenueAttrs, tenueCss, tenueSection, validConstruction, withTenueBuyBlock, withTenuePrestations, withTenueProducts, type TenueBuy, type TenuePrestation, type TenueProduct } from "./tenue";
@@ -623,10 +623,9 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   const extras = (group: "bandeau" | "partout") => [...(t.extras ?? []), ...(drawer && !(t.extras ?? []).includes(drawer) ? [drawer] : [])].filter((s) => (tenueSection(s.id)?.group ?? "partout") === group).map((s) => withTenueAchat(withTenueSite(marque(s, "page"), site), p.id)).join("\n");
   const windows = extras("partout"), agenda = p.business === "services" ? lienRdv(p.id) : null;
   // Filet : dès que le site est monté à la marque (au moins une pièce écrite pour le client), aucune photo d'exemple de
-  // la bibliothèque n'est montrée ; celle qui n'a pas pu être remplacée laisse un cadre neutre à la couleur de la marque.
+  // la bibliothèque n'est montrée (withoutMissingPhotos, juste en dessous).
   // Fait ici, au rendu, après toutes les vraies données : vaut pour tout site, y compris déjà enregistré.
   const mounted = allSections(t).some((x) => x.s.clientTexts);
-  const clean = (html: string) => (mounted ? withoutExamplePhotos(html, p.brand?.palette) : html);
   // « Aucun vide » : une photo qui manque ne laisse pas un grand cadre uni (carte sans image, cadre retiré, section sans
   // objet non rendue) ; une pièce dont le texte se pose sur la photo garde un panneau sombre, pour rester lisible.
   const surPhoto = new Map(allSections(t).map((x) => [x.s.uid, textOnPhoto(x.s)] as const));

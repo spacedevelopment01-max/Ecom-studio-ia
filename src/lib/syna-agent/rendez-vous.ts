@@ -32,7 +32,7 @@ import { budgetPctOf } from "../ai/budget-pct";
 import { calendarView, publicationsDatees, readCalendar, vueDeLaDatee, type ItemView } from "./calendar";
 import { chosesAFaire, type ChoseAFaire } from "./choses-a-faire";
 import { avecLesMessages, ceQuiRevientDuMois, type CeQuiRevient, type SujetVu } from "../suivi/ce-qui-revient";
-import { encaisseEntre, mesuresDuProjet, type Mesure } from "../suivi/mesures";
+import { encaisseEntre, estUneBoutique, mesuresDuProjet, type Mesure } from "../suivi/mesures";
 import { bornesDuMois, debutDuJour, dernierJour, moisDecale, moisEnClair } from "../suivi/mois";
 import { cloreObjectif, objectifDuProjet, objectifEnBref, type BilanObjectif, type ObjectifVue } from "../suivi/objectif";
 import { DANS_LA_JOURNEE } from "../suivi/plan-du-mois";
@@ -99,15 +99,25 @@ export function premierResultat(projectId: string, at = now()): string | null {
   return L("Ton site est en ligne depuis moins d'une semaine : aucune visite comptée pour l'instant.", "Your site has been live for less than a week: no visit counted yet.");
 }
 
+/** Les visites depuis hier, dites en clair : les pages de son site, ou les visites de sa boutique reliée. */
+function visitesDites(projectId: string, n: number): string {
+  if (!n) return L(" Aucune visite comptée depuis hier.", " No visit counted since yesterday.");
+  return estUneBoutique(projectId) ? L(` ${n} visite${n > 1 ? "s" : ""} de ta boutique depuis hier.`, ` ${n} visit${n > 1 ? "s" : ""} to your store since yesterday.`)
+    : L(` ${n} page${n > 1 ? "s" : ""} de ton site ${n > 1 ? "ont été vues" : "a été vue"} depuis hier.`, ` ${n} page${n > 1 ? "s" : ""} of your site viewed since yesterday.`);
+}
+
 /** `sauf` : ce qui est déjà écrit à côté, dans son plan du mois (choses-a-faire.ts). */
 export async function journeePrete(p: Project, at = now(), o: { construit?: boolean; sauf?: string[] } = {}): Promise<JourneePrete> {
   const tz = p.settings.timezone || "Europe/Paris";
   const ymd = formatInTimeZone(at, tz, "yyyy-MM-dd");
   const hier = jourAvant(ymd);
   // Depuis hier matin jusqu'à maintenant : les demandes et les commandes de la veille et du jour.
-  const lues = await mesuresDuProjet(p, hier, ymd, debutDuJour(hier, tz), at), chiffres = lues.filter((c) => c.cle === "demandes" || c.cle === "commandes"), vendu = lues.find((c) => c.cle === "vendus")?.texte;
+  const lues = await mesuresDuProjet(p, hier, ymd, debutDuJour(hier, tz), at), visites = lues.find((c) => c.cle === "visites" && c.valeur != null), vendu = lues.find((c) => c.cle === "vendus")?.texte;
+  // Ses visites aussi, quand elles se comptent ; sans compteur, la journée n'en parle pas (le point du mois, lui, dit pourquoi).
+  const chiffres = lues.filter((c) => c.cle === "demandes" || c.cle === "commandes" || c === visites);
   const premier = premierResultat(p.id, at);
-  const lus = chiffres.filter((c) => c.valeur != null).map((c) => c.cle === "demandes"
+  const lus = chiffres.filter((c) => c.valeur != null && !(c === visites && premier)).map((c) => c === visites
+    ? visitesDites(p.id, c.valeur!) : c.cle === "demandes"
     ? (c.valeur ? L(` ${c.valeur} demande${c.valeur! > 1 ? "s" : ""} reçue${c.valeur! > 1 ? "s" : ""} depuis hier.`, ` ${c.valeur} request${c.valeur! > 1 ? "s" : ""} since yesterday.`) : L(" Aucune demande depuis hier.", " No request since yesterday."))
     : (c.valeur ? L(` ${c.valeur} commande${c.valeur! > 1 ? "s" : ""} depuis hier${vendu ? ` : ${vendu}` : ""}.`, ` ${c.valeur} order${c.valeur! > 1 ? "s" : ""} since yesterday${vendu ? `: ${vendu}` : ""}.`) : L(" Aucune commande depuis hier.", " No order since yesterday."))).join("");
   const cal = readCalendar(p.id), demain = new Date(Date.parse(`${ymd}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -268,14 +278,14 @@ export type PointDuMois = {
   /** Trois actions au plus pour le mois qui commence, choisies par le code, chacune avec son geste. */
   actions?: ActionDuMois[];
 };
-export type ActionDuMois = { texte: string; demande: string; onglet?: string };
+export type ActionDuMois = { texte: string; demande: string; onglet?: string; /** Trouvée dans son projet (choses-a-faire.ts) : elle se relit chaque jour. */ cle?: string };
 /** Ce que ses clients demandent, ce qui a marché et se refait, puis le plus utile de son projet : trois, jamais une de plus, jamais deux fois la même. */
 export function actionsDuMois(o: { revient: CeQuiRevient | null; reussites: readonly Reussite[]; aFaire: readonly ChoseAFaire[] }): ActionDuMois[] {
   const s = o.revient?.sujets[0], r = o.reussites[0], maj = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   const refaire = r && { publication: L("Refais ce qui a marché : une publication dans le même esprit que la plus vue.", "Repeat what worked: a post in the same spirit as the most viewed one."), page: L("Mets à profit la page la plus regardée de ton site : une photo, une phrase, un bouton de plus.", "Make the most of your most viewed page: one more photo, sentence or button."), vente: L("Mets en avant ce qui se vend le mieux, sur ton site et dans tes publications.", "Feature your best seller, on your site and in your posts.") }[r.cle];
   return [
     ...(s ? [{ texte: L(`${maj(s.nom)} : ${s.propose}`, `${maj(s.nom)}: ${s.propose}`), demande: s.demande }] : []), ...(r ? [{ texte: refaire!, demande: r.demande }] : []),
-    ...o.aFaire.map((x) => ({ texte: x.texte, demande: x.demande, ...(x.onglet ? { onglet: x.onglet } : {}) })),
+    ...o.aFaire.map((x) => ({ cle: x.cle, texte: x.texte, demande: x.demande, ...(x.onglet ? { onglet: x.onglet } : {}) })),
   ].slice(0, 3);
 }
 const garderLePoint = (projectId: string, point: PointDuMois) => run("INSERT INTO syna_points_du_mois(project_id,month,empreinte,point_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(project_id,month) DO UPDATE SET empreinte=excluded.empreinte,point_json=excluded.point_json,updated_at=excluded.updated_at", projectId, point.month, point.empreinte, JSON.stringify(point), point.at);
@@ -342,7 +352,7 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
 
 /**
  * L'horaire du point du mois : à partir du 1er du mois, 8 h (heure du client), une tâche de fond par projet avec un
- * forfait actif et une vie dans le Studio (un calendrier, un site publié, une publication validée, un devis ou une facture),
+ * forfait actif et une vie dans le Studio (un calendrier, un site publié, une boutique reliée, une publication validée, un devis ou une facture),
  * pour le mois écoulé. Une seule par mois (clé d'unicité) ; un
  * projet sans forfait n'en reçoit aucune (aucun appel à l'IA sans abonnement). Un projet né après la fin de ce mois-là n'a rien à en lire :
  * son premier point est celui du mois où il est arrivé (23 décembre 2026, un client du 23 décembre recevait un « point de novembre » à zéro).
@@ -352,7 +362,9 @@ export function planifierPointsDuMois(at = now(), deps: { enqueue?: (i: { userId
   const ia = suiviAllume("pointDuMois");
   let n = 0;
   ensureSiteTables();
-  const rows = all<{ id: string; user_id: string; settings_json: string; created_at: number }>("SELECT p.id, p.user_id, p.settings_json, p.created_at FROM projects p WHERE EXISTS (SELECT 1 FROM syna_calendars c WHERE c.project_id=p.id) OR EXISTS (SELECT 1 FROM site_publications s WHERE s.project_id=p.id) OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.status IN ('approved','published'))" + (one("SELECT 1 FROM sqlite_master WHERE name='gestion_fiches'") ? " OR EXISTS (SELECT 1 FROM gestion_fiches g WHERE g.project_id=p.id AND g.groupe='document')" : ""));
+  const table = (nom: string) => !!one("SELECT 1 FROM sqlite_master WHERE name=?", nom);
+  const rows = all<{ id: string; user_id: string; settings_json: string; created_at: number }>("SELECT p.id, p.user_id, p.settings_json, p.created_at FROM projects p WHERE EXISTS (SELECT 1 FROM syna_calendars c WHERE c.project_id=p.id) OR EXISTS (SELECT 1 FROM site_publications s WHERE s.project_id=p.id) OR EXISTS (SELECT 1 FROM posts x WHERE x.project_id=p.id AND x.status IN ('approved','published')) OR EXISTS (SELECT 1 FROM project_connections pc JOIN connections c ON c.id=pc.connection_id WHERE pc.project_id=p.id AND c.provider='shopify' AND c.status='active')"
+    + (table("gestion_fiches") ? " OR EXISTS (SELECT 1 FROM gestion_fiches g WHERE g.project_id=p.id AND g.groupe='document')" : "") + (table("platform_stores") ? " OR EXISTS (SELECT 1 FROM platform_stores s WHERE s.project_id=p.id)" : ""));
   for (const r of rows) {
     const tz = json<{ timezone?: string }>(r.settings_json, {}).timezone || "Europe/Paris";
     if (Number(formatInTimeZone(at, tz, "H")) < 8) continue;
@@ -385,6 +397,17 @@ export async function runPointDuMoisJob(ctx: { job: { id: string; project_id: st
 /** Points du mois enregistrés d'un projet (les plus récents d'abord). */
 export const pointsDuMois = (projectId: string) => all<{ point_json: string }>("SELECT point_json FROM syna_points_du_mois WHERE project_id=? ORDER BY month DESC", projectId).map((r) => json<PointDuMois | null>(r.point_json, null)).filter((x): x is PointDuMois => !!x);
 
+/**
+ * Le point garde les chiffres de son mois. Ce qu'il propose de faire et ce qu'il dit de son site, eux, sont ceux d'aujourd'hui : une facture
+ * réglée ou un site mis en ligne depuis n'y sont plus demandés, et la phrase sur son site est celle de sa dernière relecture.
+ */
+async function pointAujourdhui(p: Project, point: PointDuMois, at: number): Promise<PointDuMois> {
+  const ici = new Map(chosesAFaire(p, at, { max: 40 }).map((x) => [x.cle, x]));
+  const encore = <T extends { cle?: string }>(l: T[] | undefined) => l?.flatMap((x) => { if (!x.cle) return [x]; const y = ici.get(x.cle); return y ? [{ ...x, texte: y.texte, demande: y.demande, onglet: y.onglet ?? undefined }] : []; });
+  const relue = point.relecture ? await import("../sites/relecture").then((r) => r.relectureEnBref(r.derniereRelecture(p.id))).catch(() => null) : null;
+  return { ...point, ...(point.actions ? { actions: encore(point.actions) } : {}), ...(point.aFaire ? { aFaire: point.aFaire.flatMap((x) => ici.get(x.cle) ?? []) } : {}), ...(relue ? { relecture: relue } : {}) };
+}
+
 /** Ce que le tableau de bord montre après la construction : la journée, l'objectif du mois, et le dernier point s'il existe. */
 export type SuiviVue = { journee: JourneePrete | null; point: PointDuMois | null; objectif: ObjectifVue | null; /** Ce qui revient dans les demandes du dernier point, avec les messages d'origine. */ revient: SujetVu[] };
 export async function suiviDuProjet(projectId: string, at = now()): Promise<SuiviVue | null> {
@@ -394,7 +417,7 @@ export async function suiviDuProjet(projectId: string, at = now()): Promise<Suiv
     // L'objectif d'abord : la journée redit le compte qu'il vient de relire. Pendant la création, on n'en propose pas.
     const vu = await objectifDuProjet(p, at).catch((e) => { logError("suivi:objectif", e); return null; }), objectif = vu && (construit || vu.fixe) ? vu : null;
     const sauf = (objectif?.fixe?.plan ?? []).flatMap((a) => (a.etat === "a_faire" && DANS_LA_JOURNEE[a.cle] ? [DANS_LA_JOURNEE[a.cle]] : []));
-    const lue = suiviAllume("journee") ? await journeePrete(p, at, { construit, sauf }) : null, point = pointsDuMois(projectId)[0] ?? null;
+    const lue = suiviAllume("journee") ? await journeePrete(p, at, { construit, sauf }) : null, garde = pointsDuMois(projectId)[0] ?? null, point = garde && await pointAujourdhui(p, garde, at);
     // Pendant que son projet se monte, la journée n'apparaît que si elle a quelque chose à dire.
     const journee = lue && !construit && lue.vide && !lue.enRetard && !lue.aValider && !lue.aFaire.length ? null : lue;
     return journee || point || objectif ? { journee, point, objectif, revient: point?.revient ? avecLesMessages(p, point.revient) : [] } : null;

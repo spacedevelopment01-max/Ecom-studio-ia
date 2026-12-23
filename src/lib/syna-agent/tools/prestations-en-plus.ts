@@ -14,6 +14,7 @@ const args = z.object({
   genre: z.enum(["entretien", "cadeau"]), nom: mot(60).optional(), phrase: z.string().trim().max(200).optional(),
   prix: mot(40).optional(), compris: z.array(mot(120)).min(1).max(8).optional(), duree: mot(160).optional(), fin: mot(300).optional(),
   montants: z.array(mot(40)).min(1).max(8).optional(), validite: mot(120).optional(), reglement: mot(200).optional(), remise: mot(200).optional(),
+  photo: z.string().trim().min(1).max(100).nullable().optional(),
 }).strict();
 const DEMANDER: Record<"entretien" | "cadeau", [cle: string, quoi: string][]> = {
   entretien: [["prix", "son prix (« 120 € par an »)"], ["compris", "ce qui est compris"], ["duree", "la durée"], ["fin", "comment on y met fin"]],
@@ -21,16 +22,16 @@ const DEMANDER: Record<"entretien" | "cadeau", [cle: string, quoi: string][]> = 
 };
 const vendre: AgentTool<z.infer<typeof args>> = {
   name: "prestations.vendre", module: "services", kind: "write", needsProject: true, natif: true,
-  description: "Ajoute à une entreprise de services un contrat d'entretien ou une carte cadeau (gratuit) : une vraie prestation dans sa liste, avec sa page et sa demande sur son site d'aujourd'hui. Tout vient de lui, mot pour mot : entretien veut prix, compris, duree, fin ; cadeau veut montants, validite, reglement, remise. Rappelé avec le même genre, met à jour.",
+  description: "Ajoute à une entreprise de services un contrat d'entretien ou une carte cadeau (gratuit) : une vraie prestation dans sa liste, avec sa page et sa demande sur son site d'aujourd'hui. Tout vient de lui, mot pour mot : entretien veut prix, compris, duree, fin ; cadeau veut montants, validite, reglement, remise. photo : une image à lui (pièce jointe ou Fichiers), montrée en grand sur la page. Rappelé avec le même genre, met à jour.",
   args,
   run: (ctx, dit) => {
     // Ce qu'il a déjà répondu ne se redemande pas : « passe mon contrat à 160 € » ne change que le prix.
-    const p = project(ctx), a = { ...dejaRepondu(p, dit.genre), ...dit }, manque = DEMANDER[a.genre].filter(([k]) => { const v = (a as Record<string, unknown>)[k]; return !v || (Array.isArray(v) && !v.length); });
+    const p = project(ctx), a = { ...dejaRepondu(p, dit.genre), ...dit, ...(dit.photo ? { photo: ctx.attachment(dit.photo)?.assetId ?? dit.photo } : {}) }, manque = DEMANDER[a.genre].filter(([k]) => { const v = (a as Record<string, unknown>)[k]; return !v || (Array.isArray(v) && !v.length); });
     if (p.business !== "services") return { ok: false, summary: L("Dans une boutique, une carte cadeau se crée comme un produit, chez ta plateforme.", "In a shop, a gift card is created as a product, on your platform.") };
     if (manque.length) return { ok: false, internal: true, summary: `Demande-lui en une fois : ${manque.map(([, quoi]) => quoi).join(" ; ")}. Rien ne se devine, surtout pas le prix.` };
     try {
       const nom = a.nom ?? (a.genre === "entretien" ? L("Contrat d'entretien", "Maintenance plan") : L("Carte cadeau", "Gift card"));
-      const r = ajouterEnPlus(p, a.genre === "entretien" ? { genre: a.genre, nom, prix: a.prix, phrase: a.phrase ?? "", compris: a.compris, duree: a.duree, fin: a.fin } : { genre: a.genre, nom, montants: a.montants, phrase: a.phrase ?? "", validite: a.validite, reglement: a.reglement, remise: a.remise });
+      const r = ajouterEnPlus(p, a.genre === "entretien" ? { genre: a.genre, nom, prix: a.prix, photo: a.photo, phrase: a.phrase ?? "", compris: a.compris, duree: a.duree, fin: a.fin } : { genre: a.genre, nom, montants: a.montants, photo: a.photo, phrase: a.phrase ?? "", validite: a.validite, reglement: a.reglement, remise: a.remise });
       return {
         ok: true, summary: r.page ? L(`« ${r.nom} » est dans tes prestations (${r.prix}), et sa page dans ton site d'aujourd'hui.`, `“${r.nom}” is in your services (${r.prix}), and its page in your site as it is today.`) : L(`« ${r.nom} » est dans tes prestations (${r.prix}). Sa page se posera quand ton site sera monté.`, `“${r.nom}” is in your services (${r.prix}). Its page will be added once your site is built.`),
         data: { ...r, onglet: `/studio/${p.id}/${r.page ? "boutique" : "produit"}` }, changes: [{ module: "services", object: r.nom, summary: r.nouvelle ? L("ajoutée", "added") : L("mise à jour", "updated"), after: r.prix, verified: true }],

@@ -5,18 +5,21 @@
  * comprendre le Studio avant de parler. Maintenant : il écrit, il voit SINA réfléchir puis écrire, et il répond d'un geste.
  *
  *  - `SinaSaisie` : la zone où il écrit. Entrée envoie (sur téléphone, Entrée va à la ligne) ; une photo se joint, se colle
- *    ou se dépose ; pendant qu'elle travaille, il peut continuer à lui écrire, et le même bouton, sans texte, l'arrête.
+ *    ou se dépose ; il peut dicter (`dictee.ts`) ; pendant qu'elle travaille, il peut continuer à lui écrire, et le même bouton, sans texte, l'arrête.
  *  - `SinaEnDirect` : ce qu'elle fait, puis ce qu'elle écrit, au fur et à mesure.
  *  - `SinaAccueil` : le premier écran, avec de vraies phrases à envoyer d'un geste.
  *  - `SinaIci` : ce qu'il peut demander sur l'onglet où il est.
  *  - `SinaEtapes` : où on en est, en une ligne ; rien quand il n'y a plus d'étape à franchir.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, FileText, Film, Image as ImageIcon, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, FileText, Film, Image as ImageIcon, Mic, Paperclip, Square, X } from "lucide-react";
 import { cx } from "../ui";
 import { useT } from "../i18n";
+import { useDictee } from "./dictee";
 
 const ACCEPTE = "image/*,video/mp4,video/quicktime,video/webm,application/pdf,.docx,.xlsx,.txt,.md,.csv";
+/** Un message, au plus. */
+const LONGUEUR = 8000;
 export type FichierJoint = { id: string; name: string; kind: string };
 
 /** L'étoile de SINA, petite : elle dit que c'est elle qui parle, et elle bat quand elle réfléchit. */
@@ -34,7 +37,7 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
   /** Un envoi est en route. */ busy: boolean; /** SINA travaille : il peut quand même lui écrire, elle le lira en route ; sans texte, le bouton l'arrête. */ working: boolean;
   compact: boolean; placeholder?: string; children?: ReactNode;
 }) {
-  const t = useT(), zone = useRef<HTMLTextAreaElement>(null), choix = useRef<HTMLInputElement>(null);
+  const t = useT(), zone = useRef<HTMLTextAreaElement>(null), choix = useRef<HTMLInputElement>(null), dictee = useDictee(value, onChange, LONGUEUR);
   // La zone grandit avec le texte, jusqu'à un tiers d'écran environ ; ensuite elle défile.
   useLayoutEffect(() => {
     const z = zone.current;
@@ -60,7 +63,7 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
         </ul>
       )}
       <textarea
-        ref={zone} rows={1} maxLength={8000} value={value} aria-label={t("Message à SINA", "Message to SINA")} placeholder={placeholder ?? (working ? t("Tu peux ajouter quelque chose, elle le lira…", "You can add something, she'll read it…") : t("Écris à SINA…", "Write to SINA…"))}
+        ref={zone} rows={1} maxLength={LONGUEUR} value={value} aria-label={t("Message à SINA", "Message to SINA")} placeholder={placeholder ?? (working ? t("Tu peux ajouter quelque chose, elle le lira…", "You can add something, she'll read it…") : t("Écris à SINA…", "Write to SINA…"))}
         className="block max-h-[40dvh] w-full resize-none bg-transparent px-1 text-base leading-6 text-ink outline-none placeholder:text-muted sm:text-[15px]"
         onChange={(e) => onChange(e.target.value)}
         onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); onFiles(e.clipboardData.files); } }}
@@ -71,11 +74,16 @@ export function SinaSaisie({ value, onChange, onSend, onStop, onFiles, onRemove,
           if (e.metaKey || e.ctrlKey || (!e.shiftKey && !tactile)) { e.preventDefault(); if (pret) onSend(); }
         }}
       />
-      <div className="mt-1.5 flex items-center justify-between gap-2">
+      {dictee.mot && <p role="status" className="mt-1 px-1 text-xs text-muted" data-dictee-mot>{dictee.mot}</p>}
+      <div className="mt-1.5 flex items-center gap-2">
         <input ref={choix} type="file" accept={ACCEPTE} multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
         <button type="button" className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-muted transition hover:bg-paper-2 hover:text-ink disabled:opacity-40" disabled={busy} onClick={() => choix.current?.click()} aria-label={t("Joindre une photo, une vidéo ou un document", "Attach a photo, a video or a document")}>
           <Paperclip className="size-4" aria-hidden /><span className="hidden sm:inline">{t("Joindre", "Attach")}</span>
         </button>
+        {dictee.possible && <button type="button" aria-pressed={dictee.ecoute} onClick={dictee.basculer} aria-label={dictee.ecoute ? t("Arrêter la dictée", "Stop dictating") : t("Dicter ton message", "Dictate your message")} data-dicter={dictee.ecoute ? "ecoute" : ""} className={cx("flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm transition", dictee.ecoute ? "bg-signal-soft text-signal" : "text-muted hover:bg-paper-2 hover:text-ink")}>
+          <Mic className={cx("size-4", dictee.ecoute && "motion-safe:animate-pulse")} aria-hidden /><span className="hidden sm:inline">{dictee.ecoute ? t("J'ai fini", "I'm done") : t("Dicter", "Dictate")}</span>
+        </button>}
+        <span className="flex-1" />
         {working && !value.trim()
           ? <button type="button" className="grid size-9 place-items-center rounded-full bg-ink text-paper transition hover:opacity-85" onClick={onStop} aria-label={t("Arrêter SINA", "Stop SINA")} title={t("Arrêter", "Stop")} data-sina-arreter><Square className="size-3 fill-current" aria-hidden /></button>
           : <button type="button" className="grid size-9 place-items-center rounded-full bg-ink text-paper transition hover:opacity-85 disabled:opacity-25" disabled={!pret} onClick={onSend} aria-label={t("Envoyer", "Send")} title={t("Envoyer", "Send")} data-sina-envoyer><ArrowUp className="size-4" aria-hidden /></button>}

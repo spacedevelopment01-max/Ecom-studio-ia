@@ -198,6 +198,6 @@ describe("La vie de tous les jours", async () => {
     const r = await s.outil("studio.performance", { from: "2026-12-01", to: "2026-12-07" });
     expect(r.data).toMatchObject({ avant: { from: "2026-11-24", to: "2026-11-30" }, hostedSite: null });
     const demandes = (r.data as { chiffres: { quoi: string; valeur: number | null; raison?: string }[] }).chiffres[0];
-    expect(demandes).toMatchObject({ valeur: null, raison: expect.stringContaining("pas encore publié") });
+    expect(demandes).toMatchObject({ valeur: null, raison: expect.stringContaining("n'est pas en ligne") });
   });
 });

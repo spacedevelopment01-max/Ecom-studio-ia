@@ -57,6 +57,6 @@ export async function exportShopify(spec: ThemeSpec, load: AssetLoader): Promise
     files: r.files,
     issues,
     sections: [...sections],
-    media: Object.keys(spec.files).filter((f) => entries[`assets/${f}`]),
+    media: Object.keys(spec.files).filter((f) => [f, f.replace(/webp$/, "jpg"), f.replace(/webp$/, "png")].some((x) => entries[`assets/${x}`])),
   };
 }

@@ -175,13 +175,24 @@ export async function themeAssetBinary(spec: ThemeSpec, filename: string, load: 
 
 // ---------------------------------------------------------------- export ZIP
 
+/**
+ * Une photo du site de SINA est en WebP partout où le Studio la sert. Chez Shopify, rien d'officiel ne dit qu'un thème accepte ce format dans
+ * « assets » (cherché le 23 décembre 2026) : elle y part en JPEG, ou en PNG quand elle a du transparent, refaite depuis l'original.
+ */
+async function nomPourShopify(spec: ThemeSpec, filename: string, load: AssetLoader): Promise<string> {
+  const src = /^tn-.+\.webp$/.test(filename) ? load(spec.files[filename]) : null;
+  if (!src) return filename;
+  const opaque = await sharp(src.data, { failOn: "none" }).stats().then((s) => s.isOpaque).catch(() => true);
+  return filename.replace(/webp$/, opaque ? "jpg" : "png");
+}
+
 export async function exportThemeZip(spec: ThemeSpec, load: AssetLoader): Promise<{ zip: Buffer; files: string[]; skipped: string[] }> {
   assertImportedExportAccess(spec);
   const purchaseRules = purchaseExportManifest(spec);
   const guarded = guardPurchaseExport(spec);
   spec = guarded.spec;
   const text = compileTheme(spec);
-  const entries: Record<string, Uint8Array> = {};
+  const entries: Record<string, Uint8Array> = {}, renommees: [string, string][] = [];
   for (const [p, content] of text) entries[p] = strToU8(content);
   if (purchaseRules) entries["assets/es-purchase-offers.json"] = strToU8(JSON.stringify({ ...purchaseRules, platform: "shopify", activeDiscountsAndGifts:false }, null, 2));
   if (spec.imported) for (const [p, data] of importedArchive(spec.imported).arc.binary) entries[p] = data;
@@ -190,17 +201,20 @@ export async function exportThemeZip(spec: ThemeSpec, load: AssetLoader): Promis
   const used = spec.imported ? JSON.stringify([spec.templates, spec.groups, spec.settings, spec.customSections]) : "";
   for (const filename of Object.keys(spec.files)) {
     if (spec.imported && !used.includes(filename)) continue;
-    const bin = await themeAssetBinary(spec, filename, load);
+    const nom = await nomPourShopify(spec, filename, load), bin = await themeAssetBinary(nom === filename ? spec : { ...spec, files: { [nom]: spec.files[filename] } }, nom, load);
     if (!bin) {
       skipped.push(filename);
       continue;
     }
+    if (nom !== filename) renommees.push([filename, nom]);
     if (bin.data.length > 19 * 1024 * 1024) {
       skipped.push(L(`${filename} (plus de 20 Mo : à importer dans Shopify › Contenu › Fichiers)`, `${filename} (over 20 MB: upload it in Shopify › Content › Files)`));
       continue;
     }
-    entries[`assets/${filename}`] = new Uint8Array(bin.data);
+    entries[`assets/${nom}`] = new Uint8Array(bin.data);
   }
+  // Le nom d'une photo refaite suit partout où le thème la cite.
+  for (const [p, content] of text) { const neuf = renommees.reduce((s, [avant, apres]) => s.split(avant).join(apres), content); if (neuf !== content) entries[p] = strToU8(neuf); }
   // Date fixe (comme les autres exports) : deux exports du même thème donnent exactement les mêmes octets.
   const zip = Buffer.from(zipSync(entries, { level: 6, mtime: new Date("2026-01-01T00:00:00Z") }));
   return { zip, files: Object.keys(entries).sort(), skipped };
