@@ -160,6 +160,25 @@ describe("les vidéos de l'atelier", async () => {
     expect((await photosEntieres(loadProject(c.pid), docAvantApres(loadProject(c.pid), haute.id, carree.id, "9:16"))).clips[0].source).toMatchObject({ kind: "image", assetId: haute.id });
   });
 
+  it("les mots d'une vidéo ne se recouvrent jamais et se lisent : le titre, les sous-titres, puis la marque, sa phrase et le bouton", async () => {
+    const { latestVideo } = await import("@/lib/video-v2/store"), { contrastRatio } = await import("@/lib/video-v2/creative-guide");
+    const offre = { offre: "−20 % sur votre première commande", offreFin: "Jusqu'au 31 décembre" };
+    for (const [film, modele, o] of [[true, "offre", offre], [false, "offre", offre], [true, "tourne", { aspect: "1:1" }], [true, "pub-15", {}]] as const) {
+      const c = await client(); brancher(film);
+      const { resultat } = await c.filmer(c.demande(modele, o)), doc = latestVideo(c.pid, resultat.docKey)!.doc, st = doc.subtitles.style, dernier = doc.clips.at(-1)!, nom = `${modele} ${film ? "filmée" : "animée"}`;
+      const bande = (l: { y: number; h: number }[]) => ({ de: Math.min(...l.map((x) => x.y)), a: Math.max(...l.map((x) => x.y + x.h)) }), titre = bande(dernier.overlays.filter((l) => l.id === "ov-text")), fin = dernier.overlays.filter((l) => l.id.startsWith("closing-")), marque = bande(fin);
+      const haut = doc.safe.top + doc.height * 0.04 + st.offsetY, sousTitres = { de: haut, a: haut + st.size * 2.5 }, separes = (x: { de: number; a: number }, y: { de: number; a: number }) => x.a <= y.de + 1 || y.a <= x.de + 1;
+      expect([st.position, separes(sousTitres, titre), separes(sousTitres, marque)], nom).toEqual(["top", true, true]);
+      // On lit le titre, puis les sous-titres ; tout reste dans la partie que les boutons des réseaux ne couvrent pas.
+      expect(sousTitres.de, nom).toBeGreaterThan(titre.a); expect(Math.max(sousTitres.a, marque.a), nom).toBeLessThanOrEqual(doc.height - doc.safe.bottom + 1);
+      // Une offre reste écrite jusqu'au bout, avec sa date ; un autre titre laisse sa place à la marque (un voile l'efface) ou reste à côté d'elle.
+      if (modele === "offre") { expect(separes(titre, marque), nom).toBe(true); expect(JSON.stringify(fin), nom).toContain("Jusqu'au 31 décembre"); expect(dernier.overlays.some((l) => l.id === "fin-voile"), nom).toBe(false); }
+      // La marque et sa date se lisent : en encre sombre sur le fond clair des plans filmés (elles restaient en blanc), en blanc sur une photo sombre.
+      const fond = dernier.source.kind === "doc" ? dernier.source.doc.background : "#f4f1ec";
+      for (const l of fin) if (l.kind === "text") expect(contrastRatio(l.color, fond), `${nom} ${l.id}`).toBeGreaterThan(3);
+    }
+  });
+
   it("sans modèle vidéo : la vidéo se fait avec la vraie photo, arrive dans « Mes créations » et ne prend aucune des vidéos du mois", async () => {
     const c = await client("vendre");
     const { resultat } = await c.filmer(c.demande("deballage"));
