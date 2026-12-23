@@ -121,6 +121,7 @@ export const NOTICES: Record<string, string> = {
 
   // ---------------------------------------------------------------- dans la durée
   "google.fiche": "Sa fiche Google, que lui tient (le Studio n'y est pas relié) : ce qu'il a à y coller, écrit d'après sa fiche, ce qui a changé depuis, ses publications à venir, ses avis sans réponse, et le guide geste par geste. Tout est aussi sur l'écran « Fiche Google » de Publications, avec un bouton pour copier.",
+  "site.relecture": "Relit son site entier, tout de suite et gratuitement ; rien ne change. Rend ce qui est à corriger (liens sans issue, informations qui manquent, photos lourdes, pages absentes), ce que Google montre de ses pages, celles qu'on lit et celles que personne n'ouvre, et une amélioration à proposer. google : enregistre le titre et la phrase d'une page dans Google, tirés de ce qui est vrai chez lui.",
   "imprimes.preparer": "Ses imprimés à sa marque, gratuits : carte de visite, étiquette, affiche, affichette de comptoir ou d'étal, véhicule, et son code à scanner qui mène à son site. Sans support : où mène le code, combien de fois il a servi, les mises en page et les champs. Avec : change un mot, sa photo, la mise en page, et tu regardes la page finie. moment:true : une affiche d'un jour (une fête, un marché), sans toucher à celle de tous les jours. Il télécharge lui-même le fichier de l'imprimeur.",
   "google.avis": "Écrit la réponse à un avis qu'il t'a collé : auteur, texte et note recopiés à la lettre, signature : la sienne. Il la publie lui-même.",
   "droit.informer": "Ouvre les pages officielles qui répondent à une question de droit, d'impôts ou de comptabilité (ses obligations, une étiquette, une norme, une mention), avec leur date et le professionnel à voir. brouillon : ta réponse, vérifiée contre ces pages avant de l'envoyer.",
@@ -211,6 +212,7 @@ export const MOTS: Record<string, string> = {
   "gallery.create": "galerie photos produit fiche images carrées",
   "gallery.plan": "galerie photos produit fiche préparer",
   "google.avis": "avis google répondre réponse commentaire étoiles note mécontent",
+  "site.relecture": "relire relecture site entier vérifier contrôler audit liens cassés morts manque améliorer google titre description référencement pages vues lentes lourdes",
   "imprimes.preparer": "imprimer imprimeur imprimé papier carte visite affiche flyer étiquette autocollant véhicule camion voiture enseigne vitrine comptoir étal marché code scanner qr",
   "google.fiche": "fiche google établissement maps local avis référencement",
   "project.history": "historique versions modifications avant",

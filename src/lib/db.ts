@@ -847,6 +847,15 @@ CREATE TABLE IF NOT EXISTS fiche_google_reponses (
   created_at INTEGER NOT NULL
 );
 
+-- La relecture du site (engagement 5) : une par mois et par projet, avec ce qui était à corriger et ce qui était proposé.
+CREATE TABLE IF NOT EXISTS relectures_du_site (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  mois TEXT NOT NULL,
+  relue_at INTEGER NOT NULL,
+  relecture_json TEXT NOT NULL,
+  PRIMARY KEY (project_id, mois)
+);
+
 CREATE TABLE IF NOT EXISTS quality_checks (
   id TEXT PRIMARY KEY,
   created_at INTEGER NOT NULL,

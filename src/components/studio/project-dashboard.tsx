@@ -15,6 +15,7 @@ import { DOMAINS, DOMAIN_LABELS, domainOf, type Domain } from "@/lib/syna-agent/
 import { ProjectConstellation, type VieVue } from "./project-constellation";
 import { SuiviDuProjet } from "./suivi-du-projet";
 import { branches } from "./constellation-state";
+import { RelectureDuSite } from "./relecture-du-site";
 import { stepLabel } from "./journey-labels";
 import type { DashboardData, DashboardStep } from "@/lib/syna-agent/dashboard";
 import type { SuiviVue } from "@/lib/syna-agent/rendez-vous";
@@ -64,6 +65,7 @@ export function ProjectDashboard({ data, suivi = null, vie = null, nouveautes }:
 
       {suivi && <SuiviDuProjet suivi={suivi} projectId={data.projectId} />}
 
+      {!data.building && <RelectureDuSite projectId={data.projectId} />}
       {fini ? (
         <details className="group mt-6 rounded-2xl border border-line bg-card px-4 sm:px-5" data-etapes-finies>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">{t("Ce qui a été construit", "What was built")}<span className="text-xs font-normal text-muted"><span className="group-open:hidden">{t("Voir les étapes", "See the steps")}</span><span className="hidden group-open:inline">{t("Replier", "Hide")}</span></span></summary>

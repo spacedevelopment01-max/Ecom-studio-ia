@@ -180,6 +180,8 @@ async function tick() {
       try { await (await import("../src/lib/rappels-rdv")).envoyerLesRappels(); } catch (e) { logError("worker:rappels-rdv", e); }
       // Le point du mois (engagement 1) : chaque début de mois, une tâche par projet abonné, pour le mois écoulé.
       try { (await import("../src/lib/syna-agent/rendez-vous")).planifierPointsDuMois(); } catch (e) { logError("worker:point-du-mois", e); }
+      // Le site qui s'améliore (engagement 5) : chaque début de mois, le site entier relu par le code, sans rien changer.
+      try { (await import("../src/lib/sites/relecture")).planifierRelectures(); } catch (e) { logError("worker:relecture-du-site", e); }
       // Les tarifs d'IA bientôt à vérifier : le propriétaire est prévenu avant que les créations de ses clients s'arrêtent.
       try { (await import("../src/lib/ai/tarifs-a-verifier")).prevenirDesTarifs(); } catch (e) { logError("worker:tarifs", e); }
     }

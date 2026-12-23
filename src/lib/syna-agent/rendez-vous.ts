@@ -19,7 +19,7 @@
  */
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
-import { all, json, now, one, run } from "../db";
+import { all, json, logError, now, one, run } from "../db";
 import { L } from "../i18n-server";
 import type { Project } from "../projects";
 import { stableHash } from "../brain/hash";
@@ -31,6 +31,7 @@ import { mesuresDuProjet, type Mesure } from "../suivi/mesures";
 import { checkPost } from "../social-v2/quality";
 import { projectPlan } from "../project-billing";
 import { ensureSiteTables } from "../sites/store";
+import type { RelectureEnBref } from "../sites/relecture";
 import { enqueue } from "../jobs";
 import { euros } from "../gestion/marges";
 import { repartir, somme } from "../gestion/modele";
@@ -236,7 +237,11 @@ export type PointDuMois = {
   etat?: EtatDuMois; ordre?: ReturnType<typeof ordreDuPoint>; lignes?: string[]; travail?: string[];
   /** Les choses les plus utiles à faire ce jour-là, trouvées par le code (sans texte de SINA, c'est ce que montre le point). */
   aFaire?: ChoseAFaire[];
+  /** Son site, relu en entier par le code ce mois-ci (engagement 5) : ce qui est à corriger, et l'amélioration proposée. */
+  relecture?: RelectureEnBref;
 };
+/** La relecture de son site n'empêche jamais son point du mois : en panne, elle manque, et le reste arrive. */
+const siteRelu = async (p: Project, at?: number): Promise<RelectureEnBref | null> => { try { const r = await import("../sites/relecture"); return r.relectureEnBref(await r.relectureDuMois(p, { at })); } catch (e) { logError("point-du-mois:relecture", e, { projectId: p.id }); return null; } };
 const garderLePoint = (projectId: string, point: PointDuMois) => run("INSERT INTO syna_points_du_mois(project_id,month,empreinte,point_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(project_id,month) DO UPDATE SET empreinte=excluded.empreinte,point_json=excluded.point_json,updated_at=excluded.updated_at", projectId, point.month, point.empreinte, JSON.stringify(point), point.at);
 
 /** Nombres écrits par l'IA absents des chiffres comptés : un bilan qui en contient est refusé (rien d'inventé). */
@@ -272,6 +277,8 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
   const before = pointEnregistre(p.id, month);
   if (before && before.empreinte === empreinte && (before.ecrit || o.ia === false)) return { ...before, appel: false };
   const parLeCode: PointDuMois = { month, chiffres, empreinte, ecrit: null, appel: false, at: o.at ?? now(), etat, ordre, lignes, travail, aFaire: chosesAFaire(p, o.at ?? now()) };
+  const relu = await siteRelu(p, o.at);
+  if (relu) parLeCode.relecture = relu;
   garderLePoint(p.id, parLeCode);
   if (o.ia === false) return parLeCode;
   const avant = precedent ? `\nMOIS D'AVANT (${moisAvant}) :\n${precedent.filter((c) => c.valeur != null).map((c) => `- ${c.libelle} : ${c.valeur}`).join("\n")}` : "";

@@ -43,7 +43,7 @@ export function FicheGoogle() {
   };
   const changes = f.morceaux.filter((m) => m.etat === "change"), aColler = f.morceaux.filter((m) => m.texte);
   return (
-    <div className="@container grid min-w-0 gap-8" data-fiche-google data-changements={f.changements}>
+    <div role="region" aria-label={t("Fiche Google", "Google profile")} className="@container grid min-w-0 gap-8" data-fiche-google data-changements={f.changements}>
       <Card className="p-5 @xl:p-7">
         <h2 className="font-display text-2xl font-semibold">{t("Votre fiche Google", "Your Google profile")}</h2>
         {changes.length ? <>

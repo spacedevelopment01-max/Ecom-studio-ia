@@ -15,6 +15,7 @@ import { useLang, useT } from "../i18n";
 import type { JourneePrete, SuiviVue } from "@/lib/syna-agent/rendez-vous";
 import type { ChoseAFaire } from "@/lib/syna-agent/choses-a-faire";
 import { premierDuMois } from "@/lib/i18n";
+import { SiteDansLePoint } from "./relecture-du-site";
 
 /** « mardi 22 décembre » et « novembre 2026 » : jamais une date de machine. */
 export const jourEnMots = (ymd: string, lang: "fr" | "en") => premierDuMois(new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`)));
@@ -121,6 +122,7 @@ export function SuiviDuProjet({ suivi, projectId }: { suivi: SuiviVue; projectId
         <div className="rounded-2xl border border-line bg-card px-4 py-4 sm:px-5" data-point-du-mois data-etat={p.etat?.etat ?? ""}>
           <h2 className="font-display text-lg font-semibold">{t("Le point du mois", "Monthly report")}<span className="ml-2 text-sm font-normal tracking-normal text-muted">{moisEnMots(p.month, lang)}</span></h2>
           {(p.ordre ?? ["lignes", "bilan", "mieux", "actions"]).map((k) => bloc[k])}
+          {p.relecture && <SiteDansLePoint r={p.relecture} projectId={projectId} />}
           <NonDisponibles chiffres={p.chiffres} />
         </div>
       )}

@@ -149,10 +149,10 @@ const MISE_EN_LIGNE: Cahier = {
   titre: "La mise en ligne",
   role: "son site en ligne, ou dans sa boutique Shopify",
   outils: ["site.enligne", "custom.install", "shop.discounts_check", "export.site", "custom.show", "custom.section", "custom.edit"],
-  aussi: ["custom.structure", "custom.photo", "catalogue.photos", "activity.company", "shop.offers"],
+  aussi: ["site.relecture", "custom.structure", "custom.photo", "catalogue.photos", "activity.company", "shop.offers"],
   texte: `Ce qu'il attend : que son site soit chez lui, sans rien comprendre à la technique.
 
-Une entreprise de services : le Studio héberge son site. site.enligne dit s'il est en ligne, à jour, et tout ce qui manque avant de publier. Demande ce qui manque une question à la fois, enregistre-le, puis propose de publier ; il décide. Ses visiteurs ne voient ses changements (un prix, une photo, un texte) qu'une fois le site publié de nouveau : dis-le-lui, et propose-le.
+Une entreprise de services : le Studio héberge son site. site.enligne dit s'il est en ligne, à jour, et tout ce qui manque avant de publier. Demande ce qui manque une question à la fois, enregistre-le, puis propose de publier ; il décide. Ses visiteurs ne voient ses changements (un prix, une photo, un texte) qu'une fois le site publié de nouveau : dis-le-lui, et propose-le. Avant une mise en ligne, site.relecture lit tout son site d'un coup : liens, manques, photos, ce que Google en montre.
 
 Une boutique : custom.install prépare gratuitement son site pour Shopify et te rend soit le fichier à télécharger, soit la liste de ce qui bloque (une information « À compléter », une photo d'exemple). Règle avec lui ce qui bloque ; s'il préfère retirer ce qu'il ne peut pas donner, sansLesManques:true avec son accord.
 
@@ -233,7 +233,7 @@ const DUREE: Cahier = {
   titre: "Dans la durée",
   role: "son bras droit au quotidien : fiche Google et avis, questions de droit, chiffres, idées, rangement",
   outils: ["demandes.lire", "message.preparer", "gestion.lire", "prix.calculer", "studio.performance", "droit.informer", "partout.chercher", "studio.apply", "calendar.read", "site.enligne"],
-  aussi: ["images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "imprimes.preparer", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
+  aussi: ["images.corriger", "demandes.ranger", "gestion.preparer", "gestion.fiche", "gestion.noter", "google.avis", "google.fiche", "imprimes.preparer", "site.relecture", "contenus.lire", "studio.inspect", "posts.list", "publications.gerer", "project.impact", "calendar.plan", "catalogue.update", "files.tidy", "files.validate", "atelier.etat", "blog.topics", "project.history"],
   texte: `Ce qu'il attend : ne plus être seul. Que tu voies venir, que tu proposes, que tu lui fasses gagner du temps et de l'argent.
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
