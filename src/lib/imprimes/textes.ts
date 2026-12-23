@@ -38,9 +38,11 @@ export function produitAMontrer(p: Project, /** La photo qu'il a choisie : le no
   const x = l.find((q) => (choisie ? photos.get(q.nom)?.some((i) => lignee.has(i)) : photos.has(q.nom)));
   return x ? { ...x, photos: photos.get(x.nom)! } : null;
 }
+/** Son métier, écrit de sa main dans l'onglet Activité ; vide tant qu'il ne l'a pas dit. */
+export const metierEcrit = (p: Project): string => net(p.product?.category).replace(/\s*\([^)]*\)$/, "");
 /** Ce qu'il fait, en clair : son métier, sinon les noms de ce qu'il vend, en entier. */
 export function metierDit(p: Project, max: number): string {
-  const metier = net(p.product?.category).replace(/\s*\([^)]*\)$/, "");
+  const metier = metierEcrit(p);
   if (metier && metier.length <= max) return metier;
   const noms = p.business === "services" ? p.services.services.map((x) => net(x.name)) : essai(() => produitsLus(p.id), []).map((x) => x.nom);
   let dit = "";

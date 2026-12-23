@@ -104,6 +104,7 @@ describe("sa photo pour l'imprimeur", () => {
     const c = await fr(() => composer(pid, { support: "affiche", modele: "photo", photo: a.id }));
     expect(c.photo!.centre.x).toBeCloseTo(0.77, 2);
     expect(c.soucis).toEqual([]);
-    expect((await fr(() => composer(pid, { support: "affiche", modele: "photo", photo: a.id, centre: { x: 0, y: 0.5 } }))).soucis).toEqual([{ bloque: false, texte: expect.stringMatching(/dépasse du cadre/) }]);
+    // Sur une carte, la place est en hauteur : un cadre posé trop à gauche le couperait, et l'écran le dit.
+    expect((await fr(() => composer(pid, { support: "carte", modele: "photo", photo: a.id, centre: { x: 0, y: 0.5 } }))).soucis).toEqual([{ bloque: false, texte: expect.stringMatching(/dépasse du cadre/) }]);
   });
 });

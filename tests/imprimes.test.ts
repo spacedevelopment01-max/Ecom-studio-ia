@@ -12,7 +12,7 @@ import { all, id, json, now, one, run } from "@/lib/db";
 import { runWithLang } from "@/lib/i18n-server";
 import { afficheDuMoment, codeSeul, composer, etatDesImprimes, fichierPourImprimer, imageAEnvoyer, photosPossibles, regler, remettre, SUPPORTS, SUPPORT_IDS } from "@/lib/imprimes";
 import { adresseDuCode, adressePropre, codeDuProjet, donnerLAdresse, etatDuCode, passagesDuCode } from "@/lib/imprimes/code";
-import { enImage, finesse, type Op, type Page } from "@/lib/imprimes/dessin";
+import { enImage, finesse, Page, type Op } from "@/lib/imprimes/dessin";
 import { encreSur, marqueImprimee, type MarqueImprimee } from "@/lib/imprimes/marque";
 import type { Matiere, Mots } from "@/lib/imprimes/modeles";
 import { enPdf } from "@/lib/imprimes/pdf";
@@ -199,7 +199,7 @@ describe("les photos sur le papier", () => {
     await fr(async () => {
       const c = await composer(pid, { support: "affiche", modele: "photo", taille: "A4" });
       expect(c.photo!.finesse).toBeLessThan(SUPPORTS.affiche.tailles[0].fin);
-      expect(c.soucis[0]).toMatchObject({ bloque: true, texte: expect.stringMatching(/trop petite.*900 × 700 points, il en faudrait 1\s\d{3} × 8\d0/) });
+      expect(c.soucis[0]).toMatchObject({ bloque: true, texte: expect.stringMatching(/trop petite.*900 × 700 points, il en faudrait 950 × 740/) });
       await expect(fichierPourImprimer(pid, c)).rejects.toMatchObject({ status: 409 });
       // Pour l'envoyer par message, elle suffit.
       expect((await sharp((await imageAEnvoyer(pid, c)).data).metadata()).height).toBe(1600);
@@ -207,6 +207,22 @@ describe("les photos sur le papier", () => {
       expect(d.photo!.asset.id).toBe(grande.id);
       expect(d.soucis).toEqual([]);
     });
+  });
+  it("un produit n'est pas coupé en deux : l'affiche prend la forme d'une photo large, choisit celle qu'elle coupe le moins, et se pose là où elle attire l'œil", async () => {
+    const { u, pid } = await boutique(), a = { support: "affiche", modele: "photo" } as const, part = (c: Awaited<ReturnType<typeof composer>>) => c.pages[0].ops.find((o) => o.k === "photo")!.part;
+    // Un objet vif au bout d'une photo très large : le cadre va le chercher au lieu de rester au milieu.
+    const fond = await sharp({ create: { width: 3200, height: 1500, channels: 3, background: "#d9d2c6" } }).composite([{ input: await sharp({ create: { width: 500, height: 700, channels: 3, background: "#c2185b" } }).png().toBuffer(), left: 2660, top: 500 }]).jpeg().toBuffer();
+    await saveAsset({ projectId: pid, userId: u.id, name: "large.jpg", mime: "image/jpeg", role: "scene", origin: "upload", data: fond, meta: { verification: { etat: "verifiee", at: 1 } } });
+    const large = await fr(() => composer(pid, a));
+    expect(part(large).x + part(large).l).toBeGreaterThan(0.98); expect(part(large).l).toBeGreaterThan(0.68);
+    const juste = await photo(u.id, pid, [2700, 1800]); await photo(u.id, pid, [1800, 2700]);
+    const c = await fr(() => composer(pid, a));
+    expect(c.photo!.asset.id).toBe(juste.id); expect(part(c).l * part(c).h).toBeGreaterThan(0.97);
+  });
+  it("un titre de deux phrases se coupe entre elles, jamais au milieu de la première", async () => {
+    const { pid } = await boutique({ photo: [2700, 1800] }), ligne = vi.spyOn(Page.prototype, "ligne");
+    for (const modele of ["photo", "cadre"]) { ligne.mockClear(); await fr(() => composer(pid, { support: "affiche", modele, mots: { titre: "Du mouvement. À votre rythme." } })); expect(ligne.mock.calls.map((x) => x[0])).toEqual(expect.arrayContaining(["Du mouvement.", "À votre rythme."])); }
+    ligne.mockRestore();
   });
   it("jamais une photo refusée, mise de côté ou d'un autre projet ; jamais un prix à côté de la photo d'autre chose", async () => {
     const { u, pid } = await boutique({ produits: true }), ailleurs = await boutique({ photo: [2400, 1800] });
@@ -276,7 +292,7 @@ describe("ses réglages", () => {
     expect(e.code).toMatchObject({ pret: false, mene: null, pourquoi: expect.stringMatching(/pas encore en ligne/), passages: { total: 0 } });
     expect(e.supports.map((s) => s.id)).toEqual(["carte", "etiquette", "affiche", "comptoir", "vehicule"]);
     expect(e.supports.every((s) => !s.champs.some((c) => c.cle === "appel"))).toBe(true);
-    expect(e.supports.find((s) => s.id === "affiche")).toMatchObject({ modele: "photo", photo: { centre: { x: 0.5, y: 0.5 } }, soucis: [] });
+    expect(e.supports.find((s) => s.id === "affiche")).toMatchObject({ modele: "photo", photo: { centre: { x: expect.closeTo(0.5, 1), y: expect.closeTo(0.5, 1) } }, soucis: [] });
     run("UPDATE projects SET brand_json='{}' WHERE id=?", pid);
     expect(await fr(() => etatDesImprimes(pid))).toMatchObject({ marque: null, supports: [] });
   });

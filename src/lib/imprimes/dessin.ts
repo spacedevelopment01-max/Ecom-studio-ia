@@ -208,20 +208,25 @@ export class Page {
    * Un texte dans sa place : la plus grande taille qui y tient, entre `mini` et `e.taille`, en lignes équilibrées. S'il n'y tient pas, il
    * est écrit quand même à la plus petite taille et la page le dit. Rend la place vraiment prise.
    */
-  bloc(texte: string, b: Boite, e: Encre, o: { mini?: number; place?: Place; calage?: Calage; lignes?: number } = {}): Boite {
+  bloc(texte: string, b: Boite, e: Encre, o: { mini?: number; place?: Place; calage?: Calage; lignes?: number; /** Une phrase par ligne quand les lettres restent grandes : « Du mouvement. À » se lit mal. */ phrases?: boolean } = {}): Boite {
     if (!texte.trim()) return { ...b, h: 0 };
     const inter = e.interligne ?? 1.2, cap = majuscule(e.police), mini = Math.min(o.mini ?? e.taille, e.taille), haut = (n: number, t: number) => (n - 1) * t * PT * inter + cap * t * PT, bas = 0.24;
     const sousLigne = /[gjpqyç,;(]/;
-    let partager = false;
-    const tient = (t: number) => { const r = enLignes(texte, { ...e, taille: t }, b.l, partager); return !r.coupe && r.lignes.length <= (o.lignes ?? 99) && haut(r.lignes.length, t) + (r.lignes.some((l) => sousLigne.test(l)) ? bas * t * PT : 0) <= b.h + 0.01; };
-    let taille = e.taille;
-    if (!tient(taille)) {
-      let a = mini, c = taille;
-      if (!tient(mini)) partager = true;
-      if (!tient(mini)) this.alertes.push(texte.trim());
-      else for (let i = 0; i < 12; i++) { const m = (a + c) / 2; if (tient(m)) a = m; else c = m; }
-      taille = a;
+    const tient = (s: string, t: number, partager: boolean, max: number) => { const r = enLignes(s, { ...e, taille: t }, b.l, partager); return !r.coupe && r.lignes.length <= max && haut(r.lignes.length, t) + (r.lignes.some((l) => sousLigne.test(l)) ? bas * t * PT : 0) <= b.h + 0.01; };
+    /** La plus grande taille où ce texte tient à sa place ; zéro quand même la plus petite déborde. */
+    const auPlus = (s: string, partager = false, max = o.lignes ?? 99): number => {
+      if (tient(s, e.taille, partager, max)) return e.taille;
+      if (!tient(s, mini, partager, max)) return 0;
+      let a = mini, c = e.taille;
+      for (let i = 0; i < 12; i++) { const m = (a + c) / 2; if (tient(s, m, partager, max)) a = m; else c = m; }
+      return a;
+    };
+    let taille = auPlus(texte), partager = false;
+    if (o.phrases) {
+      const s = texte.trim().replace(/([.!?…])\s+(?=\S)/g, "$1\n"), t = s === texte.trim() ? 0 : auPlus(s), entieres = t ? auPlus(s, false, Math.min(o.lignes ?? 99, s.split("\n").length)) : 0;
+      if (t && t >= taille * 0.6) { texte = s; taille = entieres >= t * 0.8 ? entieres : t; }
     }
+    if (!taille) { partager = true; taille = auPlus(texte, true); if (!taille) { this.alertes.push(texte.trim()); taille = mini; } }
     const encre = { ...e, taille }, lignes = equilibrer(texte, encre, b.l, partager), h = haut(lignes.length, taille), pas = taille * PT * inter;
     let y = b.y + cap * taille * PT + (o.calage === "bas" ? b.h - h : o.calage === "milieu" ? (b.h - h) / 2 : 0);
     // Un « p » ou une virgule descendent sous la ligne, un « É » monte au-dessus : la marge de sécurité compte pour eux aussi.

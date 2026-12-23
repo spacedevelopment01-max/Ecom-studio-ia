@@ -58,6 +58,14 @@ async function lirePhoto(a: Asset): Promise<Photo> {
   const octets = assetData(a), m = await sharp(octets, { failOn: "none" }).metadata(), tourne = (m.orientation ?? 1) >= 5;
   return { octets, l: (tourne ? m.height : m.width) ?? 1, h: (tourne ? m.width : m.height) ?? 1 };
 }
+/** Le milieu de la partie qui attire l'œil (contraste, couleurs vives), pour un cadre de cette forme : calculé sur place, à petite taille. */
+async function ouRegarder(p: Photo, boite: { l: number; h: number }): Promise<{ x: number; y: number }> {
+  const l = 240, h = Math.max(1, Math.round((l * boite.h) / boite.l)), k = Math.max(l / p.l, h / p.h);
+  try { const { info } = await sharp(p.octets, { failOn: "none" }).rotate().resize({ width: l, height: h, fit: "cover", position: "attention" }).toBuffer({ resolveWithObject: true }); return { x: (l / 2 - (info.cropOffsetLeft ?? 0)) / (p.l * k), y: (h / 2 - (info.cropOffsetTop ?? 0)) / (p.h * k) }; }
+  catch { return { x: 0.5, y: 0.5 }; }
+}
+/** Son produit sort de la partie de la photo que le cadre garde. */
+const depasse = (s: { x: number; y: number; w: number; h: number }, q: { x: number; y: number; l: number; h: number }) => s.x < q.x - 0.01 || s.y < q.y - 0.01 || s.x + s.w > q.x + q.l + 0.01 || s.y + s.h > q.y + q.h + 0.01;
 const grandePhoto = (pages: Page[]) => pages.flatMap((p) => p.ops).find((o): o is Extract<Op, { k: "photo" }> => o.k === "photo" && !o.sur);
 
 // ---------------------------------------------------------------- la composition
@@ -81,14 +89,21 @@ export async function composer(projectId: string, d: Demande, o: { oublier?: boo
 
   let photo: Composition["photo"] = null, pages: Page[];
   if (modele.photo) {
-    // La première assez fine pour cette taille ; aucune ne l'est : la plus fine, et l'écran dit ce qui manque.
-    const siennes = pour(modele);
+    // Assez fine pour cette taille, et parmi celles du même rang, celle que ce cadre coupe le moins : un produit coupé en deux ne donne pas envie. Aucune
+    // n'est assez fine : la plus fine, et l'écran dit ce qui manque. Les photos d'un produit, elles, gardent leur ordre : la première est la principale.
+    const siennes = pour(modele), cote = (x: Asset) => ({ l: x.width || 1, h: x.height || 1 });
     let a = siennes[0];
-    const essai = await modele.dessiner({ ...matiere, photo: { p: { octets: Buffer.alloc(0), l: a.width || 1, h: a.height || 1 }, centre: centreDe(a) } }, taille), place = grandePhoto(essai);
-    const fin = (x: Asset) => (place ? finesse({ photo: { l: x.width || 1, h: x.height || 1 }, part: partQuiRemplit({ l: x.width || 1, h: x.height || 1 }, place.boite), boite: place.boite }) : 0);
-    if (!choisie && fin(a) < taille.fin) a = siennes.find((x) => fin(x) >= taille.fin) ?? [...siennes].sort((x, y) => fin(y) - fin(x))[0];
-    const lue = await lirePhoto(a), centre = centreDe(a);
+    const essai = await modele.dessiner({ ...matiere, photo: { p: { octets: Buffer.alloc(0), ...cote(a) }, centre: centreDe(a) } }, taille), place = grandePhoto(essai);
+    if (!choisie && place) {
+      const fin = (x: Asset) => finesse({ photo: cote(x), part: partQuiRemplit(cote(x), place.boite), boite: place.boite }), fines = siennes.filter((x) => fin(x) >= taille.fin), rang = (x: Asset) => `${x.role} ${!!x.starred}`;
+      const garde = (x: Asset) => { const q = partQuiRemplit(cote(x), place.boite, centreDe(x)), s = sujetDe(x); return s && depasse(s, q) ? 0 : q.l * q.h; };
+      a = (modele.id === "produit" ? fines : fines.filter((x) => rang(x) === rang(fines[0])).sort((x, y) => garde(y) - garde(x)))[0] ?? [...siennes].sort((x, y) => fin(y) - fin(x))[0];
+    }
+    const lue = await lirePhoto(a);
+    let centre = centreDe(a);
     pages = await modele.dessiner({ ...matiere, photo: { p: lue, centre } }, taille);
+    // Personne n'a dit où regarder : le cadre se pose là où la photo attire l'œil, jamais bêtement au milieu.
+    if (!vise && !sujetDe(a)) { centre = await ouRegarder(lue, grandePhoto(pages)!.boite); pages = await modele.dessiner({ ...matiere, photo: { p: lue, centre } }, taille); }
     photo = { asset: a, centre, finesse: finesse(grandePhoto(pages)!) };
   } else pages = await modele.dessiner({ ...matiere, photo: null }, taille);
 
@@ -98,7 +113,7 @@ export async function composer(projectId: string, d: Demande, o: { oublier?: boo
     soucis.push({ texte: L(`Cette photo est trop petite pour ce format : imprimée, elle serait floue. Elle fait ${lu.l} × ${lu.h} points, il en faudrait ${dizaine(lu.l)} × ${dizaine(lu.h)}. Prenez une photo plus grande, un format plus petit, ou une mise en page sans photo.`, `This photo is too small for this format: it would print blurry. It is ${lu.l} × ${lu.h} pixels and would need ${dizaine(lu.l)} × ${dizaine(lu.h)}. Use a larger photo, a smaller format, or a layout without a photo.`), bloque: true });
   }
   const sujet = photo && sujetDe(photo.asset), part = photo && grandePhoto(pages)!.part;
-  if (sujet && part && (sujet.x < part.x - 0.01 || sujet.y < part.y - 0.01 || sujet.x + sujet.w > part.x + part.l + 0.01 || sujet.y + sujet.h > part.y + part.h + 0.01)) soucis.push({ texte: L("Votre produit dépasse du cadre de la photo. Touchez-le sur la photo pour le ramener au milieu, ou prenez une autre mise en page.", "Your product goes beyond the photo's frame. Touch it on the photo to bring it to the middle, or use another layout."), bloque: false });
+  if (sujet && part && depasse(sujet, part)) soucis.push({ texte: L("Votre produit dépasse du cadre de la photo. Touchez-le sur la photo pour le ramener au milieu, ou prenez une autre mise en page.", "Your product goes beyond the photo's frame. Touch it on the photo to bring it to the middle, or use another layout."), bloque: false });
   if (modele.id === "produit" && !mots.titre.trim()) soucis.push({ texte: L("Écrivez ce que montre cette photo, et son prix : le Studio ne la relie à aucun de vos produits.", "Write what this photo shows, and its price: the Studio can't link it to any of your products."), bloque: true });
   if (modele.lignes && !lignes.length) soucis.push({ texte: L("Ajoutez au moins un prix à cette liste.", "Add at least one price to this list."), bloque: true });
   const logo = pages.flatMap((x) => x.ops).filter((x): x is Extract<Op, { k: "photo" }> => x.k === "photo" && !!x.sur);

@@ -173,6 +173,8 @@ async function etiquetteDe(x: Matiere, t: Taille, fond: string, autre: string): 
 // ================================================================= l'affiche, A4 et A3 : le même dessin, agrandi
 /** Une page dont les cotes sont écrites pour une largeur de base : l'A3 est l'A4 agrandi, marges et lettres comprises. */
 const agrandie = (t: Taille, base: number) => { const k = t.l / base; return { k, p: new Page(t.id, t.l, t.h, { fondPerdu: 3, marge: 8 * Math.min(k, 1.4) }), b: (x: number, y: number, l: number, h: number): Boite => ({ x: x * k, y: y * k, l: l * k, h: h * k }) }; };
+/** Jusqu'où descend la photo : une photo large garde sa largeur (la place prend sa forme, de 1,15 à 3 sur 2), et le titre grandit de ce qu'elle laisse. */
+const jusquOu = (photo: Photo, large: number, plus: number, moins: number) => Math.min(plus, Math.max(moins, (large * photo.h) / photo.l));
 /** La date, dans un cartouche qui prend juste sa place. */
 function cartouche(p: Page, m: MarqueImprimee, s: string, x: number, y: number, h: number, fond: string, l: number): number {
   if (!s) return 0;
@@ -190,10 +192,12 @@ const affiche: Support = {
   modeles: [
     { id: "photo", nom: ["Grande photo", "Large photo"], photo: true, dessiner: async (x, t) => {
       const { k, p, b } = agrandie(t, 210), { m, mots } = x, { forte } = m.couleurs, e = encreSur(m, forte), code = !!x.code, l = code ? 128 : 182, date = net(mots.date);
-      p.fond(forte); p.photo(x.photo!.p, b(0, 0, 210, 183), x.photo!.centre);
-      poserSigne(p, m, b(0, 183, 210, 114), { cx: 176 * k, cy: 262 * k, hauteur: 130 * k, fond: forte, force: 0.06 });
-      cartouche(p, m, date, 14 * k, 175 * k, 16 * k, forte, 150 * k);
-      const y0 = date ? 199 : 195, h = p.bloc(mots.titre, b(14, y0, l, 40), encre(m.titre, 54 * k, e, { interligne: 1.05 }), { mini: 17 * k, lignes: 3 });
+      const bas = jusquOu(x.photo!.p, 210, 183, 140), gagne = 183 - bas, y0 = bas + (date ? 16 : 12), haut = 40 + gagne * 0.75;
+      p.fond(forte); p.photo(x.photo!.p, b(0, 0, 210, bas), x.photo!.centre);
+      poserSigne(p, m, b(0, bas, 210, 297 - bas), { cx: 176 * k, cy: 262 * k, hauteur: 130 * k, fond: forte, force: 0.06 });
+      cartouche(p, m, date, 14 * k, (bas - 8) * k, 16 * k, forte, 150 * k);
+      // Au-dessus du code, le titre prend toute la largeur ; à côté de lui, il s'arrête avant.
+      const h = p.bloc(mots.titre, b(14, y0, y0 + haut <= 228.5 ? 182 : l, haut), encre(m.titre, (54 + gagne * 0.45) * k, e, { interligne: 1.05 }), { mini: 17 * k, lignes: 3, phrases: true });
       p.bloc(mots.phrase, { x: 14 * k, y: h.y + h.h + 8.5 * k, l: l * k, h: 257 * k - (h.y + h.h + 8.5 * k) }, encre(m.texte, 20 * k, e, { interligne: 1.3 }), { mini: 9 * k });
       const logo = await poserLogo(p, m, b(14, 264, 46, 20), forte, { calage: "bas" });
       p.bloc(mots.infos, { x: logo.x + logo.l + 9 * k, y: 264 * k, l: (code ? 142 : 196) * k - (logo.x + logo.l + 9 * k), h: 20 * k }, encre(m.texte, 14 * k, e, { interligne: 1.35 }), { mini: 7 * k, calage: "bas" });
@@ -207,7 +211,7 @@ const affiche: Support = {
       p.fond(forte);
       poserSigne(p, m, b(0, 0, 210, bande ? 236 : 297), { cx: 158 * k, cy: (bande ? 150 : 190) * k, hauteur: 250 * k, fond: forte, force: 0.08 });
       await poserLogo(p, m, b(16, 16, 78, 28), forte, { calage: "haut" });
-      const titre = p.bloc(mots.titre, b(16, 60, 178, pied - (date ? 58 : 44) - 60), encre(m.titre, 104 * k, e, { interligne: 1.02 }), { mini: 30 * k, lignes: 5 });
+      const titre = p.bloc(mots.titre, b(16, 60, 178, pied - (date ? 58 : 44) - 60), encre(m.titre, 104 * k, e, { interligne: 1.02 }), { mini: 30 * k, lignes: 5, phrases: true });
       let y = titre.y + titre.h + 13 * k;
       if (date) { cartouche(p, m, date, 16 * k, y, 15 * k, forte, 178 * k); y += 22 * k; }
       p.bloc(mots.phrase, { x: 16 * k, y, l: 150 * k, h: Math.max(8 * k, pied * k - y) }, encre(m.texte, 24 * k, e, { interligne: 1.3 }), { mini: 11 * k });
@@ -219,9 +223,10 @@ const affiche: Support = {
     } },
     { id: "cadre", nom: ["Dans un cadre", "Framed"], photo: true, dessiner: async (x, t) => {
       const { k, p, b } = agrandie(t, 210), { m, mots } = x, { papier } = m.couleurs, e = encreSur(m, papier), a = accentSur(m, papier, 1.5), date = net(mots.date);
-      p.fond(papier); p.photo(x.photo!.p, b(14, 14, 182, 146), x.photo!.centre);
-      if (date) cartouche(p, m, date, 24 * k, 152 * k, 15 * k, papier, 160 * k);
-      const h = p.bloc(mots.titre, b(20, date ? 176 : 171, 170, 40), encre(m.titre, 50 * k, e, { interligne: 1.05 }), { mini: 17 * k, lignes: 3, place: "milieu" }), y = h.y + h.h + 8.5 * k;
+      const haut = jusquOu(x.photo!.p, 182, 146, 121), gagne = 146 - haut;
+      p.fond(papier); p.photo(x.photo!.p, b(14, 14, 182, haut), x.photo!.centre);
+      if (date) cartouche(p, m, date, 24 * k, (haut + 6) * k, 15 * k, papier, 160 * k);
+      const h = p.bloc(mots.titre, b(20, haut + (date ? 30 : 25), 170, 40 + gagne * 0.7), encre(m.titre, (50 + gagne * 0.5) * k, e, { interligne: 1.05 }), { mini: 17 * k, lignes: 3, place: "milieu", phrases: true }), y = h.y + h.h + 8.5 * k;
       p.bloc(mots.phrase, { x: 26 * k, y, l: 158 * k, h: Math.max(6 * k, 240 * k - y) }, encre(m.texte, 19 * k, e, { interligne: 1.32 }), { mini: 9 * k, place: "milieu" });
       p.rect(14 * k, 246 * k, 182 * k, 0.6 * k, a);
       const logo = await poserLogo(p, m, b(14, 254, 52, 29), papier);
