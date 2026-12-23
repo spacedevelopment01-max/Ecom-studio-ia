@@ -1296,7 +1296,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
   description: "Étape 6 (gratuit) : enregistre que le client CHOISIT ce thème sur mesure (seulement s'il le dit ; jamais à sa place). Refusé tant qu'un point bloquant reste. sansLesManques:true, avec son accord, retire les lignes « À compléter » qu'il ne peut pas donner.",
   args: z.object({ sansLesManques: z.boolean().optional() }).strict(),
   preview: () => "Ton site, validé par toi.",
-  run: (ctx, a) => {
+  run: async (ctx, a) => {
     const p = project(ctx), t = leSiteAJour(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     const journey = journeyOf(ctx.conversationId);
@@ -1322,7 +1322,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
       // Le thème validé, le classement et la fin du parcours forment un seul engagement local.
       // Aucun envoi vers une boutique, aucune génération, aucun passage en ligne.
       try {
-        return tx(() => {
+        const livre = tx(() => {
           if (loadCustomTheme(p.id)?.rev !== t.rev) throw new Error(L("Cette version a changé. Relis le site.", "This version has changed. Review the site."));
           const selected = saved(ctx, { ...t, chosen: true }, "choisi par le client", { strict: true });
           if (!selected.ok) throw new Error(selected.summary);
@@ -1336,8 +1336,11 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
             data: { ...selected.data, pret: true, versionId: d.versionId, sorted: d.sorted, aSavoir: ins.aSavoir,
               export: `/api/projects/${p.id}/theme/export?version=${d.versionId}&platform=shopify` },
             hint: p.business === "services" ? "La création est finie. Propose-lui la mise en ligne, que le Studio fait lui-même (site.enligne : voir dit s'il manque quelque chose, publier demande son accord). Ne parle ni de thème, ni de fichier à télécharger."
-              : "La création initiale est finie. Donne le lien du thème et les notes utiles. Aucun lancement automatique. Pour la suite propose simplement l’Atelier ou le blog." };
+              : "La création est finie. Propose-lui la suite : installer son site dans sa boutique Shopify, avec toi, geste par geste (custom.install lui donne le fichier) ; s'il n'a pas encore de boutique, préparer déjà ses premières publications. Dis-lui aussi les notes utiles. Rien ne part tout seul." };
         });
+        // Son geste suivant est la mise en ligne : ses outils arrivent avec la validation. (Chargé ici : ces gestes lisent tous les outils, dont celui-ci.)
+        const { gestesQuiSuivent } = await import("../cerveau/gestes");
+        return { ...livre, ...gestesQuiSuivent(ctx, p.business === "services" ? ["site.enligne"] : ["custom.install", "shop.discounts_check"]) };
       } catch (e) {
         // Ce qui reste se règle tout de suite, gratuitement, dans la conversation : la liste entière, et comment.
         if (e instanceof PasEncorePret) return { ok: false, internal: true, summary: `Pas encore validé : ${e.reste.length} point${e.reste.length > 1 ? "s" : ""} à régler d'abord sur son site. Rien n'est perdu.`, data: { aRegler: e.reste.slice(0, 30) }, hint: A_REGLER_AVANT };

@@ -44,6 +44,24 @@ describe("les articles", () => {
     expect(await faire("blog.write", ctx, { topic: "Choisir la bonne taille" })).toMatchObject({ ok: true, summary: expect.stringMatching(/déjà en cours/) });
   });
 
+  it("les gestes de l'ancien moteur du site ne viennent que pour un thème préfait d'avant : jamais pour un site qu'elle a dessiné, même après la livraison", async () => {
+    const { porteeDuFil } = await import("@/lib/syna-agent/cerveau/portee"), { CLE_DU_SITE } = await import("@/lib/syna-agent/construction"), { listeNative, outilsDOffice, outilsOfferts, trouverDesOutils } = await import("@/lib/syna-agent/cerveau/outils"), { remember } = await import("@/lib/projects");
+    const anciens = ["site.edit", "site.outline", "site.pages", "site.use_version", "site.versions"], vus = (cid: string, pid: string) => outilsOfferts(porteeDuFil(cid, pid)).map((t) => t.name).filter((n) => anciens.includes(n)).sort();
+    const u = await payingUser("prefait"), user = one<any>("SELECT * FROM users WHERE id=?", u.id), { pid } = await fr(() => servicesSite(u.id, "aplat")), cid = threadFor(user, pid);
+    const livre = (c: string) => updateJourney(c, (j) => { for (let n = 0; n <= 13; n++) setStep(j, n, "done"); j.delivery = { at: 1 } as never; });
+    livre(cid);
+    expect(vus(cid, pid)).toEqual(anciens);
+    // SINA a fait son site : l'ancien thème n'est plus le sien.
+    remember(pid, { kind: "artifact", key: CLE_DU_SITE, value: JSON.stringify({ chosen: 1 }), source: "local", origin: "system" });
+    expect(vus(cid, pid)).toEqual([]);
+    expect(trouverDesOutils("modifier un texte du site, revenir à une version d'avant", porteeDuFil(cid, pid)).map((t) => t.name).filter((n) => anciens.includes(n))).toEqual([]);
+    // Un nouveau client, avant et après la livraison : la même liste de gestes, donc le même fil de conversation gardé en mémoire.
+    const v = await account(), pid2 = project(v) as string, cid2 = threadFor(one<any>("SELECT * FROM users WHERE id=?", v.id), pid2), noms = () => listeNative(porteeDuFil(cid2, pid2), outilsDOffice("site", porteeDuFil(cid2, pid2))).map((t) => t.name);
+    const avant = noms(); livre(cid2);
+    expect(vus(cid2, pid2)).toEqual([]);
+    expect(noms()).toEqual(avant);
+  });
+
   it("elle montre un article sur son site hébergé, donne l'adresse, prévient si d'autres changements partent avec lui, et le retire", async () => {
     const u = await payingUser("article"), { pid } = await fr(() => servicesSite(u.id, "aplat")), ctx = ctxDe(u.id, pid), t = getTool("blog.enligne")!;
     expect(toolVisible("blog.enligne", { inJourney: true, legacyMockups: false, natif: true } as never)).toBe(true);

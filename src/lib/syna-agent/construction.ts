@@ -44,6 +44,8 @@ export function siteDeSina(projectId: string): { valide: boolean } | null {
   const r = one<{ garde: number | null }>("SELECT CASE WHEN json_valid(value) THEN json_extract(value, '$.chosen') END AS garde FROM memory WHERE project_id=? AND kind='artifact' AND key=? AND state='active' LIMIT 1", projectId, CLE_DU_SITE);
   return r ? { valide: !!r.garde } : null;
 }
+/** Son site est-il un thème préfait d'avant SINA ? Un site que SINA a fait, puis préparé pour sa boutique, n'en est pas un. */
+export const sitePrefait = (projectId: string): boolean => !siteDeSina(projectId) && !!one("SELECT 1 FROM projects WHERE id=? AND current_theme_version_id IS NOT NULL", projectId);
 /** Le site validé : la mise en ligne, les publications et le suivi viennent après, quand il veut. */
 const DERNIERE_ETAPE_DE_CREATION = 6;
 

@@ -34,7 +34,7 @@ export function isSensitive(t: AgentTool, args: unknown, ctx: ToolContext): bool
  * choisi à la place du client, angle choisi hors parcours, préparation du Pilote, projet créé à la main) ne sont ni
  * proposés ni exécutés ; les outils des ANCIENNES maquettes ne servent qu'aux projets déjà commencés avec elles.
  */
-export type ToolScope = { discussion?: boolean; inJourney: boolean; legacyMockups: boolean; /** Conversation aiguillée (voir conversation.ts) : la notice d'un autre outil se demande avec tools.open. */ routed?: boolean; /** Le nouveau cerveau (cerveau/boucle.ts) : ses gestes à lui sont permis. */ natif?: boolean; /** Un site commencé avec l'ancienne façon (site.create) attend encore une reprise ou une vérification. Faux : elle n'existe plus pour ce fil. */ ancienSite?: boolean };
+export type ToolScope = { discussion?: boolean; inJourney: boolean; legacyMockups: boolean; /** Conversation aiguillée (voir conversation.ts) : la notice d'un autre outil se demande avec tools.open. */ routed?: boolean; /** Le nouveau cerveau (cerveau/boucle.ts) : ses gestes à lui sont permis. */ natif?: boolean; /** Un site commencé avec l'ancienne façon (site.create) attend encore une reprise ou une vérification. Faux : elle n'existe plus pour ce fil. */ ancienSite?: boolean; /** Son site est un thème préfait d'avant SINA. Faux : les retouches de l'ancien moteur n'existent pas pour ce fil, même après la livraison. */ sitePrefait?: boolean };
 const STEP9_TOOLS = new Set(["posts.profiles", "posts.plan", "posts.create", "posts.validate"]);
 /** Outils des étapes 10 à 13 (tools/steps-late.ts) et l'étape qui les ouvre. */
 const LATE_STEP_TOOLS: Record<string, number> = { "ads.create": 10, "ads.validate": 10, "calendar.validate": 11, "blog.topics": 12, "blog.write": 12, "blog.validate": 12, "files.tidy": 13, "files.validate": 13 };
@@ -47,6 +47,8 @@ const LATE_STEP_TOOLS: Record<string, number> = { "ads.create": 10, "ads.validat
  */
 const OLD_SITE_WAYS = ["site.mode", "theme.propose", "theme.choose", "theme.images", "theme.brand", "theme.validate", "theme.families", "theme.family", "theme.ambiance",
   "custom.concepts", "custom.concept", "custom.design", "custom.compose", "site.outline", "site.edit", "site.versions", "site.use_version", "site.pages"];
+/** Les gestes de l'ancien moteur : ils ne savent lire et changer qu'un thème préfait (`construction.ts`, `sitePrefait`). */
+const SITE_PREFAIT = new Set(["site.outline", "site.edit", "site.versions", "site.use_version", "site.pages"]);
 const JOURNEY_HIDDEN = new Set(["site.mockups", "site.mockup_images", "site.build", "project.create", ...OLD_SITE_WAYS]);
 const LEGACY_MOCKUP = /^(mockup\.|site\.code_from_mockup$|site\.images$|site\.photo_reject$)/;
 // Une nouvelle capacité n'entre jamais implicitement dans une discussion, même marquée « read ».
@@ -70,6 +72,7 @@ export function toolVisible(name: string, scope?: ToolScope): boolean {
   if (late && !stepReady(late)) return false;
   if (!scope) return true;
   if (name === "site.create" && scope.ancienSite === false) return false;
+  if (scope.sitePrefait === false && SITE_PREFAIT.has(name)) return false;
   if (scope.inJourney && JOURNEY_HIDDEN.has(name)) return false;
   if (!scope.legacyMockups && LEGACY_MOCKUP.test(name)) return false;
   return true;

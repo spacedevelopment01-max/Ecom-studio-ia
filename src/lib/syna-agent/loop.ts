@@ -52,6 +52,7 @@ import { routeCountFor } from "./brand-routes";
 import { authorizedBudget, addMessage, createRun, debutDuFil, FIL_MAX, filDeConversation, messagesDepuis, messagesDuClientAvant, getRun, lastMessages, pendingOf, recordChanges, runByRequest, activeRun, updateRun, type PendingAction, type SynaRun, type SynaMessage } from "./store";
 import { budgetState, draftSubscriptionKey, jobSpentMicro, prolongerLesReponses, replyAllowanceMicro, reprendLe, trackJob, authorizeBudgetPct, DEFAULT_BUDGET_PCT } from "./budget";
 import { attachmentsOf, attachmentImages, describeAttachment, journeyImages } from "./attachments";
+import { sitePrefait } from "./construction";
 import { ancienSiteEnRoute } from "./custom-theme/site-job";
 import { inventoryModel, simpleInventory } from "./inventory-reply";
 import { noteImpact } from "./impact";
@@ -1208,7 +1209,7 @@ function toolScope(r: SynaRun): ToolScope {
   const legacy = r.project_id ? (() => { try { return !!loadMockupSet(r.project_id!); } catch { return false; } })() : false;
   // Conversation aiguillée : seulement pendant le parcours, à une étape qui a sa liste d'outils (voir conversation.ts).
   const discussion = discussionSeule(r);
-  return { discussion, inJourney: !horsDuChemin(j) && !j.delivery, legacyMockups: legacy, routed: !discussion && !horsDuChemin(j) && !j.delivery && conversationSettings().aiguillage && routedStep(currentStep(j)), ancienSite: ancienSiteEnRoute(r.project_id, j) };
+  return { discussion, inJourney: !horsDuChemin(j) && !j.delivery, legacyMockups: legacy, routed: !discussion && !horsDuChemin(j) && !j.delivery && conversationSettings().aiguillage && routedStep(currentStep(j)), ancienSite: ancienSiteEnRoute(r.project_id, j), sitePrefait: !!r.project_id && sitePrefait(r.project_id) };
 }
 
 /**

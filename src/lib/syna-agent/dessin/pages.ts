@@ -63,6 +63,9 @@ export function pagesDuSite(m: Metier): { dessinees: PageADessiner[]; pretes: Pa
     pretes: [...(m.biens ? [{ cle: "bien", nom: "Un bien", pieces: ["tn-bien-galerie", "tn-bien-caracteristiques", "tn-bien-description", "tn-bien-energie", "tn-bien-quartier", "tn-bien-frais", "tn-bien-visite"] }] : []), ...pratiques],
   };
 }
+/** Les pages où l'on demande quelque chose (une table, un rendez-vous, un devis, une visite) : leur nom est aussi celui du bouton de l'en-tête. */
+export const PAGES_DE_DEMANDE = ["reservation", "devis", "visite"] as const;
+export const demandeDuMenu = (pages: readonly PageADessiner[], boutique: boolean): string | null => (boutique ? null : pages.find((p) => (PAGES_DE_DEMANDE as readonly string[]).includes(p.cle))?.nom ?? null);
 /** Les pages du menu, telles que le dessinateur les écrit dans l'en-tête. */
 export const menuDessine = (pages: readonly PageADessiner[], boutique: boolean): string[] => pages.filter((p) => !(boutique && p.cle === "product" && pages.some((x) => x.cle === "shop"))).map((p) => p.nom).slice(0, 6);
 

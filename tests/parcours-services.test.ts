@@ -117,6 +117,7 @@ describe("le parcours entier d'une entreprise de services", async () => {
       [dit("C'est noté.")],
     ]);
     if (process.env.PARCOURS) console.log("RESTE APRÈS", I.resteMaintenant(pid())!.join("\n"));
+    // Son geste suivant est la mise en ligne : l'outil arrive avec la validation, sans rouvrir le fil.
     await dire("Retire ce qui manque, et je valide", [[geste("custom_choose", { sansLesManques: true })], [dit("Ton site est validé. On le met en ligne ?")]]);
     expect(j().delivery).toBeTruthy();
     // Son accord vaut pour la suite : rien de ce qu'il a accepté de retirer ne lui est redemandé.
@@ -157,7 +158,9 @@ describe("le parcours entier d'une entreprise de services", async () => {
     expect(r.status).toBe(200);
     const [demande] = siteRequests(pid());
     expect(demande.fields, JSON.stringify(demande.fields)).toMatchObject({ name: "Camille Fictive" });
+    // Le même fil depuis la création de son site : elle ouvre le cahier du quotidien, ses outils arrivent avec.
     const vues = await dire("Quoi de neuf ?", [
+      [geste("cahier_ouvrir", { etape: "duree" })],
       [geste("demandes_lire")],
       () => [dit("Camille a une fuite à Bron depuis ce matin. Ta réponse est prête."), geste("message_preparer", { pour: "demande", id: demande.id, objet: "Votre fuite", texte: "Bonjour Camille, je peux passer aujourd'hui. Le déplacement et la première heure sont à 90 €. Je vous appelle dans l'heure. Marc" })],
       [dit("Tu l'envoies d'un geste. Je te prépare aussi le devis ?")],

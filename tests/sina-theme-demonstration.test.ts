@@ -322,8 +322,8 @@ describe("démonstration : deux sites complets montés avec les sections à tenu
     expect(pages).toContain("<b>Dix minutes au réveil</b><span>Trois postures, pas une de plus, pour commencer la journée sans la brusquer.</span>");
     expect(pages).toContain("<h1>Dix minutes au réveil</h1>");
     expect(pages).toContain('<ul data-tn-avis></ul><div class="tn-premier">');
-    // Aucun mot de la maison de thé, aucune photo d'exemple, rien à compléter.
-    expect(pages).not.toMatch(/Brindi|jasmin|rooibos|mélange|sachet|infus|\bthé\b|\btasse\b|en quelques mots|en une phrase|Nom d(?:u|e la) (?:premi|deuxi|troisi)/i);
+    // Aucun mot de la maison de thé dans ce qui se lit (le code des pièces, lui, sait compter des sachets), aucune photo d'exemple, rien à compléter.
+    expect(pages.replace(/<script\b[\s\S]*?<\/script>/g, "")).not.toMatch(/Brindi|jasmin|rooibos|mélange|sachet|infus|\bthé\b|\btasse\b|en quelques mots|en une phrase|Nom d(?:u|e la) (?:premi|deuxi|troisi)/i);
     expect(pages).not.toMatch(/photos\/[\w-]+\.jpg/);
     expect(pages).not.toMatch(/À compléter/);
     // Mise en boutique : aucun refus ; la page boutique, le journal et l'article lisent la boutique.

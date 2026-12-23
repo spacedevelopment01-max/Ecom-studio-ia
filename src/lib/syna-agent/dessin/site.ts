@@ -35,6 +35,7 @@ import { mockupImageRoute } from "../mockup-code/tools";
 import { phraseDuLogoFini } from "../planche-de-marque";
 import { deliveryBlocker } from "../site-checks";
 import type { ToolContext } from "../types";
+import { vouvoie } from "./voix";
 import { avecSesMots, avecSesPhotos, cleDeFiche, CODE_ACCUEIL_SYSTEM, CODE_PAGE_SYSTEM, CodeAccueilSchema, CodePageSchema, CORRIGER_SYSTEM, demandeDeCode, demandeDesFiches, demandeDesMots, destinations, FICHES_ECRITES, FICHES_SYSTEM, FichesSchema, monterLeSite, motsDuSite, MOTS_SYSTEM, MotsSchema, partiePourUnAutre, phraseDuBloc, PHOTOS_PAR_FICHE, rangerLaPage, textesDUnePartie, voixDuPlan, type FicheEcrite, type Montrer, type PageMontee, type PartieCodee, type PartieRangeeDuSite, type PhotoDuSite } from "./code";
 import { CODE_OUTPUT_TOKENS, codeModel, DESSIN_COUTS, imageMaxMicro, PHOTOS_ACCUEIL, PHOTOS_PAR_PLANCHE } from "./couts";
 import { dossierDuDessin, identiteDe, plat, produitsDEssai, produitsDuDessin } from "./dossier";
@@ -43,7 +44,7 @@ import { avecSesProduits, photosDesProduits, type DessinPayload } from "./job";
 import { matiereDuSite, montreDeLaPiece, sesPhotos, sesPhotosDites, sesPhotosEnPetit, type Matiere, type ProduitDuSite } from "./matiere";
 import { appliquerJugement, consignesDessins, coqueDuPlan, demandeDeRelecture, demandeImageDEssai, demandeImageDEssaiCorrigee, demandeRelectureImageDEssai, FIDELE_SYSTEM, FideleSchema, JUGE_SYSTEM, JugementSchema, nettoyerPlan, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, RELECTURE_IMAGE_D_ESSAI_SYSTEM, RelectureImageDEssaiSchema, ROLE_IMAGE_D_ESSAI, SECTIONS_ACCUEIL, slugMarque, type PlanPage, type RelectureImageDEssai, type SectionDuPlan } from "./methode";
 import { demander, dessinRelu, logoDuProjet, logoSurFondSombre, petit, sonTour, type ReferenceDeDessin, type Tache } from "./outils-de-tache";
-import { accorderLesPages, appliquerRetouche, boutABout, consigneDeRetouche, consignesDeLaPage, demandeDeRelectureDePage, demandeDeRetouche, demandeDuPlanDesPages, menuDessine, pagesDuSite, pagesPourLeJuge, pieceDe, PLAN_PAGES_SYSTEM, PlanDesPagesSchema, RETOUCHE_SYSTEM, RetoucheSchema, type PageADessiner, type PlanDUnePage } from "./pages";
+import { accorderLesPages, appliquerRetouche, boutABout, consigneDeRetouche, consignesDeLaPage, demandeDeRelectureDePage, demandeDuMenu, demandeDeRetouche, demandeDuPlanDesPages, menuDessine, pagesDuSite, pagesPourLeJuge, pieceDe, PLAN_PAGES_SYSTEM, PlanDesPagesSchema, RETOUCHE_SYSTEM, RetoucheSchema, type PageADessiner, type PlanDUnePage } from "./pages";
 import { demandeDeLaPlanche, demandeDuRegard, PLANCHE_SYSTEM, PlancheSchema, plancheDePhotos, pageEnColonnes, REGARD_SYSTEM, RegardSchema, type Regard } from "./regard";
 
 /** Dessins, photos et pages faits en même temps (le prix ne change pas ; son site arrive plus tôt). */
@@ -85,7 +86,7 @@ export async function runPages(ctx: JobContext, a: DessinPayload, p: Project) {
   const t: Tache = { ctx, p, capMicro: a.capMicro }, j = journalDe(a.conversationId), deja = siteDessine(p.id);
   if (!deja) throw new UserFacingError(L("Il faut d'abord les dessins de ton accueil : rien n'a été dépensé.", "Your home page drawings come first: nothing was spent."));
   const logo = logoDuProjet(p), m = matiereDuSite(p), siennes = sesPhotos(p.id, j), strategie = strategieChoisie(j), { dessinees } = pagesDuSite(m.metier), vedette = produitVedette(m, deja.accueil.plan);
-  const dossier = dossierDuDessin(p, j, { consigne: a.consigne ?? deja.accueil.consigne, retouches: a.retouches }), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique));
+  const dossier = dossierDuDessin(p, j, { consigne: a.consigne ?? deja.accueil.consigne, retouches: a.retouches }), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique), demandeDuMenu(dessinees, m.metier.boutique));
 
   // 1) Toutes les pages pensées d'un coup : c'est ce qui évite qu'elles se répètent.
   ctx.progress(0.03, L("Je réfléchis à toutes tes autres pages", "Planning every other page"));
@@ -131,7 +132,7 @@ export async function runPages(ctx: JobContext, a: DessinPayload, p: Project) {
 export async function runChangement(ctx: JobContext, a: DessinPayload, p: Project) {
   const t: Tache = { ctx, p, capMicro: a.capMicro }, j = journalDe(a.conversationId), s = siteDessine(p.id), mots = a.retouches?.trim() ?? "";
   if (!s || !mots) throw new UserFacingError(L("Aucun dessin à changer pour l'instant : rien n'a été dépensé.", "There is no drawing to change yet: nothing was spent."));
-  const logo = logoDuProjet(p), m = matiereDuSite(p), { dessinees } = pagesDuSite(m.metier), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique)), dossier = dossierDuDessin(p, j, { retouches: mots }), produits = produitsDuDessin(p, a.conversationId);
+  const logo = logoDuProjet(p), m = matiereDuSite(p), { dessinees } = pagesDuSite(m.metier), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique), demandeDuMenu(dessinees, m.metier.boutique)), dossier = dossierDuDessin(p, j, { retouches: mots }), produits = produitsDuDessin(p, a.conversationId);
   const tout: { cle: string; nom: string; plan: PlanPage | PageDessinee; dessins: DessinFait[] }[] = [{ cle: "home", nom: "Accueil", plan: s.accueil.plan, dessins: s.accueil.dessins }, ...(s.pages?.liste ?? []).map((x) => ({ cle: x.cle, nom: x.nom, plan: x, dessins: x.dessins }))];
 
   // 1) Comprendre ce qu'il veut, ses dessins sous les yeux.
@@ -338,7 +339,7 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
   const t: Tache = { ctx, p, capMicro: a.capMicro }, j = journalDe(a.conversationId), dessine = siteDessine(p.id), user = one<User>("SELECT * FROM users WHERE id=?", a.userId);
   if (!dessine?.pages || !user) throw new UserFacingError(L("Il faut d'abord les dessins de toutes tes pages : rien n'a été dépensé.", "The drawings of all your pages come first: nothing was spent."));
   const tc: ToolContext = { user, projectId: p.id, conversationId: a.conversationId, runId: a.runId, attachment: () => null };
-  const m = matiereDuSite(p), siennes = sesPhotos(p.id, j), dossier = dossierDuDessin(p, j, { consigne: a.consigne ?? dessine.accueil.consigne, retouches: a.retouches }), vedette = produitVedette(m, dessine.accueil.plan), fort = sinaModels().strong, { dessinees, pretes } = pagesDuSite(m.metier), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique));
+  const m = matiereDuSite(p), siennes = sesPhotos(p.id, j), dossier = dossierDuDessin(p, j, { consigne: a.consigne ?? dessine.accueil.consigne, retouches: a.retouches }), vedette = produitVedette(m, dessine.accueil.plan), fort = sinaModels().strong, { dessinees, pretes } = pagesDuSite(m.metier), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique), demandeDuMenu(dessinees, m.metier.boutique));
   const plans = [{ cle: "home", nom: "Accueil", idee: dessine.accueil.plan.idee, sections: dessine.accueil.plan.sections, facon: null as string | null, google: dessine.accueil.plan.google ?? null, dessins: dessine.accueil.dessins }, ...dessine.pages.liste.map((x) => ({ cle: x.cle, nom: x.nom, idee: x.idee, sections: x.sections, facon: x.facon ?? null, google: x.google ?? null, dessins: x.dessins }))];
   const chantiers: Chantier[] = plans.map((x) => { const page = dessinees.find((y) => y.cle === x.cle), piece = page ? pieceDe(page, x.facon) : null; return { cle: x.cle, nom: x.nom, idee: x.idee, sections: x.sections, ids: x.sections.flatMap((s, i) => (s.retiree ? [] : [i + 1])), dessins: x.dessins, google: x.google, piece: piece ? { id: piece.id, construction: piece.construction, apres: page!.piece!.apres } : null, brut: [], rangees: [], absentes: [] }; });
 
@@ -405,10 +406,11 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
   maison.brut = code0.parties;
   const autres = chantiers.slice(1), haut = assetData(getAsset(dessinDe(dessine.accueil.dessins, "1-haut")!.image)!);
   let ecrites = 0;
+  const vous = vouvoie(dessine.accueil.plan.sections.flatMap((x) => x.textes), !m.metier.boutique);
   // Ce que ses visiteurs verront dans chaque pièce, ses vraies données posées : seul ce qui y reste écrit est à dire avec sa voix.
   const faits = siteFacts(p, monterLeSite({ pages: [], pretes: [], coque: coqueDuPlan(dessine.accueil.plan, m.coque), tenue: TenueSchema.parse({}), feuille: "", dessins: {}, tache: ctx.job.id, boutique: m.metier.boutique, produits: [] })), montrer: Montrer = (html, page) => asShown(/data-dz-nom/.test(html) ? remplirAchat(html, { nom: vedette?.titre }) : html, faits, page);
   const mots = ctx.step("mots", async () => {
-    const vide = monterLeSite({ pages: chantiers.map((c): PageMontee => ({ cle: c.cle, nom: c.nom, idee: c.idee, parties: [], piece: c.piece })), pretes, coque: coqueDuPlan(dessine.accueil.plan, m.coque), tenue: TenueSchema.parse({}), feuille: code0.feuille, dessins: {}, tache: ctx.job.id, boutique: m.metier.boutique, produits: menuProducts(p.id) });
+    const vide = monterLeSite({ pages: chantiers.map((c): PageMontee => ({ cle: c.cle, nom: c.nom, idee: c.idee, parties: [], piece: c.piece })), pretes, coque: coqueDuPlan(dessine.accueil.plan, m.coque), tenue: TenueSchema.parse({}), feuille: code0.feuille, dessins: {}, tache: ctx.job.id, boutique: m.metier.boutique, vous, produits: menuProducts(p.id) });
     const l = motsDuSite(vide, id.marque, montrer, vedette?.titre);
     if (!l.length) return [];
     try { return (await demander(t, "dessin-mots", DESSIN_COUTS.mots.max, { task: "strategy", system: MOTS_SYSTEM, promptKey: "syna-dessin-mots-1", maxTokens: 14_000, usageKey: `${ctx.job.id}:mots`, routing: { difficulty: "standard", prefer: siteCopyModel() }, prompt: demandeDesMots({ dossier, accueil: voixDuPlan(dessine.accueil.plan.sections), mots: l, ouvertures: chantiers.flatMap((c) => (c.piece?.apres && c.ids.length ? [{ page: c.cle, textes: c.sections[c.ids[0] - 1].textes }] : [])) }) }, MotsSchema, { ensemble: true })).mots; }
@@ -431,10 +433,10 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
     const pages = chantiers.map((c): PageMontee => ({ cle: c.cle, nom: c.nom, idee: c.idee, google: c.google, parties: c.rangees.map((x) => x.section), piece: c.piece, ...(c.cle === "product" && vedette ? { produit: vedette.handle, phrase } : {}) }));
     const k = pages.findIndex((x) => x.cle === "product"), avecFiches = k >= 0 && fiches.length ? [...pages.slice(0, k), ...fiches, ...pages.slice(k + 1)] : pages;
     const habiller = (t: CustomTheme) => avecSesMots(avecSesPhotos(t, siennes.filter((x) => !dejaLa.has(x.id)).map((x) => ({ cle: x.cle, src: assetUrl({ id: x.id }) }))), id.marque, motsRendus, montrer);
-    const site = habiller(monterLeSite({ pages: avecFiches, pretes, coque, tenue, feuille: code0.feuille, dessins: dessinsRanges, tache: ctx.job.id, imagesDEssai: essaisPoses, boutique: m.metier.boutique, produits: menuProducts(p.id), metier, concept: dessine.accueil.plan.idee }));
+    const site = habiller(monterLeSite({ pages: avecFiches, pretes, coque, tenue, feuille: code0.feuille, dessins: dessinsRanges, tache: ctx.job.id, imagesDEssai: essaisPoses, boutique: m.metier.boutique, vous, produits: menuProducts(p.id), metier, concept: dessine.accueil.plan.idee }));
     // Une page que son métier demande et qui n'a pas été dessinée (un produit ajouté depuis, par exemple) se fait avec les pièces du Studio.
     const manque = missingPages(site, siteKind(tc)).flatMap((r) => { const x = pageDeSecours(r.keys, p, { biens: m.metier.biens > 0, carte: m.metier.plats > 0 }); return x ? [{ cle: x.key, nom: x.label, pieces: x.sections }] : []; });
-    return manque.length ? habiller(monterLeSite({ pages: avecFiches, pretes: [...pretes, ...manque], coque, tenue, feuille: code0.feuille, dessins: dessinsRanges, tache: ctx.job.id, imagesDEssai: essaisPoses, boutique: m.metier.boutique, produits: menuProducts(p.id), metier, concept: dessine.accueil.plan.idee })) : site;
+    return manque.length ? habiller(monterLeSite({ pages: avecFiches, pretes: [...pretes, ...manque], coque, tenue, feuille: code0.feuille, dessins: dessinsRanges, tache: ctx.job.id, imagesDEssai: essaisPoses, boutique: m.metier.boutique, vous, produits: menuProducts(p.id), metier, concept: dessine.accueil.plan.idee })) : site;
   };
 
   // 4) LE CONTRÔLE : ce qui se mesure (sans IA), puis un regard de directeur de création sur chaque page, et UNE reprise.

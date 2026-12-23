@@ -9,9 +9,11 @@ import { z } from "zod";
 import { achatVivant } from "../custom-theme/achat-vivant";
 import { INFOS, LISTES, PARTIE, partieDuSite, rangerFeuille, rangerPartie, repereDe, SOCLE_DIT, textesAbsents, textesDe, type Liste } from "../custom-theme/dessinees";
 import { libSection, withBrandName } from "../custom-theme/library";
+import { ENTETE_SERVICES } from "../custom-theme/familles";
 import { proposeMenu, validMenu, type MenuProduct } from "../custom-theme/menu";
 import { constructionsOf } from "../custom-theme/tenue";
 import { CONSIGNES } from "../custom-theme/tenue-base";
+import { auVous, avecSesPagesALui, pageDeDemande } from "./voix";
 import type { Coque } from "../custom-theme/tenue-coque";
 import { allSections, newUid, type CtPage, type CtSection, type CustomTheme } from "../custom-theme/theme";
 import type { Tenue } from "../custom-theme/tenue";
@@ -157,9 +159,9 @@ export function motsDeLaPiece(s: Pick<CtSection, "id">, page: string, html: stri
   for (const n of DomUtils.find((x) => x.type === "text", doc.children, true, 4_000) as unknown as Noeud[]) {
     const debut = n.startIndex ?? -1, fin = (n.endIndex ?? -2) + 1, brut = html.slice(debut, fin), t = texteNu(brut);
     if (debut < 0 || !/\p{L}{2}/u.test(t) || /\[À compléter/i.test(t)) continue;
-    let vivant = false, option = false;
-    for (let x = n.parent as Noeud | null; x; x = x.parent as Noeud | null) { if (x.name === "style" || x.name === "svg") vivant = true; if (x.name === "option") option = true; if (x.attribs && Object.keys(x.attribs).some((k) => /^data-(?:tn|dz)-/.test(k) && k !== "data-tn-c" && k !== "data-tn-boutique")) vivant = true; }
-    const consigne = consignes.some((c) => c === t.toLocaleLowerCase("fr-FR") || (c.length > 12 && t.length > 6 && c.includes(t.toLocaleLowerCase("fr-FR"))));
+    let vivant = false, option = false, /** Un bouton, un lien, une étiquette : jamais une consigne, jamais vidé. */ usage = false;
+    for (let x = n.parent as Noeud | null; x; x = x.parent as Noeud | null) { if (x.name === "style" || x.name === "svg") vivant = true; if (x.name === "option") option = true; if (["a", "button", "label", "summary"].includes(x.name ?? "")) usage = true; if (x.attribs && Object.keys(x.attribs).some((k) => /^data-(?:tn|dz)-/.test(k) && k !== "data-tn-c" && k !== "data-tn-boutique")) vivant = true; }
+    const consigne = consignes.some((c) => c === t.toLocaleLowerCase("fr-FR") || (!usage && c.length > 12 && t.length > 6 && c.includes(t.toLocaleLowerCase("fr-FR"))));
     // Dans une partie remplie par les données du client, seul ce qui y reste une fois remplie est à écrire (un titre, un filtre, un total).
     if (restent ? !restent.has(t) : vivant) continue;
     if (option && !consigne) continue;
@@ -257,7 +259,7 @@ export type PageMontee = { cle: string; nom: string; idee: string; google?: { ti
 const LISTES_SANS_TITRE = new Set(["tn-catalogue", "tn-carte", "tn-biens", "tn-recherche-biens"]);
 export const sansSonTitre = (html: string): string => html.replace(/^(\s*<section\b[^>]*>)\s*<h[12]\b[^>]*>[\s\S]*?<\/h[12]>(?:\s*<p\b[^>]*>[\s\S]*?<\/p>)?/, "$1");
 /** Le vrai site : l'en-tête, le pied, chaque page dessinée avec sa pièce à sa place, puis les pages pratiques. Sans IA. */
-export function monterLeSite(o: { pages: readonly PageMontee[]; pretes: readonly PagePrete[]; coque: { entete: Coque; pied: Coque }; tenue: Tenue; feuille: string; dessins: Record<string, { idee: string; dessins: string[] }>; tache: string; /** Studio d'essai seulement. */ imagesDEssai?: Record<string, string>; boutique: boolean; produits: MenuProduct[]; metier?: string | null; concept?: string | null; recherche?: boolean }): CustomTheme {
+export function monterLeSite(o: { pages: readonly PageMontee[]; pretes: readonly PagePrete[]; coque: { entete: Coque; pied: Coque }; tenue: Tenue; feuille: string; dessins: Record<string, { idee: string; dessins: string[] }>; tache: string; /** Studio d'essai seulement. */ imagesDEssai?: Record<string, string>; boutique: boolean; /** Son accueil vouvoie : les pièces du Studio aussi. */ vous?: boolean; produits: MenuProduct[]; metier?: string | null; concept?: string | null; recherche?: boolean }): CustomTheme {
   const piece = (id: string, construction?: string | null, o2: { phrase?: string | null; sousOuverture?: boolean } = {}): CtSection => { const c = constructionsOf(id), k = c.find((x) => x.key === construction)?.key ?? c[0]?.key, html = id === "tn-achat" ? achatVivant(libSection(id)!.html, o2.phrase) : o2.sousOuverture && LISTES_SANS_TITRE.has(id) ? sansSonTitre(libSection(id)!.html) : null; return { uid: newUid(), id, ...(k ? { construction: k } : {}), ...(html ? { html } : {}) }; };
   const pages: CtPage[] = [
     ...o.pages.map((p): CtPage => { const sections = [...p.parties]; if (p.piece) sections.splice(Math.min(p.piece.apres, sections.length), 0, piece(p.piece.id, p.piece.construction, { phrase: p.phrase, sousOuverture: p.piece.apres > 0 })); return { key: p.cle, label: p.nom, sections, journey: p.idee, ...(p.google ? { seo: { title: p.google.titre, description: p.google.description } } : {}), ...(p.produit ? { product: p.produit } : {}) }; }),
@@ -270,8 +272,15 @@ export function monterLeSite(o: { pages: readonly PageMontee[]; pretes: readonly
     header: piece(o.coque.entete.piece, o.coque.entete.construction), footer: pied(), search: o.boutique && o.recherche !== false ? piece("tn-recherche", "panneau") : null,
     pages, tenue: o.tenue, rev: 0, at: Date.now(), chosen: false, ...(o.metier ? { metier: o.metier } : {}), ...(o.concept ? { concept: o.concept.slice(0, 400) } : {}),
   };
+  // Les pièces du Studio, avec les pages de ce site et la voix de son accueil : le rédacteur part de textes déjà justes.
+  for (const s of [t.header, t.footer, t.search, ...t.pages.flatMap((p) => p.sections)]) {
+    const html = s && s.id !== PARTIE ? s.html ?? libSection(s.id)?.html : null, juste = html ? avecSesPagesALui(s!.id, o.vous ? auVous(html) : html, pages, o.boutique) : null;
+    if (juste && juste !== html) s!.html = juste;
+  }
   const { menu } = validMenu(t, proposeMenu(t, o.produits, o.boutique ? "products" : "services"));
-  return menu.length ? { ...t, menu } : t;
+  // La page que porte déjà le bouton de l'en-tête n'est pas redite dans le menu.
+  const sans = t.header?.id === ENTETE_SERVICES ? menu.filter((x) => x.to !== pageDeDemande(pages).key) : menu, garde = sans.length >= 2 ? sans : menu;
+  return garde.length ? { ...t, menu: garde } : t;
 }
 /**
  * La photo d'exemple d'une pièce (le lieu, l'atelier) ne part jamais avec le site d'un client : une vraie photo à lui prend sa place,

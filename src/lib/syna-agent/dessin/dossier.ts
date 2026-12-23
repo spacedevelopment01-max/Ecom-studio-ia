@@ -39,7 +39,7 @@ export function produitsDuDessin(p: Project, conversationId: string | null | und
 export const nomPolice = (id: string | null | undefined) => (id ?? "").replace(/_[ni]\d$/, "").split("_").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 
 /** L'identité donnée aux dessins et au code (marque, couleurs, polices, menu, coordonnées). `menu` : les pages de SON site. */
-export function identiteDe(p0: Project, menu?: readonly string[]): Identite {
+export function identiteDe(p0: Project, menu?: readonly string[], demande: string | null = null): Identite {
   const p = avecLesPolicesDeLaMarque(p0);
   const b = p.brand, pal = b?.palette ?? {} as Record<string, string | undefined>;
   const sv = p.business === "services" ? p.services : null;
@@ -49,7 +49,7 @@ export function identiteDe(p0: Project, menu?: readonly string[]): Identite {
     couleurs: [pal.primary && `couleur principale ${pal.primary}`, pal.dark && `sombre ${pal.dark}`, pal.accent && `touches ${pal.accent}`, pal.light && `clair ${pal.light}`, pal.secondary && `secondaire ${pal.secondary}`].filter(Boolean).join(", "),
     polices: `Titres en ${nomPolice(b?.fonts?.heading) || "une linéale grasse"}, textes en ${nomPolice(b?.fonts?.body) || "une linéale simple"}`,
     menu: menu?.length ? [...menu] : [L("Accueil", "Home"), L("À propos", "About"), L("Contact", "Contact")],
-    telephone: sv?.phone?.trim() || null, horaires: sv?.hours?.trim() || null, zone: sv?.area?.trim() || null,
+    demande, telephone: sv?.phone?.trim() || null, horaires: sv?.hours?.trim() || null, zone: sv?.area?.trim() || null,
     liensPied: [L("Mentions légales", "Legal notice"), L("Confidentialité", "Privacy"), L("Contact", "Contact")],
   };
 }

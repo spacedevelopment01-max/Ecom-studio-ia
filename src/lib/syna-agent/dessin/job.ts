@@ -25,7 +25,7 @@ import { garderSiteDessine, type DessinFait } from "./etat";
 import { dejaVus, matiereDuSite, sesPhotos, sesPhotosDites, sesPhotosEnPetit } from "./matiere";
 import { appliquerJugement, consignesDessins, coqueDuPlan, coquesDites, coquesPossibles, demandeDeRelecture, JUGE_SYSTEM, JugementSchema, nettoyerPlan, PLAN_SYSTEM, PlanSchema, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, type PlanPage } from "./methode";
 import { demander, dessinRelu, logoDuProjet, logoSurFondSombre, type ReferenceDeDessin, type Tache } from "./outils-de-tache";
-import { menuDessine, pagesDuSite } from "./pages";
+import { demandeDuMenu, menuDessine, pagesDuSite } from "./pages";
 
 export * from "./couts";
 export * from "./dossier";
@@ -52,7 +52,7 @@ export async function runDessinJob(ctx: JobContext) {
 async function runAccueil(ctx: JobContext, a: DessinPayload, p: Project) {
   const t: Tache = { ctx, p, capMicro: a.capMicro }, j = (() => { try { return journeyOf(a.conversationId); } catch { return null; } })();
   const logo = logoDuProjet(p), m = matiereDuSite(p), siennes = sesPhotos(p.id, j), dossier = dossierDuDessin(p, j, { consigne: a.consigne });
-  const id = identiteDe(p, menuDessine(pagesDuSite(m.metier).dessinees, m.metier.boutique));
+  const { dessinees } = pagesDuSite(m.metier), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique), demandeDuMenu(dessinees, m.metier.boutique));
   // La stratégie choisie (méthode retenue) : elle guide les textes, jamais recopiée (hors accroche et signature).
   const strategie = strategieChoisie(j);
 
