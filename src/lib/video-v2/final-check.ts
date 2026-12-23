@@ -17,7 +17,7 @@ import type { VideoDocument } from "./types";
 import type { VideoExport } from "./store";
 
 export type CheckStatus = "ok" | "issue" | "unchecked";
-export type CheckItem = { id: string; label: string; status: CheckStatus; detail: string; clipId?: string; /** Contraste : couleur de titre lisible proposée pour chaque plan à reprendre (correction ciblée). */ fixes?: Record<string, string> };
+export type CheckItem = { id: string; label: string; status: CheckStatus; detail: string; clipId?: string; /** Contraste : couleur lisible proposée pour le titre de chaque plan à reprendre, et pour la marque et sa phrase (`plan:fin`) ; correction ciblée. */ fixes?: Record<string, string> };
 
 const toHex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
 
@@ -68,7 +68,7 @@ export async function finalCheck(doc: VideoDocument, ex: Pick<VideoExport, "file
     const contrastIssues: string[] = [];
     const fixes: Record<string, string> = {};
     for (const c of doc.clips) {
-      const title = c.overlays.find((l) => l.kind === "text");
+      const title = c.overlays.find((l) => l.kind === "text" && !l.id.startsWith("closing-")) ?? c.overlays.find((l) => l.kind === "text"), fin = c.overlays.filter((l) => l.kind === "text" && l.id.startsWith("closing-") && l !== title);
       if (c.id !== "end-card") prints.push({ id: c.id, fp: await fingerprint(await frameAt(ex.file, t + c.durationS * 0.5, dir, `${c.id}-mid`, ex.durationS)) });
       // Contraste du titre mesuré à trois instants du plan (après l'apparition, au milieu, avant la sortie).
       if (title && title.kind === "text") {
@@ -86,6 +86,16 @@ export async function finalCheck(doc: VideoDocument, ex: Pick<VideoExport, "file
           // Couleur qui garde le meilleur contraste au pire instant : blanc ou encre sombre.
           const best = ["#FFFFFF", o.darkInk ?? "#1A1A1A"].map((col) => ({ col, r: Math.min(...bgs.map((b) => contrastRatio(col, b))) })).sort((a, b) => b.r - a.r)[0];
           if (best.col !== title.color) fixes[c.id] = best.col;
+        }
+      }
+      // La marque et sa phrase, à la fin du plan : la date d'une offre restait en blanc sur un fond clair (vu le 23 décembre 2026).
+      if (fin.length) {
+        const img = await frameAt(ex.file, t + c.durationS - 0.4, dir, `${c.id}-fin`, ex.durationS), bgs = await Promise.all(fin.map((l) => meanColor(img, l))), pire = (col: string) => Math.min(...bgs.map((b) => contrastRatio(col, b)));
+        const actuel = Math.min(...fin.map((l, k) => (l.kind === "text" ? contrastRatio(l.color, bgs[k]) : 99)));
+        if (actuel < Math.min(3, g.colors.minContrast)) {
+          contrastIssues.push(`${c.id}, fin (${actuel}:1)`);
+          const best = ["#FFFFFF", o.darkInk ?? "#1A1A1A"].sort((a, b) => pire(b) - pire(a))[0];
+          if (fin.some((l) => l.kind === "text" && l.color !== best)) fixes[`${c.id}:fin`] = best;
         }
       }
       t += c.durationS;

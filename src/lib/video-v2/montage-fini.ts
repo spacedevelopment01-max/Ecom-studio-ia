@@ -11,14 +11,15 @@ import { C } from "../i18n-server";
 import { assetData, getAsset, type Asset } from "../library";
 import type { Layer } from "../ad-doc/types";
 import type { Project } from "../projects";
-import { frame, imageLayer, overlayText, rectLayer, textLayer, buttonLayer } from "./doc";
+import { frame, imageLayer, overlayText, RAPPROCHEMENT, rectLayer, textLayer, buttonLayer } from "./doc";
 import { avecMentionObligatoire } from "./ops";
 import { docMontage, remplitLeCadre, type DemandeMontage } from "./montage-photos";
+import { motsAuCalme } from "./mots-au-calme";
 import { reformatVideoDoc } from "./reformat";
 import type { CameraMove, Clip, VideoAspect, VideoDocument } from "./types";
 
 type Bande = { /** Ce qui bouge dans cette partie de l'image : plus c'est bas, plus elle est calme. */ remue: number; /** 0 (noir) à 255 (blanc). */ clair: number };
-export type Regard = { haut: Bande; bas: Bande; bords: { haut: string; bas: string } };
+export type Regard = { haut: Bande; bas: Bande; bords: { haut: string; bas: string }; /** La part vide de la photo avant le produit, à gauche ou à droite (la plus petite des deux). */ vide: number };
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("")}`;
 const lum = (h: string) => /^#[0-9a-f]{6}$/i.test(h) ? parseInt(h.slice(1, 3), 16) * 0.299 + parseInt(h.slice(3, 5), 16) * 0.587 + parseInt(h.slice(5, 7), 16) * 0.114 : 128;
@@ -36,7 +37,11 @@ export async function regarder(a: Asset, w: number, h: number, safe: VideoDocume
     const haut = (safe.top / h) * H, bas = H - (safe.bottom / h) * H, part = H * 0.17;
     const petit = await sharp(brut).flatten({ background: "#ffffff" }).resize(48, 48, { fit: "fill" }).removeAlpha().raw().toBuffer();
     const rangee = (de: number) => { let r = 0, v = 0, b = 0; for (let y = de; y < de + 2; y++) for (let x = 0; x < 48; x++) { const i = (y * 48 + x) * 3; r += petit[i]; v += petit[i + 1]; b += petit[i + 2]; } return hex(r / 96, v / 96, b / 96); };
-    return { haut: bande(haut, haut + part), bas: bande(bas - part, bas), bords: { haut: rangee(0), bas: rangee(46) } };
+    // Une colonne est vide quand rien ne s'y dessine : un fond doux ou une ombre, oui ; le bord d'un produit ou une matière, non.
+    const l = 480, { data: c, info } = await sharp(brut).flatten({ background: "#ffffff" }).resize(l).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const dessine = (x: number) => { let n = 0; for (let y = 1; y < info.height && n < 3; y++) { const i = (y * l + x) * 3; if ([0, 1, 2].some((k) => Math.max(Math.abs(c[i + k] - c[i + k - l * 3]), Math.abs(c[i + k] - c[i + k + 3])) > 14)) n++; } return n > 2; };
+    let vide = 0; while (vide < l * 0.06 && !dessine(vide) && !dessine(l - 2 - vide)) vide++;
+    return { haut: bande(haut, haut + part), bas: bande(bas - part, bas), bords: { haut: rangee(0), bas: rangee(46) }, vide: vide / l };
   } catch { return null; }
 }
 
@@ -60,9 +65,20 @@ function placeSousLesMots(ratio: number, { W, H, safe, hTexte, part = 1 }: Cadre
   return { y0, x: Math.round((W - w) / 2), y: y0 + hTexte + ecart, w, h };
 }
 
+/** Une caméra qui glisse agrandit l'image et la déplace : la photo reste assez petite pour que rien d'elle ne sorte de l'écran, du début à la fin. */
+const PART_DE_LA_LARGEUR: Partial<Record<CameraMove, number>> = { pan_left: 0.836, pan_right: 0.836, tilt_up: 0.909 };
+
 /** La photo entière, sur les couleurs de ses propres bords, sous ses mots. */
-function poserEntiere(p: Project, a: Asset, r: Regard, o: Cadre & { animate: "fade" | "none"; camera: CameraMove }): { y0: number; source: Clip["source"] } {
-  const { W, H } = o, { y0, x, y: yPhoto, w, h } = placeSousLesMots((a.width ?? 1) / (a.height ?? 1), o), bordABord = w >= W * 0.985;
+function poserEntiere(p: Project, a: Asset, r: Regard, o: Omit<Cadre, "part"> & { animate: "fade" | "none"; camera: CameraMove }): { y0: number; source: Clip["source"] } {
+  const { W, H } = o, ratio = (a.width ?? 1) / (a.height ?? 1);
+  let place = placeSousLesMots(ratio, { ...o, part: PART_DE_LA_LARGEUR[o.camera] }), ampleur = 1;
+  // Une caméra qui s'approche ne mange que le vide autour du produit : elle s'approche moins quand il touche presque les bords ; quand il n'y a
+  // pas de vide, la photo se pose un peu plus petite. Avant, un produit photographié de près perdait ses deux bouts à la fin du plan.
+  if ((o.camera === "push_in" || o.camera === "pull_out") && place.w * (1 + RAPPROCHEMENT) > W) {
+    ampleur = Math.min(1, (W / (place.w * (1 - 2 * r.vide)) - 1) / RAPPROCHEMENT);
+    if (ampleur < 0.3) { place = placeSousLesMots(ratio, { ...o, part: 0.9 }); ampleur = 1; }
+  }
+  const { y0, x, y: yPhoto, w, h } = place, bordABord = w >= W * 0.985;
   const fond = rectLayer("bg", C("Fond", "Background"), "background", { x: 0, y: 0, w: W, h: H }, { type: "linear", angle: 90, stops: [{ offset: 0, color: r.bords.haut }, { offset: Math.min(0.98, yPhoto / H), color: r.bords.haut }, { offset: Math.min(0.99, (yPhoto + h) / H), color: r.bords.bas }, { offset: 1, color: r.bords.bas }] });
   const photo = { ...imageLayer("product", C("Photo", "Photo"), "product", { x, y: yPhoto, w: Math.round(w), h: Math.round(h) }, a.id, "cover"), radius: bordABord ? 0 : Math.round(Math.min(W, H) * 0.022) };
   // D'un bord à l'autre, la photo se fond dans son décor : aucune couture en haut ni en bas.
@@ -71,11 +87,8 @@ function poserEntiere(p: Project, a: Asset, r: Regard, o: Cadre & { animate: "fa
     rectLayer("fondu-haut", C("Fondu", "Fade"), "decor", { x: 0, y: yPhoto - 1, w: W, h: fondu }, { type: "linear", angle: 90, stops: [{ offset: 0, color: vers(r.bords.haut, 1) }, { offset: 1, color: vers(r.bords.haut, 0) }] }),
     rectLayer("fondu-bas", C("Fondu", "Fade"), "decor", { x: 0, y: Math.round(yPhoto + h) - fondu + 1, w: W, h: fondu }, { type: "linear", angle: 90, stops: [{ offset: 0, color: vers(r.bords.bas, 0) }, { offset: 1, color: vers(r.bords.bas, 1) }] }),
   ] : [];
-  return { y0, source: { kind: "doc", doc: frame(W, H, palette(p), brandTypo(p), p.brand?.name ?? "", [fond, photo, ...coutures], r.bords.haut), animate: o.animate, camera: o.camera } };
+  return { y0, source: { kind: "doc", doc: frame(W, H, palette(p), brandTypo(p), p.brand?.name ?? "", [fond, photo, ...coutures], r.bords.haut), animate: o.animate, camera: o.camera, ...(ampleur < 1 ? { ampleur: Math.round(ampleur * 100) / 100 } : {}) } };
 }
-
-/** Une caméra qui glisse agrandit l'image et la déplace : la photo reste assez petite pour que rien d'elle ne sorte de l'écran, du début à la fin. */
-const PART_DE_LA_LARGEUR: Partial<Record<CameraMove, number>> = { pan_left: 0.836, pan_right: 0.836, tilt_up: 0.909 };
 
 /**
  * UN PRODUIT ENTIER, ET JAMAIS UN MOT DESSUS : pour la photo animée de la vidéo guidée, et pour l'avant et l'après. Une photo d'une autre forme
@@ -83,19 +96,20 @@ const PART_DE_LA_LARGEUR: Partial<Record<CameraMove, number>> = { pan_left: 0.83
  * le titre, puis à la fin la marque, sa phrase et le bouton à la place du titre. Avant (vu à l'écran le 23 décembre 2026), une photo carrée
  * perdait 44 % d'elle-même dans une vidéo verticale, et le titre, la phrase et le bouton se posaient sur le produit, illisibles.
  * Une photo de la même forme que l'écran le remplit, sauf `toujours` (un autre format : ses mots sont déjà au-dessus d'elle).
+ * `garderLeTitre` : une offre reste écrite jusqu'au bout, la date et le bouton arrivent dessous.
  */
-export async function photosEntieres(p: Project, doc: VideoDocument, toujours = false): Promise<VideoDocument> {
+export async function photosEntieres(p: Project, doc: VideoDocument, { toujours = false, garderLeTitre = false } = {}): Promise<VideoDocument> {
   const { width: W, height: H, safe } = doc, pal = palette(p), encre = lum(pal.dark) < 110 ? pal.dark : "#1A1A1A";
   const clips = await Promise.all(doc.clips.map(async (c): Promise<Clip> => {
     const titre = c.overlays.find((l) => l.id === "ov-text" && l.kind === "text"), t = titre?.kind === "text" ? titre : null, fin = c.overlays.filter((l) => l.id.startsWith("closing-"));
     // Une seule ligne ne réserve pas la place de deux : la photo reste aussi grande que possible.
     const hTitre = !t ? 0 : t.text.length <= Math.floor(t.w / (t.font.size * 0.55)) ? Math.round(t.font.size * ((t.lineHeight ?? 1.1) + 0.3)) : Math.round(t.h);
-    const yFin = Math.min(...fin.map((l) => l.y)), hFin = fin.length ? Math.round(Math.max(...fin.map((l) => l.y + l.h)) - yFin) : 0, hTexte = Math.max(hTitre, hFin), cadre = { W, H, safe, hTexte };
+    const yFin = Math.min(...fin.map((l) => l.y)), hFin = fin.length ? Math.round(Math.max(...fin.map((l) => l.y + l.h)) - yFin) : 0, sousLeTitre = garderLeTitre && hTitre && hFin ? hTitre + Math.round(H * 0.015) : 0, hTexte = Math.max(hTitre, sousLeTitre + hFin), cadre = { W, H, safe, hTexte };
     let pose: { y0: number; source: Clip["source"] } | null = null, fond = "";
     if (c.source.kind === "image") {
       // Plus strict que le montage gratuit (un cinquième de la photo peut y sortir de l'écran) : ici, c'est le produit qu'on vend.
       const a = getAsset(c.source.assetId), forme = ((a?.width ?? 1) / (a?.height ?? 1)) * (H / W), r = a && (toujours || Math.min(forme, 1 / forme) < 0.94) ? await regarder(a, W, H, safe) : null;
-      if (a && r) { pose = poserEntiere(p, a, r, { ...cadre, animate: "none", camera: c.source.motion, part: PART_DE_LA_LARGEUR[c.source.motion] }); fond = r.bords.haut; }
+      if (a && r) { pose = poserEntiere(p, a, r, { ...cadre, animate: "none", camera: c.source.motion }); fond = r.bords.haut; }
     } else if (c.source.kind === "doc" && c.source.doc.layers.every((l) => l.id === "bg" || l.id === "product")) {
       const s = c.source, produit = s.doc.layers.find((l) => l.id === "product"), a = produit?.kind === "image" && produit.assetId ? getAsset(produit.assetId) : null;
       if (a?.width && a.height) {
@@ -106,20 +120,16 @@ export async function photosEntieres(p: Project, doc: VideoDocument, toujours = 
       }
     }
     if (!pose) return c;
-    const { y0, source } = pose, clair = lum(fond) >= 140, seule = !fin.some((l) => l.id === "closing-line");
+    const { y0, source } = pose, clair = lum(fond) >= 140;
     const lisible = <T extends { shadow: { color: string; blur: number; x: number; y: number } | null }>(l: T) => ({ ...l, color: clair ? encre : "#FFFFFF", shadow: { ...(l.shadow ?? { blur: 12, x: 0, y: 0 }), color: clair ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.65)", y: clair ? 0 : l.shadow?.y ?? 2 } });
     // Le titre s'efface sous la couleur du fond juste avant que la marque prenne sa place.
-    const voile = t && fin[0]?.anim ? [{ ...rectLayer("fin-voile", C("Fond", "Background"), "shape", { x: 0, y: y0, w: W, h: hTexte }, fond), anim: { ...fin[0].anim, delay: Math.max(0, fin[0].anim.delay - 0.25) } }] : [];
+    const voile = t && fin[0]?.anim && !sousLeTitre ? [{ ...rectLayer("fin-voile", C("Fond", "Background"), "shape", { x: 0, y: y0, w: W, h: hTexte }, fond), anim: { ...fin[0].anim, delay: Math.max(0, fin[0].anim.delay - 0.25) } }] : [];
     return {
       ...c, source,
       overlays: [
-        ...c.overlays.filter((l) => !fin.includes(l)).map((l) => (l === titre && t ? { ...lisible(t), y: y0 + Math.round((hTexte - hTitre) / 2), h: hTitre } : l)),
+        ...c.overlays.filter((l) => !fin.includes(l)).map((l) => (l === titre && t ? { ...lisible(t), y: y0 + (sousLeTitre ? 0 : Math.round((hTexte - hTitre) / 2)), h: hTitre } : l)),
         ...voile,
-        // La marque et sa phrase côte à côte ; sans phrase, la marque seule, au milieu.
-        ...fin.map((l) => ({
-          ...(l.kind === "text" ? { ...lisible(l), ...(l.id === "closing-line" ? { align: "left" as const, balance: true } : seule ? { x: safe.side, w: W - safe.side * 2, align: "center" as const } : {}) } : seule && l.kind !== "button" ? { ...l, x: Math.round((W - l.w) / 2) } : l),
-          y: y0 + l.y - yFin,
-        })),
+        ...fin.map((l) => ({ ...(l.kind === "text" ? lisible(l) : l), y: y0 + sousLeTitre + l.y - yFin })),
       ],
     };
   }));
@@ -131,11 +141,15 @@ export async function photosEntieres(p: Project, doc: VideoDocument, toujours = 
  * déplacés comme de simples calques, ils laissaient le fond en colonne au milieu de l'écran.
  */
 export async function dansUnAutreFormat(p: Project, src: VideoDocument, aspect: VideoAspect): Promise<VideoDocument> {
+  // Une offre gardée jusqu'au bout n'a pas de voile : elle le reste dans l'autre format.
+  const garderLeTitre = src.clips.some((c) => ["ov-text", "closing-"].every((x) => c.overlays.some((l) => l.id.startsWith(x))) && !c.overlays.some((l) => l.id === "fin-voile"));
   const d = reformatVideoDoc({ ...src, clips: src.clips.map((c) => ({ ...c, overlays: c.overlays.filter((l) => l.id !== "fin-voile") })) }, aspect);
-  return photosEntieres(p, { ...d, clips: d.clips.map((c): Clip => {
+  const pose = await photosEntieres(p, { ...d, clips: d.clips.map((c): Clip => {
     const photo = c.source.kind === "doc" ? c.source.doc.layers.find((l) => l.id === "product" && l.kind === "image" && l.fit === "cover") : null;
     return c.source.kind === "doc" && photo?.kind === "image" && photo.assetId && c.source.doc.layers.some((l) => l.id === "bg") ? { ...c, source: { kind: "image", assetId: photo.assetId, motion: c.source.camera ?? "static", crop: null } } : c;
-  }) }, true);
+  }) }, { toujours: true, garderLeTitre });
+  await motsAuCalme(p.id, pose);
+  return pose;
 }
 
 export async function docMontageFini(p: Project, d: DemandeMontage, images: Asset[]): Promise<VideoDocument> {

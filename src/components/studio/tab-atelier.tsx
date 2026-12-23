@@ -375,8 +375,8 @@ export function Scene({ etat, mode, setMode, type, setType, decor, setDecor, ajo
           </h2>
           <p className="mt-3 max-w-[470px] text-[15px] leading-relaxed text-white/75">
             {etat.produit.services
-              ? t("Votre vrai métier dans des images et des vidéos qui donnent envie. Chaque création est relue avant de vous être montrée.", "Your real work in images and videos that make people want it. Every creation is checked before you see it.")
-              : t("Votre vrai produit dans des images et des vidéos qui donnent envie. Chaque création est relue avant de vous être montrée.", "Your real product in images and videos that make people want it. Every creation is checked before you see it.")}
+              ? t("Votre vrai métier dans des images et des vidéos qui donnent envie. Chaque scène est relue avant de vous être montrée.", "Your real work in images and videos that make people want it. Every scene is checked before you see it.")
+              : t("Votre vrai produit dans des images et des vidéos qui donnent envie. Chaque scène est relue avant de vous être montrée.", "Your real product in images and videos that make people want it. Every scene is checked before you see it.")}
           </p>
           <div className="mt-5 inline-flex rounded-full border border-white/15 bg-white/[.08] p-1" role="radiogroup" aria-label={t("Ce que vous créez", "What you create")}>
             {(["image", "video"] as const).map((k) => (

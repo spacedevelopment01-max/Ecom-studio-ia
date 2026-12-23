@@ -410,10 +410,12 @@ export function buildSceneDoc(p: Project, clips: { assetId: string; durationS: n
     const lineH=(brief?.sizes.benefit??short*.05)*2.6;
     const layers=closing.layers.filter(l=>l.role!=="background" && !(l.kind==="button" && !plan.cta)).map(l=>{
       const layer={...l,id:`closing-${l.id}`,anim:{in:"fade" as const,delay:Math.max(0,last.durationS-holdS),dur:.35}};
-      if(l.id==="logo-card") return {...layer,x:safe.side,y:dockY,w:logoW,h:logoH};
-      if(l.id==="logo") return {...layer,x:safe.side+logoW*.08,y:dockY+logoH*.08,w:logoW*.84,h:logoH*.84};
-      if(l.id==="brand") return {...layer,x:safe.side,y:dockY,w:logoW,h:lineH};
-      if(l.id==="line") return {...layer,x:safe.side+logoW+gap,y:dockY,w:size.w-safe.side*2-logoW-gap,h:lineH};
+      // La marque à gauche, sa phrase à côté, lue d'un trait ; sans phrase, la marque seule, au milieu.
+      const logoX=plan.line?safe.side:(size.w-logoW)/2;
+      if(l.id==="logo-card") return {...layer,x:logoX,y:dockY,w:logoW,h:logoH};
+      if(l.id==="logo") return {...layer,x:logoX+logoW*.08,y:dockY+logoH*.08,w:logoW*.84,h:logoH*.84};
+      if(l.id==="brand") return {...layer,x:safe.side,y:dockY,w:plan.line?logoW:size.w-safe.side*2,h:lineH,...(plan.line&&l.kind==="text"?{align:"left" as const}:{})};
+      if(l.id==="line") return {...layer,x:safe.side+logoW+gap,y:dockY,w:size.w-safe.side*2-logoW-gap,h:lineH,...(l.kind==="text"?{align:"left" as const,balance:true}:{})};
       if(l.kind==="button") return {...layer,y:dockY+lineH+gap};
       return layer;
     });
@@ -786,7 +788,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   ctx?.progress(0.86, L("Montage : titres, logo, voix, musique", "Editing: titles, logo, voice, music"));
   const monte = applyWordingDeep(buildSceneDoc(req.binding?p:p0, clips, plan, aspect, req.as, timing, req.music !== false, brief), wording);
   // Photo animée d'un produit : montré entier, et jamais un mot sur lui. Un métier de services garde sa photo en plein cadre.
-  const doc = p0.business!=="services"&&clips.some(c=>c.safe) ? await (await import("./montage-fini")).photosEntieres(req.binding?p:p0,monte) : monte;
+  const doc = p0.business!=="services"&&clips.some(c=>c.safe) ? await (await import("./montage-fini")).photosEntieres(req.binding?p:p0,monte,{garderLeTitre:!!req.offre}) : monte;
 
   doc.meta.retakeCount=req.repair?1:0;
   if(req.approval) doc.meta.retakeBudgetMicro=req.quotedGeneration?0:req.approval.retakeMicro??Math.floor(req.approval.capMicro/(n+1));
@@ -813,6 +815,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   }
 
   if(req.purpose==="site"){doc.clips.forEach(c=>c.overlays=[]);doc.subtitles.cues=[];doc.audio.voice=[];doc.meta.initialSlot=req.initialSlot;doc.meta.siteAmbience=true;doc.platform="shop_page";}
+  else await (await import("./mots-au-calme")).motsAuCalme(projectId,doc);
   preserveClientVersion();
   await step(`${key}:document`, async () => saveVideoVersion(projectId, docKey, doc, { note: C(`Vidéo en ${clips.length} scènes`, `${clips.length}-scene video`) }));
   const texts: Record<string, string | undefined> = { ...fields, line: plan.line, cta: plan.cta, voiceEnd: plan.voiceEnd };
@@ -979,9 +982,9 @@ Reply { "scenes": [{ "still": "", "motion": "", "title": "" }, ...${req.scenes ?
             let items = await finalCheck(doc, ex, opts);
             const fixes = items.find((i) => i.id === "contrast")?.fixes;
             if (fixes && Object.keys(fixes).length) {
-              for (const c of doc.clips) for (const l of c.overlays) if (fixes[c.id] && l.kind === "text") {
-                const dark = fixes[c.id] !== "#FFFFFF";
-                Object.assign(l, { color: fixes[c.id], shadow: { ...(l.shadow ?? { blur: 12, x: 0, y: 0 }), color: dark ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.65)", y: dark ? 0 : l.shadow?.y ?? 2 } });
+              for (const c of doc.clips) for (const l of c.overlays) { const couleur = fixes[l.id.startsWith("closing-") ? `${c.id}:fin` : c.id]; if (!couleur || l.kind !== "text") continue;
+                const dark = couleur !== "#FFFFFF";
+                Object.assign(l, { color: couleur, shadow: { ...(l.shadow ?? { blur: 12, x: 0, y: 0 }), color: dark ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.65)", y: dark ? 0 : l.shadow?.y ?? 2 } });
               }
               fs.rmSync(ex.dir, { recursive: true, force: true });
               ex = await renderVideoFile(p.id, doc);

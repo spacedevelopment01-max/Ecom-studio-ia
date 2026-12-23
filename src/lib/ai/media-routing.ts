@@ -42,20 +42,20 @@ export const USAGE_INFO: Record<MediaUsage, { kind: MediaKind; need: Omit<MediaN
     kind: "image",
     need: {},
     label: { fr: "Images produit", en: "Product images" },
-    detail: { fr: "Décor généré puis produit réel composé par le studio ; image de départ des vidéos UGC (photo du produit en référence).", en: "Generated set, then the real product composited by the studio; opening frame of UGC videos (product photo as reference)." },
+    detail: { fr: "Le vrai produit dans une scène créée à partir de sa photo ; image de départ des vidéos UGC.", en: "The real product in a scene created from its photo; opening frame of UGC videos." },
   },
   product_edit: {
     kind: "image",
     need: { mask: true },
     label: { fr: "Retouches produit", en: "Product retouching" },
-    detail: { fr: "Retouche par masque de la photo réelle : le modèle repeint autour du produit, les pixels du produit sont remis à l'identique. Prioritaire pour les photos produit quand un modèle capable est choisi.", en: "Mask retouching of the real photo: the model repaints around the product, the product pixels are put back unchanged. Used first for product photos when a capable model is chosen." },
+    detail: { fr: "Photos du produit faites avec sa vraie photo, jointe à la demande et relues ensuite, et cadres agrandis dans l'atelier. Passe avant « Images produit ».", en: "Product photos made with its real photo, attached to the request and checked afterwards, and frames extended in the workshop. Used before \"Product images\"." },
     canBeOff: true,
   },
   ad_visual: {
     kind: "image",
     need: {},
     label: { fr: "Publicités visuelles", en: "Visual ads" },
-    detail: { fr: "Visuels des créations publicitaires (Advertising Engine V2) : produit réel par retouche ou composition, ou visuel d'ambiance.", en: "Ad creative visuals (Advertising Engine V2): real product via retouching or compositing, or a mood visual." },
+    detail: { fr: "Visuels des publicités : le vrai produit dans une scène créée à partir de sa photo, ou un visuel d'ambiance. Sert aussi aux retouches de l'atelier (fond, détail retiré, catalogue).", en: "Ad visuals: the real product in a scene created from its photo, or a mood visual. Also used for workshop edits (background, removed detail, catalogue)." },
   },
   social_image: {
     kind: "image",
@@ -80,7 +80,7 @@ export const USAGE_INFO: Record<MediaUsage, { kind: MediaKind; need: Omit<MediaN
     kind: "video",
     need: { imageToVideo: true },
     label: { fr: "Vidéos produit", en: "Product videos" },
-    detail: { fr: "Plans vidéo animés à partir d'une scène contenant le produit réel (montages, publicités vidéo, Video Engine V2).", en: "Video shots animated from a scene containing the real product (edits, video ads, Video Engine V2)." },
+    detail: { fr: "Plans vidéo animés à partir d'une scène contenant le produit réel (montages, publicités vidéo).", en: "Video shots animated from a scene containing the real product (edits, video ads)." },
   },
   text_video: {
     kind: "video",

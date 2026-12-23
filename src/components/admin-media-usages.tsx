@@ -93,8 +93,8 @@ export function MediaUsagesPanel({ data, post }: { data: MediaUsageData; post: P
               </div>
               {u.canBeOff && (
                 <label className="flex min-h-11 items-center gap-2 text-sm">
-                  <input type="checkbox" className="size-5" checked={u.off} onChange={(e) => send(u.usage, { off: e.target.checked }, e.target.checked ? t("Retouche par masque coupée : décor généré + produit composé.", "Mask retouching off: generated set + composited product.") : t("Retouche par masque rétablie.", "Mask retouching restored."))} />
-                  {t("Ne pas retoucher par masque (les photos produit passent par « Images produit » : décor généré + produit composé)", "Don't use mask retouching (product photos go through \"Product images\": generated set + composited product)")}
+                  <input type="checkbox" className="size-5" checked={u.off} onChange={(e) => send(u.usage, { off: e.target.checked }, e.target.checked ? t("Réglage coupé : les photos du produit prennent le modèle de « Images produit ».", "Setting off: product photos use the \"Product images\" model.") : t("Réglage rétabli.", "Setting restored."))} />
+                  {t("Couper ce réglage : les photos du produit prennent le modèle de « Images produit »", "Turn this setting off: product photos use the \"Product images\" model")}
                 </label>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
