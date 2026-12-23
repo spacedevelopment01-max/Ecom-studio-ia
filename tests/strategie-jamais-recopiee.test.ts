@@ -91,7 +91,11 @@ describe("la stratégie jamais recopiée : le plan de l'accueil dessiné", async
     const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
     expect(job).toContain("${recopiesPourLeJuge(recopiesDuPlan(plan0, strategie))}");
     expect(job).toMatch(/const recopies = recopiesDuPlan\(plan, strategie\)/);
-    expect(job.match(/\.\.\.\(recopies\.length \? \{ recopies \} : \{\}\)/g)?.length).toBe(2);
+    expect(job).toContain("...(recopies.length ? { recopies } : {})");
+    // Les autres pages de son site : même relevé donné au juge, même compte rendu.
+    const site = fs.readFileSync("src/lib/syna-agent/dessin/site.ts", "utf8");
+    expect(site).toContain("${recopiesPourLeJuge(recopiesDuPlan(bout, strategie))}");
+    expect(site).toContain("...(recopies.length ? { recopies } : {})");
   });
 });
 

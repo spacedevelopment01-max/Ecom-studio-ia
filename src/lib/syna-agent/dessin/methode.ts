@@ -1,35 +1,60 @@
 /**
  * Méthode « dessiner puis coder » (19 novembre 2026, accord du propriétaire : « essaie avec sina, apprends-lui ce que tu
- * as appris et fais-lui faire l'accueil »). D'après le thème qu'il a fait faire à ChatGPT : on réfléchit d'abord à toute
- * la page (le plan), un juge relit les faits, le modèle d'images dessine la page (ordinateur, puis téléphone), puis le
- * modèle de code écrit le thème Shopify d'après le plan et les dessins. Ce fichier : les consignes et les calculs sans IA.
- * Le savoir est dans le cahier `docs/sina-savoir/dessiner-puis-coder.md` (lu par les spécialistes).
+ * as appris et fais-lui faire l'accueil » ; toutes les pages depuis le 23 décembre 2026). On réfléchit d'abord à toute la page
+ * (le plan), un juge relit les faits, le modèle d'images la dessine (ordinateur, puis le premier écran du téléphone), un relecteur
+ * regarde chaque dessin. Ce fichier : les consignes et les calculs de l'accueil et de ses dessins, sans IA ; les autres pages sont
+ * dans `pages.ts`, le code dans `code.ts`. Le savoir est dans le cahier `docs/sina-savoir/dessiner-puis-coder.md`.
  */
 import { z } from "zod";
 import { libelleDeLaRecopie, recopieDeLaStrategie, REGLE_DE_LA_RECOPIE, type RecopieDeLaStrategie } from "../angles-v2/communication";
 import type { StrategieV2 } from "../angles-v2/dossier";
+import { LISTES, type Liste } from "../custom-theme/dessinees";
+import { ENTETES, PIEDS, type Coque } from "../custom-theme/tenue-coque";
 
 /** Nombre de sections de l'accueil (décision du propriétaire du 19 novembre 2026 : « on garde 8 à 10 sections »). */
 export const SECTIONS_ACCUEIL = { min: 8, max: 10 } as const;
 
+/** Une section pensée par le concepteur, sur l'accueil comme sur les autres pages (`pages.ts`). */
+export const SectionSchema = z.object({
+  nom: z.string().min(2).max(80),
+  pourquoi: z.string().max(300),
+  disposition: z.string().min(10).max(700),
+  fond: z.string().max(60),
+  textes: z.array(z.string().min(1).max(600)).min(1).max(30),
+  /** La liste que cette section montre (dessinees.ts) : remplie par le Studio avec les vraies données, à chaque affichage. */
+  vit: z.enum(Object.keys(LISTES) as [Liste, ...Liste[]]).nullable().optional().catch(null),
+  photo: z.string().max(400).nullable(),
+  /** Le produit (nom exact) que la photo met en scène, s'il a sa vraie photo ; sinon null. */
+  produit: z.string().max(120).nullable().optional().catch(null),
+  /** Format de la photo dans la section. */
+  format: z.enum(["paysage", "portrait", "carre"]).nullable().optional().catch(null),
+  /** Une photo qui existe déjà et va ici telle quelle : envoyée par le client (« C2 »), ou créée avec sa planche de marque (« M1 »). */
+  sienne: z.string().max(4).nullable().optional().catch(null),
+  /** Sur la fiche d'un produit : la partie ne vaut que pour CE produit (vrai), ou pour toute la marque (faux). */
+  propre: z.boolean().nullable().optional().catch(null),
+  /** Retirée à la demande du client après avoir vu ses dessins : elle garde son numéro, elle ne se dessine ni ne se code plus. */
+  retiree: z.boolean().optional().catch(undefined),
+});
+export type SectionDuPlan = z.infer<typeof SectionSchema>;
+/** L'allure des pièces qui fonctionnent (boutons, titres, cadres), pour qu'elles soient de la même main que les dessins. */
+export const AllureSchema = z.object({ titres: z.enum(["fins", "gras", "capitales"]).catch("fins"), bouton: z.enum(["pilule", "droit", "etiquette", "ombre"]).catch("droit"), cadre: z.enum(["droit", "penche"]).catch("droit") });
+/** Ce que Google montre d'une page : son titre et sa phrase. */
+export const GoogleSchema = z.object({ titre: z.string().max(90), description: z.string().max(220) });
+
 export const PlanSchema = z.object({
   idee: z.string().min(10).max(400),
-  sections: z.array(z.object({
-    nom: z.string().min(2).max(80),
-    pourquoi: z.string().max(300),
-    disposition: z.string().min(10).max(700),
-    fond: z.string().max(60),
-    textes: z.array(z.string().min(1).max(400)).min(1).max(24),
-    photo: z.string().max(400).nullable(),
-    /** Le produit (nom exact) que la photo met en scène, s'il a sa vraie photo ; sinon null. */
-    produit: z.string().max(120).nullable().optional().catch(null),
-    /** Format de la photo dans la section. */
-    format: z.enum(["paysage", "portrait", "carre"]).nullable().optional().catch(null),
-  })).min(SECTIONS_ACCUEIL.min).max(SECTIONS_ACCUEIL.max),
+  sections: z.array(SectionSchema).min(SECTIONS_ACCUEIL.min).max(SECTIONS_ACCUEIL.max),
   /** La page en trois morceaux de hauteur égale pour la dessiner : les numéros des sections (à partir de 1). */
   morceaux: z.array(z.array(z.number().int().min(1))).length(3),
+  /** L'en-tête et le pied de tout le site, choisis parmi ceux du Studio (`COQUES`), et l'allure des pièces qui fonctionnent. */
+  entete: z.string().max(40).nullable().optional().catch(null),
+  pied: z.string().max(40).nullable().optional().catch(null),
+  allure: AllureSchema.nullable().optional().catch(null),
+  google: GoogleSchema.nullable().optional().catch(null),
 });
 export type PlanPage = z.infer<typeof PlanSchema>;
+/** Ce que les calculs sans IA lisent d'un plan : ses sections, que ce soit l'accueil ou une autre page. */
+export type PlanDesSections = Pick<PlanPage, "sections">;
 
 export const JugementSchema = z.object({
   corrections: z.array(z.object({
@@ -47,56 +72,16 @@ export type Jugement = z.infer<typeof JugementSchema>;
 export const FideleSchema = z.object({ fidele: z.boolean(), defaut: z.string().max(300) });
 export const FIDELE_SYSTEM = `Tu es le contrôleur qualité d'une marque. On te montre la VRAIE photo d'un produit (image 1), puis une photo créée pour son site qui doit le mettre en scène (image 2). Le produit de l'image 2 est-il bien le MÊME que celui de l'image 1 : même forme générale, mêmes proportions, même couleur, mêmes détails visibles (anses, sangle, fermoir, rabat, coutures) ? Un autre angle, une autre lumière ou un autre décor ne comptent pas comme un défaut. Il y a défaut si la forme est changée (déformé, une autre silhouette), si la couleur est différente, s'il manque ou s'ajoute un élément, ou si plusieurs exemplaires apparaissent. Réponds en JSON : fidele (vrai ou faux), defaut (le défaut en une phrase, vide s'il n'y en a pas).`;
 
-export const CodeSchema = z.object({
-  files: z.array(z.object({ path: z.string().min(3).max(120), content: z.string().min(1) })).min(4).max(30),
-  notes: z.string().max(1200),
-});
-export type CodePage = z.infer<typeof CodeSchema>;
-
 export const PLAN_SYSTEM = `Tu es le directeur artistique et le concepteur-rédacteur d'une petite agence qui fait les meilleurs sites. Tu fais le PLAN de la PAGE D'ACCUEIL d'un site, d'après le dossier du projet ci-dessous et rien d'autre, en suivant la méthode de ton cahier « Dessiner puis coder une page ».
-Elle a ${SECTIONS_ACCUEIL.min} à ${SECTIONS_ACCUEIL.max} sections (sans compter l'en-tête et le pied de page) : c'est TOI qui les choisis, pour CE métier et CE client, pas un modèle tout fait. Chaque section répond à une question que ce visiteur se pose, au moment où il se la pose ; aucune ne répète le sujet ni la disposition d'une autre ; jamais deux dispositions pareilles à la suite ; la première est une ouverture en grande photo pleine avec le titre dessus ; la dernière donne envie d'agir. Les textes sont en français, clairs à la première lecture, font ressentir une scène ; un même fait ne se dit qu'une fois. Le nom d'une prestation ou d'un produit et son prix s'écrivent tels que le dossier les donne ; un prix que le dossier ne donne qu'à peu près (« environ », « vers », « à partir de », une fourchette) s'écrit « [À compléter : prix exact] », jamais un prix approché sur une boutique. Rien d'inventé : aucun avis, aucun chiffre, aucune promesse, aucun détail absent du dossier. Jamais un blanc à remplir (« __ / __ / ____ ») ni un autre « [À compléter] » sur l'accueil : une information qui manque ne s'y montre pas. La disposition et la photo ne décrivent jamais l'allure d'un produit SANS photo (forme, couleur, matière) : sa place est un cadre « Ta photo ici ». Pas de pictogramme dessiné. Aucune personne sur les photos. La photo de l'ouverture est une scène d'ensemble de l'univers de la marque, jamais un emplacement vide. CHAQUE photo du site est créée pour sa section (comme sur une maquette d'agence où chaque emplacement a sa photo) : quand un produit a sa vraie photo, des mises en scène de ce produit complètent les photos (l'ouverture, une ambiance, un détail). Les photos VARIENT d'une section à l'autre (décor, surface, cadrage, distance, moment de la journée) ; un même produit est mis en scène deux fois au plus.
-Réponds en JSON : idee (l'idée de la page en une phrase) ; sections (dans l'ordre : nom, pourquoi (la question du visiteur), disposition (précise), fond (clair, crème, couleur de la marque, sombre ou photo), textes (TOUS les textes exacts dans l'ordre de lecture : titres, phrases, boutons, étiquettes), photo (la photo à CRÉER pour cette section, pensée pour elle, décrite en une ou deux phrases ; null pour une section sans photo ET pour une section de cartes de produits, dont les cartes prennent les vraies photos des produits), produit (le nom EXACT d'un produit qui a sa vraie photo, si la photo le met en scène ; sinon null ; un produit sans photo n'apparaît dans AUCUNE photo), format (paysage, portrait ou carre)) ; morceaux (la page en trois morceaux de hauteur égale pour la dessiner : trois listes des numéros de sections, à partir de 1, dans l'ordre ; l'en-tête va avec le premier, le pied de page avec le dernier).`;
+Elle a ${SECTIONS_ACCUEIL.min} à ${SECTIONS_ACCUEIL.max} sections (sans compter l'en-tête et le pied de page) : c'est TOI qui les choisis, pour CE métier et CE client, pas un modèle tout fait. Chaque section répond à une question que ce visiteur se pose, au moment où il se la pose ; aucune ne répète le sujet ni la disposition d'une autre ; jamais deux dispositions pareilles à la suite ; la première est une ouverture en grande photo pleine avec le titre dessus ; la dernière donne envie d'agir. Les textes sont en français, clairs à la première lecture, font ressentir une scène ; un même fait ne se dit qu'une fois. Le nom d'une prestation ou d'un produit et son prix s'écrivent tels que le dossier les donne ; un prix que le dossier ne donne qu'à peu près (« environ », « vers », « à partir de », une fourchette) s'écrit « [À compléter : prix exact] », jamais un prix approché sur une boutique. Rien d'inventé : aucun avis, aucun chiffre, aucune promesse, aucun détail absent du dossier. Jamais un blanc à remplir (« __ / __ / ____ ») ni un autre « [À compléter] » sur l'accueil : une information qui manque ne s'y montre pas. La disposition et la photo ne décrivent jamais l'allure d'un produit SANS photo (forme, couleur, matière) : sa place est un cadre « Ta photo ici ». Pas de pictogramme dessiné. Aucune personne sur les photos. La photo de l'ouverture est une scène d'ensemble de l'univers de la marque, jamais un emplacement vide. CHAQUE photo du site est créée pour sa section (comme sur une maquette d'agence où chaque emplacement a sa photo) : quand un produit a sa vraie photo, des mises en scène de ce produit complètent les photos (l'ouverture, une ambiance, un détail). Les photos VARIENT d'une section à l'autre (décor, surface, cadrage, distance, moment de la journée) ; un même produit est mis en scène deux fois au plus. Si des photos sont jointes (C1, C2… : envoyées par le client ; M1, M2… : déjà créées pour sa marque et validées par lui), elles passent d'abord, telles quelles, là où elles disent vrai : lui, son équipe, son lieu, son travail déjà fait, l'univers de sa marque ; chacune une seule fois ; une photo floue, sombre ou sans rapport reste de côté.
+CE QUI VIT : une section qui montre une liste (${Object.entries(LISTES).map(([k, x]) => `${k} : ${x.dit}`).join(" ; ")}) le dit dans vit. Le Studio la remplit lui-même, à chaque visite, avec ses vraies données : tu n'écris dans textes que son titre et les phrases autour, jamais les lignes, les noms ni les prix de la liste.
+Réponds en JSON : idee (l'idée de la page en une phrase) ; sections (dans l'ordre : nom, pourquoi (la question du visiteur), disposition (précise), fond (clair, crème, couleur de la marque, sombre ou photo), textes (TOUS les textes exacts dans l'ordre de lecture : titres, phrases, boutons, étiquettes), photo (la photo à CRÉER pour cette section, pensée pour elle, décrite en une ou deux phrases ; null pour une section sans photo ET pour une section de cartes de produits, dont les cartes prennent les vraies photos des produits), produit (le nom EXACT d'un produit qui a sa vraie photo, si la photo le met en scène ; sinon null ; un produit sans photo n'apparaît dans AUCUNE photo), format (paysage, portrait ou carre), vit (la liste que la section montre, ou null), sienne (le numéro d'une photo jointe, « C2 » ou « M1 », qui va ici à la place d'une photo créée ; photo reste alors null ; sinon null)) ; morceaux (la page en trois morceaux de hauteur égale pour la dessiner : trois listes des numéros de sections, à partir de 1, dans l'ordre ; l'en-tête va avec le premier, le pied de page avec le dernier) ; entete et pied (la clé de l'en-tête et celle du pied de page choisis dans les listes données, ceux qui servent le mieux cette marque) ; allure (titres : fins, gras ou capitales ; bouton : pilule, droit, etiquette ou ombre ; cadre des photos : droit ou penche ; la même partout, et celle que tes dispositions décrivent) ; google (titre de 50 à 60 signes et description de 130 à 155 signes, vrais et clairs, pour les résultats de recherche).`;
 
 export const JUGE_SYSTEM = `Tu es le juge des faits d'une petite agence. Tu relis le PLAN d'une page d'accueil contre le DOSSIER du projet, texte par texte, AVANT que la page soit dessinée et payée. Celui qui a fait le plan n'est pas toi.
 Tu cherches : un fait faux ou absent du dossier (un chiffre, une promesse, un détail du matériel, une façon de travailler, un avis, une entreprise citée) ; un SERVICE ou une offre que le dossier ne propose pas, même suggéré en passant (une urgence, un dépannage, un devis gratuit, une garantie, une livraison, un rendez-vous le jour même : essai réel, « Une urgence ? Appelle-moi » pour un artisan qui n'en avait jamais parlé) ; le nom d'une prestation ou d'un produit remplacé par une phrase (il doit être rétabli tel que le dossier le donne, la phrase peut rester à côté) ; un prix différent du dossier ; le client tutoyé puis vouvoyé ; deux sections qui disent la même chose ; une CITATION (entre guillemets, signée, ou présentée comme les mots du client ou de ses clients : « mes habitués me disent… ») qui n'est pas mot pour mot dans le dossier : elle reprend ses mots exacts, ou elle est retirée (essai réel : « mes habitués me disent que le café sent encore quand ils ouvrent le sachet », signé de la cliente, alors qu'elle avait dit « le café a du goût parce qu'il est frais »).
 Tu cherches aussi un prix approché (« environ », une fourchette) : il est remplacé par « [À compléter : prix exact] », qui est juste ; et une PHRASE VIDE, qui n'apprend rien au visiteur (elle annonce un sujet sans rien en dire, ou redit son titre avec d'autres mots) : elle est remplacée par le fait du dossier qu'elle annonce, ou retirée.
 Tu cherches enfin une phrase qui RECOPIE la stratégie marketing du dossier : ${REGLE_DE_LA_RECOPIE} Une telle phrase est réécrite avec d'autres mots, la même idée, sans rien inventer ; les phrases déjà relevées par le Studio sont listées après le plan, chacune est corrigée.
 Pour chaque défaut, une correction : section (son numéro, à partir de 1), avant (le texte exact du plan), apres (le texte vrai qui le remplace, ou vide pour le retirer), pourquoi. Ne corrige rien par goût : seulement ce qui est faux, inventé ou répété. Réponds en JSON : corrections, avis (deux phrases).`;
-
-export const CODE_SYSTEM = `Tu es un développeur de thèmes Shopify du plus haut niveau, et un intégrateur exigeant. Tu codes la PAGE D'ACCUEIL d'un thème Shopify (Online Store 2.0) d'après le plan et les dessins joints, fidèlement (même ordre, mêmes dispositions, même allure, mêmes couleurs), en suivant ton cahier « Dessiner puis coder une page ». Les TEXTES viennent du plan, mot pour mot (les dessins ont des fautes : le plan a toujours raison).
-Fichiers : layout/theme.liquid ; config/settings_schema.json ; templates/index.json (les sections dans l'ordre) ; sections/header.liquid et sections/footer.liquid (posés par {% section %} dans le gabarit) ; une section par section du plan (sections/<marque>-<nom-court>.liquid), chacune avec son {% schema %} complet (name, settings, presets) ; assets/<marque>.css (tout le style, aucune bibliothèque externe) ; un fichier de script seulement s'il le faut.
-Chaque texte est un réglage de sa section (text, textarea ou richtext) avec le texte du plan pour valeur par défaut, et templates/index.json reprend ces valeurs. Photos : seulement les fichiers listés, appelés par {{ 'nom.webp' | asset_url }}, chacune une seule fois ; JAMAIS un emplacement vide ni « Ta photo ici » à la place d'une photo de section, jamais un réglage d'image sans photo : chaque photo de section vient de la liste (essai réel : l'ouverture était restée vide) ; SEULE exception, un produit SANS photo : sa carte RESTE, avec son nom et son prix exacts, et un emplacement sobre « Ta photo ici » à la place de sa photo, jamais une carte cachée ni retirée (règle du propriétaire : on n'invente jamais le produit, et on ne le cache pas non plus ; essai réel : la carte d'un café sans photo avait disparu) ; une « PHOTO DE LA SECTION n » va dans la section n, à la place que le dessin lui donne ; une « PHOTO DU PRODUIT » ne va que sur la carte ou le bloc de CE produit, avec son nom et son prix exacts, jamais un produit montré sans sa vraie photo ; l'OUVERTURE prend une photo d'ensemble (plan large ou moyen, le sujet entier), jamais un gros plan de détail ; sur téléphone comme sur ordinateur, le cadrage (object-fit et object-position) garde le sujet ENTIER, jamais un morceau de guidon ou d'objet coupé (essai réel : sur téléphone, l'ouverture ne montrait qu'un guidon) ; aucun rond ni aplat décoratif derrière un titre ; le titre et les textes posés sur une photo vont sur sa partie CALME, jamais sur le produit ni sur le sujet (essai réel : le titre de l'ouverture passait sur le sac) : sinon un dégradé assez sombre ou clair sous le texte, ou le texte à côté de la photo ; tout texte sur photo reste lisible (contraste) ; le CADRE d'une photo garde à peu près les proportions de son fichier (le format est donné avec chaque photo) sur ordinateur comme sur téléphone : jamais plus d'un quart de la photo coupé, jamais le haut d'un produit ni son nom coupés (essai réel : sur ordinateur, le cadre en bandeau d'une photo verticale ne montrait que le bas du sachet) ; alt en français, loading="lazy" sauf l'ouverture, largeur et hauteur posées. Logo : le fichier du logo sur fond clair, le fichier du logo clair sur fond sombre. Polices : réglages de thème font_picker chargés avec font_face. Couleurs en variables CSS.
-RESPONSIVE PARFAIT : d'abord le téléphone (390 px), puis la tablette (768 px) et l'ordinateur (1 440 px). Jamais de défilement horizontal, aucun texte coupé, un bouton (son bord et son ombre) se voit toujours en entier, boutons d'au moins 44 px de haut sur téléphone, menu en trois traits sur téléphone (sans bibliothèque), grilles en une colonne, grands titres avec clamp(). L'en-tête sur ordinateur tient sur UNE ligne, lisible. Un bouton, un lien ou un titre dont le réglage de texte est vide NE S'AFFICHE PAS du tout ({% if %} autour) : jamais un bouton vide (essai réel : un bouton sans texte restait après une correction). Une BOUTIQUE a toujours l'icône du panier dans l'en-tête (lien /cart, nombre d'articles), sur téléphone à côté du menu en trois traits (essai réel : une boutique sans panier en haut). HTML sémantique (un seul h1), contrastes lisibles, focus visible, aucun pictogramme dessiné, aucune personne, rien d'inventé. Le code passe le contrôle officiel de Shopify (Theme Check) sans erreur.
-Réponds en JSON : files (chaque fichier : path, content complet) ; notes (deux phrases : ce que tu as fait pour le téléphone, ce qui reste à vérifier).`;
-
-/** Les textes visibles du thème codé, pour le juge : valeurs de l'accueil (JSON) et textes des sections, sans balises. */
-export function textesDuCode(files: { path: string; content: string }[]): string {
-  const out: string[] = [];
-  for (const f of files) {
-    if (f.path.endsWith("templates/index.json")) {
-      try { const walk = (v: unknown) => { if (typeof v === "string") { const t = v.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); if (t.length > 2 && !/^[\w-]+\.(webp|png|jpe?g)$/.test(t) && !/^#[0-9a-f]{3,8}$/i.test(t)) out.push(t); } else if (v && typeof v === "object") for (const x of Object.values(v)) walk(x); }; walk(JSON.parse(f.content)); } catch { /* JSON illisible : rien */ }
-    } else if (/^sections\/(header|footer)\.liquid$/.test(f.path)) {
-      const t = f.content.replace(/\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      if (t) out.push(t.slice(0, 600));
-    }
-  }
-  return [...new Set(out)].join("\n").slice(0, 12_000);
-}
-
-/** Applique une correction de texte à tous les fichiers du thème (dans le JSON, le texte est écrit comme le JSON l'exige). */
-export function corrigerFichiers(files: { path: string; content: string }[], avant: string, apres: string): number {
-  const n = poserDansFichiers(files, avant, apres);
-  // Passage cité entre guillemets par le juge, absent tel quel du code : retrouvé sans ses guillemets.
-  return n || (sansGuillemets(avant) !== avant.trim() ? poserDansFichiers(files, sansGuillemets(avant), sansGuillemets(apres)) : 0);
-}
-function poserDansFichiers(files: { path: string; content: string }[], avant: string, apres: string): number {
-  let n = 0;
-  for (const f of files) {
-    const [a, b] = f.path.endsWith(".json") ? [JSON.stringify(avant).slice(1, -1), JSON.stringify(apres).slice(1, -1)] : [avant, apres];
-    if (a && f.content.includes(a)) { f.content = f.content.split(a).join(b); n++; }
-  }
-  return n;
-}
 
 /**
  * Nettoyage sans IA du plan, après le juge : jamais un blanc à remplir (« __ / __ / ____ ») ni un « [À compléter] »
@@ -129,8 +114,8 @@ export function prixExact(t: string): string {
   return reste.length <= 3 ? PRIX_A_COMPLETER : t.replace(PRIX_APPROCHE, PRIX_A_COMPLETER);
 }
 
-export function nettoyerPlan(plan: PlanPage): { plan: PlanPage; retires: string[]; prix: string[] } {
-  const out: PlanPage = JSON.parse(JSON.stringify(plan)), retires: string[] = [], prix: string[] = [];
+export function nettoyerPlan<P extends PlanDesSections>(plan: P): { plan: P; retires: string[]; prix: string[] } {
+  const out: P = JSON.parse(JSON.stringify(plan)), retires: string[] = [], prix: string[] = [];
   const BLANC = /_{2,}|…|\.{3,}/g;
   for (const s of out.sections) {
     const t: string[] = [];
@@ -154,7 +139,7 @@ export function nettoyerPlan(plan: PlanPage): { plan: PlanPage; retires: string[
  * accroche et signature), relevés sans IA. Avant le juge, ils lui sont donnés à réécrire (`recopiesPourLeJuge`) ; après
  * ses corrections, ceux qui restent sont signalés dans le compte rendu de la tâche (le texte n'est jamais coupé par le code).
  */
-export function recopiesDuPlan(plan: PlanPage, s: StrategieV2 | null | undefined): { section: number; texte: string; recopies: RecopieDeLaStrategie[] }[] {
+export function recopiesDuPlan(plan: PlanDesSections, s: StrategieV2 | null | undefined): { section: number; texte: string; recopies: RecopieDeLaStrategie[] }[] {
   if (!s) return [];
   return plan.sections.flatMap((x, i) => x.textes.flatMap((t) => { const r = recopieDeLaStrategie(t, s); return r.length ? [{ section: i + 1, texte: t, recopies: r }] : []; }));
 }
@@ -173,8 +158,8 @@ export function recopiesPourLeJuge(l: ReturnType<typeof recopiesDuPlan>): string
 /** Un passage cité par le juge, sans les guillemets qui l'entourent. */
 const sansGuillemets = (t: string) => t.trim().replace(/^[«"“„]\s*/, "").replace(/\s*[»"”]$/, "").trim();
 
-export function appliquerJugement(plan: PlanPage, j: Jugement): { plan: PlanPage; appliquees: number; ignorees: number } {
-  const out: PlanPage = JSON.parse(JSON.stringify(plan));
+export function appliquerJugement<P extends PlanDesSections>(plan: P, j: Jugement): { plan: P; appliquees: number; ignorees: number } {
+  const out: P = JSON.parse(JSON.stringify(plan));
   let appliquees = 0, ignorees = 0;
   for (const c of j.corrections) {
     const s = out.sections[c.section - 1];
@@ -234,7 +219,7 @@ const PHOTO_DU_PRODUIT = /\b(?:la |une |les |des )?photos? (?:du|des|de chaque|d
  */
 const MONTRE_UN_PRODUIT = /ta photo ici|\bcartes?\b(?!\s+postales?)|\bfiches?\b|\bvignettes?\b|\bmise en sc[eè]ne du produit\b/i;
 export function sectionMontreUnProduit(s: PlanPage["sections"][number]): boolean {
-  return !!s.produit?.trim() || MONTRE_UN_PRODUIT.test(s.disposition) || new RegExp(PHOTO_DU_PRODUIT.source, "i").test(s.disposition) || s.textes.some((t) => /ta photo ici/i.test(t));
+  return s.vit === "produits" || !!s.produit?.trim() || MONTRE_UN_PRODUIT.test(s.disposition) || new RegExp(PHOTO_DU_PRODUIT.source, "i").test(s.disposition) || s.textes.some((t) => /ta photo ici/i.test(t));
 }
 /**
  * Les produits SANS photo que la section MONTRE (sa carte, sa fiche, sa mise en scène) : ceux-là ont un cadre « Ta photo
@@ -242,7 +227,7 @@ export function sectionMontreUnProduit(s: PlanPage["sections"][number]): boolean
  */
 export function produitsSansPhotoDe(s: PlanPage["sections"][number], produits: readonly ProduitDuDessin[]): ProduitDuDessin[] {
   const montre = sectionMontreUnProduit(s), du = s.produit?.trim() ? plat(s.produit) : null;
-  return produits.filter((x) => !x.photo && x.titre.trim() && (du === plat(x.titre) || (montre && s.textes.some((t) => plat(t).includes(plat(x.titre))))));
+  return produits.filter((x) => !x.photo && x.titre.trim() && (du === plat(x.titre) || s.vit === "produits" || (montre && s.textes.some((t) => plat(t).includes(plat(x.titre))))));
 }
 
 /**
@@ -251,17 +236,45 @@ export function produitsSansPhotoDe(s: PlanPage["sections"][number], produits: r
  * disposition du plan, « chaque carte montre la photo du produit », a fait dessiner trois produits inventés, dont un
  * portefeuille vert hors de ses teintes) ; au studio d'essai seulement, il est dessiné d'après sa fiche.
  */
-export function decrireSections(plan: PlanPage, ids: number[], o: { produits?: readonly ProduitDuDessin[]; essai?: boolean } = {}): string {
-  return ids.map((n) => {
+export function decrireSections(plan: PlanDesSections, ids: number[], o: { produits?: readonly ProduitDuDessin[]; essai?: boolean; vivants?: Vivants } = {}): string {
+  return ids.filter((n) => !plan.sections[n - 1].retiree).map((n) => {
     const s = plan.sections[n - 1], sans = produitsSansPhotoDe(s, o.produits ?? []);
+    // Une liste vivante se dessine avec ses vraies lignes : le client voit ce que ses visiteurs verront.
+    const lignes = s.vit ? o.vivants?.[s.vit]?.slice(0, 6) ?? [] : [], liste = lignes.length ? ` ; la liste montre, dans l'ordre, une ligne ou une carte chacune : ${lignes.map((x) => `« ${x} »`).join(" ; ")}` : "";
     const noms = sans.map((x) => `« ${x.titre} »`).join(", ");
     const disposition = sans.length && !o.essai ? s.disposition.replace(PHOTO_DU_PRODUIT, "le cadre « Ta photo ici »") : s.disposition;
     const places = !sans.length ? "" : o.essai ? ` ; ${noms} : dessiné(s) d'après leur fiche seulement (voir PRODUITS SANS PHOTO)` : ` ; à la place de la photo de ${noms} : un cadre sobre et uni où est écrit « Ta photo ici », aucun produit dessiné dedans`;
-    return `SECTION ${n} « ${s.nom} » : disposition : ${disposition} ; fond : ${s.fond} ; textes exacts, dans l'ordre : ${s.textes.map((t) => `« ${t} »`).join(" ")}${s.photo ? ` ; photo : ${s.photo}` : ""}${places}.`;
+    return `SECTION ${n} « ${s.nom} » : disposition : ${disposition} ; fond : ${s.fond} ; textes exacts, dans l'ordre : ${s.textes.map((t) => `« ${t} »`).join(" ")}${liste}${s.photo ? ` ; photo : ${s.photo}` : ""}${places}.`;
   }).join("\n");
 }
 
+/** Les vraies lignes de chaque liste vivante, telles que le Studio les affichera (nom, détail, prix). */
+export type Vivants = Partial<Record<Liste, string[]>>;
+
 export type Identite = { /** Boutique (produits à vendre) : l'en-tête porte toujours le panier. */ boutique?: boolean; marque: string; couleurs: string; polices: string; menu: string[]; telephone?: string | null; horaires?: string | null; zone?: string | null; liensPied: string[] };
+
+/**
+ * L'EN-TÊTE ET LE PIED DU SITE (23 décembre 2026) : le menu, le panier, la recherche et l'inscription sont des pièces qui
+ * fonctionnent, déjà faites. Le concepteur en choisit une de chaque ; les dessins la montrent telle qu'elle sera, et le site la
+ * pose. Celles des derniers sites du Studio ne sont pas proposées : deux sites ne s'ouvrent pas pareil.
+ */
+export function coquesPossibles(o: { boutique: boolean; familles: number; produits: number; annonce?: boolean; garanties?: boolean; pris?: { entetes: readonly string[]; pieds: readonly string[] } }): { entetes: Coque[]; pieds: Coque[] } {
+  const grand = o.familles >= 2 && (o.familles >= 4 || o.produits >= 9);
+  const entetes = ENTETES.filter((x) => (x.cle === "services" ? !o.boutique : x.cle === "annonce" ? o.boutique && !!o.annonce : /^mega/.test(x.cle) ? o.boutique && grand : true));
+  const pieds = PIEDS.filter((x) => (x.cle === "services" ? !o.boutique : x.cle === "reassurance" ? o.boutique && !!o.garanties : true));
+  // Toujours au moins deux choix : sinon, une façon déjà vue revient plutôt que de laisser le concepteur sans rien.
+  const neufs = (l: Coque[], pris: readonly string[] = []) => { const n = l.filter((x) => !pris.includes(x.cle)); return n.length >= 2 ? n : l; };
+  return { entetes: neufs(entetes, o.pris?.entetes), pieds: neufs(pieds, o.pris?.pieds) };
+}
+/** Les listes données au concepteur, une ligne par choix. */
+export const coquesDites = (c: ReturnType<typeof coquesPossibles>): string => [`EN-TÊTES POSSIBLES (entete : la clé) :`, ...c.entetes.map((x) => `- ${x.cle} : ${x.label}`), `PIEDS DE PAGE POSSIBLES (pied : la clé) :`, ...c.pieds.map((x) => `- ${x.cle} : ${x.label}`)].join("\n");
+/** Le choix du concepteur, ramené à une vraie pièce : une clé inconnue prend la première proposée. */
+export function coqueDuPlan(plan: Pick<PlanPage, "entete" | "pied">, o: Parameters<typeof coquesPossibles>[0]): { entete: Coque; pied: Coque } {
+  const c = coquesPossibles(o);
+  return { entete: ENTETES.find((x) => x.cle === plan.entete?.trim()) ?? c.entetes[0], pied: PIEDS.find((x) => x.cle === plan.pied?.trim()) ?? c.pieds[0] };
+}
+/** Ce que le dessinateur lit d'une de ces pièces : le logo à la place du nom, l'ordinateur ou le téléphone. */
+const coqueDessinee = (x: Coque, tel: boolean): string => { const [ordi, mobile] = x.label.split(/ ; sur téléphone : /); return (tel ? mobile ?? "le logo à gauche, le menu replié en trois traits à droite" : ordi).replace(/\ble nom\b(?! de la marque)/g, "le logo"); };
 
 /**
  * Les règles du propriétaire pour chaque dessin, dites en positif (29 novembre 2026) : l'ouverture en grande photo pleine
@@ -278,15 +291,8 @@ export const REGLES_DES_DESSINS = `${REGLES_COMMUNES} ; un produit de la marque 
  */
 export const REGLES_DES_DESSINS_ESSAI = `${REGLES_COMMUNES} ; un produit de la marque est dessiné d'après sa vraie photo jointe, à l'identique, ou, sans photo, d'après sa fiche seulement (sa forme, ses mesures et seulement ses teintes) ; sa carte garde son nom et son prix.`;
 
-/**
- * Le réglage d'essai des produits dessinés : allumé SEULEMENT dans le studio privé d'essai (scripts/syna-recette, qui pose
- * le plafond de l'essai `STUDIO_ESSAI_PLAFOND_EUROS`) ET par le réglage explicite `STUDIO_ESSAI_PRODUITS_DESSINES` mis à « 1 ».
- * Jamais allumé par défaut : sur un vrai projet, sans ces deux variables, un produit sans photo n'est jamais dessiné.
- */
-export function produitsDessinesALEssai(env: Record<string, string | undefined> = process.env): boolean {
-  return env.STUDIO_ESSAI_PRODUITS_DESSINES?.trim() === "1" && !!env.STUDIO_ESSAI_PLAFOND_EUROS?.trim();
-}
-
+/** Le réglage du studio privé d'essai (jamais allumé pour un vrai client) : dans son propre fichier, lu aussi par l'aperçu du site. */
+export { produitsDessinesALEssai } from "./essai";
 /** Ce que les dessins disent des produits sans photo : jamais dessinés (vrai client) ; au studio d'essai, d'après leur fiche. */
 export function blocSansPhoto(produits: readonly ProduitDuDessin[], essai: boolean): string {
   const sans = produits.filter((x) => !x.photo && x.titre.trim());
@@ -336,18 +342,6 @@ export function demandeImageDEssaiCorrigee(prompt: string, v: RelectureImageDEss
   const raisons = [...new Set(v.defauts.map((d) => d.detail.trim().replace(/[.\s]+$/, "")).filter(Boolean))].join(" ; ").slice(0, 1_200);
   return `CETTE IMAGE EST REFAITE EN ENTIER (le premier essai, refusé, n'est pas joint). Défauts du premier essai, à ne pas refaire : ${raisons}.\n${prompt}`;
 }
-/** Le texte du cadre qui tient la place d'un produit sans photo, tel que le plan l'écrit. */
-export const TA_PHOTO_ICI = "Ta photo ici";
-/**
- * Le plan donné au code quand des images d'essai existent : les textes « Ta photo ici » retirés des sections qui montrent
- * un produit, seulement si CHAQUE produit sans photo a son image d'essai (sinon le cadre reste, il tient la place d'un
- * produit qui n'en a pas). Sans IA.
- */
-export function planAvecImagesDEssai(plan: PlanPage, sansPhoto: readonly string[], avecImage: readonly string[]): PlanPage {
-  if (!sansPhoto.length || !sansPhoto.every((t) => avecImage.some((a) => plat(a) === plat(t)))) return plan;
-  return { ...plan, sections: plan.sections.map((s) => ({ ...s, textes: s.textes.filter((t) => plat(t) !== plat(TA_PHOTO_ICI)), disposition: s.disposition.replace(/(?:un |le |des |les )?cadres? (?:vides? )?« Ta photo ici »/gi, "l'image du produit") })) };
-}
-
 /** Le nom d'un dessin : les trois morceaux de l'ordinateur, puis les écrans du téléphone (`tel-1`, `tel-2`…). */
 export type CleDuDessin = "1-haut" | "2-milieu" | "3-bas" | `tel-${number}`;
 /** Les trois morceaux de l'ordinateur, dans l'ordre. */
@@ -428,7 +422,7 @@ export function ecransDuTelephone(plan: Pick<PlanPage, "sections">): number[][] 
  * en entier ; dans le pied de page, il est joint déjà clair sur le fond sombre (essai réel du 29 novembre 2026 : sur le
  * téléphone et dans le pied, le logo redessiné en clair avait perdu sa ligne sous le nom).
  */
-export function consignesDessins(plan: PlanPage, id: Identite, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean; /** Les lignes écrites sous le nom dans le logo (sa phrase), si on les connaît. */ ligneDuLogo?: readonly string[] } = {}): ConsigneDuDessin[] {
+export function consignesDessins(plan: PlanPage, id: Identite, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean; vivants?: Vivants; /** Les lignes écrites sous le nom dans le logo (sa phrase), si on les connaît. */ ligneDuLogo?: readonly string[] } = {}): ConsigneDuDessin[] {
   const [m1, m2, m3] = morceauxSurs(plan);
   const regles = o.essai ? REGLES_DES_DESSINS_ESSAI : REGLES_DES_DESSINS;
   const sansPhoto = blocSansPhoto(o.produits ?? [], !!o.essai);
@@ -446,9 +440,10 @@ IDENTITÉ : ${id.couleurs}. ${id.polices}. ${logoDit(logo)}
 Écrire EXACTEMENT les textes donnés, en français avec leurs accents, et aucun autre texte. Aucune personne, aucun visage, aucune main. Aucun pictogramme. Chaque photo différente.
 ${regles}${sansPhoto ? `\n${sansPhoto}` : ""}
 IDÉE DE LA PAGE : ${plan.idee}`;
-  const entete = `EN-TÊTE : le logo à gauche ; le menu ${id.menu.map((x) => `« ${x} »`).join(" ")}${id.telephone ? ` ; « ${id.telephone} »` : ""}${id.boutique ? " ; à droite, l'icône du PANIER (un sac ou un panier simple, avec un petit nombre d'articles) et l'icône du compte" : " ; aucun panier ni icône de compte (rien ne s'achète en ligne)"}.`;
-  const enteteTel = `EN-TÊTE DU TÉLÉPHONE, en haut de l'écran, sur une seule ligne : le logo à gauche ; à droite${id.boutique ? " l'icône du PANIER, puis" : ""} le menu replié en trois traits ; aucun lien du menu écrit en toutes lettres${id.boutique ? "" : ", aucun panier"}.`;
-  const pied = (tel: boolean) => `PIED DE PAGE sur fond sombre${tel ? ", en une seule colonne, chaque élément sous le précédent" : ""} : le logo en version claire${id.telephone ? `, « ${id.telephone} »` : ""}${id.horaires ? `, « ${id.horaires} »` : ""}${id.zone ? `, « ${id.zone} »` : ""}, liens ${id.liensPied.map((x) => `« ${x} »`).join(" ")}.`;
+  const tete = ENTETES.find((x) => x.cle === plan.entete), bas = PIEDS.find((x) => x.cle === plan.pied);
+  const entete = `EN-TÊTE : ${tete ? coqueDessinee(tete, false) : "le logo à gauche"} ; le menu ${id.menu.map((x) => `« ${x} »`).join(" ")}${id.telephone ? ` ; « ${id.telephone} »` : ""}${id.boutique ? " ; à droite, l'icône du PANIER (un sac ou un panier simple, avec un petit nombre d'articles) et l'icône du compte" : " ; aucun panier ni icône de compte (rien ne s'achète en ligne)"}.`;
+  const enteteTel = `EN-TÊTE DU TÉLÉPHONE, en haut de l'écran, sur une seule ligne : ${tete && tete.cle === "logo-centre" ? `le menu replié en trois traits à gauche, le logo au centre${id.boutique ? ", l'icône du PANIER à droite" : ""}` : `le logo à gauche ; à droite${id.boutique ? " l'icône du PANIER, puis" : ""} le menu replié en trois traits`} ; aucun lien du menu écrit en toutes lettres${id.boutique ? "" : ", aucun panier"}.`;
+  const pied = (tel: boolean) => `PIED DE PAGE sur fond sombre${tel ? ", en une seule colonne, chaque élément sous le précédent" : ""}${bas ? ` (${coqueDessinee(bas, false)})` : ""} : le logo en version claire${id.telephone ? `, « ${id.telephone} »` : ""}${id.horaires ? `, « ${id.horaires} »` : ""}${id.zone ? `, « ${id.zone} »` : ""}, liens ${id.liensPied.map((x) => `« ${x} »`).join(" ")}.`;
   const fin = (ids: number[], suite: number[], quoi = "L'image") => `${quoi} s'arrête nettement à la fin de la section ${ids[ids.length - 1]}${suite.length ? ` ; les sections ${noms(suite)} sont dessinées dans une autre image : aucune n'apparaît ici` : ""}.`;
   const deja = (n: number, ids: number[], quoi: string) => `L'image ${n} est ${quoi}, DÉJÀ dessiné : elle sert seulement à garder la même largeur, les mêmes marges, les mêmes polices et la même allure ; aucune de ses sections n'est redessinée ici (déjà dessinées : ${noms(ids)}).`;
   const tous = [...m1, ...m2, ...m3];
@@ -516,7 +511,7 @@ export const RELECTURE_DESSIN_SYSTEM = `Tu es le relecteur le plus exigeant d'un
 Les petits textes illisibles à taille normale ne comptent pas ; une coupure nette en bas ou en haut de l'image, là où le morceau ou l'écran s'arrête, n'est pas un défaut. Chaque défaut dit précisément quoi corriger et où, en une phrase, sans jamais citer un numéro d'image (dis « le logo joint »). Aucun défaut : liste vide. Réponds en JSON : defauts (regle, detail), avis (une phrase).`;
 
 /** Ce que le relecteur doit savoir d'un dessin : ses sections, celles déjà dessinées ou dessinées ailleurs, l'en-tête, le logo, les produits. */
-export function demandeDeRelecture(plan: PlanPage, c: ConsigneDuDessin, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean } = {}): string {
+export function demandeDeRelecture(plan: PlanPage, c: ConsigneDuDessin, o: { produits?: readonly ProduitDuDessin[]; essai?: boolean; vivants?: Vivants } = {}): string {
   const noms = (ids: number[]) => ids.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(", ");
   const produits = o.produits ?? [];
   const apres = c.ailleurs.filter((n) => !c.deja.includes(n));
@@ -556,67 +551,5 @@ export function consigneCorrigee(prompt: string, v: RelectureDessin, o: { deja?:
   return `CE DESSIN EST REFAIT EN ENTIER, d'après la consigne qui suit (le premier essai, refusé, n'est pas joint). Défauts du premier essai, à ne pas refaire : ${raisons}.${jamais}\n${prompt}`;
 }
 
-/** La demande de code : le plan complet, l'en-tête, le pied de page, les liens et la liste exacte des fichiers. */
-export function demandeCode(plan: PlanPage, id: Identite, o: { photos: { fichier: string; format: string; description: string }[]; logo: string; logoClair: string; liens: string; /** Les retouches du client après les dessins, ses mots. */ retouches?: string | null; /** Studio d'essai : les produits qui ont une image d'essai (à la place de « Ta photo ici »). */ imagesDEssai?: readonly string[] }): string {
-  return [
-    ...(o.imagesDEssai?.length ? [`IMAGES D'ESSAI (studio d'essai) : ${o.imagesDEssai.map((t) => `« ${t} »`).join(", ")} n'ont pas de vraie photo mais une IMAGE D'ESSAI listée plus bas : elle va sur la carte ou le bloc de ce produit, avec son nom et son prix exacts, à la place du cadre « ${TA_PHOTO_ICI} » (même là où le dessin montre ce cadre), et nulle part ailleurs.`] : []),
-    // Les retouches demandées par le client en voyant les dessins (29 novembre 2026) : le dessin n'est pas refait, le code
-    // les prend (ses mots, mot pour mot).
-    ...(o.retouches?.trim() ? [`RETOUCHES DU CLIENT APRÈS AVOIR VU LES DESSINS (ses mots, prioritaires sur les dessins et sur le plan pour ce qu'elles touchent ; tout le reste suit les dessins) : « ${o.retouches.trim()} »`] : []),
-    `PLAN DE LA PAGE (idée : ${plan.idee}) :`,
-    ...plan.sections.map((s, i) => `${i + 1}. « ${s.nom} » — disposition : ${s.disposition} — fond : ${s.fond} — textes, dans l'ordre : ${s.textes.map((t) => `« ${t} »`).join(" ")}${s.photo ? ` — photo voulue : ${s.photo}` : ""}`),
-    `IDENTITÉ : ${id.couleurs}. ${id.polices}.`,
-    `EN-TÊTE : logo ; menu ${id.menu.map((x) => `« ${x} »`).join(" ")}${id.telephone ? ` ; « ${id.telephone} » (lien tel:)` : ""}${id.boutique ? " ; ICÔNE DU PANIER toujours visible, sur téléphone comme sur ordinateur : lien /cart avec le nombre d'articles ({{ cart.item_count }}) ; lien du compte" : " ; AUCUN panier ni lien /cart ni compte : ce métier vend des prestations, rien ne s'achète en ligne (essai réel du 20 novembre 2026 : un panier dans l'en-tête d'un réparateur de vélos)"}.`,
-    `PIED DE PAGE (fond sombre) : logo clair${id.telephone ? ` ; « ${id.telephone} »` : ""}${id.horaires ? ` ; « ${id.horaires} »` : ""}${id.zone ? ` ; « ${id.zone} »` : ""} ; liens ${id.liensPied.map((x) => `« ${x} »`).join(" ")}.`,
-    `LIENS : ${o.liens}`,
-    `LOGO : '${o.logo}' (fond clair) ; '${o.logoClair}' (fond sombre).`,
-    `PHOTOS DISPONIBLES (dans assets) :`, ...o.photos.map((p) => `- ${p.fichier} (${p.format}) : ${p.description}`),
-    `IMAGES JOINTES : 1 à 3 = la page sur ordinateur, de haut en bas ; 4 = le premier écran de la page sur téléphone (l'en-tête du téléphone et l'ouverture) : il donne seulement l'ALLURE sur téléphone (la taille réelle des textes, des titres et des boutons, l'en-tête replié), JAMAIS la mise en page ; tout le reste du téléphone suit le plan et la règle du responsive, tout empilé en une seule colonne à 390 px.`,
-  ].join("\n");
-}
-
 /** Nom court et sûr d'une marque pour les noms de fichiers (« Bécane » → « becane »). */
 export const slugMarque = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "marque";
-
-/** Un chemin de fichier de thème accepté (aucun chemin qui sort du thème, seulement les dossiers d'un thème Shopify). */
-export const cheminSur = (p: string) => /^(layout|templates|sections|snippets|assets|config|locales)\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)?$/.test(p.replace(/^\/+/, "")) && !p.includes("..");
-
-/**
- * LE LOGO DU SITE CODÉ, contrôlé sans IA (29 novembre 2026, second essai réel de Havane : sur les dessins du téléphone, le
- * logo avait perdu sa ligne sous le nom). Le code doit poser les VRAIS fichiers du logo, faits par le Studio : l'en-tête
- * charge `<marque>-logo.png` (ou sa version claire), le pied de page, sur fond sombre, `<marque>-logo-clair.png`. Aucun
- * logo dessiné à leur place (un SVG, un texte, une autre image) : chaque écart est un défaut, rapporté comme les autres
- * contrôles. Les dessins ne sont jamais touchés. Lu dans les fichiers du thème : la section de l'en-tête (ou du pied), les
- * extraits qu'elle rend, sinon le bloc `<header>` (ou `<footer>`) de la mise en page.
- */
-export function controleDuLogo(fichiers: readonly { path: string; content: string }[], logo: string, logoClair: string): string[] {
-  const par = new Map(fichiers.map((f) => [f.path.replace(/^\/+/, ""), f.content]));
-  const extraits = (src: string) => [...src.matchAll(/\{%-?\s*(?:render|include)\s+['"]([\w.-]+)['"]/g)].map((m) => par.get(`snippets/${m[1]}.liquid`) ?? "").join("\n");
-  const bloc = (balise: "header" | "footer") => {
-    const section = par.get(`sections/${balise}.liquid`) ?? [...par.entries()].find(([k]) => k.startsWith("sections/") && k.endsWith(".liquid") && k.includes(balise))?.[1];
-    if (section != null) return `${section}\n${extraits(section)}`;
-    const mise = par.get("layout/theme.liquid") ?? "";
-    const m = new RegExp(`<${balise}\\b[\\s\\S]*?</${balise}>`, "i").exec(mise);
-    return m ? `${m[0]}\n${extraits(m[0])}` : null;
-  };
-  const echap = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const charge = (src: string, f: string) => new RegExp(`['"]${echap(f)}['"]\\s*\\|\\s*asset_(?:img_)?url`).test(src);
-  const defauts: string[] = [];
-  for (const [balise, nom, attendu] of [["header", "l'en-tête", logo], ["footer", "le pied de page", logoClair]] as const) {
-    const src = bloc(balise);
-    if (src == null) { defauts.push(`${nom} est introuvable dans le code : son logo n'a pas pu être contrôlé`); continue; }
-    const vrai = charge(src, logo), clair = charge(src, logoClair);
-    if (!vrai && !clair) defauts.push(`${nom} ne charge pas le vrai logo (${attendu})`);
-    else if (balise === "footer" && !clair) defauts.push(`le pied de page, sur fond sombre, charge le logo foncé (${logo}) au lieu du logo clair (${logoClair})`);
-    // Une autre image de la boutique posée dans l'en-tête ou le pied (à la place du logo).
-    const autres = [...new Set([...src.matchAll(/['"]([\w.-]+\.(?:png|webp|jpe?g|gif|svg))['"]\s*\|\s*asset_(?:img_)?url/gi)].map((m) => m[1]).filter((f) => f !== logo && f !== logoClair))];
-    if (autres.length) defauts.push(`${nom} charge une autre image que le logo (${autres.slice(0, 3).join(", ")})`);
-    // Un logo dessiné : un SVG, ou une image d'ailleurs, marqué comme logo.
-    if (/<svg\b[^>]*(?:class|id|aria-label)\s*=\s*["'][^"']*logo/i.test(src)) defauts.push(`${nom} dessine un logo en SVG au lieu de charger le vrai fichier`);
-    // Les variables qui portent le vrai fichier ({% assign logo_src = 'marque-logo.png' | asset_url %}) valent le fichier.
-    const vars = [...src.matchAll(/assign\s+(\w+)\s*=\s*['"]([\w.-]+)['"]\s*\|\s*asset_(?:img_)?url/g)].filter((m) => m[2] === logo || m[2] === logoClair).map((m) => m[1]);
-    const imagesLogo = [...src.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]).filter((t) => /(?:class|id|alt)\s*=\s*["'][^"']*logo/i.test(t) && !t.includes(logo) && !t.includes(logoClair) && !vars.some((v) => new RegExp(`\\{\\{-?\\s*${v}\\b`).test(t)));
-    if (imagesLogo.length) defauts.push(`${nom} pose comme logo une image qui n'est pas le vrai fichier`);
-  }
-  return defauts;
-}

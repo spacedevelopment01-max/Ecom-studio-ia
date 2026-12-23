@@ -91,7 +91,8 @@ export const handlers: Record<string, Handler> = {
   "syna.mockup.code": async (ctx) => (await import("../src/lib/syna-agent/mockup-code/job")).runMockupCodeJob(ctx),
   // SINA (#492), étape 6 : thème sur mesure monté à la marque du client (textes et photos, payant, plafonné au devis).
   "syna.site": async (ctx) => differe(async () => (await import("../src/lib/syna-agent/custom-theme/site-job")).runSinaSiteJob(ctx)),
-  "syna.dessin": async (ctx) => (await import("../src/lib/syna-agent/dessin/job")).runDessinJob(ctx),
+  // Ses dessins : il les attend, tout part en direct. Le vrai site (vingt à trente minutes) : les relectures partent en différé, à moitié prix.
+  "syna.dessin": async (ctx) => { const lancer = async () => (await import("../src/lib/syna-agent/dessin/job")).runDessinJob(ctx); return (ctx.payload as { phase?: string }).phase === "site" ? differe(lancer) : lancer(); },
   "syna.custom.brand": async (ctx) => (await import("../src/lib/syna-agent/custom-theme/brand")).runCustomBrandJob(ctx),
   // SINA (#492), étape 6 : galerie de la fiche produit, créée d'après la vraie photo du produit (payant, plafonné au devis).
   "syna.product.gallery": async (ctx) => (await import("../src/lib/syna-agent/custom-theme/gallery")).runGalleryJob(ctx),

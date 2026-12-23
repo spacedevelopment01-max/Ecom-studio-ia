@@ -1,15 +1,15 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Une image d'essai n'est jamais présentée comme la vraie photo du client, même dans le message d'une photo refusée.
-describe("photo refusée sur un produit d'essai", () => {
-  const src = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-  it("le message dit « son image d'essai » quand le produit n'a qu'une image d'essai", () => {
-    expect(src).toMatch(/\$\{x\.essai \? "son image d'essai" : "sa vraie photo"\} est posée à la place/);
-    expect(src).toMatch(/\$\{prod\.essai \? "son image d'essai" : "la vraie photo"\} est posée par prudence/);
-    expect(src).not.toMatch(/— sa vraie photo est posée à la place`/);
+// Une image d'essai (studio privé d'essai) n'est jamais présentée comme la vraie photo du client : ni au photographe, ni au contrôleur.
+describe("l'image d'essai d'un produit", () => {
+  const src = fs.readFileSync("src/lib/syna-agent/dessin/site.ts", "utf8");
+  it("le photographe et le contrôleur de fidélité savent que ce n'est qu'une image d'essai", () => {
+    expect(src).toContain('fidèle à ${o.produit.essai ? "son image jointe" : "sa vraie photo jointe"}');
+    expect(src).toContain('Image 1 : ${o.produit.essai ? "son image de référence (créée d\'après sa fiche pour l\'essai)" : "sa VRAIE photo"}');
   });
-  it("le résultat garde la marque d'essai de la photo refusée", () => {
-    expect(src).toMatch(/assetId: c\.id, \.\.\.\(c\.essai \? \{ essai: true \} : \{\}\)/);
+  it("elle est rangée à part, jamais parmi les photos du client", () => {
+    expect(src).toContain("role: ROLE_IMAGE_D_ESSAI");
+    expect(src).toMatch(/imageDEssai: \{ jobId: ctx\.job\.id, produit: x\.titre/);
   });
 });

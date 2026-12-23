@@ -130,12 +130,18 @@ export async function shootPages(html: string, keys: string[], o: { view: "ordin
   } finally { await browser.close().catch(() => {}); }
 }
 
-/** Une photo plus bas que l'écran ne se charge qu'au défilement : ici, toutes arrivent avant la capture. */
+/**
+ * Une photo plus bas que l'écran ne se charge qu'au défilement : ici, toutes arrivent avant la capture. Arrivée ne suffit pas : une
+ * photo « decoding=async » reste blanche tant qu'elle n'est pas dépliée (vu le 23 décembre 2026 : des parties entières sans photo sur
+ * les vues d'un site, que le relecteur aurait prises pour un défaut). On attend donc qu'elle soit prête à être peinte.
+ */
 async function photosChargees(page: import("playwright").Page) {
   await page.evaluate(async () => {
     for (const i of document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) i.loading = "eager";
-    const attendues = [...document.images].filter((i) => !i.complete && i.offsetParent !== null).map((i) => new Promise((r) => { i.addEventListener("load", r); i.addEventListener("error", r); }));
-    await Promise.race([Promise.all(attendues), new Promise((r) => setTimeout(r, 4000))]);
+    const montrees = [...document.images].filter((i) => i.offsetParent !== null || i.getClientRects().length > 0);
+    for (const i of montrees) i.decoding = "sync";
+    await Promise.race([Promise.all(montrees.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 9000))]);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
 }
 
@@ -185,18 +191,34 @@ export async function controlerPages(html: string, pages: readonly string[], o: 
               if (px < 12.5) out.push({ uid, quoi: `${dit(e)} est écrit trop petit (${Math.round(px)} px)` });
               // Sur un fond uni seulement : posé sur une photo, le texte se juge en image.
               const r = e.getBoundingClientRect(), dessus = [...partie.querySelectorAll("img")].some((i) => { const q = i.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; });
-              if (dessus) continue;
               let fond: number[] | null = null;
               for (let x: HTMLElement | null = e; x && !fond; x = x.parentElement) { const st = getComputedStyle(x); if (st.backgroundImage !== "none") break; const c = rgba(st.backgroundColor); if (c[3] > 0.9) fond = c; }
               if (!fond) continue;
+              // Posé sur une photo, un texte se juge en image ; ici, seulement ce qui se voit avant qu'elle arrive (réseau lent) : un titre blanc sur un fond clair disparaît.
               const c = rgba(s.color), melee = [0, 1, 2].map((k) => c[k] * c[3] + fond![k] * (1 - c[3])), a = lum(melee), b = lum(fond), contraste = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-              if (contraste < (px >= 24 ? 2.6 : 3.6)) out.push({ uid, quoi: `${dit(e)} se lit mal sur son fond (contraste ${contraste.toFixed(1)})` });
+              if (dessus) { if (contraste < 1.7) out.push({ uid, quoi: `${dit(e)} disparaît tant que la photo n'est pas arrivée : donne à la partie une couleur de fond (sombre sous un texte clair)` }); }
+              else if (contraste < (px >= 24 ? 2.6 : 3.6)) out.push({ uid, quoi: `${dit(e)} se lit mal sur son fond (contraste ${contraste.toFixed(1)})` });
             }
             // Deux textes l'un sur l'autre.
             const boites = textes.filter((e) => !e.querySelector("p,h1,h2,h3,h4,li,a,span")).map((e) => ({ e, r: e.getBoundingClientRect() }));
             for (let i = 0; i < boites.length; i++) for (let j = i + 1; j < boites.length; j++) { const a = boites[i], b = boites[j]; if (a.e.contains(b.e) || b.e.contains(a.e)) continue; const l = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top); if (l > 6 && h > 6) { out.push({ uid, quoi: `${dit(a.e)} et ${dit(b.e)} se superposent` }); break; } }
             if (doigt) for (const e of visibles.filter((x) => x.matches("a,button"))) { const s = getComputedStyle(e), r = e.getBoundingClientRect(), bouton = rgba(s.backgroundColor)[3] > 0.5 || parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0; if (bouton && r.height < 40 && (e.textContent ?? "").trim()) out.push({ uid, quoi: `le bouton ${dit(e)} est trop bas pour un doigt (${Math.round(r.height)} px)` }); }
             for (const i of partie.querySelectorAll("img")) if (i.complete && !i.naturalWidth) out.push({ uid, quoi: `une photo ne s'affiche pas (« ${i.alt.slice(0, 40)} »)` });
+            // Un bouton sans texte (essai réel du 20 novembre 2026) ; une photo dont le cadre cache une grande part (essai réel Braise : on ne voyait
+            // que le bas d'un sachet). Une photo pleine sous un titre se juge en image : sur téléphone, elle est toujours très recadrée.
+            for (const e of visibles.filter((x) => x.matches("a,button"))) if (!(e.textContent ?? "").trim() && !e.querySelector("img") && !e.getAttribute("aria-label")) out.push({ uid, quoi: "un bouton ou un lien sans texte" });
+            for (const i of partie.querySelectorAll("img")) {
+              const r = i.getBoundingClientRect(), c = getComputedStyle(i);
+              if (!i.naturalWidth || r.width < 180 || r.height < 120 || c.objectFit !== "cover" || i.closest("[data-dz-liste]") || textes.some((e) => { const q = e.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; })) continue;
+              const a = r.width / r.height, b = i.naturalWidth / i.naturalHeight, garde = Math.round(100 * Math.min(a / b, b / a));
+              if (garde < 67) out.push({ uid, quoi: `la photo « ${i.alt.slice(0, 40)} » ne se voit qu'à ${garde} % dans son cadre : rapproche le cadre des proportions du fichier` });
+            }
+            // Une liste vivante remplit sa ligne, qu'il y ait un, deux ou trois produits ; la photo d'un produit s'y voit presque entière.
+            for (const l of partie.querySelectorAll<HTMLElement>("[data-dz-liste]")) {
+              const s = getComputedStyle(l), n = [...l.children].filter((x) => x.getBoundingClientRect().width > 1).length, colonnes = s.display === "grid" ? s.gridTemplateColumns.split(" ").filter((x) => parseFloat(x) > 1).length : 0;
+              if (n && colonnes > n && !defile(l) && s.gridAutoFlow.indexOf("column") < 0) out.push({ uid, quoi: `la liste laisse un vide au bout de sa ligne : ${n} élément${n > 1 ? "s" : ""} pour ${colonnes} colonnes ; la grille doit se remplir quel que soit leur nombre` });
+              for (const i of l.querySelectorAll<HTMLImageElement>("img")) { const r = i.getBoundingClientRect(); if (!i.naturalWidth || r.width < 120 || getComputedStyle(i).objectFit !== "cover") continue; const a = r.width / r.height, b = i.naturalWidth / i.naturalHeight, perdu = 1 - Math.min(a / b, b / a); if (perdu > 0.36) { out.push({ uid, quoi: `les photos de la liste sont coupées de ${Math.round(perdu * 100)} % dans leur cadre` }); break; } }
+            }
             // Un grand vide : une longue bande de la partie où rien ne se voit.
             const plein = visibles.filter((e) => e.matches("img,input,textarea,select,button") || textes.includes(e)).map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.bottom]).sort((a, b) => a[0] - b[0]);
             let bas = cadre.top, vide = 0;

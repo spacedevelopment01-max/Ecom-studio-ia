@@ -1,6 +1,8 @@
 /**
- * Méthode « dessiner puis coder » apprise à SINA (19 novembre 2026) : le plan de toute la page d'abord, le juge des
- * faits, cinq dessins (ordinateur en trois morceaux, téléphone en deux), le code, les contrôles. Sans IA.
+ * Méthode « dessiner puis coder » apprise à SINA (19 novembre 2026 ; toutes les pages du site depuis le 23 décembre 2026) : le plan de
+ * toute la page d'abord, le juge des faits, les dessins (ordinateur en trois morceaux, premier écran du téléphone), les photos, le code de
+ * chaque page, les contrôles. Chaque leçon payée lors d'un essai réel reste vérifiée ici. Sans IA. Le parcours entier est dans
+ * `site-dessine-parcours.test.ts`.
  */
 import fs from "node:fs";
 import sharp from "sharp";
@@ -15,9 +17,11 @@ const plan = (n = 9) => ({
 });
 const id = { marque: "Marque", couleurs: "couleur principale #FFD23F", polices: "Titres en Archivo Black", menu: ["Tarifs", "Contact"], telephone: "06 00 00 00 00", horaires: null, zone: null, liensPied: ["Mentions légales"] };
 
+const lire = (f: string) => fs.readFileSync(`src/lib/syna-agent/dessin/${f}.ts`, "utf8");
 describe("dessiner puis coder : la méthode", async () => {
   const M = await import("@/lib/syna-agent/dessin/methode");
   const J = await import("@/lib/syna-agent/dessin/job");
+  const C = await import("@/lib/syna-agent/dessin/code");
 
   it("le plan a 8 à 10 sections, et personne ne les impose : la consigne donne seulement le nombre", () => {
     expect(M.PlanSchema.safeParse(plan(9)).success).toBe(true);
@@ -67,55 +71,51 @@ describe("dessiner puis coder : la méthode", async () => {
     for (const x of c.slice(3)) for (let n = 1; n <= 9; n++) expect(x.prompt.includes(`SECTION ${n} `), `${x.nom} ${n}`).toBe(x.sections.includes(n));
   });
 
-  it("le code reçoit le plan entier, les fichiers exacts des photos et du logo ; seuls les chemins d'un thème sont écrits", () => {
-    const d = M.demandeCode(plan(), id, { photos: [{ fichier: "marque-photo-01.webp", format: "1600x1067", description: "Une cour." }], logo: "marque-logo.png", logoClair: "marque-logo-clair.png", liens: "x" });
+  it("le code reçoit chaque partie avec tous ses textes, ses photos numérotées et leur format, où mènent ses boutons et les seules coordonnées connues ; le plan a toujours raison sur le dessin", () => {
+    const d = C.demandeDeCode({ page: { cle: "home", nom: "Accueil", idee: "Du matin au soir." }, sections: plan().sections as never, ids: [1, 2, 3, 4, 5, 6, 7, 8, 9], photos: [{ n: 1, page: "home", section: 1, description: "Une cour.", src: "/api/files/x", assetId: "x", width: 1600, height: 1067 }], destinations: C.destinations([{ cle: "contact", nom: "Contact" }]), vivants: {}, produits: [], infos: ["email"], images: "1 à 3 = la page sur ordinateur" });
     expect(d).toContain("« Titre 9 »");
-    expect(d).toContain("marque-photo-01.webp (1600x1067)");
-    expect(d).toContain("'marque-logo-clair.png' (fond sombre)");
-    expect(M.CODE_SYSTEM).toMatch(/RESPONSIVE PARFAIT/);
-    expect(M.CODE_SYSTEM).toMatch(/un bouton \(son bord et son ombre\) se voit toujours en entier/);
-    for (const ok of ["sections/marque-ouverture.liquid", "templates/index.json", "assets/marque.css", "layout/theme.liquid"]) expect(M.cheminSur(ok), ok).toBe(true);
-    for (const ko of ["../etc/passwd", "sections/../../x", "app/page.tsx", "assets/a/b/c.css"]) expect(M.cheminSur(ko), ko).toBe(false);
+    expect(d).toContain("- P1 (1600x1067, paysage), pour la partie 1 : Une cour.");
+    expect(d).toContain("contact (Contact)");
+    expect(d).toContain("COORDONNÉES CONNUES (data-info) : email. Une autre manque au dossier : tu ne la poses pas.");
+    for (const x of [C.CODE_ACCUEIL_SYSTEM, C.CODE_PAGE_SYSTEM, C.CORRIGER_SYSTEM]) { expect(x).toMatch(/RESPONSIVE PARFAIT/); expect(x).toMatch(/les dessins ont des fautes, le plan a toujours raison/); expect(x).toMatch(/boutons d'au moins 48 px de haut et vus en entier avec leur bord et leur ombre/); }
     expect(M.slugMarque("Bécane")).toBe("becane");
   });
 
-  it("le prix : plan, juge, quatre dessins, les photos qui manquent et le code ; le plafond garde une marge raisonnable", () => {
-    const q = J.dessinQuote(0), q2 = J.dessinQuote(3);
-    // Le plan et le juge au probable mesuré dans le dernier essai réel de Havane (havane-3 : 0,1816 € et 0,0583 €) ; les
-    // dessins, leur relecture et les dessins refaits (premier temps), puis le code et sa relecture (second temps).
+  it("le prix de chaque temps : ce qu'il y a à faire pour lui, au change en vigueur, jamais en euros pour le client ; un plafond qui laisse partir le dernier appel", () => {
+    // Le plan et le juge au probable mesuré dans le dernier essai réel de Havane (havane-3 : 0,1816 € et 0,0583 €).
     expect(J.DESSIN_COUTS.plan.probable).toBe(182_000);
     expect(J.DESSIN_COUTS.juge.probable).toBe(58_000);
-    // Mesurés en euros au change de l'essai, comptés au change en vigueur.
-    const p = J.coutsProbables();
-    expect(q.probableMicro).toBe(J.dessinsQuote().probableMicro! + p.code + p.juge);
-    expect(q2.probableMicro! - q.probableMicro!).toBe(3 * (p.image + p.fidele));
-    expect(q.maxMicro).toBeLessThanOrEqual(Math.round(q.probableMicro! * 1.6));
-    expect(q.label).not.toMatch(/€/);
+    const p = J.coutsProbables(), petit = J.siteCodeQuote({ pages: 5, photos: 0, mises: 0, autresProduits: 0 }), photos = J.siteCodeQuote({ pages: 5, photos: 9, mises: 3, autresProduits: 0 }), fiches = J.siteCodeQuote({ pages: 5, photos: 9, mises: 3, autresProduits: 40 });
+    expect(photos.probableMicro! - petit.probableMicro!).toBeGreaterThanOrEqual(9 * p.image + 3 * p.fidele + p.planchePhotos);
+    // Au plus quatre fiches écrites, une photo chacune : quarante produits de plus ne coûtent pas dix fois plus.
+    expect(fiches.probableMicro! - photos.probableMicro!).toBeLessThan(2 * (4 * p.image + p.fiches));
+    const pages = J.pagesQuote([{ dessins: 1 }, { dessins: 2 }, { dessins: 2 }]);
+    expect(pages.probableMicro).toBe(p.planPages + p.jugePages + Math.round(5 * (p.dessin + p.relecture) * 1.25));
+    for (const q of [J.dessinsQuote(), pages, petit, photos, fiches, J.retoucheQuote(4)]) { expect(q.maxMicro).toBeGreaterThan(q.probableMicro!); expect(q.studioMaxMicro).toBe(0); expect(q.label).not.toMatch(/€|maquette|plafond/i); }
     // Essai réel du 19 novembre 2026 : un plafond de dessin sous la réserve du Studio (0,186 €) a arrêté la tâche.
     expect(J.imageMaxMicro()).toBeGreaterThanOrEqual(J.DESSIN_COUTS.image.max);
     expect(J.DESSIN_COUTS.image.max).toBeGreaterThanOrEqual(186_047);
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("trace(`dessin-${cle.slice(7)}`, plafondDuDessin(texte, refs.map((r) => r.role), c.aspect))");
+    expect(lire("outils-de-tache")).toContain("const plafond = plafondDuDessin(texte, c.refs.map((r) => r.role), c.aspect);");
     // Jamais sous la réserve ordinaire d'un dessin, et au moins la réserve de sa vraie demande.
     expect(J.plafondDuDessin("x", ["logo"])).toBe(J.imageMaxMicro());
     expect(J.plafondDuDessin("é".repeat(40_000), ["logo", "style", "style", "scene", "scene", "scene", "scene"])).toBeGreaterThan(J.imageMaxMicro());
   });
 
-  it("l'identité : le nom lisible des polices ; les réglages par défaut du thème ; le logo clair pour les fonds sombres", async () => {
+  it("l'identité : le nom lisible des polices ; le logo clair pour les fonds sombres", async () => {
     expect(J.nomPolice("archivo_black_n4")).toBe("Archivo Black");
     expect(J.nomPolice("work_sans_n4")).toBe("Work Sans");
-    expect(JSON.parse(J.reglagesParDefaut(JSON.stringify([{ name: "x", settings: [{ id: "titre", default: "archivo_black_n4" }, { id: "sans" }] }])))).toEqual({ current: { titre: "archivo_black_n4" } });
     const png = await sharp({ create: { width: 2, height: 1, channels: 4, background: { r: 26, g: 31, b: 58, alpha: 1 } } }).png().toBuffer();
     const { data } = await sharp(await J.logoClair(png, "#FFF6E0")).raw().toBuffer({ resolveWithObject: true });
     expect([data[0], data[1], data[2]]).toEqual([255, 246, 224]);
   });
 
-  it("le code est fait par Sol 6.2 par défaut, avec assez de place, et une réponse coupée n'est jamais relancée toute seule", () => {
+  it("le code est fait par Sol 6.2 par défaut, avec assez de place, déposé puis relevé ; une réponse coupée n'est jamais relancée toute seule", () => {
     expect(J.codeModel()).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "high" });
     expect(J.CODE_OUTPUT_TOKENS).toBeGreaterThanOrEqual(48_000);
-    const src = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    // Le plan, le juge, la relecture des dessins, la relecture des images d'essai (studio d'essai), le contrôle de
-    // fidélité, le code, la relecture du code.
-    expect((src.match(/sansRelanceCoupee: true/g) ?? []).length).toBe(7);
+    // Un seul endroit envoie les appels de texte des trois temps : la règle vaut pour tous.
+    expect(lire("outils-de-tache")).toContain("const demande = { nouvelleSiChangee: true, sansRelanceCoupee: true,");
+    for (const f of ["job", "site"]) expect(lire(f), f).not.toMatch(/\bllmJson\(/);
+    expect(lire("site")).toMatch(/arrierePlan: true, maxTokens: CODE_OUTPUT_TOKENS/);
     const llm = fs.readFileSync("src/lib/ai/llm.ts", "utf8");
     expect(llm).toContain('if (r.stop === "max_tokens" && call.sansRelanceCoupee) throw new ReponseInexploitable(REPONSE_COUPEE(), true);');
     expect(llm).toContain("if (cut && call.sansRelanceCoupee) throw new ReponseInexploitable(REPONSE_COUPEE(), true);");
@@ -123,34 +123,23 @@ describe("dessiner puis coder : la méthode", async () => {
 });
 
 describe("dessiner puis coder : les corrections de l'essai réel du 19 novembre 2026", async () => {
-  const M = await import("@/lib/syna-agent/dessin/methode");
-  it("le juge relit aussi les textes du site codé, et traque un service que le client ne propose pas", () => {
+  const M = await import("@/lib/syna-agent/dessin/methode"), C = await import("@/lib/syna-agent/dessin/code");
+  it("rien n'est ajouté au code : une phrase absente du plan relu est vue et reprise ; le juge traque un service que le client ne propose pas", () => {
     expect(M.JUGE_SYSTEM).toMatch(/un SERVICE ou une offre que le dossier ne propose pas[^;]*urgence/);
-    const files = [
-      { path: "templates/index.json", content: JSON.stringify({ sections: { a: { type: "x", settings: { titre: "Demain matin, laisse ta bécane", aide: "Une urgence ? Appelle-moi au", photo: "marque-photo-01.webp", fond: "#FFD23F" } } } }) },
-      { path: "sections/footer.liquid", content: "<footer><p>Mentions légales</p>{{ section.settings.x }}{% schema %}{}{% endschema %}</footer>" },
-      { path: "sections/marque-a.liquid", content: "<p>{{ section.settings.aide }}</p>" },
-    ];
-    const t = M.textesDuCode(files);
-    expect(t).toContain("Une urgence ? Appelle-moi au");
-    expect(t).toContain("Mentions légales");
-    expect(t).not.toContain("marque-photo-01.webp");
-    expect(t).not.toContain("#FFD23F");
-    expect(M.corrigerFichiers(files, "Une urgence ? Appelle-moi au", "Tu préfères parler ? Appelle-moi au")).toBe(1);
-    expect(files[0].content).toContain("Tu préfères parler ? Appelle-moi au");
-    expect(M.corrigerFichiers(files, "introuvable", "x")).toBe(0);
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain('ctx.step("juge-code"');
-    expect(job.indexOf('ctx.step("juge-code"')).toBeLessThan(job.indexOf('ctx.step("controle"'));
+    const attendus = ["Demain matin, laisse ta bécane", "Le devis d'abord."];
+    expect(C.textesEnTrop(`<section><h2>Demain matin,<br>laisse ta bécane</h2><p>Une urgence ? Appelle-moi tout de suite</p><p>Le devis d'abord.</p><b data-champ="nom"></b></section>`, attendus)).toEqual(["Une urgence ? Appelle-moi tout de suite"]);
+    // Ce que le Studio remplit (un nom de produit, une adresse) n'est jamais pris pour une invention : il est connu.
+    expect(C.textesEnTrop("<p>Un grand sac de tous les jours</p>", [...attendus, "Un grand sac de tous les jours"])).toEqual([]);
+    expect(C.rangerLaPage([{ section: 1, html: "<section><h2>Le devis d'abord.</h2><p>Livraison offerte partout en France.</p></section>", css: "" }], { cle: "home", sections: [{ nom: "Le devis", pourquoi: "x", disposition: "Un grand texte.", fond: "clair", textes: ["Le devis d'abord."], photo: null }] as never, ids: [1], pages: ["home"], photos: [], h1: true, enTete: true, vivants: [] }).rangees[0].defauts.join(" ")).toContain("cette phrase n'est pas dans le plan, à retirer : « Livraison offerte partout en France. »");
   });
 
-  it("le code garde le sujet entier sur l'ouverture, sur téléphone comme sur ordinateur, sans rond décoratif derrière le titre", () => {
-    expect(M.CODE_SYSTEM).toMatch(/l'OUVERTURE prend une photo d'ensemble[^;]*jamais un gros plan de détail/);
-    expect(M.CODE_SYSTEM).toMatch(/garde le sujet ENTIER/);
-    expect(M.CODE_SYSTEM).toMatch(/aucun rond ni aplat décoratif derrière un titre/);
-    // Boutique : la vraie photo de chaque produit, sur sa carte seulement (jamais un produit sans sa photo).
-    expect(M.CODE_SYSTEM).toMatch(/une « PHOTO DU PRODUIT » ne va que sur la carte ou le bloc de CE produit/);
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("    else await poser(x.photo!, `${slug}-produit-${i + 1}.webp`, `PHOTO DU PRODUIT");
+  it("le code garde le sujet entier dans son cadre, sur téléphone comme sur ordinateur, sans rond décoratif derrière un titre", () => {
+    expect(C.RESPONSIVE).toMatch(/son sujet y reste ENTIER/);
+    expect(C.RESPONSIVE).toMatch(/aucun rond décoratif derrière un titre/);
+    expect(C.RESPONSIVE).toMatch(/aucune arche ni demi-lune autour d'une photo/);
+    expect(C.CODE_ACCUEIL_SYSTEM).toMatch(/La première partie est l'ouverture : elle porte le seul h1/);
+    // Le nom, la photo et le prix d'un produit ne viennent que de sa fiche : jamais un produit sans sa vraie photo, jamais un prix recopié.
+    expect(C.LE_CADRE).toMatch(/Le nom et le prix d'un produit ne s'écrivent jamais en dur/);
   });
 
   it("SINA a sous les yeux ses dessins et le code affiché avant d'en parler", async () => {
@@ -173,7 +162,7 @@ describe("dessiner puis coder : les corrections de l'essai sur Atelier Vasco (19
     expect(r.appliquees).toBe(1);
   });
 
-  it("jamais un blanc à remplir ni un « [À compléter] » sur l'accueil : retirés sans IA, la question avec sa réponse vide", () => {
+  it("jamais un blanc à remplir ni un « [À compléter] » sur l'accueil : retirés sans IA, la question avec sa réponse vide", async () => {
     const p = plan();
     p.sections[2].textes = ["__ / __ / ____", "Il y a une date dans ce sac.", "Frappée le __ / __ / ____ dans la doublure.", "Combien coûte l'envoi ?", "[À compléter : tarif]", "Merci."];
     const r = M.nettoyerPlan(p);
@@ -181,36 +170,30 @@ describe("dessiner puis coder : les corrections de l'essai sur Atelier Vasco (19
     expect(r.retires).toHaveLength(4);
     expect(M.PLAN_SYSTEM).toMatch(/Jamais un blanc à remplir/);
     expect(M.PLAN_SYSTEM).toMatch(/La photo de l'ouverture est une scène d'ensemble de l'univers de la marque, jamais un emplacement vide/);
-    expect(M.CODE_SYSTEM).toMatch(/JAMAIS un emplacement vide ni « Ta photo ici »/);
+    expect((await import("@/lib/syna-agent/dessin/code")).LE_CADRE).toMatch(/jamais une place vide/);
   });
 
-  it("le schéma du thème a toujours son theme_info complet, et un emplacement vide compte au contrôle", () => {
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain("info.theme_documentation_url ??=");
-    expect(job).toContain("info.theme_support_url ??=");
-    expect(job).toContain("const net = nettoyerPlan(juge.plan);");
-    expect(job).toContain("(texte.match(/\\[À compléter/g) ?? []).length");
-    expect(job).toContain("const tenantsPlace = Math.max(0, (texte.match(/Ta photo ici/g) ?? []).length - sansPhoto);");
+  it("les textes des autres pages passent par le même nettoyage que l'accueil, après le juge", () => {
+    expect(lire("job")).toContain("net = nettoyerPlan(juge.plan)");
+    expect(lire("site")).toContain("const juge = appliquerJugement(bout, jugement), plans = remettre(nettoyerPlan(juge.plan).plan);");
+    // Un changement demandé sur ses dessins aussi : ses textes neufs sont relus, puis nettoyés.
+    expect(lire("site")).toMatch(/nettoyerPlan\(appliquerJugement\(\{ sections: neuves\.map/);
   });
 
-  it("un produit sans photo garde sa carte avec « Ta photo ici », et un produit absent de l'accueil est un défaut (essai réel Braise : la carte d'un café caché)", () => {
-    expect(M.CODE_SYSTEM).toMatch(/SEULE exception, un produit SANS photo : sa carte RESTE, avec son nom et son prix exacts/);
-    expect(M.CODE_SYSTEM).toMatch(/jamais une carte cachée ni retirée/);
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain("const absents = attendus.filter((t) => !plat.includes(");
-    // Le code envoyé au navigateur n'a aucune fonction nommée (essai réel : « __name is not defined » sous tsx).
-    const evalue = job.slice(job.indexOf("const m = await page.evaluate("), job.indexOf("}, { attendus, sansPhoto });"));
-    expect(evalue.length).toBeGreaterThan(200);
-    expect(evalue).not.toMatch(/(const|let)\s+\w+\s*=\s*(async\s*)?\([^)]*\)\s*=>|function\s+\w+/);
-    const tools = fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8");
-    expect(tools).toContain("x.produitsAbsents?.length");
+  it("un produit sans photo garde sa carte avec « Ta photo ici », son nom et son prix : jamais une carte cachée, jamais un produit inventé (essai réel Braise)", async () => {
+    const { remplirPartie } = await import("@/lib/syna-agent/custom-theme/dessinees");
+    const html = remplirPartie(`<section class="dz"><div data-liste="produits"><a data-modele><img data-champ="photo" alt=""><b data-champ="nom"></b><span data-champ="prix"></span></a></div></section>`, { marque: "Marque", pages: ["home", "product"], site: { products: [{ title: "Avec photo", price: "12 €", image: "/a.webp", go: "p:avec" }, { title: "Sans photo", price: "9,50 €", image: null, go: "p:sans" }] } as never })!;
+    expect(html).toContain("Avec photo"); expect(html).toContain("Sans photo"); expect(html.replace(/\u00a0/g, " ")).toContain("9,50 €");
+    expect(html.match(/Ta photo ici/g)).toHaveLength(1);
+    // Le code envoyé au navigateur ne dépend d'aucune aide de l'outil de compilation (essai réel : « __name is not defined »).
+    expect(fs.readFileSync("src/lib/syna-agent/custom-theme/shots.ts", "utf8")).toContain('await page.evaluate("window.__name=(f)=>f");');
   });
 });
 
 describe("dessiner puis coder : SINA crée toutes les photos du site, sauf celles des produits (19 novembre 2026)", async () => {
   const M = await import("@/lib/syna-agent/dessin/methode");
   const J = await import("@/lib/syna-agent/dessin/job");
-  it("le plan dit, pour chaque photo, le produit mis en scène et son format ; une valeur mal formée ne fait rien perdre", () => {
+  it("le plan dit, pour chaque photo, le produit mis en scène et son format ; une valeur mal formée ne fait rien perdre", async () => {
     const p = plan();
     (p.sections[0] as any).produit = "Cabas Lune"; (p.sections[0] as any).format = "paysage";
     (p.sections[3] as any).format = "rond";
@@ -219,73 +202,69 @@ describe("dessiner puis coder : SINA crée toutes les photos du site, sauf celle
     expect(r.sections[3].format).toBeNull();
     expect(M.PLAN_SYSTEM).toMatch(/CHAQUE photo du site est créée pour sa section/);
     expect(M.PLAN_SYSTEM).toMatch(/un produit sans photo n'apparaît dans AUCUNE photo/);
-    expect(M.CODE_SYSTEM).toMatch(/une « PHOTO DE LA SECTION n » va dans la section n/);
+    expect((await import("@/lib/syna-agent/dessin/code")).LE_CADRE).toMatch(/Seulement les photos de la liste, chacune UNE fois, dans SA partie/);
   });
 
-  it("une photo créée par section, la vraie photo du produit en modèle, le dessin pour l'allure ; l'état des photos lu dans le catalogue ; le prix les compte toutes", async () => {
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain("aiSitePhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:photo:${n}` }");
-    expect(job).toContain("Aucun produit de la marque n'apparaît dans cette photo (un produit ne s'invente jamais).");
-    expect(job).toContain("PHOTOS DES PRODUITS, ÉTAT ACTUEL DU CATALOGUE (fait foi, avant toute note plus ancienne)");
-    expect(job).toContain("PHOTO DE LA SECTION ${c.n}");
+  it("une photo créée par partie, la vraie photo du produit en modèle, le dessin pour l'allure ; ses propres photos d'abord ; l'état des photos lu dans le catalogue", async () => {
+    const site = lire("site");
+    expect(site).toContain("aiSitePhoto({ userId: p.userId, projectId: p.id, jobId: ctx.job.id, usageKey: `${ctx.job.id}:${cle}` }");
+    expect(site).toContain("Aucun produit de la marque n'apparaît dans cette photo (un produit ne s'invente jamais).");
+    expect(lire("dossier")).toContain("PHOTOS DES PRODUITS, ÉTAT ACTUEL DU CATALOGUE (fait foi, avant toute note plus ancienne)");
     const media = fs.readFileSync("src/lib/ai/media-providers.ts", "utf8");
     expect(media).toContain('export async function aiSitePhoto(ctx: Ctx, input: { prompt: string; references: { role: "product" | "style"; data: Buffer }[]; aspect: "1:1" | "2:3" | "3:2" })');
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("const photosACreer = (_projectId: string, _business: string) => PHOTOS_ACCUEIL;");
-    expect(J.dessinQuote(J.PHOTOS_ACCUEIL).probableMicro).toBe(((p) => J.dessinsQuote().probableMicro! + 8 * (p.image + p.fidele) + p.code + p.juge)(J.coutsProbables()));
+    // Une photo à lui (envoyée, ou créée avec sa planche) prend la place sans être recréée ni repayée.
+    expect(site).toContain("const aCreer = voulues.filter((v) => !posees.has(cleDe(v)) && v.s.photo");
+    expect(J.PHOTOS_ACCUEIL).toBe(8);
   });
 });
 
 describe("dessiner puis coder : corrections du second essai sur Atelier Vasco (19 novembre 2026)", async () => {
-  const M = await import("@/lib/syna-agent/dessin/methode");
-  const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-  it("les photos sont créées par OpenAI (route imposée), variées, dans la couleur exacte du produit", () => {
-    expect(job).toContain("() => withQuotedImageRoute(mockupImageRoute(), () => aiSitePhoto(");
-    expect(job).toContain("PHOTOS DÉJÀ FAITES POUR CETTE PAGE (la tienne est NETTEMENT différente");
-    expect(job).toContain("dans EXACTEMENT la même couleur que sur sa photo (jamais une autre teinte)");
+  const M = await import("@/lib/syna-agent/dessin/methode"), C = await import("@/lib/syna-agent/dessin/code"), R = await import("@/lib/syna-agent/dessin/regard");
+  const job = lire("job"), site = lire("site");
+  it("les photos sont créées par OpenAI (route imposée), variées sur tout le site, dans la couleur exacte du produit, puis regardées ensemble sur une planche", () => {
+    expect(site).toContain("() => withQuotedImageRoute(mockupImageRoute(), () => aiSitePhoto(");
+    expect(site).toContain("LES AUTRES PHOTOS DU SITE (la tienne est NETTEMENT différente");
+    expect(site).toContain("dans EXACTEMENT la même couleur que sur sa photo (jamais une autre teinte)");
     expect(M.PLAN_SYSTEM).toMatch(/Les photos VARIENT d'une section à l'autre/);
+    expect(R.PLANCHE_SYSTEM.length).toBeGreaterThan(200);
   });
   it("les dessins reçoivent les vraies photos des produits ; le titre ne passe jamais sur le produit", () => {
-    expect(job).toContain("for (const x of nommes) refs.push({ role: \"scene\", data: assetData(getAsset(x.photo)!) });");
+    expect(job).toContain('...nommes.map((x) => ({ role: "scene" as const, data: assetData(getAsset(x.photo)!) }))');
     // Un écran du téléphone ne reçoit que les photos des produits que ses sections nomment ; l'ordinateur, toutes.
-    expect(job).toContain('const nommes = c.appareil === "telephone" ? produitsAvecPhoto.filter(');
+    expect(job).toContain('const nommes = c.appareil === "telephone" ? avecPhoto.filter(');
     expect(job).toContain("Chaque produit dessiné est EXACTEMENT l'un d'eux");
-    expect(M.CODE_SYSTEM).toMatch(/le titre et les textes posés sur une photo vont sur sa partie CALME, jamais sur le produit/);
+    expect(C.RESPONSIVE).toMatch(/Un texte posé sur une photo va sur sa partie calme[^.]*jamais sur le produit ni sur le sujet/);
   });
   it("SINA ne promet jamais ce que son outil ne fait pas", async () => {
     const { SYNA_SYSTEM } = await import("@/lib/syna-agent/prompt");
     expect(SYNA_SYSTEM).toMatch(/Tu ne lui promets jamais une étape que l'outil ne fait pas/);
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("Ce que l'outil NE fait PAS (ne le promets jamais)");
+    expect(lire("tools")).toContain("Cet outil ne change ni son logo, ni ses prix, ni ses produits.");
   });
 });
 
 describe("dessiner puis coder : une boutique a toujours le panier dans l'en-tête (remarque du propriétaire, 19 novembre 2026)", async () => {
   const M = await import("@/lib/syna-agent/dessin/methode");
-  it("le panier est dessiné, codé et contrôlé ; jamais pour un service", () => {
-    const boutique = { ...id, boutique: true };
+  it("le panier est dans l'en-tête d'une boutique, dessiné et vrai ; jamais pour un service", async () => {
+    const boutique = { ...id, boutique: true }, { libSection } = await import("@/lib/syna-agent/custom-theme/library");
     expect(M.consignesDessins(plan(), boutique)[0].prompt).toMatch(/l'icône du PANIER/);
     expect(M.consignesDessins(plan(), id)[0].prompt).not.toMatch(/PANIER/);
-    const d = M.demandeCode(plan(), boutique, { photos: [], logo: "l.png", logoClair: "lc.png", liens: "x" });
-    expect(d).toMatch(/ICÔNE DU PANIER toujours visible, sur téléphone comme sur ordinateur : lien \/cart/);
-    expect(M.demandeCode(plan(), id, { photos: [], logo: "l.png", logoClair: "lc.png", liens: "x" })).not.toMatch(/PANIER/);
-    expect(M.CODE_SYSTEM).toMatch(/Une BOUTIQUE a toujours l'icône du panier dans l'en-tête/);
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain('boutique: p.business !== "services",');
-    expect(job).toContain("panier: m.panier, produitsAbsents: m.absents, photosRecadrees: m.recadrees });");
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("(boutique && x.panier === false)");
+    // L'en-tête n'est plus écrit par le modèle de code : c'est une pièce du Studio, avec ou sans panier selon le métier.
+    const { withMenu } = await import("@/lib/syna-agent/custom-theme/menu");
+    const enTete = (b: boolean) => withMenu(libSection(M.coqueDuPlan({}, { boutique: b, familles: 2, produits: 5 }).entete.piece)!.html, [{ label: "Contact", to: "contact" }] as never, { boutique: b });
+    expect(enTete(true)).toMatch(/tn-pan/); expect(enTete(false)).not.toMatch(/tn-pan\b/);
+    for (const e of M.coquesPossibles({ boutique: true, familles: 2, produits: 5 }).entetes) expect(libSection(e.piece)!.html, e.cle).toMatch(/tn-pan/);
   });
-  it("un produit mis en scène est comparé à sa vraie photo par un autre modèle ; refusée, la vraie photo prend sa place, et la photo refusée se montre", () => {
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
+  it("un produit mis en scène est comparé à sa vraie photo par un autre modèle ; refusée, la vraie photo prend sa place", () => {
+    const site = lire("site");
     expect(M.FideleSchema.parse({ fidele: false, defaut: "silhouette changée" })).toEqual({ fidele: false, defaut: "silhouette changée" });
     expect(M.FIDELE_SYSTEM).toMatch(/même forme générale, mêmes proportions, même couleur/);
-    expect(job).toContain('prefer: { provider: "anthropic", model: "claude-sonnet-5-5" }');
-    expect(job).toContain("const id0 = c.refusee ? c.produitPhoto! : c.id ?? phototheque[secours]?.id;");
-    expect(job).toContain("Photo refusée (section ${x.section}");
+    expect(site).toContain('prefer: { provider: "anthropic", model: "claude-sonnet-5-5" }');
+    expect(site).toContain("if (r.refusee && produit) { posees.set(cleDe(v), { id: produit.photo,");
   });
-  it("jamais un bouton vide : interdit au code, compté au contrôle (essai réel : un bouton sans texte après une correction)", () => {
-    expect(M.CODE_SYSTEM).toMatch(/Un bouton, un lien ou un titre dont le réglage de texte est vide NE S'AFFICHE PAS/);
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain("const vides = [...document.querySelectorAll(\"a,button\")]");
-    expect(job).toContain("+ vides };");
+  it("jamais un bouton vide : interdit au code, mesuré sur chaque page affichée (essai réel : un bouton sans texte après une correction)", async () => {
+    const C = await import("@/lib/syna-agent/dessin/code");
+    expect(C.LE_CADRE).toMatch(/JAMAIS un bouton, un lien ni un titre vide/);
+    expect(fs.readFileSync("src/lib/syna-agent/custom-theme/shots.ts", "utf8")).toContain('out.push({ uid, quoi: "un bouton ou un lien sans texte" })');
   });
 });
 
@@ -312,8 +291,8 @@ describe("dessiner puis coder : SINA l'a appris", async () => {
     expect(TOOL_LIST.find((x) => x.name === "site.dessiner")!.kind).toBe("generate");
     expect(fs.readFileSync("worker/handlers.ts", "utf8")).toContain('"syna.dessin": async (ctx) =>');
     const { SYNA_SYSTEM } = await import("@/lib/syna-agent/prompt");
-    expect(SYNA_SYSTEM).toMatch(/site\.dessiner fait l'accueil comme les meilleures agences/);
-    expect(fs.readFileSync("src/components/studio/syna-thread.tsx", "utf8")).toContain("data-syna-dessin");
+    expect(SYNA_SYSTEM).toMatch(/page par page, en trois temps \(site\.dessiner, une carte à chaque temps, rien sans sa réponse\)[^\n]*Aucun modèle tout fait/);
+    expect(fs.readFileSync("src/components/studio/syna-thread.tsx", "utf8")).toContain("<DessinsDuSite");
   });
 });
 
@@ -341,12 +320,12 @@ describe("dessiner puis coder : un accueil coupé se reprend sans repayer (essai
     run("INSERT INTO projects(id,user_id,name,status,created_at,updated_at) VALUES(?,?,?,?,?,?)", pid, u.id, "Essai", "active", Date.now(), Date.now());
     expect(T.dessinCoupe(pid)).toBeNull();
     const t = Date.now();
-    const etapes = JSON.stringify({ plan: {}, juge: {}, "dessin:1-haut": "a", photos: [], code: {}, "juge-code": {} });
+    const etapes = JSON.stringify({ plan: {}, juge: {}, "dessin:1-haut": "a", "photo:home:1": {}, "code:home": {}, "code:contact": {}, "regard:home": {} });
     // Panne du Studio après le code (essai réel : le contrôle d'affichage a planté) : reprise possible.
     run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,progress,message,error,attempts,max_attempts,run_at,created_at,updated_at,finished_at,checkpoint) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", `j1-${pid}`, u.id, pid, "syna.dessin", "Accueil", JSON.stringify({ projectId: pid, consigne: "Envie" }), "failed", 0.9, "page.evaluate: ReferenceError: __name is not defined", "page.evaluate: ReferenceError: __name is not defined", 2, 2, t, t, t, t, etapes);
     const c = T.dessinCoupe(pid)!;
     expect(c).toMatchObject({ id: `j1-${pid}`, payload: { consigne: "Envie" } });
-    expect(T.ouArrete(c.etapes)).toBe("déjà fait et gardé : le plan de la page, sa relecture, les dessins, les photos, le code, la relecture du code");
+    expect(T.ouArrete(c.etapes)).toBe("déjà fait et gardé : le plan des pages, sa relecture, des dessins, des photos, le code de l'accueil, le code d'autres pages, le regard sur les pages");
     // Refusée avant toute étape (rien de fait) : rien à reprendre, une nouvelle création.
     run("INSERT INTO jobs(id,user_id,project_id,type,label,payload,status,progress,message,error,attempts,max_attempts,run_at,created_at,updated_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", `j2-${pid}`, u.id, pid, "syna.dessin", "Accueil", "{}", "failed", 0, "Refusé", "Il faut d'abord le logo de la marque.", 2, 2, t + 1, t + 1, t + 1, t + 1);
     expect(T.dessinCoupe(pid)).toBeNull();
@@ -357,8 +336,7 @@ describe("dessiner puis coder : un accueil coupé se reprend sans repayer (essai
     expect(q.probableMicro).toBe(800_000);
     expect(q.maxMicro).toBe(2_200_000);
     expect(T.repriseDessinQuote({ probableMicro: 2_000_000, maxMicro: 3_400_000, label: "x" }, 1_950_000).probableMicro).toBe(400_000);
-    expect(T.dessinTool.description).toMatch(/relancer:true quand la création de son accueil s'est arrêtée en route/);
-    expect(T.dessinTool.description).toMatch(/sans relancer:true, c'est une NOUVELLE création, qui refait et repaie tout/);
+    expect(T.dessinTool.description).toMatch(/relancer:true quand un temps s'est arrêté en route : il reprend là où il en était, ce qui est fait n'est pas repayé/);
   });
 });
 
@@ -372,7 +350,7 @@ describe("dessiner puis coder : le juge refuse une citation qui n'est pas mot po
 
 describe("dessiner puis coder : une correction du juge citée entre guillemets est bien posée (essai réel Braise)", async () => {
   const M = await import("@/lib/syna-agent/dessin/methode");
-  it("le passage entre « » est retrouvé sans ses guillemets, dans le plan comme dans le code", () => {
+  it("le passage entre « » est retrouvé sans ses guillemets dans le plan", () => {
     const p = { idee: "x", morceaux: [[1], [2], [3]], sections: [
       { nom: "Semaine", pourquoi: "q", disposition: "d", fond: "sombre", textes: ["Mercredi", "Tout part, sans exception."], photo: null },
       { nom: "Marché", pourquoi: "q", disposition: "d", fond: "clair", textes: ["Mes habitués me disent que le café sent encore.", "Léa, au marché chaque samedi depuis 2023"], photo: null },
@@ -384,9 +362,6 @@ describe("dessiner puis coder : une correction du juge citée entre guillemets e
     expect(r).toMatchObject({ appliquees: 2, ignorees: 0 });
     expect(r.plan.sections[0].textes).toEqual(["Mercredi", "Tout part."]);
     expect(r.plan.sections[1].textes).toEqual(["Mes habitués me disent que le café sent encore."]);
-    const files = [{ path: "sections/semaine.liquid", content: "<p>Tout part, sans exception.</p>" }];
-    expect(M.corrigerFichiers(files, "« Tout part, sans exception. »", "« Tout part. »")).toBe(1);
-    expect(files[0].content).toBe("<p>Tout part.</p>");
   });
 });
 
@@ -397,14 +372,18 @@ describe("dessiner puis coder : prix jamais coupés, photos jamais trop recadré
     expect(M.insecables("250 g à 9,50 € · 1 kg à 32 €")).toBe("250 g à 9,50 € · 1 kg à 32 €");
     expect(M.insecables("{% if x %}grand garde 5 gens{% endif %}")).toBe("{% if x %}grand garde 5 gens{% endif %}");
     expect(M.nettoyerPlan({ idee: "x", morceaux: [[1], [2], [3]], sections: [{ nom: "a", pourquoi: "q", disposition: "d", fond: "clair", textes: ["1 kg à 32 €"], photo: null }] } as any).plan.sections[0].textes).toEqual(["1 kg à 32 €"]);
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("fs.writeFileSync(path.join(theme, f.path), insecables(f.content))");
+    // Dans les parties codées, dans les mots des pièces du Studio, et dans les prix lus sur ses fiches.
+    expect(lire("code")).toContain("section: partieDuSite(uid, s.nom, insecables(r.html), css, s.pourquoi)");
+    expect(lire("code").match(/insecables\(t\)\.replace/g)).toHaveLength(2);
+    expect(fs.readFileSync("src/lib/syna-agent/custom-theme/dessinees.ts", "utf8")).toContain('champ === "prix" ? esc(v).replace(');
   });
-  it("le cadre d'une photo garde ses proportions ; le contrôle mesure la part visible et le dit à SINA", () => {
-    expect(M.CODE_SYSTEM).toMatch(/jamais plus d'un quart de la photo coupé, jamais le haut d'un produit ni son nom coupés/);
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain('getComputedStyle(i).objectFit === "cover"');
-    expect(job).toContain(".filter((x) => x.garde < 67)");
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("x.photosRecadrees?.length");
+  it("le cadre d'une photo garde ses proportions ; la part visible est mesurée sur chaque page affichée, et la partie reprise", async () => {
+    const C = await import("@/lib/syna-agent/dessin/code");
+    expect(C.RESPONSIVE).toMatch(/jamais plus d'un quart de la photo coupé, jamais le haut d'un produit ni son nom/);
+    const shots = fs.readFileSync("src/lib/syna-agent/custom-theme/shots.ts", "utf8");
+    expect(shots).toContain('c.objectFit !== "cover"');
+    expect(shots).toContain("if (garde < 67) out.push(");
+    expect(lire("site")).toContain("if (vu) for (const x of mesures(vu.defauts, c)) noter(x.n, x.quoi);");
   });
 });
 
@@ -420,11 +399,13 @@ describe("dessiner puis coder : le niveau de réflexion du code se règle (20 no
       expect(J.codeModel()).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "high" });
     } finally { setSetting("site.code_effort", null); }
   });
-  it("jamais de panier pour un métier de services : consigne au code et au dessin, défaut au contrôle (essai réel Bécane)", async () => {
-    const M = await import("@/lib/syna-agent/dessin/methode");
+  it("jamais de panier pour un métier de services : ni sur les dessins, ni dans l'en-tête, ni dans ses pages (essai réel Bécane)", async () => {
+    const M = await import("@/lib/syna-agent/dessin/methode"), P = await import("@/lib/syna-agent/dessin/pages"), { libSection } = await import("@/lib/syna-agent/custom-theme/library");
     const services = { ...id, boutique: false };
-    expect(M.demandeCode(plan(9) as any, services as any, { photos: [], logo: "l.png", logoClair: "lc.png", liens: "" })).toMatch(/AUCUN panier ni lien \/cart ni compte/);
     expect(JSON.stringify(M.consignesDessins(plan(9) as any, services as any))).toMatch(/aucun panier ni icône de compte/);
-    expect((await import("node:fs")).readFileSync("src/lib/syna-agent/dessin/tools.ts", "utf8")).toContain("(!boutique && x.panier === true)");
+    const { withMenu } = await import("@/lib/syna-agent/custom-theme/menu");
+    for (const e of M.coquesPossibles({ boutique: false, familles: 0, produits: 0 }).entetes) expect(withMenu(libSection(e.piece)!.html, [{ label: "Contact", to: "contact" }] as never, { boutique: false }), e.cle).not.toMatch(/tn-pan\b/);
+    const pages = P.pagesDuSite({ boutique: false, produits: 0, biens: 0, plats: 0, realisations: 0, rendezVous: false });
+    expect([...pages.dessinees, ...pages.pretes].map((x) => x.cle)).not.toContain("cart");
   });
 });

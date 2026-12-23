@@ -111,6 +111,13 @@ const lignesDe = (quoi: Liste, d: DonneesVivantes, famille?: string | null): Fic
 };
 const infoDe = (quoi: Info, d: DonneesVivantes): string | null => ({ marque: d.marque, telephone: d.site.phone, email: d.site.email, adresse: d.site.address, horaires: d.site.hours ? hoursLine(d.site.hours) : null, zone: d.site.area, livraison: d.site.shipping, retours: d.site.returns }[quoi]?.trim() || null);
 
+/** Chaque liste telle qu'elle s'affichera, une ligne par élément : dite au concepteur et au dessinateur. Une carte de produit ou de bien dit son nom et son prix ; une prestation, un plat ou un avis, aussi sa phrase. */
+export const lignesVivantes = (d: DonneesVivantes): Partial<Record<Liste, string[]>> => Object.fromEntries((Object.keys(LISTES) as Liste[]).map((k) => [k, lignesDe(k, d).map((f) => (["nom", ...(k === "produits" || k === "biens" ? [] : ["texte" as const]), "duree", "prix"] as const).map((c) => f.champs[c]?.replace(/\s+/g, " ").trim()).filter((x): x is string => !!x).map((x) => (x.length > 70 ? `${x.slice(0, 69)}…` : x)).join(", ")).filter(Boolean)] as const).filter(([, l]) => l.length));
+/** Les coordonnées que le client a vraiment données : le modèle de code ne pose que celles-là. */
+export const infosConnues = (d: DonneesVivantes): Info[] => (Object.keys(INFOS) as Info[]).filter((k) => infoDe(k, d));
+/** Tout ce que le Studio écrit lui-même sur le site (noms, prix, coordonnées) : jamais attendu ni refusé dans le code d'une partie. */
+export const valeursVivantes = (d: DonneesVivantes): string[] => [...new Set([...(Object.keys(LISTES) as Liste[]).flatMap((k) => lignesDe(k, d).flatMap((f) => Object.entries(f.champs).filter(([c]) => c !== "photo").map(([, v]) => v ?? ""))), ...(Object.keys(INFOS) as Info[]).map((k) => infoDe(k, d) ?? "")])].filter((x) => x.trim().length > 1);
+
 /** « Ta photo ici » : le cadre qui tient la place d'un produit sans photo, jamais une image inventée. */
 const SANS_PHOTO = `<span class="dz-sans-photo">Ta photo ici</span>`;
 const lienVers = (n: Balise, f: Pick<Fiche, "go" | "href" | "ailleurs">) => {
@@ -130,7 +137,7 @@ function poserLesChamps(carte: Balise, f: Fiche) {
       if (n.name !== "img") { if (v) n.attribs.style = `background-image:url(${esc(v)})`; continue; }
       if (v) Object.assign(n.attribs, { src: esc(v), alt: esc(f.champs.nom ?? ""), loading: "lazy", decoding: "async" });
       else if ("photo" in f.champs) remplacer(n, SANS_PHOTO);
-    } else if (v) vider(n, champ === "texte" && /[@/_.]/.test(v) && !/\s/.test(v) ? compteEnLignes(v) : esc(v));
+    } else if (v) vider(n, champ === "texte" && /[@/_.]/.test(v) && !/\s/.test(v) ? compteEnLignes(v) : champ === "prix" ? esc(v).replace(/(\d)\s+(?=€|%)/g, "$1\u00a0") : esc(v));
     else if (n !== carte) DomUtils.removeElement(n);
   }
 }
@@ -171,6 +178,8 @@ export function remplirPartie(html: string, d: DonneesVivantes, o: { boutique?: 
     if (!vues.length || (quoi === "familles" && vues.length < 2)) { if (racine.attribs["data-vit-de"] === quoi) return null; DomUtils.removeElement(l); continue; }
     const rendu = o.boutique && (quoi === "produits" || quoi === "familles") ? listeEnBoutique(quoi, modele, max, famille, d) : vues.map((f) => { const c = cloner(modele); poserLesChamps(c, f); return ecrire(c); }).join("");
     remplacer(modele, rendu);
+    // Dans l'aperçu, la liste garde un repère : le contrôle vérifie qu'elle remplit sa ligne.
+    if (!o.boutique) l.attribs["data-dz-liste"] = quoi;
   }
   for (const n of balises(doc).filter((x) => x.attribs["data-produit"])) {
     const nom = plat(n.attribs["data-produit"]), p = (d.site.products ?? []).find((x) => plat(x.title) === nom);

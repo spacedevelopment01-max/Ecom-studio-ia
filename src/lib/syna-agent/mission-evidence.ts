@@ -271,8 +271,11 @@ export function delivered(r: RunRef, tool: string, ids: string[]): Proof {
       )
         return missing();
     } else if (j.type === "syna.dessin") {
+      // Le troisième temps rend le vrai site : la preuve est le site lui-même, relu dans le projet.
+      if (result.etape === "site") { if (!loadCustomTheme(r.project_id!)?.pages.length) return missing(); continue; }
+      if (result.change) return { ok: true, review: true, note: L("Regarde tes dessins à jour.", "Review your updated drawings.") };
       if (
-        result.etape !== "dessins" ||
+        !["dessins", "pages"].includes(result.etape) ||
         !result.dessins?.length ||
         !result.dessins.every((id: string) => asset(r, id, "image"))
       )
@@ -281,7 +284,7 @@ export function delivered(r: RunRef, tool: string, ids: string[]): Proof {
         ok: true,
         review: true,
         assets: result.dessins,
-        note: L("Choisis un dessin pour la suite.", "Choose a design to continue."),
+        note: L("Regarde tes dessins avant la suite.", "Review your drawings before going on."),
       };
     } else if (j.type === "syna.product.gallery") {
       const count = payload.images?.length;

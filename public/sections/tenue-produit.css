@@ -473,6 +473,7 @@
 .ctw .tn-catalogue{padding:22px 20px 0}
 .ctw .tn-catalogue h1{font-size:calc(52px*var(--tn-k));line-height:.96;letter-spacing:-.02em}
 .ctw .tn-catalogue .tn-chapo{font-size:16.5px;color:var(--tn-texte);margin-top:12px}
+.ctw .tn-catalogue .tn-famille-ouverte{font-size:calc(34px*var(--tn-k));line-height:1.05}
 .ctw .tn-catalogue .tn-outils{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;margin-top:22px;border-top:1.5px solid var(--tn-encre);border-bottom:1.5px solid var(--tn-encre)}
 .ctw .tn-catalogue .tn-filtrer{display:flex;align-items:center;gap:10px;min-height:52px;font-size:16px;font-weight:600;cursor:pointer}
 .ctw .tn-catalogue .tn-filtrer::before{content:"";width:20px;height:14px;background:linear-gradient(currentColor,currentColor) top center/20px 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/13px 1.5px no-repeat,linear-gradient(currentColor,currentColor) bottom center/6px 1.5px no-repeat}
@@ -822,7 +823,7 @@
   .ctw .tn-catalogue .tn-vide b{font-size:calc(60px*var(--tn-k))}
   /* « liste » sur grand écran : les filtres en colonne à gauche, toujours ouverts ; les produits en lignes à droite */
   .ctw .tn-catalogue[data-tn-c="liste"]{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:64px;align-items:start}
-  .ctw .tn-catalogue[data-tn-c="liste"] h1,.ctw .tn-catalogue[data-tn-c="liste"] .tn-chapo{grid-column:1/-1}
+  .ctw .tn-catalogue[data-tn-c="liste"] :is(h1,.tn-famille-ouverte),.ctw .tn-catalogue[data-tn-c="liste"] .tn-chapo{grid-column:1/-1}
   .ctw .tn-catalogue[data-tn-c="liste"] .tn-outils{display:contents}
   .ctw .tn-catalogue[data-tn-c="liste"] .tn-filtrer{display:none}
   .ctw .tn-catalogue[data-tn-c="liste"] .tn-filtres,.ctw .tn-catalogue[data-tn-c="liste"] .tn-outils:has(.tn-filtrer input:checked) .tn-filtres{grid-column:1;grid-row:3/7;display:grid;grid-auto-flow:row;gap:24px;margin-top:30px;padding:20px 0 0;border-top:1.5px solid var(--tn-encre)}

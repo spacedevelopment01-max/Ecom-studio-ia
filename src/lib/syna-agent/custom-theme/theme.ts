@@ -11,6 +11,7 @@ import { remember } from "../../projects";
 import type { FamilyId } from "../section-families";
 import { authenticSection, FAKE_OFFER_SECTIONS, RETIRED_SECTIONS, inFamily, inlineBackgrounds, isCardSection, FEATURED_ROLE, libSection, SCRIPT_DEMO_SECTIONS, SHELL_ROLES, sectionPhotos, type LibSection } from "./library";
 import { constructionsOf, isTenueSection, tenueSection, validConstruction, type Tenue } from "./tenue";
+import { PARTIE } from "./tenue-base";
 import type { Reglages } from "./signatures";
 
 export type CtSection = {
@@ -104,7 +105,7 @@ export type CustomTheme = {
   /** Comment ce site est né : dessiné page par page puis codé (dessinees.ts) ; absent, monté avec les pièces du Studio. */
   methode?: "dessin";
   /** Le site dessiné : le style commun à toutes ses parties, et les dessins validés dont chaque page est tirée. */
-  dessin?: { feuille: string; pages: Record<string, { idee: string; dessins: string[] }>; tache: string };
+  dessin?: { feuille: string; pages: Record<string, { idee: string; dessins: string[] }>; tache: string; /** Studio privé d'essai seulement : l'image créée d'après la fiche d'un produit sans photo, par adresse de produit. */ imagesDEssai?: Record<string, string> };
   family: FamilyId;
   style: string;
   header: CtSection | null;
@@ -434,7 +435,11 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
   // tient 5 pièces réelles sur le contact, 6 sur les questions et l'à-propos, 7 sur les réalisations ; une boutique
   // 3 à 4 sur le contact. Dix ne s'atteignent qu'avec des preuves et des faits que tous les clients n'ont pas : un
   // minimum bloquant pousserait à remplir.
-  if (site) for (const pg of t.pages) {
+  // Un site dessiné page par page (dessinees.ts) a la mesure de ses dessins validés : 8 sections au moins sur l'accueil, 7 sur la fiche d'un
+  // produit (ses mots : « on garde 8 à 10 sections »). Le client les a vues ; les autres pages ont ce qu'il a validé.
+  const dessine = t.methode === "dessin";
+  if (site && dessine) for (const pg of t.pages) { const min = pg.key === "home" ? 8 : pg.key === "product" && pg.product ? 7 : 1; if (pg.sections.length < min) (pg.key === "home" ? bad : warn)(`« ${pg.label} » n'a que ${pg.sections.length} section(s) : au moins ${min}`); }
+  if (site && !dessine) for (const pg of t.pages) {
     const kind = pageKind(pg.key, site.business);
     if (!kind || kind === "utilitaire" || pg.sections.length >= MIN_SECTIONS_IMPORTANTE) continue;
     if (kind === "accueil" || kind === "fiche") bad(`« ${pg.label} » n'a que ${pg.sections.length} section(s) : au moins ${MIN_SECTIONS_IMPORTANTE} (${kind === "accueil" ? "accueil" : "fiche produit"})`);
@@ -489,10 +494,12 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
       if (!l) return;
       if (([SHELL_ROLES.header, SHELL_ROLES.footer] as string[]).includes(l.role)) bad(`« ${l.title} » (${l.role}) ne se pose pas dans une page : il sert à tout le site`);
       const prev = libs[i - 1];
+      // Deux parties dessinées qui se suivent ont chacune leur mise en page : le même genre ne veut rien dire d'elles.
+      if (l.id === PARTIE) return;
       if (prev && prev.id === l.id) bad(`« ${l.title} » deux fois à la suite sur « ${page.label} »`);
       else if (prev && prev.role === l.role && l.role !== "mise en avant") warn(`deux sections « ${l.role} » à la suite sur « ${page.label} » (${prev.title}, ${l.title}) : jamais deux parties de même disposition à la suite`);
     });
-    const ids = libs.filter(Boolean).map((l) => l!.id);
+    const ids = libs.filter((l) => l && l.id !== PARTIE).map((l) => l!.id);
     for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) bad(`« ${libSection(id)?.title} » deux fois sur « ${page.label} »`);
     const cards = libs.filter((l) => l && isCardSection(l));
     if (cards.length > 1) bad(`${cards.length} sections de cartes sur « ${page.label} » (${cards.map((l) => l!.title).join(", ")}) : une seule par page`);
@@ -504,7 +511,7 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
       else bad(`« Produit vedette » seulement en haut de la fiche produit, ou une fois sur l'accueil (pas sur « ${page.label} »)`);
     }
     const first = libs[0];
-    if (page.key === "home" && first && first.role !== "ouverture") warn(`l'accueil commence par « ${first.title} » : l'ouverture de l'accueil est une grande photo pleine avec le titre dessus`);
+    if (page.key === "home" && first && first.role !== "ouverture" && first.id !== PARTIE) warn(`l'accueil commence par « ${first.title} » : l'ouverture de l'accueil est une grande photo pleine avec le titre dessus`);
   }
   if (featuredHome > 1) bad("plus d'une section « Produit vedette » sur l'accueil");
   // Liens : un bouton écrit pour le client ne mène jamais à une page que le site n'a pas.
@@ -533,7 +540,8 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
     // Une section à tenue s'écrit pour chaque page (ses textes, ses photos, sa construction) : elle peut servir sur
     // plusieurs pages ; seul un contenu écrit identique sur deux pages est refusé.
     if (isTenueSection(l)) {
-      const key = sec.html ? `${l.id}\n${sec.html}` : null;
+      // La fiche de chaque produit reprend les parties vraies pour toute la marque (la fabrication, la livraison) : c'est voulu.
+      const key = sec.html && !/^product/.test(page.key) ? `${l.id}\n${sec.html}` : null;
       if (key && where.has(key) && where.get(key) !== page.label) bad(`« ${l.title} » a le même contenu sur « ${where.get(key)} » et « ${page.label} » : chaque page a ses textes et ses photos`);
       else if (key) where.set(key, page.label);
     }
@@ -544,12 +552,12 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
   // la photo d'un produit revient, sur sa carte et sa fiche. Une vraie photo (Fichiers) en double est bloquante ; une
   // photo d'exemple en double est à revoir (chaque emplacement reçoit sa propre photo au montage).
   const products = new Set((site?.productPhotos ?? []).map((id) => `fichier:${id}`));
-  const seen = new Map<string, { page: string; uid: string }>();
+  const seen = new Map<string, { page: string; uid: string }>(), fiches = new Set(t.pages.filter((p) => /^product/.test(p.key)).map((p) => p.label));
   for (const page of t.pages) for (const sec of page.sections) {
     for (const ph of sectionPhotos(sectionHtml(sec))) {
       const before = seen.get(ph);
       if (!before) { seen.set(ph, { page: page.label, uid: sec.uid }); continue; }
-      if (products.has(ph)) continue;
+      if (products.has(ph) || (dessine && /^product/.test(page.key) && before.uid !== sec.uid && fiches.has(before.page))) continue;
       const where = before.page === page.label ? `deux fois sur « ${page.label} »` : `sur « ${before.page} » et « ${page.label} »`;
       if (ph.startsWith("fichier:")) bad(`la même photo ${where} : jamais une photo en double (sauf la photo d'un produit sur sa carte et sa fiche)`);
       else warn(`photo d'exemple ${ph} ${where} : chaque emplacement doit recevoir sa propre photo`);

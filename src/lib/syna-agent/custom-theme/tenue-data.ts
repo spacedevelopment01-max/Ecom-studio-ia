@@ -391,6 +391,9 @@ export function withTenueCart(html: string, d: TenueSite): string {
       const sum = total != null ? m[3].replace(/(<span class="tn-prix-t">)[\s\S]*?(<\/span>)/, `$1${euros(total)}$2`) : m[3];
       out = `${m[1]}<div class="tn-lignes" data-tn-lignes>${lines || sample}</div><div class="tn-recap">${bar}${sum}${m[4]}${m[5]}</div>${m[6]}`;
     }
+    // Sa livraison, déjà donnée avec ses coordonnées : jamais redemandée au moment de valider son site.
+    const shipping = clean(d.shipping, 200);
+    if (shipping) out = out.replace(/(<p\b[^>]*>)Livraison(?:&nbsp;|\s)?:\s*\[À compléter[^\]]*\]\s*(<\/p>)/, (_m, a: string, b: string) => `${a}${esc(repere("Livraison", shipping))}${b}`);
   }
   if (drawer) {
     if (lines) out = out.replace(/(<div class="tn-lignes" data-tn-lignes>)[\s\S]*?(<\/div>)(?=<div class="tn-vide">)/, `$1${lines}$2`);

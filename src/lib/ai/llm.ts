@@ -757,10 +757,10 @@ export function jetonsAuPlus(demande: unknown): number {
  * appel après le contrôle du plafond (refusé ou non) et rend la réponse à sa place : rien n'est réservé ni envoyé.
  * Jamais réglé en production.
  */
-export type AppelMesure = { tache: string; promptKey: string | null; detail: DetailDuCoutMax; plafondDeLAppel: number | null; refus: CostCapReached | null };
+export type AppelMesure = { tache: string; promptKey: string | null; /** Ce qui a été demandé, mot pour mot (absent d'un appel natif). */ prompt?: string; detail: DetailDuCoutMax; plafondDeLAppel: number | null; refus: CostCapReached | null };
 export const mesureDesAppels: { compter?: (demande: unknown) => number; repondre?: (m: AppelMesure) => unknown } = {};
 function reponseDeMesure(call: LlmCall, detail: DetailDuCoutMax, model: string): RawResult {
-  const r = mesureDesAppels.repondre!({ tache: call.task, promptKey: call.promptKey ?? null, detail, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: null });
+  const r = mesureDesAppels.repondre!({ tache: call.task, promptKey: call.promptKey ?? null, prompt: call.prompt, detail, plafondDeLAppel: currentTrace().costCapMicro ?? null, refus: null });
   return { text: typeof r === "string" ? r : JSON.stringify(r), stop: "end_turn", model };
 }
 

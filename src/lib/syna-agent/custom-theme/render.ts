@@ -31,6 +31,7 @@ import { factLine } from "../activity";
 import { avecLesFaitsConnus } from "./site-facts";
 import { reglagesAttrs, reglagesDePage, signeDe, signeSurPage } from "./signatures";
 import { estDessinee, marquerLesManques, remplirPartie, SOCLE } from "./dessinees";
+import { produitsDessinesALEssai } from "../dessin/essai";
 
 /** Feuilles ou scripts des sections à tenue réellement présents dans public/sections (un module sans script n'en charge pas). */
 const tenueFiles = (kind: "css" | "js") => TENUE_FILES[kind].filter((f) => { try { return fs.statSync(path.join(LIBRARY_DIR(), f)).size > 0; } catch { return false; } });
@@ -463,12 +464,14 @@ const soldOut = (p: ReturnType<typeof listProducts>[number]) => p.variants.lengt
  * Vrais produits du catalogue pour les cartes et le panier à tenue : nom, première photo, prix, et la page de SA fiche
  * (une fiche par produit quand elle existe, sinon la fiche commune).
  */
+/** Au studio privé d'essai seulement (deux réglages, jamais allumés ailleurs) : l'image d'essai tient la place de la photo qui manque. */
+const imageDEssai = (t: CustomTheme | null | undefined, handle: string): string | null => { const id = t?.dessin?.imagesDEssai?.[handle]; return id && produitsDessinesALEssai() ? assetUrl({ id }) : null; };
 export function tenueProducts(projectId: string, t?: CustomTheme): TenueProduct[] {
   const fiches = t ? fichePhotos(t) : new Map<string, string>();
   // Un produit sans photo au catalogue, sur un site créé AVANT le 17 novembre 2026 : ses cartes reprennent la photo que SINA
   // avait créée pour le bloc d'achat de SA fiche. Un site créé depuis n'a plus de telle photo (un produit ne s'invente
   // pas) : sa carte montre « Ta photo ici » jusqu'à ce que le client importe sa photo.
-  return listProducts(projectId).map((p, i) => ({ title: p.data.title, image: p.data.images[0]?.assetId ? assetUrl({ id: p.data.images[0].assetId }) : fiches.get(p.handle) ?? (i === 0 ? fiches.get("") ?? null : null), price: priceText(p), go: t ? productPageKey(t, p.handle) : null, soldOut: soldOut(p), families: p.data.categories.map((c) => c.trim()).filter(Boolean), cents: p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null, text: enUneLigne((p.data.description_html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")) }));
+  return listProducts(projectId).map((p, i) => ({ title: p.data.title, image: p.data.images[0]?.assetId ? assetUrl({ id: p.data.images[0].assetId }) : imageDEssai(t, p.handle) ?? fiches.get(p.handle) ?? (i === 0 ? fiches.get("") ?? null : null), price: priceText(p), go: t ? productPageKey(t, p.handle) : null, soldOut: soldOut(p), families: p.data.categories.map((c) => c.trim()).filter(Boolean), cents: p.data.price ?? p.variants.find((v) => v.price != null)?.price ?? null, text: enUneLigne((p.data.description_html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")) }));
 }
 /**
  * Repère des photos du catalogue (une suite courte qui change dès qu'un produit reçoit, perd ou change de photo) : l'aperçu
@@ -533,14 +536,15 @@ const enUneLigne = (t: string | null | undefined): string | null => {
  * Vraies données du bloc d'achat à tenue : les photos du produit de la page (le premier du catalogue sur la fiche
  * commune), son prix, la livraison et les retours du client.
  */
-export function tenueBuyData(projectId: string, handle?: string | null): TenueBuy | null {
+export function tenueBuyData(projectId: string, handle?: string | null, t?: CustomTheme | null): TenueBuy | null {
   const products = listProducts(projectId);
   if (!products.length) return null;
   const p0 = (handle && products.find((x) => x.handle === handle)) || products[0];
   const price = priceText(p0);
   const company = (() => { try { return companyOf(projectId) as { shipping?: string; returns?: string }; } catch { return {}; } })() as { shipping?: string; returns?: string };
   const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
-  return { title: p0.data.title, images: p0.data.images.map((im) => im.assetId).filter((id): id is string => !!id).map((id) => assetUrl({ id })), price, shipping: clean(company.shipping), returns: clean(company.returns), soldOut: soldOut(p0), notes: priceNotes(projectId) };
+  const dit = p0.data.description_html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  return { title: p0.data.title, genre: clean(p0.data.productType) ?? clean(p0.data.categories[0]), phrase: dit.length > 240 ? `${dit.slice(0, 239).replace(/\s+\S*$/, "")}…` : dit || null, images: ((l) => (l.length ? l : [imageDEssai(t, p0.handle)].filter((x): x is string => !!x)))(p0.data.images.map((im) => im.assetId).filter((id): id is string => !!id).map((id) => assetUrl({ id }))), price, shipping: clean(company.shipping), returns: clean(company.returns), soldOut: soldOut(p0), notes: priceNotes(projectId) };
 }
 /**
  * Mentions à dire près du prix (fonctions du bloc d'achat, jamais des sections à part) : l'indice de réparabilité ou de
@@ -594,13 +598,13 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   if (p.business === "services" && !t.pages.some((pg) => pg.key === "cart")) flags.hdCart = "0";
   // Bloc d'achat : les vraies données du produit du client (jamais les prix et remises d'exemple de la bibliothèque).
   const buy = (() => { try { return buyBlockData(p.id); } catch { return null; } })();
-  const tnBuy = (() => { try { return tenueBuyData(p.id); } catch { return null; } })();
+  const tnBuy = (() => { try { return tenueBuyData(p.id, null, t); } catch { return null; } })();
   const tnProducts = (() => { try { return tenueProducts(p.id, t); } catch { return []; } })();
   const tnPrestations = tenuePrestations(p.id);
   const fiches = fichePhotos(t);
   const site = (() => { try { return tenueSite(p, t, tnProducts, tnPrestations); } catch { return { products: tnProducts, prestations: tnPrestations } as TenueSite; } })();
   // Une fiche par produit : le bloc d'achat de chaque fiche montre SON produit.
-  const buyOf = (pg: CtPage) => (pg.product ? (() => { try { return tenueBuyData(p.id, pg.product) ?? tnBuy; } catch { return tnBuy; } })() : tnBuy);
+  const buyOf = (pg: CtPage) => (pg.product ? (() => { try { return tenueBuyData(p.id, pg.product, t) ?? tnBuy; } catch { return tnBuy; } })() : tnBuy);
   const pay = (p.platform ?? "shopify") === "shopify" && !t.pages.some((pg) => pg.key === "commande") ? "Sur ta boutique Shopify, ce bouton ouvre le paiement sécurisé de Shopify." : null;
   const pre = `window.CT_PAY=${JSON.stringify(pay).replace(/</g, "\\u003c")};window.TB_MAP=${JSON.stringify(linkMap(t))};window.CT_NAME=${JSON.stringify(name)};window.CT_DEMO=${JSON.stringify(DEMO_BRANDS.flatMap((d) => [d, d.toUpperCase()]).map((d) => d.replace(/\s+/g, "\\s+")))};window.CT_LOGO=${JSON.stringify(p.brand?.logo?.assetId ? assetUrl({ id: p.brand.logo.assetId }) : null)};(function(D){var F=${JSON.stringify(flags)};for(var k in F)D[k]=F[k]})(document.documentElement.dataset);`;
   const bar = t.pages.map((pg, i) => `<button type="button" data-pgb="${esc(pg.key)}" aria-pressed="${i === 0}">${esc(pg.label)}</button>`).join("");
@@ -653,7 +657,7 @@ ${gestes(clean(withBrandName(templates, name)))}
 <script${n} src="/sections/library.js"></script>
 ${tenueFiles("js").map((f) => `<script${n} src="/sections/${f}"></script>`).join("\n")}
 ${o.nonce ? gestes(articlesEnAttente(site.articles ?? [])) : ""}<script${n}>${GESTES_JS}</script><script${n}>${NAV_JS}</script><script${n}>${CART_JS}</script><script${n}>${SETTINGS_JS}</script>
-${o.embed ? `<style>.tb-bar,[data-tn-cookies]{display:none!important}.tb-wrap .zm18,.bh,.mz1,.mz2{top:0!important}.ctw-note{top:10px;bottom:auto;left:auto;right:10px;max-width:300px;font-size:11px}</style>` : ""}
+${o.embed ? `<style>.tb-bar,[data-tn-cookies]{display:none!important}.tb-wrap:not(.phone){padding:0}.tb-wrap .zm18,.bh,.mz1,.mz2{top:0!important}.ctw-note{top:10px;bottom:auto;left:auto;right:10px;max-width:300px;font-size:11px}</style>` : ""}
 ${o.studio ? `${sampleTexts ? `<div class="ctw-note" aria-hidden="true">Textes et photos d'exemple encore présents</div>` : ""}<script${n}>${PICK_JS}</script>` : ""}
 </body></html>`);
 }

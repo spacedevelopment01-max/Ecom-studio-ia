@@ -506,3 +506,10 @@
 @media (max-width:959px){
   .ctw .tn-entete-services .tn-e-nav{height:calc(100vh - 100% - var(--tb-h,0px));height:calc(100dvh - 100% - var(--tb-h,0px))}
 }
+
+/* ══ Les liens obligatoires du pied (« Renoncer au contrat ici », « Résilier votre contrat ») : une ligne à eux, jamais écrasés
+   dans une colonne ; un doigt les touche sans viser. ══ */
+.ctw footer.tn .tn-retractation{grid-column:1/-1;margin:10px 0 0;font-size:14px;line-height:1.4}
+.ctw footer.tn .tn-retractation+.tn-retractation{margin-top:0}
+.ctw footer.tn .tn-retractation a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:4px}
+.ctw footer.tn[data-tn-c="centre"] .tn-retractation,.ctw footer.tn[data-tn-c="centre-minimal"] .tn-retractation{text-align:center}

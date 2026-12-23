@@ -117,7 +117,7 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     expect(w / h).toBeLessThan(w2 / h2);
     const media = fs.readFileSync("src/lib/ai/media-providers.ts", "utf8");
     expect(media).toContain('return generateImage(ctx, { text: input.prompt, aspect: input.aspect ?? "2:3",');
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("{ prompt: texte, references: refs, aspect: c.aspect }");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/outils-de-tache.ts", "utf8")).toContain("{ prompt: texte, references: c.refs, aspect: c.aspect }");
   });
 
   it("2. la répartition des écrans, sans IA : jamais une section coupée, une section lourde seule, quatre à six écrans, l'appel final avec le pied", () => {
@@ -177,7 +177,8 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     // La consigne du morceau, reprise en entier, garde sa phrase « aucune de ses sections n'est redessinée ici ».
     expect(r).toContain("aucune de ses sections n'est redessinée ici");
     // La tâche passe ces sections à chaque reprise.
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("consigneCorrigee(prompt, v1, c.deja.length ? { deja: c.deja.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(\", \"), premiere: c.sections[0] } : {})");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("reprise: c.deja.length ? { deja: c.deja.map((n) => `${n} « ${plan.sections[n - 1].nom} »`).join(\", \"), premiere: c.sections[0] } : {}");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/outils-de-tache.ts", "utf8")).toContain("consigneCorrigee(c.prompt, v1, c.reprise)");
     // Le relecteur reçoit la liste des sections déjà dessinées et refuse d'en voir une, même en partie.
     const d = M.demandeDeRelecture(plan, c[1], { produits });
     expect(d).toContain("SECTIONS DÉJÀ DESSINÉES dans les dessins d'avant, qui ne doivent JAMAIS être ici, même en partie (sa photo, son titre ou son bouton) : 1 « Ouverture », 2 « Les trois pièces », 3 « La ville vécue ».");
@@ -210,8 +211,8 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     const milieu = ((info.height >> 1) * info.width + (info.width >> 1)) * info.channels;
     expect([data[milieu], data[milieu + 1], data[milieu + 2]]).toEqual([0xff, 0xf6, 0xe0]);
     const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain('data: r.cle === "logo" ? logo : r.cle === "logo-clair" ? logoDuPied : assetData(getAsset(dessins[r.cle])!)');
-    expect(job).toContain("phraseDuLogoFini(j?.graphistes, logoId)");
+    expect(job).toContain('data: r.cle === "logo" ? logo.data : r.cle === "logo-clair" ? logoDuPied : assetData(getAsset(');
+    expect(job).toContain("phraseDuLogoFini(j?.graphistes, logo.id)");
     // Le relecteur compare au logo joint, et ne cite jamais un numéro d'image dans ses défauts.
     expect(M.demandeDeRelecture(planDeLEssai(), c[0], { produits })).toContain("LOGO : le logo joint, posé tel quel, en entier avec toutes ses lignes, sans mot ajouté ni retiré.");
     expect(M.RELECTURE_DESSIN_SYSTEM).toMatch(/- logo : le logo dessiné n'est pas le logo joint \(un mot ou une ligne ajouté, retiré ou changé/);
@@ -224,15 +225,11 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     expect(r).not.toMatch(/image 2/);
   });
 
-  it("2. la suite (photos et code) reprend l'écran du téléphone de la tâche des dessins, les écrans d'une tâche plus ancienne, dans l'ordre, et les deux dessins d'une tâche plus ancienne encore", async () => {
-    const J = await import("@/lib/syna-agent/dessin/job");
-    const cp = (noms: string[]) => Object.fromEntries([...noms.map((n) => [`dessin:${n}`, n]), ...noms.map((n) => [`relecture:${n}`, {}]), ["dessin:tel-2:reprise", "x"], ["plan", {}]]);
-    expect(J.dessinsDuTelephone(cp(["1-haut", "2-milieu", "3-bas", "tel-10", "tel-2", "tel-1"]))).toEqual(["tel-1", "tel-2", "tel-10"]);
-    expect(J.dessinsDuTelephone(cp(["1-haut", "2-milieu", "3-bas", "5-tel-bas", "4-tel-haut"]))).toEqual(["4-tel-haut", "5-tel-bas"]);
-    expect(J.dessinsDuTelephone(cp(["1-haut", "2-milieu", "3-bas", "tel-1"]))).toEqual(["tel-1"]);
-    const job = fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8");
-    expect(job).toContain("images: [...DESSINS_ORDINATEUR, dessinsDuTelephone(ctx.checkpoint)[0]].map(");
-    expect(job).toContain("!DESSINS_ORDINATEUR.every((n) => reprises.includes(`dessin:${n}`)) || dessinsDuTelephone(cp).length < 1");
+  it("2. le code reçoit les dessins qu'il a validés, tels quels : les trois de l'ordinateur, puis le premier écran du téléphone, qui ne donne que l'allure", () => {
+    const site = fs.readFileSync("src/lib/syna-agent/dessin/site.ts", "utf8");
+    expect(site).toContain("const dessinsDe = (c: Chantier) => c.dessins.map((d) => ({ data: assetData(getAsset(d.image)!), label: d.nom }))");
+    expect(site).toContain("le premier écran sur téléphone (il donne l'allure et la taille des textes, tout le reste s'empile en une colonne)");
+    expect(site).toContain("images: [...dessinsDe(maison), ...await planche(\"home\")]");
   });
 
   it("5. un prix donné « environ » ou en fourchette s'affiche « [À compléter : prix exact] » ; un prix exact est repris tel quel", () => {
@@ -254,7 +251,7 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     // Le plan et le juge le savent.
     expect(M.PLAN_SYSTEM).toContain("un prix que le dossier ne donne qu'à peu près (« environ », « vers », « à partir de », une fourchette) s'écrit « [À compléter : prix exact] », jamais un prix approché sur une boutique");
     expect(M.JUGE_SYSTEM).toContain("un prix approché (« environ », une fourchette) : il est remplacé par « [À compléter : prix exact] », qui est juste");
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("const net = nettoyerPlan(juge.plan);");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("net = nettoyerPlan(juge.plan)");
   });
 
   it("6. le juge du plan refuse une phrase qui ne dit rien (règle générale, sans exemple d'essai)", () => {

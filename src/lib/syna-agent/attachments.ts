@@ -298,39 +298,32 @@ export async function journeyImages(j: { keep?: readonly string[]; steps: Record
   return out;
 }
 
-/** Fenêtre pendant laquelle SINA garde sous les yeux l'accueil dessiné puis codé qu'elle vient de faire. */
+/** Fenêtre pendant laquelle SINA garde sous les yeux les dessins (ou le site) qu'elle vient de faire. */
 export const ACCUEIL_DESSINE_FENETRE_MS = 2 * 60 * 60_000;
-/**
- * Les images de l'accueil dessiné puis codé le plus récent (moins de deux heures) : les trois dessins sur ordinateur,
- * puis le code affiché sur téléphone et sur ordinateur, en bandes (une capture entière serait réduite au point de rendre
- * les textes illisibles). Six images au plus.
- */
 /** Le côté le plus long d'un écran du téléphone joint à SINA (pixels). */
 export const ECRAN_DU_TELEPHONE_POUR_SINA = 768;
+/** Dessins joints à chaque réponse, au plus (les pages d'un site entier en font sept ou huit). */
+export const DESSINS_POUR_SINA = 8;
+/**
+ * Ce que SINA garde sous les yeux pour parler du site qu'elle vient de faire (moins de deux heures) : les dessins du dernier temps fini,
+ * ou, une fois le vrai site fait, ses captures sur ordinateur et sur téléphone, telles que le client le voit. Sans elles, elle en parlait
+ * de mémoire.
+ */
 export async function accueilDessineImages(projectId: string): Promise<LlmImage[]> {
   const { one } = await import("../db");
   const { getAsset, assetData } = await import("../library");
+  const { dessinsMontres, siteDessine } = await import("./dessin/etat");
   const sharp = (await import("sharp")).default;
   const job = one<{ result: string | null; finished_at: number | null }>("SELECT result, finished_at FROM jobs WHERE project_id = ? AND type = 'syna.dessin' AND status = 'done' ORDER BY created_at DESC LIMIT 1", projectId);
   if (!job?.result || !job.finished_at || Date.now() - job.finished_at > ACCUEIL_DESSINE_FENETRE_MS) return [];
-  const r = JSON.parse(job.result) as { etape?: string; dessins?: string[]; controle?: { captures?: { appareil: string; assetId: string | null }[] } };
-  const out: LlmImage[] = [];
+  const r = JSON.parse(job.result) as { etape?: string; change?: boolean; refaits?: string[]; captures?: { page: string; appareil: string; assetId: string }[] }, s = siteDessine(projectId), out: LlmImage[] = [];
   const data = (id: string) => { const a = getAsset(id); return a && !a.deleted_at ? assetData(a) : null; };
-  for (const [i, id] of (r.dessins ?? []).slice(0, 3).entries()) { const d = data(id); if (d) out.push({ data: await sharp(d).resize(1024, 1024, { fit: "inside" }).png().toBuffer(), label: `Accueil dessiné — dessin ${i + 1}/3 sur ordinateur, de haut en bas (sert à l'allure ; les textes du site viennent du plan)` }); }
-  // Premier temps (dessins seuls, rien de codé) : chaque écran du téléphone aussi, que le client voit avec les autres. Un
-  // écran est à la taille réelle d'un téléphone : réduit à 768 px de haut (432 de large), ses textes restent lisibles
-  // pour SINA, pour environ 440 jetons d'image au lieu de 790 à 1 024 px (six écrans joints à chaque réponse).
-  const tel = (r.dessins ?? []).slice(3, 9);
-  if (r.etape === "dessins") for (const [i, id] of tel.entries()) { const d = data(id); if (d) out.push({ data: await sharp(d).resize(ECRAN_DU_TELEPHONE_POUR_SINA, ECRAN_DU_TELEPHONE_POUR_SINA, { fit: "inside" }).png().toBuffer(), label: tel.length === 1 ? "Accueil dessiné — téléphone, le premier écran seul (l'allure ; le reste du téléphone est vérifié sur le site codé), montré au client avec les trois de l'ordinateur (rien n'est encore codé)" : `Accueil dessiné — téléphone, écran ${i + 1}/${tel.length}, montré au client avec les trois de l'ordinateur (rien n'est encore codé)` }); }
-  for (const c of (r.controle?.captures ?? []).filter((x) => x.assetId && x.appareil !== "tablette")) {
-    const d = data(c.assetId!), meta = d ? await sharp(d).metadata() : null;
-    if (!d || !meta?.width || !meta.height) continue;
-    const band = c.appareil === "ordinateur" ? 1600 : 1200;
-    for (let top = 0, n = 1; top < meta.height && out.length < 6 && n <= 2; top += band, n++) {
-      const height = Math.min(band, meta.height - top);
-      if (height < 120) break;
-      out.push({ data: await sharp(d).extract({ left: 0, top, width: meta.width, height }).jpeg({ quality: 72 }).toBuffer(), label: `Accueil dessiné — le code affiché sur ${c.appareil}, partie ${n} de haut en bas, tel que le client le voit : regarde-le toi-même (photo qui coupe le sujet, texte illisible, élément qui gêne) avant d'en parler` });
-    }
+  if (r.etape === "site") { for (const c of r.captures ?? []) { const d = data(c.assetId); if (d) out.push({ data: d, label: `Le vrai site — page « ${c.page} » sur ${c.appareil}, découpée en colonnes à lire de haut en bas puis de gauche à droite, telle que le client la voit : regarde-la toi-même avant d'en parler` }); } return out; }
+  if (!s) return [];
+  const montres = dessinsMontres(s, r.change ? undefined : r.etape === "pages" ? "pages" : "accueil").filter((x) => !r.change || r.refaits?.includes(x.dessin)).slice(0, DESSINS_POUR_SINA);
+  for (const x of montres) {
+    const d = data(/\/([\w-]+)$/.exec(x.href)?.[1] ?? ""), cote = x.appareil === "telephone" ? ECRAN_DU_TELEPHONE_POUR_SINA : 1024;
+    if (d) out.push({ data: await sharp(d).resize(cote, cote, { fit: "inside" }).png().toBuffer(), label: x.appareil === "telephone" ? "Dessin de son site — accueil, le premier écran du téléphone seul (l'allure ; le reste du téléphone est vérifié sur le site codé), montré au client" : `Dessin de son site — ${x.label}, sur ordinateur (l'allure ; les textes du vrai site viennent du plan relu), montré au client, rien n'est encore codé` });
   }
   return out;
 }

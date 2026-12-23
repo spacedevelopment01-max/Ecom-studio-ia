@@ -2,8 +2,10 @@
 
 Cahier de métier de SINA (19 novembre 2026). Il vient d'un essai réel : le propriétaire avait fait faire un thème
 Shopify complet par ChatGPT (toutes les pages dessinées en images, puis codées) et le résultat était excellent ; la même
-méthode a été essayée dans le Studio, étape par étape, et ce cahier garde ce qui a marché et ce qui a raté. Les parties
-1 à 5 sont lues par les spécialistes ; la partie 6 est pour les humains.
+méthode a été essayée dans le Studio, étape par étape, et ce cahier garde ce qui a marché et ce qui a raté. Depuis le 23
+décembre 2026, tout site de client se fait ainsi, toutes ses pages comprises (ses mots : « tous les nouveaux thèmes des
+clients seront montés grâce aux images et au codage »). Les parties 1 à 5 sont lues par les spécialistes ; la partie 6
+est pour les humains.
 
 ## 1. L'ordre : réfléchir à toute la page, puis dessiner, puis coder
 
@@ -17,6 +19,14 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
   métier et CE client. C'est ce qui donne des sections inventées pour le métier, au lieu d'un modèle tout fait.
 - Ensuite seulement, le modèle d'images dessine la page d'après le plan ; puis le modèle de code l'écrit d'après le plan
   ET les dessins.
+- Un site entier se fait en trois temps, et le client répond entre chacun : son accueil dessiné ; toutes ses autres pages,
+  pensées ensemble puis dessinées dans la même allure ; le vrai site, codé d'après ses dessins. Penser toutes les autres
+  pages d'un seul coup évite qu'elles se répètent : un fait, une phrase, une scène ou une disposition ne revient pas d'une
+  page à l'autre.
+- Ce qui fonctionne (acheter, filtrer la boutique, réserver, demander un devis) est une pièce déjà faite, posée à sa place
+  et habillée par la marque : le concepteur la choisit et conçoit autour d'elle, il ne redit pas ce qu'elle montre déjà.
+- Ce qui vit (la liste des produits et leurs prix, les prestations, les horaires, les avis) ne s'écrit jamais dans le plan :
+  la partie dit seulement quelle liste elle montre, et le Studio la remplit avec les vraies données, tous les jours.
 
 ## 2. Le plan de la page
 
@@ -49,8 +59,8 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
 - Il refuse une phrase vide, qui n'apprend rien au visiteur (elle annonce un sujet sans rien en dire) : elle est
   remplacée par le fait du dossier qu'elle annonce, ou retirée ; et un prix approché, remplacé par « [À compléter : prix
   exact] ».
-- Il relit une seconde fois, après le code : les textes du site codé, contre le dossier ; ses corrections sont posées
-  dans les fichiers du thème avant les contrôles.
+- Après le code, le Studio compare lui-même chaque phrase du site au plan relu : une phrase ajoutée est retirée, un texte
+  oublié est repris.
 
 ## 4. Les dessins (modèle d'images)
 
@@ -75,6 +85,10 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
   codé, à 390 px. Il reçoit le logo et le haut de la page sur ordinateur, pour l'allure seulement. SINA dit au client, en
   une phrase, que le reste du téléphone est vérifié sur le vrai site. Le code reçoit cet écran comme allure, jamais comme
   mise en page.
+- Les autres pages : une ou deux images chacune, avec le logo et le haut de l'accueil validé en modèle d'allure (mêmes
+  polices, mêmes tailles de titres, mêmes boutons, même lumière), jamais de mise en page, de photo ni de texte recopiés.
+- Quand le client veut changer quelque chose, seul le dessin concerné est refait, à partir de celui qu'il a vu : tout ce
+  qu'il ne demande pas reste en place.
 - Un produit sans vraie photo n'est jamais dessiné : sa place est un cadre « Ta photo ici », et chaque dessin dit
   lesquels.
 - Chaque dessin est relu avant d'être montré, par le relecteur le plus fort, qui n'a pas dessiné : produits, téléphone,
@@ -102,25 +116,30 @@ méthode a été essayée dans le Studio, étape par étape, et ce cahier garde 
 ## 5. Le code (modèle de code)
 
 - Il code d'après le plan (les textes, mot pour mot) et les dessins (l'allure), fidèlement : même ordre, mêmes
-  dispositions, mêmes couleurs.
-- Un thème Shopify (Online Store 2.0) : le gabarit, l'accueil en JSON, l'en-tête et le pied de page, une section par
-  section du plan avec son schéma complet, une feuille de style. Chaque texte est un réglage de sa section, avec le texte
-  du plan pour valeur : tout reste modifiable dans l'éditeur de Shopify.
+  dispositions, mêmes proportions, mêmes fonds, même place des photos, même force des titres.
+- L'accueil écrit aussi le style commun de tout le site (les mesures, les titres, les boutons, les cartes) ; les autres
+  pages reprennent ces classes et n'ajoutent que ce qui leur est propre. C'est ce qui fait un seul site, pas huit pages.
+- Une page est une suite de parties, chacune une seule balise « section ». L'en-tête, le menu, le pied de page et les
+  pièces qui fonctionnent sont déjà faits par le Studio : le modèle leur laisse leur place.
+- Le nom, le prix et la photo d'un produit, une prestation, un horaire, un numéro de téléphone ne s'écrivent jamais dans le
+  code : un repère dit ce qui va là, et le Studio le remplit. Une liste remplit sa largeur qu'elle ait un, deux, trois ou
+  huit éléments, jamais une case vide au bout de la ligne.
 - Responsive parfait : pensé d'abord pour le téléphone (390 px), puis la tablette (768 px) et l'ordinateur (1 440 px).
-  Jamais de défilement horizontal, aucun texte coupé, un bouton se voit toujours en entier, menu en trois traits sur
-  téléphone, grilles en une colonne, grands titres avec clamp().
-- Les photos : seulement celles de la liste donnée, chacune une seule fois ; le logo clair sur les fonds sombres.
-- L'ouverture prend une photo d'ensemble (plan large ou moyen, le sujet entier), jamais un gros plan de détail ; sur
-  téléphone comme sur ordinateur, le cadrage garde le sujet entier (essai réel : sur téléphone, l'ouverture ne montrait
-  qu'un morceau de l'objet) ; aucun rond ni aplat décoratif derrière un titre ; un texte posé sur une photo va sur sa
-  partie calme, jamais sur le produit (essai réel : le titre de l'ouverture passait sur le sac).
-- Avant de montrer le résultat au client, SINA regarde elle-même les dessins et le code affiché (téléphone et
-  ordinateur) et dit ce qui ne va pas.
-- La réponse doit avoir la place d'être entière : un thème coupé en plein milieu est perdu et payé (essai réel : une
-  réponse limitée trop court a été coupée trois fois). Le Studio donne au modèle de code une longueur suffisante et ne
-  relance jamais tout seul une réponse coupée.
-- Après le code, le Studio vérifie sans IA : le contrôle officiel de Shopify (Theme Check), puis l'affichage réel sur
-  téléphone, tablette et ordinateur (aucun débordement, aucun bouton hors de l'écran, aucune image manquante).
+  Jamais de défilement horizontal, aucun texte coupé, un bouton se voit toujours en entier, grilles en une colonne sur
+  téléphone, grands titres avec clamp().
+- Les photos : seulement celles de la liste donnée, chacune une seule fois, dans sa partie. Le cadrage garde le sujet entier,
+  sur téléphone comme sur ordinateur (essai réel : sur téléphone, l'ouverture ne montrait qu'un morceau de l'objet) ; aucun
+  rond ni aplat décoratif derrière un titre ; un texte posé sur une photo va sur sa partie calme, jamais sur le produit
+  (essai réel : le titre de l'ouverture passait sur le sac), et sa partie garde un fond sombre ou clair dessous, pour que
+  le texte se lise avant même que la photo arrive.
+- La réponse doit avoir la place d'être entière : une réponse coupée en plein milieu est perdue et payée (essai réel : trois
+  fois). Le Studio donne au modèle de code une longueur suffisante, code une page à la fois, et ne relance jamais tout seul
+  une réponse coupée.
+- Après le code, le Studio affiche chaque page sur téléphone, tablette et ordinateur et mesure : rien ne sort de l'écran,
+  rien n'est coupé, aucun texte trop petit ou trop pâle, aucun vide, aucune photo absente ou trop recadrée. Puis un
+  directeur de création, qui n'a pas codé, regarde chaque page à côté de ses dessins. Ce qui ne va pas est repris UNE fois,
+  partie par partie ; une reprise qui abîme la page est annulée.
+- SINA regarde elle-même le résultat avant de le montrer, et dit franchement ce qui ne va pas encore.
 
 ## 6. Mesures de l'essai (pour les humains)
 

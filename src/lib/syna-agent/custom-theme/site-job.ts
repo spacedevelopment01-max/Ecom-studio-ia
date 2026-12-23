@@ -31,7 +31,7 @@ import { SiteCapReached } from "../../ai/site-cap";
 import { CostCapReached } from "../../ai/trace";
 import { jobSpentMicro } from "../budget";
 import { activityGaps, activityPlan } from "../activity";
-import { acquis, etapeDesAnglesPassee, horsDuChemin, journeyOf, setStep, updateJourney } from "../journey";
+import { acquis, etapeDesAnglesPassee, horsDuChemin, journeyOf, setStep, updateJourney, type Journey } from "../journey";
 import type { AgentTool, CostEstimate, ToolContext } from "../types";
 import { project } from "../tools/common";
 import { clientImages, photothequeDe, photothequeDeLaPlanche, sectionSkeleton, type PhotoReprise, productSlotSection, COPY_REVIEW_CAP_MICRO, MAX_COPY_FIXES, MAX_PHOTO_FIXES, PHOTO_REVIEW_CAP_MICRO, runCustomBrandJob, SECTION_TEXT_CAP_MICRO, SITE_PLAN_CAP_MICRO, type CustomBrandPayload } from "./brand";
@@ -262,7 +262,7 @@ export const siteAChanger = (lines: { title?: string | null; value: string }[]):
  */
 export function refusRefaireSansAvis(o: { refaire: boolean; siteExiste: boolean; avis: string | null }): string | null {
   if (!o.refaire || !o.siteExiste || o.avis) return null;
-  return `Le site n'est pas refait et rien n'est payé : avant de le refaire, demande au client, en une question, ce qui ne lui plaît pas dans son site actuel (ce qu'il veut voir changer : l'allure, l'ordre, les photos, les textes…), avec ses mots. Note sa réponse avec start.note sous le sujet « ${NOTE_SITE_A_CHANGER} » (portee « site »), puis relance site.create avec refaire:true. Le nouveau site s'écartera de l'actuel.`;
+  return `Le site n'est pas refait et rien n'est payé : avant de le refaire, demande au client, en une question, ce qui ne lui plaît pas dans son site actuel (ce qu'il veut voir changer : l'allure, l'ordre, les photos, les textes…), avec ses mots. Note sa réponse avec start.note sous le sujet « ${NOTE_SITE_A_CHANGER} » (portee « site »), puis relance site.dessiner (temps:"accueil"). Le nouveau site s'écartera de l'actuel.`;
 }
 const refusRefaire = (ctx: ToolContext, refaire: boolean | undefined): string | null => {
   try { const p = project(ctx), cur = loadCustomTheme(p.id); return refusRefaireSansAvis({ refaire: !!refaire, siteExiste: !!cur && allSections(cur).some((x) => x.s.clientTexts), avis: siteAChanger(clientNotes(p.id)) }); } catch { return null; }
@@ -271,6 +271,11 @@ const refusRefaire = (ctx: ToolContext, refaire: boolean | undefined): string | 
 export class RefusInterne extends Error { readonly internal = true; }
 
 type CreateArgs = { consigne?: string; refaire?: boolean; relancer?: boolean };
+/** Un site commencé avec cette façon (tout en une fois) attend-il encore quelque chose : une reprise, ou la vérification de son brouillon ? Un site neuf se dessine (dessin/). */
+export function ancienSiteEnRoute(projectId: string | null, j: Journey): boolean {
+  if (!projectId) return false;
+  try { return !!pendingJob(projectId, SINA_SITE_JOB) || !!creationCoupee(projectId) || (!!j.siteReviewPending && !!j.site && !j.site.dessine && j.steps[6]?.status === "review"); } catch { return false; }
+}
 /** Une relecture interrompue repart du thème conservé. Elle ne relance jamais la conception. */
 function reviewDraft(ctx: ToolContext) {
   const j = journeyOf(ctx.conversationId);

@@ -22,11 +22,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** L'adresse de la page de rétractation d'un projet (hébergée par le Studio). */
 export const retractationUrl = (projectId: string) => `${appUrl().replace(/\/$/, "")}/renoncer/${encodeURIComponent(projectId)}`;
 
+/** Pose un lien obligatoire dans chaque pied de page : en dernière ligne, au-dessus du grand nom de la marque quand le pied en a un. */
+export const dansLePied = (html: string, bloc: string): string => html.replace(/(<footer\b(?:(?!<\/footer>)[\s\S])*?)(?=<p class="tn-geant"|<\/footer>)/g, (_m, avant: string) => avant + bloc);
+
 /** Le lien, posé dans chaque pied de page du site (jamais deux fois). */
 export function avecRetractation(html: string, url: string, lang: "fr" | "en" = "fr"): string {
   if (html.includes("data-tn-retractation")) return html;
   const a = `<p class="tn-retractation" data-tn-retractation><a href="${url.replace(/"/g, "&quot;")}" rel="nofollow">${LIEN_RETRACTATION[lang]}</a></p>`;
-  return html.replace(/<\/footer>/g, `${a}</footer>`);
+  return dansLePied(html, a);
 }
 
 export type Declaration = { nom: string; commande: string; email: string };

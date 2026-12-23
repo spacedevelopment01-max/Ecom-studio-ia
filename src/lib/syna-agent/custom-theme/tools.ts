@@ -71,6 +71,7 @@ import { withTrace } from "../../ai/trace";
 import { jobSpentMicro } from "../budget";
 import { loadShopOffers } from "../product-features";
 import { enqueue, pendingJob } from "../../jobs";
+import { siteSeFait } from "../construction";
 import { stateOf } from "../../preparation/store";
 import { journeyOf, setStep as setJourneyStep, updateJourney as updateJourneyConv } from "../journey";
 import { retenirLaVersion, versionDefaite } from "../parcours-actions";
@@ -1013,7 +1014,7 @@ const imagesTool: AgentTool<Record<string, never>> = {
 /** Ce qu'il a donné depuis la création de son site prend sa place dans ses textes (gratuit) ; jamais pendant qu'une création y écrit. */
 function leSiteAJour(projectId: string): CustomTheme | null {
   const t = loadCustomTheme(projectId);
-  if (!t || pendingJob(projectId, CUSTOM_BRAND_JOB) || pendingJob(projectId, "syna.site")) return t;
+  if (!t || pendingJob(projectId, CUSTOM_BRAND_JOB) || siteSeFait(projectId)) return t;
   const r = (() => { try { return avecLesFaitsConnus(loadProject(projectId), t); } catch { return { t, poses: 0 }; } })();
   return r.poses ? saveCustomTheme(projectId, r.t, { history: false }) : t;
 }
@@ -1024,7 +1025,7 @@ const showTool: AgentTool<Record<string, never>> = {
   args: z.object({}).strict(),
   run: (ctx) => {
     const p = project(ctx), t = leSiteAJour(p.id);
-    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     return { ok: true, summary: L(`Site affiché (version ${t.rev}, ${t.pages.length} pages).`, "Custom theme shown."), data: { customTheme: themeCard(p.id, t) } };
   },
 };
@@ -1081,7 +1082,7 @@ const structureTool: AgentTool<{ ops: Geste[] }> = {
   ])).min(1).max(20) }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), t = loadCustomTheme(p.id);
-    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     try {
       const ops = a.ops.map((o) => ("section" in o && o.section ? { ...o, section: ref(o.section) } : o.op === "tenue" ? { ...o, tenue: { ...DEFAULT_TENUE, ...(t.tenue ?? {}), ...o.tenue } } : o)) as StructureOp[];
       const gestes = [...new Set(a.ops.map((o) => GESTE_EN_CLAIR[o.op]))];
@@ -1115,7 +1116,7 @@ const editTool: AgentTool<EditArgs> = {
   }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), t = loadCustomTheme(p.id);
-    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     const next: CustomTheme = JSON.parse(JSON.stringify(t));
     const x = findSection(next, a.uid);
     if (!x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
@@ -1222,7 +1223,7 @@ const menuTool: AgentTool<{ menu?: MenuItem[]; remove?: boolean }> = {
   args: z.object({ menu: z.array(menuItem.extend({ grand: z.boolean().optional(), children: z.array(menuItem.extend({ items: z.array(menuItem).max(8).optional() }).strict()).max(14).optional() }).strict()).min(1).max(9).optional(), remove: z.boolean().optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), t = loadCustomTheme(p.id);
-    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     if (!isTenueSection(t.header ? libSection(t.header.id) : null)) return { ok: false, summary: L("Le menu calculé demande l'en-tête à la tenue de la marque : ce thème en a un autre, son menu se change en désignant ses liens.", "Computed menu needs the brand header."), internal: true };
     if (a.remove) return saved(ctx, applyStructure(t, [{ op: "menu", menu: null }]), "menu : celui écrit dans l'en-tête", { retouche: true, dit: { quoi: "Le menu de ton site est revenu à celui d'origine" } });
     const wanted = a.menu ?? proposeMenu(t, menuProducts(p.id), p.business === "services" ? "services" : "products");
@@ -1242,7 +1243,7 @@ const productPagesTool: AgentTool<Record<string, never>> = {
   args: z.object({}).strict(),
   run: (ctx) => {
     const p = project(ctx), t = loadCustomTheme(p.id);
-    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     const products = (() => { try { return listProducts(p.id); } catch { return []; } })();
     if (products.length < 2) return { ok: false, summary: L("Un seul produit au catalogue : la fiche produit du site est déjà la sienne.", "Single product: nothing to do."), internal: true };
     try {
@@ -1275,8 +1276,8 @@ const versionTool: AgentTool<{ version: "A" | "B" | "C" }> = {
   args: z.object({ version: z.enum(["A", "B", "C"]) }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), t = leSiteAJour(p.id), j = journeyOf(ctx.conversationId);
-    if (!t) return { ok: false, internal: true, summary: "Son site n'est pas encore créé : site.create." };
-    if (pendingJob(p.id, CUSTOM_BRAND_JOB) || pendingJob(p.id, "syna.site")) return { ok: false, internal: true, summary: "Son site est en train de se faire : attends la fin, puis enregistre son choix." };
+    if (!t) return { ok: false, internal: true, summary: "Son site n'est pas encore construit : site.dessiner." };
+    if (pendingJob(p.id, CUSTOM_BRAND_JOB) || siteSeFait(p.id)) return { ok: false, internal: true, summary: "Son site est en train de se faire : attends la fin, puis enregistre son choix." };
     if (j.delivery || t.chosen) return { ok: false, internal: true, summary: "Son site est déjà validé. Pour en changer l'allure, retouche-le (custom.edit, custom.structure) ; son accord d'abord s'il est en ligne." };
     if (!j.site?.comparaison || (!j.site.choix && !compatible(t))) return { ok: false, internal: true, summary: "Ce site n'a pas trois versions à comparer. Change son allure avec custom.edit ou custom.structure." };
     if (j.site.choix === a.version) return { ok: true, summary: `C'est déjà la version ${a.version} qui est gardée.`, data: { version: a.version } };
@@ -1296,7 +1297,7 @@ const chooseTool: AgentTool<{ sansLesManques?: boolean }> = {
   preview: () => "Ton site, validé par toi.",
   run: (ctx, a) => {
     const p = project(ctx), t = leSiteAJour(p.id);
-    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     const journey = journeyOf(ctx.conversationId);
     if (journey.delivery && t.chosen) {
       const d = journey.delivery;
@@ -1367,7 +1368,7 @@ const installTool: AgentTool<{ sansLesManques?: boolean }> = {
   args: z.object({ sansLesManques: z.boolean().optional() }).strict(),
   run: (ctx, a) => {
     const p = project(ctx), t = loadCustomTheme(p.id);
-    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le créer (site.create).", "No custom theme yet.") };
+    if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     const guided = journeyOf(ctx.conversationId);
     if (guided.siteFirst && !guided.delivery) return { ok: false, summary: L("Valide d'abord ton site : il se prépare ensuite pour ta boutique.", "Approve your site first; it is then prepared for your store.") };
     if (!t.chosen) return { ok: false, summary: L("Le client n'a pas encore choisi son thème : la mise en boutique vient après son choix (custom.choose, quand il dit que le thème lui plaît).", "Theme not chosen yet."), hint: "Ne choisis jamais à sa place." };

@@ -33,6 +33,7 @@ import { TENUE_FILES, TENUE_SECTIONS, coupe, isTenueSection, repere, tenueAttrs,
 import { isHeaderRoot, withMenu } from "./menu";
 import { venteBoutique, withAchatId, withAchatOptions, withTenueComparison, withTenueFamilies, withTenueSite, type TenueSite } from "./tenue-data";
 import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, titreDe, type CtPage, type CtSection, type CustomTheme } from "./theme";
+import { achatEnBoutique } from "./achat-vivant";
 import { estDessinee, remplirPartie, SOCLE } from "./dessinees";
 import { retouchesAuDepart } from "./retouches-au-depart";
 import { freeShippingFrom, type ShopOffers } from "../product-features";
@@ -381,6 +382,8 @@ function live(c: Ctx, html: string, root: string | null): string {
     const families = [...new Set(c.input.products.flatMap((p) => p.categories.map((x) => x.trim()).filter(Boolean)))];
     const famLinks = families.length >= 2 ? `<fieldset><legend>Famille</legend><a href="{{ routes.all_products_collection_url }}">Tout voir</a>${families.map((f) => `<a href="{{ routes.collections_url }}/${slug(f)}">${attr(f)}</a>`).join("")}</fieldset>` : "";
     const apply = "Appliquer";
+    // Sous l'ouverture dessinée de la page boutique, la pièce n'a plus de titre : une famille ouverte y dit au moins son nom.
+    if (shop && !/<h[12]\b/.test(out)) out = out.replace(/(?=<div class="tn-outils">)/, "{%- if collection.handle != 'all' -%}<h2 class=\"tn-famille-ouverte\">{{ collection.title }}</h2>{%- endif -%}");
     out = out
       .replace(/<div class="tn-outils">[\s\S]*?<\/fieldset><\/div><\/div>/, (m) => {
         const filtrer = strip(/<label class="tn-filtrer">[\s\S]*?<span>([\s\S]*?)<\/span>/.exec(m)?.[1] ?? "Filtrer"), trier = strip(/<label class="tn-tri"><span>([\s\S]*?)<\/span>/.exec(m)?.[1] ?? "Trier par");
@@ -419,7 +422,7 @@ function live(c: Ctx, html: string, root: string | null): string {
   out = out.replace(/<span data-tn-paiements>[\s\S]*?<\/span>/, `<span class="tn-paiements" data-tn-paiements>{%- for type in shop.enabled_payment_types -%}{{ type | payment_type_svg_tag }}{%- endfor -%}</span>`);
   // Bloc d'achat : photos, prix, stock et ajout au panier du produit de la page.
   if (/\sdata-tn-achat\b/.test(out)) {
-    out = withAchatId(out); // la cible des boutons de rappel (« #tn-achat »)
+    out = withAchatId(achatEnBoutique(out)); // la cible des boutons de rappel (« #tn-achat »)
     // Le vrai choix est la liste des versions de la boutique : la phrase d'option écrite qui double une option du catalogue ne part pas.
     const fiche = c.input.products.find((x) => x.handle === c.page?.product) ?? (c.page && /^product/.test(c.page.key) ? c.input.products[0] : undefined);
     if (fiche?.options?.length) out = withAchatOptions(out, fiche.options.map((o) => ({ name: o.name, values: o.values.map((label) => ({ label })) })));

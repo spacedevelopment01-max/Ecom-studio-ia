@@ -9,13 +9,14 @@ import { mailConfigured, sendMail } from "../mail";
 import { notify } from "../projects";
 import { appUrl } from "../settings";
 import { loadShopOffers } from "../syna-agent/product-features";
+import { dansLePied } from "./retractation";
 
 export const LIEN_RESILIATION = "Résilier votre contrat", BOUTON_RESILIATION = "Notification de la résiliation";
 export const resiliationUrl = (projectId: string) => `${appUrl().replace(/\/$/, "")}/resilier/${encodeURIComponent(projectId)}`;
 export const vendUnAbonnement = (projectId: string) => { try { return !!loadShopOffers(projectId).subscription; } catch { return false; } };
 export function avecResiliation(html: string, projectId: string): string {
   if (!vendUnAbonnement(projectId) || html.includes("data-tn-resiliation")) return html;
-  return html.replace(/<\/footer>/g, `<p class="tn-retractation" data-tn-resiliation><a href="${resiliationUrl(projectId).replace(/"/g, "&quot;")}" rel="nofollow">${LIEN_RESILIATION}</a></p></footer>`);
+  return dansLePied(html, `<p class="tn-retractation" data-tn-resiliation><a href="${resiliationUrl(projectId).replace(/"/g, "&quot;")}" rel="nofollow">${LIEN_RESILIATION}</a></p>`);
 }
 export type Resiliation = { nom: string; contrat: string; email: string; date?: string };
 export function resiliationValide(d: Partial<Resiliation>): string | null {
