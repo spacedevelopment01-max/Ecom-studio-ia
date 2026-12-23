@@ -51,7 +51,7 @@ export function erreurTechniqueDeLIA(e: unknown): ErreurTechniqueDeLIA | null {
 }
 
 /** Une panne du Studio lui-même (« no such table », « Cannot read properties of undefined ») : le texte de la machine, jamais écrit pour quelqu'un. */
-const MACHINE_RX = /no such (?:table|column)|SQLITE_|constraint failed|is not (?:a function|defined|iterable|a constructor)|Cannot (?:read|set|access|find module|destructure)|Unexpected (?:token|end of)|\bundefined\b|\bENOENT\b|\bEACCES\b|\bENOSPC\b|Maximum call stack|Invalid (?:array length|time value|regular expression)|\n\s+at /;
+const MACHINE_RX = /no such (?:table|column)|SQLITE_|constraint failed|is not (?:a function|defined|iterable|a constructor)|Cannot (?:read|set|access|find module|destructure)|Unexpected (?:token|end of)|\bundefined\b|\bENOENT\b|\bEACCES\b|\bENOSPC\b|Maximum call stack|Invalid (?:array length|time value|regular expression)|"path":\s*\[[^\]]*\],\s*"message":|\n\s+at /;
 export function panneDuStudio(e: unknown): boolean {
   if (e == null) return false;
   const o = typeof e === "object" ? (e as { name?: unknown; code?: unknown; message?: unknown }) : null;

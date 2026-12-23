@@ -1,0 +1,65 @@
+/**
+ * « PRÉPARER LE SCÉNARIO » VA JUSQU'AU BOUT (23 décembre 2026). Vu en jouant le client : le bouton échouait à chaque fois. Son plafond était le
+ * prix probable, plus petit que ce que l'écriture peut coûter au pire : l'appel était refusé avant l'envoi, et l'écran n'en disait rien.
+ * L'écriture est jouée par la doublure des fournisseurs : aucun appel, aucune dépense.
+ */
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+const session = vi.hoisted(() => ({ user: null as never as { id: string } }));
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<object>()), requireUser: async () => session.user, currentUser: async () => session.user }));
+
+describe("le scénario d'une vidéo guidée", async () => {
+  process.env.ANTHROPIC_API_KEY = "doublure";
+  const vrai = globalThis.fetch;
+  // @ts-expect-error module d'essai, sans types
+  await import("../scripts/essai-client/doublure.mjs");
+  afterAll(() => { globalThis.fetch = vrai; delete process.env.ANTHROPIC_API_KEY; });
+  const { createUser } = await import("@/lib/auth");
+  const { one, run } = await import("@/lib/db");
+  const { seedImageFixture } = await import("./image-v2-fixtures");
+  const { grantProjectPlan } = await import("./communication-choice-fixture");
+  const { setSetting } = await import("@/lib/settings");
+  const { JobContext, claimNext, completeJob, failJob, getJob } = await import("@/lib/jobs");
+  const { runForUser } = await import("@/lib/ai/access");
+  const { runWithLang } = await import("@/lib/i18n-server");
+  const { withTrace } = await import("@/lib/ai/trace");
+  const { handlers } = await import("../worker/handlers");
+  const route = await import("@/app/api/projects/[id]/creative/video/route");
+  setSetting("ai.prices.checkedAt", String(Date.now()));
+
+  async function client() {
+    const u = await createUser(`scenario-${crypto.randomUUID()}@essai.test`, "Essai-invente-1", "Client inventé"); session.user = u;
+    const pid = seedImageFixture(u.id, "restaurant"); grantProjectPlan(pid, "dominer");
+    const ctx = { params: Promise.resolve({ id: pid }) }, demande = { as: "post", generation: "staged", scenes: 3, totalS: 15 };
+    const envoyer = async (b: object) => { const r = await route.POST(new Request("http://localhost", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...demande, ...b }) }), ctx); return { statut: r.status, ...(await r.json()) }; };
+    const lire = async () => (await route.GET(new Request("http://localhost"), ctx)).json();
+    /** Comme la tâche de fond : au nom du client, sous le plafond écrit dans la tâche. */
+    const jouer = async (jid: string) => { const j = claimNext(["video.scenario"])!; expect(j.id).toBe(jid); const plafond = JSON.parse(j.payload).costCapMicro as number; try { const r = await runWithLang({ ui: "fr", content: "fr" }, () => runForUser(u.id, () => withTrace({ jobId: j.id, projectId: pid, costCapMicro: plafond }, () => handlers["video.scenario"](new JobContext(j))), "normal", pid)); completeJob(j.id, r); } catch (e) { failJob({ ...getJob(j.id)!, attempts: 9 } as never, e); } return getJob(j.id)!; };
+    return { pid, envoyer, lire, jouer };
+  }
+
+  it("le prix annoncé reste le coût probable ; le plafond de la tâche laisse partir l'écriture, et le scénario arrive", async () => {
+    const c = await client(), q = await c.envoyer({ action: "quote" });
+    expect(q.scriptMicro).toBeGreaterThan(0);
+    expect(q.scriptCapMicro).toBeGreaterThan(q.scriptMicro);
+    const p = await c.envoyer({ action: "plan", approvedScriptMicro: q.scriptMicro });
+    expect(p.statut, p.error).toBe(200);
+    const fini = await c.jouer(p.scenarioJobId);
+    expect([fini.status, fini.error]).toEqual(["done", null]);
+    const lu = await c.lire();
+    expect(lu.ecritureRatee).toBeNull();
+    expect(lu.scenarios[0].scenario.scenes).toHaveLength(3);
+    expect(lu.scenarios[0].approvalToken).toBeTruthy();
+  });
+
+  it("une écriture qui échoue se dit à l'écran, en mots simples, et peut se redemander", async () => {
+    const c = await client(), q = await c.envoyer({ action: "quote" }), p = await c.envoyer({ action: "plan", approvedScriptMicro: q.scriptMicro });
+    run("UPDATE jobs SET status='failed', error='Résultat incertain chez openai:x (Connection error.) Vérifiez la consommation chez le fournisseur' WHERE id=?", p.scenarioJobId);
+    const { ecritureRatee } = await c.lire();
+    expect(ecritureRatee.id).toBe(p.scenarioJobId);
+    expect(ecritureRatee.raison).not.toMatch(/openai|fournisseur|Connection/);
+    expect((await c.envoyer({ action: "plan", approvedScriptMicro: q.scriptMicro, scenarioJobId: p.scenarioJobId })).statut).toBe(200);
+    expect(one<{ n: number }>("SELECT COUNT(*) n FROM jobs WHERE project_id=? AND type='video.scenario'", c.pid)!.n).toBe(2);
+    expect((await c.lire()).ecritureRatee).toBeNull();
+  });
+});

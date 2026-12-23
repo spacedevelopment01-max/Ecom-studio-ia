@@ -8,7 +8,8 @@ import { z } from "zod";
 import { account, project } from "./conversation209-fixtures";
 import { all, id } from "@/lib/db";
 import { llmJson } from "@/lib/ai/llm";
-import { oublierRefus, raisonSansStrict, sansNullsFacultatifs, schemaPourOpenAI, seulementContraintes } from "@/lib/ai/sortie-stricte";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { formatStrict, oublierRefus, raisonSansStrict, sansNullsFacultatifs, schemaPourOpenAI, seulementContraintes } from "@/lib/ai/sortie-stricte";
 
 vi.mock("@/lib/ai/config", async (original) => ({ ...(await original<object>()), activeProviderKey: (provider: string) => (provider === "anthropic" ? "fausse-cle-locale-sortie-stricte" : null) }));
 
@@ -111,6 +112,24 @@ describe("sortie stricte par défaut", () => {
 });
 
 describe("conversion des schémas", () => {
+  it("une liste fermée part comme une obligation, jamais comme un commentaire (23 décembre 2026)", () => {
+    const Reutilise = z.enum(["haut", "bas"]);
+    const S = z.object({ place: Reutilise.optional(), autre: Reutilise, note: z.number().min(0).max(10), verdict: z.literal("ok").nullable(), enum: z.string().max(5), choix: z.array(z.union([z.literal("a"), z.object({ const: z.enum(["x"]) })])) });
+    const f = formatStrict(S)!.schema as any, vu = (n: any): any => (n?.$ref ? f.$defs[n.$ref.split("/").pop()] : n);
+    expect(vu(f.properties.place)).toEqual({ type: "string", enum: ["haut", "bas"] });
+    expect(vu(f.properties.autre).enum).toEqual(["haut", "bas"]);
+    expect(f.properties.verdict.anyOf).toEqual([{ type: "string", const: "ok" }, { type: "null" }]);
+    expect(f.properties.choix.items.anyOf[0]).toEqual({ type: "string", const: "a" });
+    expect(vu(f.properties.choix.items.anyOf[1].properties.const).enum).toEqual(["x"]);
+    // Ce que le service ne sait pas tenir reste dit en commentaire, et une clé qui s'appelle « enum » reste une clé.
+    expect(f.properties.note).toEqual({ type: "number", description: "{minimum: 0, maximum: 10}" });
+    expect(f.properties.enum).toEqual({ type: "string", description: "{maxLength: 5}" });
+    expect(f.additionalProperties).toBe(false);
+    // Le reste est exactement ce que la bibliothèque du fournisseur aurait envoyé.
+    const sans = z.object({ a: z.string().min(2), b: z.array(z.object({ c: z.boolean() })).max(3) });
+    expect(formatStrict(sans)!.schema).toEqual(zodOutputFormat(sans as any).schema);
+  });
+
   it("ce qui ne peut pas partir strict sans rien perdre est reconnu", () => {
     expect(raisonSansStrict(z.object({ a: z.record(z.string(), z.string()) }))).toBe("objet aux clés libres");
     expect(raisonSansStrict(z.object({ a: z.string() }).passthrough())).toBe("objet aux clés libres");

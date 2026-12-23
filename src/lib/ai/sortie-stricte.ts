@@ -12,6 +12,7 @@
  */
 import { toJSONSchema, type z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { transformJSONSchema } from "@anthropic-ai/sdk/lib/transform-json-schema";
 import { PermanentError } from "../jobs";
 
 type Js = Record<string, any>;
@@ -43,6 +44,36 @@ export function raisonSansStrict(schema: z.ZodType): string | null {
   return null;
 }
 
+/**
+ * LES LISTES FERMÉES SONT TENUES PAR LE FOURNISSEUR (23 décembre 2026). La bibliothèque d'Anthropic retire `enum` et `const` du schéma qu'elle
+ * envoie et les met en commentaire, alors que le service sait les garantir : une valeur hors liste restait possible, et comme le code la croit
+ * impossible (`seulementContraintes`), elle faisait échouer toute l'étape, déjà payée. Les listes sont remises à leur place.
+ */
+const LISTES = ["enum", "const"] as const;
+/** Le même schéma, chaque nœud passé par `f` (les noms de clés du client ne sont jamais pris pour des mots du schéma). */
+function parcourir(n: Js, f: (n: Js) => Js): Js {
+  const o = f({ ...n });
+  for (const k of ["properties", "$defs"] as const) if (o[k]) o[k] = Object.fromEntries(Object.entries(o[k] as Js).map(([nom, v]) => [nom, parcourir(v, f)]));
+  for (const k of ["anyOf", "oneOf", "allOf"] as const) if (Array.isArray(o[k])) o[k] = o[k].map((v: Js) => parcourir(v, f));
+  if (o.items && typeof o.items === "object") o.items = parcourir(o.items, f);
+  return o;
+}
+function remettreLesListes(brut: Js, strict: Js): Js {
+  const o: Js = { ...strict }, suite = (b: Js | undefined, x: Js) => (b ? remettreLesListes(b, x) : x);
+  for (const k of LISTES) if (brut[k] !== undefined) o[k] = brut[k];
+  for (const k of ["properties", "$defs"] as const) if (o[k]) o[k] = Object.fromEntries(Object.entries(o[k] as Js).map(([nom, v]) => [nom, suite(brut[k]?.[nom], v)]));
+  if (o.items) o.items = suite(brut.items, o.items);
+  if (Array.isArray(o.anyOf)) o.anyOf = o.anyOf.map((v: Js, i: number) => suite((brut.anyOf ?? brut.oneOf)?.[i], v));
+  if (Array.isArray(o.allOf)) o.allOf = o.allOf.map((v: Js, i: number) => suite(brut.allOf?.[i], v));
+  return o;
+}
+/** Le format strict d'un schéma, tel qu'il part chez le fournisseur : celui de sa bibliothèque, listes fermées comprises. */
+export function formatDuSchema(schema: z.ZodType): ReturnType<typeof zodOutputFormat> {
+  const brut = toJSONSchema(schema as any, { reused: "ref" }) as Js;
+  const sansListes = parcourir(brut, (n) => { for (const k of LISTES) delete n[k]; return n; });
+  return { ...zodOutputFormat(schema as any), schema: remettreLesListes(brut, transformJSONSchema(sansListes as any) as Js) };
+}
+
 /** Schémas refusés par un fournisseur pendant la vie du processus (clé : fournisseur et empreinte du schéma). */
 const refuses = new Set<string>();
 export const schemaRefuse = (cle: string) => refuses.has(cle);
@@ -51,7 +82,7 @@ export const oublierRefus = () => refuses.clear();
 
 /** Format strict d'un schéma (le même que celui d'avant pour Anthropic), ou null s'il doit partir en JSON libre. */
 export function formatStrict(schema: z.ZodType): ReturnType<typeof zodOutputFormat> | null {
-  return raisonSansStrict(schema) ? null : zodOutputFormat(schema as any);
+  return raisonSansStrict(schema) ? null : formatDuSchema(schema);
 }
 
 /**

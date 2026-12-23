@@ -24,7 +24,7 @@ import { contentLang, L, uiLang } from "../i18n-server";
 import { languageDirective } from "./prompts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { assertUnderCostCap, chargeDuStudio, CostCapReached, currentTrace, recordCall, redact, shortHash, skillsOfReference } from "./trace";
-import { formatStrict, REFUS_DE_SCHEMA, retenirRefus, sansNullsFacultatifs, SchemaRefuse, schemaPourOpenAI, schemaRefuse, seulementContraintes } from "./sortie-stricte";
+import { formatDuSchema, formatStrict, REFUS_DE_SCHEMA, retenirRefus, sansNullsFacultatifs, SchemaRefuse, schemaPourOpenAI, schemaRefuse, seulementContraintes } from "./sortie-stricte";
 import { brainMetaOf } from "../brain/facade";
 import { getJsonSetting } from "../settings";
 import { route, type Difficulty, type RouteDecision, type RoutingHistory } from "../orchestrator/router";
@@ -210,7 +210,7 @@ export function strictTextQuoteInput(call: LlmCall, schema: z.ZodType): { maximu
   if (volatile) content.push({ type: 'text', text: volatile });
   content.push({ type: 'text', text: call.prompt });
   const request = JSON.stringify({ system: [{ type: 'text', text: systemText(call), cache_control: pointDeMemoire(call) }], messages: [{ role: 'user', content }] });
-  const format = Buffer.byteLength(JSON.stringify(zodOutputFormat(schema as any)), 'utf8');
+  const format = Buffer.byteLength(JSON.stringify(formatDuSchema(schema as any)), 'utf8');
   return { maximumTokens: Buffer.byteLength(request, 'utf8') + format + 500, typicalTokens: Math.ceil(request.length / 3.5) + format };
 }
 
@@ -1307,7 +1307,7 @@ export async function llmJson<S extends z.ZodType>(call: LlmCall, schema: S, opt
   call = avecMemoire(withSelectedStrategy(call));
   const content = await buildContent(call);
   const auto = opts.strict === undefined;
-  const format = opts.strict === true ? zodOutputFormat(schema as any) : auto && !call.prepare ? formatStrict(schema) : null;
+  const format = opts.strict === true ? formatDuSchema(schema) : auto && !call.prepare ? formatStrict(schema) : null;
   const cleRefus = format ? `${(() => { try { return routeLlm(call).provider; } catch { return "?"; } })()}:${shortHash(JSON.stringify(format.schema))}` : "";
   if (format && !(auto && (schemaRefuse(cleRefus) || dejaPayeEnLibre(call, content)))) {
     const etat = { attempt: 0 };
@@ -1335,7 +1335,7 @@ export async function plafondDuPremierAppel<S extends z.ZodType>(call: LlmCall, 
   call = avecMemoire(withSelectedStrategy(call));
   const content = await buildContent(call);
   const auto = opts.strict === undefined;
-  const format = opts.strict === true ? zodOutputFormat(schema as any) : auto && !call.prepare ? formatStrict(schema) : null;
+  const format = opts.strict === true ? formatDuSchema(schema) : auto && !call.prepare ? formatStrict(schema) : null;
   const messages: Anthropic.Beta.BetaMessageParam[] = format ? [{ role: "user", content: content as any }] : messagesLibres(content);
   const f = format ? { type: format.type, schema: format.schema } : undefined;
   const premier = { ...call, maxTokens: placeDeDepart(call) };

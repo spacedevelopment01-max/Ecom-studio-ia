@@ -18,7 +18,7 @@ const flux = (evenements) => new Response(evenements.map(([e, d]) => `${e ? `eve
 
 // ---------------------------------------------------------------- une réponse à la forme demandée
 const PHRASES = ["Un moment simple, à la maison.", "La lumière du matin passe par la fenêtre.", "On s'installe, on souffle, on reste un peu.", "Chaque détail a sa raison d'être.", "Tout est prêt, il ne manque que vous."];
-let tour = 0, aLire = [];
+let tour = 0, aLire = [], scenes = 0;
 /** « …contains exactly these texts… : "A", "B". » : ce que l'image doit porter. */
 const textesAttendus = (p) => { const t = JSON.stringify(p.messages ?? p.input ?? ""), m = t.match(/is allowed\): (.*?)\.\\+n/); return m ? [...m[1].replace(/\\+"/g, "¦").matchAll(/¦([^¦]+)¦/g)].map((x) => x[1]).filter((x) => x.trim() && x.trim() !== ",") : []; };
 const phrase = () => PHRASES[tour++ % PHRASES.length];
@@ -27,8 +27,11 @@ const NEGATIF = /defaut|probl|erreur|error|coup[ée]|invent|faux|fausse|manque|i
 /** Ce qu'un relecteur coche quand quelque chose ne va pas : la doublure ne le coche jamais. */
 const DEFAUT_COCHE = /offtopic|textinimage|illegible|watermark|cliche|amateur|resembles|altered|extratext|silhouette|simplified|fonce|dupli|morceau|taken|redo|retry|refaire|relancer|rewrite|skip|later|cach[ée]e|claim|unsafe|violat|flag/i;
 /** Une valeur plausible pour un schéma : la première réponse favorable, un texte court en français, un nombre dans ses bornes. */
+/** Les bornes que le service ne garantit pas sont écrites en commentaire (« {maxLength: 40} ») : la doublure les suit, comme un modèle. */
+const bornesEcrites = (d) => { const o = {}; for (const m of String(d ?? "").matchAll(/(minLength|maxLength|minimum|maximum|minItems|maxItems|pattern): ("(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?)/g)) { try { o[m[1]] = JSON.parse(m[2]); } catch { /* illisible : ignoré */ } } return o; };
 function selon(s, nom = "", racine = s, n = 0) {
   if (!s || n > 14) return null;
+  if (typeof s.description === "string" && /\{[^{}]*(?:Length|Items|imum|pattern): /.test(s.description)) s = { ...bornesEcrites(s.description), ...s };
   if (s.$ref) { const c = String(s.$ref).replace(/^#\//, "").split("/").reduce((o, k) => o?.[k], racine); return selon(c, nom, racine, n + 1); }
   if (s.const !== undefined) return s.const;
   if (Array.isArray(s.enum)) return s.enum.find((x) => BON.test(String(x))) ?? s.enum.find((x) => x !== null) ?? null;
@@ -39,7 +42,7 @@ function selon(s, nom = "", racine = s, n = 0) {
   if (type === "object" || s.properties) { const o = {}, grille = /criteria|scores|grille|notes/i.test(nom); for (const [k, v] of Object.entries(s.properties ?? {})) o[k] = selon(v, grille ? `note_${k}` : k, racine, n + 1); return o; }
   // Le relecteur d'une publication recopie les textes lus dans l'image : la doublure recopie ceux que la consigne attend.
   if (nom === "transcribed" && aLire.length) return [...aLire];
-  if (type === "array") { const c = Math.min(s.maxItems ?? 9, Math.max(s.minItems ?? 0, NEGATIF.test(nom) || /issues|gaps|notes|warnings|fatal|retire/i.test(nom) ? 0 : 2)); return Array.from({ length: c }, () => selon(s.items ?? { type: "string" }, nom.replace(/s$/, ""), racine, n + 1)); }
+  if (type === "array") { const c = nom === "scenes" && scenes ? scenes : Math.min(s.maxItems ?? 9, Math.max(s.minItems ?? 0, NEGATIF.test(nom) || /issues|gaps|notes|warnings|fatal|retire/i.test(nom) ? 0 : 2)); return Array.from({ length: c }, () => selon(s.items ?? { type: "string" }, nom.replace(/s$/, ""), racine, n + 1)); }
   if (type === "boolean") return !NEGATIF.test(nom) && !DEFAUT_COCHE.test(nom);
   if (type === "number" || type === "integer") { const min = s.minimum ?? s.exclusiveMinimum ?? 0, max = s.maximum ?? s.exclusiveMaximum ?? Math.max(min + 9, 9); const v = max === 10 && min === 0 ? 9 : /score|note|mark|rating|qualit|fidel/i.test(nom) ? Math.min(max, 100) : min + (max - min) / 3; return type === "integer" ? Math.max(Math.ceil(min), Math.floor(v)) : v; }
   // Un texte.
@@ -57,6 +60,8 @@ const lire = async (init, input) => { const b = init?.body ?? (input instanceof 
 const TEXTE = process.env.DOUBLURE_TEXTE ?? "Je m'en occupe. (Réponse d'essai : aucune IA n'a été appelée.)";
 function messageAnthropic(p) {
   aLire = textesAttendus(p);
+  // Un scénario rend le nombre de scènes demandé par la consigne.
+  scenes = Number(JSON.stringify(p.messages ?? "").match(/Write (\d) different scenes/)?.[1] ?? 0);
   const schema = p.output_config?.format?.schema ?? p.output_format?.schema;
   const force = (p.tools ?? []).find((t) => p.tool_choice?.name === t.name);
   const content = force ? [{ type: "tool_use", id: `toolu_${Date.now().toString(36)}`, name: force.name, input: selon(force.input_schema) }]

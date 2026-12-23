@@ -9,12 +9,14 @@ import { routeFor,usdToEur,FX_SAFETY } from "../ai/config";
 import { L } from "../i18n-server";
 import { projectRights } from "../plan-gates";
 import { aiActiveFor } from "../ai/access";
-import { llmConfigured } from "../ai/llm";
+import { jsonCallMaxMicro,llmConfigured } from "../ai/llm";
 import { quoteScenes,sceneTiming,sceneMode,safeShotSource,phraseDuPlanSur,photoQuiManque,type ThreeScenesRequest } from "./three-scenes";
 import { VIDEO_REVIEW_UNITS,VIDEO_REVIEW_MODEL } from "./shot-review-request";
 import {sceneSubjectContext} from "./subject-binding";
 import {productReferences} from "./creative-memory";
 import type { Project } from "../projects";
+/** L'écriture d'un scénario : ce qu'elle lit, ce qu'elle rend d'habitude, et la place la plus grande que l'envoi lui donne. */
+const SCRIPT_TOKENS={input:12000,output:4000,sortieMax:8000} as const;
 export const GUIDED_VIDEO_POLICY={version:"guided-video-1",automaticGenerationRetries:0,maxTargetedSceneRetakes:1,automaticRechecks:0,localContrastReencodes:1} as const;
 export function sceneChainQuote(p:Project,req:ThreeScenesRequest) {
  const n=req.scenes??3,timing=sceneTiming(n,req.totalS??15);
@@ -36,7 +38,10 @@ export function sceneChainQuote(p:Project,req:ThreeScenesRequest) {
  // Relectures : le modèle le plus fort, au niveau élevé, une image (ou un plan) à la fois (VIDEO_REVIEW_MODEL).
  const imageQc=review&&animated&&staged?strongReviewMicro(VIDEO_REVIEW_UNITS.image):0;
  const clipQc=review&&!safePlan?strongReviewMicro(VIDEO_REVIEW_UNITS.clip):0;
- const scriptMicro=review&&!req.editorial&&req.purpose!=="site"?estimateTaskMicro("copywriting",{input:12000,output:4000}):0;
+ const scriptMicro=review&&!req.editorial&&req.purpose!=="site"?estimateTaskMicro("copywriting",{input:SCRIPT_TOKENS.input,output:SCRIPT_TOKENS.output}):0;
+ // Le plafond de l'écriture seule est sa vraie borne haute (l'envoi le vérifie avec la même règle). Pris au prix probable, il refusait
+ // toujours l'appel : « Préparer le scénario » n'aboutissait jamais (23 décembre 2026).
+ const ecriture=routeFor("copywriting"),scriptCapMicro=scriptMicro?Math.max(scriptMicro,jsonCallMaxMicro(ecriture.provider,ecriture.model,SCRIPT_TOKENS.input,SCRIPT_TOKENS.output,SCRIPT_TOKENS.sortieMax,null)?.maxMicro??scriptMicro*4):0;
  const voiceId=projectVoice(loadCreativeMemory(p.id,p).preferences);
  const voiced=req.purpose!=="site"&&req.voice!=="none"&&voiceId&&isOpenAIVoice(voiceId);
  const voiceLines=voiced?Array.from({length:n},(_,k)=>req.approval?.scenario?[req.approval.scenario.scenes[k]?.voice??"",k===n-1?req.approval.scenario.voiceEnd??"":""].filter(Boolean).join(" "):"x".repeat(k===n-1?361:200)).filter(t=>t.trim()):[];
@@ -63,7 +68,7 @@ export function sceneChainQuote(p:Project,req:ThreeScenesRequest) {
  const missingContext=!p.brand?.name.trim()?"Il faut d’abord valider le nom et l’identité du projet.":!(subjectProject.business==="services"?subjectProject.services.services.some(s=>s.name.trim()):subjectProject.product.name.trim())?"Il manque le produit ou la prestation à montrer : à ajouter dans le projet.":null;
  const safeSource=safePlan?safeShotSource(p,selected??null):null;
  const reason=(voiced&&projectRights(p.id)?.videos==="none"?L("La voix créée par l'IA demande un forfait avec des vidéos ; les voix déjà faites restent gardées.", "AI voices need a plan with videos; the voices already made are kept."):null)??missingContext??(missingReference?L("Il faut une vraie photo pour chaque scène, ou laisser l'IA filmer directement.", "Each scene needs a real photo, or let AI film directly."):null)??common.reason??(safePlan&&!safeSource?photoQuiManque(p,selected??null):null)??(route&&!route.allowed&&!safePlan?route.reason:null)??(animated&&!review?L("Le contrôle des images n'est pas disponible : aucun plan ne sera filmé.", "Image checking isn't available: no shot will be filmed."):null);
- return {...common,generation:req.generation??"staged",initialImagesRequired:staged&&!safePlan,safePlan,planSur:safePlan?phraseDuPlanSur(p,selected??null):null,allowed:!reason,reason,estimateMicro:reason?0:firstMicro,capMicro:reason?0:maximumMicro,firstMicro,scriptMicro,oneSceneRetakeMicro,maximumMicro,steps,policy:GUIDED_VIDEO_POLICY,generatedSeconds:animated?n*(route?.allowed?route.seconds:timing.clipS):0,routes:{quality:routeFor("quality_control"),review:VIDEO_REVIEW_MODEL,clip:route?.allowed?{provider:route.provider,model:route.model}:null},exchange:{eurPerUsd:usdToEur(),source:"configured rate; no live FX quote",safety:FX_SAFETY},hypotheses:["Token counts are planning allowances, not measured consumption.","Image unit: likely token price in the estimate; the maximum reservation for one reference only in the cap.","No paid final audiovisual review is executed by this chain.","No automatic paid regeneration; one explicit targeted retake at most."]};
+ return {...common,generation:req.generation??"staged",initialImagesRequired:staged&&!safePlan,safePlan,planSur:safePlan?phraseDuPlanSur(p,selected??null):null,allowed:!reason,reason,estimateMicro:reason?0:firstMicro,capMicro:reason?0:maximumMicro,firstMicro,scriptMicro,scriptCapMicro,oneSceneRetakeMicro,maximumMicro,steps,policy:GUIDED_VIDEO_POLICY,generatedSeconds:animated?n*(route?.allowed?route.seconds:timing.clipS):0,routes:{quality:routeFor("quality_control"),review:VIDEO_REVIEW_MODEL,clip:route?.allowed?{provider:route.provider,model:route.model}:null},exchange:{eurPerUsd:usdToEur(),source:"configured rate; no live FX quote",safety:FX_SAFETY},hypotheses:["Token counts are planning allowances, not measured consumption.","Image unit: likely token price in the estimate; the maximum reservation for one reference only in the cap.","No paid final audiovisual review is executed by this chain.","No automatic paid regeneration; one explicit targeted retake at most."]};
 }
 
 export function v2ChainQuote(result:import("./types").VideoRunResult, p?:Project) {
