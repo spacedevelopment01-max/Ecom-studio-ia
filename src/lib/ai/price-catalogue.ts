@@ -27,7 +27,7 @@ export const isPriceKey = (key: string) => {
 
 /** Tarifs publics (USD) servant au calcul du coût. À vérifier et ajuster dans l'administration. */
 export type Price =
-  | { unit: "tokens"; inputPerM: number; outputPerM: number; imageInputPerM?: number; imageOutputPerM?: number; /** Entrée déjà lue (en cache), quand le fournisseur la facture moins cher. */ cachedInputPerM?: number }
+  | { unit: "tokens"; inputPerM: number; outputPerM: number; imageInputPerM?: number; imageOutputPerM?: number; /** Entrée déjà lue (en cache), quand le fournisseur la facture moins cher. */ cachedInputPerM?: number; /** Son lu et son produit (la voix des vidéos). */ audioInputPerM?: number; audioOutputPerM?: number }
   /**
    * Image au forfait. `perImage` est la borne de réservation (le plafond de la carte) ; quand le fournisseur rend ses
    * jetons (OpenAI), le coût compté est celui des jetons réels : texte `inputPerM`, image jointe `imageInputPerM`, sortie
@@ -102,6 +102,8 @@ export const DEFAULT_PRICES: Record<string, Price> = {
   "openai:gpt-image-2.5-flare": gpt25(),
   "openai:gpt-image-2.5-sunburst": gpt25(),
   "openai:gpt-image-2": gpt25(),
+  // La voix des vidéos (page du modèle lue le 23 décembre 2026) : texte lu et écrit, son lu et son produit.
+  "openai:gpt-audio-1.5": { unit: "tokens", inputPerM: 2.5, outputPerM: 10, audioInputPerM: 32, audioOutputPerM: 64 },
   // Les prix historiques restent consultables pour les anciennes créations, hors routage.
   "openai:gpt-image-1": { unit: "tokens", inputPerM: 5, outputPerM: 40, imageInputPerM: 10, imageOutputPerM: 40 },
   get "google:gemini-3.8-flash"() { return geminiFlashPrice(Date.now()); },
@@ -178,6 +180,8 @@ export function priceLabel(p: Price, lang: string) {
     if (p.outputPerM) parts.push((fr ? "sortie " : "output ") + usd(p.outputPerM));
     if (p.unit === "tokens" && p.imageOutputPerM && p.imageOutputPerM !== p.outputPerM)
       parts.push((fr ? "image produite " : "image output ") + usd(p.imageOutputPerM));
+    if (p.unit === "tokens" && p.audioInputPerM) parts.push((fr ? "son lu " : "audio input ") + usd(p.audioInputPerM));
+    if (p.unit === "tokens" && p.audioOutputPerM) parts.push((fr ? "son produit " : "audio output ") + usd(p.audioOutputPerM));
     if (p.inputPerM || p.outputPerM) parts.push(perM);
   }
   return parts.join(" · ");

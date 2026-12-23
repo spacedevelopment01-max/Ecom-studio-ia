@@ -48,7 +48,7 @@ import { allowedBrands, brandIssuesInTexts } from "./brand-guard";
 import { loadCreativeMemory, productReferences, rememberDirection, rememberMedia } from "./creative-memory";
 import { execTool } from "../exec-tool";
 import { requireCreationPlan } from "../plan-gates";
-import { acquiredVoice, isOpenAIVoice } from "./openai-voice";
+import { acquiredVoice, isOpenAIVoice, voixRemplacee } from "./openai-voice";
 import { countWords, subtitleChunks, synthLine, voiceAvailable, wordBudget, measuredCues, projectVoice, voicePauses } from "./voice";
 import { brainView } from "../brain/facade";
 import { storagePath, tmpDir } from "../storage";
@@ -740,7 +740,7 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
       const {voiceQuote}=await import("./openai-voice");
       if(!quoted||quoted.id!==chosenVoice||quoted.speed!==brief.voice.speed||quoted.lang!==(p.settings?.language==='en'?'en':'fr')||!isDeepStrictEqual(quoted.lines,lines)||(isOpenAIVoice(chosenVoice)&&lines.filter(Boolean).reduce((n,text)=>n+voiceQuote(text).capMicro,0)>quoted.capMicro))throw new UserFacingError(L("La voix ou son texte a changé depuis l'accord. Ce qui est fait est gardé ; le prix de la voix est à revoir.", "The voice or its text changed since the approval. What's done is kept; the voice price must be reviewed."));
     }
-    await addVoice(projectId,p0.userId,doc,plan,brief,key,guide.script.wordsPer30s,synthLine,preserveClientVersion);
+    notes.push(...await addVoice(projectId,p0.userId,doc,plan,brief,key,guide.script.wordsPer30s,synthLine,preserveClientVersion));
     notes.push(C("Voix synthétique choisie pour le projet. Sous-titres mot à mot sur la voix mesurée (fins de phrase calées sur les silences) ; minutage estimé, pas une transcription.","Project-selected synthetic voice. Word-by-word subtitles on the measured voice (sentence ends snapped to silences); estimated timing, not a transcript."));
   } else {
     doc.subtitles.cues=doc.clips.flatMap((clip,k)=>{
@@ -779,13 +779,13 @@ async function runThreeScenesInScope(ctx:JobContext|null,projectId:string,req:Th
   });
 }
 
-/** Voix off par scène + phrase de fin ; durée mesurée ; sous-titres découpés par groupes de sens (2 lignes). */
-export async function addVoice(projectId: string, userId: string, doc: VideoDocument, plan: ScenePlan, brief: CreativeBrief, key: string, words30: [number, number], synth = synthLine,beforeEach?:()=>void,revision?:{language:"fr"|"en";exactLines:readonly string[]}) {
+/** Voix off par scène + phrase de fin ; durée mesurée ; sous-titres découpés par groupes de sens (2 lignes). Rend ce que le client doit savoir de sa voix. */
+export async function addVoice(projectId: string, userId: string, doc: VideoDocument, plan: ScenePlan, brief: CreativeBrief, key: string, words30: [number, number], synth = synthLine,beforeEach?:()=>void,revision?:{language:"fr"|"en";exactLines:readonly string[]}):Promise<string[]> {
   const lang: "fr" | "en" = revision?.language ?? (loadProject(projectId).settings?.language === "en" ? "en" : "fr");
   if(revision&&revision.exactLines.length!==doc.clips.length)throw new UserFacingError(L("Les phrases ne correspondent pas aux plans. Aucun texte transformé.","The phrases do not match the shots. No text transformed."));
   const texts=revision?.exactLines??sceneVoiceLines(plan,doc.clips.length),lines=doc.clips.map((clip,k)=>({clip,text:texts[k]}));
   const dir=tmpDir("voice");
-  const pending:VideoDocument["audio"]["voice"]=[];
+  const pending:VideoDocument["audio"]["voice"]=[],dit=new Set<string>();
   const cues:VideoDocument["subtitles"]["cues"]=[];
   try {
     for(const [k,l] of lines.entries()) {
@@ -794,7 +794,7 @@ export async function addVoice(projectId: string, userId: string, doc: VideoDocu
       const wav=path.join(dir,`v-${k}.wav`);
       const options={voice:brief.voice.kokoroVoice,speed:brief.voice.speed,lang};
       const acquired=synth===synthLine&&isOpenAIVoice(options.voice)?await acquiredVoice({projectId,userId},l.text,options):null;
-      if(acquired)fs.writeFileSync(wav,assetData(acquired));
+      if(acquired){fs.writeFileSync(wav,assetData(acquired));const r=voixRemplacee(acquired);if(r)dit.add(r);}
       const durationS=acquired?Number((await execTool("ffprobe",["-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",wav])).stdout.trim()):await synth(l.text,wav,options);
       if(!Number.isFinite(durationS)||durationS<=0||durationS>l.clip.durationS-.3) throw new UserFacingError(L(`Voix de la scène ${k+1} : phrase entière de ${durationS.toFixed(2)} s pour un plan de ${l.clip.durationS} s. Raccourcissez le texte ou allongez le plan ; aucune phrase n'est supprimée.`, `Voice of scene ${k+1}: a full sentence of ${durationS.toFixed(2)} s for a ${l.clip.durationS} s shot. Shorten the text or lengthen the shot; no sentence is removed.`));
       const a=acquired??await saveAsset({projectId,userId,data:fs.readFileSync(wav),name:`voix-${k+1}.wav`,mime:"audio/wav",role:"voice",folderKey:doc.meta.intent==="video_ad"?"videos.ads":"videos.social",origin:"generated",status:"ready",meta:{voice:{engine:"kokoro",id:brief.voice.kokoroVoice,consent:"synthetic",key,text:l.text,speed:brief.voice.speed,lang,measuredDurationS:durationS,alignment:"measured_phrase_proportional_chunks"}}});
@@ -803,6 +803,7 @@ export async function addVoice(projectId: string, userId: string, doc: VideoDocu
     }
     doc.audio.voice=pending;doc.subtitles.cues=cues;doc.audio.voiceId=isOpenAIVoice(brief.voice.kokoroVoice)?brief.voice.kokoroVoice:`kokoro:${brief.voice.kokoroVoice}`;doc.audio.duckingDb=-12;
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
+  return [...dit];
 }
 
 /** Ce que le contrôle a dit d'une scène : refusée, avec la raison ; ou pas contrôlée, ce qui n'est pas la même chose. */
