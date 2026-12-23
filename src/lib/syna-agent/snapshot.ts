@@ -2,6 +2,7 @@
 import { notesDuProjet } from "./fiche";
 import { pendingHint } from "./impact";
 import { all, json, one } from "../db";
+import { compteDesCreations } from "../media/compte";
 import { seLit, sujetEnClair } from "../brain/memory-norm";
 import { currentTheme, loadProject } from "../projects";
 import { listProducts } from "../products/catalog";
@@ -26,10 +27,9 @@ export async function projectSnapshot(ctx: ToolContext): Promise<string> {
   const set = loadMockupSet(p.id), copy = loadSiteCopy(p.id);
   const mockups = one<{ value: string }>("SELECT value FROM memory WHERE project_id=? AND key LIKE 'syna.mockups.%' ORDER BY created_at DESC LIMIT 1", p.id);
   const pending = all<{ id: string; type: string; status: string }>("SELECT id,type,status FROM jobs WHERE project_id=? AND status IN ('queued','running','blocked') ORDER BY created_at DESC LIMIT 8", p.id);
-  const counts = {
+  const crees = compteDesCreations(p.id), counts = {
     images: one<{ n: number }>("SELECT COUNT(*) n FROM assets WHERE project_id=? AND kind='image' AND deleted_at IS NULL", p.id)?.n ?? 0,
-    videos: one<{ n: number }>("SELECT COUNT(DISTINCT doc_key) n FROM video_documents WHERE project_id=?", p.id)?.n ?? 0,
-    ads: one<{ n: number }>("SELECT COUNT(DISTINCT doc_key) n FROM ad_documents WHERE project_id=?", p.id)?.n ?? 0,
+    videos: crees.videos, ads: crees.publicites,
     posts: one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=?", p.id)?.n ?? 0,
   };
   // Les changements récents sont déjà dans le fil (« changements vérifiés » des résultats d'outils) : pas recopiés ici.

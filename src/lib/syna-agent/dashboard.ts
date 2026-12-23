@@ -10,7 +10,8 @@ import { companyMemory } from "./company-memory";
 import { checks, inventory } from "./impact";
 import { ficheVue, journeyDuProjet, notesDuProjet, type FicheVue } from "./fiche";
 import { json, one } from "../db";
-import { FIELD_LABEL, PHASES, START_FIELDS, currentStep, emptyJourney, phaseOf, phaseStatus, stepReady, visiblePhases, type Journey, type StepStatus } from "./journey";
+import { FIELD_LABEL, PHASES, START_FIELDS, currentStep, emptyJourney, phaseOf, stepReady, visiblePhases, type Journey, type StepStatus } from "./journey";
+import { statutDeLEtoile } from "./etoiles";
 import { journeyOfProject, underConstruction } from "./construction";
 
 type T2 = { fr: string; en: string };
@@ -112,7 +113,7 @@ export function dashboardOf(projectId: string): DashboardData | null {
     mode: j.mode,
     keep: j.keep,
     // Sans parcours, rien n'a commencé : aucune étape n'est dite « en cours ».
-    steps: PHASES.map((ph) => ({ n: ph.n, fr: ph.fr, en: ph.en, status: found ? phaseStatus(j, ph) : "todo", ready: (ph.steps as readonly number[]).some((n) => stepReady(n)), promise: PHASE_PROMISE[ph.n] })),
+    steps: PHASES.map((ph) => ({ n: ph.n, fr: ph.fr, en: ph.en, status: found ? statutDeLEtoile(projectId, j, ph) : "todo", ready: (ph.steps as readonly number[]).some((n) => stepReady(n)), promise: PHASE_PROMISE[ph.n] })),
     fiche: ficheOf(j),
     notes: notesDuProjet(projectId).map((n) => ({ sujet: n.sujet, value: n.value })),
     savoir: ((cid) => { try { return cid ? ficheVue(cid, projectId) : null; } catch { return null; } })(journeyDuProjet(projectId)?.cid ?? one<{ id: string }>("SELECT id FROM agent_conversations WHERE project_id=? ORDER BY updated_at DESC LIMIT 1", projectId)?.id),

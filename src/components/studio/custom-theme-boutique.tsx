@@ -130,7 +130,9 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
       try { const u = new URL(window.location.href); u.searchParams.delete("poser"); window.history.replaceState(null, "", u.toString()); } catch { /* adresse inchangée */ }
     } catch (e) { toast("bad", (e as Error).message); } finally { setOccupe(null); }
   }
-  const pastille = !etat ? null : !etat.prepare ? <Badge tone="neutral">{t("En préparation", "In preparation")}</Badge>
+  // En ligne : c'est ce qui compte d'abord. Le reste (préparation, changements qui attendent) vient après.
+  const live = etat?.enLigne ?? null;
+  const pastille = !etat ? null : live ? <Badge tone={live.aJour ? "ok" : "warn"}>{live.aJour ? t("En ligne", "Online") : t("En ligne, des changements attendent", "Online, changes waiting")}</Badge> : !etat.prepare ? <Badge tone="neutral">{t("En préparation", "In preparation")}</Badge>
     : etat.prepare.aJour ? <Badge tone="ok">{t("Prêt à mettre en ligne", "Ready to go live")}</Badge>
       : <Badge tone="warn">{t("Des changements à mettre en ligne", "Changes to put live")}</Badge>;
   const rond = "inline-flex size-9 items-center justify-center rounded-full border border-line bg-card hover:border-ink disabled:opacity-40";
@@ -152,13 +154,14 @@ export function CustomThemeBoutique({ projectId, onShowStore }: { projectId: str
         <div className="min-w-0">
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">{t("Votre site", "Your site")} {pastille}</h2>
           <p className="text-sm text-muted">{t("Cliquez sur ce que vous voulez changer : vous le modifiez vous-même, ou vous le demandez à SINA.", "Click anything you want changed: edit it yourself, or ask SINA.")}</p>
+          {live?.adresse && <p className="mt-1 text-sm"><a href={live.adresse} target="_blank" rel="noreferrer" className="break-all font-medium underline underline-offset-4" data-ct-adresse>{live.adresse.replace(/^https?:\/\/|\/$/g, "")}</a></p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={rond} disabled={!!occupe || !etat?.annuler} onClick={() => void agir("annuler")} aria-label={t("Annuler le dernier changement", "Undo last change")} title={t("Annuler", "Undo")} data-ct-annuler><Undo2 className="size-4" /></button>
           <button type="button" className={rond} disabled={!!occupe || !etat?.retablir} onClick={() => void agir("retablir")} aria-label={t("Rétablir", "Redo")} title={t("Rétablir", "Redo")} data-ct-retablir><Redo2 className="size-4" /></button>
           <button type="button" className={rond} disabled={!etat} onClick={() => setFenetre("versions")} aria-label={t("Vos versions", "Your versions")} title={t("Vos versions", "Your versions")} data-ct-versions><History className="size-4" /></button>
           <a className={rond} href={`/api/projects/${projectId}/custom-theme?rev=${info.rev}`} target="_blank" rel="noreferrer" aria-label={t("Ouvrir en grand", "Open full size")} title={t("Ouvrir en grand", "Open full size")}><ExternalLink className="size-4" /></a>
-          <Button size="sm" disabled={!etat} icon={<Rocket className="size-3.5" />} onClick={() => setFenetre("ligne")} data-ct-en-ligne>{etat?.services ? t("Mettre en ligne", "Go live") : t("Mettre en boutique", "Send to store")}</Button>
+          <Button size="sm" disabled={!etat} icon={<Rocket className="size-3.5" />} variant={live?.aJour ? "secondary" : "primary"} onClick={() => setFenetre("ligne")} data-ct-en-ligne>{live ? live.aJour ? t("Mise en ligne", "Publishing") : t("Mettre à jour", "Update") : etat?.services ? t("Mettre en ligne", "Go live") : t("Mettre en boutique", "Send to store")}</Button>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

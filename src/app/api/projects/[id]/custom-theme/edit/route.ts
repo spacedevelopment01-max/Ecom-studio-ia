@@ -6,6 +6,7 @@ import { L } from "@/lib/i18n-server";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { avantLaMiseEnLigne, CHEMIN, decrire, etatDuSite, GESTE, modifierSonSite, preparerLaMiseEnLigne, sectionsAjoutables } from "@/lib/syna-agent/custom-theme/edition";
 import { loadCustomTheme } from "@/lib/syna-agent/custom-theme/theme";
+import { siteVuEnLigne } from "@/lib/sites/a-jour";
 
 export const runtime = "nodejs";
 const sansCache = { headers: { "Cache-Control": "private, no-store" } };
@@ -16,7 +17,8 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
   const quoi = new URL(req.url).searchParams.get("quoi");
   if (quoi === "sections") return Response.json({ sections: sectionsAjoutables(id) }, sansCache);
   if (quoi === "manques") return Response.json(avantLaMiseEnLigne(id), sansCache);
-  return Response.json(etatDuSite(id), sansCache);
+  const etat = etatDuSite(id);
+  return Response.json(etat && { ...etat, enLigne: etat.services ? siteVuEnLigne(id) : null }, sansCache);
 });
 
 const LIRE = z.object({ action: z.literal("lire"), uid: z.string().regex(/^s[0-9a-f]{8}$/), path: z.string().regex(CHEMIN).nullish(), tag: z.string().max(20).nullish(), text: z.string().max(400).nullish(), src: z.string().max(4000).nullish() });

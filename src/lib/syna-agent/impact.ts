@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { id, json, now, one, run, tx } from "../db";
+import { compteDesCreations } from "../media/compte";
 import { L } from "../i18n-server";
 import { brandImpact } from "../workflow/propagation";
 import { loadProject } from "../projects";
@@ -30,18 +31,16 @@ const suiviALaLettre = (r: ToolResult): boolean => { const fond = (r.changes ?? 
 
 export function inventory(pid: string): Record<Zone, number> {
   const p = loadProject(pid), cal = readCalendar(pid);
-  const c = one<{ posts: number; ads: number; videos: number; files: number; site: number }>(
+  const crees = compteDesCreations(pid), c = one<{ posts: number; files: number; site: number }>(
     `SELECT (SELECT COUNT(*) FROM posts WHERE project_id=? AND status NOT IN ('cancelled','published')) posts,
-     (SELECT COUNT(DISTINCT doc_key) FROM ad_documents WHERE project_id=?) ads,
-     (SELECT COUNT(DISTINCT doc_key) FROM video_documents WHERE project_id=?) videos,
      (SELECT COUNT(*) FROM assets WHERE project_id=? AND deleted_at IS NULL) files,
      (SELECT COUNT(*) FROM theme_versions v JOIN projects p ON v.id=p.current_theme_version_id AND v.project_id=p.id WHERE p.id=?) site`,
-    pid, pid, pid, pid, pid)!;
+    pid, pid, pid)!;
   return {
     marque: Number(!!p.brand), angles: p.strategy?.angles?.length ?? 0,
     offre: p.business === "services" ? p.services.services.length : listProducts(pid).length,
-    site: loadCustomTheme(pid)?.pages.length || c.site, publications: c.posts, publicites: c.ads,
-    videos: c.videos, calendrier: cal?.entries.filter((e) => e.status === "a_publier").length ?? 0, fichiers: c.files,
+    site: loadCustomTheme(pid)?.pages.length || c.site, publications: c.posts, publicites: crees.publicites,
+    videos: crees.videos, calendrier: cal?.entries.filter((e) => e.status === "a_publier").length ?? 0, fichiers: c.files,
   };
 }
 

@@ -6,7 +6,7 @@
 import { loadCustomTheme } from "../syna-agent/custom-theme/theme";
 import { preparerLaMiseEnLigne, versionPreparee } from "../syna-agent/custom-theme/edition";
 import { publishSite, PublishBlocked, siteFreshness } from "./publish";
-import { livePublication } from "./store";
+import { adressePubliqueDuSite, livePublication } from "./store";
 
 export type EtatEnLigne = { /** Des visiteurs peuvent le voir. */ enLigne: boolean; /** Ils voient tout ce qu'il a changé. */ aJour: boolean; /** Son site a aussi été retouché : ces retouches partiront avec. */ retouches: boolean };
 
@@ -15,6 +15,12 @@ export function siteEnLigneAJour(projectId: string): EtatEnLigne {
   const f = siteFreshness(projectId), prep = versionPreparee(projectId), sien = !!loadCustomTheme(projectId);
   // Un site monté par SINA n'est à jour que si la version préparée dit vrai ET si c'est elle qui est en ligne.
   return { enLigne: true, aJour: f.upToDate && (!sien || !!prep?.aJour), retouches: f.themeChanged || !!prep?.retouche || (sien && !prep) };
+}
+
+/** Ce que voient ses visiteurs : l'adresse, et si elle montre tout ce qu'il a changé. null : rien n'est en ligne (ou sa boutique est chez une plateforme). */
+export function siteVuEnLigne(projectId: string): { adresse: string | null; aJour: boolean } | null {
+  const e = siteEnLigneAJour(projectId);
+  return e.enLigne ? { adresse: adressePubliqueDuSite(projectId), aJour: e.aJour } : null;
 }
 
 /** Met en ligne son site tel qu'il est aujourd'hui. Rend ce qui l'empêche ; vide : c'est en ligne. */

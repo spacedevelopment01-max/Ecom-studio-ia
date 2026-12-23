@@ -159,7 +159,7 @@ export function FenetreEnLigne({ open, onClose, projectId, etat, relire, aller }
         </>}
       </div>
     </Modal>
-    {suite === "publier" && <SitePublication open onClose={() => setSuite(null)} projectId={projectId} />}
+    {suite === "publier" && <SitePublication open onClose={() => { setSuite(null); relire(); }} projectId={projectId} />}
     {suite === "exporter" && pret && <ExportModal open onClose={() => setSuite(null)} projectId={projectId} versionId={pret.versionId} fingerprint={`v${pret.numero}`} platform={plateforme} business={etat.services ? "services" : "products"} hasProductTemplates={!etat.services} deSina />}
   </>;
 }

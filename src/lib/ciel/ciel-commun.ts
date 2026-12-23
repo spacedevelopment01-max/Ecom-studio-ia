@@ -12,7 +12,8 @@
 import { all, id as nouvelId, json, now, one, run } from "../db";
 import { sha256 } from "../secrets";
 import { journeyOfProject } from "../syna-agent/construction";
-import { PHASES, phaseStatus } from "../syna-agent/journey";
+import { PHASES } from "../syna-agent/journey";
+import { statutDeLEtoile } from "../syna-agent/etoiles";
 import { formeDuProjet } from "./constellations";
 import type { Forme } from "./forme";
 import { familleDe, type Famille } from "./familles";
@@ -59,7 +60,7 @@ function apercu(projectId: string): { nom: string; phrase: string | null; couleu
     nom: typeof b.name === "string" && b.name.trim() ? b.name.trim() : p.name,
     phrase: typeof b.tagline === "string" && b.tagline.trim() ? b.tagline.trim() : null,
     couleurs: Object.values(b.palette ?? {}).filter((c): c is string => typeof c === "string" && HEX.test(c)).slice(0, 6),
-    etats: PHASES.map((ph) => (j ? etatDe(phaseStatus(j, ph)) : "avenir")),
+    etats: PHASES.map((ph) => (j ? etatDe(statutDeLEtoile(projectId, j, ph)) : "avenir")),
   };
 }
 
