@@ -19,6 +19,8 @@
  * L'OBJECTIF DU MOIS et CE QUE SES CLIENTS DEMANDENT (engagements 15 et 16, 23 décembre 2026) : la journée dit chaque matin où il
  * en est, le point dit honnêtement si c'est atteint et pourquoi, puis ce qui revient dans les messages reçus, avec les originaux.
  */
+import { avisInterdits } from "../suivi/avis-interdits";
+import { avisRecus } from "../suivi/avis-recus";
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
 import { all, json, logError, now, one, run } from "../db";
@@ -182,7 +184,7 @@ export async function chiffresDuMois(p: Project, month: string): Promise<Chiffre
   const creees = one<{ n: number }>("SELECT COUNT(*) n FROM posts WHERE project_id=? AND media != '[]' AND created_at>=? AND created_at<?", p.id, a, b)?.n ?? 0;
   const spent = one<{ c: number }>("SELECT COALESCE(SUM(cost),0) c FROM ai_calls WHERE project_id=? AND created_at>=? AND created_at<?", p.id, a, b)?.c ?? 0;
   const pct = budgetPctOf(p.userId, spent, p.id);
-  const releve = L("non disponible : relevé non envoyé (les réseaux et la fiche Google ne sont pas reliés au Studio)", "not available: report not sent (networks and Google profile aren't connected to the Studio)");
+  const avis = avisRecus(p.id, a, b);
   const cal_ = L("ton calendrier et tes publications dans le Studio", "your calendar and posts in the Studio");
   return [
     { cle: "prevues", libelle: L("publications prévues dans le mois", "posts planned this month"), valeur: prevues, source: cal_ },
@@ -194,7 +196,9 @@ export async function chiffresDuMois(p: Project, month: string): Promise<Chiffre
     reseaux.vues != null
       ? { cle: "personnes", libelle: L("vues sur tes réseaux", "views on your networks"), valeur: reseaux.vues, source: L(`les chiffres que tu as notés sur ${reseaux.mesurees} publication(s)`, `the figures you noted on ${reseaux.mesurees} post(s)`) }
       : { cle: "personnes", libelle: L("vues sur tes réseaux", "views on your networks"), valeur: null, raison: L("non disponible : tes réseaux ne sont pas reliés au Studio. Note leurs chiffres sous tes publications parues, je les compterai", "not available: your networks aren't connected to the Studio. Note their figures under your published posts and I'll count them") },
-    { cle: "avis", libelle: L("avis reçus", "reviews received"), valeur: null, raison: releve },
+    ...(avisInterdits(p.id) ? [] : [avis != null
+      ? { cle: "avis", libelle: L("avis reçus", "reviews received"), valeur: avis, source: L("les avis que tu as collés ou notés dans ton carnet", "the reviews you pasted or noted in your address book") }
+      : { cle: "avis", libelle: L("avis reçus", "reviews received"), valeur: null, raison: L("non disponible : Google n'est pas relié au Studio. Colle-moi un avis reçu, ou note-le dans ton carnet, et je les compterai", "not available: Google isn't connected to the Studio. Paste me a review, or note it in your address book, and I'll count them") }]),
   ];
 }
 

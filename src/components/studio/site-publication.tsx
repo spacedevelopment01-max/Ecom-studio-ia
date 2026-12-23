@@ -11,6 +11,7 @@ import { useT } from "../i18n";
 import { fieldLabel } from "@/lib/sites/field-label";
 import { appareilDe, liensEnvoiBruts, TROU, trousDe } from "@/lib/suivi/liens-envoi";
 import type { Canal, MessagePret } from "@/lib/suivi/messages";
+import { AssistanteDuSite } from "./assistante-du-site";
 import { MessagePretCarte } from "./message-pret";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
 import { useConfirmation } from "./gestion/champs";
@@ -368,8 +369,9 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
           {data.assistante && (
             <section className="grid gap-2" data-assistante-studio>
               <h3 className="font-semibold">{t("L'assistante IA de votre site", "Your site's AI assistant")}</h3>
-              <p className="text-xs text-muted">{t(`Sur votre site en ligne, une bulle « Assistante IA » répond aux visiteurs. Elle dit dès son premier message qu'elle est une IA, ne répond qu'avec ce que vous avez donné (vos produits, leurs prix, vos réponses) et vous transmet le reste par le formulaire. ${data.assistante.plafond} réponses par jour au plus, puis le formulaire.`, `On your live site, an “AI assistant” bubble answers visitors. It says from its first message that it is an AI, only answers with what you gave (your products, their prices, your answers) and passes the rest on to you through the form. ${data.assistante.plafond} replies a day at most, then the form.`)}</p>
-              {!data.assistante.aujourdhui.length ? <p className="text-sm text-muted">{t("Aucune question aujourd'hui.", "No question today.")}</p> : (
+              <p className="text-xs text-muted">{t("Une bulle « Assistante IA » sur votre site, pour que vos visiteurs aient leur réponse tout de suite, même la nuit.", "An “AI assistant” bubble on your site, so your visitors get their answer straight away, even at night.")}</p>
+              <AssistanteDuSite projectId={projectId} />
+              {data.assistante.aujourdhui.length > 0 && (
                 <ul className="grid gap-2" data-assistante-echanges>
                   {data.assistante.aujourdhui.map((e, i) => (
                     <li key={i} className="rounded-xl border border-line p-3 text-sm">

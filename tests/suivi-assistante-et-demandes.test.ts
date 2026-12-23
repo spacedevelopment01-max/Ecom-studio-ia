@@ -31,14 +31,24 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
     setSetting("suivi.assistante", "false");
     expect(avecAssistante(page, "p")).toBe(page);
     setSetting("suivi.assistante", "1");
-    const avec = await fr(() => avecAssistante(page, "p"));
+    // Ouverte par le Studio, elle attend encore la décision de chaque client pour son site (23 décembre 2026).
+    const { account, project } = await import("./conversation209-fixtures"), pid = project(await account()) as string;
+    expect(await fr(() => avecAssistante(page, pid))).toBe(page);
+    A.allumerLAssistante(pid, true);
+    const avec = await fr(() => avecAssistante(page, pid));
     expect(avec).toMatch(/data-assistante-ia/);
     expect(avec).toMatch(/Assistante IA/);
-    expect(avec).toMatch(/je suis l'assistante IA de/);
+    expect(avec).toMatch(/je suis l'assistante IA d/);
+    setSetting("suivi.assistante", "0");
+    expect(await fr(() => avecAssistante(page, pid))).toBe(page);
+    setSetting("suivi.assistante", "1");
+    A.allumerLAssistante(pid, false);
+    expect(await fr(() => avecAssistante(page, pid))).toBe(page);
   });
 
   it("le premier message dit qu'elle est une IA ; le badge reste au-dessus du champ", async () => {
-    expect(await fr(() => A.premierMessage("Atelier Bois", "Marc"))).toBe("Bonjour, je suis l'assistante IA de Atelier Bois. Je réponds avec les informations que Marc m'a données ; pour le reste, je lui transmets votre question.");
+    expect(await fr(() => A.premierMessage("Atelier Bois", "Marc"))).toBe("Bonjour, je suis l'assistante IA d'Atelier Bois. Je réponds avec les informations que Marc m'a données ; pour le reste, je lui transmets votre question.");
+    expect(await fr(() => A.premierMessage("Lueur", null))).toMatch(/^Bonjour, je suis l'assistante IA de Lueur\. Je réponds avec les informations que l'équipe m'a données/);
     const b = A.bulleAssistante("https://studio.test/api/public/assistante/p", "Bonjour", "Assistante IA");
     expect(b.indexOf('t.textContent=B')).toBeLessThan(b.indexOf("f.appendChild(i)"));
     expect(b).not.toMatch(/<\/script>.*<\/script>/s);
@@ -62,7 +72,7 @@ describe("suivi : l'assistante du site et la boîte des demandes", async () => {
     A.assistanteDeps.ecrire = async (_s, prompt) => { calls++; expect(prompt).toMatch(/FAITS \(donnés par lui, les seuls permis\)[\s\S]*890,00/); return { reponse, transmettre: false }; };
     const r = await fr(() => A.repondreVisiteur(p, "Combien ?", { prenom: "Marc" }));
     expect(r).toMatchObject({ transmettre: true, formulaire: true, badge: "Assistante IA" });
-    expect(r.reponse).toMatch(/^Je pose la question à Marc/);
+    expect(r.reponse).toMatch(/je pose la question à Marc\. Pour recevoir la réponse, laissez votre e-mail ou votre téléphone/);
     reponse = "La table en chêne est à 890,00 €.";
     expect(await fr(() => A.repondreVisiteur(p, "Combien la table ?"))).toEqual({ reponse, transmettre: false, formulaire: false, badge: "Assistante IA" });
     A.assistanteDeps.fiche = () => [];

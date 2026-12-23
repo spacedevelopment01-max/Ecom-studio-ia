@@ -4,6 +4,7 @@
  * clients lisent, une vitrine fermée ou vide, puis ce qui se prépare. Dites par SINA (elle le tutoie) ; chacune s'ouvre d'un
  * geste : le bon onglet, ou la demande déjà écrite pour elle.
  */
+import { questionsSansReponse } from "../suivi/assistante";
 import { formatInTimeZone } from "date-fns-tz";
 import { now, one } from "../db";
 import { euros } from "../gestion/marges";
@@ -53,6 +54,12 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
     des(demandes.length, ["Une personne qui t'a écrit depuis ton site attend ta réponse", "Someone who wrote from your site is waiting for your answer"], [`${demandes.length} personnes qui t'ont écrit depuis ton site attendent ta réponse`, `${demandes.length} people who wrote from your site are waiting for your answer`])
       + (urgences ? L(urgences > 1 ? `, dont ${urgences} urgences.` : demandes.length > 1 ? ", dont une urgence." : " : c'est une urgence.", urgences > 1 ? `, ${urgences} of them urgent.` : ", and it's urgent.") : "."),
     L("Prépare-moi une réponse pour chaque demande reçue par mon site.", "Prepare an answer to each request my site received."));
+
+  // L'assistante de son site n'a pas su répondre : une phrase de lui suffit, pour tous les suivants.
+  const muettes = sans(() => questionsSansReponse(p.id, at), []);
+  if (muettes.length) pose("questions", "gestion?vue=demandes",
+    des(muettes.length, [`On a demandé sur ton site : « ${muettes[0].question.slice(0, 90)} ». L'assistante ne savait pas : ta réponse servira à tous les suivants.`, `Someone asked on your site: “${muettes[0].question.slice(0, 90)}”. The assistant didn't know: your answer will serve everyone after.`], [`${muettes.length} questions posées sur ton site sont restées sans réponse : une phrase de toi, et l'assistante la redira à tous.`, `${muettes.length} questions asked on your site went unanswered: one sentence from you, and the assistant will repeat it to everyone.`]),
+    L("Aide-moi à répondre aux questions que mon site n'a pas su traiter.", "Help me answer the questions my site couldn't handle."));
 
   const du = sans(() => argentQuiDort(p.id, ymd), { retard: [], dort: [], accepte: [] }), total = (l: { reste: number }[]) => euros(l.reduce((s, x) => s + x.reste, 0)), enJeu = (l: { total: number }[]) => euros(l.reduce((s, x) => s + x.total, 0));
   // Relancée il y a moins d'une semaine, une facture n'est pas à relancer aujourd'hui : elle reste visible dans Gestion.

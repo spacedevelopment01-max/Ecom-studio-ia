@@ -1,13 +1,12 @@
 /**
  * L'adresse publique de l'assistante du site (recherche 08, point 4). Éteinte (404) tant que
- * l'administration n'a pas allumé `suivi.assistante`, tant que le projet n'a pas de forfait actif (aucun appel à l'IA sans abonnement) et
+ * l'administration n'a pas allumé `suivi.assistante`, tant que le client ne l'a pas voulue pour son site, tant que le projet n'a pas de forfait actif (aucun appel à l'IA sans abonnement) et
  * tant que son site n'est pas publié. Débit limité par adresse IP ; aucun cookie.
  */
 import { one } from "@/lib/db";
 import { clientIp, rateTake } from "@/lib/rate-limit";
 import { projectPlan } from "@/lib/project-billing";
-import { suiviAllume } from "@/lib/suivi/reglages";
-import { repondreVisiteur } from "@/lib/suivi/assistante";
+import { assistanteAllumee, repondreVisiteur } from "@/lib/suivi/assistante";
 
 export const runtime = "nodejs";
 
@@ -18,7 +17,7 @@ export function OPTIONS() { return new Response(null, { status: 204, headers: CO
 
 export async function POST(req: Request, ctx: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await ctx.params;
-  if (!suiviAllume("assistante")) return json({ error: "not_found" }, 404);
+  if (!assistanteAllumee(projectId)) return json({ error: "not_found" }, 404);
   const p = one<{ id: string; user_id: string; name: string }>("SELECT id, user_id, name FROM projects WHERE id=?", projectId);
   if (!p || !projectPlan(projectId) || !one("SELECT 1 FROM site_publications WHERE project_id=? LIMIT 1", projectId)) return json({ error: "not_found" }, 404);
   if (!rateTake([{ key: `assistante:${projectId}:${clientIp(req) ?? "?"}`, max: 20, windowMs: 10 * 60_000 }])) return json({ reponse: "", formulaire: true, transmettre: true }, 429);

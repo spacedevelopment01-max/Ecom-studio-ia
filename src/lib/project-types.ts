@@ -256,6 +256,8 @@ export type ProjectSettings = {
    * Absente : déduite du projet (voir theme/project-kind.ts), jamais imposée ; une ambiguïté pose une question.
    */
   storeKind?: "services" | "catalog" | "specialty";
+  /** L'assistante IA de son site : il l'a voulue (`suivi/assistante.ts`). Absent ou faux : aucune bulle sur son site. */
+  assistante?: boolean;
 };
 
 /** Vente en ligne, prestations sur rendez-vous, artisan sur devis, commerce de proximité, ou activité mixte. */

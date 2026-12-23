@@ -15,7 +15,7 @@ import { listStores } from "../products/sync";
 import { isPublicAppUrl } from "../public-url";
 import { appUrl } from "../settings";
 import { adressePubliqueDuSite } from "../sites/store";
-import { suiviAllume } from "../suivi/reglages";
+import { assistanteAllumee } from "../suivi/assistante";
 
 /** Sans 0, 1, i, l ni o : une adresse courte se recopie aussi à la main. */
 const SIGNES = "23456789abcdefghjkmnpqrstuvwxyz";
@@ -41,7 +41,7 @@ export function cibleDuCode(projectId: string): Cible | null {
   const donnee = codeDuProjet(projectId).adresse;
   if (donnee) return { adresse: donnee, sorte: "donnee", assistante: false };
   const site = essai(() => adressePubliqueDuSite(projectId), null);
-  if (site) return { adresse: site, sorte: "site", assistante: suiviAllume("assistante") };
+  if (site) return { adresse: site, sorte: "site", assistante: assistanteAllumee(projectId) };
   const rdv = lienRdv(projectId);
   return rdv ? { adresse: rdv, sorte: "rendez-vous", assistante: false } : null;
 }

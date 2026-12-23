@@ -12,6 +12,7 @@ import type { Action, Brouillon, Fiche, Gestion } from "@/lib/gestion/modele";
 import Marges from "./gestion/marges";
 import Contacts from "./gestion/contacts";
 import { Declarations } from "./gestion/declarations";
+import { QuestionsDuSite } from "./assistante-du-site";
 import Documents from "./gestion/documents";
 import { preparer } from "./gestion/edition";
 import FicheEntreprise from "./gestion/entreprise";
@@ -155,6 +156,7 @@ function GestionProjet({ id }: { id: string }) {
               ) : v === "demandes" ? (
                 <>
                   <Declarations projectId={id} />
+                  <QuestionsDuSite projectId={id} />
                   <SitePublication open requestsOnly inline projectId={id} onClose={() => {}} geste={depuisDemande} occupe={busy} />
                   {services && (
                     <p className="mt-4 text-sm text-ink-2">

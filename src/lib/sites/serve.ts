@@ -15,9 +15,8 @@ import { recordTraffic } from "./maintenance";
 import { customDomainServable } from "./domains";
 import { receiveSiteRequest } from "./requests";
 import { aCompter, CHEMIN_REFUS, compterVue, MENTION_MESURE, pageRefus } from "./visites";
-import { suiviAllume } from "../suivi/reglages";
 import { appUrl } from "../settings";
-import { BADGE_IA, bulleAssistante, premierMessage } from "../suivi/assistante";
+import { assistanteAllumee, BADGE_IA, bulleAssistante, premierMessage } from "../suivi/assistante";
 import { addresses, addressOf, livePublication, publicationDir, type Publication, type SiteAddress } from "./store";
 
 const SECURITY = {
@@ -104,11 +103,11 @@ export function avecMentionMesure(html: string, pathname: string): string {
 
 /**
  * La bulle de l'assistante IA (recherche 08, point 4), posée par le Studio sur les pages qu'il héberge SEULEMENT quand le
- * réglage `suivi.assistante` est allumé (éteint par défaut depuis le 14 décembre 2026).
+ * propriétaire du Studio l'a ouverte (`suivi.assistante`, éteint par défaut) ET que le client l'a voulue pour son site.
  */
 export function avecAssistante(html: string, projectId: string): string {
-  if (!suiviAllume("assistante") || html.includes("data-assistante-ia")) return html;
-  const nom = one<{ name: string }>("SELECT name FROM projects WHERE id=?", projectId)?.name ?? "";
+  if (html.includes("data-assistante-ia") || !assistanteAllumee(projectId)) return html;
+  const nom = one<{ nom: string }>("SELECT COALESCE(CASE WHEN json_valid(brand_json) THEN NULLIF(json_extract(brand_json,'$.name'),'') END, name) nom FROM projects WHERE id=?", projectId)?.nom ?? "";
   return html.replace(/<\/body>/i, `${bulleAssistante(`${appUrl()}/api/public/assistante/${projectId}`, premierMessage(nom, null), L(BADGE_IA.fr, BADGE_IA.en))}</body>`);
 }
 
