@@ -11,7 +11,7 @@ import { suiviAllume } from "@/lib/suivi/reglages";
 
 export const runtime = "nodejs";
 
-const vue = (p: Parameters<typeof maFicheGoogle>[0]): VueFicheGoogle => ({ ouvert: true, ...maFicheGoogle(p), guide: guideFicheGoogle() });
+const vue = (p: Parameters<typeof maFicheGoogle>[0]): VueFicheGoogle => ({ ouvert: true, ...maFicheGoogle(p), guide: guideFicheGoogle(true) });
 export const GET = handle(async (_req: Request, ctx: Ctx) => { const { project: p } = await projectFromCtx(ctx); return ok(suiviAllume("ficheGoogle") ? vue(p) : { ouvert: false }); });
 
 const cle = z.string().min(1).max(80);

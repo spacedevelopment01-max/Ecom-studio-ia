@@ -18,14 +18,14 @@ import { useProject } from "./project-context";
 type Ouverte = Extract<VueFicheGoogle, { ouvert: true }>;
 type Faire = (corps: Record<string, unknown>) => Promise<boolean>;
 
-/** Le geste le plus fréquent de l'écran : copier, voir que c'est copié. */
+/** Le geste le plus fréquent de l'écran : copier, voir que c'est copié. En petit, le bouton dit ce qu'il copie : trois « Copier » côte à côte ne se distinguent pas. */
 function Copier({ texte, nom, petit }: { texte: string; nom: string; petit?: boolean }) {
   const t = useT(), toast = useToast(), [fait, setFait] = useState(false);
   const go = async () => {
     if (await copier(texte)) { setFait(true); setTimeout(() => setFait(false), 2000); }
     else toast("bad", t("La copie n'a pas marché : sélectionnez le texte, puis copiez-le.", "Copying didn't work: select the text, then copy it."));
   };
-  return <button type="button" onClick={go} data-copier-google={nom} aria-label={`${t("Copier", "Copy")} : ${nom}`} className={cx("inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-card font-medium transition hover:border-ink", petit ? "min-h-8 px-2.5 text-xs" : "min-h-10 px-4 text-sm")}>{fait ? <Check className="size-4 text-ok" aria-hidden /> : <Copy className="size-4" aria-hidden />}{fait ? t("Copié", "Copied") : t("Copier", "Copy")}</button>;
+  return <button type="button" onClick={go} data-copier-google={nom} aria-label={`${t("Copier", "Copy")} : ${nom}`} className={cx("inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-card font-medium transition hover:border-ink", petit ? "min-h-8 px-2.5 text-xs" : "min-h-10 px-4 text-sm")}>{fait ? <Check className="size-4 text-ok" aria-hidden /> : <Copy className="size-4" aria-hidden />}{fait ? t("Copié", "Copied") : petit ? nom : t("Copier", "Copy")}</button>;
 }
 
 export function FicheGoogle() {
@@ -82,7 +82,7 @@ function UnMorceau({ m, projet, faire, occupe }: { m: Morceau; projet: string; f
       </div>
       {m.texte && !ecrire && <div className="flex flex-wrap gap-2"><Copier texte={m.texte} nom={m.nom} />{m.etat !== "a-jour" && <button type="button" disabled={occupe} onClick={() => void faire({ action: "colle", cles: [m.cle] })} className="min-h-10 rounded-full px-3 text-sm text-muted underline underline-offset-4" data-colle={m.cle}>{t("C'est collé", "It's pasted")}</button>}</div>}
     </div>
-    {m.manque ? <p className="mt-2 text-sm text-muted">{m.manque.dit} <Link href={`/studio/${projet}/${m.manque.onglet}`} className="font-medium text-ink underline underline-offset-4">{t("L'ajouter", "Add it")}</Link></p>
+    {m.manque ? <p className="mt-2 text-sm text-muted">{m.manque.dit} <Link href={`/studio/${projet}/${m.manque.onglet}`} className="font-medium text-ink underline underline-offset-4">{m.cle === "site" ? t("Voir mon site", "See my site") : t("Compléter", "Fill it in")}</Link></p>
       : ecrire ? <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void faire({ action: "description", texte }).then((ok) => ok && setEcrire(false)); }}>
         <Textarea autoGrow value={texte} onChange={(e) => setTexte(e.target.value)} aria-label={m.nom} />
         <p className={cx("text-xs", m.max && texte.length > m.max ? "text-bad" : "text-muted")} aria-live="polite">{texte.length} / {m.max} {t("signes", "characters")}</p>
@@ -131,10 +131,10 @@ function Avis({ f, faire, occupe }: { f: Ouverte; faire: Faire; occupe: boolean 
   const demander = (x: Ouverte["avis"][number]) => offer({ projectId: id, text: t(`Prépare ma réponse à cet avis Google.\nDe ${x.auteur}${x.note ? `, ${x.note} étoile${x.note > 1 ? "s" : ""} sur 5` : ""} :\n« ${x.avis} »`, `Prepare my reply to this Google review.\nFrom ${x.auteur}${x.note ? `, ${x.note} star${x.note > 1 ? "s" : ""} out of 5` : ""}:\n“${x.avis}”`) });
   const attente = f.avis.filter((x) => !x.reponduLe), finis = f.avis.filter((x) => x.reponduLe);
   const un = (x: Ouverte["avis"][number]) => <li key={x.id}><Card className="p-4 @xl:p-5" data-avis={x.reponse ? "avec-reponse" : "sans-reponse"}>
-    <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex flex-wrap items-center gap-x-3 gap-y-1"><b>{x.auteur}</b>{x.note ? <Etoiles n={x.note} /> : null}<span className="text-xs text-muted">{t("collé le", "pasted on")} {formatDate(x.colle, { day: "numeric", month: "long" })}</span></p>
-      <button type="button" className="grid size-9 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink" aria-label={t(`Retirer l'avis de ${x.auteur}`, `Remove ${x.auteur}'s review`)} onClick={() => void faire({ action: "retirer_avis", id: x.id })}><Trash2 className="size-4" /></button></div>
-    <p className="mt-2 whitespace-pre-line text-sm">« {x.avis} »</p>
-    {(x.note ?? 5) <= 3 && !x.reponduLe && <p className="mt-2 text-xs text-warn">{t("Un avis difficile se lit aussi par vos futurs clients : une réponse calme, le jour même, compte plus que la note.", "Future customers read a difficult review too: a calm reply, the same day, matters more than the rating.")}</p>}
+    <div className="flex items-start justify-between gap-2"><p className="flex min-h-9 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"><b>{x.auteur}</b>{x.note ? <Etoiles n={x.note} /> : null}<span className="text-xs text-muted">{t("collé le", "pasted on")} {formatDate(x.colle, { day: "numeric", month: "long" })}</span></p>
+      <button type="button" className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-paper-2 hover:text-ink" aria-label={t(`Retirer l'avis de ${x.auteur}`, `Remove ${x.auteur}'s review`)} onClick={() => void faire({ action: "retirer_avis", id: x.id })}><Trash2 className="size-4" /></button></div>
+    <p className="mt-2 whitespace-pre-line text-sm">{`«\u00a0${x.avis}\u00a0»`}</p>
+    {(x.note ?? 5) <= 3 && !x.reponduLe && <p className="mt-2 text-xs text-warn">{t("Vos futurs clients liront aussi cet avis : une réponse calme, le jour même, les rassure.", "Your future customers will read this review too: a calm reply, the same day, reassures them.")}</p>}
     {ecrit?.id === x.id ? <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void faire({ action: "reponse", id: x.id, reponse: ecrit.texte }).then((ok) => ok && setEcrit(null)); }}><Textarea autoGrow rows={3} autoFocus value={ecrit.texte} onChange={(e) => setEcrit({ id: x.id, texte: e.target.value })} aria-label={t("Votre réponse", "Your reply")} /><div className="flex gap-2"><Button type="submit" size="sm" loading={occupe} disabled={!ecrit.texte.trim()}>{t("Garder cette réponse", "Keep this reply")}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setEcrit(null)}>{t("Annuler", "Cancel")}</Button></div></form>
       : x.reponse ? <div className="mt-3 rounded-2xl bg-paper-2 p-4"><p className="text-xs font-semibold text-muted">{t("Votre réponse", "Your reply")}</p><p className="mt-1 whitespace-pre-line text-sm">{x.reponse}</p><div className="mt-3 flex flex-wrap items-center gap-2"><Copier texte={x.reponse} nom={t("La réponse", "The reply")} /><button type="button" aria-pressed={!!x.reponduLe} onClick={() => void faire({ action: "repondu", id: x.id, fait: !x.reponduLe })} className={cx("inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm", x.reponduLe ? "bg-ok-soft text-ok" : "text-muted underline underline-offset-4")}>{x.reponduLe && <Check className="size-4" aria-hidden />}{x.reponduLe ? t("Publiée sur Google", "Posted on Google") : t("Je l'ai publiée", "I've posted it")}</button><button type="button" className="min-h-10 px-2 text-sm text-muted underline underline-offset-4" onClick={() => setEcrit({ id: x.id, texte: x.reponse })}>{t("La changer", "Change it")}</button></div></div>
       : <div className="mt-3 flex flex-wrap items-center gap-2">{sina && <Button icon={<MessageCircle className="size-4" />} onClick={() => demander(x)} data-reponse-sina>{t("Demander la réponse à SINA", "Ask SINA for the reply")}</Button>}<Button variant="secondary" onClick={() => setEcrit({ id: x.id, texte: "" })}>{t("L'écrire moi-même", "Write it myself")}</Button></div>}

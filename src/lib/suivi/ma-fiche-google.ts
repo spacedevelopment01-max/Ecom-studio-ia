@@ -20,7 +20,7 @@ import { adressePubliqueDuSite } from "../sites/store";
 import { companyOf } from "../syna-agent/activity";
 import { calendarView, publicationsDatees, readCalendar, vueDeLaDatee, type ItemView } from "../syna-agent/calendar";
 import { cibleDuCode } from "../imprimes/code";
-import { metierDit } from "../imprimes/textes";
+import { metierDit, metierEcrit } from "../imprimes/textes";
 import { avisGardes, OFFRE, pourLaFiche, type AvisGarde, type Geste } from "./fiche-google";
 
 const essai = <T,>(f: () => T, sinon: T): T => { try { return f(); } catch { return sinon; } };
@@ -83,7 +83,7 @@ export function morceaux(p: Project): Morceau[] {
     out.push({ cle, nom, texte: t, max: o.max ?? null, aide: o.aide ?? null, manque: t ? null : o.manque ?? null, etat: q?.sur_google == null ? "jamais" : q.sur_google === t ? "a-jour" : "change", avant: q?.sur_google != null && q.sur_google !== t ? q.sur_google : null, colleLe: q?.colle_at ?? null, ...(o.aLui ? { aLui: true } : {}), ...(o.lignes?.length ? { lignes: o.lignes } : {}) });
   };
   pose("nom", L("Le nom", "The name"), net(p.brand?.name) || p.name, { aide: L("Votre vrai nom d'enseigne, sans mots en plus : Google peut suspendre une fiche au nom rallongé.", "Your real trading name, with no extra words: Google can suspend a profile with a padded name.") });
-  pose("categorie", L("La catégorie", "The category"), metierDit(p, 80).split(" · ")[0], { aide: L("Google a sa propre liste : tapez ce mot et prenez le plus proche.", "Google has its own list: type this word and pick the closest."), manque: { dit: L("Votre métier n'est pas encore écrit dans le Studio.", "Your trade isn't written in the Studio yet."), onglet: "produit" } });
+  pose("categorie", L("La catégorie", "The category"), metierEcrit(p).slice(0, 80), { aide: L("Google a sa propre liste : tapez ce mot et prenez le plus proche.", "Google has its own list: type this word and pick the closest."), manque: { dit: L("Votre métier n'est pas encore écrit dans le Studio : c'est le premier mot que Google demande.", "Your trade isn't written in the Studio yet: it's the first word Google asks for."), onglet: "produit" } });
   pose("description", L("La description", "The description"), g.get("description")?.a_lui?.trim() || descriptionComposee(p), { max: LONGUEURS.description, aLui: true, manque: { dit: L("Il manque de quoi écrire votre description : ce que vous faites, et pour qui.", "There isn't enough to write your description: what you do, and for whom."), onglet: "produit" } });
   const h = horaires(p, lang);
   pose("horaires", L("Les horaires", "The opening hours"), h.texte, { aide: h.autres && h.autres !== h.texte ? L(`Ce sont les heures de vos réservations. Votre fiche Activité dit « ${h.autres} » : si ce n'est pas la même chose, corrigez-la.`, `These are your booking hours. Your Business tab says “${h.autres}”: if they differ, correct it.`) : L("À saisir jour par jour dans Google, à la rubrique « Horaires ».", "Enter them day by day in Google, under “Hours”."), manque: { dit: L("Vos horaires ne sont pas dans le Studio. Une fiche sans horaires fait venir des gens devant une porte fermée.", "Your hours aren't in the Studio. A profile without hours brings people to a closed door."), onglet: services ? "produit" : activite } });
