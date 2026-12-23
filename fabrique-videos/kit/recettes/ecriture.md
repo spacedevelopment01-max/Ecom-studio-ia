@@ -72,7 +72,7 @@ Les faits restent exacts, les mots vrais (« condamné », « soupçonné ») ne
 - **Ne l'annonce jamais** (« pour finir », « en conclusion », « voilà », « bref ») : le spectateur part dès qu'il la sent.
 - **La vidéo s'arrête dès que la promesse est tenue** : aucune explication ni morale après la réponse. La dernière phrase répond à la question du début et y renvoie ; une boucle sur les premiers mots est un bonus, jamais une obligation.
 - **La dernière phrase a de la force.** L'épreuve : retire-la. Si la vidéo ne perd rien, elle est faible, réécris-la. Ce qui marche : la réponse dite d'un coup, avec son détail le plus concret ; le même objet ou la même scène du début, vus avec ce qu'on vient d'apprendre ; un dernier retournement ; un sourire qui vient de l'histoire elle-même. Ce qui ne marche pas : une généralité (« comme quoi… »), un résumé, « tu ne regarderas plus jamais… pareil », une question passe-partout.
-- Pas de « abonne-toi », pas de « like » (seule exception : la fin d'une partie de série, `recettes/series.md`). Une question qui fait commenter est permise si elle est naturelle.
+- **Aucun ordre au spectateur** : pas de « abonne-toi », pas de « like », pas de « regarde ça » (seules exceptions : la fin d'une partie de série, `recettes/series.md`, la règle d'un jeu, la mise en garde). Une question qui fait commenter est permise si elle est naturelle.
 
 ## L'image suit le texte
 

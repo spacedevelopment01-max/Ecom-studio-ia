@@ -22,6 +22,10 @@ export const motsEcrits = (L: Mot[]): Mot[] => L.reduce((R: Mot[], m) => {
 const sansPonct = (w: string) => w.replace(/[.,!?…:;)»"']+$/, '').trim();
 const NOMBRE = /^[+-]?\d+([\u00a0 ]\d{3})*([.,]\d+)?$/, HEURE = /^(\d{1,2})h?$/;
 const UNITE = /^(km|km\/h|kilomètres?|m|mètres?|cm|centimètres?|mm|millimètres?|kg|kilos?|g|grammes?|t|tonnes?|l|litres?|ml|ha|hectares?|ans?|années?|mois|semaines?|jours?|h|heures?|min|minutes?|s|secondes?|degrés?|euros?|dollars?|livres?|fois|millions?|milliards?|mille|centaines?|dizaines?|siècles?|habitants?|personnes?|watts?|volts?|km²|m²|m³)$/i;
+/** 3.33 : un nombre en toutes lettres (« Un gamin de cinq | ans appuie » : l'écran coupait « cinq ans » en deux). « Neuf » veut aussi dire
+ * « nouveau » : il ne compte que devant ce qui se mesure ; « un » et « une » sont déjà de petits mots. */
+const L10 = '(?:deux|trois|quatre|cinq|six|sept|huit|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille)';
+const LETTRES = new RegExp(`^(?:${L10}(?:-(?:et-)?(?:une?|neuf|${L10}))*|neuf)$`, 'i');
 /** « 1 000 000 de dollars », « des centaines de personnes » : le nombre, « de » et ce qu'il compte restent ensemble */
 const QUANTITE = /^(millions?|milliards?|milliers?|centaines?|dizaines?)$/i, ANNEE = /^(1\d|20)\d\d$/;
 const MOIS = /^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)$/i;
@@ -30,7 +34,9 @@ const OUTILS = /^(et|ou|à|au|aux|de|des|du|le|la|les|un|une|en|dans|sur|sous|po
  * un score (« 4 sur 4 »), une heure de ses minutes (« 17 h 30 »), un mois de son année (« juillet 1789 ») : ce mot doit-il rester avec le suivant ? */
 export const lieAuSuivant = (m?: Mot, suiv?: Mot, apres?: Mot, avant?: Mot): boolean => {
 	if (!m || !suiv || /[.!?…,:;]$/.test(m.w)) return false;
-	const a = sansPonct(m.w), b = sansPonct(suiv.w), nombre = (x?: Mot) => !!x && NOMBRE.test(sansPonct(x.w));
+	const a = sansPonct(m.w), b = sansPonct(suiv.w), nombre = (x?: Mot) => !!x && NOMBRE.test(sansPonct(x.w)), compte = (x?: Mot) => nombre(x) || (!!x && LETTRES.test(sansPonct(x.w)));
+	if (/^pour$/i.test(b) ? compte(m) && /^cent$/i.test(sansPonct(apres?.w || '')) : /^pour$/i.test(a) && /^cent$/i.test(b) && compte(avant)) return true;   // « vingt pour cent »
+	if (LETTRES.test(a)) return UNITE.test(b) || (LETTRES.test(b) && !/^neuf$/i.test(a) && !/^neuf$/i.test(b)) || (/^(ou|à)$/i.test(b) && LETTRES.test(sansPonct(apres?.w || '')));
 	if (/^(de|d['’].*)$/i.test(b) && (QUANTITE.test(a) || (NOMBRE.test(a) && !ANNEE.test(a)))) return true;
 	if (/^de$/i.test(a) && avant) { const v = sansPonct(avant.w); return QUANTITE.test(v) || (NOMBRE.test(v) && !ANNEE.test(v)); }
 	if (NOMBRE.test(a)) {
@@ -38,13 +44,19 @@ export const lieAuSuivant = (m?: Mot, suiv?: Mot, apres?: Mot, avant?: Mot): boo
 		if (/^(à|et)$/i.test(b)) return a.length <= 3 && nombre(apres) && !/^h/i.test(b);
 		return UNITE.test(b) || (!OUTILS.test(b) && !/^(d|l|qu|n|j|s|c|m|t)['’]/i.test(b) && /^[a-zàâäéèêëîïôöùûüçœ]/.test(b));
 	}
+	if (/^(ou|à)$/i.test(a) && avant && LETTRES.test(sansPonct(avant.w))) return LETTRES.test(b);
 	if (/^(ou|à|et|sur|-|–)$/i.test(a)) return nombre(avant) && avant!.w.length <= 3 && nombre(suiv);
 	if (/^h$/i.test(a)) return nombre(avant) && HEURE.test(sansPonct(avant!.w)) && /^\d{2}$/.test(b);
 	return MOIS.test(a) && /^\d{4}$/.test(b);
 };
 /** les petits mots qui attendent la suite : un groupe ne finit jamais dessus (« sortent de » / « leur tente ») */
-const PETITS_MOTS = /^(de|du|des|d'|d’|la|le|les|l'|l’|un|une|à|au|aux|en|et|ou|leur|leurs|son|sa|ses|sur|dans|par|pour|avec|sans|qui|que|qu'|qu’|ce|cette|ces|mon|ma|mes|ton|ta|tes|ne|n'|n’|se|s'|s’|me|te|lui|y|il|elle|ils|elles|on|je|tu|nous|vous|plus|très|si|mais|car|comme|est|sont|a|ont|était|étaient|avait|avaient|c'est|c’est|fait|même|quand|dont|où|chaque|tout|tous|toute|toutes|deux|trois|pendant|vers|chez|entre|sous|depuis|contre|après|jusqu'à|jusqu’à|jusqu'au|jusqu’au|leurs|aucun|aucune|cet)$/i;
+const PETITS_MOTS = /^(de|du|des|d'|d’|la|le|les|l'|l’|un|une|à|au|aux|en|et|ou|leur|leurs|son|sa|ses|sur|dans|par|pour|avec|sans|qui|que|qu'|qu’|ce|cette|ces|mon|ma|mes|ton|ta|tes|ne|n'|n’|se|s'|s’|me|te|lui|y|il|elle|ils|elles|on|je|tu|nous|vous|plus|très|si|mais|car|comme|est|sont|a|ont|était|étaient|avait|avaient|c'est|c’est|fait|même|quand|dont|où|chaque|tout|tous|toute|toutes|deux|trois|quatre|cinq|six|sept|huit|dix|onze|douze|quinze|vingt|trente|quarante|cinquante|soixante|cent|cents|mille|pendant|vers|chez|entre|sous|depuis|contre|après|jusqu'à|jusqu’à|jusqu'au|jusqu’au|leurs|aucun|aucune|cet)$/i;
 const petit = (m: Mot) => PETITS_MOTS.test(m.w.replace(/[«»"]/g, ''));
+/** 3.33 : « Un gamin | de cinq ans appuie », « la mer | du Titanic » : un nom garde sa suite quand elle tient sur la ligne. C'est un nom quand un
+ * article ou un nombre le précède ; après un verbe (« elle vient | de Vienne »), couper là se lit bien. */
+const ARTICLE = /^(le|la|les|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|votre|nos|vos|leur|leurs|chaque|quelques|plusieurs|quel|quelle|\d+)$/i;
+const complement = (L: Mot[], i: number) => i > 0 && /^(de|du|des|d['’].*)$/i.test(L[i].w) && !/[,:;]$/.test(L[i - 1].w) && !petit(L[i - 1])
+	&& (/^[ld]['’]./i.test(L[i - 1].w) || (i > 1 && (ARTICLE.test(L[i - 2].w) || LETTRES.test(L[i - 2].w))));
 /** le silence de la voix entre deux mots, en secondes */
 const blanc = (m: Mot, suiv?: Mot) => (suiv ? suiv.s - m.e : 0);
 
@@ -66,8 +78,9 @@ export function couperPhrase(L: Mot[], parGroupe: number, ideal: number): Mot[][
 			p += c <= ideal ? 0 : c <= ideal + 4 ? 0.8 : c <= ideal + 6 ? 3 : c <= ideal + 12 ? 7 : 20 + (c - ideal) * 2;
 			p += g.length === 1 ? (c >= 12 ? 3 : 8) : g.length > parGroupe + 1 ? 1.5 * (g.length - parGroupe - 1) : 0;
 			if (t < 0.5) p += (0.5 - t) * 16;
+			if (complement(L, i)) p += 1.5;
 			for (let k = i; k < j - 1; k++) { if (/[,:;]$/.test(L[k].w)) p += /,$/.test(L[k].w) ? 12 : 15; const s = blanc(L[k], L[k + 1]); if (s > 0.35) p += 8 + Math.max(0, s - 0.5) * 90; }
-			if (j < n) { if (lieAuSuivant(L[j - 1], L[j], L[j + 1], L[j - 2])) p += 40; else if (petit(L[j - 1])) p += 6; else if (/^(pas|jamais|rien|presque|juste|trop|bien|encore|toujours)$/i.test(L[j - 1].w)) p += 1.5; }
+			if (j < n) { if (lieAuSuivant(L[j - 1], L[j], L[j + 1], L[j - 2])) p += QUANTITE.test(sansPonct(L[j - 1].w)) ? 25 : 40; else if (petit(L[j - 1])) p += /^(de|du|des|le|la|les|un|une|à|au|aux)$/i.test(L[j - 1].w) ? 7 : 6; else if (/^(pas|jamais|rien|presque|juste|trop|bien|encore|toujours)$/i.test(L[j - 1].w)) p += 1.5; }
 			if (p < meilleur[j]) { meilleur[j] = p; depuis[j] = i; }
 		}
 	}
@@ -102,6 +115,10 @@ export function grouperMots(MOTS: Mot[], MODE: string, PAR_GROUPE: number, IDEAL
 		else if (g.length >= PAR_GROUPE) {
 			let k = g.length;
 			while (k > 3 && (petit(g[k - 1]) || lie(i - g.length + k))) k--;   // 3.33 : ni au milieu d'un nombre
+			if (k === 3 && lie(i - g.length + 3)) {
+				if (!petit(g[1]) && !lie(i - g.length + 2)) k = 2;   // « Il faut trois | ou quatre minutes »
+				else if (g.length === PAR_GROUPE && MOTS[i + 1]) return;   // « à cent cinquante millions de » : un mot de plus finit le nombre
+			}
 			GROUPES.push(g.slice(0, k)); g = g.slice(k);
 		}
 	});

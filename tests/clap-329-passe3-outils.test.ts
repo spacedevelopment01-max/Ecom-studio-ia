@@ -683,6 +683,18 @@ print(json.dumps(X))`, {}, 180000));
     expect(P.some((x) => x.quoi.startsWith("la vidéo ne se lit pas"))).toBe(false);
   }, 240000);
 
+  it("3.33 : l'outil qui lit les vidéos est abîmé : c'est lui qui se répare, la vidéo n'est ni accusée ni refaite", () => {
+    const base = chaine();
+    const r = dernier(py(AVEC(base) + `
+etat(video=MONTEE, publication=PUB)
+muet = BASE / 'ffprobe-muet'; muet.write_text('#!/bin/sh\\nexit 1\\n'); muet.chmod(0o755)
+verifier.systeme.ffprobe = lambda: str(muet)
+print(json.dumps(lancer()))`, {}, 180000));
+    const P = r.problemes as { gravite: string; quoi: string }[];
+    expect(r.ok).toBe(false); expect(P).toHaveLength(1);
+    expect(panne.test(P[0].quoi)).toBe(true); expect(P[0].quoi).toContain("ne refais pas le rendu pour ça");
+  }, 240000);
+
   it("M8 : des textes de publication mal rangés (une phrase, une liste) sont un problème de textes, pas un « contrôle impossible »", () => {
     const base = chaine();
     const r = dernier(py(AVEC(base) + `

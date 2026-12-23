@@ -976,6 +976,12 @@ def verifier_lisible(V, d, P):
     L = [t for t in x.get('textes') or [] if isinstance(t, dict) and t.get('t') and t.get('quoi')]
     for t in L[:12]: P.append({'gravite': 'a_regarder', 'moment': mmss(float(t.get('de') or 0)), 'quoi': f"texte à regarder sur les planches : « {t['t']} » {t['quoi']}"})
 
+def lecteur_sain():
+    """3.33 : l'outil qui lit les vidéos sait-il lire un petit son livré avec Clap ? Sinon c'est lui qui est abîmé, pas la vidéo"""
+    f = M / 'public' / 'sons' / 'pop.wav'
+    try: return not f.exists() or systeme.duree(f) > 0
+    except Exception: return False
+
 def raison(x):
     """la raison d'une erreur, en français simple (elle est lue par celui qui corrige la vidéo, parfois par le client)"""
     nom = lambda: pathlib.PurePath(str(getattr(x, 'filename', '') or '')).name or 'sans nom'
@@ -1025,6 +1031,11 @@ def main():
         # 3.29 : sans l'outil qui lit la vidéo, rien ne se contrôle : le résultat est écrit quand même, avec la raison
         P.append({'gravite': 'a_corriger', 'quoi': f"contrôle impossible (la durée de la vidéo) : {raison(x)}. La vidéo elle-même n’est pas en cause, "
                   "ne refais pas le rendu pour ça : lance outils/moteur.py --reparer, puis relance outils/verifier.py"})
+        return ecrire_resultat(d, V, 0.0, P, [])
+    if duree <= 0 and not lecteur_sain():
+        # 3.33 : l'outil se lance mais ne lit plus rien (abîmé, bloqué par l'antivirus) : la vidéo était accusée, et refaite pour rien
+        P.append({'gravite': 'a_corriger', 'quoi': "contrôle impossible (la durée de la vidéo) : l’outil qui lit les vidéos ne marche plus sur cet ordinateur. La vidéo elle-même "
+                  "n’est pas en cause, ne refais pas le rendu pour ça : lance outils/moteur.py --reparer, puis relance outils/verifier.py"})
         return ecrire_resultat(d, V, 0.0, P, [])
     voulu = v.get('duree') or e.get('duree_videos')
     if style in ('decoupe', 'pixels', 'course', 'echappe'): voulu = (lire_json(d / 'physique.json', {}) or {}).get('palier') or voulu   # une vidéo calculée : le palier du calcul (au plus « moyenne »)

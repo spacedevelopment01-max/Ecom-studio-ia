@@ -32,6 +32,27 @@ describe("3.33 : une phrase se coupe au mieux", () => {
     expect([lie("3 ou 4 ans", 0), lie("3 ou 4 ans", 1), lie("4 sur 4", 0), lie("4 sur 4", 1), lie("17 h 30", 0), lie("17 h 30", 1), lie("juillet 1789", 0)]).toEqual([true, true, true, true, true, true, true]);
     expect([lie("1789 à 17 heures", 0), lie("12, puis 13", 0), lie("en 1912 il meurt", 1), lie("Le chat dort", 0)]).toEqual([false, false, false, false]);
   });
+  // vu sur une vraie vidéo de Clap : « Un gamin de cinq | ans appuie | sur l'invention »
+  it("un nombre en toutes lettres reste entier lui aussi, avec ce qu'il compte", () => {
+    expect(coupe("Un gamin de cinq ans appuie sur l'invention ratée de son père.")).toEqual(["Un gamin de cinq ans", "appuie sur l'invention", "ratée de son père."]);
+    expect(coupe("Il a vendu deux cents mètres de rideaux en vingt-cinq jours.")).toEqual(["Il a vendu", "deux cents mètres", "de rideaux", "en vingt-cinq jours."]);
+    expect(coupe("Vingt pour cent des gens la gardent toute leur vie.")).toEqual(["Vingt pour cent des gens", "la gardent", "toute leur vie."]);
+    const S = ["Elle est née à plus de sept mille kilomètres d'ici.", "Il lui faut huit minutes et vingt secondes pour arriver.", "Il faut trois ou quatre minutes pour comprendre.", "Le Soleil est à cent cinquante millions de kilomètres.",
+      "Il a tenu quatre-vingt-dix-neuf ans dans la même maison.", "Trente et un hommes dorment six mois sous la glace.", "Il est mort il y a neuf ans dans son lit."];
+    for (const t of S) for (const [mode, n] of [["bas", 3], ["bas", 4], ["centre", 7]] as [string, number][]) {
+      const G = grouperMots(dite(t), mode, n).map((g) => g.map((m) => m.w).join(" "));
+      for (let k = 0; k < G.length - 1; k++) expect(/(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|trente|quarante|cinquante|cents?|mille)$/i.test(G[k]) && /^(ans|mois|minutes|secondes|kilomètres|cents?|mille|cinquante|millions|ou quatre)\b/.test(G[k + 1]), `${mode} ${n} : ${G.join(" | ")}`).toBe(false);
+      expect(G.join(" ")).toBe(t);
+    }
+    const lie = (t: string, i: number) => { const L = dite(t); return lieAuSuivant(L[i], L[i + 1], L[i + 2], L[i - 1]); };
+    expect([lie("un vélo neuf dort", 2), lie("les deux dorment", 1), lie("elle vote pour cent raisons", 2), lie("dix, vingt", 0)]).toEqual([false, false, false, false]);
+  });
+  it("un nom garde sa suite quand elle tient ; après un verbe, couper là se lit bien", () => {
+    expect(coupe("Il est arrivé à la gare de Shibuya.")).toEqual(["Il est arrivé", "à la gare de Shibuya."]);
+    const v = (t: string): Mot[] => { let s = 0; return t.split(" ").map((w) => { const d = 0.1 + w.length * 0.04, m = { w, s, e: s + d }; s += d + 0.04; return m; }); }, bas = (t: string) => grouperMots(v(t), "bas", 3).map((g) => g.map((m) => m.w).join(" "));
+    expect(bas("Il a revu la mer du Titanic, seul.")).toContain("la mer du Titanic,");
+    expect(coupe("Alors quel pays a le plus de fuseaux horaires ?")).toEqual(["Alors quel pays", "a le plus", "de fuseaux horaires ?"]);   // jamais une fin sur « de » quand on peut l'éviter
+  });
   it("jamais un mot seul ni une fin sur un petit mot quand on peut l'éviter, et une virgule coupe", () => {
     expect(coupe("Un lit-réveil te virait du lit.")).toEqual(["Un lit-réveil", "te virait du lit."]);
     expect(coupe("Un canard mécanique digérait ses graines.")).toEqual(["Un canard mécanique", "digérait ses graines."]);

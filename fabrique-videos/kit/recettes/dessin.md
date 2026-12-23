@@ -26,6 +26,7 @@ Chaque `Plan` a une caméra qui bouge (zoom lent, glissement) ; une secousse seu
 ## Les textes à l'écran
 
 - **Ils se relisent comme un inconnu** : aucun double sens (« LA BOMBE DU SIÈCLE » : une vraie bombe, ou une grande nouvelle ?), jamais en contradiction avec la voix au même moment (« ARRÊTÉ » pendant « la police le laisse repartir »), aucune date ni aucun chiffre qui ne sert à rien.
+- **Jamais un ordre au spectateur**, même pour rire (« Allez, appuie ! ») : ils disent ce qu'on voit ou ce qu'on ressent (seules exceptions : la règle d'un jeu, la mise en garde).
 - **Ils ajoutent, ils ne répètent pas** : quand la voix dit « treize meurtres », l'écran dit ce qu'elle ne dit pas (« Jamais arrêté en 40 ans »). Un compteur n'affiche jamais un autre chiffre que celui que dit la voix au même instant. Le titre et le sous-titre ne disent jamais les mêmes mots en même temps, et ne se lisent pas ensemble comme une seule phrase fausse (« ILS CHERCHENT LEUR FAMILLE » au-dessus de « Les enquêteurs »).
 - **Rien ne se chevauche** : un titre n'est jamais posé sur une étiquette, une fiche ou une enseigne ; aucun élément (un tube, une flèche, un objet) ne passe sur un texte ; aucun décor ne couvre un visage au moment où on le découvre.
 - **Assez gros** : au moins 40 pixels de haut ; à la taille d'un téléphone, plus petit ne se lit pas.
