@@ -7,13 +7,14 @@
  * Tout est fait par le navigateur : aucun appel à l'IA, rien n'est envoyé. Le son ne démarre jamais tout seul.
  */
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Clapperboard, Download, Eye, EyeOff, Image as ImageIcon, PartyPopper, Play, Smartphone, Square, Volume2, VolumeX, Printer } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Clapperboard, Download, Eye, EyeOff, Image as ImageIcon, PartyPopper, Play, ScrollText, Smartphone, Square, Volume2, VolumeX, Printer } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { api, useToast } from "../../ui";
 import { MOMENTS, type Moment } from "@/lib/ciel/moments";
 import { afficheAnniversaire, enImage, fondDEcran, imageAPartager, nomDeFichier, telecharger, videoAPartager, videoPossible, type Dessin } from "./partage";
 import { endormir, musique } from "./son";
+import { BilanDeLAnnee } from "./bilan-annee";
 
 export const CLE_VENTE = "ecs-ciel-vente";
 export const CLE_SON = "ecs-ciel-son";
@@ -37,10 +38,20 @@ type Props = {
   onSon: (oui: boolean) => void;
 };
 
+/** L'annonce de l'anniversaire mène droit au bilan (?bilan=1), même quand le tableau de bord est déjà ouvert. */
+function BilanDemande({ ouvrir }: { ouvrir: () => void }) {
+  const demande = useSearchParams().get("bilan");
+  useEffect(() => { if (demande) ouvrir(); }, [demande]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export function CielOutils(p: Props) {
   const t = useT(), { lang } = useLang(), toast = useToast(), router = useRouter();
   const [video, setVideo] = useState(false), [videoOk, setVideoOk] = useState(false), [ouvrant, setOuvrant] = useState(false), [explique, setExplique] = useState(false);
   useEffect(() => setVideoOk(videoPossible()), []);
+  const [bilan, setBilan] = useState(false);
+  // Refermé, il quitte aussi l'adresse : l'annonce de l'anniversaire peut le rouvrir.
+  const fermerLeBilan = () => { setBilan(false); if (new URLSearchParams(window.location.search).has("bilan")) window.history.replaceState(null, "", window.location.pathname); };
   const date = (at: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(at);
   const image = async (c: HTMLCanvasElement, quoi: string) => telecharger(await enImage(c), nomDeFichier(p.dessin.nom, quoi, "png"));
   const filmer = async () => {
@@ -75,10 +86,11 @@ export function CielOutils(p: Props) {
         <button type="button" className={bouton} onClick={() => void image(imageAPartager(p.dessin), t("constellation", "constellation"))}><ImageIcon className="size-4" aria-hidden />{t("Partager en image", "Share as an image")}</button>
         {videoOk && <button type="button" className={bouton} onClick={() => void filmer()} disabled={video}><Clapperboard className="size-4" aria-hidden />{video ? t("La vidéo se fait…", "Making the video…") : t("Partager en vidéo", "Share as a video")}</button>}
         <button type="button" className={bouton} onClick={() => void image(fondDEcran(p.dessin), t("fond-d-ecran", "wallpaper"))}><Smartphone className="size-4" aria-hidden />{t("Fond d'écran", "Phone wallpaper")}</button>
+        {p.annees >= 1 && <button type="button" className={bouton} onClick={() => setBilan(true)} aria-haspopup="dialog" data-bilan-ouvrir><ScrollText className="size-4" aria-hidden />{p.annees > 1 ? t("Tes bilans de l'année", "Your years in review") : t("Ton bilan de l'année", "Your year in review")}</button>}
         {p.annees >= 1 ? (
           <button type="button" className={bouton} onClick={() => void image(afficheAnniversaire(p.dessin, p.annees, date(p.creeLe), lang === "en" ? "en" : "fr"), t("affiche", "poster"))}><Printer className="size-4" aria-hidden />{t("L'affiche de ton anniversaire", "Your anniversary poster")}</button>
         ) : (
-          <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-dashed border-line px-3.5 text-sm text-muted"><Printer className="size-4" aria-hidden />{t(`L'affiche de ton premier anniversaire : le ${date(p.prochain)}`, `Your first anniversary poster: on ${date(p.prochain)}`)}</span>
+          <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-dashed border-line px-3.5 text-sm text-muted"><Printer className="size-4" aria-hidden />{t(`Ton premier bilan de l'année et son affiche : le ${date(p.prochain)}`, `Your first year in review and its poster: on ${date(p.prochain)}`)}</span>
         )}
         <button type="button" className={bouton} onClick={() => void son()} aria-pressed={p.son}>{p.son ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}{p.son ? t("Couper le son du ciel", "Mute the sky") : t("Musique du ciel", "Sky music")}</button>
         {p.premiereVente && (
@@ -86,6 +98,8 @@ export function CielOutils(p: Props) {
         )}
         <button type="button" className={bouton} onClick={() => setExplique(!explique)} aria-expanded={explique}>{p.ouvert ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}{p.ouvert ? t("Ouvert aux visites", "Open to visits") : t("Fermé aux visites", "Closed to visits")}</button>
       </div>
+      {p.annees >= 1 && <BilanDemande ouvrir={() => setBilan(true)} />}
+      {bilan && <BilanDeLAnnee projectId={p.projectId} dessin={p.dessin} annees={p.annees} fermer={fermerLeBilan} />}
       {explique && (
         <div className="rounded-2xl border border-line bg-card p-4 text-sm" role="region" aria-label={t("Ouvrir ton projet aux visites", "Open your project to visits")}>
           <p>{p.ouvert

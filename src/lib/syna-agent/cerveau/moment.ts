@@ -20,6 +20,7 @@ import { siteRequests } from "../../sites/requests";
 import { resumerDemande, trierDemande } from "../../suivi/demandes";
 import { messagesPrets } from "../../suivi/messages";
 import { objectifAChoisir, objectifEnBref } from "../../suivi/objectif";
+import { anniversaire } from "../../ciel/vie";
 import { lArgentQuiDort } from "../../gestion/brouillon";
 import { suiviAllume } from "../../suivi/reglages";
 import { premierResultat } from "../rendez-vous";
@@ -103,6 +104,9 @@ export function ceQuiBouge(cid: string, pid: string | null, depuis: number | nul
   // Son objectif du mois : où il en est, ou un mois qui commence sans.
   const vise = essayer(() => { const p = loadProject(pid), o = objectifEnBref(p, at), sans = o ? null : objectifAChoisir(p, at); return o ? `Son objectif du mois : ${o.phrase} ${o.suite}` : sans ? `Il n'a pas encore d'objectif pour ${sans} : tu peux lui en proposer un (objectif.mois).` : ""; }, "");
   if (vise) out.push(vise);
+  // La semaine de son anniversaire : une vraie occasion de lui dire bravo, avec ses chiffres.
+  const an = essayer(() => anniversaire(loadProject(pid).row.created_at, at), null);
+  if (an?.cetteSemaine) out.push(`Son projet a ${an.annees > 1 ? `${an.annees} ans` : "un an"} cette semaine : son bilan de l'année, avec ses vrais chiffres, est prêt à lire et à imprimer sous sa constellation.`);
   const premier = essayer(() => premierResultat(pid, at), null);
   if (premier) out.push(premier);
   // Le constat que le Studio sait faire seul : un contenu à revoir, deux publications comparées.

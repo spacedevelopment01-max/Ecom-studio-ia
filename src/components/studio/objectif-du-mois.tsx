@@ -51,7 +51,7 @@ function LePlan({ f, projectId }: { f: ObjectifFixe; projectId: string }) {
       <ul className="mt-1 divide-y divide-line">
         {f.plan.map((a) => (
           <li key={a.cle} className="flex gap-3 py-2.5 text-sm" data-action={a.cle} data-etat={a.etat}>
-            <span className={cx("mt-px grid size-5 shrink-0 place-items-center rounded-full border", a.etat === "fait" ? "border-ok bg-ok text-card" : "border-line text-muted")} aria-hidden>{a.etat === "fait" ? <Check className="size-3" strokeWidth={3.2} /> : a.etat === "passe" ? <Minus className="size-3" /> : null}</span>
+            <span className={cx("mt-px grid size-5 shrink-0 place-items-center rounded-full border", a.etat === "fait" ? "border-ok bg-ok text-card" : "border-muted/50 text-muted")} aria-hidden>{a.etat === "fait" ? <Check className="size-3" strokeWidth={3.2} /> : a.etat === "passe" ? <Minus className="size-3" /> : null}</span>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
               {a.etat === "a_faire"
                 ? <><span className="min-w-0 flex-1 basis-56">{a.texte}{a.suivi && <span className="mt-0.5 block text-xs text-muted">{a.suivi}</span>}</span><Gestes projectId={projectId} demande={a.demande} onglet={a.onglet} /></>
@@ -166,7 +166,7 @@ export function ObjectifDuMois({ o, projectId }: { o: ObjectifVue; projectId: st
             <p className="mt-1 text-sm text-muted">{f.jours ? t(`Il reste ${f.jours} jour(s).`, `${f.jours} day(s) left.`) : t("C'est le dernier jour.", "It's the last day.")}</p>
           </div>
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-label={t("Où tu en es", "Where you are")} aria-valuenow={Math.round(f.part * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={f.phrase}>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={t("Où tu en es", "Where you are")} aria-valuenow={Math.round(f.part * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={f.phrase}>
           <div className={cx("h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none", f.rythme === "atteint" ? "bg-ok" : "bg-signal")} style={{ width: `${f.fait ? Math.max(2, f.part * 100) : 0}%` }} />
         </div>
         <p className={cx("mt-2.5 text-sm font-medium", f.rythme === "insuffisant" ? "text-warn" : f.rythme === "debut" ? "" : "text-ok")}>{f.suite}</p>

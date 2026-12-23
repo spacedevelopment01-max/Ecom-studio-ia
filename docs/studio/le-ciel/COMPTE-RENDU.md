@@ -54,7 +54,7 @@ l'accueil ? », sa réponse : « Yes ».
   pas une).
 - L'aurore boréale : la semaine de la mise en ligne, et la semaine de la première vente réglée si le client le veut
   (bouton « Fêter ma première vente », éteint par défaut).
-- L'anneau d'anniversaire : un anneau par année pleine, qui brille la semaine de l'anniversaire.
+- L'anneau d'anniversaire : un anneau par année pleine, qui brille la semaine de l'anniversaire (et le bilan de l'année, plus bas).
 - Le ciel suit l'heure (aube, jour, crépuscule, nuit), et l'aube dure la matinée quand « ta journée est prête ».
   « Ta journée est prête » reste à sa place, sous la constellation, à un clic.
 - La comète des nouveautés, montrée une fois au-dessus de la constellation : « Nouveau dans ton Studio : ton ciel.
@@ -118,13 +118,45 @@ avant était très bien avec les animations au Scroll ???????? »)
 - **Les exemples du Studio dans le ciel**, la visite guidée d'un exemple à l'autre, la promenade parmi les exemples sur
   l'accueil public : les douze démonstrations du lot 4 n'existent pas encore ; aucun exemple n'est inventé.
 - **La constellation à la une** chaque semaine : il faut des projets ouverts aux visites.
-- **La lune de l'objectif du mois** et **la grande constellation du mois** : l'objectif du mois n'existe pas encore.
 - **La campagne de saison déjà prête par SINA** avec les décors : le décor est là, la campagne préparée d'avance n'existe
   pas encore.
 - **Le badge « Fait avec E-COM STUDIO IA »** sur le site du client : il touche au moteur des sites, pas fait.
-- **Le bilan de l'année** avec l'anneau : l'anneau est là, le bilan a besoin des points du mois d'une année entière.
 - **Les ponts de lumière entre partenaires** : rien dans le Studio ne permet à deux clients de déclarer qu'ils
   travaillent ensemble ; rien n'est construit.
+
+## L'objectif du mois, et ce que le ciel en montre (23 décembre 2026)
+
+Aucun appel à l'IA : tout est compté par le Studio, dans les vraies données du client.
+
+- **L'objectif du mois** (engagement 15) : un seul par projet et par mois, sur le tableau de bord, à côté de « Ta journée ».
+  Le client vise des demandes, des commandes, des rendez-vous ou de l'argent encaissé ; un but que le Studio ne sait pas
+  compter pour ce projet n'est pas proposé, et la raison est écrite avec le bouton qui la lève. Le nombre proposé vient de
+  ses mois complets ; sans historique, c'est un premier petit but, dit comme tel. Le plan du mois a de trois à six actions
+  tirées de son projet, chacune avec son geste, cochées toutes seules. La journée, le rappel du matin et SINA disent où il en
+  est ; le point du mois dit s'il est atteint, et pourquoi.
+- **La lune** : une vraie lune dans la constellation du projet (mers, cratères, lueur de la Terre sur la partie sombre). La part
+  éclairée du disque est exactement l'avancement (vérifié par un test, à un centième près). Elle se remplit à l'arrivée, son
+  nom et son compte sont écrits dessous, un appui ouvre l'objectif ; atteint, elle est pleine, dorée, et son halo s'ouvre.
+  Pas d'objectif : pas de lune. « Moins d'animations » : elle est posée directement à sa place et à sa taille du jour. Sa
+  place est cherchée là où la constellation laisse de l'espace, jamais sur une étoile ni sur le nom du projet.
+- **La grande constellation du mois** : dans le ciel partagé, une étoile par client qui a atteint son objectif ce mois-ci. **Le
+  serveur n'envoie qu'un nombre** (et si celui qui regarde en fait partie) : ni nom, ni couleur, ni projet, ni date, ni quel
+  objectif ; un test le garde. Le nombre est écrit en clair, une ligne sous le titre y emmène, et le planétarium s'y arrête.
+  Personne ne l'a encore atteint : rien n'apparaît.
+- **Le bilan de l'année**, à partir du premier anniversaire : une fenêtre à lire et à imprimer (ou à garder en PDF), avec
+  l'anneau de l'anniversaire en haut, ses vrais chiffres de l'année chacun avec sa source, et une lune par mois pour ses
+  objectifs. Un chiffre illisible est dit « non disponible » avec sa raison ; un chiffre compté en partie est dit « au moins »
+  (les demandes s'effacent au bout de douze mois, Shopify ne laisse relire que soixante jours : les points du mois complètent).
+  Il est compté le matin de l'anniversaire, gardé, et annoncé une fois. Avant, la date où il arrivera est écrite.
+- **L'anneau d'anniversaire** se voit maintenant en entier : il sortait presque toujours du cadre de la carte.
+- **Ce que ses clients demandent** (engagement 16) : dans le point du mois, ce qui revient chez deux personnes au moins (un
+  produit nommé, ce qu'on lui réclame et qu'il ne vend pas, un lieu, un genre de question, un problème signalé), avec les
+  messages d'origine et une proposition. Ce qu'une seule personne a dit n'y est pas.
+
+Code : `src/lib/suivi/objectif.ts`, `plan-du-mois.ts`, `ce-qui-revient.ts`, `bilan-annee.ts` ; `src/lib/ciel/grande.ts` ;
+`src/components/studio/ciel/lune.ts` et `bilan-annee.tsx` ; `src/components/studio/objectif-du-mois.tsx`. Tests :
+`objectif-du-mois`, `objectif-sina`, `objectif-et-bilan-routes`, `ce-que-ses-clients-demandent`, `bilan-annee`, `ciel-lune`,
+`ciel-partage`.
 
 ## Les forfaits au style du ciel (15 décembre 2026)
 

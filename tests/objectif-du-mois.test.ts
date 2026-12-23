@@ -192,6 +192,22 @@ describe("un mois qui commence sans objectif", () => {
   });
 });
 
+describe("le rappel du matin", () => {
+  it("dit aussi où il en est, une fois, avec les publications du jour", async () => {
+    const { u, pid, p } = await depart("services", le(1, 11));
+    publierLeSite(pid, u.id, le(2, 11));
+    vi.setSystemTime(le(1)); await fr(() => fixerObjectif(p(), { but: "demandes", cible: 10 })); vi.setSystemTime(ICI);
+    for (let i = 0; i < 2; i++) demande(pid, le(3 + i));
+    run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,hashtags,media,scheduled_at,created_at,updated_at) VALUES('v2',?,?,'instagram','image','approved','Le geste','Le geste du matin.','','[]',?,1,1)", id(), pid, ICI + 5 * 3_600_000);
+    const { remindDue, calendarDeps } = await import("@/lib/syna-agent/calendar"), partis: string[] = [];
+    calendarDeps.sendMail = (async (m: { text: string }) => { partis.push(m.text); }) as never;
+    try { await fr(() => remindDue(ICI)); await fr(() => remindDue(ICI + 600_000)); } finally { delete calendarDeps.sendMail; }
+    const l = messages(pid); expect(l).toHaveLength(1);
+    expect(l[0].body.split("\n").at(-1)).toBe("Ton objectif du mois : 2 demandes sur 10, il reste 17 jours. Ce rythme ne suffira pas.");
+    expect(partis).toHaveLength(1); expect(partis[0]).toContain("Ton objectif du mois : 2 demandes sur 10");
+  });
+});
+
 describe("la fin du mois, honnêtement", () => {
   const avecObjectif = async (cible: number, arrivees: number) => {
     const d = await depart("services", le(1, 10));
@@ -258,6 +274,31 @@ describe("le plan du mois", () => {
       expect(plan((await fr(() => objectifDuProjet(p())))!).find((a) => a.cle === "photos")).toMatchObject({ etat: "fait" });
     }
     expect(emptySpend()).toEqual(avant);
+  });
+  it("ce qui est écrit dans son plan n'est pas répété à côté, dans sa journée ; une personne qui attend sa réponse y reste toujours", async () => {
+    const { u, pid, p } = await depart("services", le(1, 11));
+    publierLeSite(pid, u.id, le(2, 11)); demande(pid, le(10));
+    run("INSERT INTO posts(engine,id,project_id,network,format,status,title,caption,hashtags,media,created_at,updated_at) VALUES('v2',?,?,'instagram','image','draft','Brouillon','','','[]',1,1)", id(), pid);
+    const cles = async () => (await fr(() => suiviDuProjet(pid)))!.journee!.aFaire.map((x) => x.cle);
+    expect(fr(() => chosesAFaire(p(), now(), { max: 20 })).map((x) => x.cle)).toEqual(expect.arrayContaining(["demandes", "vide", "objectif"]));
+    expect(await cles()).toEqual(["demandes", "objectif", "vide"]);
+    await fr(() => fixerObjectif(p(), { but: "demandes", cible: 8 }));
+    expect(plan((await fr(() => objectifDuProjet(p())))!).map((a) => a.cle)).toContain("publications");
+    expect(await cles()).toContain("demandes"); expect(await cles()).not.toContain("vide");
+    // SINA, elle, garde la liste entière.
+    expect((await fr(() => journeePrete(p()))).aFaire.map((x) => x.cle)).toContain("vide");
+  });
+  it("tout est déjà en ordre chez lui : le plan a quand même trois actions", async () => {
+    const { u, pid, p } = await depart("services", le(1, 11));
+    publierLeSite(pid, u.id, le(2, 11));
+    // Des photos et une vidéo récentes, un article ce mois-ci : rien de cela ne manque.
+    for (const kind of ["image", "image", "image", "image", "video"]) run("INSERT INTO assets(id,project_id,user_id,name,storage_key,mime,size,kind,role,origin,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)", id(), pid, u.id, "p", "p", kind === "image" ? "image/jpeg" : "video/mp4", 10, kind, "original", "upload", le(5));
+    run("INSERT INTO blog_articles(id,project_id,user_id,title,status,created_at,updated_at) VALUES(?,?,?,'Un article','published',?,?)", id(), pid, u.id, le(6), le(6));
+    await fr(() => fixerObjectif(p(), { but: "demandes", cible: 8 }));
+    const l = plan((await fr(() => objectifDuProjet(p())))!);
+    expect(l.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(l.map((a) => a.cle)).size).toBe(l.length);
+    expect(l.every((a) => a.etat === "a_faire")).toBe(true);
   });
   it("les mois se comptent dans son fuseau, d'une année à l'autre", () => {
     expect(moisDecale("2027-01", -1)).toBe("2026-12"); expect(moisDecale("2026-11", 3)).toBe("2027-02");

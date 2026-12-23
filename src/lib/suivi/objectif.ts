@@ -98,6 +98,19 @@ export async function compter(p: Project, but: But, month: string): Promise<Comp
   return c.valeur == null ? { valeur: null, raison: c.raison!.replace(/^[^:]+: /, "") } : { valeur: c.valeur, passe: () => null };
 }
 
+/** Pour proposer un nombre, le compte de sa boutique d'il y a quelques minutes suffit : le tableau de bord ne la redemande pas à chaque ouverture. */
+const ventesDuMois = new Map<string, { at: number; valeur: number }>();
+async function dejaFait(p: Project, but: But, month: string, at: number, reseau: boolean): Promise<number> {
+  const ici = compterIci(p, but, month);
+  if (ici) return ici.valeur;
+  const cle = `${p.id}:${month}`, vu = ventesDuMois.get(cle);
+  if (vu && at - vu.at >= 0 && at - vu.at < RELIRE) return vu.valeur;
+  const c = reseau ? await compter(p, but, month) : null;
+  if (c?.valeur == null) return vu?.valeur ?? 0;
+  ventesDuMois.set(cle, { at, valeur: c.valeur });
+  return c.valeur;
+}
+
 // ------------------------------------------------------------------------------------------------ le nombre proposé
 const ventesPassees = new Map<string, { at: number; valeur: number }>();
 /** Ses trois derniers mois COMPLETS, du plus ancien au plus récent : seulement ceux où ce but se comptait déjà du premier au dernier jour. */
@@ -263,7 +276,7 @@ export async function butsProposes(p: Project, at = now(), o: { reseau?: boolean
   const month = moisCourant(p, at), [a, b] = bornesDuMois(month, fuseau(p)), part = Math.min(1, Math.max(0, (b - at) / (b - a))), jours = joursRestants(p, month, at), resto = estRestaurant(p.id), out: ButPropose[] = [];
   for (const v of butsDuProjet(p)) {
     if (v.empeche) { out.push({ ...v, propose: null, pourquoi: "" }); continue; }
-    const mois = await moisComplets(p, v.but, month, { reseau: o.reseau, at }), ici = compterIci(p, v.but, month), fait = ici?.valeur ?? (o.reseau === false ? 0 : ((await compter(p, v.but, month)).valeur ?? 0)), du = v.but === "argent" ? resteDu(p) : 0;
+    const mois = await moisComplets(p, v.but, month, { reseau: o.reseau, at }), fait = await dejaFait(p, v.but, month, at, o.reseau !== false), du = v.but === "argent" ? resteDu(p) : 0;
     const r = nombrePropose({ argent: v.but === "argent", mois, fait, part, du });
     out.push({ ...v, propose: r.cible, pourquoi: pourquoi(v.but, r, { mois, fait, jours, resto, du }) });
   }

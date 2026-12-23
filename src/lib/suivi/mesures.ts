@@ -15,7 +15,7 @@ import { shopifyConnection } from "../integrations/shopify";
 import { wooCredentials } from "../products/sync";
 import { chiffres as chiffresDeGestion } from "../gestion/store";
 
-export type Mesure = { cle: string; libelle: string; valeur: number | null; raison?: string; source?: string; /** La valeur telle qu'elle se lit (« 1 890 € ») quand le nombre seul ne suffit pas. */ texte?: string };
+export type Mesure = { cle: string; libelle: string; valeur: number | null; raison?: string; source?: string; /** La valeur telle qu'elle se lit (« 1 890 € ») quand le nombre seul ne suffit pas. */ texte?: string; /** Sa boutique reliée n'a pas répondu : le chiffre existe, il se relira plus tard. */ muette?: boolean };
 
 /** Remplaçables par les essais (aucun appel réel). */
 export const mesuresDeps: {
@@ -49,17 +49,32 @@ export function commandesIllisibles(p: { id: string; userId: string }): string |
   return lit || woo ? null : conn ? L("le droit de lire les commandes (« read_orders ») manque dans l'application de ta boutique", "the read_orders permission is missing") : L("aucune boutique reliée", "no store linked");
 }
 
+/**
+ * La boutique reliée dont les commandes se lisent ; null : aucune, ou il lui manque le droit. Shopify ne laisse relire que les
+ * soixante derniers jours, sauf droit « read_all_orders » : au-delà, un zéro ne veut pas dire « aucune commande ».
+ */
+export function boutiqueLisible(p: { id: string; userId: string }): { nom: "Shopify" | "WooCommerce"; soixanteJours: boolean } | null {
+  const { scopes, lit, woo } = boutiqueDe(p);
+  return lit ? { nom: "Shopify", soixanteJours: !scopes.has("read_all_orders") } : woo ? { nom: "WooCommerce", soixanteJours: false } : null;
+}
+/** Les mêmes commandes, en nombres seulement ; null : sa boutique n'a pas répondu. */
+export async function ventesLues(p: { id: string; userId: string }, du: string, au: string): Promise<{ commandes: number; total: number | null; devise: string | null; source: string } | null> {
+  const { conn, lit, woo } = boutiqueDe(p);
+  try {
+    const { ventesShopify, ventesWoo } = await import("../integrations/ventes");
+    return lit ? await ventesShopify(conn!, du, au) : await ventesWoo(woo!, du, au, mesuresDeps.fetch ?? fetch);
+  } catch { return null; }
+}
+
 /** Les commandes et leur montant, du et au en AAAA-MM-JJ (compris). Une boutique muette le dit : jamais un zéro à sa place. */
 export async function ventesDuProjet(p: { id: string; userId: string }, du: string, au: string): Promise<[Mesure, Mesure]> {
-  const { conn, lit, woo } = boutiqueDe(p), libVentes = L("commandes", "orders"), libCA = L("montant des commandes", "order total");
+  const libVentes = L("commandes", "orders"), libCA = L("montant des commandes", "order total");
   const rien = (r: string): [Mesure, Mesure] => [{ cle: "commandes", libelle: libVentes, valeur: null, raison: nd(r) }, { cle: "montant", libelle: libCA, valeur: null, raison: nd(r) }];
   const empeche = commandesIllisibles(p);
   if (empeche) return rien(empeche);
-  try {
-    const { ventesShopify, ventesWoo } = await import("../integrations/ventes");
-    const v = lit ? await ventesShopify(conn!, du, au) : await ventesWoo(woo!, du, au, mesuresDeps.fetch ?? fetch);
-    return [{ cle: "commandes", libelle: libVentes, valeur: v.commandes, source: v.source }, { cle: "montant", libelle: v.devise ? `${libCA} (${v.devise})` : libCA, valeur: v.total, source: v.source }];
-  } catch { return rien(lit ? L("ta boutique Shopify n'a pas répondu", "your Shopify store didn't answer") : L("ta boutique WooCommerce n'a pas répondu", "your WooCommerce store didn't answer")); }
+  const v = await ventesLues(p, du, au);
+  if (!v) return rien(boutiqueLisible(p)?.nom === "Shopify" ? L("ta boutique Shopify n'a pas répondu", "your Shopify store didn't answer") : L("ta boutique WooCommerce n'a pas répondu", "your WooCommerce store didn't answer"));
+  return [{ cle: "commandes", libelle: libVentes, valeur: v.commandes, source: v.source }, { cle: "montant", libelle: v.devise ? `${libCA} (${v.devise})` : libCA, valeur: v.total, source: v.source }];
 }
 
 /** Ses devis et ses factures émis (onglet Gestion) ; null : il n'en a encore émis aucun, il n'y a rien à compter. */
@@ -93,21 +108,21 @@ export async function mesuresDuProjet(p: { id: string; userId: string }, du: str
 
   // Les ventes : Shopify d'abord (son application), sinon WooCommerce.
   out.push(...(await ventesDuProjet(p, du, au)));
-  const { conn, scopes } = boutiqueDe(p);
-
-  // Les visites : le compteur du Studio pour un site hébergé ; sinon celles de la boutique Shopify.
-  const libVis = L("visites du site (pages vues)", "site visits (page views)");
-  if (heberge) {
-    const { visitesDe } = await import("../sites/visites");
-    out.push({ cle: "visites", libelle: libVis, valeur: visitesDe(p.id, du, au).vues, source: L("compteur du Studio, sans suivre personne", "Studio counter, tracking no one") });
-  } else if (conn && scopes.has("read_reports")) {
-    try {
-      const { visitesShopify } = await import("../integrations/ventes");
-      const v = await visitesShopify(conn, du, au);
-      out.push(v.visites == null ? { cle: "visites", libelle: L("visites de ta boutique", "store visits"), valeur: null, raison: nd(L("Shopify n'a pas donné ce chiffre", "Shopify didn't give this figure")) } : { cle: "visites", libelle: L("visites de ta boutique", "store visits"), valeur: v.visites, source: v.source });
-    } catch { out.push({ cle: "visites", libelle: libVis, valeur: null, raison: nd(L("ta boutique Shopify n'a pas répondu", "your Shopify store didn't answer")) }); }
-  } else {
-    out.push({ cle: "visites", libelle: libVis, valeur: null, raison: nd(L("ton site n'est pas hébergé par le Studio et aucune boutique ne donne ses visites", "your site isn't hosted by the Studio and no store gives its visits")) });
-  }
+  out.push(await visitesDuProjet(p, du, au));
   return out;
+}
+
+/** Les visites entre deux jours compris : le compteur du Studio pour un site hébergé ; sinon celles de la boutique Shopify. */
+export async function visitesDuProjet(p: { id: string; userId: string }, du: string, au: string): Promise<Mesure> {
+  const { conn, scopes } = boutiqueDe(p), libVis = L("visites du site (pages vues)", "site visits (page views)");
+  if (siteHeberge(p.id)) {
+    const { visitesDe } = await import("../sites/visites");
+    return { cle: "visites", libelle: libVis, valeur: visitesDe(p.id, du, au).vues, source: L("compteur du Studio, sans suivre personne", "Studio counter, tracking no one") };
+  }
+  if (!conn || !scopes.has("read_reports")) return { cle: "visites", libelle: libVis, valeur: null, raison: nd(L("ton site n'est pas hébergé par le Studio et aucune boutique ne donne ses visites", "your site isn't hosted by the Studio and no store gives its visits")) };
+  try {
+    const { visitesShopify } = await import("../integrations/ventes");
+    const v = await visitesShopify(conn, du, au);
+    return v.visites == null ? { cle: "visites", libelle: L("visites de ta boutique", "store visits"), valeur: null, raison: nd(L("Shopify n'a pas donné ce chiffre", "Shopify didn't give this figure")) } : { cle: "visites", libelle: L("visites de ta boutique", "store visits"), valeur: v.visites, source: v.source };
+  } catch { return { cle: "visites", libelle: libVis, valeur: null, muette: true, raison: nd(L("ta boutique Shopify n'a pas répondu", "your Shopify store didn't answer")) }; }
 }
