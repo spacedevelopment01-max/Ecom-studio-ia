@@ -269,6 +269,8 @@ export function BatchVisuals({ data, kind, reload }: { data: Data; kind: Kind; r
       toast("bad", (e as Error).message);
     }
   };
+  // Rien n'attend de visuel : pas de carte pour dire qu'il n'y a rien à faire.
+  if (!todo.length && !busy) return null;
   return (
     <Card className="grid gap-4 p-5 sm:p-7" data-batch-visuals={kind}>
       <AiWait busy={busy && !!progress} label={t("Production en cours…", "Producing…")} waitKey="social-produce" expectedMs={60000} progress={progress ? progress.done / Math.max(1, progress.total) : undefined} />

@@ -186,9 +186,9 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
         )}
         {section === "video" && (
           <>
-            <GuidedVideo as="post" />
             <CreateOnePanel data={data} kind="video" reload={reload} onCreated={() => go("publications")} />
             <BatchVisuals data={data} kind="video" reload={reload} />
+            <SceneParScene />
             <EditedVideos />
           </>
         )}
@@ -201,6 +201,22 @@ export function SocialStudio({ initial = "calendrier" }: { initial?: Section }) 
       {publier && <PublierSoiMeme key={publier} postId={publier} onClose={() => setPublier(null)} onChanged={reload} onModifier={() => { setOpen(publier); setPublier(null); }} />}
       {retour && <div role="status" className="fixed inset-x-4 bottom-24 z-[85] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-paper shadow-soft lg:bottom-8" data-retour><span className="min-w-0 flex-1">{retour.texte}</span><button type="button" className="min-h-11 rounded-xl px-3 font-semibold underline underline-offset-4" onClick={async () => { const r = retour; setRetour(null); try { await r.annuler(); await reload(); } catch (e) { toast("bad", (e as Error).message); } }}>{t("Annuler", "Undo")}</button><button type="button" onClick={() => setRetour(null)} className="grid size-11 place-items-center" aria-label={t("Fermer", "Close")}><X className="size-4" /></button></div>}
     </div>
+  );
+}
+
+/**
+ * La vidéo réglée scène par scène, rangée sous la création simple : deux grands formulaires l'un sur l'autre ne disaient pas lequel prendre.
+ * Elle s'ouvre d'elle-même quand un modèle de l'atelier y mène, ou quand une vidéo y est en cours.
+ */
+function SceneParScene() {
+  const t = useT(), enCours = useActive(["video.scenario", "video.scenes"]).length > 0;
+  const [ouvert, setOuvert] = useState(false);
+  useEffect(() => { if (enCours || new URLSearchParams(window.location.search).has("atelierModele")) setOuvert(true); }, [enCours]);
+  return (
+    <details open={ouvert} onToggle={(e) => { if (e.target === e.currentTarget) setOuvert(e.currentTarget.open); }} className="rounded-3xl border border-line bg-card p-5" data-scene-par-scene>
+      <summary className="cursor-pointer select-none font-display text-lg font-semibold">{t("Régler la vidéo scène par scène (scénario, photos, voix)", "Set the video scene by scene (scenario, photos, voice)")}</summary>
+      <div className="mt-4">{ouvert && <GuidedVideo as="post" />}</div>
+    </details>
   );
 }
 
