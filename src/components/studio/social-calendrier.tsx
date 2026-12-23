@@ -84,7 +84,8 @@ export function CalendarPanel({ data, reload, onOpen, onPublier, onRange, onNouv
     <button key={p.id} type="button" data-carte data-post={p.id} {...(fixe ? {} : carte(p.id))} onClick={() => ouvrir(p)} title={`${t(e.fr, e.en)} · ${p.title || p.caption.slice(0, 80)}`} className={cx("relative grid w-full min-w-0 gap-1 overflow-hidden rounded-xl border border-line bg-card py-1.5 pl-2.5 pr-1.5 text-left transition hover:border-ink", !fixe && "cursor-grab", vol?.id === p.id && "opacity-30", p.status === "published" && "opacity-70")}>
       <span className={cx("absolute inset-y-0 left-0 w-1", e.barre)} aria-hidden />
       <span className="flex items-center gap-1.5 text-xs"><span className="font-semibold tabular-nums">{formatInTimeZone(p.scheduledAt!, tz, "HH:mm")}</span><Dot n={p.network} className="ml-auto" /><span className="sr-only">{NET[p.network]?.label}, {t(e.fr, e.en)}</span></span>
-      <span className="flex min-w-0 items-center gap-1.5">{vignette(p, vue === "month" ? "size-7" : "size-10")}<span className={cx("min-w-0 text-xs leading-tight text-ink-2", vue === "month" ? "truncate" : "line-clamp-2")}>{p.title || p.caption.slice(0, 80) || t("Sans texte", "No text")}</span></span>
+      {/* En semaine, la hauteur ne manque pas : la photo au-dessus, la phrase dessous sur toute la case, au lieu de « Le pre… ». */}
+      <span className={cx("flex min-w-0 gap-1.5", vue === "month" ? "items-center" : "flex-col items-start @5xl:flex-row @5xl:items-center")}>{vignette(p, vue === "month" ? "size-7" : "size-10")}<span className={cx("min-w-0 text-xs leading-tight text-ink-2", vue === "month" ? "truncate" : "line-clamp-4 [overflow-wrap:anywhere] @5xl:line-clamp-2")}>{p.title || p.caption.slice(0, 80) || t("Sans texte", "No text")}</span></span>
     </button>
   ); };
   /** En ligne : téléphone, jour, liste. */

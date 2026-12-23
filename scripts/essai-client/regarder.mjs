@@ -56,7 +56,8 @@ export const miseEnPage = (page) => page.evaluate(() => {
     if (mots.length < 14 || !vu(n) || ciel(n)) continue;
     const s = getComputedStyle(n), hauts = new Set();
     for (const x of n.childNodes) if (x.nodeType === 3 && x.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(x); for (const q of g.getClientRects()) if (q.width > 1) hauts.add(Math.round(q.top / 4)); }
-    const lignes = hauts.size;
+    // Un texte limité à deux ou trois lignes garde ses lignes cachées dans la page : on ne compte que celles qui se voient.
+    const lignes = Math.min(hauts.size, Number(s.webkitLineClamp) || 99);
     if (mots.length >= 24 && lignes >= 4 && mots.length / lignes < 13) D.add(`en colonne : « ${mots.slice(0, 40)} » sur ${lignes} lignes`);
     if (/^H[1-4]$/.test(n.tagName) && s.textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth + 1) D.add(`titre coupé : « ${mots.slice(0, 40)} »`);
   }

@@ -59,12 +59,12 @@ export function SubjectPicker({ subjects, value, onChange, request, onRequest, i
       {subjects.length > 0 && (
         <div>
           <p className="mb-1.5 text-sm font-medium">{kind === "service" ? t("Avec quel service travailler ?", "Which service to work with?") : t("Avec quel produit travailler ?", "Which product to work with?")}</p>
-          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={kind === "service" ? t("Service", "Service") : t("Produit", "Product")}>
+          <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr))]" role="radiogroup" aria-label={kind === "service" ? t("Service", "Service") : t("Produit", "Product")}>
             {subjects.map((s) => (
               <button key={`${s.kind}:${s.key}`} type="button" role="radio" aria-checked={value === s.key} onClick={() => onChange(s.key)} data-subject={s.key} className={cx("flex items-center gap-2 rounded-2xl border p-2 text-left text-sm", value === s.key ? "border-ink bg-paper-2" : "border-line hover:border-ink/40")}>
                 {s.photoId ? <img src={`/api/files/${s.photoId}?thumb=1`} alt="" className="size-10 shrink-0 rounded-lg bg-paper-2 object-contain" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-paper-2 text-xs text-muted" aria-hidden>{s.name.slice(0, 2).toUpperCase()}</span>}
                 <span className="min-w-0">
-                  <span className="line-clamp-2 block font-medium">{s.name}</span>
+                  <span className="line-clamp-2 font-medium">{s.name}</span>
                   {s.kind === "product" && !s.hasPhoto&&!photoOptional && <span className="block text-[11px] text-warn">{t("Sans photo : ajoutez-en une pour l'IA", "No photo: add one for the AI")}</span>}
                 </span>
               </button>
