@@ -582,6 +582,12 @@ describe("publier soi-même : jamais « elle part », le fichier porte le titre 
     expect(h).toContain('<div class="cartes-pub">');
     expect(h).not.toMatch(/download>/);
   });
+  it("chaque fichier téléchargé porte un nom qu'on reconnaît : couverture, vidéo longue, photo de profil, bannière", async () => {
+    const o = await ouvrir(base((e) => { e.chaine = { ...e.chaine, nom: "Mystères : la suite ?" }; e.compilations = [{ id: "c1", titre: "Les 8 énigmes / du mois", fichier: "compilations/c1/longue.mp4", couverture: "compilations/c1/c.png", videos: ["a", "b"] }]; e.reseaux_visuels = { profils: [{ image: "reseaux/p1.png" }, { image: "reseaux/p2.png" }], bannieres: [{ image: "reseaux/b1.jpg" }] }; }));
+    const b = o.html("bobines"), d = o.html("coulisses/diffusion"); expect(b).toContain('download="Les 8 énigmes du mois.mp4"'); expect(b).toContain('download="Les 8 énigmes du mois (couverture).png"');
+    for (const x of ["Mystères la suite (photo de profil 1).png", "Mystères la suite (photo de profil 2).png", "Mystères la suite (bannière).jpg"]) expect(d).toContain(`download="${x}"`);
+    expect(PAGE.replace(/href="\/api\/agenda[^>]*/g, "")).not.toMatch(/ download(?!="\$)[ >]/);   // plus aucun lien sans nom (l'agenda porte le sien, donné par Clap)
+  });
   it("le serveur répond pareil : à toi de la publier, et « je te préviens » seulement avec les alertes", () => {
     const S = lire("app/serveur.mjs"), i = S.indexOf("\t\t\tif (d.moment === 'maintenant') return `C’est à toi"), code = S.slice(i, S.indexOf("\n\t\t});", i));
     const f = (moment: string, alertes: any) => new Function("d", "ou", "quandTxt", "k0", "ALERTES", code)({ moment }, "YouTube", () => "demain à 18 h", 0, alertes);
