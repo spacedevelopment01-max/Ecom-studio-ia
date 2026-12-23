@@ -64,8 +64,10 @@ function useDialogFocus(open: boolean, box: RefObject<HTMLElement | null>, close
     returnTo.current = document.activeElement as HTMLElement | null;
     // À côté du travail (rien n'est recouvert), le focus n'est donné qu'à l'endroit demandé : jamais un bouton au hasard,
     // qui s'affichait entouré à chaque arrivée sur une page.
-    const target = initial?.() ?? (modal ? box.current?.querySelector<HTMLElement>("button:not(:disabled),a[href],textarea:not(:disabled),input:not(:disabled)") : null);
-    target?.focus();
+    // Une fenêtre qui recouvre tout le prend elle-même : « Constellation » s'affichait entouré à chaque arrivée au téléphone.
+    const target = initial?.() ?? null;
+    if (target) target.focus();
+    else if (modal && box.current) { box.current.tabIndex = -1; box.current.focus({ preventScroll: true }); }
     const previous = document.body.style.overflow;
     if (modal) document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
@@ -74,7 +76,7 @@ function useDialogFocus(open: boolean, box: RefObject<HTMLElement | null>, close
       if (e.key !== "Tab" || !modal) return;
       const items = Array.from(box.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),summary,[tabindex="0"]') ?? []).filter((el) => el.getClientRects().length);
       const first = items[0], last = items.at(-1);
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === box.current)) { e.preventDefault(); last?.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
     };
     window.addEventListener("keydown", onKey);

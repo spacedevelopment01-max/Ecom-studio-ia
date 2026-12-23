@@ -32,9 +32,12 @@ export function PhotoPreteCarte({ projectId, d }: { projectId: string; d: Dossie
       setVue(r.dossier); setSuite({ faits: r.faits, restes: r.restes });
     } catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
   }
+  // La même image sur deux réseaux ne se montre qu'une fois, avec leurs deux noms.
+  const visuels = prets.reduce<{ id: string; href: string; thumb: string; story: boolean; noms: string[] }[]>((l, x) => { const i = x.files[0], deja = i && l.find((v) => v.id === i.assetId); if (deja) deja.noms.push(x.networkLabel); else if (i) l.push({ id: i.assetId, href: i.href.replace(/[?&]download=1/, ""), thumb: i.thumb, story: x.format === "story", noms: [x.networkLabel] }); return l; }, []);
+  const chezLui = vue.site.enLigne || !!vue.site.boutiques.length;
   // Une phrase dit exactement ce que fera le bouton : sa fiche, son site, ses publications, et ce qui partira avec.
   const reseaux = [...new Set(prets.map((x) => x.networkLabel))].join(", "), va = [
-    f && !f.enLigne ? (vue.site.boutiques.length ? t(`la fiche va dans ta boutique ${vue.site.boutiques.join(", ")}`, `the page goes to your ${vue.site.boutiques.join(", ")} store`) : vue.site.enLigne ? t("la fiche passe sur ton site en ligne", "the page goes live on your site") : t("la fiche est prête pour ton site", "the page is ready for your site")) : "",
+    f && !f.enLigne ? (vue.site.boutiques.length ? t(`la fiche va dans ta boutique ${vue.site.boutiques.join(", ")}`, `the page goes to your ${vue.site.boutiques.join(", ")} store`) : vue.site.enLigne ? t("la fiche passe sur ton site en ligne", "the page goes live on your site") : t("la fiche entre dans ton site, qui n'est pas encore en ligne", "the page joins your site, which isn't online yet")) : "",
     prets.length ? t(`${prets.length > 1 ? "tes publications sont prêtes" : "ta publication est prête"} à envoyer (${reseaux})`, `your post${prets.length > 1 ? "s are" : " is"} ready to send (${reseaux})`) : "",
   ].filter(Boolean).join(t(", et ", ", and "));
   return (
@@ -62,6 +65,7 @@ export function PhotoPreteCarte({ projectId, d }: { projectId: string; d: Dossie
             </label>
           )}
           {manque.length > 0 && <p className="mt-2 text-ink-2">{t("Pour la mettre en ligne, il manque : ", "Before it goes live, it needs: ")}{manque.join(", ")}. <Link href={`/studio/${projectId}/${f.onglet}`} className="underline underline-offset-2">{t("Compléter", "Complete it")}</Link></p>}
+          {f.fabricant && !f.enLigne && <p className="mt-2 text-xs text-muted">{t(`Fabricant : ${f.fabricant}, comme tes autres produits.`, `Maker: ${f.fabricant}, like your other products.`)}</p>}
           {f.avantDeVendre.length > 0 && !manque.length && <p className="mt-2 text-xs text-muted">{t("Avant de vendre, la loi demande aussi : ", "Before selling, the law also asks for: ")}{f.avantDeVendre.join(", ")}.</p>}
         </div>
       )}
@@ -69,12 +73,12 @@ export function PhotoPreteCarte({ projectId, d }: { projectId: string; d: Dossie
       {prets.length > 0 && (
         <div className="p-4" data-photo-visuels>
           <ul className="flex flex-wrap items-end gap-3">
-            {prets.map((x) => x.files[0] && (
-              <li key={x.id} className={cx("min-w-0", x.format === "story" ? "w-24 @md:w-32" : "w-32 @md:w-44")}>
-                <a href={x.files[0].href.replace(/[?&]download=1/, "")} target="_blank" rel="noreferrer"><img src={x.files[0].thumb} alt={t(`Visuel pour ${x.networkLabel}`, `Visual for ${x.networkLabel}`)} className="w-full rounded-lg border border-line" /></a>
-                <p className="mt-1.5 text-xs text-muted">{x.networkLabel}</p>
+            {visuels.map((x) => { const noms = x.noms.join(t(" et ", " and ")); return (
+              <li key={x.id} className={cx("min-w-0", x.story ? "w-28 @md:w-32" : "w-36 @md:w-44")}>
+                <a href={x.href} target="_blank" rel="noreferrer"><img src={x.thumb} alt={t(`Visuel pour ${noms}`, `Visual for ${noms}`)} className="w-full rounded-lg border border-line" /></a>
+                <p className="mt-1.5 text-xs text-muted">{noms}</p>
               </li>
-            ))}
+            ); })}
           </ul>
           {texte && <><p className={cx("mt-3 whitespace-pre-line text-ink-2 [overflow-wrap:anywhere]", !entier && "line-clamp-4")}>{texte}</p>{texte.length > 220 && <button type="button" onClick={() => setEntier(!entier)} className="mt-1 text-xs underline underline-offset-2">{entier ? t("Réduire", "Show less") : t("Lire tout le texte", "Read the full text")}</button>}</>}
           {prets.some((x) => x.raison) && <p className="mt-2 text-xs text-warn">{prets.find((x) => x.raison)!.raison}.</p>}
@@ -92,7 +96,7 @@ export function PhotoPreteCarte({ projectId, d }: { projectId: string; d: Dossie
       {reste && (
         <footer className="border-t border-line px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Button loading={busy} disabled={attendPrix && !manque.length && saisi == null && !prets.length} onClick={enLigne} data-photo-en-ligne>{suite ? t("Finir ce qui reste", "Finish what's left") : manque.length ? t("Mettre en ligne ce qui est prêt", "Publish what's ready") : t("Tout mettre en ligne", "Put everything online")}</Button>
+            <Button loading={busy} disabled={attendPrix && !manque.length && saisi == null && !prets.length} onClick={enLigne} data-photo-en-ligne>{suite ? t("Finir ce qui reste", "Finish what's left") : !chezLui || !f ? t("Tout valider", "Approve everything") : manque.length ? t("Mettre en ligne ce qui est prêt", "Publish what's ready") : t("Tout mettre en ligne", "Put everything online")}</Button>
             {agentUi && <Button variant="ghost" icon={<Sparkles className="size-4" />} onClick={() => offer({ projectId, text: t(`Fais de ma photo de « ${vue.nom} » une vraie photo de campagne, pour la publication et la story.`, `Turn my photo of “${vue.nom}” into a real campaign photo, for the post and the story.`) })}>{t("En faire une photo de campagne", "Make it a campaign photo")}</Button>}
           </div>
           {va && <p className="mt-2 text-xs text-muted">{t("En un geste : ", "In one tap: ")}{va}.{vue.site.enLigne && vue.site.retouches && f && !f.enLigne && !vue.site.boutiques.length ? t(" Tes autres retouches du site partiront avec.", " Your other site edits go live with it.") : ""}</p>}

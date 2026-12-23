@@ -77,6 +77,13 @@ describe("une photo, et tout est prêt", async () => {
     expect(avec).toEqual({ faits: ["La fiche est prête : elle sera en ligne avec ton site."], restes: [] });
     expect(getProduct(s.pid, produit.id)).toMatchObject({ status: "active", data: { price: 3800 } });
     expect(await s.vue(d)).toMatchObject({ fait: true, fiche: { enLigne: true, prix: "38 €", demandePrix: false } });
+    // Le fabricant d'un artisan est le même pour tout ce qu'il fait : le produit suivant le reprend, et la carte le dit.
+    const { updateProduct } = await import("@/lib/products/catalog");
+    await fr(() => updateProduct(s.pid, produit.id, { securite: { fabricant: "Atelier Lune", adresse: "3 rue du Four, 26000 Valence", courriel: "bonjour@lune.test" } } as never));
+    const suivant = await s.outil({ photos: ["piece1"], nom: "Assiette en grès bleu", prix: 24, legende: "L'assiette qui va avec le bol." });
+    expect(suivant.data.fiche.laLoiDemande).toBeUndefined();
+    expect(await s.vue(suivant.data.dossier)).toMatchObject({ fiche: { fabricant: "Atelier Lune", avantDeVendre: [] } });
+    expect((await s.clic(suivant.data.dossier)).restes).toEqual([]);
     // Rien n'a coûté, rien n'est parti.
     expect(emptySpend()).toMatchObject({ calls: avant.calls, jobs: avant.jobs });
     expect(posts(s.pid).every((x) => x.status === "approved")).toBe(true);

@@ -86,7 +86,7 @@ describe("la journée et le point du mois", () => {
     const x = { entryId: "e1", time: "18:00", networkLabel: "Instagram", action: "", title: "Le soir", copyText: "Texte", files: [{ kind: "image", href: "/a.jpg", fileName: "a.jpg", thumb: "/t.jpg" }] };
     const html = renderToStaticMarkup(h(SuiviDuProjet, { projectId: "p1", suivi: { journee: { ymd: "2026-12-22", aPublier: [x], enRetard: 0, chiffres: [{ cle: "commandes", libelle: "Commandes", valeur: null, raison: "non disponible" }], message: "Une publication.", vide: false }, point: null } as never }));
     expect(html).toContain("mardi 22 décembre"); expect(html).not.toContain("2026-12-22");
-    expect(html).toContain("Copier le texte"); expect(html).toContain('download="a.jpg"'); expect(html).toMatch(/C(&#x27;|')est publié/); expect(html).toContain("/studio/p1/calendrier");
+    expect(html).toContain("Copier le texte"); expect(html).toMatch(/data-prendre="true"[^>]*>.*?Prendre l(&#x27;|')image/); expect(html).toContain('src="/t.jpg"'); expect(html).toMatch(/C(&#x27;|')est publié/); expect(html).toContain("/studio/p1/calendrier");
     expect(html).toContain("<details"); // ce qui ne se compte pas est replié, jamais caché
   });
 });

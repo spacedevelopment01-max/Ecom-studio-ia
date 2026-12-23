@@ -166,7 +166,9 @@
 @container sky-header (max-width:430px) {
   .syna-ui .ss-panel-mark .sy-small { display:none; }
 }
-.syna-ui .ss-sky-return { display:inline-flex; align-items:center; gap:6px; flex:none; margin-left:auto; min-height:40px; font-size:13px; font-weight:550; color:var(--sy-accent); cursor:pointer; }
+/* Une fenêtre qui prend le focus pour le clavier ne se montre pas entourée. */
+.syna-ui [tabindex="-1"]:focus, .syna-ui[tabindex="-1"]:focus { outline: none; }
+.syna-ui .ss-sky-return { display:inline-flex; align-items:center; gap:6px; flex:none; margin-left:auto; min-height:40px; padding:0 10px; border-radius:12px; font-size:13px; font-weight:550; color:var(--sy-accent); cursor:pointer; }
 .syna-ui .ss-sky-return:hover { text-decoration:underline; text-underline-offset:4px; }
 .syna-ui .ss-panel-b { min-height: 0; overflow-y: auto; overscroll-behavior: contain; font: 400 14px/1.5 var(--sy-f-ui); }
 .syna-ui .ss-scrim { position: fixed; inset: 0; z-index: 85; border: 0; padding: 0; background: rgb(10 16 36 / .32); cursor: default; animation: ss-fade var(--sy-dur) var(--sy-ease); }

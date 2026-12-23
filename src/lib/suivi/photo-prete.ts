@@ -55,7 +55,7 @@ export type APreparer = {
 export type PublicationVue = { id: string; entryId: string; kind: "publication"; time: string; network: string; networkLabel: string; format: string; action: string; title: string; copyText: string; files: ItemFile[]; etat: "prete" | "validee" | "publiee" | "enlevee"; raison: string | null };
 export type DossierVu = {
   id: string; nom: string; photo: string; conseil: string | null;
-  fiche: { genre: GenreDeFiche; nom: string; nouvelle: boolean; enLigne: boolean; texte: string; prix: string | null; change: string[]; manque: string[]; demandePrix: boolean; avantDeVendre: string[]; onglet: string } | null;
+  fiche: { genre: GenreDeFiche; nom: string; nouvelle: boolean; enLigne: boolean; texte: string; prix: string | null; change: string[]; manque: string[]; demandePrix: boolean; avantDeVendre: string[]; /** Repris de ses autres produits : à lui de dire si celui-ci vient d'ailleurs. */ fabricant: string | null; onglet: string } | null;
   publications: PublicationVue[];
   /** Où va la fiche : son site hébergé ici, ses boutiques reliées, ou plus tard, avec son site. */
   site: { enLigne: boolean; retouches: boolean; boutiques: string[] };
@@ -129,12 +129,18 @@ function donnees(genre: GenreDeFiche, x: { nom?: string; texte?: string; prix?: 
   if (genre === "biens") return { ...(x.nom ? { title: x.nom } : {}), ...(x.texte ? { description: x.texte } : {}), ...(x.prix !== undefined ? { [x.transaction === "location" ? "rent" : "price"]: Math.round(x.prix) } : {}), ...(photos ? { photos } : {}), ...x.champs };
   return { ...(x.nom ? { title: x.nom } : {}), ...(x.texte ? { work: x.texte.slice(0, 2000) } : {}), ...(photos ? { photos } : {}), ...x.champs };
 }
+/** Le fabricant de tous ses autres produits, quand c'est le même partout : il l'a déjà donné, il ne le redonne pas. */
+function fabricantCommun(pid: string, sauf?: string) {
+  const l = listProducts(pid).filter((x) => x.id !== sauf && x.status !== "archived"), s = l.map((x) => x.data.securite).filter((x) => !!x?.fabricant);
+  return l.length && s.length === l.length && new Set(s.map((x) => plat(x!.fabricant!))).size === 1 ? s[0]! : null;
+}
 /** Écrit une fiche encore en brouillon, ou la crée. */
 function ecrireFiche(p: Project, f: Fiche | null, genre: GenreDeFiche, x: { nom: string; texte?: string; prix?: number; photos: string[]; champs?: Record<string, unknown>; rubrique?: string }): Fiche {
   const transaction = x.champs?.transaction === "location" ? "location" : f && genre === "biens" ? lireFiche(p.id, genre, f.id)?.transaction : "vente", d = donnees(genre, { ...x, transaction });
   if (genre === "produit") {
     if (f) { updateProduct(p.id, f.id, d); return f; }
-    return { genre, nouvelle: true, id: createProduct(p.id, { ...d, status: "draft" }).id };
+    const s = fabricantCommun(p.id), securite = s ? { securite: { fabricant: s.fabricant, adresse: s.adresse, courriel: s.courriel, responsableUE: s.responsableUE } } : {};
+    return { genre, nouvelle: true, id: createProduct(p.id, { ...securite, ...d, status: "draft" } as Parameters<typeof createProduct>[1]).id };
   }
   if (genre === "plats" && (x.rubrique || !f)) {
     const titre = x.rubrique ?? listCarte(p.id).categories[0]?.title ?? L("À la carte", "Menu");
@@ -249,7 +255,7 @@ export function voirLaPhoto(p: Project, id: string): DossierVu | null {
     genre: d.fiche.genre, nom: f.nom, nouvelle: d.fiche.nouvelle, enLigne, texte: (e?.texte ?? f.texte).slice(0, 600), prix: euros(prix), onglet: ONGLETS[d.fiche.genre],
     change: e ? [L("sa nouvelle photo en premier", "its new photo first"), ...(e.texte ? [L("son nouveau texte", "its new text")] : []), ...(e.prix !== undefined && f.prix == null ? [L(`son prix, ${euros(e.prix)}`, `its price, ${euros(e.prix)}`)] : [])] : [],
     manque: enLigne ? [] : e?.prix !== undefined && f.prix == null ? f.manque.filter((x) => !/prix|price|loyer|rent/.test(x)) : f.manque, demandePrix: d.fiche.genre !== "realisations" && prix == null,
-    avantDeVendre: d.fiche.genre === "produit" ? manquePourVendre(getProduct(p.id, d.fiche.id).data) : [],
+    avantDeVendre: d.fiche.genre === "produit" ? manquePourVendre(getProduct(p.id, d.fiche.id).data) : [], fabricant: d.fiche.genre === "produit" && d.fiche.nouvelle && fabricantCommun(p.id, d.fiche.id) ? getProduct(p.id, d.fiche.id).data.securite?.fabricant ?? null : null,
   };
   return {
     id: d.id, nom: d.nom, photo: assetUrl({ id: d.photos[0] }, { thumb: true }), conseil: d.conseil, fiche, publications,
