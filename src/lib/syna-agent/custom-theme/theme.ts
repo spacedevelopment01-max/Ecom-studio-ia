@@ -302,8 +302,10 @@ export function saveCustomTheme(projectId: string, theme: CustomTheme, opts: { h
   return next;
 }
 function pushHistory(projectId: string, version: CustomTheme) {
-  const hist = (readArtifact<CustomTheme[]>(projectId, HISTORY_KEY) ?? []).slice(-(HISTORY_MAX - 1));
-  remember(projectId, { kind: "artifact", key: HISTORY_KEY, value: JSON.stringify([...hist, version]), source: "local", origin: "system" });
+  const tout = [...(readArtifact<CustomTheme[]>(projectId, HISTORY_KEY) ?? []), version], recentes = tout.slice(-HISTORY_MAX);
+  // Quinze petites retouches n'effacent jamais le dernier travail de SINA (une version sans motif) : il reste en tête, le client peut toujours y revenir.
+  const deSina = tout.findLast((v) => !v.motif), hist = deSina && !recentes.includes(deSina) ? [deSina, ...recentes.slice(1)] : recentes;
+  remember(projectId, { kind: "artifact", key: HISTORY_KEY, value: JSON.stringify(hist), source: "local", origin: "system" });
 }
 /** Les versions gardées, de la plus ancienne à la plus récente. */
 export const customThemeHistory = (projectId: string): CustomTheme[] => readArtifact<CustomTheme[]>(projectId, HISTORY_KEY) ?? [];

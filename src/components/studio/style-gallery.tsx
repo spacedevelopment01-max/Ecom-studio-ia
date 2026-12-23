@@ -103,7 +103,7 @@ export function StyleGallery({ projectId, docKey, onApplied, compact }: { projec
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="style-gallery">
               {items.map((it) => (
-                <button key={it.layout} type="button" disabled={!!busy} onClick={() => (setChosen(it), apply({ layout: it.layout }, it.layout))} className={cx("group grid gap-1.5 rounded-2xl border p-2 text-left transition hover:border-ink", it.current ? "border-ink ring-2 ring-ink/20" : "border-line")} aria-label={t(`Appliquer le modèle ${it.name}`, `Apply template ${it.name}`)}>
+                <button key={it.layout} type="button" aria-pressed={it.current} disabled={!!busy} onClick={() => (setChosen(it), apply({ layout: it.layout }, it.layout))} className={cx("group grid gap-1.5 rounded-2xl border p-2 text-left transition hover:border-ink", it.current ? "border-ink ring-2 ring-ink/20" : "border-line")} aria-label={t(`Appliquer le modèle ${it.name}`, `Apply template ${it.name}`)}>
                   {it.preview ? <img src={it.preview} alt="" className="w-full rounded-xl bg-paper-2" /> : <span className="grid aspect-[4/5] place-items-center rounded-xl bg-paper-2 text-xs text-muted">—</span>}
                   <span className="text-xs font-medium">{busy === it.layout ? t("Application…", "Applying…") : it.name}{it.current ? ` · ${t("actuel", "current")}` : ""}</span>
                 </button>

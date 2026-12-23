@@ -1,14 +1,16 @@
 /** Ce que `fenetres.mjs` et `dedans.mjs` partagent : ouvrir un onglet et noter ce qui se passe, dire si quelque chose a changé à l'écran, attendre le calme. */
 export async function ouvrirOnglet(ctx, e, client, onglet) {
-  const page = await ctx.newPage(), vu = { erreurs: [], appels: [], enCours: 0, demandes: 0, fichier: false, ailleurs: false };
+  const page = await ctx.newPage(), vu = { erreurs: [], appels: [], enCours: 0, demandes: 0, fichier: false, ailleurs: false, question: false };
   const api = (q) => q.url().includes("/api/");
   page.on("request", (q) => { if (api(q)) { vu.enCours++; vu.demandes++; } }); page.on("requestfinished", (q) => { if (api(q)) vu.enCours--; }); page.on("requestfailed", (q) => { if (api(q)) vu.enCours--; });
   page.on("pageerror", (x) => vu.erreurs.push(String(x.message).slice(0, 220)));
   page.on("response", (r) => { const m = r.request().method(); if (r.url().includes("/api/") && (m !== "GET" || r.status() >= 400)) vu.appels.push(`${m} ${r.url().replace(e.origine, "").replace(client.projet, "…").slice(0, 90)} ${r.status()}`); });
   page.on("filechooser", () => { vu.fichier = true; }); page.on("download", () => { vu.fichier = true; });
-  page.on("dialog", (d) => d.dismiss().catch(() => {})); page.on("popup", (p) => { vu.ailleurs = true; p.close().catch(() => {}); });
+  page.on("dialog", (d) => { vu.question = true; d.dismiss().catch(() => {}); }); page.on("popup", (p) => { vu.ailleurs = true; p.close().catch(() => {}); });
   await page.goto(`${e.origine}/studio/${client.projet}/${onglet}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction(() => { const m = document.querySelector("main"); return m && m.innerText.trim().length > 40 && !m.querySelector(".animate-spin"); }, null, { timeout: 9000 }).catch(() => {});
+  // La page se lit avant que ses boutons ne répondent : on attend qu'ils soient branchés, sinon le premier clic se perd (machine chargée).
+  await page.waitForFunction(() => { const b = [...document.querySelectorAll("main button")]; return !b.length || b.some((x) => Object.keys(x).some((k) => k.startsWith("__reactProps"))); }, null, { timeout: 12000 }).catch(() => {});
   await page.waitForTimeout(450);
   return { page, vu };
 }

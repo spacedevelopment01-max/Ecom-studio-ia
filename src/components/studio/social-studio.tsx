@@ -407,7 +407,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
       <AiWait busy={busy && !!what} label={what?.label ?? ""} waitKey={what?.key ?? "social"} expectedMs={what?.ms ?? 20000} />
       <Card className="grid gap-2 p-5 sm:p-7" data-create-guide>
         <h3 className="font-display text-xl font-semibold">{t("Planifier plusieurs publications", "Plan several posts")}</h3>
-        <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-1.5 text-sm">
+        <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-1.5 text-sm">
           <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("1. Planifier", "1. Plan")}</span><br />{t("Ici : les dates, les sujets et les textes. Gratuit.", "Here: dates, topics and copy. Free.")}</li>
           <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("2. Créer les visuels", "2. Create the visuals")}</span><br />{t("Dans", "In")} <button type="button" className="inline underline" onClick={() => onGo("image")}>{t("Publication image", "Image post")}</button> {t("et", "and")} <button type="button" className="underline" onClick={() => onGo("video")}>{t("Publication vidéo", "Video post")}</button>{t(", avec ou sans IA.", ", with or without AI.")}</li>
           <li className="rounded-2xl bg-paper-2 p-3"><span className="font-semibold">{t("3. Relire et valider", "3. Review and approve")}</span><br />{t("Dans", "In")} <button type="button" className="inline underline" onClick={() => onGo("publications")}>{t("À valider et suivre", "Review and track")}</button>.</li>
@@ -427,7 +427,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
         </div>
         <Field label={t("Publications par jour", "Posts per day")} htmlFor="s-per">
           <div className="flex gap-1.5" id="s-per">
-            {Array.from({ length: Math.max(3, data.limits?.perDay ?? 1) }, (_, i) => i + 1).map((n) => { const over = !!data.limits && n > data.limits.perDay; return <button key={n} type="button" data-per-day={n} disabled={over} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined} onClick={() => setF({ ...f, perDay: n })} className={cx("h-10 flex-1 rounded-xl border text-sm", f.perDay === n ? "border-ink bg-ink text-paper" : "border-line", over && "cursor-not-allowed opacity-40")}>{n}</button>; })}
+            {Array.from({ length: Math.max(3, data.limits?.perDay ?? 1) }, (_, i) => i + 1).map((n) => { const over = !!data.limits && n > data.limits.perDay; return <button key={n} type="button" aria-pressed={f.perDay === n} data-per-day={n} disabled={over} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined} onClick={() => setF({ ...f, perDay: n })} className={cx("h-10 flex-1 rounded-xl border text-sm", f.perDay === n ? "border-ink bg-ink text-paper" : "border-line", over && "cursor-not-allowed opacity-40")}>{n}</button>; })}
           </div>
         </Field>
         <Field label={t("Horaires", "Times")} htmlFor="s-slot0">
@@ -435,7 +435,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
         </Field>
         <Field label={t("Jours de publication", "Publishing days")} htmlFor="s-days">
           <div className="flex flex-wrap gap-1.5" id="s-days">
-            {[1, 2, 3, 4, 5, 6, 0].map((d) => <button key={d} type="button" onClick={() => toggleDay(d)} className={cx("h-9 rounded-xl border px-3 text-sm", f.weekdays.includes(d) ? "border-ink bg-ink text-paper" : "border-line text-muted")}>{t(["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"][d], ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d])}</button>)}
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => <button key={d} type="button" aria-pressed={f.weekdays.includes(d)} onClick={() => toggleDay(d)} className={cx("h-11 rounded-xl border px-3 text-sm", f.weekdays.includes(d) ? "border-ink bg-ink text-paper" : "border-line text-muted")}>{t(["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"][d], ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d])}</button>)}
           </div>
         </Field>
         <Field label={t("Jours sans publication (congés, fermeture)", "Days without posts (holidays, closure)")} htmlFor="s-ex">
@@ -471,7 +471,7 @@ function CreatePanel({ data, onDone, onGo, reload }: { data: Data; onDone: () =>
         </div>
         <div>
           <p className="mb-1.5 text-sm font-medium">{t("Thèmes prioritaires", "Priority themes")}</p>
-          <div className="flex flex-wrap gap-1.5">{data.strategy.pillars.map((p) => <button key={p.id} type="button" onClick={() => setF({ ...f, priority: f.priority.includes(p.id) ? f.priority.filter((x) => x !== p.id) : [...f.priority, p.id] })} className={cx("rounded-full border px-3 py-1.5 text-sm", f.priority.includes(p.id) ? "border-signal bg-signal-soft text-signal" : "border-line")}>{p.title}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{data.strategy.pillars.map((p) => <button key={p.id} type="button" aria-pressed={f.priority.includes(p.id)} onClick={() => setF({ ...f, priority: f.priority.includes(p.id) ? f.priority.filter((x) => x !== p.id) : [...f.priority, p.id] })} className={cx("min-h-11 rounded-full border px-4 py-1.5 text-sm", f.priority.includes(p.id) ? "border-signal bg-signal-soft text-signal" : "border-line")}>{p.title}</button>)}</div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="signal" icon={<CalendarDays className="size-4" />} loading={busy} disabled={!days || sansAngle} onClick={plan} data-action="plan">{sansAngle ? t("Choisissez d'abord votre angle", "Choose your angle first") : !days ? t("Aucun jour choisi", "No day chosen") : t(`Planifier ${days * f.perDay} publication${days * f.perDay > 1 ? "s" : ""} (gratuit)`, `Plan ${days * f.perDay} post${days * f.perDay > 1 ? "s" : ""} (free)`)}</Button>

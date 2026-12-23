@@ -35,6 +35,10 @@ d'eux ne doit se retrouver dans une consigne envoyée à l'IA ni peser sur une d
   seule les angles de deux clients repris du lot 2 (branche `essai-lot2-donnees`), le propriétaire les a validés
   (« Parfait »), anciennes façons retirées ; compte rendu : `docs/studio/LOT-3-LES-TROIS-ANGLES.md`. Lot 4 (le site) en cours depuis le 16 novembre 2026, en cinq temps acceptés (« Oui ») : les temps 1 à 3 sont construits et vérifiés sans IA (SINA crée le site en une fois avec `site.create`, un seul accord ; clic sur l'aperçu pour modifier), l'essai réel reste à faire ; état exact : `docs/studio/LOT-4-LE-SITE.md`. En parallèle des lots, le ciel de SINA (la constellation du projet reliée à tout le Studio, le ciel partagé, et l'accueil avec le ciel sur une page à part, `/accueil-ciel`) est construit le 14 décembre 2026 sur la branche `claude/le-ciel`, pas encore fusionné, sans aucun appel à l'IA ; compte rendu : `docs/studio/le-ciel/COMPTE-RENDU.md`. Suite : 4 le site, 5 les publications automatiques, 6 les forfaits, 7 SINA prend les devants, 8 les
   publicités, 9 les vidéos.
+- **Chantier « tout finir » (22 et 23 décembre 2026)**, à sa demande, qui passe devant l'ordre des lots : nouveau raisonnement de SINA
+  (`src/lib/syna-agent/cerveau/`), les vingt et un onglets repris et reliés, sans appel payant ni mise en ligne. Ce qui a changé, ce qui est vérifié ou
+  non et ce que lui seul décide : `docs/studio/LE-STUDIO-REFAIT-DECEMBRE-2026.md` ; ses mots : `docs/studio/MISSION-TOUT-FINIR.md`. Pour jouer le client
+  sans rien dépenser : `scripts/essai-client/`. Reste l'essai avec la vraie IA, puis « Je fusionne ? ».
 
 ## Avec le propriétaire
 

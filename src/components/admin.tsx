@@ -860,7 +860,7 @@ function Clients({ d, reload }: { d: Dashboard; reload: () => void }) {
       </div>
       <div className="scrollbar-none -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {filters.map(([k, l, n]) => (
-          <button key={k} onClick={() => setSeg(k)} className={cx("shrink-0 rounded-full border px-3 py-1.5 text-xs", seg === k ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{l} · {n}</button>
+          <button key={k} type="button" aria-pressed={seg === k} onClick={() => setSeg(k)} className={cx("shrink-0 rounded-full border px-3 py-1.5 text-xs", seg === k ? "border-ink bg-ink text-paper" : "border-line bg-card")}>{l} · {n}</button>
         ))}
       </div>
       <div className="mt-4 overflow-x-auto">

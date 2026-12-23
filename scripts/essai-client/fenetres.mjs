@@ -38,7 +38,7 @@ const ouvrir = (onglet) => ouvrirOnglet(ctx, e, client, onglet);
 async function remplir(page) {
   const champs = page.locator(`${HAUT} input:visible, ${HAUT} textarea:visible, ${HAUT} select:visible`), n = Math.min(await champs.count(), 16);
   for (let i = 0; i < n; i++) {
-    const c = champs.nth(i), t = await c.evaluate((x) => ({ balise: x.tagName, type: x.type, valeur: x.value, options: x.options ? [...x.options].map((o) => o.value).filter(Boolean) : [], ro: x.readOnly || x.disabled })).catch(() => null);
+    const c = champs.nth(i), t = await c.evaluate((x) => ({ balise: x.tagName, type: x.type, valeur: x.value, options: x.options ? [...x.options].map((o) => o.value).filter(Boolean) : [], ro: x.readOnly || x.disabled || !!x.dataset.action /* une liste qui lance une action n'est pas un champ à remplir */ })).catch(() => null);
     if (!t || t.ro || t.valeur || ["checkbox", "radio", "file", "range", "color", "hidden"].includes(t.type)) continue;
     const v = t.type === "number" ? "10" : t.type === "date" ? new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10) : t.type === "time" ? "10:00" : t.type === "email" ? "client@exemple.test" : t.type === "tel" ? "06 00 00 00 01" : t.type === "url" ? "https://exemple.test" : "Une lumière douce du matin";
     if (t.balise === "SELECT") { if (t.options.length) await c.selectOption(t.options[0]).catch(() => {}); } else await c.fill(v, { timeout: 1500 }).catch(() => {});

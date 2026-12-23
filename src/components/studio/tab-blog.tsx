@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { api, Badge, Button, Card, cx, Empty, Field, formatDate, Input, LinkButton, Modal, Spinner, Textarea, useApi, useToast } from "../ui";
 import { useLang, useT } from "../i18n";
+import { useDireASina } from "./contenus-commun";
 import { useProject } from "./project-context";
 import { JobProgress, MediaPicker, useActive } from "./common";
 import { useCostConfirm } from "./cost-confirm";
@@ -27,6 +28,7 @@ import {startNativeBlog,type NativeBlogOperation} from "@/lib/native-blog-client
 
 type Article = {
   id: string;
+  reecrivable: boolean;
   title: string;
   slug: string;
   metaTitle: string;
@@ -300,6 +302,7 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
   const toast = useToast();
   const cl = useContentLang();
   const [topics, setTopics] = useState<Topic[] | null>(null);
+  const [liste, setListe] = useState({ ici: 0, pages: 1 });
   const [loading, setLoading] = useState(false);
   const [chosen, setChosen] = useState<string>("");
   const [free, setFree] = useState("");
@@ -307,11 +310,11 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
   const [sending, setSending] = useState(false);
   const writeOperation=useRef<NativeBlogOperation["current"]>(null);
 
-  const load = useCallback(async (refresh = false) => {
+  const load = useCallback(async (suite = 0) => {
     setLoading(true);
     try {
-      const r = await api<{ topics: Topic[] }>(`/api/projects/${id}/blog/topics${refresh ? "?refresh=1" : ""}`, { lang: cl.lang });
-      setTopics(r.topics);
+      const r = await api<{ topics: Topic[]; /** Combien de listes : au-delà d'une, « Autres idées » passe à la suivante. */ pages?: number }>(`/api/projects/${id}/blog/topics${suite ? `?suite=${suite}` : ""}`, { lang: cl.lang });
+      setTopics(r.topics); setListe({ ici: suite, pages: r.pages ?? 1 }); if (suite) setChosen("");
     } catch (e) {
       toast("bad", (e as Error).message);
       setTopics([]);
@@ -354,7 +357,7 @@ function WriteDialog({ open, idee, onClose, onStarted, confirm }: { open: boolea
       <div className="grid gap-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-medium">{t("Sujets proposés pour votre projet", "Topics suggested for your project")}</p>
-          <Button size="sm" variant="ghost" icon={<RefreshCw className={cx("size-3.5", loading && "animate-spin")} />} disabled={loading} onClick={() => load(true)}>{t("Autres idées", "More ideas")}</Button>
+          {liste.pages > 1 && <Button size="sm" variant="ghost" icon={<RefreshCw className={cx("size-3.5", loading && "animate-spin")} />} disabled={loading} onClick={() => load((liste.ici + 1) % liste.pages)}>{t("Autres idées", "More ideas")}</Button>}
         </div>
         <AiWait busy={loading} label={t("Recherche de sujets pour votre projet…", "Finding topics for your project…")} waitKey="blog-topics" expectedMs={15000} />
         {loading && !topics?.length ? (
@@ -409,6 +412,7 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
   const [instruction, setInstruction] = useState("");
   const [publishing, setPublishing] = useState<"draft" | "live" | null>(null);
   const editor = useRef<HTMLDivElement>(null);
+  const sina = useDireASina();
   const html = useRef(article.bodyHtml);
   const [words, setWords] = useState(article.words);
 
@@ -522,6 +526,12 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
     } catch (e) {
       toast("bad", (e as Error).message);
     }
+  };
+
+  /** Un article écrit à la main (ou ancien) n'a pas de document à elle : SINA le reprend dans la conversation, et montre ce qu'elle change avant de l'enregistrer. */
+  const parSina = async () => {
+    if (dirty && !(await save())) return;
+    if (await sina.dire(t(`Reprends mon article « ${a.title} »${instruction.trim() ? ` : ${instruction.trim()}` : " : corrige ce qui peut l'être, garde mes informations"}.`, `Rework my article “${a.title}”${instruction.trim() ? `: ${instruction.trim()}` : ": fix what can be fixed, keep my facts"}.`))) onClose();
   };
 
   const remove = async () => {
@@ -686,7 +696,10 @@ function ArticleEditor({ article, data, busy, confirm, onClose, onChanged, onSta
           <div className="grid gap-2 rounded-2xl border border-line p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("Demander une réécriture à SINA", "Ask SINA to rewrite")}</p>
             <Input value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} placeholder={t("Ex. : plus court, ton plus chaleureux", "E.g. shorter, warmer tone")} aria-label={t("Consigne de réécriture", "Rewrite instruction")} />
-            <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} disabled={busy || !data.ai} onClick={rewrite}>{t("Réécrire", "Rewrite")}</Button>
+            {a.reecrivable
+              ? <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} disabled={busy || !data.ai} onClick={rewrite}>{t("Réécrire", "Rewrite")}</Button>
+              : <Button variant="secondary" size="sm" icon={<Wand2 className="size-3.5" />} loading={sina.busy} disabled={busy || !data.ai || (!html.current.trim() && !instruction.trim())} onClick={parSina} data-reecrire-sina>{t("L'écrire à SINA", "Write to SINA")}</Button>}
+            {sina.error && <p role="alert" className="text-xs text-bad">{sina.error}</p>}
             <p className="text-[11px] text-muted">{t("Vos modifications à la main ne consomment rien.", "Your own edits don't use anything.")}</p>
           </div>
 

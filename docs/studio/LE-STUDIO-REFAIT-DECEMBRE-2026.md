@@ -36,7 +36,8 @@ dont elle parle ; les écrans se mettent à jour seuls.
 - Environ 8 000 essais automatiques (`npx vitest run`, en deux moitiés sur une petite machine), dont les épreuves scellées, jamais modifiées.
 - Le Studio joué comme un client, IA remplacée par une doublure qui ne coûte rien : `scripts/essai-client/` (`parcours.mts` : deux clients créés de bout
   en bout par SINA ; `studio.mts` : une douzaine de clients inventés ; `boutons.mjs` : appuie sur chaque bouton de chaque onglet ; `fenetres.mjs` : entre dans
-  chaque fenêtre, la remplit et appuie sur chacun de ses boutons ; `captures.mjs` : chaque écran, ordinateur et téléphone). Le 23 décembre, les vingt et un
+  chaque fenêtre, la remplit et appuie sur chacun de ses boutons ; `dedans.mjs` : la même chose dans les écrans profonds, éditeurs, sections du site, devis ;
+  `captures.mjs` : chaque écran, ordinateur et téléphone). Le 23 décembre, les vingt et un
   onglets de dix clients ont été regardés un par un, sur ordinateur et sur téléphone.
 - La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée).
 

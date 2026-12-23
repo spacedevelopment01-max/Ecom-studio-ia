@@ -47,10 +47,10 @@ for (const b of neufs.filter((x) => !x.eteint && !x.choisi).slice(0, max)) {
   try {
     const l = await liste(page), i = l.findIndex((x) => x.nom === b.nom && x.vu && !x.eteint);
     if (i < 0) { rapport.push({ bouton: b.nom, effet: "disparu" }); await page.close(); continue; }
-    const avant = await etat(page), texte = await page.evaluate(() => document.body.innerText); vu.appels.length = 0; vu.erreurs.length = 0; vu.fichier = vu.ailleurs = false;
+    const avant = await etat(page), texte = await page.evaluate(() => document.body.innerText); vu.appels.length = 0; vu.erreurs.length = 0; vu.fichier = vu.ailleurs = vu.question = false;
     await page.locator(CIBLES).nth(i).click({ timeout: 5000 }); await calme(page, vu, 9000);
     const neuf = (await page.evaluate(() => document.body.innerText)).split("\n").map((q) => q.trim()).filter((q) => q && !texte.includes(q));
-    let effet = vu.fichier ? "fichier" : vu.ailleurs ? "nouvelle page" : await etat(page) !== avant ? "change" : vu.appels.length ? "envoi" : "RIEN";
+    let effet = vu.fichier ? "fichier" : vu.question ? "question du navigateur" : vu.ailleurs ? "nouvelle page" : await etat(page) !== avant ? "change" : vu.appels.length ? "envoi" : "RIEN";
     if (ACCORD.test(neuf.join(" "))) effet = `accord demandé (${effet})`;
     const tourne = () => page.locator("main [aria-busy=true], [role=dialog] [aria-busy=true]").count().catch(() => 0);
     if (vu.enCours <= 0 && await tourne()) { const n0 = vu.demandes; await page.waitForTimeout(6000); if (vu.enCours <= 0 && vu.demandes === n0 && await tourne()) effet = `TOURNE SANS FIN ${effet}`; }

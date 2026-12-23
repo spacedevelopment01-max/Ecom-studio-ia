@@ -25,15 +25,17 @@ export function useDireASina() {
   const { id } = useProject();
   const { setOpen } = useAgentPanel();
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const dire = async (text: string) => {
-    if (busy) return;
+  /** Vrai quand la demande est partie : la fenêtre d'où elle vient peut se fermer. */
+  const dire = async (text: string): Promise<boolean> => {
+    if (busy) return false;
     setBusy(true); setError("");
     try {
       const view = await api<{ conversationId: string }>("/api/syna/open", { body: { projectId: id } });
       await api(`/api/syna/${view.conversationId}`, { body: { requestId: crypto.randomUUID(), text, attachmentIds: [] } });
       setOpen(true);
       window.dispatchEvent(new CustomEvent("syna:refresh"));
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      return true;
+    } catch (e) { setError((e as Error).message); return false; } finally { setBusy(false); }
   };
   return { dire, busy, error };
 }

@@ -151,7 +151,7 @@ export function AutopilotPanel({ onChanged }: { onChanged: () => void }) {
         <div className="flex flex-wrap gap-2" data-perday>
           {[1, 2, 3].map((n) => {
             const over = !!lim && n > lim.perDay;
-            return <button key={n} type="button" disabled={over || !lim} onClick={() => set("perDay", n)} className={cx("h-10 rounded-xl px-4 text-sm", cfg.perDay === n ? "bg-ink text-paper" : "border border-line", (over || !lim) && "cursor-not-allowed opacity-40")} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined}>{n} {t("par jour", "per day")}</button>;
+            return <button key={n} type="button" aria-pressed={cfg.perDay === n} disabled={over || !lim} onClick={() => set("perDay", n)} className={cx("h-10 rounded-xl px-4 text-sm", cfg.perDay === n ? "bg-ink text-paper" : "border border-line", (over || !lim) && "cursor-not-allowed opacity-40")} title={over ? t("Forfait supérieur nécessaire", "Higher plan needed") : undefined}>{n} {t("par jour", "per day")}</button>;
           })}
         </div>
         {lim && <p className="text-xs text-muted">{t(`Votre forfait : jusqu'à ${lim.perDay} publication${lim.perDay > 1 ? "s" : ""} par jour, ${lim.calendarDays} jours à l'avance.`, `Your plan: up to ${lim.perDay} post${lim.perDay > 1 ? "s" : ""} per day, ${lim.calendarDays} days ahead.`)}</p>}

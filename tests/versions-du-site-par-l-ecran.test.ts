@@ -48,6 +48,19 @@ describe("les versions du site, depuis l'onglet", () => {
     expect(titres()).toContain("Galerie");
   });
 
+  it("vingt retouches n'effacent pas le travail de SINA : sa version reste dans la liste, et se remet", async () => {
+    const deSina = S.loadCustomTheme(pid)!;
+    S.saveCustomTheme(pid, { ...deSina, menu: [{ label: "Le menu de SINA", to: "contact" }] } as never); // un travail de SINA : sans motif
+    for (let i = 0; i < 20; i++) expect((await envoie("page-renommer", { page: "contact", label: `Contact ${i}` })).status).toBe(200);
+    const v = E.etatDuSite(pid)!.versions;
+    expect(v.length).toBeLessThanOrEqual(15);
+    const sienne = v.find((x) => x.quoi === null);
+    expect(sienne, JSON.stringify(v.map((x) => x.quoi))).toBeTruthy();
+    expect((await envoie("restaurer", { version: sienne!.rev })).status).toBe(200);
+    expect(S.loadCustomTheme(pid)!.menu?.[0]?.label).toBe("Le menu de SINA");
+    expect(titres()).not.toContain("Contact 19");
+  });
+
   it("aucun geste ne s'approprie le numéro de la version affichée, et l'écran l'envoie en dernier", () => {
     for (const g of E.GESTE.options) expect(Object.keys((g as unknown as { shape: object }).shape), JSON.stringify(Object.keys((g as unknown as { shape: object }).shape))).not.toContain("rev");
     const ecran = readFileSync("src/components/studio/custom-theme-boutique.tsx", "utf8");

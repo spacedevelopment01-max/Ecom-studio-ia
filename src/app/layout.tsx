@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { LangProvider } from "@/components/i18n";
+import { BullesDuNavigateur } from "@/components/bulles-du-navigateur";
 import { serverLang } from "@/lib/i18n-server";
 import { pick } from "@/lib/i18n";
 import { IntroSplash } from "@/components/intro/intro-splash";
@@ -52,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-dvh">
         <IntroSplash />
-        <LangProvider initial={lang}>{children}</LangProvider>
+        <LangProvider initial={lang}><BullesDuNavigateur />{children}</LangProvider>
       </body>
     </html>
   );

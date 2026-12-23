@@ -155,7 +155,7 @@ export function TutorialPlayer({ id, business, onPick, onClose }: { id: Tutorial
           <ol className="grid gap-1.5 pb-1">
             {def.steps.map((s, i) => (
               <li key={i} data-step={i}>
-                <button type="button" onClick={() => seek(i)} disabled={!timing} className={cx("flex w-full gap-3 rounded-xl border p-2.5 text-left text-sm transition", current === i ? "border-signal bg-signal-soft" : "border-transparent hover:bg-paper-2", !timing && "cursor-default")}>
+                <button type="button" aria-current={current === i ? "step" : undefined} onClick={() => seek(i)} disabled={!timing} className={cx("flex w-full gap-3 rounded-xl border p-2.5 text-left text-sm transition", current === i ? "border-signal bg-signal-soft" : "border-transparent hover:bg-paper-2", !timing && "cursor-default")}>
                   <span className={cx("grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold", current === i ? "bg-signal text-signal-ink" : "bg-paper-2 text-ink-2")}>{i + 1}</span>
                   <span className="min-w-0 flex-1 leading-snug">{s[L]}</span>
                   {timing && <span className="shrink-0 text-xs tabular-nums text-muted">{fmt(timing.steps[i])}</span>}

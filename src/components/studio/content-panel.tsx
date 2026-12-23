@@ -185,7 +185,7 @@ export function ContentPanel({ types, title }: { types: string[]; title?: string
         <ul className="mt-5 grid gap-2">
           {list.map((c) => (
             <li key={c.docKey}>
-              <button type="button" onClick={() => setOpen(open === c.docKey ? null : c.docKey)} className={cx("flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left hover:border-ink", open === c.docKey ? "border-ink" : "border-line")}>
+              <button type="button" aria-expanded={open === c.docKey} onClick={() => setOpen(open === c.docKey ? null : c.docKey)} className={cx("flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left hover:border-ink", open === c.docKey ? "border-ink" : "border-line")}>
                 <FileText className="size-4 shrink-0 text-muted" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{c.title}</span>

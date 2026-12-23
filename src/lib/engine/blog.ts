@@ -21,6 +21,7 @@ import { metierCherche } from "../brain/trade";
 import { mainCity } from "../seo-v2/keywords";
 import { currentTheme, loadProject, type Project } from "../projects";
 import { storeProducts } from "../theme/spec";
+import { listProducts } from "../products/catalog";
 import { brainContext } from "../ai/context";
 import { charter, placeholder } from "../ai/prompts";
 import { llmConfigured, llmJson } from "../ai/llm";
@@ -76,6 +77,8 @@ export function articleView(r: BlogRow) {
   const cover = r.cover_asset_id ? getAsset(r.cover_asset_id) : undefined;
   return {
     id: r.id,
+    /** Écrit par SINA avec son document (identifiant posé par `blogIdFor`) : elle sait le réécrire. Sinon (écrit à la main, ou ancien), elle le corrige dans la conversation. */
+    reecrivable: /^b2[0-9a-f]{20}$/.test(r.id),
     title: r.title,
     slug: r.slug,
     metaTitle: r.meta_title,
@@ -192,7 +195,10 @@ const TopicSchema = z.object({
 export type BlogTopic = z.infer<typeof TopicSchema>;
 
 /** Sujets sans IA, tirés des faits du projet (repli honnête). */
-export function localTopics(p: Project, lang: Lang = contentLang()): BlogTopic[] {
+export const localTopics = (p: Project, lang: Lang = contentLang()): BlogTopic[] => sujetsDuProjet(p, lang).slice(0, SUJETS_PAR_LISTE);
+export const SUJETS_PAR_LISTE = 6;
+/** Toutes les idées que les faits du projet permettent, la plus utile d'abord : « Autres idées » passe à la suite (avant, le bouton remontrait les mêmes). */
+export function sujetsDuProjet(p: Project, lang: Lang = contentLang()): BlogTopic[] {
   const t = (fr: string, en: string) => pick(lang, fr, en);
   const services = p.business === "services";
   const name = nomDeLOffre(p) || p.brand?.name || p.name;
@@ -216,7 +222,24 @@ export function localTopics(p: Project, lang: Lang = contentLang()): BlogTopic[]
     out.push({ title: t(`Comparatif ${cat} : les critères qui comptent`, `Comparing ${cat} options honestly`), kind: "comparison", why: t("Compare des critères, jamais des concurrents nommés.", "Compares criteria, never named competitors."), keyword: kw(t(`comparatif ${topic}`, `${topic} comparison`)), intent: "commerciale" });
     if (faitsConfirmes(p).some((f) => /care|entretien/i.test(`${f.key} ${f.label}`))) out.push({ title: t(`Entretenir ${name} pour le garder longtemps`, `Caring for ${name} so it lasts`), kind: "usage", why: t("Prolonge l'usage, rassure sur la durée.", "Extends use and builds confidence."), keyword: kw(t(`entretenir ${topic}`, `${topic} care`)), intent: "informationnelle" });
   }
-  return out.slice(0, 6);
+  // La suite : les autres prestations ou produits, ce qui fait le prix, ce qu'il faut savoir avant. Toujours un fait du projet, jamais un chiffre.
+  if (services) {
+    const area = mainCity(p.services.area) ?? "", m = metierCherche(p, lang).toLowerCase() || t("prestation", "service"), M = m.replace(/^./u, (c) => c.toUpperCase()), local = (x: string) => kw(area ? `${x} ${area}` : x), l = p.services.services.filter((s) => s.name.trim());
+    for (const s of l.slice(0, 3)) out.push({ title: t(`${s.name} : ce qui fait le prix`, `${s.name}: what drives the price`), kind: "guide", why: t("Beaucoup cherchent un prix avant d'appeler.", "Many people look for a price before calling."), keyword: local(t(`prix ${s.name}`, `${s.name} price`)), intent: "commerciale" });
+    for (const s of l.slice(2, 6)) out.push({ title: t(`${s.name} : pour qui et comment ça se passe`, `${s.name}: who it's for and how it works`), kind: "usage", why: t("Présente une prestation précise.", "Presents one specific service."), keyword: local(s.name), intent: "commerciale" });
+    for (const s of l.slice(0, 3)) out.push({ title: t(`${s.name} : ce qu'il faut préparer avant`, `${s.name}: what to get ready beforehand`), kind: "guide", why: t("Fait gagner du temps le jour venu, à tout le monde.", "Saves everyone time on the day."), keyword: kw(t(`préparer ${s.name}`, `prepare ${s.name}`)), intent: "informationnelle" });
+    out.push({ title: t(`${M} : les erreurs à éviter avant de s'engager`, `${M}: mistakes to avoid before committing`), kind: "question", why: t("Répond aux doutes avant le premier appel.", "Answers doubts before the first call."), keyword: kw(t(`erreurs à éviter ${m}`, `${m} mistakes to avoid`)), intent: "informationnelle" });
+  } else {
+    const catalogue = listProducts(p.id).filter((x) => x.status === "active" && x.data.title.trim()), autres = catalogue.map((x) => x.data.title.trim()).filter((x) => x.toLowerCase() !== name.toLowerCase()), sujet = p.product.category ? cat : name;
+    if (p.product.variants.some((v) => v.values.length > 1) || catalogue.some((x) => x.variants.length > 1)) out.push({ title: t(`${name} : quelle version choisir ?`, `${name}: which version to choose?`), kind: "question", why: t("Aide celui qui hésite entre deux versions.", "Helps people torn between two versions."), keyword: kw(t(`quel ${sujet} choisir`, `which ${sujet} to choose`)), intent: "commerciale" });
+    if (autres.length) out.push({ title: t(`${name} ou ${autres[0]} : lequel choisir ?`, `${name} or ${autres[0]}: which one to choose?`), kind: "comparison", why: t("Compare deux de vos produits, sans en écarter aucun.", "Compares two of your products without running either down."), keyword: kw(t(`${name} ou ${autres[0]}`, `${name} or ${autres[0]}`)), intent: "commerciale" });
+    if (faitsConfirmes(p).some((f) => /mati[eè]re|material|composition/i.test(`${f.key} ${f.label}`))) out.push({ title: t(`De quoi est fait ${name}, et ce que ça change`, `What ${name} is made of, and why it matters`), kind: "guide", why: t("Montre la matière, avec vos informations confirmées.", "Shows the material, using your confirmed details."), keyword: kw(t(`${sujet} matière`, `${sujet} material`)), intent: "informationnelle" });
+    if (p.product.category) out.push({ title: t(`${p.product.category} : ce qui fait le prix`, `${p.product.category}: what drives the price`), kind: "guide", why: t("Beaucoup cherchent un prix avant de choisir.", "Many people look for a price before choosing."), keyword: kw(t(`prix ${cat}`, `${cat} price`)), intent: "commerciale" });
+    for (const x of autres.slice(0, 4)) out.push({ title: t(`${x} au quotidien : où et comment en profiter`, `How to use ${x} day to day`), kind: "usage", why: t("Montre l'usage concret d'un autre de vos produits.", "Shows how another of your products is used."), keyword: kw(t(`utiliser ${x}`, `how to use ${x}`)), intent: "informationnelle" });
+  }
+  // Jamais deux fois la même idée, ni une idée déjà écrite.
+  const deja = new Set(listArticles(p.id).map((a) => a.title.trim().toLowerCase()));
+  return out.filter((x) => { const k = x.title.trim().toLowerCase(); return !deja.has(k) && !!deja.add(k); });
 }
 
 /** Consignes du stratège éditorial et SEO (sujets d'articles). */
