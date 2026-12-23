@@ -14,7 +14,8 @@ import type { Platform } from "./platforms";
 import { resolveSubject, type CreativeSubject } from "../creative-subject";
 import type { Atom } from "./copy";
 import { EditorialSchema, type Editorial } from "./creative-contract";
-import { platformSpec } from "./platforms";
+import { nativeFormatFor, platformSpec } from "./platforms";
+import { postVisualAspect } from "./post-aspect";
 
 export type OneKind = "image" | "carousel" | "video";
 /** Image : gratuit, image par l'IA (mise en page du studio) ou tout par l'IA. Vidéo : montage gratuit ou plans filmés par l'IA. */
@@ -53,12 +54,19 @@ function matiereDuSujet(p: Project, s: CreativeSubject | null | undefined): Atom
 /** Mode payant ? (gratuit : aucune dépense, jamais d'IA). */
 export const paidMode = (m: OneMode) => m !== "free";
 
-/** Coût avant création (micro-euros) : une production par réseau choisi. `cost` : coût probable (devis) ou plafond. */
-export function quoteOne(kind: OneKind, mode: OneMode, networks: number, cost: SocialDeps["estimate"], pages=1): number {
+/**
+ * Combien d'images ou de vidéos sont vraiment créées : les réseaux qui prennent le même format (Instagram et Facebook en portrait, Instagram et
+ * TikTok en vertical) reçoivent la même, payée une fois. Un carrousel est composé pour chaque réseau.
+ */
+export const creationsDistinctes = (kind: OneKind, networks: readonly string[]): number =>
+  kind === "carousel" ? networks.length : new Set(networks.map((n) => postVisualAspect({ network: n, format: nativeFormatFor(n as Platform, kind) }))).size;
+
+/** Coût avant création (micro-euros) : une production par format demandé (`networks` : les réseaux, ou un nombre déjà compté). `cost` : coût probable (devis) ou plafond. */
+export function quoteOne(kind: OneKind, mode: OneMode, networks: number | readonly string[], cost: SocialDeps["estimate"], pages=1): number {
   if (!paidMode(mode)) return 0;
   // Image : toujours une publication entière par l'IA (l'ancien « ai_image » est traité de la même façon).
   const unit = kind === "video" ? cost("video") : cost("ai_post");
-  return unit * Math.max(1, networks) * (kind==="carousel"?Math.max(2,pages):1);
+  return unit * Math.max(1, typeof networks === "number" ? networks : creationsDistinctes(kind, networks)) * (kind==="carousel"?Math.max(2,pages):1);
 }
 
 /** Paramètres de production correspondant au mode choisi. */

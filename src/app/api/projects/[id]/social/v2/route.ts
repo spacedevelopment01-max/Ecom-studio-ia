@@ -119,7 +119,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       z.object({ action: z.literal("edit"), text: z.string().min(3).max(600), confirm: z.boolean().optional(), maxCostEur: z.number().min(0).max(20).optional(), maxCostPct: z.number().min(0).max(100).optional(), planId: z.string().max(80).optional(), /** Retouche IA : coût vu et accepté par le client, en % du budget IA du mois. */ approvedPct: z.number().min(0).max(1000).optional() }),
       z.object({ action: z.literal("automation"), kind: z.enum(AUTOMATION_KINDS), config: z.record(z.string(), z.unknown()).optional() }),
       z.object({ action: z.literal("soi_meme"), cle: z.string().regex(/^[a-z0-9]{16,32}$/), networks: z.array(z.enum(PLATFORMS)).min(1).max(6), title: z.string().max(200).default(""), caption: z.string().max(12000).default(""), hashtags: z.string().max(500).default(""), link: z.string().max(500).nullable().default(null), media: z.array(z.string().max(64)).max(10).default([]), at: z.number().finite().nullable().default(null), brouillon: z.boolean().default(false) }),
-      z.object({ action: z.literal("quote_one"), kind: z.enum(["image", "carousel", "video"]), mode: z.enum(["free", "ai_image", "ai_post", "ai_video"]), networks: z.number().int().min(1).max(6), pages:z.number().int().min(1).max(10).optional() }),
+      z.object({ action: z.literal("quote_one"), kind: z.enum(["image", "carousel", "video"]), mode: z.enum(["free", "ai_image", "ai_post", "ai_video"]), networks: z.union([z.number().int().min(1).max(6), z.array(z.enum(PLATFORMS)).min(1).max(6)]), pages:z.number().int().min(1).max(10).optional() }),
       z.object({
         action: z.literal("create_one"),
         kind: z.enum(["image", "carousel", "video"]),
@@ -182,6 +182,11 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
         const job = enqueue({ userId: user.id, projectId: p.id, type: "social.v2.produce", label: L("Production des publications", "Producing posts"), payload: { projectId: p.id, ids: list,expectedInputs, allowPaid: true, maxCostEur: b.maxCostPct != null ? capPctToMicro(p.userId, b.maxCostPct, p.id) / 1e6 : b.maxCostEur, approvedEstimateMicro: b.approvedEstimateMicro ?? null, distinctImages: b.distinctImages ?? null, aiImages: b.aiImages ?? null, aiBackground: !!b.aiBackground, replace: !!b.replace } });
         return ok({ jobId: job.id });
       }
+      // Des vidéos à monter : en tâche de fond, gratuitement.
+      if (all(`SELECT 1 FROM posts WHERE project_id = ? AND format IN ('video','reel','short') AND id IN (${list.map(() => "?").join(",")})`, p.id, ...list).length) {
+        const job = enqueue({ userId: user.id, projectId: p.id, type: "social.v2.produce", label: L("Montage des vidéos", "Editing the videos"), payload: { projectId: p.id, ids: list, expectedInputs, allowPaid: false, aiOff: true, costCapMicro: 0, distinctImages: b.distinctImages ?? null, replace: !!b.replace } });
+        return ok({ jobId: job.id });
+      }
       // Gratuit (bibliothèque, rendu local) : immédiat, par lots de 30.
       return ok(await produceBatch(p, list, realSocialDeps(null, p, false), { allowPaid: false, maxCostEur: 0, batchSize: 30, distinctImages: b.distinctImages ?? null, replace: !!b.replace }));
     }
@@ -240,9 +245,10 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
           if(b.platforms.some(x=>!PLATFORM_SPECS[x.platform].formats.includes("carousel")||pages>PLATFORM_SPECS[x.platform].carouselMax))throw new Error("Réseau incompatible avec ce carrousel.");
         }
       } catch(e) {throw new HttpError(400,(e as Error).message);}
-      const quote = quoteOne(b.kind, b.mode, b.platforms.length, (k) => probableOf(deps, k),pages);
+      const reseaux = b.platforms.map((x) => x.platform);
+      const quote = quoteOne(b.kind, b.mode, reseaux, (k) => probableOf(deps, k),pages);
       // Plafond de la tâche (reprises comprises) : seul le coût réel est débité.
-      const capOne = quoteOne(b.kind, b.mode, b.platforms.length, deps.estimate,pages);
+      const capOne = quoteOne(b.kind, b.mode, reseaux, deps.estimate,pages);
       if (b.mode !== "free") {
         if (!ai) throw new HttpError(402, L("L'IA n'est pas active pour ce projet : pas de forfait, budget IA épuisé ou service d'IA arrêté. Choisissez la version gratuite.", "AI isn't active for this project: no plan, AI budget used up or AI service off. Choose the free version."));
         if (b.approvedEstimateMicro == null || b.approvedEstimateMicro < quote) throw new HttpError(409, L("Prix à accepter avant de lancer (il a pu changer) : vérifiez-le puis relancez.", "Price to accept before starting (it may have changed): check it and start again."));
@@ -255,6 +261,11 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
       if (params.allowPaid) {
         const job = enqueue({ userId: user.id, projectId: p.id, type: "social.v2.produce", label: b.kind === "video" ? L("Publication vidéo", "Video post") : L("Publication image", "Image post"), payload: { projectId: p.id, ids: one.ids,expectedInputs:productionInputVersions(p.id,one.ids), allowPaid: true, maxCostEur: capOne / 1e6, approvedEstimateMicro: quote, aiImages: params.aiImages ?? null, aiBackground: !!params.aiBackground } });
         return ok({ ...one, jobId: job.id, estimateMicro: quote });
+      }
+      // Un montage gratuit prend du temps : il se fait en tâche de fond, l'écran ne reste pas bloqué.
+      if (b.kind === "video") {
+        const job = enqueue({ userId: user.id, projectId: p.id, type: "social.v2.produce", label: L("Publication vidéo", "Video post"), payload: { projectId: p.id, ids: one.ids, expectedInputs: productionInputVersions(p.id, one.ids), allowPaid: false, aiOff: true, costCapMicro: 0, neuf: true } });
+        return ok({ ...one, jobId: job.id, estimateMicro: 0 });
       }
       const produced = await produceBatch(p, one.ids, realSocialDeps(null, p, false), { allowPaid: false, maxCostEur: 0, batchSize: 6 });
       return ok({ ...one, produced: produced.produced, notes: produced.notes, estimateMicro: 0 });

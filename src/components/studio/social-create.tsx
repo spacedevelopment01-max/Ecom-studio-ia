@@ -36,7 +36,7 @@ const VIDEO_FORMATS = new Set(["video", "reel", "short"]);
 export function VideoChoice({ value, onChange, ai, price }: { value: VideoMode; onChange: (m: VideoMode) => void; ai: boolean; price?: string }) {
   const t = useT();
   const options: [VideoMode, string, string, string][] = [
-    ["free", t("Montage gratuit du studio", "Free studio edit"), t("Les images et les plans de la banque, montés en vidéo verticale aux couleurs de la marque, avec titres animés et sous-titres.", "Your bank images and clips, edited into a vertical video in your colours, with animated titles and captions."), t("Gratuit", "Free")],
+    ["free", t("Montage gratuit du Studio", "Free Studio edit"), t("Les images et les plans de la banque, montés en vidéo verticale aux couleurs de la marque, avec titres animés et sous-titres.", "Your bank images and clips, edited into a vertical video in your colours, with animated titles and captions."), t("Gratuit", "Free")],
     ["ai_video", t("Plans filmés par l'IA", "AI-filmed shots"), t("L'IA filme des plans de l'activité ou du produit (sans personne inventée), puis le Studio monte la vidéo.", "AI films shots of your business or product (no made-up people), then the studio edits the video."), price ?? t("Payant · prix affiché avant", "Paid · price shown first")],
   ];
   return (
@@ -103,13 +103,13 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
     if (mode === "free" || !nets.length) return setQuote(mode === "free" ? 0 : null);
     let off = false;
     setQuote(null);
-    api<{ estimateMicro: number }>(`/api/projects/${id}/social/v2`, { body: { action: "quote_one", kind:requestKind, mode, networks: nets.length, pages:Math.max(1,Math.min(10,pages)) } })
+    api<{ estimateMicro: number }>(`/api/projects/${id}/social/v2`, { body: { action: "quote_one", kind:requestKind, mode, networks: nets, pages:Math.max(1,Math.min(10,pages)) } })
       .then((r) => !off && setQuote(r.estimateMicro))
       .catch(() => !off && setQuote(null));
     return () => {
       off = true;
     };
-  }, [id, kind, mode, nets.length, pages,requestKind]);
+  }, [id, kind, mode, nets.join(), pages,requestKind]);
   const create = async () => {
     if(carousel&&(pages<2||pages>10))return toast("bad",t("Un carrousel demande 2 à 10 blocs utiles, séparés par une ligne vide.","A carousel needs 2 to 10 useful blocks separated by a blank line."));
     if(contentKind==="quote"&&(!reviewAllowed||!content.trim()||!reviewSource.trim()))return toast("bad",t("Il faut la citation exacte, sa source et l'autorisation.","Supply the exact quote, its source and your authorization."));
@@ -119,7 +119,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
       const r = await api<{ ids: string[]; jobId?: string; produced?: number; notes?: string[]; warnings: string[] }>(`/api/projects/${id}/social/v2`, {
         body: { action: "create_one", angleId, kind:requestKind, mode,caption:content||undefined,editorial:kind==="image"?{structure:contentKind||undefined,blocks:contentKind==="quote"?[]:paragraphs.map(text=>({kind:contentKind==="checklist"?"check":contentKind==="tutorial"?"step":"paragraph",text})),...(contentKind==="quote"?{testimonial:{quote:content,author:reviewAuthor||undefined,source:reviewSource,verified:reviewAllowed,authorized:reviewAllowed}}:{})}:undefined, date, time, timezone: data.timezone || "Europe/Paris", platforms: nets.map((platform) => ({ platform, connectionId: data.accounts.find((a) => a.provider === platform && a.status === "active")?.id ?? null })), pillar: pillar || undefined, headline: headline.trim() || undefined, subject:subjectChoice(subjects.find((x) => x.key === subjectKey) ?? subjects[0]),request:request.trim()||undefined, approvedEstimateMicro: mode === "free" ? undefined : quote },
       });
-      toast("ok", r.jobId ? t("Publication créée : son visuel se prépare avec l'IA, puis elle attend la validation.", "Post created: its visual is being made with AI, then it waits for your approval.") : t(`Publication créée (${r.ids.length} réseau${r.ids.length > 1 ? "x" : ""}) : relisez-la puis validez-la.`, `Post created (${r.ids.length} network${r.ids.length > 1 ? "s" : ""}): review it, then approve it.`));
+      toast("ok", r.jobId ? kind === "video" ? t("Publication créée : sa vidéo se prépare, puis elle attend votre validation.", "Post created: its video is being made, then it waits for your approval.") : t("Publication créée : son visuel se prépare avec l'IA, puis elle attend la validation.", "Post created: its visual is being made with AI, then it waits for your approval.") : t(`Publication créée (${r.ids.length} réseau${r.ids.length > 1 ? "x" : ""}) : relisez-la puis validez-la.`, `Post created (${r.ids.length} network${r.ids.length > 1 ? "s" : ""}): review it, then approve it.`));
       for (const w of [...(r.warnings ?? []), ...(r.notes ?? [])].slice(0, 3)) toast("info", w);
       reload();
       onCreated();
@@ -232,6 +232,12 @@ export function BatchVisuals({ data, kind, reload }: { data: Data; kind: Kind; r
     setBusy(true);
     let produced = 0;
     try {
+      // Monter des vidéos prend du temps : tout part d'un coup en tâche de fond, l'avancement se suit en haut de l'écran.
+      if (kind === "video") {
+        await api(`/api/projects/${id}/social/v2`, { body: { action: "produce", ids: todo, allowPaid: false } });
+        toast("ok", t("C'est parti : les vidéos se montent, gratuitement. Elles arrivent dans « À valider et suivre ».", "Started: the videos are being edited, for free. They arrive in \"Review and track\"."));
+        return;
+      }
       setProgress({ done: 0, total: todo.length });
       for (let i = 0; i < todo.length; i += 3) {
         const r = await api<{ produced: number }>(`/api/projects/${id}/social/v2`, { body: { action: "produce", ids: todo.slice(i, i + 3), allowPaid: false } });

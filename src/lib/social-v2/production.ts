@@ -52,6 +52,8 @@ function libraryPool(projectId: string, kind: "image" | "video"): Asset[] {
     `SELECT a.*, (SELECT COUNT(*) FROM posts p WHERE p.project_id = a.project_id AND p.media LIKE '%' || a.id || '%' AND p.status != 'cancelled') uses
        FROM assets a WHERE a.project_id = ? AND a.kind = ? AND a.deleted_at IS NULL AND a.status != 'rejected'
         AND COALESCE(a.role, '') NOT IN ('logo','cutout','subtitles','video-poster','screenshot','favicon','ad')
+        -- Un plan brut de la banque (quelques secondes, sans titre ni marque) sert à monter une vidéo ; il n'est pas une publication.
+        AND NOT (a.kind = 'video' AND COALESCE(a.role, '') = 'clip')
         -- Visuels publicitaires (Publicités) : jamais repris pour une publication organique.
         AND NOT (a.kind = 'video' AND (COALESCE(json_extract(a.meta, '$.videoV2.intent'), '') IN ('video_ad','ugc') OR COALESCE(json_extract(a.meta, '$.kind'), '') = 'ugc'))
         -- Banque du thème (images libres de droits, vidéos du site) : jamais reprise dans une publication.
@@ -69,10 +71,12 @@ const aiFinal = (a: Asset) => {
   return a.origin === "generated" && (!!m.aiPost || !!m.finalImage);
 };
 
-function pick(r: Row, opts: { allowPaid: boolean; ai?: boolean; bg?: boolean }, pools: { image: Asset[]; video: Asset[] }): { method: ProduceMethod; paid: boolean } {
+function pick(r: Row, opts: { allowPaid: boolean; ai?: boolean; bg?: boolean; /** Demandée pour elle-même : une vidéo faite pour elle, jamais une ancienne. */ neuf?: boolean }, pools: { image: Asset[]; video: Asset[] }): { method: ProduceMethod; paid: boolean } {
   // Initial slots belong to their own consent, cap and receipts. Generic batch must not race or repay them.
   if(r.editorialData?.initialCreative)return {method:"none",paid:false};
-  if (needsVideo(r)) return pools.video.length ? { method: "library", paid: false } : { method: "video_v2", paid: opts.allowPaid };
+  // Vidéo : son prix accepté, ou demandée pour elle-même, elle est faite pour cette publication (23 décembre 2026 : « Plans filmés par
+  // l'IA » ressortait une ancienne vidéo). Un lot gratuit peut reprendre une vidéo déjà montée.
+  if (needsVideo(r)) return !opts.allowPaid && !opts.neuf && pools.video.length ? { method: "library", paid: false } : { method: "video_v2", paid: opts.allowPaid };
   // Image : toujours créée par l'IA (publication complète) ; sinon une image IA déjà validée du projet ; sinon rien.
   if (opts.allowPaid) return { method: "ai_post", paid: true };
   if (pools.image.some(a=>aiFinal(a)&&matchesEditorial(a,r))) return { method: "library", paid: false };
@@ -124,9 +128,10 @@ export const productionInputVersions=(projectId:string,ids:string[])=>{const p=l
  * (titre, points) doivent être les mêmes ; sinon chaque réseau a la sienne.
  */
 export function cleDePartage(r: PostBrief & { group_id?: string | null }): string | null {
-  if (!r.group_id || r.format !== "image") return null;
+  const video = VIDEO_FORMATS.has(r.format);
+  if (!r.group_id || (r.format !== "image" && !video)) return null;
   // Une publication qui désigne son produit (sa vraie photo, 29 novembre 2026) partage aussi son image, avec la même photo.
-  return stableHash("image-partagee-1", { groupe: r.group_id, format: postVisualAspect(r), titre: r.headline, demande: r.request ?? null, sujet: r.subject ?? null, editorial: r.editorial ?? null, ...(r.nativeBinding ? { produit: r.nativeBinding } : {}) });
+  return stableHash("image-partagee-1", { groupe: r.group_id, format: postVisualAspect(r), titre: r.headline, demande: r.request ?? null, sujet: r.subject ?? null, editorial: r.editorial ?? null, ...(video ? { video } : {}), ...(r.nativeBinding ? { produit: r.nativeBinding } : {}) });
 }
 
 /** Les `n` premières publications en image (dans l'ordre du calendrier) : celles dont le visuel est fait par l'IA. */
@@ -147,7 +152,7 @@ export function estimateProduction(p: Project, ids: string[], deps: Pick<SocialD
     // The quote and execution use the same angle-compatible stock; no false free reuse.
     const m0 = pick(r, { allowPaid: allowPaid && (!opts.aiImages || aiIds.has(r.id)), ai: aiIds.has(r.id), bg: opts.aiBackground }, ownPools);
     // Même image qu'une adaptation déjà payée du même groupe, au même format : rien de plus à payer.
-    const cle = m0.method === "ai_post" ? cleDePartage(r) : null, partagee = !!cle && partages.has(cle);
+    const cle = m0.method === "ai_post" || m0.method === "video_v2" ? cleDePartage(r) : null, partagee = !!cle && partages.has(cle);
     if (cle) partages.add(cle);
     const m = partagee ? { method: "library" as const, paid: false } : m0;
     const kind = m.method === "video_v2" ? "video" : m.method === "ads_v2" ? "ad" : m.method === "ai_post" ? "ai_post" : "image";
@@ -177,7 +182,7 @@ export type ProductionResult = { produced: number; skipped: number; failed: numb
  * Production d'un lot. `approvedEstimateMicro` : estimation vue et acceptée par le client — une production
  * payante n'est lancée que si elle a été acceptée et seulement dans le plafond `maxCostEur`.
  */
-export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, o: { onAcquired?:(postId:string,assetIds:string[])=>void;beforeDispatch?:()=>void;publicationQuote?:import('./bounded-production-quote').NativePublicationQuote;expectedInputs?:Record<string,string>;allowPaid: boolean; maxCostEur: number; approvedEstimateMicro?: number | null; batchSize?: number; /** Nombre d'images différentes voulu pour les publications du calendrier (vide : une par publication). */ distinctImages?: number | null; /** Les N premières publications en image : visuel entièrement créé par l'IA (payant, dans le plafond). */ aiImages?: number | null; /** Image de fond par l'IA, mise en page du studio (payant, dans le plafond). */ aiBackground?: boolean; /** Remplacer le visuel déjà posé (l'ancien reste dans la bibliothèque). */ replace?: boolean; /** Image de la banque choisie par le client comme fond des publications en image (gratuit). */ background?: Asset | null; /** Remplacement accepté : médias de chaque publication au moment de l'accord. Une publication dont le média a déjà changé (refaite, ou modifiée entre-temps) est sautée : jamais refaite ni repayée par une reprise de la tâche. */ replaceFrom?: Record<string, string> | null; /** Suivi visible : une publication à la fois (tâche de fond). */ progress?: (done: number, total: number) => void }): Promise<ProductionResult> {
+export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, o: { onAcquired?:(postId:string,assetIds:string[])=>void;beforeDispatch?:()=>void;publicationQuote?:import('./bounded-production-quote').NativePublicationQuote;expectedInputs?:Record<string,string>;/** Demandées pour elles-mêmes (une publication créée par le client) : jamais une ancienne vidéo à la place. */ neuf?: boolean; allowPaid: boolean; maxCostEur: number; approvedEstimateMicro?: number | null; batchSize?: number; /** Nombre d'images différentes voulu pour les publications du calendrier (vide : une par publication). */ distinctImages?: number | null; /** Les N premières publications en image : visuel entièrement créé par l'IA (payant, dans le plafond). */ aiImages?: number | null; /** Image de fond par l'IA, mise en page du studio (payant, dans le plafond). */ aiBackground?: boolean; /** Remplacer le visuel déjà posé (l'ancien reste dans la bibliothèque). */ replace?: boolean; /** Image de la banque choisie par le client comme fond des publications en image (gratuit). */ background?: Asset | null; /** Remplacement accepté : médias de chaque publication au moment de l'accord. Une publication dont le média a déjà changé (refaite, ou modifiée entre-temps) est sautée : jamais refaite ni repayée par une reprise de la tâche. */ replaceFrom?: Record<string, string> | null; /** Suivi visible : une publication à la fois (tâche de fond). */ progress?: (done: number, total: number) => void }): Promise<ProductionResult> {
   const cap = Math.round(o.maxCostEur * EUR);
   const allowPaid = o.allowPaid && deps.aiActive && o.approvedEstimateMicro != null && o.approvedEstimateMicro <= cap;
   const notes: string[] = [];
@@ -199,14 +204,14 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
     o.progress?.(done++, rows.length);
     const own= p.business==='services'?contentStrategy(p.id,"post",r.id):null;
     const scopedPools=own?{image:pools.image.filter(a=>mediaAngleMatches(a,p.id,own)),video:pools.video.filter(a=>mediaAngleMatches(a,p.id,own))}:pools,ownPools={image:scopedPools.image.filter(a=>matchesNativeOffer(a,r,p)),video:scopedPools.video.filter(a=>matchesNativeOffer(a,r,p))};
-    const exact=o.publicationQuote?.reused?o.publicationQuote.reuse:undefined;const m=exact?{method:"library" as const,paid:false}:pick(r, { allowPaid: allowPaid && (!o.aiImages || aiIds.has(r.id)), ai: aiIds.has(r.id), bg: o.aiBackground }, ownPools);
+    const exact=o.publicationQuote?.reused?o.publicationQuote.reuse:undefined;const m=exact?{method:"library" as const,paid:false}:pick(r, { allowPaid: allowPaid && (!o.aiImages || aiIds.has(r.id)), ai: aiIds.has(r.id), bg: o.aiBackground, neuf: o.neuf || o.replace }, ownPools);
     let out: MediaResult | null = null, dite = false;
     try {
       assertCurrent();
       if(o.publicationQuote&&o.publicationQuote.postId!==r.id)throw new Error('Le devis ne désigne pas ce brouillon.');
       if(r.nativeBinding){if(needsVideo(r)||r.format==='text')throw new Error(L("Ici, on prépare seulement les images et les carrousels. Les textes et les vidéos se font dans leur propre création.", "Only images and carousels are prepared here. Text and videos have their own creation."));forGeneration=m.method==='ai_post';native=nativeSocialSubject(loadProject(p.id),o.publicationQuote&&forGeneration?{...r,request:o.publicationQuote.instruction,nativeBinding:o.publicationQuote.binding}:r,forGeneration);}
       assertContentAlignment(p.id, "post", r.id);
-      const cle = !exact && !o.publicationQuote && m.method === "ai_post" ? cleDePartage(r) : null, deja = cle ? partagees.get(cle) : undefined, dejaAsset = deja ? getAsset(deja) : null;
+      const cle = !exact && !o.publicationQuote && (m.method === "ai_post" || m.method === "video_v2") ? cleDePartage(r) : null, deja = cle ? partagees.get(cle) : undefined, dejaAsset = deja ? getAsset(deja) : null;
       if (dejaAsset && !dejaAsset.deleted_at && dejaAsset.status !== "rejected" && matchesPostAspect(dejaAsset, r)) {
         out = { assetId: dejaAsset.id, costMicro: 0, by: "library", ...legendes.get(cle!) };
       } else if (m.method === "none") {
@@ -248,7 +253,7 @@ export async function produceBatch(p: Project, ids: string[], deps: SocialDeps, 
       continue;
     }
     used.set(out.assetId, (used.get(out.assetId) ?? 0) + 1);
-    { const cle = m.method === "ai_post" ? cleDePartage(r) : null; if (cle && !partagees.has(cle)) { partagees.set(cle, out.assetId); if (out.legende) legendes.set(cle, { legende: out.legende, titre: out.titre }); } }
+    { const cle = m.method === "ai_post" || m.method === "video_v2" ? cleDePartage(r) : null; if (cle && !partagees.has(cle)) { partagees.set(cle, out.assetId); if (out.legende) legendes.set(cle, { legende: out.legende, titre: out.titre }); } }
     const media=out.assetIds??[out.assetId];
     if(r.format==="carousel" && (media.length<2 || new Set(media).size!==media.length)){res.failed++;notes.push(L(`${nomDe(r)} : il manque des images à ce carrousel.`, `${nomDe(r)}: this carousel is missing images.`));continue;}
     if(media.some(aid=>{const a=getAsset(aid);return !a||a.project_id!==p.id||a.deleted_at||a.status==="rejected";})){res.failed++;notes.push(L(`${nomDe(r)} : l'image n'est plus disponible, la version d'avant est gardée.`, `${nomDe(r)}: the image is no longer available, the previous version is kept.`));continue;}

@@ -29,7 +29,7 @@ import { AngleAConfirmer, ConvientToujours } from "./publications-angle";
 import { Dot, estRelie, etatDe, FORMATS, NET, useRelecture } from "./publications-commun";
 import { VisualChoice } from "./visual-choice";
 import { useAdresse } from "./adresse";
-import { BatchVisuals, CreateOnePanel } from "./social-create";
+import { VideoChoice, BatchVisuals, CreateOnePanel } from "./social-create";
 import { EditedVideos } from "./video-gallery";
 import { GuidedVideo } from "./guided-video";
 
@@ -631,6 +631,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
   if (!v || !f) return <Modal open onClose={onClose} title={t("Publication", "Post")}>{error && !v ? <p role="alert" className="text-sm text-bad">{error}</p> : <div className="grid place-items-center py-10"><Spinner /></div>}</Modal>;
   const p = v.post, etat = etatDe(p, relie);
   const locked = ["publishing", "published", "uncertain"].includes(p.status);
+  const enVideo = ["video", "reel", "short"].includes(p.format);
   const run = async (quoi: string, fn: () => Promise<void>) => {
     if (busy) return;
     setBusy(quoi);
@@ -748,7 +749,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
         </div>
         </fieldset>
         </div>
-        {!locked && <details className="rounded-2xl border border-line" data-visuel-ia><summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium">{f.media.length > 0 ? t("Refaire l'image avec l'IA", "Remake the image with AI") : t("Créer l'image avec l'IA", "Create the image with AI")}</summary><div className="px-4 pb-4"><PostVisualMaker postId={p.id} ai={!!data.ai} hasMedia={f.media.length > 0} avant={modifie ? async () => { await enregistre(); } : undefined} onDone={async () => (setF(null), await refresh())} /></div></details>}
+        {!locked && <details className="rounded-2xl border border-line" data-visuel-ia><summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-medium">{enVideo ? (f.media.length > 0 ? t("Refaire la vidéo", "Remake the video") : t("Créer la vidéo", "Create the video")) : f.media.length > 0 ? t("Refaire l'image avec l'IA", "Remake the image with AI") : t("Créer l'image avec l'IA", "Create the image with AI")}</summary><div className="px-4 pb-4"><PostVisualMaker postId={p.id} video={enVideo} ai={!!data.ai} hasMedia={f.media.length > 0} avant={modifie ? async () => { await enregistre(); } : undefined} onDone={async () => (setF(null), await refresh())} /></div></details>}
         <div className="grid gap-3 rounded-2xl bg-paper-2 p-4 text-sm" data-reprendre>
           <p className="font-medium">{t("S'en resservir", "Use it again")}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -799,7 +800,7 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
 // ------------------------------------------------------------------ choix du visuel
 
 /** Visuel d'UNE publication : le client choisit (gratuit / image IA / publication entièrement IA), voit le prix, accepte. */
-function PostVisualMaker({ postId, ai, hasMedia, avant, onDone }: { postId: string; ai: boolean; hasMedia: boolean; /** Ce qui vient d'être écrit est gardé avant de créer l'image. */ avant?: () => Promise<void>; onDone: () => Promise<void> }) {
+function PostVisualMaker({ postId, ai, video = false, hasMedia, avant, onDone }: { postId: string; ai: boolean; /** Une publication en vidéo : montage gratuit, ou plans filmés par l'IA. */ video?: boolean; hasMedia: boolean; /** Ce qui vient d'être écrit est gardé avant de créer l'image. */ avant?: () => Promise<void>; onDone: () => Promise<void> }) {
   const { id } = useProject();
   const t = useT();
   const toast = useToast();
@@ -821,7 +822,8 @@ function PostVisualMaker({ postId, ai, hasMedia, avant, onDone }: { postId: stri
   const make = () => go(async () => {
     await avant?.();
     if (mode === "free") {
-      const r = await api<{ produced: number; notes: string[] }>(url, { body: { action: "produce", ids: [postId], allowPaid: false, replace: true } });
+      const r = await api<{ produced: number; notes: string[]; jobId?: string }>(url, { body: { action: "produce", ids: [postId], allowPaid: false, replace: true } });
+      if (r.jobId) { toast("ok", t("La vidéo se monte, gratuitement : elle arrive ici dans quelques minutes.", "The video is being edited, for free: it arrives here in a few minutes.")); await onDone(); return; }
       toast(r.produced ? "ok" : "bad", r.produced ? t("Visuel créé gratuitement.", "Visual created for free.") : (r.notes[0] ?? t("Aucun visuel créé.", "No visual created.")));
       await onDone();
       return;
@@ -839,10 +841,11 @@ function PostVisualMaker({ postId, ai, hasMedia, avant, onDone }: { postId: stri
   });
   return (
     <div className="grid gap-3" data-post-visual>
-      <VisualChoice value={mode} onChange={(m) => (setMode(m), setEst(null))} ai={ai} name={`visual-mode-${postId}`} />
-      {hasMedia && <p className="text-xs text-muted">{t("Le visuel actuel est remplacé ; il reste dans votre bibliothèque.", "The current visual is replaced; it stays in your library.")}</p>}
+      {video ? <VideoChoice value={mode === "free" ? "free" : "ai_video"} onChange={(m) => (setMode(m === "free" ? "free" : "ai_post"), setEst(null))} ai={ai} />
+        : <VisualChoice value={mode} onChange={(m) => (setMode(m), setEst(null))} ai={ai} name={`visual-mode-${postId}`} />}
+      {hasMedia && <p className="text-xs text-muted">{video ? t("La vidéo actuelle est remplacée ; elle reste dans vos fichiers.", "The current video is replaced; it stays in your files.") : t("Le visuel actuel est remplacé ; il reste dans vos fichiers.", "The current visual is replaced; it stays in your files.")}</p>}
       {!est ? (
-        <div><Button size="sm" variant="signal" loading={busy} disabled={mode !== "free" && !ai} onClick={make} data-action="post-visual">{mode === "free" ? t("Créer le visuel (gratuit)", "Create the visual (free)") : t("Voir le prix", "See the price")}</Button></div>
+        <div><Button size="sm" variant="signal" loading={busy} disabled={mode !== "free" && !ai} onClick={make} data-action="post-visual">{mode === "free" ? video ? t("Monter la vidéo (gratuit)", "Edit the video (free)") : t("Créer le visuel (gratuit)", "Create the visual (free)") : t("Voir le prix", "See the price")}</Button></div>
       ) : (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span>{t(`Coût probable : ${budget.label(est.estimateMicro)} (une reprise éventuelle est décomptée et annoncée).`, `Likely cost: ${budget.label(est.estimateMicro)} (any redo is counted and announced).`)}</span>
