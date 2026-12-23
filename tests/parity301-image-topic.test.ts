@@ -60,6 +60,15 @@ it('le prompt devisé égale celui du worker et des adaptateurs ; sujet suivant 
  const adapter=providers.imageReferencePrompt(providers.ambiancePrompt({prompt:fake.log.prompts[0],aspect:'16:9',reference:false}),[]);expect(adapter).toBe(quotedPrompts[0]);const body=qwenImageBody({model:'qwen-image-plus',prompt:adapter,aspect:'16:9',references:[],people:false});expect(JSON.stringify(body)).toContain(a);
  const next=await quoteNativeImageGeneration(f.u,f.pid,crypto.randomUUID(),{...request,topic:b});expect(next.reused).toBe(0);expect(next.maximumMicro).toBeGreaterThan(0);expect(all('SELECT id FROM ai_calls WHERE project_id=?',f.pid)).toHaveLength(0);expect(fetch).not.toHaveBeenCalled();
 });
+it('la même demande une seconde fois : la même image ne se repaie pas, « une autre » en fait une vraiment différente (23 décembre 2026)',async()=>{
+ const f=await fixture(),request={kind:'ambiance' as const,aspect:'16:9' as const,topic:'un atelier lumineux, matériaux posés',count:1,allowGenerate:true},operationId=crypto.randomUUID(),q=await quoteNativeImageGeneration(f.u,f.pid,operationId,request);
+ const j=enqueue({userId:f.u.id,projectId:f.pid,type:'image.v2',label:'Même demande',payload:{projectId:f.pid,request,nativeImageQuote:{operationId,token:q.approvalToken},costCapMicro:q.maximumMicro},maxAttempts:1}),claimed=claimNext(['image.v2'])!,fake=mockDeps({reviewFor:()=>review(9)});
+ completeJob(j.id,await runNativeImageGeneration(new JobContext(claimed),fake.deps));
+ const encore=await quoteNativeImageGeneration(f.u,f.pid,crypto.randomUUID(),request);expect(encore).toMatchObject({maximumMicro:0,reused:1});
+ const op=crypto.randomUUID(),autre={...request,autre:1},nouvelle=await quoteNativeImageGeneration(f.u,f.pid,op,autre);expect(nouvelle.maximumMicro).toBeGreaterThan(0);expect(nouvelle.reused).toBe(0);
+ const j2=enqueue({userId:f.u.id,projectId:f.pid,type:'image.v2',label:'Une autre',payload:{projectId:f.pid,request:autre,nativeImageQuote:{operationId:op,token:nouvelle.approvalToken},costCapMicro:nouvelle.maximumMicro},maxAttempts:1}),c2=claimNext(['image.v2'])!;
+ completeJob(j2.id,await runNativeImageGeneration(new JobContext(c2),fake.deps));expect(fake.log.prompts).toHaveLength(2);expect(fake.log.prompts[1]).toContain(request.topic);expect(fake.log.prompts[1]).not.toBe(fake.log.prompts[0]);
+});
 it('un devis signé de l’ancien brief fermé est refusé avant tout appel',async()=>{
  const f=await fixture(),operationId=crypto.randomUUID(),request={kind:'ambiance' as const,topic,aspect:'16:9' as const},original=briefModule.buildBrief,legacy=vi.spyOn(briefModule,'buildBrief').mockImplementation((...a)=>{const b=original(...a);delete (b as any).requestedTopic;b.version=BRIEF_VERSION;return b;});
  const q=await quoteNativeImageGeneration(f.u,f.pid,operationId,request);legacy.mockRestore();await expect(checkedNativeImageApproval(f.u,f.pid,operationId,request,q.approvalToken,true)).rejects.toMatchObject({code:'image_quote_stale'});expect(fetch).not.toHaveBeenCalled();

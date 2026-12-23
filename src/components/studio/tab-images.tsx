@@ -421,8 +421,12 @@ function CreateImage({ services, q, onStarted,preparation }: { preparation?:Them
     sending.current=true;
     setBusy(true);
     try {
-      const operationId=operation.current??(operation.current=crypto.randomUUID()),request={...(preparation?{themePlacement:preparation.themePlacement}:{}),kind:f.kind,aspect:f.aspect,topic:f.topic.trim()||undefined,count:f.count,allowGenerate:true,noStock:true};
-      const quote=await api<{jobId?:string;approvalToken:string;maximumMicro:number;estimatePct:number;maximumPct:number;maximumCalls:number}>(`/api/projects/${id}/images/v2`,{body:{action:'quote',operationId,request}});
+      const demande={...(preparation?{themePlacement:preparation.themePlacement}:{}),kind:f.kind,aspect:f.aspect,topic:f.topic.trim()||undefined,count:f.count,allowGenerate:true,noStock:true};
+      type Devis={jobId?:string;approvalToken:string;maximumMicro:number;estimatePct:number;maximumPct:number;maximumCalls:number};
+      const devis=(operationId:string,request:typeof demande&{autre?:number})=>api<Devis>(`/api/projects/${id}/images/v2`,{body:{action:'quote',operationId,request}});
+      let operationId=operation.current??(operation.current=crypto.randomUUID()),request:typeof demande&{autre?:number}=demande,quote=await devis(operationId,request);
+      // La même demande déjà faite : il veut une autre image, pas la même rendue une seconde fois.
+      for(let k=1;!preparation&&!quote.jobId&&!(quote.maximumMicro>0)&&k<=12;k++){operationId=operation.current=crypto.randomUUID();request={...demande,autre:k};quote=await devis(operationId,request);}
       if(quote.jobId){onStarted(quote.jobId);return;}
       if(quote.maximumMicro>0&&!(await cost.confirm('image',{quote})))return;
       const r = await api<{ jobId?: string }>(`/api/projects/${id}/images/v2`, { body: { action:'generate',operationId,request,approvalToken:quote.approvalToken,confirmation:true } });

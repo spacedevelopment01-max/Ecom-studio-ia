@@ -289,7 +289,7 @@ export function generationPrompt(b: VisualBrief, extra?: string | null): string 
     b.support === "ad" ? "Photographie de campagne publicitaire haut de gamme pour les réseaux sociaux : un seul point focal net, lumière naturelle ou dorée travaillée, matières et textures riches, faible profondeur de champ, étalonnage soigné, bel espace libre, réaliste et crédible (jamais un rendu 3D, jamais un dessin)." : "",
     !requestedScene&&f.action ? `Action : ${f.action}.` : "",
     !requestedScene&&f.environment ? `Décor : ${f.environment}.` : "",
-    requestedScene?`Ambiance : ${d.mood}. La composition, le décor et l’éclairage suivent la demande explicite ; ne pas leur substituer une scène automatique.`:`Composition : ${b.composition}. Lumière : ${b.lighting}. Prise de vue : ${b.framing}. Ambiance : ${d.mood}.`,
+    requestedScene?`Ambiance : ${d.mood}. La composition, le décor et l’éclairage suivent la demande explicite ; ne pas leur substituer une scène automatique.${b.variant&&b.variant.index>0?` Autre proposition de la même demande, nettement différente : ${b.variant.angle}, ${b.variant.light}.`:""}`:`Composition : ${b.composition}. Lumière : ${b.lighting}. Prise de vue : ${b.framing}. Ambiance : ${d.mood}.`,
     b.palette.length ? `Touches de couleur en accord avec ${b.palette.join(", ")}.` : "",
     // Zone calme décrite comme une surface, sans jamais parler de texte (essai ARVEN : « zone gardée calme pour un
     // texte » a fait écrire un faux texte à cet endroit).

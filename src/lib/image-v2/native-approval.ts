@@ -36,6 +36,8 @@ export const NativeImageRequestSchema=z.object({
  topic:z.string().max(200).optional(),allowGenerate:z.boolean().optional(),noStock:z.boolean().optional(),broad:z.boolean().optional(),silhouettes:z.boolean().optional(),
  /** « Mets mon produit dans une scène » lancé depuis l'atelier (rapport 10, point 3) : inscrit dans « Mes créations ». */
  atelier:z.object({mode:z.enum(['sina','ensemble','moi'])}).optional(),
+ /** La même demande, encore : une autre image, différente de celles déjà faites (jamais la même rendue une seconde fois). */
+ autre:z.number().int().min(1).max(40).optional(),
 });
 export type NativeImageRequest=z.infer<typeof NativeImageRequestSchema>;
 type Cost=ReturnType<typeof boundedImageRequestsQuote>;
@@ -50,7 +52,7 @@ async function inputFor(userId:string,pid:string,request:NativeImageRequest){
  const kind=placement?(placement.request.role==='packshot'?'packshot':placement.request.role==='detail'?'product_image':p.business==='services'?'trade_photo':'usage_scene'):intent.kind;
  const support=request.support??intent.support??'site',refs=placement?placement.request.referenceAssetIds:PRODUCT_KINDS.includes(kind)&&p.business==='products'?productReferences(pid,request.topic??request.text??""):[];
  const pins=refs.map(aid=>{const a=getAsset(aid);if(!a)throw new HttpError(409,'La référence manque.');return pinImageAsset(userId,pid,aid,a.version);}),count=request.count??1;
- const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
+ const requests:ImageRequestV2[]=Array.from({length:count},(_,index)=>({kind,support,aspect:request.aspect??defaultAspect(support,kind),topic:request.topic??(request.kind?null:request.text??null),count:1,variant:request.autre?request.autre*5+index:count>1?index:null,references:refs,noStock:true,allowGenerate:true,attemptLimit:1,allowDirectionChange:false,singleReviewCall:true,...(placement?{instructions:placement.request.request,peopleAllowed:false,slot:`theme:${placement.request.role}:${placement.plan.contextHash}:${placement.request.key}`,themePlacement:request.themePlacement}:{})}));
  assertJobEntitlements('image.v2',pid,{request:requests[0]});
  const scope=imageBindingHash({projectId:pid,userId,request,pins,strategy:strategyStamp(pid),product:p.product,services:p.services,brand:p.brand,settings:p.settings,wording:loadWordingRules(pid)});
  return{p,requests,scope};
