@@ -527,7 +527,7 @@ export function withoutExampleProducts(html: string, real: string[] = []): strin
 }
 
 /** Une prestation du client (profil des services) : son nom, ses mots, sa durée, son prix. `surDevis` : il fait des devis. */
-export type TenuePrestation = { name: string; duration: string | null; price: string | null; description?: string | null; surDevis?: boolean };
+export type TenuePrestation = { name: string; duration: string | null; price: string | null; description?: string | null; surDevis?: boolean; /** La page de son site qui l'explique : son nom y mène. */ to?: string | null };
 /**
  * La durée et le prix sont facultatifs (22 décembre 2026) : l'onglet « Activité » dit qu'ils ne s'affichent que s'il les donne, et le
  * site écrivait « Durée : À compléter », ce qui empêchait un plombier de le mettre en ligne. Sans durée, ses mots à lui prennent la
@@ -542,7 +542,7 @@ export const prixDePrestation = (p: TenuePrestation): string => p.price || (p.su
  */
 export function withTenuePrestations(html: string, list: TenuePrestation[]): string {
   if (!list.length || !/\sdata-tn-prestations\b/.test(html)) return html;
-  const row = (p: TenuePrestation) => { const d = detailDePrestation(p), prix = prixDePrestation(p); return `<li><b>${esc(p.name)}</b>${d ? `<span>${esc(d)}</span>` : ""}${prix ? `<i>${esc(prix)}</i>` : ""}</li>`; };
+  const row = (p: TenuePrestation) => { const d = detailDePrestation(p), prix = prixDePrestation(p); return `<li><b>${p.to ? `<a href="#" onclick="return false" data-go="${esc(p.to)}">${esc(p.name)}</a>` : esc(p.name)}</b>${d ? `<span>${esc(d)}</span>` : ""}${prix ? `<i>${esc(prix)}</i>` : ""}</li>`; };
   // Une seule liste : toutes les prestations ; plusieurs listes (rubriques d'une carte) : la première les reçoit, les autres restent écrites.
   let done = false;
   return markMissing(html.replace(/(<ul class="tn-liste-p"[^>]*>)[\s\S]*?(<\/ul>)/g, (m, a: string, b: string) => { if (done) return m; done = true; return `${a}${list.slice(0, 40).map(row).join("")}${b}`; }));

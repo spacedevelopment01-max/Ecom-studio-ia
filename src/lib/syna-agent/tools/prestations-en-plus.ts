@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { HttpError } from "../../auth";
-import { ajouterEnPlus } from "../../contenus/prestations-en-plus";
+import { ajouterEnPlus, dejaRepondu } from "../../contenus/prestations-en-plus";
 import { L } from "../../i18n-server";
 import type { AgentTool } from "../types";
 import { project } from "./common";
@@ -23,8 +23,9 @@ const vendre: AgentTool<z.infer<typeof args>> = {
   name: "prestations.vendre", module: "services", kind: "write", needsProject: true, natif: true,
   description: "Ajoute à une entreprise de services un contrat d'entretien ou une carte cadeau (gratuit) : une vraie prestation dans sa liste, avec sa page et sa demande sur son site d'aujourd'hui. Tout vient de lui, mot pour mot : entretien veut prix, compris, duree, fin ; cadeau veut montants, validite, reglement, remise. Rappelé avec le même genre, met à jour.",
   args,
-  run: (ctx, a) => {
-    const p = project(ctx), manque = DEMANDER[a.genre].filter(([k]) => { const v = (a as Record<string, unknown>)[k]; return !v || (Array.isArray(v) && !v.length); });
+  run: (ctx, dit) => {
+    // Ce qu'il a déjà répondu ne se redemande pas : « passe mon contrat à 160 € » ne change que le prix.
+    const p = project(ctx), a = { ...dejaRepondu(p, dit.genre), ...dit }, manque = DEMANDER[a.genre].filter(([k]) => { const v = (a as Record<string, unknown>)[k]; return !v || (Array.isArray(v) && !v.length); });
     if (p.business !== "services") return { ok: false, summary: L("Dans une boutique, une carte cadeau se crée comme un produit, chez ta plateforme.", "In a shop, a gift card is created as a product, on your platform.") };
     if (manque.length) return { ok: false, internal: true, summary: `Demande-lui en une fois : ${manque.map(([, quoi]) => quoi).join(" ; ")}. Rien ne se devine, surtout pas le prix.` };
     try {

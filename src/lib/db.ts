@@ -855,6 +855,14 @@ CREATE TABLE IF NOT EXISTS relectures_du_site (
   relecture_json TEXT NOT NULL,
   PRIMARY KEY (project_id, mois)
 );
+-- Ses réponses pour un contrat d'entretien ou une carte cadeau (engagement 13) : changer un prix ne lui fait jamais tout réécrire.
+CREATE TABLE IF NOT EXISTS prestations_en_plus (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  genre TEXT NOT NULL,
+  reponses_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, genre)
+);
 
 CREATE TABLE IF NOT EXISTS quality_checks (
   id TEXT PRIMARY KEY,

@@ -77,6 +77,8 @@
 .ctw .tn-engagements li:last-child{border-bottom:1px solid color-mix(in srgb,var(--tn-encre) 30%,transparent)}
 .ctw .tn-engagements li b{display:block;font-family:var(--f-title);font-weight:400;font-size:31px;line-height:1.04;letter-spacing:-.015em}
 .ctw .tn-engagements li small{font-size:16px;margin-top:8px}
+/* une ligne seule, sans son explication (ce qu'un contrat comprend) : toute la largeur, d'une taille qui se lit d'un coup */
+.ctw .tn-engagements li b:only-child{grid-column:1/-1;font-size:22px;line-height:1.2}
 /* « deux colonnes » : des blocs courts, deux par rang */
 .ctw .tn-engagements[data-tn-c="deux-colonnes"] .tn-promesses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
 .ctw .tn-engagements[data-tn-c="deux-colonnes"] li{padding:14px 0 20px;border-top:1.5px solid var(--tn-encre);border-bottom:0}
@@ -514,6 +516,7 @@
   .ctw .tn-engagements .tn-promesses{margin-top:30px}
   .ctw .tn-engagements li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 40px;align-items:baseline;padding:22px 0}
   .ctw .tn-engagements li b{font-size:40px}
+  .ctw .tn-engagements li b:only-child{font-size:27px}
   .ctw .tn-engagements li small{margin:0;font-size:17px}
   .ctw .tn-engagements[data-tn-c="deux-colonnes"]{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 56px;align-items:start;padding-left:max(40px,calc(50% - 540px));padding-right:max(40px,calc(50% - 540px))}
   .ctw .tn-engagements[data-tn-c="deux-colonnes"] .tn-promesses{margin-top:8px;gap:0 32px}

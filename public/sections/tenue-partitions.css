@@ -282,7 +282,7 @@
 .ctw .tn-presentation{padding:56px 20px 0;text-align:center}
 .ctw .tn-presentation small{font-size:16px}
 .ctw .tn-presentation h1{margin-top:10px;font-size:calc(46px*var(--tn-k));line-height:1;text-wrap:balance}
-.ctw .tn-presentation p{max-width:34em;margin:16px auto 0;font-size:17px;color:var(--tn-texte)}
+.ctw .tn-presentation p{max-width:34em;margin:16px auto 0;font-size:17px;color:var(--tn-texte);text-wrap:balance}
 .ctw .tn-presentation::after{content:"";display:block;width:44px;height:3px;margin:26px auto 0;background-color:var(--tn-accent)}
 /* le titre à gauche, sous un filet */
 .ctw .tn-presentation[data-tn-c="gauche"]{padding-top:44px;text-align:left}

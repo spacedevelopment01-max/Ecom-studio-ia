@@ -15,7 +15,7 @@ import { id, now, one, run } from "@/lib/db";
 import { composeShop } from "@/lib/engine/shop";
 import { runWithLang } from "@/lib/i18n-server";
 import { createProduct } from "@/lib/products/catalog";
-import { currentTheme, loadProject, saveThemeVersion } from "@/lib/projects";
+import { currentTheme, loadProject, saveServices, saveThemeVersion } from "@/lib/projects";
 import { sha256 } from "@/lib/secrets";
 import { mettreLeSiteEnLigne } from "@/lib/sites/a-jour";
 import { relectureDuMois } from "@/lib/sites/relecture";
@@ -24,6 +24,7 @@ import { serveSite } from "@/lib/sites/serve";
 import { studioAddress } from "@/lib/sites/store";
 import { CAHIERS, cahier } from "@/lib/syna-agent/cerveau/cahiers";
 import { NOTICES } from "@/lib/syna-agent/cerveau/notices";
+import { customThemeExport } from "@/lib/syna-agent/custom-theme/install";
 import * as S from "@/lib/syna-agent/custom-theme/theme";
 import { saveShopOffers } from "@/lib/syna-agent/product-features";
 import { offersTools } from "@/lib/syna-agent/tools/offers";
@@ -49,7 +50,7 @@ describe("un site monté par SINA", () => {
     const p = loadProject(pid), t = S.loadCustomTheme(pid)!, pg = t.pages.find((x) => x.key === "entretien")!;
     expect(p.services.services.map((s) => [s.name, s.price])).toEqual([["Recherche de fuite", "90 €"], ["Contrat d'entretien", "140 € par an"]]);
     expect(p.services.services[1].description).toBe("Une visite chaque automne, et l'hiver passe sans surprise. Compris : Une visite par an, Le remplacement des joints.");
-    expect(t).toMatchObject({ rev: rev + 1, motif: "Page « Contrat d'entretien »", menu: [{ to: "prestations", children: [{ label: "Contrat d'entretien", to: "entretien" }] }, { to: "about" }, { to: "contact" }] });
+    expect(t).toMatchObject({ rev: rev + 1, motif: "Page « Contrat d'entretien »", menu: [{ to: "prestations", children: [{ label: "Tout voir", to: "prestations" }, { label: "Contrat d'entretien", to: "entretien" }] }, { to: "about" }, { to: "contact" }] });
     // La page garde la disposition que son site donne déjà à cette pièce, et n'a rien à compléter ni rien d'inventé.
     expect(pg.sections.map((s) => s.id)).toEqual(["tn-presentation", "tn-engagements", "tn-deroule", "tn-questions", "tn-devis"]);
     expect(pg.sections[0].construction).toBe("gauche");
@@ -58,6 +59,11 @@ describe("un site monté par SINA", () => {
     for (const x of ["140 € par an", "Une visite par an", "Le remplacement des joints", "Un an, à partir de la signature.", "Il s'arrête au bout de l'année, sans rien à faire.", "Rien à payer ici"]) expect(dit).toContain(x);
     expect(await fr(() => mettreLeSiteEnLigne(pid, u.id))).toEqual([]);
     const html = await page(pid, "/pages/entretien"), host = studioAddress(pid)!.hostname;
+    // Dans la liste des prestations, son nom mène à sa page ; celle qui n'en a pas reste un simple nom.
+    const liste = await page(pid, "/pages/prestations");
+    expect(liste).toMatch(/<b><a href="\/pages\/entretien">Contrat d&#0?39;entretien<\/a><\/b>|<b><a href="\/pages\/entretien">Contrat d'entretien<\/a><\/b>/); expect(liste).toContain("<b>Recherche de fuite</b>");
+    // Le menu déroulant du formulaire a son trait, comme les autres champs : jamais un cadre autour (celui des tailles d'une boutique).
+    const styles = [...compileTheme(customThemeExport(pid)!.spec as ThemeSpec).values()].join(" "); expect(styles).toContain("select.tn-choix{"); expect(styles).not.toMatch(/\.tn \.tn-choix\{/);
     expect(html).toContain("140 € par an"); expect(await page(pid, "/")).toContain('href="/pages/entretien"');
     const champs = [...html.matchAll(/<(?:input|select|textarea)\b[^>]*\sname="(contact\[[^"]+\])"/g)].map((m) => m[1]).filter((n) => n !== "contact[site_web]");
     expect(champs).toEqual(expect.arrayContaining(["contact[La formule]", "contact[ville]", "contact[name]", "contact[phone]"]));
@@ -81,6 +87,28 @@ describe("un site monté par SINA", () => {
     expect(S.missingPages({ ...t, pages: t.pages.filter((x) => x.key !== "prestations") }, { business: "services", products: 0 }).some((x) => x.keys.includes("carte"))).toBe(true);
     expect(fr(() => vueEnPlus(loadProject(pid))).genres.find((g) => g.genre === "cadeau")).toMatchObject({ deja: { nom: "Bon cadeau" }, page: "cadeau" });
   });
+
+  it("ce qu'il a répondu une fois ne se redemande pas : l'écran le remet en place, SINA ne change que le prix, et sa liste l'emporte", async () => {
+    const { u, pid } = await siteDeSina(), { genre: _g, ...reponses } = ENTRETIEN, lu = () => fr(() => vueEnPlus(loadProject(pid))).genres.find((g) => g.genre === "entretien")!.reponses;
+    expect(lu()).toEqual({});
+    fr(() => ajouterEnPlus(loadProject(pid), ENTRETIEN)); expect(lu()).toEqual(reponses);
+    const c = { user: u, projectId: pid, conversationId: null, natif: true } as never;
+    expect(await fr(() => prestationsEnPlusTools[0].run(c, { genre: "entretien", prix: "160 € par an" }))).toMatchObject({ ok: true, summary: expect.stringContaining("160 € par an") });
+    expect(lu()).toEqual({ ...reponses, prix: "160 € par an" });
+    const s = loadProject(pid).services; saveServices(pid, { ...s, services: s.services.map((x) => (x.key === "entretien" ? { ...x, name: "Contrat chaudière", price: "175 € par an" } : x)) });
+    expect(lu()).toEqual({ ...reponses, nom: "Contrat chaudière", prix: "175 € par an" });
+    fr(() => ajouterEnPlus(loadProject(pid), CADEAU));
+    const t = loadProject(pid).services, cadeau = () => fr(() => vueEnPlus(loadProject(pid))).genres.find((g) => g.genre === "cadeau")!.reponses.montants; expect(cadeau()).toEqual(CADEAU.montants);
+    saveServices(pid, { ...t, services: t.services.map((x) => (x.key === "cadeau" ? { ...x, price: "50 €, 90 € ou un entretien" } : x)) }); expect(cadeau()).toEqual(["50 €", "90 €", "un entretien"]);
+  });
+
+  it("les montants se lisent comme une phrase, jamais coupés ; une durée se dit « valable », une phrase à lui reste la sienne", async () => {
+    const { pid } = await siteDeSina(), poser = (x: object) => { fr(() => ajouterEnPlus(loadProject(pid), { ...CADEAU, ...x })); const s = loadProject(pid).services.services.find((y) => y.key === "cadeau")!; return [s.price, s.description]; };
+    expect(poser({ montants: ["45 €", "90 €", "Une révision complète"] })).toEqual(["45 €, 90 € ou une révision complète", "Valable un an, à partir de l'achat."]);
+    expect(S.loadCustomTheme(pid)!.pages.find((x) => x.key === "cadeau")!.sections.map((s) => S.sectionHtml(s)).join(" ")).toContain("<p>45 €, 90 € ou une révision complète.</p>");
+    const [long, dit] = poser({ montants: ["Un forfait de trois séances", "Une séance découverte", "Un forfait de dix séances", "50 €"], validite: "Elle n'expire jamais" });
+    expect(long).toBe("Un forfait de trois séances, et d'autres"); expect(dit).toBe("Elle n'expire jamais.");
+  });
 });
 
 describe("les autres cas", () => {
@@ -90,13 +118,13 @@ describe("les autres cas", () => {
     fr(() => ajouterEnPlus(loadProject(pid), { ...ENTRETIEN, prix: "150 € par an" }));
     const spec = currentTheme(pid)!.spec as ThemeSpec, html = (await fr(() => renderPage({ spec, base: "", files: compileTheme(spec), cart: [], publicOrigin: "https://x.test" }, "/pages/contrat-d-entretien", new URLSearchParams()))).html;
     expect(spec.store.pages.filter((x) => /entretien/.test(x.handle))).toHaveLength(1);
-    expect(html).toContain("150 € par an"); expect(html).toMatch(/<a href="\/pages\/(?:contact|devis)">Demander ce contrat<\/a>/); expect(html).toContain("depuis la page de contact");
-    expect(JSON.stringify(spec.store.menus["main-menu"])).toContain("/pages/contrat-d-entretien");
+    expect(html).toContain("150 € par an"); expect(html.match(/<a class="es-button" style="box-shadow:none" href="\/pages\/(?:contact|devis)">Demander ce contrat<\/a>/g)).toHaveLength(2); expect(html).toContain("depuis la page de contact");
+    for (const m of ["main-menu", "footer"]) expect(JSON.stringify(spec.store.menus[m]).split("/pages/contrat-d-entretien")).toHaveLength(2);
   });
   it("sans site, la prestation est gardée et sa page attend ; un prix sans chiffre ou une réponse absente est refusé ; une boutique n'est pas une entreprise de services", async () => {
     const u = await payingUser("sans-site"), pid = seedHoldout(u.id, 2, "Piano");
-    expect(fr(() => ajouterEnPlus(loadProject(pid), CADEAU))).toMatchObject({ page: null, prix: "40 €, 80 €" });
-    expect(fr(() => vueEnPlus(loadProject(pid))).genres.find((g) => g.genre === "cadeau")).toMatchObject({ deja: { nom: "Carte cadeau", prix: "40 €, 80 €" }, page: null });
+    expect(fr(() => ajouterEnPlus(loadProject(pid), CADEAU))).toMatchObject({ page: null, prix: "40 € ou 80 €" });
+    expect(fr(() => vueEnPlus(loadProject(pid))).genres.find((g) => g.genre === "cadeau")).toMatchObject({ deja: { nom: "Carte cadeau", prix: "40 € ou 80 €" }, page: null });
     expect(() => fr(() => ajouterEnPlus(loadProject(pid), { ...ENTRETIEN, prix: "à voir" }))).toThrow(/c'est vous qui le fixez/);
     expect(() => fr(() => ajouterEnPlus(loadProject(pid), { ...ENTRETIEN, compris: [] }))).toThrow(/Il manque une réponse/);
     const boutique = seedHoldout((await payingUser("boutique")).id, 0, "Halo");

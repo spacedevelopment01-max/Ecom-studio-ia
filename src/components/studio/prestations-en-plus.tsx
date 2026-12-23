@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Check, Gift, Wrench } from "lucide-react";
 import type { VueEnPlus } from "@/lib/contenus/prestations-en-plus";
+import { insecables } from "@/lib/typographie";
 import { api, Button, Card, Field, Input, Modal, Textarea, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { SectionTitle } from "./common";
@@ -25,7 +26,7 @@ export function PrestationsEnPlus({ projectId, enAttente, fait }: { projectId: s
   };
   return (
     <Card className="min-w-0 p-5 sm:p-7" data-en-plus>
-      <SectionTitle title={t("Gagner autrement", "Another way to earn")}>{t("Deux prestations à votre prix, avec leur page sur votre site et leur demande. Le Studio les pose ; vous encaissez comme d'habitude.", "Two services at your price, with their page on your site and their request form. The Studio sets them up; you get paid as usual.")}</SectionTitle>
+      <SectionTitle title={t("Gagner autrement", "Another way to earn")}>{t("Deux prestations à votre prix, chacune avec sa page sur votre site, où l'on vous la demande. Vous encaissez comme d'habitude.", "Two services at your price, each with its own page on your site, where people ask you for it. You get paid as usual.")}</SectionTitle>
       {dernier && <p role="status" className="mb-3 flex items-start gap-2 rounded-2xl bg-ok-soft px-4 py-3 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden /><span>{dernier.page
         ? <>{t(`« ${dernier.nom} » est dans vos prestations, et sa page dans votre site. Vos visiteurs la verront à votre prochaine mise en ligne.`, `“${dernier.nom}” is in your services, and its page on your site. Your visitors will see it next time you go online.`)} <Link href={`/studio/${projectId}/boutique`} className="font-medium underline underline-offset-4">{t("Voir mon site", "See my site")}</Link></>
         : t(`« ${dernier.nom} » est dans vos prestations. Sa page se posera quand votre site sera monté : rouvrez-la d'ici.`, `“${dernier.nom}” is in your services. Its page will be added once your site is built: open it again from here.`)}</span></p>}
@@ -34,27 +35,28 @@ export function PrestationsEnPlus({ projectId, enAttente, fait }: { projectId: s
         return <li key={genre} className="flex flex-col rounded-2xl border border-line bg-paper p-4" data-genre={genre} data-deja={deja ? "1" : "0"}>
           <Icone className="size-5 text-ink-2" aria-hidden />
           <h3 className="mt-2.5 font-semibold">{deja?.nom || m.nom}</h3>
-          {deja?.prix && <p className="mt-0.5 text-sm">{deja.prix}</p>}
+          {deja?.prix && <p className="mt-0.5 text-sm">{insecables(deja.prix)}</p>}
           <p className="mt-1 text-sm text-muted">{deja ? (page ? t("Dans vos prestations, avec sa page sur votre site.", "In your services, with its page on your site.") : t("Dans vos prestations. Elle n'a pas encore sa page.", "In your services. It doesn't have its page yet.")) : m.dit}</p>
-          <Button className="mt-4 self-start" size="sm" variant={deja ? "secondary" : "primary"} disabled={enAttente} onClick={() => { setDernier(null); setOuvert(genre); }}>{deja ? (page ? t("Refaire sa page", "Redo its page") : t("Écrire sa page", "Write its page")) : t("Le préparer", "Prepare it")}</Button>
+          <Button className="mt-4 self-start" size="sm" variant={deja ? "secondary" : "primary"} disabled={enAttente} onClick={() => { setDernier(null); setOuvert(genre); }}>{deja ? (page ? t("Modifier", "Edit") : t("Écrire sa page", "Write its page")) : genre === "cadeau" ? t("La préparer", "Prepare it") : t("Le préparer", "Prepare it")}</Button>
         </li>;
       })}</ul>
       {enAttente && <p className="mt-3 text-sm text-warn">{t("Enregistrez d'abord vos changements, en bas de la page.", "Save your changes first, at the bottom of the page.")}</p>}
-      {ouvert && <Formulaire genre={ouvert} deja={data.genres.find((x) => x.genre === ouvert)?.deja ?? null} url={url} fermer={() => setOuvert(null)} fini={(f) => { setOuvert(null); setDernier(f); void reload(); fait(); }} />}
+      {ouvert && <Formulaire genre={ouvert} deja={!!data.genres.find((x) => x.genre === ouvert)?.deja} r={data.genres.find((x) => x.genre === ouvert)?.reponses ?? {}} url={url} fermer={() => setOuvert(null)} fini={(f) => { setOuvert(null); setDernier(f); void reload(); fait(); }} />}
     </Card>
   );
 }
 
-function Formulaire({ genre, deja, url, fermer, fini }: { genre: Genre; deja: { nom: string; prix: string } | null; url: string; fermer: () => void; fini: (f: Fait) => void }) {
+/** `r` : ce qu'il a déjà répondu, remis en place ; changer un prix ne lui fait pas tout réécrire. */
+function Formulaire({ genre, deja, r, url, fermer, fini }: { genre: Genre; deja: boolean; r: VueEnPlus["genres"][number]["reponses"]; url: string; fermer: () => void; fini: (f: Fait) => void }) {
   const t = useT(), toast = useToast(), e = genre === "entretien";
-  const [v, setV] = useState({ nom: deja?.nom ?? (e ? t("Contrat d'entretien", "Maintenance plan") : t("Carte cadeau", "Gift card")), prix: e ? deja?.prix ?? "" : "", montants: e ? "" : (deja?.prix ?? "").split(/,\s*/).join("\n"), phrase: "", compris: "", duree: "", fin: "", validite: "", reglement: "", remise: "" }), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState("");
+  const [v, setV] = useState({ nom: r.nom ?? (e ? t("Contrat d'entretien", "Maintenance plan") : t("Carte cadeau", "Gift card")), prix: r.prix ?? "", montants: (r.montants ?? []).join("\n"), phrase: r.phrase ?? "", compris: (r.compris ?? []).join("\n"), duree: r.duree ?? "", fin: r.fin ?? "", validite: r.validite ?? "", reglement: r.reglement ?? "", remise: r.remise ?? "" }), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState("");
   const lignes = (x: string) => x.split("\n").map((y) => y.replace(/^[-•·\s]+/, "").trim()).filter(Boolean), pose = (k: keyof typeof v) => (x: { target: { value: string } }) => setV((y) => ({ ...y, [k]: x.target.value }));
   const manque = e ? !v.prix.trim() || !lignes(v.compris).length || !v.duree.trim() || !v.fin.trim() : !lignes(v.montants).length || !v.validite.trim() || !v.reglement.trim() || !v.remise.trim();
   const envoyer = async (x: FormEvent) => {
     x.preventDefault(); setOccupe(true); setErreur("");
     try {
-      const r = await api<{ fait: Fait }>(url, { body: e ? { genre, nom: v.nom, prix: v.prix, phrase: v.phrase, compris: lignes(v.compris).slice(0, 8), duree: v.duree, fin: v.fin } : { genre, nom: v.nom, montants: lignes(v.montants).slice(0, 8), phrase: v.phrase, validite: v.validite, reglement: v.reglement, remise: v.remise } });
-      toast("ok", t("C'est ajouté à vos prestations.", "Added to your services.")); fini(r.fait);
+      const rep = await api<{ fait: Fait }>(url, { body: e ? { genre, nom: v.nom, prix: v.prix, phrase: v.phrase, compris: lignes(v.compris).slice(0, 8), duree: v.duree, fin: v.fin } : { genre, nom: v.nom, montants: lignes(v.montants).slice(0, 8), phrase: v.phrase, validite: v.validite, reglement: v.reglement, remise: v.remise } });
+      toast("ok", deja ? t("C'est à jour.", "Up to date.") : t("C'est ajouté à vos prestations.", "Added to your services.")); fini(rep.fait);
     } catch (y) { setErreur((y as Error).message); } finally { setOccupe(false); }
   };
   return <Modal open onClose={fermer} title={e ? t("Votre contrat d'entretien", "Your maintenance plan") : t("Votre carte cadeau", "Your gift card")}>
@@ -77,7 +79,7 @@ function Formulaire({ genre, deja, url, fermer, fini }: { genre: Genre; deja: { 
       </>}
       <p className="rounded-2xl bg-paper-2 px-4 py-3 text-sm text-ink-2" data-ce-que-le-studio-ne-fait-pas>{e ? t("Le Studio pose la page et reçoit les demandes. Il ne prélève rien et ne renouvelle rien : le contrat et la facture de chaque année se préparent dans Gestion.", "The Studio sets up the page and receives the requests. It doesn't charge or renew anything: prepare the plan and each year's invoice in Management.") : t("Le Studio pose la page et reçoit les demandes. Il n'encaisse pas la carte et n'en suit pas le solde : vous la remettez et vous la notez vous-même.", "The Studio sets up the page and receives the requests. It doesn't take payment for the card or track its balance: you hand it over and keep track of it yourself.")}</p>
       {erreur && <p role="alert" className="text-sm text-bad">{erreur}</p>}
-      <div className="flex flex-wrap gap-2"><Button type="submit" loading={occupe} disabled={occupe || manque || !v.nom.trim()} icon={<ArrowRight className="size-4" />}>{t("L'ajouter à mes prestations", "Add it to my services")}</Button><Button type="button" variant="ghost" onClick={fermer}>{t("Annuler", "Cancel")}</Button></div>
+      <div className="flex flex-wrap gap-2"><Button type="submit" loading={occupe} disabled={occupe || manque || !v.nom.trim()} icon={<ArrowRight className="size-4" />}>{deja ? t("Mettre à jour", "Update") : t("L'ajouter à mes prestations", "Add it to my services")}</Button><Button type="button" variant="ghost" onClick={fermer}>{t("Annuler", "Cancel")}</Button></div>
     </form>
   </Modal>;
 }
