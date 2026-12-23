@@ -5,11 +5,16 @@ import { studioFetch } from "@/lib/studio-fetch";
  * pages légales, historique et restauration, demandes reçues, domaine personnalisé. Les refus du serveur sont montrés
  * tels quels (points bloquants listés), jamais masqués.
  */
-import { useState } from "react";
-import { Badge, Button, Modal, formatDate, useApi, useToast } from "../ui";
+import { useEffect, useRef, useState } from "react";
+import { api, Badge, Button, Modal, formatDate, useApi, useToast } from "../ui";
 import { useT } from "../i18n";
 import { fieldLabel } from "@/lib/sites/field-label";
-import { appareilDe, liensEnvoiBruts } from "@/lib/suivi/liens-envoi";
+import { appareilDe, liensEnvoiBruts, TROU, trousDe } from "@/lib/suivi/liens-envoi";
+import type { Canal, MessagePret } from "@/lib/suivi/messages";
+import { MessagePretCarte } from "./message-pret";
+import { useAgentPanel, useAgentUi } from "./agent-ui-context";
+import { useConfirmation } from "./gestion/champs";
+import { insecables } from "@/lib/typographie";
 
 type Overview = {
   configured: boolean;
@@ -23,10 +28,10 @@ type Overview = {
   diagnostics?: { ok: boolean; checkedAt: number; checks: { key: string; ok: boolean; detail: string }[] };
   history: { id: string; publication_id: string | null; action: string; at: number }[];
   addresses: { hostname: string; kind: "studio" | "custom"; status: string; checkedAt: number | null; checkError: string | null; dns: { txt: { name: string; value: string | null }; cname: { name: string; value: string } | null } | null }[];
-  requests: { id: string; hostname: string; page: string; fields: Record<string, string>; email: string | null; created_at: number; read_at: number | null; handled_at: number | null; kind: "contact" | "devis"; notification: NotificationState; notification_error: string | null; tri?: { case: CaseDemande; raison: string }; resume?: { qui: string; quoi: string; ou: string; quand: string; coordonnees: string }; debutReponse?: string }[];
+  requests: { id: string; hostname: string; page: string; fields: Record<string, string>; email: string | null; created_at: number; read_at: number | null; handled_at: number | null; kind: "contact" | "devis"; notification: NotificationState; notification_error: string | null; tri?: { case: CaseDemande; raison: string }; resume?: { qui: string; quoi: string; ou: string; quand: string; coordonnees: string }; reponse?: { objet: string; texte: string }; message?: MessagePret | null }[];
   /** Les liens SMS et WhatsApp (réglage « suivi.envoiGeste »). */
   envoiGeste?: boolean;
-  /** L'assistante IA du site : les échanges du jour (réglage « suivi.assistante », allumée par défaut). */
+  /** L'assistante IA du site : les échanges du jour (réglage « suivi.assistante », éteinte par défaut). */
   assistante?: { plafond: number; aujourdhui: { question: string; reponse: string; transmis: number; created_at: number }[] } | null;
   notifications: { smtp: boolean; recipients: { id: string; email: string; source: "account" | "manual"; status: "verified" | "pending" }[] };
   policies: { handle: string; title: string; text: string; duStudio?: boolean }[];
@@ -39,37 +44,71 @@ const NAME_KEYS = ["name", "nom", "full_name"];
 const requestName = (f: Record<string, string>) => NAME_KEYS.map((k) => f[k]).find(Boolean) || [f.first_name || f.firstName, f.last_name || f.lastName].filter(Boolean).join(" ") || f.email || "";
 
 /**
- * La demande triée et résumée par le code (recherche 08, points 4 et 5), et la réponse envoyée d'un geste : l'e-mail
- * (texte prérempli) et « copier ». Les liens SMS et WhatsApp ne sont montrés que si l'administration les a allumés.
- * Rien ne part sans l'appui du client.
+ * La demande triée et résumée par le code (recherche 08, points 4 et 5), avec sa réponse prête : ce que la personne a demandé, ce que le Studio
+ * sait déjà répondre, et ce qui reste à compléter, montré un par un. Elle part d'un geste par e-mail, SMS ou WhatsApp, jamais avec un trou. SINA en
+ * a déjà écrit une, ou elle est déjà partie : c'est celle-là qui se montre. Rien ne part sans l'appui du client.
  */
-function DemandeTriee({ r, envoiGeste }: { r: Overview["requests"][number]; envoiGeste: boolean }) {
-  const t = useT();
-  const toast = useToast();
-  const [texte, setTexte] = useState(r.debutReponse ?? "");
+function DemandeTriee({ r, projectId, envoiGeste, onChange }: { r: Overview["requests"][number]; projectId: string; envoiGeste: boolean; onChange: () => void }) {
+  const t = useT(), toast = useToast(), agentUi = useAgentUi(), { offer } = useAgentPanel();
+  const [texte, setTexte] = useState(insecables(r.reponse?.texte ?? "")), [essai, setEssai] = useState<Canal | null>(null), [busy, setBusy] = useState(false);
+  const champ = useRef<HTMLTextAreaElement>(null);
+  // La zone suit la longueur de la réponse : elle se lit en entier, sans barre à l'intérieur.
+  useEffect(() => { const c = champ.current; if (c) { c.style.height = "auto"; c.style.height = `${c.scrollHeight + 2}px`; } }, [texte]);
   if (!r.tri || !r.resume) return null;
   const cases: Record<CaseDemande, string> = { devis: t("Devis", "Quote"), "rendez-vous": t("Rendez-vous", "Appointment"), question: t("Question", "Question"), urgence: t("Urgence", "Urgent"), "a-regarder": t("À regarder", "To look at") };
   const tel = Object.entries(r.fields).find(([k, v]) => /^(phone|telephone|tel|portable|mobile)$/i.test(k) && v.trim())?.[1] ?? null;
-  const liens = liensEnvoiBruts(texte, { email: r.email ?? r.fields.email ?? null, telephone: tel, sujet: t("Votre demande", "Your request"), appareil: appareilDe(typeof navigator === "undefined" ? "" : navigator.userAgent) });
-  // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'y a qu'à le coller.
-  const aussiCopie = () => void navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée aussi : si elle n'apparaît pas, collez-la.", "Reply copied too: if it doesn't show, paste it.")), () => {});
+  const objet = r.reponse?.objet ?? t("Votre demande", "Your request");
+  const appareil = appareilDe(typeof navigator === "undefined" ? "" : navigator.userAgent), liens = liensEnvoiBruts(texte, { email: r.email ?? r.fields.email ?? null, telephone: tel, sujet: objet, appareil });
+  const trous = trousDe(texte);
+  /** Le trou est sélectionné dans le texte : il n'a plus qu'à écrire à la place. */
+  const versLeTrou = (i = 0) => { const c = champ.current, m = [...texte.matchAll(new RegExp(TROU.source, "gi"))][i]; if (!c || !m) return; c.focus(); c.setSelectionRange(m.index, m.index + m[0].length); };
+  const partir = (e: React.MouseEvent, canal: Canal) => {
+    if (trous.length) { e.preventDefault(); versLeTrou(); return toast("bad", t(`Complétez d'abord : ${trous[0]}.`, `Fill this in first: ${trous[0]}.`)); }
+    setEssai(canal);
+    // Le texte est aussi copié : si le téléphone ouvre un message vide, il n'y a qu'à le coller.
+    if (canal !== "email") void navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée aussi : si elle n'apparaît pas, collez-la.", "Reply copied too: if it doesn't show, paste it.")), () => {});
+  };
+  const copier = async () => {
+    try { await navigator.clipboard.writeText(liens.copier); toast("ok", trous.length ? t("Réponse copiée : elle reste à compléter.", "Reply copied: it still needs filling in.") : t("Réponse copiée.", "Reply copied.")); if (!trous.length) setEssai("copie"); }
+    catch { champ.current?.select(); toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand.")); }
+  };
+  const envoyee = async () => {
+    setBusy(true);
+    try { await api(`/api/projects/${projectId}/messages`, { body: { action: "repondre", demande: r.id, objet, texte, canal: essai } }); toast("ok", t("C'est noté : la demande est traitée.", "Noted: the request is handled.")); setEssai(null); onChange(); }
+    catch (e) { toast("bad", (e as Error).message); } finally { setBusy(false); }
+  };
   const champs: [string, string][] = [[t("Qui", "Who"), r.resume.qui], [t("Quoi", "What"), r.resume.quoi], [t("Où", "Where"), r.resume.ou], [t("Quand", "When"), r.resume.quand], [t("Coordonnées", "Contact"), r.resume.coordonnees]];
-  const lien = "inline-flex h-8 items-center rounded-full border border-line px-3 text-[13px]";
+  const lien = "inline-flex min-h-9 items-center rounded-full border border-line px-3.5 text-[13px] font-medium hover:border-ink";
   return (
-    <div className="grid gap-2 rounded-xl bg-card p-3" data-demande-triee data-case={r.tri.case}>
+    <div className="grid gap-3 rounded-xl bg-card p-3" data-demande-triee data-case={r.tri.case}>
       <p className="text-sm"><Badge tone={r.tri.case === "urgence" ? "bad" : r.tri.case === "a-regarder" ? "warn" : "info"}>{cases[r.tri.case]}</Badge> <span className="text-xs text-muted">{r.tri.raison}</span></p>
       <dl className="grid gap-0.5 text-sm" data-demande-resume>{champs.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}</dl>
-      <label className="grid gap-1 text-sm">
-        <span className="text-muted">{t("Votre réponse", "Your reply")}</span>
-        <textarea className="min-h-24 rounded-xl border border-line bg-card p-2 text-sm" value={texte} onChange={(e) => setTexte(e.target.value)} data-reponse-texte />
-      </label>
-      {liens.trop_long && <p className="text-xs text-warn">{t("Réponse longue : certaines applications peuvent la couper. Préférez l'e-mail ou « Copier ».", "Long reply: some apps may cut it. Prefer email or “Copy”.")}</p>}
-      <div className="flex flex-wrap gap-2" data-reponse-gestes>
-        {liens.email && <a className={lien} href={liens.email} data-geste="email">{t("Envoyer par e-mail", "Send by email")}</a>}
-        <Button size="sm" variant="secondary" data-geste="copier" onClick={() => { navigator.clipboard?.writeText(liens.copier).then(() => toast("ok", t("Réponse copiée.", "Reply copied.")), () => toast("bad", t("Copie impossible : sélectionnez le texte à la main.", "Copy failed: select the text by hand."))); }}>{t("Copier", "Copy")}</Button>
-        {envoiGeste && liens.sms && <a className={lien} href={liens.sms} onClick={aussiCopie} data-geste="sms">{t("Envoyer par SMS", "Send by text")}</a>}
-        {envoiGeste && liens.whatsapp && <a className={lien} href={liens.whatsapp} target="_blank" rel="noreferrer" onClick={aussiCopie} data-geste="whatsapp">WhatsApp</a>}
-      </div>
+      {r.message ? <MessagePretCarte projectId={projectId} message={r.message} envoiGeste={envoiGeste} onChange={onChange} /> : <>
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">{t("Votre réponse, prête à relire", "Your reply, ready to review")}</span>
+          <textarea ref={champ} rows={5} className="w-full resize-none overflow-hidden rounded-xl border border-line bg-card p-3 text-[15px] leading-relaxed outline-none focus:border-ink" value={texte} onChange={(e) => setTexte(e.target.value)} data-reponse-texte />
+        </label>
+        {trous.length > 0 && <div className="grid gap-1.5 text-sm" data-reponse-trous>
+          <p className="text-warn">{t("À compléter avant de l'envoyer :", "To fill in before sending:")}</p>
+          <ul className="grid gap-1.5">{trous.map((x, i) => <li key={i}><button type="button" className="w-full rounded-xl bg-warn-soft px-3 py-2 text-left text-warn underline-offset-4 hover:underline" onClick={() => versLeTrou(i)}>{x}</button></li>)}</ul>
+        </div>}
+        {liens.trop_long && <p className="text-xs text-warn">{t("Réponse longue : certaines applications peuvent la couper. Préférez l'e-mail ou « Copier ».", "Long reply: some apps may cut it. Prefer email or “Copy”.")}</p>}
+        <div className="flex flex-wrap items-center gap-2" data-reponse-gestes>
+          {essai ? <>
+            <span className="mr-auto text-sm">{t("Elle est partie ?", "Did it go?")}</span>
+            <Button size="sm" loading={busy} onClick={() => void envoyee()} data-reponse-envoyee>{t("Oui, c'est envoyé", "Yes, it's sent")}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEssai(null)}>{t("Pas encore", "Not yet")}</Button>
+          </> : <>
+            {/* Sur son téléphone, une urgence se rappelle : c'est le premier geste. */}
+            {tel && appareil !== "ordinateur" && <a className={r.tri.case === "urgence" ? `${lien} border-ink bg-ink text-paper` : lien} href={`tel:${tel.replace(/[^\d+]/g, "")}`} data-geste="appeler">{t("Appeler", "Call")}</a>}
+            {liens.email && <a className={lien} href={liens.email} onClick={(e) => partir(e, "email")} data-geste="email">{t("Envoyer par e-mail", "Send by email")}</a>}
+            {envoiGeste && liens.sms && <a className={lien} href={liens.sms} onClick={(e) => partir(e, "sms")} data-geste="sms">{t("Envoyer par SMS", "Send by text")}</a>}
+            {envoiGeste && liens.whatsapp && <a className={lien} href={liens.whatsapp} target="_blank" rel="noreferrer" onClick={(e) => partir(e, "whatsapp")} data-geste="whatsapp">WhatsApp</a>}
+            <button type="button" className={lien} data-geste="copier" onClick={() => void copier()}>{t("Copier", "Copy")}</button>
+            {agentUi && <button type="button" className={`${lien} border-transparent text-muted hover:text-ink`} onClick={() => offer({ projectId, text: t(`Écris-moi la réponse à la demande de ${r.resume!.qui}, reçue par mon site.`, `Write my answer to the request from ${r.resume!.qui}, received by my site.`) })} data-reponse-sina>{t("L'écrire avec SINA", "Write it with SINA")}</button>}
+          </>}
+        </div>
+      </>}
     </div>
   );
 }
@@ -94,6 +133,17 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
   const [diag, setDiag] = useState<Overview["diagnostics"] | null>(null);
   const [showHandled, setShowHandled] = useState(!!focusRequest);
   const [openRequest, setOpenRequest] = useState<string | null>(focusRequest ?? null);
+  // Une demande à laquelle il vient de répondre reste sous ses yeux, avec « Pas encore envoyé » s'il s'est trompé.
+  const [repondues, garder] = useState<string[]>([]);
+  const { demander, fenetre } = useConfirmation();
+  async function effacer(id: string) {
+    const oui = await demander({
+      titre: t("Effacer cette demande ?", "Delete this request?"),
+      texte: t("Le message et la réponse préparée disparaissent pour toujours. Si cette personne n'a rien fait d'autre, sa fiche quitte aussi vos clients.", "The message and the prepared reply are gone for good. If this person did nothing else, they leave your customers too."),
+      bouton: t("Effacer", "Delete"), danger: true,
+    });
+    if (oui) void act("request-delete", { id }, t("Demande effacée.", "Request deleted."));
+  }
 
   async function act(action: string, extra: Record<string, unknown> = {}, done?: string) {
     setBusy(action);
@@ -117,10 +167,10 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
 
   const studio = data?.addresses.find((a) => a.kind === "studio");
   const fresh = data?.requests.filter((r) => !r.handled_at) ?? [];
-  const visible = (showHandled ? data?.requests : fresh) ?? [];
-  const shown = focusRequest
-    ? [...visible.filter((r) => r.id === focusRequest), ...visible.filter((r) => r.id !== focusRequest)]
-    : visible;
+  const visible = (showHandled ? data?.requests : data?.requests.filter((r) => !r.handled_at || repondues.includes(r.id))) ?? [];
+  // La demande qu'un lien ouvre d'abord, puis les urgences qui attendent, puis les plus récentes.
+  const urgente = (r: Overview["requests"][number]) => !r.handled_at && r.tri?.case === "urgence";
+  const shown = [...visible].sort((a, b) => Number(b.id === focusRequest) - Number(a.id === focusRequest) || Number(urgente(b)) - Number(urgente(a)));
   const notifLabel = (n: NotificationState) => ({
     sent: t("E-mail envoyé", "Email sent"),
     pending: t("E-mail en cours d'envoi", "Email being sent"),
@@ -134,6 +184,7 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
   const notifTone = (n: NotificationState) => (n === "sent" ? "ok" : n === "before_email" || n === "no_recipient" ? "neutral" : n === "failed" || n === "partial" ? "bad" : "warn") as "ok" | "bad" | "warn" | "neutral";
   const inbox = data && (
     <section className="grid gap-2">
+      {fenetre}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{t("Demandes reçues", "Requests received")} {fresh.length > 0 && <Badge tone="info">{fresh.length} {t("nouvelle(s)", "new")}</Badge>}</h3>
         {data.requests.length > fresh.length && <Button size="sm" variant="ghost" onClick={() => setShowHandled(!showHandled)}>{showHandled ? t("Masquer les traitées", "Hide handled") : t("Afficher aussi les traitées", "Show handled too")}</Button>}
@@ -143,23 +194,27 @@ export function SitePublication({ open, onClose, projectId, focusRequest, reques
           {shown.map((r) => (
             <li key={r.id} className={`rounded-xl border p-3 text-sm ${r.id === focusRequest ? "border-signal" : "border-line"}`} data-site-request={r.id} data-request-kind={r.kind} data-notification={r.notification}>
               <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => { setOpenRequest(openRequest === r.id ? null : r.id); if (!r.read_at) act("request-read", { id: r.id }); }} aria-expanded={openRequest === r.id}>
-                <span className="min-w-0"><span className="font-medium">{requestName(r.fields) || t("Visiteur", "Visitor")}</span> <span className="text-muted">· {r.kind === "devis" ? t("Devis", "Quote") : t("Contact", "Contact")} · {formatDate(r.created_at)}</span>{!r.read_at && <Badge tone="info" className="ml-2">{t("Non lue", "Unread")}</Badge>}{r.handled_at && <Badge className="ml-2">{t("Traitée", "Handled")}</Badge>}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><span><span className="font-medium">{requestName(r.fields) || t("Visiteur", "Visitor")}</span> <span className="text-muted">· {r.kind === "devis" ? t("Devis", "Quote") : t("Contact", "Contact")} · {formatDate(r.created_at)}</span></span>{urgente(r) && <Badge tone="bad">{t("Urgence", "Urgent")}</Badge>}{!r.read_at && <Badge tone="info">{t("Non lue", "Unread")}</Badge>}{r.handled_at && <Badge>{t("Traitée", "Handled")}</Badge>}</span>
                 <Badge tone={notifTone(r.notification)}>{notifLabel(r.notification)}</Badge>
               </button>
               {openRequest === r.id && (
                 <div className="mt-2 grid gap-2" data-request-detail>
                   <p className="text-xs text-muted">{r.hostname}{r.page}{r.notification_error && <> · {t("motif", "reason")} : <code>{r.notification_error}</code></>}</p>
-                  <DemandeTriee r={r} envoiGeste={!!data.envoiGeste} />
-                  <dl className="grid gap-0.5">{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{fieldLabel(k)}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
+                  <DemandeTriee key={r.message?.id ?? "prete"} r={r} projectId={projectId} envoiGeste={!!data.envoiGeste} onChange={() => { garder([...repondues, r.id]); void reload(); }} />
+                  {/* Résumée au-dessus, elle ne se lit pas deux fois : le message tel qu'il est arrivé s'ouvre d'un geste. */}
+                  <details open={!r.tri} data-demande-recue>
+                    {r.tri && <summary className="cursor-pointer text-muted">{t("Le message tel qu'il est arrivé", "The message as it arrived")}</summary>}
+                    <dl className={`grid gap-0.5 ${r.tri ? "mt-2" : ""}`}>{Object.entries(r.fields).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{fieldLabel(k)}</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{v}</dd></div>)}</dl>
+                  </details>
                   <div className="flex flex-wrap gap-2">
                     {geste && <>
                       <Button size="sm" disabled={occupe} onClick={() => geste(r.id, true)}>{t("Préparer un devis", "Prepare a quote")}</Button>
-                      <Button size="sm" variant="secondary" disabled={occupe} onClick={() => geste(r.id, false)}>{t("Créer la fiche client", "Create the customer")}</Button>
+                      <Button size="sm" variant="secondary" disabled={occupe} onClick={() => geste(r.id, false)}>{t("Voir sa fiche client", "See the customer")}</Button>
                     </>}
                     {r.email && !r.tri && <a className="inline-flex h-8 items-center rounded-full border border-line px-3 text-[13px]" href={`mailto:${encodeURIComponent(r.email)}`}>{t("Répondre par e-mail", "Reply by email")}</a>}
                     <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => act("request-handled", { id: r.id, handled: !r.handled_at })}>{r.handled_at ? t("Remettre en nouvelle", "Mark as new") : t("Marquer comme traitée", "Mark as handled")}</Button>
                     {(r.notification === "failed" || r.notification === "partial") && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-retry", { id: r.id }, t("Nouvel envoi lancé.", "New sending started."))}>{t("Renvoyer l'e-mail", "Send the email again")}</Button>}
-                    <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("request-delete", { id: r.id }, t("Demande effacée.", "Request deleted."))}>{t("Effacer", "Delete")}</Button>
+                    <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void effacer(r.id)}>{t("Effacer", "Delete")}</Button>
                   </div>
                 </div>
               )}

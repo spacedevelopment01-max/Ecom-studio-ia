@@ -23,6 +23,7 @@ import { hmac, randomToken } from "../secrets";
 import { appUrl } from "../settings";
 import { ensureSiteTables } from "./store";
 import { fieldLabel } from "./field-label";
+import { urgenceDite } from "../suivi/demandes";
 export { fieldLabel };
 
 export const MAX_RECIPIENTS = 3;
@@ -190,8 +191,11 @@ export function buildNotification(req: RequestRow, to: string, outboxId: string)
   const when = new Date(req.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "full", timeStyle: "short" });
   const link = `${appUrl()}/studio/${req.project_id}/boutique?demande=${encodeURIComponent(req.id)}`;
   const replyTo = EMAIL.test(f.email) ? f.email : undefined;
-  const title = kind === "devis" ? "Nouvelle demande de devis" : "Nouveau message";
+  // Le titre de l'e-mail dit l'urgence : il la voit sur son téléphone sans l'ouvrir, avec le numéro à rappeler en tête.
+  const urgent = urgenceDite(JSON.parse(req.fields) as Record<string, string>, kind);
+  const title = urgent ? (kind === "devis" ? "Urgent : nouvelle demande de devis" : "Urgent : nouveau message") : kind === "devis" ? "Nouvelle demande de devis" : "Nouveau message";
   const rows: [string, string][] = [
+    ...(urgent ? [["Pourquoi c'est urgent", `${urgent}${f.phone ? ` ; à rappeler au ${f.phone}` : ""}`] as [string, string]] : []),
     ["Site", req.hostname + (req.page ? ` (page ${req.page})` : "")],
     ["Reçue le", when],
     ["Nom", f.name || "non indiqué"],
@@ -235,7 +239,7 @@ ${photoNote ? `<p style="font-size:13px;color:#8a4b00">${esc(photoNote)}</p>` : 
     fromName: oneLine(`${business} (via E-COM STUDIO IA)`).replace(/["<>]/g, ""),
     replyTo,
     messageId: `<site-demande-${outboxId}@${domain}>`,
-    headers: { "Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "All" },
+    headers: { "Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "All", ...(urgent ? { Importance: "high", "X-Priority": "1" } : {}) },
   };
 }
 
