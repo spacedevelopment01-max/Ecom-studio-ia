@@ -55,7 +55,7 @@ export const POST = handle(async (req: Request, ctx: PostCtx) => {
   try {
     switch (b.action) {
       case "approve": {
-        const r = approve(p, [postId], user.id);
+        const r = approve(p, [postId], user.id, { regarde: true });
         if (r.refused.length) throw new Error(r.refused[0].reason);
         break;
       }

@@ -193,7 +193,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     case "approve": {
       let list = own(b.ids, b.planId);
       if (!list.length && b.from != null && b.to != null) list = all<{ id: string }>("SELECT id FROM posts WHERE project_id = ? AND scheduled_at >= ? AND scheduled_at < ?", p.id, b.from, b.to).map((r) => r.id);
-      return ok(approve(p, list, user.id));
+      return ok(approve(p, list, user.id, { regarde: list.length === 1 }));
     }
     case "schedule":
       requirePlan(user, p.id);

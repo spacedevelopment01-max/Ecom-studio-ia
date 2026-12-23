@@ -98,8 +98,8 @@ export function PublierSoiMeme({ postId, onClose, onChanged, onModifier }: { pos
         </div>
         {retenue ? (
           <div className="grid content-start gap-4" data-publier-retenue>
-            <div className="rounded-2xl bg-warn-soft p-4 text-sm text-warn"><p className="flex items-center gap-2 font-semibold"><TriangleAlert className="size-4" aria-hidden />{t("À corriger avant de publier", "To fix before posting")}</p><ul className="mt-2 list-disc space-y-1 pl-5">{p.blocking.map((b) => <li key={b} className="first-letter:uppercase">{b}</li>)}</ul></div>
-            <div><Button icon={<Pencil className="size-4" />} onClick={onModifier}>{t("Corriger", "Fix it")}</Button></div>
+            <div className="rounded-2xl bg-warn-soft p-4 text-sm text-warn"><p className="flex items-center gap-2 font-semibold"><TriangleAlert className="size-4" aria-hidden />{p.blocking.length === (p.aRegarder ?? 0) ? t("À valider avant de publier", "To approve before posting") : t("À corriger avant de publier", "To fix before posting")}</p><ul className="mt-2 list-disc space-y-1 pl-5">{p.blocking.map((b) => <li key={b} className="first-letter:uppercase">{b}</li>)}</ul></div>
+            <div><Button icon={<Pencil className="size-4" />} onClick={onModifier}>{p.blocking.length === (p.aRegarder ?? 0) ? t("Regarder et valider", "Look and approve") : t("Corriger", "Fix it")}</Button></div>
           </div>
         ) : (
           <ol className="grid content-start gap-4">

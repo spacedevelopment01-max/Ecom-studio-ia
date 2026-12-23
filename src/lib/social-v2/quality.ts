@@ -10,7 +10,7 @@ import { L } from "@/lib/i18n-server";
 import type { Project } from "../projects";
 import { all, json, one } from "../db";
 import { getAsset } from "../library";
-import { isAutoUsable } from "../quality/usable";
+import { aRegarder, isAutoUsable } from "../quality/usable";
 import { lintClaims, lintHollow } from "../ai/tasks";
 import { extraDesFaits } from "../syna-agent/faits-a-montrer";
 import { limitesDuProjet } from "../syna-agent/angles-v2/communication";
@@ -25,21 +25,24 @@ import { mentionsDe } from "../atelier/mentions";
 import { resolveProductCategory } from "../image-v2/categories";
 import { creativeContract, type Editorial } from "./creative-contract";
 import {bindingDuJour,resolveContentSubjectBinding}from '../image-v2/request-binding';
+import { nomMontre } from "../nom-de-fichier";
 import {acquiredPublicationCopyReview}from './publication-copy-policy';
 
-export type PostCheck = { blocking: string[]; issues: string[]; codes: string[]; score: number };
+export type PostCheck = { blocking: string[]; issues: string[]; codes: string[]; score: number; /** Les images et vidéos qui n'attendent que le regard du client : « Valider » suffit. */ aRegarder?: string[] };
 const PLACEHOLDER = /\[(À|A) compléter[^\]]*\]|\[To complete[^\]]*\]/i;
 const firstLine = (s: string) => fold((s.split("\n").find((l) => l.trim()) ?? "").trim());
 
 type Row = { id: string; project_id: string; network: string; format: string; title: string; caption: string; hashtags: string; media: string; scheduled_at: number | null; plan_id: string | null; status: string; group_id: string | null;brief:string;pillar:string|null;objective:string|null };
 
-export function checkPost(p: Project, postId: string): PostCheck {
+/** `regarde` : le client l'a sous les yeux et la valide ; ce qui n'attendait que son regard ne la retient plus. */
+export function checkPost(p: Project, postId: string, o: { regarde?: boolean } = {}): PostCheck {
   const r = one<Row>("SELECT * FROM posts WHERE id = ?", postId);
   if (!r||r.project_id!==p.id) return { blocking: ["publication introuvable"], issues: [], codes: ["missing"], score: 0 };
   const native=json<{nativeBinding?:unknown}>(r.brief??'{}',{}).nativeBinding;
   if(native){try{const jour=bindingDuJour(p,native);if(!jour)throw new Error();p=resolveContentSubjectBinding(p,jour).project;}catch{return{blocking:[L("Le produit ou la prestation que montre cette publication n'est plus proposé : à remplacer, ou à retirer.","The product or service this post shows is no longer offered: replace it, or remove the post.")],issues:[],codes:['subject_changed'],score:0};}}
   const blocking: string[] = [];
   const issues: string[] = [];
+  const regards: string[] = [];
   const codes = new Set<string>();
   const add = (code: string, text: string, block: boolean) => {
     codes.add(code);
@@ -85,10 +88,15 @@ export function checkPost(p: Project, postId: string): PostCheck {
   } catch(e){add("editorial_evidence_missing",(e as Error).message,true);}
   for (const [i, a] of assets.entries()) {
     if (!a || a.project_id !== r.project_id || a.deleted_at) add("media_missing", media.length > 1 ? L(`Le fichier ${i + 1} a été supprimé : il faut le remplacer`, `File ${i + 1} was deleted: it must be replaced`) : L("Le fichier de cette publication a été supprimé : il faut le remplacer", "This post's file was deleted: it must be replaced"), true);
-    else if (a.status === "rejected" || !isAutoUsable(a)) add("media_rejected", L(`« ${a.name} » a été écarté, ou attend encore d'être vérifié`, `“${a.name}” was set aside, or is still waiting to be checked`), true);
+    else if (aRegarder(a)) {
+      regards.push(a.id);
+      const film = a.kind === "video", g = json<{ gate?: { verdict?: string; reason?: string } }>(a.meta, {}).gate, doute = g?.verdict === "RETRY" && g.reason ? g.reason.replace(/^(?:à corriger|to fix)\s*:\s*/i, "") : "";
+      if (!o.regarde) add("media_a_regarder", film ? L(`Vidéo à regarder avant de valider${doute ? ` : ${doute}` : ""}`, `Video to watch before approving${doute ? `: ${doute}` : ""}`) : L(`Image à regarder avant de valider${doute ? ` : ${doute}` : ""}`, `Image to look at before approving${doute ? `: ${doute}` : ""}`), true);
+    }
+    else if (a.status === "rejected" || !isAutoUsable(a)) add("media_rejected", a.kind === "video" ? L("Sa vidéo a été écartée au contrôle : il en faut une autre", "Its video was set aside at the check: another one is needed") : L("Son image a été écartée au contrôle : il en faut une autre", "Its image was set aside at the check: another one is needed"), true);
     else {
       const stock = json<{ stock?: { license?: string } }>(a.meta, {}).stock;
-      if (stock && !stock.license) add("rights_unknown", L(`« ${a.name} » : on ne sait pas si cette image peut être utilisée`, `“${a.name}”: we don't know whether this image may be used`), true);
+      if (stock && !stock.license) add("rights_unknown", L(`« ${nomMontre(a)} » : on ne sait pas si cette image peut être utilisée`, `“${nomMontre(a, "en")}”: we don't know whether this image may be used`), true);
     }
   }
   // Les règles françaises : le mot « soldes », les aliments, une image créée qui se dit preuve, la personne créée.
@@ -119,7 +127,7 @@ export function checkPost(p: Project, postId: string): PostCheck {
     }
   }
   const score = Math.max(0, 10 - blocking.length * 2 - issues.length * 0.5);
-  return { blocking, issues, codes: [...codes], score };
+  return { blocking, issues, codes: [...codes], score, aRegarder: regards };
 }
 
 /** Décision de la barrière : contrôle local seul → PROVISOIRE au mieux (le client valide) ; défaut bloquant → refus. */

@@ -178,7 +178,12 @@ export function deletePostV2(p: Project, postId: string) {
   else run("DELETE FROM posts WHERE id = ?", postId);
 }
 
-export const approve = (p: Project, ids: string[], userId: string) => approvePosts(ids.filter((x) => one("SELECT 1 FROM posts WHERE id = ? AND project_id = ?", x, p.id)), userId, (pid) => checkPost(p, pid));
+/** `regarde` : le client a la publication sous les yeux et dit oui ; l'image ou la vidéo qui n'attendait que son regard est approuvée avec elle. */
+export function approve(p: Project, ids: string[], userId: string, o: { regarde?: boolean } = {}) {
+  const r = approvePosts(ids.filter((x) => one("SELECT 1 FROM posts WHERE id = ? AND project_id = ?", x, p.id)), userId, (pid) => checkPost(p, pid, o));
+  if (o.regarde) for (const pid of r.approved) for (const m of checkPost(p, pid, o).aRegarder ?? []) run("UPDATE assets SET status = 'approved' WHERE id = ? AND project_id = ? AND status != 'rejected'", m, p.id);
+  return r;
+}
 
 export type EditOutcome = {
   applied: boolean;

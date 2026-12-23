@@ -172,7 +172,7 @@ export function CreateOnePanel({ data, kind, reload, onCreated }: { data: Data; 
           <Field label={t("Heure", "Time")} htmlFor={`one-time-${kind}`}><Input id={`one-time-${kind}`} type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
           <Field label={t("Thème", "Theme")} htmlFor={`one-pillar-${kind}`}>
             <Select id={`one-pillar-${kind}`} value={pillar} onChange={(e) => setPillar(e.target.value)}>
-              <option value="">{t("Choisi par la stratégie", "Chosen by the strategy")}</option>
+              <option value="">{t("Automatique", "Automatic")}</option>
               {data.strategy.pillars.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </Select>
           </Field>

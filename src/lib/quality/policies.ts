@@ -265,7 +265,7 @@ export const POLICIES: Record<Deliverable, Policy> = {
     finalCheckers: ["ai", "human"],
     minConfidence: 0.7,
     fatal: [],
-    blocking: ["invented_claim", "forbidden_claim", "incomplete", "media_missing", "media_rejected", "rights_unknown", "media_required", "wrong_media", "video_duration", "too_many_media", "caption_too_long", "empty_caption", "duplicate_hook"],
+    blocking: ["invented_claim", "forbidden_claim", "incomplete", "media_missing", "media_rejected", "media_a_regarder", "rights_unknown", "media_required", "wrong_media", "video_duration", "too_many_media", "caption_too_long", "empty_caption", "duplicate_hook"],
     provisional: { checkers: ["local"], floor: 0, use: "manual", label: "needs_improvement" },
   },
   theme_home: THEME,

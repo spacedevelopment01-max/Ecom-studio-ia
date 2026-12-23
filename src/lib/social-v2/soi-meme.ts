@@ -125,7 +125,7 @@ export function creerSoiMeme(p: Project, userId: string, x: SaisieSoiMeme): { id
       run("UPDATE posts SET group_id=?, status=? WHERE id=?", groupe, x.brouillon ? "draft" : "review", postId);
       ids.push(postId);
     }
-    if (!x.brouillon) for (const r of approve(p, ids, userId).refused) aCorriger.push({ id: r.id, raison: r.reason });
+    if (!x.brouillon) for (const r of approve(p, ids, userId, { regarde: true }).refused) aCorriger.push({ id: r.id, raison: r.reason });
     return { ids, aCorriger };
   });
 }
@@ -161,7 +161,7 @@ export function elleConvient(p: Project, ids: string[], userId: string): { confi
       if (h.angleARevoir) { refusees.push({ id: postId, raison: L("vos informations ont changé : revoyez d'abord votre angle.", "your information has changed: go over your angle first.") }); continue; }
       confirmerPublication(p.id, postId);
       if (lire(p, postId).status === "review") {
-        const non = approve(p, [postId], userId).refused[0];
+        const non = approve(p, [postId], userId, { regarde: true }).refused[0];
         if (non) { refusees.push({ id: postId, raison: non.reason }); continue; }
         run("UPDATE posts SET error=NULL WHERE id=?", postId);
       }

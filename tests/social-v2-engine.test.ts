@@ -122,6 +122,34 @@ describe("Social V2 — parcours", async () => {
     expect(estimateProduction(p, ids, off.deps, { allowPaid: true }).notes.join(" ")).toMatch(/L'IA n'est pas active/);
   });
 
+  it("montage gratuit : la vidéo n'attend que le regard du client ; « Valider » suffit, un refus jamais (23 décembre 2026)", async () => {
+    const { etatDe } = await import("@/components/studio/publications-commun");
+    const { getAsset } = await import("@/lib/library");
+    const { postViewV2 } = await import("@/lib/social-v2/view");
+    const u = await account(), p = loadProject(await seedImageFixture(u.id, "cosmetic"));
+    const r = fr(() => createPlanV2(p, { startDate: start(), days: 1, perDay: 1, timezone: "Europe/Paris", platforms: [{ platform: "instagram" }], formatMix: { image: 100 } }));
+    const pid = postsOfPlan(r.planId)[0], film = await fakeImage(p, "montage.mp4", "image");
+    // Ce que range le montage gratuit : contrôle complet pas fait, à vérifier par le client.
+    run("UPDATE assets SET status = 'review', meta = ? WHERE id = ?", JSON.stringify({ gate: { verdict: "PROVISIONAL", fatal: false, reason: "à vérifier par vous : le contrôle complet n'a pas eu lieu", provisional: { use: "manual", label: "needs_improvement" } } }), film.id);
+    editPostV2(p, pid, { caption: "Un geste précis, matin et soir.", title: "Le geste", media: [film.id] });
+    const avant = fr(() => checkPost(p, pid));
+    expect(avant.codes).toContain("media_a_regarder");
+    expect(avant.blocking).toEqual([expect.stringMatching(/^(?:Vidéo|Image) à regarder avant de valider$/)]);
+    const vue = fr(() => postViewV2(p, one<any>("SELECT * FROM posts WHERE id = ?", pid)!, { gate: true }));
+    expect(vue.aRegarder).toBe(1);
+    expect(etatDe({ ...vue, status: "review" } as never, false).cle).toBe("relire");
+    // Personne ne l'a regardée : un accord donné sans elle ne vaut pas.
+    expect(fr(() => approve(p, [pid], u.id)).refused).toHaveLength(1);
+    expect(getAsset(film.id)!.status).toBe("review");
+    // Le client l'a sous les yeux et valide : la publication et sa vidéo sont approuvées ensemble.
+    expect(fr(() => approve(p, [pid], u.id, { regarde: true })).approved).toEqual([pid]);
+    expect(getAsset(film.id)!.status).toBe("approved");
+    expect(fr(() => checkPost(p, pid)).blocking).toEqual([]);
+    // Une image refusée au contrôle ne passe jamais, même avec son accord.
+    run("UPDATE assets SET status = 'rejected' WHERE id = ?", film.id);
+    expect(fr(() => approve(p, [pid], u.id, { regarde: true })).refused[0].reason).toMatch(/écartée au contrôle : il en faut une autre/);
+  }, 60_000);
+
   it("barrière : affirmation inventée, information à compléter, média refusé, réel sans vidéo → approbation refusée ; contrôle local = PROVISOIRE", async () => {
     const u = await account();
     const p = loadProject(seedImageFixture(u.id, "cosmetic"));

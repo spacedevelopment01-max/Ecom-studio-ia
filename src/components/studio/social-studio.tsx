@@ -40,7 +40,7 @@ export type PostV = {
   editorial?:Editorial|null;
   id: string; network: string; format: string; status: string; scheduledAt: number | null; timezone: string; title: string; caption: string; hashtags: string; link: string | null;
   media: AssetView[]; connectionId: string | null; connectionName: string | null; planId: string | null; error: string | null; remoteUrl: string | null; publishedAt: number | null;
-  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string; codes?: string[]; produits?: { key: string; name: string }[]; parLeClient?: boolean; horsAngle?: { depuis: string | null; angleARevoir: boolean } | null;
+  engine: string; pillar: string | null; objective: string | null; approvedValid: boolean; approvedHash: string | null; userEdited: boolean; blocking: string[]; issues: string[]; level: string; codes?: string[]; aRegarder?: number; produits?: { key: string; name: string }[]; parLeClient?: boolean; horsAngle?: { depuis: string | null; angleARevoir: boolean } | null;
 };
 type Pillar = { id: string; title: string; objective: string; share: number; idea: string; formats: string[] };
 import type { SubjectView } from "./subject-picker";
@@ -689,7 +689,8 @@ function PostEditorV2({ postId, data, onClose, onChanged, onOuvrir, onPublier, o
           <Dot n={p.network} /> {NET[p.network]?.label} · {t(...(FORMATS[p.format] ?? [p.format, p.format]))}
           {p.pillar && <span className="text-muted">· {p.pillar}</span>}
         </div>
-        {p.blocking.length > 0 && !locked && (
+        {p.blocking.length > 0 && p.blocking.length === (p.aRegarder ?? 0) && !locked && <p className="rounded-2xl bg-paper-2 p-4 text-sm" data-a-regarder>{f.media[0]?.kind === "video" ? t("Regardez la vidéo. Elle vous va ? Validez. Sinon, refaites-la ou choisissez-en une autre.", "Watch the video. Happy with it? Approve it. Otherwise, remake it or choose another one.") : t("Regardez l'image. Elle vous va ? Validez. Sinon, refaites-la ou choisissez-en une autre.", "Look at the image. Happy with it? Approve it. Otherwise, remake it or choose another one.")}</p>}
+        {p.blocking.length > (p.aRegarder ?? 0) && !locked && (
           <div className="grid gap-3 rounded-2xl bg-warn-soft p-4 text-sm text-warn" data-a-corriger>
             <div><p className="font-semibold">{t("À corriger avant de publier", "To fix before posting")}</p><ul className="mt-1 list-disc space-y-0.5 pl-5">{p.blocking.map((b) => <li key={b} className="first-letter:uppercase">{b}</li>)}</ul></div>
             {codes.includes("price_changed") && <div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" loading={busy === "prix_relu"} onClick={() => action("prix_relu", {}, t("C'est noté.", "Noted."))} data-action="prix-relu">{t("J'ai relu, le prix écrit est bon", "I checked, the written price is right")}</Button><span className="text-xs">{t("Sinon, corrigez le prix dans le texte, puis enregistrez.", "Otherwise, fix the price in the text, then save.")}</span></div>}

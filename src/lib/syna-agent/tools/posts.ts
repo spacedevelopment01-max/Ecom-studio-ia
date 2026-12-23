@@ -265,7 +265,7 @@ const validateTool: AgentTool<Record<string, never>> = {
     if (j.posts && !checkedPosts(p,ctx.conversationId,j)) return {ok:false,summary:L("Il manque au moins un média validé dans les publications demandées.","At least one requested post is missing verified media.")};
     // Son accord vaut dans tout le Studio : chacune passe « validée » dans l'onglet Publications, par la même barrière. Celle qui a un
     // défaut reste « à corriger », avec sa raison : ni SINA, ni « Ta journée » ne la disent prête.
-    const { approved, refused } = approve(p, ready.filter((x) => x.status !== "published").map((x) => x.id), ctx.user.id);
+    const { approved, refused } = approve(p, ready.filter((x) => x.status !== "published").map((x) => x.id), ctx.user.id, { regarde: true });
     const aCorriger = refused.map((r) => ({ postId: r.id, titre: ready.find((x) => x.id === r.id)?.title ?? "", raison: r.reason }));
     updateJourney(ctx.conversationId, (x) => { setStep(x, 9, "done"); });
     const bonnes = approved.length + ready.filter((x) => x.status === "published").length;

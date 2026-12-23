@@ -29,6 +29,8 @@ export function postViewV2(p: Project, r: any, o: { gate?: boolean; horsAngle?: 
     issues: g?.issues ?? [],
     /** Ce qui la retient, en codes : l'écran propose le geste qui convient (relire un prix, remplacer un produit…). */
     codes: g?.codes ?? [],
+    /** Combien d'images ou de vidéos n'attendent que son regard : ce n'est pas un défaut à corriger. */
+    aRegarder: g?.aRegarder?.length ?? 0,
     /** Les produits dont elle parle, pour remplacer celui qui a été retiré. */
     produits: json<{ items?: { key: string; name: string }[] }>(r.brief ?? "{}", {}).items?.map((x) => ({ key: x.key, name: x.name })) ?? [],
     /** Validée avant l'angle ou les informations d'aujourd'hui : à confirmer (« Elle convient toujours »). */

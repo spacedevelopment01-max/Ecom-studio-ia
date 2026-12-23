@@ -31,6 +31,14 @@ export function manuallySelectable(a: Pick<Asset, "meta"> & { deleted_at?: numbe
   return !a.deleted_at && !gateOf(a)?.fatal;
 }
 
+/**
+ * Rien ne l'a refusé, mais le contrôle complet n'a pas eu lieu (montage gratuit) ou a laissé un doute : c'est au client de le regarder.
+ * Son accord suffit ; un refus ou un défaut grave, jamais.
+ */
+export function aRegarder(a: Parameters<typeof isAutoUsable>[0]): boolean {
+  return !isAutoUsable(a) && a.status !== "rejected" && manuallySelectable(a) && isAutoUsable({ ...a, status: "approved" });
+}
+
 /** Assets d'un rôle réutilisables automatiquement (remplace la lecture directe par rôle dans les modules). */
 export function usableByRole(projectId: string, role: string, limit = 20): Asset[] {
   return all<Asset>(`SELECT * FROM assets WHERE project_id = ? AND role = ? AND deleted_at IS NULL AND status != 'rejected' AND ${strategyVisibilitySql(projectId,"asset","assets.id")} ORDER BY created_at DESC LIMIT ?`, projectId, role, limit * 3)
