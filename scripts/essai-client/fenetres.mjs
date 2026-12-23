@@ -25,7 +25,14 @@ const dessus = (page) => page.evaluate(() => {
   if (!haut) return null;
   haut.setAttribute("data-essai-dessus", "1");
   const r = haut.getBoundingClientRect(), sous = document.elementFromPoint(r.x + r.width / 2, Math.max(4, r.y + 18));
-  return { n: l.length, titre: haut.getAttribute("aria-label") || haut.querySelector("h2,h3")?.innerText || "", texte: haut.innerText.slice(0, 1600), cachee: !haut.contains(sous),
+  // Des cases voisines posées les unes sur les autres (vu le 23 décembre 2026 : les photos de « Créer un plan avec l'IA », tassées, impossibles à choisir).
+  const superposes = [...haut.querySelectorAll("*")].flatMap((g) => {
+    if (!/grid|flex/.test(getComputedStyle(g).display)) return [];
+    const k = [...g.children].filter((q) => { const s = getComputedStyle(q); return !/absolute|fixed|sticky/.test(s.position) && s.visibility !== "hidden"; }).slice(0, 48).map((q) => ({ q, r: q.getBoundingClientRect() })).filter(({ r }) => r.width > 12 && r.height > 12);
+    for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) { const a = k[i].r, b = k[j].r, x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 8 && y > 8 && x * y > .15 * Math.min(a.width * a.height, b.width * b.height)) return [(k[j].q.innerText || k[j].q.getAttribute("aria-label") || k[j].q.tagName).replace(/\s+/g, " ").trim().slice(0, 50)]; }
+    return [];
+  });
+  return { superposes, n: l.length, titre: haut.getAttribute("aria-label") || haut.querySelector("h2,h3")?.innerText || "", texte: haut.innerText.slice(0, 1600), cachee: !haut.contains(sous),
     boutons: [...haut.querySelectorAll("button, summary, [role=tab]")].map((b, i) => ({ i, nom: (b.innerText || b.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 80), vu: b.getBoundingClientRect().width > 0, eteint: b.disabled || b.getAttribute("aria-disabled") === "true", choisi: ["aria-checked", "aria-pressed", "aria-selected", "aria-current"].some((k) => ["true", "page"].includes(b.getAttribute(k) ?? "")) })) };
 });
 const HAUT = "[data-essai-dessus='1']";
@@ -76,6 +83,7 @@ for (const onglet of lu("onglet")?.split(",") ?? ONGLETS) {
     if (vues.has(cleF)) { await x.page.close(); continue; }
     vues.add(cleF); fenetres++;
     if (x.f.cachee) note({ onglet, porte, fenetre: x.f.titre, effet: "CACHÉE" });
+    if (x.f.superposes?.length) note({ onglet, porte, fenetre: x.f.titre, effet: "SUPERPOSÉ", lu: x.f.superposes.slice(0, 4).join(" | ") });
     await remplir(x.page).catch(() => {});
     const f = (await dessus(x.page)) ?? x.f; await x.page.close();
     // Le bouton qui lance est presque toujours le dernier : il passe avant les autres si la fenêtre en a beaucoup.
@@ -108,7 +116,7 @@ for (const onglet of lu("onglet")?.split(",") ?? ONGLETS) {
       await page.close().catch(() => {});
     }
   }
-  const pb = rapport.slice(avant).filter((x) => /CACHÉE|TOURNE|RIEN|IMPOSSIBLE|perdue/.test(x.effet) || x.erreurs?.length || x.appels?.some((a) => / 5\d\d$/.test(a)));
+  const pb = rapport.slice(avant).filter((x) => /CACHÉE|SUPERPOSÉ|TOURNE|RIEN|IMPOSSIBLE|perdue/.test(x.effet) || x.erreurs?.length || x.appels?.some((a) => / 5\d\d$/.test(a)));
   console.log(`${onglet} : ${fenetres} fenêtres, ${gestes} gestes, ${pb.length} à regarder${pb.length ? `\n${pb.map((x) => `   [${x.fenetre}] ${x.bouton ?? ""} => ${x.effet}`).join("\n").slice(0, 2500)}` : ""}`);
 }
 await browser.close();

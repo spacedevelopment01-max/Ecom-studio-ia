@@ -387,10 +387,13 @@ export async function runPointDuMoisJob(ctx: { job: { id: string; project_id: st
   if (!ctx.job.project_id || !/^\d{4}-\d{2}$/.test(month)) throw new Error("point du mois : projet ou mois manquant");
   const p = loadProject(ctx.job.project_id), ia = suiviAllume("pointDuMois"), deja = !!pointEnregistre(p.id, month);
   // Une tâche mise en file avant l'extinction n'appelle rien : le point se compose sans le texte de SINA.
-  const point = await pointDuMois(p, month, { jobId: ctx.job.id, ia });
+  // Le texte de SINA en panne ou refusé ne le prive de rien : le point du code, déjà gardé, lui est annoncé et envoyé ; la panne reste visible ensuite.
+  let panne: unknown = null;
+  const point = await pointDuMois(p, month, { jobId: ctx.job.id, ia }).catch((e) => { const garde = ia ? pointEnregistre(p.id, month) : null; if (!garde) throw e; panne = e; return garde; });
   if (point.appel || !deja) notify(p.userId, p.id, L(`Ton point du mois est prêt : ${moisEnClair(month)}`, `Your monthly report is ready: ${moisEnClair(month)}`), [point.objectif?.phrase, ...(point.lignes ?? [])].filter(Boolean).join("\n"), "info");
   // Envoyé aussi par e-mail, une seule fois : le texte de SINA arrivé plus tard ne le renvoie pas.
   if (!deja) await (await import("../suivi/courriel-du-point")).envoyerLePoint({ id: p.id, userId: p.userId, name: p.brand?.name || p.name }, point);
+  if (panne) throw panne;
   return { month: point.month, appel: point.appel };
 }
 

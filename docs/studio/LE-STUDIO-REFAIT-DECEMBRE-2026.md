@@ -96,7 +96,7 @@ Chacun a été relu contre ce qui est écrit dans la référence (partie 14), pu
 - Environ 8 000 essais automatiques (`npx vitest run`, en deux moitiés sur une petite machine), dont les épreuves scellées, jamais modifiées.
 - Le Studio joué comme un client, IA remplacée par une doublure qui ne coûte rien : `scripts/essai-client/` (`parcours.mts` : deux clients créés de bout
   en bout par SINA ; `studio.mts` : une douzaine de clients inventés ; `boutons.mjs` : appuie sur chaque bouton de chaque onglet ; `fenetres.mjs` : entre dans
-  chaque fenêtre, la remplit et appuie sur chacun de ses boutons ; `dedans.mjs` : la même chose dans les écrans profonds, éditeurs, sections du site, devis ;
+  chaque fenêtre, la remplit, appuie sur chacun de ses boutons et voit ce qui se superpose ; `dedans.mjs` : la même chose dans les écrans profonds, éditeurs, sections du site, devis ;
   `captures.mjs` : chaque écran, ordinateur et téléphone ; `largeurs.mjs` : chaque onglet, chacune de ses parties et ses fenêtres à toutes les tailles,
   et ce qui est coupé, serré en colonne ou superposé). Le 23 décembre, les vingt et un onglets de dix clients ont été regardés un par un, sur ordinateur et
   sur téléphone, puis sur petit ordinateur, tablette, grand écran, téléphone étroit et en mode sombre.
@@ -117,7 +117,8 @@ Ce que ces contrôles ont trouvé et qui est réparé, pour ne pas le refaire : 
 même chose (« Autres idées ») ; une version de SINA perdue après quinze retouches ; un produit ajouté après la construction du site qui montrait la fiche écrite
 pour un autre ; un bouton vers un produit qui ne menait nulle part dans l'aperçu ; une page de plus refusée parce que le site était validé ; un prix changé entre le dessin et le
 site, écrit avec son ancienne valeur ; des petites créations (une partie de site, un logo amélioré, une image) arrêtées au milieu pour redemander un accord ; une précision
-donnée à une tâche et effacée sans bruit par la lecture stricte de sa demande (« seulement mes produits » refaisait toute la planche) ; trois prix annoncés au pire
+donnée à une tâche et effacée sans bruit par la lecture stricte de sa demande (« seulement mes produits » refaisait toute la planche ; `tests/rien-ne-se-perd-en-route.test.ts`
+relit maintenant tout ce qu'un écran ou SINA envoie) ; « Choisir une photo » dont les rangées se tassaient dès une vingtaine de photos, sans qu'aucun clic n'arrive ; trois prix annoncés au pire
 cas, de cinq à vingt fois trop hauts. Un essai qui appelle la fonction directement ne voit aucun de ces
 défauts : il faut passer par l'adresse que l'écran appelle, ou par l'écran.
 

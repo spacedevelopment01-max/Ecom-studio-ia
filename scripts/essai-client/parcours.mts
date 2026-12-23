@@ -23,6 +23,8 @@ const vides = Object.fromEntries(["STUDIO_ANTHROPIC_KEY", "ANTHROPIC_API_KEY", "
 const MOT_DE_PASSE = "Essai-invente-2026", requis = createRequire(REPO + "/"), Base = requis("better-sqlite3"), db = new Base(path.join(dir, "studio.db"));
 const p = db.prepare("SELECT id, user_id, name, business_type FROM projects ORDER BY updated_at DESC").all() as { id: string; user_id: string; name: string; business_type: string }[];
 const clients: Record<string, { email: string; projet: string; nom: string; business: string }> = {};
+// Une base rouverte : l'ordre des projets a pu changer, chaque adresse est libérée avant d'être redonnée.
+for (const x of p) db.prepare("UPDATE users SET email=? WHERE id=?").run(`${x.user_id}@attente.test`, x.user_id);
 p.forEach((x, i) => {
   const c = i ? `${cle}${i + 1}` : cle, email = `${c}@essai.test`;
   db.prepare("UPDATE users SET email=?, password_hash=? WHERE id=?").run(email, requis("bcryptjs").hashSync(MOT_DE_PASSE, 8), x.user_id);

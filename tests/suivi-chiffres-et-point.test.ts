@@ -172,5 +172,11 @@ describe("suivi : les vrais chiffres et le point du mois honnête", async () => 
     R.pointDuMoisDeps.ecrire = async () => ({ bilan: "Tu as eu 37 demandes ce mois, un excellent début pour ton atelier.", mieux: "", actions: ["Action une précise", "Action deux précise", "Action trois précise"] });
     await expect(fr(() => R.pointDuMois(p, "2026-08"))).rejects.toThrow(/nombres absents/);
     expect(R.pointEnregistre(p.id, "2026-08")).toMatchObject({ month: "2026-08", ecrit: null, appel: false });
+    // Le texte allumé et l'IA en panne : son point lui est quand même annoncé, une seule fois ; la panne reste visible pour le Studio (23 décembre 2026).
+    setSetting("suivi.pointDuMois", "1"); R.pointDuMoisDeps.ecrire = async () => { throw new Error("Aucun service d'IA n'est réglé."); };
+    const { all } = await import("@/lib/db"), tache = () => fr(() => R.runPointDuMoisJob({ job: { id: "j", project_id: p.id }, payload: { month: "2026-12" } }));
+    await expect(tache()).rejects.toThrow(/Aucun service d'IA/); await expect(tache()).rejects.toThrow(/Aucun service d'IA/);
+    expect(all<{ title: string }>("SELECT title FROM notifications WHERE project_id=? AND title LIKE 'Ton point du mois%'", p.id).map((x) => x.title)).toEqual(["Ton point du mois est prêt : décembre 2026"]);
+    setSetting("suivi.pointDuMois", null);
   });
 });
