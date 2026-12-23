@@ -14,7 +14,7 @@ vi.mock("@/lib/ai/media-providers", async (orig) => {
   const png = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: "#b9a48f" } }).png().toBuffer();
   return { ...(await orig<object>()), aiSitePageMockup: async (_c: unknown, x: never) => { await images.avant?.(x); return png(256, 384); }, aiSitePhoto: async (_c: unknown, x: never) => { await images.avant?.(x); return png(256, 256); } };
 });
-const { client, E, fr, J, now, outil, run, id, T, tache, tr } = await import("./site-dessine-client"), billing = await import("@/lib/billing"), { sonTour } = await import("@/lib/syna-agent/dessin/outils-de-tache"), Q = await import("@/lib/syna-agent/dessin/couts"), { loadProject } = await import("@/lib/projects");
+const { client, E, fr, J, now, one, outil, run, id, T, tache, tr } = await import("./site-dessine-client"), billing = await import("@/lib/billing"), { sonTour } = await import("@/lib/syna-agent/dessin/outils-de-tache"), Q = await import("@/lib/syna-agent/dessin/couts"), { loadProject } = await import("@/lib/projects");
 const MP = await import("@/lib/ai/media-providers"), { mockupImageRoute } = await import("@/lib/syna-agent/mockup-code/tools"), { jobSpentMicro } = await import("@/lib/syna-agent/budget");
 type Client = import("./site-dessine-client").Client;
 
@@ -43,15 +43,18 @@ describe("plusieurs appels en même temps, chacun à son tour", () => {
 });
 
 describe("chaque temps va au bout sous son prix", () => {
-  const PRIX: Record<string, keyof typeof Q.DESSIN_COUTS> = { "syna-dessin-plan-1": "plan", "syna-dessin-juge-1": "juge", "syna-dessin-relecture-1": "relecture", "syna-dessin-plan-pages-1": "planPages", "syna-dessin-planche-1": "planchePhotos", "syna-dessin-photo-relecture-1": "relecturePhoto", "syna-dessin-code-accueil-1": "code", "syna-dessin-code-page-1": "codePage", "syna-dessin-corriger-1": "corriger", "syna-dessin-mots-1": "mots", "syna-dessin-fiches-1": "fiches", "syna-dessin-regard-1": "regard" };
+  const PRIX: Record<string, keyof typeof Q.DESSIN_COUTS> = { "syna-dessin-plan-1": "plan", "syna-dessin-juge-1": "juge", "syna-dessin-relecture-1": "relecture", "syna-dessin-plan-pages-1": "planPages", "syna-dessin-planche-1": "planchePhotos", "syna-dessin-photo-relecture-1": "relecturePhoto", "syna-dessin-code-accueil-1": "code", "syna-dessin-code-page-1": "codePage", "syna-dessin-corriger-1": "corriger", "syna-dessin-mots-1": "mots", "syna-dessin-fiches-1": "fiches", "syna-dessin-juge-fiches-1": "jugeFiches", "syna-dessin-regard-1": "regard", "syna-dessin-ajout-1": "planAjout", "syna-dessin-juge-ajout-1": "juge", "syna-dessin-retouche-1": "retouche", "syna-dessin-juge-retouche-1": "juge" };
   type Appel = { cle: string; deja: number; reserve: number };
   /** Un temps, chaque appel inscrit à son prix (`fois` : le probable, ou plus cher) ; chaque départ vérifie sa réserve comme le vrai Studio. */
-  async function temps(c: Client, phase: "dessins" | "pages" | "site", atelier: ReturnType<typeof repondre>, o: { fois: number; annonce: boolean }) {
-    const q = T.quoteDuTemps(loadProject(c.pid), phase === "dessins" ? "accueil" : phase, { conversationId: c.cid }), p = Q.coutsProbables(), jobId = id(), appels: Appel[] = [], refus: string[] = [];
+  async function temps(c: Client, phase: "dessins" | "pages" | "site", atelier: Pick<ReturnType<typeof repondre>, "reponse">, o: { fois: number; annonce: boolean }) {
+    return compter(c, { phase }, T.quoteDuTemps(loadProject(c.pid), phase === "dessins" ? "accueil" : phase, { conversationId: c.cid }), id(), atelier, o);
+  }
+  async function compter(c: Client, demande: Parameters<typeof tache>[1], q: { probableMicro?: number; maxMicro: number }, jobId: string, atelier: Pick<ReturnType<typeof repondre>, "reponse">, o: { fois: number; annonce: boolean }) {
+    const p = Q.coutsProbables(), appels: Appel[] = [], refus: string[] = [];
     const depense = (cle: string, cout: number, reserve: number) => { appels.push({ cle, deja: jobSpentMicro(jobId), reserve }); tr.recordCall({ userId: c.uid, projectId: c.pid, jobId, task: "strategy", provider: "anthropic", requestedModel: "essai", unit: "tokens", costMicro: Math.round(cout * o.fois), status: "ok", promptKey: cle }); };
     images.avant = async (x) => { const reserve = MP.photoRequestMaxMicro(mockupImageRoute(), { prompt: MP.imageReferencePrompt(x.prompt, x.references.map((r) => r.role)), references: x.references.length, aspect: x.aspect as never, quality: "high" }); tr.assertUnderCostCap(reserve); depense("image", /Photo de site pour la marque/.test(x.prompt) ? p.image : p.dessin, reserve); };
     const reponse = (m: Parameters<typeof atelier.reponse>[0]) => { if (m.refus) { refus.push(`${m.promptKey} : ${m.refus.message}`); return undefined; } const r = atelier.reponse(m); depense(m.promptKey!, p[PRIX[m.promptKey!]], m.detail.totalMicro); return r; };
-    try { const { res } = await tache(c, { phase }, { reponse }, { jobId, capMicro: q.maxMicro, ...(o.annonce ? { annonceMicro: q.probableMicro! } : {}) }); return { q, res, appels, refus, pris: jobSpentMicro(jobId) }; } finally { images.avant = null; }
+    try { const { res } = await tache(c, demande, { reponse }, { jobId, capMicro: q.maxMicro, ...(o.annonce ? { annonceMicro: q.probableMicro! } : {}) }); return { q, res, appels, refus, pris: jobSpentMicro(jobId) }; } finally { images.avant = null; }
   }
   const eur = (m: number) => Math.round(m / 1e4) / 100;
 
@@ -77,6 +80,32 @@ describe("chaque temps va au bout sous son prix", () => {
       expect(r.pris, `${phase} : pris ${eur(r.pris)} € sur ${eur(r.q.maxMicro)} €`).toBeLessThanOrEqual(r.q.maxMicro);
     }
     expect(E.tempsSuivant(E.siteDessine(c.pid))).toBe("fini");
+  }, 240_000);
+
+  it("un petit travail ne s'arrête pas pour rien non plus : une page, une partie ou une fiche de plus, un changement, même avec une reprise de chaque chose", async () => {
+    const c = await client(false), a = repondre(PLAN_BOUTIQUE); for (const phase of ["dessins", "pages", "site"] as const) await tache(c, { phase }, a);
+    /** Le geste de SINA, à son prix annoncé ; `reprises` : le dessin et la photo refusés une fois, et une partie à reprendre après le regard. */
+    const geste = async (args: Record<string, unknown>, reprises: boolean) => {
+      const q = (await fr(async () => T.dessinTool.estimate!(outil(c), args as never)))!, r = await fr(async () => T.dessinTool.run(outil(c), args as never)) as { ok: boolean; summary: string; jobs?: string[] };
+      expect(r.ok, r.summary).toBe(true);
+      const { projectId: _p, userId: _u, conversationId: _c, runId: _r, capMicro: _m, ...demande } = JSON.parse(one<{ payload: string }>("SELECT payload FROM jobs WHERE id=?", r.jobs![0])!.payload), vus = new Set<string>();
+      const b = repondre(PLAN_BOUTIQUE, { retouche: { compris: "Il veut un titre plus court.", changements: [{ page: "les-ateliers", section: 1, nouvelle: { ...PLAN_BOUTIQUE.sections[3], textes: ["Le samedi, à l'atelier."] } }], ajouts: null, dessins: [] }, ...(reprises ? { regard: () => [{ partie: 1, quoi: "La photo touche le texte.", corriger: "Plus d'espace." }] } : {}) });
+      const x = await compter(c, demande, q, r.jobs![0], { reponse: (m) => { const y = b.reponse(m), cle = `${m.promptKey}:${(m.prompt ?? "").slice(0, 600)}`; if (!reprises || m.refus || vus.has(cle)) return y; vus.add(cle); return m.promptKey === "syna-dessin-relecture-1" ? { defauts: [{ regle: "texte", detail: "Le titre est mal écrit." }], avis: "À refaire." } : m.promptKey === "syna-dessin-photo-relecture-1" ? { note: 6, fidele: true, grave: false, defauts: ["Trop sombre."], avis: "À refaire." } : y; } }, { fois: 1, annonce: true });
+      const nom = `${JSON.stringify(args).slice(0, 60)}${reprises ? ", avec reprises" : ""} : pris ${eur(x.pris)} € pour ${eur(q.probableMicro!)} € annoncés`;
+      expect(x.refus, nom).toEqual([]);
+      // Le premier appel part toujours ; chacun des suivants tient sous le double de l'annonce, sa réserve entière comprise.
+      for (const y of x.appels.filter((z) => z.deja)) expect(y.deja + y.reserve, `${nom}, ${y.cle}`).toBeLessThanOrEqual(2 * q.probableMicro!);
+      if (!reprises) expect(x.pris / q.probableMicro!, nom).toBeGreaterThan(0.5);
+    };
+    const { createProduct } = await import("@/lib/products/catalog");
+    for (const reprises of [false, true]) {
+      await geste({ ajout: { quoi: "une page pour mes ateliers", nom: reprises ? "Les ateliers du soir" : "Les ateliers" } }, reprises);
+      if (!reprises) await geste({ retouches: "un titre plus court" }, reprises);
+      await geste({ temps: "site" }, reprises);
+      await geste({ ajout: { quoi: "mes délais de livraison", page: "home", nom: "La livraison" } }, reprises); await geste({ temps: "site" }, reprises);
+      const titre = reprises ? "Vase haut" : "Vase bas"; createProduct(c.pid, { title: titre, price: 4100, status: "active", images: [], categories: ["Maison"], description_html: "<p>Grès brut.</p>" } as never);
+      await geste({ fiches: [titre] }, reprises);
+    }
   }, 240_000);
 
   it("coupé en route puis relancé : ce qui est fait est repris tel quel, seul le reste est payé, et le prix de la reprise le dit", async () => {

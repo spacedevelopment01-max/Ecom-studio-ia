@@ -175,10 +175,12 @@ describe("dessiner puis coder : les corrections de l'essai sur Atelier Vasco (19
   });
 
   it("les textes des autres pages passent par le même nettoyage que l'accueil, après le juge", () => {
-    expect(lire("job")).toContain("net = nettoyerPlan(juge.plan)");
-    expect(lire("site")).toContain("const juge = appliquerJugement(bout, jugement), plans = remettre(nettoyerPlan(juge.plan).plan);");
-    // Un changement demandé sur ses dessins aussi : ses textes neufs sont relus, puis nettoyés.
-    expect(lire("site")).toMatch(/nettoyerPlan\(appliquerJugement\(\{ sections: neuves\.map/);
+    // Avec les prix, les noms et les numéros d'aujourd'hui (`faits-du-jour.ts`).
+    expect(lire("job")).toMatch(/net = nettoyerPlan\(faitsDuJour\(p, [^\n]*\.plan\(juge\.plan\)\)/);
+    expect(lire("site")).toMatch(/const juge = appliquerJugement\(bout, jugement\), jour = [^\n]*plans = remettre\(nettoyerPlan\(juge\.plan\)\.plan\)\.map\(\(x\) => jour\.plan\(x\)\);/);
+    // Un changement demandé sur ses dessins aussi, et ce qu'il ajoute : les textes neufs sont relus, puis nettoyés.
+    expect(lire("site")).toMatch(/nettoyerPlan\([^\n]*appliquerJugement\(\{ sections: neuves\.map/);
+    expect(lire("ajout-tache")).toMatch(/const juge = appliquerJugement\(accord\.plan, jugement\), plan = nettoyerPlan\([^\n]*\.plan\(juge\.plan\)\)\.plan;/);
   });
 
   it("un produit sans photo garde sa carte avec « Ta photo ici », son nom et son prix : jamais une carte cachée, jamais un produit inventé (essai réel Braise)", async () => {
@@ -374,7 +376,7 @@ describe("dessiner puis coder : prix jamais coupés, photos jamais trop recadré
     expect(M.insecables("{% if x %}grand garde 5 gens{% endif %}")).toBe("{% if x %}grand garde 5 gens{% endif %}");
     expect(M.nettoyerPlan({ idee: "x", morceaux: [[1], [2], [3]], sections: [{ nom: "a", pourquoi: "q", disposition: "d", fond: "clair", textes: ["1 kg à 32 €"], photo: null }] } as any).plan.sections[0].textes).toEqual(["1 kg à 32 €"]);
     // Dans les parties codées, dans les mots des pièces du Studio, et dans les prix lus sur ses fiches.
-    expect(lire("code")).toContain("section: partieDuSite(uid, s.nom, insecables(r.html), css, s.pourquoi)");
+    expect(lire("code")).toContain("partieDuSite(uid, s.nom, insecables(r.html), css, s.pourquoi)");
     expect(lire("code").match(/insecables\(t\)\.replace/g)).toHaveLength(2);
     expect(fs.readFileSync("src/lib/syna-agent/custom-theme/dessinees.ts", "utf8")).toContain('champ === "prix" ? esc(v).replace(');
   });

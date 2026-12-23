@@ -45,9 +45,9 @@ describe("OpenAI : appel long déposé puis relevé", async () => {
 
   it("le code de chaque page dessinée est déposé puis relevé", async () => {
     const fs = await import("node:fs"), site = fs.readFileSync("src/lib/syna-agent/dessin/site.ts", "utf8");
-    expect(site).toMatch(/const coder = \{[^\n]*arrierePlan: true, maxTokens: CODE_OUTPUT_TOKENS/);
-    // L'accueil, les autres pages et les reprises : les trois appels de code en partent.
-    expect(site.match(/\{ \.\.\.coder,/g)).toHaveLength(3);
+    expect(site).toMatch(/const reglages = \{[^\n]*arrierePlan: true, maxTokens: CODE_OUTPUT_TOKENS/);
+    // L'accueil, les autres pages (et ce qu'il ajoute), les reprises : les trois appels de code en partent.
+    expect(site.match(/\{ \.\.\.(?:codeur\.)?reglages,/g)).toHaveLength(3);
     expect(fs.readFileSync("src/lib/ai/llm.ts", "utf8")).toContain('...(call.arrierePlan && provider === "openai" ? { arrierePlan: true } : {})');
   });
 });

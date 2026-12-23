@@ -28,6 +28,15 @@ export function codeModel(): { provider: "anthropic" | "openai" | "google"; mode
 
 /** Longueur de la réponse du code : assez pour un accueil entier (essai réel : environ 8 000 à 16 000 jetons). */
 export const CODE_OUTPUT_TOKENS = 48_000;
+/**
+ * LA PLACE RÉSERVÉE SUIT LA TAILLE DU TRAVAIL (23 décembre 2026, vu à l'écran : une seule partie à ajouter s'arrêtait au milieu pour redemander
+ * un accord). Un appel met de côté son maximum avant de partir ; réservé comme un accueil entier, le code d'une petite partie dépassait à lui
+ * seul le double de ce qui était annoncé. Un accueil de neuf parties a demandé environ 22 000 jetons, réflexion comprise : la place reste au
+ * moins deux fois celle qu'il faut.
+ */
+export const jetonsDuCode = (parties: number): number => Math.min(CODE_OUTPUT_TOKENS, 14_000 + 6_000 * Math.max(1, parties));
+/** Les fiches de produits et leur relecture : une seule fiche ne réserve pas la place de quatre. */
+export const jetonsDesFiches = (n: number): { ecrire: number; juger: number } => ({ ecrire: Math.min(20_000, 6_000 + 3_500 * Math.max(1, n)), juger: Math.min(14_000, 5_000 + 2_250 * Math.max(1, n)) });
 /** Mesures de l'essai du 19 novembre 2026 (micro-euros), avec leur plafond. */
 export const DESSIN_COUTS = {
   // Probable : le dernier essai réel de Havane (havane-3, 29 novembre 2026 au soir : plan 0,1816 €). Les deux essais
@@ -71,10 +80,10 @@ export const DESSIN_COUTS = {
   codePage: { probable: 140_000, max: 650_000 },
   /** Les mots des pièces qui fonctionnent, tout le site en un appel. */
   mots: { probable: 55_000, max: 350_000 },
-  /** Les fiches des autres produits, tous en un appel. */
-  fiches: { probable: 70_000, max: 450_000 },
+  /** Les fiches des autres produits, tous en un appel (quatre fiches). */
+  fiches: { probable: 130_000, max: 450_000 },
   /** Ces fiches relues par le juge des faits (23 décembre 2026) : une fiche ne dit que ce qui est vrai de SON produit. */
-  jugeFiches: { probable: 90_000, max: 450_000 },
+  jugeFiches: { probable: 115_000, max: 450_000 },
   /** Une photo du site relue seule, à côté de la vraie photo du produit qu'elle met en scène : le même relecteur et la même taille que pour un dessin. */
   relecturePhoto: { probable: 28_000, max: 420_000 },
   /** Les photos du site regardées ensemble, sur une planche. */

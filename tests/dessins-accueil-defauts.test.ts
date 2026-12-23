@@ -229,7 +229,7 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     const site = fs.readFileSync("src/lib/syna-agent/dessin/site.ts", "utf8");
     expect(site).toContain("const dessinsDe = (c: Chantier) => c.dessins.map((d) => ({ data: assetData(getAsset(d.image)!), label: d.nom }))");
     expect(site).toContain("le premier écran sur téléphone (il donne l'allure et la taille des textes, tout le reste s'empile en une colonne)");
-    expect(site).toContain("images: [...dessinsDe(maison), ...await planche(\"home\")]");
+    expect(site).toContain("images: [...codeur.dessinsDe(maison), ...await codeur.planche(\"home\")]");
   });
 
   it("5. un prix donné « environ » ou en fourchette s'affiche « [À compléter : prix exact] » ; un prix exact est repris tel quel", () => {
@@ -251,7 +251,7 @@ describe("les défauts des dessins de l'accueil (essai réel du 29 novembre 2026
     // Le plan et le juge le savent.
     expect(M.PLAN_SYSTEM).toContain("un prix que le dossier ne donne qu'à peu près (« environ », « vers », « à partir de », une fourchette) s'écrit « [À compléter : prix exact] », jamais un prix approché sur une boutique");
     expect(M.JUGE_SYSTEM).toContain("un prix approché (« environ », une fourchette) : il est remplacé par « [À compléter : prix exact] », qui est juste");
-    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toContain("net = nettoyerPlan(juge.plan)");
+    expect(fs.readFileSync("src/lib/syna-agent/dessin/job.ts", "utf8")).toMatch(/net = nettoyerPlan\([^\n]*juge\.plan\)\)/);
   });
 
   it("6. le juge du plan refuse une phrase qui ne dit rien (règle générale, sans exemple d'essai)", () => {

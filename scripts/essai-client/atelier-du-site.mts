@@ -21,12 +21,12 @@ const atelier = repondre(PLAN, { pages: services ? PAGES_PLOMBIER : PAGES_FAUTEU
 const QUI: [string, (k: Set<string>) => boolean][] = [
   ["syna-dessin-ajout-1", (k) => k.has("compris") && k.has("sous")],
   ["syna-dessin-plan-1", (k) => k.has("morceaux") && k.has("sections")], ["syna-dessin-plan-pages-1", (k) => k.has("pages") && k.size === 1], ["syna-dessin-retouche-1", (k) => k.has("changements")],
-  ["syna-dessin-juge-1", (k) => k.has("corrections") && k.has("avis")], ["syna-dessin-planche-1", (k) => k.has("refus") && k.has("avis")], ["syna-dessin-fidele-1", (k) => k.has("fidele")],
+  ["syna-dessin-juge-1", (k) => k.has("corrections") && k.has("avis")], ["syna-dessin-planche-1", (k) => k.has("refus") && k.has("avis")], ["syna-dessin-photo-relecture-1", (k) => k.has("fidele")],
   ["syna-dessin-code-accueil-1", (k) => k.has("feuille")], ["syna-dessin-code-page-1", (k) => k.has("parties") && k.has("notes")], ["syna-dessin-mots-1", (k) => k.has("mots") && k.size === 1],
   ["syna-dessin-fiches-1", (k) => k.has("fiches")], ["syna-dessin-regard-1", (k) => k.has("note") && k.has("defauts")], ["syna-dessin-relecture-1", (k) => k.has("defauts") && k.has("avis")],
 ];
 /** Les jetons que le vrai spécialiste écrirait (réflexion comprise), d'après les coûts mesurés ou attendus (`dessin/couts.ts`) : la dépense jouée ressemble à la vraie. */
-const JETONS: Record<string, number> = { "syna-dessin-ajout-1": 5_000, "syna-dessin-plan-1": 5_000, "syna-dessin-juge-1": 1_600, "syna-dessin-relecture-1": 800, "syna-dessin-plan-pages-1": 11_000, "syna-dessin-retouche-1": 2_200, "syna-dessin-planche-1": 1_000, "syna-dessin-fidele-1": 400, "syna-dessin-code-accueil-1": 24_000, "syna-dessin-code-page-1": 11_000, "syna-dessin-mots-1": 3_500, "syna-dessin-fiches-1": 4_000, "syna-dessin-regard-1": 2_200 };
+const JETONS: Record<string, number> = { "syna-dessin-ajout-1": 5_000, "syna-dessin-plan-1": 5_000, "syna-dessin-juge-1": 1_600, "syna-dessin-relecture-1": 800, "syna-dessin-plan-pages-1": 11_000, "syna-dessin-retouche-1": 2_200, "syna-dessin-planche-1": 1_000, "syna-dessin-photo-relecture-1": 700, "syna-dessin-code-accueil-1": 24_000, "syna-dessin-code-page-1": 11_000, "syna-dessin-mots-1": 3_500, "syna-dessin-fiches-1": 4_000, "syna-dessin-regard-1": 2_200 };
 export const jetons = (cles: string[]): number => JETONS[QUI.find(([, f]) => f(new Set(cles)))?.[0] ?? ""] ?? 600;
 /** La réponse d'un spécialiste du site ; undefined : cette demande n'est pas pour lui. */
 export function reponse(cles: string[], prompt: string): unknown {
