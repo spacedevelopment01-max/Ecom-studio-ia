@@ -41,15 +41,15 @@ describe("ventes et visites", async () => {
       return new Response(JSON.stringify({ data }), { status: 200 });
     }) as never;
     const c: any = { id: "c", external_id: "b.myshopify.com", access_token: (await import("@/lib/secrets")).encrypt("jeton"), meta: "{}" };
-    expect(await S.ventesShopify(c, "2026-11-01", "2026-11-30")).toEqual({ commandes: 2, total: 75.5, devise: "EUR", source: "commandes de ta boutique Shopify, du 2026-11-01 au 2026-11-30" });
+    expect(await S.ventesShopify(c, "2026-11-01", "2026-11-30")).toEqual({ commandes: 2, total: 75.5, devise: "EUR", source: "commandes de ta boutique Shopify, du 1er novembre au 30 novembre" });
     expect(calls[0].variables.q).toBe("created_at:>=2026-11-01 created_at:<=2026-11-30T23:59:59");
-    expect(await S.visitesShopify(c, "2026-11-01", "2026-11-30")).toEqual({ visites: 200, source: "visites de ta boutique Shopify, du 2026-11-01 au 2026-11-30" });
+    expect(await S.visitesShopify(c, "2026-11-01", "2026-11-30")).toEqual({ visites: 200, source: "visites de ta boutique Shopify, du 1er novembre au 30 novembre" });
     expect(calls[1].variables.q).toMatch(/FROM sessions SHOW sessions WHERE human_or_bot_session = 'human'/);
   });
 
   it("WooCommerce : commandes de la période ; le bouton d'autorisation porte, signés, le projet et la boutique", async () => {
     const fetcher = (async (url: string) => { expect(url).toMatch(/\/wp-json\/wc\/v3\/orders\?after=2026-11-01T00:00:00&before=2026-11-30T23:59:59&status=completed,processing/); return new Response(JSON.stringify([{ total: "20.00", currency: "EUR" }, { total: "15.00", currency: "EUR" }]), { status: 200 }); }) as never;
-    expect(await S.ventesWoo({ url: "https://boutique.test", key: "k", secret: "s" }, "2026-11-01", "2026-11-30", fetcher)).toEqual({ commandes: 2, total: 35, devise: "EUR", source: "commandes de ta boutique WooCommerce, du 2026-11-01 au 2026-11-30" });
+    expect(await S.ventesWoo({ url: "https://boutique.test", key: "k", secret: "s" }, "2026-11-01", "2026-11-30", fetcher)).toEqual({ commandes: 2, total: 35, devise: "EUR", source: "commandes de ta boutique WooCommerce, du 1er novembre au 30 novembre" });
     const lien = new URL(S.lienAutorisationWoo("p1", "u1", "https://boutique.test/"));
     expect(lien.origin + lien.pathname).toBe("https://boutique.test/wc-auth/v1/authorize");
     expect(lien.searchParams.get("scope")).toBe("read_write");

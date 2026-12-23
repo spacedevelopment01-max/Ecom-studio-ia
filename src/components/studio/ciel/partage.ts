@@ -96,6 +96,20 @@ export function fondDEcran(d: Dessin): HTMLCanvasElement {
   return c;
 }
 
+/** Le haut du bilan de l'année : la constellation à droite, avec un anneau de lumière par année ; la place du titre à gauche. */
+export function bandeauAnniversaire(d: Dessin, annees: number): HTMLCanvasElement {
+  const W = 1800, H = 720, c = toile(W, H), x = c.getContext("2d")!, cx = W * 0.71, cy = H * 0.5;
+  ciel(x, W, H, d.nom + "#bilan");
+  // L'anneau de l'anniversaire : un fin collier de poussière d'étoiles, comme dans le ciel du projet.
+  for (let i = 0; i < Math.min(annees, 4); i++) {
+    const r = graine(`anneau ${i}`), rx = 330 + i * 46, ry = 300 + i * 26;
+    x.strokeStyle = `rgba(255,232,190,${0.34 - i * 0.05})`; x.lineWidth = 1.6; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.stroke();
+    for (let k = 0; k < 170; k++) { const a = r() * Math.PI * 2, e = 1 + (r() - 0.5) * 0.045; x.fillStyle = `rgba(255,240,212,${0.25 + r() * 0.7})`; x.beginPath(); x.arc(cx + Math.cos(a) * rx * e, cy + Math.sin(a) * ry * e, 0.8 + r() * 2.1, 0, 7); x.fill(); }
+  }
+  dessinerConstellation(x, d, cx, cy, 600);
+  return c;
+}
+
 /** L'affiche du premier anniversaire (et des suivants), au format A3 à 150 points par pouce, à imprimer soi-même. */
 export function afficheAnniversaire(d: Dessin, annees: number, depuis: string, lang: "fr" | "en"): HTMLCanvasElement {
   const W = 1754, H = 2480, c = toile(W, H), x = c.getContext("2d")!;

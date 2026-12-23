@@ -30,7 +30,7 @@ import { L } from "./i18n-server";
 import { HttpError } from "./auth";
 import { formatInTimeZone } from "date-fns-tz";
 import { fermetures } from "./contenus/horaires-dits";
-import { json, one } from "./db";
+import { all, json, one } from "./db";
 import { joursFeries, type JourFerie } from "./jours-feries";
 import { loadProject, remember } from "./projects";
 import { journeyOfProject } from "./syna-agent/construction";
@@ -80,6 +80,19 @@ export function listBookings(projectId: string, kind: RdvKind, from: string, to:
   }
   if (kind === "cabinet") return cabinet.listAppointments(projectId, from, to).map((a) => ({ number: a.number, status: a.status, date: a.date, start: hhmm(a.start_min), end: hhmm(a.end_min), service: a.service_name, staff: null, party: null, modality: a.modality || null, client: { name: `${a.first_name} ${a.last_name}`.trim(), email: a.email, phone: a.phone || null }, note: a.note, createdAt: a.created_at, updatedAt: a.updated_at }));
   return restaurant.listReservations(projectId, from, to).map((r) => ({ number: r.number, status: r.status, date: r.date, start: r.time, end: null, service: "", staff: null, party: r.party, modality: null, client: { name: `${r.first_name} ${r.last_name}`.trim(), email: r.email, phone: r.phone }, note: r.note, createdAt: r.created_at, updatedAt: r.updated_at }));
+}
+
+const TABLES: Record<RdvKind, string> = { salon: "salon_appointments", cabinet: "cabinet_appointments", restaurant: "restaurant_reservations" };
+/**
+ * Les réservations PRISES entre deux instants (le moment où quelqu'un réserve, pas le jour du rendez-vous), sur le site ou au
+ * téléphone, sans celles qui ont été annulées ; et la toute première, pour savoir depuis quand elles se comptent.
+ */
+export function reservationsPrises(projectId: string, kind: RdvKind, a: number, b: number): { quand: number[]; premiere: number | null } {
+  if (!one("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", TABLES[kind])) return { quand: [], premiere: null };
+  return {
+    quand: all<{ t: number }>(`SELECT created_at t FROM ${TABLES[kind]} WHERE project_id=? AND status='confirmed' AND created_at>=? AND created_at<? ORDER BY created_at`, projectId, a, b).map((r) => r.t),
+    premiere: one<{ t: number | null }>(`SELECT MIN(created_at) t FROM ${TABLES[kind]} WHERE project_id=?`, projectId)?.t ?? null,
+  };
 }
 
 /** Règles en vigueur (lues dans la section du thème, comme le site) : ce que la rubrique affiche. */

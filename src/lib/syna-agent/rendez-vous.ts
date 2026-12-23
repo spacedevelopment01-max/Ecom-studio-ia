@@ -16,10 +16,12 @@
  * (environ 5 centimes par mois et par client) : il ne part qu'avec `suivi.pointDuMois` à « 1 », et une tâche déjà en file
  * n'appelle rien s'il est éteint.
  * Le rappel du calendrier (calendar.remindDue) reste le rappel des publications, sans IA.
+ * L'OBJECTIF DU MOIS et CE QUE SES CLIENTS DEMANDENT (engagements 15 et 16, 23 décembre 2026) : la journée dit chaque matin où il
+ * en est, le point dit honnêtement si c'est atteint et pourquoi, puis ce qui revient dans les messages reçus, avec les originaux.
  */
 import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
-import { all, json, now, one, run } from "../db";
+import { all, json, logError, now, one, run } from "../db";
 import { L } from "../i18n-server";
 import type { Project } from "../projects";
 import { stableHash } from "../brain/hash";
@@ -27,7 +29,11 @@ import { TEXT_MODEL_BY_TIER } from "../orchestrator/policy";
 import { budgetPctOf } from "../ai/budget-pct";
 import { calendarView, publicationsDatees, readCalendar, vueDeLaDatee, type ItemView } from "./calendar";
 import { chosesAFaire, type ChoseAFaire } from "./choses-a-faire";
-import { mesuresDuProjet, type Mesure } from "../suivi/mesures";
+import { avecLesMessages, ceQuiRevientDuMois, type CeQuiRevient, type SujetVu } from "../suivi/ce-qui-revient";
+import { encaisseEntre, mesuresDuProjet, type Mesure } from "../suivi/mesures";
+import { bornesDuMois, debutDuJour, dernierJour, moisDecale, moisEnClair } from "../suivi/mois";
+import { cloreObjectif, objectifDuProjet, objectifEnBref, type BilanObjectif, type ObjectifVue } from "../suivi/objectif";
+import { DANS_LA_JOURNEE } from "../suivi/plan-du-mois";
 import { checkPost } from "../social-v2/quality";
 import { projectPlan } from "../project-billing";
 import { ensureSiteTables } from "../sites/store";
@@ -60,17 +66,14 @@ export type JourneePrete = {
   message: string;
   /** Les choses les plus utiles à faire maintenant, trouvées par le code dans son projet, chacune avec son geste. */
   aFaire: ChoseAFaire[];
+  /** L'objectif du mois ce matin : « 6 demandes sur 10, il reste 8 jours. », « Ton rythme suffit. » ; null : il n'en a pas. */
+  objectif: { phrase: string; suite: string; atteint: boolean } | null;
 };
 
 const heure = (t: string) => t.replace(":", " h ");
 const jourAvant = (ymd: string) => new Date(Date.parse(`${ymd}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
-/** Le début d'un jour (AAAA-MM-JJ) dans le fuseau du client, en millisecondes. */
-export function debutDuJour(ymd: string, tz: string): number {
-  const t = Date.parse(`${ymd}T00:00:00Z`);
-  const off = Date.parse(formatInTimeZone(t, tz, "yyyy-MM-dd'T'HH:mm:ss'Z'")) - t;
-  return t - off;
-}
+export { debutDuJour };
 
 /**
  * Le premier résultat, dans les sept jours qui suivent la première mise en ligne du site (recherche 08, 7.1 : le client
@@ -88,7 +91,8 @@ export function premierResultat(projectId: string, at = now()): string | null {
   return L("Ton site est en ligne depuis moins d'une semaine : aucune visite comptée pour l'instant.", "Your site has been live for less than a week: no visit counted yet.");
 }
 
-export async function journeePrete(p: Project, at = now(), o: { construit?: boolean } = {}): Promise<JourneePrete> {
+/** `sauf` : ce qui est déjà écrit à côté, dans son plan du mois (choses-a-faire.ts). */
+export async function journeePrete(p: Project, at = now(), o: { construit?: boolean; sauf?: string[] } = {}): Promise<JourneePrete> {
   const tz = p.settings.timezone || "Europe/Paris";
   const ymd = formatInTimeZone(at, tz, "yyyy-MM-dd");
   const hier = jourAvant(ymd);
@@ -104,9 +108,10 @@ export async function journeePrete(p: Project, at = now(), o: { construit?: bool
   const deSina = new Set((cal?.entries ?? []).map((e) => e.ref));
   const aValider = all<{ id: string }>("SELECT id FROM posts WHERE project_id=? AND engine='v2' AND status='review' AND scheduled_at>=? AND scheduled_at<?", p.id, debutDuJour(ymd, tz), debutDuJour(demain, tz)).filter((x) => !deSina.has(x.id)).length;
   const attend = aValider ? L(` ${aValider} publication${aValider > 1 ? "s" : ""} prévue${aValider > 1 ? "s" : ""} aujourd'hui attend${aValider > 1 ? "ent" : ""} ton accord.`, ` ${aValider} post${aValider > 1 ? "s" : ""} planned today ${aValider > 1 ? "are" : "is"} waiting for your approval.`) : "";
-  const suite = `${attend}${lus}${premier ? ` ${premier}` : ""}`;
+  const vise = objectifEnBref(p, at), objectif = vise && { phrase: vise.phrase, suite: vise.suite, atteint: vise.atteint };
+  const suite = `${attend}${lus}${premier ? ` ${premier}` : ""}${vise ? ` ${vise.dit}` : ""}`;
   const aFaire = chosesAFaire(p, at, o);
-  if (!cal && !siennes.length && !aValider) return { ymd, aPublier: [], aCorriger: [], enRetard: 0, aValider, aFaire, chiffres, premierResultat: premier, vide: true, message: L(`Rien à publier aujourd'hui.${suite}`, `Nothing to post today.${suite}`) };
+  if (!cal && !siennes.length && !aValider) return { ymd, aPublier: [], aCorriger: [], enRetard: 0, aValider, aFaire, objectif, chiffres, premierResultat: premier, vide: true, message: L(`Rien à publier aujourd'hui.${suite}`, `Nothing to post today.${suite}`) };
   const items = [...(cal ? calendarView(p, cal, {}, at).days.flatMap((d) => d.items) : []), ...siennes];
   const today = items.filter((i) => i.ymd === ymd && (i.status === "a_publier" || i.status === "en_retard")).sort((a, b) => a.time.localeCompare(b.time) || a.network.localeCompare(b.network));
   const enRetard = items.filter((i) => i.ymd < ymd && i.status === "en_retard").length;
@@ -120,7 +125,7 @@ export async function journeePrete(p: Project, at = now(), o: { construit?: bool
   const aPublier = today.filter((i) => !retenues.has(i.entryId)).map(({ entryId, time, networkLabel, action, title, copyText, files }) => ({ entryId, time, networkLabel, action, title, copyText, files }));
   const late = enRetard ? L(` ${enRetard} publication${enRetard > 1 ? "s" : ""} des jours passés attend${enRetard > 1 ? "ent" : ""} encore.`, ` ${enRetard} post${enRetard > 1 ? "s" : ""} from past days still waiting.`) : "";
   const corrige = aCorriger.length ? L(` ${aCorriger.length} publication(s) d'aujourd'hui (est|sont) à corriger avant de partir.`, ` ${aCorriger.length} of today's post(s) (needs|need) fixing before going out.`) : "";
-  const reste = { aCorriger: aCorriger.map(({ entryId: _e, ...x }) => x), enRetard, aValider, aFaire, chiffres, premierResultat: premier };
+  const reste = { aCorriger: aCorriger.map(({ entryId: _e, ...x }) => x), enRetard, aValider, aFaire, objectif, chiffres, premierResultat: premier };
   if (!aPublier.length) return { ymd, aPublier, ...reste, vide: !aCorriger.length, message: aCorriger.length ? `${corrige.trim()}${late}${suite}` : L(`Rien à publier aujourd'hui.${late}${suite}`, `Nothing to post today.${late}${suite}`) };
   const list = aPublier.map((x) => L(`${x.networkLabel} à ${heure(x.time)}`, `${x.networkLabel} at ${x.time}`)).join(L(", ", ", "));
   return {
@@ -133,15 +138,6 @@ export async function journeePrete(p: Project, at = now(), o: { construit?: bool
 
 export type Chiffre = Mesure;
 
-const bornesDuMois = (month: string, tz: string): [number, number] => {
-  const [y, m] = month.split("-").map(Number);
-  const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;
-  return [debutDuJour(`${month}-01`, tz), debutDuJour(`${next}-01`, tz)];
-};
-/** « novembre 2026 » : jamais une date de machine. */
-const moisEnClair = (month: string) => new Intl.DateTimeFormat(L("fr-FR", "en-GB"), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`));
-const dernierJour = (month: string) => { const [y, m] = month.split("-").map(Number); return `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`; };
-
 /**
  * L'argent du mois, lu dans ses devis et ses factures (onglet Gestion) : encaissé, facturé, devis acceptés. Rien tant qu'il n'a
  * jamais émis de document : une ligne à zéro ne lui apprendrait rien.
@@ -150,7 +146,7 @@ export function argentDuMois(projectId: string, month: string): Mesure[] {
   const docs = (() => { try { return chiffresDeGestion(projectId).documents.map((d) => d.valeur).filter((d) => d.numero); } catch { return []; } })();
   if (!docs.length) return [];
   const source = L("tes devis et factures dans le Studio", "your quotes and invoices in the Studio"), ce = (d: string | undefined) => !!d?.startsWith(month);
-  const encaisse = docs.reduce((s, d) => s + d.paiements.reduce((x, r) => x + (!r.annule && ce(r.date) ? r.montant : 0), 0), 0);
+  const encaisse = encaisseEntre(projectId, `${month}-01`, dernierJour(month)) ?? 0;
   const factures = docs.filter((d) => d.type === "facture" && ce(d.date)), facture = factures.reduce((s, d) => s + somme(repartir(d)).ttc, 0);
   const acceptes = docs.filter((d) => d.type === "devis" && ce(d.date) && (d.decision === "accepte" || d.suite)).length;
   return [
@@ -236,12 +232,16 @@ export type PointDuMois = {
   etat?: EtatDuMois; ordre?: ReturnType<typeof ordreDuPoint>; lignes?: string[]; travail?: string[];
   /** Les choses les plus utiles à faire ce jour-là, trouvées par le code (sans texte de SINA, c'est ce que montre le point). */
   aFaire?: ChoseAFaire[];
+  /** L'objectif du mois : atteint ou non, et pourquoi, avec des faits comptés. Absent : il n'en avait pas. */
+  objectif?: BilanObjectif | null;
+  /** Ce qui revient dans les demandes, les devis et les avis collés ; les messages y sont par numéro, relus à l'affichage. */
+  revient?: (CeQuiRevient & { mois: 1 | 3 }) | null;
 };
 const garderLePoint = (projectId: string, point: PointDuMois) => run("INSERT INTO syna_points_du_mois(project_id,month,empreinte,point_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(project_id,month) DO UPDATE SET empreinte=excluded.empreinte,point_json=excluded.point_json,updated_at=excluded.updated_at", projectId, point.month, point.empreinte, JSON.stringify(point), point.at);
 
-/** Nombres écrits par l'IA absents des chiffres comptés : un bilan qui en contient est refusé (rien d'inventé). */
-export function nombresInventes(texte: string, chiffres: Chiffre[], month?: string): string[] {
-  const permis = new Set([...chiffres.flatMap((c) => (c.valeur == null ? [] : [String(c.valeur)])), ...(month ? [month.slice(0, 4), String(Number(month.slice(5, 7)))] : [])]);
+/** Nombres écrits par l'IA absents des chiffres comptés : un bilan qui en contient est refusé (rien d'inventé). `phrases` : celles que le code a composées. */
+export function nombresInventes(texte: string, chiffres: Chiffre[], month?: string, phrases: string[] = []): string[] {
+  const permis = new Set([...chiffres.flatMap((c) => (c.valeur == null ? [] : [String(c.valeur)])), ...(month ? [month.slice(0, 4), String(Number(month.slice(5, 7)))] : []), ...phrases.flatMap((x) => [...x.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0]))]);
   // Les devises et les noms de chiffres portent parfois un nombre (« 2 », « 3 ») : seuls les nombres hors chiffres comptés sont refusés.
   return [...texte.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0]).filter((n) => !permis.has(n.replace(",", ".")) && !permis.has(n));
 }
@@ -263,19 +263,22 @@ export function pointEnregistre(projectId: string, month: string): PointDuMois |
  */
 export async function pointDuMois(p: Project, month: string, o: { jobId?: string | null; at?: number; ia?: boolean } = {}): Promise<PointDuMois> {
   const chiffres = await chiffresDuMois(p, month);
-  const [y, m] = month.split("-").map(Number);
-  const moisAvant = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}`;
+  const moisAvant = moisDecale(month, -1);
   const precedent = pointEnregistre(p.id, moisAvant)?.chiffres ?? null;
   const etat = etatDuMois(chiffres, precedent);
   const lignes = troisLignes(chiffres), travail = travailDuMois(chiffres), ordre = ordreDuPoint(etat.etat);
-  const empreinte = stableHash("point-du-mois-2", { month, chiffres: chiffres.map((c) => [c.cle, c.valeur]), etat: etat.etat });
+  const objectif = await cloreObjectif(p, month, { at: o.at, visites: { ici: v(chiffres, "visites"), avant: precedent ? v(precedent, "visites") : null } });
+  const lu = ceQuiRevientDuMois(p, month), revient = lu.sujets.length ? lu : null;
+  const empreinte = stableHash("point-du-mois-2", { month, chiffres: chiffres.map((c) => [c.cle, c.valeur]), etat: etat.etat, ...(objectif ? { objectif: [objectif.phrase, ...objectif.faits] } : {}), ...(revient ? { revient: revient.sujets.map((s) => [s.cle, s.messages]) } : {}) });
   const before = pointEnregistre(p.id, month);
   if (before && before.empreinte === empreinte && (before.ecrit || o.ia === false)) return { ...before, appel: false };
-  const parLeCode: PointDuMois = { month, chiffres, empreinte, ecrit: null, appel: false, at: o.at ?? now(), etat, ordre, lignes, travail, aFaire: chosesAFaire(p, o.at ?? now()) };
+  const parLeCode: PointDuMois = { month, chiffres, empreinte, ecrit: null, appel: false, at: o.at ?? now(), etat, ordre, lignes, travail, aFaire: chosesAFaire(p, o.at ?? now()), objectif, revient };
   garderLePoint(p.id, parLeCode);
   if (o.ia === false) return parLeCode;
   const avant = precedent ? `\nMOIS D'AVANT (${moisAvant}) :\n${precedent.filter((c) => c.valeur != null).map((c) => `- ${c.libelle} : ${c.valeur}`).join("\n")}` : "";
-  const prompt = `MOIS : ${month}\nÉTAT (dit par le code) : ${etat.etat === "faible" ? "FAIBLE" : etat.etat === "bon" ? "BON" : "PREMIER MOIS"} — ${etat.raison}\nCHIFFRES (comptés par le Studio, avec leur source) :\n${chiffres.map((c) => `- ${c.libelle} : ${c.valeur ?? c.raison}${c.source ? ` (${c.source})` : ""}`).join("\n")}${avant}\n\nRéponds { "bilan": "…", "mieux": "…", "actions": ["…", "…", "…"] }.`;
+  // Ce que le code a conclu de l'objectif et des demandes : SINA l'explique, elle ne le recompte pas. Jamais le texte des messages.
+  const dits = [...(objectif ? [`OBJECTIF QU'IL AVAIT FIXÉ (jugé par le code) : ${objectif.phrase}`, ...objectif.faits.map((x) => `- ${x}`)] : []), ...(revient ? ["CE QUI REVIENT DANS LES DEMANDES REÇUES (compté par le code) :", ...revient.sujets.map((s) => `- ${s.nom} : ${s.personnes} personnes`)] : [])];
+  const prompt = `MOIS : ${month}\nÉTAT (dit par le code) : ${etat.etat === "faible" ? "FAIBLE" : etat.etat === "bon" ? "BON" : "PREMIER MOIS"} — ${etat.raison}\nCHIFFRES (comptés par le Studio, avec leur source) :\n${chiffres.map((c) => `- ${c.libelle} : ${c.valeur ?? c.raison}${c.source ? ` (${c.source})` : ""}`).join("\n")}${avant}${dits.length ? `\n${dits.join("\n")}` : ""}\n\nRéponds { "bilan": "…", "mieux": "…", "actions": ["…", "…", "…"] }.`;
   const usageKey = `point-du-mois:${p.id}:${month}:${empreinte}`;
   const raw = pointDuMoisDeps.ecrire
     ? await pointDuMoisDeps.ecrire(prompt, usageKey)
@@ -283,7 +286,7 @@ export async function pointDuMois(p: Project, month: string, o: { jobId?: string
   const parsed = PointDuMoisSchema.parse(raw);
   // Un mois faible n'a pas de « ce qui a le mieux marché » : rien à enjoliver.
   const ecrit = etat.etat === "faible" ? { ...parsed, mieux: "" } : parsed;
-  const inventes = nombresInventes([ecrit.bilan, ecrit.mieux, ...ecrit.actions].join(" "), [...chiffres, ...(precedent ?? [])], month);
+  const inventes = nombresInventes([ecrit.bilan, ecrit.mieux, ...ecrit.actions].join(" "), [...chiffres, ...(precedent ?? [])], month, dits);
   if (inventes.length) throw new Error(L(`Point du mois refusé : nombres absents des chiffres comptés (${inventes.join(", ")}).`, `Monthly report refused: numbers not in the counted figures (${inventes.join(", ")}).`));
   const point: PointDuMois = { ...parLeCode, ecrit, appel: true };
   garderLePoint(p.id, point);
@@ -305,9 +308,7 @@ export function planifierPointsDuMois(at = now(), deps: { enqueue?: (i: { userId
   for (const r of rows) {
     const tz = json<{ timezone?: string }>(r.settings_json, {}).timezone || "Europe/Paris";
     if (Number(formatInTimeZone(at, tz, "H")) < 8) continue;
-    const cur = formatInTimeZone(at, tz, "yyyy-MM");
-    const [y, m] = cur.split("-").map(Number);
-    const month = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}`;
+    const month = moisDecale(formatInTimeZone(at, tz, "yyyy-MM"), -1);
     const deja = pointEnregistre(r.id, month);
     if (deja && (deja.ecrit || !ia)) continue;
     const plan = (deps.plan ?? projectPlan)(r.id);
@@ -326,22 +327,25 @@ export async function runPointDuMoisJob(ctx: { job: { id: string; project_id: st
   const p = loadProject(ctx.job.project_id), ia = suiviAllume("pointDuMois"), deja = !!pointEnregistre(p.id, month);
   // Une tâche mise en file avant l'extinction n'appelle rien : le point se compose sans le texte de SINA.
   const point = await pointDuMois(p, month, { jobId: ctx.job.id, ia });
-  if (point.appel || !deja) notify(p.userId, p.id, L(`Ton point du mois est prêt : ${moisEnClair(month)}`, `Your monthly report is ready: ${moisEnClair(month)}`), (point.lignes ?? []).join("\n"), "info");
+  if (point.appel || !deja) notify(p.userId, p.id, L(`Ton point du mois est prêt : ${moisEnClair(month)}`, `Your monthly report is ready: ${moisEnClair(month)}`), [point.objectif?.phrase, ...(point.lignes ?? [])].filter(Boolean).join("\n"), "info");
   return { month: point.month, appel: point.appel };
 }
 
 /** Points du mois enregistrés d'un projet (les plus récents d'abord). */
 export const pointsDuMois = (projectId: string) => all<{ point_json: string }>("SELECT point_json FROM syna_points_du_mois WHERE project_id=? ORDER BY month DESC", projectId).map((r) => json<PointDuMois | null>(r.point_json, null)).filter((x): x is PointDuMois => !!x);
 
-/** Ce que le tableau de bord montre après la construction : la journée, et le dernier point du mois s'il existe. */
-export type SuiviVue = { journee: JourneePrete | null; point: PointDuMois | null };
+/** Ce que le tableau de bord montre après la construction : la journée, l'objectif du mois, et le dernier point s'il existe. */
+export type SuiviVue = { journee: JourneePrete | null; point: PointDuMois | null; objectif: ObjectifVue | null; /** Ce qui revient dans les demandes du dernier point, avec les messages d'origine. */ revient: SujetVu[] };
 export async function suiviDuProjet(projectId: string, at = now()): Promise<SuiviVue | null> {
   try {
     const { loadProject } = await import("../projects");
     const p = loadProject(projectId), fil = journeyDuProjet(projectId), construit = !fil || !!fil.j.delivery || currentStep(fil.j) >= 9;
-    const lue = suiviAllume("journee") ? await journeePrete(p, at, { construit }) : null, point = pointsDuMois(projectId)[0] ?? null;
+    // L'objectif d'abord : la journée redit le compte qu'il vient de relire. Pendant la création, on n'en propose pas.
+    const vu = await objectifDuProjet(p, at).catch((e) => { logError("suivi:objectif", e); return null; }), objectif = vu && (construit || vu.fixe) ? vu : null;
+    const sauf = (objectif?.fixe?.plan ?? []).flatMap((a) => (a.etat === "a_faire" && DANS_LA_JOURNEE[a.cle] ? [DANS_LA_JOURNEE[a.cle]] : []));
+    const lue = suiviAllume("journee") ? await journeePrete(p, at, { construit, sauf }) : null, point = pointsDuMois(projectId)[0] ?? null;
     // Pendant que son projet se monte, la journée n'apparaît que si elle a quelque chose à dire.
     const journee = lue && !construit && lue.vide && !lue.enRetard && !lue.aValider && !lue.aFaire.length ? null : lue;
-    return journee || point ? { journee, point } : null;
+    return journee || point || objectif ? { journee, point, objectif, revient: point?.revient ? avecLesMessages(p, point.revient) : [] } : null;
   } catch { return null; }
 }

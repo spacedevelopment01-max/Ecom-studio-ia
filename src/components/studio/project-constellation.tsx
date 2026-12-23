@@ -26,11 +26,11 @@ import "./project-constellation.css";
 
 /** La vie du projet telle que la page la passe : lue sur le serveur, plus l'éclat et l'anniversaire calculés. */
 export type VieVue = VieDuProjet & { eclat: number; annees: number; anniversaireCetteSemaine: boolean; prochainAnniversaire: number };
-type Props = { data: DashboardData; vie?: VieVue | null; saison?: SaisonDuProjet | null; journeePrete?: boolean; nouveautes?: string[] };
+type Props = { data: DashboardData; vie?: VieVue | null; saison?: SaisonDuProjet | null; journeePrete?: boolean; nouveautes?: string[]; /** La lune de l'objectif du mois ; null : pas d'objectif, pas de lune. */ lune?: { part: number; atteinte: boolean; dit: string } | null };
 
 const SEPT_JOURS = 7 * 86_400_000;
 
-export function ProjectConstellation({ data, vie = null, saison = null, journeePrete = false, nouveautes }: Props) {
+export function ProjectConstellation({ data, vie = null, saison = null, journeePrete = false, nouveautes, lune = null }: Props) {
   const router = useRouter(),
     t = useT(),
     id = useId();
@@ -172,6 +172,15 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
     expand(false);
     toggle(false);
   };
+  /** Un appui sur la lune mène à sa carte, sous la constellation ; en plein écran, il referme d'abord le ciel. */
+  function ouvrirLune() {
+    if (expanded) close();
+    requestAnimationFrame(() => {
+      const carte = document.getElementById("objectif-du-mois");
+      carte?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      carte?.focus({ preventScroll: true });
+    });
+  }
   function discuss(text: string) {
     select(selected.step.n);
     close();
@@ -268,6 +277,7 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
                   "Drag to pan. Pinch or scroll to zoom. Twist with two fingers or hold Shift and drag to rotate. Double-tap a star to focus.",
                 )}
               </p>
+              {lune && <p>{t("La lune est ton objectif du mois : elle se remplit avec tes vrais chiffres. Un appui l'ouvre.", "The moon is your goal for the month: it fills up with your real figures. Tap it to open.")}</p>}
               <p>
                 {t(
                   "Au clavier, utilise + et − pour zoomer, Maj avec les flèches gauche et droite pour tourner, et 0 pour recentrer.",
@@ -289,6 +299,8 @@ export function ProjectConstellation({ data, vie = null, saison = null, journeeP
             ambiance={ambiance}
             satellites={satellites}
             vie={vieDuCiel}
+            lune={lune}
+            ouvrirLune={ouvrirLune}
             allumees={allumees}
             interieur={interieur}
             paused={paused || (!big && expanded)}

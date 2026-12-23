@@ -19,6 +19,7 @@ import { ferieDit } from "../jours-feries";
 import { livePublication } from "../sites/store";
 import { carnet, VRAIS_CLIENTS } from "../suivi/carnet";
 import { trierDemande } from "../suivi/demandes";
+import { objectifAChoisir } from "../suivi/objectif";
 import { suiviAllume } from "../suivi/reglages";
 import { saisonDuProjet } from "../saison/campagnes";
 import { publicationsDatees, readCalendar } from "./calendar";
@@ -31,11 +32,11 @@ const leJour = (t: number, fuseau: string, lang: "fr" | "en" = "fr") => new Date
 const sans = <T,>(f: () => T, sinon: T): T => { try { return f(); } catch { return sinon; } };
 const des = (n: number, un: [string, string], plusieurs: [string, string]) => (n > 1 ? L(...plusieurs) : L(...un));
 
-/** `construit` faux : le projet est encore en train de se monter avec SINA ; seul ce qui presse vraiment se dit. */
-export function chosesAFaire(p: Project, at = now(), o: { max?: number; construit?: boolean } = {}): ChoseAFaire[] {
+/** `construit` faux : le projet est encore en train de se monter avec SINA ; seul ce qui presse vraiment se dit. `sauf` : déjà écrit ailleurs. */
+export function chosesAFaire(p: Project, at = now(), o: { max?: number; construit?: boolean; sauf?: string[] } = {}): ChoseAFaire[] {
   const max = o.max ?? 3, construit = o.construit !== false;
   const fuseau = p.settings.timezone || "Europe/Paris", ymd = formatInTimeZone(at, fuseau, "yyyy-MM-dd"), out: ChoseAFaire[] = [];
-  const pose = (cle: string, onglet: string | null, texte: string, demande: string) => { out.push({ cle, onglet, texte, demande }); };
+  const pose = (cle: string, onglet: string | null, texte: string, demande: string) => { if (!o.sauf?.includes(cle)) out.push({ cle, onglet, texte, demande }); };
 
   const demandes = suiviAllume("demandes") ? sans(() => siteRequests(p.id).filter((r) => !r.handled_at), []) : [], urgences = demandes.filter((r) => trierDemande(r.fields, r.kind).case === "urgence").length;
   // Un acheteur qui renonce à sa commande : la loi donne quatorze jours pour le rembourser.
@@ -79,6 +80,12 @@ export function chosesAFaire(p: Project, at = now(), o: { max?: number; construi
   if (construit && p.business === "services" && sans(() => !!currentTheme(p.id) && !livePublication(p.id), false)) pose("en-ligne", "boutique",
     L("Ton site est prêt, mais personne ne peut encore le voir : il reste à le mettre en ligne.", "Your site is ready, but nobody can see it yet: it still needs to go live."),
     L("Aide-moi à mettre mon site en ligne.", "Help me put my site online."));
+
+  // Un mois qui commence sans objectif : il se choisit en un geste, et le plan suit.
+  const mois = construit && sans(() => objectifAChoisir(p, at), null);
+  if (mois) pose("objectif", "pilote#objectif-du-mois",
+    L(`Pas encore d'objectif pour ${mois} : choisis un but simple, je te propose un nombre et le plan pour y arriver.`, `No goal yet for ${mois}: choose a simple one, I'll suggest a number and the plan to get there.`),
+    L("Quel objectif me proposes-tu pour ce mois-ci ?", "What goal do you suggest for this month?"));
 
   const produits = !construit || p.business === "services" ? [] : sans(() => listProducts(p.id).filter((x) => x.status === "active"), []), incomplets = produits.filter((x) => sans(() => manquePourVendre(x.data).length > 0, false));
   if (incomplets.length) pose("produits", "catalogue",

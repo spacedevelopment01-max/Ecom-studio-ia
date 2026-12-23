@@ -178,6 +178,10 @@ async function tick() {
       try { await (await import("../src/lib/syna-agent/calendar")).remindDue(); } catch (e) { logError("worker:calendar-remind", e); }
       // La veille d'un rendez-vous : un rappel par e-mail au client, une seule fois.
       try { await (await import("../src/lib/rappels-rdv")).envoyerLesRappels(); } catch (e) { logError("worker:rappels-rdv", e); }
+      // Les objectifs du mois en cours (engagement 15) : recomptés, et le client apprend tout de suite que le sien est atteint.
+      try { await (await import("../src/lib/suivi/objectif")).suivreLesObjectifs(); } catch (e) { logError("worker:objectifs", e); }
+      // Le matin de l'anniversaire d'un projet : son bilan de l'année est compté, gardé et annoncé.
+      try { await (await import("../src/lib/suivi/bilan-annee")).preparerLesBilans(); } catch (e) { logError("worker:bilans", e); }
       // Le point du mois (engagement 1) : chaque début de mois, une tâche par projet abonné, pour le mois écoulé.
       try { (await import("../src/lib/syna-agent/rendez-vous")).planifierPointsDuMois(); } catch (e) { logError("worker:point-du-mois", e); }
       // La constellation à la une du ciel : choisie chaque lundi, son propriétaire prévenu.

@@ -16,6 +16,7 @@ import type { Forme } from "@/lib/ciel/forme";
 import type { Couleurs, EtatEtoile } from "@/lib/ciel/vue";
 import { branchLabel, type Branch, type Work } from "../constellation-state";
 import { monterCiel, type Ciel, type DonneesCiel, type VieDuCiel } from "./moteur";
+import type { LuneDuCiel } from "./lune";
 import type { Ambiance } from "./decors";
 import { chanter, sonActif } from "./son";
 
@@ -43,7 +44,10 @@ type Props = {
   reset: () => void;
   ambiance: Ambiance;
   satellites: Satellite[];
-  vie: Omit<VieDuCiel, "choisie" | "satellites">;
+  vie: Omit<VieDuCiel, "choisie" | "satellites" | "lune">;
+  /** La lune de l'objectif du mois : son avancement, et ce qu'elle dit (« 6 demandes sur 10 »). Un appui ouvre l'objectif. */
+  lune?: (LuneDuCiel & { dit: string }) | null;
+  ouvrirLune?: () => void;
   /** Pendant le film de la naissance : les étoiles déjà allumées (les autres attendent). */
   allumees: boolean[] | null;
   interieur: Record<number, ReactNode>;
@@ -60,9 +64,9 @@ export function CielDuProjet(p: Props) {
     () => ({
       astres: [{ id: p.id, type: "moi", x: 0, y: 0, couleurs: p.couleurs, forme: p.forme, etats }],
       sina,
-      vie: { ...p.vie, choisie: p.selected - 1, satellites: p.allumees ? [] : p.satellites.map((s) => ({ id: s.id, etoile: s.etoile, teinte: s.teinte })) },
+      vie: { ...p.vie, choisie: p.selected - 1, satellites: p.allumees ? [] : p.satellites.map((s) => ({ id: s.id, etoile: s.etoile, teinte: s.teinte })), lune: p.lune && !p.allumees ? { part: p.lune.part, atteinte: p.lune.atteinte } : null },
     }),
-    [p.id, p.couleurs, p.forme, etats, sina, p.vie, p.selected, p.satellites, p.allumees],
+    [p.id, p.couleurs, p.forme, etats, sina, p.vie, p.selected, p.satellites, p.allumees, p.lune],
   );
   const premier = useRef(donnees);
   premier.current = donnees;
@@ -131,6 +135,11 @@ export function CielDuProjet(p: Props) {
             <span>{s.nom}</span>
           </a>
         ))}
+        {p.lune && !p.allumees && (
+          <button type="button" className="ciel-lune" data-lune data-atteinte={p.lune.atteinte ? "" : undefined} onClick={p.ouvrirLune} aria-label={t("Ton objectif du mois : ", "Your goal this month: ") + p.lune.dit + (p.lune.atteinte ? t(", atteint. L'ouvrir", ", reached. Open it") : t(". L'ouvrir", ". Open it"))}>
+            <span aria-hidden><b>{p.lune.atteinte ? t("Objectif atteint", "Goal reached") : t("Objectif du mois", "Monthly goal")}</b><small>{p.lune.dit}</small></span>
+          </button>
+        )}
         {p.interieur[p.selected] && (
           <button type="button" className="ciel-interieur" data-interieur onClick={() => p.select(p.selected)} aria-label={t("Voir le détail", "See the details")}>
             <span>{p.interieur[p.selected]}</span>

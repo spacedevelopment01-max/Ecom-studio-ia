@@ -21,10 +21,11 @@ import "./ciel.css";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Lock, Minus, Plus, RotateCcw, RotateCw, Sparkles, Volume2, VolumeX } from "lucide-react";
-import { useT } from "../../i18n";
+import { useLang, useT } from "../../i18n";
 import { useApi } from "../../ui";
 import type { CielCommun, ExempleVu } from "@/lib/ciel/ciel-commun";
 import { FAMILLES, type Famille } from "@/lib/ciel/familles";
+import { deCeMois, poserLaGrande } from "@/lib/ciel/grande";
 import { MOMENTS, type Moment } from "@/lib/ciel/moments";
 import { useAmbiance } from "./ambiance";
 import { chanter, endormir, musique, sonActif } from "./son";
@@ -43,7 +44,7 @@ const EXEMPLES = " exemples";
 const AUCUN: ExempleVu[] = [];
 
 export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /** Lance la création d'un projet (le chemin habituel : forfait si besoin, puis SINA). */ onNouveau: () => void }) {
-  const t = useT();
+  const t = useT(), { lang } = useLang();
   const seul = projets.length === 0;
   const ambiance = useAmbiance();
   // Le ciel partagé, relu toutes les trente secondes : c'est ce qui le fait s'allumer en direct.
@@ -52,6 +53,23 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
   const autres = useMemo(() => commun?.autres ?? [], [commun]);
   const exemples = commun?.exemples ?? AUCUN, une = commun?.une ?? null;
   const rangement = useMemo(() => placesCommun([...exemples.map((e) => ({ cle: e.cle, metier: EXEMPLES })), ...autres.map((a) => ({ cle: a.cle, metier: a.famille }))]), [autres, exemples]);
+  // La grande constellation du mois : le serveur ne donne qu'un nombre, ses étoiles se posent ici. Personne encore : rien.
+  const g = commun?.grande ?? null, grande = useMemo(() => {
+    if (!g) return null;
+    const mois = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { month: "long", timeZone: "UTC" }).format(new Date(`${g.month}-15T12:00:00Z`));
+    return {
+      ...poserLaGrande({ month: g.month, n: g.n, miens: Object.values(placesAccueil(projets.map((p) => p.id))), autres: Object.values(rangement.places) }), moi: g.moi,
+      nom: t(`La constellation ${deCeMois(mois)}`, `The ${mois} constellation`),
+      dit: t(`${g.n} client(s) (a|ont) atteint (son|leur) objectif ce mois-ci`, `${g.n} customer(s) reached their goal this month`) + (g.moi ? (g.n > 1 ? t(", dont toi", ", including you") : t(" : toi", ": you")) : ""),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.month, g?.n, g?.moi, projets, rangement, lang]);
+  // Assez loin pour qu'elle tienne en entier entre le titre et les boutons, son nom compris ; de près quand elle est petite.
+  const vueDeLaGrande = () => {
+    const m = moteur.current?.mesures(), r = grande!.rayon, k = m ? Math.min(0.62, (m.W - 70) / (2 * r + 120), (m.H - (m.etroit ? 380 : 260)) / (2 * r + 160)) : 0.5;
+    return { x: grande!.x, y: grande!.y + (m?.etroit ? 46 : 34) / k, k };
+  };
+  const voirLaGrande = () => { const v = vueDeLaGrande(); moteur.current?.aller(v.x, v.y, v.k); };
   const nomAmas = (m: string) => { if (m === EXEMPLES) return t("Les exemples du Studio", "The Studio's examples"); const f = FAMILLES[m as Famille] ?? FAMILLES.autres; return t(f.fr, f.en); };
   const [son, setSon] = useState(false);
   const [planetarium, setPlanetarium] = useState(false);
@@ -95,8 +113,8 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
       ...exemples.map((e): Astre => ({ id: e.cle, type: "ouvert", ...rangement.places[e.cle], couleurs: e.couleurs, forme: e.forme, etats: e.etats })),
     ];
     // Pendant la démonstration, la lumière de SINA va sur l'étoile qu'elle vient d'allumer.
-    return { astres, sina: seul && allumees > 0 ? allumees - 1 : null, liens: { ponts: commun?.ponts ?? [], une: commun?.une ? commun.une.aMoi ?? commun.une.cle : null } };
-  }, [projets, seul, allumees, autres, exemples, rangement, commun]);
+    return { astres, sina: seul && allumees > 0 ? allumees - 1 : null, grande, liens: { ponts: commun?.ponts ?? [], une: commun?.une ? commun.une.aMoi ?? commun.une.cle : null } };
+  }, [projets, seul, allumees, autres, exemples, rangement, commun, grande]);
 
   const premier = useRef(donnees);
   // Le ciel est remonté quand le nombre de projets change (un premier projet créé, un projet supprimé).
@@ -144,13 +162,14 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
     const places = placesAccueil(projets.map((p) => p.id));
     return [
       { x: 0, y: 0, k: 0.75, mot: t("Nouveau projet", "New project") },
+      ...(grande ? [{ ...vueDeLaGrande(), mot: `${grande.nom} : ${grande.dit}` }] : []),
       ...projets.map((p) => ({ ...places[p.id], k: 0.9, mot: p.nom })),
       ...exemples.map((e) => ({ ...rangement.places[e.cle], k: 0.9, mot: `${e.nom} · ${e.phrase}` })),
       ...autres.filter((a) => a.ouvert).map((a) => ({ ...rangement.places[a.cle], k: 0.9, mot: a.nom ?? t("Projet ouvert", "Open project") })),
       ...rangement.amas.map((a) => ({ x: a.x, y: a.y, k: 0.35, mot: nomAmas(a.metier) })),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projets, autres, exemples, rangement]);
+  }, [projets, autres, exemples, rangement, grande]);
   useEffect(() => {
     if (!planetarium) { setLegende(null); return; }
     let i = 0;
@@ -175,13 +194,14 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
   const resume = (p: ProjetDuCiel) => { const n = p.etats.filter((e) => e === "fait").length; return n >= p.etats.length && n > 0 ? t("Toutes ses étoiles sont allumées", "All its stars are lit") : t(`${n} étoile${n > 1 ? "s" : ""} allumée${n > 1 ? "s" : ""} sur 9`, `${n} of 9 stars lit`); };
 
   return (
-    <section ref={racine} className="ciel ciel-accueil" data-ciel data-accueil={seul ? "nouveau" : "projets"} data-leger={leger ? "" : undefined} data-visite={arret !== null || ici ? "" : undefined} data-une={une ? "" : undefined} aria-label={t("Ton ciel", "Your sky")}>
+    <section ref={racine} className="ciel ciel-accueil" data-ciel data-accueil={seul ? "nouveau" : "projets"} data-avec-grande={grande && !seul ? "" : undefined} data-leger={leger ? "" : undefined} data-visite={arret !== null || ici ? "" : undefined} data-une={une ? "" : undefined} aria-label={t("Ton ciel", "Your sky")}>
       <canvas aria-hidden="true" />
 
       <header className="ciel-titre">
         <p>{t("Ton ciel", "Your sky")}</p>
         <h2>{seul ? t("Ta constellation t'attend", "Your constellation awaits") : t("Tes constellations", "Your constellations")}</h2>
         <p className="ciel-compte"><span>{seul ? t("Elle s'allume dès que tu lances ton projet", "It lights up as soon as you start your project") : t(`${projets.length} projet${projets.length > 1 ? "s" : ""}`, `${projets.length} project${projets.length > 1 ? "s" : ""}`)}{commun && commun.total > 0 && <span className={seul ? "ciel-long" : undefined}>{t(` · ${commun.total} autre${commun.total > 1 ? "s" : ""} dans la voie lactée`, ` · ${commun.total} other${commun.total > 1 ? "s" : ""} in the Milky Way`)}</span>}</span></p>
+        {grande && !seul && <button type="button" className="ciel-titre-lien" onClick={voirLaGrande}>✦ {grande.dit}</button>}
       </header>
 
       {/* Le nouveau client lit déjà le nom des neuf étoiles de son futur projet ; chacune lance la création. */}
@@ -215,6 +235,7 @@ export function CielAccueil({ projets, onNouveau }: { projets: ProjetDuCiel[]; /
           <button key={a.cle} type="button" className="ciel-astre" data-astre={a.cle} data-type="verrou" onClick={() => { const p = rangement.places[a.cle]; moteur.current?.aller(p.x, p.y, 1); }}><span>{t("Projet privé", "Private project")}<small><Lock aria-hidden />{t("Accès verrouillé par le propriétaire", "Access locked by the owner")}</small></span></button>
         ))}
         {exemples.map((e) => <Link key={e.cle} className="ciel-astre" data-astre={e.cle} data-type="ouvert" data-exemple-studio href={`/studio/ciel/${e.cle}`}><span>{e.nom}<small>{t("Exemple du Studio", "Studio example")}</small></span></Link>)}
+        {grande && <button type="button" className="ciel-amas ciel-grande" data-monde data-grande data-x={grande.x} data-y={grande.y + grande.rayon + 80} onClick={voirLaGrande}>{grande.nom}<small>{grande.dit}</small></button>}
         {rangement.amas.map((a) => <span key={a.metier} className="ciel-amas" data-monde data-x={a.x} data-y={a.y - 380 * Math.sqrt(a.n) - 150}>{nomAmas(a.metier)}<small>{t(`${a.n} projet${a.n > 1 ? "s" : ""}`, `${a.n} project${a.n > 1 ? "s" : ""}`)}</small></span>)}
       </div>
 

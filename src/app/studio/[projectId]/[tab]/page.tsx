@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import { TabView } from "@/components/studio/tabs";
 import { currentUser } from "@/lib/auth";
 import { one } from "@/lib/db";
+import { runWithLang, serverLang } from "@/lib/i18n-server";
 import { dashboardOf } from "@/lib/syna-agent/dashboard";
 import { ProjectDashboard } from "@/components/studio/project-dashboard";
 import { suiviDuProjet } from "@/lib/syna-agent/rendez-vous";
 import { saisonDuProjet } from "@/lib/saison/campagnes";
 import { loadProject } from "@/lib/projects";
-import { runWithLang, serverLang } from "@/lib/i18n-server";
 import { nouveautesVues } from "@/lib/ciel/nouveautes-vues";
 import { anniversaire, eclatDuSite, vieDuProjet } from "@/lib/ciel/vie";
 

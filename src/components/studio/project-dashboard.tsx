@@ -6,7 +6,7 @@ import { studioFetch } from "@/lib/studio-fetch";
  * marque, son angle). Après la construction, elle reste le résumé du projet. Tout se demande à SINA, sauf sa fiche
  * (« Ce que SINA sait de toi ») : il la lit et la corrige lui-même (le socle, 21 novembre 2026).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cx } from "../ui";
@@ -29,6 +29,8 @@ export function ProjectDashboard({ data, suivi = null, saison = null, vie = null
     const h = setInterval(() => router.refresh(), 8000);
     return () => clearInterval(h);
   }, [router, data.building]);
+  // La lune ne bouge que si l'objectif a bougé : le ciel n'est pas redessiné à chaque relecture de la page.
+  const f = suivi?.objectif?.fixe, lune = useMemo(() => (f ? { part: f.part, atteinte: f.rythme === "atteint", dit: `${f.grand} ${f.petit}` } : null), [f?.part, f?.rythme, f?.grand, f?.petit]); // eslint-disable-line react-hooks/exhaustive-deps
   const steps = data.steps.slice(0, data.guidedStepCount ?? data.steps.length);
   const cur = steps.find((s) => s.n === data.current);
   const done = steps.filter((s) => s.status === "done").length;
@@ -44,8 +46,10 @@ export function ProjectDashboard({ data, suivi = null, saison = null, vie = null
   const campagne = saison && <CampagneDeSaison saison={saison} projectId={data.projectId} />;
   return (
     <div className="mx-auto w-full max-w-[1440px]" data-dashboard data-building={data.building ? "1" : "0"}>
-      <ProjectConstellation key={data.projectId} data={data} vie={vie} saison={saison} nouveautes={nouveautes} journeePrete={!!suivi?.journee && !suivi.journee.vide} />
-      <div className="mx-auto mt-6 w-full max-w-3xl">
+      <ProjectConstellation key={data.projectId} data={data} vie={vie} saison={saison} nouveautes={nouveautes} journeePrete={!!suivi?.journee && !suivi.journee.vide} lune={lune} />
+      {/* La journée et l'objectif du mois se posent côte à côte dès qu'il y a la place : l'onglet se règle sur la sienne, pas sur l'écran. */}
+      <div className="@container mt-6">
+      <div className={cx("mx-auto w-full max-w-3xl", !!suivi?.journee && !!suivi.objectif && "@4xl:max-w-5xl")}>
       <header>
         <p className="flex items-center gap-2 text-sm text-muted">
           {data.building && <span className="relative flex size-2" aria-hidden><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal opacity-60 motion-reduce:hidden" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span>}
@@ -74,6 +78,7 @@ export function ProjectDashboard({ data, suivi = null, saison = null, vie = null
         </details>
       ) : etapes}
       {data.building && <p className="mt-2 text-xs text-muted">{t("Pour changer quelque chose, demande-le à SINA dans la conversation.", "To change something, ask SINA in the conversation.")}</p>}
+      </div>
       </div>
     </div>
   );

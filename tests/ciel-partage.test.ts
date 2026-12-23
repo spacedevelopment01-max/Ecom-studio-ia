@@ -113,6 +113,46 @@ describe("Ciel partagé", async () => {
     expect(JSON.stringify(vu)).not.toContain(String(derniereEtape(a.projectId)));
   });
 
+  it("la grande constellation du mois : un nombre et rien d'autre ; personne encore, rien ne sort", async () => {
+    const { grandeDuMois } = await import("@/lib/ciel/ciel-commun");
+    const a = await client(), b = await client(), c = await client(), at = Date.UTC(2031, 4, 20, 10), mois = "2031-05";
+    const objectif = (projectId: string, o: { month?: string; atteint?: number | null; arrete?: number | null } = {}) => run("INSERT OR REPLACE INTO objectifs_du_mois(project_id,month,but,cible,atteint_at,arrete_at,created_at,updated_at) VALUES(?,?,'demandes',7,?,?,1,1)", projectId, o.month ?? mois, o.atteint === undefined ? at - 987_654 : o.atteint, o.arrete ?? null);
+    expect(cielCommun(b.user.id, 0, at).grande).toBeNull();
+    // Fixé mais pas atteint, atteint un autre mois, arrêté : aucune étoile.
+    objectif(a.projectId, { atteint: null }); objectif(b.projectId, { month: "2031-04" }); objectif(c.projectId, { arrete: at });
+    expect(grandeDuMois(b.user.id, at)).toBeNull();
+    objectif(a.projectId); objectif(c.projectId);
+    // Un client compte une fois, même avec deux projets.
+    const autre = "p-" + a.projectId; run("INSERT INTO projects(id,user_id,name,settings_json,business_type,created_at,updated_at) VALUES(?,?,'Second','{}','products',1,1)", autre, a.user.id); objectif(autre);
+    const vu = cielCommun(b.user.id, 0, at).grande!;
+    expect(vu).toEqual({ month: mois, n: 2, moi: false });
+    expect(grandeDuMois(a.user.id, at)).toEqual({ month: mois, n: 2, moi: true });
+    // Ni qui, ni quand, ni quel objectif.
+    const texte = JSON.stringify(cielCommun(b.user.id, 0, at));
+    for (const secret of [a.projectId, autre, a.user.id, String(at - 987_654), '"cible"', '"but"', "atteint"]) expect(texte).not.toContain(secret);
+    // Un projet archivé s'éteint.
+    run("UPDATE projects SET archived=1 WHERE id=?", c.projectId);
+    expect(grandeDuMois(b.user.id, at)).toEqual({ month: mois, n: 1, moi: false });
+  });
+
+  it("ses étoiles ne bougent pas quand une nouvelle s'allume, et elle ne se pose jamais sur un projet", async () => {
+    const { etoilesDuMois, poserLaGrande, deCeMois, GRANDE_MAX } = await import("@/lib/ciel/grande");
+    const { placesAccueil } = await import("@/lib/ciel/vue");
+    const vingt = etoilesDuMois("2026-12", 20);
+    expect(vingt.slice(0, 7)).toEqual(etoilesDuMois("2026-12", 7));
+    expect(etoilesDuMois("2027-01", 20)).not.toEqual(vingt);
+    expect(vingt[0]).toEqual({ x: 0, y: 0, de: null });
+    vingt.slice(1).forEach((e, i) => { expect(e.de).toBeLessThanOrEqual(i); for (let j = 0; j <= i; j++) expect(Math.hypot(e.x - vingt[j].x, e.y - vingt[j].y)).toBeGreaterThan(0.5); });
+    expect(etoilesDuMois("2026-12", 5000)).toHaveLength(GRANDE_MAX);
+    for (const [miens, autres, n] of [[1, 0, 1], [3, 14, 6], [9, 60, 40], [16, 200, 240]] as const) {
+      const m = Object.values(placesAccueil(Array.from({ length: miens }, (_, i) => `m${i}`))), o = Object.values(placesCommun(Array.from({ length: autres }, (_, i) => ({ cle: `a${i}`, metier: ["artisans", "gout", "beaute", "autres"][i % 4] }))).places);
+      const g = poserLaGrande({ month: "2026-12", n, miens: m, autres: o });
+      expect(g.etoiles).toHaveLength(n);
+      for (const p of [{ x: 0, y: 0 }, ...m, ...o]) expect(Math.min(...g.etoiles.map((e) => Math.hypot(e.x - p.x, e.y - p.y)))).toBeGreaterThan(250);
+    }
+    expect([deCeMois("décembre"), deCeMois("août"), deCeMois("avril")]).toEqual(["de décembre", "d'août", "d'avril"]);
+  });
+
   it("les amas par famille de métiers : chaque famille a son amas, loin du centre, et deux constellations ne sont jamais au même endroit", () => {
     expect(familleDe("batiment")).toBe("artisans");
     expect(familleDe("artisanat")).toBe("artisans");
