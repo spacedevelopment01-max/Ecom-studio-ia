@@ -25,7 +25,7 @@ export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { regla
                   <p className="mt-0.5 max-w-3xl text-sm text-ink-2">{dit(r.aide)}</p>
                   {r.souci && <p className="mt-1.5 max-w-3xl rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn" data-reglage-souci>{dit(r.souci)}</p>}
                 </div>
-                <div className="flex flex-wrap items-end gap-3">
+                <div className="flex flex-wrap items-start gap-3">
                   {r.champs.map((c) => {
                     // Le nom du modèle se lit en entier dans son champ ; pourquoi il ne servirait pas aujourd'hui se lit dessous.
                     const ferme = c.options.find((o) => o.valeur === c.valeur)?.ferme;
@@ -40,7 +40,7 @@ export function ReglagesDeSina({ reglages, busy, onChoisir, onRevenir }: { regla
                     </div>
                     );
                   })}
-                  {r.ecrit && <Button size="sm" variant="ghost" loading={busy === r.id} disabled={!!busy} onClick={() => onRevenir(r)} data-reglage-revenir={r.id}>{t("Revenir au réglage du Studio", "Back to the Studio setting")}</Button>}
+                  {r.ecrit && <Button size="sm" variant="ghost" className="sm:mt-8" loading={busy === r.id} disabled={!!busy} onClick={() => onRevenir(r)} data-reglage-revenir={r.id}>{t("Revenir au réglage du Studio", "Back to the Studio setting")}</Button>}
                 </div>
               </li>
             );
