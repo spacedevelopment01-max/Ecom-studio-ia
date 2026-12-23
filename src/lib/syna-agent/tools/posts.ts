@@ -40,7 +40,7 @@ const planTool: AgentTool<{ redo?: string; orientation?: string }> = {
   args: z.object({ redo: z.string().min(8).max(1500).optional(), orientation: z.string().min(8).max(900).optional() }).strict(),
   estimate: (ctx, a) => (aRelire(journeyOf(ctx.conversationId), a)
     ? { maxMicro: postsRelectureMaxMicro(), probableMicro: postsRelectureTypicalMicro(), label: L("la relecture de ton plan de publications, avant qu'il te soit présenté comme prêt", "the review of your posts plan") }
-    : { maxMicro: postsPlanMaxMicro(), probableMicro: postsPlanTypicalMicro(), label: L("le plan de tes 3 groupes de publications (sujets, titres, textes, hashtags, photos prévues), relu avant de t'être montré", "the plan of your 3 post groups") }),
+    : { maxMicro: postsPlanMaxMicro(), probableMicro: postsPlanTypicalMicro(), label: L("le plan de tes trois prochaines publications (sujets, titres, textes et photos prévues), relu avant de t'être montré", "the plan of your next three posts") }),
   run: (ctx, a) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId);
     if (!stepAvailable(j, 9)) return closed();
@@ -171,10 +171,12 @@ const createTool: AgentTool<CreateArgs> = {
   args: z.object({ networks: z.array(z.enum(PLATFORMS)).min(1).max(6), groups: z.array(z.number().int().min(1).max(3)).min(1).max(3).optional() }).strict(),
   estimate: (ctx, a) => {
     const q = createQuote(ctx, a), qui = q.aCreer.map((x) => x.i + 1);
+    if (!q.j.posts) throw new RefusInterne("Aucun plan de publications encore : il se fait d'abord (posts.plan).");
     if (q.dAvant) throw new RefusInterne(PLAN_DAVANT(q.dAvant));
+    const reseaux = q.networks.map((x) => platformSpec(x).label).join(", ").replace(/, (?=[^,]*$)/, L(" et ", " and "));
     // Rien à créer n'est jamais « gratuit » ni « déjà fait » (22 décembre 2026) : la raison, publication par publication.
     if (!q.n && q.j.posts) throw new RefusInterne(q.enAttente.length ? `Rien à créer pour l'instant : ${q.enAttente.map((x) => `publication ${x.i + 1}, ${x.attente}`).join(" ; ")}.` : `${(a.groups ?? [1, 2, 3]).length > 1 ? "Ces publications ont" : "Cette publication a"} déjà leur image demandée : posts.list les montre, posts.edit les retouche.`);
-    return { maxMicro: q.cap, probableMicro: q.probable, label: L(`${q.n === 3 ? "les 3 publications créées" : q.n > 1 ? `les publications ${qui.join(" et ")} créées` : `la publication ${qui[0]} créée`} pour ${q.networks.join(", ")} (${q.images} image${q.images > 1 ? "s" : ""}${q.images < q.n * q.networks.length ? ", la même pour les réseaux au même format" : ""}), chacune contrôlée avant de t'être montrée${q.enAttente.length ? ` ; ${q.enAttente.map((x) => x.i + 1).join(" et ")} attend${q.enAttente.length > 1 ? "ent" : ""} la photo de ton produit` : ""}`, "posts created for your networks") };
+    return { maxMicro: q.cap, probableMicro: q.probable, label: L(`${q.n === 3 ? "les 3 publications créées" : q.n > 1 ? `les publications ${qui.join(" et ")} créées` : `la publication ${qui[0]} créée`} pour ${reseaux} (${q.images} image${q.images > 1 ? "s" : ""}${q.images < q.n * q.networks.length ? ", la même pour les réseaux au même format" : ""}), ${q.n > 1 ? "chacune contrôlée" : "contrôlée"} avant de t'être montrée${q.enAttente.length ? ` ; ${q.enAttente.map((x) => x.i + 1).join(" et ")} attend${q.enAttente.length > 1 ? "ent" : ""} la photo de ton produit` : ""}`, "posts created for your networks") };
   },
   run: (ctx, a) => tx(() => {
     const q = createQuote(ctx, a), { p, j } = q;

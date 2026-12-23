@@ -48,7 +48,7 @@ describe("il change d'angle en route", async () => {
     await expect(t.devis("posts.create", { networks: ["instagram"] })).rejects.toThrow(/Les publications 1, 2, 3 de ce plan sont écrites pour « Le coin à soi » ; depuis, c'est « La maison qu'on garde »\. Dis-le-lui/);
     expect(await t.geste("posts.create", { networks: ["instagram"], groups: [2] })).toMatchObject({ ok: false, summary: expect.stringMatching(/La publication 2 de ce plan est écrite pour/) });
     // Première issue : un nouveau plan, sans qu'il ait à trouver les mots (avant : « le plan est déjà prêt »).
-    expect((await t.devis("posts.plan")).label).toMatch(/le plan de tes 3 groupes/); const r = await t.geste("posts.plan"); expect(r.jobs).toHaveLength(1);
+    expect((await t.devis("posts.plan")).label).toMatch(/le plan de tes trois prochaines publications/); const r = await t.geste("posts.plan"); expect(r.jobs).toHaveLength(1);
     // Seconde issue : elle les relit pour ces clients-là, reprend un titre, garde les autres ; tout peut être créé, pour le nouvel angle.
     expect((await t.geste("posts.corriger", { groupe: 1, titre: "Une lampe qui reste, soir après soir" })).ok).toBe(true); for (const groupe of [2, 3]) expect((await t.geste("posts.corriger", { groupe, garder: true })).ok).toBe(true);
     expect(t.j().posts!.groups.map((g) => [g.angleId, g.pour])).toEqual(Array(3).fill(["strategie-2", "La maison qu'on garde"]));

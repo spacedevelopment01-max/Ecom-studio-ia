@@ -58,7 +58,7 @@ const adsCreateTool: AgentTool<AdsArgs> = {
   args: z.object({ platforms: z.array(z.enum(AD_PLATFORMS)).min(1).max(6), count: z.number().int().min(1).max(6).optional() }).strict(),
   estimate: (ctx, a) => {
     const e = campaignEstimate(project(ctx), { count: adsCount(a.count, clientTypesOf(journeyOf(ctx.conversationId)).length), platforms: [...new Set(a.platforms)] });
-    return { maxMicro: e.capMicro, probableMicro: e.estimateMicro, label: L(`${e.concepts} publicité${e.concepts > 1 ? "s" : ""} image${e.concepts > 1 ? "s" : ""} (${e.images} visuels) : idées, textes et images, chacune contrôlée avant de t'être montrée`, "image ads: ideas, copy and visuals") };
+    return { maxMicro: e.capMicro, probableMicro: e.estimateMicro, label: L(`${e.concepts > 1 ? `${e.concepts} publicités` : "une publicité"} en image (${e.images} visuel${e.images > 1 ? "s" : ""}) : idées, textes et images, ${e.concepts > 1 ? "chacune contrôlée" : "contrôlée"} avant de t'être montrée`, "image ads: ideas, copy and visuals") };
   },
   run: async (ctx, a) => {
     const p = project(ctx), j = journeyOf(ctx.conversationId), refus = refusDesPublicites(ctx);

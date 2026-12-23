@@ -92,7 +92,7 @@ describe("SINA — étapes 10 à 13 : publicités, calendrier, articles, rangeme
     const est: any = await fr(() => tool.estimate!(ctx, args));
     expect(est.probableMicro).toBeGreaterThan(0);
     expect(est.maxMicro).toBeGreaterThanOrEqual(est.probableMicro);
-    expect(est.label).toMatch(/3 publicités images \(\d+ visuels\)/);
+    expect(est.label).toMatch(/3 publicités en image \(\d+ visuels\)/);
     expect(await call("ads.validate")).toMatchObject({ ok: false, summary: expect.stringMatching(/Aucune publicité n'a encore passé le contrôle/) });
     const started = await call("ads.create", args);
     if (started.ok) {

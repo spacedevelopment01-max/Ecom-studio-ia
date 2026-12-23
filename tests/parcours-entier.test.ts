@@ -378,7 +378,7 @@ describe("le parcours entier d'un client", async () => {
       [geste("cahier_ouvrir", { etape: "publicite" })],
       [dit("Une par type de client : chacun y lira la sienne."), geste("ads_create", { platforms: ["meta_feed"] })],
     ]);
-    expect((await laCarte()).preview).toMatch(/^3 publicités images \(6 visuels\)[\s\S]*Coût probable/);
+    expect((await laCarte()).preview).toMatch(/^3 publicités en image \(6 visuels\)[\s\S]*Coût probable/);
     const c = await confirmer([[dit("Je les crée, ça prend quelques minutes. En attendant : tu réponds à combien de messages par jour ?")], [dit("Tes publicités sont là.")]]);
     expect(c.faites.filter((x) => x.erreur)).toEqual([]);
     expect(j().steps[10]).toMatchObject({ status: "doing" });

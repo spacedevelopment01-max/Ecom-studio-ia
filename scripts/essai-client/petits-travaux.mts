@@ -4,6 +4,7 @@
  * réalistes, puis dit pour chacun : le prix annoncé, ce qu'il a pris, et s'il s'est arrêté en route. Aucun appel réel, aucune dépense.
  *
  *   ESSAI_DIR=<une base gardée, hors dépôt> npx tsx --tsconfig tsconfig.json scripts/essai-client/petits-travaux.mts [geste,geste]
+ *   CARTES=1 : seulement ce qu'il lirait sur chaque carte d'accord, sans rien lancer. DETAIL=1 : chaque appel de chaque tâche.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -69,7 +70,8 @@ for (const nom of voulus) for (const args of GESTES[nom] ?? []) {
     if (!lus.success) { rapport.push(`banc   ${titre} : arguments mal formés (${lus.error!.issues.slice(0, 3).map((i) => `${i.path.join(".")} ${i.message}`).join(" ; ")})`); console.log(rapport.at(-1)); continue; }
     // La doublure invente des noms de produits dans le plan des publications : le vrai (ou aucun, pour des services) prend leur place.
     if (nom === "posts.create") updateJourney(cid, (x) => { if (x.posts) x.posts.groups = x.posts.groups.map((g) => ({ ...g, product: produit })) as never; });
-    const ctx = passage(nom, args), q = (await fr(() => t.estimate?.(ctx, args as never))) as { probableMicro?: number; maxMicro: number } | undefined;
+    const ctx = passage(nom, args), q = (await fr(() => t.estimate?.(ctx, args as never))) as { probableMicro?: number; maxMicro: number; label?: string } | undefined;
+    if (process.env.CARTES) { console.log(`${titre}\n      « ${q?.label ?? "sans carte"} » : ${eur(q?.probableMicro ?? 0)}`); continue; }
     const r = await fr(() => avecLaDepenseAnnoncee(q?.probableMicro ?? q?.maxMicro ?? null, () => t.run(ctx, args as never))) as { ok: boolean; summary: string; jobs?: string[] };
     await travailler(faites);
     const arret = faites.filter((f) => f.etat === "paused"); for (const f of arret) run("UPDATE jobs SET status='cancelled', finished_at=? WHERE id=?", Date.now(), f.id);

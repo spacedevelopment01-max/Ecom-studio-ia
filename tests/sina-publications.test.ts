@@ -238,7 +238,7 @@ describe("SINA — étape 9 : le plan des publications, jugé avant toute image"
     expect(est.maxMicro).toBeGreaterThanOrEqual(est.probableMicro);
     expect(est.probableMicro).toBeGreaterThan(0);
     // Une image par format, pas par réseau (22 novembre 2026) : Instagram et Facebook, en 4:5, partagent la leur.
-    expect(est.label).toMatch(/3 publications créées pour instagram, facebook \(3 images, la même pour les réseaux au même format\)/);
+    expect(est.label).toMatch(/3 publications créées pour Instagram et Facebook \(3 images, la même pour les réseaux au même format\)/);
     expect(await fr(() => create.estimate!(ctx, create.args.parse({ networks: ["instagram", "facebook", "linkedin"] })))).toMatchObject({ label: expect.stringMatching(/\(6 images, la même pour les réseaux au même format\)/) });
     const made: any = await fr(() => create.run(ctx, args));
     expect(made.ok, made.summary).toBe(true);

@@ -275,10 +275,12 @@ const ameliorerTool: AgentTool<{ esquisses?: number[]; demande: string; defaut?:
   description: "Améliore un ou plusieurs logos qu'il aime en gardant leur idée (« j'aime le 3 et le 6, mais améliore-les », « le 4 en plus épais »). esquisses = leurs numéros, esquisse ou logo fini ; sans numéro, le logo de sa marque. Sa marque a changé de nom : le logo est refait avec le nouveau. demande = ce qu'il a dit, avec ses mots, sans rien y ajouter. defaut = seulement un défaut que tu constates, toi, en regardant l'image (« le trait du R disparaît en petit »), jamais un style ni une envie. versions = combien d'essais différents par logo : 1 d'ordinaire, jusqu'à 3 s'il veut comparer. Chaque résultat est relu puis devient une nouvelle esquisse numérotée, déjà finie ; celle de départ ne bouge pas.",
   args: z.object({ esquisses: z.array(z.number().int().min(1)).min(1).max(4).optional(), demande: z.string().trim().min(3).max(600), defaut: z.string().trim().min(6).max(300).optional(), versions: z.number().int().min(1).max(3).optional() }).strict(),
   estimate: (ctx, a) => {
-    const j = journeyOf(ctx.conversationId), nums = lesquels(j, a.esquisses), d = devisDesAmeliorations(Math.max(1, nums.length) * (a.versions ?? 1)), nouveau = nouveauNomPour(ctx, j, nums), plusieurs = nums.length > 1;
+    const j = journeyOf(ctx.conversationId), nums = lesquels(j, a.esquisses), d = devisDesAmeliorations(Math.max(1, nums.length) * (a.versions ?? 1)), nouveau = nouveauNomPour(ctx, j, nums), plusieurs = nums.length > 1, v = a.versions ?? 1;
+    const lesquelsDits = nums.join(", ").replace(/, (?=[^,]*$)/, L(" et ", " and ")), idee = plusieurs ? "leurs idées" : "son idée";
     return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: nouveau
-      ? L(`refaire ${plusieurs ? `les logos ${nums.join(", ")}` : "ton logo"} avec le nom « ${nouveau} », en gardant ${plusieurs ? "leurs idées" : "son idée"}`, `redo your logo with the name “${nouveau}”, keeping its idea`)
-      : L(`améliorer ${plusieurs ? "les logos" : "le logo"} ${nums.join(", ")} en gardant ${plusieurs ? "leurs idées" : "son idée"}`, "improve the logos you like, keeping their idea") };
+      ? L(`refaire ${plusieurs ? `les logos ${lesquelsDits}` : "ton logo"} avec le nom « ${nouveau} »${v > 1 ? `, en ${v} versions` : ""}, en gardant ${idee}`, `redo your logo with the name “${nouveau}”, keeping its idea`)
+      : v > 1 ? L(`${v} versions améliorées ${plusieurs ? "de chacun des logos" : "du logo"} ${lesquelsDits}, en gardant ${idee}`, `${v} improved versions of ${plusieurs ? "each of logos" : "logo"} ${lesquelsDits}, keeping the idea`)
+      : L(`améliorer ${plusieurs ? "les logos" : "le logo"} ${lesquelsDits} en gardant ${idee}`, "improve the logos you like, keeping their idea") };
   },
   run: (ctx, a) => {
     const etat = etatDe(ctx), j = journeyOf(ctx.conversationId), numeros = lesquels(j, a.esquisses).sort((x, y) => x - y), versions = a.versions ?? 1;
@@ -290,7 +292,7 @@ const ameliorerTool: AgentTool<{ esquisses?: number[]; demande: string; defaut?:
     const job = lancer(ctx, { phase: "amelioration", numeros, demande: a.demande, ...(a.defaut ? { defaut: a.defaut } : {}), ...(nouveau ? { nom: nouveau } : {}), versions, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro }, L("Logos améliorés (SINA)", "Improved logos (SINA)"), `mieux:${numeros.join("-")}:${versions}:${a.demande.length}${nouveau ? `:${nouveau.length}` : ""}`);
     if (!job) return DEJA;
     if (nouveau) return { ok: true, jobs: [job.id], summary: L(`Je refais ${numeros.length > 1 ? "ces logos" : "ton logo"} avec « ${nouveau} » en gardant ${numeros.length > 1 ? "leurs idées" : "son idée"}, puis je relis avant de te montrer.`, `Redoing your logo with “${nouveau}”, keeping its idea.`) };
-    return { ok: true, jobs: [job.id], summary: L(`J'améliore ${numeros.length > 1 ? `les logos ${numeros.join(", ")}` : `le logo ${numeros[0]}`} en gardant ${numeros.length > 1 ? "leurs idées" : "son idée"}, puis je relis avant de te montrer.`, "Improving the logos you like, keeping their idea.") };
+    return { ok: true, jobs: [job.id], summary: L(`J'améliore ${numeros.length > 1 ? `les logos ${numeros.join(", ").replace(/, (?=[^,]*$)/, " et ")}` : `le logo ${numeros[0]}`} en gardant ${numeros.length > 1 ? "leurs idées" : "son idée"}, puis je relis avant de te montrer.`, "Improving the logos you like, keeping their idea.") };
   },
 };
 

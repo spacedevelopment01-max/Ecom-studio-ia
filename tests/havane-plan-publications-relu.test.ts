@@ -247,7 +247,7 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     const create = getTool("posts.create")!;
     const args = create.args.parse({ networks: ["instagram", "facebook"] });
     const devis: any = await fr(() => create.estimate!(ctx, args));
-    expect(devis.label).toMatch(/^les publications 1 et 3 créées pour instagram, facebook \(2 images.*; 2 attend la photo de ton produit$/);
+    expect(devis.label).toMatch(/^les publications 1 et 3 créées pour Instagram et Facebook \(2 images.*; 2 attend la photo de ton produit$/);
     const fait: any = await fr(() => create.run(ctx, args));
     expect(fait.ok, fait.summary).toBe(true);
     expect(fait.summary).toMatch(/En attente de sa photo, rien de créé : groupe 2 \(« Portefeuille » attend ta photo/);
@@ -273,8 +273,8 @@ describe("le plan des publications de Havane : relu avant d'être montré, sans 
     const b = await saveAsset({ projectId: t.pid, userId: t.user.id, data: photo, name: "portefeuille.jpg", mime: "image/jpeg", role: "original", origin: "upload" });
     createProduct(t.pid, { title: "Portefeuille", images: [{ assetId: b.id }] } as any);
     // Un autre réseau pour celle-ci : c'est son choix, au prix de sa carte (la limite « mêmes réseaux » est retirée depuis le 23 décembre 2026).
-    expect(await fr(() => create.estimate!(ctx, create.args.parse({ networks: ["tiktok"] })))).toMatchObject({ label: expect.stringMatching(/^la publication 2 créée pour tiktok/) });
-    expect(await fr(() => create.estimate!(ctx, args))).toMatchObject({ label: expect.stringMatching(/^la publication 2 créée pour instagram, facebook \(1 image/) });
+    expect(await fr(() => create.estimate!(ctx, create.args.parse({ networks: ["tiktok"] })))).toMatchObject({ label: expect.stringMatching(/^la publication 2 créée pour TikTok/) });
+    expect(await fr(() => create.estimate!(ctx, args))).toMatchObject({ label: expect.stringMatching(/^la publication 2 créée pour Instagram et Facebook \(1 image/) });
     const reprise: any = await fr(() => create.run(ctx, args));
     expect(reprise.ok, reprise.summary).toBe(true);
     const fin = J.journeyOf(t.cid).posts!.created!;

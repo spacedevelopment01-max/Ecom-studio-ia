@@ -638,7 +638,9 @@ const imagesTool: AgentTool<ImagesArgs> = {
     const autres = a.keys.filter((k) => !d.aFinir.includes(k));
     const label = !autres.length ? L(`finir ${a.keys.length > 1 ? "tes planches" : "ta planche"} : ${n} image${n > 1 ? "s" : ""} qui manque${n > 1 ? "nt" : ""}`, "finish your board: missing images")
       : d.aFinir.length ? L(`${n} image${n > 1 ? "s" : ""} à refaire sur ${names(autres)} ; ${names(d.aFinir)} finie${d.aFinir.length > 1 ? "s" : ""} aussi`, "images to redo; unfinished boards finished too")
-      : `${n} image${n > 1 ? "s" : ""} à refaire sur ${a.keys.length} planche${a.keys.length > 1 ? "s" : ""}`;
+      // La planche de marque se refait d'un bloc : « 1 image à refaire sur 1 planche » ne disait pas que tout y change.
+      : redoImages(a.images).includes("planche" as never) ? L(`${a.keys.length > 1 ? "les planches" : "la planche"} ${names([...a.keys])} refaite${a.keys.length > 1 ? "s" : ""} en entier, avec ${a.keys.length > 1 ? "leur nom et leur logo" : "son nom et son logo"}`, `the ${names([...a.keys])} board redone in full`)
+      : L(`${n} image${n > 1 ? "s" : ""} à refaire sur ${a.keys.length} planche${a.keys.length > 1 ? "s" : ""}`, `${n} image${n > 1 ? "s" : ""} to redo on ${a.keys.length} board${a.keys.length > 1 ? "s" : ""}`);
     return { maxMicro: d.maxMicro, ...(d.probableMicro ? { probableMicro: d.probableMicro } : {}), studioMaxMicro: d.studioMaxMicro, studioProbableMicro: d.studioProbableMicro, label };
   },
   run: (ctx, a) => {

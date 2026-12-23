@@ -54,7 +54,8 @@ const imagesTool: AgentTool<z.infer<typeof NativeImageRequestSchema>> = {
       run("INSERT OR REPLACE INTO syna_image_quotes(run_id,operation_id,request_hash,token,expires_at) VALUES(?,?,?,?,?)",
         ctx.runId,operationId,imageBindingHash({tool:"images.generate",args:a}),q.approvalToken,q.expiresAt);
     });
-    return {maxMicro:q.maximumMicro,probableMicro:q.estimateMicro,label:"images"};
+    const n=a.count??1,sujet=a.topic?.trim().replace(/[.\s]+$/,"").slice(0,90);
+    return {maxMicro:q.maximumMicro,probableMicro:q.estimateMicro,label:L(`${n>1?`${n} images`:"une image"}${sujet?` : « ${sujet} »`:""}, contrôlée${n>1?"s":""} avant de t'être montrée${n>1?"s":""}`,`${n>1?`${n} images`:"one image"}${sujet?`: “${sujet}”`:""}, checked before you see ${n>1?"them":"it"}`)};
   },
   run: async (ctx, a) => {
     const p = project(ctx);

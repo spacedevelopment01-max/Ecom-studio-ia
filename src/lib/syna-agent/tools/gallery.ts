@@ -57,7 +57,7 @@ const createTool: AgentTool<CreateArgs> = {
     if (gaps.length) throw new Error(`Galerie incomplète : ${gaps.join(" ; ")}. Complète avec les réponses du client (jamais un fait inventé), ou change le genre de l'image.`);
     const e = galleryEstimate(a.images.length);
     if (!e) throw new Error(L("Aucun modèle d'images utilisable pour la galerie.", "No usable image model."));
-    return { ...e, label: L(`galerie de « ${a.product} » : ${a.images.length} image(s) créée(s) d'après sa vraie photo, chacune contrôlée`, `gallery of ${a.product}`) };
+    return { ...e, label: L(`galerie de « ${a.product} » : ${a.images.length} image(s) créée(s) d'après sa vraie photo, ${a.images.length > 1 ? "chacune contrôlée" : "contrôlée avant de t'être montrée"}`, `gallery of ${a.product}`) };
   },
   run: async (ctx, a) => {
     const p = project(ctx);
