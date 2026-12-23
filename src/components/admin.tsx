@@ -255,7 +255,7 @@ function SinaDiagnostic({ data, dashboard, onProviders, onPrices, onSwitch, onPl
   const providerName = s.agents ? "OpenAI" : "Anthropic";
   const issues: string[] = [];
   if (!s.enabled) issues.push(t("SINA est éteinte sur ce Studio.", "SINA is off on this Studio."));
-  if (s.access === "missing") issues.push(t(`Configure l’accès à ${providerName}.`, `${providerName} access has not been configured.`));
+  if (s.access === "missing") issues.push(t(`Réglez l’accès à ${providerName}.`, `${providerName} access has not been configured.`));
   if (s.access === "disabled") issues.push(t(`${providerName} est désactivé.`, `${providerName} is disabled.`));
   if (s.access === "unsupported" || !s.knownLimits) issues.push(t("Vérifiez que le modèle de conversation est pris en charge et activé.", "Check whether the conversation model is supported and enabled."));
   if (!s.validPrice) issues.push(t("Le tarif de ce modèle manque ou n'est pas correct.", "This model's price is missing or isn't correct."));
@@ -785,10 +785,10 @@ function DashboardView({ d, onClients }: { d: Dashboard; onClients: () => void }
         <Card className="overflow-x-auto p-5">
           <p className="font-display text-lg font-semibold">{t("Encaissements par mois", "Collections by month")}</p>
           <table className="mt-3 w-full text-sm">
-            <thead className="text-left text-xs text-muted"><tr><th className="py-1.5">{t("Mois", "Month")}</th><th className="hidden text-right sm:table-cell">{t("Paiements", "Payments")}</th><th className="text-right">{t("Abonnements", "Subscriptions")}</th><th className="text-right">{t("Packs", "Packs")}</th><th className="text-right">{t("Total TTC", "Total incl. tax")}</th></tr></thead>
+            <thead className="text-left text-xs text-muted"><tr><th className="py-1.5">{t("Mois", "Month")}</th><th className="hidden pl-3 text-right sm:table-cell">{t("Paiements", "Payments")}</th><th className="pl-3 text-right">{t("Abonnements", "Subscriptions")}</th><th className="pl-3 text-right">{t("Packs", "Packs")}</th><th className="pl-3 text-right">{t("Total TTC", "Total incl. tax")}</th></tr></thead>
             <tbody className="divide-y divide-line">
               {d.months.map((x) => (
-                <tr key={x.label}><td className="py-1.5 pr-2 capitalize">{x.label}</td><td className="hidden text-right tabular-nums sm:table-cell">{x.payments}</td><td className="text-right tabular-nums">{eur2(x.subscriptionEur)}</td><td className="text-right tabular-nums">{eur2(x.topupEur)}</td><td className="text-right font-semibold tabular-nums">{eur2(x.subscriptionEur + x.topupEur)}</td></tr>
+                <tr key={x.label}><td className="py-1.5 pr-2 capitalize">{x.label}</td><td className="hidden pl-3 text-right tabular-nums sm:table-cell">{x.payments}</td><td className="pl-3 text-right tabular-nums">{eur2(x.subscriptionEur)}</td><td className="pl-3 text-right tabular-nums">{eur2(x.topupEur)}</td><td className="text-right font-semibold tabular-nums">{eur2(x.subscriptionEur + x.topupEur)}</td></tr>
               ))}
             </tbody>
           </table>

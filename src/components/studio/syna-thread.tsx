@@ -702,19 +702,22 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
     battre();
     return () => { fini = true; clearTimeout(h); };
   }, [suivre]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [v?.messages.length]);
+  // Le dernier mot se montre dans la conversation, jamais en faisant défiler la page autour. Un fil encore vide garde son accueil en haut (vu le
+  // 23 décembre 2026 : un compte tout neuf arrivait au milieu de la page, le titre de SINA coupé).
+  const toutEnBas = useCallback(() => { const cadre = end.current?.closest<HTMLElement>("[data-sina-fil]"); if (cadre?.querySelector("[data-syna-user], [data-syna-assistant]")) cadre.scrollTop = cadre.scrollHeight; }, []);
+  useEffect(() => { toutEnBas(); }, [v?.messages.length, toutEnBas]);
   // Pendant qu'elle écrit, l'écran descend avec elle, sauf s'il est remonté lire plus haut.
   useEffect(() => {
     const cadre = end.current?.closest<HTMLElement>("[data-sina-fil]");
-    if (direct?.ecrit && cadre && cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 160) end.current?.scrollIntoView({ block: "end" });
-  }, [direct?.ecrit]);
+    if (direct?.ecrit && cadre && cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 160) toutEnBas();
+  }, [direct?.ecrit, toutEnBas]);
   // Une image qui arrive, une carte qui s'ouvre, une ligne d'idées au-dessus de la saisie : s'il lisait le dernier message, il le lit encore en entier.
   const ouvert = !!v;
   useEffect(() => {
     const cadre = end.current?.closest<HTMLElement>("[data-sina-fil]"), dedans = cadre?.firstElementChild;
     if (!cadre || !dedans || typeof ResizeObserver === "undefined") return;
     // Seul un geste vers le haut fait quitter le bas : une image arrivée entre-temps allonge le fil sans qu'il ait bougé.
-    let enBas = true, avant = cadre.scrollTop;
+    let enBas = !!dedans.querySelector("[data-syna-user], [data-syna-assistant]"), avant = cadre.scrollTop;
     const noter = () => { if (cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 48) enBas = true; else if (cadre.scrollTop < avant - 2) enBas = false; avant = cadre.scrollTop; };
     const o = new ResizeObserver(() => { if (enBas) cadre.scrollTop = cadre.scrollHeight; });
     o.observe(cadre); o.observe(dedans); cadre.addEventListener("scroll", noter, { passive: true });
