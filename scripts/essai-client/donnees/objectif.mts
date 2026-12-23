@@ -33,10 +33,9 @@ export async function remplir(c: Contexte): Promise<void> {
   const deja = (pid: string) => !!one("SELECT 1 FROM objectifs_du_mois WHERE project_id=?", pid);
   const demande = (pid: string, cle: string, at: number, champs: object, email: string, kind = "contact") => run("INSERT OR IGNORE INTO site_requests(id,project_id,publication_id,hostname,page,fields,email,created_at,read_at,notified,kind) VALUES(?,?,'essai','essai.example','/contact',?,?,?,?,'oui',?)", `objectif-${pid.slice(0, 6)}-${cle}`, pid, JSON.stringify(champs), email, at, at, kind);
   const enLigne = (pid: string, uid: string, at: number) => {
-    if (one("SELECT 1 FROM site_publications WHERE project_id=?", pid)) return;
-    const x = id();
-    run("INSERT INTO site_publications(id,project_id,user_id,number,theme_version_id,spec_hash,theme_fingerprint,code_commit,status,pages,bytes,manifest_sha,origin,created_at) VALUES(?,?,?,1,'essai','essai','essai','essai','ready',9,0,'essai','essai',?)", x, pid, uid, at);
-    run("INSERT INTO site_live_history(id,project_id,publication_id,action,user_id,at) VALUES(?,?,?,'publish',?,?)", id(), pid, x, uid, at);
+    if (!one("SELECT 1 FROM site_publications WHERE project_id=?", pid)) run("INSERT INTO site_publications(id,project_id,user_id,number,theme_version_id,spec_hash,theme_fingerprint,code_commit,status,pages,bytes,manifest_sha,origin,created_at) VALUES(?,?,?,1,'essai','essai','essai','essai','ready',9,0,'essai','essai',?)", id(), pid, uid, at);
+    // Le geste de la mise en ligne, que garde le vrai Studio à chaque publication.
+    run("INSERT INTO site_live_history(id,project_id,publication_id,action,user_id,at) SELECT 'essai-'||s.id, s.project_id, s.id, 'publish', s.user_id, s.created_at FROM site_publications s WHERE s.project_id=? AND NOT EXISTS (SELECT 1 FROM site_live_history h WHERE h.publication_id=s.id)", pid);
   };
   /** Un objectif fixé tel jour, comme s'il l'avait fait lui-même ; puis relu aujourd'hui par le Studio. */
   const fixer = async (pid: string, a: { but: "demandes" | "rendez-vous" | "argent"; cible: number }, m: string, jour: number, depart = 0) => {
