@@ -712,8 +712,9 @@ export function SynaThread({ projectId, compact = false, subscriptionKey }: { pr
   useEffect(() => {
     const cadre = end.current?.closest<HTMLElement>("[data-sina-fil]"), dedans = cadre?.firstElementChild;
     if (!cadre || !dedans || typeof ResizeObserver === "undefined") return;
-    let enBas = true;
-    const noter = () => { enBas = cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 48; };
+    // Seul un geste vers le haut fait quitter le bas : une image arrivée entre-temps allonge le fil sans qu'il ait bougé.
+    let enBas = true, avant = cadre.scrollTop;
+    const noter = () => { if (cadre.scrollHeight - cadre.scrollTop - cadre.clientHeight < 48) enBas = true; else if (cadre.scrollTop < avant - 2) enBas = false; avant = cadre.scrollTop; };
     const o = new ResizeObserver(() => { if (enBas) cadre.scrollTop = cadre.scrollHeight; });
     o.observe(cadre); o.observe(dedans); cadre.addEventListener("scroll", noter, { passive: true });
     return () => { o.disconnect(); cadre.removeEventListener("scroll", noter); };

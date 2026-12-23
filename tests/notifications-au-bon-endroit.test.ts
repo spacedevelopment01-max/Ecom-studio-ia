@@ -16,6 +16,7 @@ describe("les notifications", async () => {
   const { CostCapReached } = await import("@/lib/ai/trace");
   const { loadProject, notify } = await import("@/lib/projects");
   const { nomDeLOnglet } = await import("@/lib/studio-nav");
+  const { raisonDeLArret } = await import("@/lib/suivi-taches");
   const { enregistrerLaDemande } = await import("@/lib/sites/requests");
   const { ensureSiteTables } = await import("@/lib/sites/store");
   const { confirmerRetractation } = await import("@/lib/sites/retractation");
@@ -54,6 +55,10 @@ describe("les notifications", async () => {
     const [plafond] = cloche(pid);
     expect(plafond).toMatchObject({ title: "Pas tout à fait fini : Scénario vidéo à vérifier", level: "error", lien: "videos" });
     expect(plafond.body).toBe("Cette création demandait plus que la dépense prévue : elle s'est arrêtée avant de la dépasser. Tout ce qui était fini est gardé, et rien de plus n'est compté.");
+    // Le suivi des tâches dit la même chose que la cloche.
+    const arretee = one<{ status: string; error: string; message: string }>("SELECT status, error, message FROM jobs WHERE project_id=? AND type='video.v2.scenario'", pid)!;
+    expect(arretee.error).toMatch(/^plafond de dépense atteint/);
+    expect(raisonDeLArret(arretee, "fr")).toBe(plafond.body);
     const j = tache(u, pid, "social.v2.produce", "Visuels des publications");
     fr(() => failJob(j, new TypeError("Cannot read properties of undefined (reading 'map')"), { permanent: true }));
     const [panne] = cloche(pid);

@@ -196,7 +196,7 @@ describe("pistes de l'IA contrôlées", () => {
       expect(r.routes.every((x) => x.source === "local" && x.gate?.verdict === "PROVISIONAL")).toBe(true);
       // Une panne du contrôle ne déclenche jamais de nouveau dessin payant (on refait le contrôle, pas l'image).
       expect(calls.redraw.every((c) => !/contrôle|vision/i.test(c.feedback))).toBe(true);
-      expect(r.notes.join(" ")).toMatch(/contrôle en panne/);
+      expect(r.notes.join(" ")).toMatch(/le contrôle n'a pas pu se faire/);
     });
   });
 

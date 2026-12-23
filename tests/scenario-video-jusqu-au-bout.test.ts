@@ -15,7 +15,7 @@ describe("le scénario d'une vidéo guidée", async () => {
   await import("../scripts/essai-client/doublure.mjs");
   afterAll(() => { globalThis.fetch = vrai; delete process.env.ANTHROPIC_API_KEY; });
   const { createUser } = await import("@/lib/auth");
-  const { one, run } = await import("@/lib/db");
+  const { id, one, run } = await import("@/lib/db");
   const { seedImageFixture } = await import("./image-v2-fixtures");
   const { grantProjectPlan } = await import("./communication-choice-fixture");
   const { setSetting } = await import("@/lib/settings");
@@ -50,6 +50,10 @@ describe("le scénario d'une vidéo guidée", async () => {
     expect(lu.ecritureRatee).toBeNull();
     expect(lu.scenarios[0].scenario.scenes).toHaveLength(3);
     expect(lu.scenarios[0].approvalToken).toBeTruthy();
+    // Filmé, il n'est plus proposé à reprendre ; une vidéo qui n'a pas abouti le rend.
+    const filmee = id(), film = (status: string) => run("INSERT OR REPLACE INTO jobs(id,user_id,project_id,type,label,payload,status,run_at,created_at,updated_at) VALUES(?,?,?,'video.scenes','Vidéo',?,?,?,?,?)", filmee, session.user.id, c.pid, JSON.stringify({ request: { approval: { scenario: lu.scenarios[0].scenario, scenarioJobId: p.scenarioJobId } } }), status, Date.now(), Date.now(), Date.now());
+    film("done"); expect((await c.lire()).scenarios).toEqual([]);
+    film("failed"); expect((await c.lire()).scenarios).toHaveLength(1);
   });
 
   it("une écriture qui échoue se dit à l'écran, en mots simples, et peut se redemander", async () => {
