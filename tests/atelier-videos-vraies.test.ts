@@ -193,6 +193,20 @@ describe("les vidéos de l'atelier", async () => {
     expect(projectCreations(c.pid)).toEqual([]);
   }, 180_000);
 
+  it("le même scénario validé deux fois : la vidéo déjà faite est rendue, rien ne repart ; supprimée par le client, elle se remonte sans rien racheter", async () => {
+    const c = await client("vendre"), d = c.demande("deballage"), { resultat, scenario } = await c.filmer(d);
+    const scenarioJobId = one<{ id: string }>("SELECT id FROM jobs WHERE project_id=? AND type='video.scenario'", c.pid)!.id, depense = () => one<{ n: number }>("SELECT COALESCE(SUM(cost),0) n FROM ai_calls WHERE project_id=?", c.pid)!.n, avant = depense();
+    const valider = async () => { const v = await c.envoyer({ action: "plan", ...d, scenarioJobId, draftPlan: scenario }); return c.envoyer({ action: "create", ...d, scenarioJobId, approvalToken: v.approvalToken, approvedEstimateMicro: v.estimateMicro }); };
+    const encore = await valider();
+    expect([encore.statut, encore.reused, encore.videoAssetId, encore.jobId]).toEqual([200, true, resultat.videoAssetId, undefined]);
+    run("UPDATE assets SET deleted_at=? WHERE id=?", now(), resultat.videoAssetId);
+    const refaite = await valider(); expect([refaite.statut, refaite.reused]).toEqual([200, undefined]);
+    const fin = await c.jouer(refaite.jobId, "video.scenes"); expect(fin.error).toBeNull();
+    const video = JSON.parse(fin.result!).videoAssetId; expect(video).not.toBe(resultat.videoAssetId);
+    expect(c.etat().creations.some((x) => x.assetId === video)).toBe(true);
+    expect(depense()).toBe(avant);
+  }, 180_000);
+
   it("avec un modèle vidéo : la boîte part entrouverte, s'ouvre, et rien ne lui demande de se refermer ; la vidéo compte une fois", async () => {
     brancher(true);
     const c = await client("vendre");

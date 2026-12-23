@@ -137,8 +137,8 @@ export function GuidedVideo({ as,initialSlot }: { as: "post" | "ad";initialSlot?
     setBusy(true);
     try {
       if(!scenario?.approvalToken) {setScenario(await api<Quote>(`/api/projects/${id}/creative/video`,{body:{scenarioJobId:scenario?.scenarioJobId,approvedScriptMicro:quote.scriptMicro??0,draftPlan:scenario?.scenario,action:"plan",angleId,generation,purpose:initialSlot?"site":undefined,initialSlot,as,subject,request:request.trim()||undefined,aspect,totalS,scenes,music,sceneImages,...modeleBody}}));return;}
-      await api(`/api/projects/${id}/creative/video`, { body: { approvalToken:scenario.approvalToken, action: "create",angleId,generation,purpose:initialSlot?"site":undefined,initialSlot, as, subject, request: request.trim() || undefined, aspect, totalS, scenes, music,sceneImages,...modeleBody, approvedEstimateMicro: quote.estimateMicro, rightsConfirmed: generation==="reference" ? rights : undefined } });
-      toast("ok", t("Vidéo en préparation : elle apparaît ici dès qu'elle est prête.", "Video being prepared: it appears here as soon as it's ready."));
+      const { reused } = await api<{ reused?: boolean }>(`/api/projects/${id}/creative/video`, { body: { approvalToken:scenario.approvalToken, action: "create",angleId,generation,purpose:initialSlot?"site":undefined,initialSlot, as, subject, request: request.trim() || undefined, aspect, totalS, scenes, music,sceneImages,...modeleBody, approvedEstimateMicro: quote.estimateMicro, rightsConfirmed: generation==="reference" ? rights : undefined } });
+      toast("ok", reused ? t("Cette vidéo est déjà faite : elle est juste en dessous, rien n'est relancé. Pour une autre, changez un mot du scénario.", "This video is already made: it's just below, nothing is started again. For another one, change a word of the scenario.") : t("Vidéo en préparation : elle apparaît ici dès qu'elle est prête.", "Video being prepared: it appears here as soon as it's ready."));
     } catch (e) {
       setScenario(old=>old?{...old,approvalToken:undefined}:old);
       toast("bad", (e as Error).message);

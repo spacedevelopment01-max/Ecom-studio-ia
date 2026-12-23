@@ -170,7 +170,10 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if((approval.quoteTotalMicro??approval.capMicro)!==q.capMicro) throw new HttpError(409,L("Le prix a changé depuis l'accord : il faut préparer de nouveau le scénario.", "The price changed since the approval: the scenario must be prepared again."));
   if (one("SELECT 1 FROM jobs WHERE project_id = ? AND type = 'video.scenes' AND status IN ('queued','running','paused')", p.id)) throw new HttpError(409, L("Une vidéo est déjà en préparation.", "A video is already being prepared."));
   const docKey=`vid:${crypto.createHash("sha256").update(guidedRunKey(p,{...r,approval})).digest("hex").slice(0,20)}`;
-  const existing=latestVideo(p.id,docKey);if(existing?.version.renderedAssetId)return ok({...q,reused:true,docKey,videoAssetId:existing.version.renderedAssetId});
+  // La même vidéo, déjà faite et toujours là, est rendue telle quelle. Supprimée par le client, elle se remonte avec ce qui est déjà payé : avant, le
+  // bouton disait « en préparation » et rien n'arrivait jamais.
+  const existing=latestVideo(p.id,docKey),faite=existing?.version.renderedAssetId?getAsset(existing.version.renderedAssetId):null;
+  if(faite&&!faite.deleted_at)return ok({...q,reused:true,docKey,videoAssetId:faite.id});
   assertCanSpend(user.id,approval.capMicro,p.id);
   const job = enqueue({ userId: user.id, projectId: p.id, type: "video.scenes", label: b.as === "ad" ? L("Publicité vidéo", "Video ad") : L("Publication vidéo", "Video post"), payload: { projectId: p.id, costCapMicro: approval.capMicro, request: { ...r, mode: q.mode,approval } } });
   return ok({ jobId: job.id, ...q });
