@@ -12,7 +12,9 @@
  *     saisons seulement là où elles sont les mêmes qu'ici ;
  *  5. deux campagnes dont les publications se mélangeraient : une seule, celle qui compte le plus pour ce métier ;
  *  6. un métier que le Studio ne reconnaît pas : une boutique garde Noël et le vendredi noir, un service n'a rien. Les
- *     professions de santé, du droit et du funéraire n'ont jamais de campagne : leur communication est encadrée.
+ *     professions de santé, du droit et du funéraire n'ont jamais de campagne : leur communication est encadrée ;
+ *  7. sa région, c'est lui qui la connaît : il ajoute ses dates à lui (le marché du village, la braderie, l'anniversaire de la
+ *     boutique), et leur campagne se prépare comme celle d'une fête.
  */
 import { feteDesMeres, feteDesPeres, nieme, paques, soldes, vendrediNoir, type Moment as DecorDuCiel } from "../ciel/moments";
 import { plat } from "../syna-agent/faits-a-montrer";
@@ -24,7 +26,9 @@ type LaDate = { mois: number; jour: number };
 export type CleMoment =
   | "nouvelleAnnee" | "epiphanie" | "soldesHiver" | "chandeleur" | "saintValentin" | "feteDesGrandsMeres" | "printemps" | "paques" | "feteDesMeres"
   | "premieresChaleurs" | "feteDesPeres" | "soldesEte" | "departsEnVacances" | "rentree" | "mariages" | "journeeDesAnimaux" | "premiersFroids" | "halloween"
-  | "toussaint" | "sainteCatherine" | "vendrediNoir" | "noel" | "reveillon";
+  | "toussaint" | "sainteCatherine" | "vendrediNoir" | "noel" | "reveillon"
+  /** Une date qu'il a ajoutée lui-même. */
+  | "aLui";
 
 export type MomentDeSaison = {
   nom: Phrase;
@@ -46,7 +50,7 @@ export type MomentDeSaison = {
 };
 
 const le = (mois: number, jour: number) => () => ({ mois, jour });
-export const MOMENTS_DE_SAISON: Record<CleMoment, MomentDeSaison> = {
+export const MOMENTS_DE_SAISON: Record<Exclude<CleMoment, "aLui">, MomentDeSaison> = {
   nouvelleAnnee: { nom: ["Nouvelle année", "New year"], de: "de la nouvelle année", date: le(1, 1), jours: 14, ou: "partout", ciel: "nouvelAn", mots: ["nouvelle annee", "nouvel an", "bonne annee", "resolution*", "1er janvier", "premier janvier", "new year"] },
   epiphanie: { nom: ["Épiphanie", "Epiphany"], de: "de l'Épiphanie", date: le(1, 6), ou: "france", mots: ["epiphanie", "galette* des rois", "feve*", "frangipane", "epiphany"] },
   soldesHiver: { nom: ["Soldes d'hiver", "Winter sales"], de: "des soldes d'hiver", date: (an) => soldes(an).hiver, jours: 27, periode: true, ou: "france", ciel: "soldes", mots: ["solde*", "winter sale*"] },
@@ -73,7 +77,7 @@ export const MOMENTS_DE_SAISON: Record<CleMoment, MomentDeSaison> = {
 };
 
 /** « la Saint-Valentin », « les soldes d'hiver », « Noël » : le nom au milieu d'une phrase, en français. */
-export const avecArticle = (moment: CleMoment) => MOMENTS_DE_SAISON[moment].de.replace(/^des /, "les ").replace(/^du /, "le ").replace(/^d(?:e |')/, "");
+export const avecArticle = (mo: MomentDeSaison) => mo.de.replace(/^des /, "les ").replace(/^du /, "le ").replace(/^d(?:e |')/, "");
 
 /** Les pays où le printemps, les chaleurs et les premiers froids tombent aux mêmes mois qu'ici. */
 const MEMES_SAISONS = new Set(["FR", "BE", "CH", "LU", "MC", "DE", "NL", "GB", "IT", "ES", "PT", "CA", "US"]);
@@ -86,7 +90,7 @@ const existe = (m: MomentDeSaison, pays: string) => m.ou === "partout" || (m.ou 
  * `{avant}` : ce que ce métier met en avant ; `{conseil}` : le conseil de ce métier à cette saison.
  */
 export type Role = { ecart: number; limite: number; titre: Phrase; quoi: Phrase };
-export type Genre = "cadeau" | "commande" | "gourmand" | "table" | "rendezvous" | "travaux" | "depart" | "reprise" | "soldes" | "vendrediNoir" | "conseil";
+export type Genre = "cadeau" | "commande" | "gourmand" | "table" | "rendezvous" | "travaux" | "depart" | "reprise" | "soldes" | "vendrediNoir" | "conseil" | "evenement";
 export type PlanDuGenre = { publications: readonly [Role, Role, Role]; /** La question de l'offre : c'est lui qui décide, l'exemple n'est qu'un exemple. */ offre: Phrase; exemple: Phrase };
 
 const role = (ecart: number, limite: number, titre: Phrase, quoi: Phrase): Role => ({ ecart, limite, titre, quoi });
@@ -166,7 +170,7 @@ export const GENRES: Record<Genre, PlanDuGenre> = {
   vendrediNoir: {
     publications: [
       role(-5, -1, ["L'annonce", "The announcement"], ["Ce qui sera en promotion, et quand.", "What will be on offer, and when."]),
-      role(0, 0, ["Le jour même", "The day itself"], ["Tes offres sont ouvertes, avec le prix d'avant : le plus bas des 30 derniers jours, c'est la loi.", "Your offers are open, with the previous price: the lowest of the last 30 days, that's the law."]),
+      role(0, 0, ["Le jour même", "The day itself"], ["Tes offres sont ouvertes, avec le prix d'avant : le plus bas des 30 derniers jours, c'est la loi en Europe.", "Your offers are open, with the previous price: the lowest of the last 30 days, that's the law in Europe."]),
       role(3, 3, ["Le dernier jour", "The last day"], ["Lundi soir, c'est fini : un mot à ceux qui hésitent.", "It ends Monday night: a word for those who hesitate."]),
     ],
     offre: ["Qu'est-ce que tu mets en promotion, et de combien ?", "What are you putting on offer, and by how much?"], exemple: ["Par exemple : ton produit vedette, moins 20 %", "For example: your star product, 20% off"],
@@ -178,6 +182,14 @@ export const GENRES: Record<Genre, PlanDuGenre> = {
       role(0, 16, ["Le premier échange", "The first conversation"], ["Comment te parler, et ce que la personne saura en repartant.", "How to talk to you, and what people will know when they leave."]),
     ],
     offre: ["Un geste pour les nouveaux venus ?", "A gesture for newcomers?"], exemple: ["Par exemple : un premier échange gratuit", "For example: a free first conversation"],
+  },
+  evenement: {
+    publications: [
+      role(-16, -3, ["L'annonce", "The announcement"], ["Ce qui se passe, où et quand : tout se comprend en une image.", "What's happening, where and when: understood in a single image."]),
+      role(-9, -2, ["L'avant-goût", "The preview"], ["Un aperçu de {avant}, en vrai.", "A glimpse of {avant}, for real."]),
+      role(-2, -1, ["C'est bientôt", "It's soon"], ["Un dernier mot : le jour, les heures, l'adresse.", "One last word: the day, the times, the address."]),
+    ],
+    offre: ["Un petit plus pour ceux qui viennent ?", "A little extra for those who come?"], exemple: ["Par exemple : une surprise pour les premiers arrivés", "For example: a surprise for the first to arrive"],
   },
 };
 /** La nouvelle année se prépare autour du 1er janvier, jamais la veille de Noël. */
@@ -198,7 +210,7 @@ export type MomentDuMetier = {
   sauf?: string[];
 };
 export type Metier = { cle: string; nom: Phrase; pour: "produits" | "services" | "tous"; mots: string[]; /** Du plus important au moins important. */ moments: MomentDuMetier[] };
-const m = (moment: CleMoment, genre: Genre, pourquoi: Phrase, avant: Phrase, plus: { conseil?: Phrase; si?: string[]; sauf?: string[] } = {}): MomentDuMetier => ({ moment, genre, pourquoi, avant, ...plus });
+const m = (moment: Exclude<CleMoment, "aLui">, genre: Genre, pourquoi: Phrase, avant: Phrase, plus: { conseil?: Phrase; si?: string[]; sauf?: string[] } = {}): MomentDuMetier => ({ moment, genre, pourquoi, avant, ...plus });
 
 const PROMOS: Phrase = ["Ce week-end-là, on compare et on attend les bonnes affaires. Tu choisis d'y être ou non, avec de vraies baisses.", "That weekend, people compare and wait for good deals. You choose whether to take part, with real price cuts."];
 
@@ -460,42 +472,61 @@ const enYmd = (an: number, d: LaDate) => `${an}-${String(d.mois).padStart(2, "0"
 export const JOURS_AVANT = 21;
 /** Entre son accord et la première publication : le temps d'écrire, de créer les images et de les relire avec lui. */
 export const JOURS_POUR_PREPARER = 2;
-export type Occasion = { /** « noel-2026 » : une fois par an. */ cle: string; moment: CleMoment; annee: number; debut: string; fin: string; du: MomentDuMetier; metier: Metier };
+/** Une date à lui : le marché du village, la braderie, l'anniversaire de sa boutique. Sans année : elle revient chaque année. */
+export type DateALui = { id: string; nom: string; mois: number; jour: number; annee: number | null };
+const PETITS_MOTS = new Set(["notre", "votre", "leurs", "avant", "apres", "chez", "pour", "dans", "avec", "toute", "toutes"]);
+function dateALui(d: DateALui): { mo: MomentDeSaison; du: MomentDuMetier } {
+  const nom = `« ${d.nom} »`, mots = plat(d.nom).split(/[^\p{L}0-9]+/u).filter((x) => x.length >= 5 && !PETITS_MOTS.has(x));
+  return {
+    mo: { nom: [d.nom, d.nom], de: nom, date: (an) => ({ mois: d.mois, jour: Math.min(d.jour, new Date(Date.UTC(an, d.mois, 0)).getUTCDate()) }), ou: "partout", mots: mots.length ? mots : [plat(d.nom)] },
+    du: { moment: "aLui", genre: "evenement", pourquoi: ["Ta date à toi, celle que le calendrier de tout le monde ne connaît pas : tes clients ne la trouveront que si tu la leur dis.", "Your own date, the one no general calendar knows: your customers will only hear of it if you tell them."], avant: [`ce que tu prépares pour ${nom}`, `what you're preparing for “${d.nom}”`] },
+  };
+}
+
+export type Occasion = { /** « noel-2026 » : une fois par an. */ cle: string; moment: CleMoment; mo: MomentDeSaison; annee: number; debut: string; fin: string; du: MomentDuMetier; /** L'identifiant de sa date à lui. */ aLui?: string };
 
 /** Les occasions de son métier entre deux jours, dans l'ordre des dates. Quand les publications de deux campagnes se mélangeraient, une seule reste. */
-export function occasions(o: Activite & { pays?: string; du: string; au: string }): Occasion[] {
+export function occasions(o: Activite & { pays?: string; du: string; au: string; siennes?: readonly DateALui[] }): Occasion[] {
   const metier = metierDe(o), pays = o.pays ?? "FR", t = plat(o.activite);
-  if (!metier) return [];
-  const siens = metier.moments.map((x, rang) => ({ x, rang })).filter(({ x }) => existe(MOMENTS_DE_SAISON[x.moment], pays) && (!x.si || x.si.some((mot) => contient(t, mot))) && !x.sauf?.some((mot) => contient(t, mot)));
+  if (metier?.cle === "reserve") return [];
+  const connu = (x: MomentDuMetier) => MOMENTS_DE_SAISON[x.moment as Exclude<CleMoment, "aLui">];
+  const siens = (metier?.moments ?? []).map((x, rang) => ({ x, rang })).filter(({ x }) => existe(connu(x), pays) && (!x.si || x.si.some((mot) => contient(t, mot))) && !x.sauf?.some((mot) => contient(t, mot)));
   const an = Number(o.du.slice(0, 4)), dernier = Number(o.au.slice(0, 4)), toutes: (Occasion & { rang: number; de: number; a: number })[] = [];
   // Une année de chaque côté : Noël et la nouvelle année se comparent d'une année à l'autre.
   for (let y = an - 1; y <= dernier + 1; y++) for (const { x, rang } of siens) {
-    const mo = MOMENTS_DE_SAISON[x.moment], debut = enYmd(y, mo.date(y)), roles = rolesDe(x.moment, x.genre), n = numeroDuJour(debut);
-    toutes.push({ cle: `${x.moment}-${y}`, moment: x.moment, annee: y, debut, fin: jourPlus(debut, mo.jours ?? 0), du: x, metier, rang, de: n + roles[0].ecart, a: n + roles[2].ecart });
+    const mo = connu(x), debut = enYmd(y, mo.date(y)), roles = rolesDe(x.moment, x.genre), n = numeroDuJour(debut);
+    toutes.push({ cle: `${x.moment}-${y}`, moment: x.moment, mo, annee: y, debut, fin: jourPlus(debut, mo.jours ?? 0), du: x, rang, de: n + roles[0].ecart, a: n + roles[2].ecart });
   }
   const gardees: typeof toutes = [];
   for (const x of [...toutes].sort((a, b) => a.rang - b.rang || a.debut.localeCompare(b.debut))) if (!gardees.some((g) => g.de <= x.a && x.de <= g.a)) gardees.push(x);
-  return gardees.filter((x) => x.fin >= o.du && x.debut <= o.au).sort((a, b) => a.debut.localeCompare(b.debut)).map(({ rang: _r, de: _d, a: _a, ...x }) => x);
+  // Ses dates à lui passent toujours, même à côté d'une fête : c'est lui qui les a voulues.
+  const aLui = (o.siennes ?? []).flatMap((d) => (d.annee ? [d.annee] : Array.from({ length: dernier - an + 3 }, (_, i) => an - 1 + i)).map((y): Occasion => { const { mo, du } = dateALui(d), debut = enYmd(y, mo.date(y)); return { cle: `lui.${d.id}-${y}`, moment: "aLui", mo, annee: y, debut, fin: debut, du, aLui: d.id }; }));
+  return [...gardees.map(({ rang: _r, de: _d, a: _a, ...x }): Occasion => x), ...aLui].filter((x) => x.fin >= o.du && x.debut <= o.au).sort((a, b) => a.debut.localeCompare(b.debut));
 }
 
+/** Le jour de Noël et le 1er janvier, personne ne publie : la publication passe au lendemain. */
+const auCalme = (n: number) => (/-(?:12-25|01-01)$/.test(new Date(n * JOUR).toISOString().slice(0, 10)) ? n + 1 : n);
 /**
- * Les trois jours de publication : ceux du plan, resserrés quand il reste moins de temps, jamais le même jour, jamais avant
- * qu'elle ait pu être préparée. `null` : trop tard pour bien faire, on ne propose plus.
+ * Les trois jours de publication : ceux du plan. Quand il reste moins de temps, la première part dès qu'elle peut être prête, et les
+ * deux autres se répartissent avec un peu d'air, jamais le même jour, jamais après la limite de leur rôle. `null` : trop tard pour
+ * bien faire, on ne propose plus.
  */
 export function joursPrevus(x: Pick<Occasion, "debut" | "moment" | "du">, aujourdhui: string): [string, string, string] | null {
-  const base = numeroDuJour(x.debut), tot = numeroDuJour(aujourdhui) + JOURS_POUR_PREPARER, out: number[] = [];
-  for (const [i, r] of rolesDe(x.moment, x.du.genre).entries()) {
-    const jour = Math.max(base + r.ecart, tot + i, (out[i - 1] ?? -Infinity) + 1);
-    if (jour > base + r.limite) return null;
-    out.push(jour);
+  const base = numeroDuJour(x.debut), tot = numeroDuJour(aujourdhui) + JOURS_POUR_PREPARER, roles = rolesDe(x.moment, x.du.genre);
+  let [a, b, c] = roles.map((r) => auCalme(base + r.ecart));
+  if (a < tot) {
+    a = auCalme(tot);
+    c = auCalme(Math.max(c, Math.min(base + roles[2].limite, a + 4)));
+    if (b <= a + 1 || b >= c) b = auCalme(Math.min(base + roles[1].limite, Math.round((a + c) / 2)));
   }
-  return out.map((n) => new Date(n * JOUR).toISOString().slice(0, 10)) as [string, string, string];
+  if (a > base + roles[0].limite || b <= a || c <= b || c > base + roles[2].limite + 1) return null;
+  return [a, b, c].map((n) => new Date(n * JOUR).toISOString().slice(0, 10)) as [string, string, string];
 }
 
 const jourEtMois = (ymd: string, lang: "fr" | "en", annee: boolean) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { timeZone: "UTC", day: "numeric", month: "long", ...(annee ? { year: "numeric" } : {}) }).format(new Date(`${ymd}T12:00:00Z`)).replace(/^1 /, lang === "en" ? "1 " : "1er ");
 /** « le 14 février », « vers le 15 octobre », « du 6 janvier au 2 février » ; l'année se dit quand ce n'est pas celle d'aujourd'hui. */
-export function quandEnClair(x: Pick<Occasion, "moment" | "debut" | "fin">, lang: "fr" | "en", aujourdhui?: string): string {
-  const mo = MOMENTS_DE_SAISON[x.moment], an = aujourdhui?.slice(0, 4), debut = jourEtMois(x.debut, lang, !!an && x.debut.slice(0, 4) !== an);
+export function quandEnClair(x: Pick<Occasion, "mo" | "debut" | "fin">, lang: "fr" | "en", aujourdhui?: string): string {
+  const mo = x.mo, an = aujourdhui?.slice(0, 4), debut = jourEtMois(x.debut, lang, !!an && x.debut.slice(0, 4) !== an);
   if (mo.repere) return lang === "en" ? `around ${debut}` : `vers le ${debut}`;
   if (!mo.periode) return lang === "en" ? `on ${debut}` : `le ${debut}`;
   const fin = jourEtMois(x.fin, lang, !!an && x.fin.slice(0, 4) !== an), n = Number(x.debut.slice(8)), court = x.debut.slice(0, 7) !== x.fin.slice(0, 7) ? jourEtMois(x.debut, lang, false) : n === 1 && lang === "fr" ? "1er" : String(n);

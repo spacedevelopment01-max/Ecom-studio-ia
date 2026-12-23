@@ -11,7 +11,7 @@
  * le calendrier. Une publication supprimée, et la campagne n'est plus prête.
  */
 import { formatInTimeZone } from "date-fns-tz";
-import { all, json, logError, now, one, run } from "../db";
+import { all, id, json, logError, now, one, run } from "../db";
 import { HttpError } from "../auth";
 import { L, runWithLang, userLang } from "../i18n-server";
 import { strategyVisibilitySql } from "../marketing-strategy/visibility";
@@ -28,7 +28,7 @@ import { journeyDuProjet } from "../syna-agent/fiche";
 import { currentStep } from "../syna-agent/journey";
 import { activiteDe } from "../syna-agent/metiers";
 import { paysDuProjet } from "../syna-agent/pays-du-projet";
-import { avecArticle, contient, GENRES, jourPlus, JOURS_AVANT, joursPrevus, metierDe, MOMENTS_DE_SAISON, numeroDuJour, occasions, quandEnClair, rolesDe, type CleMoment, type Occasion, type Phrase } from "./moments";
+import { avecArticle, contient, GENRES, jourPlus, JOURS_AVANT, joursPrevus, metierDe, numeroDuJour, occasions, quandEnClair, rolesDe, type CleMoment, type DateALui, type MomentDeSaison, type Occasion, type Phrase } from "./moments";
 
 export type EtatDePublication = "a_creer" | "en_creation" | "a_valider" | "a_placer" | "a_corriger" | "datee" | "publiee";
 export type PublicationPrevue = {
@@ -59,18 +59,21 @@ export type CampagneDeSaison = {
   /** Le mot du ciel pendant le décor de ce moment : « Noël : ta campagne est prête ». */
   ciel: { decor: DecorDuCiel; texte: string } | null;
 };
+/** Un grand moment encore loin, et le jour où SINA en présentera la campagne. */
+export type MomentAVenir = { cle: string; nom: string; leMoment: string; quand: string; presentee: string; /** Une date qu'il a ajoutée : il peut la retirer. */ aLui?: string };
 export type SaisonDuProjet = {
   /** Celles d'aujourd'hui, la plus pressée d'abord. */
   campagnes: CampagneDeSaison[];
-  /** Le prochain grand moment de son métier, et le jour où SINA en présentera la campagne. */
-  prochaine: { nom: string; leMoment: string; quand: string; presentee: string } | null;
+  /** La suite de son calendrier : les prochains grands moments de son métier, et ses dates à lui. */
+  calendrier: MomentAVenir[];
+  /** `inconnu` : rien à proposer sans ses dates à lui ; `reserve` : santé, droit, funéraire, jamais de campagne. */
+  metier: "connu" | "inconnu" | "reserve";
 };
 
 const dit = (x: Phrase) => L(x[0], x[1]);
 const sans = <T,>(f: () => T, sinon: T): T => { try { return f(); } catch { return sinon; } };
 const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const nomDuMoment = (moment: CleMoment) => dit(MOMENTS_DE_SAISON[moment].nom), leMoment = (moment: CleMoment) => L(avecArticle(moment), MOMENTS_DE_SAISON[moment].nom[1]);
-const titreDe = (moment: CleMoment) => L(`Ta campagne ${MOMENTS_DE_SAISON[moment].de}`, `Your ${MOMENTS_DE_SAISON[moment].nom[1]} campaign`);
+const leMoment = (mo: MomentDeSaison) => L(avecArticle(mo), mo.nom[1]), titreDe = (mo: MomentDeSaison) => L(`Ta campagne ${mo.de}`, `Your ${mo.nom[1]} campaign`);
 const jourDit = (ymd: string) => new Intl.DateTimeFormat(L("fr-FR", "en-GB"), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${ymd}T12:00:00Z`)).replace(/\b1 /, L("1er ", "1 "));
 
 // ---------------------------------------------------------------------------------------------- ce qu'il a décidé
@@ -115,7 +118,7 @@ function sesPublications(pid: string, fuseau: string, depuis: number): Unite[] {
 
 /** Celles qui sont de cette campagne : reliées par SINA, ou qui nomment le moment dans la bonne période ; et leurs sœurs du même plan. */
 function deLaCampagne(unites: Unite[], x: Occasion, d: Donnees, du: string, au: string): Unite[] {
-  const mots = MOMENTS_DE_SAISON[x.moment].mots, depuis = d.accepteeLe ?? null, reliees = new Set(Object.values(d.publications ?? {}));
+  const mots = x.mo.mots, depuis = d.accepteeLe ?? null, reliees = new Set(Object.values(d.publications ?? {}));
   const dansLaPeriode = (u: Unite) => (u.jour ? u.jour >= du && u.jour <= au : depuis != null && u.cree >= depuis);
   const nommees = unites.filter((u) => u.ids.some((i) => reliees.has(i)) || (dansLaPeriode(u) && mots.some((m) => contient(plat(u.texte), m))));
   const plans = new Set(nommees.filter((u) => u.tour != null && depuis != null && u.cree >= depuis).map((u) => u.tour));
@@ -144,20 +147,27 @@ function contexte(p: Project): { activite: string; pays: string; fuseau: string 
   const activite = activiteDe(p, fil?.j ?? null);
   return activite.trim() ? { activite, pays: fil ? paysDuProjet(fil.j) : "FR", fuseau: p.settings.timezone || "Europe/Paris" } : null;
 }
-const lesOccasions = (p: Project, c: { activite: string; pays: string }, du: string, au: string) => occasions({ activite: c.activite, business: p.business, secteur: p.row.sector ?? null, pays: c.pays, du, au });
+/** Ses dates à lui, dans l'ordre de l'année. */
+const sesDates = (pid: string): DateALui[] => all<DateALui>("SELECT id, nom, mois, jour, annee FROM moments_a_lui WHERE project_id=? ORDER BY mois, jour, created_at", pid);
+const lesOccasions = (p: Project, c: { activite: string; pays: string }, du: string, au: string) => occasions({ activite: c.activite, business: p.business, secteur: p.row.sector ?? null, pays: c.pays, du, au, siennes: sesDates(p.id) });
 
 /** Le dernier jour où cette campagne vit : la fin du moment, ou sa dernière publication. */
-const finDe = (x: Occasion, jours: readonly string[]) => [MOMENTS_DE_SAISON[x.moment].periode ? x.fin : x.debut, ...jours].sort().at(-1)!;
+const finDe = (x: Occasion, jours: readonly string[]) => [x.mo.periode ? x.fin : x.debut, ...jours].sort().at(-1)!;
 /** Entre quels jours une publication peut se déplacer : après aujourd'hui, entre ses deux voisines, jamais après la fin du moment. */
 function bornesDuJour(x: Occasion, jours: readonly string[], i: number, auj: string): { du: string; au: string } | null {
-  const dernier = [MOMENTS_DE_SAISON[x.moment].periode ? x.fin : x.debut, jourPlus(x.debut, rolesDe(x.moment, x.du.genre)[2].limite)].sort().at(-1)!;
+  const dernier = [x.mo.periode ? x.fin : x.debut, jourPlus(x.debut, rolesDe(x.moment, x.du.genre)[2].limite)].sort().at(-1)!;
   const du = [jourPlus(auj, 1), i ? jourPlus(jours[i - 1], 1) : ""].sort().at(-1)!, au = [jours[i + 1] ? jourPlus(jours[i + 1], -1) : dernier, dernier].sort()[0];
   return du <= au ? { du, au } : null;
 }
 /** Les trois jours du plan : les siens d'abord. Après son accord ils ne bougent plus tout seuls ; avant, ils se resserrent quand le temps passe. */
 function joursDuPlan(x: Occasion, ligne: Ligne | undefined, auj: string): [string, string, string] {
-  const prevus = joursPrevus(x, auj), roles = rolesDe(x.moment, x.du.genre);
-  return ([1, 2, 3] as const).map((n, i) => { const sien = ligne?.donnees.jours?.[n]; return sien && (ligne?.donnees.accepteeLe || sien > auj) ? sien : prevus?.[i] ?? jourPlus(x.debut, roles[i].ecart); }) as [string, string, string];
+  const prevus = joursPrevus(x, auj), roles = rolesDe(x.moment, x.du.genre), gardes = ligne?.donnees.jours, acceptee = !!ligne?.donnees.accepteeLe, out: string[] = [];
+  for (const [i, r] of roles.entries()) {
+    const sien = gardes?.[(i + 1) as 1 | 2 | 3], calcule = prevus?.[i] ?? jourPlus(x.debut, r.ecart), jour = sien && (acceptee || sien > auj) ? sien : calcule, avant = out[i - 1];
+    // Le jour qu'il a choisi peut se faire rattraper par celui d'à côté, qui se resserre : ils se suivent toujours.
+    out.push(!avant || jour > avant || acceptee ? jour : calcule > avant ? calcule : jourPlus(avant, 1));
+  }
+  return out as [string, string, string];
 }
 
 function construire(p: Project, x: Occasion, ligne: Ligne | undefined, unites: Unite[], auj: string): CampagneDeSaison | null {
@@ -175,51 +185,52 @@ function construire(p: Project, x: Occasion, ligne: Ligne | undefined, unites: U
   const publications = roles.map((r, i): PublicationPrevue => {
     const u = choix[i], jour = vrais[i], quoi = dit(r.quoi).replace("{avant}", dit(x.du.avant)).replace("{Avant}", majuscule(dit(x.du.avant))).replace("{conseil}", x.du.conseil ? dit(x.du.conseil) : L("ce qu'il faut savoir en ce moment", "what to know right now"));
     // Un seul avis sur une publication, celui de l'onglet Publications : celle qu'il retient n'est jamais dite prête.
-    const raison = u?.jour && u.statut === "validee" ? sans(() => u.ids.map((id) => checkPost(p, id).blocking[0]).find(Boolean), undefined) : undefined;
+    const raison = u?.jour && u.statut === "validee" ? sans(() => u.ids.map((post) => checkPost(p, post).blocking[0]).find(Boolean), undefined) : undefined;
     const etat: EtatDePublication = !u ? "a_creer" : u.statut === "publiee" ? "publiee" : raison ? "a_corriger" : u.statut === "validee" ? (u.jour && u.media ? "datee" : u.media ? "a_placer" : "en_creation") : u.statut;
     const poseeDes = etat !== "datee" && etat !== "publiee" && horizon && jour > jourPlus(auj, horizon) ? jourPlus(jour, -horizon) : undefined;
     return { n: (i + 1) as 1 | 2 | 3, titre: dit(r.titre), quoi, jour, etat, bornes: etat === "publiee" ? null : bornesDuJour(x, vrais, i, auj), ...(u ? { post: { id: u.id, titre: u.titre } } : {}), ...(raison ? { raison } : {}), ...(etat !== "publiee" && jour < auj ? { passee: true as const } : {}), ...(poseeDes ? { poseeDes } : {}) };
   });
   const faites = publications.filter((q) => q.etat === "datee" || q.etat === "publiee").length, fin = finDe(x, publications.map((q) => q.jour)), finie = auj > fin;
   const etat: EtatDeCampagne = ligne?.etat === "refusee" ? "refusee" : finie ? "passee" : faites === 3 ? "prete" : ligne?.etat === "acceptee" ? "en_preparation" : "proposee";
-  const nom = nomDuMoment(x.moment), quand = quandEnClair(x, L("fr", "en") as "fr" | "en"), avant = dit(x.du.avant), site = d.site === "fait" && finie ? "a_remettre" as const : d.site ?? "a_faire";
-  const forfait = plan ? PLANS[plan] : null, decor = MOMENTS_DE_SAISON[x.moment].ciel, demandePub = L(`Prépare une publicité pour ma campagne ${MOMENTS_DE_SAISON[x.moment].de}.`, `Prepare an ad for my ${nom} campaign.`);
+  const nom = dit(x.mo.nom), quand = quandEnClair(x, L("fr", "en") as "fr" | "en"), avant = dit(x.du.avant), site = d.site === "fait" && finie ? "a_remettre" as const : d.site ?? "a_faire";
+  const forfait = plan ? PLANS[plan] : null, decor = x.mo.ciel, demandePub = L(`Prépare une publicité pour ma campagne ${x.mo.de}.`, `Prepare an ad for my ${nom} campaign.`);
   return {
-    cle: x.cle, moment: x.moment, etat, nom, leMoment: leMoment(x.moment), titre: titreDe(x.moment), debut: x.debut, quand, dans: base - numeroDuJour(auj), pourquoi: dit(x.du.pourquoi), avant, publications,
-    site: { quoi: L(`On met ${avant} en premier sur l'accueil, du ${jourCourt(publications[0].jour)} au ${jourCourt(fin)}. Ensuite, tout revient comme avant.`, `We put ${avant} first on the home page, from ${jourCourt(publications[0].jour)} to ${jourCourt(fin)}. Then everything goes back as before.`), etat: site, demande: L(`Mets ${avant} en premier sur l'accueil de mon site, pour ${avecArticle(x.moment)}.`, `Put ${avant} first on my home page, for ${nom}.`).replace(/\btes\b/g, "mes").replace(/\bton\b/g, "mon").replace(/\bta\b/g, "ma").replace(/\byour\b/g, "my") },
+    cle: x.cle, moment: x.moment, etat, nom, leMoment: leMoment(x.mo), titre: titreDe(x.mo), debut: x.debut, quand, dans: base - numeroDuJour(auj), pourquoi: dit(x.du.pourquoi), avant, publications,
+    site: { quoi: L(`On met ${avant} en premier sur l'accueil, du ${jourCourt(publications[0].jour)} au ${jourCourt(fin)}. Ensuite, tout revient comme avant.`, `We put ${avant} first on the home page, from ${jourCourt(publications[0].jour)} to ${jourCourt(fin)}. Then everything goes back as before.`), etat: site, demande: L(`Mets ${avant} en premier sur l'accueil de mon site, pour ${avecArticle(x.mo)}.`, `Put ${avant} first on my home page, for ${nom}.`).replace(/\btes\b/g, "mes").replace(/\bton\b/g, "mon").replace(/\bta\b/g, "ma").replace(/\byour\b/g, "my") },
     offre: { question: dit(genre.offre), exemple: dit(genre.exemple), ...(d.offre !== undefined ? { reponse: d.offre } : {}) },
     publicite: forfait?.campaigns
       ? { comprise: true, dit: L("Une publicité préparée avec toi, si tu en veux une. C'est toi qui la lances, avec ton budget.", "An ad prepared with you, if you want one. You launch it yourself, with your own budget."), demande: demandePub }
       : { comprise: false, dit: L(`Ton forfait ${forfait?.name.fr ?? ""} ne comprend pas la publicité : cette campagne se fait sans.`, `Your ${forfait?.name.en ?? ""} plan doesn't include ads: this campaign works without.`), demande: demandePub },
     fin,
-    demande: etat === "passee" ? L(`Remets l'accueil de mon site comme il était avant ${avecArticle(x.moment)}.`, `${nom} is over: put my home page back as it was.`)
-      : etat === "en_preparation" || etat === "prete" ? L(`On continue ma campagne ${MOMENTS_DE_SAISON[x.moment].de} (${quand}) ?`, `Shall we continue my ${nom} campaign (${quand})?`)
-      : L(`Prépare avec moi ma campagne ${MOMENTS_DE_SAISON[x.moment].de} (${quand}), comme sur ton plan.`, `Prepare my ${nom} campaign (${quand}) with me, following your plan.`),
+    demande: etat === "passee" ? L(`Remets l'accueil de mon site comme il était avant ${avecArticle(x.mo)}.`, `${nom} is over: put my home page back as it was.`)
+      : etat === "en_preparation" || etat === "prete" ? L(`On continue ma campagne ${x.mo.de} (${quand}) ?`, `Shall we continue my ${nom} campaign (${quand})?`)
+      : L(`Prépare avec moi ma campagne ${x.mo.de} (${quand}), comme sur ton plan.`, `Prepare my ${nom} campaign (${quand}) with me, following your plan.`),
     ciel: !decor || etat === "passee" || etat === "refusee" ? null : { decor, texte: `${nom}${L(" :", ":")} ${etat === "prete" ? L("ta campagne est prête", "your campaign is ready") : etat === "en_preparation" ? L("ta campagne se prépare", "your campaign is being prepared") : L("ta campagne est à préparer", "your campaign is waiting to be prepared")}` },
   };
 }
 const jourCourt = (ymd: string) => new Intl.DateTimeFormat(L("fr-FR", "en-GB"), { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(`${ymd}T12:00:00Z`)).replace(/^1 /, L("1er ", "1 "));
 
 const RANG: Record<EtatDeCampagne, number> = { passee: 0, en_preparation: 1, proposee: 2, prete: 3, refusee: 4 };
-/** Ses campagnes du moment et le prochain grand moment de son métier. `null` : le Studio n'a rien à en dire (pas de forfait, projet pas fini, métier inconnu). */
+/** Combien de moments à venir son calendrier montre. */
+const A_VENIR = 6;
+/** Ses campagnes du moment, et la suite de son calendrier. `null` : rien à lui en dire (pas de forfait, ou SINA monte encore son projet). */
 export function saisonDuProjet(p: Project, at = now()): SaisonDuProjet | null {
   const c = sans(() => contexte(p), null);
   if (!c) return null;
+  const connu = metierDe({ activite: c.activite, business: p.business, secteur: p.row.sector ?? null }), metier = !connu ? "inconnu" as const : connu.cle === "reserve" ? "reserve" as const : "connu" as const;
   const auj = formatInTimeZone(at, c.fuseau, "yyyy-MM-dd"), gardees = lignes(p.id), toutes = lesOccasions(p, c, jourPlus(auj, -60), jourPlus(auj, 400));
-  // Un métier reconnu, mais sans moment à proposer (un avocat) : rien à montrer, et rien à chercher ailleurs.
-  if (!toutes.length) return metierDe({ activite: c.activite, business: p.business, secteur: p.row.sector ?? null }) ? { campagnes: [], prochaine: null } : null;
   const enVue = toutes.filter((x) => x.debut <= jourPlus(auj, JOURS_AVANT)), unites = enVue.length ? sesPublications(p.id, c.fuseau, at - 75 * 86_400_000) : [];
   const campagnes = enVue.flatMap((x) => {
     const ligne = gardees.get(x.cle), v = construire(p, x, ligne, unites, auj);
     if (!v || v.etat === "refusee") return [];
-    // Passée : elle ne se montre plus, sauf si l'accueil de son site porte encore la fête d'hier (deux semaines).
+    // Passée : elle ne se montre plus, sauf si l'accueil de son site porte encore la fête d'hier (trois semaines).
     if (v.etat === "passee") return v.site.etat === "a_remettre" && auj <= jourPlus(v.fin, 21) ? [v] : [];
     // Trop tard pour bien faire : on ne propose plus ; ce qu'il a accepté, ou fait seul, reste à l'écran.
     if (v.etat === "proposee" && !joursPrevus(x, auj)) return [];
     return [v];
   }).sort((a, b) => RANG[a.etat] - RANG[b.etat] || a.debut.localeCompare(b.debut));
-  const vues = new Set(campagnes.map((x) => x.cle)), suite = toutes.find((x) => x.debut > jourPlus(auj, JOURS_AVANT) && !vues.has(x.cle));
-  return { campagnes, prochaine: suite ? { nom: nomDuMoment(suite.moment), leMoment: leMoment(suite.moment), quand: quandEnClair(suite, L("fr", "en") as "fr" | "en", numeroDuJour(suite.debut) - numeroDuJour(auj) > 60 ? auj : undefined), presentee: jourPlus(suite.debut, -JOURS_AVANT) } : null };
+  const calendrier = toutes.filter((x) => x.debut > jourPlus(auj, JOURS_AVANT)).slice(0, A_VENIR).map((x): MomentAVenir => ({ cle: x.cle, nom: dit(x.mo.nom), leMoment: leMoment(x.mo), quand: quandEnClair(x, L("fr", "en") as "fr" | "en", numeroDuJour(x.debut) - numeroDuJour(auj) > 60 ? auj : undefined), presentee: jourPlus(x.debut, -JOURS_AVANT), ...(x.aLui ? { aLui: x.aLui } : {}) }));
+  return { campagnes, calendrier, metier };
 }
 
 /**
@@ -284,6 +295,24 @@ export function noterLeSite(p: Project, cle: string, etat: "fait" | "remis" | nu
   return trouver(p, cle, at).vue;
 }
 
+/** Autant de dates à lui qu'il en faut pour une année, pas un agenda. */
+export const DATES_MAX = 12;
+/** Il ajoute une date à lui. Rien n'est créé : sa campagne se présentera trois semaines avant, comme les autres. */
+export function ajouterUneDate(p: Project, d: { nom: string; jour: string; chaqueAnnee: boolean }, at = now()): void {
+  const c = contexte(p), nom = d.nom.replace(/\s+/g, " ").replace(/[«»"]/g, "").trim(), [an, mois, jour] = d.jour.split("-").map(Number);
+  if (!c || metierDe({ activite: c.activite, business: p.business, secteur: p.row.sector ?? null })?.cle === "reserve") throw new HttpError(409, L("Ton calendrier s'ouvre quand ton projet est fini.", "Your calendar opens once your project is finished."));
+  if (nom.length < 3 || nom.length > 60) throw new HttpError(400, L("Donne un nom court à cette date, comme « Marché de printemps ».", "Give this date a short name, like “Spring market”."));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.jour) || new Date(`${d.jour}T12:00:00Z`).toISOString().slice(0, 10) !== d.jour) throw new HttpError(400, L("Cette date n'existe pas : vérifie le jour.", "This date doesn't exist: check the day."));
+  if (!d.chaqueAnnee && d.jour <= formatInTimeZone(at, c.fuseau, "yyyy-MM-dd")) throw new HttpError(400, L("Cette date est passée : choisis-en une à venir.", "This date has passed: choose an upcoming one."));
+  const deja = sesDates(p.id);
+  if (deja.length >= DATES_MAX) throw new HttpError(409, L(`Tu as déjà ${DATES_MAX} dates à toi : retires-en une d'abord.`, `You already have ${DATES_MAX} dates: remove one first.`));
+  if (deja.some((x) => plat(x.nom) === plat(nom) && x.mois === mois && x.jour === jour)) return;
+  run("INSERT INTO moments_a_lui(id,project_id,nom,mois,jour,annee,created_at) VALUES(?,?,?,?,?,?,?)", id(), p.id, nom, mois, jour, d.chaqueAnnee ? null : an, now());
+}
+export function retirerLaDate(p: Project, dateId: string): void {
+  if (!run("DELETE FROM moments_a_lui WHERE id=? AND project_id=?", dateId, p.id).changes) throw new HttpError(404, L("Cette date n'est plus dans ton calendrier.", "This date is no longer in your calendar."));
+}
+
 // ---------------------------------------------------------------------------------------------- poser ses publications à leurs jours
 
 /** Pose une publication (tous ses réseaux) à ce jour, à son heure : sa case du calendrier de SINA, sinon la date de l'onglet Publications. */
@@ -293,7 +322,7 @@ function poserLa(p: Project, postId: string, jour: string, fuseau: string, at: n
   const ids = r.g ? all<{ id: string }>("SELECT id FROM posts WHERE project_id=? AND group_id=?", p.id, r.g).map((y) => y.id) : [postId], entree = (readCalendar(p.id)?.entries ?? []).find((e) => ids.includes(e.ref));
   if (entree) { if (entree.ymd !== jour) moveEntry(p, entree.id, jour, { wholeUnit: true, allowSameDay: true }, at); return; }
   const heure = r.scheduled_at ? formatInTimeZone(r.scheduled_at, fuseau, "HH:mm") : "11:30", quand = atZoned(jour, heure, fuseau);
-  try { for (const id of ids) editPostV2(p, id, { scheduledAt: quand }); } catch (e) { throw e instanceof HttpError ? e : new HttpError(409, (e as Error).message); }
+  try { for (const post of ids) editPostV2(p, post, { scheduledAt: quand }); } catch (e) { throw e instanceof HttpError ? e : new HttpError(409, (e as Error).message); }
 }
 
 /**
@@ -301,7 +330,7 @@ function poserLa(p: Project, postId: string, jour: string, fuseau: string, at: n
  * son forfait attend, sans date d'ici là (jamais publiée trop tôt), et se pose toute seule le jour où c'est permis.
  */
 export function relier(p: Project, cle: string, parPlace: readonly (string | null | undefined)[], at = now()): CampagneDeSaison {
-  const { x, ligne, auj } = trouver(p, cle, at), d = ligne?.donnees ?? {}, siennes = ([1, 2, 3] as const).flatMap((n, i) => { const id = parPlace[i]; return id && one("SELECT 1 FROM posts WHERE id=? AND project_id=? AND engine='v2'", id, p.id) ? [[n, id] as const] : []; });
+  const { x, ligne, auj } = trouver(p, cle, at), d = ligne?.donnees ?? {}, siennes = ([1, 2, 3] as const).flatMap((n, i) => { const post = parPlace[i]; return post && one("SELECT 1 FROM posts WHERE id=? AND project_id=? AND engine='v2'", post, p.id) ? [[n, post] as const] : []; });
   if (!siennes.length) throw new HttpError(404, L("Aucune de ces publications n'est dans ton projet.", "None of these posts are in your project."));
   garder(p.id, cle, "acceptee", { ...d, jours: enJours(joursDuPlan(x, ligne, auj)), accepteeLe: d.accepteeLe ?? at, publications: { ...d.publications, ...Object.fromEntries(siennes) } });
   poserLesJours(p, cle, at);
@@ -319,7 +348,7 @@ export function poserLesJours(p: Project, cle: string, at = now(), o: { enAttent
     if (!u || u.statut === "publiee" || jour <= t.auj || u.jour === jour || (o.enAttente && u.date)) continue;
     try { poserLa(p, u.id, jour, t.fuseau, at); posees++; }
     // Au-delà de son calendrier, ou un jour déjà plein : elle reste sans date, et se posera plus tard.
-    catch { if (!(readCalendar(p.id)?.entries ?? []).some((e) => u.ids.includes(e.ref))) for (const id of u.ids) run("UPDATE posts SET scheduled_at=NULL, updated_at=? WHERE id=? AND project_id=? AND scheduled_at IS NOT NULL AND status IN ('draft','planned','review','approved')", now(), id, p.id); }
+    catch { if (!(readCalendar(p.id)?.entries ?? []).some((e) => u.ids.includes(e.ref))) for (const post of u.ids) run("UPDATE posts SET scheduled_at=NULL, updated_at=? WHERE id=? AND project_id=? AND scheduled_at IS NOT NULL AND status IN ('draft','planned','review','approved')", now(), post, p.id); }
   }
   return posees;
 }

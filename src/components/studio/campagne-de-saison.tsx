@@ -4,11 +4,12 @@
  * tableau de bord, à côté de sa journée. En trois secondes : quel moment, pourquoi il compte pour lui, ses trois publications et
  * leurs jours. Il accepte (la suite se fait avec SINA, qui montre sa carte de prix), change un jour, dit son offre, ou refuse.
  * Le plan vient du serveur (`saison/campagnes.ts`) ; « prête » se lit dans ses vraies publications, jamais dans un bouton coché.
+ * En dessous, la suite de son calendrier : les prochains moments de son métier, et ses dates à lui, que lui seul connaît.
  */
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, Check, ChevronDown, Megaphone, MessageCircle, Store, Tag, Undo2 } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarHeart, Check, ChevronDown, Megaphone, MessageCircle, Store, Tag, Undo2 } from "lucide-react";
 import { api, Badge, Button, cx, Input } from "../ui";
 import { useLang, useT } from "../i18n";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
@@ -105,7 +106,8 @@ function Plan({ c, projectId, envoyer, occupe, idPlan }: { c: Campagne; projectI
           </div>
         ) : (
           <form className="mt-2 grid gap-2" onSubmit={(e) => { e.preventDefault(); if (offre.trim()) void envoyer({ geste: "offre", offre: offre.trim() }).then((ok) => ok && setEcrire(false)); }}>
-            <Input value={offre} maxLength={300} onChange={(e) => setOffre(e.target.value)} placeholder={c.offre.exemple} aria-label={c.offre.question} className="h-10 text-sm" />
+            <p className="-mt-1 text-sm text-ink-2">{c.offre.exemple}.</p>
+            <Input value={offre} maxLength={300} onChange={(e) => setOffre(e.target.value)} placeholder={t("Ton offre, avec tes mots", "Your offer, in your own words")} aria-label={c.offre.question} className="h-10 text-sm" />
             <div className="flex flex-wrap gap-2">
               <button type="submit" className={petit} disabled={occupe || !offre.trim()}><Check className="size-3.5" aria-hidden />{t("Garder cette offre", "Keep this offer")}</button>
               <button type="button" className={petit} disabled={occupe} onClick={() => void envoyer({ geste: "offre", offre: null }).then((ok) => ok && setEcrire(false))}>{t("Sans offre", "No offer")}</button>
@@ -182,6 +184,51 @@ function Carte({ c, projectId, onSaison, onRefusee }: { c: Campagne; projectId: 
   );
 }
 
+/** La suite de son calendrier : les prochains grands moments de son métier, et ses dates à lui, qu'il ajoute et retire ici. */
+function MomentsAVenir({ saison, projectId, onSaison }: { saison: SaisonDuProjet; projectId: string; onSaison: (s: SaisonDuProjet | null) => void }) {
+  const t = useT(), { lang } = useLang(), [nom, setNom] = useState(""), [jour, setJour] = useState(""), [chaqueAnnee, setChaqueAnnee] = useState(true), [occupe, setOccupe] = useState(false), [erreur, setErreur] = useState("");
+  const envoyer = async (geste: Record<string, unknown>) => {
+    setOccupe(true); setErreur("");
+    try { onSaison((await api<{ saison: SaisonDuProjet | null }>(`/api/projects/${projectId}/campagne-de-saison`, { body: geste })).saison); return true; }
+    catch (e) { setErreur((e as Error).message); return false; }
+    finally { setOccupe(false); }
+  };
+  const premier = saison.calendrier[0];
+  return (
+    <details className="group rounded-2xl border border-line bg-card px-4 text-sm sm:px-5" data-moments-a-venir>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
+        <CalendarHeart className="size-4 shrink-0 text-muted" aria-hidden />
+        <span className="min-w-0 flex-1">{premier ? <>{t("Ton prochain grand moment : ", "Your next big moment: ")}<b className="font-medium">{premier.leMoment}, {premier.quand}</b></> : t("Un marché, une foire, un anniversaire ? Ajoute ta date : je prépare sa campagne trois semaines avant.", "A market, a fair, an anniversary? Add your date: I'll prepare its campaign three weeks before.")}</span>
+        <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="grid gap-4 border-t border-line py-4">
+        {saison.calendrier.length > 0 && (
+          <ul className="grid gap-x-6 gap-y-2.5 @xl:grid-cols-2">
+            {saison.calendrier.map((x) => (
+              <li key={x.cle} className="flex items-start justify-between gap-3" data-moment-a-venir={x.aLui ? "a-lui" : "metier"}>
+                <span className="min-w-0"><span className="block font-medium [overflow-wrap:anywhere]">{x.nom}</span><span className="block text-xs text-muted"><span className="inline-block first-letter:uppercase">{x.quand}</span> · {t(`je te la présente le ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${x.presentee}T12:00:00Z`))}`, `I'll present it on ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${x.presentee}T12:00:00Z`))}`)}</span></span>
+                {x.aLui && <button type="button" className={petit} disabled={occupe} onClick={() => void envoyer({ geste: "retirer", date: x.aLui })} aria-label={t(`Retirer ${x.nom}`, `Remove ${x.nom}`)}>{t("Retirer", "Remove")}</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <form className="grid gap-2.5" onSubmit={(e) => { e.preventDefault(); if (nom.trim() && jour) void envoyer({ geste: "ajouter", nom: nom.trim(), jour, chaqueAnnee }).then((ok) => { if (ok) { setNom(""); setJour(""); } }); }}>
+          <p className="font-medium">{t("Ajouter une date à toi", "Add a date of your own")}</p>
+          <div className="grid gap-2 @md:grid-cols-[minmax(0,1fr)_11rem]">
+            <Input value={nom} maxLength={60} onChange={(e) => setNom(e.target.value)} placeholder={t("Le marché de printemps, la braderie…", "The spring market, the street sale…")} aria-label={t("Le nom de cette date", "This date's name")} className="h-10 text-sm" />
+            <Input type="date" lang={lang} value={jour} onChange={(e) => setJour(e.target.value)} aria-label={t("Le jour", "The day")} className="h-10 text-sm" />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink-2"><input type="checkbox" checked={chaqueAnnee} onChange={(e) => setChaqueAnnee(e.target.checked)} className="size-4 accent-[var(--ink)]" />{t("Elle revient chaque année, le même jour", "It comes back every year, on the same day")}</label>
+            <button type="submit" className={petit} disabled={occupe || !nom.trim() || !jour}>{t("Ajouter", "Add")}</button>
+          </div>
+          {erreur && <p role="alert" className="text-xs text-bad">{erreur}</p>}
+        </form>
+      </div>
+    </details>
+  );
+}
+
 export function CampagneDeSaison({ saison: lue, projectId }: { saison: SaisonDuProjet; projectId: string }) {
   const t = useT(), [saison, setSaison] = useState<SaisonDuProjet | null>(lue), [refusee, setRefusee] = useState<Campagne | null>(null), [erreur, setErreur] = useState("");
   useEffect(() => setSaison(lue), [lue]);
@@ -190,8 +237,8 @@ export function CampagneDeSaison({ saison: lue, projectId }: { saison: SaisonDuP
     setErreur("");
     try { const r = await api<{ saison: SaisonDuProjet | null }>(`/api/projects/${projectId}/campagne-de-saison`, { body: { cle: refusee.cle, geste: "reprendre" } }); setSaison(r.saison); setRefusee(null); } catch (e) { setErreur((e as Error).message); }
   };
-  const campagnes = saison?.campagnes ?? [];
-  if (!campagnes.length && !refusee) return null;
+  const campagnes = saison?.campagnes ?? [], calendrier = saison && saison.metier !== "reserve" ? saison : null;
+  if (!campagnes.length && !refusee && !calendrier) return null;
   return (
     <div id="campagne-de-saison" className="@container scroll-mt-24 space-y-3" data-saison>
       {refusee && (
@@ -202,6 +249,7 @@ export function CampagneDeSaison({ saison: lue, projectId }: { saison: SaisonDuP
         </p>
       )}
       {campagnes.map((c) => <Carte key={c.cle} c={c} projectId={projectId} onSaison={setSaison} onRefusee={setRefusee} />)}
+      {calendrier && <MomentsAVenir saison={calendrier} projectId={projectId} onSaison={setSaison} />}
     </div>
   );
 }

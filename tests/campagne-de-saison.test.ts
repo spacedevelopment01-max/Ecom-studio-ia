@@ -21,7 +21,7 @@ import { threadFor } from "@/lib/syna-agent/thread";
 import { getTool } from "@/lib/syna-agent/registry";
 import { marquerPubliee } from "@/lib/social-v2/soi-meme";
 import { GET, POST } from "@/app/api/projects/[id]/campagne-de-saison/route";
-import { accepter, campagneDansLeCiel, campagnesEnClair, changerLeJour, noterLeSite, orientationDuPlan, preparerLesCampagnes, refuser, relier, repondreALOffre, reprendre, saisonDuProjet } from "@/lib/saison/campagnes";
+import { accepter, ajouterUneDate, campagneDansLeCiel, campagnesEnClair, changerLeJour, noterLeSite, orientationDuPlan, preparerLesCampagnes, refuser, relier, repondreALOffre, reprendre, retirerLaDate, saisonDuProjet } from "@/lib/saison/campagnes";
 import { contient, GENRES, joursPrevus, METIERS, metierDe, MOMENTS_DE_SAISON, occasions, quandEnClair, rolesDe } from "@/lib/saison/moments";
 
 const fr = <T,>(fn: () => T) => runWithLang({ ui: "fr", content: "fr" }, fn);
@@ -89,13 +89,32 @@ describe("les moments de chaque métier", () => {
     const x = occasions({ activite: "Fleuriste, bouquets", business: "services", du: "2027-02-01", au: "2027-02-28" })[0];
     expect(x.debut).toBe("2027-02-14");
     expect(joursPrevus(x, "2027-01-24")).toEqual(["2027-01-29", "2027-02-05", "2027-02-09"]);
-    const serres = joursPrevus(x, "2027-02-06")!;
-    expect(serres[0] >= "2027-02-08" && serres[0] < serres[1] && serres[1] < serres[2] && serres[2] <= "2027-02-12").toBe(true);
-    expect(joursPrevus(x, "2027-02-10")).toBeNull();
+    expect(joursPrevus(x, "2027-02-04")).toEqual(["2027-02-06", "2027-02-08", "2027-02-10"]);
+    expect(joursPrevus(x, "2027-02-08")).toEqual(["2027-02-10", "2027-02-11", "2027-02-12"]);
+    expect(joursPrevus(x, "2027-02-09")).toBeNull();
+    // Personne ne publie le jour de Noël ni le 1er janvier.
+    const soir = occasions({ activite: "Restaurant du midi", business: "services", du: "2026-12-20", au: "2026-12-31" })[0], roi = occasions({ activite: "Boulangerie", business: "services", du: "2027-01-01", au: "2027-01-10" })[0];
+    expect(joursPrevus(soir, "2026-12-23")).toEqual(["2026-12-26", "2026-12-28", "2026-12-30"]);
+    expect(joursPrevus(roi, "2026-12-16")).toEqual(["2026-12-27", "2027-01-02", "2027-01-05"]);
     // La nouvelle année se prépare autour du 1er janvier, jamais la veille de Noël.
     const an = occasions({ activite: "Coach de vie", business: "services", du: "2026-12-20", au: "2027-01-02" })[0];
     expect(joursPrevus(an, "2026-12-11")).toEqual(["2026-12-28", "2027-01-04", "2027-01-10"]);
     for (const m of METIERS) for (const y of m.moments) { const r = rolesDe(y.moment, y.genre); expect(r[0].ecart < r[1].ecart && r[1].ecart < r[2].ecart && r.every((z) => z.limite >= z.ecart)).toBe(true); }
+  });
+
+  it("tous les métiers, tous leurs moments, chaque jour des trois semaines d'avant : trois jours qui se suivent, ou rien", () => {
+    const mots: Record<string, string> = {};
+    for (const m of METIERS) mots[m.cle] ??= [...m.mots.map((x) => x.replace(/\*/g, "")), ...m.moments.flatMap((y) => y.si?.map((z) => z.replace(/\*/g, "")) ?? [])].join(", ");
+    let vus = 0;
+    for (const m of METIERS) for (const x of occasions({ activite: mots[m.cle], business: m.pour === "produits" ? "products" : "services", du: "2027-01-01", au: "2028-12-31" })) for (let j = 21; j >= 0; j--) {
+      const auj = new Date(Date.parse(`${x.debut}T00:00:00Z`) - j * 86_400_000).toISOString().slice(0, 10), jours = joursPrevus(x, auj);
+      if (j === 21) expect(jours, `${m.cle} ${x.cle}`).not.toBeNull();
+      if (!jours) continue;
+      vus++;
+      expect(jours[0] > auj && jours[0] < jours[1] && jours[1] < jours[2], `${m.cle} ${x.cle} ${auj} ${jours}`).toBe(true);
+      expect(jours.join(" "), `${m.cle} ${x.cle}`).not.toMatch(/-12-25|-01-01/u);
+    }
+    expect(vus).toBeGreaterThan(1500);
   });
 
   it("une saison se dit « vers », une période va d'un jour à l'autre, l'année se dit quand elle change", () => {
@@ -146,7 +165,9 @@ describe("la campagne dans son projet", () => {
   it("se propose trois semaines avant, à la date de son fuseau, avec tout son plan ; avant, elle dit quand elle viendra", async () => {
     const { pid, p } = await client("Fleuriste, bouquets"), avant = emptySpend();
     auJour("2027-01-23");
-    expect(fr(() => saisonDuProjet(p()))).toEqual({ campagnes: [], prochaine: { nom: "Saint-Valentin", leMoment: "la Saint-Valentin", quand: "le 14 février", presentee: "2027-01-24" } });
+    const veille = fr(() => saisonDuProjet(p()))!;
+    expect(veille).toMatchObject({ campagnes: [], metier: "connu" });
+    expect(veille.calendrier.map((x) => [x.leMoment, x.quand, x.presentee])).toEqual([["la Saint-Valentin", "le 14 février", "2027-01-24"], ["la fête des mères", "le 30 mai", "2027-05-09"], ["la Toussaint", "le 1er novembre", "2027-10-11"], ["Noël", "le 25 décembre", "2027-12-04"], ["la Saint-Valentin", "le 14 février 2028", "2028-01-24"]]);
     // À Nouméa, on est déjà le lendemain.
     vi.setSystemTime(Date.parse("2027-01-23T20:00:00Z"));
     expect(fr(() => saisonDuProjet(p()))!.campagnes).toHaveLength(0);
@@ -174,10 +195,13 @@ describe("la campagne dans son projet", () => {
     run("UPDATE projects SET brand_json='{}' WHERE id=?", b.pid);
     expect(saisonDuProjet(b.p())).toBeNull();
     const avocate = await client("Avocate en droit du travail");
-    expect(saisonDuProjet(avocate.p())).toEqual({ campagnes: [], prochaine: null });
+    expect(saisonDuProjet(avocate.p())).toEqual({ campagnes: [], calendrier: [], metier: "reserve" });
     // Et la date de tout le monde ne lui est pas proposée non plus.
     expect(fr(() => chosesAFaire(avocate.p())).some((x) => x.cle === "date")).toBe(false);
-    expect(saisonDuProjet((await client("Je fais plein de choses")).p())).toBeNull();
+    expect(() => fr(() => ajouterUneDate(avocate.p(), { nom: "Portes ouvertes", jour: "2027-04-03", chaqueAnnee: false }))).toThrow();
+    const inconnu = await client("Je fais plein de choses");
+    expect(saisonDuProjet(inconnu.p())).toEqual({ campagnes: [], calendrier: [], metier: "inconnu" });
+    expect(fr(() => chosesAFaire(inconnu.p())).find((x) => x.cle === "date")?.texte).toContain("Bientôt :");
     const d = await client("Fleuriste, bouquets");
     updateJourney(threadFor(d.u, d.pid), (j) => { j.start.offer = { value: "Fleuriste, bouquets", status: "answered", source: "client", at: 1 }; });
     expect(saisonDuProjet(d.p())).toBeNull();
@@ -192,12 +216,12 @@ describe("la campagne dans son projet", () => {
     const a = fr(() => saisonDuProjet(p()))!.campagnes[0], b = fr(() => saisonDuProjet(autre()))!.campagnes[0];
     expect([a.etat, ...a.publications.map((q) => q.jour)]).toEqual(["en_preparation", "2027-01-29", "2027-02-05", "2027-02-09"]);
     expect(a.publications.map((q) => !!q.passee)).toEqual([true, false, false]);
-    expect([b.etat, ...b.publications.map((q) => q.jour)]).toEqual(["proposee", "2027-02-06", "2027-02-07", "2027-02-09"]);
+    expect([b.etat, ...b.publications.map((q) => q.jour)]).toEqual(["proposee", "2027-02-06", "2027-02-08", "2027-02-10"]);
     auJour("2027-02-11");
     expect(fr(() => saisonDuProjet(p()))!.campagnes[0].etat).toBe("en_preparation");
     const tard = fr(() => saisonDuProjet(autre()))!;
     expect(tard.campagnes).toHaveLength(0);
-    expect(tard.prochaine).toMatchObject({ nom: "Fête des mères", quand: "le 30 mai", presentee: "2027-05-09" });
+    expect(tard.calendrier[0]).toMatchObject({ nom: "Fête des mères", quand: "le 30 mai", presentee: "2027-05-09" });
     expect(() => fr(() => accepter(autre(), "saintValentin-2027"))).toThrow("Il est trop tard pour bien la préparer");
     expect(() => fr(() => accepter(autre(), "noel-2027"))).toThrow("Cette campagne n'existe pas");
     auJour("2027-02-15");
@@ -247,6 +271,10 @@ describe("la campagne dans son projet", () => {
     expect(() => changer(1, "2027-01-24")).toThrow("Choisis un jour entre le 25 janvier et le 2 février.");
     expect(() => changer(2, "2027-02-09")).toThrow("Choisis un jour entre le 30 janvier et le 8 février.");
     expect(() => changer(3, "2027-02-15")).toThrow("Choisis un jour entre le 4 février et le 14 février.");
+    // Pas encore acceptée, le temps passe : la première rattrape le jour qu'il avait choisi pour la deuxième, qui recule.
+    auJour("2027-02-01");
+    expect(fr(() => saisonDuProjet(p()))!.campagnes[0].publications.map((q) => q.jour)).toEqual(["2027-02-03", "2027-02-05", "2027-02-09"]);
+    auJour("2027-01-24");
     const post = publication(pid, "2027-01-30");
     expect(changer(1, "2027-02-01").publications[0]).toMatchObject({ jour: "2027-02-01", etat: "datee" });
     expect(jourDe(post)).toBe("2027-02-01");
@@ -337,13 +365,14 @@ describe("la campagne dans son projet", () => {
     expect(o).toContain("« Le ruban offert »");
     auJour("2027-05-01");
     expect(campagnesEnClair(p())).toEqual([]);
-    expect(fr(() => chosesAFaire(p())).find((x) => x.cle === "date")?.texte).toBe("Ton prochain grand moment : la fête des mères, le 30 mai. Je t'en présente la campagne le 9 mai.");
+    // Son métier a son calendrier : la date de tout le monde ne se dit plus à côté.
+    expect(fr(() => chosesAFaire(p())).some((x) => x.cle === "date")).toBe(false);
   });
 
   it("l'orientation tient dans l'outil pour tous les métiers et tous leurs moments", async () => {
     const { p } = await client("Fleuriste, bouquets"), c = fr(() => saisonDuProjet(p()))!.campagnes[0];
     for (const m of METIERS) for (const y of m.moments) {
-      const g = GENRES[y.genre], mo = MOMENTS_DE_SAISON[y.moment];
+      const g = GENRES[y.genre], mo = MOMENTS_DE_SAISON[y.moment as keyof typeof MOMENTS_DE_SAISON];
       const o = orientationDuPlan({ ...c, titre: `Ta campagne ${mo.de}`, nom: mo.nom[0], quand: "du 26 septembre au 29 septembre", avant: y.avant[0], offre: { ...c.offre, reponse: "x".repeat(160) }, publications: g.publications.map((r, i) => ({ ...c.publications[i], jour: "2027-09-22", titre: r.titre[0], quoi: r.quoi[0].replace("{avant}", y.avant[0]).replace("{Avant}", y.avant[0]).replace("{conseil}", y.conseil?.[0] ?? "") })) });
       expect(o.length, `${m.cle} ${y.moment}`).toBeLessThan(900);
       expect(o, `${m.cle} ${y.moment}`).not.toMatch(/\{/u);
@@ -358,7 +387,7 @@ describe("la campagne dans son projet", () => {
     const vu = faire({ geste: "voir" });
     expect(vu.summary).toBe("Ta campagne de la Saint-Valentin (le 14 février) : proposée, il n'a pas répondu.");
     expect(vu.data.campagne).toMatchObject({ cle: "saintValentin-2027", etat: "proposée, il n'a pas répondu", site: { etat: "a faire" }, offre: { question: "Une attention pour l'occasion ?" } });
-    expect(vu.data.prochaine).toMatchObject({ nom: "Fête des mères" });
+    expect(vu.data.aVenir[0]).toMatchObject({ moment: "la fête des mères, le 30 mai" });
     expect(faire({ geste: "offre", offre: "Le ruban offert" }).summary).toBe("Son offre est gardée : « Le ruban offert ».");
     expect(faire({ geste: "preparer" }).data.campagne.etat).toBe("acceptée, en préparation");
     expect(faire({ geste: "jour" })).toMatchObject({ ok: false, internal: true });
@@ -374,6 +403,35 @@ describe("la campagne dans son projet", () => {
     expect(faire({ geste: "reprendre", cle: "saintValentin-2027" }).ok).toBe(true);
     expect(emptySpend()).toEqual(avant);
     expect(p().id).toBe(pid);
+  });
+
+  it("ses dates à lui, que lui seul connaît : une fois ou chaque année, avec leur campagne trois semaines avant ; il les retire", async () => {
+    const { u, pid, p } = await client("Je fais plein de choses"), ajouter = (nom: string, jour: string, chaqueAnnee = true) => fr(() => ajouterUneDate(p(), { nom, jour, chaqueAnnee }));
+    ajouter("Marché de printemps", "2027-02-14"); ajouter("Portes ouvertes", "2027-06-05", false); ajouter("Marché de printemps", "2027-02-14");
+    const s = fr(() => saisonDuProjet(p()))!, c = s.campagnes[0];
+    expect(c).toMatchObject({ etat: "proposee", titre: "Ta campagne « Marché de printemps »", quand: "le 14 février", demande: "Prépare avec moi ma campagne « Marché de printemps » (le 14 février), comme sur ton plan." });
+    expect(c.publications.map((q) => [q.titre, q.jour])).toEqual([["L'annonce", "2027-01-29"], ["L'avant-goût", "2027-02-05"], ["C'est bientôt", "2027-02-12"]]);
+    expect(c.publications[1].quoi).toBe("Un aperçu de ce que tu prépares pour « Marché de printemps », en vrai.");
+    expect(s.calendrier.map((x) => [x.nom, x.quand, !!x.aLui])).toEqual([["Portes ouvertes", "le 5 juin", true], ["Marché de printemps", "le 14 février 2028", true]]);
+    // Une publication qui parle du marché en fait partie.
+    publication(pid, "2027-01-30", { titre: "On se retrouve au marché" });
+    expect(fr(() => saisonDuProjet(p()))!.campagnes[0].publications[0].etat).toBe("datee");
+    expect(orientationDuPlan(fr(() => saisonDuProjet(p()))!.campagnes[0]).length).toBeLessThan(900);
+    expect(fr(() => chosesAFaire(p())).some((x) => x.cle === "date")).toBe(false);
+    for (const [nom, jour, mot] of [["Hier", "2027-01-23", "Cette date est passée"], ["Le", "2027-05-01", "Donne un nom court"], ["Impossible", "2027-02-30", "Cette date n'existe pas"]] as const) expect(() => ajouter(nom, jour, false)).toThrow(mot);
+    fr(() => retirerLaDate(p(), s.calendrier[0].aLui!));
+    expect(fr(() => saisonDuProjet(p()))!.calendrier.map((x) => x.nom)).toEqual(["Marché de printemps"]);
+    expect(() => fr(() => retirerLaDate(p(), "inconnue"))).toThrow("Cette date n'est plus dans ton calendrier.");
+    for (let i = 1; i < 12; i++) ajouter(`Fête numéro ${i}`, `2027-08-${String(i).padStart(2, "0")}`);
+    expect(() => ajouter("Une de trop", "2027-09-01")).toThrow("Tu as déjà 12 dates à toi");
+    // Par SINA, avec le même calendrier.
+    const f = await client("Fleuriste, bouquets"), outil = getTool("saison.campagne")!, ctx = { user: f.u, projectId: f.pid, conversationId: threadFor(f.u, f.pid), runId: "x", natif: true, attachment: () => null } as never;
+    updateJourney(threadFor(f.u, f.pid), (j) => { for (let i = 0; i <= 8; i++) setStep(j, i, "done"); });
+    expect((fr(() => outil.run(ctx, outil.args.parse({ geste: "ajouter", nom: "Braderie de septembre", jour: "2027-09-04" }))) as any).summary).toBe("« Braderie de septembre » est dans son calendrier : sa campagne se présentera trois semaines avant.");
+    const lu = fr(() => outil.run(ctx, outil.args.parse({ geste: "voir" }))) as any, la = lu.data.aVenir.find((x: any) => x.dateALui);
+    expect(la.moment).toBe("« Braderie de septembre », le 4 septembre");
+    expect((fr(() => outil.run(ctx, outil.args.parse({ geste: "retirer", date: la.dateALui }))) as any).ok).toBe(true);
+    expect(u.id).not.toBe(f.u.id);
   });
 
   it("l'adresse : à lui seul ; un geste inconnu ou une campagne d'un autre est refusé", async () => {

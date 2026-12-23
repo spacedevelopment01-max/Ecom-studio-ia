@@ -120,7 +120,7 @@ export const NOTICES: Record<string, string> = {
   "videos.list": "Ses vidéos, leurs versions et leurs fichiers.",
 
   // ---------------------------------------------------------------- dans la durée
-  "saison.campagne": "La campagne du prochain grand moment de SON métier (Noël, la fête des mères, les premiers froids…), dont le Studio prépare le plan trois semaines avant : pourquoi il compte, trois publications avec leur jour et leur rôle, son site, la question de l'offre. geste « voir » : tout le plan, et l'orientation à donner telle quelle à posts.plan. « preparer » : il l'accepte. « refuser » : pas cette année (« reprendre » s'il change d'avis). « jour » : publication (1 à 3) et jour (AAAA-MM-JJ). « offre » : ses mots, ou null sans offre. « site » : etat « fait » quand son accueil la met en avant, « remis » quand il est revenu comme avant. « relier » : les publications que tu viens de créer pour elle prennent leurs jours. cle : seulement s'il y en a plusieurs. Gratuit.",
+  "saison.campagne": "La campagne du prochain grand moment de SON métier (Noël, la fête des mères, les premiers froids…), dont le Studio prépare le plan trois semaines avant : pourquoi il compte, trois publications avec leur jour et leur rôle, son site, la question de l'offre. geste « voir » : tout le plan, et l'orientation à donner telle quelle à posts.plan. « preparer » : il l'accepte. « refuser » : pas cette année (« reprendre » s'il change d'avis). « jour » : publication (1 à 3) et jour (AAAA-MM-JJ). « offre » : ses mots, ou null sans offre. « site » : etat « fait » quand son accueil la met en avant, « remis » quand il est revenu comme avant. « relier » : les publications que tu viens de créer pour elle prennent leurs jours. « ajouter » : une date à lui, que le Studio ne peut pas connaître (un marché, une foire, l'anniversaire de sa boutique) : nom, jour, chaqueAnnee ; « retirer » : date. cle : seulement s'il y en a plusieurs. Gratuit.",
   "google.fiche": "Le guide de sa fiche Google, geste par geste, et ses quatre publications du mois prêtes à copier. Le Studio n'y est pas relié : c'est lui qui la tient.",
   "google.avis": "Écrit la réponse à un avis qu'il t'a collé : auteur, texte et note recopiés à la lettre, signature : la sienne. Il la publie lui-même.",
   "droit.informer": "Ouvre les pages officielles qui répondent à une question de droit, d'impôts ou de comptabilité (ses obligations, une étiquette, une norme, une mention), avec leur date et le professionnel à voir. brouillon : ta réponse, vérifiée contre ces pages avant de l'envoyer.",
@@ -212,7 +212,7 @@ export const MOTS: Record<string, string> = {
   "gallery.plan": "galerie photos produit fiche préparer",
   "google.avis": "avis google répondre réponse commentaire étoiles note mécontent",
   "google.fiche": "fiche google établissement maps local avis référencement",
-  "saison.campagne": "campagne saison fête noël saint-valentin pâques mères pères soldes rentrée vendredi noir halloween hiver printemps moment date préparer",
+  "saison.campagne": "campagne saison fête marché foire braderie anniversaire portes ouvertes noël saint-valentin pâques mères pères soldes rentrée vendredi noir halloween hiver printemps moment date préparer",
   "project.history": "historique versions modifications avant",
   "project.impact": "impact conséquence apparaît prix changement partout",
   "partout.chercher": "partout ancien prix encore écrit corriger remplacer nom adresse téléphone mail changement cohérence mettre à jour",

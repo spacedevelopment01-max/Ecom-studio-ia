@@ -92,6 +92,16 @@ CREATE TABLE IF NOT EXISTS ciel_regards (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ciel_regards_projet ON ciel_regards(project_id, at);
+-- Ses dates à lui (le marché du village, la braderie, l'anniversaire de sa boutique) : une campagne s'y prépare comme pour une fête.
+CREATE TABLE IF NOT EXISTS moments_a_lui (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  nom TEXT NOT NULL,
+  mois INTEGER NOT NULL,
+  jour INTEGER NOT NULL,
+  annee INTEGER,                           -- vide : chaque année
+  created_at INTEGER NOT NULL
+);
 -- La campagne de saison (saison/campagnes.ts) : ce qu'il en a décidé. Ce qui est prêt ou passé se lit dans ses publications.
 CREATE TABLE IF NOT EXISTS campagnes_de_saison (
   project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
