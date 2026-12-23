@@ -21,6 +21,7 @@ export type PageDessinee = PlanDUnePage & { nom: string; dessins: DessinFait[]; 
 export type AjoutDessine = {
   genre: "page" | "partie"; /** Ses mots. */ mots: string; compris: string; page: PageDessinee;
   /** Une partie : celle après laquelle elle se pose (son repère sur le site) ; null : tout en haut de la page. */ apres?: string | null;
+  /** Une partie qui va sur la fiche de tous ses produits. */ toutes?: boolean;
   /** Une partie : ses deux voisines, pour qu'elle s'accorde avec elles sans leur ressembler. */ voisines?: { avant?: string | null; suivante?: string | null };
   tache: string; at: number;
 };
@@ -31,6 +32,8 @@ export type SiteDessine = {
   pages: { liste: PageDessinee[]; tache: string; at: number } | null;
   /** Le vrai site fait d'après ces dessins ; `feuille` : son style commun, tel qu'il a été écrit (une page de plus reprend les mêmes classes). */
   site: { tache: string; at: number; feuille?: string } | null;
+  /** Il refait son site : les pages qu'il avait demandées en plus reviennent avec les autres, sans qu'il ait à les redire. */
+  voulues?: PageVoulue[];
   /** Dessinée, pas encore construite : la page ou la partie qu'il ajoute à son site. */
   ajout?: AjoutDessine | null;
   /** Ce qu'il a demandé de changer, avec ses mots. */
@@ -50,11 +53,17 @@ export const garderSiteDessine = (projectId: string, s: SiteDessine): void => { 
 export type Temps = "accueil" | "pages" | "site";
 export const TEMPS: readonly Temps[] = ["accueil", "pages", "site"];
 export const tempsSuivant = (s: SiteDessine | null): Temps | "fini" => (!s ? "accueil" : !s.pages ? "pages" : !s.site || s.ajout ? "site" : "fini");
+/** Les pages à dessiner en plus de celles de son métier : celles de son site d'avant, et celles qu'il vient de demander. */
+export const pagesVoulues = (s: Pick<SiteDessine, "voulues"> | null, neuves: readonly PageVoulue[] = []): PageVoulue[] => [...new Map([...(s?.voulues ?? []), ...neuves].map((x) => [x.cle, x] as const)).values()];
+/** Quand il refait son site : ce qu'il y avait ajouté, tant qu'il ne l'a pas retiré. */
+export const pagesARetrouver = (s: SiteDessine | null, surSonSite: readonly string[]): PageVoulue[] => (!s ? [] : !s.pages ? s.voulues ?? [] : s.pages.liste.flatMap((x) => (x.enPlus && (!s.site || surSonSite.includes(x.cle)) ? [x.enPlus] : [])));
 /** La page ou la partie de plus qui attend sa réponse, une fois son site construit. */
 export const ajoutEnAttente = (s: SiteDessine | null): AjoutDessine | null => (s?.site && s.ajout ? s.ajout : null);
 
 /** Le nom de ce qu'il ajoute : celui de sa page, ou de sa partie et de la page qui la reçoit. */
-export const nomDeLAjout = (a: AjoutDessine): string => (a.genre === "page" ? a.page.nom : `${a.page.sections[0]?.nom ?? "La partie"} (${a.page.nom})`);
+export const nomDeLAjout = (a: AjoutDessine): string => (a.genre === "page" ? a.page.nom : `${a.page.sections[0]?.nom ?? "La partie"} (${ouVaLAjout(a)})`);
+/** La page qui reçoit la partie de plus, telle qu'on la lui dit. */
+export const ouVaLAjout = (a: Pick<AjoutDessine, "toutes" | "page">): string => (a.toutes ? L("toutes tes fiches produit", "all your product pages") : a.page.nom);
 /** Les dessins qu'un temps fini vient de faire : ceux qu'on lui montre. */
 export const dessinsDuTemps = (s: SiteDessine, r: { etape?: string; change?: boolean; refaits?: readonly string[] }): DessinMontre[] => (r.etape === "ajout" ? dessinsMontres(s, "ajout") : dessinsMontres(s, r.change ? undefined : r.etape === "pages" ? "pages" : "accueil")).filter((x) => !r.change || !!r.refaits?.includes(x.dessin));
 
@@ -77,7 +86,7 @@ export const ongletDuSite = (services: boolean): string => (services ? L("l'ongl
 export function dessinsPourSina(s: SiteDessine | null, services = false): string[] {
   const a = ajoutEnAttente(s), changements = s?.retouches.length ? `Ce qu'il a déjà fait changer : ${s.retouches.slice(-4).map((x) => `« ${x.mots.slice(0, 160)} »`).join(" ; ")}.` : "";
   if (a) return [
-    `${a.genre === "page" ? `Une page de plus est dessinée, « ${a.page.nom} »` : `Une partie de plus est dessinée pour la page « ${a.page.nom} » : « ${a.page.sections[0]?.nom ?? ""} »`}, comme il l'a demandé (« ${a.mots.slice(0, 200)} ») ; il a le dessin sous les yeux, ici et dans ${ongletDuSite(services)}. Rien n'est encore construit : quand il dit que ça lui va, site.dessiner avec temps:"site" la construit seule, sans toucher au reste de son site.`,
+    `${a.genre === "page" ? `Une page de plus est dessinée, « ${a.page.nom} »` : `Une partie de plus est dessinée pour ${a.toutes ? "toutes ses fiches produit" : `la page « ${a.page.nom} »`} : « ${a.page.sections[0]?.nom ?? ""} »`}, comme il l'a demandé (« ${a.mots.slice(0, 200)} ») ; il a le dessin sous les yeux, ici et dans ${ongletDuSite(services)}. Rien n'est encore construit : quand il dit que ça lui va, site.dessiner avec temps:"site" la construit seule, sans toucher au reste de son site.`,
     "S'il veut la changer : site.dessiner avec retouches et ses mots. S'il n'en veut plus : site.dessiner avec laisser:true, gratuit.",
     ...dessinsMontres(s!, "ajout").filter((x) => x.defauts.length).slice(0, 2).map((x) => `Défaut connu, à lui dire s'il n'en parle pas : ${x.defauts.join(" ; ").slice(0, 160)}.`),
   ];

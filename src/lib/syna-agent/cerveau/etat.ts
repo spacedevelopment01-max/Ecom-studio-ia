@@ -111,10 +111,10 @@ export function siteDepasse(pid: string): string {
 }
 
 /** Les dessins de son site : ce qui se fait en ce moment, ou ce qui attend sa réponse. */
-const CE_QUI_SE_FAIT: Record<string, string> = { dessins: "Son accueil est en train de se dessiner.", pages: "Toutes ses autres pages sont en train de se dessiner.", site: "Son vrai site est en train de se construire, d'après les dessins qu'il a validés.", ajout: "Ce qu'il veut ajouter à son site est en train de se dessiner.", pose: "Ce qu'il ajoute à son site est en train de se construire ; le reste ne bouge pas." };
+const CE_QUI_SE_FAIT: Record<string, string> = { dessins: "Son accueil est en train de se dessiner.", pages: "Toutes ses autres pages sont en train de se dessiner.", site: "Son vrai site est en train de se construire, d'après les dessins qu'il a validés.", ajout: "Ce qu'il veut ajouter à son site est en train de se dessiner.", pose: "Ce qu'il ajoute à son site est en train de se construire ; le reste ne bouge pas.", fiches: "Les fiches de ses nouveaux produits sont en train de s'écrire ; le reste de son site ne bouge pas." };
 function sesDessins(pid: string, services: boolean): { enCours: string | null; lignes: string[] } {
-  const t = pendingJob(pid, "syna.dessin"), a = (() => { try { return JSON.parse(t?.payload || "{}") as { phase?: string; change?: boolean; ajoutSeul?: boolean }; } catch { return {}; } })();
-  return { enCours: !t ? null : a.change ? "Ses dessins sont en train d'être refaits avec le changement qu'il a demandé." : CE_QUI_SE_FAIT[a.ajoutSeul ? "pose" : a.phase ?? "dessins"] ?? CE_QUI_SE_FAIT.dessins, lignes: dessinsPourSina(siteDessine(pid), services) };
+  const t = pendingJob(pid, "syna.dessin"), a = (() => { try { return JSON.parse(t?.payload || "{}") as { phase?: string; change?: boolean; ajoutSeul?: boolean; fiches?: string[] }; } catch { return {}; } })();
+  return { enCours: !t ? null : a.change ? "Ses dessins sont en train d'être refaits avec le changement qu'il a demandé." : CE_QUI_SE_FAIT[a.fiches?.length ? "fiches" : a.ajoutSeul ? "pose" : a.phase ?? "dessins"] ?? CE_QUI_SE_FAIT.dessins, lignes: dessinsPourSina(siteDessine(pid), services) };
 }
 
 export async function sections(o: { user: User; run: SynaRun; ctx: ToolContext; j: Journey }): Promise<Partial<Record<Rubrique, string>>> {

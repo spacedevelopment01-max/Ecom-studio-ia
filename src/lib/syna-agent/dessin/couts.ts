@@ -73,6 +73,8 @@ export const DESSIN_COUTS = {
   mots: { probable: 55_000, max: 350_000 },
   /** Les fiches des autres produits, tous en un appel. */
   fiches: { probable: 70_000, max: 450_000 },
+  /** Ces fiches relues par le juge des faits (23 décembre 2026) : une fiche ne dit que ce qui est vrai de SON produit. */
+  jugeFiches: { probable: 90_000, max: 450_000 },
   /** Une photo du site relue seule, à côté de la vraie photo du produit qu'elle met en scène : le même relecteur et la même taille que pour un dessin. */
   relecturePhoto: { probable: 28_000, max: 420_000 },
   /** Les photos du site regardées ensemble, sur une planche. */
@@ -206,10 +208,17 @@ export type TailleDuSite = { pages: number; photos: number; autresProduits: numb
 /** LE TROISIÈME TEMPS : les photos, le code de chaque page, les contrôles et une reprise de ce qui n'est pas juste. */
 export function siteCodeQuote(t: TailleDuSite): CostEstimate {
   const p = coutsProbables(), c = DESSIN_COUTS, fiches = Math.min(FICHES_ECRITES, t.autresProduits), photos = t.photos + fiches * PHOTOS_PAR_FICHE, une = p.image + p.relecturePhoto, planches = Math.ceil(t.photos / PHOTOS_PAR_PLANCHE), e = imagesDEssaiQuote(t.imagesDEssai ?? 0);
-  const probable = Math.round(photos * une * (1 + PART_DES_PHOTOS_REFAITES) + planches * p.planchePhotos + p.code + t.pages * p.codePage + p.mots + (fiches ? p.fiches : 0) + (t.pages + 1) * (p.regard + PART_DES_PAGES_REPRISES * p.corriger));
+  const probable = Math.round(photos * une * (1 + PART_DES_PHOTOS_REFAITES) + planches * p.planchePhotos + p.code + t.pages * p.codePage + p.mots + (fiches ? p.fiches + p.jugeFiches : 0) + (t.pages + 1) * (p.regard + PART_DES_PAGES_REPRISES * p.corriger));
   // Au pire : chaque photo refaite et relue une fois, un peu plus chères que prévu, chaque page reprise, et de quoi laisser partir le dernier appel (sa réserve entière).
-  const pire = Math.round(2.4 * photos * une + 1.5 * planches * p.planchePhotos + 1.8 * p.code + t.pages * 1.8 * p.codePage + 2 * p.mots + (fiches ? 2 * p.fiches : 0) + (t.pages + 1) * (1.5 * p.regard + 1.5 * p.corriger)) + Math.max(c.code.max, imageMaxMicro());
+  const pire = Math.round(2.4 * photos * une + 1.5 * planches * p.planchePhotos + 1.8 * p.code + t.pages * 1.8 * p.codePage + 2 * p.mots + (fiches ? 2 * p.fiches + 1.5 * p.jugeFiches : 0) + (t.pages + 1) * (1.5 * p.regard + 1.5 * p.corriger)) + Math.max(c.code.max, imageMaxMicro());
   return { probableMicro: probable + e.probableMicro, maxMicro: pire + e.maxMicro, studioMaxMicro: 0, studioProbableMicro: 0, label: L("ton vrai site, fait d'après tes dessins : les photos, le code de chaque page, puis la vérification sur téléphone, tablette et ordinateur", "your real site, built from your drawings: photos, code for every page, then checks on phone, tablet and desktop") };
+}
+/** LA FICHE DE PRODUITS AJOUTÉS DEPUIS, écrite dans la mise en page de celle qu'il a validée : leurs mots, relus par le juge des faits, et une photo chacun quand la mise en page en demande une. */
+export function fichesQuote(produits: number, photos: number): CostEstimate {
+  const n = Math.max(1, Math.min(FICHES_ECRITES, produits)), p = coutsProbables(), c = DESSIN_COUTS, une = p.image + p.relecturePhoto, k = Math.max(0, photos);
+  const probable = Math.round(p.fiches * (0.5 + 0.5 * (n / FICHES_ECRITES)) + p.jugeFiches * (0.5 + 0.5 * (n / FICHES_ECRITES)) + k * une * (1 + PART_DES_PHOTOS_REFAITES));
+  const pire = Math.round(2.4 * k * une) + c.fiches.max + c.jugeFiches.max + (k ? imageMaxMicro() : 0);
+  return { probableMicro: probable, maxMicro: Math.max(pire, Math.round(MULTIPLE_DU_PLAFOND_DES_DESSINS * probable)), studioMaxMicro: 0, studioProbableMicro: 0, label: n > 1 ? L("les fiches de tes produits, écrites dans la mise en page de celle que tu as validée", "your products' pages, written in the layout you approved") : L("la fiche de ton produit, écrite dans la mise en page de celle que tu as validée", "your product's page, written in the layout you approved") };
 }
 /** REGARDER SEULEMENT le vrai site déjà posé, page par page (rien n'est recréé). */
 export function regardQuote(pages: number): CostEstimate {

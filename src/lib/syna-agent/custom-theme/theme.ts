@@ -13,6 +13,7 @@ import { authenticSection, FAKE_OFFER_SECTIONS, RETIRED_SECTIONS, inFamily, inli
 import { constructionsOf, isTenueSection, tenueSection, validConstruction, type Tenue } from "./tenue";
 import { PARTIE } from "./tenue-base";
 import type { Reglages } from "./signatures";
+import { sansSonCatalogue } from "./fiches-du-catalogue";
 
 export type CtSection = {
   /** Identifiant de CETTE section dans le thème (une même section de la bibliothèque peut servir sur deux pages). */
@@ -43,6 +44,8 @@ export type CtSection = {
   reglages?: Reglages | null;
   /** Cachée par le client (edition.ts) : gardée dans son site, jamais montrée ni envoyée. */
   cachee?: boolean;
+  /** Sur la fiche d'un produit : cette partie dessinée est vraie pour toute la marque, elle vaut donc aussi pour ses autres produits (fiches-du-catalogue.ts). */
+  pourTous?: boolean;
   /** Partie dessinée, mesurée sur la page affichée : sa couleur, si elle finit par un espace, et l'allure mesurée (dessinees.ts, `unSeulEspace`). */
   air?: { fond: string; fin: boolean; de: string };
 };
@@ -79,6 +82,10 @@ export type CtPage = {
    * l'autre emplacement reste alors vide sur cette page. Posée par l'opération « page_shell ».
    */
   coque?: PageCoque;
+  /** Fiche calculée à la lecture d'après son catalogue, jamais enregistrée telle quelle (fiches-du-catalogue.ts) ; `aLaPlaceDe` : elle remplace celle d'un produit parti. */
+  suit?: { marque: string; aLaPlaceDe?: boolean };
+  /** En boutique, la fiche commune : le produit vers lequel mène un lien « la fiche du produit ». */
+  vedette?: string;
 };
 /** La coque d'une page : seulement des pièces de rôle « en-tête » et « pied de page ». */
 export type PageCoque = { header?: CtSection; footer?: CtSection };
@@ -123,6 +130,10 @@ export type CustomTheme = {
   settings?: SiteSettings;
   /** La tenue de la marque (tenue.ts) : titres, boutons, cadre des photos, fond, petits textes, signe. */
   tenue?: Tenue;
+  /** À la lecture seulement : les fiches gardées, mais pas montrées, dont le produit n'est plus au catalogue (fiches-du-catalogue.ts). */
+  absentes?: string[];
+  /** En boutique seulement : les fiches qui suivent le catalogue n'y ont pas leur modèle ; leur clé dit encore le produit où mène un lien. */
+  fiches?: Record<string, string>;
   /** Menu principal calculé depuis le catalogue et les pages, proposé par SINA et corrigé par le client ; absent : celui écrit dans l'en-tête. */
   menu?: MenuItem[];
   /** Sections posées sur tout le site, hors des pages : bandeau au-dessus de l'en-tête, fenêtres (cookies, âge, discussion). */
@@ -307,7 +318,7 @@ export function saveConcepts<T extends ConceptSet>(projectId: string, c: T): T {
 export function saveCustomTheme(projectId: string, theme: CustomTheme, opts: { history?: boolean; motif?: string } = {}): CustomTheme {
   const before = loadCustomTheme(projectId);
   if (before && opts.history !== false) pushHistory(projectId, before);
-  const { motif: _avant, ...reste } = theme;
+  const { motif: _avant, ...reste } = sansSonCatalogue(theme, before);
   const next: CustomTheme = { ...reste, rev: (before?.rev ?? 0) + 1, at: Date.now(), ...(opts.motif ? { motif: opts.motif } : {}) };
   remember(projectId, { kind: "artifact", key: THEME_KEY, value: JSON.stringify(next), source: "local", origin: "system" });
   return next;
@@ -670,7 +681,7 @@ export function applyStructure(t: CustomTheme, ops: StructureOp[]): CustomTheme 
       }
     }
     else if (o.op === "page") { if (next.pages.some((p) => p.key === o.key)) throw new Error(`la page « ${o.key} » existe déjà`); next.pages.splice(o.at ?? next.pages.length, 0, { key: o.key, label: o.label, sections: [] }); }
-    else if (o.op === "drop_page") { pageOf(o.key); next.pages = next.pages.filter((p) => p.key !== o.key); }
+    else if (o.op === "drop_page") { if (pageOf(o.key).suit) throw new Error(`« ${pageOf(o.key).label} » suit son catalogue : cette fiche part toute seule quand le produit n'y est plus`); next.pages = next.pages.filter((p) => p.key !== o.key); }
     else if (o.op === "rename_page") pageOf(o.key).label = o.label;
     else if (o.op === "layout") {
       const shell = (["header", "footer", "search"] as const).find((k) => next[k]?.uid === o.uid);

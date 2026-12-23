@@ -20,9 +20,10 @@ export const GRAND_MENU_FROM = { families: 4, products: 9 };
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const first = <T>(list: (T | null | undefined | false)[]) => list.find(Boolean) as T | undefined;
 
-/** Page de la fiche d'un produit : la sienne si elle existe, sinon la fiche commune. */
+/** Page de la fiche d'un produit : la sienne si elle existe, sinon la fiche commune ; jamais celle qui est écrite pour un autre. */
 export function productPageKey(t: CustomTheme, handle: string): string | null {
-  return t.pages.find((p) => p.product === handle)?.key ?? t.pages.find((p) => p.key === "product")?.key ?? null;
+  const commune = t.pages.find((p) => p.key === "product");
+  return t.pages.find((p) => p.product === handle)?.key ?? (t.methode === "dessin" && commune?.product ? `p:${handle}` : commune?.key ?? null);
 }
 
 /** Le menu que SINA propose, d'après ce que le site contient vraiment. */
@@ -74,7 +75,7 @@ export function menuAvecLaPage(menu: SiteMenu, p: { cle: string; nom: string; so
 
 /** Un menu enregistré ne garde que les liens qui mènent quelque part ; un sous-menu vidé disparaît. */
 export function validMenu(t: CustomTheme, menu: SiteMenu): { menu: SiteMenu; dropped: string[] } {
-  const keys = new Set(t.pages.map((p) => p.key)), ok = (to: string) => keys.has(to.split(":")[0]);
+  const keys = new Set(t.pages.map((p) => p.key)), ok = (to: string) => keys.has(to.split(":")[0]) || (to.startsWith("p:") && t.methode === "dessin" && keys.has("product"));
   const dropped: string[] = [];
   const keep = <X extends { label: string; to: string }>(list: X[] | undefined) => (list ?? []).filter((x) => ok(x.to) || (dropped.push(x.label), false));
   const out = keep(menu).map((m) => {

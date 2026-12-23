@@ -18,12 +18,13 @@ import { assetData, getAsset } from "../../library";
 import { JUGE_ROUTING } from "../../orchestrator/policy";
 import { recopieEnClair, strategieChoisie } from "../angles-v2/communication";
 import { siteCopyModel } from "../custom-theme/brand";
+import { loadCustomTheme } from "../custom-theme/theme";
 import { educated } from "../custom-theme/knowledge";
 import { journeyOf } from "../journey";
 import { phraseDuLogoFini } from "../planche-de-marque";
 import { DESSIN_COUTS } from "./couts";
 import { dossierDuDessin, identiteDe, plat, produitsDuDessin } from "./dossier";
-import { garderSiteDessine, type DessinFait } from "./etat";
+import { garderSiteDessine, pagesARetrouver, siteDessine, type DessinFait } from "./etat";
 import { dejaVus, matiereDuSite, sesPhotos, sesPhotosDites, sesPhotosEnPetit } from "./matiere";
 import { appliquerJugement, consignesDessins, coqueDuPlan, coquesDites, coquesPossibles, demandeDeRelecture, JUGE_SYSTEM, JugementSchema, nettoyerPlan, PLAN_SYSTEM, PlanSchema, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, type PlanPage } from "./methode";
 import { demander, dessinRelu, logoDuProjet, logoSurFondSombre, type ReferenceDeDessin, type Tache } from "./outils-de-tache";
@@ -43,6 +44,7 @@ export type DessinPayload = {
   /** Il a vu les dessins de ce temps et veut changer quelque chose : seuls les dessins concernés sont refaits. */ change?: boolean;
   /** Phase « ajout » : ce qu'il veut ajouter à son site. */ ajout?: AjoutDemande;
   /** Phase « site » : son site est déjà construit, seule la page ou la partie dessinée s'y ajoute. */ ajoutSeul?: boolean;
+  /** Phase « site » : son site est déjà construit, seules s'écrivent les fiches de ces produits (leurs repères), dans la mise en page validée. */ fiches?: string[];
   /** Phase « pages » : les pages qu'il a demandées en plus de celles de son métier. */ enPlus?: PageVoulue[];
   /** Ses mots : ce qu'il veut changer (`change`), ou ce qu'il a ajouté en validant ses dessins (phase « site »). */ retouches?: string | null;
   /** La borne du Studio : 0 depuis le 30 novembre 2026 (les dessins refaits sont comptés au client) ; une tâche plus ancienne garde la sienne. */ studioCapMicro?: number;
@@ -51,6 +53,7 @@ export type DessinPayload = {
 export async function runDessinJob(ctx: JobContext) {
   const a = ctx.payload as DessinPayload, p = loadProject(a.projectId);
   const { runChangement, runPages, runRegard, runSite } = await import("./site");
+  if (a.fiches?.length) { const { runFiches } = await import("./ajout-tache"); return runFiches(ctx, a, p); }
   if (!a.change && (a.phase === "ajout" || a.ajoutSeul)) { const { runAjout, runAjoutSite } = await import("./ajout-tache"); return a.ajoutSeul ? runAjoutSite(ctx, a, p) : runAjout(ctx, a, p); }
   return a.phase === "regard" ? runRegard(ctx, a, p) : a.change ? runChangement(ctx, a, p) : a.phase === "pages" ? runPages(ctx, a, p) : a.phase === "site" ? runSite(ctx, a, p) : runAccueil(ctx, a, p);
 }
@@ -106,7 +109,11 @@ async function runAccueil(ctx: JobContext, a: DessinPayload, p: Project) {
   // Fin du premier temps : les dessins sont montrés au client ; rien d'autre ne part sans sa réponse.
   const relecture = dessins.map((d) => ({ nom: d.nom, refait: d.refait, defauts: d.defauts }));
   const res = { etape: "dessins" as const, plan: { idee: plan.idee, sections: plan.sections.map((s) => s.nom) }, juge: { corrections: juge.appliquees, ignorees: juge.ignorees, avis: jugement.avis, prixACompleter: net.prix.length, ...(recopies.length ? { recopies } : {}) }, dessins: dessins.map((d) => d.image), relecture };
-  await ctx.step("garde", async () => { garderSiteDessine(p.id, { version: 1, accueil: { plan, dessins: dessins.map(({ refait: _r, ...d }) => d), tache: ctx.job.id, at: Date.now(), consigne: a.consigne ?? null }, pages: null, site: null, retouches: [] }); return true; });
+  await ctx.step("garde", async () => {
+    const voulues = pagesARetrouver(siteDessine(p.id), loadCustomTheme(p.id)?.pages.map((x) => x.key) ?? []);
+    garderSiteDessine(p.id, { version: 1, accueil: { plan, dessins: dessins.map(({ refait: _r, ...d }) => d), tache: ctx.job.id, at: Date.now(), consigne: a.consigne ?? null }, pages: null, site: null, retouches: [], ...(voulues.length ? { voulues } : {}) });
+    return true;
+  });
   remember(p.id, { kind: "artifact", key: `syna.dessin.${ctx.job.id}`, value: JSON.stringify(res), source: "local", origin: "system" as never });
   ctx.progress(1, L("Les dessins de ton accueil sont prêts", "Your home page drawings are ready"));
   return res;

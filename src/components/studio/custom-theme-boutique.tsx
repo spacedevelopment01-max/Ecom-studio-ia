@@ -19,7 +19,7 @@ import { PanneauElement, PanneauSections } from "./site-edition-panneaux";
 import { FenetreAjouter, FenetreEnLigne, FenetreMenu, FenetrePages, FenetreVersions } from "./site-edition-fenetres";
 import type { Agir, Designe, EtatDuSite } from "./site-edition-types";
 
-export type CustomThemeInfo = { rev: number; family: string; style: string; chosen: boolean; pages: { key: string; label: string }[]; sampleTexts: boolean; /** Repère des photos du catalogue : l'aperçu se recharge dès qu'un produit reçoit sa photo. */ photos?: string } | null;
+export type CustomThemeInfo = { rev: number; family: string; style: string; chosen: boolean; pages: { key: string; label: string; /** La fiche d'un produit de son catalogue. */ produit?: boolean }[]; sampleTexts: boolean; /** Repère des photos du catalogue : l'aperçu se recharge dès qu'un produit reçoit sa photo. */ photos?: string } | null;
 
 const LARGEURS = { ordinateur: 1280, tablette: 820, telephone: 390 } as const;
 type Appareil = keyof typeof LARGEURS;
@@ -103,7 +103,7 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
   const lire = useCallback((d: Designe) => api(`/api/projects/${projectId}/custom-theme/edit`, { body: { action: "lire", uid: d.uid, path: d.path, tag: d.tag, text: d.text, src: d.src } }), [projectId]);
 
   if (!info) return null;
-  const label = (k: string | null) => info.pages.find((p) => p.key === k)?.label ?? k ?? "";
+  const label = (k: string | null) => info.pages.find((p) => p.key === k)?.label ?? k ?? "", rangees = info.pages.filter((p) => p.produit).length > 1;
   const allerA = (k: string) => { defile.current = 0; setPage(k); setDesigne(null); setChoisie(null); post({ type: "go", page: k }); };
   const L = LARGEURS[appareil], scale = boiteL > 0 && boiteL < L ? boiteL / L : 1, height = 760;
   // La place se mesure sur l'ensemble, jamais sur l'aperçu que le panneau rétrécit : sinon les deux se poussent sans fin.
@@ -166,7 +166,8 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-48 max-w-full shrink-0"><Select className="h-9 py-0 text-sm" value={current} onChange={(e) => allerA(e.target.value)} aria-label={t("Page affichée", "Page shown")} data-ct-page>
-          {info.pages.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+          {info.pages.filter((p) => !p.produit || !rangees).map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+          {rangees && <optgroup label={t("Fiches produit", "Product pages")}>{info.pages.filter((p) => p.produit).map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</optgroup>}
         </Select></div>
         <Button size="sm" variant={volet === "sections" && !designe ? "primary" : "secondary"} icon={<Layers className="size-3.5" />} onClick={() => { setDesigne(null); setVolet(volet === "sections" && !designe ? null : "sections"); }} data-ct-sections>{t("Sections", "Sections")}</Button>
         <Button size="sm" variant="secondary" icon={<FileText className="size-3.5" />} onClick={() => setFenetre("pages")} disabled={!etat} data-ct-pages>{t("Pages", "Pages")}</Button>

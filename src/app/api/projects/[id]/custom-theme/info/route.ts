@@ -5,7 +5,8 @@
 import { ownedProject, requireUser } from "@/lib/auth";
 import { handle } from "@/lib/http";
 import type { Ctx } from "@/lib/route-helpers";
-import { loadCustomTheme, sectionHtml, type CustomTheme } from "@/lib/syna-agent/custom-theme/theme";
+import { sectionHtml, type CustomTheme } from "@/lib/syna-agent/custom-theme/theme";
+import { siteDuClient } from "@/lib/syna-agent/custom-theme/site-du-client";
 import { productPhotosStamp } from "@/lib/syna-agent/custom-theme/render";
 
 export const runtime = "nodejs";
@@ -21,6 +22,6 @@ export const GET = handle(async (_req: Request, ctx: Ctx) => {
   const user = await requireUser();
   const { id } = await ctx.params;
   ownedProject(user, id);
-  const t = loadCustomTheme(id);
-  return Response.json(t ? { rev: t.rev, family: t.family, style: t.style, chosen: !!t.chosen, pages: t.pages.map((p) => ({ key: p.key, label: p.label })), sampleTexts: t.pages.some((p) => p.sections.some((s) => !s.clientTexts)), photos: productPhotosStamp(id), montre: montre(t) } : null, { headers: { "Cache-Control": "private, no-store" } });
+  const t = siteDuClient(id);
+  return Response.json(t ? { rev: t.rev, family: t.family, style: t.style, chosen: !!t.chosen, pages: t.pages.map((p) => ({ key: p.key, label: p.label, ...(p.product ? { produit: true } : {}) })), sampleTexts: t.pages.some((p) => p.sections.some((s) => !s.clientTexts)), photos: productPhotosStamp(id), montre: montre(t) } : null, { headers: { "Cache-Control": "private, no-store" } });
 });

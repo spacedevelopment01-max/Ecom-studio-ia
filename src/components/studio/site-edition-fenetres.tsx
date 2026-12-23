@@ -33,14 +33,14 @@ function LaFaireDessiner({ titre, exemple, envoyer, onFait }: { titre: string; e
 }
 
 export function FenetrePages({ open, onClose, etat, agir, occupe, aller }: { open: boolean; onClose: () => void; etat: EtatDuSite; agir: Agir; occupe: boolean; aller: (k: string) => void }) {
-  const t = useT();
+  const t = useT(), simples = etat.pages.filter((p) => p.suit), { dire, busy, error } = useDireASina();
   const [nouvelle, setNouvelle] = useState(""), [renomme, setRenomme] = useState<{ key: string; label: string } | null>(null), [sur, setSur] = useState<string | null>(null);
   return (
     <Modal open={open} onClose={onClose} title={t("Les pages de votre site", "Your site's pages")} wide>
       <div className="grid gap-4">
         {etat.dessine && <LaFaireDessiner titre={t("Une page de plus, dessinée pour vous", "One more page, drawn for you")} exemple={t("Une page pour mes ateliers du samedi : ce qu'on y fait, le prix, comment s'inscrire", "A page for my Saturday workshops: what we do, the price, how to sign up")} envoyer={(m) => t(`Ajoute une page à mon site : ${m}`, `Add a page to my site: ${m}`)} onFait={onClose} />}
         <ul className="grid gap-2" data-ct-pages-liste>
-          {etat.pages.map((p) => <li key={p.key} className="rounded-xl border border-line px-3 py-1.5">
+          {etat.pages.filter((p) => !p.suit).map((p) => <li key={p.key} className="rounded-xl border border-line px-3 py-1.5">
             {renomme?.key === p.key ? <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (await agir("page-renommer", { page: p.key, label: renomme.label })) setRenomme(null); }}>
               <Input autoFocus className="h-10 text-sm" value={renomme.label} maxLength={40} onChange={(e) => setRenomme({ ...renomme, label: e.target.value })} aria-label={t("Nouveau nom", "New name")} />
               <Button size="sm" type="submit" disabled={occupe || renomme.label.trim().length < 2}>{t("Valider", "Apply")}</Button><Button size="sm" variant="ghost" onClick={() => setRenomme(null)}>{t("Annuler", "Cancel")}</Button>
@@ -52,6 +52,11 @@ export function FenetrePages({ open, onClose, etat, agir, occupe, aller }: { ope
             </div>}
             {sur === p.key && <div className="mb-2 mt-1 flex flex-wrap items-center gap-2 rounded-lg bg-warn-soft p-2 text-sm text-warn"><span className="min-w-0 flex-1">{t("Retirer cette page et son lien dans le menu ? Vous pourrez l'annuler.", "Remove this page and its menu link? You can undo it.")}</span><Button size="sm" loading={occupe} onClick={async () => { await agir("page-retirer", { page: p.key }); setSur(null); }}>{t("Retirer", "Remove")}</Button><Button size="sm" variant="ghost" onClick={() => setSur(null)}>{t("Garder", "Keep")}</Button></div>}
           </li>)}
+          {simples.length > 0 && <li className="grid gap-2 rounded-xl border border-line px-3 py-3 text-sm" data-ct-fiches-simples>
+            <p><b className="font-medium">{simples.length > 1 ? t(`${simples.length} fiches produit simples`, `${simples.length} simple product pages`) : t(`La fiche simple de « ${simples[0].label} »`, `The simple page of “${simples[0].label}”`)}</b> <span className="text-muted">· {simples.length > 1 ? simples.slice(0, 4).map((p) => p.label).join(", ") + (simples.length > 4 ? "…" : "") + " · " : ""}{t("faites toutes seules avec vos photos, vos prix et vos descriptions", "made automatically from your photos, prices and descriptions")}</span></p>
+            <div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" loading={busy} icon={<PencilLine className="size-3.5" />} onClick={async () => { const l = simples.slice(0, 4).map((p) => `« ${p.label} »`).join(", "); if (await dire(simples.length > 1 ? t(`Écris les fiches de ${l} dans la mise en page de ma fiche produit.`, `Write the pages of ${l} in the layout of my product page.`) : t(`Écris la fiche de ${l} dans la mise en page de ma fiche produit.`, `Write the page of ${l} in the layout of my product page.`))) onClose(); }}>{simples.length > 4 ? t("Faire écrire les 4 premières par SINA", "Have SINA write the first 4") : simples.length > 1 ? t("Les faire écrire par SINA", "Have SINA write them") : t("La faire écrire par SINA", "Have SINA write it")}</Button><p className="min-w-0 flex-1 basis-48 text-xs text-muted">{t("Dans la mise en page de votre fiche dessinée. Le prix s'affiche avant de commencer.", "In the layout of your drawn page. The price is shown before anything starts.")}</p></div>
+            {error && <p role="alert" className="text-bad">{error}</p>}
+          </li>}
         </ul>
         <form className="grid gap-2 rounded-xl bg-paper-2 p-3 sm:grid-cols-[1fr_auto]" onSubmit={async (e) => { e.preventDefault(); if (await agir("page-ajouter", { label: nouvelle.trim() })) { setNouvelle(""); onClose(); } }}>
           {etat.dessine && <p className="text-sm text-muted sm:col-span-2">{t("Ou une page simple, tout de suite et gratuitement : vous écrivez ses textes et posez sa photo vous-même.", "Or a simple page, right away and free: you write its text and add its photo yourself.")}</p>}

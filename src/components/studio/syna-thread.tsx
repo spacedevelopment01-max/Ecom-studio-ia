@@ -418,6 +418,13 @@ function lastCustomAfter(messages: { id: string }[], site: string | undefined, c
 
 type CustomThemeView = { href: string; boutique?: string; open: string; rev: number; choisi: boolean; pages: { key: string; label: string }[] };
 
+/** Les pages de son site, dites en une ligne. */
+const nomsDesPages = (pages: { key: string; label: string }[], t: (fr: string, en: string) => string) => {
+  // Une boutique a une fiche par produit : au-delà de quatre, elles se comptent au lieu de se nommer.
+  const fiches = pages.filter((p) => /^product/.test(p.key)), nommees = fiches.length > 4 ? pages.filter((p) => !fiches.includes(p)) : pages;
+  return [...nommees.map((p) => p.label), ...(fiches.length > 4 ? [t(`${fiches.length} fiches produit`, `${fiches.length} product pages`)] : [])].join(" · ");
+};
+
 /**
  * Le site du client dans le fil (lot 4) : un aperçu, et le chemin vers son site en grand, où il clique sur n'importe quel
  * élément pour demander un changement à SINA (« ça c'est obligatoire et pour chaque détail des sections »).
@@ -430,7 +437,7 @@ function CustomThemeCard({ card, busy, onSend }: { card: CustomThemeView; busy: 
         <iframe key={card.rev} title={t("Ton site", "Your site")} src={card.href} className="pointer-events-none absolute left-0 top-0 h-[1120px] w-[1280px] origin-top-left scale-[0.33]" loading="lazy" tabIndex={-1} />
       </div>
       <div className="space-y-2 px-3 py-2">
-        <p><b className="text-sm">{t("Ton site", "Your site")}{card.choisi ? ` · ✓ ${t("validé", "approved")}` : ""}</b> · {card.pages.map((p) => p.label).join(" · ")}</p>
+        <p><b className="text-sm">{t("Ton site", "Your site")}{card.choisi ? ` · ✓ ${t("validé", "approved")}` : ""}</b> · {nomsDesPages(card.pages, t)}</p>
         <p className="text-muted">{t("Ouvre-le en grand, sur ordinateur ou sur téléphone, et clique sur ce que tu veux changer : un titre, un texte, une photo, un bouton. Je ne touche qu'à lui.", "Open it full size and click anything you want changed: I only touch that.")}</p>
         <div className="flex flex-wrap gap-2">
           {card.boutique && <Button size="sm" onClick={() => router.push(card.boutique!)} data-ct-boutique>{t("Voir mon site et le retoucher", "View and edit my site")}</Button>}

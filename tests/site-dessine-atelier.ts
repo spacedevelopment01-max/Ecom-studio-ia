@@ -114,14 +114,14 @@ export function codeDeLaPage(prompt: string, o: { h1?: boolean; oublier?: number
 }
 
 /** Répond à la place de tous les spécialistes. `surprises` : ce qu'un essai veut voir arriver (un refus, un oubli, une phrase inventée). */
-export function repondre(plan: PlanPage, surprises: { dessinRefuse?: string; photoRefusee?: string; oublier?: [string, number]; inventer?: [string, string]; regard?: (page: string) => { partie: number; quoi: string; corriger: string }[]; pagesOubliees?: string[]; retouche?: unknown; /** Ce que le concepteur pense d'un ajout. */ ajout?: unknown; /** Les autres pages de CETTE marque inventée (sinon celles de la vaisselle et de l'élagueuse). */ pages?: Record<string, SectionDuPlan[]>; /** Ce que le rédacteur met dans les pièces qui fonctionnent. */ mot?: string } = {}) {
+export function repondre(plan: PlanPage, surprises: { dessinRefuse?: string; photoRefusee?: string; oublier?: [string, number]; inventer?: [string, string]; regard?: (page: string) => { partie: number; quoi: string; corriger: string }[]; pagesOubliees?: string[]; retouche?: unknown; /** Ce que le juge des faits corrige. */ juge?: (cle: string, prompt: string) => { section: number; avant: string; apres: string; pourquoi: string }[]; /** Ce que le concepteur pense d'un ajout. */ ajout?: unknown; /** Les autres pages de CETTE marque inventée (sinon celles de la vaisselle et de l'élagueuse). */ pages?: Record<string, SectionDuPlan[]>; /** Ce que le rédacteur met dans les pièces qui fonctionnent. */ mot?: string } = {}) {
   const appels: { cle: string; prompt: string }[] = [], vus = new Set<string>(), pageDe = (p: string) => /^PAGE « ([^»]+) »/m.exec(p)?.[1] ?? "";
   const reponse = (m: AppelMesure): unknown => {
     const cle = m.promptKey ?? "", prompt = m.prompt ?? "", une = (k: string) => { if (vus.has(k)) return false; vus.add(k); return true; };
     if (m.refus) return undefined;
     appels.push({ cle, prompt });
     if (cle === "syna-dessin-plan-1") return plan;
-    if (/^syna-dessin-juge/.test(cle)) return { corrections: [], avis: "Tout est vrai." };
+    if (/^syna-dessin-juge/.test(cle)) return { corrections: surprises.juge?.(cle, prompt) ?? [], avis: "Tout est vrai." };
     if (cle === "syna-dessin-relecture-1") return { defauts: surprises.dessinRefuse && prompt.includes(surprises.dessinRefuse) && une("dessin") ? [{ regle: "texte", detail: "Le titre est mal écrit." }] : [], avis: "Fidèle au plan." };
     if (cle === "syna-dessin-plan-pages-1") { const l = planDesPages(prompt, surprises.pages); return surprises.pagesOubliees && une("pages") ? { pages: l.pages.filter((x) => !surprises.pagesOubliees!.includes(x.cle)) } : l; }
     if (cle === "syna-dessin-photo-relecture-1") return surprises.photoRefusee && une("photo") ? { note: 3, fidele: true, grave: true, defauts: [surprises.photoRefusee], avis: "À refaire." } : { note: 9, fidele: true, grave: false, defauts: [], avis: "Juste et belle." };

@@ -58,6 +58,8 @@ import { achatFacts } from "./buy-block";
 import { installCustomTheme } from "./install";
 import { preparerLaMiseEnLigne } from "./edition";
 import { pieceQuiFonctionne, siteDessine as siteEstDessine } from "./dessinees";
+import { sansSonCatalogue } from "./fiches-du-catalogue";
+import { siteDuClient, suivreSonCatalogue } from "./site-du-client";
 import { menuProducts } from "./render";
 import { ORIGINALITY_CALLS_MAX, ORIGINALITY_CAP_MICRO, ORIGINALITY_SYSTEM, ORIGINALITY_TYPICAL_MICRO, OriginalitySchema, originalityNote, originalityPrompt, type Originality, type OriginalityOutcome } from "./originality";
 import { LOOK_CAP_MICRO, LOOK_PAGES_MAX, LOOK_TYPICAL_MICRO } from "./looks";
@@ -88,18 +90,22 @@ import { dossierSansLaConsigne, strategieChoisie, strategieEnBref } from "../ang
 /** Ce que le client voit dans le fil : l'aperçu vivant de son thème et sa composition. */
 /** La carte du site dans le fil après une modification : l'aperçu et ses pages, sans le détail (custom.show le donne). */
 export function carteDuFil(projectId: string, t: CustomTheme) {
-  return { href: `/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${t.rev}`, boutique: `/studio/${projectId}/boutique`, open: `/api/projects/${projectId}/custom-theme?rev=${t.rev}`, rev: t.rev, choisi: !!t.chosen, pages: t.pages.map((p) => ({ key: p.key, label: p.label })) };
+  return { href: `/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${t.rev}`, boutique: `/studio/${projectId}/boutique`, open: `/api/projects/${projectId}/custom-theme?rev=${t.rev}`, rev: t.rev, choisi: !!t.chosen, pages: suivreSonCatalogue(projectId, t).pages.map((p) => ({ key: p.key, label: p.label })) };
 }
+/** Les fiches qui suivent son catalogue, dites à SINA : au-delà, elles se ressemblent toutes. */
+const FICHES_DITES = 12;
 
 export function themeCard(projectId: string, t: CustomTheme) {
   const desc = (s: CtSection) => ({ uid: s.uid, titre: titreDe(s), role: libSection(s.id)?.role ?? "?" });
+  const vu = suivreSonCatalogue(projectId, t).pages, suivies = vu.filter((p) => p.suit && p.product);
   return {
     href: `/api/projects/${projectId}/custom-theme?studio=1&embed=1&rev=${t.rev}`,
     boutique: `/studio/${projectId}/boutique`,
     open: `/api/projects/${projectId}/custom-theme?rev=${t.rev}`,
     rev: t.rev, famille: t.family, style: t.style, choisi: !!t.chosen,
     enTete: t.header ? desc(t.header) : null, piedDePage: t.footer ? desc(t.footer) : null, recherche: t.search ? desc(t.search) : null,
-    pages: t.pages.map((p) => ({ key: p.key, label: p.label, sections: p.sections.map((s) => ({ ...desc(s), textesClient: !!s.clientTexts, retouchee: !!(s.html || s.css) })) })),
+    pages: vu.filter((p) => !suivies.includes(p) || suivies.indexOf(p) < FICHES_DITES).map((p) => (suivies.includes(p) ? { key: p.key, label: p.label, suitLeCatalogue: true, sections: p.sections.map((s) => ({ uid: s.uid, titre: titreDe(s) })) } : { key: p.key, label: p.label, sections: p.sections.map((s) => ({ ...desc(s), textesClient: !!s.clientTexts, retouchee: !!(s.html || s.css) })) })),
+    ...(suivies.length ? { fichesQuiSuiventLeCatalogue: `${suivies.length} produit${suivies.length > 1 ? "s ont" : " a"} une fiche simple, faite toute seule : ses photos, son prix, sa description, et les parties vraies pour toute la marque. L'écrire dans la mise en page de sa fiche dessinée : site.dessiner avec fiches.` } : {}),
     aRevoir: checkCustomTheme(t).map((x) => `${x.level} : ${x.text}`),
     // Photos d'exemple encore à remplacer (essai du 9 novembre : SINA les devinait au nom des fichiers, à tort).
     photosExemple: photoSlots(t).slice(0, 60).map((x) => `${x.place} › ${x.section}`),
@@ -155,6 +161,7 @@ const familyOrError = (projectId: string) => loadFamilyChoice(projectId) ?? save
 export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { strict?: boolean; /** Une retouche : seulement ce qui a changé dans le fil. */ retouche?: boolean; /** Ce que le client lit : la partie touchée et ce qui y change. */ dit?: { quoi: string; detail?: string } } = {}) {
   const p = project(ctx);
   const site = siteKind(ctx);
+  t = sansSonCatalogue(t, loadCustomTheme(p.id));
   const problems = checkCustomTheme(t, site);
   // Un site enregistré avant le minimum de dix sections (16 novembre 2026) garde ses pages : une fiche de plus, copie de
   // sa fiche commune, n'est pas un défaut NOUVEAU (le message est le même, au nom de la page près).
@@ -1039,7 +1046,7 @@ const readTool: AgentTool<{ uid: string }> = {
   description: "Étape 6 (gratuit) : lit une section du thème (uid de custom.show ou de l'élément désigné par le client) : son HTML actuel, ses règles CSS propres et les coordonnées déjà enregistrées de la marque (raison sociale, adresse, e-mail, téléphone : jamais redemandées au client), à lire AVANT custom.edit pour recopier les passages exacts à changer.",
   args: z.object({ uid: z.string().regex(/^s[0-9a-f]{8}$/) }).strict(),
   run: (ctx, a) => {
-    const p = project(ctx), t = leSiteAJour(p.id), x = t ? findSection(t, a.uid) : null;
+    const p = project(ctx), jour = leSiteAJour(p.id), t = jour && suivreSonCatalogue(p.id, jour), x = t ? findSection(t, a.uid) : null;
     if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable dans le thème.`, "Section not found."), internal: true };
     const l = libSection(x.s.id);
     const html = sectionHtml(x.s);
@@ -1094,7 +1101,7 @@ const structureTool: AgentTool<{ ops: Geste[] }> = {
       cart: z.enum(["page", "drawer"]).optional() }).strict(),
   ])).min(1).max(20) }).strict(),
   run: (ctx, a) => {
-    const p = project(ctx), t = loadCustomTheme(p.id);
+    const p = project(ctx), t = siteDuClient(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     try {
       const ops = a.ops.map((o) => ("section" in o && o.section ? { ...o, section: ref(o.section) } : o.op === "tenue" ? { ...o, tenue: { ...DEFAULT_TENUE, ...(t.tenue ?? {}), ...o.tenue } } : o)) as StructureOp[];
@@ -1130,7 +1137,7 @@ const editTool: AgentTool<EditArgs> = {
     image: z.object({ find: z.string().min(3).max(300), assetId: z.string().max(60) }).strict().optional(), clientTexts: z.boolean().optional(),
   }).strict(),
   run: (ctx, a) => {
-    const p = project(ctx), t = loadCustomTheme(p.id);
+    const p = project(ctx), t = siteDuClient(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     const next: CustomTheme = JSON.parse(JSON.stringify(t));
     const x = findSection(next, a.uid);
@@ -1175,7 +1182,7 @@ export const photoUnit = () => { try { return photoRequestMaxMicro(mockupImageRo
 export const customPhotoDeps: { make?: (prompt: string, refs: { product: Buffer | null }, aspect: string) => Promise<Buffer>; unit?: () => number | null } = {};
 /** Ce qui empêche de créer cette photo : vérifié avant la carte d'accord (nouveau cerveau), et encore avant de créer. */
 export function refusDeLaPhoto(ctx: ToolContext, a: { uid: string; find: string }): ToolResult | null {
-  const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null;
+  const p = project(ctx), t = siteDuClient(p.id), x = t ? findSection(t, a.uid) : null;
   if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
   const file = sansNomDExemple(sectionHtml(x.s)).rendre(a.find).replace(/^.*\//, "");
   if (!sectionHtml(x.s).includes(file)) return { ok: false, summary: L(`Photo « ${a.find} » absente de la section : rien n'est créé ni payé.`, "Photo not in section."), internal: true };
@@ -1196,7 +1203,7 @@ const photoTool: AgentTool<PhotoArgs> = {
     return { maxMicro: u, probableMicro: Math.round(u * 0.8), label: L("une photo de ton site", "one custom theme photo") };
   },
   run: async (ctx, a) => {
-    const p = project(ctx), t = loadCustomTheme(p.id), x = t ? findSection(t, a.uid) : null, refus = refusDeLaPhoto(ctx, a);
+    const p = project(ctx), t = siteDuClient(p.id), x = t ? findSection(t, a.uid) : null, refus = refusDeLaPhoto(ctx, a);
     if (refus) return refus;
     if (!t || !x) return { ok: false, summary: L(`Section ${a.uid} introuvable.`, "Section not found."), internal: true };
     a = sansNomDExemple(sectionHtml(x.s)).rendre(a);
@@ -1237,7 +1244,7 @@ const menuTool: AgentTool<{ menu?: MenuItem[]; remove?: boolean }> = {
   description: "Étape 6 gratuite. Sans argument, calcule et enregistre le menu depuis pages et catalogue, du menu simple au grand menu par famille. Présente-le, demande noms, ordre et retraits. menu applique ses corrections, to désigne une page ou shop:Famille. Signale les liens absents retirés. remove:true rétablit le menu de l’en-tête. Le client décide.",
   args: z.object({ menu: z.array(menuItem.extend({ grand: z.boolean().optional(), children: z.array(menuItem.extend({ items: z.array(menuItem).max(8).optional() }).strict()).max(14).optional() }).strict()).min(1).max(9).optional(), remove: z.boolean().optional() }).strict(),
   run: (ctx, a) => {
-    const p = project(ctx), t = loadCustomTheme(p.id);
+    const p = project(ctx), t = siteDuClient(p.id);
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     if (!isTenueSection(t.header ? libSection(t.header.id) : null)) return { ok: false, summary: L("Le menu calculé demande l'en-tête à la tenue de la marque : ce thème en a un autre, son menu se change en désignant ses liens.", "Computed menu needs the brand header."), internal: true };
     if (a.remove) return saved(ctx, applyStructure(t, [{ op: "menu", menu: null }]), "menu : celui écrit dans l'en-tête", { retouche: true, dit: { quoi: "Le menu de ton site est revenu à celui d'origine" } });
@@ -1261,6 +1268,11 @@ const productPagesTool: AgentTool<Record<string, never>> = {
     if (!t) return { ok: false, summary: L("Aucun site encore : il faut d'abord le dessiner, puis le construire (site.dessiner).", "No custom theme yet.") };
     const products = (() => { try { return listProducts(p.id); } catch { return []; } })();
     if (products.length < 2) return { ok: false, summary: L("Un seul produit au catalogue : la fiche produit du site est déjà la sienne.", "Single product: nothing to do."), internal: true };
+    if (siteEstDessine(t)) {
+      const suivies = suivreSonCatalogue(p.id, t).pages.filter((pg) => pg.suit && pg.product);
+      return { ok: true, summary: L("Chaque produit de ton catalogue a déjà sa fiche sur ton site.", "Every product in your catalogue already has its page."), data: { fichesEcrites: t.pages.filter((pg) => pg.product).map((pg) => pg.label), fichesSimples: suivies.slice(0, 40).map((pg) => ({ cle: pg.key, produit: pg.label })) },
+        hint: suivies.length ? "Les fiches simples se font toutes seules : photos, prix, description, et les parties vraies pour toute la marque. Pour qu'un produit ait une fiche écrite pour lui, dans la mise en page de sa fiche dessinée : site.dessiner avec fiches (son nom) ; la carte dit le prix." : "Rien à faire : un produit ajouté plus tard aura la sienne tout de suite." };
+    }
     try {
       const next = applyStructure(t, [{ op: "product_pages", products: products.map((x) => ({ handle: x.handle, title: x.data.title })) }]);
       const added = next.pages.filter((pg) => pg.product && !t.pages.some((o) => o.key === pg.key));

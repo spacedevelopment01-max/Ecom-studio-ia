@@ -20,10 +20,12 @@ import { allSections, loadCustomTheme } from "../custom-theme/theme";
 import { jobSpentMicro } from "../budget";
 import { acquis, etapeDesAnglesPassee, horsDuChemin, journeyOf, setStep, updateJourney } from "../journey";
 import { produitsDEssai, produitsDuDessin } from "./dossier";
-import type { AjoutDemande } from "./ajout";
-import { ajoutQuote, ajoutSiteQuote, dessinsQuote, pagesQuote, PHOTOS_ACCUEIL, regardQuote, retoucheQuote, siteCodeQuote } from "./couts";
+import { siteDuClient } from "../custom-theme/site-du-client";
+import { ficheValidee, type AjoutDemande } from "./ajout";
+import { FICHES_ECRITES, PHOTOS_PAR_FICHE } from "./code";
+import { ajoutQuote, ajoutSiteQuote, dessinsQuote, fichesQuote, pagesQuote, PHOTOS_ACCUEIL, regardQuote, retoucheQuote, siteCodeQuote } from "./couts";
 import { plat } from "./dossier";
-import { ajoutEnAttente, dessinsDuTemps, dessinsMontres, garderSiteDessine, nomDeLAjout, ongletDuSite, siteDessine, tempsSuivant, TEMPS, type AjoutDessine, type SiteDessine, type Temps } from "./etat";
+import { ajoutEnAttente, dessinsDuTemps, dessinsMontres, garderSiteDessine, nomDeLAjout, ongletDuSite, pagesVoulues, siteDessine, tempsSuivant, TEMPS, type AjoutDessine, type SiteDessine, type Temps } from "./etat";
 import { matiereDuSite } from "./matiere";
 import { cleDUnePage, pageEnPlus, pagesDuSite, type PageVoulue } from "./pages";
 import { SINA_DESSIN_JOB, type DessinPayload, type DessinPhase } from "./job";
@@ -41,7 +43,7 @@ export function quoteDuTemps(p: Project, temps: Temps, o: { conversationId?: str
   // Son site est construit : seule la page ou la partie qu'il ajoute se construit.
   if (ajout) return ajoutSiteQuote(ajout.page.sections.filter((x) => x.photo && !x.sienne && !x.retiree).length, ajout.genre);
   const m = matiereDuSite(p);
-  if (temps === "pages") return pagesQuote([...pagesDuSite(m.metier).dessinees, ...(o.enPlus ?? []).map((x) => pageEnPlus(x))]);
+  if (temps === "pages") return pagesQuote([...pagesDuSite(m.metier).dessinees, ...pagesVoulues(s, o.enPlus).map((x) => pageEnPlus(x))]);
   const autres = s?.pages?.liste ?? [], sections = [...(s?.accueil.plan.sections ?? []).filter((x) => x.photo && !x.sienne && !x.retiree).slice(0, PHOTOS_ACCUEIL), ...autres.flatMap((x) => x.sections.filter((y) => y.photo && !y.sienne && !y.retiree))];
   return siteCodeQuote({ pages: autres.length, photos: sections.length, autresProduits: Math.max(0, m.produits.length - 1), imagesDEssai: imagesDEssaiACreer(p, o.conversationId) });
 }
@@ -78,7 +80,7 @@ function resteARegarder(ctx: ToolContext, projectId: string): boolean {
   const j = (() => { try { return journeyOf(ctx.conversationId); } catch { return null; } })();
   return !!j?.siteReviewPending && !!j.site?.dessine && j.steps[6]?.status === "review" && !!siteDessine(projectId)?.site;
 }
-const quoteDeLaTache = (p: Project, a: DessinPayload, conversationId?: string | null): CostEstimate => { const s = siteDessine(p.id); return a.phase === "regard" ? regardQuote(pagesDe(s)) : a.change && s ? retoucheQuote(dessinsQuIlRegarde(s)) : a.phase === "ajout" ? ajoutQuote(a.ajout?.genre ?? "page") : quoteDuTemps(p, TEMPS_DE[a.phase ?? "dessins"], { conversationId, s, enPlus: a.enPlus }); };
+const quoteDeLaTache = (p: Project, a: DessinPayload, conversationId?: string | null): CostEstimate => { const s = siteDessine(p.id); return a.fiches?.length ? fichesQuote(a.fiches.length, a.fiches.length * PHOTOS_PAR_FICHE) : a.phase === "regard" ? regardQuote(pagesDe(s)) : a.change && s ? retoucheQuote(dessinsQuIlRegarde(s)) : a.phase === "ajout" ? ajoutQuote(a.ajout?.genre ?? "page") : quoteDuTemps(p, TEMPS_DE[a.phase ?? "dessins"], { conversationId, s, enPlus: a.enPlus }); };
 
 /** Son site existe-t-il déjà, écrit pour lui ? Le refaire se dit d'abord : ce qui ne lui plaît pas. */
 const siteEcrit = (projectId: string) => { const t = loadCustomTheme(projectId); return !!t && allSections(t).some((x) => x.s.clientTexts); };
@@ -106,7 +108,9 @@ function etapesAvant(ctx: ToolContext): ToolResult | null {
   return null;
 }
 
-type DessinArgs = { temps?: Temps; consigne?: string; retouches?: string; relancer?: boolean; ajout?: { quoi: string; nom?: string; page?: string; apres?: string }; laisser?: boolean };
+type DessinArgs = { temps?: Temps; consigne?: string; retouches?: string; relancer?: boolean; ajout?: { quoi: string; nom?: string; page?: string; apres?: string }; laisser?: boolean; fiches?: string[] };
+/** « page » pour la fiche de tous ses produits à la fois. */
+const TOUTES_LES_FICHES = /^(?:toutes (?:les |ses |mes )?)?fiches(?: produits?)?$/;
 /** Les pages pratiques, faites par le Studio : rien ne s'y ajoute. */
 const SANS_AJOUT = /^(?:cart|compte|legal|404)$/;
 /**
@@ -116,22 +120,41 @@ const SANS_AJOUT = /^(?:cart|compte|legal|404)$/;
  */
 type CheminDAjout = { refus: string } | { par: "retouche"; mots: string } | { par: "pages"; enPlus: PageVoulue[] } | { par: "ajout"; ajout: AjoutDemande; page: string };
 export function cheminDeLAjout(p: Project, a: NonNullable<DessinArgs["ajout"]>, s: SiteDessine | null = siteDessine(p.id)): CheminDAjout {
-  const site = loadCustomTheme(p.id), quoi = a.quoi.trim();
+  const site = siteDuClient(p.id), quoi = a.quoi.trim();
   if (!s) return { refus: site ? "Son site a été monté avec l'ancienne façon, sans dessins : une page ou une partie s'y ajoute avec custom.structure." : "Rien n'est encore dessiné : son accueil d'abord (temps:\"accueil\"). Dis-lui que cette page viendra avec les autres, et redemande-la à ce moment-là (temps:\"pages\", avec ajout)." };
-  const construit = !!s.site && !!site, pages = construit ? site.pages.map((x) => ({ cle: x.key, nom: x.label })) : [{ cle: "home", nom: "Accueil" }, ...(s.pages?.liste ?? []).map((x) => ({ cle: x.cle, nom: x.nom }))];
-  const la = a.page ? pages.find((x) => x.cle === a.page || plat(x.nom) === plat(a.page!)) : null, liste = pages.filter((x) => !SANS_AJOUT.test(x.cle)).map((x) => `${x.cle} (${x.nom})`).join(", ");
-  if (a.page && !la) return { refus: `La page « ${a.page} » n'existe pas sur son site. Ses pages : ${liste}. Pour une page neuve, ajout sans page.` };
+  const construit = !!s.site && !!site, pages = construit ? site.pages.map((x) => ({ cle: x.key, nom: x.label, suit: !!x.suit && !!x.product })) : [{ cle: "home", nom: "Accueil", suit: false }, ...(s.pages?.liste ?? []).map((x) => ({ cle: x.cle, nom: x.nom, suit: false }))];
+  // « Sur toutes mes fiches » : la fiche commune la porte, celles qui sont écrites la reçoivent aussi.
+  const toutes = TOUTES_LES_FICHES.test(plat(a.page ?? "")) && pages.some((x) => x.cle === "product"), la = toutes ? pages.find((x) => x.cle === "product")! : a.page ? pages.find((x) => x.cle === a.page || plat(x.nom) === plat(a.page!)) : null, liste = pages.filter((x) => !SANS_AJOUT.test(x.cle) && !x.suit).map((x) => `${x.cle} (${x.nom})`).join(", ");
+  if (a.page && !la) return { refus: `La page « ${a.page} » n'existe pas sur son site. Ses pages : ${liste}${pages.some((x) => x.cle === "product") ? " ; fiches (la fiche de tous ses produits)" : ""}. Pour une page neuve, ajout sans page.` };
   if (la && SANS_AJOUT.test(la.cle)) return { refus: `« ${la.nom} » est une page pratique, faite par le Studio : rien ne s'y ajoute. Ses autres pages : ${liste}.` };
   if (la) {
-    if (!construit) return { par: "retouche", mots: `Ajoute une partie à la page « ${la.nom} »${a.nom ? `, « ${a.nom} »` : ""} : ${quoi}` };
+    if (!construit) return { par: "retouche", mots: `Ajoute une partie à ${toutes ? "la fiche produit, vraie pour tous ses produits" : `la page « ${la.nom} »`}${a.nom ? `, « ${a.nom} »` : ""} : ${quoi}` };
     if (a.apres && !site.pages.find((x) => x.key === la.cle)?.sections.some((x) => x.uid === a.apres)) return { refus: `La partie ${a.apres} n'est pas sur la page « ${la.nom} » : lis ses parties avec custom.show, ou n'indique pas apres (elle trouvera sa place).` };
-    return { par: "ajout", ajout: { genre: "partie", quoi, nom: a.nom ?? null, page: la.cle, apres: a.apres ?? null }, page: la.nom };
+    return { par: "ajout", ajout: { genre: "partie", quoi, nom: a.nom ?? null, page: la.cle, apres: a.apres ?? null, ...(toutes ? { toutes: true } : {}) }, page: toutes ? L("toutes tes fiches produit", "all your product pages") : la.nom };
   }
   const meme = a.nom ? pages.find((x) => plat(x.nom) === plat(a.nom!)) : null;
-  if (meme) return { refus: `Il a déjà une page « ${meme.nom} » (${meme.cle}). Pour y ajouter une partie : ajout avec page:"${meme.cle}". Pour y changer quelque chose : ${construit ? "custom.edit" : "retouches"}.` };
-  if (!s.pages) return { par: "pages", enPlus: [{ cle: cleDUnePage(a.nom ?? quoi.split(/\s+/).slice(0, 3).join(" "), pages.map((x) => x.cle)), nom: a.nom ?? quoi.slice(0, 40), quoi }] };
+  if (meme) return { refus: `Il a déjà une page « ${meme.nom} » (${meme.cle}). ${meme.suit ? `C'est la fiche simple d'un produit : pour l'écrire dans la mise en page de sa fiche dessinée, fiches:["${meme.nom}"]. ` : ""}Pour y ajouter une partie : ajout avec page:"${meme.cle}". Pour y changer quelque chose : ${construit ? "custom.edit" : "retouches"}.` };
+  if (!s.pages && !a.nom?.trim()) return { refus: "Donne-lui un nom (nom : deux ou trois mots, ceux du menu) : cette page rejoint le menu de son site avec les autres." };
+  if (!s.pages) return { par: "pages", enPlus: [{ cle: cleDUnePage(a.nom!, pages.map((x) => x.cle)), nom: a.nom!.trim(), quoi }] };
   return { par: "ajout", ajout: { genre: "page", quoi, nom: a.nom ?? null }, page: a.nom ?? "" };
 }
+/**
+ * LA FICHE DE PRODUITS AJOUTÉS DEPUIS SON SITE : ils en ont une simple, faite toute seule (`fiches-du-catalogue.ts`) ; ici, elle s'écrit
+ * pour eux dans la mise en page de celle qu'il a validée. Quatre au plus à la fois. Sans IA.
+ */
+export function cheminDesFiches(p: Project, noms: readonly string[]): { refus: string } | { produits: { handle: string; titre: string }[]; photos: number; reste: string[] } {
+  const s = siteDessine(p.id), site = siteDuClient(p.id), validee = s?.site && site ? ficheValidee(site, s) : null;
+  if (!s?.site || !site || !validee) return { refus: s && !s.site ? "Son vrai site n'est pas encore construit : ses fiches s'écrivent avec lui." : "Son site n'a pas de fiche produit dessinée à suivre : une partie s'ajoute à une fiche avec ajout." };
+  const m = matiereDuSite(p, site), trouves = noms.map((n) => ({ n, x: m.produits.find((x) => x.handle === n || plat(x.titre) === plat(n)) ?? m.produits.find((x) => site.pages.some((y) => y.key === n && y.product === x.handle)) ?? m.produits.find((x) => plat(x.titre).includes(plat(n))) }));
+  const inconnus = trouves.filter((y) => !y.x).map((y) => y.n), simples = site.pages.filter((y) => y.suit && y.product).map((y) => y.label);
+  if (inconnus.length) return { refus: `${inconnus.map((x) => `« ${x} »`).join(", ")} : pas de produit en vente de ce nom. Fiches simples à écrire : ${simples.join(", ") || "aucune"}.` };
+  const l = [...new Map(trouves.map((y) => [y.x!.handle, y.x!])).values()], ecrites = l.filter((x) => !site.pages.some((y) => y.product === x.handle && y.suit));
+  if (ecrites.length) return { refus: `${ecrites.map((x) => `« ${x.titre} »`).join(", ")} : la fiche est déjà écrite pour lui. La changer : custom.edit, gratuit ; une partie de plus : ajout avec page. Fiches simples à écrire : ${simples.join(", ") || "aucune"}.` };
+  // Une photo au plus par fiche, quand la mise en page en demande une et que le produit a la sienne pour modèle.
+  const enPhoto = validee.sections.some((x, i) => !x.retiree && !!x.photo && (x.propre !== false || !!x.produit) && validee.rangees.some((r) => r.n === i + 1)), garde = l.slice(0, FICHES_ECRITES);
+  return { produits: garde.map((x) => ({ handle: x.handle, titre: x.titre })), photos: enPhoto ? garde.filter((x) => x.photos.length === 1).length * PHOTOS_PAR_FICHE : 0, reste: l.slice(FICHES_ECRITES).map((x) => x.titre) };
+}
+const nomsDits = (l: readonly { titre: string }[]) => l.map((x) => `« ${x.titre} »`).join(", ").replace(/, (?=[^,]*$)/, " et ");
 /** Le temps visé par l'appel : celui qu'elle dit, sinon la suite logique. */
 const vise = (p: Project, a: DessinArgs | undefined): Temps => a?.temps ?? ((s) => (s === "fini" ? "accueil" : s))(tempsSuivant(siteDessine(p.id)));
 /** Il demande un changement sur des dessins qu'il a vus (et pas une remarque jointe au vrai site). */
@@ -144,8 +167,8 @@ const changementSansObjet = (p: Project): string | null => { const s = siteDessi
  * dessin, la construire ou la laisser de côté ne refait rien de ce qu'il a validé (23 décembre 2026).
  */
 function ajouteSeulement(projectId: string, a: DessinArgs): boolean {
-  if (a.ajout || a.laisser) return true;
-  if (a.relancer) { const c = dessinCoupe(projectId)?.payload; return !!c && (c.phase === "ajout" || !!c.ajoutSeul || (!!c.change && !!ajoutEnAttente(siteDessine(projectId)))); }
+  if (a.ajout || a.laisser || a.fiches?.length) return true;
+  if (a.relancer) { const c = dessinCoupe(projectId)?.payload; return !!c && (c.phase === "ajout" || !!c.ajoutSeul || !!c.fiches?.length || (!!c.change && !!ajoutEnAttente(siteDessine(projectId)))); }
   return (a.temps ?? "site") === "site" && !!ajoutEnAttente(siteDessine(projectId));
 }
 
@@ -167,9 +190,10 @@ const DIT: { ajout: { hint: string } } & Record<Temps, { label: () => string; la
 
 export const dessinTool: AgentTool<DessinArgs> = {
   name: "site.dessiner", module: "site", kind: "generate", needsProject: true,
-  description: "LA façon de faire son site, en TROIS TEMPS (PAYANT, une carte à chaque temps, rien ne part sans sa réponse). temps:\"accueil\" : son accueil est pensé en entier (8 à 10 sections pour CE métier et CE client), relu par un juge, dessiné (ordinateur en trois morceaux, premier écran du téléphone), et ça S'ARRÊTE. temps:\"pages\", quand il a validé son accueil : toutes ses autres pages sont pensées ensemble, relues, dessinées dans la même allure, et ça s'arrête encore. temps:\"site\", quand il a validé ses pages : photos créées, chaque page codée d'après ses dessins, vérifiée sur téléphone, tablette et ordinateur, corrigée, puis posée dans son onglet Boutique, où il peut tout modifier au clic. Sans temps, la suite logique part. IL VEUT CHANGER QUELQUE CHOSE sur des dessins qu'il a vus : retouches = ses mots, mot pour mot (sans temps:\"site\") ; seuls les dessins concernés sont refaits, sur une petite carte. Une dernière remarque en validant ses pages : temps:\"site\" avec retouches. consigne = ce qu'il veut dès le départ, avec ses mots. relancer:true quand un temps s'est arrêté en route : il reprend là où il en était, ce qui est fait n'est pas repayé. UNE PAGE OU UNE PARTIE DE PLUS (« ajoute une page pour mes ateliers », « il manque la livraison ») : ajout, avec quoi (ses mots et ce qu'elle doit dire), nom (celui de la page au menu) et, pour une partie, page (la clé de la page qui la reçoit) et apres (le repère de la partie qu'il a montrée) ; sur un site construit, elle se dessine, il la regarde, puis temps:\"site\" la construit seule sans toucher au reste ; laisser:true quand il n'en veut plus. REFAIRE un site déjà fait : demande et note d'abord ce qui ne lui plaît pas, puis temps:\"accueil\". Cet outil ne change ni son logo, ni ses prix, ni ses produits.",
+  description: "LA façon de faire son site, en TROIS TEMPS (PAYANT, une carte à chaque temps, rien ne part sans sa réponse). temps:\"accueil\" : son accueil est pensé en entier (8 à 10 sections pour CE métier et CE client), relu par un juge, dessiné (ordinateur en trois morceaux, premier écran du téléphone), et ça S'ARRÊTE. temps:\"pages\", quand il a validé son accueil : toutes ses autres pages sont pensées ensemble, relues, dessinées dans la même allure, et ça s'arrête encore. temps:\"site\", quand il a validé ses pages : photos créées, chaque page codée d'après ses dessins, vérifiée sur téléphone, tablette et ordinateur, corrigée, puis posée dans son onglet Boutique, où il peut tout modifier au clic. Sans temps, la suite logique part. IL VEUT CHANGER QUELQUE CHOSE sur des dessins qu'il a vus : retouches = ses mots, mot pour mot (sans temps:\"site\") ; seuls les dessins concernés sont refaits, sur une petite carte. Une dernière remarque en validant ses pages : temps:\"site\" avec retouches. consigne = ce qu'il veut dès le départ, avec ses mots. relancer:true quand un temps s'est arrêté en route : il reprend là où il en était, ce qui est fait n'est pas repayé. UNE PAGE OU UNE PARTIE DE PLUS (« ajoute une page pour mes ateliers », « il manque la livraison ») : ajout, avec quoi (ses mots et ce qu'elle doit dire), nom (celui de la page au menu) et, pour une partie, page (la clé de la page qui la reçoit) et apres (le repère de la partie qu'il a montrée) ; sur un site construit, elle se dessine, il la regarde, puis temps:\"site\" la construit seule sans toucher au reste ; laisser:true quand il n'en veut plus ; page:\"fiches\" met la partie sur la fiche de tous ses produits. UN PRODUIT AJOUTÉ DEPUIS a déjà une fiche simple, faite toute seule ; fiches (son nom, quatre au plus) l'écrit pour lui dans la mise en page de la fiche validée, sans nouveau dessin. REFAIRE un site déjà fait : demande et note d'abord ce qui ne lui plaît pas, puis temps:\"accueil\". Cet outil ne change ni son logo, ni ses prix, ni ses produits.",
   args: z.object({ temps: z.enum(TEMPS as [Temps, ...Temps[]]).optional(), consigne: z.string().max(1500).optional(), retouches: z.string().max(1500).optional(), relancer: z.boolean().optional(),
-    ajout: z.object({ quoi: z.string().min(3).max(1500), nom: z.string().min(2).max(40).optional(), page: z.string().max(60).optional(), apres: z.string().max(12).optional() }).strict().optional(), laisser: z.boolean().optional() }).strict(),
+    ajout: z.object({ quoi: z.string().min(3).max(1500), nom: z.string().min(2).max(40).optional(), page: z.string().max(60).optional(), apres: z.string().max(12).optional() }).strict().optional(), laisser: z.boolean().optional(),
+    fiches: z.array(z.string().min(2).max(120)).min(1).max(12).optional() }).strict(),
   neRefaitRien: (ctx, a) => ajouteSeulement(project(ctx).id, a),
   estimate: (ctx, a) => {
     const p = project(ctx);
@@ -180,6 +204,7 @@ export const dessinTool: AgentTool<DessinArgs> = {
       if (!c) throw new RefusInterne("Rien d'arrêté en route à relancer (la dernière création a réussi, ou date de plus de sept jours) : lance site.dessiner sans relancer.");
       return repriseDessinQuote(quoteDeLaTache(p, c.payload, ctx.conversationId), acquisMicro(c.id));
     }
+    if (a?.fiches?.length) { const c = cheminDesFiches(p, a.fiches); if ("refus" in c) throw new RefusInterne(c.refus); return fichesQuote(c.produits.length, c.photos); }
     if (a?.ajout) {
       const c = cheminDeLAjout(p, a.ajout);
       if ("refus" in c) throw new RefusInterne(c.refus);
@@ -194,16 +219,21 @@ export const dessinTool: AgentTool<DessinArgs> = {
     const p = (() => { try { return project(ctx); } catch { return null; } })(), temps = p ? vise(p, a) : "accueil";
     if (a?.relancer && p && !dessinCoupe(p.id) && resteARegarder(ctx, p.id)) return L("La vérification de ton site, page par page, tel qu'il est aujourd'hui. Rien n'est recréé.", "Checking your site, page by page, as it is today. Nothing is rebuilt.");
     if (a?.relancer) return L("Ton site reprend là où il s'était arrêté. Ce qui est déjà fait n'est pas repayé.", "Your site resumes where it stopped. What is done is not paid for again.");
+    if (p && a?.fiches?.length) {
+      const c = cheminDesFiches(p, a.fiches);
+      if (!("refus" in c)) return L(`${c.produits.length > 1 ? "Les fiches de" : "La fiche de"} ${nomsDits(c.produits)}, dans la mise en page de celle que tu as validée : ${c.produits.length > 1 ? "leurs mots, relus un par un contre leur fiche" : "ses mots, relus un par un contre sa fiche"}${c.photos ? ", et une photo" + (c.photos > 1 ? " chacun" : "") : ""}. Le reste de ton site ne bouge pas.`, `${c.produits.length > 1 ? "The pages of" : "The page of"} ${nomsDits(c.produits)}, in the layout you approved. Nothing else on your site changes.`);
+    }
     if (p && a?.ajout) {
       const c = cheminDeLAjout(p, a.ajout);
-      if (!("refus" in c) && c.par === "ajout") return c.ajout.genre === "page" ? L(`${c.page ? `Ta page « ${c.page} »` : "Ta nouvelle page"}, dessinée dans l'allure de ton site, après relecture de chaque fait. Je te la montre avant de la construire, et le reste de ton site ne bouge pas.`, "Your new page, drawn in the style of your site and shown to you before it is built.") : L(`Une partie de plus pour ta page « ${c.page} », dessinée dans l'allure de ton site, après relecture de chaque fait. Je te la montre avant de la construire, et le reste de ta page ne bouge pas.`, `One more section for your "${c.page}" page, drawn and shown to you before it is built.`);
+      if (!("refus" in c) && c.par === "ajout") return c.ajout.genre === "page" ? L(`${c.page ? `Ta page « ${c.page} »` : "Ta nouvelle page"}, dessinée dans l'allure de ton site, après relecture de chaque fait. Je te la montre avant de la construire, et le reste de ton site ne bouge pas.`, "Your new page, drawn in the style of your site and shown to you before it is built.") : L(`Une partie de plus pour ${c.ajout.toutes ? c.page : `ta page « ${c.page} »`}, dessinée dans l'allure de ton site, après relecture de chaque fait. Je te la montre avant de la construire, et le reste ne bouge pas.`, `One more section for your "${c.page}" page, drawn and shown to you before it is built.`);
       if (!("refus" in c) && c.par === "pages") return L(`Les dessins de toutes tes autres pages, avec « ${c.enPlus[0].nom} » en plus, dans l'allure de ton accueil. Je te les montre avant de coder quoi que ce soit.`, "The drawings of all your other pages, with the extra one, shown to you before anything is coded.");
     }
     if (p && (a?.ajout || estUnChangement(p, a))) return L("Ton changement sur tes dessins : je refais seulement ceux qu'il touche, les autres ne bougent pas.", "Your change to the drawings: only the ones it affects are redrawn.");
     const ajoute = p && temps === "site" ? ajoutEnAttente(siteDessine(p.id)) : null;
-    if (ajoute) return ajoute.genre === "page" ? L(`Ta page « ${ajoute.page.nom} », construite d'après le dessin que tu as vu, puis posée dans ton site et dans ton menu : ses photos, son code, sa vérification sur téléphone, tablette et ordinateur. Le reste de ton site ne bouge pas.`, `Your "${ajoute.page.nom}" page, built from the drawing you saw and added to your site. Nothing else changes.`) : L(`Ta nouvelle partie, construite d'après le dessin que tu as vu, puis posée dans ta page « ${ajoute.page.nom} » : sa photo, son code, sa vérification sur téléphone, tablette et ordinateur. Le reste ne bouge pas.`, `Your new section, built from the drawing you saw and added to your "${ajoute.page.nom}" page. Nothing else changes.`);
+    if (ajoute) return ajoute.genre === "page" ? L(`Ta page « ${ajoute.page.nom} », construite d'après le dessin que tu as vu, puis posée dans ton site et dans ton menu : ses photos, son code, sa vérification sur téléphone, tablette et ordinateur. Le reste de ton site ne bouge pas.`, `Your "${ajoute.page.nom}" page, built from the drawing you saw and added to your site. Nothing else changes.`) : L(`Ta nouvelle partie, construite d'après le dessin que tu as vu, puis posée dans ${ajoute.toutes ? "toutes tes fiches produit" : `ta page « ${ajoute.page.nom} »`} : sa photo, son code, sa vérification sur téléphone, tablette et ordinateur. Le reste ne bouge pas.`, `Your new section, built from the drawing you saw and added to your "${ajoute.page.nom}" page. Nothing else changes.`);
     if (temps === "site") return L("Ton vrai site, d'après les dessins que tu as validés : les photos, le code de chaque page, puis la vérification sur téléphone, tablette et ordinateur. Personne ne le voit tant que tu ne le mets pas en ligne.", "Your real site, from the drawings you approved. Nobody sees it until you publish it.");
-    if (temps === "pages") return L("Les dessins de toutes tes autres pages, dans l'allure de ton accueil. Je te les montre avant de coder quoi que ce soit.", "The drawings of all your other pages, shown to you before anything is coded.");
+    const plus = p && temps === "pages" ? pagesVoulues(siteDessine(p.id)) : [];
+    if (temps === "pages") return L(`Les dessins de toutes tes autres pages${plus.length ? `, avec ${plus.map((x) => `« ${x.nom} »`).join(", ")} comme sur ton site d'avant` : ""}, dans l'allure de ton accueil. Je te les montre avant de coder quoi que ce soit.`, "The drawings of all your other pages, shown to you before anything is coded.");
     return [L("Les dessins de ton accueil : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur, avec le premier écran sur téléphone. Je te les montre avant d'aller plus loin.", "Your home page drawings, shown to you before anything goes further."), p ? rappelCarte(produitsSansPhoto(p.id, p.business)) : ""].filter(Boolean).join(" ");
   },
   run: (ctx, a) => {
@@ -235,6 +265,13 @@ export const dessinTool: AgentTool<DessinArgs> = {
     }
     const avant = etapesAvant(ctx);
     if (avant) return avant;
+    if (a.fiches?.length) {
+      const c = cheminDesFiches(p, a.fiches);
+      if ("refus" in c) return { ok: false, internal: true, summary: c.refus };
+      const q = fichesQuote(c.produits.length, c.photos), payload: DessinPayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, studioCapMicro: 0, phase: "site", fiches: c.produits.map((x) => x.handle) };
+      const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: c.produits.length > 1 ? L("Les fiches de tes produits (SINA)", "Your products' pages") : L(`La fiche de « ${c.produits[0].titre} » (SINA)`, `The page of "${c.produits[0].titre}"`), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin-fiches` });
+      return { ok: true, jobs: [job.id], data: {}, summary: L(`J'écris ${c.produits.length > 1 ? "les fiches" : "la fiche"} de ${nomsDits(c.produits)} (2 à 4 minutes), je relis chaque phrase, puis je ${c.produits.length > 1 ? "les" : "la"} pose dans ton site.`, "Writing these product pages (2 to 4 minutes), then adding them to your site."), hint: `Pendant ce temps, reste disponible.${c.reste.length ? ` Quatre fiches au plus à la fois : ${c.reste.join(", ")} viendront après, propose-le à ce moment-là.` : ""}` };
+    }
     // Une page ou une partie de plus : dessinée d'abord, montrée, puis construite seule.
     let enPlus: PageVoulue[] | undefined;
     if (a.ajout) {
@@ -245,7 +282,7 @@ export const dessinTool: AgentTool<DessinArgs> = {
       else {
         const q = ajoutQuote(c.ajout.genre), page = c.ajout.genre === "page";
         const payload: DessinPayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, studioCapMicro: 0, phase: "ajout", ajout: c.ajout };
-        const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: page ? L(c.page ? `Le dessin de ta page « ${c.page} » (SINA)` : "Le dessin de ta nouvelle page (SINA)", "The drawing of your new page") : L(`Le dessin de ta nouvelle partie, page « ${c.page} » (SINA)`, "The drawing of your new section"), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin-ajout` });
+        const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: page ? L(c.page ? `Le dessin de ta page « ${c.page} » (SINA)` : "Le dessin de ta nouvelle page (SINA)", "The drawing of your new page") : L(`Le dessin de ta nouvelle partie, ${c.ajout.toutes ? c.page : `page « ${c.page} »`} (SINA)`, "The drawing of your new section"), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin-ajout` });
         return { ok: true, jobs: [job.id], data: {}, summary: L(`Je pense ${page ? "ta page" : "cette partie"} avec ton site sous les yeux, je fais relire chaque fait, puis je la dessine (3 à 6 minutes). Je te la montre avant de la construire.`, "Planning it with your site in view, then drawing it (3 to 6 minutes). I show it to you before building it."), hint: DIT.ajout.hint };
       }
     }
@@ -265,7 +302,7 @@ export const dessinTool: AgentTool<DessinArgs> = {
     const seul = temps === "site" ? ajoutEnAttente(siteDessine(p.id)) : null;
     if (seul) {
       const q = quoteDuTemps(p, "site"), payload: DessinPayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, studioCapMicro: 0, phase: "site", ajoutSeul: true, retouches: a.retouches?.trim() || null };
-      const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: seul.genre === "page" ? L(`Ta page « ${seul.page.nom} » : photos, code et contrôles (SINA)`, `Your "${seul.page.nom}" page: photos, code and checks`) : L(`Ta nouvelle partie, page « ${seul.page.nom} » : photo, code et contrôles (SINA)`, "Your new section: photo, code and checks"), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin-ajout-site` });
+      const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: seul.genre === "page" ? L(`Ta page « ${seul.page.nom} » : photos, code et contrôles (SINA)`, `Your "${seul.page.nom}" page: photos, code and checks`) : L(`Ta nouvelle partie, ${seul.toutes ? "toutes tes fiches produit" : `page « ${seul.page.nom} »`} : photo, code et contrôles (SINA)`, "Your new section: photo, code and checks"), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin-ajout-site` });
       return { ok: true, jobs: [job.id], data: { temps }, summary: L(`Je la construis d'après ton dessin (4 à 8 minutes) : ses photos, son code, puis je la regarde sur téléphone, tablette et ordinateur. Elle rejoindra ton site toute seule, et rien d'autre n'y bouge.`, "Building it from your drawing (4 to 8 minutes), then adding it to your site. Nothing else changes."), hint: "Pendant ce temps, reste disponible. N'annonce jamais qu'elle est sur son site avant la fin de la tâche." };
     }
     const q = quoteDuTemps(p, temps, { conversationId: ctx.conversationId, enPlus }), aChanger = temps === "accueil" && siteEcrit(p.id) ? siteAChanger(clientNotes(p.id)) : null;
@@ -300,10 +337,16 @@ export const dessinVoirTool: AgentTool<{ tache?: string }> = {
   run: (ctx, a) => {
     const p = project(ctx), r = resultatDessin(p.id, a.tache);
     if (!r) return { ok: false, summary: L("Aucun dessin de ton site n'est encore prêt.", "No drawing of your site is ready yet.") };
+    if (r.etape === "site" && r.resultat.fiches?.length) {
+      const x = r.resultat, l = x.fiches!, onglet = ongletDuSite(p.business === "services"), noms = l.map((y) => `« ${y.nom} »`).join(", ").replace(/, (?=[^,]*$)/, " et ");
+      return { ok: true, data: { etape: "site", fichesEcrites: l, resteARegler: x.reste, pret: x.pret },
+        summary: l.length > 1 ? L(`Les fiches de ${noms} sont écrites, dans la mise en page de celle que tu as validée. Tu les vois dans ${onglet}.`, `The pages of ${noms} are written. See them in ${onglet}.`) : L(`La fiche de ${noms} est écrite, dans la mise en page de celle que tu as validée. Tu la vois dans ${onglet}.`, `The page of ${noms} is written. See it in ${onglet}.`),
+        hint: `Montre-lui son site avec custom.show, et dis franchement ce que tu en penses : les captures te sont jointes. Une partie qui n'avait rien de vrai à dire sur un produit n'est pas sur sa fiche : si la fiche est courte, demande-lui, en une question, ce qui manque (matière, taille, usage, une seconde photo).${x.reste.length ? " Ce qui reste à régler (resteARegler) se demande simplement." : ""} Le reste de son site n'a pas bougé ; custom.undo revient à la fiche simple. S'il est déjà en ligne, propose de le mettre à jour.` };
+    }
     if (r.etape === "site" && r.resultat.ajout) {
       const x = r.resultat, n = x.ajout!, page = n.genre === "page", note = x.pages[0]?.note ?? null, onglet = ongletDuSite(p.business === "services");
       return { ok: true, data: { etape: "site", ajoutee: n, regards: x.regards, photos: x.photos, resteARegler: x.reste, pret: x.pret },
-        summary: page ? L(`Ta page « ${n.nom} » est sur ton site${n.dansLeMenu ? ", et dans ton menu" : ", et dans ton pied de page (ton menu est déjà plein)"}. Tu la vois dans ${onglet}.`, `Your "${n.nom}" page is on your site${n.dansLeMenu ? " and in your menu" : " and in your footer (your menu is full)"}. See it in ${onglet}.`) : L(`« ${n.nom} » est sur ta page « ${n.page} ». Tu la vois dans ${onglet}.`, `"${n.nom}" is on your "${n.page}" page. See it in ${onglet}.`),
+        summary: page ? L(`Ta page « ${n.nom} » est sur ton site${n.dansLeMenu ? ", et dans ton menu" : ", et dans ton pied de page (ton menu est déjà plein)"}. Tu la vois dans ${onglet}.`, `Your "${n.nom}" page is on your site${n.dansLeMenu ? " and in your menu" : " and in your footer (your menu is full)"}. See it in ${onglet}.`) : L(`« ${n.nom} » est sur ${n.toutes ? n.page : `ta page « ${n.page} »`}. Tu la vois dans ${onglet}.`, `"${n.nom}" is on your "${n.page}" page. See it in ${onglet}.`),
         hint: `Montre-la-lui avec custom.show, et dis franchement ce que tu en penses (regards : ta note et ta phrase).${note != null && note < 7 ? " Elle n'est pas encore au niveau : dis-le-lui et propose de la reprendre." : ""}${page ? " Si une autre page en parle déjà, propose d'y poser un lien vers elle (custom.edit, gratuit)." : ""}${x.reste.length ? " Ce qui reste à régler (resteARegler) se demande simplement." : ""} Le reste de son site n'a pas bougé ; custom.undo l'enlève. S'il est déjà en ligne, ses visiteurs la verront quand il le mettra à jour : propose-le.` };
     }
     if (r.etape === "site") {
@@ -318,7 +361,7 @@ export const dessinVoirTool: AgentTool<{ tache?: string }> = {
     if (plus) {
       const page = plus.genre === "page", nom = page ? plus.page.nom : plus.page.sections[0]?.nom ?? "";
       return { ok: true, data: { etape: "ajout", images: r.images, ajout: { genre: plus.genre, nom, page: plus.page.nom, idee: plus.page.idee, parties: plus.page.sections.filter((x) => !x.retiree).map((x) => x.nom), sesMots: plus.mots }, ceQueTuAsCompris: r.compris, encoreAReprendre: r.restes },
-        summary: r.change ? L(`Ton dessin est à jour : ${r.compris ?? ""} Dis-moi si c'est bon.`, "Your drawing is up to date. Tell me if it works for you.") : page ? L(`Le dessin de ta page « ${nom} ». Rien n'est encore construit : dis-moi si c'est bon, ou ce que tu veux changer, avec tes mots.`, `The drawing of your "${nom}" page. Nothing is built yet: tell me if it works for you, or what to change.`) : L(`Le dessin de ta nouvelle partie, « ${nom} », pour ta page « ${plus.page.nom} ». Rien n'est encore construit : dis-moi si c'est bon, ou ce que tu veux changer, avec tes mots.`, `The drawing of your new section for the "${plus.page.nom}" page. Nothing is built yet: tell me if it works for you, or what to change.`),
+        summary: r.change ? L(`Ton dessin est à jour : ${r.compris ?? ""} Dis-moi si c'est bon.`, "Your drawing is up to date. Tell me if it works for you.") : page ? L(`Le dessin de ta page « ${nom} ». Rien n'est encore construit : dis-moi si c'est bon, ou ce que tu veux changer, avec tes mots.`, `The drawing of your "${nom}" page. Nothing is built yet: tell me if it works for you, or what to change.`) : L(`Le dessin de ta nouvelle partie, « ${nom} », pour ${plus.toutes ? "toutes tes fiches produit" : `ta page « ${plus.page.nom} »`}. Rien n'est encore construit : dis-moi si c'est bon, ou ce que tu veux changer, avec tes mots.`, `The drawing of your new section for the "${plus.page.nom}" page. Nothing is built yet: tell me if it works for you, or what to change.`),
         hint: `${defautsDits}${r.change ? `Son changement : ${r.compris} Regarde s'il y est VRAIMENT. ` : ""}Le dessin t'est joint : regarde-le toi-même avant d'en parler, à côté de ce qu'il a demandé (« ${plus.mots.slice(0, 200)} »), et dis franchement ce qui ne va pas. Puis demande-lui, en une question, s'il lui va ou ce qu'il veut changer. D'accord : site.dessiner avec temps:"site" (elle seule est construite, sur une nouvelle carte ; le reste de son site ne bouge pas). Un changement : site.dessiner avec retouches et ses mots. Il n'en veut plus : site.dessiner avec laisser:true. Ne dis jamais « maquette ».` };
     }
     const restes = r.restes, quoi = r.etape === "pages" ? "ses pages" : "son accueil", telephone = r.images.some((x) => x.appareil === "telephone");

@@ -35,6 +35,7 @@ import { venteBoutique, withAchatId, withAchatOptions, withTenueComparison, with
 import { allSections, drawerOf, hasCoque, sansLesCachees, sectionHtml, titreDe, type CtPage, type CtSection, type CustomTheme } from "./theme";
 import { achatEnBoutique } from "./achat-vivant";
 import { airDe, estDessinee, remplirPartie, SOCLE, unSeulEspace } from "./dessinees";
+import { pourLaBoutique } from "./fiches-du-catalogue";
 import { retouchesAuDepart } from "./retouches-au-depart";
 import { freeShippingFrom, type ShopOffers } from "../product-features";
 
@@ -201,21 +202,25 @@ type Ctx = { input: ExportInput; t: CustomTheme; /** La pièce en cours, et si s
 /** Adresse réelle d'une destination de l'aperçu (clé de page, « shop:Famille », « legal:cgv »). */
 function urlOf(c: Ctx, to: string): string {
   const [key, ...rest] = to.split(":"), arg = rest.join(":");
-  const pg = c.t.pages.find((p) => p.key === key);
+  const pg = c.t.pages.find((p) => p.key === key), suivie = c.t.fiches?.[key];
   if (key === "home") return "{{ routes.root_url }}";
   if (key === "shop") return arg ? `{{ routes.collections_url }}/${slug(arg)}` : "{{ routes.all_products_collection_url }}";
   if (key === "cart") return "{{ routes.cart_url }}";
   if (key === "compte") return "{{ routes.account_url }}";
   if (key === "p" && arg) return `{{ routes.root_url }}products/${slug(arg)}`;
+  if (suivie) return `{{ routes.root_url }}products/${suivie}`;
   if (pg && templateOf(pg, false) === "blog") return "{{ routes.root_url }}blogs/journal";
   if (pg && templateOf(pg, false) === "article") return "{{ routes.root_url }}blogs/journal";
   if (pg && templateOf(pg, false) === "search") return "{{ routes.search_url }}";
-  if (key === "product") { const h = pg?.product ?? c.input.products[0]?.handle; return h ? `{{ routes.root_url }}products/${h}` : "{{ routes.all_products_collection_url }}"; }
+  if (key === "product") { const h = pg?.product ?? pg?.vedette ?? c.input.products[0]?.handle; return h ? `{{ routes.root_url }}products/${h}` : "{{ routes.all_products_collection_url }}"; }
   if (pg?.product) return `{{ routes.root_url }}products/${pg.product}`;
   if (pg && collectionOf(key)) return `{{ routes.collections_url }}/${collectionOf(key)}`;
   if (pg && key !== "404") return `{{ routes.root_url }}pages/${pageName(key)}`;
   return "{{ routes.root_url }}";
 }
+
+/** Où un lien de ce site peut mener : ses pages, et la fiche de chaque produit de son catalogue. */
+const destinationsDe = (c: Ctx): string[] => [...c.t.pages.map((pg) => pg.key), ...Object.keys(c.t.fiches ?? {})];
 
 /** Photos : un média de la bibliothèque devient un fichier du thème ; une photo d'exemple bloque. */
 function photos(c: Ctx, html: string, where: string): string {
@@ -424,7 +429,7 @@ function live(c: Ctx, html: string, root: string | null): string {
   if (/\sdata-tn-achat\b/.test(out)) {
     out = withAchatId(achatEnBoutique(out)); // la cible des boutons de rappel (« #tn-achat »)
     // Le vrai choix est la liste des versions de la boutique : la phrase d'option écrite qui double une option du catalogue ne part pas.
-    const fiche = c.input.products.find((x) => x.handle === c.page?.product) ?? (c.page && /^product/.test(c.page.key) ? c.input.products[0] : undefined);
+    const fiche = c.input.products.find((x) => x.handle === c.page?.product) ?? (c.page && !c.page.vedette && /^product/.test(c.page.key) ? c.input.products[0] : undefined);
     if (fiche?.options?.length) out = withAchatOptions(out, fiche.options.map((o) => ({ name: o.name, values: o.values.map((label) => ({ label })) })));
     const label = strip(/<a class="tn-bt"[^>]*data-pogo[^>]*>([\s\S]*?)<\/a>/.exec(out)?.[1] ?? "Ajouter au panier");
     out = out
@@ -666,7 +671,7 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
   const built = validConstruction(s.id, s.construction);
   // Ce que le client a masqué ou recoloré de sa main part avec la pièce.
   const change = retouchesAuDepart(sectionHtml(s), s.css, s.uid);
-  let html = literal(o.header || o.coque === "header" ? change.html : sansLiensMorts(change.html, c.t.pages.map((pg) => pg.key)));
+  let html = literal(o.header || o.coque === "header" ? change.html : sansLiensMorts(change.html, destinationsDe(c)));
   const root = rootOf(html);
   // En-têtes du thème unique : le menu prend la forme de la construction ; photos des familles et produits mis en avant
   // sont lus dans la boutique (collections), jamais figés dans le thème.
@@ -732,7 +737,7 @@ function sectionLiquid(c: Ctx, s: CtSection, o: { header?: boolean; /** Pièce d
  * vers les vraies pages, ses formulaires branchés, son style avec elle.
  */
 function partieEnBoutique(c: Ctx, s: CtSection, where: string): string | null {
-  const pages = c.t.pages.map((pg) => pg.key), change = retouchesAuDepart(sectionHtml(s), s.css, s.uid), co = c.input.company ?? {};
+  const pages = destinationsDe(c), change = retouchesAuDepart(sectionHtml(s), s.css, s.uid), co = c.input.company ?? {};
   const familles = [...new Set(c.input.products.flatMap((p) => p.categories.map((x) => x.trim()).filter(Boolean)))];
   const rempli = remplirPartie(literal(sansLiensMorts(change.html, pages)), { marque: c.input.name, pages, page: c.page?.key ?? null, site: {
     ...(c.input.site ?? {}), shipping: co.shipping ?? null, returns: co.returns ?? null, prestations: c.input.prestations ?? [],
@@ -773,7 +778,8 @@ const BASE_TEMPLATES: Record<string, TemplateJson> = {
 
 /** Le thème sur mesure, prêt pour Shopify : une version de thème du Studio, et tout ce qui reste à régler. */
 export function customThemeSpec(t: CustomTheme, input: ExportInput): ShopifyExport {
-  t = sansLesCachees(t);
+  // La fiche commune ne parle d'aucun produit en particulier : c'est elle que la boutique donne à un produit ajouté plus tard.
+  t = pourLaBoutique(sansLesCachees(t));
   const problems: ExportProblem[] = [], files: Record<string, string> = {};
   const customSections: ThemeSpec["customSections"] = {}, templates: Record<string, TemplateJson> = {}, pages: StorePage[] = [], productSuffixes: Record<string, string> = {};
   const add = (c: Ctx, s: CtSection, o: { header?: boolean; coque?: "header" | "footer"; signe?: boolean } = {}): string | null => { const liquid = sectionLiquid(c, s, o); if (!liquid) return null; const type = `es-custom-${s.uid}`; customSections[type] = { name: nomCourt(titreDe(s)), liquid }; return type; };

@@ -93,9 +93,9 @@ export default async function DiscoveryPage() {
         </div>
         <section id="marque" className={section}>{h(T("Marque", "Brand"), T("Logos, palettes et typographies de marques d'exemple.", "Logos, palettes and typefaces of sample brands."))}<BrandLab brands={brands} /></section>
         <section id="boutique" className={section}>{h(T("Boutique", "Store"), T("Boutiques et site d'exemple, sur ordinateur et sur téléphone.", "Sample stores and website, on desktop and on mobile."))}<StoreDevices stores={stores} /></section>
-        <section id="themes" className={section}>{h(T("Les thèmes", "The themes"), T(`${themes.length} thèmes refaits d'après nos maquettes, ouverts selon votre forfait ; chacun peut servir à tout type de projet.`, `${themes.length} themes rebuilt from our mockups, open according to your plan; each can serve any kind of project.`))}<ThemeGrid directions={themes} /></section>
+        <section id="themes" className={section}>{h(T("Les thèmes", "The themes"), T("Des exemples à parcourir. Votre site à vous ne part d'aucun d'eux : SINA le dessine pour votre marque, page par page, vous le montre, puis le construit.", "Examples to browse. Your own site starts from none of them: SINA draws it for your brand, page by page, shows it to you, then builds it."))}<ThemeGrid directions={themes} /></section>
         <section id="modeles" className={section}>
-          {h(T("Modèles de pages", "Page templates"), T("Avec Développer et Dominer : ajoutez des pages à votre site depuis ces modèles, et donnez à chaque produit ou prestation sa propre mise en page.", "With Grow and Dominate: add pages to your site from these templates, and give each product or service its own layout."))}
+          {h(T("Modèles de pages", "Page templates"), T("Des idées de pages. Sur votre site, une page de plus se dessine dans l'allure du reste : vous dites ce qu'elle doit raconter, SINA vous montre son dessin, puis la pose.", "Page ideas. On your site, an extra page is drawn in the style of the rest: you say what it should tell, SINA shows you the drawing, then adds it."))}
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {PAGE_MODELS.map((m) => (
               <li key={m.id} className="rounded-2xl border border-line bg-card p-4">

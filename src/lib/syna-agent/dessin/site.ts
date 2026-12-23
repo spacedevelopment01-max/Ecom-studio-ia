@@ -37,10 +37,10 @@ import { phraseDuLogoFini } from "../planche-de-marque";
 import { deliveryBlocker } from "../site-checks";
 import type { ToolContext } from "../types";
 import { vouvoie } from "./voix";
-import { avecSesMots, avecSesPhotos, cleDeFiche, CODE_ACCUEIL_SYSTEM, CODE_PAGE_SYSTEM, CodeAccueilSchema, CodePageSchema, CORRIGER_SYSTEM, demandeDeCode, demandeDesFiches, demandeDesMots, destinations, FICHES_ECRITES, FICHES_SYSTEM, FichesSchema, monterLeSite, motsDuSite, MOTS_SYSTEM, MotsSchema, partiePourUnAutre, phraseDuBloc, PHOTOS_PAR_FICHE, rangerLaPage, type Destination, textesDUnePartie, voixDuPlan, type FicheEcrite, type Montrer, type PageMontee, type PartieCodee, type PartieRangeeDuSite, type PhotoDuSite } from "./code";
+import { avecSesMots, avecSesPhotos, cleDeFiche, CODE_ACCUEIL_SYSTEM, CODE_PAGE_SYSTEM, CodeAccueilSchema, CodePageSchema, CORRIGER_SYSTEM, demandeDeCode, demandeDesFiches, demandeDesMots, destinations, FICHES_ECRITES, FICHES_SYSTEM, fichesJugees, FichesSchema, lignesDuJuge, monterLeSite, motsDuSite, MOTS_SYSTEM, MotsSchema, partiePourUnAutre, phraseDuBloc, PHOTOS_PAR_FICHE, rangerLaPage, type Destination, textesDUnePartie, voixDuPlan, type FicheEcrite, type Montrer, type PageMontee, type PartieCodee, type PartieRangeeDuSite, type PhotoDuSite } from "./code";
 import { CODE_OUTPUT_TOKENS, codeModel, DESSIN_COUTS, imageMaxMicro, PHOTOS_ACCUEIL, PHOTOS_PAR_PLANCHE } from "./couts";
 import { dossierDuDessin, identiteDe, plat, produitsDEssai, produitsDuDessin } from "./dossier";
-import { garderSiteDessine, ongletDuSite, siteDessine, type DessinFait, type PageDessinee, type SiteDessine } from "./etat";
+import { garderSiteDessine, ongletDuSite, pagesVoulues, siteDessine, type DessinFait, type PageDessinee, type SiteDessine } from "./etat";
 import { avecSesProduits, photosDesProduits, type DessinPayload } from "./job";
 import { matiereDuSite, montreDeLaPiece, sesPhotos, sesPhotosDites, sesPhotosEnPetit, type Matiere, type ProduitDuSite } from "./matiere";
 import { appliquerJugement, consignesDessins, coqueDuPlan, demandeDeRelecture, demandeImageDEssai, demandeImageDEssaiCorrigee, demandeRelectureImageDEssai, JUGE_SYSTEM, JugementSchema, nettoyerPlan, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, RELECTURE_IMAGE_D_ESSAI_SYSTEM, RelectureImageDEssaiSchema, ROLE_IMAGE_D_ESSAI, SECTIONS_ACCUEIL, slugMarque, type PlanPage, type RelectureImageDEssai, type SectionDuPlan } from "./methode";
@@ -51,6 +51,8 @@ import { defautsDeLaPhoto, demandeDeLaPlanche, demandeDeRelecturePhoto, demandeD
 
 /** Dessins, photos et pages faits en même temps (le prix ne change pas ; son site arrive plus tôt). */
 export const ENSEMBLE = 3;
+/** Le juge des faits, pour la fiche d'autres produits, déjà écrite dans la mise en page validée. */
+export const JUGE_FICHES_SYSTEM = JUGE_SYSTEM.replace("le PLAN d'une page d'accueil contre le DOSSIER du projet, texte par texte, AVANT que la page soit dessinée et payée", "les FICHES de plusieurs produits contre le DOSSIER du projet et la ligne de CHAQUE produit, texte par texte, avant qu'elles soient posées sur le site").replace("Celui qui a fait le plan n'est pas toi.", "Celui qui les a écrites n'est pas toi. Le même texte sur la fiche de deux produits n'est pas un défaut quand il est vrai des deux.");
 /** Le juge des faits, pour plusieurs pages à la fois. */
 export const JUGE_PAGES_SYSTEM = JUGE_SYSTEM.replace("le PLAN d'une page d'accueil", "le PLAN de plusieurs pages d'un même site").replace("AVANT que la page soit dessinée et payée", "AVANT que les pages soient dessinées et payées");
 
@@ -91,7 +93,7 @@ export async function dessinerLaPage(t: Tache, o: { page: PageADessiner; plan: P
 export async function runPages(ctx: JobContext, a: DessinPayload, p: Project) {
   const t: Tache = { ctx, p, capMicro: a.capMicro }, j = journalDe(a.conversationId), deja = siteDessine(p.id);
   if (!deja) throw new UserFacingError(L("Il faut d'abord les dessins de ton accueil : rien n'a été dépensé.", "Your home page drawings come first: nothing was spent."));
-  const logo = logoDuProjet(p), m = matiereDuSite(p), siennes = sesPhotos(p.id, j), strategie = strategieChoisie(j), enPlus = a.enPlus ?? [], dessinees = [...pagesDuSite(m.metier).dessinees, ...enPlus.map((x) => pageEnPlus(x))], vedette = produitVedette(m, deja.accueil.plan);
+  const logo = logoDuProjet(p), m = matiereDuSite(p), siennes = sesPhotos(p.id, j), strategie = strategieChoisie(j), enPlus = pagesVoulues(deja, a.enPlus), dessinees = [...pagesDuSite(m.metier).dessinees, ...enPlus.map((x) => pageEnPlus(x))], vedette = produitVedette(m, deja.accueil.plan);
   const dossier = dossierDuDessin(p, j, { consigne: a.consigne ?? deja.accueil.consigne, retouches: a.retouches }), id = identiteDe(p, menuDessine(dessinees, m.metier.boutique), demandeDuMenu(dessinees, m.metier.boutique));
 
   // 1) Toutes les pages pensées d'un coup : c'est ce qui évite qu'elles se répètent.
@@ -234,7 +236,7 @@ type PhotoRelue = { id: string | null; vu: RelecturePhoto | null; creees: number
  * UNE PHOTO DU SITE, créée, relue seule, refaite UNE fois si le relecteur ne la note pas 8 sur 10. Refusée deux fois : la meilleure des deux
  * est posée et son défaut est dit ; jamais une photo grave (une personne, un texte, un objet faux, un produit qui n'est pas le sien).
  */
-async function photoRelue(t: Tache, v: Voulue, o: Commande): Promise<PhotoRelue> {
+export async function photoRelue(t: Tache, v: Voulue, o: Commande): Promise<PhotoRelue> {
   const premiere = await creerPhoto(t, v, o), v1 = await relirePhoto(t, v, o, premiere, false);
   // Sans relecture : un produit non comparé à sa vraie photo n'est jamais montré ; une autre photo sera vue avec sa page, et c'est dit.
   if (!v1) return { id: o.produit ? null : premiere, vu: null, creees: 1, aDire: o.produit ? "je n'ai pas pu comparer le produit à sa vraie photo" : "je n'ai pas pu la relire seule" };
@@ -340,29 +342,39 @@ export async function photosDesPages(t: Tache, chantiers: readonly Chantier[], o
 
 // ---------------------------------------------------------------- troisième temps : la fiche de chaque produit
 
+/** La fiche validée du produit vedette, partie par partie, avec ses textes et leur place : ce que les fiches des autres reprennent. */
+type FicheValidee = { fiche: Pick<Chantier, "rangees" | "sections" | "piece">; vedette: ProduitDuSite; autres: readonly ProduitDuSite[]; dossier: string; photos: readonly PhotoDuSite[]; aDire: string[]; creer: (v: Voulue, produit: { titre: string; photo: string }) => Promise<PhotoRelue> };
+/** Quel produit montre cette partie : une photo du produit vedette devient la sienne, une photo d'ambiance vaut pour tous. */
+const montreLeProduit = (plan: Pick<SectionDuPlan, "propre" | "produit">) => plan.propre !== false || !!plan.produit;
 /**
- * La fiche validée est celle du produit vedette. Les suivants ont la leur, dans la même mise en page : leurs mots, leur photo. Une partie
- * sans rien de vrai à dire sur eux, ou sans leur photo, ne s'y montre pas. Les produits au-delà partagent une fiche commune : le bloc
- * d'achat et les parties vraies pour toute la marque.
+ * LA FICHE D'AUTRES PRODUITS, dans la mise en page validée : leurs mots, relus par le juge des faits, et leur photo. Une partie sans rien de
+ * vrai à dire sur eux, ou sans leur photo, ne s'y montre pas. À la construction du site (quatre produits), puis pour ceux qu'il ajoute.
  */
-async function fichesDesAutres(t: Tache, o: { fiche: Chantier; vedette: ProduitDuSite; phrase: string | null; m: Matiere; dossier: string; photos: readonly PhotoDuSite[]; aDire: string[]; creer: (v: Voulue, produit: { titre: string; photo: string }) => Promise<PhotoRelue> }): Promise<PageMontee[]> {
-  const { ctx } = t, { fiche, vedette } = o, tous = o.m.produits.filter((x) => x.handle !== vedette.handle), autres = tous.slice(0, FICHES_ECRITES), neuve = (s: CtSection): CtSection => { const uid = newUid(); return { ...s, uid, ...(s.css ? { css: s.css.split(`data-ct="${s.uid}"`).join(`data-ct="${uid}"`) } : {}) }; };
-  const parties = fiche.rangees.map((x) => ({ ...x, plan: fiche.sections[x.n - 1], textes: textesDUnePartie(x.n, x.section.html ?? "") }));
+export async function ecrireLesFiches(t: Tache, o: FicheValidee): Promise<PageMontee[]> {
+  const { ctx } = t, { fiche, vedette, autres } = o, parties = fiche.rangees.map((x) => ({ ...x, plan: fiche.sections[x.n - 1], textes: textesDUnePartie(x.n, x.section.html ?? "") }));
+  const produitDit = (x: ProduitDuSite) => [x.prix, x.fiche, x.familles.join(", ")].filter(Boolean).join(" ; ") || "seulement son nom et sa photo";
   let rendues: FicheEcrite[] = [];
   try {
     rendues = (await ctx.step("fiches", async () => demander(t, "dessin-fiches", DESSIN_COUTS.fiches.max, { task: "strategy", system: FICHES_SYSTEM, promptKey: "syna-dessin-fiches-1", maxTokens: 20_000, usageKey: `${ctx.job.id}:fiches`, routing: { difficulty: "complex", prefer: siteCopyModel() },
-      prompt: demandeDesFiches({ dossier: o.dossier, vedette: vedette.titre, parties: parties.map((x) => ({ n: x.n, nom: x.plan.nom, textes: x.textes })), produits: autres.map((x) => ({ handle: x.handle, titre: x.titre, fiche: [x.prix, x.fiche, x.familles.join(", ")].filter(Boolean).join(" ; ") || "seulement son nom et sa photo" })) }) }, FichesSchema))).fiches;
-  } catch (e) { if (e instanceof CostCapReached) throw e; o.aDire.push("les fiches de tes autres produits partagent une page commune : je n'ai pas pu écrire la leur"); }
-  const ecrites: PageMontee[] = [];
+      prompt: demandeDesFiches({ dossier: o.dossier, vedette: vedette.titre, parties: parties.map((x) => ({ n: x.n, nom: x.plan.nom, textes: x.textes })), produits: autres.map((x) => ({ handle: x.handle, titre: x.titre, fiche: produitDit(x) })) }) }, FichesSchema))).fiches.filter((f) => autres.some((x) => x.handle === f.handle));
+    // Celui qui écrit ne se relit pas : chaque phrase est contrôlée contre la fiche de CE produit-là, avant d'être posée.
+    const lignes = lignesDuJuge(rendues, parties), nomDe = (h: string) => autres.find((x) => x.handle === h)?.titre ?? h;
+    if (lignes.length) {
+      const jugement = await ctx.step("juge-fiches", async () => demander(t, "dessin-juge-fiches", DESSIN_COUTS.jugeFiches.max, { task: "quality_control", system: educated(JUGE_FICHES_SYSTEM, "jugeDessin"), promptKey: "syna-dessin-juge-fiches-1", maxTokens: 14_000, usageKey: `${ctx.job.id}:juge-fiches`, routing: JUGE_ROUTING,
+        prompt: `DOSSIER DU PROJET :\n${o.dossier}\n\nCES PRODUITS (seule leur ligne dit ce qui est vrai d'eux ; ce que le dossier dit de « ${vedette.titre} » n'est vrai que de lui) :\n${autres.map((x) => `- « ${x.titre} » : ${produitDit(x)}`).join("\n")}\n\nPLAN À RELIRE :\n${lignes.map((l, i) => `${i + 1}. [fiche de « ${nomDe(l.handle)} »] ${l.partie === null ? "La phrase sous son nom et son prix" : `« ${parties.find((x) => x.n === l.partie)!.plan.nom} »`} : ${l.textes.map((x) => `« ${x.texte} »`).join(" ")}`).join("\n")}` }, JugementSchema));
+      rendues = fichesJugees(rendues, lignes, jugement.corrections);
+    }
+  } catch (e) { if (e instanceof CostCapReached) throw e; rendues = []; o.aDire.push(autres.length > 1 ? "je n'ai pas pu écrire et relire les fiches de tes autres produits : elles montrent leurs photos, leur prix et leur description" : `je n'ai pas pu écrire et relire la fiche de « ${autres[0]?.titre ?? "ce produit"} » : elle montre ses photos, son prix et sa description`); }
+  const ecrites: PageMontee[] = [], neuve = (s: CtSection): CtSection => { const { pourTous: _p, ...x } = s, uid = newUid(); return { ...x, uid, ...(s.css ? { css: s.css.split(`data-ct="${s.uid}"`).join(`data-ct="${uid}"`) } : {}) }; };
   for (const x of autres) {
     const f = rendues.find((y) => y.handle === x.handle), siennes = x.photos.slice(1), l: CtSection[] = [];
     let creees = 0;
     if (!f) continue;
     for (const r of parties) {
       if (f.retirer.includes(r.n)) continue;
-      const ph = o.photos.find((y) => y.page === "product" && y.section === r.n), montreLui = !!ph && (r.plan.propre !== false || !!r.plan.produit);
+      const ph = o.photos.find((y) => y.page === "product" && y.section === r.n);
       let photo: Parameters<typeof partiePourUnAutre>[3] = null;
-      if (ph && montreLui) {
+      if (ph && montreLeProduit(r.plan)) {
         let id = siennes.shift() ?? null;
         if (!id && x.photos[0] && r.plan.photo && creees < PHOTOS_PAR_FICHE) {
           creees++;
@@ -372,14 +384,20 @@ async function fichesDesAutres(t: Tache, o: { fiche: Chantier; vedette: ProduitD
         if (!as) continue;
         photo = { avant: ph.src, apres: { src: assetUrl({ id: as.id }), width: as.width ?? 1536, height: as.height ?? 1024 } };
       }
-      l.push({ ...neuve(r.section), html: partiePourUnAutre(r.section.html ?? "", r.textes, f.textes, photo) });
+      const html = partiePourUnAutre(r.section.html ?? "", r.textes, f.textes, photo);
+      if (html.trim()) l.push({ ...neuve(r.section), html });
     }
     if (l.length >= 2) ecrites.push({ cle: cleDeFiche(x.handle), nom: x.titre.slice(0, 40), idee: `La fiche de « ${x.titre} », dans la mise en page de la fiche validée.`, google: f.google, produit: x.handle, phrase: f.phrase, parties: l, piece: fiche.piece });
   }
-  const sienne: PageMontee = { cle: "product", nom: fiche.nom, idee: fiche.idee, google: fiche.google, produit: vedette.handle, phrase: o.phrase, parties: parties.map((x) => x.section), piece: fiche.piece };
+  return ecrites;
+}
+/** À la construction : la fiche validée est celle du produit vedette ; au-delà des fiches écrites, les produits partagent une fiche commune, le bloc d'achat et les parties vraies pour toute la marque. */
+async function fichesDesAutres(t: Tache, o: Omit<FicheValidee, "fiche" | "autres"> & { fiche: Chantier; phrase: string | null; m: Matiere }): Promise<PageMontee[]> {
+  const { fiche, vedette } = o, tous = o.m.produits.filter((x) => x.handle !== vedette.handle), ecrites = await ecrireLesFiches(t, { ...o, autres: tous.slice(0, FICHES_ECRITES) }), parties = fiche.rangees.map((x) => x.section);
+  const sienne: PageMontee = { cle: "product", nom: fiche.nom, idee: fiche.idee, google: fiche.google, produit: vedette.handle, phrase: o.phrase, parties, piece: fiche.piece };
   if (ecrites.length === tous.length) return [sienne, ...ecrites];
-  const communes = parties.filter((x) => x.plan.propre === false);
-  return [{ cle: "product", nom: fiche.nom, idee: "La fiche de tous les produits qui n'ont pas encore la leur.", google: null, parties: communes.map((x) => neuve(x.section)), piece: fiche.piece }, { ...sienne, cle: cleDeFiche(vedette.handle), nom: vedette.titre.slice(0, 40) }, ...ecrites];
+  const commune = (s: CtSection): CtSection => { const uid = newUid(); return { ...s, uid, ...(s.css ? { css: s.css.split(`data-ct="${s.uid}"`).join(`data-ct="${uid}"`) } : {}) }; };
+  return [{ cle: "product", nom: fiche.nom, idee: "La fiche de tous les produits qui n'ont pas encore la leur.", google: null, parties: parties.filter((s) => s.pourTous).map(commune), piece: fiche.piece }, { ...sienne, cle: cleDeFiche(vedette.handle), nom: vedette.titre.slice(0, 40) }, ...ecrites];
 }
 
 // ---------------------------------------------------------------- troisième temps : le vrai site
@@ -387,7 +405,7 @@ async function fichesDesAutres(t: Tache, o: { fiche: Chantier; vedette: ProduitD
 /** Une page au travail : son plan, ses dessins, ce que le modèle de code a rendu, et ses parties rangées. `partie` : seulement une partie, à ajouter à cette page. */
 export type Chantier = { partie?: boolean; cle: string; nom: string; idee: string; sections: SectionDuPlan[]; ids: number[]; dessins: DessinFait[]; piece: { id: string; construction: string | null; apres: number } | null; google?: { titre: string; description: string } | null; brut: PartieCodee[]; rangees: PartieRangeeDuSite[]; absentes: number[] };
 /** Ce que rend le site fini : ce que SINA relit, et ce que l'onglet montre. `ajout` : seule cette page, ou cette partie, vient d'être posée. */
-export type SiteFait = { etape: "site"; ajout?: { genre: "page" | "partie"; nom: string; page: string; dansLeMenu: boolean }; captures: { page: string; appareil: string; assetId: string }[]; pages: { nom: string; parties: number; note: number | null }[]; photos: { creees: number; refaites: number; dejaLa: number; remplacees: number }; regards: { page: string; note: number; avis: string; repris: boolean }[]; reste: string[]; pret: boolean };
+export type SiteFait = { etape: "site"; ajout?: { genre: "page" | "partie"; nom: string; page: string; dansLeMenu: boolean; /** Posée sur la fiche de tous ses produits. */ toutes?: boolean }; /** Seules ces fiches de produits viennent d'être écrites. */ fiches?: { cle: string; nom: string }[]; captures: { page: string; appareil: string; assetId: string }[]; pages: { nom: string; parties: number; note: number | null }[]; photos: { creees: number; refaites: number; dejaLa: number; remplacees: number }; regards: { page: string; note: number; avis: string; repris: boolean }[]; reste: string[]; pret: boolean };
 
 /** Remplaçables par les tests (aucun navigateur, aucun envoi). */
 export const siteDessineDeps: { controler?: typeof controlerPages; image?: typeof controleParImage } = {};

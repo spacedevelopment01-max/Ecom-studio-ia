@@ -20,6 +20,7 @@ import { companyOf } from "../activity";
 import { authenticSection, FEATURED_ROLE, libSection, SHELL_ROLES } from "./library";
 import { customThemeExport, installCustomTheme } from "./install";
 import { siteDessine } from "./dessinees";
+import { siteDuClient } from "./site-du-client";
 import { proposeMenu, validMenu } from "./menu";
 import { versionDefaite } from "../parcours-actions";
 import { menuProducts } from "./render";
@@ -239,7 +240,7 @@ export const pageObligatoire = (t: CustomTheme, projectId: string, key: string) 
 
 /** Applique UN geste du client et enregistre une version. `rev` : la version qu'il avait sous les yeux. */
 export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev: number; uid?: string; page?: string; dit: string } {
-  const avant = loadCustomTheme(projectId);
+  const avant = siteDuClient(projectId);
   if (!avant) throw new HttpError(404, L("Aucun site à modifier pour l'instant.", "No site to edit yet."));
   if (avant.rev !== rev) throw new HttpError(409, L("Votre site vient de changer ailleurs. L'aperçu se recharge : refaites votre changement sur cette version.", "Your site just changed elsewhere. The preview is reloading: make your change again on this version."), "site_change");
   if (g.action === "annuler") {
@@ -365,6 +366,7 @@ export function modifierSonSite(projectId: string, g: Geste, rev: number): { rev
   } else if (g.action === "page-retirer") {
     const pg = t.pages.find((p) => p.key === g.page);
     if (!pg) throw new HttpError(404, L("Cette page n'est plus dans votre site.", "This page is no longer on your site."));
+    if (pg.suit) throw new HttpError(409, L(`« ${pg.label} » suit votre catalogue : elle part toute seule quand le produit n'y est plus.`, `“${pg.label}” follows your catalogue: it goes away by itself when the product is no longer in it.`));
     if (pageObligatoire(t, projectId, g.page)) throw new HttpError(409, L(`« ${pg.label} » est une page dont tout site a besoin. Vous pouvez la renommer, ou changer ce qu'elle contient.`, `Every site needs “${pg.label}”. You can rename it or change what it contains.`));
     t.pages = t.pages.filter((p) => p.key !== g.page);
     if (t.menu) t.menu = validMenu(t, t.menu).menu;
@@ -411,12 +413,12 @@ export function versionPreparee(projectId: string): (Prepare & { aJour: boolean;
 }
 
 export function etatDuSite(projectId: string) {
-  const t = loadCustomTheme(projectId);
+  const t = siteDuClient(projectId);
   if (!t) return null;
   const p = loadProject(projectId), prepare = versionPreparee(projectId), hist = customThemeHistory(projectId);
   return {
     rev: t.rev, services: p.business === "services", dessine: siteDessine(t),
-    pages: t.pages.map((pg) => ({ key: pg.key, label: pg.label, obligatoire: pageObligatoire(t, projectId, pg.key), sections: pg.sections.map((s) => sectionVue(t, s.uid)!) })),
+    pages: t.pages.map((pg) => ({ key: pg.key, label: pg.label, obligatoire: !!pg.suit || pageObligatoire(t, projectId, pg.key), ...(pg.suit && pg.product ? { suit: true } : {}), sections: pg.sections.map((s) => sectionVue(t, s.uid)!) })),
     autour: allSections(t).filter((x) => !x.page).map((x) => sectionVue(t, x.s.uid)!),
     menu: t.menu ?? [], destinations: destinations(t, projectId),
     palette: [...new Set(Object.values(p.brand?.palette ?? {}).filter((c): c is string => typeof c === "string" && COULEUR.test(c)))],

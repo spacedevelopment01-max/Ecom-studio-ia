@@ -32,6 +32,7 @@ import { factLine } from "../activity";
 import { avecLesFaitsConnus } from "./site-facts";
 import { reglagesAttrs, reglagesDePage, signeDe, signeSurPage } from "./signatures";
 import { airDe, estDessinee, marquerLesManques, remplirPartie, SOCLE, unSeulEspace } from "./dessinees";
+import { suivreSonCatalogue } from "./site-du-client";
 import { produitsDessinesALEssai } from "../dessin/essai";
 
 /** Feuilles ou scripts des sections à tenue réellement présents dans public/sections (un module sans script n'en charge pas). */
@@ -368,8 +369,8 @@ const SETTINGS_JS = `(function(){var D=document.documentElement.dataset;
 const NAV_JS = `(function(){
   var wrap=document.querySelector(".tb-wrap"),pages=[].slice.call(document.querySelectorAll(".tb-pg"));
   var bar=document.querySelector(".tb-bar");function barH(){if(bar)document.documentElement.style.setProperty("--tb-h",bar.offsetHeight+"px")}barH();addEventListener("resize",barH);
-  // « shop:Femme » filtre la grille, « legal:cgv » ouvre l'onglet, « article:lin » montre cet article
-  function go(p){var a=String(p).split(":"),k=a[0],arg=a.slice(1).join(":");var pg=document.querySelector('.tb-pg[data-pg="'+k+'"]');if(!pg)return;pages.forEach(function(x){x.hidden=x.dataset.pg!==k});if(wrap){if(pg.hasAttribute("data-coque"))wrap.setAttribute("data-coque","");else wrap.removeAttribute("data-coque")}if(pg.dataset.seoTitle){document.title=pg.dataset.seoTitle;var md=document.querySelector('meta[name="description"]');if(!md){md=document.createElement("meta");md.name="description";document.head.appendChild(md)}md.content=pg.dataset.seoDesc||""}
+  // « shop:Femme » filtre la grille, « legal:cgv » ouvre l'onglet, « article:lin » montre cet article, « p:carafe » la fiche de ce produit
+  function go(p){var a=String(p).split(":"),k=a[0],arg=a.slice(1).join(":");if(k==="p"){var f=pages.filter(function(x){return x.dataset.pgProduit===arg})[0]||pages.filter(function(x){return x.dataset.pg==="shop"})[0]||pages.filter(function(x){return x.dataset.pg==="product"})[0];if(!f)return;k=f.dataset.pg;arg=""}var pg=document.querySelector('.tb-pg[data-pg="'+k+'"]');if(!pg)return;pages.forEach(function(x){x.hidden=x.dataset.pg!==k});if(wrap){if(pg.hasAttribute("data-coque"))wrap.setAttribute("data-coque","");else wrap.removeAttribute("data-coque")}if(pg.dataset.seoTitle){document.title=pg.dataset.seoTitle;var md=document.querySelector('meta[name="description"]');if(!md){md=document.createElement("meta");md.name="description";document.head.appendChild(md)}md.content=pg.dataset.seoDesc||""}
     document.querySelectorAll("[data-pgb]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.pgb===k))});
     var arts=pg.querySelectorAll("[data-tbart]");if(arts.length){var want=arg||arts[0].dataset.tbart;[].forEach.call(arts,function(x){x.hidden=x.dataset.tbart!==want})}
     window.scrollTo(0,0);try{parent.postMessage({source:"ct-preview",type:"page",page:k},"*")}catch(e){}
@@ -579,7 +580,8 @@ function projectAddress(projectId: string): string | null {
 export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { business?: Project["business"]; platform?: Project["platform"] }, t: CustomTheme, o: RenderOptions = {}): string {
   // Les polices dans leur rôle de la planche, même pour une marque enregistrée avant la correction du 29 novembre 2026.
   p = avecLesPolicesDeLaMarque(p);
-  t = sansLesCachees(t);
+  // Le site suit son catalogue : la fiche d'un produit ajouté depuis y est déjà, celle d'un produit parti ne s'y montre plus.
+  t = sansLesCachees(suivreSonCatalogue(p.id, t));
   // Une information donnée depuis la création (sa livraison, ses horaires) se montre à la place de son « À compléter ».
   try { t = avecLesFaitsConnus(loadProject(p.id), t).t; } catch { /* un projet d'essai sans fiche : le site se montre tel quel */ }
   const lib = sectionLibrary();
@@ -605,7 +607,7 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   const buyOf = (pg: CtPage) => (pg.product ? (() => { try { return tenueBuyData(p.id, pg.product, t) ?? tnBuy; } catch { return tnBuy; } })() : tnBuy);
   const pay = (p.platform ?? "shopify") === "shopify" && !t.pages.some((pg) => pg.key === "commande") ? "Sur ta boutique Shopify, ce bouton ouvre le paiement sécurisé de Shopify." : null;
   const pre = `window.CT_PAY=${JSON.stringify(pay).replace(/</g, "\\u003c")};window.TB_MAP=${JSON.stringify(linkMap(t))};window.CT_NAME=${JSON.stringify(name)};window.CT_DEMO=${JSON.stringify(DEMO_BRANDS.flatMap((d) => [d, d.toUpperCase()]).map((d) => d.replace(/\s+/g, "\\s+")))};window.CT_LOGO=${JSON.stringify(p.brand?.logo?.assetId ? assetUrl({ id: p.brand.logo.assetId }) : null)};(function(D){var F=${JSON.stringify(flags)};for(var k in F)D[k]=F[k]})(document.documentElement.dataset);`;
-  const bar = t.pages.map((pg, i) => `<button type="button" data-pgb="${esc(pg.key)}" aria-pressed="${i === 0}">${esc(pg.label)}</button>`).join("");
+  const bar = t.pages.filter((pg) => !pg.suit || !pg.product).map((pg, i) => `<button type="button" data-pgb="${esc(pg.key)}" aria-pressed="${i === 0}">${esc(pg.label)}</button>`).join("");
   const address = projectAddress(p.id);
   // Le menu calculé depuis le catalogue (proposé par SINA, corrigé par le client) remplace les liens d'exemple de l'en-tête.
   // En-têtes du thème unique : la forme du menu suit la construction, ses photos et ses produits sont ceux du catalogue ;
@@ -618,7 +620,7 @@ export function renderCustomTheme(p: Pick<Project, "id" | "name" | "brand"> & { 
   // quand elle est affichée, rien du site ne se pose autour (règle « data-coque » de la feuille, posée par la navigation).
   // Le signe de la marque (signatures.ts) : sur l'ouverture, un moment du milieu et la fin de l'accueil, la fin des autres pages importantes.
   const signe = signeDe(t.tenue);
-  const body = t.pages.map((pg, i) => `<main class="tb-pg" data-pg="${esc(pg.key)}"${hasCoque(pg) ? " data-coque" : ""}${pg.seo ? ` data-seo-title="${esc(pg.seo.title)}" data-seo-desc="${esc(pg.seo.description)}"` : ""}${i ? " hidden" : ""}>${hasCoque(pg) ? `${shell(pg.coque!.header, "en-tête")}\n` : ""}${signeSurPage(pg.key, reglagesDePage(t.famille, pg.key, pg.sections).map((s) => estDessinee(s) ? dessinee(s, pg.key) : withTenueAchat(realMap(withTenueSite(withTenuePrestations(withTenueProducts(withTenueBuyBlock(withRealBuyBlock(marque(s, "page", p.business === "services" ? "services" : "products"), buy), buyOf(pg)), listedProducts(tnProducts, pg.key)), tnPrestations), site), address), p.id, pg.product, { selecteur: !pg.sections.some((x) => x.id === "tn-versions"), fiches })), signe).join("\n")}${hasCoque(pg) ? `\n${shell(pg.coque!.footer, "pied de page")}` : ""}</main>`).join("\n");
+  const body = t.pages.map((pg, i) => `<main class="tb-pg" data-pg="${esc(pg.key)}"${pg.product ? ` data-pg-produit="${esc(pg.product)}"` : ""}${hasCoque(pg) ? " data-coque" : ""}${pg.seo ? ` data-seo-title="${esc(pg.seo.title)}" data-seo-desc="${esc(pg.seo.description)}"` : ""}${i ? " hidden" : ""}>${hasCoque(pg) ? `${shell(pg.coque!.header, "en-tête")}\n` : ""}${signeSurPage(pg.key, reglagesDePage(t.famille, pg.key, pg.sections).map((s) => estDessinee(s) ? dessinee(s, pg.key) : withTenueAchat(realMap(withTenueSite(withTenuePrestations(withTenueProducts(withTenueBuyBlock(withRealBuyBlock(marque(s, "page", p.business === "services" ? "services" : "products"), buy), buyOf(pg)), listedProducts(tnProducts, pg.key)), tnPrestations), site), address), p.id, pg.product, { selecteur: !pg.sections.some((x) => x.id === "tn-versions"), fiches })), signe).join("\n")}${hasCoque(pg) ? `\n${shell(pg.coque!.footer, "pied de page")}` : ""}</main>`).join("\n");
   // Sections de tout le site : le bandeau au-dessus de l'en-tête ; les fenêtres (cookies, âge, discussion) posées en bas de l'écran.
   const extras = (group: "bandeau" | "partout") => [...(t.extras ?? []), ...(drawer && !(t.extras ?? []).includes(drawer) ? [drawer] : [])].filter((s) => (tenueSection(s.id)?.group ?? "partout") === group).map((s) => withTenueAchat(withTenueSite(marque(s, "page"), site), p.id)).join("\n");
   const windows = extras("partout"), agenda = p.business === "services" ? lienRdv(p.id) : null;

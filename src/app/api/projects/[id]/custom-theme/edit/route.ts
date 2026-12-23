@@ -5,7 +5,7 @@ import { HttpError, ownedProject, requireUser } from "@/lib/auth";
 import { L } from "@/lib/i18n-server";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
 import { avantLaMiseEnLigne, CHEMIN, decrire, etatDuSite, GESTE, modifierSonSite, preparerLaMiseEnLigne, sectionsAjoutables } from "@/lib/syna-agent/custom-theme/edition";
-import { loadCustomTheme } from "@/lib/syna-agent/custom-theme/theme";
+import { siteDuClient } from "@/lib/syna-agent/custom-theme/site-du-client";
 import { siteVuEnLigne } from "@/lib/sites/a-jour";
 
 export const runtime = "nodejs";
@@ -27,7 +27,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const b = (await req.json().catch(() => ({}))) as { action?: string; rev?: unknown };
   const rev = typeof b.rev === "number" ? b.rev : -1;
   if (b.action === "lire") {
-    const v = LIRE.parse(b), t = loadCustomTheme(project.id);
+    const v = LIRE.parse(b), t = siteDuClient(project.id);
     if (!t) throw new HttpError(404, L("Aucun site à modifier pour l'instant.", "No site to edit yet."));
     return Response.json(decrire(project.id, t, v.uid, v), sansCache);
   }

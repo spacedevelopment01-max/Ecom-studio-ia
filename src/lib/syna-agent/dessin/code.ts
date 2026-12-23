@@ -132,7 +132,8 @@ export function rangerLaPage(parties: readonly PartieCodee[], o: { cle: string; 
     if (s.vit && !r.html.includes(`data-liste="${s.vit}"`)) defauts.push(`la liste « ${s.vit} » doit être vivante (data-liste="${s.vit}" avec une carte modèle)`);
     let css = "";
     try { css = rangerFeuille(p.css, repereDe(uid)).css; } catch (e) { defauts.push((e as Error).message); }
-    rangees.push({ n, defauts, section: partieDuSite(uid, s.nom, insecables(r.html), css, s.pourquoi) });
+    // Sur la fiche d'un produit : ce qui est vrai de toute la marque, sans montrer ce produit-là, se reprend sur la fiche des autres.
+    rangees.push({ n, defauts, section: { ...partieDuSite(uid, s.nom, insecables(r.html), css, s.pourquoi), ...(o.cle === "product" && s.propre === false && !(s.photo && s.produit) ? { pourTous: true } : {}) } });
   }
   return { rangees, absentes };
 }
@@ -228,8 +229,28 @@ export function textesDUnePartie(n: number, html: string): TexteDePartie[] {
   }
   return out;
 }
-export const FichesSchema = z.object({ fiches: z.array(z.object({ handle: z.string().max(120), phrase: z.string().max(280).nullable().optional().catch(null), textes: z.array(z.object({ id: z.string().max(12), texte: z.string().min(1).max(700) })).max(120), retirer: z.array(z.number().int().min(1).max(12)).max(10), google: z.object({ titre: z.string().max(90), description: z.string().max(220) }).nullable().optional().catch(null) })).max(8) });
+export const FichesSchema = z.object({ fiches: z.array(z.object({ handle: z.string().max(120), phrase: z.string().max(280).nullable().optional().catch(null), textes: z.array(z.object({ id: z.string().max(12), texte: z.string().max(700) })).max(120), retirer: z.array(z.number().int().min(1).max(12)).max(10), google: z.object({ titre: z.string().max(90), description: z.string().max(220) }).nullable().optional().catch(null) })).max(8) });
 export type FicheEcrite = z.infer<typeof FichesSchema>["fiches"][number];
+/** Les fiches écrites, dites au juge des faits : une ligne par produit et par partie, et sa phrase sous le nom et le prix. */
+type LigneDuJuge = { handle: string; /** null : la phrase du bloc d'achat. */ partie: number | null; textes: { id: string | null; texte: string }[] };
+export const lignesDuJuge = (fiches: readonly FicheEcrite[], parties: readonly { n: number; textes: readonly TexteDePartie[] }[]): LigneDuJuge[] => fiches.flatMap((f) => [
+  ...(f.phrase?.trim() ? [{ handle: f.handle, partie: null, textes: [{ id: null, texte: f.phrase.trim() }] }] : []),
+  ...parties.filter((p) => !f.retirer.includes(p.n)).map((p) => ({ handle: f.handle, partie: p.n, textes: p.textes.map((t) => ({ id: t.id, texte: f.textes.find((x) => x.id === t.id)?.texte.trim() ?? t.texte })) })),
+]);
+/** Les corrections du juge, posées sur les fiches (sans IA) : un texte remplacé, ou retiré quand il n'y a rien de vrai à dire à sa place. */
+export function fichesJugees(fiches: readonly FicheEcrite[], lignes: readonly LigneDuJuge[], corrections: readonly { section: number; avant: string; apres: string }[]): FicheEcrite[] {
+  const out: FicheEcrite[] = JSON.parse(JSON.stringify(fiches)), net = (t: string) => t.trim().replace(/^[«"“„]\s*/, "").replace(/\s*[»"”]$/, "").trim();
+  for (const c of corrections) {
+    const l = lignes[c.section - 1], f = l && out.find((x) => x.handle === l.handle), avant = net(c.avant), apres = net(c.apres);
+    if (!l || !f || !avant) continue;
+    const t = l.textes.find((x) => x.texte === avant) ?? l.textes.find((x) => x.texte.includes(avant));
+    if (!t) continue;
+    const neuf = t.texte === avant ? apres : apres ? t.texte.replace(avant, apres) : t.texte.replace(avant, "").replace(/\s+/g, " ").trim();
+    t.texte = neuf;
+    if (t.id === null) f.phrase = neuf || null; else f.textes = [...f.textes.filter((x) => x.id !== t.id), { id: t.id, texte: neuf }];
+  }
+  return out;
+}
 export const FICHES_SYSTEM = `Tu es le concepteur-rédacteur d'une petite marque. La fiche de son produit vedette est écrite et validée. Tu écris la même fiche pour chacun des AUTRES produits : même mise en page, même voix, mais des textes vrais pour LUI.
 - Pour chaque texte numéroté : son équivalent pour ce produit, de la même longueur à peu près. Un texte vrai pour tous les produits (la fabrication, la livraison, une question générale) ne se rend pas : il reste.
 - Une partie dont le dossier ne dit rien de vrai pour ce produit va dans retirer (son numéro). N'invente jamais une matière, une mesure, un usage ni une promesse pour la remplir.
@@ -241,13 +262,18 @@ export const demandeDesFiches = (o: { dossier: string; vedette: string; parties:
   `LA FICHE DE « ${o.vedette} », partie par partie :\n${o.parties.map((p) => `Partie ${p.n} « ${p.nom} »\n${p.textes.map((t) => `  ${t.id} : ${t.texte}`).join("\n")}`).join("\n")}`,
   `LES PRODUITS À ÉCRIRE :\n${o.produits.map((p) => `- handle « ${p.handle} », « ${p.titre} » : ${p.fiche}`).join("\n")}`,
 ].join("\n\n");
-/** La clé de la page d'un produit, la même que partout dans le Studio. */
-export const cleDeFiche = (handle: string): string => `product-${handle}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 40).replace(/-+$/, "");
-/** La partie réécrite pour un autre produit : mêmes balises, ses mots, sa photo. */
+export { cleDeFiche } from "../custom-theme/fiches-du-catalogue";
+/** Le texte que le juge des faits a retiré : sa balise s'en va avec lui. */
+const RETIRE = "\u2063";
+/** La partie réécrite pour un autre produit : mêmes balises, ses mots, sa photo ; un texte vide est retiré avec sa balise, jamais remplacé par un trou (chaîne vide : il n'en reste rien). */
 export function partiePourUnAutre(html: string, textes: readonly TexteDePartie[], ecrits: readonly { id: string; texte: string }[], photo: { avant: string; apres: { src: string; width: number; height: number } } | null): string {
   const par = new Map(ecrits.map((x) => [x.id, x.texte.trim()])), esc = (t: string) => insecables(t).replace(/&(?!\w+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   let out = html;
-  for (const t of [...textes].sort((a, b) => b.debut - a.debut)) { const r = par.get(t.id); if (r) out = out.slice(0, t.debut) + esc(r) + out.slice(t.fin); }
+  for (const t of [...textes].sort((a, b) => b.debut - a.debut)) { const r = par.get(t.id); if (r !== undefined) out = out.slice(0, t.debut) + (esc(r) || RETIRE) + out.slice(t.fin); }
+  // La balise d'un texte retiré s'en va, puis celle qui ne contenait qu'elle, et ainsi de suite ; une partie vidée ne se montre pas.
+  const vide = new RegExp(`<([a-z][a-z0-9]*)\\b[^>]*>(?:\\s|${RETIRE})*${RETIRE}(?:\\s|${RETIRE})*</\\1>`, "g");
+  for (let avant = ""; avant !== out;) { avant = out; out = out.replace(vide, RETIRE); }
+  out = out.split(RETIRE).join("");
   // Sa photo prend la place de l'autre, avec sa propre taille : rien ne saute à l'affichage.
   if (photo) out = out.replace(/<img\b[^>]*>/g, (img) => (img.includes(photo.avant) ? img.replace(photo.avant, photo.apres.src).replace(/\swidth="\d+"/, ` width="${photo.apres.width}"`).replace(/\sheight="\d+"/, ` height="${photo.apres.height}"`) : img));
   return out;

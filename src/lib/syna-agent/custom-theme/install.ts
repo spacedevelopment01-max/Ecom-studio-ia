@@ -26,7 +26,9 @@ import type { ThemeSpec } from "../../theme/spec";
 import { validateCustomSection, validateSpec } from "../../theme/ops";
 import { linkMap, priceNotes, tenuePrestations, titleWeight } from "./render";
 import { prixDePrestation } from "./tenue";
-import { allSections, loadCustomTheme } from "./theme";
+import { allSections } from "./theme";
+import { pourLaBoutique } from "./fiches-du-catalogue";
+import { siteDuClient } from "./site-du-client";
 import { textesDExemple } from "./brand";
 import { avecLesFaitsConnus } from "./site-facts";
 import { tenueMetiers, tenueVitrine } from "./tenue-data";
@@ -81,9 +83,9 @@ export function remisesDuProjet(projectId: string, offres: ShopOffers | null, sp
 
 /** Le thème sur mesure du projet converti pour Shopify, avec tout ce que les contrôles relèvent. Rien n'est enregistré. */
 export function customThemeExport(projectId: string, o: { dropMissing?: boolean } = {}): ShopifyExport {
-  const p = avecLesPolicesDeLaMarque(loadProject(projectId)), garde = loadCustomTheme(projectId);
+  const p = avecLesPolicesDeLaMarque(loadProject(projectId)), garde = siteDuClient(projectId);
   if (!garde) throw new Error("Aucun thème sur mesure à mettre en boutique.");
-  const t = avecLesFaitsConnus(p, garde).t;
+  const t = pourLaBoutique(avecLesFaitsConnus(p, garde).t);
   const business = p.business === "services" ? "services" as const : "products" as const;
   const products = business === "services" ? [] : (() => { try { return listProducts(projectId).filter((x) => x.status === "active"); } catch { return []; } })();
   const company = (() => { try { return companyOf(projectId) as { shipping?: string; returns?: string; email?: string; phone?: string; address?: string; addressDiscreet?: boolean }; } catch { return {}; } })();

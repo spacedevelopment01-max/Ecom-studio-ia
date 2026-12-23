@@ -10,6 +10,7 @@ import { estSaPhoto } from "../../quality/usable";
 import { suiviAllume } from "../../suivi/reglages";
 import type { AgentTool, Change } from "../types";
 import { cents, euros, project, same } from "./common";
+import { saFicheSimple } from "../custom-theme/site-du-client";
 
 const view = (x: StudioProduct) => ({
   id: x.id, version: x.version, handle: x.handle, status: x.status, title: x.data.title, price: euros(x.data.price), compareAt: euros(x.data.compareAt), currency: x.data.currency,
@@ -81,8 +82,8 @@ const createTool: AgentTool<z.infer<typeof ProductFields>> = {
   run: (ctx, a) => {
     const p = project(ctx);
     const created = createProduct(p.id, toInput(a) as any);
-    const read = getProduct(p.id, created.id);
-    return { ok: true, summary: L(`« ${read.data.title} » est dans ton catalogue${read.data.price != null ? `, à ${prixLu(read.data.price, read.data.currency)}` : ", sans prix pour l'instant"}${read.status === "draft" ? ", en brouillon" : ""}.`, `“${read.data.title}” is in your catalogue${read.data.price != null ? `, at ${prixLu(read.data.price, read.data.currency)}` : ", no price yet"}${read.status === "draft" ? ", as a draft" : ""}.`), data: view(read), changes: [{ module: "catalogue", object: `produit ${read.data.title}`, summary: L("création", "created"), after: view(read), verified: true }] };
+    const read = getProduct(p.id, created.id), fiche = saFicheSimple(p.id, read.handle);
+    return { ok: true, ...(fiche ? { hint: `Sa fiche est déjà sur son site, simple, faite toute seule : ses photos, son prix, sa description, et les parties vraies pour toute la marque. Dis-le-lui, puis propose de l'écrire comme ses autres fiches : site.dessiner, fiches:["${read.data.title}"].` } : {}), summary: L(`« ${read.data.title} » est dans ton catalogue${read.data.price != null ? `, à ${prixLu(read.data.price, read.data.currency)}` : ", sans prix pour l'instant"}${read.status === "draft" ? ", en brouillon" : ""}.`, `“${read.data.title}” is in your catalogue${read.data.price != null ? `, at ${prixLu(read.data.price, read.data.currency)}` : ", no price yet"}${read.status === "draft" ? ", as a draft" : ""}.`), data: view(read), changes: [{ module: "catalogue", object: `produit ${read.data.title}`, summary: L("création", "created"), after: view(read), verified: true }] };
   },
 };
 

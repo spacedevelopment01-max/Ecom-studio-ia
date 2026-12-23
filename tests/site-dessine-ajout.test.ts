@@ -58,7 +58,20 @@ describe("avant que son site soit construit : ce qu'il demande en plus rejoint s
     expect(t.menu!.map((m) => m.to)).toEqual(["shop", "les-ateliers", "about", "aide", "contact"].filter((k) => t.menu!.some((m) => m.to === k)));
     expect(t.menu!.some((m) => m.to === "les-ateliers")).toBe(true);
     expect(t.footer!.html).toContain('data-go="les-ateliers"');
-  }, 120_000);
+    // Il refait tout son site : la page qu'il avait demandée revient avec les autres, sans qu'il ait à la redire ; retirée de son site, non.
+    await tache(c, { phase: "dessins" }, a);
+    expect(E.siteDessine(c.pid)!.voulues).toMatchObject([{ cle: "les-ateliers", nom: "Les ateliers" }]);
+    const carte = await fr(async () => T.dessinTool.preview!(outil(c), { temps: "pages" } as never));
+    expect(carte).toMatch(/avec « Les ateliers » comme sur ton site d'avant/); expect((await devis(c, { temps: "pages" }))!.probableMicro).toBe(avec!.probableMicro);
+    await tache(c, { phase: "pages" }, a);
+    expect(E.siteDessine(c.pid)!.pages!.liste.map((x) => x.cle)).toContain("les-ateliers");
+    expect(E.pagesARetrouver({ ...E.siteDessine(c.pid)!, site: { tache: "x", at: 1 } }, ["home", "contact"])).toEqual([]);
+  }, 180_000);
+
+  it("une page qui rejoint son menu a un nom : sans lui, SINA le demande au lieu d'en prendre un au hasard", async () => {
+    const c = await client(false); await tache(c, { phase: "dessins" }, repondre(PLAN_BOUTIQUE));
+    await expect(devis(c, { ajout: { quoi: "une page pour mes ateliers du samedi" } })).rejects.toMatchObject({ internal: true, message: expect.stringMatching(/Donne-lui un nom/) });
+  }, 60_000);
 
   it("une partie de plus sur un dessin : elle rejoint celui de sa voisine, seul refait ; les numéros des autres suivent", async () => {
     const c = await client(false), a = repondre(PLAN_BOUTIQUE);
