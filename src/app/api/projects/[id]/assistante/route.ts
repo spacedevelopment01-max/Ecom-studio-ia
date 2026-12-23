@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { HttpError } from "@/lib/auth";
 import { budgetPctText } from "@/lib/ai/budget-pct";
-import { jsonCallMaxMicro } from "@/lib/ai/llm";
+import { estimateCallMicro } from "@/lib/ai/llm";
 import { body, handle, ok } from "@/lib/http";
 import { L } from "@/lib/i18n-server";
 import { TEXT_MODEL_BY_TIER } from "@/lib/orchestrator/policy";
@@ -19,8 +19,11 @@ export type VueAssistante = {
   plafond: number; part: number; cout: string;
   questions: ReturnType<typeof questionsSansReponse>; reponses: ReturnType<typeof reponsesApprises>;
 };
-/** Une réponse, au probable : ce qu'elle sait relu, deux ou trois phrases écrites. Dit en part de son budget d'IA du mois, jamais en euros. */
-const coutDUneReponse = () => Math.ceil((jsonCallMaxMicro("anthropic", TEXT_MODEL_BY_TIER.strong, 2500, 300, 300, "low")?.maxMicro ?? 20_000) / 2);
+/**
+ * Une réponse, au probable : ce qu'elle sait relu, deux ou trois phrases écrites. Dit en part de son budget d'IA du mois, jamais en euros.
+ * 23 décembre 2026 : la moitié du pire cas annonçait près de six fois son vrai prix (le pire cas compte une longue réflexion).
+ */
+const coutDUneReponse = () => estimateCallMicro("anthropic", TEXT_MODEL_BY_TIER.strong, 2_500, 300) ?? 15_000;
 const vue = (p: { id: string; userId: string }): VueAssistante => ({
   ouverte: suiviAllume("assistante"), allumee: assistanteAllumee(p.id), enLigne: !!adressePubliqueDuSite(p.id), plafond: PLAFOND_JOUR, part: PART_DU_MOIS,
   cout: budgetPctText(p.userId, coutDUneReponse(), p.id), questions: questionsSansReponse(p.id), reponses: reponsesApprises(p.id),

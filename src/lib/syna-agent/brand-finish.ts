@@ -76,19 +76,22 @@ export const FinishPayload = z.object({ slots: z.array(z.enum(CREATED_SLOTS)).op
 
 export async function runBrandFinish(o: {
   ctx: JobContext; ai: ChainAi; projectId: string; userId: string; conversationId: string; brief: string; kind: "produits" | "services";
-  slots?: ImageSlot[]; guidance?: string; /** La planche en vrai : ses produits imaginés refaits avec les photos du client. */ produitsEnVrai?: boolean;
+  slots?: ImageSlot[]; guidance?: string; /** La planche en vrai : ses produits imaginés refaits avec les photos du client. */ produitsEnVrai?: boolean; /** La planche en vrai : ces images-là, refaites avec ses mots (`guidance`). */ casesEnVrai?: string[];
 }) {
   const { ctx, ai } = o, who = { userId: o.userId, projectId: o.projectId };
   const j = journeyOf(o.conversationId), p = loadProject(o.projectId);
-  if (o.produitsEnVrai) {
+  if (o.produitsEnVrai || o.casesEnVrai?.length) {
     const r0 = chosenRoute(j), ev = j.plancheEnVrai;
     if (!r0 || !ev) throw new UserFacingError(L("Ta planche en vrai n'est pas encore faite : rien n'a été décompté.", "Your full-resolution board is not done yet. Nothing was charged."));
     const T = await import("./planche-en-vrai-tache");
-    ctx.progress(0.1, L("Je refais tes produits avec tes photos", "Redoing your products with your photos"));
+    const cases = o.casesEnVrai?.length ? T.casesDemandees(o.casesEnVrai, ev) : null;
+    ctx.progress(0.1, cases ? L(cases.length > 1 ? "Je refais ces images de ta planche" : "Je refais cette image de ta planche", "Redoing these board images") : L("Je refais tes produits avec tes photos", "Redoing your products with your photos"));
     const enVraiAi = T.plancheEnVraiDeps.ai ? T.plancheEnVraiDeps.ai(ctx.job.id) : T.vraisAppelsEnVrai({ ...who, jobId: ctx.job.id });
-    const etat = await T.refaireLesProduitsEnVrai({ ctx, ai: enVraiAi, who, route: r0, etat: ev, personnes: peopleAllowed(o.projectId) });
-    updateJourney(o.conversationId, (x) => { x.plancheEnVrai = etat; if (x.brandFinish) x.brandFinish.issues = [...new Set([...(x.brandFinish.issues ?? []).filter((l) => !/image d'ambiance|mood image/.test(l)), ...etat.issues])]; });
-    return { finished: true, name: r0.name, created: [], issues: etat.issues, notes: etat.notes, kit: !!j.brandKit, images: etat.elements.filter((e) => e.id).length };
+    const avec = { ctx, ai: enVraiAi, who, route: r0, etat: ev, personnes: peopleAllowed(o.projectId) }, etat = cases ? await T.refaireDesImagesEnVrai({ ...avec, elements: cases, ...(o.guidance ? { changement: o.guidance } : {}) }) : await T.refaireLesProduitsEnVrai(avec);
+    const dites = new Set(ev.issues);
+    updateJourney(o.conversationId, (x) => { x.plancheEnVrai = etat; if (x.brandFinish) x.brandFinish.issues = [...new Set([...(x.brandFinish.issues ?? []).filter((l) => !/image d'ambiance|mood image/.test(l) && (!dites.has(l) || etat.issues.includes(l))), ...etat.issues])]; });
+    const avant = new Map(ev.elements.map((e) => [e.element, e.id])), demandees = cases ?? T.produitsImagines(ev), refaites = demandees.filter((n) => etat.elements.find((e) => e.element === n)?.id !== avant.get(n));
+    return { name: r0.name, refaites, ratees: demandees.filter((n) => !refaites.includes(n)), issues: etat.issues.filter((l) => !dites.has(l)), notes: etat.notes, kit: !!j.brandKit, images: etat.elements.filter((e) => e.id).length };
   }
   const choisie = chosenRoute(j);
   if (!choisie || !p.brand || !j.identityChoice) throw new UserFacingError(L("Ton identité doit être choisie avant que je finisse ta marque. Rien n'a été décompté.", "Choose your identity first. Nothing was charged."));

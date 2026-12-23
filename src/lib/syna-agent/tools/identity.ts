@@ -20,9 +20,10 @@ import { fontFamily, type Identity } from "../identities";
 import { devisDeLaRecherche, devisDesFinalisations } from "../logo-graphistes";
 import { lancerLesPlanches, LOGO_GRAPHISTES_JOB } from "../logo-graphistes-tache";
 import { devisDesPlanchesDeMarque } from "../planche-de-marque-tache";
-import { devisDeLaPlancheEnVrai, devisDesProduitsEnVrai, enVraiOuArretee, produitsImagines } from "../planche-en-vrai-tache";
+import { casesDemandees, devisDeLaPlancheEnVrai, devisDesImagesEnVrai, devisDesProduitsEnVrai, enVraiOuArretee, produitsImagines } from "../planche-en-vrai-tache";
+import { libelleDeLElement } from "../planche-en-vrai-libelles";
 import { photosDuProduitIds } from "../brand-images";
-import { phraseDuMelangeRefuse, plancheEnVraiActive } from "../planche-en-vrai";
+import { phraseDuMelangeRefuse, plancheEnVraiActive, type NomElement } from "../planche-en-vrai";
 import { SINA_BRAND_JOB, boardImagesQuote, chainQuote, devisDesNomsVerifies, finishQuote, namesPreviewQuote, routeCountOfProject, type ChainQuote } from "../brand-chain";
 import { borneDuStudio, probableDuStudio } from "../../ai/borne-du-studio";
 import { CREATED_SLOTS, FINISH_SLOTS, finishSlotsForSite, PROPOSAL_SLOTS, type ImageSlot } from "../brand-images";
@@ -95,13 +96,15 @@ export function relanceMarqueQuote(c: { id: string; payload: Record<string, any>
   const label = L("la suite de ta marque, là où sa création s'était arrêtée : ce qui était déjà fait est repris sans être repayé", "the rest of your brand, from where it stopped");
   // La recherche de noms coupée : seulement ce qui lui reste ; les logos et les planches gardent l'accord déjà donné.
   if (p.jusquAuxNoms) { const d = devisDesNomsVerifies({ fresh: !done.includes("brand:strategy"), autres: !!p.autresNoms }); return { probableMicro: d.probableMicro, maxMicro: d.maxMicro, label: L("la suite de la recherche de tes noms, là où elle s'était arrêtée : ce qui était déjà fait est repris sans être repayé", "the rest of your name search, from where it stopped") }; }
-  const q = p.finish || p.namesPreview ? null : p.imagesOnly ? boardImagesQuote(routes, undefined, slots, done) : chainQuote({ routes, images: typeof p.images === "boolean" ? p.images : undefined, imposed: Array.isArray(p.names) && p.names.length > 0, done });
+  // Une planche refaite, une image de sa planche en vrai, ses produits d'après ses photos : le devis de ce travail-là, moins ce qui est payé.
+  const petit = p.enVraiCases?.length ? devisDesImagesEnVrai(p.enVraiCases as NomElement[]) : p.enVraiProduits ? devisDesProduitsEnVrai(3) : p.imagesOnly && (slots as string[] | undefined)?.includes("planche") ? devisDesImages(journeyOf(String(p.conversationId ?? "")), (p.redo as string[] | undefined) ?? ["A"], slots as string[]) : null;
+  const q = petit || p.finish || p.namesPreview ? null : p.imagesOnly ? boardImagesQuote(routes, undefined, slots, done) : chainQuote({ routes, images: typeof p.images === "boolean" ? p.images : undefined, imposed: Array.isArray(p.names) && p.names.length > 0, done });
   if (q) { const probable = Math.min(q.maxMicro, q.probableMicro ?? q.maxMicro); return { probableMicro: probable, maxMicro: Math.max(probable, q.maxMicro), label }; }
   // Au plus : le plafond de la tâche, moins ce qui est payé et repris (jamais moins d'un cinquième) ; probable : son
   // devis habituel, moins ce qui est payé, jamais au-dessus.
   // La planche en vrai (25 novembre 2026) : seulement ce qui reste, ses points de reprise déjà payés ne sont pas recomptés.
   if (p.finish && p.enVrai) { const d = devisDeLaPlancheEnVrai(done, !!p.siteFirst); return { probableMicro: Math.min(d.maxMicro, d.probableMicro), maxMicro: Math.max(1, d.maxMicro), label }; }
-  const full = p.finish ? finishQuote(slots ?? finishSlotsForSite(!!p.siteFirst)) : namesPreviewQuote(), acquis = acquisMicro(c.id), cap = Number(p.capMicro) || full.maxMicro;
+  const full = petit ?? (p.finish ? finishQuote(slots ?? finishSlotsForSite(!!p.siteFirst)) : namesPreviewQuote()), acquis = acquisMicro(c.id), cap = Number(p.capMicro) || full.maxMicro;
   const maxMicro = Math.max(Math.round(cap * 0.2), cap - acquis), probable0 = full.probableMicro ?? full.maxMicro;
   return { probableMicro: Math.min(maxMicro, Math.max(Math.round(probable0 * 0.2), probable0 - acquis)), maxMicro, label };
 }
@@ -670,7 +673,8 @@ const imagesTool: AgentTool<ImagesArgs> = {
 export function devisDesImages(j: Journey, keys: readonly string[], images: readonly string[]): { maxMicro: number; probableMicro?: number; studioMaxMicro: number; studioProbableMicro: number; studio: boolean; client: string[]; aFinir: string[] } {
   // La planche de marque (nouveaux projets) se refait entière, avec son propre devis (les valeurs du métier sont reprises).
   const quote = (n: number): ChainQuote => {
-    const q = boardImagesQuote(n, undefined, images.filter((s) => s !== "planche") as never, []);
+    // Sans autre image que la planche, rien d'autre à compter : une liste vide se lisait « toutes les images » (2 € annoncés pour 0,40 €).
+    const autres = images.filter((s) => s !== "planche"), q: ChainQuote = autres.length ? boardImagesQuote(n, undefined, autres as never, []) : { maxMicro: 0, probableMicro: 0, repriseMicro: 0, repriseProbableMicro: 0 };
     if (!images.includes("planche") || !n) return q;
     const d = devisDesPlanchesDeMarque(n);
     return { maxMicro: q.maxMicro + d.maxMicro, probableMicro: (q.probableMicro ?? 0) + d.probableMicro, repriseMicro: (q.repriseMicro ?? 0) + d.repriseMicro, repriseProbableMicro: (q.repriseProbableMicro ?? 0) + d.repriseProbableMicro };
@@ -691,7 +695,7 @@ export function deuxPlafonds(q: ChainQuote, studio: boolean): { studioMaxMicro: 
 }
 
 /** Images de la marque finie que le client peut faire refaire. */
-const FINISH_REDO = [...CREATED_SLOTS, "produits"] as unknown as [string, ...string[]];
+const FINISH_REDO = [...CREATED_SLOTS, "produits", ...[1, 2, 3].map((n) => `produit-${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `reference-${n}`)] as unknown as [string, ...string[]];
 type FinishArgs = { relancer?: boolean; redo?: string[]; guidance?: string };
 
 /**
@@ -728,6 +732,18 @@ const nomAReecrire = (ctx: ToolContext) => { const p = project(ctx); return logo
 export const enVraiPour = (j: Journey): boolean => plancheEnVraiActive() && !j.keep.includes("logo") && !!chosenRoute(j)?.board.planche?.image;
 /** Le nombre de produits imaginés de la planche en vrai à refaire avec ses photos (0 sans planche en vrai ou sans photo). */
 export const produitsEnVraiARefaire = (j: Journey, projectId: string): number => (photosDuProduitIds(projectId, 1).length ? produitsImagines(j.plancheEnVrai).length : 0);
+/**
+ * SEULEMENT CES IMAGES de sa planche en vrai (23 décembre 2026) : « refais la grande image » annonçait le prix d'une image, puis refaisait
+ * la planche entière. null : la demande n'est pas celle-là (rien à refaire, ses photos de produits, ou une marque d'avant la planche en vrai).
+ */
+function imagesDeSaPlanche(j: Journey, a: FinishArgs): { cases: NomElement[] } | { refus: string } | null {
+  if (!a.redo?.length || a.redo.includes("produits") || !enVraiPour(j)) return null;
+  if (!j.plancheEnVrai?.inventaire) return { refus: "Sa planche n'est pas encore faite en haute définition : finis-la d'abord (brand.finish sans redo), ses images se refont ensuite une par une." };
+  const cases = casesDemandees(a.redo, j.plancheEnVrai);
+  return cases.length ? { cases } : { refus: `Rien de ce nom sur sa planche. Ses images : ${j.plancheEnVrai.elements.map((e) => `${e.element} (${libelleDeLElement(e.element)})`).join(", ")}. Son logo se change avec logo.ameliorer, logo.autre ou logo.couleurs.` };
+}
+/** Leurs noms, comme dans l'onglet de sa marque, sans les dimensions (« Ouverture du site »). */
+const nomsDesImages = (l: readonly NomElement[]) => l.map((n) => `« ${libelleDeLElement(n).replace(/ \([^)]*\)$/, "")} »`).join(", ").replace(/, (?=[^,]*$)/, ` ${L("et", "and")} `);
 /** Met en file la fin de marque (une seule à la fois). */
 function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refused?: string } {
   const p = project(ctx), j = journeyOf(ctx.conversationId);
@@ -741,6 +757,15 @@ function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refuse
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L("Tes produits refaits avec tes photos (SINA)", "Your products redone with your photos (SINA)"),
       payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, count: routeCountOfProject(p.id), finish: true, enVraiProduits: true },
       maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand-envrai-produits:${j.plancheEnVrai?.at ?? 0}` });
+    return { jobs: [job.id] };
+  }
+  const seules = imagesDeSaPlanche(j, a);
+  if (seules && "refus" in seules) return { refused: seules.refus };
+  if (seules) {
+    const d = devisDesImagesEnVrai(seules.cases);
+    const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_BRAND_JOB, label: L(`Ta planche : ${nomsDesImages(seules.cases)} (SINA)`, `Your board: ${nomsDesImages(seules.cases)} (SINA)`),
+      payload: { projectId: p.id, conversationId: ctx.conversationId, capMicro: d.maxMicro, studioCapMicro: d.studioMaxMicro, count: routeCountOfProject(p.id), finish: true, enVraiCases: seules.cases, ...(a.guidance ? { guidance: a.guidance } : {}) },
+      maxAttempts: 1, idempotencyKey: `syna:${ctx.runId}:brand-envrai-cases:${seules.cases.join("+")}:${j.plancheEnVrai?.at ?? 0}` });
     return { jobs: [job.id] };
   }
   // Ce qui porte un logo qui manquait (posé depuis par la méthode des graphistes) : une reprise, comptée au client avec
@@ -761,13 +786,16 @@ function startFinish(ctx: ToolContext, a: FinishArgs): { jobs?: string[]; refuse
 
 const finishTool: AgentTool<FinishArgs> = {
   name: "brand.finish", module: "marque", kind: "generate", needsProject: true,
-  description: "Étape « La marque », après le choix de l'identité : finit la marque du client, ou en refait une partie. Sans argument : crée ce qui manque (l'objet qui porte le logo, les signes et ce qui porte un logo changé), adopte son logo (fond retiré, déclinaisons), prépare sa charte ; compris dans son accord s'il a pris une identité telle quelle. Un autre logo : logo.autre ou logo.pistes, jamais ici. redo = images à refaire : « hero », « object », « signs », « site ». Pour un projet site en priorité, les publications se font séparément dans l’Atelier. guidance = ce qu'il veut de différent, avec ses mots. Payant quand ce n'est pas déjà couvert : le Studio montre le prix avant. La marque complète s'affiche dans le fil." + RELANCER_LIGNE,
+  description: "Après le choix de l'identité : finit la marque du client, ou en refait une image. Sans argument : crée ce qui manque (l'objet qui porte le logo, les signes et ce qui porte un logo changé), adopte son logo (fond retiré, déclinaisons), prépare sa charte ; compris dans son accord s'il a pris une identité telle quelle. Un autre logo : logo.autre ou logo.pistes, jamais ici. redo : seulement ces images de sa planche, refaites avec ses mots (guidance), rien d'autre ne bouge : « hero » (la grande), « site », « object » (l'emballage), un produit, une référence ; « produits » : tous, d'après ses photos. Ses publications se font à part. Payant quand ce n'est pas déjà couvert : le Studio montre le prix avant." + RELANCER_LIGNE,
   args: z.object({ redo: z.array(z.enum(FINISH_REDO)).min(1).max(7).optional(), guidance: z.string().max(1500).optional(), relancer: z.boolean().optional() }).strict(),
   estimate: (ctx, a) => {
     if (a?.relancer) { const c = marqueCoupee(project(ctx).id); if (!c) throw new RefusInterne("Aucune création de marque arrêtée en route à relancer : lance-la sans relancer."); return relanceMarqueQuote(c); }
     const j = journeyOf(ctx.conversationId);
     // La planche en vrai : ses produits imaginés refaits avec les photos qu'il vient d'envoyer, sur son budget.
     if (a?.redo?.includes("produits")) { const n = produitsEnVraiARefaire(j, project(ctx).id); if (!n) throw new RefusInterne("Aucun produit imaginé à refaire avec ses photos (il faut sa planche en vrai et au moins une photo de son produit)."); const d = devisDesProduitsEnVrai(n); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, label: L(`refaire ${n} produit${n > 1 ? "s" : ""} de ta planche avec tes photos`, "redo your board's products with your photos") }; }
+    const seules = imagesDeSaPlanche(j, a ?? {});
+    if (seules && "refus" in seules) throw new RefusInterne(seules.refus);
+    if (seules) { const d = devisDesImagesEnVrai(seules.cases); return { maxMicro: d.maxMicro, probableMicro: d.probableMicro, studioMaxMicro: d.studioMaxMicro, label: L(`${nomsDesImages(seules.cases)} à refaire sur ta planche ; le reste ne bouge pas`, `redo ${nomsDesImages(seules.cases)} on your board; the rest stays`) }; }
     const e = finishEstimate(j, a);
     // Le logo manque à la marque finie : il se fait par la méthode des graphistes (logo.pistes), jamais ici.
     if (j.brandFinish?.manque?.includes("logo")) throw new RefusInterne("Il manque son logo : il se fait par la méthode des graphistes, avec une carte (logo.pistes avec planche = son identité, puis logo.autre avec l'esquisse qu'il choisit) ; ensuite brand.finish refait ce qui le porte.");

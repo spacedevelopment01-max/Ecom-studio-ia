@@ -9,7 +9,7 @@
  * repart quand elles sont terminées. Aucune règle par formulation : le choix appartient au modèle.
  */
 import { clearIdea } from "./idee";
-import { sansIdentifiantsDeCase } from "./planche-en-vrai-libelles";
+import { libelleDeLElement, sansIdentifiantsDeCase } from "./planche-en-vrai-libelles";
 import { vueDesEsquisses } from "./logo-graphistes";
 import { ficheDuFil, ficheOf, notesDuProjet } from "./fiche";
 import { apresValidation, refusVerrou } from "./verrous";
@@ -849,9 +849,28 @@ export async function joindreLAccueilDessine(r: SynaRun, ctx: ToolContext, atten
   }
 }
 
+/**
+ * Des images de sa planche refaites à sa demande (23 décembre 2026) : elles seules sont montrées, à lui et à elle, avec ce qui n'a pas
+ * réussi. Sans cela, elle lisait « marque finie » et des noms de cases, et lui cherchait ce qui avait changé dans la planche entière.
+ */
+async function joindreLesCasesRefaites(r: SynaRun, jid: string): Promise<void> {
+  const j = getJob(jid)!, res = json<{ refaites?: string[]; ratees?: string[] } | null>(j.result ?? "null", null);
+  if (!Array.isArray(res?.refaites)) return;
+  const nom = (n: string) => libelleDeLElement(n).replace(/ \([^)]*\)$/, ""), demande = json<{ guidance?: string }>(j.payload ?? "{}", {}).guidance ?? "", cases = journeyOf(r.conversation_id).plancheEnVrai?.elements ?? [];
+  const vues = res.refaites.flatMap((n) => { const id = cases.find((e) => e.element === n)?.id, a = id ? imageDuProjet(id, r.project_id!) : null; return a && typeof a !== "string" ? [{ a, label: nom(n) }] : []; });
+  const ratees = (res.ratees ?? []).map((n) => `« ${nom(n)} »`), plus = vues.length > 1;
+  addMessage(r.conversation_id, "tool", { key: `fin-de-tache:${jid}`, tool: "brand.finish", ok: true,
+    summary: vues.length ? L(`${plus ? `${vues.length} images de ta planche sont refaites` : `L'image « ${vues[0].label} » est refaite`} ; le reste n'a pas bougé.`, `${plus ? `${vues.length} board images are redone` : `“${vues[0].label}” is redone`}; the rest hasn't moved.`) : L("Ta planche garde ses images : ce changement n'a pas réussi.", "Your board keeps its images: this change didn't work."),
+    hint: [vues.length ? `Regarde-${plus ? "les" : "la"} avant d'en parler${demande ? `, à côté de ce qu'il a demandé (« ${demande.slice(0, 300)} »)` : ""} : est-ce bien ça, son nom et son logo sont-ils justes, rien de coupé ? Dis-lui franchement ce que tu vois. Rien d'autre n'a changé : ne parle pas de sa marque comme si elle venait d'être finie.` : "",
+      ratees.length ? `Pas réussi, même refait : ${ratees.join(", ")} ; sa planche garde l'image d'avant. Dis-le-lui simplement, avec une autre façon d'y arriver.` : ""].filter(Boolean).join(" "),
+    data: { refaites: vues.map((v) => ({ assetId: v.a.id, nom: v.label })), images: vues.map((v) => ({ href: assetUrl({ id: v.a.id }), label: v.label })) },
+    ...(vues.length ? { images: await Promise.all(vues.slice(0, 6).map(async (v) => ({ empreinte: await garderUneVue(r.conversation_id, assetData(v.a), 1568), label: v.label }))) } : {}) }, r.id);
+}
+
 /** Les images qu'il a demandées, finies : montrées sous la réponse, et jointes à SINA pour qu'elle les regarde d'abord. */
 async function joindreLesImages(r: SynaRun, attendues: string[]): Promise<void> {
   for (const jid of attendues) {
+    if (getJob(jid)?.type === SINA_BRAND_JOB && getJob(jid)!.status === "done" && getJob(jid)!.project_id === r.project_id) { await joindreLesCasesRefaites(r, jid); continue; }
     const j = getJob(jid), sansFond = j?.type === "image.detourer", res = (sansFond || j?.type === SINA_IMAGE_JOB) && j.status === "done" && j.project_id === r.project_id ? json<{ assetId?: string; href?: string; label?: string } | null>(j.result ?? "null", null) : null;
     const a = res?.assetId ? imageDuProjet(res.assetId, r.project_id) : null;
     if (!res || !a || typeof a === "string") continue;

@@ -501,18 +501,28 @@ export const texteSansLaLigneDesPetitsTextes = (texte: string): string => texte.
  * seulement à reconnaître une image déjà reçue et payée, jamais à envoyer.
  */
 export const texteSansLaLigneDeLaBarreDEtat = (texte: string): string => texte.replace(` ${BARRE_D_ETAT_EN_VRAI}`, "");
+/**
+ * UN CHANGEMENT DEMANDÉ PAR LE CLIENT (23 décembre 2026) : une image de sa planche en vrai refaite avec ses mots, tels quels. C'est le seul
+ * écart permis à l'aperçu ; celui qui refait l'image et celui qui la relit lisent la même demande.
+ */
+const sesMotsTelsQuels = (t: string) => t.replace(/[«»]/g, '"').replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "");
+export const ligneDuChangement = (mots: string) => `Le client demande un changement sur cette image, avec ses mots : « ${sesMotsTelsQuels(mots)} ». Ce changement passe avant l'aperçu ; tout ce qu'il ne touche pas reste identique.`;
+export const demandeDuChangement = (mots: string) => `Le client a demandé un changement sur ces cases, avec ses mots : « ${sesMotsTelsQuels(mots)} ». Il est voulu : identique vaut vrai quand l'image refaite est son aperçu avec ce changement-là et rien d'autre ; si le changement n'y est pas, ou si autre chose a bougé, identique vaut faux et pourquoi le dit. Ta note juge la même chose. Un texte ou un objet que ce changement demande n'est jamais inventé.`;
+/** Son changement touche aux textes de l'image : ceux de l'aperçu n'y sont plus attendus mot pour mot. */
+const toucheAuxTextes = (mots: string) => /text|mots?\b|titre|phrase|écri|ecri|nom\b|slogan|bouton|enl[eè]ve|retir|supprim|remplac|sans /i.test(mots);
 export const finDeRepriseEnVrai = (raisons: readonly string[]) => `À corriger : ${raisons.join(" ; ")}.`;
 /** LE TEXTE ENVOYÉ : REGLE mot pour mot (sa phrase du logo seulement si le logo est joint), la photo du produit, la ligne. */
 export function texteDeLElement(o: { element: NomElement; nom: string; logo: boolean; photo: boolean; personnes: boolean; raisons?: readonly string[]; /** Le symbole seul est joint (jamais avec le logo complet). */ symbole?: boolean;
   /** Les produits de la fiche du client : la ligne des étiquettes s'ajoute à la ligne de l'élément (`ligneDesTextesEnVrai`). */
   produits?: readonly string[];
   /** Les faits à montrer de sa fiche : les mentions vraies que les étiquettes peuvent porter (27 novembre 2026). */
-  faits?: FaitsPermis }): string {
+  faits?: FaitsPermis; /** Ce que le client veut changer sur cette image, avec ses mots. */ changement?: string }): string {
   const parts = [REGLE_APERCU];
   if (o.logo) parts.push(regleDuLogo(o.nom));
   else if (o.symbole) parts.push(regleDuSymbole(o.nom));
   if (o.photo) parts.push(phraseDuProduit(o.logo || o.symbole ? 3 : 2));
   parts.push(ligneDeLElement(o.element, o.personnes, o.produits, o.faits));
+  if (o.changement?.trim()) parts.push(ligneDuChangement(o.changement));
   const t = parts.join(" ");
   return o.raisons?.length ? `${t}\n\n${finDeRepriseEnVrai(o.raisons)}` : t;
 }
@@ -782,7 +792,7 @@ export const demandeDesNomsDonnes = (noms: readonly string[]): string[] => [
   `Les noms exacts des produits que la marque vend, donnés par le client : ${noms.map((p) => `« ${p.trim()} »`).join(", ")}. Tout autre nom de produit, toute origine, date, année ou chiffre lisible absent de l'aperçu va dans inventes.`,
   "Réponds aussi, pour chaque case, nomsDeProduits : chaque nom de produit lisible sur une étiquette, une boîte, un sachet ou un emballage de l'image refaite, même écrit exactement comme l'un de ces noms ; pour chacun, « ou » (l'objet qui le porte) et « texte » (recopié lettre pour lettre, accents et pluriel compris, sur une seule ligne même s'il est écrit sur deux) ; vide s'il n'y en a pas. Le nom de la marque et la phrase de son logo n'y vont pas.",
 ];
-export function demandeAuRelecteurEnVrai(o: { nom: string; personnes: boolean; groupe: Groupe; cases: { element: NomElement; photo: boolean }[]; produits?: readonly string[]; phrase?: readonly string[]; faits?: FaitsPermis }): string {
+export function demandeAuRelecteurEnVrai(o: { nom: string; personnes: boolean; groupe: Groupe; cases: { element: NomElement; photo: boolean }[]; produits?: readonly string[]; phrase?: readonly string[]; faits?: FaitsPermis; changement?: string }): string {
   return [
     `Marque : « ${o.nom.trim()} ». Groupe : ${NOM_DU_GROUPE[o.groupe]}.`,
     o.personnes ? "Le client a donné son accord pour des personnes." : "Le client n'a donné ni photo de personne ni accord : aucune personne ne doit être visible.",
@@ -790,6 +800,7 @@ export function demandeAuRelecteurEnVrai(o: { nom: string; personnes: boolean; g
     ...(o.faits?.noms?.length ? demandeDesNomsDonnes(o.faits.noms)
       : o.produits?.length ? [`Les produits que la marque vend, donnés par le client : ${o.produits.map((p) => `« ${p.trim()} »`).join(", ")}. Tout autre nom de produit, toute origine, date, année ou chiffre lisible absent de l'aperçu va dans inventes.`] : []),
     ...demandeDesMentionsVraies(o.faits),
+    ...(o.changement?.trim() ? [demandeDuChangement(o.changement)] : []),
     `Cases : ${o.cases.map((c) => `${c.element}${c.photo ? " (photo du produit jointe)" : ""}`).join(", ")}.`,
   ].join("\n");
 }
@@ -1012,10 +1023,12 @@ export function nomsDeProduitsNonDonnes(v: Pick<ImageRelue, "nomsDeProduits" | "
 export function raisonsDuRefusEnVrai(v: ImageRelue | undefined, o: { inventaire: CaseLue | undefined; personnes: boolean; photo: boolean; element?: string; deborde?: boolean;
   /** Le nom et la phrase du logo : jamais en trop là où le logo est. */ logo?: TextesDuLogo;
   /** Les produits de la fiche du client : les seuls noms de produits permis. */ produits?: readonly string[];
-  /** Les faits à montrer de sa fiche : les mentions vraies permises, ce qu'il ne veut pas montrer (27 novembre 2026). */ faits?: FaitsPermis }): string[] {
+  /** Les faits à montrer de sa fiche : les mentions vraies permises, ce qu'il ne veut pas montrer (27 novembre 2026). */ faits?: FaitsPermis;
+  /** Le changement voulu par le client sur cette image, avec ses mots : ce qu'il demande n'est jamais une faute. */ changement?: string }): string[] {
   if (!v) return ["le relecteur ne l'a pas relue"];
   const r: string[] = [];
-  if (!v.identique) r.push("elle n'est pas identique à son aperçu");
+  const voulu = o.changement?.trim() ? sesMotsTelsQuels(o.changement) : null, motsVoulus = new Set(voulu ? motsDe(voulu).map((w) => w.toLocaleLowerCase("fr-FR")) : []);
+  if (!v.identique) r.push(voulu ? "le changement demandé par le client n'y est pas, ou autre chose a bougé" : "elle n'est pas identique à son aperçu");
   const z = textesDeLaZone(o.inventaire?.textes ?? [], v.textesLus, { element: o.element ?? o.inventaire?.case, deborde: o.deborde });
   const c = comparerLesTextes(z.attendus, z.lus);
   // LE NOM ET LA PHRASE DU LOGO, OÙ QUE LE LOGO SOIT POSÉ (27 novembre 2026, essai réel de Mouture, reprise : la phrase du
@@ -1028,20 +1041,21 @@ export function raisonsDuRefusEnVrai(v: ImageRelue | undefined, o: { inventaire:
   const produits = o.faits?.noms?.length ? [...(o.produits ?? []), ...o.faits.noms] : o.produits;
   // Dans une case à barre d'état, l'heure (« 9:41 ») et ses fragments ne sont jamais un fait inventé (ni attendus, ni reprochés).
   const barre = CASES_AVEC_BARRE_D_ETAT.has(o.element ?? o.inventaire?.case ?? "");
-  const inventes = faitsInventesEnVrai(v, { attendus: z.attendus, lus: z.lus, produits, logo: logoLa, faits: o.faits }).filter((t) => !(barre && estUnFragmentDeMicroTexte(t)));
+  const inventes = faitsInventesEnVrai(v, { attendus: z.attendus, lus: z.lus, produits, logo: logoLa, faits: o.faits }).filter((t) => !(barre && estUnFragmentDeMicroTexte(t)) && !(voulu && motsDe(t).every((w) => motsVoulus.has(w.toLocaleLowerCase("fr-FR")))));
   const malNommes = nomsDeProduitsNonDonnes(v, { attendus: z.attendus, lus: z.lus, produits: o.produits, faits: o.faits, logo: logoLa }).filter((t) => !inventes.some((x) => memeNomExact(x, t)));
   // Les mots des lignes inventées (et des noms mal écrits) sont dits dans leur propre raison, pas deux fois.
   const dansLesInventes = new Set([...inventes, ...malNommes].flatMap(motsDe));
   const excuses = textesExcusesEnVrai(v, { attendus: z.attendus, lus: z.lus, produits, ...(o.faits?.mentions.length ? { faits: o.faits, logo: logoLa } : {}) });
   const fidele = v.texteCoupe && coupeFideleALApercu(v);
   const coupes = fidele ? motsCoupesCommeSurLApercu(z.attendus, z.lus, logoLa) : { enTrop: [], manquants: [] };
-  const t = { manquants: sansLesMots(sansLesMots(c.manquants, excuses.manquants), coupes.manquants), enTrop: sansLesMots(sansLesMots(sansLesTextesDuLogo(c.enTrop, logoLa).filter((w) => !dansLesInventes.has(w)), excuses.enTrop), coupes.enTrop) };
+  const t = { manquants: sansLesMots(sansLesMots(c.manquants, excuses.manquants), coupes.manquants), enTrop: sansLesMots(sansLesMots(sansLesTextesDuLogo(c.enTrop, logoLa).filter((w) => !dansLesInventes.has(w)), excuses.enTrop), coupes.enTrop).filter((w) => !motsVoulus.has(w.toLocaleLowerCase("fr-FR"))) };
+  if (voulu && toucheAuxTextes(voulu)) t.manquants = [];
   if (inventes.length) r.push(`${DEBUT_FAITS_INVENTES_EN_VRAI}${inventes.map((l) => `« ${l} »`).join(", ")}`);
   if (malNommes.length) r.push(`${DEBUT_NOMS_DE_PRODUITS_EN_VRAI}${malNommes.map((l) => `« ${l} »`).join(", ")} (noms donnés : ${o.faits!.noms!.map((n) => `« ${n.trim()} »`).join(", ")})`);
   // Ce que le client ne veut pas montrer, lu sur l'image refaite (27 novembre 2026) : toujours refusé.
   if ([...v.textesLus, ...(v.inventes ?? []).map((x) => x.texte)].some((t) => interditsDans(t, o.faits).length)) r.push(RAISON_FAIT_NON_MONTRE);
   if (t.manquants.length || t.enTrop.length) r.push(`ses textes ne sont pas ceux de l'aperçu, lettre pour lettre${t.manquants.length ? ` (manquent : ${t.manquants.slice(0, 8).map((w) => `« ${w} »`).join(", ")})` : ""}${t.enTrop.length ? ` (en trop ou mal écrits : ${t.enTrop.slice(0, 8).map((w) => `« ${w} »`).join(", ")})` : ""}`);
-  if (v.logoPresent && !o.inventaire?.logo) r.push("un logo a été ajouté là où l'aperçu n'en a pas");
+  if (v.logoPresent && !o.inventaire?.logo && !(voulu && /logo/i.test(voulu))) r.push("un logo a été ajouté là où l'aperçu n'en a pas");
   if (v.personne && !o.personnes) r.push("une personne est visible sans l'accord du client");
   if (v.logoFonceSurFondSombre) r.push("un logo foncé est posé sur un fond sombre : il doit y être clair");
   if (o.photo && v.produitFidele === false) r.push("le produit montré n'est pas celui de la photo du client");
@@ -1152,13 +1166,15 @@ export async function refaireLesElements(deps: ElementsDeps, o: {
    * une fois, avec leurs raisons au début du texte, puis relues ; il n'y a pas d'autre tour.
    */
   reprise?: ReadonlyMap<NomElement, readonly string[]>;
+  /** Ce que le client veut changer sur ces images, avec ses mots (23 décembre 2026). */
+  changement?: string;
 }): Promise<Map<NomElement, ResultatDElement>> {
   const noms = (o.elements ?? NOMS_DES_ELEMENTS).filter((n) => o.apercus.has(n));
   const res = new Map<NomElement, ResultatDElement>();
   const demande = (n: NomElement, raisons?: string[]): DemandeDElement => {
     const inv = caseLue(o.inventaire, n), jointes = jointesDeLElement({ apercu: o.apercus.get(n)!, logo: o.logo, photo: o.photo, inventaire: inv, symbole: o.symbole ?? null });
     const logo = jointes.some((j) => j.role === "logo"), symbole = jointes.some((j) => j.role === "symbole"), photo = jointes.some((j) => j.role === "produit");
-    return { element: n, texte: texteDeLElement({ element: n, nom: o.nom, logo, photo, personnes: o.personnes, raisons: raisons && raisonsPourLeDessinateurEnVrai(raisons, { produits: o.produits, faits: o.faits }), symbole, produits: o.produits, faits: o.faits }), taille: def(n).taille, jointes };
+    return { element: n, texte: texteDeLElement({ element: n, nom: o.nom, logo, photo, personnes: o.personnes, raisons: raisons && raisonsPourLeDessinateurEnVrai(raisons, { produits: o.produits, faits: o.faits }), symbole, produits: o.produits, faits: o.faits, ...(o.changement ? { changement: o.changement } : {}) }), taille: def(n).taille, jointes };
   };
   const unTour = async (liste: NomElement[], tour: number, raisonsDe: (n: NomElement) => string[] | undefined) => {
     const faits = new Map<NomElement, { d: DemandeDElement; png: Buffer | null; raison?: string }>();
@@ -1174,11 +1190,11 @@ export async function refaireLesElements(deps: ElementsDeps, o: {
     for (const g of GROUPES) {
       const items = liste.filter((n) => def(n).groupe === g && faits.get(n)?.png);
       const verdicts = items.length ? await deps.relire(g, items.map((n) => ({ element: n, apercu: o.apercus.get(n)!, image: faits.get(n)!.png!, photo: faits.get(n)!.d.jointes.some((j) => j.role === "produit") ? o.photo : null })),
-        demandeAuRelecteurEnVrai({ nom: o.nom, personnes: o.personnes, groupe: g, cases: items.map((n) => ({ element: n, photo: faits.get(n)!.d.jointes.some((j) => j.role === "produit") })), produits: o.produits, phrase: o.phrase, faits: o.faits }), tour) : { images: [] };
+        demandeAuRelecteurEnVrai({ nom: o.nom, personnes: o.personnes, groupe: g, cases: items.map((n) => ({ element: n, photo: faits.get(n)!.d.jointes.some((j) => j.role === "produit") })), produits: o.produits, phrase: o.phrase, faits: o.faits, ...(o.changement ? { changement: o.changement } : {}) }), tour) : { images: [] };
       for (const n of liste.filter((x) => def(x).groupe === g)) {
         const f = faits.get(n)!, photo = f.d.jointes.some((j) => j.role === "produit");
         const v = verdicts.images.find((x) => x.case === n);
-        const raisons = f.png ? raisonsDuRefusEnVrai(v, { inventaire: caseLue(o.inventaire, n), personnes: o.personnes, photo, element: n, deborde: o.debordes?.includes(n), logo: { nom: o.nom, phrase: o.phrase }, produits: o.produits, faits: o.faits }) : [f.raison ?? "image illisible"];
+        const raisons = f.png ? raisonsDuRefusEnVrai(v, { inventaire: caseLue(o.inventaire, n), personnes: o.personnes, photo, element: n, deborde: o.debordes?.includes(n), logo: { nom: o.nom, phrase: o.phrase }, produits: o.produits, faits: o.faits, ...(o.changement ? { changement: o.changement } : {}) }) : [f.raison ?? "image illisible"];
         const avant = res.get(n);
         const essai: EssaiDElement = { tour, texte: f.d.texte, png: f.png, raisons, ...(v ? { verdict: v } : {}) };
         const m = f.png ? await sharp(f.png).metadata() : null;

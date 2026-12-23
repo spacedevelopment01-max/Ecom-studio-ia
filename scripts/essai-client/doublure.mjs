@@ -64,6 +64,9 @@ let atelierDuSite = null;
 const duSite = async () => (process.env.DOUBLURE_SITE ? (atelierDuSite ??= import(pathToFileURL(path.join(process.cwd(), "scripts/essai-client/atelier-du-site.mts")).href).catch((e) => { journal(`atelier du site illisible : ${String(e?.stack ?? e).slice(0, 600)}`); return null; })) : null);
 /** Ce que le service compterait en entrée : les mots, et chaque image à son prix, jamais ses octets. */
 const jetonsLus = (p) => { let images = 0; const texte = JSON.stringify(p, (_k, v) => (typeof v === "string" && v.length > 4000 && !/\s/.test(v.slice(0, 3000)) ? (images++, "") : v)); return Math.ceil(texte.length / 3.6) + 1500 * images; };
+/** DOUBLURE_DEPENSE=reelle : les jetons ressemblent à ceux d'un vrai spécialiste qui réfléchit (`petits-travaux.mts` mesure ainsi ce qui s'arrêterait en route). */
+const REELLE = process.env.DOUBLURE_DEPENSE === "reelle";
+const jetonsRendus = (maxi) => (REELLE ? Math.max(300, Math.min(3500, Math.round((maxi ?? 4000) * 0.25))) : 240);
 const motsDe = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((b) => b.text ?? "").join("\n") : "");
 const clesDe = (s) => Object.keys((s?.$ref ? String(s.$ref).replace(/^#\//, "").split("/").reduce((o, k) => o?.[k], s) : s)?.properties ?? {});
 
@@ -79,7 +82,7 @@ async function messageAnthropic(p) {
   if (ecrit !== undefined && ecrit !== false && ecrit !== null) journal(`   site dessiné : ${clesDe(schema).join(", ")}`);
   const content = ecrit ? [{ type: "text", text: JSON.stringify(ecrit) }] : dit ? [...(dit.texte ? [{ type: "text", text: dit.texte }] : []), ...dit.gestes.map((g, i) => ({ type: "tool_use", id: `toolu_${Date.now().toString(36)}${i}`, ...g }))] : force ? [{ type: "tool_use", id: `toolu_${Date.now().toString(36)}`, name: force.name, input: selon(force.input_schema) }]
     : [{ type: "text", text: schema ? JSON.stringify(selon(schema)) : (p.tools?.length ? TEXTE : /json/i.test(JSON.stringify(p.messages?.at(-1) ?? "").slice(-900)) ? "{}" : phrase()) }];
-  return { id: `msg_${Date.now().toString(36)}`, type: "message", role: "assistant", model: p.model, content, stop_reason: content.some((x) => x.type === "tool_use") ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: ecrit ? jetonsLus(p) : 1200, output_tokens: ecrit ? site.jetons(clesDe(schema)) : 240, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
+  return { id: `msg_${Date.now().toString(36)}`, type: "message", role: "assistant", model: p.model, content, stop_reason: content.some((x) => x.type === "tool_use") ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: ecrit || REELLE ? jetonsLus(p) : 1200, output_tokens: ecrit ? site.jetons(clesDe(schema)) : jetonsRendus(p.max_tokens), cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
 }
 function fluxAnthropic(m) {
   const ev = [["message_start", { type: "message_start", message: { ...m, content: [], stop_reason: null, usage: { ...m.usage, output_tokens: 1 } } }]];
@@ -118,7 +121,7 @@ async function reponseOpenAI(p) {
   const schema = p.text?.format?.schema, ecrit = schema && (await duSite())?.reponse(clesDe(schema), Array.isArray(p.input) ? p.input.map((m) => motsDe(m.content)).join("\n") : String(p.input ?? ""));
   if (ecrit) journal(`   site dessiné : ${clesDe(schema).join(", ")}`);
   const texte = ecrit ? JSON.stringify(ecrit) : schema ? JSON.stringify(selon(schema)) : p.tools?.length ? TEXTE : phrase();
-  return { id: `resp_${Date.now().toString(36)}${tour++}`, object: "response", status: "completed", model: p.model, output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: texte, annotations: [] }] }], usage: { input_tokens: ecrit ? jetonsLus(p) : 1200, output_tokens: ecrit ? (await duSite()).jetons(clesDe(schema)) : 240, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } };
+  return { id: `resp_${Date.now().toString(36)}${tour++}`, object: "response", status: "completed", model: p.model, output: [{ type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: texte, annotations: [] }] }], usage: { input_tokens: ecrit || REELLE ? jetonsLus(p) : 1200, output_tokens: ecrit ? (await duSite()).jetons(clesDe(schema)) : jetonsRendus(p.max_output_tokens), input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } };
 }
 /** La liste gratuite des modèles d'un fournisseur : ceux du catalogue des prix, comme un compte qui a tout. */
 const modelesConnus = (id) => { const c = fs.readFileSync("src/lib/ai/price-catalogue.ts", "utf8"); return [...new Set([...c.matchAll(new RegExp(`"${id}:([\\w.-]+)"`, "g"))].map((m) => m[1]).concat(id === "openai" ? ["omni-moderation-latest", fs.readFileSync("src/lib/ai/astra.ts", "utf8").match(/ASTRA_MODEL = "([^"]+)"/)[1]] : []))].map((x) => ({ id: x, object: "model" })); };

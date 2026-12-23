@@ -40,6 +40,7 @@ import {
   imageDuSite, mesurerLaPalette, monoClairDe, paletteRetenue, rognerAuContenu, sansLeBasDeCarte, policeDuCatalogue, policesChoisiesDeLaMarque, rolesDeLaPalette, separerSymbole, texteDuBasDuBadge, tuilesDuBloc01, versionsDuLogo,
   type BlocDeTexte, type Separation, type VersionDuLogo,
 } from "./planche-en-vrai-code";
+import { LIBELLES_DES_ELEMENTS } from "./planche-en-vrai-libelles";
 import { detourerLeLogo } from "../media/detourage-logo";
 import { aDesFaits, faitsPermisDuProjet, type FaitsPermis } from "./faits-a-montrer";
 
@@ -54,6 +55,8 @@ export const APPELS_EN_VRAI = {
   relecture: { input: 18_000, output: 3_000, max: 8_000, effort: "high" },
 } as const;
 const APPELS = APPELS_EN_VRAI;
+/** La place d'une relecture suit le nombre d'images relues (23 décembre 2026) : une seule image ne réserve pas la place de six ; coupée, elle se redemande avec la place entière, à la charge du Studio. */
+export const jetonsDeLaRelecture = (images: number): number => Math.min(APPELS.relecture.max, 4_000 + 1_000 * Math.max(1, images));
 /** Le modèle d'un appel de texte de la planche en vrai (le relecteur le plus fort, avec l'effort de l'appel). */
 export const modeleDe = (a: keyof typeof APPELS) => ({ ...DEFAULT_MODELS.strong, effort: APPELS[a].effort });
 const appel = (a: keyof typeof APPELS) => {
@@ -120,6 +123,24 @@ export function devisDesReprisesEnVrai(elements: readonly NomElement[]): { maxMi
   return { maxMicro: Math.ceil(max), probableMicro: Math.ceil(probable), images: elements.length, relectures: groupes.length, groupes };
 }
 
+/**
+ * REFAIRE UNE OU PLUSIEURS IMAGES DE SA PLANCHE EN VRAI (23 décembre 2026), avec ses mots : chaque image refaite, la relecture de son groupe
+ * à la taille de ce qu'elle relit, et une reprise des refusées, au probable à sa part mesurée, au plafond en entier. Sur son budget.
+ */
+export function devisDesImagesEnVrai(elements: readonly NomElement[]): { maxMicro: number; probableMicro: number; studioMaxMicro: number } {
+  const m = modeleDe("relecture"), d = devisDesReprisesEnVrai(elements);
+  const relectures = d.groupes.reduce((s, g) => { const n = elements.filter((x) => ELEMENTS[x].groupe === g).length; return s + (estimateCallMicro(m.provider, m.model, 5_000 + 2_300 * n, 900 + 350 * n) ?? 0); }, 0);
+  const premier = { maxMicro: d.maxMicro, probableMicro: Math.ceil(elements.reduce((s, n) => s + prixOrdinaire(n), 0) + relectures) };
+  const q = avecLesReprises(premier, { max: premier.maxMicro, probable: premier.probableMicro }, { reprises: 1, taux: TAUX_DES_REPRISES.enVrai.taux });
+  return { ...q, studioMaxMicro: borneDuStudio(Math.max(1, premier.maxMicro), false, premier.maxMicro, 1) };
+}
+/** Ce qu'une demande désigne sur sa planche en vrai : un mot d'usage (la grande image, le site, l'emballage) ou le nom d'une image. */
+const CASES_D_USAGE: Record<string, readonly NomElement[]> = { hero: ["ouverture-planche", "ouverture-site"], site: ["site-ordinateur", "site-telephone"], object: ["emballage"], post0: ["publication-1x1"], post1: ["publication-4x5"], post2: ["publication-9x16"] };
+export function casesDemandees(redo: readonly string[], ev: Pick<EtatPlancheEnVrai, "elements">): NomElement[] {
+  const l = new Set(redo.flatMap((x) => CASES_D_USAGE[x] ?? (x in ELEMENTS ? [x as NomElement] : [])));
+  return NOMS_DES_ELEMENTS.filter((n) => l.has(n) && ev.elements.some((e) => e.element === n));
+}
+
 // ---------------------------------------------------------------- les appels réels
 
 export type PlancheEnVraiAi = {
@@ -133,11 +154,11 @@ export const plancheEnVraiDeps: { ai?: (jobId: string) => PlancheEnVraiAi } = {}
 /** Les vrais appels : le relecteur le plus fort (inventaire et relectures, effort élevé), l'image par logo-policy.ts. */
 export function vraisAppelsEnVrai(o: { userId: string; projectId: string; jobId: string }): PlancheEnVraiAi {
   const scope = (step: string) => ({ jobId: o.jobId, projectId: o.projectId, step });
-  const texte = <S extends z.ZodType>(cle: string, a: keyof typeof APPELS, system: string, prompt: string, schema: S, images: { data: Buffer; label?: string }[]) => {
+  const texte = <S extends z.ZodType>(cle: string, a: keyof typeof APPELS, system: string, prompt: string, schema: S, images: { data: Buffer; label?: string }[], max: number = APPELS[a].max) => {
     const m = modeleDe(a);
     return withTrace(scope(`envrai-${cle}`), () => llmJson({
       task: "quality_control", userId: o.userId, projectId: o.projectId, jobId: o.jobId, system, prompt, images,
-      promptKey: `syna-envrai-${a}-1`, maxTokens: APPELS[a].max, maxOutputTokens: APPELS[a].max, usageKey: `${o.jobId}:envrai:${cle}`, nouvelleSiChangee: true,
+      promptKey: `syna-envrai-${a}-1`, maxTokens: max, maxOutputTokens: APPELS[a].max, ...(max < APPELS[a].max ? { placeJuste: true } : {}), usageKey: `${o.jobId}:envrai:${cle}`, nouvelleSiChangee: true,
       routing: { difficulty: "complex", prefer: { provider: m.provider as "anthropic" | "openai", model: m.model, effort: m.effort } },
     }, schema)) as Promise<z.infer<S>>;
   };
@@ -148,7 +169,7 @@ export function vraisAppelsEnVrai(o: { userId: string; projectId: string; jobId:
         { element: d.element, texte: d.texte, taille: d.taille, jointes: d.jointes.map((j) => ({ role: j.role, assetId: null, data: j.data })) }));
       return { png, recu: recuDElementDeLaPlanche(png) };
     },
-    relire: (images, demande, cle) => texte(cle, "relecture", RELECTEUR_EN_VRAI, demande, RelectureDuGroupeSchema, images),
+    relire: (images, demande, cle) => texte(cle, "relecture", RELECTEUR_EN_VRAI, demande, RelectureDuGroupeSchema, images, jetonsDeLaRelecture(images.filter((i) => / refaite$/.test(i.label)).length)),
   };
 }
 
@@ -699,30 +720,56 @@ export function devisDesLogosEnHd(n: number = VERSIONS_EN_HD.length): { maxMicro
  * gardée à l'identique), relues, une reprise au plus comptée au client ; la planche est réassemblée (gratuit). Rend
  * l'état mis à jour.
  */
-export async function refaireLesProduitsEnVrai(o: { ctx: Etape; ai: PlancheEnVraiAi; who: { userId: string; projectId: string }; route: Route; etat: EtatPlancheEnVrai; personnes: boolean }): Promise<EtatPlancheEnVrai> {
+export async function refaireLesProduitsEnVrai(o: AvecSaPlanche): Promise<EtatPlancheEnVrai> {
   const ev = o.etat, aRefaire = produitsImagines(ev);
   const photoId = photosDuProduitIds(o.who.projectId, 1)[0], photo = photoId && getAsset(photoId) ? assetData(getAsset(photoId)!) : null;
   if (!aRefaire.length || !photo || !ev.inventaire) return ev;
+  const rate = (n: NomElement) => L(`Le produit ${n.slice(-1)} n'a pas passé ma relecture avec ta photo, même refait : il garde son image d'ambiance.`, `Product ${n.slice(-1)} did not pass my review with your photo.`);
+  const etat = await refaireDesCases({ ...o, elements: aRefaire, photo: { data: photo, id: photoId }, suffixe: "photo", rate });
+  return { ...etat, issues: etat.issues.filter((l) => !/image d'ambiance|mood image/.test(l) || aRefaire.some((n) => l === rate(n))) };
+}
+/**
+ * QUAND LE CLIENT DEMANDE UN CHANGEMENT SUR UNE IMAGE DE SA PLANCHE (23 décembre 2026) : elle seule est refaite, avec ses mots, relue en
+ * sachant ce qu'il veut, refaite une fois si elle est refusée ; la planche est réassemblée (gratuit), et rien d'autre n'y bouge. Avant, la
+ * planche entière se refaisait, au prix annoncé pour une image. Sans mots, l'image est refaite telle qu'elle est sur l'aperçu.
+ */
+export async function refaireDesImagesEnVrai(o: AvecSaPlanche & { elements: readonly NomElement[]; changement?: string }): Promise<EtatPlancheEnVrai> {
+  // Sa photo du produit est jointe là où il se voit, comme la première fois : un produit imaginé avant ses photos devient le sien.
+  const photoId = photosDuProduitIds(o.who.projectId, 1)[0], a = photoId ? getAsset(photoId) : null;
+  return refaireDesCases({ ...o, photo: a ? { data: assetData(a), id: photoId } : null, suffixe: "change", ...(o.changement?.trim() ? { changement: o.changement.trim() } : {}),
+    rate: (n) => L(`« ${LIBELLES_DES_ELEMENTS[n]?.fr ?? n} » : je n'ai pas réussi le changement, même en la refaisant ; ta planche garde l'image d'avant.`, `“${LIBELLES_DES_ELEMENTS[n]?.en ?? n}”: the change did not work, even redone; your board keeps the previous image.`) });
+}
+
+type AvecSaPlanche = { ctx: Etape; ai: PlancheEnVraiAi; who: { userId: string; projectId: string }; route: Route; etat: EtatPlancheEnVrai; personnes: boolean };
+/** Quelques cases refaites face à leur aperçu, relues, puis reposées sur la planche ; les autres images et les logos ne bougent pas. */
+async function refaireDesCases(o: AvecSaPlanche & { elements: readonly NomElement[]; photo: { data: Buffer; id: string } | null; /** Le nom de ces étapes, pour reprendre sans repayer. */ suffixe: string; changement?: string; rate: (n: NomElement) => string }): Promise<EtatPlancheEnVrai> {
+  const ev = o.etat, photo = o.photo?.data ?? null;
+  if (!o.elements.length || !ev.inventaire) return ev;
   const demo = assetData(getAsset(ev.demo)!), decoupe = await decouperLesApercus(demo, ev.laquelle);
   const logo = await sharp(assetData(getAsset(ev.logo)!)).flatten({ background: "#FFFFFF" }).png().toBuffer();
   // Le produit se voit dans ces cases : sa photo y est jointe, quoi qu'ait dit l'inventaire.
-  const inventaire: Inventaire = { ...ev.inventaire, cases: ev.inventaire.cases.map((c) => (aRefaire.includes(c.case as NomElement) ? { ...c, produit: true } : c)) };
+  const inventaire: Inventaire = photo ? { ...ev.inventaire, cases: ev.inventaire.cases.map((c) => (o.elements.includes(c.case as NomElement) && c.case.startsWith("produit-") ? { ...c, produit: true } : c)) } : ev.inventaire;
   const res = await refaireLesElements({
     refaire: async (d, tour) => {
-      const id = await o.ctx.step(`brand:envrai:${d.element}:photo${tour > 1 ? ":r1" : ""}`, async () => { const r = await o.ai.refaire(d, `${d.element}-photo${tour > 1 ? "-r1" : ""}`); return (await saveAsset({ ...o.who, data: r.png, name: `planche-en-vrai-${d.element}-photo-brut.png`, mime: "image/png", role: "planche-en-vrai-brut", origin: "generated", status: "ready", meta: { plancheEnVrai: { element: d.element, tour, texteEnvoye: d.texte, recu: r.recu, brut: true } } })).id; });
+      const id = await o.ctx.step(`brand:envrai:${d.element}:${o.suffixe}${tour > 1 ? ":r1" : ""}`, async () => { const r = await o.ai.refaire(d, `${d.element}-${o.suffixe}${tour > 1 ? "-r1" : ""}`); return (await saveAsset({ ...o.who, data: r.png, name: `planche-en-vrai-${d.element}-${o.suffixe}-brut.png`, mime: "image/png", role: "planche-en-vrai-brut", origin: "generated", status: "ready", meta: { plancheEnVrai: { element: d.element, tour, texteEnvoye: d.texte, recu: r.recu, brut: true } } })).id; });
       return assetData(getAsset(id)!);
     },
-    relire: (groupe, items, demande, tour) => o.ctx.step(`brand:envrai:relecture:${groupe}:photo${tour > 1 ? ":r1" : ""}`, () => o.ai.relire(items.flatMap((it) => [{ data: it.apercu, label: `${it.element} aperçu` }, { data: it.image, label: `${it.element} refaite` }, ...(it.photo ? [{ data: it.photo, label: `${it.element} produit` }] : [])]), demande, `relecture-${groupe}-photo`)),
-  }, { nom: o.route.name.trim(), personnes: o.personnes, logo, photo, apercus: decoupe.apercus, inventaire, elements: aRefaire, debordes: decoupe.debordes, produits: produitsDeLaPlanche(ev.demo), ...((f) => (aDesFaits(f) ? { faits: f } : {}))(faitsPermisDuProjet(o.who.projectId)) });
-  const elements = [...ev.elements], issues: string[] = [];
-  for (const n of aRefaire) {
-    const r = res.get(n);
-    if (!r?.ok || !r.png) { issues.push(L(`Le produit ${n.slice(-1)} n'a pas passé ma relecture avec ta photo, même refait : il garde son image d'ambiance.`, `Product ${n.slice(-1)} did not pass my review with your photo.`)); continue; }
-    const a = await saveAsset({ ...o.who, data: r.png, name: `planche-en-vrai-${n}.png`, mime: "image/png", role: "brand-envrai", origin: "generated", status: "ready", meta: { plancheEnVrai: { element: n, tour: r.essais.length, texteEnvoye: r.essais.at(-1)!.texte, verdict: r.essais.at(-1)!.verdict ?? null, photoDuClient: photoId } } });
-    const i = elements.findIndex((e) => e.element === n);
-    elements[i] = { element: n, id: a.id, w: r.w, h: r.h, essais: r.essais.length };
+    relire: (groupe, items, demande, tour) => o.ctx.step(`brand:envrai:relecture:${groupe}:${o.suffixe}${tour > 1 ? ":r1" : ""}`, () => o.ai.relire(items.flatMap((it) => [{ data: it.apercu, label: `${it.element} aperçu` }, { data: it.image, label: `${it.element} refaite` }, ...(it.photo ? [{ data: it.photo, label: `${it.element} produit` }] : [])]), demande, `relecture-${groupe}-${o.suffixe}`)),
+  }, { nom: o.route.name.trim(), personnes: o.personnes, logo, photo, apercus: decoupe.apercus, inventaire, elements: o.elements, debordes: decoupe.debordes, produits: produitsDeLaPlanche(ev.demo), ...(o.changement ? { changement: o.changement } : {}), ...((f) => (aDesFaits(f) ? { faits: f } : {}))(faitsPermisDuProjet(o.who.projectId)) });
+  const elements = [...ev.elements], issues: string[] = [], refaites: NomElement[] = [];
+  for (const n of o.elements) {
+    const r = res.get(n), i = elements.findIndex((e) => e.element === n);
+    if (!r?.ok || !r.png || i < 0) { issues.push(o.rate(n)); continue; }
+    // L'image montrée est rognée au contenu ; celle de la planche reste telle quelle, en coulisses (`rangerLesImages`).
+    const { ambiance: avant, idPlanche: _ancienne, raison: _raison, ...reste } = elements[i], ambiance = !!avant && !photo;
+    const net = await imageMontree(n, r.png), m = await sharp(net).metadata();
+    const surPlanche = net === r.png ? null : (await saveAsset({ ...o.who, data: r.png, name: `planche-en-vrai-${n}-planche.png`, mime: "image/png", role: "planche-en-vrai-brut", origin: "generated", status: "ready", meta: { plancheEnVrai: { element: n, surLaPlanche: true } } })).id;
+    const a = await saveAsset({ ...o.who, data: net, name: `planche-en-vrai-${n}.png`, mime: "image/png", role: "brand-envrai", origin: "generated", status: "ready", meta: { plancheEnVrai: { element: n, tour: r.essais.length, texteEnvoye: r.essais.at(-1)!.texte, verdict: r.essais.at(-1)!.verdict ?? null, ...(r.photo && o.photo ? { photoDuClient: o.photo.id } : {}), ...(o.changement ? { changement: o.changement.slice(0, 600) } : {}), ...(ambiance ? { ambiance: true, etiquette: ETIQUETTE_AMBIANCE } : {}) } } });
+    elements[i] = { ...reste, id: a.id, w: m.width ?? r.w, h: m.height ?? r.h, essais: r.essais.length, ...(ambiance ? { ambiance: true } : {}), ...(surPlanche ? { idPlanche: surPlanche } : {}) };
+    refaites.push(n);
   }
-  const etat: EtatPlancheEnVrai = { ...ev, elements, issues: [...ev.issues.filter((l) => !/image d'ambiance|mood image/.test(l)), ...issues], at: Date.now() };
+  // Ce qui était dit de ces images-là (gardée en aperçu, un changement raté) ne vaut plus.
+  const etat: EtatPlancheEnVrai = { ...ev, elements, issues: [...new Set([...ev.issues.filter((l) => !refaites.some((n) => l === o.rate(n))), ...issues])], publications: ev.publications.map((x) => ({ ...x, id: elements.find((e) => e.element === x.element)?.id ?? x.id })), at: Date.now() };
   const images = new Map<NomElement, Buffer>();
   for (const e of elements) { const id = surLaPlanche(e); if (id && getAsset(id)) images.set(e.element, assetData(getAsset(id)!)); }
   const versions = Object.fromEntries(ev.logos.map((l) => [l.version, assetData(getAsset(l.id)!)])) as Record<VersionDuLogo, Buffer>;

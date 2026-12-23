@@ -9,7 +9,7 @@
 import { z } from "zod";
 import { L } from "../../i18n-server";
 import { aiActiveFor } from "../../ai/access";
-import { jsonCallMaxMicro } from "../../ai/llm";
+import { estimateCallMicro, jsonCallMaxMicro } from "../../ai/llm";
 import { TEXT_MODEL_BY_TIER } from "../../orchestrator/policy";
 import { suiviAllume } from "../../suivi/reglages";
 import { avisInterdits } from "../../suivi/avis-interdits";
@@ -49,6 +49,8 @@ const ficheTool: AgentTool<Record<string, never>> = {
 
 type AvisArgs = { auteur: string; texte: string; note?: number; signature: string };
 const avisMax = () => jsonCallMaxMicro("anthropic", TEXT_MODEL_BY_TIER.strong, 2500, 800, 800, "low")?.maxMicro ?? 50_000;
+/** Ce qu'une réponse coûte d'ordinaire (23 décembre 2026) : le prix annoncé était celui du pire cas, plus de vingt fois trop. */
+const avisProbable = () => estimateCallMicro("anthropic", TEXT_MODEL_BY_TIER.strong, 2_500, 500) ?? 20_000;
 
 const avisTool: AgentTool<AvisArgs> = {
   name: "google.avis", module: "fiche Google", kind: "generate", needsProject: true,
@@ -56,7 +58,7 @@ const avisTool: AgentTool<AvisArgs> = {
   args: z.object({ auteur: z.string().min(1).max(80), texte: z.string().min(1).max(4000), note: z.number().int().min(1).max(5).optional(), signature: z.string().min(1).max(120) }).strict(),
   // La réponse et sa réécriture après la relecture du code, comptées au client (30 novembre 2026) : le plafond compte les
   // deux, le probable la réécriture à sa part (`TAUX_DES_REPRISES.avisGoogle`).
-  estimate: () => ({ maxMicro: avisMax() * 2, probableMicro: Math.ceil(avisMax() * (1 + TAUX_DES_REPRISES.avisGoogle.taux)), label: L("la réponse à cet avis Google, relue avant de t'être montrée", "the reply to this Google review, checked before it's shown") }),
+  estimate: () => ({ maxMicro: avisMax() * 2, probableMicro: Math.ceil(avisProbable() * (1 + TAUX_DES_REPRISES.avisGoogle.taux)), label: L("la réponse à cet avis Google, relue avant de t'être montrée", "the reply to this Google review, checked before it's shown") }),
   run: async (ctx, a) => {
     if (!suiviAllume("ficheGoogle")) return eteint(L("La réponse aux avis", "Review replies"));
     const p = project(ctx);

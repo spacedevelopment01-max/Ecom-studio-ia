@@ -80,8 +80,10 @@ describe("le prix annoncé compte la part probable des reprises ; le plafond les
     const { getTool } = await import("@/lib/syna-agent/registry");
     const avis = await getTool("google.avis")!.estimate!({} as never, {} as never);
     expect(avis.maxMicro).toBe(2 * Math.round(avis.maxMicro / 2));
-    expect(avis.probableMicro).toBeGreaterThan(avis.maxMicro / 2);
-    expect(avis.probableMicro).toBeLessThan(avis.maxMicro);
+    // Le probable : une réponse au prix d'ordinaire et sa réécriture à sa part ; c'était le pire cas, plus de vingt fois trop (23 décembre 2026).
+    const { estimateCallMicro } = await import("@/lib/ai/llm"), { TEXT_MODEL_BY_TIER } = await import("@/lib/orchestrator/policy");
+    expect(avis.probableMicro).toBe(Math.ceil(estimateCallMicro("anthropic", TEXT_MODEL_BY_TIER.strong, 2_500, 500)! * (1 + T.avisGoogle.taux)));
+    expect(avis.probableMicro).toBeLessThan(avis.maxMicro / 10);
     const C = await import("@/lib/syna-agent/brand-chain");
     const un = C.boardImagesQuote(1, undefined, ["hero"] as never, []);
     expect(un.maxMicro).toBeGreaterThanOrEqual(3 * un.repriseMicro! - 2);

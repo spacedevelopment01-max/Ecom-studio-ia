@@ -14,7 +14,8 @@ attendent l'accord écrit du propriétaire. La page qui le lui montre en images 
 - Un prix, un nom, un horaire qui change se corrige partout où il est écrit, jusque dans les images (cette partie-là est payante, prix dit avant).
 - L'ancien cerveau reste en secours : réglage `sina.cerveau` = `{"mode":"formulaire"}`.
 
-**La marque** : planche en vrai comme suite normale d'une identité choisie ; esquisses, noms et planches refaits à la demande ; un logo compris par ses mots.
+**La marque** : planche en vrai comme suite normale d'une identité choisie ; esquisses, noms et planches refaits à la demande ; un logo compris par ses mots. « Refais la
+grande image, plus lumineuse » ne refait qu'elle, avec ses mots, et la lui montre seule (`tests/planche-en-vrai-une-image.test.ts`) ; avant, toute la planche se refaisait.
 
 **Le site** : **aucun thème préfait pour un nouveau client**. SINA dessine son accueil, puis toutes ses autres pages, il les regarde, puis elle les code et les
 pose dans l'onglet Boutique (ou Site, pour un métier de services). Trois accords, trois prix annoncés (`src/lib/syna-agent/dessin/`). Chaque dessin est relu, et chaque photo
@@ -96,6 +97,10 @@ Chacun a été relu contre ce qui est écrit dans la référence (partie 14), pu
   `captures.mjs` : chaque écran, ordinateur et téléphone ; `largeurs.mjs` : chaque onglet, chacune de ses parties et ses fenêtres à toutes les tailles,
   et ce qui est coupé, serré en colonne ou superposé). Le 23 décembre, les vingt et un onglets de dix clients ont été regardés un par un, sur ordinateur et
   sur téléphone, puis sur petit ordinateur, tablette, grand écran, téléphone étroit et en mode sombre.
+- **Chaque petite création va au bout à son prix annoncé** : `scripts/essai-client/petits-travaux.mts` lance un par un les gestes payants de SINA avec des dépenses
+  ressemblant aux vraies, et dit ce qui est annoncé, ce qui est pris et ce qui s'arrête en route. Le Studio s'arrête et demande un accord avant de dépasser le
+  double du prix annoncé (promesse de la carte) ; il compte pour cela la plus longue réponse possible de l'appel suivant. Une relecture courte doit donc réserver
+  une place courte (`LlmCall.placeJuste`), et un prix annoncé doit être celui d'ordinaire, ni le pire cas, ni le plus beau.
 - La forme de chaque demande à l'IA contrôlée gratuitement auprès du vrai service (aucune réponse générée) : 172 demandes des deux parcours entiers, 172
   acceptées le 23 décembre.
 - Le thème des boutiques contrôlé avec l'outil de Shopify, le 23 décembre, sans aucune erreur : les 205 cas des thèmes d'avant (`scripts/verify-theme.sh`) et
@@ -107,7 +112,10 @@ Chacun a été relu contre ce qui est écrit dans la référence (partie 14), pu
 Ce que ces contrôles ont trouvé et qui est réparé, pour ne pas le refaire : une carte d'accord ouverte derrière la fenêtre qui l'appelle ; un numéro qui en
 écrase un autre entre l'écran et le serveur (« Revenir à celle-ci ») ; un compte différent dans le menu et dans la page ; un bouton qui remontre toujours la
 même chose (« Autres idées ») ; une version de SINA perdue après quinze retouches ; un produit ajouté après la construction du site qui montrait la fiche écrite
-pour un autre ; un bouton vers un produit qui ne menait nulle part dans l'aperçu ; une page de plus refusée parce que le site était validé. Un essai qui appelle la fonction directement ne voit aucun de ces
+pour un autre ; un bouton vers un produit qui ne menait nulle part dans l'aperçu ; une page de plus refusée parce que le site était validé ; un prix changé entre le dessin et le
+site, écrit avec son ancienne valeur ; des petites créations (une partie de site, un logo amélioré, une image) arrêtées au milieu pour redemander un accord ; une précision
+donnée à une tâche et effacée sans bruit par la lecture stricte de sa demande (« seulement mes produits » refaisait toute la planche) ; trois prix annoncés au pire
+cas, de cinq à vingt fois trop hauts. Un essai qui appelle la fonction directement ne voit aucun de ces
 défauts : il faut passer par l'adresse que l'écran appelle, ou par l'écran.
 
 La place d'un onglet n'est pas celle de l'écran : SINA à côté sur un ordinateur de 1280 px ne lui laisse que 590 px. Une mise en page se règle donc sur

@@ -316,6 +316,18 @@ describe("Réponse coupée et patience du pilote (audit des publications, 22 nov
     expect(jsonCallMaxMicro("anthropic", "claude-opus-5-5", 5000, 2000, 64000, "high")).toEqual(jsonCallMaxMicro("anthropic", "claude-opus-5-5", 5000, 8000, 64000, "high"));
   });
 
+  it("une place juste (la relecture d'une seule image) est réservée telle quelle ; coupée, elle repart avec plus de place, à la charge du Studio", async () => {
+    const { callCostBoundMicro, llmJson, placeReelle } = await import("@/lib/ai/llm"), { z } = await import("zod"), { depensesDeLaTache, withTrace } = await import("@/lib/ai/trace");
+    expect(placeReelle("anthropic", "claude-opus-5-5", 4000, true)).toBe(4000);
+    expect(callCostBoundMicro("anthropic", "claude-opus-5-5", 5000, 4000, "high", true)!).toBeLessThan(0.62 * callCostBoundMicro("anthropic", "claude-opus-5-5", 5000, 4000, "high")!);
+    const f = await fixture(), jobId = `job-${id()}`;
+    noWait();
+    const created = sequence([{ text: '{"ok": tr', stop: "max_tokens" }, { text: '{"ok": true}', stop: "end_turn" }]);
+    expect(await withTrace({ jobId }, () => llmJson(f.call({ deferred: true, jobId, maxTokens: 4000, maxOutputTokens: 10_000, placeJuste: true }), z.object({ ok: z.boolean() })))).toEqual({ ok: true });
+    expect(created.map((c) => c.requests[0].params.max_tokens)).toEqual([4000, 8000]);
+    const d = depensesDeLaTache(jobId); expect(d.studio).toBeGreaterThan(0); expect(d.client).toBe(d.total - d.studio);
+  });
+
   it("patience d'une tâche : réglable (une heure pour le pilote des publications) ; épuisée, l'appel part en direct", async () => {
     const { PATIENCE_PILOTE_MS } = await import("../worker/handlers");
     expect(PATIENCE_PILOTE_MS).toBe(60 * 60_000);

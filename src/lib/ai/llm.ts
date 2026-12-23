@@ -127,6 +127,13 @@ export type LlmCall = {
   maxTokens?: number;
   /** llmJson : limite de sortie au-delà de laquelle une réponse coupée n'est plus relancée plus longue (défaut 64 000). */
   maxOutputTokens?: number;
+  /**
+   * `maxTokens` est la place JUSTE d'une réponse courte et connue (la relecture d'une seule image) : prise telle quelle, sans le plancher de
+   * `placeReelle` (23 décembre 2026). Ce plancher réserve 0,16 € de réponse pour une relecture qui en coûte 0,05 en tout : améliorer UN logo
+   * dépassait « le double de la dépense annoncée » sur le papier, et s'arrêtait au milieu pour redemander un accord. Une réponse coupée se
+   * redemande avec plus de place, jusqu'à `maxOutputTokens` (à donner plus grand que `maxTokens`), à la charge du Studio.
+   */
+  placeJuste?: boolean;
   /** Clé d'idempotence de la consommation (reprise sans double débit). */
   usageKey?: string;
   /** Serveur uniquement : reprise d'un reçu natif, interdit tout nouvel envoi s'il manque. */
@@ -726,7 +733,7 @@ function parametresAnthropic(call: LlmCall, model: string, messages: Anthropic.B
     model,
     // Avec réflexion, la limite couvre aussi la réflexion : une limite trop basse coupe la réponse et la fait repayer.
     // Seuls les jetons produits sont facturés, une limite plus haute ne coûte rien de plus.
-    max_tokens: model === "claude-haiku-4-5" ? (call.maxTokens ?? 32000) : Math.max(call.maxTokens ?? 32000, 8000),
+    max_tokens: placeReelle("anthropic", model, call.maxTokens ?? 32000, call.placeJuste),
     system: [{ type: "text" as const, text: systemText(call), cache_control: pointDeMemoire(call) }],
     messages,
   };
@@ -1188,9 +1195,10 @@ const JSON_FIX_PROMPT_TOKENS = 600;
  * (sauf Haiku 4.5), jamais moins de 8 000 jetons ; ailleurs, jamais moins de 4 000 ni plus que le modèle. Une réponse
  * coupée se redemande à partir de cette place-là : doubler une limite demandée de 2 000 donnait 4 000 puis 8 000, soit
  * trois fois la même place envoyée, donc deux appels repayés pour être très probablement coupés au même endroit.
+ * `juste` (LlmCall.placeJuste) : chez Anthropic, la place demandée est prise telle quelle.
  */
-export function placeReelle(provider: string, model: string, maxTokens: number): number {
-  if (provider === "anthropic") return model === "claude-haiku-4-5" ? maxTokens : Math.max(maxTokens, 8000);
+export function placeReelle(provider: string, model: string, maxTokens: number, juste = false): number {
+  if (provider === "anthropic") return juste || model === "claude-haiku-4-5" ? maxTokens : Math.max(maxTokens, 8000);
   const m = textModel(provider as "openai" | "google", model);
   return m ? Math.min(m.limits.maxOutput, Math.max(maxTokens, 4000)) : maxTokens;
 }
@@ -1198,7 +1206,7 @@ export function placeReelle(provider: string, model: string, maxTokens: number):
 /** Place de départ d'un llmJson : celle que le modèle routé recevra vraiment (voir placeReelle). */
 function placeDeDepart(call: LlmCall): number {
   const asked = call.maxTokens ?? 32000;
-  try { const r = routeLlm(call); return r.mode === "llm" ? placeReelle(r.provider, r.model, asked) : asked; } catch { return asked; }
+  try { const r = routeLlm(call); return r.mode === "llm" ? placeReelle(r.provider, r.model, asked, call.placeJuste) : asked; } catch { return asked; }
 }
 
 export function jsonRetry(s: { attempt: number; budget: number; fixes: number }, cut: boolean, cap: number): { attempt: number; budget: number; fixes: number; resend: boolean } | null {
@@ -1231,14 +1239,14 @@ export function jsonCallPaths(maxTokens: number, cap: number): { budget: number;
  * mêmes règles que la réservation faite avant l'envoi (maxCostMicro, otherMaxCostMicro). null : tarif ou limites
  * inconnus, coût impossible à encadrer.
  */
-export function callCostBoundMicro(provider: string, model: string, inputTokens: number, maxTokens: number, effort: string | null): number | null {
+export function callCostBoundMicro(provider: string, model: string, inputTokens: number, maxTokens: number, effort: string | null, juste = false): number | null {
   const p = priceFor(provider, model);
   if (!p || p.unit !== "tokens") return null;
   const markup = Math.max(1, getJsonSetting<number>("billing.markup", 1));
   const inTok = Math.ceil(inputTokens * INPUT_MARGIN.ratio) + INPUT_MARGIN.tokens;
   if (provider === "anthropic") {
     if (!TEXT_MODEL_LIMITS[model]) return null;
-    const out = model === "claude-haiku-4-5" ? maxTokens : Math.max(maxTokens, 8000);
+    const out = placeReelle(provider, model, maxTokens, juste);
     return Math.ceil(((inTok * 1.25 * p.inputPerM + out * p.outputPerM) / 1e6) * usdToEur() * FX_SAFETY * EUR * markup);
   }
   const m = textModel(provider as "openai" | "google", model);

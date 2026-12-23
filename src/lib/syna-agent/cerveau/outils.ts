@@ -85,7 +85,7 @@ export function outilsDOffice(moment: NomDeCahier | null, scope: ToolScope): str
 
 /** Le mot que SINA adresse au client au-dessus d'une carte d'accord : un argument de plus, retiré avant l'exécution. */
 export const MOT_AU_CLIENT = "mot_au_client";
-const MOT = { type: "string", description: "Ce qu'il lit juste au-dessus de la carte. D'abord ta réponse, s'il t'a demandé autre chose dans le même message ; puis ce que tu vas faire et pourquoi c'est la bonne idée, en quelques phrases adressées à lui. Jamais un prix : la carte le donne." };
+const MOT = { type: "string", description: "Ce qu'il lit au-dessus de la carte : d'abord ta réponse, s'il t'a demandé autre chose dans ce message ; puis ce que tu vas faire et pourquoi c'est la bonne idée, en quelques phrases pour lui. Jamais un prix : la carte le donne." };
 
 type Schema = Record<string, unknown> & { properties?: Record<string, unknown>; required?: string[] };
 

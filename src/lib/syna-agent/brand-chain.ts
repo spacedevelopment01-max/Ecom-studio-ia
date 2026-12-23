@@ -1042,6 +1042,12 @@ const Payload = z.object({
   /** La marque finie de l'identité CHOISIE : logo adopté, images manquantes (ou `slots` à refaire), charte. */
   finish: z.boolean().optional(),
   siteFirst: z.boolean().optional(),
+  /**
+   * Avec `finish`, sur sa planche en vrai, et rien d'autre : ses produits imaginés refaits avec ses photos ; ou seulement ces images, avec
+   * ses mots (`guidance`). Absentes d'ici jusqu'au 23 décembre 2026, elles étaient effacées à la lecture : toute la planche se refaisait.
+   */
+  enVraiProduits: z.boolean().optional(),
+  enVraiCases: z.array(z.string().max(40)).min(1).max(20).optional(),
   /** Avec `imagesOnly` : finir une planche gardée de côté (une image y manque), à la charge du Studio. */
   studio: z.boolean().optional(),
   /** La borne des reprises à la charge du Studio, écrite par le devis (deux plafonds) ; lue par le moteur commun. */
@@ -1115,7 +1121,7 @@ export async function runSinaBrandJob(ctx: JobContext) {
 
   // La marque finie de l'identité choisie (second temps) : rien d'autre n'est refait.
   if (a.finish) {
-    const finir = async () => (await import("./brand-finish")).runBrandFinish({ ctx, ai, projectId: p.id, userId: p.userId, conversationId: a.conversationId, brief, kind, slots: imagesDesPlaces(a.slots), guidance: a.guidance, ...((a as { enVraiProduits?: boolean }).enVraiProduits ? { produitsEnVrai: true } : {}) });
+    const finir = async () => (await import("./brand-finish")).runBrandFinish({ ctx, ai, projectId: p.id, userId: p.userId, conversationId: a.conversationId, brief, kind, slots: imagesDesPlaces(a.slots), guidance: a.guidance, ...(a.enVraiProduits ? { produitsEnVrai: true } : {}), ...(a.enVraiCases ? { casesEnVrai: a.enVraiCases } : {}) });
     // Ce qui porte le logo qui manquait à la marque finie (posé depuis par la méthode des graphistes) : une reprise du
     // travail de SINA, à la charge du Studio.
     return a.studio && j.brandFinish?.studio ? aLaChargeDuStudio(finir) : finir();
