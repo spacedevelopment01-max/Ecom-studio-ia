@@ -44,12 +44,12 @@ export const estRestaurant = (projectId: string): boolean => { try { return rdvS
 const motsDe = (but: Exclude<But, "argent">, resto: boolean) => MOTS[but === "rendez-vous" && resto ? "reservations" : but];
 /** « 1 240 € » : les centimes ne s'écrivent que s'il y en a. */
 export const montant = (centimes: number) => new Intl.NumberFormat(L("fr-FR", "en-IE"), { style: "currency", currency: "EUR", minimumFractionDigits: centimes % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centimes / 100);
+/** « 1 240 » : un grand nombre se lit par paquets de trois. */
+const nombre = (n: number) => new Intl.NumberFormat(L("fr-FR", "en-GB")).format(n);
+/** Le mot seul, accordé : « demandes » pour 10, « demande » pour 1. */
+const motAccorde = (but: Exclude<But, "argent">, n: number, resto: boolean) => { const m = motsDe(but, resto); return L(...(n > 1 || (n === 0 && L(false, true)) ? m.des : m.un)); };
 /** « 10 demandes », « 1 rendez-vous », « 1 240 € ». */
-export function enMots(but: But, n: number, resto = false): string {
-  if (but === "argent") return montant(n);
-  const m = motsDe(but, resto);
-  return `${n} ${L(...(n > 1 || (n === 0 && L(false, true)) ? m.des : m.un))}`;
-}
+export const enMots = (but: But, n: number, resto = false): string => (but === "argent" ? montant(n) : `${nombre(n)} ${motAccorde(but, n, resto)}`);
 
 // ------------------------------------------------------------------------------------------------ ce qui se compte pour ce projet
 export type ButVu = { but: But; nom: string; aide: string; /** Ce qui suit le nombre qu'il écrit : « demandes », « € ». */ unite: string; /** Ce qui empêche de le compter, dit en clair ; null : il se compte. */ empeche: string | null; /** Où le débloquer, et les mots du bouton. */ ou: { onglet: string; libelle: string } | null };
@@ -154,13 +154,22 @@ export function nombrePropose(o: { argent: boolean; mois: number[]; fait: number
 const enListe = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${L("et", "and")} ${xs.at(-1)}`);
 /** D'où vient ce nombre, en une ou deux phrases. */
 function pourquoi(but: But, r: Proposition, o: { mois: number[]; fait: number; jours: number; resto: boolean; du: number }): string {
-  const n = o.mois.length, mot = (x: number) => (but === "argent" ? montant(x) : String(x));
-  const dits = but === "argent" ? enListe(o.mois.map(mot)) : `${enListe(o.mois.map(mot))} ${enMots(but, Math.max(...o.mois, 0), o.resto).replace(/^\d+ /, "")}`;
+  const n = o.mois.length, mot = (x: number) => (but === "argent" ? montant(x) : nombre(x));
+  const dits = but === "argent" ? enListe(o.mois.map(mot)) : `${enListe(o.mois.map(mot))} ${motAccorde(but, Math.max(...o.mois, 0), o.resto)}`;
   const vise = r.cible == null ? "" : enMots(but, r.cible, o.resto);
-  const reste = o.fait ? L(` Il reste ${o.jours} jour(s), et tu en es déjà à ${mot(o.fait)}.`, ` ${o.jours} day(s) left, and you're already at ${mot(o.fait)}.`) : "";
-  if (r.base === "habitude") return (n > 1 ? L(`Tes ${n === 2 ? "deux" : "trois"} derniers mois : ${dits}.`, `Your last ${n === 2 ? "two" : "three"} months: ${dits}.`) : L(`Le mois dernier : ${dits}.`, `Last month: ${dits}.`)) + reste + L(` Je te propose un cran au-dessus : ${vise}.`, ` I suggest one step up: ${vise}.`);
-  if (r.base === "zero") return (n > 1 ? L("Rien n'est arrivé ces derniers mois.", "Nothing came in these last months.") : L("Rien n'est arrivé le mois dernier.", "Nothing came in last month.")) + reste + L(` Je te propose un petit but pour relancer : ${vise}. On montera ensuite.`, ` I suggest a small goal to get going: ${vise}. We'll raise it later.`);
-  if (r.base === "du") return L(`On te doit ${montant(o.du)} sur des factures déjà parties : les encaisser serait un bon premier but.`, `You're owed ${montant(o.du)} on invoices already sent: collecting them would be a good first goal.`);
+  const quand = o.jours ? L(`Il reste ${o.jours} jour(s)`, `${o.jours} day(s) left`) : L("C'est le dernier jour", "It's the last day"), reste = o.fait ? L(` ${quand}, et tu en es déjà à ${mot(o.fait)}.`, ` ${quand}, and you're already at ${mot(o.fait)}.`) : "";
+  if (r.base === "habitude") {
+    const mois = n > 1 ? L(`Tes ${n === 2 ? "deux" : "trois"} derniers mois : ${dits}.`, `Your last ${n === 2 ? "two" : "three"} months: ${dits}.`) : L(`Le mois dernier : ${dits}.`, `Last month: ${dits}.`);
+    // Le mois est entamé : le nombre ne vaut que pour les jours qui restent, et ne se dit pas « au-dessus » de ses mois entiers.
+    if (r.cible! <= o.mois.reduce((s, x) => s + x, 0) / n) return mois + L(` ${quand}${o.fait ? `, et tu en es déjà à ${mot(o.fait)}` : ""} : en allant un peu plus vite que d'habitude, tu peux viser ${vise}.`, ` ${quand}${o.fait ? `, and you're already at ${mot(o.fait)}` : ""}: going a little faster than usual, you can aim for ${vise}.`);
+    return mois + reste + (n > 1 ? L(` Je te propose un cran au-dessus de ta moyenne : ${vise}.`, ` I suggest one step above your average: ${vise}.`) : L(` Je te propose un cran au-dessus : ${vise}.`, ` I suggest one step up: ${vise}.`));
+  }
+  if (r.base === "zero") return o.fait
+    ? L(`Rien n'était arrivé ${n > 1 ? "les mois d'avant" : "le mois d'avant"}, et tu en es déjà à ${mot(o.fait)} : ça repart. ${quand}, je te propose ${vise}.`, `Nothing had come in ${n > 1 ? "in the months before" : "the month before"}, and you're already at ${mot(o.fait)}: things are picking up. ${quand}: I suggest ${vise}.`)
+    : (n > 1 ? L("Rien n'est arrivé ces derniers mois.", "Nothing came in these last months.") : L("Rien n'est arrivé le mois dernier.", "Nothing came in last month.")) + L(` Je te propose un petit but pour relancer : ${vise}. On montera ensuite.`, ` I suggest a small goal to get going: ${vise}. We'll raise it later.`);
+  if (r.base === "du") return o.fait
+    ? L(`On te doit ${montant(o.du)} sur des factures déjà parties, et tu as déjà reçu ${montant(o.fait)} ce mois-ci : tout encaisser te mènerait à ${vise}.`, `You're owed ${montant(o.du)} on invoices already sent, and you've already received ${montant(o.fait)} this month: collecting it all would take you to ${vise}.`)
+    : L(`On te doit ${montant(o.du)} sur des factures déjà parties : les encaisser serait un bon premier but.`, `You're owed ${montant(o.du)} on invoices already sent: collecting them would be a good first goal.`);
   if (r.base === "aucune") return L("Je n'ai pas encore un mois entier à comparer : écris le montant que tu vises.", "I don't have a full month to compare yet: write the amount you're aiming for.");
   return L("Je n'ai pas encore un mois entier à comparer.", "I don't have a full month to compare yet.") + reste + L(` Je te propose un premier petit but, pour commencer : ${vise}.`, ` I suggest a small first goal, to get started: ${vise}.`);
 }
@@ -177,7 +186,7 @@ export function avancement(o: { but: But; cible: number; fait: number; depart: n
 }
 /** « 6 demandes sur 10, il reste 8 jours. » `jours` null : le mois est fini, on ne dit plus que le compte. */
 export function phrase(but: But, o: { fait: number; cible: number; jours: number | null; resto: boolean }): string {
-  const cible = but === "argent" ? montant(o.cible) : String(o.cible), fait = enMots(but, o.fait, o.resto);
+  const cible = but === "argent" ? montant(o.cible) : nombre(o.cible), fait = enMots(but, o.fait, o.resto);
   const quand = o.jours == null ? "" : o.jours > 0 ? L(`, il reste ${o.jours} jour(s)`, `, ${o.jours} day(s) left`) : L(", c'est le dernier jour", ", last day");
   const m = but === "argent" ? null : motsDe(but, o.resto), vise = `visé${m?.feminin ? "e" : ""}${o.cible > 1 ? "s" : ""}`;
   if (o.fait > o.cible) return L(`${fait} pour ${cible} ${vise}.`, `${fait} against a goal of ${cible}.`);
@@ -190,10 +199,10 @@ export function suite(but: But, o: { reste: number; jours: number; rythme: Rythm
   const f = but === "argent" || motsDe(but, o.resto).feminin, un = f ? "une" : "un";
   if (o.rythme === "atteint") return o.depasse ? L("Objectif dépassé.", "Goal exceeded.") : L("Objectif atteint.", "Goal reached.");
   if (o.rythme === "debut" && o.jours > 0) return L("C'est parti : rien à rattraper pour l'instant.", "Off we go: nothing to catch up on yet.");
-  const manque = but === "argent" ? L(`il manque ${montant(o.reste)}`, `${montant(o.reste)} to go`) : L(`il en manque ${o.reste === 1 ? un : o.reste}`, `${o.reste} to go`);
+  const manque = but === "argent" ? L(`il manque ${montant(o.reste)}`, `${montant(o.reste)} to go`) : L(`il en manque ${o.reste === 1 ? un : nombre(o.reste)}`, `${nombre(o.reste)} to go`);
   if (o.jours < 1) return `${manque.charAt(0).toUpperCase()}${manque.slice(1)}.`;
   if (o.rythme === "suffit") return L("Ton rythme suffit.", "Your pace is enough.");
-  const encore = but === "argent" ? L(`il faut encore ${montant(o.reste)}`, `you still need ${montant(o.reste)}`) : L(`il en faut encore ${o.reste === 1 ? un : o.reste}`, `you still need ${o.reste}`);
+  const encore = but === "argent" ? L(`il faut encore ${montant(o.reste)}`, `you still need ${montant(o.reste)}`) : L(`il en faut encore ${o.reste === 1 ? un : nombre(o.reste)}`, `you still need ${nombre(o.reste)}`);
   const parJour = o.reste / o.jours, chaque = Math.floor(o.jours / o.reste), semaine = montant(Math.ceil(o.reste / (o.jours / 7) / 100) * 100), jour = montant(Math.ceil(parJour / 100) * 100);
   const cadence = but === "argent" ? (o.jours >= 10 ? L(`, soit ${semaine} par semaine`, `, i.e. ${semaine} a week`) : L(`, soit ${jour} par jour`, `, i.e. ${jour} a day`))
     : o.reste === 1 ? "" : parJour >= 2 ? L(`, soit environ ${Math.round(parJour)} par jour`, `, i.e. about ${Math.round(parJour)} a day`) : parJour > 1 ? L(`, soit plus d'${un} par jour`, ", i.e. more than one a day")
@@ -312,7 +321,7 @@ export async function objectifDuProjet(p: Project, at = now()): Promise<Objectif
     ...base, etat: "fixe", buts: await butsProposes(p, at, { reseau: false }),
     fixe: {
       but: l.but, nom: butsDuProjet(p).find((b) => b.but === l.but)?.nom ?? "", cible: l.cible, cibleDite: enMots(l.but, l.cible, resto), fait, part: av.part, rythme: av.rythme, jours, fixeLe: l.created_at,
-      grand: l.but === "argent" ? montant(fait) : String(fait), petit: l.but === "argent" ? L(`encaissés sur ${montant(l.cible)}`, `received out of ${montant(l.cible)}`) : L(`${enMots(l.but, fait, resto).replace(/^\d+ /, "")} sur ${l.cible}`, `${enMots(l.but, fait, resto).replace(/^\d+ /, "")} out of ${l.cible}`),
+      grand: l.but === "argent" ? montant(fait) : nombre(fait), petit: l.but === "argent" ? L(`encaissés sur ${montant(l.cible)}`, `received out of ${montant(l.cible)}`) : L(`${motAccorde(l.but, fait, resto)} sur ${nombre(l.cible)}`, `${motAccorde(l.but, fait, resto)} out of ${nombre(l.cible)}`),
       phrase: phrase(l.but, { fait, cible: l.cible, jours, resto }), suite: suite(l.but, { reste: av.reste, jours, rythme: av.rythme, depasse: fait > l.cible, resto }), source: L(...SOURCES[l.but]),
       pasRelu: raison && l.lu_at ? L(`Je n'ai pas pu recompter aujourd'hui (${raison}) : c'est le compte du ${jourEnClair(jourDe(l.lu_at, fuseau(p)))}.`, `I couldn't recount today (${raison}): this is the count from ${jourEnClair(jourDe(l.lu_at, fuseau(p)))}.`) : null,
       plan: vues,
@@ -364,6 +373,8 @@ export async function cloreObjectif(p: Project, month: string, o: { at?: number;
       : fini ? L(`Objectif pas atteint : ${compte}`, `Goal not reached: ${compte}`) : L(`Objectif en cours : ${compte}`, `Goal in progress: ${compte}`);
   return { but: l.but, cible: l.cible, fait, atteint, phrase: dit, faits: faitsDuMois({ atteintLe: atteint && lu.atteint_at ? jourEnClair(jourDe(lu.atteint_at, fuseau(p))) : null, plan: vues, visites: o.visites }) };
 }
+/** « 1 188 pages vues ». */
+const pages = (n: number) => `${nombre(n)} ${n > 1 ? L("pages vues", "page views") : L("page vue", n ? "page view" : "page views")}`;
 /** Pourquoi, sans rien supposer : quand il a été atteint, ce qui a été fait ou non dans le plan, et les visites. */
 export function faitsDuMois(o: { atteintLe: string | null; plan: ActionVue[]; visites?: { ici: number | null; avant: number | null } }): string[] {
   const comptent = o.plan.filter((a) => a.etat !== "passe"), faites = comptent.filter((a) => a.etat === "fait"), reste = comptent.filter((a) => a.etat === "a_faire"), v = o.visites;
@@ -372,7 +383,7 @@ export function faitsDuMois(o: { atteintLe: string | null; plan: ActionVue[]; vi
     ...(comptent.length ? [faites.length === comptent.length ? L(`Ton plan a été tenu en entier : ${comptent.length} action(s).`, `You completed your whole plan: ${comptent.length} action(s).`) : L(`Ton plan : ${faites.length} action(s) faite(s) sur ${comptent.length}.`, `Your plan: ${faites.length} of ${comptent.length} action(s) done.`)] : []),
     ...reste.slice(0, 3).map((a) => L(`Pas fait : ${a.court}${a.suivi ? ` (${a.suivi})` : ""}.`, `Not done: ${a.court}${a.suivi ? ` (${a.suivi})` : ""}.`)),
     // Un écart de moins d'un dixième n'explique rien : autant de passage.
-    ...(v && v.ici != null && v.avant != null ? [((x: string, y: string) => L(`${x} de passage sur ton site : ${v.ici} page(s) vue(s), contre ${v.avant} le mois d'avant.`, `${y} traffic on your site: ${v.ici} page view(s), against ${v.avant} the month before.`))(...((v.ici < v.avant * 0.9 ? ["Moins", "Less"] : v.ici > v.avant * 1.1 ? ["Plus", "More"] : ["Autant", "As much"]) as [string, string]))] : v?.ici != null ? [L(`Ton site a eu ${v.ici} page(s) vue(s).`, `Your site had ${v.ici} page view(s).`)] : []),
+    ...(v && v.ici != null && v.avant != null ? [((x: string, y: string) => L(`${x} de passage sur ton site : ${pages(v.ici!)}, contre ${nombre(v.avant!)} le mois d'avant.`, `${y} traffic on your site: ${pages(v.ici!)}, against ${nombre(v.avant!)} the month before.`))(...((v.ici < v.avant * 0.9 ? ["Moins", "Less"] : v.ici > v.avant * 1.1 ? ["Plus", "More"] : ["Autant", "As much"]) as [string, string]))] : v?.ici != null ? [L(`Ton site a eu ${pages(v.ici)}.`, `Your site had ${pages(v.ici)}.`)] : []),
   ];
 }
 

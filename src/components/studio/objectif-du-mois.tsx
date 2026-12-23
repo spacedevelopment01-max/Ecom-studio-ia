@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, MessageCircle, Minus } from "lucide-react";
 import { api, Button, cx, inputCls } from "../ui";
 import { useAgentPanel, useAgentUi } from "./agent-ui-context";
-import { useT } from "../i18n";
+import { useLang, useT } from "../i18n";
 import type { ObjectifFixe, ObjectifVue } from "@/lib/suivi/objectif";
 
 const geste = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium hover:border-ink disabled:opacity-50";
@@ -83,11 +83,11 @@ function PasEncore({ o, projectId, ouvert }: { o: ObjectifVue; projectId: string
 
 /** Il choisit ce qu'il vise, puis son nombre : celui que SINA propose est déjà écrit, il écrit le sien s'il veut. */
 function Choisir({ o, projectId, fini }: { o: ObjectifVue; projectId: string; /** Refermer, quand il change un objectif déjà fixé. */ fini?: () => void }) {
-  const t = useT(), router = useRouter(), champ = useId(), possibles = o.buts.filter((b) => !b.empeche);
+  const t = useT(), { lang } = useLang(), router = useRouter(), champ = useId(), possibles = o.buts.filter((b) => !b.empeche);
   const [but, setBut] = useState(o.fixe?.but ?? possibles[0]?.but), [ecrits, setEcrits] = useState<Record<string, string>>({}), [erreur, setErreur] = useState(""), [envoi, setEnvoi] = useState(false), [arret, setArret] = useState(false), [suite, relire] = useTransition();
   const b = possibles.find((x) => x.but === but) ?? possibles[0];
   if (!b) return null;
-  const argent = b.but === "argent", propose = o.fixe?.but === b.but ? o.fixe.cible : b.propose, nombre = ecrits[b.but] ?? (propose == null ? "" : String(argent ? propose / 100 : propose)), occupe = envoi || suite;
+  const argent = b.but === "argent", propose = o.fixe?.but === b.but && o.fixe.rythme !== "atteint" ? o.fixe.cible : b.propose, nombre = ecrits[b.but] ?? (propose == null ? "" : argent ? (propose % 100 ? (propose / 100).toFixed(2) : String(propose / 100)).replace(".", lang === "en" ? "." : ",") : String(propose)), occupe = envoi || suite;
   const envoyer = async (corps: Record<string, unknown>) => {
     setErreur(""); setEnvoi(true);
     // La carte se referme avec les nouveaux chiffres, pas avant : jamais l'ancien objectif un instant de trop.
@@ -116,7 +116,7 @@ function Choisir({ o, projectId, fini }: { o: ObjectifVue; projectId: string; /*
       )}
       <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-3">
         <div className="min-w-0">
-          <label htmlFor={`${champ}n`} className="block text-xs text-muted">{t(`Combien, d'ici le ${o.fin}`, `How many, by ${o.fin}`)}</label>
+          <label htmlFor={`${champ}n`} className="block text-xs text-muted">{t(`Combien, d'ici le ${o.fin}`, `${argent ? "How much" : "How many"}, by ${o.fin}`)}</label>
           <span className="mt-1.5 flex items-center gap-2 text-sm">
             <input id={`${champ}n`} inputMode={argent ? "decimal" : "numeric"} autoComplete="off" value={nombre} onChange={(e) => { setEcrits({ ...ecrits, [b.but]: e.target.value }); setErreur(""); }} aria-invalid={!!erreur} aria-describedby={`${champ}p`} className={cx(inputCls, "!w-28 text-center font-display text-lg font-semibold tabular-nums")} />
             {b.unite}

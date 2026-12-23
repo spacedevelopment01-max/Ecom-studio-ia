@@ -14,7 +14,9 @@ import { runWithLang } from "@/lib/i18n-server";
 import { loadProject } from "@/lib/projects";
 import { ensureSiteTables } from "@/lib/sites/store";
 import { mesuresDeps } from "@/lib/suivi/mesures";
-import { arreterObjectif, avancement, butsDuProjet, butsProposes, cloreObjectif, fixerObjectif, nombrePropose, objectifDuProjet, objectifEnBref, phrase, suite, suivreLesObjectifs, type ObjectifVue } from "@/lib/suivi/objectif";
+import { arreterObjectif, avancement, butsDuProjet, butsProposes, cloreObjectif, faitsDuMois, fixerObjectif, nombrePropose, objectifDuProjet, objectifEnBref, phrase, suite, suivreLesObjectifs, type ObjectifVue } from "@/lib/suivi/objectif";
+import { action, decalage, jour, nouveauClient, nouveauTravail, reglagesDocument, suivi as suiviDuDocument } from "@/lib/gestion/modele";
+import { lecture, modifier } from "@/lib/gestion/store";
 import { bornesDuMois, moisDecale } from "@/lib/suivi/mois";
 import { chosesAFaire } from "@/lib/syna-agent/choses-a-faire";
 import { journeePrete, planifierPointsDuMois, pointDuMois, pointDuMoisDeps, pointEnregistre, runPointDuMoisJob, suiviDuProjet } from "@/lib/syna-agent/rendez-vous";
@@ -76,6 +78,10 @@ describe("les calculs, sans rien supposer", () => {
     expect(f(12, 10, null)).toBe("12 demandes pour 10 visées.");
     expect(f(124_000, 200_000, 8, "argent").replace(/[\u00a0\u202f]/g, " ")).toBe("1 240 € sur 2 000 €, il reste 8 jours.");
     expect(en(() => phrase("demandes", { fait: 6, cible: 10, jours: 8, resto: false }))).toBe("6 requests out of 10, 8 days left.");
+    // Les grands nombres se lisent par paquets de trois, et s'accordent quand même.
+    const lu = (x: string) => x.replace(/[\u00a0\u202f]/g, " "), passage = (ici: number, avant: number) => lu(fr(() => faitsDuMois({ atteintLe: null, plan: [], visites: { ici, avant } }))[0]);
+    expect(lu(f(1_001, 1_500, 8, "commandes"))).toBe("1 001 commandes sur 1 500, il reste 8 jours.");
+    expect([passage(1_001, 1_040), passage(1, 40), passage(0, 40)]).toEqual(["Autant de passage sur ton site : 1 001 pages vues, contre 1 040 le mois d'avant.", "Moins de passage sur ton site : 1 page vue, contre 40 le mois d'avant.", "Moins de passage sur ton site : 0 page vue, contre 40 le mois d'avant."]);
     const s = (reste: number, jours: number) => fr(() => suite("demandes", { reste, jours, rythme: "insuffisant", depasse: false, resto: false }));
     expect(s(4, 8)).toBe("Ce rythme ne suffira pas : il en faut encore 4 en 8 jours, soit une tous les 2 jours.");
     expect(s(1, 8)).toBe("Ce rythme ne suffira pas : il en faut encore une en 8 jours.");
@@ -109,12 +115,19 @@ describe("ce qui se compte pour ce projet", () => {
     for (const [m, n] of [[9, 9], [10, 4], [11, 6]] as const) for (let i = 0; i < n; i++) demande(pid, le(20, m) + i * 1000);
     demande(pid, le(3));
     const b = (await fr(() => butsProposes(p()))).find((x) => x.but === "demandes")!;
-    expect(b.pourquoi).toBe("Tes deux derniers mois : 4 et 6 demandes. Il reste 17 jours, et tu en es déjà à 1. Je te propose un cran au-dessus : 4 demandes.");
+    expect(b.pourquoi).toBe("Tes deux derniers mois : 4 et 6 demandes. Il reste 17 jours, et tu en es déjà à 1 : en allant un peu plus vite que d'habitude, tu peux viser 4 demandes.");
     expect(b.propose).toBe(4); // 1 déjà là + 5 par mois, un cran au-dessus, sur 17 jours
+    // Le premier jour du mois, il a tout le mois devant lui ; le dernier, on ne dit pas « il reste 0 jour ».
+    const dit = async (at: number) => (await fr(() => butsProposes(p(), at))).find((x) => x.but === "demandes")!.pourquoi;
+    expect(await dit(le(1, 1, 2027))).toBe("Tes trois derniers mois : 4, 6 et 1 demandes. Je te propose un cran au-dessus de ta moyenne : 4 demandes.");
+    expect(await dit(le(31))).toBe("Tes deux derniers mois : 4 et 6 demandes. C'est le dernier jour, et tu en es déjà à 1 : en allant un peu plus vite que d'habitude, tu peux viser 2 demandes.");
     const neuf = await depart(); publierLeSite(neuf.pid, neuf.u.id, le(2));
     const c = (await fr(() => butsProposes(neuf.p()))).find((x) => x.but === "demandes")!;
     expect(c.propose).toBe(2);
     expect(c.pourquoi).toBe("Je n'ai pas encore un mois entier à comparer. Je te propose un premier petit but, pour commencer : 2 demandes.");
+    // Rien les mois d'avant, et ça vient d'arriver : ce n'est plus « pour relancer ».
+    const calme = await depart("services", le(1, 6)); publierLeSite(calme.pid, calme.u.id, le(5, 6)); for (let i = 0; i < 4; i++) demande(calme.pid, le(5) + i * 1000);
+    expect((await fr(() => butsProposes(calme.p()))).find((x) => x.but === "demandes")!.pourquoi).toBe("Rien n'était arrivé les mois d'avant, et tu en es déjà à 4 : ça repart. Il reste 17 jours, je te propose 5 demandes.");
   });
 });
 
@@ -159,6 +172,24 @@ describe("il le fixe, le change, l'arrête", () => {
     await fr(() => objectifDuProjet(p()));
     expect(one<{ t: number | null }>("SELECT atteint_at t FROM objectifs_du_mois WHERE project_id=?", pid)!.t).toBeNull();
     expect(messages(pid).length).toBe(1);
+  });
+  it("de l'argent : ce qu'on lui doit fait un premier but, dit avec ce qu'il a déjà reçu ; chaque règlement noté l'avance", async () => {
+    const { pid, p } = await depart(), faire = (x: object) => modifier(pid, action.parse(x)), ici = (x: string) => x.replace(/[\u00a0\u202f]/g, " ");
+    faire({ op: "entreprise", id: pid, version: 0, valeur: { ...lecture(pid).entreprise.valeur, nom: "Entreprise fictive", siret: "12345678900000", forme: "EI", adresse: "7 rue de Test, 64000 Pau", email: "pro@example.invalid", tva: "FR00123456789", factureTva: true, conditions: "Virement à 30 jours" } });
+    const clientId = faire({ op: "client", id: id(), version: 0, valeur: { ...nouveauClient, nom: "Cliente fictive", adresse: "3 rue de Test, 31000 Toulouse", email: "fictif@example.invalid" } });
+    const brouillon = faire({ op: "brouillon", id: id(), version: 0, valeur: { type: "facture", clientId, objet: "Maintenance", operation: "services", commande: "", execution: jour(), echeance: decalage(jour(), 30), livraison: "", notes: "", lignes: [{ libelle: "Intervention", milli: 1000, unite: "h", tva: 2000, prixHT: 100_045, remise: 0 }], travail: nouveauTravail, ...reglagesDocument } });
+    const facture = faire({ op: "emettre", id: brouillon, version: 1 }), relue = () => lecture(pid).documents.find((d) => d.id === facture)!, du = suiviDuDocument(relue().valeur, jour()).reste;
+    const payer = (montant: number) => faire({ op: "paiement", id: facture, version: relue().version, date: jour(), montant, mode: "virement", reference: "" });
+    const argent = async () => { const b = (await fr(() => butsProposes(p()))).find((x) => x.but === "argent")!; return { propose: b.propose, pourquoi: ici(b.pourquoi) }; };
+    const e = (c: number) => ici(new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100));
+    expect(await argent()).toEqual({ propose: du, pourquoi: `On te doit ${e(du)} sur des factures déjà parties : les encaisser serait un bon premier but.` });
+    payer(30_000);
+    expect(await argent()).toEqual({ propose: du, pourquoi: `On te doit ${e(du - 30_000)} sur des factures déjà parties, et tu as déjà reçu 300 € ce mois-ci : tout encaisser te mènerait à ${e(du)}.` });
+    await fr(() => fixerObjectif(p(), { but: "argent", cible: du }));
+    expect(ici(fr(() => objectifEnBref(p()))!.phrase)).toBe(`300 € sur ${e(du)}, il reste 17 jours.`);
+    payer(du - 30_000); await suivreLesObjectifs();
+    expect((await fr(() => objectifDuProjet(p())))!.fixe).toMatchObject({ rythme: "atteint", fait: du, part: 1, suite: "Objectif atteint." });
+    expect(messages(pid).filter((m) => m.title === "Ton objectif du mois est atteint")).toHaveLength(1);
   });
   it("une boutique muette garde le dernier compte et le dit ; jamais un zéro à sa place", async () => {
     const { p } = await depart("products");

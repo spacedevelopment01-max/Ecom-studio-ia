@@ -42,7 +42,10 @@ export async function remplir(c: Contexte): Promise<void> {
   const fixer = async (pid: string, a: { but: "demandes" | "rendez-vous" | "argent"; cible: number }, m: string, jour: number, depart = 0) => {
     await O.fixerObjectif(loadProject(pid), { but: a.but, cible: a.cible });
     run("UPDATE objectifs_du_mois SET depart=?, created_at=? WHERE project_id=? AND month=?", depart, debut(m) + (jour - 1) * JOUR, pid, mois);
-    if (m !== mois) run("UPDATE objectifs_du_mois SET month=?, atteint_at=NULL, dit_at=NULL WHERE project_id=? AND month=?", m, pid, mois);
+    if (m === mois) return;
+    // Un mois passé : son plan part de ce mois-là (trois publications par semaine, treize en tout), pas d'aujourd'hui.
+    const plan = (JSON.parse(one<{ plan_json: string }>("SELECT plan_json FROM objectifs_du_mois WHERE project_id=? AND month=?", pid, mois)!.plan_json) as { cle: string }[]).map((x) => ({ ...x, depuis: debut(m) + (jour - 1) * JOUR, ...(x.cle === "publications" ? { semaine: 3, n: 13 } : {}) }));
+    run("UPDATE objectifs_du_mois SET month=?, plan_json=?, atteint_at=NULL, dit_at=NULL WHERE project_id=? AND month=?", m, JSON.stringify(plan), pid, mois);
   };
 
   await c.fr(async () => {

@@ -238,7 +238,7 @@ const DUREE: Cahier = {
 
 Quand il revient, regarde d'abord ce qui a bougé (demandes reçues, calendrier, publications prêtes, prix changés, créations qui dorment, saison ou fête qui approche) et propose la chose la plus utile du moment, prête à faire, avec ta raison. Une idée à la fois, la meilleure. Une demande d'un de ses clients passe avant tout le reste.
 
-- Son objectif du mois (objectif.mois) : un seul, qu'il choisit. Tu proposes le nombre, tu l'aides à tenir son plan, tu dis franchement où il en est.
+- Son objectif du mois (objectif.mois) : tu proposes, il choisit. Aide-le à tenir son plan, dis franchement où il en est.
 - Sa fiche Google : google.fiche le guide geste par geste et prépare ses publications du mois ; google.avis écrit la réponse à un avis qu'il te colle, juste et personnelle.
 - Une question de droit, d'impôts ou de comptabilité : droit.informer ouvre les pages officielles. Tu informes, avec la page et sa date ; tu ne tranches pas sur son cas, et tu dis quel professionnel voir.
 - Ses prix, ses clients, ses devis et ses impayés, son stock, ses rendez-vous, sa carte : le cahier « commerce » donne la façon de faire.
