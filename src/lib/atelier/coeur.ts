@@ -54,8 +54,9 @@ export async function lancerRetouche(user: User, projectId: string, operationId:
   const deja = tacheRetouche(user.id, projectId, operationId, r);
   if (deja) return { jobId: deja.id };
   const approval = await checkedNativePhotoEdit(user, projectId, operationId, r, approvalToken);
-  // La dépense annoncée (le coût probable montré, ici un seul appel) voyage avec la tâche (26 novembre 2026).
-  const job = avecLaDepenseAnnoncee(approval.estimateMicro, () => enqueue({ userId: user.id, projectId, type: "image.edit", idempotencyKey: nativeEditJobKey(user.id, projectId, operationId, r), maxAttempts: 1, label: L("Retouche confirmée de la photo", "Confirmed photo edit"), payload: { projectId, ...r, costCapMicro: approval.capMicro, nativeEditQuote: { operationId, requestHash: nativeEditRequestHash(r), token: approvalToken } } }));
+  // Un seul appel : son plafond signé, toujours sous le double du coût probable montré, est la dépense annoncée (26 novembre
+  // 2026). La tâche s'arrête donc bien avant le double de ce que le client a lu.
+  const job = avecLaDepenseAnnoncee(approval.capMicro, () => enqueue({ userId: user.id, projectId, type: "image.edit", idempotencyKey: nativeEditJobKey(user.id, projectId, operationId, r), maxAttempts: 1, label: L("Retouche confirmée de la photo", "Confirmed photo edit"), payload: { projectId, ...r, costCapMicro: approval.capMicro, nativeEditQuote: { operationId, requestHash: nativeEditRequestHash(r), token: approvalToken } } }));
   return { jobId: job.id };
 }
 

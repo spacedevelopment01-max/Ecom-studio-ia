@@ -466,25 +466,30 @@ export function falBilledSeconds(model: string, requested?: number) {
  * masque, vidéo). La barrière de qualité reste la même. La décision est attachée à la trace de la génération.
  */
 export function routeMedia(task: "image_generation" | "video_generation", inputType?: InputType, need?: Partial<MediaNeed>): RouteDecision | null {
-  const d = routeMediaChoisi(task, inputType, need);
+  const d = routeMediaChoisi(task, inputType, need) ?? (task === "image_generation" ? autreFournisseurRegle(need?.usage) : null);
   // Images de SINA : OpenAI seulement (règle du propriétaire : « Images créées par OpenAI pour tout ce que fait SINA »).
   // Seul un outil choisi par le client lui-même dans l'atelier échappe à la règle.
-  if (task !== "image_generation" || d?.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER || outilChoisiParLeClient()) return d;
+  if (!d || task !== "image_generation" || d.provider === REQUIRED_SOCIAL_IMAGE_PROVIDER || outilChoisiParLeClient()) return d;
   // Une route confirmée par devis ou un secours désigné hors d'OpenAI : refusés, jamais remplacés en silence (leur prix
   // n'est pas celui d'OpenAI).
   if (mediaExclude.getStore()) return null;
-  const usage = need?.usage;
-  // Rien ne répond : un modèle d'OpenAI réglé ici et inutilisable reste respecté (aucun autre à sa place). Mais un réglage d'un
-  // autre fournisseur, de toute façon remplacé, n'empêche pas l'image : avec une clé Alibaba active, une retouche à trois photos
-  // jointes était refusée (Qwen-Image n'en prend que deux) alors qu'OpenAI sait la faire.
-  if (!d && (!mediaAllowed() || usage === "logo" || (usage && usageOff(usage)) || (usage ? usagePrimary(usage) : mediaPrimary("image")).provider === REQUIRED_SOCIAL_IMAGE_PROVIDER)) return null;
-  const r = routeDesImagesDeSina(), m = mediaModel(r.provider, r.model);
+  const r = routeDesImagesDeSina(), m = mediaModel(r.provider, r.model), usage = need?.usage;
   const n = { ...(usage ? USAGE_INFO[usage].need : {}), kind: "image", mask: inputType === "mask", ...need } as MediaNeed;
   if (!m || !m.adapter || !mediaStatus(m).usable || incompatibility(m, n)) return null;
   const reason = `images de SINA par OpenAI (règle du propriétaire)${usage ? ` [${usage}]` : ""}`;
   const t = mediaTrace.getStore();
   if (t) { t.choice = { provider: m.provider, model: m.model, role: "primary", reason }; t.routing = { reason, fallback: false, escalation: false }; }
   return { mode: "image", provider: m.provider, model: m.model, tier: "strong", reason, fallback: false, escalation: false, qualityTarget: null };
+}
+/**
+ * Une image dont le réglage vise un autre fournisseur qu'OpenAI, même incapable de la faire : il est de toute façon remplacé
+ * (`routeMedia`), il n'empêche donc pas l'image. Avec une clé Alibaba active, une retouche à trois photos jointes était refusée
+ * (Qwen-Image n'en prend que deux) alors qu'OpenAI sait la faire. Un modèle d'OpenAI réglé et inutilisable reste respecté : null.
+ */
+function autreFournisseurRegle(usage?: MediaUsage): RouteDecision | null {
+  if (!mediaAllowed() || outilChoisiParLeClient() || usage === "logo" || (usage && usageOff(usage))) return null;
+  const { provider, model } = usage ? usagePrimary(usage) : mediaPrimary("image");
+  return provider === REQUIRED_SOCIAL_IMAGE_PROVIDER ? null : { mode: "image", provider, model, tier: "strong", reason: "réglage d'un autre fournisseur", fallback: false, escalation: false, qualityTarget: null };
 }
 function routeMediaChoisi(task: "image_generation" | "video_generation", inputType?: InputType, need?: Partial<MediaNeed>): RouteDecision | null {
   const recovering = mediaTrace.getStore()?.previous;

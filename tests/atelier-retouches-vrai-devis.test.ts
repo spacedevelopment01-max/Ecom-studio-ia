@@ -77,7 +77,7 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
     return { u, pid, poster, photo, retoucher };
   }
 
-  it("« Format vertical » : envoyé du premier coup, en haute, en vrai 9:16 ; le plafond laisse passer le premier appel et l'annonce est le coût probable", async () => {
+  it("« Format vertical » : envoyé du premier coup, en haute, en vrai 9:16 ; le plafond laisse passer le premier appel et reste sous le double du coût probable", async () => {
     const c = await client();
     for (const [w, h] of [[1000, 1250], [1500, 1000], [700, 2100]] as const) {
       envois.length = 0;
@@ -86,10 +86,11 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
       expect([envois[0].size, envois[0].quality, envois[0].chemin]).toEqual(["1152x2048", "high", "/v1/images/edits"]);
       const rendu = await dimensionsDroites(assetData(getAsset(fait!.assetId)!));
       expect(rendu.w / rendu.h).toBe(9 / 16);
-      // Le prix : la borne signée est au-dessus du probable, le probable est le seul montré, et la réservation tient dans la borne.
-      expect(q.maximumMicro).toBeGreaterThan(q.estimateMicro);
+      // Le prix : la borne signée est au-dessus du probable (le seul montré), et la réservation tient dans la borne. Cette borne est la
+      // dépense annoncée : la tâche s'arrête donc avant le double de ce que le client a lu.
+      expect(q.maximumMicro).toBeGreaterThan(q.estimateMicro); expect(q.maximumMicro).toBeLessThan(2 * q.estimateMicro);
       const p = JSON.parse(getJob(jobId!)!.payload);
-      expect([p.costCapMicro, p.annonceMicro]).toEqual([q.maximumMicro, q.estimateMicro]);
+      expect([p.costCapMicro, p.annonceMicro]).toEqual([q.maximumMicro, q.maximumMicro]);
       expect(one<{ m: number }>("SELECT MAX(amount) m FROM ai_reservations WHERE job_id=?", jobId!)!.m).toBeLessThanOrEqual(q.maximumMicro);
     }
   });
@@ -139,7 +140,7 @@ describe("les retouches de l'atelier, du devis à l'image rangée", async () => 
       const rendu = getAsset(fait!.assetId)!, m = await sharp(assetData(rendu)).metadata();
       // L'image de l'outil, telle quelle : ni recadrée, ni agrandie, avec sa signature « fait par l'IA ».
       expect([m.width, m.height, rendu.mime], nom).toEqual([tw, th, "image/png"]);
-      expect(q.maximumMicro, nom).toBeGreaterThan(q.estimateMicro);
+      expect(q.maximumMicro, nom).toBeGreaterThan(q.estimateMicro); expect(q.maximumMicro, nom).toBeLessThan(2 * q.estimateMicro);
     }
   });
 
