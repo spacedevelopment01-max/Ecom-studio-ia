@@ -47,3 +47,5 @@ export function piedAvecLaPage(html: string, p: { cle: string; nom: string }): s
     return `${a}${dedans.slice(0, ou)}${lien([p.nom, p.cle])}${dedans.slice(ou)}${b}`;
   });
 }
+/** Le même pied sans aucun lien vers une page que le site n'a plus. */
+export const piedSansLaPage = (html: string, cle: string): string => html.replace(new RegExp(`<a\\b[^>]*data-go="${cle}"[^>]*>[\\s\\S]*?</a>`, "g"), "");

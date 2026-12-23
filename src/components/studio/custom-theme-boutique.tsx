@@ -43,9 +43,7 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
   const [volet, setVolet] = useState<"sections" | null>(null), [fenetre, setFenetre] = useState<"pages" | "menu" | "versions" | "ligne" | null>(null);
   const [ajout, setAjout] = useState<{ apres: string | null } | null>(null), [choisie, setChoisie] = useState<string | null>(null);
   const [boiteL, setBoiteL] = useState(0), [zoneL, setZoneL] = useState(0);
-  // Venu de « Mes créations » › « Mon site » : le clic sur une photo du site y pose la création (atelier, placer.ts).
   const [poser, setPoser] = useState<string | null>(null), [posee, setPosee] = useState(false);
-  useAdresse((u) => { const p = u.get("poser"); if (p) { setPosee(false); setPoser(p); } });
   // L'ordinateur d'un site ne se lit pas sur un téléphone : l'aperçu y commence en vue téléphone.
   useEffect(() => { if (window.matchMedia("(max-width: 640px)").matches) setAppareil("telephone"); }, []);
   // Nouvelle version (SINA a modifié le thème) : relecture régulière, l'aperçu se recharge sur la page en cours.
@@ -64,6 +62,8 @@ export function CustomThemeBoutique({ projectId, onShowStore, dessins, pageVoulu
     return () => ro.disconnect();
   }, [info === null]);
   const post = useCallback((m: object) => cadre.current?.contentWindow?.postMessage({ source: "ct-studio", ...m }, "*"), []);
+  // Venu de « Mes créations » › « Mon site » : le clic sur une photo du site y pose la création (atelier, placer.ts). Venu du catalogue : la fiche de ce produit.
+  useAdresse((u) => { const p = u.get("poser"), pg = u.get("page"); if (p) { setPosee(false); setPoser(p); } if (pg) { defile.current = 0; setPage(pg); post({ type: "go", page: pg }); return ["page"]; } });
   const current = info?.pages.find((p) => p.key === page)?.key ?? info?.pages[0]?.key ?? "home";
   useEffect(() => {
     const on = (e: MessageEvent) => {

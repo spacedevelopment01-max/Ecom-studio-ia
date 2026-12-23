@@ -161,13 +161,15 @@ const familyOrError = (projectId: string) => loadFamilyChoice(projectId) ?? save
 export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { strict?: boolean; /** Une retouche : seulement ce qui a changé dans le fil. */ retouche?: boolean; /** Ce que le client lit : la partie touchée et ce qui y change. */ dit?: { quoi: string; detail?: string } } = {}) {
   const p = project(ctx);
   const site = siteKind(ctx);
+  // Ce qui se montre sans s'enregistrer (la fiche d'un produit ajouté depuis, sa page boutique) : un lien peut y mener.
+  const montrees = t.pages.map((x) => x.key), montreesAvant = siteDuClient(p.id)?.pages.map((x) => x.key) ?? [];
   t = sansSonCatalogue(t, loadCustomTheme(p.id));
-  const problems = checkCustomTheme(t, site);
+  const problems = checkCustomTheme(t, site, montrees);
   // Un site enregistré avant le minimum de dix sections (16 novembre 2026) garde ses pages : une fiche de plus, copie de
   // sa fiche commune, n'est pas un défaut NOUVEAU (le message est le même, au nom de la page près).
   const key = (x: string) => x.replace(/^« [^»]+ » (?=n'a que \d+ section)/, "").replace(/\d+/g, "#");
   const before = o.strict ? null : loadCustomTheme(p.id);
-  const known = new Set(before ? checkCustomTheme(before, site).filter((x) => x.level === "bloquant").map((x) => key(x.text)) : []);
+  const known = new Set(before ? checkCustomTheme(before, site, montreesAvant).filter((x) => x.level === "bloquant").map((x) => key(x.text)) : []);
   const all = problems.filter((x) => x.level === "bloquant");
   const blocking = all.filter((x) => !known.has(key(x.text)));
   if (blocking.length) return { ok: false, internal: true, summary: L(`Rien n'est enregistré : ${blocking.map((x) => x.text).join(" ; ")}.`, "Not saved: rule broken."), hint: "Corrige la composition (règles du propriétaire) puis relance, en UN SEUL appel (op « replace », ou retirer et ajouter dans les mêmes ops) ; ne dis jamais au client que c'est fait." };
@@ -178,7 +180,7 @@ export function saved(ctx: ToolContext, t: CustomTheme, what: string, o: { stric
   // les points à revoir nouveaux. La carte entière du site reste dans custom.show.
   const card = o.retouche ? carteDuFil(p.id, next) : themeCard(p.id, next);
   const review = problems.filter((x) => x.level === "à revoir").map((x) => x.text);
-  const avantARevoir = new Set(before ? checkCustomTheme(before, site).filter((x) => x.level === "à revoir").map((x) => x.text) : []);
+  const avantARevoir = new Set(before ? checkCustomTheme(before, site, montreesAvant).filter((x) => x.level === "à revoir").map((x) => x.text) : []);
   const nouveaux = review.filter((x) => !avantARevoir.has(x));
   return {
     ok: verified,

@@ -26,7 +26,7 @@ type Product = { id: string; handle: string; status: "active" | "draft" | "archi
 type Line = { product: string; title: string; action: string; remoteId?: string; stock: { variant: string; studio: number | null; store: number | null; result: number | null; rule: string }[]; warnings: string[]; error?: string };
 type Report = { at: number; platform: string; store: string; lines: Line[]; counts: Record<string, number> };
 type Store = { id: string; platform: "shopify" | "woocommerce" | "prestashop"; url: string; store: string; lastSyncAt: number | null; lastReport: Report | null; linked: number; parConnexion?: boolean };
-type View = { services: boolean; apercu: boolean; products: Product[]; stores: Store[]; templates: string[] };
+type View = { services: boolean; apercu: boolean; /** Son site, monté par SINA : la page de chaque produit. */ fiches?: Record<string, string>; products: Product[]; stores: Store[]; templates: string[] };
 
 const currencyLabel=(currency:string)=>currency==='EUR'?'€':currency;
 const PLATFORM = { shopify: "Shopify", woocommerce: "WooCommerce", prestashop: "PrestaShop" } as const;
@@ -93,7 +93,7 @@ export default function TabCatalogue() {
               <LigneContenu key={p.id} data-catalogue-product={p.id} image={p.images[0] ? <img src={p.images[0].url} alt={p.images[0].alt} loading="lazy" className="size-20 shrink-0 rounded-xl object-cover" /> : <Vignette id={null} vide={t("Sans photo", "No photo")} />} gestes={<>
                 {!q.trim() && <><Button size="sm" variant="ghost" aria-label={t(`Monter ${p.data.title}`, `Move ${p.data.title} up`)} disabled={i === 0} onClick={() => patch({ id: p.id, move: "up" })} icon={<ArrowUp className="size-4" />} />
                 <Button size="sm" variant="ghost" aria-label={t(`Descendre ${p.data.title}`, `Move ${p.data.title} down`)} disabled={i === vivants.length - 1} onClick={() => patch({ id: p.id, move: "down" })} icon={<ArrowDown className="size-4" />} /></>}
-                {p.status === "active" && data.apercu && <a className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={`/preview/${id}/v/current/products/${p.handle}`} target="_blank" rel="noreferrer">{t("Aperçu", "Preview")}</a>}
+                {p.status === "active" && data.fiches?.[p.handle] ? <Link className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={`/studio/${id}/boutique?page=${encodeURIComponent(data.fiches[p.handle])}`} data-catalogue-fiche>{t("Voir sa fiche", "View its page")}</Link> : p.status === "active" && data.apercu && <a className="inline-flex h-8 items-center gap-1 px-2 text-[13px] underline" href={`/preview/${id}/v/current/products/${p.handle}`} target="_blank" rel="noreferrer">{t("Aperçu", "Preview")}</a>}
                 <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>{t("Modifier", "Edit")}</Button>
                 {p.status === "draft" && <Button size="sm" loading={busy === p.id} onClick={() => patch({ id: p.id, version: p.version, product: { status: "active" } }, t(`« ${p.data.title} » est en vente.`, `“${p.data.title}” is on sale.`))}>{t("Mettre en vente", "Put on sale")}</Button>}
                 <Button size="sm" variant="ghost" aria-label={t(`Archiver ${p.data.title}`, `Archive ${p.data.title}`)} onClick={() => patch({ id: p.id, archive: true }, t("Produit archivé. Vous le retrouvez dans les archives.", "Product archived. You'll find it in the archives."))} icon={<Archive className="size-4" />} />

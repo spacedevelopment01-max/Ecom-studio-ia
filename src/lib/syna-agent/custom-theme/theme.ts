@@ -204,8 +204,8 @@ export function withSectionLinks(html: string, links: Record<string, string> | u
  * Boutons et liens d'une page ou du pied qui mènent à une page absente du site (l'en-tête n'est pas lu : son menu est
  * recalculé depuis le catalogue). Un bouton ne mène jamais nulle part : c'est dit au contrôle et au compte rendu.
  */
-export function deadLinks(t: CustomTheme): { uid: string; place: string; title: string; text: string; to: string }[] {
-  const keys = new Set(t.pages.map((p) => p.key));
+export function deadLinks(t: CustomTheme, /** Les pages que le site montre sans les enregistrer (fiches-du-catalogue.ts). */ aussi: readonly string[] = []): { uid: string; place: string; title: string; text: string; to: string }[] {
+  const keys = new Set([...t.pages.map((p) => p.key), ...aussi]);
   const alive = (to: string) => { const k = to.split(":")[0]; return keys.has(k) || k === "p" || k === "article" || (k === "product" && t.pages.some((p) => /^product/.test(p.key))); };
   const out: { uid: string; place: string; title: string; text: string; to: string }[] = [];
   for (const x of allSections(t)) {
@@ -434,7 +434,7 @@ export const missingPages = (t: CustomTheme, k: SiteKind) => requiredPages(k).fi
  */
 export const MIN_SECTIONS = { home: MIN_SECTIONS_IMPORTANTE, product: MIN_SECTIONS_IMPORTANTE } as const;
 
-export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[] {
+export function checkCustomTheme(t: CustomTheme, site?: SiteKind, /** Les pages que le site montre sans les enregistrer : un lien peut y mener. */ aussi: readonly string[] = []): ThemeProblem[] {
   const out: ThemeProblem[] = [];
   if (site) for (const m of missingPages(t, site)) out.push({ level: "bloquant", text: `page « ${m.label} » absente (clé ${m.keys[0]}) : un thème sur mesure a toutes ses pages` });
   if (site) for (const o of platformOwnedPages(site)) if (t.pages.some((p) => o.keys.includes(p.key))) out.push({ level: "bloquant", text: `page « ${o.label} » en trop : sur Shopify, le paiement et la confirmation de commande sont des pages de Shopify (le bouton du panier y mène), jamais des pages du thème` });
@@ -532,7 +532,7 @@ export function checkCustomTheme(t: CustomTheme, site?: SiteKind): ThemeProblem[
   if (featuredHome > 1) bad("plus d'une section « Produit vedette » sur l'accueil");
   // Liens : un bouton écrit pour le client ne mène jamais à une page que le site n'a pas.
   {
-    const dead = deadLinks(t).filter((d) => allSections(t).find((x) => x.s.uid === d.uid)?.s.clientTexts);
+    const dead = deadLinks(t, aussi).filter((d) => allSections(t).find((x) => x.s.uid === d.uid)?.s.clientTexts);
     for (const d of dead.slice(0, 8)) warn(`« ${d.title} » (${d.place}) : le bouton « ${d.text} » mène à une page qui n'existe pas dans ce site (${d.to}) : donne-lui une page du site, ou retire-le`);
     if (dead.length > 8) warn(`${dead.length - 8} autre(s) bouton(s) vers une page qui n'existe pas`);
   }

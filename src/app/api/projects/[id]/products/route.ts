@@ -3,6 +3,7 @@
  * Première lecture : reprise des produits que la boutique montre déjà (aucune donnée inventée, aperçu inchangé).
  * Le projet doit appartenir au compte connecté ; photos prises dans les médias de CE projet uniquement.
  */
+import { siteDuClient } from "@/lib/syna-agent/custom-theme/site-du-client";
 import { z } from "zod";
 import { body, handle, ok } from "@/lib/http";
 import { projectFromCtx, type Ctx } from "@/lib/route-helpers";
@@ -27,6 +28,9 @@ function barre(projectId: string, p: StudioProduct, preuves: ReturnType<typeof p
   const vu = one<{ n: number | null }>("SELECT MIN(previous) n FROM syna_price_changes WHERE project_id=? AND product_id=? AND changed_at>?", projectId, p.id, Date.now() - MOIS)?.n ?? null;
   return { prouve: cmp != null && !!pr && pr.compareAt === cmp, plusBas: pr && pr.compareAt === cmp ? pr.plusBas : null, vu };
 }
+function sesFiches(projectId: string): Record<string, string> {
+  try { return Object.fromEntries((siteDuClient(projectId)?.pages ?? []).flatMap((x) => (x.product ? [[x.product, x.key]] : []))); } catch { return {}; }
+}
 function view(projectId: string, archives = false) {
   const spec = currentTheme(projectId)?.spec;
   const links = linksOf(projectId);
@@ -43,6 +47,8 @@ function view(projectId: string, archives = false) {
   return {
     services: spec?.store.business === "services",
     apercu: !!spec,
+    // Le site monté par SINA : la page où chaque produit a sa fiche, pour y aller d'un geste.
+    fiches: sesFiches(projectId),
     products,
     stores: listStores(projectId),
     // Mises en page de fiche produit du thème installé (« product » commune, « product.<suffixe> » propres).

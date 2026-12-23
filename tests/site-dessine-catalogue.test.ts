@@ -199,14 +199,34 @@ describe("les calculs, seuls", () => {
   const site = (plus: object = {}) => ({ version: 1, methode: "dessin", family: "classique", style: "dessin", header: null, footer: null, search: null, rev: 3, at: 0, pages: [{ key: "home", label: "Accueil", sections: [s("s0000000a")] }, { key: "product", label: "Assiette", product: "assiette", sections: [achat, s("s0000000b"), s("s0000000c", { pourTous: true })] }, { key: "contact", label: "Contact", sections: [] }], ...plus }) as never as Parameters<typeof F.avecSonCatalogue>[0];
   const P1 = { handle: "assiette", title: "Assiette" }, P2 = { handle: "bougie", title: "Bougie" };
   it("les repères sont stables d'une lecture à l'autre, la phrase écrite pour un autre s'en va, un ancien site n'est pas touché", () => {
-    const x = F.avecSonCatalogue(site(), [P1, P2]), y = F.avecSonCatalogue(site(), [P1, P2]), b = x.pages.find((p) => p.key === "product-bougie")!;
-    expect(x).toEqual(y); expect(x.pages.map((p) => p.key)).toEqual(["home", "product", "product-bougie", "contact"]);
+    const avecBoutique = () => { const t = site(); return { ...t, pages: [t.pages[0], { key: "shop", label: "La boutique", sections: [] }, ...t.pages.slice(1)] }; };
+    const x = F.avecSonCatalogue(avecBoutique(), [P1, P2]), y = F.avecSonCatalogue(avecBoutique(), [P1, P2]), b = x.pages.find((p) => p.key === "product-bougie")!;
+    expect(x).toEqual(y); expect(x.pages.map((p) => p.key)).toEqual(["home", "shop", "product", "product-bougie", "contact"]);
     expect(b.sections).toHaveLength(2); expect(b.sections[0].html).toContain("<p data-dz-phrase></p>"); expect(b.sections[1].css).toContain(b.sections[1].uid); expect(b.sections[1].uid).toMatch(/^s[0-9a-f]{8}$/);
-    expect(F.avecSonCatalogue(x, [P1, P2])).toBe(x); expect(F.sansSonCatalogue(x, site()).pages).toEqual(site().pages);
+    expect(F.avecSonCatalogue(x, [P1, P2])).toBe(x); expect(F.sansSonCatalogue(x, avecBoutique()).pages).toEqual(avecBoutique().pages);
     const vieux = site({ methode: undefined }); expect(F.avecSonCatalogue(vieux, [P1, P2])).toBe(vieux); expect(F.pourLaBoutique(vieux)).toBe(vieux);
+  });
+  it("un site fait pour un seul produit : au deuxième, sa page boutique et son entrée de menu ; revenu à un, tout redevient comme avant", () => {
+    const menu = [{ label: "Assiette", to: "product" }, { label: "Contact", to: "contact" }], seul = site({ menu }), x = F.avecSonCatalogue(seul, [P1, P2]);
+    expect(F.avecSonCatalogue(seul, [P1])).toBe(seul); expect(x.pages.map((p) => p.key)).toEqual(["home", "shop", "product", "product-bougie", "contact"]);
+    expect(x.menu).toEqual([{ label: "La boutique", to: "shop", children: [{ label: "Tout voir", to: "shop" }, { label: "Assiette", to: "product" }, { label: "Bougie", to: "product-bougie" }] }, { label: "Contact", to: "contact" }]);
+    const h = x.pages[1].sections[0].html!; expect(h).toContain("<h1>La boutique</h1>"); expect(h).not.toMatch(/tn-chapo|Enlève/);
+    // Enregistré entre-temps : la page se recalcule toujours, et un menu qui l'attendait retrouve la fiche du produit resté seul.
+    const garde = F.sansSonCatalogue({ ...x, concept: "retouché" }, seul); expect(garde.pages.map((p) => p.key)).toEqual(["home", "product", "contact"]); expect(garde.menu![0].to).toBe("shop");
+    expect(F.avecSonCatalogue(garde, [P1]).menu).toEqual(menu); expect(F.avecSonCatalogue(garde, [P1, P2]).menu).toEqual(x.menu);
+  });
+  it("le pied de page suit aussi, en colonnes comme sur une ligne ; et un lien vers une page calculée n'est jamais dit mort", () => {
+    const a = (vers: string, mots: string, classe = "") => `<a${classe} href="#" onclick="return false" data-go="${vers}">${mots}</a>`, l = ' class="tn-l"', colonnes = `<footer><nav class="tn-cols"><div><b>La boutique</b>${a("product", "Assiette", l)}</div><div><b>L'aide</b>${a("contact", "Nous écrire", l)}</div></nav></footer>`, ligne = `<footer><nav class="tn-p-liens">${a("product", "Assiette")}${a("contact", "Nous écrire")}</nav></footer>`;
+    for (const html of [colonnes, ligne]) {
+      const pied = { uid: "s0000000f", id: "tn-pied-complet", html, clientTexts: true }, seul = site({ footer: pied }), x = F.avecSonCatalogue(seul, [P1, P2]), vers = (t: typeof x) => [...t.footer!.html!.matchAll(/data-go="([^"]+)">([^<]+)</g)].map((m) => `${m[2]} → ${m[1]}`);
+      expect(vers(x)).toEqual(["Assiette → product", "Toute la boutique → shop", "Nous écrire → contact"]);
+      const garde = F.sansSonCatalogue({ ...x, concept: "retouché" }, seul); expect(garde.pages.some((p) => p.key === "shop")).toBe(false);
+      expect(Th.deadLinks(garde).map((d) => d.to)).toEqual(["shop"]); expect(Th.deadLinks(garde, x.pages.map((p) => p.key))).toEqual([]); expect(Th.deadLinks(F.avecSonCatalogue(garde, [P1, P2]))).toEqual([]);
+      expect(F.avecSonCatalogue(garde, [P1, P2]).footer).toEqual(x.footer); expect(F.avecSonCatalogue(garde, [P1]).footer).toEqual(pied);
+    }
   });
   it("deux produits au nom trop long pour deux clés : chacun garde sa page", () => {
     const long = "coussin-de-sol-en-lin-lave-tres-epais", l = [P1, { handle: `${long}-vert`, title: "Vert" }, { handle: `${long}-bleu`, title: "Bleu" }], x = F.avecSonCatalogue(site(), l);
-    expect(new Set(x.pages.map((p) => p.key)).size).toBe(x.pages.length); expect(x.pages.filter((p) => p.suit)).toHaveLength(2);
+    expect(new Set(x.pages.map((p) => p.key)).size).toBe(x.pages.length); expect(x.pages.filter((p) => p.suit && p.product)).toHaveLength(2);
   });
 });
