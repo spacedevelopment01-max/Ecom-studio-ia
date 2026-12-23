@@ -111,18 +111,18 @@ function Visites({ v }: { v: Lue }) {
 }
 
 const TITRE = 60, PHRASE = 155;
-/** Ce que Google montre de ses pages : d'aujourd'hui à demain, page par page, repris de ses propres phrases. Il corrige, il enregistre ; rien ne part. */
+/** Ce que Google montre de ses pages : d'aujourd'hui à demain, page par page, repris de ses propres phrases. Il corrige, il enregistre ce qu'il a sous les yeux, jamais une page qu'il n'a pas vue ; rien ne part. */
 function TextesGoogle({ v, fermer, enregistrer, occupe, erreur }: { v: Lue; fermer: () => void; enregistrer: (textes: { cle: string; titre: string; description: string }[]) => Promise<boolean>; occupe: boolean; erreur: string }) {
   const t = useT(), PAR = v.google.length > 7 ? 6 : 7, [textes, setTextes] = useState(() => v.google.map((x) => ({ cle: x.cle, titre: x.propose.titre, description: x.propose.description }))), [nb, setNb] = useState(PAR);
-  const pret = (x: { titre: string; description: string }) => x.titre.trim().length >= 3 && x.titre.trim().length <= 70 && x.description.trim().length >= 20 && x.description.trim().length <= 170, prets = textes.filter(pret), change = (i: number, y: Partial<{ titre: string; description: string }>) => setTextes((l) => l.map((x, k) => (k === i ? { ...x, ...y } : x)));
+  const pret = (x: { titre: string; description: string }) => x.titre.trim().length >= 3 && x.titre.trim().length <= 70 && x.description.trim().length >= 20 && x.description.trim().length <= 170, vus = textes.slice(0, nb), prets = vus.filter(pret), change = (i: number, y: Partial<{ titre: string; description: string }>) => setTextes((l) => l.map((x, k) => (k === i ? { ...x, ...y } : x)));
   return <Modal open onClose={fermer} wide title={t("Ce que Google montre de tes pages", "What Google shows of your pages")}>
     <p className="text-sm text-muted">{t("Un titre, une phrase : c'est tout ce qu'on lit avant de cliquer. J'ai repris tes propres phrases, page par page. Corrige ce que tu veux.", "One title, one sentence: that's all people read before clicking. I used your own sentences, page by page. Change whatever you like.")}{v.vue === "boutique" && ` ${t("Ta plateforme garde ces textes chez elle : enregistre-les ici, puis copie-les dans les réglages de référencement de chaque page.", "Your platform keeps these texts on its side: save them here, then copy them into each page's search engine settings.")}`}</p>
-    <ul className="mt-4 grid gap-4">{v.google.slice(0, nb).map((x, i) => <UneGoogle key={x.cle} x={x} y={textes[i]} change={(z) => change(i, z)} boutique={v.vue === "boutique"} />)}</ul>
+    <ul className="mt-4 grid grid-cols-1 gap-4">{v.google.slice(0, nb).map((x, i) => <UneGoogle key={x.cle} x={x} y={textes[i]} change={(z) => change(i, z)} boutique={v.vue === "boutique"} />)}</ul>
     {v.google.length > nb && <button type="button" onClick={() => setNb(v.google.length)} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4">{t(`Voir les ${v.google.length - nb} autres pages`, `See the ${v.google.length - nb} other pages`)}</button>}
     {erreur && <p role="alert" className="mt-3 text-sm text-bad">{erreur}</p>}
     <div className="mt-5 flex flex-wrap items-center gap-3">
       <Button loading={occupe} disabled={occupe || !prets.length} onClick={() => void enregistrer(prets.map((x) => ({ cle: x.cle, titre: x.titre.trim(), description: x.description.trim() })))} data-enregistrer-google>{prets.length > 1 ? t(`Enregistrer ces ${prets.length} pages`, `Save these ${prets.length} pages`) : t("Enregistrer cette page", "Save this page")}</Button>
-      {prets.length < textes.length && <span className="text-sm text-muted">{textes.length - prets.length > 1 ? t(`${textes.length - prets.length} pages attendent encore un titre et une phrase.`, `${textes.length - prets.length} pages still need a title and a sentence.`) : t("Une page attend encore un titre et une phrase.", "One page still needs a title and a sentence.")}</span>}
+      {prets.length < vus.length && <span className="text-sm text-muted">{vus.length - prets.length > 1 ? t(`${vus.length - prets.length} pages attendent encore un titre et une phrase.`, `${vus.length - prets.length} pages still need a title and a sentence.`) : t("Une page attend encore un titre et une phrase.", "One page still needs a title and a sentence.")}</span>}
     </div>
   </Modal>;
 }
@@ -137,7 +137,7 @@ function UneGoogle({ x, y, change, boutique }: { x: TexteGoogle; y: { titre: str
       <p className="truncate text-base font-medium">{y.titre.slice(0, TITRE) || t("Titre à écrire", "Title to write")}{y.titre.length > TITRE ? "…" : ""}</p>
       <p className="mt-0.5 line-clamp-2 text-sm text-ink-2">{y.description || t("Dis en une phrase ce qu'on trouve sur cette page.", "Say in one sentence what people find on this page.")}</p>
     </div>
-    <div className="mt-3 grid gap-3">
+    <div className="mt-3 grid grid-cols-1 gap-3">
       <Field label={t("Titre", "Title")} hint={compte(y.titre.length, TITRE)}><Input id={`${id}-t`} value={y.titre} maxLength={70} onChange={(e) => change({ titre: e.target.value })} placeholder={t("Ton nom, ce que tu fais, ta ville", "Your name, what you do, your town")} /></Field>
       <Field label={t("Phrase", "Sentence")} hint={compte(y.description.length, PHRASE)}><Textarea id={`${id}-d`} autoGrow rows={2} value={y.description} maxLength={170} onChange={(e) => change({ description: e.target.value })} /></Field>
       {boutique && y.titre && y.description && <button type="button" className={cx(geste, "w-fit")} onClick={async () => { if (await copier(`${y.titre}\n${y.description}`)) { setCopie(true); setTimeout(() => setCopie(false), 2000); } }}>{copie ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}{copie ? t("Copié", "Copied") : t("Copier les deux", "Copy both")}</button>}

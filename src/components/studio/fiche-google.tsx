@@ -60,7 +60,7 @@ export function FicheGoogle() {
 
       <section>
         <h3 className="font-display text-xl font-semibold">{t("À coller sur votre fiche", "To paste on your profile")}</h3>
-        <div className="mt-3 grid gap-3">{f.morceaux.map((m) => <UnMorceau key={m.cle} m={m} projet={id} faire={faire} occupe={occupe} />)}</div>
+        <div className="mt-3 grid grid-cols-1 gap-3">{f.morceaux.map((m) => <UnMorceau key={m.cle} m={m} projet={id} faire={faire} occupe={occupe} />)}</div>
       </section>
 
       <Photos f={f} />
@@ -114,9 +114,9 @@ function Publications({ f, faire, projet }: { f: Ouverte; faire: Faire; projet: 
   return <section data-publications-google={f.publications.length}>
     <h3 className="font-display text-xl font-semibold">{t("Vos publications à venir", "Your upcoming posts")}</h3>
     <p className="mt-1 max-w-2xl text-sm text-muted">{t("Une par semaine, reprise de celles que vous avez déjà acceptées, à leur propre date. Sur Google, elles se programment d'avance : « Posts », « Ajouter un post », puis « Programmer ce post ».", "One a week, taken from those you've already accepted, on their own date. On Google, they can be scheduled ahead: “Posts”, “Add post”, then “Schedule this post”.")}</p>
-    {f.publications.length ? <ul className="mt-3 grid gap-3">{f.publications.map((p) => <li key={p.ref}><Card className="grid gap-4 p-4 @lg:grid-cols-[7rem_minmax(0,1fr)]">
+    {f.publications.length ? <ul className="mt-3 grid grid-cols-1 gap-3">{f.publications.map((p) => <li key={p.ref}><Card className="grid gap-4 p-4 @lg:grid-cols-[7rem_minmax(0,1fr)]">
       {p.image ? <a href={p.image} target="_blank" rel="noreferrer" className="block"><img src={p.image} alt="" className="aspect-square w-28 rounded-xl bg-paper-2 object-cover" loading="lazy" /></a> : <span className="hidden @lg:block" />}
-      <div className="min-w-0"><p className="font-semibold first-letter:uppercase">{p.jour}, {p.heure.replace(":", " h ").replace(/ h 00$/, " h")}</p><p className="mt-1 line-clamp-4 whitespace-pre-line text-sm">{p.texte}</p>
+      <div className="min-w-0"><p className="font-semibold first-letter:uppercase">{p.jour}, {p.heure.replace(":", " h ").replace(/ h 00$/, " h")}</p><p className="mt-1 line-clamp-4 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{p.texte}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2"><Copier texte={p.texte} nom={t("Le texte", "The text")} />{p.image && <a href={p.image.includes("?") ? `${p.image}&download=1` : `${p.image}?download=1`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-medium hover:border-ink"><Download className="size-4" aria-hidden />{t("L'image", "The image")}</a>}
           <button type="button" aria-pressed={p.faite} onClick={() => void faire({ action: "publiee", ref: p.ref, faite: !p.faite })} className={cx("inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm", p.faite ? "bg-ok-soft text-ok" : "text-muted underline underline-offset-4")}>{p.faite && <Check className="size-4" aria-hidden />}{p.faite ? t("Programmée sur Google", "Scheduled on Google") : t("C'est programmé", "It's scheduled")}</button></div></div>
     </Card></li>)}</ul>
@@ -142,9 +142,9 @@ function Avis({ f, faire, occupe }: { f: Ouverte; faire: Faire; occupe: boolean 
   </Card></li>;
   return <section data-avis-google={f.avis.length}>
     <div className="flex flex-wrap items-end justify-between gap-3"><div className="min-w-0"><h3 className="font-display text-xl font-semibold">{t("Vos avis et vos réponses", "Your reviews and replies")}</h3><p className="mt-1 max-w-2xl text-sm text-muted">{t("Collez un avis reçu sur Google. SINA en prépare la réponse et vous dit son prix avant ; ou vous l'écrivez vous-même, c'est gratuit.", "Paste a review you received on Google. SINA prepares the reply and tells you its price first; or you write it yourself, for free.")}</p></div><Button variant="secondary" onClick={() => setNouveau(true)} data-coller-avis>{t("Coller un avis", "Paste a review")}</Button></div>
-    {attente.length > 0 && <ul className="mt-3 grid gap-3">{attente.map(un)}</ul>}
+    {attente.length > 0 && <ul className="mt-3 grid grid-cols-1 gap-3">{attente.map(un)}</ul>}
     {!f.avis.length && <p className="mt-3 rounded-2xl bg-paper-2 p-4 text-sm">{t("Aucun avis collé pour l'instant. Vos réponses resteront ici, pour ne jamais écrire deux fois la même.", "No review pasted yet. Your replies will stay here, so you never write the same one twice.")}</p>}
-    {finis.length > 0 && <details className="mt-3"><summary className="min-h-10 cursor-pointer text-sm font-medium">{t(`Les avis déjà répondus (${finis.length})`, `Reviews already answered (${finis.length})`)}</summary><ul className="mt-2 grid gap-3">{finis.map(un)}</ul></details>}
+    {finis.length > 0 && <details className="mt-3"><summary className="min-h-10 cursor-pointer text-sm font-medium">{t(`Les avis déjà répondus (${finis.length})`, `Reviews already answered (${finis.length})`)}</summary><ul className="mt-2 grid grid-cols-1 gap-3">{finis.map(un)}</ul></details>}
     <Modal open={nouveau} onClose={() => setNouveau(false)} title={t("Coller un avis", "Paste a review")}>
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void faire({ action: "avis", auteur: a.auteur, texte: a.texte, note: a.note || null }).then((ok) => { if (ok) { setNouveau(false); setA({ auteur: "", note: 0, texte: "" }); } }); }}>
         <Field label={t("Le nom affiché sur Google", "The name shown on Google")}><Input required maxLength={80} value={a.auteur} onChange={(e) => setA({ ...a, auteur: e.target.value })} /></Field>
