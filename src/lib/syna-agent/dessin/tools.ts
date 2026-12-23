@@ -21,7 +21,7 @@ import { jobSpentMicro } from "../budget";
 import { acquis, etapeDesAnglesPassee, horsDuChemin, journeyOf, setStep, updateJourney } from "../journey";
 import { produitsDEssai, produitsDuDessin } from "./dossier";
 import { dessinsQuote, pagesQuote, PHOTOS_ACCUEIL, regardQuote, retoucheQuote, siteCodeQuote } from "./couts";
-import { dessinsMontres, siteDessine, tempsSuivant, TEMPS, type SiteDessine, type Temps } from "./etat";
+import { dessinsMontres, ongletDuSite, siteDessine, tempsSuivant, TEMPS, type SiteDessine, type Temps } from "./etat";
 import { matiereDuSite } from "./matiere";
 import { pagesDuSite } from "./pages";
 import { SINA_DESSIN_JOB, type DessinPayload, type DessinPhase } from "./job";
@@ -109,7 +109,7 @@ const estUnChangement = (p: Project, a: DessinArgs | undefined): boolean => !!a?
 /** Ce que SINA dit du téléphone (30 novembre 2026, décision du propriétaire) : un seul écran dessiné, le reste vérifié sur le vrai site. */
 export const PHRASE_DU_TELEPHONE = "Sur téléphone, je t'ai dessiné le premier écran pour te montrer l'allure ; tout le reste du téléphone, je le vérifie sur le vrai site, une fois codé.";
 export const CONSIGNE_DU_TELEPHONE = `Un seul écran du téléphone est dessiné (le premier, l'en-tête et l'ouverture) : dis-lui en une phrase que le reste du téléphone sera vérifié sur le vrai site, par exemple : « ${PHRASE_DU_TELEPHONE} »`;
-const DIT: Record<Temps, { label: () => string; lance: () => string; hint: string }> = {
+const DIT: Record<Temps, { label: () => string; lance: (services: boolean) => string; hint: string }> = {
   accueil: { label: () => L("Les dessins de ton accueil (SINA)", "Your home page drawings"),
     lance: () => L("C'est parti pour les dessins de ton accueil (5 à 8 minutes) : je réfléchis à toute la page, je fais relire chaque fait, puis je la dessine sur ordinateur, avec le premier écran sur téléphone. Je te les montre avant d'aller plus loin.", "Drawing your home page (5 to 8 minutes)."),
     hint: "À la fin, le Studio te joint lui-même ses dessins (site.dessin.voir), affichés au client : sans rappeler l'outil, dis franchement ce qui est réussi et ce qui ne l'est pas, puis demande-lui s'ils lui vont ou ce qu'il veut changer. Rien d'autre ne part sans sa réponse." },
@@ -117,7 +117,7 @@ const DIT: Record<Temps, { label: () => string; lance: () => string; hint: strin
     lance: () => L("C'est parti pour toutes tes autres pages (6 à 10 minutes) : je les pense ensemble pour qu'elles ne se répètent pas, je fais relire chaque fait, puis je les dessine dans l'allure de ton accueil. Je te les montre avant de coder quoi que ce soit.", "Drawing all your other pages (6 to 10 minutes)."),
     hint: "À la fin, le Studio te joint lui-même ses dessins, page par page : regarde-les, dis franchement ce que tu en penses, puis demande-lui s'ils lui vont ou ce qu'il veut changer. Le vrai site ne part qu'après sa réponse." },
   site: { label: () => L("Ton site : photos, code et contrôles (SINA)", "Your site: photos, code and checks"),
-    lance: () => L("Je fais ton vrai site d'après tes dessins (20 à 30 minutes) : je crée les photos, je code chaque page, je la regarde sur téléphone, tablette et ordinateur, et je corrige ce qui ne me plaît pas. Il t'attendra dans l'onglet Boutique.", "Building your real site from your drawings (20 to 30 minutes)."),
+    lance: (services) => L(`Je fais ton vrai site d'après tes dessins (20 à 30 minutes) : je crée les photos, je code chaque page, je la regarde sur téléphone, tablette et ordinateur, et je corrige ce qui ne me plaît pas. Il t'attendra dans ${ongletDuSite(services)}.`, "Building your real site from your drawings (20 to 30 minutes)."),
     hint: "Pendant ce temps, reste disponible et profite de l'attente pour lui demander ce qui manque encore à son site (un prix, un délai, ses horaires, une photo). N'annonce jamais qu'il est prêt avant la fin de la tâche." },
 };
 
@@ -185,7 +185,7 @@ export const dessinTool: AgentTool<DessinArgs> = {
     const payload: DessinPayload = { projectId: p.id, userId: ctx.user.id, conversationId: ctx.conversationId, runId: ctx.runId, capMicro: q.maxMicro, studioCapMicro: 0, phase: PHASE[temps], consigne, retouches: a.retouches?.trim() || null };
     const job = enqueue({ userId: ctx.user.id, projectId: p.id, type: SINA_DESSIN_JOB, label: DIT[temps].label(), payload, maxAttempts: 2, idempotencyKey: `syna:${ctx.runId}:dessin-${temps}` });
     enCours();
-    return { ok: true, jobs: [job.id], data: { temps }, summary: DIT[temps].lance(), hint: DIT[temps].hint };
+    return { ok: true, jobs: [job.id], data: { temps }, summary: DIT[temps].lance(p.business === "services"), hint: DIT[temps].hint };
   },
 };
 
@@ -214,7 +214,7 @@ export const dessinVoirTool: AgentTool<{ tache?: string }> = {
     if (r.etape === "site") {
       const x = r.resultat, mauvaises = x.pages.filter((y) => y.note != null && y.note < 7);
       return { ok: true, data: { etape: "site", pages: x.pages, regards: x.regards, photos: x.photos, resteARegler: x.reste, pret: x.pret },
-        summary: L(`Ton site est fait, d'après tes dessins : ${x.pages.length} pages, ${x.photos.creees + x.photos.dejaLa} photos. Il t'attend dans l'onglet Boutique.`, `Your site is built from your drawings: ${x.pages.length} pages. It is waiting in the Shop tab.`),
+        summary: L(`Ton site est fait, d'après tes dessins : ${x.pages.length} pages, ${x.photos.creees + x.photos.dejaLa} photos. Il t'attend dans ${ongletDuSite(p.business === "services")}.`, `Your site is built from your drawings: ${x.pages.length} pages. It is waiting in ${ongletDuSite(p.business === "services")}.`),
         hint: `Montre-le-lui avec custom.show, puis dis franchement ce que tu en penses, page par page si besoin : ce que tu as vu en le regardant est dans regards (une note sur 10 et une phrase).${mauvaises.length ? ` ${mauvaises.map((y) => `« ${y.nom} »`).join(", ")} ${mauvaises.length > 1 ? "ne sont" : "n'est"} pas encore au niveau : dis-le-lui et propose de la reprendre.` : ""}${x.reste.length ? " Ce qui reste à régler (resteARegler) se demande en une fois, simplement : ce sont surtout des informations que lui seul peut donner." : ""} Il peut tout modifier en cliquant dessus dans son onglet, ou te le demander.` };
     }
     const restes = r.restes, quoi = r.etape === "pages" ? "ses pages" : "son accueil", telephone = r.images.some((x) => x.appareil === "telephone");

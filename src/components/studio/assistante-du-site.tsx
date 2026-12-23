@@ -50,7 +50,7 @@ export function QuestionsDuSite({ projectId }: { projectId: string }) {
   return (
     <section className="mb-4 grid gap-3 rounded-3xl border border-line bg-card p-4 sm:p-5" data-questions-du-site={v.questions.length}>
       <div>
-        <h2 className="text-xl font-semibold">{t("Questions posées sur votre site", "Questions asked on your site")}{v.questions.length > 0 && <Badge tone="warn" className="ml-2 align-middle">{t(`${v.questions.length} sans réponse`, `${v.questions.length} unanswered`)}</Badge>}</h2>
+        <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xl font-semibold">{t("Questions posées sur votre site", "Questions asked on your site")}{v.questions.length > 0 && <Badge tone="warn">{t(`${v.questions.length} sans réponse`, `${v.questions.length} unanswered`)}</Badge>}</h2>
         <p className="mt-1 text-sm text-ink-2">{v.questions.length ? t("L'assistante de votre site ne savait pas quoi répondre. Écrivez la réponse une fois, elle la connaîtra pour tous les suivants.", "Your site's assistant didn't know what to say. Write the answer once and it will know it for everyone after.") : t("Toutes ont leur réponse.", "They all have an answer.")}</p>
       </div>
       {vues.length > 0 && <ul className="grid gap-2">{vues.map((q) => <Question key={q.id} q={q} prete={v.allumee} occupe={occupe === q.id} laisser={() => void envoyer({ action: "laisser", id: q.id }, t("Question laissée.", "Question left."), q.id)} repondre={(texte) => envoyer({ action: "repondre", id: q.id, reponse: texte }, t("C'est noté : elle connaît la réponse.", "Noted: it knows the answer."), q.id)} />)}</ul>}

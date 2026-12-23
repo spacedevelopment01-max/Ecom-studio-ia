@@ -39,7 +39,7 @@ import { vouvoie } from "./voix";
 import { avecSesMots, avecSesPhotos, cleDeFiche, CODE_ACCUEIL_SYSTEM, CODE_PAGE_SYSTEM, CodeAccueilSchema, CodePageSchema, CORRIGER_SYSTEM, demandeDeCode, demandeDesFiches, demandeDesMots, destinations, FICHES_ECRITES, FICHES_SYSTEM, FichesSchema, monterLeSite, motsDuSite, MOTS_SYSTEM, MotsSchema, partiePourUnAutre, phraseDuBloc, PHOTOS_PAR_FICHE, rangerLaPage, textesDUnePartie, voixDuPlan, type FicheEcrite, type Montrer, type PageMontee, type PartieCodee, type PartieRangeeDuSite, type PhotoDuSite } from "./code";
 import { CODE_OUTPUT_TOKENS, codeModel, DESSIN_COUTS, imageMaxMicro, PHOTOS_ACCUEIL, PHOTOS_PAR_PLANCHE } from "./couts";
 import { dossierDuDessin, identiteDe, plat, produitsDEssai, produitsDuDessin } from "./dossier";
-import { garderSiteDessine, siteDessine, type DessinFait, type PageDessinee, type SiteDessine } from "./etat";
+import { garderSiteDessine, ongletDuSite, siteDessine, type DessinFait, type PageDessinee, type SiteDessine } from "./etat";
 import { avecSesProduits, photosDesProduits, type DessinPayload } from "./job";
 import { matiereDuSite, montreDeLaPiece, sesPhotos, sesPhotosDites, sesPhotosEnPetit, type Matiere, type ProduitDuSite } from "./matiere";
 import { appliquerJugement, consignesDessins, coqueDuPlan, demandeDeRelecture, demandeImageDEssai, demandeImageDEssaiCorrigee, demandeRelectureImageDEssai, FIDELE_SYSTEM, FideleSchema, JUGE_SYSTEM, JugementSchema, nettoyerPlan, produitsDessinesALEssai, recopiesDuPlan, recopiesPourLeJuge, RELECTURE_IMAGE_D_ESSAI_SYSTEM, RelectureImageDEssaiSchema, ROLE_IMAGE_D_ESSAI, SECTIONS_ACCUEIL, slugMarque, type PlanPage, type RelectureImageDEssai, type SectionDuPlan } from "./methode";
@@ -499,7 +499,7 @@ export async function runSite(ctx: JobContext, a: DessinPayload, p: Project): Pr
   const blocage = deliveryBlocker(report);
   try { updateJourney(a.conversationId, (x) => { if (x.siteFirst && !x.delivery) x.siteReviewPending = blocage ?? undefined; x.site = { report, at: Date.now(), comparaison: false, jobId: ctx.job.id, dessine: true }; if (!horsDuChemin(x) || x.steps[6]) setStep(x, 6, "review", L("site créé d'après ses dessins, à regarder avec le client", "site built from the drawings")); }); } catch { /* fil supprimé */ }
   await ctx.step("garde", async () => { const s = siteDessine(p.id); if (s) garderSiteDessine(p.id, { ...s, site: { tache: ctx.job.id, at: Date.now() } }); return true; });
-  notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L("Je te le montre dans la conversation et dans l'onglet Boutique.", "I show it to you in the conversation and in the Shop tab."), blocage ? "warning" : "success", "boutique");
+  notify(p.userId, p.id, L("Ton site est créé", "Your site is created"), L(`Je te le montre dans la conversation et dans ${ongletDuSite(p.business === "services")}.`, `I show it to you in the conversation and in ${ongletDuSite(p.business === "services")}.`), blocage ? "warning" : "success", "boutique");
   ctx.progress(1, L("Ton site est prêt à regarder", "Your site is ready to look at"));
   // Ce que SINA garde sous les yeux pour en parler : son accueil et sa page qui vend, tels que ses visiteurs les verront.
   const captures = await ctx.step("captures", async () => {

@@ -130,7 +130,7 @@ const cleQuestion = (q: string) => norm(q).replace(/[^a-z0-9]+/g, " ").trim();
 const vraieQuestion = (q: string) => (q.match(/\p{L}{2,}/gu) ?? []).length >= 2 && !/https?:\/\/|www\./i.test(q);
 
 export type QuestionSansReponse = { id: string; question: string; at: number; /** Combien de fois elle a été posée. */ fois: number };
-/** Les questions auxquelles son site n'a pas su répondre depuis trois mois, la plus récente d'abord. Rien n'est compté comme une personne : personne ne s'est nommé. */
+/** Les questions auxquelles son site n'a pas su répondre depuis trois mois : la plus posée d'abord, puis la plus récente. Rien n'est compté comme une personne : personne ne s'est nommé. */
 export function questionsSansReponse(projectId: string, at = now()): QuestionSansReponse[] {
   ensure();
   const vues = new Map<string, QuestionSansReponse>();
@@ -139,7 +139,7 @@ export function questionsSansReponse(projectId: string, at = now()): QuestionSan
     const k = cleQuestion(x.question), v = vues.get(k);
     if (v) v.fois++; else vues.set(k, { id: x.id, question: x.question, at: x.created_at, fois: 1 });
   }
-  return [...vues.values()].slice(0, 30);
+  return [...vues.values()].sort((a, b) => b.fois - a.fois || b.at - a.at).slice(0, 30);
 }
 const laQuestion = (projectId: string, echangeId: string): string => {
   ensure();

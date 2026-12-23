@@ -56,18 +56,18 @@ describe("ce qu'elle ne sait pas", () => {
     expect(r.reponse).toContain("votre question y sera déjà écrite");
     await poser("vous travaillez le SAMEDI", t - 3_600_000); await poser("Vous faites les piscines ?", t - 60_000); await poser("azerty", t); await poser("https://spam.example achetez vite", t);
     const liste = await fr(() => A.questionsSansReponse(pid));
-    expect(liste.map((x) => [x.question, x.fois])).toEqual([["Vous faites les piscines ?", 1], ["vous travaillez le SAMEDI", 2]]);
+    expect(liste.map((x) => [x.question, x.fois])).toEqual([["vous travaillez le SAMEDI", 2], ["Vous faites les piscines ?", 1]]);
     const annonces = all<{ title: string; body: string; lien: string }>("SELECT title,body,lien FROM notifications WHERE project_id=? AND title LIKE '%question%'", pid);
     expect(annonces).toEqual([{ title: "Une question sur votre site attend votre réponse", body: "Vous travaillez le samedi ?", lien: "gestion?vue=demandes" }]);
     // Sa journée le dit, puis il répond.
     expect((await fr(() => chosesAFaire(loadProject(pid), now(), { max: 9 }))).find((x) => x.cle === "questions")).toMatchObject({ onglet: "gestion?vue=demandes", texte: expect.stringMatching(/^2 questions posées sur ton site sont restées sans réponse/) });
-    await expect(fr(() => A.repondreALaQuestion(pid, liste[1].id, " "))).rejects.toThrow("Écrivez d'abord la réponse.");
-    await fr(() => A.repondreALaQuestion(pid, liste[1].id, "Oui, le samedi matin, sur rendez-vous."));
+    await expect(fr(() => A.repondreALaQuestion(pid, liste[0].id, " "))).rejects.toThrow("Écrivez d'abord la réponse.");
+    await fr(() => A.repondreALaQuestion(pid, liste[0].id, "Oui, le samedi matin, sur rendez-vous."));
     expect((await fr(() => A.questionsSansReponse(pid))).map((x) => x.question)).toEqual(["Vous faites les piscines ?"]);
     expect(await poser("Et le samedi, vous venez ?")).toMatchObject({ transmettre: false, reponse: "Oui, le samedi matin, sur rendez-vous." });
     expect(prompts.at(-1)).toContain("sa réponse : Oui, le samedi matin, sur rendez-vous.");
     // Laissée, elle ne revient pas ; retirée, sa réponse n'est plus dite.
-    await fr(() => A.laisserLaQuestion(pid, liste[0].id));
+    await fr(() => A.laisserLaQuestion(pid, liste[1].id));
     expect(await fr(() => A.questionsSansReponse(pid))).toEqual([]);
     const [apprise] = await fr(() => A.reponsesApprises(pid));
     await fr(() => A.retirerLaReponse(pid, apprise.id));

@@ -4,6 +4,7 @@
  * l'adresse de chaque dessin : rien de ce qu'il a validé ne se perd, et le code repart exactement de ce qu'il a vu.
  */
 import { all } from "../../db";
+import { L } from "../../i18n-server";
 import { remember } from "../../projects";
 import { assetUrl } from "../../library";
 import type { PlanPage } from "./methode";
@@ -46,16 +47,19 @@ export function dessinsMontres(s: SiteDessine, seulement?: Temps): DessinMontre[
   return [...(seulement === "pages" ? [] : l("home", "Accueil", s.accueil.dessins)), ...(seulement === "accueil" ? [] : (s.pages?.liste ?? []).flatMap((p) => l(p.cle, p.nom, p.dessins)))];
 }
 
+/** Le nom de l'onglet où il voit son site : « Boutique », ou « Site » quand il propose des services (`studio-nav.ts`). */
+export const ongletDuSite = (services: boolean): string => (services ? L("l'onglet Site", "the Website tab") : L("l'onglet Boutique", "the Store tab"));
+
 /**
  * Où en sont les dessins de son site, dit à SINA à chaque message : ce qu'il a sous les yeux, ce qui attend sa réponse, ce qu'il a déjà fait
  * changer, ce qui reste à reprendre. Vide quand rien n'est dessiné, ou quand le vrai site est fait (c'est alors lui qui compte).
  */
-export function dessinsPourSina(s: SiteDessine | null): string[] {
+export function dessinsPourSina(s: SiteDessine | null, services = false): string[] {
   if (!s || s.site) return [];
   const pages = s.pages?.liste ?? [], restes = dessinsMontres(s).filter((x) => x.defauts.length);
   return [
-    pages.length ? `Toutes ses pages sont dessinées (Accueil, ${pages.map((x) => x.nom).join(", ")}) ; il les a sous les yeux, ici et dans son onglet Boutique. Rien n'est encore construit : son vrai site part quand il dit que ces dessins lui vont (site.dessiner, temps:"site").`
-      : `Son accueil est dessiné (${s.accueil.plan.sections.filter((x) => !x.retiree).map((x) => x.nom).join(", ")}) ; il l'a sous les yeux, ici et dans son onglet Boutique. Ses autres pages se dessinent quand il dit que cet accueil lui va (site.dessiner, temps:"pages").`,
+    pages.length ? `Toutes ses pages sont dessinées (Accueil, ${pages.map((x) => x.nom).join(", ")}) ; il les a sous les yeux, ici et dans ${ongletDuSite(services)}. Rien n'est encore construit : son vrai site part quand il dit que ces dessins lui vont (site.dessiner, temps:"site").`
+      : `Son accueil est dessiné (${s.accueil.plan.sections.filter((x) => !x.retiree).map((x) => x.nom).join(", ")}) ; il l'a sous les yeux, ici et dans ${ongletDuSite(services)}. Ses autres pages se dessinent quand il dit que cet accueil lui va (site.dessiner, temps:"pages").`,
     "S'il veut changer quelque chose dessus : site.dessiner avec retouches et ses mots.",
     s.retouches.length ? `Ce qu'il a déjà fait changer : ${s.retouches.slice(-4).map((x) => `« ${x.mots.slice(0, 160)} »`).join(" ; ")}.` : "",
     restes.length ? `Défauts connus, à lui dire s'il n'en parle pas : ${restes.slice(0, 5).map((x) => `${x.label} : ${x.defauts.join(" ; ").slice(0, 160)}`).join(" / ")}.` : "",
