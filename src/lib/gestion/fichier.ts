@@ -1,6 +1,6 @@
 /**
  * Les fichiers à télécharger. Le PDF d'une facture ou d'un avoir est fait une seule fois, à l'émission, puis gardé tel
- * quel avec son empreinte : changer de logo ou de couleurs ne le change pas. Un devis ou un brouillon se refait.
+ * quel avec son empreinte : changer de logo, de couleurs ou de polices ne le change pas. Un devis ou un brouillon se refait.
  */
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
@@ -21,11 +21,29 @@ function ensure() {
   );
 }
 export const sha = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
+/**
+ * Les fichiers des polices de sa marque (« archivo_black_n4 » : ArchivoBlack-400.ttf). Une écriture à la main ou à chasse fixe n'écrit que les
+ * titres ; `pdf.ts` garde ensuite seulement celles qui ont toutes les lettres du document et se lisent en petit.
+ */
+export async function policesDuDocument(pid: string, fonts: { heading: string; body: string } | null | undefined): Promise<Pick<Habillage, "titres" | "textes">> {
+  if (!fonts) return {};
+  const [{ FONT_FILES }, { policesDuProjet }] = await Promise.all([import("../theme/render"), import("../syna-agent/polices-du-projet")]);
+  const p = policesDuProjet(pid, fonts) ?? fonts,
+    lire = (h: string) => {
+      const m = /^(.*)_[ni](\d)$/.exec(h ?? "");
+      return m && FONT_FILES[m[1]] ? { ...FONT_FILES[m[1]], poids: Number(m[2]) * 100 } : null;
+    },
+    proche = (f: Record<number, string>, poids: number) => f[Object.keys(f).map(Number).sort((a, b) => Math.abs(a - poids) - Math.abs(b - poids))[0]];
+  const t = lire(p.heading),
+    x = lire(p.body),
+    grasse = x && Object.keys(x.files).some((w) => +w >= 600 && +w <= 800) && !["cursive", "monospace"].includes(x.fallback);
+  return { ...(t ? { titres: proche(t.files, t.poids) } : {}), ...(x && grasse ? { textes: { r: proche(x.files, 400), b: proche(x.files, 700) } } : {}) };
+}
 async function habillage(pid: string): Promise<Habillage> {
   try {
     const b = loadProject(pid).brand;
     const a = b?.logo?.assetId ? getAsset(b.logo.assetId) : null;
-    return { couleur: b?.palette?.primary, logo: a ? await assetData(a) : null };
+    return { couleur: b?.palette?.primary, logo: a ? await assetData(a) : null, ...(await policesDuDocument(pid, b?.fonts).catch(() => ({}))) };
   } catch {
     return {};
   }

@@ -4,13 +4,14 @@ import { euros } from "./marges";
 
 const fr = (j: string) => j.split("-").reverse().join("/");
 const signer = (d: DocumentCommercial) => "\n\n" + [d.entreprise.nom, d.entreprise.telephone].filter(Boolean).join("\n");
-export function messageEnvoi(d: DocumentCommercial) {
+/** `lien` : la page où ce client lit et signe son devis. Avec elle, il répond en deux minutes ; sans elle, il renvoie le papier signé. */
+export function messageEnvoi(d: DocumentCommercial, lien = "") {
   const total = euros(somme(repartir(d)).ttc);
   if (d.type === "devis")
     return {
       sujet: "Votre devis " + d.numero,
       texte:
-        `Bonjour,\n\nVoici votre devis n° ${d.numero} pour « ${d.objet} », d’un montant de ${total}. Il est valable jusqu’au ${fr(d.echeance)}.\n\nPour l’accepter, renvoyez-le daté et signé, avec la mention « bon pour accord ». Je reste à votre disposition pour toute question.` +
+        `Bonjour,\n\nVoici votre devis n° ${d.numero} pour « ${d.objet} », d’un montant de ${total}. Il est valable jusqu’au ${fr(d.echeance)}.\n\n${lien ? `Pour le lire et le signer en ligne :\n${lien}\n\nVous pouvez aussi le renvoyer daté et signé, avec la mention « bon pour accord ».` : "Pour l’accepter, renvoyez-le daté et signé, avec la mention « bon pour accord »."} Je reste à votre disposition pour toute question.` +
         signer(d),
     };
   return {
@@ -20,12 +21,12 @@ export function messageEnvoi(d: DocumentCommercial) {
       signer(d),
   };
 }
-export function messageRelance(d: DocumentCommercial, reste: number, auj: string) {
+export function messageRelance(d: DocumentCommercial, reste: number, auj: string, lien = "") {
   if (d.type === "devis")
     return {
       sujet: "Votre devis " + d.numero,
       texte:
-        `Bonjour,\n\nJe reviens vers vous au sujet du devis n° ${d.numero} pour « ${d.objet} ». Il est valable jusqu’au ${fr(d.echeance)}. Avez-vous des questions, ou souhaitez-vous changer quelque chose ?` +
+        `Bonjour,\n\nJe reviens vers vous au sujet du devis n° ${d.numero} pour « ${d.objet} ». Il est valable jusqu’au ${fr(d.echeance)}.${lien ? `\n\nVous pouvez le lire et le signer ici :\n${lien}\n\n` : " "}Avez-vous des questions, ou souhaitez-vous changer quelque chose ?` +
         signer(d),
     };
   const deja = (d.relances ?? []).length,

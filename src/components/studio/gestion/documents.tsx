@@ -3,10 +3,10 @@ import { useMemo, useState } from "react";
 import { Download, Eye, FileCheck2, Plus } from "lucide-react";
 import { Badge, Button, Input, Select } from "../../ui";
 import { useT } from "../../i18n";
-import { bilan, suivi, type Brouillon, type Fiche, type DocumentCommercial } from "@/lib/gestion/modele";
+import { aRelancer, bilan, suivi, type Brouillon, type Fiche, type DocumentCommercial } from "@/lib/gestion/modele";
 import { Avis, Indicateur, cadre, classe, grille, useEuros, type Props } from "./champs";
 import Edition, { preparer } from "./edition";
-import Details, { date, useLibelles } from "./details";
+import Details, { attente, date, useLibelles, type Panneau } from "./details";
 import { ReceptionElectronique } from "./entreprise";
 import { contient } from "@/lib/recherche";
 
@@ -36,13 +36,21 @@ export default function Documents(
   const [filtre, filtrer] = useState(""),
     [q, chercher] = useState(""),
     [combien, plus] = useState(30);
+  const [ouvert, garder] = useState<{ cle: string; panneau: Panneau }>({ cle: "", panneau: "" });
   const b = useMemo(() => bilan(g.documents, g.jour), [g]);
+  const relances = useMemo(() => g.documents.filter((x) => aRelancer(x.valeur, g.jour)), [g]);
+  function aller(id: string, panneau: Panneau = "") {
+    if (panneau) garder({ cle: id, panneau });
+    ouvrir(id);
+    requestAnimationFrame(() => document.getElementById("detail-commercial")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  }
   const liste = g.documents.filter(({ valeur: d }) => {
     const s = suivi(d, g.jour);
     return (
       (!filtre ||
         filtre === d.type ||
         filtre === s.statut ||
+        (filtre === "relancer" && aRelancer(d, g.jour)) ||
         (filtre === "partiel" && s.reste > 0 && s.regle > 0) ||
         (filtre === "solde" && s.reste > 0)) &&
       contient([d.numero, d.client.nom, d.objet, d.source], q)
@@ -128,12 +136,42 @@ export default function Documents(
           {t("Nouvelle facture", "New invoice")}
         </Button>
       </div>
+      {/* Un document ouvert prend la place : la liste des relances revient quand il se referme. */}
+      {!f && relances.length > 0 && (
+        <section className={cadre} data-a-relancer>
+          <h2 className="text-lg font-semibold">{t("C’est le moment de relancer", "Time to follow up")}</h2>
+          <ul className="grid min-w-0 divide-y divide-line">
+            {relances.slice(0, 4).map(({ id, valeur: d }) => (
+              <li key={id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+                <span className="grid min-w-0 gap-0.5 text-sm">
+                  <strong>
+                    {d.client.nom} · {eur(suivi(d, g.jour).reste || suivi(d, g.jour).total)}
+                  </strong>
+                  <span className="text-muted">
+                    {n[d.type]} {d.numero}. {attente(t, d, g.jour)}
+                  </span>
+                </span>
+                <Button size="sm" variant="secondary" onClick={() => aller(id, "message")}>
+                  {t("Préparer la relance", "Prepare the follow-up")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {relances.length > 4 && (
+            <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => filtrer("relancer")}>
+              {t(`Voir les ${relances.length} documents à relancer`, `See all ${relances.length} documents`)}
+            </Button>
+          )}
+        </section>
+      )}
       {f && (
         <Details
           {...props}
           key={f.id + "-" + f.version}
           f={f}
           ouvrir={ouvrir}
+          panneau={ouvert.cle === f.id ? ouvert.panneau : ""}
+          montrer={(panneau) => garder({ cle: f.id, panneau })}
           editer={(copie) => modifier(preparer(g, f.valeur.type === "devis" ? "devis" : "facture", f, copie))}
         />
       )}
@@ -154,6 +192,7 @@ export default function Documents(
               <Select value={filtre} onChange={(x) => filtrer(x.target.value)}>
                 <option value="">{t("Tous les documents", "All documents")}</option>
                 <option value="solde">{t("Ce qui reste à encaisser", "Outstanding")}</option>
+                <option value="relancer">{t("À relancer maintenant", "To follow up now")}</option>
                 {(
                   ["devis", "facture", "avoir", "brouillon", "retard", "partiel", "rembourser", "paye", "accepte", "refuse", "converti", "expire"] as const
                 ).map((x) => (
@@ -175,12 +214,7 @@ export default function Documents(
                 type="button"
                 aria-current={x.id === selection}
                 className="-mx-2 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-4 text-left hover:bg-paper-2 aria-[current=true]:bg-paper-2"
-                onClick={() => {
-                  ouvrir(x.id);
-                  requestAnimationFrame(() =>
-                    document.getElementById("detail-commercial")?.scrollIntoView({ block: "start", behavior: "smooth" }),
-                  );
-                }}
+                onClick={() => aller(x.id)}
               >
                 <span className="grid min-w-0 gap-1">
                   <span className="text-xs text-muted">
@@ -191,6 +225,7 @@ export default function Documents(
                   </strong>
                 </span>
                 <span className="flex flex-wrap items-center gap-3">
+                  {aRelancer(d, g.jour) && <Badge tone="warn">{t("À relancer", "Follow up")}</Badge>}
                   <Badge tone={TONS[s.statut] ?? "neutral"}>{n[s.statut]}</Badge>
                   <strong className="text-sm tabular-nums">
                     {d.type === "avoir" ? "−" : ""}

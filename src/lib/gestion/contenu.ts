@@ -1,5 +1,5 @@
 /** Ce qu'un document montre, une seule fois : l'aperçu à l'écran et le PDF disent exactement la même chose. */
-import { calcul, repartir, sansTva, somme, suivi, jour, type DocumentCommercial } from "./modele";
+import { calcul, repartir, sansPrix, sansTva, somme, suivi, jour, type DocumentCommercial } from "./modele";
 import { frDate, mentions } from "./mentions";
 import { euros } from "./marges";
 import { quantiteDite } from "./dire";
@@ -23,10 +23,12 @@ export function contenu(d: DocumentCommercial) {
   if (!nette) colonnes.push("TVA");
   colonnes.push(nette ? "Montant" : "Montant HT");
   const lignes = t.details.map((l, i) => {
-    const x = [l.libelle, quantiteDite(l.quantite, l.unite), euros(l.prixHT)];
+    // Sur un brouillon, un prix qui manque se voit ; un cadeau est écrit « Offert », jamais « 0,00 € ».
+    const manque = !d.numero && sansPrix(d.lignes[i]), offert = l.prixHT === 0 && !!d.lignes[i].offert;
+    const x = [l.libelle, quantiteDite(l.quantite, l.unite), manque ? "À compléter" : offert ? "Offert" : euros(l.prixHT)];
     if (remises) x.push(l.reduction ? pct(d.lignes[i].remise) + " · −" + euros(l.reduction) : "—");
     if (!nette) x.push(pct(d.lignes[i].tva));
-    x.push(euros(l.totalHT));
+    x.push(manque ? "—" : euros(l.totalHT));
     return x;
   });
   const sommes: { nom: string; valeur: string; fort?: boolean }[] = [];
