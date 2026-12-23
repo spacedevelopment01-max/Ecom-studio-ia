@@ -317,7 +317,8 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   pinnedRef.current = prefs.panel;
   useEffect(() => { setOpen(false); setMounted(false); }, [projectId, setOpen]);
   // « Ouverte à l'arrivée » : à l'ordinateur seulement (ailleurs, l'espace de travail d'abord).
-  useEffect(() => { if (agentUi && docked && pinnedRef.current === "pinned") setOpen(true); }, [agentUi, docked, projectId, setOpen]);
+  // En grand écran, l'espace de travail prend toute la place : SINA attend dans sa barre en bas, et s'ouvre quand il lui écrit.
+  useEffect(() => { if (agentUi && docked && pinnedRef.current === "pinned") setOpen(!plein); }, [agentUi, docked, plein, projectId, setOpen]);
   // Création en cours : la conversation s'ouvre d'elle-même sur le tableau de bord (téléphone compris). En quittant le
   // tableau de bord sur un écran moyen, elle se replie pour ne pas recouvrir l'espace ouvert.
   const roomyRef = useRef(roomy);
@@ -405,12 +406,14 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
   const [cmdFeedback, setCmdFeedback] = useState<SynaCommandFeedback>(null);
   const openSyna = () => { setSheet(null); setOpen(true); };
   const synaColumnOpen = agentUi && open && docked;
+  // Un seul endroit où lui écrire : la barre du bas s'efface quand la conversation est ouverte à côté.
+  const barreEnBas = plein && !synaColumnOpen;
   const sideW = compactNav ? 72 : 252;
   // Espace de travail jamais recouvert : place réservée pour la barre de commande (Plein cadre) et pour SINA ouverte à côté.
   const mainStyle: CSSProperties = {
     // Où se pose une barre de boutons qui suit la page : au-dessus du menu du téléphone ou de la barre de commande, jamais dessous.
-    ["--ss-bas" as string]: plein ? `calc(${wide ? 100 : 84}px + env(safe-area-inset-bottom, 0px))` : wide ? "12px" : "calc(80px + env(safe-area-inset-bottom, 0px))",
-    ...(plein ? { paddingBottom: `calc(${wide ? 112 : 96}px + env(safe-area-inset-bottom, 0px))` } : {}),
+    ["--ss-bas" as string]: barreEnBas ? `calc(${wide ? 100 : 84}px + env(safe-area-inset-bottom, 0px))` : wide ? "12px" : "calc(80px + env(safe-area-inset-bottom, 0px))",
+    ...(barreEnBas ? { paddingBottom: `calc(${wide ? 112 : 96}px + env(safe-area-inset-bottom, 0px))` } : {}),
     ...(plein && synaColumnOpen ? { paddingRight: convoW + 40 } : {}),
   };
   const openCustomize = (
@@ -541,8 +544,8 @@ function ShellInner({ projectId, children, building }: { projectId: string; chil
       )}
 
       {/* Plein cadre : barre de commande dans une zone réservée (au-dessus du clavier au téléphone) */}
-      <SynaScope prefs={scopePrefs} lang={lang} className="ss-cmd-scope" style={{ ["--ss-side" as string]: `${wide ? sideW : 0}px`, ["--ss-right" as string]: `${plein && synaColumnOpen ? convoW + 32 : 0}px`, ["--ss-kb" as string]: `${kb}px` } as CSSProperties}>
-        {plein && (
+      <SynaScope prefs={scopePrefs} lang={lang} className="ss-cmd-scope" style={{ ["--ss-side" as string]: `${wide ? sideW : 0}px`, ["--ss-kb" as string]: `${kb}px` } as CSSProperties}>
+        {barreEnBas && (
           <div className="ss-cmd-zone" data-mobile-nav={wide ? undefined : ""}>
             {!wide && (
               <button type="button" className="ss-zone-btn" aria-expanded={sheet === "spaces"} aria-haspopup="dialog" aria-controls="ss-spaces" onClick={() => { setOpen(false); setSheet(sheet === "spaces" ? null : "spaces"); }} aria-label={t("Espaces", "Spaces")}>

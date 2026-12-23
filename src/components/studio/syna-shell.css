@@ -266,7 +266,7 @@
 
 /* ——— Plein cadre ——— */
 .syna-ui.ss-cmd-scope { position: relative; z-index: 46; }
-.syna-ui .ss-cmd-zone { position: fixed; z-index: 46; left: var(--ss-side, 0px); right: var(--ss-right, 0px); bottom: 0; display: flex; justify-content: center; padding: 0 24px max(20px, env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.syna-ui .ss-cmd-zone { position: fixed; z-index: 46; left: var(--ss-side, 0px); right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 24px max(20px, env(safe-area-inset-bottom, 0px)); pointer-events: none; }
 .syna-ui .ss-cmd-zone > * { pointer-events: auto; }
 .syna-ui .ss-cmd-zone .ss-cmd { width: min(760px, 100%); }
 .syna-ui .ss-cmd-zone .ss-cmd-form { min-height: 56px; box-shadow: var(--sy-shadow-lg), inset 0 0 0 1px var(--sy-rule); }

@@ -174,7 +174,7 @@ export default function TabBlog() {
             <p className="mt-0.5 text-sm text-muted">{t("Écrivez-les vous-même, ou demandez-les à SINA. Elle part de ce que vous lui avez dit et n'invente rien : ce qui manque est marqué « [À compléter] ».", "Write them yourself, or ask SINA. She works from what you told her and makes nothing up: gaps are marked “[To complete]”.")}</p>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
           <Button icon={<Pencil className="size-4" />} loading={creation} onClick={() => void ecrire()} data-blog-ecrire>{t("Écrire moi-même", "Write it myself")}</Button>
           <Button variant="signal" icon={<Sparkles className="size-4" />} disabled={!canWrite} onClick={() => { setIdee(""); setWriteOpen(true); }} title={why ?? undefined} data-blog-sina>{t("Demander à SINA", "Ask SINA")}</Button>
         </div>
