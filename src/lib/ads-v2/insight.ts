@@ -31,7 +31,7 @@ export function adInsight(p: Project, opts: { audience?: string | null; offer?: 
   const svc = services ? (p.services?.services ?? []).filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), description: (s.description ?? "").trim() })) : [];
   const declared = clean(angle?.audience) ?? clean(opts.audience) ?? clean(p.brand?.audience);
   const gaps: string[] = [];
-  if (!facts.length && !answered.length) gaps.push("aucun fait confirmé sur le produit : les annonces restent descriptives, sans preuve");
+  if (!facts.length && !answered.length) gaps.push(`aucun fait confirmé sur ${p.business === "services" ? "l'activité" : "le produit"} : les annonces restent descriptives, sans preuve`);
   if (!objections.length) gaps.push("aucune objection avec sa réponse : l'angle « objection levée » n'est pas utilisé");
   if (!declared) gaps.push("audience non décrite : ciblage large conseillé, à affiner avec les chiffres");
   if (services && !p.services?.area?.trim()) gaps.push("zone d'intervention non renseignée");

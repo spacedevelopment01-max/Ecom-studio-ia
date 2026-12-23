@@ -99,8 +99,9 @@ export function localCopy(i: AdInsight, a: AnglePlan, lang: Lang, limits: { hook
       headline = t(`${name}, à offrir`, `${name}, to give`);
       break;
     case "local_trust":
-      hook = t(`${i.category.label}, ${a.material}`, `${i.category.label}, ${a.material}`);
-      body = t(`${i.brand} intervient ${a.material}.`, `${i.brand} works in ${a.material}.`);
+      // « Lyon et ses environs », « le Rhône », « toute la France » : l'endroit s'écrit tel que le client l'a dit, sans préposition devinée.
+      hook = `${i.category.label.charAt(0).toUpperCase()}${i.category.label.slice(1)}${t(" : ", ": ")}${a.material}`;
+      body = t(`Où : ${a.material}.`, `Where: ${a.material}.`);
       headline = cut(`${i.brand} · ${a.material}`, limits.headline);
       hookB = t(`Près de chez vous : ${a.material}`, `Near you: ${a.material}`);
       break;
